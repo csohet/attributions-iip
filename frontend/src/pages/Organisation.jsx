@@ -7,6 +7,7 @@ import Axe from '../components/Axe.jsx';
 import {
   IconLayoutGrid, IconBook2, IconCalendar, IconChalkboard, IconUsers, IconSchool, IconSitemap, IconFileDescription, IconTimeline, IconUserCheck, IconCalendarCog,
   IconClock, IconClockHour4, IconCalendarStats, IconAdjustments, IconBuilding, IconBooks, IconUsersGroup, IconListDetails, IconBook, IconCalendarEvent, IconWriting, IconPlane, IconPercentage, IconTable, IconCalendarWeek, IconChartBar, IconPuzzle, IconEye, IconCalendarMonth, IconBriefcase, IconFileCertificate, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconUserOff,
+  IconCalculator,
 } from '@tabler/icons-react';
 import Attributions from './Attributions.jsx';
 import Planification from './Planification.jsx';
@@ -18,6 +19,7 @@ import Rentree from './Rentree.jsx';
 import { authHeaders } from '../lib/api.js';
 
 const CentrePlanification = lazy(() => import('./CentrePlanification.jsx'));
+const SimulateurSection = lazy(() => import('../components/SimulateurSection.jsx'));
 const CentreImpressionCentral = lazy(() => import('../components/CentreImpressionCentral.jsx'));
 const VoyagesEtudes = lazy(() => import('../components/VoyagesEtudes.jsx'));
 const RepartitionCours = lazy(() => import('./RepartitionCours.jsx'));
@@ -95,7 +97,7 @@ export default function Organisation({ ongletInitial }) {
       sousMenus={[
         { key: 'g-programme', label: 'Le programme', icone: IconBook2,
           enfants: [
-            { key: 'structure' }, { key: 'unite' },
+            { key: 'structure' }, { key: 'unite' }, { key: 'simulateur' },
             { key: 'face-dossier', label: '0. Lire le dossier pédagogique', icone: IconBook, seulementPresent: true },
             { key: 'face-croisement', label: '1. Croiser les acquis et le programme', icone: IconTable, seulementPresent: true },
             { key: 'face-ponderation', label: '2. Pondérer', icone: IconPercentage, seulementPresent: true },
@@ -134,6 +136,10 @@ export default function Organisation({ ongletInitial }) {
           enfants: [{ key: 'rentree' }, { key: 'repartition' }, { key: 'stages' }, { key: 'tfe' }, { key: 'voyages' }] },
       ]}
       onglets={[
+        /* CONCEVOIR ET CHIFFRER LA SECTION (3.5.782, Charles : « on passe en revue toutes les UE du DP, le type de locaux des
+           activités, combien de places ; puis un simulateur : 10, 30, 100 étudiants »). */
+        { key: 'simulateur', module: 'planification', label: 'Concevoir et chiffrer la section', icone: IconCalculator,
+          rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><SimulateurSection /></Suspense> },
         { key: 'attributions', module: 'attributions', label: 'Attributions', icone: IconLayoutGrid, sansMarge: true,
           rendu: <Attributions /> },
         /* L'AGENDA DE L'ÉCOLE (3.5.058) : un seul agenda, lu partout — cours, fermeture, jours fermés, sections, moments,

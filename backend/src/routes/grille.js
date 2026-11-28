@@ -138,6 +138,18 @@ export function migrerGrille(dbx) {
        sur toute la période de son unité. */
     if (!colsGA.includes('date_debut')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN date_debut TEXT');
     if (!colsGA.includes('date_fin')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN date_fin TEXT');
+    /* LE LOCAL D'UNE ACTIVITÉ ET SA TAILLE DE GROUPE (3.5.782, Charles, 28 novembre 2026 : « on détermine le type de locaux pour
+       les activités, combien de places a le local ; un simulateur : 10, 30, 100 étudiants »). La capacité vient du type de local
+       de la SECTION (une section n'a pas tout l'auditoire : « 150, car j'ai d'autres formations ») ; une activité peut fixer un
+       maximum plus bas. Les effectifs simulés : par bloc, corrigibles par UE. */
+    if (!colsGA.includes('type_local_id')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN type_local_id INTEGER');
+    if (!colsGA.includes('max_groupe')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN max_groupe INTEGER');
+    dbx.exec(`CREATE TABLE IF NOT EXISTS simu_type_local (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, section TEXT NOT NULL, libelle TEXT NOT NULL,
+        capacite INTEGER NOT NULL DEFAULT 0, ordre INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS simu_effectif (
+        annee_scolaire TEXT NOT NULL, section TEXT NOT NULL, cle TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
+        maj_le TEXT, maj_par TEXT, PRIMARY KEY (annee_scolaire, section, cle));`);
     /* LA CLASSE D'UNE ORGANISATION (Charles, 10 octobre 2026 — UE 77 de psychomotricité :
        passée de B2 à B1, elle se donne en 2026-2027 au Q2 en BA1 pour les nouveaux ET
        en BA2 pour ceux de l'an dernier). Vide : le bloc que la section donne à l'UE. */
@@ -1019,6 +1031,148 @@ r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'c
     }
   })();
   res.json({ ...rapport, ecrit: rapport.a_ecrire.length });
+});
+
+/* ── LE SIMULATEUR DE LA SECTION (3.5.782) ─────────────────────────────────────────────────────────────────────────────────
+   Une seule règle de calcul, ici et recopiée à l'écran (SimulateurSection.jsx, `groupesPour`) : groupes = étudiants ÷ capacité,
+   arrondi au-dessus ; capacité = celle du type de local, abaissée par le maximum de l'activité ; sans local ni maximum, un seul
+   groupe. Les périodes d'un groupe = périodes de l'activité ÷ ses groupes actuels (le verre garde le total de l'enseignant). */
+export function groupesPour(n, capacite, max) {
+  const cap = [Number(capacite) || 0, Number(max) || 0].filter(x => x > 0);
+  if (!cap.length || !(Number(n) > 0)) return 1;
+  return Math.max(1, Math.ceil(Number(n) / Math.min(...cap)));
+}
+const MATIERE_ID = () => db.prepare(`SELECT id FROM activite_type WHERE section IS NULL AND (role IS NULL OR role <> 'evaluation')
+  ORDER BY ordre, id LIMIT 1`).get()?.id ?? null;
+
+function lireSimulateur(annee, section) {
+  const types = db.prepare('SELECT id, libelle, capacite, ordre FROM simu_type_local WHERE section = ? ORDER BY ordre, id').all(section);
+  const registre = db.prepare(`SELECT type, COUNT(*) n, MAX(places) max, MIN(places) min FROM local
+    WHERE COALESCE(actif, 1) = 1 AND type IS NOT NULL AND TRIM(type) <> '' GROUP BY type ORDER BY max DESC`).all();
+  const eff = {};
+  for (const e of db.prepare('SELECT cle, n FROM simu_effectif WHERE annee_scolaire = ? AND section = ?').all(annee, section)) eff[e.cle] = e.n;
+  const plac = placementsSection(section, annee);
+  const nums = Object.keys(plac).map(Number).sort((a, b) => a - b);
+  const ues = nums.map(n => {
+    const nom = db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(n, annee)?.ue_nom || '';
+    const o = organisationDe(annee, section, n);
+    const cours = db.prepare(`SELECT cours_code, cours_nom, cours_per, ct_pp, COALESCE(is_stage, 0) is_stage FROM cours
+      WHERE ue_num = ? AND annee_scolaire = ? AND cours_code IS NOT NULL AND (ct_pp IS NULL OR ct_pp <> 'Z') ORDER BY cours_code`).all(n, annee)
+      .map(c => {
+        const gc = o ? db.prepare('SELECT * FROM grille_cours WHERE organisation_id = ? AND cours_code = ?').get(o.id, c.cours_code) : null;
+        const acts = gc ? db.prepare(`SELECT ga.*, at.libelle FROM grille_activite ga LEFT JOIN activite_type at ON at.id = ga.activite_id
+          WHERE ga.grille_cours_id = ? ORDER BY ga.ordre, ga.id`).all(gc.id).filter(a => Number(a.periodes) > 0) : [];
+        const activites = acts.length
+          ? acts.map(a => ({ id: a.id, activite_id: a.activite_id, libelle: a.libelle || 'Matière', vu_etudiant: a.vu_etudiant !== 0,
+              groupes: Math.max(1, Number(a.groupes) || 1), periodes_groupe: Math.round(Number(a.periodes) / Math.max(1, Number(a.groupes) || 1) * 100) / 100,
+              type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null }))
+          : [{ id: null, activite_id: MATIERE_ID(), libelle: 'Le cours entier', vu_etudiant: true, groupes: 1,
+              periodes_groupe: Number(c.cours_per) || 0, type_local_id: null, max_groupe: null }];
+        return { cours_code: c.cours_code, nom: c.cours_nom, dp: Number(c.cours_per) || 0, ct_pp: c.ct_pp || 'CT', stage: !!c.is_stage, activites };
+      });
+    return { ue_num: n, nom, bloc: plac[n]?.bloc || '', quad: plac[n]?.quad || '', cours };
+  });
+  return { annee, section, types, registre, effectifs: eff, ues };
+}
+
+r.get('/simulateur', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
+  if (!section) return res.status(400).json({ error: 'section requise' });
+  res.json(lireSimulateur(annee, section));
+});
+
+/** Les types de locaux de la section : la liste entière ; un type retiré libère les activités qui le portaient. */
+r.put('/simulateur/types', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const section = String(req.body?.section || '').trim(), types = Array.isArray(req.body?.types) ? req.body.types : null;
+  if (!section || !types) return res.status(400).json({ error: 'section et types requis' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  db.transaction(() => {
+    const gardes = new Set();
+    types.forEach((t, i) => {
+      const lib = String(t.libelle || '').trim(); if (!lib) return;
+      const cap = Math.max(0, Math.round(Number(t.capacite) || 0));
+      if (t.id && db.prepare('SELECT 1 FROM simu_type_local WHERE id = ? AND section = ?').get(t.id, section)) {
+        db.prepare('UPDATE simu_type_local SET libelle = ?, capacite = ?, ordre = ? WHERE id = ?').run(lib, cap, i, t.id); gardes.add(Number(t.id));
+      } else gardes.add(Number(db.prepare('INSERT INTO simu_type_local (section, libelle, capacite, ordre) VALUES (?,?,?,?)').run(section, lib, cap, i).lastInsertRowid));
+    });
+    for (const x of db.prepare('SELECT id FROM simu_type_local WHERE section = ?').all(section)) if (!gardes.has(x.id)) {
+      db.prepare('UPDATE grille_activite SET type_local_id = NULL WHERE type_local_id = ?').run(x.id);
+      db.prepare('DELETE FROM simu_type_local WHERE id = ?').run(x.id);
+    }
+  })();
+  res.json({ ok: true, types: db.prepare('SELECT id, libelle, capacite, ordre FROM simu_type_local WHERE section = ? ORDER BY ordre, id').all(section) });
+});
+
+/** Le local d'une activité et son maximum. Un cours sans découpage reçoit d'abord sa ligne « matière » aux périodes du dossier. */
+r.put('/simulateur/activite', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const b = req.body || {};
+  const annee = b.annee || anneeDeTravail(req), section = String(b.section || '').trim(), ue = Number(b.ue_num);
+  if (!section || !ue || !b.cours_code) return res.status(400).json({ error: 'section, UE et cours requis' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const type = b.type_local_id ? Number(b.type_local_id) : null;
+  if (type && !db.prepare('SELECT 1 FROM simu_type_local WHERE id = ? AND section = ?').get(type, section)) return res.status(400).json({ error: 'Type de local inconnu.' });
+  const max = b.max_groupe ? Math.max(1, Math.round(Number(b.max_groupe))) : null;
+  let id = b.id ? Number(b.id) : null;
+  db.transaction(() => {
+    if (!id) {
+      const o = organisationDe(annee, section, ue, true);
+      db.prepare('INSERT INTO grille_cours (organisation_id, cours_code) VALUES (?, ?) ON CONFLICT(organisation_id, cours_code) DO NOTHING').run(o.id, b.cours_code);
+      const gc = db.prepare('SELECT id FROM grille_cours WHERE organisation_id = ? AND cours_code = ?').get(o.id, b.cours_code);
+      const deja = db.prepare('SELECT id FROM grille_activite WHERE grille_cours_id = ? ORDER BY ordre, id LIMIT 1').get(gc.id);
+      if (deja) id = deja.id;
+      else {
+        const dp = Number(db.prepare('SELECT cours_per FROM cours WHERE ue_num = ? AND cours_code = ? AND annee_scolaire = ?').get(ue, b.cours_code, annee)?.cours_per) || 0;
+        id = Number(db.prepare('INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes) VALUES (?,?,?,1,0,1)')
+          .run(gc.id, MATIERE_ID(), dp).lastInsertRowid);
+      }
+    }
+    db.prepare('UPDATE grille_activite SET type_local_id = ?, max_groupe = ? WHERE id = ?').run(type, max, id);
+  })();
+  res.json({ ok: true, id });
+});
+
+/** Les effectifs simulés : par bloc (« BA1 ») et, au besoin, par UE (« ue:250 »). */
+r.put('/simulateur/effectifs', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const b = req.body || {};
+  const annee = b.annee || anneeDeTravail(req), section = String(b.section || '').trim();
+  if (!section || !b.effectifs || typeof b.effectifs !== 'object') return res.status(400).json({ error: 'section et effectifs requis' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  db.transaction(() => {
+    for (const [cle, v] of Object.entries(b.effectifs)) {
+      if (!/^(BA\d|BE\d|FC|ue:\d+|[A-Z]{1,3}\d?)$/.test(cle)) continue;
+      if (v === null || v === '') db.prepare('DELETE FROM simu_effectif WHERE annee_scolaire = ? AND section = ? AND cle = ?').run(annee, section, cle);
+      else db.prepare(`INSERT INTO simu_effectif (annee_scolaire, section, cle, n, maj_le, maj_par) VALUES (?,?,?,?, datetime('now'), ?)
+        ON CONFLICT(annee_scolaire, section, cle) DO UPDATE SET n = excluded.n, maj_le = excluded.maj_le, maj_par = excluded.maj_par`)
+        .run(annee, section, cle, Math.max(0, Math.round(Number(v) || 0)), req.user?.email || null);
+    }
+  })();
+  res.json({ ok: true });
+});
+
+/** « Adopter » : les groupes simulés entrent dans le verre (organisation 1), périodes de l'enseignant recalculées. Simulation d'abord. */
+r.post('/simulateur/adopter', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const b = req.body || {};
+  const annee = b.annee || anneeDeTravail(req), section = String(b.section || '').trim();
+  if (!section) return res.status(400).json({ error: 'section requise' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const d = lireSimulateur(annee, section);
+  const cap = new Map(d.types.map(t => [t.id, t.capacite]));
+  const changes = [];
+  for (const u of d.ues) {
+    const n = d.effectifs[`ue:${u.ue_num}`] ?? d.effectifs[u.bloc];
+    if (!(n > 0)) continue;
+    for (const c of u.cours) for (const a of c.activites) {
+      if (!a.id || (!a.type_local_id && !a.max_groupe)) continue;
+      const g = groupesPour(n, cap.get(a.type_local_id), a.max_groupe);
+      if (g !== a.groupes) changes.push({ id: a.id, ue_num: u.ue_num, cours_code: c.cours_code, activite: a.libelle, avant: a.groupes, apres: g,
+        periodes: Math.round(a.periodes_groupe * g * 100) / 100 });
+    }
+  }
+  if (!b.ecrire) return res.json({ simulation: true, changes });
+  db.transaction(() => {
+    for (const x of changes) db.prepare('UPDATE grille_activite SET groupes = ?, periodes = ? WHERE id = ?').run(x.apres, x.periodes, x.id);
+  })();
+  res.json({ ok: true, ecrit: changes.length, changes });
 });
 
 /* LES ATTRIBUTIONS NAISSENT DU VERRE (3.5.782, Charles, 28 novembre 2026 : « je crée 2027-2028, je pars de zéro » ; le chemin
