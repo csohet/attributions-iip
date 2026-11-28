@@ -23,6 +23,7 @@ import db from '../db/index.js';
 import { authRequired, roleRequired } from '../middleware/auth.js';
 import { anneeDeTravail } from '../helpers/annee.js';
 import { organisationsDe, cohorte as cohorteBloc } from '../lib/groupesCommuns.js';
+import { codeGroupe, modeGroupes } from '../lib/groupes.js';
 import { cohortesDe } from './capitalisation.js';
 import { placementsSection, uesDuBloc } from '../lib/placement.js';
 import { marquerPrimo } from '../lib/primo.js';
@@ -223,7 +224,12 @@ function controlerUE(annee, section, ueNum) {
     for (const gc of db.prepare('SELECT * FROM grille_cours WHERE organisation_id = ?').all(o.id)) {
       const somme = db.prepare(`SELECT COALESCE(SUM(periodes),0) AS s
         FROM grille_activite WHERE grille_cours_id = ?`).get(gc.id).s;
-      parCours.set(gc.cours_code, { somme, autonomie: Number(gc.autonomie_placee) || 0 });
+      /* CE QUE L'ÉTUDIANT REÇOIT (3.5.781, Charles : « l'étudiant DOIT avoir, au minimum, le nombre de périodes par cours prévu au
+         dossier, toutes les activités comprises ») : chaque activité qu'il vit, divisée par son nombre de groupes — il n'est que
+         dans l'un d'eux. */
+      const parEtudiant = db.prepare(`SELECT COALESCE(SUM(CAST(periodes AS REAL) / MAX(1, COALESCE(groupes, 1))), 0) AS s
+        FROM grille_activite WHERE grille_cours_id = ? AND COALESCE(vu_etudiant, 1) = 1`).get(gc.id).s;
+      parCours.set(gc.cours_code, { somme, parEtudiant, autonomie: Number(gc.autonomie_placee) || 0 });
       autonomiePlacee += Number(gc.autonomie_placee) || 0;
     }
   }
@@ -267,6 +273,14 @@ function controlerUE(annee, section, ueNum) {
         cours_code: c.cours_code, cours_nom: c.cours_nom,
         total: 0, multiple: dp, manque: dp, vide: true,
       });
+      continue;
+    }
+    /* LA RÈGLE DE L'ÉTUDIANT D'ABORD : au moins le dossier, par étudiant. Le multiple côté professeur peut être juste (250.1 :
+       156 = 3 × 52) pendant que l'étudiant n'en reçoit que 24. */
+    const parEtud = Math.round(p.parEtudiant * 10) / 10;
+    if (parEtud + 0.01 < dp) {
+      anomalies.push({ cours_code: c.cours_code, cours_nom: c.cours_nom, sous_dossier: true,
+        par_etudiant: parEtud, multiple: dp, manque: Math.round((dp - parEtud) * 10) / 10 });
       continue;
     }
     const reste = Math.round((total % dp) * 100) / 100;
@@ -1005,6 +1019,65 @@ r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'c
     }
   })();
   res.json({ ...rapport, ecrit: rapport.a_ecrire.length });
+});
+
+/* LES ATTRIBUTIONS NAISSENT DU VERRE (3.5.782, Charles, 28 novembre 2026 : « je crée 2027-2028, je pars de zéro » ; le chemin
+   verre → attributions n'existait pas, seul l'inverse). Pour chaque organisation d'une UE et chaque activité de son verre : une
+   ligne par groupe (« Ts » s'il n'y en a qu'un, sinon la suite de la section : A, B… ou 1, 2…), aux périodes du verre divisées
+   par le nombre de groupes, « à désigner ». L'autonomie placée sur un cours va sur sa première ligne. Une activité qui a déjà des
+   lignes d'attribution n'est pas touchée (elle est nommée) : on ne double rien. Simulation d'abord ; les attributions s'écrivent
+   par la direction et le secrétariat (une coordination demande). */
+r.post('/vers-attributions', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const b = req.body || {};
+  const annee = b.annee_scolaire || anneeDeTravail(req);
+  const section = String(b.section || '').trim();
+  if (!section) return res.status(400).json({ error: 'section requise' });
+  const simulation = b.simulation !== false;
+  if (!simulation && req.user?.role === 'coordination') return res.status(403).json({ error: 'Les attributions s’écrivent par la direction ou le secrétariat : demandez-leur de les créer depuis le verre.' });
+  let ues = (Array.isArray(b.ue_nums) ? b.ue_nums : b.ue_num ? [b.ue_num] : []).map(Number).filter(Boolean);
+  if (!ues.length) ues = db.prepare(`SELECT DISTINCT o.ue_num FROM organisation_ue o JOIN grille_cours gc ON gc.organisation_id = o.id
+    WHERE o.annee_scolaire = ? AND o.section = ? ORDER BY o.ue_num`).all(annee, section).map(x => x.ue_num);
+  const mode = modeGroupes(section);
+  const aDes = db.prepare(`SELECT id FROM professeur WHERE COALESCE(est_a_designer, 0) = 1 OR nom = 'À DÉSIGNER' LIMIT 1`).get()?.id ?? null;
+  const ctpp = db.prepare('SELECT ct_pp FROM cours WHERE cours_code = ? ORDER BY (annee_scolaire = ?) DESC LIMIT 1');
+  const existe = db.prepare(`SELECT COUNT(*) n FROM attribution WHERE annee_scolaire = ? AND ue_num = ? AND COALESCE(num_organisation, 1) = ?
+    AND code_cours = ? AND COALESCE(activite_id, 0) = COALESCE(?, 0) AND (section = ? OR section IS NULL)`);
+  const rapport = { a_creer: [], deja: [], sans_verre: [] };
+  for (const ue of ues) {
+    let vide = true;
+    for (const org of organisationsDe(section, ue, annee)) {
+      const o = organisationDe(annee, section, ue, false, org);
+      if (!o) continue;
+      for (const gc of db.prepare('SELECT * FROM grille_cours WHERE organisation_id = ? ORDER BY cours_code').all(o.id)) {
+        const acts = db.prepare(`SELECT ga.*, at.libelle FROM grille_activite ga LEFT JOIN activite_type at ON at.id = ga.activite_id
+          WHERE ga.grille_cours_id = ? ORDER BY ga.ordre, ga.id`).all(gc.id).filter(a => Number(a.periodes) > 0);
+        let autonomie = Number(gc.autonomie_placee) || 0;
+        for (const a of acts) {
+          vide = false;
+          const n = Math.max(1, Number(a.groupes) || 1);
+          const ligne = { ue_num: ue, num_organisation: org, cours_code: gc.cours_code, activite_id: a.activite_id || null,
+            activite: a.libelle || 'Matière', groupes: n, periodes_par_groupe: Math.round(Number(a.periodes) / n * 100) / 100 };
+          if (existe.get(annee, ue, org, gc.cours_code, a.activite_id || null, section).n) { rapport.deja.push(ligne); continue; }
+          ligne.codes = n === 1 ? ['Ts'] : Array.from({ length: n }, (_, i) => codeGroupe(i, mode, org));
+          ligne.autonomie = autonomie; autonomie = 0;
+          rapport.a_creer.push(ligne);
+        }
+      }
+    }
+    if (vide) rapport.sans_verre.push(ue);
+  }
+  rapport.lignes = rapport.a_creer.reduce((t, l) => t + l.codes.length, 0);
+  if (simulation) return res.json(rapport);
+  const ins = db.prepare(`INSERT INTO attribution (section, etablissement_referent, contrat_mdp, organisation, annee_scolaire, ue_num,
+      num_organisation, code_cours, type_cours, code, nb_groupes, split_groupe, num_groupe, activite_id, professeur_id,
+      cours_ept_ad, coordination_encadrement, periodes_attribuees, autonomie_attribuee, commentaire, created_by)
+    VALUES (?, 'IIP', 'IIP', 'x', ?, ?, ?, ?, ?, ?, ?, 'N', ?, ?, ?, 'C', 'Cours', ?, ?, 'Créée depuis le verre (laboratoire)', ?)`);
+  db.transaction(() => {
+    for (const l of rapport.a_creer) l.codes.forEach((code, i) => ins.run(section, annee, l.ue_num, l.num_organisation, l.cours_code,
+      ctpp.get(l.cours_code, annee)?.ct_pp || null, code, l.groupes, i + 1, l.activite_id, aDes, l.periodes_par_groupe,
+      i === 0 ? l.autonomie : 0, req.user?.email || null));
+  })();
+  res.json({ ...rapport, ecrit: rapport.lignes });
 });
 
 /**
