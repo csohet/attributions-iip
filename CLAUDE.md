@@ -516,6 +516,17 @@ ouverte en 2026-2027). ~588 étudiants.
 
 ---
 
+**LUCIE 4, LA VERSION 2027-2028** (Charles, 28 novembre 2026). La Lucie actuelle (3.5) vit l'année 2026-2027 : correctifs et
+urgences du terrain seulement. Tout l'effort nouveau va à **Lucie 4**, pensée sur le modèle de l'analyse « Préparer une année dans
+Lucie » : le référentiel (dossiers, composition des sections, textes), les paramètres de l'école (établissement, locaux, qui fait
+quoi, textes et procédures), l'organisation annuelle (ouvrir l'année, structure, conception de chaque UE et sa DUE, volumes,
+moyens et personnes, temps), ce qui se vit (lignes de l'étudiant, du professeur, de l'administration ; gouverner), sur le socle
+(pièces, traces, espaces). **Même code** : les nouveautés s'appliquent à 2027-2028 et se mettent en service fonction par fonction ;
+2026-2027 ne casse pas. Bêta sur la dev (2027-2028 ouverte), présentée au cabinet de la ministre le 7 décembre 2026. La préparation
+de l'année repart des assistants existants (`routes/assistants.js`). Déjà fait : contrôle « au moins le dossier par étudiant »
+(verre et horaire), attributions depuis le verre, « Concevoir et chiffrer la section » (locaux, effectifs par bloc, simulateur,
+« Adopter »), fiche de conception de l'UE (modules, nature des activités, évaluation, autonomie).
+
 ## 2. Les règles de travail qui priment
 
 1. **Ne jamais dire « c'est corrigé » sans vérification concrète.**
@@ -5070,6 +5081,9 @@ docker-compose, qui refuse de démarrer sans eux ; dev d'abord, puis production 
 
 ## 8. Réflexe de démarrage de session
 
+0. **Le bilan du jour** (Charles, 28 novembre 2026 : « chaque jour à ma première connexion, un bilan de la journée passée et des
+   améliorations demandées ») : à la première session du jour, avant tout, un bilan court et numéroté — ce qui a été livré la
+   veille (commits, versions en dev et en prod), les idées nouvelles ou relancées de la boîte à idées, ce qui attend sa décision.
 1. Lire ce fichier, puis **la passation la plus récente**
    (`docs/contexte/passation-AAAA-MM-JJ.md`, la dernière par date) : c'est elle
    qui dit ce qui a été livré depuis et ce qui reste ouvert.
