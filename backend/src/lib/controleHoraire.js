@@ -78,3 +78,67 @@ export function prendreAttribution(ids, attributionId, { sections = null, par = 
   })();
   return { modifiees: n };
 }
+
+/* AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT (3.5.780, Charles, 28 novembre 2026 : « l'étudiant DOIT avoir à la grille horaire, au
+   minimum, le nombre de périodes par cours prévu au dossier pédagogique, toutes les activités comprises — remédiation, évaluations…
+   — selon le choix de l'école »). Pour chaque cours de l'horaire, chaque inscrit : les séances qui le concernent — classe entière,
+   ou SON groupe (répartition, `etudiant_cours_groupe`), ou une réunion de groupes (« 1+2 ») qui contient le sien —, une seule fois
+   par moment (deux séances à la même heure = une), en périodes de 50 minutes, face aux périodes du cours au dossier. Hors stages et
+   activités Z ; un dispensé (VA complète, VA ou report du cours) sort du compte. Deux familles : SOUS le dossier (avec la raison) et
+   groupes INCOHÉRENTS (un groupe et une réunion qui ne le contient pas : l'horaire lui empile deux groupes). */
+import { dispenses } from './cep.js';
+
+const decoupe = g => String(g || '').toUpperCase().replace(/\s/g, '').split('+').filter(Boolean);
+export function minimumDossier(annee, { sections = null, section = null } = {}) {
+  const seances = db.prepare(`SELECT s.ue_num, s.cours_code, s.section, s.date, s.heure_debut, s.heure_fin, s.minutes, COALESCE(s.sous_groupe, '') g
+    FROM horaire_seance s WHERE s.annee_scolaire = ? AND COALESCE(s.annule, 0) = 0 AND s.cours_code IS NOT NULL AND s.ue_num IS NOT NULL`).all(annee)
+    .filter(s => (!sections || sections.includes(s.section)) && (!section || s.section === section));
+  const dp = new Map(db.prepare(`SELECT cours_code, MAX(COALESCE(cours_per, 0)) per, MAX(COALESCE(is_stage, 0)) stage, MAX(cours_nom) nom
+    FROM cours WHERE annee_scolaire = ? GROUP BY cours_code`).all(annee).map(c => [c.cours_code, c]));
+  const minutes = s => Number(s.minutes) || (() => { const [a, b] = [s.heure_debut, s.heure_fin].map(h => { const [x, y] = String(h || '0:0').split(':').map(Number); return x * 60 + (y || 0); }); return Math.max(0, b - a); })();
+  const parCours = new Map();
+  for (const s of seances) {
+    const c = dp.get(s.cours_code);
+    if (!c || !c.per || c.stage) continue;
+    if (!parCours.has(s.cours_code)) parCours.set(s.cours_code, { ue: s.ue_num, section: s.section, cours_code: s.cours_code, nom: c.nom, dp: c.per, seances: [] });
+    parCours.get(s.cours_code).seances.push(s);
+  }
+  const groupesDe = db.prepare(`SELECT etudiant_id e, groupe_code g FROM etudiant_cours_groupe WHERE annee_scolaire = ? AND cours_code = ?`);
+  const inscritsDe = db.prepare(`SELECT e.id, e.nom, e.prenom FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
+    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND COALESCE(e.sortie_statut, '') NOT IN ('archive', 'diplome', 'sorti')
+    GROUP BY e.id ORDER BY e.nom, e.prenom`);
+  const cours = [];
+  for (const c of parCours.values()) {
+    const grp = new Map();
+    for (const x of groupesDe.all(annee, c.cours_code)) { if (!grp.has(x.e)) grp.set(x.e, new Set()); grp.get(x.e).add(String(x.g).toUpperCase().replace(/\s/g, '')); }
+    const parGroupe = c.seances.some(s => s.g && s.g.toUpperCase() !== 'TS');
+    const sous = [], incoherents = [];
+    let mini = Infinity, maxi = 0, n = 0;
+    for (const e of inscritsDe.all(annee, c.ue)) {
+      const d = dispenses(e.id, c.ue, annee);
+      if (d.complete || d.cours.has(c.cours_code)) continue;
+      n++;
+      const mes = grp.get(e.id) || new Set();
+      const simples = new Set([...mes].flatMap(decoupe));
+      const vus = new Set(); let min = 0;
+      for (const s of c.seances) {
+        const g = s.g.toUpperCase().replace(/\s/g, '');
+        if (!(!g || g === 'TS' || mes.has(g) || decoupe(g).some(x => simples.has(x)))) continue;
+        const k = `${s.date}|${s.heure_debut}`; if (vus.has(k)) continue; vus.add(k); min += minutes(s);
+      }
+      const per = Math.round(min / 50 * 10) / 10;
+      mini = Math.min(mini, per); maxi = Math.max(maxi, per);
+      if (per < c.dp) sous.push({ id: e.id, nom: e.nom, prenom: e.prenom, per,
+        raison: parGroupe && !mes.size ? 'sans groupe' : 'séances manquantes' });
+      const seuls = [...mes].filter(x => !x.includes('+')), reunions = [...mes].filter(x => x.includes('+'));
+      if (seuls.length > 1 || reunions.some(r => seuls.length && !seuls.some(s => decoupe(r).includes(s))))
+        incoherents.push({ id: e.id, nom: e.nom, prenom: e.prenom, groupes: [...mes].sort(), per });
+    }
+    if (!n) continue;
+    cours.push({ ue: c.ue, section: c.section, cours_code: c.cours_code, nom: c.nom, dp: c.dp, inscrits: n,
+      min: mini === Infinity ? 0 : mini, max: maxi, sous, incoherents });
+  }
+  cours.sort((a, b) => (b.sous.length - a.sous.length) || String(a.cours_code).localeCompare(String(b.cours_code), 'fr', { numeric: true }));
+  return { annee, cours, totaux: { sous: cours.reduce((t, c) => t + c.sous.length, 0), cours_sous: cours.filter(c => c.sous.length).length,
+    incoherents: cours.reduce((t, c) => t + c.incoherents.length, 0) } };
+}
