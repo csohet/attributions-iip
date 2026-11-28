@@ -11,6 +11,7 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
+import FicheConceptionUE from './FicheConceptionUE.jsx';
 
 export function groupesPour(n, capacite, max) {
   const cap = [Number(capacite) || 0, Number(max) || 0].filter(x => x > 0);
@@ -34,6 +35,7 @@ export default function SimulateurSection() {
   const [erreur, setErreur] = useState(null);
   const [types, setTypes] = useState([]);
   const [eff, setEff] = useState({});
+  const [fiche, setFiche] = useState(null);
 
   useEffect(() => { appel('/api/ref/sections').then(l => { const t = Array.isArray(l) ? l : []; setSections(t); if (!section && t[0]) setSection(t[0].code); }).catch(() => {}); }, []); // eslint-disable-line
   const charger = () => {
@@ -177,7 +179,8 @@ export default function SimulateurSection() {
                 ...d.ues.filter(u => u.bloc === b).flatMap(u => {
                   const n = nDe(u);
                   return [
-                    <Tr key={`u${u.ue_num}`}><Td><b>UE {u.ue_num}</b> {u.nom}</Td><Td ton="secondaire">{u.quad ? `Q${String(u.quad).replace(/^Q/i, '')}` : ''}</Td>
+                    <Tr key={`u${u.ue_num}`}><Td><b>UE {u.ue_num}</b> {u.nom}
+                      <button className="bouton bouton-compact ml-2" onClick={() => setFiche(u.ue_num)} title="Modules, évaluation, remédiation, autonomie, ce que reçoit l’étudiant">Concevoir</button></Td><Td ton="secondaire">{u.quad ? `Q${String(u.quad).replace(/^Q/i, '')}` : ''}</Td>
                       <Td align="droite" colSpan={2}><span className="text-second text-slate-500 mr-1">étudiants</span>
                         <input className="controle !h-7 w-16 text-right" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? '')}
                           title="Laisser vide : l'effectif du bloc" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
@@ -207,6 +210,7 @@ export default function SimulateurSection() {
         </div>
       </section>
       </>}
+      {fiche && <FicheConceptionUE section={section} ueNum={fiche} onFermer={() => { setFiche(null); charger(); }} />}
     </div>
   );
 }

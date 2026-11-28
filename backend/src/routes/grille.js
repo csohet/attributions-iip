@@ -144,6 +144,9 @@ export function migrerGrille(dbx) {
        maximum plus bas. Les effectifs simulés : par bloc, corrigibles par UE. */
     if (!colsGA.includes('type_local_id')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN type_local_id INTEGER');
     if (!colsGA.includes('max_groupe')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN max_groupe INTEGER');
+    /* LA NATURE D'UNE ACTIVITÉ DANS L'UE (3.5.783, fiche de conception) : enseignement, remédiation, évaluation, seconde session.
+       La seconde session ne compte pas dans le minimum du dossier : seuls les ajournés la passent. */
+    if (!colsGA.includes('nature')) dbx.exec("ALTER TABLE grille_activite ADD COLUMN nature TEXT");
     dbx.exec(`CREATE TABLE IF NOT EXISTS simu_type_local (
         id INTEGER PRIMARY KEY AUTOINCREMENT, section TEXT NOT NULL, libelle TEXT NOT NULL,
         capacite INTEGER NOT NULL DEFAULT 0, ordre INTEGER NOT NULL DEFAULT 0);
@@ -240,7 +243,7 @@ function controlerUE(annee, section, ueNum) {
          dossier, toutes les activités comprises ») : chaque activité qu'il vit, divisée par son nombre de groupes — il n'est que
          dans l'un d'eux. */
       const parEtudiant = db.prepare(`SELECT COALESCE(SUM(CAST(periodes AS REAL) / MAX(1, COALESCE(groupes, 1))), 0) AS s
-        FROM grille_activite WHERE grille_cours_id = ? AND COALESCE(vu_etudiant, 1) = 1`).get(gc.id).s;
+        FROM grille_activite WHERE grille_cours_id = ? AND COALESCE(vu_etudiant, 1) = 1 AND COALESCE(nature, '') <> 'seconde_session'`).get(gc.id).s;
       parCours.set(gc.cours_code, { somme, parEtudiant, autonomie: Number(gc.autonomie_placee) || 0 });
       autonomiePlacee += Number(gc.autonomie_placee) || 0;
     }
@@ -613,13 +616,14 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
         const id = db.prepare('INSERT INTO grille_cours (organisation_id, cours_code, date_debut, date_fin, autonomie_placee, evaluation_mode) VALUES (?,?,?,?,?,?)')
           .run(o.id, g.cours_code, null, null, g.autonomie_placee, g.evaluation_mode).lastInsertRowid;
         for (const a of db.prepare('SELECT * FROM grille_activite WHERE grille_cours_id = ?').all(g.id))
-          db.prepare('INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes) VALUES (?,?,?,?,?,?)').run(id, a.activite_id, a.periodes, a.vu_etudiant, a.ordre, a.groupes);
+          db.prepare('INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, nature, type_local_id, max_groupe) VALUES (?,?,?,?,?,?,?,?,?)')
+            .run(id, a.activite_id, a.periodes, a.vu_etudiant, a.ordre, a.groupes, a.nature ?? null, a.type_local_id ?? null, a.max_groupe ?? null);
       }
     }
     /* Le mode d'évaluation : 'examen' (le défaut) ou 'continue'. Toute autre
        valeur est ramenée au défaut — un mode inconnu écrit en base ferait
        disparaître la proposition sans que rien ne le dise. */
-    const mode = b.evaluation_mode === 'continue' ? 'continue' : 'examen';
+    const mode = ['continue', 'controles'].includes(b.evaluation_mode) ? b.evaluation_mode : 'examen';
     db.prepare(`INSERT INTO grille_cours
         (organisation_id, cours_code, date_debut, date_fin, autonomie_placee, evaluation_mode)
       VALUES (?,?,?,?,?,?)
@@ -663,14 +667,19 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
 
       db.prepare('DELETE FROM grille_activite WHERE grille_cours_id = ?').run(gc.id);
       const ins = db.prepare(`INSERT INTO grille_activite
-        (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, date_debut, date_fin) VALUES (?,?,?,?,?,?,?,?)`);
+        (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, date_debut, date_fin, nature, type_local_id, max_groupe)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
+      const NATURES = ['enseignement', 'remediation', 'evaluation', 'seconde_session'];
       const jour = d => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d) : null);
       lignes.forEach((a, i) => {
         const d = jour(a.date_debut), f = jour(a.date_fin);
         ins.run(gc.id, a.activite_id ? Number(a.activite_id) : null,
                 Number(a.periodes) || 0, a.vu_etudiant === false ? 0 : 1, i,
                 Math.max(1, Math.min(30, Math.round(Number(a.groupes) || 1))),
-                d, f && d && f < d ? d : f);
+                d, f && d && f < d ? d : f,
+                NATURES.includes(a.nature) ? a.nature : null,
+                a.type_local_id ? Number(a.type_local_id) : null,
+                a.max_groupe ? Math.max(1, Math.round(Number(a.max_groupe))) : null);
       });
     }
   })();
@@ -1074,6 +1083,33 @@ function lireSimulateur(annee, section) {
   });
   return { annee, section, types, registre, effectifs: eff, ues };
 }
+
+/* LA FICHE DE CONCEPTION D'UNE UE (3.5.783, Charles : « je pense la pédagogie : cours unique ou modules ; l'évaluation : continue,
+   des contrôles, un examen — en fin d'UE ; une remédiation ? une seconde session ? ; je répartis l'autonomie ; je respecte la taille
+   des groupes »). Elle LIT et ÉCRIT le verre de l'organisation 1 (l'écriture passe par PUT /cours, la porte de toujours). */
+r.get('/conception', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim(), ue = Number(req.query.ue_num);
+  if (!section || !ue) return res.status(400).json({ error: 'section et UE requises' });
+  const sim = lireSimulateur(annee, section);
+  const u = sim.ues.find(x => x.ue_num === ue);
+  if (!u) return res.status(404).json({ error: `L’UE ${ue} n’est pas au schéma de ${section} en ${annee}.` });
+  const o = organisationDe(annee, section, ue);
+  const ueRow = db.prepare('SELECT ue_nom, ue_aut, ue_per_etudiants, ects FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(ue, annee) || {};
+  const cours = u.cours.map(c => {
+    const gc = o ? db.prepare('SELECT * FROM grille_cours WHERE organisation_id = ? AND cours_code = ?').get(o.id, c.cours_code) : null;
+    const brutes = gc ? db.prepare('SELECT * FROM grille_activite WHERE grille_cours_id = ? ORDER BY ordre, id').all(gc.id) : [];
+    const parId = new Map(brutes.map(a => [a.id, a]));
+    return { ...c, evaluation_mode: gc?.evaluation_mode || 'examen', autonomie_placee: Number(gc?.autonomie_placee) || 0, organise: !!gc,
+      activites: c.activites.map(a => ({ ...a, nature: parId.get(a.id)?.nature || null,
+        date_debut: parId.get(a.id)?.date_debut || null, date_fin: parId.get(a.id)?.date_fin || null })) };
+  });
+  const typesActivite = db.prepare(`SELECT id, libelle, role FROM activite_type
+    WHERE (section IS NULL AND ue_num IS NULL) OR (section = ? AND ue_num IS NULL) OR ue_num = ? ORDER BY ordre, id`).all(section, ue);
+  res.json({ annee, section, ue_num: ue, nom: ueRow.ue_nom || u.nom, bloc: u.bloc, quad: u.quad, ects: ueRow.ects,
+    autonomie_ue: Number(ueRow.ue_aut) || 0, periodes_etudiant: Number(ueRow.ue_per_etudiants) || 0,
+    effectif: sim.effectifs[`ue:${ue}`] ?? sim.effectifs[u.bloc] ?? null, types_local: sim.types, types_activite: typesActivite,
+    organisation: o ? { num: o.num_organisation || 1, date_debut: o.date_debut, date_fin: o.date_fin } : null, cours });
+});
 
 r.get('/simulateur', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();

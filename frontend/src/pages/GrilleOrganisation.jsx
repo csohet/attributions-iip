@@ -409,8 +409,12 @@ function FenetreCours({ etat, annee, section, periodeMinutes = 50,
      moins l'évaluation, et l'évaluation à côté. Le total tombe juste dès
      l'ouverture ; il n'y a qu'à corriger ce qui diffère. */
   const [lignes, setLignes] = useState(() => {
+    /* Les groupes, la nature, le local et les dates de chaque activité repartent avec elle (3.5.783) : sans eux, enregistrer
+       un cours ici remettait chaque activité à un seul groupe, en silence. */
     const dejaLa = (cours.activites || []).map(a => ({
       activite_id: a.activite_id, periodes: a.periodes, vu_etudiant: a.vu_etudiant !== 0,
+      groupes: a.groupes || 1, nature: a.nature || null, type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null,
+      date_debut: a.date_debut || null, date_fin: a.date_fin || null,
     }));
     /* UN COURS SANS AUCUNE LIGNE REÇOIT SON CONTENU — ON NE SE CONTENTE PAS DE
        LE DIRE. Le garde-fou portait sur « le cours a-t-il déjà été ouvert dans
