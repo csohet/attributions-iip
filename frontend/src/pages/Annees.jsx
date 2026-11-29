@@ -266,7 +266,8 @@ const LIBELLES = [
   ['ue_niveau_section', 'Schéma de capitalisation'], ['ue_niveau_cohorte', 'Schémas des cohortes'],
   ['ue_epreuve_integree', 'Épreuves intégrées'], ['ue_evaluation_unique', 'Évaluations uniques'],
   ['organisation_ue', "Organisations d'UE (dates + 52 semaines)"], ['grille_cours', 'Cours du verre'],
-  ['grille_activite', 'Activités du verre'], ['simu_effectif', 'Effectifs du simulateur'],
+  ['grille_activite', 'Activités du verre'], ['grille_activite_local', 'Locaux cochés (croisement)'],
+  ['grille_activite_materiel', 'Matériel coché (croisement)'], ['simu_effectif', 'Effectifs du simulateur'],
 ];
 
 /* OUVRIR UNE ANNÉE EN REPRENANT LA STRUCTURE (Lucie 4). La simulation d'abord :

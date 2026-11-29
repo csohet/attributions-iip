@@ -7,7 +7,7 @@ import Axe from '../components/Axe.jsx';
 import {
   IconLayoutGrid, IconBook2, IconCalendar, IconChalkboard, IconUsers, IconSchool, IconSitemap, IconFileDescription, IconTimeline, IconUserCheck, IconCalendarCog,
   IconClock, IconClockHour4, IconCalendarStats, IconAdjustments, IconBuilding, IconBooks, IconUsersGroup, IconListDetails, IconBook, IconCalendarEvent, IconWriting, IconPlane, IconPercentage, IconTable, IconCalendarWeek, IconChartBar, IconPuzzle, IconEye, IconCalendarMonth, IconBriefcase, IconFileCertificate, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconUserOff,
-  IconCalculator,
+  IconCalculator, IconLayoutGridAdd,
 } from '@tabler/icons-react';
 import Attributions from './Attributions.jsx';
 import Planification from './Planification.jsx';
@@ -20,6 +20,7 @@ import { authHeaders } from '../lib/api.js';
 
 const CentrePlanification = lazy(() => import('./CentrePlanification.jsx'));
 const SimulateurSection = lazy(() => import('../components/SimulateurSection.jsx'));
+const CroisementLocaux = lazy(() => import('../components/CroisementLocaux.jsx'));
 const CentreImpressionCentral = lazy(() => import('../components/CentreImpressionCentral.jsx'));
 const VoyagesEtudes = lazy(() => import('../components/VoyagesEtudes.jsx'));
 const RepartitionCours = lazy(() => import('./RepartitionCours.jsx'));
@@ -97,7 +98,7 @@ export default function Organisation({ ongletInitial }) {
       sousMenus={[
         { key: 'g-programme', label: 'Le programme', icone: IconBook2,
           enfants: [
-            { key: 'structure' }, { key: 'unite' }, { key: 'simulateur' },
+            { key: 'structure' }, { key: 'unite' }, { key: 'simulateur' }, { key: 'croisement-locaux' },
             { key: 'face-dossier', label: '0. Lire le dossier pédagogique', icone: IconBook, seulementPresent: true },
             { key: 'face-croisement', label: '1. Croiser les acquis et le programme', icone: IconTable, seulementPresent: true },
             { key: 'face-ponderation', label: '2. Pondérer', icone: IconPercentage, seulementPresent: true },
@@ -140,6 +141,9 @@ export default function Organisation({ ongletInitial }) {
            activités, combien de places ; puis un simulateur : 10, 30, 100 étudiants »). */
         { key: 'simulateur', module: 'planification', label: 'Concevoir et chiffrer la section', icone: IconCalculator,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><SimulateurSection /></Suspense> },
+        /* Le croisement activités × locaux et matériel (3.5.786, Charles : « un outil comme pour AA × cours »). */
+        { key: 'croisement-locaux', module: 'planification', label: 'Croiser activités, locaux et matériel', icone: IconLayoutGridAdd,
+          rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><CroisementLocaux /></Suspense> },
         { key: 'attributions', module: 'attributions', label: 'Attributions', icone: IconLayoutGrid, sansMarge: true,
           rendu: <Attributions /> },
         /* L'AGENDA DE L'ÉCOLE (3.5.058) : un seul agenda, lu partout — cours, fermeture, jours fermés, sections, moments,

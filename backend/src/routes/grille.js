@@ -147,6 +147,18 @@ export function migrerGrille(dbx) {
     /* LA NATURE D'UNE ACTIVITÉ DANS L'UE (3.5.783, fiche de conception) : enseignement, remédiation, évaluation, seconde session.
        La seconde session ne compte pas dans le minimum du dossier : seuls les ajournés la passent. */
     if (!colsGA.includes('nature')) dbx.exec("ALTER TABLE grille_activite ADD COLUMN nature TEXT");
+    /* LE CROISEMENT ACTIVITÉS × LOCAUX ET MATÉRIEL (3.5.786, Charles, 29 novembre 2026 : « un outil comme pour AA × cours, de
+       croisement locaux × cours » ; tranché : une case = l'activité PEUT se donner là, plusieurs cases possibles ; le matériel aussi).
+       grille_activite.type_local_id reste le local qui fixe la taille des groupes : celui des locaux cochés qui a la plus petite
+       capacité (`synchroniserLocal`). */
+    dbx.exec(`CREATE TABLE IF NOT EXISTS grille_activite_local (
+        grille_activite_id INTEGER NOT NULL, type_local_id INTEGER NOT NULL, PRIMARY KEY (grille_activite_id, type_local_id));
+      CREATE TABLE IF NOT EXISTS simu_materiel (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, section TEXT NOT NULL, libelle TEXT NOT NULL, ordre INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS grille_activite_materiel (
+        grille_activite_id INTEGER NOT NULL, materiel_id INTEGER NOT NULL, PRIMARY KEY (grille_activite_id, materiel_id));`);
+    dbx.exec(`INSERT OR IGNORE INTO grille_activite_local (grille_activite_id, type_local_id)
+      SELECT id, type_local_id FROM grille_activite WHERE type_local_id IS NOT NULL`);
     dbx.exec(`CREATE TABLE IF NOT EXISTS simu_type_local (
         id INTEGER PRIMARY KEY AUTOINCREMENT, section TEXT NOT NULL, libelle TEXT NOT NULL,
         capacite INTEGER NOT NULL DEFAULT 0, ordre INTEGER NOT NULL DEFAULT 0);
@@ -1075,7 +1087,8 @@ function lireSimulateur(annee, section) {
         const activites = acts.length
           ? acts.map(a => ({ id: a.id, activite_id: a.activite_id, libelle: a.libelle || 'Matière', vu_etudiant: a.vu_etudiant !== 0,
               groupes: Math.max(1, Number(a.groupes) || 1), periodes_groupe: Math.round(Number(a.periodes) / Math.max(1, Number(a.groupes) || 1) * 100) / 100,
-              type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null }))
+              type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null,
+              nb_locaux: db.prepare('SELECT COUNT(*) n FROM grille_activite_local WHERE grille_activite_id = ?').get(a.id).n }))
           : [{ id: null, activite_id: MATIERE_ID(), libelle: 'Le cours entier', vu_etudiant: true, groupes: 1,
               periodes_groupe: Number(c.cours_per) || 0, type_local_id: null, max_groupe: null }];
         return { cours_code: c.cours_code, nom: c.cours_nom, dp: Number(c.cours_per) || 0, ct_pp: c.ct_pp || 'CT', stage: !!c.is_stage,
@@ -1134,11 +1147,91 @@ r.put('/simulateur/types', authRequired, roleRequired('admin', 'editeur', 'coord
       } else gardes.add(Number(db.prepare('INSERT INTO simu_type_local (section, libelle, capacite, ordre) VALUES (?,?,?,?)').run(section, lib, cap, i).lastInsertRowid));
     });
     for (const x of db.prepare('SELECT id FROM simu_type_local WHERE section = ?').all(section)) if (!gardes.has(x.id)) {
+      const touchees = db.prepare('SELECT grille_activite_id g FROM grille_activite_local WHERE type_local_id = ?').all(x.id);
+      db.prepare('DELETE FROM grille_activite_local WHERE type_local_id = ?').run(x.id);
       db.prepare('UPDATE grille_activite SET type_local_id = NULL WHERE type_local_id = ?').run(x.id);
       db.prepare('DELETE FROM simu_type_local WHERE id = ?').run(x.id);
+      for (const t of touchees) synchroniserLocal(t.g);
     }
   })();
   res.json({ ok: true, types: db.prepare('SELECT id, libelle, capacite, ordre FROM simu_type_local WHERE section = ? ORDER BY ordre, id').all(section) });
+});
+
+/** L'activité d'un cours du verre (organisation 1) ; un cours sans découpage reçoit d'abord sa ligne « matière » aux périodes du
+    dossier. Rend son identifiant. */
+function activiteDe(annee, section, ue, coursCode, id) {
+  if (id) return id;
+  const o = organisationDe(annee, section, ue, true);
+  db.prepare('INSERT INTO grille_cours (organisation_id, cours_code) VALUES (?, ?) ON CONFLICT(organisation_id, cours_code) DO NOTHING').run(o.id, coursCode);
+  const gc = db.prepare('SELECT id FROM grille_cours WHERE organisation_id = ? AND cours_code = ?').get(o.id, coursCode);
+  const deja = db.prepare('SELECT id FROM grille_activite WHERE grille_cours_id = ? ORDER BY ordre, id LIMIT 1').get(gc.id);
+  if (deja) return deja.id;
+  const dp = Number(db.prepare('SELECT cours_per FROM cours WHERE ue_num = ? AND cours_code = ? AND annee_scolaire = ?').get(ue, coursCode, annee)?.cours_per) || 0;
+  return Number(db.prepare('INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes) VALUES (?,?,?,1,0,1)')
+    .run(gc.id, MATIERE_ID(), dp).lastInsertRowid);
+}
+
+/** Le local qui fixe la taille des groupes : parmi ceux cochés, la plus petite capacité (non nulle d'abord). */
+function synchroniserLocal(id) {
+  const t = db.prepare(`SELECT t.id FROM grille_activite_local l JOIN simu_type_local t ON t.id = l.type_local_id
+    WHERE l.grille_activite_id = ? ORDER BY (t.capacite > 0) DESC, t.capacite, t.ordre, t.id LIMIT 1`).get(id);
+  db.prepare('UPDATE grille_activite SET type_local_id = ? WHERE id = ?').run(t?.id ?? null, id);
+}
+
+/* ── LE CROISEMENT ACTIVITÉS × LOCAUX ET MATÉRIEL (3.5.786) ─────────────────────────────────────────────────────────────── */
+r.get('/croisement-locaux', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
+  if (!section) return res.status(400).json({ error: 'section requise' });
+  const sim = lireSimulateur(annee, section);
+  const materiels = db.prepare('SELECT id, libelle, ordre FROM simu_materiel WHERE section = ? ORDER BY ordre, id').all(section);
+  const locaux = db.prepare('SELECT type_local_id FROM grille_activite_local WHERE grille_activite_id = ?');
+  const mats = db.prepare('SELECT materiel_id FROM grille_activite_materiel WHERE grille_activite_id = ?');
+  const ues = sim.ues.map(u => ({ ...u, cours: u.cours.map(c => ({ ...c, activites: c.activites.map(a => ({ ...a,
+    locaux: a.id ? locaux.all(a.id).map(x => x.type_local_id) : [], materiels: a.id ? mats.all(a.id).map(x => x.materiel_id) : [] })) })) }));
+  res.json({ annee, section, types: sim.types, materiels, ues });
+});
+
+r.put('/croisement-locaux', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const b = req.body || {};
+  const annee = b.annee || anneeDeTravail(req), section = String(b.section || '').trim(), ue = Number(b.ue_num);
+  if (!section || !ue || !b.cours_code) return res.status(400).json({ error: 'section, UE et cours requis' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const local = b.type_local_id ? Number(b.type_local_id) : null, mat = b.materiel_id ? Number(b.materiel_id) : null;
+  if (!local && !mat) return res.status(400).json({ error: 'un local ou un matériel requis' });
+  if (local && !db.prepare('SELECT 1 FROM simu_type_local WHERE id = ? AND section = ?').get(local, section)) return res.status(400).json({ error: 'Type de local inconnu.' });
+  if (mat && !db.prepare('SELECT 1 FROM simu_materiel WHERE id = ? AND section = ?').get(mat, section)) return res.status(400).json({ error: 'Matériel inconnu.' });
+  let id = b.id ? Number(b.id) : null;
+  db.transaction(() => {
+    id = activiteDe(annee, section, ue, b.cours_code, id);
+    if (local) {
+      if (b.coche) db.prepare('INSERT OR IGNORE INTO grille_activite_local (grille_activite_id, type_local_id) VALUES (?, ?)').run(id, local);
+      else db.prepare('DELETE FROM grille_activite_local WHERE grille_activite_id = ? AND type_local_id = ?').run(id, local);
+      synchroniserLocal(id);
+    } else if (b.coche) db.prepare('INSERT OR IGNORE INTO grille_activite_materiel (grille_activite_id, materiel_id) VALUES (?, ?)').run(id, mat);
+    else db.prepare('DELETE FROM grille_activite_materiel WHERE grille_activite_id = ? AND materiel_id = ?').run(id, mat);
+  })();
+  res.json({ ok: true, id, type_local_id: db.prepare('SELECT type_local_id FROM grille_activite WHERE id = ?').get(id)?.type_local_id ?? null });
+});
+
+/** Le matériel de la section (comme les types de locaux) : ce qu'une activité peut demander. */
+r.put('/simulateur/materiels', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const section = String(req.body?.section || '').trim(), liste = Array.isArray(req.body?.materiels) ? req.body.materiels : null;
+  if (!section || !liste) return res.status(400).json({ error: 'section et matériels requis' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  db.transaction(() => {
+    const gardes = new Set();
+    liste.forEach((m, i) => {
+      const lib = String(m.libelle || '').trim(); if (!lib) return;
+      if (m.id && db.prepare('SELECT 1 FROM simu_materiel WHERE id = ? AND section = ?').get(m.id, section)) {
+        db.prepare('UPDATE simu_materiel SET libelle = ?, ordre = ? WHERE id = ?').run(lib, i, m.id); gardes.add(Number(m.id));
+      } else gardes.add(Number(db.prepare('INSERT INTO simu_materiel (section, libelle, ordre) VALUES (?,?,?)').run(section, lib, i).lastInsertRowid));
+    });
+    for (const x of db.prepare('SELECT id FROM simu_materiel WHERE section = ?').all(section)) if (!gardes.has(x.id)) {
+      db.prepare('DELETE FROM grille_activite_materiel WHERE materiel_id = ?').run(x.id);
+      db.prepare('DELETE FROM simu_materiel WHERE id = ?').run(x.id);
+    }
+  })();
+  res.json({ ok: true, materiels: db.prepare('SELECT id, libelle, ordre FROM simu_materiel WHERE section = ? ORDER BY ordre, id').all(section) });
 });
 
 /** Le local d'une activité et son maximum. Un cours sans découpage reçoit d'abord sa ligne « matière » aux périodes du dossier. */
@@ -1152,19 +1245,14 @@ r.put('/simulateur/activite', authRequired, roleRequired('admin', 'editeur', 'co
   const max = b.max_groupe ? Math.max(1, Math.round(Number(b.max_groupe))) : null;
   let id = b.id ? Number(b.id) : null;
   db.transaction(() => {
-    if (!id) {
-      const o = organisationDe(annee, section, ue, true);
-      db.prepare('INSERT INTO grille_cours (organisation_id, cours_code) VALUES (?, ?) ON CONFLICT(organisation_id, cours_code) DO NOTHING').run(o.id, b.cours_code);
-      const gc = db.prepare('SELECT id FROM grille_cours WHERE organisation_id = ? AND cours_code = ?').get(o.id, b.cours_code);
-      const deja = db.prepare('SELECT id FROM grille_activite WHERE grille_cours_id = ? ORDER BY ordre, id LIMIT 1').get(gc.id);
-      if (deja) id = deja.id;
-      else {
-        const dp = Number(db.prepare('SELECT cours_per FROM cours WHERE ue_num = ? AND cours_code = ? AND annee_scolaire = ?').get(ue, b.cours_code, annee)?.cours_per) || 0;
-        id = Number(db.prepare('INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes) VALUES (?,?,?,1,0,1)')
-          .run(gc.id, MATIERE_ID(), dp).lastInsertRowid);
-      }
+    id = activiteDe(annee, section, ue, b.cours_code, id);
+    db.prepare('UPDATE grille_activite SET max_groupe = ? WHERE id = ?').run(max, id);
+    if (b.type_local_id !== undefined) {
+      // Le choix d'un seul local (le simulateur) remplace les cases du croisement ; plusieurs cases se règlent dans le croisement.
+      db.prepare('DELETE FROM grille_activite_local WHERE grille_activite_id = ?').run(id);
+      if (type) db.prepare('INSERT INTO grille_activite_local (grille_activite_id, type_local_id) VALUES (?, ?)').run(id, type);
+      synchroniserLocal(id);
     }
-    db.prepare('UPDATE grille_activite SET type_local_id = ?, max_groupe = ? WHERE id = ?').run(type, max, id);
   })();
   res.json({ ok: true, id });
 });

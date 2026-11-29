@@ -77,7 +77,8 @@ export default function SimulateurSection() {
   async function poserActivite(u, c, a, champs) {
     try {
       const r = await appel('/api/grille/simulateur/activite', { method: 'PUT', body: JSON.stringify({ annee, section, ue_num: u.ue_num, cours_code: c.cours_code, id: a.id,
-        type_local_id: champs.type_local_id !== undefined ? champs.type_local_id : a.type_local_id, max_groupe: champs.max_groupe !== undefined ? champs.max_groupe : a.max_groupe }) });
+        ...(champs.type_local_id !== undefined ? { type_local_id: champs.type_local_id } : {}),
+        max_groupe: champs.max_groupe !== undefined ? champs.max_groupe : a.max_groupe }) });
       setD(x => ({ ...x, ues: x.ues.map(uu => uu.ue_num !== u.ue_num ? uu : { ...uu, cours: uu.cours.map(cc => cc.cours_code !== c.cours_code ? cc
         : { ...cc, activites: cc.activites.map(aa => aa === a ? { ...aa, ...champs, id: r.id } : aa) }) }) }));
     } catch (e) { informer(`❌ ${e.message}`); }
@@ -202,10 +203,12 @@ export default function SimulateurSection() {
                             {i === 0 && <span className="ml-2 text-second text-slate-500 whitespace-nowrap" title="Plafond de groupe du cours, pour l'année : vaut pour toutes ses activités">
                               plafond <input className="controle !h-7 w-14 text-right" type="number" min="1" defaultValue={c.plafond || ''} placeholder="—"
                                 onBlur={e => poserPlafond(u, c, e.target.value)} /></span>}</Td>
-                          <Td><select className="controle !h-8 w-full" value={a.type_local_id || ''} onChange={e => poserActivite(u, c, a, { type_local_id: e.target.value ? Number(e.target.value) : null })}>
+                          <Td>{a.nb_locaux > 1 ? <span className="text-second text-slate-500" title="Plusieurs locaux cochés dans le croisement : le plus petit fixe la taille des groupes">
+                              {a.nb_locaux} locaux · {types.find(t => t.id === a.type_local_id)?.libelle || '—'}</span> :
+                            <select className="controle !h-8 w-full" value={a.type_local_id || ''} onChange={e => poserActivite(u, c, a, { type_local_id: e.target.value ? Number(e.target.value) : null, nb_locaux: e.target.value ? 1 : 0 })}>
                             <option value="">— sans local fixé —</option>
                             {types.filter(t => t.id).map(t => <option key={t.id} value={t.id}>{t.libelle} · {t.capacite}</option>)}
-                          </select></Td>
+                          </select>}</Td>
                           <Td align="droite"><input className="controle !h-8 w-16 text-right" type="number" min="1" defaultValue={a.max_groupe || ''} placeholder="—"
                             onBlur={e => { const v = e.target.value ? Number(e.target.value) : null; if (v !== (a.max_groupe || null)) poserActivite(u, c, a, { max_groupe: v }); }} /></Td>
                           <Td align="droite">{nf(a.periodes_groupe)}</Td>

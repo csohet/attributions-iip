@@ -111,6 +111,27 @@ export function reprendreStructure({ source, cible, libelle, ecrire = false }) {
       ORDER BY a.grille_cours_id, a.ordre, a.id
     `).run({ source, cible }).changes;
 
+    // Les cases du croisement (locaux, matériel) suivent leur activité, appariée par unité, section, organisation, cours et rang.
+    if (existe('grille_activite_local')) {
+      const rang = annee => db.prepare(`SELECT a.id, o.ue_num || '|' || o.section || '|' || o.num_organisation || '|' || g.cours_code
+          || '|' || ROW_NUMBER() OVER (PARTITION BY a.grille_cours_id ORDER BY a.ordre, a.id) AS cle
+        FROM grille_activite a JOIN grille_cours g ON g.id = a.grille_cours_id
+        JOIN organisation_ue o ON o.id = g.organisation_id WHERE o.annee_scolaire = ?`).all(annee);
+      const cibleParCle = new Map(rang(cible).map(x => [x.cle, x.id]));
+      for (const [t, col] of [['grille_activite_local', 'type_local_id'], ['grille_activite_materiel', 'materiel_id']]) {
+        if (!existe(t)) continue;
+        const lire = db.prepare(`SELECT ${col} v FROM ${t} WHERE grille_activite_id = ?`);
+        const ins = db.prepare(`INSERT OR IGNORE INTO ${t} (grille_activite_id, ${col}) VALUES (?, ?)`);
+        let n = 0;
+        for (const x of rang(source)) {
+          const id = cibleParCle.get(x.cle);
+          if (!id || lire.all(id).length) continue;
+          for (const l of lire.all(x.id)) n += ins.run(id, l.v).changes;
+        }
+        compte[t] = n;
+      }
+    }
+
     if (!ecrire) throw new Simulation();
   };
 
