@@ -56,6 +56,7 @@ export default function ConceptionSection() {
   const [nouveau, setNouveau] = useState('');
   const [chiffres, setChiffres] = useState(() => { try { return localStorage.getItem('lucie.conception.chiffres') !== 'non'; } catch { return true; } });
   const [fiche, setFiche] = useState(null);
+  const [proj, setProj] = useState(null);
 
   useEffect(() => { appel('/api/ref/sections').then(l => { const t = Array.isArray(l) ? l : []; setSections(t); if (!section && t[0]) setSection(t[0].code); }).catch(() => {}); }, []); // eslint-disable-line
   const charger = () => {
@@ -66,6 +67,8 @@ export default function ConceptionSection() {
         setD({ ...x, ues: x.ues.map(u => ({ ...u, cours: u.cours.map(c => ({ ...c, activites: c.activites.map(a => ({ ...a, nature: natureDe(a, x.types_activite) })) })) })) });
         setTypes(x.types); setEff(x.effectifs || {});
       }).catch(e => setErreur(e.message));
+    appel(`/api/grille/projection?section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}`)
+      .then(x => setProj(new Map(x.ues.map(u => [u.ue_num, { ...u, annees: x.annees, actuelle: x.actuelle }])))).catch(() => setProj(null));
   };
   useEffect(() => { try { localStorage.setItem('lucie.simu.section', section); } catch { /* rien */ } setD(null); setBloc(''); charger(); }, [section]); // eslint-disable-line
   useEffect(() => { try { localStorage.setItem('lucie.conception.chiffres', chiffres ? 'oui' : 'non'); } catch { /* rien */ } }, [chiffres]);
@@ -165,6 +168,21 @@ export default function ConceptionSection() {
     try { await appel('/api/grille/simulateur/effectifs', { method: 'PUT', body: JSON.stringify({ annee, section, effectifs: { [cle]: v === '' ? null : Number(v) } }) }); }
     catch (e) { informer(`❌ ${e.message}`); }
   }
+  async function reprendreEstimations() {
+    try {
+      const sim = await appel('/api/grille/projection/reprendre', { method: 'POST', body: JSON.stringify({ annee, section }) });
+      let ecraser = false;
+      if (!sim.changes.length && !sim.gardes) { informer('Les effectifs par UE suivent déjà les estimations (ou rien n’est estimable : posez l’effectif des blocs).'); return; }
+      if (sim.gardes) ecraser = await demander(`${sim.gardes} UE ont un effectif saisi à la main qui diffère de l’estimation. Les remplacer aussi ?`);
+      const s2 = ecraser ? await appel('/api/grille/projection/reprendre', { method: 'POST', body: JSON.stringify({ annee, section, ecraser: true }) }) : sim;
+      if (!s2.changes.length) { informer('Rien à reprendre.'); return; }
+      const ok = await demander(`${s2.changes.length} effectif(s) par UE à poser en ${annee} :\n`
+        + s2.changes.slice(0, 15).map(c => `UE ${c.ue_num} : ${c.avant ?? '—'} → ${c.apres}`).join('\n') + (s2.changes.length > 15 ? `\n… et ${s2.changes.length - 15} autre(s)` : ''));
+      if (!ok) return;
+      await appel('/api/grille/projection/reprendre', { method: 'POST', body: JSON.stringify({ annee, section, ecraser, ecrire: true }) });
+      charger();
+    } catch (e) { informer(`❌ ${e.message}`); }
+  }
   async function adopter() {
     try {
       const sim = await appel('/api/grille/simulateur/adopter', { method: 'POST', body: JSON.stringify({ annee, section }) });
@@ -196,6 +214,8 @@ export default function ConceptionSection() {
         </select>
         <span className="text-second text-slate-500 flex-none">{annee}</span>
         <button className="bouton ml-auto" onClick={charger}><IconRefresh size={14} /> Relire</button>
+        <button className="bouton" onClick={reprendreEstimations} disabled={!d}
+          title="Poser l’effectif de chaque UE d’après le taux de réussite des 3 dernières années, les prérequis et le doublement">Reprendre les estimations</button>
         <button className="bouton" onClick={() => versAttributions(section, annee)} disabled={!d}
           title="Créer les lignes d’attribution depuis ce découpage : une par activité et par groupe, « à désigner »"><IconPlus size={14} /> Attributions</button>
         <button className="bouton bouton-fort" onClick={adopter} disabled={!d}><IconCheck size={14} /> Adopter les groupes</button>
@@ -291,6 +311,13 @@ export default function ConceptionSection() {
                         <input className="controle !h-7 w-16 text-right ml-1" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? '')}
                           title="Vide : l’effectif du bloc" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
                           onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></span>
+                      {(() => { const p = proj?.get(u.ue_num); if (!p) return null;
+                        const pc = v => (v == null ? '—' : `${Math.round(v * 100)} %`);
+                        const titre = [`Réussite ${p.annees[0]} → ${p.annees[2]} : ${pc(p.taux)} (`
+                          + p.par_annee.map(a => `${a.annee.slice(2, 4)}-${a.annee.slice(7)} : ${a.reussis}/${a.decides}`).join(' · ') + ')',
+                          `Doublement : ${pc(p.doublement)} des non-réussis se réinscrivent`, `Inscrits ${p.actuelle} : ${p.inscrits_actuels}`, ...p.detail].join('\n');
+                        return <span className="pastille-etat cursor-help" data-etat={p.estimation == null ? 'neutre' : 'disponible'} title={titre}>
+                          estimé {p.estimation ?? '?'} · réussite {pc(p.taux)}</span>; })()}
                       <span className="text-second" style={{ color: auto > u.autonomie_ue + 0.01 ? 'var(--c-refuse)' : auto + 0.01 < u.autonomie_ue ? 'var(--c-attente)' : undefined }}
                         title="Autonomie placée sur les cours / autonomie de l’UE (dossier)">autonomie {nf(auto)} / {nf(u.autonomie_ue)} p.</span>
                       <button className="bouton bouton-compact ml-auto" onClick={() => setFiche(u.ue_num)} title="La fiche de conception de l’UE : modules, évaluation, ce que reçoit l’étudiant">Fiche de l’UE</button>

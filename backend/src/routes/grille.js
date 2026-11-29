@@ -26,6 +26,7 @@ import { organisationsDe, cohorte as cohorteBloc } from '../lib/groupesCommuns.j
 import { codeGroupe, modeGroupes } from '../lib/groupes.js';
 import { cohortesDe } from './capitalisation.js';
 import { placementsSection, uesDuBloc } from '../lib/placement.js';
+import { projeterEffectifs } from '../lib/projectionEffectifs.js';
 import { marquerPrimo } from '../lib/primo.js';
 import { exigeValidation, sectionAutorisee, deposerDemande } from './demandes.js';
 
@@ -1351,6 +1352,30 @@ r.put('/simulateur/plafond', authRequired, roleRequired('admin', 'editeur', 'coo
   const n = db.prepare('UPDATE cours SET plafond_groupe = ? WHERE cours_code = ? AND annee_scolaire = ?').run(v, b.cours_code, annee).changes;
   if (!n) return res.status(404).json({ error: `Cours ${b.cours_code} absent de ${annee}.` });
   res.json({ ok: true, plafond: v });
+});
+
+/* L'EFFECTIF ESTIMÉ DE CHAQUE UE (3.5.791) : taux de réussite des 3 dernières années, doublement mesuré, prérequis du schéma.
+   Lecture seule ; « reprendre » écrit les effectifs par UE (ue:N), sans écraser une saisie sauf si on le demande. */
+r.get('/projection', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
+  if (!section) return res.status(400).json({ error: 'section requise' });
+  res.json(projeterEffectifs(section, annee));
+});
+r.post('/projection/reprendre', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const b = req.body || {};
+  const annee = b.annee || anneeDeTravail(req), section = String(b.section || '').trim();
+  if (!section) return res.status(400).json({ error: 'section requise' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const p = projeterEffectifs(section, annee);
+  const changes = p.ues.filter(u => u.estimation != null && u.estimation !== u.saisi && (b.ecraser || u.saisi == null))
+    .map(u => ({ ue_num: u.ue_num, avant: u.saisi, apres: u.estimation }));
+  if (!b.ecrire) return res.json({ simulation: true, changes, gardes: p.ues.filter(u => u.saisi != null && u.estimation != null && u.saisi !== u.estimation && !b.ecraser).length });
+  db.transaction(() => {
+    for (const c of changes) db.prepare(`INSERT INTO simu_effectif (annee_scolaire, section, cle, n, maj_le, maj_par) VALUES (?,?,?,?, datetime('now'), ?)
+      ON CONFLICT(annee_scolaire, section, cle) DO UPDATE SET n = excluded.n, maj_le = excluded.maj_le, maj_par = excluded.maj_par`)
+      .run(annee, section, `ue:${c.ue_num}`, c.apres, req.user?.email || null);
+  })();
+  res.json({ ok: true, ecrit: changes.length, changes });
 });
 
 /** Les effectifs simulés : par bloc (« BA1 ») et, au besoin, par UE (« ue:250 »). */
