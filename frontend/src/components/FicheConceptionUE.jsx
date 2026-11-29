@@ -45,7 +45,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
   const recu = c => c.activites.filter(a => a.vu_etudiant !== false && a.nature !== 'seconde_session').reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
   const autoPlacee = cours.reduce((t, c) => t + (Number(c.autonomie_placee) || 0), 0);
   const unGroupe = cours.reduce((t, c) => t + c.activites.reduce((s, a) => s + (Number(a.periodes_groupe) || 0), 0), 0);
-  const avecN = cours.reduce((t, c) => t + c.activites.reduce((s, a) => s + (Number(a.periodes_groupe) || 0) * groupesPour(n, cap.get(a.type_local_id), a.max_groupe), 0), 0);
+  const avecN = cours.reduce((t, c) => t + c.activites.reduce((s, a) => s + (Number(a.periodes_groupe) || 0) * groupesPour(n, cap.get(a.type_local_id), a.max_groupe, c.plafond), 0), 0);
   const sousDossier = cours.filter(c => c.dp && recu(c) + 0.01 < c.dp);
 
   const changer = (code, f) => { setCours(cs => cs.map(c => (c.cours_code === code ? f(c) : c))); setModifies(m => new Set(m).add(code)); };
@@ -99,7 +99,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
             const r = recu(c), ok = !c.dp || r + 0.01 >= c.dp;
             return (
               <section key={c.cours_code} className="carte">
-                <EnteteCarte titre={`${c.cours_code} — ${c.nom}`} sous={`Dossier : ${c.dp} p.${c.ct_pp ? ` · ${c.ct_pp}` : ''}${c.stage ? ' · stage' : ''}`}>
+                <EnteteCarte titre={`${c.cours_code} — ${c.nom}`} sous={`Dossier : ${c.dp} p.${c.ct_pp ? ` · ${c.ct_pp}` : ''}${c.stage ? ' · stage' : ''}${c.plafond ? ` · plafond de groupe ${c.plafond}` : ''}`}>
                   <span className="pastille-etat" data-etat={ok ? 'reussi' : 'corriger'} title="Ce que reçoit un étudiant, seconde session exceptée">
                     {ok ? <IconCheck size={12} className="inline -mt-0.5" /> : <IconAlertTriangle size={12} className="inline -mt-0.5" />} l’étudiant reçoit {nf(r)} p.</span>
                 </EnteteCarte>
@@ -125,7 +125,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
                         <th className="cellule px-2" /></tr></thead>
                       <tbody>
                         {c.activites.map((a, i) => {
-                          const g = groupesPour(n, cap.get(a.type_local_id), a.max_groupe);
+                          const g = groupesPour(n, cap.get(a.type_local_id), a.max_groupe, c.plafond);
                           return (
                             <tr key={i} className="ligne-maison">
                               <td className="cellule px-2"><select className="controle !h-8 w-full min-w-[12rem]" value={a.activite_id || ''}

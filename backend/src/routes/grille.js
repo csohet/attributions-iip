@@ -1044,10 +1044,11 @@ r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'c
 
 /* ── LE SIMULATEUR DE LA SECTION (3.5.782) ─────────────────────────────────────────────────────────────────────────────────
    Une seule règle de calcul, ici et recopiée à l'écran (SimulateurSection.jsx, `groupesPour`) : groupes = étudiants ÷ capacité,
-   arrondi au-dessus ; capacité = celle du type de local, abaissée par le maximum de l'activité ; sans local ni maximum, un seul
+   arrondi au-dessus ; capacité = la plus petite du type de local, du maximum de l'activité et du PLAFOND DU COURS (cours.plafond_groupe,
+   par année ; 3.5.785, Charles : « limiter les groupes pas seulement par les locaux, sur base de la liste des cours ») ; sans rien, un seul
    groupe. Les périodes d'un groupe = périodes de l'activité ÷ ses groupes actuels (le verre garde le total de l'enseignant). */
-export function groupesPour(n, capacite, max) {
-  const cap = [Number(capacite) || 0, Number(max) || 0].filter(x => x > 0);
+export function groupesPour(n, capacite, max, plafond) {
+  const cap = [Number(capacite) || 0, Number(max) || 0, Number(plafond) || 0].filter(x => x > 0);
   if (!cap.length || !(Number(n) > 0)) return 1;
   return Math.max(1, Math.ceil(Number(n) / Math.min(...cap)));
 }
@@ -1065,7 +1066,7 @@ function lireSimulateur(annee, section) {
   const ues = nums.map(n => {
     const nom = db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(n, annee)?.ue_nom || '';
     const o = organisationDe(annee, section, n);
-    const cours = db.prepare(`SELECT cours_code, cours_nom, cours_per, ct_pp, COALESCE(is_stage, 0) is_stage FROM cours
+    const cours = db.prepare(`SELECT cours_code, cours_nom, cours_per, ct_pp, COALESCE(is_stage, 0) is_stage, plafond_groupe FROM cours
       WHERE ue_num = ? AND annee_scolaire = ? AND cours_code IS NOT NULL AND (ct_pp IS NULL OR ct_pp <> 'Z') ORDER BY cours_code`).all(n, annee)
       .map(c => {
         const gc = o ? db.prepare('SELECT * FROM grille_cours WHERE organisation_id = ? AND cours_code = ?').get(o.id, c.cours_code) : null;
@@ -1077,7 +1078,8 @@ function lireSimulateur(annee, section) {
               type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null }))
           : [{ id: null, activite_id: MATIERE_ID(), libelle: 'Le cours entier', vu_etudiant: true, groupes: 1,
               periodes_groupe: Number(c.cours_per) || 0, type_local_id: null, max_groupe: null }];
-        return { cours_code: c.cours_code, nom: c.cours_nom, dp: Number(c.cours_per) || 0, ct_pp: c.ct_pp || 'CT', stage: !!c.is_stage, activites };
+        return { cours_code: c.cours_code, nom: c.cours_nom, dp: Number(c.cours_per) || 0, ct_pp: c.ct_pp || 'CT', stage: !!c.is_stage,
+          plafond: Number(c.plafond_groupe) > 0 ? Number(c.plafond_groupe) : null, activites };
       });
     return { ue_num: n, nom, bloc: plac[n]?.bloc || '', quad: plac[n]?.quad || '', cours };
   });
@@ -1167,6 +1169,18 @@ r.put('/simulateur/activite', authRequired, roleRequired('admin', 'editeur', 'co
   res.json({ ok: true, id });
 });
 
+/** Le plafond de groupe d'un cours, pour l'année (cours.plafond_groupe ; vide = pas de plafond). */
+r.put('/simulateur/plafond', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const b = req.body || {};
+  const annee = b.annee || anneeDeTravail(req), section = String(b.section || '').trim();
+  if (!section || !b.cours_code) return res.status(400).json({ error: 'section et cours requis' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const v = b.plafond === null || b.plafond === '' || b.plafond === undefined ? null : Math.max(1, Math.round(Number(b.plafond) || 0));
+  const n = db.prepare('UPDATE cours SET plafond_groupe = ? WHERE cours_code = ? AND annee_scolaire = ?').run(v, b.cours_code, annee).changes;
+  if (!n) return res.status(404).json({ error: `Cours ${b.cours_code} absent de ${annee}.` });
+  res.json({ ok: true, plafond: v });
+});
+
 /** Les effectifs simulés : par bloc (« BA1 ») et, au besoin, par UE (« ue:250 »). */
 r.put('/simulateur/effectifs', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
   const b = req.body || {};
@@ -1198,8 +1212,8 @@ r.post('/simulateur/adopter', authRequired, roleRequired('admin', 'editeur', 'co
     const n = d.effectifs[`ue:${u.ue_num}`] ?? d.effectifs[u.bloc];
     if (!(n > 0)) continue;
     for (const c of u.cours) for (const a of c.activites) {
-      if (!a.id || (!a.type_local_id && !a.max_groupe)) continue;
-      const g = groupesPour(n, cap.get(a.type_local_id), a.max_groupe);
+      if (!a.id || (!a.type_local_id && !a.max_groupe && !c.plafond)) continue;
+      const g = groupesPour(n, cap.get(a.type_local_id), a.max_groupe, c.plafond);
       if (g !== a.groupes) changes.push({ id: a.id, ue_num: u.ue_num, cours_code: c.cours_code, activite: a.libelle, avant: a.groupes, apres: g,
         periodes: Math.round(a.periodes_groupe * g * 100) / 100 });
     }

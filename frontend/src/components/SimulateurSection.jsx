@@ -13,8 +13,8 @@ import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr } f
 import ChargementLucie from './ChargementLucie.jsx';
 import FicheConceptionUE from './FicheConceptionUE.jsx';
 
-export function groupesPour(n, capacite, max) {
-  const cap = [Number(capacite) || 0, Number(max) || 0].filter(x => x > 0);
+export function groupesPour(n, capacite, max, plafond) {
+  const cap = [Number(capacite) || 0, Number(max) || 0, Number(plafond) || 0].filter(x => x > 0);
   if (!cap.length || !(Number(n) > 0)) return 1;
   return Math.max(1, Math.ceil(Number(n) / Math.min(...cap)));
 }
@@ -55,7 +55,7 @@ export default function SimulateurSection() {
     for (const u of d?.ues || []) {
       const n = nDe(u); let pu = 0;
       for (const c of u.cours) for (const a of c.activites) {
-        const g = groupesPour(n, capDe.get(a.type_local_id), a.max_groupe);
+        const g = groupesPour(n, capDe.get(a.type_local_id), a.max_groupe, c.plafond);
         const p = a.periodes_groupe * g;
         res.groupes += g; res.periodes += p; res.sans += a.periodes_groupe; pu += p;
         res.etp += p / (c.ct_pp === 'PP' ? 1000 : 800);
@@ -80,6 +80,14 @@ export default function SimulateurSection() {
         type_local_id: champs.type_local_id !== undefined ? champs.type_local_id : a.type_local_id, max_groupe: champs.max_groupe !== undefined ? champs.max_groupe : a.max_groupe }) });
       setD(x => ({ ...x, ues: x.ues.map(uu => uu.ue_num !== u.ue_num ? uu : { ...uu, cours: uu.cours.map(cc => cc.cours_code !== c.cours_code ? cc
         : { ...cc, activites: cc.activites.map(aa => aa === a ? { ...aa, ...champs, id: r.id } : aa) }) }) }));
+    } catch (e) { informer(`❌ ${e.message}`); }
+  }
+  async function poserPlafond(u, c, v) {
+    const plafond = v === '' ? null : Number(v);
+    if ((plafond || null) === (c.plafond || null)) return;
+    try {
+      await appel('/api/grille/simulateur/plafond', { method: 'PUT', body: JSON.stringify({ annee, section, cours_code: c.cours_code, plafond }) });
+      setD(x => ({ ...x, ues: x.ues.map(uu => uu.ue_num !== u.ue_num ? uu : { ...uu, cours: uu.cours.map(cc => cc.cours_code !== c.cours_code ? cc : { ...cc, plafond }) }) }));
     } catch (e) { informer(`❌ ${e.message}`); }
   }
   async function poserEffectif(cle, v) {
@@ -187,10 +195,13 @@ export default function SimulateurSection() {
                           onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></Td>
                       <Td align="droite" ton="secondaire">{n || '—'}</Td><Td align="droite" ton="fort">{nf(calcul.parUE.get(u.ue_num))}</Td></Tr>,
                     ...u.cours.flatMap(c => c.activites.map((a, i) => {
-                      const g = groupesPour(n, capDe.get(a.type_local_id), a.max_groupe);
+                      const g = groupesPour(n, capDe.get(a.type_local_id), a.max_groupe, c.plafond);
                       return (
                         <Tr key={`${u.ue_num}-${c.cours_code}-${a.id || 'x'}-${i}`}>
-                          <Td><span className="pl-4 text-slate-600">{i === 0 ? <b>{c.cours_code}</b> : <span className="invisible"><b>{c.cours_code}</b></span>} {a.libelle}</span></Td>
+                          <Td><span className="pl-4 text-slate-600">{i === 0 ? <b>{c.cours_code}</b> : <span className="invisible"><b>{c.cours_code}</b></span>} {a.libelle}</span>
+                            {i === 0 && <span className="ml-2 text-second text-slate-500 whitespace-nowrap" title="Plafond de groupe du cours, pour l'année : vaut pour toutes ses activités">
+                              plafond <input className="controle !h-7 w-14 text-right" type="number" min="1" defaultValue={c.plafond || ''} placeholder="—"
+                                onBlur={e => poserPlafond(u, c, e.target.value)} /></span>}</Td>
                           <Td><select className="controle !h-8 w-full" value={a.type_local_id || ''} onChange={e => poserActivite(u, c, a, { type_local_id: e.target.value ? Number(e.target.value) : null })}>
                             <option value="">— sans local fixé —</option>
                             {types.filter(t => t.id).map(t => <option key={t.id} value={t.id}>{t.libelle} · {t.capacite}</option>)}
