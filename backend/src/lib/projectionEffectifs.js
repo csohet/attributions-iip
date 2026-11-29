@@ -18,10 +18,27 @@
 
 import db from '../db/index.js';
 import { placementsSection } from './placement.js';
+import { sectionPropre } from '../routes/etudiants.js';
 
 const DECIDES = ['reussi', 'refuse', 'ajourne', 'absent'];
 const decale = (annee, k) => { const a = Number(String(annee).slice(0, 4)) + k; return `${a}-${a + 1}`; };
 const ordreBloc = b => { const m = /(\d+)/.exec(b || ''); return (b || '').startsWith('BE') ? 10 + Number(m?.[1] || 0) : Number(m?.[1] || 99); };
+
+const memoSection = new Map();
+let memoLe = 0;
+export function deLaSection(etudId, section) {
+  if (Date.now() - memoLe > 60000) { memoSection.clear(); memoLe = Date.now(); }
+  if (!memoSection.has(etudId)) memoSection.set(etudId, sectionPropre(etudId));
+  return memoSection.get(etudId) === section;
+}
+
+/** Les étudiants distincts de la section inscrits à ces UE, une année. */
+export function inscritsDeLaSection(section, annee, ues) {
+  if (!ues.length) return 0;
+  const ids = db.prepare(`SELECT DISTINCT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num IN (${ues.map(() => '?').join(',')})`)
+    .all(annee, ...ues).map(x => x.etudiant_id);
+  return ids.filter(id => deLaSection(id, section)).length;
+}
 
 export function projeterEffectifs(section, cible) {
   const plac = placementsSection(section, cible);
@@ -32,10 +49,11 @@ export function projeterEffectifs(section, cible) {
   // Une UE partagée entre sections se compte avec les étudiants de la section seulement.
   const partagees = new Set(db.prepare(`SELECT ue_num FROM ue_section WHERE annee_scolaire = ? GROUP BY ue_num HAVING COUNT(*) > 1`).all(cible).map(x => x.ue_num));
   const horsCursus = new Set(db.prepare(`SELECT ue_num FROM ue WHERE annee_scolaire = ? AND COALESCE(hors_cursus, 0) = 1`).all(cible).map(x => x.ue_num));
-  const filtre = ue => (partagees.has(ue) || horsCursus.has(ue))
-    ? ` AND i.etudiant_id IN (SELECT id FROM etudiant WHERE section_rattachement = '${section.replace(/'/g, "''")}')` : '';
-
-  const ins = (ue, annee) => db.prepare(`SELECT i.etudiant_id, i.resultat FROM etudiant_inscription i WHERE i.ue_num = ? AND i.annee_scolaire = ?${filtre(ue)}`).all(ue, annee);
+  // La section d'un étudiant : posée, ou déduite (la règle commune, `sectionPropre`).
+  const ins = (ue, annee) => {
+    const l = db.prepare('SELECT i.etudiant_id, i.resultat FROM etudiant_inscription i WHERE i.ue_num = ? AND i.annee_scolaire = ?').all(ue, annee);
+    return (partagees.has(ue) || horsCursus.has(ue)) ? l.filter(x => deLaSection(x.etudiant_id, section)) : l;
+  };
   const eff = Object.fromEntries(db.prepare('SELECT cle, n FROM simu_effectif WHERE annee_scolaire = ? AND section = ?').all(cible, section).map(x => [x.cle, x.n]));
 
   const stats = new Map();

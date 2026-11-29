@@ -26,7 +26,7 @@ import { organisationsDe, cohorte as cohorteBloc } from '../lib/groupesCommuns.j
 import { codeGroupe, modeGroupes } from '../lib/groupes.js';
 import { cohortesDe } from './capitalisation.js';
 import { placementsSection, uesDuBloc } from '../lib/placement.js';
-import { projeterEffectifs } from '../lib/projectionEffectifs.js';
+import { projeterEffectifs, inscritsDeLaSection } from '../lib/projectionEffectifs.js';
 import { marquerPrimo } from '../lib/primo.js';
 import { exigeValidation, sectionAutorisee, deposerDemande } from './demandes.js';
 
@@ -1384,8 +1384,7 @@ r.get('/preparation', authRequired, (req, res) => {
     for (const p of Object.values(plac)) { const b = p.bloc || ''; (parBloc[b] ||= []).push(p.ue_num); }
     const blocs = Object.entries(parBloc).filter(([b]) => b).sort((a, b) => a[0].localeCompare(b[0])).map(([bloc, ues]) => ({
       bloc, nb_ue: ues.length, organise: !fermes.has(bloc), nouveaux: eff[bloc] ?? null,
-      inscrits_passe: db.prepare(`SELECT COUNT(DISTINCT etudiant_id) n FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num IN (${ues.map(() => '?').join(',')})
-        AND etudiant_id IN (SELECT id FROM etudiant WHERE section_rattachement = ?)`).get(source, ...ues, sec.code).n,
+      inscrits_passe: inscritsDeLaSection(sec.code, source, ues),
     }));
     return { code: sec.code, libelle: sec.libelle || sec.code, ouverte: !masquees.has(sec.code), nb_ue: Object.keys(plac).length, blocs };
   }).filter(x => x.nb_ue > 0 || !x.ouverte);
