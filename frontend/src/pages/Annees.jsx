@@ -3,7 +3,8 @@ import { api, getAnnee, setAnnee } from '../lib/api.js';
 import ImportUEAssistant from '../components/ImportUEAssistant.jsx';
 import { demander, informer, saisir } from '../lib/dialogue.jsx';
 import { IconPlus, IconPencil, IconTrash } from '@tabler/icons-react';
-import { Fenetre } from '../components/ui.jsx';
+import { Fenetre, Encadre } from '../components/ui.jsx';
+import { authHeaders } from '../lib/api.js';
 
 export default function Annees({ embedded = false }) {
   const [annees, setAnnees] = useState([]);
@@ -13,6 +14,7 @@ export default function Annees({ embedded = false }) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(null);
   const [importCtx, setImportCtx] = useState(null); // {source, cible} pour l'assistant après création
+  const [reprise, setReprise] = useState(null);     // {source, cible, libelle} : reprise de la structure
   const anneeActive = getAnnee();
 
   async function load() {
@@ -32,6 +34,12 @@ export default function Annees({ embedded = false }) {
     e.preventDefault();
     if (!form.code) return informer('Saisissez un code d\'année (ex: 2026-2027)');
     if (form.mode === 'selection' && !form.source) return informer('Choisissez l\'année source pour la sélection');
+    if (form.mode === 'structure') {
+      if (!form.source) return informer('Choisissez l\'année dont on reprend la structure');
+      setShowForm(false);
+      setReprise({ source: form.source, cible: form.code, libelle: form.libelle || `Année ${form.code}` });
+      return;
+    }
     setSaving(true);
     try {
       const res = await api.createAnnee({
@@ -90,7 +98,7 @@ export default function Annees({ embedded = false }) {
       <div className="flex items-center justify-between">
         {!embedded && <h1 className="titre-ecran">Années scolaires</h1>}
         {embedded && <div className="text-sm text-gray-500">Gestion des années scolaires</div>}
-        <button onClick={() => { setShowForm(true); setForm({ code: nextYear(), libelle: `Année ${nextYear()}`, source: annees[annees.length-1]?.code || '2025-2026', mode: 'copie' }); }}
+        <button onClick={() => { setShowForm(true); setForm({ code: nextYear(), libelle: `Année ${nextYear()}`, source: annees[0]?.code || '2025-2026', mode: 'structure' }); }}
           className="bg-iip-gold hover:bg-iip-amber text-white text-sm px-4 py-2 rounded font-medium inline-flex items-center gap-1.5">
           <IconPlus size={16} /> Nouvelle année
         </button>
@@ -122,6 +130,13 @@ export default function Annees({ embedded = false }) {
                       <button onClick={() => activerAnnee(a.code)}
                         className="text-iip-gold hover:underline text-xs">
                         Activer
+                      </button>
+                    )}
+                    {annees.some(x => x.code < a.code) && (
+                      <button onClick={() => setReprise({ source: annees.find(x => x.code < a.code).code, cible: a.code, libelle: a.libelle })}
+                        className="text-iip-blue hover:underline text-xs"
+                        title="Recopier dans cette année ce qui y manque de la structure de l'année précédente (sans attributions)">
+                        Reprendre la structure
                       </button>
                     )}
                     <button onClick={() => handleRename(a.code)}
@@ -172,6 +187,11 @@ export default function Annees({ embedded = false }) {
               <div>
                 <label className="block text-sm text-gray-600 mb-2">Données de départ</label>
                 <div className="space-y-2">
+                  <label className="flex items-start gap-2 cursor-pointer">
+                    <input type="radio" value="structure" className="mt-1" checked={form.mode==='structure'} onChange={() => setForm({...form, mode:'structure'})} />
+                    <span className="text-sm">Préparer l'année : reprendre la structure, <b>sans les attributions</b>
+                      <span className="block text-gray-400">Unités, cours, schéma, dates décalées d'un an et conception (le verre). Les professeurs viennent après l'analyse des besoins.</span></span>
+                  </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="radio" value="vide" checked={form.mode==='vide'} onChange={() => setForm({...form, mode:'vide'})} />
                     <span className="text-sm">Page blanche <span className="text-gray-400">(réimporter les Excel ensuite)</span></span>
@@ -185,6 +205,15 @@ export default function Annees({ embedded = false }) {
                     <span className="text-sm">Choisir les UE à reprendre <span className="text-gray-400">(sélection par section/UE)</span></span>
                   </label>
                 </div>
+                {form.mode === 'structure' && (
+                  <div className="mt-2 ml-6">
+                    <select value={form.source} onChange={e => setForm({...form, source: e.target.value})}
+                      className="controle w-full">
+                      {annees.map(a => <option key={a.code} value={a.code}>Depuis {a.code} — {a.libelle}</option>)}
+                    </select>
+                    <p className="text-xs text-gray-500 mt-1">On voit d'abord ce qui sera repris ; rien ne s'écrit avant de confirmer.</p>
+                  </div>
+                )}
                 {form.mode === 'copie' && (
                   <div className="mt-2 ml-6">
                     <select value={form.source} onChange={e => setForm({...form, source: e.target.value})}
@@ -209,6 +238,12 @@ export default function Annees({ embedded = false }) {
         </Fenetre>
       )}
 
+      {reprise && (
+        <RepriseStructure {...reprise}
+          onFermer={() => setReprise(null)}
+          onFait={async () => { setReprise(null); await load(); }} />
+      )}
+
       {importCtx && (
         <ImportUEAssistant
           source={importCtx.source}
@@ -222,5 +257,82 @@ export default function Annees({ embedded = false }) {
         />
       )}
     </div>
+  );
+}
+
+const LIBELLES = [
+  ['annee', "L'année"], ['ue', 'Unités (dossier pédagogique compris)'], ['cours', 'Cours'],
+  ['ue_section', 'Rattachements aux sections'], ['aa_ponderation', 'Points des acquis'],
+  ['ue_niveau_section', 'Schéma de capitalisation'], ['ue_niveau_cohorte', 'Schémas des cohortes'],
+  ['ue_epreuve_integree', 'Épreuves intégrées'], ['ue_evaluation_unique', 'Évaluations uniques'],
+  ['organisation_ue', "Organisations d'UE (dates + 52 semaines)"], ['grille_cours', 'Cours du verre'],
+  ['grille_activite', 'Activités du verre'], ['simu_effectif', 'Effectifs du simulateur'],
+];
+
+/* OUVRIR UNE ANNÉE EN REPRENANT LA STRUCTURE (Lucie 4). La simulation d'abord :
+   les nombres affichés sont ceux qui seront écrits ; rien n'écrase. */
+function RepriseStructure({ source, cible, libelle, onFermer, onFait }) {
+  const [plan, setPlan] = useState(null);
+  const [err, setErr] = useState('');
+  const [occupe, setOccupe] = useState(false);
+  const [fait, setFait] = useState(null);
+
+  const appeler = async (ecrire) => {
+    setErr(''); setOccupe(true);
+    try {
+      const r = await fetch('/api/annees/reprendre-structure', {
+        method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source, cible, libelle, ecrire }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'échec');
+      if (ecrire) setFait(j); else setPlan(j);
+    } catch (e) { setErr(e.message); } finally { setOccupe(false); }
+  };
+  useEffect(() => { appeler(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const res = fait || plan;
+  const total = res ? Object.values(res.compte).reduce((s, n) => s + (n || 0), 0) : 0;
+  return (
+    <Fenetre titre={`Préparer ${cible} depuis ${source}`} large="petite" onFermer={fait ? onFait : onFermer}
+      pied={<>
+        <span className="text-second text-slate-500 min-w-0">
+          {fait ? 'Reprise faite.' : total === 0 && plan ? 'Rien ne manque : tout est déjà repris.' : ''}
+        </span>
+        {fait
+          ? <button onClick={onFait} className="bouton bouton-fort">Fermer</button>
+          : <>
+              <button onClick={onFermer} className="bouton">Annuler</button>
+              <button onClick={() => appeler(true)} disabled={occupe || !plan || total === 0} className="bouton bouton-fort">
+                {occupe ? '…' : 'Reprendre la structure'}
+              </button>
+            </>}
+      </>}>
+      <div className="space-y-3 text-sm">
+        <p className="text-slate-600">
+          {fait ? 'Ce qui a été repris dans ' : 'Ce qui sera repris dans '}<b>{cible}</b>, sans rien écraser.
+          Les attributions, les groupes, l'horaire, les inscriptions et les DUE ne sont pas repris.
+        </p>
+        {err && <Encadre etat="corriger">{err}</Encadre>}
+        {!res && !err && <div className="text-slate-400">Calcul…</div>}
+        {res && (
+          <table className="w-full">
+            <tbody>
+              {LIBELLES.filter(([k]) => k in res.compte).map(([k, l]) => (
+                <tr key={k} className="border-t border-slate-100">
+                  <td className="py-1">{l}</td>
+                  <td className="py-1 text-right tabular-nums font-semibold">{res.compte[k] || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {res?.attributions_cible > 0 && (
+          <Encadre etat="surveiller">
+            {cible} porte déjà {res.attributions_cible} attribution(s) : elles restent telles quelles.
+          </Encadre>
+        )}
+      </div>
+    </Fenetre>
   );
 }
