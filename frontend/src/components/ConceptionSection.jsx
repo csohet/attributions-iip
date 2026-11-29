@@ -44,10 +44,12 @@ function EnteteVertical({ titre, sous, compte }) {
   );
 }
 
-export default function ConceptionSection() {
-  const annee = getAnnee();
+export default function ConceptionSection({ annee: anneeImposee, section: sectionImposee, onSection, integre = false }) {
+  const annee = anneeImposee || getAnnee();
   const [sections, setSections] = useState([]);
-  const [section, setSection] = useState(() => { try { return localStorage.getItem('lucie.simu.section') || ''; } catch { return ''; } });
+  const [sectionLocale, setSectionLocale] = useState(() => { try { return localStorage.getItem('lucie.simu.section') || ''; } catch { return ''; } });
+  const section = sectionImposee ?? sectionLocale;
+  const setSection = v => { setSectionLocale(v); onSection?.(v); };
   const [bloc, setBloc] = useState('');
   const [d, setD] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -70,7 +72,7 @@ export default function ConceptionSection() {
     appel(`/api/grille/projection?section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}`)
       .then(x => setProj(new Map(x.ues.map(u => [u.ue_num, { ...u, annees: x.annees, actuelle: x.actuelle }])))).catch(() => setProj(null));
   };
-  useEffect(() => { try { localStorage.setItem('lucie.simu.section', section); } catch { /* rien */ } setD(null); setBloc(''); charger(); }, [section]); // eslint-disable-line
+  useEffect(() => { try { localStorage.setItem('lucie.simu.section', section); } catch { /* rien */ } setD(null); setBloc(''); charger(); }, [section, annee]); // eslint-disable-line
   useEffect(() => { try { localStorage.setItem('lucie.conception.chiffres', chiffres ? 'oui' : 'non'); } catch { /* rien */ } }, [chiffres]);
 
   const capDe = useMemo(() => new Map(types.filter(t => t.id).map(t => [t.id, Number(t.capacite) || 0])), [types]);
@@ -204,7 +206,7 @@ export default function ConceptionSection() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 flex-nowrap">
-        <h1 className="titre-ecran mb-0 flex-none">Concevoir la section</h1>
+        {!integre && <h1 className="titre-ecran mb-0 flex-none">Concevoir la section</h1>}
         <select className="controle" value={section} onChange={e => setSection(e.target.value)}>
           {sections.map(s => <option key={s.code} value={s.code}>{s.libelle || s.code}</option>)}
         </select>

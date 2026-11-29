@@ -19,7 +19,7 @@ import Rentree from './Rentree.jsx';
 import { authHeaders } from '../lib/api.js';
 
 const CentrePlanification = lazy(() => import('./CentrePlanification.jsx'));
-const ConceptionSection = lazy(() => import('../components/ConceptionSection.jsx'));
+const PreparerAnnee = lazy(() => import('../components/PreparerAnnee.jsx'));
 const CentreImpressionCentral = lazy(() => import('../components/CentreImpressionCentral.jsx'));
 const VoyagesEtudes = lazy(() => import('../components/VoyagesEtudes.jsx'));
 const RepartitionCours = lazy(() => import('./RepartitionCours.jsx'));
@@ -139,8 +139,10 @@ export default function Organisation({ ongletInitial }) {
       onglets={[
         /* CONCEVOIR LA SECTION (3.5.789, Charles : « mélanger avec le labo et le verre ; simplifions ; couper les cours et placer
            l'autonomie ») : « Concevoir et chiffrer » (3.5.782), le croisement des locaux (3.5.786) et le verre, en une grille. */
-        { key: 'simulateur', module: 'planification', label: 'Concevoir la section', icone: IconCalculator,
-          rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><ConceptionSection /></Suspense> },
+        /* PRÉPARER L'ANNÉE (3.5.792) : l'assistant en trois étapes — l'année et ses sections, le programme (Concevoir la section),
+           la simulation (chiffres de l'an passé et projections). */
+        { key: 'simulateur', module: 'planification', label: 'Préparer l’année', icone: IconCalculator,
+          rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><PreparerAnnee /></Suspense> },
         { key: 'attributions', module: 'attributions', label: 'Attributions', icone: IconLayoutGrid, sansMarge: true,
           rendu: <Attributions /> },
         /* L'AGENDA DE L'ÉCOLE (3.5.058) : un seul agenda, lu partout — cours, fermeture, jours fermés, sections, moments,

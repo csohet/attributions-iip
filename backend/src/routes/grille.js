@@ -160,6 +160,11 @@ export function migrerGrille(dbx) {
         grille_activite_id INTEGER NOT NULL, materiel_id INTEGER NOT NULL, PRIMARY KEY (grille_activite_id, materiel_id));`);
     dbx.exec(`INSERT OR IGNORE INTO grille_activite_local (grille_activite_id, type_local_id)
       SELECT id, type_local_id FROM grille_activite WHERE type_local_id IS NOT NULL`);
+    /* LES BLOCS ORGANISÉS D'UNE SECTION POUR UNE ANNÉE (3.5.792, assistant « Préparer l'année ») : un bloc marqué non organisé
+       sort de la conception et de la simulation. Absent = organisé. */
+    dbx.exec(`CREATE TABLE IF NOT EXISTS simu_bloc (
+        annee_scolaire TEXT NOT NULL, section TEXT NOT NULL, bloc TEXT NOT NULL, organise INTEGER NOT NULL DEFAULT 1,
+        maj_le TEXT, maj_par TEXT, PRIMARY KEY (annee_scolaire, section, bloc));`);
     dbx.exec(`CREATE TABLE IF NOT EXISTS simu_type_local (
         id INTEGER PRIMARY KEY AUTOINCREMENT, section TEXT NOT NULL, libelle TEXT NOT NULL,
         capacite INTEGER NOT NULL DEFAULT 0, ordre INTEGER NOT NULL DEFAULT 0);
@@ -1068,6 +1073,11 @@ export function groupesPour(n, capacite, max, plafond) {
 const MATIERE_ID = () => db.prepare(`SELECT id FROM activite_type WHERE section IS NULL AND (role IS NULL OR role <> 'evaluation')
   ORDER BY ordre, id LIMIT 1`).get()?.id ?? null;
 
+function blocsFermes(annee, section) {
+  try { return new Set(db.prepare('SELECT bloc FROM simu_bloc WHERE annee_scolaire = ? AND section = ? AND organise = 0').all(annee, section).map(x => x.bloc)); }
+  catch { return new Set(); }
+}
+
 function lireSimulateur(annee, section) {
   const types = db.prepare('SELECT id, libelle, capacite, ordre FROM simu_type_local WHERE section = ? ORDER BY ordre, id').all(section);
   const registre = db.prepare(`SELECT type, COUNT(*) n, MAX(places) max, MIN(places) min FROM local
@@ -1075,7 +1085,8 @@ function lireSimulateur(annee, section) {
   const eff = {};
   for (const e of db.prepare('SELECT cle, n FROM simu_effectif WHERE annee_scolaire = ? AND section = ?').all(annee, section)) eff[e.cle] = e.n;
   const plac = placementsSection(section, annee);
-  const nums = Object.keys(plac).map(Number).sort((a, b) => a - b);
+  const fermes = blocsFermes(annee, section);
+  const nums = Object.keys(plac).map(Number).filter(n => !fermes.has(plac[n]?.bloc || '')).sort((a, b) => a - b);
   const ues = nums.map(n => {
     const nom = db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(n, annee)?.ue_nom || '';
     const o = organisationDe(annee, section, n);
@@ -1352,6 +1363,84 @@ r.put('/simulateur/plafond', authRequired, roleRequired('admin', 'editeur', 'coo
   const n = db.prepare('UPDATE cours SET plafond_groupe = ? WHERE cours_code = ? AND annee_scolaire = ?').run(v, b.cours_code, annee).changes;
   if (!n) return res.status(404).json({ error: `Cours ${b.cours_code} absent de ${annee}.` });
   res.json({ ok: true, plafond: v });
+});
+
+/* ── L'ASSISTANT « PRÉPARER L'ANNÉE » (3.5.792, Charles, 29 novembre 2026 : « un vrai assistant en plusieurs étapes : préparer
+   l'année suivante en déterminant les sections ; puis le programme prévu — couper les UE, la taille des groupes ; enfin la
+   simulation sur base 1. des chiffres de l'année passée, 2. des projections » ; tranché : sections, blocs et nouveaux ; deux
+   colonnes côte à côte ; l'école puis section par section). ─────────────────────────────────────────────────────────────── */
+const anneeAvant = a => { const d = Number(String(a).slice(0, 4)) - 1; return `${d}-${d + 1}`; };
+
+r.get('/preparation', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req);
+  const existe = !!db.prepare('SELECT 1 FROM annee_scolaire WHERE code = ?').get(annee);
+  const source = anneeAvant(annee);
+  const masquees = new Set(db.prepare('SELECT section FROM section_masquee WHERE annee_scolaire = ?').all(annee).map(x => x.section));
+  const sections = db.prepare('SELECT code, libelle FROM section ORDER BY libelle, code').all().map(sec => {
+    const plac = existe ? placementsSection(sec.code, annee) : {};
+    const fermes = blocsFermes(annee, sec.code);
+    const eff = Object.fromEntries(db.prepare('SELECT cle, n FROM simu_effectif WHERE annee_scolaire = ? AND section = ?').all(annee, sec.code).map(x => [x.cle, x.n]));
+    const parBloc = {};
+    for (const p of Object.values(plac)) { const b = p.bloc || ''; (parBloc[b] ||= []).push(p.ue_num); }
+    const blocs = Object.entries(parBloc).filter(([b]) => b).sort((a, b) => a[0].localeCompare(b[0])).map(([bloc, ues]) => ({
+      bloc, nb_ue: ues.length, organise: !fermes.has(bloc), nouveaux: eff[bloc] ?? null,
+      inscrits_passe: db.prepare(`SELECT COUNT(DISTINCT etudiant_id) n FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num IN (${ues.map(() => '?').join(',')})
+        AND etudiant_id IN (SELECT id FROM etudiant WHERE section_rattachement = ?)`).get(source, ...ues, sec.code).n,
+    }));
+    return { code: sec.code, libelle: sec.libelle || sec.code, ouverte: !masquees.has(sec.code), nb_ue: Object.keys(plac).length, blocs };
+  }).filter(x => x.nb_ue > 0 || !x.ouverte);
+  res.json({ annee, source, existe, sections });
+});
+
+r.put('/preparation/bloc', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const b = req.body || {};
+  const annee = b.annee || anneeDeTravail(req), section = String(b.section || '').trim(), bloc = String(b.bloc || '').trim();
+  if (!section || !bloc) return res.status(400).json({ error: 'section et bloc requis' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  db.prepare(`INSERT INTO simu_bloc (annee_scolaire, section, bloc, organise, maj_le, maj_par) VALUES (?,?,?,?, datetime('now'), ?)
+    ON CONFLICT(annee_scolaire, section, bloc) DO UPDATE SET organise = excluded.organise, maj_le = excluded.maj_le, maj_par = excluded.maj_par`)
+    .run(annee, section, bloc, b.organise === false ? 0 : 1, req.user?.email || null);
+  res.json({ ok: true });
+});
+
+/** La simulation d'une section : chaque UE avec 1. les inscrits réels de l'année passée, 2. l'effectif projeté (saisi pour l'UE,
+    sinon l'estimation, sinon l'effectif du bloc). Même règle de groupes que partout (`groupesPour`). */
+function simulerSection(section, annee) {
+  const sim = lireSimulateur(annee, section);
+  const proj = new Map(projeterEffectifs(section, annee).ues.map(u => [u.ue_num, u]));
+  const cap = new Map(sim.types.map(t => [t.id, Number(t.capacite) || 0]));
+  const nomLocal = new Map(sim.types.map(t => [t.id, t.libelle]));
+  const vide = () => ({ n: 0, groupes: 0, periodes: 0, etp: 0 });
+  const tot = { passe: vide(), projete: vide(), locaux: {} };
+  const ues = sim.ues.map(u => {
+    const p = proj.get(u.ue_num) || {};
+    const nP = p.inscrits_actuels ?? 0;
+    const nJ = sim.effectifs[`ue:${u.ue_num}`] ?? p.estimation ?? sim.effectifs[u.bloc] ?? 0;
+    const r = { ue_num: u.ue_num, nom: u.nom, bloc: u.bloc, passe: { ...vide(), n: nP }, projete: { ...vide(), n: nJ },
+      source: sim.effectifs[`ue:${u.ue_num}`] != null ? 'saisi' : p.estimation != null ? 'estime' : 'bloc' };
+    for (const c of u.cours) for (const a of c.activites) {
+      for (const [cle, n] of [['passe', nP], ['projete', nJ]]) {
+        const g = groupesPour(n, cap.get(a.type_local_id), a.max_groupe, c.plafond);
+        const per = (Number(a.periodes_groupe) || 0) * g;
+        r[cle].groupes += g; r[cle].periodes += per; r[cle].etp += per / (c.ct_pp === 'PP' ? 1000 : 800);
+        const k = nomLocal.get(a.type_local_id) || 'Sans local';
+        (tot.locaux[k] ||= { passe: 0, projete: 0 })[cle] += g;
+      }
+    }
+    for (const cle of ['passe', 'projete']) for (const f of ['n', 'groupes', 'periodes', 'etp']) tot[cle][f] += r[cle][f];
+    return r;
+  });
+  return { section, ues, total: tot };
+}
+
+r.get('/simulation-annee', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req);
+  const masquees = new Set(db.prepare('SELECT section FROM section_masquee WHERE annee_scolaire = ?').all(annee).map(x => x.section));
+  const voulue = String(req.query.section || '').trim();
+  const codes = voulue ? [voulue] : db.prepare('SELECT code FROM section ORDER BY libelle, code').all().map(x => x.code).filter(c => !masquees.has(c));
+  const sections = codes.map(c => simulerSection(c, annee)).filter(x => x.ues.length);
+  if (voulue) return res.json({ annee, source: anneeAvant(annee), ...sections[0] });
+  res.json({ annee, source: anneeAvant(annee), sections: sections.map(x => ({ section: x.section, nb_ue: x.ues.length, total: x.total })) });
 });
 
 /* L'EFFECTIF ESTIMÉ DE CHAQUE UE (3.5.791) : taux de réussite des 3 dernières années, doublement mesuré, prérequis du schéma.
