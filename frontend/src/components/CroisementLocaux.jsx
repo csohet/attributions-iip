@@ -80,6 +80,18 @@ export default function CroisementLocaux() {
     } catch (e) { informer(`❌ ${e.message}`); }
   }
 
+  async function poserMax(u, c, i, v) {
+    const a = c.activites[i];
+    const max = v === '' ? null : Number(v);
+    if ((max || null) === (a.max_groupe || null)) return;
+    try {
+      const r = await appel('/api/grille/simulateur/activite', { method: 'PUT', body: JSON.stringify({ annee, section, ue_num: u.ue_num,
+        cours_code: c.cours_code, id: a.id, max_groupe: max }) });
+      setD(x => ({ ...x, ues: x.ues.map(uu => uu.ue_num !== u.ue_num ? uu : { ...uu, cours: uu.cours.map(cc => cc.cours_code !== c.cours_code ? cc
+        : { ...cc, activites: cc.activites.map((aa, j) => j === i ? { ...aa, max_groupe: max, id: r.id } : aa) }) }) }));
+    } catch (e) { informer(`❌ ${e.message}`); }
+  }
+
   async function poserMateriels(liste) {
     try {
       const r = await appel('/api/grille/simulateur/materiels', { method: 'PUT', body: JSON.stringify({ section, materiels: liste }) });
@@ -90,7 +102,7 @@ export default function CroisementLocaux() {
 
   const types = d?.types || [];
   const materiels = d?.materiels || [];
-  const nbCol = 2 + types.length + materiels.length;
+  const nbCol = 3 + types.length + materiels.length;
 
   return (
     <div className="space-y-4">
@@ -102,7 +114,7 @@ export default function CroisementLocaux() {
           <option value="">Tous les blocs</option>
           {blocs.map(b => <option key={b} value={b}>{b}</option>)}
         </select>
-        <span className="text-second text-slate-500 min-w-0 truncate">{annee} · une case = l’activité peut se donner là ; le plafond du cours et le plus petit local coché limitent la taille des groupes.</span>
+        <span className="text-second text-slate-500 min-w-0 truncate">{annee} · une case = l’activité peut se donner là ; le plafond du cours, celui de l’activité et le plus petit local coché limitent la taille des groupes.</span>
       </div>
 
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
@@ -139,6 +151,7 @@ export default function CroisementLocaux() {
               <TableauEntete className="sticky top-0 z-10">
                 <Th className="min-w-[18rem]">Unité · cours · activité</Th>
                 <Th align="centre" className="align-bottom w-20" title="Taille maximale d'un groupe pour ce cours, cette année : vaut pour toutes ses activités, avec la capacité du local">Plafond du cours</Th>
+                <Th align="centre" className="align-bottom w-20" title="Taille maximale d'un groupe pour cette activité seulement (par ex. un TP de mammographie), sous le plafond du cours">Plafond de l’activité</Th>
                 {types.map(t => <EnteteVertical key={`t${t.id}`} titre={t.libelle} sous={t.capacite ? `${t.capacite} pl.` : 'capacité ?'} compte={compte('locaux', t.id)} />)}
                 {materiels.map(m => <EnteteVertical key={`m${m.id}`} titre={m.libelle} compte={compte('materiels', m.id)} />)}
               </TableauEntete>
@@ -155,6 +168,11 @@ export default function CroisementLocaux() {
                       <Td align="centre" className="!px-1">
                         {i === 0 && <input className="controle !h-7 w-16 text-right" type="number" min="1" defaultValue={c.plafond || ''} placeholder="—"
                           title={`Plafond de groupe du cours ${c.cours_code}`} onBlur={e => poserPlafond(u, c, e.target.value)} />}
+                      </Td>
+                      <Td align="centre" className="!px-1">
+                        <input className="controle !h-7 w-16 text-right" type="number" min="1" defaultValue={a.max_groupe || ''}
+                          placeholder={c.plafond ? String(c.plafond) : '—'} title={`Plafond de groupe de l’activité « ${a.libelle} »`}
+                          onBlur={e => poserMax(u, c, i, e.target.value)} />
                       </Td>
                       {types.map(t => {
                         const on = (a.locaux || []).includes(t.id), fixe = on && a.type_local_id === t.id && (a.locaux || []).length > 1;
