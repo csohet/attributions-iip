@@ -8,7 +8,7 @@ import { Fenetre, Chevron } from '../components/ui.jsx';
 import { demander, informer } from '../lib/dialogue.jsx';
 
 /* Les attributions depuis le verre (3.5.782) : simulation, confirmation, écriture. */
-async function versAttributions(section, annee) {
+export async function versAttributions(section, annee) {
   const appel = async (simulation) => {
     const r = await fetch('/api/grille/vers-attributions', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ section, annee_scolaire: annee, simulation }) });

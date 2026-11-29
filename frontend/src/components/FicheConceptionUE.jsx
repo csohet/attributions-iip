@@ -11,7 +11,7 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { informer } from '../lib/dialogue.jsx';
 import { Fenetre, TuileEtat, EnteteCarte } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
-import { groupesPour } from './SimulateurSection.jsx';
+import { groupesPour } from '../lib/groupes.js';
 
 const NATURES = [['enseignement', 'Enseignement'], ['remediation', 'Remédiation'], ['evaluation', 'Évaluation'], ['seconde_session', 'Seconde session']];
 const MODES = [['examen', 'Examen en fin d’UE'], ['controles', 'Contrôles et examen'], ['continue', 'Évaluation continue']];

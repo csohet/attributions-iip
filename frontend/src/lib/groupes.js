@@ -71,3 +71,12 @@ export function parActivite(libelles) {
   for (const a of out) a.groupes.sort((x, y) => x.groupe.localeCompare(y.groupe, 'fr', { numeric: true }));
   return out.filter(a => a.groupes.length);
 }
+
+/* LE NOMBRE DE GROUPES D'UNE ACTIVITÉ (3.5.789) : étudiants ÷ le plus petit des plafonds (capacité du local, maximum de
+   l'activité, plafond du cours), arrondi au-dessus ; sans plafond, un seul groupe. Recopie de `groupesPour`
+   (backend/src/routes/grille.js) : qui change l'une change l'autre. */
+export function groupesPour(n, capacite, max, plafond) {
+  const cap = [Number(capacite) || 0, Number(max) || 0, Number(plafond) || 0].filter(x => x > 0);
+  if (!cap.length || !(Number(n) > 0)) return 1;
+  return Math.max(1, Math.ceil(Number(n) / Math.min(...cap)));
+}

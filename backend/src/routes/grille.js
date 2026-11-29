@@ -1055,7 +1055,7 @@ r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'c
 });
 
 /* ── LE SIMULATEUR DE LA SECTION (3.5.782) ─────────────────────────────────────────────────────────────────────────────────
-   Une seule règle de calcul, ici et recopiée à l'écran (SimulateurSection.jsx, `groupesPour`) : groupes = étudiants ÷ capacité,
+   Une seule règle de calcul, ici et recopiée à l'écran (frontend/src/lib/groupes.js, `groupesPour`) : groupes = étudiants ÷ capacité,
    arrondi au-dessus ; capacité = la plus petite du type de local, du maximum de l'activité et du PLAFOND DU COURS (cours.plafond_groupe,
    par année ; 3.5.785, Charles : « limiter les groupes pas seulement par les locaux, sur base de la liste des cours ») ; sans rien, un seul
    groupe. Les périodes d'un groupe = périodes de l'activité ÷ ses groupes actuels (le verre garde le total de l'enseignant). */
@@ -1083,7 +1083,7 @@ function lireSimulateur(annee, section) {
       .map(c => {
         const gc = o ? db.prepare('SELECT * FROM grille_cours WHERE organisation_id = ? AND cours_code = ?').get(o.id, c.cours_code) : null;
         const acts = gc ? db.prepare(`SELECT ga.*, at.libelle FROM grille_activite ga LEFT JOIN activite_type at ON at.id = ga.activite_id
-          WHERE ga.grille_cours_id = ? ORDER BY ga.ordre, ga.id`).all(gc.id).filter(a => Number(a.periodes) > 0) : [];
+          WHERE ga.grille_cours_id = ? ORDER BY ga.ordre, ga.id`).all(gc.id) : [];
         const activites = acts.length
           ? acts.map(a => ({ id: a.id, activite_id: a.activite_id, libelle: a.libelle || 'Matière', vu_etudiant: a.vu_etudiant !== 0,
               groupes: Math.max(1, Number(a.groupes) || 1), periodes_groupe: Math.round(Number(a.periodes) / Math.max(1, Number(a.groupes) || 1) * 100) / 100,
@@ -1186,9 +1186,20 @@ r.get('/croisement-locaux', authRequired, (req, res) => {
   const materiels = db.prepare('SELECT id, libelle, ordre FROM simu_materiel WHERE section = ? ORDER BY ordre, id').all(section);
   const locaux = db.prepare('SELECT type_local_id FROM grille_activite_local WHERE grille_activite_id = ?');
   const mats = db.prepare('SELECT materiel_id FROM grille_activite_materiel WHERE grille_activite_id = ?');
-  const ues = sim.ues.map(u => ({ ...u, cours: u.cours.map(c => ({ ...c, activites: c.activites.map(a => ({ ...a,
-    locaux: a.id ? locaux.all(a.id).map(x => x.type_local_id) : [], materiels: a.id ? mats.all(a.id).map(x => x.materiel_id) : [] })) })) }));
-  res.json({ annee, section, types: sim.types, materiels, ues });
+  const brute = db.prepare('SELECT nature FROM grille_activite WHERE id = ?');
+  const ues = sim.ues.map(u => {
+    const o = organisationDe(annee, section, u.ue_num);
+    const ueRow = db.prepare('SELECT ue_aut FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(u.ue_num, annee) || {};
+    return { ...u, autonomie_ue: Number(ueRow.ue_aut) || 0, cours: u.cours.map(c => {
+      const gc = o ? db.prepare('SELECT autonomie_placee, evaluation_mode FROM grille_cours WHERE organisation_id = ? AND cours_code = ?').get(o.id, c.cours_code) : null;
+      return { ...c, autonomie_placee: Number(gc?.autonomie_placee) || 0, evaluation_mode: gc?.evaluation_mode || 'examen',
+        activites: c.activites.map(a => ({ ...a, nature: a.id ? brute.get(a.id)?.nature || null : null,
+          locaux: a.id ? locaux.all(a.id).map(x => x.type_local_id) : [], materiels: a.id ? mats.all(a.id).map(x => x.materiel_id) : [] })) };
+    }) };
+  });
+  const typesActivite = db.prepare(`SELECT id, libelle, role, section, ue_num FROM activite_type
+    WHERE (section IS NULL AND ue_num IS NULL) OR section = ? ORDER BY ordre, id`).all(section);
+  res.json({ annee, section, types: sim.types, registre: sim.registre, effectifs: sim.effectifs, materiels, types_activite: typesActivite, ues });
 });
 
 r.put('/croisement-locaux', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
@@ -1211,6 +1222,79 @@ r.put('/croisement-locaux', authRequired, roleRequired('admin', 'editeur', 'coor
     else db.prepare('DELETE FROM grille_activite_materiel WHERE grille_activite_id = ? AND materiel_id = ?').run(id, mat);
   })();
   res.json({ ok: true, id, type_local_id: db.prepare('SELECT type_local_id FROM grille_activite WHERE id = ?').get(id)?.type_local_id ?? null });
+});
+
+/* ── COUPER UN COURS ET PLACER L'AUTONOMIE, ACTIVITÉ PAR ACTIVITÉ (3.5.789, Charles : « mélanger avec le labo et le verre ; on
+   ajoute la possibilité de couper les cours et placer l'autonomie »). PUT /cours réécrit toutes les activités d'un cours (et perd
+   donc leurs cases du croisement) : ces routes ne touchent que la ligne visée. Les périodes s'écrivent PAR GROUPE (ce que vit
+   l'étudiant) ; le verre garde le total de l'enseignant = périodes d'un groupe × groupes. */
+const NATURES_ACT = ['enseignement', 'remediation', 'evaluation', 'seconde_session'];
+function activiteDeLaSection(id) {
+  return db.prepare(`SELECT a.*, o.section, o.annee_scolaire, o.ue_num, g.cours_code FROM grille_activite a
+    JOIN grille_cours g ON g.id = a.grille_cours_id JOIN organisation_ue o ON o.id = g.organisation_id WHERE a.id = ?`).get(id);
+}
+r.post('/conception/activite', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const b = req.body || {};
+  const annee = b.annee || anneeDeTravail(req), section = String(b.section || '').trim(), ue = Number(b.ue_num);
+  if (!section || !ue || !b.cours_code) return res.status(400).json({ error: 'section, UE et cours requis' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const nature = NATURES_ACT.includes(b.nature) ? b.nature : 'enseignement';
+  const typeAct = b.activite_id ? Number(b.activite_id) : MATIERE_ID();
+  let id;
+  db.transaction(() => {
+    const base = activiteDe(annee, section, ue, b.cours_code, null);   // le cours entier existe d'abord
+    const gcId = db.prepare('SELECT grille_cours_id g FROM grille_activite WHERE id = ?').get(base).g;
+    const ordre = Number(db.prepare('SELECT COALESCE(MAX(ordre), 0) m FROM grille_activite WHERE grille_cours_id = ?').get(gcId).m) + 1;
+    id = Number(db.prepare(`INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, nature)
+      VALUES (?,?,?,1,?,1,?)`).run(gcId, typeAct, Math.max(0, Number(b.periodes_groupe) || 0), ordre, nature).lastInsertRowid);
+  })();
+  res.json({ ok: true, id });
+});
+r.patch('/conception/activite/:id', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const a = activiteDeLaSection(Number(req.params.id));
+  if (!a) return res.status(404).json({ error: 'Activité introuvable.' });
+  if (!sectionAutorisee(req.user, a.section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const b = req.body || {};
+  const champs = {};
+  if (b.activite_id !== undefined) champs.activite_id = b.activite_id ? Number(b.activite_id) : null;
+  if (b.nature !== undefined) champs.nature = NATURES_ACT.includes(b.nature) ? b.nature : null;
+  if (b.vu_etudiant !== undefined) champs.vu_etudiant = b.vu_etudiant ? 1 : 0;
+  if (b.periodes_groupe !== undefined) {
+    const pg = Math.max(0, Number(b.periodes_groupe) || 0);
+    champs.periodes = Math.round(pg * Math.max(1, Number(a.groupes) || 1) * 100) / 100;
+  }
+  const cles = Object.keys(champs);
+  if (!cles.length) return res.json({ ok: true });
+  db.prepare(`UPDATE grille_activite SET ${cles.map(k => `${k} = ?`).join(', ')} WHERE id = ?`).run(...cles.map(k => champs[k]), a.id);
+  res.json({ ok: true });
+});
+r.delete('/conception/activite/:id', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const a = activiteDeLaSection(Number(req.params.id));
+  if (!a) return res.status(404).json({ error: 'Activité introuvable.' });
+  if (!sectionAutorisee(req.user, a.section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const n = db.prepare('SELECT COUNT(*) n FROM grille_activite WHERE grille_cours_id = ?').get(a.grille_cours_id).n;
+  if (n <= 1) return res.status(409).json({ error: 'Un cours garde au moins une activité : on ne retire pas le cours du dossier pédagogique.' });
+  db.transaction(() => {
+    db.prepare('DELETE FROM grille_activite_local WHERE grille_activite_id = ?').run(a.id);
+    db.prepare('DELETE FROM grille_activite_materiel WHERE grille_activite_id = ?').run(a.id);
+    db.prepare('DELETE FROM grille_activite WHERE id = ?').run(a.id);
+  })();
+  res.json({ ok: true });
+});
+/** L'autonomie placée sur un cours et son mode d'évaluation, sans toucher à ses activités. */
+r.put('/conception/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const b = req.body || {};
+  const annee = b.annee || anneeDeTravail(req), section = String(b.section || '').trim(), ue = Number(b.ue_num);
+  if (!section || !ue || !b.cours_code) return res.status(400).json({ error: 'section, UE et cours requis' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  db.transaction(() => {
+    const base = activiteDe(annee, section, ue, b.cours_code, null);
+    const gcId = db.prepare('SELECT grille_cours_id g FROM grille_activite WHERE id = ?').get(base).g;
+    if (b.autonomie_placee !== undefined) db.prepare('UPDATE grille_cours SET autonomie_placee = ? WHERE id = ?').run(Math.max(0, Number(b.autonomie_placee) || 0), gcId);
+    if (b.evaluation_mode !== undefined) db.prepare('UPDATE grille_cours SET evaluation_mode = ? WHERE id = ?')
+      .run(['continue', 'controles'].includes(b.evaluation_mode) ? b.evaluation_mode : 'examen', gcId);
+  })();
+  res.json({ ok: true });
 });
 
 /** Le matériel de la section (comme les types de locaux) : ce qu'une activité peut demander. */
