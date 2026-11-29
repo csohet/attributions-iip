@@ -324,6 +324,7 @@ export default function ConceptionSection() {
                                 const t = typesPourUE(u).find(x => x.id === Number(e.target.value));
                                 poserAct(u, c, i, { activite_id: t?.id || null, libelle: t?.libelle || '' }, { activite_id: t?.id || null }); }}>
                               {!a.activite_id && <option value="">—</option>}
+                              {a.activite_id && !typesPourUE(u).some(t => t.id === a.activite_id) && <option value={a.activite_id}>{a.libelle}</option>}
                               {typesPourUE(u).map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}</select></Td>
                             <Td><select className="controle !h-7 w-full" value={a.nature} onChange={e => poserAct(u, c, i, { nature: e.target.value })}>
                               {NATURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Td>
