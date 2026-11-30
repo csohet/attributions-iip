@@ -54,7 +54,7 @@ r.post('/documents', authRequired, garde, (req, res) => {
     // Ni pied commun (3.5.805, Charles : « gagner un maximum de place » — ce n'est pas une pièce officielle ; la référence est dans
     // l'en-tête et le QR) : marge basse de 12 mm, et l'écran demande le PDF sans pied (`pdf`).
     html: envelopperDocument({ html: composer(liste, pieces), titre: libelle, styles: STYLES_EXAMENS,
-      ...(seulBrouillon ? { entete: false, avecPied: false, margeBasse: 12 } : { entete: { titre: libelle, sous } }) }),
+      ...(seulBrouillon ? { entete: false, avecPied: false, margeHaut: 12, margeBasse: 12 } : { entete: { titre: libelle, sous } }) }),
     pdf: seulBrouillon ? { pied: false, page_css: true } : undefined,
     titre: libelle, sous,
     nom: `Examens-${pieces.join('-')}-s${p.session}-${p.section || 'toutes'}-${p.annee}.html`,

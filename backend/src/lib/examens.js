@@ -532,7 +532,7 @@ export function brouillons(e) {
   /* 3.5.800 (Charles : « il manque des lignes » ; « la marge entre bordure et texte » ; « le QR en haut ») puis 3.5.801 (« tout peut
      être groupé sur 5 cm ») : UNE bande d'en-tête — l'établissement, l'épreuve, la date, les professeurs, le QR —, la ligne du nom,
      et tout le reste pour écrire. De vraies lignes (un dégradé répété se perd à l'impression), une marge intérieure à chaque cadre. */
-  const lignes = Array.from({ length: 29 }, () => '<div class="br-ligne"></div>').join('');
+  const lignes = Array.from({ length: 32 }, () => '<div class="br-ligne"></div>').join('');
   let logo = ''; try { logo = logoCourant(); } catch { /* */ }
   return `<div class="br">
     <div class="br-bande">
