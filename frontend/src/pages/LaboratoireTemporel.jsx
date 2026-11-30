@@ -1094,8 +1094,10 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               {cours.map((c, ci) => {
                 const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
                 return (
-                  <div key={c.cours_code} className="relative flex flex-col-reverse border-t-2 border-dashed border-slate-400"
-                    style={{ height: Math.max(dp + aut, s) * PX, outline: cible === ci ? '3px solid var(--c-principal)' : undefined, outlineOffset: -3 }}
+                  /* LES COURS SE VOIENT (3.5.818, Charles : « que l'on voie clairement les cours — les lignes, la quantité en
+                     périodes ») : un trait plein entre deux cours, et en face une accolade qui porte le code, le nom et les périodes. */
+                  <div key={c.cours_code} className="relative flex flex-col-reverse border-t-[3px] border-solid"
+                    style={{ borderTopColor: 'var(--c-principal)', height: Math.max(dp + aut, s) * PX, outline: cible === ci ? '3px solid var(--c-principal)' : undefined, outlineOffset: -3 }}
                     onDragOver={e => { if (peutEcrire) { e.preventDefault(); setCible(ci); } }} onDragLeave={() => setCible(null)}
                     onDrop={e => { e.preventDefault(); setCible(null); deposer(ci, e.dataTransfer.getData('text/plain')); }}>
                     {c.activites.map((a, k) => {
@@ -1119,12 +1121,14 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               {cours.map(c => {
                 const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
                 return (
-                  <div key={c.cours_code} className="relative flex-none" style={{ height: Math.max(dp + aut, s) * PX }}>
-                    <div className="absolute bottom-0 left-0 text-second leading-tight w-[205px]">
-                      <b className="block text-sm">{c.cours_code}</b>
-                      <span className="text-slate-600">{String(c.cours_nom || '').slice(0, 60)}</span><br />
-                      <span className="font-semibold" style={{ color: manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
-                        {arrondi(s)} / {dp} p.{aut ? ` (+${aut} d’autonomie)` : ''}{manque > 0 ? ` — il en manque ${manque}` : manque < 0 ? ` — ${-manque} de trop` : ' — complet'}</span>
+                  <div key={c.cours_code} className="relative flex-none border-t-[3px] border-solid" style={{ borderTopColor: 'var(--c-principal)', height: Math.max(dp + aut, s) * PX }}>
+                    <div className="absolute inset-y-1 left-0 w-[205px] border-l-[3px] rounded-l-md pl-2 flex flex-col justify-center overflow-hidden text-second leading-tight"
+                      style={{ borderLeftColor: 'var(--c-principal)' }}>
+                      <span className="flex items-baseline gap-2"><b className="text-sm">{c.cours_code}</b>
+                        <b className="text-sm tabular-nums" style={{ color: 'var(--c-principal)' }}>{dp + aut} p.</b></span>
+                      {Math.max(dp + aut, s) * PX > 30 && <span className="text-slate-600 truncate">{String(c.cours_nom || '')}</span>}
+                      {Math.max(dp + aut, s) * PX > 44 && <span className="font-semibold" style={{ color: manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
+                        {arrondi(s)} / {dp} p.{aut ? ` +${aut} aut.` : ''}{manque > 0 ? ` · manque ${manque}` : manque < 0 ? ` · ${-manque} de trop` : ' · complet'}</span>}
                     </div>
                   </div>);
               })}
