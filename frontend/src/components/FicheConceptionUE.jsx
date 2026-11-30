@@ -148,10 +148,10 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
                 </EnteteCarte>
                 <div className="p-4 space-y-3">
                   <div className="flex items-center gap-3 flex-wrap">
-                    <span className="text-second text-slate-500">Évaluation</span>
-                    <div className="segments">{MODES.map(([k, l]) => (
-                      <button key={k} type="button" onClick={() => changer(c.cours_code, x => ({ ...x, evaluation_mode: k }))}
-                        className={c.evaluation_mode === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>
+                    {/* PLUS SIMPLE (3.5.818, Charles : « pas besoin des gros boutons pour les évaluations ; un sélecteur ») */}
+                    <label className="flex items-center gap-2 text-second text-slate-600">Évaluation
+                      <select className="controle !h-8" value={c.evaluation_mode} onChange={e => changer(c.cours_code, x => ({ ...x, evaluation_mode: e.target.value }))}>
+                        {MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
                     <label className="flex items-center gap-2 ml-auto text-second text-slate-600">Autonomie placée
                       <input className="controle !h-8 w-20 text-right" type="number" min="0" step="0.5" value={c.autonomie_placee}
                         onChange={e => changer(c.cours_code, x => ({ ...x, autonomie_placee: e.target.value }))} /> p.</label>
@@ -196,12 +196,14 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
                       </tbody>
                     </table>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button className="bouton" onClick={() => ajouter(c.cours_code, 'enseignement')}><IconPlus size={14} /> Un module</button>
-                    <button className="bouton" onClick={() => ajouter(c.cours_code, 'remediation')}><IconPlus size={14} /> Remédiation</button>
-                    <button className="bouton" onClick={() => ajouter(c.cours_code, 'evaluation')}><IconPlus size={14} /> Évaluation</button>
-                    <button className="bouton" onClick={() => ajouter(c.cours_code, 'seconde_session')}><IconPlus size={14} /> Seconde session</button>
-                  </div>
+                  <select className="controle !h-8 text-second" value="" aria-label="Ajouter une activité"
+                    onChange={e => { if (e.target.value) ajouter(c.cours_code, e.target.value); }}>
+                    <option value="">+ Ajouter…</option>
+                    <option value="enseignement">Un module</option>
+                    <option value="remediation">Une remédiation</option>
+                    <option value="evaluation">Une évaluation</option>
+                    <option value="seconde_session">La seconde session</option>
+                  </select>
                 </div>
               </section>);
           })}
