@@ -122,7 +122,7 @@ export function monterEnseignants(pub, int, o) {
   });
   pub.post('/api/enseignant/lien', (req, res) => {
     const reponse = { ok: true, message: "Si cette adresse est connue, un lien part dans la minute vers votre adresse de l'institut. Il vaut 30 minutes et ne sert qu'une fois." };
-    if (tropDEssais(ipDe(req))) return res.status(429).json({ error: 'Trop de demandes. Réessayez dans une heure.' });
+    if (tropDEssais(ipDe(req), 30, res)) return res.status(429).json({ error: 'Trop de demandes. Réessayez dans une heure.' });
     if (!permis(req)) return refuserHors(res);
     const e = trouver(req.body?.identifiant);
     if (!e) return res.json(reponse);
@@ -133,7 +133,7 @@ export function monterEnseignants(pub, int, o) {
     res.json(reponse);
   });
   pub.post('/api/enseignant/session', (req, res) => {
-    if (tropDEssais(ipDe(req))) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
+    if (tropDEssais(ipDe(req), 30, res)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
     const l = db.prepare('SELECT * FROM ens_jeton WHERE jeton_hash = ?').get(empreinte(String(req.body?.jeton || '')));
     if (!l || l.utilise_le || l.expire_le < maintenant() || !db.prepare('SELECT 1 FROM ens WHERE id = ?').get(l.ens_id)) {
       return res.status(401).json({ error: 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.' });
@@ -144,7 +144,7 @@ export function monterEnseignants(pub, int, o) {
     res.json({ token: session(l.ens_id, true), definir: true });
   });
   pub.post('/api/enseignant/connexion', (req, res) => {
-    if (tropDEssais(ipDe(req), 60)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
+    if (tropDEssais(ipDe(req), 60, res)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
     if (!permis(req)) return refuserHors(res);
     const e = trouver(req.body?.identifiant);
     const c = e && db.prepare('SELECT * FROM ens_compte WHERE ens_id = ?').get(e.id);
@@ -180,7 +180,7 @@ export function monterEnseignants(pub, int, o) {
     res.json({ code_requis: true, defi: jwt.sign({ scope: 'ens_defi', ens_id: e.id }, SECRET, { expiresIn: '10m' }), adresse: `${u.slice(0, 2)}•••@${dom}` });
   });
   pub.post('/api/enseignant/connexion/code', (req, res) => {
-    if (tropDEssais(ipDe(req), 60)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
+    if (tropDEssais(ipDe(req), 60, res)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
     let p; try { p = jwt.verify(String(req.body?.defi || ''), SECRET); } catch { p = null; }
     const e = p?.scope === 'ens_defi' && db.prepare('SELECT * FROM ens WHERE id = ?').get(p.ens_id);
     if (!e) return res.status(401).json({ error: 'Délai dépassé : reconnectez-vous.' });
