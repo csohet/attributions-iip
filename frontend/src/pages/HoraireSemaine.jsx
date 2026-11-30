@@ -20,6 +20,7 @@ import { authHeaders, getAnnee, getUser } from '../lib/api.js';
 import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from '../components/ui.jsx';
 import { passeRole } from '../lib/droits.js';
 import { informer, choisir } from '../lib/dialogue.jsx';
+import { ouvrirApercu } from '../lib/apercu.js';
 import ChangerCoursSeances from '../components/ChangerCoursSeances.jsx';
 import JourneeHoraire from '../components/JourneeHoraire.jsx';
 import NouvelleSeance from '../components/NouvelleSeance.jsx';
@@ -93,6 +94,21 @@ export default function HoraireSemaine({ consultation = false }) {
   const [heures, setHeures] = useState(false);       // les heures données (3.5.826)
   /* OÙ L'ON PEUT POSER (3.5.827) : la carte du bac dont on montre les places possibles, sur les semaines allumées. */
   const [diag, setDiag] = useState(null);           // { carte, cases }
+  /* L'HORAIRE EN PIÈCE (3.5.829) : la vue ouverte (classe, enseignant, local), les semaines allumées, la forme au choix ; l'aperçu
+     commun l'imprime ou l'envoie. */
+  const imprimer = async () => {
+    const forme = await choisir({ titre: 'Imprimer l’horaire', message: `${allumees.size} semaine(s) allumée(s). Quelle forme ?`,
+      choix: [{ valeur: 'type', libelle: 'La semaine type', aide: 'Une grille ; chaque séance dit ses semaines ou ses exceptions (« sauf le 2/11 »).' },
+        { valeur: 'semaines', libelle: 'Semaine par semaine', aide: 'Une page par semaine allumée.' },
+        { valeur: 'liste', libelle: 'La liste des séances', aide: 'Date, heures, cours, enseignant, local ; les annulées barrées avec leur motif.' }] });
+    if (!forme) return;
+    const ls = [...allumees].sort();
+    try {
+      const q = new URLSearchParams({ annee, vue, cle, forme, du: ls[0], au: ajouter(ls[ls.length - 1], 6) });
+      const j = await appel(`/api/horaire/document?${q}`);
+      ouvrirApercu({ html: j.html, titre: j.titre, nomFichier: j.nom_fichier, sujetMail: j.titre, envoiPossible: true, pdf: { page_css: true } });
+    } catch (e) { setErreur(e.message); }
+  };
   const montrerPlaces = async g => {
     if (!g) { setDiag(null); return; }
     try {
@@ -324,6 +340,10 @@ export default function HoraireSemaine({ consultation = false }) {
           <button type="button" className="bouton" onClick={() => setChangerCours(true)}>
             <IconReplace size={15} /> Modifier plusieurs séances…
           </button>
+        )}
+        {cle && (
+          <button type="button" className="bouton" title="L’horaire en pièce : la semaine type, semaine par semaine ou la liste des séances, sur les semaines allumées"
+            onClick={imprimer}>Imprimer l’horaire…</button>
         )}
         {peutChangerCours && (
           <button type="button" className="bouton" title="Par enseignant et par cours, sur les semaines allumées : prévues, données, annulées et pourquoi"

@@ -26,6 +26,7 @@
 
 import { joursFermesCivils } from '../lib/agendaEcole.js';
 import { Router } from 'express';
+import { envelopperDocument } from '../lib/document.js';
 import multer from 'multer';
 import db from '../db/index.js';
 import { authRequired, roleRequired, getUserSections } from '../middleware/auth.js';
@@ -1112,6 +1113,86 @@ r.post('/modifier-seances', authRequired, roleRequired(...EDITEURS_SEANCE), (req
 });
 
 r.get('/motifs-annulation', authRequired, (req, res) => res.json(MOTIFS_ANNULATION));
+
+/* L'HORAIRE DEVIENT UNE PIÈCE (3.5.829, idée tirée d'Hyperplanning, maquette validée : « imprimer, ou envoyer à chacun le sien »).
+   Pour une classe, un enseignant ou un local ; sur une période (les semaines allumées) ; trois formes : la semaine type (une grille,
+   chaque séance avec ses semaines et ses exceptions), semaine par semaine (une page chacune), la liste des séances. L'enveloppe
+   commune et le pied de Lucie ; l'aperçu l'imprime ou l'envoie. */
+r.get('/document', authRequired, (req, res) => {
+  const an = String(req.query.annee || anneeDeTravail(req));
+  const vue = ['classe', 'professeur', 'local'].includes(req.query.vue) ? req.query.vue : 'classe';
+  const cle = String(req.query.cle || '');
+  const forme = ['type', 'semaines', 'liste'].includes(req.query.forme) ? req.query.forme : 'type';
+  const du = /^\d{4}-\d{2}-\d{2}$/.test(req.query.du || '') ? req.query.du : null;
+  const au = /^\d{4}-\d{2}-\d{2}$/.test(req.query.au || '') ? req.query.au : null;
+  if (!cle || !du || !au) return res.status(400).json({ error: 'Choisissez la classe, l’enseignant ou le local, et la période.' });
+  let where = '', args = [], titre = '';
+  if (vue === 'classe') { const [sec, bloc] = cle.split('|'); where = 's.section = ? AND s.bloc = ?'; args = [sec, bloc]; titre = `${sec} · ${bloc}`; }
+  if (vue === 'professeur') { where = 's.professeur_id = ?'; args = [Number(cle)]; const p = db.prepare('SELECT nom, prenom FROM professeur WHERE id = ?').get(Number(cle)); titre = p ? `${p.prenom || ''} ${String(p.nom || '').toUpperCase()}`.trim() : 'Enseignant'; }
+  if (vue === 'local') { where = 's.local_texte = ?'; args = [cle]; titre = `Local ${cle}`; }
+  const ss = db.prepare(`${SEANCE_SQL} WHERE s.annee_scolaire = ? AND s.date BETWEEN ? AND ? AND ${where} ORDER BY s.date, s.heure_debut`).all(an, du, au, ...args)
+    .filter(x => sectionPermise(req, x.section) || vue !== 'classe');
+  const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const fr = d => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  const prof = x => [x.prof_prenom, x.prof_nom ? String(x.prof_nom).toUpperCase() : ''].filter(Boolean).join(' ') || x.professeur_texte || '';
+  const quoi = x => `<b>${esc(x.cours_code || '')}</b> ${esc(x.cours_nom || x.matiere || '')}${x.sous_groupe ? ` · gr. ${esc(x.sous_groupe)}` : ''}`;
+  const qui = x => [vue !== 'professeur' ? prof(x) : '', vue !== 'local' ? (x.local_texte || '') : ''].filter(Boolean).map(esc).join(' · ');
+  const lundiDe = d => ajouterJours(d, -jourSem(d));
+  const semaines = [...new Set(ss.map(x => lundiDe(x.date)))].sort();
+  const nbSem = (() => { let n = 0; for (let l = lundiDe(du); l <= au; l = ajouterJours(l, 7)) n++; return n; })();
+  const grille = (items, note) => {
+    const jours = [...new Set(items.map(x => x.j))].sort((a, b2) => a - b2);
+    const jj = jours.length ? [0, 1, 2, 3, 4, ...(jours.some(j => j >= 5) ? [5] : [])] : [0, 1, 2, 3, 4];
+    const creneaux = [...new Set(items.map(x => `${x.heure_debut}|${x.heure_fin}`))].sort();
+    return `<table class="hz"><thead><tr><th></th>${jj.map(j => `<th>${JOURS[j]}</th>`).join('')}</tr></thead><tbody>
+      ${creneaux.map(c => { const [d, f] = c.split('|'); return `<tr><td class="h">${d}<br>${f}</td>${jj.map(j => `<td>${items.filter(x => x.j === j && x.heure_debut === d && x.heure_fin === f)
+        .map(x => `<div class="t${x.annule ? ' ann' : ''}">${quoi(x)}<div class="q">${qui(x)}</div>${note ? note(x) : ''}</div>`).join('')}</td>`).join('')}</tr>`; }).join('')}
+      </tbody></table>`;
+  };
+  let corps = '';
+  if (forme === 'type') {
+    const g = new Map();
+    for (const x of ss.filter(y => !y.annule)) {
+      const k = [jourSem(x.date), x.heure_debut, x.heure_fin, x.cours_code, x.sous_groupe || '', x.professeur_id || '', x.local_texte || ''].join('|');
+      if (!g.has(k)) g.set(k, { ...x, j: jourSem(x.date), dates: [] });
+      g.get(k).dates.push(x.date);
+    }
+    const note = x => {
+      const sem = new Set(x.dates.map(lundiDe));
+      const manque = semaines.filter(l => !sem.has(l));
+      return `<div class="n">${sem.size === semaines.length ? `${sem.size} semaine(s)` : manque.length <= 4 ? `sauf ${manque.map(l => fr(ajouterJours(l, x.j))).join(', ')}` : `${sem.size} semaine(s) sur ${semaines.length}`}</div>`;
+    };
+    corps = grille([...g.values()], note);
+    const annulees = ss.filter(y => y.annule);
+    if (annulees.length) corps += `<p class="m">Séances annulées sur la période : ${annulees.map(y => `${fr(y.date)} ${esc(y.cours_code || '')}`).join(', ')}.</p>`;
+  } else if (forme === 'semaines') {
+    corps = semaines.map((l, i) => `<section class="${i ? 'saut' : ''}"><h3>Semaine du ${fr(l)} au ${fr(ajouterJours(l, 6))}</h3>
+      ${grille(ss.filter(x => lundiDe(x.date) === l).map(x => ({ ...x, j: jourSem(x.date) })), x => x.annule ? '<div class="n">annulée</div>' : '')}</section>`).join('');
+  } else {
+    corps = `<table class="ls"><thead><tr><th>Date</th><th>Heures</th><th>Cours</th>${vue !== 'professeur' ? '<th>Enseignant</th>' : ''}${vue !== 'local' ? '<th>Local</th>' : ''}<th></th></tr></thead><tbody>
+      ${ss.map(x => `<tr${x.annule ? ' class="ann"' : ''}><td>${JOURS[jourSem(x.date)].slice(0, 3).toLowerCase()}. ${fr(x.date)}</td><td>${x.heure_debut}–${x.heure_fin}</td><td>${quoi(x)}</td>
+        ${vue !== 'professeur' ? `<td>${esc(prof(x))}</td>` : ''}${vue !== 'local' ? `<td>${esc(x.local_texte || '')}</td>` : ''}<td>${x.annule ? `annulée${x.annule_motif && MOTIFS_ANNULATION[x.annule_motif] ? ` (${esc(MOTIFS_ANNULATION[x.annule_motif].toLowerCase())})` : ''}` : ''}</td></tr>`).join('')}
+      </tbody></table>`;
+  }
+  if (!ss.length) corps = '<p class="m">Aucune séance sur la période.</p>';
+  const sous = `Du ${fr(du)}/${du.slice(0, 4)} au ${fr(au)}/${au.slice(0, 4)} · ${nbSem} semaine(s) · ${an}`;
+  const html = envelopperDocument({
+    html: corps, titre: `Horaire — ${titre}`, orientation: forme === 'liste' ? 'portrait' : 'paysage',
+    entete: { titre: `Horaire — ${titre}`, sous },
+    styles: `
+.hz{width:100%;border-collapse:collapse;font-size:8.5pt;table-layout:fixed}
+.hz th{background:#EEF2F7;padding:1.5mm;text-align:left;font-weight:600}
+.hz td{border-top:0.3mm solid #D8DCE4;padding:1mm;vertical-align:top}
+.hz td.h{width:14mm;color:#5B6B80;font-size:8pt}
+.hz .t{background:#EEF4FA;border-left:0.8mm solid #19537E;padding:1mm 1.5mm;margin-bottom:1mm;break-inside:avoid}
+.hz .t.ann{text-decoration:line-through;opacity:.6}
+.hz .q{color:#5B6B80;font-size:7.5pt}.hz .n{font-size:7pt;color:#8A4006}
+.ls{width:100%;border-collapse:collapse;font-size:9pt}.ls th{background:#EEF2F7;text-align:left;padding:1.5mm}
+.ls td{border-top:0.3mm solid #D8DCE4;padding:1.2mm 1.5mm;vertical-align:top}.ls tr.ann td{color:#8A97A8;text-decoration:line-through}
+h3{font-size:11pt;margin:0 0 2mm}.saut{break-before:page}.m{font-size:9pt;color:#5B6B80;margin-top:3mm}` });
+  res.json({ html, titre: `Horaire — ${titre}`, nom_fichier: `Horaire_${titre.replace(/[^A-Za-z0-9]+/g, '_')}_${du}_${au}.pdf` });
+});
 
 /* OÙ L'ON PEUT POSER (3.5.827, idée tirée d'Hyperplanning, maquette validée : « on prend une carte du bac : la grille dit où elle peut
    aller »). Pour chaque case de la base de l'école (planning_base) et chaque semaine allumée : impossible si férié, contrainte rouge
