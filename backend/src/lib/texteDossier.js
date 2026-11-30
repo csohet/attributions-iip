@@ -190,6 +190,18 @@ export function decouperProgramme(texte, intitulesCours = []) {
   if (vrais.length === 1 && cours.length === 1 && !cours[0].texte && pre.join('').trim()) {
     return { preambule: '', cours: [{ nom: cours[0].nom, texte: pre.join('\n').trim() }] };
   }
+  /* L'ÉPREUVE INTÉGRÉE SANS INTERTITRE (3.5.794, Loubna ROUGUI, UE 80 : « les données du programme au regard des AA sont
+     manquantes » ; Charles : « au cours de préparation »). Une UE « Préparation de l'épreuve intégrée » + « Épreuve intégrée »
+     dont le dossier ne nomme aucun cours : le programme POUR L'ÉTUDIANT va au cours de préparation ; celui « pour le personnel
+     chargé de l'encadrement » reste en introduction commune (il ne se croise pas, mais rien ne se perd si l'on recompose) ;
+     l'épreuve elle-même n'a pas de points. Même règle dans les deux copies (backend et frontend lib/texteDossier.js). */
+  if (!blocs.length && pre.join('').trim()) {
+    const prep = vrais.find(n => /pr[ée]paration/i.test(n)), epreuve = vrais.find(n => n !== prep && /[ée]preuve\s+int[ée]gr/i.test(n));
+    if (prep && epreuve) {
+      const tout = pre.join('\n'), i = tout.search(/programme pour le personnel/i);
+      return { preambule: i < 0 ? '' : tout.slice(i).trim(), cours: vrais.map(n => ({ nom: n, texte: n === prep ? (i < 0 ? tout : tout.slice(0, i)).trim() : '' })) };
+    }
+  }
   /* L'ORDRE DES COURS DE L'UNITÉ (3.5.258, Charles : « l'ordre dans le dossier pédagogique n'est pas le même que dans
      Pondération AA ; Pondération est correct ») : les blocs suivent les cours de l'unité (leur numéro), non l'ordre des intitulés
      du Word ; un intertitre qui ne nomme aucun cours garde sa place après eux. */

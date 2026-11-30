@@ -62,7 +62,8 @@ export default function ControleHoraire({ annee }) {
 
   if (erreur && !d) return <Encadre etat="corriger" titre={erreur} />;
   if (!d) return <ChargementLucie texte="Lucie relit l’horaire…" />;
-  return (
+  return (<div className="space-y-4">
+    <MinimumDossier annee={annee} />
     <section className="carte">
       <EnteteCarte titre="Les séances à vérifier" sous="Ce que l’horaire et les attributions ne racontent pas de la même façon. Un lien juste compte les heures et sert au congé-éducation.">
         <button className="bouton" onClick={charger}><IconRefresh size={14} /> Relire</button>
@@ -131,6 +132,82 @@ export default function ControleHoraire({ annee }) {
         <p className="text-mention text-slate-400">Un doublon de fiche (même personne, deux fiches) apparaît en « autre professeur » : ⇄ met les séances sur la fiche qui porte les attributions.</p>
       </div>
       {changer && <ChangerCoursSeances annee={annee} onFermer={() => setChanger(false)} onFini={() => { setChanger(false); charger(); }} />}
+    </section>
+  </div>);
+}
+
+/* AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT (3.5.780, Charles : « l'étudiant DOIT avoir à la grille horaire, au minimum, le nombre de
+   périodes par cours prévu au dossier pédagogique, toutes activités comprises »). Par cours : les inscrits sous le minimum, nommés,
+   avec la raison, et ceux dont les groupes se contredisent (l'horaire leur empile deux groupes). Serveur : minimumDossier(). */
+const nomE = x => `${String(x.nom || '').toUpperCase()} ${x.prenom || ''}`.trim();
+function MinimumDossier({ annee }) {
+  const [d, setD] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  const [section, setSection] = useState('');
+  const [ouvert, setOuvert] = useState(null);
+  const [tous, setTous] = useState(false);
+  const charger = () => { setErreur(null); setD(null);
+    appel(`/api/horaire/controle/minimum?annee=${encodeURIComponent(annee)}`).then(setD).catch(e => setErreur(e.message)); };
+  useEffect(() => { if (annee) charger(); }, [annee]);   // eslint-disable-line
+  if (erreur) return <Encadre etat="corriger" titre={erreur} />;
+  if (!d) return <ChargementLucie texte="Lucie compte les périodes de chaque étudiant…" />;
+  const sections = [...new Set(d.cours.map(c => c.section).filter(Boolean))].sort();
+  const liste = d.cours.filter(c => (!section || c.section === section) && (tous || c.sous.length || c.incoherents.length));
+  const nSous = liste.reduce((t, c) => t + c.sous.length, 0), nInc = liste.reduce((t, c) => t + c.incoherents.length, 0);
+  return (
+    <section className="carte">
+      <EnteteCarte titre="Au moins le dossier pédagogique, pour chaque étudiant"
+        sous="Par cours, les périodes que l’horaire donne à chaque inscrit (classe entière, son groupe, ou une réunion de groupes qui le contient), toutes activités comprises, face aux périodes du dossier. Dispensés et stages hors compte.">
+        <button className="bouton" onClick={charger}><IconRefresh size={14} /> Relire</button>
+      </EnteteCarte>
+      <div className="p-4 space-y-3">
+        <div className="flex items-center gap-3 flex-nowrap overflow-x-auto">
+          <select className="controle" value={section} onChange={e => setSection(e.target.value)}>
+            <option value="">Toutes les sections</option>
+            {sections.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <label className="text-second text-slate-600 inline-flex items-center gap-1.5 whitespace-nowrap">
+            <input type="checkbox" checked={tous} onChange={e => setTous(e.target.checked)} /> Montrer aussi les cours en ordre</label>
+        </div>
+        <div className="grid gap-3 grid-cols-2 lg:grid-cols-3">
+          <TuileEtat taille="grande" etat={nSous ? 'corriger' : 'reussi'} valeur={nSous} libelle="étudiants × cours sous le dossier"
+            aide="Pour un cours, l’étudiant reçoit à l’horaire moins de périodes que le dossier pédagogique ne le prévoit." />
+          <TuileEtat taille="grande" etat={liste.filter(c => c.sous.length).length ? 'corriger' : 'reussi'} valeur={liste.filter(c => c.sous.length).length} libelle="cours concernés" />
+          <TuileEtat taille="grande" etat={nInc ? 'surveiller' : 'reussi'} valeur={nInc} libelle="groupes incohérents"
+            aide="L’étudiant est dans un groupe et dans une réunion de groupes qui ne le contient pas (groupe 1 et paire 3+4), ou dans deux groupes du même cours : l’horaire lui donne les séances des deux." />
+        </div>
+        <Tableau>
+          <TableauEntete><Th largeur="6rem">Section</Th><Th>Cours</Th><Th align="droite" largeur="5rem">Dossier</Th>
+            <Th align="droite" largeur="7rem">Horaire (min – max)</Th><Th align="droite" largeur="6rem">Sous le dossier</Th><Th align="droite" largeur="6rem">Incohérents</Th></TableauEntete>
+          <tbody>
+            {!liste.length && <TableauVide colonnes={6}>Chaque étudiant reçoit au moins les périodes du dossier.</TableauVide>}
+            {liste.map(c => {
+              const k = c.cours_code, ouv = ouvert === k;
+              return [
+                <Tr key={k} className="cursor-pointer" onClick={() => setOuvert(ouv ? null : k)}>
+                  <Td>{c.section}</Td>
+                  <Td><b>{c.cours_code}</b> {c.nom} <span className="text-mention text-slate-400">· UE {c.ue} · {c.inscrits} inscrits</span></Td>
+                  <Td align="droite">{c.dp} p.</Td>
+                  <Td align="droite"><span className={c.min < c.dp ? 'text-red-700 font-semibold' : ''}>{c.min}</span> – {c.max}</Td>
+                  <Td align="droite">{c.sous.length ? <span className="pastille-etat" data-etat="corriger">{c.sous.length}</span> : '—'}</Td>
+                  <Td align="droite">{c.incoherents.length ? <span className="pastille-etat" data-etat="surveiller">{c.incoherents.length}</span> : '—'}</Td>
+                </Tr>,
+                ouv && <tr key={k + '-d'}><td colSpan={6} className="px-4 py-3 bg-slate-50">
+                  <div className="grid gap-4 md:grid-cols-2 text-second">
+                    <div><div className="intertitre mb-1">Sous le dossier ({c.sous.length})</div>
+                      {c.sous.length ? <ul className="space-y-0.5">{c.sous.map(x => <li key={x.id}>{nomE(x)} — <b>{x.per} p.</b> sur {c.dp} · <span className="text-slate-500">{x.raison}</span></li>)}</ul>
+                        : <span className="text-slate-400">Personne.</span>}</div>
+                    <div><div className="intertitre mb-1">Groupes incohérents ({c.incoherents.length})</div>
+                      {c.incoherents.length ? <ul className="space-y-0.5">{c.incoherents.map(x => <li key={x.id}>{nomE(x)} — groupes {x.groupes.join(', ')} · {x.per} p.</li>)}</ul>
+                        : <span className="text-slate-400">Personne.</span>}</div>
+                  </div>
+                  <p className="text-mention text-slate-400 mt-2">Sans groupe : le placer dans Organisation → Répartition des étudiants. Séances manquantes : les ajouter à l’horaire, ou revoir les groupes de l’horaire.</p>
+                </td></tr>,
+              ];
+            })}
+          </tbody>
+        </Tableau>
+      </div>
     </section>
   );
 }

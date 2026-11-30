@@ -1,12 +1,24 @@
 import { Router } from 'express';
 import db from '../db/index.js';
 import { authRequired, roleRequired } from '../middleware/auth.js';
+import { reprendreStructure } from '../lib/reprendreStructure.js';
 
 const r = Router();
 
 // Liste des années disponibles
 r.get('/', authRequired, (req, res) => {
   res.json(db.prepare('SELECT * FROM annee_scolaire ORDER BY code DESC').all());
+});
+
+// Ouvrir une année en reprenant la structure d'une autre, SANS attributions
+// (Lucie 4). Simulation par défaut ; `ecrire: true` écrit. Voir le module.
+r.post('/reprendre-structure', authRequired, roleRequired('admin'), (req, res) => {
+  try {
+    const { source, cible, libelle, ecrire } = req.body || {};
+    res.json(reprendreStructure({ source, cible, libelle, ecrire: ecrire === true }));
+  } catch (e) {
+    res.status(e.statut || 500).json({ error: e.message });
+  }
 });
 
 // Créer une nouvelle année scolaire

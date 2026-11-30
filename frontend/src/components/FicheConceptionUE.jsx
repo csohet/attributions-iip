@@ -1,0 +1,169 @@
+/* (CS) LA FICHE DE CONCEPTION D'UNE UE (3.5.783, Charles, 28 novembre 2026 : « je pense d'abord au pédagogique… J'analyse chaque UE :
+   est-ce un cours unique, un cours en plusieurs modules (activités différentes) ? L'évaluation : continue, des contrôles, un examen —
+   en fin d'UE, pas forcément en session. Une remédiation ? Une seconde session ? C'est le fameux verre en étapes : cours = activités ;
+   je répartis l'autonomie pour faire ce que je veux. Je respecte aussi les conditions : la taille des groupes »).
+   Une carte par cours : le mode d'évaluation, ses activités (nature, périodes que reçoit l'étudiant, local, maximum, groupes),
+   l'autonomie placée ; en direct, « au moins le dossier » et ce que coûte un groupe. L'écriture passe par PUT /api/grille/cours,
+   la porte du verre ; la seconde session ne compte pas dans le minimum (seuls les ajournés la passent). */
+import { useEffect, useMemo, useState } from 'react';
+import { IconPlus, IconTrash, IconDeviceFloppy, IconCheck, IconAlertTriangle } from '@tabler/icons-react';
+import { authHeaders, getAnnee } from '../lib/api.js';
+import { informer } from '../lib/dialogue.jsx';
+import { Fenetre, TuileEtat, EnteteCarte } from './ui.jsx';
+import ChargementLucie from './ChargementLucie.jsx';
+import { groupesPour } from '../lib/groupes.js';
+
+const NATURES = [['enseignement', 'Enseignement'], ['remediation', 'Remédiation'], ['evaluation', 'Évaluation'], ['seconde_session', 'Seconde session']];
+const MODES = [['examen', 'Examen en fin d’UE'], ['controles', 'Contrôles et examen'], ['continue', 'Évaluation continue']];
+const nf = v => Number(v || 0).toLocaleString('fr-BE', { maximumFractionDigits: 2 });
+const natureDe = (a, types) => a.nature
+  || (types.find(t => t.id === a.activite_id)?.role === 'evaluation' ? 'evaluation'
+    : /rem[ée]diation/i.test(a.libelle || types.find(t => t.id === a.activite_id)?.libelle || '') ? 'remediation' : 'enseignement');
+const appel = async (url, opts = {}) => {
+  const r = await fetch(url, { ...opts, headers: { ...authHeaders(), ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
+  return j;
+};
+
+export default function FicheConceptionUE({ section, ueNum, onFermer }) {
+  const annee = getAnnee();
+  const [d, setD] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  const [cours, setCours] = useState([]);
+  const [modifies, setModifies] = useState(new Set());
+  const [occupe, setOccupe] = useState(false);
+
+  const charger = () => appel(`/api/grille/conception?section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}&ue_num=${ueNum}`)
+    .then(x => { setD(x); setModifies(new Set());
+      setCours(x.cours.map(c => ({ ...c, activites: c.activites.map(a => ({ ...a, nature: natureDe(a, x.types_activite) })) }))); })
+    .catch(e => setErreur(e.message));
+  useEffect(() => { charger(); }, [section, ueNum]); // eslint-disable-line
+
+  const cap = useMemo(() => new Map((d?.types_local || []).map(t => [t.id, Number(t.capacite) || 0])), [d]);
+  const n = Number(d?.effectif) || 0;
+  const recu = c => c.activites.filter(a => a.vu_etudiant !== false && a.nature !== 'seconde_session').reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
+  const autoPlacee = cours.reduce((t, c) => t + (Number(c.autonomie_placee) || 0), 0);
+  const unGroupe = cours.reduce((t, c) => t + c.activites.reduce((s, a) => s + (Number(a.periodes_groupe) || 0), 0), 0);
+  const avecN = cours.reduce((t, c) => t + c.activites.reduce((s, a) => s + (Number(a.periodes_groupe) || 0) * groupesPour(n, cap.get(a.type_local_id), a.max_groupe, c.plafond), 0), 0);
+  const sousDossier = cours.filter(c => c.dp && recu(c) + 0.01 < c.dp);
+
+  const changer = (code, f) => { setCours(cs => cs.map(c => (c.cours_code === code ? f(c) : c))); setModifies(m => new Set(m).add(code)); };
+  const changerAct = (code, i, champs) => changer(code, c => ({ ...c, activites: c.activites.map((a, j) => (j === i ? { ...a, ...champs } : a)) }));
+  const ajouter = (code, nature) => {
+    const types = d.types_activite;
+    const t = nature === 'evaluation' ? types.find(x => x.role === 'evaluation') : nature === 'remediation' ? types.find(x => /^rem[ée]diation$/i.test(x.libelle)) : types[0];
+    changer(code, c => ({ ...c, activites: [...c.activites, { id: null, activite_id: t?.id || null, libelle: t?.libelle || '', nature,
+      periodes_groupe: nature === 'enseignement' ? 0 : 2, groupes: 1, vu_etudiant: true, type_local_id: null, max_groupe: null }] }));
+  };
+
+  async function enregistrer() {
+    setOccupe(true);
+    try {
+      for (const c of cours.filter(x => modifies.has(x.cours_code))) {
+        const r = await appel('/api/grille/cours', { method: 'PUT', body: JSON.stringify({ annee_scolaire: annee, section, ue_num: ueNum, num_organisation: 1,
+          cours_code: c.cours_code, autonomie_placee: Number(c.autonomie_placee) || 0, evaluation_mode: c.evaluation_mode,
+          activites: c.activites.filter(a => a.activite_id).map(a => ({ activite_id: a.activite_id, periodes: Math.round((Number(a.periodes_groupe) || 0) * Math.max(1, Number(a.groupes) || 1) * 100) / 100,
+            groupes: Math.max(1, Number(a.groupes) || 1), vu_etudiant: a.vu_etudiant !== false, nature: a.nature, type_local_id: a.type_local_id, max_groupe: a.max_groupe,
+            date_debut: a.date_debut || null, date_fin: a.date_fin || null })) }) });
+        if (r.repli?.applique) await informer(`${c.cours_code} : plus aucune activité — le cours reprend son contenu du dossier (${r.repli.periodes} p.).`);
+      }
+      await charger();
+    } catch (e) { informer(`❌ ${e.message}`); } finally { setOccupe(false); }
+  }
+
+  return (
+    <Fenetre large="pleine" titre={`Concevoir l’UE ${ueNum}${d ? ` — ${d.nom}` : ''}`}
+      sous={d ? `${section} · ${d.bloc || 'sans bloc'}${d.quad ? ` · Q${String(d.quad).replace(/^Q/i, '')}` : ''} · ${annee}${d.ects ? ` · ${d.ects} ECTS` : ''}` : ''}
+      onFermer={onFermer}
+      pied={<>
+        <span className="text-second text-slate-500 min-w-0">{modifies.size ? `${modifies.size} cours modifié(s), pas encore enregistré(s).` : 'Tout est enregistré.'}</span>
+        <span className="flex-1" />
+        <button className="bouton" onClick={onFermer}>Fermer</button>
+        <button className="bouton bouton-fort" disabled={!modifies.size || occupe} onClick={enregistrer}><IconDeviceFloppy size={14} /> Enregistrer</button>
+      </>}>
+      {erreur ? <div className="text-sm text-red-700">{erreur}</div> : !d ? <ChargementLucie texte="Lucie ouvre l’UE…" /> : (
+        <div className="space-y-4">
+          <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+            <TuileEtat taille="grande" etat={sousDossier.length ? 'corriger' : 'reussi'} valeur={sousDossier.length ? `${sousDossier.length} cours` : 'Oui'}
+              libelle="au moins le dossier" precision={sousDossier.length ? sousDossier.map(c => c.cours_code).join(', ') : 'chaque étudiant reçoit son dû'}
+              aide="Pour chaque cours, l’étudiant reçoit au moins les périodes du dossier : enseignement, remédiation et évaluation comprises ; la seconde session n’y entre pas." />
+            <TuileEtat taille="grande" etat={autoPlacee > d.autonomie_ue ? 'corriger' : 'neutre'} valeur={`${nf(autoPlacee)} / ${nf(d.autonomie_ue)}`} libelle="autonomie placée"
+              precision={autoPlacee < d.autonomie_ue ? `${nf(d.autonomie_ue - autoPlacee)} à placer` : autoPlacee > d.autonomie_ue ? 'plus que l’UE n’en porte' : 'tout est placé'} />
+            <TuileEtat taille="grande" etat="neutre" valeur={nf(unGroupe)} libelle="périodes pour un groupe" precision="ouverture sans dédoublement" />
+            <TuileEtat taille="grande" etat="neutre" valeur={n ? nf(avecN) : '—'} libelle={n ? `périodes pour ${n} étudiants` : 'effectif à poser'}
+              precision={n ? 'selon les locaux' : 'dans « Concevoir et chiffrer la section »'} />
+          </div>
+
+          {cours.map(c => {
+            const r = recu(c), ok = !c.dp || r + 0.01 >= c.dp;
+            return (
+              <section key={c.cours_code} className="carte">
+                <EnteteCarte titre={`${c.cours_code} — ${c.nom}`} sous={`Dossier : ${c.dp} p.${c.ct_pp ? ` · ${c.ct_pp}` : ''}${c.stage ? ' · stage' : ''}${c.plafond ? ` · plafond de groupe ${c.plafond}` : ''}`}>
+                  <span className="pastille-etat" data-etat={ok ? 'reussi' : 'corriger'} title="Ce que reçoit un étudiant, seconde session exceptée">
+                    {ok ? <IconCheck size={12} className="inline -mt-0.5" /> : <IconAlertTriangle size={12} className="inline -mt-0.5" />} l’étudiant reçoit {nf(r)} p.</span>
+                </EnteteCarte>
+                <div className="p-4 space-y-3">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <span className="text-second text-slate-500">Évaluation</span>
+                    <div className="segments">{MODES.map(([k, l]) => (
+                      <button key={k} type="button" onClick={() => changer(c.cours_code, x => ({ ...x, evaluation_mode: k }))}
+                        className={c.evaluation_mode === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>
+                    <label className="flex items-center gap-2 ml-auto text-second text-slate-600">Autonomie placée
+                      <input className="controle !h-8 w-20 text-right" type="number" min="0" step="0.5" value={c.autonomie_placee}
+                        onChange={e => changer(c.cours_code, x => ({ ...x, autonomie_placee: e.target.value }))} /> p.</label>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm" data-numeros="non">
+                      <thead><tr className="tab-entete">
+                        <th className="cellule px-2 text-left">Activité</th><th className="cellule px-2 text-left">Nature</th>
+                        <th className="cellule px-2 text-right" title="Ce que reçoit un étudiant (un groupe)">Périodes</th>
+                        <th className="cellule px-2 text-center" title="L’étudiant la vit (décocher : encadrement du professeur seulement)">Étudiant</th>
+                        <th className="cellule px-2 text-left">Local</th><th className="cellule px-2 text-right">Max.</th>
+                        <th className="cellule px-2 text-right" title="Groupes du verre aujourd'hui">Groupes</th>
+                        <th className="cellule px-2 text-right" title={n ? `Pour ${n} étudiants, selon le local` : 'Effectif à poser'}>{n ? `Pour ${n}` : 'Simulé'}</th>
+                        <th className="cellule px-2" /></tr></thead>
+                      <tbody>
+                        {c.activites.map((a, i) => {
+                          const g = groupesPour(n, cap.get(a.type_local_id), a.max_groupe, c.plafond);
+                          return (
+                            <tr key={i} className="ligne-maison">
+                              <td className="cellule px-2"><select className="controle !h-8 w-full min-w-[12rem]" value={a.activite_id || ''}
+                                onChange={e => { const t = d.types_activite.find(x => x.id === Number(e.target.value)); changerAct(c.cours_code, i, { activite_id: t?.id || null, libelle: t?.libelle || '' }); }}>
+                                <option value="">— choisir —</option>
+                                {d.types_activite.map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}</select></td>
+                              <td className="cellule px-2"><select className="controle !h-8" value={a.nature} onChange={e => changerAct(c.cours_code, i, { nature: e.target.value })}>
+                                {NATURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
+                              <td className="cellule px-2 text-right"><input className="controle !h-8 w-20 text-right" type="number" min="0" step="0.5" value={a.periodes_groupe}
+                                onChange={e => changerAct(c.cours_code, i, { periodes_groupe: e.target.value })} /></td>
+                              <td className="cellule px-2 text-center"><input type="checkbox" checked={a.vu_etudiant !== false} onChange={e => changerAct(c.cours_code, i, { vu_etudiant: e.target.checked })} /></td>
+                              <td className="cellule px-2"><select className="controle !h-8 w-full min-w-[10rem]" value={a.type_local_id || ''}
+                                onChange={e => changerAct(c.cours_code, i, { type_local_id: e.target.value ? Number(e.target.value) : null })}>
+                                <option value="">— sans local fixé —</option>
+                                {d.types_local.map(t => <option key={t.id} value={t.id}>{t.libelle} · {t.capacite}</option>)}</select></td>
+                              <td className="cellule px-2 text-right"><input className="controle !h-8 w-16 text-right" type="number" min="1" value={a.max_groupe || ''} placeholder="—"
+                                onChange={e => changerAct(c.cours_code, i, { max_groupe: e.target.value ? Number(e.target.value) : null })} /></td>
+                              <td className="cellule px-2 text-right"><input className="controle !h-8 w-16 text-right" type="number" min="1" value={a.groupes}
+                                onChange={e => changerAct(c.cours_code, i, { groupes: Math.max(1, Number(e.target.value) || 1) })} /></td>
+                              <td className="cellule px-2 text-right tabular-nums" style={n && g !== a.groupes ? { color: 'var(--c-attente)', fontWeight: 600 } : undefined}>{n ? g : '—'}</td>
+                              <td className="cellule px-2 text-right"><button className="text-slate-400 hover:text-red-700" title="Retirer cette activité"
+                                onClick={() => changer(c.cours_code, x => ({ ...x, activites: x.activites.filter((_, j) => j !== i) }))}><IconTrash size={14} /></button></td>
+                            </tr>);
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button className="bouton" onClick={() => ajouter(c.cours_code, 'enseignement')}><IconPlus size={14} /> Un module</button>
+                    <button className="bouton" onClick={() => ajouter(c.cours_code, 'remediation')}><IconPlus size={14} /> Remédiation</button>
+                    <button className="bouton" onClick={() => ajouter(c.cours_code, 'evaluation')}><IconPlus size={14} /> Évaluation</button>
+                    <button className="bouton" onClick={() => ajouter(c.cours_code, 'seconde_session')}><IconPlus size={14} /> Seconde session</button>
+                  </div>
+                </div>
+              </section>);
+          })}
+          <p className="text-mention text-slate-500">Les périodes d’une activité sont celles que reçoit un étudiant ; l’enseignant les donne autant de fois qu’il y a de groupes. « Pour N » : les groupes qu’il faudrait selon le local, que « Adopter dans le verre » écrit.</p>
+        </div>)}
+    </Fenetre>
+  );
+}

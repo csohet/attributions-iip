@@ -366,7 +366,7 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
       annee_scolaire: annee, section, ue_num: u.ue_num, num_organisation: u.num_organisation || 1, cours_code: c.cours_code,
       date_debut: c.date_debut || null, date_fin: c.date_fin || null, autonomie_placee: c.autonomie_placee || 0, evaluation_mode: c.evaluation_mode || 'examen',
       activites: activites.map(a => ({ activite_id: a.activite_id, periodes: a.periodes, groupes: a.groupes || 1, vu_etudiant: a.vu_etudiant !== 0,
-        date_debut: a.date_debut || null, date_fin: a.date_fin || null })) }) });
+        date_debut: a.date_debut || null, date_fin: a.date_fin || null, nature: a.nature || null, type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null })) }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { setErreur(j.error || `Erreur ${r.status}`); return; }
     await charger();
@@ -990,7 +990,7 @@ function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee, onEnre
           annee_scolaire: annee, section, ue_num: u.ue_num, num_organisation: u.num_organisation || 1, cours_code: c.cours_code,
           date_debut: c.date_debut || null, date_fin: c.date_fin || null, autonomie_placee: c.autonomie_placee || 0, evaluation_mode: c.evaluation_mode || 'examen',
           activites: c.activites.map(a => ({ activite_id: a.activite_id, periodes: a.periodes, groupes: a.groupes, vu_etudiant: a.vu_etudiant !== 0,
-            date_debut: a.date_debut || null, date_fin: a.date_fin || null })) }) });
+            date_debut: a.date_debut || null, date_fin: a.date_fin || null, nature: a.nature || null, type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null })) }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
         if (j.repli?.applique) await informer(`${c.cours_code} : un cours ne s’enregistre pas vide — il revient à son contenu du dossier, ${j.repli.periodes} périodes de matière.`);

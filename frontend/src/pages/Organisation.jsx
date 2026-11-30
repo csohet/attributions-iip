@@ -7,6 +7,7 @@ import Axe from '../components/Axe.jsx';
 import {
   IconLayoutGrid, IconBook2, IconCalendar, IconChalkboard, IconUsers, IconSchool, IconSitemap, IconFileDescription, IconTimeline, IconUserCheck, IconCalendarCog,
   IconClock, IconClockHour4, IconCalendarStats, IconAdjustments, IconBuilding, IconBooks, IconUsersGroup, IconListDetails, IconBook, IconCalendarEvent, IconWriting, IconPlane, IconPercentage, IconTable, IconCalendarWeek, IconChartBar, IconPuzzle, IconEye, IconCalendarMonth, IconBriefcase, IconFileCertificate, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconUserOff,
+  IconCalculator,
 } from '@tabler/icons-react';
 import Attributions from './Attributions.jsx';
 import Planification from './Planification.jsx';
@@ -18,6 +19,7 @@ import Rentree from './Rentree.jsx';
 import { authHeaders } from '../lib/api.js';
 
 const CentrePlanification = lazy(() => import('./CentrePlanification.jsx'));
+const PreparerAnnee = lazy(() => import('../components/PreparerAnnee.jsx'));
 const CentreImpressionCentral = lazy(() => import('../components/CentreImpressionCentral.jsx'));
 const VoyagesEtudes = lazy(() => import('../components/VoyagesEtudes.jsx'));
 const RepartitionCours = lazy(() => import('./RepartitionCours.jsx'));
@@ -53,6 +55,8 @@ export default function Organisation({ ongletInitial }) {
   // Groupes communs est devenu une face du laboratoire temporel (10 octobre 2026) : l'ancienne adresse y mène.
   const ongletDemande = ['ponderations', 'due'].includes(demande) ? 'unite' : demande === 'groupes-communs' ? 'laboratoire'
     // La planification en trois entrées (3.5.146) : l'ancienne adresse « onglet=planifier&sous=… » mène à la bonne.
+    // Le croisement des locaux s'est fondu dans « Concevoir la section » (3.5.789).
+    : demande === 'croisement-locaux' ? 'simulateur'
     : demande === 'planifier' ? ({ dates: 'planif-dates', sessions: 'planif-sessions' }[params.get('sous')] || 'planif-ue')
     : demande;
   const [examens, setExamens] = useState(false);
@@ -95,7 +99,7 @@ export default function Organisation({ ongletInitial }) {
       sousMenus={[
         { key: 'g-programme', label: 'Le programme', icone: IconBook2,
           enfants: [
-            { key: 'structure' }, { key: 'unite' },
+            { key: 'structure' }, { key: 'unite' }, { key: 'simulateur' }, { key: 'planif-ue', label: 'Le verre détaillé (organisations, dates)' },
             { key: 'face-dossier', label: '0. Lire le dossier pédagogique', icone: IconBook, seulementPresent: true },
             { key: 'face-croisement', label: '1. Croiser les acquis et le programme', icone: IconTable, seulementPresent: true },
             { key: 'face-ponderation', label: '2. Pondérer', icone: IconPercentage, seulementPresent: true },
@@ -108,8 +112,7 @@ export default function Organisation({ ongletInitial }) {
             { key: 'agenda', label: '1. Agenda de l’école' },
             { key: 'regles-calendrier', label: '2. Règles du calendrier' },
             { key: 'planif-dates', label: '3. Dates des UE' },
-            { key: 'planif-ue', label: '4. Planification des UE et cours' },
-            { key: 'laboratoire', label: '5. Composer l’horaire' },
+            { key: 'laboratoire', label: '4. Composer l’horaire' },
             // LES ÉTAPES DANS L'ORDRE DU TRAVAIL (3.1.465) — celui de ETAPES_LABO (LaboratoireTemporel.jsx).
             { key: 'labo-schema', label: '1. Le schéma', icone: IconHierarchy2, seulementPresent: true },
             { key: 'labo-temps', label: '2. Le temps', icone: IconTimeline, seulementPresent: true },
@@ -118,15 +121,15 @@ export default function Organisation({ ongletInitial }) {
             { key: 'labo-disponibilites', label: '5. Les disponibilités', icone: IconUserCheck, seulementPresent: true },
             { key: 'labo-semaine', label: '6. La semaine', icone: IconCalendarTime, seulementPresent: true },
             { key: 'labo-horaire', label: '7. L’horaire', icone: IconCalendarCheck, seulementPresent: true },
-            { key: 'horaire-semaine', label: '6. L’horaire des cours' },
+            { key: 'horaire-semaine', label: '5. L’horaire des cours' },
             { key: 'horaire-consulter', label: 'Consulter l’horaire', icone: IconEye, seulementPresent: true },
             { key: 'horaire-composer', label: 'Composer la semaine', icone: IconCalendarEvent, seulementPresent: true },
             { key: 'horaire-controler', label: 'Contrôler l’horaire', icone: IconClock, seulementPresent: true },
-            { key: 'temps-travail', label: '7. Horaires du personnel' },
-            { key: 'planif-sessions', label: '8. Sessions : épreuves et délibérations' },
-            { key: 'examens', label: '9. Examens : préparer et imprimer' },
-            { key: 'absences-prof', label: '10. Absences et remplacements' },
-            { key: 'locaux', label: '11. Locaux' },
+            { key: 'temps-travail', label: '6. Horaires du personnel' },
+            { key: 'planif-sessions', label: '7. Sessions : épreuves et délibérations' },
+            { key: 'examens', label: '8. Examens : préparer et imprimer' },
+            { key: 'absences-prof', label: '9. Absences et remplacements' },
+            { key: 'locaux', label: '10. Locaux' },
           ] },
         { key: 'g-enseigne', label: 'Qui enseigne', icone: IconChalkboard,
           enfants: [{ key: 'attributions' }, { key: 'effectifs' }] },
@@ -134,6 +137,12 @@ export default function Organisation({ ongletInitial }) {
           enfants: [{ key: 'rentree' }, { key: 'repartition' }, { key: 'stages' }, { key: 'tfe' }, { key: 'voyages' }] },
       ]}
       onglets={[
+        /* CONCEVOIR LA SECTION (3.5.789, Charles : « mélanger avec le labo et le verre ; simplifions ; couper les cours et placer
+           l'autonomie ») : « Concevoir et chiffrer » (3.5.782), le croisement des locaux (3.5.786) et le verre, en une grille. */
+        /* PRÉPARER L'ANNÉE (3.5.792) : l'assistant en trois étapes — l'année et ses sections, le programme (Concevoir la section),
+           la simulation (chiffres de l'an passé et projections). */
+        { key: 'simulateur', module: 'planification', label: 'Préparer l’année', icone: IconCalculator,
+          rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><PreparerAnnee /></Suspense> },
         { key: 'attributions', module: 'attributions', label: 'Attributions', icone: IconLayoutGrid, sansMarge: true,
           rendu: <Attributions /> },
         /* L'AGENDA DE L'ÉCOLE (3.5.058) : un seul agenda, lu partout — cours, fermeture, jours fermés, sections, moments,

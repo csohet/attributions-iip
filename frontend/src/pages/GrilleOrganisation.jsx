@@ -5,6 +5,34 @@ import {
 } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { Fenetre, Chevron } from '../components/ui.jsx';
+import { demander, informer } from '../lib/dialogue.jsx';
+
+/* Les attributions depuis le verre (3.5.782) : simulation, confirmation, écriture. */
+export async function versAttributions(section, annee) {
+  const appel = async (simulation) => {
+    const r = await fetch('/api/grille/vers-attributions', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ section, annee_scolaire: annee, simulation }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
+    return j;
+  };
+  try {
+    const sim = await appel(true);
+    if (!sim.lignes) {
+      await informer(`Rien à créer pour ${section}.${sim.deja.length ? `\n${sim.deja.length} activité(s) ont déjà leurs attributions.` : ''}${sim.sans_verre.length ? `\nUE sans découpage : ${sim.sans_verre.join(', ')}.` : ''}`);
+      return;
+    }
+    const parUE = {};
+    for (const l of sim.a_creer) parUE[l.ue_num] = (parUE[l.ue_num] || 0) + l.codes.length;
+    const ok = await demander(`${sim.lignes} ligne(s) d’attribution à créer pour ${section}, « à désigner », une par activité et par groupe :\n`
+      + Object.entries(parUE).map(([u, n]) => `UE ${u} : ${n}`).join(' · ')
+      + (sim.deja.length ? `\n\n${sim.deja.length} activité(s) ont déjà des attributions : elles ne sont pas touchées.` : '')
+      + (sim.sans_verre.length ? `\nUE sans découpage : ${sim.sans_verre.join(', ')}.` : ''));
+    if (!ok) return;
+    const r = await appel(false);
+    await informer(`${r.ecrit} ligne(s) créée(s). Les professeurs se désignent dans Attributions.`);
+  } catch (e) { informer(`❌ ${e.message}`); }
+}
 
 /**
  * LA GRILLE D'ORGANISATION — LA COUCHE QUI MANQUAIT.
@@ -142,6 +170,10 @@ export default function GrilleOrganisation({ sansTitre = false } = {}) {
           <span className="ml-auto text-second text-slate-500">
             {data ? `${data.ues.length} unités · ${semaines.length} semaines` : ''}
           </span>
+          {/* LES ATTRIBUTIONS NAISSENT DU VERRE (3.5.782) : une ligne par activité et par groupe, « à désigner », simulation d'abord. */}
+          {section && <button className="bouton" onClick={() => versAttributions(section, annee)}
+            title="Créer les lignes d’attribution de la section depuis ce découpage : une par activité et par groupe, « à désigner »">
+            <IconPlus size={14} /> Attributions depuis le découpage</button>}
         </div>
 
         {/* ── Ce qui cloche, dit avant le dessin ───────────────── */}
@@ -151,10 +183,14 @@ export default function GrilleOrganisation({ sansTitre = false } = {}) {
               <div key={u.ue_num}
                 className="carte px-3 py-2 border-l-[3px] border-l-[color:var(--c-refuse)] text-second">
                 <IconAlertTriangle size={13} className="inline align-[-2px] mr-1.5 text-iip-texte" />
-                <b>UE {u.ue_num}</b> — la règle des multiples n'est pas respectée.
+                <b>UE {u.ue_num}</b> — {u.controle.anomalies.some(a => a.sous_dossier) ? 'un étudiant ne reçoit pas toutes les périodes du dossier.' : 'la règle des multiples n\'est pas respectée.'}
                 {u.controle.anomalies.map(a => (
                   <div key={a.cours_code} className="text-slate-600 mt-0.5">
-                    {a.vide
+                    {a.sous_dossier
+                      ? <>{a.cours_code} : un étudiant y reçoit <b>{a.par_etudiant} p.</b> (chaque activité divisée par son nombre de
+                          groupes) ; le dossier en prévoit <b>{a.multiple}</b>. Il en manque <b>{a.manque}</b> — remédiation et
+                          évaluation comprises, s'il le faut.</>
+                      : a.vide
                       ? <>{a.cours_code} n'a plus aucune période. Un cours ne se
                           supprime pas : le dossier lui en donne <b>{a.multiple}</b>,
                           à redécouper.</>
@@ -292,7 +328,8 @@ function LigneUE({ u, semaines, nbSem, coupure, ouverte, surOuvrir, surCours, vu
       {ouverte && u.cours.map(c => {
         const cd = c.sem_debut || deb, cf = c.sem_fin || fin;
         const vus = (c.activites || []).filter(a => vue === 'prof' || a.vu_etudiant);
-        const per = vus.reduce((t, a) => t + (Number(a.periodes) || 0), 0)
+        /* Vue étudiant : chaque activité divisée par son nombre de groupes (3.5.781) — l'étudiant n'est que dans l'un d'eux. */
+        const per = Math.round(vus.reduce((t, a) => t + (Number(a.periodes) || 0) / (vue === 'prof' ? 1 : Math.max(1, Number(a.groupes) || 1)), 0) * 10) / 10
           || Number(c.cours_per) || 0;
         return (
           <div key={c.cours_code} className="flex items-center border-t border-slate-100 bg-slate-50">
@@ -372,8 +409,12 @@ function FenetreCours({ etat, annee, section, periodeMinutes = 50,
      moins l'évaluation, et l'évaluation à côté. Le total tombe juste dès
      l'ouverture ; il n'y a qu'à corriger ce qui diffère. */
   const [lignes, setLignes] = useState(() => {
+    /* Les groupes, la nature, le local et les dates de chaque activité repartent avec elle (3.5.783) : sans eux, enregistrer
+       un cours ici remettait chaque activité à un seul groupe, en silence. */
     const dejaLa = (cours.activites || []).map(a => ({
       activite_id: a.activite_id, periodes: a.periodes, vu_etudiant: a.vu_etudiant !== 0,
+      groupes: a.groupes || 1, nature: a.nature || null, type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null,
+      date_debut: a.date_debut || null, date_fin: a.date_fin || null,
     }));
     /* UN COURS SANS AUCUNE LIGNE REÇOIT SON CONTENU — ON NE SE CONTENTE PAS DE
        LE DIRE. Le garde-fou portait sur « le cours a-t-il déjà été ouvert dans

@@ -215,11 +215,18 @@ pub.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 const essais = new Map();
 const ipDe = req => req.ip || '?';
-function tropDEssais(ip, plafond = 30) {
+/* LES ESSAIS PAR ADRESSE NE COMPTENT QUE LES ÉCHECS (3.5.796, Charles, 30 novembre 2026 : « Trindade ne sait pas se connecter… Réessayez »).
+   Le compteur comptait TOUTE tentative, réussie comprise, toutes portes confondues : à l'institut, étudiants et professeurs sortent
+   par la même adresse ; passé 60 connexions dans l'heure, tout le monde recevait « Trop de tentatives. Réessayez dans une heure ».
+   Une réponse en erreur (sauf 429) compte ; une réussite non. Les comptes gardent leur propre blocage (10 échecs). */
+function tropDEssais(ip, plafond = 30, res = null) {
   const t = Date.now();
   const l = (essais.get(ip) || []).filter(x => t - x < 3600e3);
-  l.push(t); essais.set(ip, l);
-  return l.length > plafond;
+  essais.set(ip, l);
+  if (l.length >= plafond) return true;
+  if (res) res.once('finish', () => { if (res.statusCode >= 400 && res.statusCode !== 429) (essais.get(ip) || essais.set(ip, []).get(ip)).push(Date.now()); });
+  else l.push(t);
+  return false;
 }
 
 pub.get('/api/portail/sante', (req, res) => res.json({ ok: true, geo: etatGeo() }));
@@ -328,7 +335,7 @@ pub.post('/api/portail/entrer', (req, res) => res.status(410).json({ error: 'Ent
 
 /** ENTRER : adresse (ou matricule) + mot de passe ; un appareil non reconnu reçoit en plus un code à l'adresse d'école. */
 pub.post('/api/portail/connexion', (req, res) => {
-  if (tropDEssais(ipDe(req), 60)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
+  if (tropDEssais(ipDe(req), 60, res)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
   const e = trouver(req.body?.identifiant);
   if (!permis(req, e?.id)) return refuserHorsBelgique(res);
   const c = e && db.prepare('SELECT * FROM compte WHERE etudiant_id = ?').get(e.id);
@@ -365,7 +372,7 @@ pub.post('/api/portail/connexion', (req, res) => {
 });
 
 pub.post('/api/portail/connexion/code', (req, res) => {
-  if (tropDEssais(ipDe(req), 60)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
+  if (tropDEssais(ipDe(req), 60, res)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
   let p; try { p = jwt.verify(String(req.body?.defi || ''), SECRET); } catch { p = null; }
   if (!p || p.scope !== 'defi') return res.status(401).json({ error: 'Délai dépassé : reconnectez-vous.' });
   const e = ouvertALEtudiant(p.etudiant_id) && db.prepare('SELECT * FROM etudiant WHERE id = ?').get(p.etudiant_id);
@@ -388,7 +395,7 @@ pub.post('/api/portail/connexion/code', (req, res) => {
  *  le code vaut jusqu'à l'adresse d'institut, 60 jours au plus. */
 const echecsCandidat = new Map();
 pub.post('/api/portail/candidat', (req, res) => {
-  if (tropDEssais(ipDe(req), 30)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
+  if (tropDEssais(ipDe(req), 30, res)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
   const email = String(req.body?.email || '').trim().toLowerCase();
   const code = String(req.body?.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{5})/, '$1-');
   const c = email && db.prepare("SELECT * FROM candidat WHERE lower(email_prive) = ? AND jusqu_au >= date('now')").get(email);
@@ -407,7 +414,7 @@ pub.post('/api/portail/candidat', (req, res) => {
 
 /** Échanger le jeton d'aperçu (une minute, une fois) contre une session de lecture, 30 minutes. */
 pub.post('/api/portail/apercu', (req, res) => {
-  if (tropDEssais(ipDe(req), 60)) return res.status(429).json({ error: 'Trop de tentatives.' });
+  if (tropDEssais(ipDe(req), 60, res)) return res.status(429).json({ error: 'Trop de tentatives.' });
   const j = db.prepare('SELECT * FROM apercu_jeton WHERE jeton_hash = ?').get(empreinte(String(req.body?.jeton || '')));
   // LA CAUSE SE DIT (3.5.333) : déjà utilisé ou expiré (5 minutes).
   if (j?.utilise_le) return res.status(401).json({ error: 'Ce lien d’aperçu a déjà servi (un lien ne s’ouvre qu’une fois) : rouvrez-le depuis la fiche de l’étudiant.' });
@@ -421,7 +428,7 @@ pub.post('/api/portail/apercu', (req, res) => {
 
 pub.post('/api/portail/lien', (req, res) => {
   const reponse = { ok: true, message: "Si cette adresse ou ce matricule est connu, un lien d'accès part dans la minute vers votre adresse de l'institut. Il est valable 30 minutes et ne sert qu'une fois." };
-  if (tropDEssais(ipDe(req))) return res.status(429).json({ error: 'Trop de demandes. Réessayez dans une heure.' });
+  if (tropDEssais(ipDe(req), 30, res)) return res.status(429).json({ error: 'Trop de demandes. Réessayez dans une heure.' });
   const ident = String(req.body?.identifiant || req.body?.matricule || '').trim();
   const m = ident && ident.length <= 120 && (ident.includes('@')
     ? db.prepare('SELECT id AS etudiant_id FROM etudiant WHERE lower(email_ecole) = lower(?) AND COALESCE(apercu_seul, 0) = 0').get(ident)
@@ -438,7 +445,7 @@ pub.post('/api/portail/lien', (req, res) => {
 });
 
 pub.post('/api/portail/session', (req, res) => {
-  if (tropDEssais(ipDe(req))) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
+  if (tropDEssais(ipDe(req), 30, res)) return res.status(429).json({ error: 'Trop de tentatives. Réessayez dans une heure.' });
   const jeton = String(req.body?.jeton || '');
   const l = jeton && db.prepare('SELECT * FROM jeton WHERE jeton_hash = ?').get(empreinte(jeton));
   if (!l || l.utilise_le || l.expire_le < maintenant() || !ouvertALEtudiant(l.etudiant_id)) {
@@ -1157,7 +1164,7 @@ pub.post('/api/portail/pae/confirmer', connecte, exige('pae'), (req, res) => {
 /* LA VÉRIFICATION D'UNE PIÈCE (3.1.511) — publique, sans compte : qui scanne le QR voit ce que l'Institut a émis sous
    cette référence, pour le comparer au papier qu'il a en main. Une référence inconnue : l'Institut ne l'a jamais émise. */
 pub.get('/api/portail/verifier/:ref', (req, res) => {
-  if (tropDEssais(ipDe(req), 120)) return res.status(429).json({ error: 'Trop de vérifications. Réessayez dans une heure.' });
+  if (tropDEssais(ipDe(req), 120, res)) return res.status(429).json({ error: 'Trop de vérifications. Réessayez dans une heure.' });
   const ref = String(req.params.ref || '').trim().toUpperCase();
   if (!/^[A-Z0-9-]{6,40}$/.test(ref)) return res.json({ trouve: false });
   const p = db.prepare('SELECT reference, nature, objet, personne, emise_le, decision_le, note FROM authentique WHERE reference = ?').get(ref);
