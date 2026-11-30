@@ -22,6 +22,7 @@ import IipHelbGestion from '../components/IipHelbGestion.jsx';
 import FinancementsAsbl from '../components/FinancementsAsbl.jsx';
 import DossierCopil, { CouvertureCopil, PARTIES_COPIL, TEXTES_COPIL, PROPOSITIONS_COPIL, texteCopil } from '../components/DossierCopil.jsx';
 import PlanActionQualite from '../components/PlanActionQualite.jsx';
+import QuestionnairesQualite from '../components/QuestionnairesQualite.jsx';
 import PopulationEcole from '../components/PopulationEcole.jsx';
 import PersonnelEcole from '../components/PersonnelEcole.jsx';
 import CentreImpressionCentral from '../components/CentreImpressionCentral.jsx';
@@ -1688,7 +1689,7 @@ export default function Pilotage({ vue = 'tout' }) {
       // MES FRAIS (3.5.197) : les notes de frais de la personne connectée, à elle seule.
       direction && ['mes-frais', 'Mes frais']] },
     /* LA DÉMARCHE QUALITÉ (3.1.442) : le plan d'action AEQES. */
-    { key: 'g-qualite', label: 'Qualité', icon: IconRosette, faces: [['qualite', 'Plan d’action']] },
+    { key: 'g-qualite', label: 'Qualité', icon: IconRosette, faces: [['qualite', 'Plan d’action'], ['questionnaires', 'Questionnaires de fin d’UE']] },
     { key: 'g-sources', label: 'Les sources', icon: IconReportAnalytics, faces: [direction && ['sources', 'Les sources']] },
   ].map(r => ({ ...r, faces: r.faces.filter(Boolean) })).filter(r => r.faces.length);
   const rubriqueActive = RUBRIQUES.find(r => r.faces.some(f => f[0] === tab)) || null;
@@ -2253,6 +2254,9 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
         ) : tab === 'qualite' ? (
           <PageHeader icon={IconRosette} titre="Démarche qualité"
             sous="Le plan d’action : ce qui est décidé, qui s’en charge, où on en est" />
+        ) : tab === 'questionnaires' ? (
+          <PageHeader icon={IconRosette} titre="Questionnaires de fin d’UE"
+            sous="Ce que les étudiants disent de chaque unité, à sa fermeture : anonyme, lu par la Qualité, la coordination et l’enseignant" />
         ) : tab === 'qui-fait-quoi' ? (
           <PageHeader icon={IconListCheck} titre="Qui fait quoi"
             sous="Ce que chacun a fait dans Lucie, ce qui attend, et à qui le confier" />
@@ -2285,6 +2289,8 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
           <PilotagePresences annee={anneeActive} />
         ) : tab === 'qualite' ? (
           <PlanActionQualite />
+        ) : tab === 'questionnaires' ? (
+          <QuestionnairesQualite annee={anneeActive} />
         ) : tab === 'budget' ? (
           <Budget />
         ) : tab === 'mes-frais' ? (

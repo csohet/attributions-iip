@@ -3319,6 +3319,8 @@ app.use('/api/presence-qr-suivi', (await import('./routes/presenceQrSuivi.js')).
 app.use('/api/presences-ue', (await import('./routes/presencesUE.js')).default);
 // La démarche qualité : le plan d'action AEQES (3.1.442).
 app.use('/api/qualite', (await import('./routes/qualite.js')).default);
+// Le questionnaire de satisfaction de fin d'UE (3.5.830) : routes/questionnaires.js, métier lib/questionnaireUE.js.
+app.use('/api/questionnaires', (await import('./routes/questionnaires.js')).default);
 // Corriger une UE — années reprises (3.5.118, outil temporaire) : routes/correctionUE.js.
 app.use('/api/correction-ue', (await import('./routes/correctionUE.js')).default);
 // Les certificats médicaux (3.5.125) : routes/certificats.js, métier lib/certificatMedical.js.

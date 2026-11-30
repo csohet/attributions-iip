@@ -26,6 +26,7 @@
 
 import { joursFermesCivils } from '../lib/agendaEcole.js';
 import { Router } from 'express';
+import { envelopperDocument } from '../lib/document.js';
 import multer from 'multer';
 import db from '../db/index.js';
 import { authRequired, roleRequired, getUserSections } from '../middleware/auth.js';
@@ -75,7 +76,7 @@ export function migrerHoraire(base = db) {
   const cols = base.prepare('PRAGMA table_info(horaire_seance)').all().map(c => c.name);
   for (const [nom, type] of [['groupe_id', 'INTEGER'], ['annule', 'INTEGER NOT NULL DEFAULT 0'],
     ['commentaire', 'TEXT'], ['modifie_lucie', 'INTEGER NOT NULL DEFAULT 0'], ['cree_par', 'TEXT'],
-    ['cree_le', 'TEXT'], ['modifie_par', 'TEXT'], ['modifie_le', 'TEXT'], ['bloc', 'TEXT'], ['sous_groupe', 'TEXT'], ['attribution_id', 'INTEGER'], ['examen', 'INTEGER']]) {
+    ['cree_le', 'TEXT'], ['modifie_par', 'TEXT'], ['modifie_le', 'TEXT'], ['bloc', 'TEXT'], ['sous_groupe', 'TEXT'], ['attribution_id', 'INTEGER'], ['examen', 'INTEGER'], ['annule_motif', 'TEXT'], ['prevenus_le', 'TEXT'], ['prevenus_par', 'TEXT']]) {
     if (!cols.includes(nom)) base.exec(`ALTER TABLE horaire_seance ADD COLUMN ${nom} ${type}`);
   }
   base.exec('CREATE INDEX IF NOT EXISTS idx_hs_groupe ON horaire_seance(groupe_id)');
@@ -444,6 +445,11 @@ const EDITEURS = ['admin', 'directeur', 'directeur_adjoint', 'editeur'];
    L'import, les alias et le changement de cours en série restent à la direction et au secrétariat. */
 const EDITEURS_SEANCE = [...EDITEURS, 'coordination'];
 const qui = req => req.user?.email || req.user?.nom || null;
+/* LE MOTIF D'UNE ANNULATION (3.5.826, idée tirée d'Hyperplanning, Charles : « motif d'annulation et heures données ») : une liste
+   fermée, obligatoire dès qu'on annule. Il dit, un an après, pourquoi une séance n'a pas eu lieu ; et « déplacée » ne retire rien
+   aux heures données (une autre séance la remplace). */
+export const MOTIFS_ANNULATION = { absence: 'Absence de l’enseignant', fermeture: 'Fermeture de l’école ou férié', greve: 'Grève, intempéries',
+  deplacee: 'Déplacée (une autre séance la remplace)', sans_objet: 'Plus d’objet (programme terminé, examen)', autre: 'Autre' };
 const hm = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
 const deHm = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
 const iso = d => d.toISOString().slice(0, 10);
@@ -763,6 +769,23 @@ r.post('/seance', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => 
   res.json({ ok: true, id: info.lastInsertRowid, conflits: conflitsDeLaSeance(info.lastInsertRowid) });
 });
 
+/* LA SÉRIE D'UNE SÉANCE (3.5.828, idée tirée d'Hyperplanning, maquette validée : « une séance appartient à sa série ; on choisit ce
+   que le geste touche »). La série = les séances du même cours, même groupe, même enseignant, même classe, même jour de la semaine et
+   mêmes heures, sur l'année, non annulées. Une séance déjà retouchée seule (autre jour ou autres heures) n'en est plus. */
+const jourSem = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
+function serieDe(s, apres = false) {
+  return db.prepare(`SELECT id, date, (SELECT COUNT(*) FROM presence p WHERE p.seance_id = horaire_seance.id) presences FROM horaire_seance
+    WHERE annee_scolaire = ? AND id <> ? AND COALESCE(annule, 0) = 0 AND COALESCE(cours_code, '') = ? AND COALESCE(sous_groupe, '') = ?
+      AND COALESCE(professeur_id, 0) = ? AND COALESCE(section, '') = ? AND COALESCE(bloc, '') = ? AND heure_debut = ? AND heure_fin = ?
+      ${apres ? 'AND date > ?' : ''} ORDER BY date`).all(s.annee_scolaire, s.id, s.cours_code || '', s.sous_groupe || '', s.professeur_id || 0,
+    s.section || '', s.bloc || '', s.heure_debut, s.heure_fin, ...(apres ? [s.date] : [])).filter(x => jourSem(x.date) === jourSem(s.date));
+}
+r.get('/serie/:id', authRequired, (req, res) => {
+  const s = db.prepare('SELECT * FROM horaire_seance WHERE id = ?').get(Number(req.params.id));
+  if (!s) return res.status(404).json({ error: 'Séance introuvable.' });
+  res.json({ suivantes: serieDe(s, true).length, toutes: serieDe(s).length });
+});
+
 // DÉPLACER, RALLONGER, CHANGER DE LOCAL, ANNULER.
 r.put('/seance/:id', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
   const s = db.prepare('SELECT * FROM horaire_seance WHERE id = ?').get(Number(req.params.id));
@@ -801,10 +824,17 @@ r.put('/seance/:id', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) 
      session) ou 2 (seconde), vide sinon. Marquée, la séance écrit sa date, son heure et son local dans le calendrier des sessions
      (epreuve_session1 / deliberation_session2, la ligne de SON cours), et les réécrit à chaque déplacement. Retirer la marque ne
      touche pas au calendrier. */
+  const annuleNouveau = 'annule' in req.body ? (req.body.annule ? 1 : 0) : (s.annule ? 1 : 0);
+  let motifNouveau = annuleNouveau ? (req.body.annule_motif !== undefined ? String(req.body.annule_motif || '') : (s.annule_motif || '')) : null;
+  if (annuleNouveau && !MOTIFS_ANNULATION[motifNouveau]) {
+    if (s.annule && !('annule' in req.body && req.body.annule_motif !== undefined)) motifNouveau = s.annule_motif || 'autre';   // une ancienne annulation garde son état
+    else return res.status(400).json({ error: 'Choisissez le motif de l’annulation.' });
+  }
   const examenNouveau = 'examen' in req.body ? ([1, 2].includes(Number(req.body.examen)) ? Number(req.body.examen) : null) : (s.examen ?? null);
   if (examenNouveau && (!s.ue_num || !s.cours_code)) return res.status(400).json({ error: 'Cette séance n’a pas de cours rattaché : elle ne peut pas porter l’examen.' });
   db.transaction(() => {
     db.prepare('UPDATE horaire_seance SET examen = ? WHERE id = ?').run(examenNouveau, s.id);
+    db.prepare('UPDATE horaire_seance SET annule_motif = ? WHERE id = ?').run(motifNouveau, s.id);
     db.prepare(`UPDATE horaire_seance SET date = ?, heure_debut = ?, heure_fin = ?, minutes = ?,
         local_texte = ?, annule = ?, commentaire = ?, professeur_id = ?, attribution_id = ?, sous_groupe = ?, modifie_lucie = 1, modifie_par = ?, modifie_le = datetime('now')
       WHERE id = ?`).run(b.date, b.heure_debut, b.heure_fin, hm(b.heure_fin) - hm(b.heure_debut),
@@ -820,8 +850,18 @@ r.put('/seance/:id', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) 
         .run(profNouveau, attrNouvelle, sgNouveau, qui(req), s.annee_scolaire, s.id, s.date, s.cours_code || '', s.sous_groupe || '', s.professeur_id || 0, s.section || '').changes;
     }
   })();
+  // LA SÉRIE SUIT LE DÉPLACEMENT (3.5.828) : même décalage de jour, mêmes nouvelles heures ; une séance qui porte des présences garde sa place.
+  let serie = null;
+  if (['suivantes', 'toutes'].includes(req.body.serie) && (b.date !== s.date || b.heure_debut !== s.heure_debut || b.heure_fin !== s.heure_fin)) {
+    const decal = Math.round((Date.parse(b.date + 'T12:00:00Z') - Date.parse(s.date + 'T12:00:00Z')) / 86400000);
+    const membres = serieDe(s, req.body.serie === 'suivantes');
+    const gardees = membres.filter(x => x.presences > 0), bougees = membres.filter(x => !x.presences);
+    const maj = db.prepare(`UPDATE horaire_seance SET date = ?, heure_debut = ?, heure_fin = ?, minutes = ?, modifie_lucie = 1, modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`);
+    db.transaction(() => { for (const x of bougees) maj.run(ajouterJours(x.date, decal), b.heure_debut, b.heure_fin, hm(b.heure_fin) - hm(b.heure_debut), qui(req), x.id); })();
+    serie = { deplacees: bougees.length, gardees: gardees.map(x => x.date), ids: bougees.map(x => x.id) };
+  }
   const calendrier = examenNouveau ? poserExamenAuCalendrier(s.id) : null;
-  res.json({ ok: true, suivantes, conflits: conflitsDeLaSeance(s.id), calendrier });
+  res.json({ ok: true, suivantes, serie, conflits: conflitsDeLaSeance(s.id), calendrier });
 });
 
 /* La date d'examen d'une séance marquée, recopiée au calendrier des sessions (ligne du cours). */
@@ -967,7 +1007,11 @@ r.get('/changer-cours/choix', authRequired, roleRequired(...EDITEURS_SEANCE), (r
   const cours = db.prepare(`SELECT cours_code, MIN(cours_nom) AS cours_nom, MIN(ue_num) AS ue_num, MIN(section) AS section
     FROM cours WHERE annee_scolaire = ? AND cours_code IS NOT NULL GROUP BY cours_code`).all(an)
     .sort((a, b) => String(a.cours_code).localeCompare(String(b.cours_code), 'fr', { numeric: true }));
-  res.json({ annee: an, profs, actuels, cours });
+  // Pour « Modifier plusieurs séances » (3.5.822) : tous les professeurs et les locaux de l'école.
+  const tousProfs = db.prepare(`SELECT id, nom, prenom FROM professeur WHERE COALESCE(est_a_designer, 0) = 0 ORDER BY nom, prenom`).all();
+  let locaux = [];
+  try { locaux = db.prepare(`SELECT nom, type, places, COALESCE(externe, 0) externe FROM local WHERE COALESCE(actif, 1) = 1 ORDER BY COALESCE(externe, 0), nom`).all(); } catch { /* */ }
+  res.json({ annee: an, profs, actuels, cours, tous_profs: tousProfs, locaux });
 });
 
 r.post('/changer-cours', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
@@ -975,12 +1019,13 @@ r.post('/changer-cours', authRequired, roleRequired(...EDITEURS_SEANCE), (req, r
   const f = filtreChangement(b, req);
   if (f.erreur) return res.status(400).json({ error: f.erreur });
   const vers = String(b.cours_code_vers || '').trim();
-  if (!vers) return res.status(400).json({ error: 'Le nouveau cours est requis.' });
-  if (vers === f.de) return res.status(400).json({ error: 'Le nouveau cours est le cours actuel.' });
-  const cible = db.prepare('SELECT cours_code, ue_num, cours_nom FROM cours WHERE annee_scolaire = ? AND cours_code = ? LIMIT 1').get(f.an, vers);
-  if (!cible) return res.status(404).json({ error: `Le cours ${vers} n’existe pas en ${f.an}.` });
   const simulation = b.simulation !== false;
-  const seances = db.prepare(`SELECT s.id, s.date, s.heure_debut, s.heure_fin, s.classe, s.section, s.annule, s.groupe_id,
+  // LA LISTE SEULE (3.5.822) : « Modifier plusieurs séances » lit d'abord les séances du filtre, sans nouveau cours.
+  if (!vers && !(simulation && b.liste_seule)) return res.status(400).json({ error: 'Le nouveau cours est requis.' });
+  if (vers && vers === f.de) return res.status(400).json({ error: 'Le nouveau cours est le cours actuel.' });
+  const cible = vers ? db.prepare('SELECT cours_code, ue_num, cours_nom FROM cours WHERE annee_scolaire = ? AND cours_code = ? LIMIT 1').get(f.an, vers) : { cours_code: null };
+  if (!cible) return res.status(404).json({ error: `Le cours ${vers} n’existe pas en ${f.an}.` });
+  const seances = db.prepare(`SELECT s.id, s.date, s.heure_debut, s.heure_fin, s.classe, s.section, s.annule, s.groupe_id, s.local_texte,
       p.nom AS prof_nom, p.prenom AS prof_prenom, s.professeur_texte,
       (SELECT COUNT(*) FROM presence pr WHERE pr.seance_id = s.id) AS presences
     FROM horaire_seance s LEFT JOIN professeur p ON p.id = s.professeur_id
@@ -988,11 +1033,12 @@ r.post('/changer-cours', authRequired, roleRequired(...EDITEURS_SEANCE), (req, r
   const hors = seances.filter(s => !sectionPermise(req, s.section));
   if (hors.length) return res.status(403).json({ error: `${hors.length} séance(s) d’une section hors de votre périmètre : précisez la classe ou la section.` });
   const liste = seances.map(s => ({ id: s.id, date: s.date, heure_debut: s.heure_debut, heure_fin: s.heure_fin,
-    classe: s.classe, annule: !!s.annule, presences: s.presences,
+    classe: s.classe, annule: !!s.annule, presences: s.presences, local: s.local_texte || '',
     professeur: [s.prof_nom, s.prof_prenom].filter(Boolean).join(' ') || s.professeur_texte || '' }));
   const resume = { simulation, de: f.de, vers: { cours_code: cible.cours_code, cours_nom: cible.cours_nom, ue_num: cible.ue_num },
     seances: liste, total: liste.length, presences: liste.reduce((t, s) => t + s.presences, 0) };
   if (simulation || !liste.length) return res.json(resume);
+  if (!vers) return res.status(400).json({ error: 'Le nouveau cours est requis.' });
   const groupeDe = db.prepare('SELECT code_cours FROM groupe WHERE id = ?');
   const maj = db.prepare(`UPDATE horaire_seance SET cours_code = ?, ue_num = ?, matiere = NULL, groupe_id = ?,
       modifie_lucie = 1, modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`);
@@ -1004,6 +1050,310 @@ r.post('/changer-cours', authRequired, roleRequired(...EDITEURS_SEANCE), (req, r
     }
   })();
   res.json({ ...resume, simulation: false, ecrit: liste.length });
+});
+
+/* MODIFIER PLUSIEURS SÉANCES D'UN COUP (3.5.822, Charles, 30 novembre 2026 : « sélectionner un cours ou toutes les occurrences de
+   ce cours et le changer — le cours, le local, le prof… tous les paramètres d'un ou de plusieurs cours d'un coup »). Les séances
+   cochées (ids), et ce qui change : cours, professeur, local, heures. Ce qui n'est pas donné ne bouge pas. Simulation d'abord ; une
+   séance modifiée ici n'est plus écrasée par un réimport (modifie_lucie). */
+r.post('/modifier-seances', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+  const b = req.body || {};
+  const an = String(b.annee || anneeDeTravail(req));
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Boolean);
+  if (!ids.length) return res.status(400).json({ error: 'Cochez au moins une séance.' });
+  const ch = b.changer || {};
+  const set = [], vals = [];
+  let cible = null;
+  if (ch.cours_code) {
+    cible = db.prepare('SELECT cours_code, ue_num, cours_nom FROM cours WHERE annee_scolaire = ? AND cours_code = ? LIMIT 1').get(an, String(ch.cours_code));
+    if (!cible) return res.status(404).json({ error: `Le cours ${ch.cours_code} n’existe pas en ${an}.` });
+    set.push('cours_code = ?', 'ue_num = ?', 'matiere = NULL'); vals.push(cible.cours_code, cible.ue_num ?? null);
+  }
+  if (ch.professeur_id) {
+    const p = db.prepare('SELECT id, nom, prenom FROM professeur WHERE id = ?').get(Number(ch.professeur_id));
+    if (!p) return res.status(404).json({ error: 'Professeur introuvable.' });
+    set.push('professeur_id = ?', 'professeur_texte = ?'); vals.push(p.id, `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim());
+  }
+  if (ch.local_texte !== undefined && ch.local_texte !== null && String(ch.local_texte).trim() !== '') { set.push('local_texte = ?'); vals.push(String(ch.local_texte).trim()); }
+  const hh = v => /^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : null;
+  if (ch.heure_debut && !hh(ch.heure_debut)) return res.status(400).json({ error: 'Heure de début invalide (hh:mm).' });
+  if (ch.heure_fin && !hh(ch.heure_fin)) return res.status(400).json({ error: 'Heure de fin invalide (hh:mm).' });
+  if (ch.heure_debut && ch.heure_fin && ch.heure_fin <= ch.heure_debut) return res.status(400).json({ error: 'L’heure de fin doit suivre l’heure de début.' });
+  if (ch.heure_debut) { set.push('heure_debut = ?'); vals.push(ch.heure_debut); }
+  if (ch.heure_fin) { set.push('heure_fin = ?'); vals.push(ch.heure_fin); }
+  // Annuler (ou rétablir) toutes les séances choisies, depuis la barre des semaines (3.5.825).
+  if (ch.annule !== undefined && ch.annule !== null) {
+    if (ch.annule && !MOTIFS_ANNULATION[ch.annule_motif]) return res.status(400).json({ error: 'Choisissez le motif de l’annulation.' });
+    set.push('annule = ?', 'annule_motif = ?'); vals.push(ch.annule ? 1 : 0, ch.annule ? ch.annule_motif : null);
+  }
+  if (!set.length) return res.status(400).json({ error: 'Rien à changer : choisissez au moins un paramètre.' });
+  const seances = db.prepare(`SELECT id, section, heure_debut, heure_fin, groupe_id FROM horaire_seance WHERE annee_scolaire = ? AND id IN (${ids.map(() => '?').join(',')})`).all(an, ...ids);
+  if (seances.length !== ids.length) return res.status(404).json({ error: 'Une séance cochée n’existe plus : relisez la liste.' });
+  const hors = seances.filter(x => !sectionPermise(req, x.section));
+  if (hors.length) return res.status(403).json({ error: `${hors.length} séance(s) d’une section hors de votre périmètre.` });
+  const incoherentes = seances.filter(x => (ch.heure_debut || x.heure_debut) >= (ch.heure_fin || x.heure_fin));
+  if (incoherentes.length) return res.status(400).json({ error: `${incoherentes.length} séance(s) finiraient avant de commencer : donnez aussi l’autre heure.` });
+  if (b.simulation !== false) return res.json({ simulation: true, total: seances.length });
+  const par = qui(req);
+  const groupeDe = db.prepare('SELECT code_cours FROM groupe WHERE id = ?');
+  db.transaction(() => {
+    for (const x of seances) {
+      const extra = [], ev = [];
+      if (cible) { const g = x.groupe_id ? groupeDe.get(x.groupe_id) : null; extra.push('groupe_id = ?'); ev.push(g && g.code_cours === cible.cours_code ? x.groupe_id : null); }
+      if (ch.heure_debut || ch.heure_fin) {
+        const d = ch.heure_debut || x.heure_debut, f = ch.heure_fin || x.heure_fin;
+        const m = (Number(f.slice(0, 2)) * 60 + Number(f.slice(3, 5))) - (Number(d.slice(0, 2)) * 60 + Number(d.slice(3, 5)));
+        extra.push('minutes = ?'); ev.push(m);
+      }
+      db.prepare(`UPDATE horaire_seance SET ${[...set, ...extra].join(', ')}, modifie_lucie = 1, modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`)
+        .run(...vals, ...ev, par, x.id);
+    }
+  })();
+  res.json({ ok: true, ecrit: seances.length });
+});
+
+r.get('/motifs-annulation', authRequired, (req, res) => res.json(MOTIFS_ANNULATION));
+
+/* L'HORAIRE DEVIENT UNE PIÈCE (3.5.829, idée tirée d'Hyperplanning, maquette validée : « imprimer, ou envoyer à chacun le sien »).
+   Pour une classe, un enseignant ou un local ; sur une période (les semaines allumées) ; trois formes : la semaine type (une grille,
+   chaque séance avec ses semaines et ses exceptions), semaine par semaine (une page chacune), la liste des séances. L'enveloppe
+   commune et le pied de Lucie ; l'aperçu l'imprime ou l'envoie. */
+r.get('/document', authRequired, (req, res) => {
+  const an = String(req.query.annee || anneeDeTravail(req));
+  const vue = ['classe', 'professeur', 'local'].includes(req.query.vue) ? req.query.vue : 'classe';
+  const cle = String(req.query.cle || '');
+  const forme = ['type', 'semaines', 'liste'].includes(req.query.forme) ? req.query.forme : 'type';
+  const du = /^\d{4}-\d{2}-\d{2}$/.test(req.query.du || '') ? req.query.du : null;
+  const au = /^\d{4}-\d{2}-\d{2}$/.test(req.query.au || '') ? req.query.au : null;
+  if (!cle || !du || !au) return res.status(400).json({ error: 'Choisissez la classe, l’enseignant ou le local, et la période.' });
+  let where = '', args = [], titre = '';
+  if (vue === 'classe') { const [sec, bloc] = cle.split('|'); where = 's.section = ? AND s.bloc = ?'; args = [sec, bloc]; titre = `${sec} · ${bloc}`; }
+  if (vue === 'professeur') { where = 's.professeur_id = ?'; args = [Number(cle)]; const p = db.prepare('SELECT nom, prenom FROM professeur WHERE id = ?').get(Number(cle)); titre = p ? `${p.prenom || ''} ${String(p.nom || '').toUpperCase()}`.trim() : 'Enseignant'; }
+  if (vue === 'local') { where = 's.local_texte = ?'; args = [cle]; titre = `Local ${cle}`; }
+  const ss = db.prepare(`${SEANCE_SQL} WHERE s.annee_scolaire = ? AND s.date BETWEEN ? AND ? AND ${where} ORDER BY s.date, s.heure_debut`).all(an, du, au, ...args)
+    .filter(x => sectionPermise(req, x.section) || vue !== 'classe');
+  const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const fr = d => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  const prof = x => [x.prof_prenom, x.prof_nom ? String(x.prof_nom).toUpperCase() : ''].filter(Boolean).join(' ') || x.professeur_texte || '';
+  const quoi = x => `<b>${esc(x.cours_code || '')}</b> ${esc(x.cours_nom || x.matiere || '')}${x.sous_groupe ? ` · gr. ${esc(x.sous_groupe)}` : ''}`;
+  const qui = x => [vue !== 'professeur' ? prof(x) : '', vue !== 'local' ? (x.local_texte || '') : ''].filter(Boolean).map(esc).join(' · ');
+  const lundiDe = d => ajouterJours(d, -jourSem(d));
+  const semaines = [...new Set(ss.map(x => lundiDe(x.date)))].sort();
+  const nbSem = (() => { let n = 0; for (let l = lundiDe(du); l <= au; l = ajouterJours(l, 7)) n++; return n; })();
+  const grille = (items, note) => {
+    const jours = [...new Set(items.map(x => x.j))].sort((a, b2) => a - b2);
+    const jj = jours.length ? [0, 1, 2, 3, 4, ...(jours.some(j => j >= 5) ? [5] : [])] : [0, 1, 2, 3, 4];
+    const creneaux = [...new Set(items.map(x => `${x.heure_debut}|${x.heure_fin}`))].sort();
+    return `<table class="hz"><thead><tr><th></th>${jj.map(j => `<th>${JOURS[j]}</th>`).join('')}</tr></thead><tbody>
+      ${creneaux.map(c => { const [d, f] = c.split('|'); return `<tr><td class="h">${d}<br>${f}</td>${jj.map(j => `<td>${items.filter(x => x.j === j && x.heure_debut === d && x.heure_fin === f)
+        .map(x => `<div class="t${x.annule ? ' ann' : ''}">${quoi(x)}<div class="q">${qui(x)}</div>${note ? note(x) : ''}</div>`).join('')}</td>`).join('')}</tr>`; }).join('')}
+      </tbody></table>`;
+  };
+  let corps = '';
+  if (forme === 'type') {
+    const g = new Map();
+    for (const x of ss.filter(y => !y.annule)) {
+      const k = [jourSem(x.date), x.heure_debut, x.heure_fin, x.cours_code, x.sous_groupe || '', x.professeur_id || '', x.local_texte || ''].join('|');
+      if (!g.has(k)) g.set(k, { ...x, j: jourSem(x.date), dates: [] });
+      g.get(k).dates.push(x.date);
+    }
+    const note = x => {
+      const sem = new Set(x.dates.map(lundiDe));
+      const manque = semaines.filter(l => !sem.has(l));
+      return `<div class="n">${sem.size === semaines.length ? `${sem.size} semaine(s)` : manque.length <= 4 ? `sauf ${manque.map(l => fr(ajouterJours(l, x.j))).join(', ')}` : `${sem.size} semaine(s) sur ${semaines.length}`}</div>`;
+    };
+    corps = grille([...g.values()], note);
+    const annulees = ss.filter(y => y.annule);
+    if (annulees.length) corps += `<p class="m">Séances annulées sur la période : ${annulees.map(y => `${fr(y.date)} ${esc(y.cours_code || '')}`).join(', ')}.</p>`;
+  } else if (forme === 'semaines') {
+    corps = semaines.map((l, i) => `<section class="${i ? 'saut' : ''}"><h3>Semaine du ${fr(l)} au ${fr(ajouterJours(l, 6))}</h3>
+      ${grille(ss.filter(x => lundiDe(x.date) === l).map(x => ({ ...x, j: jourSem(x.date) })), x => x.annule ? '<div class="n">annulée</div>' : '')}</section>`).join('');
+  } else {
+    corps = `<table class="ls"><thead><tr><th>Date</th><th>Heures</th><th>Cours</th>${vue !== 'professeur' ? '<th>Enseignant</th>' : ''}${vue !== 'local' ? '<th>Local</th>' : ''}<th></th></tr></thead><tbody>
+      ${ss.map(x => `<tr${x.annule ? ' class="ann"' : ''}><td>${JOURS[jourSem(x.date)].slice(0, 3).toLowerCase()}. ${fr(x.date)}</td><td>${x.heure_debut}–${x.heure_fin}</td><td>${quoi(x)}</td>
+        ${vue !== 'professeur' ? `<td>${esc(prof(x))}</td>` : ''}${vue !== 'local' ? `<td>${esc(x.local_texte || '')}</td>` : ''}<td>${x.annule ? `annulée${x.annule_motif && MOTIFS_ANNULATION[x.annule_motif] ? ` (${esc(MOTIFS_ANNULATION[x.annule_motif].toLowerCase())})` : ''}` : ''}</td></tr>`).join('')}
+      </tbody></table>`;
+  }
+  if (!ss.length) corps = '<p class="m">Aucune séance sur la période.</p>';
+  const sous = `Du ${fr(du)}/${du.slice(0, 4)} au ${fr(au)}/${au.slice(0, 4)} · ${nbSem} semaine(s) · ${an}`;
+  const html = envelopperDocument({
+    html: corps, titre: `Horaire — ${titre}`, orientation: forme === 'liste' ? 'portrait' : 'paysage',
+    entete: { titre: `Horaire — ${titre}`, sous },
+    styles: `
+.hz{width:100%;border-collapse:collapse;font-size:8.5pt;table-layout:fixed}
+.hz th{background:#EEF2F7;padding:1.5mm;text-align:left;font-weight:600}
+.hz td{border-top:0.3mm solid #D8DCE4;padding:1mm;vertical-align:top}
+.hz td.h{width:14mm;color:#5B6B80;font-size:8pt}
+.hz .t{background:#EEF4FA;border-left:0.8mm solid #19537E;padding:1mm 1.5mm;margin-bottom:1mm;break-inside:avoid}
+.hz .t.ann{text-decoration:line-through;opacity:.6}
+.hz .q{color:#5B6B80;font-size:7.5pt}.hz .n{font-size:7pt;color:#8A4006}
+.ls{width:100%;border-collapse:collapse;font-size:9pt}.ls th{background:#EEF2F7;text-align:left;padding:1.5mm}
+.ls td{border-top:0.3mm solid #D8DCE4;padding:1.2mm 1.5mm;vertical-align:top}.ls tr.ann td{color:#8A97A8;text-decoration:line-through}
+h3{font-size:11pt;margin:0 0 2mm}.saut{break-before:page}.m{font-size:9pt;color:#5B6B80;margin-top:3mm}` });
+  res.json({ html, titre: `Horaire — ${titre}`, nom_fichier: `Horaire_${titre.replace(/[^A-Za-z0-9]+/g, '_')}_${du}_${au}.pdf` });
+});
+
+/* OÙ L'ON PEUT POSER (3.5.827, idée tirée d'Hyperplanning, maquette validée : « on prend une carte du bac : la grille dit où elle peut
+   aller »). Pour chaque case de la base de l'école (planning_base) et chaque semaine allumée : impossible si férié, contrainte rouge
+   (enseignant, section, bloc, UE, cours), enseignant déjà pris ou classe déjà en cours ; à éviter si une contrainte orange ;
+   sinon libre. La case dit combien de semaines restent possibles, et la première raison qui bloque. Lu seulement. */
+r.post('/diagnostic', authRequired, (req, res) => {
+  const b = req.body || {};
+  const an = String(b.annee || anneeDeTravail(req));
+  const lundis = (Array.isArray(b.lundis) ? b.lundis : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(0, 53);
+  if (!lundis.length) return res.status(400).json({ error: 'Aucune semaine allumée.' });
+  let carte = null;
+  if (b.attribution_id) carte = db.prepare(`SELECT a.professeur_id, a.code_cours, a.ue_num, a.section, a.activite_id, NULL bloc FROM attribution a WHERE a.id = ?`).get(Number(b.attribution_id));
+  else if (b.groupe_id) carte = db.prepare(`SELECT g.professeur_id, g.code_cours, g.ue_num, g.section, NULL activite_id, NULL bloc FROM groupe g WHERE g.id = ?`).get(Number(b.groupe_id));
+  if (!carte) return res.status(404).json({ error: 'Carte introuvable.' });
+  let bloc = null;
+  if (b.vue === 'classe' && b.cle) { const [sec, bl] = String(b.cle).split('|'); if (sec === carte.section) bloc = bl; }
+  const duree = Math.max(15, Number(b.duree) || 120);
+  let base = [], idx = new Map(), niveau = () => 2;
+  try {
+    base = db.prepare('SELECT jour, debut, fin FROM planning_base WHERE jour BETWEEN 1 AND 6 ORDER BY jour, debut').all();
+    const m = new Map();
+    for (const r0 of db.prepare('SELECT type, cible, quadrimestre, jour, debut, valeur FROM planning_contrainte').all()) {
+      const k = `${r0.type}|${r0.cible}`; if (!m.has(k)) m.set(k, new Map());
+      const q = m.get(k); if (!q.has(r0.quadrimestre)) q.set(r0.quadrimestre, new Map());
+      q.get(r0.quadrimestre).set(`${r0.jour}|${r0.debut}`, r0.valeur);
+    }
+    idx = m;
+    niveau = (type, cible, c) => { const q = idx.get(`${type}|${cible}`); if (!q) return 2; let n = 2;
+      for (const qd of ['AN', c.quadri]) { const v = q.get(qd)?.get(`${c.jour}|${c.debut}`); if (v === 0) return 0; if (v === 2) n = 1; } return n; };
+  } catch { /* planning absent */ }
+  if (!base.length) return res.json({ cases: [], raison: 'La base de l’école n’est pas réglée (Organisation → le laboratoire → Le planning).' });
+  const finQ1 = `${Number(an.slice(0, 4)) + 1}-01-31`;
+  const du = lundis.slice().sort()[0], au = ajouterJours(lundis.slice().sort().slice(-1)[0], 6);
+  const toutes = db.prepare(`SELECT date, heure_debut, heure_fin, professeur_id, section, bloc, cours_code, sous_groupe FROM horaire_seance
+    WHERE annee_scolaire = ? AND date BETWEEN ? AND ? AND COALESCE(annule, 0) = 0`).all(an, du, au);
+  const parDate = new Map(); for (const x of toutes) { if (!parDate.has(x.date)) parDate.set(x.date, []); parDate.get(x.date).push(x); }
+  const feries = new Map(); for (const y of new Set([du.slice(0, 4), au.slice(0, 4)])) for (const [d, n] of joursFeries(Number(y))) feries.set(d, n);
+  const hmn = h => { const [x, y] = String(h).split(':').map(Number); return x * 60 + (y || 0); };
+  const nomP = id => { const p = db.prepare('SELECT nom FROM professeur WHERE id = ?').get(id); return p ? String(p.nom).toUpperCase() : 'l’enseignant'; };
+  const cases = base.map(c0 => {
+    const debut = c0.debut, fin = (() => { const m = hmn(debut) + duree; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; })();
+    let ok = 0, eviter = 0; const raisons = new Map();
+    const note = r0 => raisons.set(r0, (raisons.get(r0) || 0) + 1);
+    for (const l of lundis) {
+      const date = ajouterJours(l, c0.jour - 1);
+      const c = { jour: c0.jour, debut, quadri: date <= finQ1 ? 'Q1' : 'Q2' };
+      if (feries.has(date)) { note(`férié (${feries.get(date)})`); continue; }
+      const nv = Math.min(carte.professeur_id ? niveau('prof', String(carte.professeur_id), c) : 2, niveau('section', carte.section, c),
+        bloc ? niveau('bloc', `${carte.section}|${bloc}`, c) : 2, carte.ue_num ? niveau('ue', String(carte.ue_num), c) : 2,
+        carte.code_cours ? niveau('cours', String(carte.code_cours), c) : 2, carte.activite_id ? niveau('activite', `${carte.code_cours}#${carte.activite_id}`, c) : 2);
+      if (nv === 0) { note('contrainte rouge du planning'); continue; }
+      const ch = (parDate.get(date) || []).filter(x => hmn(x.heure_debut) < hmn(fin) && hmn(debut) < hmn(x.heure_fin));
+      const prof = carte.professeur_id && ch.find(x => x.professeur_id === carte.professeur_id);
+      if (prof) { note(`${nomP(carte.professeur_id)} a déjà cours (${prof.cours_code || '?'})`); continue; }
+      const classe = bloc && ch.find(x => x.section === carte.section && x.bloc === bloc && !x.sous_groupe);
+      if (classe) { note(`la classe a cours (${classe.cours_code || '?'})`); continue; }
+      ok++; if (nv === 1) eviter++;
+    }
+    const raison = [...raisons.entries()].sort((a, b2) => b2[1] - a[1])[0]?.[0] || null;
+    return { jour: c0.jour, debut, fin: c0.fin, possibles: ok, sur: lundis.length, eviter, raison,
+      etat: ok === 0 ? 'impossible' : (eviter || ok < lundis.length) ? 'eviter' : 'libre' };
+  });
+  res.json({ cases });
+});
+
+/* PRÉVENIR APRÈS UN CHANGEMENT (3.5.826, idée tirée d'Hyperplanning : « dans HP, toute séance déplacée ou annulée peut être annoncée
+   d'un clic » ; maquette validée). Les séances choisies (ids) : les inscrits de leurs UE, l'enseignant de chacune. Simulation d'abord :
+   qui, et le message proposé ; puis l'envoi — dans l'espace de l'étudiant quand il l'a, sinon (et en copie si demandé) par courriel à
+   l'adresse d'école ; l'enseignant au fil de son tableau de bord et par courriel. La séance garde qui a prévenu et quand. */
+const jourLong = d => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+function avisDesSeances(ids) {
+  const ss = db.prepare(`SELECT s.*, c.cours_nom FROM horaire_seance s LEFT JOIN cours c ON c.cours_code = s.cours_code AND c.annee_scolaire = s.annee_scolaire
+    WHERE s.id IN (${ids.map(() => '?').join(',')}) ORDER BY s.date, s.heure_debut`).all(...ids);
+  const parCours = new Map();
+  for (const x of ss) { const k = x.cours_code || x.matiere || '?'; if (!parCours.has(k)) parCours.set(k, []); parCours.get(k).push(x); }
+  const lignes = [];
+  for (const [k, xs] of parCours) {
+    const nom = `${k}${xs[0].cours_nom ? ` ${xs[0].cours_nom}` : ''}`;
+    const ann = xs.filter(x => x.annule), act = xs.filter(x => !x.annule);
+    if (ann.length) lignes.push(`Le cours ${nom} est annulé ${ann.length > 1 ? 'les' : 'le'} ${ann.map(x => jourLong(x.date)).join(', ')}.`);
+    if (act.length) lignes.push(`Le cours ${nom} a lieu ${act.map(x => `le ${jourLong(x.date)} de ${x.heure_debut} à ${x.heure_fin}${x.local_texte ? `, local ${x.local_texte}` : ''}`).join(' ; ')}.`);
+  }
+  return { seances: ss, objet: `Changement d’horaire — ${[...parCours.keys()].join(', ')}`, texte: lignes.join('\n') };
+}
+r.post('/prevenir', authRequired, roleRequired(...EDITEURS_SEANCE), async (req, res) => {
+  const b = req.body || {};
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Boolean).slice(0, 500);
+  if (!ids.length) return res.status(400).json({ error: 'Aucune séance à annoncer.' });
+  const av = avisDesSeances(ids);
+  if (av.seances.length !== ids.length) return res.status(404).json({ error: 'Une séance n’existe plus : relisez l’horaire.' });
+  const hors = av.seances.filter(x => !sectionPermise(req, x.section));
+  if (hors.length) return res.status(403).json({ error: `${hors.length} séance(s) d’une section hors de votre périmètre.` });
+  const annee = av.seances[0].annee_scolaire;
+  const ues = [...new Set(av.seances.map(x => x.ue_num).filter(Boolean))];
+  const etudiants = ues.length ? db.prepare(`SELECT DISTINCT e.id, e.nom, e.prenom, e.email_ecole FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
+    WHERE i.annee_scolaire = ? AND i.ue_num IN (${ues.map(() => '?').join(',')}) AND COALESCE(e.actif, 1) = 1`).all(annee, ...ues) : [];
+  const profs = [...new Set(av.seances.map(x => x.professeur_id).filter(Boolean))].map(id => db.prepare(`SELECT p.id, p.nom, p.prenom, p.adresse_mail,
+    (SELECT u.id FROM utilisateur u WHERE u.professeur_id = p.id AND COALESCE(u.actif, 1) = 1 LIMIT 1) user_id FROM professeur p WHERE p.id = ?`).get(id)).filter(Boolean);
+  const nomP = p => `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim();
+  if (b.simulation !== false) return res.json({ simulation: true, objet: av.objet, texte: av.texte, etudiants: etudiants.length,
+    professeurs: profs.map(nomP), deja: av.seances.filter(x => x.prevenus_le).length });
+  const objet = String(b.objet || av.objet).trim().slice(0, 200), texte = String(b.texte || av.texte).trim().slice(0, 4000);
+  if (!texte) return res.status(400).json({ error: 'Le message est vide.' });
+  const { envoyer, resoudre } = await import('../lib/messagesEtudiants.js');
+  const { envoyerEmail, templateNotif } = await import('../services/mailer.js');
+  const bilan = { espace: 0, courriel: 0, professeurs: 0, sans_adresse: [] };
+  if (b.etudiants !== false && etudiants.length) {
+    const joints = new Set(resoudre({ etudiants: etudiants.map(e => e.id) }, req.user, annee).filter(d => d.espace).map(d => d.id));
+    if (joints.size) { const m = envoyer({ objet, corps: texte, critere: { etudiants: [...joints] }, canal_email: !!b.courriel }, req.user, req.user?.nom || req.user?.email || 'Lucie', annee); if (m.ok) bilan.espace += m.n; }
+    for (const e of etudiants.filter(x => !joints.has(x.id))) {
+      if (!e.email_ecole) { bilan.sans_adresse.push(nomP(e)); continue; }
+      try { await envoyerEmail({ to: e.email_ecole, subject: objet, html: templateNotif({ titre: objet, corps: texte }), text: texte }); bilan.courriel++; }
+      catch (x) { bilan.sans_adresse.push(`${nomP(e)} (courriel refusé)`); }
+    }
+  }
+  if (b.professeur !== false) for (const p of profs) {
+    try {
+      if (p.user_id) db.prepare(`INSERT INTO lucie_notification (type, titre, corps, lien, cible_user_id) VALUES ('horaire_change', ?, ?, '/mes-cours', ?)`).run(objet, texte, p.user_id);
+    } catch { /* le fil reste facultatif */ }
+    if (p.adresse_mail) { try { await envoyerEmail({ to: p.adresse_mail, subject: objet, html: templateNotif({ titre: objet, corps: texte }), text: texte }); } catch { /* */ } }
+    bilan.professeurs++;
+  }
+  db.prepare(`UPDATE horaire_seance SET prevenus_le = datetime('now'), prevenus_par = ? WHERE id IN (${ids.map(() => '?').join(',')})`).run(qui(req), ...ids);
+  res.json({ ok: true, ...bilan });
+});
+
+/* LES HEURES DONNÉES (3.5.826, idée tirée d'Hyperplanning) : par enseignant et par cours, sur une période — prévues (toutes les
+   séances), données (non annulées, passées), annulées par motif (« déplacée » mise à part : une autre séance la remplace) et les
+   périodes attribuées de l'année. Lu de l'horaire, rien n'est écrit. */
+r.get('/heures-donnees', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+  const an = String(req.query.annee || anneeDeTravail(req));
+  const du = /^\d{4}-\d{2}-\d{2}$/.test(req.query.du || '') ? req.query.du : '0000-00-00';
+  const au = /^\d{4}-\d{2}-\d{2}$/.test(req.query.au || '') ? req.query.au : '9999-12-31';
+  const conds = ['s.annee_scolaire = ?', 's.date >= ?', 's.date <= ?'], args = [an, du, au];
+  if (req.query.professeur_id) { conds.push('s.professeur_id = ?'); args.push(Number(req.query.professeur_id)); }
+  if (req.query.section) { conds.push('s.section = ?'); args.push(String(req.query.section)); }
+  const lignes = db.prepare(`SELECT s.professeur_id, p.nom, p.prenom, s.cours_code, c.cours_nom, s.section, s.date, s.minutes, s.annule, s.annule_motif
+    FROM horaire_seance s LEFT JOIN professeur p ON p.id = s.professeur_id
+    LEFT JOIN cours c ON c.cours_code = s.cours_code AND c.annee_scolaire = s.annee_scolaire
+    WHERE ${conds.join(' AND ')}`).all(...args).filter(x => sectionPermise(req, x.section));
+  const auj = new Date().toISOString().slice(0, 10);
+  const parProf = new Map();
+  for (const x of lignes) {
+    const kp = x.professeur_id || 0;
+    if (!parProf.has(kp)) parProf.set(kp, { professeur_id: x.professeur_id, nom: x.professeur_id ? `${String(x.nom || '').toUpperCase()} ${x.prenom || ''}`.trim() : 'Sans enseignant', cours: new Map() });
+    const P = parProf.get(kp);
+    const kc = x.cours_code || '?';
+    if (!P.cours.has(kc)) P.cours.set(kc, { cours_code: x.cours_code, cours_nom: x.cours_nom, prevues: 0, donnees: 0, a_venir: 0, annulees: 0, deplacees: 0, motifs: {} });
+    const C = P.cours.get(kc), h = (Number(x.minutes) || 0) / 60;
+    C.prevues += h;
+    if (x.annule) { if (x.annule_motif === 'deplacee') C.deplacees += h; else { C.annulees += h; const m = x.annule_motif || 'sans_motif'; C.motifs[m] = (C.motifs[m] || 0) + h; } }
+    else if (x.date <= auj) C.donnees += h; else C.a_venir += h;
+  }
+  const attr = db.prepare(`SELECT COALESCE(SUM(periodes_attribuees), 0) p FROM attribution WHERE annee_scolaire = ? AND professeur_id = ? AND code_cours = ? AND COALESCE(en_conge, 0) = 0`);
+  const r2 = v => Math.round(v * 100) / 100;
+  const out = [...parProf.values()].map(P => ({ professeur_id: P.professeur_id, nom: P.nom, cours: [...P.cours.values()].map(C => {
+    let periodes = null; try { periodes = P.professeur_id ? Number(attr.get(an, P.professeur_id, C.cours_code).p) || null : null; } catch { /* colonne absente */ }
+    return { ...C, prevues: r2(C.prevues), donnees: r2(C.donnees), a_venir: r2(C.a_venir), annulees: r2(C.annulees), deplacees: r2(C.deplacees),
+      motifs: Object.fromEntries(Object.entries(C.motifs).map(([k, v]) => [k, r2(v)])), periodes_attribuees: periodes, heures_attribuees: periodes != null ? r2(periodes * 50 / 60) : null };
+  }).sort((a, b) => String(a.cours_code).localeCompare(String(b.cours_code))) })).sort((a, b) => a.nom.localeCompare(b.nom));
+  res.json({ annee: an, du, au, motifs: MOTIFS_ANNULATION, professeurs: out });
 });
 
 // Les semaines de l'année, pour choisir où recopier.

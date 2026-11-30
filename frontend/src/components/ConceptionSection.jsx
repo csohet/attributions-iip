@@ -5,7 +5,7 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
-import FicheConceptionUE from './FicheConceptionUE.jsx';
+import FicheConceptionUE, { BadgeAutonomie, autonomieDe } from './FicheConceptionUE.jsx';
 import { groupesPour } from '../lib/groupes.js';
 import { versAttributions } from '../pages/GrilleOrganisation.jsx';
 
@@ -29,7 +29,7 @@ const NATURES = [['enseignement', 'Enseignement'], ['remediation', 'Remédiation
 const MODES = [['examen', 'Examen en fin d’UE'], ['controles', 'Contrôles et examen'], ['continue', 'Évaluation continue']];
 const natureDe = (a, types) => a.nature || (types.find(t => t.id === a.activite_id)?.role === 'evaluation' ? 'evaluation'
   : /^rem[ée]diation/i.test(a.libelle || '') ? 'remediation' : 'enseignement');
-const recu = c => c.activites.filter(a => a.vu_etudiant !== false && a.nature !== 'seconde_session').reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
+const recu = c => c.activites.filter(a => a.vu_etudiant !== false && a.nature !== 'seconde_session' && !a.autonomie).reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
 
 function EnteteVertical({ titre, sous, compte }) {
   return (
@@ -44,7 +44,7 @@ function EnteteVertical({ titre, sous, compte }) {
   );
 }
 
-export default function ConceptionSection({ annee: anneeImposee, section: sectionImposee, onSection, integre = false }) {
+export default function ConceptionSection({ annee: anneeImposee, section: sectionImposee, onSection, integre = false, partie = 'programme' }) {
   const annee = anneeImposee || getAnnee();
   const [sections, setSections] = useState([]);
   const [sectionLocale, setSectionLocale] = useState(() => { try { return localStorage.getItem('lucie.simu.section') || ''; } catch { return ''; } });
@@ -57,7 +57,8 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   const [eff, setEff] = useState({});
   const [nouveau, setNouveau] = useState('');
   const [chiffres, setChiffres] = useState(() => { try { return localStorage.getItem('lucie.conception.chiffres') !== 'non'; } catch { return true; } });
-  const [fiche, setFiche] = useState(null);
+  const [ouvertes, setOuvertes] = useState(new Set());
+  const [locauxOuverts, setLocauxOuverts] = useState(false);
   const [proj, setProj] = useState(null);
 
   useEffect(() => { appel('/api/ref/sections').then(l => { const t = Array.isArray(l) ? l : []; setSections(t); if (!section && t[0]) setSection(t[0].code); }).catch(() => {}); }, []); // eslint-disable-line
@@ -213,35 +214,93 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   }
 
   if (erreur) return <Encadre etat="corriger" titre={erreur} />;
-  const nbCol = 7 + materiels.length + (chiffres ? 2 : 0);
-  const typesPourUE = u => (d?.types_activite || []).filter(t => t.ue_num == null || t.ue_num === u.ue_num);
-  const nomType = id => types.find(t => t.id === id)?.libelle || 'Sans local coché';
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2 flex-nowrap">
-        {!integre && <h1 className="titre-ecran mb-0 flex-none">Concevoir la section</h1>}
-        <select className="controle" value={section} onChange={e => setSection(e.target.value)}>
-          {sections.map(s => <option key={s.code} value={s.code}>{s.libelle || s.code}</option>)}
-        </select>
-        <select className="controle" value={bloc} onChange={e => setBloc(e.target.value)}>
-          <option value="">Tous les blocs</option>
-          {blocs.map(b => <option key={b} value={b}>{b}</option>)}
-        </select>
-        <span className="text-second text-slate-500 flex-none">{annee}</span>
-        <button className="bouton ml-auto" onClick={charger}><IconRefresh size={14} /> Relire</button>
+  const nomType = id => types.find(t => t.id === id)?.libelle || 'Sans local';
+  const etatUE = u => {
+    const sous = u.cours.filter(c => c.dp && recu(c) + 0.01 < c.dp).length;
+    const sansLocal = u.cours.reduce((t, c) => t + c.activites.filter(a => !a.type_local_id).length, 0);
+    const auto = u.cours.reduce((t, c) => t + autonomieDe(c), 0);
+    const points = [sous && `${sous} cours sous le dossier`, sansLocal && `${sansLocal} local(aux) à choisir`,
+      auto + 0.01 < (u.autonomie_ue || 0) && `${nf((u.autonomie_ue || 0) - auto)} p. d’autonomie à placer`].filter(Boolean);
+    return { points, auto };
+  };
+  const DUE = { validee: ['reussi', 'DUE validée'], soumise: ['disponible', 'DUE soumise'], redaction: ['surveiller', 'DUE en rédaction'], absente: ['corriger', 'DUE à faire'] };
+  const barre = (
+    <div className="flex items-center gap-2 flex-nowrap">
+      {!integre && <h1 className="titre-ecran mb-0 flex-none">Concevoir la section</h1>}
+      <select className="controle" value={section} onChange={e => setSection(e.target.value)}>
+        {sections.map(s => <option key={s.code} value={s.code}>{s.libelle || s.code}</option>)}
+      </select>
+      <select className="controle" value={bloc} onChange={e => setBloc(e.target.value)}>
+        <option value="">Tous les blocs</option>
+        {blocs.map(b => <option key={b} value={b}>{b}</option>)}
+      </select>
+      <span className="text-second text-slate-500 flex-none">{annee}</span>
+      <button className="bouton ml-auto" onClick={charger}><IconRefresh size={14} /> Relire</button>
+      {partie === 'chiffres' && <>
         <button className="bouton" onClick={reprendreEstimations} disabled={!d}
           title="Poser l’effectif de chaque UE d’après le taux de réussite des 3 dernières années, les prérequis et le doublement">Reprendre les estimations</button>
         <button className="bouton" onClick={() => versAttributions(section, annee)} disabled={!d}
           title="Créer les lignes d’attribution depuis ce découpage : une par activité et par groupe, « à désigner »"><IconPlus size={14} /> Attributions</button>
         <button className="bouton bouton-fort" onClick={adopter} disabled={!d}><IconCheck size={14} /> Adopter les groupes</button>
-      </div>
+      </>}
+    </div>);
+
+  if (partie === 'chiffres') return (
+    <div className="space-y-4">
+      {barre}
+      {!d ? <ChargementLucie texte="Lucie relit le programme…" /> : (
+      <section className="carte">
+        <EnteteCarte titre="Les étudiants, et ce que cela coûte" sous="Un nombre par bloc ; une UE peut avoir le sien. Groupes = étudiants ÷ le plus petit des plafonds (local, cours, activité), arrondi au-dessus." />
+        <div className="p-4 space-y-4">
+          <div className="flex flex-wrap gap-4">
+            {blocs.map(b => (
+              <label key={b} className="flex items-center gap-2">
+                <span className="font-semibold w-10">{b}</span>
+                <input className="controle !h-8 w-16 text-right" type="number" min="0" value={eff[b] ?? ''} placeholder="0"
+                  onChange={e => setEff(x => ({ ...x, [b]: e.target.value === '' ? undefined : Number(e.target.value) }))} onBlur={e => poserEffectif(b, e.target.value)} />
+                <span className="text-second text-slate-500">étudiants</span>
+              </label>))}
+          </div>
+          <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+            <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.periodes)} libelle="périodes de professeur" precision={`sans dédoublement : ${nf(calcul.sans)}`} />
+            <TuileEtat taille="grande" etat="neutre" valeur={calcul.etp.toFixed(2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
+            <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.groupes)} libelle="groupes, toutes activités" />
+            <TuileEtat taille="grande" etat={calcul.sousDossier ? 'corriger' : 'reussi'} valeur={calcul.sousDossier} libelle="cours sous le dossier" />
+          </div>
+          {calcul.locaux.size > 0 && (
+            <p className="text-second text-slate-600">Locaux occupés : {[...calcul.locaux.entries()].sort((a, b) => b[1].periodes - a[1].periodes)
+              .map(([k, l]) => `${nomType(k)} — ${l.groupes} groupe(s), ${nf(l.periodes)} p.`).join(' · ')}</p>)}
+          <div className="divide-y" style={{ borderColor: 'var(--c-filet)' }}>
+            {ues.map(u => {
+              const p = proj?.get(u.ue_num); const pc = v => (v == null ? '—' : `${Math.round(v * 100)} %`);
+              return (
+                <div key={u.ue_num} className="py-1.5 flex items-center gap-3 flex-wrap">
+                  <b className="min-w-0 truncate">UE {u.ue_num} {u.nom}</b><span className="text-slate-500">{u.bloc}</span>
+                  <span className="text-second text-slate-500 ml-auto">étudiants
+                    <input className="controle !h-7 w-16 text-right ml-1" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? '')}
+                      title="Vide : l’effectif du bloc" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
+                      onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></span>
+                  {p && <span className="pastille-etat" data-etat={p.estimation == null ? 'neutre' : 'disponible'}>estimé {p.estimation ?? '?'} · réussite {pc(p.taux)}</span>}
+                </div>);
+            })}
+          </div>
+        </div>
+      </section>)}
+    </div>);
+
+  return (
+    <div className="space-y-4">
+      {barre}
       {!d ? <ChargementLucie texte="Lucie relit le dossier et la conception…" /> : <>
 
+      {/* LE PROGRAMME, EN VOLETS (3.5.824, Charles, projet D : « une UE en volet, comme les attributions ; de base toutes refermées ;
+          quand on ouvre, on a le détail » ; les chiffres sont à l'étape 3). */}
       <section className="carte">
-        <EnteteCarte titre="Les locaux et le matériel de la section"
-          sous="Chaque type de local avec les places dont la section dispose (un auditoire partagé : la part de la section), puis le matériel qu’une activité peut demander." />
-        <div className="p-4 space-y-3">
+        <button type="button" className="w-full text-left" onClick={() => setLocauxOuverts(x => !x)}>
+          <EnteteCarte titre={<span className="inline-flex items-center gap-2">{locauxOuverts ? <IconChevronDown size={16} /> : <IconChevronRight size={16} />} Les locaux et le matériel de la section</span>}
+            sous={`${types.length} type(s) de local · ${materiels.length} matériel(s)`} />
+        </button>
+        {locauxOuverts && <div className="p-4 space-y-3">
           <div className="flex flex-wrap gap-2">
             {types.map((t, i) => (
               <div key={t.id || `n${i}`} className="flex items-center gap-1.5 border rounded-champ px-2 py-1" style={{ borderColor: 'var(--c-filet)' }}>
@@ -255,8 +314,6 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
               </div>))}
             <button className="bouton" onClick={() => enregistrerTypes([...types, { libelle: 'Nouveau local', capacite: 20 }])}><IconPlus size={14} /> Un type de local</button>
           </div>
-          {/* LA SECTION CHOISIT SES LOCAUX DANS LE REGISTRE DE L'ÉCOLE (3.5.816) : cocher ajoute le type (à la capacité du plus grand
-              local), décocher le retire. Les places se saisissent dans Organisation → Locaux. */}
           {d.registre?.length > 0 && (
             <div className="space-y-1">
               <div className="text-second text-slate-500">Les locaux du registre de l’école (Organisation → Locaux) — cochez ceux de la section :</div>
@@ -281,144 +338,40 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
               onKeyDown={e => { if (e.key === 'Enter' && nouveau.trim()) poserMateriels([...materiels, { libelle: nouveau.trim() }]); }} />
             <button type="button" className="bouton bouton-compact" disabled={!nouveau.trim()} onClick={() => poserMateriels([...materiels, { libelle: nouveau.trim() }])}><IconPlus size={14} /> Ajouter</button>
           </div>
-        </div>
+        </div>}
       </section>
 
       <section className="carte">
-        <EnteteCarte titre="Les étudiants, et ce que cela coûte" sous="Un nombre par bloc ; une UE peut avoir le sien. Groupes = étudiants ÷ le plus petit des plafonds (local, cours, activité), arrondi au-dessus." />
-        <div className="p-4 space-y-4">
-          <div className="flex flex-wrap gap-4">
-            {blocs.map(b => (
-              <label key={b} className="flex items-center gap-2">
-                <span className="font-semibold w-10">{b}</span>
-                <input className="controle !h-8 w-16 text-right" type="number" min="0" value={eff[b] ?? ''} placeholder="0"
-                  onChange={e => setEff(x => ({ ...x, [b]: e.target.value === '' ? undefined : Number(e.target.value) }))} onBlur={e => poserEffectif(b, e.target.value)} />
-                <span className="text-second text-slate-500">étudiants</span>
-              </label>))}
-          </div>
-          <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
-            <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.periodes)} libelle="périodes de professeur" precision={`sans dédoublement : ${nf(calcul.sans)}`} />
-            <TuileEtat taille="grande" etat="neutre" valeur={calcul.etp.toFixed(2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
-            <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.groupes)} libelle="groupes, toutes activités" />
-            <TuileEtat taille="grande" etat={calcul.sousDossier ? 'corriger' : 'reussi'} valeur={calcul.sousDossier} libelle="cours sous le dossier" aide="Un étudiant doit recevoir au moins les périodes du dossier pédagogique pour chaque cours (seconde session exceptée)." />
-            <TuileEtat taille="grande" etat={calcul.sansLocal ? 'surveiller' : 'reussi'} valeur={calcul.sansLocal} libelle="activités sans local" />
-          </div>
-          {calcul.locaux.size > 0 && (
-            <p className="text-second text-slate-600">Locaux occupés : {[...calcul.locaux.entries()].sort((a, b) => b[1].periodes - a[1].periodes)
-              .map(([k, l]) => `${nomType(k)} — ${l.groupes} groupe(s), ${nf(l.periodes)} p.`).join(' · ')}</p>)}
-        </div>
-      </section>
-
-      <section className="carte">
-        <EnteteCarte titre="Unités, cours et activités" sous="Couper un cours (✂), placer l’autonomie, fixer les plafonds, cocher où chaque activité peut se donner.">
-          <button className="bouton bouton-compact" onClick={() => setChiffres(x => !x)}>
-            {chiffres ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />} Les chiffres</button>
+        <EnteteCarte titre="Les unités" sous={`${ues.length} UE · ${ues.filter(u => !etatUE(u).points.length && u.due !== 'absente').length} prêtes. Un clic ouvre l’UE : sa structure, ses activités, son évaluation.`}>
+          <button className="bouton bouton-compact" onClick={() => setOuvertes(o => o.size ? new Set() : new Set(ues.map(u => u.ue_num)))}>{ouvertes.size ? 'Tout refermer' : 'Tout ouvrir'}</button>
         </EnteteCarte>
-        <div className="overflow-auto max-h-[75vh]">
-          <Tableau dense className="!border-0 !rounded-none">
-            <TableauEntete className="sticky top-0 z-10">
-              <Th className="min-w-[17rem]">Unité · cours · activité</Th>
-              <Th className="min-w-[16rem]">Type · évaluation</Th>
-              <Th className="min-w-[10.5rem]">Nature</Th>
-              <Th align="droite" className="w-24" title="Périodes d’un groupe = ce que vit l’étudiant ; sur le cours : l’autonomie placée">Pér. / groupe · auto.</Th>
-              <Th align="droite" className="w-20" title="Plafond du cours (ligne du cours) et de l’activité">Plafond</Th>
-              <Th className="min-w-[15rem]" title="Le local où l’activité se donne : sa capacité fixe la taille des groupes">Local</Th>
-              {materiels.map(m => <EnteteVertical key={`m${m.id}`} titre={m.libelle} compte={ues.reduce((s, u) => s + u.cours.reduce((x, c) => x + c.activites.filter(a => (a.materiels || []).includes(m.id)).length, 0), 0)} />)}
-              {chiffres && <Th align="droite" className="w-16">Groupes</Th>}
-              {chiffres && <Th align="droite" className="w-20">Pér. prof</Th>}
-              <Th className="w-8" />
-            </TableauEntete>
-            <tbody>
-              {ues.map(u => {
-                const n = nDe(u);
-                const auto = u.cours.reduce((t, c) => t + (Number(c.autonomie_placee) || 0), 0);
-                return [
-                  <TrGroupe key={`u${u.ue_num}`}><td colSpan={nbCol} className="px-3 py-1.5">
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <b>UE {u.ue_num} {u.nom}</b>
-                      <span className="text-slate-500">{u.bloc || 'sans bloc'}{u.quad ? ` · Q${String(u.quad).replace(/^Q/i, '')}` : ''}</span>
-                      <span className="text-second text-slate-500">étudiants
-                        <input className="controle !h-7 w-16 text-right ml-1" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? '')}
-                          title="Vide : l’effectif du bloc" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
-                          onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></span>
-                      {(() => { const p = proj?.get(u.ue_num); if (!p) return null;
-                        const pc = v => (v == null ? '—' : `${Math.round(v * 100)} %`);
-                        const titre = [`Réussite ${p.annees[0]} → ${p.annees[2]} : ${pc(p.taux)} (`
-                          + p.par_annee.map(a => `${a.annee.slice(2, 4)}-${a.annee.slice(7)} : ${a.reussis}/${a.decides}`).join(' · ') + ')',
-                          `Doublement : ${pc(p.doublement)} des non-réussis se réinscrivent`, `Inscrits ${p.actuelle} : ${p.inscrits_actuels}`, ...p.detail].join('\n');
-                        return <span className="pastille-etat cursor-help" data-etat={p.estimation == null ? 'neutre' : 'disponible'} title={titre}>
-                          estimé {p.estimation ?? '?'} · réussite {pc(p.taux)}</span>; })()}
-                      <span className="text-second" style={{ color: auto > u.autonomie_ue + 0.01 ? 'var(--c-refuse)' : auto + 0.01 < u.autonomie_ue ? 'var(--c-attente)' : undefined }}
-                        title="Autonomie placée sur les cours / autonomie de l’UE (dossier)">autonomie {nf(auto)} / {nf(u.autonomie_ue)} p.</span>
-                      <button className="bouton bouton-compact ml-auto" onClick={() => setFiche(u.ue_num)} title="La fiche de conception de l’UE : modules, évaluation, ce que reçoit l’étudiant">Fiche de l’UE</button>
-                    </div>
-                  </td></TrGroupe>,
-                  ...u.cours.flatMap(c => {
-                    const r = recu(c), ok = !c.dp || r + 0.01 >= c.dp;
-                    return [
-                      <Tr key={`c${u.ue_num}-${c.cours_code}`}>
-                        <Td><div className="flex items-center gap-2 pl-2">
-                          <b>{c.cours_code}</b><span className="truncate">{c.nom}</span>
-                          <span className="pastille-etat flex-none" data-etat={ok ? 'reussi' : 'corriger'} title={`Dossier : ${c.dp} p. · l’étudiant reçoit ${nf(r)} p. (seconde session exceptée)`}>
-                            {ok ? <IconCheck size={11} className="inline -mt-0.5" /> : <IconAlertTriangle size={11} className="inline -mt-0.5" />} {nf(r)} / {c.dp} p.</span>
-                          <button className="bouton bouton-compact flex-none" title="Couper le cours : ajouter une activité" onClick={() => couper(u, c)}><IconScissors size={13} /> Couper</button>
-                        </div></Td>
-                        <Td colSpan={2}><select className="controle !h-7 w-full min-w-[15rem]" value={c.evaluation_mode} onChange={e => poserCours(u, c, { evaluation_mode: e.target.value })}>
-                          {MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Td>
-                        <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" step="0.5" key={`au${c.autonomie_placee}`} defaultValue={c.autonomie_placee || ''} placeholder="0"
-                          title="Périodes d’autonomie placées sur ce cours" onBlur={e => { const v = Number(e.target.value) || 0; if (v !== (Number(c.autonomie_placee) || 0)) poserCours(u, c, { autonomie_placee: v }); }} /></Td>
-                        <Td align="droite"><input className="controle !h-7 w-14 text-right" type="number" min="1" defaultValue={c.plafond || ''} placeholder="—"
-                          title={`Plafond de groupe du cours ${c.cours_code}`} onBlur={e => poserPlafond(u, c, e.target.value)} /></Td>
-                        <td colSpan={1 + materiels.length + (chiffres ? 2 : 0) + 1} />
-                      </Tr>,
-                      ...c.activites.map((a, i) => {
-                        const g = groupesPour(n, capDe.get(a.type_local_id), a.max_groupe, c.plafond);
-                        return (
-                          <Tr key={`a${u.ue_num}-${c.cours_code}-${a.id || 'x'}-${i}`}>
-                            <Td><span className="pl-8 text-slate-600">{a.libelle || 'Activité'}</span>
-                              {!(a.locaux || []).length && <span className="ml-2 text-mention" style={{ color: 'var(--c-attente)' }}>aucun local</span>}</Td>
-                            <Td><select className="controle !h-7 w-full min-w-[15rem]" title={a.libelle || ''} value={a.activite_id || ''} onChange={e => {
-                                const t = typesPourUE(u).find(x => x.id === Number(e.target.value));
-                                poserAct(u, c, i, { activite_id: t?.id || null, libelle: t?.libelle || '' }, { activite_id: t?.id || null }); }}>
-                              {!a.activite_id && <option value="">—</option>}
-                              {a.activite_id && !typesPourUE(u).some(t => t.id === a.activite_id) && <option value={a.activite_id}>{a.libelle}</option>}
-                              {typesPourUE(u).map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}</select></Td>
-                            <Td><select className="controle !h-7 w-full min-w-[10rem]" value={a.nature} onChange={e => poserAct(u, c, i, { nature: e.target.value })}>
-                              {NATURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Td>
-                            <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" step="0.5" key={`pg${a.id}-${a.periodes_groupe}`} defaultValue={a.periodes_groupe || ''} placeholder="0"
-                              onBlur={e => { const v = Number(e.target.value) || 0; if (v !== (Number(a.periodes_groupe) || 0)) poserAct(u, c, i, { periodes_groupe: v }); }} /></Td>
-                            <Td align="droite"><input className="controle !h-7 w-14 text-right" type="number" min="1" defaultValue={a.max_groupe || ''} placeholder={c.plafond ? String(c.plafond) : '—'}
-                              title={`Plafond de l’activité « ${a.libelle} »`} onBlur={e => poserMax(u, c, i, e.target.value)} /></Td>
-                            {/* UN LOCAL, CHOISI DANS UNE LISTE (3.5.821, Charles : « pas une coche, un sélecteur — c'est lié au cours : on fait
-                                des RX dans un labo de RX »). Les locaux de la section d'abord, puis ceux du registre de l'école. */}
-                            <Td><select className="controle !h-7 w-full min-w-[14rem]" value={a.type_local_id || ''} onChange={e => poserLocal(u, c, i, e.target.value)}>
-                              <option value="">— à choisir —</option>
-                              {types.map(t => <option key={t.id} value={t.id}>{t.libelle}{t.capacite ? ` · ${t.capacite} pl.` : ''}</option>)}
-                              {(d.registre || []).some(r => !types.some(t => String(t.libelle).toLowerCase() === String(r.type).toLowerCase())) && (
-                                <optgroup label="Autres locaux de l’école">
-                                  {(d.registre || []).filter(r => !types.some(t => String(t.libelle).toLowerCase() === String(r.type).toLowerCase()))
-                                    .map(r => <option key={r.type} value={`reg:${r.type}`}>{r.type}{r.max ? ` · ${r.max} pl.` : ''}</option>)}
-                                </optgroup>)}
-                            </select></Td>
-                            {materiels.map(m => (<Td key={`m${m.id}`} align="centre" className="!px-1">
-                              <input type="checkbox" checked={(a.materiels || []).includes(m.id)} onChange={() => basculer(u, c, i, 'materiel_id', m.id)} title={`${a.libelle} — ${m.libelle}`} /></Td>))}
-                            {chiffres && <Td align="droite"><span className={g > 1 ? 'font-semibold' : ''} style={g > 1 ? { color: 'var(--c-attente)' } : undefined}
-                              title={a.groupes !== g ? `La structure en porte ${a.groupes} — « Adopter les groupes » pour l’aligner` : undefined}>{g}{a.groupes !== g ? '*' : ''}</span></Td>}
-                            {chiffres && <Td align="droite">{nf((Number(a.periodes_groupe) || 0) * g)}</Td>}
-                            <Td align="centre">{c.activites.length > 1 && a.id &&
-                              <button className="text-slate-400 hover:text-red-700" title="Retirer cette activité" onClick={() => retirer(u, c, i)}><IconTrash size={14} /></button>}</Td>
-                          </Tr>);
-                      }),
-                    ];
-                  }),
-                ];
-              })}
-            </tbody>
-          </Tableau>
+        <div className="divide-y" style={{ borderColor: 'var(--c-filet)' }}>
+          {ues.map(u => {
+            const { points, auto } = etatUE(u), ouverte = ouvertes.has(u.ue_num);
+            const [eDue, mDue] = DUE[u.due || 'absente'];
+            const pret = !points.length && u.due !== 'absente';
+            return (
+              <div key={u.ue_num} style={ouverte ? { borderLeft: '4px solid var(--c-principal)' } : undefined}>
+                <button type="button" className="w-full text-left px-4 py-2.5 flex items-center gap-3 hover:bg-slate-50"
+                  onClick={() => setOuvertes(o => { const n = new Set(o); n.has(u.ue_num) ? n.delete(u.ue_num) : n.add(u.ue_num); return n; })}>
+                  {ouverte ? <IconChevronDown size={16} className="flex-none text-slate-500" /> : <IconChevronRight size={16} className="flex-none text-slate-400" />}
+                  <span className="min-w-0 flex-1 truncate"><b>UE {u.ue_num}</b> {u.nom}</span>
+                  <span className="text-second text-slate-500 flex-none">{u.bloc}{u.quad ? ` · Q${String(u.quad).replace(/^Q/i, '')}` : ''} · {u.cours.length} cours</span>
+                  <span className="flex-none"><BadgeAutonomie placee={auto} porte={u.autonomie_ue || 0} /></span>
+                  <span className="pastille-etat flex-none" data-etat={eDue}>{mDue}</span>
+                  <span className="pastille-etat flex-none" data-etat={pret ? 'reussi' : 'surveiller'} title={points.join('\n')}>{pret ? 'prête' : `${points.length || 1} point(s) à revoir`}</span>
+                </button>
+                {ouverte && (
+                  <div className="px-4 pb-4 pl-11 space-y-3">
+                    {points.length > 0 && <ul className="text-second space-y-0.5">{points.map(p => <li key={p} style={{ color: 'var(--c-attente)' }}>• {p}</li>)}</ul>}
+                    <FicheConceptionUE integre annee={annee} section={section} ueNum={u.ue_num} vueInitiale="detail" onChange={charger} />
+                  </div>)}
+              </div>);
+          })}
         </div>
       </section>
       </>}
-      {fiche && <FicheConceptionUE section={section} ueNum={fiche} onFermer={() => { setFiche(null); charger(); }} />}
+      
     </div>
   );
 }
