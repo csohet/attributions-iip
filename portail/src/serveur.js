@@ -1175,7 +1175,7 @@ pub.get('/api/portail/verifier/:ref', (req, res) => {
 // ══ LE CÔTÉ INTERNE — Lucie seule, par le réseau Docker ════════════════════
 const int = express();
 int.disable('x-powered-by');
-int.use(express.json({ limit: '60mb' }));
+int.use(express.json({ limit: '200mb' }));   // 3.5.808 : le dépôt de l'espace enseignant dépassait peut-être 60 Mo
 int.use((req, res, next) => {
   if (!egal(String(req.get('X-Portail-Jeton') || ''), JETON_INTERNE)) return res.status(404).end();
   next();

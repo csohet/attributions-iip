@@ -73,12 +73,28 @@ async function lireBinaire(chemin) {
 }
 
 async function appel(methode, chemin, corps) {
+  const texte = corps ? JSON.stringify(corps) : undefined;
+  if (chemin === '/interne/ens/depot' && texte) DERNIER_DEPOT.octets = texte.length;
   const r = await fetch(`${URL_INTERNE()}${chemin}`, {
     method: methode, headers: { 'X-Portail-Jeton': JETON(), ...(corps ? { 'Content-Type': 'application/json' } : {}) },
-    body: corps ? JSON.stringify(corps) : undefined, signal: AbortSignal.timeout(60_000),
+    // Le dépôt de l'espace enseignant est gros (tableaux, DUE) : trois minutes, les autres appels une (3.5.808).
+    body: texte, signal: AbortSignal.timeout(chemin === '/interne/ens/depot' ? 180_000 : 60_000),
   });
   if (!r.ok) throw new Error(`portail ${chemin} : ${r.status}`);
   return r.json();
+}
+
+/* LE DERNIER DÉPÔT DE L'ESPACE ENSEIGNANT (3.5.808) : réussi ou non, sa taille, sa durée, l'erreur — lu par le diagnostic. */
+const DERNIER_DEPOT = { octets: null };
+function noterDepotEnseignants(r) {
+  const v = { le: new Date().toISOString(), octets: DERNIER_DEPOT.octets, ...r };
+  try { db.prepare(`INSERT INTO lucie_config (cle, valeur) VALUES ('portail_ens_depot', ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur`).run(JSON.stringify(v)); } catch { /* */ }
+  if (r.ok) { try { db.prepare(`INSERT INTO lucie_config (cle, valeur) VALUES ('portail_ens_depot_ok', ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur`).run(JSON.stringify(v)); } catch { /* */ } }
+}
+async function deposerMotsDePasseEnseignants(appelPortail) {
+  const { comptesEnseignants } = await import('./portailEnseignants.js');
+  const comptes = comptesEnseignants().map(u => ({ id: u.id, mdp_lucie: db.prepare('SELECT password_hash FROM utilisateur WHERE id = ?').get(u.id)?.password_hash || null }));
+  await appelPortail('POST', '/interne/ens/mdp', { comptes });
 }
 
 /** L'appel au port interne du portail, pour les autres modules (3.5.768 : les notifications sur le téléphone). */
@@ -696,7 +712,14 @@ export async function passerPortail() {
     // Le relevé de l'espace enseignant a sa propre boucle, rapide (3.5.135, `releverEnseignantsVite`).
     const ensDepot = tours % 12 === 0;
     if (ensDepot) {
-      try { await travail('portail : dépôt enseignants', () => deposerEnseignants(appel)); } catch (e) { console.error('[espace enseignant] dépôt :', e.message); }
+      /* LES MOTS DE PASSE D'ABORD, À PART (3.5.808, Angelica TRINDADE : le gros dépôt échouait depuis le 24 novembre, et un mot de
+         passe changé dans Lucie n'arrivait plus dans l'espace) : un petit envoi, qui ne dépend pas du reste. */
+      try { await deposerMotsDePasseEnseignants(appel); } catch (e) { console.error('[espace enseignant] mots de passe :', e.message); }
+      const t0 = Date.now();
+      try {
+        await travail('portail : dépôt enseignants', () => deposerEnseignants(appel));
+        noterDepotEnseignants({ ok: true, duree_ms: Date.now() - t0 });
+      } catch (e) { console.error('[espace enseignant] dépôt :', e.message); noterDepotEnseignants({ ok: false, erreur: e.message, duree_ms: Date.now() - t0 }); }
       try { await travail('portail : documents enseignants', () => deposerDocumentsEnseignants(appel)); } catch (e) { console.error('[espace enseignant] documents :', e.message); }
     }
     if (tours % 12 === 0) { await etape('deposer', deposer); await etape('documents', deposerDocuments); }
@@ -836,6 +859,8 @@ export async function etatEspaceEnseignant(profId) {
   const h = u?.password_hash ? createHash('sha256').update(u.password_hash).digest('hex') : '';
   const lucie = { compte: u ? { email: u.email, role: u.role, actif: !!u.actif } : null,
     espace_ouvert: !!u && comptesEnseignants().some(x => x.id === u.id) };
+  const lire = cle => { try { return JSON.parse(db.prepare('SELECT valeur FROM lucie_config WHERE cle = ?').get(cle)?.valeur || 'null'); } catch { return null; } };
+  lucie.dernier_depot = lire('portail_ens_depot'); lucie.dernier_depot_reussi = lire('portail_ens_depot_ok');
   try { return { lucie, espace: await appel('GET', `/interne/ens/etat/${id}?h=${h}`) }; }
   catch (e) { return { lucie, erreur: `L’espace ne répond pas : ${e.message}` }; }
 }

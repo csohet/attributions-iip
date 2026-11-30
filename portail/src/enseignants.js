@@ -502,6 +502,16 @@ export function monterEnseignants(pub, int, o) {
       .run(empreinte(jeton), id, String(req.body?.par || '').slice(0, 120));
     res.json({ url: `${URL_ENS}/?apercu=${jeton}` });
   });
+  /* LES MOTS DE PASSE SEULS (3.5.808) : l'empreinte bcrypt du compte de Lucie, mise à jour sans attendre le gros dépôt. */
+  int.post('/interne/ens/mdp', (req, res) => {
+    const up = db.prepare('UPDATE ens SET mdp_lucie = ? WHERE id = ? AND COALESCE(mdp_lucie, \'\') <> COALESCE(?, \'\')');
+    let n = 0;
+    db.transaction(() => { for (const c of req.body?.comptes || []) {
+      const h = /^\$2[aby]\$\d\d\$/.test(String(c.mdp_lucie || '')) ? String(c.mdp_lucie) : null;
+      if (h && Number(c.id)) n += up.run(h, Number(c.id), h).changes;
+    } })();
+    res.json({ ok: true, maj: n });
+  });
   int.post('/interne/ens/depot', (req, res) => {
     const b = req.body || {};
     db.transaction(() => {
