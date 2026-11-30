@@ -1015,10 +1015,10 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       reduire = await demander({ titre, message: `Cette activité réduit-elle la place de la précédente (« ${prev.activite_nom || 'activité'} », ${pPrev} p.) ?`,
         confirmer: 'Oui, elle la réduit', annuler: 'Non, elle s’ajoute' });
     }
-    // L'ÉVALUATION VAUT 3 HEURES PAR DÉFAUT (3.5.838, Charles : « 3 h, pas 3 périodes ») : 3,6 périodes de 50 minutes.
+    // L'ÉVALUATION VAUT 4 PÉRIODES PAR DÉFAUT (3.5.839, Charles : « pour les évaluations, c'est 4 périodes de base »).
     const estEval = t.role === 'evaluation' || /valuation/i.test(t.libelle || '');
-    const brut = await saisir({ titre, valeur: String(estEval ? 3.6 : reduire ? Math.max(1, Math.round(pPrev / 2)) : Math.max(1, libre > 0 ? libre : 4)),
-      message: (estEval ? 'Par défaut : 3 h, soit 3,6 périodes de 50 minutes. ' : '') + (reduire ? `Quelle place prend-elle, en périodes par étudiant ? « ${prev.activite_nom || 'activité'} » en a ${pPrev}.`
+    const brut = await saisir({ titre, valeur: String(estEval ? 4 : reduire ? Math.max(1, Math.round(pPrev / 2)) : Math.max(1, libre > 0 ? libre : 4)),
+      message: (estEval ? 'Par défaut : 4 périodes. ' : '') + (reduire ? `Quelle place prend-elle, en périodes par étudiant ? « ${prev.activite_nom || 'activité'} » en a ${pPrev}.`
         : `Combien de périodes par étudiant prend-elle ? ${libre > 0 ? `Il reste ${libre} p. dans le cours.` : 'Le cours est déjà plein.'}`) });
     if (brut == null) return;
     const x = arrondi(Number(String(brut).replace(',', '.')));
@@ -1124,12 +1124,19 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
                 return (
                   <div key={c.cours_code} className="relative flex-none" style={{ height: Math.max(dp + aut, s) * PX }}>
-                    <div className="absolute inset-y-[3px] left-0 w-[205px] border-l-2 pl-2 flex flex-col justify-center overflow-hidden text-second leading-tight"
-                      style={{ borderLeftColor: 'rgb(var(--gris-300))' }}>
+                    {/* LE DOSSIER EN GRIS, L'AUTONOMIE À CÔTÉ (3.5.839, Charles : « l'autonomie devrait se voir sur le côté, sous la forme
+                        d'une ligne ; tu comptes une ligne grise, mais elle fait plus que le DP du cours ») : le trait gris ne couvre que les
+                        périodes du dossier ; au-dessus, un trait de couleur porte l'autonomie prise par le cours. */}
+                    <span className="absolute left-0 w-[2px]" style={{ bottom: 3, height: Math.max(0, Math.min(dp, Math.max(dp + aut, s)) * PX - 3), background: 'rgb(var(--gris-300))' }} />
+                    {aut > 0 && <span className="absolute left-[-1px] w-[4px] rounded-pastille" title={`${aut} p. prises dans l’autonomie de l’UE`}
+                      style={{ bottom: dp * PX + 2, height: Math.max(2, aut * PX - 5), background: 'var(--c-reussi)' }} />}
+                    {aut > 0 && aut * PX > 12 && <span className="absolute left-2 text-mention font-semibold whitespace-nowrap" style={{ bottom: dp * PX + aut * PX / 2, transform: 'translateY(50%)', color: 'var(--c-reussi)' }}>+{aut} p. d’autonomie</span>}
+                    <div className="absolute left-0 w-[205px] pl-2 flex flex-col justify-center overflow-hidden text-second leading-tight"
+                      style={{ bottom: 3, height: Math.max(dp * PX - 3, 0) || undefined, top: dp ? undefined : 3 }}>
                       <span className="flex items-baseline gap-2"><b className="text-sm">{c.cours_code}</b>
-                        <b className="text-sm tabular-nums" style={{ color: 'var(--c-principal)' }}>{dp + aut} p.</b></span>
-                      {Math.max(dp + aut, s) * PX > 30 && <span className="text-slate-600 truncate">{String(c.cours_nom || '')}</span>}
-                      {Math.max(dp + aut, s) * PX > 44 && <span className="font-semibold" style={{ color: manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
+                        <b className="text-sm tabular-nums" style={{ color: 'var(--c-principal)' }}>{dp} p.</b></span>
+                      {dp * PX > 30 && <span className="text-slate-600 truncate">{String(c.cours_nom || '')}</span>}
+                      {dp * PX > 44 && <span className="font-semibold" style={{ color: manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
                         {arrondi(s)} / {dp} p.{aut ? ` +${aut} aut.` : ''}{manque > 0 ? ` · manque ${manque}` : manque < 0 ? ` · ${-manque} de trop` : ' · complet'}</span>}
                     </div>
                   </div>);

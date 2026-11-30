@@ -46,6 +46,13 @@ export function migrerExamens(dbx = db) {
     annee_scolaire TEXT NOT NULL, session INTEGER NOT NULL, ue_num INTEGER NOT NULL, cours_code TEXT NOT NULL DEFAULT '',
     questions TEXT NOT NULL DEFAULT '[]', maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')),
     PRIMARY KEY (annee_scolaire, session, ue_num, cours_code))`);
+  /* LA PAGE DE GARDE DU PROFESSEUR (3.5.839, Charles : « que le secrétariat puisse imprimer la page de garde des examens ; soit les
+     profs l'ont complétée, soit c'est une page définie par eux »). Ce que le professeur a réglé en produisant sa page — acquis
+     évalués, nombre de pages, matériel, consignes — se garde par épreuve : le secrétariat réimprime exactement la sienne. */
+  dbx.exec(`CREATE TABLE IF NOT EXISTS examen_garde (
+    annee_scolaire TEXT NOT NULL, session INTEGER NOT NULL, ue_num INTEGER NOT NULL, cours_code TEXT NOT NULL DEFAULT '',
+    choix TEXT NOT NULL DEFAULT '{}', maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')),
+    PRIMARY KEY (annee_scolaire, session, ue_num, cours_code))`);
 }
 try { migrerExamens(); try { db.exec('ALTER TABLE epreuve_detail ADD COLUMN questionnaire_recu_le TEXT'); } catch { /* déjà là */ } } catch (e) { console.error('[migration] epreuve_detail :', e.message); }
 
@@ -123,6 +130,7 @@ export function epreuves({ annee, session = 1, section = null, du = null, au = n
       professeurs: essai(() => profs.all(annee, e.ue_num, e.cours_code, e.cours_code), []).map(nomP).join(', '),
       etudiants: lesEtudiants,
       ar: lesEtudiants.filter(x => x.ar.length),
+      garde: origineGarde({ ...e, annee }),
     };
   });
 }
@@ -172,7 +180,7 @@ export const PIECES = [
   { id: 'ar', libelle: 'Aménagements raisonnables de l’épreuve' },
   { id: 'incident', libelle: 'PV d’incident (modèle prérempli)' },
   { id: 'archivage', libelle: 'Feuille d’archivage et étiquette' },
-  { id: 'garde', libelle: 'Pages de garde nominatives' },
+  { id: 'garde', libelle: 'Pages de garde nominatives', aide: 'Une par étudiant. Celle que le professeur a réglée (acquis, grille, pages, consignes) quand il l’a fait ; sinon la page par défaut, avec tous les acquis du cours.' },
   // LES BROUILLONS (3.5.721, la direction : « 3 feuilles de brouillon avec QR code, date, nom de l'examen, professeur »).
   { id: 'brouillon', libelle: 'Feuilles de brouillon (aménagement raisonnable)', aide: 'Trois feuilles nominatives avec QR, pour les seuls étudiants dont l’aménagement accordé prévoit des feuilles de brouillon.' },
   /* LA FEUILLE DE BROUILLON DE L'ÉPREUVE (3.5.798, le secrétariat par Charles : « imprimer des feuilles de brouillon pour les
@@ -393,6 +401,21 @@ export function ecrireGrille(e, questions, par) {
     ON CONFLICT(annee_scolaire, session, ue_num, cours_code) DO UPDATE SET questions = excluded.questions, maj_par = excluded.maj_par, maj_le = datetime('now')`)
     .run(e.annee, Number(e.session) === 2 ? 2 : 1, e.ue_num, e.cours_code || '', JSON.stringify(questions), par || null);
 }
+export function lireGardeProf(e) {
+  const r = essai(() => db.prepare('SELECT choix, maj_par, maj_le FROM examen_garde WHERE annee_scolaire = ? AND session = ? AND ue_num = ? AND cours_code = ?')
+    .get(e.annee, Number(e.session) === 2 ? 2 : 1, e.ue_num, e.cours_code || ''), null);
+  return r ? { ...essai(() => JSON.parse(r.choix), {}), par: r.maj_par, le: r.maj_le } : null;
+}
+export function ecrireGardeProf(e, choix, par) {
+  db.prepare(`INSERT INTO examen_garde (annee_scolaire, session, ue_num, cours_code, choix, maj_par) VALUES (?,?,?,?,?,?)
+    ON CONFLICT(annee_scolaire, session, ue_num, cours_code) DO UPDATE SET choix = excluded.choix, maj_par = excluded.maj_par, maj_le = datetime('now')`)
+    .run(e.annee, Number(e.session) === 2 ? 2 : 1, e.ue_num, e.cours_code || '', JSON.stringify(choix), par || null);
+}
+/** D'où vient la page de garde d'une épreuve : « prof » (réglée ou grille du professeur) ou « defaut » (les acquis du cours). */
+export function origineGarde(e) {
+  const g = lireGrille(e), p = lireGardeProf(e);
+  return (g && g.length) || p ? { origine: 'prof', par: p?.par || null, le: p?.le || null } : { origine: 'defaut' };
+}
 /** Les acquis vus par la grille : chacun avec ses questions et la somme de ses points. */
 export function acquisDeLaGrille(acquis, questions) {
   return acquis.map(a => {
@@ -402,6 +425,17 @@ export function acquisDeLaGrille(acquis, questions) {
 }
 
 export function garde(e) {
+  // Pour le secrétariat (pièce « garde ») : la page que le professeur a réglée, quand il l'a fait (3.5.839).
+  if (!Array.isArray(e.grille) && !Array.isArray(e.aa_choisis)) {
+    const p = lireGardeProf(e);
+    if (p) {
+      const parCode = new Map(acquisDe(e).map(a => [a.aa_code, a]));
+      const aa = Array.isArray(p.acquis) ? p.acquis.filter(x => parCode.has(x.aa_code)).map(x => ({ ...parCode.get(x.aa_code), questions: x.questions || '', points: x.points || null })) : null;
+      e = { ...e, aa_choisis: aa && aa.length ? aa : undefined, pages: e.pages ?? p.pages ?? null,
+        materiel: p.materiel ?? e.materiel, consignes: p.consignes ?? e.consignes };
+      if (!e.aa_choisis) delete e.aa_choisis;
+    }
+  }
   // La grille de l'examen (3.5.240) quand elle existe ; sinon les acquis choisis (3.5.234), sinon tous ceux du cours.
   const grille = Array.isArray(e.grille) ? e.grille : (Array.isArray(e.aa_choisis) ? null : lireGrille(e));
   const aa = grille?.length ? acquisDeLaGrille(acquisDe(e), grille) : Array.isArray(e.aa_choisis) ? e.aa_choisis : acquisDe(e);

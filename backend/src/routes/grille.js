@@ -762,7 +762,7 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
       // L'autonomie = ses activités ; le verre, qui ne les marque pas encore, garde ce qu'il avait posé s'il en demande plus.
       const marquees = b.activites.some(a => a.autonomie !== undefined);
       recalculerAutonomie(gc.id);
-      if (!marquees && Number(b.autonomie_placee) > 0) {
+      if (Number(b.autonomie_placee) > 0) {
         const f = Number(db.prepare('SELECT autonomie_placee a FROM grille_cours WHERE id = ?').get(gc.id).a) || 0;
         if (Number(b.autonomie_placee) > f) db.prepare('UPDATE grille_cours SET autonomie_placee = ? WHERE id = ?').run(Number(b.autonomie_placee), gc.id);
       }
@@ -1146,9 +1146,8 @@ const AUDITOIRE_ID = () => db.prepare(`SELECT id FROM activite_type WHERE sectio
   ORDER BY ordre, id LIMIT 1`).get()?.id ?? MATIERE_ID();
 const EVALUATION_ID = () => db.prepare(`SELECT id FROM activite_type WHERE section IS NULL AND ue_num IS NULL AND role = 'evaluation'
   ORDER BY ordre, id LIMIT 1`).get()?.id ?? null;
-// 3 HEURES, PAS 3 PÉRIODES (3.5.836, Charles : « si pas de lien avec la DUE, je veux que l'on propose 3 h pour l'évaluation ») :
-// 3 h = 180 min = 3,6 périodes de 50 minutes.
-const PERIODES_EVALUATION = 3.6;
+// 4 PÉRIODES DE BASE POUR L'ÉVALUATION (3.5.839, Charles : « pour les évaluations, c'est 4 périodes de base »).
+const PERIODES_EVALUATION = 4;
 function structureParDefaut(dp) {
   const ev = EVALUATION_ID();
   if (!ev || dp <= PERIODES_EVALUATION) return [{ activite_id: AUDITOIRE_ID(), periodes: dp, nature: 'enseignement' }];

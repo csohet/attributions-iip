@@ -30,7 +30,9 @@ const appel = async (url, opts = {}) => {
 // Ce que reçoit l'étudiant au titre du DOSSIER : ni la seconde session, ni ce qui est pris sur l'autonomie.
 export const recuDossier = c => c.activites.filter(a => a.vu_etudiant !== false && a.nature !== 'seconde_session' && !a.autonomie)
   .reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
-export const autonomieDe = c => c.activites.filter(a => a.autonomie).reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
+// L'autonomie d'un cours : ses activités marquées « sur l'autonomie », ou ce que le verre a pris au-delà du dossier (3.5.839).
+export const autonomieMarquee = c => c.activites.filter(a => a.autonomie).reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
+export const autonomieDe = c => Math.max(autonomieMarquee(c), Number(c.autonomie_placee) || 0);
 
 /** Le badge de l'autonomie : vert = tout est placé, orange = il en reste, brique = plus que l'UE n'en porte (refusé à l'écriture). */
 export function BadgeAutonomie({ placee, porte }) {
@@ -113,7 +115,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
     const nature = quoi === 'autonomie' ? 'enseignement' : quoi;
     const t = nature === 'evaluation' ? types.find(x => x.role === 'evaluation') : nature === 'remediation' ? types.find(x => /^rem[ée]diation$/i.test(x.libelle)) : auditoire;
     changer(code, c => ({ ...c, activites: [...c.activites, { id: null, activite_id: t?.id || null, libelle: t?.libelle || '', nature,
-      periodes_groupe: quoi === 'evaluation' ? 3.6 : quoi === 'enseignement' ? 0 : 2, groupes: 1, vu_etudiant: true, type_local_id: null, max_groupe: null,
+      periodes_groupe: quoi === 'evaluation' ? 4 : quoi === 'enseignement' ? 0 : 2, groupes: 1, vu_etudiant: true, type_local_id: null, max_groupe: null,
       autonomie: quoi === 'autonomie' }] }));
   };
 
@@ -123,7 +125,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
     try {
       for (const c of cours.filter(x => modifies.has(x.cours_code))) {
         const r = await appel('/api/grille/cours', { method: 'PUT', body: JSON.stringify({ annee_scolaire: annee, section, ue_num: ueNum, num_organisation: 1,
-          cours_code: c.cours_code, autonomie_placee: autonomieDe(c), evaluation_mode: c.evaluation_mode,
+          cours_code: c.cours_code, autonomie_placee: autonomieMarquee(c) || Number(c.autonomie_placee) || 0, evaluation_mode: c.evaluation_mode,
           activites: c.activites.filter(a => a.activite_id).map(a => ({ id: a.id, activite_id: a.activite_id, periodes: Math.round((Number(a.periodes_groupe) || 0) * Math.max(1, Number(a.groupes) || 1) * 100) / 100,
             groupes: Math.max(1, Number(a.groupes) || 1), vu_etudiant: a.vu_etudiant !== false, nature: a.nature, type_local_id: a.type_local_id, max_groupe: a.max_groupe,
             autonomie: !!a.autonomie, date_debut: a.date_debut || null, date_fin: a.date_fin || null })) }) });
@@ -252,7 +254,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                       <option value="enseignement">Un module (couper le cours)</option>
                       <option value="autonomie">Une activité sur l’autonomie</option>
                       <option value="remediation">Une remédiation</option>
-                      <option value="evaluation">Une évaluation (3 h = 3,6 p.)</option>
+                      <option value="evaluation">Une évaluation (4 p.)</option>
                       <option value="seconde_session">La seconde session</option>
                     </select>
                     <span className="text-slate-400">· plafond du cours</span>
