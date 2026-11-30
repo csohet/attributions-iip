@@ -352,10 +352,10 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
             const pret = !points.length && u.due !== 'absente';
             return (
               <div key={u.ue_num} style={ouverte ? { borderLeft: '4px solid var(--c-principal)' } : undefined}>
-                <button type="button" className="w-full text-left px-4 py-2.5 flex items-center gap-3 hover:bg-slate-50"
+                <button type="button" className="w-full text-left px-4 py-2 flex items-center gap-3 text-sm hover:bg-slate-50"
                   onClick={() => setOuvertes(o => { const n = new Set(o); n.has(u.ue_num) ? n.delete(u.ue_num) : n.add(u.ue_num); return n; })}>
-                  {ouverte ? <IconChevronDown size={16} className="flex-none text-slate-500" /> : <IconChevronRight size={16} className="flex-none text-slate-400" />}
-                  <span className="min-w-0 flex-1 truncate"><b>UE {u.ue_num}</b> {u.nom}</span>
+                  {ouverte ? <IconChevronDown size={14} className="flex-none text-slate-500" /> : <IconChevronRight size={14} className="flex-none text-slate-400" />}
+                  <span className="min-w-0 flex-1 truncate"><span className="font-semibold">UE {u.ue_num}</span> {u.nom}</span>
                   <span className="text-second text-slate-500 flex-none">{u.bloc}{u.quad ? ` · Q${String(u.quad).replace(/^Q/i, '')}` : ''} · {u.cours.length} cours</span>
                   <span className="flex-none"><BadgeAutonomie placee={auto} porte={u.autonomie_ue || 0} /></span>
                   <span className="pastille-etat flex-none" data-etat={eDue}>{mDue}</span>
