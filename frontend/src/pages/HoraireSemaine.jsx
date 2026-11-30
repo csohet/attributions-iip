@@ -411,9 +411,11 @@ export default function HoraireSemaine({ consultation = false }) {
       {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2">{erreur}</div>}
       {!classes.length && !erreur && <p className="text-slate-500">Aucune classe : l'horaire se construit sur les groupes des attributions, et aucun groupe n'existe encore cette année.</p>}
 
-      <div className={`grid gap-3 ${(sel || multi) ? 'grid-cols-[minmax(0,1fr)_26rem]' : vue === 'classe' && !consultation ? 'grid-cols-[minmax(0,1fr)_15rem]' : 'grid-cols-1'}`}>
+      {/* UNE SEULE TUILE (3.5.833, maquette B validée) : la fiche ouverte, l'horaire et elle ne font qu'un cadre, séparés d'un filet marine. */}
+      <div className={(sel || multi) ? 'grid grid-cols-[minmax(0,1fr)_24rem] border border-slate-200 rounded-carte overflow-hidden bg-white'
+        : `grid gap-3 ${vue === 'classe' && !consultation ? 'grid-cols-[minmax(0,1fr)_15rem]' : 'grid-cols-1'}`}>
         {/* LA GRILLE */}
-        <div ref={grille} className="border border-slate-200 rounded-carte overflow-hidden bg-white select-none">
+        <div ref={grille} className={`${(sel || multi) ? '' : 'border border-slate-200 rounded-carte'} overflow-hidden bg-white select-none min-w-0`}>
           <div className="grid" style={{ gridTemplateColumns: `3rem repeat(${nbJours}, minmax(0,1fr))` }}>
             <div className="tab-entete h-9" />
             {jours.map((j, i) => (
@@ -533,7 +535,7 @@ export default function HoraireSemaine({ consultation = false }) {
           </div>
         </div>
 
-        {(sel || multi) && <div ref={setVoletEl} className="self-start sticky" style={{ top: 'calc(var(--barre-h, 64px) + 8px)' }} />}
+        {(sel || multi) && <div ref={setVoletEl} className="self-stretch border-l-2 min-w-0" style={{ borderColor: 'var(--c-principal)' }} />}
         {/* LE BAC */}
         {!(sel || multi) && (vue === 'classe' || vue === 'professeur') && !consultation && (
           <div className="border border-slate-200 rounded-carte p-2.5 space-y-2 self-start">
@@ -690,11 +692,12 @@ export default function HoraireSemaine({ consultation = false }) {
           </> : null}>
           <div className="space-y-3 text-sm">
             {occur && occur.items.length > 1 && (
-              <div className="bloc-etat px-3 py-2 space-y-1" data-etat="disponible">
-                <div><b>{occur.items.length} séances</b> de ce cours dans l’année : {occur.items.filter(x => x.meme).length} aux mêmes jour et heures (bleu plein dans la barre), {occur.items.filter(x => !x.meme).length} à d’autres heures (cerclées).</div>
-                <div className="flex flex-col gap-0.5">
-                  {[['une', 'Cette séance seulement'], ['meme', `Les séances aux mêmes heures (${occur.items.filter(x => x.meme).length})`], ['tous', `Toutes les séances du cours (${occur.items.length})`]].map(([k, l]) => (
-                    <label key={k} className="flex items-center gap-2"><input type="radio" name="portee" checked={portee === k} onChange={() => setPortee(k)} />{l}</label>))}
+              <div className="space-y-1">
+                <div className="text-second text-slate-500">S’applique à · {occur.items.length} séances dans l’année, {occur.items.filter(x => x.meme).length} aux mêmes jour et heures</div>
+                <div className="flex gap-1 rounded-champ p-[3px]" style={{ background: 'rgb(var(--gris-100, 241 243 246))' }}>
+                  {[['une', 'Cette séance'], ['meme', `Mêmes heures · ${occur.items.filter(x => x.meme).length}`], ['tous', `Toutes · ${occur.items.length}`]].map(([k, l]) => (
+                    <button key={k} type="button" onClick={() => setPortee(k)}
+                      className={`flex-1 rounded-[6px] px-2 py-1.5 text-second ${portee === k ? 'bg-white font-semibold shadow-sm text-[color:var(--c-principal,_#1B2B4B)]' : 'text-slate-600'}`}>{l}</button>))}
                 </div>
                 {portee !== 'une' && <div className="text-mention text-slate-500">Valent pour toutes : le cours, le local, l’enseignant, l’annulation{portee === 'meme' ? ', la durée' : ''}. Le reste ne touche que cette séance.</div>}
               </div>)}
@@ -1175,12 +1178,15 @@ function SeancesSurSemaines({ cible, annee, t, nb, profs = [], locaux = [], onFe
 function Volet({ cible, titre, sous, onFermer, pied, children }) {
   if (!cible) return null;
   return createPortal(
-    <div className="carte flex flex-col overflow-hidden" style={{ maxHeight: 'calc(100vh - var(--barre-h, 64px) - 24px)' }}>
-      <div className="px-4 py-3 text-white flex items-start gap-3" style={{ background: 'var(--c-principal)' }}>
-        <div className="flex-1 min-w-0"><div className="font-semibold truncate">{titre}</div>{sous && <div className="text-second opacity-85">{sous}</div>}</div>
-        <button type="button" aria-label="Fermer" className="opacity-85 hover:opacity-100 text-lg leading-none" onClick={onFermer}>×</button>
+    <div className="flex flex-col sticky" style={{ top: 'calc(var(--barre-h, 64px) + 8px)', maxHeight: 'calc(100vh - var(--barre-h, 64px) - 24px)' }}>
+      <div className="tab-entete h-9 px-3 flex items-center gap-2 flex-none">
+        <b className="flex-1 min-w-0 truncate text-[color:var(--c-principal,_#1B2B4B)]" title={titre}>{titre}</b>
+        <button type="button" aria-label="Fermer" className="text-slate-500 hover:text-slate-800 text-lg leading-none px-1" onClick={onFermer}>×</button>
       </div>
-      <div className="flex-1 min-h-0 overflow-auto px-4 py-3">{children}</div>
-      {pied && <div className="border-t px-4 py-3 flex items-center gap-2 flex-wrap" style={{ borderColor: 'var(--c-filet)' }}>{pied}</div>}
+      <div className="flex-1 min-h-0 overflow-auto px-3 py-3 space-y-3">
+        {sous && <div className="text-second text-slate-500">{sous}</div>}
+        {children}
+      </div>
+      {pied && <div className="border-t px-3 py-2.5 flex items-center gap-2 flex-wrap flex-none" style={{ borderColor: 'var(--c-filet)' }}>{pied}</div>}
     </div>, cible);
 }
