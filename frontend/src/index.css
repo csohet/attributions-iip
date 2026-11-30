@@ -2080,3 +2080,13 @@ textarea.controle { height: auto; min-height: 4.5rem; white-space: pre-wrap; lin
 .focus-voile { opacity: .32; filter: grayscale(1); transition: opacity .2s ease, filter .2s ease; }
 .focus-voile:hover { opacity: .6; }
 @media (prefers-reduced-motion: reduce) { .focus-voile { transition: none; } }
+
+/* LE CHAMP DISCRET (3.5.835, Charles : « très lourd » ; maquette B du volet d'une UE) : un champ qui se lit comme du texte — ni cadre ni
+   fond — et ne montre son cadre qu'au survol ou au clic. Pour les tableaux de saisie denses (Préparer l'année). */
+.champ-discret { border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 2px 6px; min-height: 0; height: auto;
+  font: inherit; color: inherit; -webkit-appearance: none; appearance: none; box-shadow: none; width: 100%; }
+.champ-discret:hover { border-color: var(--c-filet, #D8DCE4); background: #fff; }
+.champ-discret:focus { border-color: var(--c-principal, #16406A); background: #fff; outline: none; }
+select.champ-discret { cursor: pointer; padding-right: 6px; }
+input.champ-discret[type=number] { -moz-appearance: textfield; text-align: right; }
+input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

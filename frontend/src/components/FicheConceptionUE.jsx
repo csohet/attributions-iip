@@ -145,7 +145,12 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
   useEffect(() => { if (vue === 'verre') chargerLabo(); }, [section, ueNum, annee, vue]); // eslint-disable-line
 
   const ONGLETS = [['verre', 'La structure'], ['detail', 'Les activités'], ['evaluation', 'L’évaluation']];
-  const onglets = (
+  const onglets = integre ? (
+    <div className="flex items-center gap-1.5">
+      {ONGLETS.map(([k, l]) => (
+        <button key={k} type="button" onClick={() => { setVue(k); if (k !== 'verre') charger(); }}
+          className="text-second px-2.5 py-1 rounded-full" style={vue === k ? { background: 'var(--c-principal)', color: '#fff' } : { color: 'rgb(var(--gris-500, 91 107 128))' }}>{l.replace(/^(La |Les |L’)/, '')}</button>))}
+    </div>) : (
     <div className="flex items-center gap-4 border-b" style={{ borderColor: 'var(--c-filet)' }}>
       {ONGLETS.map(([k, l]) => (
         <button key={k} type="button" onClick={() => { setVue(k); if (k !== 'verre') charger(); }}
@@ -188,81 +193,74 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
           </div>);
       })()}
 
-      {vue === 'detail' && (<>
-        {sousDossier.length > 0 && <div className="bloc-etat px-3 py-2" data-etat="corriger">Sous le dossier : {sousDossier.map(c => `${c.cours_code} (${nf(recuDossier(c))} / ${c.dp} p.)`).join(', ')} — l’étudiant doit recevoir au moins les périodes du dossier, hors autonomie et seconde session.</div>}
-        {cours.map(c => {
-          const r = recuDossier(c), ok = !c.dp || r + 0.01 >= c.dp;
-          return (
-            <section key={c.cours_code} className="carte">
-              <EnteteCarte titre={`${c.cours_code} — ${c.nom}`} sous={`Dossier : ${c.dp} p.${c.ct_pp ? ` · ${c.ct_pp}` : ''}${c.stage ? ' · stage' : ''}`}>
-                <span className="pastille-etat" data-etat={ok ? 'reussi' : 'corriger'} title="Ce que reçoit un étudiant au titre du dossier (hors autonomie et seconde session)">
-                  {ok ? <IconCheck size={12} className="inline -mt-0.5" /> : <IconAlertTriangle size={12} className="inline -mt-0.5" />} {nf(r)} / {c.dp} p.</span>
-                {autonomieDe(c) > 0 && <span className="pastille-etat" data-etat="neutre">+ {nf(autonomieDe(c))} p. d’autonomie</span>}
-              </EnteteCarte>
-              <div className="p-4 space-y-3">
-                <label className="flex items-center gap-2 text-second text-slate-600 w-fit" title="Le plus grand groupe pour ce cours (vide : pas de plafond propre)">Plafond du cours
-                  <input className="controle !h-8 w-20 text-right" type="number" min="1" key={`pl${c.plafond}`} defaultValue={c.plafond || ''} placeholder="—"
-                    onBlur={e => poserPlafond(c, e.target.value)} /></label>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm" data-numeros="non">
-                    <thead><tr className="tab-entete">
-                      <th className="cellule px-2 text-left">Activité</th><th className="cellule px-2 text-left">Nature</th>
-                      <th className="cellule px-2 text-right" title="Ce que reçoit un étudiant (un groupe)">Périodes</th>
-                      <th className="cellule px-2 text-left" title="Prise dans les périodes du cours, ou sur l’autonomie de l’UE">Sur l’autonomie</th>
-                      <th className="cellule px-2 text-left">Local</th><th className="cellule px-2 text-right" title="Plafond de l’activité">Max.</th>
-                      {(d.materiels || []).length > 0 && <th className="cellule px-2 text-left">Matériel</th>}
-                      <th className="cellule px-2" /></tr></thead>
-                    <tbody>
-                      {c.activites.map((a, i) => (
-                        <tr key={i} className="ligne-maison">
-                          <td className="cellule px-2"><select className="controle !h-8 w-full min-w-[12rem]" value={a.activite_id || ''}
-                            onChange={e => { const t = d.types_activite.find(x => x.id === Number(e.target.value)); changerAct(c.cours_code, i, { activite_id: t?.id || null, libelle: t?.libelle || '' }); }}>
-                            <option value="">— choisir —</option>
-                            {d.types_activite.map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}</select></td>
-                          <td className="cellule px-2"><select className="controle !h-8" value={a.nature} onChange={e => changerAct(c.cours_code, i, { nature: e.target.value })}>
-                            {NATURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
-                          <td className="cellule px-2 text-right"><input className="controle !h-8 w-20 text-right" type="number" min="0" step="0.5" value={a.periodes_groupe}
-                            onChange={e => changerAct(c.cours_code, i, { periodes_groupe: e.target.value })} /></td>
-                          <td className="cellule px-2"><div className="flex items-center gap-2">
-                            <Interrupteur actif={!!a.autonomie} onClick={() => changerAct(c.cours_code, i, { autonomie: !a.autonomie })}
-                              titre={a.autonomie ? 'Prise sur l’autonomie de l’UE' : 'Dans les périodes du cours'} />
-                            <span className="text-second text-slate-500 whitespace-nowrap">{a.autonomie ? 'autonomie' : 'dans le cours'}</span></div></td>
-                          <td className="cellule px-2"><select className="controle !h-8 w-full min-w-[10rem]" value={a.type_local_id || ''}
-                            onChange={e => choisirLocal(c.cours_code, i, e.target.value)}>
-                            <option value="">— à choisir —</option>
-                            {d.types_local.map(t => <option key={t.id} value={t.id}>{t.libelle}{t.capacite ? ` · ${t.capacite} pl.` : ''}</option>)}
-                            {registreLibre().length > 0 && <optgroup label="Autres locaux de l’école">
-                              {registreLibre().map(r => <option key={r.type} value={`reg:${r.type}`}>{r.type}{r.max ? ` · ${r.max} pl.` : ''}</option>)}</optgroup>}</select></td>
-                          <td className="cellule px-2 text-right"><input className="controle !h-8 w-16 text-right" type="number" min="1" value={a.max_groupe || ''} placeholder={c.plafond ? String(c.plafond) : '—'}
-                            onChange={e => changerAct(c.cours_code, i, { max_groupe: e.target.value ? Number(e.target.value) : null })} /></td>
-                          {(d.materiels || []).length > 0 && <td className="cellule px-2">
-                            <div className="flex flex-wrap gap-x-3 gap-y-0.5" title={a.id ? '' : 'Enregistrez d’abord cette activité'}>
-                              {d.materiels.map(m => <label key={m.id} className="inline-flex items-center gap-1 text-second whitespace-nowrap">
-                                <input type="checkbox" disabled={!a.id} checked={(a.materiels || []).includes(m.id)} onChange={() => basculerMateriel(c, i, m.id)} />{m.libelle}</label>)}
-                            </div></td>}
-                          <td className="cellule px-2 text-right">{c.activites.length > 1 && <button className="text-slate-400 hover:text-red-700" title="Retirer cette activité"
-                            onClick={() => changer(c.cours_code, x => ({ ...x, activites: x.activites.filter((_, j) => j !== i) }))}><IconTrash size={14} /></button>}</td>
-                        </tr>))}
-                    </tbody>
-                  </table>
-                </div>
-                <select className="controle !h-8 text-second" value="" aria-label="Ajouter une activité"
-                  onChange={e => { if (e.target.value) ajouter(c.cours_code, e.target.value); }}>
-                  <option value="">+ Ajouter…</option>
-                  <option value="enseignement">Un module (couper le cours)</option>
-                  <option value="autonomie">Une activité sur l’autonomie</option>
-                  <option value="remediation">Une remédiation</option>
-                  <option value="evaluation">Une évaluation (3 p.)</option>
-                  <option value="seconde_session">La seconde session</option>
-                </select>
-              </div>
-            </section>);
-        })}
-        <div className="flex items-center gap-3">
-          <span className="text-second text-slate-500 min-w-0">{modifies.size ? `${modifies.size} cours modifié(s), pas encore enregistré(s).` : 'Tout est enregistré.'}</span>
-          {modifies.size > 0 && <button className="bouton bouton-fort ml-auto" disabled={occupe} onClick={enregistrer}><IconDeviceFloppy size={14} /> Enregistrer</button>}
-        </div>
-      </>)}
+      {vue === 'detail' && (() => {
+        /* UN TABLEAU SOBRE (3.5.835, maquette B validée) : un seul en-tête de colonnes pour toute l'UE, chaque cours en intertitre ;
+           les cellules se lisent comme du texte et deviennent un champ au survol ou au clic (`.champ-discret`). */
+        const COLS = `minmax(0,1.6fr) 8.5rem 4.5rem 7.5rem minmax(0,1fr) 4.5rem ${(d.materiels || []).length ? 'minmax(0,1fr) ' : ''}2rem`;
+        return (
+          <div className="text-sm">
+            <div className="grid gap-2 px-1 py-1.5 text-mention uppercase tracking-wide text-slate-400 border-b" style={{ gridTemplateColumns: COLS, borderColor: 'var(--c-filet)' }}>
+              <span>Activité</span><span>Nature</span><span className="text-right">Pér.</span><span>Autonomie</span><span>Local</span><span className="text-right" title="Plafond de l’activité">Max.</span>
+              {(d.materiels || []).length > 0 && <span>Matériel</span>}<span />
+            </div>
+            {cours.map(c => {
+              const r = recuDossier(c), ok = !c.dp || r + 0.01 >= c.dp;
+              return (
+                <div key={c.cours_code} className="pt-2">
+                  <div className="flex items-baseline gap-2 flex-wrap px-1 pb-1">
+                    <b>{c.cours_code} {c.nom}</b>
+                    <span className="text-second text-slate-400">{c.dp} p. du dossier{c.ct_pp ? ` · ${c.ct_pp}` : ''}{c.stage ? ' · stage' : ''}</span>
+                    <span className="text-second" style={{ color: ok ? 'var(--c-reussi)' : 'var(--c-refuse)' }} title="Ce que reçoit l’étudiant au titre du dossier (hors autonomie et seconde session)">{ok ? '✓' : '⚠'} {nf(r)}/{c.dp}</span>
+                    {autonomieDe(c) > 0 && <span className="text-second text-slate-500">+ {nf(autonomieDe(c))} p. d’autonomie</span>}
+                  </div>
+                  {c.activites.map((a, i) => (
+                    <div key={i} className="grid gap-2 items-center px-1 py-0.5 border-b" style={{ gridTemplateColumns: COLS, borderColor: 'var(--c-filet-pale, #F0F2F5)' }}>
+                      <select className="champ-discret" value={a.activite_id || ''} aria-label="Activité"
+                        onChange={e => { const t = d.types_activite.find(x => x.id === Number(e.target.value)); changerAct(c.cours_code, i, { activite_id: t?.id || null, libelle: t?.libelle || '' }); }}>
+                        <option value="">— choisir —</option>
+                        {d.types_activite.map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}</select>
+                      <select className="champ-discret text-slate-600" value={a.nature} aria-label="Nature" onChange={e => changerAct(c.cours_code, i, { nature: e.target.value })}>
+                        {NATURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                      <input className="champ-discret tabular-nums" type="number" min="0" step="0.5" value={a.periodes_groupe} aria-label="Périodes"
+                        onChange={e => changerAct(c.cours_code, i, { periodes_groupe: e.target.value })} />
+                      <button type="button" className="text-left text-second px-1.5" style={{ color: a.autonomie ? 'var(--c-principal)' : 'rgb(var(--gris-400, 138 151 168))', fontWeight: a.autonomie ? 600 : 400 }}
+                        title="Prise dans les périodes du cours, ou sur l’autonomie de l’UE" onClick={() => changerAct(c.cours_code, i, { autonomie: !a.autonomie })}>{a.autonomie ? 'sur l’autonomie' : 'non'}</button>
+                      <select className="champ-discret" value={a.type_local_id || ''} aria-label="Local" style={!a.type_local_id ? { color: 'var(--c-attente)' } : undefined}
+                        onChange={e => choisirLocal(c.cours_code, i, e.target.value)}>
+                        <option value="">à choisir</option>
+                        {d.types_local.map(t => <option key={t.id} value={t.id}>{t.libelle}{t.capacite ? ` · ${t.capacite} pl.` : ''}</option>)}
+                        {registreLibre().length > 0 && <optgroup label="Autres locaux de l’école">
+                          {registreLibre().map(r2 => <option key={r2.type} value={`reg:${r2.type}`}>{r2.type}{r2.max ? ` · ${r2.max} pl.` : ''}</option>)}</optgroup>}</select>
+                      <input className="champ-discret tabular-nums" type="number" min="1" value={a.max_groupe || ''} placeholder={c.plafond ? String(c.plafond) : '—'} aria-label="Plafond de l’activité"
+                        onChange={e => changerAct(c.cours_code, i, { max_groupe: e.target.value ? Number(e.target.value) : null })} />
+                      {(d.materiels || []).length > 0 && <div className="flex flex-wrap gap-x-2 text-second" title={a.id ? '' : 'Enregistrez d’abord cette activité'}>
+                        {d.materiels.map(m => <label key={m.id} className="inline-flex items-center gap-1 whitespace-nowrap">
+                          <input type="checkbox" disabled={!a.id} checked={(a.materiels || []).includes(m.id)} onChange={() => basculerMateriel(c, i, m.id)} />{m.libelle}</label>)}</div>}
+                      <span className="text-right">{c.activites.length > 1 && <button className="text-slate-300 hover:text-red-700" title="Retirer cette activité"
+                        onClick={() => changer(c.cours_code, x => ({ ...x, activites: x.activites.filter((_, j) => j !== i) }))}><IconTrash size={13} /></button>}</span>
+                    </div>))}
+                  <div className="flex items-center gap-3 px-1 py-1.5 text-second">
+                    <select className="champ-discret !w-auto text-iip-blue" value="" aria-label="Ajouter une activité"
+                      onChange={e => { if (e.target.value) ajouter(c.cours_code, e.target.value); }}>
+                      <option value="">+ activité</option>
+                      <option value="enseignement">Un module (couper le cours)</option>
+                      <option value="autonomie">Une activité sur l’autonomie</option>
+                      <option value="remediation">Une remédiation</option>
+                      <option value="evaluation">Une évaluation (3 p.)</option>
+                      <option value="seconde_session">La seconde session</option>
+                    </select>
+                    <span className="text-slate-400">· plafond du cours</span>
+                    <input className="champ-discret !w-16 tabular-nums" type="number" min="1" key={`pl${c.plafond}`} defaultValue={c.plafond || ''} placeholder="—"
+                      aria-label="Plafond du cours" onBlur={e => poserPlafond(c, e.target.value)} />
+                  </div>
+                </div>);
+            })}
+            <div className="flex items-center gap-3 pt-2">
+              <span className="text-second text-slate-500 min-w-0">{modifies.size ? `${modifies.size} cours modifié(s), pas encore enregistré(s).` : 'Tout est enregistré.'}</span>
+              {modifies.size > 0 && <button className="bouton bouton-fort ml-auto" disabled={occupe} onClick={enregistrer}><IconDeviceFloppy size={14} /> Enregistrer</button>}
+            </div>
+          </div>);
+      })()}
     </div>);
 
   if (integre) return corps;

@@ -359,11 +359,11 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                   <span className="text-second text-slate-500 flex-none">{u.bloc}{u.quad ? ` · Q${String(u.quad).replace(/^Q/i, '')}` : ''} · {u.cours.length} cours</span>
                   <span className="flex-none"><BadgeAutonomie placee={auto} porte={u.autonomie_ue || 0} /></span>
                   <span className="pastille-etat flex-none" data-etat={eDue}>{mDue}</span>
-                  <span className="pastille-etat flex-none" data-etat={pret ? 'reussi' : 'surveiller'} title={points.join('\n')}>{pret ? 'prête' : `${points.length || 1} point(s) à revoir`}</span>
+                  {pret ? <span className="pastille-etat flex-none" data-etat="reussi">prête</span>
+                    : points.filter(p => !/autonomie/.test(p)).map(p => <span key={p} className="pastille-etat flex-none" data-etat="surveiller">{p}</span>)}
                 </button>
                 {ouverte && (
-                  <div className="px-4 pb-4 pl-11 space-y-3">
-                    {points.length > 0 && <ul className="text-second space-y-0.5">{points.map(p => <li key={p} style={{ color: 'var(--c-attente)' }}>• {p}</li>)}</ul>}
+                  <div className="px-4 pb-3 pl-11 space-y-2">
                     <FicheConceptionUE integre annee={annee} section={section} ueNum={u.ue_num} vueInitiale="detail" onChange={charger} />
                   </div>)}
               </div>);
