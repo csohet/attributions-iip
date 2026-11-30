@@ -1079,9 +1079,19 @@ function blocsFermes(annee, section) {
 }
 
 function lireSimulateur(annee, section) {
-  const types = db.prepare('SELECT id, libelle, capacite, ordre FROM simu_type_local WHERE section = ? ORDER BY ordre, id').all(section);
   const registre = db.prepare(`SELECT type, COUNT(*) n, MAX(places) max, MIN(places) min FROM local
-    WHERE COALESCE(actif, 1) = 1 AND type IS NOT NULL AND TRIM(type) <> '' GROUP BY type ORDER BY max DESC`).all();
+    WHERE COALESCE(actif, 1) = 1 AND COALESCE(externe, 0) = 0 AND type IS NOT NULL AND TRIM(type) <> '' GROUP BY type ORDER BY max DESC`).all();
+  /* LES LOCAUX VIENNENT DU REGISTRE DE L'ÉCOLE (3.5.813, Charles : « tu ne vas pas dans la DB chercher » — la liste d'une activité
+     n'offrait que « sans local fixé ») : une section qui n'a encore aucun type reçoit ceux du registre (Organisation → Locaux), à
+     la capacité du plus grand local du type ; un type de la section sans capacité prend celle du registre. */
+  let types = db.prepare('SELECT id, libelle, capacite, ordre FROM simu_type_local WHERE section = ? ORDER BY ordre, id').all(section);
+  if (!types.length && registre.length) {
+    const ins = db.prepare('INSERT INTO simu_type_local (section, libelle, capacite, ordre) VALUES (?,?,?,?)');
+    db.transaction(() => registre.forEach((r, i) => ins.run(section, r.type, Number(r.max) || 0, i)))();
+    types = db.prepare('SELECT id, libelle, capacite, ordre FROM simu_type_local WHERE section = ? ORDER BY ordre, id').all(section);
+  }
+  const maxRegistre = new Map(registre.map(r => [String(r.type).trim().toLowerCase(), Number(r.max) || 0]));
+  types = types.map(t => ({ ...t, capacite: Number(t.capacite) || maxRegistre.get(String(t.libelle || '').trim().toLowerCase()) || 0 }));
   const eff = {};
   for (const e of db.prepare('SELECT cle, n FROM simu_effectif WHERE annee_scolaire = ? AND section = ?').all(annee, section)) eff[e.cle] = e.n;
   const plac = placementsSection(section, annee);
