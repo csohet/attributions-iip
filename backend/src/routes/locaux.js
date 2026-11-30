@@ -23,6 +23,22 @@ try {
   const cols2 = db.prepare('PRAGMA table_info(local)').all().map(c => c.name);
   if (cols2.length && !cols2.includes('externe')) db.exec('ALTER TABLE local ADD COLUMN externe INTEGER NOT NULL DEFAULT 0');
   if (cols2.length && !cols2.includes('adresse')) db.exec('ALTER TABLE local ADD COLUMN adresse TEXT');
+  /* LE LIEN QUI BLOQUAIT TOUT (3.5.812, Charles en production : « foreign key mismatch — cours_local referencing local ») :
+     `cours_local` déclare REFERENCES local(id), et l'ancienne table `local` de la production n'a pas d'`id` (son rowid tient lieu
+     d'identifiant). SQLite refusait alors TOUTE modification d'un local. On recrée `cours_local` sans ce lien, en gardant ses
+     lignes. */
+  const sqlCL = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'cours_local'").get()?.sql || '';
+  const colsLocal = db.prepare('PRAGMA table_info(local)').all().map(c => c.name);
+  if (/REFERENCES\s+local\s*\(\s*id\s*\)/i.test(sqlCL) && !colsLocal.includes('id')) {
+    db.exec(`BEGIN;
+      CREATE TABLE cours_local_n (cours_code TEXT NOT NULL, annee_scolaire TEXT NOT NULL, section TEXT, local_id INTEGER NOT NULL,
+        PRIMARY KEY (cours_code, annee_scolaire, section, local_id));
+      INSERT INTO cours_local_n SELECT cours_code, annee_scolaire, section, local_id FROM cours_local;
+      DROP TABLE cours_local;
+      ALTER TABLE cours_local_n RENAME TO cours_local;
+      COMMIT;`);
+    console.log('[locaux] cours_local recréée sans lien vers local(id)');
+  }
 } catch (e) { console.error('[locaux] migration :', e.message); }
 
 // GET /locaux — liste de tous les locaux
