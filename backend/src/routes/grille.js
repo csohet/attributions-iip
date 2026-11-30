@@ -1095,12 +1095,14 @@ r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'c
   const ues = (Array.isArray(b.ue_nums) ? b.ue_nums : [b.ue_num]).map(Number).filter(Boolean);
   if (!section || !ues.length) return res.status(400).json({ error: 'section et unité(s) requises' });
   const remplacer = !!b.remplacer, simulation = b.simulation !== false;
+  // LA SOURCE PEUT ÊTRE L'ANNÉE D'AVANT (3.5.840) : on prépare 2027-2028 sur les attributions de 2026-2027.
+  const depuis = /^\d{4}-\d{4}$/.test(String(b.depuis || '')) ? String(b.depuis) : annee;
   const rapport = { a_ecrire: [], deja: [], sans_attribution: [] };
   for (const ueNum of ues) {
     // Chaque organisation se remplit de SES attributions.
     let rien = true;
-    for (const org of organisationsDe(section, ueNum, annee)) {
-      const prop = propositionDepuisAttributions(annee, section, ueNum, org);
+    for (const org of organisationsDe(section, ueNum, depuis)) {
+      const prop = propositionDepuisAttributions(depuis, section, ueNum, org);
       if (!prop.length) continue;
       rien = false;
       const o = organisationDe(annee, section, ueNum, false, org);

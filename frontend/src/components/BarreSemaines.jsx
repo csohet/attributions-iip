@@ -21,7 +21,7 @@ export function semainesDeLAnnee(calendrier) {
     const lundi = plus(lundi0, i * 7);
     const s = parLundi.get(lundi);
     const t = String(s?.type || '');
-    const type = !s ? (lundi > dernier ? 'ete' : 'conge') : t === 'cours' ? 'cours' : /exam/.test(t) ? 'examens' : 'conge';
+    const type = !s ? (lundi > dernier ? 'ete' : 'conge') : t === 'cours' ? 'cours' : /exam|^ev\d/.test(t) ? 'examens' : 'conge';   // « ev1 », « ev2 » : les semaines d'examens du calendrier (3.5.840)
     return { n: i + 1, lundi, type, label: s?.label || '' };
   });
 }
