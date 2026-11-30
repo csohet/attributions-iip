@@ -528,19 +528,23 @@ export function brouillons(e) {
     `UE ${e.ue_num} — ${epreuveNom(e)} · ${ses(e)} ${e.annee || ''}`, `Professeur(s) : ${e.professeurs || '—'}`, `Réf. ${ref}`].join('\n');
   let qr = '';
   try { qr = qrSvg(texte); } catch { /* */ }
-  return `<div style="display:flex;flex-direction:column;height:240mm">
-    <h2 style="margin:0 0 2mm">Brouillon</h2>
-    <table class="cartouche" style="width:100%">
-      <tr><th>Épreuve</th><td>UE ${e.ue_num} — ${esc(epreuveNom(e))} · ${ses(e)}</td></tr>
-      <tr><th>Date et horaire</th><td>${esc(court(e.date))} · ${esc(horaire(e))}${e.local ? ` · ${esc(e.local)}` : ''}</td></tr>
-      <tr><th>Professeur(s)</th><td>${esc(e.professeurs || '')}</td></tr>
-    </table>
-    <table class="identite" style="width:100%"><tr><th>Nom et prénom</th><td style="width:55%">&nbsp;</td><th>Matricule</th><td>&nbsp;</td></tr></table>
-    <div style="flex:1;margin-top:2mm;border:0.2mm solid #D8DCE4;border-radius:1.5mm;background-image:repeating-linear-gradient(to bottom, transparent 0, transparent 7.5mm, #EEF1F5 7.5mm, #EEF1F5 7.8mm)"></div>
-    <div style="display:flex;gap:4mm;align-items:center;margin-top:2mm">
-      <div style="flex:1;min-width:0;font-size:7.5pt;color:#555">Le brouillon n’est pas corrigé. Il se remet avec la copie, à la fin de l’épreuve.<br>Réf. ${esc(ref)}</div>
-      ${qr ? `<div style="width:22mm;height:22mm;flex:none">${qr}</div>` : ''}
+  /* 3.5.800 (Charles : « il manque des lignes » ; « la marge entre bordure et texte » ; « le QR en haut pour gagner de la place ») :
+     de VRAIES lignes (un dégradé répété se perd à l'impression), une marge intérieure partout, le QR en tête. */
+  const lignes = Array.from({ length: 20 }, () => '<div class="br-ligne"></div>').join('');
+  return `<div class="br">
+    <div class="br-tete">
+      <div class="br-info">
+        <table class="br-table">
+          <tr><th>Épreuve</th><td>UE ${e.ue_num} — ${esc(epreuveNom(e))} · ${ses(e)}</td></tr>
+          <tr><th>Date et horaire</th><td>${esc(court(e.date))} · ${esc(horaire(e))}${e.local ? ` · ${esc(e.local)}` : ''}</td></tr>
+          <tr><th>Professeur(s)</th><td>${esc(e.professeurs || '')}</td></tr>
+        </table>
+      </div>
+      ${qr ? `<div class="br-qr"><div class="br-qr-img">${qr}</div><div class="br-ref">${esc(ref)}</div></div>` : ''}
     </div>
+    <div class="br-nom"><span>Nom et prénom</span><span class="br-blanc"></span><span>Matricule</span><span class="br-blanc br-court"></span></div>
+    <div class="br-feuille">${lignes}</div>
+    <div class="br-mention">Le brouillon n’est pas corrigé. Il se remet avec la copie, à la fin de l’épreuve.</div>
   </div>`;
 }
 
@@ -595,6 +599,26 @@ export const STYLES_EXAMENS = `
   .etiquettes { display: flex; gap: 6mm; } .etiquette { flex: 1; border: 0.4mm solid #16406A; border-radius: 1.5mm; padding: 3mm; }
   .et-ligne { display: flex; flex-direction: column; margin-bottom: 1.5mm; } .et-ligne span { font-size: 7pt; color: #777; text-transform: uppercase; letter-spacing: 0.4pt; } .et-ligne b { font-size: 10pt; }
   section.piece { break-inside: auto; }
+  table.cartouche th, table.cartouche td, table.identite th, table.identite td { padding: 1.5mm 3mm; }
+  .br-tete { display: flex; gap: 5mm; align-items: flex-start; }
+  .br-info { flex: 1; min-width: 0; }
+  .br-titre { font-size: 14pt; font-weight: 600; color: #16406A; border-left: 1mm solid #2C7DB8; padding-left: 3mm; margin-bottom: 2.5mm; }
+  .br-table { width: 100%; border-collapse: collapse; border: 0.25mm solid #D5DCE6; border-radius: 1.5mm; }
+  .br-table th { width: 32mm; text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .03em; color: #16406A;
+    background: #F2F5F9; padding: 1.6mm 3mm; border-bottom: 0.2mm solid #E1E6EE; vertical-align: top; }
+  .br-table td { font-size: 9.5pt; color: #16406A; padding: 1.6mm 3mm; border-bottom: 0.2mm solid #E1E6EE; }
+  .br-table tr:last-child th, .br-table tr:last-child td { border-bottom: none; }
+  .br-qr { width: 26mm; flex: none; text-align: center; }
+  .br-qr-img { width: 26mm; height: 26mm; }
+  .br-ref { font-size: 6.5pt; color: #666; margin-top: 0.8mm; word-break: break-all; }
+  .br-nom { display: flex; align-items: flex-end; gap: 3mm; margin: 4mm 0 3mm; padding: 2.5mm 3.5mm; border: 0.25mm solid #D5DCE6; border-radius: 1.5mm;
+    font-size: 8pt; color: #16406A; text-transform: uppercase; letter-spacing: .03em; }
+  .br-blanc { flex: 1; border-bottom: 0.2mm dotted #8A96A8; height: 4mm; }
+  .br-court { flex: 0 0 35mm; }
+  .br-feuille { border: 0.25mm solid #D5DCE6; border-radius: 1.5mm; padding: 0 4mm; }
+  .br-ligne { height: 7.6mm; border-bottom: 0.2mm solid #D3DAE4; }
+  .br-ligne:last-child { border-bottom: none; }
+  .br-mention { font-size: 7.5pt; color: #555; margin-top: 2mm; }
   .etab { font-size: 9pt; font-weight: bold; color: #16406A; letter-spacing: 0.5pt; text-transform: uppercase; border-bottom: 0.3mm solid #C9A84C; padding-bottom: 1.5mm; margin-bottom: 3mm; }
 `;
 
