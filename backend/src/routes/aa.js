@@ -156,14 +156,26 @@ export function acquisDuDossier(ueNum) {
   if (!dp) return null;
   const m = String(dp).match(/##\s*Acquis d.apprentissage\s*\n([\s\S]*?)(?=\n##\s|$)/i);
   if (!m) return null;
-  const out = [];
+  const items = [];
   for (const brute of m[1].split('\n')) {
     const x = /^(\s*)[-•–]\s+(.*)$/.exec(brute);
-    if (!x) continue;
-    const niveau = Math.floor(x[1].replace(/\t/g, '  ').length / 2), texte = x[2].trim();
-    if (!texte) continue;
-    if (niveau === 0) out.push({ description: minusculeInitiale(texte) });
-    else if (out.length) out[out.length - 1].description += `\n${'  '.repeat(niveau - 1)}– ${minusculeInitiale(texte)}`;
+    if (x && x[2].trim()) items.push({ niveau: Math.floor(x[1].replace(/\t/g, '  ').length / 2), texte: minusculeInitiale(x[2].trim()) });
+  }
+  if (!items.length) return null;
+  /* Un dossier PLAT (aucun retrait) : un acquis qui finit par « : » est suivi de ses sous-points (ceux qui finissent par « , » ou
+     « : », plus celui qui ferme par « ; » ou « . ») ; un acquis qui finit par « , » (une condition) porte tous ceux qui suivent. */
+  if (!items.some(i => i.niveau > 0)) {
+    let mode = null;
+    for (const i of items) {
+      if (mode === 'deux-points') { i.niveau = 1; if (!/[,:]\s*$/.test(i.texte)) mode = null; continue; }
+      if (mode === 'virgule') { i.niveau = 1; continue; }
+      if (/:\s*$/.test(i.texte)) mode = 'deux-points'; else if (/,\s*$/.test(i.texte)) mode = 'virgule';
+    }
+  }
+  const out = [];
+  for (const i of items) {
+    if (i.niveau === 0) out.push({ description: i.texte });
+    else if (out.length) out[out.length - 1].description += `\n${'  '.repeat(i.niveau - 1)}– ${i.texte}`;
   }
   return out;
 }
