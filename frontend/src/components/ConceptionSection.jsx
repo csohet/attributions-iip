@@ -35,7 +35,7 @@ function EnteteVertical({ titre, sous, compte }) {
   return (
     <Th align="centre" className="!px-1 align-bottom w-9">
       <div className="flex flex-col items-center gap-1 pb-1">
-        <span className="whitespace-nowrap" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', maxHeight: '10rem' }} title={titre}>
+        <span className="whitespace-nowrap" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }} title={titre}>
           {titre}{sous ? <span className="text-slate-400"> · {sous}</span> : null}
         </span>
         <span className="text-mention text-slate-400 tabular-nums" title="Activités cochées">{compte}</span>
