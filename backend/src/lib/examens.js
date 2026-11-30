@@ -20,6 +20,7 @@ import { aLaSectionEnPlus } from './sectionsEtudiant.js';
 import { sansDispenses } from './cep.js';
 import { qrSvg } from './authentique.js';
 import { logoCourant } from './identite.js';
+import { lignesCalendrier, tableCalendrier, STYLES_CALENDRIER } from './calendrierExamens.js';
 
 export function migrerExamens(dbx = db) {
   dbx.exec(`CREATE TABLE IF NOT EXISTS epreuve_detail (
@@ -178,7 +179,7 @@ export const PIECES = [
      examens ; comme pour les AR, un QR en bas de page — le jour, l'examen, les professeurs — en plus de l'en-tête » ; 3.5.799 :
      « une feuille de brouillon que je pourrais photocopier, par cours »). UNE feuille par épreuve, sans numéro, à photocopier. */
   { id: 'brouillons', libelle: 'Feuille de brouillon de l’épreuve (à photocopier)', aide: 'Une feuille par épreuve : en-tête de l’épreuve (date, horaire, local, professeurs) et QR au pied ; l’étudiant écrit son nom. À photocopier.' },
-  { id: 'recap', libelle: 'Calendrier récapitulatif (une ligne par épreuve)' },
+  { id: 'recap', libelle: 'Calendrier des examens (S1, D1, VC1, S2, D2, VC2)' },
   // QUI A BESOIN DE QUOI (3.5.722, Charles : « intégrer les AR dans les consignes d'examen ; une liste de qui a besoin de quoi »).
   { id: 'besoins', libelle: 'Aménagements raisonnables : qui a besoin de quoi', aide: 'Pour le secrétariat : toutes les épreuves choisies, par date, chaque étudiant avec ses mesures et ce qu’il faut préparer, et le total par besoin.' },
   // AUX VALVES (3.5.709, AEVALIOTIS Mati : « le récapitulatif des horaires d'examens avec les locaux, à afficher pour les étudiants »).
@@ -494,11 +495,12 @@ function besoins(liste) {
     <p class="mention">N° = le numéro de l’étudiant au registre de l’épreuve. Seules les mesures accordées figurent ici (secret professionnel) : document interne au secrétariat.</p>`;
 }
 
+/* LE CALENDRIER RÉCAPITULATIF = LE CALENDRIER DES EXAMENS (3.5.812, Charles : « un commun et identique ») : la table de
+   lib/calendrierExamens.js, pour les épreuves choisies. */
 function recap(liste) {
-  return `<h2>Calendrier des épreuves</h2>
-    <table class="grille"><thead><tr><th>Date</th><th>Horaire</th><th>Local</th><th>UE</th><th>Épreuve</th><th>Professeur(s)</th><th>Surveillant(s)</th><th class="c">Étud.</th><th class="c">AR</th><th class="c">Copies</th></tr></thead>
-    <tbody>${liste.map(e => `<tr><td>${esc(court(e.date))}</td><td>${esc(horaire(e))}</td><td>${esc(e.local || '')}</td><td>${e.ue_num}</td><td>${esc(epreuveNom(e))}${e.type === 'oral' ? ' (oral)' : ''}</td>
-      <td>${esc(e.professeurs)}</td><td>${esc(e.surveillants)}</td><td class="c">${e.etudiants.length}</td><td class="c">${e.ar.length || ''}</td><td class="c">${e.etudiants.length + Number(e.copies_reserve || 0)}</td></tr>`).join('')}</tbody></table>`;
+  if (!liste.length) return '';
+  const annee = liste[0].annee;
+  return `<h2>Calendrier des examens</h2>${tableCalendrier(lignesCalendrier({ annee, cles: liste.map(e => e.cle) }))}`;
 }
 
 /* L'AFFICHE AUX VALVES : une page par section, les épreuves jour par jour, en grand — ce qu'un étudiant cherche devant le panneau. */
@@ -552,7 +554,7 @@ export function brouillons(e) {
 }
 
 const COMPOSE = { fiche, registre, plan, ar: listeAR, incident, archivage, garde, brouillon, brouillons };
-export const STYLES_EXAMENS = `
+export const STYLES_EXAMENS = STYLES_CALENDRIER + `
   .cartouche { border: 0.25mm solid #D5DCE6; border-radius: 2.2mm; overflow: hidden; margin: 1mm 0 4mm; break-inside: avoid; }
   .cv-quand { display: flex; flex-wrap: wrap; gap: 1mm 5mm; align-items: baseline; background: #16406A; color: #fff; padding: 2.5mm 5mm; }
   .cv-jour { font-size: 11pt; font-weight: 600; } .cv-h { font-size: 10.5pt; font-weight: 600; color: #F9D27A; }
