@@ -176,6 +176,12 @@ db.exec(`CREATE TABLE IF NOT EXISTS ar_geste (id INTEGER PRIMARY KEY AUTOINCREME
   cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN ar TEXT'); } catch { /* déjà là */ }
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN sante TEXT'); } catch { /* déjà là */ }
+/* LE QUESTIONNAIRE DE FIN D'UE (3.5.830) : Lucie dépose ceux qui sont ouverts (espace_lot.questionnaires). Le portail garde QUI a
+   répondu (qs_participation, pour ne pas répondre deux fois) et, À PART, les réponses sans nom (qs_reponse), que Lucie relève puis
+   que l'on efface. Lucie ne sait jamais qui a répondu quoi. */
+try { db.exec('ALTER TABLE espace_lot ADD COLUMN questionnaires TEXT'); } catch { /* déjà là */ }
+db.exec(`CREATE TABLE IF NOT EXISTS qs_participation (etudiant_id INTEGER NOT NULL, cle TEXT NOT NULL, PRIMARY KEY (etudiant_id, cle));
+  CREATE TABLE IF NOT EXISTS qs_reponse (id INTEGER PRIMARY KEY AUTOINCREMENT, cle TEXT NOT NULL, reponses TEXT NOT NULL, releve_le TEXT);`);
 /* LE CENTRE DE DOCUMENTS (3.5.382, Charles : « un centre de documents : l'étudiant clique sur ce dont il a besoin, Lucie génère avec
    signature et QR »). Le portail ne compose rien et ne garde rien : il note la demande (la liste, ou une pièce), Lucie la relève en moins
    d'une seconde, juge la situation et la limite, compose, et rend la réponse — effacée dès qu'elle est servie. */
@@ -461,7 +467,7 @@ pub.post('/api/portail/session', (req, res) => {
 try { db.exec('ALTER TABLE etudiant ADD COLUMN fonctions TEXT'); } catch { /* déjà là */ }
 const fonctionsDe = id => { try { return JSON.parse(db.prepare('SELECT fonctions FROM etudiant WHERE id = ?').get(id)?.fonctions || '[]'); } catch { return []; } };
 /** L'aperçu de la direction voit TOUT l'espace, fonctions éteintes comprises (3.5.023) ; l'étudiant, ses seules fonctions. */
-const TOUTES = ['documents', 'depot_office', 'resultats', 'reglements', 'messages', 'parcours', 'frais', 'va', 'pae', 'candidats', 'tfe', 'stage', 'certificats', 'supports', 'amenagements', 'sante', 'photo', 'desinscription', 'recours'];
+const TOUTES = ['documents', 'depot_office', 'resultats', 'reglements', 'messages', 'parcours', 'frais', 'va', 'pae', 'candidats', 'tfe', 'stage', 'certificats', 'supports', 'amenagements', 'sante', 'photo', 'desinscription', 'recours', 'questionnaires'];
 // L'aperçu voit ce que Lucie dit (`vues`, 3.5.548 : sans les frais tant qu'ils sont éteints), à défaut tout.
 const vuesDe = id => { try { const v = db.prepare('SELECT vues FROM etudiant WHERE id = ?').get(id)?.vues; return v ? JSON.parse(v) : null; } catch { return null; } };
 const fonctionsVues = req => (req.apercu ? (vuesDe(req.etudiant?.id) || TOUTES) : fonctionsDe(req.etudiant?.id));
@@ -819,6 +825,31 @@ pub.get('/api/portail/frais', connecte, exige('frais'), (req, res) => {
 });
 
 // ── MON TFE, MON STAGE (3.5.081) ──
+// LE QUESTIONNAIRE DE FIN D'UE (3.5.830) : les ouverts auxquels l'étudiant n'a pas encore répondu.
+const questionnairesDe = id => { try { return JSON.parse(lotEspace(id)?.questionnaires || 'null') || []; } catch { return []; } };
+pub.get('/api/portail/questionnaires', connecte, exige('questionnaires'), (req, res) => {
+  const faits = new Set(db.prepare('SELECT cle FROM qs_participation WHERE etudiant_id = ?').all(req.etudiant.id).map(x => x.cle));
+  res.json({ questionnaires: questionnairesDe(req.etudiant.id).map(q => ({ ...q, repondu: faits.has(q.cle) })) });
+});
+pub.post('/api/portail/questionnaires/repondre', connecte, exige('questionnaires'), (req, res) => {
+  if (req.apercu) return res.status(403).json({ error: 'Aperçu : rien ne s’enregistre.' });
+  const cle = String(req.body?.cle || '');
+  const q = questionnairesDe(req.etudiant.id).find(x => x.cle === cle);
+  if (!q) return res.status(404).json({ error: 'Ce questionnaire n’est plus ouvert.' });
+  if (db.prepare('SELECT 1 FROM qs_participation WHERE etudiant_id = ? AND cle = ?').get(req.etudiant.id, cle)) return res.status(409).json({ error: 'Vous avez déjà répondu : merci.' });
+  const rep = {};
+  for (const x of q.questions || []) {
+    const v = req.body?.reponses?.[x.id];
+    if (x.type === 'echelle') { const n = Number(v); if (n >= 1 && n <= 5) rep[x.id] = Math.round(n); }
+    else { const t = String(v || '').trim().slice(0, 2000); if (t) rep[x.id] = t; }
+  }
+  if (!Object.keys(rep).length) return res.status(400).json({ error: 'Répondez au moins à une question.' });
+  db.transaction(() => {
+    db.prepare('INSERT INTO qs_participation (etudiant_id, cle) VALUES (?, ?)').run(req.etudiant.id, cle);
+    db.prepare('INSERT INTO qs_reponse (cle, reponses) VALUES (?, ?)').run(cle, JSON.stringify(rep));
+  })();
+  res.json({ ok: true });
+});
 pub.get('/api/portail/tfe', connecte, exige('tfe'), (req, res) => {
   const id = req.etudiant.id, l = lotEspace(id);
   const enAttente = db.prepare('SELECT id, type, tfe_id, jalon_id, nom, texte, cree_le FROM ts_geste WHERE etudiant_id = ? AND releve_le IS NULL ORDER BY id').all(id);
@@ -1266,6 +1297,7 @@ int.post('/interne/va', (req, res) => {
   const isa = db.prepare(`INSERT INTO espace_lot (etudiant_id, sante, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET sante = excluded.sante`);
   const iph = db.prepare(`INSERT INTO espace_lot (etudiant_id, photo, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET photo = excluded.photo`);
   const irc = db.prepare(`INSERT INTO espace_lot (etudiant_id, recours, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET recours = excluded.recours`);
+  const iqs = db.prepare(`INSERT INTO espace_lot (etudiant_id, questionnaires, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET questionnaires = excluded.questionnaires`);
   const ip = db.prepare(`INSERT INTO pae_lot (etudiant_id, offre, maj_le) VALUES (?,?, datetime('now'))
     ON CONFLICT(etudiant_id) DO UPDATE SET offre = excluded.offre, maj_le = excluded.maj_le`);
   db.transaction(() => { for (const x of l) if (Number(x.etudiant_id)) {
@@ -1277,6 +1309,7 @@ int.post('/interne/va', (req, res) => {
     if (x.sante !== undefined) isa.run(Number(x.etudiant_id), JSON.stringify(x.sante ?? null));
     if (x.photo !== undefined) iph.run(Number(x.etudiant_id), JSON.stringify(x.photo ?? null));
     if (x.recours !== undefined) irc.run(Number(x.etudiant_id), JSON.stringify(x.recours ?? null));
+    if (x.questionnaires !== undefined) iqs.run(Number(x.etudiant_id), JSON.stringify(x.questionnaires ?? null));
   } })();
   res.json({ ok: true, n: l.length });
 });
@@ -1467,6 +1500,7 @@ int.get('/interne/releve', (req, res) => {
     ph: db.prepare('SELECT id, etudiant_id, taille FROM ph_geste WHERE releve_le IS NULL ORDER BY id LIMIT 20').all(),
     ar: db.prepare('SELECT id, etudiant_id, type, texte, nom, taille FROM ar_geste WHERE releve_le IS NULL ORDER BY id LIMIT 20').all(),
     pd: db.prepare('SELECT id, etudiant_id, type, texte, cree_le FROM pd_geste WHERE releve_le IS NULL ORDER BY id LIMIT 50').all(),
+    qs: db.prepare('SELECT id, cle, reponses FROM qs_reponse WHERE releve_le IS NULL ORDER BY id LIMIT 200').all(),
     rc: db.prepare('SELECT id, etudiant_id, texte, cree_le FROM rc_geste WHERE releve_le IS NULL ORDER BY id LIMIT 20').all()
       .map(g => ({ ...g, pieces: db.prepare('SELECT id, nom, taille FROM rc_piece WHERE geste_id = ? ORDER BY id').all(g.id) })),
     messages_lus: db.prepare('SELECT id, message_id, etudiant_id, lu_le FROM message_lu WHERE releve_le IS NULL LIMIT 500').all(),
@@ -1486,6 +1520,8 @@ int.post('/interne/acquitter', (req, res) => {
       db.prepare("UPDATE va_geste SET releve_le = datetime('now'), erreur = ?, contenu = NULL WHERE id = ?").run(g.erreur ? String(g.erreur).slice(0, 300) : null, Number(g.id));
     }
     db.prepare("DELETE FROM va_geste WHERE releve_le < datetime('now', '-30 days')").run();
+    // Une réponse relevée n'a plus à vivre ici (la participation reste : on ne répond pas deux fois).
+    for (const id of ids('qs')) db.prepare('DELETE FROM qs_reponse WHERE id = ?').run(id);
     for (const id of ids('messages_lus')) db.prepare("UPDATE message_lu SET releve_le = datetime('now') WHERE id = ?").run(id);
     for (const id of ids('messages_accuses')) db.prepare("UPDATE message_accuse SET releve_le = datetime('now') WHERE id = ?").run(id);
     for (const id of ids('messages_reponses')) db.prepare("UPDATE message_reponse SET releve_le = datetime('now') WHERE id = ?").run(id);

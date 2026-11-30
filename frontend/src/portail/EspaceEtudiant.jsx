@@ -8,6 +8,7 @@ import MaPhoto from './MaPhoto.jsx';
 import { ICONES_MESSAGE, IMPORTANCES_MESSAGE } from '../lib/messages.js';
 import MonAmenagement from './MonAmenagement.jsx';
 import MonRecours from './MonRecours.jsx';
+import Questionnaire from './Questionnaire.jsx';
 import VisiteGuidee, { visiteVue } from './VisiteGuidee.jsx';
 import { BoutonRail } from '../components/RailEspace.jsx';
 import LogoLucie from '../components/LogoLucie.jsx';
@@ -1513,6 +1514,12 @@ function Espace() {
   const [recoursChoisi, setRecoursChoisi] = useState(null);
   const recoursOuvert = (d?.fonctions || []).includes('recours');
   useEffect(() => { if (recoursOuvert) appel('GET', '/recours').then(setEtatRecours).catch(() => {}); }, [recoursOuvert, face]);
+  // LE QUESTIONNAIRE DE FIN D'UE (3.5.830) : ceux qui attendent une réponse, rappelés à « Aujourd'hui ». Ici, avant tout retour anticipé.
+  const [questionnaires, setQuestionnaires] = useState([]);
+  const [qsOuvert, setQsOuvert] = useState(null);
+  const qsOuverts = (d?.fonctions || []).includes('questionnaires');
+  const chargerQs = () => appel('GET', '/questionnaires').then(x => setQuestionnaires(x.questionnaires || [])).catch(() => {});
+  useEffect(() => { if (qsOuverts) chargerQs(); }, [qsOuverts, face]); // eslint-disable-line
 
   const echec = e => {
     if (e.donnees?.hors_belgique) { setHorsBe(e.message); setConnecte(false); setD(null); poser(null); return; }
@@ -1782,6 +1789,8 @@ function Espace() {
             ...((etatRecours?.recours?.refus || []).filter(r => r.ouvert).map(r => ({ k: `rec-${r.annee}-${r.ue_num}-${r.session}`, etat: 'surveiller', I: IconScale,
               t: `Recours possible jusqu’au ${jourFr(r.limite)} — UE ${r.ue_num}`, s: `Refus en ${r.session === 2 ? 'seconde' : 'première'} session, publié le ${jourFr(r.publie_le)}`,
               go: () => { setRecoursChoisi(`${r.annee}|${r.ue_num}|${r.session}`); aller('demarches', 'recours'); } }))),
+            ...questionnaires.filter(q => !q.repondu).map(q => ({ k: `qs-${q.cle}`, etat: 'disponible', I: IconStar,
+              t: `Votre avis sur l’UE ${q.ue_num}`, s: `${q.ue_nom} · 2 minutes, anonyme · jusqu’au ${jourFr(q.ferme_le)}`, go: () => setQsOuvert(q) })),
             nonLus > 0 && { k: 'msg', etat: 'disponible', I: IconMessages, t: `${nonLus} message(s) non lu(s)`, s: 'De l’école, de votre coordination, de vos enseignants', go: () => aller('messages') },
             a_('pae') && { k: 'pae', etat: 'neutre', I: IconListCheck, t: 'Mon PAE', s: 'Les unités de mon programme, et ma proposition quand la fenêtre est ouverte', go: () => aller('parcours', 'pae') },
             a_('resultats') && { k: 'res', etat: 'neutre', I: IconCertificate, t: 'Mes résultats', s: 'Les décisions des délibérations closes', go: () => aller('parcours', 'resultats') },
@@ -1792,6 +1801,7 @@ function Espace() {
               <ListeEtats>{lignes.map(l => <LigneEtat key={l.k} etat={l.etat} icone={l.I} titre={l.t} sous={l.s} onClick={l.go} />)}</ListeEtats>
             ) : <p className="text-sm text-slate-500">Rien ne vous attend pour l’instant.</p>}
             {a_('parcours') && <MesExamens />}
+            {qsOuvert && <Questionnaire q={qsOuvert} appel={appel} onFermer={() => setQsOuvert(null)} onFini={() => { setQsOuvert(null); chargerQs(); }} />}
           </>);
         })()}
 
