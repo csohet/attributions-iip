@@ -1146,11 +1146,13 @@ const AUDITOIRE_ID = () => db.prepare(`SELECT id FROM activite_type WHERE sectio
   ORDER BY ordre, id LIMIT 1`).get()?.id ?? MATIERE_ID();
 const EVALUATION_ID = () => db.prepare(`SELECT id FROM activite_type WHERE section IS NULL AND ue_num IS NULL AND role = 'evaluation'
   ORDER BY ordre, id LIMIT 1`).get()?.id ?? null;
-const PERIODES_EVALUATION = 3;
+// 3 HEURES, PAS 3 PÉRIODES (3.5.836, Charles : « si pas de lien avec la DUE, je veux que l'on propose 3 h pour l'évaluation ») :
+// 3 h = 180 min = 3,6 périodes de 50 minutes.
+const PERIODES_EVALUATION = 3.6;
 function structureParDefaut(dp) {
   const ev = EVALUATION_ID();
   if (!ev || dp <= PERIODES_EVALUATION) return [{ activite_id: AUDITOIRE_ID(), periodes: dp, nature: 'enseignement' }];
-  return [{ activite_id: AUDITOIRE_ID(), periodes: dp - PERIODES_EVALUATION, nature: 'enseignement' },
+  return [{ activite_id: AUDITOIRE_ID(), periodes: Math.round((dp - PERIODES_EVALUATION) * 100) / 100, nature: 'enseignement' },
     { activite_id: ev, periodes: PERIODES_EVALUATION, nature: 'evaluation' }];
 }
 /** L'autonomie d'un cours = la somme de ses activités prises sur l'autonomie ; l'UE n'en donne jamais plus qu'elle n'en porte. */

@@ -113,7 +113,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
     const nature = quoi === 'autonomie' ? 'enseignement' : quoi;
     const t = nature === 'evaluation' ? types.find(x => x.role === 'evaluation') : nature === 'remediation' ? types.find(x => /^rem[ée]diation$/i.test(x.libelle)) : auditoire;
     changer(code, c => ({ ...c, activites: [...c.activites, { id: null, activite_id: t?.id || null, libelle: t?.libelle || '', nature,
-      periodes_groupe: quoi === 'evaluation' ? 3 : quoi === 'enseignement' ? 0 : 2, groupes: 1, vu_etudiant: true, type_local_id: null, max_groupe: null,
+      periodes_groupe: quoi === 'evaluation' ? 3.6 : quoi === 'enseignement' ? 0 : 2, groupes: 1, vu_etudiant: true, type_local_id: null, max_groupe: null,
       autonomie: quoi === 'autonomie' }] }));
   };
 
@@ -221,7 +221,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                         {d.types_activite.map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}</select>
                       <select className="champ-discret text-slate-600" value={a.nature} aria-label="Nature" onChange={e => changerAct(c.cours_code, i, { nature: e.target.value })}>
                         {NATURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-                      <input className="champ-discret tabular-nums" type="number" min="0" step="0.5" value={a.periodes_groupe} aria-label="Périodes"
+                      <input className="champ-discret tabular-nums" type="number" min="0" step="any" value={a.periodes_groupe} aria-label="Périodes" title={`${Math.round((Number(a.periodes_groupe) || 0) * 50 / 6) / 10} h (périodes de 50 minutes)`}
                         onChange={e => changerAct(c.cours_code, i, { periodes_groupe: e.target.value })} />
                       <button type="button" className="text-left text-second px-1.5" style={{ color: a.autonomie ? 'var(--c-principal)' : 'rgb(var(--gris-400, 138 151 168))', fontWeight: a.autonomie ? 600 : 400 }}
                         title="Prise dans les périodes du cours, ou sur l’autonomie de l’UE" onClick={() => changerAct(c.cours_code, i, { autonomie: !a.autonomie })}>{a.autonomie ? 'sur l’autonomie' : 'non'}</button>
@@ -246,7 +246,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                       <option value="enseignement">Un module (couper le cours)</option>
                       <option value="autonomie">Une activité sur l’autonomie</option>
                       <option value="remediation">Une remédiation</option>
-                      <option value="evaluation">Une évaluation (3 p.)</option>
+                      <option value="evaluation">Une évaluation (3 h = 3,6 p.)</option>
                       <option value="seconde_session">La seconde session</option>
                     </select>
                     <span className="text-slate-400">· plafond du cours</span>
