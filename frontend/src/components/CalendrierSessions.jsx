@@ -178,6 +178,18 @@ function Champ({ label, children }) {
   return <label className="block min-w-0"><span className="block text-mention text-slate-500 mb-0.5">{label}</span><div className="flex gap-1">{children}</div></label>;
 }
 
+async function imprimerBrouillon(u, c, ses) {
+  const annee = getAnnee();
+  try {
+    const r = await fetch('/api/examens/documents', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ annee, session: ses, cles: [`${ses}|${u.ue_num}|${c.cours_code || ''}`], pieces: ['brouillons'] }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.html) throw new Error(j.error || `Erreur ${r.status}`);
+    ouvrirApercu({ html: j.html, titre: `Brouillon — ${c.cours_code || `UE ${u.ue_num}`}`, nomFichier: `Brouillon-${c.cours_code || u.ue_num}-s${ses}-${annee}`, envoiPossible: false, astuceImpression: 'A4 portrait', pdf: j.pdf });
+  } catch (e) { alerteBrouillon(e.message); }
+}
+const alerteBrouillon = m => import('../lib/dialogue.jsx').then(x => x.informer(`❌ ${m}`));
+
 const AVerifier = ({ v }) => (v ? <PastilleEtat etat="surveiller" title={`Posé par ${v.pose_par || 'une coordination'} — à vérifier par le secrétariat`}>à vérifier</PastilleEtat> : null);
 
 function DetailSession({ u, ses, locaux, poserSeance, poserEpreuve, onPassages, aVerifier = new Map() }) {
@@ -203,6 +215,11 @@ function DetailSession({ u, ses, locaux, poserSeance, poserEpreuve, onPassages, 
               <button type="button" className="text-iip-blue underline font-normal shrink-0" onClick={() => onPassages(u, c, ses)}>
                 {nbP ? `${nbP} passages` : 'Plusieurs passages ?'}</button>
               {/* LA LISTE DE CETTE ÉPREUVE (3.5.296) : le centre d'impression, onglet Examens, réglé sur ce jour et cette épreuve. */}
+              {/* LA FEUILLE DE BROUILLON DE CETTE ÉPREUVE (3.5.799, Charles : « une feuille de brouillon que je pourrais photocopier,
+                  par cours ») : un clic, l'aperçu à imprimer. */}
+              {d[`${p}_date`] && (
+                <button type="button" className="text-iip-blue underline font-normal shrink-0" title="Feuille de brouillon de cette épreuve, à photocopier (QR au pied)"
+                  onClick={() => imprimerBrouillon(u, c, ses)}>Brouillon</button>)}
               {d[`${p}_date`] && (
                 <OuvrirEditions taille="petit" titre="Listes et pièces de cette épreuve — centre d’impression"
                   ongletInitial="etudiants" familleInitiale="examens"

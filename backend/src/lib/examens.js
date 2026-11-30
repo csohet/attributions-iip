@@ -19,6 +19,7 @@ import { sectionRattachement } from '../routes/etudiants.js';
 import { aLaSectionEnPlus } from './sectionsEtudiant.js';
 import { sansDispenses } from './cep.js';
 import { qrSvg } from './authentique.js';
+import { logoCourant } from './identite.js';
 
 export function migrerExamens(dbx = db) {
   dbx.exec(`CREATE TABLE IF NOT EXISTS epreuve_detail (
@@ -173,11 +174,10 @@ export const PIECES = [
   { id: 'garde', libelle: 'Pages de garde nominatives' },
   // LES BROUILLONS (3.5.721, la direction : « 3 feuilles de brouillon avec QR code, date, nom de l'examen, professeur »).
   { id: 'brouillon', libelle: 'Feuilles de brouillon (aménagement raisonnable)', aide: 'Trois feuilles nominatives avec QR, pour les seuls étudiants dont l’aménagement accordé prévoit des feuilles de brouillon.' },
-  /* LA LIASSE DE BROUILLON DE L'ÉPREUVE (3.5.798, le secrétariat par Charles, 30 novembre 2026 : « imprimer des feuilles de
-     brouillon pour les examens ; comme pour les AR, un QR en bas de page — le jour, l'examen, les professeurs — en plus de l'en-tête » ;
-     tranché : une liasse par épreuve, le QR lisible sans connexion + une référence). Autant de feuilles que d'étudiants attendus plus
-     les copies de réserve, numérotées n / N ; l'étudiant écrit son nom. */
-  { id: 'brouillons', libelle: 'Feuilles de brouillon de l’épreuve (une liasse)', aide: 'Une feuille par étudiant attendu, plus les copies de réserve de l’épreuve, numérotées ; en-tête de l’épreuve et QR au pied (jour, épreuve, professeurs, numéro de la feuille).' },
+  /* LA FEUILLE DE BROUILLON DE L'ÉPREUVE (3.5.798, le secrétariat par Charles : « imprimer des feuilles de brouillon pour les
+     examens ; comme pour les AR, un QR en bas de page — le jour, l'examen, les professeurs — en plus de l'en-tête » ; 3.5.799 :
+     « une feuille de brouillon que je pourrais photocopier, par cours »). UNE feuille par épreuve, sans numéro, à photocopier. */
+  { id: 'brouillons', libelle: 'Feuille de brouillon de l’épreuve (à photocopier)', aide: 'Une feuille par épreuve : en-tête de l’épreuve (date, horaire, local, professeurs) et QR au pied ; l’étudiant écrit son nom. À photocopier.' },
   { id: 'recap', libelle: 'Calendrier récapitulatif (une ligne par épreuve)' },
   // QUI A BESOIN DE QUOI (3.5.722, Charles : « intégrer les AR dans les consignes d'examen ; une liste de qui a besoin de quoi »).
   { id: 'besoins', libelle: 'Aménagements raisonnables : qui a besoin de quoi', aide: 'Pour le secrétariat : toutes les épreuves choisies, par date, chaque étudiant avec ses mesures et ce qu’il faut préparer, et le total par besoin.' },
@@ -521,33 +521,34 @@ function valves(liste) {
   }).join('');
 }
 
-/** La liasse : N = étudiants attendus + réserve. Le QR porte un TEXTE lisible par tout téléphone, sans connexion ; la référence
-    (BR-année-session-UE-cours) retrouve l'épreuve dans Lucie. */
+/** La feuille de brouillon d'une épreuve, à photocopier. Le QR porte un TEXTE lisible par tout téléphone, sans connexion ; la
+    référence (BR-année-session-UE-cours) retrouve l'épreuve dans Lucie. */
 export function brouillons(e) {
-  const n = Math.max(1, e.etudiants.length + Math.max(0, Number(e.copies_reserve ?? 3)));
   const ref = `BR-${String(e.annee || '').replace('-', '')}-S${e.session}-${e.ue_num}-${e.cours_code || 'UE'}`;
-  const pages = [];
-  for (let k = 1; k <= n; k++) {
-    const texte = [`Institut Ilya Prigogine · brouillon d’examen`, `${court(e.date)} ${e.heure ? String(e.heure).slice(0, 5) : ''}${e.local ? ` · ${e.local}` : ''}`,
-      `UE ${e.ue_num} — ${epreuveNom(e)} · ${ses(e)} ${e.annee || ''}`, `Professeur(s) : ${e.professeurs || '—'}`, `Feuille ${k} / ${n} · réf. ${ref}`].join('\n');
-    let qr = '';
-    try { qr = qrSvg(texte); } catch { /* */ }
-    pages.push(`<div style="display:flex;flex-direction:column;height:240mm">
-      <div style="display:flex;align-items:baseline;gap:4mm"><h2 style="margin:0 0 2mm;flex:1">Brouillon</h2><span style="font-size:9pt;color:#16406A"><b>Feuille ${k} / ${n}</b></span></div>
-      <table class="cartouche" style="width:100%">
-        <tr><th>Épreuve</th><td>UE ${e.ue_num} — ${esc(epreuveNom(e))} · ${ses(e)}</td></tr>
-        <tr><th>Date et horaire</th><td>${esc(court(e.date))} · ${esc(horaire(e))}${e.local ? ` · ${esc(e.local)}` : ''}</td></tr>
-        <tr><th>Professeur(s)</th><td>${esc(e.professeurs || '')}</td></tr>
-      </table>
-      <table class="identite" style="width:100%"><tr><th>Nom et prénom</th><td style="width:55%">&nbsp;</td><th>Matricule</th><td>&nbsp;</td></tr></table>
-      <div style="flex:1;margin-top:2mm;border:0.2mm solid #D8DCE4;border-radius:1.5mm;background-image:repeating-linear-gradient(to bottom, transparent 0, transparent 7.5mm, #EEF1F5 7.5mm, #EEF1F5 7.8mm)"></div>
-      <div style="display:flex;gap:4mm;align-items:center;margin-top:2mm">
-        <div style="flex:1;min-width:0;font-size:7.5pt;color:#555">Le brouillon n’est pas corrigé. Il se remet avec la copie, à la fin de l’épreuve.<br>Réf. ${esc(ref)} · feuille ${k} / ${n}</div>
-        ${qr ? `<div style="width:22mm;height:22mm;flex:none">${qr}</div>` : ''}
+  const texte = [`Institut Ilya Prigogine · brouillon d’examen`, `${court(e.date)} ${e.heure ? String(e.heure).slice(0, 5) : ''}${e.local ? ` · ${e.local}` : ''}`,
+    `UE ${e.ue_num} — ${epreuveNom(e)} · ${ses(e)} ${e.annee || ''}`, `Professeur(s) : ${e.professeurs || '—'}`, `Réf. ${ref}`].join('\n');
+  let qr = '';
+  try { qr = qrSvg(texte); } catch { /* */ }
+  /* 3.5.800 (Charles : « il manque des lignes » ; « la marge entre bordure et texte » ; « le QR en haut ») puis 3.5.801 (« tout peut
+     être groupé sur 5 cm ») : UNE bande d'en-tête — l'établissement, l'épreuve, la date, les professeurs, le QR —, la ligne du nom,
+     et tout le reste pour écrire. De vraies lignes (un dégradé répété se perd à l'impression), une marge intérieure à chaque cadre. */
+  const lignes = Array.from({ length: 32 }, () => '<div class="br-ligne"></div>').join('');
+  let logo = ''; try { logo = logoCourant(); } catch { /* */ }
+  return `<div class="br">
+    <div class="br-bande">
+      ${logo ? `<img class="br-logo" src="${logo}" alt="">` : ''}
+      <div class="br-info">
+        <div class="br-titre">Brouillon d’examen <span>· ${ses(e)} ${esc(e.annee || '')}</span></div>
+        <div class="br-l"><b>UE ${e.ue_num}</b> — ${esc(epreuveNom(e))}</div>
+        <div class="br-l">${esc(court(e.date))} · ${esc(horaire(e))}${e.local ? ` · ${esc(e.local)}` : ''}</div>
+        <div class="br-l">Professeur(s) : ${esc(e.professeurs || '—')}</div>
+        <div class="br-l br-petit">Le brouillon n’est pas corrigé ; il se remet avec la copie. · Réf. ${esc(ref)}</div>
       </div>
-    </div>`);
-  }
-  return pages.map((b, k) => `<section class="piece"${saut(k)}>${b}</section>`).join('');
+      ${qr ? `<div class="br-qr">${qr}</div>` : ''}
+      <div class="br-nom"><span>Nom et prénom</span><span class="br-blanc"></span><span>Matricule</span><span class="br-blanc br-court"></span></div>
+    </div>
+    <div class="br-feuille">${lignes}</div>
+  </div>`;
 }
 
 const COMPOSE = { fiche, registre, plan, ar: listeAR, incident, archivage, garde, brouillon, brouillons };
@@ -601,6 +602,23 @@ export const STYLES_EXAMENS = `
   .etiquettes { display: flex; gap: 6mm; } .etiquette { flex: 1; border: 0.4mm solid #16406A; border-radius: 1.5mm; padding: 3mm; }
   .et-ligne { display: flex; flex-direction: column; margin-bottom: 1.5mm; } .et-ligne span { font-size: 7pt; color: #777; text-transform: uppercase; letter-spacing: 0.4pt; } .et-ligne b { font-size: 10pt; }
   section.piece { break-inside: auto; }
+  table.cartouche th, table.cartouche td, table.identite th, table.identite td { padding: 1.5mm 3mm; }
+  .br-bande { display: flex; flex-wrap: wrap; gap: 2.5mm 4mm; align-items: center; border: 0.25mm solid #D5DCE6; border-radius: 1.5mm; padding: 2mm 3mm; margin-bottom: 2mm; }
+  .br-logo { height: 11mm; width: auto; flex: none; }
+  .br-info { flex: 1; min-width: 0; }
+  .br-titre { font-size: 10.5pt; font-weight: 600; color: #16406A; margin-bottom: 0.5mm; }
+  .br-titre span { font-weight: 400; color: #6B7686; font-size: 9pt; }
+  .br-l { font-size: 9pt; color: #16406A; line-height: 1.35; }
+  .br-qr { width: 20mm; height: 20mm; flex: none; }
+  .br-petit { font-size: 7pt; color: #6B7686; }
+  .br-nom { flex: 0 0 100%; display: flex; align-items: flex-end; gap: 3mm; padding-top: 1mm;
+    font-size: 8pt; color: #16406A; text-transform: uppercase; letter-spacing: .03em; }
+  .br-blanc { flex: 1; border-bottom: 0.2mm dotted #8A96A8; height: 4mm; }
+  .br-court { flex: 0 0 35mm; }
+  .br-feuille { border: 0.25mm solid #D5DCE6; border-radius: 1.5mm; padding: 0 4mm; }
+  .br-ligne { height: 7mm; border-bottom: 0.2mm solid #D3DAE4; }
+  .br-ligne:last-child { border-bottom: none; }
+  .br-mention { font-size: 7.5pt; color: #555; margin-top: 2mm; }
   .etab { font-size: 9pt; font-weight: bold; color: #16406A; letter-spacing: 0.5pt; text-transform: uppercase; border-bottom: 0.3mm solid #C9A84C; padding-bottom: 1.5mm; margin-bottom: 3mm; }
 `;
 
