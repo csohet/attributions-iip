@@ -5,13 +5,17 @@
    Une carte par cours : le mode d'évaluation, ses activités (nature, périodes que reçoit l'étudiant, local, maximum, groupes),
    l'autonomie placée ; en direct, « au moins le dossier » et ce que coûte un groupe. L'écriture passe par PUT /api/grille/cours,
    la porte du verre ; la seconde session ne compte pas dans le minimum (seuls les ajournés la passent). */
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { IconPlus, IconTrash, IconDeviceFloppy, IconCheck, IconAlertTriangle } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { informer } from '../lib/dialogue.jsx';
 import { Fenetre, TuileEtat, EnteteCarte } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
 import { groupesPour } from '../lib/groupes.js';
+import { useDroits } from '../lib/droits.js';
+// LE VERRE DU LABORATOIRE (3.5.814, Charles : « plus visuel, du glisser-déposer pour ajouter des modules, comme dans le labo ») :
+// le même composant que le laboratoire, pas une copie.
+const Verre = lazy(() => import('../pages/LaboratoireTemporel.jsx').then(m => ({ default: m.Verre })));
 
 const NATURES = [['enseignement', 'Enseignement'], ['remediation', 'Remédiation'], ['evaluation', 'Évaluation'], ['seconde_session', 'Seconde session']];
 const MODES = [['examen', 'Examen en fin d’UE'], ['controles', 'Contrôles et examen'], ['continue', 'Évaluation continue']];
@@ -27,6 +31,11 @@ const appel = async (url, opts = {}) => {
 };
 
 export default function FicheConceptionUE({ section, ueNum, onFermer }) {
+  const [vue, setVue] = useState('verre');
+  const [labo, setLabo] = useState(null);   // { u, types } pour le verre
+  const [revVerre, setRevVerre] = useState(0);
+  const { passe } = useDroits();
+  const peutEcrireVerre = passe('admin', 'editeur') || passe('coordination');
   const annee = getAnnee();
   const [d, setD] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -72,6 +81,36 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
     } catch (e) { informer(`❌ ${e.message}`); } finally { setOccupe(false); }
   }
 
+  const chargerLabo = async () => {
+    try {
+      const [g, t] = await Promise.all([
+        appel(`/api/grille?section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}`),
+        appel(`/api/grille/activites?section=${encodeURIComponent(section)}`)]);
+      const u = (g.ues || []).find(x => Number(x.ue_num) === Number(ueNum) && !String(x.cle || '').includes('#')) || (g.ues || []).find(x => Number(x.ue_num) === Number(ueNum));
+      setLabo({ u: u || null, types: Array.isArray(t) ? t : [] }); setRevVerre(r => r + 1);
+    } catch (e) { setLabo({ u: null, types: [], erreur: e.message }); }
+  };
+  useEffect(() => { chargerLabo(); }, [section, ueNum, annee]); // eslint-disable-line
+
+  if (vue === 'verre') return (
+    <Fenetre large="pleine" titre={`Concevoir l’UE ${ueNum}${d ? ` — ${d.nom}` : ''}`}
+      sous={`${section} · ${annee} · glisser une activité dans un cours ; tirer le haut d’une couche pour ses périodes`}
+      onFermer={onFermer}
+      pied={<><span className="flex-1" /><button className="bouton" onClick={() => { setVue('detail'); charger(); }}>Le détail : nature, local, plafonds</button>
+        <button className="bouton" onClick={onFermer}>Fermer</button></>}>
+      <div className="mb-3 flex gap-1 segments w-fit">
+        <button type="button" className="bg-iip-blue text-white font-semibold">Le verre</button>
+        <button type="button" className="text-slate-600" onClick={() => { setVue('detail'); charger(); }}>Le détail</button>
+      </div>
+      {!labo ? <ChargementLucie texte="Lucie remplit le verre…" />
+        : !labo.u ? <div className="text-sm text-slate-500">{labo.erreur || `L’UE ${ueNum} n’a pas encore de verre en ${annee} pour ${section}.`}</div>
+        : <Suspense fallback={<ChargementLucie />}>
+            <Verre key={`${labo.u.cle}-${revVerre}`} u={labo.u} types={labo.types} annee={annee} section={section} peutEcrire={peutEcrireVerre}
+              onRetour={() => { setVue('detail'); charger(); }} onAnnee={() => {}} onEnregistre={() => { chargerLabo(); charger(); }} />
+          </Suspense>}
+    </Fenetre>
+  );
+
   return (
     <Fenetre large="pleine" titre={`Concevoir l’UE ${ueNum}${d ? ` — ${d.nom}` : ''}`}
       sous={d ? `${section} · ${d.bloc || 'sans bloc'}${d.quad ? ` · Q${String(d.quad).replace(/^Q/i, '')}` : ''} · ${annee}${d.ects ? ` · ${d.ects} ECTS` : ''}` : ''}
@@ -84,6 +123,10 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
       </>}>
       {erreur ? <div className="text-sm text-red-700">{erreur}</div> : !d ? <ChargementLucie texte="Lucie ouvre l’UE…" /> : (
         <div className="space-y-4">
+          <div className="flex gap-1 segments w-fit">
+            <button type="button" className="text-slate-600" onClick={() => { setVue('verre'); chargerLabo(); }}>Le verre</button>
+            <button type="button" className="bg-iip-blue text-white font-semibold">Le détail</button>
+          </div>
           <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
             <TuileEtat taille="grande" etat={sousDossier.length ? 'corriger' : 'reussi'} valeur={sousDossier.length ? `${sousDossier.length} cours` : 'Oui'}
               libelle="au moins le dossier" precision={sousDossier.length ? sousDossier.map(c => c.cours_code).join(', ') : 'chaque étudiant reçoit son dû'}

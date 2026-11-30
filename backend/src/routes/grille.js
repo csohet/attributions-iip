@@ -683,6 +683,18 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
         }
       }
 
+      /* LES CASES DU CROISEMENT SURVIVENT À LA RÉÉCRITURE (3.5.814) : le verre du laboratoire réécrit toutes les activités d'un
+         cours ; les locaux et le matériel cochés suivent l'activité qui garde son identifiant, à défaut la première de même type. */
+      const anciennes = db.prepare('SELECT id, activite_id FROM grille_activite WHERE grille_cours_id = ? ORDER BY ordre, id').all(gc.id);
+      const liensDe = id => ({
+        locaux: (() => { try { return db.prepare('SELECT type_local_id v FROM grille_activite_local WHERE grille_activite_id = ?').all(id).map(x => x.v); } catch { return []; } })(),
+        materiels: (() => { try { return db.prepare('SELECT materiel_id v FROM grille_activite_materiel WHERE grille_activite_id = ?').all(id).map(x => x.v); } catch { return []; } })(),
+      });
+      const gardes = anciennes.map(a => ({ ...a, ...liensDe(a.id), pris: false }));
+      for (const a of anciennes) {
+        try { db.prepare('DELETE FROM grille_activite_local WHERE grille_activite_id = ?').run(a.id); } catch { /* */ }
+        try { db.prepare('DELETE FROM grille_activite_materiel WHERE grille_activite_id = ?').run(a.id); } catch { /* */ }
+      }
       db.prepare('DELETE FROM grille_activite WHERE grille_cours_id = ?').run(gc.id);
       const ins = db.prepare(`INSERT INTO grille_activite
         (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, date_debut, date_fin, nature, type_local_id, max_groupe)
@@ -691,13 +703,20 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
       const jour = d => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d) : null);
       lignes.forEach((a, i) => {
         const d = jour(a.date_debut), f = jour(a.date_fin);
-        ins.run(gc.id, a.activite_id ? Number(a.activite_id) : null,
+        const nouveau = ins.run(gc.id, a.activite_id ? Number(a.activite_id) : null,
                 Number(a.periodes) || 0, a.vu_etudiant === false ? 0 : 1, i,
                 Math.max(1, Math.min(30, Math.round(Number(a.groupes) || 1))),
                 d, f && d && f < d ? d : f,
                 NATURES.includes(a.nature) ? a.nature : null,
                 a.type_local_id ? Number(a.type_local_id) : null,
-                a.max_groupe ? Math.max(1, Math.round(Number(a.max_groupe))) : null);
+                a.max_groupe ? Math.max(1, Math.round(Number(a.max_groupe))) : null).lastInsertRowid;
+        const g = gardes.find(x => !x.pris && a.id && x.id === Number(a.id))
+          || gardes.find(x => !x.pris && Number(x.activite_id) === Number(a.activite_id));
+        if (g) {
+          g.pris = true;
+          try { for (const v of g.locaux) db.prepare('INSERT OR IGNORE INTO grille_activite_local (grille_activite_id, type_local_id) VALUES (?,?)').run(nouveau, v); } catch { /* */ }
+          try { for (const v of g.materiels) db.prepare('INSERT OR IGNORE INTO grille_activite_materiel (grille_activite_id, materiel_id) VALUES (?,?)').run(nouveau, v); } catch { /* */ }
+        }
       });
     }
   })();
