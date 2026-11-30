@@ -49,7 +49,7 @@ r.get('/amenagements', authRequired, (req, res) => {
     const decide = DEC.includes(d.statut) || !!d.cde_date;
     // LES DEMANDES, PAS LES PIÈCES (3.5.394, Charles) : les aménagements demandés se lisent dès la demande ; décidés, on dit lesquels
     // sont accordés. La pièce, la nature de la difficulté et la motivation restent hors de vue.
-    const mesuresD = essai(() => db.prepare('SELECT libelle, precisions, accorde FROM amenagement_mesure WHERE dossier_id = ? ORDER BY libelle').all(d.id), []);
+    const mesuresD = essai(() => db.prepare(`SELECT libelle, TRIM(COALESCE(precisions, '') || CASE WHEN COALESCE(condition_accord, '') <> '' THEN (CASE WHEN COALESCE(precisions, '') <> '' THEN char(10) ELSE '' END) || 'Sous condition : ' || condition_accord ELSE '' END) AS precisions, accorde FROM amenagement_mesure WHERE dossier_id = ? ORDER BY libelle`).all(d.id), []);
     const accordees = mesuresD.filter(m => Number(m.accorde) === 1).map(m => m.libelle);
     const a_faire = !d.valide_a_le ? 'demande à instruire' : !d.valide_b_le ? 'rapport à établir' : !decide ? 'décision du Conseil à rendre'
       : !d.notifie_le ? 'décision à notifier' : ['accepte', 'partiel'].includes(d.statut) && !d.communique_le ? 'mesures à communiquer aux chargés de cours' : null;

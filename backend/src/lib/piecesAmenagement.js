@@ -156,7 +156,8 @@ function tableMesures(liste, { avecMotif = false } = {}) {
       <td><b>${esc(x.libelle)}</b></td>
       <td>${esc(NATURES[x.nature] || x.nature || '—')}</td>
       <td>${esc(PORTEES[x.portee] || x.portee || '—')}${x.ue_num ? `<br><span class="ref">UE ${x.ue_num}</span>` : ''}</td>
-      <td>${avecMotif ? multi(x.motif_refus) : (x.precisions ? multi(x.precisions) : '—')}</td>
+      <td>${avecMotif ? multi(x.motif_refus) : ((x.precisions || x.condition_accord)
+        ? `${x.precisions ? multi(x.precisions) : ''}${x.condition_accord ? `${x.precisions ? '<br>' : ''}<b>Sous condition :</b> ${multi(x.condition_accord)}` : ''}` : '—')}</td>
     </tr>`).join('')}</tbody>
   </table>`;
 }
