@@ -191,6 +191,10 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
                       {e.questionnaire_recu_le ? `reçu le ${fr(e.questionnaire_recu_le)}`
                         : <span style={e.delai_questionnaire && e.delai_questionnaire < aujourdhui() ? { color: 'var(--c-refuse)', fontWeight: 600 } : undefined} className="text-slate-500">attendu pour le {fr(e.delai_questionnaire)}</span>}
                     </label>)}
+                  <span className="text-slate-500">Page de garde</span>
+                  <span className="text-second">{e.garde?.origine === 'prof'
+                    ? <>celle du professeur{e.garde.par ? ` (${e.garde.par}${e.garde.le ? `, ${fr(String(e.garde.le).slice(0, 10))}` : ''})` : ''}</>
+                    : <span className="text-slate-500">par défaut : tous les acquis du cours</span>}</span>
                 </div>
                 <div className="bloc-etat px-3 py-2 text-second" data-etat={e.ar ? 'neutre' : 'neutre'}>
                   {e.ar ? <><b>{e.ar} étudiant{e.ar > 1 ? 's' : ''} avec un aménagement</b>{(e.besoins || []).length ? ' : ' + e.besoins.map(b => `${b.t} ×${b.n}`).join(' · ') : ''}</>
