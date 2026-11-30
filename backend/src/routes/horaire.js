@@ -76,7 +76,7 @@ export function migrerHoraire(base = db) {
   const cols = base.prepare('PRAGMA table_info(horaire_seance)').all().map(c => c.name);
   for (const [nom, type] of [['groupe_id', 'INTEGER'], ['annule', 'INTEGER NOT NULL DEFAULT 0'],
     ['commentaire', 'TEXT'], ['modifie_lucie', 'INTEGER NOT NULL DEFAULT 0'], ['cree_par', 'TEXT'],
-    ['cree_le', 'TEXT'], ['modifie_par', 'TEXT'], ['modifie_le', 'TEXT'], ['bloc', 'TEXT'], ['sous_groupe', 'TEXT'], ['attribution_id', 'INTEGER'], ['examen', 'INTEGER'], ['annule_motif', 'TEXT'], ['prevenus_le', 'TEXT'], ['prevenus_par', 'TEXT']]) {
+    ['cree_le', 'TEXT'], ['modifie_par', 'TEXT'], ['modifie_le', 'TEXT'], ['bloc', 'TEXT'], ['sous_groupe', 'TEXT'], ['attribution_id', 'INTEGER'], ['examen', 'INTEGER'], ['annule_motif', 'TEXT'], ['prevenus_le', 'TEXT'], ['prevenus_par', 'TEXT'], ['local_import', 'INTEGER NOT NULL DEFAULT 0']]) {
     if (!cols.includes(nom)) base.exec(`ALTER TABLE horaire_seance ADD COLUMN ${nom} ${type}`);
   }
   base.exec('CREATE INDEX IF NOT EXISTS idx_hs_groupe ON horaire_seance(groupe_id)');
@@ -850,6 +850,7 @@ r.put('/seance/:id', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) 
   db.transaction(() => {
     db.prepare('UPDATE horaire_seance SET examen = ? WHERE id = ?').run(examenNouveau, s.id);
     db.prepare('UPDATE horaire_seance SET annule_motif = ? WHERE id = ?').run(motifNouveau, s.id);
+    if ('local_texte' in req.body && (String(req.body.local_texte || '').trim() || null) !== (s.local_texte || null)) db.prepare('UPDATE horaire_seance SET local_import = 0 WHERE id = ?').run(s.id);
     db.prepare(`UPDATE horaire_seance SET date = ?, heure_debut = ?, heure_fin = ?, minutes = ?,
         local_texte = ?, annule = ?, commentaire = ?, professeur_id = ?, attribution_id = ?, sous_groupe = ?, modifie_lucie = 1, modifie_par = ?, modifie_le = datetime('now')
       WHERE id = ?`).run(b.date, b.heure_debut, b.heure_fin, hm(b.heure_fin) - hm(b.heure_debut),
@@ -1089,7 +1090,7 @@ r.post('/modifier-seances', authRequired, roleRequired(...EDITEURS_SEANCE), (req
     if (!p) return res.status(404).json({ error: 'Professeur introuvable.' });
     set.push('professeur_id = ?', 'professeur_texte = ?'); vals.push(p.id, `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim());
   }
-  if (ch.local_texte !== undefined && ch.local_texte !== null && String(ch.local_texte).trim() !== '') { set.push('local_texte = ?'); vals.push(String(ch.local_texte).trim()); }
+  if (ch.local_texte !== undefined && ch.local_texte !== null && String(ch.local_texte).trim() !== '') { set.push('local_texte = ?', 'local_import = 0'); vals.push(String(ch.local_texte).trim()); }
   const hh = v => /^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : null;
   if (ch.heure_debut && !hh(ch.heure_debut)) return res.status(400).json({ error: 'Heure de début invalide (hh:mm).' });
   if (ch.heure_fin && !hh(ch.heure_fin)) return res.status(400).json({ error: 'Heure de fin invalide (hh:mm).' });
@@ -1561,6 +1562,107 @@ function ecrireClasse(a, { an, fichier, par }) {
   for (const s of a.liste) if (!dejaLa.has(`${s.date}|${s.heure_debut}|${s.cours_code || s.matiere || ''}`)) ins.run(lot.lastInsertRowid, an, a.classe_lucie, a.section, s.bloc, s.date, s.heure_debut, s.heure_fin, s.minutes,
     s.cours_code, s.ue_num, s.matiere, s.professeur_texte, s.professeur_id, s.groupe_id, s.sous_groupe, par);
 }
+
+/* LES LOCAUX D'HYPERPLANNING (3.5.834, Charles, 30 novembre 2026 : « peux-tu corriger les horaires sur base de ceci ? » — l'export
+   « liste » d'Hyperplanning par bâtiment, Excel ou CSV : DDEBUT, DFIN, PERIODE, JOUR, HDEBUT, HFIN, LIBELLE_MAT, NOM_DIP, NOM_SAL ;
+   tranché : un import réutilisable, le local seulement, même sur une séance retouchée ; « <Distanciel synchrone> » repris sans
+   chevrons). Chaque ligne de NOS classes retrouve sa séance : même classe, même date, même heure de début, même cours (code, sinon
+   l'UE) ; plusieurs locaux pour une séance se joignent par « + ». Un local saisi à la main (local_import = 0 et non vide) n'est
+   jamais remplacé. Simulation d'abord ; rien d'autre que le local ne change. */
+async function lignesHyper(fichier) {
+  const nom = String(fichier.originalname || '').toLowerCase();
+  if (!nom.endsWith('.xlsx')) {
+    const { entete, rows } = lireCsvHyper(fichier.buffer.toString('utf8'));
+    return { entete, rows: rows.map(x => ({ ...x, DDEBUT: dateFr(x.DDEBUT) || x.DDEBUT, DFIN: dateFr(x.DFIN) || x.DFIN })) };
+  }
+  const ExcelJS = (await import('exceljs')).default;
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(fichier.buffer);
+  const ws = wb.worksheets[0];
+  const val = v => (v && typeof v === 'object' && !(v instanceof Date) ? (v.result ?? v.text ?? (v.richText || []).map(t => t.text).join('')) : v);
+  const heure = v => (v instanceof Date ? `${String(v.getUTCHours()).padStart(2, '0')}:${String(v.getUTCMinutes()).padStart(2, '0')}`
+    : typeof v === 'number' ? `${String(Math.floor(v * 24)).padStart(2, '0')}:${String(Math.round(v * 1440) % 60).padStart(2, '0')}` : String(v || '').trim().slice(0, 5).replace('h', ':'));
+  const jour = v => (v instanceof Date ? iso(v) : dateFr(v) || String(v || '').slice(0, 10));
+  let entete = [];
+  const rows = [];
+  ws.eachRow((r, i) => {
+    const v = r.values.slice(1).map(val);
+    if (i === 1) { entete = v.map(x => String(x || '').trim().toUpperCase()); return; }
+    const o = Object.fromEntries(entete.map((k, j) => [k, v[j]]));
+    rows.push({ ...o, DDEBUT: jour(o.DDEBUT), DFIN: jour(o.DFIN), HDEBUT: heure(o.HDEBUT), HFIN: heure(o.HFIN) });
+  });
+  return { entete, rows };
+}
+r.post('/import-locaux', authRequired, roleRequired(...EDITEURS), upload.single('fichier'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'Aucun fichier reçu.' });
+    const an = req.body?.annee || anneeDeTravail(req);
+    const simulation = String(req.body?.simulation ?? 'true') !== 'false';
+    const { entete, rows } = await lignesHyper(req.file);
+    const absents = ['DDEBUT', 'PERIODE', 'JOUR', 'HDEBUT', 'LIBELLE_MAT', 'NOM_SAL'].filter(k => !entete.includes(k));
+    if (absents.length) return res.status(400).json({ error: `Ce fichier n’est pas l’export « liste » d’Hyperplanning avec les salles : colonnes absentes — ${absents.join(', ')}.` });
+    const colClasse = entete.includes('NOM_DIP') ? 'NOM_DIP' : 'NOMPERSO_DIP';
+    let lundi1 = null;
+    for (const x of rows) { const sem = semainesDe(x.PERIODE); if (sem.length && /^\d{4}-\d{2}-\d{2}$/.test(x.DDEBUT || '')) { lundi1 = ajouterJours(lundiDe(x.DDEBUT), -7 * (sem[0] - 1)); break; } }
+    if (!lundi1) return res.status(400).json({ error: 'Aucune ligne datée : impossible de situer la semaine 1.' });
+    const sections = db.prepare('SELECT code, libelle FROM section').all();
+    const memoClasse = new Map();
+    // Une entrée trop courte (« A », « Gr 2 », « BB1 ») est un groupe d'une autre filière, pas une de nos classes.
+    const classeDe = base => {
+      if (memoClasse.has(base)) return memoClasse.get(base);
+      const ok = String(base).replace(/[^A-Za-zÀ-ÿ]/g, '').length >= 3 && !/^[A-Z]{2}\d$/.test(base);
+      const c = ok ? devinerClasse(base, sections) : null;
+      memoClasse.set(base, c); return c;
+    };
+    const lucie = db.prepare(`SELECT id, section, bloc, date, heure_debut, cours_code, sous_groupe, local_texte, local_import, modifie_lucie
+      FROM horaire_seance WHERE annee_scolaire = ? AND COALESCE(annule, 0) = 0`).all(an);
+    const idx = new Map();
+    for (const x of lucie) { const k = `${x.section}|${x.bloc}|${x.date}|${String(x.heure_debut).slice(0, 5)}`; if (!idx.has(k)) idx.set(k, []); idx.get(k).push(x); }
+    const parSeance = new Map(), nonRattachees = new Map(), classesVues = new Map();
+    for (const x of rows) {
+      const sal = String(x.NOM_SAL || '').trim().replace(/^<(.*)>$/, '$1').trim();
+      if (!sal) continue;
+      const j = JOURS_IDX[sansAccent(x.JOUR)];
+      const sem = semainesDe(x.PERIODE);
+      if (j == null || !sem.length || !x.HDEBUT) continue;
+      const lib = String(x.LIBELLE_MAT || '').split(',')[0].trim().replace(/^(\d+)\.\s+(\d+)/, '$1.$2');
+      const code = (/^(\d+\.\d+)/.exec(lib) || [])[1] || null, ue = (/^(\d+)/.exec(lib) || [])[1] || null;
+      for (const e of String(x[colClasse] || '').split(',').map(t => t.trim()).filter(Boolean)) {
+        const base = e.startsWith('<') ? (/^<([^>]+)>/.exec(e) || [])[1] : e;
+        const sg = e.startsWith('<') ? (/^<[^>]+>\s*(?:Gr\s*)?(\S+)$/i.exec(e) || [])[1] : null;
+        const cle = classeDe(base);
+        if (!cle) continue;
+        const [sec] = cle.split('|');
+        if (!sectionPermise(req, sec)) continue;
+        classesVues.set(base, cle);
+        for (const k of sem) {
+          const date = ajouterJours(lundi1, 7 * (k - 1) + j);
+          const l = idx.get(`${cle}|${date}|${x.HDEBUT}`) || [];
+          let m = code ? l.filter(s => s.cours_code === code) : l;
+          if (code && !m.length && ue) m = l.filter(s => String(s.cours_code || '').startsWith(`${ue}.`));
+          if (m.length > 1 && sg) { const m2 = m.filter(s => String(s.sous_groupe || '').toUpperCase() === sg.toUpperCase()); if (m2.length) m = m2; }
+          if (!m.length) { const kk = `${base}`; if (!nonRattachees.has(kk)) nonRattachees.set(kk, []); nonRattachees.get(kk).push({ date, heure: x.HDEBUT, libelle: lib, local: sal }); continue; }
+          for (const s0 of m) { if (!parSeance.has(s0.id)) parSeance.set(s0.id, { s: s0, sal: new Set() }); parSeance.get(s0.id).sal.add(sal); }
+        }
+      }
+    }
+    const changes = [], gardes = [];
+    let deja = 0;
+    for (const { s: s0, sal } of parSeance.values()) {
+      const nv = [...sal].join(' + ');
+      if ((s0.local_texte || '') === nv) { deja++; continue; }
+      if (s0.local_texte && !s0.local_import) { gardes.push({ id: s0.id, date: s0.date, heure: s0.heure_debut, cours: s0.cours_code, classe: `${s0.section} ${s0.bloc}`, actuel: s0.local_texte, fichier: nv }); continue; }
+      changes.push({ id: s0.id, date: s0.date, heure: s0.heure_debut, cours: s0.cours_code, classe: `${s0.section} ${s0.bloc}`, avant: s0.local_texte || '', apres: nv, retouchee: !!s0.modifie_lucie });
+    }
+    const rapport = { simulation, semaine_1: lundi1, lignes: rows.length, classes: [...classesVues].map(([source, cle]) => ({ source, cle })),
+      trouvees: parSeance.size, deja, changements: changes.length, retouchees: changes.filter(c => c.retouchee).length, gardes,
+      exemples: changes.slice(0, 30),
+      non_rattachees: [...nonRattachees].map(([classe, l]) => ({ classe, n: l.length, exemples: l.slice(0, 5) })).sort((a, b) => b.n - a.n) };
+    if (simulation) return res.json(rapport);
+    const maj = db.prepare(`UPDATE horaire_seance SET local_texte = ?, local_import = 1 WHERE id = ?`);
+    db.transaction(() => { for (const c of changes) maj.run(c.apres, c.id); })();
+    res.json({ ...rapport, simulation: false, ecrit: changes.length });
+  } catch (e) { console.error('[horaire] import des locaux :', e); res.status(500).json({ error: e.message }); }
+});
 
 r.post('/import-csv', authRequired, roleRequired(...EDITEURS), upload.single('fichier'), (req, res) => {
   try {
