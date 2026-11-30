@@ -157,6 +157,20 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       majAct(u, c, i, { id: r.id, type_local_id: r.type_local_id });
     } catch (e) { echec(e); }
   }
+  async function poserLocal(u, c, i, v) {
+    try {
+      let id = v ? Number(v) : null;
+      if (String(v).startsWith('reg:')) {
+        const r0 = d.registre.find(r => r.type === v.slice(4));
+        const r = await appel('/api/grille/simulateur/types', { method: 'PUT', body: JSON.stringify({ section, types: [...types, { libelle: r0.type, capacite: Number(r0.max) || 0 }] }) });
+        setTypes(r.types); setD(x => ({ ...x, types: r.types }));
+        id = r.types.find(t => t.libelle === r0.type)?.id || null;
+      }
+      const a = c.activites[i];
+      const r = await appel('/api/grille/simulateur/activite', { method: 'PUT', body: JSON.stringify({ annee, section, ue_num: u.ue_num, cours_code: c.cours_code, id: a.id, type_local_id: id, max_groupe: a.max_groupe || null }) });
+      majAct(u, c, i, { id: r.id, type_local_id: id, locaux: id ? [id] : [] });
+    } catch (e) { echec(e); }
+  }
   async function enregistrerTypes(liste) {
     try { const r = await appel('/api/grille/simulateur/types', { method: 'PUT', body: JSON.stringify({ section, types: liste }) }); setTypes(r.types); setD(x => ({ ...x, types: r.types })); }
     catch (e) { informer(`❌ ${e.message}`); }
@@ -199,7 +213,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   }
 
   if (erreur) return <Encadre etat="corriger" titre={erreur} />;
-  const nbCol = 6 + types.length + materiels.length + (chiffres ? 2 : 0);
+  const nbCol = 7 + materiels.length + (chiffres ? 2 : 0);
   const typesPourUE = u => (d?.types_activite || []).filter(t => t.ue_num == null || t.ue_num === u.ue_num);
   const nomType = id => types.find(t => t.id === id)?.libelle || 'Sans local coché';
 
@@ -308,7 +322,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
               <Th className="min-w-[10.5rem]">Nature</Th>
               <Th align="droite" className="w-24" title="Périodes d’un groupe = ce que vit l’étudiant ; sur le cours : l’autonomie placée">Pér. / groupe · auto.</Th>
               <Th align="droite" className="w-20" title="Plafond du cours (ligne du cours) et de l’activité">Plafond</Th>
-              {types.map(t => <EnteteVertical key={`t${t.id}`} titre={t.libelle} sous={t.capacite ? `${t.capacite} pl.` : 'capacité ?'} compte={ues.reduce((s, u) => s + u.cours.reduce((x, c) => x + c.activites.filter(a => (a.locaux || []).includes(t.id)).length, 0), 0)} />)}
+              <Th className="min-w-[15rem]" title="Le local où l’activité se donne : sa capacité fixe la taille des groupes">Local</Th>
               {materiels.map(m => <EnteteVertical key={`m${m.id}`} titre={m.libelle} compte={ues.reduce((s, u) => s + u.cours.reduce((x, c) => x + c.activites.filter(a => (a.materiels || []).includes(m.id)).length, 0), 0)} />)}
               {chiffres && <Th align="droite" className="w-16">Groupes</Th>}
               {chiffres && <Th align="droite" className="w-20">Pér. prof</Th>}
@@ -355,7 +369,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                           title="Périodes d’autonomie placées sur ce cours" onBlur={e => { const v = Number(e.target.value) || 0; if (v !== (Number(c.autonomie_placee) || 0)) poserCours(u, c, { autonomie_placee: v }); }} /></Td>
                         <Td align="droite"><input className="controle !h-7 w-14 text-right" type="number" min="1" defaultValue={c.plafond || ''} placeholder="—"
                           title={`Plafond de groupe du cours ${c.cours_code}`} onBlur={e => poserPlafond(u, c, e.target.value)} /></Td>
-                        <td colSpan={types.length + materiels.length + (chiffres ? 2 : 0) + 1} />
+                        <td colSpan={1 + materiels.length + (chiffres ? 2 : 0) + 1} />
                       </Tr>,
                       ...c.activites.map((a, i) => {
                         const g = groupesPour(n, capDe.get(a.type_local_id), a.max_groupe, c.plafond);
@@ -375,12 +389,17 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                               onBlur={e => { const v = Number(e.target.value) || 0; if (v !== (Number(a.periodes_groupe) || 0)) poserAct(u, c, i, { periodes_groupe: v }); }} /></Td>
                             <Td align="droite"><input className="controle !h-7 w-14 text-right" type="number" min="1" defaultValue={a.max_groupe || ''} placeholder={c.plafond ? String(c.plafond) : '—'}
                               title={`Plafond de l’activité « ${a.libelle} »`} onBlur={e => poserMax(u, c, i, e.target.value)} /></Td>
-                            {types.map(t => {
-                              const on = (a.locaux || []).includes(t.id), fixe = on && a.type_local_id === t.id && (a.locaux || []).length > 1;
-                              return (<Td key={`t${t.id}`} align="centre" className="!px-1">
-                                <input type="checkbox" checked={on} onChange={() => basculer(u, c, i, 'type_local_id', t.id)} title={`${a.libelle} — ${t.libelle}${fixe ? ' (fixe la taille des groupes)' : ''}`}
-                                  style={fixe ? { outline: '2px solid var(--c-disponible)', outlineOffset: 1 } : undefined} /></Td>);
-                            })}
+                            {/* UN LOCAL, CHOISI DANS UNE LISTE (3.5.821, Charles : « pas une coche, un sélecteur — c'est lié au cours : on fait
+                                des RX dans un labo de RX »). Les locaux de la section d'abord, puis ceux du registre de l'école. */}
+                            <Td><select className="controle !h-7 w-full min-w-[14rem]" value={a.type_local_id || ''} onChange={e => poserLocal(u, c, i, e.target.value)}>
+                              <option value="">— à choisir —</option>
+                              {types.map(t => <option key={t.id} value={t.id}>{t.libelle}{t.capacite ? ` · ${t.capacite} pl.` : ''}</option>)}
+                              {(d.registre || []).some(r => !types.some(t => String(t.libelle).toLowerCase() === String(r.type).toLowerCase())) && (
+                                <optgroup label="Autres locaux de l’école">
+                                  {(d.registre || []).filter(r => !types.some(t => String(t.libelle).toLowerCase() === String(r.type).toLowerCase()))
+                                    .map(r => <option key={r.type} value={`reg:${r.type}`}>{r.type}{r.max ? ` · ${r.max} pl.` : ''}</option>)}
+                                </optgroup>)}
+                            </select></Td>
                             {materiels.map(m => (<Td key={`m${m.id}`} align="centre" className="!px-1">
                               <input type="checkbox" checked={(a.materiels || []).includes(m.id)} onChange={() => basculer(u, c, i, 'materiel_id', m.id)} title={`${a.libelle} — ${m.libelle}`} /></Td>))}
                             {chiffres && <Td align="droite"><span className={g > 1 ? 'font-semibold' : ''} style={g > 1 ? { color: 'var(--c-attente)' } : undefined}
