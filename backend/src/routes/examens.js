@@ -47,11 +47,15 @@ r.post('/documents', authRequired, garde, (req, res) => {
   const liste = epreuves({ ...p, sections: perimetre(req), cles: Array.isArray(b.cles) && b.cles.length ? b.cles : null });
   if (!liste.length) return res.status(409).json({ error: 'Aucune épreuve datée pour cette sélection (Organisation → Sessions : épreuves et délibérations).' });
   const libelle = pieces.length === 1 ? PIECES.find(x => x.id === pieces[0]).libelle : 'Pièces d’examen';
+  const seulBrouillon = pieces.length === 1 && pieces[0] === 'brouillons';
   const sous = `${p.session === 2 ? 'Seconde' : 'Première'} session · ${p.annee}${p.section ? ` · ${p.section}` : ''} · ${liste.length} épreuve(s)`;
   res.json({
     // La feuille de brouillon porte sa propre bande d'en-tête (3.5.801, « tout groupé sur 5 cm ») : pas l'en-tête de pièce en plus.
+    // Ni pied commun (3.5.805, Charles : « gagner un maximum de place » — ce n'est pas une pièce officielle ; la référence est dans
+    // l'en-tête et le QR) : marge basse de 12 mm, et l'écran demande le PDF sans pied (`pdf`).
     html: envelopperDocument({ html: composer(liste, pieces), titre: libelle, styles: STYLES_EXAMENS,
-      entete: pieces.length === 1 && pieces[0] === 'brouillons' ? false : { titre: libelle, sous } }),
+      ...(seulBrouillon ? { entete: false, avecPied: false, margeBasse: 12 } : { entete: { titre: libelle, sous } }) }),
+    pdf: seulBrouillon ? { pied: false, page_css: true } : undefined,
     titre: libelle, sous,
     nom: `Examens-${pieces.join('-')}-s${p.session}-${p.section || 'toutes'}-${p.annee}.html`,
   });

@@ -185,7 +185,7 @@ async function imprimerBrouillon(u, c, ses) {
       body: JSON.stringify({ annee, session: ses, cles: [`${ses}|${u.ue_num}|${c.cours_code || ''}`], pieces: ['brouillons'] }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.html) throw new Error(j.error || `Erreur ${r.status}`);
-    ouvrirApercu({ html: j.html, titre: `Brouillon — ${c.cours_code || `UE ${u.ue_num}`}`, nomFichier: `Brouillon-${c.cours_code || u.ue_num}-s${ses}-${annee}`, envoiPossible: false, astuceImpression: 'A4 portrait' });
+    ouvrirApercu({ html: j.html, titre: `Brouillon — ${c.cours_code || `UE ${u.ue_num}`}`, nomFichier: `Brouillon-${c.cours_code || u.ue_num}-s${ses}-${annee}`, envoiPossible: false, astuceImpression: 'A4 portrait', pdf: j.pdf });
   } catch (e) { alerteBrouillon(e.message); }
 }
 const alerteBrouillon = m => import('../lib/dialogue.jsx').then(x => x.informer(`❌ ${m}`));

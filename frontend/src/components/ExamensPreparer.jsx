@@ -108,7 +108,7 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
         body: JSON.stringify({ annee: d.annee, session, section: section || null, du: du || null, au: au || null, cles: [...coches], pieces: [...pieces] }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'Les pièces n’ont pas pu être composées.');
-      ouvrirApercu({ html: j.html, titre: j.titre, sousTitre: j.sous, nomFichier: j.nom, envoiPossible: false, astuceImpression: 'A4 portrait' });
+      ouvrirApercu({ html: j.html, titre: j.titre, sousTitre: j.sous, nomFichier: j.nom, envoiPossible: false, astuceImpression: 'A4 portrait', ...(j.pdf ? { pdf: j.pdf } : {}) });
     } catch (x) { setErreur(x.message); } finally { setEnCours(false); }
   };
 
