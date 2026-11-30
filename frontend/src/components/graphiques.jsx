@@ -117,17 +117,26 @@ export function LienEtape({ fait, className = '' }) {
 /** LA FRISE D'ÉTAPES, PRÊTE À POSER (14 octobre 2026) : `etapes` = [{ libelle, etat, detail }],
  *  etat ∈ fait | courant | avenir | refus. Le libellé sous la pastille, le détail au survol (ou
  *  dessous, hors mode compact). Le dessin est celui du catalogue des éléments. */
-export function FriseEtapes({ etapes = [], compacte = false }) {
+export function FriseEtapes({ etapes = [], compacte = false, choisie = null, onChoisir = null }) {
+  /* CLIQUABLE (3.5.810, Charles : « quand il y a des étapes, la ligne du temps avec les boules vertes ») : avec `onChoisir`, chaque
+     étape s'ouvre d'un clic ; `choisie` (sa clé) porte la pastille entourée. */
   return (
     <ol className="flex items-start m-0 p-0 list-none w-full">
-      {etapes.map((e, i) => (
-        <li key={e.cle || e.libelle} className="flex-1 min-w-0 relative" title={e.detail || undefined}>
-          {i > 0 && <LienEtape fait={etapes[i - 1].etat === 'fait'} className="absolute top-[13px] right-1/2 w-full" />}
-          <div className="relative z-10 flex flex-col items-center text-center px-1">
-            <PastilleEtape n={i + 1} etat={e.etat} />
-            <span className={`mt-1 ${compacte ? 'text-mention' : 'text-second font-semibold'}`}>{e.libelle}</span>
-            {!compacte && e.detail && <span className="text-mention text-slate-500 leading-tight">{e.detail}</span>}
-          </div>
-        </li>))}
+      {etapes.map((e, i) => {
+        const k = e.cle || e.libelle, actif = choisie != null && choisie === k;
+        const corps = <>
+          <PastilleEtape n={i + 1} etat={e.etat} choisie={actif} />
+          <span className={`mt-1 ${compacte ? 'text-mention' : 'text-second font-semibold'} ${actif ? 'text-iip-blue' : ''}`}>{e.libelle}</span>
+          {!compacte && e.detail && <span className="text-mention text-slate-500 leading-tight">{e.detail}</span>}
+        </>;
+        return (
+          <li key={k} className="flex-1 min-w-0 relative" title={e.detail || undefined}>
+            {i > 0 && <LienEtape fait={etapes[i - 1].etat === 'fait'} className="absolute top-[13px] right-1/2 w-full" />}
+            {onChoisir
+              ? <button type="button" onClick={() => onChoisir(k)} aria-current={actif ? 'step' : undefined}
+                  className="relative z-10 w-full flex flex-col items-center text-center px-1 bg-transparent cursor-pointer hover:[&>span]:text-iip-blue">{corps}</button>
+              : <div className="relative z-10 flex flex-col items-center text-center px-1">{corps}</div>}
+          </li>);
+      })}
     </ol>);
 }

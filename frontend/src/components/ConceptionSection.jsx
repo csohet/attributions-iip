@@ -290,8 +290,8 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
           <Tableau dense className="!border-0 !rounded-none">
             <TableauEntete className="sticky top-0 z-10">
               <Th className="min-w-[17rem]">Unité · cours · activité</Th>
-              <Th className="w-40">Type · évaluation</Th>
-              <Th className="w-32">Nature</Th>
+              <Th className="min-w-[16rem]">Type · évaluation</Th>
+              <Th className="min-w-[10.5rem]">Nature</Th>
               <Th align="droite" className="w-24" title="Périodes d’un groupe = ce que vit l’étudiant ; sur le cours : l’autonomie placée">Pér. / groupe · auto.</Th>
               <Th align="droite" className="w-20" title="Plafond du cours (ligne du cours) et de l’activité">Plafond</Th>
               {types.map(t => <EnteteVertical key={`t${t.id}`} titre={t.libelle} sous={t.capacite ? `${t.capacite} pl.` : 'capacité ?'} compte={ues.reduce((s, u) => s + u.cours.reduce((x, c) => x + c.activites.filter(a => (a.locaux || []).includes(t.id)).length, 0), 0)} />)}
@@ -335,7 +335,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                             {ok ? <IconCheck size={11} className="inline -mt-0.5" /> : <IconAlertTriangle size={11} className="inline -mt-0.5" />} {nf(r)} / {c.dp} p.</span>
                           <button className="bouton bouton-compact flex-none" title="Couper le cours : ajouter une activité" onClick={() => couper(u, c)}><IconScissors size={13} /> Couper</button>
                         </div></Td>
-                        <Td colSpan={2}><select className="controle !h-7 w-full" value={c.evaluation_mode} onChange={e => poserCours(u, c, { evaluation_mode: e.target.value })}>
+                        <Td colSpan={2}><select className="controle !h-7 w-full min-w-[15rem]" value={c.evaluation_mode} onChange={e => poserCours(u, c, { evaluation_mode: e.target.value })}>
                           {MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Td>
                         <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" step="0.5" key={`au${c.autonomie_placee}`} defaultValue={c.autonomie_placee || ''} placeholder="0"
                           title="Périodes d’autonomie placées sur ce cours" onBlur={e => { const v = Number(e.target.value) || 0; if (v !== (Number(c.autonomie_placee) || 0)) poserCours(u, c, { autonomie_placee: v }); }} /></Td>
@@ -349,13 +349,13 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                           <Tr key={`a${u.ue_num}-${c.cours_code}-${a.id || 'x'}-${i}`}>
                             <Td><span className="pl-8 text-slate-600">{a.libelle || 'Activité'}</span>
                               {!(a.locaux || []).length && <span className="ml-2 text-mention" style={{ color: 'var(--c-attente)' }}>aucun local</span>}</Td>
-                            <Td><select className="controle !h-7 w-full" value={a.activite_id || ''} onChange={e => {
+                            <Td><select className="controle !h-7 w-full min-w-[15rem]" title={a.libelle || ''} value={a.activite_id || ''} onChange={e => {
                                 const t = typesPourUE(u).find(x => x.id === Number(e.target.value));
                                 poserAct(u, c, i, { activite_id: t?.id || null, libelle: t?.libelle || '' }, { activite_id: t?.id || null }); }}>
                               {!a.activite_id && <option value="">—</option>}
                               {a.activite_id && !typesPourUE(u).some(t => t.id === a.activite_id) && <option value={a.activite_id}>{a.libelle}</option>}
                               {typesPourUE(u).map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}</select></Td>
-                            <Td><select className="controle !h-7 w-full" value={a.nature} onChange={e => poserAct(u, c, i, { nature: e.target.value })}>
+                            <Td><select className="controle !h-7 w-full min-w-[10rem]" value={a.nature} onChange={e => poserAct(u, c, i, { nature: e.target.value })}>
                               {NATURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Td>
                             <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" step="0.5" key={`pg${a.id}-${a.periodes_groupe}`} defaultValue={a.periodes_groupe || ''} placeholder="0"
                               onBlur={e => { const v = Number(e.target.value) || 0; if (v !== (Number(a.periodes_groupe) || 0)) poserAct(u, c, i, { periodes_groupe: v }); }} /></Td>
