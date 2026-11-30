@@ -90,6 +90,16 @@ export default function HoraireSemaine({ consultation = false }) {
   const [multi, setMulti] = useState(null);         // la tuile de plusieurs semaines ouverte
   const [prevenir, setPrevenir] = useState(null);   // ids des séances à annoncer (3.5.826)
   const [heures, setHeures] = useState(false);       // les heures données (3.5.826)
+  /* OÙ L'ON PEUT POSER (3.5.827) : la carte du bac dont on montre les places possibles, sur les semaines allumées. */
+  const [diag, setDiag] = useState(null);           // { carte, cases }
+  const montrerPlaces = async g => {
+    if (!g) { setDiag(null); return; }
+    try {
+      const j = await appel('/api/horaire/diagnostic', { method: 'POST', body: JSON.stringify({ annee, lundis: [...allumees], vue, cle,
+        ...(g.attribution_id ? { attribution_id: g.attribution_id } : { groupe_id: g.id }), duree }) });
+      setDiag({ carte: g.id, cases: j.cases || [], raison: j.raison || null });
+    } catch (e) { setErreur(e.message); }
+  };
   const allerA = l => setAllumees(new Set([l]));
   const [data, setData] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -192,6 +202,7 @@ export default function HoraireSemaine({ consultation = false }) {
   function commencer(ev, geste) {
     if (nbAllumees > 1) { if (geste.seance) setMulti(geste.seance); return; }
     if (!peutEcrire) { if (geste.seance) setSel(geste.seance); return; }
+    if (geste.groupe && diag?.carte !== geste.groupe.id) montrerPlaces(geste.groupe);
     ev.preventDefault();
     const x0 = ev.clientX, y0 = ev.clientY;
     let bouge = false, courant = null;
@@ -222,6 +233,7 @@ export default function HoraireSemaine({ consultation = false }) {
           ...(geste.groupe.attribution_id ? { attribution_id: geste.groupe.attribution_id } : { groupe_id: geste.groupe.id }) }) });
         else await appel(`/api/horaire/seance/${courant.id}`, { method: 'PUT', body: JSON.stringify(corps) });
         charger();
+        if (geste.groupe) montrerPlaces(geste.groupe);
       } catch (e) { setErreur(e.message); }
     };
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
@@ -300,8 +312,16 @@ export default function HoraireSemaine({ consultation = false }) {
         )}
       </div>
 
-      {semaines52.length > 0 && <BarreSemaines semaines={semaines52} allumees={allumees} onAllumer={n => { setMulti(null); setSel(null); setAllumees(n); }}
+      {semaines52.length > 0 && <BarreSemaines semaines={semaines52} allumees={allumees} onAllumer={n => { setMulti(null); setSel(null); setDiag(null); setAllumees(n); }}
         marquees={multi?._sem} nomMarquees={multi ? `${multi.cours_code} a lieu` : ''} />}
+      {diag && <div className="flex items-center gap-3 text-second flex-wrap">
+        <b>Où poser {(data?.bac || []).find(g => g.id === diag.carte)?.code_cours || 'la carte'} :</b>
+        <span style={{ color: 'var(--c-reussi)' }}>■ libre sur toutes les semaines allumées</span>
+        <span style={{ color: 'var(--c-attente)' }}>■ à éviter (contrainte orange) ou libre en partie</span>
+        <span style={{ color: 'var(--c-refuse)' }}>■ impossible</span>
+        {diag.raison && <span className="text-slate-500">{diag.raison}</span>}
+        <button type="button" className="bouton bouton-compact ml-auto" onClick={() => setDiag(null)}>Masquer</button>
+      </div>}
       {nbAllumees > 1 && <p className="text-second text-slate-500">{nbAllumees} semaines allumées : une tuile = une séance qui revient ; le chiffre dit sur combien de ces semaines. Un clic sur une tuile la modifie sur toutes ses semaines allumées. Pour glisser une séance, n’allumez qu’une semaine.</p>}
       {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2">{erreur}</div>}
       {!classes.length && !erreur && <p className="text-slate-500">Aucune classe : l'horaire se construit sur les groupes des attributions, et aucun groupe n'existe encore cette année.</p>}
@@ -330,6 +350,17 @@ export default function HoraireSemaine({ consultation = false }) {
                   <div key={a} className="absolute left-0 right-0 border-t border-b border-slate-200 bg-slate-50/60"
                     style={{ top: (a - H0 * 60) / 15 * PX, height: (b - a) / 15 * PX }} />
                 ))}
+                {diag && diag.cases.filter(c => c.jour === d + 1).map(c => {
+                  const t = c.etat === 'libre' ? 'reussi' : c.etat === 'eviter' ? 'attente' : 'refuse';
+                  return (
+                    <div key={`dg${c.debut}`} className="absolute left-[2px] right-[2px] z-[5] pointer-events-none rounded-r-champ px-1.5 py-1 text-mention leading-tight overflow-hidden"
+                      style={{ top: (hm(c.debut) - H0 * 60) / 15 * PX, height: (hm(c.fin) - hm(c.debut)) / 15 * PX - 2,
+                        background: `color-mix(in srgb, var(--c-${t}) 14%, transparent)`, border: `1.5px dashed var(--c-${t})`, color: `var(--c-${t})` }}
+                      title={c.raison || ''}>
+                      <b>{c.etat === 'libre' ? 'libre' : c.etat === 'eviter' ? (c.possibles < c.sur ? 'en partie' : 'à éviter') : 'impossible'}</b>
+                      {' · '}{c.possibles}/{c.sur}{c.raison && c.etat !== 'libre' ? <div className="truncate">{c.raison}</div> : null}
+                    </div>);
+                })}
                 {j.ferie && (
                   <div className="absolute inset-0 flex items-center justify-center text-slate-300 text-sm pointer-events-none"
                     style={{ background: 'repeating-linear-gradient(45deg, transparent 0 8px, rgba(27,43,75,.05) 8px 16px)' }}>Férié</div>
@@ -441,7 +472,11 @@ export default function HoraireSemaine({ consultation = false }) {
                   <div key={g.id} onPointerDown={ev => !fini && commencer(ev, { groupe: g, decalY: 0, long: duree })}
                     className={`rounded-r-champ px-2 py-1 text-xs ${fini ? 'opacity-50' : peutEcrire ? 'cursor-grab' : ''}`}
                     style={styleTuileCours(g.code_cours, { fond: 12 })}>
-                    <div className="font-semibold text-[color:var(--c-principal,_#1B2B4B)] truncate">{g.code_cours} {g.cours_nom}{g.activite ? ` · ${g.activite}` : ''}{g.nom !== 'A' || g.attribution_id ? ` · gr. ${g.nom}` : ''}</div>
+                    <div className="flex items-start gap-1">
+                      <div className="font-semibold text-[color:var(--c-principal,_#1B2B4B)] truncate flex-1 min-w-0">{g.code_cours} {g.cours_nom}{g.activite ? ` · ${g.activite}` : ''}{g.nom !== 'A' || g.attribution_id ? ` · gr. ${g.nom}` : ''}</div>
+                      <button type="button" className="flex-none text-mention underline text-slate-600" title="Montrer sur la grille où cette carte peut aller"
+                        onPointerDown={ev => ev.stopPropagation()} onClick={() => montrerPlaces(diag?.carte === g.id ? null : g)}>{diag?.carte === g.id ? 'masquer' : 'où ?'}</button>
+                    </div>
                     <div className="text-slate-500 truncate">{[g.prof_nom, g.prof_prenom].filter(Boolean).join(' ') || 'professeur à attribuer'}</div>
                     <div className="text-slate-500 tabular-nums">
                       {g.reste == null ? <>{g.heures_posees} h posées</> : <>{g.heures_posees} h posées sur {g.heures_attribuees} · <b className={fini ? 'text-[color:var(--c-reussi,_#3E7D5E)]' : 'text-[color:var(--c-principal,_#1B2B4B)]'}>{fini ? 'complet' : `reste ${g.reste} h`}</b></>}

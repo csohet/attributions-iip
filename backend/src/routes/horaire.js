@@ -1086,6 +1086,70 @@ r.post('/modifier-seances', authRequired, roleRequired(...EDITEURS_SEANCE), (req
 
 r.get('/motifs-annulation', authRequired, (req, res) => res.json(MOTIFS_ANNULATION));
 
+/* OÙ L'ON PEUT POSER (3.5.827, idée tirée d'Hyperplanning, maquette validée : « on prend une carte du bac : la grille dit où elle peut
+   aller »). Pour chaque case de la base de l'école (planning_base) et chaque semaine allumée : impossible si férié, contrainte rouge
+   (enseignant, section, bloc, UE, cours), enseignant déjà pris ou classe déjà en cours ; à éviter si une contrainte orange ;
+   sinon libre. La case dit combien de semaines restent possibles, et la première raison qui bloque. Lu seulement. */
+r.post('/diagnostic', authRequired, (req, res) => {
+  const b = req.body || {};
+  const an = String(b.annee || anneeDeTravail(req));
+  const lundis = (Array.isArray(b.lundis) ? b.lundis : []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(0, 53);
+  if (!lundis.length) return res.status(400).json({ error: 'Aucune semaine allumée.' });
+  let carte = null;
+  if (b.attribution_id) carte = db.prepare(`SELECT a.professeur_id, a.code_cours, a.ue_num, a.section, a.activite_id, NULL bloc FROM attribution a WHERE a.id = ?`).get(Number(b.attribution_id));
+  else if (b.groupe_id) carte = db.prepare(`SELECT g.professeur_id, g.code_cours, g.ue_num, g.section, NULL activite_id, NULL bloc FROM groupe g WHERE g.id = ?`).get(Number(b.groupe_id));
+  if (!carte) return res.status(404).json({ error: 'Carte introuvable.' });
+  let bloc = null;
+  if (b.vue === 'classe' && b.cle) { const [sec, bl] = String(b.cle).split('|'); if (sec === carte.section) bloc = bl; }
+  const duree = Math.max(15, Number(b.duree) || 120);
+  let base = [], idx = new Map(), niveau = () => 2;
+  try {
+    base = db.prepare('SELECT jour, debut, fin FROM planning_base WHERE jour BETWEEN 1 AND 6 ORDER BY jour, debut').all();
+    const m = new Map();
+    for (const r0 of db.prepare('SELECT type, cible, quadrimestre, jour, debut, valeur FROM planning_contrainte').all()) {
+      const k = `${r0.type}|${r0.cible}`; if (!m.has(k)) m.set(k, new Map());
+      const q = m.get(k); if (!q.has(r0.quadrimestre)) q.set(r0.quadrimestre, new Map());
+      q.get(r0.quadrimestre).set(`${r0.jour}|${r0.debut}`, r0.valeur);
+    }
+    idx = m;
+    niveau = (type, cible, c) => { const q = idx.get(`${type}|${cible}`); if (!q) return 2; let n = 2;
+      for (const qd of ['AN', c.quadri]) { const v = q.get(qd)?.get(`${c.jour}|${c.debut}`); if (v === 0) return 0; if (v === 2) n = 1; } return n; };
+  } catch { /* planning absent */ }
+  if (!base.length) return res.json({ cases: [], raison: 'La base de l’école n’est pas réglée (Organisation → le laboratoire → Le planning).' });
+  const finQ1 = `${Number(an.slice(0, 4)) + 1}-01-31`;
+  const du = lundis.slice().sort()[0], au = ajouterJours(lundis.slice().sort().slice(-1)[0], 6);
+  const toutes = db.prepare(`SELECT date, heure_debut, heure_fin, professeur_id, section, bloc, cours_code, sous_groupe FROM horaire_seance
+    WHERE annee_scolaire = ? AND date BETWEEN ? AND ? AND COALESCE(annule, 0) = 0`).all(an, du, au);
+  const parDate = new Map(); for (const x of toutes) { if (!parDate.has(x.date)) parDate.set(x.date, []); parDate.get(x.date).push(x); }
+  const feries = new Map(); for (const y of new Set([du.slice(0, 4), au.slice(0, 4)])) for (const [d, n] of joursFeries(Number(y))) feries.set(d, n);
+  const hmn = h => { const [x, y] = String(h).split(':').map(Number); return x * 60 + (y || 0); };
+  const nomP = id => { const p = db.prepare('SELECT nom FROM professeur WHERE id = ?').get(id); return p ? String(p.nom).toUpperCase() : 'l’enseignant'; };
+  const cases = base.map(c0 => {
+    const debut = c0.debut, fin = (() => { const m = hmn(debut) + duree; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; })();
+    let ok = 0, eviter = 0; const raisons = new Map();
+    const note = r0 => raisons.set(r0, (raisons.get(r0) || 0) + 1);
+    for (const l of lundis) {
+      const date = ajouterJours(l, c0.jour - 1);
+      const c = { jour: c0.jour, debut, quadri: date <= finQ1 ? 'Q1' : 'Q2' };
+      if (feries.has(date)) { note(`férié (${feries.get(date)})`); continue; }
+      const nv = Math.min(carte.professeur_id ? niveau('prof', String(carte.professeur_id), c) : 2, niveau('section', carte.section, c),
+        bloc ? niveau('bloc', `${carte.section}|${bloc}`, c) : 2, carte.ue_num ? niveau('ue', String(carte.ue_num), c) : 2,
+        carte.code_cours ? niveau('cours', String(carte.code_cours), c) : 2, carte.activite_id ? niveau('activite', `${carte.code_cours}#${carte.activite_id}`, c) : 2);
+      if (nv === 0) { note('contrainte rouge du planning'); continue; }
+      const ch = (parDate.get(date) || []).filter(x => hmn(x.heure_debut) < hmn(fin) && hmn(debut) < hmn(x.heure_fin));
+      const prof = carte.professeur_id && ch.find(x => x.professeur_id === carte.professeur_id);
+      if (prof) { note(`${nomP(carte.professeur_id)} a déjà cours (${prof.cours_code || '?'})`); continue; }
+      const classe = bloc && ch.find(x => x.section === carte.section && x.bloc === bloc && !x.sous_groupe);
+      if (classe) { note(`la classe a cours (${classe.cours_code || '?'})`); continue; }
+      ok++; if (nv === 1) eviter++;
+    }
+    const raison = [...raisons.entries()].sort((a, b2) => b2[1] - a[1])[0]?.[0] || null;
+    return { jour: c0.jour, debut, fin: c0.fin, possibles: ok, sur: lundis.length, eviter, raison,
+      etat: ok === 0 ? 'impossible' : (eviter || ok < lundis.length) ? 'eviter' : 'libre' };
+  });
+  res.json({ cases });
+});
+
 /* PRÉVENIR APRÈS UN CHANGEMENT (3.5.826, idée tirée d'Hyperplanning : « dans HP, toute séance déplacée ou annulée peut être annoncée
    d'un clic » ; maquette validée). Les séances choisies (ids) : les inscrits de leurs UE, l'enseignant de chacune. Simulation d'abord :
    qui, et le message proposé ; puis l'envoi — dans l'espace de l'étudiant quand il l'a, sinon (et en copie si demandé) par courriel à
