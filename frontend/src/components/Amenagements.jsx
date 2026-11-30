@@ -36,6 +36,7 @@ export default function Amenagements({ etudId, annee }) {
   const [ajout, setAjout] = useState(null);
   const [etape, setEtape] = useState('demande');
   const [refus, setRefus] = useState(null);      // { mesure, motif }
+  const [condition, setCondition] = useState(null); // { mesure, texte } : accorder sous condition (3.5.797)
 
   async function charger() {
     const rep = await fetch(`/api/amenagements/etudiant/${etudId}?annee=${annee}`,
@@ -78,7 +79,8 @@ export default function Amenagements({ etudId, annee }) {
     const rep = await fetch(`/api/amenagements/mesure/${m.id}`, {
       method: 'PUT', headers: authHeaders(),
       body: JSON.stringify({ precisions: suite.precisions, portee: suite.portee,
-        ue_num: suite.ue_num, accorde: !!suite.accorde, motif_refus: suite.motif_refus }),
+        ue_num: suite.ue_num, accorde: !!suite.accorde, motif_refus: suite.motif_refus,
+        condition_accord: suite.condition_accord ?? null, sous_condition: !!patch.sous_condition }),
     });
     const j = await rep.json().catch(() => ({}));
     if (!rep.ok) setMessage({ type: 'err', texte: j.error || `erreur ${rep.status}` });
@@ -210,7 +212,7 @@ export default function Amenagements({ etudId, annee }) {
             <Th>Aménagement</Th>
             <Th largeur="w-24">Nature</Th>
             <Th largeur="w-32">Portée</Th>
-            {modeDecision && <Th largeur="w-48">Décision</Th>}
+            {modeDecision && <Th largeur="w-72">Décision</Th>}
             {!modeDecision && !c?.b?.valide_le && <Th largeur="w-12" />}
           </TableauEntete>
           <tbody>
@@ -223,6 +225,12 @@ export default function Amenagements({ etudId, annee }) {
                     : <input defaultValue={m.precisions || ''} placeholder="précision (facultatif)"
                         onBlur={e => e.target.value !== (m.precisions || '') && majMesure(m, { precisions: e.target.value })}
                         className="block mt-0.5 w-full border border-slate-200 rounded px-1.5 py-0.5 text-second" />}
+                  {modeDecision && m.accorde && m.condition_accord && (
+                    <textarea rows={2} defaultValue={m.condition_accord} placeholder="La condition — obligatoire"
+                      onBlur={e => e.target.value.trim() && e.target.value !== m.condition_accord && majMesure(m, { accorde: true, condition_accord: e.target.value, sous_condition: true })}
+                      className="mt-1 w-full border border-slate-300 rounded-lg px-2 py-1 text-second" />
+                  )}
+                  {!modeDecision && m.condition_accord && <span className="block text-xs text-slate-600"><b>Sous condition :</b> {m.condition_accord}</span>}
                   {modeDecision && !m.accorde && (
                     <textarea rows={2} defaultValue={m.motif_refus || ''} placeholder="Motif du refus — obligatoire"
                       onBlur={e => e.target.value.trim() && e.target.value !== (m.motif_refus || '') && majMesure(m, { accorde: false, motif_refus: e.target.value })}
@@ -234,9 +242,12 @@ export default function Amenagements({ etudId, annee }) {
                 {modeDecision && (
                   <Td>
                     <div className="flex gap-1">
-                      <button onClick={() => !m.accorde && majMesure(m, { accorde: true, motif_refus: null })}
+                      <button onClick={() => (!m.accorde || m.condition_accord) && majMesure(m, { accorde: true, motif_refus: null, condition_accord: null })}
                         className="px-2 py-0.5 text-second rounded-md border font-semibold"
-                        style={m.accorde ? { background: 'var(--c-reussi, #3E7D5E)', borderColor: 'var(--c-reussi, #3E7D5E)', color: '#fff' } : { borderColor: 'rgb(var(--gris-300))', color: 'rgb(var(--gris-600))' }}>Accordée</button>
+                        style={m.accorde && !m.condition_accord ? { background: 'var(--c-reussi, #3E7D5E)', borderColor: 'var(--c-reussi, #3E7D5E)', color: '#fff' } : { borderColor: 'rgb(var(--gris-300))', color: 'rgb(var(--gris-600))' }}>Accordée</button>
+                      <button onClick={() => !(m.accorde && m.condition_accord) && setCondition({ mesure: m, texte: '' })}
+                        className="px-2 py-0.5 text-second rounded-md border font-semibold whitespace-nowrap" title="Accordée, avec une condition écrite"
+                        style={m.accorde && m.condition_accord ? { background: 'var(--c-attente, #B45309)', borderColor: 'var(--c-attente, #B45309)', color: '#fff' } : { borderColor: 'rgb(var(--gris-300))', color: 'rgb(var(--gris-600))' }}>Sous condition</button>
                       <button onClick={() => m.accorde && setRefus({ mesure: m, motif: '' })}
                         className="px-2 py-0.5 text-second rounded-md border font-semibold"
                         style={!m.accorde ? { background: 'var(--c-refuse, #9D4A38)', borderColor: 'var(--c-refuse, #9D4A38)', color: '#fff' } : { borderColor: 'rgb(var(--gris-300))', color: 'rgb(var(--gris-600))' }}>Refusée</button>
@@ -252,6 +263,20 @@ export default function Amenagements({ etudId, annee }) {
             ))}
           </tbody>
         </Tableau>
+      )}
+      {condition && modeDecision && (
+        <div className="mt-2 border border-slate-300 rounded-xl p-3 space-y-2">
+          <div className="text-sm text-iip-blue font-semibold">Accorder « {condition.mesure.libelle} » sous condition</div>
+          <textarea rows={2} autoFocus value={condition.texte} onChange={e => setCondition(c0 => ({ ...c0, texte: e.target.value }))}
+            placeholder="La condition — par exemple : pour son usage personnel seulement, l’enregistrement n’est pas diffusé"
+            className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm" />
+          <div className="flex items-center gap-2">
+            <span className="text-second text-slate-500 flex-1 min-w-0">La condition figure sur la décision, la notification et la fiche des chargés de cours.</span>
+            <button onClick={() => setCondition(null)} className="bouton">Annuler</button>
+            <button disabled={!condition.texte.trim()} className="bouton bouton-fort"
+              onClick={async () => { await majMesure(condition.mesure, { accorde: true, motif_refus: null, condition_accord: condition.texte, sous_condition: true }); setCondition(null); }}>Accorder sous condition</button>
+          </div>
+        </div>
       )}
       {refus && modeDecision && (
         <div className="mt-2 border border-slate-300 rounded-xl p-3 space-y-2">
@@ -714,6 +739,7 @@ function DossiersAnterieurs({ dossiers, annee, etudId, setMessage }) {
                     {m.precisions && <span className="text-slate-500"> — {m.precisions}</span>}
                     {' '}<span className="text-slate-400">({PORTEES[m.portee] || m.portee})</span>
                     {!m.accorde && m.motif_refus && <span className="text-slate-500"> · refusée : {m.motif_refus}</span>}
+                    {m.accorde && m.condition_accord && <span className="text-slate-500"> · sous condition : {m.condition_accord}</span>}
                   </li>
                 ))}
               </ul>

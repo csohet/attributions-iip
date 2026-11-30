@@ -474,7 +474,7 @@ const PIECES = {
     const par = new Map();
     lire(() => {
       for (const x of db.prepare(`
-        SELECT d.etudiant_id, m.libelle, m.precisions
+        SELECT d.etudiant_id, m.libelle, TRIM(COALESCE(m.precisions, '') || CASE WHEN COALESCE(m.condition_accord, '') <> '' THEN (CASE WHEN COALESCE(m.precisions, '') <> '' THEN char(10) ELSE '' END) || 'Sous condition : ' || m.condition_accord ELSE '' END) AS precisions
         FROM amenagement_dossier d JOIN amenagement_mesure m ON m.dossier_id = d.id
         WHERE d.annee_scolaire = ? AND d.statut IN ('accepte','partiel','recours') AND m.accorde = 1
           AND (m.ue_num IS NULL OR m.ue_num = ?)

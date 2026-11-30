@@ -28,6 +28,18 @@ const r = express.Router();
  * procès-verbal. On peut la corriger ici — une coquille se corrige —, mais
  * seulement en écrivant pourquoi, et la mention reste au dossier.
  */
+/* CE QUE POSE UNE COORDINATION, LE SECRÉTARIAT LE VÉRIFIE (3.5.798, Charles, 30 novembre 2026 : « si les coordinations font un
+   encodage, une notification pour vérification arrive au secrétariat » ; tranché : une notification groupée + « à vérifier »). Chaque
+   date posée par une coordination (épreuve ou séance, par session, unité et cours) entre ici ; le secrétariat la coche vérifiée. Une
+   nouvelle saisie par une coordination la remet à vérifier. */
+try {
+  db.exec(`CREATE TABLE IF NOT EXISTS calendrier_a_verifier (
+    annee_scolaire TEXT NOT NULL, session INTEGER NOT NULL, ue_num INTEGER NOT NULL, cours_code TEXT NOT NULL DEFAULT '',
+    quoi TEXT NOT NULL, pose_par TEXT, pose_le TEXT, verifie_par TEXT, verifie_le TEXT,
+    PRIMARY KEY (annee_scolaire, session, ue_num, cours_code, quoi))`);
+} catch (e) { console.error('[migration] calendrier_a_verifier :', e.message); }
+const VERIFIE = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'];
+
 (function migrerCalendrier() {
   try {
     db.exec(`
@@ -306,8 +318,50 @@ r.put('/', authRequired, roleRequired('admin', 'directeur', 'directeur_adjoint',
     return res.status(400).json({ error: e.message });
   }
 
+  if (req.user?.role === 'coordination' && (nSeances || nEpreuves)) {
+    try {
+      const qui = req.user?.nom_complet || req.user?.email || 'une coordination';
+      const marquer = db.prepare(`INSERT INTO calendrier_a_verifier (annee_scolaire, session, ue_num, cours_code, quoi, pose_par, pose_le)
+        VALUES (?,?,?,?,?,?, datetime('now')) ON CONFLICT(annee_scolaire, session, ue_num, cours_code, quoi) DO UPDATE SET
+        pose_par = excluded.pose_par, pose_le = excluded.pose_le, verifie_par = NULL, verifie_le = NULL`);
+      const ues = new Set();
+      for (const x of seances) { marquer.run(annee, Number(x.session) === 2 ? 2 : 1, Number(x.ue_num), '', 'seance', qui); ues.add(Number(x.ue_num)); }
+      for (const x of epreuves) { marquer.run(annee, Number(x.session) === 2 ? 2 : 1, Number(x.ue_num), String(x.cours_code || ''), 'epreuve', qui); ues.add(Number(x.ue_num)); }
+      // UNE notification par coordination et par demi-heure de saisie : la suivante complète la précédente.
+      const n = db.prepare('SELECT COUNT(*) n FROM calendrier_a_verifier WHERE annee_scolaire = ? AND pose_par = ? AND verifie_le IS NULL').get(annee, qui).n;
+      const titre = `Dates d’examens posées par ${qui} : ${n} à vérifier`;
+      const corps = `Unités : ${[...ues].sort((a, b) => a - b).join(', ')}. Organisation → Sessions : épreuves et délibérations, « à vérifier ».`;
+      const deja = db.prepare(`SELECT id FROM lucie_notification WHERE type = 'calendrier_a_verifier' AND cree_par = ? AND lue_par IS NULL
+        AND cree_le > datetime('now', '-30 minutes') ORDER BY id DESC LIMIT 1`).get(req.user?.email || qui);
+      if (deja) db.prepare('UPDATE lucie_notification SET titre = ?, corps = ? WHERE id = ?').run(titre, corps, deja.id);
+      else db.prepare(`INSERT INTO lucie_notification (type, titre, corps, lien, cible_role, cree_par, section)
+        VALUES ('calendrier_a_verifier', ?, ?, '/organisation?onglet=planif-sessions', 'secretariat', ?, ?)`)
+        .run(titre, corps, req.user?.email || qui, sectionDe([...ues][0]) || null);
+    } catch (e) { console.error('[calendrier] à vérifier :', e.message); }
+  }
   res.json({ ok: true, annee, seances: nSeances, epreuves: nEpreuves,
              corrections_apres_cloture: closes.length });
+});
+
+/** Ce que les coordinations ont posé et que le secrétariat n'a pas encore vérifié. */
+r.get('/a-verifier', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req);
+  const l = db.prepare(`SELECT v.*, (SELECT ue_nom FROM ue u WHERE u.ue_num = v.ue_num AND u.annee_scolaire = v.annee_scolaire LIMIT 1) ue_nom
+    FROM calendrier_a_verifier v WHERE annee_scolaire = ? AND verifie_le IS NULL ORDER BY pose_le DESC`).all(annee);
+  res.json({ annee, peut_verifier: VERIFIE.includes(req.user?.role), lignes: l });
+});
+r.post('/verifier', authRequired, roleRequired(...VERIFIE), (req, res) => {
+  const annee = req.body?.annee || anneeDeTravail(req);
+  const items = Array.isArray(req.body?.items) ? req.body.items : null;
+  const qui = req.user?.nom_complet || req.user?.email || null;
+  let n = 0;
+  db.transaction(() => {
+    if (!items) n = db.prepare(`UPDATE calendrier_a_verifier SET verifie_par = ?, verifie_le = datetime('now') WHERE annee_scolaire = ? AND verifie_le IS NULL`).run(qui, annee).changes;
+    else for (const x of items) n += db.prepare(`UPDATE calendrier_a_verifier SET verifie_par = ?, verifie_le = datetime('now')
+      WHERE annee_scolaire = ? AND session = ? AND ue_num = ? AND cours_code = ? AND quoi = ? AND verifie_le IS NULL`)
+      .run(qui, annee, Number(x.session), Number(x.ue_num), String(x.cours_code || ''), String(x.quoi)).changes;
+  })();
+  res.json({ ok: true, verifiees: n });
 });
 
 /* LES PASSAGES D'UN EXAMEN (3.5.284) : plusieurs dates pour un même cours (groupes, parties), chacune avec sa liste. Lire et

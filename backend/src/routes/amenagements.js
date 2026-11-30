@@ -475,22 +475,34 @@ r.put('/dossier/:id', authRequired, peutAmenagerGeste('amenagements.instruire', 
 });
 
 // ── Mesures ─────────────────────────────────────────────────────────────────
+/* UNE MESURE ACCORDÉE SOUS CONDITION (3.5.797, Charles, 30 novembre 2026 : « accepter un AR avec condition ; exemple :
+   enregistrer un cours MAIS … »). Accordée avec une condition écrite : elle compte comme accordée, et la condition la suit partout
+   où la mesure s'affiche (décision, notification, fiche des chargés de cours, Mes cours, les deux espaces). Refusée, la condition
+   s'efface. */
+try {
+  const cols = db.prepare('PRAGMA table_info(amenagement_mesure)').all().map(c => c.name);
+  if (cols.length && !cols.includes('condition_accord')) db.exec('ALTER TABLE amenagement_mesure ADD COLUMN condition_accord TEXT');
+} catch (e) { console.error('[migration] amenagement_mesure.condition_accord :', e.message); }
+const conditionDe = m => (m.accorde === false ? null : (String(m.condition_accord || '').trim() || null));
+const REFUS_CONDITION = 'Une mesure accordée sous condition dit sa condition : le texte de la condition est requis.';
+
 r.post('/dossier/:id/mesure', authRequired, peutAmenager, (req, res) => {
   const m = req.body || {};
   const dos = db.prepare('SELECT * FROM amenagement_dossier WHERE id = ?').get(Number(req.params.id));
   const refus = refusMesures(dos);
   if (refus) return res.status(409).json({ error: refus });
   if (!m.libelle) return res.status(400).json({ error: 'libelle requis' });
+  if (m.sous_condition && !conditionDe(m)) return res.status(400).json({ error: REFUS_CONDITION });
   if (m.accorde === false && !String(m.motif_refus || '').trim()) {
     return res.status(400).json({ error: 'Une mesure refusée se motive (art. 6 § 2) : le motif du refus est requis.' });
   }
   const info = db.prepare(`
-    INSERT INTO amenagement_mesure (dossier_id, code, nature, libelle, precisions, portee, ue_num, accorde, motif_refus)
-    VALUES (?,?,?,?,?,?,?,?,?)
+    INSERT INTO amenagement_mesure (dossier_id, code, nature, libelle, precisions, portee, ue_num, accorde, motif_refus, condition_accord)
+    VALUES (?,?,?,?,?,?,?,?,?,?)
   `).run(Number(req.params.id), m.code || null, m.nature || 'pedagogique', m.libelle,
          m.precisions || null, m.portee || 'toutes',
          m.ue_num ? Number(m.ue_num) : null,
-         m.accorde === false ? 0 : 1, m.motif_refus || null);
+         m.accorde === false ? 0 : 1, m.motif_refus || null, conditionDe(m));
   res.json({ ok: true, id: Number(info.lastInsertRowid) });
 });
 
@@ -502,7 +514,8 @@ r.put('/mesure/:id', authRequired, peutAmenager, (req, res) => {
     // Le contenu de la mesure est du volet B ; son accord ou son refus, de la décision.
     const contenu = (m.precisions ?? null) !== (avant.precisions ?? null) || (m.portee || 'toutes') !== (avant.portee || 'toutes')
       || (m.ue_num ? Number(m.ue_num) : null) !== (avant.ue_num ?? null);
-    const decision = (m.accorde === false ? 0 : 1) !== avant.accorde || (m.motif_refus || null) !== (avant.motif_refus || null);
+    const decision = (m.accorde === false ? 0 : 1) !== avant.accorde || (m.motif_refus || null) !== (avant.motif_refus || null)
+      || (m.condition_accord !== undefined && conditionDe(m) !== (avant.condition_accord || null));
     const refus = (contenu && refusMesures(dos)) || (decision ? refusEtape(dos, ['cde_date']) : null);
     if (refus) return res.status(409).json({ error: refus });
   }
@@ -511,11 +524,14 @@ r.put('/mesure/:id', authRequired, peutAmenager, (req, res) => {
   if (m.accorde === false && !String(m.motif_refus || '').trim()) {
     return res.status(400).json({ error: 'Une mesure refusée se motive (art. 6 § 2) : le motif du refus est requis.' });
   }
+  if (m.sous_condition && !conditionDe(m)) return res.status(400).json({ error: REFUS_CONDITION });
+  // La condition n'est pas envoyée par un écran qui ne la connaît pas : on garde alors celle de la base (sauf refus).
+  const condition = m.condition_accord === undefined ? (m.accorde === false ? null : (avant?.condition_accord || null)) : conditionDe(m);
   db.prepare(`
     UPDATE amenagement_mesure SET precisions = ?, portee = ?, ue_num = ?,
-      accorde = ?, motif_refus = ? WHERE id = ?
+      accorde = ?, motif_refus = ?, condition_accord = ? WHERE id = ?
   `).run(m.precisions ?? null, m.portee || 'toutes', m.ue_num ? Number(m.ue_num) : null,
-         m.accorde === false ? 0 : 1, m.motif_refus || null, Number(req.params.id));
+         m.accorde === false ? 0 : 1, m.motif_refus || null, condition, Number(req.params.id));
   res.json({ ok: true });
 });
 

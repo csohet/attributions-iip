@@ -235,7 +235,7 @@ async function tableauDe(u, profId, annee, documentDUE) {
       const q = db.prepare('SELECT ue_num FROM amenagement_ue WHERE dossier_id = ?');
       unitesDossier = id => { const l = q.all(id).map(x => Number(x.ue_num)); return l.length ? l : null; };
     } catch { /* table absente : toutes les unités */ }
-    const m = db.prepare(`SELECT d.id AS dossier_id, d.etudiant_id, m.libelle, m.precisions, m.ue_num FROM amenagement_dossier d JOIN amenagement_mesure m ON m.dossier_id = d.id
+    const m = db.prepare(`SELECT d.id AS dossier_id, d.etudiant_id, m.libelle, TRIM(COALESCE(m.precisions, '') || CASE WHEN COALESCE(m.condition_accord, '') <> '' THEN (CASE WHEN COALESCE(m.precisions, '') <> '' THEN char(10) ELSE '' END) || 'Sous condition : ' || m.condition_accord ELSE '' END) AS precisions, m.ue_num FROM amenagement_dossier d JOIN amenagement_mesure m ON m.dossier_id = d.id
       WHERE d.annee_scolaire = ? AND d.statut IN ('accepte','partiel','recours') AND m.accorde = 1`).all(annee);
     for (const x of m) {
       const f = fiches.get(x.etudiant_id); if (!f) continue;

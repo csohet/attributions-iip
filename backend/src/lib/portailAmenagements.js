@@ -72,7 +72,7 @@ export function offreAR(e, annee) {
     statut: d.statut, date_demande: d.date_demande, en_ligne: /en ligne/.test(String(d.cree_par || '')),
     ues: essai(() => db.prepare('SELECT ue_num FROM amenagement_ue WHERE dossier_id = ?').all(d.id).map(x => x.ue_num), []),
     // Les mesures accordées ne se disent qu'une fois la décision notifiée.
-    mesures: d.notifie_le ? essai(() => db.prepare('SELECT libelle, precisions, accorde, motif_refus FROM amenagement_mesure WHERE dossier_id = ? ORDER BY id').all(d.id), []) : [],
+    mesures: d.notifie_le ? essai(() => db.prepare(`SELECT libelle, TRIM(COALESCE(precisions, '') || CASE WHEN COALESCE(condition_accord, '') <> '' THEN (CASE WHEN COALESCE(precisions, '') <> '' THEN char(10) ELSE '' END) || 'Sous condition : ' || condition_accord ELSE '' END) AS precisions, accorde, motif_refus FROM amenagement_mesure WHERE dossier_id = ? ORDER BY id`).all(d.id), []) : [],
     notifie_le: d.notifie_le || null,
   } : null;
   const ref = referente();
