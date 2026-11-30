@@ -24,8 +24,8 @@ const nf = v => Number(v || 0).toLocaleString('fr-BE', { maximumFractionDigits: 
 const suivante = a => { const d = Number(String(a).slice(0, 4)) + 1; return `${d}-${d + 1}`; };
 const ETAPES = [
   ['annee', '1. L’année et ses sections', 'Quelles sections ouvrent, quels blocs, combien de nouveaux.'],
-  ['programme', '2. Le programme', 'Couper les cours, placer l’autonomie, la taille des groupes et les locaux.'],
-  ['simulation', '3. La simulation', 'Ce que coûte l’année : avec les chiffres de l’an passé, puis avec les projections.'],
+  ['programme', '2. Le programme de chaque section', 'Une UE par volet : sa structure, ses activités (autonomie, locaux, taille des groupes) et son évaluation, lue de la DUE. Aucun chiffre ici.'],
+  ['simulation', '3. La simulation : les chiffres', 'Les effectifs, les groupes et ce que coûte l’année : avec les chiffres de l’an passé, puis avec les projections.'],
 ];
 
 export default function PreparerAnnee() {
@@ -58,7 +58,11 @@ export default function PreparerAnnee() {
       {etape === 'programme' && (annees.includes(annee)
         ? <ConceptionSection integre annee={annee} section={section} onSection={setSection} />
         : <Encadre etat="surveiller">L’année {annee} n’existe pas encore : créez-la à l’étape 1.</Encadre>)}
-      {etape === 'simulation' && <EtapeSimulation annee={annee} section={section} onSection={setSection} />}
+      {etape === 'simulation' && <>
+        {/* LES CHIFFRES SONT À L'ÉTAPE 3, ET SEULEMENT LÀ (3.5.824, projet D) : effectifs par bloc et par UE, estimations, groupes. */}
+        {annees.includes(annee) && <ConceptionSection integre partie="chiffres" annee={annee} section={section} onSection={setSection} />}
+        <EtapeSimulation annee={annee} section={section} onSection={setSection} />
+      </>}
 
       {i < ETAPES.length - 1 && (
         <div className="flex justify-end">

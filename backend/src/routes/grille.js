@@ -28,6 +28,7 @@ import { cohortesDe } from './capitalisation.js';
 import { placementsSection, uesDuBloc } from '../lib/placement.js';
 import { projeterEffectifs, inscritsDeLaSection } from '../lib/projectionEffectifs.js';
 import { marquerPrimo } from '../lib/primo.js';
+import { EPREUVES } from './due.js';
 import { exigeValidation, sectionAutorisee, deposerDemande } from './demandes.js';
 
 const r = Router();
@@ -148,6 +149,43 @@ export function migrerGrille(dbx) {
     /* LA NATURE D'UNE ACTIVITÉ DANS L'UE (3.5.783, fiche de conception) : enseignement, remédiation, évaluation, seconde session.
        La seconde session ne compte pas dans le minimum du dossier : seuls les ajournés la passent. */
     if (!colsGA.includes('nature')) dbx.exec("ALTER TABLE grille_activite ADD COLUMN nature TEXT");
+    /* L'AUTONOMIE EST UNE ACTIVITÉ, ET ELLE SE JUSTIFIE (3.5.824, Charles, 30 novembre 2026 : « je veux que l'usage de l'autonomie
+       soit justifié, donc cela DOIT être une activité, même si cette activité est cours ; on ne peut JAMAIS en avoir plus »).
+       `autonomie` = 1 : l'activité est prise sur l'autonomie de l'UE ; grille_cours.autonomie_placee en est la somme (périodes
+       étudiant), recalculée à chaque écriture (`recalculerAutonomie`). */
+    if (!colsGA.includes('autonomie')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN autonomie INTEGER NOT NULL DEFAULT 0');
+    /* LA CONVERSION, UNE FOIS (tranché : « convertir, puis à justifier ») : l'autonomie déjà placée sur un cours était fondue dans
+       ses activités (le verre : dossier + autonomie) ; elle sort de la plus grosse activité d'enseignement et devient une activité
+       du même type marquée « autonomie ». Ce que reçoit l'étudiant ne change pas. */
+    try {
+      dbx.exec('CREATE TABLE IF NOT EXISTS lucie_config (cle TEXT PRIMARY KEY, valeur TEXT)');
+      if (!dbx.prepare("SELECT 1 FROM lucie_config WHERE cle = 'autonomie_activites'").get()) {
+        dbx.transaction(() => {
+          let n = 0;
+          for (const g of dbx.prepare(`SELECT id, autonomie_placee a FROM grille_cours WHERE autonomie_placee > 0
+              AND NOT EXISTS (SELECT 1 FROM grille_activite x WHERE x.grille_cours_id = grille_cours.id AND x.autonomie = 1)`).all()) {
+            const aut = Number(g.a) || 0;
+            // Une activité qui porte exactement l'autonomie, les autres couvrant le dossier : on la marque, rien d'autre ne bouge.
+            const acts = dbx.prepare('SELECT * FROM grille_activite WHERE grille_cours_id = ? ORDER BY ordre DESC, id DESC').all(g.id);
+            const dp = Number(dbx.prepare(`SELECT c.cours_per p FROM grille_cours gc JOIN organisation_ue o ON o.id = gc.organisation_id
+              JOIN cours c ON c.cours_code = gc.cours_code AND c.annee_scolaire = o.annee_scolaire WHERE gc.id = ? LIMIT 1`).get(g.id)?.p) || 0;
+            const parG = a => Number(a.periodes) / Math.max(1, Number(a.groupes) || 1);
+            const total = acts.reduce((t, a) => t + parG(a), 0);
+            const juste = acts.find(a => Math.abs(parG(a) - aut) < 0.01 && total - parG(a) + 0.01 >= dp);
+            if (juste) { dbx.prepare('UPDATE grille_activite SET autonomie = 1 WHERE id = ?').run(juste.id); n++; continue; }
+            const src = dbx.prepare(`SELECT * FROM grille_activite WHERE grille_cours_id = ? AND COALESCE(nature, '') NOT IN ('evaluation', 'seconde_session')
+              ORDER BY periodes * 1.0 / MAX(1, groupes) DESC, ordre, id LIMIT 1`).get(g.id);
+            const grp = Math.max(1, Number(src?.groupes) || 1);
+            if (src && Number(src.periodes) / grp > aut + 0.001) dbx.prepare('UPDATE grille_activite SET periodes = ? WHERE id = ?').run(Math.round((Number(src.periodes) - aut * grp) * 100) / 100, src.id);
+            const ordre = Number(dbx.prepare('SELECT COALESCE(MAX(ordre), 0) m FROM grille_activite WHERE grille_cours_id = ?').get(g.id).m) + 1;
+            dbx.prepare(`INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, nature, type_local_id, max_groupe, autonomie)
+              VALUES (?,?,?,1,?,?,'enseignement',?,?,1)`).run(g.id, src?.activite_id ?? null, Math.round(aut * grp * 100) / 100, ordre, grp, src?.type_local_id ?? null, src?.max_groupe ?? null);
+            n++;
+          }
+          dbx.prepare("INSERT INTO lucie_config (cle, valeur) VALUES ('autonomie_activites', ?)").run(`${n} cours convertis`);
+        })();
+      }
+    } catch (e) { console.error('[grille] conversion de l’autonomie :', e.message); }
     /* LE CROISEMENT ACTIVITÉS × LOCAUX ET MATÉRIEL (3.5.786, Charles, 29 novembre 2026 : « un outil comme pour AA × cours, de
        croisement locaux × cours » ; tranché : une case = l'activité PEUT se donner là, plusieurs cases possibles ; le matériel aussi).
        grille_activite.type_local_id reste le local qui fixe la taille des groupes : celui des locaux cochés qui a la plus petite
@@ -623,7 +661,7 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
   }
 
   let repli = { applique: false, periodes: 0 };
-  db.transaction(() => {
+  try { db.transaction(() => {
     const o = organisationDe(annee, section, ueNum, true, Number(b.num_organisation) || null);
     /* LA PREMIÈRE DÉCOUPE PROPRE D'UNE ORGANISATION DÉDOUBLÉE : son verre était celui
        de l'organisation 1 ; on le recopie d'abord en entier, sinon les autres cours
@@ -685,7 +723,9 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
 
       /* LES CASES DU CROISEMENT SURVIVENT À LA RÉÉCRITURE (3.5.814) : le verre du laboratoire réécrit toutes les activités d'un
          cours ; les locaux et le matériel cochés suivent l'activité qui garde son identifiant, à défaut la première de même type. */
-      const anciennes = db.prepare('SELECT id, activite_id FROM grille_activite WHERE grille_cours_id = ? ORDER BY ordre, id').all(gc.id);
+      const anciennes = db.prepare('SELECT id, activite_id, autonomie FROM grille_activite WHERE grille_cours_id = ? ORDER BY ordre, id').all(gc.id);
+      // Un écran qui ne connaît pas encore la marque d'autonomie (le verre) la garde par identifiant.
+      const marqueDe = new Map(anciennes.map(x => [x.id, x.autonomie === 1 ? 1 : 0]));
       const liensDe = id => ({
         locaux: (() => { try { return db.prepare('SELECT type_local_id v FROM grille_activite_local WHERE grille_activite_id = ?').all(id).map(x => x.v); } catch { return []; } })(),
         materiels: (() => { try { return db.prepare('SELECT materiel_id v FROM grille_activite_materiel WHERE grille_activite_id = ?').all(id).map(x => x.v); } catch { return []; } })(),
@@ -697,8 +737,8 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
       }
       db.prepare('DELETE FROM grille_activite WHERE grille_cours_id = ?').run(gc.id);
       const ins = db.prepare(`INSERT INTO grille_activite
-        (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, date_debut, date_fin, nature, type_local_id, max_groupe)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
+        (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, date_debut, date_fin, nature, type_local_id, max_groupe, autonomie)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
       const NATURES = ['enseignement', 'remediation', 'evaluation', 'seconde_session'];
       const jour = d => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d) : null);
       lignes.forEach((a, i) => {
@@ -709,7 +749,8 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
                 d, f && d && f < d ? d : f,
                 NATURES.includes(a.nature) ? a.nature : null,
                 a.type_local_id ? Number(a.type_local_id) : null,
-                a.max_groupe ? Math.max(1, Math.round(Number(a.max_groupe))) : null).lastInsertRowid;
+                a.max_groupe ? Math.max(1, Math.round(Number(a.max_groupe))) : null,
+                a.autonomie !== undefined ? (a.autonomie ? 1 : 0) : (marqueDe.get(Number(a.id)) || 0)).lastInsertRowid;
         const g = gardes.find(x => !x.pris && a.id && x.id === Number(a.id))
           || gardes.find(x => !x.pris && Number(x.activite_id) === Number(a.activite_id));
         if (g) {
@@ -718,8 +759,15 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
           try { for (const v of g.materiels) db.prepare('INSERT OR IGNORE INTO grille_activite_materiel (grille_activite_id, materiel_id) VALUES (?,?)').run(nouveau, v); } catch { /* */ }
         }
       });
+      // L'autonomie = ses activités ; le verre, qui ne les marque pas encore, garde ce qu'il avait posé s'il en demande plus.
+      const marquees = b.activites.some(a => a.autonomie !== undefined);
+      recalculerAutonomie(gc.id);
+      if (!marquees && Number(b.autonomie_placee) > 0) {
+        const f = Number(db.prepare('SELECT autonomie_placee a FROM grille_cours WHERE id = ?').get(gc.id).a) || 0;
+        if (Number(b.autonomie_placee) > f) db.prepare('UPDATE grille_cours SET autonomie_placee = ? WHERE id = ?').run(Number(b.autonomie_placee), gc.id);
+      }
     }
-  })();
+  })(); } catch (e) { return res.status(e.statut || 500).json({ error: e.message }); }
 
   res.json({ ok: true, repli, controle: controlerUE(annee, section, ueNum) });
 });
@@ -1092,6 +1140,36 @@ export function groupesPour(n, capacite, max, plafond) {
 const MATIERE_ID = () => db.prepare(`SELECT id FROM activite_type WHERE section IS NULL AND (role IS NULL OR role <> 'evaluation')
   ORDER BY ordre, id LIMIT 1`).get()?.id ?? null;
 
+/* LA STRUCTURE PAR DÉFAUT D'UN COURS (3.5.824, Charles : « de base, un cours = activité cours en auditoire ; prévoir déjà les
+   périodes pour l'évaluation : de base 3 périodes, évaluation et correction »). Prises dans les périodes du cours. */
+const AUDITOIRE_ID = () => db.prepare(`SELECT id FROM activite_type WHERE section IS NULL AND ue_num IS NULL AND libelle LIKE '%auditoire%'
+  ORDER BY ordre, id LIMIT 1`).get()?.id ?? MATIERE_ID();
+const EVALUATION_ID = () => db.prepare(`SELECT id FROM activite_type WHERE section IS NULL AND ue_num IS NULL AND role = 'evaluation'
+  ORDER BY ordre, id LIMIT 1`).get()?.id ?? null;
+const PERIODES_EVALUATION = 3;
+function structureParDefaut(dp) {
+  const ev = EVALUATION_ID();
+  if (!ev || dp <= PERIODES_EVALUATION) return [{ activite_id: AUDITOIRE_ID(), periodes: dp, nature: 'enseignement' }];
+  return [{ activite_id: AUDITOIRE_ID(), periodes: dp - PERIODES_EVALUATION, nature: 'enseignement' },
+    { activite_id: ev, periodes: PERIODES_EVALUATION, nature: 'evaluation' }];
+}
+/** L'autonomie d'un cours = la somme de ses activités prises sur l'autonomie ; l'UE n'en donne jamais plus qu'elle n'en porte. */
+function recalculerAutonomie(gcId) {
+  const a = Number(db.prepare(`SELECT COALESCE(SUM(periodes * 1.0 / MAX(1, groupes)), 0) s FROM grille_activite
+    WHERE grille_cours_id = ? AND autonomie = 1`).get(gcId).s) || 0;
+  db.prepare('UPDATE grille_cours SET autonomie_placee = ? WHERE id = ?').run(Math.round(a * 100) / 100, gcId);
+  const o = db.prepare(`SELECT o.id, o.ue_num, o.annee_scolaire FROM grille_cours g JOIN organisation_ue o ON o.id = g.organisation_id
+    WHERE g.id = ?`).get(gcId);
+  if (!o) return;
+  const total = Number(db.prepare('SELECT COALESCE(SUM(autonomie_placee), 0) s FROM grille_cours WHERE organisation_id = ?').get(o.id).s) || 0;
+  const porte = Number(db.prepare('SELECT ue_aut FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(o.ue_num, o.annee_scolaire)?.ue_aut)
+    || Number(db.prepare('SELECT MAX(ue_autonomie) a FROM cours WHERE ue_num = ? AND annee_scolaire = ?').get(o.ue_num, o.annee_scolaire)?.a) || 0;
+  if (total > porte + 0.01) {
+    const e = new Error(`L’UE ${o.ue_num} porte ${porte} périodes d’autonomie : on ne peut pas en placer ${Math.round(total * 100) / 100}.`);
+    e.statut = 409; throw e;
+  }
+}
+
 function blocsFermes(annee, section) {
   try { return new Set(db.prepare('SELECT bloc FROM simu_bloc WHERE annee_scolaire = ? AND section = ? AND organise = 0').all(annee, section).map(x => x.bloc)); }
   catch { return new Set(); }
@@ -1139,10 +1217,11 @@ function lireSimulateur(annee, section) {
         const activites = acts.length
           ? acts.map(a => ({ id: a.id, activite_id: a.activite_id, libelle: a.libelle || 'Matière', vu_etudiant: a.vu_etudiant !== 0,
               groupes: Math.max(1, Number(a.groupes) || 1), periodes_groupe: Math.round(Number(a.periodes) / Math.max(1, Number(a.groupes) || 1) * 100) / 100,
-              type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null,
+              type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null, autonomie: a.autonomie === 1, nature_base: a.nature || null,
               nb_locaux: db.prepare('SELECT COUNT(*) n FROM grille_activite_local WHERE grille_activite_id = ?').get(a.id).n }))
-          : [{ id: null, activite_id: MATIERE_ID(), libelle: 'Le cours entier', vu_etudiant: true, groupes: 1,
-              periodes_groupe: Number(c.cours_per) || 0, type_local_id: null, max_groupe: null }];
+          : structureParDefaut(Number(c.cours_per) || 0).map(a => ({ id: null, activite_id: a.activite_id, nature_base: a.nature,
+              libelle: db.prepare('SELECT libelle FROM activite_type WHERE id = ?').get(a.activite_id)?.libelle || 'Cours', vu_etudiant: true, groupes: 1,
+              periodes_groupe: a.periodes, type_local_id: null, max_groupe: null, autonomie: false }));
         return { cours_code: c.cours_code, nom: c.cours_nom, dp: Number(c.cours_per) || 0, ct_pp: c.ct_pp || 'CT', stage: !!c.is_stage,
           plafond: Number(c.plafond_groupe) > 0 ? Number(c.plafond_groupe) : null, activites };
       });
@@ -1154,6 +1233,21 @@ function lireSimulateur(annee, section) {
 /* LA FICHE DE CONCEPTION D'UNE UE (3.5.783, Charles : « je pense la pédagogie : cours unique ou modules ; l'évaluation : continue,
    des contrôles, un examen — en fin d'UE ; une remédiation ? une seconde session ? ; je répartis l'autonomie ; je respecte la taille
    des groupes »). Elle LIT et ÉCRIT le verre de l'organisation 1 (l'écriture passe par PUT /cours, la porte de toujours). */
+/* L'ÉVALUATION SE LIT DE LA DUE (3.5.824, tranché : « lue de la DUE, modifiable dans la DUE ») : son état et, par cours, les
+   épreuves cochées en première et en seconde session. */
+function dueDeLUE(ue, annee) {
+  let d = null;
+  try { d = db.prepare('SELECT statut, soumis_le, valide_le, contenu FROM due WHERE ue_num = ? AND annee_scolaire = ?').get(ue, annee); } catch { /* */ }
+  if (!d) return { statut: 'absente', evaluation: {} };
+  let c = {}; try { c = JSON.parse(d.contenu || '{}'); } catch { /* */ }
+  const evaluation = {};
+  for (const [cours, sess] of Object.entries(c.evaluation || {})) {
+    evaluation[cours] = {};
+    for (const k of ['s1', 's2']) evaluation[cours][k] = EPREUVES.filter(([e]) => sess?.[k]?.[e]).map(([, l]) => l);
+  }
+  const statut = d.statut === 'validee' ? 'validee' : d.soumis_le ? 'soumise' : 'redaction';
+  return { statut, valide_le: d.valide_le || null, evaluation };
+}
 r.get('/conception', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim(), ue = Number(req.query.ue_num);
   if (!section || !ue) return res.status(400).json({ error: 'section et UE requises' });
@@ -1172,12 +1266,13 @@ r.get('/conception', authRequired, (req, res) => {
         materiels: a.id ? db.prepare('SELECT materiel_id FROM grille_activite_materiel WHERE grille_activite_id = ?').all(a.id).map(x => x.materiel_id) : [] })) };
   });
   // LE DÉTAIL VIT DANS LA FICHE (3.5.823) : le matériel de la section et les locaux du registre, comme « Concevoir la section ».
-  const materiels = db.prepare('SELECT id, libelle FROM simu_materiel WHERE section = ? ORDER BY ordre, id').all(section);
   const typesActivite = db.prepare(`SELECT id, libelle, role FROM activite_type
     WHERE (section IS NULL AND ue_num IS NULL) OR (section = ? AND ue_num IS NULL) OR ue_num = ? ORDER BY ordre, id`).all(section, ue);
+  const materiels = db.prepare('SELECT id, libelle FROM simu_materiel WHERE section = ? ORDER BY ordre, id').all(section);
+  const due = dueDeLUE(ue, annee);
   res.json({ annee, section, ue_num: ue, nom: ueRow.ue_nom || u.nom, bloc: u.bloc, quad: u.quad, ects: ueRow.ects,
     autonomie_ue: Number(ueRow.ue_aut) || 0, periodes_etudiant: Number(ueRow.ue_per_etudiants) || 0,
-    effectif: sim.effectifs[`ue:${ue}`] ?? sim.effectifs[u.bloc] ?? null, types_local: sim.types, registre: sim.registre, materiels, types_activite: typesActivite,
+    effectif: sim.effectifs[`ue:${ue}`] ?? sim.effectifs[u.bloc] ?? null, types_local: sim.types, registre: sim.registre, materiels, due, types_activite: typesActivite,
     organisation: o ? { num: o.num_organisation || 1, date_debut: o.date_debut, date_fin: o.date_fin } : null, cours });
 });
 
@@ -1222,8 +1317,9 @@ function activiteDe(annee, section, ue, coursCode, id) {
   const deja = db.prepare('SELECT id FROM grille_activite WHERE grille_cours_id = ? ORDER BY ordre, id LIMIT 1').get(gc.id);
   if (deja) return deja.id;
   const dp = Number(db.prepare('SELECT cours_per FROM cours WHERE ue_num = ? AND cours_code = ? AND annee_scolaire = ?').get(ue, coursCode, annee)?.cours_per) || 0;
-  return Number(db.prepare('INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes) VALUES (?,?,?,1,0,1)')
-    .run(gc.id, MATIERE_ID(), dp).lastInsertRowid);
+  const ins = db.prepare('INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, nature) VALUES (?,?,?,1,?,1,?)');
+  const ids = structureParDefaut(dp).map((a, i) => Number(ins.run(gc.id, a.activite_id, a.periodes, i, a.nature).lastInsertRowid));
+  return ids[0];
 }
 
 /** Le local qui fixe la taille des groupes : parmi ceux cochés, la plus petite capacité (non nulle d'abord). */
@@ -1254,6 +1350,7 @@ r.get('/croisement-locaux', authRequired, (req, res) => {
   });
   const typesActivite = db.prepare(`SELECT id, libelle, role, section, ue_num FROM activite_type
     WHERE (section IS NULL AND ue_num IS NULL) OR section = ? ORDER BY ordre, id`).all(section);
+  for (const u of ues) u.due = dueDeLUE(u.ue_num, annee).statut;
   res.json({ annee, section, types: sim.types, registre: sim.registre, effectifs: sim.effectifs, materiels, types_activite: typesActivite, ues });
 });
 
@@ -1296,13 +1393,15 @@ r.post('/conception/activite', authRequired, roleRequired('admin', 'editeur', 'c
   const nature = NATURES_ACT.includes(b.nature) ? b.nature : 'enseignement';
   const typeAct = b.activite_id ? Number(b.activite_id) : MATIERE_ID();
   let id;
-  db.transaction(() => {
+  const tx = db.transaction(() => {
     const base = activiteDe(annee, section, ue, b.cours_code, null);   // le cours entier existe d'abord
     const gcId = db.prepare('SELECT grille_cours_id g FROM grille_activite WHERE id = ?').get(base).g;
     const ordre = Number(db.prepare('SELECT COALESCE(MAX(ordre), 0) m FROM grille_activite WHERE grille_cours_id = ?').get(gcId).m) + 1;
-    id = Number(db.prepare(`INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, nature)
-      VALUES (?,?,?,1,?,1,?)`).run(gcId, typeAct, Math.max(0, Number(b.periodes_groupe) || 0), ordre, nature).lastInsertRowid);
-  })();
+    id = Number(db.prepare(`INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, nature, autonomie)
+      VALUES (?,?,?,1,?,1,?,?)`).run(gcId, typeAct, Math.max(0, Number(b.periodes_groupe) || 0), ordre, nature, b.autonomie ? 1 : 0).lastInsertRowid);
+    recalculerAutonomie(gcId);
+  });
+  try { tx(); } catch (e) { return res.status(e.statut || 500).json({ error: e.message }); }
   res.json({ ok: true, id });
 });
 r.patch('/conception/activite/:id', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
@@ -1314,13 +1413,19 @@ r.patch('/conception/activite/:id', authRequired, roleRequired('admin', 'editeur
   if (b.activite_id !== undefined) champs.activite_id = b.activite_id ? Number(b.activite_id) : null;
   if (b.nature !== undefined) champs.nature = NATURES_ACT.includes(b.nature) ? b.nature : null;
   if (b.vu_etudiant !== undefined) champs.vu_etudiant = b.vu_etudiant ? 1 : 0;
+  if (b.autonomie !== undefined) champs.autonomie = b.autonomie ? 1 : 0;
   if (b.periodes_groupe !== undefined) {
     const pg = Math.max(0, Number(b.periodes_groupe) || 0);
     champs.periodes = Math.round(pg * Math.max(1, Number(a.groupes) || 1) * 100) / 100;
   }
   const cles = Object.keys(champs);
   if (!cles.length) return res.json({ ok: true });
-  db.prepare(`UPDATE grille_activite SET ${cles.map(k => `${k} = ?`).join(', ')} WHERE id = ?`).run(...cles.map(k => champs[k]), a.id);
+  try {
+    db.transaction(() => {
+      db.prepare(`UPDATE grille_activite SET ${cles.map(k => `${k} = ?`).join(', ')} WHERE id = ?`).run(...cles.map(k => champs[k]), a.id);
+      recalculerAutonomie(a.grille_cours_id);
+    })();
+  } catch (e) { return res.status(e.statut || 500).json({ error: e.message }); }
   res.json({ ok: true });
 });
 r.delete('/conception/activite/:id', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
@@ -1333,6 +1438,7 @@ r.delete('/conception/activite/:id', authRequired, roleRequired('admin', 'editeu
     db.prepare('DELETE FROM grille_activite_local WHERE grille_activite_id = ?').run(a.id);
     db.prepare('DELETE FROM grille_activite_materiel WHERE grille_activite_id = ?').run(a.id);
     db.prepare('DELETE FROM grille_activite WHERE id = ?').run(a.id);
+    recalculerAutonomie(a.grille_cours_id);
   })();
   res.json({ ok: true });
 });
@@ -1345,7 +1451,7 @@ r.put('/conception/cours', authRequired, roleRequired('admin', 'editeur', 'coord
   db.transaction(() => {
     const base = activiteDe(annee, section, ue, b.cours_code, null);
     const gcId = db.prepare('SELECT grille_cours_id g FROM grille_activite WHERE id = ?').get(base).g;
-    if (b.autonomie_placee !== undefined) db.prepare('UPDATE grille_cours SET autonomie_placee = ? WHERE id = ?').run(Math.max(0, Number(b.autonomie_placee) || 0), gcId);
+    // L'autonomie ne se saisit plus : elle se lit de ses activités (3.5.824).
     if (b.evaluation_mode !== undefined) db.prepare('UPDATE grille_cours SET evaluation_mode = ? WHERE id = ?')
       .run(['continue', 'controles'].includes(b.evaluation_mode) ? b.evaluation_mode : 'examen', gcId);
   })();
