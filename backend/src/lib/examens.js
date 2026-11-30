@@ -610,7 +610,7 @@ export const STYLES_EXAMENS = `
   .br-titre span { font-weight: 400; color: #6B7686; font-size: 9pt; }
   .br-l { font-size: 9pt; color: #16406A; line-height: 1.35; }
   .br-qr { width: 22mm; height: 22mm; flex: none; }
-  .br-nom { flex: 0 0 100%; display: flex; align-items: flex-end; gap: 3mm; padding-top: 2.5mm; border-top: 0.2mm solid #E1E6EE;
+  .br-nom { flex: 0 0 100%; display: flex; align-items: flex-end; gap: 3mm; padding-top: 1mm;
     font-size: 8pt; color: #16406A; text-transform: uppercase; letter-spacing: .03em; }
   .br-blanc { flex: 1; border-bottom: 0.2mm dotted #8A96A8; height: 4mm; }
   .br-court { flex: 0 0 35mm; }
