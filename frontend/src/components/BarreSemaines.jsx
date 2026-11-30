@@ -26,7 +26,7 @@ export function semainesDeLAnnee(calendrier) {
   });
 }
 
-export default function BarreSemaines({ semaines, allumees, onAllumer, marquees, nomMarquees }) {
+export default function BarreSemaines({ semaines, allumees, onAllumer, marquees, nomMarquees, selection = null, nomSelection = '' }) {
   const ancre = useRef(null);
   const glisse = useRef(false);
   const index = useMemo(() => new Map(semaines.map((s, i) => [s.lundi, i])), [semaines]);
@@ -67,7 +67,8 @@ export default function BarreSemaines({ semaines, allumees, onAllumer, marquees,
     <div className="carte px-3 py-2.5 space-y-1.5 select-none">
       <div className="flex items-center gap-2 flex-wrap">
         <b className="text-second">Les semaines</b>
-        <span className="pastille-etat" data-etat="disponible">{allumees.size} allumée{allumees.size > 1 ? 's' : ''}</span>
+        {selection ? <span className="pastille-etat" data-etat="disponible">{nomSelection} : {selection.size} semaine{selection.size > 1 ? 's' : ''}</span>
+          : <span className="pastille-etat" data-etat="disponible">{allumees.size} allumée{allumees.size > 1 ? 's' : ''}</span>}
         <span className="text-mention text-slate-500">un clic : une semaine · glisser ou Maj + clic : une suite · Ctrl/Cmd + clic : ajouter ou retirer · un mois : tout le mois</span>
         <span className="ml-auto inline-flex gap-1.5">
           <button type="button" className="bouton bouton-compact" onClick={() => index.has(aujourdhui) && onAllumer(new Set([aujourdhui]))}>Cette semaine</button>
@@ -80,13 +81,16 @@ export default function BarreSemaines({ semaines, allumees, onAllumer, marquees,
         <div className="grid gap-[2px] min-w-[52rem]" style={{ gridTemplateColumns: COL }}>
           <span className="text-mention text-slate-500 self-center">Période active</span>
           {semaines.map(s => {
-            const on = allumees.has(s.lundi);
+            // Un cours choisi (3.5.831) : ses semaines — pleines aux mêmes heures, cerclées quand les heures divergent.
+            const sel = selection?.get(s.lundi);
+            const on = selection ? sel === 'meme' : allumees.has(s.lundi);
             const ferme = s.type === 'ete' || s.type === 'conge';
             const lib = s.type === 'ete' ? 'É' : s.type === 'conge' ? 'C' : s.type === 'examens' ? 'E' : s.n;
             const style = on ? { background: 'var(--c-principal)', color: '#fff', fontWeight: 700 }
               : ferme ? { background: 'rgb(var(--gris-100, 238 240 243))', color: 'rgb(var(--gris-500, 138 151 168))' }
               : s.type === 'examens' ? { background: 'color-mix(in srgb, var(--c-attente) 10%, white)', color: 'var(--c-attente)', border: '1px solid color-mix(in srgb, var(--c-attente) 35%, white)' }
               : { background: '#fff', border: '1px solid var(--c-filet)' };
+            if (sel === 'diff') Object.assign(style, { background: '#fff', color: 'var(--c-principal)', fontWeight: 700, border: '2px solid var(--c-principal)' });
             return (
               <button key={s.lundi} type="button" onPointerDown={ev => appui(ev, s)} onPointerEnter={() => survol(s)}
                 title={`Semaine ${s.n} — lundi ${s.lundi.slice(8, 10)}/${s.lundi.slice(5, 7)}${s.label ? ` · ${s.label}` : s.type !== 'cours' ? ` · ${s.type === 'ete' ? 'été' : s.type === 'conge' ? 'congé' : 'examens'}` : ''}`}
@@ -106,6 +110,7 @@ export default function BarreSemaines({ semaines, allumees, onAllumer, marquees,
       <div className="flex gap-4 text-mention text-slate-500 flex-wrap">
         <span><b>C</b> congé</span><span style={{ color: 'var(--c-attente)' }}><b>E</b> examens</span><span><b>É</b> été</span>
         <span>cadre or : cette semaine</span>
+        {selection && <span>bleu plein : le cours aux mêmes jour et heures · cerclé : à d’autres heures</span>}
       </div>
     </div>
   );

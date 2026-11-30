@@ -780,6 +780,21 @@ function serieDe(s, apres = false) {
       ${apres ? 'AND date > ?' : ''} ORDER BY date`).all(s.annee_scolaire, s.id, s.cours_code || '', s.sous_groupe || '', s.professeur_id || 0,
     s.section || '', s.bloc || '', s.heure_debut, s.heure_fin, ...(apres ? [s.date] : [])).filter(x => jourSem(x.date) === jourSem(s.date));
 }
+/* LES SEMAINES D'UN COURS (3.5.831, Charles : « quand je clique sur un cours positionné, j'attends qu'il sélectionne dans la barre
+   toutes les semaines où ce cours est positionné, même si l'heure est différente ; mêmes heures : cellules bleues ; heures qui
+   divergent : entourées de bleu »). Le cours = même code, même groupe, même classe (section et bloc) ; non annulées. `meme` : même
+   jour de la semaine et mêmes heures que la séance cliquée. */
+r.get('/occurrences/:id', authRequired, (req, res) => {
+  const s = db.prepare('SELECT * FROM horaire_seance WHERE id = ?').get(Number(req.params.id));
+  if (!s) return res.status(404).json({ error: 'Séance introuvable.' });
+  const l = db.prepare(`SELECT id, date, heure_debut, heure_fin, local_texte, professeur_id,
+      (SELECT COUNT(*) FROM presence p WHERE p.seance_id = horaire_seance.id) presences FROM horaire_seance
+    WHERE annee_scolaire = ? AND COALESCE(annule, 0) = 0 AND COALESCE(cours_code, '') = ? AND COALESCE(sous_groupe, '') = ?
+      AND COALESCE(section, '') = ? AND COALESCE(bloc, '') = ? ORDER BY date, heure_debut`)
+    .all(s.annee_scolaire, s.cours_code || '', s.sous_groupe || '', s.section || '', s.bloc || '');
+  res.json({ seance: s.id, occurrences: l.map(x => ({ ...x, meme: jourSem(x.date) === jourSem(s.date) && x.heure_debut === s.heure_debut && x.heure_fin === s.heure_fin })) });
+});
+
 r.get('/serie/:id', authRequired, (req, res) => {
   const s = db.prepare('SELECT * FROM horaire_seance WHERE id = ?').get(Number(req.params.id));
   if (!s) return res.status(404).json({ error: 'Séance introuvable.' });
