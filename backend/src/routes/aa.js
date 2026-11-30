@@ -140,6 +140,78 @@ export function retirerSousPointsDoublons() {
   return retires;
 }
 
+/* RECALER LES ACQUIS SUR LE DOSSIER (3.5.794, Loubna ROUGUI, UE 66 et 79 : « l'étape 0 compte 3 acquis, l'étape 1 en reprend 5 » ;
+   Charles, 30 novembre 2026 : « recaler les textes »). L'import avait fait des sous-points du dossier des acquis à part entière, et
+   décalé les textes : AA79.2 portait « les caractéristiques du public », sous-point de 79.1, alors que les notes AA79.2 du classeur
+   portent sur le vrai deuxième acquis. LES CODES NE BOUGENT PAS : on lit les acquis du dossier (les « - » du premier niveau, leurs
+   « - » en retrait devenant des lignes « – » de leur description), on remet le texte du i-ème vrai acquis sur AA<ue>.i, et l'on retire
+   les codes en trop. Refusé si un code en trop porte une trace (inventaireAA), si le premier acquis ne correspond pas au dossier, ou
+   si le dossier n'a pas plus d'acquis à rendre que Lucie n'en a. Simulation d'abord. */
+const normAcq = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, "'")
+  .replace(/^[\s–—\-•]+/, '').replace(/[\s;,.:]+$/, '').replace(/\s+/g, ' ').trim();
+const minusculeInitiale = t => t.replace(/^(\p{Lu})(?=[\p{Ll}’'])/u, a => a.toLowerCase());
+
+export function acquisDuDossier(ueNum) {
+  const dp = db.prepare(`SELECT ue_dp FROM ue WHERE ue_num = ? AND ue_dp IS NOT NULL AND ue_dp <> '' ORDER BY annee_scolaire DESC LIMIT 1`).get(ueNum)?.ue_dp;
+  if (!dp) return null;
+  const m = String(dp).match(/##\s*Acquis d.apprentissage\s*\n([\s\S]*?)(?=\n##\s|$)/i);
+  if (!m) return null;
+  const out = [];
+  for (const brute of m[1].split('\n')) {
+    const x = /^(\s*)[-•–]\s+(.*)$/.exec(brute);
+    if (!x) continue;
+    const niveau = Math.floor(x[1].replace(/\t/g, '  ').length / 2), texte = x[2].trim();
+    if (!texte) continue;
+    if (niveau === 0) out.push({ description: minusculeInitiale(texte) });
+    else if (out.length) out[out.length - 1].description += `\n${'  '.repeat(niveau - 1)}– ${minusculeInitiale(texte)}`;
+  }
+  return out;
+}
+
+export function planRecalage(ueNum) {
+  const ue = Number(ueNum);
+  const vrais = acquisDuDossier(ue);
+  const actuels = db.prepare('SELECT aa_code, aa_num, description FROM aa WHERE ue_num = ? ORDER BY aa_num, aa_code').all(ue);
+  const plan = { ue_num: ue, dossier: vrais ? vrais.length : null, lucie: actuels.length, textes: [], retires: [], refus: null };
+  if (!vrais || !vrais.length) { plan.refus = 'Le dossier pédagogique ne liste pas ses acquis (rubrique « Acquis d’apprentissage »).'; return plan; }
+  if (vrais.length >= actuels.length) { plan.refus = null; plan.rien = true; return plan; }
+  const premierDossier = normAcq(vrais[0].description.split('\n')[0]), premierLucie = normAcq(String(actuels[0]?.description || '').split('\n')[0]);
+  if (!premierLucie.startsWith(premierDossier.slice(0, 40)) && !premierDossier.startsWith(premierLucie.slice(0, 40))) {
+    plan.refus = `Le premier acquis de Lucie (${actuels[0]?.aa_code}) ne correspond pas au dossier : à revoir à la main.`; return plan;
+  }
+  actuels.forEach((a, i) => {
+    if (i < vrais.length) { if (String(a.description || '').trim() !== vrais[i].description) plan.textes.push({ aa_code: a.aa_code, avant: a.description, apres: vrais[i].description }); }
+    else {
+      const traces = inventaireAA(a.aa_code);
+      plan.retires.push({ aa_code: a.aa_code, description: a.description, traces });
+    }
+  });
+  const bloquants = plan.retires.filter(r => Object.keys(r.traces).length);
+  if (bloquants.length) plan.refus = `${bloquants.map(r => `${r.aa_code} (${Object.entries(r.traces).map(([k, n]) => `${n} ${k}`).join(', ')})`).join(' ; ')} : des traces portent sur un code à retirer, rien n’est fait.`;
+  return plan;
+}
+
+r.get('/recalage', (req, res) => {
+  if (!estDirection(req.user)) return res.status(403).json({ error: 'Réservé à la direction' });
+  const ues = db.prepare('SELECT DISTINCT ue_num FROM aa ORDER BY ue_num').all().map(x => planRecalage(x.ue_num)).filter(p => !p.rien && (p.textes.length || p.retires.length || p.refus) && p.dossier !== null);
+  res.json({ ues });
+});
+r.get('/recalage/:ue', (req, res) => res.json(planRecalage(req.params.ue)));
+r.post('/recalage/:ue', (req, res) => {
+  if (!estDirection(req.user)) return res.status(403).json({ error: 'Réservé à la direction' });
+  const plan = planRecalage(req.params.ue);
+  if (plan.refus) return res.status(409).json({ error: plan.refus, plan });
+  if (!req.body?.ecrire) return res.json({ simulation: true, plan });
+  db.transaction(() => {
+    for (const t of plan.textes) db.prepare('UPDATE aa SET description = ? WHERE aa_code = ?').run(t.apres, t.aa_code);
+    for (const x of plan.retires) {
+      for (const tb of tablesAvecAA()) db.prepare(`DELETE FROM ${tb} WHERE aa_code = ?`).run(x.aa_code);
+      db.prepare('DELETE FROM aa WHERE aa_code = ?').run(x.aa_code);
+    }
+  })();
+  res.json({ ok: true, plan });
+});
+
 // ── Liste des AA d'une UE ────────────────────────────────────────────────────
 // GET /api/aa?ue_num=246
 r.get('/', (req, res) => {

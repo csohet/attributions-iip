@@ -14,6 +14,8 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { rubriquesDuDossier, decouperProgramme, recomposerProgramme } from '../lib/texteDossier.js';
 import EditeurRubrique from './EditeurRubrique.jsx';
 import { Encadre } from './ui.jsx';
+import { passeRole } from '../lib/droits.js';
+import { demander, informer } from '../lib/dialogue.jsx';
 
 const fr = v => String(v || '').slice(0, 10).split('-').reverse().join('/');
 
@@ -79,6 +81,7 @@ export default function ApercuDossier({ ueNum, onSuivante }) {
   }
   return (
     <div className="space-y-2">
+      {!edition && <RecalageAcquis ueNum={ueNum} />}
       {droit.en_attente?.length > 0 && !edition && (
         <Encadre etat="surveiller" titre="Correction proposée, en attente de la direction">
           {droit.en_attente.map(p => <div key={p.id}>{p.auteur_nom || '—'} le {fr(p.cree_le)} : {p.rubriques.join(', ')}{p.motif ? ` — « ${p.motif} »` : ''}</div>)}
@@ -132,4 +135,32 @@ export default function ApercuDossier({ ueNum, onSuivante }) {
         </div>
       ) : onSuivante && <div className="pt-2"><button type="button" className="bouton bouton-fort" onClick={onSuivante}>Étape suivante : croiser les acquis et le programme</button></div>}
     </div>);
+}
+
+/* LES ACQUIS DE LUCIE NE CORRESPONDENT PAS AU DOSSIER (3.5.794, Loubna ROUGUI, UE 66 et 79) : des sous-points du dossier sont devenus
+   des acquis à l'import. On le dit ici, à l'étape 0 ; la direction recale les textes (les codes et les notes ne bougent pas). */
+function RecalageAcquis({ ueNum }) {
+  const [p, setP] = useState(null);
+  const charger = () => fetch(`/api/aa/recalage/${ueNum}`, { headers: authHeaders() }).then(r => (r.ok ? r.json() : null)).then(setP).catch(() => setP(null));
+  useEffect(() => { charger(); }, [ueNum]); // eslint-disable-line
+  if (!p || p.rien || p.dossier == null || p.dossier >= p.lucie) return null;
+  const direction = passeRole(['admin', 'directeur', 'directeur_adjoint']);
+  async function recaler() {
+    const lignes = [...p.textes.map(t => `${t.aa_code} reprend : « ${t.apres.split('\n')[0].slice(0, 90)}… »${t.apres.includes('\n') ? ' (+ sous-points)' : ''}`),
+      ...p.retires.map(x => `${x.aa_code} est retiré (c’était un sous-point)`)];
+    if (!(await demander(`Recaler les acquis de l’UE ${ueNum} sur le dossier pédagogique ?\n\n${lignes.join('\n')}\n\nLes codes, les notes et les pondérations ne changent pas.`))) return;
+    const r = await fetch(`/api/aa/recalage/${ueNum}`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ ecrire: true }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { informer(`❌ ${j.error || 'échec'}`); return; }
+    informer(`Acquis de l’UE ${ueNum} recalés sur le dossier.`); charger();
+  }
+  return (
+    <Encadre etat={p.refus ? 'corriger' : 'surveiller'} titre={`Le dossier compte ${p.dossier} acquis, Lucie en a ${p.lucie}`}>
+      <div className="flex items-center gap-3 flex-wrap">
+        <span>À l’import, des sous-points du dossier sont devenus des acquis : l’étape 1 en montre trop.{p.refus ? ` ${p.refus}` : ''}</span>
+        {direction && !p.refus && <button className="bouton bouton-fort" onClick={recaler}>Recaler sur le dossier</button>}
+        {!direction && !p.refus && <span className="text-slate-500">La direction peut le corriger depuis cet écran.</span>}
+      </div>
+    </Encadre>
+  );
 }
