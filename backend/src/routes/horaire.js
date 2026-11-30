@@ -967,7 +967,11 @@ r.get('/changer-cours/choix', authRequired, roleRequired(...EDITEURS_SEANCE), (r
   const cours = db.prepare(`SELECT cours_code, MIN(cours_nom) AS cours_nom, MIN(ue_num) AS ue_num, MIN(section) AS section
     FROM cours WHERE annee_scolaire = ? AND cours_code IS NOT NULL GROUP BY cours_code`).all(an)
     .sort((a, b) => String(a.cours_code).localeCompare(String(b.cours_code), 'fr', { numeric: true }));
-  res.json({ annee: an, profs, actuels, cours });
+  // Pour « Modifier plusieurs séances » (3.5.822) : tous les professeurs et les locaux de l'école.
+  const tousProfs = db.prepare(`SELECT id, nom, prenom FROM professeur WHERE COALESCE(est_a_designer, 0) = 0 ORDER BY nom, prenom`).all();
+  let locaux = [];
+  try { locaux = db.prepare(`SELECT nom, type, places, COALESCE(externe, 0) externe FROM local WHERE COALESCE(actif, 1) = 1 ORDER BY COALESCE(externe, 0), nom`).all(); } catch { /* */ }
+  res.json({ annee: an, profs, actuels, cours, tous_profs: tousProfs, locaux });
 });
 
 r.post('/changer-cours', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
@@ -975,12 +979,13 @@ r.post('/changer-cours', authRequired, roleRequired(...EDITEURS_SEANCE), (req, r
   const f = filtreChangement(b, req);
   if (f.erreur) return res.status(400).json({ error: f.erreur });
   const vers = String(b.cours_code_vers || '').trim();
-  if (!vers) return res.status(400).json({ error: 'Le nouveau cours est requis.' });
-  if (vers === f.de) return res.status(400).json({ error: 'Le nouveau cours est le cours actuel.' });
-  const cible = db.prepare('SELECT cours_code, ue_num, cours_nom FROM cours WHERE annee_scolaire = ? AND cours_code = ? LIMIT 1').get(f.an, vers);
-  if (!cible) return res.status(404).json({ error: `Le cours ${vers} n’existe pas en ${f.an}.` });
   const simulation = b.simulation !== false;
-  const seances = db.prepare(`SELECT s.id, s.date, s.heure_debut, s.heure_fin, s.classe, s.section, s.annule, s.groupe_id,
+  // LA LISTE SEULE (3.5.822) : « Modifier plusieurs séances » lit d'abord les séances du filtre, sans nouveau cours.
+  if (!vers && !(simulation && b.liste_seule)) return res.status(400).json({ error: 'Le nouveau cours est requis.' });
+  if (vers && vers === f.de) return res.status(400).json({ error: 'Le nouveau cours est le cours actuel.' });
+  const cible = vers ? db.prepare('SELECT cours_code, ue_num, cours_nom FROM cours WHERE annee_scolaire = ? AND cours_code = ? LIMIT 1').get(f.an, vers) : { cours_code: null };
+  if (!cible) return res.status(404).json({ error: `Le cours ${vers} n’existe pas en ${f.an}.` });
+  const seances = db.prepare(`SELECT s.id, s.date, s.heure_debut, s.heure_fin, s.classe, s.section, s.annule, s.groupe_id, s.local_texte,
       p.nom AS prof_nom, p.prenom AS prof_prenom, s.professeur_texte,
       (SELECT COUNT(*) FROM presence pr WHERE pr.seance_id = s.id) AS presences
     FROM horaire_seance s LEFT JOIN professeur p ON p.id = s.professeur_id
@@ -988,11 +993,12 @@ r.post('/changer-cours', authRequired, roleRequired(...EDITEURS_SEANCE), (req, r
   const hors = seances.filter(s => !sectionPermise(req, s.section));
   if (hors.length) return res.status(403).json({ error: `${hors.length} séance(s) d’une section hors de votre périmètre : précisez la classe ou la section.` });
   const liste = seances.map(s => ({ id: s.id, date: s.date, heure_debut: s.heure_debut, heure_fin: s.heure_fin,
-    classe: s.classe, annule: !!s.annule, presences: s.presences,
+    classe: s.classe, annule: !!s.annule, presences: s.presences, local: s.local_texte || '',
     professeur: [s.prof_nom, s.prof_prenom].filter(Boolean).join(' ') || s.professeur_texte || '' }));
   const resume = { simulation, de: f.de, vers: { cours_code: cible.cours_code, cours_nom: cible.cours_nom, ue_num: cible.ue_num },
     seances: liste, total: liste.length, presences: liste.reduce((t, s) => t + s.presences, 0) };
   if (simulation || !liste.length) return res.json(resume);
+  if (!vers) return res.status(400).json({ error: 'Le nouveau cours est requis.' });
   const groupeDe = db.prepare('SELECT code_cours FROM groupe WHERE id = ?');
   const maj = db.prepare(`UPDATE horaire_seance SET cours_code = ?, ue_num = ?, matiere = NULL, groupe_id = ?,
       modifie_lucie = 1, modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`);
@@ -1004,6 +1010,61 @@ r.post('/changer-cours', authRequired, roleRequired(...EDITEURS_SEANCE), (req, r
     }
   })();
   res.json({ ...resume, simulation: false, ecrit: liste.length });
+});
+
+/* MODIFIER PLUSIEURS SÉANCES D'UN COUP (3.5.822, Charles, 30 novembre 2026 : « sélectionner un cours ou toutes les occurrences de
+   ce cours et le changer — le cours, le local, le prof… tous les paramètres d'un ou de plusieurs cours d'un coup »). Les séances
+   cochées (ids), et ce qui change : cours, professeur, local, heures. Ce qui n'est pas donné ne bouge pas. Simulation d'abord ; une
+   séance modifiée ici n'est plus écrasée par un réimport (modifie_lucie). */
+r.post('/modifier-seances', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+  const b = req.body || {};
+  const an = String(b.annee || anneeDeTravail(req));
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Boolean);
+  if (!ids.length) return res.status(400).json({ error: 'Cochez au moins une séance.' });
+  const ch = b.changer || {};
+  const set = [], vals = [];
+  let cible = null;
+  if (ch.cours_code) {
+    cible = db.prepare('SELECT cours_code, ue_num, cours_nom FROM cours WHERE annee_scolaire = ? AND cours_code = ? LIMIT 1').get(an, String(ch.cours_code));
+    if (!cible) return res.status(404).json({ error: `Le cours ${ch.cours_code} n’existe pas en ${an}.` });
+    set.push('cours_code = ?', 'ue_num = ?', 'matiere = NULL'); vals.push(cible.cours_code, cible.ue_num ?? null);
+  }
+  if (ch.professeur_id) {
+    const p = db.prepare('SELECT id, nom, prenom FROM professeur WHERE id = ?').get(Number(ch.professeur_id));
+    if (!p) return res.status(404).json({ error: 'Professeur introuvable.' });
+    set.push('professeur_id = ?', 'professeur_texte = ?'); vals.push(p.id, `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim());
+  }
+  if (ch.local_texte !== undefined && ch.local_texte !== null && String(ch.local_texte).trim() !== '') { set.push('local_texte = ?'); vals.push(String(ch.local_texte).trim()); }
+  const hh = v => /^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : null;
+  if (ch.heure_debut && !hh(ch.heure_debut)) return res.status(400).json({ error: 'Heure de début invalide (hh:mm).' });
+  if (ch.heure_fin && !hh(ch.heure_fin)) return res.status(400).json({ error: 'Heure de fin invalide (hh:mm).' });
+  if (ch.heure_debut && ch.heure_fin && ch.heure_fin <= ch.heure_debut) return res.status(400).json({ error: 'L’heure de fin doit suivre l’heure de début.' });
+  if (ch.heure_debut) { set.push('heure_debut = ?'); vals.push(ch.heure_debut); }
+  if (ch.heure_fin) { set.push('heure_fin = ?'); vals.push(ch.heure_fin); }
+  if (!set.length) return res.status(400).json({ error: 'Rien à changer : choisissez au moins un paramètre.' });
+  const seances = db.prepare(`SELECT id, section, heure_debut, heure_fin, groupe_id FROM horaire_seance WHERE annee_scolaire = ? AND id IN (${ids.map(() => '?').join(',')})`).all(an, ...ids);
+  if (seances.length !== ids.length) return res.status(404).json({ error: 'Une séance cochée n’existe plus : relisez la liste.' });
+  const hors = seances.filter(x => !sectionPermise(req, x.section));
+  if (hors.length) return res.status(403).json({ error: `${hors.length} séance(s) d’une section hors de votre périmètre.` });
+  const incoherentes = seances.filter(x => (ch.heure_debut || x.heure_debut) >= (ch.heure_fin || x.heure_fin));
+  if (incoherentes.length) return res.status(400).json({ error: `${incoherentes.length} séance(s) finiraient avant de commencer : donnez aussi l’autre heure.` });
+  if (b.simulation !== false) return res.json({ simulation: true, total: seances.length });
+  const par = qui(req);
+  const groupeDe = db.prepare('SELECT code_cours FROM groupe WHERE id = ?');
+  db.transaction(() => {
+    for (const x of seances) {
+      const extra = [], ev = [];
+      if (cible) { const g = x.groupe_id ? groupeDe.get(x.groupe_id) : null; extra.push('groupe_id = ?'); ev.push(g && g.code_cours === cible.cours_code ? x.groupe_id : null); }
+      if (ch.heure_debut || ch.heure_fin) {
+        const d = ch.heure_debut || x.heure_debut, f = ch.heure_fin || x.heure_fin;
+        const m = (Number(f.slice(0, 2)) * 60 + Number(f.slice(3, 5))) - (Number(d.slice(0, 2)) * 60 + Number(d.slice(3, 5)));
+        extra.push('minutes = ?'); ev.push(m);
+      }
+      db.prepare(`UPDATE horaire_seance SET ${[...set, ...extra].join(', ')}, modifie_lucie = 1, modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`)
+        .run(...vals, ...ev, par, x.id);
+    }
+  })();
+  res.json({ ok: true, ecrit: seances.length });
 });
 
 // Les semaines de l'année, pour choisir où recopier.

@@ -252,7 +252,7 @@ export default function HoraireSemaine({ consultation = false }) {
         )}
         {peutChangerCours && (
           <button type="button" className="bouton" onClick={() => setChangerCours(true)}>
-            <IconReplace size={15} /> Changer le cours de plusieurs séances…
+            <IconReplace size={15} /> Modifier plusieurs séances…
           </button>
         )}
       </div>
