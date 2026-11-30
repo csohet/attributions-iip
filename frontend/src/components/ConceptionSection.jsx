@@ -309,33 +309,33 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
         </div>
       </section>
 
+      {/* LE DÉTAIL DANS LA FICHE DE L'UE (3.5.823, Charles : « le tableau est trop large, on doit tout voir en largeur » ; tranché :
+          une ligne par UE puis par cours, en lecture ; type, nature, plafonds, local et matériel se règlent dans la fiche de l'UE). */}
       <section className="carte">
-        <EnteteCarte titre="Unités, cours et activités" sous="Couper un cours (✂), placer l’autonomie, fixer les plafonds, cocher où chaque activité peut se donner.">
-          <button className="bouton bouton-compact" onClick={() => setChiffres(x => !x)}>
-            {chiffres ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />} Les chiffres</button>
-        </EnteteCarte>
+        <EnteteCarte titre="Unités et cours" sous="Une ligne par UE puis par cours. Un clic ouvre la fiche de l’UE : couper un cours, natures, plafonds, local, matériel." />
         <div className="overflow-auto max-h-[75vh]">
           <Tableau dense className="!border-0 !rounded-none">
             <TableauEntete className="sticky top-0 z-10">
-              <Th className="min-w-[17rem]">Unité · cours · activité</Th>
-              <Th className="min-w-[16rem]">Type · évaluation</Th>
-              <Th className="min-w-[10.5rem]">Nature</Th>
-              <Th align="droite" className="w-24" title="Périodes d’un groupe = ce que vit l’étudiant ; sur le cours : l’autonomie placée">Pér. / groupe · auto.</Th>
-              <Th align="droite" className="w-20" title="Plafond du cours (ligne du cours) et de l’activité">Plafond</Th>
-              <Th className="min-w-[15rem]" title="Le local où l’activité se donne : sa capacité fixe la taille des groupes">Local</Th>
-              {materiels.map(m => <EnteteVertical key={`m${m.id}`} titre={m.libelle} compte={ues.reduce((s, u) => s + u.cours.reduce((x, c) => x + c.activites.filter(a => (a.materiels || []).includes(m.id)).length, 0), 0)} />)}
-              {chiffres && <Th align="droite" className="w-16">Groupes</Th>}
-              {chiffres && <Th align="droite" className="w-20">Pér. prof</Th>}
-              <Th className="w-8" />
+              <Th>Unité · cours</Th>
+              <Th>Évaluation</Th>
+              <Th align="droite" title="Ce que reçoit l’étudiant / ce que porte le dossier (seconde session exceptée)">Reçu / dossier</Th>
+              <Th align="droite" title="Autonomie placée sur le cours">Auto.</Th>
+              <Th>Activités et locaux</Th>
+              <Th align="droite">Groupes</Th>
+              <Th align="droite">Pér. prof</Th>
             </TableauEntete>
             <tbody>
               {ues.map(u => {
                 const n = nDe(u);
                 const auto = u.cours.reduce((t, c) => t + (Number(c.autonomie_placee) || 0), 0);
+                const chiffresDe = c => c.activites.reduce((t, a) => { const g = groupesPour(n, capDe.get(a.type_local_id), a.max_groupe, c.plafond);
+                  return { g: t.g + g, p: t.p + (Number(a.periodes_groupe) || 0) * g }; }, { g: 0, p: 0 });
+                const tot = u.cours.reduce((t, c) => { const x = chiffresDe(c); return { g: t.g + x.g, p: t.p + x.p }; }, { g: 0, p: 0 });
+                const ouvrir = () => setFiche(u.ue_num);
                 return [
-                  <TrGroupe key={`u${u.ue_num}`}><td colSpan={nbCol} className="px-3 py-1.5">
+                  <TrGroupe key={`u${u.ue_num}`}><td colSpan={5} className="px-3 py-1.5">
                     <div className="flex items-center gap-3 flex-wrap">
-                      <b>UE {u.ue_num} {u.nom}</b>
+                      <button type="button" className="font-bold text-left hover:underline" onClick={ouvrir} title="Ouvrir la fiche de l’UE">UE {u.ue_num} {u.nom}</button>
                       <span className="text-slate-500">{u.bloc || 'sans bloc'}{u.quad ? ` · Q${String(u.quad).replace(/^Q/i, '')}` : ''}</span>
                       <span className="text-second text-slate-500">étudiants
                         <input className="controle !h-7 w-16 text-right ml-1" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? '')}
@@ -350,66 +350,26 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                           estimé {p.estimation ?? '?'} · réussite {pc(p.taux)}</span>; })()}
                       <span className="text-second" style={{ color: auto > u.autonomie_ue + 0.01 ? 'var(--c-refuse)' : auto + 0.01 < u.autonomie_ue ? 'var(--c-attente)' : undefined }}
                         title="Autonomie placée sur les cours / autonomie de l’UE (dossier)">autonomie {nf(auto)} / {nf(u.autonomie_ue)} p.</span>
-                      <button className="bouton bouton-compact ml-auto" onClick={() => setFiche(u.ue_num)} title="La fiche de conception de l’UE : modules, évaluation, ce que reçoit l’étudiant">Fiche de l’UE</button>
+                      <button className="bouton bouton-compact ml-auto" onClick={ouvrir}>Fiche de l’UE</button>
                     </div>
-                  </td></TrGroupe>,
-                  ...u.cours.flatMap(c => {
-                    const r = recu(c), ok = !c.dp || r + 0.01 >= c.dp;
-                    return [
-                      <Tr key={`c${u.ue_num}-${c.cours_code}`}>
-                        <Td><div className="flex items-center gap-2 pl-2">
-                          <b>{c.cours_code}</b><span className="truncate">{c.nom}</span>
-                          <span className="pastille-etat flex-none" data-etat={ok ? 'reussi' : 'corriger'} title={`Dossier : ${c.dp} p. · l’étudiant reçoit ${nf(r)} p. (seconde session exceptée)`}>
-                            {ok ? <IconCheck size={11} className="inline -mt-0.5" /> : <IconAlertTriangle size={11} className="inline -mt-0.5" />} {nf(r)} / {c.dp} p.</span>
-                          <button className="bouton bouton-compact flex-none" title="Couper le cours : ajouter une activité" onClick={() => couper(u, c)}><IconScissors size={13} /> Couper</button>
-                        </div></Td>
-                        <Td colSpan={2}><select className="controle !h-7 w-full min-w-[15rem]" value={c.evaluation_mode} onChange={e => poserCours(u, c, { evaluation_mode: e.target.value })}>
-                          {MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Td>
-                        <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" step="0.5" key={`au${c.autonomie_placee}`} defaultValue={c.autonomie_placee || ''} placeholder="0"
-                          title="Périodes d’autonomie placées sur ce cours" onBlur={e => { const v = Number(e.target.value) || 0; if (v !== (Number(c.autonomie_placee) || 0)) poserCours(u, c, { autonomie_placee: v }); }} /></Td>
-                        <Td align="droite"><input className="controle !h-7 w-14 text-right" type="number" min="1" defaultValue={c.plafond || ''} placeholder="—"
-                          title={`Plafond de groupe du cours ${c.cours_code}`} onBlur={e => poserPlafond(u, c, e.target.value)} /></Td>
-                        <td colSpan={1 + materiels.length + (chiffres ? 2 : 0) + 1} />
-                      </Tr>,
-                      ...c.activites.map((a, i) => {
-                        const g = groupesPour(n, capDe.get(a.type_local_id), a.max_groupe, c.plafond);
-                        return (
-                          <Tr key={`a${u.ue_num}-${c.cours_code}-${a.id || 'x'}-${i}`}>
-                            <Td><span className="pl-8 text-slate-600">{a.libelle || 'Activité'}</span>
-                              {!(a.locaux || []).length && <span className="ml-2 text-mention" style={{ color: 'var(--c-attente)' }}>aucun local</span>}</Td>
-                            <Td><select className="controle !h-7 w-full min-w-[15rem]" title={a.libelle || ''} value={a.activite_id || ''} onChange={e => {
-                                const t = typesPourUE(u).find(x => x.id === Number(e.target.value));
-                                poserAct(u, c, i, { activite_id: t?.id || null, libelle: t?.libelle || '' }, { activite_id: t?.id || null }); }}>
-                              {!a.activite_id && <option value="">—</option>}
-                              {a.activite_id && !typesPourUE(u).some(t => t.id === a.activite_id) && <option value={a.activite_id}>{a.libelle}</option>}
-                              {typesPourUE(u).map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}</select></Td>
-                            <Td><select className="controle !h-7 w-full min-w-[10rem]" value={a.nature} onChange={e => poserAct(u, c, i, { nature: e.target.value })}>
-                              {NATURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Td>
-                            <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" step="0.5" key={`pg${a.id}-${a.periodes_groupe}`} defaultValue={a.periodes_groupe || ''} placeholder="0"
-                              onBlur={e => { const v = Number(e.target.value) || 0; if (v !== (Number(a.periodes_groupe) || 0)) poserAct(u, c, i, { periodes_groupe: v }); }} /></Td>
-                            <Td align="droite"><input className="controle !h-7 w-14 text-right" type="number" min="1" defaultValue={a.max_groupe || ''} placeholder={c.plafond ? String(c.plafond) : '—'}
-                              title={`Plafond de l’activité « ${a.libelle} »`} onBlur={e => poserMax(u, c, i, e.target.value)} /></Td>
-                            {/* UN LOCAL, CHOISI DANS UNE LISTE (3.5.821, Charles : « pas une coche, un sélecteur — c'est lié au cours : on fait
-                                des RX dans un labo de RX »). Les locaux de la section d'abord, puis ceux du registre de l'école. */}
-                            <Td><select className="controle !h-7 w-full min-w-[14rem]" value={a.type_local_id || ''} onChange={e => poserLocal(u, c, i, e.target.value)}>
-                              <option value="">— à choisir —</option>
-                              {types.map(t => <option key={t.id} value={t.id}>{t.libelle}{t.capacite ? ` · ${t.capacite} pl.` : ''}</option>)}
-                              {(d.registre || []).some(r => !types.some(t => String(t.libelle).toLowerCase() === String(r.type).toLowerCase())) && (
-                                <optgroup label="Autres locaux de l’école">
-                                  {(d.registre || []).filter(r => !types.some(t => String(t.libelle).toLowerCase() === String(r.type).toLowerCase()))
-                                    .map(r => <option key={r.type} value={`reg:${r.type}`}>{r.type}{r.max ? ` · ${r.max} pl.` : ''}</option>)}
-                                </optgroup>)}
-                            </select></Td>
-                            {materiels.map(m => (<Td key={`m${m.id}`} align="centre" className="!px-1">
-                              <input type="checkbox" checked={(a.materiels || []).includes(m.id)} onChange={() => basculer(u, c, i, 'materiel_id', m.id)} title={`${a.libelle} — ${m.libelle}`} /></Td>))}
-                            {chiffres && <Td align="droite"><span className={g > 1 ? 'font-semibold' : ''} style={g > 1 ? { color: 'var(--c-attente)' } : undefined}
-                              title={a.groupes !== g ? `La structure en porte ${a.groupes} — « Adopter les groupes » pour l’aligner` : undefined}>{g}{a.groupes !== g ? '*' : ''}</span></Td>}
-                            {chiffres && <Td align="droite">{nf((Number(a.periodes_groupe) || 0) * g)}</Td>}
-                            <Td align="centre">{c.activites.length > 1 && a.id &&
-                              <button className="text-slate-400 hover:text-red-700" title="Retirer cette activité" onClick={() => retirer(u, c, i)}><IconTrash size={14} /></button>}</Td>
-                          </Tr>);
-                      }),
-                    ];
+                  </td>
+                  <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{tot.g}</td>
+                  <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{nf(tot.p)}</td></TrGroupe>,
+                  ...u.cours.map(c => {
+                    const r = recu(c), ok = !c.dp || r + 0.01 >= c.dp, x = chiffresDe(c);
+                    const sansLocal = c.activites.some(a => !a.type_local_id);
+                    return (
+                      <Tr key={`c${u.ue_num}-${c.cours_code}`} className="cursor-pointer" onClick={ouvrir}>
+                        <Td><div className="flex items-center gap-2 pl-2 min-w-0"><b className="flex-none">{c.cours_code}</b><span className="truncate">{c.nom}</span></div></Td>
+                        <Td className="whitespace-nowrap">{MODES.find(([k]) => k === c.evaluation_mode)?.[1] || '—'}</Td>
+                        <Td align="droite" className="whitespace-nowrap"><span className="pastille-etat" data-etat={ok ? 'reussi' : 'corriger'}>
+                          {ok ? <IconCheck size={11} className="inline -mt-0.5" /> : <IconAlertTriangle size={11} className="inline -mt-0.5" />} {nf(r)} / {c.dp}</span></Td>
+                        <Td align="droite">{c.autonomie_placee ? nf(c.autonomie_placee) : ''}</Td>
+                        <Td><span className="text-second">{c.activites.map(a => `${a.libelle || 'Activité'} ${nf(a.periodes_groupe)} p.${a.type_local_id ? ` · ${nomType(a.type_local_id)}` : ''}`).join(' — ')}</span>
+                          {sansLocal && <span className="ml-2 text-mention" style={{ color: 'var(--c-attente)' }}>local à choisir</span>}</Td>
+                        <Td align="droite" className="tabular-nums">{x.g}</Td>
+                        <Td align="droite" className="tabular-nums">{nf(x.p)}</Td>
+                      </Tr>);
                   }),
                 ];
               })}
@@ -418,7 +378,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
         </div>
       </section>
       </>}
-      {fiche && <FicheConceptionUE section={section} ueNum={fiche} onFermer={() => { setFiche(null); charger(); }} />}
+      {fiche && <FicheConceptionUE section={section} ueNum={fiche} vueInitiale="detail" onFermer={() => { setFiche(null); charger(); }} />}
     </div>
   );
 }

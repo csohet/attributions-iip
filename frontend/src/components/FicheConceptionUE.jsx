@@ -30,8 +30,8 @@ const appel = async (url, opts = {}) => {
   return j;
 };
 
-export default function FicheConceptionUE({ section, ueNum, onFermer }) {
-  const [vue, setVue] = useState('verre');
+export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitiale = 'verre' }) {
+  const [vue, setVue] = useState(vueInitiale);
   const [labo, setLabo] = useState(null);   // { u, types } pour le verre
   const [revVerre, setRevVerre] = useState(0);
   const { passe } = useDroits();
@@ -59,6 +59,33 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
 
   const changer = (code, f) => { setCours(cs => cs.map(c => (c.cours_code === code ? f(c) : c))); setModifies(m => new Set(m).add(code)); };
   const changerAct = (code, i, champs) => changer(code, c => ({ ...c, activites: c.activites.map((a, j) => (j === i ? { ...a, ...champs } : a)) }));
+  // ÉCRITS AUSSITÔT (3.5.823) : le plafond du cours et le matériel d'une activité, par les portes de « Concevoir la section ».
+  async function poserPlafond(c, v) {
+    const plafond = v === '' ? null : Number(v);
+    if ((plafond || null) === (c.plafond || null)) return;
+    setCours(cs => cs.map(x => (x.cours_code === c.cours_code ? { ...x, plafond } : x)));
+    try { await appel('/api/grille/simulateur/plafond', { method: 'PUT', body: JSON.stringify({ annee, section, cours_code: c.cours_code, plafond }) }); }
+    catch (e) { informer(`❌ ${e.message}`); }
+  }
+  async function basculerMateriel(c, i, mid) {
+    const a = c.activites[i]; if (!a.id) return;
+    const coche = !(a.materiels || []).includes(mid);
+    setCours(cs => cs.map(x => (x.cours_code !== c.cours_code ? x : { ...x, activites: x.activites.map((aa, j) => (j !== i ? aa
+      : { ...aa, materiels: coche ? [...(aa.materiels || []), mid] : (aa.materiels || []).filter(m => m !== mid) })) })));
+    try { await appel('/api/grille/croisement-locaux', { method: 'PUT', body: JSON.stringify({ annee, section, ue_num: ueNum, cours_code: c.cours_code, id: a.id, materiel_id: mid, coche }) }); }
+    catch (e) { informer(`❌ ${e.message}`); }
+  }
+  // Un local du registre de l'école choisi ici rejoint d'abord les locaux de la section.
+  async function choisirLocal(code, i, v) {
+    if (!String(v).startsWith('reg:')) { changerAct(code, i, { type_local_id: v ? Number(v) : null }); return; }
+    try {
+      const r0 = (d.registre || []).find(r => r.type === v.slice(4));
+      const r = await appel('/api/grille/simulateur/types', { method: 'PUT', body: JSON.stringify({ section, types: [...d.types_local, { libelle: r0.type, capacite: Number(r0.max) || 0 }] }) });
+      setD(x => ({ ...x, types_local: r.types }));
+      changerAct(code, i, { type_local_id: r.types.find(t => t.libelle === r0.type)?.id || null });
+    } catch (e) { informer(`❌ ${e.message}`); }
+  }
+  const registreLibre = () => (d?.registre || []).filter(r => !(d?.types_local || []).some(t => String(t.libelle).toLowerCase() === String(r.type).toLowerCase()));
   const ajouter = (code, nature) => {
     const types = d.types_activite;
     const t = nature === 'evaluation' ? types.find(x => x.role === 'evaluation') : nature === 'remediation' ? types.find(x => /^rem[ée]diation$/i.test(x.libelle)) : types[0];
@@ -152,6 +179,9 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
                     <label className="flex items-center gap-2 text-second text-slate-600">Évaluation
                       <select className="controle !h-8" value={c.evaluation_mode} onChange={e => changer(c.cours_code, x => ({ ...x, evaluation_mode: e.target.value }))}>
                         {MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+                    <label className="flex items-center gap-2 text-second text-slate-600" title="Le plus grand groupe pour ce cours (vide : pas de plafond propre)">Plafond du cours
+                      <input className="controle !h-8 w-20 text-right" type="number" min="1" key={`pl${c.plafond}`} defaultValue={c.plafond || ''} placeholder="—"
+                        onBlur={e => poserPlafond(c, e.target.value)} /></label>
                     <label className="flex items-center gap-2 ml-auto text-second text-slate-600">Autonomie placée
                       <input className="controle !h-8 w-20 text-right" type="number" min="0" step="0.5" value={c.autonomie_placee}
                         onChange={e => changer(c.cours_code, x => ({ ...x, autonomie_placee: e.target.value }))} /> p.</label>
@@ -162,7 +192,8 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
                         <th className="cellule px-2 text-left">Activité</th><th className="cellule px-2 text-left">Nature</th>
                         <th className="cellule px-2 text-right" title="Ce que reçoit un étudiant (un groupe)">Périodes</th>
                         <th className="cellule px-2 text-center" title="L’étudiant la vit (décocher : encadrement du professeur seulement)">Étudiant</th>
-                        <th className="cellule px-2 text-left">Local</th><th className="cellule px-2 text-right">Max.</th>
+                        <th className="cellule px-2 text-left">Local</th><th className="cellule px-2 text-right" title="Plafond de l’activité">Max.</th>
+                        {(d.materiels || []).length > 0 && <th className="cellule px-2 text-left">Matériel</th>}
                         <th className="cellule px-2 text-right" title="Groupes du verre aujourd'hui">Groupes</th>
                         <th className="cellule px-2 text-right" title={n ? `Pour ${n} étudiants, selon le local` : 'Effectif à poser'}>{n ? `Pour ${n}` : 'Simulé'}</th>
                         <th className="cellule px-2" /></tr></thead>
@@ -181,11 +212,18 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
                                 onChange={e => changerAct(c.cours_code, i, { periodes_groupe: e.target.value })} /></td>
                               <td className="cellule px-2 text-center"><input type="checkbox" checked={a.vu_etudiant !== false} onChange={e => changerAct(c.cours_code, i, { vu_etudiant: e.target.checked })} /></td>
                               <td className="cellule px-2"><select className="controle !h-8 w-full min-w-[10rem]" value={a.type_local_id || ''}
-                                onChange={e => changerAct(c.cours_code, i, { type_local_id: e.target.value ? Number(e.target.value) : null })}>
-                                <option value="">— sans local fixé —</option>
-                                {d.types_local.map(t => <option key={t.id} value={t.id}>{t.libelle} · {t.capacite}</option>)}</select></td>
+                                onChange={e => choisirLocal(c.cours_code, i, e.target.value)}>
+                                <option value="">— à choisir —</option>
+                                {d.types_local.map(t => <option key={t.id} value={t.id}>{t.libelle}{t.capacite ? ` · ${t.capacite} pl.` : ''}</option>)}
+                                {registreLibre().length > 0 && <optgroup label="Autres locaux de l’école">
+                                  {registreLibre().map(r => <option key={r.type} value={`reg:${r.type}`}>{r.type}{r.max ? ` · ${r.max} pl.` : ''}</option>)}</optgroup>}</select></td>
                               <td className="cellule px-2 text-right"><input className="controle !h-8 w-16 text-right" type="number" min="1" value={a.max_groupe || ''} placeholder="—"
                                 onChange={e => changerAct(c.cours_code, i, { max_groupe: e.target.value ? Number(e.target.value) : null })} /></td>
+                              {(d.materiels || []).length > 0 && <td className="cellule px-2">
+                                <div className="flex flex-wrap gap-x-3 gap-y-0.5" title={a.id ? '' : 'Enregistrez d’abord cette activité'}>
+                                  {d.materiels.map(m => <label key={m.id} className="inline-flex items-center gap-1 text-second whitespace-nowrap">
+                                    <input type="checkbox" disabled={!a.id} checked={(a.materiels || []).includes(m.id)} onChange={() => basculerMateriel(c, i, m.id)} />{m.libelle}</label>)}
+                                </div></td>}
                               <td className="cellule px-2 text-right"><input className="controle !h-8 w-16 text-right" type="number" min="1" value={a.groupes}
                                 onChange={e => changerAct(c.cours_code, i, { groupes: Math.max(1, Number(e.target.value) || 1) })} /></td>
                               <td className="cellule px-2 text-right tabular-nums" style={n && g !== a.groupes ? { color: 'var(--c-attente)', fontWeight: 600 } : undefined}>{n ? g : '—'}</td>

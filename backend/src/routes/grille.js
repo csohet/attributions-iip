@@ -1168,13 +1168,16 @@ r.get('/conception', authRequired, (req, res) => {
     const parId = new Map(brutes.map(a => [a.id, a]));
     return { ...c, evaluation_mode: gc?.evaluation_mode || 'examen', autonomie_placee: Number(gc?.autonomie_placee) || 0, organise: !!gc,
       activites: c.activites.map(a => ({ ...a, nature: parId.get(a.id)?.nature || null,
-        date_debut: parId.get(a.id)?.date_debut || null, date_fin: parId.get(a.id)?.date_fin || null })) };
+        date_debut: parId.get(a.id)?.date_debut || null, date_fin: parId.get(a.id)?.date_fin || null,
+        materiels: a.id ? db.prepare('SELECT materiel_id FROM grille_activite_materiel WHERE grille_activite_id = ?').all(a.id).map(x => x.materiel_id) : [] })) };
   });
+  // LE DÉTAIL VIT DANS LA FICHE (3.5.823) : le matériel de la section et les locaux du registre, comme « Concevoir la section ».
+  const materiels = db.prepare('SELECT id, libelle FROM simu_materiel WHERE section = ? ORDER BY ordre, id').all(section);
   const typesActivite = db.prepare(`SELECT id, libelle, role FROM activite_type
     WHERE (section IS NULL AND ue_num IS NULL) OR (section = ? AND ue_num IS NULL) OR ue_num = ? ORDER BY ordre, id`).all(section, ue);
   res.json({ annee, section, ue_num: ue, nom: ueRow.ue_nom || u.nom, bloc: u.bloc, quad: u.quad, ects: ueRow.ects,
     autonomie_ue: Number(ueRow.ue_aut) || 0, periodes_etudiant: Number(ueRow.ue_per_etudiants) || 0,
-    effectif: sim.effectifs[`ue:${ue}`] ?? sim.effectifs[u.bloc] ?? null, types_local: sim.types, types_activite: typesActivite,
+    effectif: sim.effectifs[`ue:${ue}`] ?? sim.effectifs[u.bloc] ?? null, types_local: sim.types, registre: sim.registre, materiels, types_activite: typesActivite,
     organisation: o ? { num: o.num_organisation || 1, date_debut: o.date_debut, date_fin: o.date_fin } : null, cours });
 });
 
