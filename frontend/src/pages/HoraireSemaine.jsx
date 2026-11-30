@@ -142,6 +142,7 @@ export default function HoraireSemaine({ consultation = false }) {
   const [placer, setPlacer] = useState(null);       // « Placer » sans glisser (3.5.718) : { carte, date, debut, fin, local }
   const [recopie, setRecopie] = useState(null);     // fenêtre de recopie
   const [importer, setImporter] = useState(false);  // import Hyperplanning (CSV)
+  const [importLocaux, setImportLocaux] = useState(false);   // les locaux d'Hyperplanning (3.5.834)
   const [changerCours, setChangerCours] = useState(false);  // changer le cours de plusieurs séances (24/11/2026)
   // Ouverte à la coordination dans ses sections depuis 3.5.749.
   const peutChangerCours = !consultation && passeRole(['admin', 'directeur', 'directeur_adjoint', 'editeur', 'coordination']);
@@ -355,6 +356,12 @@ export default function HoraireSemaine({ consultation = false }) {
         {vue === 'classe' && peutEcrire && (
           <button type="button" className="bouton ml-auto" onClick={() => setImporter(true)}>
             <IconUpload size={15} /> Importer d'Hyperplanning…
+          </button>
+        )}
+        {peutEcrire && (
+          <button type="button" className="bouton" title="L’export « liste » d’Hyperplanning avec les salles (Excel ou CSV) : chaque séance reçoit son local"
+            onClick={() => setImportLocaux(true)}>
+            <IconUpload size={15} /> Importer les locaux…
           </button>
         )}
         {vue === 'classe' && peutEcrire && (
@@ -862,6 +869,7 @@ export default function HoraireSemaine({ consultation = false }) {
       {prevenir && <PrevenirSeances annee={annee} ids={prevenir} onFermer={() => { setPrevenir(null); charger(); }} />}
       {heures && <HeuresDonnees annee={annee} du={[...allumees].sort()[0]} au={ajouter([...allumees].sort().slice(-1)[0], 6)}
         professeur={vue === 'professeur' ? cle : ''} section={vue === 'classe' ? sectionVue : ''} onFermer={() => setHeures(false)} />}
+      {importLocaux && <ImportLocaux annee={annee} onFermer={() => setImportLocaux(false)} onFini={() => { setImportLocaux(false); charger(); chargerAutres(); }} />}
       {multi && <SeancesSurSemaines cible={voletEl} lecture={!peutChangerCours} annee={annee} t={multi} nb={nbAllumees} profs={ref.profs} locaux={ref.locaux}
         onFermer={() => setMulti(null)} onFini={ids => { setMulti(null); charger(); chargerAutres(); if (ids?.length) setPrevenir(ids); }} />}
       {recopie && <Recopie annee={annee} cle={cle} lundi={lundi} libelle={libelleCle} etat={recopie} setEtat={setRecopie}
@@ -1189,4 +1197,60 @@ function Volet({ cible, titre, sous, onFermer, pied, children }) {
       </div>
       {pied && <div className="border-t px-3 py-2.5 flex items-center gap-2 flex-wrap flex-none" style={{ borderColor: 'var(--c-filet)' }}>{pied}</div>}
     </div>, cible);
+}
+
+/* LES LOCAUX D'HYPERPLANNING (3.5.834) : on dépose l'export « liste » avec les salles ; la simulation dit combien de séances
+   reçoivent leur local, ce qui est gardé (un local saisi à la main) et ce qui ne se rattache pas ; puis on applique. */
+function ImportLocaux({ annee, onFermer, onFini }) {
+  const [fichier, setFichier] = useState(null);
+  const [r, setR] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  const [enCours, setEnCours] = useState(false);
+  const envoyer = async simulation => {
+    setEnCours(true); setErreur(null);
+    try {
+      const f = new FormData();
+      f.append('fichier', fichier); f.append('annee', annee); f.append('simulation', String(simulation));
+      const h = { ...authHeaders() }; delete h['Content-Type'];
+      const rep = await fetch('/api/horaire/import-locaux', { method: 'POST', headers: h, body: f });
+      const j = await rep.json().catch(() => ({}));
+      if (!rep.ok) throw new Error(j.error || `Erreur ${rep.status}`);
+      if (simulation) setR(j);
+      else { await informer(`${j.ecrit} séance(s) ont reçu leur local.`); onFini(); }
+    } catch (e) { setErreur(e.message); }
+    setEnCours(false);
+  };
+  return (
+    <Fenetre titre="Importer les locaux d’Hyperplanning" large="grande" onFermer={onFermer}
+      sous="L’export « liste » avec les salles (DDEBUT, PERIODE, JOUR, HDEBUT, LIBELLE_MAT, NOM_DIP, NOM_SAL), en Excel ou en CSV. Seul le local change."
+      pied={<>
+        <span className="flex-1 min-w-0 text-second text-slate-500">{r ? `${r.changements} séance(s) recevront leur local.` : 'Choisissez le fichier, puis « Simuler ».'}</span>
+        <button className="bouton" onClick={onFermer}>Fermer</button>
+        {!r ? <button className="bouton bouton-fort" disabled={!fichier || enCours} onClick={() => envoyer(true)}>Simuler</button>
+          : <button className="bouton bouton-fort" disabled={!r.changements || enCours} onClick={() => envoyer(false)}>Appliquer à {r.changements} séance(s)</button>}
+      </>}>
+      <div className="space-y-3 text-sm">
+        <input type="file" accept=".xlsx,.csv" onChange={e => { setFichier(e.target.files?.[0] || null); setR(null); }} />
+        {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2">{erreur}</div>}
+        {r && (<>
+          <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+            <div className="carte px-3 py-2"><div className="text-xl font-bold">{r.trouvees}</div><div className="text-second text-slate-500">séances retrouvées</div></div>
+            <div className="carte px-3 py-2"><div className="text-xl font-bold">{r.changements}</div><div className="text-second text-slate-500">recevront leur local{r.retouchees ? ` (dont ${r.retouchees} retouchées)` : ''}</div></div>
+            <div className="carte px-3 py-2"><div className="text-xl font-bold">{r.deja}</div><div className="text-second text-slate-500">ont déjà ce local</div></div>
+            <div className="carte px-3 py-2"><div className="text-xl font-bold">{r.gardes.length}</div><div className="text-second text-slate-500">gardent un local saisi à la main</div></div>
+          </div>
+          <p className="text-second text-slate-500">Semaine 1 du fichier : lundi {court(r.semaine_1)} · {r.lignes} lignes · nos classes reconnues : {r.classes.map(c => `${c.source} → ${c.cle.replace('|', ' ')}`).join(' · ') || 'aucune'}.</p>
+          {r.exemples.length > 0 && <Tableau dense>
+            <TableauEntete><Th>Classe</Th><Th>Date</Th><Th>Heure</Th><Th>Cours</Th><Th>Local</Th></TableauEntete>
+            <tbody>{r.exemples.map(c => <Tr key={c.id}><Td>{c.classe}</Td><Td>{court(c.date)}</Td><Td>{c.heure}</Td><Td>{c.cours || '—'}</Td>
+              <Td>{c.avant ? <span className="text-slate-400 line-through mr-1">{c.avant}</span> : null}{c.apres}</Td></Tr>)}</tbody>
+          </Tableau>}
+          {r.non_rattachees.length > 0 && <div className="space-y-1">
+            <b>Lignes de nos classes sans séance correspondante</b> <span className="text-second text-slate-500">(autres heures, ou cours sans code dans Hyperplanning)</span>
+            {r.non_rattachees.map(g => <div key={g.classe} className="text-second"><b>{g.classe}</b> · {g.n} : {g.exemples.map(x => `${court(x.date)} ${x.heure} ${x.libelle} (${x.local})`).join(' ; ')}{g.n > g.exemples.length ? ' ; …' : ''}</div>)}
+          </div>}
+        </>)}
+      </div>
+    </Fenetre>
+  );
 }
