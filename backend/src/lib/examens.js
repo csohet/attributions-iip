@@ -19,6 +19,7 @@ import { sectionRattachement } from '../routes/etudiants.js';
 import { aLaSectionEnPlus } from './sectionsEtudiant.js';
 import { sansDispenses } from './cep.js';
 import { qrSvg } from './authentique.js';
+import { logoCourant } from './identite.js';
 
 export function migrerExamens(dbx = db) {
   dbx.exec(`CREATE TABLE IF NOT EXISTS epreuve_detail (
@@ -528,23 +529,25 @@ export function brouillons(e) {
     `UE ${e.ue_num} — ${epreuveNom(e)} · ${ses(e)} ${e.annee || ''}`, `Professeur(s) : ${e.professeurs || '—'}`, `Réf. ${ref}`].join('\n');
   let qr = '';
   try { qr = qrSvg(texte); } catch { /* */ }
-  /* 3.5.800 (Charles : « il manque des lignes » ; « la marge entre bordure et texte » ; « le QR en haut pour gagner de la place ») :
-     de VRAIES lignes (un dégradé répété se perd à l'impression), une marge intérieure partout, le QR en tête. */
-  const lignes = Array.from({ length: 20 }, () => '<div class="br-ligne"></div>').join('');
+  /* 3.5.800 (Charles : « il manque des lignes » ; « la marge entre bordure et texte » ; « le QR en haut ») puis 3.5.801 (« tout peut
+     être groupé sur 5 cm ») : UNE bande d'en-tête — l'établissement, l'épreuve, la date, les professeurs, le QR —, la ligne du nom,
+     et tout le reste pour écrire. De vraies lignes (un dégradé répété se perd à l'impression), une marge intérieure à chaque cadre. */
+  const lignes = Array.from({ length: 25 }, () => '<div class="br-ligne"></div>').join('');
+  let logo = ''; try { logo = logoCourant(); } catch { /* */ }
   return `<div class="br">
-    <div class="br-tete">
+    <div class="br-bande">
+      ${logo ? `<img class="br-logo" src="${logo}" alt="">` : ''}
       <div class="br-info">
-        <table class="br-table">
-          <tr><th>Épreuve</th><td>UE ${e.ue_num} — ${esc(epreuveNom(e))} · ${ses(e)}</td></tr>
-          <tr><th>Date et horaire</th><td>${esc(court(e.date))} · ${esc(horaire(e))}${e.local ? ` · ${esc(e.local)}` : ''}</td></tr>
-          <tr><th>Professeur(s)</th><td>${esc(e.professeurs || '')}</td></tr>
-        </table>
+        <div class="br-titre">Brouillon d’examen <span>· ${ses(e)} ${esc(e.annee || '')}</span></div>
+        <div class="br-l"><b>UE ${e.ue_num}</b> — ${esc(epreuveNom(e))}</div>
+        <div class="br-l">${esc(court(e.date))} · ${esc(horaire(e))}${e.local ? ` · ${esc(e.local)}` : ''}</div>
+        <div class="br-l">Professeur(s) : ${esc(e.professeurs || '—')}</div>
       </div>
-      ${qr ? `<div class="br-qr"><div class="br-qr-img">${qr}</div><div class="br-ref">${esc(ref)}</div></div>` : ''}
+      ${qr ? `<div class="br-qr">${qr}</div>` : ''}
     </div>
     <div class="br-nom"><span>Nom et prénom</span><span class="br-blanc"></span><span>Matricule</span><span class="br-blanc br-court"></span></div>
     <div class="br-feuille">${lignes}</div>
-    <div class="br-mention">Le brouillon n’est pas corrigé. Il se remet avec la copie, à la fin de l’épreuve.</div>
+    <div class="br-mention">Le brouillon n’est pas corrigé. Il se remet avec la copie, à la fin de l’épreuve. · Réf. ${esc(ref)}</div>
   </div>`;
 }
 
@@ -600,17 +603,13 @@ export const STYLES_EXAMENS = `
   .et-ligne { display: flex; flex-direction: column; margin-bottom: 1.5mm; } .et-ligne span { font-size: 7pt; color: #777; text-transform: uppercase; letter-spacing: 0.4pt; } .et-ligne b { font-size: 10pt; }
   section.piece { break-inside: auto; }
   table.cartouche th, table.cartouche td, table.identite th, table.identite td { padding: 1.5mm 3mm; }
-  .br-tete { display: flex; gap: 5mm; align-items: flex-start; }
+  .br-bande { display: flex; gap: 4mm; align-items: center; border: 0.25mm solid #D5DCE6; border-radius: 1.5mm; padding: 2.5mm 3.5mm; }
+  .br-logo { height: 14mm; width: auto; flex: none; }
   .br-info { flex: 1; min-width: 0; }
-  .br-titre { font-size: 14pt; font-weight: 600; color: #16406A; border-left: 1mm solid #2C7DB8; padding-left: 3mm; margin-bottom: 2.5mm; }
-  .br-table { width: 100%; border-collapse: collapse; border: 0.25mm solid #D5DCE6; border-radius: 1.5mm; }
-  .br-table th { width: 32mm; text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .03em; color: #16406A;
-    background: #F2F5F9; padding: 1.6mm 3mm; border-bottom: 0.2mm solid #E1E6EE; vertical-align: top; }
-  .br-table td { font-size: 9.5pt; color: #16406A; padding: 1.6mm 3mm; border-bottom: 0.2mm solid #E1E6EE; }
-  .br-table tr:last-child th, .br-table tr:last-child td { border-bottom: none; }
-  .br-qr { width: 26mm; flex: none; text-align: center; }
-  .br-qr-img { width: 26mm; height: 26mm; }
-  .br-ref { font-size: 6.5pt; color: #666; margin-top: 0.8mm; word-break: break-all; }
+  .br-titre { font-size: 11pt; font-weight: 600; color: #16406A; margin-bottom: 1mm; }
+  .br-titre span { font-weight: 400; color: #6B7686; font-size: 9pt; }
+  .br-l { font-size: 9pt; color: #16406A; line-height: 1.35; }
+  .br-qr { width: 22mm; height: 22mm; flex: none; }
   .br-nom { display: flex; align-items: flex-end; gap: 3mm; margin: 4mm 0 3mm; padding: 2.5mm 3.5mm; border: 0.25mm solid #D5DCE6; border-radius: 1.5mm;
     font-size: 8pt; color: #16406A; text-transform: uppercase; letter-spacing: .03em; }
   .br-blanc { flex: 1; border-bottom: 0.2mm dotted #8A96A8; height: 4mm; }

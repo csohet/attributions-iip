@@ -49,7 +49,9 @@ r.post('/documents', authRequired, garde, (req, res) => {
   const libelle = pieces.length === 1 ? PIECES.find(x => x.id === pieces[0]).libelle : 'Pièces d’examen';
   const sous = `${p.session === 2 ? 'Seconde' : 'Première'} session · ${p.annee}${p.section ? ` · ${p.section}` : ''} · ${liste.length} épreuve(s)`;
   res.json({
-    html: envelopperDocument({ html: composer(liste, pieces), titre: libelle, styles: STYLES_EXAMENS, entete: { titre: libelle, sous } }),
+    // La feuille de brouillon porte sa propre bande d'en-tête (3.5.801, « tout groupé sur 5 cm ») : pas l'en-tête de pièce en plus.
+    html: envelopperDocument({ html: composer(liste, pieces), titre: libelle, styles: STYLES_EXAMENS,
+      entete: pieces.length === 1 && pieces[0] === 'brouillons' ? false : { titre: libelle, sous } }),
     titre: libelle, sous,
     nom: `Examens-${pieces.join('-')}-s${p.session}-${p.section || 'toutes'}-${p.annee}.html`,
   });
