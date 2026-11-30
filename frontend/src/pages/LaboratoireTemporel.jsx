@@ -1015,16 +1015,18 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       reduire = await demander({ titre, message: `Cette activité réduit-elle la place de la précédente (« ${prev.activite_nom || 'activité'} », ${pPrev} p.) ?`,
         confirmer: 'Oui, elle la réduit', annuler: 'Non, elle s’ajoute' });
     }
-    const brut = await saisir({ titre, valeur: String(reduire ? Math.max(1, Math.round(pPrev / 2)) : Math.max(1, libre > 0 ? libre : 4)),
-      message: reduire ? `Quelle place prend-elle, en périodes par étudiant ? « ${prev.activite_nom || 'activité'} » en a ${pPrev}.`
-        : `Combien de périodes par étudiant prend-elle ? ${libre > 0 ? `Il reste ${libre} p. dans le cours.` : 'Le cours est déjà plein.'}` });
+    // L'ÉVALUATION VAUT 3 HEURES PAR DÉFAUT (3.5.838, Charles : « 3 h, pas 3 périodes ») : 3,6 périodes de 50 minutes.
+    const estEval = t.role === 'evaluation' || /valuation/i.test(t.libelle || '');
+    const brut = await saisir({ titre, valeur: String(estEval ? 3.6 : reduire ? Math.max(1, Math.round(pPrev / 2)) : Math.max(1, libre > 0 ? libre : 4)),
+      message: (estEval ? 'Par défaut : 3 h, soit 3,6 périodes de 50 minutes. ' : '') + (reduire ? `Quelle place prend-elle, en périodes par étudiant ? « ${prev.activite_nom || 'activité'} » en a ${pPrev}.`
+        : `Combien de périodes par étudiant prend-elle ? ${libre > 0 ? `Il reste ${libre} p. dans le cours.` : 'Le cours est déjà plein.'}`) });
     if (brut == null) return;
     const x = arrondi(Number(String(brut).replace(',', '.')));
     if (!(x > 0)) { await informer('Il faut un nombre de périodes plus grand que zéro.'); return; }
     if (reduire && x >= pPrev) { await informer(`« ${prev.activite_nom || 'activité'} » n’a que ${pPrev} p. : la nouvelle activité ne peut pas prendre toute sa place — retirez plutôt la précédente.`); return; }
     changer(ci, cc => ({ ...cc,
       activites: [...cc.activites.map((a, i) => (reduire && i === cc.activites.length - 1 ? { ...a, periodes: (parEtudiant(a) - x) * (a.groupes || 1) } : a)),
-        { activite_id: t.id, activite_nom: t.libelle, periodes: x * g, groupes: g, vu_etudiant: 1 }] }));
+        { activite_id: t.id, activite_nom: t.libelle, periodes: x * g, groupes: g, vu_etudiant: 1, ...(estEval ? { nature: 'evaluation' } : {}) }] }));
     setChoix({ c: ci, k: c.activites.length });
   }
   function tirer(ev, ci, k) {
