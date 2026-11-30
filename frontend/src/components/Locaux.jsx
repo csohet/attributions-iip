@@ -23,17 +23,17 @@ export default function Locaux() {
   const { passe } = useDroits();
   const ecrit = passe('admin', 'editeur');
   const [l, setL] = useState(null);
-  const [nouveau, setNouveau] = useState({ nom: '', type: '', places: '', equipements: '' });
+  const [nouveau, setNouveau] = useState({ nom: '', type: '', places: '', equipements: '', externe: false, adresse: '' });
   const [erreur, setErreur] = useState(null);
   const charger = () => api('/').then(x => { setL(Array.isArray(x) ? x : []); setErreur(null); }).catch(e => setErreur(e.message));
   useEffect(() => { charger(); }, []);
   const poser = async (x, champ, v) => {
-    try { await api(`/${x.id}`, { method: 'PATCH', body: JSON.stringify({ [champ]: champ === 'places' ? (v === '' ? null : Number(v)) : v }) }); charger(); }
+    try { await api(`/${x.id}`, { method: 'PATCH', body: JSON.stringify({ [champ]: champ === 'places' ? (v === '' ? null : Number(v)) : champ === 'externe' ? (v ? 1 : 0) : v }) }); charger(); }
     catch (e) { informer({ message: e.message }); }
   };
   const ajouter = async () => {
     try { await api('/', { method: 'POST', body: JSON.stringify({ ...nouveau, places: nouveau.places === '' ? null : Number(nouveau.places) }) });
-      setNouveau({ nom: '', type: '', places: '', equipements: '' }); charger(); }
+      setNouveau({ nom: '', type: '', places: '', equipements: '', externe: false, adresse: '' }); charger(); }
     catch (e) { informer({ message: e.message }); }
   };
   const retirer = async x => {
@@ -44,13 +44,13 @@ export default function Locaux() {
     <div className="space-y-4">
       <div>
         <h1 className="titre-ecran">Locaux</h1>
-        <p className="text-second text-slate-500 m-0">Les salles de l’école : on les choisit pour les séances de l’horaire, les épreuves et les visites des copies.</p>
+        <p className="text-second text-slate-500 m-0">Les salles de l’école, et les lieux externes (hôpital, salle louée…) avec leur adresse : on les choisit pour les séances de l’horaire, les épreuves et les visites des copies. Les places d’un labo se saisissent ici.</p>
       </div>
       {erreur && <Encadre etat="corriger" titre="Lecture impossible">{erreur}</Encadre>}
       <section className="carte overflow-hidden">
         <EnteteCarte titre={`${l?.length ?? '…'} local(aux)`} sous={ecrit ? 'Un champ se corrige en le quittant.' : 'En lecture.'} />
         <Tableau dense className="!border-0 !rounded-none">
-          <TableauEntete><Th>Nom</Th><Th>Type</Th><Th align="droite">Places</Th><Th>Équipements</Th><Th largeur="w-10" /></TableauEntete>
+          <TableauEntete><Th>Nom</Th><Th>Type</Th><Th align="droite">Places</Th><Th>Équipements</Th><Th largeur="w-20" title="Lieu hors du campus">Externe</Th><Th>Adresse (externe)</Th><Th largeur="w-10" /></TableauEntete>
           <tbody>
             {(l || []).map(x => (
               <Tr key={x.id}>
@@ -58,6 +58,8 @@ export default function Locaux() {
                 <Td><Champ valeur={x.type} lecture={!ecrit} largeur="w-40" onPoser={v => poser(x, 'type', v)} /></Td>
                 <Td align="droite"><Champ type="number" valeur={x.places} lecture={!ecrit} largeur="w-20" onPoser={v => poser(x, 'places', v)} /></Td>
                 <Td><Champ valeur={x.equipements} lecture={!ecrit} onPoser={v => poser(x, 'equipements', v)} /></Td>
+                <Td align="centre"><input type="checkbox" checked={!!x.externe} disabled={!ecrit} onChange={e => poser(x, 'externe', e.target.checked)} /></Td>
+                <Td>{x.externe ? <Champ valeur={x.adresse} lecture={!ecrit} onPoser={v => poser(x, 'adresse', v)} /> : <span className="text-slate-400">—</span>}</Td>
                 <Td>{passe('admin') && <button type="button" className="text-slate-400 hover:text-red-700" title="Retirer des listes" aria-label={`Retirer ${x.nom}`} onClick={() => retirer(x)}><IconTrash size={15} /></button>}</Td>
               </Tr>))}
             {ecrit && (
@@ -66,6 +68,8 @@ export default function Locaux() {
                 <Td><input className="controle !h-8 w-40" placeholder="ex. auditoire, labo" value={nouveau.type} data-reponses="non" onChange={e => setNouveau(n => ({ ...n, type: e.target.value }))} /></Td>
                 <Td align="droite"><input type="number" className="controle !h-8 w-20" value={nouveau.places} onChange={e => setNouveau(n => ({ ...n, places: e.target.value }))} /></Td>
                 <Td><input className="controle !h-8 w-full" placeholder="ex. projecteur, 20 PC" value={nouveau.equipements} data-reponses="non" onChange={e => setNouveau(n => ({ ...n, equipements: e.target.value }))} /></Td>
+                <Td align="centre"><input type="checkbox" checked={nouveau.externe} onChange={e => setNouveau(n => ({ ...n, externe: e.target.checked }))} /></Td>
+                <Td><input className="controle !h-8 w-full" placeholder={nouveau.externe ? 'Adresse du lieu' : '—'} disabled={!nouveau.externe} value={nouveau.adresse} data-reponses="non" onChange={e => setNouveau(n => ({ ...n, adresse: e.target.value }))} /></Td>
                 <Td><button type="button" className="bouton bouton-fort !px-2" disabled={!nouveau.nom.trim()} onClick={ajouter} aria-label="Ajouter le local"><IconPlus size={15} /></button></Td>
               </Tr>)}
           </tbody>

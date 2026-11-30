@@ -241,7 +241,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
               </div>))}
             <button className="bouton" onClick={() => enregistrerTypes([...types, { libelle: 'Nouveau local', capacite: 20 }])}><IconPlus size={14} /> Un type de local</button>
           </div>
-          {d.registre?.length > 0 && <p className="text-mention text-slate-500">Le registre des locaux de l’école : {d.registre.map(r => `${r.type} (${r.n}, ${r.min === r.max ? r.max : `${r.min} à ${r.max}`} places)`).join(' · ')}.
+          {d.registre?.length > 0 && <p className="text-mention text-slate-500">Le registre des locaux de l’école : {d.registre.map(r => `${r.type} (${r.n}${r.max ? `, ${r.min && r.min !== r.max ? `${r.min} à ${r.max}` : r.max} places` : ', places à saisir'})`).join(' · ')}.
             {!types.length && <> <button className="underline" onClick={() => enregistrerTypes(d.registre.map(r => ({ libelle: r.type, capacite: r.max })))}>Reprendre ces types</button></>}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-second text-slate-500">Matériel :</span>
