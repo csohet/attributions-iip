@@ -94,18 +94,18 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
 
   if (vue === 'verre') return (
     <Fenetre large="pleine" titre={`Concevoir l’UE ${ueNum}${d ? ` — ${d.nom}` : ''}`}
-      sous={`${section} · ${annee} · glisser une activité dans un cours ; tirer le haut d’une couche pour ses périodes`}
+      sous={`${section} · ${annee} · glisser une activité dans un cours ; tirer le haut d’une activité pour ses périodes`}
       onFermer={onFermer}
-      pied={<><span className="flex-1" /><button className="bouton" onClick={() => { setVue('detail'); charger(); }}>Le détail : nature, local, plafonds</button>
+      pied={<><span className="flex-1" /><button className="bouton" onClick={() => { setVue('detail'); charger(); }}>Paramètres : nature, local, plafonds</button>
         <button className="bouton" onClick={onFermer}>Fermer</button></>}>
       <div className="mb-3 flex gap-1 segments w-fit">
-        <button type="button" className="bg-iip-blue text-white font-semibold">Le verre</button>
-        <button type="button" className="text-slate-600" onClick={() => { setVue('detail'); charger(); }}>Le détail</button>
+        <button type="button" className="bg-iip-blue text-white font-semibold">Structure de l’UE</button>
+        <button type="button" className="text-slate-600" onClick={() => { setVue('detail'); charger(); }}>Paramètres</button>
       </div>
-      {!labo ? <ChargementLucie texte="Lucie remplit le verre…" />
-        : !labo.u ? <div className="text-sm text-slate-500">{labo.erreur || `L’UE ${ueNum} n’a pas encore de verre en ${annee} pour ${section}.`}</div>
+      {!labo ? <ChargementLucie texte="Lucie ouvre la structure de l’UE…" />
+        : !labo.u ? <div className="text-sm text-slate-500">{labo.erreur || `L’UE ${ueNum} n’a pas encore de structure en ${annee} pour ${section}.`}</div>
         : <Suspense fallback={<ChargementLucie />}>
-            <Verre key={`${labo.u.cle}-${revVerre}`} u={labo.u} types={labo.types} annee={annee} section={section} peutEcrire={peutEcrireVerre}
+            <Verre sansRetour key={`${labo.u.cle}-${revVerre}`} u={labo.u} types={labo.types} annee={annee} section={section} peutEcrire={peutEcrireVerre}
               onRetour={() => { setVue('detail'); charger(); }} onAnnee={() => {}} onEnregistre={() => { chargerLabo(); charger(); }} />
           </Suspense>}
     </Fenetre>
@@ -124,8 +124,8 @@ export default function FicheConceptionUE({ section, ueNum, onFermer }) {
       {erreur ? <div className="text-sm text-red-700">{erreur}</div> : !d ? <ChargementLucie texte="Lucie ouvre l’UE…" /> : (
         <div className="space-y-4">
           <div className="flex gap-1 segments w-fit">
-            <button type="button" className="text-slate-600" onClick={() => { setVue('verre'); chargerLabo(); }}>Le verre</button>
-            <button type="button" className="bg-iip-blue text-white font-semibold">Le détail</button>
+            <button type="button" className="text-slate-600" onClick={() => { setVue('verre'); chargerLabo(); }}>Structure de l’UE</button>
+            <button type="button" className="bg-iip-blue text-white font-semibold">Paramètres</button>
           </div>
           <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
             <TuileEtat taille="grande" etat={sousDossier.length ? 'corriger' : 'reussi'} valeur={sousDossier.length ? `${sousDossier.length} cours` : 'Oui'}

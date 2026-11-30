@@ -99,7 +99,7 @@ export default function Organisation({ ongletInitial }) {
       sousMenus={[
         { key: 'g-programme', label: 'Le programme', icone: IconBook2,
           enfants: [
-            { key: 'structure' }, { key: 'unite' }, { key: 'simulateur' }, { key: 'planif-ue', label: 'Le verre détaillé (organisations, dates)' },
+            { key: 'structure' }, { key: 'unite' }, { key: 'simulateur' }, { key: 'planif-ue', label: 'Structure détaillée (organisations, dates)' },
             { key: 'face-dossier', label: '0. Lire le dossier pédagogique', icone: IconBook, seulementPresent: true },
             { key: 'face-croisement', label: '1. Croiser les acquis et le programme', icone: IconTable, seulementPresent: true },
             { key: 'face-ponderation', label: '2. Pondérer', icone: IconPercentage, seulementPresent: true },

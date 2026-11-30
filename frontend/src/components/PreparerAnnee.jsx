@@ -80,7 +80,7 @@ function EtapeAnnee({ annee, existe, onCree, onSection }) {
       const sim = await appel('/api/annees/reprendre-structure', { method: 'POST', body: JSON.stringify({ source: d.source, cible: annee }) });
       const n = sim.compte;
       if (!(await demander(`Créer ${annee} en reprenant la structure de ${d.source}, sans les attributions ?\n`
-        + `${n.ue} unités, ${n.cours} cours, ${n.organisation_ue} organisations (dates + 52 semaines), ${n.grille_activite} activités du verre.`))) return;
+        + `${n.ue} unités, ${n.cours} cours, ${n.organisation_ue} organisations (dates + 52 semaines), ${n.grille_activite} activités de la structure.`))) return;
       await appel('/api/annees/reprendre-structure', { method: 'POST', body: JSON.stringify({ source: d.source, cible: annee, ecrire: true }) });
       await onCree(); charger();
     } catch (e) { informer(`❌ ${e.message}`); }
@@ -106,7 +106,7 @@ function EtapeAnnee({ annee, existe, onCree, onSection }) {
       {!existe && (
         <Encadre etat="surveiller" titre={`L’année ${annee} n’existe pas encore`}>
           <div className="flex items-center gap-3 flex-wrap">
-            <span>Elle se crée en reprenant la structure de {d.source} : unités, cours, schéma, dates décalées d’un an et le verre — sans les attributions.</span>
+            <span>Elle se crée en reprenant la structure de {d.source} : unités, cours, schéma, dates décalées d’un an et la structure de chaque UE — sans les attributions.</span>
             <button className="bouton bouton-fort" onClick={creer}>Créer {annee}</button>
           </div>
         </Encadre>)}

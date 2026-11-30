@@ -190,7 +190,7 @@ export default function Annees({ embedded = false }) {
                   <label className="flex items-start gap-2 cursor-pointer">
                     <input type="radio" value="structure" className="mt-1" checked={form.mode==='structure'} onChange={() => setForm({...form, mode:'structure'})} />
                     <span className="text-sm">Préparer l'année : reprendre la structure, <b>sans les attributions</b>
-                      <span className="block text-gray-400">Unités, cours, schéma, dates décalées d'un an et conception (le verre). Les professeurs viennent après l'analyse des besoins.</span></span>
+                      <span className="block text-gray-400">Unités, cours, schéma, dates décalées d'un an et conception (la structure de chaque UE). Les professeurs viennent après l'analyse des besoins.</span></span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="radio" value="vide" checked={form.mode==='vide'} onChange={() => setForm({...form, mode:'vide'})} />
@@ -265,8 +265,8 @@ const LIBELLES = [
   ['ue_section', 'Rattachements aux sections'], ['aa_ponderation', 'Points des acquis'],
   ['ue_niveau_section', 'Schéma de capitalisation'], ['ue_niveau_cohorte', 'Schémas des cohortes'],
   ['ue_epreuve_integree', 'Épreuves intégrées'], ['ue_evaluation_unique', 'Évaluations uniques'],
-  ['organisation_ue', "Organisations d'UE (dates + 52 semaines)"], ['grille_cours', 'Cours du verre'],
-  ['grille_activite', 'Activités du verre'], ['grille_activite_local', 'Locaux cochés (croisement)'],
+  ['organisation_ue', "Organisations d'UE (dates + 52 semaines)"], ['grille_cours', 'Cours de la structure'],
+  ['grille_activite', 'Activités de la structure'], ['grille_activite_local', 'Locaux cochés (croisement)'],
   ['grille_activite_materiel', 'Matériel coché (croisement)'], ['simu_effectif', 'Effectifs du simulateur'],
 ];
 
