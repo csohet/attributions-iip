@@ -1041,6 +1041,8 @@ r.post('/modifier-seances', authRequired, roleRequired(...EDITEURS_SEANCE), (req
   if (ch.heure_debut && ch.heure_fin && ch.heure_fin <= ch.heure_debut) return res.status(400).json({ error: 'L’heure de fin doit suivre l’heure de début.' });
   if (ch.heure_debut) { set.push('heure_debut = ?'); vals.push(ch.heure_debut); }
   if (ch.heure_fin) { set.push('heure_fin = ?'); vals.push(ch.heure_fin); }
+  // Annuler (ou rétablir) toutes les séances choisies, depuis la barre des semaines (3.5.825).
+  if (ch.annule !== undefined && ch.annule !== null) { set.push('annule = ?'); vals.push(ch.annule ? 1 : 0); }
   if (!set.length) return res.status(400).json({ error: 'Rien à changer : choisissez au moins un paramètre.' });
   const seances = db.prepare(`SELECT id, section, heure_debut, heure_fin, groupe_id FROM horaire_seance WHERE annee_scolaire = ? AND id IN (${ids.map(() => '?').join(',')})`).all(an, ...ids);
   if (seances.length !== ids.length) return res.status(404).json({ error: 'Une séance cochée n’existe plus : relisez la liste.' });

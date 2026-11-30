@@ -23,6 +23,7 @@ import { informer } from '../lib/dialogue.jsx';
 import ChangerCoursSeances from '../components/ChangerCoursSeances.jsx';
 import JourneeHoraire from '../components/JourneeHoraire.jsx';
 import NouvelleSeance from '../components/NouvelleSeance.jsx';
+import BarreSemaines, { semainesDeLAnnee } from '../components/BarreSemaines.jsx';
 import { teinteCours, styleTuileCours } from '../lib/teinteCours.js';
 
 const H0 = 8, H1 = 21, PX = 12;                     // 12 px par quart d'heure
@@ -77,6 +78,14 @@ export default function HoraireSemaine({ consultation = false }) {
   const [classes, setClasses] = useState([]);
   const [ref, setRef] = useState({ profs: [], locaux: [] });
   const [lundi, setLundi] = useState(() => lundiDe(iso(new Date())));
+  /* LA BARRE DES SEMAINES (3.5.825) : les semaines ALLUMÉES. Une seule : l'horaire de toujours (glisser, rallonger). Plusieurs :
+     les séances qui reviennent au même jour et aux mêmes heures se lisent en une tuile « n / N semaines », et se modifient
+     ensemble — seulement leurs séances des semaines allumées. */
+  const [calendrier, setCalendrier] = useState([]);
+  const [allumees, setAllumees] = useState(() => new Set([lundiDe(iso(new Date()))]));
+  const [autres, setAutres] = useState({});         // lundi → séances des autres semaines allumées
+  const [multi, setMulti] = useState(null);         // la tuile de plusieurs semaines ouverte
+  const allerA = l => setAllumees(new Set([l]));
   const [data, setData] = useState(null);
   const [erreur, setErreur] = useState(null);
   /* CHEZ NOUS, UN MODULE FAIT 120 MINUTES (Charles, 9 octobre 2026 : « ça DOIT
@@ -111,6 +120,16 @@ export default function HoraireSemaine({ consultation = false }) {
       .then(j => { setData(j); setErreur(null); }).catch(e => setErreur(e.message));
   };
   useEffect(charger, [annee, lundi, vue, cle]);   // eslint-disable-line
+  useEffect(() => { appel(`/api/horaire/semaines?annee=${annee}`).then(setCalendrier).catch(() => {}); }, [annee]);
+  const semaines52 = useMemo(() => semainesDeLAnnee(calendrier), [calendrier]);
+  useEffect(() => { const l = [...allumees].sort()[0]; if (l && l !== lundi) setLundi(l); }, [allumees]);   // eslint-disable-line
+  const chargerAutres = () => {
+    const l = [...allumees].sort().slice(1);
+    if (!cle || !l.length) { setAutres({}); return; }
+    Promise.all(l.map(x => appel(`/api/horaire/semaine?annee=${annee}&lundi=${x}&vue=${vue}&cle=${encodeURIComponent(cle)}`).then(j => [x, j.seances || []]).catch(() => [x, []])))
+      .then(r => setAutres(Object.fromEntries(r)));
+  };
+  useEffect(chargerAutres, [allumees, annee, vue, cle]);   // eslint-disable-line
   const sectionVue = vue === 'classe' ? classes.find(c => c.cle === cle)?.section : null;
   useEffect(() => {
     if (!sectionVue) { setPlages([]); return; }
@@ -133,7 +152,21 @@ export default function HoraireSemaine({ consultation = false }) {
     setCle(v === 'classe' ? (classes[0]?.cle || '') : v === 'professeur' ? String(ref.profs[0]?.id || '') : (ref.locaux[0]?.nom || ''));
   };
 
-  const seances = data?.seances || [];
+  const nbAllumees = allumees.size;
+  const seancesSemaine = data?.seances || [];
+  // Plusieurs semaines : une tuile par séance qui revient (même jour, mêmes heures, même cours, même groupe, même professeur).
+  const seances = useMemo(() => {
+    if (nbAllumees < 2) return seancesSemaine;
+    const jourDe = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
+    const groupes = new Map();
+    const toutes = [...seancesSemaine.map(x => [lundi, x]), ...Object.entries(autres).flatMap(([l, xs]) => xs.map(x => [l, x]))];
+    for (const [l, x] of toutes) {
+      const k = [jourDe(x.date), x.heure_debut, x.heure_fin, x.cours_code, x.sous_groupe || '', x.professeur_id || x.professeur_texte || '', x.annule ? 1 : 0].join('|');
+      if (!groupes.has(k)) groupes.set(k, { ...x, id: `m:${k}`, date: ajouter(lundi, jourDe(x.date)), _ids: [], _sem: new Set(), conflits: [] });
+      const g = groupes.get(k); g._ids.push(x.id); g._sem.add(l);
+    }
+    return [...groupes.values()].map(g => ({ ...g, _n: g._sem.size }));
+  }, [seancesSemaine, autres, nbAllumees, lundi]);   // eslint-disable-line
   // Du lundi au samedi ; le dimanche paraît s'il porte une séance (distanciel).
   const indexJour = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
   const nbJours = seances.some(s => indexJour(s.date) === 6) ? 7 : 6;
@@ -152,6 +185,7 @@ export default function HoraireSemaine({ consultation = false }) {
   const borne = (debut, long) => Math.max(H0 * 60, Math.min(H1 * 60 - long, debut));
 
   function commencer(ev, geste) {
+    if (nbAllumees > 1) { if (geste.seance) setMulti(geste.seance); return; }
     if (!peutEcrire) { if (geste.seance) setSel(geste.seance); return; }
     ev.preventDefault();
     const x0 = ev.clientX, y0 = ev.clientY;
@@ -221,11 +255,11 @@ export default function HoraireSemaine({ consultation = false }) {
           {vue === 'local' && ref.locaux.map(l => <option key={l.nom} value={l.nom}>{l.nom}{l.type ? ` — ${l.type}` : ''}{l.places ? ` (${l.places})` : ''}</option>)}
         </select>
         <div className="inline-flex items-center gap-1 ml-2">
-          <button type="button" className="bouton bouton-icone" aria-label="Semaine précédente" onClick={() => setLundi(ajouter(lundi, -7))}><IconChevronLeft size={16} /></button>
-          <input type="date" className="controle" value={lundi} onChange={e => e.target.value && setLundi(lundiDe(e.target.value))} />
-          <button type="button" className="bouton bouton-icone" aria-label="Semaine suivante" onClick={() => setLundi(ajouter(lundi, 7))}><IconChevronRight size={16} /></button>
+          <button type="button" className="bouton bouton-icone" aria-label="Semaine précédente" onClick={() => allerA(ajouter(lundi, -7))}><IconChevronLeft size={16} /></button>
+          <input type="date" className="controle" value={lundi} onChange={e => e.target.value && allerA(lundiDe(e.target.value))} />
+          <button type="button" className="bouton bouton-icone" aria-label="Semaine suivante" onClick={() => allerA(ajouter(lundi, 7))}><IconChevronRight size={16} /></button>
           <span className="text-slate-500 ml-1">du {court(lundi)} au {court(ajouter(lundi, nbJours - 1))}
-            {data?.semaine && data.semaine.type !== 'cours' ? ` · ${data.semaine.label || data.semaine.type}` : data?.semaine ? ` · semaine ${data.semaine.semaine_num}` : ''}</span>
+            {nbAllumees > 1 ? ` · et ${nbAllumees - 1} autre(s) semaine(s) allumée(s)` : data?.semaine && data.semaine.type !== 'cours' ? ` · ${data.semaine.label || data.semaine.type}` : data?.semaine ? ` · semaine ${data.semaine.semaine_num}` : ''}</span>
         </div>
         {vue === 'classe' && peutEcrire && (
           <button type="button" className="bouton ml-auto" onClick={() => setImporter(true)}>
@@ -257,6 +291,9 @@ export default function HoraireSemaine({ consultation = false }) {
         )}
       </div>
 
+      {semaines52.length > 0 && <BarreSemaines semaines={semaines52} allumees={allumees} onAllumer={n => { setMulti(null); setSel(null); setAllumees(n); }}
+        marquees={multi?._sem} nomMarquees={multi ? `${multi.cours_code} a lieu` : ''} />}
+      {nbAllumees > 1 && <p className="text-second text-slate-500">{nbAllumees} semaines allumées : une tuile = une séance qui revient ; le chiffre dit sur combien de ces semaines. Un clic sur une tuile la modifie sur toutes ses semaines allumées. Pour glisser une séance, n’allumez qu’une semaine.</p>}
       {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2">{erreur}</div>}
       {!classes.length && !erreur && <p className="text-slate-500">Aucune classe : l'horaire se construit sur les groupes des attributions, et aucun groupe n'existe encore cette année.</p>}
 
@@ -340,6 +377,7 @@ export default function HoraireSemaine({ consultation = false }) {
                       {seul ? <>
                         <div className={`font-semibold truncate flex items-center gap-1.5 ${s.annule ? 'line-through text-slate-400' : 'text-[color:var(--c-principal,_#1B2B4B)]'}`}>
                           <span className="truncate">{s.cours_code} {s.cours_nom || s.matiere || ''}</span>{pastille}</div>
+                        {s._n && <div><span className="pastille-etat" data-etat={s._n === nbAllumees ? 'disponible' : 'neutre'}>{s._n} / {nbAllumees} semaines</span></div>}
                         {act && <div className="truncate text-slate-500 italic">{act}</div>}
                         {s.examen ? <div className="truncate text-mention font-bold uppercase" style={{ color: 'var(--c-refuse)' }}>Examen · {s.examen === 2 ? '2e' : '1re'} session</div> : null}
                         <div className="truncate text-slate-600">{s.annule ? 'Annulée' : nomProf(s)}</div>
@@ -347,7 +385,7 @@ export default function HoraireSemaine({ consultation = false }) {
                       </> : pl.cols <= 2 ? <div className="flex flex-col justify-center gap-0.5 h-full min-w-0">
                         {/* Deux de front : la place du nom du cours. */}
                         <span className={`flex items-center gap-1.5 min-w-0 ${s.annule ? 'line-through text-slate-400' : 'text-[color:var(--c-principal,_#1B2B4B)]'}`}>
-                          <span className="font-bold text-second truncate">{s.cours_code}</span>{pastille}</span>
+                          <span className="font-bold text-second truncate">{s.cours_code}</span>{pastille}{s._n && <span className="text-mention text-slate-500">{s._n}/{nbAllumees}</span>}</span>
                         <span className="truncate text-slate-600">{act || s.cours_nom || s.matiere || ''}</span></div>
                       : <div className="flex flex-col items-start justify-center gap-0.5 h-full">
                         <span className={`font-bold text-second truncate max-w-full ${s.annule ? 'line-through text-slate-400' : 'text-[color:var(--c-principal,_#1B2B4B)]'}`}>{s.cours_code}</span>{pastille}
@@ -658,6 +696,8 @@ export default function HoraireSemaine({ consultation = false }) {
         onFini={() => { setChangerCours(false); charger(); }} />}
 
       {/* LA RECOPIE */}
+      {multi && <SeancesSurSemaines lecture={!peutChangerCours} annee={annee} t={multi} nb={nbAllumees} profs={ref.profs} locaux={ref.locaux}
+        onFermer={() => setMulti(null)} onFini={() => { setMulti(null); charger(); chargerAutres(); }} />}
       {recopie && <Recopie annee={annee} cle={cle} lundi={lundi} libelle={libelleCle} etat={recopie} setEtat={setRecopie}
         onFini={() => { setRecopie(null); charger(); }} />}
     </div>
@@ -899,6 +939,66 @@ function RelierAttributions({ annee, section: sectionVue = null, onFermer, onFin
           </tbody>
         </Tableau>
       </div>}
+    </Fenetre>
+  );
+}
+
+/* UNE SÉANCE QUI REVIENT, SUR LES SEMAINES ALLUMÉES (3.5.825) : ce qu'on change ici vaut pour chacune de ses séances des semaines
+   allumées, et pour elles seules (rien ne se crée sur les semaines où elle n'a pas lieu). Par POST /api/horaire/modifier-seances. */
+function SeancesSurSemaines({ annee, t, nb, profs = [], locaux = [], onFermer, onFini, lecture = false }) {
+  const [cours, setCours] = useState([]);
+  const [v, setV] = useState({ cours_code: '', professeur_id: '', local_texte: '', heure_debut: '', heure_fin: '' });
+  const [erreur, setErreur] = useState(null);
+  const [enCours, setEnCours] = useState(false);
+  useEffect(() => { appel(`/api/horaire/changer-cours/choix?annee=${annee}`).then(j => setCours(j.cours || [])).catch(() => {}); }, [annee]);
+  const hh = x => /^\d{2}:\d{2}$/.test(x || '');
+  const changer = {
+    ...(v.cours_code ? { cours_code: v.cours_code } : {}), ...(v.professeur_id ? { professeur_id: Number(v.professeur_id) } : {}),
+    ...(v.local_texte ? { local_texte: v.local_texte } : {}), ...(hh(v.heure_debut) ? { heure_debut: v.heure_debut } : {}), ...(hh(v.heure_fin) ? { heure_fin: v.heure_fin } : {}),
+  };
+  const ecrire = async ch => {
+    setEnCours(true); setErreur(null);
+    try {
+      await appel('/api/horaire/modifier-seances', { method: 'POST', body: JSON.stringify({ annee, ids: t._ids, changer: ch, simulation: true }) });
+      await appel('/api/horaire/modifier-seances', { method: 'POST', body: JSON.stringify({ annee, ids: t._ids, changer: ch, simulation: false }) });
+      onFini();
+    } catch (e) { setErreur(e.message); setEnCours(false); }
+  };
+  const n = t._ids.length;
+  return (
+    <Fenetre titre={`${t.cours_code} ${t.cours_nom || ''}`} large="moyenne" onFermer={onFermer}
+      sous={`${NOMS_JOURS[(new Date(t.date + 'T12:00:00Z').getUTCDay() + 6) % 7]} ${lisible(t.heure_debut)}–${lisible(t.heure_fin)} · ${nomProf(t) || 'professeur à attribuer'} · ${t.local_texte || 'local à préciser'} · ${t._n} semaine(s) sur ${nb} allumée(s)`}
+      pied={<>
+        <span className="flex-1 min-w-0 text-second text-slate-500">{Object.keys(changer).length ? `${n} séance(s) seront modifiées.` : 'Ce qu’on laisse vide ne bouge pas.'}</span>
+        {!lecture && <button className="bouton bouton-detruire" disabled={enCours || !!t.annule} onClick={() => ecrire({ annule: true })}>Annuler ces {n} séances</button>}
+        <button className="bouton" onClick={onFermer}>Fermer</button>
+        {!lecture && <button className="bouton bouton-fort" disabled={enCours || !Object.keys(changer).length} onClick={() => ecrire(changer)}>Appliquer aux {n} séances</button>}
+      </>}>
+      <fieldset disabled={lecture} className="space-y-3 text-sm">
+        {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2">{erreur}</div>}
+        <label className="block"><span className="text-second text-slate-500">Cours</span>
+          <select className="controle w-full" value={v.cours_code} onChange={e => setV({ ...v, cours_code: e.target.value })}>
+            <option value="">— inchangé ({t.cours_code}) —</option>
+            {cours.filter(c => c.cours_code !== t.cours_code).map(c => <option key={c.cours_code} value={c.cours_code}>{c.cours_code} {c.cours_nom || ''}{c.section ? ` · ${c.section}` : ''}</option>)}
+          </select></label>
+        <label className="block"><span className="text-second text-slate-500">Enseignant</span>
+          <select className="controle w-full" value={v.professeur_id} onChange={e => setV({ ...v, professeur_id: e.target.value })}>
+            <option value="">— inchangé{nomProf(t) ? ` (${nomProf(t)})` : ''} —</option>
+            {profs.map(p => <option key={p.id} value={String(p.id)}>{p.nom} {p.prenom}</option>)}
+          </select></label>
+        <label className="block"><span className="text-second text-slate-500">Local</span>
+          <select className="controle w-full" value={v.local_texte} onChange={e => setV({ ...v, local_texte: e.target.value })}>
+            <option value="">— inchangé{t.local_texte ? ` (${t.local_texte})` : ''} —</option>
+            {locaux.map(l => <option key={l.nom} value={l.nom}>{l.nom}{l.type ? ` — ${l.type}` : ''}{l.places ? ` (${l.places})` : ''}</option>)}
+          </select></label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block"><span className="text-second text-slate-500">Début (hh:mm)</span>
+            <input className="controle w-full" placeholder={lisible(t.heure_debut)} value={v.heure_debut} onChange={e => setV({ ...v, heure_debut: e.target.value.trim() })} /></label>
+          <label className="block"><span className="text-second text-slate-500">Fin (hh:mm)</span>
+            <input className="controle w-full" placeholder={lisible(t.heure_fin)} value={v.heure_fin} onChange={e => setV({ ...v, heure_fin: e.target.value.trim() })} /></label>
+        </div>
+        <p className="text-mention text-slate-500">Seules les séances des semaines allumées changent ; une séance modifiée ici n’est plus remplacée par un import d’Hyperplanning.</p>
+      </fieldset>
     </Fenetre>
   );
 }
