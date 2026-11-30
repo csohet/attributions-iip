@@ -185,7 +185,13 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                 return (
                   <div key={c.cours_code} className="py-2 grid gap-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
                     <span><b>{c.cours_code}</b> {c.nom}</span>
-                    <span><span className="text-slate-500">1re session : </span>{e.s1?.length ? e.s1.join(', ') : <span className="text-slate-400">à préciser dans la DUE</span>}</span>
+                    <span><span className="text-slate-500">1re session : </span>{e.s1?.length ? e.s1.join(', ') : (() => {
+                      // SANS DUE, CE QUI EST PRÉVU (3.5.838) : les activités d'évaluation du cours, et leur durée en heures.
+                      const ev = c.activites.filter(a => a.nature === 'evaluation');
+                      const h = p => { const m = Math.round((Number(p) || 0) * 50); return `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
+                      return ev.length ? <span>{ev.map(a => `${a.libelle || 'Évaluation'} · ${h(a.periodes_groupe)}`).join(', ')} <span className="text-slate-400">(prévu, DUE à préciser)</span></span>
+                        : <span className="text-slate-400">à préciser dans la DUE</span>;
+                    })()}</span>
                     <span><span className="text-slate-500">2e session : </span>{e.s2?.length ? e.s2.join(', ') : <span className="text-slate-400">à préciser dans la DUE</span>}</span>
                   </div>);
               })}
