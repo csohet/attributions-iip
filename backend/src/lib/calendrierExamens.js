@@ -86,7 +86,7 @@ export function lignesCalendrier({ annee, section = null, cles = null }) {
 }
 
 const quand = (x, vide = 'à poser') => (x?.aucune ? 'aucune' : x?.rdv ? 'sur RDV' : x?.date
-  ? `<span class="cx-d">${fr(x.date)}${x.heure ? ` ${hh(x.heure)}` : ''}</span>${x.local ? `<br><span class="cx-local">${esc(x.local)}</span>` : ''}` : `<span class="cx-vide">${vide}</span>`);
+  ? `<span class="cx-d">${fr(x.date)}</span>${x.heure ? `<br>${hh(x.heure)}` : ''}${x.local ? `<br><span class="cx-local">${esc(x.local)}</span>` : ''}` : `<span class="cx-vide">${vide}</span>`);
 
 /** Le texte d'une case, pour le tableur. */
 export const texteCase = x => (x?.aucune ? 'aucune' : x?.rdv ? 'sur RDV' : x?.date ? `${fr(x.date)}${x.heure ? ` ${hh(x.heure)}` : ''}${x.local ? ` · ${x.local}` : ''}` : '');
@@ -98,17 +98,19 @@ export function tableCalendrier(lignes) {
   for (const l of lignes) {
     if (l.section !== sec) { sec = l.section; bloc = null; rows += `<tr class="cx-section"><td colspan="11">${esc(sec || 'Sans section')}</td></tr>`; }
     if (l.bloc !== bloc) { bloc = l.bloc; rows += `<tr class="cx-bloc"><td colspan="11">${esc(bloc || 'Sans bloc')}</td></tr>`; }
+    // L'UE ET SON TITRE SUR UNE LIGNE (3.5.819, Charles) : une ligne qui traverse le tableau ; ses cours dessous.
     const nouvelleUE = l.ue_num !== ue; ue = l.ue_num;
-    rows += `<tr${nouvelleUE ? ' class="cx-ue"' : ''}>
-      <td>${nouvelleUE ? `<b>UE ${l.ue_num}</b> ${esc(l.ue_nom)}<br>` : ''}<span class="cx-cours">${esc(l.cours_code)} ${esc(l.cours_nom)}</span>${l.profs ? `<br><span class="cx-local">${esc(l.profs)}</span>` : ''}</td>
+    if (nouvelleUE) rows += `<tr class="cx-ue-titre"><td colspan="11"><b>UE ${l.ue_num}</b> ${esc(l.ue_nom)}</td></tr>`;
+    rows += `<tr>
+      <td><span class="cx-cours">${esc(l.cours_code)} ${esc(l.cours_nom)}</span>${l.profs ? `<br><span class="cx-local">${esc(l.profs)}</span>` : ''}</td>
       <td>${quand(l.s1)}</td><td>${nouvelleUE ? quand(l.d1) : '<span class="cx-idem">″</span>'}</td><td>${quand(l.vc1, '—')}</td>
       <td>${quand(l.s2)}</td><td>${nouvelleUE ? quand(l.d2) : '<span class="cx-idem">″</span>'}</td><td>${quand(l.vc2, '—')}</td>
       <td class="n">${l.etudiants}</td><td class="n">${l.copies}</td><td class="n">${l.ar || ''}</td></tr>`;
   }
-  return `<table class="cx"><thead><tr><th style="width:27%">UE · cours · professeurs</th>
+  return `<table class="cx"><thead><tr><th style="width:30%">Cours · professeurs</th>
     <th>S1 · examen</th><th>D1 · délibération</th><th>VC1 · visite</th><th>S2 · examen</th><th>D2 · délibération</th><th>VC2 · visite</th>
     <th class="n">Étud.</th><th class="n">Copies</th><th class="n">AR</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="cx-note">Copies = étudiants inscrits + la réserve de l’épreuve. AR = étudiants dont un aménagement raisonnable accordé vaut pour l’UE. ″ = la même délibération que la ligne au-dessus (une par UE).</p>`;
+    <p class="cx-note">Copies = étudiants inscrits + la réserve de l’épreuve. AR = étudiants dont un aménagement raisonnable accordé vaut pour l’UE. ″ = la même délibération que pour le cours au-dessus (une par UE).</p>`;
 }
 
 export const STYLES_CALENDRIER = `
@@ -119,7 +121,7 @@ export const STYLES_CALENDRIER = `
   table.cx .n { text-align: right; }
   table.cx tr.cx-section td { background: #16406A; color: #fff; font-weight: 600; font-size: 9pt; padding: 1.6mm 2mm; }
   table.cx tr.cx-bloc td { background: #EDF2F8; color: #16406A; font-weight: 600; padding: 1.2mm 2mm; }
-  table.cx tr.cx-ue td { border-top: 0.3mm solid #C9D2DE; }
+  table.cx tr.cx-ue-titre td { border-top: 0.3mm solid #C9D2DE; border-bottom: none; padding-top: 1.8mm; padding-bottom: 0.4mm; color: #16406A; font-size: 8.5pt; }
   table.cx tr { break-inside: avoid; }
   .cx-cours { color: #16406A; } .cx-local { color: #6B7686; font-size: 7pt; } .cx-vide { color: #B45309; font-style: italic; }
   .cx-d { white-space: nowrap; }
