@@ -19,7 +19,7 @@ import { IconArrowsLeftRight, IconChevronLeft, IconChevronRight, IconCopy, IconP
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
 import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from '../components/ui.jsx';
 import { passeRole } from '../lib/droits.js';
-import { informer } from '../lib/dialogue.jsx';
+import { informer, choisir } from '../lib/dialogue.jsx';
 import ChangerCoursSeances from '../components/ChangerCoursSeances.jsx';
 import JourneeHoraire from '../components/JourneeHoraire.jsx';
 import NouvelleSeance from '../components/NouvelleSeance.jsx';
@@ -89,6 +89,7 @@ export default function HoraireSemaine({ consultation = false }) {
   const [autres, setAutres] = useState({});         // lundi → séances des autres semaines allumées
   const [multi, setMulti] = useState(null);         // la tuile de plusieurs semaines ouverte
   const [prevenir, setPrevenir] = useState(null);   // ids des séances à annoncer (3.5.826)
+  const [aPrevenir, setAPrevenir] = useState(null); // séances que l'on vient de déplacer : le bandeau propose de prévenir
   const [heures, setHeures] = useState(false);       // les heures données (3.5.826)
   /* OÙ L'ON PEUT POSER (3.5.827) : la carte du bac dont on montre les places possibles, sur les semaines allumées. */
   const [diag, setDiag] = useState(null);           // { carte, cases }
@@ -231,7 +232,25 @@ export default function HoraireSemaine({ consultation = false }) {
       try {
         if (geste.groupe) await appel('/api/horaire/seance', { method: 'POST', body: JSON.stringify({ ...corps,
           ...(geste.groupe.attribution_id ? { attribution_id: geste.groupe.attribution_id } : { groupe_id: geste.groupe.id }) }) });
-        else await appel(`/api/horaire/seance/${courant.id}`, { method: 'PUT', body: JSON.stringify(corps) });
+        else {
+          /* LA SÉRIE (3.5.828) : la séance a des sœurs (même cours, groupe, enseignant, jour et heures) — on choisit jusqu'où le
+             geste porte. Les séances qui ont déjà des présences gardent leur place. */
+          let serie = 'une';
+          try {
+            const n = await appel(`/api/horaire/serie/${courant.id}`);
+            if (n.toutes > 0) {
+              serie = await choisir({ titre: 'Déplacer la série ?', message: `${geste.seance.cours_code} : ${n.toutes} autre(s) séance(s) de la même série sur l’année.`,
+                choix: [{ valeur: 'une', libelle: 'Cette séance seulement' },
+                  ...(n.suivantes ? [{ valeur: 'suivantes', libelle: `Celle-ci et les suivantes (${n.suivantes + 1})` }] : []),
+                  { valeur: 'toutes', libelle: `Toute la série (${n.toutes + 1})` }] });
+              if (!serie) { charger(); return; }
+            }
+          } catch { /* sans série connue : la séance seule */ }
+          const r = await appel(`/api/horaire/seance/${courant.id}`, { method: 'PUT', body: JSON.stringify({ ...corps, serie }) });
+          if (r.serie?.gardees?.length) await informer(`${r.serie.deplacees} séance(s) de la série déplacée(s). ${r.serie.gardees.length} séance(s) qui portent déjà des présences gardent leur place : ${r.serie.gardees.map(d => court(d)).join(', ')}.`);
+          // Prévenir se PROPOSE (un bandeau, pas une fenêtre) : pendant la construction d'un horaire, on déplace sans prévenir.
+          if (peutChangerCours && corps.date >= iso(new Date())) setAPrevenir([courant.id, ...(r.serie?.ids || [])]);
+        }
         charger();
         if (geste.groupe) montrerPlaces(geste.groupe);
       } catch (e) { setErreur(e.message); }
@@ -314,6 +333,11 @@ export default function HoraireSemaine({ consultation = false }) {
 
       {semaines52.length > 0 && <BarreSemaines semaines={semaines52} allumees={allumees} onAllumer={n => { setMulti(null); setSel(null); setDiag(null); setAllumees(n); }}
         marquees={multi?._sem} nomMarquees={multi ? `${multi.cours_code} a lieu` : ''} />}
+      {aPrevenir && <div className="bloc-etat px-3 py-2 flex items-center gap-3" data-etat="disponible">
+        <span className="flex-1 min-w-0">{aPrevenir.length} séance(s) déplacée(s). Faut-il prévenir les étudiants et l’enseignant ?</span>
+        <button type="button" className="bouton bouton-compact" onClick={() => setAPrevenir(null)}>Non</button>
+        <button type="button" className="bouton bouton-fort bouton-compact" onClick={() => { setPrevenir(aPrevenir); setAPrevenir(null); }}>Prévenir…</button>
+      </div>}
       {diag && <div className="flex items-center gap-3 text-second flex-wrap">
         <b>Où poser {(data?.bac || []).find(g => g.id === diag.carte)?.code_cours || 'la carte'} :</b>
         <span style={{ color: 'var(--c-reussi)' }}>■ libre sur toutes les semaines allumées</span>

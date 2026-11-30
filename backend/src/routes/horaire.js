@@ -768,6 +768,23 @@ r.post('/seance', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => 
   res.json({ ok: true, id: info.lastInsertRowid, conflits: conflitsDeLaSeance(info.lastInsertRowid) });
 });
 
+/* LA SÉRIE D'UNE SÉANCE (3.5.828, idée tirée d'Hyperplanning, maquette validée : « une séance appartient à sa série ; on choisit ce
+   que le geste touche »). La série = les séances du même cours, même groupe, même enseignant, même classe, même jour de la semaine et
+   mêmes heures, sur l'année, non annulées. Une séance déjà retouchée seule (autre jour ou autres heures) n'en est plus. */
+const jourSem = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
+function serieDe(s, apres = false) {
+  return db.prepare(`SELECT id, date, (SELECT COUNT(*) FROM presence p WHERE p.seance_id = horaire_seance.id) presences FROM horaire_seance
+    WHERE annee_scolaire = ? AND id <> ? AND COALESCE(annule, 0) = 0 AND COALESCE(cours_code, '') = ? AND COALESCE(sous_groupe, '') = ?
+      AND COALESCE(professeur_id, 0) = ? AND COALESCE(section, '') = ? AND COALESCE(bloc, '') = ? AND heure_debut = ? AND heure_fin = ?
+      ${apres ? 'AND date > ?' : ''} ORDER BY date`).all(s.annee_scolaire, s.id, s.cours_code || '', s.sous_groupe || '', s.professeur_id || 0,
+    s.section || '', s.bloc || '', s.heure_debut, s.heure_fin, ...(apres ? [s.date] : [])).filter(x => jourSem(x.date) === jourSem(s.date));
+}
+r.get('/serie/:id', authRequired, (req, res) => {
+  const s = db.prepare('SELECT * FROM horaire_seance WHERE id = ?').get(Number(req.params.id));
+  if (!s) return res.status(404).json({ error: 'Séance introuvable.' });
+  res.json({ suivantes: serieDe(s, true).length, toutes: serieDe(s).length });
+});
+
 // DÉPLACER, RALLONGER, CHANGER DE LOCAL, ANNULER.
 r.put('/seance/:id', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
   const s = db.prepare('SELECT * FROM horaire_seance WHERE id = ?').get(Number(req.params.id));
@@ -832,8 +849,18 @@ r.put('/seance/:id', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) 
         .run(profNouveau, attrNouvelle, sgNouveau, qui(req), s.annee_scolaire, s.id, s.date, s.cours_code || '', s.sous_groupe || '', s.professeur_id || 0, s.section || '').changes;
     }
   })();
+  // LA SÉRIE SUIT LE DÉPLACEMENT (3.5.828) : même décalage de jour, mêmes nouvelles heures ; une séance qui porte des présences garde sa place.
+  let serie = null;
+  if (['suivantes', 'toutes'].includes(req.body.serie) && (b.date !== s.date || b.heure_debut !== s.heure_debut || b.heure_fin !== s.heure_fin)) {
+    const decal = Math.round((Date.parse(b.date + 'T12:00:00Z') - Date.parse(s.date + 'T12:00:00Z')) / 86400000);
+    const membres = serieDe(s, req.body.serie === 'suivantes');
+    const gardees = membres.filter(x => x.presences > 0), bougees = membres.filter(x => !x.presences);
+    const maj = db.prepare(`UPDATE horaire_seance SET date = ?, heure_debut = ?, heure_fin = ?, minutes = ?, modifie_lucie = 1, modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`);
+    db.transaction(() => { for (const x of bougees) maj.run(ajouterJours(x.date, decal), b.heure_debut, b.heure_fin, hm(b.heure_fin) - hm(b.heure_debut), qui(req), x.id); })();
+    serie = { deplacees: bougees.length, gardees: gardees.map(x => x.date), ids: bougees.map(x => x.id) };
+  }
   const calendrier = examenNouveau ? poserExamenAuCalendrier(s.id) : null;
-  res.json({ ok: true, suivantes, conflits: conflitsDeLaSeance(s.id), calendrier });
+  res.json({ ok: true, suivantes, serie, conflits: conflitsDeLaSeance(s.id), calendrier });
 });
 
 /* La date d'examen d'une séance marquée, recopiée au calendrier des sessions (ligne du cours). */
