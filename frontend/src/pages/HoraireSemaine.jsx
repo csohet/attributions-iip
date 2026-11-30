@@ -97,6 +97,7 @@ export default function HoraireSemaine({ consultation = false }) {
   const [voletEl, setVoletEl] = useState(null);
   const [occur, setOccur] = useState(null);         // { id, items, map: lundi → 'meme' | 'diff' }
   const [portee, setPortee] = useState('une');
+  const [coursListe, setCoursListe] = useState(null);   // les cours de l'année, pour changer le cours d'une séance (3.5.832)
   const [aPrevenir, setAPrevenir] = useState(null); // séances que l'on vient de déplacer : le bandeau propose de prévenir
   const [heures, setHeures] = useState(false);       // les heures données (3.5.826)
   /* OÙ L'ON PEUT POSER (3.5.827) : la carte du bac dont on montre les places possibles, sur les semaines allumées. */
@@ -171,6 +172,7 @@ export default function HoraireSemaine({ consultation = false }) {
   useEffect(chargerAutres, [allumees, annee, vue, cle]);   // eslint-disable-line
   useEffect(() => {
     setPortee('une');
+    if (sel && !coursListe) appel(`/api/horaire/changer-cours/choix?annee=${annee}`).then(j => setCoursListe(j.cours || [])).catch(() => setCoursListe([]));
     if (!sel || String(sel.id).startsWith('m:')) { setOccur(null); return; }
     appel(`/api/horaire/occurrences/${sel.id}`).then(j => {
       const map = new Map();
@@ -292,6 +294,11 @@ export default function HoraireSemaine({ consultation = false }) {
 
   const enregistrerSel = async modif => {
     try {
+      // LE COURS (3.5.832) : changé par la porte des lots, sur cette séance et sa portée ; le reste suit le chemin habituel.
+      if (sel._cours && sel._cours !== sel.cours_code) {
+        const ids = [sel.id, ...(portee === 'une' || !occur ? [] : occur.items.filter(x => x.id !== sel.id && (portee === 'tous' || x.meme)).map(x => x.id))];
+        await appel('/api/horaire/modifier-seances', { method: 'POST', body: JSON.stringify({ annee, ids, changer: { cours_code: sel._cours }, simulation: false }) });
+      }
       // LA PORTÉE (3.5.831) : la même modification sur les autres semaines du cours — mêmes heures (bleu plein) ou toutes.
       const autres = portee === 'une' || !occur ? [] : occur.items.filter(x => x.id !== sel.id && (portee === 'tous' || x.meme)).map(x => x.id);
       if (autres.length) {
@@ -689,8 +696,19 @@ export default function HoraireSemaine({ consultation = false }) {
                   {[['une', 'Cette séance seulement'], ['meme', `Les séances aux mêmes heures (${occur.items.filter(x => x.meme).length})`], ['tous', `Toutes les séances du cours (${occur.items.length})`]].map(([k, l]) => (
                     <label key={k} className="flex items-center gap-2"><input type="radio" name="portee" checked={portee === k} onChange={() => setPortee(k)} />{l}</label>))}
                 </div>
-                {portee !== 'une' && <div className="text-mention text-slate-500">Valent pour toutes : le local, l’enseignant, l’annulation{portee === 'meme' ? ', la durée' : ''}. Le reste ne touche que cette séance.</div>}
+                {portee !== 'une' && <div className="text-mention text-slate-500">Valent pour toutes : le cours, le local, l’enseignant, l’annulation{portee === 'meme' ? ', la durée' : ''}. Le reste ne touche que cette séance.</div>}
               </div>)}
+            {/* LE COURS D'UNE SÉANCE (3.5.832, Charles : « je ne sais pas changer le nom du cours ; 66.4 doit être psychologie générale ») :
+                on choisit le bon cours ; il vaut pour cette séance, ou pour toutes celles de la portée choisie. */}
+            {roleEcrit && <label className="block"><span className="text-second text-slate-500">Cours</span>
+              <select className="controle w-full" value={sel._cours ?? sel.cours_code ?? ''} onChange={e => setSel({ ...sel, _cours: e.target.value })}>
+                {!(coursListe || []).some(c => c.cours_code === sel.cours_code) && <option value={sel.cours_code || ''}>{sel.cours_code} {sel.cours_nom || ''}</option>}
+                {[...(coursListe || [])].sort((a, b) => (String(b.cours_code).split('.')[0] === String(sel.cours_code).split('.')[0]) - (String(a.cours_code).split('.')[0] === String(sel.cours_code).split('.')[0]))
+                  .map(c => <option key={c.cours_code} value={c.cours_code}>{c.cours_code} {c.cours_nom || ''}{c.section ? ` · ${c.section}` : ''}</option>)}
+              </select>
+              {sel._cours && sel._cours !== sel.cours_code && <span className="text-mention" style={{ color: 'var(--c-attente)' }}>
+                {sel.cours_code} → {sel._cours} sur {portee === 'une' || !occur ? 1 : occur.items.filter(x => portee === 'tous' || x.meme).length} séance(s) à l’enregistrement.</span>}
+            </label>}
             <label className="block">
               <span className="text-xs text-slate-500">Local</span>
               <input className="controle w-full" list="locaux-horaire" disabled={!roleEcrit}

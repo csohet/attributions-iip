@@ -1102,7 +1102,7 @@ r.post('/modifier-seances', authRequired, roleRequired(...EDITEURS_SEANCE), (req
     set.push('annule = ?', 'annule_motif = ?'); vals.push(ch.annule ? 1 : 0, ch.annule ? ch.annule_motif : null);
   }
   if (!set.length) return res.status(400).json({ error: 'Rien à changer : choisissez au moins un paramètre.' });
-  const seances = db.prepare(`SELECT id, section, heure_debut, heure_fin, groupe_id FROM horaire_seance WHERE annee_scolaire = ? AND id IN (${ids.map(() => '?').join(',')})`).all(an, ...ids);
+  const seances = db.prepare(`SELECT * FROM horaire_seance WHERE annee_scolaire = ? AND id IN (${ids.map(() => '?').join(',')})`).all(an, ...ids);
   if (seances.length !== ids.length) return res.status(404).json({ error: 'Une séance cochée n’existe plus : relisez la liste.' });
   const hors = seances.filter(x => !sectionPermise(req, x.section));
   if (hors.length) return res.status(403).json({ error: `${hors.length} séance(s) d’une section hors de votre périmètre.` });
@@ -1114,7 +1114,12 @@ r.post('/modifier-seances', authRequired, roleRequired(...EDITEURS_SEANCE), (req
   db.transaction(() => {
     for (const x of seances) {
       const extra = [], ev = [];
-      if (cible) { const g = x.groupe_id ? groupeDe.get(x.groupe_id) : null; extra.push('groupe_id = ?'); ev.push(g && g.code_cours === cible.cours_code ? x.groupe_id : null); }
+      if (cible) {
+        const g = x.groupe_id ? groupeDe.get(x.groupe_id) : null; extra.push('groupe_id = ?'); ev.push(g && g.code_cours === cible.cours_code ? x.groupe_id : null);
+        // Le lien à l'attribution suit le nouveau cours (3.5.832) : l'ancienne attribution compterait ces heures au mauvais cours.
+        let at = null; try { const p0 = ch.professeur_id ? Number(ch.professeur_id) : x.professeur_id; at = p0 ? attributionPour(an, { ...x, cours_code: cible.cours_code, ue_num: cible.ue_num }, p0) : null; } catch { /* */ }
+        extra.push('attribution_id = ?'); ev.push(at || null);
+      }
       if (ch.heure_debut || ch.heure_fin) {
         const d = ch.heure_debut || x.heure_debut, f = ch.heure_fin || x.heure_fin;
         const m = (Number(f.slice(0, 2)) * 60 + Number(f.slice(3, 5))) - (Number(d.slice(0, 2)) * 60 + Number(d.slice(3, 5)));
