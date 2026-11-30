@@ -1121,9 +1121,9 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               {cours.map(c => {
                 const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
                 return (
-                  <div key={c.cours_code} className="relative flex-none border-t-[3px] border-solid" style={{ borderTopColor: 'var(--c-principal)', height: Math.max(dp + aut, s) * PX }}>
-                    <div className="absolute inset-y-1 left-0 w-[205px] border-l-[3px] rounded-l-md pl-2 flex flex-col justify-center overflow-hidden text-second leading-tight"
-                      style={{ borderLeftColor: 'var(--c-principal)' }}>
+                  <div key={c.cours_code} className="relative flex-none" style={{ height: Math.max(dp + aut, s) * PX }}>
+                    <div className="absolute inset-y-[3px] left-0 w-[205px] border-l-2 pl-2 flex flex-col justify-center overflow-hidden text-second leading-tight"
+                      style={{ borderLeftColor: 'rgb(var(--gris-300))' }}>
                       <span className="flex items-baseline gap-2"><b className="text-sm">{c.cours_code}</b>
                         <b className="text-sm tabular-nums" style={{ color: 'var(--c-principal)' }}>{dp + aut} p.</b></span>
                       {Math.max(dp + aut, s) * PX > 30 && <span className="text-slate-600 truncate">{String(c.cours_nom || '')}</span>}
