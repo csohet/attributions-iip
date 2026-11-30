@@ -857,7 +857,7 @@ function VerreMini({ u, px }) {
 }
 
 /* LE VERRE — au dernier zoom seulement. On le remplit par glisser-déposer. */
-function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee, onEnregistre }) {
+export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee, onEnregistre }) {
   const [cours, setCours] = useState(() => (u.cours || []).map(c => ({ ...c, activites: (c.activites || []).map(a => ({ ...a, groupes: Math.max(1, Number(a.groupes) || 1) })) })));
   const [choix, setChoix] = useState(null);           // { c, k }
   const [modifies, setModifies] = useState(() => new Set());
