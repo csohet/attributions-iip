@@ -1100,13 +1100,24 @@ function blocsFermes(annee, section) {
 function lireSimulateur(annee, section) {
   const registre = db.prepare(`SELECT type, COUNT(*) n, MAX(places) max, MIN(places) min FROM local
     WHERE COALESCE(actif, 1) = 1 AND COALESCE(externe, 0) = 0 AND type IS NOT NULL AND TRIM(type) <> '' GROUP BY type ORDER BY max DESC`).all();
-  /* LES LOCAUX VIENNENT DU REGISTRE DE L'ÉCOLE (3.5.813, Charles : « tu ne vas pas dans la DB chercher » — la liste d'une activité
-     n'offrait que « sans local fixé ») : une section qui n'a encore aucun type reçoit ceux du registre (Organisation → Locaux), à
-     la capacité du plus grand local du type ; un type de la section sans capacité prend celle du registre. */
+  /* LES LOCAUX VIENNENT DU REGISTRE DE L'ÉCOLE (3.5.813, Charles : « tu ne vas pas dans la DB chercher ») ET LA SECTION CHOISIT
+     LES SIENS (3.5.816 : 21 colonnes pour TIM, dont les labos des autres sections, « la section choisit les siens ») : une section
+     sans type reçoit les salles communes du registre (auditoire, classe, cyber) ; les autres se cochent dans l'outil. Une section
+     qui avait reçu tout le registre d'un coup (3.5.813) et ne s'en sert pas encore revient aux salles communes. */
+  const COMMUNES = /auditoire|classe|cyber/i;
   let types = db.prepare('SELECT id, libelle, capacite, ordre FROM simu_type_local WHERE section = ? ORDER BY ordre, id').all(section);
+  const tousDuRegistre = types.length > 3 && registre.length === types.length
+    && registre.every(r => types.some(t => String(t.libelle).trim().toLowerCase() === String(r.type).trim().toLowerCase()));
+  const servis = () => db.prepare(`SELECT COUNT(*) n FROM grille_activite_local l JOIN simu_type_local t ON t.id = l.type_local_id WHERE t.section = ?`).get(section).n
+    + db.prepare(`SELECT COUNT(*) n FROM grille_activite a JOIN simu_type_local t ON t.id = a.type_local_id WHERE t.section = ?`).get(section).n;
+  if (tousDuRegistre && !servis()) {
+    db.prepare('DELETE FROM simu_type_local WHERE section = ? AND NOT (libelle LIKE ? OR libelle LIKE ? OR libelle LIKE ?)')
+      .run(section, '%uditoire%', '%lasse%', '%yber%');
+    types = db.prepare('SELECT id, libelle, capacite, ordre FROM simu_type_local WHERE section = ? ORDER BY ordre, id').all(section);
+  }
   if (!types.length && registre.length) {
     const ins = db.prepare('INSERT INTO simu_type_local (section, libelle, capacite, ordre) VALUES (?,?,?,?)');
-    db.transaction(() => registre.forEach((r, i) => ins.run(section, r.type, Number(r.max) || 0, i)))();
+    db.transaction(() => registre.filter(r => COMMUNES.test(r.type)).forEach((r, i) => ins.run(section, r.type, Number(r.max) || 0, i)))();
     types = db.prepare('SELECT id, libelle, capacite, ordre FROM simu_type_local WHERE section = ? ORDER BY ordre, id').all(section);
   }
   const maxRegistre = new Map(registre.map(r => [String(r.type).trim().toLowerCase(), Number(r.max) || 0]));

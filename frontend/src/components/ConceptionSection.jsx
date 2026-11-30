@@ -241,8 +241,22 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
               </div>))}
             <button className="bouton" onClick={() => enregistrerTypes([...types, { libelle: 'Nouveau local', capacite: 20 }])}><IconPlus size={14} /> Un type de local</button>
           </div>
-          {d.registre?.length > 0 && <p className="text-mention text-slate-500">Le registre des locaux de l’école : {d.registre.map(r => `${r.type} (${r.n}${r.max ? `, ${r.min && r.min !== r.max ? `${r.min} à ${r.max}` : r.max} places` : ', places à saisir'})`).join(' · ')}.
-            {!types.length && <> <button className="underline" onClick={() => enregistrerTypes(d.registre.map(r => ({ libelle: r.type, capacite: r.max })))}>Reprendre ces types</button></>}</p>}
+          {/* LA SECTION CHOISIT SES LOCAUX DANS LE REGISTRE DE L'ÉCOLE (3.5.816) : cocher ajoute le type (à la capacité du plus grand
+              local), décocher le retire. Les places se saisissent dans Organisation → Locaux. */}
+          {d.registre?.length > 0 && (
+            <div className="space-y-1">
+              <div className="text-second text-slate-500">Les locaux du registre de l’école (Organisation → Locaux) — cochez ceux de la section :</div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {d.registre.map(r => {
+                  const pris = types.find(t => String(t.libelle || '').trim().toLowerCase() === String(r.type).trim().toLowerCase());
+                  return (
+                    <label key={r.type} className="inline-flex items-center gap-1.5 text-second cursor-pointer">
+                      <input type="checkbox" checked={!!pris} onChange={() => enregistrerTypes(pris ? types.filter(t => t !== pris) : [...types, { libelle: r.type, capacite: Number(r.max) || 0 }])} />
+                      {r.type} <span className="text-slate-400">({r.n}{r.max ? ` · ${r.min && r.min !== r.max ? `${r.min} à ${r.max}` : r.max} pl.` : ' · places à saisir'})</span>
+                    </label>);
+                })}
+              </div>
+            </div>)}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-second text-slate-500">Matériel :</span>
             {materiels.map(m => (
