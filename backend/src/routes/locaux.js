@@ -18,22 +18,27 @@ try {
     db.exec('ALTER TABLE local ADD COLUMN equipements TEXT');
     if (cols.includes('equipement')) db.exec('UPDATE local SET equipements = equipement WHERE equipements IS NULL');
   }
+  /* LES LOCAUX EXTERNES (3.5.811, Charles : « on va aussi créer des locaux externes ») : un lieu hors du campus (hôpital, salle
+     louée…), avec son adresse. */
+  const cols2 = db.prepare('PRAGMA table_info(local)').all().map(c => c.name);
+  if (cols2.length && !cols2.includes('externe')) db.exec('ALTER TABLE local ADD COLUMN externe INTEGER NOT NULL DEFAULT 0');
+  if (cols2.length && !cols2.includes('adresse')) db.exec('ALTER TABLE local ADD COLUMN adresse TEXT');
 } catch (e) { console.error('[locaux] migration :', e.message); }
 
 // GET /locaux — liste de tous les locaux
 r.get('/', authRequired, (req, res) => {
-  const rows = db.prepare('SELECT rowid AS id, * FROM local WHERE COALESCE(actif, 1) = 1 ORDER BY nom').all()
+  const rows = db.prepare('SELECT rowid AS id, * FROM local WHERE COALESCE(actif, 1) = 1 ORDER BY COALESCE(externe, 0), nom').all()
     .map(x => ({ ...x, id: x.id ?? x.rowid }));
   res.json(rows);
 });
 
 // POST /locaux — créer un local
 r.post('/', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
-  const { nom, type, places, equipements } = req.body;
+  const { nom, type, places, equipements, externe, adresse } = req.body;
   if (!nom) return res.status(400).json({ error: 'Nom requis' });
   try {
-    const info = db.prepare('INSERT INTO local (nom, type, places, equipements) VALUES (?,?,?,?)')
-      .run(nom, type || null, places || null, equipements || null);
+    const info = db.prepare('INSERT INTO local (nom, type, places, equipements, externe, adresse) VALUES (?,?,?,?,?,?)')
+      .run(nom, type || null, places || null, equipements || null, externe ? 1 : 0, adresse || null);
     res.json({ id: info.lastInsertRowid });
   } catch (e) {
     if (String(e.message).includes('UNIQUE')) return res.status(409).json({ error: 'Ce local existe déjà' });
@@ -43,7 +48,7 @@ r.post('/', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
 
 // PATCH /locaux/:id — modifier un local
 r.patch('/:id', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
-  const allowed = ['nom', 'type', 'places', 'equipements', 'actif'];
+  const allowed = ['nom', 'type', 'places', 'equipements', 'actif', 'externe', 'adresse'];
   const updates = [], params = { id: req.params.id };
   for (const k of allowed) if (k in req.body) { updates.push(`${k} = @${k}`); params[k] = req.body[k]; }
   if (!updates.length) return res.status(400).json({ error: 'Rien à modifier' });

@@ -1,11 +1,12 @@
 // (CS) Lucie — Charles Sohet
 import { useEffect, useState } from 'react';
-import { IconCheck, IconArrowRight } from '@tabler/icons-react';
+import { IconArrowRight } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrTotal } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
 import ConceptionSection from './ConceptionSection.jsx';
+import { FriseEtapes } from './graphiques.jsx';
 
 /* L'ASSISTANT « PRÉPARER L'ANNÉE » (3.5.792, Charles, 29 novembre 2026 : « un vrai assistant en plusieurs étapes, comme pour le
    croisement des AA et la DUE : préparer l'année suivante en déterminant les sections ; puis le programme prévu — couper les UE,
@@ -46,13 +47,10 @@ export default function PreparerAnnee() {
           {choixAnnees.map(a => <option key={a} value={a}>{a}{annees.includes(a) ? '' : ' (à créer)'}</option>)}
         </select>
       </div>
-      <nav className="flex flex-wrap gap-2">
-        {ETAPES.map(([k, l, aide], j) => (
-          <button key={k} type="button" onClick={() => setEtape(k)} title={aide}
-            className={`bouton ${k === etape ? 'bouton-fort' : ''}`}>
-            {j < i && <IconCheck size={14} />} {l}
-          </button>))}
-      </nav>
+      <div className="max-w-3xl">
+        <FriseEtapes choisie={etape} onChoisir={setEtape}
+          etapes={ETAPES.map(([k, l, aide], j) => ({ cle: k, libelle: l.replace(/^\d+\.\s*/, ''), detail: aide, etat: j < i ? 'fait' : j === i ? 'courant' : 'avenir' }))} />
+      </div>
       <p className="text-second text-slate-500">{ETAPES[i]?.[2]}</p>
 
       {etape === 'annee' && <EtapeAnnee annee={annee} existe={annees.includes(annee)} onCree={() => appel('/api/annees').then(l => setAnnees(l.map(a => a.code)))}
