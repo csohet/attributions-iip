@@ -18,7 +18,7 @@ const duree = m => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2,
 // Les pièces, rangées par USAGE (les identifiants sont ceux du serveur ; une pièce inconnue tombe dans « Autres »).
 const FAMILLES = [
   { k: 'enveloppe', titre: 'Pour l’enveloppe', ids: ['enveloppe', 'fiche', 'registre', 'plan', 'ar', 'incident', 'brouillon', 'archivage'] },
-  { k: 'secretariat', titre: 'Pour le secrétariat', ids: ['besoins', 'recap'] },
+  { k: 'secretariat', titre: 'Pour le secrétariat', ids: ['brouillons', 'besoins', 'recap'] },
   { k: 'etudiants', titre: 'Pour les étudiants', ids: ['valves', 'garde'] },
 ];
 

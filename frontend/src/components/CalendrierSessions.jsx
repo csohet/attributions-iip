@@ -32,20 +32,23 @@ import { ouvrirApercu } from '../lib/apercu.js';
 
 /** Une case de saisie sobre, qui se remonte quand la donnée change. */
 function Case({ valeur, onPoser, type = 'date', classe = 'w-[118px]', titre, bloque }) {
+  const [actif, setActif] = useState(false);
   const vide = valeur == null || valeur === '';
+  /* UN CHAMP VIDE DOIT SE VOIR VIDE (3.5.798, capture de Charles : Safari peint la date et l'heure du jour en gris dans un champ
+     vierge — « 30/11/2026 12:30 » partout, on ne voit plus ce qui est posé). Vide et sans le doigt dessus, le champ est un texte
+     « date à poser » en pointillé ; au clic il devient le sélecteur de date ou d'heure. */
   return (
     <input
-      type={type} defaultValue={valeur ?? ''} key={String(valeur ?? '')}
+      type={vide && !actif ? 'text' : type} defaultValue={valeur ?? ''} key={String(valeur ?? '')}
+      placeholder={type === 'time' ? 'heure' : 'date à poser'} readOnly={vide && !actif}
       title={titre} disabled={bloque}
+      onFocus={() => setActif(true)}
       onBlur={e => {
+        setActif(false);
         const v = e.target.value;
         if (String(v) !== String(valeur ?? '')) onPoser(v);
       }}
-      // UN CHAMP VIDE DOIT SE VOIR VIDE. Certains navigateurs peuplent un
-      // champ date vierge de la date du jour, en gris : on lit alors une
-      // section entière délibérée aujourd'hui, là où la base ne porte rien.
-      // Le fond pâle dit « rien de posé » sans dépendre du navigateur.
-      className={`controle !h-8 px-2 text-second ${vide ? 'text-slate-400' : ''} ${classe}`} />
+      className={`controle !h-8 px-2 text-second ${vide && !actif ? 'italic !border-dashed placeholder:text-slate-400' : ''} ${classe}`} />
   );
 }
 
@@ -175,14 +178,17 @@ function Champ({ label, children }) {
   return <label className="block min-w-0"><span className="block text-mention text-slate-500 mb-0.5">{label}</span><div className="flex gap-1">{children}</div></label>;
 }
 
-function DetailSession({ u, ses, locaux, poserSeance, poserEpreuve, onPassages }) {
+const AVerifier = ({ v }) => (v ? <PastilleEtat etat="surveiller" title={`Posé par ${v.pose_par || 'une coordination'} — à vérifier par le secrétariat`}>à vérifier</PastilleEtat> : null);
+
+function DetailSession({ u, ses, locaux, poserSeance, poserEpreuve, onPassages, aVerifier = new Map() }) {
   const { sc } = etatSession(u, ses);
   const p = ses === 2 ? 's2' : 's1';
+  const av = (quoi, cours = '') => aVerifier.get(`${quoi}|${ses}|${u.ue_num}|${cours}`);
   return (
     <div className="min-w-0 space-y-2">
       <div className="text-sm font-semibold text-iip-texte flex items-center gap-2">{ses === 1 ? 'Première session' : 'Seconde session'}
         {!!sc.cloturee && <PastilleEtat etat="neutre"><IconLock size={11} /> séance close</PastilleEtat>}</div>
-      <Champ label="Délibération">
+      <Champ label={<>Délibération <AVerifier v={av('seance')} /></>}>
         <Case valeur={sc.date_seance} classe="flex-1 min-w-0" onPoser={v => poserSeance(u.ue_num, ses, 'date_seance', v)} />
         <Case valeur={sc.heure_seance} type="time" classe="w-[84px] shrink-0" onPoser={v => poserSeance(u.ue_num, ses, 'heure_seance', v)} />
       </Champ>
@@ -205,7 +211,7 @@ function DetailSession({ u, ses, locaux, poserSeance, poserEpreuve, onPassages }
             </div>
             {nbP > 0 && <div className="text-mention text-slate-500">L’épreuve a {nbP} passages : leurs dates se règlent dans « {nbP} passages ». La date ci-dessous est le premier.</div>}
             <div className="grid grid-cols-2 gap-2 mt-1">
-              <Champ label="Épreuve">
+              <Champ label={<>Épreuve <AVerifier v={av('epreuve', c.cours_code || '')} /></>}>
                 <Case valeur={d[`${p}_date`]} classe="flex-1 min-w-0" onPoser={v => poserEpreuve(u.ue_num, c.cours_code, ses, `${p}_date`, v)} />
                 <Case valeur={d[`${p}_heure`]} type="time" classe="w-[84px] shrink-0" onPoser={v => poserEpreuve(u.ue_num, c.cours_code, ses, `${p}_heure`, v)} />
               </Champ>
@@ -223,7 +229,7 @@ function DetailSession({ u, ses, locaux, poserSeance, poserEpreuve, onPassages }
   );
 }
 
-function VueUnites({ ues, locaux, deplie, setDeplie, coches, setCoches, poserSeance, poserEpreuve, onPassages }) {
+function VueUnites({ ues, locaux, deplie, setDeplie, coches, setCoches, poserSeance, poserEpreuve, onPassages, aVerifier }) {
   const basculer = (set, k) => set(x => { const n = new Set(x); n.has(k) ? n.delete(k) : n.add(k); return n; });
   return (
     <div className="carte overflow-hidden">
@@ -247,8 +253,8 @@ function VueUnites({ ues, locaux, deplie, setDeplie, coches, setCoches, poserSea
             </div>
             {ouvert && (
               <div className="grid md:grid-cols-2 gap-6 px-4 pb-4 pt-1 bg-slate-50/60">
-                <DetailSession u={u} ses={1} locaux={locaux} poserSeance={poserSeance} poserEpreuve={poserEpreuve} onPassages={onPassages} />
-                <DetailSession u={u} ses={2} locaux={locaux} poserSeance={poserSeance} poserEpreuve={poserEpreuve} onPassages={onPassages} />
+                <DetailSession u={u} ses={1} locaux={locaux} poserSeance={poserSeance} poserEpreuve={poserEpreuve} onPassages={onPassages} aVerifier={aVerifier} />
+                <DetailSession u={u} ses={2} locaux={locaux} poserSeance={poserSeance} poserEpreuve={poserEpreuve} onPassages={onPassages} aVerifier={aVerifier} />
               </div>)}
           </div>);
       })}
@@ -365,6 +371,20 @@ export default function CalendrierSessions({ sansTitre = false } = {}) {
     } catch (e) { setErreur(e.message); }
   }, [annee, section]);
   useEffect(() => { charger(); }, [charger]);
+
+  /* CE QUE LES COORDINATIONS ONT POSÉ, À VÉRIFIER PAR LE SECRÉTARIAT (3.5.798). */
+  const [verif, setVerif] = useState({ lignes: [], peut_verifier: false });
+  const chargerVerif = useCallback(() => {
+    fetch(`/api/calendrier/a-verifier?annee=${encodeURIComponent(annee)}`, { headers: authHeaders() })
+      .then(r => (r.ok ? r.json() : null)).then(j => j && setVerif(j)).catch(() => {});
+  }, [annee]);
+  useEffect(() => { chargerVerif(); }, [chargerVerif, data]);
+  const aVerifier = useMemo(() => new Map(verif.lignes.map(v => [`${v.quoi}|${v.session}|${v.ue_num}|${v.cours_code || ''}`, v])), [verif]);
+  const verifier = async (items) => {
+    await fetch('/api/calendrier/verifier', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ annee, ...(items ? { items } : {}) }) }).catch(() => {});
+    chargerVerif();
+  };
 
   /**
    * POSER — une case ou deux cents, c'est la même écriture.
@@ -500,10 +520,22 @@ export default function CalendrierSessions({ sansTitre = false } = {}) {
           <BarrePose locaux={locaux} nbCoches={coches.size} appliquerLot={appliquerLot} />
         )}
 
+        {verif.lignes.length > 0 && (
+          <div className="bloc-etat px-3 py-2 mb-3 text-second flex items-center gap-3 flex-wrap" data-etat="surveiller">
+            <span className="min-w-0 flex-1"><b>{verif.lignes.length} date{verif.lignes.length > 1 ? 's' : ''} posée{verif.lignes.length > 1 ? 's' : ''} par une coordination, à vérifier</b>
+              {' · '}{[...new Set(verif.lignes.map(v => `UE ${v.ue_num}`))].slice(0, 12).join(', ')}{verif.lignes.length > 12 ? '…' : ''}
+              {' — '}{[...new Set(verif.lignes.map(v => v.pose_par).filter(Boolean))].join(', ')}</span>
+            {verif.peut_verifier && <>
+              <button type="button" className="bouton bouton-compact" onClick={() => verifier(verif.lignes.filter(v => (ues || []).some(u => u.ue_num === v.ue_num))
+                .map(v => ({ session: v.session, ue_num: v.ue_num, cours_code: v.cours_code, quoi: v.quoi })))}>Vérifiées pour {section}</button>
+              <button type="button" className="bouton bouton-compact" onClick={() => verifier(null)}>Tout est vérifié</button>
+            </>}
+          </div>
+        )}
         {dispo === 'unite' ? (
           <VueUnites ues={ues} locaux={locaux}
             deplie={deplie} setDeplie={setDeplie} coches={coches} setCoches={setCoches}
-            poserSeance={poserSeance} poserEpreuve={poserEpreuve} onPassages={(u, c, ses) => setPassages({ u, c, ses })} />
+            poserSeance={poserSeance} poserEpreuve={poserEpreuve} onPassages={(u, c, ses) => setPassages({ u, c, ses })} aVerifier={aVerifier} />
         ) : (
           <VueFrise ues={ues} onOuvrir={n => { setDeplie(new Set([n])); choisirVue('unite'); }} />
         )}
