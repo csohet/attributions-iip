@@ -1,13 +1,14 @@
 /* LE SECOND FIL DU PORTAIL (3.5.704) — voir lib/portailFil.js. Il ouvre sa propre connexion à la base (db/index.js), planifie le
    relevé et les dépôts (planifierPortail) et répond aux gestes que Lucie lui transmet. */
 import { parentPort } from 'node:worker_threads';
-import { planifierPortail, deposerBientot, ouvrirApercu, ouvrirApercuEnseignant } from './portailSync.js';
+import { planifierPortail, deposerBientot, ouvrirApercu, ouvrirApercuEnseignant, etatEspaceEnseignant } from './portailSync.js';
 import { etatCharge, lancerSonde } from './charge.js';
 
 const GESTES = {
   bientot: () => { deposerBientot(); return true; },
   ouvrirApercu: (id, par) => ouvrirApercu(id, par),
   ouvrirApercuEnseignant: (...a) => ouvrirApercuEnseignant(...a),
+  etatEspaceEnseignant: (...a) => etatEspaceEnseignant(...a),
   etatCharge: () => etatCharge(),
 };
 

@@ -475,6 +475,24 @@ export function monterEnseignants(pub, int, o) {
   });
 
   // ══ LE PORT INTERNE : Lucie dépose et relève ══
+  /* L'ÉTAT DU COMPTE D'UN ENSEIGNANT (3.5.807, Charles, Angelica TRINDADE : « Adresse ou mot de passe incorrect » alors que Lucie
+     accepte son mot de passe) : ce que l'espace sait de lui, sans rien de secret — l'empreinte du mot de passe de Lucie ne sort pas,
+     seule sa concordance avec celle que Lucie envoie (`h`, SHA-256 de l'empreinte bcrypt). */
+  int.get('/interne/ens/etat/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const e = db.prepare('SELECT * FROM ens WHERE id = ?').get(id);
+    if (!e) return res.json({ existe: false });
+    const c = db.prepare('SELECT * FROM ens_compte WHERE ens_id = ?').get(id) || {};
+    const h = String(req.query.h || '');
+    const sha = v => crypto.createHash('sha256').update(String(v || '')).digest('hex');
+    res.json({ existe: true, email: e.email, apercu_seul: !!e.apercu_seul, maj_le: e.maj_le || null,
+      mdp_lucie: !!e.mdp_lucie, mdp_lucie_a_jour: e.mdp_lucie && h ? sha(e.mdp_lucie) === h : null, mdp_espace: !!c.mdp,
+      echecs: c.echecs || 0, bloque_jusqu_a: c.bloque_jusqu_a || null,
+      appareils: db.prepare('SELECT COUNT(*) n FROM ens_appareil WHERE ens_id = ? AND retire_le IS NULL AND expire_le > datetime(\'now\')').get(id).n,
+      derniere_entree: db.prepare('SELECT MAX(le) d FROM ens_entree WHERE ens_id = ?').get(id).d,
+      codes_24h: db.prepare("SELECT COUNT(*) n FROM ens_code WHERE ens_id = ? AND cree_le > datetime('now', '-1 day')").get(id).n,
+      liens_24h: db.prepare("SELECT COUNT(*) n FROM ens_jeton WHERE ens_id = ? AND cree_le > datetime('now', '-1 day')").get(id).n });
+  });
   int.post('/interne/ens/apercu', (req, res) => {
     const id = Number(req.body?.ens_id);
     if (!db.prepare('SELECT 1 FROM ens WHERE id = ?').get(id)) return res.status(404).json({ error: 'Cet enseignant n’a pas d’espace.' });

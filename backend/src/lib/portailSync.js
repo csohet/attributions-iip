@@ -826,6 +826,20 @@ export function retirerException(etudiantId, par) {
   return { ok: true };
 }
 
+/** L'ÉTAT DU COMPTE D'UN PROFESSEUR DANS SON ESPACE (3.5.807) : pour comprendre un « mot de passe incorrect ». */
+export async function etatEspaceEnseignant(profId) {
+  if (versFil) return versFil('etatEspaceEnseignant', [profId]);
+  if (!portailActif()) return { erreur: 'Le portail n’est pas configuré sur ce serveur.' };
+  const { identifiantEspace, comptesEnseignants } = await import('./portailEnseignants.js');
+  const id = identifiantEspace(profId);
+  const u = id > 0 ? db.prepare('SELECT id, email, role, actif, password_hash FROM utilisateur WHERE id = ?').get(id) : null;
+  const h = u?.password_hash ? createHash('sha256').update(u.password_hash).digest('hex') : '';
+  const lucie = { compte: u ? { email: u.email, role: u.role, actif: !!u.actif } : null,
+    espace_ouvert: !!u && comptesEnseignants().some(x => x.id === u.id) };
+  try { return { lucie, espace: await appel('GET', `/interne/ens/etat/${id}?h=${h}`) }; }
+  catch (e) { return { lucie, erreur: `L’espace ne répond pas : ${e.message}` }; }
+}
+
 /** L'APERÇU DE L'ESPACE ENSEIGNANT (3.5.084) : comme celui de l'étudiant — tracé, déposé aussitôt, puis un lien d'une minute. */
 export async function ouvrirApercuEnseignant(profId, par) {
   if (versFil) return versFil('ouvrirApercuEnseignant', [profId, par]);

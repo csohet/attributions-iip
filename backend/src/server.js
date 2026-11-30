@@ -3276,6 +3276,12 @@ app.use('/api/pae-en-ligne', (await import('./routes/paeEnLigne.js')).default);
     const r = await ouvrirApercu(Number(req.params.id), qui(req));
     res.status(r.erreur ? 409 : 200).json(r.erreur ? { error: r.erreur } : r);
   });
+  // L'état du compte d'un professeur dans son espace (3.5.807) — la direction seule.
+  app.get('/api/espace-enseignant/:profId/etat', exigerCompte, (req, res, next) => (['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role)
+    ? next() : res.status(403).json({ error: 'Réservé à la direction.' })), async (req, res) => {
+    const { etatEspaceEnseignant } = await import('./lib/portailSync.js');
+    res.json(await etatEspaceEnseignant(Number(req.params.profId)));
+  });
   // Voir l'espace enseignant d'un professeur, depuis sa fiche — la direction seule (3.5.084).
   app.post('/api/espace-enseignant/:profId/apercu', exigerCompte, (req, res, next) => (['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role)
     ? next() : res.status(403).json({ error: 'Réservé à la direction.' })), async (req, res) => {
