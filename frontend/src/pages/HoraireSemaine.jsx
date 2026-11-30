@@ -24,6 +24,7 @@ import ChangerCoursSeances from '../components/ChangerCoursSeances.jsx';
 import JourneeHoraire from '../components/JourneeHoraire.jsx';
 import NouvelleSeance from '../components/NouvelleSeance.jsx';
 import BarreSemaines, { semainesDeLAnnee } from '../components/BarreSemaines.jsx';
+import PrevenirSeances, { HeuresDonnees } from '../components/PrevenirSeances.jsx';
 import { teinteCours, styleTuileCours } from '../lib/teinteCours.js';
 
 const H0 = 8, H1 = 21, PX = 12;                     // 12 px par quart d'heure
@@ -51,6 +52,8 @@ const activiteDe = s => {
   if (c.length === 1 && c[0].activite) return c[0].activite;
   return (s.matiere && s.matiere !== s.cours_nom ? s.matiere : '').trim();
 };
+export const MOTIFS_ANNULATION = { absence: 'Absence de l’enseignant', fermeture: 'Fermeture de l’école ou férié', greve: 'Grève, intempéries',
+  deplacee: 'Déplacée (une autre séance la remplace)', sans_objet: 'Plus d’objet (programme terminé, examen)', autre: 'Autre' };
 const nomProf = s => [s.prof_nom, s.prof_prenom].filter(Boolean).join(' ') || s.professeur_texte || '';
 
 async function appel(url, opts = {}) {
@@ -85,6 +88,8 @@ export default function HoraireSemaine({ consultation = false }) {
   const [allumees, setAllumees] = useState(() => new Set([lundiDe(iso(new Date()))]));
   const [autres, setAutres] = useState({});         // lundi → séances des autres semaines allumées
   const [multi, setMulti] = useState(null);         // la tuile de plusieurs semaines ouverte
+  const [prevenir, setPrevenir] = useState(null);   // ids des séances à annoncer (3.5.826)
+  const [heures, setHeures] = useState(false);       // les heures données (3.5.826)
   const allerA = l => setAllumees(new Set([l]));
   const [data, setData] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -288,6 +293,10 @@ export default function HoraireSemaine({ consultation = false }) {
           <button type="button" className="bouton" onClick={() => setChangerCours(true)}>
             <IconReplace size={15} /> Modifier plusieurs séances…
           </button>
+        )}
+        {peutChangerCours && (
+          <button type="button" className="bouton" title="Par enseignant et par cours, sur les semaines allumées : prévues, données, annulées et pourquoi"
+            onClick={() => setHeures(true)}>Heures données…</button>
         )}
       </div>
 
@@ -555,7 +564,8 @@ export default function HoraireSemaine({ consultation = false }) {
               ...(sel._prof !== undefined || sel._attr !== undefined || sel._groupe !== undefined ? { suivantes: !!sel._suivantes } : {}),
               heure_fin: deHm(hm(sel.heure_debut) + (sel._duree ?? (hm(sel.heure_fin) - hm(sel.heure_debut)))),
               ...(sel._examen !== undefined ? { examen: sel._examen } : {}),
-              annule: sel._annule ?? !!sel.annule, commentaire: sel._commentaire ?? sel.commentaire })}>Enregistrer</button>
+              annule: sel._annule ?? !!sel.annule, ...((sel._annule ?? !!sel.annule) ? { annule_motif: sel._motif ?? sel.annule_motif ?? '' } : {}),
+              commentaire: sel._commentaire ?? sel.commentaire })}>Enregistrer</button>
           </> : null}>
           <div className="space-y-3 text-sm">
             <label className="block">
@@ -657,6 +667,15 @@ export default function HoraireSemaine({ consultation = false }) {
               <input type="checkbox" disabled={!roleEcrit} checked={sel._annule ?? !!sel.annule} onChange={e => setSel({ ...sel, _annule: e.target.checked })} />
               Séance annulée <span className="text-slate-400 text-xs">— elle reste visible, barrée, et ne compte plus dans les heures posées</span>
             </label>
+            {(sel._annule ?? !!sel.annule) && (
+              <label className="block"><span className="text-second text-slate-500">Motif de l’annulation (obligatoire)</span>
+                <select className="controle w-full" disabled={!roleEcrit} value={sel._motif ?? sel.annule_motif ?? ''} onChange={e => setSel({ ...sel, _motif: e.target.value })}>
+                  <option value="">— choisir —</option>
+                  {Object.entries(MOTIFS_ANNULATION).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select></label>)}
+            {roleEcrit && !String(sel.id).startsWith('m:') && (
+              <button type="button" className="bouton bouton-compact" onClick={() => { setPrevenir([sel.id]); }}>
+                Prévenir de cette séance…{sel.prevenus_le ? ` (déjà le ${court(String(sel.prevenus_le).slice(0, 10))})` : ''}</button>)}
             {/* L'EXAMEN (3.5.778, idée 67 de Marie Lambert) : la séance porte l'examen du cours ; sa date, son heure et son local vont
                 au calendrier des sessions, et suivent la séance quand elle bouge. */}
             {sel.cours_code && (
@@ -696,8 +715,11 @@ export default function HoraireSemaine({ consultation = false }) {
         onFini={() => { setChangerCours(false); charger(); }} />}
 
       {/* LA RECOPIE */}
+      {prevenir && <PrevenirSeances annee={annee} ids={prevenir} onFermer={() => { setPrevenir(null); charger(); }} />}
+      {heures && <HeuresDonnees annee={annee} du={[...allumees].sort()[0]} au={ajouter([...allumees].sort().slice(-1)[0], 6)}
+        professeur={vue === 'professeur' ? cle : ''} section={vue === 'classe' ? sectionVue : ''} onFermer={() => setHeures(false)} />}
       {multi && <SeancesSurSemaines lecture={!peutChangerCours} annee={annee} t={multi} nb={nbAllumees} profs={ref.profs} locaux={ref.locaux}
-        onFermer={() => setMulti(null)} onFini={() => { setMulti(null); charger(); chargerAutres(); }} />}
+        onFermer={() => setMulti(null)} onFini={ids => { setMulti(null); charger(); chargerAutres(); if (ids?.length) setPrevenir(ids); }} />}
       {recopie && <Recopie annee={annee} cle={cle} lundi={lundi} libelle={libelleCle} etat={recopie} setEtat={setRecopie}
         onFini={() => { setRecopie(null); charger(); }} />}
     </div>
@@ -947,7 +969,7 @@ function RelierAttributions({ annee, section: sectionVue = null, onFermer, onFin
    allumées, et pour elles seules (rien ne se crée sur les semaines où elle n'a pas lieu). Par POST /api/horaire/modifier-seances. */
 function SeancesSurSemaines({ annee, t, nb, profs = [], locaux = [], onFermer, onFini, lecture = false }) {
   const [cours, setCours] = useState([]);
-  const [v, setV] = useState({ cours_code: '', professeur_id: '', local_texte: '', heure_debut: '', heure_fin: '' });
+  const [v, setV] = useState({ cours_code: '', professeur_id: '', local_texte: '', heure_debut: '', heure_fin: '', motif: '' });
   const [erreur, setErreur] = useState(null);
   const [enCours, setEnCours] = useState(false);
   useEffect(() => { appel(`/api/horaire/changer-cours/choix?annee=${annee}`).then(j => setCours(j.cours || [])).catch(() => {}); }, [annee]);
@@ -961,7 +983,7 @@ function SeancesSurSemaines({ annee, t, nb, profs = [], locaux = [], onFermer, o
     try {
       await appel('/api/horaire/modifier-seances', { method: 'POST', body: JSON.stringify({ annee, ids: t._ids, changer: ch, simulation: true }) });
       await appel('/api/horaire/modifier-seances', { method: 'POST', body: JSON.stringify({ annee, ids: t._ids, changer: ch, simulation: false }) });
-      onFini();
+      onFini(t._ids);
     } catch (e) { setErreur(e.message); setEnCours(false); }
   };
   const n = t._ids.length;
@@ -970,7 +992,7 @@ function SeancesSurSemaines({ annee, t, nb, profs = [], locaux = [], onFermer, o
       sous={`${NOMS_JOURS[(new Date(t.date + 'T12:00:00Z').getUTCDay() + 6) % 7]} ${lisible(t.heure_debut)}–${lisible(t.heure_fin)} · ${nomProf(t) || 'professeur à attribuer'} · ${t.local_texte || 'local à préciser'} · ${t._n} semaine(s) sur ${nb} allumée(s)`}
       pied={<>
         <span className="flex-1 min-w-0 text-second text-slate-500">{Object.keys(changer).length ? `${n} séance(s) seront modifiées.` : 'Ce qu’on laisse vide ne bouge pas.'}</span>
-        {!lecture && <button className="bouton bouton-detruire" disabled={enCours || !!t.annule} onClick={() => ecrire({ annule: true })}>Annuler ces {n} séances</button>}
+        {!lecture && <button className="bouton bouton-detruire" disabled={enCours || !!t.annule || !v.motif} title={v.motif ? '' : 'Choisissez d’abord le motif'} onClick={() => ecrire({ annule: true, annule_motif: v.motif })}>Annuler ces {n} séances</button>}
         <button className="bouton" onClick={onFermer}>Fermer</button>
         {!lecture && <button className="bouton bouton-fort" disabled={enCours || !Object.keys(changer).length} onClick={() => ecrire(changer)}>Appliquer aux {n} séances</button>}
       </>}>
@@ -997,7 +1019,12 @@ function SeancesSurSemaines({ annee, t, nb, profs = [], locaux = [], onFermer, o
           <label className="block"><span className="text-second text-slate-500">Fin (hh:mm)</span>
             <input className="controle w-full" placeholder={lisible(t.heure_fin)} value={v.heure_fin} onChange={e => setV({ ...v, heure_fin: e.target.value.trim() })} /></label>
         </div>
-        <p className="text-mention text-slate-500">Seules les séances des semaines allumées changent ; une séance modifiée ici n’est plus remplacée par un import d’Hyperplanning.</p>
+        {!t.annule && <label className="block"><span className="text-second text-slate-500">Pour annuler : le motif</span>
+          <select className="controle w-full" value={v.motif} onChange={e => setV({ ...v, motif: e.target.value })}>
+            <option value="">— choisir —</option>
+            {Object.entries(MOTIFS_ANNULATION).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select></label>}
+        <p className="text-mention text-slate-500">Seules les séances des semaines allumées changent ; une séance modifiée ici n’est plus remplacée par un import d’Hyperplanning. Après le changement, Lucie propose de prévenir.</p>
       </fieldset>
     </Fenetre>
   );

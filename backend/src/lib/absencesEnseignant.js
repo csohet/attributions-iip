@@ -136,7 +136,7 @@ export function decider(absenceId, seanceId, { decision, remplacant_id, date, he
     // Revenir sur une décision : l'horaire reprend l'état d'avant (les colonnes gardées sur la ligne de l'absence).
     const orig = { date: ls.date, heure_debut: ls.heure_debut, heure_fin: ls.heure_fin, prof: a.professeur_id };
     const base = `modifie_lucie = 1, modifie_par = ?, modifie_le = datetime('now')`;
-    if (decision === 'annulee') db.prepare(`UPDATE horaire_seance SET annule = 1, professeur_id = ?, date = ?, heure_debut = ?, heure_fin = ?, commentaire = ?, ${base} WHERE id = ?`)
+    if (decision === 'annulee') db.prepare(`UPDATE horaire_seance SET annule = 1, annule_motif = 'absence', professeur_id = ?, date = ?, heure_debut = ?, heure_fin = ?, commentaire = ?, ${base} WHERE id = ?`)
       .run(orig.prof, orig.date, orig.heure_debut, orig.heure_fin, motHoraire, parNom, s.id);
     if (decision === 'remplacee') db.prepare(`UPDATE horaire_seance SET annule = 0, professeur_id = ?, date = ?, heure_debut = ?, heure_fin = ?, commentaire = ?, ${base} WHERE id = ?`)
       .run(rempl, orig.date, orig.heure_debut, orig.heure_fin, `Remplacement — ${motHoraire}`, parNom, s.id);
