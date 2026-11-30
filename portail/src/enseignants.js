@@ -24,6 +24,7 @@ export function monterEnseignants(pub, int, o) {
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS ens (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, email TEXT NOT NULL, maj_le TEXT);
+    CREATE TABLE IF NOT EXISTS ens_doc_ue (cle TEXT PRIMARY KEY, due_html TEXT, dp_html TEXT);
     CREATE TABLE IF NOT EXISTS ens_compte (ens_id INTEGER PRIMARY KEY, mdp TEXT NOT NULL, maj_le TEXT NOT NULL DEFAULT (datetime('now')),
       echecs INTEGER NOT NULL DEFAULT 0, bloque_jusqu_a TEXT);
     CREATE TABLE IF NOT EXISTS ens_jeton (id INTEGER PRIMARY KEY AUTOINCREMENT, ens_id INTEGER NOT NULL, jeton_hash TEXT NOT NULL UNIQUE,
@@ -260,7 +261,7 @@ export function monterEnseignants(pub, int, o) {
     if (!t) return res.json({ pret: false });
     const noms = new Map((t.etudiants || []).map(e => [e.id, e]));
     res.json({ pret: true, annee: t.annee, a_faire: t.a_faire || [],
-      ues: (t.ues || []).map(u => ({ ue_num: u.ue_num, ue_nom: u.ue_nom, section: u.section, ue_niv: u.ue_niv || null, ects: u.ects ?? null, due_statut: u.due_statut, a_due: !!u.due_html, a_dp: !!u.dp_html,
+      ues: (t.ues || []).map(u => ({ ue_num: u.ue_num, ue_nom: u.ue_nom, section: u.section, ue_niv: u.ue_niv || null, ects: u.ects ?? null, due_statut: u.due_statut, a_due: !!(u.due_html || u.a_due), a_dp: !!(u.dp_html || u.a_dp),
         cours: u.cours.map(c => ({ code: c.code, nom: c.nom, groupes: c.groupes || [], etudiants: c.etudiants.map(e => ({ ...e, nom: noms.get(e.id)?.nom || '', prenom: noms.get(e.id)?.prenom || '' })) })) })) });
   });
   // ── LES TEXTES DE L'ÉCOLE (3.5.088) : les lire ici pose « présenté », « Je confirme » pose « confirmé » — Lucie les relève. ──
@@ -335,13 +336,15 @@ export function monterEnseignants(pub, int, o) {
   });
   pub.get('/api/enseignant/due/:ue', connecte, (req, res) => {
     const u = (tableau(req.ens.id)?.ues || []).find(x => Number(x.ue_num) === Number(req.params.ue));
-    if (!u?.due_html) return res.status(404).json({ error: 'DUE introuvable pour cette unité.' });
-    res.json({ ue_num: u.ue_num, ue_nom: u.ue_nom, statut: u.due_statut, html: u.due_html });
+    const html = u?.due_html || (u?.doc ? db.prepare('SELECT due_html FROM ens_doc_ue WHERE cle = ?').get(u.doc)?.due_html : null);
+    if (!html) return res.status(404).json({ error: 'DUE introuvable pour cette unité.' });
+    res.json({ ue_num: u.ue_num, ue_nom: u.ue_nom, statut: u.due_statut, html });
   });
   pub.get('/api/enseignant/dp/:ue', connecte, (req, res) => {
     const u = (tableau(req.ens.id)?.ues || []).find(x => Number(x.ue_num) === Number(req.params.ue));
-    if (!u?.dp_html) return res.status(404).json({ error: 'Aucun dossier pédagogique pour cette unité.' });
-    res.json({ ue_num: u.ue_num, ue_nom: u.ue_nom, html: u.dp_html });
+    const html = u?.dp_html || (u?.doc ? db.prepare('SELECT dp_html FROM ens_doc_ue WHERE cle = ?').get(u.doc)?.dp_html : null);
+    if (!html) return res.status(404).json({ error: 'Aucun dossier pédagogique pour cette unité.' });
+    res.json({ ue_num: u.ue_num, ue_nom: u.ue_nom, html });
   });
   pub.get('/api/enseignant/etudiant/:id', connecte, (req, res) => {
     const e = (tableau(req.ens.id)?.etudiants || []).find(x => Number(x.id) === Number(req.params.id));
@@ -521,6 +524,12 @@ export function monterEnseignants(pub, int, o) {
       db.exec('DELETE FROM ens_texte');
       const itx = db.prepare('INSERT OR REPLACE INTO ens_texte (version_id, titre, numero, publiee_le, html, source_url) VALUES (?,?,?,?,?,?)');
       for (const t of b.textes || []) if (Number(t.version_id)) itx.run(Number(t.version_id), String(t.titre || ''), Number(t.numero) || null, t.publiee_le || null, String(t.html || ''), t.source_url || null);
+      // Les DUE et dossiers pédagogiques, une fois par UE (3.5.809).
+      if (Array.isArray(b.documents_ue)) {
+        db.exec('DELETE FROM ens_doc_ue');
+        const idoc = db.prepare('INSERT OR REPLACE INTO ens_doc_ue (cle, due_html, dp_html) VALUES (?,?,?)');
+        for (const d of b.documents_ue) if (d && d.cle) idoc.run(String(d.cle), d.due || null, d.dp || null);
+      }
       const it = db.prepare('INSERT OR REPLACE INTO ens_tableau (ens_id, contenu) VALUES (?,?)');
       for (const t of b.tableaux || []) if (Number(t.ens_id)) it.run(Number(t.ens_id), JSON.stringify(t.contenu || {}));
       const ie = db.prepare("INSERT INTO ens (id, nom, prenom, email, maj_le, apercu_seul, qr, mdp_lucie, role) VALUES (?,?,?,?, datetime('now'), ?, ?, ?, ?)");

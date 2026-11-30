@@ -199,7 +199,11 @@ async function tableauDe(u, profId, annee, documentDUE) {
       let ects = null;
       try { ects = db.prepare(`SELECT ects FROM ue WHERE ue_num = ? AND ects IS NOT NULL AND (? IS NULL OR section = ?)
         ORDER BY (annee_scolaire = ?) DESC, annee_scolaire DESC LIMIT 1`).get(a.ue_num, a.section || null, a.section || null, annee)?.ects ?? null; } catch { /* */ }
-      ues.set(a.ue_num, { ue_num: a.ue_num, ue_nom: a.ue_nom, section: a.section, ue_niv: a.ue_niv || null, ects, due_statut: statut, due_html: due, dp_html: dp, cours: [] });
+      /* UNE FOIS PAR UE, PAS UNE FOIS PAR PROFESSEUR (3.5.809) : la DUE et le dossier (images comprises) étaient recopiés dans le
+         tableau de chaque professeur de l'UE — 49 Mo par dépôt, que le portail ne recevait plus depuis le 24 novembre. Le tableau
+         ne porte que la clé ; les documents partent une fois (`documents_ue`). */
+      ues.set(a.ue_num, { ue_num: a.ue_num, ue_nom: a.ue_nom, section: a.section, ue_niv: a.ue_niv || null, ects, due_statut: statut,
+        doc: cleDoc, a_due: !!due, a_dp: !!dp, cours: [] });
     }
     const ue = ues.get(a.ue_num);
     if (ue.cours.some(c => c.code === a.code_cours)) continue;
@@ -289,8 +293,9 @@ export async function deposerEnseignants(appel) {
     try { tableaux.push({ ens_id: u.id, contenu: await tableauDe(u, profId, annee, documentDUE) }); }
     catch (e) { console.error(`[espace enseignant] tableau ${u.id} :`, e.message); }
   }
+  const documentsUE = [...DOCS_DU_PASSAGE].map(([cle, [due, dp]]) => ({ cle, due: due || null, dp: dp || null }));
   DOCS_DU_PASSAGE.clear();
-  await appel('POST', '/interne/ens/depot', { enseignants, seances, etudiants: [...etudiants.values()], presences, attentes: [], tableaux, textes: [...versionsTextes.values()], guide: guideEnseignant(),
+  await appel('POST', '/interne/ens/depot', { enseignants, seances, etudiants: [...etudiants.values()], presences, attentes: [], tableaux, documents_ue: documentsUE, textes: [...versionsTextes.values()], guide: guideEnseignant(),
     agenda: annee ? await agendaEnseignant(annee) : [], contact: await contactMaintenant(), qr: reglagesQrEspace(),
     // La liste FERMÉE des motifs d'une absence justifiée : celle de Lucie, jamais une copie.
     motifs: Object.entries(MOTIFS_JUSTIFIES).map(([k, l]) => ({ k, l })) });
