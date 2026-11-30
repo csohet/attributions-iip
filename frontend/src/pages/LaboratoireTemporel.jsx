@@ -16,7 +16,7 @@ export const ETAPES_LABO = [
   { k: 'schema', titre: 'Le schéma', Icone: IconHierarchy2,
     dit: 'Quelles UE s’organisent cette année, dans quel bloc et quel quadrimestre, et ce qui dépend de quoi.' },
   { k: 'temps', titre: 'Le temps', Icone: IconTimeline,
-    dit: 'Quand chaque UE se donne : ses dates dans l’année (« Organisation de base » les propose), ses couches, son verre.' },
+    dit: 'Quand chaque UE se donne : ses dates dans l’année (« Organisation de base » les propose), ses activités dans l’année, sa structure.' },
   { k: 'groupes', titre: 'Les groupes', Icone: IconPuzzle,
     dit: 'En combien de groupes chaque cours se donne, bloc par bloc, et quels étudiants y vont.' },
   { k: 'planning', titre: 'Le planning', Icone: IconCalendarCog,
@@ -115,7 +115,7 @@ export default function LaboratoireTemporel() {
     if (!r0.ok) { setErreur(a.error || `Erreur ${r0.status}`); return; }
     const k = a.compte || {};
     const v = await choisir({ titre: `Grand nettoyage du laboratoire — ${section}`, ton: 'alerte',
-      message: `Tout le laboratoire de la section ${section} est d’abord SAUVEGARDÉ, puis vidé : ${k.verres} verre(s) de cours, ${k.couches} couche(s), ${k.plan} créneau(x) du plan, ${k.briques} étudiant(s) rangés en briques, les locaux des activités et les cases (stage bloquant, congés, autonomie de côté). La structure reste : les UE, les cours, les plages, les attributions.`,
+      message: `Tout le laboratoire de la section ${section} est d’abord SAUVEGARDÉ, puis vidé : ${k.verres} structure(s) de cours, ${k.couches} activité(s) placée(s), ${k.plan} créneau(x) du plan, ${k.briques} étudiant(s) rangés en briques, les locaux des activités et les cases (stage bloquant, congés, autonomie de côté). Restent : les UE, les cours, les plages, les attributions.`,
       choix: [{ valeur: 'garder', libelle: 'Nettoyer, en gardant les dates des UE', aide: `${k.ues_datees} UE ont des dates — Dates des UE et l’échéancier les lisent aussi.` },
         { valeur: 'dates', libelle: 'Nettoyer aussi les dates des UE', aide: 'Toutes les UE repartent « dates à poser ».' }] });
     if (!v) return;
@@ -124,7 +124,7 @@ export default function LaboratoireTemporel() {
     if (!r.ok) { setErreur(j.error || `Erreur ${r.status}`); return; }
     setChoix(null); setRangee([]); setZoom('annee');
     await charger();
-    if (await demander({ titre: 'Laboratoire nettoyé', message: `✓ Le laboratoire est vide, et sauvegardé avant (sauvegarde n° ${j.sauvegarde_id}, restaurable). Réimporter maintenant les verres depuis les attributions ?`, confirmer: 'Réimporter', annuler: 'Plus tard' })) {
+    if (await demander({ titre: 'Laboratoire nettoyé', message: `✓ Le laboratoire est vide, et sauvegardé avant (sauvegarde n° ${j.sauvegarde_id}, restaurable). Réimporter maintenant les structures depuis les attributions ?`, confirmer: 'Réimporter', annuler: 'Plus tard' })) {
       await remplirDepuisAttributions([...new Set((data?.ues || []).filter(u => !u.stage).map(u => u.ue_num))]);
     }
   }
@@ -150,14 +150,14 @@ export default function LaboratoireTemporel() {
     const resume = c => `${c.cours_code} : ${c.activites.map(x => `${x.activite_nom} ${x.par_etudiant} p.${x.groupes > 1 ? ` ×${x.groupes}` : ''}`).join(', ')}`;
     let remplacer = false;
     if (a.deja.length) {
-      const v = await choisir({ titre: 'Remplir les verres depuis les attributions',
-        message: `${a.a_ecrire.length} cours vide(s) à remplir. ${a.deja.length} cours sont déjà découpés dans un verre (${a.deja.map(c => c.cours_code).join(', ')}).`,
-        choix: [{ valeur: 'vides', libelle: 'Remplir seulement les cours vides', aide: 'Les verres déjà découpés restent tels quels.' },
+      const v = await choisir({ titre: 'Remplir les structures depuis les attributions',
+        message: `${a.a_ecrire.length} cours vide(s) à remplir. ${a.deja.length} cours sont déjà découpés dans une structure (${a.deja.map(c => c.cours_code).join(', ')}).`,
+        choix: [{ valeur: 'vides', libelle: 'Remplir seulement les cours vides', aide: 'Les structures déjà découpées restent telles quelles.' },
           { valeur: 'tout', libelle: 'Remplacer aussi les cours déjà découpés', aide: 'Leur découpage est remplacé par celui des attributions.' }] });
       if (!v) return;
       remplacer = v === 'tout';
       if (!remplacer && !a.a_ecrire.length) return;
-    } else if (!(await demander({ titre: 'Remplir les verres depuis les attributions',
+    } else if (!(await demander({ titre: 'Remplir les structures depuis les attributions',
       message: `${a.a_ecrire.length} cours à remplir :\n${a.a_ecrire.slice(0, 12).map(resume).join('\n')}${a.a_ecrire.length > 12 ? '\n…' : ''}`, confirmer: 'Remplir' }))) return;
     const r = await fetch('/api/grille/depuis-attributions', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ ...corps, remplacer, simulation: false }) });
     const j = await r.json().catch(() => ({}));
@@ -260,7 +260,7 @@ export default function LaboratoireTemporel() {
       : `✓ ${j.ecrit} UE posée(s) dans l’année.${j.sauvegarde ? ' Le laboratoire avait été sauvegardé avant.' : ''}`);
   }
   async function dedoubler(u) {
-    if (!(await demander({ titre: `Dédoubler l’UE ${u.ue_num}`, message: `Une organisation de plus pour l’UE ${u.ue_num}, avec ses propres dates. Son verre reprend celui de l’organisation 1 tant qu’on ne le découpe pas autrement.
+    if (!(await demander({ titre: `Dédoubler l’UE ${u.ue_num}`, message: `Une organisation de plus pour l’UE ${u.ue_num}, avec ses propres dates. Sa structure reprend celui de l’organisation 1 tant qu’on ne le découpe pas autrement.
 
 Les étudiants se répartissent ensuite entre les organisations (répartition de l’UE, ou cohortes).`, confirmer: 'Dédoubler' }))) return;
     const r = await fetch('/api/grille/organisation', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ annee_scolaire: annee, section, ue_num: u.ue_num }) });
@@ -269,7 +269,7 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
     await charger(); setChoix(`${u.ue_num}#${j.num_organisation}`);
   }
   async function retirerOrganisation(u) {
-    if (!(await demander({ titre: `Retirer l’organisation ${u.num_organisation} de l’UE ${u.ue_num}`, message: 'Ses dates et son verre propre disparaissent. Refusé si une attribution ou un étudiant y est rattaché.', confirmer: 'Retirer' }))) return;
+    if (!(await demander({ titre: `Retirer l’organisation ${u.num_organisation} de l’UE ${u.ue_num}`, message: 'Ses dates et sa structure propre disparaissent. Refusé si une attribution ou un étudiant y est rattaché.', confirmer: 'Retirer' }))) return;
     const r = await fetch('/api/grille/organisation', { method: 'DELETE', headers: authHeaders(), body: JSON.stringify({ annee_scolaire: annee, section, ue_num: u.ue_num, num_organisation: u.num_organisation }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { await informer(`❌ ${j.error || `Erreur ${r.status}`}`); return; }
@@ -463,7 +463,7 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
           {blocs.map(b => <option key={b} value={b}>{b}</option>)}
         </select>
         {face === 'temps' && <div className="segments flex-none">
-          {[['annee', 'L’année'], ['couches', 'Les couches'], ['ue', 'Une UE']].map(([k, l]) => (
+          {[['annee', 'L’année'], ['couches', 'Activités dans l’année'], ['ue', 'Structure de l’UE']].map(([k, l]) => (
             <button key={k} disabled={k === 'ue' && !ueChoisie} onClick={() => setZoom(k)}
               className={`whitespace-nowrap ${zoom === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'} disabled:opacity-40`}>{l}</button>))}
         </div>}
@@ -484,8 +484,8 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
                 <div className="absolute right-0 mt-1 z-30 w-80 carte bg-white py-1 shadow-flottant">
                   {peutEcrire && <button type="button" className={item}
                     onClick={faire(() => remplirDepuisAttributions(zoom === 'ue' && ueChoisie ? [ueChoisie.ue_num] : [...new Set(ues.filter(u => !u.stage).map(u => u.ue_num))]))}
-                    title="Les activités, groupes et périodes déjà attribués remplissent les verres">
-                    <IconGlass size={15} />{zoom === 'ue' && ueChoisie ? `Remplir le verre de l’UE ${ueChoisie.ue_num} depuis les attributions` : 'Remplir les verres depuis les attributions'}</button>}
+                    title="Les activités, groupes et périodes déjà attribués remplissent les structures">
+                    <IconGlass size={15} />{zoom === 'ue' && ueChoisie ? `Remplir la structure de l’UE ${ueChoisie.ue_num} depuis les attributions` : 'Remplir les structures depuis les attributions'}</button>}
                   {avecCohortes && <button type="button" className={item} disabled={!b} onClick={faire(() => setCohortes(b))}
                     title={b ? `La cohorte de chaque étudiant de ${b}, et son organisation dans les UE dédoublées` : 'Choisissez un bloc'}>
                     <IconUserCheck size={15} />Cohortes{b ? ` ${b}` : ' (choisissez un bloc)'}</button>}
@@ -710,11 +710,11 @@ function TuileUE({ u, zoom, choisie, posee, pendantStage, style, onDeplacer, onD
                 <div key={c.cours_code}>
                   <div className="h-[15px] text-mention leading-[15px] flex gap-1.5">
                     <b>{c.cours_code}</b><span className="tabular-nums" style={{ color: s >= dp ? 'var(--c-reussi)' : 'var(--c-attente)' }}>{s}/{dp} p.</span>
-                    {!(c.activites || []).length && <span className="text-slate-400">à découper — dans le verre</span>}
+                    {!(c.activites || []).length && <span className="text-slate-400">à découper — dans la structure de l’UE</span>}
                     {peutEcrire && (c.activites || []).length > 1 && <>
                       <button className="ml-1 px-1.5 rounded-pastille border border-slate-300 bg-white text-mention leading-[13px] hover:border-[color:var(--c-principal)]"
                         onPointerDown={ev => ev.stopPropagation()} onDoubleClick={ev => ev.stopPropagation()} onClick={() => onArranger(c, 'suite')}
-                        title="Enchaîner les activités dans l’ordre du verre, l’évaluation en dernier ; les activités cochées forment un bloc en parallèle">⇢ à la suite{(coches[`${u.cle}#${c.cours_code}`] || []).length > 1 ? ` (${(coches[`${u.cle}#${c.cours_code}`] || []).length} en parallèle)` : ''}</button>
+                        title="Enchaîner les activités dans l’ordre de la structure, l’évaluation en dernier ; les activités cochées forment un bloc en parallèle">⇢ à la suite{(coches[`${u.cle}#${c.cours_code}`] || []).length > 1 ? ` (${(coches[`${u.cle}#${c.cours_code}`] || []).length} en parallèle)` : ''}</button>
                       <button className="px-1.5 rounded-pastille border border-slate-300 bg-white text-mention leading-[13px] hover:border-[color:var(--c-principal)]"
                         onPointerDown={ev => ev.stopPropagation()} onDoubleClick={ev => ev.stopPropagation()} onClick={() => onArranger(c, 'parallele')}
                         title="Toutes les activités sur toute la période de l’UE">⇉ en parallèle</button></>}
@@ -766,7 +766,7 @@ function ResumeUE({ u, semaines, peutEcrire, pendantStage, onStage, onConges, on
         {u.hors_schema && <span className="text-second" style={{ color: 'var(--c-attente)' }} title="Ajoutez l'UE au schéma de cette cohorte (Schéma de capitalisation).">UE absente du schéma de cette cohorte</span>}
         {peutEcrire && <button className="bouton" onClick={onDedoubler} title="Une organisation de plus, avec ses propres dates (deux demi-promotions)">Dédoubler</button>}
         {peutEcrire && u.nb_organisations > 1 && u.num_organisation === u.nb_organisations && <button className="bouton" onClick={onRetirerOrg}>Retirer l’org {u.num_organisation}</button>}
-        {!u.stage && <button className="bouton bouton-fort" onClick={onOuvrir}>Ouvrir le verre de l’{nomUE(u)}</button>}
+        {!u.stage && <button className="bouton bouton-fort" onClick={onOuvrir}>Ouvrir la structure de l’{nomUE(u)}</button>}
       </div>
       <div className="text-second text-slate-600">
         {u.planifiee ? `Du ${dt(u.date_debut)} au ${dt(u.date_fin)}` : 'Dates à poser : glissez la tuile, ou tirez ses bords'} · {u.ue_niv} · <b>{u.nb_etudiants ?? '—'} étudiant{u.nb_etudiants === 1 ? '' : 's'}</b> ({u.etudiants_selon === 'groupes' ? 'selon les groupes' : 'selon les inscriptions'}) ·{' '}
@@ -803,8 +803,8 @@ function Rangee({ ues, rangee, setRangee, actif, onChoisir, debut, setDebut }) {
   return (
     <div className="carte p-3">
       <div className="flex items-center gap-2 mb-2 flex-wrap">
-        <b className="titre-carte">Verres côte à côte</b>
-        <span className="text-second text-slate-500">même échelle pour comparer · glisser un verre change l’ordre · clic : l’ouvrir dessous</span>
+        <b className="titre-carte">Structures côte à côte</b>
+        <span className="text-second text-slate-500">même échelle pour comparer · glisser une structure change l’ordre · clic : l’ouvrir dessous</span>
         <span className="flex-1" />
         <select className="controle !h-8 text-second" value="" onChange={e => { const n = e.target.value; if (n) setRangee([...rangee, n]); }}>
           <option value="">+ Ajouter une UE…</option>
@@ -857,7 +857,7 @@ function VerreMini({ u, px }) {
 }
 
 /* LE VERRE — au dernier zoom seulement. On le remplit par glisser-déposer. */
-export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee, onEnregistre }) {
+export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee, onEnregistre, sansRetour = false }) {
   const [cours, setCours] = useState(() => (u.cours || []).map(c => ({ ...c, activites: (c.activites || []).map(a => ({ ...a, groupes: Math.max(1, Number(a.groupes) || 1) })) })));
   const [choix, setChoix] = useState(null);           // { c, k }
   const [modifies, setModifies] = useState(() => new Set());
@@ -907,14 +907,14 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       const avantBesoin = Math.max(0, arrondi(sommeEtudiant(cs[ci]) - (Number(cs[ci].cours_per) || 0)));
       if (besoin > prise && besoin > avantBesoin) {
         const dispo = arrondi(Math.max(0, autonomieUE - autres));
-        setAvis(dispo > 0 ? `La burette de l’UE n’a que ${dispo} p. : ${c.cours_code} ne peut pas dépasser ${arrondi((Number(c.cours_per) || 0) + prise)} p.`
-          : `La burette de l’UE est vide : ${c.cours_code} ne peut pas dépasser ${arrondi((Number(c.cours_per) || 0) + prise)} p.`);
+        setAvis(dispo > 0 ? `L’autonomie de l’UE n’a plus que ${dispo} p. : ${c.cours_code} ne peut pas dépasser ${arrondi((Number(c.cours_per) || 0) + prise)} p.`
+          : `L’autonomie de l’UE est épuisée : ${c.cours_code} ne peut pas dépasser ${arrondi((Number(c.cours_per) || 0) + prise)} p.`);
         return cs;
       }
       next[ci] = { ...c, autonomie_placee: prise };
-      if (prise > avant) setAvis(`Attention : ${c.cours_code} dépasse son verre — je prends ${prise} p. d’autonomie dans la burette de l’UE.${besoin > prise ? ` Il en manque encore ${arrondi(besoin - prise)} : la burette est vide.` : ''}`);
-      else if (prise < avant) setAvis(`${c.cours_code} redescend : ${arrondi(avant - prise)} p. d’autonomie retournent dans la burette.`);
-      else if (besoin > prise) setAvis(`Attention : ${c.cours_code} dépasse son verre de ${arrondi(besoin - prise)} p. et la burette de l’UE est vide.`);
+      if (prise > avant) setAvis(`Attention : ${c.cours_code} dépasse son dossier — je prends ${prise} p. dans l’autonomie de l’UE.${besoin > prise ? ` Il en manque encore ${arrondi(besoin - prise)} : l’autonomie de l’UE est épuisée.` : ''}`);
+      else if (prise < avant) setAvis(`${c.cours_code} redescend : ${arrondi(avant - prise)} p. d’autonomie reviennent à l’UE.`);
+      else if (besoin > prise) setAvis(`Attention : ${c.cours_code} dépasse son dossier de ${arrondi(besoin - prise)} p. et l’autonomie de l’UE est épuisée.`);
       return next;
     });
     setModifies(m => new Set(m).add(ci));
@@ -938,7 +938,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     let liste = cours, aEcrire = new Set(modifies), reserve = null;
     if (autonomieReste > 0) {
       const v = await choisir({ titre: `${nomUE(u)} — autonomie non utilisée`,
-        message: `Vous n’avez pas utilisé toute l’autonomie de cette UE : il reste ${autonomieReste} p. dans la burette. Toute l’autonomie doit être dépensée. Que fait-on de ce reste ?`,
+        message: `Vous n’avez pas utilisé toute l’autonomie de cette UE : il reste ${autonomieReste} p. d’autonomie à placer. Toute l’autonomie doit être dépensée. Que fait-on de ce reste ?`,
         choix: [
           { valeur: 'repartir', libelle: 'La répartir sur les activités de l’UE', aide: 'Chaque activité grandit au prorata de ses périodes.' },
           { valeur: 'activite', libelle: 'En faire une activité de l’UE', aide: 'Une remédiation, par exemple, dans le cours de votre choix.' },
@@ -1042,7 +1042,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button className="bouton" onClick={onRetour}><IconArrowLeft size={15} /> Les couches</button>
+        {!sansRetour && <button className="bouton" onClick={onRetour}><IconArrowLeft size={15} /> Activités dans l’année</button>}
         <b className="text-sm text-iip-blue">{nomUE(u)}</b><span className="text-second text-slate-500 truncate">{u.ue_nom}</span>
         <span className="text-second text-slate-600 flex-none"><b>{u.nb_etudiants ?? '—'}</b> étudiant{u.nb_etudiants === 1 ? '' : 's'}</span>
         <span className="flex-1" />
@@ -1064,7 +1064,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       {/* TOUTE L'AUTONOMIE DOIT ÊTRE DÉPENSÉE DANS L'UE (Charles, 10 octobre 2026). */}
       {autonomieReste > 0 && (
         <div className="bloc-etat px-3 py-2 text-sm" data-etat="surveiller">
-          Il reste <b>{autonomieReste} p.</b> d’autonomie dans la burette : toute l’autonomie de l’UE doit être dépensée — agrandissez une activité, ajoutez-en une, ou « Vider la burette dans cette activité ».
+          Il reste <b>{autonomieReste} p.</b> d’autonomie à placer : toute l’autonomie de l’UE doit être dépensée — agrandissez une activité, ajoutez-en une, ou « Donner l’autonomie restante à cette activité ».
         </div>)}
       {avis && (
         <div className="bloc-etat px-3 py-2 text-sm flex items-center gap-2" data-etat={/^Attention/.test(avis) ? 'surveiller' : 'neutre'}>
@@ -1132,7 +1132,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
           </div>
         </div>
         <aside className="carte p-3 space-y-2 self-start text-sm">
-          {!act ? <p className="text-slate-500">Cliquez une couche du verre pour la régler. Glissez une activité de la barre dans un cours pour en ajouter une.</p> : (<>
+          {!act ? <p className="text-slate-500">Cliquez une activité de la structure pour la régler. Glissez une activité de la barre dans un cours pour en ajouter une.</p> : (<>
             <b className="text-iip-blue">{cours[choix.c].cours_code} — {act.activite_nom || 'activité'}</b>
             <label className="grid gap-1 text-second text-slate-500">Activité
               <select className="controle w-full min-w-0" disabled={!peutEcrire} value={act.activite_id || ''} onChange={e => { const t = types.find(x => String(x.id) === e.target.value); regler(a => ({ ...a, activite_id: t?.id, activite_nom: t?.libelle })); }}>
@@ -1154,9 +1154,9 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               return peutEcrire && (<div className="flex flex-wrap gap-2">
                 <button className="bouton" disabled={reste <= 0} title="L’activité prend toute la place restante du cours"
                   onClick={() => regler(a => ({ ...a, periodes: (parEtudiant(a) + reste) * (a.groupes || 1) }))}>Tout remplir{reste > 0 ? ` (+${reste} p.)` : ''}</button>
-                <button className="bouton" disabled={autonomieReste <= 0} title="L’activité prend tout ce qui reste d’autonomie dans la burette de l’UE"
+                <button className="bouton" disabled={autonomieReste <= 0} title="L’activité prend toute l’autonomie de l’UE qui reste à placer"
                   onClick={() => regler(a => ({ ...a, periodes: (parEtudiant(a) + Math.max(0, reste) + autonomieReste) * (a.groupes || 1) }))}>
-                  Vider la burette dans cette activité{autonomieReste > 0 ? ` (+${autonomieReste} p.)` : ''}</button>
+                  Donner l’autonomie restante à cette activité{autonomieReste > 0 ? ` (+${autonomieReste} p.)` : ''}</button>
 
               </div>);
             })()}

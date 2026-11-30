@@ -188,7 +188,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   async function adopter() {
     try {
       const sim = await appel('/api/grille/simulateur/adopter', { method: 'POST', body: JSON.stringify({ annee, section }) });
-      if (!sim.changes.length) { informer('Le verre a déjà ces groupes : rien à changer.'); return; }
+      if (!sim.changes.length) { informer('La structure a déjà ces groupes : rien à changer.'); return; }
       const ok = await demander(`${sim.changes.length} activité(s) changent de nombre de groupes en ${annee} :\n`
         + sim.changes.slice(0, 12).map(x => `UE ${x.ue_num} · ${x.cours_code} ${x.activite} : ${x.avant} → ${x.apres} groupe(s)`).join('\n')
         + (sim.changes.length > 12 ? `\n… et ${sim.changes.length - 12} autre(s)` : '') + '\n\nLes périodes du professeur suivent (périodes d’un groupe × groupes).');
@@ -384,7 +384,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                             {materiels.map(m => (<Td key={`m${m.id}`} align="centre" className="!px-1">
                               <input type="checkbox" checked={(a.materiels || []).includes(m.id)} onChange={() => basculer(u, c, i, 'materiel_id', m.id)} title={`${a.libelle} — ${m.libelle}`} /></Td>))}
                             {chiffres && <Td align="droite"><span className={g > 1 ? 'font-semibold' : ''} style={g > 1 ? { color: 'var(--c-attente)' } : undefined}
-                              title={a.groupes !== g ? `Le verre en porte ${a.groupes} — « Adopter les groupes » pour l’aligner` : undefined}>{g}{a.groupes !== g ? '*' : ''}</span></Td>}
+                              title={a.groupes !== g ? `La structure en porte ${a.groupes} — « Adopter les groupes » pour l’aligner` : undefined}>{g}{a.groupes !== g ? '*' : ''}</span></Td>}
                             {chiffres && <Td align="droite">{nf((Number(a.periodes_groupe) || 0) * g)}</Td>}
                             <Td align="centre">{c.activites.length > 1 && a.id &&
                               <button className="text-slate-400 hover:text-red-700" title="Retirer cette activité" onClick={() => retirer(u, c, i)}><IconTrash size={14} /></button>}</Td>
