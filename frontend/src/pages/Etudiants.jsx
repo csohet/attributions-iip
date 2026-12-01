@@ -59,6 +59,7 @@ import { voirEspaceEtudiant } from '../lib/voirEspace.js';
 import { useEchangesDuRail, Fenetre, Encadre, BulleAide, OuvrirEditions, IconeFaveur, OutilFenetre,
   EnteteCarte, PastilleEtat, ListeEtats, Tableau, TableauEntete, Th, Td, Tr } from '../components/ui.jsx';
 import PassageAnnee from '../components/PassageAnnee.jsx';
+import ProceduresDossier from '../components/ProceduresDossier.jsx';
 import ComposerPAE from '../components/ComposerPAE.jsx';
 import CentreEchanges from '../components/CentreEchanges.jsx';
 import { FriseCircuit, PastillePorte, decisionEnMots } from '../components/CircuitVA.jsx';
@@ -2629,7 +2630,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
           )}
 
 
-          {onglet === 'dossier' && <DossierApprenant etudId={id} />}
+          {onglet === 'dossier' && <><DossierApprenant etudId={id} /><ProceduresDossier etudId={id} /></>}
 
           {motivation && (
             <MotivationDecision etudId={id} annee={annee}

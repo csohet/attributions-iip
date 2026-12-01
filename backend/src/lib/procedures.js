@@ -196,7 +196,9 @@ export function lireDossier(id) {
   d.journal = lignes.map(l => ({ etape: l.etape, le: l.le, par: l.par_nom, retiree: !l.donnees }));
   d.membres = db.prepare('SELECT * FROM proc_membre WHERE dossier_id = ? ORDER BY id').all(d.id);
   d.acquis = db.prepare('SELECT cours_code, aa_code FROM proc_acquis WHERE dossier_id = ?').all(d.id);
-  d.pieces = db.prepare('SELECT id, categorie, nom, taille, le, par_nom FROM proc_piece WHERE dossier_id = ? ORDER BY id').all(d.id);
+  // Une pièce retirée (motif, dossier de l'étudiant, 3.5.857) sort de la liste ; la colonne peut manquer sur une base ancienne.
+  try { d.pieces = db.prepare('SELECT id, categorie, nom, taille, le, par_nom, titre, date_piece FROM proc_piece WHERE dossier_id = ? AND retire_le IS NULL ORDER BY id').all(d.id); }
+  catch { d.pieces = db.prepare('SELECT id, categorie, nom, taille, le, par_nom FROM proc_piece WHERE dossier_id = ? ORDER BY id').all(d.id); }
   if (d.ue_num) {
     d.ue_nom = db.prepare(`SELECT ue_nom FROM ue WHERE ue_num = ?
       ORDER BY (annee_scolaire = ?) DESC LIMIT 1`).get(d.ue_num, d.annee_scolaire)?.ue_nom || null;
