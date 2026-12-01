@@ -3535,6 +3535,16 @@ try {
     if (n) console.log(`[nettoyage] ${n} refus sans inscription retiré(s) (UE 297, 298)`);
   }
 } catch (e) { console.error('[nettoyage refus orphelins]', e.message); }
+/* LE NUMÉRO NATIONAL RANGÉ COMME NUMÉRO DE CARTE (3.5.854) : la lecture eID a écrit le registre national (11 chiffres) dans
+   carte_identite_numero ; un numéro de carte eID en a 12. Retiré une fois ; le numéro national, lui, reste dans sa case. */
+try {
+  if (!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'carte_numero_rn_nettoye'").get()) {
+    const n = db.prepare(`UPDATE etudiant SET carte_identite_numero = NULL WHERE carte_identite_numero IS NOT NULL
+      AND length(replace(replace(replace(replace(carte_identite_numero, ' ', ''), '-', ''), '.', ''), '/', '')) = 11`).run().changes;
+    db.prepare("INSERT INTO lucie_config (cle, valeur) VALUES ('carte_numero_rn_nettoye', ?)").run(JSON.stringify({ le: new Date().toISOString(), lignes: n }));
+    if (n) console.log(`[carte d'identité] ${n} numéro(s) national(aux) retiré(s) du numéro de carte`);
+  }
+} catch (e) { console.error('[carte d’identité]', e.message); }
 try { const n = (await import('./lib/groupeUnique.js')).rangerGroupeUnique(); if (n) console.log(`[groupe unique] ${n} étudiant(s) rangé(s) dans le seul groupe de leur organisation`); } catch (e) { console.error('[groupe unique]', e.message); }
 try { (await import('./lib/purgeHistorique.js')).purgerDepotHistorique(); } catch (e) { console.error('[purge années passées]', e.message); }
 // Les images de l'établissement (logo, logo blanc, signature, cachet) remplacent les fichiers d'origine (3.1.253).
