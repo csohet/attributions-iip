@@ -2283,15 +2283,20 @@ export default function Attributions() {
                 const a = ctrlPourUE(ue.ue_num, ue.num_organisation);
                 // EPT seulement (3.5.877) : ni règle de l'autonomie ni multiples ; une ligne 95 compte au moins 40 périodes.
                 if (a.ept) return <PastilleEtat etat={a.ept_sous40 ? 'surveiller' : 'neutre'} className="flex-shrink-0" title={a.message}>{a.ept_sous40 ? 'EPT 95 < 40 p.' : 'EPT'}</PastilleEtat>;
+                /* LE FEU ORANGE DE L'UE (3.5.897, Charles : « il me faut un feu orange visible sur la ligne de l'UE, un carré orange ») :
+                   un cours manque, l'étudiant ne reçoit pas le dossier, ou un cours n'est pas sur un multiple — même si l'autonomie
+                   est dans sa règle, la ligne d'UE le montre, repliée comme dépliée. */
+                const feu = a.etat === 'cours' ? <span className="inline-block w-3 h-3 rounded-[2px] flex-shrink-0" style={{ background: 'var(--c-attente)' }}
+                  title={a.message} aria-label={a.message} /> : null;
                 if (a.ok) {
-                  return <PastilleEtat etat="reussi" className="flex-shrink-0" title={`Autonomie ${a.aut_attribuee} dans l'intervalle [${a.min} ; ${a.max}]`}>✓ aut.</PastilleEtat>;
+                  return <>{feu}<PastilleEtat etat="reussi" className="flex-shrink-0" title={`Autonomie ${a.aut_attribuee} dans l'intervalle [${a.min} ; ${a.max}]`}>✓ aut.</PastilleEtat></>;
                 }
                 const msg = a.multiple_obligatoire
                   ? `Tous dédoublés ×${a.multiple_obligatoire} → autonomie doit être ${a.attendu} (actuel ${a.aut_attribuee})`
                   : a.depasse_max
                     ? `Autonomie ${a.aut_attribuee} > max ${a.max} → utiliser EPT ligne 96`
                     : `Autonomie ${a.aut_attribuee} hors intervalle [${a.min} ; ${a.max}]`;
-                return <PastilleEtat etat="surveiller" className="flex-shrink-0" title={msg}>aut. {a.aut_attribuee}/[{a.min}–{a.max}]</PastilleEtat>;
+                return <>{feu}<PastilleEtat etat="surveiller" className="flex-shrink-0" title={msg}>aut. {a.aut_attribuee}/[{a.min}–{a.max}]</PastilleEtat></>;
               })()}
             </span>
             <span className="flex items-center gap-3 text-sm text-gray-500 flex-shrink-0 justify-end whitespace-nowrap">
