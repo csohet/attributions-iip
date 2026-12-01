@@ -1,0 +1,352 @@
+/**
+ * LE SIMULATEUR DES SALLES DU CAMPUS (Charles, 1er décembre 2026 : « intégrer ce simulateur à Lucie, accessible pour les gens
+ * de la HELB » ; tranché : un lien secret, sans compte ; les données viennent d'un import de l'export Hyperplanning).
+ *
+ * On dépose l'export Hyperplanning des locaux (une ligne par cours et par créneau, sur plusieurs semaines) et, si on l'a, le
+ * fichier des inscrits par UE de la HELB. Lucie en fait, pour chaque semaine, jour et bloc, la liste des cours des salles de cours
+ * avec leur effectif ; l'écran (`components/SimulateurSalles.jsx`) déplace et échange les cours, et propose une répartition.
+ *
+ * Les règles, établies sur le premier quadrimestre 2026-2027 (note « L'occupation des locaux d'Erasme ») :
+ *  - Une ligne qui couvre plusieurs semaines et cite plusieurs salles ne réserve pas ces salles en même temps : le cours change
+ *    de salle d'une semaine à l'autre. On lui donne, semaine par semaine, une des salles citées qui est libre.
+ *  - Effectifs de l'IIP (Lucie) : inscrits de l'UE, ou du groupe quand la répartition existe ; dispensés du cours retirés
+ *    (valorisation complète de l'UE, valorisation par cours, report de notes d'office).
+ *  - Effectifs de la HELB (fichier) : inscrits de l'UE (« Nb Total sans D et R »), jamais additionnés entre deux séquences
+ *    de formation d'une même UE ; un cours donné en groupes partage ses inscrits entre eux.
+ *  - Ce sont des inscrits ; l'écran les réduit par un taux de présents.
+ */
+import ExcelJS from 'exceljs';
+import crypto from 'crypto';
+import db from '../db/index.js';
+
+const essai = (f, d) => { try { return f(); } catch { return d; } };
+
+export function migrerSimulateurSalles() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS salles_simulation (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nom TEXT NOT NULL,
+      annee_scolaire TEXT,
+      resume TEXT,
+      donnees TEXT NOT NULL,
+      cree_par TEXT, cree_le TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS salles_lien (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      simulation_id INTEGER NOT NULL REFERENCES salles_simulation(id) ON DELETE CASCADE,
+      empreinte TEXT NOT NULL UNIQUE,
+      cree_par TEXT, cree_le TEXT DEFAULT (datetime('now')),
+      revoque_le TEXT, dernier_acces TEXT, acces INTEGER NOT NULL DEFAULT 0);
+  `);
+}
+
+/* ─── Le lien secret (même mécanique que « Mon horaire dans mon agenda ») : la base ne garde que l'empreinte. ─── */
+const empreinte = j => crypto.createHash('sha256').update(String(j)).digest('hex');
+export function nouveauLienSalles(simId, qui) {
+  const jeton = crypto.randomBytes(24).toString('base64url');
+  db.transaction(() => {
+    db.prepare("UPDATE salles_lien SET revoque_le = datetime('now') WHERE simulation_id = ? AND revoque_le IS NULL").run(simId);
+    db.prepare('INSERT INTO salles_lien (simulation_id, empreinte, cree_par) VALUES (?,?,?)').run(simId, empreinte(jeton), qui);
+  })();
+  return jeton;
+}
+export function revoquerLienSalles(simId) {
+  return db.prepare("UPDATE salles_lien SET revoque_le = datetime('now') WHERE simulation_id = ? AND revoque_le IS NULL").run(simId).changes;
+}
+export function lienActifSalles(simId) {
+  return db.prepare('SELECT cree_le, cree_par, dernier_acces, acces FROM salles_lien WHERE simulation_id = ? AND revoque_le IS NULL').get(simId) || null;
+}
+export function simulationDuJeton(jeton) {
+  if (!jeton || String(jeton).length < 20) return null;
+  const l = db.prepare('SELECT * FROM salles_lien WHERE empreinte = ? AND revoque_le IS NULL').get(empreinte(jeton));
+  if (!l) return null;
+  db.prepare("UPDATE salles_lien SET dernier_acces = datetime('now'), acces = acces + 1 WHERE id = ?").run(l.id);
+  return db.prepare('SELECT id, nom, cree_le, donnees FROM salles_simulation WHERE id = ?').get(l.simulation_id) || null;
+}
+
+/* ─── Lecture de l'export Hyperplanning ─── */
+const texte = v => {
+  if (v == null) return '';
+  if (typeof v === 'object' && v.richText) return v.richText.map(t => t.text).join('');
+  if (typeof v === 'object' && 'result' in v) return String(v.result ?? '');
+  return String(v);
+};
+const minutes = v => {
+  if (v instanceof Date) return v.getUTCHours() * 60 + v.getUTCMinutes();
+  if (typeof v === 'number') return Math.round((v % 1) * 1440);
+  const m = /^(\d{1,2})[:h](\d{2})/.exec(String(v || '').trim());
+  return m ? +m[1] * 60 + +m[2] : null;
+};
+const COLS = { debut: /^DDEBUT$/i, periode: /^PERIODE$/i, jour: /^JOUR$/i, h1: /^HDEBUT$/i, h2: /^HFIN$/i, mat: /^LIBELLE_MAT/i, dip: /^NOM_DIP/i, sal: /^NOM_SAL/i };
+
+export async function lireExport(buf) {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buf);
+  const ws = wb.worksheets[0];
+  if (!ws) throw new Error('le classeur est vide');
+  const ent = {};
+  ws.getRow(1).eachCell((c, i) => { const t = texte(c.value).trim(); for (const [k, re] of Object.entries(COLS)) if (re.test(t)) ent[k] = i; });
+  const manque = ['periode', 'jour', 'h1', 'h2', 'mat', 'dip', 'sal'].filter(k => !ent[k]);
+  if (manque.length) throw new Error(`colonnes absentes : ${manque.join(', ')} (export « Locaux » d’Hyperplanning attendu : PERIODE, JOUR, HDEBUT, HFIN, LIBELLE_MAT, NOM_DIP, NOM_SAL)`);
+  const rows = [];
+  ws.eachRow((r, i) => {
+    if (i === 1) return;
+    const v = k => r.getCell(ent[k]).value;
+    const d = ent.debut ? v('debut') : null;
+    rows.push({ debut: d instanceof Date ? d : null, per: texte(v('periode')), jour: texte(v('jour')).trim().toLowerCase(),
+      h1: minutes(v('h1')), h2: minutes(v('h2')), mat: texte(v('mat')).trim(), dip: texte(v('dip')).trim(), sal: texte(v('sal')) });
+  });
+  return rows;
+}
+
+const JOURS = { lundi: 0, mardi: 1, mercredi: 2, jeudi: 3, vendredi: 4, samedi: 5, dimanche: 6 };
+const semainesDe = p => { const o = []; String(p).replace(/[[\]]/g, '').split(',').forEach(t => { if (!t.trim()) return; const m = t.split('..').map(Number); for (let w = m[0]; w <= (m[1] || m[0]); w++) if (Number.isFinite(w)) o.push(w); }); return o; };
+const physiques = s => s.split(',').map(x => x.trim()).filter(x => x && !x.startsWith('<') && !/ULB|Hôpital/i.test(x));
+export const salleDeCours = s => /Auditoire|Classe|^R\d/.test(s);
+export const sansCours = m => /Matière à préciser|Réservation|^\.+$|Réunion/i.test(m);
+
+/** Les occurrences : une par salle, semaine, jour et horaire. Les cours qui changent de salle reçoivent une salle libre parmi celles citées. */
+export function occurrences(rows) {
+  const R = rows.filter(r => r.jour in JOURS && r.h1 != null && r.h2 != null)
+    .map(r => ({ ...r, sal: physiques(r.sal), ws: semainesDe(r.per) })).filter(r => r.sal.length && r.ws.length);
+  const occ = [], idx = {};
+  const add = o => { occ.push(o); (idx[o.s + '|' + o.w + '|' + o.j] ??= []).push(o); };
+  const pris = (s, w, j, a, b) => (idx[s + '|' + w + '|' + j] || []).some(o => o.h1 < b && o.h2 > a);
+  R.filter(r => r.sal.length === 1 || r.ws.length === 1).forEach(r => r.sal.forEach(s => r.ws.forEach(w =>
+    add({ s, w, j: JOURS[r.jour], h1: r.h1, h2: r.h2, mat: r.mat, dip: r.dip, nsal: r.sal.length, change: false }))));
+  R.filter(r => r.sal.length > 1 && r.ws.length > 1).sort((a, b) => a.sal.length - b.sal.length).forEach(r => {
+    const j = JOURS[r.jour];
+    r.ws.forEach((w, k) => {
+      const libres = r.sal.filter(s => !pris(s, w, j, r.h1, r.h2));
+      const s = libres.length ? libres[k % libres.length] : r.sal[k % r.sal.length];
+      add({ s, w, j, h1: r.h1, h2: r.h2, mat: r.mat, dip: r.dip, nsal: 1, change: true });
+    });
+  });
+  // Le lundi de chaque semaine, lu sur les lignes d'une seule date.
+  const lundis = {};
+  R.filter(r => r.ws.length === 1 && r.debut).forEach(r => {
+    const d = new Date(r.debut); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    lundis[r.ws[0]] ??= d.toISOString().slice(0, 10);
+  });
+  // Les semaines de cours : celles qui portent au moins le quart des heures de la semaine la plus chargée. Un congé n'en porte
+  // presque pas (74 h à la Toussaint pour 1 593 au plus fort), ni les quelques réservations de l'été ou du quadrimestre suivant.
+  const h = {}; occ.forEach(o => { h[o.w] = (h[o.w] || 0) + (o.h2 - o.h1) / 60; });
+  const max = Math.max(0, ...Object.values(h));
+  const semaines = Object.keys(h).map(Number).filter(w => h[w] >= max * 0.25).sort((a, b) => a - b);
+  return { occ: occ.filter(o => semaines.includes(o.w)), semaines, lundis };
+}
+
+/* ─── Les capacités et les effectifs de l'IIP (Lucie) ─── */
+function capacites() {
+  const loc = {};
+  essai(() => db.prepare('SELECT nom, places FROM local WHERE places > 0').all(), []).forEach(l => { loc[l.nom] = l.places; });
+  const noms = Object.keys(loc).sort((a, b) => b.length - a.length);
+  return s => { const k = noms.find(n => s === n || s.startsWith(n + ' ')); return k ? loc[k] : null; };
+}
+const IIP = /TIM|PSYCHOMOT|OPTO|ORTHO|ATNUP/;
+
+function effectifsIIP(annee) {
+  const ue = {}; essai(() => db.prepare(`SELECT ue_num, COUNT(*) n FROM etudiant_inscription WHERE annee_scolaire = ? AND COALESCE(statut,'inscrit') = 'inscrit' GROUP BY ue_num`).all(annee), [])
+    .forEach(x => { ue[x.ue_num] = x.n; });
+  const gr = {}, grpDe = {};
+  essai(() => db.prepare('SELECT etudiant_id, cours_code, groupe_code FROM etudiant_cours_groupe WHERE annee_scolaire = ?').all(annee), [])
+    .forEach(x => { const k = x.cours_code + '|' + x.groupe_code; gr[k] = (gr[k] || 0) + 1; grpDe[x.etudiant_id + '|' + x.cours_code] = String(x.groupe_code); });
+  const dispUE = {}, dispC = {}; const add = (m, k, e) => (m[k] ??= new Set()).add(e);
+  essai(() => db.prepare(`SELECT v.etudiant_id e, v.ue_num ue, v.type, v.cible, v.cible_detail det FROM etudiant_valorisation v
+      JOIN etudiant_inscription i ON i.etudiant_id = v.etudiant_id AND i.ue_num = v.ue_num AND i.annee_scolaire = v.annee_scolaire
+      WHERE v.annee_scolaire = ? AND COALESCE(v.decision,'accordee') = 'accordee' AND v.decision_le IS NOT NULL AND COALESCE(i.statut,'inscrit') = 'inscrit'`).all(annee), [])
+    .forEach(v => { if (v.type === 'complete') add(dispUE, v.ue, v.e); else if (v.cible === 'cours') String(v.det || '').split(/[,;\s]+/).filter(Boolean).forEach(c => add(dispC, c, v.e)); });
+  essai(() => db.prepare(`SELECT r.etudiant_id e, r.cours_code c FROM etudiant_report_note r
+      JOIN etudiant_inscription i ON i.etudiant_id = r.etudiant_id AND i.ue_num = r.ue_num AND i.annee_scolaire = r.annee_scolaire
+      WHERE r.annee_scolaire = ? AND r.statut = 'accorde' AND r.cours_code IS NOT NULL AND COALESCE(i.statut,'inscrit') = 'inscrit'`).all(annee), [])
+    .forEach(r => add(dispC, r.c, r.e));
+  const nbDisp = Object.values(dispC).reduce((a, s) => a + s.size, 0);
+  // Les optométristes de chaque bloc, pour les cours du tronc commun que l'horaire nomme sans numéro d'UE.
+  const opto = {};
+  essai(() => db.prepare(`SELECT i.ue_num, COUNT(*) n FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
+      WHERE i.annee_scolaire = ? AND COALESCE(i.statut,'inscrit') = 'inscrit' AND e.section_rattachement = 'Optométrie' GROUP BY i.ue_num`).all(annee), [])
+    .forEach(x => { opto[x.ue_num] = x.n; });
+  return { ue, gr, grpDe, dispUE, dispC, nbDisp, nbDispUE: Object.values(dispUE).reduce((a, s) => a + s.size, 0), opto };
+}
+
+function effectifIIP(o, E) {
+  const m = o.mat.match(/(\d{2,3})\.(\d+)/); if (!m) return null;
+  const n = E.ue[+m[1]]; if (!n) return null;
+  const D = new Set([...(E.dispUE[+m[1]] || []), ...(E.dispC[m[0]] || [])]);
+  const g = o.dip.split(',').map(s => s.trim()).filter(t => !IIP.test(t) && t.length <= 4).map(x => x.replace(/^Gr /, ''));
+  let eff = n, moins = D.size;
+  if (g.length) {
+    const s = g.map(x => E.gr[m[0] + '|' + x] || 0).reduce((a, b) => a + b, 0);
+    if (s) { eff = s; moins = [...D].filter(e => g.includes(E.grpDe[e + '|' + m[0]])).length; }
+    else { eff = Math.round(n / 2); moins = Math.round(D.size / 2); }
+  }
+  return Math.max(0, Math.round((eff - moins) / (o.nsal || 1)));
+}
+
+/* ─── Le fichier des inscrits par UE de la HELB ─── */
+export async function lireHelb(buf) {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buf);
+  const ws = wb.worksheets.find(w => /donn/i.test(w.name)) || wb.worksheets[wb.worksheets.length - 1];
+  const ent = {};
+  ws.getRow(1).eachCell((c, i) => {
+    const t = texte(c.value).trim();
+    if (/^Code Seq/i.test(t)) ent.sf = i; else if (/^Code cours/i.test(t)) ent.code = i; else if (/^Libell. de cours/i.test(t)) ent.lib = i;
+    else if (/^Nb Total sans D et R/i.test(t)) ent.n = i; else if (/^Nb Total$/i.test(t)) ent.n2 = i; else if (/^Organisation/i.test(t)) ent.q = i;
+  });
+  if (!ent.sf || !ent.code || !ent.lib || !(ent.n || ent.n2)) throw new Error('colonnes absentes : « Code Seq. Form. », « Code cours », « Libellé de cours » et « Nb Total » attendues');
+  const out = [];
+  ws.eachRow((r, i) => {
+    if (i === 1) return;
+    const v = k => texte(r.getCell(ent[k]).value);
+    const n = Number(ent.n ? v('n') : v('n2'));
+    if (!v('code')) return;
+    out.push({ sf: v('sf'), code: v('code'), lib: v('lib'), n: Number.isFinite(n) ? n : 0, q: ent.q ? v('q') : '' });
+  });
+  return out;
+}
+
+const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' et ').replace(/[^a-z0-9]+/g, ' ').trim();
+const VIDE = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'a', 'au', 'aux', 'd', 'l', 'un', 'une', 'pour', 'dans', 'sur', 'avec', 'partie', 'cours']);
+const ROM = { i: '1', ii: '2', iii: '3', iv: '4', v: '5' };
+const tk = s => norm(s).split(' ').filter(t => t && !VIDE.has(t)).map(t => ROM[t] || t);
+function score(a, b) {
+  if (!a.length) return 0; let ok = 0, long = 0;
+  for (const t of a) { if (b.some(x => x === t || (t.length >= 3 && x.startsWith(t)) || (x.length >= 4 && t.startsWith(x)))) { ok++; if (t.length >= 4) long++; } }
+  const n1 = a.filter(t => /^\d$/.test(t)), n2 = b.filter(t => /^\d$/.test(t));
+  if (n1.length && n2.length && !n1.some(n => n2.includes(n))) return 0;
+  return long ? ok / a.length : 0;
+}
+const SF = [[/^AS J B(\d)/, ['HBASHJ']], [/^AS HD B(\d)/, ['HBASHD']], [/^ES B(\d)/, ['HBECOS']], [/^HBD B(\d)/, ['MBHBDE']], [/^KINE (\d)/, ['MBKINE', 'MBKINV']],
+  [/^SI (\d)/, ['MBIRSG']], [/^SF (\d)/, ['MBSFEM']], [/^MSI M(\d)/, ['MMSCIN']], [/^ERGO B(\d)/, ['MBERGO']], [/^PODO B(\d)/, ['MBPODO']], [/^ORTHO B(\d)/, ['MBORTH']],
+  [/^ARTHE/, ['MSARTH']], [/^PEDIA/, ['MSPEDI']], [/^ONCO/, ['MSONCO']], [/^SIAMU/, ['MSSIAM']], [/^SCOM/, ['MSSCOM']]];
+const cibles = dip => { const r = []; for (const d of dip.split(',').map(s => s.trim())) for (const [re, sfs] of SF) { const m = d.match(re); if (m) sfs.forEach(s => r.push(s + '|' + (m[1] ? +m[1] : 1))); } return r; };
+const heuresDe = p => { let t = 0; for (const m of String(p).matchAll(/(\d+)h (Th|Pr)/g)) t += +m[1]; return t; };
+const estGroupe = d => /^(Gr )?[A-Z]{1,2}\d?$|^\d+$/.test(d);
+
+function activitesHelb(H) {
+  const parCible = {}, toutes = [];
+  for (const u of H) {
+    const bloc = +(u.code.match(/^[A-Z]+(\d\d)/)?.[1] || 0);
+    const parts = u.lib.split('[BR]').map(p => p.replace(/^\s*-\s*/, ''));
+    const L = parts.length > 1 ? parts.slice(1).map(p => ({ n: p.split(/,\s*\d+h /)[0], hh: heuresDe(p) })) : [{ n: u.lib.split(/,\s*/)[1] || u.lib, hh: heuresDe(u.lib) }];
+    L.push({ n: parts[0].split(',')[0], hh: heuresDe(u.lib) });
+    for (const x of L) { const a = { nom: x.n, t: tk(x.n), u, hh: x.hh, bloc }; (parCible[u.sf.slice(0, 6) + '|' + bloc] ??= []).push(a); toutes.push(a); }
+  }
+  return { parCible, toutes };
+}
+
+/** Les effectifs HELB des occurrences : renvoie une Map occurrence -> { eff, nom, sf, code }. */
+function effectifsHelb(occ, H, E) {
+  const res = new Map(); if (!H?.length) return res;
+  const A = activitesHelb(H);
+  // Optométristes par bloc, lus dans les cours numérotés du tronc commun (« 286.2 … » pour « ORTHO B1, OPTO B1 »).
+  const optoBloc = {};
+  occ.forEach(o => { const m = o.mat.match(/^(\d{2,3})\./); const b = o.dip.match(/OPTO B(\d)/); if (m && b && /ORTHO/.test(o.dip) && E.opto[+m[1]]) optoBloc[b[1]] = Math.max(optoBloc[b[1]] || 0, E.opto[+m[1]]); });
+  const cache = {};
+  const brut = [];
+  for (const o of occ) {
+    if ((IIP.test(o.dip) && !/ORTHO/.test(o.dip)) || (IIP.test(o.dip) && /(\d{2,3})\.(\d+)/.test(o.mat))) continue;
+    const dips = o.dip.split(',').map(x => x.trim());
+    const k = o.dip + '|' + o.mat;
+    if (dips.length && dips.every(estGroupe)) {
+      // Sous-groupes : l'horaire ne nomme pas le cursus ; on retrouve le cours par son nom, sans ambiguïté.
+      if (!(k in cache)) {
+        const t = tk(o.mat.split(',')[0]); let best = [];
+        for (const a of A.toutes) { const sc = score(t, a.t); if (sc < 0.8) continue; if (!best.length || sc > best[0].sc) best = [{ sc, a }]; else if (sc === best[0].sc) best.push({ sc, a }); }
+        cache[k] = best.length && new Set(best.map(b => b.a.u.n)).size === 1 ? { a: best[0].a, n: best[0].a.u.n, sg: true } : null;
+      }
+      const b = cache[k]; if (b) brut.push({ o, b, k, sg: true });
+      continue;
+    }
+    if (dips.some(estGroupe)) continue;
+    const c = cibles(o.dip); if (!c.length) continue;
+    if (!(k in cache)) {
+      const parts = []; const mats = o.mat.split(',').map(x => x.trim());
+      for (const cb of c) { let best = null; for (const mt of mats) for (const a of A.parCible[cb] || []) { const sc = score(tk(mt), a.t); if (sc >= 0.6 && (!best || sc > best.sc)) best = { sc, a }; } if (best) parts.push(best); }
+      if (!parts.length || parts.length < c.length) cache[k] = null;
+      else { const codes = {}; parts.forEach(p => { codes[p.a.u.code] = p.a.u.n; }); cache[k] = { a: parts.sort((x, y) => y.sc - x.sc)[0].a, n: Object.values(codes).reduce((x, y) => x + y, 0) }; }
+    }
+    const b = cache[k]; if (b) brut.push({ o, b, k });
+  }
+  // Groupes : sous-groupes nommés, salles réservées à la même heure, heures réservées au-delà du programme.
+  const nbGroupes = {}; brut.filter(x => x.sg).forEach(x => x.o.dip.split(',').forEach(g => (nbGroupes[x.o.mat.split(',')[0].trim()] ??= new Set()).add(g.trim())));
+  const par = {}; brut.forEach(x => { const kk = x.k + '|' + x.o.w + '|' + x.o.j + '|' + x.o.h1; par[kk] = (par[kk] || 0) + 1; });
+  const tot = {}; brut.forEach(x => { const v = (tot[x.k] ??= { s: {}, hh: x.b.a.hh, q: x.b.a.u.q }); v.s[x.o.w + '-' + x.o.j + '-' + x.o.h1] = (x.o.h2 - x.o.h1) / 60; });
+  for (const x of brut) {
+    let eff;
+    if (x.sg) { const n = nbGroupes[x.o.mat.split(',')[0].trim()]?.size || 1; eff = Math.round(x.b.n * x.o.dip.split(',').length / n); }
+    else {
+      const v = tot[x.k]; const bk = Object.values(v.s).reduce((a, b) => a + b, 0); const plafond = /Q2/.test(v.q) ? 0 : v.hh;
+      const rep = plafond ? Math.max(1, Math.round(bk / plafond)) : 1;
+      const n = Math.max(par[x.k + '|' + x.o.w + '|' + x.o.j + '|' + x.o.h1], rep);
+      const ob = x.o.dip.match(/OPTO B(\d)/);
+      eff = Math.round((x.b.n + (ob ? optoBloc[ob[1]] || 0 : 0)) / n);
+    }
+    res.set(x.o, { eff, nom: x.b.a.nom.replace(/\s*\(.*$/, '').trim(), sf: x.b.a.u.sf, bloc: x.b.a.bloc, sg: !!x.sg });
+  }
+  return res;
+}
+
+/* ─── Le nom de la formation en clair ─── */
+const NOMS = [[/^AS HD/, 'Assistant social (horaire décalé)'], [/^AS J/, 'Assistant social (jour)'], [/^ES\b/, 'Écologie sociale'], [/^HBD/, 'Hygiène bucco-dentaire'],
+  [/^KINE/, 'Kinésithérapie'], [/^MSI/, 'Master sciences infirmières'], [/^SIAMU/, 'Spé. soins intensifs (SIAMU)'], [/^SI\b/, 'Soins infirmiers'], [/^SF\b/, 'Sage-femme'],
+  [/^ERGO/, 'Ergothérapie'], [/^PODO/, 'Podologie'], [/^ORTHO/, 'Orthoptie'], [/^OPTO/, 'Optométrie'], [/^OPTI/, 'Opticien'], [/^PSYCHOMOT/, 'Psychomotricité'],
+  [/^TIM/, 'TIM'], [/^ATNUP/, 'ATNUP'], [/^ARTHE/, 'Spé. art-thérapie'], [/^PEDIA/, 'Spé. pédiatrie'], [/^ONCO/, 'Spé. oncologie']];
+const SFN = { HBASHJ: 'Assistant social (jour)', HBASHD: 'Assistant social (horaire décalé)', HBECOS: 'Écologie sociale', MBHBDE: 'Hygiène bucco-dentaire', MBKINE: 'Kinésithérapie',
+  MBKINV: 'Kinésithérapie', MBIRSG: 'Soins infirmiers', MBSFEM: 'Sage-femme', MMSCIN: 'Master sciences infirmières', MBERGO: 'Ergothérapie', MBPODO: 'Podologie',
+  MBORTH: 'Orthoptie', MSARTH: 'Spé. art-thérapie', MSPEDI: 'Spé. pédiatrie', MSONCO: 'Spé. oncologie', MSSIAM: 'Spé. soins intensifs (SIAMU)' };
+const unNom = d => { for (const [re, n] of NOMS) if (re.test(d)) { const m = d.match(/(?:B|M|\s)(\d)(?:T\b|\b)/); return n + (m ? ' bloc ' + m[1] : ''); } return d; };
+export function formation(dip, helb) {
+  if (helb?.sg) return (SFN[helb.sf.slice(0, 6)] || helb.sf) + (helb.bloc ? ' bloc ' + helb.bloc : '') + ' · groupe' + (dip.includes(',') ? 's ' : ' ') + dip;
+  const p = [...new Set(dip.split(',').map(s => s.trim()).filter(Boolean).map(unNom))];
+  if (p.length === 2 && /Orthoptie/.test(p.join()) && /Optométrie/.test(p.join())) return 'Tronc commun opto-ortho' + (p[0].match(/ bloc \d/) || [''])[0];
+  if (p.length === 2 && /Optométrie/.test(p[0]) && /Opticien/.test(p[1])) return p[0] + ' (avec opticien)';
+  return p.join(' + ') || '—';
+}
+
+/* ─── La simulation ─── */
+const BLOCS = [[480, 600], [615, 735], [795, 915], [930, 1050], [1065, 1185]];
+
+export async function composerSimulation({ exportBuf, helbBuf, annee }) {
+  const rows = await lireExport(exportBuf);
+  const { occ, semaines, lundis } = occurrences(rows);
+  if (!occ.length) throw new Error('aucune réservation lisible dans l’export');
+  const H = helbBuf ? await lireHelb(helbBuf) : null;
+  const cap = capacites();
+  const E = effectifsIIP(annee);
+  const helb = effectifsHelb(occ, H, E);
+  const cours = occ.filter(o => salleDeCours(o.s));
+  const salles = [...new Set(cours.map(o => o.s))].map(s => ({ s, c: cap(s) })).sort((a, b) => (b.c || 0) - (a.c || 0) || a.s.localeCompare(b.s));
+  const idx = Object.fromEntries(salles.map((x, i) => [x.s, i]));
+  const noms = [], nomI = {}; const N = n => (nomI[n] ??= noms.push(n) - 1);
+  const slots = {};
+  let hTot = 0, hIIP = 0, hHelb = 0, hSans = 0;
+  for (const o of cours) {
+    const h = (o.h2 - o.h1) / 60; hTot += h;
+    const sans = sansCours(o.mat);
+    const hb = helb.get(o);
+    const effI = !hb && IIP.test(o.dip) ? effectifIIP(o, E) : null;
+    const eff = hb ? hb.eff : effI;
+    if (hb) hHelb += h; else if (effI != null) hIIP += h; else if (sans) hSans += h;
+    const nom = hb ? hb.nom : o.mat.split(',')[0].trim();
+    const form = sans ? 'Sans cours précis' : formation(o.dip, hb);
+    BLOCS.forEach(([a, z], b) => {
+      if (Math.min(o.h2, z) - Math.max(o.h1, a) < 30) return;
+      const l = (slots[o.w + '-' + o.j + '-' + b] ??= []);
+      if (l.some(x => x[0] === idx[o.s])) return;   // une salle, un occupant par bloc
+      l.push([idx[o.s], N(nom), N(form), eff ?? null, sans ? 1 : 0]);
+    });
+  }
+  const R = Math.round;
+  const resume = {
+    lignes: rows.length, semaines: semaines.length, salles: salles.length, sallesSansCapacite: salles.filter(x => x.c == null).map(x => x.s),
+    heures: R(hTot), heuresIIP: R(hIIP), heuresHelb: R(hHelb), heuresSansCours: R(hSans),
+    dispenses: E.nbDisp, dispensesUE: E.nbDispUE, helb: !!H, helbUE: H ? H.length : 0,
+  };
+  const donnees = {
+    salles: salles.map(x => [x.s.replace(/ Auditoire/, ' Aud.').replace(/ Classe/, ' Cl.'), x.c]),
+    semaines: semaines.map(w => ({ w, lundi: lundis[w] || null })),
+    noms, slots, resume,
+  };
+  return { resume, donnees };
+}

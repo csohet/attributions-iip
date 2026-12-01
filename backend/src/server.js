@@ -3129,6 +3129,7 @@ app.use('/api/photos', express.json({ limit: '8mb' }));   // la photo d'identit�
 app.use('/api/reunions/importer', express.json({ limit: '30mb' }));   // compte rendu à importer (3.5.379)   // horaire d'examens à comparer (3.5.361)
 app.use('/api/nominations/import', express.json({ limit: '20mb' }));   // Word des définitifs (3.5.567)
 app.use('/api/communication', express.json({ limit: '30mb' }));
+app.use('/api/simulateur-salles/import', express.json({ limit: '30mb' }));   // export Hyperplanning et inscrits HELB (3.5.877)
 app.use('/api/dossier-etudiant', express.json({ limit: '30mb' }));   // décisions de la FWB en data URL (3.5.857)
 app.use('/api/suggestions', express.json({ limit: '25mb' }));   // captures jointes aux idées : 3 × 5 Mo en base64 (3.5.668)
 app.use('/api/messages-etudiants', express.json({ limit: '30mb' }));   // documents joints aux messages des étudiants (3.5.607)   // pièces jointes des messages (3.5.131)
@@ -3315,6 +3316,9 @@ app.use('/api/pae-en-ligne', (await import('./routes/paeEnLigne.js')).default);
 app.use('/api/presence-qr', (await import('./routes/presenceQr.js')).default);
 // Mon horaire dans mon agenda : le flux .ics est public (le jeton fait foi), le reste demande la session.
 app.use('/api/agenda', (await import('./routes/agenda.js')).default);
+// LE SIMULATEUR DES SALLES DU CAMPUS (3.5.877) : la porte publique (`/public/:jeton`) sert les collègues de la HELB, sans compte ;
+// le reste est à la direction et au secrétariat (les routes posent leurs rôles).
+app.use('/api/simulateur-salles', (await import('./routes/simulateurSalles.js')).default);
 // Le suivi côté secrétariat : téléphones liés, journal, réglages (lot 4).
 app.use('/api/presence-qr-suivi', (await import('./routes/presenceQrSuivi.js')).default);
 app.use('/api/presences-ue', (await import('./routes/presencesUE.js')).default);

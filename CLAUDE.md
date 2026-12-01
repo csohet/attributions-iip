@@ -527,6 +527,21 @@ de l'année repart des assistants existants (`routes/assistants.js`). Déjà fai
 (verre et horaire), attributions depuis le verre, « Concevoir et chiffrer la section » (locaux, effectifs par bloc, simulateur,
 « Adopter »), fiche de conception de l'UE (modules, nature des activités, évaluation, autonomie).
 
+**LES SALLES DU CAMPUS, ET LE LIEN SECRET POUR LA HELB** (3.5.877, Charles, 1er décembre 2026 : « intégrer ce simulateur à Lucie,
+accessible pour les gens de la HELB » ; tranché : un lien secret, sans compte ; les données viennent d'un import ; « un design propre,
+hors IIP, ASBL »). Organisation → Le temps de l'école → 11. Les salles du campus (`components/SallesCampus.jsx`, direction et
+secrétariat) : on dépose l'export Hyperplanning des locaux (colonnes PERIODE, JOUR, HDEBUT, HFIN, LIBELLE_MAT, NOM_DIP, NOM_SAL) et,
+facultatif, les inscrits par UE de la HELB ; `lib/simulateurSalles.js` compose la simulation (tables `salles_simulation`,
+`salles_lien`). Règles, établies sur le Q1 2026-2027 (note « L'occupation des locaux d'Erasme ») : une ligne à plusieurs semaines et
+plusieurs salles = un cours qui CHANGE de salle (une salle libre parmi les citées, semaine par semaine) ; effectifs IIP = inscrits de
+l'UE ou du groupe, dispensés retirés (valorisation complète, par cours, report de notes) ; HELB = « Nb Total sans D et R » de l'UE,
+jamais additionné entre deux séquences de formation, partagé entre groupes (sous-groupes nommés, salles à la même heure, heures
+au-delà du programme) ; semaines de cours = au moins le quart des heures de la plus chargée. Le simulateur
+(`components/SimulateurSalles.jsx`) : créneau, déplacer/échanger, « Proposer une meilleure répartition » (grands groupes d'abord,
+plus petite salle où ils tiennent), taux de présents. **La porte de la HELB** : `GET /api/simulateur-salles/public/:jeton`
+(empreinte SHA-256 en base, comme l'agenda) et la page `/salles/<jeton>` (`pages/SallesPubliques.jsx`), aux couleurs du campus — les
+arcs des deux logos — par des variables posées sur l'enveloppe ; aucune donnée personnelle (cours, salles, effectifs).
+
 ## 2. Les règles de travail qui priment
 
 1. **Ne jamais dire « c'est corrigé » sans vérification concrète.**

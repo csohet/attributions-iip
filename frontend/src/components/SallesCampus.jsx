@@ -1,0 +1,124 @@
+/**
+ * LES SALLES DU CAMPUS (3.5.877) — Organisation → Le temps de l'école. On dépose l'export Hyperplanning des locaux (et, si on l'a,
+ * les inscrits par UE de la HELB), Lucie compose une simulation ; on l'ouvre ici, et on crée un LIEN SECRET pour les collègues de
+ * la HELB, qui n'ont pas de compte (`/salles/<jeton>`, sans connexion, en lecture seule ; « Nouveau lien » coupe l'ancien).
+ * Direction et secrétariat. Serveur : `routes/simulateurSalles.js`.
+ */
+import { useEffect, useState } from 'react';
+import { authHeaders } from '../lib/api.js';
+import { EnteteCarte, Encadre } from './ui.jsx';
+import { demander } from '../lib/dialogue.jsx';
+import SimulateurSalles from './SimulateurSalles.jsx';
+
+const api = (url, o = {}) => fetch(`/api/simulateur-salles${url}`, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j; });
+const enBase64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error('Fichier illisible.')); r.readAsDataURL(f); });
+const fr = s => (s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString('fr-BE') : '');
+
+function Resume({ r }) {
+  if (!r) return null;
+  return (
+    <span className="text-second text-slate-500">
+      {r.semaines} semaines, {r.salles} salles de cours, {r.heures?.toLocaleString('fr-BE')} h ; effectif connu pour {(r.heuresIIP + r.heuresHelb).toLocaleString('fr-BE')} h
+      (IIP {r.heuresIIP?.toLocaleString('fr-BE')} h{r.helb ? `, HELB ${r.heuresHelb?.toLocaleString('fr-BE')} h` : ', sans le fichier de la HELB'}) ; {r.dispenses} dispenses de cours retirées à l’IIP.
+    </span>);
+}
+
+export default function SallesCampus() {
+  const [liste, setListe] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  const [nom, setNom] = useState('');
+  const [fExport, setFExport] = useState(null), [fHelb, setFHelb] = useState(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [ouverte, setOuverte] = useState(null);       // { id, nom, donnees }
+  const [lien, setLien] = useState(null);             // { id, url } : ne s'affiche qu'à sa création
+
+  const charger = () => api('').then(setListe).catch(e => setErreur(e.message));
+  useEffect(() => { charger(); }, []);
+
+  const importer = async e => {
+    e.preventDefault(); setErreur(null); setEnvoi(true);
+    try {
+      const corps = { nom, export: await enBase64(fExport), helb: fHelb ? await enBase64(fHelb) : null };
+      const r = await api('/import', { method: 'POST', body: JSON.stringify(corps) });
+      setNom(''); setFExport(null); setFHelb(null); e.target.reset();
+      await charger(); ouvrir(r.id);
+    } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
+  };
+  const ouvrir = id => api(`/${id}`).then(d => setOuverte({ id, ...d })).catch(e => setErreur(e.message));
+  const creerLien = async s => {
+    if (s.lien && !(await demander(`Créer un nouveau lien pour « ${s.nom} » ? L’ancien cessera de fonctionner pour tous ceux qui l’ont reçu.`))) return;
+    api(`/${s.id}/lien`, { method: 'POST' }).then(r => { setLien({ id: s.id, url: r.url }); charger(); }).catch(e => setErreur(e.message));
+  };
+  const couperLien = async s => {
+    if (!(await demander(`Couper le lien de « ${s.nom} » ? Personne ne pourra plus ouvrir la simulation par ce lien.`))) return;
+    api(`/${s.id}/lien`, { method: 'DELETE' }).then(() => { setLien(null); charger(); }).catch(e => setErreur(e.message));
+  };
+  const retirer = async s => {
+    if (!(await demander(`Retirer la simulation « ${s.nom} » ? Son lien cessera aussi de fonctionner.`))) return;
+    api(`/${s.id}`, { method: 'DELETE' }).then(() => { if (ouverte?.id === s.id) setOuverte(null); charger(); }).catch(e => setErreur(e.message));
+  };
+  const copier = async url => { try { await navigator.clipboard.writeText(url); } catch { /* le lien reste affiché, à sélectionner */ } };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="titre-ecran">Les salles du campus</h1>
+        <p className="text-second text-slate-500 max-w-3xl">À partir de l’export Hyperplanning des locaux, Lucie montre, créneau par créneau, quel cours occupe chaque salle et comment elle est remplie,
+          et propose une meilleure répartition. Les collègues de la HELB l’ouvrent par un lien secret, sans compte. Rien n’est écrit dans Hyperplanning.</p>
+      </div>
+      {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+
+      <form className="carte" onSubmit={importer}>
+        <EnteteCarte titre="Nouvelle simulation" />
+        <div className="px-4 py-3 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+          <label className="text-sm flex flex-col gap-1"><span className="text-slate-500">Nom</span>
+            <input id="salles-nom" className="controle" value={nom} onChange={e => setNom(e.target.value)} placeholder="Erasme, Q1 2026-2027" required maxLength={80} /></label>
+          <label className="text-sm flex flex-col gap-1"><span className="text-slate-500">Export Hyperplanning des locaux (.xlsx)</span>
+            <input id="salles-export" type="file" accept=".xlsx" required onChange={e => setFExport(e.target.files?.[0] || null)} /></label>
+          <label className="text-sm flex flex-col gap-1"><span className="text-slate-500">Inscrits par UE de la HELB (.xlsx, facultatif)</span>
+            <input id="salles-helb" type="file" accept=".xlsx" onChange={e => setFHelb(e.target.files?.[0] || null)} /></label>
+        </div>
+        <div className="px-4 pb-3 flex flex-wrap items-center gap-3">
+          <button type="submit" className="bouton bouton-fort" disabled={envoi || !fExport || !nom.trim()}>{envoi ? 'Lucie compose la simulation…' : 'Composer la simulation'}</button>
+          <span className="text-second text-slate-500">Les effectifs de l’IIP viennent de Lucie (année active), dispensés retirés. Sans le fichier de la HELB, ses cours n’ont pas d’effectif.</span>
+        </div>
+      </form>
+
+      <div className="carte">
+        <EnteteCarte titre="Les simulations" />
+        {!liste ? <p className="px-4 py-3 text-sm text-slate-500">Chargement…</p>
+          : !liste.length ? <p className="px-4 py-3 text-sm text-slate-500">Aucune simulation encore. Déposez l’export Hyperplanning ci-dessus pour en composer une.</p>
+          : liste.map(s => (
+            <div key={s.id} className="ligne-maison px-4 py-3 space-y-2">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <b className="text-sm">{s.nom}</b>
+                <span className="text-second text-slate-500">composée le {fr(s.cree_le)} par {s.cree_par}</span>
+              </div>
+              <Resume r={s.resume} />
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" className="bouton bouton-fort" onClick={() => ouvrir(s.id)}>Ouvrir</button>
+                <button type="button" className="bouton" onClick={() => creerLien(s)}>{s.lien ? 'Nouveau lien pour la HELB' : 'Créer un lien pour la HELB'}</button>
+                {s.lien && <button type="button" className="bouton" onClick={() => couperLien(s)}>Couper le lien</button>}
+                <button type="button" className="bouton bouton-detruire" onClick={() => retirer(s)}>Retirer</button>
+                {s.lien && <span className="text-second text-slate-500">Lien actif depuis le {fr(s.lien.cree_le)} · ouvert {s.lien.acces} fois{s.lien.dernier_acces ? `, la dernière le ${fr(s.lien.dernier_acces)}` : ''}</span>}
+              </div>
+              {lien?.id === s.id && (
+                <Encadre etat="disponible" titre="Le lien à envoyer">
+                  <div className="flex flex-wrap items-center gap-2 mt-1">
+                    <input readOnly className="controle flex-1 min-w-0" value={lien.url} onFocus={e => e.target.select()} aria-label="Lien secret" />
+                    <button type="button" className="bouton" onClick={() => copier(lien.url)}>Copier</button>
+                  </div>
+                  <p className="mt-1">Il ne s’affiche qu’une fois. Quiconque a ce lien voit la simulation (cours, salles, effectifs ; aucune donnée personnelle). « Nouveau lien » ou « Couper le lien » l’arrête.</p>
+                </Encadre>)}
+            </div>))}
+      </div>
+
+      {ouverte && (
+        <div className="space-y-3">
+          <h2 className="titre-carte">{ouverte.nom}</h2>
+          <SimulateurSalles key={ouverte.id} donnees={ouverte.donnees} />
+        </div>)}
+    </div>
+  );
+}
