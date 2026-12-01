@@ -124,7 +124,10 @@ export function eidToProf(data) {
      middleware belge (identité ou bloc « card »). Absents, rien n'est proposé. */
   const carte = data?.card || {};
   const numCarte = id.cardNumber || id.card_number || carte.cardNumber || carte.number || data?.cardNumber;
-  if (numCarte) out.carte_numero = String(numCarte).trim();
+  /* LE NUMÉRO NATIONAL N'EST PAS LE NUMÉRO DE LA CARTE (3.5.854 : 115 cartes sur 119 portaient le registre national). Un numéro de
+     carte eID a 12 chiffres ; 11 chiffres, ou les chiffres du numéro national, sont refusés. Une carte d'étranger (lettres) passe. */
+  const chiffres = String(numCarte || '').replace(/\D/g, ''), rnChiffres = String(id.nationalNumber || '').replace(/\D/g, '');
+  if (numCarte && chiffres.length !== 11 && chiffres !== rnChiffres) out.carte_numero = String(numCarte).trim();
   const fin = eidDateToISO(id.validityDateEnd || id.validityEndDate || id.validity_end_date || id.cardValidityDateEnd
     || carte.validityDateEnd || carte.validityEndDate || carte.validity_end_date);
   if (fin) out.carte_fin = fin;

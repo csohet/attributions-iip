@@ -30,7 +30,7 @@ const CHAMPS = [
   { k: 'date_naissance', l: 'Date de naissance', type: 'date' },
   { k: 'lieu_naissance', l: 'Lieu de naissance', aide: "Figure sur les attestations de réussite" },
   { k: 'nationalite', l: 'Nationalité', type: 'pays', aide: "Exigée par l'annexe 2 (Office des Étrangers) — le pays" },
-  { k: 'num_national', l: 'Numéro national', aide: "Sert au rapprochement des dossiers" },
+  // Le numéro national est dans le bloc « Carte d'identité » (3.5.854), avec le numéro de la carte et sa validité.
   /* LE DIPLÔME, en deux listes fermées (6 octobre 2026) : ce qui a ouvert
      l'inscription, et le plus haut niveau atteint. Les listes viennent du
      serveur (lib/profilEtudiant.js). */
@@ -99,7 +99,8 @@ function CarteEtCompte({ val, modifs, poser, peut }) {
     const r = await eidReadAll();
     if (!r.ok) { setLecture(r.code === 'UNREACHABLE' ? 'Le lecteur de carte ne répond pas : l’application eID Reader est-elle lancée et la carte insérée ?' : (r.message || 'Lecture impossible.')); return; }
     const m = eidToProf(r.data);
-    if (!m.carte_numero && !m.carte_fin) { setLecture('Le lecteur n’a rendu ni le numéro ni la fin de validité de la carte : encodez-les à la main.'); return; }
+    if (!m.carte_numero && !m.carte_fin && !m.niss) { setLecture('Le lecteur n’a rendu ni le numéro national, ni le numéro de la carte, ni sa fin de validité : encodez-les à la main.'); return; }
+    if (m.niss && m.niss !== val('num_national')) poser('num_national', m.niss);
     if (m.carte_numero) poser('carte_identite_numero', m.carte_numero);
     if (m.carte_fin) poser('carte_identite_fin', m.carte_fin);
     setLecture('Repris de la carte : vérifiez, puis enregistrez.');
@@ -113,8 +114,14 @@ function CarteEtCompte({ val, modifs, poser, peut }) {
           {peut && <button type="button" className="bouton" onClick={lireCarte}><IconId size={15} /> Lire la carte eID</button>}
         </EnteteCarte>
         <div className="p-3 grid grid-cols-2 gap-3">
-          {champ('carte_identite_numero', 'Numéro de carte')}
+          {/* TOUT CE QUE PORTE LA CARTE, À UN SEUL ENDROIT (3.5.854, Charles : « tu fonds carte ID et registre national »). Le numéro
+              national (11 chiffres, AA.MM.JJ-XXX.CC) n'est pas le numéro de la carte (12 chiffres, XXX-XXXXXXX-XX). */}
+          <div className="col-span-2">{champ('num_national', 'Numéro de registre national')}</div>
+          {champ('carte_identite_numero', 'Numéro de carte (12 chiffres)')}
           {champ('carte_identite_fin', 'Fin de validité', { type: 'date' })}
+          {(() => { const d = String(val('carte_identite_numero') || '').replace(/\D/g, ''), rn = String(val('num_national') || '').replace(/\D/g, '');
+            return d && (d.length === 11 || d === rn)
+              ? <p className="col-span-2 text-mention" style={{ color: 'var(--c-attente)' }}>Ce « numéro de carte » est un numéro national (11 chiffres) : relisez la carte ou effacez-le.</p> : null; })()}
           {lecture && lecture !== '…' && <p className="col-span-2 text-mention text-slate-500">{lecture}</p>}
         </div>
       </section>
