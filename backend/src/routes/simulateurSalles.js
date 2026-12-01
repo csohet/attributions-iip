@@ -54,7 +54,7 @@ r.post('/import', ...gerer, async (req, res) => {
     const id = db.prepare(`INSERT INTO salles_simulation (nom, annee_scolaire, resume, donnees, cree_par, fichier_export, fichier_helb, moteur, compose_le)
       VALUES (?,?,?,?,?,?,?,?,datetime('now'))`).run(nom, annee, JSON.stringify(resume), JSON.stringify(donnees), qui(req), exportBuf, helbBuf || null, MOTEUR).lastInsertRowid;
     res.json({ ok: true, id, resume });
-  } catch (e) { res.status(400).json({ error: `Le fichier ne se lit pas : ${e.message}` }); }
+  } catch (e) { res.status(400).json({ error: `${e.quoi || 'Le fichier'} ne se lit pas : ${e.message}` }); }
 });
 
 r.get('/:id', ...gerer, async (req, res) => {

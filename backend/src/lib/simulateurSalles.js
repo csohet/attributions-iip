@@ -108,6 +108,7 @@ export async function lireExport(buf) {
   const ent = {};
   ws.getRow(1).eachCell((c, i) => { const t = texte(c.value).trim(); for (const [k, re] of Object.entries(COLS)) if (re.test(t)) ent[k] = i; });
   const manque = ['periode', 'jour', 'h1', 'h2', 'mat', 'dip', 'sal'].filter(k => !ent[k]);
+  if (manque.length && ws.rowCount && wb.worksheets.some(f => /donn/i.test(f.name))) throw new Error('ce fichier ressemble à celui des inscrits de la HELB : déposez-le dans le dernier champ, et l’export des locaux dans celui-ci');
   if (manque.length) throw new Error(`colonnes absentes : ${manque.join(', ')} (export « Locaux » d’Hyperplanning attendu : PERIODE, JOUR, HDEBUT, HFIN, LIBELLE_MAT, NOM_DIP, NOM_SAL)`);
   const rows = [];
   ws.eachRow((r, i) => {
@@ -209,17 +210,31 @@ function effectifIIP(o, E) {
 export async function lireHelb(buf) {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buf);
-  const ws = wb.worksheets.find(w => /donn/i.test(w.name)) || wb.worksheets[wb.worksheets.length - 1];
-  const ent = {};
-  ws.getRow(1).eachCell((c, i) => {
-    const t = texte(c.value).trim();
-    if (/^Code Seq/i.test(t)) ent.sf = i; else if (/^Code cours/i.test(t)) ent.code = i; else if (/^Libell. de cours/i.test(t)) ent.lib = i;
-    else if (/^Nb Total sans D et R/i.test(t)) ent.n = i; else if (/^Nb Total$/i.test(t)) ent.n2 = i; else if (/^Organisation/i.test(t)) ent.q = i;
-  });
-  if (!ent.sf || !ent.code || !ent.lib || !(ent.n || ent.n2)) throw new Error('colonnes absentes : « Code Seq. Form. », « Code cours », « Libellé de cours » et « Nb Total » attendues');
+  // L'EN-TÊTE SE CHERCHE (3.5.887) : dans chaque feuille, sur les dix premières lignes, sans tenir compte des accents ni de la casse.
+  const n0 = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  let ws = null, ligne = 0, ent = {}, vu = [];
+  for (const f of wb.worksheets) {
+    for (let r = 1; r <= Math.min(10, f.rowCount) && !ws; r++) {
+      const e = {}, noms = [];
+      f.getRow(r).eachCell((c, i) => {
+        const t = n0(texte(c.value)); if (t) noms.push(texte(c.value).trim());
+        if (/^code seq/.test(t)) e.sf = i; else if (/^code cours/.test(t)) e.code = i; else if (/^libelle de cours/.test(t)) e.lib = i;
+        else if (/^nb total sans d et r/.test(t)) e.n = i; else if (/^nb total$/.test(t)) e.n2 = i; else if (/^organisation/.test(t)) e.q = i;
+      });
+      if (noms.length > vu.length) vu = noms;
+      if (e.sf && e.code && e.lib && (e.n || e.n2)) { ws = f; ligne = r; ent = e; }
+    }
+    if (ws) break;
+  }
+  if (!ws) {
+    const locaux = vu.some(t => /^(PERIODE|NOM_SAL|LIBELLE_MAT)$/i.test(t));
+    throw new Error(locaux
+      ? 'ce fichier est l’export des locaux d’Hyperplanning ; ici, il faut le fichier des inscrits par UE de la HELB (« Nombre étudiants par UE »)'
+      : `colonnes « Code Seq. Form. », « Code cours », « Libellé de cours » et « Nb Total » introuvables (colonnes lues : ${vu.slice(0, 8).join(', ') || 'aucune'})`);
+  }
   const out = [];
   ws.eachRow((r, i) => {
-    if (i === 1) return;
+    if (i <= ligne) return;
     const v = k => texte(r.getCell(ent[k]).value);
     const n = Number(ent.n ? v('n') : v('n2'));
     if (!v('code')) return;
@@ -331,10 +346,11 @@ export function formation(dip, helb) {
 const BLOCS = [[480, 600], [615, 735], [795, 915], [930, 1050], [1065, 1185]];
 
 export async function composerSimulation({ exportBuf, helbBuf, annee }) {
-  const rows = await lireExport(exportBuf);
+  const quoi = (q, f) => f().catch(e => { e.quoi = q; throw e; });
+  const rows = await quoi('L’export Hyperplanning', () => lireExport(exportBuf));
   const { occ, semaines, lundis } = occurrences(rows);
   if (!occ.length) throw new Error('aucune réservation lisible dans l’export');
-  const H = helbBuf ? await lireHelb(helbBuf) : null;
+  const H = helbBuf ? await quoi('Le fichier des inscrits de la HELB', () => lireHelb(helbBuf)) : null;
   const cap = capacites();
   const E = effectifsIIP(annee);
   const helb = effectifsHelb(occ, H, E);
