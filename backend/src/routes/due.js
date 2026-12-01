@@ -1345,7 +1345,7 @@ export function documentDUE(ueNum, annee) {
            dessous (Charles, 8 octobre 2026) : seul l'état de la pièce reste. -->
       <div class="reperes">
         <span class="etat ${statut === 'validee' ? 'ok' : 'brouillon'}">${statut === 'validee'
-    ? `Validée par la direction le ${esc(valide_le || '')}` : 'En préparation — non validée'}</span></div>
+    ? 'Validée' : 'En préparation — non validée'}</span></div>
     </div>
 
     <div class="ident">${ident}</div>
