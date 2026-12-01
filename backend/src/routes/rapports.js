@@ -3427,10 +3427,12 @@ r.post('/mise-en-page', authRequired, (req, res) => {
      sort chaque paquet sur sa feuille, sous son titre — un seul PDF, qu'on
      distribue groupe par groupe. Sans `pages`, rien ne change. */
   const pages = Array.isArray(b.pages) && b.pages.length
-    ? b.pages.slice(0, 200).map(pg => ({ titre: String(pg?.titre || '').slice(0, 200),
-        lignes: Array.isArray(pg?.lignes) ? pg.lignes.slice(0, 5000) : [] }))
+    ? b.pages.slice(0, 200).map(pg => ({ titre: String(pg?.titre || '').slice(0, 200), sous: pg?.sous ? String(pg.sous).slice(0, 300) : '',
+        lignes: Array.isArray(pg?.lignes) ? pg.lignes.slice(0, 5000) : [],
+        // LES DISPENSÉS DE CE COURS, À PART (3.5.846) : une seconde partie, et le total « n étudiants + m dispensés ».
+        dispenses: Array.isArray(pg?.dispenses) ? pg.dispenses.slice(0, 5000) : null }))
     : null;
-  const lignes = pages ? pages.flatMap(pg => pg.lignes).slice(0, 5000)
+  const lignes = pages ? pages.flatMap(pg => [...pg.lignes, ...(pg.dispenses || [])]).slice(0, 5000)
     : (Array.isArray(b.lignes) ? b.lignes.slice(0, 5000) : []);
   if (!colonnes.length) return res.status(400).json({ error: 'Aucune colonne à mettre en page.' });
 
@@ -3543,8 +3545,11 @@ r.post('/mise-en-page', authRequired, (req, res) => {
   };
   const corps = pages
     ? pages.map((pg, i) => `<div class="page-groupe"${i ? ' style="break-before:page;page-break-before:always"' : ''}>
-        <div class="titre-groupe" style="font-size:11pt;font-weight:700;color:#1B2B4B;margin:0 0 2.5mm;border-left:1.2mm solid #C9A84C;padding-left:2.5mm">${esc(pg.titre)} <span style="font-weight:400;font-size:9pt;color:#64748b">— ${pg.lignes.length} ligne(s)</span></div>
-        ${tableau(pg.lignes)}</div>`).join('')
+        <div class="titre-groupe" style="font-size:11pt;font-weight:700;color:#1B2B4B;margin:0 0 ${pg.sous ? '1mm' : '2.5mm'};border-left:1.2mm solid #C9A84C;padding-left:2.5mm">${esc(pg.titre)} <span style="font-weight:400;font-size:9pt;color:#64748b">— ${pg.dispenses ? `${pg.lignes.length} étudiant(s)` : `${pg.lignes.length} ligne(s)`}</span></div>
+        ${pg.sous ? `<div style="font-size:9pt;color:#475569;margin:0 0 2.5mm;padding-left:3.7mm">${esc(pg.sous)}</div>` : ''}
+        ${tableau(pg.lignes)}
+        ${pg.dispenses && pg.dispenses.length ? `<div style="font-size:10pt;font-weight:700;color:#1B2B4B;margin:5mm 0 2mm">Dispensés de ce cours — ${pg.dispenses.length}</div>${tableau(pg.dispenses)}` : ''}
+        ${pg.dispenses ? `<div style="font-size:10pt;font-weight:700;color:#1B2B4B;margin:4mm 0 0">Total : ${pg.lignes.length} étudiant(s) + ${pg.dispenses.length} dispensé(s)</div>` : ''}</div>`).join('')
     : tableau(lignes);
 
   res.json({

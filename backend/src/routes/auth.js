@@ -2,7 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import db from '../db/index.js';
-import { signToken, authRequired, roleRequired, peutValiderAttributions, signPreviewToken,
+import { signToken, authRequired, roleRequired, getUserSections, peutValiderAttributions, signPreviewToken,
          signPendingToken, verifyPendingToken } from '../middleware/auth.js';
 import { dechiffrer } from '../lib/secret-box.js';
 import { prenomDuCompte } from '../lib/nom.js';
@@ -428,7 +428,9 @@ r.get('/me', authRequired, (req, res) => {
   // calculé à la connexion gardait « Bonjour, veronique.moiny ! » pendant les
   // trente jours du jeton.
   res.json({ user: frais
-    ? { ...req.user, ...frais, nom: frais.nom_complet || req.user.nom, prenom: prenomDuCompte({ ...frais, email: frais.email || req.user.email }) || null }
+    ? { ...req.user, ...frais, nom: frais.nom_complet || req.user.nom, prenom: prenomDuCompte({ ...frais, email: frais.email || req.user.email }) || null,
+        // SES SECTIONS (3.5.846) : null = toutes. Les écrans ouvrent sur la première, jamais sur une section hors périmètre.
+        sections: (() => { try { return getUserSections({ ...req.user, ...frais }); } catch { return null; } })() }
     : req.user });
 });
 

@@ -380,6 +380,7 @@ const ENTITES = {
         if (filtres.ordre_ects) l = [...l].sort((a, b) => (filtres.ordre_ects === 'asc' ? 1 : -1) * ((Number(a.ects_pae) || 0) - (Number(b.ects_pae) || 0))
           || String(a.nom || '').localeCompare(String(b.nom || ''), 'fr'));
         l.groupesDispo = dispo;
+        l.coursInfo = d.cours || null;   // le cours de la liste : code, nom, professeurs (3.5.846)
         return l;
       });
     },
@@ -550,8 +551,18 @@ async function excelParCours(lots, cols, nom) {
   }
   XLSX.writeFile(wb, `${nom}_par_cours.xlsx`);
 }
-const pagesParCours = (lots, cols) => lots.map(({ cours, rows }) => ({ titre: `${cours.cours_code} — ${cours.cours_nom || ''}`,
-  lignes: rows.map(r => cols.map(c => { const v = r[c.key]; return v == null ? '' : v; })) }));
+/* UNE PAGE PAR COURS (3.5.846, Charles : « au-dessus de la liste, ni le cours, ni le code, ni le prof ; les dispensés de CE cours
+   dans une autre partie ; le total : n étudiants + m dispensés »). */
+const enLigne = (r, cols) => cols.map(c => { const v = r[c.key]; return v == null ? '' : v; });
+const pagesParCours = (lots, cols) => lots.map(({ cours, rows }) => {
+  const info = rows.coursInfo || {};
+  const c = { ...info, ...cours };
+  const profs = info.professeurs || [];
+  return { titre: `${c.cours_code} — ${c.cours_nom || ''}`,
+    sous: [c.ue_num ? `UE ${c.ue_num}` : null, profs.length ? `${profs.length > 1 ? 'Professeurs' : 'Professeur'} : ${profs.join(', ')}` : null].filter(Boolean).join(' · '),
+    lignes: rows.filter(r => !r.dispense).map(r => enLigne(r, cols)),
+    dispenses: rows.filter(r => r.dispense).map(r => enLigne(r, cols)) };
+});
 
 /** UNE PAGE PAR GROUPE : un étudiant de deux groupes paraît sur les deux feuilles. */
 function pagesParGroupe(rows, cols) {
@@ -1989,7 +2000,10 @@ ${methodologie}
                 try {
                   if (parCours) { const lots = await listesParCours(def, annee, filtres, coursList);
                     await imprimerListe(sortie.rows, colsVisibles, def.label, annee, def.aide || null, pagesParCours(lots, colsVisibles)); return; }
-                  await imprimerListe(sortie.rows, sortie.cols, def.label, annee, def.aide || null, parGroupe);
+                  // La liste d'UN cours : son en-tête et ses dispensés à part (3.5.846).
+                  const unCours = entite === 'etudiants' && filtres.cours_code && !parGroupe && rows.coursInfo;
+                  await imprimerListe(sortie.rows, sortie.cols, def.label, annee, def.aide || null,
+                    unCours ? pagesParCours([{ cours: rows.coursInfo, rows: Object.assign([...sortie.rows], { coursInfo: rows.coursInfo }) }], sortie.cols) : parGroupe);
                 } catch (e) { setError(e.message); }
               }}
               disabled={rows.length === 0}
@@ -2004,7 +2018,9 @@ ${methodologie}
                 try {
                   const html = parCours
                     ? await mettreEnPage(sortie.rows, colsVisibles, def.label, annee, def.aide || null, pagesParCours(await listesParCours(def, annee, filtres, coursList), colsVisibles))
-                    : await mettreEnPage(sortie.rows, sortie.cols, def.label, annee, def.aide || null, parGroupe);
+                    : await mettreEnPage(sortie.rows, sortie.cols, def.label, annee, def.aide || null,
+                      entite === 'etudiants' && filtres.cours_code && !parGroupe && rows.coursInfo
+                        ? pagesParCours([{ cours: rows.coursInfo, rows: Object.assign([...sortie.rows], { coursInfo: rows.coursInfo }) }], sortie.cols) : parGroupe);
                   setEnvoi([{ html, nom_fichier: `${nomFichier}.pdf` }]);
                 } catch (e) { setError(e.message); }
               }}

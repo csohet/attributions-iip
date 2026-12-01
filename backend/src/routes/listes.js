@@ -257,17 +257,18 @@ r.get('/etudiants', authRequired, (req, res) => {
     for (const x of lignes) {
       const d = disp.get(x.id);
       if (vas.has(x.id)) {
-        dispenses.push({ ...x, statut: `Dispensé — ${d.ue} (${noteVA})`, resultat: '', points: null });
+        dispenses.push({ ...x, statut: `Dispensé — ${d.ue} (${noteVA})`, resultat: '', points: null, dispense: true });
       } else if (dispCours.has(x.id)) {
-        dispenses.push({ ...x, statut: `Dispensé du cours — ${dispCours.get(x.id)}`, resultat: '', points: null });
+        dispenses.push({ ...x, statut: `Dispensé du cours — ${dispCours.get(x.id)}`, resultat: '', points: null, dispense: true });
       } else if (reussies.has(x.id)) {
         const r0 = reussies.get(x.id);
         dispenses.push({ ...x,
           statut: `Déjà réussie en ${r0.annee_scolaire}${r0.points != null ? ` (${r0.points}/20)` : ''} — inscription à revoir`,
           resultat: '', points: null });
       } else {
-        // Une dispense partielle d'autres cours (VAP, report de note) se dit, sans retirer l'étudiant.
-        const autres = d && !d.ue ? [...d.cours].filter(([c]) => c !== cours_code) : [];
+        /* Une dispense partielle d'autres cours se dit sur la liste de l'UNITÉ ; sur la liste d'UN cours, elle ne dit rien de ce
+           cours et prêtait à confusion (3.5.846, Charles : « dispensé de 335.2, mais je sors la liste d'un autre cours »). */
+        const autres = !cours_code && d && !d.ue ? [...d.cours] : [];
         nonDisp.push(autres.length ? { ...x, statut: `Inscrit — dispensé de ${autres.map(([c, l]) => `${c} (${l})`).join(', ')}` } : x);
       }
     }
@@ -281,13 +282,22 @@ r.get('/etudiants', authRequired, (req, res) => {
       const x = enrichir({ ...e, resultat: null, points: null });
       if (!garder(x)) continue;
       dejaListes.add(eid);
-      dispenses.push({ ...x, statut: `Dispensé — ${disp.get(eid)?.ue || 'VA'} (${noteVA}) — sans inscription` });
+      dispenses.push({ ...x, statut: `Dispensé — ${disp.get(eid)?.ue || 'VA'} (${noteVA}) — sans inscription`, dispense: true });
     }
     dispenses.sort((a, b) => (a.nom || '').localeCompare(b.nom || ''));
     lignes = [...nonDisp, ...dispenses];
   }
 
-  res.json({ annee, lignes });
+  /* LE COURS DE LA LISTE (3.5.846) : son code, son nom et ses professeurs, pour l'en-tête de la feuille. */
+  let cours = null;
+  if (cours_code) {
+    const c = db.prepare('SELECT cours_code, cours_nom, ue_num FROM cours WHERE cours_code = ? AND annee_scolaire = ? LIMIT 1').get(cours_code, annee);
+    const profs = db.prepare(`SELECT DISTINCT p.nom, p.prenom FROM attribution a JOIN professeur p ON p.id = a.professeur_id
+      WHERE a.annee_scolaire = ? AND a.code_cours = ? AND COALESCE(a.en_conge, 0) = 0 ORDER BY p.nom`).all(annee, cours_code)
+      .map(p => `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim());
+    cours = { cours_code, cours_nom: c?.cours_nom || '', ue_num: c?.ue_num ?? (ueNum || null), professeurs: profs };
+  }
+  res.json({ annee, lignes, cours });
 });
 
 r.get('/professeurs', authRequired, soiSeul({ ensemble: true }), (req, res) => {
