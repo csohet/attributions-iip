@@ -1,5 +1,5 @@
 // (CS)
-import { sansNonAdmis, nonAdmisDe } from '../lib/nonAdmis.js';
+import { sansNonAdmis, nonAdmisDe, nonAdmisDeLEtudiant } from '../lib/nonAdmis.js';
 import { rangerGroupeUnique } from '../lib/groupeUnique.js';
 import { sectionsPlus, aLaSectionEnPlus, ajouterSection, retirerSection, listeSectionsPlus } from '../lib/sectionsEtudiant.js';
 import { importerGroupesHoraire, numerosDeLUE } from '../lib/groupesHoraire.js';
@@ -1440,6 +1440,8 @@ r.get('/frises', authRequired, (req, res) => {
       GROUP BY etudiant_id, ue_num HAVING COUNT(DISTINCT annee_scolaire) >= 2`).all().map(x => `${x.etudiant_id}|${x.ue_num}`));
   const decisionsAnnee = new Map(db.prepare(`SELECT etudiant_id, ue_num, resultat FROM etudiant_inscription
       WHERE annee_scolaire = ? AND resultat IN ('ajourne', 'refuse')`).all(annee).map(x => [`${x.etudiant_id}|${x.ue_num}`, x.resultat]));
+  const nonAdmisAnnee = new Set(db.prepare(`SELECT etudiant_id, ue_num FROM inscription_non_admise WHERE annee_scolaire = ? AND retire_le IS NULL`)
+    .all(annee).map(x => `${x.etudiant_id}|${x.ue_num}`));
   const graphes = {};
   const graphe = sec => {
     if (graphes[sec] !== undefined) return graphes[sec];
@@ -1479,6 +1481,7 @@ r.get('/frises', authRequired, (req, res) => {
       const dec = decisionsAnnee.get(`${e.id}|${u}`);
       if (dec === 'ajourne') return 'a';
       if (dec === 'refuse') return 'z';
+      if (inscrites.has(u) && nonAdmisAnnee.has(`${e.id}|${u}`)) return 'k';
       if (inscrites.has(u)) return 'i';
       if (st === 'en_attente') return 'a';
       if (st === 'accessible' || st === 'sous_reserve') return 'o';
@@ -1500,6 +1503,7 @@ r.get('/frises', authRequired, (req, res) => {
         const st = faits.etats.get(u)?.statut || 'bloquee';
         if (st === 'acquise') return faveurs.has(`${e.id}|${u}|${reussiesAn.get(`${e.id}|${u}`)}`) ? 'f' : 'r';
         if (echecDouble.has(`${e.id}|${u}`)) return 'x';
+        if (inscrites.has(u) && nonAdmisAnnee.has(`${e.id}|${u}`)) return 'k';
         if (inscrites.has(u)) return 'i';
         if (st === 'en_attente') return 'a';
         if (st === 'accessible' || st === 'sous_reserve') return 'o';
@@ -1616,6 +1620,15 @@ r.post('/repartition', authRequired, roleRequired(...PEUT_INSTRUIRE), (req, res)
  * Le croisement attributions × PAE : les colonnes viennent des attributions
  * (organisation, lettre de groupe, professeurs), les lignes du PAE. Trois
  * routes : les UE d'une section, le détail d'une UE, l'écriture en bloc. */
+/* INSCRIT, NON ADMIS — la fiche (3.5.847) : les unités où l'étudiant reste inscrit sans accès. */
+r.get('/:id/non-admis', authRequired, (req, res) => {
+  const id = Number(req.params.id);
+  if (!id) return res.status(400).json({ error: 'étudiant requis' });
+  if (!etudiantPermis(req, res, id)) return;
+  res.json(nonAdmisDeLEtudiant(id).map(x => ({ ...x,
+    ue_nom: db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(x.ue_num, x.annee_scolaire)?.ue_nom || null })));
+});
+
 r.get('/repartition-cours', authRequired, (req, res) => {
   const section = String(req.query.section || '').trim();
   const annee = req.query.annee || anneeDeTravail(req);
@@ -5249,6 +5262,11 @@ r.get('/pae-grille', authRequired, (req, res) => {
         points: i.points ?? null };
     } else l.autres_ue++;
   }
+  // INSCRIT, NON ADMIS (3.5.847) : la case le dit.
+  for (const u of nums) for (const [eid, na] of nonAdmisDe(annee, u)) {
+    const l = parId.get(eid);
+    if (l?.cases[u]) l.cases[u].non_admis = { prerequis_ue: na.prerequis_ue, motif: na.motif };
+  }
   for (const v of va) {
     const l = parId.get(v.etudiant_id);
     if (l && nums.has(v.ue_num)) {
@@ -6650,6 +6668,7 @@ export function composerPAE(profId, annee, options = {}) {
   }
 
   const nomUe = db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1');
+  const nonAdmisCompo = new Map(nonAdmisDeLEtudiant(profId).filter(x => x.annee_scolaire === annee).map(x => [x.ue_num, x]));
   const pae = [];
   for (const ue of organisees) {
     const e = faits.etats.get(ue.ue_num);
@@ -6668,6 +6687,7 @@ export function composerPAE(profId, annee, options = {}) {
       va_complete: vaCompletes.has(ue.ue_num),
       deja_suivie: dejaSuivies.has(ue.ue_num),
       inscrite: dejaInscritesAnnee.has(ue.ue_num),
+      non_admis: nonAdmisCompo.get(ue.ue_num) || null,
       accessible: e.accessible,
       sous_reserve: e.sous_reserve,
       prereq_manquants: e.prereq_manquants,

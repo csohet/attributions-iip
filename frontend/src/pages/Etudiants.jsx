@@ -168,7 +168,8 @@ async function demanderMotifs(refus) {
 }
 
 const SENS_PUCE = { r: 'réussie', f: 'réussie par faveur', i: 'inscrite cette année',
-  a: 'ajournée — 2e session', z: 'refusée cette année — à reprendre', o: 'atteignable, non prise', n: 'pas encore atteignable', x: 'échouée deux fois' };
+  a: 'ajournée — 2e session', z: 'refusée cette année — à reprendre', o: 'atteignable, non prise', n: 'pas encore atteignable', x: 'échouée deux fois',
+  k: 'inscrite, non admis — prérequis non acquis' };
 function FriseParcours({ ues, codes, ects = null }) {
   if (!ues?.length || !codes) return null;
   const groupes = [];
@@ -2193,6 +2194,22 @@ function MenuParcourir({ portee, onPortee, sections, ues, annees }) {
   );
 }
 
+/* INSCRIT, NON ADMIS (3.5.847) : en tête de la fiche, les unités où l'étudiant reste inscrit sans accès aux cours ni aux examens. */
+function BandeauNonAdmis({ etudId }) {
+  const [l, setL] = useState([]);
+  useEffect(() => {
+    fetch(`/api/etudiants/${etudId}/non-admis`, { headers: authHeaders() }).then(r => (r.ok ? r.json() : [])).then(x => setL(Array.isArray(x) ? x : [])).catch(() => setL([]));
+  }, [etudId]);
+  if (!l.length) return null;
+  return (
+    <div className="bloc-etat px-3 py-2 mb-3 text-second" data-etat="indisponible">
+      <b>Inscrit, non admis</b> — reste inscrit, mais ne suit ni les cours ni les examens :{' '}
+      {l.map(x => `UE ${x.ue_num}${x.ue_nom ? ` ${x.ue_nom}` : ''} (${x.annee_scolaire}${x.prerequis_ue ? `, UE ${x.prerequis_ue} non acquise` : ''})`).join(' · ')}
+      {l[0].motif ? <span className="text-slate-500"> — {l[0].motif}</span> : null}
+    </div>
+  );
+}
+
 export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
                          portee, onPortee, sections, ues, annees, onModifie, ongletInitial = 'parcours' }) {
   const [annexe2, setAnnexe2] = useState(false);
@@ -2563,6 +2580,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
                   d'état du parcours y mène, et la fiche ne compose plus le PAE. */}
 
         <div className="corps-fenetre px-5 py-3">
+          <BandeauNonAdmis etudId={id} />
           {/* Inscriptions + résultats */}
           {onglet === 'va' && <Valorisations etudId={id} annee={annee} />}
 
