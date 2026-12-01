@@ -52,12 +52,38 @@ r.post('/import', ...gerer, async (req, res) => {
   catch (e) { return res.status(400).json({ error: e.message }); }
   if (!exportBuf) return res.status(400).json({ error: 'Déposez l’export Hyperplanning des locaux.' });
   const annee = req.body?.annee || anneeActive();
+  // UN FICHIER DE LA HELB REFUSÉ N'EMPÊCHE PAS D'ENREGISTRER (3.5.899, Charles : « je dois importer à chaque fois, ce n'est pas
+  // possible » — chaque essai échouait sur le fichier de la HELB, et rien n'était gardé, pas même l'export). La simulation se compose
+  // avec l'export seul, l'avertissement dit pourquoi, et le fichier de la HELB s'ajoute ensuite à la simulation (PUT /:id/helb).
   try {
-    const { resume, donnees } = await composerSimulation({ exportBuf, helbBuf, annee });
-    if (req.body?.simulation) return res.json({ simulation: true, resume });
+    let composee, avertissement = null;
+    try { composee = await composerSimulation({ exportBuf, helbBuf, annee }); }
+    catch (e) {
+      if (!helbBuf || !/HELB/.test(e.quoi || '')) throw e;
+      avertissement = `${e.quoi} ne se lit pas : ${e.message}. La simulation est enregistrée sans lui ; déposez le bon fichier sur la simulation (« Déposer le fichier de la HELB »).`;
+      helbBuf = null; composee = await composerSimulation({ exportBuf, helbBuf: null, annee });
+    }
+    const { resume, donnees } = composee;
+    if (req.body?.simulation) return res.json({ simulation: true, resume, avertissement });
     const id = db.prepare(`INSERT INTO salles_simulation (nom, annee_scolaire, resume, donnees, cree_par, fichier_export, fichier_helb, moteur, compose_le)
       VALUES (?,?,?,?,?,?,?,?,datetime('now'))`).run(nom, annee, JSON.stringify(resume), JSON.stringify(donnees), qui(req), exportBuf, helbBuf || null, MOTEUR).lastInsertRowid;
-    res.json({ ok: true, id, resume });
+    res.json({ ok: true, id, resume, avertissement });
+  } catch (e) { res.status(400).json({ error: `${e.quoi || 'Le fichier'} ne se lit pas : ${e.message}` }); }
+});
+
+/** Ajouter ou remplacer le fichier de la HELB d'une simulation gardée : l'export reste celui déposé. */
+r.put('/:id/helb', ...gerer, async (req, res) => {
+  const s = db.prepare('SELECT id, annee_scolaire, fichier_export FROM salles_simulation WHERE id = ?').get(Number(req.params.id));
+  if (!s) return res.status(404).json({ error: 'Simulation introuvable.' });
+  if (!s.fichier_export) return res.status(409).json({ error: 'Cette simulation a été composée avant que Lucie garde les fichiers : composez-en une nouvelle.' });
+  let helbBuf;
+  try { helbBuf = classeur(req.body?.helb, 'Le fichier des inscrits de la HELB'); } catch (e) { return res.status(400).json({ error: e.message }); }
+  if (!helbBuf) return res.status(400).json({ error: 'Choisissez le fichier des inscrits par UE de la HELB.' });
+  try {
+    const { resume, donnees } = await composerSimulation({ exportBuf: s.fichier_export, helbBuf, annee: s.annee_scolaire });
+    db.prepare(`UPDATE salles_simulation SET fichier_helb = ?, resume = ?, donnees = ?, moteur = ?, compose_le = datetime('now') WHERE id = ?`)
+      .run(helbBuf, JSON.stringify(resume), JSON.stringify(donnees), MOTEUR, s.id);
+    res.json({ ok: true, resume });
   } catch (e) { res.status(400).json({ error: `${e.quoi || 'Le fichier'} ne se lit pas : ${e.message}` }); }
 });
 

@@ -560,7 +560,9 @@ partager une salle, puis passe hebdomadaire qui ne quitte la salle stable que po
 proposition gloutonne d'avant est retirée. **Toute règle nouvelle du coût se dit dans `POIDS` et dans l'écran.**
 **Le code d'accès** (3.5.896, Charles : « pas super open ») : un lien de la HELB porte un code (`salles_lien.code_empreinte`, scrypt salé ;
 espaces, points, barres et tirets ignorés — « 01/09/1995 » = « 01 09 1995 ») ; la page le demande (en-tête `X-Code-Acces`, gardé le temps de
-l'onglet) ; 8 essais faux en 15 min par lien et par IP → 429. Le fichier des dossiers par cohorte déposé ici est nommé.
+l'onglet) ; 8 essais faux en 15 min par lien et par IP → 429. Le fichier des dossiers par cohorte déposé ici est nommé. **Un fichier de la HELB refusé
+n'empêche pas d'enregistrer** (3.5.899) : la simulation se garde avec l'export seul, avec l'avertissement ; le fichier s'ajoute ensuite
+(`PUT /:id/helb`, « Déposer le fichier de la HELB »).
 
 ## 2. Les règles de travail qui priment
 

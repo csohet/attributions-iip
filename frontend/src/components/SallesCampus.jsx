@@ -27,6 +27,7 @@ function Resume({ r }) {
 export default function SallesCampus() {
   const [liste, setListe] = useState(null);
   const [erreur, setErreur] = useState(null);
+  const [avis, setAvis] = useState(null);
   const [nom, setNom] = useState('');
   const [fExport, setFExport] = useState(null), [fHelb, setFHelb] = useState(null);
   const [envoi, setEnvoi] = useState(false);
@@ -38,12 +39,20 @@ export default function SallesCampus() {
   useEffect(() => { charger().then(l => { if (l?.length) ouvrir(l[0].id); }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const importer = async e => {
-    e.preventDefault(); setErreur(null); setEnvoi(true);
+    e.preventDefault(); setErreur(null); setAvis(null); setEnvoi(true);
     try {
       const corps = { nom, export: await enBase64(fExport), helb: fHelb ? await enBase64(fHelb) : null };
       const r = await api('/import', { method: 'POST', body: JSON.stringify(corps) });
       setNom(''); setFExport(null); setFHelb(null); e.target.reset();
+      if (r.avertissement) setAvis(r.avertissement);
       await charger(); ouvrir(r.id);
+    } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
+  };
+  const deposerHelb = async (s, f) => {
+    if (!f) return; setErreur(null); setAvis(null); setEnvoi(true);
+    try {
+      await api(`/${s.id}/helb`, { method: 'PUT', body: JSON.stringify({ helb: await enBase64(f) }) });
+      await charger(); if (ouverte?.id === s.id) ouvrir(s.id);
     } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
   };
   const ouvrir = id => api(`/${id}`).then(d => setOuverte({ id, ...d })).catch(e => setErreur(e.message));
@@ -72,6 +81,7 @@ export default function SallesCampus() {
           et propose une meilleure répartition. Les collègues de la HELB l’ouvrent par un lien secret, sans compte. Rien n’est écrit dans Hyperplanning.</p>
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+      {avis && <Encadre etat="surveiller">{avis}</Encadre>}
 
       <details className="carte" open={liste != null && !liste.length}>
         <summary className="px-4 py-3 cursor-pointer text-sm font-semibold" style={{ color: 'var(--c-principal)' }}>
@@ -107,6 +117,8 @@ export default function SallesCampus() {
                 <button type="button" className="bouton bouton-fort" onClick={() => ouvrir(s.id)}>Ouvrir</button>
                 <button type="button" className="bouton" onClick={() => creerLien(s)}>{s.lien ? 'Nouveau lien pour la HELB' : 'Créer un lien pour la HELB'}</button>
                 {s.lien && <button type="button" className="bouton" onClick={() => couperLien(s)}>Couper le lien</button>}
+                {s.garde ? <label className="bouton cursor-pointer">{s.resume?.helb ? 'Remplacer le fichier de la HELB' : 'Déposer le fichier de la HELB'}
+                  <input type="file" accept=".xlsx" className="hidden" disabled={envoi} onChange={e => { deposerHelb(s, e.target.files?.[0]); e.target.value = ''; }} /></label> : null}
                 <button type="button" className="bouton bouton-detruire" onClick={() => retirer(s)}>Retirer</button>
                 {s.lien && <span className="text-second text-slate-500">Lien actif{s.lien.code ? ', protégé par un code,' : ''} depuis le {fr(s.lien.cree_le)} · ouvert {s.lien.acces} fois{s.lien.dernier_acces ? `, la dernière le ${fr(s.lien.dernier_acces)}` : ''}</span>}
               </div>
