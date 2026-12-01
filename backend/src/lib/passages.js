@@ -70,8 +70,12 @@ export function choixDeGroupes(annee, ue, cours) {
   try {
     groupes = db.prepare(`SELECT groupe_code code, COUNT(DISTINCT etudiant_id) n FROM etudiant_cours_groupe
       WHERE annee_scolaire = ? AND ${cours ? 'cours_code = ?' : "cours_code IN (SELECT cours_code FROM cours WHERE ue_num = ? AND annee_scolaire = ?)"}
-        AND groupe_code IS NOT NULL AND groupe_code <> '' GROUP BY groupe_code ORDER BY groupe_code`)
-      .all(...(cours ? [annee, cours] : [annee, Number(ue), annee]));
+        AND groupe_code IS NOT NULL AND groupe_code <> ''
+        -- Le nombre d'un groupe = ses étudiants ENCORE INSCRITS à l'UE (3.5.844, UE 335 : la répartition gardait 5 étudiants retirés).
+        AND etudiant_id IN (SELECT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num = ?
+          AND COALESCE(statut, '') NOT IN ('abandon', 'desinscrit'))
+        GROUP BY groupe_code ORDER BY groupe_code`)
+      .all(...(cours ? [annee, cours] : [annee, Number(ue), annee]), annee, Number(ue));
   } catch { groupes = []; }
   let organisations = [];
   try {
