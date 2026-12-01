@@ -3482,8 +3482,17 @@ r.post('/mise-en-page', authRequired, (req, res) => {
     && !LIBELLE_IDENTIFIANT.test(c.label || ''));
 
   const aDesNombres = sommable.some(Boolean);
+  /* UN NUMÉRO DEVANT CHAQUE ÉTUDIANT, PAR DÉFAUT (3.5.848, Charles : « dans les listes d'étudiants, une numérotation devant :
+     1, 2… »). Une liste qui porte un nom de personne est numérotée ; `numeroter: false` s'en passe. La numérotation repart
+     à 1 dans chaque tableau (chaque groupe, chaque cours, les dispensés à part). */
+  const numeroter = b.numeroter !== false && colonnes.some(c => /^(nom|nom_complet|etudiant|nom_prenom)$/i.test(c.cle || '')
+    || (!c.cle && /^(nom|étudiant|etudiant)\b/i.test(c.label || '')));
   const tableau = (lignes) => {
-    const total = aDesNombres ? `<tfoot><tr class="repere">${colonnes.map((_, i) => {
+    let rang = 0;
+    const num = () => (numeroter ? `<td class="n" style="color:#64748b;width:7mm">${++rang}</td>` : '');
+    const thNum = numeroter ? '<th class="n" style="width:7mm">#</th>' : '';
+    const tdVide = numeroter ? '<td></td>' : '';
+    const total = aDesNombres ? `<tfoot><tr class="repere">${tdVide}${colonnes.map((_, i) => {
       if (i === 0) return `<td><b>Ensemble — ${lignes.length} ligne(s)</b></td>`;
       if (!sommable[i]) return numerique[i] ? '<td class="n">—</td>' : '<td></td>';
       const s2 = lignes.reduce((acc, l) => acc + (Number(Array.isArray(l) ? l[i] : 0) || 0), 0);
@@ -3501,7 +3510,7 @@ r.post('/mise-en-page', authRequired, (req, res) => {
     const groupable = lignes.length >= 4 && distinctes.size > 1
       && distinctes.size <= Math.max(2, Math.floor(lignes.length / 2));
 
-    const sousTotal = (lot, titre) => `<tr class="repere">${colonnes.map((_, i) => {
+    const sousTotal = (lot, titre) => `<tr class="repere">${tdVide}${colonnes.map((_, i) => {
       if (i === 0) return `<td>${esc(titre)}</td>`;
       if (!numerique[i]) return '<td></td>';
       const s2 = lot.reduce((a, l) => a + (Number(Array.isArray(l) ? l[i] : 0) || 0), 0);
@@ -3524,21 +3533,21 @@ r.post('/mise-en-page', authRequired, (req, res) => {
         const b = /\bB[AE]?\s*1\b/i.test(k) ? ' bloc1'
           : /\bBA\s*2\b/i.test(k) ? ' bloc2'
             : /\bBA\s*3\b/i.test(k) ? ' bloc3' : '';
-        corpsTable += `<tr class="groupe${b}"><td colspan="${colonnes.length}">${esc(k)}`
+        corpsTable += `<tr class="groupe${b}"><td colspan="${colonnes.length + (numeroter ? 1 : 0)}">${esc(k)}`
           + `<span class="fin"> — ${lot.length} ligne(s)</span></td></tr>`;
-        corpsTable += lot.map(l => `<tr>${cellules(l)}</tr>`).join('');
+        corpsTable += lot.map(l => `<tr>${num()}${cellules(l)}</tr>`).join('');
         if (aDesNombres && lot.length > 1) corpsTable += sousTotal(lot, `Sous-total ${k}`);
       }
     } else {
-      corpsTable = lignes.map(l => `<tr>${cellules(l)}</tr>`).join('');
+      corpsTable = lignes.map(l => `<tr>${num()}${cellules(l)}</tr>`).join('');
     }
 
     const corps = `
         <table>
-          <thead><tr>${colonnes.map((c, i) =>
+          <thead><tr>${thNum}${colonnes.map((c, i) =>
             `<th${numerique[i] ? ' class="n"' : ''}>${esc(c.label)}</th>`).join('')}</tr></thead>
           <tbody>${corpsTable
-            || `<tr><td colspan="${colonnes.length}" class="vide">Aucune donnée.</td></tr>`}</tbody>
+            || `<tr><td colspan="${colonnes.length + (numeroter ? 1 : 0)}" class="vide">Aucune donnée.</td></tr>`}</tbody>
           ${total}
         </table>`;
     return corps;
