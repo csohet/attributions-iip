@@ -7,7 +7,8 @@
  * Les données viennent de `lib/simulateurSalles.js` (serveur) ; le même écran sert Lucie et la page publique (`/salles/:jeton`).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Tableau, Th, Td, Tr, TuileEtat, PastilleEtat } from './ui.jsx';
+import { Tableau, Th, Td, Tr, PastilleEtat } from './ui.jsx';
+import { Coupe, Silhouette, Semaine, CarresCreneau, LEGENDE_PLAN, couleur } from './PlanSalles.jsx';
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const BLOCS = ['8 h', '10 h 15', '13 h 15', '15 h 30', '17 h 45'];
@@ -18,6 +19,8 @@ const bande = c => c == null ? 'Capacité inconnue (bâtiment R, auditoires R1)'
 const ORDRE = ['198 places et plus', '100 à 197 places', '50 à 99 places', 'Moins de 50 places', 'Capacité inconnue (bâtiment R, auditoires R1)'];
 const dateCourte = iso => { if (!iso) return ''; const [, m, d] = iso.split('-'); return `${+d}/${+m}`; };
 
+/** Les labos et salles de pratique paraissent sur le plan, pas dans le simulateur (3.5.880) : troisième valeur de la salle. */
+export const estSalleDeCours = x => x[2] !== 0;
 const besoin = (o, p) => (o.eff == null ? null : Math.round(o.eff * p));
 
 export function occupants(D, w, j, b) {
@@ -28,7 +31,9 @@ export function occupants(D, w, j, b) {
 
 export function mesure(D, place, p) {
   let etroit = 0, vide = 0, grandesLibres = 0, placesLibres = 0, prises = 0;
-  D.salles.forEach(([, c], i) => {
+  D.salles.forEach((x, i) => {
+    if (!estSalleDeCours(x)) return;
+    const c = x[1];
     const o = place.get(i);
     if (!o) { if (c != null) { placesLibres += c; if (c >= 100) grandesLibres++; } return; }
     prises++;
@@ -44,10 +49,11 @@ export function proposer(D, place, p, libSans) {
   const mobiles = [], fixes = new Map();
   place.forEach((o, i) => {
     const c = D.salles[i][1];
+    if (!estSalleDeCours(D.salles[i])) { fixes.set(i, o); return; }
     if (o.sans && libSans) return;
     if (o.eff == null || c == null) fixes.set(i, o); else mobiles.push(o);
   });
-  const libres = D.salles.map((_, i) => i).filter(i => D.salles[i][1] != null && !fixes.has(i));
+  const libres = D.salles.map((_, i) => i).filter(i => estSalleDeCours(D.salles[i]) && D.salles[i][1] != null && !fixes.has(i));
   mobiles.sort((a, b) => b.eff - a.eff);
   const res = new Map(fixes), pris = new Set();
   for (const o of mobiles) {
@@ -84,6 +90,7 @@ export default function SimulateurSalles({ donnees: D }) {
   const [p, setP] = useState(1), [libSans, setLibSans] = useState(false);
   const [place, setPlace] = useState(null), [choix, setChoix] = useState(null);
   const [global, setGlobal] = useState(null);
+  const [vue, setVue] = useState('coupe');
 
   const orig = useMemo(() => occupants(D, w, j, b), [D, w, j, b]);
   useEffect(() => { setPlace(null); setChoix(null); }, [w, j, b, libSans]);
@@ -94,6 +101,7 @@ export default function SimulateurSalles({ donnees: D }) {
   const m = mesure(D, courante, p), m0 = mesure(D, orig, p);
 
   const clic = i => {
+    if (!estSalleDeCours(D.salles[i])) return;   // un labo ne reçoit pas un cours théorique ici
     if (choix == null) { if (courante.get(i)) setChoix(i); return; }
     if (choix === i) { setChoix(null); return; }
     const n = new Map(courante); const a = n.get(choix), x = n.get(i);
@@ -113,7 +121,7 @@ export default function SimulateurSalles({ donnees: D }) {
     setGlobal({ tot, tens });
   };
 
-  const groupes = {}; D.salles.forEach(([, c], i) => { (groupes[bande(c)] ??= []).push(i); });
+  const groupes = {}; D.salles.forEach((x, i) => { if (estSalleDeCours(x)) (groupes[bande(x[1])] ??= []).push(i); });
   const avant = (v, v0) => (v0 !== v ? `au lieu de ${v0}` : undefined);
 
   return (
@@ -135,13 +143,9 @@ export default function SimulateurSalles({ donnees: D }) {
           Rendre les salles réservées sans cours</label>
       </div>
 
-      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
-        <TuileEtat valeur={`${m.prises} / ${D.salles.length}`} libelle="salles de cours prises" precision={avant(m.prises, m0.prises)} />
-        <TuileEtat etat={m.etroit ? 'corriger' : 'reussi'} valeur={m.etroit} libelle="groupes à l’étroit" precision={avant(m.etroit, m0.etroit)} />
-        <TuileEtat etat={m.vide ? 'surveiller' : 'reussi'} valeur={m.vide} libelle="salles remplies à moins de la moitié" precision={avant(m.vide, m0.vide)} />
-        <TuileEtat valeur={m.grandesLibres} libelle="auditoires de 100 places et plus libres" precision={avant(m.grandesLibres, m0.grandesLibres)} />
-        <TuileEtat valeur={fmt(m.placesLibres)} libelle="places libres (capacité connue)" precision={avant(fmt(m.placesLibres), fmt(m0.placesLibres))} />
-      </div>
+      <CarresCreneau D={D} place={courante} p={p} titre={`${JOURS[j]} ${BLOCS[b]}`} />
+      {place && <p className="text-second text-slate-600">Avec ces changements : {m.etroit} groupe{m.etroit > 1 ? 's' : ''} à l’étroit au lieu de {m0.etroit},
+        {' '}{m.vide} salle{m.vide > 1 ? 's' : ''} à moitié vide{m.vide > 1 ? 's' : ''} au lieu de {m0.vide}, {m.grandesLibres} auditoire{m.grandesLibres > 1 ? 's' : ''} de 100 places et plus libre{m.grandesLibres > 1 ? 's' : ''} au lieu de {m0.grandesLibres}.</p>}
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="bouton bouton-fort" onClick={() => { setPlace(proposer(D, orig, p, libSans)); setChoix(null); }}>Proposer une meilleure répartition</button>
@@ -149,7 +153,23 @@ export default function SimulateurSalles({ donnees: D }) {
         <span className="text-second text-slate-500">{choix == null ? 'Clique un cours pour le choisir.' : 'Clique la salle où le mettre : si elle est prise, les deux cours échangent.'}</span>
       </div>
 
-      {ORDRE.filter(g => groupes[g]).map(g => (
+      <div className="flex flex-wrap gap-x-5 border-b border-slate-200">
+        {[['coupe', 'La coupe des bâtiments'], ['silhouette', 'La silhouette'], ['semaine', 'La semaine'], ['liste', 'La liste des salles']].map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setVue(k)} className={vue === k ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
+      </div>
+      {vue !== 'semaine' && <div className="flex flex-wrap gap-x-4 gap-y-1 text-mention text-slate-500">
+        {LEGENDE_PLAN.map(([k, l]) => <span key={k} className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-[3px]" style={{ background: couleur(k) }} />{l}</span>)}
+        {vue !== 'liste' && <span>Hachuré ou pointillé : capacité inconnue (labos, bâtiment R).</span>}</div>}
+      {vue === 'coupe' && <>
+        <p className="text-second text-slate-500">Les bâtiments vus de face : un étage par ligne, du niveau 1 en bas. Chaque local est un rectangle dont la largeur suit ses places, du plus petit au plus grand. Un clic sur une salle de cours la choisit ; un second clic sur une autre y déplace le cours, ou échange les deux.</p>
+        <Coupe D={D} place={courante} p={p} choix={choix} onClic={clic} /></>}
+      {vue === 'silhouette' && <>
+        <p className="text-second text-slate-500">Chaque local est un carré dont la surface suit ses places ; il se remplit comme un verre : la hauteur colorée, c’est la part des places occupées. Les grands auditoires à moitié vides sautent aux yeux.</p>
+        <Silhouette D={D} place={courante} p={p} choix={choix} onClic={clic} /></>}
+      {vue === 'semaine' && <>
+        <p className="text-second text-slate-500">Le plan en petit, un par créneau du {JOURS[j].toLowerCase()} : plus un local est foncé, plus il est réservé ce créneau-là au fil des {W.length} semaines. On voit où et quand c’est plein, et où il reste de la place tout le quadrimestre.</p>
+        <Semaine D={D} j={j} blocs={BLOCS} jour={JOURS[j]} /></>}
+      {vue === 'liste' && ORDRE.filter(g => groupes[g]).map(g => (
         <div key={g} className="space-y-1.5">
           <h3 className="intertitre">{g}</h3>
           {groupes[g].map(i => {

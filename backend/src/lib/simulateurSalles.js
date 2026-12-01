@@ -315,19 +315,21 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
   const cap = capacites();
   const E = effectifsIIP(annee);
   const helb = effectifsHelb(occ, H, E);
-  const cours = occ.filter(o => salleDeCours(o.s));
-  const salles = [...new Set(cours.map(o => o.s))].map(s => ({ s, c: cap(s) })).sort((a, b) => (b.c || 0) - (a.c || 0) || a.s.localeCompare(b.s));
+  // TOUS LES LOCAUX POUR LE PLAN (3.5.880, Charles : « un carré est un local ; P1 = niveau 1 ») : les salles de cours servent au
+  // simulateur et aux chiffres ; les labos et salles de pratique paraissent sur le plan des bâtiments. Troisième valeur : salle de cours.
+  const salles = [...new Set(occ.map(o => o.s))].map(s => ({ s, c: cap(s), cours: salleDeCours(s) }))
+    .sort((a, b) => (b.cours - a.cours) || (b.c || 0) - (a.c || 0) || a.s.localeCompare(b.s));
   const idx = Object.fromEntries(salles.map((x, i) => [x.s, i]));
   const noms = [], nomI = {}; const N = n => (nomI[n] ??= noms.push(n) - 1);
   const slots = {};
   let hTot = 0, hIIP = 0, hHelb = 0, hSans = 0;
-  for (const o of cours) {
-    const h = (o.h2 - o.h1) / 60; hTot += h;
+  for (const o of occ) {
+    const h = (o.h2 - o.h1) / 60; const enCours = salleDeCours(o.s); if (enCours) hTot += h;
     const sans = sansCours(o.mat);
     const hb = helb.get(o);
     const effI = !hb && IIP.test(o.dip) ? effectifIIP(o, E) : null;
     const eff = hb ? hb.eff : effI;
-    if (hb) hHelb += h; else if (effI != null) hIIP += h; else if (sans) hSans += h;
+    if (enCours) { if (hb) hHelb += h; else if (effI != null) hIIP += h; else if (sans) hSans += h; }
     const nom = hb ? hb.nom : o.mat.split(',')[0].trim();
     const form = sans ? 'Sans cours précis' : formation(o.dip, hb);
     BLOCS.forEach(([a, z], b) => {
@@ -339,12 +341,12 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
   }
   const R = Math.round;
   const resume = {
-    lignes: rows.length, semaines: semaines.length, salles: salles.length, sallesSansCapacite: salles.filter(x => x.c == null).map(x => x.s),
+    lignes: rows.length, semaines: semaines.length, salles: salles.filter(x => x.cours).length, locaux: salles.length, sallesSansCapacite: salles.filter(x => x.cours && x.c == null).map(x => x.s),
     heures: R(hTot), heuresIIP: R(hIIP), heuresHelb: R(hHelb), heuresSansCours: R(hSans),
     dispenses: E.nbDisp, dispensesUE: E.nbDispUE, helb: !!H, helbUE: H ? H.length : 0,
   };
   const donnees = {
-    salles: salles.map(x => [x.s.replace(/ Auditoire/, ' Aud.').replace(/ Classe/, ' Cl.'), x.c]),
+    salles: salles.map(x => [x.s.replace(/ Auditoire/, ' Aud.').replace(/ Classe/, ' Cl.'), x.c, x.cours ? 1 : 0]),
     semaines: semaines.map(w => ({ w, lundi: lundis[w] || null })),
     noms, slots, resume,
   };

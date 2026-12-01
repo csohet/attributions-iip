@@ -541,6 +541,11 @@ au-delà du programme) ; semaines de cours = au moins le quart des heures de la 
 plus petite salle où ils tiennent), taux de présents. **La porte de la HELB** : `GET /api/simulateur-salles/public/:jeton`
 (empreinte SHA-256 en base, comme l'agenda) et la page `/salles/<jeton>` (`pages/SallesPubliques.jsx`), aux couleurs du campus — les
 arcs des deux logos — par des variables posées sur l'enveloppe ; aucune donnée personnelle (cours, salles, effectifs).
+**Le plan des bâtiments** (3.5.880, Charles : « un carré est un local ; P1 = niveau 1 » ; retenus : les trois projets et les carrés en
+tête) : `components/PlanSalles.jsx` — la coupe (un étage par ligne, rectangle ∝ places, du plus petit au plus grand), la silhouette
+(carré ∝ places qui se remplit), la semaine (petits plans par créneau, foncé = réservé chaque semaine) et `CarresCreneau`. La
+simulation porte désormais TOUS les locaux (labos compris) : troisième valeur de `salles` = salle de cours (`estSalleDeCours`) ;
+le simulateur et les chiffres ne lisent que les salles de cours, le plan lit tout.
 
 ## 2. Les règles de travail qui priment
 
