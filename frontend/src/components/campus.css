@@ -8,18 +8,19 @@
  * dépasser le coin (Charles : « cela ne déborde pas en haut à gauche, cela reste un angle droit »). Les couleurs
  * sont celles des deux logos (Institut : orange, bleu ciel, marine ; HELB : vert, bleu, rouge, violet).
  */
-/* LA POLICE DES LOGOS (3.5.894, Charles : « on reste dans les polices du logo ») : Ubuntu, la ronde aux « l » à queue de « institut »
-   et de « helb », servie par Lucie elle-même (licence libre SIL OFL, `public/polices/ubuntu/LICENCE-OFL.txt`), sans appel à un
-   service extérieur. */
-@font-face { font-family: "Ubuntu Campus"; src: url("/polices/ubuntu/ubuntu-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Ubuntu Campus"; src: url("/polices/ubuntu/ubuntu-latin-500-normal.woff2") format("woff2"); font-weight: 500 600; font-display: swap; }
-@font-face { font-family: "Ubuntu Campus"; src: url("/polices/ubuntu/ubuntu-latin-700-normal.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
-.campus-police { font-family: "Ubuntu Campus", "Segoe UI", system-ui, sans-serif; }
+/* LA POLICE DES LOGOS (3.5.894, Charles : « on reste dans les polices du logo » ; choisie sur comparaison, 3.5.895 : Nunito, ronde aux
+   extrémités arrondies comme « institut », « helb » et « Ilya Prigogine »), servie par Lucie elle-même (licence libre SIL OFL,
+   `public/polices/nunito/LICENCE-OFL.txt`), sans appel à un service extérieur. */
+@font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-400-normal.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-800-normal.woff2") format("woff2"); font-weight: 800 900; font-display: swap; }
+.campus-police { font-family: "Nunito Campus", "Segoe UI", system-ui, sans-serif; }
 .campus {
   --cp-marine: #23406B; --cp-orange: #EEA83B; --cp-ciel: #4AA8DE; --cp-vert: #6AA843; --cp-bleu: #3C93CE; --cp-rouge: #D2334A; --cp-violet: #8E3A8F;
   --cp-encre: #1E2A3B; --cp-gris: #667385; --cp-filet: #DDE3EC; --cp-fond: #FFFFFF; --cp-pale: #F2F5F9;
   --cp-depasse: 10px;
-  font-family: "Ubuntu Campus", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  font-family: "Nunito Campus", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   color: var(--cp-encre);
 }
 .campus *, .campus *::before, .campus *::after { border-radius: 0 !important; }
