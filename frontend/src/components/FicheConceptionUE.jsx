@@ -272,15 +272,22 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
               {(d.materiels || []).length > 0 && <span>Matériel</span>}<span />
             </div>
             {cours.map(c => {
-              const r = recuDossier(c), okCours = !c.dp || r + 0.01 >= c.dp, ok = okCours || bilan.ok;
+              /* LE COURS ET L'AUTONOMIE SE LISENT CHACUN CONTRE LE DOSSIER (3.5.874, Charles : « il faut voir que le cours est ok et
+                 l'autonomie ok : 24/24 + 5/… ») : les périodes du cours (hors autonomie) contre celles du dossier ; l'autonomie contre
+                 celle de l'UE (celle du cours seul quand l'UE n'a qu'un cours, sinon celle de toute l'UE entre parenthèses). */
+              const r = recuDossier(c) - autonomieDe(c), okCours = !c.dp || r + 0.01 >= c.dp, ok = okCours || bilan.ok;
+              const autUE = Number(d.autonomie_ue) || 0, autC = autonomieDe(c), autTout = cours.reduce((t, x) => t + autonomieDe(x), 0);
+              const okAut = autTout + 0.01 >= autUE;
               return (
                 <div key={c.cours_code} className="pt-2">
                   <div className="flex items-baseline gap-2 flex-wrap px-1 pb-1">
                     <b>{c.cours_code} {c.nom}</b>
                     <span className="text-second text-slate-400">{c.dp} p. du dossier{c.ct_pp ? ` · ${c.ct_pp}` : ''}{c.stage ? ' · stage' : ''}</span>
                     <span className="text-second" style={{ color: okCours ? 'var(--c-reussi)' : ok ? 'rgb(var(--gris-500))' : 'var(--c-refuse)' }}
-                      title={`Ce que reçoit l’étudiant pour ce cours, autonomie comprise (hors seconde session). L’UE entière fait foi : ${nf(bilan.recu)} sur ${nf(bilan.dossier)} p. (cours + autonomie du dossier)${bilan.ok ? ' — couverte.' : ' — pas couverte.'}`}>{okCours ? '✓' : ok ? '≈' : '⚠'} {nf(r)}/{c.dp}</span>
-                    {autonomieDe(c) > 0 && <span className="text-second text-slate-500">+ {nf(autonomieDe(c))} p. d’autonomie</span>}
+                      title={`Périodes du cours, hors autonomie, contre celles du dossier. L’UE entière fait foi : ${nf(bilan.recu)} sur ${nf(bilan.dossier)} p. (cours + autonomie du dossier)${bilan.ok ? ' — couverte.' : ' — pas couverte.'}`}>{okCours ? '✓' : ok ? '≈' : '⚠'} cours {nf(r)}/{c.dp}</span>
+                    {(autC > 0 || autUE > 0) && <span className="text-second" style={{ color: okAut ? 'var(--c-reussi)' : 'rgb(var(--gris-500))' }}
+                      title="L’autonomie prise par ce cours, contre celle que le dossier donne à l’UE">
+                      + {okAut ? '✓ ' : ''}autonomie {nf(autC)}{cours.length === 1 ? `/${nf(autUE)}` : ` (UE : ${nf(autTout)}/${nf(autUE)})`}</span>}
                     {(() => { const t = c.activites.reduce((x, a) => x + (Number(a.periodes_groupe) || 0), 0);
                       return <span className="text-second text-slate-500 ml-auto tabular-nums" title="Toutes les activités du cours, autonomie comprise ; une période = 50 minutes">total {nf(t)} p. · {heures(t)}</span>; })()}
                   </div>
