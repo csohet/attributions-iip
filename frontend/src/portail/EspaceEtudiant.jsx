@@ -1132,7 +1132,7 @@ const GUIDE = [
   ['Mon parcours', "Trois onglets. « Schéma et unités » : votre schéma de capitalisation, puis chaque unité, ses cours, sa DUE et son dossier pédagogique. « Mes résultats » : les décisions du Conseil des études, une fois la délibération close (la grille ci-dessous dit comment les lire). « Mon PAE » : pendant la période annoncée, cochez les unités que vous voulez suivre et envoyez votre proposition ; votre coordination la valide ou la corrige ; une fois votre PAE confirmé par l'école, confirmez-le à votre tour."],
   ['Mes documents', "Vos attestations, les décisions qui vous concernent et les règlements de l'école. Ouvrez-les, puis signez l'accusé de réception (un code reçu par courriel). Téléchargement libre pendant 90 jours ; ensuite, un code est demandé."],
   ['Messages', "Ce que l'école vous écrit. Vous pouvez répondre : votre réponse va à la personne qui a écrit."],
-  ['Mes démarches', "Valorisation (faire reconnaître des études ou une expérience, une demande par unité, avec vos pièces), Mon TFE (question de recherche, remises, défense), Mon stage (lieu, pièces, visites), Justifier une absence (certificat médical, grève, employeur… — pas la visite médicale CESI, qui se lit dans Ma santé), Recours (contester un refus publié, dans les 4 jours calendrier)."],
+  ['Mes démarches', "Visite des copies (réserver son créneau), Valorisation (faire reconnaître des études ou une expérience, une demande par unité, avec vos pièces), TFE (question de recherche, remises, défense), Stage (lieu, pièces, visites), Absences (justifier une absence : certificat médical, grève, employeur… — pas la visite médicale CESI, qui se lit dans Santé), Recours (contester un refus publié, dans les 4 jours calendrier)."],
   ['Mes frais', 'Ce qui est dû, versé, ce qui reste ; et le QR à scanner pour payer avec la bonne communication.'],
   ['Mon compte', 'Changer votre mot de passe ; voir et oublier vos appareils reconnus (trois au plus).'],
 ];
@@ -1771,7 +1771,8 @@ function Espace() {
   const SOUS = {
     parcours: [['parcours', 'Schéma et unités'], ['resultats', 'Mes résultats'], ['pae', 'Mon PAE']].filter(([k]) => a_(k)),
     // LA VISITE DES COPIES EN TÊTE (3.5.865, Charles : « mieux mise dans le menu, plus à gauche »).
-    demarches: [['visites', 'Visite des copies'], ['va', 'Valorisation'], ['tfe', 'Mon TFE'], ['stage', 'Mon stage'], ['certificats', 'Justifier une absence'], ['amenagements', 'Aménagement raisonnable'], ['sante', 'Ma santé'], ['photo', 'Ma photo'], ['recours', 'Recours'], ['desinscription', 'Me désinscrire']].filter(([k]) => (k === 'visites' ? a_('resultats') : a_(k))),
+    // UNE SEULE LIGNE (3.5.866, Charles : « le menu tient en une page horizontale ») : des intitulés courts.
+    demarches: [['visites', 'Visite des copies'], ['va', 'Valorisation'], ['tfe', 'TFE'], ['stage', 'Stage'], ['certificats', 'Absences'], ['amenagements', 'Aménagement'], ['sante', 'Santé'], ['photo', 'Photo'], ['recours', 'Recours'], ['desinscription', 'Désinscription']].filter(([k]) => (k === 'visites' ? a_('resultats') : a_(k))),
   };
   const FACES = [
     ['aujourdhui', 'Aujourd’hui', IconHome],
@@ -1786,7 +1787,7 @@ function Espace() {
   const sousActif = SOUS[face] ? (SOUS[face].some(([k]) => k === sous[face]) ? sous[face] : SOUS[face][0]?.[0]) : null;
   const aller = (f, s2 = null) => { setFace(f); if (s2) setSous(x => ({ ...x, [f]: s2 })); };
   const Onglets = ({ f }) => (SOUS[f].length > 1 ? (
-    <div className="flex gap-5 border-b border-slate-200 mb-4 overflow-x-auto">
+    <div className="flex flex-nowrap gap-3 border-b border-slate-200 mb-4 overflow-x-auto whitespace-nowrap">
       {SOUS[f].map(([k, l]) => (
         <button key={k} type="button" onClick={() => setSous(x => ({ ...x, [f]: k }))}
           className={sousActif === k ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
