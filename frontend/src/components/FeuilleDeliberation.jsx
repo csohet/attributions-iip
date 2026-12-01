@@ -6,7 +6,7 @@ import {
   IconX, IconSearch, IconAlertTriangle, IconRotateClockwise, IconChevronLeft, IconChevronRight,
   IconArrowUp, IconRepeat, IconList, IconFileText, IconMessage, IconBrush, IconGift,
   IconRotate, IconBan, IconTable, IconLock, IconEye, IconPrinter, IconCircleCheck, IconCircleX, IconUserOff, IconRefresh,
-  IconCalendarTime,
+  IconCalendarTime, IconCloudUpload, IconCloudCheck,
 } from '@tabler/icons-react';
 import { authHeaders, getUser } from '../lib/api.js';
 
@@ -802,6 +802,24 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
             <BandeauReouverture session={session}
               onReprendre={() => setCorrection(true)} />
           )}
+          {/* LE NUAGE : METTRE EN LIGNE (3.5.864, Charles : « en fin de délibération, le bouton nuage pour signaler que l'on met en
+              ligne »). Une séance close n'est visible dans les espaces des étudiants qu'une fois mise en ligne. */}
+          {!!seance?.seance?.cloturee && (seance.seance.en_ligne_le
+            ? <div className="flex items-center gap-2 text-second mb-2" style={{ color: 'var(--c-reussi)' }}>
+                <IconCloudCheck size={18} /> En ligne dans les espaces des étudiants depuis le {String(seance.seance.en_ligne_le).slice(0, 10).split('-').reverse().join('/')}
+                {seance.seance.en_ligne_par ? <span className="text-slate-500">· {seance.seance.en_ligne_par}</span> : null}
+              </div>
+            : <div className="bloc-etat px-3 py-2 mb-2 flex flex-wrap items-center gap-3" data-etat="surveiller">
+                <span className="text-sm flex-1 min-w-0">Séance close, <b>pas encore en ligne</b> : les étudiants ne voient ni leurs résultats ni leurs pièces dans leur espace. La mise en ligne fait courir le délai de recours.</span>
+                <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" disabled={enCours} onClick={async () => {
+                  if (!(await demander('Mettre les résultats de cette séance en ligne dans les espaces des étudiants ? Le délai de recours court à partir d’aujourd’hui.'))) return;
+                  const r = await fetch(`/api/acquis/deliberation/ue/${ueNum}/seance/en-ligne`, { method: 'POST', headers: authHeaders(),
+                    body: JSON.stringify({ annee, session, org: org ?? 0 }) });
+                  const j = await r.json().catch(() => ({}));
+                  if (!r.ok) { setErreur(j.error || `Erreur ${r.status}`); return; }
+                  chargerSeance?.();
+                }}><IconCloudUpload size={17} /> Mettre en ligne</button>
+              </div>)}
 
           <ReouverturesSeance ueNum={ueNum} annee={annee} session={session} cloturee={!!seance?.seance?.cloturee} />
 

@@ -166,7 +166,7 @@ function detailResultat(etudId, ueNum, annee, resultat) {
        `sessions` de `resultatsPublies` —, et que la séance de seconde session soit close. */
     const ajourneS1 = db.prepare(`SELECT 1 FROM deliberation_resultat WHERE etudiant_id = ? AND ue_num = ? AND annee_scolaire = ? AND session = 1
       AND resultat = 'ajourne'`).get(etudId, ueNum, annee);
-    const closeS2 = !!ajourneS1 && !!db.prepare(`SELECT 1 FROM deliberation_seance WHERE ue_num = ? AND annee_scolaire = ? AND session = 2 AND cloturee = 1 LIMIT 1`).get(ueNum, annee);
+    const closeS2 = !!ajourneS1 && !!db.prepare(`SELECT 1 FROM deliberation_seance WHERE ue_num = ? AND annee_scolaire = ? AND session = 2 AND cloturee = 1 AND en_ligne_le IS NOT NULL LIMIT 1`).get(ueNum, annee);
     const session = closeS2 ? 2 : 1;
     const d = delibererUE(etudId, ueNum, annee, session);
     const faveur = !!(d.ue?.faveur || d.ue?.faveur_ue);
@@ -225,13 +225,13 @@ export async function resultatsPublies(ids) {
   const voulus = new Set(ids);
   const out = [];
   const qClose = db.prepare(`SELECT 1 FROM deliberation_seance s JOIN etudiant_inscription i ON i.etudiant_id = ? AND i.ue_num = s.ue_num
-        AND i.annee_scolaire = s.annee_scolaire WHERE s.ue_num = ? AND s.annee_scolaire = ? AND s.session = ? AND s.cloturee = 1 ${orgSql} LIMIT 1`);
+        AND i.annee_scolaire = s.annee_scolaire WHERE s.ue_num = ? AND s.annee_scolaire = ? AND s.session = ? AND s.cloturee = 1 AND s.en_ligne_le IS NOT NULL ${orgSql} LIMIT 1`);
   const qRes = db.prepare('SELECT resultat, points FROM deliberation_resultat WHERE etudiant_id = ? AND ue_num = ? AND annee_scolaire = ? AND session = ?');
   let vus = 0;
   for (const l of db.prepare(`SELECT i.etudiant_id, i.annee_scolaire, i.ue_num, i.resultat, i.points,
       (SELECT ue_nom FROM ue WHERE ue_num = i.ue_num AND annee_scolaire = i.annee_scolaire LIMIT 1) ue_nom,
       EXISTS (SELECT 1 FROM deliberation_seance s WHERE s.ue_num = i.ue_num AND s.annee_scolaire = i.annee_scolaire
-              AND s.cloturee = 1 ${orgSql}) AS close
+              AND s.cloturee = 1 AND s.en_ligne_le IS NOT NULL ${orgSql}) AS close
     FROM etudiant_inscription i WHERE i.resultat IS NOT NULL`).all()) {
     if (!voulus.has(l.etudiant_id) || !(l.close || l.annee_scolaire < annee)) continue;
     if (++vus % 150 === 0) await new Promise(r => setImmediate(r));

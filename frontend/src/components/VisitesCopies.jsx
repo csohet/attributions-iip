@@ -4,7 +4,7 @@
    message), voir les créneaux et qui s'y est inscrit, ouvrir les inscriptions et prévenir les étudiants en échec (puis, au besoin, tous),
    inscrire un étudiant à sa place. Serveur : routes/visitesCopies.js. */
 import { useEffect, useState } from 'react';
-import { IconCalendarPlus, IconSend, IconTrash, IconX } from '@tabler/icons-react';
+import { IconCalendarPlus, IconCloudUpload, IconCloudCheck, IconTrash, IconX } from '@tabler/icons-react';
 import { EnteteCarte, PastilleEtat } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
@@ -62,11 +62,11 @@ export default function VisitesCopies({ coursCode, annee, session = 1 }) {
           <section key={p.id} className="carte overflow-hidden">
             <EnteteCarte titre={`${fr(p.date)} · ${p.debut}–${p.fin}${p.lieu ? ` · ${p.lieu}` : ''}`}
               sous={`${p.duree_min} min par étudiant · ${p.places} par créneau · ${p.reservations.length} inscrit(s)`}>
-              {p.ouverte_le ? <PastilleEtat etat="reussi">inscriptions ouvertes</PastilleEtat> : <PastilleEtat etat="surveiller">pas encore ouverte</PastilleEtat>}
+              {p.ouverte_le ? <PastilleEtat etat="reussi"><IconCloudCheck size={12} /> en ligne</PastilleEtat> : <PastilleEtat etat="surveiller">pas encore en ligne</PastilleEtat>}
               <button type="button" className="bouton" onClick={() => faire(async () => {
                 const t = await appel(`/plage/${p.id}/ouvrir`, { method: 'POST', body: JSON.stringify({ qui: 'echec' }) });
                 informer(`Inscriptions ouvertes. ${t.prevenus} étudiant(s) en échec prévenu(s) dans leur espace.`);
-              })}><IconSend size={15} /> {p.ouverte_le ? 'Prévenir les étudiants en échec' : 'Ouvrir et prévenir les étudiants en échec'}</button>
+              })}><IconCloudUpload size={15} /> {p.ouverte_le ? 'Prévenir les étudiants en échec' : 'Mettre en ligne et prévenir les étudiants en échec'}</button>
               {p.ouverte_le && <button type="button" className="bouton" onClick={() => faire(async () => {
                 if (!(await demander(`Prévenir aussi tous les étudiants du cours (${d.etudiants.length}) ?`))) return;
                 const t = await appel(`/plage/${p.id}/ouvrir`, { method: 'POST', body: JSON.stringify({ qui: 'tous' }) });

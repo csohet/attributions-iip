@@ -6200,9 +6200,19 @@ r.get('/deliberation/ue/:ueNum', authRequired, (req, res) => {
                        // LA PUBLICATION DES RÉSULTATS fait courir le recours
                        // (RDE art. 88 §1 : quatre jours calendrier) ; elle
                        // n'était enregistrée nulle part (3 octobre 2026).
-                       'publie_le TEXT']) {
+                       'publie_le TEXT',
+                       // LA MISE EN LIGNE (3.5.864, Charles : « en fin de délibération, le bouton nuage pour signaler que l'on met en
+                       // ligne ») : un geste à part de la clôture ; les espaces ne montrent que ce qui est mis en ligne.
+                       'en_ligne_le TEXT', 'en_ligne_par TEXT']) {
       try { db.exec(`ALTER TABLE deliberation_seance ADD COLUMN ${col}`); } catch { /* déjà là */ }
     }
+    // Ce qui était clos avant le geste était déjà dans les espaces : il y reste, à la date de sa publication.
+    try {
+      if (!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'en_ligne_reprise'").get()) {
+        db.prepare("UPDATE deliberation_seance SET en_ligne_le = COALESCE(publie_le, date_seance, date('now')), en_ligne_par = 'avant la mise en ligne' WHERE cloturee = 1 AND en_ligne_le IS NULL").run();
+        db.prepare("INSERT INTO lucie_config (cle, valeur) VALUES ('en_ligne_reprise', ?)").run(new Date().toISOString());
+      }
+    } catch (e) { console.error('[migration] mise en ligne :', e.message); }
   } catch (e) { console.error('[migration] deliberation_seance :', e.message); }
 })();
 
@@ -6733,6 +6743,27 @@ r.get('/deliberation/conseils', authRequired, (req, res) => {
                      `Conseils des études — ${annee}`),
     nom: `Conseils_des_etudes_${String(annee).replace(/\W/g, '')}.html`,
   });
+});
+
+/* METTRE EN LIGNE (3.5.864) : une séance close devient visible dans les espaces des étudiants (résultats, détail, recours, avis du
+   dépôt d'office). La publication (point de départ du recours) ne précède jamais la mise en ligne. */
+r.post('/deliberation/ue/:ueNum/seance/en-ligne', authRequired, (req, res) => {
+  if (!['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'].includes(req.user?.role)) {
+    return res.status(403).json({ error: 'La mise en ligne revient au secrétariat, à la coordination et à la direction.' });
+  }
+  const ueNum = Number(req.params.ueNum);
+  const annee = req.body?.annee || anneeDeTravail(req);
+  const session = Number(req.body?.session) === 2 ? 2 : 1;
+  const org = Number(req.body?.org) || 0;
+  const s0 = db.prepare('SELECT cloturee, en_ligne_le FROM deliberation_seance WHERE ue_num = ? AND annee_scolaire = ? AND session = ? AND num_organisation = ?')
+    .get(ueNum, annee, session, org);
+  if (!s0?.cloturee) return res.status(409).json({ error: 'La séance n’est pas close : on met en ligne une délibération terminée.' });
+  db.prepare(`UPDATE deliberation_seance SET en_ligne_le = COALESCE(en_ligne_le, datetime('now')), en_ligne_par = COALESCE(en_ligne_par, ?),
+      publie_le = CASE WHEN publie_le IS NULL OR publie_le < date('now') THEN date('now') ELSE publie_le END
+    WHERE ue_num = ? AND annee_scolaire = ? AND session = ? AND num_organisation = ?`)
+    .run(req.user?.nom_complet || req.user?.email || null, ueNum, annee, session, org);
+  import('../lib/portailSync.js').then(m => m.deposerBientot?.()).catch(() => {});
+  res.json({ ok: true });
 });
 
 r.get('/deliberation/ue/:ueNum/seance', authRequired, (req, res) => {
