@@ -472,6 +472,15 @@ export default function Attributions() {
   const [newCoursForm, setNewCoursForm] = useState(null); // préremplissage AttributionForm pour nouveau cours
   const [viewMode, setViewMode] = useState('ue');
   const [openUEs, setOpenUEs] = useState(new Set());
+  /* UNE UE REFERMÉE NE GARDE NI SON CADRE NI LE VOILE SUR LES AUTRES (3.5.879, Charles : « je referme le volet et ça reste en gris
+     clair »). Le chevron de l'UE levait le voile (3.5.876), mais « Tout refermer » et les autres portes qui replient ne touchaient
+     ni `activeUE` ni `focus` : l'UE restait encadrée, fermée, et ses voisines grisées. La règle se lit désormais de l'état, quelle
+     que soit la porte : ce qui n'est plus ouvert n'est plus au centre. */
+  useEffect(() => {
+    if (activeUE && !openUEs.has(activeUE)) setActiveUE(null);
+    setFocus(f => (f.ue && !openUEs.has(f.ue) ? { ...f, ue: null, cours: null }
+      : f.cours && !openUEs.has(f.cours) ? { ...f, cours: null } : f));
+  }, [openUEs]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [openActs, setOpenActs] = useState(new Set()); // activités REPLIÉES dans l'arbre de l'UE (clé: coursKey|activite_id) — dépliées par défaut (24/11/2026)
 
   const [colWidths, setColWidths] = useState(() => {
