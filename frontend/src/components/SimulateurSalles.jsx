@@ -10,6 +10,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Tableau, Th, Td, Tr, PastilleEtat } from './ui.jsx';
 import { Coupe, Silhouette, Semaine, CarresCreneau, LEGENDE_PLAN, couleur } from './PlanSalles.jsx';
 import { optimiser, optimiserAnnee, changementsDeSalle } from '../lib/optimisationSalles.js';
+import './campus.css';
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const BLOCS = ['8 h', '10 h 15', '13 h 15', '15 h 30', '17 h 45'];
@@ -71,18 +72,40 @@ export default function SimulateurSalles({ donnees: D }) {
   // LA RÉPARTITION OPTIMALE (3.5.888) : par semaine, ou une même salle pour un cours tout le quadrimestre (`propAnnee` garde la
   // proposition du jour et du créneau pour toutes les semaines : on passe d'une semaine à l'autre sans la perdre).
   const [mode, setMode] = useState('semaine');
-  const [vu, setVu] = useState(null);   // QUI OCCUPE QUOI (3.5.892) : le dernier local cliqué
+  const [vu, setVu] = useState(null);
+  // LES ABANDONS (3.5.893) : perte par mois, mesurée sur les présences de l'IIP (`D.abandons`), ajustable au curseur. Les effectifs
+  // baissent semaine après semaine depuis la première semaine du quadrimestre ; `pe` = présents × ce qui reste à la semaine choisie.
+  const mesuree = D.abandons?.perteParMois;
+  const [perte, setPerte] = useState(() => (mesuree == null ? 0.03 : mesuree));
+  const fac = ww => Math.pow(1 - perte, (Math.max(0, W.indexOf(ww)) * 7) / 30.4);
+  const pe = p * fac(w);
+  const nCours = useMemo(() => D.salles.filter(estSalleDeCours).length, [D]);
+  const heuresSem = useMemo(() => W.map(ww => Object.keys(D.slots).filter(k => k.startsWith(ww + '-')).reduce((t, k) => t + D.slots[k].length, 0)), [D, W]);
+  const maxSem = Math.max(1, ...heuresSem);
+  /* LE DEUXIÈME QUADRIMESTRE (3.5.893, tranché : projection sur l'horaire du Q1 en attendant son export). Le milieu du Q2 tombe
+     environ cinq mois après le début du Q1 : les effectifs y valent (1 − perte)^5 de ceux du début. Calculé une fois par réglage. */
+  const q2 = useMemo(() => {
+    const fQ2 = Math.pow(1 - perte, 5), pQ2 = p * fQ2;
+    const a = { e: 0, v: 0, g: 0 }, z = { e: 0, v: 0, g: 0 };
+    for (const ww of W) for (let jj = 0; jj < 5; jj++) for (const bb of TENDUS) {
+      const o = occupants(D, ww, jj, bb); if (!o.size) continue;
+      const x = mesure(D, o, p * Math.pow(1 - perte, (W.indexOf(ww) * 7) / 30.4)), y = mesure(D, o, pQ2), r = mesure(D, optimiser(D, o, pQ2, libSans), pQ2);
+      a.e += x.etroit; a.v += x.vide; a.g += x.grandesLibres; z.e += y.etroit; z.v += y.vide; z.g += r.grandesLibres;
+    }
+    return { fQ2, a, z };
+  }, [D, W, p, perte, libSans]);
+  const prises = (jj, bb) => (D.slots[`${w}-${jj}-${bb}`] || []).filter(x => estSalleDeCours(D.salles[x[0]])).length;   // QUI OCCUPE QUOI (3.5.892) : le dernier local cliqué
   const [propAnnee, setPropAnnee] = useState(null);
 
   const orig = useMemo(() => occupants(D, w, j, b), [D, w, j, b]);
   useEffect(() => { setPlace(null); setChoix(null); }, [w, j, b, libSans]);
-  useEffect(() => { setPropAnnee(null); }, [j, b, p, libSans, mode]);
+  useEffect(() => { setPropAnnee(null); }, [j, b, p, perte, libSans, mode]);
   const courante = useMemo(() => {
     if (place) return place;
     if (propAnnee) return propAnnee.get(w);
     const m = new Map(orig); if (libSans) [...m].forEach(([i, o]) => { if (o.sans) m.delete(i); }); return m;
   }, [place, orig, libSans, propAnnee, w]);
-  const m = mesure(D, courante, p), m0 = mesure(D, orig, p);
+  const m = mesure(D, courante, pe), m0 = mesure(D, orig, pe);
 
   const clic = i => {
     setVu(i);                                      // « qui occupe quoi » : tout local cliqué s'ouvre dans le panneau
@@ -98,10 +121,10 @@ export default function SimulateurSalles({ donnees: D }) {
     const z = () => ({ a: { etroit: 0, vide: 0, grandes: 0 }, b: { etroit: 0, vide: 0, grandes: 0 } });
     const tot = z(), tens = z();
     const annee = mode === 'annee' ? new Map() : null;
-    if (annee) for (let jj = 0; jj < 6; jj++) for (let bb = 0; bb < 5; bb++) annee.set(`${jj}-${bb}`, optimiserAnnee(D, jj, bb, p, libSans, occupants));
+    if (annee) for (let jj = 0; jj < 6; jj++) for (let bb = 0; bb < 5; bb++) annee.set(`${jj}-${bb}`, optimiserAnnee(D, jj, bb, p * fac(W[Math.floor(W.length / 2)]), libSans, occupants));
     for (const ww of W) for (let jj = 0; jj < 6; jj++) for (let bb = 0; bb < 5; bb++) {
       const o = occupants(D, ww, jj, bb); if (!o.size) continue;
-      const a = mesure(D, o, p), r = mesure(D, annee ? annee.get(`${jj}-${bb}`).get(ww) : optimiser(D, o, p, libSans), p);
+      const pw = p * fac(ww); const a = mesure(D, o, pw), r = mesure(D, annee ? annee.get(`${jj}-${bb}`).get(ww) : optimiser(D, o, pw, libSans), pw);
       const add = T => { T.a.etroit += a.etroit; T.a.vide += a.vide; T.a.grandes += a.grandesLibres; T.b.etroit += r.etroit; T.b.vide += r.vide; T.b.grandes += r.grandesLibres; };
       add(tot); if (jj < 5 && TENDUS.includes(bb)) add(tens);
     }
@@ -109,7 +132,7 @@ export default function SimulateurSalles({ donnees: D }) {
     let c0 = 0, c1 = 0, nc = 0;
     for (let jj = 0; jj < 6; jj++) for (let bb = 0; bb < 5; bb++) {
       const avantP = new Map(W.map(ww => [ww, occupants(D, ww, jj, bb)]));
-      const apresP = annee ? annee.get(`${jj}-${bb}`) : new Map(W.map(ww => [ww, optimiser(D, avantP.get(ww), p, libSans)]));
+      const apresP = annee ? annee.get(`${jj}-${bb}`) : new Map(W.map(ww => [ww, optimiser(D, avantP.get(ww), p * fac(ww), libSans)]));
       const x = changementsDeSalle(D, avantP), y = changementsDeSalle(D, apresP); c0 += x.changent; c1 += y.changent; nc += x.cours;
     }
     setGlobal({ tot, tens, chg: { avant: c0, apres: c1, cours: nc }, mode });
@@ -119,29 +142,46 @@ export default function SimulateurSalles({ donnees: D }) {
   const avant = (v, v0) => (v0 !== v ? `au lieu de ${v0}` : undefined);
 
   return (
-    <div className="space-y-4">
-      <div className="carte px-4 py-3 flex flex-wrap gap-x-5 gap-y-3 items-end">
-        <label className="text-sm flex flex-col gap-1">
-          <span className="text-mention uppercase tracking-wide text-slate-500">Semaine</span>
-          <select className="controle" value={w} onChange={e => setW(+e.target.value)}>
-            {W.map(x => <option key={x} value={x}>{lundi[x] ? `semaine du ${dateCourte(lundi[x])}` : `semaine ${x}`}</option>)}
-          </select>
-        </label>
-        <div className="flex flex-col gap-1"><span className="text-mention uppercase tracking-wide text-slate-500">Jour</span>
-          <Segments valeurs={JOURS.map((l, i) => [i, l])} valeur={j} onChange={setJ} /></div>
-        <div className="flex flex-col gap-1"><span className="text-mention uppercase tracking-wide text-slate-500">Créneau</span>
-          <Segments valeurs={BLOCS.map((l, i) => [i, l])} valeur={b} onChange={setB} marques={j < 5 ? TENDUS : []} /></div>
-        {/* UN CURSEUR (3.5.890, Charles : « un curseur qui bouge et ajuste ») : de la moitié des inscrits à tous, par pas de 5 %. */}
-        <label className="flex flex-col gap-1 min-w-[12rem]" htmlFor="salles-presents">
-          <span className="text-mention uppercase tracking-wide text-slate-500">Présents : <b className="text-slate-700 normal-case tabular-nums">{Math.round(p * 100) === 100 ? 'tous les inscrits' : `${Math.round(p * 100)} % des inscrits`}</b></span>
-          <input id="salles-presents" type="range" min="50" max="100" step="5" value={Math.round(p * 100)} onChange={e => setP(Number(e.target.value) / 100)}
-            className="w-full h-9" style={{ accentColor: 'var(--c-principal)' }} aria-valuetext={`${Math.round(p * 100)} % des inscrits`} />
-        </label>
-        <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={libSans} onChange={e => setLibSans(e.target.checked)} />
-          Rendre les salles réservées sans cours</label>
+    <div className="campus space-y-4">
+      {/* LA BARRE « CALENDRIER » (3.5.893, projet A retenu par Charles ; « jour en horizontal ») : à gauche les semaines en colonnes,
+          hautes comme les cours de la semaine ; à droite la semaine choisie en grille créneaux × jours, colorée par le nombre de salles
+          de cours prises ; un clic choisit jour et créneau. Dessous, les deux curseurs : présents et abandons. */}
+      <div className="campus-barre">
+        <div className="campus-sems">
+          <div className="campus-etq">Semaine du {dateCourte(lundi[w])}</div>
+          <div className="campus-colonnes">
+            {W.map((ww, k) => (
+              <button key={ww} type="button" aria-pressed={ww === w} onClick={() => setW(ww)} title={`semaine du ${dateCourte(lundi[ww])} : ${heuresSem[k]} réservations`}
+                style={{ height: `${Math.max(12, heuresSem[k] / maxSem * 100)}%` }}><span>{k % 2 ? '' : dateCourte(lundi[ww])}</span></button>))}
+          </div>
+          <div className="campus-curseurs">
+            <label htmlFor="salles-presents"><span className="campus-etq">Présents</span>
+              <b>{Math.round(p * 100) === 100 ? 'tous les inscrits' : `${Math.round(p * 100)} % des inscrits`}</b>
+              <input id="salles-presents" type="range" min="50" max="100" step="5" value={Math.round(p * 100)} onChange={e => setP(Number(e.target.value) / 100)} /></label>
+            <label htmlFor="salles-abandons"><span className="campus-etq">Abandons</span>
+              <b>{(perte * 100).toLocaleString('fr-BE', { maximumFractionDigits: 1 })} % par mois{mesuree != null && Math.abs(perte - mesuree) < 0.0005 ? ' (mesuré)' : ''}</b>
+              <input id="salles-abandons" type="range" min="0" max="10" step="0.5" value={Math.round(perte * 200) / 2} onChange={e => setPerte(Number(e.target.value) / 100)} /></label>
+          </div>
+          <p className="campus-note">Semaine du {dateCourte(lundi[w])} : il reste {Math.round(fac(w) * 100)} % des inscrits du début ; {Math.round(pe * 100)} % sont comptés en salle.
+            {mesuree != null && <> Abandons mesurés sur les présences de l’IIP : {(mesuree * 100).toLocaleString('fr-BE', { maximumFractionDigits: 1 })} % par mois{Math.abs(perte - mesuree) >= 0.0005 && <> — <button type="button" className="campus-lien" onClick={() => setPerte(mesuree)}>revenir à la mesure</button></>}.</>}</p>
+          <label className="campus-case"><input type="checkbox" checked={libSans} onChange={e => setLibSans(e.target.checked)} /> Rendre les salles réservées sans cours</label>
+        </div>
+        <div className="campus-grille">
+          <div className="campus-etq">Jour et créneau — salles de cours prises sur {nCours}</div>
+          <div className="campus-table" style={{ gridTemplateColumns: `4.2rem repeat(${JOURS.length}, minmax(0, 1fr))` }}>
+            <div />{JOURS.map(jn => <div key={jn} className="campus-h">{jn.slice(0, 3)}.</div>)}
+            {BLOCS.map((bl, bb) => (<Fragment key={bl}>
+              <div className="campus-bloc">{bl}</div>
+              {JOURS.map((jn, jj) => { const n = prises(jj, bb); return (
+                <button key={jn} type="button" aria-pressed={jj === j && bb === b} onClick={() => { setJ(jj); setB(bb); }} title={`${jn} ${bl} : ${n} salles de cours prises sur ${nCours}`}
+                  style={{ background: n >= nCours * 0.75 ? 'var(--cp-orange)' : n >= nCours * 0.6 ? 'var(--cp-marine)' : n >= nCours * 0.45 ? 'var(--cp-ciel)' : 'var(--cp-vert)' }}>{n}</button>); })}
+            </Fragment>))}
+          </div>
+          <div className="campus-leg"><span><i style={{ background: 'var(--cp-vert)' }} />calme</span><span><i style={{ background: 'var(--cp-ciel)' }} />occupé</span><span><i style={{ background: 'var(--cp-marine)' }} />chargé</span><span><i style={{ background: 'var(--cp-orange)' }} />tension</span></div>
+        </div>
       </div>
 
-      <CarresCreneau D={D} place={courante} p={p} titre={`${JOURS[j]} ${BLOCS[b]}`} />
+      <CarresCreneau D={D} place={courante} p={pe} titre={`${JOURS[j]} ${BLOCS[b]}`} />
       {(place || propAnnee) && <p className="text-second text-slate-600">Avec ces changements : {m.etroit} groupe{m.etroit > 1 ? 's' : ''} à l’étroit au lieu de {m0.etroit},
         {' '}{m.vide} salle{m.vide > 1 ? 's' : ''} à moitié vide{m.vide > 1 ? 's' : ''} au lieu de {m0.vide}, {m.grandesLibres} auditoire{m.grandesLibres > 1 ? 's' : ''} de 100 places et plus libre{m.grandesLibres > 1 ? 's' : ''} au lieu de {m0.grandesLibres}.</p>}
 
@@ -149,8 +189,8 @@ export default function SimulateurSalles({ donnees: D }) {
         <Segments valeurs={[['semaine', 'Optimiser cette semaine'], ['annee', 'Même salle tout le quadrimestre']]} valeur={mode} onChange={setMode} />
         <button type="button" className="bouton bouton-fort" onClick={() => {
           setChoix(null);
-          if (mode === 'annee') { setPlace(null); setPropAnnee(optimiserAnnee(D, j, b, p, libSans, occupants)); }
-          else setPlace(optimiser(D, orig, p, libSans));
+          if (mode === 'annee') { setPlace(null); setPropAnnee(optimiserAnnee(D, j, b, pe, libSans, occupants)); }
+          else setPlace(optimiser(D, orig, pe, libSans));
         }}>Proposer la répartition optimale</button>
         <button type="button" className="bouton" onClick={() => { setPlace(null); setPropAnnee(null); setChoix(null); }}>Revenir à l’horaire</button>
         <span className="text-second text-slate-500">{choix == null ? 'Clique un cours pour le choisir.' : 'Clique la salle où le mettre : si elle est prise, les deux cours échangent.'}</span>
@@ -174,10 +214,10 @@ export default function SimulateurSalles({ donnees: D }) {
         {vue !== 'liste' && <span>Hachuré ou pointillé : capacité inconnue (labos, bâtiment R).</span>}</div>}
       {vue === 'coupe' && <>
         <p className="text-second text-slate-500">Les bâtiments vus de face : un étage par ligne, du niveau 1 en bas. Chaque local est un rectangle dont la largeur suit ses places, du plus petit au plus grand. Un clic sur une salle de cours la choisit ; un second clic sur une autre y déplace le cours, ou échange les deux.</p>
-        <Coupe D={D} place={courante} p={p} choix={choix} onClic={clic} /></>}
+        <Coupe D={D} place={courante} p={pe} choix={choix} onClic={clic} /></>}
       {vue === 'silhouette' && <>
         <p className="text-second text-slate-500">Chaque local est un carré dont la surface suit ses places ; il se remplit comme un verre : la hauteur colorée, c’est la part des places occupées. Les grands auditoires à moitié vides sautent aux yeux.</p>
-        <Silhouette D={D} place={courante} p={p} choix={choix} onClic={clic} /></>}
+        <Silhouette D={D} place={courante} p={pe} choix={choix} onClic={clic} /></>}
       {vue === 'semaine' && <>
         <p className="text-second text-slate-500">Le plan en petit, un par créneau du {JOURS[j].toLowerCase()} : plus un local est foncé, plus il est réservé ce créneau-là au fil des {W.length} semaines. On voit où et quand c’est plein, et où il reste de la place tout le quadrimestre.</p>
         <Semaine D={D} j={j} blocs={BLOCS} jour={JOURS[j]} /></>}
@@ -186,7 +226,7 @@ export default function SimulateurSalles({ donnees: D }) {
           <h3 className="intertitre">{g}</h3>
           {groupes[g].map(i => {
             const [s, c] = D.salles[i]; const o = courante.get(i), o0 = orig.get(i);
-            const n = o ? besoin(o, p) : null; const r = n != null && c ? n / c : null;
+            const n = o ? besoin(o, pe) : null; const r = n != null && c ? n / c : null;
             return (
               <div key={i} role="button" tabIndex={0} onClick={() => clic(i)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clic(i); } }}
                 className="carte px-3 py-2 grid gap-3 items-center cursor-pointer"
@@ -215,7 +255,7 @@ export default function SimulateurSalles({ donnees: D }) {
         </div>))}
 
       {vu != null && D.salles[vu] && (() => {
-        const [nomS, cap] = D.salles[vu], o = courante.get(vu), o0 = orig.get(vu), n = o && o.eff != null ? Math.round(o.eff * p) : null;
+        const [nomS, cap] = D.salles[vu], o = courante.get(vu), o0 = orig.get(vu), n = o && o.eff != null ? Math.round(o.eff * pe) : null;
         const fil = W.map(ww => ({ ww, o: occupants(D, ww, j, b).get(vu) }));
         return (
           <div className="carte">
@@ -239,11 +279,27 @@ export default function SimulateurSalles({ donnees: D }) {
                 <div className="grid gap-x-3 text-second" style={{ gridTemplateColumns: 'auto minmax(0, 1fr)' }}>
                   {fil.map(({ ww, o: x }) => (<Fragment key={ww}>
                     <span className={`tabular-nums ${ww === w ? 'font-bold' : 'text-slate-500'}`}>{dateCourte(lundi[ww])}</span>
-                    <span className={`truncate ${ww === w ? 'font-bold' : ''}`} title={x ? `${x.nom} (${x.form})` : 'libre'}>{x ? `${x.nom}${x.eff != null ? ` · ${Math.round(x.eff * p)} ét.` : ''}` : <span className="text-slate-400">libre</span>}</span>
+                    <span className={`truncate ${ww === w ? 'font-bold' : ''}`} title={x ? `${x.nom} (${x.form})` : 'libre'}>{x ? `${x.nom}${x.eff != null ? ` · ${Math.round(x.eff * p * fac(ww))} ét.` : ''}` : <span className="text-slate-400">libre</span>}</span>
                   </Fragment>))}
                 </div>
               </div>
             </div>
+          </div>);
+      })()}
+
+      {q2 && (() => {
+        const { fQ2, a, z } = q2;
+        return (
+          <div className="campus-q2">
+            <div className="campus-etq">Et au deuxième quadrimestre ?</div>
+            <p>Avec {(perte * 100).toLocaleString('fr-BE', { maximumFractionDigits: 1 })} % d’abandons par mois, il resterait environ <b>{Math.round(fQ2 * 100)} %</b> des inscrits du début au milieu du Q2.
+              Projection sur l’horaire du Q1, aux heures de tension (en attendant l’export du Q2) :</p>
+            <div className="campus-q2-chiffres">
+              <div><b>{fmt(a.e)} → {fmt(z.e)}</b><span>groupes à l’étroit</span></div>
+              <div><b>{fmt(a.v)} → {fmt(z.v)}</b><span>salles remplies à moins de la moitié</span></div>
+              <div><b>{fmt(a.g)} → {fmt(z.g)}</b><span>grands auditoires libres, avec la répartition optimale</span></div>
+            </div>
+            <p className="campus-note">Comptés en salle × créneau sur {W.length} semaines. À remplacer par le vrai horaire du Q2 dès qu’il est déposé.</p>
           </div>);
       })()}
 

@@ -45,7 +45,7 @@ export function migrerSimulateurSalles() {
 }
 
 /** La version du calcul : à augmenter quand une règle change, pour que les simulations gardées se recomposent seules. */
-export const MOTEUR = 3;
+export const MOTEUR = 4;
 
 /** Recompose une simulation gardée si le calcul a changé ou si elle a plus d'un jour ; rend la ligne à jour. */
 export async function simulationAJour(id) {
@@ -342,6 +342,31 @@ export function formation(dip, helb) {
   return p.join(' + ') || '—';
 }
 
+/* ─── LES ABANDONS (3.5.893, Charles : « calculer une réduction des effectifs avec le temps ; les étudiants abandonnent ; les
+   conséquences sur le Q2 ») : Lucie ne marque pas les abandons, mais les présences de l'IIP les montrent. Taux de présence par
+   semaine (présences encodées une à une : les remplissages d'office — un encodeur qui met « présent » à plus de 99 % sur au moins
+   300 cases — sont écartés), droite ajustée pondérée par le nombre de cases ; la pente rapportée au départ donne la perte par
+   mois. Un repère, que l'écran laisse ajuster au curseur. ─── */
+export function courbeAbandons(lundis) {
+  if (!lundis.length) return null;
+  const tri = [...lundis].sort(), debut = tri[0];
+  const fin = new Date(Date.parse(tri[tri.length - 1]) + 6 * 864e5).toISOString().slice(0, 10);
+  const lignes = essai(() => db.prepare(`SELECT h.date, p.statut, p.encode_par FROM presence p JOIN horaire_seance h ON h.id = p.seance_id
+      WHERE h.date BETWEEN ? AND ? AND p.statut IN ('present','absent','justifie')`).all(debut, fin), []);
+  const enc = {}; lignes.forEach(l => { const e = (enc[l.encode_par || ''] ??= { n: 0, p: 0 }); e.n++; if (l.statut === 'present') e.p++; });
+  const office = new Set(Object.entries(enc).filter(([, e]) => e.n >= 300 && e.p / e.n > 0.99).map(([k]) => k));
+  const sem = {}; const idx = d => Math.floor((Date.parse(d) - Date.parse(debut)) / (7 * 864e5));
+  lignes.forEach(l => { if (office.has(l.encode_par || '')) return; const k = idx(l.date); const x = (sem[k] ??= { n: 0, p: 0 }); x.n++; if (l.statut === 'present') x.p++; });
+  const points = Object.entries(sem).map(([k, x]) => ({ k: +k, taux: x.p / x.n, n: x.n })).filter(x => x.n >= 50).sort((a, b) => a.k - b.k);
+  if (points.length < 3) return { points, perteParMois: null, depart: null };
+  const N = points.reduce((t, x) => t + x.n, 0), mx = points.reduce((t, x) => t + x.k * x.n, 0) / N, my = points.reduce((t, x) => t + x.taux * x.n, 0) / N;
+  const pente = points.reduce((t, x) => t + x.n * (x.k - mx) * (x.taux - my), 0) / Math.max(1e-9, points.reduce((t, x) => t + x.n * (x.k - mx) ** 2, 0));
+  const depart = my - pente * mx;
+  const parSemaine = depart > 0 ? Math.max(0, -pente / depart) : 0;
+  const perteParMois = Math.min(0.2, 1 - (1 - Math.min(parSemaine, 0.5)) ** (30.4 / 7));
+  return { points: points.map(x => ({ k: x.k, taux: Math.round(x.taux * 1000) / 1000, n: x.n })), perteParMois: Math.round(perteParMois * 1000) / 1000, depart: Math.round(depart * 1000) / 1000 };
+}
+
 /* ─── La simulation ─── */
 const BLOCS = [[480, 600], [615, 735], [795, 915], [930, 1050], [1065, 1185]];
 
@@ -391,6 +416,7 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
     dispenses: E.nbDisp, dispensesUE: E.nbDispUE, helb: !!H, helbUE: H ? H.length : 0,
   };
   const donnees = {
+    abandons: courbeAbandons(semaines.map(w => lundis[w]).filter(Boolean)),
     salles: salles.map(x => [x.s.replace(/ Auditoire/, ' Aud.').replace(/ Classe/, ' Cl.'), x.c, x.cours ? 1 : 0, x.hors ? 1 : 0]),
     semaines: semaines.map(w => ({ w, lundi: lundis[w] || null })),
     noms, slots, resume,

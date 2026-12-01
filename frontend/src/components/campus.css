@@ -1,0 +1,89 @@
+/*
+ * L'HABILLAGE DU CAMPUS (3.5.893, Charles, 1er décembre 2026 : « ça DOIT être très différent de Lucie, sinon ils ne vont pas
+ * prendre, c'est trop IIP » ; « la HE utilise des angles droits ; un fin liseré de couleur sur deux côtés d'un angle, qui dépasse
+ * la zone pour donner un effet plus »).
+ *
+ * Tout ce qui vit sous `.campus` (le simulateur des salles, dans Lucie comme sur la page de la HELB) : angles droits partout, et les
+ * zones marquées d'un ANGLE — deux traits fins, en haut et à gauche, qui dépassent du coin comme les branches d'un « + ». Les couleurs
+ * sont celles des deux logos (Institut : orange, bleu ciel, marine ; HELB : vert, bleu, rouge, violet).
+ */
+.campus {
+  --cp-marine: #23406B; --cp-orange: #EEA83B; --cp-ciel: #4AA8DE; --cp-vert: #6AA843; --cp-bleu: #3C93CE; --cp-rouge: #D2334A; --cp-violet: #8E3A8F;
+  --cp-encre: #1E2A3B; --cp-gris: #667385; --cp-filet: #DDE3EC; --cp-fond: #FFFFFF; --cp-pale: #F2F5F9;
+  --cp-depasse: 10px;
+  font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  color: var(--cp-encre);
+}
+.campus *, .campus *::before, .campus *::after { border-radius: 0 !important; }
+
+/* L'ANGLE : deux traits fins qui dépassent du coin haut-gauche. */
+.campus .carte, .campus .campus-barre, .campus .campus-q2, .campus .campus-angle {
+  position: relative; background: var(--cp-fond); border: 1px solid var(--cp-filet); box-shadow: none;
+}
+.campus .carte::before, .campus .campus-barre::before, .campus .campus-q2::before, .campus .campus-angle::before {
+  content: ""; position: absolute; left: calc(-1 * var(--cp-depasse)); top: -1px; width: min(42%, 220px); height: 2px; background: var(--cp-angle, var(--cp-orange)); pointer-events: none;
+}
+.campus .carte::after, .campus .campus-barre::after, .campus .campus-q2::after, .campus .campus-angle::after {
+  content: ""; position: absolute; left: -1px; top: calc(-1 * var(--cp-depasse)); width: 2px; height: min(70%, 90px); background: var(--cp-angle, var(--cp-orange)); pointer-events: none;
+}
+.campus .campus-barre { --cp-angle: var(--cp-marine); }
+.campus .campus-q2 { --cp-angle: var(--cp-violet); }
+.campus > .carte:nth-of-type(3n+1) { --cp-angle: var(--cp-vert); }
+.campus > .carte:nth-of-type(3n+2) { --cp-angle: var(--cp-bleu); }
+/* Les lignes de la liste des salles : un angle discret, sans dépassement. */
+.campus .space-y-1\.5 > .carte::before, .campus .space-y-1\.5 > .carte::after { display: none; }
+.campus .space-y-1\.5 > .carte { border-left: 3px solid var(--cp-ciel); }
+
+/* Les titres et les étiquettes. */
+.campus .titre-carte, .campus h3 { font-weight: 700; letter-spacing: .01em; color: var(--cp-marine); }
+.campus .entete-carte { background: transparent; border-bottom: 1px solid var(--cp-filet); }
+.campus .intertitre { color: var(--cp-gris); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; border: 0; }
+.campus-etq { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--cp-gris); }
+.campus-note { font-size: 12px; color: var(--cp-gris); margin: 0; }
+.campus-lien { border: 0; background: none; padding: 0; color: var(--cp-bleu); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* Les boutons : rectangles nets, l'action principale en marine, l'angle orange au survol. */
+.campus .bouton { background: #fff; border: 1px solid var(--cp-marine); color: var(--cp-marine); font-weight: 600; box-shadow: none; }
+.campus .bouton-fort { background: var(--cp-marine); color: #fff; }
+.campus .bouton:hover { box-shadow: -3px -3px 0 0 var(--cp-orange); }
+.campus .segments { border: 1px solid var(--cp-marine); background: #fff; }
+.campus .segments button { color: var(--cp-marine); }
+.campus .segments .bg-iip-blue { background: var(--cp-marine) !important; }
+.campus .onglet-page { color: var(--cp-gris); font-weight: 600; }
+.campus .onglet-page-actif { color: var(--cp-marine); box-shadow: inset 0 -3px 0 var(--cp-orange); border-color: transparent; }
+.campus input[type=range] { accent-color: var(--cp-marine); width: 100%; }
+.campus input[type=checkbox] { accent-color: var(--cp-marine); }
+
+/* LA BARRE « CALENDRIER » : les semaines en colonnes, la grille créneaux × jours, les deux curseurs. */
+.campus-barre { padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 26px; }
+@media (max-width: 900px) { .campus-barre { grid-template-columns: 1fr; } }
+.campus-sems { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.campus-colonnes { display: flex; gap: 4px; align-items: flex-end; height: 84px; padding-bottom: 18px; }
+.campus-colonnes button { flex: 1; border: 0; background: var(--cp-pale); position: relative; padding: 0; cursor: pointer; }
+.campus-colonnes button:hover { background: #DCE6F2; }
+.campus-colonnes button[aria-pressed="true"] { background: var(--cp-marine); box-shadow: 0 -3px 0 0 var(--cp-orange); }
+.campus-colonnes button span { position: absolute; bottom: -17px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--cp-gris); white-space: nowrap; }
+.campus-curseurs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 520px) { .campus-curseurs { grid-template-columns: 1fr; } }
+.campus-curseurs label { display: flex; flex-direction: column; gap: 4px; }
+.campus-curseurs b { font-size: 15px; color: var(--cp-marine); font-variant-numeric: tabular-nums; }
+.campus-case { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.campus-grille { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.campus-table { display: grid; gap: 4px; font-size: 12px; }
+.campus-h { text-align: center; color: var(--cp-gris); font-weight: 700; }
+.campus-bloc { color: var(--cp-encre); font-weight: 600; align-self: center; white-space: nowrap; }
+.campus-table button { border: 0; height: 34px; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; font-variant-numeric: tabular-nums; position: relative; }
+.campus-table button[aria-pressed="true"] { outline: 2px solid var(--cp-orange); outline-offset: 2px; }
+.campus-table button[aria-pressed="true"]::before { content: ""; position: absolute; left: -7px; top: -7px; width: 14px; height: 2px; background: var(--cp-orange); }
+.campus-table button[aria-pressed="true"]::after { content: ""; position: absolute; left: -7px; top: -7px; width: 2px; height: 14px; background: var(--cp-orange); }
+.campus-leg { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--cp-gris); }
+.campus-leg i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; }
+
+/* LE DEUXIÈME QUADRIMESTRE */
+.campus-q2 { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+.campus-q2 p { margin: 0; font-size: 13px; }
+.campus-q2-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.campus-q2-chiffres div { border-left: 3px solid var(--cp-violet); padding: 6px 12px; background: var(--cp-pale); display: flex; flex-direction: column; }
+.campus-q2-chiffres b { font-size: 20px; color: var(--cp-marine); font-variant-numeric: tabular-nums; }
+.campus-q2-chiffres span { font-size: 12px; color: var(--cp-gris); }
+.campus .segments .bg-iip-blue { color: #fff !important; }
