@@ -106,6 +106,21 @@ export default function RefusSeconde({ onFermer }) {
       sous="Une unité refusée en seconde session bloque celles qui l’ont en prérequis : on les retire, l’étudiant est prévenu, le remboursement se note.">
       <div className="space-y-4">
         {erreur && <div className="bloc-etat px-3 py-2 text-sm" data-etat="corriger">{erreur}</div>}
+        {peutAgir && n > 0 && (
+          <button type="button" className="bouton inline-flex items-center gap-1.5 float-right" onClick={async () => {
+            try {
+              const sim = await appel('POST', '/sle-non-admis', { simulation: true });
+              if (!sim.dossiers.length) { setErreur('Aucun étudiant SLE parmi les dossiers à traiter.'); return; }
+              const motif = await saisir({ titre: `Garder inscrits, non admis — ${sim.dossiers.length} étudiant(s) SLE`,
+                message: sim.dossiers.map(x => `${x.nom} — UE ${x.ue_num} refusée → ${x.suites.map(u => `UE ${u}`).join(', ')}`).join('\n')
+                  + '\n\nIls restent inscrits à ces unités, sans accès aux cours ni aux examens. Les frais ne changent pas ; rien ne leur est envoyé. Motif :',
+                valeur: 'Étudiant SLE : la désinscription lui ferait perdre son titre de séjour.', multiligne: true, obligatoire: true, confirmer: 'Garder inscrits, non admis' });
+              if (!motif) return;
+              const r = await appel('POST', '/sle-non-admis', { simulation: false, motif });
+              setErreur(r.refus?.length ? `${r.faits} fait(s) ; ${r.refus.length} refusé(s) : ${r.refus.map(x => x.erreur).join(' · ')}` : null);
+              charger();
+            } catch (e) { setErreur(e.message); }
+          }}>Garder inscrits, non admis — tous les SLE</button>)}
         <div className="segments">
           {[['a_traiter', `À traiter (${n})`], ['tout', 'Tous']].map(([k, t]) => (
             <button key={k} type="button" onClick={() => setVoir(k)}

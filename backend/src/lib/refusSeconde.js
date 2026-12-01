@@ -203,6 +203,23 @@ export function garderNonAdmis(id, nomAuteur, ues = null, motif) {
   return { ok: true, non_admis: a.retirees };
 }
 
+/* TOUS LES SLE EN UN GESTE (3.5.852, Charles : « comment je sais que les SLE sont en non accès ? »). Les dossiers à traiter dont
+   l'étudiant est en séjour limité aux études (fiche) : simulation d'abord (la liste nommée), puis « garder inscrit, non admis »
+   pour chacun, toutes ses unités dépendantes, au nom de qui clique. */
+export function sleNonAdmis(nomAuteur, motif, simulation = true) {
+  migrerRefusSeconde();
+  const l = db.prepare(`SELECT r.id, e.nom, e.prenom, r.ue_num FROM refus_seconde r JOIN etudiant e ON e.id = r.etudiant_id
+    WHERE r.statut = 'a_traiter' AND COALESCE(e.sejour_limite_etudes, 0) = 1 ORDER BY e.nom, e.prenom`).all()
+    .map(x => ({ ...x, suites: suitesDe(db.prepare('SELECT etudiant_id FROM refus_seconde WHERE id = ?').get(x.id).etudiant_id, x.ue_num,
+      db.prepare('SELECT annee_scolaire FROM refus_seconde WHERE id = ?').get(x.id).annee_scolaire) }))
+    .filter(x => x.suites.length);
+  if (simulation) return { ok: true, dossiers: l.map(x => ({ id: x.id, nom: `${String(x.nom).toUpperCase()} ${x.prenom || ''}`, ue_num: x.ue_num, suites: x.suites.map(s => s.ue_num) })) };
+  if (!String(motif || '').trim()) return { code: 400, erreur: 'Un motif.' };
+  const faits = [], refus = [];
+  for (const x of l) { const t = garderNonAdmis(x.id, nomAuteur, null, motif); (t.ok ? faits : refus).push({ id: x.id, erreur: t.erreur || null }); }
+  return { ok: true, faits: faits.length, refus };
+}
+
 export function sansSuite(id, nomAuteur, motif) {
   migrerRefusSeconde();
   if (!String(motif || '').trim()) return { code: 400, erreur: 'Un motif, pour la trace.' };

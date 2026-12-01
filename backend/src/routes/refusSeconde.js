@@ -1,7 +1,7 @@
 /** Les refus en seconde session et le PAE (3.5.029) : la liste, l'aperçu, « Retirer et prévenir », « Sans suite ». */
 import { Router } from 'express';
 import { authRequired, getUserSections } from '../middleware/auth.js';
-import { liste, apercu, traiter, sansSuite, garderNonAdmis, remboursementsAFaire } from '../lib/refusSeconde.js';
+import { liste, apercu, traiter, sansSuite, garderNonAdmis, sleNonAdmis, remboursementsAFaire } from '../lib/refusSeconde.js';
 
 const r = Router();
 const AGIT = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'];
@@ -19,6 +19,11 @@ r.post('/:id/apercu', authRequired, lit, (req, res) => {
   const s = sectionsDe(req);
   if (s && !s.includes(liste(null).find(x => x.id === Number(req.params.id))?.section)) return res.status(404).json({ error: 'Dossier introuvable.' });
   res.json(a);
+});
+r.post('/sle-non-admis', authRequired, agit, (req, res) => {
+  const t = sleNonAdmis(nom(req), req.body?.motif, req.body?.simulation !== false);
+  if (t.erreur) return res.status(t.code || 400).json({ error: t.erreur });
+  res.json(t);
 });
 r.post('/:id/traiter', authRequired, agit, async (req, res) => {
   try {
