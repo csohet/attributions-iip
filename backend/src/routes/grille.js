@@ -1215,11 +1215,14 @@ function structureParDefaut(dp) {
 function recalculerAutonomie(gcId, { plafond = true } = {}) {
   const a = Number(db.prepare(`SELECT COALESCE(SUM(periodes * 1.0 / MAX(1, groupes)), 0) s FROM grille_activite
     WHERE grille_cours_id = ? AND autonomie = 1`).get(gcId).s) || 0;
-  db.prepare('UPDATE grille_cours SET autonomie_placee = ? WHERE id = ?').run(Math.round(a * 100) / 100, gcId);
   const o = db.prepare(`SELECT o.id, o.ue_num, o.annee_scolaire FROM grille_cours g JOIN organisation_ue o ON o.id = g.organisation_id
     WHERE g.id = ?`).get(gcId);
+  const totalAvant = o ? Number(db.prepare('SELECT COALESCE(SUM(autonomie_placee), 0) s FROM grille_cours WHERE organisation_id = ?').get(o.id).s) || 0 : 0;
+  db.prepare('UPDATE grille_cours SET autonomie_placee = ? WHERE id = ?').run(Math.round(a * 100) / 100, gcId);
   if (!o) return;
   const total = Number(db.prepare('SELECT COALESCE(SUM(autonomie_placee), 0) s FROM grille_cours WHERE organisation_id = ?').get(o.id).s) || 0;
+  // Une UE déjà au-delà du dossier (attributions reprises telles quelles, 3.5.868) se retouche ; seul un geste qui AJOUTE est refusé.
+  if (plafond && total <= totalAvant + 0.01) plafond = false;
   const porte = Number(db.prepare('SELECT ue_aut FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(o.ue_num, o.annee_scolaire)?.ue_aut)
     || Number(db.prepare('SELECT MAX(ue_autonomie) a FROM cours WHERE ue_num = ? AND annee_scolaire = ?').get(o.ue_num, o.annee_scolaire)?.a) || 0;
   if (total > porte + 0.01) {

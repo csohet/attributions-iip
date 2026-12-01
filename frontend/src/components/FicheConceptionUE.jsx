@@ -112,11 +112,36 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
 
   const cap = useMemo(() => new Map((d?.types_local || []).map(t => [t.id, Number(t.capacite) || 0])), [d]);
   const autoPlacee = cours.reduce((t, c) => t + autonomieDe(c), 0);
+  // Ce qui était placé au chargement : une UE déjà au-delà du dossier (attributions reprises telles quelles) se retouche.
+  const autoInitiale = useMemo(() => (d ? d.cours.reduce((t, c) => t + autonomieDe({ ...c, activites: c.activites.map(a => ({ ...a, autonomie: !!a.autonomie })) }), 0) : 0), [d]);
   const sousDossier = cours.filter(c => c.dp && recuDossier(c) + 0.01 < c.dp);
   const bilan = bilanUE(cours, d?.autonomie_ue);
 
   const changer = (code, f) => { setCours(cs => cs.map(c => (c.cours_code === code ? f(c) : c))); setModifies(m => new Set(m).add(code)); };
   const changerAct = (code, i, champs) => changer(code, c => ({ ...c, activites: c.activites.map((a, j) => (j === i ? { ...a, ...champs } : a)) }));
+  /* Les lignes à l'écran : chaque activité porte la ligne d'autonomie de même type (la première non encore prise). */
+  const lignesDe = c => {
+    const prises = new Set(), lignes = [];
+    c.activites.forEach((a, i) => {
+      if (a.autonomie) return;
+      const j = c.activites.findIndex((b, k) => b.autonomie && !prises.has(k) && b.activite_id && b.activite_id === a.activite_id);
+      if (j >= 0) prises.add(j);
+      lignes.push({ i, j: j >= 0 ? j : null });
+    });
+    c.activites.forEach((a, i) => { if (a.autonomie && !prises.has(i)) lignes.push({ i, j: null }); });
+    return lignes.sort((x, y) => x.i - y.i);
+  };
+  const poserAutonomie = (c, i, j, v) => {
+    const n = Number(v) || 0;
+    if (j != null) {
+      if (n > 0) changerAct(c.cours_code, j, { periodes_groupe: v });
+      else changer(c.cours_code, x => ({ ...x, activites: x.activites.filter((_, k) => k !== j) }));
+      return;
+    }
+    if (n <= 0) return;
+    const a = c.activites[i];
+    changer(c.cours_code, x => ({ ...x, activites: [...x.activites, { ...a, id: null, materiels: [], periodes_groupe: v, autonomie: true }] }));
+  };
   async function poserPlafond(c, v) {
     const plafond = v === '' ? null : Number(v);
     if ((plafond || null) === (c.plafond || null)) return;
@@ -153,7 +178,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
   };
 
   async function enregistrer() {
-    if (autoPlacee > (d.autonomie_ue || 0) + 0.01) { informer(`❌ L’UE porte ${nf(d.autonomie_ue)} p. d’autonomie : on ne peut pas en placer ${nf(autoPlacee)}.`); return; }
+    if (autoPlacee > (d.autonomie_ue || 0) + 0.01 && autoPlacee > autoInitiale + 0.01) { informer(`❌ L’UE porte ${nf(d.autonomie_ue)} p. d’autonomie : on ne peut pas en placer ${nf(autoPlacee)}.`); return; }
     setOccupe(true);
     try {
       for (const c of cours.filter(x => modifies.has(x.cours_code))) {
@@ -255,8 +280,11 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                       title={`Ce que reçoit l’étudiant pour ce cours, autonomie comprise (hors seconde session). L’UE entière fait foi : ${nf(bilan.recu)} sur ${nf(bilan.dossier)} p. (cours + autonomie du dossier)${bilan.ok ? ' — couverte.' : ' — pas couverte.'}`}>{okCours ? '✓' : ok ? '≈' : '⚠'} {nf(r)}/{c.dp}</span>
                     {autonomieDe(c) > 0 && <span className="text-second text-slate-500">+ {nf(autonomieDe(c))} p. d’autonomie</span>}
                   </div>
-                  {c.activites.map((a, i) => (
-                    <div key={i} className="grid gap-2 items-center px-1 py-0.5 border-b" style={{ gridTemplateColumns: COLS, borderColor: 'var(--c-filet-pale, #F0F2F5)' }}>
+                  {/* UNE LIGNE PAR ACTIVITÉ (3.5.871, Charles : « au lieu de mettre deux lignes, une ligne par activité : périodes +
+                      autonomie ») : la ligne d'autonomie d'une activité (même type) se lit dans la colonne Autonomie de cette activité ;
+                      la base garde ses deux lignes. Une autonomie sans activité du même type reste une ligne à part. */}
+                  {lignesDe(c).map(({ i, j }) => { const a = c.activites[i]; const aut = j != null ? c.activites[j] : null; return (
+                    <div key={`${i}-${j ?? ''}`} className="grid gap-2 items-center px-1 py-0.5 border-b" style={{ gridTemplateColumns: COLS, borderColor: 'var(--c-filet-pale, #F0F2F5)' }}>
                       <select className="champ-discret" value={a.activite_id || ''} aria-label="Activité"
                         onChange={e => { const t = d.types_activite.find(x => x.id === Number(e.target.value)); changerAct(c.cours_code, i, { activite_id: t?.id || null, libelle: t?.libelle || '' }); }}>
                         <option value="">— choisir —</option>
@@ -265,8 +293,15 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                         {NATURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                       <input className="champ-discret tabular-nums" type="number" min="0" step="any" value={a.periodes_groupe} aria-label="Périodes" title={`${Math.round((Number(a.periodes_groupe) || 0) * 50 / 6) / 10} h (périodes de 50 minutes)`}
                         onChange={e => changerAct(c.cours_code, i, { periodes_groupe: e.target.value })} />
-                      <button type="button" className="text-left text-second px-1.5" style={{ color: a.autonomie ? 'var(--c-principal)' : 'rgb(var(--gris-400, 138 151 168))', fontWeight: a.autonomie ? 600 : 400 }}
-                        title="Prise dans les périodes du cours, ou sur l’autonomie de l’UE" onClick={() => changerAct(c.cours_code, i, { autonomie: !a.autonomie })}>{a.autonomie ? 'sur l’autonomie' : 'non'}</button>
+                      {a.autonomie
+                        ? <button type="button" className="text-left text-second px-1.5" style={{ color: 'var(--c-principal)', fontWeight: 600 }}
+                            title="Toute l’activité est prise sur l’autonomie de l’UE : cliquer pour la remettre dans les périodes du cours"
+                            onClick={() => changerAct(c.cours_code, i, { autonomie: false })}>tout sur l’autonomie</button>
+                        : <span className="flex items-center gap-1">
+                            <input className="champ-discret tabular-nums !w-14" type="number" min="0" step="any" value={aut ? aut.periodes_groupe : ''} placeholder="—"
+                              aria-label="Périodes d’autonomie de l’activité" title={aut ? `${nf(aut.periodes_groupe)} p. prises sur l’autonomie de l’UE, en plus des ${nf(a.periodes_groupe)} p. du cours` : 'Ajouter des périodes prises sur l’autonomie de l’UE'}
+                              onChange={e => poserAutonomie(c, i, j, e.target.value)} />
+                            {aut && <span className="text-mention text-slate-400">aut.</span>}</span>}
                       <select className="champ-discret" value={a.type_local_id || ''} aria-label="Local" style={!a.type_local_id ? { color: 'var(--c-attente)' } : undefined}
                         onChange={e => choisirLocal(c.cours_code, i, e.target.value)}>
                         <option value="">à choisir</option>
@@ -279,8 +314,8 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                         {d.materiels.map(m => <label key={m.id} className="inline-flex items-center gap-1 whitespace-nowrap">
                           <input type="checkbox" disabled={!a.id} checked={(a.materiels || []).includes(m.id)} onChange={() => basculerMateriel(c, i, m.id)} />{m.libelle}</label>)}</div>}
                       <span className="text-right">{c.activites.length > 1 && <button className="text-slate-300 hover:text-red-700" title="Retirer cette activité"
-                        onClick={() => changer(c.cours_code, x => ({ ...x, activites: x.activites.filter((_, j) => j !== i) }))}><IconTrash size={13} /></button>}</span>
-                    </div>))}
+                        onClick={() => changer(c.cours_code, x => ({ ...x, activites: x.activites.filter((_, k) => k !== i && k !== j) }))}><IconTrash size={13} /></button>}</span>
+                    </div>); })}
                   <div className="flex items-center gap-3 px-1 py-1.5 text-second">
                     <select className="champ-discret !w-auto text-iip-blue" value="" aria-label="Ajouter une activité"
                       onChange={e => { if (e.target.value) ajouter(c.cours_code, e.target.value); }}>
