@@ -223,7 +223,14 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
         if (!remplacer && !sim.a_ecrire.length) return;
       } else if (!(await demander({ titre: 'Reprendre les attributions', message: `${sim.a_ecrire.length} cours à remplir d’après les attributions de ${depuis}.`, confirmer: 'Reprendre' }))) return;
       const r = await appel('/api/grille/depuis-attributions', { method: 'POST', body: JSON.stringify({ ...corps, remplacer, simulation: false }) });
-      informer(`${r.ecrit} cours repris des attributions de ${depuis}.${sim.sans_attribution.length ? ` Sans attribution : UE ${sim.sans_attribution.join(', ')}.` : ''}`);
+      const pris = remplacer ? [...sim.a_ecrire, ...sim.deja] : sim.a_ecrire;
+      const auto = pris.reduce((t, c) => t + c.activites.filter(a => a.autonomie).reduce((u, a) => u + (Number(a.par_etudiant) || 0), 0), 0);
+      const avecLocal = pris.filter(c => c.local).length;
+      informer([`${r.ecrit} cours repris des attributions de ${depuis}.`,
+        auto ? `Autonomie reprise : ${Math.round(auto * 10) / 10} p.` : 'Aucune autonomie dans ces attributions.',
+        avecLocal ? `Local repris de l’horaire pour ${avecLocal} cours.` : 'Aucun local dans l’horaire de ces cours : à choisir (ou importer les locaux dans l’horaire, puis reprendre).',
+        sim.sans_attribution.length ? `Sans attribution : UE ${sim.sans_attribution.join(', ')}.` : '',
+        ...(r.avertissements || [])].filter(Boolean).join('\n'));
       charger();
     } catch (e) { informer(`❌ ${e.message}`); }
   }
