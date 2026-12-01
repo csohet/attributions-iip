@@ -3535,6 +3535,7 @@ try {
     if (n) console.log(`[nettoyage] ${n} refus sans inscription retiré(s) (UE 297, 298)`);
   }
 } catch (e) { console.error('[nettoyage refus orphelins]', e.message); }
+try { const n = (await import('./lib/groupeUnique.js')).rangerGroupeUnique(); if (n) console.log(`[groupe unique] ${n} étudiant(s) rangé(s) dans le seul groupe de leur organisation`); } catch (e) { console.error('[groupe unique]', e.message); }
 try { (await import('./lib/purgeHistorique.js')).purgerDepotHistorique(); } catch (e) { console.error('[purge années passées]', e.message); }
 // Les images de l'établissement (logo, logo blanc, signature, cachet) remplacent les fichiers d'origine (3.1.253).
 import('./routes/etablissement.js').then(m => m.migrerEtablissements())   // une base neuve crée la table après l'import des routes

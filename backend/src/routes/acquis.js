@@ -21,6 +21,7 @@
 // numérateur ET du dénominateur : il ne pénalise pas l'étudiant.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { sansNonAdmis, nonAdmisDe } from '../lib/nonAdmis.js';
 import { delaisSessions } from '../lib/delaisSessions.js';
 import { niveauxEffectifs } from './capitalisation.js';
 import { Router } from 'express';
@@ -1212,7 +1213,7 @@ r.get('/feuille/:ueNum', authRequired, (req, res) => {
            i.points, i.points_s1, i.points_s2
     FROM etudiant_inscription i
     JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ?
+    WHERE i.annee_scolaire = ? AND i.ue_num = ?${sansNonAdmis()}
     ORDER BY e.nom, e.prenom
   `).all(annee, ueNum);
 
@@ -4955,7 +4956,7 @@ r.get('/cours/:coursCode/feuille', authRequired, (req, res) => {
   const etudiants = db.prepare(`
     SELECT e.id, e.nom, e.prenom, e.id_ecampus
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ?
+    WHERE i.annee_scolaire = ? AND i.ue_num = ?${sansNonAdmis()}
     ORDER BY e.nom, e.prenom
   `).all(annee, co.ue_num);
 
@@ -5313,7 +5314,7 @@ r.get('/ue/:ueNum/feuille', authRequired,
   let etudiants = db.prepare(`
     SELECT e.id, e.nom, e.prenom, e.id_ecampus
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ?
+    WHERE i.annee_scolaire = ? AND i.ue_num = ?${sansNonAdmis()}
     ORDER BY e.nom, e.prenom
   `).all(annee, ueNum);
 
@@ -5966,7 +5967,7 @@ r.get('/deliberation/ue/:ueNum', authRequired, (req, res) => {
       SELECT e.id, e.nom, e.prenom, e.id_ecampus, i.resultat, i.points,
              i.num_organisation
       FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-      WHERE i.annee_scolaire = ? AND i.ue_num = ?${orgSql}
+      WHERE i.annee_scolaire = ? AND i.ue_num = ?${orgSql}${sansNonAdmis()}
       ORDER BY e.nom, e.prenom
     `).all(annee, ueNum)
     : db.prepare(`

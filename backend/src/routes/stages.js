@@ -20,6 +20,7 @@
 // judiciaire modèle 2 avant le premier dixième, sous peine d'exclusion de l'UE.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { sansNonAdmis } from '../lib/nonAdmis.js';
 import { Router } from 'express';
 import db from '../db/index.js';
 import { authRequired, roleRequired, getUserSections } from '../middleware/auth.js';
@@ -750,7 +751,7 @@ function propositions(annee, perim) {
     const orgs = db.prepare('SELECT num_organisation org, section, date_debut du, date_fin au FROM organisation_ue WHERE ue_num = ? AND annee_scolaire = ?').all(ue, annee);
     const nomUE = db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? ORDER BY annee_scolaire DESC LIMIT 1').get(ue)?.ue_nom || `UE ${ue}`;
     for (const i of db.prepare(`SELECT e.id, e.nom, e.prenom, e.section_rattachement section, COALESCE(i.num_organisation, 1) org FROM etudiant_inscription i
-        JOIN etudiant e ON e.id = i.etudiant_id WHERE i.annee_scolaire = ? AND i.ue_num = ?
+        JOIN etudiant e ON e.id = i.etudiant_id WHERE i.annee_scolaire = ? AND i.ue_num = ?${sansNonAdmis()}
         AND NOT EXISTS (SELECT 1 FROM stage s WHERE s.etudiant_id = e.id AND s.annee_scolaire = i.annee_scolaire AND s.ue_num = i.ue_num)`).all(annee, ue)) {
       const o = orgs.find(x => x.org === i.org) || orgs[0];
       const sec = i.section || o?.section || null;

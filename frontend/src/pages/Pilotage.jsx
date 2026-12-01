@@ -1,4 +1,5 @@
 // (CS)
+import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { lazy, Suspense } from 'react';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { IconReportAnalytics, IconReportMoney, IconChartInfographic, IconSchool, IconBuildingBank, IconCoin, IconRosette, IconPresentation, IconWand } from '@tabler/icons-react';
@@ -652,7 +653,7 @@ export default function Pilotage({ vue = 'tout' }) {
   /* LE DOSSIER DU COMITÉ DE PILOTAGE (3.5.485) : une section, les parties cochées, les deux textes (gardés avec ceux de la présentation
      de la section). `?copil=1` l'ouvre (depuis Éditions → Gestion). */
   const [copilFenetre, setCopilFenetre] = useState(() => new URLSearchParams(window.location.search).get('copil') === '1');
-  const [copil, setCopil] = useState(() => { let sec = 'TIM'; try { sec = JSON.parse(localStorage.getItem('lucie.gestionLecture') || '{}').section || 'TIM'; } catch { /* */ }
+  const [copil, setCopil] = useState(() => { let sec = sectionOuverture(null); try { sec = sectionOuverture(JSON.parse(localStorage.getItem('lucie.gestionLecture') || '{}').section); } catch { /* */ }
     return { section: sec, parties: PARTIES_COPIL.map(p => p[0]), textes: {}, annees: {} }; });
   const [copilSections, setCopilSections] = useState([]);
   const [copilEtat, setCopilEtat] = useState('');

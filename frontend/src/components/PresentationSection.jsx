@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { IconChevronLeft, IconChevronRight, IconMaximize, IconMinimize, IconPresentation, IconPencil, IconRefresh, IconDownload, IconListCheck,
   IconBone, IconEye, IconEyeglass, IconEyeglass2, IconStretching, IconStethoscope, IconBandage, IconDeviceDesktop, IconSchool } from '@tabler/icons-react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -1060,7 +1061,7 @@ export default function PresentationSection() {
   const identite = useIdentite();
   const cartes = useCartes();
   const [sections, setSections] = useState([]);
-  const [section, setSection] = useState(() => { try { return localStorage.getItem(MEMO) || 'TIM'; } catch { return 'TIM'; } });
+  const [section, setSection] = useState(() => { try { return sectionOuverture(localStorage.getItem(MEMO)); } catch { return sectionOuverture(null); } });
   const [D, setD] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [tour, setTour] = useState(0);

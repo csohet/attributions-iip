@@ -5,6 +5,7 @@
  * prise de présence par QR lisent la MÊME liste : deux copies de cette règle
  * finiraient par ne plus nommer les mêmes étudiants.
  */
+import { sansNonAdmis } from './nonAdmis.js';
 import db from '../db/index.js';
 
 // Les lignes d'attribution du professeur pour l'année : cours, organisation,
@@ -51,13 +52,13 @@ export function etudiantsDuCours(profId, coursCode, annee) {
     SELECT g.etudiant_id, g.num_organisation, g.groupe_code, COALESCE(g.activite_id, 0) AS activite_id,
            e.nom, e.prenom, e.id_ecampus, e.email_ecole
     FROM etudiant_cours_groupe g JOIN etudiant e ON e.id = g.etudiant_id
-    WHERE g.annee_scolaire = ? AND g.cours_code = ? AND e.actif = 1
+    WHERE g.annee_scolaire = ? AND g.cours_code = ? AND e.actif = 1${sansNonAdmis('g.etudiant_id', 'g.annee_scolaire', String(Number(ueNum) || 0))}
     ORDER BY e.nom, e.prenom
   `).all(annee, coursCode);
   const inscrits = () => db.prepare(`
     SELECT e.id, e.nom, e.prenom, e.id_ecampus, e.email_ecole
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND e.actif = 1
+    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND e.actif = 1${sansNonAdmis()}
     ORDER BY e.nom, e.prenom
   `).all(annee, ueNum);
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { Tableau, Th, Td, Tr, TrTotal, EnteteCarte } from './ui.jsx';
 
@@ -27,7 +28,7 @@ function sommer(lignes, cle) {
 export default function EtpPlusieursAnnees() {
   const [toutes, setToutes] = useState([]);
   const [annees, setAnnees] = useState(() => { try { return JSON.parse(localStorage.getItem(MEMO) || 'null')?.annees || null; } catch { return null; } });
-  const [section, setSection] = useState(() => { try { return JSON.parse(localStorage.getItem(MEMO) || 'null')?.section ?? 'TIM'; } catch { return 'TIM'; } });
+  const [section, setSection] = useState(() => { try { return sectionOuverture(JSON.parse(localStorage.getItem(MEMO) || 'null')?.section); } catch { return sectionOuverture(null); } });
   const [sections, setSections] = useState([]);
   const [d, setD] = useState(null);
   const [erreur, setErreur] = useState(null);

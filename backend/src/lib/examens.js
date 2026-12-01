@@ -13,6 +13,7 @@
 // inscrits de l'unité en 1re session, ajournés qui représentent CE cours en 2e (`aRepresenterParCours`, la règle de la liste
 // des ajournés). Les aménagements : les MESURES accordées seulement (secret professionnel), la règle de Mes cours.
 // ─────────────────────────────────────────────────────────────────────────────
+import { sansNonAdmis } from './nonAdmis.js';
 import db from '../db/index.js';
 import { aRepresenterParCours } from '../routes/acquis.js';
 import { sectionRattachement } from '../routes/etudiants.js';
@@ -100,7 +101,7 @@ export function epreuves({ annee, session = 1, section = null, du = null, au = n
   const profs = db.prepare(`SELECT DISTINCT pr.nom, pr.prenom FROM attribution a JOIN professeur pr ON pr.id = a.professeur_id
     WHERE a.annee_scolaire = ? AND a.ue_num = ? AND (? = '' OR a.code_cours = ?) ORDER BY pr.nom`);
   const inscrits = db.prepare(`SELECT e.id, e.nom, e.prenom, e.id_ecampus FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND COALESCE(i.statut, '') NOT IN ('abandon', 'desinscrit')
+    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND COALESCE(i.statut, '') NOT IN ('abandon', 'desinscrit')${sansNonAdmis()}
     ORDER BY e.nom COLLATE NOCASE, e.prenom COLLATE NOCASE`);
   const ajournes = {};
   const amenagements = mesuresParEtudiant(annee);

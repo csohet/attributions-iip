@@ -9,6 +9,7 @@
  * Chaque bloc est un écran de Gestion qui existe déjà : rien n'est recalculé ici. Un public pose sa règle (`PUBLICS`) : ce qu'il reçoit
  * d'office, et ce qu'il ne reçoit jamais (le CE / CPPT ne reçoit rien de nominatif).
  */
+import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
 import { EnteteCarte } from './ui.jsx';
@@ -112,7 +113,7 @@ const PUBLIC_PRESENTATION = { ca: 'Conseil d’administration', equipe: 'Équipe
 export default function ComposerGestion({ annee, annees = [], direction = false, onImprimer = null, onCopil = null, onPresenter = null }) {
   const m = useMemo(lire, []);
   const [sur, setSur] = useState(m.sur || 'section');
-  const [section, setSection] = useState(m.section || 'TIM');
+  const [section, setSection] = useState(sectionOuverture(m.section));
   const [theme, setTheme] = useState(m.theme || 'tout');
   const [pub, setPub] = useState(m.pub || 'moi');
   const [retires, setRetires] = useState(m.retires || []);

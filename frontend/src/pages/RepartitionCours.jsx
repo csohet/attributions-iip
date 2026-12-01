@@ -908,6 +908,23 @@ export default function RepartitionCours() {
           </table>
         </div>
 
+        {/* INSCRITS, NON ADMIS (3.5.845) : inscrits à l'unité, mais sans accès aux cours ni aux examens (prérequis non acquis,
+            gardés inscrits — un SLE ne se désinscrit pas). Hors des groupes et des effectifs. */}
+        {(data.non_admis || []).length > 0 && (
+          <div className="carte">
+            <div className="entete-carte px-3 py-2 text-sm font-semibold text-iip-texte">
+              Inscrits, non admis ({data.non_admis.length})
+              <span className="font-normal text-slate-500"> · inscrits à l’UE, sans accès aux cours ni aux examens : hors des groupes et des effectifs</span>
+            </div>
+            <ul className="m-0 p-0 list-none">
+              {data.non_admis.map(e => (
+                <li key={e.id} className="px-3 py-1.5 border-t border-slate-100 text-second flex flex-wrap gap-x-2">
+                  <b>{String(e.nom || '').toUpperCase()}</b> {e.prenom}
+                  <span className="text-slate-500">{e.prerequis_ue ? `· UE ${e.prerequis_ue} non acquise` : ''}{e.motif ? ` · ${e.motif}` : ''}</span>
+                </li>))}
+            </ul>
+          </div>)}
+
         <p className="text-xs text-slate-400">
           Une case par cours — ou par activité du cours (théorie, laboratoire…) quand ce sont
           elles qui se coupent en groupes — et par étudiant ; recocher la même case la retire. Cocher hors de

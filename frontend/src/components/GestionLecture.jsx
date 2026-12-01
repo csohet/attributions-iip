@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { IconPresentation, IconRefresh, IconMaximize, IconMinimize } from '@tabler/icons-react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, LabelList, ReferenceLine, CartesianGrid, Legend } from 'recharts';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
@@ -88,7 +89,7 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
   const annee = anneeProp || getAnnee();
   const [perimChoisi, setPerim] = useState(memo.perim || 'etab');
   const perim = perimFixe || perimChoisi;
-  const [sectionMemo, setSection] = useState(memo.section || 'TIM');
+  const [sectionMemo, setSection] = useState(sectionOuverture(memo.section));
   const section = sectionFixe || sectionMemo;
   // `lentilleFixe` (3.5.502) : le composeur de Gestion ouvre la lecture sur le thème choisi.
   const [lentille, setLentille] = useState(lentilleFixe || memo.lentille || 'tout');

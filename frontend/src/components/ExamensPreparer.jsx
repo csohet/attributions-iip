@@ -154,6 +154,11 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
                         <span className="flex-1 min-w-0">
                           <span className="block truncate text-sm"><b>UE {x.ue_num}</b> · {x.cours_code ? `${x.cours_code} ${x.cours_nom || ''}` : `unité entière`}</span>
                           <span className="block truncate text-second text-slate-500">{x.local || 'local à poser'} · {x.etudiants} étudiant{x.etudiants > 1 ? 's' : ''}{x.section && !section ? ` · ${x.section}` : ''}</span>
+                          {(x.passages || []).length > 1 && (
+                            <span className="block text-second text-slate-500">{x.passages.length} passages : {x.passages.map(p => `${String(p.date || '').slice(8, 10)}/${String(p.date || '').slice(5, 7)}${p.groupes.length ? ` gr. ${p.groupes.join('+')}` : p.partie ? ` ${p.partie}` : ''} : ${p.n}`).join(' · ')}
+                              {x.non_places > 0 && <b className="text-iip-texte"> · {x.non_places} placé{x.non_places > 1 ? 's' : ''} nulle part</b>}</span>)}
+                          {(x.passages || []).length === 1 && x.passages[0].n !== x.etudiants && (
+                            <span className="block text-second text-slate-500">passage unique : {x.passages[0].n} étudiant{x.passages[0].n > 1 ? 's' : ''}{x.non_places > 0 ? ` · ${x.non_places} placé${x.non_places > 1 ? 's' : ''} nulle part` : ''}</span>)}
                         </span>
                         <span className="flex flex-wrap justify-end gap-1">
                           {m.map(y => <PastilleEtat key={y.t} etat={y.etat}>{y.t}</PastilleEtat>)}

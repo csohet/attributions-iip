@@ -10,6 +10,7 @@ import { envelopperDocument } from '../lib/document.js';
 import { epreuves, besoinsEpreuve, ecrireDetail, composer, PIECES, STYLES_EXAMENS, delaiQuestionnaire, acquisDe, garde as pageDeGarde, nettoyerGrille, lireGrille, ecrireGrille, ecrireGardeProf } from '../lib/examens.js';
 import { accesCours } from './mesCours.js';
 import db from '../db/index.js';
+import { placer } from '../lib/passages.js';
 
 const r = Router();
 const ROLES = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'];
@@ -20,8 +21,19 @@ const params = (q) => ({ annee: q.annee || null, session: Number(q.session) === 
 r.get('/', authRequired, garde, (req, res) => {
   const p = params(req.query); p.annee ||= anneeDeTravail(req);
   // Les besoins des AR de l'épreuve (3.5.730) : ce qu'il faut préparer, et combien — jamais les noms ici.
-  const l = epreuves({ ...p, sections: perimetre(req) }).map(e => ({ ...e, besoins: besoinsEpreuve(e).map(b => ({ t: b.t, n: b.etudiants.length })),
-    etudiants: e.etudiants.length, ar: e.ar.length, delai_questionnaire: e.session === 1 ? delaiQuestionnaire(e.date) : null }));
+  /* LE NOMBRE RÉEL PAR PASSAGE (3.5.846, Charles : « pour AeSI, tu mets 77 partout ; ce n'est pas le nombre réel par cours ») :
+     un cours passé en plusieurs groupes dit combien chaque passage en reçoit, et qui n'est placé nulle part. */
+  const l = epreuves({ ...p, sections: perimetre(req) }).map(e => {
+    let passages = [], non_places = 0;
+    try {
+      const r0 = placer(e.etudiants, e.annee, e.session, e.ue_num, e.cours_code);
+      passages = r0.passages.map(x => ({ date: x.date, heure: x.heure, partie: x.partie || '', groupes: x.mode === 'groupes' ? x.groupes : [],
+        mode: x.mode, n: x.etudiants.length }));
+      non_places = (r0.non_places || []).length;
+    } catch { /* pas de passages */ }
+    return { ...e, besoins: besoinsEpreuve(e).map(b => ({ t: b.t, n: b.etudiants.length })),
+      etudiants: e.etudiants.length, ar: e.ar.length, passages, non_places, delai_questionnaire: e.session === 1 ? delaiQuestionnaire(e.date) : null };
+  });
   const personnes = db.prepare(`SELECT nom, prenom FROM professeur ORDER BY nom, prenom`).all()
     .map(x => `${String(x.nom || '').toUpperCase()} ${x.prenom || ''}`.trim());
   res.json({ ...p, epreuves: l, pieces: PIECES, personnes });

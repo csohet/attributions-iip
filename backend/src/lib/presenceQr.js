@@ -20,6 +20,7 @@
  * l'empreinte du jeton d'appareil, un navigateur simplifié (« iPhone · Safari »),
  * des dates. Aucune adresse IP : la limite de débit vit en mémoire.
  */
+import { sansNonAdmis } from './nonAdmis.js';
 import crypto from 'crypto';
 import db from '../db/index.js';
 import { ecrirePresences, dispenses } from './cep.js';
@@ -227,7 +228,7 @@ export function attendusDeLaSeance(s) {
   if (s.ue_num == null) return [];
   return db.prepare(`SELECT e.id, e.nom, e.prenom, e.id_ecampus, e.email_ecole
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND COALESCE(e.actif, 1) = 1
+    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND COALESCE(e.actif, 1) = 1${sansNonAdmis()}
     GROUP BY e.id ORDER BY e.nom, e.prenom`).all(s.annee_scolaire, s.ue_num);
 }
 
@@ -239,7 +240,7 @@ export function admisALaSeance(s, etudiantId) {
   if (attendusDeLaSeance(s).some(x => x.id === etudiantId)) return { ok: true, horsGroupe: false };
   if (s.ue_num == null) return { ok: false };
   const i = db.prepare(`SELECT 1 FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND i.etudiant_id = ? AND COALESCE(e.actif, 1) = 1 LIMIT 1`)
+    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND i.etudiant_id = ? AND COALESCE(e.actif, 1) = 1${sansNonAdmis()} LIMIT 1`)
     .get(s.annee_scolaire, s.ue_num, etudiantId);
   return i ? { ok: true, horsGroupe: true } : { ok: false };
 }

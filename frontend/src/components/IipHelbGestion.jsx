@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { IconSend, IconX, IconEye, IconRefresh, IconChevronRight, IconAdjustmentsHorizontal } from '@tabler/icons-react';
 import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LabelList, Legend } from 'recharts';
 import { authHeaders, getAnnee } from '../lib/api.js';
@@ -234,7 +235,7 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
   lireCouleurs();
   const memo = useMemo(lire, []);
   const [sections, setSections] = useState([]);
-  const [sectionChoisie, setSection] = useState(memo.section || 'TIM');
+  const [sectionChoisie, setSection] = useState(sectionOuverture(memo.section));
   /* DANS LIRE ET COMPARER (3.5.461, Charles : « si co-dip, alors données complémentaires ») : la section est celle de la lecture. */
   const section = sectionFixe || sectionChoisie;
   // `dernieres` (3.5.550) : la fiche d'une section s'ouvre sur les N dernières années.
