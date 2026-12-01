@@ -5,7 +5,7 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { choisir, demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
-import FicheConceptionUE, { BadgeAutonomie, autonomieDe, regleAutonomie } from './FicheConceptionUE.jsx';
+import FicheConceptionUE, { BadgeAutonomie, autonomieDe, regleAutonomie, recuDossier, bilanUE } from './FicheConceptionUE.jsx';
 import { groupesPour } from '../lib/groupes.js';
 import { versAttributions } from '../pages/GrilleOrganisation.jsx';
 
@@ -29,7 +29,8 @@ const NATURES = [['enseignement', 'Enseignement'], ['remediation', 'Remédiation
 const MODES = [['examen', 'Examen en fin d’UE'], ['controles', 'Contrôles et examen'], ['continue', 'Évaluation continue']];
 const natureDe = (a, types) => a.nature || (types.find(t => t.id === a.activite_id)?.role === 'evaluation' ? 'evaluation'
   : /^rem[ée]diation/i.test(a.libelle || '') ? 'remediation' : 'enseignement');
-const recu = c => c.activites.filter(a => a.vu_etudiant !== false && a.nature !== 'seconde_session' && !a.autonomie).reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
+// Ce que reçoit l'étudiant : le dossier, autonomie du cours comprise (3.5.855) — la règle de FicheConceptionUE.
+const recu = c => recuDossier(c);
 
 function EnteteVertical({ titre, sous, compte }) {
   return (
@@ -86,8 +87,9 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
     const res = { groupes: 0, periodes: 0, sans: 0, etp: 0, sousDossier: 0, sansLocal: 0, locaux: new Map() };
     for (const u of ues) {
       const n = nDe(u);
+      // L'UE entière fait foi (3.5.855) : on compte les UE dont un étudiant ne reçoit pas le total du dossier.
+      if (!bilanUE(u.cours, u.autonomie_ue).ok) res.sousDossier++;
       for (const c of u.cours) {
-        if (c.dp && recu(c) + 0.01 < c.dp) res.sousDossier++;
         for (const a of c.activites) {
           const g = groupesPour(n, capDe.get(a.type_local_id), a.max_groupe, c.plafond);
           const p = (Number(a.periodes_groupe) || 0) * g;
@@ -250,12 +252,12 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   if (erreur) return <Encadre etat="corriger" titre={erreur} />;
   const nomType = id => types.find(t => t.id === id)?.libelle || 'Sans local';
   const etatUE = u => {
-    const sous = u.cours.filter(c => c.dp && recu(c) + 0.01 < c.dp).length;
+    const bil = bilanUE(u.cours, u.autonomie_ue);
     const sansLocal = u.cours.reduce((t, c) => t + c.activites.filter(a => !a.type_local_id).length, 0);
     const auto = u.cours.reduce((t, c) => t + autonomieDe(c), 0);
     const regle = regleAutonomie(u.cours, u.autonomie_ue || 0);
     const manque = regle.prof > 0 ? regle.sous : auto + 0.01 < (u.autonomie_ue || 0);
-    const points = [sous && `${sous} cours sous le dossier`, sansLocal && `${sansLocal} local(aux) à choisir`,
+    const points = [!bil.ok && `étudiant ${nf(bil.recu)} / ${nf(bil.dossier)} p.`, sansLocal && `${sansLocal} local(aux) à choisir`,
       manque && (regle.prof > 0 ? `${nf(regle.min - regle.prof)} p. d’autonomie à placer` : `${nf((u.autonomie_ue || 0) - auto)} p. d’autonomie à placer`)].filter(Boolean);
     return { points, auto, regle };
   };
@@ -303,7 +305,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
             <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.periodes)} libelle="périodes de professeur" precision={`sans dédoublement : ${nf(calcul.sans)}`} />
             <TuileEtat taille="grande" etat="neutre" valeur={calcul.etp.toFixed(2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
             <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.groupes)} libelle="groupes, toutes activités" />
-            <TuileEtat taille="grande" etat={calcul.sousDossier ? 'corriger' : 'reussi'} valeur={calcul.sousDossier} libelle="cours sous le dossier" />
+            <TuileEtat taille="grande" etat={calcul.sousDossier ? 'corriger' : 'reussi'} valeur={calcul.sousDossier} libelle="UE sous le dossier (étudiant)" />
           </div>
           {calcul.locaux.size > 0 && (
             <p className="text-second text-slate-600">Locaux occupés : {[...calcul.locaux.entries()].sort((a, b) => b[1].periodes - a[1].periodes)

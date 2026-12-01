@@ -29,9 +29,19 @@ const appel = async (url, opts = {}) => {
 };
 // Ce que reçoit l'étudiant au titre du DOSSIER : ni la seconde session, ni ce qui est pris sur l'autonomie.
 export const recuDossier = c => c.activites.filter(a => a.vu_etudiant !== false && a.nature !== 'seconde_session' && !a.autonomie)
-  .reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
+  .reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0)
+  // L'AUTONOMIE DU COURS COMPTE dans ce que reçoit l'étudiant (3.5.855, Charles : « tu ne comptes pas l'autonomie »).
+  + c.activites.filter(a => a.autonomie).reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0)
+  + Math.max(0, (Number(c.autonomie_placee) || 0) - c.activites.filter(a => a.autonomie).reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0));
 // L'autonomie d'un cours : ses activités marquées « sur l'autonomie », ou ce que le verre a pris au-delà du dossier (3.5.839).
 export const autonomieMarquee = c => c.activites.filter(a => a.autonomie).reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
+/* L'UE ENTIÈRE FAIT FOI (3.5.855, Charles : « cours 1 : 20, cours 2 : 60, autonomie 20 : l'étudiant doit, pour l'UE, avoir 100
+   périodes — même si c'est déclaré autrement »). Ce que reçoit un étudiant, cours et autonomie compris, face au dossier entier. */
+export function bilanUE(cours, autonomieUE) {
+  const recu = Math.round(cours.reduce((t, c) => t + recuDossier(c), 0) * 100) / 100;
+  const dossier = Math.round((cours.reduce((t, c) => t + (Number(c.dp) || 0), 0) + (Number(autonomieUE) || 0)) * 100) / 100;
+  return { recu, dossier, ok: recu + 0.01 >= dossier };
+}
 export const autonomieDe = c => Math.max(autonomieMarquee(c), Number(c.autonomie_placee) || 0);
 
 /** Le badge de l'autonomie : vert = tout est placé, orange = il en reste, brique = plus que l'UE n'en porte (refusé à l'écriture). */
@@ -103,6 +113,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
   const cap = useMemo(() => new Map((d?.types_local || []).map(t => [t.id, Number(t.capacite) || 0])), [d]);
   const autoPlacee = cours.reduce((t, c) => t + autonomieDe(c), 0);
   const sousDossier = cours.filter(c => c.dp && recuDossier(c) + 0.01 < c.dp);
+  const bilan = bilanUE(cours, d?.autonomie_ue);
 
   const changer = (code, f) => { setCours(cs => cs.map(c => (c.cours_code === code ? f(c) : c))); setModifies(m => new Set(m).add(code)); };
   const changerAct = (code, i, champs) => changer(code, c => ({ ...c, activites: c.activites.map((a, j) => (j === i ? { ...a, ...champs } : a)) }));
@@ -234,13 +245,14 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
               {(d.materiels || []).length > 0 && <span>Matériel</span>}<span />
             </div>
             {cours.map(c => {
-              const r = recuDossier(c), ok = !c.dp || r + 0.01 >= c.dp;
+              const r = recuDossier(c), okCours = !c.dp || r + 0.01 >= c.dp, ok = okCours || bilan.ok;
               return (
                 <div key={c.cours_code} className="pt-2">
                   <div className="flex items-baseline gap-2 flex-wrap px-1 pb-1">
                     <b>{c.cours_code} {c.nom}</b>
                     <span className="text-second text-slate-400">{c.dp} p. du dossier{c.ct_pp ? ` · ${c.ct_pp}` : ''}{c.stage ? ' · stage' : ''}</span>
-                    <span className="text-second" style={{ color: ok ? 'var(--c-reussi)' : 'var(--c-refuse)' }} title="Ce que reçoit l’étudiant au titre du dossier (hors autonomie et seconde session)">{ok ? '✓' : '⚠'} {nf(r)}/{c.dp}</span>
+                    <span className="text-second" style={{ color: okCours ? 'var(--c-reussi)' : ok ? 'rgb(var(--gris-500))' : 'var(--c-refuse)' }}
+                      title={`Ce que reçoit l’étudiant pour ce cours, autonomie comprise (hors seconde session). L’UE entière fait foi : ${nf(bilan.recu)} sur ${nf(bilan.dossier)} p. (cours + autonomie du dossier)${bilan.ok ? ' — couverte.' : ' — pas couverte.'}`}>{okCours ? '✓' : ok ? '≈' : '⚠'} {nf(r)}/{c.dp}</span>
                     {autonomieDe(c) > 0 && <span className="text-second text-slate-500">+ {nf(autonomieDe(c))} p. d’autonomie</span>}
                   </div>
                   {c.activites.map((a, i) => (

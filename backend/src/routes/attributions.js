@@ -83,14 +83,14 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
   /* CE QUE REÇOIT UN ÉTUDIANT (3.5.853, Charles, 250.1 : « tu indiques que la grille n'est pas complète alors que dans les
      attributions cela semble complet » ; tranché : l'étudiant doit recevoir les périodes du dossier). Un étudiant n'est que dans
      un groupe par activité : il reçoit, par activité, les périodes d'UN groupe — entre le plus petit et le plus grand groupe.
-     Hors autonomie, hors lignes remplacées, hors encadrement (91 à 99). */
+     L'AUTONOMIE COMPTE (3.5.855, Charles : « tu ne comptes pas l'autonomie ») ; hors lignes remplacées, hors encadrement (91 à 99). */
   const parEtu = {};
-  for (const l of db.prepare(`SELECT code_cours, COALESCE(activite_id, 0) act, COALESCE(code, '') code, SUM(COALESCE(periodes_attribuees, 0)) p
+  for (const l of db.prepare(`SELECT code_cours, COALESCE(activite_id, 0) act, COALESCE(code, '') code, SUM(COALESCE(periodes_attribuees, 0) + COALESCE(autonomie_attribuee, 0)) p
       FROM attribution WHERE ue_num = ? AND section = ? AND annee_scolaire = ? AND COALESCE(en_conge, 0) = 0 AND COALESCE(contrat_mdp, 'IIP') = 'IIP'
         AND remplace_attribution_id IS NULL AND (type_cours IS NULL OR type_cours != 'Z')
         AND (coordination_encadrement IS NULL OR coordination_encadrement NOT IN ('91','92','93','94','95','96','97','98','99'))` + orgClause + `
       GROUP BY code_cours, act, code`).all(ue_num, section, annee, ...orgP)) {
-    if (!(l.p > 0)) continue;   // une ligne sans période (autonomie seule) n'est pas un groupe de cours
+    if (!(l.p > 0)) continue;   // une ligne vide n'est pas un groupe
     const c = (parEtu[l.code_cours] ||= {});
     const a = (c[l.act] ||= { min: Infinity, max: 0 });
     a.min = Math.min(a.min, l.p || 0); a.max = Math.max(a.max, l.p || 0);
@@ -115,6 +115,13 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
     };
   });
   const tousMultiples = coursDetail.every(c => c.est_multiple || c.dp === 0);
+  const etudiantUE = (() => {
+    const actifs = coursDetail.filter(c => c.per > 0 || c.etudiant_max > 0);
+    const min = Math.round(coursDetail.reduce((t, c) => t + (c.etudiant_min || 0), 0) * 100) / 100;
+    const max = Math.round(coursDetail.reduce((t, c) => t + (c.etudiant_max || 0), 0) * 100) / 100;
+    const dossier = Math.round((coursDetail.reduce((t, c) => t + (c.dp || 0), 0) + ueAut) * 100) / 100;
+    return { min, max, dossier, ok: !actifs.length || min >= dossier - 0.01 };
+  })();
 
   /* LA RÈGLE DE CHARLES (3.5.680, 24 novembre 2026 : « autant de fois qu'il y a de multiples de TOUS les cours, avec au
      maximum autant de fois qu'il y a de multiples du plus grand » ; « si deux organisations, le calcul se fait PAR
@@ -153,11 +160,13 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
     etat = 'cours';
     message = `${manquants.length > 1 ? 'Les cours' : 'Le cours'} ${manquants.join(', ')} n'${manquants.length > 1 ? 'ont' : 'a'} aucune ligne`
       + `${numOrg != null ? ` dans l'organisation ${numOrg}` : ''} : un cours ne peut jamais manquer (sauf une UE en EPT).`;
-  } else if (coursDetail.some(c => !c.etudiant_ok)) {
+  } else if (!etudiantUE.ok) {
+    /* L'UE ENTIÈRE, AUTONOMIE COMPRISE (3.5.855, Charles : « si le DP prévoit cours 1 : 20, cours 2 : 60 et autonomie 20, l'étudiant
+       doit, pour l'UE, avoir 100 périodes — même si c'est déclaré autrement »). Les cours peuvent se répartir autrement ; le total
+       d'un étudiant (un groupe par activité, cours + autonomie) doit atteindre le total du dossier. */
     etat = 'cours';
-    const k = coursDetail.filter(c => !c.etudiant_ok);
-    message = k.map(c => `Un étudiant de ${c.code_cours} ne reçoit que ${c.etudiant_min}${c.etudiant_max > c.etudiant_min ? ` à ${c.etudiant_max}` : ''} p. sur les ${c.dp} du dossier (un groupe par activité)`).join(' ; ')
-      + ' : le découpage ne couvre pas le cours.';
+    message = `Un étudiant ne reçoit que ${etudiantUE.min}${etudiantUE.max > etudiantUE.min ? ` à ${etudiantUE.max}` : ''} p. pour l'UE, autonomie comprise, `
+      + `sur les ${etudiantUE.dossier} du dossier (${r2(etudiantUE.dossier - ueAut)} de cours + ${ueAut} d'autonomie) : le découpage ne couvre pas l'UE.`;
   } else if (!tousMultiples) {
     etat = 'cours';
     message = `Certains cours ne sont pas un multiple de leur DP — corrigez-les d'abord (voir les ✗).`;
@@ -176,6 +185,7 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
 
   return {
     ue_aut: ueAut,
+    etudiant_ue: etudiantUE,
     per_cours_dp: perCoursDP,
     per_ouvertes: perOuvertes,
     per_ajoutees: perAjoutees,
