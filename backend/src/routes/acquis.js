@@ -7335,9 +7335,9 @@ r.get('/deliberation/ue/:ueNum/documents', authRequired, (req, res) => {
   const etudiants = db.prepare(`
     SELECT e.id, e.nom, e.prenom, i.resultat, i.points
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ?${orgSql}
+    WHERE i.annee_scolaire = ? AND i.ue_num = ?${aDeliberer()}${orgSql}
     ORDER BY e.nom, e.prenom
-  `).all(annee, ueNum);
+  `).all(annee, ueNum).filter(((x) => e => !x.has(e.id))(toutDispenses(annee, ueNum)));
 
   const par = r0 => etudiants.filter(e => e.resultat === r0);
   const seance = db.prepare(
@@ -7713,8 +7713,8 @@ export function pageGrilleDeliberation(ueNum, annee, session = 1, { total = fals
   let etudiants = db.prepare(`
     SELECT e.id, e.nom, e.prenom, e.id_ecampus
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ?${orgGrille} ORDER BY e.nom, e.prenom
-  `).all(annee, ueNum);
+    WHERE i.annee_scolaire = ? AND i.ue_num = ?${aDeliberer()}${orgGrille} ORDER BY e.nom, e.prenom
+  `).all(annee, ueNum).filter(((x) => e => !x.has(e.id))(toutDispenses(annee, ueNum)));
 
   // EN SECONDE SESSION, SEULS LES AJOURNÉS DE JUIN. La trace de la séance fait
   // foi ; le dossier ne la complète que là où elle se tait — une unité reprise
@@ -8072,10 +8072,10 @@ export function assemblerDocumentsUE(ueNum, annee, veut, opts = {}) {
   const etudiants = db.prepare(`
     SELECT e.*, i.resultat AS resultat_dossier, i.num_organisation
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ?${org == null ? ''
+    WHERE i.annee_scolaire = ? AND i.ue_num = ?${aDeliberer()}${org == null ? ''
       : (org > 0 ? ` AND i.num_organisation = ${org}` : ' AND i.num_organisation IS NULL')}
     ORDER BY e.nom, e.prenom
-  `).all(annee, ueNum)
+  `).all(annee, ueNum).filter(((x) => e => !x.has(e.id))(toutDispenses(annee, ueNum)))
     // La pièce porte la décision de LA SESSION qu'on imprime. Un étudiant que
     // cette séance n'a pas jugé n'y figure pas : lui attribuer une décision
     // prise ailleurs, c'est la prêter au Conseil qui siégeait ce jour-là.
@@ -8819,9 +8819,9 @@ export function documentPV(ueNum, annee, session = 1, org = null, { anonyme = fa
            ${aLieu ? 'e.lieu_naissance' : 'NULL AS lieu_naissance'},
            i.resultat AS resultat_dossier, i.points AS points_dossier
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ?${orgSql}
+    WHERE i.annee_scolaire = ? AND i.ue_num = ?${aDeliberer()}${orgSql}
     ORDER BY e.nom, e.prenom
-  `).all(annee, ueNum)
+  `).all(annee, ueNum).filter(((x) => e => !x.has(e.id))(toutDispenses(annee, ueNum)))
     // LE PV RELATE UNE SÉANCE. Il listait tous les inscrits avec l'état de leur
     // dossier : une réussite prononcée en juin reparaissait donc sur le
     // procès-verbal de septembre, attribuée au Jury de septembre, avec ses
@@ -9008,8 +9008,8 @@ r.get('/deliberation/ue/:ueNum/plein-droit', authRequired, (req, res) => {
     ? db.prepare(`
       SELECT e.id, e.nom, e.prenom, e.id_ecampus, i.resultat
       FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-      WHERE i.annee_scolaire = ? AND i.ue_num = ? ORDER BY e.nom, e.prenom
-    `).all(annee, ueNum)
+      WHERE i.annee_scolaire = ? AND i.ue_num = ?${aDeliberer()} ORDER BY e.nom, e.prenom
+    `).all(annee, ueNum).filter(((x) => e => !x.has(e.id))(toutDispenses(annee, ueNum)))
     : db.prepare(`
       SELECT e.id, e.nom, e.prenom, e.id_ecampus, r2.resultat
       FROM deliberation_resultat r1 JOIN etudiant e ON e.id = r1.etudiant_id
