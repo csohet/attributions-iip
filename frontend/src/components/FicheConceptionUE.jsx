@@ -18,6 +18,8 @@ const Verre = lazy(() => import('../pages/LaboratoireTemporel.jsx').then(m => ({
 
 const NATURES = [['enseignement', 'Enseignement'], ['remediation', 'Remédiation'], ['evaluation', 'Évaluation'], ['seconde_session', 'Seconde session']];
 const nf = v => Number(v || 0).toLocaleString('fr-BE', { maximumFractionDigits: 2 });
+// Une période = 50 minutes : « 36 p. » se lit « 30 h ».
+const heures = p => { const m = Math.round((Number(p) || 0) * 50); return `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
 const natureDe = (a, types) => a.nature || a.nature_base
   || (types.find(t => t.id === a.activite_id)?.role === 'evaluation' ? 'evaluation'
     : /rem[ée]diation/i.test(a.libelle || types.find(t => t.id === a.activite_id)?.libelle || '') ? 'remediation' : 'enseignement');
@@ -262,11 +264,11 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
       {vue === 'detail' && (() => {
         /* UN TABLEAU SOBRE (3.5.835, maquette B validée) : un seul en-tête de colonnes pour toute l'UE, chaque cours en intertitre ;
            les cellules se lisent comme du texte et deviennent un champ au survol ou au clic (`.champ-discret`). */
-        const COLS = `minmax(0,1.6fr) 8.5rem 4.5rem 7.5rem minmax(0,1fr) 4.5rem ${(d.materiels || []).length ? 'minmax(0,1fr) ' : ''}2rem`;
+        const COLS = `minmax(0,1.4fr) 7.5rem 3.5rem 6rem 6.5rem minmax(7rem,1fr) 3.5rem ${(d.materiels || []).length ? 'minmax(0,1fr) ' : ''}2rem`;
         return (
           <div className="text-sm">
             <div className="grid gap-2 px-1 py-1.5 text-mention uppercase tracking-wide text-slate-400 border-b" style={{ gridTemplateColumns: COLS, borderColor: 'var(--c-filet)' }}>
-              <span>Activité</span><span>Nature</span><span className="text-right">Pér.</span><span>Autonomie</span><span>Local</span><span className="text-right" title="Plafond de l’activité">Max.</span>
+              <span>Activité</span><span>Nature</span><span className="text-right">Pér.</span><span>Autonomie</span><span className="text-right" title="Périodes + autonomie, et leur durée (une période = 50 minutes)">Total</span><span>Local</span><span className="text-right" title="Plafond de l’activité">Max.</span>
               {(d.materiels || []).length > 0 && <span>Matériel</span>}<span />
             </div>
             {cours.map(c => {
@@ -279,6 +281,8 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                     <span className="text-second" style={{ color: okCours ? 'var(--c-reussi)' : ok ? 'rgb(var(--gris-500))' : 'var(--c-refuse)' }}
                       title={`Ce que reçoit l’étudiant pour ce cours, autonomie comprise (hors seconde session). L’UE entière fait foi : ${nf(bilan.recu)} sur ${nf(bilan.dossier)} p. (cours + autonomie du dossier)${bilan.ok ? ' — couverte.' : ' — pas couverte.'}`}>{okCours ? '✓' : ok ? '≈' : '⚠'} {nf(r)}/{c.dp}</span>
                     {autonomieDe(c) > 0 && <span className="text-second text-slate-500">+ {nf(autonomieDe(c))} p. d’autonomie</span>}
+                    {(() => { const t = c.activites.reduce((x, a) => x + (Number(a.periodes_groupe) || 0), 0);
+                      return <span className="text-second text-slate-500 ml-auto tabular-nums" title="Toutes les activités du cours, autonomie comprise ; une période = 50 minutes">total {nf(t)} p. · {heures(t)}</span>; })()}
                   </div>
                   {/* UNE LIGNE PAR ACTIVITÉ (3.5.871, Charles : « au lieu de mettre deux lignes, une ligne par activité : périodes +
                       autonomie ») : la ligne d'autonomie d'une activité (même type) se lit dans la colonne Autonomie de cette activité ;
@@ -302,6 +306,8 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                               aria-label="Périodes d’autonomie de l’activité" title={aut ? `${nf(aut.periodes_groupe)} p. prises sur l’autonomie de l’UE, en plus des ${nf(a.periodes_groupe)} p. du cours` : 'Ajouter des périodes prises sur l’autonomie de l’UE'}
                               onChange={e => poserAutonomie(c, i, j, e.target.value)} />
                             {aut && <span className="text-mention text-slate-400">aut.</span>}</span>}
+                      {(() => { const t = (Number(a.periodes_groupe) || 0) + (aut ? Number(aut.periodes_groupe) || 0 : 0);
+                        return <span className="text-right tabular-nums whitespace-nowrap" title="Périodes + autonomie ; une période = 50 minutes">{nf(t)} p. <span className="text-slate-400">· {heures(t)}</span></span>; })()}
                       <select className="champ-discret" value={a.type_local_id || ''} aria-label="Local" style={!a.type_local_id ? { color: 'var(--c-attente)' } : undefined}
                         onChange={e => choisirLocal(c.cours_code, i, e.target.value)}>
                         <option value="">à choisir</option>
