@@ -523,9 +523,14 @@ export default function EncodageUE({ ueNum, annee, onClose, onEnregistre, onPara
                           const v = note(e, col);
                           const nc = colonne++;
                           const sous = v != null && v !== '' && Math.round(Number(v)) < SEUIL;
+                          const justif = data.justifications?.[e.id]?.[`${c.cours_code}|${a.aa_code}`] || null;
                           return (
                             <td key={`${e.id}|${c.cours_code}|${a.aa_code}`}
-                              className={`px-1 py-1 border-b border-slate-100 text-center ${j === 0 ? 'border-l border-l-slate-200' : ''}`}>
+                              title={justif ? `Justification de l’enseignant : ${justif}` : undefined}
+                              className={`relative px-1 py-1 border-b border-slate-100 text-center ${j === 0 ? 'border-l border-l-slate-200' : ''}`}>
+                              {/* La justification de l'enseignant : un coin marqué, le texte au survol (3.5.860). */}
+                              {justif && <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-0 h-0"
+                                style={{ borderTop: '6px solid var(--c-principal)', borderLeft: '6px solid transparent' }} />}
                               {/* LA CASE SE REMONTE QUAND LA DONNÉE CHANGE : la clé porte
                                   la session, la valeur et la mention (cf. l'historique :
                                   une case périmée réécrivait l'ancienne note). */}
@@ -534,7 +539,7 @@ export default function EncodageUE({ ueNum, annee, onClose, onEnregistre, onPara
                                 defaultValue={m || (v == null ? '' : String(v).replace('.', ','))} disabled={ferme} placeholder="·"
                                 title={ferme ? 'Ce cours n’était pas à représenter : la note de première session reste acquise'
                                   : m ? (m === 'NP' ? 'Note de présence — zéro, la seconde session reste ouverte' : "Pas présenté — absence non justifiée")
-                                  : undefined}
+                                  : justif ? `Justification de l’enseignant : ${justif}` : undefined}
                                 onBlur={ev => sortieCase(e, c, a, ev.target.value, v, m)}
                                 className={`w-14 h-8 text-center rounded-lg bg-transparent border border-transparent outline-none tabular-nums
                                   placeholder:text-slate-300 focus:bg-white focus:border-[var(--c-principal)] focus:ring-1 focus:ring-[var(--c-principal)]
