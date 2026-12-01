@@ -71,7 +71,7 @@ export function BadgeAutonomie({ placee, porte, regle = null }) {
   }
   const etat = placee > porte + 0.01 ? 'corriger' : placee + 0.01 < porte ? 'surveiller' : 'reussi';
   return <span className="pastille-etat whitespace-nowrap" data-etat={etat}
-    title={etat === 'surveiller' ? `${nf(porte - placee)} p. à placer, par une activité` : etat === 'corriger' ? 'Plus que l’UE n’en porte : refusé' : 'Toute l’autonomie est placée'}>
+    title={etat === 'surveiller' ? `${nf(porte - placee)} p. à placer, par une activité` : etat === 'corriger' ? 'Plus que le dossier de l’UE n’en porte : à vérifier' : 'Toute l’autonomie est placée'}>
     autonomie {nf(placee)} / {nf(porte)} p.</span>;
 }
 
