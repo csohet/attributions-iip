@@ -163,7 +163,10 @@ export function CarresCreneau({ D, place, p, titre }) {
     <div className="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
       {carres.map(([c, v, l]) => (
         <div key={l} className="rounded-xl px-3.5 py-3 text-white flex flex-col gap-0.5" style={{ background: c }}>
-          <b className="text-[26px] leading-tight tabular-nums">{v}</b><span className="text-xs">{l}</span>
+          {/* Le créneau (« Vendredi 10 h 15 ») tient sur une ligne : plus petit que les chiffres (3.5.901, Charles). */}
+          {l === 'créneau affiché'
+            ? <b className="text-[15px] leading-tight whitespace-nowrap overflow-hidden text-ellipsis" title={String(v)}>{v}</b>
+            : <b className="text-[26px] leading-tight tabular-nums">{v}</b>}<span className="text-xs">{l}</span>
         </div>))}
     </div>
   );
