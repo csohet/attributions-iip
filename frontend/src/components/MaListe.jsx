@@ -109,6 +109,8 @@ export default function MaListe({ etudiants, groupe, cours, onImprimer, occupe }
     const lignes = etudiants.map(e => ({
       Nom: String(e.nom || '').toUpperCase(), Prénom: e.prenom || '', Matricule: e.id_ecampus || '',
       Groupe: e.groupe || '', 'Adresse école': e.email_ecole || '',
+      // Le tronc commun : la section de l'étudiant (3.5.858).
+      ...(e.section_partie ? { Section: e.section_partie } : {}),
     }));
     const ws = XLSX.utils.json_to_sheet(lignes);
     ws['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 14 }, { wch: 30 }, { wch: 34 }];

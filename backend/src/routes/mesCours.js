@@ -1,4 +1,5 @@
 import { visitesDuProf } from '../lib/visitesStage.js';
+import { sansNonAdmis } from '../lib/nonAdmis.js';
 import { numerosDeLUE } from '../lib/groupesHoraire.js';
 import { Router } from 'express';
 import { dispensesDeLUE, dispenseDuCours } from '../lib/dispenses.js';
@@ -15,7 +16,7 @@ import { envelopperDocument, enteteDocument, piedGabaritPdf, BANDE_PIED_MM } fro
 import { capacitePdf, rendrePdf } from '../services/pdf.js';
 import { piedDocument } from './parametres.js';
 import { aRepresenterParCours, delibererUE } from './acquis.js';
-import { attributionsDe, etudiantsDuCours } from '../lib/etudiantsCours.js';
+import { attributionsDe, etudiantsDuCours, rangerParSection } from '../lib/etudiantsCours.js';
 import { donneesGrille, htmlGrille, excelGrille, premierDixieme, contexteGrille, grillePermise, seancesDeLUE, grilleUE, dispensesUE } from '../lib/grillePresence.js';
 import { archiverDocument } from '../services/document-archive.js';
 import { lireSeance, qrDeLaSeance, compteurSeance, seancesACompleter, fenetreSeance, aujourdhuiBruxelles, migrerPresenceQr, modeEssai } from '../lib/presenceQr.js';
@@ -249,10 +250,11 @@ export function accesCours(req, coursCode, annee) {
   const etudiants = db.prepare(`
     SELECT e.id, e.nom, e.prenom, e.id_ecampus
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND e.actif = 1
+    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND e.actif = 1${sansNonAdmis()}
     ORDER BY e.nom, e.prenom`).all(annee, c.ue_num)
     .map(e => ({ ...e, groupe: groupes.get(e.id) || '' }));
-  return { miennes: [], ueNum: c.ue_num, etudiants, repartition: groupes.size > 0, portee: 'coordination' };
+  const rangs = rangerParSection(etudiants, c.ue_num, annee);
+  return { miennes: [], ueNum: c.ue_num, etudiants: rangs.etudiants, parSection: rangs.parSection, repartition: groupes.size > 0, portee: 'coordination' };
 }
 
 /* LA SÉANCE QUI COMPTE, ÉTUDIANT PAR ÉTUDIANT (23 octobre 2026, Charles, UE 333 :
@@ -1117,11 +1119,18 @@ r.get('/:coursCode/listes', authRequired, async (req, res) => {
       <tbody>${d.etudiants.map((e, k) => `<tr><td>${k + 1}</td>${colsSansGrp.map(c => `<td>${valeur(e, c)}</td>`).join('')}${tous.map(g => `<td style="text-align:center;font-weight:700">${groupesDe(e).includes(g) ? '✓' : ''}</td>`).join('')}${vides.map(() => '<td></td>').join('')}</tr>`).join('')}</tbody></table></div>`
   : gs.map((g, i) => {
     const lot = d.etudiants.filter(e => !g || groupesDe(e).includes(g));
+    const entete = `<thead><tr><th style="width:8mm">N°</th>${colonnes.map(k => `<th${DISPO[k][1] ? ` style="width:${DISPO[k][1]}"` : ''}>${DISPO[k][0]}</th>`).join('')}${vides.map(v => `<th style="width:${vides.length > 2 ? 28 : 45}mm">${esc(v)}</th>`).join('')}</tr></thead>`;
+    const table = l => `<table>${entete}<tbody>${l.map((e, k) => `<tr><td>${k + 1}</td>${colonnes.map(c => `<td>${valeur(e, c)}</td>`).join('')}${vides.map(() => '<td></td>').join('')}</tr>`).join('')
+        || `<tr><td colspan="${nbCol}" style="text-align:center;color:#94a3b8">Aucun étudiant dans ce groupe.</td></tr>`}</tbody></table>`;
+    // TRONC COMMUN : une partie par section (3.5.858), dans l'ordre déjà rangé, et le total par section.
+    const parties = d.parSection ? [...new Set(lot.map(e => e.section_partie))] : [];
+    const corpsLot = parties.length > 1
+      ? parties.map(sx => { const l = lot.filter(e => e.section_partie === sx); return `<div class="ts">${esc(sx)} <span>— ${l.length} étudiant(s)</span></div>${table(l)}`; }).join('')
+        + `<div class="tt">Total : ${parties.map(sx => `${lot.filter(e => e.section_partie === sx).length} ${esc(sx)}`).join(' + ')} = ${lot.length}</div>`
+      : table(lot);
     return `<div${i ? ' style="break-before:page;page-break-before:always"' : ''}>
       <div class="tg">${esc(titreListe || g || 'Tous les étudiants')}${titreListe && g ? ` · ${esc(g)}` : ''} <span>— ${lot.length} étudiant(s)</span></div>
-      <table><thead><tr><th style="width:8mm">N°</th>${colonnes.map(k => `<th${DISPO[k][1] ? ` style="width:${DISPO[k][1]}"` : ''}>${DISPO[k][0]}</th>`).join('')}${vides.map(v => `<th style="width:${vides.length > 2 ? 28 : 45}mm">${esc(v)}</th>`).join('')}</tr></thead>
-      <tbody>${lot.map((e, k) => `<tr><td>${k + 1}</td>${colonnes.map(c => `<td>${valeur(e, c)}</td>`).join('')}${vides.map(() => '<td></td>').join('')}</tr>`).join('')
-        || `<tr><td colspan="${nbCol}" style="text-align:center;color:#94a3b8">Aucun étudiant dans ce groupe.</td></tr>`}</tbody></table></div>`;
+      ${corpsLot}</div>`;
   }).join('');
   /* L'EN-TÊTE DIT QUI, QUELLE UE, QUEL COURS (3.5.613, proposition reçue par Charles : « le nom de l'enseignant, l'UE concernée,
      l'intitulé du cours, comme la liste des examens »). L'enseignant : celui qui imprime s'il donne ce cours, sinon ceux de l'attribution. */
@@ -1138,6 +1147,8 @@ r.get('/:coursCode/listes', authRequired, async (req, res) => {
     styles: `
 .tg{font-size:11pt;font-weight:700;color:#1B2B4B;margin:0 0 2.5mm;border-left:1.2mm solid #C9A84C;padding-left:2.5mm}
 .tg span{font-weight:400;font-size:9pt;color:#64748b}
+.ts{font-size:10pt;font-weight:700;color:#1B2B4B;margin:4mm 0 1.5mm;break-after:avoid}.ts span{font-weight:400;font-size:9pt;color:#64748b}
+.tt{font-size:10pt;font-weight:700;color:#1B2B4B;margin-top:4mm}
 table{width:100%;border-collapse:collapse;font-size:9pt}
 th{text-align:left;font-size:7.5pt;text-transform:uppercase;letter-spacing:.04em;color:#475569;background:#F1F4F9;padding:1.4mm 2mm;border-bottom:.3mm solid #D8DCE4}
 td{padding:2.2mm 2mm;border-bottom:.2mm solid #E4E7EC}
