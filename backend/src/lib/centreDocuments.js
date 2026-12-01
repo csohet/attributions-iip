@@ -98,7 +98,7 @@ function catalogue(id, annee) {
       FROM deliberation_resultat r JOIN etudiant_inscription i ON i.etudiant_id = r.etudiant_id AND i.ue_num = r.ue_num AND i.annee_scolaire = r.annee_scolaire
       WHERE r.etudiant_id = ? AND r.annee_scolaire = ? AND r.resultat IN ('ajourne', 'refuse')
         AND EXISTS (SELECT 1 FROM deliberation_seance s WHERE s.ue_num = r.ue_num AND s.annee_scolaire = r.annee_scolaire AND s.session = r.session
-          AND s.cloturee = 1 AND COALESCE(s.num_organisation, 0) IN (0, COALESCE(i.num_organisation, 0)))
+          AND s.cloturee = 1 AND s.en_ligne_le IS NOT NULL AND COALESCE(s.num_organisation, 0) IN (0, COALESCE(i.num_organisation, 0)))
       ORDER BY r.ue_num, r.session`).all(annee, id, annee), []);
   for (const x of decisions) {
     const cle = x.resultat === 'refuse' ? 'motivation_refus' : 'motivation_ajournement';

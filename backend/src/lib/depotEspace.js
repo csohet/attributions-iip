@@ -51,7 +51,7 @@ export async function deposerDOffice(visibles, urlPortail) {
     || db.prepare('SELECT code FROM annee_scolaire ORDER BY code DESC LIMIT 1').get()?.code || '';
   const seances = db.prepare(`SELECT ue_num, annee_scolaire, session, ${orgCol} AS org,
       COALESCE(date_seance, publie_le, maj_le) AS le FROM deliberation_seance
-    WHERE cloturee = 1 AND COALESCE(reprise, 0) = 0 AND annee_scolaire >= ?
+    WHERE cloturee = 1 AND en_ligne_le IS NOT NULL AND COALESCE(reprise, 0) = 0 AND annee_scolaire >= ?
     ORDER BY COALESCE(publie_le, date_seance), ue_num`).all(active);
   // DÉJÀ PARTIE PAR LE CENTRE D'ENVOI : un envoi de délibération de l'année, depuis la séance, dont la copie est gardée.
   const dejaEnvoyee = db.prepare(`SELECT m.id FROM envoi_mail m JOIN envoi_copie c ON c.envoi_id = m.id

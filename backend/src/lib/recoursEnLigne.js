@@ -59,7 +59,7 @@ export function refusRecourables(etudiantId, annee) {
   const jour = aujourdhui(), n = delai();
   for (const l of lignes) {
     const s = db.prepare(`SELECT publie_le FROM deliberation_seance WHERE ue_num = ? AND annee_scolaire = ? AND session = ?
-      AND cloturee = 1 AND (COALESCE(num_organisation, 0) = 0 OR num_organisation = ?)
+      AND cloturee = 1 AND en_ligne_le IS NOT NULL AND (COALESCE(num_organisation, 0) = 0 OR num_organisation = ?)
       ORDER BY (num_organisation = ?) DESC, publie_le DESC LIMIT 1`).get(l.ue_num, l.annee_scolaire, l.session, l.org, l.org);
     if (!s?.publie_le) continue;
     const publie = String(s.publie_le).slice(0, 10);
