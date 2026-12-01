@@ -7,6 +7,8 @@
  *  - La semaine : le plan en petit pour chaque créneau du jour ; plus un local est foncé, plus il est réservé au fil des semaines.
  * Les couleurs sont celles de Lucie (`--c-*`) : la page publique les redéfinit aux couleurs du campus.
  */
+import { useEffect, useState } from 'react';
+
 const COUL = {
   libre: 'var(--c-reussi)', ok: 'var(--c-principal)', vide: 'var(--c-disponible)', etroit: 'var(--c-refuse)',
   sans: 'var(--c-attente)', inconnu: '#A7B2C1', hors: '#FFFFFF',
@@ -33,59 +35,75 @@ export function batiments(D) {
       || (/^Tc\.?\s*(\d)/.exec(s) ? [null, 'Tc', /^Tc\.?\s*(\d)/.exec(s)[1]] : null) || (/Wybran/i.test(s) ? [null, 'Tc', '1'] : null);
     (b[m ? m[1] : 'autres'][m ? +m[2] : 0] ??= []).push({ s, c, i, hors: !!hors });
   });
+  // Le Wybran a toujours sa place, même quand l'export ne le couvre pas et que Lucie n'en connaît aucune salle.
+  if (!Object.keys(b.Tc).length) b.Tc[1] = [{ s: 'Wybran (Tc) — pas dans l’export', c: null, i: -1, hors: true }];
   Object.values(b).forEach(n => Object.values(n).forEach(l => l.sort((x, y) => (x.c ?? 0) - (y.c ?? 0) || x.s.localeCompare(y.s))));
   return b;
 }
 const NOM_BAT = { P: 'Bâtiment P', R: 'Bâtiment R', Tc: 'Wybran (Tc)', autres: 'Hors P, R et Tc' };
-const court = s => /^Nile/.test(s) ? 'Nile' : /Hôpital.*Wybran/i.test(s) ? 'Aud. Wybran' : /^Tc/.test(s) ? s.replace(/^Tc\.?\s*/, '').replace(/\s*\(.*\)$/, '') : s.replace(/^[PR]\d\s+/, '').replace(/\s+(Aud\.|Cl\.).*$/, '').replace(/\s*\(.*\)$/, '').replace(/^(\d+[a-z]?)\s+.*$/, '$1');
+const court = s => /^Wybran/.test(s) ? 'Tc' : /^Nile/.test(s) ? 'Nile' : /Hôpital.*Wybran/i.test(s) ? 'Aud. Wybran' : /^Tc/.test(s) ? s.replace(/^Tc\.?\s*/, '').replace(/\s*\(.*\)$/, '') : s.replace(/^[PR]\d\s+/, '').replace(/\s+(Aud\.|Cl\.).*$/, '').replace(/\s*\(.*\)$/, '').replace(/^(\d+[a-z]?)\s+.*$/, '$1');
 const bulle = (r, o, p) => `${r.s}${r.c ? ` · ${r.c} places` : ''}\n${r.hors ? 'pas dans l’export Hyperplanning : occupation inconnue' : o ? `${o.nom} (${o.form})${o.eff != null ? ` · ${Math.round(o.eff * p)} étudiants` : ''}` : 'libre'}`;
 const HACHURE = 'repeating-linear-gradient(45deg, rgba(255,255,255,.28) 0 4px, transparent 4px 8px)';
 
-function Batiments({ bats, rendu }) {
+/* TOUT DOIT ÊTRE VISIBLE (3.5.891, Charles : « tout doit être visible ; prévoir un espace pour le Wybran ») : le bâtiment P sur une
+   ligne, R, le Wybran et le reste côte à côte dessous ; les tailles se réduisent à la largeur de l'écran (même échelle pour tous,
+   mesurée), jamais de défilement de côté. */
+const ETIQ = 40, ECART = 3, ENTRE = 28;
+function Batiments({ bats, largeur, rendu }) {
+  const [boite, setBoite] = useState(null);
+  const [w, setW] = useState(1000);
+  useEffect(() => {
+    if (!boite) return;
+    const ro = new ResizeObserver(e => setW(e[0].contentRect.width)); ro.observe(boite); return () => ro.disconnect();
+  }, [boite]);
+  const larg = niv => Math.max(0, ...Object.values(niv).map(l => ETIQ + l.reduce((t, r) => t + largeur(r) + ECART, 0)));
+  const autres = Object.entries(bats).filter(([nb, niv]) => nb !== 'P' && Object.keys(niv).length);
+  const k = Math.min(1, (w - 4) / Math.max(1, larg(bats.P)), (w - 4 - ENTRE * (autres.length - 1)) / Math.max(1, autres.reduce((t, [, niv]) => t + larg(niv), 0)));
+  const bat = (nb, niv) => {
+    const ns = Object.keys(niv).map(Number).sort((a, b) => b - a);
+    return (
+      <div key={nb} className="flex flex-col min-w-0">
+        <div className="text-sm font-extrabold mb-1.5" style={{ color: 'var(--c-principal)' }}>{NOM_BAT[nb]}</div>
+        {ns.map(n => (
+          <div key={n} className="flex items-end pt-1.5" style={{ gap: ECART, borderBottom: '3px solid #D6DEE8' }}>
+            <span className="flex-none text-[11px] font-bold text-slate-500 self-center" style={{ width: ETIQ - ECART }}>{nb === 'autres' ? '' : `${nb}${n}`}</span>
+            {niv[n].map(r => rendu(r, k))}
+          </div>))}
+      </div>);
+  };
   return (
-    <div className="overflow-x-auto pb-1">
-      <div className="flex gap-7 items-end min-w-max">
-        {Object.entries(bats).map(([nb, niv]) => {
-          const ns = Object.keys(niv).map(Number).sort((a, b) => b - a);
-          if (!ns.length) return null;
-          return (
-            <div key={nb} className="flex flex-col">
-              <div className="text-sm font-extrabold mb-1.5" style={{ color: 'var(--c-principal)' }}>{NOM_BAT[nb]}</div>
-              {ns.map(n => (
-                <div key={n} className="flex items-end gap-[3px] pr-1.5 pt-1.5" style={{ borderBottom: '3px solid #D6DEE8' }}>
-                  <span className="w-8 flex-none text-[11px] font-bold text-slate-500 self-center">{nb === 'autres' ? '' : `${nb}${n}`}</span>
-                  {niv[n].map(r => rendu(r))}
-                </div>))}
-            </div>);
-        })}
-      </div>
+    <div ref={setBoite} className="space-y-6">
+      {Object.keys(bats.P).length > 0 && bat('P', bats.P)}
+      <div className="flex items-end flex-wrap" style={{ gap: ENTRE }}>{autres.map(([nb, niv]) => bat(nb, niv))}</div>
     </div>
   );
 }
 
 /** Projet A : la coupe. */
+const largeurCoupe = r => (r.c ? Math.max(26, r.c * 0.95) : 46);
 export function Coupe({ D, place, p, choix, onClic }) {
-  return <Batiments bats={batiments(D)} rendu={r => {
-    const o = place.get(r.i), e = r.hors ? { k: 'hors' } : etatLocal(o, r.c, p), w = r.c ? Math.max(26, r.c * 0.95) : 46;
+  return <Batiments bats={batiments(D)} largeur={largeurCoupe} rendu={(r, k) => {
+    const o = place.get(r.i), e = r.hors ? { k: 'hors' } : etatLocal(o, r.c, p), w = largeurCoupe(r) * k;
     return (
-      <div key={r.i} role="button" tabIndex={0} title={bulle(r, o, p)} onClick={() => onClic?.(r.i)}
-        onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onClic?.(r.i); } }}
+      <div key={r.i} role="button" tabIndex={0} title={bulle(r, o, p)} onClick={() => r.i >= 0 && onClic?.(r.i)}
+        onKeyDown={ev => { if ((ev.key === 'Enter' || ev.key === ' ') && r.i >= 0) { ev.preventDefault(); onClic?.(r.i); } }}
         className={`h-10 rounded-[5px] flex flex-col items-center justify-center text-[10px] leading-tight font-bold overflow-hidden flex-none cursor-pointer ${r.hors ? 'text-slate-500' : 'text-white'}`}
         style={{ width: w, backgroundColor: couleur(e.k), backgroundImage: r.c || r.hors ? undefined : HACHURE, border: r.hors ? '1.5px dashed #A7B2C1' : undefined,
           outline: choix === r.i ? '3px solid var(--c-attente)' : undefined, outlineOffset: 1 }}>
-        {court(r.s)}{r.c && w > 40 && <span className="font-medium opacity-90">{r.c}</span>}
+        {w > 22 && court(r.s)}{r.c && w > 40 && <span className="font-medium opacity-90">{r.c}</span>}
       </div>);
   }} />;
 }
 
 /** Projet B : la silhouette. */
+const coteSilhouette = r => (r.c ? Math.sqrt(r.c) * 7.2 : 34);
 export function Silhouette({ D, place, p, choix, onClic }) {
-  return <Batiments bats={batiments(D)} rendu={r => {
-    const o = place.get(r.i), e = r.hors ? { k: 'hors' } : etatLocal(o, r.c, p), cote = r.c ? Math.sqrt(r.c) * 7.2 : 34;
+  return <Batiments bats={batiments(D)} largeur={coteSilhouette} rendu={(r, k) => {
+    const o = place.get(r.i), e = r.hors ? { k: 'hors' } : etatLocal(o, r.c, p), cote = coteSilhouette(r) * k;
     const rempli = e.k === 'libre' || e.k === 'hors' ? 0 : e.r == null ? 1 : Math.min(1, e.r);
     return (
-      <div key={r.i} role="button" tabIndex={0} title={bulle(r, o, p)} onClick={() => onClic?.(r.i)}
-        onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onClic?.(r.i); } }}
+      <div key={r.i} role="button" tabIndex={0} title={bulle(r, o, p)} onClick={() => r.i >= 0 && onClic?.(r.i)}
+        onKeyDown={ev => { if ((ev.key === 'Enter' || ev.key === ' ') && r.i >= 0) { ev.preventDefault(); onClic?.(r.i); } }}
         className="relative rounded overflow-hidden flex-none cursor-pointer bg-slate-50"
         style={{ width: cote, height: cote, border: `1px ${r.c && !r.hors ? 'solid' : 'dashed'} ${r.hors ? '#A7B2C1' : '#D6DEE8'}`,
           outline: choix === r.i ? '3px solid var(--c-attente)' : undefined, outlineOffset: 1 }}>
