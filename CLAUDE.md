@@ -552,6 +552,12 @@ composée avant 3.5.880 n'a ni labos ni Wybran : la recomposer.
 **On ne dépose qu'une fois** (3.5.886, Charles : « tu me demandes à chaque fois d'importer, c'est ennuyant ») : `salles_simulation`
 garde les deux fichiers (`fichier_export`, `fichier_helb`) ; `simulationAJour` recompose seule quand `MOTEUR` change (à augmenter
 à chaque règle nouvelle) ou que la composition a plus d'un jour (effectifs à jour) ; l'écran ouvre d'office la dernière simulation.
+**La répartition optimale** (3.5.888, Charles : « un problème de maths de rhéto, de la combinatoire ») : `lib/optimisationSalles.js`
+(frontend) — problème d'affectation résolu exactement par l'ALGORITHME HONGROIS (`hongrois`, vérifié contre la force brute), coût
+`POIDS` dans l'ordre tranché : étudiant sans place ≫ chaise vide (plus chère en grande salle) > changement de salle ; mode « même
+salle tout le quadrimestre » (`optimiserAnnee` : tours d'affectation des cours récurrents, deux cours de semaines disjointes peuvent
+partager une salle, puis passe hebdomadaire qui ne quitte la salle stable que pour éviter des étudiants sans place). La
+proposition gloutonne d'avant est retirée. **Toute règle nouvelle du coût se dit dans `POIDS` et dans l'écran.**
 
 ## 2. Les règles de travail qui priment
 
