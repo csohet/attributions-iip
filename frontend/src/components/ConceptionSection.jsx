@@ -5,7 +5,7 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { choisir, demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
-import FicheConceptionUE, { BadgeAutonomie, autonomieDe } from './FicheConceptionUE.jsx';
+import FicheConceptionUE, { BadgeAutonomie, autonomieDe, regleAutonomie } from './FicheConceptionUE.jsx';
 import { groupesPour } from '../lib/groupes.js';
 import { versAttributions } from '../pages/GrilleOrganisation.jsx';
 
@@ -253,9 +253,11 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
     const sous = u.cours.filter(c => c.dp && recu(c) + 0.01 < c.dp).length;
     const sansLocal = u.cours.reduce((t, c) => t + c.activites.filter(a => !a.type_local_id).length, 0);
     const auto = u.cours.reduce((t, c) => t + autonomieDe(c), 0);
+    const regle = regleAutonomie(u.cours, u.autonomie_ue || 0);
+    const manque = regle.prof > 0 ? regle.sous : auto + 0.01 < (u.autonomie_ue || 0);
     const points = [sous && `${sous} cours sous le dossier`, sansLocal && `${sansLocal} local(aux) à choisir`,
-      auto + 0.01 < (u.autonomie_ue || 0) && `${nf((u.autonomie_ue || 0) - auto)} p. d’autonomie à placer`].filter(Boolean);
-    return { points, auto };
+      manque && (regle.prof > 0 ? `${nf(regle.min - regle.prof)} p. d’autonomie à placer` : `${nf((u.autonomie_ue || 0) - auto)} p. d’autonomie à placer`)].filter(Boolean);
+    return { points, auto, regle };
   };
   const DUE = { validee: ['reussi', 'DUE validée'], soumise: ['disponible', 'DUE soumise'], redaction: ['surveiller', 'DUE en rédaction'], absente: ['corriger', 'DUE à faire'] };
   const barre = (
@@ -383,7 +385,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
         </EnteteCarte>
         <div className="divide-y" style={{ borderColor: 'var(--c-filet)' }}>
           {ues.map(u => {
-            const { points, auto } = etatUE(u), ouverte = ouvertes.has(u.ue_num);
+            const { points, auto, regle } = etatUE(u), ouverte = ouvertes.has(u.ue_num);
             const [eDue, mDue] = DUE[u.due || 'absente'];
             const pret = !points.length && u.due !== 'absente';
             return (
@@ -393,7 +395,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                   {ouverte ? <IconChevronDown size={14} className="flex-none text-slate-500" /> : <IconChevronRight size={14} className="flex-none text-slate-400" />}
                   <span className="min-w-0 flex-1 truncate"><span className="font-semibold">UE {u.ue_num}</span> {u.nom}</span>
                   <span className="text-second text-slate-500 flex-none">{u.bloc}{u.quad ? ` · Q${String(u.quad).replace(/^Q/i, '')}` : ''} · {u.cours.length} cours</span>
-                  <span className="flex-none"><BadgeAutonomie placee={auto} porte={u.autonomie_ue || 0} /></span>
+                  <span className="flex-none"><BadgeAutonomie placee={auto} porte={u.autonomie_ue || 0} regle={regle} /></span>
                   <span className="pastille-etat flex-none" data-etat={eDue}>{mDue}</span>
                   {pret ? <span className="pastille-etat flex-none" data-etat="reussi">prête</span>
                     : points.filter(p => !/autonomie/.test(p)).map(p => <span key={p} className="pastille-etat flex-none" data-etat="surveiller">{p}</span>)}
