@@ -6,7 +6,7 @@
  * les grands groupes d'abord, chacun dans la plus petite salle où il tient. Rien ne s'écrit : c'est une simulation.
  * Les données viennent de `lib/simulateurSalles.js` (serveur) ; le même écran sert Lucie et la page publique (`/salles/:jeton`).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Tableau, Th, Td, Tr, PastilleEtat } from './ui.jsx';
 import { Coupe, Silhouette, Semaine, CarresCreneau, LEGENDE_PLAN, couleur } from './PlanSalles.jsx';
 import { optimiser, optimiserAnnee, changementsDeSalle } from '../lib/optimisationSalles.js';
@@ -71,6 +71,7 @@ export default function SimulateurSalles({ donnees: D }) {
   // LA RÉPARTITION OPTIMALE (3.5.888) : par semaine, ou une même salle pour un cours tout le quadrimestre (`propAnnee` garde la
   // proposition du jour et du créneau pour toutes les semaines : on passe d'une semaine à l'autre sans la perdre).
   const [mode, setMode] = useState('semaine');
+  const [vu, setVu] = useState(null);   // QUI OCCUPE QUOI (3.5.892) : le dernier local cliqué
   const [propAnnee, setPropAnnee] = useState(null);
 
   const orig = useMemo(() => occupants(D, w, j, b), [D, w, j, b]);
@@ -84,6 +85,7 @@ export default function SimulateurSalles({ donnees: D }) {
   const m = mesure(D, courante, p), m0 = mesure(D, orig, p);
 
   const clic = i => {
+    setVu(i);                                      // « qui occupe quoi » : tout local cliqué s'ouvre dans le panneau
     if (!estSalleDeCours(D.salles[i])) return;   // un labo ne reçoit pas un cours théorique ici
     if (choix == null) { if (courante.get(i)) setChoix(i); return; }
     if (choix === i) { setChoix(null); return; }
@@ -211,6 +213,39 @@ export default function SimulateurSalles({ donnees: D }) {
               </div>);
           })}
         </div>))}
+
+      {vu != null && D.salles[vu] && (() => {
+        const [nomS, cap] = D.salles[vu], o = courante.get(vu), o0 = orig.get(vu), n = o && o.eff != null ? Math.round(o.eff * p) : null;
+        const fil = W.map(ww => ({ ww, o: occupants(D, ww, j, b).get(vu) }));
+        return (
+          <div className="carte">
+            <div className="entete-carte px-4 py-2.5 flex flex-wrap items-baseline gap-x-3">
+              <h3 className="titre-carte">Qui occupe {nomS}</h3>
+              <span className="text-second text-slate-500">{cap ? `${cap} places` : 'capacité inconnue'} · {JOURS[j]} {BLOCS[b]}</span>
+              <button type="button" className="ml-auto text-second text-slate-500 underline" onClick={() => setVu(null)}>Fermer</button>
+            </div>
+            <div className="px-4 py-3 grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+              <div className="space-y-1 text-sm">
+                <div className="text-mention uppercase tracking-wide text-slate-500">Semaine du {dateCourte(lundi[w])}</div>
+                {!o ? <div className="text-slate-500">Libre{D.salles[vu][3] ? ' — pas dans l’export Hyperplanning : occupation inconnue' : ''}.</div> : <>
+                  <div><b>{o.nom}</b></div>
+                  <div className="text-slate-600">{o.form}</div>
+                  <div className="text-slate-600">{o.sans ? 'Réservée sans cours précis.' : n == null ? 'Effectif inconnu.' : `${n} étudiant${n > 1 ? 's' : ''}${cap ? ` pour ${cap} places — salle remplie à ${Math.round(n / cap * 100)} %` : ''}.`}</div>
+                </>}
+                {o !== o0 && <div className="text-second" style={{ color: 'var(--c-attente)' }}>Dans l’horaire actuel : {o0 ? `${o0.nom} (${o0.form})` : 'libre'}.</div>}
+              </div>
+              <div className="space-y-1">
+                <div className="text-mention uppercase tracking-wide text-slate-500">Le {JOURS[j].toLowerCase()} à {BLOCS[b]}, semaine par semaine (horaire actuel)</div>
+                <div className="grid gap-x-3 text-second" style={{ gridTemplateColumns: 'auto minmax(0, 1fr)' }}>
+                  {fil.map(({ ww, o: x }) => (<Fragment key={ww}>
+                    <span className={`tabular-nums ${ww === w ? 'font-bold' : 'text-slate-500'}`}>{dateCourte(lundi[ww])}</span>
+                    <span className={`truncate ${ww === w ? 'font-bold' : ''}`} title={x ? `${x.nom} (${x.form})` : 'libre'}>{x ? `${x.nom}${x.eff != null ? ` · ${Math.round(x.eff * p)} ét.` : ''}` : <span className="text-slate-400">libre</span>}</span>
+                  </Fragment>))}
+                </div>
+              </div>
+            </div>
+          </div>);
+      })()}
 
       <div className="space-y-2 pt-2">
         <h3 className="titre-carte">Sur tout le quadrimestre</h3>
