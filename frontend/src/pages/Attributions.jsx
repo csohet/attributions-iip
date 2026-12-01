@@ -2060,10 +2060,15 @@ export default function Attributions() {
               if (!cc || !cc.dp) return null;
               // Ce que reçoit un étudiant (un groupe par activité), 3.5.853.
               // L'UE entière fait foi (3.5.855) : un cours sous son dossier n'alerte que si l'UE n'atteint pas son total.
-              if (cc.etudiant_ok === false) return <PastilleEtat etat={ctrlUE?.etudiant_ue && !ctrlUE.etudiant_ue.ok ? 'surveiller' : 'neutre'}
-                title={`Un étudiant (un groupe par activité, autonomie comprise) reçoit ${cc.etudiant_min}${cc.etudiant_max > cc.etudiant_min ? ` à ${cc.etudiant_max}` : ''} p. pour ce cours, ${cc.dp} au dossier.${ctrlUE?.etudiant_ue ? ` Pour l'UE : ${ctrlUE.etudiant_ue.min} sur ${ctrlUE.etudiant_ue.dossier}${ctrlUE.etudiant_ue.ok ? ' — l’UE est couverte' : ' — l’UE n’est pas couverte'}.` : ''}`}>étudiant {cc.etudiant_min}/{cc.dp}{ctrlUE?.etudiant_ue && !ctrlUE.etudiant_ue.ok ? ' ⚠' : ''}</PastilleEtat>;
-              if (cc.est_multiple) return <PastilleEtat etat="reussi" title={`${cc.per} = ${cc.dp} × ${cc.multiple} (DP ${cc.dp})`}>×{cc.multiple}</PastilleEtat>;
-              return <PastilleEtat etat="surveiller" title={`Pas un multiple du DP (${cc.dp}). Attendu : ${cc.attendu}`}>×{cc.ratio} ⚠</PastilleEtat>;
+              // Ce que vit un étudiant EN RÉEL (3.5.898) : ses périodes de cours, contre le dossier, cours par cours.
+              const ecart = cc.ecart ? <span className="text-second text-slate-500 whitespace-nowrap"
+                title={`Papiers : ${cc.papier_per} p. + ${cc.papier_aut} aut. · Réel (chaque groupe suit le groupe le mieux servi) : ${cc.reel_per} p. + ${cc.reel_aut} aut.`}>
+                papiers {cc.papier_per} · réel {cc.reel_per} p.</span> : null;
+              if (cc.etudiant_ok === false) return <>{<PastilleEtat etat="surveiller"
+                title={`En réalité, un étudiant reçoit ${cc.etudiant_per} p. de cours pour ce cours (+ ${cc.etudiant_aut} d'autonomie) ; le dossier en demande ${cc.dp}.`}>
+                étudiant {cc.etudiant_per}/{cc.dp} ⚠</PastilleEtat>}{ecart}</>;
+              if (cc.est_multiple) return <><PastilleEtat etat="reussi" title={`${cc.per} = ${cc.dp} × ${cc.multiple} (DP ${cc.dp})`}>×{cc.multiple}</PastilleEtat>{ecart}</>;
+              return <><PastilleEtat etat="surveiller" title={`Pas un multiple du DP (${cc.dp}). Attendu : ${cc.attendu}`}>×{cc.ratio} ⚠</PastilleEtat>{ecart}</>;
             })()}
             <span>{cg.rows.length} attr.</span>
             {!vraiesActivites && mentionsGroupes(cg.rows) && <span className="inline-flex gap-1">· {mentionsGroupes(cg.rows)}</span>}

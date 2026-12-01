@@ -288,6 +288,11 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                     {(autC > 0 || autUE > 0) && <span className="text-second" style={{ color: okAut ? 'var(--c-reussi)' : 'rgb(var(--gris-500))' }}
                       title="L’autonomie prise par ce cours, contre celle que le dossier donne à l’UE">
                       + {okAut ? '✓ ' : ''}autonomie {nf(autC)}{cours.length === 1 ? `/${nf(autUE)}` : ` (UE : ${nf(autTout)}/${nf(autUE)})`}</span>}
+                    {/* LES PAPIERS (3.5.898) : quand les attributions disent autre chose que ce que vivent les étudiants, l'écart se lit ici. */}
+                    {c.papiers && (Math.abs(c.papiers.periodes - c.papiers.reel_periodes) > 0.01 || Math.abs(c.papiers.autonomie - c.papiers.reel_autonomie) > 0.01) && (
+                      <span className="text-second whitespace-nowrap" style={{ color: 'var(--c-attente)' }}
+                        title={`Attributions (les papiers) : ${nf(c.papiers.periodes)} p. + ${nf(c.papiers.autonomie)} aut. · Ce que vivent les étudiants (chaque groupe suit le groupe le mieux servi) : ${nf(c.papiers.reel_periodes)} p. + ${nf(c.papiers.reel_autonomie)} aut.`}>
+                        papiers {nf(c.papiers.periodes)} + {nf(c.papiers.autonomie)} aut. · réel {nf(c.papiers.reel_periodes)} + {nf(c.papiers.reel_autonomie)} aut.</span>)}
                     {(() => { const t = c.activites.reduce((x, a) => x + (Number(a.periodes_groupe) || 0), 0);
                       return <span className="text-second text-slate-500 ml-auto tabular-nums" title="Toutes les activités du cours, autonomie comprise ; une période = 50 minutes">total {nf(t)} p. · {heures(t)}</span>; })()}
                   </div>

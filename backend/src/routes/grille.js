@@ -18,6 +18,7 @@
  * demandera « ajouter selon la planification ? », et la réponse appartient à
  * celui qui attribue.
  */
+import { reelParCours } from '../lib/reelAttributions.js';
 import { Router } from 'express';
 import db from '../db/index.js';
 import { authRequired, roleRequired } from '../middleware/auth.js';
@@ -792,32 +793,23 @@ function propositionDepuisAttributions(annee, section, ueNum, org = 1) {
     WHERE a.annee_scolaire = ? AND a.ue_num = ? AND COALESCE(a.num_organisation, 1) = ?
       AND (a.section = ? OR a.section IS NULL) AND a.code_cours IS NOT NULL
       AND COALESCE(a.type_cours, '') <> 'Z' AND a.remplace_attribution_id IS NULL`).all(annee, ueNum, org, section);
-  const parCours = new Map();
-  for (const l of lignes) {
-    const act = l.activite_id || matiere;
-    if (!parCours.has(l.code_cours)) parCours.set(l.code_cours, new Map());
-    const m = parCours.get(l.code_cours);
-    if (!m.has(act)) m.set(act, { activite_id: act, activite_nom: l.libelle || 'Théorie', groupes: new Set(), periodes: 0, autonomie: 0 });
-    const x = m.get(act);
-    x.groupes.add(l.code || '');
-    x.periodes += Number(l.p) || 0;
-    x.autonomie += Number(l.au) || 0;
-  }
-  /* L'AUTONOMIE ET LES LOCAUX SUIVENT (3.5.841, Charles : « tu ne reprends pas les attributions, ni les autonomies, ni les locaux
-     dans l'horaire ») : l'autonomie attribuée devient une ligne de la même activité marquée autonomie ; le local = le TYPE du local
-     le plus employé par les séances du cours dans l'horaire de l'année (table `local`), rapporté aux types de la section. */
+  /* LE VERRE SUIT LE RÉEL (3.5.898, Charles : « TOUS les étudiants doivent avoir la grille ; les papiers et la réalité diffèrent ») :
+     dans une activité à plusieurs groupes, chaque groupe reçoit ce que reçoit le groupe le mieux servi (lib/reelAttributions.js) —
+     un groupe à « 0 p. + 7 d'autonomie » sur papier suit en réalité ses TP. Les attributions (les papiers) ne bougent pas ; l'écart
+     se lit dans Attributions et dans la fiche de l'UE. */
+  const reel = reelParCours(lignes.map(l => ({ ...l, activite_id: l.activite_id || matiere })));
   const locaux = localDesCours(annee, section, ueNum);
   const r2 = x => Math.round(x * 100) / 100;
-  return [...parCours.entries()].map(([cours_code, m]) => {
+  return Object.entries(reel).map(([cours_code, r]) => {
     const loc = locaux.get(cours_code) || null;
     const activites = [];
-    for (const x of m.values()) {
-      const g = Math.max(1, x.groupes.size);
-      const base = { activite_id: x.activite_id, activite_nom: x.activite_nom, groupes: g, type_local: loc };
-      if (x.periodes > 0) activites.push({ ...base, periodes: r2(x.periodes), par_etudiant: Math.round(x.periodes / g * 10) / 10 });
-      if (x.autonomie > 0) activites.push({ ...base, periodes: r2(x.autonomie), par_etudiant: Math.round(x.autonomie / g * 10) / 10, autonomie: true });
+    for (const a of r.activites) {
+      const g = Math.max(1, a.groupes);
+      const base = { activite_id: a.activite_id, activite_nom: a.nom || 'Théorie', groupes: g, type_local: loc };
+      if (a.reel_per > 0) activites.push({ ...base, periodes: r2(a.reel_per), par_etudiant: a.per });
+      if (a.reel_aut > 0) activites.push({ ...base, periodes: r2(a.reel_aut), par_etudiant: a.aut, autonomie: true });
     }
-    return { cours_code, activites, local: loc };
+    return { cours_code, activites, local: loc, papier: { periodes: r.papier_per, autonomie: r.papier_aut }, reel: { periodes: r.reel_per, autonomie: r.reel_aut } };
   }).filter(c => c.activites.length);
 }
 /** Le type de local de chaque cours d'une UE, lu de l'horaire de l'année : le local le plus employé, son type (`local.type`). */
@@ -1320,11 +1312,22 @@ r.get('/conception', authRequired, (req, res) => {
   if (!u) return res.status(404).json({ error: `L’UE ${ue} n’est pas au schéma de ${section} en ${annee}.` });
   const o = organisationDe(annee, section, ue);
   const ueRow = db.prepare('SELECT ue_nom, ue_aut, ue_per_etudiants, ects FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(ue, annee) || {};
+  // LES PAPIERS À CÔTÉ (3.5.898) : ce que disent les attributions de l'année, et ce qu'elles donnent en réel, cours par cours.
+  let papiers = {};
+  try {
+    const lignes = db.prepare(`SELECT code_cours, activite_id, code, COALESCE(periodes_attribuees, 0) p, COALESCE(autonomie_attribuee, 0) au
+      FROM attribution WHERE annee_scolaire = ? AND ue_num = ? AND COALESCE(NULLIF(num_organisation, 0), 1) = ? AND (section = ? OR section IS NULL)
+        AND code_cours IS NOT NULL AND COALESCE(en_conge, 0) = 0 AND COALESCE(type_cours, '') <> 'Z' AND remplace_attribution_id IS NULL`)
+      .all(annee, ue, o?.num_organisation || 1, section);
+    papiers = reelParCours(lignes);
+  } catch { /* sans attributions : rien à comparer */ }
   const cours = u.cours.map(c => {
     const gc = o ? db.prepare('SELECT * FROM grille_cours WHERE organisation_id = ? AND cours_code = ?').get(o.id, c.cours_code) : null;
     const brutes = gc ? db.prepare('SELECT * FROM grille_activite WHERE grille_cours_id = ? ORDER BY ordre, id').all(gc.id) : [];
     const parId = new Map(brutes.map(a => [a.id, a]));
-    return { ...c, evaluation_mode: gc?.evaluation_mode || 'examen', autonomie_placee: Number(gc?.autonomie_placee) || 0, organise: !!gc,
+    const pa = papiers[c.cours_code];
+    return { ...c, papiers: pa ? { periodes: pa.papier_per, autonomie: pa.papier_aut, reel_periodes: pa.reel_per, reel_autonomie: pa.reel_aut } : null,
+      evaluation_mode: gc?.evaluation_mode || 'examen', autonomie_placee: Number(gc?.autonomie_placee) || 0, organise: !!gc,
       activites: c.activites.map(a => ({ ...a, nature: parId.get(a.id)?.nature || null,
         date_debut: parId.get(a.id)?.date_debut || null, date_fin: parId.get(a.id)?.date_fin || null,
         materiels: a.id ? db.prepare('SELECT materiel_id FROM grille_activite_materiel WHERE grille_activite_id = ?').all(a.id).map(x => x.materiel_id) : [] })) };

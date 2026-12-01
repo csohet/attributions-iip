@@ -10,6 +10,7 @@ import { peutPoserSupervision } from '../lib/supervisionGroupes.js';
 import { importerAttributions } from '../lib/importAttributions.js';
 import { proposerAutonomie } from '../lib/completerAutonomie.js';
 import { proposerReequilibre } from '../lib/reequilibrerUE.js';
+import { reelParCours } from '../lib/reelAttributions.js';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -105,24 +106,20 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
      attributions cela semble complet » ; tranché : l'étudiant doit recevoir les périodes du dossier). Un étudiant n'est que dans
      un groupe par activité : il reçoit, par activité, les périodes d'UN groupe — entre le plus petit et le plus grand groupe.
      L'AUTONOMIE COMPTE (3.5.855, Charles : « tu ne comptes pas l'autonomie ») ; hors lignes remplacées, hors encadrement (91 à 99). */
-  const parEtu = {};
-  for (const l of db.prepare(`SELECT code_cours, COALESCE(activite_id, 0) act, COALESCE(code, '') code, SUM(COALESCE(periodes_attribuees, 0) + COALESCE(autonomie_attribuee, 0)) p
-      FROM attribution WHERE ue_num = ? AND section = ? AND annee_scolaire = ? AND COALESCE(en_conge, 0) = 0 AND COALESCE(contrat_mdp, 'IIP') = 'IIP'
+  /* LE RÉEL, PAS LES PAPIERS (3.5.898, Charles, UE 282 et 286 : « il faut que TOUS les étudiants aient la grille ; il y a une
+     différence entre ce qui est attribué dans les papiers et la réalité » ; tranché : deux couches, l'écart montré ; la grille =
+     les périodes du dossier COURS PAR COURS, plus l'autonomie de l'UE). Dans une activité à plusieurs groupes, chaque groupe vit
+     ce que vit le groupe le mieux servi (lib/reelAttributions.js) ; les papiers restent ce qu'ils sont (multiples, autonomie).
+     Toutes les lignes, IIP et HELB : l'étudiant reçoit l'enseignement quel que soit le contrat. */
+  const reel = reelParCours(db.prepare(`SELECT code_cours, activite_id, code, COALESCE(periodes_attribuees, 0) p, COALESCE(autonomie_attribuee, 0) au
+      FROM attribution WHERE ue_num = ? AND section = ? AND annee_scolaire = ? AND COALESCE(en_conge, 0) = 0
         AND remplace_attribution_id IS NULL AND (type_cours IS NULL OR type_cours != 'Z')
-        AND (coordination_encadrement IS NULL OR coordination_encadrement NOT IN ('91','92','93','94','95','96','97','98','99'))` + orgClause + `
-      GROUP BY code_cours, act, code`).all(ue_num, section, annee, ...orgP)) {
-    if (!(l.p > 0)) continue;   // une ligne vide n'est pas un groupe
-    const c = (parEtu[l.code_cours] ||= {});
-    const a = (c[l.act] ||= { min: Infinity, max: 0 });
-    a.min = Math.min(a.min, l.p || 0); a.max = Math.max(a.max, l.p || 0);
-  }
-  const etuDe = code => { const acts = Object.values(parEtu[code] || {}); return {
-    min: Math.round(acts.reduce((t, a) => t + (Number.isFinite(a.min) ? a.min : 0), 0) * 100) / 100,
-    max: Math.round(acts.reduce((t, a) => t + a.max, 0) * 100) / 100 }; };
+        AND (coordination_encadrement IS NULL OR coordination_encadrement NOT IN ('91','92','93','94','95','96','97','98','99'))` + orgClause)
+    .all(ue_num, section, annee, ...orgP));
   const coursDetail = cours.map(c => {
     const per = perParCours[c.cours_code] || 0;
     const dp = c.cours_per || 0;
-    const etu = etuDe(c.cours_code);
+    const r = reel[c.cours_code] || { etu_per: 0, etu_aut: 0, papier_per: 0, reel_per: 0, papier_aut: 0, reel_aut: 0 };
     const ratio = dp > 0 ? per / dp : 0;
     const estMultiple = dp > 0 && per > 0 && Math.abs(per - Math.round(ratio) * dp) < 0.01;
     return {
@@ -130,7 +127,13 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
       multiple: estMultiple ? Math.round(ratio) : null,
       ratio: dp > 0 ? Math.round(ratio * 100) / 100 : null,
       est_multiple: estMultiple,
-      etudiant_min: etu.min, etudiant_max: etu.max, etudiant_ok: !(dp > 0 && per > 0) || etu.min >= dp - 0.01,
+      // Ce que vit un étudiant : ses périodes de cours (cours par cours, contre le dossier) et son autonomie.
+      etudiant_per: r.etu_per, etudiant_aut: r.etu_aut,
+      etudiant_min: Math.round((r.etu_per + r.etu_aut) * 100) / 100, etudiant_max: Math.round((r.etu_per + r.etu_aut) * 100) / 100,
+      etudiant_ok: !(dp > 0) || r.etu_per >= dp - 0.01,
+      // L'écart entre les papiers et le réel, en périodes de professeur.
+      papier_per: r.papier_per, reel_per: r.reel_per, papier_aut: r.papier_aut, reel_aut: r.reel_aut,
+      ecart: Math.abs(r.reel_per - r.papier_per) > 0.01 || Math.abs(r.reel_aut - r.papier_aut) > 0.01,
       attendu: estMultiple || dp === 0 ? null
         : `${Math.max(1, Math.floor(ratio)) * dp} (×${Math.max(1, Math.floor(ratio))}) ou ${(Math.floor(ratio) + 1) * dp} (×${Math.floor(ratio) + 1})`,
     };
@@ -141,7 +144,10 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
     const min = Math.round(coursDetail.reduce((t, c) => t + (c.etudiant_min || 0), 0) * 100) / 100;
     const max = Math.round(coursDetail.reduce((t, c) => t + (c.etudiant_max || 0), 0) * 100) / 100;
     const dossier = Math.round((coursDetail.reduce((t, c) => t + (c.dp || 0), 0) + ueAut) * 100) / 100;
-    return { min, max, dossier, ok: !actifs.length || min >= dossier - 0.01 };
+    const autEtu = Math.round(coursDetail.reduce((t, c) => t + (c.etudiant_aut || 0), 0) * 100) / 100;
+    const coursCourts = coursDetail.filter(c => c.dp > 0 && (c.per > 0 || c.etudiant_per > 0) && !c.etudiant_ok);
+    return { min, max, dossier, autonomie: autEtu, cours_courts: coursCourts.map(c => ({ code: c.code_cours, recu: c.etudiant_per, dp: c.dp })),
+      ok: !actifs.length || (min >= dossier - 0.01 && !coursCourts.length) };
   })();
 
   /* LA RÈGLE DE CHARLES (3.5.680, 24 novembre 2026 : « autant de fois qu'il y a de multiples de TOUS les cours, avec au
@@ -186,8 +192,12 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
        doit, pour l'UE, avoir 100 périodes — même si c'est déclaré autrement »). Les cours peuvent se répartir autrement ; le total
        d'un étudiant (un groupe par activité, cours + autonomie) doit atteindre le total du dossier. */
     etat = 'cours';
-    message = `Un étudiant ne reçoit que ${etudiantUE.min}${etudiantUE.max > etudiantUE.min ? ` à ${etudiantUE.max}` : ''} p. pour l'UE, autonomie comprise, `
-      + `sur les ${etudiantUE.dossier} du dossier (${r2(etudiantUE.dossier - ueAut)} de cours + ${ueAut} d'autonomie) : le découpage ne couvre pas l'UE.`;
+    // En RÉEL : chaque groupe d'une activité suit ce que suit le groupe le mieux servi.
+    message = etudiantUE.cours_courts.length
+      ? `En réalité, un étudiant ne reçoit que ${etudiantUE.cours_courts.map(c => `${c.recu} p. de cours en ${c.code} (dossier ${c.dp})`).join(', ')} : `
+        + `chaque cours doit recevoir ses périodes du dossier.`
+      : `En réalité, un étudiant reçoit ${etudiantUE.min} p. pour l'UE (cours + ${etudiantUE.autonomie} d'autonomie), `
+        + `sur les ${etudiantUE.dossier} du dossier (${r2(etudiantUE.dossier - ueAut)} de cours + ${ueAut} d'autonomie) : il manque ${r2(etudiantUE.dossier - etudiantUE.min)} p.`;
   } else if (!tousMultiples) {
     etat = 'cours';
     message = `Certains cours ne sont pas un multiple de leur DP — corrigez-les d'abord (voir les ✗).`;
