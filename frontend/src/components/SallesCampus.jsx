@@ -33,8 +33,9 @@ export default function SallesCampus() {
   const [ouverte, setOuverte] = useState(null);       // { id, nom, donnees }
   const [lien, setLien] = useState(null);             // { id, url } : ne s'affiche qu'à sa création
 
-  const charger = () => api('').then(setListe).catch(e => setErreur(e.message));
-  useEffect(() => { charger(); }, []);
+  const charger = () => api('').then(l => { setListe(l); return l; }).catch(e => setErreur(e.message));
+  // ON NE DÉPOSE QU'UNE FOIS (3.5.886) : la dernière simulation s'ouvre d'office ; Lucie la recompose seule quand il le faut.
+  useEffect(() => { charger().then(l => { if (l?.length) ouvrir(l[0].id); }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const importer = async e => {
     e.preventDefault(); setErreur(null); setEnvoi(true);
@@ -69,8 +70,10 @@ export default function SallesCampus() {
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
 
-      <form className="carte" onSubmit={importer}>
-        <EnteteCarte titre="Nouvelle simulation" />
+      <details className="carte" open={liste != null && !liste.length}>
+        <summary className="px-4 py-3 cursor-pointer text-sm font-semibold" style={{ color: 'var(--c-principal)' }}>
+          {liste?.length ? 'Déposer un nouvel export (un autre quadrimestre, un export plus récent)' : 'Nouvelle simulation'}</summary>
+      <form onSubmit={importer}>
         <div className="px-4 py-3 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
           <label className="text-sm flex flex-col gap-1"><span className="text-slate-500">Nom</span>
             <input id="salles-nom" className="controle" value={nom} onChange={e => setNom(e.target.value)} placeholder="Erasme, Q1 2026-2027" required maxLength={80} /></label>
@@ -81,9 +84,10 @@ export default function SallesCampus() {
         </div>
         <div className="px-4 pb-3 flex flex-wrap items-center gap-3">
           <button type="submit" className="bouton bouton-fort" disabled={envoi || !fExport || !nom.trim()}>{envoi ? 'Lucie compose la simulation…' : 'Composer la simulation'}</button>
-          <span className="text-second text-slate-500">Les effectifs de l’IIP viennent de Lucie (année active), dispensés retirés. Sans le fichier de la HELB, ses cours n’ont pas d’effectif.</span>
+          <span className="text-second text-slate-500">Les effectifs de l’IIP viennent de Lucie (année active), dispensés retirés. Sans le fichier de la HELB, ses cours n’ont pas d’effectif. Lucie garde les fichiers : on ne les dépose qu’une fois.</span>
         </div>
       </form>
+      </details>
 
       <div className="carte">
         <EnteteCarte titre="Les simulations" />
@@ -93,7 +97,7 @@ export default function SallesCampus() {
             <div key={s.id} className="ligne-maison px-4 py-3 space-y-2">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <b className="text-sm">{s.nom}</b>
-                <span className="text-second text-slate-500">composée le {fr(s.cree_le)} par {s.cree_par}</span>
+                <span className="text-second text-slate-500">déposée le {fr(s.cree_le)} par {s.cree_par}{s.garde ? ` · recomposée chaque jour avec les effectifs à jour${s.compose_le ? ` (dernière fois le ${fr(s.compose_le)})` : ''}` : ' · composée avant que Lucie garde les fichiers : à redéposer une fois'}</span>
               </div>
               <Resume r={s.resume} />
               <div className="flex flex-wrap items-center gap-2">
