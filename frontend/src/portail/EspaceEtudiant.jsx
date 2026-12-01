@@ -1770,7 +1770,8 @@ function Espace() {
     if (p.derniere?.statut === 'refusee') return 'refusee'; if (p.a_photo || p.derniere?.statut === 'a_valider') return null; return 'manque'; })();
   const SOUS = {
     parcours: [['parcours', 'Schéma et unités'], ['resultats', 'Mes résultats'], ['pae', 'Mon PAE']].filter(([k]) => a_(k)),
-    demarches: [['va', 'Valorisation'], ['tfe', 'Mon TFE'], ['stage', 'Mon stage'], ['certificats', 'Justifier une absence'], ['amenagements', 'Aménagement raisonnable'], ['sante', 'Ma santé'], ['photo', 'Ma photo'], ['recours', 'Recours'], ['desinscription', 'Me désinscrire'], ['visites', 'Visite des copies']].filter(([k]) => (k === 'visites' ? a_('resultats') : a_(k))),
+    // LA VISITE DES COPIES EN TÊTE (3.5.865, Charles : « mieux mise dans le menu, plus à gauche »).
+    demarches: [['visites', 'Visite des copies'], ['va', 'Valorisation'], ['tfe', 'Mon TFE'], ['stage', 'Mon stage'], ['certificats', 'Justifier une absence'], ['amenagements', 'Aménagement raisonnable'], ['sante', 'Ma santé'], ['photo', 'Ma photo'], ['recours', 'Recours'], ['desinscription', 'Me désinscrire']].filter(([k]) => (k === 'visites' ? a_('resultats') : a_(k))),
   };
   const FACES = [
     ['aujourdhui', 'Aujourd’hui', IconHome],
