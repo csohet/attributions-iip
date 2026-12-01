@@ -2038,7 +2038,7 @@ export default function Attributions() {
         {caseGroupe(cg.rows)}
         {celluleArbre({
           niveau: 1, dernier: dernierCours, enfants: open && enfants.length > 0, title: cg.nom_cours,
-          children: <button onClick={() => { toggle(key); setFocus(f => ({ section: f.section || ueKey.split('/')[0], ue: 'ue:' + ueKey, cours: key })); }} className="flex items-center gap-1.5 min-w-0 text-left"
+          children: <button onClick={() => { toggle(key); setFocus(f => (open ? { ...f, cours: null } : { section: f.section || ueKey.split('/')[0], ue: 'ue:' + ueKey, cours: key })); }} className="flex items-center gap-1.5 min-w-0 text-left"
                             title={open ? 'Replier ce cours' : 'Déplier ce cours'}>
             <Chevron ouvert={open} size={14} className="text-gray-400 flex-shrink-0" />
             <span className={`font-mono text-sm flex-shrink-0 ${isZCours ? 'text-gray-400' : 'text-gray-500'}`}>{cg.code_cours}</span>
@@ -2175,7 +2175,9 @@ export default function Attributions() {
       }`}>
         <div className={`w-full flex items-center pl-6 pr-3 py-1.5 transition relative ${activeUE === key ? 'ligne-active' : 'ligne-maison !border-b-0'}`}>
           {/* L'UE QUI S'OUVRE MONTRE SON ARBRE ENTIER : ses cours dépliés (24 novembre 2026) ; chaque chevron les replie. */}
-          <div onClick={()=>{ setOpenUEs(s=>{ const x=new Set(s); if (x.has(key)) x.delete(key); else { x.add(key); ue.cours.forEach(c=>x.add('cours:'+ueKey+'/'+c.code_cours)); } return x; }); setActiveUE(key); setFocus({ section: sec, ue: key, cours: null });}} role="button" className="grid items-center gap-2 flex-1 min-w-0 text-left cursor-pointer"
+          <div onClick={()=>{ /* REFERMER UNE UE LÈVE LE VOILE (3.5.876, Charles : « si je n'ai plus d'UE sélectionnée, tout reste gris clair ») */
+                    if (open) { setOpenUEs(s=>{ const x=new Set(s); x.delete(key); return x; }); setActiveUE(null); setFocus({ section: sec, ue: null, cours: null }); return; }
+                    setOpenUEs(s=>{ const x=new Set(s); x.add(key); ue.cours.forEach(c=>x.add('cours:'+ueKey+'/'+c.code_cours)); return x; }); setActiveUE(key); setFocus({ section: sec, ue: key, cours: null });}} role="button" className="grid items-center gap-2 flex-1 min-w-0 text-left cursor-pointer"
                   style={{ gridTemplateColumns: '16px 70px 200px 1fr auto' }}>
             <Chevron ouvert={open} size={14} className="text-iip-gold" />
             <span className="font-semibold text-iip-gold text-sm whitespace-nowrap">UE {ue.ue_num}</span>
