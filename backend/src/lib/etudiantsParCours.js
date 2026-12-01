@@ -81,23 +81,50 @@ export function lignesParCours(annee, sections) {
 }
 
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-/** Le corps : un cours par page, ses groupes numérotés, les dispensés à part, le total. */
-export function corpsParCours(annee, sections) {
+/** Le corps : un cours par page. `presentation` : 'parties' (les groupes à la suite), 'lettre' (tous, avec la lettre du groupe),
+    'colonnes' (tous, une colonne cochée par groupe), 'pages' (une page par groupe). Dispensés à part et total, toujours. */
+const libGroupe = g => (g.sans ? '—' : g.titre.replace(/^Groupe /, '').replace(/^Tous les inscrits.*$/, 'tous'));
+export function corpsParCours(annee, sections, presentation = 'parties') {
   const d = donneesParCours(annee, sections);
-  const table = (l, motif = false) => `<table class="liste"><thead><tr><th class="n" style="width:7mm">#</th><th>Étudiant</th><th style="width:28mm">Matricule</th>${motif ? '<th style="width:30mm">Dispense</th>' : ''}</tr></thead>
-    <tbody>${l.map((e, i) => `<tr><td class="n" style="color:#64748b">${i + 1}</td><td>${esc(e.nom)}</td><td>${esc(e.matricule)}</td>${motif ? `<td>${esc(e.motif)}</td>` : ''}</tr>`).join('')
-      || `<tr><td colspan="${motif ? 4 : 3}" style="color:#94a3b8">Personne.</td></tr>`}</tbody></table>`;
+  const table = (l, extra = null) => {
+    const ex = extra || { th: [], td: () => [] };
+    return `<table class="liste"><thead><tr><th class="n" style="width:7mm">#</th><th>Étudiant</th><th style="width:26mm">Matricule</th>${ex.th.map(t => `<th class="c">${esc(t)}</th>`).join('')}</tr></thead>
+    <tbody>${l.map((e, i) => `<tr><td class="n" style="color:#64748b">${i + 1}</td><td>${esc(e.nom)}</td><td>${esc(e.matricule)}</td>${ex.td(e).map(v => `<td class="c">${esc(v)}</td>`).join('')}</tr>`).join('')
+      || `<tr><td colspan="${3 + ex.th.length}" style="color:#94a3b8">Personne.</td></tr>`}</tbody></table>`;
+  };
+  const total = c => `<div class="total">Total : ${[[c.suivent, 'inscrit'], [c.dispenses.filter(e => /^VAE?$/.test(e.motif)).length, 'valorisé'],
+    [c.dispenses.filter(e => !/^VAE?$/.test(e.motif)).length, 'dispensé']].filter(([n], i) => i === 0 || n > 0)
+    .map(([n, m]) => `${n} ${m}${n > 1 ? 's' : ''}`).join(' + ')}</div>`;
+  const entete = (u, c, extra = '') => `<div class="titre-cours">${esc(c.cours_code)} — ${esc(c.cours_nom || '')}${extra}</div>
+      <div class="sous-cours">UE ${esc(u.ue_num)} ${esc(u.ue_nom || '')}${u.section ? ` · ${esc(u.section)}` : ''}</div>`;
+  const dispenses = c => (c.dispenses.length ? `<div class="titre-groupe">Dispensés de ce cours <span>— ${c.dispenses.length}</span></div>${table(c.dispenses, { th: ['Dispense'], td: e => [e.motif] })}` : '');
   const pages = [];
   for (const u of d) for (const c of u.cours) {
-    pages.push(`<div class="page-cours">
-      <div class="titre-cours">${esc(c.cours_code)} — ${esc(c.cours_nom || '')}</div>
-      <div class="sous-cours">UE ${esc(u.ue_num)} ${esc(u.ue_nom || '')}${u.section ? ` · ${esc(u.section)}` : ''}</div>
+    const profs = [...new Set(c.groupes.flatMap(g => g.professeurs))];
+    if (presentation === 'pages') {
+      c.groupes.forEach(g => pages.push(`<div class="page-cours">${entete(u, c, ` <span class="g">· ${esc(g.titre)}</span>`)}
+        <div class="sous-cours">${g.etudiants.length} étudiant(s)${g.professeurs.length ? ` · ${esc(g.professeurs.join(', '))}` : ''}</div>
+        ${table(g.etudiants)}<div class="total">Total : ${g.etudiants.length} inscrit${g.etudiants.length > 1 ? 's' : ''}</div></div>`));
+      if (c.dispenses.length) pages.push(`<div class="page-cours">${entete(u, c)}${dispenses(c)}${total(c)}</div>`);
+      continue;
+    }
+    if (presentation === 'lettre' || presentation === 'colonnes') {
+      const tous = c.groupes.flatMap(g => g.etudiants.map(e => ({ ...e, g })));
+      const parId = new Map();
+      for (const x of tous) { if (!parId.has(x.id)) parId.set(x.id, { ...x, gs: [] }); parId.get(x.id).gs.push(x.g); }
+      const l = [...parId.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+      const reels = c.groupes.filter(g => !g.sans && !/^Tous les inscrits/.test(g.titre));
+      const ex = presentation === 'lettre'
+        ? { th: ['Groupe'], td: e => [e.gs.map(libGroupe).join(' + ')] }
+        : { th: reels.map(libGroupe), td: e => reels.map(g => (e.gs.includes(g) ? '✓' : '')) };
+      pages.push(`<div class="page-cours">${entete(u, c)}
+        ${profs.length ? `<div class="sous-cours">${esc(profs.join(', '))}</div>` : ''}
+        ${table(l, ex)}${dispenses(c)}${total(c)}</div>`);
+      continue;
+    }
+    pages.push(`<div class="page-cours">${entete(u, c)}
       ${c.groupes.map(g => `<div class="titre-groupe">${esc(g.titre)} <span>— ${g.etudiants.length} étudiant(s)${g.professeurs.length ? ` · ${esc(g.professeurs.join(', '))}` : ''}</span></div>${table(g.etudiants)}`).join('')}
-      ${c.dispenses.length ? `<div class="titre-groupe">Dispensés de ce cours <span>— ${c.dispenses.length}</span></div>${table(c.dispenses, true)}` : ''}
-      <div class="total">Total : ${[[c.suivent, 'inscrit'], [c.dispenses.filter(e => /^VAE?$/.test(e.motif)).length, 'valorisé'],
-        [c.dispenses.filter(e => !/^VAE?$/.test(e.motif)).length, 'dispensé']].filter(([n], i) => i === 0 || n > 0)
-        .map(([n, m]) => `${n} ${m}${n > 1 ? 's' : ''}`).join(' + ')}</div>
-    </div>`);
+      ${dispenses(c)}${total(c)}</div>`);
   }
   return pages.join('') || '<p>Aucun inscrit.</p>';
 }
@@ -107,5 +134,5 @@ export const STYLES_PAR_COURS = `.page-cours + .page-cours{break-before:page;pag
   .titre-groupe{font-size:10pt;font-weight:700;color:#1B2B4B;margin:4mm 0 1.5mm;break-after:avoid}
   .titre-groupe span{font-weight:400;font-size:9pt;color:#64748b}
   table.liste{width:100%;border-collapse:collapse;font-size:9pt}table.liste th,table.liste td{border-bottom:0.2mm solid #D8DCE4;padding:1mm 1.5mm;text-align:left}
-  table.liste th{background:#EDF2F8}table.liste tr{break-inside:avoid}
+  table.liste th{background:#EDF2F8}table.liste .c{text-align:center}.titre-cours .g{font-weight:600}table.liste tr{break-inside:avoid}
   .total{font-size:10pt;font-weight:700;color:#1B2B4B;margin-top:4mm}`;

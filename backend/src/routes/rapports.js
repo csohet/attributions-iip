@@ -3008,7 +3008,11 @@ export const RAPPORTS = [
   },
   {
     /* LES ÉTUDIANTS PAR COURS ET PAR GROUPE (3.5.850, lib/etudiantsParCours.js). */
-    id: 'etudiants-par-cours', domaine: 'etudiants', params: ['annee', 'section'],
+    id: 'etudiants-par-cours', domaine: 'etudiants', params: ['annee', 'section', 'presentation'],
+    // LES GROUPES, TROIS FAÇONS (3.5.851, Charles : « tous les étudiants du cours avec la lettre du groupe, ou en colonnes cochées,
+    // ou une page par groupe »).
+    presentations: [{ v: 'parties', l: 'Groupes à la suite' }, { v: 'lettre', l: 'Tous, avec la lettre du groupe' },
+      { v: 'colonnes', l: 'Tous, groupes en colonnes cochées' }, { v: 'pages', l: 'Une page par groupe' }],
     libelle: 'Les étudiants par cours et par groupe',
     aide: "Cours par cours : chaque groupe et ses étudiants (numérotés, avec le professeur), ceux sans groupe, les dispensés du cours à part, et le total.",
     colonnes: COLS([['section', 'Section', 14], ['ue', 'Unité', 10], ['cours', 'Cours', 40], ['groupe', 'Groupe', 30], ['etudiant', 'Étudiant', 30], ['matricule', 'Matricule', 14]]),
@@ -3016,7 +3020,7 @@ export const RAPPORTS = [
     document: (p) => ({ titre: `Les étudiants par cours et par groupe — ${p.annee}`, orientation: 'portrait',
       nom: `Etudiants_par_cours_${p.annee}${p.section ? '_' + p.section : ''}`,
       entete: { titre: `Les étudiants par cours et par groupe — ${p.annee}`, sous: p.section ? `Section ${p.section}` : 'Toutes sections' },
-      styles: STYLE_RAPPORT + STYLES_PAR_COURS, corps: corpsParCours(p.annee, sectionsControle(p)) }),
+      styles: STYLE_RAPPORT + STYLES_PAR_COURS, corps: corpsParCours(p.annee, sectionsControle(p), p.presentation) }),
   },
   /* QUATRE LISTES QUI MANQUAIENT (3.5.652, lib/listesEtudiants.js). */
   {
@@ -3180,8 +3184,8 @@ r.get('/catalogue', authRequired, (req, res) => {
     // tableau : le bouton « Tableur » n'a rien à y proposer, et un bouton qui
     // ne fait rien est pire qu'un bouton absent.
     rapports: RAPPORTS.filter(d => rapportPermis(d, req.user)).map(({ id, domaine, libelle, aide, params, colonnes,
-                             document, portees, tableur }) => ({
-      id, domaine, libelle, aide, params, colonnes: colonnes.length,
+                             document, portees, tableur, presentations }) => ({
+      id, domaine, libelle, aide, params, colonnes: colonnes.length, presentations: presentations || null,
       // `tableur` : une pièce mise en page qui sort AUSSI en Excel (la grille de présence).
       piece: !!document, tableur: !!tableur, portees: portees || null,
     })),
@@ -3812,6 +3816,11 @@ function parametres(req, def) {
   // tout l'établissement — c'est le cas du Conseil et de la dotation ; choisie,
   // il ne parle que d'un cursus — c'est le cas d'une coordination.
   if (def.params.includes('section')) p.section = req.body?.section || null;
+  // UNE PRÉSENTATION, DANS LA LISTE FERMÉE DU RAPPORT (3.5.851).
+  if (def.params.includes('presentation')) {
+    const ok = (def.presentations || []).map(x => x.v);
+    p.presentation = ok.includes(req.body?.presentation) ? req.body.presentation : ok[0] || null;
+  }
   /* LA PORTÉE : le niveau, et ce qu'on a choisi à ce niveau. On ne fait
      confiance à rien de ce qui arrive : le niveau doit être l'un de ceux que
      le rapport déclare, l'unité doit être un nombre, et le code de cours ne
