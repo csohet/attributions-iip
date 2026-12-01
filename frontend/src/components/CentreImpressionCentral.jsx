@@ -767,6 +767,7 @@ const NOMS_LISTES = {
   'organisation-effectifs': ['Combien d’étudiants par unité', 'effectif, charge, étudiants par période'],
   'registre-matricule': ['Le registre matricule et le droit d’inscription', 'tous les apprenants, le DI ou le motif d’exemption'],
   'pae-hors-regle': ['Les PAE qui ne respectent pas un prérequis', 'inscriptions sans prérequis acquis ni dérogation'],
+  'etudiants-par-cours': ['Les étudiants par cours et par groupe', 'chaque groupe nom par nom, les dispensés du cours à part, le total'],
   'grille-presences': ['La grille de présence', 'étudiants × séances (P, A, J), pour une unité ou un cours'],
   'resultats-section': ['Les résultats d’une session', 'réussites, ajournements et refus, unité par unité'],
   'mouvements-annee': ['Les mouvements de l’année', 'nouveaux inscrits, sorties, désinscriptions, avec leur date'],
@@ -918,6 +919,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
      personnes ne trouvaient pas le même total. `ue_nums` porte la sélection ;
      `ue_num` reste pour descendre jusqu'au cours, qui n'a de sens que dans UNE
      unité. `tc` restreint aux unités du tronc commun, ou les exclut. */
+  const [presentation, setPresentation] = useState('');
   const [portee, setPortee] = useState({
     niveau: 'etablissement', ue_num: '', ue_nums: [], code_cours: '', tc: '' });
   const [ouvreUes, setOuvreUes] = useState(false);
@@ -1096,6 +1098,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
       ? { portee: { ...portee, section: section || null } } : {}),
     ...(r.params.includes('etudiants') && etudiants ? { etudiants: Number(etudiants) } : {}),
     ...(r.params.includes('periode') ? { du: du || null, au: au || null } : {}),
+    ...(r.params.includes('presentation') ? { presentation: presentation || r.presentations?.[0]?.v || null } : {}),
     // Les réglages de la page Gestion → Dotation → IIP et HELB (3.5.431) : la pièce sort comme on l'a réglée.
     ...(r.params.includes('reglages') ? { reglages: (() => { try { return JSON.parse(localStorage.getItem('lucie.iipHelb') || '{}').reglages || {}; } catch { return {}; } })() } : {}),
     ...(r.params.includes('annees') ? { annees: anneesSel || [...annees].sort().filter(a => a <= annee).slice(-4) } : {}),
@@ -1129,7 +1132,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
   // Changer de section ou de session refait la pièce : un aperçu qui ne suit
   // pas ses paramètres ment sur ce qui s'imprimera.
   useEffect(() => { if (choisi) voir(choisi); // eslint-disable-next-line
-  }, [section, session, annee, portee, etudiants, du, au]);
+  }, [section, session, annee, portee, etudiants, du, au, presentation]);
   /* UNE PIÈCE QUI NE DESCEND PAS À TOUS LES NIVEAUX (la grille de présence :
      une unité ou un cours) ne doit pas rester sur « Tout l'établissement » :
      le menu ne le proposerait pas, et la portée choisie ne se verrait nulle part. */
@@ -1355,6 +1358,13 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
                 title="Laissez vide pour compter les inscrits encodés dans Lucie ; posez un nombre pour simuler."
                 className="w-20 px-2 py-1 text-second border border-slate-300 rounded" />
             </label>
+          )}
+          {choisi?.params?.includes('presentation') && (choisi.presentations || []).length > 0 && (
+            <select value={presentation || choisi.presentations[0].v}
+              onChange={e => { setPresentation(e.target.value); setApercu(null); }}
+              className="px-2 py-1 text-second border border-slate-300 rounded">
+              {choisi.presentations.map(x => <option key={x.v} value={x.v}>{x.l}</option>)}
+            </select>
           )}
           {choisi?.params?.includes('periode') && (
             <label className="flex items-center gap-1.5 text-second text-slate-500"

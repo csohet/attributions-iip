@@ -295,7 +295,9 @@ r.get('/etudiants', authRequired, (req, res) => {
     const profs = db.prepare(`SELECT DISTINCT p.nom, p.prenom FROM attribution a JOIN professeur p ON p.id = a.professeur_id
       WHERE a.annee_scolaire = ? AND a.code_cours = ? AND COALESCE(a.en_conge, 0) = 0 ORDER BY p.nom`).all(annee, cours_code)
       .map(p => `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim());
-    cours = { cours_code, cours_nom: c?.cours_nom || '', ue_num: c?.ue_num ?? (ueNum || null), professeurs: profs };
+    const un = c?.ue_num ?? (ueNum || null);
+    cours = { cours_code, cours_nom: c?.cours_nom || '', ue_num: un, professeurs: profs,
+      ue_nom: un ? (db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(un, annee)?.ue_nom || '') : '' };
   }
   res.json({ annee, lignes, cours });
 });
