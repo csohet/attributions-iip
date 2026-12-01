@@ -16,7 +16,7 @@ import { saisir, demander } from '../lib/dialogue.jsx';
 const jour = d => String(d || '').slice(0, 10).split('-').reverse().join('/');
 const euros = n => `${Number(n || 0).toFixed(2).replace('.', ',')} €`;
 const STATUT = { a_traiter: ['surveiller', 'à traiter'], traite: ['reussi', 'traité'], sans_suite: ['indisponible', 'sans suite'],
-  non_admis: ['indisponible', 'inscrit, non admis'] };
+  non_admis: ['indisponible', 'inscrit, non admis'], sans_objet: ['indisponible', 'sans objet'] };
 
 async function appel(methode, chemin, corps) {
   const r = await fetch(`/api/refus-seconde${chemin}`, { method: methode, headers: { ...authHeaders(), ...(corps ? { 'Content-Type': 'application/json' } : {}) },
@@ -145,6 +145,8 @@ export default function RefusSeconde({ onFermer }) {
                   {d.remboursement > 0 ? ` · remboursement ${euros(d.remboursement)}` : ''}{d.dette_deduite > 0 ? ` · déduit de la dette ${euros(d.dette_deduite)}` : ''}
                   {d.avis ? ` · prévenu par ${d.avis === 'espace' ? 'son espace' : 'courriel'}` : ' · non prévenu (aucune adresse)'}</div>)}
               {d.statut === 'non_admis' && <div className="text-second text-slate-600">Inscrit, non admis : {(d.conservees || []).map(s => `UE ${s.ue_num}`).join(', ') || '—'} · {d.traite_par}, {jour(d.traite_le)} : « {d.motif_sans_suite} »</div>}
+              {d.statut === 'sans_objet' && <div className="text-second text-slate-600">Sans objet — {jour(d.traite_le)} : « {d.motif_sans_suite} »</div>}
+              {d.statut === 'traite' && d.reussie_depuis ? <div className="text-second" style={{ color: 'var(--c-attente)' }}>L’unité a été réussie depuis : les unités retirées du PAE sont peut-être à remettre.</div> : null}
               {d.statut === 'sans_suite' && <div className="text-second text-slate-600">Sans suite — {d.traite_par}, {jour(d.traite_le)} : « {d.motif_sans_suite} »</div>}
             </section>))}
       </div>

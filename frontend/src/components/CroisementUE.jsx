@@ -23,7 +23,7 @@
  * par point) : elles suivent ses droits et son gel à la validation. Un point
  * ajouté ici s'ajoute au programme du descriptif : une seule liste de points.
  */
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useEnregistrementAuto } from '../lib/enregistrementAuto.js';
 import { IconCheck, IconDeviceFloppy, IconAlertTriangle, IconPlus, IconPencil, IconTrash, IconHeading, IconSparkles } from '@tabler/icons-react';
 import { demander, saisir } from '../lib/dialogue.jsx';
@@ -188,6 +188,29 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
   }, [cours, blocsDUE, blocsDP]);
   const pointsDOrigine = co => [...(pointsDe[co] || []), ...(ajouts[co] || []).filter(t => !(pointsDe[co] || []).includes(t))];
   const points = co => (Array.isArray(liste[co]) ? liste[co] : pointsDOrigine(co));
+  /* LES CROIX D'UNE SOUS-PUCE SUIVENT SON POINT (3.5.870, UE 67, coordination de psychomotricité : « impossible de cocher AA67.2
+     pour Premiers soins ») : posées quand chaque sous-puce était un point, elles devenaient orphelines depuis qu'un point porte ses
+     sous-puces — « 0 croix » à l'écran, croix retirées au prochain enregistrement. Une croix orpheline dont le texte se lit dans un
+     point du cours rejoint ce point. */
+  const recolle = useRef(null);
+  useEffect(() => {
+    if (!d || recolle.current === d) return;
+    recolle.current = d;
+    const sans = t => norm(t).toLowerCase().replace(/[\s.;:,…]+/g, ' ').trim();
+    let change = false;
+    const n = {};
+    for (const [co, m] of Object.entries(croix || {})) {
+      const pts = points(co), out = { ...m };
+      for (const [k, aas] of Object.entries(m || {})) {
+        if (pts.includes(k) || !(aas || []).length) continue;
+        const cible = pts.find(p => sans(p).includes(sans(k)));
+        if (!cible) continue;
+        out[cible] = [...new Set([...(out[cible] || []), ...aas])]; delete out[k]; change = true;
+      }
+      n[co] = out;
+    }
+    if (change) { setCroix(n); if (!lecture) setSale(true); }
+  }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
   const modifierPoint = async (co, pt) => {
     const t = norm(await saisir({ titre: 'Modifier le point du programme', message: 'Le texte du point (les croix posées le suivent) :', valeur: pt, confirmer: 'Modifier' }) || '');
     if (!t || t === pt) return;
