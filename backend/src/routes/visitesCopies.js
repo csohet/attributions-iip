@@ -10,6 +10,8 @@ import { plagesDuCours, etudiantsDuCoursVisite, poserPlage, retirerPlage, reserv
 import { envoyer } from '../lib/messagesEtudiants.js';
 
 const r = Router();
+// Les plages changent : l'espace des étudiants se redépose au prochain passage (3.5.862).
+const redeposer = () => import('../lib/portailSync.js').then(m => m.deposerBientot?.()).catch(() => {});
 const qui = req => req.user?.nom_complet || req.user?.nom || req.user?.email || null;
 const fr = d => String(d || '').slice(0, 10).split('-').reverse().join('/');
 const plageDe = id => db.prepare('SELECT * FROM visite_plage WHERE id = ? AND retire_le IS NULL').get(Number(id));
@@ -30,7 +32,7 @@ r.post('/cours/:cours/plage', authRequired, (req, res) => {
   const d = permis(req, res, req.params.cours, annee); if (!d) return;
   const t = poserPlage({ annee, session, ueNum: d.ueNum, coursCode: req.params.cours, b: req.body || {}, par: qui(req) });
   if (t.erreur) return res.status(400).json({ error: t.erreur });
-  res.json(t);
+  redeposer(); res.json(t);
 });
 r.put('/plage/:id', authRequired, (req, res) => {
   const p = plageDe(req.params.id); if (!p) return res.status(404).json({ error: 'Plage introuvable.' });
@@ -53,7 +55,7 @@ r.post('/plage/:id/ouvrir', authRequired, (req, res) => {
   db.prepare("UPDATE visite_plage SET ouverte_le = COALESCE(ouverte_le, datetime('now')), ouverte_par = COALESCE(ouverte_par, ?) WHERE id = ?").run(qui(req), p.id);
   const tous = etudiantsDuCoursVisite(p.annee_scolaire, p.ue_num, p.cours_code, p.session);
   const cible = (req.body?.qui === 'tous' ? tous : tous.filter(e => e.echec)).map(e => e.id);
-  if (!cible.length) return res.json({ ok: true, prevenus: 0 });
+  if (!cible.length) { redeposer(); return res.json({ ok: true, prevenus: 0 }); }
   const cours = db.prepare('SELECT cours_nom FROM cours WHERE cours_code = ? AND annee_scolaire = ? LIMIT 1').get(p.cours_code, p.annee_scolaire)?.cours_nom || '';
   const corps = [`La visite des copies du cours ${p.cours_code} ${cours} a lieu le ${fr(p.date)}, de ${p.debut} à ${p.fin}${p.lieu ? `, ${p.lieu}` : ''}.`,
     p.message || null,
@@ -62,7 +64,7 @@ r.post('/plage/:id/ouvrir', authRequired, (req, res) => {
   const t = envoyer({ objet: `Visite des copies — ${p.cours_code}`, corps, critere: { etudiants: cible }, importance: 'info', icone: 'calendrier' },
     req.user, qui(req), p.annee_scolaire);
   if (t.erreur) return res.status(400).json({ error: t.erreur });
-  res.json({ ok: true, prevenus: t.n });
+  redeposer(); res.json({ ok: true, prevenus: t.n });
 });
 r.post('/plage/:id/reservation', authRequired, (req, res) => {
   const p = plageDe(req.params.id); if (!p) return res.status(404).json({ error: 'Plage introuvable.' });

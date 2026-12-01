@@ -164,6 +164,12 @@ db.exec(`CREATE TABLE IF NOT EXISTS rc_geste (id INTEGER PRIMARY KEY AUTOINCREME
 db.exec(`CREATE TABLE IF NOT EXISTS rc_piece (id INTEGER PRIMARY KEY AUTOINCREMENT, geste_id INTEGER NOT NULL, nom TEXT, taille INTEGER, contenu BLOB)`);
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN recours TEXT'); } catch { /* déjà là */ }
 
+/* LA VISITE DES COPIES (3.5.862) : Lucie dépose les plages ouvertes de ses cours (espace_lot.visites) ; l'étudiant réserve ou annule
+   un créneau (vv_geste), que Lucie juge au relevé (créneau libre, étudiant du cours) et écrit. */
+db.exec(`CREATE TABLE IF NOT EXISTS vv_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, plage_id INTEGER NOT NULL,
+  heure TEXT NOT NULL, action TEXT NOT NULL, cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
+try { db.exec('ALTER TABLE espace_lot ADD COLUMN visites TEXT'); } catch { /* déjà là */ }
+
 /* MA PHOTO D'IDENTITÉ (3.5.606) : l'étudiant dépose sa photo ; elle n'attend ici que le relevé de Lucie, qui la range « à valider ». */
 db.exec(`CREATE TABLE IF NOT EXISTS ph_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, taille INTEGER, contenu BLOB,
   cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
@@ -982,6 +988,23 @@ pub.post('/api/portail/photo', connecte, exige('photo'), express.raw({ type: 'ap
 pub.use('/api/portail/photo', (err, req, res, next) => (err?.type === 'entity.too.large'
   ? res.status(413).json({ error: 'Photo trop lourde (5 Mo au plus).' }) : next(err)));
 
+// ── LA VISITE DES COPIES (3.5.862) ──
+pub.get('/api/portail/visites', connecte, exige('resultats'), (req, res) => {
+  const l = lotEspace(req.etudiant.id);
+  const g = db.prepare('SELECT id, cree_le, releve_le, erreur, resultat FROM vv_geste WHERE etudiant_id = ? ORDER BY id DESC LIMIT 1').get(req.etudiant.id);
+  res.json({ pret: !!l, visites: l?.visites ? JSON.parse(l.visites) : [], dernier: g || null });
+});
+pub.post('/api/portail/visite', connecte, exige('resultats'), (req, res) => {
+  const b = req.body || {};
+  const plage = Number(b.plage_id), heure = String(b.heure || ''), action = b.action === 'annuler' ? 'annuler' : 'reserver';
+  if (!plage || !/^\d{2}:\d{2}$/.test(heure)) return res.status(400).json({ error: 'Créneau inconnu.' });
+  if (db.prepare(`SELECT COUNT(*) n FROM vv_geste WHERE etudiant_id = ? AND cree_le > datetime('now', '-1 hour')`).get(req.etudiant.id).n >= 20) {
+    return res.status(429).json({ error: 'Trop de demandes en une heure. Réessayez plus tard.' });
+  }
+  db.prepare('INSERT INTO vv_geste (etudiant_id, plage_id, heure, action) VALUES (?,?,?,?)').run(req.etudiant.id, plage, heure, action);
+  res.json({ ok: true });
+});
+
 // ── MA SANTÉ (3.5.286) : la visite médicale du CESI, déposée par Lucie (sans le formulaire). ──
 pub.get('/api/portail/sante', connecte, exige('sante'), (req, res) => {
   const l = lotEspace(req.etudiant.id);
@@ -1298,6 +1321,7 @@ int.post('/interne/va', (req, res) => {
   const iph = db.prepare(`INSERT INTO espace_lot (etudiant_id, photo, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET photo = excluded.photo`);
   const irc = db.prepare(`INSERT INTO espace_lot (etudiant_id, recours, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET recours = excluded.recours`);
   const iqs = db.prepare(`INSERT INTO espace_lot (etudiant_id, questionnaires, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET questionnaires = excluded.questionnaires`);
+  const ivs = db.prepare(`INSERT INTO espace_lot (etudiant_id, visites, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET visites = excluded.visites`);
   const ip = db.prepare(`INSERT INTO pae_lot (etudiant_id, offre, maj_le) VALUES (?,?, datetime('now'))
     ON CONFLICT(etudiant_id) DO UPDATE SET offre = excluded.offre, maj_le = excluded.maj_le`);
   db.transaction(() => { for (const x of l) if (Number(x.etudiant_id)) {
@@ -1310,6 +1334,7 @@ int.post('/interne/va', (req, res) => {
     if (x.photo !== undefined) iph.run(Number(x.etudiant_id), JSON.stringify(x.photo ?? null));
     if (x.recours !== undefined) irc.run(Number(x.etudiant_id), JSON.stringify(x.recours ?? null));
     if (x.questionnaires !== undefined) iqs.run(Number(x.etudiant_id), JSON.stringify(x.questionnaires ?? null));
+    if (x.visites !== undefined) ivs.run(Number(x.etudiant_id), JSON.stringify(x.visites ?? []));
   } })();
   res.json({ ok: true, n: l.length });
 });
@@ -1498,6 +1523,7 @@ int.get('/interne/releve', (req, res) => {
     ts: db.prepare('SELECT id, etudiant_id, type, tfe_id, jalon_id, nom, taille, texte FROM ts_geste WHERE releve_le IS NULL ORDER BY id LIMIT 30').all(),
     cm: db.prepare('SELECT id, etudiant_id, du, au, nom, taille, motif FROM cm_geste WHERE releve_le IS NULL ORDER BY id LIMIT 20').all(),
     ph: db.prepare('SELECT id, etudiant_id, taille FROM ph_geste WHERE releve_le IS NULL ORDER BY id LIMIT 20').all(),
+    vv: db.prepare('SELECT id, etudiant_id, plage_id, heure, action FROM vv_geste WHERE releve_le IS NULL ORDER BY id LIMIT 50').all(),
     ar: db.prepare('SELECT id, etudiant_id, type, texte, nom, taille FROM ar_geste WHERE releve_le IS NULL ORDER BY id LIMIT 20').all(),
     pd: db.prepare('SELECT id, etudiant_id, type, texte, cree_le FROM pd_geste WHERE releve_le IS NULL ORDER BY id LIMIT 50').all(),
     qs: db.prepare('SELECT id, cle, reponses FROM qs_reponse WHERE releve_le IS NULL ORDER BY id LIMIT 200').all(),
@@ -1539,6 +1565,11 @@ int.post('/interne/acquitter', (req, res) => {
         .run(g.erreur ? String(g.erreur).slice(0, 300) : null, g.resultat ? String(g.resultat).slice(0, 300) : null, Number(g.id));
     }
     db.prepare("DELETE FROM ph_geste WHERE releve_le < datetime('now', '-90 days')").run();
+    for (const g of Array.isArray(req.body?.vv) ? req.body.vv : []) {
+      db.prepare("UPDATE vv_geste SET releve_le = datetime('now'), erreur = ?, resultat = ? WHERE id = ?")
+        .run(g.erreur ? String(g.erreur).slice(0, 300) : null, g.resultat ? String(g.resultat).slice(0, 300) : null, Number(g.id));
+    }
+    db.prepare("DELETE FROM vv_geste WHERE releve_le < datetime('now', '-90 days')").run();
     for (const g of Array.isArray(req.body?.ar) ? req.body.ar : []) {
       db.prepare("UPDATE ar_geste SET releve_le = datetime('now'), erreur = ?, resultat = ?, contenu = NULL WHERE id = ?")
         .run(g.erreur ? String(g.erreur).slice(0, 300) : null, g.resultat ? String(g.resultat).slice(0, 300) : null, Number(g.id));

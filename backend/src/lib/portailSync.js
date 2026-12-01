@@ -29,6 +29,7 @@ import { aDeposer as messagesADeposer, recevoir as recevoirMessages, aviserParCo
 import { parcoursPortail, fraisPortail, docsDesUnites } from './portailEspace.js';
 import { santePortail } from './suiviSante.js';
 import { photoPortail, deposerPhoto, mimeDe as mimePhoto } from './photoEtudiant.js';
+import { visitesPourEtudiant, reserver, annulerReservation } from './visitesCopies.js';
 import { tfePortail, stagePortail, appliquerGesteTfe } from './portailTfeStage.js';
 import { questionnairesPortail, recevoirReponses } from './questionnaireUE.js';
 import { deposer as deposerCertificat } from './certificatMedical.js';
@@ -319,7 +320,9 @@ async function deposerVA(ids) {
         // LE RECOURS EN LIGNE (3.5.658) : ses refus publiés, leur délai, l'état de son recours.
         recours: f.has('recours') ? offreRecours(e, anneeActive()) : null,
         // LE QUESTIONNAIRE DE FIN D'UE (3.5.830) : ceux qui sont ouverts pour ses UE (anonyme : ses réponses ne reviennent pas).
-        questionnaires: f.has('questionnaires') ? questionnairesPortail(e, anneeActive()) : null });
+        questionnaires: f.has('questionnaires') ? questionnairesPortail(e, anneeActive()) : null,
+        // LA VISITE DES COPIES (3.5.862) : les plages ouvertes de ses cours, ses créneaux.
+        visites: f.has('resultats') ? visitesPourEtudiant(e.id, anneeActive()) : [] });
     }
     catch (x) { console.error(`[portail] VA de l'étudiant ${e.id} :`, x.message); }
   }
@@ -329,7 +332,7 @@ async function deposerVA(ids) {
 // ── RELEVER ────────────────────────────────────────────────────────────────
 async function relever() {
   const r = await appel('GET', '/interne/releve');
-  const ok = { demandes: [], accuses: [], connexions: [], entrees: [], va: [], pae: [], pae_avis: [], ts: [], cm: [], ph: [], ar: [], pd: [], rc: [], messages_lus: [], messages_reponses: [], messages_accuses: [] };
+  const ok = { demandes: [], accuses: [], connexions: [], entrees: [], va: [], pae: [], pae_avis: [], ts: [], cm: [], ph: [], vv: [], ar: [], pd: [], rc: [], messages_lus: [], messages_reponses: [], messages_accuses: [] };
   // Le candidat reçoit ses codes à son adresse privée, tant que son accès vaut (3.5.008).
   const etudiant = id => etudiantDuPortail(id);
   for (const d of r.demandes || []) {
@@ -477,6 +480,26 @@ async function relever() {
     ok.ph.push({ id: g.id, erreur, resultat });
     touches.add(Number(g.etudiant_id));
   }
+  // LA VISITE DES COPIES (3.5.862) : réserver ou annuler un créneau, jugé ici (créneau libre, étudiant du cours).
+  for (const g of r.vv || []) {
+    const e = etudiantDuPortail(g.etudiant_id);
+    let erreur = null, resultat = null;
+    try {
+      if (!e) erreur = 'Votre accès à l’espace n’est plus valable : adressez-vous au secrétariat.';
+      else {
+        const par = `${String(e.nom || '').toUpperCase()} ${e.prenom || ''} (étudiant, en ligne)`;
+        if (g.action === 'annuler') {
+          const x = db.prepare('SELECT id FROM visite_reservation WHERE plage_id = ? AND etudiant_id = ? AND annule_le IS NULL').get(Number(g.plage_id), e.id);
+          if (!x) erreur = 'Aucune réservation à annuler.'; else { annulerReservation(x.id, par); resultat = 'Réservation annulée.'; }
+        } else {
+          const x = reserver({ plageId: g.plage_id, etudId: e.id, heure: g.heure, par });
+          if (x.erreur) erreur = x.erreur; else resultat = `Créneau réservé : ${g.heure}.`;
+        }
+      }
+    } catch (x) { console.error('[portail] visite :', x.message); erreur = 'La réservation n’a pas pu être enregistrée : réessayez.'; }
+    ok.vv.push({ id: g.id, erreur, resultat });
+    touches.add(Number(g.etudiant_id));
+  }
   // L'AMÉNAGEMENT RAISONNABLE EN LIGNE (3.5.235) : la demande (cadre A + pièce) ou le message à la personne de référence.
   for (const g of r.ar || []) {
     const e = etudiantDuPortail(g.etudiant_id);
@@ -554,7 +577,7 @@ async function relever() {
     } catch (x) { console.error('[portail] désaccord PAE :', x.message); }
     ok.pae_avis.push(Number(a.id));
   }
-  if ((ok.qs || []).length || ok.demandes.length || ok.accuses.length || ok.connexions.length || ok.entrees.length || ok.va.length || ok.pae.length || ok.pae_avis.length || ok.ts.length || ok.cm.length || ok.ph.length || ok.ar.length || ok.pd.length || ok.rc.length
+  if ((ok.qs || []).length || ok.demandes.length || ok.accuses.length || ok.connexions.length || ok.entrees.length || ok.va.length || ok.pae.length || ok.pae_avis.length || ok.ts.length || ok.cm.length || ok.ph.length || ok.vv.length || ok.ar.length || ok.pd.length || ok.rc.length
     || ok.messages_lus.length || ok.messages_reponses.length || ok.messages_accuses.length) await appel('POST', '/interne/acquitter', ok);
   // L'ÉTAT DES DEMANDES DE PIÈCES (3.5.645) : ce que le secrétariat a décidé repart au portail.
   try {
