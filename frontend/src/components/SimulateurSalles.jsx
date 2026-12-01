@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Tableau, Th, Td, Tr, PastilleEtat } from './ui.jsx';
 import { Coupe, Silhouette, Semaine, CarresCreneau, LEGENDE_PLAN, couleur } from './PlanSalles.jsx';
+import { optimiser, optimiserAnnee, changementsDeSalle } from '../lib/optimisationSalles.js';
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const BLOCS = ['8 h', '10 h 15', '13 h 15', '15 h 30', '17 h 45'];
@@ -43,29 +44,6 @@ export function mesure(D, place, p) {
   return { etroit, vide, grandesLibres, placesLibres, prises };
 }
 
-/** La proposition : les grands groupes d'abord, chacun dans la plus petite salle où il tient. Un cours sans effectif connu,
- *  ou dans une salle sans capacité connue, garde sa place ; une salle réservée sans cours se libère si on le demande. */
-export function proposer(D, place, p, libSans) {
-  const mobiles = [], fixes = new Map();
-  place.forEach((o, i) => {
-    const c = D.salles[i][1];
-    if (!estSalleDeCours(D.salles[i])) { fixes.set(i, o); return; }
-    if (o.sans && libSans) return;
-    if (o.eff == null || c == null) fixes.set(i, o); else mobiles.push(o);
-  });
-  const libres = D.salles.map((_, i) => i).filter(i => estSalleDeCours(D.salles[i]) && D.salles[i][1] != null && !fixes.has(i));
-  mobiles.sort((a, b) => b.eff - a.eff);
-  const res = new Map(fixes), pris = new Set();
-  for (const o of mobiles) {
-    const n = besoin(o, p);
-    const ok = libres.filter(i => !pris.has(i) && D.salles[i][1] >= n).sort((a, b) => D.salles[a][1] - D.salles[b][1]);
-    const i = ok.length ? ok[0] : libres.filter(i => !pris.has(i)).sort((a, b) => D.salles[b][1] - D.salles[a][1])[0];
-    if (i == null) continue;
-    pris.add(i); res.set(i, o);
-  }
-  return res;
-}
-
 function Segments({ valeurs, valeur, onChange, marques = [] }) {
   return (
     <div className="segments">
@@ -91,13 +69,19 @@ export default function SimulateurSalles({ donnees: D }) {
   const [place, setPlace] = useState(null), [choix, setChoix] = useState(null);
   const [global, setGlobal] = useState(null);
   const [vue, setVue] = useState('coupe');
+  // LA RÉPARTITION OPTIMALE (3.5.888) : par semaine, ou une même salle pour un cours tout le quadrimestre (`propAnnee` garde la
+  // proposition du jour et du créneau pour toutes les semaines : on passe d'une semaine à l'autre sans la perdre).
+  const [mode, setMode] = useState('semaine');
+  const [propAnnee, setPropAnnee] = useState(null);
 
   const orig = useMemo(() => occupants(D, w, j, b), [D, w, j, b]);
   useEffect(() => { setPlace(null); setChoix(null); }, [w, j, b, libSans]);
+  useEffect(() => { setPropAnnee(null); }, [j, b, p, libSans, mode]);
   const courante = useMemo(() => {
     if (place) return place;
+    if (propAnnee) return propAnnee.get(w);
     const m = new Map(orig); if (libSans) [...m].forEach(([i, o]) => { if (o.sans) m.delete(i); }); return m;
-  }, [place, orig, libSans]);
+  }, [place, orig, libSans, propAnnee, w]);
   const m = mesure(D, courante, p), m0 = mesure(D, orig, p);
 
   const clic = i => {
@@ -112,13 +96,22 @@ export default function SimulateurSalles({ donnees: D }) {
   const calculerTout = () => {
     const z = () => ({ a: { etroit: 0, vide: 0, grandes: 0 }, b: { etroit: 0, vide: 0, grandes: 0 } });
     const tot = z(), tens = z();
+    const annee = mode === 'annee' ? new Map() : null;
+    if (annee) for (let jj = 0; jj < 6; jj++) for (let bb = 0; bb < 5; bb++) annee.set(`${jj}-${bb}`, optimiserAnnee(D, jj, bb, p, libSans, occupants));
     for (const ww of W) for (let jj = 0; jj < 6; jj++) for (let bb = 0; bb < 5; bb++) {
       const o = occupants(D, ww, jj, bb); if (!o.size) continue;
-      const a = mesure(D, o, p), r = mesure(D, proposer(D, o, p, libSans), p);
+      const a = mesure(D, o, p), r = mesure(D, annee ? annee.get(`${jj}-${bb}`).get(ww) : optimiser(D, o, p, libSans), p);
       const add = T => { T.a.etroit += a.etroit; T.a.vide += a.vide; T.a.grandes += a.grandesLibres; T.b.etroit += r.etroit; T.b.vide += r.vide; T.b.grandes += r.grandesLibres; };
       add(tot); if (jj < 5 && TENDUS.includes(bb)) add(tens);
     }
-    setGlobal({ tot, tens });
+    // Les cours qui changent de salle d'une semaine à l'autre, avant et après.
+    let c0 = 0, c1 = 0, nc = 0;
+    for (let jj = 0; jj < 6; jj++) for (let bb = 0; bb < 5; bb++) {
+      const avantP = new Map(W.map(ww => [ww, occupants(D, ww, jj, bb)]));
+      const apresP = annee ? annee.get(`${jj}-${bb}`) : new Map(W.map(ww => [ww, optimiser(D, avantP.get(ww), p, libSans)]));
+      const x = changementsDeSalle(D, avantP), y = changementsDeSalle(D, apresP); c0 += x.changent; c1 += y.changent; nc += x.cours;
+    }
+    setGlobal({ tot, tens, chg: { avant: c0, apres: c1, cours: nc }, mode });
   };
 
   const groupes = {}; D.salles.forEach((x, i) => { if (estSalleDeCours(x)) (groupes[bande(x[1])] ??= []).push(i); });
@@ -144,14 +137,28 @@ export default function SimulateurSalles({ donnees: D }) {
       </div>
 
       <CarresCreneau D={D} place={courante} p={p} titre={`${JOURS[j]} ${BLOCS[b]}`} />
-      {place && <p className="text-second text-slate-600">Avec ces changements : {m.etroit} groupe{m.etroit > 1 ? 's' : ''} à l’étroit au lieu de {m0.etroit},
+      {(place || propAnnee) && <p className="text-second text-slate-600">Avec ces changements : {m.etroit} groupe{m.etroit > 1 ? 's' : ''} à l’étroit au lieu de {m0.etroit},
         {' '}{m.vide} salle{m.vide > 1 ? 's' : ''} à moitié vide{m.vide > 1 ? 's' : ''} au lieu de {m0.vide}, {m.grandesLibres} auditoire{m.grandesLibres > 1 ? 's' : ''} de 100 places et plus libre{m.grandesLibres > 1 ? 's' : ''} au lieu de {m0.grandesLibres}.</p>}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="bouton bouton-fort" onClick={() => { setPlace(proposer(D, orig, p, libSans)); setChoix(null); }}>Proposer une meilleure répartition</button>
-        <button type="button" className="bouton" onClick={() => { setPlace(null); setChoix(null); }}>Revenir à l’horaire</button>
+        <Segments valeurs={[['semaine', 'Optimiser cette semaine'], ['annee', 'Même salle tout le quadrimestre']]} valeur={mode} onChange={setMode} />
+        <button type="button" className="bouton bouton-fort" onClick={() => {
+          setChoix(null);
+          if (mode === 'annee') { setPlace(null); setPropAnnee(optimiserAnnee(D, j, b, p, libSans, occupants)); }
+          else setPlace(optimiser(D, orig, p, libSans));
+        }}>Proposer la répartition optimale</button>
+        <button type="button" className="bouton" onClick={() => { setPlace(null); setPropAnnee(null); setChoix(null); }}>Revenir à l’horaire</button>
         <span className="text-second text-slate-500">{choix == null ? 'Clique un cours pour le choisir.' : 'Clique la salle où le mettre : si elle est prise, les deux cours échangent.'}</span>
       </div>
+
+      <details className="text-second text-slate-600">
+        <summary className="cursor-pointer text-slate-500">Comment Lucie cherche la meilleure répartition</summary>
+        <p className="mt-1 max-w-4xl">C’est un problème d’affectation : à chaque créneau, des groupes et des salles. Essayer toutes les permutations est impossible
+          (34 salles, c’est environ 3 × 10³⁸ répartitions) ; Lucie emploie l’algorithme hongrois, qui trouve la répartition la meilleure, exactement, en une fraction de seconde.
+          « La meilleure » se mesure par un coût, dans cet ordre : un étudiant sans place coûte très cher ; une chaise vide coûte, d’autant plus que la salle est grande ;
+          un cours qui quitte sa salle coûte un peu. « Même salle tout le quadrimestre » donne en plus à chaque cours qui revient une seule salle pour toutes ses semaines,
+          et ne l’en fait sortir que pour éviter de laisser des étudiants sans place. Les cours dont l’effectif est inconnu, les labos et les salles sans capacité connue ne bougent pas.</p>
+      </details>
 
       <div className="flex flex-wrap gap-x-5 border-b border-slate-200">
         {[['coupe', 'La coupe des bâtiments'], ['silhouette', 'La silhouette'], ['semaine', 'La semaine'], ['liste', 'La liste des salles']].map(([k, l]) => (
@@ -204,7 +211,7 @@ export default function SimulateurSalles({ donnees: D }) {
 
       <div className="space-y-2 pt-2">
         <h3 className="titre-carte">Sur tout le quadrimestre</h3>
-        <p className="text-second text-slate-500">La même proposition appliquée à chaque créneau, avec le taux de présents choisi. Un cours dont l’effectif n’est pas connu garde sa salle ; les salles sans capacité connue ne reçoivent personne.</p>
+        <p className="text-second text-slate-500">La même proposition appliquée à chaque créneau, avec le taux de présents et le mode choisis. Un cours dont l’effectif n’est pas connu garde sa salle ; les salles sans capacité connue ne reçoivent personne.</p>
         <button type="button" className="bouton" onClick={calculerTout}>Calculer pour toutes les semaines</button>
         {global && (
           <Tableau>
@@ -217,6 +224,8 @@ export default function SimulateurSalles({ donnees: D }) {
                   <Td align="droite">{fmt(T.a.grandes)} → <b>{fmt(T.b.grandes)}</b></Td></Tr>))}
             </tbody>
           </Tableau>)}
+        {global?.chg && <p className="text-second text-slate-600">Cours qui changent de salle d’une semaine à l’autre : <b>{fmt(global.chg.avant)}</b> dans l’horaire actuel,
+          <b> {fmt(global.chg.apres)}</b> avec la répartition proposée ({global.mode === 'annee' ? 'même salle tout le quadrimestre' : 'optimisée semaine par semaine'}).</p>}
         {global && <p className="text-mention text-slate-400">Comptés en salle × créneau : « 40 → 5 », c’est 40 fois un groupe à l’étroit dans l’horaire actuel, 5 fois avec la répartition proposée.</p>}
       </div>
 
