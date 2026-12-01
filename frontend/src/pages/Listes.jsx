@@ -497,7 +497,8 @@ async function mettreEnPage(rows, cols, titre, annee, mention, parGroupe = false
     headers: { 'Content-Type': 'application/json',
       Authorization: `Bearer ${localStorage.getItem('token')}` },
     body: JSON.stringify({ titre, annee, mention, colonnes: entetes,
-      ...(Array.isArray(parGroupe) ? { pages: parGroupe } : parGroupe ? { pages: pagesParGroupe(rows, cols) } : { lignes }) }),
+      ...(Array.isArray(parGroupe) ? { pages: parGroupe } : parGroupe ? { pages: pagesParGroupe(rows, cols) }
+        : { lignes, sous: sousCours(rows.coursInfo) || undefined, bilan: rows.some(r => r && r.statut !== undefined) ? bilanStatuts(rows) : undefined }) }),
   });
   const j = await mise.json();
   if (!mise.ok) throw new Error(j.error || 'Mise en page impossible');
@@ -559,24 +560,47 @@ const pagesParCours = (lots, cols) => lots.map(({ cours, rows }) => {
   const c = { ...info, ...cours };
   const profs = info.professeurs || [];
   return { titre: `${c.cours_code} — ${c.cours_nom || ''}`,
-    sous: [c.ue_num ? `UE ${c.ue_num}` : null, profs.length ? `${profs.length > 1 ? 'Professeurs' : 'Professeur'} : ${profs.join(', ')}` : null].filter(Boolean).join(' · '),
+    sous: sousCours({ ...c, professeurs: profs, cours_code: null }),
     lignes: rows.filter(r => !r.dispense).map(r => enLigne(r, cols)),
-    dispenses: rows.filter(r => r.dispense).map(r => enLigne(r, cols)) };
+    dispenses: rows.filter(r => r.dispense).map(r => enLigne(r, cols)), bilan: bilanStatuts(rows) };
 });
 
 /** UNE PAGE PAR GROUPE : un étudiant de deux groupes paraît sur les deux feuilles. */
+/* LE TOTAL PAR STATUT (3.5.850, Charles : « le total des étudiants au statut : 25 inscrits + 2 valorisés »). */
+const categorieStatut = r => {
+  const st = String(r.statut || 'Inscrit');
+  if (/^Dispens[ée] — VAE?\b/i.test(st)) return 'valorisé';
+  if (/^Dispens/i.test(st)) return 'dispensé';
+  if (/^D[ée]j[àa] r[ée]ussie/i.test(st)) return 'déjà réussie';
+  return st.split(' —')[0].trim().toLowerCase() || 'inscrit';
+};
+const pluriel = (n, m) => `${n} ${n > 1 ? m.replace(/(\S+)$/, x => (x.endsWith('s') ? x : `${x}s`)) : m}`;
+export function bilanStatuts(rows) {
+  const m = new Map();
+  for (const r of rows) m.set(categorieStatut(r), (m.get(categorieStatut(r)) || 0) + 1);
+  const ordre = ['inscrit', 'valorisé', 'dispensé', 'déjà réussie'];
+  return [...m.entries()].sort((a, b) => ((ordre.indexOf(a[0]) + 1) || 9) - ((ordre.indexOf(b[0]) + 1) || 9)).map(([k, n]) => pluriel(n, k)).join(' + ');
+}
+/* L'UE ET LE COURS EN TÊTE (3.5.850, Charles : « le numéro de l'UE, son nom, le code du cours, son nom… c'est le minimum »). */
+const sousCours = info => (!info ? '' : [info.ue_num ? `UE ${info.ue_num}${info.ue_nom ? ` ${info.ue_nom}` : ''}` : null,
+  info.cours_code ? `${info.cours_code}${info.cours_nom ? ` ${info.cours_nom}` : ''}` : null,
+  (info.professeurs || []).length ? `${info.professeurs.length > 1 ? 'Professeurs' : 'Professeur'} : ${info.professeurs.join(', ')}` : null].filter(Boolean).join(' · '));
+
 function pagesParGroupe(rows, cols) {
-  const paquets = new Map();
+  const paquets = new Map(), bruts = new Map();
   for (const r of rows) {
     const gs = String(r.groupe || '').split(' + ').map(x => x.trim()).filter(Boolean);
     for (const g of (gs.length ? gs : ['Sans groupe'])) {
-      if (!paquets.has(g)) paquets.set(g, []);
+      if (!paquets.has(g)) { paquets.set(g, []); bruts.set(g, []); }
       paquets.get(g).push(cols.map(c => { const v = c.key === 'groupe' ? g : r[c.key]; return v == null ? '' : v; }));
+      bruts.get(g).push(r);
     }
   }
+  const sous = sousCours(rows.coursInfo);
   return [...paquets.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr', { numeric: true }))
     .map(([titre, lignes]) => { const p = decomposerGroupe(titre);
-      return { titre: p.lu && p.code ? `Groupe ${p.code}${p.activite ? ` — ${p.activite}` : ''}${p.org && p.org !== '1' ? `, organisation ${p.org}` : ''}` : titre, lignes }; });
+      return { titre: p.lu && p.code ? `Groupe ${p.code}${p.activite ? ` — ${p.activite}` : ''}${p.org && p.org !== '1' ? `, organisation ${p.org}` : ''}` : titre,
+        sous, lignes, bilan: bilanStatuts(bruts.get(titre)) }; });
 }
 
 /** Imprimer : le PDF du serveur d'abord, le navigateur en repli annoncé. */
@@ -715,6 +739,17 @@ export default function Listes({ integre = false, domaine = null, rapports = nul
   function toggleCol(key) {
     setColsActives(s => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n; });
   }
+
+  /* LA LISTE SUIT SES FILTRES (3.5.850, Charles : « je dois générer pour avoir accès aux listes par groupes, puis encore générer ;
+     quand je génère je ne vois pas le résultat changer dans l'aperçu »). Une fois générée — ou dès qu'un cours est choisi, pour que
+     ses groupes paraissent —, tout changement de filtre la refait seule. Les rapports composés gardent leur bouton. */
+  const filtresCle = JSON.stringify(filtres);
+  useEffect(() => {
+    if (!def || def.rapport || def.grille || entite === 'rapport-etp' || entite === 'rapport-section') return;
+    if (rows === null && !filtres.cours_code) return;
+    const t = setTimeout(() => { genererReel(); }, 350);
+    return () => clearTimeout(t);
+  }, [filtresCle, annee]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   async function generer() {
     // Pour le rapport par section : ouvrir le pop-up de critères d'abord
@@ -1601,6 +1636,7 @@ ${methodologie}
   // Les groupes en colonnes (3.5.705) : ce qui sort (impression, envoi, CSV, Excel) porte une colonne cochée par groupe.
   const enColonnes = avecGroupes && filtres.par_groupe === 'colonnes' && Array.isArray(rows) && rows.length > 0;
   const sortie = enColonnes ? groupesEnColonnes(rows, colsVisibles) : { rows, cols: colsVisibles };
+  if (enColonnes && rows?.coursInfo) sortie.rows.coursInfo = rows.coursInfo;
   const parCours = !!(def?.filtres?.includes('cours_code') && filtres.ue_num && !filtres.cours_code && filtres.par_cours && coursList.length > 1);
   const nomFichier = `lucie_${entite}_${annee}`;
 
@@ -2097,23 +2133,43 @@ ${methodologie}
                   className="text-xs text-slate-500 underline">par défaut</button>
               </div>
             )}
-            <Tableau>
-              <TableauEntete>
-                {colsVisibles.map(c => <Th key={c.key} className="whitespace-nowrap">{c.label}</Th>)}
-              </TableauEntete>
-              <tbody>
-                {rows.map((row, i) => (
-                  <Tr key={i}>
-                    {colsVisibles.map(c => (
-                      <Td key={c.key} className="max-w-xs truncate" title={String(row[c.key] ?? '')}>
-                        {row[c.key] ?? '—'}
-                      </Td>
+            {/* L'APERÇU MONTRE CE QUI SORTIRA (3.5.850) : une page par groupe, groupes en colonnes, ou le cours avec ses dispensés à
+                part — numérotés, comme la feuille imprimée. */}
+            {(() => {
+              const cols = sortie.cols;
+              const enLignes = l => l.map(r => cols.map(c => r[c.key]));
+              const unCours = entite === 'etudiants' && filtres.cours_code && !parGroupe && rows.coursInfo;
+              const blocs = parGroupe ? pagesParGroupe(rows, cols)
+                : unCours ? pagesParCours([{ cours: rows.coursInfo, rows: Object.assign([...sortie.rows], { coursInfo: rows.coursInfo }) }], cols)
+                : [{ titre: null, sous: sousCours(rows.coursInfo), lignes: enLignes(sortie.rows),
+                  bilan: rows.some(r => r && r.statut !== undefined) ? bilanStatuts(sortie.rows) : '' }];
+              const table = (lignes) => (
+                <Tableau>
+                  <TableauEntete>
+                    <Th className="w-8 text-right">#</Th>
+                    {cols.map(c => <Th key={c.key} className="whitespace-nowrap">{c.label}</Th>)}
+                  </TableauEntete>
+                  <tbody>
+                    {lignes.map((l, i) => (
+                      <Tr key={i}>
+                        <Td className="text-right tabular-nums text-slate-400">{i + 1}</Td>
+                        {l.map((v, j) => <Td key={j} className="max-w-xs truncate" title={String(v ?? '')}>{v ?? '—'}</Td>)}
+                      </Tr>
                     ))}
-                  </Tr>
-                ))}
-                {rows.length === 0 && <TableauVide colonnes={colsVisibles.length || 1}>Aucun résultat</TableauVide>}
-              </tbody>
-            </Tableau>
+                    {lignes.length === 0 && <TableauVide colonnes={cols.length + 1}>Aucun résultat</TableauVide>}
+                  </tbody>
+                </Tableau>);
+              return blocs.map((b, k) => (
+                <div key={k} className={k ? 'mt-5' : ''}>
+                  {b.titre && <div className="intertitre">{b.titre} <span className="font-normal text-slate-500">— {b.lignes.length}{b.dispenses ? ' étudiant(s)' : ' ligne(s)'}</span></div>}
+                  {b.sous && <div className="text-second text-slate-500 mb-1">{b.sous}</div>}
+                  {table(b.lignes)}
+                  {b.dispenses && b.dispenses.length > 0 && <>
+                    <div className="intertitre mt-4">Dispensés de ce cours <span className="font-normal text-slate-500">— {b.dispenses.length}</span></div>
+                    {table(b.dispenses)}</>}
+                  {(b.bilan || b.dispenses) && <div className="text-sm font-semibold text-iip-texte mt-3">Total : {b.bilan || `${b.lignes.length} étudiant(s) + ${b.dispenses.length} dispensé(s)`}</div>}
+                </div>));
+            })()}
           </div>
         )}
       </div>

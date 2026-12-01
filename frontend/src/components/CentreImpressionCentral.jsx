@@ -767,6 +767,7 @@ const NOMS_LISTES = {
   'organisation-effectifs': ['Combien d’étudiants par unité', 'effectif, charge, étudiants par période'],
   'registre-matricule': ['Le registre matricule et le droit d’inscription', 'tous les apprenants, le DI ou le motif d’exemption'],
   'pae-hors-regle': ['Les PAE qui ne respectent pas un prérequis', 'inscriptions sans prérequis acquis ni dérogation'],
+  'etudiants-par-cours': ['Les étudiants par cours et par groupe', 'chaque groupe nom par nom, les dispensés du cours à part, le total'],
   'grille-presences': ['La grille de présence', 'étudiants × séances (P, A, J), pour une unité ou un cours'],
   'resultats-section': ['Les résultats d’une session', 'réussites, ajournements et refus, unité par unité'],
   'mouvements-annee': ['Les mouvements de l’année', 'nouveaux inscrits, sorties, désinscriptions, avec leur date'],

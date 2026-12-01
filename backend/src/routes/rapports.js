@@ -2,6 +2,7 @@ import { dispensesDeLUE } from '../lib/dispenses.js';
 import { declarerTitre, codeListe } from '../lib/codesPieces.js';
 import { coutMemo, viderMemoCout } from '../lib/rapportIipHelb.js';
 import * as LE from '../lib/listesEtudiants.js';
+import { lignesParCours, corpsParCours, STYLES_PAR_COURS } from '../lib/etudiantsParCours.js';
 /**
  * LES RAPPORTS — ce que Lucie sait dire d'elle-même, en tableur.
  *
@@ -3005,6 +3006,18 @@ export const RAPPORTS = [
         styles: STYLES_CONTROLE_PAE, corps: corpsControlePae(c) };
     },
   },
+  {
+    /* LES ÉTUDIANTS PAR COURS ET PAR GROUPE (3.5.850, lib/etudiantsParCours.js). */
+    id: 'etudiants-par-cours', domaine: 'etudiants', params: ['annee', 'section'],
+    libelle: 'Les étudiants par cours et par groupe',
+    aide: "Cours par cours : chaque groupe et ses étudiants (numérotés, avec le professeur), ceux sans groupe, les dispensés du cours à part, et le total.",
+    colonnes: COLS([['section', 'Section', 14], ['ue', 'Unité', 10], ['cours', 'Cours', 40], ['groupe', 'Groupe', 30], ['etudiant', 'Étudiant', 30], ['matricule', 'Matricule', 14]]),
+    lignes: (p) => lignesParCours(p.annee, sectionsControle(p)),
+    document: (p) => ({ titre: `Les étudiants par cours et par groupe — ${p.annee}`, orientation: 'portrait',
+      nom: `Etudiants_par_cours_${p.annee}${p.section ? '_' + p.section : ''}`,
+      entete: { titre: `Les étudiants par cours et par groupe — ${p.annee}`, sous: p.section ? `Section ${p.section}` : 'Toutes sections' },
+      styles: STYLE_RAPPORT + STYLES_PAR_COURS, corps: corpsParCours(p.annee, sectionsControle(p)) }),
+  },
   /* QUATRE LISTES QUI MANQUAIENT (3.5.652, lib/listesEtudiants.js). */
   {
     id: 'mouvements-annee', domaine: 'etudiants', params: ['annee', 'section'],
@@ -3430,7 +3443,8 @@ r.post('/mise-en-page', authRequired, (req, res) => {
     ? b.pages.slice(0, 200).map(pg => ({ titre: String(pg?.titre || '').slice(0, 200), sous: pg?.sous ? String(pg.sous).slice(0, 300) : '',
         lignes: Array.isArray(pg?.lignes) ? pg.lignes.slice(0, 5000) : [],
         // LES DISPENSÉS DE CE COURS, À PART (3.5.846) : une seconde partie, et le total « n étudiants + m dispensés ».
-        dispenses: Array.isArray(pg?.dispenses) ? pg.dispenses.slice(0, 5000) : null }))
+        dispenses: Array.isArray(pg?.dispenses) ? pg.dispenses.slice(0, 5000) : null,
+        bilan: pg?.bilan ? String(pg.bilan).slice(0, 300) : '' }))
     : null;
   const lignes = pages ? pages.flatMap(pg => [...pg.lignes, ...(pg.dispenses || [])]).slice(0, 5000)
     : (Array.isArray(b.lignes) ? b.lignes.slice(0, 5000) : []);
@@ -3558,8 +3572,9 @@ r.post('/mise-en-page', authRequired, (req, res) => {
         ${pg.sous ? `<div style="font-size:9pt;color:#475569;margin:0 0 2.5mm;padding-left:3.7mm">${esc(pg.sous)}</div>` : ''}
         ${tableau(pg.lignes)}
         ${pg.dispenses && pg.dispenses.length ? `<div style="font-size:10pt;font-weight:700;color:#1B2B4B;margin:5mm 0 2mm">Dispensés de ce cours — ${pg.dispenses.length}</div>${tableau(pg.dispenses)}` : ''}
-        ${pg.dispenses ? `<div style="font-size:10pt;font-weight:700;color:#1B2B4B;margin:4mm 0 0">Total : ${pg.lignes.length} étudiant(s) + ${pg.dispenses.length} dispensé(s)</div>` : ''}</div>`).join('')
-    : tableau(lignes);
+        ${pg.bilan ? `<div style="font-size:10pt;font-weight:700;color:#1B2B4B;margin:4mm 0 0">Total : ${esc(pg.bilan)}</div>`
+          : pg.dispenses ? `<div style="font-size:10pt;font-weight:700;color:#1B2B4B;margin:4mm 0 0">Total : ${pg.lignes.length} étudiant(s) + ${pg.dispenses.length} dispensé(s)</div>` : ''}</div>`).join('')
+    : tableau(lignes) + (b.bilan ? `<div style="font-size:10pt;font-weight:700;color:#1B2B4B;margin:4mm 0 0">Total : ${esc(String(b.bilan).slice(0, 300))}</div>` : '');
 
   res.json({
     html: envelopperDocument({
@@ -3567,7 +3582,7 @@ r.post('/mise-en-page', authRequired, (req, res) => {
       titre,
       entete: {
         titre,
-        sous: [b.annee ? `Année ${b.annee}` : null, b.section || null,
+        sous: [b.annee ? `Année ${b.annee}` : null, b.section || null, b.sous ? String(b.sous).slice(0, 300) : null,
                `${lignes.length} ligne(s)`].filter(Boolean).join(' · '),
         mention: b.mention ? String(b.mention).slice(0, 300) : null,
       },
