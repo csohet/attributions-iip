@@ -9,6 +9,7 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { peutPoserSupervision } from '../lib/supervisionGroupes.js';
 import { importerAttributions } from '../lib/importAttributions.js';
 import { proposerAutonomie } from '../lib/completerAutonomie.js';
+import { proposerReequilibre } from '../lib/reequilibrerUE.js';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -987,6 +988,40 @@ r.post('/autonomie/completer', authRequired, gesteRequis('attributions.modifier'
     })();
   } catch (e) { return res.status(500).json({ error: `Rien n'a été écrit : ${e.message}` }); }
   res.json({ simulation: false, ecrites: aEcrire.length, ...p });
+});
+
+/* RÉÉQUILIBRER COURS ET AUTONOMIE (3.5.875, Charles, UE 255 : « une aide qui propose de mettre XX en autonomie »). Calcul :
+   lib/reequilibrerUE.js. Même porte et mêmes gardes que « Compléter l'autonomie » : simulation par défaut, tout ou rien,
+   instantané avant chaque ligne, journal, une écriture par une coordination repasse la ligne « à valider ». */
+r.post('/reequilibrer', authRequired, gesteRequis('attributions.modifier'), (req, res) => {
+  const b = req.body || {};
+  const annee = String(b.annee || anneeDeTravail(req) || '');
+  const ueNum = Number(b.ue_num);
+  if (!annee || !Number.isInteger(ueNum) || ueNum <= 0) return res.status(400).json({ error: 'annee et ue_num requis.' });
+  const section = b.section ? String(b.section) : null;
+  if (section && (!sectionPermise(req, section) || !canAccessSection(req.user, section))) {
+    return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  }
+  const p = proposerReequilibre({ annee, ueNum, section, sections: sectionsDe(req), choix: b.choix && typeof b.choix === 'object' ? b.choix : null });
+  if (p.erreur) return res.status(409).json({ error: p.erreur });
+  if (b.simulation !== false) return res.json({ simulation: true, ...p });
+  if (!p.lignes.length) return res.json({ simulation: false, ecrites: 0, ...p });
+  const refusee = p.lignes.find(l => !canAccessSection(req.user, l.section));
+  if (refusee) return res.status(403).json({ error: `La ligne ${refusee.code_cours} est hors de votre périmètre (section ${refusee.section}).` });
+  const coordination = req.user.role === 'coordination';
+  const maj = db.prepare(`UPDATE attribution SET periodes_attribuees = ?, autonomie_attribuee = ?, updated_by = ?${coordination
+    ? ', valide = 0, valide_par = NULL, valide_le = NULL' : ''} WHERE id = ?`);
+  const journal = db.prepare('INSERT INTO modification_log (attribution_id, utilisateur_id, action) VALUES (?,?,?)');
+  try {
+    db.transaction(() => {
+      for (const l of p.lignes) {
+        saveSnapshot(l.id, 'update', req.user);
+        maj.run(l.per_apres, l.aut_apres, req.user.id, l.id);
+        journal.run(l.id, req.user.id, 'update');
+      }
+    })();
+  } catch (e) { return res.status(500).json({ error: `Rien n'a été écrit : ${e.message}` }); }
+  res.json({ simulation: false, ecrites: p.lignes.length, ...p });
 });
 
 // GET /ue-mention?section=&annee= — UE déterminantes (ue_det='x') et épreuve intégrée
