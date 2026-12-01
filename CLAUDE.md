@@ -545,7 +545,10 @@ arcs des deux logos — par des variables posées sur l'enveloppe ; aucune donn�
 tête) : `components/PlanSalles.jsx` — la coupe (un étage par ligne, rectangle ∝ places, du plus petit au plus grand), la silhouette
 (carré ∝ places qui se remplit), la semaine (petits plans par créneau, foncé = réservé chaque semaine) et `CarresCreneau`. La
 simulation porte désormais TOUS les locaux (labos compris) : troisième valeur de `salles` = salle de cours (`estSalleDeCours`) ;
-le simulateur et les chiffres ne lisent que les salles de cours, le plan lit tout.
+le simulateur et les chiffres ne lisent que les salles de cours, le plan lit tout. Le Nile est au P2 (3.5.882). **Le Wybran (Tc)**
+(3.5.883) : l'export « bât P-R » ne le couvre pas ; ses salles de Lucie (`local` « Tc. … ») paraissent sur le plan, sans occupation,
+marquées « hors de l'export » (quatrième valeur de `salles`), avec l'auditoire Wybran de l'hôpital et ses cours ; une simulation
+composée avant 3.5.880 n'a ni labos ni Wybran : la recomposer.
 
 ## 2. Les règles de travail qui priment
 

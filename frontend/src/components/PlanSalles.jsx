@@ -9,10 +9,10 @@
  */
 const COUL = {
   libre: 'var(--c-reussi)', ok: 'var(--c-principal)', vide: 'var(--c-disponible)', etroit: 'var(--c-refuse)',
-  sans: 'var(--c-attente)', inconnu: '#A7B2C1',
+  sans: 'var(--c-attente)', inconnu: '#A7B2C1', hors: '#FFFFFF',
 };
 export const LEGENDE_PLAN = [['libre', 'libre'], ['ok', 'occupée, bien remplie'], ['vide', 'occupée, à moitié vide ou moins'],
-  ['etroit', 'plus d’inscrits que de places'], ['sans', 'réservée sans cours'], ['inconnu', 'occupée, effectif inconnu']];
+  ['etroit', 'plus d’inscrits que de places'], ['sans', 'réservée sans cours'], ['inconnu', 'occupée, effectif inconnu'], ['hors', 'hors de l’export (Wybran)']];
 
 export function etatLocal(o, c, p) {
   if (!o) return { k: 'libre' };
@@ -23,20 +23,22 @@ export function etatLocal(o, c, p) {
 }
 export const couleur = k => COUL[k];
 
-/** Les bâtiments : P1…P7 et R1…R4 sont des niveaux, le Nile est au P2 ; le reste (labos A et B) est posé à part. */
+/** Les bâtiments : P1…P7 et R1…R4 sont des niveaux, le Nile est au P2 ; le Wybran (Tc) a ses salles « Tc. 1xx » et l'auditoire
+ *  de l'hôpital (3.5.883) ; le reste (labos A et B) est posé à part. */
 export function batiments(D) {
-  const b = { P: {}, R: {}, autres: {} };
-  D.salles.forEach(([s, c], i) => {
+  const b = { P: {}, R: {}, Tc: {}, autres: {} };
+  D.salles.forEach(([s, c, , hors], i) => {
     // Le Nile n'a pas de code d'étage dans Hyperplanning : il est au niveau 2 du bâtiment P (Charles, 1er décembre 2026).
-    const m = /^([PR])(\d)\s/.exec(s) || (/^Nile/.test(s) ? [null, 'P', '2'] : null);
-    (b[m ? m[1] : 'autres'][m ? +m[2] : 0] ??= []).push({ s, c, i });
+    const m = /^([PR])(\d)\s/.exec(s) || (/^Nile/.test(s) ? [null, 'P', '2'] : null)
+      || (/^Tc\.?\s*(\d)/.exec(s) ? [null, 'Tc', /^Tc\.?\s*(\d)/.exec(s)[1]] : null) || (/Wybran/i.test(s) ? [null, 'Tc', '1'] : null);
+    (b[m ? m[1] : 'autres'][m ? +m[2] : 0] ??= []).push({ s, c, i, hors: !!hors });
   });
   Object.values(b).forEach(n => Object.values(n).forEach(l => l.sort((x, y) => (x.c ?? 0) - (y.c ?? 0) || x.s.localeCompare(y.s))));
   return b;
 }
-const NOM_BAT = { P: 'Bâtiment P', R: 'Bâtiment R', autres: 'Hors P et R' };
-const court = s => /^Nile/.test(s) ? 'Nile' : s.replace(/^[PR]\d\s+/, '').replace(/\s+(Aud\.|Cl\.).*$/, '').replace(/\s*\(.*\)$/, '').replace(/^(\d+[a-z]?)\s+.*$/, '$1');
-const bulle = (r, o, p) => `${r.s}${r.c ? ` · ${r.c} places` : ''}\n${o ? `${o.nom} (${o.form})${o.eff != null ? ` · ${Math.round(o.eff * p)} étudiants` : ''}` : 'libre'}`;
+const NOM_BAT = { P: 'Bâtiment P', R: 'Bâtiment R', Tc: 'Wybran (Tc)', autres: 'Hors P, R et Tc' };
+const court = s => /^Nile/.test(s) ? 'Nile' : /Hôpital.*Wybran/i.test(s) ? 'Aud. Wybran' : /^Tc/.test(s) ? s.replace(/^Tc\.?\s*/, '').replace(/\s*\(.*\)$/, '') : s.replace(/^[PR]\d\s+/, '').replace(/\s+(Aud\.|Cl\.).*$/, '').replace(/\s*\(.*\)$/, '').replace(/^(\d+[a-z]?)\s+.*$/, '$1');
+const bulle = (r, o, p) => `${r.s}${r.c ? ` · ${r.c} places` : ''}\n${r.hors ? 'pas dans l’export Hyperplanning : occupation inconnue' : o ? `${o.nom} (${o.form})${o.eff != null ? ` · ${Math.round(o.eff * p)} étudiants` : ''}` : 'libre'}`;
 const HACHURE = 'repeating-linear-gradient(45deg, rgba(255,255,255,.28) 0 4px, transparent 4px 8px)';
 
 function Batiments({ bats, rendu }) {
@@ -64,12 +66,12 @@ function Batiments({ bats, rendu }) {
 /** Projet A : la coupe. */
 export function Coupe({ D, place, p, choix, onClic }) {
   return <Batiments bats={batiments(D)} rendu={r => {
-    const o = place.get(r.i), e = etatLocal(o, r.c, p), w = r.c ? Math.max(26, r.c * 0.95) : 46;
+    const o = place.get(r.i), e = r.hors ? { k: 'hors' } : etatLocal(o, r.c, p), w = r.c ? Math.max(26, r.c * 0.95) : 46;
     return (
       <div key={r.i} role="button" tabIndex={0} title={bulle(r, o, p)} onClick={() => onClic?.(r.i)}
         onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onClic?.(r.i); } }}
-        className="h-10 rounded-[5px] flex flex-col items-center justify-center text-white text-[10px] leading-tight font-bold overflow-hidden flex-none cursor-pointer"
-        style={{ width: w, backgroundColor: couleur(e.k), backgroundImage: r.c ? undefined : HACHURE,
+        className={`h-10 rounded-[5px] flex flex-col items-center justify-center text-[10px] leading-tight font-bold overflow-hidden flex-none cursor-pointer ${r.hors ? 'text-slate-500' : 'text-white'}`}
+        style={{ width: w, backgroundColor: couleur(e.k), backgroundImage: r.c || r.hors ? undefined : HACHURE, border: r.hors ? '1.5px dashed #A7B2C1' : undefined,
           outline: choix === r.i ? '3px solid var(--c-attente)' : undefined, outlineOffset: 1 }}>
         {court(r.s)}{r.c && w > 40 && <span className="font-medium opacity-90">{r.c}</span>}
       </div>);
@@ -79,13 +81,13 @@ export function Coupe({ D, place, p, choix, onClic }) {
 /** Projet B : la silhouette. */
 export function Silhouette({ D, place, p, choix, onClic }) {
   return <Batiments bats={batiments(D)} rendu={r => {
-    const o = place.get(r.i), e = etatLocal(o, r.c, p), cote = r.c ? Math.sqrt(r.c) * 7.2 : 34;
-    const rempli = e.k === 'libre' ? 0 : e.r == null ? 1 : Math.min(1, e.r);
+    const o = place.get(r.i), e = r.hors ? { k: 'hors' } : etatLocal(o, r.c, p), cote = r.c ? Math.sqrt(r.c) * 7.2 : 34;
+    const rempli = e.k === 'libre' || e.k === 'hors' ? 0 : e.r == null ? 1 : Math.min(1, e.r);
     return (
       <div key={r.i} role="button" tabIndex={0} title={bulle(r, o, p)} onClick={() => onClic?.(r.i)}
         onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onClic?.(r.i); } }}
         className="relative rounded overflow-hidden flex-none cursor-pointer bg-slate-50"
-        style={{ width: cote, height: cote, border: `1px ${r.c ? 'solid' : 'dashed'} #D6DEE8`,
+        style={{ width: cote, height: cote, border: `1px ${r.c && !r.hors ? 'solid' : 'dashed'} ${r.hors ? '#A7B2C1' : '#D6DEE8'}`,
           outline: choix === r.i ? '3px solid var(--c-attente)' : undefined, outlineOffset: 1 }}>
         <div className="absolute inset-x-0 bottom-0" style={{ height: `${rempli * 100}%`, background: couleur(e.k) }} />
         {e.k === 'etroit' && <div className="absolute inset-0 rounded" style={{ border: '3px solid var(--c-refuse)' }} />}
@@ -107,12 +109,12 @@ export function Semaine({ D, j, blocs, jour }) {
           return (
             <div key={b} className="space-y-0.5">
               <div className="text-sm font-semibold mb-1">{jour} · {nomBloc}</div>
-              {['P', 'R'].flatMap(nb => Object.keys(bats[nb]).map(Number).sort((a, c) => c - a).map(lv => (
+              {['P', 'R', 'Tc'].flatMap(nb => Object.keys(bats[nb]).map(Number).sort((a, c) => c - a).map(lv => (
                 <div key={nb + lv} className="flex items-center gap-[2px]">
                   <b className="w-6 text-[9px] text-slate-500">{nb}{lv}</b>
                   {bats[nb][lv].map(r => { const t = (n.get(r.i) || 0) / W.length;
-                    return <i key={r.i} className="block w-3 h-3 rounded-[2px]" title={`${r.s} : réservé ${Math.round(t * 100)} % des semaines`}
-                      style={{ background: TEINTES[t === 0 ? 0 : t < 0.4 ? 1 : t < 0.8 ? 2 : 3] }} />; })}
+                    return <i key={r.i} className="block w-3 h-3 rounded-[2px]" title={r.hors ? `${r.s} : pas dans l’export` : `${r.s} : réservé ${Math.round(t * 100)} % des semaines`}
+                      style={r.hors ? { border: '1px dashed #A7B2C1' } : { background: TEINTES[t === 0 ? 0 : t < 0.4 ? 1 : t < 0.8 ? 2 : 3] }} />; })}
                 </div>)))}
             </div>);
         })}

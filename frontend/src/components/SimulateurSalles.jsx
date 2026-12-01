@@ -158,7 +158,7 @@ export default function SimulateurSalles({ donnees: D }) {
           <button key={k} type="button" onClick={() => setVue(k)} className={vue === k ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
       </div>
       {vue !== 'semaine' && <div className="flex flex-wrap gap-x-4 gap-y-1 text-mention text-slate-500">
-        {LEGENDE_PLAN.map(([k, l]) => <span key={k} className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-[3px]" style={{ background: couleur(k) }} />{l}</span>)}
+        {LEGENDE_PLAN.map(([k, l]) => <span key={k} className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-[3px]" style={{ background: couleur(k), border: k === 'hors' ? '1px dashed #A7B2C1' : undefined }} />{l}</span>)}
         {vue !== 'liste' && <span>Hachuré ou pointillé : capacité inconnue (labos, bâtiment R).</span>}</div>}
       {vue === 'coupe' && <>
         <p className="text-second text-slate-500">Les bâtiments vus de face : un étage par ligne, du niveau 1 en bas. Chaque local est un rectangle dont la largeur suit ses places, du plus petit au plus grand. Un clic sur une salle de cours la choisit ; un second clic sur une autre y déplace le cours, ou échange les deux.</p>

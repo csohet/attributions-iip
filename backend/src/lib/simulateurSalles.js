@@ -100,8 +100,9 @@ export async function lireExport(buf) {
 
 const JOURS = { lundi: 0, mardi: 1, mercredi: 2, jeudi: 3, vendredi: 4, samedi: 5, dimanche: 6 };
 const semainesDe = p => { const o = []; String(p).replace(/[[\]]/g, '').split(',').forEach(t => { if (!t.trim()) return; const m = t.split('..').map(Number); for (let w = m[0]; w <= (m[1] || m[0]); w++) if (Number.isFinite(w)) o.push(w); }); return o; };
-const physiques = s => s.split(',').map(x => x.trim()).filter(x => x && !x.startsWith('<') && !/ULB|Hôpital/i.test(x));
-export const salleDeCours = s => /Auditoire|Classe|^R\d/.test(s);
+// L'auditoire Wybran de l'hôpital reste : il est au bâtiment Tc, sur le plan (3.5.883). Les autres lieux hors campus sortent.
+const physiques = s => s.split(',').map(x => x.trim()).filter(x => x && !x.startsWith('<') && (/Wybran/i.test(x) || !/ULB|Hôpital/i.test(x)));
+export const salleDeCours = s => !/Hôpital/i.test(s) && /Auditoire|Classe|^R\d/.test(s);
 export const sansCours = m => /Matière à préciser|Réservation|^\.+$|Réunion/i.test(m);
 
 /** Les occurrences : une par salle, semaine, jour et horaire. Les cours qui changent de salle reçoivent une salle libre parmi celles citées. */
@@ -319,6 +320,12 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
   // simulateur et aux chiffres ; les labos et salles de pratique paraissent sur le plan des bâtiments. Troisième valeur : salle de cours.
   const salles = [...new Set(occ.map(o => o.s))].map(s => ({ s, c: cap(s), cours: salleDeCours(s) }))
     .sort((a, b) => (b.cours - a.cours) || (b.c || 0) - (a.c || 0) || a.s.localeCompare(b.s));
+  // LE WYBRAN (3.5.883, Charles : « il manque le Wybran (Tc) ») : l'export « bât P-R » ne le couvre pas. Ses salles connues de Lucie
+  // paraissent sur le plan, sans occupation, marquées « hors de l'export » ; ni le simulateur ni les chiffres ne les comptent.
+  const connues = new Set(salles.map(x => x.s));
+  essai(() => db.prepare("SELECT nom, places FROM local WHERE nom LIKE 'Tc%'").all(), []).forEach(l => {
+    if (!connues.has(l.nom)) salles.push({ s: l.nom, c: l.places || null, cours: false, hors: true });
+  });
   const idx = Object.fromEntries(salles.map((x, i) => [x.s, i]));
   const noms = [], nomI = {}; const N = n => (nomI[n] ??= noms.push(n) - 1);
   const slots = {};
@@ -346,7 +353,7 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
     dispenses: E.nbDisp, dispensesUE: E.nbDispUE, helb: !!H, helbUE: H ? H.length : 0,
   };
   const donnees = {
-    salles: salles.map(x => [x.s.replace(/ Auditoire/, ' Aud.').replace(/ Classe/, ' Cl.'), x.c, x.cours ? 1 : 0]),
+    salles: salles.map(x => [x.s.replace(/ Auditoire/, ' Aud.').replace(/ Classe/, ' Cl.'), x.c, x.cours ? 1 : 0, x.hors ? 1 : 0]),
     semaines: semaines.map(w => ({ w, lundi: lundis[w] || null })),
     noms, slots, resume,
   };
