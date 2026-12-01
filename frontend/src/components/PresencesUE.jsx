@@ -270,11 +270,11 @@ export default function PresencesUE({ ueInitiale = null }) {
                       <Fragment key={s.id}>
                         <td className="p-0 text-center">
                           <button type="button" disabled={fige}
-                            title={c?.motif ? `Motif : ${d.motifs[c.motif] || c.motif}` : fige ? (s.annule ? 'Séance annulée' : futur ? 'Séance à venir' : 'Dispensé') : 'Changer'}
+                            title={c?.motif ? `Motif : ${d.motifs[c.motif] || c.motif}` : c?.statut === 'avant_inscription' ? 'Séance d’avant l’inscription de l’étudiant : rien n’est dû (on peut encoder s’il était là)' : c?.statut === 'hors_groupe' ? 'Séance d’un autre groupe : rien n’est dû' : fige ? (s.annule ? 'Séance annulée' : futur ? 'Séance à venir' : 'Dispensé') : 'Changer'}
                             onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMotif(c?.motif || ''); setMenu({ li: l.etudiant.id, si: i, x: r.left, y: r.bottom }); }}
                             className="w-9 h-7 font-semibold hover:bg-slate-100 disabled:hover:bg-transparent"
                             style={{ color: TEINTE[c?.statut] || 'rgb(var(--gris-500))', opacity: s.annule ? 0.3 : 1 }}>
-                            {code || (fige ? '' : '·')}</button>
+                            {code || (fige || ['avant_inscription', 'hors_groupe', 'codiplomation'].includes(c?.statut) ? '' : '·')}</button>
                         </td>
                         {(apres[i] || []).map(j => (
                           <td key={`r${j}`} className="px-1 text-center" style={{ borderLeft: '2px solid #C9A227', borderRight: '2px solid #C9A227' }}>
