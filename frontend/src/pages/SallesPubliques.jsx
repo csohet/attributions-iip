@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import SimulateurSalles from '../components/SimulateurSalles.jsx';
+import '../components/campus.css';
 
 const C = { marine: '#23406B', orange: '#EEA83B', ciel: '#4AA8DE', vert: '#6AA843', bleu: '#3C93CE', rouge: '#D2334A', violet: '#8E3A8F' };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ');
@@ -47,7 +48,7 @@ export default function SallesPubliques() {
       .catch(e => setErreur(e.message));
   }, [jeton]);
   return (
-    <div className="min-h-screen" style={THEME}>
+    <div className="min-h-screen campus-police" style={THEME}>
       <Tete nom={d?.nom} />
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-5">
         {erreur && <div className="carte px-4 py-4 text-sm">{erreur}</div>}

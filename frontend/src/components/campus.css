@@ -4,27 +4,36 @@
  * la zone pour donner un effet plus »).
  *
  * Tout ce qui vit sous `.campus` (le simulateur des salles, dans Lucie comme sur la page de la HELB) : angles droits partout, et les
- * zones marquées d'un ANGLE — deux traits fins, en haut et à gauche, qui dépassent du coin comme les branches d'un « + ». Les couleurs
+ * zones marquées d'un ANGLE DROIT — deux traits fins qui partent du coin haut-gauche, l'un vers la droite, l'autre vers le bas, sans
+ * dépasser le coin (Charles : « cela ne déborde pas en haut à gauche, cela reste un angle droit »). Les couleurs
  * sont celles des deux logos (Institut : orange, bleu ciel, marine ; HELB : vert, bleu, rouge, violet).
  */
+/* LA POLICE DES LOGOS (3.5.894, Charles : « on reste dans les polices du logo ») : Ubuntu, la ronde aux « l » à queue de « institut »
+   et de « helb », servie par Lucie elle-même (licence libre SIL OFL, `public/polices/ubuntu/LICENCE-OFL.txt`), sans appel à un
+   service extérieur. */
+@font-face { font-family: "Ubuntu Campus"; src: url("/polices/ubuntu/ubuntu-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Ubuntu Campus"; src: url("/polices/ubuntu/ubuntu-latin-500-normal.woff2") format("woff2"); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: "Ubuntu Campus"; src: url("/polices/ubuntu/ubuntu-latin-700-normal.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+.campus-police { font-family: "Ubuntu Campus", "Segoe UI", system-ui, sans-serif; }
 .campus {
   --cp-marine: #23406B; --cp-orange: #EEA83B; --cp-ciel: #4AA8DE; --cp-vert: #6AA843; --cp-bleu: #3C93CE; --cp-rouge: #D2334A; --cp-violet: #8E3A8F;
   --cp-encre: #1E2A3B; --cp-gris: #667385; --cp-filet: #DDE3EC; --cp-fond: #FFFFFF; --cp-pale: #F2F5F9;
   --cp-depasse: 10px;
-  font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  font-family: "Ubuntu Campus", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   color: var(--cp-encre);
 }
 .campus *, .campus *::before, .campus *::after { border-radius: 0 !important; }
 
-/* L'ANGLE : deux traits fins qui dépassent du coin haut-gauche. */
+/* L'ANGLE : deux traits fins qui partent du coin haut-gauche, en angle droit ; aucune autre bordure (Charles : « tu ne mets pas de
+   bordure en plus du coin supérieur ; le reste, c'est le fond de la tuile »). */
 .campus .carte, .campus .campus-barre, .campus .campus-q2, .campus .campus-angle {
-  position: relative; background: var(--cp-fond); border: 1px solid var(--cp-filet); box-shadow: none;
+  position: relative; background: var(--cp-fond); border: 0; box-shadow: none;   /* pas de cadre : le fond de la zone, et l'angle */
 }
 .campus .carte::before, .campus .campus-barre::before, .campus .campus-q2::before, .campus .campus-angle::before {
-  content: ""; position: absolute; left: calc(-1 * var(--cp-depasse)); top: -1px; width: min(42%, 220px); height: 2px; background: var(--cp-angle, var(--cp-orange)); pointer-events: none;
+  content: ""; position: absolute; left: 0; top: 0; width: min(42%, 220px); height: 2px; background: var(--cp-angle, var(--cp-orange)); pointer-events: none;
 }
 .campus .carte::after, .campus .campus-barre::after, .campus .campus-q2::after, .campus .campus-angle::after {
-  content: ""; position: absolute; left: -1px; top: calc(-1 * var(--cp-depasse)); width: 2px; height: min(70%, 90px); background: var(--cp-angle, var(--cp-orange)); pointer-events: none;
+  content: ""; position: absolute; left: 0; top: 0; width: 2px; height: min(70%, 90px); background: var(--cp-angle, var(--cp-orange)); pointer-events: none;
 }
 .campus .campus-barre { --cp-angle: var(--cp-marine); }
 .campus .campus-q2 { --cp-angle: var(--cp-violet); }
@@ -32,11 +41,11 @@
 .campus > .carte:nth-of-type(3n+2) { --cp-angle: var(--cp-bleu); }
 /* Les lignes de la liste des salles : un angle discret, sans dépassement. */
 .campus .space-y-1\.5 > .carte::before, .campus .space-y-1\.5 > .carte::after { display: none; }
-.campus .space-y-1\.5 > .carte { border-left: 3px solid var(--cp-ciel); }
+.campus .space-y-1\.5 > .carte { border: 0; }
 
 /* Les titres et les étiquettes. */
 .campus .titre-carte, .campus h3 { font-weight: 700; letter-spacing: .01em; color: var(--cp-marine); }
-.campus .entete-carte { background: transparent; border-bottom: 1px solid var(--cp-filet); }
+.campus .entete-carte { background: transparent; border-bottom: 0; }
 .campus .intertitre { color: var(--cp-gris); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; border: 0; }
 .campus-etq { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--cp-gris); }
 .campus-note { font-size: 12px; color: var(--cp-gris); margin: 0; }
@@ -74,8 +83,8 @@
 .campus-bloc { color: var(--cp-encre); font-weight: 600; align-self: center; white-space: nowrap; }
 .campus-table button { border: 0; height: 34px; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; font-variant-numeric: tabular-nums; position: relative; }
 .campus-table button[aria-pressed="true"] { outline: 2px solid var(--cp-orange); outline-offset: 2px; }
-.campus-table button[aria-pressed="true"]::before { content: ""; position: absolute; left: -7px; top: -7px; width: 14px; height: 2px; background: var(--cp-orange); }
-.campus-table button[aria-pressed="true"]::after { content: ""; position: absolute; left: -7px; top: -7px; width: 2px; height: 14px; background: var(--cp-orange); }
+.campus-table button[aria-pressed="true"]::before { content: ""; position: absolute; left: -4px; top: -4px; width: 14px; height: 2px; background: var(--cp-orange); }
+.campus-table button[aria-pressed="true"]::after { content: ""; position: absolute; left: -4px; top: -4px; width: 2px; height: 14px; background: var(--cp-orange); }
 .campus-leg { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--cp-gris); }
 .campus-leg i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; }
 
