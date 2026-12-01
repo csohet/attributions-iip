@@ -37,6 +37,28 @@ export function migrerSimulateurSalles() {
       cree_par TEXT, cree_le TEXT DEFAULT (datetime('now')),
       revoque_le TEXT, dernier_acces TEXT, acces INTEGER NOT NULL DEFAULT 0);
   `);
+  // ON NE DÉPOSE QU'UNE FOIS (3.5.886, Charles : « tu me demandes à chaque fois d'importer, c'est ennuyant ») : Lucie garde les
+  // deux fichiers et recompose seule quand le calcul change (`MOTEUR`) ou que les effectifs ont plus d'un jour.
+  const cols = db.prepare('PRAGMA table_info(salles_simulation)').all().map(c => c.name);
+  for (const [c, t] of [['fichier_export', 'BLOB'], ['fichier_helb', 'BLOB'], ['moteur', 'INTEGER'], ['compose_le', 'TEXT']])
+    if (!cols.includes(c)) db.exec(`ALTER TABLE salles_simulation ADD COLUMN ${c} ${t}`);
+}
+
+/** La version du calcul : à augmenter quand une règle change, pour que les simulations gardées se recomposent seules. */
+export const MOTEUR = 3;
+
+/** Recompose une simulation gardée si le calcul a changé ou si elle a plus d'un jour ; rend la ligne à jour. */
+export async function simulationAJour(id) {
+  const s = db.prepare('SELECT * FROM salles_simulation WHERE id = ?').get(id);
+  if (!s || !s.fichier_export) return s;
+  const vieille = !s.compose_le || Date.now() - Date.parse(s.compose_le.replace(' ', 'T') + 'Z') > 86400e3;
+  if (s.moteur === MOTEUR && !vieille) return s;
+  try {
+    const { resume, donnees } = await composerSimulation({ exportBuf: s.fichier_export, helbBuf: s.fichier_helb || null, annee: s.annee_scolaire });
+    db.prepare("UPDATE salles_simulation SET resume = ?, donnees = ?, moteur = ?, compose_le = datetime('now') WHERE id = ?")
+      .run(JSON.stringify(resume), JSON.stringify(donnees), MOTEUR, id);
+  } catch (e) { console.error('[simulateur des salles] recomposition :', e.message); }
+  return db.prepare('SELECT * FROM salles_simulation WHERE id = ?').get(id);
 }
 
 /* ─── Le lien secret (même mécanique que « Mon horaire dans mon agenda ») : la base ne garde que l'empreinte. ─── */
@@ -60,7 +82,7 @@ export function simulationDuJeton(jeton) {
   const l = db.prepare('SELECT * FROM salles_lien WHERE empreinte = ? AND revoque_le IS NULL').get(empreinte(jeton));
   if (!l) return null;
   db.prepare("UPDATE salles_lien SET dernier_acces = datetime('now'), acces = acces + 1 WHERE id = ?").run(l.id);
-  return db.prepare('SELECT id, nom, cree_le, donnees FROM salles_simulation WHERE id = ?').get(l.simulation_id) || null;
+  return db.prepare('SELECT id FROM salles_simulation WHERE id = ?').get(l.simulation_id) || null;
 }
 
 /* ─── Lecture de l'export Hyperplanning ─── */

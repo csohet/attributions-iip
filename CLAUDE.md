@@ -549,6 +549,9 @@ le simulateur et les chiffres ne lisent que les salles de cours, le plan lit tou
 (3.5.883) : l'export « bât P-R » ne le couvre pas ; ses salles de Lucie (`local` « Tc. … ») paraissent sur le plan, sans occupation,
 marquées « hors de l'export » (quatrième valeur de `salles`), avec l'auditoire Wybran de l'hôpital et ses cours ; une simulation
 composée avant 3.5.880 n'a ni labos ni Wybran : la recomposer.
+**On ne dépose qu'une fois** (3.5.886, Charles : « tu me demandes à chaque fois d'importer, c'est ennuyant ») : `salles_simulation`
+garde les deux fichiers (`fichier_export`, `fichier_helb`) ; `simulationAJour` recompose seule quand `MOTEUR` change (à augmenter
+à chaque règle nouvelle) ou que la composition a plus d'un jour (effectifs à jour) ; l'écran ouvre d'office la dernière simulation.
 
 ## 2. Les règles de travail qui priment
 

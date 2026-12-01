@@ -8,7 +8,7 @@
 import { Router } from 'express';
 import db from '../db/index.js';
 import { authRequired, roleRequired } from '../middleware/auth.js';
-import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton } from '../lib/simulateurSalles.js';
+import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, MOTEUR } from '../lib/simulateurSalles.js';
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
 
@@ -27,15 +27,16 @@ const classeur = (b64, quoi) => {
 };
 
 // La porte publique, AVANT les routes paramétriques. Même réponse pour un jeton faux ou coupé : rien ne se devine.
-r.get('/public/:jeton', (req, res) => {
-  const s = simulationDuJeton(req.params.jeton);
+r.get('/public/:jeton', async (req, res) => {
+  const l = simulationDuJeton(req.params.jeton);
+  const s = l && await simulationAJour(l.id);
   if (!s) return res.status(404).json({ error: 'Ce lien n’existe pas ou a été remplacé. Demandez le nouveau lien à l’Institut Ilya Prigogine.' });
   res.setHeader('Cache-Control', 'private, no-store');
   res.json({ nom: s.nom, cree_le: s.cree_le, donnees: JSON.parse(s.donnees) });
 });
 
 r.get('/', ...gerer, (req, res) => {
-  const l = db.prepare('SELECT id, nom, annee_scolaire, resume, cree_par, cree_le FROM salles_simulation ORDER BY id DESC').all();
+  const l = db.prepare('SELECT id, nom, annee_scolaire, resume, cree_par, cree_le, compose_le, fichier_export IS NOT NULL AS garde FROM salles_simulation ORDER BY id DESC').all();
   res.json(l.map(x => ({ ...x, resume: x.resume ? JSON.parse(x.resume) : null, lien: lienActifSalles(x.id) })));
 });
 
@@ -50,14 +51,14 @@ r.post('/import', ...gerer, async (req, res) => {
   try {
     const { resume, donnees } = await composerSimulation({ exportBuf, helbBuf, annee });
     if (req.body?.simulation) return res.json({ simulation: true, resume });
-    const id = db.prepare('INSERT INTO salles_simulation (nom, annee_scolaire, resume, donnees, cree_par) VALUES (?,?,?,?,?)')
-      .run(nom, annee, JSON.stringify(resume), JSON.stringify(donnees), qui(req)).lastInsertRowid;
+    const id = db.prepare(`INSERT INTO salles_simulation (nom, annee_scolaire, resume, donnees, cree_par, fichier_export, fichier_helb, moteur, compose_le)
+      VALUES (?,?,?,?,?,?,?,?,datetime('now'))`).run(nom, annee, JSON.stringify(resume), JSON.stringify(donnees), qui(req), exportBuf, helbBuf || null, MOTEUR).lastInsertRowid;
     res.json({ ok: true, id, resume });
   } catch (e) { res.status(400).json({ error: `Le fichier ne se lit pas : ${e.message}` }); }
 });
 
-r.get('/:id', ...gerer, (req, res) => {
-  const s = db.prepare('SELECT id, nom, cree_le, donnees FROM salles_simulation WHERE id = ?').get(Number(req.params.id));
+r.get('/:id', ...gerer, async (req, res) => {
+  const s = await simulationAJour(Number(req.params.id));
   if (!s) return res.status(404).json({ error: 'Simulation introuvable.' });
   res.json({ nom: s.nom, cree_le: s.cree_le, donnees: JSON.parse(s.donnees) });
 });

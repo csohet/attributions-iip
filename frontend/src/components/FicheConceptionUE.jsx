@@ -235,7 +235,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
       {vue === 'evaluation' && (() => {
         const [etat, mot] = STATUT_DUE[d.due?.statut || 'absente'];
         return (
-          <div className="space-y-3">
+          <div className="space-y-3 text-sm">
             <div className="flex items-center gap-3 flex-wrap">
               <span className="pastille-etat" data-etat={etat}>{mot}</span>
               <span className="text-second text-slate-500">L’évaluation se lit de la DUE {annee} : elle ne se règle qu’à cet endroit.</span>

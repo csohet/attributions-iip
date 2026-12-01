@@ -301,6 +301,23 @@ function FenetreStatut({ etat, onFermer, onGeneral, onException }) {
   );
 }
 
+/* LA JAUGE DE L'AUTONOMIE (3.5.884, Charles : « une petite jauge horizontale qui montre l'autonomie »). La bande pâle va du
+   plancher au plafond de la règle ; le trait est l'autonomie placée — vert dans la bande, ocre en dessous, brique au-dessus. */
+function JaugeAutonomie({ a }) {
+  if (!a || a.ept || !(a.max > 0)) return <span className="w-16" />;
+  const fin = Math.max(a.max * 1.25, a.aut_attribuee * 1.05, 1);
+  const x = v => `${Math.max(0, Math.min(100, (v / fin) * 100))}%`;
+  const v = Number(a.aut_attribuee) || 0;
+  const etat = v < a.min - 0.5 ? 'var(--c-attente)' : v > a.max + 0.5 ? 'var(--c-refuse)' : 'var(--c-reussi)';
+  return (
+    <span className="relative inline-block w-16 h-2 rounded-full flex-shrink-0" style={{ background: 'rgb(var(--gris-200, 226 232 240))' }}
+      title={`Autonomie placée ${v} · plancher ${a.min} · plafond ${a.max}`}>
+      <span className="absolute top-0 h-2 rounded-full" style={{ left: x(a.min), width: `calc(${x(a.max)} - ${x(a.min)})`, minWidth: 3,
+        background: 'color-mix(in srgb, var(--c-reussi) 30%, transparent)' }} />
+      <span className="absolute -top-0.5 h-3 w-[3px] rounded-full" style={{ left: `calc(${x(v)} - 1.5px)`, background: etat }} />
+    </span>);
+}
+
 // ---------------------------------------------------------------------------
 // Colonnes de la grille
 // ---------------------------------------------------------------------------
@@ -2283,6 +2300,7 @@ export default function Attributions() {
               <span>{st.nProf} prof.</span>
               <span className="font-semibold text-iip-gold w-12 text-right">{st.tPer}p</span>
               {st.tAut>0 ? <span className="text-gray-400 w-10 text-right">+{st.tAut}a</span> : <span className="w-10"></span>}
+              <JaugeAutonomie a={ctrlPourUE(ue.ue_num, ue.num_organisation)} />
               <span className="text-iip-texte w-14 text-right tabular-nums" title="Total : périodes + autonomie">= {Math.round((st.tPer + st.tAut) * 100) / 100}p</span>
               {st.nBad>0 ? <PastilleEtat etat="surveiller" className="flex-shrink-0" title={`${st.nBad} ligne${st.nBad > 1 ? 's' : ''} hors multiple du dossier`}>✗ {st.nBad}</PastilleEtat>
                 : st.nConf>0 ? <span className="text-green-600 font-bold w-8 text-right">✓</span>
