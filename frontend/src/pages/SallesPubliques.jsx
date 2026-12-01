@@ -3,8 +3,8 @@
  * Le jeton fait foi ; la page ne lit que `GET /api/simulateur-salles/public/:jeton` (lecture seule). Rien ne s'écrit.
  *
  * UN DESSIN À ELLE, CELUI DU CAMPUS (Charles, 1er décembre 2026 : « hors IIP pour le moment mais ASBL, faire un design propre »).
- * Ni l'IIP ni la HELB : les arcs des deux logos réunis — orange, bleu clair et marine de l'Institut ; vert, bleu, rouge et violet
- * de la HELB — et « Ilya Prigogine » dans l'orange commun. Les couleurs de Lucie sont redéfinies pour cette page seulement
+ * Ni l'IIP ni la HELB : les couleurs des deux logos réunies dans un filet — orange, bleu clair et marine de l'Institut ; vert, bleu,
+ * rouge et violet de la HELB — et « Ilya Prigogine » dans l'orange commun (les arcs dessinés sont retirés en 3.5.889 : « moche »). Les couleurs de Lucie sont redéfinies pour cette page seulement
  * (variables posées sur l'enveloppe), si bien que le simulateur, partagé avec Lucie, prend ces teintes sans rien savoir.
  */
 import { useEffect, useState } from 'react';
@@ -21,25 +21,10 @@ const THEME = {
   '--page-fond': '#F6F8FB', background: '#F6F8FB',
 };
 
-/** Les arcs : quatre couleurs de l'Institut et de la HELB de chaque côté, comme les deux logos posés face à face. */
-function Arcs({ className = '' }) {
-  const arcs = [C.orange, C.ciel, C.marine, C.vert, C.bleu, C.rouge, C.violet];
-  return (
-    <svg viewBox="0 0 220 120" className={className} aria-hidden="true">
-      {arcs.map((c, i) => {
-        const r = 108 - i * 9;
-        return <path key={c} d={`M ${110 - r} 118 A ${r} ${r} 0 0 1 ${110 + r * 0.62} ${118 - r * 0.78}`} fill="none" stroke={c} strokeWidth="4.2" strokeLinecap="round" />;
-      })}
-    </svg>
-  );
-}
-
 function Tete({ nom }) {
   return (
     <header className="relative overflow-hidden bg-white border-b" style={{ borderColor: '#E3E8F0' }}>
-      <Arcs className="absolute -right-6 -bottom-2 w-56 opacity-90 hidden sm:block" />
       <div className="relative max-w-7xl mx-auto px-4 py-5 flex items-center gap-4">
-        <Arcs className="w-14 shrink-0 sm:hidden" />
         <div className="min-w-0 leading-tight">
           <div className="text-[13px] font-semibold uppercase tracking-[.14em]" style={{ color: C.marine }}>Campus Erasme</div>
           <div className="text-[26px] font-extrabold" style={{ color: C.orange }}>Ilya Prigogine</div>
