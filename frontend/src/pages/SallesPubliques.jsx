@@ -38,7 +38,7 @@ function Tete({ nom }) {
   return (
     <header className="relative overflow-hidden bg-white border-b" style={{ borderColor: '#E3E8F0' }}>
       <Arcs className="absolute -right-6 -bottom-2 w-56 opacity-90 hidden sm:block" />
-      <div className="relative max-w-6xl mx-auto px-4 py-5 flex items-center gap-4">
+      <div className="relative max-w-7xl mx-auto px-4 py-5 flex items-center gap-4">
         <Arcs className="w-14 shrink-0 sm:hidden" />
         <div className="min-w-0 leading-tight">
           <div className="text-[13px] font-semibold uppercase tracking-[.14em]" style={{ color: C.marine }}>Campus Erasme</div>
@@ -64,7 +64,7 @@ export default function SallesPubliques() {
   return (
     <div className="min-h-screen" style={THEME}>
       <Tete nom={d?.nom} />
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-5">
+      <main className="max-w-7xl mx-auto px-4 py-6 space-y-5">
         {erreur && <div className="carte px-4 py-4 text-sm">{erreur}</div>}
         {!erreur && !d && <div className="text-second text-slate-500">Chargement…</div>}
         {d && (<>
@@ -76,7 +76,7 @@ export default function SallesPubliques() {
           <SimulateurSalles donnees={d.donnees} />
         </>)}
       </main>
-      <footer className="max-w-6xl mx-auto px-4 pb-8 pt-2 text-mention text-slate-400">
+      <footer className="max-w-7xl mx-auto px-4 pb-8 pt-2 text-mention text-slate-400">
         Un outil commun de l’Institut Ilya Prigogine et de la HELB Ilya Prigogine, calculé par Lucie. Lien personnel : ne le transférez pas.
       </footer>
     </div>

@@ -1043,7 +1043,20 @@ export default function Attributions() {
         payload.activite_nom = activitesList.find(a => a.id === Number(value))?.libelle || null;
       }
       await api.updateAttribution(id, payload);
-      setData(prev=>prev.map(r=>r.id===id?{...r,...payload,...recompute(r,payload)}:r));
+      /* LA CONFORMITÉ EST CELLE DU COURS (3.5.881, Charles, UE 287 : « pourquoi de l'orange alors que le calcul est bon ») :
+         changer les périodes d'une ligne recalcule le total de TOUTES les lignes du même cours ; avant, seule la ligne
+         modifiée bougeait et les autres gardaient leur ancien ✗. Même règle que v_cours_conformite. */
+      setData(prev => {
+        const maj = prev.map(r => (r.id === id ? { ...r, ...payload, ...recompute(r, payload) } : r));
+        const cible = maj.find(r => r.id === id);
+        if (!cible || !('periodes_attribuees' in payload) || !cible.code_cours) return maj;
+        const meme = r => r.code_cours === cible.code_cours && r.section === cible.section && r.annee_scolaire === cible.annee_scolaire;
+        const total = maj.filter(meme).reduce((t, r) => t + (Number(r.periodes_attribuees) || 0), 0);
+        const per = Number(cible.cours_per) || 0;
+        const conforme = !per ? 0 : (total === 0 || Math.abs(total % per) < 1e-9) ? 1 : 0;
+        return maj.map(r => (meme(r) ? { ...r, cours_total_attribue: total, cours_conforme: conforme,
+          cours_multiple_attendu: per ? Math.round((total / per) * 100) / 100 : null } : r));
+      });
 
       // Rafraîchir l'analyse autonomie si périodes ou autonomie ont changé
       if (field === 'periodes_attribuees' || field === 'autonomie_attribuee' || field === 'heures') {
