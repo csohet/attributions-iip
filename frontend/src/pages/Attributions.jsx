@@ -2065,7 +2065,7 @@ export default function Attributions() {
                 title={`Papiers : ${cc.papier_per} p. + ${cc.papier_aut} aut. · Réel (chaque groupe suit le groupe le mieux servi) : ${cc.reel_per} p. + ${cc.reel_aut} aut.`}>
                 papiers {cc.papier_per} · réel {cc.reel_per} p.</span> : null;
               if (cc.etudiant_ok === false) return <>{<PastilleEtat etat="surveiller"
-                title={`En réalité, un étudiant reçoit ${cc.etudiant_per} p. de cours pour ce cours (+ ${cc.etudiant_aut} d'autonomie) ; le dossier en demande ${cc.dp}.`}>
+                title={`En réalité, un étudiant reçoit ${cc.etudiant_per} p. de cours pour ce cours ; le dossier en demande ${cc.dp}. L'autonomie ne compte pas ici : seules les périodes de cours sont obligatoires.`}>
                 étudiant {cc.etudiant_per}/{cc.dp} ⚠</PastilleEtat>}{ecart}</>;
               if (cc.est_multiple) return <><PastilleEtat etat="reussi" title={`${cc.per} = ${cc.dp} × ${cc.multiple} (DP ${cc.dp})`}>×{cc.multiple}</PastilleEtat>{ecart}</>;
               return <><PastilleEtat etat="surveiller" title={`Pas un multiple du DP (${cc.dp}). Attendu : ${cc.attendu}`}>×{cc.ratio} ⚠</PastilleEtat>{ecart}</>;
