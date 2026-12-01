@@ -12,6 +12,7 @@
 
 import db from '../db/index.js';
 import { placementsSection } from './placement.js';
+import { sectionRattachement } from '../routes/etudiants.js';
 
 const essai = (f, d) => { try { return f(); } catch { return d; } };
 /* Les mesures accordées par étudiant : la règle de mesuresParEtudiant (lib/examens.js), relue ici pour ne pas lier les deux modules
@@ -57,10 +58,24 @@ export function lignesCalendrier({ annee, section = null, cles = null }) {
   const inscrits = db.prepare(`SELECT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num = ?
     AND COALESCE(statut, '') NOT IN ('abandon', 'desinscrit')`);
   const mesures = essai(() => mesuresParEtudiant(annee), new Map());
+  /* UNE UE PARTAGÉE SE LIT SECTION PAR SECTION (3.5.856, Charles : « tu mélanges optométrie et orthoptie ») : le tronc commun
+     (ue_section) a une ligne par section, avec SES étudiants — la section de l'étudiant (rattachement, sinon la déduction de Lucie). */
+  const autres = db.prepare('SELECT DISTINCT section_code s FROM ue_section WHERE annee_scolaire = ? AND ue_num = ?');
+  const rat = db.prepare('SELECT section_rattachement s FROM etudiant WHERE id = ?');
+  const secEtu = new Map();
+  const sectionDe = id => { if (!secEtu.has(id)) secEtu.set(id, essai(() => rat.get(id)?.s, null) || essai(() => sectionRattachement(id, annee).section, null) || null); return secEtu.get(id); };
   const out = [];
-  for (const u of ues) {
+  for (const u0 of ues) {
+    const tous = essai(() => inscrits.all(annee, u0.ue_num).map(x => x.etudiant_id), []);
+    const secs = [...new Set([u0.section, ...essai(() => autres.all(annee, u0.ue_num).map(x => x.s), [])].filter(Boolean))];
+    const parSec = secs.length > 1
+      ? secs.map(sec => ({ sec, ids: tous.filter(id => { const x = sectionDe(id); return x === sec || (sec === u0.section && !secs.includes(x)); }) }))
+      : [{ sec: u0.section, ids: tous }];
+    for (const { sec, ids } of parSec) {
+    if (section && sec !== section) continue;
+    if (secs.length > 1 && !ids.length) continue;
+    const u = { ...u0, section: sec };
     const d1 = essai(() => seance.get(u.ue_num, annee, 1), null) || {}, d2 = essai(() => seance.get(u.ue_num, annee, 2), null) || {};
-    const ids = essai(() => inscrits.all(annee, u.ue_num).map(x => x.etudiant_id), []);
     const ar = ids.filter(id => (mesures.get(id) || []).some(m => (!m.ue_num || Number(m.ue_num) === Number(u.ue_num)) && (!m.ues || m.ues.includes(Number(u.ue_num))))).length;
     const listeCours = essai(() => cours.all(annee, u.ue_num), []);
     for (const c of listeCours.length ? listeCours : [{ cours_code: '', cours_nom: '' }]) {
@@ -79,6 +94,7 @@ export function lignesCalendrier({ annee, section = null, cles = null }) {
         vc2: { date: b.s2_visite_date || d2.visite_date, heure: b.s2_visite_heure || d2.visite_heure, rdv: !!b.s2_visite_rdv },
         etudiants: ids.length, copies: ids.length + reserve, ar,
       });
+    }
     }
   }
   return out.sort((x, y) => String(x.section).localeCompare(String(y.section), 'fr') || ordreBloc(x.bloc) - ordreBloc(y.bloc)
