@@ -14,7 +14,6 @@ import { optimiser, optimiserAnnee, changementsDeSalle } from '../lib/optimisati
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const BLOCS = ['8 h', '10 h 15', '13 h 15', '15 h 30', '17 h 45'];
 const TENDUS = [1, 2];
-const PRESENCES = [[1, 'Inscrits'], [0.8, '80 %'], [0.7, '70 %']];
 const fmt = n => Number(n || 0).toLocaleString('fr-BE');
 const bande = c => c == null ? 'Capacité inconnue (bâtiment R, auditoires R1)' : c >= 198 ? '198 places et plus' : c >= 100 ? '100 à 197 places' : c >= 50 ? '50 à 99 places' : 'Moins de 50 places';
 const ORDRE = ['198 places et plus', '100 à 197 places', '50 à 99 places', 'Moins de 50 places', 'Capacité inconnue (bâtiment R, auditoires R1)'];
@@ -130,8 +129,12 @@ export default function SimulateurSalles({ donnees: D }) {
           <Segments valeurs={JOURS.map((l, i) => [i, l])} valeur={j} onChange={setJ} /></div>
         <div className="flex flex-col gap-1"><span className="text-mention uppercase tracking-wide text-slate-500">Créneau</span>
           <Segments valeurs={BLOCS.map((l, i) => [i, l])} valeur={b} onChange={setB} marques={j < 5 ? TENDUS : []} /></div>
-        <div className="flex flex-col gap-1"><span className="text-mention uppercase tracking-wide text-slate-500">Présents</span>
-          <Segments valeurs={PRESENCES} valeur={p} onChange={setP} /></div>
+        {/* UN CURSEUR (3.5.890, Charles : « un curseur qui bouge et ajuste ») : de la moitié des inscrits à tous, par pas de 5 %. */}
+        <label className="flex flex-col gap-1 min-w-[12rem]" htmlFor="salles-presents">
+          <span className="text-mention uppercase tracking-wide text-slate-500">Présents : <b className="text-slate-700 normal-case tabular-nums">{Math.round(p * 100) === 100 ? 'tous les inscrits' : `${Math.round(p * 100)} % des inscrits`}</b></span>
+          <input id="salles-presents" type="range" min="50" max="100" step="5" value={Math.round(p * 100)} onChange={e => setP(Number(e.target.value) / 100)}
+            className="w-full h-9" style={{ accentColor: 'var(--c-principal)' }} aria-valuetext={`${Math.round(p * 100)} % des inscrits`} />
+        </label>
         <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={libSans} onChange={e => setLibSans(e.target.checked)} />
           Rendre les salles réservées sans cours</label>
       </div>
@@ -229,7 +232,7 @@ export default function SimulateurSalles({ donnees: D }) {
         {global && <p className="text-mention text-slate-400">Comptés en salle × créneau : « 40 → 5 », c’est 40 fois un groupe à l’étroit dans l’horaire actuel, 5 fois avec la répartition proposée.</p>}
       </div>
 
-      <p className="text-mention text-slate-400">Effectifs : à l’IIP, ceux de Lucie (inscrits de l’UE ou du groupe, dispensés retirés) ; à la HELB, les inscrits par UE, partagés entre les groupes. Ce sont des inscrits ; le choix « Présents » les réduit. La salle des cours qui en changent chaque semaine est estimée. Rien de ce qui se fait ici n’est écrit dans Hyperplanning.</p>
+      <p className="text-mention text-slate-400">Effectifs : à l’IIP, ceux de Lucie (inscrits de l’UE ou du groupe, dispensés retirés) ; à la HELB, les inscrits par UE, partagés entre les groupes. Ce sont des inscrits ; le curseur « Présents » les réduit. La salle des cours qui en changent chaque semaine est estimée. Rien de ce qui se fait ici n’est écrit dans Hyperplanning.</p>
     </div>
   );
 }
