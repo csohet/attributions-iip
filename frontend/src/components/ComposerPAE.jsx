@@ -59,6 +59,11 @@ export function CasePAE({ x = {}, resultat, attente = null, anneau = null, titre
         aria-label={`réussie en ${court(x.acquise.annee)}`}
         style={{ color: COUL.vert, lineHeight: 1, display: 'inline-grid', placeItems: 'center', width: T_CASE, verticalAlign: 'middle' }}><IconCheck size={15} stroke={3} /></span>
     );
+  } else if (x.inscrit && x.non_admis && !res) {
+    // INSCRIT, NON ADMIS (3.5.847) : gris hachuré, un cercle barré — pas rouge, ce n'est pas un refus.
+    style = { ...base, border: '1.5px solid rgb(var(--gris-400))', color: 'rgb(var(--gris-600))',
+      background: 'repeating-linear-gradient(45deg, rgb(var(--gris-100)) 0 3px, #fff 3px 6px)' };
+    glyphe = '⊘'; dit = `inscrite, non admis${x.non_admis.prerequis_ue ? ` — UE ${x.non_admis.prerequis_ue} non acquise` : ''}${x.non_admis.motif ? ` (${x.non_admis.motif})` : ''}`;
   } else if (x.inscrit && res === 'reussi') {
     style = { ...base, background: COUL.vert, color: '#fff' }; glyphe = <IconCheck size={11} stroke={3} />; dit = 'réussie cette année';
   } else if (x.inscrit && res === 'ajourne') {
@@ -180,7 +185,7 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
     const c = e.cases[u];
     const k = attente.get(`${e.id}|${u}`);
     return { inscrit: !!c?.inscrit, va: c?.va, resultat: c?.resultat, attente: k, acquise: c?.acquise || null,
-      echec: c?.echec || null };
+      echec: c?.echec || null, non_admis: c?.non_admis || null };
   };
   const poser = (paires, nature) => setAttente(m0 => {
     const m = new Map(m0);
@@ -822,6 +827,7 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
             <L c={<CasePAE x={{ inscrit: true, resultat: 'reussi' }} titre="" />} t={`inscrite et réussie en ${annee}`} />
             <L c={<CasePAE x={{ inscrit: true }} titre="" />} t={`inscrite en ${annee}`} />
             <L c={<CasePAE x={{ inscrit: true, resultat: 'ajourne' }} titre="" />} t="ajournée — seconde session en attente" />
+            <L c={<CasePAE x={{ inscrit: true, non_admis: {} }} titre="" />} t="inscrite, non admis (prérequis non acquis)" />
             <L c={<CasePAE x={{ inscrit: true, resultat: 'refuse' }} titre="" />} t="refusée" />
             <L c={<CasePAE x={{ echec: { annee: '', resultat: 'refuse' } }} titre="" />} t="coin : échouée une année antérieure" />
             <L c={<CasePAE x={{}} titre="" />} t="pas au programme" />

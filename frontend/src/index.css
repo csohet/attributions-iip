@@ -1208,6 +1208,7 @@ select[multiple], select[size]:not([size="1"]) {
 .gelule > span[data-c="z"] { background: #fff; color: var(--c-refuse); box-shadow: inset 0 0 0 2px var(--c-refuse); }   /* refusée cette année (3.5.328) */
 .gelule > span[data-c="o"] { color: rgb(var(--gris-500)); }
 .gelule > span[data-c="n"] { background: var(--c-fond_indispo, #F4F5F7); color: rgb(var(--gris-400)); }
+.gelule > span[data-c="k"] { background: repeating-linear-gradient(45deg, rgb(var(--gris-100)) 0 2px, #fff 2px 4px); color: rgb(var(--gris-600)); box-shadow: inset 0 0 0 1.5px rgb(var(--gris-400)); }   /* inscrite, non admis (3.5.847) */
 
 /* L'épreuve intégrée n'a plus de cadre dans la frise (2.12.216) : elle se lit
    à sa place, au bout, séparée par l'espace qui sépare les blocs. */
