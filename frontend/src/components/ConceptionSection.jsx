@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { IconPlus, IconX, IconTrash, IconRefresh, IconCheck, IconBuilding, IconScissors, IconAlertTriangle, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
-import { demander, informer } from '../lib/dialogue.jsx';
+import { choisir, demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
 import FicheConceptionUE, { BadgeAutonomie, autonomieDe } from './FicheConceptionUE.jsx';
@@ -200,6 +200,40 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       charger();
     } catch (e) { informer(`❌ ${e.message}`); }
   }
+  /* REPRENDRE LES ATTRIBUTIONS (3.5.840, Charles : « peut-on relire depuis les attributions de cette année ? ») : la porte du
+     laboratoire (`POST /api/grille/depuis-attributions`), pour toutes les UE de la section ; source = l'année préparée, ou l'année
+     d'avant quand on prépare la suivante. Simulation d'abord ; les cours déjà découpés ne se remplacent que sur demande. */
+  async function reprendreAttributions() {
+    try {
+      const a0 = Number(String(annee).slice(0, 4)), avant = `${a0 - 1}-${a0}`;
+      const depuis = await choisir({ titre: 'Reprendre les attributions', message: 'Quelles attributions relire pour découper les cours (activités, groupes, périodes) ?',
+        choix: [{ valeur: annee, libelle: `Celles de ${annee}`, aide: 'Les attributions de l’année préparée.' },
+          { valeur: avant, libelle: `Celles de ${avant}`, aide: 'L’année d’avant : pour préparer la suivante sur ce qui se fait aujourd’hui.' }] });
+      if (!depuis) return;
+      const corps = { annee_scolaire: annee, depuis, section, ue_nums: (d?.ues || []).map(u => u.ue_num) };
+      const sim = await appel('/api/grille/depuis-attributions', { method: 'POST', body: JSON.stringify({ ...corps, simulation: true }) });
+      if (!sim.a_ecrire.length && !sim.deja.length) { informer(`Aucune attribution à reprendre en ${depuis}.`); return; }
+      let remplacer = false;
+      if (sim.deja.length) {
+        const v = await choisir({ titre: 'Reprendre les attributions', message: `${sim.a_ecrire.length} cours vide(s) à remplir. ${sim.deja.length} cours sont déjà découpés (${sim.deja.slice(0, 12).map(c => c.cours_code).join(', ')}${sim.deja.length > 12 ? '…' : ''}).`,
+          choix: [{ valeur: 'vides', libelle: 'Remplir seulement les cours vides', aide: 'Les cours déjà découpés restent tels quels.' },
+            { valeur: 'tout', libelle: 'Remplacer aussi les cours déjà découpés', aide: 'Leur découpage est remplacé par celui des attributions.' }] });
+        if (!v) return;
+        remplacer = v === 'tout';
+        if (!remplacer && !sim.a_ecrire.length) return;
+      } else if (!(await demander({ titre: 'Reprendre les attributions', message: `${sim.a_ecrire.length} cours à remplir d’après les attributions de ${depuis}.`, confirmer: 'Reprendre' }))) return;
+      const r = await appel('/api/grille/depuis-attributions', { method: 'POST', body: JSON.stringify({ ...corps, remplacer, simulation: false }) });
+      const pris = remplacer ? [...sim.a_ecrire, ...sim.deja] : sim.a_ecrire;
+      const auto = pris.reduce((t, c) => t + c.activites.filter(a => a.autonomie).reduce((u, a) => u + (Number(a.par_etudiant) || 0), 0), 0);
+      const avecLocal = pris.filter(c => c.local).length;
+      informer([`${r.ecrit} cours repris des attributions de ${depuis}.`,
+        auto ? `Autonomie reprise : ${Math.round(auto * 10) / 10} p.` : 'Aucune autonomie dans ces attributions.',
+        avecLocal ? `Local repris de l’horaire pour ${avecLocal} cours.` : 'Aucun local dans l’horaire de ces cours : à choisir (ou importer les locaux dans l’horaire, puis reprendre).',
+        sim.sans_attribution.length ? `Sans attribution : UE ${sim.sans_attribution.join(', ')}.` : '',
+        ...(r.avertissements || [])].filter(Boolean).join('\n'));
+      charger();
+    } catch (e) { informer(`❌ ${e.message}`); }
+  }
   async function adopter() {
     try {
       const sim = await appel('/api/grille/simulateur/adopter', { method: 'POST', body: JSON.stringify({ annee, section }) });
@@ -236,6 +270,8 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       </select>
       <span className="text-second text-slate-500 flex-none">{annee}</span>
       <button className="bouton ml-auto" onClick={charger}><IconRefresh size={14} /> Relire</button>
+      {partie === 'programme' && <button className="bouton" onClick={reprendreAttributions} disabled={!d}
+        title="Découper les cours (activités, groupes, périodes) d’après les attributions de cette année ou de l’année d’avant">Reprendre les attributions…</button>}
       {partie === 'chiffres' && <>
         <button className="bouton" onClick={reprendreEstimations} disabled={!d}
           title="Poser l’effectif de chaque UE d’après le taux de réussite des 3 dernières années, les prérequis et le doublement">Reprendre les estimations</button>

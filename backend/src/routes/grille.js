@@ -786,7 +786,8 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
 function propositionDepuisAttributions(annee, section, ueNum, org = 1) {
   let matiere = null;
   try { matiere = db.prepare(`SELECT id FROM activite_type WHERE section IS NULL AND (role IS NULL OR role <> 'evaluation') ORDER BY ordre, id LIMIT 1`).get()?.id ?? null; } catch { /* */ }
-  const lignes = db.prepare(`SELECT a.code_cours, a.activite_id, a.code, COALESCE(a.periodes_attribuees, 0) AS p, t.libelle
+  const lignes = db.prepare(`SELECT a.code_cours, a.activite_id, a.code, COALESCE(a.periodes_attribuees, 0) AS p,
+      COALESCE(a.autonomie_attribuee, 0) AS au, t.libelle
     FROM attribution a LEFT JOIN activite_type t ON t.id = a.activite_id
     WHERE a.annee_scolaire = ? AND a.ue_num = ? AND COALESCE(a.num_organisation, 1) = ?
       AND (a.section = ? OR a.section IS NULL) AND a.code_cours IS NOT NULL
@@ -796,16 +797,59 @@ function propositionDepuisAttributions(annee, section, ueNum, org = 1) {
     const act = l.activite_id || matiere;
     if (!parCours.has(l.code_cours)) parCours.set(l.code_cours, new Map());
     const m = parCours.get(l.code_cours);
-    if (!m.has(act)) m.set(act, { activite_id: act, activite_nom: l.libelle || 'Théorie', groupes: new Set(), periodes: 0 });
+    if (!m.has(act)) m.set(act, { activite_id: act, activite_nom: l.libelle || 'Théorie', groupes: new Set(), periodes: 0, autonomie: 0 });
     const x = m.get(act);
     x.groupes.add(l.code || '');
     x.periodes += Number(l.p) || 0;
+    x.autonomie += Number(l.au) || 0;
   }
-  return [...parCours.entries()].map(([cours_code, m]) => ({ cours_code,
-    activites: [...m.values()].filter(x => x.periodes > 0).map(x => ({ activite_id: x.activite_id, activite_nom: x.activite_nom,
-      groupes: Math.max(1, x.groupes.size), periodes: Math.round(x.periodes * 100) / 100,
-      par_etudiant: Math.round(x.periodes / Math.max(1, x.groupes.size) * 10) / 10 })) }))
-    .filter(c => c.activites.length);
+  /* L'AUTONOMIE ET LES LOCAUX SUIVENT (3.5.841, Charles : « tu ne reprends pas les attributions, ni les autonomies, ni les locaux
+     dans l'horaire ») : l'autonomie attribuée devient une ligne de la même activité marquée autonomie ; le local = le TYPE du local
+     le plus employé par les séances du cours dans l'horaire de l'année (table `local`), rapporté aux types de la section. */
+  const locaux = localDesCours(annee, section, ueNum);
+  const r2 = x => Math.round(x * 100) / 100;
+  return [...parCours.entries()].map(([cours_code, m]) => {
+    const loc = locaux.get(cours_code) || null;
+    const activites = [];
+    for (const x of m.values()) {
+      const g = Math.max(1, x.groupes.size);
+      const base = { activite_id: x.activite_id, activite_nom: x.activite_nom, groupes: g, type_local: loc };
+      if (x.periodes > 0) activites.push({ ...base, periodes: r2(x.periodes), par_etudiant: Math.round(x.periodes / g * 10) / 10 });
+      if (x.autonomie > 0) activites.push({ ...base, periodes: r2(x.autonomie), par_etudiant: Math.round(x.autonomie / g * 10) / 10, autonomie: true });
+    }
+    return { cours_code, activites, local: loc };
+  }).filter(c => c.activites.length);
+}
+/** Le type de local de chaque cours d'une UE, lu de l'horaire de l'année : le local le plus employé, son type (`local.type`). */
+function localDesCours(annee, section, ueNum) {
+  const res = new Map();
+  try {
+    const rows = db.prepare(`SELECT h.cours_code, h.local_texte, COUNT(*) n FROM horaire_seance h
+      WHERE h.annee_scolaire = ? AND h.ue_num = ? AND COALESCE(h.annule, 0) = 0 AND COALESCE(h.local_texte, '') <> ''
+        AND (h.section = ? OR h.section IS NULL) GROUP BY h.cours_code, h.local_texte ORDER BY n DESC`).all(annee, ueNum, section);
+    const typeDe = db.prepare('SELECT type FROM local WHERE nom = ? COLLATE NOCASE');
+    const compte = new Map();
+    for (const r of rows) {
+      // « P.1.01 + P.1.04 » : le premier local fait foi.
+      const nom = String(r.local_texte).split('+')[0].trim();
+      const type = typeDe.get(nom)?.type;
+      if (!type) continue;
+      if (!compte.has(r.cours_code)) compte.set(r.cours_code, new Map());
+      const c = compte.get(r.cours_code);
+      c.set(type, (c.get(type) || 0) + r.n);
+    }
+    for (const [cours, c] of compte) res.set(cours, [...c.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+  } catch { /* horaire ou locaux absents */ }
+  return res;
+}
+/** L'identifiant du type de local de la section ; créé s'il manque (capacité = le plus grand local de ce type). */
+function typeLocalSection(section, libelle) {
+  if (!libelle) return null;
+  const t = db.prepare('SELECT id FROM simu_type_local WHERE section = ? AND libelle = ? COLLATE NOCASE').get(section, libelle);
+  if (t) return t.id;
+  const cap = Number(db.prepare('SELECT MAX(places) m FROM local WHERE type = ?').get(libelle)?.m) || 0;
+  const ordre = Number(db.prepare('SELECT MAX(ordre) m FROM simu_type_local WHERE section = ?').get(section)?.m) || 0;
+  return db.prepare('INSERT INTO simu_type_local (section, libelle, capacite, ordre) VALUES (?,?,?,?)').run(section, libelle, cap, ordre + 1).lastInsertRowid;
 }
 
 /* DÉDOUBLER UNE UE : une organisation de plus, sans dates — on la pose ensuite dans
@@ -1095,12 +1139,14 @@ r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'c
   const ues = (Array.isArray(b.ue_nums) ? b.ue_nums : [b.ue_num]).map(Number).filter(Boolean);
   if (!section || !ues.length) return res.status(400).json({ error: 'section et unité(s) requises' });
   const remplacer = !!b.remplacer, simulation = b.simulation !== false;
+  // LA SOURCE PEUT ÊTRE L'ANNÉE D'AVANT (3.5.840) : on prépare 2027-2028 sur les attributions de 2026-2027.
+  const depuis = /^\d{4}-\d{4}$/.test(String(b.depuis || '')) ? String(b.depuis) : annee;
   const rapport = { a_ecrire: [], deja: [], sans_attribution: [] };
   for (const ueNum of ues) {
     // Chaque organisation se remplit de SES attributions.
     let rien = true;
-    for (const org of organisationsDe(section, ueNum, annee)) {
-      const prop = propositionDepuisAttributions(annee, section, ueNum, org);
+    for (const org of organisationsDe(section, ueNum, depuis)) {
+      const prop = propositionDepuisAttributions(depuis, section, ueNum, org);
       if (!prop.length) continue;
       rien = false;
       const o = organisationDe(annee, section, ueNum, false, org);
@@ -1113,18 +1159,31 @@ r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'c
     if (rien) rapport.sans_attribution.push(ueNum);
   }
   if (simulation) return res.json(rapport);
+  const avertissements = [];
   db.transaction(() => {
     for (const c of rapport.a_ecrire) {
       const o = organisationDe(annee, section, c.ue_num, true, c.num_organisation || 1);
       db.prepare(`INSERT INTO grille_cours (organisation_id, cours_code) VALUES (?, ?)
         ON CONFLICT(organisation_id, cours_code) DO NOTHING`).run(o.id, c.cours_code);
       const gc = db.prepare('SELECT id FROM grille_cours WHERE organisation_id = ? AND cours_code = ?').get(o.id, c.cours_code);
+      for (const x of db.prepare('SELECT id FROM grille_activite WHERE grille_cours_id = ?').all(gc.id)) {
+        try { db.prepare('DELETE FROM grille_activite_local WHERE grille_activite_id = ?').run(x.id); } catch { /* */ }
+      }
       db.prepare('DELETE FROM grille_activite WHERE grille_cours_id = ?').run(gc.id);
-      const ins = db.prepare('INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes) VALUES (?,?,?,1,?,?)');
-      c.activites.forEach((a, i) => ins.run(gc.id, a.activite_id, a.periodes, i, a.groupes));
+      const ins = db.prepare(`INSERT INTO grille_activite (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, nature, type_local_id, autonomie)
+        VALUES (?,?,?,1,?,?,?,?,?)`);
+      c.activites.forEach((a, i) => ins.run(gc.id, a.activite_id, a.periodes, i, a.groupes, 'enseignement',
+        typeLocalSection(section, a.type_local), a.autonomie ? 1 : 0));
+      try { recalculerAutonomie(gc.id); }
+      catch (e) {
+        // Plus d'autonomie attribuée que l'UE n'en porte : on garde les lignes, sans la marque, et on le dit.
+        db.prepare('DELETE FROM grille_activite WHERE grille_cours_id = ? AND autonomie = 1').run(gc.id);
+        db.prepare('UPDATE grille_cours SET autonomie_placee = 0 WHERE id = ?').run(gc.id);
+        avertissements.push(`${c.cours_code} : ${e.message}`);
+      }
     }
   })();
-  res.json({ ...rapport, ecrit: rapport.a_ecrire.length });
+  res.json({ ...rapport, ecrit: rapport.a_ecrire.length, avertissements });
 });
 
 /* ── LE SIMULATEUR DE LA SECTION (3.5.782) ─────────────────────────────────────────────────────────────────────────────────
