@@ -13,6 +13,7 @@
  * Les étudiants d'une épreuve : la règle des listes d'examens — inscrits de l'unité en 1re session, ajournés qui représentent CE
  * cours en 2e (`aRepresenterParCours`).
  */
+import { sansNonAdmis } from './nonAdmis.js';
 import db from '../db/index.js';
 
 let pret = false;
@@ -60,7 +61,7 @@ async function etudiantsBruts(annee, session, ue, cours) {
       ORDER BY nom COLLATE NOCASE, prenom COLLATE NOCASE`).all(...ids);
   }
   return db.prepare(`SELECT e.id, e.nom, e.prenom, e.id_ecampus FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND COALESCE(i.statut, '') NOT IN ('abandon', 'desinscrit')
+    WHERE i.annee_scolaire = ? AND i.ue_num = ? AND COALESCE(i.statut, '') NOT IN ('abandon', 'desinscrit')${sansNonAdmis()}
     ORDER BY e.nom COLLATE NOCASE, e.prenom COLLATE NOCASE`).all(annee, Number(ue));
 }
 
@@ -73,7 +74,7 @@ export function choixDeGroupes(annee, ue, cours) {
         AND groupe_code IS NOT NULL AND groupe_code <> ''
         -- Le nombre d'un groupe = ses étudiants ENCORE INSCRITS à l'UE (3.5.844, UE 335 : la répartition gardait 5 étudiants retirés).
         AND etudiant_id IN (SELECT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num = ?
-          AND COALESCE(statut, '') NOT IN ('abandon', 'desinscrit'))
+          AND COALESCE(statut, '') NOT IN ('abandon', 'desinscrit')${sansNonAdmis('etudiant_id', 'annee_scolaire', 'ue_num')})
         GROUP BY groupe_code ORDER BY groupe_code`)
       .all(...(cours ? [annee, cours] : [annee, Number(ue), annee]), annee, Number(ue));
   } catch { groupes = []; }

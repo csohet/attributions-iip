@@ -1,7 +1,7 @@
 /** Les refus en seconde session et le PAE (3.5.029) : la liste, l'aperçu, « Retirer et prévenir », « Sans suite ». */
 import { Router } from 'express';
 import { authRequired, getUserSections } from '../middleware/auth.js';
-import { liste, apercu, traiter, sansSuite, remboursementsAFaire } from '../lib/refusSeconde.js';
+import { liste, apercu, traiter, sansSuite, garderNonAdmis, remboursementsAFaire } from '../lib/refusSeconde.js';
 
 const r = Router();
 const AGIT = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'];
@@ -26,6 +26,11 @@ r.post('/:id/traiter', authRequired, agit, async (req, res) => {
     if (t.erreur) return res.status(t.code || 400).json({ error: t.erreur });
     res.json(t);
   } catch (e) { res.status(500).json({ error: e.message }); }
+});
+r.post('/:id/non-admis', authRequired, agit, (req, res) => {
+  const t = garderNonAdmis(req.params.id, nom(req), Array.isArray(req.body?.ues) ? req.body.ues : null, req.body?.motif);
+  if (t.erreur) return res.status(t.code || 400).json({ error: t.erreur });
+  res.json(t);
 });
 r.post('/:id/sans-suite', authRequired, agit, (req, res) => {
   const t = sansSuite(req.params.id, nom(req), req.body?.motif);

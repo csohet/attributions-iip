@@ -1,4 +1,5 @@
 // (CS)
+import { sansNonAdmis, nonAdmisDe } from '../lib/nonAdmis.js';
 import { rangerGroupeUnique } from '../lib/groupeUnique.js';
 import { sectionsPlus, aLaSectionEnPlus, ajouterSection, retirerSection, listeSectionsPlus } from '../lib/sectionsEtudiant.js';
 import { importerGroupesHoraire, numerosDeLUE } from '../lib/groupesHoraire.js';
@@ -1928,8 +1929,12 @@ r.get('/repartition-cours/ue', authRequired, (req, res) => {
   const etudiants = db.prepare(`
     SELECT e.id, e.nom, e.prenom, e.email_ecole, e.email_perso, i.num_organisation
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.ue_num = ? AND i.annee_scolaire = ? ${sansSortis(req, annee)} ORDER BY e.nom, e.prenom
+    WHERE i.ue_num = ? AND i.annee_scolaire = ? ${sansSortis(req, annee)}${sansNonAdmis()} ORDER BY e.nom, e.prenom
   `).all(ueNum, annee);
+  // INSCRITS, NON ADMIS (3.5.845) : hors des groupes, sur une liste à part.
+  const na = nonAdmisDe(annee, ueNum);
+  const non_admis = na.size ? db.prepare(`SELECT id, nom, prenom FROM etudiant WHERE id IN (${[...na.keys()].map(() => '?').join(',')})
+    ORDER BY nom, prenom`).all(...na.keys()).map(e => ({ ...e, ...na.get(e.id) })) : [];
   const affectations = coursRows.length ? db.prepare(`
     SELECT etudiant_id, cours_code, activite_id, num_organisation, groupe_code
     FROM etudiant_cours_groupe
@@ -1947,7 +1952,7 @@ r.get('/repartition-cours/ue', authRequired, (req, res) => {
   /* LE TRONC COMMUN MÊLE DEUX SECTIONS (3.5.111, Charles, UE 282 : « on dirait qu'ils sont dans les deux ») : chaque inscrit
      porte SA section (la règle de la fiche, `sectionPropre`), pour la pastille et le filtre de l'écran. */
   if (tc) for (const e of etudiants) e.section = sectionPropre(e.id);
-  res.json({ ue_num: ueNum, annee, cours, etudiants, affectations, dispenses, tronc_commun: !!tc,
+  res.json({ ue_num: ueNum, annee, cours, etudiants, non_admis, affectations, dispenses, tronc_commun: !!tc,
     peut_superviser: peutPoserSupervision(req.user),
     sections: db.prepare('SELECT code FROM section ORDER BY code').all().map(x => x.code) });
 });

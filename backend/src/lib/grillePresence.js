@@ -16,6 +16,7 @@
  * injustifiée se lit sur ce que l'étudiant devait suivre, et se signale
  * au-delà de 10 % (le seuil du congé-éducation payé).
  */
+import { sansNonAdmis } from './nonAdmis.js';
 import { etudiantsDeLaSeance } from './groupesHoraire.js';
 import ExcelJS from 'exceljs';
 import db from '../db/index.js';
@@ -376,7 +377,7 @@ export function seancesDeLUE(ueNum, annee) {
 /** Les inscrits actifs de l'UE pour l'année. */
 export function inscritsDeLUE(ueNum, annee) {
   return db.prepare(`SELECT DISTINCT e.id, e.nom, e.prenom, e.id_ecampus FROM etudiant_inscription i
-    JOIN etudiant e ON e.id = i.etudiant_id WHERE i.annee_scolaire = ? AND i.ue_num = ? AND e.actif = 1`).all(annee, ueNum);
+    JOIN etudiant e ON e.id = i.etudiant_id WHERE i.annee_scolaire = ? AND i.ue_num = ? AND e.actif = 1${sansNonAdmis()}`).all(annee, ueNum);
 }
 
 const periodeLigne = (du, au) => (du || au

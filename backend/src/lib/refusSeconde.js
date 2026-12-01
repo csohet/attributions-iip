@@ -17,6 +17,7 @@
  *    report reste et se nomme), note le remboursement, puis prévient l'étudiant : message dans son espace si « Messages »
  *    lui est ouvert, sinon courriel (adresse d'institut, à défaut privée).
  */
+import { poserNonAdmis } from './nonAdmis.js';
 import db from '../db/index.js';
 import { cursusDe, ecrireProgramme, sectionPropre } from '../routes/etudiants.js';
 import { calculerFrais } from '../routes/fraisScolarite.js';
@@ -185,6 +186,23 @@ export async function traiter(id, user, nomAuteur, ues = null) {
   return { ok: true, avis, conservees, remboursement: a.frais.rembourse, dette_deduite: a.frais.deduit };
 }
 
+/* GARDER INSCRIT, NON ADMIS (3.5.845) : l'étudiant reste inscrit aux unités qui dépendent de la refusée (un SLE ne se désinscrit
+   pas), mais il n'en suit ni les cours ni les examens. Motif obligatoire ; aucun frais ne change ; rien n'est envoyé. */
+export function garderNonAdmis(id, nomAuteur, ues = null, motif) {
+  if (!String(motif || '').trim()) return { code: 400, erreur: 'Un motif (par exemple : étudiant SLE, la désinscription lui ferait perdre son titre de séjour).' };
+  const a = apercu(id, ues);
+  if (a.erreur) return a;
+  if (a.dossier.statut !== 'a_traiter') return { code: 409, erreur: 'Ce dossier est déjà traité.' };
+  if (!a.retirees.length) return { code: 409, erreur: 'Aucune unité choisie.' };
+  db.transaction(() => {
+    for (const u of a.retirees) poserNonAdmis({ etudId: a.etudiant.id, annee: u.annee, ueNum: u.ue_num, prerequis: a.dossier.ue_num,
+      motif, par: nomAuteur, refusId: a.dossier.id });
+    db.prepare(`UPDATE refus_seconde SET statut = 'non_admis', traite_le = datetime('now'), traite_par = ?, conservees = ?, motif_sans_suite = ?
+      WHERE id = ?`).run(nomAuteur, JSON.stringify(a.retirees), String(motif).trim(), a.dossier.id);
+  })();
+  return { ok: true, non_admis: a.retirees };
+}
+
 export function sansSuite(id, nomAuteur, motif) {
   migrerRefusSeconde();
   if (!String(motif || '').trim()) return { code: 400, erreur: 'Un motif, pour la trace.' };
@@ -198,7 +216,7 @@ export function liste(sections = null) {
   migrerRefusSeconde();
   return db.prepare(`SELECT r.*, e.nom, e.prenom FROM refus_seconde r JOIN etudiant e ON e.id = r.etudiant_id
     ORDER BY (r.statut = 'a_traiter') DESC, r.cree_le DESC LIMIT 300`).all()
-    .map(r => ({ ...r, suites: JSON.parse(r.suites || '[]'), retirees: JSON.parse(r.retirees || 'null'), section: sectionPropre(r.etudiant_id),
+    .map(r => ({ ...r, suites: JSON.parse(r.suites || '[]'), retirees: JSON.parse(r.retirees || 'null'), conservees: JSON.parse(r.conservees || 'null'), section: sectionPropre(r.etudiant_id),
       ue_nom: nomUE(r.ue_num, r.annee_scolaire) }))
     .filter(r => !sections || sections.includes(r.section));
 }
