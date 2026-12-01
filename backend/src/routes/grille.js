@@ -1174,13 +1174,11 @@ r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'c
         VALUES (?,?,?,1,?,?,?,?,?)`);
       c.activites.forEach((a, i) => ins.run(gc.id, a.activite_id, a.periodes, i, a.groupes, 'enseignement',
         typeLocalSection(section, a.type_local), a.autonomie ? 1 : 0));
-      try { recalculerAutonomie(gc.id); }
-      catch (e) {
-        // Plus d'autonomie attribuée que l'UE n'en porte : on garde les lignes, sans la marque, et on le dit.
-        db.prepare('DELETE FROM grille_activite WHERE grille_cours_id = ? AND autonomie = 1').run(gc.id);
-        db.prepare('UPDATE grille_cours SET autonomie_placee = 0 WHERE id = ?').run(gc.id);
-        avertissements.push(`${c.cours_code} : ${e.message}`);
-      }
+      /* LES ATTRIBUTIONS SONT REPRISES TELLES QUELLES (3.5.868, Charles, UE 250 : « tu ne comptes pas l'autonomie… regarde la
+         théorie » ; tranché : reprendre tel quel et signaler). L'autonomie au-delà du dossier n'est plus refusée en silence : elle
+         est posée, et l'écran la signale (badge d'autonomie, total de l'UE). */
+      const dep = recalculerAutonomie(gc.id, { plafond: false });
+      if (dep) avertissements.push(`${c.cours_code} : ${dep}`);
     }
   })();
   res.json({ ...rapport, ecrit: rapport.a_ecrire.length, avertissements });
@@ -1214,7 +1212,7 @@ function structureParDefaut(dp) {
     { activite_id: ev, periodes: PERIODES_EVALUATION, nature: 'evaluation' }];
 }
 /** L'autonomie d'un cours = la somme de ses activités prises sur l'autonomie ; l'UE n'en donne jamais plus qu'elle n'en porte. */
-function recalculerAutonomie(gcId) {
+function recalculerAutonomie(gcId, { plafond = true } = {}) {
   const a = Number(db.prepare(`SELECT COALESCE(SUM(periodes * 1.0 / MAX(1, groupes)), 0) s FROM grille_activite
     WHERE grille_cours_id = ? AND autonomie = 1`).get(gcId).s) || 0;
   db.prepare('UPDATE grille_cours SET autonomie_placee = ? WHERE id = ?').run(Math.round(a * 100) / 100, gcId);
@@ -1225,9 +1223,12 @@ function recalculerAutonomie(gcId) {
   const porte = Number(db.prepare('SELECT ue_aut FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(o.ue_num, o.annee_scolaire)?.ue_aut)
     || Number(db.prepare('SELECT MAX(ue_autonomie) a FROM cours WHERE ue_num = ? AND annee_scolaire = ?').get(o.ue_num, o.annee_scolaire)?.a) || 0;
   if (total > porte + 0.01) {
-    const e = new Error(`L’UE ${o.ue_num} porte ${porte} périodes d’autonomie : on ne peut pas en placer ${Math.round(total * 100) / 100}.`);
+    const msg = `L’UE ${o.ue_num} porte ${porte} périodes d’autonomie : on ne peut pas en placer ${Math.round(total * 100) / 100}.`;
+    if (!plafond) return `les attributions donnent ${Math.round(total * 100) / 100} périodes d’autonomie par étudiant pour ${porte} au dossier de l’UE ${o.ue_num} — reprises telles quelles, à vérifier.`;
+    const e = new Error(msg);
     e.statut = 409; throw e;
   }
+  return null;
 }
 
 function blocsFermes(annee, section) {

@@ -75,7 +75,7 @@ export default function MonHoraireSemaine({ onFermer, enLigne = false, onSeance 
         {jours.length ? `Semaine du ${jjmm(jours[0])} au ${jjmm(jours[6])}` : '…'}</span>
       <button type="button" className="bouton px-2" onClick={() => setDate(decaler(jours[0] || data?.aujourdhui, 7))} aria-label="Semaine suivante"><IconChevronRight size={16} /></button>
       {date && <button type="button" className="text-second text-iip-blue underline" onClick={() => setDate(null)}>cette semaine</button>}
-      <span className="ml-auto text-second text-slate-500">{seances.filter(s => !s.annule && !s.visite).length} séance(s){seances.some(s => s.visite && !s.annule) ? ` · ${seances.filter(s => s.visite && !s.annule).length} visite(s) de stage` : ''}</span>
+      <span className="ml-auto text-second text-slate-500">{seances.filter(s => !s.annule && !s.visite).length} séance(s){seances.some(s => s.visite && !s.copies && !s.annule) ? ` · ${seances.filter(s => s.visite && !s.copies && !s.annule).length} visite(s) de stage` : ''}{seances.some(s => s.copies) ? ` · ${seances.filter(s => s.copies).length} visite(s) des copies` : ''}</span>
     </div>
   );
 

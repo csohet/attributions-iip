@@ -81,12 +81,22 @@ export function examensEtDeliberations(profId, annee) {
         titre: `Délibération S${d.session} — UE ${d.ue_num} ${nom(d.ue_num)}${d.org ? ` (org. ${d.org})` : ''}`.trim(), lieu: null, uid: `deliberation-${d.id}` });
     }
   } catch { /* table absente */ }
+  // LA VISITE DES COPIES (3.5.867, Charles : « une vision planning ; que le prof voie son agenda ») : les plages de ses cours.
+  try {
+    for (const p of db.prepare(`SELECT p.*, (SELECT COUNT(*) FROM visite_reservation r WHERE r.plage_id = p.id AND r.annule_le IS NULL) n
+        FROM visite_plage p WHERE p.annee_scolaire = ? AND p.retire_le IS NULL`).all(annee)) {
+      if (!cours.has(String(p.cours_code))) continue;
+      out.push({ type: 'visite_copies', session: p.session, date: String(p.date).slice(0, 10), heure: p.debut, fin: p.fin, ue_num: Number(p.ue_num), cours_code: p.cours_code,
+        titre: `Visite des copies — ${p.cours_code} ${nomCours(p.cours_code)} · ${p.n} inscrit(s)`.trim(), lieu: p.lieu || null, uid: `visite-copies-${p.id}`, plage_id: p.id, inscrits: p.n });
+    }
+  } catch { /* table absente */ }
   return out.sort((a, b) => (a.date + (a.heure || '')).localeCompare(b.date + (b.heure || '')));
 }
 
 /** Pour l'agenda du téléphone : un examen ou une délibération avec heure dure 2 h (une durée par défaut lisible) ; sans heure, la journée. */
 export function evenementsDesDates(liste) {
   const plus2 = h => { const [a, b] = String(h).split(':').map(Number); const m = Math.min(23 * 60 + 59, a * 60 + (b || 0) + 120); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-  return liste.map(x => ({ uid: x.uid, date: x.date, heure_debut: x.heure ? String(x.heure).slice(0, 5) : null, heure_fin: x.heure ? plus2(String(x.heure).slice(0, 5)) : null,
-    titre: x.titre, local_texte: x.lieu || '', description: `${x.type === 'examen' ? 'Date d’examen' : 'Séance de délibération'} posée dans Lucie.` }));
+  return liste.map(x => ({ uid: x.uid, date: x.date, heure_debut: x.heure ? String(x.heure).slice(0, 5) : null,
+    heure_fin: x.fin ? String(x.fin).slice(0, 5) : x.heure ? plus2(String(x.heure).slice(0, 5)) : null,
+    titre: x.titre, local_texte: x.lieu || '', description: `${x.type === 'examen' ? 'Date d’examen' : x.type === 'visite_copies' ? 'Visite des copies' : 'Séance de délibération'} posée dans Lucie.` }));
 }

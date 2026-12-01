@@ -501,7 +501,7 @@ function MesDates({ moi }) {
   if (!d) return <ChargementLucie />;
   const auj = moi.aujourdhui;
   const l = (d.items || []).filter(x => (passees || (x.au || x.date) >= auj))
-    .filter(x => filtre === 'tout' || (filtre === 'miennes' ? ['examen', 'deliberation'].includes(x.type) : !['examen', 'deliberation'].includes(x.type)));
+    .filter(x => filtre === 'tout' || (filtre === 'miennes' ? ['examen', 'deliberation', 'visite_copies'].includes(x.type) : !['examen', 'deliberation', 'visite_copies'].includes(x.type)));
   const parMois = [];
   for (const x of l) { const k = x.date.slice(0, 7); let g = parMois.find(y => y.k === k); if (!g) parMois.push(g = { k, l: [] }); g.l.push(x); }
   const jourCourt = iso => { const [a, m, j] = iso.split('-').map(Number); return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][new Date(a, m - 1, j).getDay()]} ${j}`; };
@@ -546,6 +546,7 @@ const RANGEES_ECOLE = [
   ['Salons', m => m.genre === 'Salon, SIEP', 'var(--c-serie_3)', 'neutre'],
   ['Examens', m => m.type === 'examen' || m.genre === 'Examens', 'var(--c-attente)', 'surveiller'],
   ['Délibérations', m => m.type === 'deliberation' || m.genre === 'Délibérations', 'var(--c-principal)', 'disponible'],
+  ['Visites des copies', m => m.type === 'visite_copies', 'var(--c-accent)', 'disponible'],
   ['Cérémonies', m => m.genre === 'Remise des diplômes' || m.genre === 'Cérémonie', 'var(--c-epreuve, var(--c-serie_4))', 'neutre'],
   ['Formations, réunions', m => m.type === 'formation' || ['Journée de formation', 'Réunion', 'Conseil', 'Qualité', 'Échéance, document'].includes(m.genre), 'var(--c-reussi)', 'reussi'],
   ['Congés', m => ['conge', 'ferme', 'ferie'].includes(m.type), 'rgb(var(--gris-400))', 'indisponible'],

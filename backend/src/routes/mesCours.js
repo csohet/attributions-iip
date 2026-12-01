@@ -956,6 +956,19 @@ r.get('/semaine', authRequired, (req, res) => {
           sans_heure: !v.heure_debut, local: [v.lieu_nom, v.lieu_localite].filter(Boolean).join(', '), sous_groupe: null, annule: v.statut === 'annulee' });
       }
     } catch { /* table absente */ }
+    // LA VISITE DES COPIES (3.5.867) : ses plages, avec le nombre d'inscrits et leurs noms au survol.
+    try {
+      const anneeV = anneeDeTravail(req);
+      const mesCours = new Set(attributionsDe(profId, anneeV).map(a => String(a.code_cours || '')));
+      for (const p of db.prepare(`SELECT * FROM visite_plage WHERE annee_scolaire = ? AND retire_le IS NULL AND date BETWEEN ? AND ?`).all(anneeV, jours[0], jours[6])) {
+        if (!mesCours.has(String(p.cours_code))) continue;
+        const ins = db.prepare(`SELECT r.heure, e.nom, e.prenom FROM visite_reservation r JOIN etudiant e ON e.id = r.etudiant_id
+          WHERE r.plage_id = ? AND r.annule_le IS NULL ORDER BY r.heure`).all(p.id);
+        out.push({ id: `c${p.id}`, visite: true, copies: true, date: p.date, cours_code: p.cours_code, cours_nom: `Visite des copies — ${ins.length} inscrit(s)`,
+          ue_num: p.ue_num, matiere: ins.map(i => `${i.heure} ${String(i.nom || '').toUpperCase()} ${i.prenom || ''}`).join(' · '),
+          heure_debut: p.debut, heure_fin: p.fin, sans_heure: false, local: p.lieu || '', sous_groupe: null, annule: false });
+      }
+    } catch { /* table absente */ }
   }
   out.sort((x, y) => (x.date + x.heure_debut).localeCompare(y.date + y.heure_debut));
   res.json({ jours, aujourdhui, relie: !!profId, seances: out });
