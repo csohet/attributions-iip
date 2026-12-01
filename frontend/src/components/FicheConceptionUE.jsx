@@ -35,9 +35,31 @@ export const autonomieMarquee = c => c.activites.filter(a => a.autonomie).reduce
 export const autonomieDe = c => Math.max(autonomieMarquee(c), Number(c.autonomie_placee) || 0);
 
 /** Le badge de l'autonomie : vert = tout est placé, orange = il en reste, brique = plus que l'UE n'en porte (refusé à l'écriture). */
-export function BadgeAutonomie({ placee, porte }) {
-  const etat = placee > porte + 0.01 ? 'corriger' : placee + 0.01 < porte ? 'surveiller' : 'reussi';
+/* LA RÈGLE DES ATTRIBUTIONS (3.5.849, Charles : « dans les attributions de la 333 tu dis que tout est bon, mais dans préparer
+   l'année tu notes 20 sur 34 » ; tranché : les deux lectures, la règle des attributions fait foi). Recopie d'`analyseAutonomieUE`
+   (routes/attributions.js, 3.5.680) : l'autonomie des PROFESSEURS (tous groupes) doit tenir entre l'autonomie du dossier × le
+   multiple que tous les cours atteignent et × le multiple du cours le plus dédoublé. Par étudiant, on la montre à côté. */
+const totalProf = (c, auto) => c.activites.filter(a => !!a.autonomie === auto && (auto || (a.vu_etudiant !== false && a.nature !== 'seconde_session')))
+  .reduce((t, a) => t + (Number(a.periodes_groupe) || 0) * Math.max(1, Number(a.groupes) || 1), 0);
+export function regleAutonomie(cours, porte) {
+  const mults = cours.filter(c => Number(c.dp) > 0).map(c => {
+    const ratio = totalProf(c, false) / Number(c.dp);
+    return Math.abs(ratio - Math.round(ratio)) < 0.01 && Math.round(ratio) >= 1 ? Math.round(ratio) : Math.max(1, Math.floor(ratio));
+  });
+  const mMin = Math.max(1, mults.length ? Math.min(...mults) : 1), mMax = Math.max(mMin, mults.length ? Math.max(...mults) : 1);
+  const prof = cours.reduce((t, c) => t + totalProf(c, true), 0);
+  const min = (porte || 0) * mMin, max = (porte || 0) * mMax;
+  return { prof, min, max, ok: prof >= min - 0.5 && prof <= max + 0.5, sous: prof < min - 0.5, trop: prof > max + 0.5 };
+}
+export function BadgeAutonomie({ placee, porte, regle = null }) {
   if (!porte && !placee) return <span className="pastille-etat" data-etat="neutre">pas d’autonomie</span>;
+  if (regle && regle.prof > 0) {
+    const etat = regle.trop ? 'corriger' : regle.sous ? 'surveiller' : 'reussi';
+    return <span className="pastille-etat whitespace-nowrap" data-etat={etat}
+      title={`Professeurs, tous groupes : ${nf(regle.prof)} p. — la règle des attributions demande entre ${nf(regle.min)} et ${nf(regle.max)} (autonomie du dossier × le multiple que tous les cours atteignent, × celui du cours le plus dédoublé). Un étudiant, qui n’est que dans un groupe par cours, en vit ${nf(placee)} sur les ${nf(porte)} du dossier.`}>
+      autonomie {nf(regle.prof)} ({nf(regle.min)}{regle.max > regle.min ? `–${nf(regle.max)}` : ''}) · étudiant {nf(placee)} / {nf(porte)}</span>;
+  }
+  const etat = placee > porte + 0.01 ? 'corriger' : placee + 0.01 < porte ? 'surveiller' : 'reussi';
   return <span className="pastille-etat whitespace-nowrap" data-etat={etat}
     title={etat === 'surveiller' ? `${nf(porte - placee)} p. à placer, par une activité` : etat === 'corriger' ? 'Plus que l’UE n’en porte : refusé' : 'Toute l’autonomie est placée'}>
     autonomie {nf(placee)} / {nf(porte)} p.</span>;
@@ -157,7 +179,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
       {ONGLETS.map(([k, l]) => (
         <button key={k} type="button" onClick={() => { setVue(k); if (k !== 'verre') charger(); }}
           className={vue === k ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
-      {d && <span className="ml-auto pb-1"><BadgeAutonomie placee={autoPlacee} porte={d.autonomie_ue} /></span>}
+      {d && <span className="ml-auto pb-1"><BadgeAutonomie placee={autoPlacee} porte={d.autonomie_ue} regle={regleAutonomie(cours, d.autonomie_ue)} /></span>}
     </div>);
 
   const STATUT_DUE = { validee: ['reussi', 'DUE validée'], soumise: ['disponible', 'DUE soumise'], redaction: ['surveiller', 'DUE en rédaction'], absente: ['corriger', 'DUE à faire'] };
