@@ -56,6 +56,31 @@ export function suitesDe(etudId, ueNum, annee) {
     .map(x => ({ ue_num: x.ue_num, annee: x.annee_scolaire, ue_nom: nomUE(x.ue_num, x.annee_scolaire) }));
 }
 
+/* UN REFUS CORRIGÉ EN RÉUSSITE N'A PLUS D'OBJET (3.5.869, Anne Warnimont, UE 333 : trois étudiantes « non admises » alors
+   qu'elles ont réussi — refusées en 2e session le 3 novembre, déclarées réussies le 12, leur dossier de refus était resté ouvert
+   et « tous les SLE » l'a traité). Un dossier à traiter ou « non admis » dont l'unité est désormais réussie passe « sans objet » ;
+   ses marques « inscrit, non admis » sont retirées, avec la raison. Un dossier « traité » (unités retirées du PAE) ne se défait
+   pas seul : il se signale (`reussie_depuis` dans la liste). Lu à chaque lecture de la liste, avant tout geste. */
+export function caduquerRefus(par = 'Lucie') {
+  migrerRefusSeconde();
+  const motif = 'L’unité a été réussie après le refus (décision corrigée) : le dossier est sans objet.';
+  const l = db.prepare(`SELECT r.id, r.etudiant_id, r.annee_scolaire, r.statut FROM refus_seconde r
+    JOIN etudiant_inscription i ON i.etudiant_id = r.etudiant_id AND i.ue_num = r.ue_num AND i.annee_scolaire = r.annee_scolaire
+    WHERE r.statut IN ('a_traiter', 'non_admis') AND i.resultat = 'reussi'`).all();
+  if (!l.length) return 0;
+  db.transaction(() => {
+    for (const r of l) {
+      try {
+        db.prepare(`UPDATE inscription_non_admise SET retire_le = datetime('now'), retire_par = ?, retire_motif = ?
+          WHERE refus_id = ? AND retire_le IS NULL`).run(par, motif, r.id);
+      } catch { /* table absente */ }
+      db.prepare(`UPDATE refus_seconde SET statut = 'sans_objet', traite_le = datetime('now'), traite_par = ?, motif_sans_suite = ?
+        WHERE id = ?`).run(par, motif, r.id);
+    }
+  })();
+  return l.length;
+}
+
 /** À la clôture d'une séance de seconde session. Rend le nombre d'étudiants signalés. */
 export function signalerRefus(ueNum, annee, org = 0, par = 'Lucie') {
   migrerRefusSeconde();
@@ -138,6 +163,7 @@ const ligne = id => db.prepare('SELECT * FROM refus_seconde WHERE id = ?').get(N
 /** Ce qui sera fait, sans rien écrire. `ues` : les unités à retirer (par défaut, toutes les suites encore au programme). */
 export function apercu(id, ues = null) {
   migrerRefusSeconde();
+  caduquerRefus();
   const r = ligne(id);
   if (!r) return { code: 404, erreur: 'Dossier introuvable.' };
   const e = db.prepare('SELECT id, nom, prenom, email_ecole, email_perso FROM etudiant WHERE id = ?').get(r.etudiant_id);
@@ -208,6 +234,7 @@ export function garderNonAdmis(id, nomAuteur, ues = null, motif) {
    pour chacun, toutes ses unités dépendantes, au nom de qui clique. */
 export function sleNonAdmis(nomAuteur, motif, simulation = true) {
   migrerRefusSeconde();
+  caduquerRefus();
   const l = db.prepare(`SELECT r.id, e.nom, e.prenom, r.ue_num FROM refus_seconde r JOIN etudiant e ON e.id = r.etudiant_id
     WHERE r.statut = 'a_traiter' AND COALESCE(e.sejour_limite_etudes, 0) = 1 ORDER BY e.nom, e.prenom`).all()
     .map(x => ({ ...x, suites: suitesDe(db.prepare('SELECT etudiant_id FROM refus_seconde WHERE id = ?').get(x.id).etudiant_id, x.ue_num,
@@ -231,7 +258,10 @@ export function sansSuite(id, nomAuteur, motif) {
 /** La liste : à traiter d'abord. `sections` : null = toutes (périmètre de la coordination sinon). */
 export function liste(sections = null) {
   migrerRefusSeconde();
-  return db.prepare(`SELECT r.*, e.nom, e.prenom FROM refus_seconde r JOIN etudiant e ON e.id = r.etudiant_id
+  caduquerRefus();
+  return db.prepare(`SELECT r.*, e.nom, e.prenom, (SELECT 1 FROM etudiant_inscription i WHERE i.etudiant_id = r.etudiant_id
+      AND i.ue_num = r.ue_num AND i.annee_scolaire = r.annee_scolaire AND i.resultat = 'reussi') AS reussie_depuis
+    FROM refus_seconde r JOIN etudiant e ON e.id = r.etudiant_id
     ORDER BY (r.statut = 'a_traiter') DESC, r.cree_le DESC LIMIT 300`).all()
     .map(r => ({ ...r, suites: JSON.parse(r.suites || '[]'), retirees: JSON.parse(r.retirees || 'null'), conservees: JSON.parse(r.conservees || 'null'), section: sectionPropre(r.etudiant_id),
       ue_nom: nomUE(r.ue_num, r.annee_scolaire) }))

@@ -822,12 +822,15 @@ export function finDeLUE(etudId, ueNum, annee) {
       ORDER BY (num_organisation = ?) DESC, date_fin DESC LIMIT 1`).get(Number(ueNum), annee, org)?.date_fin || null;
   } catch { return null; }
 }
+/* LA PREMIÈRE SESSION RÉUSSIE FAIT FOI (3.5.869, Anne Warnimont : « réussi à l'issue de la seconde session alors qu'elle a réussi en
+   première ») : une décision « réussi » de seconde session posée pour un étudiant déjà réussi en première (lot de plein droit, années
+   reprises) ne fait pas de lui un réussi de seconde session. */
 function sessionDeReussite(etudId, ueNum, annee) {
   try {
     const l = db.prepare(`
       SELECT session FROM deliberation_resultat
       WHERE etudiant_id = ? AND annee_scolaire = ? AND ue_num = ? AND resultat = 'reussi'
-      ORDER BY session DESC LIMIT 1`).get(Number(etudId), annee, Number(ueNum));
+      ORDER BY session ASC LIMIT 1`).get(Number(etudId), annee, Number(ueNum));
     return l ? l.session : null;
   } catch { return null; }
 }

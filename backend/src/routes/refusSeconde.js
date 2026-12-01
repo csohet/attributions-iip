@@ -1,9 +1,11 @@
 /** Les refus en seconde session et le PAE (3.5.029) : la liste, l'aperçu, « Retirer et prévenir », « Sans suite ». */
 import { Router } from 'express';
 import { authRequired, getUserSections } from '../middleware/auth.js';
-import { liste, apercu, traiter, sansSuite, garderNonAdmis, sleNonAdmis, remboursementsAFaire } from '../lib/refusSeconde.js';
+import { caduquerRefus, liste, apercu, traiter, sansSuite, garderNonAdmis, sleNonAdmis, remboursementsAFaire } from '../lib/refusSeconde.js';
 
 const r = Router();
+// Au démarrage : les refus corrigés depuis en réussite sortent (3.5.869).
+setTimeout(() => { try { const n = caduquerRefus(); if (n) console.log(`[refus2] ${n} dossier(s) sans objet`); } catch (e) { console.error('[refus2]', e.message); } }, 5000);
 const AGIT = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'];
 const LIT = [...AGIT, 'coordination'];
 const lit = (req, res, next) => (LIT.includes(req.user?.role) ? next() : res.status(403).json({ error: 'Réservé au secrétariat, à la coordination et à la direction.' }));
