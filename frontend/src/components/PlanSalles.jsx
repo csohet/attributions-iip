@@ -23,18 +23,19 @@ export function etatLocal(o, c, p) {
 }
 export const couleur = k => COUL[k];
 
-/** Les bâtiments : P1…P7 et R1…R4 sont des niveaux ; le reste (Nile, labos A et B) est posé à part. */
+/** Les bâtiments : P1…P7 et R1…R4 sont des niveaux, le Nile est au P2 ; le reste (labos A et B) est posé à part. */
 export function batiments(D) {
   const b = { P: {}, R: {}, autres: {} };
   D.salles.forEach(([s, c], i) => {
-    const m = /^([PR])(\d)\s/.exec(s);
+    // Le Nile n'a pas de code d'étage dans Hyperplanning : il est au niveau 2 du bâtiment P (Charles, 1er décembre 2026).
+    const m = /^([PR])(\d)\s/.exec(s) || (/^Nile/.test(s) ? [null, 'P', '2'] : null);
     (b[m ? m[1] : 'autres'][m ? +m[2] : 0] ??= []).push({ s, c, i });
   });
   Object.values(b).forEach(n => Object.values(n).forEach(l => l.sort((x, y) => (x.c ?? 0) - (y.c ?? 0) || x.s.localeCompare(y.s))));
   return b;
 }
 const NOM_BAT = { P: 'Bâtiment P', R: 'Bâtiment R', autres: 'Hors P et R' };
-const court = s => s.replace(/^[PR]\d\s+/, '').replace(/\s+(Aud\.|Cl\.).*$/, '').replace(/\s*\(.*\)$/, '').replace(/^(\d+[a-z]?)\s+.*$/, '$1');
+const court = s => /^Nile/.test(s) ? 'Nile' : s.replace(/^[PR]\d\s+/, '').replace(/\s+(Aud\.|Cl\.).*$/, '').replace(/\s*\(.*\)$/, '').replace(/^(\d+[a-z]?)\s+.*$/, '$1');
 const bulle = (r, o, p) => `${r.s}${r.c ? ` · ${r.c} places` : ''}\n${o ? `${o.nom} (${o.form})${o.eff != null ? ` · ${Math.round(o.eff * p)} étudiants` : ''}` : 'libre'}`;
 const HACHURE = 'repeating-linear-gradient(45deg, rgba(255,255,255,.28) 0 4px, transparent 4px 8px)';
 
