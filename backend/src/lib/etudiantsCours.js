@@ -85,7 +85,29 @@ export function etudiantsDuCours(profId, coursCode, annee) {
       }
     }
   }
-  const etudiants = [...parId.values()].sort((x, y) =>
-    `${x.nom} ${x.prenom}`.localeCompare(`${y.nom} ${y.prenom}`, 'fr'));
-  return { miennes, ueNum, etudiants, repartition };
+  const premiere = miennes.find(a => a.section)?.section || null;
+  const { etudiants, parSection } = rangerParSection([...parId.values()], ueNum, annee, premiere);
+  return { miennes, ueNum, etudiants, repartition, parSection };
+}
+
+/* LE TRONC COMMUN, EN DEUX PARTIES (3.5.858, Charles : « vérifie que ses listes séparent bien opto et ortho » ; « intègre bien la
+   notion d'opto, d'ortho et de tronc commun » ; tranché : une liste, deux parties). Une UE partagée entre sections (ue_section, ou
+   ue_tc) range ses étudiants par SECTION de l'étudiant — `premiere` (celle de l'attribution) d'abord, « Sans section » en dernier —,
+   puis par nom ; chacun porte `section_partie`. Listes, grille de présence et carnet suivent cet ordre. Hors tronc commun : par nom. */
+export function estTroncCommun(ueNum, annee) {
+  try {
+    return !!db.prepare('SELECT 1 FROM ue_section WHERE annee_scolaire = ? AND ue_num = ? LIMIT 1').get(annee, ueNum)
+      || !!db.prepare("SELECT 1 FROM ue WHERE ue_num = ? AND annee_scolaire = ? AND ue_tc = 'x' LIMIT 1").get(ueNum, annee);
+  } catch { return false; }
+}
+export function rangerParSection(liste, ueNum, annee, premiere = null) {
+  const parSection = estTroncCommun(ueNum, annee);
+  const sec = db.prepare('SELECT section_rattachement s FROM etudiant WHERE id = ?');
+  if (parSection) for (const e of liste) e.section_partie = (() => { try { return sec.get(e.id)?.s || ''; } catch { return ''; } })() || 'Sans section';
+  const tete = premiere || (() => { try { return db.prepare('SELECT section FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(ueNum, annee)?.section || null; } catch { return null; } })();
+  const rang = x => (x === tete ? 0 : x === 'Sans section' ? 2 : 1);
+  const etudiants = liste.sort((x, y) => (parSection ? rang(x.section_partie) - rang(y.section_partie)
+      || String(x.section_partie).localeCompare(String(y.section_partie), 'fr') : 0)
+    || `${x.nom} ${x.prenom}`.localeCompare(`${y.nom} ${y.prenom}`, 'fr'));
+  return { etudiants, parSection };
 }

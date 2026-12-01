@@ -3129,6 +3129,7 @@ app.use('/api/photos', express.json({ limit: '8mb' }));   // la photo d'identit�
 app.use('/api/reunions/importer', express.json({ limit: '30mb' }));   // compte rendu à importer (3.5.379)   // horaire d'examens à comparer (3.5.361)
 app.use('/api/nominations/import', express.json({ limit: '20mb' }));   // Word des définitifs (3.5.567)
 app.use('/api/communication', express.json({ limit: '30mb' }));
+app.use('/api/dossier-etudiant', express.json({ limit: '30mb' }));   // décisions de la FWB en data URL (3.5.857)
 app.use('/api/suggestions', express.json({ limit: '25mb' }));   // captures jointes aux idées : 3 × 5 Mo en base64 (3.5.668)
 app.use('/api/messages-etudiants', express.json({ limit: '30mb' }));   // documents joints aux messages des étudiants (3.5.607)   // pièces jointes des messages (3.5.131)
 app.use('/api/mes-frais', express.json({ limit: '16mb' }));        // justificatifs de Mes frais (3.5.197)
@@ -3423,6 +3424,8 @@ app.use('/api/contrats',    garderModule('contrats'), contratsRoutes);
 // Les dossiers de recours et de discipline (RDE 2026-2027) — avant /api/procedures :
 // les routes spécifiques passent devant les génériques.
 app.use('/api/procedures/dossiers', garderModule('procedures'), dossiersRoutes);
+// Les procédures et les décisions de la FWB dans le dossier de l'étudiant (3.5.857) — la route juge les rôles.
+app.use('/api/dossier-etudiant', (await import('./routes/dossierEtudiant.js')).default);
 app.use('/api/procedures',    garderModule('procedures'), proceduresRoutes);
 app.use('/api/disciplinaire', garderModule('disciplinaire'), disciplinaireRoutes);
 app.use('/api/planification', garderModule('planification'), planificationRoutes);
