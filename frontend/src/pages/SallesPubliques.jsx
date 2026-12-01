@@ -41,18 +41,44 @@ export default function SallesPubliques() {
   const { jeton } = useParams();
   const [d, setD] = useState(null);
   const [erreur, setErreur] = useState(null);
+  // LE CODE D'ACCÈS (3.5.896) : demandé quand le lien en porte un ; gardé pour la session de l'onglet.
+  const cle = `salles.code.${jeton}`;
+  const [demandeCode, setDemandeCode] = useState(null);   // null, ou { message }
+  const [code, setCode] = useState('');
+  const charger = c => {
+    setErreur(null);
+    fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}`, { headers: c ? { 'X-Code-Acces': c } : {} })
+      .then(async r => {
+        const j = await r.json().catch(() => ({}));
+        if (j.code_requis) { try { sessionStorage.removeItem(cle); } catch { /* sans stockage */ } setDemandeCode({ message: c ? j.error : null }); return; }
+        if (!r.ok) throw new Error(j.error || 'Ce lien ne s’ouvre pas.');
+        if (c) { try { sessionStorage.setItem(cle, c); } catch { /* sans stockage */ } }
+        setDemandeCode(null); setD(j);
+      })
+      .catch(e => setErreur(e.message));
+  };
   useEffect(() => {
     document.title = 'Les salles du campus Erasme';
-    fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}`)
-      .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Ce lien ne s’ouvre pas.'); setD(j); })
-      .catch(e => setErreur(e.message));
-  }, [jeton]);
+    let c = ''; try { c = sessionStorage.getItem(cle) || ''; } catch { /* sans stockage */ }
+    charger(c);
+  }, [jeton]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="min-h-screen campus-police" style={THEME}>
       <Tete nom={d?.nom} />
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-5">
         {erreur && <div className="carte px-4 py-4 text-sm">{erreur}</div>}
-        {!erreur && !d && <div className="text-second text-slate-500">Chargement…</div>}
+        {demandeCode && (
+          <form className="campus" onSubmit={e => { e.preventDefault(); charger(code); }}>
+            <div className="campus-angle max-w-md p-6 space-y-3" style={{ background: '#fff' }}>
+              <div className="campus-etq">Accès réservé</div>
+              <p className="text-sm text-slate-600">Ce lien est protégé par un code. Il vous a été communiqué avec le lien.</p>
+              <label className="block text-sm" htmlFor="salles-code">Code d’accès
+                <input id="salles-code" autoFocus autoComplete="off" className="mt-1 block w-full border border-slate-300 px-3 py-2" value={code} onChange={e => setCode(e.target.value)} /></label>
+              {demandeCode.message && <p className="text-sm" style={{ color: C.rouge }}>{demandeCode.message}</p>}
+              <button type="submit" className="bouton bouton-fort" disabled={!code.trim()}>Ouvrir</button>
+            </div>
+          </form>)}
+        {!erreur && !d && !demandeCode && <div className="text-second text-slate-500">Chargement…</div>}
         {d && (<>
           <div className="space-y-1">
             <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>Les salles du campus : qui occupe quoi, et comment mieux répartir</h1>

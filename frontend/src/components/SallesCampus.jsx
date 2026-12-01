@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
 import { EnteteCarte, Encadre } from './ui.jsx';
-import { demander } from '../lib/dialogue.jsx';
+import { demander, saisir } from '../lib/dialogue.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 
 const api = (url, o = {}) => fetch(`/api/simulateur-salles${url}`, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
@@ -27,6 +27,7 @@ function Resume({ r }) {
 export default function SallesCampus() {
   const [liste, setListe] = useState(null);
   const [erreur, setErreur] = useState(null);
+  const [avis, setAvis] = useState(null);
   const [nom, setNom] = useState('');
   const [fExport, setFExport] = useState(null), [fHelb, setFHelb] = useState(null);
   const [envoi, setEnvoi] = useState(false);
@@ -38,18 +39,29 @@ export default function SallesCampus() {
   useEffect(() => { charger().then(l => { if (l?.length) ouvrir(l[0].id); }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const importer = async e => {
-    e.preventDefault(); setErreur(null); setEnvoi(true);
+    e.preventDefault(); setErreur(null); setAvis(null); setEnvoi(true);
     try {
       const corps = { nom, export: await enBase64(fExport), helb: fHelb ? await enBase64(fHelb) : null };
       const r = await api('/import', { method: 'POST', body: JSON.stringify(corps) });
       setNom(''); setFExport(null); setFHelb(null); e.target.reset();
+      if (r.avertissement) setAvis(r.avertissement);
       await charger(); ouvrir(r.id);
+    } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
+  };
+  const deposerHelb = async (s, f) => {
+    if (!f) return; setErreur(null); setAvis(null); setEnvoi(true);
+    try {
+      await api(`/${s.id}/helb`, { method: 'PUT', body: JSON.stringify({ helb: await enBase64(f) }) });
+      await charger(); if (ouverte?.id === s.id) ouvrir(s.id);
     } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
   };
   const ouvrir = id => api(`/${id}`).then(d => setOuverte({ id, ...d })).catch(e => setErreur(e.message));
   const creerLien = async s => {
     if (s.lien && !(await demander(`Créer un nouveau lien pour « ${s.nom} » ? L’ancien cessera de fonctionner pour tous ceux qui l’ont reçu.`))) return;
-    api(`/${s.id}/lien`, { method: 'POST' }).then(r => { setLien({ id: s.id, url: r.url }); charger(); }).catch(e => setErreur(e.message));
+    // LE CODE D'ACCÈS (3.5.896) : facultatif ; laissé vide, le lien seul suffit.
+    const code = await saisir({ message: 'Code d’accès à demander en plus du lien (au moins 4 caractères ; vide = pas de code). Par exemple une date que vos collègues connaissent.', indice: 'par exemple 01/09/1995' });
+    if (code === null) return;
+    api(`/${s.id}/lien`, { method: 'POST', body: JSON.stringify({ code }) }).then(r => { setLien({ id: s.id, url: r.url, code: r.code ? code : '' }); charger(); }).catch(e => setErreur(e.message));
   };
   const couperLien = async s => {
     if (!(await demander(`Couper le lien de « ${s.nom} » ? Personne ne pourra plus ouvrir la simulation par ce lien.`))) return;
@@ -69,6 +81,7 @@ export default function SallesCampus() {
           et propose une meilleure répartition. Les collègues de la HELB l’ouvrent par un lien secret, sans compte. Rien n’est écrit dans Hyperplanning.</p>
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+      {avis && <Encadre etat="surveiller">{avis}</Encadre>}
 
       <details className="carte" open={liste != null && !liste.length}>
         <summary className="px-4 py-3 cursor-pointer text-sm font-semibold" style={{ color: 'var(--c-principal)' }}>
@@ -104,8 +117,10 @@ export default function SallesCampus() {
                 <button type="button" className="bouton bouton-fort" onClick={() => ouvrir(s.id)}>Ouvrir</button>
                 <button type="button" className="bouton" onClick={() => creerLien(s)}>{s.lien ? 'Nouveau lien pour la HELB' : 'Créer un lien pour la HELB'}</button>
                 {s.lien && <button type="button" className="bouton" onClick={() => couperLien(s)}>Couper le lien</button>}
+                {s.garde ? <label className="bouton cursor-pointer">{s.resume?.helb ? 'Remplacer le fichier de la HELB' : 'Déposer le fichier de la HELB'}
+                  <input type="file" accept=".xlsx" className="hidden" disabled={envoi} onChange={e => { deposerHelb(s, e.target.files?.[0]); e.target.value = ''; }} /></label> : null}
                 <button type="button" className="bouton bouton-detruire" onClick={() => retirer(s)}>Retirer</button>
-                {s.lien && <span className="text-second text-slate-500">Lien actif depuis le {fr(s.lien.cree_le)} · ouvert {s.lien.acces} fois{s.lien.dernier_acces ? `, la dernière le ${fr(s.lien.dernier_acces)}` : ''}</span>}
+                {s.lien && <span className="text-second text-slate-500">Lien actif{s.lien.code ? ', protégé par un code,' : ''} depuis le {fr(s.lien.cree_le)} · ouvert {s.lien.acces} fois{s.lien.dernier_acces ? `, la dernière le ${fr(s.lien.dernier_acces)}` : ''}</span>}
               </div>
               {lien?.id === s.id && (
                 <Encadre etat="disponible" titre="Le lien à envoyer">
@@ -113,6 +128,7 @@ export default function SallesCampus() {
                     <input readOnly className="controle flex-1 min-w-0" value={lien.url} onFocus={e => e.target.select()} aria-label="Lien secret" />
                     <button type="button" className="bouton" onClick={() => copier(lien.url)}>Copier</button>
                   </div>
+                  {lien.code && <p className="mt-1">Code d’accès : <b>{lien.code}</b> — à donner à part, par exemple de vive voix ou dans un autre message.</p>}
                   <p className="mt-1">Il ne s’affiche qu’une fois. Quiconque a ce lien voit la simulation (cours, salles, effectifs ; aucune donnée personnelle). « Nouveau lien » ou « Couper le lien » l’arrête.</p>
                 </Encadre>)}
             </div>))}
