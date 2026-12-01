@@ -3426,6 +3426,8 @@ app.use('/api/contrats',    garderModule('contrats'), contratsRoutes);
 app.use('/api/procedures/dossiers', garderModule('procedures'), dossiersRoutes);
 // Les procédures et les décisions de la FWB dans le dossier de l'étudiant (3.5.857) — la route juge les rôles.
 app.use('/api/dossier-etudiant', (await import('./routes/dossierEtudiant.js')).default);
+// La visite des copies sur créneaux (3.5.861) — la route juge l'accès au cours.
+app.use('/api/visites-copies', (await import('./routes/visitesCopies.js')).default);
 app.use('/api/procedures',    garderModule('procedures'), proceduresRoutes);
 app.use('/api/disciplinaire', garderModule('disciplinaire'), disciplinaireRoutes);
 app.use('/api/planification', garderModule('planification'), planificationRoutes);

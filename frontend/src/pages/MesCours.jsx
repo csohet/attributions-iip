@@ -2,6 +2,7 @@ import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { useEcrireEtudiants } from '../lib/ecrireEtudiants.js';
 import { useDroits } from '../lib/droits.js';
 import MotivationsCours from '../components/MotivationsCours.jsx';
+import VisitesCopies from '../components/VisitesCopies.jsx';
 import FicheCours from '../components/FicheCours.jsx';
 import { ouvrirApercu } from '../lib/apercu.js';
 import { IconChalkboard, IconSchool, IconUserOff, IconBriefcase, IconSend } from '@tabler/icons-react';
@@ -426,7 +427,7 @@ export default function MesCours({ espace = null }) {
                 attestations du congé-éducation payé. */}
             <div className={`${vueEspace === 'presences' ? 'hidden' : 'flex'} items-center gap-1 border-b border-slate-200`}>
               {/* LES PRÉSENCES EN SERVICE (28 octobre 2026) — bloquées depuis le 11 octobre. */}
-              {[['fiche', 'Le cours'], ['notes', 'Notes'], ['motivations', 'Motivations'], ['carnet', 'Carnet'], ['supports', 'Supports'], ['presences', 'Présences'], ['indicateurs', 'Indicateurs']]
+              {[['fiche', 'Le cours'], ['notes', 'Notes'], ['motivations', 'Motivations'], ['visite', 'Visite des copies'], ['carnet', 'Carnet'], ['supports', 'Supports'], ['presences', 'Présences'], ['indicateurs', 'Indicateurs']]
                 .filter(([k]) => !espace || (vueEspace === 'presences' ? k === 'presences' : k !== 'presences')).map(([k, l]) => (
                 <button key={k} type="button" onClick={() => setFace(k)}
                   className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>
@@ -507,6 +508,7 @@ export default function MesCours({ espace = null }) {
             {face === 'fiche' && <FicheCours key={ouvert} coursCode={ouvert} annee={annee} sansEntete={!!espace} />}
             {/* LES MOTIVATIONS APRÈS LA DÉLIBÉRATION (3.5.313) : voir, et écrire celles qui manquent. */}
             {face === 'motivations' && <MotivationsCours key={ouvert} coursCode={ouvert} annee={annee} />}
+            {face === 'visite' && <VisitesCopies key={ouvert} coursCode={ouvert} annee={annee} />}
             {face === 'supports' && <SupportsCours key={ouvert} coursCode={ouvert} annee={annee} />}
             {face === 'presences' && <PresencesCours key={`${ouvert}|${seanceChoisie || ''}`} coursCode={ouvert} annee={annee} seanceInitiale={seanceChoisie} />}
             {/* LES INDICATEURS DU COURS (8 octobre 2026) : sur les étudiants affichés
