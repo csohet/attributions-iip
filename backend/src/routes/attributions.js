@@ -147,7 +147,10 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
     const autEtu = Math.round(coursDetail.reduce((t, c) => t + (c.etudiant_aut || 0), 0) * 100) / 100;
     const coursCourts = coursDetail.filter(c => c.dp > 0 && (c.per > 0 || c.etudiant_per > 0) && !c.etudiant_ok);
     return { min, max, dossier, autonomie: autEtu, cours_courts: coursCourts.map(c => ({ code: c.code_cours, recu: c.etudiant_per, dp: c.dp })),
-      ok: !actifs.length || (min >= dossier - 0.01 && !coursCourts.length) };
+      // CE QUI EST OBLIGATOIRE, CE SONT LES COURS (3.5.900, Charles : « l'étudiant doit avoir ce qui est dans cours ; le reste peut
+      // servir à de la remédiation, concerner certains étudiants ») : chaque cours, ses périodes du dossier ; l'autonomie n'entre
+      // pas dans ce contrôle — elle a sa propre règle (plancher, plafond).
+      ok: !actifs.length || !coursCourts.length };
   })();
 
   /* LA RÈGLE DE CHARLES (3.5.680, 24 novembre 2026 : « autant de fois qu'il y a de multiples de TOUS les cours, avec au
@@ -196,8 +199,7 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
     message = etudiantUE.cours_courts.length
       ? `En réalité, un étudiant ne reçoit que ${etudiantUE.cours_courts.map(c => `${c.recu} p. de cours en ${c.code} (dossier ${c.dp})`).join(', ')} : `
         + `chaque cours doit recevoir ses périodes du dossier.`
-      : `En réalité, un étudiant reçoit ${etudiantUE.min} p. pour l'UE (cours + ${etudiantUE.autonomie} d'autonomie), `
-        + `sur les ${etudiantUE.dossier} du dossier (${r2(etudiantUE.dossier - ueAut)} de cours + ${ueAut} d'autonomie) : il manque ${r2(etudiantUE.dossier - etudiantUE.min)} p.`;
+      : `Un étudiant ne reçoit pas les périodes de cours du dossier.`;
   } else if (!tousMultiples) {
     etat = 'cours';
     message = `Certains cours ne sont pas un multiple de leur DP — corrigez-les d'abord (voir les ✗).`;

@@ -39,10 +39,14 @@ export const recuDossier = c => c.activites.filter(a => a.vu_etudiant !== false 
 export const autonomieMarquee = c => c.activites.filter(a => a.autonomie).reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
 /* L'UE ENTIÈRE FAIT FOI (3.5.855, Charles : « cours 1 : 20, cours 2 : 60, autonomie 20 : l'étudiant doit, pour l'UE, avoir 100
    périodes — même si c'est déclaré autrement »). Ce que reçoit un étudiant, cours et autonomie compris, face au dossier entier. */
-export function bilanUE(cours, autonomieUE) {
-  const recu = Math.round(cours.reduce((t, c) => t + recuDossier(c), 0) * 100) / 100;
-  const dossier = Math.round((cours.reduce((t, c) => t + (Number(c.dp) || 0), 0) + (Number(autonomieUE) || 0)) * 100) / 100;
-  return { recu, dossier, ok: recu + 0.01 >= dossier };
+/* CE QUI EST OBLIGATOIRE, CE SONT LES COURS (3.5.900, Charles : « l'étudiant doit avoir ce qui est dans cours ; le reste peut servir à
+   la remédiation, concerner certains étudiants ») : chaque cours reçoit ses périodes du dossier ; l'autonomie n'entre pas ici. */
+export function bilanUE(cours) {
+  const coursDe = c => recuDossier(c) - autonomieDe(c);
+  const recu = Math.round(cours.reduce((t, c) => t + coursDe(c), 0) * 100) / 100;
+  const dossier = Math.round(cours.reduce((t, c) => t + (Number(c.dp) || 0), 0) * 100) / 100;
+  const courts = cours.filter(c => Number(c.dp) > 0 && coursDe(c) + 0.01 < Number(c.dp));
+  return { recu, dossier, courts: courts.map(c => c.cours_code), ok: !courts.length };
 }
 export const autonomieDe = c => Math.max(autonomieMarquee(c), Number(c.autonomie_placee) || 0);
 
@@ -275,7 +279,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
               /* LE COURS ET L'AUTONOMIE SE LISENT CHACUN CONTRE LE DOSSIER (3.5.874, Charles : « il faut voir que le cours est ok et
                  l'autonomie ok : 24/24 + 5/… ») : les périodes du cours (hors autonomie) contre celles du dossier ; l'autonomie contre
                  celle de l'UE (celle du cours seul quand l'UE n'a qu'un cours, sinon celle de toute l'UE entre parenthèses). */
-              const r = recuDossier(c) - autonomieDe(c), okCours = !c.dp || r + 0.01 >= c.dp, ok = okCours || bilan.ok;
+              const r = recuDossier(c) - autonomieDe(c), okCours = !c.dp || r + 0.01 >= c.dp, ok = okCours;
               const autUE = Number(d.autonomie_ue) || 0, autC = autonomieDe(c), autTout = cours.reduce((t, x) => t + autonomieDe(x), 0);
               const okAut = autTout + 0.01 >= autUE;
               return (
@@ -284,7 +288,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                     <b>{c.cours_code} {c.nom}</b>
                     <span className="text-second text-slate-400">{c.dp} p. du dossier{c.ct_pp ? ` · ${c.ct_pp}` : ''}{c.stage ? ' · stage' : ''}</span>
                     <span className="text-second" style={{ color: okCours ? 'var(--c-reussi)' : ok ? 'rgb(var(--gris-500))' : 'var(--c-refuse)' }}
-                      title={`Périodes du cours, hors autonomie, contre celles du dossier. L’UE entière fait foi : ${nf(bilan.recu)} sur ${nf(bilan.dossier)} p. (cours + autonomie du dossier)${bilan.ok ? ' — couverte.' : ' — pas couverte.'}`}>{okCours ? '✓' : ok ? '≈' : '⚠'} cours {nf(r)}/{c.dp}</span>
+                      title={`Périodes du cours, hors autonomie, contre celles du dossier : elles sont obligatoires pour chaque étudiant. L’autonomie peut servir à la remédiation et ne concerner que certains étudiants.`}>{okCours ? '✓' : ok ? '≈' : '⚠'} cours {nf(r)}/{c.dp}</span>
                     {(autC > 0 || autUE > 0) && <span className="text-second" style={{ color: okAut ? 'var(--c-reussi)' : 'rgb(var(--gris-500))' }}
                       title="L’autonomie prise par ce cours, contre celle que le dossier donne à l’UE">
                       + {okAut ? '✓ ' : ''}autonomie {nf(autC)}{cours.length === 1 ? `/${nf(autUE)}` : ` (UE : ${nf(autTout)}/${nf(autUE)})`}</span>}

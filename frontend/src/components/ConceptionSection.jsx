@@ -257,7 +257,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
     const auto = u.cours.reduce((t, c) => t + autonomieDe(c), 0);
     const regle = regleAutonomie(u.cours, u.autonomie_ue || 0);
     const manque = regle.prof > 0 ? regle.sous : auto + 0.01 < (u.autonomie_ue || 0);
-    const points = [!bil.ok && `étudiant ${nf(bil.recu)} / ${nf(bil.dossier)} p.`, sansLocal && `${sansLocal} local(aux) à choisir`,
+    const points = [!bil.ok && `cours ${bil.courts.join(', ')} sous le dossier`, sansLocal && `${sansLocal} local(aux) à choisir`,
       manque && (regle.prof > 0 ? `${nf(regle.min - regle.prof)} p. d’autonomie à placer` : `${nf((u.autonomie_ue || 0) - auto)} p. d’autonomie à placer`)].filter(Boolean);
     return { points, auto, regle };
   };
