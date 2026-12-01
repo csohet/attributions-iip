@@ -42,6 +42,8 @@ export function migrerSimulateurSalles() {
   const cols = db.prepare('PRAGMA table_info(salles_simulation)').all().map(c => c.name);
   for (const [c, t] of [['fichier_export', 'BLOB'], ['fichier_helb', 'BLOB'], ['moteur', 'INTEGER'], ['compose_le', 'TEXT']])
     if (!cols.includes(c)) db.exec(`ALTER TABLE salles_simulation ADD COLUMN ${c} ${t}`);
+  if (!db.prepare('PRAGMA table_info(salles_lien)').all().some(c => c.name === 'code_empreinte')) db.exec('ALTER TABLE salles_lien ADD COLUMN code_empreinte TEXT');
+  db.exec(`CREATE TABLE IF NOT EXISTS salles_essai (id INTEGER PRIMARY KEY AUTOINCREMENT, lien_id INTEGER NOT NULL, ip TEXT, le TEXT DEFAULT (datetime('now')))`);
 }
 
 /** La version du calcul : à augmenter quand une règle change, pour que les simulations gardées se recomposent seules. */
@@ -63,11 +65,23 @@ export async function simulationAJour(id) {
 
 /* ─── Le lien secret (même mécanique que « Mon horaire dans mon agenda ») : la base ne garde que l'empreinte. ─── */
 const empreinte = j => crypto.createHash('sha256').update(String(j)).digest('hex');
-export function nouveauLienSalles(simId, qui) {
+/* LE CODE D'ACCÈS (3.5.896, Charles : « un code d'accès quand même, pour que ce ne soit pas super open — genre la date de création de
+   la HELB »). Facultatif, choisi à la création du lien. La base n'en garde que l'empreinte (scrypt salé) ; les essais se comptent par
+   lien et par adresse : 8 ratés en 15 minutes ferment la porte un quart d'heure. Le code se compare sans espaces ni points ni
+   barres, en minuscules : « 1/9/1995 », « 01.09.1995 » et « 1 9 1995 » ne font qu'un si on l'a écrit ainsi. */
+const normCode = c => String(c || '').toLowerCase().replace(/[\s./\-_]/g, '');
+const empreinteCode = (code, sel = crypto.randomBytes(16).toString('hex')) => `${sel}:${crypto.scryptSync(normCode(code), sel, 32).toString('hex')}`;
+const codeJuste = (code, stocke) => {
+  const [sel, h] = String(stocke || '').split(':'); if (!sel || !h) return false;
+  const x = crypto.scryptSync(normCode(code), sel, 32);
+  return x.length === Buffer.from(h, 'hex').length && crypto.timingSafeEqual(x, Buffer.from(h, 'hex'));
+};
+export function nouveauLienSalles(simId, qui, code = '') {
   const jeton = crypto.randomBytes(24).toString('base64url');
   db.transaction(() => {
     db.prepare("UPDATE salles_lien SET revoque_le = datetime('now') WHERE simulation_id = ? AND revoque_le IS NULL").run(simId);
-    db.prepare('INSERT INTO salles_lien (simulation_id, empreinte, cree_par) VALUES (?,?,?)').run(simId, empreinte(jeton), qui);
+    db.prepare('INSERT INTO salles_lien (simulation_id, empreinte, cree_par, code_empreinte) VALUES (?,?,?,?)')
+      .run(simId, empreinte(jeton), qui, normCode(code) ? empreinteCode(code) : null);
   })();
   return jeton;
 }
@@ -75,14 +89,23 @@ export function revoquerLienSalles(simId) {
   return db.prepare("UPDATE salles_lien SET revoque_le = datetime('now') WHERE simulation_id = ? AND revoque_le IS NULL").run(simId).changes;
 }
 export function lienActifSalles(simId) {
-  return db.prepare('SELECT cree_le, cree_par, dernier_acces, acces FROM salles_lien WHERE simulation_id = ? AND revoque_le IS NULL').get(simId) || null;
-}
-export function simulationDuJeton(jeton) {
-  if (!jeton || String(jeton).length < 20) return null;
-  const l = db.prepare('SELECT * FROM salles_lien WHERE empreinte = ? AND revoque_le IS NULL').get(empreinte(jeton));
+  const l = db.prepare('SELECT cree_le, cree_par, dernier_acces, acces, code_empreinte FROM salles_lien WHERE simulation_id = ? AND revoque_le IS NULL').get(simId);
   if (!l) return null;
+  const { code_empreinte, ...x } = l; return { ...x, code: !!code_empreinte };
+}
+/** La porte publique : `{ simulation }`, ou `{ refus: 'inconnu' | 'code' | 'code_faux' | 'trop' }`. */
+export function simulationDuJeton(jeton, { code = '', ip = '' } = {}) {
+  if (!jeton || String(jeton).length < 20) return { refus: 'inconnu' };
+  const l = db.prepare('SELECT * FROM salles_lien WHERE empreinte = ? AND revoque_le IS NULL').get(empreinte(jeton));
+  if (!l) return { refus: 'inconnu' };
+  if (l.code_empreinte) {
+    const rates = db.prepare("SELECT COUNT(*) n FROM salles_essai WHERE lien_id = ? AND ip = ? AND le > datetime('now', '-15 minutes')").get(l.id, ip).n;
+    if (rates >= 8) return { refus: 'trop' };
+    if (!normCode(code)) return { refus: 'code' };
+    if (!codeJuste(code, l.code_empreinte)) { db.prepare('INSERT INTO salles_essai (lien_id, ip) VALUES (?,?)').run(l.id, ip); return { refus: 'code_faux' }; }
+  }
   db.prepare("UPDATE salles_lien SET dernier_acces = datetime('now'), acces = acces + 1 WHERE id = ?").run(l.id);
-  return db.prepare('SELECT id FROM salles_simulation WHERE id = ?').get(l.simulation_id) || null;
+  return { simulation: db.prepare('SELECT id FROM salles_simulation WHERE id = ?').get(l.simulation_id) || null };
 }
 
 /* ─── Lecture de l'export Hyperplanning ─── */
@@ -228,8 +251,12 @@ export async function lireHelb(buf) {
   }
   if (!ws) {
     const locaux = vu.some(t => /^(PERIODE|NOM_SAL|LIBELLE_MAT)$/i.test(t));
+    // Le fichier des dossiers PAR COHORTE (3.5.896) : ses colonnes sont des cursus et des légendes « END = Diplômant ».
+    const cohorte = vu.some(t => /dipl[oô]mant|d[ée]butant|interm[ée]diaire|^(STA|INT|END)\b/i.test(t));
     throw new Error(locaux
       ? 'ce fichier est l’export des locaux d’Hyperplanning ; ici, il faut le fichier des inscrits par UE de la HELB (« Nombre étudiants par UE »)'
+      : cohorte
+      ? 'ce fichier est celui des dossiers par cohorte de la HELB (inscrits par cursus, il se dépose dans Gestion → Les sources) ; ici, il faut le fichier des inscrits par UE (« … Nombre étudiants par UE … »)'
       : `colonnes « Code Seq. Form. », « Code cours », « Libellé de cours » et « Nb Total » introuvables (colonnes lues : ${vu.slice(0, 8).join(', ') || 'aucune'})`);
   }
   const out = [];
