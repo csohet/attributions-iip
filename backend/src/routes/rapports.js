@@ -2,7 +2,7 @@ import { dispensesDeLUE } from '../lib/dispenses.js';
 import { declarerTitre, codeListe } from '../lib/codesPieces.js';
 import { coutMemo, viderMemoCout } from '../lib/rapportIipHelb.js';
 import * as LE from '../lib/listesEtudiants.js';
-import { lignesParCours, corpsParCours, STYLES_PAR_COURS } from '../lib/etudiantsParCours.js';
+import { lignesParCours, corpsParCours, STYLES_PAR_COURS, choixParCours } from '../lib/etudiantsParCours.js';
 /**
  * LES RAPPORTS — ce que Lucie sait dire d'elle-même, en tableur.
  *
@@ -3008,7 +3008,7 @@ export const RAPPORTS = [
   },
   {
     /* LES ÉTUDIANTS PAR COURS ET PAR GROUPE (3.5.850, lib/etudiantsParCours.js). */
-    id: 'etudiants-par-cours', domaine: 'etudiants', params: ['annee', 'section', 'presentation'],
+    id: 'etudiants-par-cours', domaine: 'etudiants', params: ['annee', 'section', 'selection', 'presentation'],
     // LES GROUPES, TROIS FAÇONS (3.5.851, Charles : « tous les étudiants du cours avec la lettre du groupe, ou en colonnes cochées,
     // ou une page par groupe »).
     presentations: [{ v: 'parties', l: 'Groupes à la suite' }, { v: 'lettre', l: 'Tous, avec la lettre du groupe' },
@@ -3016,11 +3016,11 @@ export const RAPPORTS = [
     libelle: 'Les étudiants par cours et par groupe',
     aide: "Cours par cours : chaque groupe et ses étudiants (numérotés, avec le professeur), ceux sans groupe, les dispensés du cours à part, et le total.",
     colonnes: COLS([['section', 'Section', 14], ['ue', 'Unité', 10], ['cours', 'Cours', 40], ['groupe', 'Groupe', 30], ['etudiant', 'Étudiant', 30], ['matricule', 'Matricule', 14]]),
-    lignes: (p) => lignesParCours(p.annee, sectionsControle(p)),
+    lignes: (p) => lignesParCours(p.annee, sectionsControle(p), p.selection || {}),
     document: (p) => ({ titre: `Les étudiants par cours et par groupe — ${p.annee}`, orientation: 'portrait',
       nom: `Etudiants_par_cours_${p.annee}${p.section ? '_' + p.section : ''}`,
       entete: { titre: `Les étudiants par cours et par groupe — ${p.annee}`, sous: p.section ? `Section ${p.section}` : 'Toutes sections' },
-      styles: STYLE_RAPPORT + STYLES_PAR_COURS, corps: corpsParCours(p.annee, sectionsControle(p), p.presentation) }),
+      styles: STYLE_RAPPORT + STYLES_PAR_COURS, corps: corpsParCours(p.annee, sectionsControle(p), p.presentation, p.selection || {}) }),
   },
   /* QUATRE LISTES QUI MANQUAIENT (3.5.652, lib/listesEtudiants.js). */
   {
@@ -3177,6 +3177,15 @@ const rapportPermis = (def, user) => (!def.roles || def.roles.includes(user?.rol
 
 // LES RÉGLAGES POSSIBLES DE « IIP ET HELB » (3.5.431) : la page de Gestion les lit ici — une seule liste, celle de la pièce.
 r.get('/iip-helb/reglages', authRequired, (req, res) => res.json({ parties: PARTIES_IIP_HELB, graphes: GRAPHES_IIP_HELB, mesures: MESURES_IIP_HELB }));
+
+/* LES CHOIX DE LA SÉLECTION DE L-13 (3.5.859), en cascade. Le périmètre de section s'applique. */
+r.get('/etudiants-par-cours/choix', authRequired, (req, res) => {
+  const perimetre = getUserSections(req.user);
+  const sec = req.query.section ? String(req.query.section) : null;
+  const sections = sec ? ((!perimetre || perimetre.includes(sec)) ? [sec] : []) : perimetre;
+  res.json(choixParCours(String(req.query.annee || anneeDeTravail(req)), sections,
+    { ue: req.query.ue || null, cours: req.query.cours || null, activite: req.query.activite ?? null }));
+});
 
 r.get('/catalogue', authRequired, (req, res) => {
   res.json({
@@ -3816,6 +3825,13 @@ function parametres(req, def) {
   // tout l'établissement — c'est le cas du Conseil et de la dotation ; choisie,
   // il ne parle que d'un cursus — c'est le cas d'une coordination.
   if (def.params.includes('section')) p.section = req.body?.section || null;
+  // LA SÉLECTION EN CASCADE (3.5.859) : UE, cours, activité, groupe — chacun facultatif, contrôlé.
+  if (def.params.includes('selection')) {
+    const s0 = req.body?.selection || {};
+    p.selection = { ue: Number(s0.ue) || null, cours: /^[\w.-]{1,20}$/.test(String(s0.cours || '')) ? String(s0.cours) : null,
+      activite: s0.activite !== '' && s0.activite != null && Number.isFinite(Number(s0.activite)) ? Number(s0.activite) : null,
+      groupe: /^[\w+ -]{1,20}$/.test(String(s0.groupe || '')) ? String(s0.groupe) : null };
+  }
   // UNE PRÉSENTATION, DANS LA LISTE FERMÉE DU RAPPORT (3.5.851).
   if (def.params.includes('presentation')) {
     const ok = (def.presentations || []).map(x => x.v);

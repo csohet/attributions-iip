@@ -7,7 +7,10 @@ import { sansNonAdmis } from './nonAdmis.js';
    groupes », Éditions → Listes et rapports → Qui est inscrit ?). Unité par unité, chaque cours ; pour chaque cours, ses groupes
    (la répartition : organisation, activité, groupe), les inscrits sans groupe, puis les dispensés de CE cours à part ; un cours sans
    répartition donne tous ses inscrits. Sortis, archivés et « inscrits, non admis » n'y sont pas. */
-export function donneesParCours(annee, sections = null) {
+export function donneesParCours(annee, sections = null, f = {}) {
+  /* LA SÉLECTION (3.5.859, Charles : « choisir l'UE, ensuite éventuellement le cours, l'activité, et le groupe »). */
+  const fUe = Number(f.ue) || null, fCours = f.cours ? String(f.cours) : null, fAct = f.activite != null && f.activite !== '' ? Number(f.activite) : null,
+    fGrp = f.groupe ? String(f.groupe) : null;
   const ues = db.prepare(`SELECT DISTINCT i.ue_num, (SELECT u.ue_nom FROM ue u WHERE u.ue_num = i.ue_num AND u.annee_scolaire = i.annee_scolaire LIMIT 1) ue_nom,
       (SELECT u.section FROM ue u WHERE u.ue_num = i.ue_num AND u.annee_scolaire = i.annee_scolaire LIMIT 1) section
     FROM etudiant_inscription i WHERE i.annee_scolaire = ? ORDER BY i.ue_num`).all(annee)
@@ -26,18 +29,21 @@ export function donneesParCours(annee, sections = null) {
   const nomE = e => `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim();
   const out = [];
   for (const u of ues) {
+    if (fUe && u.ue_num !== fUe) continue;
     const tous = inscrits.all(annee, u.ue_num);
     if (!tous.length) continue;
     const disp = dispensesDeLUE(u.ue_num, annee);
     const cours = [];
     for (const c of coursDe.all(u.ue_num, annee)) {
+      if (fCours && c.cours_code !== fCours) continue;
       const dispenses = tous.filter(e => { const d = disp.get(e.id); return d && (d.ue || d.cours.has(c.cours_code)); })
         .map(e => ({ ...e, motif: disp.get(e.id).ue || disp.get(e.id).cours.get(c.cours_code) }));
       const idsDisp = new Set(dispenses.map(e => e.id));
       const suivent = tous.filter(e => !idsDisp.has(e.id));
       const lesProfs = profs.all(annee, c.cours_code);
       const nomProf = p => `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim();
-      const r = repart.all(annee, c.cours_code).filter(x => x.groupe_code && String(x.groupe_code).toUpperCase() !== 'TS');
+      const r = repart.all(annee, c.cours_code).filter(x => x.groupe_code && String(x.groupe_code).toUpperCase() !== 'TS'
+        && (fAct == null || x.act === fAct));
       const groupes = [];
       if (r.length) {
         const par = new Map();
@@ -48,6 +54,7 @@ export function donneesParCours(annee, sections = null) {
         }
         const places = new Set();
         for (const g of [...par.values()].sort((a, b) => a.org - b.org || a.act - b.act || String(a.code).localeCompare(String(b.code), 'fr', { numeric: true }))) {
+          if (fGrp && String(g.code) !== fGrp) continue;
           const etudiants = suivent.filter(e => g.ids.has(e.id));
           etudiants.forEach(e => places.add(e.id));
           const pr = lesProfs.filter(p => p.org === g.org && p.code === g.code && (!g.act || p.act === g.act)).map(nomProf);
@@ -58,11 +65,11 @@ export function donneesParCours(annee, sections = null) {
         const premAct = [...par.values()].map(g => g.act).sort((a, b) => a - b)[0];
         const dansPrem = new Set(r.filter(x => x.act === premAct).map(x => x.etudiant_id));
         const sans = suivent.filter(e => !dansPrem.has(e.id));
-        if (sans.length) groupes.push({ titre: 'Sans groupe', professeurs: [], etudiants: sans, sans: true });
+        if (sans.length && !fGrp) groupes.push({ titre: 'Sans groupe', professeurs: [], etudiants: sans, sans: true });
       } else {
         groupes.push({ titre: 'Tous les inscrits (pas de répartition en groupes)', professeurs: [...new Set(lesProfs.map(nomProf))], etudiants: suivent });
       }
-      cours.push({ ...c, groupes, dispenses, suivent: suivent.length });
+      cours.push({ ...c, groupes, dispenses: fGrp ? [] : dispenses, suivent: fGrp ? groupes.reduce((t, g) => t + g.etudiants.length, 0) : suivent.length });
     }
     out.push({ ...u, cours });
   }
@@ -71,9 +78,9 @@ export function donneesParCours(annee, sections = null) {
     dispenses: c.dispenses.map(e => ({ id: e.id, nom: nomE(e), matricule: e.id_ecampus || '', motif: e.motif })) })) }));
 }
 
-export function lignesParCours(annee, sections) {
+export function lignesParCours(annee, sections, f = {}) {
   const l = [];
-  for (const u of donneesParCours(annee, sections)) for (const c of u.cours) {
+  for (const u of donneesParCours(annee, sections, f)) for (const c of u.cours) {
     for (const g of c.groupes) for (const e of g.etudiants) l.push({ section: u.section || '', ue: `UE ${u.ue_num}`, cours: `${c.cours_code} ${c.cours_nom || ''}`.trim(), groupe: g.titre, etudiant: e.nom, matricule: e.matricule });
     for (const e of c.dispenses) l.push({ section: u.section || '', ue: `UE ${u.ue_num}`, cours: `${c.cours_code} ${c.cours_nom || ''}`.trim(), groupe: `Dispensé (${e.motif})`, etudiant: e.nom, matricule: e.matricule });
   }
@@ -84,8 +91,8 @@ const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 /** Le corps : un cours par page. `presentation` : 'parties' (les groupes à la suite), 'lettre' (tous, avec la lettre du groupe),
     'colonnes' (tous, une colonne cochée par groupe), 'pages' (une page par groupe). Dispensés à part et total, toujours. */
 const libGroupe = g => (g.sans ? '—' : g.titre.replace(/^Groupe /, '').replace(/^Tous les inscrits.*$/, 'tous'));
-export function corpsParCours(annee, sections, presentation = 'parties') {
-  const d = donneesParCours(annee, sections);
+export function corpsParCours(annee, sections, presentation = 'parties', f = {}) {
+  const d = donneesParCours(annee, sections, f);
   const table = (l, extra = null) => {
     const ex = extra || { th: [], td: () => [] };
     return `<table class="liste"><thead><tr><th class="n" style="width:7mm">#</th><th>Étudiant</th><th style="width:26mm">Matricule</th>${ex.th.map(t => `<th class="c">${esc(t)}</th>`).join('')}</tr></thead>
@@ -136,3 +143,30 @@ export const STYLES_PAR_COURS = `.page-cours + .page-cours{break-before:page;pag
   table.liste{width:100%;border-collapse:collapse;font-size:9pt}table.liste th,table.liste td{border-bottom:0.2mm solid #D8DCE4;padding:1mm 1.5mm;text-align:left}
   table.liste th{background:#EDF2F8}table.liste .c{text-align:center}.titre-cours .g{font-weight:600}table.liste tr{break-inside:avoid}
   .total{font-size:10pt;font-weight:700;color:#1B2B4B;margin-top:4mm}`;
+
+/** Les choix de la sélection, en cascade : les UE (de la section), les cours de l'UE, les activités réparties du cours, ses groupes. */
+export function choixParCours(annee, sections, { ue = null, cours = null, activite: act0 = null } = {}) {
+  const activite = act0 === '' || act0 == null || !Number.isFinite(Number(act0)) ? null : Number(act0);
+  const ues = donneesUes(annee, sections);
+  const out = { ues, cours: [], activites: [], groupes: [] };
+  if (!ue) return out;
+  out.cours = db.prepare('SELECT cours_code, cours_nom FROM cours WHERE ue_num = ? AND annee_scolaire = ? ORDER BY cours_code').all(Number(ue), annee);
+  if (!cours) return out;
+  out.activites = db.prepare(`SELECT DISTINCT COALESCE(g.activite_id, 0) id, COALESCE(t.libelle, 'Toutes activités') libelle FROM etudiant_cours_groupe g
+    LEFT JOIN activite_type t ON t.id = g.activite_id WHERE g.annee_scolaire = ? AND g.cours_code = ? AND g.groupe_code IS NOT NULL AND UPPER(g.groupe_code) <> 'TS'
+    ORDER BY id`).all(annee, String(cours));
+  out.groupes = db.prepare(`SELECT DISTINCT groupe_code g FROM etudiant_cours_groupe WHERE annee_scolaire = ? AND cours_code = ?
+    AND (? IS NULL OR COALESCE(activite_id, 0) = ?) AND groupe_code IS NOT NULL AND UPPER(groupe_code) <> 'TS'`)
+    .all(annee, String(cours), activite, activite).map(x => x.g)
+    .sort((a, b) => String(a).localeCompare(String(b), 'fr', { numeric: true }));
+  return out;
+}
+function donneesUes(annee, sections) {
+  return db.prepare(`SELECT DISTINCT i.ue_num, (SELECT u.ue_nom FROM ue u WHERE u.ue_num = i.ue_num AND u.annee_scolaire = i.annee_scolaire LIMIT 1) ue_nom,
+      (SELECT u.section FROM ue u WHERE u.ue_num = i.ue_num AND u.annee_scolaire = i.annee_scolaire LIMIT 1) section
+    FROM etudiant_inscription i WHERE i.annee_scolaire = ? ORDER BY i.ue_num`).all(annee)
+    .filter(u => !sections || sections.includes(u.section)
+      || db.prepare('SELECT 1 FROM ue_section WHERE annee_scolaire = ? AND ue_num = ? AND section_code IN (SELECT value FROM json_each(?))')
+        .get(annee, u.ue_num, JSON.stringify(sections)))
+    .map(u => ({ ue_num: u.ue_num, ue_nom: u.ue_nom }));
+}
