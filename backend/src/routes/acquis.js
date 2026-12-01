@@ -21,7 +21,7 @@
 // numérateur ET du dénominateur : il ne pénalise pas l'étudiant.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { sansNonAdmis, nonAdmisDe } from '../lib/nonAdmis.js';
+import { sansNonAdmis, nonAdmisDe, aDeliberer, valorisesDeLUE, toutDispenses } from '../lib/nonAdmis.js';
 import { delaisSessions } from '../lib/delaisSessions.js';
 import { niveauxEffectifs } from './capitalisation.js';
 import { Router } from 'express';
@@ -1213,9 +1213,9 @@ r.get('/feuille/:ueNum', authRequired, (req, res) => {
            i.points, i.points_s1, i.points_s2
     FROM etudiant_inscription i
     JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ?${sansNonAdmis()}
+    WHERE i.annee_scolaire = ? AND i.ue_num = ?${aDeliberer()}
     ORDER BY e.nom, e.prenom
-  `).all(annee, ueNum);
+  `).all(annee, ueNum).filter(((x) => e => !x.has(e.id))(toutDispenses(annee, ueNum)));
 
   // Les notes par acquis, séparées par session. Le code porte « s1| » ou
   // « s2| » depuis l'import ; sans ce préfixe, la note vaut pour la session
@@ -4956,9 +4956,9 @@ r.get('/cours/:coursCode/feuille', authRequired, (req, res) => {
   const etudiants = db.prepare(`
     SELECT e.id, e.nom, e.prenom, e.id_ecampus
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ?${sansNonAdmis()}
+    WHERE i.annee_scolaire = ? AND i.ue_num = ?${aDeliberer()}
     ORDER BY e.nom, e.prenom
-  `).all(annee, co.ue_num);
+  `).all(annee, co.ue_num).filter(((x) => e => !x.has(e.id))(toutDispenses(annee, co.ue_num)));
 
   const prefixe = `s${session}|`;
   const notes = {};
@@ -5314,9 +5314,9 @@ r.get('/ue/:ueNum/feuille', authRequired,
   let etudiants = db.prepare(`
     SELECT e.id, e.nom, e.prenom, e.id_ecampus
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-    WHERE i.annee_scolaire = ? AND i.ue_num = ?${sansNonAdmis()}
+    WHERE i.annee_scolaire = ? AND i.ue_num = ?${aDeliberer()}
     ORDER BY e.nom, e.prenom
-  `).all(annee, ueNum);
+  `).all(annee, ueNum).filter(((x) => e => !x.has(e.id))(toutDispenses(annee, ueNum)));
 
   // ── EN SECONDE SESSION, SEULS CEUX QUI LA PRÉSENTENT ─────────────────────
   //
@@ -5433,8 +5433,18 @@ r.get('/ue/:ueNum/feuille', authRequired,
     }
   }
 
+  /* LES JUSTIFICATIONS DE L'ENSEIGNANT DANS LA GRILLE (3.5.860, Charles, UE 258 : « tu ne reprends pas les justifications de
+     l'enseignant ») : « étudiant → cours|acquis → texte », de la session affichée (en seconde, la première à défaut). */
+  const justifications = {};
+  try {
+    for (const l of db.prepare(`SELECT etudiant_id, cours_code, aa_code, justification, session FROM note_proposee
+        WHERE annee_scolaire = ? AND aa_code <> '' AND session <= ? AND justification IS NOT NULL AND TRIM(justification) <> ''
+          AND cours_code IN (SELECT cours_code FROM cours WHERE ue_num = ? AND annee_scolaire = ?) ORDER BY session`).all(annee, session, ueNum, annee)) {
+      (justifications[l.etudiant_id] ||= {})[`${l.cours_code}|${l.aa_code}`] = String(l.justification).trim();
+    }
+  } catch { /* table absente */ }
   res.json({
-    ue, annee, session, cours, etudiants, notes, mentions,
+    ue, annee, session, cours, etudiants, notes, mentions, justifications,
     // LES COTES CALCULÉES — pour que le professeur les VOIE en encodant.
     //
     // Il encodait des acquis sans jamais savoir ce qu'ils donnaient : la note
@@ -5967,9 +5977,9 @@ r.get('/deliberation/ue/:ueNum', authRequired, (req, res) => {
       SELECT e.id, e.nom, e.prenom, e.id_ecampus, i.resultat, i.points,
              i.num_organisation
       FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
-      WHERE i.annee_scolaire = ? AND i.ue_num = ?${orgSql}${sansNonAdmis()}
+      WHERE i.annee_scolaire = ? AND i.ue_num = ?${orgSql}${aDeliberer()}
       ORDER BY e.nom, e.prenom
-    `).all(annee, ueNum)
+    `).all(annee, ueNum).filter(((x) => e => !x.has(e.id))(toutDispenses(annee, ueNum)))
     : db.prepare(`
       SELECT e.id, e.nom, e.prenom, e.id_ecampus,
              r2.resultat, r2.points,
@@ -6085,7 +6095,13 @@ r.get('/deliberation/ue/:ueNum', authRequired, (req, res) => {
   // l'unité est la même pour tous, seules les notes changent.
   const modele = lignes[0] || delibererUE(0, ueNum, annee, session);
 
+  // HORS DÉLIBÉRATION (3.5.860) : nommés, pour qu'on sache où ils sont passés — VA de l'UE, ou tous les cours couverts.
+  const horsDelib = (() => { try {
+    const ids = toutDispenses(annee, ueNum);
+    return ids.size ? db.prepare(`SELECT id, nom, prenom FROM etudiant WHERE id IN (${[...ids].map(() => '?').join(',')}) ORDER BY nom, prenom`).all(...ids) : [];
+  } catch { return []; } })();
   res.json({
+    hors_deliberation: horsDelib,
     ue_num: ueNum, ue_nom: ue.ue_nom || `UE ${ueNum}`, section: ue.section || null,
     annee, session, etat_sessions: etat,
     organisation: orgParam, organisations, par_organisation: parOrganisation,

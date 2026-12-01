@@ -1,5 +1,7 @@
 // (CS) Lucie — Charles Sohet
 import db from '../db/index.js';
+import { vaRetenue } from './valorisation.js';
+import { dispensesDeLUE } from './dispenses.js';
 
 /* INSCRIT, NON ADMIS (3.5.845, Charles, 1er décembre 2026 : « en AeSI, certains étudiants ne sont pas désinscrits — SLE, la loi
    nous interdit de les désinscrire — mais ils n'ont pas accès aux UE dépendantes ; les mettre en rouge refus n'a pas de sens ;
@@ -47,4 +49,34 @@ export function retirerNonAdmis({ etudId, annee, ueNum, par, motif }) {
   return db.prepare(`UPDATE inscription_non_admise SET retire_le = datetime('now'), retire_par = ?, retire_motif = ?
     WHERE etudiant_id = ? AND annee_scolaire = ? AND ue_num = ? AND retire_le IS NULL`)
     .run(par || null, String(motif || '').trim() || null, Number(etudId), annee, Number(ueNum)).changes;
+}
+
+/* QUI SE DÉLIBÈRE (3.5.860, Charles, UE 258 : « plusieurs étudiants sont dans la liste mais ils ne devraient pas ») : ni un dossier
+   inactif, ni un étudiant dont l'UE est valorisée en entier (VA complète retenue de l'année) — il n'a rien à délibérer. À poser, comme
+   sansNonAdmis, derrière une jointure etudiant `e` et etudiant_inscription `i`. */
+export const aDeliberer = (e = 'e', i = 'i') => `${sansNonAdmis(`${i}.etudiant_id`, `${i}.annee_scolaire`, `${i}.ue_num`)}
+  AND COALESCE(${e}.actif, 1) = 1
+  AND NOT EXISTS (SELECT 1 FROM etudiant_valorisation va WHERE va.etudiant_id = ${i}.etudiant_id AND va.ue_num = ${i}.ue_num
+      AND va.annee_scolaire = ${i}.annee_scolaire AND va.type = 'complete' AND va.archive_le IS NULL AND ${vaRetenue('va.')})`;
+
+/** Les étudiants d'une UE valorisée en entier cette année (VA complète retenue), pour les nommer à part. */
+export function valorisesDeLUE(annee, ueNum) {
+  try {
+    return db.prepare(`SELECT DISTINCT e.id, e.nom, e.prenom FROM etudiant_valorisation va JOIN etudiant e ON e.id = va.etudiant_id
+      WHERE va.ue_num = ? AND va.annee_scolaire = ? AND va.type = 'complete' AND va.archive_le IS NULL AND ${vaRetenue('va.')}
+      ORDER BY e.nom, e.prenom`).all(Number(ueNum), annee);
+  } catch { return []; }
+}
+
+/** Les étudiants dont TOUS les cours de l'UE sont couverts par une VA (complète ou par cours) ou un report de note : rien à
+    délibérer (3.5.860, Charles : « si c'est VA ou report, ils ne doivent pas apparaître dans la délibération »). */
+export function toutDispenses(annee, ueNum) {
+  const out = new Set();
+  try {
+    const cours = db.prepare("SELECT cours_code FROM cours WHERE ue_num = ? AND annee_scolaire = ? AND (ct_pp IS NULL OR ct_pp <> 'Z')").all(Number(ueNum), annee).map(c => c.cours_code);
+    for (const [id, d] of dispensesDeLUE(Number(ueNum), annee)) {
+      if (d.ue || (cours.length && cours.every(c => d.cours.has(c)))) out.add(id);
+    }
+  } catch { /* */ }
+  return out;
 }

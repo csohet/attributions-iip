@@ -920,6 +920,9 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
      `ue_num` reste pour descendre jusqu'au cours, qui n'a de sens que dans UNE
      unité. `tc` restreint aux unités du tronc commun, ou les exclut. */
   const [presentation, setPresentation] = useState('');
+  // LA SÉLECTION EN CASCADE DE L-13 (3.5.859) : UE, puis cours, activité, groupe — chacun facultatif.
+  const [selection, setSelection] = useState({ ue: '', cours: '', activite: '', groupe: '' });
+  const [choixSel, setChoixSel] = useState({ ues: [], cours: [], activites: [], groupes: [] });
   const [portee, setPortee] = useState({
     niveau: 'etablissement', ue_num: '', ue_nums: [], code_cours: '', tc: '' });
   const [ouvreUes, setOuvreUes] = useState(false);
@@ -1099,6 +1102,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
     ...(r.params.includes('etudiants') && etudiants ? { etudiants: Number(etudiants) } : {}),
     ...(r.params.includes('periode') ? { du: du || null, au: au || null } : {}),
     ...(r.params.includes('presentation') ? { presentation: presentation || r.presentations?.[0]?.v || null } : {}),
+    ...(r.params.includes('selection') ? { selection } : {}),
     // Les réglages de la page Gestion → Dotation → IIP et HELB (3.5.431) : la pièce sort comme on l'a réglée.
     ...(r.params.includes('reglages') ? { reglages: (() => { try { return JSON.parse(localStorage.getItem('lucie.iipHelb') || '{}').reglages || {}; } catch { return {}; } })() } : {}),
     ...(r.params.includes('annees') ? { annees: anneesSel || [...annees].sort().filter(a => a <= annee).slice(-4) } : {}),
@@ -1132,7 +1136,15 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
   // Changer de section ou de session refait la pièce : un aperçu qui ne suit
   // pas ses paramètres ment sur ce qui s'imprimera.
   useEffect(() => { if (choisi) voir(choisi); // eslint-disable-next-line
-  }, [section, session, annee, portee, etudiants, du, au, presentation]);
+  }, [section, session, annee, portee, etudiants, du, au, presentation, selection]);
+  useEffect(() => { setSelection({ ue: '', cours: '', activite: '', groupe: '' }); }, [section, annee]);
+  useEffect(() => {
+    if (!choisi?.params?.includes('selection')) return;
+    const q = new URLSearchParams({ annee, ...(section ? { section } : {}), ...(selection.ue ? { ue: selection.ue } : {}),
+      ...(selection.cours ? { cours: selection.cours } : {}), ...(selection.activite !== '' ? { activite: selection.activite } : {}) });
+    fetch(`/api/rapports/etudiants-par-cours/choix?${q}`, { headers: authHeaders() }).then(r => (r.ok ? r.json() : null))
+      .then(j => j && setChoixSel(j)).catch(() => {});
+  }, [choisi, annee, section, selection.ue, selection.cours, selection.activite]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* UNE PIÈCE QUI NE DESCEND PAS À TOUS LES NIVEAUX (la grille de présence :
      une unité ou un cours) ne doit pas rester sur « Tout l'établissement » :
      le menu ne le proposerait pas, et la portée choisie ne se verrait nulle part. */
@@ -1359,6 +1371,31 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
                 className="w-20 px-2 py-1 text-second border border-slate-300 rounded" />
             </label>
           )}
+          {choisi?.params?.includes('selection') && (<>
+            <select value={selection.ue} onChange={e => setSelection({ ue: e.target.value, cours: '', activite: '', groupe: '' })}
+              className="px-2 py-1 text-second border border-slate-300 rounded max-w-[16rem]">
+              <option value="">Toutes les UE</option>
+              {choixSel.ues.map(u => <option key={u.ue_num} value={u.ue_num}>UE {u.ue_num} — {u.ue_nom}</option>)}
+            </select>
+            {selection.ue && (
+              <select value={selection.cours} onChange={e => setSelection(x => ({ ...x, cours: e.target.value, activite: '', groupe: '' }))}
+                className="px-2 py-1 text-second border border-slate-300 rounded max-w-[16rem]">
+                <option value="">Tous les cours de l’UE</option>
+                {choixSel.cours.map(c => <option key={c.cours_code} value={c.cours_code}>{c.cours_code} — {c.cours_nom}</option>)}
+              </select>)}
+            {selection.cours && choixSel.activites.length > 1 && (
+              <select value={selection.activite} onChange={e => setSelection(x => ({ ...x, activite: e.target.value, groupe: '' }))}
+                className="px-2 py-1 text-second border border-slate-300 rounded max-w-[14rem]">
+                <option value="">Toutes les activités</option>
+                {choixSel.activites.map(a => <option key={a.id} value={a.id}>{a.libelle}</option>)}
+              </select>)}
+            {selection.cours && choixSel.groupes.length > 0 && (
+              <select value={selection.groupe} onChange={e => setSelection(x => ({ ...x, groupe: e.target.value }))}
+                className="px-2 py-1 text-second border border-slate-300 rounded">
+                <option value="">Tous les groupes</option>
+                {choixSel.groupes.map(g => <option key={g} value={g}>Groupe {g}</option>)}
+              </select>)}
+          </>)}
           {choisi?.params?.includes('presentation') && (choisi.presentations || []).length > 0 && (
             <select value={presentation || choisi.presentations[0].v}
               onChange={e => { setPresentation(e.target.value); setApercu(null); }}

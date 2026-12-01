@@ -940,6 +940,11 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
             </div>
           )}
 
+          {/* HORS DÉLIBÉRATION (3.5.860) : VA de l'UE, ou tous les cours couverts par une VA ou un report — rien à délibérer. */}
+          {(data?.hors_deliberation || []).length > 0 && (
+            <p className="text-second text-slate-500 m-0 mb-2" title="Dispensés de toute l’UE (VA) ou de tous ses cours (VA par cours, report de note)">
+              Hors délibération ({data.hors_deliberation.length}) — dispensés de l’UE par VA ou report : {data.hors_deliberation.map(e => `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`).join(', ')}.
+            </p>)}
           {etape !== 'reprise' && (
             <FriseSeance etape={etape} faits={{
               preparer: !!(seance?.seance?.date_seance && seance?.quorum?.atteint !== false),
