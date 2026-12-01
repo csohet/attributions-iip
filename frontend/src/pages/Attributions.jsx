@@ -2017,6 +2017,8 @@ export default function Attributions() {
               const ctrlUE = ctrlPourUE(cg.ue_num, cg.num_organisation);
               const cc = ctrlUE?.cours?.find(x => x.code_cours === cg.code_cours);
               if (!cc || !cc.dp) return null;
+              // Ce que reçoit un étudiant (un groupe par activité), 3.5.853.
+              if (cc.etudiant_ok === false) return <PastilleEtat etat="surveiller" title={`Un étudiant n'est que dans un groupe par activité : il reçoit ${cc.etudiant_min}${cc.etudiant_max > cc.etudiant_min ? ` à ${cc.etudiant_max}` : ''} p. sur les ${cc.dp} du dossier. Total des professeurs : ${cc.per} p.`}>étudiant {cc.etudiant_min}/{cc.dp} ⚠</PastilleEtat>;
               if (cc.est_multiple) return <PastilleEtat etat="reussi" title={`${cc.per} = ${cc.dp} × ${cc.multiple} (DP ${cc.dp})`}>×{cc.multiple}</PastilleEtat>;
               return <PastilleEtat etat="surveiller" title={`Pas un multiple du DP (${cc.dp}). Attendu : ${cc.attendu}`}>×{cc.ratio} ⚠</PastilleEtat>;
             })()}

@@ -80,9 +80,28 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
   ).all(ue_num, section, annee, ...orgP);
   const perParCours = {};
   for (const a of attribParCours) perParCours[a.code_cours] = a.per || 0;
+  /* CE QUE REÇOIT UN ÉTUDIANT (3.5.853, Charles, 250.1 : « tu indiques que la grille n'est pas complète alors que dans les
+     attributions cela semble complet » ; tranché : l'étudiant doit recevoir les périodes du dossier). Un étudiant n'est que dans
+     un groupe par activité : il reçoit, par activité, les périodes d'UN groupe — entre le plus petit et le plus grand groupe.
+     Hors autonomie, hors lignes remplacées, hors encadrement (91 à 99). */
+  const parEtu = {};
+  for (const l of db.prepare(`SELECT code_cours, COALESCE(activite_id, 0) act, COALESCE(code, '') code, SUM(COALESCE(periodes_attribuees, 0)) p
+      FROM attribution WHERE ue_num = ? AND section = ? AND annee_scolaire = ? AND COALESCE(en_conge, 0) = 0 AND COALESCE(contrat_mdp, 'IIP') = 'IIP'
+        AND remplace_attribution_id IS NULL AND (type_cours IS NULL OR type_cours != 'Z')
+        AND (coordination_encadrement IS NULL OR coordination_encadrement NOT IN ('91','92','93','94','95','96','97','98','99'))` + orgClause + `
+      GROUP BY code_cours, act, code`).all(ue_num, section, annee, ...orgP)) {
+    if (!(l.p > 0)) continue;   // une ligne sans période (autonomie seule) n'est pas un groupe de cours
+    const c = (parEtu[l.code_cours] ||= {});
+    const a = (c[l.act] ||= { min: Infinity, max: 0 });
+    a.min = Math.min(a.min, l.p || 0); a.max = Math.max(a.max, l.p || 0);
+  }
+  const etuDe = code => { const acts = Object.values(parEtu[code] || {}); return {
+    min: Math.round(acts.reduce((t, a) => t + (Number.isFinite(a.min) ? a.min : 0), 0) * 100) / 100,
+    max: Math.round(acts.reduce((t, a) => t + a.max, 0) * 100) / 100 }; };
   const coursDetail = cours.map(c => {
     const per = perParCours[c.cours_code] || 0;
     const dp = c.cours_per || 0;
+    const etu = etuDe(c.cours_code);
     const ratio = dp > 0 ? per / dp : 0;
     const estMultiple = dp > 0 && per > 0 && Math.abs(per - Math.round(ratio) * dp) < 0.01;
     return {
@@ -90,6 +109,7 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
       multiple: estMultiple ? Math.round(ratio) : null,
       ratio: dp > 0 ? Math.round(ratio * 100) / 100 : null,
       est_multiple: estMultiple,
+      etudiant_min: etu.min, etudiant_max: etu.max, etudiant_ok: !(dp > 0 && per > 0) || etu.min >= dp - 0.01,
       attendu: estMultiple || dp === 0 ? null
         : `${Math.max(1, Math.floor(ratio)) * dp} (×${Math.max(1, Math.floor(ratio))}) ou ${(Math.floor(ratio) + 1) * dp} (×${Math.floor(ratio) + 1})`,
     };
@@ -133,6 +153,11 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
     etat = 'cours';
     message = `${manquants.length > 1 ? 'Les cours' : 'Le cours'} ${manquants.join(', ')} n'${manquants.length > 1 ? 'ont' : 'a'} aucune ligne`
       + `${numOrg != null ? ` dans l'organisation ${numOrg}` : ''} : un cours ne peut jamais manquer (sauf une UE en EPT).`;
+  } else if (coursDetail.some(c => !c.etudiant_ok)) {
+    etat = 'cours';
+    const k = coursDetail.filter(c => !c.etudiant_ok);
+    message = k.map(c => `Un étudiant de ${c.code_cours} ne reçoit que ${c.etudiant_min}${c.etudiant_max > c.etudiant_min ? ` à ${c.etudiant_max}` : ''} p. sur les ${c.dp} du dossier (un groupe par activité)`).join(' ; ')
+      + ' : le découpage ne couvre pas le cours.';
   } else if (!tousMultiples) {
     etat = 'cours';
     message = `Certains cours ne sont pas un multiple de leur DP — corrigez-les d'abord (voir les ✗).`;
