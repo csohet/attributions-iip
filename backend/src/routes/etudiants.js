@@ -1,4 +1,5 @@
 // (CS)
+import { rangerGroupeUnique } from '../lib/groupeUnique.js';
 import { sectionsPlus, aLaSectionEnPlus, ajouterSection, retirerSection, listeSectionsPlus } from '../lib/sectionsEtudiant.js';
 import { importerGroupesHoraire, numerosDeLUE } from '../lib/groupesHoraire.js';
 import { planRenommage, appliquerRenommage } from '../lib/renommerCommeHoraire.js';
@@ -2159,6 +2160,7 @@ r.post('/repartition-cours', authRequired, roleRequired(...PEUT_INSTRUIRE), (req
       changements++;
     }
   })();
+  try { rangerGroupeUnique({ annee }); } catch (e) { console.error('[groupe unique]', e.message); }
   res.json({ ok: true, changements });
 });
 
