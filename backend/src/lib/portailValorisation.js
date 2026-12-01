@@ -168,8 +168,32 @@ export function etatVA(e, annee = anneeActive()) {
       acquis: acquisDeLUE(x.ue_num),
       motivations: motivationsDe(x.id),
       certifie_le: x.certifie_le || null,
+      detail: x.notifie_le && x.decision !== 'refusee' ? detailDispense(x, annee) : null,
     };
   });
+}
+
+/* CE QUE LA DÉCISION DISPENSE, EN CLAIR (3.5.862, Charles : « être plus clair dans les VA ; en stage, si l'étudiant est dispensé
+   des heures de stage, il faut mettre les conditions ; si la VA n'est pas totale, il faut être clair »). Totale : toute l'unité.
+   Partielle : les cours ou les acquis dispensés, ce qui reste à suivre et à présenter, les conditions du Conseil — et, pour un
+   stage, que l'évaluation du stage reste due (la dispense ne s'applique jamais aux évaluations, tests, rapports ou épreuves de
+   stage). */
+function detailDispense(x, annee) {
+  const conditions = String(x.commentaire || '').trim() || null;
+  if (x.type === 'complete') return { totale: true, conditions };
+  const cours = db.prepare(`SELECT cours_code, cours_nom, COALESCE(is_stage, 0) stage FROM cours WHERE ue_num = ? AND annee_scolaire = ?
+    AND (ct_pp IS NULL OR ct_pp <> 'Z') ORDER BY cours_code`).all(x.ue_num, annee);
+  const liste = String(x.cible_detail || '').split(',').map(t => t.trim()).filter(Boolean);
+  const coursDisp = x.cible === 'cours' ? cours.filter(c => liste.includes(c.cours_code)) : [];
+  let acquis = [];
+  if (x.cible === 'aa') {
+    const codes = new Set([...liste, ...(() => { try { return db.prepare('SELECT aa_code FROM etudiant_valorisation_aa WHERE valorisation_id = ?').all(x.id).map(a => a.aa_code); } catch { return []; } })()]);
+    acquis = [...codes].map(code => ({ code, libelle: (() => { try { return db.prepare('SELECT description FROM aa WHERE aa_code = ? LIMIT 1').get(code)?.description || ''; } catch { return ''; } })() }));
+  }
+  const restent = x.cible === 'cours' ? cours.filter(c => !liste.includes(c.cours_code)) : cours;
+  return { totale: false, cours: coursDisp.map(c => ({ code: c.cours_code, nom: c.cours_nom, stage: !!c.stage })), acquis,
+    restent: restent.map(c => ({ code: c.cours_code, nom: c.cours_nom, stage: !!c.stage })),
+    stage: coursDisp.some(c => c.stage), conditions };
 }
 
 // ── LES GESTES RELEVÉS DANS LE PORTAIL ─────────────────────────────────────

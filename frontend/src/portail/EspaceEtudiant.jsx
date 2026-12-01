@@ -817,6 +817,18 @@ function MesValorisations({ onErreur }) {
               </div>)}
             {d.motif_irrecevabilite && <p className="text-sm text-slate-700">Motif : {d.motif_irrecevabilite}</p>}
             {d.decision && <p className="text-sm text-slate-700">Décision : <b>{d.decision}</b> — la notification est dans vos documents.</p>}
+            {/* CE QUI EST DISPENSÉ, EN CLAIR (3.5.862) : totale, ou les cours et acquis dispensés, ce qui reste, les conditions. */}
+            {d.detail && (d.detail.totale
+              ? <Encadre etat="reussi" titre={`Toute l’UE ${d.ue_num} est valorisée`}>Vous n’avez ni cours à suivre ni examen à présenter pour cette unité.
+                  {d.detail.conditions && <p className="mt-1 m-0"><b>Remarque du Conseil des études :</b> {d.detail.conditions}</p>}</Encadre>
+              : <Encadre etat="disponible" titre="Dispense partielle : l’unité n’est pas encore acquise">
+                  {d.detail.cours.length > 0 && <p className="m-0"><b>Vous êtes dispensé(e) de :</b> {d.detail.cours.map(c => `${c.code} ${c.nom || ''}${c.stage ? ' (heures de stage)' : ''}`).join(' ; ')}.</p>}
+                  {d.detail.acquis.length > 0 && <div className="m-0"><b>Acquis reconnus :</b><ul className="pl-4 list-disc m-0">{d.detail.acquis.map(a => <li key={a.code}>{a.code}{a.libelle ? ` — ${a.libelle}` : ''}</li>)}</ul></div>}
+                  {d.detail.restent.length > 0 && <p className="m-0 mt-1"><b>Restent à suivre et à présenter :</b> {d.detail.restent.map(c => `${c.code} ${c.nom || ''}`).join(' ; ')}{d.detail.acquis.length ? ' (pour les acquis non reconnus)' : ''}.</p>}
+                  {d.detail.stage && <p className="m-0 mt-1"><b>Stage :</b> la dispense porte sur les heures de stage ; l’évaluation du stage (épreuve, rapport) reste à présenter.</p>}
+                  <p className="m-0 mt-1 text-second">Une dispense ne s’applique jamais aux évaluations, tests, rapports ou épreuves de stage : sauf mention contraire, l’examen de l’unité reste à présenter.</p>
+                  {d.detail.conditions && <p className="m-0 mt-1"><b>Conditions du Conseil des études :</b> {d.detail.conditions}</p>}
+                </Encadre>)}
           </div>))}
 
         {ouvertesALaMain.length > 0 && (
@@ -869,6 +881,46 @@ function SchemaParcours({ schema, onNoeud = null }) {
 /** MON PARCOURS (3.1.517) : le schéma de l'année — chaque unité de ses sections, par bloc, et les crédits acquis. */
 /** MA SANTÉ (3.5.286, Charles : « je ne vois pas Ma santé dans l'espace étudiant ») : sa visite médicale du CESI, telle que le
  *  secrétariat l'a encodée — en ordre jusqu'au…, échue, ou à faire. Pas le formulaire : il reste au dossier. */
+/** LA VISITE DES COPIES (3.5.862) : les plages ouvertes de ses cours ; il réserve un créneau, en change ou l'annule. La réservation
+ *  part à Lucie, qui la juge (créneau encore libre) : l'écran se relit quelques secondes après. */
+function MesVisites({ onErreur }) {
+  const [d, setD] = useState(null);
+  const [encours, setEncours] = useState(null);
+  const lire = () => appel('GET', '/visites').then(setD).catch(onErreur);
+  useEffect(() => { lire(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!d) return <ChargementLucie />;
+  const geste = async (plage_id, heure, action) => {
+    setEncours(`${plage_id}|${heure}`);
+    try { await appel('POST', '/visite', { plage_id, heure, action }); setTimeout(lire, 4000); setTimeout(() => { lire(); setEncours(null); }, 9000); }
+    catch (e) { onErreur(e); setEncours(null); }
+  };
+  const l = d.visites || [];
+  return (
+    <div className="space-y-4">
+      {d.dernier?.erreur && <Encadre etat="corriger" titre="La dernière demande n’a pas abouti">{d.dernier.erreur}</Encadre>}
+      {!l.length && <p className="text-sm text-slate-500">Aucune visite des copies n’est ouverte pour vos cours.</p>}
+      {l.map(p => (
+        <section key={p.id} className="carte overflow-hidden">
+          <EnteteCarte titre={`${p.cours_code} — ${p.cours_nom || ''}`}
+            sous={`Visite des copies · ${jourFr(p.date)}, de ${p.debut} à ${p.fin}${p.lieu ? ` · ${p.lieu}` : ''}`} />
+          <div className="p-3 space-y-2">
+            {p.message && <p className="text-sm text-slate-700 whitespace-pre-line m-0">{p.message}</p>}
+            {p.ma_reservation
+              ? <Encadre etat="reussi" titre={`Votre créneau : ${p.ma_reservation}`}>Présentez-vous à l’heure. Vous pouvez en choisir un autre ci-dessous, ou annuler.
+                  <div className="mt-2"><button type="button" className="bouton" disabled={!!encours} onClick={() => geste(p.id, p.ma_reservation, 'annuler')}>Annuler ma réservation</button></div></Encadre>
+              : <p className="text-sm text-slate-600 m-0">Choisissez un créneau libre :</p>}
+            <div className="flex flex-wrap gap-1.5">
+              {p.creneaux.map(c => (
+                <button key={c.heure} type="button" disabled={!c.libre || !!encours || c.heure === p.ma_reservation}
+                  onClick={() => geste(p.id, c.heure, 'reserver')}
+                  className={`px-2.5 py-1.5 rounded-champ border text-sm tabular-nums ${c.heure === p.ma_reservation ? 'font-bold' : ''} ${c.libre ? 'border-slate-300' : 'border-slate-200 text-slate-300 line-through'}`}>
+                  {encours === `${p.id}|${c.heure}` ? '…' : c.heure}</button>))}
+            </div>
+          </div>
+        </section>))}
+    </div>);
+}
+
 function MaSante({ onErreur }) {
   const [d, setD] = useState(null);
   useEffect(() => { appel('GET', '/sante').then(setD).catch(onErreur); }, [onErreur]);
@@ -1718,7 +1770,7 @@ function Espace() {
     if (p.derniere?.statut === 'refusee') return 'refusee'; if (p.a_photo || p.derniere?.statut === 'a_valider') return null; return 'manque'; })();
   const SOUS = {
     parcours: [['parcours', 'Schéma et unités'], ['resultats', 'Mes résultats'], ['pae', 'Mon PAE']].filter(([k]) => a_(k)),
-    demarches: [['va', 'Valorisation'], ['tfe', 'Mon TFE'], ['stage', 'Mon stage'], ['certificats', 'Justifier une absence'], ['amenagements', 'Aménagement raisonnable'], ['sante', 'Ma santé'], ['photo', 'Ma photo'], ['recours', 'Recours'], ['desinscription', 'Me désinscrire']].filter(([k]) => a_(k)),
+    demarches: [['va', 'Valorisation'], ['tfe', 'Mon TFE'], ['stage', 'Mon stage'], ['certificats', 'Justifier une absence'], ['amenagements', 'Aménagement raisonnable'], ['sante', 'Ma santé'], ['photo', 'Ma photo'], ['recours', 'Recours'], ['desinscription', 'Me désinscrire'], ['visites', 'Visite des copies']].filter(([k]) => (k === 'visites' ? a_('resultats') : a_(k))),
   };
   const FACES = [
     ['aujourdhui', 'Aujourd’hui', IconHome],
@@ -1882,6 +1934,7 @@ function Espace() {
         {face === 'demarches' && sousActif === 'certificats' && <MesAbsences appel={appel} jeton={lire} onErreur={echec} versSante={SOUS.demarches?.some(([k]) => k === 'sante') ? () => aller('demarches', 'sante') : null} />}
         {face === 'demarches' && sousActif === 'amenagements' && <MonAmenagement appel={appel} onErreur={echec} />}
         {face === 'demarches' && sousActif === 'sante' && <MaSante onErreur={echec} />}
+        {face === 'demarches' && sousActif === 'visites' && <MesVisites onErreur={echec} />}
         {face === 'demarches' && sousActif === 'photo' && <MaPhoto appel={appel} jeton={lire} onErreur={echec} />}
         {face === 'demarches' && sousActif === 'desinscription' && <MaDesinscription />}
         {face === 'demarches' && sousActif === 'recours' && <MonRecours key={recoursChoisi || 'r'} appel={appel} onErreur={echec} initial={recoursChoisi} />}

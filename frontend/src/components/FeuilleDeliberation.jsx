@@ -6,6 +6,7 @@ import {
   IconX, IconSearch, IconAlertTriangle, IconRotateClockwise, IconChevronLeft, IconChevronRight,
   IconArrowUp, IconRepeat, IconList, IconFileText, IconMessage, IconBrush, IconGift,
   IconRotate, IconBan, IconTable, IconLock, IconEye, IconPrinter, IconCircleCheck, IconCircleX, IconUserOff, IconRefresh,
+  IconCalendarTime,
 } from '@tabler/icons-react';
 import { authHeaders, getUser } from '../lib/api.js';
 
@@ -17,6 +18,7 @@ import { authHeaders, getUser } from '../lib/api.js';
 const PEUT_DELIBERER = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'];
 const lectureSeule = () => !PEUT_DELIBERER.includes(getUser()?.role);
 import { Fenetre, EnteteCarte, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, OutilFenetre } from './ui.jsx';
+import VisitesCopies from './VisitesCopies.jsx';
 import TableauBordEtudiant from './TableauBordEtudiant.jsx';
 import RepartitionOrganisation from './RepartitionOrganisation.jsx';
 import { MOTIFS_ECHEC, composerMotif, decomposerMotif, texteDuMotif } from './motifsEchec.js';
@@ -988,6 +990,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
               onOuvrir={e => { const k = liste.indexOf(e); if (k >= 0) setIdx(k); else revoir(x => x.id === e.id); setEtape('fiche'); }} />
             <div className="intertitre mt-4">Clore la séance</div>
             <Cloture seance={seance?.seance} visiteCalendrier={seance?.visite_calendrier || null} enCours={enCours} nb={liste.length}
+              annee={annee} session={session}
               quorum={seance?.quorum} erreur={erreur}
               onPresences={() => setEtape('presences')}
               ajournes={(data?.etudiants || []).filter(e => e.resultat === 'ajourne').length}
@@ -2140,7 +2143,9 @@ function Mentions({ liste, session, enCours, onDecider, onFini, onSerie, faits =
  */
 
 function Cloture({ seance, visiteCalendrier = null, coursVisite = [], delais = null, onClore, onRetour, onPV, onReprendre, enCours, nb, ajournes,
-                   coursSession2, quorum, erreur, onPresences }) {
+                   coursSession2, quorum, erreur, onPresences, annee = null, session = 1 }) {
+  // LES CRÉNEAUX DE VISITE D'UN COURS (3.5.862, Charles : « cela doit aussi être prévu dans la clôture de la délibération »).
+  const [creneaux, setCreneaux] = useState(null);
   // La séance elle-même : dernière occasion de corriger sa date et son heure,
   // car la clôture les fige au procès-verbal.
   const [dateS, setDateS] = useState(seance?.date_seance || '');
@@ -2345,6 +2350,10 @@ function Cloture({ seance, visiteCalendrier = null, coursVisite = [], delais = n
           chaque code cours, date visite copie, examen S2… ou visite copie sur RDV, case à cocher, contacter le professeur — alors la
           date ne doit pas être notée » ; « automatique, et à corriger »). Les dates viennent du calendrier des sessions et s'y
           réécrivent ; ce qui manque se pose ici. La notification (annexes 8 et 9) les reprend cours par cours. */}
+      {creneaux && (
+        <Fenetre icone={IconCalendarTime} titre={`Visite des copies — ${creneaux.cours_code}`} sous={creneaux.cours_nom || ''} large="grande" onFermer={() => setCreneaux(null)}>
+          <VisitesCopies coursCode={creneaux.cours_code} annee={annee} session={session === 2 ? 2 : 1} />
+        </Fenetre>)}
       <div className="carte lg:col-span-2 overflow-hidden">
         <EnteteCarte titre={avecS2 ? 'Visite des copies et seconde session, cours par cours' : 'Visite des copies, cours par cours'}
           sous={`Repris du calendrier des sessions, modifiable. Une visite sur rendez-vous n’a pas de date : l’étudiant contacte le professeur.${
@@ -2391,6 +2400,8 @@ function Cloture({ seance, visiteCalendrier = null, coursVisite = [], delais = n
                             style={manque ? { borderColor: 'var(--c-attente)' } : undefined} />
                           <input value={c.local || ''} placeholder="local…" onChange={ev => majCv(i, 'local', ev.target.value)} className="controle w-28" />
                         </>)}
+                        {annee && <button type="button" className="bouton bouton-compact" title="Une plage découpée en créneaux, où les étudiants s’inscrivent depuis leur espace"
+                          onClick={() => setCreneaux(c)}>Créneaux…</button>}
                       </div>
                     </td>
                     {avecS2 && <td className="px-3 py-1.5">
