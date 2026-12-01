@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import Axe from '../components/Axe.jsx';
 import {
   IconLayoutGrid, IconBook2, IconCalendar, IconChalkboard, IconUsers, IconSchool, IconSitemap, IconFileDescription, IconTimeline, IconUserCheck, IconCalendarCog,
-  IconClock, IconClockHour4, IconCalendarStats, IconAdjustments, IconBuilding, IconBooks, IconUsersGroup, IconListDetails, IconBook, IconCalendarEvent, IconWriting, IconPlane, IconPercentage, IconTable, IconCalendarWeek, IconChartBar, IconPuzzle, IconEye, IconCalendarMonth, IconBriefcase, IconFileCertificate, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconUserOff,
+  IconClock, IconClockHour4, IconCalendarStats, IconAdjustments, IconBuilding, IconBuildingCommunity, IconBooks, IconUsersGroup, IconListDetails, IconBook, IconCalendarEvent, IconWriting, IconPlane, IconPercentage, IconTable, IconCalendarWeek, IconChartBar, IconPuzzle, IconEye, IconCalendarMonth, IconBriefcase, IconFileCertificate, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconUserOff,
   IconCalculator,
 } from '@tabler/icons-react';
 import Attributions from './Attributions.jsx';
@@ -37,6 +37,7 @@ const Effectifs = lazy(() => import('./Configuration.jsx').then(m => ({ default:
 const ReglesCalendrier = lazy(() => import('./Configuration.jsx').then(m => ({ default: m.ReglesCalendrier })));
 const ExamensPreparer = lazy(() => import('../components/ExamensPreparer.jsx'));
 const Locaux = lazy(() => import('../components/Locaux.jsx'));
+const SallesCampus = lazy(() => import('../components/SallesCampus.jsx'));
 const TempsTravail = lazy(() => import('./TempsTravail.jsx'));
 
 /**
@@ -130,6 +131,7 @@ export default function Organisation({ ongletInitial }) {
             { key: 'examens', label: '8. Examens : préparer et imprimer' },
             { key: 'absences-prof', label: '9. Absences et remplacements' },
             { key: 'locaux', label: '10. Locaux' },
+            { key: 'salles-campus', label: '11. Les salles du campus' },
           ] },
         { key: 'g-enseigne', label: 'Qui enseigne', icone: IconChalkboard,
           enfants: [{ key: 'attributions' }, { key: 'effectifs' }] },
@@ -245,6 +247,10 @@ export default function Organisation({ ongletInitial }) {
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><TempsTravail /></Suspense> },
         { key: 'locaux', module: 'planification', label: 'Locaux', icone: IconBuilding,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><Locaux /></Suspense> },
+        /* LES SALLES DU CAMPUS (3.5.877, Charles : « intégrer ce simulateur à Lucie, accessible pour les gens de la HELB ») : l'export
+           Hyperplanning des locaux, le remplissage salle par salle, une répartition proposée, et un lien secret pour la HELB. */
+        { key: 'salles-campus', label: 'Les salles du campus', icone: IconBuildingCommunity, roles: ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'],
+          rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><SallesCampus /></Suspense> },
         /* LES RÈGLES DU CALENDRIER (3.5.302) quittent Configuration : les semaines et les délais des sessions se règlent à côté
            de l'agenda qu'ils servent. */
         { key: 'regles-calendrier', module: 'planification', label: 'Règles du calendrier', icone: IconAdjustments,

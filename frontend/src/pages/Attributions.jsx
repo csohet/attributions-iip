@@ -320,7 +320,7 @@ const DEFAULT_COLS = [
       const tip = `Cours_per=${per} · Total=${tot} · Ratio=${mult}`;
       return ok
         ? <span className="text-green-600 font-bold" title={`Conforme. ${tip}`}>✓</span>
-        : <span className="text-amber-700 font-bold" title={`NON conforme. ${tip}`}>✗</span>;
+        : <PastilleEtat etat="surveiller" title={`NON conforme. ${tip}`}>✗</PastilleEtat>;
     }},
   { key: 'section',               label: 'Section',    width: 110, rowClickable: true, flatOnly: true },
   { key: 'contrat_mdp',           label: 'Contr.',     width: 60, edit: 'select',
@@ -2028,7 +2028,7 @@ export default function Attributions() {
             })()}
             <span>{cg.rows.length} attr.</span>
             {!vraiesActivites && mentionsGroupes(cg.rows) && <span className="inline-flex gap-1">· {mentionsGroupes(cg.rows)}</span>}
-            {st.nBad > 0 ? <span className="text-amber-700 font-bold">✗</span> : st.nConf > 0 ? <span className="text-green-600 font-bold">✓</span> : null}
+            {st.nBad > 0 ? <PastilleEtat etat="surveiller" title="Hors multiple du dossier">✗</PastilleEtat> : st.nConf > 0 ? <span className="text-green-600 font-bold">✓</span> : null}
           </>}
     </>;
 
@@ -2098,7 +2098,7 @@ export default function Attributions() {
     const ctrl = ctrlPourUE(ue.ue_num, ue.num_organisation);
     /* QUAND TOUT VA BIEN, RIEN (Charles, 3 octobre 2026) : la pastille « ✓ aut. » de la ligne d'UE le dit. Pour un écart,
        une PHRASE dans la couleur de l'état, sous la ligne d'UE — plus d'encadré posé sur l'arbre (24 novembre 2026). */
-    const phraseAut = (ctrl && ctrl.message && ctrl.etat !== 'ok') ? (
+    const phraseAut = (ctrl && ctrl.message && ctrl.etat !== 'ok' && ctrl.etat !== 'ept') ? (
       <p className="px-6 pt-2 pb-1 text-sm"
          style={{ color: ctrl.etat === 'dépassement' ? 'var(--c-refuse)' : 'var(--c-attente)' }}>
         <b className="mr-1">Autonomie</b>{ctrl.message}
@@ -2242,6 +2242,8 @@ export default function Attributions() {
               <span className="text-sm text-gray-600 truncate" title={ue.ue_nom}>{ue.ue_nom || 'UE sans nom'}</span>
               {ctrlPourUE(ue.ue_num, ue.num_organisation) && (() => {
                 const a = ctrlPourUE(ue.ue_num, ue.num_organisation);
+                // EPT seulement (3.5.877) : ni règle de l'autonomie ni multiples ; une ligne 95 compte au moins 40 périodes.
+                if (a.ept) return <PastilleEtat etat={a.ept_sous40 ? 'surveiller' : 'neutre'} className="flex-shrink-0" title={a.message}>{a.ept_sous40 ? 'EPT 95 < 40 p.' : 'EPT'}</PastilleEtat>;
                 if (a.ok) {
                   return <PastilleEtat etat="reussi" className="flex-shrink-0" title={`Autonomie ${a.aut_attribuee} dans l'intervalle [${a.min} ; ${a.max}]`}>✓ aut.</PastilleEtat>;
                 }
@@ -2260,7 +2262,7 @@ export default function Attributions() {
               <span className="font-semibold text-iip-gold w-12 text-right">{st.tPer}p</span>
               {st.tAut>0 ? <span className="text-gray-400 w-10 text-right">+{st.tAut}a</span> : <span className="w-10"></span>}
               <span className="text-iip-texte w-14 text-right tabular-nums" title="Total : périodes + autonomie">= {Math.round((st.tPer + st.tAut) * 100) / 100}p</span>
-              {st.nBad>0 ? <span className="text-amber-700 font-bold w-8 text-right">✗ {st.nBad}</span>
+              {st.nBad>0 ? <PastilleEtat etat="surveiller" className="flex-shrink-0" title={`${st.nBad} ligne${st.nBad > 1 ? 's' : ''} hors multiple du dossier`}>✗ {st.nBad}</PastilleEtat>
                 : st.nConf>0 ? <span className="text-green-600 font-bold w-8 text-right">✓</span>
                 : <span className="w-8"></span>}
             </span>
@@ -2383,7 +2385,7 @@ export default function Attributions() {
             <span className="font-bold text-iip-gold">{st.tPer}p</span>
             {st.tAut>0 && <span className="text-gray-400">+{st.tAut}a</span>}
             <span className="text-iip-texte tabular-nums" title="Total : périodes + autonomie">= {Math.round((st.tPer + st.tAut) * 100) / 100}p</span>
-            {st.nBad>0 && <span className="text-amber-700 font-bold">✗ {st.nBad}</span>}
+            {st.nBad>0 && <PastilleEtat etat="surveiller" className="flex-shrink-0" title={`${st.nBad} ligne${st.nBad > 1 ? 's' : ''} hors multiple du dossier`}>✗ {st.nBad}</PastilleEtat>}
             {st.nBad===0 && st.nConf>0 && <span className="text-green-600 font-bold">✓</span>}
             {isAdmin && (
               <span className="flex items-center gap-1 flex-shrink-0" onClick={e=>e.stopPropagation()}>

@@ -42,6 +42,26 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
   const ueAut = ue.ue_aut || 0;
   const perCoursDP = ue.ue_per_cours || 0; // périodes de cours prévues au DP (hors autonomie)
 
+  /* UNE ORGANISATION OUVERTE POUR DE L'EPT SEULEMENT (3.5.877, Charles, UE 282 org. 2 : « une UE ouverte pour de l'EPT uniquement
+     n'est pas soumise à la règle de l'autonomie ni aux multiples ; par contre, si c'est une ligne 95, c'est minimum 40 périodes ;
+     sinon non »). Toutes ses lignes (hors congé) sont de l'encadrement (codes 91 à 99) ou marquées EPT. */
+  if (numOrg != null) {
+    const ls = db.prepare(`SELECT coordination_encadrement ce, cours_ept_ad ept, COALESCE(periodes_attribuees, 0) p, COALESCE(autonomie_attribuee, 0) a
+      FROM attribution WHERE ue_num = ? AND section = ? AND annee_scolaire = ? AND COALESCE(en_conge, 0) = 0
+        AND COALESCE(NULLIF(num_organisation, 0), 1) = ?`).all(ue_num, section, annee, numOrg);
+    const estEPT = l => ['91','92','93','94','95','96','97','98','99'].includes(String(l.ce || '')) || String(l.ept || '').toUpperCase() === 'EPT';
+    if (ls.length && ls.every(estEPT)) {
+      const aut = Math.round(ls.reduce((t, l) => t + Number(l.a), 0) * 100) / 100;
+      const sous40 = ls.filter(l => String(l.ce) === '95' && Number(l.p) < 40);
+      return { ue_aut: ueAut, ept: true, ept_sous40: sous40.length > 0, aut_attribuee: aut, per_ouvertes: ls.reduce((t, l) => t + Number(l.p), 0), min: aut, max: aut, ok: !sous40.length,
+        depasse_max: false, cours: [], tous_multiples: true, cours_manquants: [], num_organisation: numOrg,
+        etat: sous40.length ? 'ept95' : 'ept',
+        message: sous40.length
+          ? `Organisation en EPT : une ligne 95 compte au moins 40 périodes (ici ${sous40.map(l => l.p).join(', ')}).`
+          : 'Organisation en EPT : ni règle de l’autonomie, ni multiples du dossier.' };
+    }
+  }
+
   // Cours de l'UE (hors Z) avec leurs périodes DP.
   // Pas de filtre par organisation ici : le DP d'un cours est le même pour toutes les
   // organisations, et la table `cours` ne porte pas de colonne num_organisation.
