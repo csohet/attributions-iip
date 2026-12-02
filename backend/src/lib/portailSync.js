@@ -26,7 +26,7 @@ import { deposerDOffice } from './depotEspace.js';
 import { piecesATransmettre, marquerTransmises } from './authentique.js';
 import { derniereVersion, versionReference } from '../routes/documentation.js';
 import { aDeposer as messagesADeposer, recevoir as recevoirMessages, aviserParCourriel, lirePiece as lireMessagePiece } from './messagesEtudiants.js';
-import { parcoursPortail, fraisPortail, docsDesUnites } from './portailEspace.js';
+import { parcoursPortail, fraisPortail, docsDesUnites, detteEtudiant } from './portailEspace.js';
 import { santePortail } from './suiviSante.js';
 import { photoPortail, deposerPhoto, mimeDe as mimePhoto } from './photoEtudiant.js';
 import { visitesPourEtudiant, reserver, annulerReservation } from './visitesCopies.js';
@@ -322,7 +322,9 @@ async function deposerVA(ids) {
         // LE QUESTIONNAIRE DE FIN D'UE (3.5.830) : ceux qui sont ouverts pour ses UE (anonyme : ses réponses ne reviennent pas).
         questionnaires: f.has('questionnaires') ? questionnairesPortail(e, anneeActive()) : null,
         // LA VISITE DES COPIES (3.5.862) : les plages ouvertes de ses cours, ses créneaux.
-        visites: f.has('resultats') ? visitesPourEtudiant(e.id, anneeActive()) : [] });
+        visites: f.has('resultats') ? visitesPourEtudiant(e.id, anneeActive()) : [],
+        // LES IMPAYÉS FERMENT « MES DOCUMENTS » (3.5.913) : la dette de l'année active, toujours déposée.
+        dette: await detteEtudiant(e, anneeActive()) });
     }
     catch (x) { console.error(`[portail] VA de l'étudiant ${e.id} :`, x.message); }
   }

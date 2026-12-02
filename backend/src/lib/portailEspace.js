@@ -113,6 +113,16 @@ export async function fraisPortail(e, annee) {
 }
 
 
+/* LA DETTE QUI FERME « MES DOCUMENTS » (3.5.913, Charles) : ce qui reste à payer pour l'année, avec le virement et son QR — même si
+   « Mes frais » n'est pas ouvert à l'étudiant : c'est la raison du refus, il doit la lire. Rien à payer : null. */
+export async function detteEtudiant(e, annee) {
+  let f; try { f = calculerFrais(e.id, annee); } catch { return null; }
+  if (!f || !(f.restant > 0.004)) return null;
+  const v = f.virement || {};
+  return { annee, montant: f.restant, iban: v.iban || null, beneficiaire: v.beneficiaire || null, communication: v.communication || null,
+    qr: v.epc ? await qrSvg(v.epc, 180) : null };
+}
+
 /* LA DUE ET LE DOSSIER PÉDAGOGIQUE DE CHAQUE UNITÉ (3.5.194, Charles : « il faudrait en fait la DUE… et le dossier pédagogique de
    chaque UE »). Un dépôt COMMUN au portail (pas un par étudiant) : l'empreinte dit ce qui a changé, seul le changé repart. La DUE
    n'est montrée qu'une fois validée par la direction (tranché) ; le dossier pédagogique, toujours. */

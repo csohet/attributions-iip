@@ -169,6 +169,13 @@ try { db.exec('ALTER TABLE espace_lot ADD COLUMN recours TEXT'); } catch { /* d�
 db.exec(`CREATE TABLE IF NOT EXISTS vv_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, plage_id INTEGER NOT NULL,
   heure TEXT NOT NULL, action TEXT NOT NULL, cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN visites TEXT'); } catch { /* déjà là */ }
+/* LES IMPAYÉS FERMENT « MES DOCUMENTS » (3.5.913, Charles : « ces étudiants en dette ne doivent plus avoir accès à Mes documents ; les
+   résultats oui, aucune attestation ») : Lucie dépose la dette (montant, virement, QR) ; tant qu'elle existe, le centre de documents
+   et les pièces se refusent (402) et l'écran le dit. */
+try { db.exec('ALTER TABLE espace_lot ADD COLUMN dette TEXT'); } catch { /* déjà là */ }
+const detteDe = id => { try { const v = db.prepare('SELECT dette FROM espace_lot WHERE etudiant_id = ?').get(id)?.dette; const d = v ? JSON.parse(v) : null; return d && Number(d.montant) > 0 ? d : null; } catch { return null; } };
+const sansDette = (req, res, next) => { const d = req.apercu ? null : detteDe(req.etudiant?.id);
+  return d ? res.status(402).json({ error: `Vous n’avez pas régularisé vos impayés : vous êtes redevable de ${Number(d.montant).toFixed(2).replace('.', ',')} €.`, dette: d }) : next(); };
 
 /* MA PHOTO D'IDENTITÉ (3.5.606) : l'étudiant dépose sa photo ; elle n'attend ici que le relevé de Lucie, qui la range « à valider ». */
 db.exec(`CREATE TABLE IF NOT EXISTS ph_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, taille INTEGER, contenu BLOB,
@@ -530,8 +537,8 @@ async function demanderCentre(req, res, action, code, delai, donnees = null) {
   centreTrace(`${action}${code ? `:${code}` : ''} → 504 (pas de réponse de Lucie en ${delai / 1000} s)`);
   res.status(504).json({ error: 'Lucie ne répond pas pour l’instant. Réessayez dans un moment.' });
 }
-pub.get('/api/portail/centre', connecte, exige('documents'), (req, res) => demanderCentre(req, res, 'liste', null, 20000));
-pub.get('/api/portail/centre/piece/:code', connecte, exige('documents'), (req, res) => {
+pub.get('/api/portail/centre', connecte, exige('documents'), sansDette, (req, res) => demanderCentre(req, res, 'liste', null, 20000));
+pub.get('/api/portail/centre/piece/:code', connecte, exige('documents'), sansDette, (req, res) => {
   // Le numéro de carte MOBIB de l'attestation STIB (3.5.533) : des chiffres seulement, 19 au plus.
   const mobib = String(req.query.mobib || '').replace(/\D/g, '').slice(0, 19);
   return demanderCentre(req, res, 'piece', req.params.code, 110000, mobib ? { mobib } : null);
@@ -607,7 +614,7 @@ pub.get('/api/portail/moi', connecte, (req, res) => {
   const signeEnCours = !!db.prepare("SELECT 1 FROM pae_geste WHERE etudiant_id = ? AND type = 'signer' AND releve_le IS NULL").get(e.id);
   const signale = o ? signalementEnCours(e.id, o) : null;
   const paeAValider = !req.candidat && !!(o?.programme?.length) && !(o.signature?.a_jour) && !signeEnCours && !signale;
-  res.json({ fonctions: [...f], apercu: req.apercu || null, essai: !!e.essai, pae_a_valider: paeAValider ? { annee: o.annee } : null, candidat: cand ? { jusqu_au: cand.jusqu_au } : null, etudiant: { nom: e.nom, prenom: e.prenom, email: e.email_ecole,
+  res.json({ fonctions: [...f], apercu: req.apercu || null, essai: !!e.essai, dette: detteDe(e.id), pae_a_valider: paeAValider ? { annee: o.annee } : null, candidat: cand ? { jusqu_au: cand.jusqu_au } : null, etudiant: { nom: e.nom, prenom: e.prenom, email: e.email_ecole,
     matricule: db.prepare('SELECT code FROM matricule WHERE etudiant_id = ? LIMIT 1').get(e.id)?.code || '' },
     resultats: !f.has('resultats') ? [] : [...parAnnee].map(([annee, ues]) => ({ annee, ues })),
     documents: f.has('documents') ? documents : [], reglements: !f.has('reglements') ? [] : reglements });
@@ -623,7 +630,7 @@ const JOURS_LIBRES = 90;
 const deverrouille = (etudiantId, docId) => !!db.prepare(`SELECT 1 FROM deverrou WHERE etudiant_id = ? AND document_id = ? AND jusqu_a > datetime('now')`).get(etudiantId, docId);
 const libre = d => !!db.prepare(`SELECT 1 WHERE ? >= datetime('now', '-${JOURS_LIBRES} days')`).get(String(d.envoye_le || ''));
 
-pub.get('/api/portail/documents/:id', connecte, exige('documents'), (req, res) => {
+pub.get('/api/portail/documents/:id', connecte, exige('documents'), sansDette, (req, res) => {
   const d = db.prepare('SELECT * FROM document WHERE id = ? AND etudiant_id = ?').get(Number(req.params.id), req.etudiant.id);
   if (!d || !d.contenu) return res.status(404).json({ error: 'Document introuvable.' });
   if (!libre(d) && !deverrouille(req.etudiant.id, d.id)) {
@@ -671,7 +678,7 @@ pub.post('/api/portail/code', connecte, (req, res) => {
 });
 
 /** Au-delà de 90 jours : le code reçu à l'adresse d'école ouvre le téléchargement de ce document pour une heure. */
-pub.post('/api/portail/documents/:id/deverrouiller', connecte, exige('documents'), (req, res) => {
+pub.post('/api/portail/documents/:id/deverrouiller', connecte, exige('documents'), sansDette, (req, res) => {
   const e = req.etudiant, id = Number(req.params.id);
   const valeur = String(req.body?.code || '').replace(/\D/g, '');
   if (!objetValide(e, 'telechargement', id)) return res.status(404).json({ error: 'Document introuvable.' });
@@ -1322,6 +1329,7 @@ int.post('/interne/va', (req, res) => {
   const irc = db.prepare(`INSERT INTO espace_lot (etudiant_id, recours, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET recours = excluded.recours`);
   const iqs = db.prepare(`INSERT INTO espace_lot (etudiant_id, questionnaires, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET questionnaires = excluded.questionnaires`);
   const ivs = db.prepare(`INSERT INTO espace_lot (etudiant_id, visites, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET visites = excluded.visites`);
+  const idt = db.prepare(`INSERT INTO espace_lot (etudiant_id, dette, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET dette = excluded.dette`);
   const ip = db.prepare(`INSERT INTO pae_lot (etudiant_id, offre, maj_le) VALUES (?,?, datetime('now'))
     ON CONFLICT(etudiant_id) DO UPDATE SET offre = excluded.offre, maj_le = excluded.maj_le`);
   db.transaction(() => { for (const x of l) if (Number(x.etudiant_id)) {
@@ -1335,6 +1343,7 @@ int.post('/interne/va', (req, res) => {
     if (x.recours !== undefined) irc.run(Number(x.etudiant_id), JSON.stringify(x.recours ?? null));
     if (x.questionnaires !== undefined) iqs.run(Number(x.etudiant_id), JSON.stringify(x.questionnaires ?? null));
     if (x.visites !== undefined) ivs.run(Number(x.etudiant_id), JSON.stringify(x.visites ?? []));
+    if (x.dette !== undefined) idt.run(Number(x.etudiant_id), x.dette ? JSON.stringify(x.dette) : null);
   } })();
   res.json({ ok: true, n: l.length });
 });
