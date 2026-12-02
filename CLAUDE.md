@@ -574,6 +574,10 @@ bougent pas. Serveur `lib/attributionSalles.js` (tables `salles_attribution` —
 `salles_attribution_journal` en ajout seul, `salles_commentaire`) ; validée = gelée, rouvrir avec motif ; le fichier (`hyperplanning.xlsx`) reprend les
 lignes de l'export d'ORIGINE, NOM_SAL remplacé, une par ligne et par nouvelle salle, avec les seules semaines qui changent, et signale une ligne qui
 recevrait deux salles selon l'heure. Commentaire de la HELB : `POST /public/:jeton/commentaire` (jeton et code, 60 par heure et par IP).
+**Ce que cela aurait changé** (3.5.930, Charles : « une simulation de ce que cela aurait changé au Q1, les auditoires rendus disponibles » ; tranché : les
+deux répartitions côte à côte, dans l'outil, sur le lien de la HELB et dans le bilan) : `impactQuadrimestre` (`MODES_IMPACT` : horaire · strict ·
+libérer les auditoires, changement 8 ; auditoires = 100 places et plus, `SEUIL_AUDITOIRE`) et `ImpactQ1` (AttributionSalles.jsx), onglet de la simulation
+et de la page du lien. Deux répartitions calculées à part ne partagent pas leurs objets : un cours s'y reconnaît à nom + formation + `ri`.
 
 ## 2. Les règles de travail qui priment
 

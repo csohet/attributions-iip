@@ -9,7 +9,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
 import { saisir, informer } from '../lib/dialogue.jsx';
-import { calculerProposition, JOURS, JOURS_COURTS, BLOCS, libelleSalle } from '../lib/attributionSalles.js';
+import { calculerProposition, impactQuadrimestre, MODES_IMPACT, SEUIL_AUDITOIRE, JOURS, JOURS_COURTS, BLOCS, libelleSalle } from '../lib/attributionSalles.js';
+import { Coupe } from './PlanSalles.jsx';
 import { estSalleDeCours } from './SimulateurSalles.jsx';
 import './campus.css';
 
@@ -407,6 +408,116 @@ export function PropositionHelb({ attribution: A, donnees: D, envoyer }) {
         </div>
       </Bloc>
       <p style={{ margin: 0, fontSize: 12, color: COUL.gris }}>Aucune donnée personnelle : des cours, des salles et des effectifs. Le plan des bâtiments et le simulateur restent accessibles par le même lien.</p>
+    </div>
+  );
+}
+
+/* ─── CE QUE CELA AURAIT CHANGÉ (3.5.930) : les deux répartitions face à l'horaire, aux heures de tension, auditoires rendus libres ─── */
+const TEINTE_MODE = { horaire: COUL.marine, strict: COUL.bleu, liberer: COUL.vert };
+export function ImpactQ1({ donnees: D }) {
+  const [presents, setPresents] = useState(80);
+  const I = useMemo(() => impactQuadrimestre(D, { presents }), [D, presents]);
+  const [mode, setMode] = useState('liberer');
+  const [cel, setCel] = useState(null);
+  const R = I.res, H = R.horaire;
+  // Le créneau montré d'office : celui où le mode choisi libère le plus d'auditoires.
+  const gain = k => (R[mode].parCreneau[k] || 0) - (H.parCreneau[k] || 0);
+  const cles = Object.keys(H.parCreneau);
+  const choisi = cel || cles.sort((a, b) => gain(b) - gain(a))[0] || '3-1';
+  const [cj, cb] = choisi.split('-').map(Number);
+  // La semaine montrée : celle où ce créneau gagne le plus d'auditoires.
+  const libresDe = (m, w) => { const pl = I.places[m].get(`${w}-${cj}-${cb}`); return pl ? I.grands.filter(i => !pl.has(i)).length : 0; };
+  const [semaine, setSemaine] = useState(null);
+  const wDef = [...I.semaines].sort((a, b) => (libresDe(mode, b) - libresDe('horaire', b)) - (libresDe(mode, a) - libresDe('horaire', a)))[0];
+  const w = semaine && I.semaines.includes(semaine) ? semaine : wDef;
+  const avant = I.places.horaire.get(`${w}-${cj}-${cb}`) || new Map(), apres = I.places[mode].get(`${w}-${cj}-${cb}`) || new Map();
+  // Les deux répartitions sont calculées à part : un cours s'y reconnaît à son nom, sa formation et sa ligne d'export.
+  const ouEst = o => { for (const [i, x] of apres) if (x.nom === o.nom && x.form === o.form && x.ri === o.ri) return i; return null; };
+  const liberes = I.grands.filter(i => avant.has(i) && !apres.has(i)).map(i => ({ i, o: avant.get(i), vers: ouEst(avant.get(i)) }));
+  const lundi = Object.fromEntries(D.semaines.map(s => [s.w, s.lundi]));
+  const dateC = iso => { if (!iso) return ''; const [, m, d] = iso.split('-'); return `${+d}/${+m}`; };
+  const maxSalle = Math.max(1, ...I.grands.map(i => R[mode].parSalle[i]));
+  return (
+    <div className="campus campus-police" style={{ display: 'flex', flexDirection: 'column', gap: 22, color: COUL.encre, padding: '8px 0 32px' }}>
+      <TeteCampus titre="Ce que cela aurait changé au premier quadrimestre"
+        sous={`Les ${I.semaines.length} semaines de l’export, aux heures de tension (10 h 15 et 13 h 15, du lundi au vendredi) ; auditoires = salles de ${SEUIL_AUDITOIRE} places et plus.`} />
+      <Bloc angle={COUL.marine} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: '14px 28px', alignItems: 'center' }}>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 700, color: COUL.gris }}>Présents comptés
+          <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, fontWeight: 800, color: COUL.marine }}>
+            <input type="range" min="50" max="100" step="5" value={presents} onChange={e => setPresents(+e.target.value)} aria-label="Part des inscrits présents" style={{ accentColor: COUL.marine, width: 160 }} /> {presents} %</span>
+        </label>
+        <p style={{ margin: 0, fontSize: 13, color: COUL.gris, flex: '1 1 420px' }}>Mêmes cours, mêmes heures : seules les salles changent. Le <b>strict nécessaire</b> ne bouge que pour que personne ne soit debout ; <b>libérer les auditoires</b> bouge aussi les petits groupes installés en grande salle. Les réservations sans cours précis restent où elles sont.</p>
+      </Bloc>
+
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+        {MODES_IMPACT.map(m => { const x = R[m.cle]; return (
+          <div key={m.cle} style={{ background: TEINTE_MODE[m.cle], color: '#fff', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase' }}>{m.nom}</span>
+            <b style={{ fontSize: 30, lineHeight: 1.1 }}>{fmt(x.libres)}</b>
+            <span style={{ fontSize: 13 }}>créneaux d’auditoire libres{m.cle !== 'horaire' && <> · <b>{x.libres - H.libres >= 0 ? '+' : ''}{fmt(x.libres - H.libres)}</b> par rapport à aujourd’hui</>}</span>
+            <span style={{ fontSize: 13, opacity: .92 }}>{fmt(x.manque)} places manquantes · {m.cle === 'horaire' ? 'l’horaire actuel' : `${fmt(x.cours)} cours déplacés (${fmt(x.deplacements)} séances)`}</span>
+          </div>); })}
+      </section>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 22, alignItems: 'flex-start' }}>
+        <Bloc angle={COUL.orange} style={{ flex: '1 1 380px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+            <H2>Auditoires libres, semaine type</H2>
+            <div role="group" aria-label="Répartition comparée" style={{ display: 'flex', border: `1px solid ${COUL.marine}` }}>
+              {MODES_IMPACT.filter(m => m.cle !== 'horaire').map(m => (
+                <button key={m.cle} type="button" onClick={() => { setMode(m.cle); setSemaine(null); }}
+                  style={{ padding: '7px 12px', border: 0, fontSize: 12, fontWeight: 700, background: mode === m.cle ? COUL.marine : '#fff', color: mode === m.cle ? '#fff' : COUL.marine, cursor: 'pointer' }}>{m.nom}</button>))}
+            </div>
+          </div>
+          <p style={{ margin: 0, fontSize: 13, color: COUL.gris }}>Aujourd’hui → avec la répartition, sur {I.grands.length} auditoires. Choisissez un créneau.</p>
+          <div style={{ display: 'grid', gridTemplateColumns: '64px repeat(5, minmax(0, 1fr))', gap: 4, fontSize: 13 }}>
+            <span />{[0, 1, 2, 3, 4].map(j => <b key={j} style={{ textAlign: 'center', color: COUL.gris }}>{JOURS_COURTS[j]}</b>)}
+            {[1, 2].map(b => [
+              <b key={`h${b}`} style={{ alignSelf: 'center' }}>{BLOCS[b]}</b>,
+              ...[0, 1, 2, 3, 4].map(j => {
+                const k = `${j}-${b}`, a0 = H.parCreneau[k] || 0, a1 = R[mode].parCreneau[k] || 0, est = choisi === k;
+                return <button key={k} type="button" onClick={() => { setCel(k); setSemaine(null); }} aria-label={`${JOURS[j]} ${BLOCS[b]} : ${a0} auditoires libres aujourd’hui, ${a1} après`}
+                  style={{ height: 44, border: est ? `2px solid ${COUL.orange}` : `1px solid ${COUL.filet}`, background: a1 > a0 ? '#E3F1DA' : '#fff', color: COUL.encre, fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>
+                  {a0} → <span style={{ color: a1 > a0 ? COUL.vert : COUL.encre }}>{a1}</span></button>;
+              })])}
+          </div>
+          <H2>Rendus libres, sur tout le quadrimestre</H2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {I.grands.map(i => (
+              <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 140px 34px', gap: 8, alignItems: 'center', fontSize: 13 }}>
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{libelleSalle(D, D.salles[i][0])}</span>
+                <span style={{ background: COUL.pale, height: 10 }}><span style={{ display: 'block', height: 10, width: `${R[mode].parSalle[i] / maxSalle * 100}%`, background: COUL.vert }} /></span>
+                <b style={{ textAlign: 'right' }}>{R[mode].parSalle[i]}</b>
+              </div>))}
+            <span style={{ fontSize: 12, color: COUL.gris }}>Créneaux de tension où l’auditoire, occupé aujourd’hui, se libère.</span>
+          </div>
+        </Bloc>
+
+        <Bloc angle={COUL.bleu} style={{ flex: '999 1 640px', minWidth: 0 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px', alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <H2>{JOURS[cj]} {BLOCS[cb]} — semaine du {dateC(lundi[w])}</H2>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: COUL.gris }}>Semaine
+              <select value={w} onChange={e => setSemaine(+e.target.value)} style={{ font: 'inherit', fontSize: 13, padding: '6px 8px', border: `1px solid ${COUL.filet}`, background: '#fff' }}>
+                {I.semaines.map(x => <option key={x} value={x}>du {dateC(lundi[x]) || x} — {libresDe('horaire', x)} → {libresDe(mode, x)} auditoires libres</option>)}
+              </select></label>
+          </div>
+          {liberes.length === 0 ? <p style={{ margin: 0, fontSize: 14, color: COUL.gris }}>Cette semaine-là, à ce créneau, aucun auditoire occupé ne se libère.</p> : (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {liberes.map(({ i, o, vers }) => (
+                <div key={i} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', alignItems: 'baseline', padding: '8px 0', borderBottom: `1px solid ${COUL.filet}`, fontSize: 13 }}>
+                  <b style={{ color: COUL.vert, minWidth: 220 }}>{libelleSalle(D, D.salles[i][0])} se libère</b>
+                  <span><b>{o.nom}</b> <span style={{ color: COUL.gris }}>({o.form}{o.eff != null ? `, ${Math.round(o.eff * presents / 100)} étudiants` : ''})</span></span>
+                  <span style={{ color: COUL.gris }}>→ {vers != null ? libelleSalle(D, D.salles[vers][0]) : 'salle inchangée'}</span>
+                </div>))}
+            </div>)}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: COUL.gris }}>Aujourd’hui</span>
+            <Coupe D={D} place={avant} p={presents / 100} />
+            <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', color: COUL.gris, marginTop: 8 }}>{MODES_IMPACT.find(m => m.cle === mode).nom}</span>
+            <Coupe D={D} place={apres} p={presents / 100} />
+          </div>
+        </Bloc>
+      </div>
     </div>
   );
 }

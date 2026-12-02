@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import SimulateurSalles from '../components/SimulateurSalles.jsx';
-import { PropositionHelb } from '../components/AttributionSalles.jsx';
+import { PropositionHelb, ImpactQ1 } from '../components/AttributionSalles.jsx';
 import '../components/campus.css';
 
 const C = { marine: '#23406B', orange: '#EEA83B', ciel: '#4AA8DE', vert: '#6AA843', bleu: '#3C93CE', rouge: '#D2334A', violet: '#8E3A8F' };
@@ -90,21 +90,20 @@ export default function SallesPubliques() {
             </div>
           </form>)}
         {!erreur && !d && !demandeCode && <div className="text-second text-slate-500">Chargement…</div>}
-        {d && (<>
+        {d && (() => { const vueVue = vue === 'proposition' && !(d.attribution?.lignes?.length > 0) ? 'impact' : vue; return (<>
           <div className="space-y-1">
             <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>Les salles du campus : qui occupe quoi, et comment mieux répartir</h1>
             <p className="text-sm text-slate-600 max-w-3xl">Choisissez un créneau : chaque salle de cours montre le cours qui l’occupe et son remplissage. Cliquez un cours, puis une
               autre salle, pour l’y déplacer ou échanger les deux ; ou laissez proposer une meilleure répartition. C’est une simulation : rien n’est modifié dans Hyperplanning.</p>
           </div>
-          {d.attribution?.lignes?.length > 0 && (
-            <div className="flex gap-5" role="tablist" aria-label="Proposition ou simulateur">
-              {[['proposition', 'La proposition de salles'], ['simuler', 'Le simulateur']].map(([v, l]) => (
-                <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={vue === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
-            </div>)}
-          {d.attribution?.lignes?.length > 0 && vue === 'proposition'
-            ? <PropositionHelb attribution={d.attribution} donnees={d.donnees} envoyer={envoyer} />
+          <div className="flex gap-5" role="tablist" aria-label="Proposition, impact ou simulateur">
+            {[...(d.attribution?.lignes?.length > 0 ? [['proposition', 'La proposition de salles']] : []), ['impact', 'Ce que cela aurait changé'], ['simuler', 'Le simulateur']].map(([v, l]) => (
+              <button key={v} type="button" role="tab" aria-selected={vueVue === v} onClick={() => setVue(v)} className={vueVue === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
+          </div>
+          {vueVue === 'proposition' ? <PropositionHelb attribution={d.attribution} donnees={d.donnees} envoyer={envoyer} />
+            : vueVue === 'impact' ? <ImpactQ1 donnees={d.donnees} />
             : <SimulateurSalles donnees={d.donnees} />}
-        </>)}
+        </>); })()}
       </main>
       <footer className="max-w-7xl mx-auto px-4 pb-8 pt-2 text-mention text-slate-400">
         Un outil commun de l’Institut Ilya Prigogine et de la HELB Ilya Prigogine, calculé par Lucie. Lien personnel : ne le transférez pas.
