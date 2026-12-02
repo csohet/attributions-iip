@@ -74,3 +74,41 @@ export function calculerProposition(D, { regle = 'creneau', presents = 80, chang
   lignes.sort((a, b) => a.j - b.j || a.b - b.b || a.cours.localeCompare(b.cours));
   return { lignes, mesure: { avant: manqueAvant, apres: manqueApres } };
 }
+
+/* ─── CE QUE CELA AURAIT CHANGÉ (3.5.930, Charles, 2 décembre 2026 : « une simulation qui montrerait ce que cela aurait changé au Q1 ;
+ *  montrer les auditoires rendus disponibles » ; tranché : les deux répartitions côte à côte — le strict nécessaire et « libérer les
+ *  auditoires » —, dans l'outil, sur le lien de la HELB et dans le bilan). ─── */
+export const MODES_IMPACT = [
+  { cle: 'horaire', nom: 'Aujourd’hui', changement: null },
+  { cle: 'strict', nom: 'Strict nécessaire', changement: CHANGEMENT_STRICT },
+  { cle: 'liberer', nom: 'Libérer les auditoires', changement: 8 },
+];
+export const SEUIL_AUDITOIRE = 100;
+
+/** Pour chaque mode : auditoires libres aux heures de tension, places manquantes, cours déplacés, et le détail par créneau et
+ *  par auditoire. `places[mode]` = Map(`w-j-b` → Map(salle → cours)) pour les créneaux de tension (lundi → vendredi). */
+export function impactQuadrimestre(D, { presents = 80 } = {}) {
+  const p = presents / 100, W = D.semaines.map(s => s.w);
+  const grands = D.salles.map((x, i) => [x, i]).filter(([x]) => estSalleDeCours(x) && x[1] >= SEUIL_AUDITOIRE).map(([, i]) => i)
+    .sort((a, b) => D.salles[b][1] - D.salles[a][1]);
+  const res = {}, places = {};
+  for (const m of MODES_IMPACT) {
+    let libres = 0, manque = 0, deplacements = 0; const cours = new Set();
+    const parCreneau = {}, parSalle = Object.fromEntries(grands.map(i => [i, 0])); const P = new Map();
+    for (const w of W) for (let j = 0; j < 5; j++) for (const b of TENDUS) {
+      const av = occupants(D, w, j, b);
+      const ap = m.changement == null ? av : optimiser(D, av, p, false, { changement: m.changement });
+      P.set(`${w}-${j}-${b}`, ap);
+      const lib = grands.filter(i => !ap.has(i));
+      libres += lib.length; (parCreneau[`${j}-${b}`] ||= []).push(lib.length);
+      lib.forEach(i => { if (av.has(i)) parSalle[i]++; });
+      ap.forEach((o, i) => { const c = D.salles[i][1]; if (o.eff != null && c != null) manque += Math.max(0, Math.round(o.eff * p) - c); });
+      if (m.changement != null) { const orig = new Map(); av.forEach((o, i) => orig.set(o, i)); ap.forEach((o, i) => { if (orig.get(o) !== i) { deplacements++; cours.add(`${j}-${b}-${o.nom}|${o.form}`); } }); }
+    }
+    const med = l => { const s = [...l].sort((a, b) => a - b); return s[Math.floor(s.length / 2)] ?? 0; };
+    res[m.cle] = { libres, manque, deplacements, cours: cours.size, creneaux: W.length * 10,
+      parCreneau: Object.fromEntries(Object.entries(parCreneau).map(([k, l]) => [k, med(l)])), parSalle };
+    places[m.cle] = P;
+  }
+  return { res, places, grands, semaines: W };
+}

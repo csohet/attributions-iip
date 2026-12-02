@@ -9,7 +9,7 @@ import { authHeaders } from '../lib/api.js';
 import { EnteteCarte, Encadre } from './ui.jsx';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
-import AttributionSalles from './AttributionSalles.jsx';
+import AttributionSalles, { ImpactQ1 } from './AttributionSalles.jsx';
 
 const api = (url, o = {}) => fetch(`/api/simulateur-salles${url}`, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j; });
@@ -141,11 +141,11 @@ export default function SallesCampus() {
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
             <h2 className="titre-carte">{ouverte.nom}</h2>
             <div className="flex gap-4" role="tablist" aria-label="Simuler ou attribuer">
-              {[['simuler', 'Le simulateur'], ['attribuer', 'Attribuer les locaux']].map(([v, l]) => (
+              {[['simuler', 'Le simulateur'], ['impact', 'Ce que cela aurait changé'], ['attribuer', 'Attribuer les locaux']].map(([v, l]) => (
                 <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={vue === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
             </div>
           </div>
-          {vue === 'simuler' ? <SimulateurSalles key={ouverte.id} donnees={ouverte.donnees} /> : <AttributionSalles key={ouverte.id} simulation={ouverte} />}
+          {vue === 'simuler' ? <SimulateurSalles key={ouverte.id} donnees={ouverte.donnees} /> : vue === 'impact' ? <ImpactQ1 key={ouverte.id} donnees={ouverte.donnees} /> : <AttributionSalles key={ouverte.id} simulation={ouverte} />}
         </div>)}
     </div>
   );
