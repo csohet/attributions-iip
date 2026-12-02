@@ -1379,6 +1379,40 @@ function planNationalites() {
   }
   return { corriger, revoir };
 }
+/* LA RÉGULARISATION DES SECTIONS (3.5.924, Charles, 2 décembre 2026 : « une régularisation générale, j'en ai marre que ce ne soit
+ * pas encodé »). Tous les dossiers sans section posée dont Lucie déduit une section : on la pose en une fois, simulation d'abord.
+ * Une égalité entre deux sections ne se pose pas : elle se tranche sur la fiche. Une section posée n'est jamais remplacée. */
+function sectionsAPoser(annee) {
+  const lignes = db.prepare(`SELECT id, nom, prenom, COALESCE(id_ecampus, matricule_helb) matricule, COALESCE(sortie_statut, '') statut
+    FROM etudiant WHERE section_rattachement IS NULL OR TRIM(section_rattachement) = ''`).all();
+  const poser = [], trancher = [], sans = [];
+  for (const e of lignes) {
+    let d; try { d = sectionRattachement(e.id, annee); } catch { d = { section: null }; }
+    const x = { ...e, section: d.section, comptes: d.comptes || {} };
+    if (!d.section) sans.push(x); else if (d.egalite) trancher.push(x); else poser.push(x);
+  }
+  const tri = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr') || String(a.prenom || '').localeCompare(String(b.prenom || ''), 'fr');
+  return { poser: poser.sort(tri), trancher: trancher.sort(tri), sans: sans.length };
+}
+r.get('/sections-a-poser', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
+  res.json(sectionsAPoser(req.query.annee || anneeDeTravail(req)));
+});
+r.post('/sections-a-poser', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
+  const annee = req.body?.annee || anneeDeTravail(req);
+  const ids = new Set((req.body?.ids || []).map(Number));
+  const plan = sectionsAPoser(annee).poser.filter(x => !ids.size || ids.has(x.id));
+  const cols = db.prepare('PRAGMA table_info(etudiant)').all().map(c => c.name);
+  for (const c of ['rattachement_par', 'rattachement_le']) if (!cols.includes(c)) db.exec(`ALTER TABLE etudiant ADD COLUMN ${c} TEXT`);
+  const qui = req.user?.nom_complet || req.user?.nom || req.user?.email || null;
+  const st = db.prepare(`UPDATE etudiant SET section_rattachement = ?, rattachement_par = ?, rattachement_le = datetime('now')
+    WHERE id = ? AND (section_rattachement IS NULL OR TRIM(section_rattachement) = '')`);
+  let n = 0;
+  db.transaction(() => { for (const x of plan) n += st.run(x.section, qui, x.id).changes; })();
+  const parSection = {};
+  for (const x of plan) parSection[x.section] = (parSection[x.section] || 0) + 1;
+  res.json({ poses: n, par_section: parSection });
+});
+
 r.get('/nationalites/normaliser', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
   res.json(planNationalites());
 });
@@ -3497,11 +3531,13 @@ export function sectionRattachement(etudId, annee = null) {
     if (derniere) lignes = lire(derniere);
   }
 
-  if (!lignes.length) return { section: null, deduite: true };
+  if (!lignes.length) return { section: null, deduite: true, comptes: {} };
   const compte = {};
   for (const s of lignes) compte[s] = (compte[s] || 0) + 1;
-  const section = Object.entries(compte).sort((a, b) => b[1] - a[1])[0][0];
-  return { section, deduite: true };
+  const tri = Object.entries(compte).sort((a, b) => b[1] - a[1]);
+  const section = tri[0][0];
+  // Deux sections à égalité : la déduction choisit au hasard de l'ordre — un humain tranche (3.5.924).
+  return { section, deduite: true, comptes: compte, egalite: tri.length > 1 && tri[1][1] === tri[0][1] };
 }
 
 // ── Confirmer le programme d'un étudiant ───────────────────────────────────
