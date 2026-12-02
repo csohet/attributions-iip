@@ -9,7 +9,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Tableau, Th, Td, Tr, PastilleEtat } from './ui.jsx';
 import { Coupe, Silhouette, Semaine, CarresCreneau, LEGENDE_PLAN, couleur } from './PlanSalles.jsx';
-import { optimiser, optimiserAnnee, changementsDeSalle } from '../lib/optimisationSalles.js';
+import { optimiser, optimiserAnnee, changementsDeSalle, occupants, estSalleDeCours } from '../lib/optimisationSalles.js';
 import './campus.css';
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
@@ -21,14 +21,9 @@ const ORDRE = ['198 places et plus', '100 à 197 places', '50 à 99 places', 'Mo
 const dateCourte = iso => { if (!iso) return ''; const [, m, d] = iso.split('-'); return `${+d}/${+m}`; };
 
 /** Les labos et salles de pratique paraissent sur le plan, pas dans le simulateur (3.5.880) : troisième valeur de la salle. */
-export const estSalleDeCours = x => x[2] !== 0;
+export { estSalleDeCours, occupants } from '../lib/optimisationSalles.js';
 const besoin = (o, p) => (o.eff == null ? null : Math.round(o.eff * p));
 
-export function occupants(D, w, j, b) {
-  const m = new Map();
-  (D.slots[`${w}-${j}-${b}`] || []).forEach(x => m.set(x[0], { nom: D.noms[x[1]], form: D.noms[x[2]], eff: x[3], sans: !!x[4] }));
-  return m;
-}
 
 export function mesure(D, place, p) {
   let etroit = 0, vide = 0, grandesLibres = 0, placesLibres = 0, prises = 0;

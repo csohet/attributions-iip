@@ -9,6 +9,7 @@ import { authHeaders } from '../lib/api.js';
 import { EnteteCarte, Encadre } from './ui.jsx';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
+import AttributionSalles from './AttributionSalles.jsx';
 
 const api = (url, o = {}) => fetch(`/api/simulateur-salles${url}`, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j; });
@@ -32,6 +33,7 @@ export default function SallesCampus() {
   const [fExport, setFExport] = useState(null), [fHelb, setFHelb] = useState(null);
   const [envoi, setEnvoi] = useState(false);
   const [ouverte, setOuverte] = useState(null);       // { id, nom, donnees }
+  const [vue, setVue] = useState('simuler');          // L'ATTRIBUTION DES LOCAUX (3.5.928) : « simuler » ou « attribuer »
   const [lien, setLien] = useState(null);             // { id, url } : ne s'affiche qu'à sa création
 
   const charger = () => api('').then(l => { setListe(l); return l; }).catch(e => setErreur(e.message));
@@ -136,8 +138,14 @@ export default function SallesCampus() {
 
       {ouverte && (
         <div className="space-y-3">
-          <h2 className="titre-carte">{ouverte.nom}</h2>
-          <SimulateurSalles key={ouverte.id} donnees={ouverte.donnees} />
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+            <h2 className="titre-carte">{ouverte.nom}</h2>
+            <div className="flex gap-4" role="tablist" aria-label="Simuler ou attribuer">
+              {[['simuler', 'Le simulateur'], ['attribuer', 'Attribuer les locaux']].map(([v, l]) => (
+                <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={vue === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
+            </div>
+          </div>
+          {vue === 'simuler' ? <SimulateurSalles key={ouverte.id} donnees={ouverte.donnees} /> : <AttributionSalles key={ouverte.id} simulation={ouverte} />}
         </div>)}
     </div>
   );

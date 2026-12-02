@@ -47,7 +47,7 @@ export function migrerSimulateurSalles() {
 }
 
 /** La version du calcul : à augmenter quand une règle change, pour que les simulations gardées se recomposent seules. */
-export const MOTEUR = 4;
+export const MOTEUR = 5;   // 5 : chaque réservation garde le rang de sa ligne d'export (`ri`), pour le fichier rendu à Hyperplanning
 
 /** Recompose une simulation gardée si le calcul a changé ou si elle a plus d'un jour ; rend la ligne à jour. */
 export async function simulationAJour(id) {
@@ -153,19 +153,19 @@ export const sansCours = m => /Matière à préciser|Réservation|^\.+$|Réunion
 
 /** Les occurrences : une par salle, semaine, jour et horaire. Les cours qui changent de salle reçoivent une salle libre parmi celles citées. */
 export function occurrences(rows) {
-  const R = rows.filter(r => r.jour in JOURS && r.h1 != null && r.h2 != null)
+  const R = rows.map((r, ri) => ({ ...r, ri })).filter(r => r.jour in JOURS && r.h1 != null && r.h2 != null)
     .map(r => ({ ...r, sal: physiques(r.sal), ws: semainesDe(r.per) })).filter(r => r.sal.length && r.ws.length);
   const occ = [], idx = {};
   const add = o => { occ.push(o); (idx[o.s + '|' + o.w + '|' + o.j] ??= []).push(o); };
   const pris = (s, w, j, a, b) => (idx[s + '|' + w + '|' + j] || []).some(o => o.h1 < b && o.h2 > a);
   R.filter(r => r.sal.length === 1 || r.ws.length === 1).forEach(r => r.sal.forEach(s => r.ws.forEach(w =>
-    add({ s, w, j: JOURS[r.jour], h1: r.h1, h2: r.h2, mat: r.mat, dip: r.dip, nsal: r.sal.length, change: false }))));
+    add({ s, w, j: JOURS[r.jour], h1: r.h1, h2: r.h2, mat: r.mat, dip: r.dip, nsal: r.sal.length, change: false, ri: r.ri }))));
   R.filter(r => r.sal.length > 1 && r.ws.length > 1).sort((a, b) => a.sal.length - b.sal.length).forEach(r => {
     const j = JOURS[r.jour];
     r.ws.forEach((w, k) => {
       const libres = r.sal.filter(s => !pris(s, w, j, r.h1, r.h2));
       const s = libres.length ? libres[k % libres.length] : r.sal[k % r.sal.length];
-      add({ s, w, j, h1: r.h1, h2: r.h2, mat: r.mat, dip: r.dip, nsal: 1, change: true });
+      add({ s, w, j, h1: r.h1, h2: r.h2, mat: r.mat, dip: r.dip, nsal: 1, change: true, ri: r.ri });
     });
   });
   // Le lundi de chaque semaine, lu sur les lignes d'une seule date.
@@ -433,7 +433,7 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
       if (Math.min(o.h2, z) - Math.max(o.h1, a) < 30) return;
       const l = (slots[o.w + '-' + o.j + '-' + b] ??= []);
       if (l.some(x => x[0] === idx[o.s])) return;   // une salle, un occupant par bloc
-      l.push([idx[o.s], N(nom), N(form), eff ?? null, sans ? 1 : 0]);
+      l.push([idx[o.s], N(nom), N(form), eff ?? null, sans ? 1 : 0, o.ri]);   // sixième valeur : la ligne de l'export (3.5.928)
     });
   }
   const R = Math.round;

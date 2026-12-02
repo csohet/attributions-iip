@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import SimulateurSalles from '../components/SimulateurSalles.jsx';
+import { PropositionHelb } from '../components/AttributionSalles.jsx';
 import '../components/campus.css';
 
 const C = { marine: '#23406B', orange: '#EEA83B', ciel: '#4AA8DE', vert: '#6AA843', bleu: '#3C93CE', rouge: '#D2334A', violet: '#8E3A8F' };
@@ -45,6 +46,16 @@ export default function SallesPubliques() {
   const cle = `salles.code.${jeton}`;
   const [demandeCode, setDemandeCode] = useState(null);   // null, ou { message }
   const [code, setCode] = useState('');
+  const [codeOk, setCodeOk] = useState('');
+  // LA PROPOSITION DE SALLES (3.5.928) : quand l'IIP en a calculé une, elle s'ouvre d'abord ; le simulateur reste à côté.
+  const [vue, setVue] = useState('proposition');
+  const envoyer = async corps => {
+    const r = await fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/commentaire`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(codeOk ? { 'X-Code-Acces': codeOk } : {}) }, body: JSON.stringify(corps) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Le commentaire n’est pas parti.');
+    setD(x => ({ ...x, attribution: j.attribution }));
+  };
   const charger = c => {
     setErreur(null);
     fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}`, { headers: c ? { 'X-Code-Acces': c } : {} })
@@ -53,7 +64,7 @@ export default function SallesPubliques() {
         if (j.code_requis) { try { sessionStorage.removeItem(cle); } catch { /* sans stockage */ } setDemandeCode({ message: c ? j.error : null }); return; }
         if (!r.ok) throw new Error(j.error || 'Ce lien ne s’ouvre pas.');
         if (c) { try { sessionStorage.setItem(cle, c); } catch { /* sans stockage */ } }
-        setDemandeCode(null); setD(j);
+        setDemandeCode(null); setCodeOk(c || ''); setD(j);
       })
       .catch(e => setErreur(e.message));
   };
@@ -85,7 +96,14 @@ export default function SallesPubliques() {
             <p className="text-sm text-slate-600 max-w-3xl">Choisissez un créneau : chaque salle de cours montre le cours qui l’occupe et son remplissage. Cliquez un cours, puis une
               autre salle, pour l’y déplacer ou échanger les deux ; ou laissez proposer une meilleure répartition. C’est une simulation : rien n’est modifié dans Hyperplanning.</p>
           </div>
-          <SimulateurSalles donnees={d.donnees} />
+          {d.attribution?.lignes?.length > 0 && (
+            <div className="flex gap-5" role="tablist" aria-label="Proposition ou simulateur">
+              {[['proposition', 'La proposition de salles'], ['simuler', 'Le simulateur']].map(([v, l]) => (
+                <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={vue === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
+            </div>)}
+          {d.attribution?.lignes?.length > 0 && vue === 'proposition'
+            ? <PropositionHelb attribution={d.attribution} donnees={d.donnees} envoyer={envoyer} />
+            : <SimulateurSalles donnees={d.donnees} />}
         </>)}
       </main>
       <footer className="max-w-7xl mx-auto px-4 pb-8 pt-2 text-mention text-slate-400">

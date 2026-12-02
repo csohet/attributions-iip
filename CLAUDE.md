@@ -563,6 +563,17 @@ espaces, points, barres et tirets ignorés — « 01/09/1995 » = « 01 09 1995 
 l'onglet) ; 8 essais faux en 15 min par lien et par IP → 429. Le fichier des dossiers par cohorte déposé ici est nommé. **Un fichier de la HELB refusé
 n'empêche pas d'enregistrer** (3.5.899) : la simulation se garde avec l'export seul, avec l'avertissement ; le fichier s'ajoute ensuite
 (`PUT /:id/helb`, « Déposer le fichier de la HELB »).
+**L'ATTRIBUTION DES LOCAUX** (3.5.928, Charles, 2 décembre 2026 : « créer un outil d'attribution des locaux » ; tranché : tout le campus, Lucie
+propose puis la direction ou le secrétariat valide, la HELB commente par le lien, le résultat part en fichier pour Hyperplanning ; maquette validée :
+« je VEUX que le design SOIT exactement celui que tu proposes »). Onglet « Attribuer les locaux » de la simulation ouverte
+(`components/AttributionSalles.jsx` : 1 proposer et retoucher · 2 valider et exporter ; `PropositionHelb` = 3, sur la page du lien). Calcul à l'écran
+(`frontend/src/lib/attributionSalles.js`, `calculerProposition`, sur `optimisationSalles.js`) : une ligne par cours récurrent et par créneau dont la
+salle change, semaine par semaine avec l'ancienne salle, la nouvelle et `ri` (la ligne de l'export, sixième valeur des slots depuis `MOTEUR` 5) ;
+**le strict nécessaire** (Charles) : `CHANGEMENT_STRICT` = 400 (Q1 : 79 cours au lieu de 464, mêmes places manquantes) ; les réservations sans cours ne
+bougent pas. Serveur `lib/attributionSalles.js` (tables `salles_attribution` — une par simulation, lignes et décisions en JSON —,
+`salles_attribution_journal` en ajout seul, `salles_commentaire`) ; validée = gelée, rouvrir avec motif ; le fichier (`hyperplanning.xlsx`) reprend les
+lignes de l'export d'ORIGINE, NOM_SAL remplacé, une par ligne et par nouvelle salle, avec les seules semaines qui changent, et signale une ligne qui
+recevrait deux salles selon l'heure. Commentaire de la HELB : `POST /public/:jeton/commentaire` (jeton et code, 60 par heure et par IP).
 
 ## 2. Les règles de travail qui priment
 

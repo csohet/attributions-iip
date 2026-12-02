@@ -37,7 +37,16 @@ export function hongrois(cout) {
   return res;
 }
 
-const estSalleDeCours = x => x[2] !== 0;
+/** Les labos et salles de pratique paraissent sur le plan, pas dans le simulateur (3.5.880) : troisième valeur de la salle. */
+export const estSalleDeCours = x => x[2] !== 0;
+
+/** Qui occupe quoi à un créneau : Map(salle → { nom, form, eff, sans, ri }). `ri` = la ligne de l'export (3.5.928). */
+export function occupants(D, w, j, b) {
+  const m = new Map();
+  (D.slots[`${w}-${j}-${b}`] || []).forEach(x => m.set(x[0], { nom: D.noms[x[1]], form: D.noms[x[2]], eff: x[3], sans: !!x[4], ri: x[5] ?? null }));
+  return m;
+}
+
 
 /** Le coût d'un groupe de `n` étudiants dans une salle de `c` places, venu de la salle `orig`. */
 export function cout(n, c, salle, orig, changement = POIDS.changement) {
@@ -82,7 +91,7 @@ export function optimiser(D, place, p, libSans, { cible = null, changement = POI
  * interdite). Un cours qui ne trouve pas de salle stable garde la sienne, ou la meilleure libre, semaine par semaine.
  * Rend `Map(semaine → Map(salle → cours))`.
  */
-export function optimiserAnnee(D, j, b, p, libSans, occupants) {
+export function optimiserAnnee(D, j, b, p, libSans, occupants, { changement = POIDS.changement } = {}) {
   const W = D.semaines.map(s => s.w);
   const parSemaine = new Map(W.map(w => [w, partage(D, occupants(D, w, j, b), libSans)]));
   const cours = new Map();                               // clé du cours → { semaines: Map(w → { o, orig }) }
@@ -106,7 +115,7 @@ export function optimiserAnnee(D, j, b, p, libSans, occupants) {
       const i = salles[s]; let t = 0;
       for (const [w, m] of restants[g].sem) {
         if (prise.get(i).has(w)) return INTERDIT;
-        t += cout(Math.round(m.o.eff * p), D.salles[i][1], i, m.orig);
+        t += cout(Math.round(m.o.eff * p), D.salles[i][1], i, m.orig, changement);
       }
       return t;
     }));
