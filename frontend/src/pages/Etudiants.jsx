@@ -27,7 +27,7 @@ import {
   IconAddressBook, IconCamera, IconListSearch, IconEye, IconAlertTriangle, IconEyeCheck, IconInbox, IconPlaylistX, IconMessages, IconTablePlus, IconArrowForwardUp, IconArchive, IconDoorExit, IconSchool, IconArrowBackUp, IconArrowsExchange, IconAward, IconCertificate, IconStairsUp, IconUserPlus, IconCheck, IconChecklist, IconChevronLeft, IconChevronRight, IconClock, IconFileText, IconFolder, IconPlus, IconPrinter, IconSearch, IconTable, IconTrash, IconUpload, IconUser, IconSend, IconWritingSign, IconWritingSignOff, IconX,
   IconChecks, IconLock, IconGift,
   IconQrcode,
-  IconCash, IconFileInvoice, IconCalendarDollar, IconAdjustmentsHorizontal,
+  IconCash, IconFileInvoice, IconCalendarDollar, IconMailDollar, IconAdjustmentsHorizontal,
   IconUserMinus, IconFileDescription,
 } from '@tabler/icons-react';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
@@ -49,6 +49,7 @@ const PresenceQRSuivi = lazy(() => import('../components/PresenceQRSuivi.jsx'));
 const ExtraitsBancaires = lazy(() => import('../components/ExtraitsBancaires.jsx'));
 const RepriseFrais = lazy(() => import('../components/RepriseFrais.jsx'));
 const ImportEtalements = lazy(() => import('../components/ImportEtalements.jsx'));
+const RappelImpayes = lazy(() => import('../components/RappelImpayes.jsx'));
 const PropositionsPAE = lazy(() => import('../components/PropositionsPAE.jsx'));
 const RefusSeconde = lazy(() => import('../components/RefusSeconde.jsx'));
 const MessagesEtudiants = lazy(() => import('../components/MessagesEtudiants.jsx'));
@@ -3128,6 +3129,7 @@ export default function Etudiants() {
   const [extraits, setExtraits] = useState(false);
   const [repriseFrais, setRepriseFrais] = useState(false);
   const [importEtal, setImportEtal] = useState(false);
+  const [rappelImp, setRappelImp] = useState(false);
   const [paeEnLigne, setPaeEnLigne] = useState(false);
   // LES REFUS EN 2E SESSION (3.5.029) : ouverts aussi depuis la notification (/etudiants?outil=refus2).
   const [refus2, setRefus2] = useState(() => { try { return new URLSearchParams(window.location.search).get('outil') === 'refus2'; } catch { return false; } });
@@ -3788,6 +3790,8 @@ export default function Etudiants() {
         icon: IconFileInvoice, onClick: () => setRepriseFrais(true) }] : []),
       ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'import-etalements', label: 'Étalements accordés avec l’ancien logiciel — import',
         icon: IconCalendarDollar, onClick: () => setImportEtal(true) }] : []),
+      ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'rappel-impayes', label: 'Rappel des impayés — courriel aux étudiants en dette',
+        icon: IconMailDollar, onClick: () => setRappelImp(true) }] : []),
     ] },
     // LE REGISTRE DES VALORISATIONS A QUITTÉ CE RAIL. Il y figurait en même
     // temps que l'onglet « Valorisation des acquis » de l'axe : deux portes
@@ -4318,6 +4322,7 @@ export default function Etudiants() {
 
       {repriseFrais && <Suspense fallback={null}><RepriseFrais onFermer={() => setRepriseFrais(false)} /></Suspense>}
       {importEtal && <Suspense fallback={null}><ImportEtalements onFermer={() => setImportEtal(false)} /></Suspense>}
+      {rappelImp && <Suspense fallback={null}><RappelImpayes onFermer={() => setRappelImp(false)} /></Suspense>}
       {extraits && (
         <Suspense fallback={null}><ExtraitsBancaires onFermer={() => setExtraits(false)} /></Suspense>
       )}
