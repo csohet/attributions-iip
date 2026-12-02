@@ -2444,6 +2444,71 @@ function documentReservationsVisites(p) {
       : '<p class="fin">Aucune réservation pour cette sélection.</p>' };
 }
 
+/* 4. LA SYNTHÈSE DES FINANCES DE L'ANNÉE (3.5.920, Charles : « peut-on sortir un document de synthèse » — les finances 2026-2027) :
+   inscrits, en ordre, en dette et pour combien, à rembourser, plans d'étalement et retards, par section ; puis les échéances en retard. */
+function syntheseFinances(p) {
+  let ids = [];
+  try { ids = db.prepare('SELECT DISTINCT etudiant_id id FROM etudiant_inscription WHERE annee_scolaire = ?').all(p.annee).map(x => x.id); } catch { ids = []; }
+  let reprise = false; try { reprise = !!db.prepare('SELECT 1 FROM frais_reprise_annee WHERE annee_scolaire = ?').get(p.annee); } catch { /* */ }
+  // Dans une année reprise, seuls ceux de la liste de l'ancien logiciel ou qui ont un plan ont besoin du calcul ; les autres sont en ordre.
+  let aCalculer = null;
+  if (reprise) {
+    aCalculer = new Set();
+    try { db.prepare('SELECT etudiant_id id FROM frais_reprise WHERE annee_scolaire = ?').all(p.annee).forEach(x => aCalculer.add(x.id)); } catch { /* */ }
+    try { db.prepare('SELECT etudiant_id id FROM frais_etalement WHERE annee_scolaire = ? AND annule_le IS NULL').all(p.annee).forEach(x => aCalculer.add(x.id)); } catch { /* */ }
+    try { db.prepare("SELECT DISTINCT etudiant_id id FROM frais_paiement WHERE annee_scolaire = ? AND annule_le IS NULL").all(p.annee).forEach(x => aCalculer.add(x.id)); } catch { /* */ }
+  }
+  const nom = db.prepare("SELECT nom, prenom, COALESCE(id_ecampus, matricule_helb) matricule, section_rattachement FROM etudiant WHERE id = ?");
+  const sections = new Map(), retards = [];
+  const sec = k => { if (!sections.has(k)) sections.set(k, { section: k, inscrits: 0, en_ordre: 0, dette_n: 0, dette: 0, remb_n: 0, remb: 0, plans: 0, retard: 0 }); return sections.get(k); };
+  for (const id of ids) {
+    const e = nom.get(id) || {};
+    let section = e.section_rattachement || null, f = null;
+    if (!aCalculer || aCalculer.has(id)) { try { f = calculerFrais(id, p.annee); } catch { f = null; } section = f?.section || section; }
+    if (!section) { try { section = sectionRattachement(id, p.annee)?.section || null; } catch { /* */ } }
+    section = section || 'Sans section';
+    if (p.section && section !== p.section) continue;
+    const s0 = sec(section); s0.inscrits++;
+    const reste = f ? f.restant : 0, remb = f?.reprise?.rembourser_reste || 0;
+    if (remb > 0) { s0.remb_n++; s0.remb += remb; }
+    else if (reste > 0.004) { s0.dette_n++; s0.dette += reste; }
+    else s0.en_ordre++;
+    if (f?.etalement) {
+      s0.plans++;
+      const enRetard = f.etalement.echeances.filter(x => x.en_retard);
+      if (enRetard.length) { s0.retard++; retards.push({ section, etudiant: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim(), matricule: e.matricule || '',
+        echeances: enRetard.length, depuis: enRetard[0].date, reste: Math.round(enRetard.reduce((t, x) => t + x.reste, 0) * 100) / 100 }); }
+    }
+  }
+  const lignes = [...sections.values()].map(x => ({ ...x, dette: Math.round(x.dette * 100) / 100, remb: Math.round(x.remb * 100) / 100 }))
+    .sort((a, b) => a.section.localeCompare(b.section, 'fr'));
+  return { lignes, retards: retards.sort((a, b) => a.depuis.localeCompare(b.depuis)), reprise };
+}
+function documentSyntheseFinances(p) {
+  const { lignes, retards, reprise } = syntheseFinances(p);
+  const t = k => lignes.reduce((s, x) => s + (Number(x[k]) || 0), 0);
+  const tuile = (v, l, c) => `<div class="tf" style="border-left-color:${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  const tuiles = `<div class="tfs">${tuile(t('inscrits'), 'étudiants inscrits', '#16406A')}${tuile(t('en_ordre'), 'en ordre', '#3E7D5E')}
+    ${tuile(`${t('dette_n')} · ${eurR(t('dette'))}`, 'en dette · reste à payer', '#B45309')}${tuile(`${t('remb_n')} · ${eurR(t('remb'))}`, 'à rembourser', '#9D4A38')}
+    ${tuile(`${t('plans')} · ${t('retard')}`, 'plans d’étalement · dont en retard', '#2F6FB0')}</div>`;
+  const ligne = x => `<tr><td>${escR(x.section)}</td><td class="n">${x.inscrits}</td><td class="n">${x.en_ordre}</td><td class="n">${x.dette_n}</td><td class="n">${eurR(x.dette)}</td>
+    <td class="n">${x.remb_n ? `${x.remb_n} · ${eurR(x.remb)}` : '—'}</td><td class="n">${x.plans || '—'}</td><td class="n">${x.retard || '—'}</td></tr>`;
+  const total = { section: 'Total', inscrits: t('inscrits'), en_ordre: t('en_ordre'), dette_n: t('dette_n'), dette: t('dette'), remb_n: t('remb_n'), remb: t('remb'), plans: t('plans'), retard: t('retard') };
+  const corps = `${reprise ? `<p class="fin">${escR(p.annee)} : les frais ont été facturés avec l’ancien logiciel ; « en dette » et « reste à payer » reprennent sa liste des impayés, moins ce qui a été encodé depuis dans Lucie.</p>` : ''}
+    ${tuiles}
+    <h2>Par section</h2>
+    <table class="liste"><thead><tr><th>Section</th><th class="n">Inscrits</th><th class="n">En ordre</th><th class="n">En dette</th><th class="n">Reste à payer</th><th class="n">À rembourser</th><th class="n">Plans</th><th class="n">En retard</th></tr></thead>
+    <tbody><tr class="jour">${ligne(total).replace(/^<tr>|<\/tr>$/g, '')}</tr>${lignes.map(ligne).join('')}</tbody></table>
+    <h2>Échéances en retard (${retards.length})</h2>
+    ${retards.length ? `<table class="liste"><thead><tr><th>Étudiant</th><th>Matricule</th><th>Section</th><th class="n">Échéances</th><th>Depuis</th><th class="n">Reste</th></tr></thead><tbody>
+      ${retards.map(x => `<tr><td>${escR(x.etudiant)}</td><td>${escR(x.matricule)}</td><td>${escR(x.section)}</td><td class="n">${x.echeances}</td><td>${frR(x.depuis)}</td><td class="n">${eurR(x.reste)}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="fin">Aucune échéance en retard.</p>'}`;
+  return { titre: 'Synthèse des finances', orientation: 'portrait', nom: `Synthese-finances-${p.section || 'toutes'}-${p.annee}`,
+    entete: { titre: 'Synthèse des finances', sous: `${p.section || 'Toutes les sections'} · ${p.annee} · état au ${new Date().toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })}` },
+    styles: STYLE_RAPPORT + STYLE_LISTE + '.tfs{display:flex;gap:2.5mm;margin:3mm 0 5mm}.tf{flex:1;border:0.3mm solid #D8DCE4;border-left:1mm solid;border-radius:0 2.6mm 2.6mm 0;padding:2mm 3mm}.tf .v{font-size:12pt;font-weight:700}.tf .l{font-size:7.8pt;color:#64748b}h2{font-size:11pt;margin:5mm 0 2mm}',
+    corps };
+}
+
 export const RAPPORTS = [
   // ── PILOTAGE ────────────────────────────────────────────────────────────
   /*
@@ -3078,6 +3143,15 @@ export const RAPPORTS = [
     colonnes: COLS([['section', 'Section', 12], ['etudiant', 'Étudiant', 30], ['matricule', 'Matricule', 14], ['di', 'DI', 10], ['dis', 'DIS', 10], ['fi', 'FI', 10], ['total', 'Total', 10], ['paye', 'Déjà payé', 11], ['reste', 'Reste à payer', 12], ['rembourser', 'À rembourser', 12], ['source', 'Source', 14]]),
     lignes: (p) => releveImpayes(p),
     document: (p) => documentReleveImpayes(p),
+  },
+  {
+    id: 'synthese-finances', domaine: 'etudiants', params: ['annee', 'section'],
+    libelle: 'Synthèse des finances de l’année',
+    aide: "Combien d'étudiants en ordre, en dette et pour combien, à rembourser ; les plans d'étalement et ceux qui sont en retard, par section ; puis la liste des échéances en retard. En 2026-2027, l'ancien logiciel fait foi.",
+    roles: ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'],
+    colonnes: COLS([['section', 'Section', 18], ['inscrits', 'Inscrits', 10], ['en_ordre', 'En ordre', 10], ['dette_n', 'En dette', 10], ['dette', 'Reste à payer', 14], ['remb_n', 'À rembourser (n)', 14], ['remb', 'À rembourser', 14], ['plans', 'Plans', 8], ['retard', 'En retard', 10]]),
+    lignes: (p) => syntheseFinances(p).lignes,
+    document: (p) => documentSyntheseFinances(p),
   },
   {
     id: 'visites-copies-reservations', domaine: 'etudiants', params: ['annee', 'section', 'periode'],

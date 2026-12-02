@@ -139,7 +139,7 @@ export const FAMILLES_RAPPORTS = {
     ['Qui a besoin de quoi ?', ['dossiers-incomplets']],
     ['Qui contacter ?', []],
     ['Les visites des copies', ['visites-copies-reservations']],   // 3.5.908 — en dernier : les codes des autres listes ne bougent pas
-    ['Les frais', ['releve-impayes']],                             // 3.5.908
+    ['Les frais', ['releve-impayes', 'synthese-finances']],        // 3.5.908 ; la synthèse en 3.5.920 (en fin de famille)
   ],
   personnel: [
     ['Le personnel', ['personnel-liste', 'personnel-par-section', 'personnel-temporaires', 'statistiques-personnel']],
