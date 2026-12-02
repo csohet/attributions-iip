@@ -1088,7 +1088,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     setChoix({ c: ci, k });
   }
   /* Les deux verres du projet A : des couches posées l'une sur l'autre, séparées par de l'air (GAP), sans trait. */
-  const GAP = 3, GAP_COURS = 10, HAUT_PANNEAU = 420;   // la colonne de réglage tient dans 420 px
+  const GAP = 3, GAP_COURS = 10;
   const hauteurCours = c => Math.max(capacite(c), sommeEtudiant(c)) * PX + Math.max(0, c.activites.length - 1) * GAP;
   const colonne = cote => (
     <div className="flex flex-col-reverse w-full" style={{ gap: GAP_COURS }}>
@@ -1120,15 +1120,6 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
           </div>);
       })}
     </div>);
-  // La distance du haut des verres au haut d'une couche (les cours s'empilent du bas vers le haut, les couches aussi).
-  const hautDeCouche = (ci, k) => {
-    let y = 0;
-    for (let i = cours.length - 1; i > ci; i--) y += hauteurCours(cours[i]) + GAP_COURS;
-    const c = cours[ci], acts = c.activites;
-    y += Math.max(0, capacite(c) - sommeEtudiant(c)) * PX;   // le vide « à remplir » est en haut du cours
-    for (let j = acts.length - 1; j > k; j--) y += parEtudiant(acts[j]) * PX + GAP;
-    return y + 22;                                            // l'intitulé au-dessus des verres
-  };
   // Les colonnes d'étiquettes portent un en-tête invisible de la hauteur de « UN ÉTUDIANT » : tout se cale en haut (3.5.921).
   const etiquettes = cote => (
     <div className={`flex flex-col gap-2 ${cote === 'g' ? 'w-[150px]' : 'w-[130px]'} flex-none`}><span className="text-mention uppercase tracking-wide font-semibold invisible" aria-hidden="true">·</span>
@@ -1237,24 +1228,25 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Un étudiant</span>
               {colonne('g')}
             </div>
-            {/* LA COLONNE DU MILIEU (3.5.904, Charles : « au lieu d'une fenêtre, une colonne au milieu ») : le réglage de la couche
-                choisie, entre le choix pédagogique et les groupes ; elle se cale à la hauteur de la couche. */}
-            <div className="relative w-[290px] flex-none self-stretch" style={act ? { minHeight: hautDeCouche(choix.c, choix.k) + HAUT_PANNEAU } : undefined}>
-              {!act ? (
-                <div className="absolute inset-x-0 top-10 flex flex-col items-center gap-2 text-center text-second text-slate-500 px-3">
-                  <IconArrowRight size={24} style={{ color: 'var(--c-principal)' }} />
-                  <span>Cliquez une couche pour régler son local, la taille de ses groupes, ses périodes.</span>
-                  {peutEcrire && <span className="text-mention text-slate-400">Glissez une activité de la barre dans un cours pour en ajouter une.</span>}
-                </div>
-              ) : (
-                <div className="absolute inset-x-0 carte p-3 space-y-2 text-sm shadow-flottant max-h-[420px] overflow-y-auto" style={(() => {
-                  // Calée sur le haut de la couche choisie ; les verres sont calés en haut, la place grandit vers le bas (3.5.921).
-                  return { top: Math.max(0, hautDeCouche(choix.c, choix.k)) };
-                })()}>
+            {/* ENTRE LES DEUX VERRES, UNE FLÈCHE (3.5.926, Charles, projet B : le réglage passe en bandeau sous les verres). */}
+            <div className="w-[36px] flex-none flex justify-center pt-10"><IconArrowRight size={22} style={{ color: 'var(--c-principal)' }} /></div>
+            <div className="flex flex-col gap-2 min-w-[260px]" style={{ flex: '1.35 1 0' }}>
+              <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Les groupes · {effectif} étudiant{effectif === 1 ? '' : 's'}</span>
+              {colonne('d')}
+            </div>
+            {etiquettes('d')}
+          </div>
+          {/* LE RÉGLAGE DE LA COUCHE, EN BANDEAU SOUS LES VERRES (3.5.926) : une ligne de champs, jamais coupé, jamais de défilement. */}
+          {!act ? (
+            <p className="mt-3 text-second text-slate-500">Cliquez une couche pour régler son activité, ses périodes, son local et la taille de ses groupes.
+              {peutEcrire && <span className="text-slate-400"> Glissez une activité de la barre dans un cours pour en ajouter une.</span>}</p>
+          ) : (
+                <div className="mt-3 border-t pt-3 space-y-2 text-sm" style={{ borderColor: 'rgb(var(--gris-200))' }} onDoubleClick={e => e.stopPropagation()}>
                   <div className="flex items-start gap-2">
                     <b className="flex-1 text-iip-blue leading-tight">{cours[choix.c].cours_code} — {act.activite_nom || 'activité'}</b>
                     <button className="text-slate-400 hover:text-slate-700" onClick={() => setChoix(null)} title="Fermer" aria-label="Fermer"><IconX size={15} /></button>
                   </div>
+                  <div className="grid gap-3 items-start" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
                   <label className="grid gap-1 text-second text-slate-500">Activité
                     <select className="controle w-full min-w-0" disabled={!peutEcrire} value={act.activite_id || ''} onChange={e => { const t = types.find(x => String(x.id) === e.target.value); regler(a => ({ ...a, activite_id: t?.id, activite_nom: t?.libelle })); }}>
                       {types.map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}
@@ -1277,7 +1269,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                         <input type="number" min="1" className="controle" disabled={!peutEcrire} value={act.max_groupe || ''} placeholder={caps.length ? String(Math.min(...caps)) : 'classe entière'}
                           onChange={e => regler(a => ({ ...a, max_groupe: e.target.value ? Math.max(1, Math.round(Number(e.target.value))) : null }))} /></label>
                       {Number(c.plafond_groupe) > 0 && <div className="text-mention text-slate-500">Plafond du cours {c.cours_code} : {c.plafond_groupe} étudiants.</div>}
-                      <div className="border-t border-slate-100 pt-2 grid gap-1">
+                      <div className="grid gap-1">
                         <span className="text-second text-slate-500">Groupes (verre de droite)</span>
                         <div className="text-second">{crit
                           ? <>Calcul : {effectif} ÷ {Math.min(...caps)} = <b>{calc}</b> groupe{calc > 1 ? 's' : ''} <span className="text-slate-400">({simu?.selon || 'effectif'})</span></>
@@ -1292,27 +1284,22 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                       </div>
                     </>);
                   })()}
-                  <div className="text-second text-slate-500">Côté enseignant : {arrondi(Number(act.periodes) || 0)} période(s), tous groupes confondus.</div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-second text-slate-500 mr-auto">Côté enseignant : {arrondi(Number(act.periodes) || 0)} période(s), tous groupes confondus.</span>
                   {(() => {
                     const c = cours[choix.c], reste = arrondi(capacite(c) - sommeEtudiant(c));
-                    return peutEcrire && (<div className="flex flex-wrap gap-2">
+                    return peutEcrire && (<>
                       <button className="bouton" disabled={reste <= 0} title="L’activité prend toute la place restante du cours"
                         onClick={() => regler(a => ({ ...a, periodes: (parEtudiant(a) + reste) * (a.groupes || 1) }))}>Tout remplir{reste > 0 ? ` (+${reste} p.)` : ''}</button>
                       <button className="bouton" disabled={autonomieReste <= 0} title="L’activité prend toute l’autonomie de l’UE qui reste à placer"
                         onClick={() => regler(a => ({ ...a, periodes: (parEtudiant(a) + Math.max(0, reste) + autonomieReste) * (a.groupes || 1) }))}>
                         Donner l’autonomie restante à cette activité{autonomieReste > 0 ? ` (+${autonomieReste} p.)` : ''}</button>
-
-                    </div>);
+                    </>);
                   })()}
                   {peutEcrire && <button className="bouton bouton-detruire" onClick={() => { changer(choix.c, c => ({ ...c, activites: c.activites.filter((_, i) => i !== choix.k) })); setChoix(null); }}>Retirer cette couche</button>}
+                  </div>
                 </div>)}
-            </div>
-            <div className="flex flex-col gap-2 min-w-[260px]" style={{ flex: '1.35 1 0' }}>
-              <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Les groupes · {effectif} étudiant{effectif === 1 ? '' : 's'}</span>
-              {colonne('d')}
-            </div>
-            {etiquettes('d')}
-          </div>
       </div>
     </div>
   );
