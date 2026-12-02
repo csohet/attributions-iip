@@ -926,7 +926,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   const autonomieReste = arrondi(autonomieUE - autonomiePrise);
   const capacite = c => (Number(c.cours_per) || 0) + (Number(c.autonomie_placee) || 0);
   const total = cours.reduce((t, c) => t + Math.max(capacite(c), sommeEtudiant(c)), 0);
-  const PX = Math.max(3, Math.min(6, 680 / Math.max(1, total)));
+  // Plus bas (3.5.925, Charles : « ça prend trop en hauteur ») : 380 px pour toute l'UE, entre 2,4 et 4 px par période.
+  const PX = Math.max(2.4, Math.min(4, 380 / Math.max(1, total)));
   /* LA BURETTE SE VIDE TOUTE SEULE (Charles, 10 octobre 2026 : « si on dépasse le
      verre, il faut dire : attention, je dois prendre des heures d'autonomie ; et si
      on augmente, automatiquement la burette se vide »). Après chaque geste, ce qui
@@ -1087,7 +1088,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     setChoix({ c: ci, k });
   }
   /* Les deux verres du projet A : des couches posées l'une sur l'autre, séparées par de l'air (GAP), sans trait. */
-  const GAP = 3, GAP_COURS = 10, HAUT_PANNEAU = 540;   // la colonne de réglage tient dans 540 px
+  const GAP = 3, GAP_COURS = 10, HAUT_PANNEAU = 420;   // la colonne de réglage tient dans 420 px
   const hauteurCours = c => Math.max(capacite(c), sommeEtudiant(c)) * PX + Math.max(0, c.activites.length - 1) * GAP;
   const colonne = cote => (
     <div className="flex flex-col-reverse w-full" style={{ gap: GAP_COURS }}>
@@ -1246,7 +1247,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   {peutEcrire && <span className="text-mention text-slate-400">Glissez une activité de la barre dans un cours pour en ajouter une.</span>}
                 </div>
               ) : (
-                <div className="absolute inset-x-0 carte p-3 space-y-3 text-sm shadow-flottant max-h-[540px] overflow-y-auto" style={(() => {
+                <div className="absolute inset-x-0 carte p-3 space-y-2 text-sm shadow-flottant max-h-[420px] overflow-y-auto" style={(() => {
                   // Calée sur le haut de la couche choisie ; les verres sont calés en haut, la place grandit vers le bas (3.5.921).
                   return { top: Math.max(0, hautDeCouche(choix.c, choix.k)) };
                 })()}>
