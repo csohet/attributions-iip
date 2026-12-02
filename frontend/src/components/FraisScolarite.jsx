@@ -6,6 +6,7 @@ import { useDroits } from '../lib/droits.js';
 import { saisir, informer } from '../lib/dialogue.jsx';
 import { FenetreDesinscrire } from './Desinscription.jsx';
 import PreviewModal from './PreviewModal.jsx';
+import RappelImpayes from './RappelImpayes.jsx';
 import { PastilleEtat, TuileEtat } from './ui.jsx';
 
 /**
@@ -90,6 +91,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
   }
   /* L'ÉTALEMENT (3.5.905) : le secrétariat pose un plan d'échéances sur ce qui reste dû ; les versements s'y imputent seuls. */
   const [plan, setPlan] = useState(null);      // { n, premiere, echeances: [{date, montant}], motif }
+  const [rappel, setRappel] = useState(false);  // le rappel des impayés, pour cet étudiant (3.5.923)
   const [apercu, setApercu] = useState(null);
   const moisProchain = () => { const d = new Date(); d.setMonth(d.getMonth() + 1, 1); return d.toLocaleDateString('sv-SE'); };
   const proposer = (montant, n, premiere) => {
@@ -150,6 +152,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
         sous={partie === 'paye' ? `Versements, comment payer, étalement · ${annee}` : `RDE art. 16 à 20 · ${annee}${b.defaut ? ' · barème par défaut' : ''}`}>
         {/* DÉSINSCRIRE AUSSI D'ICI (3.5.419, Charles : « je ne trouve pas l'outil pour désinscrire et calculer la somme à
             rendre ») : la même fenêtre que l'icône de la liste — aperçu du remboursement (RDE art. 19), puis confirmation. */}
+        {peutEncaisser && partie !== 'du' && f.restant > 0.004 && <button type="button" className="bouton" onClick={() => setRappel(true)}>Envoyer un rappel</button>}
         {peutEncaisser && partie !== 'du' && <button type="button" className="bouton" onClick={() => setDesinscrire(true)}>Désinscrire et calculer le remboursement</button>}
       </EnteteCarte>
 
@@ -371,6 +374,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
             </div>)}
         </div>)}
         {apercu && <PreviewModal html={apercu.html} titre={apercu.titre} onClose={() => setApercu(null)} />}
+        {rappel && <RappelImpayes ids={[etudId]} onFermer={() => setRappel(false)} />}
         <div className="border-t border-slate-200 pt-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-iip-blue">Versements</span>

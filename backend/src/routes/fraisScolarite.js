@@ -352,6 +352,27 @@ r.post('/etalements/ecrire', authRequired, roleRequired('admin', 'editeur', 'sec
   res.json({ ok: true, ecrits: faits.length, refus });
 });
 
+// ── Le rappel des impayés (3.5.923) : la liste des redevables, puis l'envoi. Chargé à la demande (lib/rappelImpayes.js importe ce
+//    fichier : une importation directe ferait un cercle). ───────────────────────────────────────────────────────────────
+r.get('/rappels', authRequired, roleRequired('admin', 'editeur', 'secretariat'), async (req, res) => {
+  const annee = req.query.annee;
+  if (!annee) return res.status(400).json({ error: 'annee requise' });
+  try {
+    const R = await import('../lib/rappelImpayes.js');
+    const ids = req.query.ids ? String(req.query.ids).split(',').map(Number).filter(Boolean) : null;
+    res.json({ texte: R.TEXTE_PROPOSE, redevables: R.redevables(annee, { section: req.query.section || null, ids }) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+r.post('/rappels', authRequired, roleRequired('admin', 'editeur', 'secretariat'), async (req, res) => {
+  const b = req.body || {};
+  if (!b.annee || !Array.isArray(b.ids) || !b.ids.length) return res.status(400).json({ error: 'annee et étudiants requis' });
+  if (b.ids.length > 400) return res.status(400).json({ error: 'Au plus 400 rappels à la fois.' });
+  try {
+    const R = await import('../lib/rappelImpayes.js');
+    res.json(await R.envoyerRappels({ annee: b.annee, ids: b.ids, texte: b.texte, par: req.user?.nom_complet || req.user?.nom || req.user?.email || null }));
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── L'étalement (3.5.905) : le secrétariat le pose, avec un motif ; il s'annule, il ne s'efface pas. ──────────────────
 r.get('/etalement/proposer', authRequired, (req, res) => {
   res.json(proposerEcheances(req.query.montant, req.query.n, req.query.premiere));
