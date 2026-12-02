@@ -147,6 +147,10 @@ export function migrerGrille(dbx) {
        maximum plus bas. Les effectifs simulés : par bloc, corrigibles par UE. */
     if (!colsGA.includes('type_local_id')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN type_local_id INTEGER');
     if (!colsGA.includes('max_groupe')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN max_groupe INTEGER');
+    /* LE NOMBRE DE GROUPES FORCÉ (3.5.901, Charles, 2 décembre 2026 : « couper en deux : le choix pédagogique, puis le second verre
+       qui fait le calcul du nombre de groupes » ; tranché : forcer reste permis, le calcul reste écrit à côté). Vide = le verre suit
+       le calcul (effectif ÷ la plus petite capacité : local, taille max, plafond du cours) ; `groupes` garde le nombre retenu. */
+    if (!colsGA.includes('groupes_force')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN groupes_force INTEGER');
     /* LA NATURE D'UNE ACTIVITÉ DANS L'UE (3.5.783, fiche de conception) : enseignement, remédiation, évaluation, seconde session.
        La seconde session ne compte pas dans le minimum du dossier : seuls les ajournés la passent. */
     if (!colsGA.includes('nature')) dbx.exec("ALTER TABLE grille_activite ADD COLUMN nature TEXT");
@@ -436,7 +440,7 @@ r.get('/', authRequired, (req, res) => {
     const ov = num > 1 && !propre ? organisationDe(annee, section, u.ue_num) : o;
 
     const cours = db.prepare(`
-      SELECT cours_code, cours_nom, cours_per, ue_autonomie, ct_pp, COALESCE(is_stage, 0) AS is_stage
+      SELECT cours_code, cours_nom, cours_per, ue_autonomie, ct_pp, COALESCE(is_stage, 0) AS is_stage, plafond_groupe
       FROM cours WHERE ue_num = ? AND annee_scolaire = ? AND cours_code IS NOT NULL
         AND (ct_pp IS NULL OR ct_pp <> 'Z')          -- Z : ni planifié, ni compté
       ORDER BY cours_code`).all(u.ue_num, annee).map(c => {
@@ -738,8 +742,8 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
       }
       db.prepare('DELETE FROM grille_activite WHERE grille_cours_id = ?').run(gc.id);
       const ins = db.prepare(`INSERT INTO grille_activite
-        (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, date_debut, date_fin, nature, type_local_id, max_groupe, autonomie)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
+        (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, date_debut, date_fin, nature, type_local_id, max_groupe, autonomie, groupes_force)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`);
       const NATURES = ['enseignement', 'remediation', 'evaluation', 'seconde_session'];
       const jour = d => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d) : null);
       lignes.forEach((a, i) => {
@@ -751,11 +755,16 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
                 NATURES.includes(a.nature) ? a.nature : null,
                 a.type_local_id ? Number(a.type_local_id) : null,
                 a.max_groupe ? Math.max(1, Math.round(Number(a.max_groupe))) : null,
-                a.autonomie !== undefined ? (a.autonomie ? 1 : 0) : (marqueDe.get(Number(a.id)) || 0)).lastInsertRowid;
+                a.autonomie !== undefined ? (a.autonomie ? 1 : 0) : (marqueDe.get(Number(a.id)) || 0),
+                a.groupes_force ? Math.max(1, Math.min(30, Math.round(Number(a.groupes_force)))) : null).lastInsertRowid;
         const g = gardes.find(x => !x.pris && a.id && x.id === Number(a.id))
           || gardes.find(x => !x.pris && Number(x.activite_id) === Number(a.activite_id));
-        if (g) {
-          g.pris = true;
+        if (g) g.pris = true;
+        // Un local choisi dans le verre (3.5.901) remplace les cases du croisement, comme le simulateur ; sinon elles suivent l'activité.
+        if (a.local_choisi) {
+          try { if (a.type_local_id) db.prepare('INSERT OR IGNORE INTO grille_activite_local (grille_activite_id, type_local_id) VALUES (?,?)').run(nouveau, Number(a.type_local_id)); } catch { /* */ }
+          if (g) try { for (const v of g.materiels) db.prepare('INSERT OR IGNORE INTO grille_activite_materiel (grille_activite_id, materiel_id) VALUES (?,?)').run(nouveau, v); } catch { /* */ }
+        } else if (g) {
           try { for (const v of g.locaux) db.prepare('INSERT OR IGNORE INTO grille_activite_local (grille_activite_id, type_local_id) VALUES (?,?)').run(nouveau, v); } catch { /* */ }
           try { for (const v of g.materiels) db.prepare('INSERT OR IGNORE INTO grille_activite_materiel (grille_activite_id, materiel_id) VALUES (?,?)').run(nouveau, v); } catch { /* */ }
         }
