@@ -138,6 +138,8 @@ export const FAMILLES_RAPPORTS = {
     ['Quels résultats ?', ['resultats-section', 'seconde-session']],
     ['Qui a besoin de quoi ?', ['dossiers-incomplets']],
     ['Qui contacter ?', []],
+    ['Les visites des copies', ['visites-copies-reservations']],   // 3.5.908 — en dernier : les codes des autres listes ne bougent pas
+    ['Les frais', ['releve-impayes']],                             // 3.5.908
   ],
   personnel: [
     ['Le personnel', ['personnel-liste', 'personnel-par-section', 'personnel-temporaires', 'statistiques-personnel']],
@@ -151,6 +153,7 @@ export const FAMILLES_RAPPORTS = {
     ['Les lieux', ['organisation-locaux']],
     ['Les dates des UE', ['dates-ue']],   // 3.5.686 — famille propre, en dernier : les codes des autres listes ne bougent pas
     ['Le calendrier des sessions', ['calendrier-sessions']],   // 3.5.771 — famille propre, en dernier : les codes des autres listes ne bougent pas
+    ['L’agenda sur mesure', ['agenda-dates']],                  // 3.5.908 — en dernier
   ],
   gestion: [
     ['La charge et la dotation', ['dotation-felsi', 'etp', 'iip-helb-annees']],
