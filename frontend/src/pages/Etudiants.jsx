@@ -44,6 +44,7 @@ import IdentiteEtudiant, { ComplementDossiers } from '../components/IdentiteEtud
 import CentreImpressionCentral from '../components/CentreImpressionCentral.jsx';
 import OutilsAFaces from '../components/OutilsAFaces.jsx';
 const DoublonsEtudiants = lazy(() => import('../components/DoublonsEtudiants.jsx'));
+const SectionsAPoser = lazy(() => import('../components/SectionsAPoser.jsx'));
 const DoublesProgrammes = lazy(() => import('../components/DoublesProgrammes.jsx'));
 const PresenceQRSuivi = lazy(() => import('../components/PresenceQRSuivi.jsx'));
 const ExtraitsBancaires = lazy(() => import('../components/ExtraitsBancaires.jsx'));
@@ -4308,9 +4309,10 @@ export default function Etudiants() {
 
       {controles && (
         <OutilsAFaces icone={IconListSearch} titre="Contrôler les dossiers"
-          sous="Doublons, programmes sur deux sections, au-delà du bloc, prérequis du PAE, décisions sans inscription, nationalités"
+          sous="Sections à poser, doublons, programmes sur deux sections, au-delà du bloc, prérequis du PAE, décisions sans inscription, nationalités"
           faceInitiale={controles} onFermer={() => { setControles(null); charger(); }}
           faces={[
+            { cle: 'sections', label: 'Sections à poser', rendu: <SectionsAPoser /> },
             { cle: 'doublons', label: 'Dossiers dédoublés', rendu: <DoublonsEtudiants /> },
             { cle: 'doubles-programmes', label: 'Programmes sur deux sections', rendu: <DoublesProgrammes /> },
             { cle: 'hors-bloc', label: 'Au-delà du bloc atteint', rendu: <HorsBloc /> },
