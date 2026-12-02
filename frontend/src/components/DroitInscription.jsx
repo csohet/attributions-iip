@@ -13,7 +13,7 @@ import { EnteteCarte } from './ui.jsx';
  * DIS : A.E. du 25/09/1991 — dû par les étudiants de nationalité étrangère non
  * exemptés, à raison d'un montant par période hebdomadaire, plafonné.
  */
-export default function DroitInscription({ etudId, annee, peutEcrire = true }) {
+export default function DroitInscription({ etudId, annee, peutEcrire = true, sansMontant = false, onChange }) {
   const [data, setData] = useState(null);
   const [enregistrement, setEnregistrement] = useState(false);
   // Le détail est OUVERT d'emblée : c'est ce qui explique le montant, et le
@@ -41,7 +41,7 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true }) {
           ...champs,
         }),
       });
-      await charger();
+      await charger(); onChange?.();
     } finally { setEnregistrement(false); }
   }
 
@@ -55,7 +55,7 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true }) {
     <div className="space-y-4">
       {/* LE MONTANT À PAYER, en tête. L'écran montrait deux droits sans jamais
           dire ce que l'étudiant doit verser : c'est pourtant la question. */}
-      {f && (
+      {f && !sansMontant && (
         <section className="carte overflow-hidden">
           <EnteteCarte titre="Montant à payer" sous={`${f.periodes ?? '—'} périodes · ${annee}`} />
 
