@@ -1097,6 +1097,32 @@ function MesFrais({ onErreur }) {
   if (!p.pret) return <p className="text-sm text-slate-500">Préparation de vos frais… quelques secondes.</p>;
   const f = p.frais;
   if (!f) return <p className="text-sm text-slate-500">Aucun frais pour l’instant.</p>;
+  /* UNE ANNÉE REPRISE (3.5.917) : l'état seul — en ordre, ou reste à payer avec le QR. */
+  if (f.reprise) return (
+    <div className="space-y-4">
+      {f.a_rembourser > 0 ? <Encadre etat="disponible">L’Institut vous doit <b>{eur(f.a_rembourser)}</b> : le secrétariat vous remboursera.</Encadre>
+        : f.en_ordre ? <Encadre etat="reussi">Vous êtes en ordre de paiement pour {f.annee}.</Encadre>
+        : <Encadre etat="corriger">Il vous reste <b>{eur(f.restant)}</b> à payer pour {f.annee}.</Encadre>}
+      {f.etalement && (
+        <section className="carte overflow-hidden"><EnteteCarte titre="Votre plan de paiement" />
+          <ListeEtats>{f.etalement.echeances.map(x => (
+            <LigneEtat key={x.rang} etat={x.payee ? 'reussi' : x.en_retard ? 'corriger' : 'neutre'} titre={`${jourFr(x.date)} · ${eur(x.montant)}`}
+              sous={x.payee ? 'versée' : x.en_retard ? `en retard · reste ${eur(x.reste)}` : 'à venir'} />))}</ListeEtats>
+        </section>)}
+      {f.virement && (
+        <section className="carte overflow-hidden"><EnteteCarte titre="Payer par virement" />
+          <div className="px-4 py-3 flex flex-wrap gap-4 items-start">
+            {f.virement.qr && <img alt="QR de paiement" className="w-40 h-40" src={`data:image/svg+xml;utf8,${encodeURIComponent(f.virement.qr)}`} />}
+            <div className="text-sm space-y-1 min-w-0 flex-1">
+              <div><span className="text-slate-500">Bénéficiaire :</span> {f.virement.beneficiaire}</div>
+              <div className="break-all"><span className="text-slate-500">IBAN :</span> {f.virement.iban}</div>
+              {f.virement.montant && <div><span className="text-slate-500">Montant :</span> <b>{eur(f.virement.montant)}</b></div>}
+              <div><span className="text-slate-500">Communication :</span> <b className="tabular-nums select-all">{f.virement.communication}</b></div>
+              <p className="text-second text-slate-500">Scannez le QR avec l’application de votre banque : bénéficiaire, montant et communication s’y remplissent seuls.</p>
+            </div>
+          </div>
+        </section>)}
+    </div>);
   /* « SANS FRAIS » NE VEUT DIRE QUE « SANS FRAIS ADMINISTRATIFS » (Charles, 31 octobre 2026 : l'AeSI ne perçoit pas de
      frais administratifs, mais le droit d'inscription du PAE et le forfait VA restent dus). Rien à payer = total nul. */
   if (!(Number(f.total) > 0)) return <p className="text-sm text-slate-600">Votre inscription ne donne lieu à aucun frais auprès de l’Institut.</p>;

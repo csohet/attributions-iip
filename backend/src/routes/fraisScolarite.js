@@ -31,6 +31,7 @@ import { logoCourant, etablissementDeSection } from '../lib/identite.js';
 import { etablissementCourant } from '../lib/contexteRequete.js';
 import multer from 'multer';
 import { migrerRepriseFrais, repriseEtudiant, lireExport, rapprocher, ecrireReprise, repriseAnnee } from '../lib/repriseFrais.js';
+import { lireFichierEtalements, rattacher, ecrirePlanRepris } from '../lib/importEtalements.js';
 import { migrerEtalement, etalementDe, poserEtalement, annulerEtalement, proposerEcheances } from '../lib/etalement.js';
 import { communicationStructuree, lireExtrait, chercherCommunication, paiementCarte, lireCommunication, chargeEpc, qrSvg } from '../lib/banque.js';
 
@@ -317,6 +318,38 @@ r.post('/reprise/ecrire', authRequired, roleRequired('admin', 'editeur', 'secret
   const x = ecrireReprise({ annee: b.annee, lignes: b.lignes, fichier: b.fichier, par: req.user?.nom_complet || req.user?.nom || req.user?.email || null });
   if (x.erreur) return res.status(400).json({ error: x.erreur });
   res.json(x);
+});
+
+// ── Les étalements accordés avec l'ancien logiciel (3.5.918) : lire (simulation), puis écrire. ───────────────────────────
+r.post('/etalements/lire', authRequired, roleRequired('admin', 'editeur', 'secretariat'), exportImpayes.single('fichier'), async (req, res) => {
+  const annee = req.body?.annee;
+  if (!annee || !req.file) return res.status(400).json({ error: 'annee et fichier requis' });
+  let lu;
+  try { lu = await lireFichierEtalements(req.file.buffer, annee); } catch (e) { return res.status(400).json({ error: `Classeur illisible : ${e.message}` }); }
+  if (lu.erreur) return res.status(400).json({ error: lu.erreur });
+  const lignes = rattacher(lu.lignes).map(l => {
+    if (!l.etudiant_id) return l;
+    let f = null; try { f = calculerFrais(l.etudiant_id, annee); } catch { f = null; }
+    const reste = f?.reprise ? f.reprise.restant : f?.restant ?? null;
+    return { ...l, reste_ancien: reste, dans_impayes: !!f?.reprise?.dans_la_liste, plan_existant: !!f?.etalement };
+  });
+  res.json({ annee, fichier: req.file.originalname, lignes, reprise: !!repriseAnnee(annee) });
+});
+r.post('/etalements/ecrire', authRequired, roleRequired('admin', 'editeur', 'secretariat'), (req, res) => {
+  const b = req.body || {};
+  if (!b.annee || !Array.isArray(b.lignes)) return res.status(400).json({ error: 'annee et lignes requises' });
+  const par = req.user?.nom_complet || req.user?.nom || req.user?.email || null;
+  const faits = [], refus = [];
+  for (const l of b.lignes) {
+    const etudId = Number(l.etudiant_id);
+    if (!etudId) continue;
+    let f = null; try { f = calculerFrais(etudId, b.annee); } catch { f = null; }
+    if (!f) { refus.push({ etudiant_id: etudId, erreur: 'frais introuvables' }); continue; }
+    const restant = f.reprise ? f.reprise.restant : f.restant;
+    const x = ecrirePlanRepris({ etudId, annee: b.annee, echeances: Array.isArray(l.echeances) ? l.echeances : [], restantAncien: restant, verse: f.verse, par, fichier: b.fichier });
+    if (x.erreur) refus.push({ etudiant_id: etudId, erreur: x.erreur }); else faits.push({ etudiant_id: etudId, ...x });
+  }
+  res.json({ ok: true, ecrits: faits.length, refus });
 });
 
 // ── L'étalement (3.5.905) : le secrétariat le pose, avec un motif ; il s'annule, il ne s'efface pas. ──────────────────

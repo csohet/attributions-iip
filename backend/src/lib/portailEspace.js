@@ -103,6 +103,15 @@ export async function fraisPortail(e, annee) {
     ['Analyse des demandes de valorisation', f.forfait_va?.du || 0],
   ].filter(([, m, n]) => Number(m) > 0 || n).map(([libelle, montant, note]) => ({ libelle, montant: Number(montant) || 0, note: note || null }));
   const v = f.virement || {};
+  /* UNE ANNÉE REPRISE (3.5.917, Charles : « on peut ouvrir Mes frais à tous ; cette année, il n'est pas fait mention des FI
+     calculés par Lucie ») : l'état seul — en ordre, ou reste à payer avec le QR. Aucun calcul. */
+  if (f.reprise) {
+    const reste = f.reprise.restant, rembourser = f.reprise.rembourser_reste;
+    return { annee, reprise: true, en_ordre: !(reste > 0.004) && !(rembourser > 0), restant: reste, a_rembourser: rembourser,
+      etalement: f.etalement ? { echeances: f.etalement.echeances.map(x => ({ rang: x.rang, date: x.date, montant: x.montant, payee: x.payee, reste: x.reste, en_retard: x.en_retard })) } : null,
+      virement: reste > 0.004 && v.iban ? { iban: v.iban, beneficiaire: v.beneficiaire, communication: v.communication, montant: v.montant,
+        qr: v.epc ? await qrSvg(v.epc, 180) : null } : null };
+  }
   return {
     annee, sans_frais: !!f.sans_frais, total: f.total, verse: f.verse, restant: f.restant, acompte: f.acompte,
     acompte_verse: !!f.acompte_verse, echeance_solde: f.echeance_solde, lignes,

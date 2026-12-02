@@ -27,7 +27,7 @@ import {
   IconAddressBook, IconCamera, IconListSearch, IconEye, IconAlertTriangle, IconEyeCheck, IconInbox, IconPlaylistX, IconMessages, IconTablePlus, IconArrowForwardUp, IconArchive, IconDoorExit, IconSchool, IconArrowBackUp, IconArrowsExchange, IconAward, IconCertificate, IconStairsUp, IconUserPlus, IconCheck, IconChecklist, IconChevronLeft, IconChevronRight, IconClock, IconFileText, IconFolder, IconPlus, IconPrinter, IconSearch, IconTable, IconTrash, IconUpload, IconUser, IconSend, IconWritingSign, IconWritingSignOff, IconX,
   IconChecks, IconLock, IconGift,
   IconQrcode,
-  IconCash, IconFileInvoice, IconAdjustmentsHorizontal,
+  IconCash, IconFileInvoice, IconCalendarDollar, IconAdjustmentsHorizontal,
   IconUserMinus, IconFileDescription,
 } from '@tabler/icons-react';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
@@ -48,6 +48,7 @@ const DoublesProgrammes = lazy(() => import('../components/DoublesProgrammes.jsx
 const PresenceQRSuivi = lazy(() => import('../components/PresenceQRSuivi.jsx'));
 const ExtraitsBancaires = lazy(() => import('../components/ExtraitsBancaires.jsx'));
 const RepriseFrais = lazy(() => import('../components/RepriseFrais.jsx'));
+const ImportEtalements = lazy(() => import('../components/ImportEtalements.jsx'));
 const PropositionsPAE = lazy(() => import('../components/PropositionsPAE.jsx'));
 const RefusSeconde = lazy(() => import('../components/RefusSeconde.jsx'));
 const MessagesEtudiants = lazy(() => import('../components/MessagesEtudiants.jsx'));
@@ -3126,6 +3127,7 @@ export default function Etudiants() {
   const faceSuiviQR = (() => { try { const q = new URLSearchParams(window.location.search); return q.get('face') || (q.get('outil') === 'presence-qr' ? 'certificats' : null); } catch { return null; } })();
   const [extraits, setExtraits] = useState(false);
   const [repriseFrais, setRepriseFrais] = useState(false);
+  const [importEtal, setImportEtal] = useState(false);
   const [paeEnLigne, setPaeEnLigne] = useState(false);
   // LES REFUS EN 2E SESSION (3.5.029) : ouverts aussi depuis la notification (/etudiants?outil=refus2).
   const [refus2, setRefus2] = useState(() => { try { return new URLSearchParams(window.location.search).get('outil') === 'refus2'; } catch { return false; } });
@@ -3784,6 +3786,8 @@ export default function Etudiants() {
         icon: IconCash, onClick: () => setExtraits(true) }] : []),
       ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'reprise-frais', label: 'Frais facturés par l’ancien logiciel — reprise des impayés',
         icon: IconFileInvoice, onClick: () => setRepriseFrais(true) }] : []),
+      ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'import-etalements', label: 'Étalements accordés avec l’ancien logiciel — import',
+        icon: IconCalendarDollar, onClick: () => setImportEtal(true) }] : []),
     ] },
     // LE REGISTRE DES VALORISATIONS A QUITTÉ CE RAIL. Il y figurait en même
     // temps que l'onglet « Valorisation des acquis » de l'axe : deux portes
@@ -4313,6 +4317,7 @@ export default function Etudiants() {
       )}
 
       {repriseFrais && <Suspense fallback={null}><RepriseFrais onFermer={() => setRepriseFrais(false)} /></Suspense>}
+      {importEtal && <Suspense fallback={null}><ImportEtalements onFermer={() => setImportEtal(false)} /></Suspense>}
       {extraits && (
         <Suspense fallback={null}><ExtraitsBancaires onFermer={() => setExtraits(false)} /></Suspense>
       )}

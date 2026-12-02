@@ -96,7 +96,9 @@ export function offrePAE(e, anneeVoulue = null) {
   // LES FRAIS ESTIMÉS (3.1.526) : le tarif de l'année du PAE, pour chaque unité offerte ; le portail additionne.
   let tarif = null;
   // PAS DE FINANCES CETTE ANNÉE (3.5.275, Charles) : sans « Mes frais » ouvert pour l'étudiant, aucun montant ne part avec le PAE.
-  if (fonctionPour('espace.frais', { etudiantId: e.id })) try { tarif = tarifPAE(e.id, annee, [...new Set([...unites.map(u => Number(u.ue_num)), ...programme.map(Number)])]); } catch (x) { console.error('[pae en ligne] tarif :', x.message); }
+  // Pas d'estimation pour une année reprise : ses frais sont ceux de l'ancien logiciel (3.5.917).
+  let reprise = false; try { reprise = !!db.prepare('SELECT 1 FROM frais_reprise_annee WHERE annee_scolaire = ?').get(annee); } catch { /* */ }
+  if (!reprise && fonctionPour('espace.frais', { etudiantId: e.id })) try { tarif = tarifPAE(e.id, annee, [...new Set([...unites.map(u => Number(u.ue_num)), ...programme.map(Number)])]); } catch (x) { console.error('[pae en ligne] tarif :', x.message); }
   return { ...base, unites, sections: c.sections || [], confirme_le: c.pae_confirme_le || null, tarif };
 }
 
