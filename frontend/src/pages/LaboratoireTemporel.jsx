@@ -3,6 +3,7 @@ import { api, authHeaders, getAnnee } from '../lib/api.js';
 import { choisir, demander, informer, saisir } from '../lib/dialogue.jsx';
 import { passeRole } from '../lib/droits.js';
 import { teinteCours, styleTuileCours } from '../lib/teinteCours.js';
+import { groupesPour } from '../lib/groupes.js';
 import { IconeLaboratoire } from '../components/IconeLaboratoire.jsx';
 import { RailLateral } from '../components/ui.jsx';
 import { IconSitemap, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconPuzzle, IconCalendarWeek, IconTimeline, IconTrash, IconHistory, IconUserCheck, IconCalendarCog, IconWand, IconEye, IconArrowLeft, IconArrowRight, IconTool, IconChevronDown, IconChevronLeft, IconChevronRight, IconGlass, IconX } from '@tabler/icons-react';
@@ -839,7 +840,7 @@ function Rangee({ ues, rangee, setRangee, actif, onChoisir, debut, setDebut }) {
 }
 function VerreMini({ u, px }) {
   return (
-    <div className="w-[96px] flex flex-col-reverse p-[2px] rounded-b-carte border-2 border-t-0" style={{ borderColor: 'var(--c-principal)', background: 'color-mix(in srgb, var(--c-principal) 6%, var(--blanc))' }}>
+    <div className="w-[96px] flex flex-col-reverse p-[2px] rounded-carte border-2" style={{ borderColor: 'var(--c-principal)', background: 'color-mix(in srgb, var(--c-principal) 6%, var(--blanc))' }}>
       {(u.cours || []).map(c => {
         const dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, s = sommeEtudiant(c), manque = dp + aut - s;
         return (
@@ -863,6 +864,51 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   const [modifies, setModifies] = useState(() => new Set());
   const [enCours, setEnCours] = useState(false);
   const [cible, setCible] = useState(null);
+  /* LES DEUX VERRES (3.5.901, Charles, 2 décembre 2026 : « couper en deux : le choix pédagogique, puis le second verre à droite qui
+     fait le calcul du nombre de groupes » ; « on détermine d'abord les activités, en couches ; on répartit l'autonomie ; on détermine
+     ensuite les tailles de groupe et les locaux ; cela génère le nombre de groupes » ; tranché : l'effectif prévu, sinon les inscrits ;
+     forcer reste permis, le calcul écrit à côté). Le verre de gauche = ce que vit UN étudiant ; celui de droite = les groupes,
+     effectif ÷ la plus petite capacité (local, taille max de l'activité, plafond du cours), règle `groupesPour`. */
+  const [simu, setSimu] = useState(null);           // { locaux: [{id, libelle, capacite}], effectif, selon }
+  const [effSaisi, setEffSaisi] = useState('');
+  useEffect(() => {
+    let vivant = true;
+    fetch(`/api/grille/simulateur?section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}`, { headers: authHeaders() })
+      .then(r => (r.ok ? r.json() : null)).then(j => {
+        if (!vivant) return;
+        const eff = j?.effectifs || {};
+        const prevu = eff[`ue:${u.ue_num}`] ?? eff[u.ue_niv];
+        setSimu({ locaux: Array.isArray(j?.types) ? j.types : [], effectif: prevu ?? u.nb_etudiants ?? 0,
+          selon: prevu != null ? 'prévu' : u.etudiants_selon === 'groupes' ? 'répartis dans les groupes' : 'inscrits' });
+      }).catch(() => vivant && setSimu({ locaux: [], effectif: u.nb_etudiants ?? 0, selon: 'inscrits' }));
+    return () => { vivant = false; };
+  }, [section, annee, u.ue_num]); // eslint-disable-line react-hooks/exhaustive-deps
+  const effectif = Number(simu?.effectif) || 0;
+  const capLocal = id => Number((simu?.locaux || []).find(t => Number(t.id) === Number(id))?.capacite) || 0;
+  const aCritere = (a, c) => capLocal(a.type_local_id) > 0 || Number(a.max_groupe) > 0 || Number(c?.plafond_groupe) > 0;
+  const calculGroupes = (a, c) => groupesPour(effectif, capLocal(a.type_local_id), a.max_groupe, c?.plafond_groupe);
+  // Le nombre retenu : forcé, sinon le calcul ; sans taille ni local, ce qui était posé (rien n'est inventé).
+  const groupesVoulus = (a, c) => Number(a.groupes_force) > 0 ? Number(a.groupes_force) : aCritere(a, c) ? calculGroupes(a, c) : Math.max(1, Number(a.groupes) || 1);
+  const poserGroupes = (a, c) => { const g = groupesVoulus(a, c); return g === a.groupes ? a : { ...a, periodes: parEtudiant(a) * g, groupes: g }; };
+  // Les groupes suivent le calcul dès que l'effectif est connu : ce qui change se dit, et s'enregistre.
+  const [recalcules, setRecalcules] = useState(0);
+  useEffect(() => {
+    if (!simu) return;
+    let n = 0; const touches = new Set();
+    setCours(cs => cs.map((c, ci) => ({ ...c, activites: c.activites.map(a => { const b = poserGroupes(a, c); if (b !== a) { n++; touches.add(ci); } return b; }) })));
+    if (touches.size) { setModifies(m => new Set([...m, ...touches])); setRecalcules(n); }
+  }, [simu]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function poserEffectif() {
+    const v = String(effSaisi).trim();
+    if (v === '' || !(Number(v) >= 0)) return;
+    try {
+      const r = await fetch('/api/grille/simulateur/effectifs', { method: 'PUT', headers: authHeaders(),
+        body: JSON.stringify({ annee, section, effectifs: { [`ue:${u.ue_num}`]: Math.round(Number(v)) } }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
+      setSimu(x => ({ ...x, effectif: Math.round(Number(v)), selon: 'prévu' })); setEffSaisi('');
+    } catch (e) { await informer(`❌ ${e.message}`); }
+  }
   /* LA BARRE NE PORTE QUE LES ACTIVITÉS COURANTES : la liste de la maison en
      compte soixante-dix, rôles administratifs compris. Les autres se tirent
      d'un menu et rejoignent la barre le temps du travail. */
@@ -989,8 +1035,10 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         const r = await fetch('/api/grille/cours', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({
           annee_scolaire: annee, section, ue_num: u.ue_num, num_organisation: u.num_organisation || 1, cours_code: c.cours_code,
           date_debut: c.date_debut || null, date_fin: c.date_fin || null, autonomie_placee: c.autonomie_placee || 0, evaluation_mode: c.evaluation_mode || 'examen',
-          activites: c.activites.map(a => ({ activite_id: a.activite_id, periodes: a.periodes, groupes: a.groupes, vu_etudiant: a.vu_etudiant !== 0,
-            date_debut: a.date_debut || null, date_fin: a.date_fin || null, nature: a.nature || null, type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null })) }) });
+          activites: c.activites.map(a => ({ id: a.id || undefined, activite_id: a.activite_id, periodes: a.periodes, groupes: a.groupes, vu_etudiant: a.vu_etudiant !== 0,
+            date_debut: a.date_debut || null, date_fin: a.date_fin || null, nature: a.nature || null, type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null,
+            groupes_force: Number(a.groupes_force) > 0 ? Number(a.groupes_force) : null, local_choisi: !!a.local_choisi,
+            ...(a.autonomie !== undefined && a.autonomie !== null ? { autonomie: !!Number(a.autonomie) } : {}) })) }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
         if (j.repli?.applique) await informer(`${c.cours_code} : un cours ne s’enregistre pas vide — il revient à son contenu du dossier, ${j.repli.periodes} périodes de matière.`);
@@ -1026,7 +1074,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     if (reduire && x >= pPrev) { await informer(`« ${prev.activite_nom || 'activité'} » n’a que ${pPrev} p. : la nouvelle activité ne peut pas prendre toute sa place — retirez plutôt la précédente.`); return; }
     changer(ci, cc => ({ ...cc,
       activites: [...cc.activites.map((a, i) => (reduire && i === cc.activites.length - 1 ? { ...a, periodes: (parEtudiant(a) - x) * (a.groupes || 1) } : a)),
-        { activite_id: t.id, activite_nom: t.libelle, periodes: x * g, groupes: g, vu_etudiant: 1, ...(estEval ? { nature: 'evaluation' } : {}) }] }));
+        poserGroupes({ activite_id: t.id, activite_nom: t.libelle, periodes: x * g, groupes: g, vu_etudiant: 1, ...(estEval ? { nature: 'evaluation' } : {}) }, cc)] }));
     setChoix({ c: ci, k: c.activites.length });
   }
   function tirer(ev, ci, k) {
@@ -1039,14 +1087,21 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     setChoix({ c: ci, k });
   }
   const act = choix ? cours[choix.c]?.activites[choix.k] : null;
-  const regler = f => changer(choix.c, c => ({ ...c, activites: c.activites.map((a, i) => (i === choix.k ? f(a) : a)) }));
+  const regler = f => changer(choix.c, c => ({ ...c, activites: c.activites.map((a, i) => (i === choix.k ? poserGroupes(f(a), c) : a)) }));
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {!sansRetour && <button className="bouton" onClick={onRetour}><IconArrowLeft size={15} /> Activités dans l’année</button>}
         <b className="text-sm text-iip-blue">{nomUE(u)}</b><span className="text-second text-slate-500 truncate">{u.ue_nom}</span>
-        <span className="text-second text-slate-600 flex-none"><b>{u.nb_etudiants ?? '—'}</b> étudiant{u.nb_etudiants === 1 ? '' : 's'}</span>
+        <span className="text-second text-slate-600 flex-none" title="L’effectif qui fait le calcul des groupes : l’effectif prévu de l’UE (Préparer l’année), sinon les inscrits">
+          <b>{simu ? effectif : (u.nb_etudiants ?? '—')}</b> étudiant{effectif === 1 ? '' : 's'}{simu ? ` (${simu.selon})` : ''}</span>
+        {peutEcrire && simu && (
+          <span className="flex items-center gap-1 flex-none">
+            <input type="number" min="0" className="controle !h-8 !w-20" value={effSaisi} placeholder={String(effectif)} aria-label="Effectif prévu de l’UE"
+              onChange={e => setEffSaisi(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') poserEffectif(); }} />
+            <button className="bouton !h-8" disabled={String(effSaisi).trim() === ''} onClick={poserEffectif} title="Poser l’effectif prévu de cette UE : les groupes se recalculent">Poser l’effectif</button>
+          </span>)}
         <span className="flex-1" />
         {peutEcrire && <button className="bouton bouton-fort" disabled={(!modifies.size && !(autonomieReste > 0 && !(Number(u.autonomie_reservee) >= autonomieReste))) || enCours} onClick={enregistrer}>
           {enCours ? 'Enregistrement…' : modifies.size ? `Enregistrer (${modifies.size} cours)` : autonomieReste > 0 && !(Number(u.autonomie_reservee) >= autonomieReste) ? 'Décider de l’autonomie restante' : 'Enregistré'}</button>}
@@ -1068,6 +1123,11 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         <div className="bloc-etat px-3 py-2 text-sm" data-etat="surveiller">
           Il reste <b>{autonomieReste} p.</b> d’autonomie à placer : toute l’autonomie de l’UE doit être dépensée — agrandissez une activité, ajoutez-en une, ou « Donner l’autonomie restante à cette activité ».
         </div>)}
+      {recalcules > 0 && (
+        <div className="bloc-etat px-3 py-2 text-sm flex items-center gap-2" data-etat="surveiller">
+          <span className="flex-1">Les groupes de <b>{recalcules}</b> activité{recalcules > 1 ? 's' : ''} suivent maintenant le calcul ({effectif} étudiants ÷ la taille choisie) : à enregistrer.</span>
+          <button className="text-slate-400 hover:text-slate-700" onClick={() => setRecalcules(0)} title="Fermer" aria-label="Fermer"><IconX size={14} /></button>
+        </div>)}
       {avis && (
         <div className="bloc-etat px-3 py-2 text-sm flex items-center gap-2" data-etat={/^Attention/.test(avis) ? 'surveiller' : 'neutre'}>
           <span className="flex-1">{avis}</span><button className="text-slate-400 hover:text-slate-700" onClick={() => setAvis(null)} title="Fermer" aria-label="Fermer"><IconX size={14} /></button>
@@ -1077,7 +1137,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
           {/* LA BURETTE : l'autonomie de l'UE, pleine au départ ; elle se vide quand un cours en prend. */}
           <div className="flex-none flex flex-col items-center gap-1 mr-2" title={`Autonomie de l’UE : ${autonomieUE} p. au dossier, ${arrondi(autonomiePrise)} prise(s), ${autonomieReste} restante(s)`}>
             <span className="text-mention text-slate-500 text-center leading-tight w-[64px]">autonomie<br />de l’UE</span>
-            <div className="relative w-[26px] rounded-b-tuile border-2 border-t-0 overflow-hidden" style={{ height: Math.max(40, autonomieUE * PX), borderColor: 'var(--c-principal)', background: 'var(--blanc)' }}>
+            <div className="relative w-[26px] rounded-tuile border-2 overflow-hidden" style={{ height: Math.max(40, autonomieUE * PX), borderColor: 'var(--c-principal)', background: 'var(--blanc)' }}>
               <div className="absolute left-0 right-0 bottom-0" style={{ height: `${autonomieUE ? Math.max(0, autonomieReste) / autonomieUE * 100 : 0}%`, background: `color-mix(in srgb, ${teinteCours(`${u.ue_num}.1`)} 70%, var(--blanc))` }} />
             </div>
             <b className="text-second tabular-nums" style={{ color: autonomieReste < 0 ? 'var(--c-refuse)' : 'var(--c-principal)' }}>{autonomieUE ? `${autonomieReste}/${autonomieUE}` : '0'}</b>
@@ -1089,49 +1149,51 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             {Array.from({ length: Math.floor(total / 10) + 1 }, (_, i) => (
               <span key={i} className="absolute right-1 text-mention text-slate-400 tabular-nums" style={{ bottom: i * 10 * PX + 4, transform: 'translateY(50%)' }}>{i * 10}</span>))}
           </div>
-          <div className="flex items-end">
-            {/* LE VERRE EST PLEIN JUSQU'AU BORD (Charles, 10 octobre 2026 : « moche ») : son
-                contenu épouse le fond arrondi, sans liseré ; les étiquettes vivent à côté. */}
-            <div className="relative w-[440px] flex flex-col-reverse overflow-hidden rounded-b-panneau border-[3px] border-t-0" style={{ borderColor: 'var(--c-principal)', background: 'var(--blanc)' }}>
-              {cours.map((c, ci) => {
-                const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
-                return (
-                  /* LES COURS SE VOIENT (3.5.818, Charles : « que l'on voie clairement les cours — les lignes, la quantité en
-                     périodes ») : un trait plein entre deux cours, et en face une accolade qui porte le code, le nom et les périodes. */
-                  <div key={c.cours_code} className="relative flex flex-col-reverse border-t-[3px] border-solid"
-                    style={{ borderTopColor: 'var(--c-principal)', height: Math.max(dp + aut, s) * PX, outline: cible === ci ? '3px solid var(--c-principal)' : undefined, outlineOffset: -3 }}
-                    onDragOver={e => { if (peutEcrire) { e.preventDefault(); setCible(ci); } }} onDragLeave={() => setCible(null)}
-                    onDrop={e => { e.preventDefault(); setCible(null); deposer(ci, e.dataTransfer.getData('text/plain')); }}>
-                    {c.activites.map((a, k) => {
-                      const p = parEtudiant(a), col = teinteCouche(c, k), on = choix && choix.c === ci && choix.k === k;
-                      return (
-                        <div key={k} className="relative flex-none flex gap-px border-t border-white cursor-pointer" style={{ height: p * PX }} onClick={() => setChoix({ c: ci, k })}>
-                          {Array.from({ length: a.groupes }, (_, g) => (
-                            <div key={g} className="flex-1 min-w-0 flex items-center justify-center gap-1 overflow-hidden whitespace-nowrap text-white text-xs font-semibold"
-                              style={{ background: col, boxShadow: on ? 'inset 0 0 0 2px var(--c-principal)' : undefined }} title={`${a.activite_nom || 'activité'} — ${arrondi(p)} p. par étudiant${a.groupes > 1 ? ` · groupe ${lettre(g)}` : ''}`}>
-                              {a.groupes > 1 ? <span className="bg-white text-iip-texte rounded-pastille px-1 text-mention">{lettre(g)}</span> : (p * PX > 13 ? `${a.activite_nom || 'activité'} · ${arrondi(p)} p.` : '')}
-                            </div>))}
-                          {peutEcrire && <div className="absolute left-0 right-0 -top-[3px] h-[7px] cursor-ns-resize z-10 hover:bg-[color:var(--c-principal)]/30" onPointerDown={e => tirer(e, ci, k)} title="Tirer : les périodes" />}
-                        </div>);
-                    })}
-                    {manque > 0 && <div className="flex-none flex items-center justify-center text-xs font-semibold" style={{ height: manque * PX, background: HACHURE, color: 'var(--c-attente)' }}>{manque * PX > 12 ? `à remplir · ${manque} p.` : ''}</div>}
-                  </div>);
-              })}
+          {/* LES DEUX VERRES (3.5.901) : à gauche le choix pédagogique (ce que vit UN étudiant, sa taille de groupe et son local) ;
+              à droite les mêmes couches, coupées en autant de groupes que le calcul en donne. Deux rectangles à coins arrondis
+              (Charles : « un simple rectangle à bords arrondis, et dedans des couches »), à la même échelle. */}
+          <div className="flex items-end gap-1">
+            <div className="flex flex-col gap-1">
+              <span className="text-mention text-slate-500 uppercase tracking-wide">Le choix pédagogique · un étudiant</span>
+              <div className="relative w-[270px] flex flex-col-reverse overflow-hidden rounded-carte border-2" style={{ borderColor: 'var(--c-principal)', background: 'var(--blanc)' }}>
+                {cours.map((c, ci) => {
+                  const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
+                  return (
+                    <div key={c.cours_code} className="relative flex flex-col-reverse border-t-[3px] border-solid last:border-t-0"
+                      style={{ borderTopColor: 'var(--c-principal)', height: Math.max(dp + aut, s) * PX, outline: cible === ci ? '3px solid var(--c-principal)' : undefined, outlineOffset: -3 }}
+                      onDragOver={e => { if (peutEcrire) { e.preventDefault(); setCible(ci); } }} onDragLeave={() => setCible(null)}
+                      onDrop={e => { e.preventDefault(); setCible(null); deposer(ci, e.dataTransfer.getData('text/plain')); }}>
+                      {c.activites.map((a, k) => {
+                        const p = parEtudiant(a), col = teinteCouche(c, k), on = choix && choix.c === ci && choix.k === k;
+                        const loc = (simu?.locaux || []).find(t => Number(t.id) === Number(a.type_local_id));
+                        const taille = [loc ? loc.libelle : null, Number(a.max_groupe) > 0 ? `${a.max_groupe} max` : null].filter(Boolean).join(' · ');
+                        return (
+                          <div key={k} className="relative flex-none flex items-center gap-2 px-2 border-t border-white cursor-pointer text-white text-xs font-semibold whitespace-nowrap overflow-hidden"
+                            style={{ height: p * PX, background: col, boxShadow: on ? 'inset 0 0 0 2px var(--c-principal)' : undefined }} onClick={() => setChoix({ c: ci, k })}
+                            title={`${a.activite_nom || 'activité'} — ${arrondi(p)} p. par étudiant${taille ? ` · ${taille}` : ' · taille de groupe à choisir'}`}>
+                            {p * PX > 13 && <><span className="truncate">{a.activite_nom || 'activité'} · {arrondi(p)} p.</span><span className="flex-1" />
+                              <span className="font-normal opacity-90 truncate max-w-[45%]">{taille || 'taille ?'}</span></>}
+                            {peutEcrire && <div className="absolute left-0 right-0 -top-[3px] h-[7px] cursor-ns-resize z-10 hover:bg-[color:var(--c-principal)]/30" onPointerDown={e => tirer(e, ci, k)} title="Tirer : les périodes" />}
+                          </div>);
+                      })}
+                      {manque > 0 && <div className="flex-none flex items-center justify-center text-xs font-semibold" style={{ height: manque * PX, background: HACHURE, color: 'var(--c-attente)' }}>{manque * PX > 12 ? `à remplir · ${manque} p.` : ''}</div>}
+                    </div>);
+                })}
+              </div>
             </div>
             {/* Les étiquettes des cours, en face de leur couche. */}
-            <div className="flex flex-col-reverse w-[220px] pl-3 self-stretch justify-start">
+            <div className="flex flex-col-reverse w-[190px] pl-3 self-end justify-start pb-[2px]">
               {cours.map(c => {
                 const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
                 return (
                   <div key={c.cours_code} className="relative flex-none" style={{ height: Math.max(dp + aut, s) * PX }}>
-                    {/* LE DOSSIER EN GRIS, L'AUTONOMIE À CÔTÉ (3.5.839, Charles : « l'autonomie devrait se voir sur le côté, sous la forme
-                        d'une ligne ; tu comptes une ligne grise, mais elle fait plus que le DP du cours ») : le trait gris ne couvre que les
-                        périodes du dossier ; au-dessus, un trait de couleur porte l'autonomie prise par le cours. */}
+                    {/* LE DOSSIER EN GRIS, L'AUTONOMIE À CÔTÉ (3.5.839) : le trait gris couvre les périodes du dossier ; au-dessus, un
+                        trait de couleur porte l'autonomie prise par le cours. */}
                     <span className="absolute left-0 w-[2px]" style={{ bottom: 3, height: Math.max(0, Math.min(dp, Math.max(dp + aut, s)) * PX - 3), background: 'rgb(var(--gris-300))' }} />
                     {aut > 0 && <span className="absolute left-[-1px] w-[4px] rounded-pastille" title={`${aut} p. prises dans l’autonomie de l’UE`}
                       style={{ bottom: dp * PX + 2, height: Math.max(2, aut * PX - 5), background: 'var(--c-reussi)' }} />}
                     {aut > 0 && aut * PX > 12 && <span className="absolute left-2 text-mention font-semibold whitespace-nowrap" style={{ bottom: dp * PX + aut * PX / 2, transform: 'translateY(50%)', color: 'var(--c-reussi)' }}>+{aut} p. d’autonomie</span>}
-                    <div className="absolute left-0 w-[205px] pl-2 flex flex-col justify-center overflow-hidden text-second leading-tight"
+                    <div className="absolute left-0 w-[190px] pl-2 flex flex-col justify-center overflow-hidden text-second leading-tight"
                       style={{ bottom: 3, height: Math.max(dp * PX - 3, 0) || undefined, top: dp ? undefined : 3 }}>
                       <span className="flex items-baseline gap-2"><b className="text-sm">{c.cours_code}</b>
                         <b className="text-sm tabular-nums" style={{ color: 'var(--c-principal)' }}>{dp} p.</b></span>
@@ -1139,6 +1201,51 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                       {dp * PX > 44 && <span className="font-semibold" style={{ color: manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
                         {arrondi(s)} / {dp} p.{aut ? ` +${aut} aut.` : ''}{manque > 0 ? ` · manque ${manque}` : manque < 0 ? ` · ${-manque} de trop` : ' · complet'}</span>}
                     </div>
+                  </div>);
+              })}
+            </div>
+            <IconArrowRight size={22} className="self-center flex-none mx-1" style={{ color: 'var(--c-principal)' }} />
+            <div className="flex flex-col gap-1">
+              <span className="text-mention text-slate-500 uppercase tracking-wide">Les groupes · {effectif} étudiant{effectif === 1 ? '' : 's'}</span>
+              <div className="relative w-[270px] flex flex-col-reverse overflow-hidden rounded-carte border-2" style={{ borderColor: 'var(--c-principal)', background: 'var(--blanc)' }}>
+                {cours.map((c, ci) => {
+                  const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
+                  return (
+                    <div key={c.cours_code} className="relative flex flex-col-reverse border-t-[3px] border-solid last:border-t-0" style={{ borderTopColor: 'var(--c-principal)', height: Math.max(dp + aut, s) * PX }}>
+                      {c.activites.map((a, k) => {
+                        const p = parEtudiant(a), col = teinteCouche(c, k), on = choix && choix.c === ci && choix.k === k;
+                        return (
+                          <div key={k} className="relative flex-none flex gap-px border-t border-white cursor-pointer" style={{ height: p * PX }} onClick={() => setChoix({ c: ci, k })}>
+                            {Array.from({ length: Math.min(30, a.groupes || 1) }, (_, g) => (
+                              <div key={g} className="flex-1 min-w-0 flex items-center justify-center overflow-hidden text-white text-mention font-semibold"
+                                style={{ background: col, boxShadow: on ? 'inset 0 0 0 2px var(--c-principal)' : undefined }} title={`${a.activite_nom || 'activité'} — groupe ${lettre(g)} · ${arrondi(p)} p.`}>
+                                {a.groupes > 1 && p * PX > 12 && a.groupes <= 16 ? lettre(g) : ''}
+                              </div>))}
+                          </div>);
+                      })}
+                      {manque > 0 && <div className="flex-none" style={{ height: manque * PX, background: HACHURE }} />}
+                    </div>);
+                })}
+              </div>
+            </div>
+            {/* En face de chaque couche : les groupes retenus et la charge des enseignants ; un nombre forcé garde le calcul, en orange. */}
+            <div className="flex flex-col-reverse w-[190px] pl-2 self-end pb-[2px]">
+              {cours.map(c => {
+                const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
+                return (
+                  <div key={c.cours_code} className="flex flex-col-reverse flex-none" style={{ height: Math.max(dp + aut, s) * PX }}>
+                    {c.activites.map((a, k) => {
+                      const p = parEtudiant(a), force = Number(a.groupes_force) > 0, calc = calculGroupes(a, c), crit = aCritere(a, c);
+                      return (
+                        <div key={k} className="flex-none flex items-center text-mention whitespace-nowrap overflow-hidden text-slate-500" style={{ height: p * PX }}>
+                          {p * PX > 10 && <span>
+                            <b style={{ color: force ? 'var(--c-attente)' : 'var(--c-texte, inherit)' }}>{a.groupes} gr.</b>
+                            {force && crit && calc !== a.groupes && <s className="ml-1">calcul {calc}</s>}
+                            {!force && !crit && <span className="ml-1" style={{ color: 'var(--c-attente)' }}>taille ?</span>}
+                            {' · '}<b className="tabular-nums">{arrondi(Number(a.periodes) || 0)}</b> p. ens.</span>}
+                        </div>);
+                    })}
+                    {manque > 0 && <div className="flex-none" style={{ height: manque * PX }} />}
                   </div>);
               })}
             </div>
@@ -1154,13 +1261,36 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             <label className="grid gap-1 text-second text-slate-500">Périodes par étudiant
               <input type="number" min="1" className="controle" disabled={!peutEcrire} value={arrondi(parEtudiant(act))}
                 onChange={e => { const p = Math.max(1, Number(e.target.value) || 1); regler(a => ({ ...a, periodes: p * a.groupes })); }} /></label>
-            <div className="text-second text-slate-500">Groupes
-              <div className="flex items-center gap-2 mt-1">
-                <button className="bouton !h-8" disabled={!peutEcrire || act.groupes <= 1} onClick={() => regler(a => ({ ...a, periodes: parEtudiant(a) * (a.groupes - 1), groupes: a.groupes - 1 }))}>−</button>
-                <b className="text-sm text-[color:var(--c-principal)] tabular-nums">{act.groupes}</b>
-                <button className="bouton !h-8" disabled={!peutEcrire || act.groupes >= 30} onClick={() => regler(a => ({ ...a, periodes: parEtudiant(a) * (a.groupes + 1), groupes: a.groupes + 1 }))}>+</button>
-                <span>{act.groupes > 1 ? `blocs ${Array.from({ length: act.groupes }, (_, g) => lettre(g)).join(', ')}` : 'tout le bloc ensemble'}</span>
-              </div></div>
+            {/* 3 · LA TAILLE DES GROUPES ET LE LOCAL (3.5.901) : la plus petite capacité fait la taille ; le nombre de groupes se calcule. */}
+            {(() => {
+              const c = cours[choix.c], calc = calculGroupes(act, c), crit = aCritere(act, c), force = Number(act.groupes_force) > 0;
+              const caps = [capLocal(act.type_local_id), Number(act.max_groupe) || 0, Number(c.plafond_groupe) || 0].filter(x => x > 0);
+              return (<>
+                <label className="grid gap-1 text-second text-slate-500">Local
+                  <select className="controle w-full min-w-0" disabled={!peutEcrire} value={act.type_local_id || ''}
+                    onChange={e => regler(a => ({ ...a, type_local_id: e.target.value ? Number(e.target.value) : null, local_choisi: true }))}>
+                    <option value="">— aucun —</option>
+                    {(simu?.locaux || []).map(t => <option key={t.id} value={t.id}>{t.libelle}{Number(t.capacite) > 0 ? ` · ${t.capacite} places` : ''}</option>)}
+                  </select></label>
+                <label className="grid gap-1 text-second text-slate-500">Taille maximale d’un groupe
+                  <input type="number" min="1" className="controle" disabled={!peutEcrire} value={act.max_groupe || ''} placeholder={caps.length ? String(Math.min(...caps)) : 'classe entière'}
+                    onChange={e => regler(a => ({ ...a, max_groupe: e.target.value ? Math.max(1, Math.round(Number(e.target.value))) : null }))} /></label>
+                {Number(c.plafond_groupe) > 0 && <div className="text-mention text-slate-500">Plafond du cours {c.cours_code} : {c.plafond_groupe} étudiants.</div>}
+                <div className="border-t border-slate-100 pt-2 grid gap-1">
+                  <span className="text-second text-slate-500">Groupes (verre de droite)</span>
+                  <div className="text-second">{crit
+                    ? <>Calcul : {effectif} ÷ {Math.min(...caps)} = <b>{calc}</b> groupe{calc > 1 ? 's' : ''} <span className="text-slate-400">({simu?.selon || 'effectif'})</span></>
+                    : <span style={{ color: 'var(--c-attente)' }}>Choisissez un local ou une taille : sans eux, Lucie ne calcule rien (aujourd’hui {act.groupes} groupe{act.groupes > 1 ? 's' : ''}).</span>}</div>
+                  <label className="flex items-center gap-2 text-second text-slate-500">Forcer à
+                    <input type="number" min="1" max="30" className="controle !w-20" disabled={!peutEcrire} value={act.groupes_force || ''} placeholder={String(crit ? calc : act.groupes)}
+                      style={force ? { borderColor: 'var(--c-attente)', color: 'var(--c-attente)' } : undefined}
+                      onChange={e => regler(a => ({ ...a, groupes_force: e.target.value ? Math.max(1, Math.min(30, Math.round(Number(e.target.value)))) : null }))} />
+                    {force && <button type="button" className="bouton !h-8" onClick={() => regler(a => ({ ...a, groupes_force: null }))}>Revenir au calcul</button>}
+                  </label>
+                  {force && crit && calc !== Number(act.groupes_force) && <span className="text-mention" style={{ color: 'var(--c-attente)' }}>Forcé à {act.groupes_force} ; le calcul donne {calc}.</span>}
+                </div>
+              </>);
+            })()}
             <div className="text-second text-slate-500">Côté enseignant : {arrondi(Number(act.periodes) || 0)} période(s), tous groupes confondus.</div>
             {(() => {
               const c = cours[choix.c], reste = arrondi(capacite(c) - sommeEtudiant(c));
