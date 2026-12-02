@@ -26,6 +26,7 @@ import db from '../db/index.js';
 import { authRequired, getUserSections } from '../middleware/auth.js';
 import { peut } from '../middleware/permissions.js';
 import { envelopperDocument } from '../lib/document.js';
+import { calculerFrais } from './fraisScolarite.js';
 import { donneesInscritsUnites, sectionRattachement } from './etudiants.js';
 import { aLaSectionEnPlus } from '../lib/sectionsEtudiant.js';
 import { anneeDeTravail } from '../helpers/annee.js';
@@ -2299,7 +2300,143 @@ function documentEtpCursus(p) {
   };
 }
 
-export const RAPPORTS = [
+export 
+/* ── LES LISTES DU SECRÉTARIAT (3.5.908, Charles, 2 décembre 2026) ─────────────────────────────────────────────────────────── */
+const escR = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const frR = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
+const hhR = h => (h ? String(h).slice(0, 5).replace(':', 'h') : '');
+const eurR = n => (Number(n) || 0).toFixed(2).replace('.', ',') + ' €';
+const JOURS_R = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const STYLE_LISTE = 'table.liste{width:100%;border-collapse:collapse;font-size:8.8pt}table.liste th,table.liste td{border-bottom:0.2mm solid #D8DCE4;padding:1.1mm 1.4mm;text-align:left;vertical-align:top}table.liste th{background:#EDF2F8;font-size:7.8pt;text-transform:uppercase;letter-spacing:.2px}tr.jour td{background:#F5F7FA;font-weight:700;padding-top:2mm}td.n,th.n{text-align:right;white-space:nowrap}.mut{color:#64748b}.fin{font-size:9pt}';
+
+/* 1. LES DATES, SUR MESURE : on coche ce qu'on veut ; une ligne par date, dans l'ordre du temps (le calendrier des sessions). */
+const ELEMENTS_DATES = [
+  { v: 's1', l: 'Examens — 1re session', defaut: true }, { v: 'd1', l: 'Délibérations — 1re session', defaut: true },
+  { v: 'vc1', l: 'Visites des copies — 1re session', defaut: false }, { v: 's2', l: 'Examens — 2e session', defaut: false },
+  { v: 'd2', l: 'Délibérations — 2e session', defaut: false }, { v: 'vc2', l: 'Visites des copies — 2e session', defaut: false },
+];
+const QUOI_DATE = { s1: 'Examen S1', d1: 'Délibération S1', vc1: 'Visite des copies S1', s2: 'Examen S2', d2: 'Délibération S2', vc2: 'Visite des copies S2' };
+function agendaDates(p) {
+  const voulus = new Set(p.elements?.length ? p.elements : ELEMENTS_DATES.filter(e => e.defaut).map(e => e.v));
+  const out = [], vus = new Set();
+  for (const l of lignesCalendrier({ annee: p.annee, section: p.section || null })) {
+    for (const k of ['s1', 'd1', 'vc1', 's2', 'd2', 'vc2']) {
+      if (!voulus.has(k)) continue;
+      const x = l[k] || {};
+      if (!x.date || x.aucune) continue;
+      if (p.du && x.date < p.du) continue;
+      if (p.au && x.date > p.au) continue;
+      const parUE = k === 'd1' || k === 'd2';   // une délibération vaut pour l'UE : une ligne, pas une par cours
+      const cle = parUE ? `${k}|${l.section}|${l.ue_num}` : `${k}|${l.section}|${l.ue_num}|${l.cours_code}`;
+      if (vus.has(cle)) continue; vus.add(cle);
+      out.push({ date: x.date, heure: x.heure || '', quoi: QUOI_DATE[k], section: l.section, bloc: l.bloc, ue: `UE ${l.ue_num} — ${l.ue_nom}`,
+        cours: parUE ? '' : `${l.cours_code} ${l.cours_nom}`.trim(), local: x.local || (x.rdv ? 'sur rendez-vous' : ''), profs: parUE ? '' : l.profs, etudiants: l.etudiants });
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || String(a.heure).localeCompare(String(b.heure)) || String(a.section).localeCompare(String(b.section)) || a.ue.localeCompare(b.ue, 'fr', { numeric: true }));
+}
+function documentAgendaDates(p) {
+  const l = agendaDates(p);
+  const quoi = (p.elements?.length ? p.elements : ELEMENTS_DATES.filter(e => e.defaut).map(e => e.v)).map(k => QUOI_DATE[k]).join(', ');
+  let rows = '', jour = null;
+  for (const x of l) {
+    if (x.date !== jour) { jour = x.date; const d = new Date(x.date + 'T12:00:00'); rows += `<tr class="jour"><td colspan="6">${JOURS_R[d.getDay()]} ${frR(x.date)}</td></tr>`; }
+    rows += `<tr><td>${hhR(x.heure)}</td><td><b>${escR(x.quoi)}</b></td><td>${escR(x.section)}${x.bloc ? ` · ${escR(x.bloc)}` : ''}</td><td>${escR(x.ue)}${x.cours ? `<br><span class="mut">${escR(x.cours)}</span>` : ''}</td>
+      <td>${escR(x.local)}</td><td>${escR(x.profs)}</td></tr>`;
+  }
+  const periode = p.du || p.au ? ` · ${p.du ? `du ${frR(p.du)}` : ''}${p.au ? ` au ${frR(p.au)}` : ''}` : '';
+  return { titre: 'Agenda des examens et délibérations', orientation: 'portrait', nom: `Agenda-dates-${p.section || 'toutes'}-${p.annee}`,
+    entete: { titre: 'Agenda des examens et délibérations', sous: `${p.section || 'Toutes les sections'} · ${p.annee}${periode}`, ligne: quoi },
+    styles: STYLE_RAPPORT + STYLE_LISTE,
+    corps: l.length ? `<p class="fin">${l.length} date(s).</p><table class="liste"><thead><tr><th>Heure</th><th>Quoi</th><th>Section</th><th>Unité · cours</th><th>Local</th><th>Professeurs</th></tr></thead><tbody>${rows}</tbody></table>`
+      : '<p class="fin">Aucune date posée pour cette sélection.</p>' };
+}
+
+/* 2. LE RELEVÉ DES IMPAYÉS : DI et DIS, ce qui est déjà payé, ce qui reste à payer ; les FI s'en déduisent. Une année reprise
+   (lib/repriseFrais.js) suit l'ancien logiciel pour le reste à payer : FI = déjà payé + reste à payer − DI − DIS. */
+function releveImpayes(p) {
+  let ids = [];
+  try {
+    const reprise = db.prepare('SELECT 1 FROM frais_reprise_annee WHERE annee_scolaire = ?').get(p.annee);
+    ids = reprise
+      ? db.prepare('SELECT etudiant_id id FROM frais_reprise WHERE annee_scolaire = ? AND (du > 0 OR a_rembourser > 0)').all(p.annee).map(x => x.id)
+      : db.prepare('SELECT DISTINCT etudiant_id id FROM etudiant_inscription WHERE annee_scolaire = ?').all(p.annee).map(x => x.id);
+  } catch { ids = []; }
+  const nom = db.prepare("SELECT nom, prenom, COALESCE(id_ecampus, matricule_helb) matricule FROM etudiant WHERE id = ?");
+  const out = [];
+  for (const id of ids) {
+    let f = null; try { f = calculerFrais(id, p.annee); } catch { f = null; }
+    if (!f) continue;
+    if (p.section && f.section !== p.section) continue;
+    const reste = f.restant, rembourser = f.reprise?.rembourser_reste || 0;
+    if (!(reste > 0) && !(rembourser > 0)) continue;
+    const e = nom.get(id) || {};
+    const paye = f.verse, total = Math.round((paye + reste - rembourser) * 100) / 100;
+    const fi = Math.round((total - f.droit_inscription - f.droit_specifique) * 100) / 100;
+    out.push({ etudiant: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim(), matricule: e.matricule || '', section: f.section || '',
+      di: f.droit_inscription, dis: f.droit_specifique, fi, total, paye, reste, rembourser,
+      source: f.reprise ? 'ancien logiciel' : 'Lucie', classe: f.reprise?.classe_source || '' });
+  }
+  return out.sort((a, b) => String(a.section).localeCompare(String(b.section)) || a.etudiant.localeCompare(b.etudiant, 'fr'));
+}
+function documentReleveImpayes(p) {
+  const l = releveImpayes(p);
+  const s = k => l.reduce((t, x) => t + (Number(x[k]) || 0), 0);
+  const reprise = l.some(x => x.source === 'ancien logiciel');
+  let rows = `<tr class="jour"><td colspan="2">Total · ${l.length} étudiant(s)</td><td class="n">${eurR(s('di'))}</td><td class="n">${eurR(s('dis'))}</td><td class="n">${eurR(s('fi'))}</td>
+    <td class="n">${eurR(s('total'))}</td><td class="n">${eurR(s('paye'))}</td><td class="n">${eurR(s('reste'))}</td><td class="n">${eurR(s('rembourser'))}</td></tr>`, sec = null;
+  for (const x of l) {
+    if (x.section !== sec) { sec = x.section; rows += `<tr class="jour"><td colspan="9">${escR(sec || 'Sans section')}</td></tr>`; }
+    rows += `<tr><td>${escR(x.etudiant)}</td><td>${escR(x.matricule)}</td><td class="n">${eurR(x.di)}</td><td class="n">${x.dis ? eurR(x.dis) : '—'}</td><td class="n">${eurR(x.fi)}</td>
+      <td class="n">${eurR(x.total)}</td><td class="n">${eurR(x.paye)}</td><td class="n"><b>${x.reste ? eurR(x.reste) : '—'}</b></td><td class="n">${x.rembourser ? eurR(x.rembourser) : '—'}</td></tr>`;
+  }
+  return { titre: 'Relevé des impayés', orientation: 'paysage', nom: `Releve-impayes-${p.section || 'toutes'}-${p.annee}`,
+    entete: { titre: 'Relevé des impayés', sous: `${p.section || 'Toutes les sections'} · ${p.annee} · état au ${new Date().toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })}` },
+    styles: STYLE_RAPPORT + STYLE_LISTE,
+    corps: (reprise ? `<p class="fin">${escR(p.annee)} : les frais ont été facturés par l’ancien logiciel ; c’est son reste à payer qui fait foi. Total = déjà payé + reste à payer ; FI = total − DI − DIS. « Déjà payé » = les versements encodés dans Lucie.</p>` : '')
+      + (l.length ? `<table class="liste"><thead><tr><th>Étudiant</th><th>Matricule</th><th class="n">DI</th><th class="n">DIS</th><th class="n">FI</th><th class="n">Total</th><th class="n">Déjà payé</th><th class="n">Reste à payer</th><th class="n">À rembourser</th></tr></thead><tbody>${rows}</tbody></table>`
+        : '<p class="fin">Personne ne doit rien pour cette sélection.</p>') };
+}
+
+/* 3. LES RÉSERVATIONS DE VISITE DES COPIES : par cours et par créneau, les étudiants inscrits, à émarger (lib/visitesCopies.js). */
+function reservationsVisites(p) {
+  let plages = [];
+  try {
+    plages = db.prepare(`SELECT pl.*, (SELECT MAX(ue_nom) FROM ue WHERE ue_num = pl.ue_num AND annee_scolaire = pl.annee_scolaire) ue_nom,
+        (SELECT MAX(cours_nom) FROM cours WHERE cours_code = pl.cours_code AND annee_scolaire = pl.annee_scolaire) cours_nom,
+        (SELECT MAX(section) FROM ue WHERE ue_num = pl.ue_num AND annee_scolaire = pl.annee_scolaire) section
+      FROM visite_plage pl WHERE pl.annee_scolaire = ? AND pl.retire_le IS NULL ORDER BY pl.date, pl.debut, pl.cours_code`).all(p.annee);
+  } catch { return []; }
+  const res = db.prepare(`SELECT r.heure, e.nom, e.prenom, COALESCE(e.id_ecampus, e.matricule_helb) matricule FROM visite_reservation r JOIN etudiant e ON e.id = r.etudiant_id
+    WHERE r.plage_id = ? AND r.annule_le IS NULL ORDER BY r.heure, upper(e.nom)`);
+  const out = [];
+  for (const pl of plages) {
+    if (p.section && pl.section !== p.section) continue;
+    if (p.du && pl.date < p.du) continue;
+    if (p.au && pl.date > p.au) continue;
+    for (const x of res.all(pl.id)) out.push({ date: pl.date, plage: `${hhR(pl.debut)}–${hhR(pl.fin)}`, heure: x.heure, session: pl.session === 2 ? 'S2' : 'S1',
+      section: pl.section || '', ue: `UE ${pl.ue_num} — ${pl.ue_nom || ''}`, cours: `${pl.cours_code} ${pl.cours_nom || ''}`.trim(), lieu: pl.lieu || '',
+      etudiant: `${String(x.nom || '').toUpperCase()} ${x.prenom || ''}`.trim(), matricule: x.matricule || '' });
+  }
+  return out;
+}
+function documentReservationsVisites(p) {
+  const l = reservationsVisites(p);
+  let rows = '', grp = null;
+  for (const x of l) {
+    const g = `${x.date}|${x.plage}|${x.cours}`;
+    if (g !== grp) { grp = g; const d = new Date(x.date + 'T12:00:00');
+      rows += `<tr class="jour"><td colspan="4">${JOURS_R[d.getDay()]} ${frR(x.date)} · ${escR(x.plage)} · ${escR(x.session)} — ${escR(x.cours)} <span class="mut">(${escR(x.ue)}${x.lieu ? ` · ${escR(x.lieu)}` : ''})</span></td></tr>`; }
+    rows += `<tr><td>${hhR(x.heure)}</td><td>${escR(x.etudiant)}</td><td>${escR(x.matricule)}</td><td style="width:35mm;border-bottom:0.2mm solid #94a3b8"></td></tr>`;
+  }
+  return { titre: 'Visites des copies — réservations', orientation: 'portrait', nom: `Visites-copies-${p.section || 'toutes'}-${p.annee}`,
+    entete: { titre: 'Visites des copies — réservations', sous: `${p.section || 'Toutes les sections'} · ${p.annee}` },
+    styles: STYLE_RAPPORT + STYLE_LISTE,
+    corps: l.length ? `<p class="fin">${l.length} réservation(s).</p><table class="liste"><thead><tr><th>Heure</th><th>Étudiant</th><th>Matricule</th><th>Signature</th></tr></thead><tbody>${rows}</tbody></table>`
+      : '<p class="fin">Aucune réservation pour cette sélection.</p>' };
+}
+
+const RAPPORTS = [
   // ── PILOTAGE ────────────────────────────────────────────────────────────
   /*
    * ── UN SEUL RAPPORT ETP, ET UNE PORTÉE ────────────────────────────────
@@ -2916,6 +3053,34 @@ export const RAPPORTS = [
     }),
   },
   {
+    id: 'agenda-dates', domaine: 'organisation', params: ['annee', 'section', 'periode', 'elements'],
+    libelle: 'Agenda sur mesure : examens, délibérations, visites des copies',
+    aide: "On coche ce qu'on veut (examens, délibérations, visites des copies, en 1re et en 2e session), une section ou toutes, une période : une ligne par date, dans l'ordre du temps — heure, quoi, section, unité et cours, local, professeurs.",
+    roles: ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination'],
+    elements: ELEMENTS_DATES,
+    colonnes: COLS([['date', 'Date', 12], ['heure', 'Heure', 8], ['quoi', 'Quoi', 22], ['section', 'Section', 12], ['bloc', 'Bloc', 6], ['ue', 'Unité', 36], ['cours', 'Cours', 32], ['local', 'Local', 16], ['profs', 'Professeurs', 26]]),
+    lignes: (p) => agendaDates(p).map(x => ({ ...x, date: frR(x.date), heure: hhR(x.heure) })),
+    document: (p) => documentAgendaDates(p),
+  },
+  {
+    id: 'releve-impayes', domaine: 'etudiants', params: ['annee', 'section'],
+    libelle: 'Relevé des impayés — DI, DIS, FI, déjà payé, reste à payer',
+    aide: "Les étudiants qui doivent encore quelque chose (ou à qui l'on doit un remboursement) : DI et DIS éventuel, FI, total, déjà payé, reste à payer. En 2026-2027, le reste à payer est celui de l'ancien logiciel, qui fait foi ; les FI s'en déduisent.",
+    roles: ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'],
+    colonnes: COLS([['section', 'Section', 12], ['etudiant', 'Étudiant', 30], ['matricule', 'Matricule', 14], ['di', 'DI', 10], ['dis', 'DIS', 10], ['fi', 'FI', 10], ['total', 'Total', 10], ['paye', 'Déjà payé', 11], ['reste', 'Reste à payer', 12], ['rembourser', 'À rembourser', 12], ['source', 'Source', 14]]),
+    lignes: (p) => releveImpayes(p),
+    document: (p) => documentReleveImpayes(p),
+  },
+  {
+    id: 'visites-copies-reservations', domaine: 'etudiants', params: ['annee', 'section', 'periode'],
+    libelle: 'Visites des copies — étudiants inscrits aux créneaux',
+    aide: "Par date, créneau et cours : les étudiants qui ont réservé leur passage, avec leur heure, et une case pour signer.",
+    roles: ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination'],
+    colonnes: COLS([['date', 'Date', 12], ['plage', 'Créneau', 12], ['heure', 'Heure', 8], ['session', 'Session', 8], ['section', 'Section', 12], ['ue', 'Unité', 32], ['cours', 'Cours', 30], ['lieu', 'Lieu', 14], ['etudiant', 'Étudiant', 30], ['matricule', 'Matricule', 14]]),
+    lignes: (p) => reservationsVisites(p).map(x => ({ ...x, date: frR(x.date), heure: hhR(x.heure) })),
+    document: (p) => documentReservationsVisites(p),
+  },
+  {
     id: 'evaluations-manquantes', domaine: 'organisation', params: ['annee', 'section'],
     libelle: 'Évaluations et dates des UE : ce qui manque',
     aide: "Pour chaque UE qui a des inscrits : chaque cours et son épreuve de 1re session (date, heure, local, professeurs), chaque organisation et ses dates, et la date de la délibération. Le PDF ne montre que ce qui manque ; le tableur donne tout, en trois onglets (synthèse, évaluations, dates).",
@@ -3193,8 +3358,9 @@ r.get('/catalogue', authRequired, (req, res) => {
     // tableau : le bouton « Tableur » n'a rien à y proposer, et un bouton qui
     // ne fait rien est pire qu'un bouton absent.
     rapports: RAPPORTS.filter(d => rapportPermis(d, req.user)).map(({ id, domaine, libelle, aide, params, colonnes,
-                             document, portees, tableur, presentations }) => ({
+                             document, portees, tableur, presentations, elements }) => ({
       id, domaine, libelle, aide, params, colonnes: colonnes.length, presentations: presentations || null,
+      elements: elements ? elements.map(({ v, l, defaut }) => ({ v, l, defaut: !!defaut })) : null,
       // `tableur` : une pièce mise en page qui sort AUSSI en Excel (la grille de présence).
       piece: !!document, tableur: !!tableur, portees: portees || null,
     })),
@@ -3831,6 +3997,11 @@ function parametres(req, def) {
     p.selection = { ue: Number(s0.ue) || null, cours: /^[\w.-]{1,20}$/.test(String(s0.cours || '')) ? String(s0.cours) : null,
       activite: s0.activite !== '' && s0.activite != null && Number.isFinite(Number(s0.activite)) ? Number(s0.activite) : null,
       groupe: /^[\w+ -]{1,20}$/.test(String(s0.groupe || '')) ? String(s0.groupe) : null };
+  }
+  // DES ÉLÉMENTS COCHÉS, DANS LA LISTE FERMÉE DU RAPPORT (3.5.908).
+  if (def.params.includes('elements')) {
+    const ok = (def.elements || []).map(x => x.v), voulus = Array.isArray(req.body?.elements) ? req.body.elements.filter(v => ok.includes(v)) : [];
+    p.elements = voulus.length ? voulus : (def.elements || []).filter(x => x.defaut).map(x => x.v);
   }
   // UNE PRÉSENTATION, DANS LA LISTE FERMÉE DU RAPPORT (3.5.851).
   if (def.params.includes('presentation')) {

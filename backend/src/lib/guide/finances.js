@@ -249,6 +249,28 @@ export const chapitres = [
         ],
       },
       {
+        titre: "Les frais facturés par l'ancien logiciel (2026-2027)",
+        pour: "sec dir",
+        ou: "Étudiants → rail → « Frais facturés par l'ancien logiciel — reprise des impayés ».",
+        texte: "En 2026-2027, les factures sont parties de l'ancien logiciel : ce sont ses montants qui ont été demandés, et ils font foi. On dépose son export des impayés ; Lucie rattache chaque nom à un dossier (nom et prénom), montre ce qu'elle a trouvé, ce qui est à confirmer et ce qui n'a aucun dossier, puis [[Enregistrer la reprise|fort]]. La colonne « Champ33 » est ce qui reste dû ; un « ZoneDû » négatif est un trop-perçu à rembourser. Ensuite, dans Fiche → Finances, un bandeau dit ce qui est dû ou à rembourser ; les étudiants hors de la liste sont en ordre ; tout versement encodé après la reprise s'en déduit.",
+        savoir: [
+          "Lucie ne choisit seule que si le nom ET le prénom concordent ; un même nom avec un autre prénom se confirme à la main.",
+          "Une nouvelle reprise remplace la précédente : redéposez un export à jour, qui tient compte de ce qui a été payé entre-temps.",
+          "Le calcul de Lucie reste affiché à côté, pour mémoire.",
+        ],
+      },
+      {
+        titre: "Étaler le paiement",
+        pour: "sec dir",
+        ou: "Fiche → Finances → « Étalement du paiement » → [[Étaler le paiement]].",
+        texte: "À la demande de l'étudiant, le secrétariat répartit ce qui reste dû en échéances : le nombre (2 à 12 fois) et la première date, puis Lucie propose des montants égaux de mois en mois — chaque date et chaque montant se corrigent. Un motif est demandé, puis [[Accorder l'étalement|fort]]. Les versements encodés ensuite (au guichet ou par les extraits de compte) s'imputent sur les échéances dans l'ordre : chacune se lit « versée », « à venir » ou « en retard », sans rien cocher. [[Plan à signer]] imprime le plan (pièce I-07) ; le QR de paiement propose la prochaine échéance.",
+        savoir: [
+          "Un seul plan à la fois : « Refaire le plan » le remplace, « Annuler » le retire avec un motif ; l'un comme l'autre reste au dossier.",
+          "Avec les rappels allumés, l'étudiant est prévenu cinq jours avant chaque échéance, puis trois jours après si elle n'est pas versée.",
+          "Dans les extraits de compte, un virement d'un étudiant qui a un plan nomme l'échéance qu'il couvre.",
+        ],
+      },
+      {
         titre: "Annuler un versement",
         ou: "Fiche → Finances → Versements → « annuler » sur la ligne.",
         texte: "Un versement ne s'efface jamais : c'est de l'argent. « annuler » demande un motif ; le versement sort des totaux mais reste lisible, barré, avec la date, le nom de qui l'a annulé et le motif (« … versement(s) annulé(s) » sous la liste).",

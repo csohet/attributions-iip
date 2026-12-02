@@ -131,6 +131,11 @@ export function eidToProf(data) {
   const fin = eidDateToISO(id.validityDateEnd || id.validityEndDate || id.validity_end_date || id.cardValidityDateEnd
     || carte.validityDateEnd || carte.validityEndDate || carte.validity_end_date);
   if (fin) out.carte_fin = fin;
+  // La date de délivrance et la commune qui l'a délivrée (3.5.906), quand le lecteur les rend.
+  const debut = eidDateToISO(id.validityDateBegin || id.validityBeginDate || id.validity_begin_date || carte.validityDateBegin || carte.validityBeginDate);
+  if (debut) out.carte_debut = debut;
+  const lieu = id.cardDeliveryMunicipality || id.card_delivery_municipality || carte.deliveryMunicipality || carte.cardDeliveryMunicipality;
+  if (lieu) out.carte_emise_par = String(lieu).trim();
   return out;
 }
 

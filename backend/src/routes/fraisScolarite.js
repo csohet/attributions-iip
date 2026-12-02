@@ -30,6 +30,8 @@ import { forfaitVA, migrerForfaitVA, exonererForfait } from '../lib/forfaitVA.js
 import { logoCourant, etablissementDeSection } from '../lib/identite.js';
 import { etablissementCourant } from '../lib/contexteRequete.js';
 import multer from 'multer';
+import { migrerRepriseFrais, repriseEtudiant, lireExport, rapprocher, ecrireReprise, repriseAnnee } from '../lib/repriseFrais.js';
+import { migrerEtalement, etalementDe, poserEtalement, annulerEtalement, proposerEcheances } from '../lib/etalement.js';
 import { communicationStructuree, lireExtrait, chercherCommunication, paiementCarte, lireCommunication, chargeEpc, qrSvg } from '../lib/banque.js';
 
 const r = Router();
@@ -81,6 +83,8 @@ export function migrerFraisScolarite(dbx) {
     /* UN VIREMENT NE S'IMPORTE QU'UNE FOIS (3.1.444) : la référence de la banque, unique. */
     try { db.exec('ALTER TABLE frais_paiement ADD COLUMN banque_ref TEXT'); } catch { /* déjà là */ }
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_frais_paiement_banque ON frais_paiement(banque_ref) WHERE banque_ref IS NOT NULL');
+    migrerEtalement(db);   // l'étalement des frais (3.5.905)
+    migrerRepriseFrais(db); // les frais facturés par l'ancien logiciel (3.5.907)
   } catch (e) { console.error('[migration] frais scolarité :', e.message); }
 }
 
@@ -173,7 +177,12 @@ export function calculerFrais(etudId, annee) {
     ajustDesins = desinscriptions.reduce((t, x) => t + (Number(x.ajustement) || 0), 0);
   } catch { /* table pas encore créée */ }
   const totalAvecVA = arrondi(total + va.du + ajustDesins);
+  /* UNE ANNÉE REPRISE (3.5.907) : ce que l'ancien logiciel a facturé fait foi pour ce qui reste à payer (lib/repriseFrais.js). */
+  const reprise = repriseEtudiant(etudId, annee, paiements);
+  const restantCalcule = arrondi(totalAvecVA - verse);
+  const restantFinal = reprise ? reprise.restant : restantCalcule;
   return {
+    reprise, restant_calcule: restantCalcule,
     desinscriptions,
     annee, bareme: b,
     forfait_va: va,
@@ -193,13 +202,22 @@ export function calculerFrais(etudId, annee) {
     paiements,
     paiements_annules: paiementsAnnules,
     verse,
-    restant: arrondi(totalAvecVA - verse),
-    acompte_verse: verse >= acompte,
+    restant: restantFinal,
+    acompte_verse: reprise ? true : verse >= acompte,
     exonere_di: di.exonere,
     tiers: di.tiers,   // droits perçus par un tiers : hors recettes de l'établissement
     detail_ue: di.detail,
-    virement: virementDe(etudId, annee, sec, arrondi(verse < acompte ? acompte - verse : totalAvecVA - verse)),
+    virement: virementDe(etudId, annee, sec, reprise ? (etalementDe(etudId, annee, verse)?.prochaine?.reste ?? reprise.restant) : aPayerMaintenant(etudId, annee, verse, acompte, totalAvecVA)),
+    etalement: etalementDe(etudId, annee, verse),
   };
+}
+
+/* CE QUI EST À VERSER MAINTENANT : avec un étalement, la prochaine échéance (ce qui en reste) ; sinon l'acompte qui
+   manque, puis le reste dû. C'est le montant du QR de paiement. */
+function aPayerMaintenant(etudId, annee, verse, acompte, total) {
+  const et = etalementDe(etudId, annee, verse);
+  if (et?.prochaine) return arrondi(et.prochaine.reste);
+  return arrondi(verse < acompte ? acompte - verse : total - verse);
 }
 
 /* COMMENT PAYER (3.1.444) : le compte de l'établissement de la section, et la communication
@@ -266,6 +284,52 @@ r.delete('/paiement/:id', authRequired, roleRequired('admin', 'editeur', 'secret
   res.json({ ok: true, annule: true });
 });
 
+// ── La reprise des frais facturés par l'ancien logiciel (3.5.907) : lire (simulation), puis écrire. ──────────────────────
+r.get('/reprise', authRequired, roleRequired('admin', 'editeur', 'secretariat'), (req, res) => {
+  const annee = req.query.annee;
+  if (!annee) return res.status(400).json({ error: 'annee requise' });
+  const ra = repriseAnnee(annee);
+  const n = ra ? db.prepare('SELECT COUNT(*) n, SUM(du) du, SUM(a_rembourser) r FROM frais_reprise WHERE annee_scolaire = ?').get(annee) : null;
+  res.json({ reprise: ra, totaux: n });
+});
+const exportImpayes = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+r.post('/reprise/lire', authRequired, roleRequired('admin', 'editeur', 'secretariat'), exportImpayes.single('fichier'), async (req, res) => {
+  const annee = req.body?.annee;
+  if (!annee || !req.file) return res.status(400).json({ error: 'annee et fichier requis' });
+  let lu;
+  try { lu = await lireExport(req.file.buffer); } catch (e) { return res.status(400).json({ error: `Classeur illisible : ${e.message}` }); }
+  if (lu.erreur) return res.status(400).json({ error: lu.erreur });
+  res.json({ annee, fichier: req.file.originalname, lignes: rapprocher(lu.lignes, annee), deja: repriseAnnee(annee) });
+});
+r.post('/reprise/ecrire', authRequired, roleRequired('admin', 'editeur', 'secretariat'), (req, res) => {
+  const b = req.body || {};
+  if (!b.annee || !Array.isArray(b.lignes)) return res.status(400).json({ error: 'annee et lignes requises' });
+  const x = ecrireReprise({ annee: b.annee, lignes: b.lignes, fichier: b.fichier, par: req.user?.nom_complet || req.user?.nom || req.user?.email || null });
+  if (x.erreur) return res.status(400).json({ error: x.erreur });
+  res.json(x);
+});
+
+// ── L'étalement (3.5.905) : le secrétariat le pose, avec un motif ; il s'annule, il ne s'efface pas. ──────────────────
+r.get('/etalement/proposer', authRequired, (req, res) => {
+  res.json(proposerEcheances(req.query.montant, req.query.n, req.query.premiere));
+});
+r.post('/etalement', authRequired, roleRequired('admin', 'editeur', 'secretariat'), (req, res) => {
+  const b = req.body || {};
+  const etudId = Number(b.etudiant_id), annee = b.annee_scolaire;
+  if (!etudId || !annee) return res.status(400).json({ error: 'etudiant_id et annee_scolaire requis' });
+  const f = calculerFrais(etudId, annee);
+  if (!f) return res.status(404).json({ error: 'étudiant introuvable' });
+  const x = poserEtalement({ etudId, annee, echeances: b.echeances, motif: b.motif, par: req.user?.nom_complet || req.user?.nom || req.user?.email || null,
+    verse: f.verse, restant: f.restant });
+  if (x.erreur) return res.status(400).json({ error: x.erreur });
+  res.json(x);
+});
+r.delete('/etalement/:id', authRequired, roleRequired('admin', 'editeur', 'secretariat'), (req, res) => {
+  const x = annulerEtalement(req.params.id, req.body?.motif || req.query?.motif, req.user?.nom_complet || req.user?.nom || req.user?.email || null);
+  if (x.erreur) return res.status(400).json({ error: x.erreur });
+  res.json(x);
+});
+
 /* DISPENSER UNE DEMANDE DU FORFAIT VA : un motif écrit, au nom de la personne connectée.
    motif null : la dispense est retirée. */
 r.put('/va-exoneration/:valorisationId', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
@@ -299,6 +363,58 @@ r.put('/bareme', authRequired, roleRequired('admin'), (req, res) => {
          Number(duplicata_carte ?? 15), Number(duplicata_document ?? 2),
          Number(copie_epreuve_page ?? 0.25), 'RDE, titre V, art. 16 à 20');
   res.json({ ok: true, bareme: bareme(annee_scolaire) });
+});
+
+// ── Le plan de paiement, à signer (3.5.905) ─────────────────────────────────────────────────────────────────────────
+r.get('/etudiant/:id/etalement/document', authRequired, async (req, res) => {
+  const annee = req.query.annee;
+  if (!annee) return res.status(400).json({ error: 'annee requise' });
+  const etudId = Number(req.params.id);
+  const e = db.prepare('SELECT * FROM etudiant WHERE id = ?').get(etudId);
+  if (!e) return res.status(404).json({ error: 'étudiant introuvable' });
+  const f = calculerFrais(etudId, annee);
+  const et = f?.etalement;
+  if (!et) return res.status(409).json({ error: 'Aucun étalement accordé pour cette année.' });
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const eur = n => (Number(n) || 0).toFixed(2).replace('.', ',') + ' €';
+  const fr = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—';
+  const nom = `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim();
+  const lignes = et.echeances.map(x => `<tr><td>${x.rang}</td><td>${fr(x.date)}</td><td style="text-align:right">${eur(x.montant)}</td></tr>`).join('');
+  const corps = `
+<p>L'établissement accorde à <b>${esc(`${e.prenom || ''} ${String(e.nom || '').toUpperCase()}`.trim())}</b>${e.id_ecampus ? ` (matricule ${esc(e.id_ecampus)})` : ''}
+le paiement en plusieurs fois de ses frais de l'année académique ${esc(String(annee).replace('-', '/'))}.</p>
+<table>
+  <tbody>
+    <tr><td>Total des frais de l'année</td><td style="text-align:right">${eur(f.total)}</td></tr>
+    <tr><td>Déjà versé au moment de l'accord</td><td style="text-align:right">${eur(et.deja_verse)}</td></tr>
+    <tr class="tot"><td>Montant étalé</td><td style="text-align:right">${eur(et.montant)}</td></tr>
+  </tbody>
+</table>
+<h2>Échéances</h2>
+<table>
+  <thead><tr><th style="width:3em">N°</th><th>À verser au plus tard le</th><th style="text-align:right">Montant</th></tr></thead>
+  <tbody>${lignes}<tr class="tot"><td colspan="2" style="text-align:right">Total</td><td style="text-align:right">${eur(et.montant)}</td></tr></tbody>
+</table>
+${f.virement?.communication ? `<div class="encadre"><b>Pour chaque versement</b> : virement${f.virement.iban ? ` au compte ${esc(f.virement.iban)}${f.virement.beneficiaire ? ` — ${esc(f.virement.beneficiaire)}` : ''}` : ''},
+communication <b>${esc(f.virement.communication)}</b>. Chaque versement s'impute sur les échéances, dans l'ordre.</div>` : ''}
+<p class="note">Motif de l'accord : ${esc(et.motif || '')}. Accordé le ${fr(et.accorde_le)}${et.accorde_par ? ` par ${esc(et.accorde_par)}` : ''}.</p>
+<p class="note">L'étudiant s'engage à respecter ces échéances. Une échéance non versée à sa date rend exigible, après rappel, le solde restant dû.
+Toute modification du programme en cours d'année entraîne le recalcul des frais (RDE, titre V, art. 16 §4).</p>
+<div class="nom" style="display:none">${esc(nom)}</div>
+<div class="sig"><div>Signature de l'étudiant<br>(précédée de « Lu et approuvé »)</div><div>Pour l'établissement</div></div>`;
+  const entete = { titre: 'Plan de paiement', nature: 'Inscription',
+    sous: `${e.titre || ''} ${nom}${e.id_ecampus ? ' · ' + e.id_ecampus : ''}`.trim(), ligne: `Année académique ${String(annee).replace('-', '/')}` };
+  const titre = `Plan de paiement — ${e.nom} ${e.prenom}`;
+  const html = envelopperDocument({ html: corps, titre, entete, styles: `
+  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin-top: 6px; }
+  th, td { border-bottom: 1px solid #D8DCE4; padding: 4px 7px; text-align: left; }
+  th { background: #EEF2F7; font-size: 8pt; text-transform: uppercase; letter-spacing: .3px; }
+  tr.tot td { background: #F5F7FA; font-weight: 600; }
+  .encadre { border: 1px solid #D8DCE4; border-left: 1mm solid #16406A; border-radius: 0 2.6mm 2.6mm 0; padding: 8px 12px; margin-top: 12px; page-break-inside: avoid; font-size: 9.5pt; }
+  .note { font-size: 8.5pt; color: #64748b; margin-top: 8px; }
+  .sig { margin-top: 30px; display: flex; gap: 60px; page-break-inside: avoid; }
+  .sig div { flex: 1; border-top: 1px solid #94a3b8; padding-top: 4px; font-size: 8.5pt; color: #64748b; }` });
+  res.json({ html, titre });
 });
 
 // ── Note de frais, document distinct de la fiche d'inscription ─────────────
@@ -529,7 +645,10 @@ r.post('/banque/lire', authRequired, roleRequired('admin', 'editeur', 'secretari
       if (!e) return { ...l, etat: 'inconnu', motif: `La communication ${c.communication} ne correspond à aucun dossier.` };
       const f = frais(e.id, c.annee);
       const reste = f ? f.restant : null;
-      return { ...l, etudiant: e, annee: c.annee, communication: c.communication, reste,
+      // Avec un plan de paiement, le virement couvre la prochaine échéance (3.5.905) : l'écran le nomme.
+      const pr = f?.etalement?.prochaine;
+      const echeance = pr ? `échéance ${pr.rang} du plan (${pr.reste.toFixed(2).replace('.', ',')} € pour le ${String(pr.date).split('-').reverse().join('/')})` : null;
+      return { ...l, etudiant: e, annee: c.annee, communication: c.communication, reste, echeance,
         etat: reste != null && m.montant > reste + 0.009 ? 'douteux' : 'reconnu',
         motif: reste != null && m.montant > reste + 0.009 ? `Le montant dépasse ce qui reste dû (${reste.toFixed(2).replace('.', ',')} €).` : null };
     }

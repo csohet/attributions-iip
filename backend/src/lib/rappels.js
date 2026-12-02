@@ -114,7 +114,7 @@ export const CATALOGUE = [
     urgent: "Dans l'avis du jour." },
   { cle: 'etudiants_frais', titre: 'Étudiants — le solde des frais', etudiants: true,
     pour: "L'étudiant inscrit dont le solde n'est pas versé.",
-    quand: "7 jours avant l'échéance du solde, puis 3 jours après.",
+    quand: "7 jours avant l'échéance du solde, puis 3 jours après ; avec un plan de paiement, 5 jours avant chaque échéance, puis 3 jours après.",
     urgent: "Dans l'avis du jour." },
   { cle: 'etudiants_va', titre: 'Étudiants — demande de valorisation incomplète', etudiants: true,
     pour: "L'étudiant dont la demande en ligne n'a aucune pièce et n'est pas encore examinée.",

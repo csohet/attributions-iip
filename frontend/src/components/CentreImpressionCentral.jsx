@@ -920,6 +920,9 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
      `ue_num` reste pour descendre jusqu'au cours, qui n'a de sens que dans UNE
      unité. `tc` restreint aux unités du tronc commun, ou les exclut. */
   const [presentation, setPresentation] = useState('');
+  // LES ÉLÉMENTS COCHÉS (3.5.908) : null = ceux que le rapport coche d'office.
+  const [elements, setElements] = useState(null);
+  useEffect(() => { setElements(null); }, [choisi?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // LA SÉLECTION EN CASCADE DE L-13 (3.5.859) : UE, puis cours, activité, groupe — chacun facultatif.
   const [selection, setSelection] = useState({ ue: '', cours: '', activite: '', groupe: '' });
   const [choixSel, setChoixSel] = useState({ ues: [], cours: [], activites: [], groupes: [] });
@@ -1103,6 +1106,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
     ...(r.params.includes('periode') ? { du: du || null, au: au || null } : {}),
     ...(r.params.includes('presentation') ? { presentation: presentation || r.presentations?.[0]?.v || null } : {}),
     ...(r.params.includes('selection') ? { selection } : {}),
+    ...(r.params.includes('elements') ? { elements: elements || (r.elements || []).filter(x => x.defaut).map(x => x.v) } : {}),
     // Les réglages de la page Gestion → Dotation → IIP et HELB (3.5.431) : la pièce sort comme on l'a réglée.
     ...(r.params.includes('reglages') ? { reglages: (() => { try { return JSON.parse(localStorage.getItem('lucie.iipHelb') || '{}').reglages || {}; } catch { return {}; } })() } : {}),
     ...(r.params.includes('annees') ? { annees: anneesSel || [...annees].sort().filter(a => a <= annee).slice(-4) } : {}),
@@ -1136,7 +1140,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
   // Changer de section ou de session refait la pièce : un aperçu qui ne suit
   // pas ses paramètres ment sur ce qui s'imprimera.
   useEffect(() => { if (choisi) voir(choisi); // eslint-disable-next-line
-  }, [section, session, annee, portee, etudiants, du, au, presentation, selection]);
+  }, [section, session, annee, portee, etudiants, du, au, presentation, selection, elements]);
   useEffect(() => { setSelection({ ue: '', cours: '', activite: '', groupe: '' }); }, [section, annee]);
   useEffect(() => {
     if (!choisi?.params?.includes('selection')) return;
@@ -1403,6 +1407,16 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
               {choisi.presentations.map(x => <option key={x.v} value={x.v}>{x.l}</option>)}
             </select>
           )}
+          {choisi?.params?.includes('elements') && (choisi.elements || []).length > 0 && (() => {
+            const coches = elements || choisi.elements.filter(x => x.defaut).map(x => x.v);
+            return (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-second w-full">
+                {choisi.elements.map(x => (
+                  <label key={x.v} className="flex items-center gap-1.5">
+                    <input type="checkbox" checked={coches.includes(x.v)}
+                      onChange={e => { setElements(e.target.checked ? [...coches, x.v] : coches.filter(v => v !== x.v)); setApercu(null); }} />{x.l}</label>))}
+              </span>);
+          })()}
           {choisi?.params?.includes('periode') && (
             <label className="flex items-center gap-1.5 text-second text-slate-500"
               title="Vide : toute l'année">

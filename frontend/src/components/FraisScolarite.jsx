@@ -5,6 +5,8 @@ import { authHeaders } from '../lib/api.js';
 import { useDroits } from '../lib/droits.js';
 import { saisir, informer } from '../lib/dialogue.jsx';
 import { FenetreDesinscrire } from './Desinscription.jsx';
+import PreviewModal from './PreviewModal.jsx';
+import { PastilleEtat } from './ui.jsx';
 
 /**
  * Frais de scolarité — RDE, titre V, art. 16 à 20.
@@ -81,6 +83,44 @@ export default function FraisScolarite({ etudId, annee }) {
     const j = await rep.json().catch(() => ({}));
     if (!rep.ok) { informer(`❌ ${j.error || 'Refusé'}`); return; }
     setSaisie(null); setRecharge(x => x + 1);
+  }
+  /* L'ÉTALEMENT (3.5.905) : le secrétariat pose un plan d'échéances sur ce qui reste dû ; les versements s'y imputent seuls. */
+  const [plan, setPlan] = useState(null);      // { n, premiere, echeances: [{date, montant}], motif }
+  const [apercu, setApercu] = useState(null);
+  const moisProchain = () => { const d = new Date(); d.setMonth(d.getMonth() + 1, 1); return d.toLocaleDateString('sv-SE'); };
+  const proposer = (montant, n, premiere) => {
+    const nb = Math.max(2, Math.min(12, Number(n) || 2)), total = Math.round(montant * 100), part = Math.floor(total / nb);
+    const [a, m, j] = premiere.split('-').map(Number);
+    return Array.from({ length: nb }, (_, i) => {
+      const mo = m - 1 + i, an = a + Math.floor(mo / 12), mm = (mo % 12) + 1, der = new Date(an, mm, 0).getDate();
+      return { date: `${an}-${String(mm).padStart(2, '0')}-${String(Math.min(j, der)).padStart(2, '0')}`,
+        montant: ((i === nb - 1 ? total - part * (nb - 1) : part) / 100).toFixed(2).replace('.', ',') };
+    });
+  };
+  const ouvrirPlan = () => { const premiere = moisProchain(); setPlan({ n: 3, premiere, motif: '', echeances: proposer(f.restant, 3, premiere) }); };
+  async function poserPlan() {
+    const rep = await fetch('/api/frais-scolarite/etalement', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ etudiant_id: etudId, annee_scolaire: annee, motif: plan.motif,
+        echeances: plan.echeances.map(x => ({ date: x.date, montant: String(x.montant).replace(',', '.') })) }) });
+    const j = await rep.json().catch(() => ({}));
+    if (!rep.ok) { informer(`❌ ${j.error || 'Refusé'}`); return; }
+    setPlan(null); setRecharge(x => x + 1);
+  }
+  async function annulerPlan() {
+    const motif = await saisir({ titre: 'Annuler le plan de paiement', obligatoire: true,
+      message: 'Le plan reste au dossier, annulé, avec ce motif et votre nom. Le solde redevient dû à l’échéance ordinaire.' });
+    if (!String(motif || '').trim()) return;
+    const rep = await fetch(`/api/frais-scolarite/etalement/${f.etalement.id}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ motif }) });
+    const j = await rep.json().catch(() => ({}));
+    if (!rep.ok) { informer(`❌ ${j.error || 'Refusé'}`); return; }
+    setRecharge(x => x + 1);
+  }
+  async function imprimerPlan() {
+    const rep = await fetch(`/api/frais-scolarite/etudiant/${etudId}/etalement/document?annee=${encodeURIComponent(annee)}`, { headers: authHeaders() });
+    const j = await rep.json().catch(() => ({}));
+    if (!rep.ok) { informer(`❌ ${j.error || 'Refusé'}`); return; }
+    setApercu({ html: j.html, titre: j.titre });
   }
   async function annulerVersement(p) {
     const motif = await saisir({ titre: `Annuler le versement de ${eur(p.montant)}`, obligatoire: true,
@@ -225,11 +265,84 @@ export default function FraisScolarite({ etudId, annee }) {
         {/* LES VERSEMENTS (3.1.437) : la route existait, aucun écran ne l'appelait — les
             versements ne s'encodaient donc pas, et « reste à payer » était faux pour tous.
             Un versement s'ANNULE avec un motif, il ne s'efface pas. */}
+        {/* L'ANNÉE REPRISE (3.5.907) : l'ancien logiciel a facturé ; c'est son montant qui fait foi. */}
+        {f.reprise && (
+          <div className="bloc-etat px-3 py-2 text-second" data-etat={f.reprise.rembourser_reste > 0 || f.reprise.restant > 0 ? 'surveiller' : 'reussi'}>
+            <b>{annee} : frais facturés par l’ancien logiciel — c’est ce montant qui fait foi.</b>{' '}
+            {f.reprise.dans_la_liste
+              ? <>Selon sa liste des impayés : {f.reprise.du > 0 ? `${eur(f.reprise.du)} dus` : ''}{f.reprise.a_rembourser > 0 ? `${eur(f.reprise.a_rembourser)} à rembourser (trop-perçu)` : ''}{!f.reprise.du && !f.reprise.a_rembourser ? 'rien de dû' : ''}.</>
+              : <>L’étudiant n’est pas dans sa liste des impayés : il est en ordre.</>}
+            {f.reprise.verse_apres ? <> Encodé depuis la reprise : {eur(f.reprise.verse_apres)}.</> : null}
+            {' '}{f.reprise.rembourser_reste > 0 ? <b>Remboursement à faire : {eur(f.reprise.rembourser_reste)} (un versement négatif, nature « Remboursement »).</b>
+              : f.reprise.restant > 0 ? <b>Reste à payer : {eur(f.reprise.restant)}.</b> : <b>Plus rien à payer.</b>}
+            <span className="text-slate-500"> Le calcul de Lucie ({eur(f.restant_calcule)} restant) reste ci-dessous pour mémoire.</span>
+          </div>)}
         {aRembourser.map(x => (
           <div key={x.id} className="bloc-etat px-3 py-2 text-second" data-etat="surveiller">
             <b>Remboursement à faire : {eur(x.reste)}</b> — unités retirées après le refus en seconde session de l’UE {x.ue_num} {x.ue_nom}
             {' '}({x.annee_scolaire}, le {String(x.traite_le || '').slice(0, 10).split('-').reverse().join('/')}). Il s’encode comme un versement négatif, nature « Remboursement ».
           </div>))}
+        {/* L'ÉTALEMENT (3.5.905) */}
+        {(f.etalement || (peutEncaisser && f.restant > 0)) && (
+        <div className="border-t border-slate-200 pt-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-iip-blue">Étalement du paiement</span>
+            {f.etalement && <span className="flex gap-2">
+              <button type="button" className="bouton h-8" onClick={imprimerPlan}>Plan à signer</button>
+              {peutEncaisser && <button type="button" className="bouton h-8" onClick={ouvrirPlan}>Refaire le plan</button>}
+              {peutEncaisser && <button type="button" className="bouton bouton-detruire h-8" onClick={annulerPlan}>Annuler</button>}
+            </span>}
+            {!f.etalement && peutEncaisser && !plan && <button type="button" className="bouton h-8" onClick={ouvrirPlan}>Étaler le paiement</button>}
+          </div>
+          {f.etalement && (<>
+            <p className="text-second text-slate-500 m-0">
+              {eur(f.etalement.montant)} étalés en {f.etalement.echeances.length} échéances — accordé le {fr(f.etalement.accorde_le)}{f.etalement.accorde_par ? ` par ${f.etalement.accorde_par}` : ''} · {f.etalement.motif}.
+              {' '}Les versements encodés depuis s’imputent dans l’ordre : {eur(f.etalement.verse_sur_plan)} versés sur le plan.
+            </p>
+            <table className="w-full text-second">
+              <thead><tr className="intertitre border-b">
+                <th className="py-1 text-left w-10">N°</th><th className="py-1 text-left w-28">Échéance</th>
+                <th className="py-1 text-right w-24">Montant</th><th className="py-1 text-right w-24">Versé</th><th className="py-1 text-left pl-4">État</th></tr></thead>
+              <tbody>{f.etalement.echeances.map(x => (
+                <tr key={x.rang} className="border-b border-slate-100 last:border-0">
+                  <td className="py-1">{x.rang}</td><td className="py-1">{fr(x.date)}</td>
+                  <td className="py-1 text-right font-semibold">{eur(x.montant)}</td>
+                  <td className="py-1 text-right text-slate-500">{eur(x.paye)}</td>
+                  <td className="py-1 pl-4">{x.payee ? <PastilleEtat etat="reussi">versée</PastilleEtat>
+                    : x.en_retard ? <PastilleEtat etat="corriger">en retard · reste {eur(x.reste)}</PastilleEtat>
+                    : <PastilleEtat etat="neutre">à venir</PastilleEtat>}</td>
+                </tr>))}</tbody>
+            </table>
+          </>)}
+          {plan && (
+            <div className="space-y-2 text-second">
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="flex flex-col gap-0.5">Nombre d’échéances
+                  <select className="controle" value={plan.n} onChange={e => setPlan(p => ({ ...p, n: Number(e.target.value), echeances: proposer(f.restant, Number(e.target.value), p.premiere) }))}>
+                    {[2, 3, 4, 5, 6, 8, 10, 12].map(n => <option key={n} value={n}>{n} fois</option>)}</select></label>
+                <label className="flex flex-col gap-0.5">Première échéance
+                  <input type="date" className="controle" value={plan.premiere} onChange={e => setPlan(p => ({ ...p, premiere: e.target.value, echeances: proposer(f.restant, p.n, e.target.value) }))} /></label>
+                <span className="text-slate-500 pb-2">sur {eur(f.restant)} restant dus · puis de mois en mois</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {plan.echeances.map((x, i) => (
+                  <span key={i} className="flex items-center gap-1 border border-slate-200 rounded-champ px-2 py-1">
+                    <b>{i + 1}</b>
+                    <input type="date" className="controle !h-8" value={x.date} onChange={e => setPlan(p => ({ ...p, echeances: p.echeances.map((y, k) => (k === i ? { ...y, date: e.target.value } : y)) }))} />
+                    <input className="controle !h-8 w-24 text-right" inputMode="decimal" value={x.montant} onChange={e => setPlan(p => ({ ...p, echeances: p.echeances.map((y, k) => (k === i ? { ...y, montant: e.target.value } : y)) }))} /> €
+                  </span>))}
+              </div>
+              {(() => { const t = plan.echeances.reduce((s, x) => s + (Number(String(x.montant).replace(',', '.')) || 0), 0);
+                return Math.abs(t - f.restant) > 0.005 && <p className="m-0" style={{ color: 'var(--c-attente)' }}>Les échéances font {eur(t)} pour {eur(f.restant)} restant dus{t < f.restant ? ' : le reste suivra l’échéance ordinaire.' : '.'}</p>; })()}
+              <label className="flex flex-col gap-0.5">Motif (la demande de l’étudiant, sa situation)
+                <input className="controle" value={plan.motif} onChange={e => setPlan(p => ({ ...p, motif: e.target.value }))} /></label>
+              <div className="flex gap-2">
+                <button type="button" className="bouton bouton-fort h-9" disabled={String(plan.motif).trim().length < 3} onClick={poserPlan}>{f.etalement ? 'Remplacer le plan' : 'Accorder l’étalement'}</button>
+                <button type="button" className="bouton h-9" onClick={() => setPlan(null)}>Annuler</button>
+              </div>
+            </div>)}
+        </div>)}
+        {apercu && <PreviewModal html={apercu.html} titre={apercu.titre} onClose={() => setApercu(null)} />}
         <div className="border-t border-slate-200 pt-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-iip-blue">Versements</span>

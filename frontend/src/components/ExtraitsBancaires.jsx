@@ -123,7 +123,7 @@ export default function ExtraitsBancaires({ onFermer }) {
                     <Td className="max-w-[260px] break-words">{l.communication || '—'}</Td>
                     <Td>{l.etudiant ? <>{String(l.etudiant.nom).toUpperCase()} {l.etudiant.prenom}
                       <div className="text-second text-slate-400">{l.annee}{l.etudiant.id_ecampus ? ` · ${l.etudiant.id_ecampus}` : ''}</div></> : '—'}</Td>
-                    <Td align="droite" className="tabular-nums whitespace-nowrap">{l.reste != null ? eur(l.reste) : '—'}</Td>
+                    <Td align="droite" className="tabular-nums whitespace-nowrap">{l.reste != null ? eur(l.reste) : '—'}{l.echeance && <div className="text-mention text-slate-500 whitespace-normal">{l.echeance}</div>}</Td>
                     <Td><PastilleEtat etat={etat}>{mot}</PastilleEtat>
                       {l.motif && <div className="text-second text-slate-500 mt-0.5">{l.motif}</div>}</Td>
                   </Tr>

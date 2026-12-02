@@ -187,7 +187,18 @@ export function genererRappelsEtudiants(annee, { jour = null, force = false } = 
       if (!qui.has(id)) continue;
       let f = null;
       try { f = calculerFrais(id, annee); } catch { f = null; }
-      if (!f || f.sans_frais || !(f.restant > 0) || !f.echeance_solde) continue;
+      if (!f || !(f.restant > 0)) continue;
+      /* UN ÉTALEMENT REMPLACE L'ÉCHÉANCE DU SOLDE (3.5.905) : la prochaine échéance non versée, à J-5 et à J+3. */
+      const pr = f.etalement?.prochaine;
+      if (pr) {
+        const k2 = ecart(auj, pr.date), cle2 = `etalement:${annee}:${f.etalement.id}:${pr.rang}`;
+        if (k2 >= 0 && k2 <= 5) compter('frais', deposer(id, 'etudiants_frais', cle2, 'J-5',
+          `Vos frais ${annee} : échéance ${pr.rang} de votre plan de paiement, ${pr.reste.toFixed(2).replace('.', ',')} € pour le ${jourFr(pr.date)}`));
+        else if (k2 <= -3 && k2 >= -30) compter('frais', deposer(id, 'etudiants_frais', cle2, 'J+3',
+          `Vos frais ${annee} : l'échéance ${pr.rang} de votre plan de paiement (${jourFr(pr.date)}) n'est pas encore versée`));
+        continue;
+      }
+      if (f.sans_frais || !f.echeance_solde) continue;
       const ech = String(f.echeance_solde).slice(0, 10), k = ecart(auj, ech);
       if (k >= 0 && k <= 7) compter('frais', deposer(id, 'etudiants_frais', `solde:${annee}:${ech}`, 'J-7',
         `Vos frais ${annee} : le solde est à verser pour le ${jourFr(ech)}`));
