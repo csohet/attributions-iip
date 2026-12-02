@@ -265,6 +265,18 @@ export default function FraisScolarite({ etudId, annee }) {
         {/* LES VERSEMENTS (3.1.437) : la route existait, aucun écran ne l'appelait — les
             versements ne s'encodaient donc pas, et « reste à payer » était faux pour tous.
             Un versement s'ANNULE avec un motif, il ne s'efface pas. */}
+        {/* L'ANNÉE REPRISE (3.5.907) : l'ancien logiciel a facturé ; c'est son montant qui fait foi. */}
+        {f.reprise && (
+          <div className="bloc-etat px-3 py-2 text-second" data-etat={f.reprise.rembourser_reste > 0 || f.reprise.restant > 0 ? 'surveiller' : 'reussi'}>
+            <b>{annee} : frais facturés par l’ancien logiciel — c’est ce montant qui fait foi.</b>{' '}
+            {f.reprise.dans_la_liste
+              ? <>Selon sa liste des impayés : {f.reprise.du > 0 ? `${eur(f.reprise.du)} dus` : ''}{f.reprise.a_rembourser > 0 ? `${eur(f.reprise.a_rembourser)} à rembourser (trop-perçu)` : ''}{!f.reprise.du && !f.reprise.a_rembourser ? 'rien de dû' : ''}.</>
+              : <>L’étudiant n’est pas dans sa liste des impayés : il est en ordre.</>}
+            {f.reprise.verse_apres ? <> Encodé depuis la reprise : {eur(f.reprise.verse_apres)}.</> : null}
+            {' '}{f.reprise.rembourser_reste > 0 ? <b>Remboursement à faire : {eur(f.reprise.rembourser_reste)} (un versement négatif, nature « Remboursement »).</b>
+              : f.reprise.restant > 0 ? <b>Reste à payer : {eur(f.reprise.restant)}.</b> : <b>Plus rien à payer.</b>}
+            <span className="text-slate-500"> Le calcul de Lucie ({eur(f.restant_calcule)} restant) reste ci-dessous pour mémoire.</span>
+          </div>)}
         {aRembourser.map(x => (
           <div key={x.id} className="bloc-etat px-3 py-2 text-second" data-etat="surveiller">
             <b>Remboursement à faire : {eur(x.reste)}</b> — unités retirées après le refus en seconde session de l’UE {x.ue_num} {x.ue_nom}

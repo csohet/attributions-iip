@@ -249,6 +249,17 @@ export const chapitres = [
         ],
       },
       {
+        titre: "Les frais facturés par l'ancien logiciel (2026-2027)",
+        pour: "sec dir",
+        ou: "Étudiants → rail → « Frais facturés par l'ancien logiciel — reprise des impayés ».",
+        texte: "En 2026-2027, les factures sont parties de l'ancien logiciel : ce sont ses montants qui ont été demandés, et ils font foi. On dépose son export des impayés ; Lucie rattache chaque nom à un dossier (nom et prénom), montre ce qu'elle a trouvé, ce qui est à confirmer et ce qui n'a aucun dossier, puis [[Enregistrer la reprise|fort]]. La colonne « Champ33 » est ce qui reste dû ; un « ZoneDû » négatif est un trop-perçu à rembourser. Ensuite, dans Fiche → Finances, un bandeau dit ce qui est dû ou à rembourser ; les étudiants hors de la liste sont en ordre ; tout versement encodé après la reprise s'en déduit.",
+        savoir: [
+          "Lucie ne choisit seule que si le nom ET le prénom concordent ; un même nom avec un autre prénom se confirme à la main.",
+          "Une nouvelle reprise remplace la précédente : redéposez un export à jour, qui tient compte de ce qui a été payé entre-temps.",
+          "Le calcul de Lucie reste affiché à côté, pour mémoire.",
+        ],
+      },
+      {
         titre: "Étaler le paiement",
         pour: "sec dir",
         ou: "Fiche → Finances → « Étalement du paiement » → [[Étaler le paiement]].",

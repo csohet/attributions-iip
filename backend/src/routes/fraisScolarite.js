@@ -30,6 +30,7 @@ import { forfaitVA, migrerForfaitVA, exonererForfait } from '../lib/forfaitVA.js
 import { logoCourant, etablissementDeSection } from '../lib/identite.js';
 import { etablissementCourant } from '../lib/contexteRequete.js';
 import multer from 'multer';
+import { migrerRepriseFrais, repriseEtudiant, lireExport, rapprocher, ecrireReprise, repriseAnnee } from '../lib/repriseFrais.js';
 import { migrerEtalement, etalementDe, poserEtalement, annulerEtalement, proposerEcheances } from '../lib/etalement.js';
 import { communicationStructuree, lireExtrait, chercherCommunication, paiementCarte, lireCommunication, chargeEpc, qrSvg } from '../lib/banque.js';
 
@@ -83,6 +84,7 @@ export function migrerFraisScolarite(dbx) {
     try { db.exec('ALTER TABLE frais_paiement ADD COLUMN banque_ref TEXT'); } catch { /* déjà là */ }
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_frais_paiement_banque ON frais_paiement(banque_ref) WHERE banque_ref IS NOT NULL');
     migrerEtalement(db);   // l'étalement des frais (3.5.905)
+    migrerRepriseFrais(db); // les frais facturés par l'ancien logiciel (3.5.907)
   } catch (e) { console.error('[migration] frais scolarité :', e.message); }
 }
 
@@ -175,7 +177,12 @@ export function calculerFrais(etudId, annee) {
     ajustDesins = desinscriptions.reduce((t, x) => t + (Number(x.ajustement) || 0), 0);
   } catch { /* table pas encore créée */ }
   const totalAvecVA = arrondi(total + va.du + ajustDesins);
+  /* UNE ANNÉE REPRISE (3.5.907) : ce que l'ancien logiciel a facturé fait foi pour ce qui reste à payer (lib/repriseFrais.js). */
+  const reprise = repriseEtudiant(etudId, annee, paiements);
+  const restantCalcule = arrondi(totalAvecVA - verse);
+  const restantFinal = reprise ? reprise.restant : restantCalcule;
   return {
+    reprise, restant_calcule: restantCalcule,
     desinscriptions,
     annee, bareme: b,
     forfait_va: va,
@@ -195,12 +202,12 @@ export function calculerFrais(etudId, annee) {
     paiements,
     paiements_annules: paiementsAnnules,
     verse,
-    restant: arrondi(totalAvecVA - verse),
-    acompte_verse: verse >= acompte,
+    restant: restantFinal,
+    acompte_verse: reprise ? true : verse >= acompte,
     exonere_di: di.exonere,
     tiers: di.tiers,   // droits perçus par un tiers : hors recettes de l'établissement
     detail_ue: di.detail,
-    virement: virementDe(etudId, annee, sec, aPayerMaintenant(etudId, annee, verse, acompte, totalAvecVA)),
+    virement: virementDe(etudId, annee, sec, reprise ? (etalementDe(etudId, annee, verse)?.prochaine?.reste ?? reprise.restant) : aPayerMaintenant(etudId, annee, verse, acompte, totalAvecVA)),
     etalement: etalementDe(etudId, annee, verse),
   };
 }
@@ -275,6 +282,31 @@ r.delete('/paiement/:id', authRequired, roleRequired('admin', 'editeur', 'secret
     WHERE id = ? AND annule_le IS NULL`).run(req.user?.nom || req.user?.email || null, motif, Number(req.params.id));
   if (!info.changes) return res.status(404).json({ error: 'Versement introuvable ou déjà annulé.' });
   res.json({ ok: true, annule: true });
+});
+
+// ── La reprise des frais facturés par l'ancien logiciel (3.5.907) : lire (simulation), puis écrire. ──────────────────────
+r.get('/reprise', authRequired, roleRequired('admin', 'editeur', 'secretariat'), (req, res) => {
+  const annee = req.query.annee;
+  if (!annee) return res.status(400).json({ error: 'annee requise' });
+  const ra = repriseAnnee(annee);
+  const n = ra ? db.prepare('SELECT COUNT(*) n, SUM(du) du, SUM(a_rembourser) r FROM frais_reprise WHERE annee_scolaire = ?').get(annee) : null;
+  res.json({ reprise: ra, totaux: n });
+});
+const exportImpayes = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+r.post('/reprise/lire', authRequired, roleRequired('admin', 'editeur', 'secretariat'), exportImpayes.single('fichier'), async (req, res) => {
+  const annee = req.body?.annee;
+  if (!annee || !req.file) return res.status(400).json({ error: 'annee et fichier requis' });
+  let lu;
+  try { lu = await lireExport(req.file.buffer); } catch (e) { return res.status(400).json({ error: `Classeur illisible : ${e.message}` }); }
+  if (lu.erreur) return res.status(400).json({ error: lu.erreur });
+  res.json({ annee, fichier: req.file.originalname, lignes: rapprocher(lu.lignes, annee), deja: repriseAnnee(annee) });
+});
+r.post('/reprise/ecrire', authRequired, roleRequired('admin', 'editeur', 'secretariat'), (req, res) => {
+  const b = req.body || {};
+  if (!b.annee || !Array.isArray(b.lignes)) return res.status(400).json({ error: 'annee et lignes requises' });
+  const x = ecrireReprise({ annee: b.annee, lignes: b.lignes, fichier: b.fichier, par: req.user?.nom_complet || req.user?.nom || req.user?.email || null });
+  if (x.erreur) return res.status(400).json({ error: x.erreur });
+  res.json(x);
 });
 
 // ── L'étalement (3.5.905) : le secrétariat le pose, avec un motif ; il s'annule, il ne s'efface pas. ──────────────────
