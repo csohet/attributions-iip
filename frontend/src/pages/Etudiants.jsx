@@ -82,7 +82,7 @@ import RapportPAE from '../components/RapportPAE.jsx';
 import ImportListe from '../components/ImportListe.jsx';
 import RepriseSection from '../components/RepriseSection.jsx';
 import DroitInscription from '../components/DroitInscription.jsx';
-import FraisScolarite from '../components/FraisScolarite.jsx';
+import FraisScolarite, { SyntheseFinances } from '../components/FraisScolarite.jsx';
 import ImportHistorique from '../components/ImportHistorique.jsx';
 import ImportTableauPlat from '../components/ImportTableauPlat.jsx';
 import ImportLieuxStage from '../components/ImportLieuxStage.jsx';
@@ -2223,6 +2223,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
   // « grille » n'existe plus depuis la fusion avec le PAE : la fiche s'ouvrait
   // sur un onglet sans contenu, et paraissait vide jusqu'à ce qu'on clique.
   const [onglet, setOnglet] = useState(ongletInitial);
+  const [finRev, setFinRev] = useState(0);   // l'onglet Finances se relit quand un versement ou une exonération change (3.5.915)
   const [ficheInscription, setFicheInscription] = useState(null);
   const [selection, setSelection] = useState(null);      // Set des ue_num retenues
   const [catalogueOuvert, setCatalogueOuvert] = useState(false);
@@ -2599,24 +2600,24 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
               du pédagogique, l'autre de l'administratif. */}
           {onglet === 'finances' && (
             <div className="p-5 space-y-5">
-              <DroitInscription etudId={id} annee={annee} />
-
-              <section className="carte overflow-hidden">
-                <EnteteCarte titre="Frais de scolarité"
-                  sous="Document distinct du droit d'inscription : la Fédération n'en connaît pas.">
-                  <button onClick={ouvrirFraisScolarite}
-                    className="bouton bouton-sortir inline-flex items-center gap-1.5">
-                    <IconFileText size={14} /> Produire le document
-                  </button>
-                </EnteteCarte>
-                <div className="p-4">
-
-                {/* Le calcul À L'ÉCRAN, et pas seulement dans le document
-                    imprimé : le secrétariat doit pouvoir répondre à un
-                    étudiant sans générer un PDF. */}
-                <FraisScolarite etudId={id} annee={annee} />
+              {/* L'ONGLET FINANCES EN DEUX COLONNES (3.5.915, projet B) : trois tuiles — dû, payé, reste — puis ce qui est dû à gauche
+                  (droit d'inscription, frais d'inscription) et ce qui est payé à droite (comment payer, versements, étalement). */}
+              <SyntheseFinances etudId={id} annee={annee} recharge={finRev} />
+              <div className="grid gap-5 lg:grid-cols-2 items-start">
+                <div className="space-y-5 min-w-0">
+                  <div className="intertitre">Ce qui est dû</div>
+                  <DroitInscription etudId={id} annee={annee} sansMontant onChange={() => setFinRev(x => x + 1)} />
+                  <FraisScolarite etudId={id} annee={annee} partie="du" recharge={finRev} />
                 </div>
-              </section>
+                <div className="space-y-5 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="intertitre">Ce qui est payé</span>
+                    <button onClick={ouvrirFraisScolarite} className="bouton bouton-sortir inline-flex items-center gap-1.5">
+                      <IconFileText size={14} /> Note de frais</button>
+                  </div>
+                  <FraisScolarite etudId={id} annee={annee} partie="paye" recharge={finRev} onChange={() => setFinRev(x => x + 1)} />
+                </div>
+              </div>
 
               <div className="border-t border-slate-200 pt-4">
                 <button onClick={ouvrirFicheInscription}

@@ -6,7 +6,7 @@ import { useDroits } from '../lib/droits.js';
 import { saisir, informer } from '../lib/dialogue.jsx';
 import { FenetreDesinscrire } from './Desinscription.jsx';
 import PreviewModal from './PreviewModal.jsx';
-import { PastilleEtat } from './ui.jsx';
+import { PastilleEtat, TuileEtat } from './ui.jsx';
 
 /**
  * Frais de scolarité — RDE, titre V, art. 16 à 20.
@@ -23,7 +23,10 @@ import { PastilleEtat } from './ui.jsx';
  * d'inscription — mêmes UE, mêmes dispenses — pour que les deux documents ne
  * se contredisent jamais.
  */
-export default function FraisScolarite({ etudId, annee }) {
+/* L'ONGLET FINANCES EN DEUX COLONNES (3.5.915, Charles, projet B : « dû à gauche, payé à droite ») : le même calcul, rendu en deux
+   parties — `partie="du"` (frais d'inscription, décompte, analyse VA, barème) et `partie="paye"` (comment payer, versements, étalement,
+   remboursements) ; sans `partie`, tout, comme avant. */
+export default function FraisScolarite({ etudId, annee, partie = null, recharge: rechargeExterne = 0, onChange }) {
   const [f, setF] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [detailOuvert, setDetailOuvert] = useState(false);
@@ -54,7 +57,8 @@ export default function FraisScolarite({ etudId, annee }) {
       else setErreur((await rep.json().catch(() => ({}))).error || 'Calcul indisponible.');
     })();
     return () => { vivant = false; };
-  }, [etudId, annee, recharge]);
+  }, [etudId, annee, recharge, rechargeExterne]);
+  useEffect(() => { if (recharge) onChange?.(); }, [recharge]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const eur = n => (n ?? 0).toFixed(2).replace('.', ',') + ' €';
   async function exonerer(d, motifDonne) {
@@ -142,13 +146,15 @@ export default function FraisScolarite({ etudId, annee }) {
   return (<>
     {desinscrire && <FenetreDesinscrire etudId={etudId} annee={annee} onFermer={() => setDesinscrire(false)} onFait={() => { setDesinscrire(false); setRecharge(x => x + 1); }} />}
     <section className="carte overflow-hidden">
-      <EnteteCarte titre="Calcul des frais" sous={`RDE art. 16 à 20 · ${annee}${b.defaut ? ' · barème par défaut' : ''}`}>
+      <EnteteCarte titre={partie === 'paye' ? 'Ce qui est payé' : partie === 'du' ? 'Frais d’inscription (IIP)' : 'Calcul des frais'}
+        sous={partie === 'paye' ? `Versements, comment payer, étalement · ${annee}` : `RDE art. 16 à 20 · ${annee}${b.defaut ? ' · barème par défaut' : ''}`}>
         {/* DÉSINSCRIRE AUSSI D'ICI (3.5.419, Charles : « je ne trouve pas l'outil pour désinscrire et calculer la somme à
             rendre ») : la même fenêtre que l'icône de la liste — aperçu du remboursement (RDE art. 19), puis confirmation. */}
-        {peutEncaisser && <button type="button" className="bouton" onClick={() => setDesinscrire(true)}>Désinscrire et calculer le remboursement</button>}
+        {peutEncaisser && partie !== 'du' && <button type="button" className="bouton" onClick={() => setDesinscrire(true)}>Désinscrire et calculer le remboursement</button>}
       </EnteteCarte>
 
       <div className="p-4 space-y-3">
+        {partie !== 'paye' && (<>
         {/* La formule est écrite en toutes lettres : c'est elle qu'on vient
             vérifier quand un étudiant conteste, pas le seul résultat. */}
         <div className="flex items-end justify-between gap-4 flex-wrap">
@@ -267,6 +273,8 @@ export default function FraisScolarite({ etudId, annee }) {
           </div>
         )}
 
+        </>)}
+        {partie !== 'du' && (<>
         {/* COMMENT PAYER (3.1.444) : la communication structurée rattache le virement à ce
             dossier quand l'extrait de compte est importé — Étudiants → Extraits de compte. */}
         {f.virement?.communication && (
@@ -439,15 +447,44 @@ export default function FraisScolarite({ etudId, annee }) {
             </div>))}
         </div>
 
+        </>)}
         {/* Le barème complet : ces tarifs-là ne dépendent pas du PAE, mais on
             vient les chercher ici et nulle part ailleurs. */}
-        <div className="pt-3 border-t border-slate-200 text-xs text-slate-500
+        {partie !== 'paye' && <div className="pt-3 border-t border-slate-200 text-xs text-slate-500
                         flex flex-wrap gap-x-5 gap-y-1">
           <span>Duplicata de carte : <b>{eur(b.duplicata_carte)}</b></span>
           <span>Duplicata de document : <b>{eur(b.duplicata_document)}</b></span>
           <span>Copie d'épreuve : <b>{eur(b.copie_epreuve_page)}</b> la page</span>
-        </div>
+        </div>}
       </div>
     </section>
   </>);
+}
+
+
+/* LES TROIS TUILES EN TÊTE DE L'ONGLET FINANCES (3.5.915, projet B) : dû pour l'année, payé, reste — ou en ordre, ou à rembourser. Une
+   année reprise suit le décompte de l'ancien logiciel. */
+export function SyntheseFinances({ etudId, annee, recharge = 0 }) {
+  const [f, setF] = useState(null);
+  useEffect(() => {
+    let vivant = true;
+    fetch(`/api/frais-scolarite/etudiant/${etudId}?annee=${annee}`, { headers: authHeaders() })
+      .then(r => (r.ok ? r.json() : null)).then(j => { if (vivant) setF(j); }).catch(() => {});
+    return () => { vivant = false; };
+  }, [etudId, annee, recharge]);
+  if (!f) return null;
+  const eur = n => (Number(n) || 0).toFixed(2).replace('.', ',') + ' €';
+  const d = f.reprise?.decompte;
+  const total = d ? d.total : f.total, paye = d ? d.paye : f.verse, reste = d ? d.reste : f.restant;
+  const rembourser = d ? d.a_rembourser : 0;
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      <TuileEtat valeur={eur(total)} libelle={`dû pour ${annee}`} precision={`DI ${eur(f.droit_inscription)}${f.droit_specifique ? ` · DIS ${eur(f.droit_specifique)}` : ''} · frais ${eur(f.frais_administratifs)}`} />
+      <TuileEtat etat={paye > 0 ? 'reussi' : 'neutre'} valeur={eur(paye)} libelle="payé" precision={d ? 'selon l’ancien logiciel' : `${f.paiements?.length || 0} versement(s) encodé(s)`} />
+      {rembourser > 0
+        ? <TuileEtat etat="corriger" valeur={eur(rembourser)} libelle="à rembourser" precision="un versement négatif, nature « Remboursement »" />
+        : reste > 0.004
+          ? <TuileEtat etat="surveiller" valeur={eur(reste)} libelle="reste à payer" precision={f.etalement ? `étalé : prochaine échéance ${f.etalement.prochaine ? eur(f.etalement.prochaine.reste) : '—'}` : (d ? 'ancien logiciel' : `échéance ${String(f.echeance_solde || '').split('-').reverse().join('/')}`)} />
+          : <TuileEtat etat="reussi" valeur="En ordre" libelle="plus rien à payer" />}
+    </div>);
 }

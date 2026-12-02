@@ -13,7 +13,7 @@ import { EnteteCarte } from './ui.jsx';
  * DIS : A.E. du 25/09/1991 — dû par les étudiants de nationalité étrangère non
  * exemptés, à raison d'un montant par période hebdomadaire, plafonné.
  */
-export default function DroitInscription({ etudId, annee, peutEcrire = true }) {
+export default function DroitInscription({ etudId, annee, peutEcrire = true, sansMontant = false, onChange }) {
   const [data, setData] = useState(null);
   const [enregistrement, setEnregistrement] = useState(false);
   // Le détail est OUVERT d'emblée : c'est ce qui explique le montant, et le
@@ -41,7 +41,7 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true }) {
           ...champs,
         }),
       });
-      await charger();
+      await charger(); onChange?.();
     } finally { setEnregistrement(false); }
   }
 
@@ -55,16 +55,18 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true }) {
     <div className="space-y-4">
       {/* LE MONTANT À PAYER, en tête. L'écran montrait deux droits sans jamais
           dire ce que l'étudiant doit verser : c'est pourtant la question. */}
-      {f && (
+      {f && !sansMontant && (
         <section className="carte overflow-hidden">
           <EnteteCarte titre="Montant à payer" sous={`${f.periodes ?? '—'} périodes · ${annee}`} />
 
           <div className="p-4">
             <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
-              {[['Droit d\u2019inscription', f.droit, di.exonere && 'exonéré'],
+              {/* LES NOMS DU CALCUL (3.5.914) : droit_inscription et frais_administratifs — la carte lisait « droit » et « frais_admin »,
+                  qui n'existent pas, et affichait 0,00 €. */}
+              {[['Droit d\u2019inscription', f.droit_inscription, di.exonere && 'exonéré'],
                 ['Droit spécifique', f.droit_specifique,
                   !dis.soumis && (dis.exempte ? 'exempté' : 'non soumis')],
-                ['Frais administratifs', f.frais_admin, null]]
+                ['Frais administratifs', f.frais_administratifs, null]]
                 // NON SOUMIS, PAS DE LIGNE (Charles, 4 octobre 2026) : un droit
                 // qui ne s'applique pas n'a rien à dire. Exempté, il reste — c'est
                 // une décision, elle se montre.
@@ -102,11 +104,18 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true }) {
                   <span className="text-slate-500"> pour le {f.echeance_solde}</span>
                 )}
               </span>
-              {f.verse != null && (
+              {/* L'ANNÉE REPRISE (3.5.914) : payé et reste suivent le décompte de l'ancien logiciel (Finances). */}
+              {f.reprise?.decompte ? (
+                <span className={f.reprise.decompte.reste > 0 ? 'text-amber-700' : 'text-emerald-700'}>
+                  <span className="text-slate-500">Payé :</span>{' '}<b>{eur(f.reprise.decompte.paye)}</b>
+                  {f.reprise.decompte.reste > 0 ? ` · reste ${eur(f.reprise.decompte.reste)}` : f.reprise.decompte.a_rembourser > 0 ? ` · à rembourser ${eur(f.reprise.decompte.a_rembourser)}` : ' · en ordre'}
+                  <span className="text-slate-500"> (ancien logiciel)</span>
+                </span>
+              ) : f.verse != null && (
                 <span className={f.verse >= f.total ? 'text-emerald-700' : 'text-amber-700'}>
                   <span className="text-slate-500">Versé :</span>{' '}
                   <b>{eur(f.verse)}</b>
-                  {f.verse < f.total && ` · reste ${eur(f.total - f.verse)}`}
+                  {f.verse < f.total && ` · reste ${eur(f.restant ?? (f.total - f.verse))}`}
                 </span>
               )}
             </div>
