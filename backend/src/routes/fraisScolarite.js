@@ -179,6 +179,16 @@ export function calculerFrais(etudId, annee) {
   const totalAvecVA = arrondi(total + va.du + ajustDesins);
   /* UNE ANNÉE REPRISE (3.5.907) : ce que l'ancien logiciel a facturé fait foi pour ce qui reste à payer (lib/repriseFrais.js). */
   const reprise = repriseEtudiant(etudId, annee, paiements);
+  /* LE DÉCOMPTE D'UNE ANNÉE REPRISE (3.5.912, Charles : « le listing de Lucie est bon ; seuls ceux de la liste ne sont pas en ordre ;
+     dans leur fiche, on doit voir le DI dû, qu'il est payé, et la somme qui reste à payer »). Le total est celui de Lucie ; ce qui
+     reste dû vient de l'ancien logiciel ; le reste a été payé. Un paiement couvre le DI (et le DIS) d'abord, puis les FI. */
+  if (reprise) {
+    const di = arrondi(droit + droitSpecifique), tot = arrondi(totalAvecVA);
+    const paye = Math.max(0, arrondi(tot - reprise.restant + reprise.rembourser_reste));
+    const diPaye = Math.min(di, paye), fiDu = Math.max(0, arrondi(tot - di)), fiPaye = Math.min(fiDu, Math.max(0, arrondi(paye - di)));
+    reprise.decompte = { di: droit, dis: droitSpecifique, di_du: di, di_paye: arrondi(diPaye), di_reste: arrondi(di - diPaye),
+      fi_du: fiDu, fi_paye: arrondi(fiPaye), fi_reste: arrondi(fiDu - fiPaye), total: tot, paye, reste: reprise.restant, a_rembourser: reprise.rembourser_reste };
+  }
   const restantCalcule = arrondi(totalAvecVA - verse);
   const restantFinal = reprise ? reprise.restant : restantCalcule;
   return {
