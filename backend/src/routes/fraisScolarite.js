@@ -524,6 +524,18 @@ r.get('/etudiant/:id/document', authRequired, async (req, res) => {
   </tbody>
 </table>
 
+${f.reprise?.decompte ? (() => { const d = f.reprise.decompte; return `
+<table style="margin-top:8px">
+  <tbody>
+    <tr><td>Déjà payé</td><td style="text-align:right">${eur(d.paye)}</td></tr>
+    <tr class="tot"><td style="text-align:right">${d.a_rembourser > 0 ? 'À REMBOURSER PAR L’INSTITUT' : 'RESTE À PAYER'}</td>
+        <td style="text-align:right">${eur(d.a_rembourser > 0 ? d.a_rembourser : d.reste)}</td></tr>
+  </tbody>
+</table>
+<div class="encadre">
+  <div class="grand">${d.a_rembourser > 0 ? `À rembourser : ${eur(d.a_rembourser)}` : d.reste > 0 ? `Reste à payer : ${eur(d.reste)}` : 'En ordre : tout est payé.'}</div>
+  <div class="note">Pour ${esc(String(annee).replace('-', '/'))}, les frais ont été facturés avec l’ancien logiciel de l’Institut : « déjà payé » et « reste à payer » reprennent ses montants.</div>
+</div>`; })() : `
 <div class="encadre">
   <div>Acompte à verser pour valider l'inscription</div>
   <div class="grand">${eur(f.acompte)}</div>
@@ -532,7 +544,7 @@ r.get('/etudiant/:id/document', authRequired, async (req, res) => {
     supplément</b> : il s'impute intégralement sur le total ci-dessus.
   </div>
   <div style="margin-top:8px">Solde : <b>${eur(f.solde)}</b>, à verser pour le ${fr(f.echeance_solde)} au plus tard.</div>
-</div>
+</div>`}
 
 ${f.virement?.communication ? `<div class="encadre" style="border-width:1px;display:flex;gap:14px;align-items:center;page-break-inside:avoid">
   ${qr ? `<div style="flex:none">${qr}</div>` : ''}
