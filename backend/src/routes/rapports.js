@@ -2300,7 +2300,6 @@ function documentEtpCursus(p) {
   };
 }
 
-export 
 /* ── LES LISTES DU SECRÉTARIAT (3.5.908, Charles, 2 décembre 2026) ─────────────────────────────────────────────────────────── */
 const escR = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const frR = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
@@ -2436,7 +2435,7 @@ function documentReservationsVisites(p) {
       : '<p class="fin">Aucune réservation pour cette sélection.</p>' };
 }
 
-const RAPPORTS = [
+export const RAPPORTS = [
   // ── PILOTAGE ────────────────────────────────────────────────────────────
   /*
    * ── UN SEUL RAPPORT ETP, ET UNE PORTÉE ────────────────────────────────
