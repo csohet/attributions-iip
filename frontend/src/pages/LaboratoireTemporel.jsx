@@ -1128,8 +1128,10 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     for (let j = acts.length - 1; j > k; j--) y += parEtudiant(acts[j]) * PX + GAP;
     return y + 22;                                            // l'intitulé au-dessus des verres
   };
+  // Les colonnes d'étiquettes portent un en-tête invisible de la hauteur de « UN ÉTUDIANT » : tout se cale en haut (3.5.921).
   const etiquettes = cote => (
-    <div className={`flex flex-col-reverse ${cote === 'g' ? 'w-[150px]' : 'w-[130px]'} flex-none self-end`} style={{ gap: GAP_COURS }}>
+    <div className={`flex flex-col gap-2 ${cote === 'g' ? 'w-[150px]' : 'w-[130px]'} flex-none`}><span className="text-mention uppercase tracking-wide font-semibold invisible" aria-hidden="true">·</span>
+    <div className="flex flex-col-reverse" style={{ gap: GAP_COURS }}>
       {cours.map(c => {
         const manque = arrondi(capacite(c) - sommeEtudiant(c));
         return (
@@ -1151,6 +1153,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             {manque > 0 && <div className="flex-none" style={{ height: Math.max(0, manque * PX - GAP) }} />}
           </div>);
       })}
+    </div>
     </div>);
   const act = choix ? cours[choix.c]?.activites[choix.k] : null;
   const regler = f => changer(choix.c, c => ({ ...c, activites: c.activites.map((a, i) => (i === choix.k ? poserGroupes(f(a), c) : a)) }));
@@ -1202,7 +1205,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
           A retenu) : les deux verres prennent toute la largeur, les couches sont séparées par de l'air (un peu plus entre deux cours),
           aucun trait dedans ; cliquer une couche ouvre son réglage dans une fenêtre. */}
       <div className="carte p-4 overflow-x-auto" onDoubleClick={onAnnee} title="Double-clic : revenir à l’année">
-        <div className="flex gap-3 items-end min-w-[1100px]">
+        <div className="flex gap-3 items-start min-w-[1100px]">
             {/* LA BURETTE : l'autonomie de l'UE, pleine au départ ; elle se vide quand un cours en prend. */}
           <div className="flex-none flex flex-col items-center gap-1 mr-2" title={`Autonomie de l’UE : ${autonomieUE} p. au dossier, ${arrondi(autonomiePrise)} prise(s), ${autonomieReste} restante(s)`}>
             <span className="text-mention text-slate-500 text-center leading-tight w-[64px]">autonomie<br />de l’UE</span>
@@ -1214,7 +1217,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             {autonomieReste > 0 && <span className="text-mention font-semibold text-center leading-tight w-[70px]" style={{ color: 'var(--c-attente)' }}>à dépenser dans l’UE</span>}
           </div>
             {/* Les cours : code, nom, ce qui est posé face au dossier, l'autonomie prise. */}
-            <div className="flex flex-col-reverse w-[150px] flex-none" style={{ gap: GAP_COURS }}>
+            <div className="flex flex-col gap-2 w-[150px] flex-none"><span className="text-mention uppercase tracking-wide font-semibold invisible" aria-hidden="true">·</span>
+            <div className="flex flex-col-reverse" style={{ gap: GAP_COURS }}>
               {cours.map(c => {
                 const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
                 return (
@@ -1227,27 +1231,24 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   </div>);
               })}
             </div>
+            </div>
             <div className="flex flex-col gap-2 min-w-[220px]" style={{ flex: '1 1 0' }}>
               <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Un étudiant</span>
               {colonne('g')}
             </div>
             {/* LA COLONNE DU MILIEU (3.5.904, Charles : « au lieu d'une fenêtre, une colonne au milieu ») : le réglage de la couche
                 choisie, entre le choix pédagogique et les groupes ; elle se cale à la hauteur de la couche. */}
-            <div className="relative w-[290px] flex-none self-stretch" style={{ minHeight: HAUT_PANNEAU }}>
+            <div className="relative w-[290px] flex-none self-stretch" style={act ? { minHeight: hautDeCouche(choix.c, choix.k) + HAUT_PANNEAU } : undefined}>
               {!act ? (
-                <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 text-center text-second text-slate-500 px-3">
+                <div className="absolute inset-x-0 top-10 flex flex-col items-center gap-2 text-center text-second text-slate-500 px-3">
                   <IconArrowRight size={24} style={{ color: 'var(--c-principal)' }} />
                   <span>Cliquez une couche pour régler son local, la taille de ses groupes, ses périodes.</span>
                   {peutEcrire && <span className="text-mention text-slate-400">Glissez une activité de la barre dans un cours pour en ajouter une.</span>}
                 </div>
               ) : (
                 <div className="absolute inset-x-0 carte p-3 space-y-3 text-sm shadow-flottant max-h-[540px] overflow-y-auto" style={(() => {
-                  // Calée sur la couche : par son haut dans la moitié haute des verres, par son bas dans la moitié basse.
-                  const H = cours.reduce((t, c) => t + hauteurCours(c), 0) + Math.max(0, cours.length - 1) * GAP_COURS + 22;
-                  const y = hautDeCouche(choix.c, choix.k), h = parEtudiant(act) * PX;
-                  // Les verres sont calés en bas d'une rangée au moins aussi haute que la colonne ; la colonne ne déborde jamais.
-                  const rang = Math.max(H, HAUT_PANNEAU), haut = rang - H + (y < H / 2 ? y : y + h - HAUT_PANNEAU);
-                  return { top: Math.max(0, Math.min(haut, rang - HAUT_PANNEAU)) };
+                  // Calée sur le haut de la couche choisie ; les verres sont calés en haut, la place grandit vers le bas (3.5.921).
+                  return { top: Math.max(0, hautDeCouche(choix.c, choix.k)) };
                 })()}>
                   <div className="flex items-start gap-2">
                     <b className="flex-1 text-iip-blue leading-tight">{cours[choix.c].cours_code} — {act.activite_nom || 'activité'}</b>
