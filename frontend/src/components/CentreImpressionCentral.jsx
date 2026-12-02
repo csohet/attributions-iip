@@ -922,6 +922,8 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
   const [presentation, setPresentation] = useState('');
   // LES ÉLÉMENTS COCHÉS (3.5.908) : null = ceux que le rapport coche d'office.
   const [elements, setElements] = useState(null);
+  // L'ORIENTATION AU CHOIX (3.5.922) : '' = celle du rapport.
+  const [orientation, setOrientation] = useState('');
   useEffect(() => { setElements(null); }, [choisi?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // LA SÉLECTION EN CASCADE DE L-13 (3.5.859) : UE, puis cours, activité, groupe — chacun facultatif.
   const [selection, setSelection] = useState({ ue: '', cours: '', activite: '', groupe: '' });
@@ -1106,6 +1108,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
     ...(r.params.includes('periode') ? { du: du || null, au: au || null } : {}),
     ...(r.params.includes('presentation') ? { presentation: presentation || r.presentations?.[0]?.v || null } : {}),
     ...(r.params.includes('selection') ? { selection } : {}),
+    ...(orientation ? { orientation } : {}),
     ...(r.params.includes('elements') ? { elements: elements || (r.elements || []).filter(x => x.defaut).map(x => x.v) } : {}),
     // Les réglages de la page Gestion → Dotation → IIP et HELB (3.5.431) : la pièce sort comme on l'a réglée.
     ...(r.params.includes('reglages') ? { reglages: (() => { try { return JSON.parse(localStorage.getItem('lucie.iipHelb') || '{}').reglages || {}; } catch { return {}; } })() } : {}),
@@ -1140,7 +1143,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
   // Changer de section ou de session refait la pièce : un aperçu qui ne suit
   // pas ses paramètres ment sur ce qui s'imprimera.
   useEffect(() => { if (choisi) voir(choisi); // eslint-disable-next-line
-  }, [section, session, annee, portee, etudiants, du, au, presentation, selection, elements]);
+  }, [section, session, annee, portee, etudiants, du, au, presentation, selection, elements, orientation]);
   useEffect(() => { setSelection({ ue: '', cours: '', activite: '', groupe: '' }); }, [section, annee]);
   useEffect(() => {
     if (!choisi?.params?.includes('selection')) return;
@@ -1407,6 +1410,13 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
               {choisi.presentations.map(x => <option key={x.v} value={x.v}>{x.l}</option>)}
             </select>
           )}
+          {choisi && (
+            <select value={orientation} onChange={e => { setOrientation(e.target.value); setApercu(null); }}
+              className="px-2 py-1 text-second border border-slate-300 rounded" title="L’orientation de la page">
+              <option value="">Orientation : celle de la liste</option>
+              <option value="portrait">Portrait</option>
+              <option value="paysage">Paysage</option>
+            </select>)}
           {choisi?.params?.includes('elements') && (choisi.elements || []).length > 0 && (() => {
             const coches = elements || choisi.elements.filter(x => x.defaut).map(x => x.v);
             return (

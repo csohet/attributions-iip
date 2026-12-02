@@ -3873,7 +3873,7 @@ r.post('/:id/document', authRequired, (req, res) => {
       return res.json({
         html: envelopperDocument({
           html: d.corps, titre: d.titre,
-          orientation: d.orientation || 'portrait',
+          orientation: p.orientation || d.orientation || 'portrait',
           styles: d.styles || STYLE_RAPPORT,
           entete: d.entete || { titre: d.titre },
           ...(d.margeCote ? { margeCote: d.margeCote } : {}),
@@ -3998,7 +3998,7 @@ r.post('/:id/document', authRequired, (req, res) => {
         },
         // Un rapport large se lit en paysage : douze colonnes sur une A4
         // portrait deviennent illisibles, et on les imprime pour les lire.
-        orientation: def.colonnes.length > 6 ? 'paysage' : 'portrait',
+        orientation: p.orientation || (def.colonnes.length > 6 ? 'paysage' : 'portrait'),
         styles: STYLE_RAPPORT,
       }),
       nom: `${def.id}-${p.annee || ''}.html`,
@@ -4137,6 +4137,8 @@ function parametres(req, def) {
     p.du = date(req.body?.du); p.au = date(req.body?.au);
   }
   p.role = req.user?.role || null;
+  // L'ORIENTATION AU CHOIX (3.5.922, Charles : « je veux pouvoir mettre en paysage si je veux ») : vide = celle du rapport.
+  p.orientation = ['portrait', 'paysage'].includes(req.body?.orientation) ? req.body.orientation : null;
   p.perimetre = getUserSections(req.user);
   return p;
 }
