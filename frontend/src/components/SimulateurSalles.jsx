@@ -16,6 +16,14 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const BLOCS = ['8 h', '10 h 15', '13 h 15', '15 h 30', '17 h 45'];
 const TENDUS = [1, 2];
 const fmt = n => Number(n || 0).toLocaleString('fr-BE');
+/** UN DÉGRADÉ DE BLEU (3.5.929, Charles : « un dégradé de bleu sera plus parlant ») : du bleu très pâle (aucune salle prise) au marine du
+ *  campus (toutes prises), en continu ; remplace les quatre teintes calme · occupé · chargé · tension. */
+const BLEU_PALE = [234, 244, 251], BLEU_CIEL = [74, 168, 222], MARINE = [35, 64, 107];
+export function bleuDe(t) {
+  const x = Math.max(0, Math.min(1, t || 0));
+  const [a, b, u] = x < 0.5 ? [BLEU_PALE, BLEU_CIEL, x / 0.5] : [BLEU_CIEL, MARINE, (x - 0.5) / 0.5];
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * u)).join(',')})`;
+}
 const bande = c => c == null ? 'Capacité inconnue (bâtiment R, auditoires R1)' : c >= 198 ? '198 places et plus' : c >= 100 ? '100 à 197 places' : c >= 50 ? '50 à 99 places' : 'Moins de 50 places';
 const ORDRE = ['198 places et plus', '100 à 197 places', '50 à 99 places', 'Moins de 50 places', 'Capacité inconnue (bâtiment R, auditoires R1)'];
 const dateCourte = iso => { if (!iso) return ''; const [, m, d] = iso.split('-'); return `${+d}/${+m}`; };
@@ -169,10 +177,11 @@ export default function SimulateurSalles({ donnees: D }) {
               <div className="campus-bloc">{bl}</div>
               {JOURS.map((jn, jj) => { const n = prises(jj, bb); return (
                 <button key={jn} type="button" aria-pressed={jj === j && bb === b} onClick={() => { setJ(jj); setB(bb); }} title={`${jn} ${bl} : ${n} salles de cours prises sur ${nCours}`}
-                  style={{ background: n >= nCours * 0.75 ? 'var(--cp-orange)' : n >= nCours * 0.6 ? 'var(--cp-marine)' : n >= nCours * 0.45 ? 'var(--cp-ciel)' : 'var(--cp-vert)' }}>{n}</button>); })}
+                  style={{ background: bleuDe(n / nCours), color: n / nCours > 0.5 ? '#fff' : 'var(--cp-marine)' }}>{n}</button>); })}
             </Fragment>))}
           </div>
-          <div className="campus-leg"><span><i style={{ background: 'var(--cp-vert)' }} />calme</span><span><i style={{ background: 'var(--cp-ciel)' }} />occupé</span><span><i style={{ background: 'var(--cp-marine)' }} />chargé</span><span><i style={{ background: 'var(--cp-orange)' }} />tension</span></div>
+          <div className="campus-leg" style={{ alignItems: 'center' }}>peu de salles prises
+            <span aria-hidden="true" style={{ display: 'inline-block', width: 160, height: 10, background: `linear-gradient(90deg, ${bleuDe(0)}, ${bleuDe(0.5)}, ${bleuDe(1)})` }} />toutes prises</div>
         </div>
       </div>
 
