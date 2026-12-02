@@ -2894,7 +2894,7 @@ try {
 // par la direction et le secrétariat seulement (lib/compteEtudiant.js).
 try {
   const cols = db.prepare("PRAGMA table_info(etudiant)").all().map(c => c.name);
-  for (const c of ['iban', 'bic', 'titulaire_compte', 'carte_identite_fin', 'carte_identite_numero']) {
+  for (const c of ['iban', 'bic', 'titulaire_compte', 'carte_identite_fin', 'carte_identite_numero', 'carte_identite_type', 'carte_identite_debut', 'carte_identite_emise_par']) {
     if (!cols.includes(c)) db.exec(`ALTER TABLE etudiant ADD COLUMN ${c} TEXT`);
   }
 } catch(e) { console.error('[migration] carte et compte étudiant :', e.message); }

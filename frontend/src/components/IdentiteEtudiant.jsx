@@ -85,6 +85,12 @@ function etatCarte(fin) {
   return null;
 }
 
+/* LE TYPE DE PIÈCE (3.5.906) — la liste de lib/compteEtudiant.js (TYPES_PIECE), recopiée : qui change l'une change l'autre. */
+const TYPES_PIECE = [
+  ['be', "Carte d'identité belge (eID)"], ['be_etranger', 'Carte belge pour étranger (titre de séjour)'], ['fr', "Carte d'identité française"],
+  ['ue', "Carte d'identité d'un autre pays de l'UE"], ['passeport', 'Passeport'], ['autre', 'Autre pièce'],
+];
+
 function CarteEtCompte({ val, modifs, poser, peut }) {
   const [lecture, setLecture] = useState(null);
   const champ = (k, l, props = {}) => (
@@ -103,13 +109,16 @@ function CarteEtCompte({ val, modifs, poser, peut }) {
     if (m.niss && m.niss !== val('num_national')) poser('num_national', m.niss);
     if (m.carte_numero) poser('carte_identite_numero', m.carte_numero);
     if (m.carte_fin) poser('carte_identite_fin', m.carte_fin);
+    if (m.carte_debut) poser('carte_identite_debut', m.carte_debut);
+    if (m.carte_emise_par) poser('carte_identite_emise_par', m.carte_emise_par);
+    if (!val('carte_identite_type')) poser('carte_identite_type', 'be');
     setLecture('Repris de la carte : vérifiez, puis enregistrez.');
   }
   const ibanAffiche = 'iban' in modifs ? val('iban') : groupesIban(val('iban'));
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
       <section className="carte overflow-hidden">
-        <EnteteCarte icone={IconId} titre="Carte d’identité">
+        <EnteteCarte icone={IconId} titre="Pièce d’identité">
           {etat && <PastilleEtat etat={etat.etat}>{etat.texte}</PastilleEtat>}
           {peut && <button type="button" className="bouton" onClick={lireCarte}><IconId size={15} /> Lire la carte eID</button>}
         </EnteteCarte>
@@ -117,7 +126,17 @@ function CarteEtCompte({ val, modifs, poser, peut }) {
           {/* TOUT CE QUE PORTE LA CARTE, À UN SEUL ENDROIT (3.5.854, Charles : « tu fonds carte ID et registre national »). Le numéro
               national (11 chiffres, AA.MM.JJ-XXX.CC) n'est pas le numéro de la carte (12 chiffres, XXX-XXXXXXX-XX). */}
           <div className="col-span-2">{champ('num_national', 'Numéro de registre national')}</div>
-          {champ('carte_identite_numero', 'Numéro de carte (12 chiffres)')}
+          <label className="text-xs block col-span-2">
+            <span className="intertitre block mb-1">Type de pièce</span>
+            <select value={val('carte_identite_type') || ''} onChange={ev => poser('carte_identite_type', ev.target.value)}
+              className={`w-full border rounded-lg px-2 py-1.5 text-sm ${'carte_identite_type' in modifs ? 'border-amber-400 bg-amber-50' : 'border-slate-300'}`}>
+              <option value="">—</option>
+              {TYPES_PIECE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+          {champ('carte_identite_numero', (val('carte_identite_type') || 'be') === 'be' ? 'Numéro de carte (12 chiffres)' : 'Numéro de la pièce')}
+          {champ('carte_identite_emise_par', val('carte_identite_type') === 'autre' ? 'Quelle pièce, délivrée par' : 'Délivrée par (commune, pays)')}
+          {champ('carte_identite_debut', 'Date de délivrance', { type: 'date' })}
           {champ('carte_identite_fin', 'Fin de validité', { type: 'date' })}
           {(() => { const d = String(val('carte_identite_numero') || '').replace(/\D/g, ''), rn = String(val('num_national') || '').replace(/\D/g, '');
             return d && (d.length === 11 || d === rn)

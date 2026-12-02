@@ -3064,6 +3064,13 @@ export default function Etudiants() {
   const [fPlus60, setFPlus60] = useState(false);   // plus de 60 ECTS au programme (3 octobre 2026)
   // VISITE MÉDICALE MANQUANTE (3.5.283) : sans visite, ou visite échue — l'état vient de /api/sante/etats, lu à la demande.
   const [fSante, setFSante] = useState(false);
+  // LA PIÈCE D'IDENTITÉ EXPIRÉE (3.5.906) : expirée ou qui expire dans les deux mois — direction et secrétariat.
+  const [fPiece, setFPiece] = useState(false);
+  const [etatsPiece, setEtatsPiece] = useState(null);
+  useEffect(() => {
+    if (!fPiece || etatsPiece) return;
+    fetch('/api/etudiants/pieces-identite/etats', { headers: authHeaders() }).then(r => (r.ok ? r.json() : { etats: {} })).then(j => setEtatsPiece(j.etats || {})).catch(() => setEtatsPiece({}));
+  }, [fPiece, etatsPiece]);
   const [etatsSante, setEtatsSante] = useState(null);
   useEffect(() => {
     if (!fSante || etatsSante) return;
@@ -3462,6 +3469,7 @@ export default function Etudiants() {
       .filter(e => !fPrimo || (fPrimo === 'primo' ? e.primo : !e.primo))
       .filter(e => !fPlus60 || Number(frises?.etats?.[e.id]?.ects) > 60)
       .filter(e => !fSante || !etatsSante || etatsSante[e.id] !== 'valide')
+      .filter(e => !fPiece || !etatsPiece || !!etatsPiece[e.id])
       .filter(e => !fManque || (fManque === 'tout' ? (e.manques || []).length > 0 : (e.manques || []).includes(fManque)));
     if (fDoublons) {
       const cleDe = e => `${e.nom || ''}|${e.prenom || ''}`.normalize('NFD')
@@ -3491,7 +3499,7 @@ export default function Etudiants() {
       if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * tri.sens;
       return String(va).localeCompare(String(vb), 'fr') * tri.sens;
     });
-  }, [etudiants, recherche, tri, section, fNiveau, fUE, fRatt, fPrimo, fDoublons, fPlus60, fSante, etatsSante, fManque, frises]);
+  }, [etudiants, recherche, tri, section, fNiveau, fUE, fRatt, fPrimo, fDoublons, fPlus60, fSante, etatsSante, fPiece, etatsPiece, fManque, frises]);
 
   // Volets par section, comme dans la répartition des périodes : la liste se
   // parcourt section par section, et un étudiant inscrit dans plusieurs
@@ -3874,8 +3882,9 @@ export default function Etudiants() {
           fDoublons && { k: 'doublons', l: 'Doublons', off: () => setFDoublons(false) },
           fPlus60 && { k: 'plus60', l: 'Plus de 60 ECTS', off: () => setFPlus60(false) },
           fSante && { k: 'sante', l: 'Visite médicale manquante', off: () => setFSante(false) },
+          fPiece && { k: 'piece', l: 'Pièce d’identité expirée', off: () => setFPiece(false) },
         ].filter(Boolean);
-        const toutEffacer = () => { setSection(''); setFNiveau(''); setFUE(''); setFRatt(''); setFPrimo(''); setFDoublons(false); setFPlus60(false); setFSante(false); setFManque(''); };
+        const toutEffacer = () => { setSection(''); setFNiveau(''); setFUE(''); setFRatt(''); setFPrimo(''); setFDoublons(false); setFPlus60(false); setFSante(false); setFPiece(false); setFManque(''); };
         const ligne = (libelle, champ) => (
           <label className="grid grid-cols-[110px_1fr] items-center gap-3 text-sm text-iip-texte">{libelle}{champ}</label>);
         return (
@@ -3954,6 +3963,9 @@ export default function Etudiants() {
                       <label className="flex items-center gap-1.5"
                         title="Ne montrer que les étudiants sans visite médicale (CESI) encodée, ou dont la visite est échue">
                         <input type="checkbox" checked={fSante} onChange={e => setFSante(e.target.checked)} /> Visite médicale manquante</label>
+                      {passeRole(['admin', 'editeur']) && <label className="flex items-center gap-1.5"
+                        title="Ne montrer que les étudiants dont la pièce d’identité est expirée, ou expire dans les deux mois">
+                        <input type="checkbox" checked={fPiece} onChange={e => setFPiece(e.target.checked)} /> Pièce d’identité expirée</label>}
                     </div>
                     <div className="flex justify-between items-center pt-2 border-t border-slate-100">
                       <button type="button" className="text-second text-iip-blue underline" onClick={toutEffacer}>Tout effacer</button>

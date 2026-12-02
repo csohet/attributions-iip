@@ -16,7 +16,15 @@
 import { ibanValide } from './banque.js';
 
 /** Les colonnes ajoutées à `etudiant` (migration dans server.js, avant le journal des modifications). */
-export const CHAMPS_COMPTE = ['iban', 'bic', 'titulaire_compte', 'carte_identite_fin', 'carte_identite_numero'];
+export const CHAMPS_COMPTE = ['iban', 'bic', 'titulaire_compte', 'carte_identite_fin', 'carte_identite_numero',
+  'carte_identite_type', 'carte_identite_debut', 'carte_identite_emise_par'];
+
+/* LE TYPE DE PIÈCE (3.5.906, Charles, 2 décembre 2026 : « choisir carte belge, française… ou autre, et noter la date de validité,
+   etc. »). Une liste fermée ; « autre » se précise dans « délivrée par ». */
+export const TYPES_PIECE = [
+  ['be', "Carte d'identité belge (eID)"], ['be_etranger', 'Carte belge pour étranger (titre de séjour)'], ['fr', "Carte d'identité française"],
+  ['ue', "Carte d'identité d'un autre pays de l'UE"], ['passeport', 'Passeport'], ['autre', 'Autre pièce'],
+];
 
 /** Direction et secrétariat (`editeur` compris, l'équivalent du secrétariat). */
 export const ROLES_COMPTE = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'];
@@ -56,8 +64,14 @@ export function verifierCompte(corps) {
       const v = brut.replace(/\s+/g, '').toUpperCase();
       if (!/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(v)) return { erreur: 'Le BIC attendu a 8 ou 11 caractères (par exemple GEBABEBB).' };
       valeurs.bic = v;
-    } else if (c === 'carte_identite_fin') {
-      if (!dateValide(brut)) return { erreur: 'La date de fin de validité de la carte d’identité n’est pas une date valide.' };
+    } else if (c === 'carte_identite_fin' || c === 'carte_identite_debut') {
+      if (!dateValide(brut)) return { erreur: `La date ${c === 'carte_identite_fin' ? 'de fin de validité' : 'de délivrance'} de la pièce d’identité n’est pas une date valide.` };
+      valeurs[c] = brut;
+    } else if (c === 'carte_identite_type') {
+      if (!TYPES_PIECE.some(([k]) => k === brut)) return { erreur: 'Type de pièce d’identité inconnu.' };
+      valeurs[c] = brut;
+    } else if (c === 'carte_identite_emise_par') {
+      if (brut.length > 120) return { erreur: '« Délivrée par » est trop long.' };
       valeurs[c] = brut;
     } else if (c === 'carte_identite_numero') {
       if (brut.length > 30) return { erreur: 'Le numéro de carte d’identité est trop long.' };
@@ -67,5 +81,7 @@ export function verifierCompte(corps) {
       valeurs[c] = brut;
     }
   }
+  if (valeurs.carte_identite_debut && valeurs.carte_identite_fin && valeurs.carte_identite_debut > valeurs.carte_identite_fin)
+    return { erreur: 'La date de délivrance de la pièce tombe après sa fin de validité.' };
   return { valeurs };
 }

@@ -1395,6 +1395,21 @@ r.post('/nationalites/normaliser', authRequired, roleRequired('admin', 'editeur'
    pour 700 étudiants (le moteur du PAE, étudiant par étudiant). Le serveur est seul à écrire dans la base : `total_changes()` change
    à chaque écriture, quelle qu'elle soit — la mémoire ne survit donc à aucune modification. Par année et par périmètre. */
 const MEMO_FRISES = new Map();
+/* LA PIÈCE D'IDENTITÉ, POUR LE FILTRE DE LA LISTE (3.5.906) : expirée, ou qui expire dans les deux mois. Lu par la direction et le
+   secrétariat seulement, comme la pièce elle-même (lib/compteEtudiant.js). */
+r.get('/pieces-identite/etats', authRequired, (req, res) => {
+  if (!voitCompte(req.user)) return res.json({ etats: {} });
+  const auj = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
+  const d2 = new Date(); d2.setMonth(d2.getMonth() + 2); const dans2 = d2.toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
+  const etats = {};
+  try {
+    for (const e of db.prepare("SELECT id, carte_identite_fin f FROM etudiant WHERE carte_identite_fin IS NOT NULL AND carte_identite_fin <> ''").all()) {
+      if (e.f < auj) etats[e.id] = 'expiree'; else if (e.f <= dans2) etats[e.id] = 'bientot';
+    }
+  } catch { /* colonne absente d'une base ancienne */ }
+  res.json({ etats });
+});
+
 r.get('/frises', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req);
   const autorisees = perimetre(req);
@@ -11432,6 +11447,13 @@ r.patch('/:id', authRequired, gesteRequis('etudiants.identite'), (req, res) => {
     const v = verifierCompte(req.body);
     if (v.erreur) return res.status(400).json({ error: v.erreur });
     valeursCompte = v.valeurs;
+    // La délivrance avant la fin de validité, en lisant aussi ce qui est déjà en fiche (3.5.906).
+    if ('carte_identite_debut' in valeursCompte || 'carte_identite_fin' in valeursCompte) {
+      let st = {}; try { st = db.prepare('SELECT carte_identite_debut d, carte_identite_fin f FROM etudiant WHERE id = ?').get(Number(req.params.id)) || {}; } catch { /* */ }
+      const d = 'carte_identite_debut' in valeursCompte ? valeursCompte.carte_identite_debut : st.d;
+      const f = 'carte_identite_fin' in valeursCompte ? valeursCompte.carte_identite_fin : st.f;
+      if (d && f && d > f) return res.status(400).json({ error: 'La date de délivrance de la pièce tombe après sa fin de validité.' });
+    }
   }
   if (!presents.length && !compte.length) return res.json({ ok: true, inchange: true });
 
@@ -11706,7 +11728,7 @@ r.post('/', authRequired, gesteRequis('etudiants.creer'), (req, res) => {
      2026). Contrôlés comme à la fiche ; une valeur illisible est laissée de côté, jamais bloquante. */
   try {
     const carte = {};
-    for (const k of ['carte_identite_fin', 'carte_identite_numero']) if (rest[k]) carte[k] = rest[k];
+    for (const k of ['carte_identite_fin', 'carte_identite_numero', 'carte_identite_type', 'carte_identite_debut', 'carte_identite_emise_par']) if (rest[k]) carte[k] = rest[k];
     if (Object.keys(carte).length && voitCompte(req.user)) {
       const v = verifierCompte(carte);
       if (v.valeurs && Object.keys(v.valeurs).length) {
