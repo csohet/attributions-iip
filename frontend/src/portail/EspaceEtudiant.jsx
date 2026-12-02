@@ -112,6 +112,31 @@ function DemanderPiece({ apercu }) {
  * il clique sur ce dont il a besoin ; Lucie génère avec signature et QR » ; deux demandes par pièce et par année). La liste vient de
  * Lucie (derrière le mur) ; une pièce se compose à la demande — l'icône qui tourne dit que Lucie travaille.
  */
+/* LES IMPAYÉS FERMENT « MES DOCUMENTS » (3.5.913, Charles : « s'ils vont dans Mes documents, un pop-up, barre latérale rouge : vous
+   n'avez pas régularisé vos impayés, vous êtes redevable de la somme de… ; avec QR code de paiement »). Les résultats restent visibles. */
+function DetteDocuments({ dette, onFermer }) {
+  const eur = n => (Number(n) || 0).toFixed(2).replace('.', ',') + ' €';
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[8vh]" style={{ background: 'rgba(22, 64, 106, .35)' }} onClick={onFermer}>
+      <div role="dialog" aria-modal="true" className="bg-white rounded-r-fenetre border-l-4 shadow-dessus w-full max-w-lg p-5 space-y-3"
+        style={{ borderLeftColor: 'var(--c-refuse)' }} onClick={e => e.stopPropagation()}>
+        <div className="text-base font-semibold" style={{ color: 'var(--c-refuse)' }}>Vous n’avez pas régularisé vos impayés</div>
+        <p className="text-sm m-0">Vous êtes redevable de la somme de <b>{eur(dette.montant)}</b>{dette.annee ? ` pour l’année ${dette.annee}` : ''}.
+          Vos attestations et vos documents s’ouvriront dès que le paiement sera reçu. Vos résultats restent consultables.</p>
+        {(dette.qr || dette.communication) && (
+          <div className="flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3">
+            {dette.qr && <div className="flex-none w-[160px]" dangerouslySetInnerHTML={{ __html: dette.qr }} />}
+            <div className="text-second space-y-1 min-w-0">
+              {dette.qr && <div>Scannez le code avec l’application de votre banque : le compte, le montant et la communication se remplissent seuls.</div>}
+              {dette.iban && <div>Compte : <b className="font-mono">{dette.iban}</b>{dette.beneficiaire ? ` — ${dette.beneficiaire}` : ''}</div>}
+              {dette.communication && <div>Communication : <b className="font-mono">{dette.communication}</b></div>}
+            </div>
+          </div>)}
+        <div className="flex justify-end"><button type="button" className="bouton bouton-fort" onClick={onFermer}>Compris</button></div>
+      </div>
+    </div>);
+}
+
 function CentreDocuments({ onErreur }) {
   const [c, setC] = useState(null);
   const [enCours, setEnCours] = useState(null);
@@ -1541,6 +1566,9 @@ function Espace() {
      on retire le focus. */
   useEffect(() => { if (d && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }, [!!d]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [face, setFace] = useState('aujourdhui');
+  // La fenêtre des impayés (3.5.913) : elle s'ouvre à chaque entrée dans « Mes documents », se referme d'un clic.
+  const [detteVue, setDetteVue] = useState(false);
+  useEffect(() => { if (face === 'documents') setDetteVue(false); }, [face]);
   /* LA VISITE GUIDÉE (3.5.276-278) : à la première entrée, AVANT tout ; elle finit sur « Mon PAE » (Charles : « après le tour, tu vas
      à cette fenêtre » — confirmer, ou dire que le programme n'est pas juste). La fenêtre de confirmation ne la recouvre pas dans la
      même visite ; aux connexions suivantes, tant que rien n'est fait, elle revient. Relancée depuis Aide. */
@@ -1912,8 +1940,14 @@ function Espace() {
         {d && face === 'documents' && (<>
           {/* PLUS DE PIÈCES DÉPOSÉES ICI (3.5.398, Charles : « ne devrait plus y être ; on génère ! ») : l'étudiant obtient chaque
               pièce, à jour, dans le centre de documents ; les dépôts restent au registre des envois de l'école. */}
+          {a_('documents') && d.dette && !d.apercu ? (
+            <div className="bloc-etat px-3 py-2 text-sm" data-etat="corriger">
+              Vos documents sont fermés : vous êtes redevable de <b>{(Number(d.dette.montant) || 0).toFixed(2).replace('.', ',')} €</b>.{' '}
+              <button type="button" className="underline" onClick={() => setDetteVue(false)}>Comment payer ?</button>
+            </div>) : (<>
           {a_('documents') && <CentreDocuments onErreur={echec} />}
-          {a_('documents') && <DemanderPiece apercu={!!d?.apercu} />}
+          {a_('documents') && <DemanderPiece apercu={!!d?.apercu} />}</>)}
+          {a_('documents') && d.dette && !d.apercu && !detteVue && <DetteDocuments dette={d.dette} onFermer={() => setDetteVue(true)} />}
           {d.reglements.length > 0 && (<>
             <h2 className="intertitre pt-2">Les règlements</h2>
             <ListeEtats>

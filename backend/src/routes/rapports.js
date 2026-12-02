@@ -2318,7 +2318,15 @@ const QUOI_DATE = { s1: 'Examen S1', d1: 'Délibération S1', vc1: 'Visite des c
 function agendaDates(p) {
   const voulus = new Set(p.elements?.length ? p.elements : ELEMENTS_DATES.filter(e => e.defaut).map(e => e.v));
   const out = [], vus = new Set();
-  for (const l of lignesCalendrier({ annee: p.annee, section: p.section || null })) {
+  const lignes = lignesCalendrier({ annee: p.annee, section: p.section || null });
+  // Une délibération réunit les professeurs de TOUS les cours de l'unité (3.5.911, Charles : « pour l'examen il met les profs, pour la délibération pas »).
+  const profsUE = new Map();
+  for (const l of lignes) {
+    const k = `${l.section}|${l.ue_num}`, set = profsUE.get(k) || new Set();
+    String(l.profs || '').split(',').map(x => x.trim()).filter(Boolean).forEach(x => set.add(x));
+    profsUE.set(k, set);
+  }
+  for (const l of lignes) {
     for (const k of ['s1', 'd1', 'vc1', 's2', 'd2', 'vc2']) {
       if (!voulus.has(k)) continue;
       const x = l[k] || {};
@@ -2329,7 +2337,7 @@ function agendaDates(p) {
       const cle = parUE ? `${k}|${l.section}|${l.ue_num}` : `${k}|${l.section}|${l.ue_num}|${l.cours_code}`;
       if (vus.has(cle)) continue; vus.add(cle);
       out.push({ date: x.date, heure: x.heure || '', quoi: QUOI_DATE[k], section: l.section, bloc: l.bloc, ue: `UE ${l.ue_num} — ${l.ue_nom}`,
-        cours: parUE ? '' : `${l.cours_code} ${l.cours_nom}`.trim(), local: x.local || (x.rdv ? 'sur rendez-vous' : ''), profs: parUE ? '' : l.profs, etudiants: l.etudiants });
+        cours: parUE ? '' : `${l.cours_code} ${l.cours_nom}`.trim(), local: x.local || (x.rdv ? 'sur rendez-vous' : ''), profs: parUE ? [...(profsUE.get(`${l.section}|${l.ue_num}`) || [])].sort().join(', ') : l.profs, etudiants: l.etudiants });
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || String(a.heure).localeCompare(String(b.heure)) || String(a.section).localeCompare(String(b.section)) || a.ue.localeCompare(b.ue, 'fr', { numeric: true }));
@@ -2370,7 +2378,8 @@ function releveImpayes(p) {
     const reste = f.restant, rembourser = f.reprise?.rembourser_reste || 0;
     if (!(reste > 0) && !(rembourser > 0)) continue;
     const e = nom.get(id) || {};
-    const paye = f.verse, total = Math.round((paye + reste - rembourser) * 100) / 100;
+    const dc = f.reprise?.decompte;
+    const total = dc ? dc.total : f.total, paye = dc ? dc.paye : f.verse;
     const fi = Math.round((total - f.droit_inscription - f.droit_specifique) * 100) / 100;
     out.push({ etudiant: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim(), matricule: e.matricule || '', section: f.section || '',
       di: f.droit_inscription, dis: f.droit_specifique, fi, total, paye, reste, rembourser,
@@ -2392,7 +2401,7 @@ function documentReleveImpayes(p) {
   return { titre: 'Relevé des impayés', orientation: 'paysage', nom: `Releve-impayes-${p.section || 'toutes'}-${p.annee}`,
     entete: { titre: 'Relevé des impayés', sous: `${p.section || 'Toutes les sections'} · ${p.annee} · état au ${new Date().toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })}` },
     styles: STYLE_RAPPORT + STYLE_LISTE,
-    corps: (reprise ? `<p class="fin">${escR(p.annee)} : les frais ont été facturés par l’ancien logiciel ; c’est son reste à payer qui fait foi. Total = déjà payé + reste à payer ; FI = total − DI − DIS. « Déjà payé » = les versements encodés dans Lucie.</p>` : '')
+    corps: (reprise ? `<p class="fin">${escR(p.annee)} : les frais ont été facturés par l’ancien logiciel ; c’est son reste à payer qui fait foi. Total = le calcul de Lucie ; déjà payé = total − reste à payer ; FI = total − DI − DIS.</p>` : '')
       + (l.length ? `<table class="liste"><thead><tr><th>Étudiant</th><th>Matricule</th><th class="n">DI</th><th class="n">DIS</th><th class="n">FI</th><th class="n">Total</th><th class="n">Déjà payé</th><th class="n">Reste à payer</th><th class="n">À rembourser</th></tr></thead><tbody>${rows}</tbody></table>`
         : '<p class="fin">Personne ne doit rien pour cette sélection.</p>') };
 }
@@ -3064,7 +3073,7 @@ export const RAPPORTS = [
   {
     id: 'releve-impayes', domaine: 'etudiants', params: ['annee', 'section'],
     libelle: 'Relevé des impayés — DI, DIS, FI, déjà payé, reste à payer',
-    aide: "Les étudiants qui doivent encore quelque chose (ou à qui l'on doit un remboursement) : DI et DIS éventuel, FI, total, déjà payé, reste à payer. En 2026-2027, le reste à payer est celui de l'ancien logiciel, qui fait foi ; les FI s'en déduisent.",
+    aide: "Les étudiants qui doivent encore quelque chose (ou à qui l'on doit un remboursement) : DI et DIS éventuel, FI, total, déjà payé, reste à payer. En 2026-2027, le reste à payer est celui de l'ancien logiciel, qui fait foi ; déjà payé = total − reste.",
     roles: ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'],
     colonnes: COLS([['section', 'Section', 12], ['etudiant', 'Étudiant', 30], ['matricule', 'Matricule', 14], ['di', 'DI', 10], ['dis', 'DIS', 10], ['fi', 'FI', 10], ['total', 'Total', 10], ['paye', 'Déjà payé', 11], ['reste', 'Reste à payer', 12], ['rembourser', 'À rembourser', 12], ['source', 'Source', 14]]),
     lignes: (p) => releveImpayes(p),

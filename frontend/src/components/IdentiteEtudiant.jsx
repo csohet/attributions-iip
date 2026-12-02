@@ -188,7 +188,8 @@ function SectionEtudiant({ e, etudId, onFait }) {
     if (!r.ok) { setMsg(j.error || 'Refusé.'); return; }
     setMsg(null); setPlus(j.plus || []); onFait?.();
   }
-  async function changer() {
+  async function changer(sec = choix) {
+    const choix = sec;
     if (!choix || choix === e.section_rattachement) return;
     if (!(await demander(`Rattacher ${String(e.nom || '').toUpperCase()} ${e.prenom || ''} à la section ${choix} ?\n\nSes inscriptions de l'année dans l'ancienne section restent ; elles se retirent, si besoin, depuis son parcours.`))) return;
     const r = await fetch(`/api/etudiants/${etudId}/cursus/reprendre`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ annee: getAnnee(), section: choix }) });
@@ -200,13 +201,17 @@ function SectionEtudiant({ e, etudId, onFait }) {
     <section className="carte overflow-hidden">
       <EnteteCarte icone={IconSchool} titre="Section" sous={e.rattachement_le ? `Posée par ${e.rattachement_par || '—'} le ${String(e.rattachement_le).slice(0, 10).split('-').reverse().join('/')}` : null} />
       <div className="p-3 flex flex-wrap items-center gap-3 text-sm">
-        <span className="font-semibold">{e.section_rattachement || <span className="text-slate-400 font-normal">aucune section posée (déduite de ses unités)</span>}</span>
+        <span className="font-semibold">{e.section_rattachement || (e.section_deduite
+          ? <><span style={{ color: 'var(--c-attente)' }}>{e.section_deduite}</span> <span className="text-slate-400 font-normal">déduite de ses unités, pas encore posée</span></>
+          : <span className="text-slate-400 font-normal">aucune section : ni posée, ni déductible de ses unités</span>)}</span>
+        {peut && !e.section_rattachement && e.section_deduite && (
+          <button type="button" className="bouton" onClick={() => changer(e.section_deduite)} title="Rattache l’étudiant à la section déduite">Poser {e.section_deduite}</button>)}
         {peut && (<>
           <select className="controle" value={choix} onChange={ev => setChoix(ev.target.value)}>
             <option value="">— changer de section —</option>
             {sections.map(x => <option key={x.code} value={x.code}>{x.code}{x.libelle && x.libelle !== x.code ? ` — ${x.libelle}` : ''}</option>)}
           </select>
-          <button type="button" className="bouton" disabled={!choix || choix === e.section_rattachement} onClick={changer}>Rattacher</button>
+          <button type="button" className="bouton" disabled={!choix || choix === e.section_rattachement} onClick={() => changer()}>Rattacher</button>
         </>)}
         {msg && <span style={{ color: 'var(--c-refuse)' }}>{msg}</span>}
       </div>

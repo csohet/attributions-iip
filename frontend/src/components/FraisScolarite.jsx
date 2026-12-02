@@ -179,8 +179,28 @@ export default function FraisScolarite({ etudId, annee }) {
           </div>
         </div>
 
+        {/* LE DÉCOMPTE D'UNE ANNÉE REPRISE (3.5.912) : DI, FI, ce qui est payé, ce qui reste — l'ancien logiciel fait foi. */}
+        {f.reprise?.decompte && (() => { const d = f.reprise.decompte;
+          const etat = (paye, reste) => reste > 0.004 ? <PastilleEtat etat="surveiller">reste {eur(reste)}</PastilleEtat> : <PastilleEtat etat="reussi">payé</PastilleEtat>;
+          return (
+          <div className="pt-3 border-t border-slate-200">
+            <table className="w-full text-second">
+              <thead><tr className="intertitre border-b"><th className="py-1 text-left">Décompte {annee}</th><th className="py-1 text-right w-28">Dû</th><th className="py-1 text-right w-28">Payé</th><th className="py-1 text-left pl-4 w-40">État</th></tr></thead>
+              <tbody>
+                <tr className="border-b border-slate-100"><td className="py-1">Droit d’inscription{d.dis ? ' + droit spécifique' : ''}{f.exonere_di ? ' (exonéré)' : ''}</td>
+                  <td className="py-1 text-right">{eur(d.di_du)}</td><td className="py-1 text-right">{eur(d.di_paye)}</td><td className="py-1 pl-4">{etat(d.di_paye, d.di_reste)}</td></tr>
+                <tr className="border-b border-slate-100"><td className="py-1">Frais d’inscription (FI){f.forfait_va?.du ? ', analyse VA comprise' : ''}</td>
+                  <td className="py-1 text-right">{eur(d.fi_du)}</td><td className="py-1 text-right">{eur(d.fi_paye)}</td><td className="py-1 pl-4">{etat(d.fi_paye, d.fi_reste)}</td></tr>
+                <tr className="font-semibold"><td className="py-1">Total</td><td className="py-1 text-right">{eur(d.total)}</td><td className="py-1 text-right">{eur(d.paye)}</td>
+                  <td className="py-1 pl-4">{d.a_rembourser > 0 ? <PastilleEtat etat="corriger">à rembourser {eur(d.a_rembourser)}</PastilleEtat> : etat(d.paye, d.reste)}</td></tr>
+              </tbody>
+            </table>
+            <div className={`mt-2 text-base font-bold ${d.reste > 0 ? 'text-amber-700' : d.a_rembourser > 0 ? '' : 'text-emerald-700'}`}>
+              {d.a_rembourser > 0 ? `À rembourser : ${eur(d.a_rembourser)}` : d.reste > 0 ? `Reste à payer : ${eur(d.reste)}` : 'En ordre : tout est payé.'}
+            </div>
+          </div>); })()}
         {/* Ce que l'étudiant verse et quand. L'acompte s'impute sur le total. */}
-        <div className="pt-3 border-t border-slate-200 grid gap-3
+        {!f.reprise && <div className="pt-3 border-t border-slate-200 grid gap-3
                         sm:grid-cols-3 text-second">
           <div>
             <div className="intertitre">
@@ -212,9 +232,9 @@ export default function FraisScolarite({ etudId, annee }) {
               {!soldeRegle && ` · reste ${eur(f.restant)}`}
             </div>
           </div>
-        </div>
+        </div>}
 
-        {!f.acompte_verse && f.verse > 0 && (
+        {!f.reprise && !f.acompte_verse && f.verse > 0 && (
           <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200
                           text-second text-amber-900">
             L'acompte n'est pas entièrement versé : {eur(f.verse)} sur {eur(f.acompte)}.
@@ -275,7 +295,7 @@ export default function FraisScolarite({ etudId, annee }) {
             {f.reprise.verse_apres ? <> Encodé depuis la reprise : {eur(f.reprise.verse_apres)}.</> : null}
             {' '}{f.reprise.rembourser_reste > 0 ? <b>Remboursement à faire : {eur(f.reprise.rembourser_reste)} (un versement négatif, nature « Remboursement »).</b>
               : f.reprise.restant > 0 ? <b>Reste à payer : {eur(f.reprise.restant)}.</b> : <b>Plus rien à payer.</b>}
-            <span className="text-slate-500"> Le calcul de Lucie ({eur(f.restant_calcule)} restant) reste ci-dessous pour mémoire.</span>
+            <span className="text-slate-500"> Le décompte ci-dessous prend le total de Lucie ; ce que l’ancien logiciel dit encore dû est le reste, le reste a été payé.</span>
           </div>)}
         {aRembourser.map(x => (
           <div key={x.id} className="bloc-etat px-3 py-2 text-second" data-etat="surveiller">

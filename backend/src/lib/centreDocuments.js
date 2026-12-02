@@ -125,6 +125,13 @@ export async function composerCentre(id, code, { apercu = false, donnees = null 
   const annee = anneeActive();
   const x = catalogue(id, annee).find(p => p.code === code);
   if (!x) return { statut: 404, erreur: 'Cette pièce n’est pas disponible pour votre situation.' };
+  /* LES IMPAYÉS FERMENT LES PIÈCES (3.5.913, Charles : « les résultats oui, aucune attestation ») : refusé ici aussi, pas seulement à
+     l'écran du portail. L'aperçu de la direction passe. */
+  if (!apercu) {
+    let reste = 0;
+    try { reste = Number((await import('../routes/fraisScolarite.js')).calculerFrais(id, annee)?.restant) || 0; } catch { reste = 0; }
+    if (reste > 0.004) return { statut: 402, erreur: `Vous n’avez pas régularisé vos impayés : vous êtes redevable de ${reste.toFixed(2).replace('.', ',')} €. Vos documents s’ouvriront dès le paiement reçu.` };
+  }
   if (!apercu && delivrees(id, code, annee) >= MAX) {
     return { statut: 429, erreur: `Vous avez déjà obtenu cette pièce ${MAX} fois cette année. Pour un nouvel exemplaire, adressez-vous au secrétariat.` };
   }
