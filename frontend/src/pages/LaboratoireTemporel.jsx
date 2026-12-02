@@ -878,15 +878,18 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         if (!vivant) return;
         const eff = j?.effectifs || {};
         const prevu = eff[`ue:${u.ue_num}`] ?? eff[u.ue_niv];
-        setSimu({ locaux: Array.isArray(j?.types) ? j.types : [], effectif: prevu ?? u.nb_etudiants ?? 0,
+        setSimu({ locaux: Array.isArray(j?.types) ? j.types : [], salles: Array.isArray(j?.salles) ? j.salles : [], effectif: prevu ?? u.nb_etudiants ?? 0,
           selon: prevu != null ? 'prévu' : u.etudiants_selon === 'groupes' ? 'répartis dans les groupes' : 'inscrits' });
       }).catch(() => vivant && setSimu({ locaux: [], effectif: u.nb_etudiants ?? 0, selon: 'inscrits' }));
     return () => { vivant = false; };
   }, [section, annee, u.ue_num]); // eslint-disable-line react-hooks/exhaustive-deps
   const effectif = Number(simu?.effectif) || 0;
   const capLocal = id => Number((simu?.locaux || []).find(t => Number(t.id) === Number(id))?.capacite) || 0;
-  const aCritere = (a, c) => capLocal(a.type_local_id) > 0 || Number(a.max_groupe) > 0 || Number(c?.plafond_groupe) > 0;
-  const calculGroupes = (a, c) => groupesPour(effectif, capLocal(a.type_local_id), a.max_groupe, c?.plafond_groupe);
+  // Un local précis (3.5.927) : ses places font la capacité ; sinon celle du type.
+  const salleDe = a => (a.local_nom ? (simu?.salles || []).find(x => x.nom === a.local_nom) : null);
+  const capDe = a => (a.local_nom ? Number(salleDe(a)?.places) || 0 : capLocal(a.type_local_id));
+  const aCritere = (a, c) => capDe(a) > 0 || Number(a.max_groupe) > 0 || Number(c?.plafond_groupe) > 0;
+  const calculGroupes = (a, c) => groupesPour(effectif, capDe(a), a.max_groupe, c?.plafond_groupe);
   // Le nombre retenu : forcé, sinon le calcul ; sans taille ni local, ce qui était posé (rien n'est inventé).
   const groupesVoulus = (a, c) => Number(a.groupes_force) > 0 ? Number(a.groupes_force) : aCritere(a, c) ? calculGroupes(a, c) : Math.max(1, Number(a.groupes) || 1);
   const poserGroupes = (a, c) => { const g = groupesVoulus(a, c); return g === a.groupes ? a : { ...a, periodes: parEtudiant(a) * g, groupes: g }; };
@@ -1037,7 +1040,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
           annee_scolaire: annee, section, ue_num: u.ue_num, num_organisation: u.num_organisation || 1, cours_code: c.cours_code,
           date_debut: c.date_debut || null, date_fin: c.date_fin || null, autonomie_placee: c.autonomie_placee || 0, evaluation_mode: c.evaluation_mode || 'examen',
           activites: c.activites.map(a => ({ id: a.id || undefined, activite_id: a.activite_id, periodes: a.periodes, groupes: a.groupes, vu_etudiant: a.vu_etudiant !== 0,
-            date_debut: a.date_debut || null, date_fin: a.date_fin || null, nature: a.nature || null, type_local_id: a.type_local_id || null, max_groupe: a.max_groupe || null,
+            date_debut: a.date_debut || null, date_fin: a.date_fin || null, nature: a.nature || null, type_local_id: a.type_local_id || null, local_nom: a.local_nom || null, max_groupe: a.max_groupe || null,
             groupes_force: Number(a.groupes_force) > 0 ? Number(a.groupes_force) : null, local_choisi: !!a.local_choisi,
             ...(a.autonomie !== undefined && a.autonomie !== null ? { autonomie: !!Number(a.autonomie) } : {}) })) }) });
         const j = await r.json().catch(() => ({}));
@@ -1131,7 +1134,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             {c.activites.map((a, k) => {
               const h = parEtudiant(a) * PX, loc = (simu?.locaux || []).find(t => Number(t.id) === Number(a.type_local_id));
               const force = Number(a.groupes_force) > 0, calc = calculGroupes(a, c), crit = aCritere(a, c);
-              const taille = [Number(a.max_groupe) > 0 ? `${a.max_groupe} max` : null, loc ? loc.libelle : null].filter(Boolean).join(' · ');
+              const taille = [Number(a.max_groupe) > 0 ? `${a.max_groupe} max` : null, a.local_nom || (loc ? loc.libelle : null)].filter(Boolean).join(' · ');
               return (
                 <div key={k} className="flex-none flex items-center text-mention whitespace-nowrap overflow-hidden text-slate-500" style={{ height: h }}>
                   {h > 10 && (cote === 'g'
@@ -1257,13 +1260,26 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   {/* 3 · LA TAILLE DES GROUPES ET LE LOCAL (3.5.901) : la plus petite capacité fait la taille ; le nombre de groupes se calcule. */}
                   {(() => {
                     const c = cours[choix.c], calc = calculGroupes(act, c), crit = aCritere(act, c), force = Number(act.groupes_force) > 0;
-                    const caps = [capLocal(act.type_local_id), Number(act.max_groupe) || 0, Number(c.plafond_groupe) || 0].filter(x => x > 0);
+                    const caps = [capDe(act), Number(act.max_groupe) || 0, Number(c.plafond_groupe) || 0].filter(x => x > 0);
                     return (<>
                       <label className="grid gap-1 text-second text-slate-500">Local
-                        <select className="controle w-full min-w-0" disabled={!peutEcrire} value={act.type_local_id || ''}
-                          onChange={e => regler(a => ({ ...a, type_local_id: e.target.value ? Number(e.target.value) : null, local_choisi: true }))}>
+                        {/* TOUS LES LOCAUX, RANGÉS PAR TYPE (3.5.927) : un type (n'importe quel local de ce type) ou une salle précise. */}
+                        <select className="controle w-full min-w-0" disabled={!peutEcrire}
+                          value={act.local_nom ? `s:${act.local_nom}` : act.type_local_id ? `t:${act.type_local_id}` : ''}
+                          onChange={e => { const v = e.target.value;
+                            if (!v) return regler(a => ({ ...a, type_local_id: null, local_nom: null, local_choisi: true }));
+                            if (v.startsWith('t:')) return regler(a => ({ ...a, type_local_id: Number(v.slice(2)), local_nom: null, local_choisi: true }));
+                            const nomS = v.slice(2), sal = (simu?.salles || []).find(x => x.nom === nomS);
+                            const t = (simu?.locaux || []).find(x => String(x.libelle || '').toLowerCase() === String(sal?.type || '').toLowerCase());
+                            regler(a => ({ ...a, local_nom: nomS, type_local_id: t ? t.id : a.type_local_id, local_choisi: true })); }}>
                           <option value="">— aucun —</option>
-                          {(simu?.locaux || []).map(t => <option key={t.id} value={t.id}>{t.libelle}{Number(t.capacite) > 0 ? ` · ${t.capacite} places` : ''}</option>)}
+                          {(simu?.locaux || []).length > 0 && <optgroup label="Un type de local (n’importe lequel)">
+                            {simu.locaux.map(t => <option key={t.id} value={`t:${t.id}`}>{t.libelle}{Number(t.capacite) > 0 ? ` · ${t.capacite} places` : ''}</option>)}
+                          </optgroup>}
+                          {[...new Set((simu?.salles || []).map(x => x.type))].map(ty => (
+                            <optgroup key={ty} label={ty}>
+                              {simu.salles.filter(x => x.type === ty).map(x => <option key={x.nom} value={`s:${x.nom}`}>{x.nom}{Number(x.places) > 0 ? ` · ${x.places} places` : ''}</option>)}
+                            </optgroup>))}
                         </select></label>
                       <label className="grid gap-1 text-second text-slate-500">Taille maximale d’un groupe
                         <input type="number" min="1" className="controle" disabled={!peutEcrire} value={act.max_groupe || ''} placeholder={caps.length ? String(Math.min(...caps)) : 'classe entière'}

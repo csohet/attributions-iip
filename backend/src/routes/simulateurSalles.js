@@ -8,9 +8,11 @@
 import { Router } from 'express';
 import db from '../db/index.js';
 import { authRequired, roleRequired } from '../middleware/auth.js';
+import { migrerAttributionSalles, attributionDe, enregistrerProposition, decider, valider, rouvrir, repondre, pourLaHelb, commenterDepuisLeLien, lignesHyperplanning, classeurHyperplanning } from '../lib/attributionSalles.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, MOTEUR } from '../lib/simulateurSalles.js';
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
+try { migrerAttributionSalles(); } catch (e) { console.error('[migration] attribution des salles :', e.message); }
 
 const r = Router();
 const base = () => (process.env.LUCIE_URL || 'https://www.lucie-iip.be').replace(/\/+$/, '');
@@ -27,16 +29,28 @@ const classeur = (b64, quoi) => {
 };
 
 // La porte publique, AVANT les routes paramétriques. Même réponse pour un jeton faux ou coupé : rien ne se devine.
+const ipDe = req => String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+/** La porte du lien : le jeton et, s'il en porte un, le code. Rend l'identifiant de la simulation, ou répond le refus. */
+function parLeLien(req, res) {
+  const v = simulationDuJeton(req.params.jeton, { code: req.get('X-Code-Acces') || '', ip: ipDe(req) });
+  if (v.refus === 'code') { res.status(401).json({ code_requis: true }); return null; }
+  if (v.refus === 'code_faux') { res.status(401).json({ code_requis: true, error: 'Ce code n’est pas le bon.' }); return null; }
+  if (v.refus === 'trop') { res.status(429).json({ code_requis: true, error: 'Trop d’essais. Réessayez dans un quart d’heure.' }); return null; }
+  if (!v.simulation) { res.status(404).json({ error: 'Ce lien n’existe pas ou a été remplacé. Demandez le nouveau lien à l’Institut Ilya Prigogine.' }); return null; }
+  return v.simulation.id;
+}
 r.get('/public/:jeton', async (req, res) => {
-  const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
-  const v = simulationDuJeton(req.params.jeton, { code: req.get('X-Code-Acces') || '', ip });
-  if (v.refus === 'code') return res.status(401).json({ code_requis: true });
-  if (v.refus === 'code_faux') return res.status(401).json({ code_requis: true, error: 'Ce code n’est pas le bon.' });
-  if (v.refus === 'trop') return res.status(429).json({ code_requis: true, error: 'Trop d’essais. Réessayez dans un quart d’heure.' });
-  const s = v.simulation && await simulationAJour(v.simulation.id);
+  const id = parLeLien(req, res); if (id == null) return;
+  const s = await simulationAJour(id);
   if (!s) return res.status(404).json({ error: 'Ce lien n’existe pas ou a été remplacé. Demandez le nouveau lien à l’Institut Ilya Prigogine.' });
   res.setHeader('Cache-Control', 'private, no-store');
-  res.json({ nom: s.nom, cree_le: s.cree_le, donnees: JSON.parse(s.donnees) });
+  // LA PROPOSITION DE SALLES (3.5.928) : la HELB la lit et la commente par le même lien.
+  res.json({ nom: s.nom, cree_le: s.cree_le, donnees: JSON.parse(s.donnees), attribution: pourLaHelb(id) });
+});
+r.post('/public/:jeton/commentaire', (req, res) => {
+  const id = parLeLien(req, res); if (id == null) return;
+  try { res.json({ attribution: commenterDepuisLeLien(id, req.body || {}, ipDe(req)) }); }
+  catch (e) { res.status(e.status || 400).json({ error: e.message }); }
 });
 
 r.get('/', ...gerer, (req, res) => {
@@ -85,6 +99,29 @@ r.put('/:id/helb', ...gerer, async (req, res) => {
       .run(helbBuf, JSON.stringify(resume), JSON.stringify(donnees), MOTEUR, s.id);
     res.json({ ok: true, resume });
   } catch (e) { res.status(400).json({ error: `${e.quoi || 'Le fichier'} ne se lit pas : ${e.message}` }); }
+});
+
+/* ─── L'attribution des locaux (3.5.928) ─── */
+const essaye = f => (req, res) => { try { res.json(f(Number(req.params.id), req)); } catch (e) { res.status(e.status || 400).json({ error: e.message }); } };
+r.get('/:id/attribution', ...gerer, essaye(id => attributionDe(id)));
+r.post('/:id/attribution', ...gerer, essaye((id, req) => enregistrerProposition(id, req.body || {}, qui(req))));
+r.put('/:id/attribution/decisions', ...gerer, essaye((id, req) => decider(id, req.body?.decisions, qui(req))));
+r.post('/:id/attribution/valider', ...gerer, essaye((id, req) => valider(id, req.body?.mot, qui(req))));
+r.post('/:id/attribution/rouvrir', ...gerer, essaye((id, req) => rouvrir(id, req.body?.motif, qui(req))));
+r.post('/:id/attribution/commentaires/:cid/repondre', ...gerer, essaye((id, req) => repondre(id, Number(req.params.cid), req.body?.texte, qui(req))));
+r.get('/:id/attribution/hyperplanning', ...gerer, async (req, res) => {
+  try { res.json(await lignesHyperplanning(Number(req.params.id))); } catch (e) { res.status(400).json({ error: e.message }); }
+});
+r.get('/:id/attribution/hyperplanning.xlsx', ...gerer, async (req, res) => {
+  const id = Number(req.params.id);
+  const a = attributionDe(id).attribution;
+  if (a?.statut !== 'valide') return res.status(409).json({ error: 'Validez d’abord la répartition : le fichier ne sort qu’après.' });
+  try {
+    const buf = await classeurHyperplanning(id);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="Salles_a_changer_Hyperplanning_${id}.xlsx"`);
+    res.send(Buffer.from(buf));
+  } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
 r.get('/:id', ...gerer, async (req, res) => {

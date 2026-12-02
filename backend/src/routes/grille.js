@@ -151,6 +151,8 @@ export function migrerGrille(dbx) {
        qui fait le calcul du nombre de groupes » ; tranché : forcer reste permis, le calcul reste écrit à côté). Vide = le verre suit
        le calcul (effectif ÷ la plus petite capacité : local, taille max, plafond du cours) ; `groupes` garde le nombre retenu. */
     if (!colsGA.includes('groupes_force')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN groupes_force INTEGER');
+    // UN LOCAL PRÉCIS (3.5.927, Charles : « la sélection doit s'ouvrir à tous les locaux ») : son nom ; sa capacité fait la taille.
+    if (!colsGA.includes('local_nom')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN local_nom TEXT');
     /* LA NATURE D'UNE ACTIVITÉ DANS L'UE (3.5.783, fiche de conception) : enseignement, remédiation, évaluation, seconde session.
        La seconde session ne compte pas dans le minimum du dossier : seuls les ajournés la passent. */
     if (!colsGA.includes('nature')) dbx.exec("ALTER TABLE grille_activite ADD COLUMN nature TEXT");
@@ -742,8 +744,8 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
       }
       db.prepare('DELETE FROM grille_activite WHERE grille_cours_id = ?').run(gc.id);
       const ins = db.prepare(`INSERT INTO grille_activite
-        (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, date_debut, date_fin, nature, type_local_id, max_groupe, autonomie, groupes_force)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+        (grille_cours_id, activite_id, periodes, vu_etudiant, ordre, groupes, date_debut, date_fin, nature, type_local_id, max_groupe, autonomie, groupes_force, local_nom)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
       const NATURES = ['enseignement', 'remediation', 'evaluation', 'seconde_session'];
       const jour = d => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d) : null);
       lignes.forEach((a, i) => {
@@ -756,7 +758,8 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
                 a.type_local_id ? Number(a.type_local_id) : null,
                 a.max_groupe ? Math.max(1, Math.round(Number(a.max_groupe))) : null,
                 a.autonomie !== undefined ? (a.autonomie ? 1 : 0) : (marqueDe.get(Number(a.id)) || 0),
-                a.groupes_force ? Math.max(1, Math.min(30, Math.round(Number(a.groupes_force)))) : null).lastInsertRowid;
+                a.groupes_force ? Math.max(1, Math.min(30, Math.round(Number(a.groupes_force)))) : null,
+                a.local_nom ? String(a.local_nom).slice(0, 120) : null).lastInsertRowid;
         const g = gardes.find(x => !x.pris && a.id && x.id === Number(a.id))
           || gardes.find(x => !x.pris && Number(x.activite_id) === Number(a.activite_id));
         if (g) g.pris = true;
@@ -1355,7 +1358,10 @@ r.get('/conception', authRequired, (req, res) => {
 r.get('/simulateur', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
   if (!section) return res.status(400).json({ error: 'section requise' });
-  res.json(lireSimulateur(annee, section));
+  // Tous les locaux de l'école (3.5.927), rangés par type, pour choisir une salle précise dans le verre.
+  let salles = [];
+  try { salles = db.prepare("SELECT nom, COALESCE(type, 'Autres') type, places FROM local WHERE COALESCE(actif, 1) = 1 ORDER BY type, places DESC, nom").all(); } catch { /* */ }
+  res.json({ ...lireSimulateur(annee, section), salles });
 });
 
 /** Les types de locaux de la section : la liste entière ; un type retiré libère les activités qui le portaient. */
