@@ -6561,7 +6561,10 @@ r.get('/:id', authRequired, (req, res) => {
   try { commentaires_ce = db.prepare(`SELECT annee_scolaire, texte, maj_le FROM etudiant_commentaire_ce
     WHERE etudiant_id = ? AND TRIM(COALESCE(texte, '')) != '' ORDER BY annee_scolaire DESC`).all(etudiant.id); } catch { /* table absente */ }
   // Carte d'identité et compte bancaire : direction et secrétariat seulement (lib/compteEtudiant.js).
-  res.json({ ...masquerCompte(etudiant, req.user), inscriptions, niveau: niveauEtudiant(etudiant.id, anneeAct), commentaires_ce });
+  // LA SECTION DÉDUITE SE DIT (3.5.910, Charles : « Lucie ne dit pas la section déduite ») : sans section posée, celle que Lucie déduit de ses unités.
+  let section_deduite = null;
+  if (!etudiant.section_rattachement) { try { section_deduite = sectionRattachement(etudiant.id, anneeAct)?.section || null; } catch { /* */ } }
+  res.json({ ...masquerCompte(etudiant, req.user), inscriptions, niveau: niveauEtudiant(etudiant.id, anneeAct), commentaires_ce, section_deduite });
 });
 
 // ── Encoder un résultat ───────────────────────────────────────────────────────
