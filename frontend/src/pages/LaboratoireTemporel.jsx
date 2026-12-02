@@ -5,7 +5,7 @@ import { passeRole } from '../lib/droits.js';
 import { teinteCours, styleTuileCours } from '../lib/teinteCours.js';
 import { groupesPour } from '../lib/groupes.js';
 import { IconeLaboratoire } from '../components/IconeLaboratoire.jsx';
-import { RailLateral, Fenetre } from '../components/ui.jsx';
+import { RailLateral } from '../components/ui.jsx';
 import { IconSitemap, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconPuzzle, IconCalendarWeek, IconTimeline, IconTrash, IconHistory, IconUserCheck, IconCalendarCog, IconWand, IconEye, IconArrowLeft, IconArrowRight, IconTool, IconChevronDown, IconChevronLeft, IconChevronRight, IconGlass, IconX } from '@tabler/icons-react';
 const HoraireSemaine = lazy(() => import('./HoraireSemaine.jsx'));
 
@@ -1087,7 +1087,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     setChoix({ c: ci, k });
   }
   /* Les deux verres du projet A : des couches posées l'une sur l'autre, séparées par de l'air (GAP), sans trait. */
-  const GAP = 3, GAP_COURS = 10;
+  const GAP = 3, GAP_COURS = 10, HAUT_PANNEAU = 540;   // la colonne de réglage tient dans 540 px
   const hauteurCours = c => Math.max(capacite(c), sommeEtudiant(c)) * PX + Math.max(0, c.activites.length - 1) * GAP;
   const colonne = cote => (
     <div className="flex flex-col-reverse w-full" style={{ gap: GAP_COURS }}>
@@ -1119,6 +1119,15 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
           </div>);
       })}
     </div>);
+  // La distance du haut des verres au haut d'une couche (les cours s'empilent du bas vers le haut, les couches aussi).
+  const hautDeCouche = (ci, k) => {
+    let y = 0;
+    for (let i = cours.length - 1; i > ci; i--) y += hauteurCours(cours[i]) + GAP_COURS;
+    const c = cours[ci], acts = c.activites;
+    y += Math.max(0, capacite(c) - sommeEtudiant(c)) * PX;   // le vide « à remplir » est en haut du cours
+    for (let j = acts.length - 1; j > k; j--) y += parEtudiant(acts[j]) * PX + GAP;
+    return y + 22;                                            // l'intitulé au-dessus des verres
+  };
   const etiquettes = cote => (
     <div className={`flex flex-col-reverse ${cote === 'g' ? 'w-[150px]' : 'w-[130px]'} flex-none self-end`} style={{ gap: GAP_COURS }}>
       {cours.map(c => {
@@ -1135,6 +1144,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                     ? (taille ? <span className="truncate">{taille}</span> : <span style={{ color: 'var(--c-attente)' }}>taille à choisir</span>)
                     : <span><b style={{ color: force ? 'var(--c-attente)' : undefined }}>{a.groupes} gr.</b>
                         {force && crit && calc !== a.groupes && <s className="ml-1">{calc}</s>}
+                        {!force && !crit && <span className="ml-1" style={{ color: 'var(--c-attente)' }}>taille ?</span>}
                         {' · '}<span className="tabular-nums">{arrondi(Number(a.periodes) || 0)}</span> p.</span>)}
                 </div>);
             })}
@@ -1221,8 +1231,80 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Un étudiant</span>
               {colonne('g')}
             </div>
-            {etiquettes('g')}
-            <IconArrowRight size={24} className="self-center flex-none mx-2" style={{ color: 'var(--c-principal)' }} />
+            {/* LA COLONNE DU MILIEU (3.5.904, Charles : « au lieu d'une fenêtre, une colonne au milieu ») : le réglage de la couche
+                choisie, entre le choix pédagogique et les groupes ; elle se cale à la hauteur de la couche. */}
+            <div className="relative w-[290px] flex-none self-stretch" style={{ minHeight: HAUT_PANNEAU }}>
+              {!act ? (
+                <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 text-center text-second text-slate-500 px-3">
+                  <IconArrowRight size={24} style={{ color: 'var(--c-principal)' }} />
+                  <span>Cliquez une couche pour régler son local, la taille de ses groupes, ses périodes.</span>
+                  {peutEcrire && <span className="text-mention text-slate-400">Glissez une activité de la barre dans un cours pour en ajouter une.</span>}
+                </div>
+              ) : (
+                <div className="absolute inset-x-0 carte p-3 space-y-3 text-sm shadow-flottant max-h-[540px] overflow-y-auto" style={(() => {
+                  // Calée sur la couche : par son haut dans la moitié haute des verres, par son bas dans la moitié basse.
+                  const H = cours.reduce((t, c) => t + hauteurCours(c), 0) + Math.max(0, cours.length - 1) * GAP_COURS + 22;
+                  const y = hautDeCouche(choix.c, choix.k), h = parEtudiant(act) * PX;
+                  // Les verres sont calés en bas d'une rangée au moins aussi haute que la colonne ; la colonne ne déborde jamais.
+                  const rang = Math.max(H, HAUT_PANNEAU), haut = rang - H + (y < H / 2 ? y : y + h - HAUT_PANNEAU);
+                  return { top: Math.max(0, Math.min(haut, rang - HAUT_PANNEAU)) };
+                })()}>
+                  <div className="flex items-start gap-2">
+                    <b className="flex-1 text-iip-blue leading-tight">{cours[choix.c].cours_code} — {act.activite_nom || 'activité'}</b>
+                    <button className="text-slate-400 hover:text-slate-700" onClick={() => setChoix(null)} title="Fermer" aria-label="Fermer"><IconX size={15} /></button>
+                  </div>
+                  <label className="grid gap-1 text-second text-slate-500">Activité
+                    <select className="controle w-full min-w-0" disabled={!peutEcrire} value={act.activite_id || ''} onChange={e => { const t = types.find(x => String(x.id) === e.target.value); regler(a => ({ ...a, activite_id: t?.id, activite_nom: t?.libelle })); }}>
+                      {types.map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}
+                    </select></label>
+                  <label className="grid gap-1 text-second text-slate-500">Périodes par étudiant
+                    <input type="number" min="1" className="controle" disabled={!peutEcrire} value={arrondi(parEtudiant(act))}
+                      onChange={e => { const p = Math.max(1, Number(e.target.value) || 1); regler(a => ({ ...a, periodes: p * a.groupes })); }} /></label>
+                  {/* 3 · LA TAILLE DES GROUPES ET LE LOCAL (3.5.901) : la plus petite capacité fait la taille ; le nombre de groupes se calcule. */}
+                  {(() => {
+                    const c = cours[choix.c], calc = calculGroupes(act, c), crit = aCritere(act, c), force = Number(act.groupes_force) > 0;
+                    const caps = [capLocal(act.type_local_id), Number(act.max_groupe) || 0, Number(c.plafond_groupe) || 0].filter(x => x > 0);
+                    return (<>
+                      <label className="grid gap-1 text-second text-slate-500">Local
+                        <select className="controle w-full min-w-0" disabled={!peutEcrire} value={act.type_local_id || ''}
+                          onChange={e => regler(a => ({ ...a, type_local_id: e.target.value ? Number(e.target.value) : null, local_choisi: true }))}>
+                          <option value="">— aucun —</option>
+                          {(simu?.locaux || []).map(t => <option key={t.id} value={t.id}>{t.libelle}{Number(t.capacite) > 0 ? ` · ${t.capacite} places` : ''}</option>)}
+                        </select></label>
+                      <label className="grid gap-1 text-second text-slate-500">Taille maximale d’un groupe
+                        <input type="number" min="1" className="controle" disabled={!peutEcrire} value={act.max_groupe || ''} placeholder={caps.length ? String(Math.min(...caps)) : 'classe entière'}
+                          onChange={e => regler(a => ({ ...a, max_groupe: e.target.value ? Math.max(1, Math.round(Number(e.target.value))) : null }))} /></label>
+                      {Number(c.plafond_groupe) > 0 && <div className="text-mention text-slate-500">Plafond du cours {c.cours_code} : {c.plafond_groupe} étudiants.</div>}
+                      <div className="border-t border-slate-100 pt-2 grid gap-1">
+                        <span className="text-second text-slate-500">Groupes (verre de droite)</span>
+                        <div className="text-second">{crit
+                          ? <>Calcul : {effectif} ÷ {Math.min(...caps)} = <b>{calc}</b> groupe{calc > 1 ? 's' : ''} <span className="text-slate-400">({simu?.selon || 'effectif'})</span></>
+                          : <span style={{ color: 'var(--c-attente)' }}>Choisissez un local ou une taille : sans eux, Lucie ne calcule rien (aujourd’hui {act.groupes} groupe{act.groupes > 1 ? 's' : ''}).</span>}</div>
+                        <label className="flex items-center gap-2 text-second text-slate-500">Forcer à
+                          <input type="number" min="1" max="30" className="controle !w-20" disabled={!peutEcrire} value={act.groupes_force || ''} placeholder={String(crit ? calc : act.groupes)}
+                            style={force ? { borderColor: 'var(--c-attente)', color: 'var(--c-attente)' } : undefined}
+                            onChange={e => regler(a => ({ ...a, groupes_force: e.target.value ? Math.max(1, Math.min(30, Math.round(Number(e.target.value)))) : null }))} />
+                          {force && <button type="button" className="bouton !h-8" onClick={() => regler(a => ({ ...a, groupes_force: null }))}>Revenir au calcul</button>}
+                        </label>
+                        {force && crit && calc !== Number(act.groupes_force) && <span className="text-mention" style={{ color: 'var(--c-attente)' }}>Forcé à {act.groupes_force} ; le calcul donne {calc}.</span>}
+                      </div>
+                    </>);
+                  })()}
+                  <div className="text-second text-slate-500">Côté enseignant : {arrondi(Number(act.periodes) || 0)} période(s), tous groupes confondus.</div>
+                  {(() => {
+                    const c = cours[choix.c], reste = arrondi(capacite(c) - sommeEtudiant(c));
+                    return peutEcrire && (<div className="flex flex-wrap gap-2">
+                      <button className="bouton" disabled={reste <= 0} title="L’activité prend toute la place restante du cours"
+                        onClick={() => regler(a => ({ ...a, periodes: (parEtudiant(a) + reste) * (a.groupes || 1) }))}>Tout remplir{reste > 0 ? ` (+${reste} p.)` : ''}</button>
+                      <button className="bouton" disabled={autonomieReste <= 0} title="L’activité prend toute l’autonomie de l’UE qui reste à placer"
+                        onClick={() => regler(a => ({ ...a, periodes: (parEtudiant(a) + Math.max(0, reste) + autonomieReste) * (a.groupes || 1) }))}>
+                        Donner l’autonomie restante à cette activité{autonomieReste > 0 ? ` (+${autonomieReste} p.)` : ''}</button>
+
+                    </div>);
+                  })()}
+                  {peutEcrire && <button className="bouton bouton-detruire" onClick={() => { changer(choix.c, c => ({ ...c, activites: c.activites.filter((_, i) => i !== choix.k) })); setChoix(null); }}>Retirer cette couche</button>}
+                </div>)}
+            </div>
             <div className="flex flex-col gap-2 min-w-[260px]" style={{ flex: '1.35 1 0' }}>
               <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Les groupes · {effectif} étudiant{effectif === 1 ? '' : 's'}</span>
               {colonne('d')}
@@ -1230,64 +1312,6 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             {etiquettes('d')}
           </div>
       </div>
-      {act && (
-        <Fenetre icone={IconGlass} titre={`${cours[choix.c].cours_code} — ${act.activite_nom || 'activité'}`} sous={nomUE(u)} onFermer={() => setChoix(null)}
-          pied={<div className="flex items-center justify-between gap-2 w-full">
-            {peutEcrire ? <button className="bouton bouton-detruire" onClick={() => { changer(choix.c, c => ({ ...c, activites: c.activites.filter((_, i) => i !== choix.k) })); setChoix(null); }}>Retirer cette couche</button> : <span />}
-            <button className="bouton bouton-fort" onClick={() => setChoix(null)}>Fermer</button></div>}>
-          <div className="space-y-3 text-sm">
-            <label className="grid gap-1 text-second text-slate-500">Activité
-              <select className="controle w-full min-w-0" disabled={!peutEcrire} value={act.activite_id || ''} onChange={e => { const t = types.find(x => String(x.id) === e.target.value); regler(a => ({ ...a, activite_id: t?.id, activite_nom: t?.libelle })); }}>
-                {types.map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}
-              </select></label>
-            <label className="grid gap-1 text-second text-slate-500">Périodes par étudiant
-              <input type="number" min="1" className="controle" disabled={!peutEcrire} value={arrondi(parEtudiant(act))}
-                onChange={e => { const p = Math.max(1, Number(e.target.value) || 1); regler(a => ({ ...a, periodes: p * a.groupes })); }} /></label>
-            {/* 3 · LA TAILLE DES GROUPES ET LE LOCAL (3.5.901) : la plus petite capacité fait la taille ; le nombre de groupes se calcule. */}
-            {(() => {
-              const c = cours[choix.c], calc = calculGroupes(act, c), crit = aCritere(act, c), force = Number(act.groupes_force) > 0;
-              const caps = [capLocal(act.type_local_id), Number(act.max_groupe) || 0, Number(c.plafond_groupe) || 0].filter(x => x > 0);
-              return (<>
-                <label className="grid gap-1 text-second text-slate-500">Local
-                  <select className="controle w-full min-w-0" disabled={!peutEcrire} value={act.type_local_id || ''}
-                    onChange={e => regler(a => ({ ...a, type_local_id: e.target.value ? Number(e.target.value) : null, local_choisi: true }))}>
-                    <option value="">— aucun —</option>
-                    {(simu?.locaux || []).map(t => <option key={t.id} value={t.id}>{t.libelle}{Number(t.capacite) > 0 ? ` · ${t.capacite} places` : ''}</option>)}
-                  </select></label>
-                <label className="grid gap-1 text-second text-slate-500">Taille maximale d’un groupe
-                  <input type="number" min="1" className="controle" disabled={!peutEcrire} value={act.max_groupe || ''} placeholder={caps.length ? String(Math.min(...caps)) : 'classe entière'}
-                    onChange={e => regler(a => ({ ...a, max_groupe: e.target.value ? Math.max(1, Math.round(Number(e.target.value))) : null }))} /></label>
-                {Number(c.plafond_groupe) > 0 && <div className="text-mention text-slate-500">Plafond du cours {c.cours_code} : {c.plafond_groupe} étudiants.</div>}
-                <div className="border-t border-slate-100 pt-2 grid gap-1">
-                  <span className="text-second text-slate-500">Groupes (verre de droite)</span>
-                  <div className="text-second">{crit
-                    ? <>Calcul : {effectif} ÷ {Math.min(...caps)} = <b>{calc}</b> groupe{calc > 1 ? 's' : ''} <span className="text-slate-400">({simu?.selon || 'effectif'})</span></>
-                    : <span style={{ color: 'var(--c-attente)' }}>Choisissez un local ou une taille : sans eux, Lucie ne calcule rien (aujourd’hui {act.groupes} groupe{act.groupes > 1 ? 's' : ''}).</span>}</div>
-                  <label className="flex items-center gap-2 text-second text-slate-500">Forcer à
-                    <input type="number" min="1" max="30" className="controle !w-20" disabled={!peutEcrire} value={act.groupes_force || ''} placeholder={String(crit ? calc : act.groupes)}
-                      style={force ? { borderColor: 'var(--c-attente)', color: 'var(--c-attente)' } : undefined}
-                      onChange={e => regler(a => ({ ...a, groupes_force: e.target.value ? Math.max(1, Math.min(30, Math.round(Number(e.target.value)))) : null }))} />
-                    {force && <button type="button" className="bouton !h-8" onClick={() => regler(a => ({ ...a, groupes_force: null }))}>Revenir au calcul</button>}
-                  </label>
-                  {force && crit && calc !== Number(act.groupes_force) && <span className="text-mention" style={{ color: 'var(--c-attente)' }}>Forcé à {act.groupes_force} ; le calcul donne {calc}.</span>}
-                </div>
-              </>);
-            })()}
-            <div className="text-second text-slate-500">Côté enseignant : {arrondi(Number(act.periodes) || 0)} période(s), tous groupes confondus.</div>
-            {(() => {
-              const c = cours[choix.c], reste = arrondi(capacite(c) - sommeEtudiant(c));
-              return peutEcrire && (<div className="flex flex-wrap gap-2">
-                <button className="bouton" disabled={reste <= 0} title="L’activité prend toute la place restante du cours"
-                  onClick={() => regler(a => ({ ...a, periodes: (parEtudiant(a) + reste) * (a.groupes || 1) }))}>Tout remplir{reste > 0 ? ` (+${reste} p.)` : ''}</button>
-                <button className="bouton" disabled={autonomieReste <= 0} title="L’activité prend toute l’autonomie de l’UE qui reste à placer"
-                  onClick={() => regler(a => ({ ...a, periodes: (parEtudiant(a) + Math.max(0, reste) + autonomieReste) * (a.groupes || 1) }))}>
-                  Donner l’autonomie restante à cette activité{autonomieReste > 0 ? ` (+${autonomieReste} p.)` : ''}</button>
-
-              </div>);
-            })()}
-            <p className="text-mention text-slate-400">Les changements s’enregistrent avec « Enregistrer » au-dessus des verres.</p>
-          </div>
-        </Fenetre>)}
     </div>
   );
 }
