@@ -174,7 +174,8 @@ try { db.exec('ALTER TABLE espace_lot ADD COLUMN visites TEXT'); } catch { /* d�
    et les pièces se refusent (402) et l'écran le dit. */
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN dette TEXT'); } catch { /* déjà là */ }
 const detteDe = id => { try { const v = db.prepare('SELECT dette FROM espace_lot WHERE etudiant_id = ?').get(id)?.dette; const d = v ? JSON.parse(v) : null; return d && Number(d.montant) > 0 ? d : null; } catch { return null; } };
-const sansDette = (req, res, next) => { const d = req.apercu ? null : detteDe(req.etudiant?.id);
+// L'aperçu de la direction voit ce que voit l'étudiant : documents fermés compris (3.5.916).
+const sansDette = (req, res, next) => { const d = detteDe(req.etudiant?.id);
   return d ? res.status(402).json({ error: `Vous n’avez pas régularisé vos impayés : vous êtes redevable de ${Number(d.montant).toFixed(2).replace('.', ',')} €.`, dette: d }) : next(); };
 
 /* MA PHOTO D'IDENTITÉ (3.5.606) : l'étudiant dépose sa photo ; elle n'attend ici que le relevé de Lucie, qui la range « à valider ». */

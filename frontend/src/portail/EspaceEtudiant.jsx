@@ -1940,14 +1940,14 @@ function Espace() {
         {d && face === 'documents' && (<>
           {/* PLUS DE PIÈCES DÉPOSÉES ICI (3.5.398, Charles : « ne devrait plus y être ; on génère ! ») : l'étudiant obtient chaque
               pièce, à jour, dans le centre de documents ; les dépôts restent au registre des envois de l'école. */}
-          {a_('documents') && d.dette && !d.apercu ? (
+          {a_('documents') && d.dette ? (
             <div className="bloc-etat px-3 py-2 text-sm" data-etat="corriger">
               Vos documents sont fermés : vous êtes redevable de <b>{(Number(d.dette.montant) || 0).toFixed(2).replace('.', ',')} €</b>.{' '}
               <button type="button" className="underline" onClick={() => setDetteVue(false)}>Comment payer ?</button>
             </div>) : (<>
           {a_('documents') && <CentreDocuments onErreur={echec} />}
           {a_('documents') && <DemanderPiece apercu={!!d?.apercu} />}</>)}
-          {a_('documents') && d.dette && !d.apercu && !detteVue && <DetteDocuments dette={d.dette} onFermer={() => setDetteVue(true)} />}
+          {a_('documents') && d.dette && !detteVue && <DetteDocuments dette={d.dette} onFermer={() => setDetteVue(true)} />}
           {d.reglements.length > 0 && (<>
             <h2 className="intertitre pt-2">Les règlements</h2>
             <ListeEtats>
