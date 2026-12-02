@@ -1098,7 +1098,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       {cours.map((c, ci) => {
         const s = sommeEtudiant(c), manque = arrondi(capacite(c) - s);
         return (
-          <div key={c.cours_code} className="flex flex-col-reverse rounded-tuile" style={{ gap: GAP, height: hauteurCours(c), outline: cible === ci ? '2px dashed var(--c-principal)' : undefined, outlineOffset: 3 }}
+          <div key={c.cours_code} className="relative flex flex-col-reverse rounded-tuile" style={{ gap: GAP, height: hauteurCours(c), outline: cible === ci ? '2px dashed var(--c-principal)' : undefined, outlineOffset: 3 }}
             onDragOver={e => { if (peutEcrire && cote === 'g') { e.preventDefault(); setCible(ci); } }} onDragLeave={() => setCible(null)}
             onDrop={e => { e.preventDefault(); setCible(null); deposer(ci, e.dataTransfer.getData('text/plain')); }}>
             {c.activites.map((a, k) => {
@@ -1118,6 +1118,10 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                     </div>))}
                 </div>);
             })}
+            {Number(c.autonomie_placee) > 0 && (() => {
+              const y = Math.max(0, hauteurCours(c) - (Number(c.cours_per) || 0) * PX - GAP / 2);
+              return <div className="absolute inset-x-0 pointer-events-none z-10" style={{ top: y, borderTop: '2px dashed var(--c-reussi)' }} />;
+            })()}
             {manque > 0 && <div className="flex-none flex items-center justify-center rounded-[8px] border-2 border-dashed text-xs font-semibold"
               style={{ height: Math.max(0, manque * PX - GAP), borderColor: 'var(--c-attente)', color: 'var(--c-attente)' }}>{cote === 'g' && manque * PX > 16 ? `à remplir · ${manque} p.` : ''}</div>}
           </div>);
@@ -1217,8 +1221,11 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               {cours.map(c => {
                 const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
                 return (
-                  <div key={c.cours_code} className="flex flex-col justify-center gap-0.5 pr-2 border-r-[3px] text-second leading-tight overflow-hidden"
+                  <div key={c.cours_code} className="relative flex flex-col justify-center gap-0.5 pr-2 border-r-[3px] text-second leading-tight"
                     style={{ height: hauteurCours(c), borderRightColor: 'rgb(var(--gris-200))' }}>
+                    {/* LA PART D'AUTONOMIE EN VERT (3.5.928, Charles) : le haut du filet, sur la hauteur des périodes d'autonomie prises. */}
+                    {aut > 0 && <span className="absolute -right-[3px] w-[3px] rounded-full" title={`${aut} p. d’autonomie`}
+                      style={{ top: Math.max(0, hauteurCours(c) - (dp + aut) * PX), height: aut * PX, background: 'var(--c-reussi)' }} />}
                     <span className="flex items-baseline gap-2"><b className="text-sm">{c.cours_code}</b><b className="text-sm tabular-nums" style={{ color: 'var(--c-principal)' }}>{dp} p.</b></span>
                     {hauteurCours(c) > 34 && <span className="text-slate-600 line-clamp-2">{String(c.cours_nom || '')}</span>}
                     {hauteurCours(c) > 50 && <span className="font-semibold" style={{ color: manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
