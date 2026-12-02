@@ -186,6 +186,17 @@ export const DOCUMENTS = [
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
   },
   {
+    cle: 'plan_paiement',
+    libelle: 'Plan de paiement (étalement des frais)',
+    description: "Les échéances accordées par le secrétariat, à signer par l'étudiant (3.5.905).",
+    portee: 'etudiant', groupe: 'Étudiants',
+    route: { methode: 'GET', chemin: '/api/frais-scolarite/etudiant/:id/etalement/document' },
+    parametres: ['annee'],
+    nomFichier: 'Plan-de-paiement_{nom}_{prenom}_{annee}',
+    destinataires: 'etudiant',
+    roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
+  },
+  {
     cle: 'valorisation_ue',
     libelle: 'Valorisation des acquis — PV et attestations',
     description: "Annexe 4 (procès-verbal) et annexe 15 / 14 (attestations de "

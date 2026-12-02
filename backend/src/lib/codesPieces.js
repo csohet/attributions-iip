@@ -35,6 +35,7 @@ export const PIECES = [
   { code: 'I-04', cle: 'frais_scolarite', nom: 'Frais de scolarité', usage: 'Ce qui est dû, versé, et le QR de paiement.', alias: ['frais'] },
   { code: 'I-05', cle: 'pae', nom: 'Programme annuel de l’étudiant (PAE)', usage: 'Les unités de l’année et leurs crédits.', alias: [] },
   { code: 'I-06', cle: 'attestation_stib', nom: 'Attestation de fréquentation scolaire — STIB', usage: 'Pour l’abonnement scolaire STIB (moins de 25 ans, selon l’horaire).', alias: ['stib'] },
+  { code: 'I-07', cle: 'plan_paiement', nom: 'Plan de paiement (étalement des frais)', usage: 'Les échéances accordées, à signer par l’étudiant.', alias: ['etalement'] },
   { code: 'A-01', cle: 'annexe1', nom: 'Visa ou titre de séjour étudiant (annexe 1)', usage: 'Ressortissant d’un pays tiers, séjour limité aux études.', alias: [] },
   { code: 'A-02', cle: 'annexe2', nom: 'Progrès des études (annexe 2)', usage: 'Crédits de l’année et progression, pour l’Office des Étrangers.', alias: [] },
   { code: 'C-01', cle: 'cep_inscription', nom: 'Congé-éducation — attestation d’inscription régulière', usage: 'À l’employeur, au plus tard le 31 octobre.', alias: ['cep-i'] },
@@ -187,7 +188,7 @@ const PAR_TITRE = [
   [/attestation de stages?/i, 'R-06'],
   [/allocations familiales/i, 'I-03'], [/attestation d[’']inscription r[ée]guli[èe]re/i, 'C-01'], [/assiduit/i, 'C-02'],
   [/seconde session d[’']examens/i, 'C-03'], [/attestation d[’']inscription/i, 'I-02'], [/fiche d[’']inscription/i, 'I-01'],
-  [/frais de scolarit/i, 'I-04'], [/programme annuel|\bPAE\b/i, 'I-05'], [/annexe 1|titre de s[ée]jour/i, 'A-01'],
+  [/plan de paiement/i, 'I-07'], [/frais de scolarit/i, 'I-04'], [/programme annuel|\bPAE\b/i, 'I-05'], [/annexe 1|titre de s[ée]jour/i, 'A-01'],
   [/annexe 2|progr[èe]s des [ée]tudes/i, 'A-02'], [/attestations? de r[ée]ussite/i, 'R-01'], [/ajournement/i, 'R-02'],
   [/refus/i, 'R-03'], [/bulletin/i, 'R-04'], [/parcours de formation/i, 'R-05'],
 ];
