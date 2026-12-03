@@ -323,12 +323,12 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                 <Th>UE</Th>
                 <Th align="droite" title="Note moyenne d'unité des décidés, trois dernières années">Moyenne</Th>
                 <Th align="droite" title="Réussis ÷ décidés : l'année en cours si elle est entièrement délibérée, sinon les trois dernières années">Réussite</Th>
-                <Th align="droite">Inscrits {projMeta?.actuelle || ''}</Th>
-                <Th align="droite" title="Échecs réels de l'année si elle est délibérée, sinon inscrits × taux d'échec">Échecs projetés</Th>
+                <Th align="droite" title={`Inscrits ${projMeta?.actuelle || ''}`}>Inscrits {String(projMeta?.actuelle || '').replace(/^20(\d\d)-20(\d\d)$/, '$1-$2')}</Th>
+                <Th align="droite" title="Échecs réels de l'année si elle est délibérée, sinon inscrits × taux d'échec">Échecs</Th>
                 <Th align="droite" title="Échecs × part de ceux qui se réinscrivent (mesurée sur trois ans)">Doubleurs</Th>
                 <Th align="droite" title="Réussites de l'UE prérequise (l'année inférieure), ou les nouveaux du bloc">Entrants</Th>
-                <Th align="droite">Estimé {annee}</Th>
-                <Th align="droite">Effectif retenu</Th>
+                <Th align="droite" title={`Estimé ${annee}`}>Estimé {String(annee).replace(/^20(\d\d)-20(\d\d)$/, '$1-$2')}</Th>
+                <Th align="droite" title="Effectif retenu (vide : celui du bloc)">Retenu</Th>
                 <Th align="droite" title="Groupes de toutes les activités de l'UE, à l'effectif retenu">Groupes</Th>
                 <Th align="droite" title="Périodes de professeur, groupes compris">Périodes</Th>
               </TableauEntete>
@@ -351,7 +351,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                   const somme = (l, f) => l.reduce((t, x) => t + (Number(f(x)) || 0), 0);
                   const totalLigne = (l, titre, cle) => (
                     <TrGroupe key={cle}>
-                      <Td><b>{titre}</b> <span className="text-mention text-slate-500">{l.length} UE · {somme(l, x => x.k.etp).toFixed(2)} ETP</span></Td>
+                      <Td><span className="whitespace-nowrap"><b>{titre}</b> <span className="text-mention text-slate-500">{l.length} UE · {somme(l, x => x.k.etp).toFixed(2)} ETP</span></span></Td>
                       <Td /><Td />
                       <Td align="droite"><b>{somme(l, x => x.p?.inscrits_actuels)}</b></Td>
                       <Td align="droite"><b>{somme(l, x => x.p?.echecs_projetes)}</b></Td>
@@ -372,8 +372,8 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                         const basculer = () => setOuvertes(x => { const n = new Set(x); n.has(`proj:${u.ue_num}`) ? n.delete(`proj:${u.ue_num}`) : n.add(`proj:${u.ue_num}`); return n; });
                         return [
                           <Tr key={u.ue_num}>
-                            <Td><button type="button" className="inline-flex items-center gap-1 whitespace-nowrap text-left" onClick={basculer} title="Ses cours">
-                              {ouv ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}<b>{u.ue_num}</b> <span className="text-slate-600">{u.nom}</span></button></Td>
+                            <Td><button type="button" className="flex items-center gap-1 whitespace-nowrap text-left max-w-[19rem]" onClick={basculer} title={`${u.ue_num} ${u.nom} — ses cours`}>
+                              {ouv ? <IconChevronDown size={14} className="flex-none" /> : <IconChevronRight size={14} className="flex-none" />}<b className="flex-none">{u.ue_num}</b> <span className="text-slate-600 truncate">{u.nom}</span></button></Td>
                             <Td align="droite">{p?.moyenne ?? '—'}</Td>
                             <Td align="droite"><span title={p?.source_taux === 'annee' ? `${projMeta?.actuelle} : ${ca.reussis} réussis sur ${ca.decides} (sur trois ans : ${pc(p.taux_3ans)})` : 'moyenne des trois dernières années'}>
                               {pc(p?.taux)}{p?.source_taux === 'annee' ? ' *' : ''}</span></Td>
@@ -390,7 +390,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                           </Tr>,
                           ...(ouv ? k.cours.map(({ c, g, per }) => (
                             <Tr key={`${u.ue_num}-${c.cours_code}`}>
-                              <Td><span className="pl-6 text-second text-slate-600 whitespace-nowrap">{c.cours_code} {c.cours_nom || ''}</span></Td>
+                              <Td><span className="pl-6 block max-w-[19rem] truncate text-second text-slate-600 whitespace-nowrap" title={`${c.cours_code} ${c.cours_nom || ''}`}>{c.cours_code} {c.cours_nom || ''}</span></Td>
                               <Td /><Td /><Td /><Td /><Td /><Td />
                               <Td align="droite" ton="secondaire">{k.n || '—'}</Td><Td />
                               <Td align="droite" ton="secondaire">{k.n ? g : '—'}</Td>
