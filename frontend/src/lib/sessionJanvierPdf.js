@@ -68,7 +68,7 @@ function gantt(D, P, date) {
   const lignes = P.locaux.slice().reverse().map(lc => {
     const blocs = occ.get(lc.nom).map(({ l, n }) => {
       const r = P.parLigne.get(l.ri);
-      return `<div class="bloc${r?.manque ? ' manque' : ''}" style="left:${pc(l.h1)}%;width:${pc(l.h2) - pc(l.h1)}%;background:${TEINTE[l.nature]};${r?.deux ? 'opacity:.82;' : ''}">${esc(l.section)}${n != null ? ` · ${n}` : ''}</div>`;
+      return `<div class="bloc${r?.manque ? ' manque' : ''}" style="left:${pc(l.h1)}%;width:${pc(l.h2) - pc(l.h1)}%;background:${TEINTE[l.nature]};${r?.deux ? 'opacity:.82;' : ''}">${esc(l.section)}${l.annee ? ` ${esc(l.annee)}` : ''}${l.gr && !/^tous$/i.test(l.gr) ? ` gr. ${esc(l.gr)}` : ''}${n != null ? ` · ${n}` : ''}</div>`;
     }).join('');
     return `<div class="ligne"><div class="nom">${esc(lc.nom)} <i>${lc.p1 ?? '?'} pl.</i></div><div class="piste">${heures.map(k => `<span class="heures" style="left:${(k * 60 / (H1 - H0)) * 100}%"></span>`).join('')}${blocs}</div></div>`;
   }).join('');

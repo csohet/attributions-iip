@@ -102,7 +102,7 @@ export default function SessionJanvier({ donnees: D, simulationId = null }) {
                       style={{ position: 'absolute', top: 1, bottom: 1, left: `${((Math.max(H0, l.h1) - H0) / (H1 - H0)) * 100}%`, width: `${((Math.min(H1, l.h2) - Math.max(H0, l.h1)) / (H1 - H0)) * 100}%`,
                         background: TEINTE[l.nature], color: '#fff', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', padding: '2px 4px', boxSizing: 'border-box',
                         outline: r?.manque ? `2px solid ${COUL.rouge}` : '1px solid #fff', opacity: r?.deux ? 0.8 : 1 }}>
-                      {l.section} {n != null ? `· ${n}` : ''}
+                      {l.section}{l.annee ? ` ${l.annee}` : ''}{l.gr && !/^tous$/i.test(l.gr) ? ` gr. ${l.gr}` : ''} {n != null ? `· ${n}` : ''}
                     </div>); })}
                 </div>
               </div>))}
