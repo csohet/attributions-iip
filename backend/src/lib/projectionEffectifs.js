@@ -84,10 +84,15 @@ export function projeterEffectifs(section, cible) {
     const ajournes = dCette.filter(x => x.resultat === 'ajourne').length;
     const final = dCette.length > 0 && !ajournes;
     const rCette = dCette.filter(x => x.resultat === 'reussi').length;
+    /* L'AN DERNIER FAIT FOI (3.5.964, Charles, 3 décembre 2026 : « 77 % me paraît énorme en TIM… le taux de réussite de l'an dernier
+       est plus fiable ») : les années reprises d'avant Lucie ne gardent surtout que ceux qui ont continué (TIM 2023-2024 : 728
+       décisions, 88 % ; 2025-2026 : 1 758, 69 %). Le taux est celui de la dernière année complète ; à défaut, la moyenne des trois. */
+    const der = parAnnee[parAnnee.length - 1];
     stats.set(ue, {
       taux_3ans: decides ? reussis / decides : null,
-      taux: final ? rCette / dCette.length : (decides ? reussis / decides : null),
-      source_taux: final ? 'annee' : (decides ? '3ans' : null),
+      taux_dernier: der?.decides ? der.reussis / der.decides : null,
+      taux: final ? rCette / dCette.length : der?.decides ? der.reussis / der.decides : (decides ? reussis / decides : null),
+      source_taux: final ? 'annee' : der?.decides ? 'dernier' : (decides ? '3ans' : null),
       moyenne: notes.length ? Math.round(notes.reduce((a, b) => a + b, 0) / notes.length * 10) / 10 : null,
       doublement: echecs ? revenus / echecs : null,
       par_annee: parAnnee,
@@ -177,7 +182,7 @@ export function projeterEffectifs(section, cible) {
 
   const ues = nums.sort((a, b) => ordreBloc(plac[a].bloc) - ordreBloc(plac[b].bloc) || a - b).map(ue => {
     const s = stats.get(ue), e = estimer(ue);
-    return { ue_num: ue, bloc: plac[ue].bloc, taux: s.taux, taux_3ans: s.taux_3ans, source_taux: s.source_taux, moyenne: s.moyenne,
+    return { ue_num: ue, bloc: plac[ue].bloc, taux: s.taux, taux_3ans: s.taux_3ans, taux_dernier: s.taux_dernier, source_taux: s.source_taux, moyenne: s.moyenne,
       cette_annee: s.cette_annee, doublement: s.doublement, par_annee: s.par_annee,
       inscrits_actuels: s.inscrits_actuels, prerequis: prerequis.get(ue) || [], ...e, saisi: eff[`ue:${ue}`] ?? null };
   });
