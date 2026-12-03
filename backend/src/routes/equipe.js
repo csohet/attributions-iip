@@ -112,6 +112,31 @@ function horaireDuTempsDeTravail(date, prevuDe) {
   } catch { /* le module n'est pas installé : l'horaire habituel */ }
 }
 
+/* LA SEMAINE DU TEMPS DE TRAVAIL, DANS « HORAIRES DE L'ÉQUIPE » (3.5.960, Charles : « je ne vois toujours pas le lien avec ce qu'on
+   a fait tantôt » ; tranché : le Temps de travail fait foi). Pour une personne du module dont la semaine est générée : ses sept jours
+   tels qu'ils seront vécus (congé, journée prévue — modulations comprises —, écart encodé, récupération), en lecture ; sinon null. */
+export function semaineTempsDeTravail(uid, lundi) {
+  try {
+    if (!db.prepare('SELECT 1 FROM tt_personne WHERE utilisateur_id = ? AND COALESCE(actif, 1) = 1').get(uid)) return null;
+    const s = db.prepare('SELECT statut, jours_json FROM tt_semaine WHERE utilisateur_id = ? AND lundi = ?').get(uid, lundi);
+    if (!s) return { lundi, statut: 'non_generee', jours: [] };
+    let js = []; try { js = JSON.parse(s.jours_json || '[]'); } catch { js = []; }
+    const ecart = db.prepare('SELECT type, debut, fin, pause_debut, pause_fin FROM tt_ecart WHERE utilisateur_id = ? AND jour = ?');
+    const jours = [0, 1, 2, 3, 4, 5, 6].map(i => {
+      const d = new Date(`${lundi}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + i);
+      const date = d.toISOString().slice(0, 10), e = ecart.get(uid, date);
+      if (e) return e.type === 'absence' ? { jour: i + 1, date, etat: 'absent' } : { jour: i + 1, date, etat: 'ecart', debut: e.debut, fin: e.fin, pause_debut: e.pause_debut, pause_fin: e.pause_fin };
+      if (s.statut !== 'travail') return { jour: i + 1, date, etat: s.statut === 'ete' ? 'ete' : 'conge' };
+      const j = js[i];
+      if (!j || !hhmm(j.debut) || !hhmm(j.fin)) return { jour: i + 1, date, etat: 'libre' };
+      if (j.recup) return { jour: i + 1, date, etat: 'recup' };
+      return { jour: i + 1, date, etat: 'travail', debut: j.debut, fin: j.fin, pause_debut: hhmm(j.pause_debut), pause_fin: hhmm(j.pause_fin) };
+    });
+    return { lundi, statut: s.statut, jours };
+  } catch { return null; }
+}
+const lundiDe = date => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+
 /** Ce que la tuile montre : qui est là maintenant, et la permanence du jour. */
 /** Qui est là, maintenant (ou un autre jour) : la route, et l'espace enseignant (3.5.089, bouton Contacter / Urgence). */
 export function etatMaintenant(req) {
@@ -229,7 +254,8 @@ r.get('/horaires', authRequired, (req, res) => {
   const comptes = db.prepare(`SELECT id, nom_complet, email, role FROM utilisateur WHERE COALESCE(actif, 1) = 1
     AND (role <> 'professeur' OR id IN (SELECT utilisateur_id FROM equipe_horaire))`).all();
   const plages = db.prepare('SELECT utilisateur_id, jour, debut, fin, lieu, pause_debut, pause_fin FROM equipe_horaire ORDER BY jour, debut').all();
-  res.json(comptes.map(u => ({ id: u.id, nom: nomDe(u), role: ROLES[u.role] || u.role,
+  const lundi = lundiDe(/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || '')) ? String(req.query.date) : maintenant().date);
+  res.json(comptes.map(u => ({ id: u.id, nom: nomDe(u), role: ROLES[u.role] || u.role, tt: semaineTempsDeTravail(u.id, lundi),
     plages: plages.filter(p => p.utilisateur_id === u.id).map(({ utilisateur_id, ...p }) => p) }))
     .sort((a, b) => a.nom.localeCompare(b.nom, 'fr')));
 });
