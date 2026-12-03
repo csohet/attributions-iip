@@ -25,6 +25,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--c-principal); 
  * « Ardoise » est le gris d'origine de Tailwind, bleuté ; « neutre » est un
  * gris sans teinte, plus clair en fond. Canaux RVB, pour que les opacités de
  * Tailwind (bg-slate-50/60) continuent de fonctionner. */
+:root { --c-filet: rgb(var(--gris-200)); }   /* un filet sans réglage reste gris (sinon : la couleur du texte, un trait noir) */
 :root, [data-gris="ardoise"] {
   --gris-50: 248 250 252; --gris-100: 241 245 249; --gris-200: 226 232 240; --gris-300: 203 213 225;
   --gris-400: 148 163 184; --gris-500: 100 116 139; --gris-600: 71 85 105; --gris-700: 51 65 85;
@@ -990,7 +991,7 @@ select[multiple], select[size]:not([size="1"]) {
   color: var(--menu-texte);
 }
 .tab-entete {
-  background: var(--c-fond_entete, var(--fond-bande));
+  background: var(--c-fond_carte, var(--blanc, #fff));
   border-bottom: 1px solid var(--menu-bord);
   color: var(--menu-texte-doux);
   font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
@@ -1556,9 +1557,12 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
  * alternées et survol (Formes et composants → Tableaux). Hors règle : les textes publiés de la Documentation (tableaux
  * du document d'origine) et ce qui se déclare `.hors-maison`. L'identifiant `#root` donne à ces règles le pas sur les
  * utilitaires posés à la main (`bg-white`, `bg-slate-50`…). */
+/* L'EN-TÊTE N'A PLUS DE BANDE (3 décembre 2026, Charles : « je ne veux plus ce genre de chose, on dirait que ce n'est pas
+   terminé ») : posé dans une carte à marges, le fond gris s'arrêtait avant le bord. L'en-tête est du texte et un filet ; son fond
+   est celui de la carte, opaque pour une colonne collée. */
 #root thead > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *),
 #root thead > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *) > th[class*="sticky"] {
-  background: var(--c-fond_entete, var(--fond-bande));
+  background: var(--c-fond_carte, var(--blanc, #fff));
 }
 #root thead > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *) > th {
   font-size: calc(var(--d-entete-taille, 11px) * var(--d-texte, 1));
@@ -2118,3 +2122,35 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
    police de Lucie, à chasse fixe pour les chiffres. Une valeur qu'il faut recopier sans confondre l et I (un mot de passe)
    garde la sienne : `.garder-mono`. */
 #root .font-mono:not(pre, code, textarea, .garder-mono) { font-family: inherit; font-variant-numeric: tabular-nums; }
+
+
+/* ═══ LE STYLE CAMPUS (3 décembre 2026, Charles : « un nouveau style basé sur Campus locaux ») ═══════════════════════════════
+   Le dessin des salles du campus, étendu à Lucie quand on le choisit (palette de la barre du haut) : angles droits partout,
+   la police ronde des logos, et l'ANGLE — deux traits fins à la couleur du thème qui partent du coin haut-gauche d'une carte. */
+@font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-400-normal.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+:root[data-theme="campus"] { --d-police: "Nunito Campus", "Segoe UI", system-ui, sans-serif; }
+:root[data-theme="campus"] body, :root[data-theme="campus"] #root { font-family: "Nunito Campus", "Segoe UI", system-ui, sans-serif; }
+:root[data-theme="campus"] #root *:not(.rounded-full):not(.pastille-etat):not(input[type="checkbox"]):not(input[type="radio"]) { border-radius: 0 !important; }
+:root[data-theme="campus"] #root .carte { position: relative; border-color: transparent; box-shadow: none; background: var(--c-fond_carte, #fff); }
+:root[data-theme="campus"] #root .carte:not(.campus .carte)::before { content: ""; position: absolute; left: 0; top: 0; width: min(160px, 40%); height: 2px; background: var(--c-accent); pointer-events: none; }
+:root[data-theme="campus"] #root .carte:not(.campus .carte)::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: min(60px, 60%); background: var(--c-accent); pointer-events: none; }
+:root[data-theme="campus"] .segments { border-radius: 0 !important; }
+:root[data-theme="campus"] .segments > * { border-radius: 0 !important; }
+
+/* LES SALLES DU CAMPUS EN MODE SOMBRE (3 décembre 2026, Charles : « sombre ne va pas », « pas lisible ») : leur dessin est
+   clair par nature (couleurs des deux logos, pages partagées avec la HELB). En Sombre, la zone du campus reste une feuille
+   claire, posée dans la page : tout ce qu'elle contient reprend les valeurs claires. */
+:root[data-mode="sombre"] .campus {
+  color-scheme: light; background: #FFFFFF; color: #1E2A3B; padding: 16px;
+  --gris-50: 248 250 252; --gris-100: 241 245 249; --gris-200: 226 232 240; --gris-300: 203 213 225;
+  --gris-400: 148 163 184; --gris-500: 100 116 139; --gris-600: 71 85 105; --gris-700: 51 65 85;
+  --gris-800: 30 41 59; --gris-900: 15 23 42; --gris-950: 2 6 23;
+  --blanc: #FFFFFF; --c-texte: #1E2A3B; --c-texte-rgb: 30 42 59; --c-principal: #16406A; --c-titre: #16406A; --c-intertitre: #667385;
+  --c-fond_page: #FFFFFF; --c-fond_carte: #FFFFFF; --c-fond_entete: #F2F5F9; --c-fond_regroupement: #FFFFFF; --c-fond_ligne: #FFFFFF;
+  --c-fond_survol: #F4F7FA; --c-fond_tuile: #FFFFFF; --c-fond_champ: #FFFFFF; --c-filet: #DDE3EC; --c-tableau_total: #EDF2F8;
+  --menu-texte: #16406A; --menu-texte-doux: rgb(30 42 59 / .55); --menu-bord: #DDE3EC; --fond-bande: #F2F5F9;
+  --c-segment_actif: #16406A; --c-bouton_fort: #16406A;
+}
+:root[data-mode="sombre"] .campus select, :root[data-mode="sombre"] .campus input { color-scheme: light; background-color: #fff; color: #1E2A3B; }

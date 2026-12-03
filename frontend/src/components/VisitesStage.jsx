@@ -189,7 +189,7 @@ function FaceVisites({ info, prof }) {
       {sansVisite.length > 0 && (
         <div className="carte">
           <EnteteCarte titre={`Stages sans visite (${sansVisite.length})`} />
-          <ul className="divide-y" style={{ borderColor: 'var(--c-filet)' }}>
+          <ul className="divide-y" style={{ borderColor: 'var(--c-filet, rgb(var(--gris-200)))' }}>
             {sansVisite.map(s => (
               <li key={s.id} className="px-3 py-2 flex items-center gap-2 text-sm">
                 <span className="flex-1 min-w-0">{nomEtud(s)} <span className="text-slate-500">— {s.lieu_nom || 'lieu non désigné'}{s.lieu_localite ? `, ${s.lieu_localite}` : ''}{s.date_debut ? ` · du ${jma(s.date_debut)} au ${jma(s.date_fin)}` : ''}</span></span>
@@ -321,7 +321,7 @@ export function VisitesTrajets({ onOutil = null }) {
   if (!info) return <div className="text-second text-slate-500">{erreur || 'Chargement…'}</div>;
   return (
     <div className="space-y-3">
-      <div className="flex flex-nowrap items-end gap-4 border-b" style={{ borderColor: 'var(--c-filet)' }}>
+      <div className="flex flex-nowrap items-end gap-4 border-b" style={{ borderColor: 'var(--c-filet, rgb(var(--gris-200)))' }}>
         {faces.map(([k, l]) => <button key={k} className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`} onClick={() => setFace(k)}>{l}</button>)}
         <span className="ml-auto" />
         {info.gestion && face !== 'reglages' && (

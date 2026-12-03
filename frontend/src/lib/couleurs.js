@@ -176,18 +176,25 @@ export const COULEURS_PASTEL = { principal: '#5A6FA8', accent: '#5FAFC2', texte:
                fond_page: '#FFFFFF', fond_indispo: '#F3F2F8', fond_menus: '#FFFFFF', fond_carte: '#FFFFFF', fond_entete: '#EEF0FA',
                fond_tuile: '#FFFFFF', fond_champ: '#FFFFFF', filet: '#E2DDEB', fenetre_bandeau: '#6F82BC',
                titre: '#4A5788', intertitre: '#878DA8' };
+/* LE STYLE CAMPUS (3 décembre 2026) : la palette des salles du campus — marine, orange des logos —, angles droits (index.css). */
+export const COULEURS_CAMPUS = { principal: '#23406B', accent: '#EEA83B', texte: '#1E2A3B', donnees: '#3C93CE', menu_sombre: '#23406B',
+               iip: '#23406B', helb: '#3C93CE', reussi: '#6AA843', faveur: '#8E3A8F', disponible: '#3C93CE', attente: '#EEA83B', refuse: '#D2334A',
+               fond_page: '#F2F5F9', fond_menus: '#F2F5F9', fond_carte: '#FFFFFF', fond_entete: '#FFFFFF', fond_regroupement: '#FFFFFF',
+               fond_ligne: '#FFFFFF', fond_tuile: '#FFFFFF', fond_champ: '#FFFFFF', filet: '#DDE3EC', fond_survol: '#F2F5F9',
+               fenetre_bandeau: '#23406B', bouton_fort: '#23406B', segment_actif: '#23406B', titre: '#23406B', intertitre: '#667385' };
 /** Le thème de chacun : ses couleurs et son jeu de gris. « ecole » : rien par-dessus les couleurs de l'école. */
 export const THEMES_PERSONNELS = {
   ecole:  { nom: 'Maison IIP', texte: "Les couleurs de l'école", couleurs: null, gris: null },
   sombre: { nom: 'Sombre', texte: 'Gris foncés, texte clair', couleurs: COULEURS_SOMBRE, gris: 'sombre' },
   metal:  { nom: 'Métal', texte: 'Blanc et gris d’Apple, sans bordure', couleurs: COULEURS_METAL, gris: 'apple' },
   pastel: { nom: 'Pastel', texte: 'Tons doux sur fond blanc', couleurs: COULEURS_PASTEL, gris: 'neutre' },
+  campus: { nom: 'Campus', texte: 'Angles droits, l’orange et le marine des logos', couleurs: COULEURS_CAMPUS, gris: null },
   /* LUCIE V4 (3.5.620, Charles : « un style Lucie V4 que je peux appliquer comme Maison IIP, pour tester en prod ») : les couleurs de
      l'école, le dessin des documents (bord gauche coloré, arc, filets alignés sur la première lettre, piles et bandes). */
   v4: { nom: 'Lucie V4', texte: 'À l’essai : le dessin des documents', couleurs: null, gris: null },
   nouveau: { nom: 'Nouveau style', texte: 'À l’essai : fond blanc, rail en parenthèse', couleurs: COULEURS_NOUVEAU, gris: 'neutre' },
 };
-const CLES_PERSO = [...new Set([COULEURS_SOMBRE, COULEURS_METAL, COULEURS_PASTEL, COULEURS_NOUVEAU].flatMap(Object.keys))];
+const CLES_PERSO = [...new Set([COULEURS_SOMBRE, COULEURS_METAL, COULEURS_PASTEL, COULEURS_NOUVEAU, COULEURS_CAMPUS].flatMap(Object.keys))];
 function poserThemePerso() {
   const t = THEMES_PERSONNELS[themeActuel()];
   if (t?.couleurs) { poser(t.couleurs); poserGris(t.gris); }
