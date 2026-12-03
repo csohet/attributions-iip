@@ -15,6 +15,7 @@
  *    de formation d'une même UE ; un cours donné en groupes partage ses inscrits entre eux.
  *  - Ce sont des inscrits ; l'écran les réduit par un taux de présents.
  */
+import { retouchesJanvier } from './retouchesJanvier.js';
 import ExcelJS from 'exceljs';
 import crypto from 'crypto';
 import db from '../db/index.js';
@@ -70,7 +71,15 @@ export async function simulationAJour(id) {
 export function donneesServies(s) {
   const d = JSON.parse(s.donnees);
   if (s.stages) { try { d.stages = JSON.parse(s.stages); } catch { /* illisible : sans stages */ } }
-  if (s.examens) { try { d.examens = JSON.parse(s.examens); } catch { /* illisible : sans la session de janvier */ } }
+  if (s.examens) {
+    try {
+      d.examens = JSON.parse(s.examens);
+      // Les retouches et la validation (3.5.941) : ce que l'IIP a fixé, lu aussi par le lien de la HELB.
+      const r = retouchesJanvier(s.id);
+      d.examens.retouches = Object.fromEntries(Object.entries(r.retouches).map(([k, v]) => [k, v]));
+      d.examens.statut = r.statut; d.examens.valide_par = r.valide_par || null; d.examens.valide_le = r.valide_le || null;
+    } catch { /* illisible : sans la session de janvier */ }
+  }
   return d;
 }
 

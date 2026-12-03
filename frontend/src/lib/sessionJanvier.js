@@ -24,6 +24,8 @@ export function locauxExamen(D) {
 }
 
 const chevauche = (a, b) => a.h1 < b.h2 && b.h1 < a.h2;
+/** La clé d'une activité, la même que celle du serveur (`lib/retouchesJanvier.js`) : date, heure de début, intitulé. */
+export const cleActivite = l => `${l.date}|${l.h1}|${String(l.intitule || '').trim()}`;
 
 /** Rend { parLigne: Map ri → { locaux: [[nom, n]], tot, manque, inconnu, partage }, jours: [date], locaux }. */
 export function proposerSessionJanvier(D) {
@@ -36,7 +38,23 @@ export function proposerSessionJanvier(D) {
     const occ = new Map(locaux.map(l => [l.nom, []]));   // nom → [{ h1, h2, nature, n }]
     const libre = (l, it) => occ.get(l.nom).filter(o => chevauche(o, it));
     const poser = (l, it, n) => occ.get(l.nom).push({ h1: it.h1, h2: it.h2, nature: it.nature, n });
-    const items = ex.lignes.filter(l => l.date === date && l.nature !== 'aucune')
+    // LES RETOUCHES D’ABORD (3.5.941) : ce que l'IIP a fixé occupe ses locaux ; Lucie place le reste autour.
+    const fixes = ex.retouches || {};
+    for (const it of ex.lignes.filter(l => l.date === date && fixes[cleActivite(l)])) {
+      const f = fixes[cleActivite(it)];
+      const r = { locaux: [], tot: it.eff, manque: 0, inconnu: it.eff == null, partage: f.locaux.length > 1, deux: false, retouche: { par: f.par, le: f.le } };
+      let assis = 0;
+      for (const [nom, k] of f.locaux) {
+        const l = locaux.find(x => x.nom === nom); if (!l) continue;
+        const v = k ?? (f.locaux.length === 1 ? it.eff : null);
+        if (it.nature === 'ecrit' && libre(l, it).length) r.deux = true;
+        poser(l, it, v); r.locaux.push([nom, v]); assis += v || 0;
+        if (v != null && l.p1 != null && v > (it.nature === 'ecrit' ? (r.deux ? l.p2 ?? l.p1 : l.p1) : l.cap ?? l.p1)) r.manque += v - (r.deux ? l.p2 ?? l.p1 : l.p1);
+      }
+      if (it.nature === 'ecrit' && it.eff != null && f.locaux.every(([, k]) => k != null)) r.manque += Math.max(0, it.eff - assis);
+      parLigne.set(it.ri, r);
+    }
+    const items = ex.lignes.filter(l => l.date === date && l.nature !== 'aucune' && !fixes[cleActivite(l)])
       .sort((a, b) => (RANG[a.nature] - RANG[b.nature]) || ((b.eff ?? EFFECTIF_INCONNU) - (a.eff ?? EFFECTIF_INCONNU)) || a.h1 - b.h1);
     for (const it of items) {
       const n = it.eff ?? EFFECTIF_INCONNU;

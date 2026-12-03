@@ -4,7 +4,8 @@
  * Onglet de la simulation (Lucie et lien de la HELB). La règle : `lib/sessionJanvier.js`.
  */
 import { useMemo, useState } from 'react';
-import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU } from '../lib/sessionJanvier.js';
+import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite } from '../lib/sessionJanvier.js';
+import { saisir } from '../lib/dialogue.jsx';
 import { TeteCampus, COUL, Tuile, Bloc, H2, Th, Td, BoutonFort, BoutonCadre, bouton } from './AttributionSalles.jsx';
 import { authHeaders } from '../lib/api.js';
 import { documentSessionJanvier } from '../lib/sessionJanvierPdf.js';
@@ -18,8 +19,44 @@ const TEINTE = { ecrit: COUL.marine, cours: COUL.bleu, oral: COUL.orange };
 const NATURE = { ecrit: 'écrit', cours: 'cours, TP', oral: 'oral', aucune: 'sans local' };
 const H0 = 8 * 60, H1 = 21 * 60;
 
-export default function SessionJanvier({ donnees: D, simulationId = null }) {
+/* LA RETOUCHE D'UNE ACTIVITÉ (3.5.941) : un à cinq locaux de la feuille des places, avec le nombre d'étudiants dans chacun ;
+   « occupé » dit ce qui est déjà posé à la même heure (on peut le prendre quand même : deux écrits à deux classes). */
+function Retouche({ l, r, P, L, onFixer, onRendre, onFermer }) {
+  const [lignes, setLignes] = useState(() => (r?.locaux?.length ? r.locaux.map(([a, b]) => [a, b ?? '']) : [['', l.eff ?? '']]));
+  const pris = nom => L.some(x => x.ri !== l.ri && x.date === l.date && x.h1 < l.h2 && l.h1 < x.h2 && (P.parLigne.get(x.ri)?.locaux || []).some(([y]) => y === nom));
+  const poser = (k, i, v) => setLignes(ls => ls.map((x, n) => (n === k ? (i ? [x[0], v] : [v, x[1]]) : x)));
+  const total = lignes.reduce((t, [, n]) => t + (Number(n) || 0), 0);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 0' }}>
+      {lignes.map(([nom, n], k) => (
+        <div key={k} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+          <select value={nom} onChange={e => poser(k, 0, e.target.value)} aria-label="Local" style={{ padding: '5px 6px', border: `1px solid ${COUL.filet}`, fontSize: 13, minWidth: 190 }}>
+            <option value="">Choisir un local…</option>
+            {P.locaux.slice().reverse().map(x => <option key={x.nom} value={x.nom}>{x.nom} — {x.p1 ?? '?'} pl.{x.p2 ? ` (${x.p2} à deux)` : ''}{pris(x.nom) ? ' · occupé' : ''}</option>)}
+          </select>
+          <input type="number" min="0" value={n} onChange={e => poser(k, 1, e.target.value)} aria-label="Étudiants dans ce local" placeholder="étud." style={{ width: 70, padding: '5px 6px', border: `1px solid ${COUL.filet}`, fontSize: 13 }} />
+          {lignes.length > 1 && <button type="button" onClick={() => setLignes(ls => ls.filter((_, x) => x !== k))} style={bouton(false, COUL.marine)}>retirer</button>}
+        </div>))}
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        {lignes.length < 5 && <button type="button" onClick={() => setLignes(ls => [...ls, ['', '']])} style={bouton(false, COUL.marine)}>+ un local</button>}
+        <button type="button" onClick={() => onFixer(lignes.filter(([a]) => a).map(([a, b]) => [a, b === '' ? null : Number(b)]))} disabled={!lignes.some(([a]) => a)} style={bouton(true, COUL.marine)}>Fixer ces locaux</button>
+        {r?.retouche && <button type="button" onClick={onRendre} style={bouton(false, COUL.marine)}>Rendre à la proposition de Lucie</button>}
+        <button type="button" onClick={onFermer} style={bouton(false, COUL.marine)}>Annuler</button>
+        {l.eff != null && total > 0 && total !== l.eff && <span style={{ fontSize: 12, color: COUL.rouge }}>{total} étudiants placés sur {l.eff}</span>}
+      </div>
+    </div>);
+}
+
+/** Une date de la base (UTC, « AAAA-MM-JJ HH:MM:SS ») à l'heure de Bruxelles. */
+const heureBxl = s => { if (!s) return ''; const d = new Date(String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? String(s) : d.toLocaleString('fr-BE', { timeZone: 'Europe/Brussels', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+
+export default function SessionJanvier({ donnees: D0, simulationId = null }) {
+  // Les retouches et la validation vivent ici après le premier geste : l'écran suit sans recharger la simulation.
+  const [suivi, setSuivi] = useState(null);
+  const D = useMemo(() => (!D0.examens || !suivi ? D0 : { ...D0, examens: { ...D0.examens, retouches: suivi.retouches, statut: suivi.statut, valide_par: suivi.valide_par, valide_le: suivi.valide_le } }), [D0, suivi]);
   const P = useMemo(() => (D.examens ? proposerSessionJanvier(D) : null), [D]);
+  const [ouverte, setOuverte] = useState(null);
+  const [journal, setJournal] = useState(null);
   const [jour, setJour] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [pdfEnCours, setPdfEnCours] = useState(false);
@@ -33,6 +70,25 @@ export default function SessionJanvier({ donnees: D, simulationId = null }) {
   const duJour = L.filter(l => l.date === j).sort((a, b) => a.h1 - b.h1 || a.section.localeCompare(b.section));
   const occ = new Map(P.locaux.map(l => [l.nom, []]));
   for (const l of duJour) for (const [nom, n] of P.parLigne.get(l.ri)?.locaux || []) occ.get(nom)?.push({ l, n });
+
+  const valide = D.examens.statut === 'valide';
+  const peutRetoucher = !!simulationId && !valide;
+  const api = async (url, corps) => {
+    setErreur(null);
+    const r = await fetch(`/api/simulateur-salles/${simulationId}/examens/${url}`, { method: corps === undefined ? 'GET' : (url === 'retouche' ? 'PUT' : 'POST'), headers: { ...authHeaders(), 'Content-Type': 'application/json' }, ...(corps === undefined ? {} : { body: JSON.stringify(corps) }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
+    setSuivi(j); setJournal(j.journal); return j;
+  };
+  const fixer = async (l, locaux) => { try { await api('retouche', { cle: cleActivite(l), locaux }); setOuverte(null); } catch (x) { setErreur(x.message); } };
+  const valider = async () => { try { await api('valider', {}); } catch (x) { setErreur(x.message); } };
+  const rouvrir = async () => {
+    const motif = await saisir({ message: 'Pourquoi rouvrir la session de janvier ? Le motif reste au journal.', indice: 'par exemple : une épreuve a changé de jour' });
+    if (!motif) return;
+    try { await api('rouvrir', { motif }); } catch (x) { setErreur(x.message); }
+  };
+  const voirJournal = async () => { if (journal) { setJournal(null); return; } try { await api('retouches'); } catch (x) { setErreur(x.message); } };
+  const nbRetouches = Object.keys(D.examens.retouches || {}).length;
 
   const fichier = async () => {
     setErreur(null);
@@ -65,6 +121,20 @@ export default function SessionJanvier({ donnees: D, simulationId = null }) {
           <BoutonFort onClick={pdf} disabled={pdfEnCours}>{pdfEnCours ? 'Composition du PDF…' : 'PDF à présenter'}</BoutonFort>
           <BoutonCadre onClick={fichier}>Télécharger l’horaire rempli</BoutonCadre></div> : null} />
       {erreur && <p style={{ color: COUL.rouge, margin: 0 }}>{erreur}</p>}
+      <Bloc angle={valide ? COUL.vert : COUL.orange} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: '10px 18px' }}>
+        <div style={{ flex: '1 1 420px', fontSize: 13 }}>
+          {valide
+            ? <><b style={{ color: COUL.vert }}>Validée</b> par {D.examens.valide_par} le {heureBxl(D.examens.valide_le)} — la répartition est gelée.</>
+            : <><b style={{ color: COUL.marine }}>Proposition de Lucie</b>{nbRetouches ? <>, <b>{nbRetouches}</b> activité{nbRetouches > 1 ? 's' : ''} retouchée{nbRetouches > 1 ? 's' : ''} à la main</> : ''}. {simulationId ? '« changer » sur une activité fixe ses locaux ; Lucie replace les autres autour.' : ''}</>}
+        </div>
+        {simulationId && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {valide ? <BoutonCadre onClick={rouvrir}>Rouvrir (direction)</BoutonCadre> : <BoutonFort onClick={valider}>Valider la session de janvier</BoutonFort>}
+          <BoutonCadre onClick={voirJournal}>{journal ? 'Fermer le journal' : 'Journal'}</BoutonCadre>
+        </div>}
+        {journal && <div style={{ flexBasis: '100%', maxHeight: 220, overflowY: 'auto', fontSize: 12, borderTop: `1px solid ${COUL.filet}`, paddingTop: 6 }}>
+          {journal.length ? journal.map((x, k) => <div key={k} style={{ padding: '2px 0' }}><span style={{ color: COUL.gris }}>{heureBxl(x.le)} · {x.qui}</span> — {x.quoi}</div>) : <span style={{ color: COUL.gris }}>Aucun geste encore.</span>}
+        </div>}
+      </Bloc>
 
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
         <Tuile fond={COUL.marine} chiffre={fmt(tout.ecrits)} libelle={`écrits, ${fmt(tout.etudiants)} étudiants à asseoir`} />
@@ -116,7 +186,7 @@ export default function SessionJanvier({ donnees: D, simulationId = null }) {
         <H2>Les activités du {dateC(j)}</H2>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead><tr><Th>Heure</Th><Th>Section</Th><Th>Épreuve, cours</Th><Th>Nature</Th><Th droite>Étudiants</Th><Th>Locaux proposés</Th></tr></thead>
+            <thead><tr><Th>Heure</Th><Th>Section</Th><Th>Épreuve, cours</Th><Th>Nature</Th><Th droite>Étudiants</Th><Th>Locaux proposés</Th>{peutRetoucher ? <Th /> : null}</tr></thead>
             <tbody>
               {duJour.map(l => { const r = P.parLigne.get(l.ri); return (
                 <tr key={l.ri}>
@@ -129,7 +199,10 @@ export default function SessionJanvier({ donnees: D, simulationId = null }) {
                     {r.locaux.map(([nom, n]) => `${nom}${n != null && r.locaux.length > 1 ? ` (${n})` : ''}`).join(', ') || (r.hors ? <span style={{ color: COUL.gris }}>à loger hors de la liste</span> : <b style={{ color: COUL.rouge }}>aucun local libre</b>)}
                     {r.deux ? <span style={{ color: COUL.gris }}> · à deux classes</span> : null}
                     {r.manque > 0 && r.locaux.length ? <b style={{ color: COUL.rouge }}> · {r.manque} sans place</b> : null}
+                    {r.retouche ? <span style={{ color: COUL.marine, fontSize: 11, fontWeight: 700 }}> · fixé par {r.retouche.par}</span> : null}
+                    {ouverte === l.ri && <Retouche l={l} r={r} P={P} L={L} onFixer={loc => fixer(l, loc)} onRendre={() => fixer(l, [])} onFermer={() => setOuverte(null)} />}
                   </>}</Td>
+                  {peutRetoucher ? <Td>{r && ouverte !== l.ri ? <button type="button" onClick={() => setOuverte(l.ri)} style={bouton(false, COUL.marine)}>changer</button> : null}</Td> : null}
                 </tr>); })}
             </tbody>
           </table>
