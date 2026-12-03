@@ -74,7 +74,7 @@ function FaceBlocs({ A, max }) {
           <div className="grid grid-cols-[44px_1fr_1fr_150px] items-center gap-x-2.5 text-second">
             <b>{b.bloc}</b>
             <Barres max={max} haut={16} estime={b.estime} gauche={[[b.attente, OCRE], [b.echec, ROUGE], [b.sans, GRIS]]} droite={[[b.tout_reussi, VERT]]} />
-            <span className="text-right tabular-nums">{b.etudiants}{b.estime ? ' estimés' : ''} · {pc(b.tout_reussi, b.etudiants)}</span>
+            <span className="text-right tabular-nums" title={b.taux_de ? `taux du ${b.bloc} en ${b.taux_de}` : undefined}>{b.etudiants}{b.estime ? ' estimés' : ''} · {pc(b.tout_reussi, b.etudiants)}</span>
           </div>
           {b.passage && <div className="text-mention text-slate-500 pl-[54px] pb-1">↑ {b.passage.arrives} des {b.passage.de} du {b.passage.depuis} de l’an dernier y sont ({pc(b.passage.arrives, b.passage.de)}) — déperdition {pc(b.passage.de - b.passage.arrives, b.passage.de)}</div>}
         </div>))}
@@ -150,7 +150,7 @@ export default function PyramideSection({ section, annee, face: faceFixe = null,
               {faceFixe && <div className="intertitre !mt-1">{nomAnnee(X)}</div>}
               {face === 'ues' ? <FaceUE A={X} max={maxU} /> : <FaceBlocs A={X} max={maxB} />}
               <Legende estime={X.statut === 'projetee'} />
-              {face === 'blocs' && <p className="text-mention text-slate-500 m-0">Un bloc compte les étudiants distincts qui y suivent au moins une UE{X.statut === 'projetee' ? ' ; l’année projetée (pâle) est une estimation : estimé × taux de réussite' : ''}.</p>}
+              {face === 'blocs' && <p className="text-mention text-slate-500 m-0">Un bloc compte les étudiants distincts qui y suivent au moins une UE{X.statut === 'projetee' ? ' ; l’année projetée (pâle) est une estimation : l’effectif estimé du bloc, et la part qui a tout réussi dans ce bloc la dernière année délibérée (au survol)' : ''}.</p>}
             </div>))}
       </div>
     </Partie>);

@@ -90,9 +90,15 @@ export function pyramideSection(section, cible) {
   for (const u of uesP) { if (!u.bloc) continue; parBlocP.set(u.bloc, Math.max(parBlocP.get(u.bloc) || 0, u.inscrits)); }
   annees.push({ annee: cible, statut: 'projetee', ues: uesP,
     blocs: [...parBlocP.entries()].sort((x, y) => ordreBloc(x[0]) - ordreBloc(y[0])).map(([bloc, n]) => {
-      const us = uesP.filter(u => u.bloc === bloc);
-      const taux = us.length ? us.reduce((t, u) => t + u.reussis_attendus / (u.inscrits || 1), 0) / us.length : 1;
-      return { bloc, etudiants: n, tout_reussi: Math.round(n * taux), echec: n - Math.round(n * taux), attente: 0, sans: 0, estime: true };
+      /* LA MÊME MESURE QUE LES ANNÉES RÉELLES (3.5.965, Charles : « ça n'a aucun sens » — 37 % en 2025-2026, 72 % projeté) : un bloc
+         compte les étudiants qui ont TOUT réussi ; la moyenne des taux par UE n'est pas cela. Le taux projeté est celui du bloc la
+         dernière année complète (tout réussi ÷ étudiants), l'année en cours à défaut. */
+      // La plus récente dont le bloc est délibéré (au plus un dixième sans décision), l'année en cours comprise.
+      const delibere = Y => Y.blocs.some(b => b.bloc === bloc && b.etudiants && b.sans <= b.etudiants / 10);
+      const ref = [...annees].reverse().find(delibere) || [...annees].reverse().find(Y => Y.blocs.some(b => b.bloc === bloc && b.etudiants));
+      const rb = ref?.blocs.find(b => b.bloc === bloc);
+      const taux = rb?.etudiants ? rb.tout_reussi / rb.etudiants : 0;
+      return { bloc, etudiants: n, tout_reussi: Math.round(n * taux), echec: n - Math.round(n * taux), attente: 0, sans: 0, estime: true, taux_de: ref?.annee || null };
     }) });
 
   // Les cohortes : les primo-inscrits de chaque année réelle, suivis jusqu'à l'année en cours.

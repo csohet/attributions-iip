@@ -42,7 +42,7 @@ export default function ImpressionPyramide() {
       const nomS = sections.find(x => x.code === section)?.libelle || section;
       const sec = [];
       for (const A of P.annees.filter(x => retenues.includes(x.annee))) {
-        if (faces.blocs) sec.push({ titre: `Les blocs — ${nomAnnee(A)}`, sous: A.statut === 'projetee' ? 'Estimation : estimé de chaque UE × son taux de réussite.' : 'Étudiants distincts qui suivent au moins une UE du bloc.',
+        if (faces.blocs) sec.push({ titre: `Les blocs — ${nomAnnee(A)}`, sous: A.statut === 'projetee' ? 'Estimation : l’effectif estimé du bloc, et la part qui a tout réussi dans ce bloc la dernière année délibérée.' : 'Étudiants distincts qui suivent au moins une UE du bloc.',
           svg: svgPyramideBlocs(A, K, { max: maxBlocs(P) }).svg });
         if (faces.ues) sec.push({ titre: `Les UE — ${nomAnnee(A)}`, svg: svgPyramideUE(A, K, { max: maxUE(P) }).svg });
       }
