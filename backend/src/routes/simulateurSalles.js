@@ -11,15 +11,18 @@ import { authRequired, roleRequired } from '../middleware/auth.js';
 import { migrerAttributionSalles, attributionDe, enregistrerProposition, decider, valider, rouvrir, repondre, pourLaHelb, commenterDepuisLeLien, lignesHyperplanning, classeurHyperplanning } from '../lib/attributionSalles.js';
 import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
 import { classeurRempli } from '../lib/examensJanvier.js';
+import { migrerRetouchesJanvier, retouchesJanvier, retoucher, validerJanvier, rouvrirJanvier } from '../lib/retouchesJanvier.js';
 import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR } from '../lib/simulateurSalles.js';
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
+try { migrerRetouchesJanvier(); } catch (e) { console.error('[migration] session de janvier :', e.message); }
 try { migrerAttributionSalles(); } catch (e) { console.error('[migration] attribution des salles :', e.message); }
 
 const r = Router();
 const base = () => (process.env.LUCIE_URL || 'https://www.lucie-iip.be').replace(/\/+$/, '');
 const qui = req => req.user?.nom || req.user?.email || 'Lucie';
 const gerer = [authRequired, roleRequired('admin', 'editeur')];
+const essaye = f => (req, res) => { try { res.json(f(Number(req.params.id), req)); } catch (e) { res.status(e.status || 400).json({ error: e.message }); } };
 const anneeActive = () => db.prepare('SELECT code FROM annee_scolaire WHERE active = 1').get()?.code;
 
 const classeur = (b64, quoi) => {
@@ -138,6 +141,11 @@ r.put('/:id/examens', ...gerer, async (req, res) => {
 r.delete('/:id/examens', ...gerer, (req, res) => {
   res.json({ ok: true, retire: db.prepare('UPDATE salles_simulation SET fichier_examens = NULL, examens = NULL WHERE id = ?').run(Number(req.params.id)).changes });
 });
+/** Retoucher, valider, rouvrir la session de janvier (3.5.941). Rouvrir : la direction. */
+r.get('/:id/examens/retouches', ...gerer, essaye(id => retouchesJanvier(id)));
+r.put('/:id/examens/retouche', ...gerer, essaye((id, req) => retoucher(id, req.body || {}, qui(req))));
+r.post('/:id/examens/valider', ...gerer, essaye((id, req) => validerJanvier(id, qui(req))));
+r.post('/:id/examens/rouvrir', authRequired, roleRequired('admin'), essaye((id, req) => rouvrirJanvier(id, req.body?.motif, qui(req))));
 /** Le même classeur, rempli des effectifs et des locaux proposés à l'écran. */
 r.post('/:id/examens/fichier', ...gerer, async (req, res) => {
   const s = db.prepare('SELECT id, fichier_examens FROM salles_simulation WHERE id = ?').get(Number(req.params.id));
@@ -151,7 +159,6 @@ r.post('/:id/examens/fichier', ...gerer, async (req, res) => {
 });
 
 /* ─── L'attribution des locaux (3.5.928) ─── */
-const essaye = f => (req, res) => { try { res.json(f(Number(req.params.id), req)); } catch (e) { res.status(e.status || 400).json({ error: e.message }); } };
 r.get('/:id/attribution', ...gerer, essaye(id => attributionDe(id)));
 r.post('/:id/attribution', ...gerer, essaye((id, req) => enregistrerProposition(id, req.body || {}, qui(req))));
 r.put('/:id/attribution/decisions', ...gerer, essaye((id, req) => decider(id, req.body?.decisions, qui(req))));

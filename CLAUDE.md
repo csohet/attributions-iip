@@ -605,6 +605,12 @@ petit local « 1 classe », sinon « 2 classes » à deux écrits, sinon partag�
 au dessin du campus, A4 paysage — couverture pleine page (chiffres, étudiants à asseoir jour par jour) puis, par jour, la journée des locaux et la
 liste des activités ; rendu par `POST /api/impression/pdf` (`page_css`, `couverture_html`, sans pied : un pied `position:fixed` remontait en tête
 des pages suivantes). Bouton « PDF à présenter » de l'onglet, dans Lucie seulement.
+**Retoucher et valider janvier** (3.5.941, Charles : « comment Lucie peut aider Vanessa, qui attribue les locaux de tout le campus ? » ;
+tranché : retoucher janvier ; Vanessa est de l'ASBL). `lib/retouchesJanvier.js` : `salles_examens_retouche` (activité = `cleActivite` date|h1|intitulé,
+pas le rang de la ligne ; un à cinq locaux de la feuille des places, avec leur nombre), `salles_examens_etat` (brouillon | valide), journal en ajout
+seul ; routes `GET /:id/examens/retouches`, `PUT /:id/examens/retouche` (vide = rendre à Lucie), `POST /:id/examens/valider` (gerer), `/rouvrir`
+(direction, motif). `proposerSessionJanvier` pose les retouches d'abord, place le reste autour ; `donneesServies` les sert (lien de la HELB compris, sans
+journal). Validée = gelée (409). Pour retoucher, il faut un compte de Lucie qui passe `gerer` : le lien de la HELB ne fait que lire et commenter.
 
 ## 2. Les règles de travail qui priment
 
