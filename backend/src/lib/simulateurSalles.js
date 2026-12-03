@@ -40,7 +40,7 @@ export function migrerSimulateurSalles() {
   // ON NE DÉPOSE QU'UNE FOIS (3.5.886, Charles : « tu me demandes à chaque fois d'importer, c'est ennuyant ») : Lucie garde les
   // deux fichiers et recompose seule quand le calcul change (`MOTEUR`) ou que les effectifs ont plus d'un jour.
   const cols = db.prepare('PRAGMA table_info(salles_simulation)').all().map(c => c.name);
-  for (const [c, t] of [['fichier_export', 'BLOB'], ['fichier_helb', 'BLOB'], ['moteur', 'INTEGER'], ['compose_le', 'TEXT']])
+  for (const [c, t] of [['fichier_export', 'BLOB'], ['fichier_helb', 'BLOB'], ['fichier_stages', 'BLOB'], ['stages', 'TEXT'], ['moteur', 'INTEGER'], ['compose_le', 'TEXT']])
     if (!cols.includes(c)) db.exec(`ALTER TABLE salles_simulation ADD COLUMN ${c} ${t}`);
   if (!db.prepare('PRAGMA table_info(salles_lien)').all().some(c => c.name === 'code_empreinte')) db.exec('ALTER TABLE salles_lien ADD COLUMN code_empreinte TEXT');
   db.exec(`CREATE TABLE IF NOT EXISTS salles_essai (id INTEGER PRIMARY KEY AUTOINCREMENT, lien_id INTEGER NOT NULL, ip TEXT, le TEXT DEFAULT (datetime('now')))`);
@@ -61,6 +61,13 @@ export async function simulationAJour(id) {
       .run(JSON.stringify(resume), JSON.stringify(donnees), MOTEUR, id);
   } catch (e) { console.error('[simulateur des salles] recomposition :', e.message); }
   return db.prepare('SELECT * FROM salles_simulation WHERE id = ?').get(id);
+}
+
+/** Les données à servir : la composition, et le calendrier des stages s'il a été déposé (lu une fois, gardé à part : 3.5.934). */
+export function donneesServies(s) {
+  const d = JSON.parse(s.donnees);
+  if (s.stages) { try { d.stages = JSON.parse(s.stages); } catch { /* illisible : sans stages */ } }
+  return d;
 }
 
 /* ─── Le lien secret (même mécanique que « Mon horaire dans mon agenda ») : la base ne garde que l'empreinte. ─── */

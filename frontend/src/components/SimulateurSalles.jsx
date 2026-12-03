@@ -10,6 +10,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Tableau, Th, Td, Tr, PastilleEtat } from './ui.jsx';
 import { Coupe, Silhouette, Semaine, CarresCreneau, LEGENDE_PLAN, couleur } from './PlanSalles.jsx';
 import { optimiser, optimiserAnnee, changementsDeSalle, occupants, estSalleDeCours } from '../lib/optimisationSalles.js';
+import { sansLesStages, classesEnStage } from '../lib/stagesSalles.js';
 import { avecAbandons, BLOCS_ABANDON, TAUX_DEFAUT, uesDeLExport, reste, blocDe as blocLu } from '../lib/abandonsSalles.js';
 import './campus.css';
 
@@ -149,6 +150,8 @@ function ReglageAbandons({ D, reglage, onChange, mois, mesuree }) {
     </div>);
 }
 
+const plusJours = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
 export default function SimulateurSalles({ donnees: D0 }) {
   const W = useMemo(() => D0.semaines.map(s => s.w), [D0]);
   const lundi = useMemo(() => Object.fromEntries(D0.semaines.map(s => [s.w, s.lundi])), [D0]);
@@ -183,8 +186,10 @@ export default function SimulateurSalles({ donnees: D0 }) {
   /* LE DEUXIÈME QUADRIMESTRE (3.5.893, tranché : projection sur l'horaire du Q1 en attendant son export). Le milieu du Q2 tombe
      environ cinq mois après le début du Q1 : les effectifs y valent (1 − perte)^5 de ceux du début. Calculé une fois par réglage. */
   const q2 = useMemo(() => {
-    const Dq2 = avecAbandons(D0, reglage, { mois: 5 }), pQ2 = p;
-    let i0 = 0, i5 = 0; for (const l of Object.values(D0.slots)) l.forEach(x => { if (x[3] != null) i0 += x[3]; }); for (const l of Object.values(Dq2.slots)) l.forEach(x => { if (x[3] != null) i5 += x[3]; });
+    const Dab = avecAbandons(D0, reglage, { mois: 5 }), pQ2 = p;
+    let i0 = 0, i5 = 0; for (const l of Object.values(D0.slots)) l.forEach(x => { if (x[3] != null) i0 += x[3]; }); for (const l of Object.values(Dab.slots)) l.forEach(x => { if (x[3] != null) i5 += x[3]; });
+    // LES STAGES (3.5.934) : la k-ième semaine de cours du Q2 répond à la k-ième du Q1 ; les classes en stage quittent leurs salles.
+    const st = sansLesStages(Dab, D0.stages), Dq2 = st.D;
     const fQ2 = i0 ? i5 / i0 : 1;
     const a = { e: 0, v: 0, g: 0 }, z = { e: 0, v: 0, g: 0 };
     for (const ww of W) for (let jj = 0; jj < 5; jj++) for (const bb of TENDUS) {
@@ -193,7 +198,7 @@ export default function SimulateurSalles({ donnees: D0 }) {
       const x = mesure(D, o, p), y = mesure(Dq2, oq, pQ2), r = mesure(Dq2, optimiser(Dq2, oq, pQ2, libSans), pQ2);
       a.e += x.etroit; a.v += x.vide; a.g += x.grandesLibres; z.e += y.etroit; z.v += y.vide; z.g += r.grandesLibres;
     }
-    return { fQ2, a, z };
+    return { fQ2, a, z, st };
   }, [D, D0, W, p, reglage, libSans]);
   const prises = (jj, bb) => (D.slots[`${w}-${jj}-${bb}`] || []).filter(x => estSalleDeCours(D.salles[x[0]])).length;   // QUI OCCUPE QUOI (3.5.892) : le dernier local cliqué
   const [propAnnee, setPropAnnee] = useState(null);
@@ -266,6 +271,7 @@ export default function SimulateurSalles({ donnees: D0 }) {
           {voirAbandons && <ReglageAbandons D={D0} reglage={reglage} onChange={setReglage} mois={moisDe(w)} mesuree={mesuree} />}
           <p className="campus-note">Semaine du {dateCourte(lundi[w])} : il reste {BLOCS_ABANDON.slice(0, 3).map(([k, l]) => `${pc(reste(reglage.bloc[k], moisDe(w)))} des ${l}`).join(', ')} du début ; {Math.round(pe * 100)} % des restants sont comptés en salle.
             {mesuree != null && <> Abandons mesurés sur les présences de l’IIP, tous blocs confondus : {pc(mesuree)} par mois.</>}</p>
+          {D0.stages && (() => { const l = classesEnStage(D0.stages, plusJours(lundi[w], j)); return <p className="campus-note">{JOURS[j]} {dateCourte(plusJours(lundi[w], j))} : {l.length ? <>en stage — {l.join(', ')} (l’export en tient déjà compte).</> : 'aucune classe en stage.'}</p>; })()}
           <label className="campus-case"><input type="checkbox" checked={libSans} onChange={e => setLibSans(e.target.checked)} /> Rendre les salles réservées sans cours</label>
         </div>
         <div className="campus-grille">
@@ -392,12 +398,15 @@ export default function SimulateurSalles({ donnees: D0 }) {
       })()}
 
       {q2 && (() => {
-        const { fQ2, a, z } = q2;
+        const { fQ2, a, z, st } = q2;
         return (
           <div className="campus-q2">
             <div className="campus-etq">Et au deuxième quadrimestre ?</div>
             <p>Avec les abandons réglés par bloc, il resterait environ <b>{Math.round(fQ2 * 100)} %</b> des inscrits du début au milieu du Q2.
               Projection sur l’horaire du Q1, aux heures de tension (en attendant l’export du Q2) :</p>
+            {D0.stages ? <p>{st.semaines ? <>Le calendrier des stages est appliqué sur {st.semaines} semaines du Q2 : les classes en stage quittent leurs salles
+              (<b>{fmt(st.liberees)}</b> réservations libérées, {fmt(st.reduites)} réduites de moitié ou en partie).</> : 'Le calendrier des stages déposé ne couvre pas les semaines du Q2.'}</p>
+              : <p className="campus-note">Sans calendrier des stages : les classes en stage au Q2 gardent ici leurs salles.</p>}
             <div className="campus-q2-chiffres">
               <div><b>{fmt(a.e)} → {fmt(z.e)}</b><span>groupes à l’étroit</span></div>
               <div><b>{fmt(a.v)} → {fmt(z.v)}</b><span>salles remplies à moins de la moitié</span></div>

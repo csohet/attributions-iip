@@ -585,6 +585,13 @@ jours × créneaux) : onglet « Les auditoires, la semaine » du simulateur (`Re
 une UE à part l'emporte) : `lib/abandonsSalles.js` (frontend) — bloc lu dans le nom de la formation de l'export (« … bloc N », Spé./Master/SIAMU,
 sinon « sans bloc connu »), UE = numéro qui ouvre le nom du cours ; `avecAbandons(D, reglage)` rend une copie des données aux effectifs déjà
 réduits à leur semaine (le Q2 : `{ mois: 5 }`), tout le simulateur la lit. Réglage à l'écran, non enregistré (`ReglageAbandons`).
+**Le calendrier des stages** (3.5.934, Charles : « importer les moments de stage qui libèrent les auditoires » ; tranché : déposé une fois avec
+la simulation ; une demi-classe = la moitié de l'effectif ; au Q1 l'export fait foi, le simulateur dit seulement qui est en stage ; au Q2 les
+classes en stage quittent leurs salles). `lib/stagesCalendrier.js` (serveur : une ligne par jour, une colonne par classe « TIM B3 », case
+COLORIÉE = stage, couleurs de la légende exclues, « Groupe n » = 0,5 ; `RAPPROCHEMENT` classe → formation de l'export), colonnes
+`fichier_stages`, `stages` de `salles_simulation`, `PUT|DELETE /:id/stages`, `donneesServies` ajoute `stages` aux données (pas de recomposition).
+Écran : `lib/stagesSalles.js` — `semainesQ2` (k-ième semaine de cours du Q2 ↔ k-ième du Q1), `sansLesStages` (appliqué à la projection du Q2),
+`classesEnStage` (mention du Q1). AeSI GR1/GR2 n'ont pas de formation dans l'export : sans effet.
 
 ## 2. Les règles de travail qui priment
 

@@ -57,6 +57,15 @@ export default function SallesCampus() {
       await charger(); if (ouverte?.id === s.id) ouvrir(s.id);
     } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
   };
+  // LE CALENDRIER DES STAGES (3.5.934) : déposé une fois sur la simulation ; il agit sur la projection du Q2.
+  const deposerStages = async (s, f) => {
+    if (!f) return; setErreur(null); setAvis(null); setEnvoi(true);
+    try {
+      const r = await api(`/${s.id}/stages`, { method: 'PUT', body: JSON.stringify({ stages: await enBase64(f) }) });
+      setAvis(`Calendrier des stages lu : ${r.jours} jours de stage, ${r.classes} classes.${r.sansFormation?.length ? ` Sans formation dans l’export, donc sans effet : ${r.sansFormation.join(', ')}.` : ''}`);
+      await charger(); if (ouverte?.id === s.id) ouvrir(s.id);
+    } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
+  };
   const ouvrir = id => api(`/${id}`).then(d => setOuverte({ id, ...d })).catch(e => setErreur(e.message));
   const creerLien = async s => {
     if (s.lien && !(await demander(`Créer un nouveau lien pour « ${s.nom} » ? L’ancien cessera de fonctionner pour tous ceux qui l’ont reçu.`))) return;
@@ -121,7 +130,10 @@ export default function SallesCampus() {
                 {s.lien && <button type="button" className="bouton" onClick={() => couperLien(s)}>Couper le lien</button>}
                 {s.garde ? <label className="bouton cursor-pointer">{s.resume?.helb ? 'Remplacer le fichier de la HELB' : 'Déposer le fichier de la HELB'}
                   <input type="file" accept=".xlsx" className="hidden" disabled={envoi} onChange={e => { deposerHelb(s, e.target.files?.[0]); e.target.value = ''; }} /></label> : null}
+                <label className="bouton cursor-pointer">{s.stages_jours ? 'Remplacer le calendrier des stages' : 'Déposer le calendrier des stages'}
+                  <input type="file" accept=".xlsx" className="hidden" disabled={envoi} onChange={e => { deposerStages(s, e.target.files?.[0]); e.target.value = ''; }} /></label>
                 <button type="button" className="bouton bouton-detruire" onClick={() => retirer(s)}>Retirer</button>
+                {s.stages_jours ? <span className="text-second text-slate-500">Stages : {s.stages_jours} jours déposés</span> : null}
                 {s.lien && <span className="text-second text-slate-500">Lien actif{s.lien.code ? ', protégé par un code,' : ''} depuis le {fr(s.lien.cree_le)} · ouvert {s.lien.acces} fois{s.lien.dernier_acces ? `, la dernière le ${fr(s.lien.dernier_acces)}` : ''}</span>}
               </div>
               {lien?.id === s.id && (

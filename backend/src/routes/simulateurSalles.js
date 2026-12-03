@@ -9,7 +9,8 @@ import { Router } from 'express';
 import db from '../db/index.js';
 import { authRequired, roleRequired } from '../middleware/auth.js';
 import { migrerAttributionSalles, attributionDe, enregistrerProposition, decider, valider, rouvrir, repondre, pourLaHelb, commenterDepuisLeLien, lignesHyperplanning, classeurHyperplanning } from '../lib/attributionSalles.js';
-import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, MOTEUR } from '../lib/simulateurSalles.js';
+import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
+import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, MOTEUR } from '../lib/simulateurSalles.js';
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
 try { migrerAttributionSalles(); } catch (e) { console.error('[migration] attribution des salles :', e.message); }
@@ -45,7 +46,7 @@ r.get('/public/:jeton', async (req, res) => {
   if (!s) return res.status(404).json({ error: 'Ce lien n’existe pas ou a été remplacé. Demandez le nouveau lien à l’Institut Ilya Prigogine.' });
   res.setHeader('Cache-Control', 'private, no-store');
   // LA PROPOSITION DE SALLES (3.5.928) : la HELB la lit et la commente par le même lien.
-  res.json({ nom: s.nom, cree_le: s.cree_le, donnees: JSON.parse(s.donnees), attribution: pourLaHelb(id) });
+  res.json({ nom: s.nom, cree_le: s.cree_le, donnees: donneesServies(s), attribution: pourLaHelb(id) });
 });
 r.post('/public/:jeton/commentaire', (req, res) => {
   const id = parLeLien(req, res); if (id == null) return;
@@ -54,7 +55,7 @@ r.post('/public/:jeton/commentaire', (req, res) => {
 });
 
 r.get('/', ...gerer, (req, res) => {
-  const l = db.prepare('SELECT id, nom, annee_scolaire, resume, cree_par, cree_le, compose_le, fichier_export IS NOT NULL AS garde FROM salles_simulation ORDER BY id DESC').all();
+  const l = db.prepare(`SELECT id, nom, annee_scolaire, resume, cree_par, cree_le, compose_le, fichier_export IS NOT NULL AS garde, json_extract(stages, '$.nJours') AS stages_jours FROM salles_simulation ORDER BY id DESC`).all();
   res.json(l.map(x => ({ ...x, resume: x.resume ? JSON.parse(x.resume) : null, lien: lienActifSalles(x.id) })));
 });
 
@@ -101,6 +102,23 @@ r.put('/:id/helb', ...gerer, async (req, res) => {
   } catch (e) { res.status(400).json({ error: `${e.quoi || 'Le fichier'} ne se lit pas : ${e.message}` }); }
 });
 
+/** LE CALENDRIER DES STAGES (3.5.934) : déposé une fois sur la simulation, lu et gardé ; la composition n'en dépend pas. */
+r.put('/:id/stages', ...gerer, async (req, res) => {
+  const s = db.prepare('SELECT id FROM salles_simulation WHERE id = ?').get(Number(req.params.id));
+  if (!s) return res.status(404).json({ error: 'Simulation introuvable.' });
+  let buf;
+  try { buf = classeur(req.body?.stages, 'Le calendrier des stages'); } catch (e) { return res.status(400).json({ error: e.message }); }
+  if (!buf) return res.status(400).json({ error: 'Choisissez le calendrier des stages (.xlsx).' });
+  try {
+    const c = await lireCalendrierStages(buf);
+    db.prepare('UPDATE salles_simulation SET fichier_stages = ?, stages = ? WHERE id = ?').run(buf, JSON.stringify(c), s.id);
+    res.json({ ok: true, jours: c.nJours, classes: c.classes.length, sansFormation: c.classes.filter(x => !x[1]).map(x => x[0]) });
+  } catch (e) { res.status(400).json({ error: `Le calendrier des stages ne se lit pas : ${e.message}` }); }
+});
+r.delete('/:id/stages', ...gerer, (req, res) => {
+  res.json({ ok: true, retire: db.prepare('UPDATE salles_simulation SET fichier_stages = NULL, stages = NULL WHERE id = ?').run(Number(req.params.id)).changes });
+});
+
 /* ─── L'attribution des locaux (3.5.928) ─── */
 const essaye = f => (req, res) => { try { res.json(f(Number(req.params.id), req)); } catch (e) { res.status(e.status || 400).json({ error: e.message }); } };
 r.get('/:id/attribution', ...gerer, essaye(id => attributionDe(id)));
@@ -127,7 +145,7 @@ r.get('/:id/attribution/hyperplanning.xlsx', ...gerer, async (req, res) => {
 r.get('/:id', ...gerer, async (req, res) => {
   const s = await simulationAJour(Number(req.params.id));
   if (!s) return res.status(404).json({ error: 'Simulation introuvable.' });
-  res.json({ nom: s.nom, cree_le: s.cree_le, donnees: JSON.parse(s.donnees) });
+  res.json({ nom: s.nom, cree_le: s.cree_le, donnees: donneesServies(s) });
 });
 
 r.post('/:id/lien', ...gerer, (req, res) => {

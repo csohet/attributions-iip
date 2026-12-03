@@ -3130,7 +3130,7 @@ app.use('/api/reunions/importer', express.json({ limit: '30mb' }));   // compte 
 app.use('/api/nominations/import', express.json({ limit: '20mb' }));   // Word des définitifs (3.5.567)
 app.use('/api/communication', express.json({ limit: '30mb' }));
 app.use('/api/simulateur-salles/import', express.json({ limit: '30mb' }));   // export Hyperplanning et inscrits HELB (3.5.877)
-app.use(/^\/api\/simulateur-salles\/\d+\/helb$/, express.json({ limit: '30mb' }));   // le fichier de la HELB ajouté à une simulation (3.5.899)
+app.use(/^\/api\/simulateur-salles\/\d+\/(helb|stages)$/, express.json({ limit: '30mb' }));   // le fichier de la HELB ajouté à une simulation (3.5.899)
 app.use('/api/dossier-etudiant', express.json({ limit: '30mb' }));   // décisions de la FWB en data URL (3.5.857)
 app.use('/api/suggestions', express.json({ limit: '25mb' }));   // captures jointes aux idées : 3 × 5 Mo en base64 (3.5.668)
 app.use('/api/messages-etudiants', express.json({ limit: '30mb' }));   // documents joints aux messages des étudiants (3.5.607)   // pièces jointes des messages (3.5.131)
