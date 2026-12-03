@@ -44,7 +44,8 @@ const tri = m => [...m.values()].sort((a, b) => b.heures - a.heures);
 const arr = (x, k = 1) => Math.round(x * 10 ** k) / 10 ** k;
 
 /** Q1 et Q2 : les réservations de la simulation. */
-function statsReservations(D) {
+const TOUT = { tout: true, ligne: () => true, formation: () => true };
+function statsReservations(D, g = TOUT) {
   const etab = new Map(), sect = new Map(), nat = new Map(), loc = new Map();
   const semaines = D.semaines.length;
   const dispo = semaines * 5 * 5;   // blocs ouvrables d'un local sur la période
@@ -56,6 +57,7 @@ function statsReservations(D) {
       const [si, , fi, eff, sans] = x;
       const s = D.salles[si]; if (!s || s[3]) continue;
       const form = D.noms[fi] || '';
+      if (!g.tout && !g.formation(form)) continue;   // « Pour qui ? » (3.5.946)
       const e = sans ? 'sans' : etablissementDe(form);
       const nature = sans ? 'sans' : s[2] ? 'cours' : 'specialise';
       const eh = (eff || 0) * H_BLOC;
@@ -102,7 +104,7 @@ function occupe(iv) {
 }
 
 /** Janvier : les activités, dans les locaux proposés (ou fixés). Les heures sont les heures réelles de l'horaire. */
-function statsJanvier(D) {
+function statsJanvier(D, g = TOUT) {
   const P = proposerSessionJanvier(D); if (!P) return null;
   const etab = new Map(), sect = new Map(), nat = new Map(), loc = new Map();
   const locaux = locauxExamen(D);
@@ -110,7 +112,7 @@ function statsJanvier(D) {
   const jours = P.jours.filter(j => D.examens.lignes.some(l => l.date === j && l.nature !== 'aucune'));
   let heures = 0, etuHeures = 0;
   for (const l of D.examens.lignes) {
-    if (l.nature === 'aucune') continue;
+    if (l.nature === 'aucune' || !g.ligne(l)) continue;
     const r = P.parLigne.get(l.ri); if (!r || !r.locaux.length) continue;
     const h = (l.h2 - l.h1) / 60;
     const e = /^(TIM|PSYCHOM|OPTO|ORTHO|ATNUP)/i.test(l.section) ? 'iip' : 'helb';
@@ -144,12 +146,12 @@ function statsJanvier(D) {
 }
 
 /** Les statistiques d'une période ; `null` si la période n'a pas de données (pas d'horaire de janvier déposé). */
-export function statsSalles(D, periode = 'q1') {
-  if (periode === 'janvier') return D.examens ? statsJanvier(D) : null;
+export function statsSalles(D, periode = 'q1', g = TOUT) {
+  if (periode === 'janvier') return D.examens ? statsJanvier(D, g) : null;
   if (periode === 'q2') {
     if (!D.stages) return null;
     const Dab = avecAbandons(D, { bloc: { ...TAUX_DEFAUT }, ue: {} }, { mois: 5 });
-    return statsReservations(sansLesStages(Dab, D.stages).D);
+    return statsReservations(sansLesStages(Dab, D.stages).D, g);
   }
-  return statsReservations(D);
+  return statsReservations(D, g);
 }

@@ -51,7 +51,7 @@ export function projeterEffectifs(section, cible) {
   const horsCursus = new Set(db.prepare(`SELECT ue_num FROM ue WHERE annee_scolaire = ? AND COALESCE(hors_cursus, 0) = 1`).all(cible).map(x => x.ue_num));
   // La section d'un étudiant : posée, ou déduite (la règle commune, `sectionPropre`).
   const ins = (ue, annee) => {
-    const l = db.prepare('SELECT i.etudiant_id, i.resultat FROM etudiant_inscription i WHERE i.ue_num = ? AND i.annee_scolaire = ?').all(ue, annee);
+    const l = db.prepare('SELECT i.etudiant_id, i.resultat, i.points FROM etudiant_inscription i WHERE i.ue_num = ? AND i.annee_scolaire = ?').all(ue, annee);
     return (partagees.has(ue) || horsCursus.has(ue)) ? l.filter(x => deLaSection(x.etudiant_id, section)) : l;
   };
   const eff = Object.fromEntries(db.prepare('SELECT cle, n FROM simu_effectif WHERE annee_scolaire = ? AND section = ?').all(cible, section).map(x => [x.cle, x.n]));
@@ -73,11 +73,26 @@ export function projeterEffectifs(section, cible) {
       parAnnee.push({ annee: a, decides: d.length, reussis: r, echecs: ech.length, revenus: rev });
       reussis += r; decides += d.length; echecs += ech.length; revenus += rev;
     }
+    /* LA MOYENNE ET L'ANNÉE EN COURS (3.5.945, Charles, 3 décembre 2026 : « statistiques de réussite par UE, moyenne, nombre moyen
+       cette année d'étudiants dans les UE, nombre projeté d'échecs dans l'année ») : la note moyenne d'unité des décidés sur les trois
+       ans (en lecture : elle ne change pas le calcul) ; une UE dont tous les décidés de cette année ont une décision FINALE (aucun
+       ajourné qui attend la seconde session) prend son résultat réel de l'année à la place de la moyenne des trois ans. */
+    const notes = annees.flatMap(a => ins(ue, a).filter(x => DECIDES.includes(x.resultat) && x.points != null && x.points !== '').map(x => Number(x.points)))
+      .filter(v => Number.isFinite(v));
+    const cette = ins(ue, actuelle);
+    const dCette = cette.filter(x => DECIDES.includes(x.resultat));
+    const ajournes = dCette.filter(x => x.resultat === 'ajourne').length;
+    const final = dCette.length > 0 && !ajournes;
+    const rCette = dCette.filter(x => x.resultat === 'reussi').length;
     stats.set(ue, {
-      taux: decides ? reussis / decides : null,
+      taux_3ans: decides ? reussis / decides : null,
+      taux: final ? rCette / dCette.length : (decides ? reussis / decides : null),
+      source_taux: final ? 'annee' : (decides ? '3ans' : null),
+      moyenne: notes.length ? Math.round(notes.reduce((a, b) => a + b, 0) / notes.length * 10) / 10 : null,
       doublement: echecs ? revenus / echecs : null,
       par_annee: parAnnee,
-      inscrits_actuels: ins(ue, actuelle).length,
+      inscrits_actuels: cette.length,
+      cette_annee: { decides: dCette.length, reussis: rCette, echecs: dCette.length - rCette, ajournes, final },
     });
   }
 
@@ -88,6 +103,23 @@ export function projeterEffectifs(section, cible) {
     (prerequis.get(p.ue_num) || prerequis.set(p.ue_num, []).get(p.ue_num)).push(p.prerequis_num);
   }
 
+  /* LES NOUVEAUX DU PREMIER BLOC (3.5.945) : les primo-inscrits de la section (aucune inscription ni valorisation avant), sur les
+     trois années complètes et l'année en cours ; la proposition est leur moyenne. Un effectif de bloc saisi l'emporte. */
+  const blocEntree = [...new Set(nums.map(u => plac[u].bloc).filter(Boolean))].sort((a, b) => ordreBloc(a) - ordreBloc(b))[0] || null;
+  const primoParAnnee = [...annees, actuelle].map(a => {
+    const ids = db.prepare('SELECT DISTINCT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ?').all(a).map(x => x.etudiant_id)
+      .filter(id => deLaSection(id, section));
+    if (!ids.length) return { annee: a, n: 0 };
+    const avant = new Set([
+      ...db.prepare('SELECT DISTINCT etudiant_id FROM etudiant_inscription WHERE annee_scolaire < ?').all(a).map(x => x.etudiant_id),
+      ...(() => { try { return db.prepare('SELECT DISTINCT etudiant_id FROM etudiant_valorisation WHERE annee_scolaire < ?').all(a).map(x => x.etudiant_id); } catch { return []; } })(),
+    ]);
+    return { annee: a, n: ids.filter(id => !avant.has(id)).length };
+  });
+  const avecPrimo = primoParAnnee.filter(x => x.n > 0);
+  const nouveaux = { par_annee: primoParAnnee, propose: avecPrimo.length ? Math.round(avecPrimo.reduce((t, x) => t + x.n, 0) / avecPrimo.length) : null,
+    saisi: blocEntree ? eff[blocEntree] ?? null : null };
+
   const memo = new Map(), enCours = new Set();
   const estimer = ue => {
     if (memo.has(ue)) return memo.get(ue);
@@ -95,15 +127,23 @@ export function projeterEffectifs(section, cible) {
     enCours.add(ue);
     const s = stats.get(ue), bloc = plac[ue]?.bloc || '';
     const taux = s.taux ?? 1;
-    const doubleurs = Math.round(s.inscrits_actuels * (1 - taux) * (s.doublement ?? 0));
+    const ca = s.cette_annee;
+    const echecsProjetes = ca.final ? ca.echecs : Math.round(s.inscrits_actuels * (1 - taux));
+    const doubleurs = Math.round(echecsProjetes * (s.doublement ?? 0));
     const pres = prerequis.get(ue) || [];
     let entrants = null; const detail = [];
     if (!pres.length) {
-      entrants = eff[bloc] ?? null;
-      detail.push(entrants == null ? `entrants : effectif ${bloc || 'du bloc'} à poser` : `entrants : ${entrants} (effectif ${bloc})`);
+      entrants = eff[bloc] ?? (bloc === blocEntree ? nouveaux.propose : null);
+      detail.push(entrants == null ? `entrants : effectif ${bloc || 'du bloc'} à poser`
+        : eff[bloc] != null ? `entrants : ${entrants} (effectif ${bloc})` : `entrants : ${entrants} nouveaux proposés (moyenne des primo-inscrits)`);
     } else {
       const sources = pres.map(p => {
         const sp = stats.get(p), memeBloc = (plac[p]?.bloc || '') === bloc, tp = sp.taux ?? 1;
+        // Le prérequis d'un bloc antérieur déjà délibéré cette année : ses réussites RÉELLES, pas une estimation.
+        if (!memeBloc && sp.cette_annee.final) {
+          detail.push(`UE ${p} : ${sp.cette_annee.reussis} réussites réelles en ${actuelle}`);
+          return sp.cette_annee.reussis;
+        }
         const base = memeBloc ? estimer(p)?.estimation : sp.inscrits_actuels;
         const n = base == null ? null : Math.round(base * tp);
         detail.push(`UE ${p} : ${base ?? '?'} ${memeBloc ? 'estimés' : `inscrits ${actuelle}`} × ${Math.round(tp * 100)} % = ${n ?? '?'}`);
@@ -112,16 +152,19 @@ export function projeterEffectifs(section, cible) {
       entrants = sources.length ? Math.min(...sources) : null;
       if (pres.length > 1) detail.push(`entrants : le plus petit, ${entrants ?? '?'}`);
     }
-    detail.push(`doubleurs : ${s.inscrits_actuels} × ${Math.round((1 - taux) * 100)} % d’échec × ${Math.round((s.doublement ?? 0) * 100)} % qui reviennent = ${doubleurs}`);
-    const r = { estimation: entrants == null ? null : entrants + doubleurs, entrants, doubleurs, detail };
+    detail.push(ca.final
+      ? `doubleurs : ${ca.echecs} échecs réels en ${actuelle} × ${Math.round((s.doublement ?? 0) * 100)} % qui reviennent = ${doubleurs}`
+      : `doubleurs : ${s.inscrits_actuels} × ${Math.round((1 - taux) * 100)} % d’échec × ${Math.round((s.doublement ?? 0) * 100)} % qui reviennent = ${doubleurs}`);
+    const r = { estimation: entrants == null ? null : entrants + doubleurs, entrants, doubleurs, echecs_projetes: echecsProjetes, detail };
     enCours.delete(ue); memo.set(ue, r);
     return r;
   };
 
   const ues = nums.sort((a, b) => ordreBloc(plac[a].bloc) - ordreBloc(plac[b].bloc) || a - b).map(ue => {
     const s = stats.get(ue), e = estimer(ue);
-    return { ue_num: ue, bloc: plac[ue].bloc, taux: s.taux, doublement: s.doublement, par_annee: s.par_annee,
+    return { ue_num: ue, bloc: plac[ue].bloc, taux: s.taux, taux_3ans: s.taux_3ans, source_taux: s.source_taux, moyenne: s.moyenne,
+      cette_annee: s.cette_annee, doublement: s.doublement, par_annee: s.par_annee,
       inscrits_actuels: s.inscrits_actuels, prerequis: prerequis.get(ue) || [], ...e, saisi: eff[`ue:${ue}`] ?? null };
   });
-  return { section, cible, actuelle, annees, ues };
+  return { section, cible, actuelle, annees, ues, bloc_entree: blocEntree, nouveaux };
 }
