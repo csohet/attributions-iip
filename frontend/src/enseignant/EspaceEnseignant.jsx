@@ -638,13 +638,14 @@ function MonAgenda({ moi, onPresences }) {
     <div className="space-y-4">
       <h1 className="titre-ecran">Mon agenda</h1>
       <div className="flex flex-wrap gap-2 items-center">
-        <div className="segments">{[['dates', 'Mes dates'], ['semaine', 'Ma semaine'], ['deliberations', 'Évaluations et délibérations'], ['annee', 'L’année de l’école'], ['dispos', 'Mes disponibilités']].map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setVue(k)} className={vue === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>
         <span className="flex-1" />
         <button type="button" className="bouton controle inline-flex items-center gap-1.5" onClick={() => setOuvert('absence')}><IconUserOff size={16} /> Signaler une absence</button>
         <button type="button" className="bouton controle inline-flex items-center gap-1.5" onClick={() => setOuvert('visites')}><IconCar size={16} /> Mes visites de stage</button>
         <button type="button" className="bouton controle inline-flex items-center gap-1.5" onClick={() => setOuvert('agenda')}><IconCalendarShare size={16} /> Dans l’agenda de mon téléphone</button>
       </div>
+      {/* LES ONGLETS SOULIGNÉS (3.5.974, Charles : « généraliser les menus avec la ligne bleue qui souligne »). */}
+      <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">{[['dates', 'Mes dates'], ['semaine', 'Ma semaine'], ['deliberations', 'Évaluations et délibérations'], ['annee', 'L’année de l’école'], ['dispos', 'Mes disponibilités']].map(([k, l]) => (
+        <button key={k} type="button" onClick={() => setVue(k)} className={`onglet-page ${vue === k ? 'onglet-page-actif' : ''}`}>{l}</button>))}</div>
       {vue === 'dates' ? <MesDates moi={moi} />
         // MA SEMAINE À L'ÉCHELLE DES HEURES (3.5.150, Charles : « une structure par heures, comme dans l'horaire normal ») : la
         // semaine de Lucie, avec l'agenda de l'école au-dessus de chaque jour ; une séance ouvre ses présences.

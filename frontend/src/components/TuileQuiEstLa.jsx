@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { IconLifebuoy, IconChevronRight, IconPhone, IconPlus, IconTrash, IconPencil, IconDoorEnter, IconDoorExit, IconX } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
-import { Fenetre } from './ui.jsx';
+import { Fenetre, Encadre } from './ui.jsx';
 import EnDirect from './EnDirect.jsx';
 import { demander, informer } from '../lib/dialogue.jsx';
 
@@ -89,13 +89,11 @@ function FenetreQuiEstLa({ d, face, setFace, recharger, onFermer }) {
       <div className="flex items-center gap-1 border-b border-slate-200 mb-3">
         {/* Les autres faces : la direction et la direction adjointe seules (14 octobre 2026). */}
         {/* 3.5.970 : chacun règle son numéro (« Mon numéro ») ; la direction garde les horaires et les permanences. */}
-        {/* 3.5.972 : « En direct », pour tout le personnel. */}
-        {(d.peut_gerer ? [['maintenant', 'Maintenant'], ['direct', 'En direct'], ['moi', 'Mon horaire et mon numéro'], ['equipe', 'Horaires de l’équipe'], ['permanences', 'Permanences']]
-          : d.moi?.equipe ? [['maintenant', 'Maintenant'], ['direct', 'En direct'], ['moi', 'Mon numéro']] : [['maintenant', 'Maintenant'], ['direct', 'En direct']]).map(([k, l]) => (
+        {(d.peut_gerer ? [['maintenant', 'Maintenant'], ['moi', 'Mon horaire et mon numéro'], ['equipe', 'Horaires de l’équipe'], ['permanences', 'Permanences']]
+          : d.moi?.equipe ? [['maintenant', 'Maintenant'], ['moi', 'Mon numéro']] : []).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setFace(k)} className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>))}
       </div>
-      {(face === 'maintenant' || (!d.peut_gerer && face !== 'moi' && face !== 'direct')) && <Maintenant d={d} modifier={modifier} />}
-      {face === 'direct' && <EnDirect journee={d.autre_jour ? [] : d.journee} />}
+      {(face === 'maintenant' || (!d.peut_gerer && face !== 'moi')) && <Maintenant d={d} modifier={modifier} />}
       {face === 'moi' && (d.peut_gerer || d.moi?.equipe) && <Moi d={d} recharger={recharger} tt={d.moi?.tt} numeroSeul={!d.peut_gerer} />}
       {face === 'equipe' && d.peut_gerer && <HorairesEquipe key={quiEquipe} d={d} recharger={recharger} quiInitial={quiEquipe} />}
       {face === 'permanences' && d.peut_gerer && <Permanences recharger={recharger} />}
@@ -123,11 +121,36 @@ function Maintenant({ d, modifier }) {
   const semaine = Array.from({ length: 7 }, (_, k) => { const x = new Date(lundi); x.setDate(lundi.getDate() + k); return isoDe(x); });
   const decaler = n => { const x = dateDe(jour); x.setDate(x.getDate() + n); setJour(isoDe(x)); };
   const libelleJour = iso => `${JOURS[(dateDe(iso).getDay() || 7) - 1].toLowerCase()} ${iso.split('-').reverse().slice(0, 2).join('/')}`;
+  /* PISTE B (3.5.973, Charles : « le design n'est pas le même que live ; revois toute la fenêtre ») : qui joindre, en trois tuiles,
+     puis UNE ligne du temps — l'équipe, la permanence, les cours — au dessin d'« En direct ». */
+  const permNow = d.permanences.filter(p => p.en_cours);
+  const Joindre = ({ p }) => (p.telephone
+    ? <a href={telLien(p.telephone)} className="text-iip-blue hover:underline whitespace-nowrap tabular-nums" title={`Appeler ${p.nom}`}><IconPhone size={13} className="inline -mt-0.5 mr-0.5" />{telAffiche(p.telephone)}</a>
+    : <span className="text-mention text-slate-400">pas de numéro</span>);
   return (
     <div className="space-y-4">
+      {jour === d.date && (d.ferme
+        ? <Encadre etat="corriger" titre={`${d.ferme} : l’école est fermée`}>Personne n’est attendu aujourd’hui ; seul un « J’arrive » signale quelqu’un.</Encadre>
+        : <div className="grid gap-3 sm:grid-cols-3">
+          <Encadre etat={d.presents.length ? 'reussi' : 'neutre'} titre={`Là maintenant${d.presents.length ? ` · ${d.presents.length}` : ''}`}>
+            {d.presents.length ? d.presents.map(p => (
+              <div key={p.id} className="flex items-center gap-2 justify-between min-w-0"><span className="truncate">{p.nom}{p.en_pause ? ' (en pause)' : ''}</span><Joindre p={p} /></div>))
+              : <span className="text-slate-500">Personne n’est signalé présent.</span>}
+          </Encadre>
+          <Encadre etat={permNow.length ? 'disponible' : 'neutre'} titre="Permanence">
+            {permNow.length ? permNow.map(p => { const q = p.absent && p.reprise_par ? p.reprise_par : p;
+              return <div key={p.id} className="flex items-center gap-2 justify-between min-w-0"><span className="truncate">{q.nom} → {p.fin}{p.absent && p.reprise_par ? ` (pour ${p.nom})` : ''}</span><Joindre p={q} /></div>; })
+              : d.permanences.length ? <span className="text-slate-500">Aujourd’hui : {d.permanences.map(p => `${p.nom} ${p.debut}–${p.fin}`).join(', ')}</span>
+              : <span className="text-slate-500">Aucune permanence aujourd’hui.</span>}
+          </Encadre>
+          <Encadre etat="neutre" titre="Attendus">
+            {d.attendus.length ? d.attendus.map(p => <div key={p.id} className="truncate">{p.nom} à {p.a}</div>)
+              : <span className="text-slate-500">Plus personne d’attendu aujourd’hui.</span>}
+          </Encadre>
+        </div>)}
       <section>
         <div className="flex items-center gap-2 flex-wrap mb-2">
-          <div className="intertitre">La journée de l’équipe{jour !== d.date ? ` · ${libelleJour(jour)}` : ''}</div>
+          <div className="intertitre">{jour === d.date ? 'La journée' : `La journée du ${libelleJour(jour)}`}</div>
           <span className="flex-1" />
           <button type="button" className="bouton bouton-compact" onClick={() => decaler(-7)} title="Semaine précédente" aria-label="Semaine précédente">‹</button>
           <div className="segments">
@@ -141,8 +164,8 @@ function Maintenant({ d, modifier }) {
           {jour !== d.date && <button type="button" className="bouton bouton-compact" onClick={() => setJour(d.date)}>Aujourd’hui</button>}
         </div>
         {!v ? <p className="text-sm text-slate-500">Chargement…</p>
-          : !v.journee?.length && !v.permanences.length ? <p className="text-sm text-slate-500">Personne n’a d’horaire ni de permanence {jour === d.date ? 'aujourd’hui' : 'ce jour-là'}.</p>
-          : <>{v.ferme && <p className="text-second m-0 mb-2" style={{ color: FRAISE }}>{v.ferme} : l’école est fermée, personne n’est attendu.</p>}<FriseJournee journee={v.journee || []} permanences={v.permanences} heure={v.heure} modifier={modifier} autreJour={!!v.autre_jour} /></>}
+          : <>{jour !== d.date && v.ferme && <p className="text-second m-0 mb-2" style={{ color: FRAISE }}>{v.ferme} : l’école est fermée, personne n’est attendu.</p>}
+            <EnDirect key={jour} date={jour} aujourdhui={d.date} journee={v.journee || []} permanences={v.permanences || []} onNom={modifier ? id => modifier(id) : null} /></>}
       </section>
     </div>);
 }

@@ -158,11 +158,11 @@ export default function GrilleOrganisation({ sansTitre = false } = {}) {
               et ce que vit l'étudiant coïncident presque toujours — presque :
               sur un stage, les heures d'encadrement du superviseur ne sont pas
               les heures de l'étudiant. Deux grilles finiraient par diverger. */}
-          <span className="seg-fam ml-2">
-            <button className={vue === 'prof' ? 'on' : ''} onClick={() => setVue('prof')}>
+          <span className="ml-2 flex gap-1 border-b border-slate-200">
+            <button className={`onglet-page ${vue === 'prof' ? 'onglet-page-actif' : ''}`} onClick={() => setVue('prof')}>
               Vue professeurs
             </button>
-            <button className={vue === 'etudiant' ? 'on' : ''} onClick={() => setVue('etudiant')}>
+            <button className={`onglet-page ${vue === 'etudiant' ? 'onglet-page-actif' : ''}`} onClick={() => setVue('etudiant')}>
               Vue étudiants
             </button>
           </span>

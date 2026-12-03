@@ -2529,10 +2529,10 @@ export default function Attributions() {
               {/* Vue */}
               <div>
                 <div className="intertitre mb-1.5">Vue</div>
-                <div className="flex flex-col gap-1">
-                  <button onClick={()=>setViewMode('ue')} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition ${viewMode==='ue'?'onglet-actif':'onglet-dormant'}`}><IconFolder size={16}/>Par section</button>
-                  <button onClick={()=>setViewMode('flat')} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition ${viewMode==='flat'?'onglet-actif':'onglet-dormant'}`}><IconClipboardText size={16}/>Vue complète</button>
-                  <button onClick={()=>setViewMode('coord')} title="Vue simplifiée : UE et cours regroupés, sans organisation" className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition ${viewMode==='coord'?'onglet-actif':'onglet-dormant'}`}><IconUsersGroup size={16}/>Coordination</button>
+                <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
+                  <button onClick={()=>setViewMode('ue')} className={`onglet-page flex items-center gap-1.5 whitespace-nowrap ${viewMode==='ue'?'onglet-page-actif':''}`}><IconFolder size={16}/>Par section</button>
+                  <button onClick={()=>setViewMode('flat')} className={`onglet-page flex items-center gap-1.5 whitespace-nowrap ${viewMode==='flat'?'onglet-page-actif':''}`}><IconClipboardText size={16}/>Vue complète</button>
+                  <button onClick={()=>setViewMode('coord')} title="Vue simplifiée : UE et cours regroupés, sans organisation" className={`onglet-page flex items-center gap-1.5 whitespace-nowrap ${viewMode==='coord'?'onglet-page-actif':''}`}><IconUsersGroup size={16}/>Coordination</button>
                 </div>
                 {viewMode!=='flat' && <div className="flex gap-3 mt-1.5 text-xs px-1">
                   <button onClick={expandAll} className="text-gray-500 hover:text-iip-turquoise">Tout déplier</button>

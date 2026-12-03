@@ -475,22 +475,19 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
             <input type="checkbox" checked={fPrimo} onChange={e => setFPrimo(e.target.checked)} />
             Nouveaux inscrits
           </label>
-          <span className="segments ml-auto">
+          <span className="ml-auto flex gap-1 border-b border-slate-200">
             <button onClick={() => setMode('composer')}
-              className={`px-3 py-1.5 text-second ${mode === 'composer'
-                ? 'bg-iip-blue text-white font-semibold' : 'bg-white text-slate-600'}`}>
+              className={`onglet-page ${mode === 'composer' ? 'onglet-page-actif' : ''}`}>
               Composer
             </button>
             {passeRole(['admin', 'directeur', 'directeur_adjoint', 'editeur']) && <button onClick={() => setMode('resultats')}
               title="Encoder les résultats de l'année choisie : réussi/refusé ou note"
-              className={`px-3 py-1.5 text-second ${mode === 'resultats'
-                ? 'bg-iip-blue text-white font-semibold' : 'bg-white text-slate-600'}`}>
+              className={`onglet-page ${mode === 'resultats' ? 'onglet-page-actif' : ''}`}>
               Encoder l'historique
             </button>}
             <button onClick={() => { setMode('valider'); setCoches(new Set()); }}
               title="Valider en groupe des PAE standards — la même validation que l'œil (revue des PAE), au nom de qui clique"
-              className={`px-3 py-1.5 text-second ${mode === 'valider'
-                ? 'bg-iip-blue text-white font-semibold' : 'bg-white text-slate-600'}`}>
+              className={`onglet-page ${mode === 'valider' ? 'onglet-page-actif' : ''}`}>
               Valider en groupe
             </button>
           </span>

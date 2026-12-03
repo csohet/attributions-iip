@@ -315,12 +315,11 @@ export default function Budget() {
           className="border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-semibold text-iip-blue">
           {annees.map(a => <option key={a} value={a}>{a}</option>)}
         </select>
-        <div className="segments">
+        <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
           {[['enveloppes', direction ? 'Enveloppes' : 'Mon enveloppe'], ['section', 'Lignes'], ['investissements', 'Investissements'],
             ['inventaire', 'Inventaire'], ['synthese', 'Exécution'], ...(direction ? [['parametres', 'Paramètres']] : [])].map(([v, l]) => (
             <button key={v} onClick={() => setVue(v)}
-              className={`px-3 py-1.5 text-sm ${vue === v
-                ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}`}>
+              className={`onglet-page ${vue === v ? 'onglet-page-actif' : ''}`}>
               {l}
             </button>
           ))}

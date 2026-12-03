@@ -200,9 +200,7 @@ export default function ComparaisonClasseur({ onClose }) {
                 ['absents', 'Absents du classeur', rapport.nb_absents],
                 ['inconnus', 'Non rapprochés', rapport.nb_inconnus]].map(([k, l, n]) => (
                 <button key={k} onClick={() => setVue(k)}
-                  className={`px-3 py-1.5 text-second font-semibold border-b-2 -mb-px ${
-                    vue === k ? 'border-iip-blue text-iip-blue'
-                              : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+                  className={`onglet-page ${vue === k ? 'onglet-page-actif' : ''}`}>
                   {l} ({n})
                 </button>
               ))}

@@ -3177,14 +3177,10 @@ export default function CentreImpressionCentral({ ongletInitial = 'etudiants',
 
       {/* Les domaines : ce qu'on sort ici porte sur les étudiants, le
           personnel, l'établissement… Le domaine ouvert est le seul en marine. */}
-      <div className="flex gap-1 flex-wrap mb-3">
+      <div className="flex gap-1 border-b border-slate-200 overflow-x-auto mb-3">
         {onglets.map(o => (
           <button key={o.cle} onClick={() => setOnglet(o.cle)}
-            className={`px-3 py-1.5 rounded-champ text-sm inline-flex items-center gap-1.5
-              transition-colors duration-150 ease-ios
-              ${onglet === o.cle
-                ? 'bg-iip-blue text-white font-semibold'
-                : 'text-slate-500 hover:bg-slate-100'}`}>
+            className={`onglet-page inline-flex items-center gap-1.5 ${onglet === o.cle ? 'onglet-page-actif' : ''}`}>
             <o.icon size={14} /> {o.label}
           </button>
         ))}

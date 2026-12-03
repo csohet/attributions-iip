@@ -212,10 +212,10 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
 
   const ONGLETS = [['verre', 'La structure'], ['detail', 'Les activités'], ['evaluation', 'L’évaluation']];
   const onglets = integre ? (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1 border-b border-slate-200">
       {ONGLETS.map(([k, l]) => (
         <button key={k} type="button" onClick={() => { setVue(k); if (k !== 'verre') charger(); }}
-          className="text-second px-2.5 py-1 rounded-full" style={vue === k ? { background: 'var(--c-principal)', color: '#fff' } : { color: 'rgb(var(--gris-500, 91 107 128))' }}>{l.replace(/^(La |Les |L’)/, '')}</button>))}
+          className={`onglet-page ${vue === k ? 'onglet-page-actif' : ''}`}>{l.replace(/^(La |Les |L’)/, '')}</button>))}
     </div>) : (
     <div className="flex items-center gap-4 border-b" style={{ borderColor: 'var(--c-filet)' }}>
       {ONGLETS.map(([k, l]) => (
