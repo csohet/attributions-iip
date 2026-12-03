@@ -85,7 +85,7 @@ export default function SemaineTypeTemps({ api, personne, onFermer, onFait }) {
     <Fenetre titre={`Semaine type — ${personne.nom}`} sous={`${hm(total)} sur ${hm(cible)} dues par semaine`} large="grande" onFermer={onFermer}
       pied={<div className="flex items-center gap-2 w-full">
         <span className="text-second flex-1 min-w-0" style={{ color: raison && sim ? 'var(--c-refuse)' : 'rgb(var(--gris-500))' }}>{raison
-          || `Enregistrée, elle s’applique aux ${sim.a_appliquer} semaine(s) de travail à venir restées telles quelles${sim.gardees ? ` ; ${sim.gardees} semaine(s) déjà retouchée(s) gardent leur horaire` : ''}.`}</span>
+          || `${sim.accorde ? `Accordée par dérogation le ${String(sim.accorde.le || '').slice(8, 10)}/${String(sim.accorde.le || '').slice(5, 7)}/${String(sim.accorde.le || '').slice(0, 4)}${sim.accorde.par ? ` (${sim.accorde.par})` : ''}. ` : ''}${sim.a_appliquer ? `Enregistrer l’applique aux ${sim.a_appliquer} semaine(s) de travail à venir qui ne l’ont pas encore` : 'Toutes les semaines de travail à venir l’ont déjà'}${sim.gardees ? ` ; ${sim.gardees} semaine(s) modulée(s) ou retouchée(s) gardent leur horaire` : ''}.`}</span>
         <button type="button" className="bouton" onClick={onFermer}>Fermer</button>
         {sim?.derogeable && <button type="button" className="bouton" disabled={enCours} onClick={deroger}
           title="Accepter cette semaine malgré les écarts, avec un motif ; l’accord individuel, qui les nomme un à un, sort pour signature">Accepter par dérogation</button>}
