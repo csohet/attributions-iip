@@ -11,6 +11,7 @@ import { demander, saisir } from '../lib/dialogue.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import AttributionSalles, { ImpactQ1 } from './AttributionSalles.jsx';
 import SessionJanvier from './SessionJanvier.jsx';
+import StatsSalles from './StatsSalles.jsx';
 
 const api = (url, o = {}) => fetch(`/api/simulateur-salles${url}`, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j; });
@@ -165,11 +166,12 @@ export default function SallesCampus() {
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
             <h2 className="titre-carte">{ouverte.nom}</h2>
             <div className="flex gap-4" role="tablist" aria-label="Simuler ou attribuer">
-              {[['simuler', 'Le simulateur'], ['impact', 'Ce que cela aurait changé'], ['attribuer', 'Attribuer les locaux'], ...(ouverte.donnees?.examens ? [['janvier', 'La session de janvier']] : [])].map(([v, l]) => (
+              {[['simuler', 'Le simulateur'], ['impact', 'Ce que cela aurait changé'], ['attribuer', 'Attribuer les locaux'], ...(ouverte.donnees?.examens ? [['janvier', 'La session de janvier']] : []), ['stats', 'Les statistiques']].map(([v, l]) => (
                 <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={vue === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
             </div>
           </div>
-          {vue === 'janvier' && ouverte.donnees?.examens ? <SessionJanvier key={ouverte.id} donnees={ouverte.donnees} simulationId={ouverte.id} />
+          {vue === 'stats' ? <StatsSalles key={ouverte.id} donnees={ouverte.donnees} />
+            : vue === 'janvier' && ouverte.donnees?.examens ? <SessionJanvier key={ouverte.id} donnees={ouverte.donnees} simulationId={ouverte.id} />
             : vue === 'simuler' ? <SimulateurSalles key={ouverte.id} donnees={ouverte.donnees} /> : vue === 'impact' ? <ImpactQ1 key={ouverte.id} donnees={ouverte.donnees} /> : <AttributionSalles key={ouverte.id} simulation={ouverte} />}
         </div>)}
     </div>

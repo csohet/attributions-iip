@@ -611,6 +611,14 @@ pas le rang de la ligne ; un à cinq locaux de la feuille des places, avec leur 
 seul ; routes `GET /:id/examens/retouches`, `PUT /:id/examens/retouche` (vide = rendre à Lucie), `POST /:id/examens/valider` (gerer), `/rouvrir`
 (direction, motif). `proposerSessionJanvier` pose les retouches d'abord, place le reste autour ; `donneesServies` les sert (lien de la HELB compris, sans
 journal). Validée = gelée (409). Pour retoucher, il faut un compte de Lucie qui passe `gerer` : le lien de la HELB ne fait que lire et commenter.
+**Imprimer au choix, et l'utilisation des locaux** (3.5.942, Charles : « que l'impression se gère dans Éditions ; choisir juste le visuel, ou
+les listes, le jour, les jours ; des statistiques d'utilisation de locaux, par qui, pour quoi » ; tranché : Éditions → Organisation ; couverture,
+journée, liste, liste par local ; Q1, janvier, Q2 projeté ; par établissement, section et bloc, nature, local). `documentSalles(D, P, { parties,
+jours })` (`lib/sessionJanvierPdf.js`, `pageLocal`, `pagesStats`) ; `lib/statsSalles.js` (`statsSalles(D, periode)` : établissement lu du nom de la
+formation — `etablissementDe`, un nom de groupe seul = « non identifié » —, occupation en semaine 5 × 5 blocs de 2 h, janvier : réunion des plages
+8 h → 21 h) ; `components/ImpressionSalles.jsx` (question « Les salles du campus » de `RapportsEnZones` organisation, `passe('admin', 'editeur')`,
+`perimetre.salles.simulation`), `components/StatsSalles.jsx` (onglet « Les statistiques », Lucie et lien de la HELB). Le bouton « PDF à présenter »
+de la session de janvier ouvre Éditions.
 
 ## 2. Les règles de travail qui priment
 
