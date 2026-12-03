@@ -1029,11 +1029,13 @@ pub.get('/api/portail/choix-examens', connecte, exige('resultats'), (req, res) =
 pub.post('/api/portail/choix-examen', connecte, exige('resultats'), (req, res) => {
   const cle = String(req.body?.cle || '').slice(0, 80);
   const choix = (Array.isArray(req.body?.choix) ? req.body.choix : []).map(String).filter(c => /^\d{4}-\d{2}-\d{2}\|(am|pm)$/.test(c)).slice(0, 3);
-  if (!cle || !choix.length) return res.status(400).json({ error: 'Choisissez au moins un moment.' });
+  // Les partenaires d'un examen par groupes (3.5.940) : des identifiants d'étudiants, jugés par Lucie (camarades de l'examen).
+  const partenaires = (Array.isArray(req.body?.partenaires) ? req.body.partenaires : []).map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 19);
+  if (!cle || (!choix.length && !partenaires.length)) return res.status(400).json({ error: 'Choisissez au moins un moment ou un camarade.' });
   if (db.prepare(`SELECT COUNT(*) n FROM ec_geste WHERE etudiant_id = ? AND cree_le > datetime('now', '-1 hour')`).get(req.etudiant.id).n >= 20) {
     return res.status(429).json({ error: 'Trop de demandes en une heure. Réessayez plus tard.' });
   }
-  db.prepare('INSERT INTO ec_geste (etudiant_id, cle, choix) VALUES (?,?,?)').run(req.etudiant.id, cle, JSON.stringify(choix));
+  db.prepare('INSERT INTO ec_geste (etudiant_id, cle, choix) VALUES (?,?,?)').run(req.etudiant.id, cle, JSON.stringify({ moments: choix, partenaires }));
   res.json({ ok: true });
 });
 

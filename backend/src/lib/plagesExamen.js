@@ -45,7 +45,10 @@ export function normaliser(r = {}) {
   const jurys = (Array.isArray(r.jurys) && r.jurys.length ? r.jurys : [{}]).slice(0, 8)
     .map(j => ({ local: String(j?.local || '').trim().slice(0, 80), places: borne(j?.places, 0, 999, 0) }));
   return {
-    forme: r.forme === 'vagues' ? 'vagues' : 'oral',
+    forme: ['vagues', 'groupes'].includes(r.forme) ? r.forme : 'oral',
+    // PAR GROUPES (3.5.940, mises en situation) : chaque plage reçoit un petit groupe ; les étudiants peuvent se choisir des partenaires.
+    taille: borne(r.taille, 2, 20, 4),
+    partenaires: r.forme === 'groupes' && !!r.partenaires,
     partie: String(r.partie || '').trim().slice(0, 60),
     jours,
     duree: borne(r.duree, 5, 600, r.forme === 'vagues' ? 120 : 20),
@@ -67,7 +70,7 @@ export function creneaux(r) {
   for (const j of r.jours) {
     const debut = min(j.de), fin = min(j.a);
     const md = r.midi ? min(r.midi.de) : null, ma = r.midi ? min(r.midi.a) : null;
-    const pistes = r.forme === 'oral' ? r.jurys.map((x, k) => [k]) : [r.jurys.map((x, k) => k)];
+    const pistes = r.forme !== 'vagues' ? r.jurys.map((x, k) => [k]) : [r.jurys.map((x, k) => k)];
     for (const ks of pistes) {
       let t = debut, n = 0, midiPose = false;
       while (t + r.duree <= fin) {
@@ -79,7 +82,7 @@ export function creneaux(r) {
         for (const k of ks) {
           const cle = `${j.date}|${hhmm(t)}|${k}`;
           plages.push({ cle, date: j.date, de: hhmm(t), a: hhmm(t + r.duree), jury: k, local: r.jurys[k].local || '',
-            places: r.forme === 'vagues' ? r.jurys[k].places : 1, bloquee: r.bloquees.includes(cle) });
+            places: r.forme === 'vagues' ? r.jurys[k].places : r.forme === 'groupes' ? r.taille : 1, bloquee: r.bloquees.includes(cle) });
         }
         n += 1; t += r.duree + r.battement;
         if (r.pause.tous > 0 && r.pause.duree > 0 && n % r.pause.tous === 0 && t + r.pause.duree + r.duree <= fin) {
@@ -110,7 +113,7 @@ export function moments(plages, forme) {
     const cle = `${p.date}|${demi(p.de) === 'matin' ? 'am' : 'pm'}`;
     if (!m.has(cle)) m.set(cle, { cle, date: p.date, demi: demi(p.de), places: 0, de: p.de, a: p.a });
     const x = m.get(cle);
-    x.places += forme === 'vagues' ? Math.max(0, p.places) : 1;
+    x.places += forme === 'vagues' || forme === 'groupes' ? Math.max(0, p.places) : 1;
     if (p.de < x.de) x.de = p.de; if (p.a > x.a) x.a = p.a;
   }
   return [...m.values()].sort((a, b) => a.cle.localeCompare(b.cle));
@@ -128,8 +131,12 @@ export function calculer(reglages, etudiants, groupeDe = new Map(), choix = new 
   const libres = plages.filter(p => !p.bloquee);
   for (const p of plages) p.etudiants = [];
   const cap = p => (r.forme === 'vagues' ? Math.max(0, p.places) : 1);
-  let i = 0, satisfaction = null;
-  if (r.ordre === 'choix') {
+  let i = 0, satisfaction = null, trop_grands = 0;
+  const momentsDe = id => choix.get(id)?.moments || [];
+  if (r.forme === 'groupes') {
+    const g = calculerGroupes(r, etudiants, ordre, libres, choix);
+    satisfaction = g.satisfaction; trop_grands = g.trop_grands; ordre = g.restes;
+  } else if (r.ordre === 'choix') {
     /* LES PRÉFÉRENCES (3.5.939) : tour 1, les premiers choix ; un moment trop demandé se départage au tirage (la graine) ; les
        perdants passent à leur deuxième choix, puis au troisième ; enfin ceux qui n'ont pas choisi, ou rien obtenu, de A à Z dans
        les places qui restent. Dans un moment, les plages se remplissent de A à Z. */
@@ -139,7 +146,7 @@ export function calculer(reglages, etudiants, groupeDe = new Map(), choix = new 
     for (let rang = 0; rang < 3; rang++) {
       for (const e of tirage) {
         if (place.has(e.id)) continue;
-        const k = (choix.get(e.id) || [])[rang];
+        const k = momentsDe(e.id)[rang];
         if (k && (reste.get(k) || 0) > 0) { place.set(e.id, k); reste.set(k, reste.get(k) - 1); satisfaction[rang + 1] += 1; }
       }
     }
@@ -148,7 +155,7 @@ export function calculer(reglages, etudiants, groupeDe = new Map(), choix = new 
       const k = ms.find(x => reste.get(x.cle) > 0)?.cle;
       if (!k) continue;
       place.set(e.id, k); reste.set(k, reste.get(k) - 1);
-      if ((choix.get(e.id) || []).length) satisfaction.autre += 1; else satisfaction.sans_choix += 1;
+      if (momentsDe(e.id).length) satisfaction.autre += 1; else satisfaction.sans_choix += 1;
     }
     const files = new Map(ms.map(x => [x.cle, [...etudiants].filter(e => place.get(e.id) === x.cle).sort(parNom)]));
     for (const p of libres) {
@@ -170,13 +177,72 @@ export function calculer(reglages, etudiants, groupeDe = new Map(), choix = new 
     pa.etudiants = pa.etudiants.map(x => (x === a ? b : x)); pb.etudiants = pb.etudiants.map(x => (x === b ? a : x));
     ou.set(a, plages.indexOf(pb)); ou.set(b, plages.indexOf(pa));
   }
-  const places = libres.reduce((s, p) => s + (r.forme === 'vagues' ? Math.max(0, p.places) : 1), 0);
-  const non_places = (r.ordre === 'choix' ? ordre : ordre.slice(i)).map(e => e.id);
+  const places = libres.reduce((s, p) => s + (r.forme === 'vagues' || r.forme === 'groupes' ? Math.max(0, p.places) : 1), 0);
+  const non_places = (r.ordre === 'choix' || r.forme === 'groupes' ? ordre : ordre.slice(i)).map(e => e.id);
   const derniere = [...plages].reverse().find(p => p.etudiants.length);
   return { reglages: r, plages, pauses, places, besoin: etudiants.length, non_places,
     fin: derniere ? { date: derniere.date, a: derniere.a } : null,
-    manque_local: r.forme === 'vagues' && r.jurys.some(j => !j.places), satisfaction,
+    manque_local: r.forme === 'vagues' && r.jurys.some(j => !j.places), satisfaction, trop_grands,
     moments: moments(plages, r.forme).map(x => ({ ...x, libelle: libelleMoment(x) })) };
+}
+
+/* LES GROUPES (3.5.940, Charles : « des examens par groupes, mises en situation » ; tranché : N étudiants passent ensemble dans une
+   plage ; Lucie forme les groupes selon l'ordre, le professeur échange à la main, les étudiants peuvent se choisir ; un reste se
+   répartit — 42 par 4 donne 8 groupes de 4 et 2 de 5, jamais un groupe de 2). Des partenaires qui se sont choisis MUTUELLEMENT forment
+   une équipe qui ne se sépare pas (au-delà de la taille + 1, elle se coupe). Pur. */
+function calculerGroupes(r, etudiants, ordre, libres, choix) {
+  const t = r.taille, ids = new Set(etudiants.map(e => e.id)), rang = new Map(ordre.map((e, k) => [e.id, k]));
+  const parent = new Map(etudiants.map(e => [e.id, e.id]));
+  const racine = x => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+  const veut = id => (choix.get(id)?.partenaires || []).filter(x => ids.has(x) && x !== id);
+  if (r.partenaires) for (const e of etudiants) for (const b of veut(e.id)) if (veut(b).includes(e.id)) parent.set(racine(e.id), racine(b));
+  const comp = new Map();
+  for (const e of ordre) { const k = racine(e.id); if (!comp.has(k)) comp.set(k, []); comp.get(k).push(e.id); }
+  let unites = [];
+  for (const l of comp.values()) { if (l.length <= t + 1) unites.push(l); else for (let k = 0; k < l.length; k += t) unites.push(l.slice(k, k + t)); }
+  unites.sort((a, b) => rang.get(a[0]) - rang.get(b[0]));
+  // Les zones : un moment par préférence (ordre « choix »), sinon toutes les plages ensemble.
+  const momentDe = p => `${p.date}|${demi(p.de) === 'matin' ? 'am' : 'pm'}`;
+  const zones = new Map();
+  let satisfaction = null;
+  const restes = [];
+  if (r.ordre === 'choix') {
+    for (const p of libres) { const k = momentDe(p); if (!zones.has(k)) zones.set(k, { slots: [], unites: [] }); zones.get(k).slots.push(p); }
+    const reste = new Map([...zones].map(([k, z]) => [k, z.slots.length * t]));
+    const souhaits = u => choix.get(u.find(id => (choix.get(id)?.moments || []).length))?.moments || [];
+    const tirage = melange(unites, r.graine), fait = new Set();
+    satisfaction = { 1: 0, 2: 0, 3: 0, sans_choix: 0, autre: 0 };
+    for (let n = 0; n < 3; n++) for (const u of tirage) {
+      if (fait.has(u)) continue;
+      const k = souhaits(u)[n];
+      if (k && (reste.get(k) || 0) >= u.length) { zones.get(k).unites.push(u); reste.set(k, reste.get(k) - u.length); fait.add(u); satisfaction[n + 1] += u.length; }
+    }
+    for (const u of unites) {
+      if (fait.has(u)) continue;
+      const k = [...zones.keys()].sort().find(x => reste.get(x) >= u.length) || [...zones.keys()].sort((a, b) => reste.get(b) - reste.get(a))[0];
+      if (!k) { restes.push(...u); continue; }
+      zones.get(k).unites.push(u); reste.set(k, reste.get(k) - u.length); fait.add(u);
+      if (souhaits(u).length) satisfaction.autre += u.length; else satisfaction.sans_choix += u.length;
+    }
+  } else zones.set('tout', { slots: libres, unites });
+  let trop = 0;
+  for (const z of zones.values()) {
+    const n = z.unites.reduce((s, u) => s + u.length, 0);
+    if (!n) continue;
+    if (!z.slots.length) { for (const u of z.unites) restes.push(...u); continue; }
+    let G = Math.floor(n / t); if (n % t > G) G = Math.ceil(n / t);
+    G = Math.max(1, Math.min(G, z.slots.length));
+    const base = Math.floor(n / G), extra = n % G;
+    const grp = Array.from({ length: G }, (_, k) => ({ cap: base + (k < extra ? 1 : 0), ids: [] }));
+    // Les plus grandes équipes d'abord, chacune dans le groupe qui a le plus de place.
+    for (const u of [...z.unites].sort((a, b) => b.length - a.length || rang.get(a[0]) - rang.get(b[0]))) {
+      const cible = grp.find(x => x.cap - x.ids.length >= u.length) || [...grp].sort((a, b) => (b.cap - b.ids.length) - (a.cap - a.ids.length))[0];
+      cible.ids.push(...u);
+    }
+    grp.sort((a, b) => Math.min(...a.ids.map(x => rang.get(x))) - Math.min(...b.ids.map(x => rang.get(x))));
+    grp.forEach((x, k) => { if (!x.ids.length) return; z.slots[k].etudiants = x.ids.sort((a, b) => rang.get(a) - rang.get(b)); trop = Math.max(trop, x.ids.length > t + 1 ? x.ids.length : 0); });
+  }
+  return { satisfaction, trop_grands: trop, restes: ordre.filter(e => restes.includes(e.id)) };
 }
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -232,12 +298,13 @@ export async function fixer(annee, session, ue, cours, reglages, par) {
   const r = x.reglages;
   if (!r.jours.length) return { erreur: 'Ajoutez au moins un jour, avec ses heures.' };
   if (x.non_places.length) return { erreur: `${x.non_places.length} étudiant(s) sans plage : ajoutez un jour, allongez les heures ou un jury.` };
+  if (x.trop_grands) return { erreur: `Des groupes de ${x.trop_grands} étudiants : ajoutez des plages (un jour, des heures, un jury).` };
   if (r.forme === 'vagues' && x.manque_local) return { erreur: 'Un écrit par vagues demande les places de chaque local.' };
   // Un passage par jour et par jury (oral), par vague et par local (écrit).
   const groupes = new Map();
   for (const p of x.plages) {
     if (!p.etudiants.length) continue;
-    const k = r.forme === 'oral' ? `${p.date}|${p.jury}` : `${p.date}|${p.de}|${p.jury}`;
+    const k = r.forme !== 'vagues' ? `${p.date}|${p.jury}` : `${p.date}|${p.de}|${p.jury}`;
     if (!groupes.has(k)) groupes.set(k, []);
     groupes.get(k).push(p);
   }
@@ -263,9 +330,12 @@ export function choixDe(annee, session, ue, cours) {
   migrerPlages();
   const m = new Map();
   for (const c of db.prepare('SELECT etudiant_id, choix FROM epreuve_choix WHERE annee_scolaire = ? AND session = ? AND ue_num = ? AND cours_code = ?')
-    .all(annee, Number(session) === 2 ? 2 : 1, Number(ue), String(cours || ''))) { try { m.set(c.etudiant_id, JSON.parse(c.choix)); } catch { /* */ } }
+    .all(annee, Number(session) === 2 ? 2 : 1, Number(ue), String(cours || ''))) { try { m.set(c.etudiant_id, lireChoix(c.choix)); } catch { /* */ } }
   return m;
 }
+// Un choix : { moments: [clés], partenaires: [ids] } (un tableau seul = des moments, la forme de 3.5.939).
+const lireChoix = v => { const x = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(x) ? { moments: x, partenaires: [] } : { moments: x?.moments || [], partenaires: x?.partenaires || [] }; };
+const ouvertAuxEtudiants = r => r.ordre === 'choix' || r.partenaires;
 const aujourdHui = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
 const intituleEpreuve = (annee, ue, cours) => (cours
   ? `${cours} ${db.prepare('SELECT cours_nom FROM cours WHERE cours_code = ? AND annee_scolaire = ? LIMIT 1').get(cours, annee)?.cours_nom || ''}`
@@ -273,8 +343,9 @@ const intituleEpreuve = (annee, ue, cours) => (cours
 
 /** Ouvrir aux étudiants : les réglages gardés, la liste des étudiants figée, un message à chacun. */
 export async function ouvrirChoix(annee, session, ue, cours, reglages, user, par) {
-  const x = await calculerEpreuve(annee, session, ue, cours, { ...reglages, ordre: 'choix' });
+  const x = await calculerEpreuve(annee, session, ue, cours, reglages);
   const r = x.reglages;
+  if (!ouvertAuxEtudiants(r)) return { erreur: 'Choisissez l’ordre « L’étudiant choisit », ou laissez les étudiants former leurs groupes.' };
   if (!r.jours.length) return { erreur: 'Ajoutez au moins un jour, avec ses heures.' };
   if (!r.choix_jusqu_au || r.choix_jusqu_au < aujourdHui()) return { erreur: 'Indiquez une date limite des choix, aujourd’hui ou plus tard.' };
   if (r.choix_jusqu_au >= r.jours[0].date) return { erreur: 'La date limite des choix doit précéder le premier jour d’examen.' };
@@ -285,9 +356,12 @@ export async function ouvrirChoix(annee, session, ue, cours, reglages, user, par
     WHERE annee_scolaire = ? AND session = ? AND ue_num = ? AND cours_code = ?`)
     .run(par || null, JSON.stringify(x.etudiants.map(e => e.id)), annee, Number(session) === 2 ? 2 : 1, Number(ue), String(cours || ''));
   const fr = d => d.split('-').reverse().join('/');
-  const corps = [`L’examen ${intituleEpreuve(annee, ue, cours)}${r.partie ? ` (${r.partie})` : ''} se passe ${r.forme === 'oral' ? 'à l’oral, un étudiant à la fois' : 'par vagues'}, sur plusieurs moments.`,
-    `Classez jusqu’à trois moments qui vous conviennent, avant le ${fr(r.choix_jusqu_au)} : Mes démarches → Mes examens.`,
-    'Lucie répartit ensuite les étudiants selon leurs préférences ; quand un moment est trop demandé, un tirage au sort départage. Votre heure de passage paraîtra dans « Mes prochains examens ».'].join('\n\n');
+  const comment = r.forme === 'oral' ? 'à l’oral, un étudiant à la fois' : r.forme === 'groupes' ? `par groupes de ${r.taille}` : 'par vagues';
+  const corps = [`L’examen ${intituleEpreuve(annee, ue, cours)}${r.partie ? ` (${r.partie})` : ''} se passe ${comment}, sur plusieurs moments.`,
+    [r.ordre === 'choix' ? 'classez jusqu’à trois moments qui vous conviennent' : null, r.partenaires ? `choisissez jusqu’à ${r.taille - 1} camarade(s) avec qui passer` : null]
+      .filter(Boolean).join(' et ').replace(/^./, c => c.toUpperCase()) + `, avant le ${fr(r.choix_jusqu_au)} : Mes démarches → Mes examens.`,
+    [r.ordre === 'choix' ? 'Lucie répartit ensuite les étudiants selon leurs préférences ; quand un moment est trop demandé, un tirage au sort départage.' : null,
+      r.partenaires ? 'Un groupe se forme quand vos camarades vous choisissent aussi.' : null, 'Votre heure de passage paraîtra dans « Mes prochains examens ».'].filter(Boolean).join(' ')].join('\n\n');
   let prevenus = 0;
   try {
     const { envoyer } = await import('./messagesEtudiants.js');
@@ -307,13 +381,17 @@ export function choixPourEtudiant(etudId) {
     let inv = []; try { inv = JSON.parse(l.choix_etudiants || '[]'); } catch { inv = []; }
     if (!inv.includes(Number(etudId))) continue;
     let r; try { r = normaliser(JSON.parse(l.reglages)); } catch { continue; }
-    if (r.ordre !== 'choix' || !r.choix_jusqu_au || r.choix_jusqu_au < auj) continue;
+    if (!ouvertAuxEtudiants(r) || !r.choix_jusqu_au || r.choix_jusqu_au < auj) continue;
     const mien = db.prepare('SELECT choix FROM epreuve_choix WHERE annee_scolaire = ? AND session = ? AND ue_num = ? AND cours_code = ? AND etudiant_id = ?')
       .get(l.annee_scolaire, l.session, l.ue_num, l.cours_code, Number(etudId));
     out.push({ cle: `${l.annee_scolaire}|${l.session}|${l.ue_num}|${l.cours_code}`, session: l.session, ue_num: l.ue_num, cours_code: l.cours_code,
       intitule: intituleEpreuve(l.annee_scolaire, l.ue_num, l.cours_code), partie: r.partie || null, forme: r.forme, jusqu_au: r.choix_jusqu_au,
-      moments: moments(creneaux(r).plages, r.forme).map(x => ({ cle: x.cle, libelle: libelleMoment(x) })),
-      mes_choix: mien ? JSON.parse(mien.choix) : [] });
+      moments: r.ordre === 'choix' ? moments(creneaux(r).plages, r.forme).map(x => ({ cle: x.cle, libelle: libelleMoment(x) })) : [],
+      taille: r.forme === 'groupes' ? r.taille : null,
+      // Les camarades de l'examen, pour choisir ses partenaires (NOM Prénom seulement).
+      camarades: r.partenaires ? db.prepare(`SELECT id, nom, prenom FROM etudiant WHERE id IN (${inv.map(() => '?').join(',')}) AND id <> ? ORDER BY nom COLLATE NOCASE, prenom COLLATE NOCASE`)
+        .all(...inv, Number(etudId)).map(e => ({ id: e.id, nom: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim() })) : [],
+      mes_choix: mien ? lireChoix(mien.choix).moments : [], mes_partenaires: mien ? lireChoix(mien.choix).partenaires : [] });
   }
   return out;
 }
@@ -322,12 +400,14 @@ export function choixPourEtudiant(etudId) {
 export function recevoirChoix(etudId, cle, choix, par) {
   const offre = choixPourEtudiant(etudId).find(x => x.cle === String(cle));
   if (!offre) return { erreur: 'Ce choix n’est plus ouvert (date limite passée, ou plages déjà fixées).' };
-  const connus = new Set(offre.moments.map(m => m.cle));
-  const l = [...new Set((Array.isArray(choix) ? choix : []).map(String))].filter(c => connus.has(c)).slice(0, 3);
-  if (!l.length) return { erreur: 'Choisissez au moins un moment.' };
+  const c = lireChoix(choix);
+  const connus = new Set(offre.moments.map(m => m.cle)), cam = new Set(offre.camarades.map(m => m.id));
+  const l = [...new Set(c.moments.map(String))].filter(x => connus.has(x)).slice(0, 3);
+  const pa = [...new Set(c.partenaires.map(Number))].filter(x => cam.has(x)).slice(0, Math.max(0, (offre.taille || 1) - 1));
+  if (!l.length && !pa.length) return { erreur: offre.moments.length ? 'Choisissez au moins un moment.' : 'Choisissez au moins un camarade.' };
   const [annee, session, ue, cours] = String(cle).split('|');
   db.prepare(`INSERT INTO epreuve_choix (annee_scolaire, session, ue_num, cours_code, etudiant_id, choix, maj_par, maj_le) VALUES (?,?,?,?,?,?,?, datetime('now'))
     ON CONFLICT(annee_scolaire, session, ue_num, cours_code, etudiant_id) DO UPDATE SET choix = excluded.choix, maj_par = excluded.maj_par, maj_le = excluded.maj_le`)
-    .run(annee, Number(session), Number(ue), cours || '', Number(etudId), JSON.stringify(l), par || null);
-  return { ok: true, resultat: `Choix enregistré : ${l.map(c => offre.moments.find(m => m.cle === c)?.libelle).join(' ; ')}.` };
+    .run(annee, Number(session), Number(ue), cours || '', Number(etudId), JSON.stringify({ moments: l, partenaires: pa }), par || null);
+  return { ok: true, resultat: `Choix enregistré${l.length ? ` : ${l.map(x => offre.moments.find(m => m.cle === x)?.libelle).join(' ; ')}` : ''}${pa.length ? `${l.length ? ' ; avec' : ' : avec'} ${pa.map(x => offre.camarades.find(m => m.id === x)?.nom).join(', ')}` : ''}.` };
 }

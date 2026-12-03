@@ -956,40 +956,57 @@ function MesExamensChoix({ onErreur }) {
   useEffect(() => { lire(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!d) return <ChargementLucie />;
   const l = d.examens || [];
-  const choixDe = x => brouillon[x.cle] || x.mes_choix || [];
-  const poser = (x, rang, v) => {
-    const c = [...choixDe(x)]; c[rang] = v;
-    setBrouillon(b => ({ ...b, [x.cle]: c.filter((y, i) => y && c.indexOf(y) === i) }));
+  // Le brouillon d'un examen : { moments, partenaires } ; sans brouillon, ce qui est enregistré.
+  const etat = x => brouillon[x.cle] || { moments: x.mes_choix || [], partenaires: x.mes_partenaires || [] };
+  const poser = (x, champ, rang, v) => {
+    const e = etat(x), c = [...e[champ]]; c[rang] = champ === 'partenaires' ? Number(v) || null : v;
+    setBrouillon(b => ({ ...b, [x.cle]: { ...e, [champ]: c.filter((y, k) => y && c.indexOf(y) === k) } }));
   };
   const envoyer = async x => {
     setEncours(x.cle);
-    try { await appel('POST', '/choix-examen', { cle: x.cle, choix: choixDe(x) }); setTimeout(lire, 4000); setTimeout(() => { lire(); setEncours(null); setBrouillon(b => ({ ...b, [x.cle]: undefined })); }, 9000); }
-    catch (e) { onErreur(e); setEncours(null); }
+    const e = etat(x);
+    try { await appel('POST', '/choix-examen', { cle: x.cle, choix: e.moments, partenaires: e.partenaires }); setTimeout(lire, 4000); setTimeout(() => { lire(); setEncours(null); setBrouillon(b => ({ ...b, [x.cle]: undefined })); }, 9000); }
+    catch (err) { onErreur(err); setEncours(null); }
   };
   return (
     <div className="space-y-4">
       {d.dernier?.erreur && <Encadre etat="corriger" titre="Votre dernier choix n’a pas abouti">{d.dernier.erreur}</Encadre>}
       {d.dernier?.resultat && !d.dernier?.erreur && <Encadre etat="reussi">{d.dernier.resultat}</Encadre>}
-      {!l.length && <p className="text-sm text-slate-500">Aucun examen ne vous demande de choisir un moment pour l’instant.</p>}
+      {!l.length && <p className="text-sm text-slate-500">Aucun examen ne vous demande de choix pour l’instant.</p>}
       {l.map(x => {
-        const c = choixDe(x), modifie = !!brouillon[x.cle];
+        const e = etat(x), modifie = !!brouillon[x.cle], deja = (x.mes_choix?.length || 0) + (x.mes_partenaires?.length || 0) > 0;
+        const forme = x.forme === 'oral' ? 'oral' : x.forme === 'groupes' ? `par groupes de ${x.taille}` : 'écrit par vagues';
         return (
           <section key={x.cle} className="carte overflow-hidden">
-            <EnteteCarte titre={x.intitule} sous={`${x.session === 2 ? 'Seconde' : 'Première'} session · ${x.forme === 'oral' ? 'oral' : 'écrit par vagues'}${x.partie ? ` · ${x.partie}` : ''} · choix jusqu’au ${jourFr(x.jusqu_au)}`} />
+            <EnteteCarte titre={x.intitule} sous={`${x.session === 2 ? 'Seconde' : 'Première'} session · ${forme}${x.partie ? ` · ${x.partie}` : ''} · choix jusqu’au ${jourFr(x.jusqu_au)}`} />
             <div className="p-3 space-y-2 text-sm">
-              <p className="m-0 text-slate-600">Classez jusqu’à trois moments qui vous conviennent. Lucie répartit ensuite les étudiants ; quand un moment est trop demandé, un tirage au sort départage. Votre heure paraîtra dans « Mes prochains examens ».</p>
-              {[0, 1, 2].map(rang => (
-                <label key={rang} className="flex items-center gap-2">
-                  <span className="w-24 shrink-0 text-slate-500">{rang === 0 ? '1er choix' : `${rang + 1}e choix`}</span>
-                  <select className="controle flex-1 min-w-0" value={c[rang] || ''} disabled={rang > 0 && !c[rang - 1]} onChange={e => poser(x, rang, e.target.value)}>
-                    <option value="">{rang === 0 ? '— choisir —' : '— aucun —'}</option>
-                    {x.moments.filter(m => m.cle === c[rang] || !c.includes(m.cle)).map(m => <option key={m.cle} value={m.cle}>{m.libelle}</option>)}
-                  </select>
-                </label>))}
+              {x.moments.length > 0 && <>
+                <p className="m-0 text-slate-600">Classez jusqu’à trois moments qui vous conviennent. Lucie répartit ensuite les étudiants ; quand un moment est trop demandé, un tirage au sort départage.</p>
+                {[0, 1, 2].map(rang => (
+                  <label key={rang} className="flex items-center gap-2">
+                    <span className="w-24 shrink-0 text-slate-500">{rang === 0 ? '1er choix' : `${rang + 1}e choix`}</span>
+                    <select className="controle flex-1 min-w-0" value={e.moments[rang] || ''} disabled={rang > 0 && !e.moments[rang - 1]} onChange={ev => poser(x, 'moments', rang, ev.target.value)}>
+                      <option value="">{rang === 0 ? '— choisir —' : '— aucun —'}</option>
+                      {x.moments.filter(m => m.cle === e.moments[rang] || !e.moments.includes(m.cle)).map(m => <option key={m.cle} value={m.cle}>{m.libelle}</option>)}
+                    </select>
+                  </label>))}
+              </>}
+              {x.camarades?.length > 0 && <>
+                <p className="m-0 text-slate-600">Avec qui voulez-vous passer ? Choisissez jusqu’à {x.taille - 1} camarade(s). Vous passez ensemble si vous vous êtes choisis l’un l’autre ; Lucie complète le groupe.</p>
+                {Array.from({ length: x.taille - 1 }, (_, rang) => (
+                  <label key={rang} className="flex items-center gap-2">
+                    <span className="w-24 shrink-0 text-slate-500">Camarade {rang + 1}</span>
+                    <select className="controle flex-1 min-w-0" value={e.partenaires[rang] || ''} disabled={rang > 0 && !e.partenaires[rang - 1]} onChange={ev => poser(x, 'partenaires', rang, ev.target.value)}>
+                      <option value="">— aucun —</option>
+                      {x.camarades.filter(m => m.id === e.partenaires[rang] || !e.partenaires.includes(m.id)).map(m => <option key={m.id} value={m.id}>{m.nom}</option>)}
+                    </select>
+                  </label>))}
+              </>}
+              <p className="m-0 text-mention text-slate-500">Votre heure paraîtra dans « Mes prochains examens ».</p>
               <div className="flex items-center gap-2">
-                <button type="button" className="bouton bouton-fort" disabled={!c.length || encours === x.cle || (!modifie && x.mes_choix?.length)} onClick={() => envoyer(x)}>
-                  {encours === x.cle ? 'Envoi…' : x.mes_choix?.length ? 'Modifier mes choix' : 'Envoyer mes choix'}</button>
-                {x.mes_choix?.length > 0 && !modifie && <span className="text-mention text-slate-500">Choix enregistrés ; vous pouvez les changer jusqu’au {jourFr(x.jusqu_au)}.</span>}
+                <button type="button" className="bouton bouton-fort" disabled={(!e.moments.length && !e.partenaires.length) || encours === x.cle || (!modifie && deja)} onClick={() => envoyer(x)}>
+                  {encours === x.cle ? 'Envoi…' : deja ? 'Modifier mes choix' : 'Envoyer mes choix'}</button>
+                {deja && !modifie && <span className="text-mention text-slate-500">Choix enregistrés ; vous pouvez les changer jusqu’au {jourFr(x.jusqu_au)}.</span>}
               </div>
             </div>
           </section>);

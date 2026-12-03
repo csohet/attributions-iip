@@ -64,7 +64,8 @@ export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFer
   const maj = champs => { setMessage(null); setR(x => ({ ...x, ...champs })); };
   const majJour = (i, c) => maj({ jours: r.jours.map((j, k) => (k === i ? { ...j, ...c } : j)) });
   const majJury = (i, c) => maj({ jurys: r.jurys.map((j, k) => (k === i ? { ...j, ...c } : j)) });
-  const vagues = r?.forme === 'vagues';
+  const vagues = r?.forme === 'vagues', groupes = r?.forme === 'groupes', liste = vagues || groupes;
+  const ouvrable = r && (r.ordre === 'choix' || (groupes && r.partenaires));
 
   function cliquer(p, id) {
     if (id == null) { maj({ bloquees: p.bloquee ? r.bloquees.filter(c => c !== p.cle) : [...r.bloquees, p.cle] }); return; }
@@ -107,7 +108,7 @@ export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFer
       .map(([k, l]) => [k, l.sort((a, b) => a.de.localeCompare(b.de) || (a.t === 'pause' ? -1 : 1))]) }));
   }, [res]);
 
-  const assez = res && !res.non_places.length;
+  const assez = res && !res.non_places.length && !res.trop_grands;
   return (
     <Fenetre titre={`Plages de l’examen — ${cours.cours_code || `UE ${ue.ue_num}`} ${cours.cours_nom || ''}`.trim()}
       sous={`${session === 2 ? 'Seconde' : 'Première'} session · UE ${ue.ue_num} ${ue.ue_nom || ''} · ${res?.besoin ?? '…'} étudiant(s)`}
@@ -121,8 +122,15 @@ export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFer
       {!r ? (erreur ? <Encadre etat="corriger">{erreur}</Encadre> : <p className="text-sm text-slate-400">Chargement…</p>) : (
         <div className="grid gap-4 lg:grid-cols-[270px_minmax(0,1fr)] text-sm">
           <div className="space-y-3">
-            <Champ label="Forme"><Segments valeur={r.forme} choix={[['oral', 'Oral individuel'], ['vagues', 'Écrit par vagues']]}
-              onChoix={f => maj({ forme: f, duree: f === 'vagues' ? 120 : 20, battement: f === 'vagues' ? 15 : 5, echanges: [], bloquees: [] })} /></Champ>
+            <Champ label="Forme"><Segments valeur={r.forme} choix={[['oral', 'Oral individuel'], ['groupes', 'Par groupes'], ['vagues', 'Écrit par vagues']]}
+              onChoix={f => maj({ forme: f, duree: { vagues: 120, groupes: 40 }[f] || 20, battement: { vagues: 15, groupes: 10 }[f] || 5, echanges: [], bloquees: [] })} /></Champ>
+            {groupes && (
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5">Groupes de <input type="number" min="2" max="20" className="controle !px-1 w-[52px] text-center" value={r.taille || 4}
+                  onChange={e => maj({ taille: Number(e.target.value) })} /> étudiants <span className="text-mention text-slate-400">(un reste se répartit : 42 par 4 = 8 × 4 et 2 × 5)</span></div>
+                <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={!!r.partenaires} onChange={e => maj({ partenaires: e.target.checked })} />
+                  Les étudiants se choisissent des partenaires dans leur espace</label>
+              </div>)}
             <Champ label="Partie (facultatif)"><input className="controle w-full" data-reponses="non" placeholder="oral, écrit…" value={r.partie || ''} onChange={e => maj({ partie: e.target.value })} /></Champ>
             <div>
               <span className="block text-mention text-slate-500">Jours et heures</span>
@@ -177,10 +185,12 @@ export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFer
                 {r.ordre === 'hasard' && <button type="button" className="text-slate-500 hover:text-slate-800" title="Nouveau tirage"
                   onClick={() => maj({ graine: 1 + Math.floor(Math.random() * 2147483000), echanges: [] })}><IconDice5 size={18} /></button>}
               </div></Champ>
-            {r.ordre === 'choix' && (
+            {ouvrable && (
               <div className="space-y-2 border-l-2 border-iip-blue pl-2">
-                <p className="m-0 text-mention text-slate-500">Chaque étudiant classe jusqu’à trois moments (matin ou après-midi d’un jour) dans son espace. À « Fixer », Lucie répartit :
-                  les premiers choix d’abord, un tirage au sort départage un moment trop demandé, puis les deuxièmes et troisièmes choix ; ceux qui n’ont pas choisi passent de A à Z.</p>
+                {r.ordre === 'choix' && <p className="m-0 text-mention text-slate-500">Chaque étudiant classe jusqu’à trois moments (matin ou après-midi d’un jour) dans son espace. À « Fixer », Lucie répartit :
+                  les premiers choix d’abord, un tirage au sort départage un moment trop demandé, puis les deuxièmes et troisièmes choix ; ceux qui n’ont pas choisi passent de A à Z.</p>}
+                {groupes && r.partenaires && <p className="m-0 text-mention text-slate-500">Chaque étudiant choisit jusqu’à {(r.taille || 4) - 1} camarade(s). Deux étudiants qui se sont choisis
+                  l’un l’autre passent dans le même groupe ; Lucie complète les groupes avec les autres.</p>}
                 <Champ label="Date limite des choix"><input type="date" className="controle" value={r.choix_jusqu_au || ''} onChange={e => maj({ choix_jusqu_au: e.target.value })} /></Champ>
                 {plan?.choix_ouvert_le
                   ? <Encadre etat="disponible">Ouvert aux étudiants le {dateSql(plan.choix_ouvert_le)} : {plan.choix_recus ?? 0} choix reçu(s) sur {plan.choix_invites ?? '…'}.</Encadre>
@@ -190,6 +200,7 @@ export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFer
               </div>)}
             {res?.satisfaction && (plan?.choix_recus > 0) && <p className="m-0 text-mention text-slate-600">Avec les choix reçus : {res.satisfaction[1]} au 1er choix, {res.satisfaction[2]} au 2e, {res.satisfaction[3]} au 3e
               {res.satisfaction.autre ? `, ${res.satisfaction.autre} hors de leurs choix` : ''}{res.satisfaction.sans_choix ? `, ${res.satisfaction.sans_choix} sans choix (A-Z)` : ''}.</p>}
+            {res?.trop_grands > 0 && <Encadre etat="surveiller">Pas assez de plages : des groupes de {res.trop_grands} étudiants. Ajoutez un jour, des heures ou un jury.</Encadre>}
             {res && (assez
               ? <Encadre etat="reussi">{res.places} {vagues ? 'places' : 'plages'} pour {res.besoin} étudiant(s){res.fin ? ` · fin le ${frJour(res.fin.date)} à ${res.fin.a}` : ''}.</Encadre>
               : <Encadre etat="surveiller">{res.places} {vagues ? 'places' : 'plages'} pour {res.besoin} étudiant(s) : {res.non_places.length} sans plage. Ajoutez un jour, allongez les heures{vagues ? ', un local' : ' ou un jury'}.</Encadre>)}
@@ -212,9 +223,11 @@ export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFer
                       <p className="m-0 mb-1 text-mention text-slate-500 truncate">{vagues ? 'Local' : 'Jury'} {k + 1}{r.jurys[k]?.local ? ` · ${r.jurys[k].local}` : ''}</p>
                       {l.map((x, n) => (x.t === 'pause'
                         ? <div key={`p${n}`} className="text-mention text-slate-500 border border-dashed border-slate-300 rounded px-1.5 py-0.5 mb-1">{x.de} {x.quoi === 'midi' ? 'midi' : 'pause'} → {x.a}</div>
-                        : vagues
-                          ? <div key={x.cle} className="border border-slate-200 rounded px-1.5 py-1 mb-1">
-                              <div className="text-second font-semibold">{x.de} → {x.a} · {x.etudiants.length}/{x.places}</div>
+                        : liste
+                          ? <div key={x.cle} className={`border rounded px-1.5 py-1 mb-1 ${x.bloquee ? 'border-slate-200 bg-slate-100 text-slate-400' : 'border-slate-200'}`}>
+                              <button type="button" className="text-second font-semibold" title={x.bloquee ? 'Rouvrir cette plage' : 'Bloquer cette plage'}
+                                onClick={() => (x.etudiants.length && !x.bloquee ? null : cliquer(x, null))}>
+                                {x.de} → {x.a} · {x.bloquee ? <IconLock size={12} className="inline" /> : groupes ? `${x.etudiants.length} étudiant(s)` : `${x.etudiants.length}/${x.places}`}</button>
                               <div className="text-mention text-slate-600 leading-snug">{x.etudiants.map(id => (
                                 <button key={id} type="button" onClick={() => cliquer(x, id)}
                                   className={`mr-1 ${choisi === id ? 'bg-iip-blue text-white rounded px-0.5' : 'hover:underline'}`}>{noms.get(id)}</button>))}</div>
