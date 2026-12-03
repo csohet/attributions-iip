@@ -2,19 +2,25 @@
 /**
  * LA PYRAMIDE D'UNE SECTION (3.5.958, Charles, 3 décembre 2026 : « façon pyramide des âges, mais par UE et bloc — qu'on puisse voir
  * le taux de déperdition » ; tranché : les blocs, les UE et les cohortes ; les trois années passées, l'année en cours et la projetée ;
- * Préparer l'année, Gestion → Une section, la présentation et le dossier du COPIL). Données : GET /api/grille/pyramide ; dessin :
- * lib/pyramideSvg.js (le même pour la présentation).
+ * Préparer l'année, Gestion → Une section, la présentation et le dossier du COPIL). Données : GET /api/grille/pyramide.
+ *
+ * À L'ÉCRAN, LES PIÈCES DE GESTION (3.5.961, Charles : « tu DOIS appliquer nos règles de mise en page comme dans Gestion ; tu démultiplies
+ * les types de mise en forme ») : `Partie` (carte et en-tête), des lignes en `text-second` comme « Unité par unité » de la réussite, des
+ * barres en HTML aux couleurs d'état, la légende en carrés `text-mention`, les choix en `.segments`. Le SVG (lib/pyramideSvg.js) ne sert
+ * qu'à ce qui sort de Lucie : la pièce d'Éditions et la diapositive.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
-import { EnteteCarte } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
-import { svgPyramideBlocs, svgPyramideUE, svgCohortes, maxBlocs, maxUE, COULEURS_ECRAN } from '../lib/pyramideSvg.js';
+import { Partie } from './Disques.jsx';
 
 /** L'année qui se prépare : celle qui suit l'année de travail. */
 export const anneeSuivante = a => { const n = Number(String(a || '').slice(0, 4)); return n ? `${n + 1}-${n + 2}` : a; };
 
+const VERT = 'var(--c-reussi)', OCRE = 'var(--c-attente)', ROUGE = 'var(--c-refuse)', GRIS = '#CBD2DC';
 const FACES = [['blocs', 'Les blocs'], ['ues', 'Les UE'], ['cohortes', 'Les cohortes']];
+const ordre = b => { const m = /(\d+)/.exec(b || ''); return (b || '').startsWith('BE') ? 10 + Number(m?.[1] || 0) : Number(m?.[1] || 99); };
+const pc = (a, b) => (b ? `${Math.round((a / b) * 100)} %` : '—');
 const memo = new Map();
 
 export function usePyramide(section, annee, rev = 0) {
@@ -34,67 +40,118 @@ export function usePyramide(section, annee, rev = 0) {
 
 const nomAnnee = A => (A.statut === 'projetee' ? `${A.annee} · projetée` : A.statut === 'en_cours' ? `${A.annee} · en cours` : A.annee);
 
-/** `face` et `anneeChoisie` fixés : sans les boutons (impression, dossier). */
-export default function PyramideSection({ section, annee, face: faceFixe = null, anneeChoisie = null, sansCarte = false, rev = 0 }) {
-  const { P, erreur } = usePyramide(section, annee, rev);
-  const [face, setFace] = useState(faceFixe || 'blocs');
-  const [an, setAn] = useState(anneeChoisie);
-  const A = useMemo(() => P?.annees.find(x => x.annee === (an || P?.actuelle)) || P?.annees[P.annees.length - 2], [P, an]);
-  /* LA TAILLE DU TEXTE NE SUIT PAS LA LARGEUR (3.5.960, Charles : « police beaucoup trop grande ») : le dessin se compose à la largeur
-     réelle de la carte, plafonnée à 1 100 px ; étiré par le viewBox, son texte grossissait avec l'écran. */
-  const boite = useRef(null);
-  const [larg, setLarg] = useState(860);
-  useEffect(() => {
-    const el = boite.current; if (!el) return undefined;
-    const ro = new ResizeObserver(([e]) => setLarg(Math.max(620, Math.min(1100, Math.round(e.contentRect.width)))));
-    ro.observe(el); return () => ro.disconnect();
-  }, []);
-  const dessin = useMemo(() => {
-    if (!P || !A) return null;
-    if (face === 'cohortes') return svgCohortes(P.cohortes, COULEURS_ECRAN, { w: larg });
-    const un = X => (face === 'ues' ? svgPyramideUE(X, COULEURS_ECRAN, { max: maxUE(P), w: larg }) : svgPyramideBlocs(X, COULEURS_ECRAN, { max: maxBlocs(P), w: larg }));
-    // Face fixée (dossier imprimé) : l'année en cours et l'année projetée, l'une sous l'autre.
-    if (faceFixe && !anneeChoisie) {
-      const deux = P.annees.filter(x => x.statut !== 'passee');
-      return { svg: deux.map(X => `<div style="font-weight:700;margin:8px 0 4px">${nomAnnee(X)}</div>${un(X).svg}`).join('') };
-    }
-    return un(A);
-  }, [P, A, face, faceFixe, anneeChoisie, larg]);
-
-  const corps = (
-    <div className="p-4 space-y-3" ref={boite}>
-      {!faceFixe && (
-        <div className="flex flex-nowrap items-center gap-3 overflow-x-auto">
-          <div className="segments flex-none">{FACES.map(([k, l]) => (
-            <button key={k} type="button" onClick={() => setFace(k)} className={face === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>
-          {face !== 'cohortes' && P && (
-            <div className="segments flex-none">{P.annees.map(x => (
-              <button key={x.annee} type="button" onClick={() => setAn(x.annee)}
-                className={(A?.annee === x.annee) ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{nomAnnee(x)}</button>))}</div>)}
-        </div>)}
-      {erreur ? <p className="text-second text-rose-700 m-0">{erreur}</p> : !dessin ? <ChargementLucie texte="Lucie compte les étudiants…" /> : (
-        <div className="min-w-0 overflow-x-auto"><div style={{ minWidth: 620, maxWidth: 1100 }} dangerouslySetInnerHTML={{ __html: dessin.svg }} /></div>)}
-      <p className="text-mention text-slate-500 m-0 flex flex-wrap gap-x-4 gap-y-1">
-        {face === 'cohortes' ? (
-          <span>Les primo-inscrits de chaque année (aucune inscription ni valorisation avant), suivis jusqu’à l’année en cours : arrivés en BA2, en BA3, diplômés (réussite de l’épreuve intégrée).</span>
-        ) : (<>
-          <Pastille c="var(--c-reussi)" t={face === 'blocs' ? 'tout réussi' : 'réussi'} />
-          <Pastille c="var(--c-attente)" t="ajourné (en attente)" />
-          <Pastille c="var(--c-refuse)" t="refusé ou absent" />
-          <Pastille c="#CBD2DC" t="pas encore délibéré" />
-          <span>Même échelle pour toutes les années. L’année projetée (pâle, en pointillés) est une estimation : estimé × taux de réussite.</span>
-          {face === 'blocs' && <span>Un bloc compte les étudiants distincts qui y suivent au moins une UE.</span>}
-        </>)}
-      </p>
-    </div>);
-  if (sansCarte) return corps;
-  return (
-    <section className="carte">
-      <EnteteCarte titre={faceFixe === 'cohortes' ? 'Les cohortes de la section' : 'La pyramide de la section'} sous="Qui réussit, qui reste en route — bloc par bloc, UE par UE, cohorte par cohorte." />
-      {corps}
-    </section>);
+/** Une barre de la pyramide : à gauche (alignée à droite) ce qui n'a pas réussi, à droite les réussis ; `max` = le demi-côté commun. */
+function Barres({ gauche, droite, max, haut = 12, estime = false }) {
+  const w = n => `${max ? (n / max) * 100 : 0}%`;
+  const st = estime ? { opacity: 0.5 } : null;
+  return (<>
+    <div className="flex justify-end" style={{ height: haut }}>
+      {[...gauche].reverse().map(([n, c], i) => n > 0 && <div key={i} style={{ width: w(n), background: c, ...st }} />)}
+    </div>
+    <div className="flex border-l-2" style={{ height: haut, borderColor: 'var(--c-texte, #16263D)' }}>
+      {droite.map(([n, c], i) => n > 0 && <div key={i} style={{ width: w(n), background: c, ...st }} />)}
+    </div>
+  </>);
 }
 
-function Pastille({ c, t }) {
-  return <span className="inline-flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded-sm" style={{ background: c }} />{t}</span>;
+function Legende({ estime }) {
+  return (
+    <div className="flex flex-wrap gap-3 text-mention text-slate-600 pt-1">
+      <span><span className="inline-block w-2.5 h-2.5 mr-1 align-middle" style={{ background: VERT }} />réussi</span>
+      <span><span className="inline-block w-2.5 h-2.5 mr-1 align-middle" style={{ background: OCRE }} />ajourné</span>
+      <span><span className="inline-block w-2.5 h-2.5 mr-1 align-middle" style={{ background: ROUGE }} />refusé ou absent</span>
+      <span><span className="inline-block w-2.5 h-2.5 mr-1 align-middle" style={{ background: GRIS }} />{estime ? 'n’auront pas réussi (estimé)' : 'pas encore délibéré'}</span>
+    </div>);
+}
+
+function FaceBlocs({ A, max }) {
+  const blocs = [...(A.blocs || [])].sort((a, b) => ordre(b.bloc) - ordre(a.bloc));
+  return (
+    <div className="space-y-1">
+      <div className="grid grid-cols-[44px_1fr_1fr_150px] gap-2.5 text-mention text-slate-500"><span /><span className="text-right">n’ont pas réussi</span><span>ont réussi</span><span /></div>
+      {blocs.map(b => (
+        <div key={b.bloc}>
+          <div className="grid grid-cols-[44px_1fr_1fr_150px] items-center gap-x-2.5 text-second">
+            <b>{b.bloc}</b>
+            <Barres max={max} haut={16} estime={b.estime} gauche={[[b.attente, OCRE], [b.echec, ROUGE], [b.sans, GRIS]]} droite={[[b.tout_reussi, VERT]]} />
+            <span className="text-right tabular-nums">{b.etudiants}{b.estime ? ' estimés' : ''} · {pc(b.tout_reussi, b.etudiants)}</span>
+          </div>
+          {b.passage && <div className="text-mention text-slate-500 pl-[54px] pb-1">↑ {b.passage.arrives} des {b.passage.de} du {b.passage.depuis} de l’an dernier y sont ({pc(b.passage.arrives, b.passage.de)}) — déperdition {pc(b.passage.de - b.passage.arrives, b.passage.de)}</div>}
+        </div>))}
+    </div>);
+}
+
+function FaceUE({ A, max }) {
+  const estime = A.statut === 'projetee';
+  const ues = [...(A.ues || [])].sort((a, b) => ordre(b.bloc) - ordre(a.bloc) || a.ue_num - b.ue_num);
+  const r = u => (estime ? u.reussis_attendus : u.reussi);
+  const out = []; let prec = null;
+  for (const u of ues) {
+    if (u.bloc !== prec) { prec = u.bloc; out.push(<div key={`t${u.bloc}`} className="intertitre !mt-2">{u.bloc || 'Sans bloc'}</div>); }
+    out.push(
+      <div key={u.ue_num} className="grid grid-cols-[minmax(0,240px)_1fr_1fr_90px] items-center gap-x-2.5 text-second">
+        <span className="truncate" title={`UE ${u.ue_num} — ${u.nom}`}>UE {u.ue_num} — {u.nom}</span>
+        <Barres max={max} estime={estime} droite={[[r(u), VERT]]}
+          gauche={estime ? [[u.inscrits - r(u), GRIS]] : [[u.ajourne, OCRE], [u.refuse + u.absent, ROUGE], [u.sans, GRIS]]} />
+        <span className="text-right tabular-nums">{u.inscrits} · {pc(r(u), u.inscrits)}</span>
+      </div>);
+  }
+  return <div className="space-y-1.5">{out}</div>;
+}
+
+function FaceCohortes({ cohortes }) {
+  const cs = (cohortes || []).filter(c => c.primo);
+  if (!cs.length) return <p className="text-second text-slate-500 m-0">Aucun primo-inscrit retrouvé sur ces années.</p>;
+  const max = Math.max(...cs.map(c => c.primo));
+  const cellule = (n, de) => (
+    <div className="min-w-0">
+      <div className="rounded" style={{ height: 12, width: `${(n / max) * 100}%`, background: 'var(--c-principal)', opacity: 0.35 + 0.65 * (n / max) }} />
+      <span className="tabular-nums">{n}</span>{de ? <span className="text-slate-500"> · {pc(n, de)}</span> : null}
+    </div>);
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-[88px_repeat(4,minmax(0,1fr))] gap-3 text-mention text-slate-500"><span>Cohorte</span><span>Primo-inscrits</span><span>Arrivés en BA2</span><span>Arrivés en BA3</span><span>Diplômés</span></div>
+      {cs.map(c => { const d = c.suivi[c.suivi.length - 1] || {};
+        return (
+          <div key={c.annee} className="grid grid-cols-[88px_repeat(4,minmax(0,1fr))] items-end gap-3 text-second">
+            <b>{c.annee}</b>{cellule(c.primo)}{cellule(d.ba2 ?? 0, c.primo)}{cellule(d.ba3 ?? 0, c.primo)}{cellule(d.diplomes ?? 0, c.primo)}
+          </div>); })}
+      <p className="text-mention text-slate-500 m-0 pt-1">Les primo-inscrits de chaque année (aucune inscription ni valorisation avant), suivis jusqu’à l’année en cours ; diplômé = réussite de l’épreuve intégrée.</p>
+    </div>);
+}
+
+/** `face` fixée (dossier imprimé) : sans les choix, l'année en cours puis la projetée. */
+export default function PyramideSection({ section, annee, face: faceFixe = null, rev = 0 }) {
+  const { P, erreur } = usePyramide(section, annee, rev);
+  const [face, setFace] = useState(faceFixe || 'blocs');
+  const [an, setAn] = useState(null);
+  const A = useMemo(() => P?.annees.find(x => x.annee === (an || P?.actuelle)), [P, an]);
+  const maxB = useMemo(() => Math.max(1, ...(P?.annees || []).flatMap(x => (x.blocs || []).map(b => Math.max(b.tout_reussi, b.echec + b.attente + b.sans)))), [P]);
+  const maxU = useMemo(() => Math.max(1, ...(P?.annees || []).flatMap(x => (x.ues || []).map(u => {
+    const r = x.statut === 'projetee' ? u.reussis_attendus : u.reussi; return Math.max(r, u.inscrits - r);
+  }))), [P]);
+  const annees = faceFixe ? (P?.annees || []).filter(x => x.statut !== 'passee') : A ? [A] : [];
+  return (
+    <Partie titre={face === 'cohortes' ? 'Les cohortes de la section' : 'La pyramide de la section'}
+      sous={face === 'cohortes' ? 'Ce que deviennent les primo-inscrits' : 'Qui réussit, qui reste en route — même échelle pour toutes les années'}>
+      <div className="px-4 py-3 space-y-3">
+        {!faceFixe && (
+          <div className="flex flex-nowrap items-center gap-3 overflow-x-auto">
+            <div className="segments flex-none">{FACES.map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setFace(k)} className={face === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>
+            {face !== 'cohortes' && P && (
+              <div className="segments flex-none">{P.annees.map(x => (
+                <button key={x.annee} type="button" onClick={() => setAn(x.annee)} className={A?.annee === x.annee ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{nomAnnee(x)}</button>))}</div>)}
+          </div>)}
+        {erreur ? <p className="text-second text-rose-700 m-0">{erreur}</p> : !P ? <ChargementLucie texte="Lucie compte les étudiants…" />
+          : face === 'cohortes' ? <FaceCohortes cohortes={P.cohortes} />
+          : annees.map(X => (
+            <div key={X.annee} className="space-y-1">
+              {faceFixe && <div className="intertitre !mt-1">{nomAnnee(X)}</div>}
+              {face === 'ues' ? <FaceUE A={X} max={maxU} /> : <FaceBlocs A={X} max={maxB} />}
+              <Legende estime={X.statut === 'projetee'} />
+              {face === 'blocs' && <p className="text-mention text-slate-500 m-0">Un bloc compte les étudiants distincts qui y suivent au moins une UE{X.statut === 'projetee' ? ' ; l’année projetée (pâle) est une estimation : estimé × taux de réussite' : ''}.</p>}
+            </div>))}
+      </div>
+    </Partie>);
 }
