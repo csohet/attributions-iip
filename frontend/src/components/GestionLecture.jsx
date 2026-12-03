@@ -11,6 +11,7 @@ import PopulationEcole from './PopulationEcole.jsx';
 import PersonnelEcole from './PersonnelEcole.jsx';
 import StatsDeliberation from './StatsDeliberation.jsx';
 import ReussiteSection from './ReussiteSection.jsx';
+import PyramideSection, { anneeSuivante } from './PyramideSection.jsx';
 import EtudiantsSection from './EtudiantsSection.jsx';
 import { Disque, ComparerA, Partie } from './Disques.jsx';
 import ChargeParBloc from './ChargeParBloc.jsx';
@@ -267,6 +268,8 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
                   {estDirection && <><div className="intertitre">Le budget prévu</div><BudgetSection section={S.section} focus resume /></>}
                 </div>}
                 {etape === 4 && <div className="space-y-4">
+                  {/* LA PYRAMIDE (3.5.958) : blocs, UE et cohortes, de trois ans en arrière à l'année qui se prépare. */}
+                  <PyramideSection section={S.section} annee={anneeSuivante(getAnnee())} />
                   <ReussiteSection section={S.section} annee={d.resultats_annee || annee}
                     refs={{ IIP: { s1: d.iip?.reussite_s1 ?? null, final: d.iip?.reussite_finale ?? null }, ASBL: { s1: d.asbl?.reussite_s1 ?? null, final: d.asbl?.reussite_finale ?? null } }} />
                   <Section S={S} d={d} compta={null} comptaSource={d.compta} lentille="res" refDe={refDe} valDe={valDe} juger={juger} nomRef={nomRef} blocs={blocs} pistes={pistes} seulPistes />

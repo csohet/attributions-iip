@@ -134,20 +134,22 @@ export function projeterEffectifs(section, cible) {
     const echecsProjetes = ca.final ? ca.echecs : Math.round(s.inscrits_actuels * (1 - taux));
     const doubleurs = Math.round(echecsProjetes * (s.doublement ?? 0));
     const pres = prerequis.get(ue) || [];
-    let entrants = null; const detail = [];
+    let entrants = null, moyenneBloc = null; const detail = [];
     if (!pres.length) {
       if (bloc === blocEntree || !bloc) {
         entrants = eff[bloc] ?? (bloc === blocEntree ? nouveaux.propose : null);
         detail.push(entrants == null ? `entrants : nouveaux à poser`
           : eff[bloc] != null ? `entrants : ${entrants} nouveaux (saisis)` : `entrants : ${entrants} nouveaux proposés (moyenne des primo-inscrits)`);
       } else {
-        /* 3.5.957 (Charles : « on n'inscrit pas, ou quasi pas, dans le reste ») : au-delà du premier bloc, une UE sans prérequis reçoit
-           les passages du bloc d'avant comme ses voisines du même bloc qui en ont un — la médiane de leurs entrants. */
+        /* 3.5.958 (Charles : « la 252 n'a pas de précédent : il y a autant d'inscrits en 252 qu'il y a en moyenne d'étudiants sur toutes
+           les UE de BA2 ») : au-delà du premier bloc, une UE sans prérequis reçoit la MOYENNE des estimés des UE du même bloc qui en ont un
+           (doubleurs compris) — ses entrants sont ce qui reste une fois ses propres doubleurs retirés. */
         const voisins = nums.filter(v => v !== ue && (plac[v]?.bloc || '') === bloc && (prerequis.get(v) || []).length)
-          .map(v => estimer(v)?.entrants).filter(n => n != null).sort((x, y) => x - y);
-        entrants = voisins.length ? voisins[Math.floor((voisins.length - 1) / 2)] : null;
-        detail.push(entrants == null ? `entrants : aucune UE du ${bloc} n'a de prérequis pour les estimer`
-          : `entrants : ${entrants}, comme les autres UE du ${bloc} (passages du bloc d'avant, médiane)`);
+          .map(v => estimer(v)?.estimation).filter(n => n != null);
+        moyenneBloc = voisins.length ? Math.round(voisins.reduce((t, n) => t + n, 0) / voisins.length) : null;
+        entrants = moyenneBloc == null ? null : Math.max(0, moyenneBloc - doubleurs);
+        detail.push(moyenneBloc == null ? `entrants : aucune UE du ${bloc} n'a de prérequis pour les estimer`
+          : `inscrits : ${moyenneBloc}, la moyenne des estimés des ${voisins.length} UE du ${bloc} qui ont un prérequis (dont ${Math.min(doubleurs, moyenneBloc)} doubleurs)`);
       }
     } else {
       const sources = pres.map(p => {
@@ -168,7 +170,7 @@ export function projeterEffectifs(section, cible) {
     detail.push(ca.final
       ? `doubleurs : ${ca.echecs} échecs réels en ${actuelle} × ${Math.round((s.doublement ?? 0) * 100)} % qui reviennent = ${doubleurs}`
       : `doubleurs : ${s.inscrits_actuels} × ${Math.round((1 - taux) * 100)} % d’échec × ${Math.round((s.doublement ?? 0) * 100)} % qui reviennent = ${doubleurs}`);
-    const r = { estimation: entrants == null ? null : entrants + doubleurs, entrants, doubleurs, echecs_projetes: echecsProjetes, detail };
+    const r = { estimation: moyenneBloc != null ? moyenneBloc : entrants == null ? null : entrants + doubleurs, entrants, doubleurs, echecs_projetes: echecsProjetes, detail };
     enCours.delete(ue); memo.set(ue, r);
     return r;
   };

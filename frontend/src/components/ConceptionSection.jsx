@@ -7,6 +7,7 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { choisir, demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
+import PyramideSection from './PyramideSection.jsx';
 import FicheConceptionUE, { BadgeAutonomie, autonomieDe, regleAutonomie, recuDossier, bilanUE } from './FicheConceptionUE.jsx';
 import { groupesPour } from '../lib/groupes.js';
 import { versAttributions } from '../pages/GrilleOrganisation.jsx';
@@ -58,6 +59,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   const [erreur, setErreur] = useState(null);
   const [types, setTypes] = useState([]);
   const [eff, setEff] = useState({});
+  const [revPyr, setRevPyr] = useState(0);   // la pyramide se relit quand un effectif change
   const [nouveau, setNouveau] = useState('');
   const [chiffres, setChiffres] = useState(() => { try { return localStorage.getItem('lucie.conception.chiffres') !== 'non'; } catch { return true; } });
   const [ouvertes, setOuvertes] = useState(new Set());
@@ -194,7 +196,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   }
   async function poserEffectif(cle, v) {
     setEff(x => { const y = { ...x }; if (v === '' || v === null) delete y[cle]; else y[cle] = Number(v); return y; });
-    try { await appel('/api/grille/simulateur/effectifs', { method: 'PUT', body: JSON.stringify({ annee, section, effectifs: { [cle]: v === '' ? null : Number(v) } }) }); rechargerProjection(); }
+    try { await appel('/api/grille/simulateur/effectifs', { method: 'PUT', body: JSON.stringify({ annee, section, effectifs: { [cle]: v === '' ? null : Number(v) } }) }); rechargerProjection(); setRevPyr(x => x + 1); }
     catch (e) { informer(`❌ ${e.message}`); }
   }
   async function reprendreEstimations() {
@@ -298,6 +300,8 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   if (partie === 'chiffres') return (
     <div className="space-y-4">
       {barre}
+      {/* LA PYRAMIDE (3.5.958) : la population de la section, bloc par bloc, UE par UE, cohorte par cohorte — l'année projetée comprise. */}
+      {section && <PyramideSection section={section} annee={annee} rev={revPyr} />}
       {!d ? <ChargementLucie texte="Lucie relit le programme…" /> : (
       <section className="carte">
         <EnteteCarte titre="Les étudiants, et ce que cela coûte" sous="Les nouveaux en premier bloc ; chaque UE retient son estimé (nouveaux ou passages du bloc d’avant + doubleurs), ou le nombre tapé sur sa ligne. Groupes = étudiants ÷ le plus petit des plafonds (local, cours, activité), arrondi au-dessus." />
