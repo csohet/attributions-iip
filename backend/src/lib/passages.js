@@ -39,6 +39,9 @@ export function migrerPassages() {
   db.exec('CREATE INDEX IF NOT EXISTS idx_passage_epreuve ON epreuve_passage (annee_scolaire, session, ue_num, cours_code)');
   db.exec(`CREATE TABLE IF NOT EXISTS epreuve_passage_etudiant (
     passage_id INTEGER NOT NULL, etudiant_id INTEGER NOT NULL, PRIMARY KEY (passage_id, etudiant_id))`);
+  // L'HEURE DE CHACUN (3.5.936, les plages calculées — lib/plagesExamen.js) : un oral donne à chaque étudiant sa plage.
+  db.exec(`CREATE TABLE IF NOT EXISTS epreuve_passage_heure (
+    passage_id INTEGER NOT NULL, etudiant_id INTEGER NOT NULL, heure_de TEXT, heure_a TEXT, PRIMARY KEY (passage_id, etudiant_id))`);
   pret = true;
 }
 
@@ -126,7 +129,17 @@ export function placer(tous, annee, session, ue, cours = '') {
     }
     return false;
   };
-  const passages = ps.map(p => ({ ...p, etudiants: tous.filter(e => dans(p, e)) }));
+  // Une plage calculée donne à l'étudiant SON heure dans le passage (heure_de, heure_a) ; les listes se rangent alors par heure.
+  const heures = new Map();
+  try {
+    for (const h of db.prepare(`SELECT passage_id, etudiant_id, heure_de, heure_a FROM epreuve_passage_heure WHERE passage_id IN (${ps.map(() => '?').join(',')})`)
+      .all(...ps.map(p => p.id))) heures.set(`${h.passage_id}|${h.etudiant_id}`, h);
+  } catch { /* */ }
+  const passages = ps.map(p => {
+    const l = tous.filter(e => dans(p, e)).map(e => { const h = heures.get(`${p.id}|${e.id}`); return h ? { ...e, heure_de: h.heure_de, heure_a: h.heure_a } : e; });
+    if (l.some(e => e.heure_de)) l.sort((a, b) => String(a.heure_de || '99').localeCompare(String(b.heure_de || '99')));
+    return { ...p, etudiants: l };
+  });
   const compte = new Map();
   for (const p of passages) for (const e of p.etudiants) compte.set(e.id, (compte.get(e.id) || 0) + 1);
   // Un étudiant dans deux passages d'une MÊME partie est un doublon ; dans deux parties différentes, c'est normal (écrit + oral).
@@ -148,7 +161,7 @@ export function placer(tous, annee, session, ue, cours = '') {
 
 const CHAMPS = ['partie', 'date', 'heure', 'local', 'adresse', 'alpha_de', 'alpha_a'];
 /** Enregistrer TOUS les passages d'une épreuve (ils remplacent les précédents) ; puis la ligne du calendrier porte le premier. */
-export function enregistrer(annee, session, ue, cours, passages, par) {
+export function enregistrer(annee, session, ue, cours, passages, par, heures = null) {
   migrerPassages();
   const ses = Number(session) === 2 ? 2 : 1;
   const l = Array.isArray(passages) ? passages : [];
@@ -160,7 +173,10 @@ export function enregistrer(annee, session, ue, cours, passages, par) {
   }
   db.transaction(() => {
     const anciens = db.prepare('SELECT id FROM epreuve_passage WHERE annee_scolaire = ? AND session = ? AND ue_num = ? AND cours_code = ?').all(annee, ses, Number(ue), String(cours || ''));
-    for (const a of anciens) db.prepare('DELETE FROM epreuve_passage_etudiant WHERE passage_id = ?').run(a.id);
+    for (const a of anciens) {
+      db.prepare('DELETE FROM epreuve_passage_etudiant WHERE passage_id = ?').run(a.id);
+      db.prepare('DELETE FROM epreuve_passage_heure WHERE passage_id = ?').run(a.id);
+    }
     db.prepare('DELETE FROM epreuve_passage WHERE annee_scolaire = ? AND session = ? AND ue_num = ? AND cours_code = ?').run(annee, ses, Number(ue), String(cours || ''));
     l.forEach((p, i) => {
       const v = Object.fromEntries(CHAMPS.map(c => [c, p[c] === undefined || p[c] === '' ? null : String(p[c]).trim().slice(0, 200)]));
@@ -168,6 +184,9 @@ export function enregistrer(annee, session, ue, cours, passages, par) {
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(annee, ses, Number(ue), String(cours || ''), i + 1, v.partie, v.date, v.heure, v.local, v.adresse,
         p.mode || 'tous', JSON.stringify((p.groupes || []).map(String)), v.alpha_de, v.alpha_a, par || null).lastInsertRowid;
       if (p.mode === 'main') for (const e of new Set((p.etudiants || []).map(Number).filter(Boolean))) db.prepare('INSERT INTO epreuve_passage_etudiant (passage_id, etudiant_id) VALUES (?, ?)').run(id, e);
+      // Les heures de chacun (plages calculées) : heures[i] = [{ etudiant_id, de, a }].
+      for (const h of (heures?.[i] || [])) db.prepare('INSERT OR REPLACE INTO epreuve_passage_heure (passage_id, etudiant_id, heure_de, heure_a) VALUES (?,?,?,?)')
+        .run(id, Number(h.etudiant_id), h.de || null, h.a || null);
     });
     // LA LIGNE DU CALENDRIER PORTE LE PREMIER PASSAGE : les écrans qui ne lisent qu'une date montrent la première.
     if (l.length) {

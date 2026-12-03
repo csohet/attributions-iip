@@ -83,7 +83,8 @@ export function examensDe(e, annee) {
       let pl = { passages: [] };
       try { pl = placer([moi], annee, session, ep.ue_num, cours); } catch { pl = { passages: [] }; }
       if (pl.passages.length) {
-        for (const p of pl.passages.filter(x => x.etudiants.length)) out.push({ session, ue_num: Number(ep.ue_num), cours, intitule, partie: p.partie || null, date: p.date, heure: p.heure || null, local: p.local || null });
+        // L'heure de SA plage quand l'épreuve a des plages calculées (3.5.936).
+        for (const p of pl.passages.filter(x => x.etudiants.length)) out.push({ session, ue_num: Number(ep.ue_num), cours, intitule, partie: p.partie || null, date: p.date, heure: p.etudiants[0].heure_de || p.heure || null, heure_fin: p.etudiants[0].heure_a || null, local: p.local || null });
       } else out.push({ session, ue_num: Number(ep.ue_num), cours, intitule, partie: null, date: String(ep.d).slice(0, 10), heure: ep.h || null, local: ep.lo || null });
     }
   }
