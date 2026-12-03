@@ -169,6 +169,11 @@ try { db.exec('ALTER TABLE espace_lot ADD COLUMN recours TEXT'); } catch { /* d�
 db.exec(`CREATE TABLE IF NOT EXISTS vv_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, plage_id INTEGER NOT NULL,
   heure TEXT NOT NULL, action TEXT NOT NULL, cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN visites TEXT'); } catch { /* déjà là */ }
+/* LES PRÉFÉRENCES D'EXAMEN (3.5.939) : Lucie dépose les examens ouverts aux choix (espace_lot.choix_examens) ; l'étudiant classe
+   jusqu'à trois moments (ec_geste), que Lucie juge au relevé (examen ouvert, date limite) et écrit. */
+db.exec(`CREATE TABLE IF NOT EXISTS ec_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, cle TEXT NOT NULL,
+  choix TEXT NOT NULL, cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
+try { db.exec('ALTER TABLE espace_lot ADD COLUMN choix_examens TEXT'); } catch { /* déjà là */ }
 /* LES IMPAYÉS FERMENT « MES DOCUMENTS » (3.5.913, Charles : « ces étudiants en dette ne doivent plus avoir accès à Mes documents ; les
    résultats oui, aucune attestation ») : Lucie dépose la dette (montant, virement, QR) ; tant qu'elle existe, le centre de documents
    et les pièces se refusent (402) et l'écran le dit. */
@@ -615,7 +620,9 @@ pub.get('/api/portail/moi', connecte, (req, res) => {
   const signeEnCours = !!db.prepare("SELECT 1 FROM pae_geste WHERE etudiant_id = ? AND type = 'signer' AND releve_le IS NULL").get(e.id);
   const signale = o ? signalementEnCours(e.id, o) : null;
   const paeAValider = !req.candidat && !!(o?.programme?.length) && !(o.signature?.a_jour) && !signeEnCours && !signale;
-  res.json({ fonctions: [...f], apercu: req.apercu || null, essai: !!e.essai, dette: detteDe(e.id), pae_a_valider: paeAValider ? { annee: o.annee } : null, candidat: cand ? { jusqu_au: cand.jusqu_au } : null, etudiant: { nom: e.nom, prenom: e.prenom, email: e.email_ecole,
+  // Les examens qui attendent ses choix (3.5.939) : l'onglet « Mes examens » n'existe que s'il y en a.
+  let aChoisir = 0; try { const l = lotEspace(e.id); aChoisir = l?.choix_examens ? JSON.parse(l.choix_examens).length : 0; } catch { aChoisir = 0; }
+  res.json({ fonctions: [...f], apercu: req.apercu || null, essai: !!e.essai, dette: detteDe(e.id), examens_a_choisir: aChoisir, pae_a_valider: paeAValider ? { annee: o.annee } : null, candidat: cand ? { jusqu_au: cand.jusqu_au } : null, etudiant: { nom: e.nom, prenom: e.prenom, email: e.email_ecole,
     matricule: db.prepare('SELECT code FROM matricule WHERE etudiant_id = ? LIMIT 1').get(e.id)?.code || '' },
     resultats: !f.has('resultats') ? [] : [...parAnnee].map(([annee, ues]) => ({ annee, ues })),
     documents: f.has('documents') ? documents : [], reglements: !f.has('reglements') ? [] : reglements });
@@ -1013,6 +1020,25 @@ pub.post('/api/portail/visite', connecte, exige('resultats'), (req, res) => {
   res.json({ ok: true });
 });
 
+// ── LES PRÉFÉRENCES D'EXAMEN (3.5.939) ──
+pub.get('/api/portail/choix-examens', connecte, exige('resultats'), (req, res) => {
+  const l = lotEspace(req.etudiant.id);
+  const g = db.prepare('SELECT id, cle, cree_le, releve_le, erreur, resultat FROM ec_geste WHERE etudiant_id = ? ORDER BY id DESC LIMIT 1').get(req.etudiant.id);
+  res.json({ pret: !!l, examens: l?.choix_examens ? JSON.parse(l.choix_examens) : [], dernier: g || null });
+});
+pub.post('/api/portail/choix-examen', connecte, exige('resultats'), (req, res) => {
+  const cle = String(req.body?.cle || '').slice(0, 80);
+  const choix = (Array.isArray(req.body?.choix) ? req.body.choix : []).map(String).filter(c => /^\d{4}-\d{2}-\d{2}\|(am|pm)$/.test(c)).slice(0, 3);
+  // Les partenaires d'un examen par groupes (3.5.940) : des identifiants d'étudiants, jugés par Lucie (camarades de l'examen).
+  const partenaires = (Array.isArray(req.body?.partenaires) ? req.body.partenaires : []).map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 19);
+  if (!cle || (!choix.length && !partenaires.length)) return res.status(400).json({ error: 'Choisissez au moins un moment ou un camarade.' });
+  if (db.prepare(`SELECT COUNT(*) n FROM ec_geste WHERE etudiant_id = ? AND cree_le > datetime('now', '-1 hour')`).get(req.etudiant.id).n >= 20) {
+    return res.status(429).json({ error: 'Trop de demandes en une heure. Réessayez plus tard.' });
+  }
+  db.prepare('INSERT INTO ec_geste (etudiant_id, cle, choix) VALUES (?,?,?)').run(req.etudiant.id, cle, JSON.stringify({ moments: choix, partenaires }));
+  res.json({ ok: true });
+});
+
 // ── MA SANTÉ (3.5.286) : la visite médicale du CESI, déposée par Lucie (sans le formulaire). ──
 pub.get('/api/portail/sante', connecte, exige('sante'), (req, res) => {
   const l = lotEspace(req.etudiant.id);
@@ -1330,6 +1356,7 @@ int.post('/interne/va', (req, res) => {
   const irc = db.prepare(`INSERT INTO espace_lot (etudiant_id, recours, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET recours = excluded.recours`);
   const iqs = db.prepare(`INSERT INTO espace_lot (etudiant_id, questionnaires, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET questionnaires = excluded.questionnaires`);
   const ivs = db.prepare(`INSERT INTO espace_lot (etudiant_id, visites, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET visites = excluded.visites`);
+  const iec = db.prepare(`INSERT INTO espace_lot (etudiant_id, choix_examens, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET choix_examens = excluded.choix_examens`);
   const idt = db.prepare(`INSERT INTO espace_lot (etudiant_id, dette, maj_le) VALUES (?,?, datetime('now')) ON CONFLICT(etudiant_id) DO UPDATE SET dette = excluded.dette`);
   const ip = db.prepare(`INSERT INTO pae_lot (etudiant_id, offre, maj_le) VALUES (?,?, datetime('now'))
     ON CONFLICT(etudiant_id) DO UPDATE SET offre = excluded.offre, maj_le = excluded.maj_le`);
@@ -1344,6 +1371,7 @@ int.post('/interne/va', (req, res) => {
     if (x.recours !== undefined) irc.run(Number(x.etudiant_id), JSON.stringify(x.recours ?? null));
     if (x.questionnaires !== undefined) iqs.run(Number(x.etudiant_id), JSON.stringify(x.questionnaires ?? null));
     if (x.visites !== undefined) ivs.run(Number(x.etudiant_id), JSON.stringify(x.visites ?? []));
+    if (x.choix_examens !== undefined) iec.run(Number(x.etudiant_id), JSON.stringify(x.choix_examens ?? []));
     if (x.dette !== undefined) idt.run(Number(x.etudiant_id), x.dette ? JSON.stringify(x.dette) : null);
   } })();
   res.json({ ok: true, n: l.length });
@@ -1534,6 +1562,7 @@ int.get('/interne/releve', (req, res) => {
     cm: db.prepare('SELECT id, etudiant_id, du, au, nom, taille, motif FROM cm_geste WHERE releve_le IS NULL ORDER BY id LIMIT 20').all(),
     ph: db.prepare('SELECT id, etudiant_id, taille FROM ph_geste WHERE releve_le IS NULL ORDER BY id LIMIT 20').all(),
     vv: db.prepare('SELECT id, etudiant_id, plage_id, heure, action FROM vv_geste WHERE releve_le IS NULL ORDER BY id LIMIT 50').all(),
+    ec: db.prepare('SELECT id, etudiant_id, cle, choix FROM ec_geste WHERE releve_le IS NULL ORDER BY id LIMIT 50').all(),
     ar: db.prepare('SELECT id, etudiant_id, type, texte, nom, taille FROM ar_geste WHERE releve_le IS NULL ORDER BY id LIMIT 20').all(),
     pd: db.prepare('SELECT id, etudiant_id, type, texte, cree_le FROM pd_geste WHERE releve_le IS NULL ORDER BY id LIMIT 50').all(),
     qs: db.prepare('SELECT id, cle, reponses FROM qs_reponse WHERE releve_le IS NULL ORDER BY id LIMIT 200').all(),
@@ -1580,6 +1609,11 @@ int.post('/interne/acquitter', (req, res) => {
         .run(g.erreur ? String(g.erreur).slice(0, 300) : null, g.resultat ? String(g.resultat).slice(0, 300) : null, Number(g.id));
     }
     db.prepare("DELETE FROM vv_geste WHERE releve_le < datetime('now', '-90 days')").run();
+    for (const g of Array.isArray(req.body?.ec) ? req.body.ec : []) {
+      db.prepare("UPDATE ec_geste SET releve_le = datetime('now'), erreur = ?, resultat = ? WHERE id = ?")
+        .run(g.erreur ? String(g.erreur).slice(0, 300) : null, g.resultat ? String(g.resultat).slice(0, 300) : null, Number(g.id));
+    }
+    db.prepare("DELETE FROM ec_geste WHERE releve_le < datetime('now', '-90 days')").run();
     for (const g of Array.isArray(req.body?.ar) ? req.body.ar : []) {
       db.prepare("UPDATE ar_geste SET releve_le = datetime('now'), erreur = ?, resultat = ?, contenu = NULL WHERE id = ?")
         .run(g.erreur ? String(g.erreur).slice(0, 300) : null, g.resultat ? String(g.resultat).slice(0, 300) : null, Number(g.id));
