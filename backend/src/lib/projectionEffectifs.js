@@ -136,9 +136,19 @@ export function projeterEffectifs(section, cible) {
     const pres = prerequis.get(ue) || [];
     let entrants = null; const detail = [];
     if (!pres.length) {
-      entrants = eff[bloc] ?? (bloc === blocEntree ? nouveaux.propose : null);
-      detail.push(entrants == null ? `entrants : effectif ${bloc || 'du bloc'} à poser`
-        : eff[bloc] != null ? `entrants : ${entrants} (effectif ${bloc})` : `entrants : ${entrants} nouveaux proposés (moyenne des primo-inscrits)`);
+      if (bloc === blocEntree || !bloc) {
+        entrants = eff[bloc] ?? (bloc === blocEntree ? nouveaux.propose : null);
+        detail.push(entrants == null ? `entrants : nouveaux à poser`
+          : eff[bloc] != null ? `entrants : ${entrants} nouveaux (saisis)` : `entrants : ${entrants} nouveaux proposés (moyenne des primo-inscrits)`);
+      } else {
+        /* 3.5.957 (Charles : « on n'inscrit pas, ou quasi pas, dans le reste ») : au-delà du premier bloc, une UE sans prérequis reçoit
+           les passages du bloc d'avant comme ses voisines du même bloc qui en ont un — la médiane de leurs entrants. */
+        const voisins = nums.filter(v => v !== ue && (plac[v]?.bloc || '') === bloc && (prerequis.get(v) || []).length)
+          .map(v => estimer(v)?.entrants).filter(n => n != null).sort((x, y) => x - y);
+        entrants = voisins.length ? voisins[Math.floor((voisins.length - 1) / 2)] : null;
+        detail.push(entrants == null ? `entrants : aucune UE du ${bloc} n'a de prérequis pour les estimer`
+          : `entrants : ${entrants}, comme les autres UE du ${bloc} (passages du bloc d'avant, médiane)`);
+      }
     } else {
       const sources = pres.map(p => {
         const sp = stats.get(p), memeBloc = (plac[p]?.bloc || '') === bloc, tp = sp.taux ?? 1;
