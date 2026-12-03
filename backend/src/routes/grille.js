@@ -1724,8 +1724,10 @@ r.post('/simulateur/adopter', authRequired, roleRequired('admin', 'editeur', 'co
   const d = lireSimulateur(annee, section);
   const cap = new Map(d.types.map(t => [t.id, t.capacite]));
   const changes = [];
+  // Sans effectif saisi pour l'UE ni pour son bloc, son estimation (3.5.951) — comme à l'écran.
+  let est = new Map(); try { est = new Map(projeterEffectifs(section, annee).ues.map(u => [u.ue_num, u.estimation])); } catch { /* sans projection */ }
   for (const u of d.ues) {
-    const n = d.effectifs[`ue:${u.ue_num}`] ?? d.effectifs[u.bloc];
+    const n = d.effectifs[`ue:${u.ue_num}`] ?? d.effectifs[u.bloc] ?? est.get(u.ue_num);
     if (!(n > 0)) continue;
     for (const c of u.cours) for (const a of c.activites) {
       if (!a.id || (!a.type_local_id && !a.max_groupe && !c.plafond)) continue;
