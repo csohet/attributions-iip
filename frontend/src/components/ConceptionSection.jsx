@@ -1,4 +1,6 @@
 // (CS) Lucie — Charles Sohet
+import { couleurBloc } from '../lib/blocs.js';
+import { dec } from '../lib/nombres.js';
 import { useEffect, useMemo, useState } from 'react';
 import { IconPlus, IconX, IconTrash, IconRefresh, IconCheck, IconBuilding, IconScissors, IconAlertTriangle, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
@@ -306,7 +308,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
           </div>
           <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
             <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.periodes)} libelle="périodes de professeur" precision={`sans dédoublement : ${nf(calcul.sans)}`} />
-            <TuileEtat taille="grande" etat="neutre" valeur={calcul.etp.toFixed(2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
+            <TuileEtat taille="grande" etat="neutre" valeur={dec(calcul.etp, 2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
             <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.groupes)} libelle="groupes, toutes activités" />
             <TuileEtat taille="grande" etat={calcul.sousDossier ? 'corriger' : 'reussi'} valeur={calcul.sousDossier} libelle="UE sous le dossier (étudiant)" />
           </div>
@@ -321,24 +323,33 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
               Chaque colonne est une étape du calcul (lib/projectionEffectifs.js) ; le détail de l'estimation s'ouvre au survol. */}
           <div className="overflow-auto">
             <Tableau dense className="!border-0 !rounded-none">
-              <TableauEntete>
-                <Th>UE</Th>
-                <Th align="droite" title="Note moyenne d'unité des décidés, trois dernières années">Moyenne</Th>
-                <Th align="droite" title="Réussis ÷ décidés : l'année en cours si elle est entièrement délibérée, sinon les trois dernières années">Réussite</Th>
-                <Th align="droite" title={`Inscrits ${projMeta?.actuelle || ''}`}>Inscrits {String(projMeta?.actuelle || '').replace(/^20(\d\d)-20(\d\d)$/, '$1-$2')}</Th>
-                <Th align="droite" title="Échecs réels de l'année si elle est délibérée, sinon inscrits × taux d'échec">Échecs</Th>
-                <Th align="droite" title="Échecs × part de ceux qui se réinscrivent (mesurée sur trois ans)">Doubleurs</Th>
-                <Th align="droite" title="Réussites de l'UE prérequise (l'année inférieure), ou les nouveaux du bloc">Entrants</Th>
-                <Th align="droite" title={`Estimé ${annee}`}>Estimé {String(annee).replace(/^20(\d\d)-20(\d\d)$/, '$1-$2')}</Th>
-                <Th align="droite" title="Effectif retenu (vide : celui du bloc)">Retenu</Th>
-                <Th align="droite" title="Groupes de toutes les activités de l'UE, à l'effectif retenu">Groupes</Th>
-                <Th align="droite" title="Périodes de professeur, groupes compris">Périodes</Th>
-              </TableauEntete>
+              {/* LA PROJECTION EN TROIS FAMILLES, AUX COULEURS DES BLOCS (3.5.955, Charles : « A, mais plus visuel, avec les volumes ; les
+                  UE en jaune, bleu… — gardons nos codes ») : ce qui s'est passé (année en cours) · la projection · le coût ; la réussite en
+                  barre ; l'estimé en barre de volume à la couleur du bloc (inscrits de l'année en gris derrière) ; le numéro d'UE en
+                  pastille de son bloc (lib/blocs.js). */}
+              <thead>
+                <tr className="tab-entete">
+                  <th className="cellule px-3" />
+                  <th colSpan={3} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap">{projMeta?.actuelle || 'cette année'} · ce qui s’est passé</th>
+                  <th colSpan={5} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap" style={{ borderLeft: '2px solid var(--blanc)' }}>{annee} · la projection</th>
+                  <th colSpan={2} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap" style={{ borderLeft: '2px solid var(--blanc)' }}>le coût</th>
+                </tr>
+                <tr className="tab-entete">
+                  <Th>UE</Th>
+                  <Th align="droite" title="Note moyenne d'unité des décidés, trois dernières années">Moy.</Th>
+                  <Th title="Réussis ÷ décidés : l'année en cours si elle est entièrement délibérée (*), sinon les trois dernières années">Réussite</Th>
+                  <Th align="droite" title={`Inscrits ${projMeta?.actuelle || ''}`}>Inscr.</Th>
+                  <Th align="droite" title="Échecs réels de l'année si elle est délibérée, sinon inscrits × taux d'échec" style={{ borderLeft: '2px solid var(--blanc)' }}>Échecs</Th>
+                  <Th align="droite" title="Échecs × part de ceux qui se réinscrivent (mesurée sur trois ans)">Doubl.</Th>
+                  <Th align="droite" title="Réussites de l'UE prérequise (l'année inférieure), ou les nouveaux du bloc">Entr.</Th>
+                  <Th title={`Estimé ${annee} : entrants + doubleurs (le calcul au survol) ; en gris, les inscrits de ${projMeta?.actuelle || 'cette année'}`}>Estimé</Th>
+                  <Th align="droite" title="Effectif retenu (vide : celui du bloc, sinon l'estimé)">Retenu</Th>
+                  <Th align="droite" title="Groupes de toutes les activités de l'UE, à l'effectif retenu" style={{ borderLeft: '2px solid var(--blanc)' }}>Gr.</Th>
+                  <Th align="droite" title="Périodes de professeur, groupes compris">Pér.</Th>
+                </tr>
+              </thead>
               <tbody>
                 {(() => {
-                  /* PAR ANNÉE, AVEC LEURS TOTAUX (3.5.948, Charles : « classer par année — on est dans de la projection — et avoir un total
-                     estimé dans l'UE et les cours des UE ») : un groupe par bloc, son total en tête (le total de l'année d'abord) ; chaque UE
-                     s'ouvre sur ses cours, avec leurs groupes et leurs périodes à l'effectif retenu. */
                   const pc = v => (v == null ? '—' : `${Math.round(v * 100)} %`);
                   const chiffresUE = u => {
                     const n = nDe(u);
@@ -351,51 +362,72 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                   };
                   const lignes = ues.map(u => ({ u, p: proj?.get(u.ue_num), k: chiffresUE(u) }));
                   const somme = (l, f) => l.reduce((t, x) => t + (Number(f(x)) || 0), 0);
-                  const totalLigne = (l, titre, cle) => (
-                    <TrGroupe key={cle}>
-                      <Td><span className="whitespace-nowrap"><b>{titre}</b> <span className="text-mention text-slate-500">{l.length} UE · {somme(l, x => x.k.etp).toFixed(2)} ETP</span></span></Td>
+                  const vmax = Math.max(1, ...lignes.map(x => Math.max(Number(x.p?.estimation) || 0, Number(x.p?.inscrits_actuels) || 0)));
+                  const sep = { borderLeft: '2px solid var(--c-filet, #E5E7EB)' };
+                  const Volume = ({ est, ins, coul, detail }) => (
+                    <div className="flex items-center gap-2 min-w-[150px]" title={detail}>
+                      <div className="relative h-3 flex-1 rounded-full overflow-hidden" style={{ background: 'rgb(var(--gris-100, 241 245 249))' }}>
+                        {ins > 0 && <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(ins / vmax) * 100}%`, background: 'rgb(var(--gris-300, 203 213 225))' }} />}
+                        {est > 0 && <div className="absolute left-0 rounded-full" style={{ top: 2, bottom: 2, width: `${(est / vmax) * 100}%`, background: coul }} />}
+                      </div>
+                      <b className="tabular-nums w-9 text-right">{est ?? '?'}</b>
+                    </div>);
+                  const Reussite = ({ p }) => p?.taux == null ? <span className="text-slate-400">—</span> : (
+                    <div className="flex items-center gap-2 min-w-[96px]">
+                      <div className="relative h-1.5 w-12 rounded-full overflow-hidden" style={{ background: 'rgb(var(--gris-200, 226 232 240))' }}>
+                        <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p.taux * 100}%`, background: p.taux >= 0.75 ? 'var(--c-reussi)' : p.taux >= 0.5 ? 'var(--c-attente)' : 'var(--c-refuse)' }} />
+                      </div>
+                      <span className="tabular-nums" title={p.source_taux === 'annee' ? `${projMeta?.actuelle} : ${p.cette_annee.reussis} réussis sur ${p.cette_annee.decides} (sur trois ans : ${pc(p.taux_3ans)})` : 'moyenne des trois dernières années'}>
+                        {pc(p.taux)}{p.source_taux === 'annee' ? '*' : ''}</span>
+                    </div>);
+                  const totalLigne = (l, titre, cle, coul) => (
+                    <tr key={cle} className="tab-repere">
+                      <Td><span className="inline-flex items-center gap-2 whitespace-nowrap">
+                        {coul && <span className="inline-block w-1.5 h-5 rounded-full" style={{ background: coul }} />}
+                        <b>{titre}</b> <span className="text-mention text-slate-500">{l.length} UE · {dec(somme(l, x => x.k.etp), 2)} ETP</span></span></Td>
                       <Td /><Td />
                       <Td align="droite"><b>{somme(l, x => x.p?.inscrits_actuels)}</b></Td>
-                      <Td align="droite"><b>{somme(l, x => x.p?.echecs_projetes)}</b></Td>
+                      <Td align="droite" style={sep}><b>{somme(l, x => x.p?.echecs_projetes)}</b></Td>
                       <Td align="droite"><b>{somme(l, x => x.p?.doubleurs)}</b></Td>
                       <Td align="droite"><b>{somme(l, x => x.p?.entrants)}</b></Td>
-                      <Td align="droite"><b>{somme(l, x => x.p?.estimation)}</b></Td>
+                      <Td><b className="tabular-nums">{somme(l, x => x.p?.estimation)}</b></Td>
                       <Td align="droite"><b>{somme(l, x => x.k.n)}</b></Td>
-                      <Td align="droite"><b>{somme(l, x => x.k.g)}</b></Td>
+                      <Td align="droite" style={sep}><b>{somme(l, x => x.k.g)}</b></Td>
                       <Td align="droite"><b>{nf(somme(l, x => x.k.per))}</b></Td>
-                    </TrGroupe>);
+                    </tr>);
                   const parBloc = [...new Set(lignes.map(x => x.u.bloc || '—'))].sort((x, y) => ordreBloc(x) - ordreBloc(y));
                   return [
-                    parBloc.length > 1 ? totalLigne(lignes, `Total ${annee}`, 'tout') : null,
+                    parBloc.length > 1 ? totalLigne(lignes, `Total ${annee}`, 'tout', null) : null,
                     ...parBloc.flatMap(bl => {
-                      const l = lignes.filter(x => (x.u.bloc || '—') === bl);
-                      return [totalLigne(l, bl, `b-${bl}`), ...l.flatMap(({ u, p, k }) => {
+                      const l = lignes.filter(x => (x.u.bloc || '—') === bl), coul = couleurBloc(bl) || 'var(--c-principal)';
+                      return [totalLigne(l, bl, `b-${bl}`, coul), ...l.flatMap(({ u, p, k }) => {
                         const ca = p?.cette_annee, ouv = ouvertes.has(`proj:${u.ue_num}`);
                         const basculer = () => setOuvertes(x => { const n = new Set(x); n.has(`proj:${u.ue_num}`) ? n.delete(`proj:${u.ue_num}`) : n.add(`proj:${u.ue_num}`); return n; });
                         return [
                           <Tr key={u.ue_num}>
-                            <Td><button type="button" className="flex items-center gap-1 whitespace-nowrap text-left max-w-[19rem]" onClick={basculer} title={`${u.ue_num} ${u.nom} — ses cours`}>
-                              {ouv ? <IconChevronDown size={14} className="flex-none" /> : <IconChevronRight size={14} className="flex-none" />}<b className="flex-none">{u.ue_num}</b> <span className="text-slate-600 truncate">{u.nom}</span></button></Td>
-                            <Td align="droite">{p?.moyenne ?? '—'}</Td>
-                            <Td align="droite"><span title={p?.source_taux === 'annee' ? `${projMeta?.actuelle} : ${ca.reussis} réussis sur ${ca.decides} (sur trois ans : ${pc(p.taux_3ans)})` : 'moyenne des trois dernières années'}>
-                              {pc(p?.taux)}{p?.source_taux === 'annee' ? ' *' : ''}</span></Td>
+                            <Td><button type="button" className="flex items-center gap-1.5 whitespace-nowrap text-left max-w-[19rem]" onClick={basculer} title={`${u.ue_num} ${u.nom} — ses cours`}>
+                              {ouv ? <IconChevronDown size={14} className="flex-none text-slate-400" /> : <IconChevronRight size={14} className="flex-none text-slate-400" />}
+                              <span className="flex-none inline-grid place-items-center min-w-[2.4rem] h-6 px-1.5 rounded-full text-white text-xs font-bold tabular-nums" style={{ background: coul }}>{u.ue_num}</span>
+                              <span className="text-slate-700 truncate">{u.nom}</span></button></Td>
+                            <Td align="droite">{p?.moyenne == null ? '—' : dec(p.moyenne, 1)}</Td>
+                            <Td><Reussite p={p} /></Td>
                             <Td align="droite">{p?.inscrits_actuels ?? '—'}{ca?.ajournes ? <span className="text-mention text-slate-500" title="ajournés qui attendent la seconde session"> · {ca.ajournes} aj.</span> : null}</Td>
-                            <Td align="droite">{p?.echecs_projetes ?? '—'}</Td>
+                            <Td align="droite" style={sep}>{p?.echecs_projetes ?? '—'}</Td>
                             <Td align="droite">{p?.doubleurs ?? '—'}</Td>
                             <Td align="droite">{p?.entrants ?? '—'}</Td>
-                            <Td align="droite"><span title={(p?.detail || []).join('\n')} className="font-semibold">{p?.estimation ?? '?'}</span></Td>
-                            <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? proj?.get(u.ue_num)?.estimation ?? '')}
+                            <Td><Volume est={p?.estimation} ins={p?.inscrits_actuels} coul={coul} detail={(p?.detail || []).join('\n')} /></Td>
+                            <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? p?.estimation ?? '')}
                               title="Vide : l’effectif du bloc, sinon l’estimé" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
                               onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></Td>
-                            <Td align="droite">{k.n ? k.g : '—'}</Td>
+                            <Td align="droite" style={sep}>{k.n ? k.g : '—'}</Td>
                             <Td align="droite">{k.n ? nf(k.per) : '—'}</Td>
                           </Tr>,
                           ...(ouv ? k.cours.map(({ c, g, per }) => (
                             <Tr key={`${u.ue_num}-${c.cours_code}`}>
-                              <Td><span className="pl-6 block max-w-[19rem] truncate text-second text-slate-600 whitespace-nowrap" title={`${c.cours_code} ${c.cours_nom || ''}`}>{c.cours_code} {c.cours_nom || ''}</span></Td>
-                              <Td /><Td /><Td /><Td /><Td /><Td />
-                              <Td align="droite" ton="secondaire">{k.n || '—'}</Td><Td />
-                              <Td align="droite" ton="secondaire">{k.n ? g : '—'}</Td>
+                              <Td><span className="pl-12 block max-w-[19rem] truncate text-second text-slate-600 whitespace-nowrap" title={`${c.cours_code} ${c.cours_nom || ''}`}>{c.cours_code} {c.cours_nom || ''}</span></Td>
+                              <Td /><Td /><Td /><Td style={sep} /><Td /><Td /><Td />
+                              <Td align="droite" ton="secondaire">{k.n || '—'}</Td>
+                              <Td align="droite" ton="secondaire" style={sep}>{k.n ? g : '—'}</Td>
                               <Td align="droite" ton="secondaire">{k.n ? nf(per) : '—'}</Td>
                             </Tr>)) : []),
                         ];

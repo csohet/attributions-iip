@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { dec } from '../lib/nombres.js';
 import { selectionEtudiants } from '../lib/selectionEtudiants.js';
 import { peutGeste } from '../lib/droits.js';
 import { useNavigate } from 'react-router-dom';
@@ -1122,9 +1123,9 @@ export default function Listes({ integre = false, domaine = null, rapports = nul
     const totEtp = sec.etp_total, iipEtp = sec.etp_iip, helbEtp = sec.etp_helb;
     const coordEtp = sec.etp_coord_helb || 0;
     const globalEtp = totEtp + coordEtp; // cours + coordination
-    const ratioGlobal = globalEtp > 0 && nbEtus > 0 ? (nbEtus / globalEtp).toFixed(1) : null;
-    const ratioCours  = totEtp > 0  && nbEtus > 0 ? (nbEtus / totEtp).toFixed(1)   : null;
-    const ratioCoord  = coordEtp > 0 && nbEtus > 0 ? (nbEtus / coordEtp).toFixed(1) : null;
+    const ratioGlobal = globalEtp > 0 && nbEtus > 0 ? dec((nbEtus / globalEtp), 1) : null;
+    const ratioCours  = totEtp > 0  && nbEtus > 0 ? dec((nbEtus / totEtp), 1)   : null;
+    const ratioCoord  = coordEtp > 0 && nbEtus > 0 ? dec((nbEtus / coordEtp), 1) : null;
     const totPer = sec.ues.reduce((s, u) => s + perTot(u), 0);
     const totCt = sec.ues.reduce((s, u) => s + (u.per_ct || 0) + (u.per_ct_helb || 0), 0);
     const totPp = sec.ues.reduce((s, u) => s + (u.per_pp || 0) + (u.per_pp_helb || 0), 0);

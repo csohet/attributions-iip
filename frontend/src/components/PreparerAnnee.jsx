@@ -1,4 +1,5 @@
 // (CS) Lucie — Charles Sohet
+import { dec } from '../lib/nombres.js';
 import { useEffect, useState } from 'react';
 import { IconArrowRight } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
@@ -145,7 +146,7 @@ function EtapeAnnee({ annee, existe, onCree, onSection }) {
 
 /* ── Étape 3 ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 function Colonnes({ v }) {
-  return <><Td align="droite">{nf(v.n)}</Td><Td align="droite">{nf(v.groupes)}</Td><Td align="droite">{nf(v.periodes)}</Td><Td align="droite">{v.etp.toFixed(2)}</Td></>;
+  return <><Td align="droite">{nf(v.n)}</Td><Td align="droite">{nf(v.groupes)}</Td><Td align="droite">{nf(v.periodes)}</Td><Td align="droite">{dec(v.etp, 2)}</Td></>;
 }
 function Ecart({ a, b }) {
   const e = b.periodes - a.periodes;
@@ -180,10 +181,10 @@ function EtapeSimulation({ annee, section, onSection }) {
       {!d && !err && <ChargementLucie texte="Lucie calcule les deux scénarios…" />}
       {d && total && <>
         <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-          <TuileEtat taille="grande" etat="neutre" valeur={nf(total.passe.periodes)} libelle={`périodes, chiffres ${d.source}`} precision={`${total.passe.etp.toFixed(2)} ETP`} />
-          <TuileEtat taille="grande" etat="disponible" valeur={nf(total.projete.periodes)} libelle={`périodes, projection ${annee}`} precision={`${total.projete.etp.toFixed(2)} ETP`} />
+          <TuileEtat taille="grande" etat="neutre" valeur={nf(total.passe.periodes)} libelle={`périodes, chiffres ${d.source}`} precision={`${dec(total.passe.etp, 2)} ETP`} />
+          <TuileEtat taille="grande" etat="disponible" valeur={nf(total.projete.periodes)} libelle={`périodes, projection ${annee}`} precision={`${dec(total.projete.etp, 2)} ETP`} />
           <TuileEtat taille="grande" etat={total.projete.periodes > total.passe.periodes ? 'surveiller' : 'reussi'} valeur={`${total.projete.periodes >= total.passe.periodes ? '+' : ''}${nf(total.projete.periodes - total.passe.periodes)}`} libelle="écart de périodes" />
-          <TuileEtat taille="grande" etat="neutre" valeur={(total.projete.etp - total.passe.etp).toFixed(2)} libelle="écart en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
+          <TuileEtat taille="grande" etat="neutre" valeur={dec((total.projete.etp - total.passe.etp), 2)} libelle="écart en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
         </div>
         <section className="carte">
           <EnteteCarte titre={vue === 'ecole' ? 'Par section' : `Par UE — ${section}`}

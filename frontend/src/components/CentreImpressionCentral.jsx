@@ -849,7 +849,7 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
             {questions.map(q => {
               const actif = q === ouverte;
               return (
-                <button key={q.t} type="button" onClick={() => setQuestion(q.t)}
+                <button key={q.t} type="button" onClick={() => { setQuestion(q.t); if (q !== famDuChoix) setChoisi(null); /* 3.5.956 : un autre volet, plus de pièce choisie — le panneau de la précédente restait affiché */ }}
                   className={`flex items-center gap-1.5 text-left text-sm py-1.5 px-2 rounded-champ ${actif ? 'bg-white font-semibold text-iip-blue' : 'text-slate-600 hover:text-iip-blue'}`}>
                   <span className="min-w-0 flex-1">{q.t}</span>
                   <span className="text-mention text-slate-400 tabular-nums">{nb(q)}</span>

@@ -9,7 +9,7 @@ import {
   IconCertificate, IconClipboardList, IconScale, IconShieldExclamation, IconDoorEnter,
   IconUserCheck, IconRoute, IconFileText, IconStairsUp, IconEyeCheck, IconArrowForwardUp, IconTablePlus, IconFolder, IconNotes, IconAccessible, IconHeartHandshake, IconTable,
   IconUserPlus, IconListSearch, IconCash, IconQrcode, IconMessages, IconInbox, IconPlaylistX, IconPencil, IconChecks, IconZoomQuestion, IconAdjustments,
-  IconListDetails, IconArchive,
+  IconListDetails, IconArchive, IconCamera, IconFileDescription, IconStethoscope, IconMailDollar,
 } from '@tabler/icons-react';
 import Axe from '../components/Axe.jsx';
 import Accueil from './Accueil.jsx';
@@ -118,7 +118,11 @@ export function AxeEtudiants() {
          (Inscriptions & PAE, avec créer, contrôler, les outils du PAE, les extraits), Valorisation, Accompagner (présences,
          aménagements, écrire), Délibération, Procédures — puis Vider, seul en bas. */
       ordreRail={[
-        ['pae', 'valorisation', 'accompagner', 'deliberation', 'procedures'],
+        /* LE RAIL RANGÉ (3.5.952, Charles : « trop de boutons, et des choses temporaires à revoir » ; maquette validée) : les outils
+           de l'écran qui pendaient sous les rubriques rentrent dans les tiroirs — photos et pièces demandées dans Inscriptions & PAE,
+           le planning du CESI dans Accompagner, une rubrique Frais (extraits, rappel des impayés) ; les reprises de l'ancien logiciel
+           vont dans Configuration → Système. */
+        ['pae', 'valorisation', 'accompagner', 'g-frais', 'deliberation', 'procedures'],
         ['purge'],
       ]}
       outilsPermanents={[
@@ -130,6 +134,10 @@ export function AxeEtudiants() {
           peut: () => passeRole(['admin', 'editeur', 'coordination']) },
         { key: 'messages-etudiants', label: 'Écrire aux étudiants', icone: IconMessages, hote: 'pae',
           peut: () => passeRole(['admin', 'editeur', 'coordination']) },
+        { key: 'photos', label: 'Photos d’identité à valider', icone: IconCamera, hote: 'pae', peut: () => passeRole(['admin', 'editeur']) },
+        { key: 'demandes-pieces', label: 'Pièces demandées par les étudiants', icone: IconFileDescription, hote: 'pae', peut: () => passeRole(['admin', 'editeur']) },
+        { key: 'planning-cesi', label: 'Planning du CESI — visites médicales', icone: IconStethoscope, hote: 'pae', peut: () => passeRole(['admin', 'editeur']) },
+        { key: 'rappel-impayes', label: 'Rappel des impayés', icone: IconMailDollar, hote: 'pae', peut: () => passeRole(['admin', 'editeur']) },
       ]}
       sousMenus={[
         { key: 'pae', label: 'Inscriptions & PAE', icone: IconClipboardList, hote: 'pae',
@@ -142,13 +150,20 @@ export function AxeEtudiants() {
             { key: 'inscrits-unites', label: 'Inscrits par unité', icone: IconTable },
             { key: 'refus2', label: 'Refus en 2e session', icone: IconPlaylistX,
               peut: () => passeRole(['admin', 'editeur']) || peutGeste('etudiants.pae_composer') },
-            { key: 'extraits-bancaires', label: 'Frais — extraits de compte', icone: IconCash, peut: () => passeRole(['admin', 'editeur']) },
+            { key: 'photos', label: 'Photos d’identité à valider', icone: IconCamera, peut: () => passeRole(['admin', 'editeur']) },
+            { key: 'demandes-pieces', label: 'Pièces demandées par les étudiants', icone: IconFileDescription, peut: () => passeRole(['admin', 'editeur']) },
           ] },
         { key: 'accompagner', label: 'Accompagner', icone: IconHeartHandshake, hote: 'pae',
           enfants: [
             { key: 'presence-qr', label: 'Suivi des présences', icone: IconQrcode, peut: () => passeRole(['admin', 'editeur', 'coordination']) },
             { key: 'amenagements', label: 'Aménagements raisonnables', icone: IconAccessible },
             { key: 'messages-etudiants', label: 'Écrire aux étudiants', icone: IconMessages, peut: () => passeRole(['admin', 'editeur', 'coordination']) },
+            { key: 'planning-cesi', label: 'Planning du CESI — visites médicales', icone: IconStethoscope, peut: () => passeRole(['admin', 'editeur']) },
+          ] },
+        { key: 'g-frais', label: 'Frais', icone: IconCash, hote: 'pae', peut: () => passeRole(['admin', 'editeur']),
+          enfants: [
+            { key: 'extraits-bancaires', label: 'Extraits de compte — versements', icone: IconCash, peut: () => passeRole(['admin', 'editeur']) },
+            { key: 'rappel-impayes', label: 'Rappel des impayés', icone: IconMailDollar, peut: () => passeRole(['admin', 'editeur']) },
           ] },
         { key: 'deliberation', label: 'Délibération', icone: IconScale, hote: 'deliberation',
           enfants: [

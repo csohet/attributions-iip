@@ -1,4 +1,5 @@
 import { estDirection, droitEffectif } from '../lib/modules.js';
+import { dec } from '../lib/nombres.js';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import InscritsPrevus from '../components/InscritsPrevus.jsx';
 import { useEffect, useState, lazy, Suspense } from 'react';
@@ -13,6 +14,9 @@ import ReglageDesign from '../components/ReglageDesign.jsx';
 import { PageHeader, RailLateral, TuileEtat, PastilleEtat, Encadre, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TrTotal } from '../components/ui.jsx';
 import ApercuDocuments from '../components/ApercuDocuments.jsx';
 const RegistreTransferts = lazy(() => import('../components/RegistreTransferts.jsx'));
+const RepriseFrais = lazy(() => import('../components/RepriseFrais.jsx'));
+const ImportEtalements = lazy(() => import('../components/ImportEtalements.jsx'));
+const CorrectionUE = lazy(() => import('../components/CorrectionUE.jsx'));
 const Editeur = lazy(() => import('./Editeur.jsx'));
 const ReponsesTypesConfig = lazy(() => import('./ReponsesTypesConfig.jsx'));
 const CursusCompatibles = lazy(() => import('../components/CursusCompatibles.jsx'));
@@ -1148,6 +1152,9 @@ export default function Configuration() {
       { key: 'sauvegardes', label: 'Sauvegardes', icon: IconDatabase },
       // Les portes qui ont fait entrer le passé (3.1.332) : fermées par année, par l'administrateur.
       { key: 'transferts', label: 'Transferts', icon: IconArrowsExchange },
+      // LES REPRISES DE L'ANCIEN LOGICIEL (3.5.952, Charles : « des choses temporaires à revoir » ; tranché : hors du rail, ici) :
+      // outils temporaires, retirés quand la reprise sera finie.
+      { key: 'reprises', label: 'Reprises de l’ancien logiciel', icon: IconHistory },
       { key: 'systeme', label: 'Traces et historique', icon: IconHistory },
       { key: 'registre-envois', label: 'Registre des envois', icon: IconMailForward },
       { key: 'audit', label: 'Journal des modifications', icon: IconUserSearch },
@@ -1269,6 +1276,7 @@ export default function Configuration() {
       {tab === 'couts' && <><GestionParametres groupes={['couts']} /><InscritsPrevus /></>}
 
       {tab === 'transferts' && <Suspense fallback={null}><RegistreTransferts /></Suspense>}
+      {tab === 'reprises' && <Reprises />}
 
       {/* ── Onglet Clôture d'une année reprise d'archives ── */}
       {false && tab === 'reprise' && <ClotureReprise />}
@@ -1420,7 +1428,7 @@ export default function Configuration() {
                 {restoring ? 'Restauration…' : 'Restaurer cette base'}
               </button>
             </div>
-            {restoreFile && <div className="text-xs text-gray-500">Fichier : {restoreFile.name} ({(restoreFile.size/1024/1024).toFixed(2)} Mo)</div>}
+            {restoreFile && <div className="text-xs text-gray-500">Fichier : {restoreFile.name} ({dec((restoreFile.size/1024/1024), 2)} Mo)</div>}
             {restoreStatus && <div className="text-xs text-gray-700 whitespace-pre-wrap">{restoreStatus}</div>}
             <Encadre etat="corriger">
               Action irréversible sur les données actuelles. Un garde-fou vérifie la base restaurée et remet
@@ -1539,8 +1547,8 @@ function PnccSection({ annee }) {
   return (
     <div className="carte overflow-hidden">
       <EnteteCarte titre="Postes PNCC — Personnel non chargé de cours"
-        sous={<>Année {annee} · Total : <strong>{totalAll.toFixed(1)} ETP</strong>
-          {totalSecEtu > 0 && <> · dont secrétariat étudiant : <strong className="text-sky-600">{totalSecEtu.toFixed(1)} ETP</strong> (proratisé par section)</>}</>} />
+        sous={<>Année {annee} · Total : <strong>{dec(totalAll, 1)} ETP</strong>
+          {totalSecEtu > 0 && <> · dont secrétariat étudiant : <strong className="text-sky-600">{dec(totalSecEtu, 1)} ETP</strong> (proratisé par section)</>}</>} />
 
       {/* Liste par catégorie */}
       <div className="divide-y divide-gray-100">
@@ -1556,7 +1564,7 @@ function PnccSection({ annee }) {
             <div key={cat.value} className="px-5 py-3">
               <div className="flex items-center gap-2 mb-2">
                 <PastilleEtat etat={cat.value === 'autre' ? 'neutre' : 'disponible'}>{cat.label}</PastilleEtat>
-                <span className="text-xs text-gray-400">{totCat.toFixed(1)} ETP</span>
+                <span className="text-xs text-gray-400">{dec(totCat, 1)} ETP</span>
                 {cat.desc && <span className="text-xs text-gray-400 italic">· {cat.desc}</span>}
               </div>
               <div className="space-y-1.5">
@@ -2596,4 +2604,30 @@ export function ClotureReprise() {
       )}
     </div>
   );
+}
+
+/* LES REPRISES DE L'ANCIEN LOGICIEL (3.5.952) : trois outils temporaires, sortis du rail Étudiants et de la délibération. Leurs routes
+   gardent leurs propres droits (direction, secrétariat). À retirer quand la reprise sera finie. */
+function Reprises() {
+  const [ouvert, setOuvert] = useState(null);
+  const outils = [
+    ['frais', 'Frais facturés par l’ancien logiciel — reprise des impayés'],
+    ['etalements', 'Étalements accordés avec l’ancien logiciel — import'],
+    ['corriger', 'Corriger une UE des années reprises (2022-2023 à 2025-2026)'],
+  ];
+  if (ouvert === 'corriger') return (
+    <div className="space-y-3">
+      <button type="button" className="bouton" onClick={() => setOuvert(null)}>← Les reprises</button>
+      <Suspense fallback={null}><CorrectionUE /></Suspense>
+    </div>);
+  return (
+    <div className="space-y-3">
+      <h2 className="titre-ecran">Reprises de l’ancien logiciel</h2>
+      <p className="text-second text-slate-500">Des outils temporaires, le temps de finir la reprise des données d’avant Lucie. Ils disparaîtront quand elle sera terminée.</p>
+      <div className="flex flex-col gap-2 max-w-xl">
+        {outils.map(([k, l]) => <button key={k} type="button" className="bouton justify-start" onClick={() => setOuvert(k)}>{l}</button>)}
+      </div>
+      {ouvert === 'frais' && <Suspense fallback={null}><RepriseFrais onFermer={() => setOuvert(null)} /></Suspense>}
+      {ouvert === 'etalements' && <Suspense fallback={null}><ImportEtalements onFermer={() => setOuvert(null)} /></Suspense>}
+    </div>);
 }

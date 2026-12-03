@@ -862,7 +862,7 @@ export function TableauEntete({ children, className = '' }) {
 export function Th({ children, align = 'gauche', largeur, className = '', ...props }) {
   const a = align === 'droite' ? 'text-right' : align === 'centre' ? 'text-center' : 'text-left';
   return (
-    <th className={`cellule px-3 font-medium ${a} ${largeur || ''} ${className}`} {...props}>
+    <th className={`cellule px-3 font-medium whitespace-nowrap ${a} ${largeur || ''} ${className}`} {...props}>
       {children}
     </th>
   );

@@ -85,6 +85,33 @@ const hhmm = v => (/^\d{2}:\d{2}$/.test(String(v || '')) ? v : null);
 const nomDe = u => nomEcranDuCompte(u.nom_complet, u.email);
 const personne = u => ({ id: u.id, nom: nomDe(u), role: ROLES[u.role] || u.role, telephone: u.telephone_affiche || null });
 
+/* LE TEMPS DE TRAVAIL FAIT FOI (3.5.953, Charles, 3 décembre 2026 : « es-tu sûr de faire le lien avec l'horaire de l'équipe et le
+   contact now ? » — il n'existait pas ; tranché : le Temps de travail d'abord). Pour une personne du module dont la semaine est
+   générée : semaine de congé ou d'été = absente ; sinon la journée prévue de sa semaine (modulations comprises), ou l'écart encodé ce
+   jour-là (absence, ou horaire réel) ; un jour de repos compensatoire = absente. Le lieu reste celui de l'horaire habituel. Pour les
+   autres, l'horaire habituel. Les pointages « je suis là / je pars » gardent le dernier mot. */
+function horaireDuTempsDeTravail(date, prevuDe) {
+  try {
+    const d = new Date(`${date}T12:00:00Z`), i = (d.getUTCDay() + 6) % 7;
+    const lun = new Date(d); lun.setUTCDate(d.getUTCDate() - i);
+    const lundi = lun.toISOString().slice(0, 10);
+    const personnes = db.prepare('SELECT utilisateur_id FROM tt_personne WHERE COALESCE(actif, 1) = 1').all().map(x => x.utilisateur_id);
+    const sem = db.prepare('SELECT statut, jours_json FROM tt_semaine WHERE utilisateur_id = ? AND lundi = ?');
+    const ecart = db.prepare('SELECT type, debut, fin, pause_debut, pause_fin FROM tt_ecart WHERE utilisateur_id = ? AND jour = ?');
+    for (const uid of personnes) {
+      const s = sem.get(uid, lundi);
+      if (!s) continue;                                   // semaine non générée : l'horaire habituel
+      const lieu = prevuDe.get(uid)?.[0]?.lieu || null;
+      const e = ecart.get(uid, date);
+      let j = null;
+      if (e) j = e.type === 'absence' ? null : e;
+      else if (s.statut === 'travail') { let js = []; try { js = JSON.parse(s.jours_json || '[]'); } catch { js = []; } j = js[i] || null; }
+      if (!j || j.recup || !hhmm(j.debut) || !hhmm(j.fin)) { prevuDe.delete(uid); continue; }
+      prevuDe.set(uid, [{ utilisateur_id: uid, debut: j.debut, fin: j.fin, lieu, pause_debut: hhmm(j.pause_debut), pause_fin: hhmm(j.pause_fin) }]);
+    }
+  } catch { /* le module n'est pas installé : l'horaire habituel */ }
+}
+
 /** Ce que la tuile montre : qui est là maintenant, et la permanence du jour. */
 /** Qui est là, maintenant (ou un autre jour) : la route, et l'espace enseignant (3.5.089, bouton Contacter / Urgence). */
 export function etatMaintenant(req) {
@@ -107,6 +134,7 @@ export function etatMaintenant(req) {
   const enPause = h => h.pause_debut && h.pause_fin && h.pause_debut <= m.heure && m.heure < h.pause_fin;
   const prevuDe = new Map();
   for (const h of horaires) { if (!prevuDe.has(h.utilisateur_id)) prevuDe.set(h.utilisateur_id, []); prevuDe.get(h.utilisateur_id).push(h); }
+  horaireDuTempsDeTravail(m.date, prevuDe);
   const ids = new Set([...pointes.keys(), ...prevuDe.keys()]);
   const presents = [], attendus = [], journee = [];
   for (const id of ids) {

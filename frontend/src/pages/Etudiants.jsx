@@ -3790,10 +3790,6 @@ export default function Etudiants() {
       /* LES VISITES DE STAGE ont quitté ce rail (3.5.075) : Organisation → Stages → Visites et trajets. */
       ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'extraits-bancaires', label: 'Extraits de compte — versements des étudiants',
         icon: IconCash, onClick: () => setExtraits(true) }] : []),
-      ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'reprise-frais', label: 'Frais facturés par l’ancien logiciel — reprise des impayés',
-        icon: IconFileInvoice, onClick: () => setRepriseFrais(true) }] : []),
-      ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'import-etalements', label: 'Étalements accordés avec l’ancien logiciel — import',
-        icon: IconCalendarDollar, onClick: () => setImportEtal(true) }] : []),
       ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'rappel-impayes', label: 'Rappel des impayés — courriel aux étudiants en dette',
         icon: IconMailDollar, onClick: () => setRappelImp(true) }] : []),
     ] },

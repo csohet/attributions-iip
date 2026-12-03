@@ -273,8 +273,7 @@ export default function Deliberation() {
             l'impression dans l'avion ; le reste se range dans le rail, sous
             la rubrique, réservé aux mêmes rôles. */}
         <RailLateral icon={IconScale} titre="Délibération" sections={[{ items: [
-          ...(passeRole(['admin', 'editeur']) ? [
-            { key: 'corriger-ue', label: 'Corriger une UE (années reprises)', icon: IconPencil, onClick: () => setCorriger(true) }] : []),
+          /* « Corriger une UE (années reprises) » : Configuration → Système → Reprises de l’ancien logiciel (3.5.952). */
           ...(peutToutEncoder ? [
             { key: 'controles', label: 'Contrôles des notes et des décisions', icon: IconChecks,
               onClick: () => setControles('controle-decisions') },
