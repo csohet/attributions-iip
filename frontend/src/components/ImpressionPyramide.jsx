@@ -5,7 +5,10 @@
  * « svg »), par l'aperçu commun (imprimer, PDF). Le dessin est celui de l'écran (lib/pyramideSvg.js), en couleurs fixes : la pièce
  * quitte Lucie, ses variables CSS ne la suivent pas.
  */
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { IconSend } from '@tabler/icons-react';
+import { PlaceOutils, IconeBarre } from './CentreImpressionCentral.jsx';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
 import { usePyramide, anneeSuivante } from './PyramideSection.jsx';
@@ -24,6 +27,7 @@ export default function ImpressionPyramide() {
   const [annees, setAnnees] = useState(null);   // null = l'année en cours et la projetée
   const [enCours, setEnCours] = useState(false);
   const [err, setErr] = useState(null);
+  const { place: placeOutils } = useContext(PlaceOutils) || {};
   useEffect(() => {
     fetch('/api/ref/sections', { headers: authHeaders() }).then(r => r.json())
       .then(l => { if (Array.isArray(l)) { setSections(l); if (l.length) setSection(s => s || (l.find(x => x.code === 'TIM') || l[0]).code); } }).catch(() => {});
@@ -81,9 +85,10 @@ export default function ImpressionPyramide() {
           <p className="text-mention text-slate-500 m-0">Pour les blocs et les UE ; une page par année et par lecture.</p>
         </div>
       </div>
-      <div className="flex items-center gap-3">
-        <button type="button" className="bouton-sortir" disabled={rien || enCours} onClick={sortir}>{enCours ? 'Composition…' : 'Aperçu, imprimer, PDF'}</button>
-        {err && <span className="text-second text-rose-700">{err}</span>}
-      </div>
+      {/* LA SORTIE DANS LA BARRE BLEUE (3.5.962, Charles : « pourquoi ce n'est pas le petit avion dans la barre supérieure ? »). */}
+      {placeOutils ? createPortal(<IconeBarre Icone={IconSend} titre={enCours ? 'Composition…' : 'Aperçu, imprimer, PDF'} onClick={sortir} disabled={rien || enCours} />, placeOutils)
+        : <button type="button" className="bouton bouton-sortir" disabled={rien || enCours} onClick={sortir}>Aperçu, imprimer, PDF</button>}
+      {enCours && <p className="text-second text-slate-500 m-0">Composition…</p>}
+      {err && <p className="text-second text-rose-700 m-0">{err}</p>}
     </div>);
 }
