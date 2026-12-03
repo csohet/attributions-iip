@@ -234,6 +234,64 @@ export function etatMaintenant(req) {
 }
 r.get('/maintenant', authRequired, (req, res) => res.json(etatMaintenant(req)));
 
+/* EN DIRECT (3.5.972, Charles, 3 décembre 2026 : « une timeline en temps réel, comme le "en live" des télés : ce qui se donne
+   maintenant, deux heures avant et deux heures après, l'actuel en vraies couleurs » ; tranché : cours, examens et délibérations,
+   réunions et moments, et le secrétariat ; rangée au choix par local, section, année ou professeur ; onglet de Qui est là ; tout le
+   personnel ; un clic ouvre le détail). Rien que des cours, des heures, des locaux et des noms d'enseignants : aucune donnée d'étudiant.
+   La journée entière est rendue ; l'écran ne montre que sa fenêtre. Une épreuve, une délibération ou une réunion sans heure de fin
+   dure par défaut 2 h, 1 h 30 et 1 h 30. */
+const plus = (h, min) => { if (!hhmm(h)) return null; const [a, b] = h.split(':').map(Number); const t = Math.min(24 * 60 - 1, a * 60 + b + min);
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+const hNet = v => { const m = /^(\d{1,2})[:hH.](\d{2})/.exec(String(v || '').trim()); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : null; };
+export function enDirect(date) {
+  const ev = [];
+  const sur = (sql, ...p) => { try { return db.prepare(sql).all(...p); } catch { return []; } };
+  const nomProf = new Map(sur('SELECT id, nom, prenom FROM professeur').map(x => [x.id, `${String(x.nom || '').toUpperCase()} ${x.prenom || ''}`.trim()]));
+  const nomCours = db.prepare('SELECT cours_nom FROM cours WHERE cours_code = ? ORDER BY annee_scolaire DESC LIMIT 1');
+  const ueDe = db.prepare('SELECT ue_nom, section FROM ue WHERE ue_num = ? ORDER BY annee_scolaire DESC LIMIT 1');
+  const cn = c => { try { return nomCours.get(c)?.cours_nom || ''; } catch { return ''; } };
+  const ue = n => { try { return ueDe.get(n) || {}; } catch { return {}; } };
+  for (const x of sur(`SELECT * FROM horaire_seance WHERE date = ? AND heure_debut IS NOT NULL ORDER BY heure_debut`, date)) {
+    const d = hNet(x.heure_debut); if (!d) continue;
+    const f = hNet(x.heure_fin) || plus(d, Number(x.minutes) || 120);
+    const prof = x.professeur_texte || nomProf.get(x.professeur_id) || '';
+    ev.push({ id: `s${x.id}`, nature: x.examen ? 'examen' : 'cours', debut: d, fin: f, annule: !!x.annule,
+      titre: [x.ue_num ? `UE ${x.ue_num}` : null, x.cours_code, cn(x.cours_code) || x.matiere].filter(Boolean).join(' · ') || x.matiere || 'Cours',
+      prof, local: x.local_texte || '', section: x.section || ue(x.ue_num).section || '', bloc: x.bloc || '',
+      groupe: x.sous_groupe || '', classe: x.classe || '', commentaire: x.annule ? (x.annule_motif || 'annulée') : (x.commentaire || '') });
+  }
+  const epreuve = (cle, x, d, local, sess) => {
+    const u = ue(x.ue_num);
+    ev.push({ id: cle, nature: 'examen', debut: d, fin: plus(d, 120), titre: `Examen ${sess} · UE ${x.ue_num}${x.cours_code ? ` · ${x.cours_code} ${cn(x.cours_code)}` : ` · ${u.ue_nom || ''}`}`,
+      prof: '', local: local || '', section: u.section || '', bloc: '', groupe: x.partie || '' });
+  };
+  for (const x of sur('SELECT * FROM epreuve_passage WHERE date = ?', date)) { const d = hNet(x.heure); if (d) epreuve(`p${x.id}`, x, d, x.local, `S${x.session}`); }
+  const passes = new Set(sur('SELECT annee_scolaire, session, ue_num, cours_code FROM epreuve_passage WHERE date = ?', date).map(x => `${x.session}|${x.ue_num}|${x.cours_code}`));
+  for (const x of sur('SELECT * FROM epreuve_session1 WHERE s1_date = ?', date)) { const d = hNet(x.s1_heure); if (d && !passes.has(`1|${x.ue_num}|${x.cours_code}`)) epreuve(`e1-${x.ue_num}-${x.cours_code}`, x, d, x.s1_local, 'S1'); }
+  for (const x of sur('SELECT * FROM deliberation_session2 WHERE s2_date = ? AND COALESCE(s2_aucune, 0) = 0', date)) { const d = hNet(x.s2_heure); if (d && !passes.has(`2|${x.ue_num}|${x.cours_code}`)) epreuve(`e2-${x.ue_num}-${x.cours_code}`, x, d, x.s2_local, 'S2'); }
+  for (const x of sur('SELECT * FROM deliberation_seance WHERE date_seance = ?', date)) {
+    const d = hNet(x.heure_seance); if (!d) continue; const u = ue(x.ue_num);
+    ev.push({ id: `d${x.id}`, nature: 'deliberation', debut: d, fin: plus(d, 90), titre: `Délibération UE ${x.ue_num} · S${x.session}${x.num_organisation ? ` · org ${x.num_organisation}` : ''}`,
+      prof: x.president_nom || '', local: '', section: u.section || '', bloc: '', commentaire: u.ue_nom || '' });
+  }
+  for (const x of sur('SELECT * FROM reunion WHERE date_seance = ?', date)) {
+    const d = hNet(x.heure_seance); if (!d) continue;
+    ev.push({ id: `r${x.id}`, nature: 'reunion', debut: d, fin: plus(d, 90), titre: x.titre, prof: '', local: x.lieu || '', section: x.section || 'École', bloc: '' });
+  }
+  const journee = [];
+  for (const x of sur('SELECT * FROM evenement_etablissement WHERE date_debut <= ? AND COALESCE(date_fin, date_debut) >= ?', date, date)) {
+    const d = hNet(x.heure_debut);
+    if (!d) { journee.push(x.titre); continue; }
+    ev.push({ id: `m${x.id}`, nature: 'moment', debut: d, fin: hNet(x.heure_fin) || plus(d, 120), titre: x.titre, prof: '', local: x.lieu || '', section: 'École', bloc: '', commentaire: x.description || '' });
+  }
+  return { evenements: ev.filter(e => e.fin > e.debut), journee };
+}
+r.get('/direct', authRequired, (req, res) => {
+  const m = maintenant();
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || '')) ? req.query.date : m.date;
+  res.json({ date, heure: m.heure, ...enDirect(date) });
+});
+
 /** J'arrive / Je pars — pour le jour même. */
 r.post('/pointer', authRequired, (req, res) => {
   // L'ÉQUIPE POINTE, PAS LES ENSEIGNANTS (3.5.970) : un professeur n'entre dans la frise que s'il a un horaire d'équipe ou un temps de travail.

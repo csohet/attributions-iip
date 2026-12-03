@@ -30,6 +30,9 @@ import { placementsSection, uesDuBloc } from '../lib/placement.js';
 import { pyramideSection } from '../lib/pyramideSection.js';
 import { projeterEffectifs, inscritsDeLaSection } from '../lib/projectionEffectifs.js';
 import { marquerPrimo } from '../lib/primo.js';
+
+// Une activité d'un type « hors du dossier » (activite_type.role = 'hors', 3.5.971) ne compte ni dans le cours ni dans l'autonomie.
+const DANS_DOSSIER = "COALESCE(activite_id, 0) NOT IN (SELECT id FROM activite_type WHERE role = 'hors')";
 import { EPREUVES } from './due.js';
 import { exigeValidation, sectionAutorisee, deposerDemande } from './demandes.js';
 
@@ -120,6 +123,14 @@ export function migrerGrille(dbx) {
       dbx.prepare(`INSERT INTO activite_type (libelle, ordre, role)
         VALUES (?, ?, 'evaluation')`)
         .run('Évaluation et visite des copies', ordre);
+    }
+    /* HORS DU DOSSIER (3.5.971, Charles, 3 décembre 2026, UE 66 : « ME est en dehors » ; tranché : un réglage par type d'activité).
+       Un type marqué `role = 'hors'` (International — ME, de la coordination) reste dans la charge du professeur, mais n'entre ni dans
+       les périodes du cours, ni dans l'autonomie de l'UE, ni dans les contrôles de la grille. ME est marquée une fois, d'office. */
+    dbx.exec('CREATE TABLE IF NOT EXISTS lucie_config (cle TEXT PRIMARY KEY, valeur TEXT)');
+    if (!dbx.prepare("SELECT 1 FROM lucie_config WHERE cle = 'activite_hors_me'").get()) {
+      dbx.prepare("UPDATE activite_type SET role = 'hors' WHERE role IS NULL AND libelle LIKE '%(ME)%'").run();
+      dbx.prepare("INSERT INTO lucie_config (cle, valeur) VALUES ('activite_hors_me', '1')").run();
     }
 
     /* LE MODE D'ÉVALUATION DU COURS : examen de fin d'unité (le défaut), ou
@@ -302,12 +313,12 @@ function controlerUE(annee, section, ueNum) {
   if (o) {
     for (const gc of db.prepare('SELECT * FROM grille_cours WHERE organisation_id = ?').all(o.id)) {
       const somme = db.prepare(`SELECT COALESCE(SUM(periodes),0) AS s
-        FROM grille_activite WHERE grille_cours_id = ?`).get(gc.id).s;
+        FROM grille_activite WHERE grille_cours_id = ? AND ${DANS_DOSSIER}`).get(gc.id).s;
       /* CE QUE L'ÉTUDIANT REÇOIT (3.5.781, Charles : « l'étudiant DOIT avoir, au minimum, le nombre de périodes par cours prévu au
          dossier, toutes les activités comprises ») : chaque activité qu'il vit, divisée par son nombre de groupes — il n'est que
          dans l'un d'eux. */
       const parEtudiant = db.prepare(`SELECT COALESCE(SUM(CAST(periodes AS REAL) / MAX(1, COALESCE(groupes, 1))), 0) AS s
-        FROM grille_activite WHERE grille_cours_id = ? AND COALESCE(vu_etudiant, 1) = 1 AND COALESCE(nature, '') <> 'seconde_session'`).get(gc.id).s;
+        FROM grille_activite WHERE grille_cours_id = ? AND COALESCE(vu_etudiant, 1) = 1 AND COALESCE(nature, '') <> 'seconde_session' AND ${DANS_DOSSIER}`).get(gc.id).s;
       parCours.set(gc.cours_code, { somme, parEtudiant, autonomie: Number(gc.autonomie_placee) || 0 });
       autonomiePlacee += Number(gc.autonomie_placee) || 0;
     }
@@ -450,7 +461,7 @@ r.get('/', authRequired, (req, res) => {
       const gc = ov ? db.prepare(`SELECT * FROM grille_cours
         WHERE organisation_id = ? AND cours_code = ?`).get(ov.id, c.cours_code) : null;
       const activites = gc ? db.prepare(`
-        SELECT ga.*, at.libelle AS activite_nom, at.section AS activite_section
+        SELECT ga.*, at.libelle AS activite_nom, at.section AS activite_section, at.role AS activite_role
         FROM grille_activite ga LEFT JOIN activite_type at ON at.id = ga.activite_id
         WHERE ga.grille_cours_id = ? ORDER BY ga.ordre, ga.id`).all(gc.id) : [];
       return {

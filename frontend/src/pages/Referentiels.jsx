@@ -1700,6 +1700,11 @@ function GestionActivites({ sections = [] }) {
     charger();
   }
 
+  async function changerHors(id, hors) {
+    await _fetch(`/api/ref/activites/${id}`, { method: 'PATCH', body: JSON.stringify({ hors }) });
+    charger();
+  }
+
   async function supprimer(id, libelle) {
     if (!(await demander(`Supprimer l'activité "${libelle}" ?`))) return;
     const r = await _fetch(`/api/ref/activites/${id}`, { method: 'DELETE' });
@@ -1759,6 +1764,13 @@ function GestionActivites({ sections = [] }) {
             <option value="COD">COD (÷1440)</option>
           </select>
         </td>
+        <td className="px-3 py-2 whitespace-nowrap">
+          {/* HORS DU DOSSIER (3.5.971) : comptée pour le professeur, ni dans le cours ni dans l'autonomie de l'UE (le verre). */}
+          {a.role === 'evaluation' ? <span className="text-xs text-slate-400">évaluation</span>
+            : <label className="inline-flex items-center gap-1 text-xs text-slate-500 cursor-pointer" title="Hors du dossier : comptée dans la charge du professeur, mais ni dans les périodes du cours ni dans l’autonomie de l’UE">
+                <input type="checkbox" checked={a.role === 'hors'} onChange={e => changerHors(a.id, e.target.checked)} /> hors du dossier
+              </label>}
+        </td>
         <td className="px-3 py-2 text-right whitespace-nowrap">
           <div className="flex gap-2 justify-end opacity-0 group-hover:opacity-100 transition">
             {isEdit
@@ -1793,7 +1805,7 @@ function GestionActivites({ sections = [] }) {
           <table className="tableau-maison w-full">
             <tbody>
               {acts.map(a => <RowAct key={a.id} a={a} />)}
-              {!acts.length && <tr><td colSpan={4} className="px-4 py-3 text-xs text-gray-400 italic">Aucune</td></tr>}
+              {!acts.length && <tr><td colSpan={5} className="px-4 py-3 text-xs text-gray-400 italic">Aucune</td></tr>}
             </tbody>
           </table>
         )}
