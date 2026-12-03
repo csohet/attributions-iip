@@ -20,6 +20,7 @@ import {
 const RegistreEnvois = lazy(() => import('./RegistreEnvois.jsx'));
 const ExamensPreparer = lazy(() => import('./ExamensPreparer.jsx'));
 const ImpressionSalles = lazy(() => import('./ImpressionSalles.jsx'));
+const ImpressionPyramide = lazy(() => import('./ImpressionPyramide.jsx'));
 import PreviewModal, { IconeApercu } from './PreviewModal.jsx';
 import SaisieAnnexe from './SaisieAnnexe.jsx';
 import FenetreAnnexe from './FenetreAnnexe.jsx';
@@ -832,12 +833,14 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
     ...(domaine === 'organisation' ? [{ t: 'Les schémas', schemas: true }] : []),
     /* LES SALLES DU CAMPUS (3.5.942) : la session de janvier et l'utilisation des locaux, au choix ; ceux qui gèrent les salles. */
     ...(domaine === 'organisation' && gereSalles ? [{ t: 'Les salles du campus', salles: true }] : []),
+    /* LA PYRAMIDE D'UNE SECTION (3.5.959, Charles : « je dois pouvoir imprimer ces données dans Éditions → Gestion »). */
+    ...(domaine === 'gestion' ? [{ t: 'La pyramide d’une section', pyramide: true }] : []),
     { t: 'Une liste sur mesure', composer: true },
   ], [familles, domaine, gereSalles]);
   const [question, setQuestion] = useState(null);
-  const famDuChoix = questions.find(q => (choisi === 'composer' && q.composer) || (choisi === 'schemas' && q.schemas) || (choisi === 'salles' && q.salles) || q.rs?.some(r => r.id === choisi));
+  const famDuChoix = questions.find(q => (choisi === 'composer' && q.composer) || (choisi === 'schemas' && q.schemas) || (choisi === 'salles' && q.salles) || (choisi === 'pyramide' && q.pyramide) || q.rs?.some(r => r.id === choisi));
   const ouverte = questions.find(q => q.t === question) || famDuChoix || questions[0];
-  const nb = q => (q.rs?.length || 0) + (LIENS_LISTES[domaine]?.[q.t]?.length || 0) || (q.schemas || q.composer || q.salles ? 1 : 0);
+  const nb = q => (q.rs?.length || 0) + (LIENS_LISTES[domaine]?.[q.t]?.length || 0) || (q.schemas || q.composer || q.salles || q.pyramide ? 1 : 0);
   return (
     /* LA MISE EN PAGE (3.5.655, Charles : « la colonne 1 à gauche, l'aperçu sur tout le reste de la largeur, la colonne 2 au-dessus ») :
        les questions à gauche ; à droite, les listes de la question, puis les réglages et l'aperçu sur toute la largeur restante. */
@@ -876,6 +879,7 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
                   <span className="min-w-0">{libelle}<span className="block text-mention text-slate-500">dans {ou}</span></span>
                 </button>))}
               {ouverte.schemas && ligne('schemas', 'Schéma de capitalisation d’une section')}
+              {ouverte.pyramide && ligne('pyramide', 'La pyramide de la section', 'blocs, UE et cohortes : qui réussit, qui reste en route ; passé, en cours, projeté')}
               {ouverte.salles && ligne('salles', 'Les salles du campus', 'session de janvier (visuel, listes, par local, jours) et utilisation des locaux')}
               {ouverte.composer && ligne('composer', 'Une liste sur mesure', 'vous choisissez les colonnes : nom, matricule, courriel, section…')}
             </div>
@@ -886,6 +890,7 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
             <p className="text-second text-slate-500 m-0">Choisissez d’abord une liste ci-dessus : ici viennent seulement les réglages qu’elle demande (année, section, unité, période), puis l’aperçu.</p>
           </div>
         ) : choisi === 'schemas' ? <OngletSchemas />
+          : choisi === 'pyramide' ? <Suspense fallback={<p className="text-second text-slate-400">Chargement…</p>}><ImpressionPyramide /></Suspense>
           : choisi === 'salles' ? <Suspense fallback={<p className="text-second text-slate-400">Chargement…</p>}><ImpressionSalles simulationInitiale={salles?.simulation ?? null} /></Suspense>
           : choisi === 'composer' ? (
             <div className="rounded-carte p-3 space-y-2" style={ZONE}>
