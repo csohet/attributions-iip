@@ -1218,22 +1218,22 @@ export default function Referentiels({ embedded = false }) {
         La suppression est bloquée s'il existe des attributions.
       </p>
 
-      {/* Sélecteur de vue */}
-      <div className="segments w-fit">
+      {/* Sélecteur de vue — onglets soulignés (3.5.974). */}
+      <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
         <button onClick={() => setViewMode('sections')}
-          className={`px-3 py-1.5 text-sm ${viewMode === 'sections' ? 'bg-iip-blue text-white font-semibold' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>
+          className={`onglet-page ${viewMode === 'sections' ? 'onglet-page-actif' : ''}`}>
           Sections
         </button>
         <button onClick={() => setViewMode('section')}
-          className={`px-3 py-1.5 text-sm ${viewMode === 'section' ? 'bg-iip-blue text-white font-semibold' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>
+          className={`onglet-page ${viewMode === 'section' ? 'onglet-page-actif' : ''}`}>
           UE
         </button>
         <button onClick={() => setViewMode('table')}
-          className={`px-3 py-1.5 text-sm ${viewMode === 'table' ? 'bg-iip-blue text-white font-semibold' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>
+          className={`onglet-page ${viewMode === 'table' ? 'onglet-page-actif' : ''}`}>
           Tableau global
         </button>
         <button onClick={() => setViewMode('activites')}
-          className={`px-3 py-1.5 text-sm ${viewMode === 'activites' ? 'bg-iip-blue text-white font-semibold' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>
+          className={`onglet-page ${viewMode === 'activites' ? 'onglet-page-actif' : ''}`}>
           <IconTarget size={15} className="inline align-[-2px] mr-1" />Activités
         </button>
       </div>

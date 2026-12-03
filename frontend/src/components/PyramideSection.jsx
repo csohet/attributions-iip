@@ -137,8 +137,8 @@ export default function PyramideSection({ section, annee, face: faceFixe = null,
       <div className="px-4 py-3 space-y-3">
         {!faceFixe && (
           <div className="flex flex-nowrap items-center gap-3 overflow-x-auto">
-            <div className="segments flex-none">{FACES.map(([k, l]) => (
-              <button key={k} type="button" onClick={() => setFace(k)} className={face === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>
+            <div className="flex gap-1 border-b border-slate-200 flex-none">{FACES.map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setFace(k)} className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>))}</div>
             {face !== 'cohortes' && P && (
               <div className="segments flex-none">{P.annees.map(x => (
                 <button key={x.annee} type="button" onClick={() => setAn(x.annee)} className={A?.annee === x.annee ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{nomAnnee(x)}</button>))}</div>)}

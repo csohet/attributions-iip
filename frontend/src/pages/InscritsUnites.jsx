@@ -146,10 +146,10 @@ export default function InscritsUnites() {
           <option value="">Choisir une section</option>
           {sections.map(s => <option key={s.code} value={s.code}>{s.libelle || s.code}</option>)}
         </select>
-        <div className="segments">
+        <div className="flex gap-1 border-b border-slate-200">
           {[['grille', 'Grille'], ['unites', 'Par unité']].map(([k, lib]) => (
             <button key={k} type="button" onClick={() => setVue(k)}
-              className={vue === k ? 'bg-iip-blue text-white' : 'text-slate-600 hover:bg-slate-50'}>{lib}</button>))}
+              className={`onglet-page ${vue === k ? 'onglet-page-actif' : ''}`}>{lib}</button>))}
         </div>
         <span className="text-xs text-slate-500 ml-2">Étudiants :</span>
         <Bascule actif={f.profil.has('nouveau')} onClick={() => basculer('profil', 'nouveau')}

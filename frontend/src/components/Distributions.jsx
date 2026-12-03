@@ -114,12 +114,10 @@ function Decisions({ stats, donnees, section, categorie }) {
             dossiers décidés — un dossier sans décision n’est pas un échec.
           </p>
         </div>
-        <div className="flex gap-1 flex-none">
+        <div className="flex gap-1 flex-none border-b border-slate-200">
           {[['par_section', 'Par section'], ['par_ue', 'Par unité']].map(([k, lib]) => (
             <button key={k} onClick={() => setVue(k)}
-              className={`px-2 py-1 text-second rounded-lg border
-                ${vue === k ? 'border-iip-blue text-iip-blue font-semibold bg-iip-blue/5'
-                            : 'border-slate-300 text-slate-600'}`}>
+              className={`onglet-page ${vue === k ? 'onglet-page-actif' : ''}`}>
               {lib}
             </button>
           ))}
@@ -323,12 +321,10 @@ function Famille({ famille, donnees }) {
     <section className="carte overflow-hidden">
       <EnteteCarte titre={famille.titre} sous={famille.aide}>
         {famille.vues.length > 1 && (
-          <div className="flex gap-1 flex-none">
+          <div className="flex gap-1 flex-none border-b border-slate-200">
             {famille.vues.map(([k, lib]) => (
               <button key={k} onClick={() => setVue(k)}
-                className={`px-2 py-1 text-second rounded-lg border
-                  ${vue === k ? 'border-iip-blue text-iip-blue font-semibold bg-iip-blue/5'
-                              : 'border-slate-300 text-slate-600'}`}>
+                className={`onglet-page ${vue === k ? 'onglet-page-actif' : ''}`}>
                 {lib}
               </button>
             ))}

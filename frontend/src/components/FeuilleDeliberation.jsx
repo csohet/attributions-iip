@@ -761,14 +761,14 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
             </div>
   );
   const vues = (
-            <div className="segments" role="tablist" aria-label="Vue de l'unité">
+            <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="Vue de l'unité">
               {[['fiche', 'Fiche', IconFileText, 'Un étudiant à la fois'],
                 ['tableau', 'Tableau', IconTable, "Tous les étudiants, toutes les notes d'un coup d'œil"],
                 ['lot', 'En lot', IconList, "Ajourner plusieurs étudiants d'un coup, avec une justification commune"],
                 ['cloture', 'Clôture', IconLock, 'Visite des copies, dates de seconde session, documents, clôture'],
               ].filter(([v]) => !lectureSeule() || v === 'fiche' || v === 'tableau').map(([v, lib, Ic, aide]) => (
                 <button key={v} type="button" title={aide} onClick={() => allerA(v)}
-                  className={`inline-flex items-center gap-1.5 ${vueActive === v ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}`}>
+                  role="tab" aria-selected={vueActive === v} className={`onglet-page inline-flex items-center gap-1.5 ${vueActive === v ? 'onglet-page-actif' : ''}`}>
                   <Ic size={14} /> {lib}
                 </button>
               ))}

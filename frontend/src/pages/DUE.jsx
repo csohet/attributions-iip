@@ -859,11 +859,11 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
           </div>
         </div>
         <div className="flex flex-none gap-2 items-center">
-          <div className="segments" role="tablist" aria-label="Mode">
+          <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="Mode">
             {[['rediger', 'Rédiger', IconPencil], ['apercu', 'Aperçu', IconEye]].map(([v, l, I]) => (
               <button key={v} type="button" role="tab" aria-selected={vue === v}
                 onClick={() => (v === 'apercu' ? voirApercu() : setVue('rediger'))}
-                className={`gap-1.5 ${vue === v ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}`}>
+                className={`onglet-page inline-flex items-center gap-1.5 ${vue === v ? 'onglet-page-actif' : ''}`}>
                 <I size={14} /> {l}
               </button>))}
           </div>

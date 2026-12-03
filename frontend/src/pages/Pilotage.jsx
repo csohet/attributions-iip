@@ -2184,10 +2184,10 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
             {rubriqueActive.faces.some(([k, , cache]) => cache && k === tab) && (
               <button type="button" className="bouton inline-flex items-center gap-1" onClick={() => setTab('ecole')}>← L’école</button>)}
             {rubriqueActive.faces.filter(f => !f[2]).length > 1 && (
-              <div className="segments">
+              <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
                 {rubriqueActive.faces.filter(f => !f[2]).map(([k, l]) => (
                   <button key={k} type="button" onClick={() => setTab(k)}
-                    className={tab === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}
+                    className={`onglet-page ${tab === k ? 'onglet-page-actif' : ''}`}>{l}</button>))}
               </div>)}
             <span className="flex-1" />
             {tab !== 'mes-frais' && <button type="button" className="bouton bouton-sortir controle inline-flex items-center gap-1.5"

@@ -418,10 +418,11 @@ export default function Evaluations() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="titre-ecran">Évaluations du personnel</h1>
-        {gestion.gestionnaire && <div className="segments">
-          {[['mes', 'Les évaluations'], ['refs', 'Référentiels'], ['reglages', 'Conservation']].map(([k, l]) => <button key={k} type="button" className={face === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'} onClick={() => setFace(k)}>{l}</button>)}</div>}
+        <span className="flex-1" />
         {gestion.gestionnaire && face === 'mes' && <button type="button" className="bouton bouton-fort" onClick={() => setNouv({ evalue_user_id: '', evaluateur_user_id: getMoi(), referentiel_id: gestion.refs[0]?.id, periode: String(new Date().getFullYear()) })}><IconPlus size={15} /> Nouvelle évaluation</button>}
       </div>
+      {gestion.gestionnaire && <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
+        {[['mes', 'Les évaluations'], ['refs', 'Référentiels'], ['reglages', 'Conservation']].map(([k, l]) => <button key={k} type="button" className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`} onClick={() => setFace(k)}>{l}</button>)}</div>}
       {msg && <Encadre etat="corriger">{msg}</Encadre>}
       {nouv && face === 'mes' && <section className="carte overflow-hidden max-w-3xl"><EnteteCarte titre="Nouvelle évaluation" sous="Elle naît en brouillon : objectifs et date de remise se règlent ensuite, puis on l’ouvre." />
         <div className="px-4 py-3 grid sm:grid-cols-2 gap-3 text-sm">
