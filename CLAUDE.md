@@ -3178,6 +3178,15 @@ circulé sans qu'on puisse dire qui l'avait sortie. « Je veux des traces. »
   réponse possible. Accès **bloqué hors de Belgique**, exception accordée par le secrétariat pour une période ; la vérification
   du QR reste ouverte partout. (Mot de passe et Belgique : FAITS en 3.1.513 ; VA en ligne et code du candidat : FAITS en 3.1.514 ; PAE en ligne : FAIT en 3.1.515 ; messages : FAITS en 3.1.516 ; parcours, frais, aide : FAITS en 3.1.517.) Toute écriture venant du portail passe par le relevé de Lucie (`portailSync.js`), jamais l'inverse. **Ordre de construction** : 1 mot de passe et blocage hors Belgique · 2 VA en ligne déplacée + code candidat · 3 PAE en ligne · 4 messages · puis parcours, frais, aide.
 
+**LA SIMPLIFICATION D'ABORD, LES STYLES ENSUITE** (Charles, 3 décembre 2026 : « je veux que tu fasses un tour COMPLET de Lucie ; ce
+n'est pas tellement le style mais une simplification des idées » ; « on simplifie d'abord TOUT ; ensuite on propose 4 styles, dont
+sombre » — un style « Campus » repris de `components/campus.css` est envisagé). Cinq règles, pour tout écran et toute fenêtre :
+(1) **une fiche = un bandeau qui identifie, une rangée de chiffres, puis le contenu** — plus de colonne latérale d'indicateurs qui
+répète trois fois la même grandeur ; (2) **regrouper plutôt que colorer** : une appartenance (IIP / HELB, section, bloc) se dit par une
+ligne de regroupement qui porte son total, pas par une colonne ou un texte colorés ; un seul dessin d'en-tête de tableau, les chiffres à
+droite ; (3) **la couleur ne dit qu'un état** (réussi, à surveiller, à corriger) — jamais une appartenance ; (4) **les actions d'une
+fenêtre vivent dans son bandeau**, jamais en gros bouton dans le contenu ; (5) **un seul onglet n'est pas un onglet** : on n'en pose pas.
+
 **LUCIE V4 : TROIS NIVEAUX, JAMAIS UNE TUILE DANS UNE TUILE** (3.5.616 → 3.5.630, Charles, 21 novembre 2026 ; thème « Lucie V4 » de la
 palette, direction seulement, à l'essai). (1) **La zone** : un intertitre, sans trait (« Bloc 1 », « Les cours de ma section ») ; une
 fenêtre est une zone, son bandeau suffit (dedans, seule la ligne gauche). (2) **La tuile** : bord gauche coloré complet, arc en haut à
