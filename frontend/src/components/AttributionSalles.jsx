@@ -521,3 +521,5 @@ export function ImpactQ1({ donnees: D }) {
     </div>
   );
 }
+
+export { COUL, Tuile, Bloc, H2, Th, Td, BoutonFort, BoutonCadre, bouton, api as apiSalles };

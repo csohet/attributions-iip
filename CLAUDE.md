@@ -578,6 +578,29 @@ recevrait deux salles selon l'heure. Commentaire de la HELB : `POST /public/:jet
 deux répartitions côte à côte, dans l'outil, sur le lien de la HELB et dans le bilan) : `impactQuadrimestre` (`MODES_IMPACT` : horaire · strict ·
 libérer les auditoires, changement 8 ; auditoires = 100 places et plus, `SEUIL_AUDITOIRE`) et `ImpactQ1` (AttributionSalles.jsx), onglet de la simulation
 et de la page du lien. Deux répartitions calculées à part ne partagent pas leurs objets : un cours s'y reconnaît à nom + formation + `ri`.
+**Le remplissage des auditoires** (3.5.932, Charles : « par semaine, un carré rempli en hauteur selon l'heure » ; tranché : les PLACES occupées,
+jours × créneaux) : onglet « Les auditoires, la semaine » du simulateur (`RemplissageAuditoires`, `remplissageAuditoires` de SimulateurSalles.jsx) —
+étudiants assis (au plus la capacité) ÷ places des auditoires de 100 places et plus, avec présents et abandons ; « ! » = étudiants sans place.
+**Les abandons par bloc, et par UE en exception** (3.5.933, Charles : « plus d'abandons en BA1… en BA2 c'est rare » ; tranché : un taux par bloc,
+une UE à part l'emporte) : `lib/abandonsSalles.js` (frontend) — bloc lu dans le nom de la formation de l'export (« … bloc N », Spé./Master/SIAMU,
+sinon « sans bloc connu »), UE = numéro qui ouvre le nom du cours ; `avecAbandons(D, reglage)` rend une copie des données aux effectifs déjà
+réduits à leur semaine (le Q2 : `{ mois: 5 }`), tout le simulateur la lit. Réglage à l'écran, non enregistré (`ReglageAbandons`).
+**Le calendrier des stages** (3.5.934, Charles : « importer les moments de stage qui libèrent les auditoires » ; tranché : déposé une fois avec
+la simulation ; une demi-classe = la moitié de l'effectif ; au Q1 l'export fait foi, le simulateur dit seulement qui est en stage ; au Q2 les
+classes en stage quittent leurs salles). `lib/stagesCalendrier.js` (serveur : une ligne par jour, une colonne par classe « TIM B3 », case
+COLORIÉE = stage, couleurs de la légende exclues, « Groupe n » = 0,5 ; `RAPPROCHEMENT` classe → formation de l'export), colonnes
+`fichier_stages`, `stages` de `salles_simulation`, `PUT|DELETE /:id/stages`, `donneesServies` ajoute `stages` aux données (pas de recomposition).
+Écran : `lib/stagesSalles.js` — `semainesQ2` (k-ième semaine de cours du Q2 ↔ k-ième du Q1), `sansLesStages` (appliqué à la projection du Q2),
+`classesEnStage` (mention du Q1). AeSI GR1/GR2 n'ont pas de formation dans l'export : sans effet.
+**La session de janvier** (3.5.935, Charles : « il gère les horaires de la période de janvier, qui ne sont PAS gérés dans Hyperplanning » ;
+tranché : janvier entre dans la simulation, effectifs calculés, places en examen, Lucie propose les locaux et rend le même Excel). Le fichier
+du campus NE PORTE AUCUN EFFECTIF : `lib/examensJanvier.js` les calcule — HELB par le code de l'UE (« IRSG0110-A-a »), sinon par le NOM du cours
+dans la section et le bloc (`parLeNom`, `SECTION_HELB`), IIP par le numéro d'UE (`effectifsIIP`, dispensés retirés) ; une épreuve par groupes
+partage l'UE. `allegerClasseur` retire avant lecture les cases vides et la plage `_FilterDatabase` A1:XEX947 (ExcelJS la dépliait en
+15 millions de cases : 3,3 Go, de quoi faire tomber le serveur). Colonnes `fichier_examens`, `examens` ; `PUT|DELETE /:id/examens`,
+`POST /:id/examens/fichier` (`classeurRempli` : classeur recopié, LOCAL n / NBRE ETUDIANTS remplis) ; recalculé au dépôt de la HELB et chaque
+jour. Écran : onglet « La session de janvier » (`components/SessionJanvier.jsx`, `lib/sessionJanvier.js` : écrits d'abord du plus grand, plus
+petit local « 1 classe », sinon « 2 classes » à deux écrits, sinon partagé ; puis cours, puis oraux ; hors de la liste = à loger ailleurs).
 
 ## 2. Les règles de travail qui priment
 

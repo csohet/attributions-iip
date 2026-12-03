@@ -10,6 +10,8 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Tableau, Th, Td, Tr, PastilleEtat } from './ui.jsx';
 import { Coupe, Silhouette, Semaine, CarresCreneau, LEGENDE_PLAN, couleur } from './PlanSalles.jsx';
 import { optimiser, optimiserAnnee, changementsDeSalle, occupants, estSalleDeCours } from '../lib/optimisationSalles.js';
+import { sansLesStages, classesEnStage } from '../lib/stagesSalles.js';
+import { avecAbandons, BLOCS_ABANDON, TAUX_DEFAUT, uesDeLExport, reste, blocDe as blocLu } from '../lib/abandonsSalles.js';
 import './campus.css';
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
@@ -58,15 +60,107 @@ function Segments({ valeurs, valeur, onChange, marques = [] }) {
   );
 }
 
-export default function SimulateurSalles({ donnees: D }) {
-  const W = useMemo(() => D.semaines.map(s => s.w), [D]);
-  const lundi = useMemo(() => Object.fromEntries(D.semaines.map(s => [s.w, s.lundi])), [D]);
+/** LE REMPLISSAGE DES AUDITOIRES, SEMAINE PAR SEMAINE (3.5.932, Charles : « par semaine, le pourcentage de remplissage des
+ *  auditoires à la façon d'un carré rempli ou pas en hauteur, en fonction de l'heure » ; tranché : les PLACES occupées, une grille
+ *  jours × créneaux). Auditoire = salle de cours de 100 places et plus, capacité connue. Chaque carré se remplit de bas en haut :
+ *  étudiants assis (au plus la capacité de chaque auditoire) ÷ places de tous les auditoires, avec les présents et les abandons des
+ *  curseurs. Un cours d'effectif inconnu ou une réservation sans cours occupe l'auditoire sans y compter d'étudiants : il se dit au
+ *  survol. Un clic choisit le jour et le créneau. */
+const SEUIL_AUD = 100;
+export function remplissageAuditoires(D, w, j, b, pe) {
+  let places = 0, assis = 0, pris = 0, inconnus = 0, sansPlace = 0, n = 0;
+  const occ = occupants(D, w, j, b);
+  D.salles.forEach((x, i) => {
+    if (!estSalleDeCours(x) || x[1] == null || x[1] < SEUIL_AUD) return;
+    n++; places += x[1];
+    const o = occ.get(i); if (!o) return;
+    pris++;
+    const k = besoin(o, pe);
+    if (k == null) { inconnus++; return; }
+    assis += Math.min(k, x[1]); sansPlace += Math.max(0, k - x[1]);
+  });
+  return { n, places, assis, pris, inconnus, sansPlace, t: places ? assis / places : 0 };
+}
+function RemplissageAuditoires({ D, w, pe, j, b, onChoisir, semaine }) {
+  const R = JOURS.map((_, jj) => BLOCS.map((_, bb) => remplissageAuditoires(D, w, jj, bb, pe)));
+  const nAud = R[0][0].n, places = R[0][0].places;
+  const tension = []; JOURS.slice(0, 5).forEach((_, jj) => TENDUS.forEach(bb => tension.push(R[jj][bb].t)));
+  const moy = tension.length ? tension.reduce((a, v) => a + v, 0) / tension.length : 0;
+  const pct = t => `${Math.round(t * 100)} %`;
+  return (
+    <div className="space-y-2">
+      <p className="text-second text-slate-500">La semaine du {semaine} : un carré par jour et par créneau, qui se remplit de bas en haut comme un verre — la hauteur
+        colorée, c’est la part des {fmt(places)} places des {nAud} auditoires (100 places et plus) réellement occupée par des étudiants, avec les présents et
+        les abandons réglés plus haut. Aux heures de tension cette semaine : {pct(moy)} en moyenne. Un clic choisit le créneau.</p>
+      <div className="grid gap-2 items-end" style={{ gridTemplateColumns: `4.2rem repeat(${JOURS.length}, minmax(0, 5.5rem))` }}>
+        <div />{JOURS.map(jn => <div key={jn} className="campus-etq text-center">{jn.slice(0, 3)}.</div>)}
+        {BLOCS.map((bl, bb) => (<Fragment key={bl}>
+          <div className="text-second text-slate-500 tabular-nums self-center">{bl}</div>
+          {JOURS.map((jn, jj) => { const r = R[jj][bb]; const actif = jj === j && bb === b;
+            const titre = `${jn} ${bl} : ${fmt(r.assis)} étudiants sur ${fmt(r.places)} places (${pct(r.t)}) · ${r.pris} auditoire${r.pris > 1 ? 's' : ''} sur ${r.n} pris`
+              + (r.inconnus ? ` · ${r.inconnus} sans effectif connu (réservation sans cours ou effectif inconnu)` : '')
+              + (r.sansPlace ? ` · ${fmt(r.sansPlace)} étudiants sans place` : '');
+            return (
+              <button key={jn} type="button" aria-pressed={actif} onClick={() => onChoisir(jj, bb)} title={titre}
+                className="relative w-full aspect-square overflow-hidden"
+                style={{ background: 'var(--cp-pale)', outline: actif ? '2px solid var(--cp-orange)' : '1px solid var(--cp-filet)', outlineOffset: actif ? 1 : -1 }}>
+                <span aria-hidden="true" className="absolute left-0 right-0 bottom-0" style={{ height: `${Math.min(100, r.t * 100)}%`, background: bleuDe(0.25 + r.t * 0.75), transition: 'height .3s' }} />
+                <span className="absolute left-1.5 top-1 text-second font-semibold tabular-nums" style={{ color: r.t > 0.85 ? '#fff' : 'var(--cp-marine)' }}>{r.pris ? pct(r.t) : '—'}</span>
+                {r.sansPlace > 0 && <span className="absolute top-0.5 right-1 text-mention font-bold" style={{ color: 'var(--cp-rouge)' }} aria-hidden="true">!</span>}
+              </button>); })}
+        </Fragment>))}
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-mention text-slate-500">
+        <span>— : aucun auditoire réservé</span>
+        <span><b style={{ color: 'var(--cp-rouge)' }}>!</b> des étudiants sans place dans leur auditoire</span>
+        <span>Au survol : étudiants, places, auditoires pris, réservations sans effectif connu.</span>
+      </div>
+    </div>
+  );
+}
+
+const pc = r => `${(r * 100).toLocaleString('fr-BE', { maximumFractionDigits: 1 })} %`;
+/** Le réglage des abandons (3.5.933) : un curseur par bloc, puis les UE qui ont leur propre taux (il l'emporte sur celui du bloc). */
+function ReglageAbandons({ D, reglage, onChange, mois, mesuree }) {
+  const ues = useMemo(() => uesDeLExport(D), [D]);
+  const [choix, setChoix] = useState('');
+  const poserBloc = (k, v) => onChange({ ...reglage, bloc: { ...reglage.bloc, [k]: v } });
+  const poserUE = (k, v) => { const ue = { ...reglage.ue }; if (v == null) delete ue[k]; else ue[k] = v; onChange({ ...reglage, ue }); };
+  const ligne = (id, libelle, v, poser, retirer) => (
+    <label key={id} htmlFor={id} className="grid items-center gap-2" style={{ gridTemplateColumns: 'minmax(7rem, 11rem) minmax(6rem, 1fr) 3.5rem 4.5rem auto' }}>
+      <span className="text-second truncate" title={libelle}>{libelle}</span>
+      <input id={id} type="range" min="0" max="15" step="0.5" value={Math.round(v * 200) / 2} onChange={e => poser(Number(e.target.value) / 100)} />
+      <b className="text-second tabular-nums text-right">{pc(v)}</b>
+      <span className="text-mention text-slate-500 tabular-nums" title="ce qui reste du groupe à la semaine choisie">reste {Math.round(reste(v, mois) * 100)} %</span>
+      {retirer ? <button type="button" className="campus-lien" onClick={retirer}>retirer</button> : <span />}
+    </label>);
+  return (
+    <div className="space-y-1.5 py-2">
+      {BLOCS_ABANDON.map(([k, l]) => ligne(`ab-${k}`, l, reglage.bloc[k] ?? 0, v => poserBloc(k, v)))}
+      {mesuree != null && <p className="campus-note">Mesuré sur les présences de l’IIP, tous blocs confondus : {pc(mesuree)} par mois. <button type="button" className="campus-lien" onClick={() => onChange({ ...reglage, bloc: Object.fromEntries(BLOCS_ABANDON.map(([k]) => [k, mesuree])) })}>le mettre partout</button></p>}
+      <div className="campus-etq pt-1">UE à part</div>
+      {Object.entries(reglage.ue).map(([k, v]) => { const u = ues.find(x => x.cle === k); return ligne(`ab-ue-${k}`, `${k}${u ? ` · ${u.form}` : ''}`, v, x => poserUE(k, x), () => poserUE(k, null)); })}
+      <div className="flex flex-wrap items-center gap-2">
+        <select className="controle text-second max-w-[22rem]" value={choix} onChange={e => setChoix(e.target.value)} aria-label="UE à régler à part">
+          <option value="">Choisir une UE ou un cours…</option>
+          {ues.filter(u => reglage.ue[u.cle] == null).map(u => <option key={u.cle} value={u.cle}>{u.cle === u.nom ? u.nom : `${u.cle} — ${u.nom}`} ({u.form})</option>)}
+        </select>
+        <button type="button" className="bouton" disabled={!choix} onClick={() => { const u = ues.find(x => x.cle === choix); poserUE(choix, reglage.bloc[u ? blocLu(u.form) : 'autre'] ?? 0); setChoix(''); }}>Régler à part</button>
+      </div>
+    </div>);
+}
+
+const plusJours = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+export default function SimulateurSalles({ donnees: D0 }) {
+  const W = useMemo(() => D0.semaines.map(s => s.w), [D0]);
+  const lundi = useMemo(() => Object.fromEntries(D0.semaines.map(s => [s.w, s.lundi])), [D0]);
   // On s'ouvre sur le créneau de tension où le plus de groupes sont à l'étroit : un exemple parlant d'emblée.
   const depart = useMemo(() => {
     let best = { w: W[0], j: 0, b: 1, n: -1 };
-    for (const w of W) for (let j = 0; j < 5; j++) for (const b of TENDUS) { const m = mesure(D, occupants(D, w, j, b), 1); if (m.etroit > best.n) best = { w, j, b, n: m.etroit }; }
+    for (const w of W) for (let j = 0; j < 5; j++) for (const b of TENDUS) { const m = mesure(D0, occupants(D0, w, j, b), 1); if (m.etroit > best.n) best = { w, j, b, n: m.etroit }; }
     return best;
-  }, [D, W]);
+  }, [D0, W]);
   const [w, setW] = useState(depart.w), [j, setJ] = useState(depart.j), [b, setB] = useState(depart.b);
   const [p, setP] = useState(1), [libSans, setLibSans] = useState(false);
   const [place, setPlace] = useState(null), [choix, setChoix] = useState(null);
@@ -78,31 +172,40 @@ export default function SimulateurSalles({ donnees: D }) {
   const [vu, setVu] = useState(null);
   // LES ABANDONS (3.5.893) : perte par mois, mesurée sur les présences de l'IIP (`D.abandons`), ajustable au curseur. Les effectifs
   // baissent semaine après semaine depuis la première semaine du quadrimestre ; `pe` = présents × ce qui reste à la semaine choisie.
-  const mesuree = D.abandons?.perteParMois;
-  const [perte, setPerte] = useState(() => (mesuree == null ? 0.03 : mesuree));
-  const fac = ww => Math.pow(1 - perte, (Math.max(0, W.indexOf(ww)) * 7) / 30.4);
-  const pe = p * fac(w);
+  const mesuree = D0.abandons?.perteParMois;
+  /* PAR BLOC, ET PAR UE EN EXCEPTION (3.5.933) : `reglage` = { bloc: { ba1… }, ue: { 'UE 250': taux } } ; les données `D` portent des
+     effectifs déjà réduits à leur semaine (`avecAbandons`), si bien que `pe` n'est plus que la part des présents. */
+  const [reglage, setReglage] = useState(() => ({ bloc: { ...TAUX_DEFAUT, ...(mesuree != null ? { autre: mesuree } : {}) }, ue: {} }));
+  const [voirAbandons, setVoirAbandons] = useState(false);
+  const D = useMemo(() => avecAbandons(D0, reglage), [D0, reglage]);
+  const moisDe = ww => (Math.max(0, W.indexOf(ww)) * 7) / 30.4;
+  const pe = p;
   const nCours = useMemo(() => D.salles.filter(estSalleDeCours).length, [D]);
   const heuresSem = useMemo(() => W.map(ww => Object.keys(D.slots).filter(k => k.startsWith(ww + '-')).reduce((t, k) => t + D.slots[k].length, 0)), [D, W]);
   const maxSem = Math.max(1, ...heuresSem);
   /* LE DEUXIÈME QUADRIMESTRE (3.5.893, tranché : projection sur l'horaire du Q1 en attendant son export). Le milieu du Q2 tombe
      environ cinq mois après le début du Q1 : les effectifs y valent (1 − perte)^5 de ceux du début. Calculé une fois par réglage. */
   const q2 = useMemo(() => {
-    const fQ2 = Math.pow(1 - perte, 5), pQ2 = p * fQ2;
+    const Dab = avecAbandons(D0, reglage, { mois: 5 }), pQ2 = p;
+    let i0 = 0, i5 = 0; for (const l of Object.values(D0.slots)) l.forEach(x => { if (x[3] != null) i0 += x[3]; }); for (const l of Object.values(Dab.slots)) l.forEach(x => { if (x[3] != null) i5 += x[3]; });
+    // LES STAGES (3.5.934) : la k-ième semaine de cours du Q2 répond à la k-ième du Q1 ; les classes en stage quittent leurs salles.
+    const st = sansLesStages(Dab, D0.stages), Dq2 = st.D;
+    const fQ2 = i0 ? i5 / i0 : 1;
     const a = { e: 0, v: 0, g: 0 }, z = { e: 0, v: 0, g: 0 };
     for (const ww of W) for (let jj = 0; jj < 5; jj++) for (const bb of TENDUS) {
       const o = occupants(D, ww, jj, bb); if (!o.size) continue;
-      const x = mesure(D, o, p * Math.pow(1 - perte, (W.indexOf(ww) * 7) / 30.4)), y = mesure(D, o, pQ2), r = mesure(D, optimiser(D, o, pQ2, libSans), pQ2);
+      const oq = occupants(Dq2, ww, jj, bb);
+      const x = mesure(D, o, p), y = mesure(Dq2, oq, pQ2), r = mesure(Dq2, optimiser(Dq2, oq, pQ2, libSans), pQ2);
       a.e += x.etroit; a.v += x.vide; a.g += x.grandesLibres; z.e += y.etroit; z.v += y.vide; z.g += r.grandesLibres;
     }
-    return { fQ2, a, z };
-  }, [D, W, p, perte, libSans]);
+    return { fQ2, a, z, st };
+  }, [D, D0, W, p, reglage, libSans]);
   const prises = (jj, bb) => (D.slots[`${w}-${jj}-${bb}`] || []).filter(x => estSalleDeCours(D.salles[x[0]])).length;   // QUI OCCUPE QUOI (3.5.892) : le dernier local cliqué
   const [propAnnee, setPropAnnee] = useState(null);
 
   const orig = useMemo(() => occupants(D, w, j, b), [D, w, j, b]);
   useEffect(() => { setPlace(null); setChoix(null); }, [w, j, b, libSans]);
-  useEffect(() => { setPropAnnee(null); }, [j, b, p, perte, libSans, mode]);
+  useEffect(() => { setPropAnnee(null); }, [j, b, p, reglage, libSans, mode]);
   const courante = useMemo(() => {
     if (place) return place;
     if (propAnnee) return propAnnee.get(w);
@@ -124,10 +227,10 @@ export default function SimulateurSalles({ donnees: D }) {
     const z = () => ({ a: { etroit: 0, vide: 0, grandes: 0 }, b: { etroit: 0, vide: 0, grandes: 0 } });
     const tot = z(), tens = z();
     const annee = mode === 'annee' ? new Map() : null;
-    if (annee) for (let jj = 0; jj < 6; jj++) for (let bb = 0; bb < 5; bb++) annee.set(`${jj}-${bb}`, optimiserAnnee(D, jj, bb, p * fac(W[Math.floor(W.length / 2)]), libSans, occupants));
+    if (annee) for (let jj = 0; jj < 6; jj++) for (let bb = 0; bb < 5; bb++) annee.set(`${jj}-${bb}`, optimiserAnnee(D, jj, bb, p, libSans, occupants));
     for (const ww of W) for (let jj = 0; jj < 6; jj++) for (let bb = 0; bb < 5; bb++) {
       const o = occupants(D, ww, jj, bb); if (!o.size) continue;
-      const pw = p * fac(ww); const a = mesure(D, o, pw), r = mesure(D, annee ? annee.get(`${jj}-${bb}`).get(ww) : optimiser(D, o, pw, libSans), pw);
+      const pw = p; const a = mesure(D, o, pw), r = mesure(D, annee ? annee.get(`${jj}-${bb}`).get(ww) : optimiser(D, o, pw, libSans), pw);
       const add = T => { T.a.etroit += a.etroit; T.a.vide += a.vide; T.a.grandes += a.grandesLibres; T.b.etroit += r.etroit; T.b.vide += r.vide; T.b.grandes += r.grandesLibres; };
       add(tot); if (jj < 5 && TENDUS.includes(bb)) add(tens);
     }
@@ -135,7 +238,7 @@ export default function SimulateurSalles({ donnees: D }) {
     let c0 = 0, c1 = 0, nc = 0;
     for (let jj = 0; jj < 6; jj++) for (let bb = 0; bb < 5; bb++) {
       const avantP = new Map(W.map(ww => [ww, occupants(D, ww, jj, bb)]));
-      const apresP = annee ? annee.get(`${jj}-${bb}`) : new Map(W.map(ww => [ww, optimiser(D, avantP.get(ww), p * fac(ww), libSans)]));
+      const apresP = annee ? annee.get(`${jj}-${bb}`) : new Map(W.map(ww => [ww, optimiser(D, avantP.get(ww), p, libSans)]));
       const x = changementsDeSalle(D, avantP), y = changementsDeSalle(D, apresP); c0 += x.changent; c1 += y.changent; nc += x.cours;
     }
     setGlobal({ tot, tens, chg: { avant: c0, apres: c1, cours: nc }, mode });
@@ -161,12 +264,14 @@ export default function SimulateurSalles({ donnees: D }) {
             <label htmlFor="salles-presents"><span className="campus-etq">Présents</span>
               <b>{Math.round(p * 100) === 100 ? 'tous les inscrits' : `${Math.round(p * 100)} % des inscrits`}</b>
               <input id="salles-presents" type="range" min="50" max="100" step="5" value={Math.round(p * 100)} onChange={e => setP(Number(e.target.value) / 100)} /></label>
-            <label htmlFor="salles-abandons"><span className="campus-etq">Abandons</span>
-              <b>{(perte * 100).toLocaleString('fr-BE', { maximumFractionDigits: 1 })} % par mois{mesuree != null && Math.abs(perte - mesuree) < 0.0005 ? ' (mesuré)' : ''}</b>
-              <input id="salles-abandons" type="range" min="0" max="10" step="0.5" value={Math.round(perte * 200) / 2} onChange={e => setPerte(Number(e.target.value) / 100)} /></label>
+            <div><span className="campus-etq">Abandons par mois</span>
+              <b className="block text-[13px] font-semibold whitespace-nowrap">{BLOCS_ABANDON.slice(0, 3).map(([k, l]) => `${l} ${pc(reglage.bloc[k])}`).join(' · ')}{Object.keys(reglage.ue).length ? ` · ${Object.keys(reglage.ue).length} UE à part` : ''}</b>
+              <button type="button" className="campus-lien" onClick={() => setVoirAbandons(v => !v)}>{voirAbandons ? 'fermer' : 'régler par bloc et par UE'}</button></div>
           </div>
-          <p className="campus-note">Semaine du {dateCourte(lundi[w])} : il reste {Math.round(fac(w) * 100)} % des inscrits du début ; {Math.round(pe * 100)} % sont comptés en salle.
-            {mesuree != null && <> Abandons mesurés sur les présences de l’IIP : {(mesuree * 100).toLocaleString('fr-BE', { maximumFractionDigits: 1 })} % par mois{Math.abs(perte - mesuree) >= 0.0005 && <> — <button type="button" className="campus-lien" onClick={() => setPerte(mesuree)}>revenir à la mesure</button></>}.</>}</p>
+          {voirAbandons && <ReglageAbandons D={D0} reglage={reglage} onChange={setReglage} mois={moisDe(w)} mesuree={mesuree} />}
+          <p className="campus-note">Semaine du {dateCourte(lundi[w])} : il reste {BLOCS_ABANDON.slice(0, 3).map(([k, l]) => `${pc(reste(reglage.bloc[k], moisDe(w)))} des ${l}`).join(', ')} du début ; {Math.round(pe * 100)} % des restants sont comptés en salle.
+            {mesuree != null && <> Abandons mesurés sur les présences de l’IIP, tous blocs confondus : {pc(mesuree)} par mois.</>}</p>
+          {D0.stages && (() => { const l = classesEnStage(D0.stages, plusJours(lundi[w], j)); return <p className="campus-note">{JOURS[j]} {dateCourte(plusJours(lundi[w], j))} : {l.length ? <>en stage — {l.join(', ')} (l’export en tient déjà compte).</> : 'aucune classe en stage.'}</p>; })()}
           <label className="campus-case"><input type="checkbox" checked={libSans} onChange={e => setLibSans(e.target.checked)} /> Rendre les salles réservées sans cours</label>
         </div>
         <div className="campus-grille">
@@ -210,10 +315,10 @@ export default function SimulateurSalles({ donnees: D }) {
       </details>
 
       <div className="flex flex-wrap gap-x-5 border-b border-slate-200">
-        {[['coupe', 'La coupe des bâtiments'], ['silhouette', 'La silhouette'], ['semaine', 'La semaine'], ['liste', 'La liste des salles']].map(([k, l]) => (
+        {[['coupe', 'La coupe des bâtiments'], ['silhouette', 'La silhouette'], ['auditoires', 'Les auditoires, la semaine'], ['semaine', 'La semaine'], ['liste', 'La liste des salles']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => setVue(k)} className={vue === k ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
       </div>
-      {vue !== 'semaine' && <div className="flex flex-wrap gap-x-4 gap-y-1 text-mention text-slate-500">
+      {vue !== 'semaine' && vue !== 'auditoires' && <div className="flex flex-wrap gap-x-4 gap-y-1 text-mention text-slate-500">
         {LEGENDE_PLAN.map(([k, l]) => <span key={k} className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-[3px]" style={{ background: couleur(k), border: k === 'hors' ? '1px dashed #A7B2C1' : undefined }} />{l}</span>)}
         {vue !== 'liste' && <span>Hachuré ou pointillé : capacité inconnue (labos, bâtiment R).</span>}</div>}
       {vue === 'coupe' && <>
@@ -222,6 +327,7 @@ export default function SimulateurSalles({ donnees: D }) {
       {vue === 'silhouette' && <>
         <p className="text-second text-slate-500">Chaque local est un carré dont la surface suit ses places ; il se remplit comme un verre : la hauteur colorée, c’est la part des places occupées. Les grands auditoires à moitié vides sautent aux yeux.</p>
         <Silhouette D={D} place={courante} p={pe} choix={choix} onClic={clic} /></>}
+      {vue === 'auditoires' && <RemplissageAuditoires D={D} w={w} pe={pe} j={j} b={b} semaine={dateCourte(lundi[w])} onChoisir={(jj, bb) => { setJ(jj); setB(bb); }} />}
       {vue === 'semaine' && <>
         <p className="text-second text-slate-500">Le plan en petit, un par créneau du {JOURS[j].toLowerCase()} : plus un local est foncé, plus il est réservé ce créneau-là au fil des {W.length} semaines. On voit où et quand c’est plein, et où il reste de la place tout le quadrimestre.</p>
         <Semaine D={D} j={j} blocs={BLOCS} jour={JOURS[j]} /></>}
@@ -283,7 +389,7 @@ export default function SimulateurSalles({ donnees: D }) {
                 <div className="grid gap-x-3 text-second" style={{ gridTemplateColumns: 'auto minmax(0, 1fr)' }}>
                   {fil.map(({ ww, o: x }) => (<Fragment key={ww}>
                     <span className={`tabular-nums ${ww === w ? 'font-bold' : 'text-slate-500'}`}>{dateCourte(lundi[ww])}</span>
-                    <span className={`truncate ${ww === w ? 'font-bold' : ''}`} title={x ? `${x.nom} (${x.form})` : 'libre'}>{x ? `${x.nom}${x.eff != null ? ` · ${Math.round(x.eff * p * fac(ww))} ét.` : ''}` : <span className="text-slate-400">libre</span>}</span>
+                    <span className={`truncate ${ww === w ? 'font-bold' : ''}`} title={x ? `${x.nom} (${x.form})` : 'libre'}>{x ? `${x.nom}${x.eff != null ? ` · ${Math.round(x.eff * p)} ét.` : ''}` : <span className="text-slate-400">libre</span>}</span>
                   </Fragment>))}
                 </div>
               </div>
@@ -292,12 +398,15 @@ export default function SimulateurSalles({ donnees: D }) {
       })()}
 
       {q2 && (() => {
-        const { fQ2, a, z } = q2;
+        const { fQ2, a, z, st } = q2;
         return (
           <div className="campus-q2">
             <div className="campus-etq">Et au deuxième quadrimestre ?</div>
-            <p>Avec {(perte * 100).toLocaleString('fr-BE', { maximumFractionDigits: 1 })} % d’abandons par mois, il resterait environ <b>{Math.round(fQ2 * 100)} %</b> des inscrits du début au milieu du Q2.
+            <p>Avec les abandons réglés par bloc, il resterait environ <b>{Math.round(fQ2 * 100)} %</b> des inscrits du début au milieu du Q2.
               Projection sur l’horaire du Q1, aux heures de tension (en attendant l’export du Q2) :</p>
+            {D0.stages ? <p>{st.semaines ? <>Le calendrier des stages est appliqué sur {st.semaines} semaines du Q2 : les classes en stage quittent leurs salles
+              (<b>{fmt(st.liberees)}</b> réservations libérées, {fmt(st.reduites)} réduites de moitié ou en partie).</> : 'Le calendrier des stages déposé ne couvre pas les semaines du Q2.'}</p>
+              : <p className="campus-note">Sans calendrier des stages : les classes en stage au Q2 gardent ici leurs salles.</p>}
             <div className="campus-q2-chiffres">
               <div><b>{fmt(a.e)} → {fmt(z.e)}</b><span>groupes à l’étroit</span></div>
               <div><b>{fmt(a.v)} → {fmt(z.v)}</b><span>salles remplies à moins de la moitié</span></div>
