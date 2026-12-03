@@ -12,7 +12,9 @@ import { Fenetre, Encadre } from './ui.jsx';
 const lire = async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j; };
 const frJour = d => new Date(`${d}T12:00:00`).toLocaleDateString('fr-BE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 const lendemain = d => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + 1); return x.toISOString().slice(0, 10); };
-const ORDRES = [['alpha', 'A-Z'], ['groupes', 'Par groupe'], ['hasard', 'Au hasard']];
+// Une date SQLite (« 2026-12-03 10:00:00 », UTC) lue partout, Safari compris.
+const dateSql = v => { const d = new Date(String(v || '').replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(v || '')) ? '' : 'Z')); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-BE'); };
+const ORDRES = [['alpha', 'A-Z'], ['groupes', 'Par groupe'], ['hasard', 'Au hasard'], ['choix', 'L’étudiant choisit']];
 
 function Segments({ valeur, choix, onChoix }) {
   return (
@@ -70,8 +72,19 @@ export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFer
     if (choisi !== id) maj({ echanges: [...(r.echanges || []), [choisi, id]] });
     setChoisi(null);
   }
+  async function ouvrir() {
+    if (!(await demander(`Ouvrir les choix aux ${res?.besoin ?? ''} étudiant(s) de l’examen ? Chacun reçoit un message dans son espace et classe ses moments jusqu’au ${r.choix_jusqu_au.split('-').reverse().join('/')}. Les jours et les heures ne devraient plus changer ensuite.`))) return;
+    setEnvoi(true); setErreur(null);
+    try {
+      const j = await fetch('/api/calendrier/plages/ouvrir', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ ...cleEp, reglages: r }) }).then(lire);
+      setMessage(`Ouvert aux ${j.etudiants} étudiant(s) ; ${j.prevenus} prévenu(s) dans leur espace (les autres n’ont pas encore d’espace).`);
+      setPlan(x => ({ ...(x || {}), choix_ouvert_le: new Date().toISOString().slice(0, 19).replace('T', ' '), choix_recus: x?.choix_recus || 0, choix_invites: j.etudiants }));
+    } catch (e) { setErreur(e.message); } finally { setEnvoi(false); }
+  }
   async function fixer() {
     if (plan?.fixe_le && !(await demander('Les passages de cet examen seront remplacés par ces plages. Continuer ?'))) return;
+    if (r.ordre === 'choix' && r.choix_jusqu_au && r.choix_jusqu_au >= new Date().toISOString().slice(0, 10)
+      && !(await demander('La date limite des choix n’est pas passée : les étudiants qui n’ont pas encore choisi seront placés de A à Z. Fixer quand même ?'))) return;
     setEnvoi(true); setErreur(null);
     try {
       const j = await fetch('/api/calendrier/plages/fixer', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ ...cleEp, reglages: r }) }).then(lire);
@@ -101,7 +114,7 @@ export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFer
       large="grande" onFermer={onFermer}
       pied={<>
         <button type="button" className="bouton mr-auto" onClick={onAutre}>Passages à la main</button>
-        {plan?.fixe_le && <span className="text-mention text-slate-500">Fixées le {new Date(plan.fixe_le).toLocaleDateString('fr-BE')}</span>}
+        {plan?.fixe_le && <span className="text-mention text-slate-500">Fixées le {dateSql(plan.fixe_le)}</span>}
         <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" disabled={envoi || !assez || !r?.jours?.length} onClick={fixer}>
           <IconCalendarCheck size={15} /> Fixer les plages</button>
       </>}>
@@ -164,6 +177,19 @@ export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFer
                 {r.ordre === 'hasard' && <button type="button" className="text-slate-500 hover:text-slate-800" title="Nouveau tirage"
                   onClick={() => maj({ graine: 1 + Math.floor(Math.random() * 2147483000), echanges: [] })}><IconDice5 size={18} /></button>}
               </div></Champ>
+            {r.ordre === 'choix' && (
+              <div className="space-y-2 border-l-2 border-iip-blue pl-2">
+                <p className="m-0 text-mention text-slate-500">Chaque étudiant classe jusqu’à trois moments (matin ou après-midi d’un jour) dans son espace. À « Fixer », Lucie répartit :
+                  les premiers choix d’abord, un tirage au sort départage un moment trop demandé, puis les deuxièmes et troisièmes choix ; ceux qui n’ont pas choisi passent de A à Z.</p>
+                <Champ label="Date limite des choix"><input type="date" className="controle" value={r.choix_jusqu_au || ''} onChange={e => maj({ choix_jusqu_au: e.target.value })} /></Champ>
+                {plan?.choix_ouvert_le
+                  ? <Encadre etat="disponible">Ouvert aux étudiants le {dateSql(plan.choix_ouvert_le)} : {plan.choix_recus ?? 0} choix reçu(s) sur {plan.choix_invites ?? '…'}.</Encadre>
+                  : null}
+                <button type="button" className="bouton inline-flex items-center gap-1.5" disabled={envoi || !assez || !r.choix_jusqu_au} onClick={ouvrir}>
+                  {plan?.choix_ouvert_le ? 'Rouvrir et prévenir à nouveau' : 'Ouvrir aux étudiants'}</button>
+              </div>)}
+            {res?.satisfaction && (plan?.choix_recus > 0) && <p className="m-0 text-mention text-slate-600">Avec les choix reçus : {res.satisfaction[1]} au 1er choix, {res.satisfaction[2]} au 2e, {res.satisfaction[3]} au 3e
+              {res.satisfaction.autre ? `, ${res.satisfaction.autre} hors de leurs choix` : ''}{res.satisfaction.sans_choix ? `, ${res.satisfaction.sans_choix} sans choix (A-Z)` : ''}.</p>}
             {res && (assez
               ? <Encadre etat="reussi">{res.places} {vagues ? 'places' : 'plages'} pour {res.besoin} étudiant(s){res.fin ? ` · fin le ${frJour(res.fin.date)} à ${res.fin.a}` : ''}.</Encadre>
               : <Encadre etat="surveiller">{res.places} {vagues ? 'places' : 'plages'} pour {res.besoin} étudiant(s) : {res.non_places.length} sans plage. Ajoutez un jour, allongez les heures{vagues ? ', un local' : ' ou un jury'}.</Encadre>)}

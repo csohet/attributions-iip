@@ -946,6 +946,57 @@ function MesVisites({ onErreur }) {
     </div>);
 }
 
+/** MES EXAMENS (3.5.939, Charles : « l'étudiant classe ses préférences, Lucie répartit ») : pour chaque examen ouvert aux choix,
+ *  il classe jusqu'à trois moments (demi-journées) avant la date limite. Le choix part à Lucie, qui le juge : l'écran se relit. */
+function MesExamensChoix({ onErreur }) {
+  const [d, setD] = useState(null);
+  const [brouillon, setBrouillon] = useState({});
+  const [encours, setEncours] = useState(null);
+  const lire = () => appel('GET', '/choix-examens').then(setD).catch(onErreur);
+  useEffect(() => { lire(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!d) return <ChargementLucie />;
+  const l = d.examens || [];
+  const choixDe = x => brouillon[x.cle] || x.mes_choix || [];
+  const poser = (x, rang, v) => {
+    const c = [...choixDe(x)]; c[rang] = v;
+    setBrouillon(b => ({ ...b, [x.cle]: c.filter((y, i) => y && c.indexOf(y) === i) }));
+  };
+  const envoyer = async x => {
+    setEncours(x.cle);
+    try { await appel('POST', '/choix-examen', { cle: x.cle, choix: choixDe(x) }); setTimeout(lire, 4000); setTimeout(() => { lire(); setEncours(null); setBrouillon(b => ({ ...b, [x.cle]: undefined })); }, 9000); }
+    catch (e) { onErreur(e); setEncours(null); }
+  };
+  return (
+    <div className="space-y-4">
+      {d.dernier?.erreur && <Encadre etat="corriger" titre="Votre dernier choix n’a pas abouti">{d.dernier.erreur}</Encadre>}
+      {d.dernier?.resultat && !d.dernier?.erreur && <Encadre etat="reussi">{d.dernier.resultat}</Encadre>}
+      {!l.length && <p className="text-sm text-slate-500">Aucun examen ne vous demande de choisir un moment pour l’instant.</p>}
+      {l.map(x => {
+        const c = choixDe(x), modifie = !!brouillon[x.cle];
+        return (
+          <section key={x.cle} className="carte overflow-hidden">
+            <EnteteCarte titre={x.intitule} sous={`${x.session === 2 ? 'Seconde' : 'Première'} session · ${x.forme === 'oral' ? 'oral' : 'écrit par vagues'}${x.partie ? ` · ${x.partie}` : ''} · choix jusqu’au ${jourFr(x.jusqu_au)}`} />
+            <div className="p-3 space-y-2 text-sm">
+              <p className="m-0 text-slate-600">Classez jusqu’à trois moments qui vous conviennent. Lucie répartit ensuite les étudiants ; quand un moment est trop demandé, un tirage au sort départage. Votre heure paraîtra dans « Mes prochains examens ».</p>
+              {[0, 1, 2].map(rang => (
+                <label key={rang} className="flex items-center gap-2">
+                  <span className="w-24 shrink-0 text-slate-500">{rang === 0 ? '1er choix' : `${rang + 1}e choix`}</span>
+                  <select className="controle flex-1 min-w-0" value={c[rang] || ''} disabled={rang > 0 && !c[rang - 1]} onChange={e => poser(x, rang, e.target.value)}>
+                    <option value="">{rang === 0 ? '— choisir —' : '— aucun —'}</option>
+                    {x.moments.filter(m => m.cle === c[rang] || !c.includes(m.cle)).map(m => <option key={m.cle} value={m.cle}>{m.libelle}</option>)}
+                  </select>
+                </label>))}
+              <div className="flex items-center gap-2">
+                <button type="button" className="bouton bouton-fort" disabled={!c.length || encours === x.cle || (!modifie && x.mes_choix?.length)} onClick={() => envoyer(x)}>
+                  {encours === x.cle ? 'Envoi…' : x.mes_choix?.length ? 'Modifier mes choix' : 'Envoyer mes choix'}</button>
+                {x.mes_choix?.length > 0 && !modifie && <span className="text-mention text-slate-500">Choix enregistrés ; vous pouvez les changer jusqu’au {jourFr(x.jusqu_au)}.</span>}
+              </div>
+            </div>
+          </section>);
+      })}
+    </div>);
+}
+
 function MaSante({ onErreur }) {
   const [d, setD] = useState(null);
   useEffect(() => { appel('GET', '/sante').then(setD).catch(onErreur); }, [onErreur]);
@@ -1183,7 +1234,7 @@ const GUIDE = [
   ['Mon parcours', "Trois onglets. « Schéma et unités » : votre schéma de capitalisation, puis chaque unité, ses cours, sa DUE et son dossier pédagogique. « Mes résultats » : les décisions du Conseil des études, une fois la délibération close (la grille ci-dessous dit comment les lire). « Mon PAE » : pendant la période annoncée, cochez les unités que vous voulez suivre et envoyez votre proposition ; votre coordination la valide ou la corrige ; une fois votre PAE confirmé par l'école, confirmez-le à votre tour."],
   ['Mes documents', "Vos attestations, les décisions qui vous concernent et les règlements de l'école. Ouvrez-les, puis signez l'accusé de réception (un code reçu par courriel). Téléchargement libre pendant 90 jours ; ensuite, un code est demandé."],
   ['Messages', "Ce que l'école vous écrit. Vous pouvez répondre : votre réponse va à la personne qui a écrit."],
-  ['Mes démarches', "Visite des copies (réserver son créneau), Valorisation (faire reconnaître des études ou une expérience, une demande par unité, avec vos pièces), TFE (question de recherche, remises, défense), Stage (lieu, pièces, visites), Absences (justifier une absence : certificat médical, grève, employeur… — pas la visite médicale CESI, qui se lit dans Santé), Recours (contester un refus publié, dans les 4 jours calendrier)."],
+  ['Mes démarches', "Mes examens (classer les moments qui vous conviennent quand un examen se passe en plusieurs fois), Visite des copies (réserver son créneau), Valorisation (faire reconnaître des études ou une expérience, une demande par unité, avec vos pièces), TFE (question de recherche, remises, défense), Stage (lieu, pièces, visites), Absences (justifier une absence : certificat médical, grève, employeur… — pas la visite médicale CESI, qui se lit dans Santé), Recours (contester un refus publié, dans les 4 jours calendrier)."],
   ['Mes frais', 'Ce qui est dû, versé, ce qui reste ; et le QR à scanner pour payer avec la bonne communication.'],
   ['Mon compte', 'Changer votre mot de passe ; voir et oublier vos appareils reconnus (trois au plus).'],
 ];
@@ -1826,7 +1877,7 @@ function Espace() {
     parcours: [['parcours', 'Schéma et unités'], ['resultats', 'Mes résultats'], ['pae', 'Mon PAE']].filter(([k]) => a_(k)),
     // LA VISITE DES COPIES EN TÊTE (3.5.865, Charles : « mieux mise dans le menu, plus à gauche »).
     // UNE SEULE LIGNE (3.5.866, Charles : « le menu tient en une page horizontale ») : des intitulés courts.
-    demarches: [['visites', 'Visite des copies'], ['va', 'Valorisation'], ['tfe', 'TFE'], ['stage', 'Stage'], ['certificats', 'Absences'], ['amenagements', 'Aménagement'], ['sante', 'Santé'], ['photo', 'Photo'], ['recours', 'Recours'], ['desinscription', 'Désinscription']].filter(([k]) => (k === 'visites' ? a_('resultats') : a_(k))),
+    demarches: [['examens', 'Mes examens'], ['visites', 'Visite des copies'], ['va', 'Valorisation'], ['tfe', 'TFE'], ['stage', 'Stage'], ['certificats', 'Absences'], ['amenagements', 'Aménagement'], ['sante', 'Santé'], ['photo', 'Photo'], ['recours', 'Recours'], ['desinscription', 'Désinscription']].filter(([k]) => (k === 'examens' ? a_('resultats') && d?.examens_a_choisir > 0 : k === 'visites' ? a_('resultats') : a_(k))),
   };
   const FACES = [
     ['aujourdhui', 'Aujourd’hui', IconHome],
@@ -1997,6 +2048,7 @@ function Espace() {
         {face === 'demarches' && sousActif === 'amenagements' && <MonAmenagement appel={appel} onErreur={echec} />}
         {face === 'demarches' && sousActif === 'sante' && <MaSante onErreur={echec} />}
         {face === 'demarches' && sousActif === 'visites' && <MesVisites onErreur={echec} />}
+        {face === 'demarches' && sousActif === 'examens' && <MesExamensChoix onErreur={echec} />}
         {face === 'demarches' && sousActif === 'photo' && <MaPhoto appel={appel} jeton={lire} onErreur={echec} />}
         {face === 'demarches' && sousActif === 'desinscription' && <MaDesinscription />}
         {face === 'demarches' && sousActif === 'recours' && <MonRecours key={recoursChoisi || 'r'} appel={appel} onErreur={echec} initial={recoursChoisi} />}

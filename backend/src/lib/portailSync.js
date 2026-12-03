@@ -30,6 +30,7 @@ import { parcoursPortail, fraisPortail, docsDesUnites, detteEtudiant } from './p
 import { santePortail } from './suiviSante.js';
 import { photoPortail, deposerPhoto, mimeDe as mimePhoto } from './photoEtudiant.js';
 import { visitesPourEtudiant, reserver, annulerReservation } from './visitesCopies.js';
+import { choixPourEtudiant, recevoirChoix } from './plagesExamen.js';
 import { tfePortail, stagePortail, appliquerGesteTfe } from './portailTfeStage.js';
 import { questionnairesPortail, recevoirReponses } from './questionnaireUE.js';
 import { deposer as deposerCertificat } from './certificatMedical.js';
@@ -323,6 +324,8 @@ async function deposerVA(ids) {
         questionnaires: f.has('questionnaires') ? questionnairesPortail(e, anneeActive()) : null,
         // LA VISITE DES COPIES (3.5.862) : les plages ouvertes de ses cours, ses créneaux.
         visites: f.has('resultats') ? visitesPourEtudiant(e.id, anneeActive()) : [],
+        // LES PRÉFÉRENCES D'EXAMEN (3.5.939) : les examens ouverts aux choix, leurs moments, ses choix.
+        choix_examens: f.has('resultats') ? choixPourEtudiant(e.id) : [],
         // LES IMPAYÉS FERMENT « MES DOCUMENTS » (3.5.913) : la dette de l'année active, toujours déposée.
         dette: await detteEtudiant(e, anneeActive()) });
     }
@@ -334,7 +337,7 @@ async function deposerVA(ids) {
 // ── RELEVER ────────────────────────────────────────────────────────────────
 async function relever() {
   const r = await appel('GET', '/interne/releve');
-  const ok = { demandes: [], accuses: [], connexions: [], entrees: [], va: [], pae: [], pae_avis: [], ts: [], cm: [], ph: [], vv: [], ar: [], pd: [], rc: [], messages_lus: [], messages_reponses: [], messages_accuses: [] };
+  const ok = { demandes: [], accuses: [], connexions: [], entrees: [], va: [], pae: [], pae_avis: [], ts: [], cm: [], ph: [], vv: [], ec: [], ar: [], pd: [], rc: [], messages_lus: [], messages_reponses: [], messages_accuses: [] };
   // Le candidat reçoit ses codes à son adresse privée, tant que son accès vaut (3.5.008).
   const etudiant = id => etudiantDuPortail(id);
   for (const d of r.demandes || []) {
@@ -502,6 +505,21 @@ async function relever() {
     ok.vv.push({ id: g.id, erreur, resultat });
     touches.add(Number(g.etudiant_id));
   }
+  // LES PRÉFÉRENCES D'EXAMEN (3.5.939) : les moments classés par l'étudiant, jugés ici (examen ouvert, date limite).
+  for (const g of r.ec || []) {
+    const e = etudiantDuPortail(g.etudiant_id);
+    let erreur = null, resultat = null;
+    try {
+      if (!e) erreur = 'Votre accès à l’espace n’est plus valable : adressez-vous au secrétariat.';
+      else {
+        let choix = []; try { choix = JSON.parse(g.choix || '[]'); } catch { choix = []; }
+        const x = recevoirChoix(e.id, g.cle, choix, `${String(e.nom || '').toUpperCase()} ${e.prenom || ''} (étudiant, en ligne)`);
+        if (x.erreur) erreur = x.erreur; else resultat = x.resultat;
+      }
+    } catch (x) { console.error('[portail] choix d’examen :', x.message); erreur = 'Votre choix n’a pas pu être enregistré : réessayez.'; }
+    ok.ec.push({ id: g.id, erreur, resultat });
+    touches.add(Number(g.etudiant_id));
+  }
   // L'AMÉNAGEMENT RAISONNABLE EN LIGNE (3.5.235) : la demande (cadre A + pièce) ou le message à la personne de référence.
   for (const g of r.ar || []) {
     const e = etudiantDuPortail(g.etudiant_id);
@@ -579,7 +597,7 @@ async function relever() {
     } catch (x) { console.error('[portail] désaccord PAE :', x.message); }
     ok.pae_avis.push(Number(a.id));
   }
-  if ((ok.qs || []).length || ok.demandes.length || ok.accuses.length || ok.connexions.length || ok.entrees.length || ok.va.length || ok.pae.length || ok.pae_avis.length || ok.ts.length || ok.cm.length || ok.ph.length || ok.vv.length || ok.ar.length || ok.pd.length || ok.rc.length
+  if ((ok.qs || []).length || ok.demandes.length || ok.accuses.length || ok.connexions.length || ok.entrees.length || ok.va.length || ok.pae.length || ok.pae_avis.length || ok.ts.length || ok.cm.length || ok.ph.length || ok.vv.length || ok.ec.length || ok.ar.length || ok.pd.length || ok.rc.length
     || ok.messages_lus.length || ok.messages_reponses.length || ok.messages_accuses.length) await appel('POST', '/interne/acquitter', ok);
   // L'ÉTAT DES DEMANDES DE PIÈCES (3.5.645) : ce que le secrétariat a décidé repart au portail.
   try {

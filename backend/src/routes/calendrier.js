@@ -3,7 +3,7 @@ import db from '../db/index.js';
 import { anneeDeTravail } from '../helpers/annee.js';
 import { authRequired, roleRequired, getUserSections } from '../middleware/auth.js';
 import { repartir, enregistrer as enregistrerPassages, choixDeGroupes, tousLesPassages } from '../lib/passages.js';
-import { lirePlan, garderPlan, calculerEpreuve, fixer as fixerPlages } from '../lib/plagesExamen.js';
+import { lirePlan, garderPlan, calculerEpreuve, fixer as fixerPlages, ouvrirChoix } from '../lib/plagesExamen.js';
 import { comparerHoraireExamens } from '../lib/comparerExamens.js';
 
 const r = express.Router();
@@ -426,6 +426,16 @@ r.post('/plages/calcul', authRequired, gardePassages, async (req, res) => { try 
   const x = await calculerEpreuve(annee, session, ue, cours, req.body?.reglages || {});
   if (req.body?.garder) garderPlan(annee, session, ue, cours, x.reglages, req.user?.nom || req.user?.email || null);
   res.json({ ...x, etudiants: x.etudiants.map(nomNet) });
+} catch (e) { res.status(500).json({ error: e.message }); } });
+// Ouvrir aux étudiants (3.5.939) : ils classent leurs moments dans leur espace jusqu'à la date limite ; chacun reçoit un message.
+r.post('/plages/ouvrir', authRequired, gardePassages, async (req, res) => { try {
+  const annee = req.body?.annee || anneeDeTravail(req);
+  const { ue, session, cours } = cleEpreuve(req.body || {});
+  if (!ue) return res.status(400).json({ error: 'ue requise' });
+  if (horsPerimetre(req, sectionDeLUE(ue, annee))) return res.status(403).json({ error: 'unité hors de votre périmètre' });
+  const x = await ouvrirChoix(annee, session, ue, cours, req.body?.reglages || {}, req.user, req.user?.nom_complet || req.user?.nom || req.user?.email || null);
+  if (x.erreur) return res.status(409).json({ error: x.erreur });
+  res.json(x);
 } catch (e) { res.status(500).json({ error: e.message }); } });
 r.post('/plages/fixer', authRequired, gardePassages, async (req, res) => { try {
   const annee = req.body?.annee || anneeDeTravail(req);
