@@ -85,10 +85,10 @@ export const chapitres = [
       },
       {
         titre: "Qui est là ? — en cas de souci",
-        ou: "Tableau de bord, la tuile « Qui est là ? » ; ou le bouton « Urgence » / « Contact now » de la barre du haut, sur tous les écrans.",
+        ou: "Tableau de bord, la tuile « Qui est là ? » ; ou le bouton « Qui est là ? » de la barre du haut, sur tous les écrans.",
         texte: "Qui est là maintenant, et qui est de permanence, avec un bouton pour l'appeler (le téléphone appelle ; sur ordinateur, l'application d'appel). La frise de la journée montre, personne par personne, quand on peut la trouver et sa pause ; les jours de la semaine se choisissent au-dessus. [[J'arrive]] et [[Je pars]], au pied de la fenêtre, signalent votre présence du jour : elle corrige votre horaire pour aujourd'hui.",
         savoir: [
-          "Le bouton de la barre dit « Contact now » quand le secrétariat est ouvert, « Urgence » sinon (il mène alors à la permanence). Il se relit chaque minute.",
+          "Le bouton « Qui est là ? » de la barre est vert quand le secrétariat est ouvert, orange sinon (il mène alors à la permanence). Il se relit chaque minute.",
           "Un numéro ne s'affiche que quand la personne est là ou de permanence. Une personne « selon l'agenda » sans numéro est signalée injoignable.",
           "Les horaires, les numéros et les permanences se règlent par la direction et la direction adjointe (voir « Le travail d'équipe »). Les autres ne voient que « Maintenant ».",
         ],
