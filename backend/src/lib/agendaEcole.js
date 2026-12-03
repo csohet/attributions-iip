@@ -63,8 +63,73 @@ export function migrerAgenda(base = db) {
       par TEXT, le TEXT DEFAULT (datetime('now')));
   `);
 }
-const journal = (annee, objet, cle, avant, apres, par) => db.prepare('INSERT INTO agenda_journal (annee, objet, cle, avant, apres, par) VALUES (?,?,?,?,?,?)')
-  .run(annee, objet, cle, avant == null ? null : String(avant), apres == null ? null : String(apres), par);
+/* UN GESTE SE DÉFAIT (3.5.968, Charles : « j'ai posé un congé, il ne fallait pas, je ne sais pas corriger » ; maquette validée :
+   annuler le dernier geste, et les derniers gestes à défaire). Chaque appel qui peint porte un numéro de geste (`avecGeste`) ; toutes
+   les lignes du journal qu'il écrit le portent, et `defaireGeste` les remet dans l'ordre inverse. */
+let GESTE = null;
+function colonnesGeste() {
+  for (const c of ['geste TEXT', 'defait_le TEXT', 'defait_par TEXT']) { try { db.exec(`ALTER TABLE agenda_journal ADD COLUMN ${c}`); } catch { /* déjà là */ } }
+}
+let colonnesPosees = false;
+export function avecGeste(fn) {
+  if (!colonnesPosees) { colonnesGeste(); colonnesPosees = true; }
+  GESTE = `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  try { return fn(); } finally { GESTE = null; }
+}
+const journal = (annee, objet, cle, avant, apres, par) => {
+  if (!colonnesPosees) { colonnesGeste(); colonnesPosees = true; }
+  return db.prepare('INSERT INTO agenda_journal (annee, objet, cle, avant, apres, par, geste) VALUES (?,?,?,?,?,?,?)')
+    .run(annee, objet, cle, avant == null ? null : String(avant), apres == null ? null : String(apres), par, GESTE);
+};
+const OBJETS_DEFAITS = { fermeture: 'l’école', cours: 'les cours', section: 'une section' };
+/** Les derniers gestes de l'année qu'on peut encore défaire. */
+export function gestesRecents(annee, n = 8) {
+  if (!colonnesPosees) { colonnesGeste(); colonnesPosees = true; }
+  const l = db.prepare(`SELECT geste, MIN(id) id, MAX(le) le, MAX(par) par, MIN(cle) de, MAX(cle) a, COUNT(*) n,
+      GROUP_CONCAT(DISTINCT objet) objets, MAX(CASE WHEN objet = 'fermeture' THEN apres END) fermeture, MAX(CASE WHEN objet = 'cours' THEN apres END) cours,
+      MAX(CASE WHEN objet = 'section' THEN apres END) section
+    FROM agenda_journal WHERE annee = ? AND geste IS NOT NULL AND defait_le IS NULL AND objet IN ('fermeture', 'cours', 'section')
+    GROUP BY geste ORDER BY MAX(id) DESC LIMIT ?`).all(annee, n);
+  const jm = d => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
+  return l.map(g => {
+    const de = String(g.de).split('|').pop(), a = String(g.a).split('|').pop();
+    const quoi = g.fermeture != null ? (g.fermeture.startsWith('totale') ? 'école fermée' : g.fermeture.startsWith('partielle') ? 'école en partie fermée' : 'école rouverte')
+      : g.objets.includes('section') ? `section ${String(g.de).split('|')[0]} : ${g.section === 'calcul' ? 'selon l’horaire' : g.section}`
+      : `cours : ${String(g.cours || '').split(' ')[0]}`;
+    return { geste: g.geste, le: g.le, par: g.par, quoi, du: de, au: a, texte: `${quoi} du ${jm(de)} au ${jm(plus(a, 4))}` };
+  });
+}
+/** Défaire un geste : chaque ligne reprend sa valeur d'avant, de la dernière écrite à la première. */
+export function defaireGeste(annee, geste, par) {
+  if (!colonnesPosees) { colonnesGeste(); colonnesPosees = true; }
+  const lignes = db.prepare('SELECT * FROM agenda_journal WHERE annee = ? AND geste = ? AND defait_le IS NULL ORDER BY id DESC').all(annee, geste);
+  if (!lignes.length) throw err('Ce geste est déjà défait, ou introuvable.', 404);
+  const cal = () => essai(() => db.prepare('SELECT id, date_debut, type, label FROM annee_calendrier WHERE annee_scolaire = ?').all(annee), []);
+  db.transaction(() => {
+    for (const j of lignes) {
+      if (j.objet === 'fermeture') {
+        semainesPersonnel(j.cle, String(j.avant || '').startsWith('totale'), String(j.apres || '').startsWith('totale'), par);
+        if (j.avant == null) db.prepare('DELETE FROM agenda_semaine WHERE annee = ? AND lundi = ?').run(annee, j.cle);
+        else { const [f, ...lib] = String(j.avant).split(' ');
+          db.prepare(`INSERT INTO agenda_semaine (annee, lundi, fermeture, libelle, par) VALUES (?,?,?,?,?)
+            ON CONFLICT(annee, lundi) DO UPDATE SET fermeture = excluded.fermeture, libelle = excluded.libelle, par = excluded.par, le = datetime('now')`).run(annee, j.cle, f, lib.join(' ').trim() || null, par); }
+      } else if (j.objet === 'cours' && j.avant != null) {
+        const c = cal().find(r => lundiDe(r.date_debut) === j.cle);
+        const [t, ...lib] = String(j.avant).split(' ');
+        if (c && TYPES_COURS[t]) db.prepare('UPDATE annee_calendrier SET type = ?, label = ? WHERE id = ?').run(t, lib.join(' ').trim() || null, c.id);
+      } else if (j.objet === 'section') {
+        const [section, lundi] = String(j.cle).split('|');
+        if (j.avant == null || j.avant === 'calcul') db.prepare('DELETE FROM agenda_section WHERE annee = ? AND section = ? AND lundi = ?').run(annee, section, lundi);
+        else db.prepare(`INSERT INTO agenda_section (annee, section, lundi, etat, par) VALUES (?,?,?,?,?)
+          ON CONFLICT(annee, section, lundi) DO UPDATE SET etat = excluded.etat, par = excluded.par, le = datetime('now')`).run(annee, section, lundi, j.avant, par);
+      }
+    }
+    db.prepare("UPDATE agenda_journal SET defait_le = datetime('now'), defait_par = ? WHERE annee = ? AND geste = ?").run(par, annee, geste);
+    // La trace du retour, hors des gestes défaisables.
+    for (const j of lignes) db.prepare('INSERT INTO agenda_journal (annee, objet, cle, avant, apres, par, geste) VALUES (?,?,?,?,?,?,NULL)').run(annee, j.objet, j.cle, j.apres, j.avant, `${par} (défait)`);
+  })();
+  return { defaits: lignes.length };
+}
 
 /** Les 52 semaines de l'année : du lundi de la semaine du 1er septembre. */
 /* L'ANNÉE DU TEMPS DE TRAVAIL (3.5.335, Charles, 11 novembre 2026 : « c'est quasi toujours la semaine qui COMPREND le 01/09 ; si le
@@ -187,6 +252,24 @@ const verifierLundis = (annee, lundis) => {
 };
 
 /** Fermeture de l'école : totale, partielle, ou rien (ouverte). */
+/* LES FERMETURES EN DIRECT DANS LE TEMPS DE TRAVAIL (3.5.970, Charles : « fermetures de l'agenda, en direct ») : fermer l'école en
+   entier met la semaine en congé pour tout le personnel du module ; la rouvrir lui rend sa semaine type. Seules les semaines à venir. */
+function semainesPersonnel(lundi, totale, etaitTotale, par) {
+  if (!!totale === !!etaitTotale) return;
+  const aujLundi = lundiDe(new Date().toISOString().slice(0, 10));
+  if (lundi < aujLundi) return;
+  essai(() => {
+    if (totale) {
+      db.prepare(`UPDATE tt_semaine SET statut = 'conge', jours_json = '[null,null,null,null,null,null,null]', genere_par = ?, genere_le = datetime('now')
+        WHERE lundi = ? AND statut = 'travail' AND utilisateur_id IN (SELECT utilisateur_id FROM tt_personne WHERE COALESCE(actif, 1) = 1)`).run(`${par} (fermeture de l’agenda)`, lundi);
+    } else {
+      for (const p of db.prepare("SELECT utilisateur_id, semaine_type FROM tt_personne WHERE COALESCE(actif, 1) = 1 AND semaine_type IS NOT NULL").all())
+        db.prepare(`UPDATE tt_semaine SET statut = 'travail', jours_json = ?, genere_par = ?, genere_le = datetime('now')
+          WHERE lundi = ? AND utilisateur_id = ? AND statut = 'conge'`).run(p.semaine_type, `${par} (réouverture de l’agenda)`, lundi, p.utilisateur_id);
+    }
+  }, null);
+}
+
 export function peindreFermeture(annee, lundis, fermeture, libelle, par) {
   const l = verifierLundis(annee, lundis);
   if (fermeture && !['totale', 'partielle'].includes(fermeture)) throw err('Fermeture inconnue.', 400);
@@ -194,6 +277,19 @@ export function peindreFermeture(annee, lundis, fermeture, libelle, par) {
   db.transaction(() => {
     for (const x of l) {
       const a = avant.get(x);
+      semainesPersonnel(x, fermeture === 'totale', a?.fermeture === 'totale', par);
+      /* ROUVRIR REND AUSSI LES COURS (3.5.967, Charles : « j'ai posé un congé, il ne fallait pas, je ne sais pas corriger ») : une
+         fermeture totale avait passé la semaine en « vacances » dans le calendrier des cours ; la rouvrir remet ce que la semaine était
+         avant, lu dans le journal. */
+      if (!fermeture && a?.fermeture === 'totale') {
+        const j = db.prepare("SELECT avant FROM agenda_journal WHERE annee = ? AND objet = 'cours' AND cle = ? AND apres LIKE 'vacances%' AND avant IS NOT NULL ORDER BY id DESC LIMIT 1").get(annee, x);
+        const c = essai(() => db.prepare('SELECT id, date_debut, type, label FROM annee_calendrier WHERE annee_scolaire = ?').all(annee), []).find(r => lundiDe(r.date_debut) === x);
+        if (j && c && c.type === 'vacances') {
+          const [type, ...reste] = String(j.avant).split(' ');
+          db.prepare('UPDATE annee_calendrier SET type = ?, label = ? WHERE id = ?').run(type, reste.join(' ').trim() || null, c.id);
+          journal(annee, 'cours', x, `vacances ${c.label || ''}`, j.avant, par);
+        }
+      }
       if (!fermeture) { if (a) { db.prepare('DELETE FROM agenda_semaine WHERE annee = ? AND lundi = ?').run(annee, x); journal(annee, 'fermeture', x, `${a.fermeture} ${a.libelle || ''}`, null, par); } continue; }
       db.prepare(`INSERT INTO agenda_semaine (annee, lundi, fermeture, libelle, par) VALUES (?,?,?,?,?)
         ON CONFLICT(annee, lundi) DO UPDATE SET fermeture = excluded.fermeture, libelle = excluded.libelle, par = excluded.par, le = datetime('now')`)
@@ -326,12 +422,14 @@ export function forcerSection(annee, section, lundis, etat, user, par) {
   const l = verifierLundis(annee, lundis);
   if (!sectionsPeintes(user, [section]).includes(section)) throw err('Cette section n’est pas dans votre périmètre.', 403);
   if (etat && !['active', 'inactive'].includes(etat)) throw err('État inconnu.', 400);
+  const avantSec = x => db.prepare('SELECT etat FROM agenda_section WHERE annee = ? AND section = ? AND lundi = ?').get(annee, section, x)?.etat ?? null;
   db.transaction(() => {
     for (const x of l) {
+      const av = avantSec(x);
       if (!etat) db.prepare('DELETE FROM agenda_section WHERE annee = ? AND section = ? AND lundi = ?').run(annee, section, x);
       else db.prepare(`INSERT INTO agenda_section (annee, section, lundi, etat, par) VALUES (?,?,?,?,?)
         ON CONFLICT(annee, section, lundi) DO UPDATE SET etat = excluded.etat, par = excluded.par, le = datetime('now')`).run(annee, section, x, etat, par);
-      journal(annee, 'section', `${section}|${x}`, null, etat || 'calcul', par);
+      journal(annee, 'section', `${section}|${x}`, av, etat || 'calcul', par);
     }
   })();
 }

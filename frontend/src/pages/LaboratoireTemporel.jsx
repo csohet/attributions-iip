@@ -1075,11 +1075,19 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     if (brut == null) return;
     const x = arrondi(Number(String(brut).replace(',', '.')));
     if (!(x > 0)) { await informer('Il faut un nombre de périodes plus grand que zéro.'); return; }
-    if (reduire && x >= pPrev) { await informer(`« ${prev.activite_nom || 'activité'} » n’a que ${pPrev} p. : la nouvelle activité ne peut pas prendre toute sa place — retirez plutôt la précédente.`); return; }
+    /* L'ÉVALUATION ENTRE DANS CHAQUE COURS (3.5.969, Charles : « tu n'acceptes pas de mettre de l'évaluation dans chaque cours ») :
+       quand la précédente est trop petite pour céder la place, on ne refuse plus — on propose de la remplacer, ou d'ajouter sans
+       réduire (le cours dépasse, et le dépassement se lit comme d'habitude). */
+    let remplacer = false;
+    if (reduire && x >= pPrev) {
+      remplacer = await demander({ titre, message: `« ${prev.activite_nom || 'activité'} » n’a que ${pPrev} p. et la nouvelle en prend ${x}. Remplacer « ${prev.activite_nom || 'activité'} » par « ${t.libelle} », ou ajouter « ${t.libelle} » sans réduire ?`,
+        confirmer: 'Remplacer', annuler: 'Ajouter sans réduire' });
+      reduire = false;
+    }
     changer(ci, cc => ({ ...cc,
-      activites: [...cc.activites.map((a, i) => (reduire && i === cc.activites.length - 1 ? { ...a, periodes: (parEtudiant(a) - x) * (a.groupes || 1) } : a)),
+      activites: [...cc.activites.filter((a, i) => !(remplacer && i === cc.activites.length - 1)).map((a, i) => (reduire && i === cc.activites.length - 1 ? { ...a, periodes: (parEtudiant(a) - x) * (a.groupes || 1) } : a)),
         poserGroupes({ activite_id: t.id, activite_nom: t.libelle, periodes: x * g, groupes: g, vu_etudiant: 1, ...(estEval ? { nature: 'evaluation' } : {}) }, cc)] }));
-    setChoix({ c: ci, k: c.activites.length });
+    setChoix({ c: ci, k: remplacer ? c.activites.length - 1 : c.activites.length });
   }
   function tirer(ev, ci, k) {
     if (!peutEcrire) return;

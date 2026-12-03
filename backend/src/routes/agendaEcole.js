@@ -9,6 +9,7 @@ import { anneeDeTravail } from '../helpers/annee.js';
 import {
   migrerAgenda, agenda, peindreFermeture, peindreCours, poserJourFerme, retirerJourFerme, forcerSection, journalAgenda,
   reprendreCongesModule, PEINT_ETABLISSEMENT, plus, aligner,
+  avecGeste, gestesRecents, defaireGeste,
 } from '../lib/agendaEcole.js';
 import { reglage, feriesDe } from '../lib/tempsTravail.js';
 import { moments, chaleur, TYPES_MOMENT, NATURES, NATURE_DU_TYPE, DOMAINES, POUR, ecrireMoment, retirerMoment, ecrireSerie, retirerSerie, exceptionSerie } from '../lib/ligneTemps.js';
@@ -32,16 +33,16 @@ r.get('/', authRequired, (req, res) => {
 });
 r.put('/fermeture', authRequired, (req, res) => {
   if (!direction(req, res)) return;
-  try { peindreFermeture(annee(req), req.body?.lundis, req.body?.fermeture || null, req.body?.libelle, nomDe(req.user)); res.json({ ok: true }); } catch (e) { faute(res, e); }
+  try { avecGeste(() => peindreFermeture(annee(req), req.body?.lundis, req.body?.fermeture || null, req.body?.libelle, nomDe(req.user))); res.json({ ok: true }); } catch (e) { faute(res, e); }
 });
 r.put('/cours', authRequired, (req, res) => {
   if (!direction(req, res)) return;
-  try { res.json(peindreCours(annee(req), req.body?.lundis, req.body?.type, req.body?.label, nomDe(req.user))); } catch (e) { faute(res, e); }
+  try { res.json(avecGeste(() => peindreCours(annee(req), req.body?.lundis, req.body?.type, req.body?.label, nomDe(req.user)))); } catch (e) { faute(res, e); }
 });
 // ALIGNER LES COURS SUR LA FERMETURE (3.5.148) : simulation d'abord (`ecrire: false`), la direction confirme.
 r.post('/aligner', authRequired, (req, res) => {
   if (!direction(req, res)) return;
-  try { res.json(aligner(annee(req), nomDe(req.user), req.body?.ecrire === true, req.body?.ids ?? null)); } catch (e) { faute(res, e); }
+  try { res.json(avecGeste(() => aligner(annee(req), nomDe(req.user), req.body?.ecrire === true, req.body?.ids ?? null))); } catch (e) { faute(res, e); }
 });
 r.put('/jour-ferme/:date', authRequired, (req, res) => {
   if (!direction(req, res)) return;
@@ -52,7 +53,7 @@ r.delete('/jour-ferme/:date', authRequired, (req, res) => {
   try { retirerJourFerme(annee(req), req.params.date, nomDe(req.user)); res.json({ ok: true }); } catch (e) { faute(res, e); }
 });
 r.put('/section', authRequired, (req, res) => {
-  try { forcerSection(annee(req), String(req.body?.section || ''), req.body?.lundis, req.body?.etat || null, req.user, nomDe(req.user)); res.json({ ok: true }); } catch (e) { faute(res, e); }
+  try { avecGeste(() => forcerSection(annee(req), String(req.body?.section || ''), req.body?.lundis, req.body?.etat || null, req.user, nomDe(req.user))); res.json({ ok: true }); } catch (e) { faute(res, e); }
 });
 // LES ÉLÉMENTS (3.5.062) : un moment daté, ou une série qui revient ; la direction les pose.
 r.post('/moments', authRequired, (req, res) => {
@@ -74,6 +75,15 @@ r.delete('/series/:id', authRequired, (req, res) => {
 r.put('/series/:id/exception', authRequired, (req, res) => {
   if (!direction(req, res)) return;
   try { exceptionSerie(req.params.id, String(req.body?.date || ''), req.body?.nouvelle || null, nomDe(req.user)); res.json({ ok: true }); } catch (e) { faute(res, e); }
+});
+// DÉFAIRE UN GESTE (3.5.968) : les derniers gestes de l'agenda, et le retour de l'un d'eux. La direction (qui peint l'école).
+r.get('/gestes', authRequired, (req, res) => {
+  if (!direction(req, res)) return;
+  res.json(gestesRecents(annee(req)));
+});
+r.post('/gestes/:geste/defaire', authRequired, (req, res) => {
+  if (!direction(req, res)) return;
+  try { res.json(defaireGeste(annee(req), String(req.params.geste), nomDe(req.user))); } catch (e) { faute(res, e); }
 });
 r.get('/journal', authRequired, (req, res) => {
   if (!direction(req, res)) return;

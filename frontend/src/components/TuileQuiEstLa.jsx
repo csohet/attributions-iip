@@ -29,7 +29,7 @@ export default function TuileQuiEstLa() {
   const resume = d.presents.length
     ? `${d.presents.length} personne${d.presents.length > 1 ? 's' : ''} là maintenant : ${d.presents.slice(0, 3).map(p => p.nom).join(', ')}${d.presents.length > 3 ? '…' : ''}`
     : 'Personne n’est signalé présent pour l’instant';
-  const perm = permEnCours.length ? `Permanence : ${permEnCours.map(p => `${p.nom} jusqu’à ${p.fin}${p.secours.length ? ` (secours : ${p.secours.map(x => x.nom).join(', ')})` : ''}`).join(', ')}`
+  const perm = d.ferme ? `Aujourd’hui : ${d.ferme} — l’école est fermée` : permEnCours.length ? `Permanence : ${permEnCours.map(p => `${p.absent && p.reprise_par ? p.reprise_par.nom : p.nom} jusqu’à ${p.fin}${p.secours.length ? ` (secours : ${p.secours.map(x => x.nom).join(', ')})` : ''}`).join(', ')}`
     : d.permanences.length ? `Permanence aujourd’hui : ${d.permanences.map(p => `${p.nom} ${p.debut}-${p.fin}`).join(', ')}` : '';
 
   return (<>
@@ -87,11 +87,13 @@ function FenetreQuiEstLa({ d, face, setFace, recharger, onFermer }) {
       </>}>
       <div className="flex items-center gap-1 border-b border-slate-200 mb-3">
         {/* Les autres faces : la direction et la direction adjointe seules (14 octobre 2026). */}
-        {d.peut_gerer && [['maintenant', 'Maintenant'], ['moi', 'Mon horaire et mon numéro'], ['equipe', 'Horaires de l’équipe'], ['permanences', 'Permanences']].map(([k, l]) => (
+        {/* 3.5.970 : chacun règle son numéro (« Mon numéro ») ; la direction garde les horaires et les permanences. */}
+        {(d.peut_gerer ? [['maintenant', 'Maintenant'], ['moi', 'Mon horaire et mon numéro'], ['equipe', 'Horaires de l’équipe'], ['permanences', 'Permanences']]
+          : d.moi?.equipe ? [['maintenant', 'Maintenant'], ['moi', 'Mon numéro']] : []).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setFace(k)} className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>))}
       </div>
-      {(face === 'maintenant' || !d.peut_gerer) && <Maintenant d={d} modifier={modifier} />}
-      {face === 'moi' && d.peut_gerer && <Moi d={d} recharger={recharger} />}
+      {(face === 'maintenant' || (!d.peut_gerer && face !== 'moi')) && <Maintenant d={d} modifier={modifier} />}
+      {face === 'moi' && (d.peut_gerer || d.moi?.equipe) && <Moi d={d} recharger={recharger} tt={d.moi?.tt} numeroSeul={!d.peut_gerer} />}
       {face === 'equipe' && d.peut_gerer && <HorairesEquipe key={quiEquipe} d={d} recharger={recharger} quiInitial={quiEquipe} />}
       {face === 'permanences' && d.peut_gerer && <Permanences recharger={recharger} />}
     </Fenetre>);
@@ -137,7 +139,7 @@ function Maintenant({ d, modifier }) {
         </div>
         {!v ? <p className="text-sm text-slate-500">Chargement…</p>
           : !v.journee?.length && !v.permanences.length ? <p className="text-sm text-slate-500">Personne n’a d’horaire ni de permanence {jour === d.date ? 'aujourd’hui' : 'ce jour-là'}.</p>
-          : <FriseJournee journee={v.journee || []} permanences={v.permanences} heure={v.heure} modifier={modifier} autreJour={!!v.autre_jour} />}
+          : <>{v.ferme && <p className="text-second m-0 mb-2" style={{ color: FRAISE }}>{v.ferme} : l’école est fermée, personne n’est attendu.</p>}<FriseJournee journee={v.journee || []} permanences={v.permanences} heure={v.heure} modifier={modifier} autreJour={!!v.autre_jour} /></>}
       </section>
     </div>);
 }
@@ -299,15 +301,19 @@ const duree = p => {
 const avecPauseMidi = p => (p.debut <= '12:00' && p.fin >= '12:30' ? { ...p, pause_debut: '12:00', pause_fin: '12:30' } : p);
 const enHeures = m => `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`;
 
-function Moi({ d, recharger, utilisateur = null, apresEnregistrement = null, aTelephone = false }) {
+/* LE TEMPS DE TRAVAIL FAIT FOI (3.5.970, Charles : « Temps de travail pour tous ») : pour une personne du module, l'horaire ne se
+   saisit plus ici — sa semaine se lit (Organisation → Horaires du personnel, ou Mon temps) ; seuls le numéro et le lieu restent. */
+function Moi({ d, recharger, utilisateur = null, apresEnregistrement = null, aTelephone = false, tt = null, numeroSeul = false }) {
   const [plages, setPlages] = useState(null);
   const [tel, setTel] = useState(utilisateur ? '' : (d.moi.telephone || ''));
   useEffect(() => { if (utilisateur) fetch(`/api/equipe/telephone?utilisateur=${utilisateur}`, { headers: authHeaders() }).then(r => r.json()).then(j => setTel(j.telephone || '')).catch(() => {}); }, [utilisateur]);
-  useEffect(() => { fetch(`/api/equipe/horaire${utilisateur ? `?utilisateur=${utilisateur}` : ''}`, { headers: authHeaders() }).then(r => r.json()).then(setPlages).catch(() => setPlages([])); }, [utilisateur]);
+  useEffect(() => { if (numeroSeul) { setPlages([]); return; } fetch(`/api/equipe/horaire${utilisateur ? `?utilisateur=${utilisateur}` : ''}`, { headers: authHeaders() }).then(r => r.json()).then(l => setPlages(Array.isArray(l) ? l : [])).catch(() => setPlages([])); }, [utilisateur, numeroSeul]);
+  const duTT = !!(tt && tt.statut !== 'non_generee');
   if (!plages) return <div className="text-sm text-slate-400">Chargement…</div>;
   const maj = (i, k, v) => setPlages(l => l.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
   async function enregistrer() {
-    await fetch('/api/equipe/telephone', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ telephone: tel, ...(utilisateur ? { utilisateur } : {}) }) });
+    const rt = await fetch('/api/equipe/telephone', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ telephone: tel, ...(utilisateur ? { utilisateur } : {}) }) });
+    if (numeroSeul) { recharger(); await informer(rt.ok ? '✓ Numéro enregistré.' : '❌ Le numéro n’a pas pu être enregistré.'); return; }
     const r = await fetch('/api/equipe/horaire', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ plages, ...(utilisateur ? { utilisateur } : {}) }) });
     const j = await r.json().catch(() => ({}));
     recharger();
@@ -324,8 +330,20 @@ function Moi({ d, recharger, utilisateur = null, apresEnregistrement = null, aTe
         {telDouteux(tel) && <span className="block text-second mt-1" style={{ color: FRAISE }}>Ce numéro semble incomplet : un fixe belge a 9 chiffres (02 560 29 60), un GSM 10 (0475 12 34 56).</span>}
         <span className="block text-second text-slate-500 mt-1">Il ne s’affiche que dans « Qui est là ? », quand vous êtes présent ou de permanence. Vide : aucun numéro.</span>
       </label>}
-      <div>
-        <span className="intertitre block mb-1">{utilisateur ? 'Son horaire de la semaine' : 'Mon horaire de la semaine'}</span>
+      {duTT && (
+        <div>
+          <span className="intertitre block mb-1">{utilisateur ? 'Sa semaine' : 'Ma semaine'} — du Temps de travail</span>
+          <div className="flex flex-wrap gap-2 text-second">{tt.jours.map(j => (
+            <span key={j.jour} className="px-2 py-1 rounded-champ border border-slate-200"><b>{JOURS[j.jour - 1].slice(0, 3)}</b>{' '}
+              {j.debut ? `${j.debut}–${j.fin}` : { conge: 'congé', ete: 'été', recup: 'récup.', absent: 'absent', libre: '—' }[j.etat] || '—'}</span>))}</div>
+          <p className="text-second text-slate-500 mt-1">{d.peut_gerer ? <>Elle se règle dans <a className="text-iip-blue underline" href="/organisation?onglet=temps-travail">Organisation → Horaires du personnel</a>.</> : 'Elle se règle dans Mon temps (Personnel).'} Ici, seuls le numéro et le lieu.</p>
+        </div>)}
+      {!numeroSeul && <div>
+        <span className="intertitre block mb-1">{duTT ? 'Le lieu habituel' : utilisateur ? 'Son horaire de la semaine' : 'Mon horaire de la semaine'}</span>
+        {duTT ? (
+          <select className="controle !h-8 w-56" value={plages[0]?.lieu || ''} disabled={!plages.length} onChange={e => setPlages(l => l.map(p => ({ ...p, lieu: e.target.value })))}>
+            <option value="">— lieu —</option>{LIEUX.map(l => <option key={l} value={l}>{l}</option>)}</select>
+        ) : (<>
         <table className="text-sm">
           <tbody>{plages.map((p, i) => (
             <tr key={i}>
@@ -348,7 +366,8 @@ function Moi({ d, recharger, utilisateur = null, apresEnregistrement = null, aTe
           <button type="button" className="bouton mt-2 mr-2" onClick={() => setPlages(l => l.map(p => (p.pause_debut ? p : avecPauseMidi(p))))}>Ajouter la pause de midi (12 h 00 – 12 h 30) aux plages qui passent midi</button>)}
         {sansNumero && <p className="text-sm mt-1" style={{ color: FRAISE }}>« Selon l’agenda » sans numéro affiché : personne ne pourra {utilisateur ? 'la' : 'vous'} joindre. Indiquez un numéro ci-dessus.</p>}
         <button type="button" className="bouton mt-2" onClick={() => setPlages(l => { const der = l[l.length - 1]; return [...l, der ? { ...der, jour: der.jour % 7 + 1 } : avecPauseMidi({ jour: 1, debut: '08:00', fin: '16:00', lieu: '' })]; })}><IconPlus size={14} className="inline -mt-0.5 mr-1" />Ajouter une plage</button>
-      </div>
+        </>)}
+      </div>}
       <button className="bouton bouton-fort" onClick={enregistrer}>{apresEnregistrement ? 'Enregistrer et passer à une autre personne' : 'Enregistrer'}</button>
     </div>);
 }

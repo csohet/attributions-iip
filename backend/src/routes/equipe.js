@@ -18,6 +18,7 @@
 import { nomEcranDuCompte } from '../lib/nom.js';
 import { Router } from 'express';
 import db from '../db/index.js';
+import { joursFeries } from './horaire.js';
 import { authRequired } from '../middleware/auth.js';
 
 const r = Router();
@@ -90,7 +91,7 @@ const personne = u => ({ id: u.id, nom: nomDe(u), role: ROLES[u.role] || u.role,
    générée : semaine de congé ou d'été = absente ; sinon la journée prévue de sa semaine (modulations comprises), ou l'écart encodé ce
    jour-là (absence, ou horaire réel) ; un jour de repos compensatoire = absente. Le lieu reste celui de l'horaire habituel. Pour les
    autres, l'horaire habituel. Les pointages « je suis là / je pars » gardent le dernier mot. */
-function horaireDuTempsDeTravail(date, prevuDe) {
+function horaireDuTempsDeTravail(date, prevuDe, absents = new Set()) {
   try {
     const d = new Date(`${date}T12:00:00Z`), i = (d.getUTCDay() + 6) % 7;
     const lun = new Date(d); lun.setUTCDate(d.getUTCDate() - i);
@@ -101,12 +102,13 @@ function horaireDuTempsDeTravail(date, prevuDe) {
     for (const uid of personnes) {
       const s = sem.get(uid, lundi);
       if (!s) continue;                                   // semaine non générée : l'horaire habituel
-      const lieu = prevuDe.get(uid)?.[0]?.lieu || null;
+      // Le lieu : celui du jour dans l'horaire habituel, sinon le lieu habituel de la personne (3.5.970).
+      const lieu = prevuDe.get(uid)?.[0]?.lieu || db.prepare('SELECT lieu FROM equipe_horaire WHERE utilisateur_id = ? AND lieu IS NOT NULL LIMIT 1').get(uid)?.lieu || null;
       const e = ecart.get(uid, date);
       let j = null;
       if (e) j = e.type === 'absence' ? null : e;
       else if (s.statut === 'travail') { let js = []; try { js = JSON.parse(s.jours_json || '[]'); } catch { js = []; } j = js[i] || null; }
-      if (!j || j.recup || !hhmm(j.debut) || !hhmm(j.fin)) { prevuDe.delete(uid); continue; }
+      if (!j || j.recup || !hhmm(j.debut) || !hhmm(j.fin)) { prevuDe.delete(uid); if (s.statut !== 'travail' || e || j?.recup) absents.add(uid); continue; }
       prevuDe.set(uid, [{ utilisateur_id: uid, debut: j.debut, fin: j.fin, lieu, pause_debut: hhmm(j.pause_debut), pause_fin: hhmm(j.pause_fin) }]);
     }
   } catch { /* le module n'est pas installé : l'horaire habituel */ }
@@ -159,7 +161,22 @@ export function etatMaintenant(req) {
   const enPause = h => h.pause_debut && h.pause_fin && h.pause_debut <= m.heure && m.heure < h.pause_fin;
   const prevuDe = new Map();
   for (const h of horaires) { if (!prevuDe.has(h.utilisateur_id)) prevuDe.set(h.utilisateur_id, []); prevuDe.get(h.utilisateur_id).push(h); }
-  horaireDuTempsDeTravail(m.date, prevuDe);
+  const absents = new Set();
+  horaireDuTempsDeTravail(m.date, prevuDe, absents);
+  /* JOURS FÉRIÉS, JOURS FERMÉS, ÉCOLE FERMÉE (3.5.970, Charles : « revoir toute la gestion de l'équipe admin — les présences, le
+     contact now » ; tranché : la frise et Contact now respectent les fériés, les jours fermés et les fermetures de l'agenda). Ces
+     jours-là, personne n'est attendu ; seul un pointage « J'arrive » montre quelqu'un. */
+  let ferme = null;
+  try {
+    const an = Number(m.date.slice(0, 4));
+    ferme = joursFeries(an).get(m.date) || null;
+    if (!ferme) {
+      const d = new Date(`${m.date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+      const f = db.prepare("SELECT libelle FROM agenda_semaine WHERE lundi = ? AND fermeture = 'totale' LIMIT 1").get(d.toISOString().slice(0, 10));
+      if (f) ferme = f.libelle || 'École fermée';
+    }
+  } catch { /* agenda absent */ }
+  if (ferme) { for (const id of prevuDe.keys()) absents.add(id); prevuDe.clear(); }
   const ids = new Set([...pointes.keys(), ...prevuDe.keys()]);
   const presents = [], attendus = [], journee = [];
   for (const id of ids) {
@@ -191,10 +208,16 @@ export function etatMaintenant(req) {
   const qui = id => (comptes.get(id) ? personne(comptes.get(id)) : null);
   const perm = [...datees.map(p => ({ ...p, habituelle: false })), ...habituelles.map(h => ({ ...h, habituelle: true }))]
     .sort((a, b) => a.debut.localeCompare(b.debut))
-    .map(p => ({ ...(qui(p.utilisateur_id) || { nom: '—', telephone: null }),
-      id: `${p.habituelle ? 'h' : 'd'}${p.id}`, debut: p.debut, fin: p.fin, note: p.note, habituelle: p.habituelle,
-      en_cours: p.debut <= m.heure && m.heure < p.fin,
-      secours: [p.secours1_id, p.secours2_id].map(qui).filter(Boolean) }));
+    /* LA PERMANENCE SUIT LES ABSENCES (3.5.970) : un titulaire absent ce jour-là (congé, maladie, récupération, école fermée) est
+       marqué, et son premier secours présent reprend la permanence ; un secours absent l'est aussi. */
+    .map(p => {
+      const sec = [p.secours1_id, p.secours2_id].map(id => (qui(id) ? { ...qui(id), absent: absents.has(id) } : null)).filter(Boolean);
+      const titulaireAbsent = absents.has(p.utilisateur_id);
+      return { ...(qui(p.utilisateur_id) || { nom: '—', telephone: null }), absent: titulaireAbsent,
+        reprise_par: titulaireAbsent ? (sec.find(x => !x.absent) || null) : null,
+        id: `${p.habituelle ? 'h' : 'd'}${p.id}`, debut: p.debut, fin: p.fin, note: p.note, habituelle: p.habituelle,
+        en_cours: p.debut <= m.heure && m.heure < p.fin, secours: sec };
+    });
   const moiP = pointes.get(req.user.id);
   const rang = { la: 0, pause: 1, attendu: 2, fini: 3, parti: 4 };
   journee.sort((a, b) => rang[a.etat] - rang[b.etat] || a.nom.localeCompare(b.nom, 'fr'));
@@ -203,15 +226,19 @@ export function etatMaintenant(req) {
    * secrétariat est là, selon la frise, et pas en pause : les heures ne s'écrivent pas en dur. */
   const SECRETARIAT = new Set(['secretariat', 'editeur']);
   const secretariatOuvert = !autreJour && journee.some(p => p.etat === 'la' && SECRETARIAT.has(comptes.get(p.id)?.role));
-  return ({ ...m, autre_jour: autreJour, aujourdhui: auj.date, presents, attendus, journee, permanences: perm, secretariat_ouvert: secretariatOuvert,
+  return ({ ...m, autre_jour: autreJour, aujourdhui: auj.date, ferme, presents, attendus, journee, permanences: perm, secretariat_ouvert: secretariatOuvert,
     moi: { etat: moiP?.etat || null, depuis: moiP?.heure || null, a_un_horaire: db.prepare('SELECT 1 FROM equipe_horaire WHERE utilisateur_id = ? LIMIT 1').get(req.user.id) ? true : false,
-      telephone: comptes.get(req.user.id)?.telephone_affiche || '' },
+      telephone: comptes.get(req.user.id)?.telephone_affiche || '',
+      tt: semaineTempsDeTravail(req.user.id, lundiDe(m.date)), equipe: req.user.role !== 'professeur' },
     peut_gerer: GERER.includes(req.user.role) });
 }
 r.get('/maintenant', authRequired, (req, res) => res.json(etatMaintenant(req)));
 
 /** J'arrive / Je pars — pour le jour même. */
 r.post('/pointer', authRequired, (req, res) => {
+  // L'ÉQUIPE POINTE, PAS LES ENSEIGNANTS (3.5.970) : un professeur n'entre dans la frise que s'il a un horaire d'équipe ou un temps de travail.
+  if (req.user.role === 'professeur' && !db.prepare('SELECT 1 FROM equipe_horaire WHERE utilisateur_id = ? UNION SELECT 1 FROM tt_personne WHERE utilisateur_id = ? AND COALESCE(actif, 1) = 1 LIMIT 1').get(req.user.id, req.user.id))
+    return res.status(403).json({ error: 'Le pointage est réservé à l’équipe administrative.' });
   const etat = req.body?.etat === 'parti' ? 'parti' : 'la';
   const m = maintenant();
   db.prepare('INSERT INTO equipe_pointage (utilisateur_id, etat, jour, heure) VALUES (?,?,?,?)').run(req.user.id, etat, m.date, m.heure);
@@ -287,13 +314,15 @@ r.post('/horaire/pause-midi', authRequired, (req, res) => {
  * secrétariat le saisissent aussi, depuis Horaires de l'équipe — attendre que chacun le fasse
  * laissait la frise pleine de « pas de numéro affiché », secours compris. */
 r.get('/telephone', authRequired, (req, res) => {
-  if (reserve(req, res)) return;
+  if (req.query.utilisateur && Number(req.query.utilisateur) !== req.user.id && reserve(req, res)) return;
   const uid = req.query.utilisateur && GERER.includes(req.user.role) ? Number(req.query.utilisateur) : req.user.id;
   res.json({ telephone: db.prepare('SELECT telephone_affiche t FROM utilisateur WHERE id = ?').get(uid)?.t || '' });
 });
 r.put('/telephone', authRequired, (req, res) => {
-  if (reserve(req, res)) return;
-  const uid = req.body?.utilisateur && GERER.includes(req.user.role) ? Number(req.body.utilisateur) : req.user.id;
+  // CHACUN RÈGLE SON NUMÉRO (3.5.970, Charles) ; la direction règle aussi celui des autres.
+  const autre = req.body?.utilisateur && Number(req.body.utilisateur) !== req.user.id;
+  if (autre && reserve(req, res)) return;
+  const uid = autre ? Number(req.body.utilisateur) : req.user.id;
   const t = String(req.body?.telephone || '').replace(/[^\d+ ./()-]/g, '').trim().slice(0, 30);
   db.prepare('UPDATE utilisateur SET telephone_affiche = ? WHERE id = ?').run(t || null, uid);
   res.json({ ok: true, telephone: t || null });

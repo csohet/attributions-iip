@@ -130,9 +130,11 @@ export function FriseJournee({ journee, permanences = [], heure, modifier = null
           <span className="w-52 flex-none min-w-0">
             <Nom p={p} versFace="permanences" /> <span className="text-second text-slate-500">de permanence</span>
             <span className="block text-second text-slate-500">{p.debut}–{p.fin}{p.en_cours && !autreJour ? ' · en ce moment' : ''}{p.note ? ` · ${p.note}` : ''}</span>
+            {/* 3.5.970 : un titulaire absent ce jour-là, et qui reprend. */}
+            {p.absent && <span className="block text-second" style={{ color: FRAISE }}>absent·e aujourd’hui{p.reprise_par ? ` — reprise par ${p.reprise_par.nom}` : ' — aucun secours présent'}</span>}
             {p.secours.map((x, k) => (
               <span key={x.id} className="block text-second">
-                <span className="text-slate-500">secours {k + 1} :</span> <b>{x.nom}</b>{' '}
+                <span className="text-slate-500">secours {k + 1} :</span> <b>{x.nom}</b>{x.absent ? <span style={{ color: FRAISE }}> (absent·e)</span> : null}{' '}
                 {x.telephone ? <a href={telLien(x.telephone)} className="underline whitespace-nowrap" title={`Appeler ${x.nom}`}><IconPhone size={12} className="inline -mt-0.5" /> {telAffiche(x.telephone)}</a>
                   : <span style={{ color: FRAISE }}>pas de numéro affiché</span>}
               </span>))}
