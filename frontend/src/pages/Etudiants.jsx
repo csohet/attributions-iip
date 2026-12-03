@@ -4,7 +4,7 @@ import SuiviEspace from '../components/SuiviEspace.jsx';
 import { BlocPhoto, PhotosAValider } from '../components/PhotoEtudiant.jsx';
 import DemandesPieces from '../components/DemandesPieces.jsx';
 import { useEcrireEtudiants } from '../lib/ecrireEtudiants.js';
-import SuiviSante from '../components/SuiviSante.jsx';
+import SuiviSante, { ImportPlanningCesi } from '../components/SuiviSante.jsx';
 import ImportInscrireListe from '../components/ImportInscrireListe.jsx';
 import ImportTfe from '../components/ImportTfe.jsx';
 import { useTransfertsFermes } from '../lib/transferts.js';
@@ -24,7 +24,7 @@ import { RailLateral, Chevron } from '../components/ui.jsx';
 import SuiviEtudiant from '../components/SuiviEtudiant.jsx';
 import NouvelEtudiant from '../components/NouvelEtudiant.jsx';
 import {
-  IconAddressBook, IconCamera, IconListSearch, IconEye, IconAlertTriangle, IconEyeCheck, IconInbox, IconPlaylistX, IconMessages, IconTablePlus, IconArrowForwardUp, IconArchive, IconDoorExit, IconSchool, IconArrowBackUp, IconArrowsExchange, IconAward, IconCertificate, IconStairsUp, IconUserPlus, IconCheck, IconChecklist, IconChevronLeft, IconChevronRight, IconClock, IconFileText, IconFolder, IconPlus, IconPrinter, IconSearch, IconTable, IconTrash, IconUpload, IconUser, IconSend, IconWritingSign, IconWritingSignOff, IconX,
+  IconAddressBook, IconCamera, IconStethoscope, IconListSearch, IconEye, IconAlertTriangle, IconEyeCheck, IconInbox, IconPlaylistX, IconMessages, IconTablePlus, IconArrowForwardUp, IconArchive, IconDoorExit, IconSchool, IconArrowBackUp, IconArrowsExchange, IconAward, IconCertificate, IconStairsUp, IconUserPlus, IconCheck, IconChecklist, IconChevronLeft, IconChevronRight, IconClock, IconFileText, IconFolder, IconPlus, IconPrinter, IconSearch, IconTable, IconTrash, IconUpload, IconUser, IconSend, IconWritingSign, IconWritingSignOff, IconX,
   IconChecks, IconLock, IconGift,
   IconQrcode,
   IconCash, IconFileInvoice, IconCalendarDollar, IconMailDollar, IconAdjustmentsHorizontal,
@@ -3139,6 +3139,7 @@ export default function Etudiants() {
   // LES PHOTOS À VALIDER (3.5.606) : ouvertes aussi depuis la notification (/etudiants?outil=photos).
   // ÉCRIRE AUX ÉTUDIANTS, COUPÉ POUR LE MOMENT POUR LA COORDINATION (3.5.650) : suit la fonction de Mise en service.
   const ecrireCoord = useEcrireEtudiants(false);
+  const [planningCesi, setPlanningCesi] = useState(false);
   const [photos, setPhotos] = useState(() => { try { return new URLSearchParams(window.location.search).get('outil') === 'photos'; } catch { return false; } });
   // LES PIÈCES DEMANDÉES PAR LES ÉTUDIANTS (3.5.645) : ouvertes aussi depuis la notification (/etudiants?outil=demandes-pieces).
   const [demandesPieces, setDemandesPieces] = useState(() => { try { return new URLSearchParams(window.location.search).get('outil') === 'demandes-pieces'; } catch { return false; } });
@@ -3780,6 +3781,8 @@ export default function Etudiants() {
       /* LES MESSAGES AUX ÉTUDIANTS (3.1.516) : lus dans leur espace ; leurs réponses reviennent à l'auteur. */
       ...(droitsRail.passe('admin', 'editeur') || (droitsRail.passe('coordination') && ecrireCoord) ? [{ key: 'messages-etudiants', label: 'Écrire aux étudiants — messages dans leur espace',
         icon: IconMessages, onClick: () => setMessagesEtud(true) }] : []),
+      ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'planning-cesi', label: 'Planning du CESI — visites médicales (import)',
+        icon: IconStethoscope, onClick: () => setPlanningCesi(true) }] : []),
       ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'photos', label: 'Photos d’identité à valider',
         icon: IconCamera, onClick: () => setPhotos(true) }] : []),
       ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'demandes-pieces', label: 'Pièces demandées par les étudiants',
@@ -4330,6 +4333,7 @@ export default function Etudiants() {
       )}
       {visitesStage && <Suspense fallback={null}><VisitesStage onFermer={() => setVisitesStage(false)} /></Suspense>}
       {photos && <PhotosAValider onFermer={() => setPhotos(false)} />}
+      {planningCesi && <ImportPlanningCesi onFermer={() => setPlanningCesi(false)} />}
       {demandesPieces && <DemandesPieces onFermer={() => setDemandesPieces(false)} />}
       {messagesEtud && (
         <Suspense fallback={null}><MessagesEtudiants onFermer={() => setMessagesEtud(false)} /></Suspense>

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import multer from 'multer';
 import { authRequired, getUserSections } from '../middleware/auth.js';
 import db from '../db/index.js';
+import { importerPlanningCesi, rendezVousCesi } from '../lib/santeCesi.js';
 import { etatsDeTous, visitesDe, visiteAuJour, encoder, joindre, retirer, validiteMois, reglerValidite, cheminFormulaire, migrerSante, ORGANISME_DEFAUT } from '../lib/suiviSante.js';
 
 const r = Router();
@@ -46,11 +47,22 @@ r.put('/reglage', authRequired, garde(DIRECTION), (req, res) => {
 });
 
 /** Le filtre de la liste des étudiants : l'état de la visite de chacun (aucune entrée = aucune visite). */
+/* LE PLANNING DU CESI (3.5.949, lib/santeCesi.js) : l'export Excel déposé ; `ecrire` absent = simulation. Direction et secrétariat. */
+r.post('/cesi', authRequired, garde(ECRIT), multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } }).single('fichier'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'Déposez l’export Excel du planning du CESI.' });
+    if (req.file.buffer.slice(0, 2).toString() !== 'PK') return res.status(400).json({ error: 'Le fichier doit être un classeur Excel (.xlsx).' });
+    const x = await importerPlanningCesi(req.file.buffer, { ecrire: String(req.body?.ecrire) === '1', par: qui(req) });
+    if (x.erreur) return res.status(400).json({ error: x.erreur });
+    res.json(x);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 r.get('/etats', authRequired, garde(LIT), (req, res) => res.json({ etats: etatsDeTous(), validite_mois: validiteMois() }));
 
 r.get('/etudiant/:id', authRequired, garde(LIT), (req, res) => {
   if (!permis(req, req.params.id)) return res.status(404).json({ error: 'Étudiant introuvable.' });
-  res.json({ visites: visitesDe(req.params.id), actuelle: visiteAuJour(req.params.id), validite_mois: validiteMois(),
+  res.json({ visites: visitesDe(req.params.id), actuelle: visiteAuJour(req.params.id), validite_mois: validiteMois(), rendez_vous: rendezVousCesi(req.params.id),
     organisme_defaut: ORGANISME_DEFAUT, peut_encoder: ECRIT.includes(req.user.role), peut_regler: DIRECTION.includes(req.user.role) });
 });
 

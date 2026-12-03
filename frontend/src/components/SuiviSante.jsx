@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { IconStethoscope, IconUpload, IconFileText, IconTrash, IconDeviceFloppy } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { saisir } from '../lib/dialogue.jsx';
-import { EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr } from './ui.jsx';
+import { EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr, Fenetre } from './ui.jsx';
 
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const aujourdHui = () => new Date().toISOString().slice(0, 10);
@@ -135,6 +135,28 @@ export default function SuiviSante({ etudId }) {
         ) : <p className="p-4 text-sm text-slate-500">Aucune visite encodée.</p>}
       </section>
 
+      {/* LES RENDEZ-VOUS DU CESI (3.5.949) : repris du planning déposé (Étudiants → rail → Planning du CESI). Un examen passé est
+          devenu une visite ; un examen à venir attend le prochain export. */}
+      {(d.rendez_vous || []).length > 0 && (
+        <section className="carte overflow-hidden">
+          <EnteteCarte titre="Rendez-vous au CESI" sous="Repris du planning du CESI. Un examen à venir deviendra une visite au prochain export, s’il a eu lieu." />
+          <Tableau className="!border-0 !rounded-none">
+            <TableauEntete><Th>Date</Th><Th>Heure</Th><Th>Examen</Th><Th>Lieu</Th><Th>État</Th></TableauEntete>
+            <tbody>{d.rendez_vous.map(x => {
+              const avenir = x.debut.slice(0, 10) > aujourdHui();
+              return (
+                <Tr key={x.id}>
+                  <Td>{fr(x.debut)}</Td>
+                  <Td>{x.debut.slice(11, 16)}{x.fin ? `–${x.fin.slice(11, 16)}` : ''}</Td>
+                  <Td>{x.examen}{x.medecin || x.assistante ? <span className="block text-xs text-slate-500">{[x.medecin, x.assistante].filter(Boolean).join(' · ')}</span> : null}</Td>
+                  <Td className="text-xs text-slate-500">{x.lieu || '—'}</Td>
+                  <Td><span className="pastille-etat" data-etat={avenir ? 'disponible' : x.nature === 'vaccination' ? 'neutre' : 'reussi'}>
+                    {avenir ? 'à venir' : x.nature === 'vaccination' ? 'vaccination' : 'passé'}</span></Td>
+                </Tr>);
+            })}</tbody>
+          </Tableau>
+        </section>)}
+
       {d.peut_regler && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-slate-600">Une visite médicale vaut</span>
@@ -143,4 +165,55 @@ export default function SuiviSante({ etudId }) {
           <button type="button" className="bouton" disabled={String(mois) === String(d.validite_mois)} onClick={reglerValidite}>Enregistrer</button>
         </div>)}
     </div>);
+}
+
+/* LE PLANNING DU CESI (3.5.949, Charles, 3 décembre 2026 : « l'importer dans le suivi de santé ») : on dépose l'export Excel du CESI,
+   Lucie dit ce qu'elle va écrire — rendez-vous, visites créées, vaccinations, personnes qu'elle ne retrouve pas parmi nos étudiants
+   (HELB, personnel) —, puis écrit sur confirmation. Un nouvel export se dépose de même : rien ne se double. */
+export function ImportPlanningCesi({ onFermer }) {
+  const [fichier, setFichier] = useState(null);
+  const [res, setRes] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [voirAbsents, setVoirAbsents] = useState(false);
+  const envoyer = async (ecrire, f = fichier) => {
+    setErreur(null); setEnvoi(true);
+    try {
+      const fd = new FormData(); fd.append('fichier', f); if (ecrire) fd.append('ecrire', '1');
+      const h = authHeaders(); delete h['Content-Type'];
+      const r = await fetch('/api/sante/cesi', { method: 'POST', headers: h, body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
+      setRes(j);
+    } catch (e) { setErreur(e.message); } finally { setEnvoi(false); }
+  };
+  return (
+    <Fenetre titre="Planning du CESI — visites médicales" icone={IconStethoscope} large="grande" onFermer={onFermer}
+      pied={res?.simulation
+        ? <button type="button" className="bouton bouton-fort" disabled={envoi || !res.lignes} onClick={() => envoyer(true)}>Importer {res.lignes} rendez-vous</button>
+        : <button type="button" className="bouton" onClick={onFermer}>Fermer</button>}>
+      <div className="space-y-3">
+        <p className="text-sm text-slate-600 m-0">Déposez l’export « Planning des examens médicaux » du CESI (Excel). Seuls nos étudiants y sont repris : un examen passé devient une visite de leur fiche (onglet Santé), un examen à venir y reste un rendez-vous, une vaccination y est notée.</p>
+        <label className="bouton inline-flex items-center gap-1.5 cursor-pointer"><IconUpload size={15} /> {fichier ? fichier.name : 'Choisir le fichier'}
+          <input type="file" className="hidden" accept=".xlsx" onChange={e => { const f = e.target.files?.[0]; if (f) { setFichier(f); setRes(null); envoyer(false, f); } }} /></label>
+        {envoi && <p className="text-sm text-slate-500 m-0">Lucie lit le planning…</p>}
+        {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+        {res && (
+          <>
+            <Encadre etat={res.ecrit ? 'reussi' : 'disponible'}>
+              {res.ecrit ? 'Importé. ' : 'Simulation — rien n’est encore écrit. '}
+              {res.lignes} rendez-vous de {res.etudiants} étudiant(s) retrouvé(s) : {res.visites} visite(s) {res.ecrit ? 'créée(s)' : 'à créer'}
+              {res.visites_deja ? ` (${res.visites_deja} examen(s) passé(s) déjà connus)` : ''}, {res.a_venir} rendez-vous à venir, {res.vaccinations} vaccination(s).
+              {res.rendez_vous_connus ? ` ${res.rendez_vous_connus} rendez-vous étaient déjà importés (mis à jour).` : ''}
+            </Encadre>
+            {res.ambigus.length > 0 && <Encadre etat="surveiller">Deux dossiers portent le même nom — à rattacher à la main : {res.ambigus.map(x => x.nom).join(', ')}.</Encadre>}
+            {res.absents.length > 0 && (
+              <div className="text-sm text-slate-600">
+                <button type="button" className="text-iip-blue underline" onClick={() => setVoirAbsents(x => !x)}>{res.absents.length} personne(s) non retrouvée(s) parmi nos étudiants</button>
+                <span className="text-slate-500"> — étudiants de la HELB, personnel, ou nom écrit autrement : laissés de côté.</span>
+                {voirAbsents && <p className="mt-2 text-xs text-slate-500 columns-2 md:columns-3">{res.absents.map(x => <span key={x.nom} className="block">{x.nom}</span>)}</p>}
+              </div>)}
+          </>)}
+      </div>
+    </Fenetre>);
 }
