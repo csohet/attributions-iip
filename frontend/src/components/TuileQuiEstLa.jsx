@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { IconLifebuoy, IconChevronRight, IconPhone, IconPlus, IconTrash, IconPencil, IconDoorEnter, IconDoorExit, IconX } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { Fenetre } from './ui.jsx';
+import EnDirect from './EnDirect.jsx';
 import { demander, informer } from '../lib/dialogue.jsx';
 
 /**
@@ -88,11 +89,13 @@ function FenetreQuiEstLa({ d, face, setFace, recharger, onFermer }) {
       <div className="flex items-center gap-1 border-b border-slate-200 mb-3">
         {/* Les autres faces : la direction et la direction adjointe seules (14 octobre 2026). */}
         {/* 3.5.970 : chacun règle son numéro (« Mon numéro ») ; la direction garde les horaires et les permanences. */}
-        {(d.peut_gerer ? [['maintenant', 'Maintenant'], ['moi', 'Mon horaire et mon numéro'], ['equipe', 'Horaires de l’équipe'], ['permanences', 'Permanences']]
-          : d.moi?.equipe ? [['maintenant', 'Maintenant'], ['moi', 'Mon numéro']] : []).map(([k, l]) => (
+        {/* 3.5.972 : « En direct », pour tout le personnel. */}
+        {(d.peut_gerer ? [['maintenant', 'Maintenant'], ['direct', 'En direct'], ['moi', 'Mon horaire et mon numéro'], ['equipe', 'Horaires de l’équipe'], ['permanences', 'Permanences']]
+          : d.moi?.equipe ? [['maintenant', 'Maintenant'], ['direct', 'En direct'], ['moi', 'Mon numéro']] : [['maintenant', 'Maintenant'], ['direct', 'En direct']]).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setFace(k)} className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>))}
       </div>
-      {(face === 'maintenant' || (!d.peut_gerer && face !== 'moi')) && <Maintenant d={d} modifier={modifier} />}
+      {(face === 'maintenant' || (!d.peut_gerer && face !== 'moi' && face !== 'direct')) && <Maintenant d={d} modifier={modifier} />}
+      {face === 'direct' && <EnDirect journee={d.autre_jour ? [] : d.journee} />}
       {face === 'moi' && (d.peut_gerer || d.moi?.equipe) && <Moi d={d} recharger={recharger} tt={d.moi?.tt} numeroSeul={!d.peut_gerer} />}
       {face === 'equipe' && d.peut_gerer && <HorairesEquipe key={quiEquipe} d={d} recharger={recharger} quiInitial={quiEquipe} />}
       {face === 'permanences' && d.peut_gerer && <Permanences recharger={recharger} />}
