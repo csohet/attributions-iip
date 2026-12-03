@@ -290,7 +290,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
         title="Découper les cours (activités, groupes, périodes) d’après les attributions de cette année ou de l’année d’avant">Reprendre les attributions…</button>}
       {partie === 'chiffres' && <>
         <button className="bouton" onClick={reprendreEstimations} disabled={!d}
-          title="Poser l’effectif de chaque UE d’après le taux de réussite des 3 dernières années, les prérequis et le doublement">Reprendre les estimations</button>
+          title="Poser l’effectif de chaque UE d’après le taux de réussite de la dernière année complète, les prérequis et le doublement">Reprendre les estimations</button>
         <button className="bouton" onClick={() => versAttributions(section, annee)} disabled={!d}
           title="Créer les lignes d’attribution depuis ce découpage : une par activité et par groupe, « à désigner »"><IconPlus size={14} /> Attributions</button>
         <button className="bouton bouton-fort" onClick={adopter} disabled={!d}><IconCheck size={14} /> Adopter les groupes</button>
@@ -340,7 +340,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                 <tr className="tab-entete">
                   <th className="cellule px-3" />
                   {/* 3.5.957 (Charles : « 26-27 n'a pas eu lieu encore… sauf la 258 ») : moyenne et réussite viennent des trois années PASSÉES ; seuls les inscrits sont de l'année en cours. */}
-                  <th colSpan={2} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap">le passé · 3 dernières années</th>
+                  <th colSpan={2} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap">le passé</th>
                   <th className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap">{projMeta?.actuelle || 'cette année'} · en cours</th>
                   <th colSpan={5} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap" style={{ borderLeft: '2px solid var(--blanc)' }}>{annee} · la projection</th>
                   <th colSpan={2} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap" style={{ borderLeft: '2px solid var(--blanc)' }}>le coût</th>
@@ -348,9 +348,9 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                 <tr className="tab-entete">
                   <Th>UE</Th>
                   <Th align="droite" title="Note moyenne d'unité des décidés, trois dernières années">Moy.</Th>
-                  <Th title="Réussis ÷ décidés : l'année en cours si elle est entièrement délibérée (*), sinon les trois dernières années">Réussite</Th>
+                  <Th title="Réussis ÷ décidés : l'année en cours si elle est entièrement délibérée (*), sinon la dernière année complète (au survol, la moyenne des trois ans)">Réussite</Th>
                   <Th align="droite" title={`Inscrits ${projMeta?.actuelle || ''} (année en cours) ; « aj. » = ajournés d'une UE déjà délibérée`}>Inscr.</Th>
-                  <Th align="droite" title="Échecs projetés : inscrits de l'année × taux d'échec des trois dernières années ; les échecs réels pour une UE déjà entièrement délibérée" style={{ borderLeft: '2px solid var(--blanc)' }}>Échecs</Th>
+                  <Th align="droite" title="Échecs projetés : inscrits de l'année × taux d'échec de la dernière année complète ; les échecs réels pour une UE déjà entièrement délibérée" style={{ borderLeft: '2px solid var(--blanc)' }}>Échecs</Th>
                   <Th align="droite" title="Échecs × part de ceux qui se réinscrivent (mesurée sur trois ans)">Doubl.</Th>
                   <Th align="droite" title="Réussites de l'UE prérequise (l'année inférieure), ou les nouveaux du bloc">Entr.</Th>
                   <Th title={`Estimé ${annee} : entrants + doubleurs (le calcul au survol) ; en gris, les inscrits de ${projMeta?.actuelle || 'cette année'}`}>Estimé</Th>
@@ -388,7 +388,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                       <div className="relative h-1.5 w-12 rounded-full overflow-hidden" style={{ background: 'rgb(var(--gris-200, 226 232 240))' }}>
                         <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p.taux * 100}%`, background: p.taux >= 0.75 ? 'var(--c-reussi)' : p.taux >= 0.5 ? 'var(--c-attente)' : 'var(--c-refuse)' }} />
                       </div>
-                      <span className="tabular-nums" title={p.source_taux === 'annee' ? `${projMeta?.actuelle} : ${p.cette_annee.reussis} réussis sur ${p.cette_annee.decides} (sur trois ans : ${pc(p.taux_3ans)})` : 'moyenne des trois dernières années'}>
+                      <span className="tabular-nums" title={p.source_taux === 'annee' ? `${projMeta?.actuelle} : ${p.cette_annee.reussis} réussis sur ${p.cette_annee.decides} (sur trois ans : ${pc(p.taux_3ans)})` : `dernière année complète${p.taux_3ans != null ? ` (moyenne sur trois ans : ${pc(p.taux_3ans)})` : ''}`}>
                         {pc(p.taux)}{p.source_taux === 'annee' ? '*' : ''}</span>
                     </div>);
                   const totalLigne = (l, titre, cle, coul) => (
