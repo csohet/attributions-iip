@@ -58,7 +58,11 @@ const SimulationAnnee = lazy(() => import('./GroupesCommuns.jsx').then(m => ({ d
 
 const NOMS_MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const parEtudiant = a => (Number(a.periodes) || 0) / Math.max(1, Number(a.groupes) || 1);
-const sommeEtudiant = c => (c.activites || []).reduce((t, a) => t + parEtudiant(a), 0);
+/* HORS DU DOSSIER (3.5.971, Charles, UE 66 : « ME est en dehors ») : une activité d'un type marqué « hors du dossier » (réglage par type,
+   Référentiels → Activités ; International — ME d'office) reste dans la charge du professeur, mais ne remplit pas le cours et ne puise
+   pas dans l'autonomie de l'UE. Elle se montre à part, sous le verre. */
+const estHors = a => a?.activite_role === 'hors';
+const sommeEtudiant = c => (c.activites || []).reduce((t, a) => t + (estHors(a) ? 0 : parEtudiant(a)), 0);
 const arrondi = n => Math.round(n * 10) / 10;
 const lettre = i => String.fromCharCode(65 + (i % 26));
 const estGroupes = lib => /\bTP\b|travaux pratiques|labo|séminaire|seminaire/i.test(lib || '');
@@ -845,7 +849,7 @@ function VerreMini({ u, px }) {
         const dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, s = sommeEtudiant(c), manque = dp + aut - s;
         return (
           <div key={c.cours_code} className="flex flex-col-reverse border-t border-dashed border-slate-400" style={{ height: Math.max(dp + aut, s) * px }} title={`${c.cours_code} : ${arrondi(s)}/${dp} p.`}>
-            {(c.activites || []).map((a, k) => (
+            {(c.activites || []).map((a, k) => estHors(a) ? null : (
               <div key={k} className="flex gap-px flex-none border-t border-white" style={{ height: parEtudiant(a) * px }}>
                 {Array.from({ length: Math.min(12, a.groupes || 1) }, (_, g) => (
                   <div key={g} className="flex-1" style={{ background: k % 2 ? `color-mix(in srgb, ${teinteCours(c.cours_code)} 72%, var(--blanc))` : teinteCours(c.cours_code) }} />))}
@@ -942,6 +946,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     cours.forEach((c, ci) => {
       const besoin = Math.max(0, arrondi(sommeEtudiant(c) - (Number(c.cours_per) || 0)));
       if (besoin > (Number(c.autonomie_placee) || 0)) changer(ci, x => x);
+      // Une activité hors du dossier ne puise plus dans l'autonomie (3.5.971) : ce qu'elle avait pris revient à l'UE.
+      else if (c.activites.some(estHors) && besoin < (Number(c.autonomie_placee) || 0)) changer(ci, x => x);
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const changer = (ci, f) => {
@@ -998,7 +1004,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       if (v === 'repartir') {
         const tot = cours.reduce((t, c) => t + sommeEtudiant(c), 0) || 1;
         let donne = 0, plusGrande = null;
-        liste = cours.map((c, ci) => ({ ...c, activites: c.activites.map((a, k) => {
+        liste = cours.map((c, ci) => ({ ...c, activites: c.activites.map((a, k) => { if (estHors(a)) return a;
           const p = parEtudiant(a), plus = Math.floor(autonomieReste * p / tot * 2) / 2;
           donne += plus;
           if (!plusGrande || p > plusGrande.p) plusGrande = { ci, k, p };
@@ -1063,14 +1069,15 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     const prev = c.activites[c.activites.length - 1], pPrev = prev ? arrondi(parEtudiant(prev)) : 0;
     const titre = `${t.libelle} dans ${c.cours_code}`;
     let reduire = false;
-    if (prev) {
+    if (prev && t.role !== 'hors') {
       reduire = await demander({ titre, message: `Cette activité réduit-elle la place de la précédente (« ${prev.activite_nom || 'activité'} », ${pPrev} p.) ?`,
         confirmer: 'Oui, elle la réduit', annuler: 'Non, elle s’ajoute' });
     }
     // L'ÉVALUATION VAUT 4 PÉRIODES PAR DÉFAUT (3.5.839, Charles : « pour les évaluations, c'est 4 périodes de base »).
     const estEval = t.role === 'evaluation' || /valuation/i.test(t.libelle || '');
     const brut = await saisir({ titre, valeur: String(estEval ? 4 : reduire ? Math.max(1, Math.round(pPrev / 2)) : Math.max(1, libre > 0 ? libre : 4)),
-      message: (estEval ? 'Par défaut : 4 périodes. ' : '') + (reduire ? `Quelle place prend-elle, en périodes par étudiant ? « ${prev.activite_nom || 'activité'} » en a ${pPrev}.`
+      message: t.role === 'hors' ? 'Hors du dossier : elle compte pour le professeur, pas dans le cours ni dans l’autonomie de l’UE. Combien de périodes par étudiant ?'
+        : (estEval ? 'Par défaut : 4 périodes. ' : '') + (reduire ? `Quelle place prend-elle, en périodes par étudiant ? « ${prev.activite_nom || 'activité'} » en a ${pPrev}.`
         : `Combien de périodes par étudiant prend-elle ? ${libre > 0 ? `Il reste ${libre} p. dans le cours.` : 'Le cours est déjà plein.'}`) });
     if (brut == null) return;
     const x = arrondi(Number(String(brut).replace(',', '.')));
@@ -1086,7 +1093,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     }
     changer(ci, cc => ({ ...cc,
       activites: [...cc.activites.filter((a, i) => !(remplacer && i === cc.activites.length - 1)).map((a, i) => (reduire && i === cc.activites.length - 1 ? { ...a, periodes: (parEtudiant(a) - x) * (a.groupes || 1) } : a)),
-        poserGroupes({ activite_id: t.id, activite_nom: t.libelle, periodes: x * g, groupes: g, vu_etudiant: 1, ...(estEval ? { nature: 'evaluation' } : {}) }, cc)] }));
+        poserGroupes({ activite_id: t.id, activite_nom: t.libelle, activite_role: t.role || null, periodes: x * g, groupes: g, vu_etudiant: 1, ...(estEval ? { nature: 'evaluation' } : {}) }, cc)] }));
     setChoix({ c: ci, k: remplacer ? c.activites.length - 1 : c.activites.length });
   }
   function tirer(ev, ci, k) {
@@ -1112,7 +1119,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
           <div key={c.cours_code} className="relative flex flex-col-reverse rounded-[8px] overflow-hidden" style={{ gap: GAP, height: hauteurCours(c), outline: cible === ci ? '2px dashed var(--c-principal)' : undefined, outlineOffset: 3 }}
             onDragOver={e => { if (peutEcrire && cote === 'g') { e.preventDefault(); setCible(ci); } }} onDragLeave={() => setCible(null)}
             onDrop={e => { e.preventDefault(); setCible(null); deposer(ci, e.dataTransfer.getData('text/plain')); }}>
-            {c.activites.map((a, k) => {
+            {c.activites.map((a, k) => { if (estHors(a)) return null;
               const p = parEtudiant(a), col = teinteCouche(c, k), on = choix && choix.c === ci && choix.k === k, h = p * PX;
               const ombre = on ? '0 0 0 2px var(--blanc), 0 0 0 4px var(--c-principal)' : undefined;
               return cote === 'g' ? (
@@ -1148,7 +1155,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         const manque = arrondi(capacite(c) - sommeEtudiant(c));
         return (
           <div key={c.cours_code} className="flex flex-col-reverse" style={{ gap: GAP, height: hauteurCours(c) }}>
-            {c.activites.map((a, k) => {
+            {c.activites.map((a, k) => { if (estHors(a)) return null;
               const h = parEtudiant(a) * PX, loc = (simu?.locaux || []).find(t => Number(t.id) === Number(a.type_local_id));
               const force = Number(a.groupes_force) > 0, calc = calculGroupes(a, c), crit = aCritere(a, c);
               const taille = [Number(a.max_groupe) > 0 ? `${a.max_groupe} max` : null, a.local_nom || (loc ? loc.libelle : null)].filter(Boolean).join(' · ');
@@ -1259,6 +1266,19 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             </div>
             {etiquettes('d')}
           </div>
+          {/* HORS DU DOSSIER (3.5.971) : à part, sous les verres — comptées pour le professeur, ni dans le cours ni dans l'autonomie. */}
+          {cours.some(c => c.activites.some(estHors)) && (
+            <div className="flex flex-wrap items-center gap-2 text-second">
+              <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Hors du dossier</span>
+              {cours.flatMap((c, ci) => c.activites.map((a, k) => (estHors(a) ? (
+                <button key={`${ci}-${k}`} type="button" onClick={() => setChoix({ c: ci, k })}
+                  className="controle !h-8 inline-flex items-center gap-1.5 border-dashed"
+                  style={choix && choix.c === ci && choix.k === k ? { borderColor: 'var(--c-principal)', color: 'var(--c-principal)' } : undefined}
+                  title="Compte dans la charge du professeur ; n’entre ni dans les périodes du cours ni dans l’autonomie de l’UE">
+                  <b>{c.cours_code}</b> {a.activite_nom || 'activité'} · <span className="tabular-nums">{arrondi(parEtudiant(a))} p.</span>{a.groupes > 1 ? ` ×${a.groupes}` : ''}
+                </button>) : null)))}
+              <span className="text-mention text-slate-500">comptées pour le professeur, pas dans le cours ni dans l’autonomie de l’UE</span>
+            </div>)}
           {/* LE RÉGLAGE DE LA COUCHE, EN BANDEAU SOUS LES VERRES (3.5.926) : une ligne de champs, jamais coupé, jamais de défilement. */}
           {!act ? (
             <p className="mt-3 text-second text-slate-500">Cliquez une couche pour régler son activité, ses périodes, son local et la taille de ses groupes.
@@ -1271,7 +1291,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   </div>
                   <div className="grid gap-3 items-start" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
                   <label className="grid gap-1 text-second text-slate-500">Activité
-                    <select className="controle w-full min-w-0" disabled={!peutEcrire} value={act.activite_id || ''} onChange={e => { const t = types.find(x => String(x.id) === e.target.value); regler(a => ({ ...a, activite_id: t?.id, activite_nom: t?.libelle })); }}>
+                    <select className="controle w-full min-w-0" disabled={!peutEcrire} value={act.activite_id || ''} onChange={e => { const t = types.find(x => String(x.id) === e.target.value); regler(a => ({ ...a, activite_id: t?.id, activite_nom: t?.libelle, activite_role: t?.role || null })); }}>
                       {types.map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}
                     </select></label>
                   <label className="grid gap-1 text-second text-slate-500">Périodes par étudiant

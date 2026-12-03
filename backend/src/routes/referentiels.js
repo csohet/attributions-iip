@@ -1570,6 +1570,8 @@ r.patch('/activites/:id', authRequired, roleRequired('admin', 'editeur', 'coordi
   if (ordre   !== undefined) db.prepare('UPDATE activite_type SET ordre = ? WHERE id = ?').run(ordre, row.id);
   if (section !== undefined) db.prepare('UPDATE activite_type SET section = ? WHERE id = ?').run(section || null, row.id);
   if (type_etp !== undefined) db.prepare('UPDATE activite_type SET type_etp = ? WHERE id = ?').run(type_etp || null, row.id);
+  // HORS DU DOSSIER (3.5.971) : le rôle « hors » se pose et s'ôte ici ; le rôle « evaluation » n'est jamais touché.
+  if (req.body.hors !== undefined) db.prepare(`UPDATE activite_type SET role = ? WHERE id = ? AND (role IS NULL OR role = 'hors')`).run(req.body.hors ? 'hors' : null, row.id);
   res.json({ ok: true });
 });
 
