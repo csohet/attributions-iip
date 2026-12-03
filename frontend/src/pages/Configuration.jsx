@@ -1,4 +1,5 @@
 import { estDirection, droitEffectif } from '../lib/modules.js';
+import { dec } from '../lib/nombres.js';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import InscritsPrevus from '../components/InscritsPrevus.jsx';
 import { useEffect, useState, lazy, Suspense } from 'react';
@@ -1427,7 +1428,7 @@ export default function Configuration() {
                 {restoring ? 'Restauration…' : 'Restaurer cette base'}
               </button>
             </div>
-            {restoreFile && <div className="text-xs text-gray-500">Fichier : {restoreFile.name} ({(restoreFile.size/1024/1024).toFixed(2)} Mo)</div>}
+            {restoreFile && <div className="text-xs text-gray-500">Fichier : {restoreFile.name} ({dec((restoreFile.size/1024/1024), 2)} Mo)</div>}
             {restoreStatus && <div className="text-xs text-gray-700 whitespace-pre-wrap">{restoreStatus}</div>}
             <Encadre etat="corriger">
               Action irréversible sur les données actuelles. Un garde-fou vérifie la base restaurée et remet
@@ -1546,8 +1547,8 @@ function PnccSection({ annee }) {
   return (
     <div className="carte overflow-hidden">
       <EnteteCarte titre="Postes PNCC — Personnel non chargé de cours"
-        sous={<>Année {annee} · Total : <strong>{totalAll.toFixed(1)} ETP</strong>
-          {totalSecEtu > 0 && <> · dont secrétariat étudiant : <strong className="text-sky-600">{totalSecEtu.toFixed(1)} ETP</strong> (proratisé par section)</>}</>} />
+        sous={<>Année {annee} · Total : <strong>{dec(totalAll, 1)} ETP</strong>
+          {totalSecEtu > 0 && <> · dont secrétariat étudiant : <strong className="text-sky-600">{dec(totalSecEtu, 1)} ETP</strong> (proratisé par section)</>}</>} />
 
       {/* Liste par catégorie */}
       <div className="divide-y divide-gray-100">
@@ -1563,7 +1564,7 @@ function PnccSection({ annee }) {
             <div key={cat.value} className="px-5 py-3">
               <div className="flex items-center gap-2 mb-2">
                 <PastilleEtat etat={cat.value === 'autre' ? 'neutre' : 'disponible'}>{cat.label}</PastilleEtat>
-                <span className="text-xs text-gray-400">{totCat.toFixed(1)} ETP</span>
+                <span className="text-xs text-gray-400">{dec(totCat, 1)} ETP</span>
                 {cat.desc && <span className="text-xs text-gray-400 italic">· {cat.desc}</span>}
               </div>
               <div className="space-y-1.5">

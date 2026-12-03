@@ -1,4 +1,5 @@
 // (CS)
+import { dec } from '../lib/nombres.js';
 import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { lazy, Suspense } from 'react';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
@@ -902,13 +903,13 @@ export default function Pilotage({ vue = 'tout' }) {
         + (s.etudiants ? ` · ${s.etudiants} étudiants` : ''),
       lignes: s.grouped.flatMap(g => [
         ...(s.grouped.length > 1
-          ? [{ __repere: `${g.niv} — ${(g.etp || 0).toFixed(1)} ETP · ${Math.round(g.periodes)} périodes` }]
+          ? [{ __repere: `${g.niv} — ${dec((g.etp || 0), 1)} ETP · ${Math.round(g.periodes)} périodes` }]
           : []),
         ...g.ues.map(u => ({
           ue: `UE ${u.ue_num}`,
           nom: u.ue_nom || '',
           periodes: Math.round(u.periodes || 0),
-          etp: (u.etp || 0).toFixed(2),
+          etp: dec((u.etp || 0), 2),
           pct: u.pct != null ? `${u.pct.toFixed(0)} %` : '—',
           delta: u.delta == null ? '—' : `${u.delta > 0 ? '+' : ''}${u.delta.toFixed(0)} %`,
         })),
@@ -1197,7 +1198,7 @@ export default function Pilotage({ vue = 'tout' }) {
                             <span className="text-xs text-gray-400">{fmt(s.periodes)} pér. · {fmt(s.etp, 1)} ETP{s.etudiants ? ` · ${s.etudiants} ét.` : ''}</span>
                             {s.delta != null && (
                               <span className={`text-xs font-semibold ml-3 ${s.delta > 0 ? 'text-green-600' : s.delta < 0 ? 'text-red-500' : 'text-gray-400'}`}>
-                                {s.delta > 0 ? '+' : ''}{s.delta.toFixed(1)} %
+                                {s.delta > 0 ? '+' : ''}{dec(s.delta, 1)} %
                               </span>
                             )}
                           </button>
@@ -1264,7 +1265,7 @@ export default function Pilotage({ vue = 'tout' }) {
                   <YAxis yAxisId="pep" tick={{ fontSize: 10 }} tickFormatter={v => (v/1000).toFixed(0)+'k'}
                     label={{ value: 'PEP', angle: -90, position: 'insideLeft', fontSize: 10 }} />
                   <YAxis yAxisId="dot" orientation="right" tick={{ fontSize: 10 }}
-                    tickFormatter={v => (v/1000).toFixed(1)+'k'}
+                    tickFormatter={v => dec((v/1000), 1)+'k'}
                     label={{ value: 'Dot. B', angle: 90, position: 'insideRight', fontSize: 10 }} />
                   <Tooltip formatter={(v, n) => [v?.toLocaleString('fr-BE'), n]} />
                   {reglagesGraphique().legende !== 'aucune' && <Legend verticalAlign={reglagesGraphique().legende === 'haut' ? 'top' : 'bottom'} iconSize={8} wrapperStyle={{ fontSize: 11 }} />}
@@ -1338,8 +1339,8 @@ export default function Pilotage({ vue = 'tout' }) {
     const secs = etpData.sections || [];
     const t = etpData.total || {};
     const toggle = (s) => setEtpOpen(prev => { const n = new Set(prev); n.has(s) ? n.delete(s) : n.add(s); return n; });
-    const f = (x) => (x || 0).toFixed(2);
-    const f3 = (x) => (x || 0).toFixed(3);
+    const f = (x) => dec((x || 0), 2);
+    const f3 = (x) => dec((x || 0), 3);
     // LE RATIO ETP PAR ÉTUDIANT (14 octobre 2026) : cours, administratif (direction comprise), total.
     const R = etpData.ratios || {};
     const nEtu = R.inscrits || 0;
@@ -1400,7 +1401,7 @@ export default function Pilotage({ vue = 'tout' }) {
                   <td className="px-3 py-2 text-right font-semibold text-iip-gold">{f(s.etp_iip)}</td>
                   <td className="px-3 py-2 text-right font-semibold text-iip-mauve">{f(s.etp_helb)}</td>
                   <td className="px-3 py-2 text-right font-bold text-gray-800">{f(s.etp_total)}</td>
-                  <td className="px-3 py-2 text-right text-gray-500">{t.etp_total ? (s.etp_total / t.etp_total * 100).toFixed(1) + ' %' : '—'}</td>
+                  <td className="px-3 py-2 text-right text-gray-500">{t.etp_total ? dec((s.etp_total / t.etp_total * 100), 1) + ' %' : '—'}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{parSec(s.section) || '—'}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{parSec(s.section) && s.etp_total ? (parSec(s.section) / s.etp_total).toFixed(1).replace('.', ',') : '—'}</td>
                   <td className="px-3 py-2 text-right text-gray-400">{etpOpen.has(s.section) ? '▾' : '▸'}</td>
@@ -1413,7 +1414,7 @@ export default function Pilotage({ vue = 'tout' }) {
                     <td className="px-3 py-1 text-right text-iip-gold">{f3(u.etp_iip)}</td>
                     <td className="px-3 py-1 text-right text-iip-mauve">{f3(u.etp_helb)}</td>
                     <td className="px-3 py-1 text-right text-gray-600">{f3(u.etp_total)}</td>
-                    <td className="px-3 py-1 text-right text-gray-300">{t.etp_total ? (u.etp_total / t.etp_total * 100).toFixed(1) + ' %' : ''}</td>
+                    <td className="px-3 py-1 text-right text-gray-300">{t.etp_total ? dec((u.etp_total / t.etp_total * 100), 1) + ' %' : ''}</td>
                     <td></td><td></td><td></td>
                   </tr>
                 ))}

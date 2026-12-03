@@ -1,4 +1,5 @@
 import { ICONE_AXE } from '../lib/iconesAxes.js';
+import { dec } from '../lib/nombres.js';
 import FonctionsPanel from '../components/FonctionsPanel.jsx';
 import { BoutonFiltres, PastillesFiltres } from '../components/PanneauFiltres.jsx';
 import { IconChalkboardTeacher } from '@tabler/icons-react';
@@ -790,12 +791,12 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
               <div className="px-4 pt-2 pb-3">
                 <div className="px-1 py-2 text-center border-b border-slate-200">
                   <div className="text-xs text-slate-500 mb-0.5">Dans mes sections</div>
-                  <div className="text-xl font-semibold text-iip-blue">{(detail.charge_mes_sections || 0).toFixed(2)}</div>
+                  <div className="text-xl font-semibold text-iip-blue">{dec((detail.charge_mes_sections || 0), 2)}</div>
                   <div className="text-mention text-slate-400">ETP{detail.mes_sections?.length ? ` · ${detail.mes_sections.join(', ')}` : ''}</div>
                 </div>
                 <div className="px-1 py-2 text-center">
                   <div className="text-xs text-slate-500 mb-0.5">Charge totale</div>
-                  <div className="text-lg font-semibold text-iip-blue">{(detail.charge_totale || 0).toFixed(2)}</div>
+                  <div className="text-lg font-semibold text-iip-blue">{dec((detail.charge_totale || 0), 2)}</div>
                   <div className="text-mention text-slate-400">ETP, toutes sections</div>
                   {detail.autres_sections?.length > 0 && (
                     <div className="text-mention text-slate-500 mt-1">Enseigne aussi en {detail.autres_sections.join(', ')} (détail non communiqué)</div>
@@ -807,7 +808,7 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
             {!reduite && <div className="px-4 pt-2 pb-3 space-y-0">
               <div className="px-1 py-2 text-center border-b border-slate-200">
                 <div className="text-xs text-slate-500 mb-0.5">Charge totale</div>
-                <div className="text-xl font-semibold text-iip-blue">{etpTotal.toFixed(4)}</div>
+                <div className="text-xl font-semibold text-iip-blue">{dec(etpTotal, 4)}</div>
                 <div className="text-mention text-slate-400">ETP{heuresHELB > 0 ? ' — IIP + HELB' : ''}</div>
               </div>
 
@@ -831,7 +832,7 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
                             /{d.diviseur}
                           </td>
                           <td className="text-right font-bold text-iip-blue">
-                            {d.etp.toFixed(4)}
+                            {dec(d.etp, 4)}
                           </td>
                         </tr>
                       ))}
@@ -842,7 +843,7 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
                         </td>
                         <td />
                         <td className="text-right font-bold text-iip-blue pt-1">
-                          {detail.detail_etp.total.etp.toFixed(4)}
+                          {dec(detail.detail_etp.total.etp, 4)}
                         </td>
                       </tr>
                     </tbody>
@@ -1607,7 +1608,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
                 <td style="${SR}font-weight:600;color:${c.nature==='TP'?'#00AACC':'#1B2B4B'}">${c.natureLbl}</td>
                 <td style="${SR}color:#374151">${fmtH(c.h)} h</td>
                 <td style="${SR}color:#6b7280">/${c.div}</td>
-                <td style="${SR}font-weight:700;border-left:1px solid #e5e7eb">${c.charge.toFixed(3)}</td>
+                <td style="${SR}font-weight:700;border-left:1px solid #e5e7eb">${dec(c.charge, 3)}</td>
               </tr>`;
             i++;
           }
@@ -1622,7 +1623,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
                 <td style="${S}"></td>
                 <td style="${SR}color:#6b7280;font-style:italic">${fmtH(actH)} h</td>
                 <td style="${S}"></td>
-                <td style="${SR}color:#6b7280;font-style:italic;border-left:1px solid #e5e7eb">${actCharge.toFixed(3)}</td>
+                <td style="${SR}color:#6b7280;font-style:italic;border-left:1px solid #e5e7eb">${dec(actCharge, 3)}</td>
               </tr>`;
           }
         }
@@ -1635,7 +1636,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
             <td style="${S}"></td><td style="${S}"></td>
             <td style="${S}font-weight:700;color:#1B2B4B">Sous-total cours ${cc}${cours.cours_nom ? ` — ${cours.cours_nom}` : ''}</td>
             <td colspan="3" style="${SR}font-weight:600;color:#1B2B4B;font-size:10px">${detailNat}</td>
-            <td style="${SR}font-weight:700;color:#1B2B4B;border-left:1px solid #c7d2fe">${coursCharge.toFixed(3)}</td>
+            <td style="${SR}font-weight:700;color:#1B2B4B;border-left:1px solid #c7d2fe">${dec(coursCharge, 3)}</td>
           </tr>`;
       }
       return html;
@@ -1689,7 +1690,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
               <tr><td style="padding:2px 0;color:#374151;border:none">Total heures</td><td style="padding:2px 0;text-align:right;font-weight:600;color:#1B2B4B;border:none">${fmtH(totHeures)} h</td></tr>
               <tr style="border-top:2px solid #7c3aed">
                 <td style="padding:4px 0;font-weight:700;color:#7c3aed;border:none">Charge totale</td>
-                <td style="padding:4px 0;text-align:right;font-weight:700;color:#7c3aed;border:none">${(Math.round(totCharge*1000)/1000).toFixed(3)}</td>
+                <td style="padding:4px 0;text-align:right;font-weight:700;color:#7c3aed;border:none">${dec((Math.round(totCharge*1000)/1000), 3)}</td>
               </tr>
             </table>
           </div>
@@ -1745,7 +1746,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
           <td style="${SR}font-weight:600;color:${c.nature==='TP'?'#00AACC':'#1B2B4B'}">${c.natureLbl}</td>
           <td style="${SR}color:#374151">${fmtH(c.h)} h</td>
           <td style="${SR}color:#6b7280">/${c.div}</td>
-          <td style="${SR}font-weight:700;border-left:1px solid #e5e7eb">${(Math.round(c.charge*1000)/1000).toFixed(3)}</td>
+          <td style="${SR}font-weight:700;border-left:1px solid #e5e7eb">${dec((Math.round(c.charge*1000)/1000), 3)}</td>
         </tr>`;
     }).join('');
     const chargeHELB = Math.round(totCharge * 10000) / 10000;
@@ -1817,7 +1818,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
               <tr><td style="padding:2px 0;color:#374151;border:none">Total heures HELB</td><td style="padding:2px 0;text-align:right;font-weight:600;color:#7c3aed;border:none">${fmtH(totHeures)} h</td><td style="padding:2px 0;text-align:right;color:#9ca3af;border:none;font-size:10px">charge ${chargeHELB.toFixed(4)}</td></tr>
               <tr style="border-top:2px solid #1B2B4B">
                 <td style="padding:5px 0;font-weight:700;color:#1B2B4B;border:none">Total général (ETP)</td>
-                <td colspan="2" style="padding:5px 0;text-align:right;font-weight:700;color:#00AACC;border:none">${totalGeneral.toFixed(4)}</td>
+                <td colspan="2" style="padding:5px 0;text-align:right;font-weight:700;color:#00AACC;border:none">${dec(totalGeneral, 4)}</td>
               </tr>
             </table>
           </div>

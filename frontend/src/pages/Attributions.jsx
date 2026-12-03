@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, cloneElement } from 'react';
+import { dec } from '../lib/nombres.js';
 import { couleurBloc } from '../lib/blocs.js';
 import { codeGroupe, suiteGroupes, trierCodes, rangCouleur } from '../lib/groupes.js';
 import { estDirection } from '../lib/modules.js';
@@ -694,13 +695,13 @@ export default function Attributions() {
             <tr style="background:#F5F3FF;border-bottom:1px solid #EDE9FE">
               <td style="${SN};color:#4C1D95">${m.prof_nom} ${m.prof_prenom}</td>
               <td colspan="2" style="${S};color:#64748B">${m.fonction}</td>
-              <td style="${SR};font-weight:700;color:#6D28D9">${(m.etp_helb||0).toFixed(2)}</td>
+              <td style="${SR};font-weight:700;color:#6D28D9">${dec((m.etp_helb||0), 2)}</td>
               <td style="${SR};color:#6D28D9">${Math.round((m.etp_helb||0)*800)}</td>
               <td colspan="2"></td>
             </tr>`).join('')}
             <tr style="background:#EDE9FE">
               <td colspan="3" style="${SN};font-weight:700;color:#4C1D95">Total coordination HELB</td>
-              <td style="${SR};font-weight:700;color:#4C1D95">${(d.missions_hors_ue.reduce((s,m)=>s+(m.etp_helb||0),0)).toFixed(2)}</td>
+              <td style="${SR};font-weight:700;color:#4C1D95">${dec((d.missions_hors_ue.reduce((s,m)=>s+(m.etp_helb||0),0)), 2)}</td>
               <td style="${SR};font-weight:700;color:#4C1D95">${Math.round(d.missions_hors_ue.reduce((s,m)=>s+(m.etp_helb||0),0)*800)}</td>
               <td colspan="2"></td>
             </tr>

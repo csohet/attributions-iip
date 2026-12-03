@@ -1,4 +1,5 @@
 // (CS) Lucie — Charles Sohet
+import { dec } from '../lib/nombres.js';
 import { useEffect, useMemo, useState } from 'react';
 import { IconPlus, IconX, IconTrash, IconRefresh, IconCheck, IconBuilding, IconScissors, IconAlertTriangle, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
@@ -306,7 +307,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
           </div>
           <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
             <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.periodes)} libelle="périodes de professeur" precision={`sans dédoublement : ${nf(calcul.sans)}`} />
-            <TuileEtat taille="grande" etat="neutre" valeur={calcul.etp.toFixed(2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
+            <TuileEtat taille="grande" etat="neutre" valeur={dec(calcul.etp, 2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
             <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.groupes)} libelle="groupes, toutes activités" />
             <TuileEtat taille="grande" etat={calcul.sousDossier ? 'corriger' : 'reussi'} valeur={calcul.sousDossier} libelle="UE sous le dossier (étudiant)" />
           </div>
@@ -353,7 +354,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                   const somme = (l, f) => l.reduce((t, x) => t + (Number(f(x)) || 0), 0);
                   const totalLigne = (l, titre, cle) => (
                     <TrGroupe key={cle}>
-                      <Td><span className="whitespace-nowrap"><b>{titre}</b> <span className="text-mention text-slate-500">{l.length} UE · {somme(l, x => x.k.etp).toFixed(2)} ETP</span></span></Td>
+                      <Td><span className="whitespace-nowrap"><b>{titre}</b> <span className="text-mention text-slate-500">{l.length} UE · {dec(somme(l, x => x.k.etp), 2)} ETP</span></span></Td>
                       <Td /><Td />
                       <Td align="droite"><b>{somme(l, x => x.p?.inscrits_actuels)}</b></Td>
                       <Td align="droite"><b>{somme(l, x => x.p?.echecs_projetes)}</b></Td>
@@ -376,7 +377,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                           <Tr key={u.ue_num}>
                             <Td><button type="button" className="flex items-center gap-1 whitespace-nowrap text-left max-w-[19rem]" onClick={basculer} title={`${u.ue_num} ${u.nom} — ses cours`}>
                               {ouv ? <IconChevronDown size={14} className="flex-none" /> : <IconChevronRight size={14} className="flex-none" />}<b className="flex-none">{u.ue_num}</b> <span className="text-slate-600 truncate">{u.nom}</span></button></Td>
-                            <Td align="droite">{p?.moyenne ?? '—'}</Td>
+                            <Td align="droite">{p?.moyenne == null ? '—' : dec(p.moyenne, 1)}</Td>
                             <Td align="droite"><span title={p?.source_taux === 'annee' ? `${projMeta?.actuelle} : ${ca.reussis} réussis sur ${ca.decides} (sur trois ans : ${pc(p.taux_3ans)})` : 'moyenne des trois dernières années'}>
                               {pc(p?.taux)}{p?.source_taux === 'annee' ? ' *' : ''}</span></Td>
                             <Td align="droite">{p?.inscrits_actuels ?? '—'}{ca?.ajournes ? <span className="text-mention text-slate-500" title="ajournés qui attendent la seconde session"> · {ca.ajournes} aj.</span> : null}</Td>
