@@ -80,7 +80,9 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
 
   const capDe = useMemo(() => new Map(types.filter(t => t.id).map(t => [t.id, Number(t.capacite) || 0])), [types]);
   const blocs = useMemo(() => [...new Set((d?.ues || []).map(u => u.bloc).filter(Boolean))].sort((a, b) => ordreBloc(a) - ordreBloc(b)), [d]);
-  const nDe = u => Number(eff[`ue:${u.ue_num}`] ?? eff[u.bloc]) || 0;
+  // Sans effectif saisi pour l'UE ni pour son bloc, l'estimation de l'UE fait le calcul (3.5.951, Charles : « remplir BA2 et BA3
+  // d'office ») : groupes, périodes et ETP ne tombent plus à zéro.
+  const nDe = u => Number(eff[`ue:${u.ue_num}`] ?? eff[u.bloc] ?? proj?.get(u.ue_num)?.estimation) || 0;
   const ues = (d?.ues || []).filter(u => !bloc || u.bloc === bloc);
   const materiels = d?.materiels || [];
 
@@ -102,7 +104,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       }
     }
     return res;
-  }, [d, eff, capDe, bloc]); // eslint-disable-line
+  }, [d, eff, capDe, bloc, proj]); // eslint-disable-line
 
   /* ── Écritures ───────────────────────────────────────────────────────────────────────────────────────────────────── */
   const majCours = (u, c, f) => setD(x => ({ ...x, ues: x.ues.map(uu => uu.ue_num !== u.ue_num ? uu : { ...uu, cours: uu.cours.map(cc => cc.cours_code !== c.cours_code ? cc : f(cc)) }) }));
@@ -313,7 +315,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
               .map(([k, l]) => `${nomType(k)} — ${l.groupes} groupe(s), ${nf(l.periodes)} p.`).join(' · ')}</p>)}
           {projMeta?.nouveaux?.propose != null && projMeta.bloc_entree && (
             <p className="text-second text-slate-600 m-0">Nouveaux en {projMeta.bloc_entree} : {projMeta.nouveaux.propose} proposés — moyenne des primo-inscrits de la section
-              ({projMeta.nouveaux.par_annee.map(x => `${x.annee} : ${x.n}`).join(' · ')}){eff[projMeta.bloc_entree] != null ? ` ; l’effectif saisi (${eff[projMeta.bloc_entree]}) l’emporte` : ' ; sans effectif saisi, c’est ce chiffre qui entre'}.</p>)}
+              ({projMeta.nouveaux.par_annee.map(x => `${x.annee} : ${x.n}${x.ecartee ? ' (écartée, année creuse)' : ''}`).join(' · ')}){eff[projMeta.bloc_entree] != null ? ` ; l’effectif saisi (${eff[projMeta.bloc_entree]}) l’emporte` : ' ; sans effectif saisi, c’est ce chiffre qui entre'}.</p>)}
           {/* LES ÉTAPES PAR UE (3.5.945, Charles, 3 décembre 2026 : « statistiques de réussite par UE, moyenne, nombre moyen cette année
               d'étudiants, nombre projeté d'échecs à combiner avec les réussites de l'année inférieure pour estimer la taille des groupes »).
               Chaque colonne est une étape du calcul (lib/projectionEffectifs.js) ; le détail de l'estimation s'ouvre au survol. */}
@@ -382,8 +384,8 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                             <Td align="droite">{p?.doubleurs ?? '—'}</Td>
                             <Td align="droite">{p?.entrants ?? '—'}</Td>
                             <Td align="droite"><span title={(p?.detail || []).join('\n')} className="font-semibold">{p?.estimation ?? '?'}</span></Td>
-                            <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? '')}
-                              title="Vide : l’effectif du bloc" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
+                            <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? proj?.get(u.ue_num)?.estimation ?? '')}
+                              title="Vide : l’effectif du bloc, sinon l’estimé" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
                               onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></Td>
                             <Td align="droite">{k.n ? k.g : '—'}</Td>
                             <Td align="droite">{k.n ? nf(k.per) : '—'}</Td>

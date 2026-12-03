@@ -116,7 +116,10 @@ export function projeterEffectifs(section, cible) {
     ]);
     return { annee: a, n: ids.filter(id => !avant.has(id)).length };
   });
-  const avecPrimo = primoParAnnee.filter(x => x.n > 0);
+  // Une année creuse (moins du quart de la plus haute : des inscriptions incomplètes dans la base) sort de la moyenne (3.5.951).
+  const maxPrimo = Math.max(0, ...primoParAnnee.map(x => x.n));
+  for (const x of primoParAnnee) x.ecartee = x.n > 0 && x.n < maxPrimo / 4;
+  const avecPrimo = primoParAnnee.filter(x => x.n > 0 && !x.ecartee);
   const nouveaux = { par_annee: primoParAnnee, propose: avecPrimo.length ? Math.round(avecPrimo.reduce((t, x) => t + x.n, 0) / avecPrimo.length) : null,
     saisi: blocEntree ? eff[blocEntree] ?? null : null };
 
