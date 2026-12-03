@@ -115,9 +115,10 @@ function Etape({ n, titre, fait, attend, children }) {
 /* LES ACTIONS DANS LA BARRE BLEUE (3.1.497, Charles : « comme dans d'autres fenêtres, aperçu, produire ou envoyer
    doivent être dans la barre bleue du haut, sous forme d'icônes — loupe, imprimante, avion »). La fenêtre offre une
    place à côté de la croix ; l'onglet des pièces y dépose ses trois gestes (portail React). */
-const PlaceOutils = createContext(null);
+export const PlaceOutils = createContext(null);
 
-function IconeBarre({ Icone, titre, onClick, disabled }) {
+/** Une sortie dans la barre bleue d'Éditions (aperçu, imprimer, PDF, envoyer) — jamais un bouton à libellé dans le corps. */
+export function IconeBarre({ Icone, titre, onClick, disabled }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} title={titre} aria-label={titre}
       className="flex-none w-8 h-8 grid place-items-center rounded-champ hover:bg-white/15 disabled:opacity-35 disabled:hover:bg-transparent transition-colors duration-150 ease-ios">

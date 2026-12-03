@@ -10,7 +10,10 @@
  * période ? (Q1, session de janvier, Q2 projeté ; les jours pour janvier) · 3 Quoi ? (couverture, visuel, listes, statistiques). Le
  * filtre vaut pour tout le document ; le visuel garde les autres sections en gris.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { IconSend } from '@tabler/icons-react';
+import { PlaceOutils, IconeBarre } from './CentreImpressionCentral.jsx';
 import { authHeaders } from '../lib/api.js';
 import { proposerSessionJanvier } from '../lib/sessionJanvier.js';
 import { documentSalles } from '../lib/sessionJanvierPdf.js';
@@ -31,6 +34,7 @@ const Num = ({ n }) => <span className="w-[22px] h-[22px] mr-1 rounded-full inli
 const ZONE = { background: 'rgba(var(--c-principal-rgb, 22 64 106) / 0.04)' };
 
 export default function ImpressionSalles({ simulationInitiale = null }) {
+  const { place: placeOutils } = useContext(PlaceOutils) || {};   // la sortie dans la barre bleue d’Éditions (3.5.962)
   const [liste, setListe] = useState(null);
   const [id, setId] = useState(simulationInitiale);
   const [D, setD] = useState(null);
@@ -158,7 +162,9 @@ export default function ImpressionSalles({ simulationInitiale = null }) {
         <div className="rounded-carte p-3 space-y-2" style={ZONE}>
           <div className="flex items-center gap-2 flex-nowrap">
             <div className="intertitre m-0 flex-1">Aperçu</div>
-            <button type="button" className="bouton bouton-fort" disabled={!doc || enCours} onClick={pdf}>{enCours ? 'Composition du PDF…' : 'Produire le PDF'}</button>
+            {placeOutils ? createPortal(<IconeBarre Icone={IconSend} titre={enCours ? 'Composition du PDF…' : 'Produire le PDF'} onClick={pdf} disabled={!doc || enCours} />, placeOutils)
+              : <button type="button" className="bouton bouton-sortir" disabled={!doc || enCours} onClick={pdf}>{enCours ? 'Composition du PDF…' : 'Produire le PDF'}</button>}
+            {placeOutils && enCours && <span className="text-second text-slate-500">Composition du PDF…</span>}
           </div>
           {!doc ? <p className="text-second text-slate-500 m-0">{retenues && !retenues.length ? 'Choisissez au moins une section.' : 'Cochez au moins une pièce.'}</p> : (
             <div className="bg-white rounded-carte overflow-hidden" style={{ height: '70vh' }}>

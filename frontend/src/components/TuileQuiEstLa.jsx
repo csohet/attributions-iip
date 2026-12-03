@@ -230,14 +230,25 @@ function SemaineEquipe({ recharger, ouvrir }) {
             <th className="text-left font-normal px-2 pb-1">Lieu</th><th className="text-right font-normal pl-2 pb-1">Semaine</th>
           </tr></thead>
           <tbody>{lignes.map(x => {
-            const total = x.plages.reduce((t, p) => t + duree(p), 0);
+            /* LE TEMPS DE TRAVAIL FAIT FOI (3.5.960) : pour une personne du module, la semaine se LIT (congé, modulation, écart,
+               récupération) ; elle se règle dans Organisation → Horaires du personnel. Seul le lieu reste d'ici. */
+            const tt = x.tt && x.tt.statut !== 'non_generee' ? x.tt : null;
+            const total = tt ? tt.jours.reduce((t, d) => t + (d.debut ? duree(d) : 0), 0) : x.plages.reduce((t, p) => t + duree(p), 0);
             return (
               <tr key={x.id} className={`border-t border-slate-100 align-top ${sales.has(x.id) ? 'bg-slate-50' : ''}`}>
                 <td className="pr-3 py-1.5 whitespace-nowrap">
                   <button type="button" className="font-bold hover:underline text-left" title="Ouvrir sa fiche (numéro, plusieurs plages)" onClick={() => ouvrir(x.id)}>{x.nom}</button>
                   <span className="block text-mention text-slate-500">{x.role}</span>
-                  {duJour(x, 1).length > 0 && <button type="button" className="text-mention text-slate-500 hover:text-slate-800 underline" title="Recopier le lundi sur mardi, mercredi, jeudi et vendredi" onClick={() => recopierLundi(x)}>lundi → toute la semaine</button>}</td>
-                {[1, 2, 3, 4, 5, 6, 7].map(j => {
+                  {(x.tt || tt) && <a href="/organisation?onglet=temps-travail" className="block text-mention text-iip-blue hover:underline" title="Sa semaine vient du Temps de travail : elle se règle là">Temps de travail →</a>}
+                  {!x.tt && duJour(x, 1).length > 0 && <button type="button" className="text-mention text-slate-500 hover:text-slate-800 underline" title="Recopier le lundi sur mardi, mercredi, jeudi et vendredi" onClick={() => recopierLundi(x)}>lundi → toute la semaine</button>}</td>
+                {tt ? tt.jours.map(d => (
+                  <td key={d.jour} className="px-1 py-1.5 text-center whitespace-nowrap">
+                    {d.debut ? (<span className="inline-flex flex-col text-xs leading-5 w-[5.6rem]"><span className="tabular-nums">{d.debut}</span><span className="tabular-nums">{d.fin}</span>
+                      <span className="text-mention text-slate-500">{d.etat === 'ecart' ? 'écart encodé' : d.pause_debut ? 'pause' : ''}</span></span>)
+                      : <span className="text-mention text-slate-500">{{ conge: 'congé', ete: 'été', recup: 'récup.', absent: 'absent', libre: '—' }[d.etat] || '—'}</span>}
+                  </td>))
+                : x.tt ? <td colSpan={7} className="px-1 py-1.5 text-mention text-slate-500">Semaine pas encore générée dans le Temps de travail.</td>
+                : [1, 2, 3, 4, 5, 6, 7].map(j => {
                   const pl = duJour(x, j);
                   return (
                     <td key={j} className="px-1 py-1.5">
