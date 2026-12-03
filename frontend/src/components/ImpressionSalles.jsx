@@ -4,21 +4,30 @@
  * salles du campus » : la simulation, puis les parties à cocher — couverture, journée des locaux, liste des activités, liste par local —,
  * les jours de janvier, les statistiques (Q1, janvier, Q2 projeté) ; l'aperçu, puis le PDF (A4 paysage, rendu par le serveur). Le calcul
  * est celui de l'écran : `proposerSessionJanvier` (retouches comprises), `statsSalles`, `documentSalles`.
+ *
+ * UN SEUL MENU, EN TROIS ÉTAPES (3.5.946, Charles : « choisir les sections, par entité ; un menu plus simple, cela fait double emploi » ;
+ * maquette validée) : 1 Pour qui ? (tout le campus, une entité — l'IIP, un département de la HELB —, puis ses sections) · 2 Quelle
+ * période ? (Q1, session de janvier, Q2 projeté ; les jours pour janvier) · 3 Quoi ? (couverture, visuel, listes, statistiques). Le
+ * filtre vaut pour tout le document ; le visuel garde les autres sections en gris.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
 import { proposerSessionJanvier } from '../lib/sessionJanvier.js';
 import { documentSalles } from '../lib/sessionJanvierPdf.js';
 import { PERIODES } from '../lib/statsSalles.js';
+import { ENTITES, sectionsPresentes, garde } from '../lib/entitesSalles.js';
 
 const PARTIES = [
   ['couverture', 'La couverture et les chiffres', 'page de garde : les chiffres de la session, les étudiants à asseoir jour par jour'],
   ['journee', 'La journée des locaux (le visuel)', 'un local par ligne, les activités dans le temps — une page par jour'],
   ['liste', 'La liste des activités', 'heure, section, épreuve, étudiants, locaux — par jour'],
   ['parLocal', 'La liste par local', 'pour chaque local, ce qui s’y passe jour par jour — à afficher sur la porte'],
+  ['stats', 'Les statistiques', 'par qui, pour quoi, par section et bloc, et chaque local (occupation, remplissage)'],
 ];
+const JANVIER_SEUL = new Set(['couverture', 'journee', 'liste', 'parLocal']);
 const J = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const jourCourt = iso => { const d = new Date(iso + 'T12:00:00Z'); return `${J[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
+const Num = ({ n }) => <span className="w-[22px] h-[22px] mr-1 rounded-full inline-grid place-items-center text-xs font-bold text-white align-middle" style={{ background: 'var(--c-principal, #16406A)' }}>{n}</span>;
 const ZONE = { background: 'rgba(var(--c-principal-rgb, 22 64 106) / 0.04)' };
 
 export default function ImpressionSalles({ simulationInitiale = null }) {
@@ -26,9 +35,11 @@ export default function ImpressionSalles({ simulationInitiale = null }) {
   const [id, setId] = useState(simulationInitiale);
   const [D, setD] = useState(null);
   const [erreur, setErreur] = useState(null);
-  const [parties, setParties] = useState({ couverture: true, journee: true, liste: true, parLocal: false });
+  const [parties, setParties] = useState({ couverture: true, journee: true, liste: true, parLocal: false, stats: false });
   const [jours, setJours] = useState(null);           // null = tous
-  const [stats, setStats] = useState([]);
+  const [periode, setPeriode] = useState('janvier');
+  const [entite, setEntite] = useState('tout');       // « tout » = tout le campus
+  const [codes, setCodes] = useState(null);           // les sections retenues de l'entité (null = toutes)
   const [enCours, setEnCours] = useState(false);
 
   useEffect(() => {
@@ -37,18 +48,32 @@ export default function ImpressionSalles({ simulationInitiale = null }) {
     }).catch(() => setListe([]));
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (id == null) return; setD(null); setErreur(null); setJours(null);
+    if (id == null) return; setD(null); setErreur(null); setJours(null); setEntite('tout'); setCodes(null);
     fetch(`/api/simulateur-salles/${id}`, { headers: authHeaders() }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); setD(j.donnees); })
       .catch(x => setErreur(x.message));
   }, [id]);
 
   const P = useMemo(() => (D?.examens ? proposerSessionJanvier(D) : null), [D]);
-  const tousJours = useMemo(() => (!P ? [] : P.jours.filter(j => D.examens.lignes.some(l => l.date === j && l.nature !== 'aucune'))), [P, D]);
-  const periodes = PERIODES.filter(([k]) => k === 'q1' || (k === 'janvier' ? !!D?.examens : !!D?.stages));
-  const janvierCoche = !!P && Object.values(parties).some(Boolean);
-  const rien = !janvierCoche && !stats.length;
+  const presentes = useMemo(() => (D ? sectionsPresentes(D) : []), [D]);
+  const entites = ENTITES.filter(([k]) => presentes.some(x => x.entite === k));
+  const deLEntite = presentes.filter(x => x.entite === entite);
+  const retenues = entite === 'tout' ? null : (codes || deLEntite.map(x => x.code));
+  const g = useMemo(() => garde(retenues), [retenues?.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const portee = entite === 'tout' ? '' : (() => {
+    const e = ENTITES.find(([k]) => k === entite)?.[1] || '';
+    return !codes || codes.length === deLEntite.length ? e : deLEntite.filter(x => codes.includes(x.code)).map(x => x.nom).join(', ');
+  })();
+  const tousJours = useMemo(() => (!P ? [] : P.jours.filter(j => D.examens.lignes.some(l => l.date === j && l.nature !== 'aucune' && g.ligne(l)))), [P, D, g]);
+  const dispo = k => k === 'q1' || (k === 'janvier' ? !!P : !!D?.stages);
+  useEffect(() => { if (D && !dispo(periode)) setPeriode('q1'); }, [D]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const janvier = periode === 'janvier' && !!P;
+  const coche = k => !!parties[k] && (k === 'stats' || janvier);
+  const rien = !PARTIES.some(([k]) => coche(k)) || (retenues && !retenues.length);
   const nomSim = liste?.find(s => s.id === id)?.nom || '';
-  const doc = useMemo(() => (!D || rien ? null : documentSalles(D, P, { nom: nomSim, parties: { ...(P ? parties : {}), stats }, jours })), [D, P, parties, stats, jours, rien, nomSim]);
+  const doc = useMemo(() => (!D || rien ? null : documentSalles(D, janvier ? P : null, {
+    nom: nomSim, garde: g, portee, jours: janvier ? jours : null,
+    parties: { ...(janvier ? { couverture: parties.couverture, journee: parties.journee, liste: parties.liste, parLocal: parties.parLocal } : {}), stats: parties.stats ? [periode] : [] },
+  })), [D, P, parties, jours, rien, nomSim, g, portee, periode, janvier]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const pdf = async () => {
     setErreur(null); setEnCours(true);
@@ -82,40 +107,60 @@ export default function ImpressionSalles({ simulationInitiale = null }) {
               {liste.map(s => <option key={s.id} value={s.id}>{s.nom}{s.annee_scolaire ? ` · ${s.annee_scolaire}` : ''}</option>)}</select>}
         {erreur && <p className="text-second m-0" style={{ color: 'var(--c-refuse)' }}>{erreur}</p>}
       </div>
-      {D && (
-        <div className="grid gap-3 lg:grid-cols-2 items-start">
-          <div className="rounded-carte p-3" style={ZONE}>
-            <div className="intertitre mt-0">La session de janvier</div>
-            {!P ? <p className="text-second text-slate-500 m-0">Aucun horaire des examens déposé sur cette simulation.</p> : (
-              <>
-                {PARTIES.map(([k, t, s]) => <Case key={k} titre={t} sous={s} coche={!!parties[k]} onChange={() => setParties({ ...parties, [k]: !parties[k] })} />)}
-                <div className="text-second font-semibold mt-2 mb-1">Les jours
-                  <button type="button" className="ml-2 text-iip-blue underline font-normal" onClick={() => setJours(null)}>tous</button>
-                  <button type="button" className="ml-2 text-iip-blue underline font-normal" onClick={() => setJours([])}>aucun</button></div>
-                <div className="flex flex-wrap gap-1">
-                  {tousJours.map(j => { const on = !jours || jours.includes(j); return (
-                    <button key={j} type="button" onClick={() => basculeJour(j)}
-                      className={`px-2 py-1 text-mention rounded-champ border ${on ? 'bg-iip-blue text-white border-iip-blue' : 'bg-white text-slate-500 border-slate-200'}`}>{jourCourt(j)}</button>); })}
-                </div>
-                {D.examens.statut === 'valide' ? <p className="text-mention text-slate-500 mt-2 mb-0">Répartition validée : la pièce le dit.</p>
-                  : <p className="text-mention text-slate-500 mt-2 mb-0">Proposition de Lucie, retouches comprises : rien n’est encore validé.</p>}
-              </>)}
+      {D && (<>
+        <div className="rounded-carte p-3 space-y-2" style={ZONE}>
+          <div className="intertitre mt-0"><Num n={1} /> Pour qui ?</div>
+          <div className="segments flex-wrap">
+            <button type="button" className={entite === 'tout' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'} onClick={() => { setEntite('tout'); setCodes(null); setJours(null); }}>Tout le campus</button>
+            {entites.map(([k, n]) => (
+              <button key={k} type="button" className={entite === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'} onClick={() => { setEntite(k); setCodes(null); setJours(null); }}>{n}</button>))}
           </div>
-          <div className="rounded-carte p-3" style={ZONE}>
-            <div className="intertitre mt-0">L’utilisation des locaux</div>
-            <p className="text-mention text-slate-500 mt-0">Par qui, pour quoi, par section et bloc, et chaque local (occupation, remplissage).</p>
-            {PERIODES.map(([k, n]) => { const ok = periodes.some(([x]) => x === k); return (
-              <Case key={k} titre={n} desactive={!ok} sous={ok ? null : (k === 'janvier' ? 'aucun horaire des examens déposé' : 'aucun calendrier des stages déposé')}
-                coche={stats.includes(k)} onChange={() => setStats(stats.includes(k) ? stats.filter(x => x !== k) : PERIODES.map(([x]) => x).filter(x => x === k || stats.includes(x)))} />); })}
+          {entite !== 'tout' && (
+            <div className="flex flex-wrap gap-1 items-center">
+              {deLEntite.map(x => { const on = !codes || codes.includes(x.code); return (
+                <button key={x.code} type="button" title={x.code}
+                  onClick={() => { const cur = codes || deLEntite.map(y => y.code); const n = on ? cur.filter(c => c !== x.code) : [...cur, x.code]; setCodes(n.length === deLEntite.length ? null : n); setJours(null); }}
+                  className={`px-2 py-1 text-mention rounded-champ border ${on ? 'bg-iip-blue text-white border-iip-blue' : 'bg-white text-slate-500 border-slate-200'}`}>{x.nom}</button>); })}
+              <span className="text-mention text-slate-500 ml-1">{codes ? `${codes.length} sur ${deLEntite.length}` : 'toutes les sections, cochées d’office'}</span>
+            </div>)}
+        </div>
+
+        <div className="rounded-carte p-3 space-y-2" style={ZONE}>
+          <div className="intertitre mt-0"><Num n={2} /> Quelle période ?</div>
+          <div className="segments">
+            {PERIODES.map(([k, n]) => (
+              <button key={k} type="button" disabled={!dispo(k)} title={dispo(k) ? '' : (k === 'janvier' ? 'aucun horaire des examens déposé' : 'aucun calendrier des stages déposé')}
+                className={periode === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'} onClick={() => setPeriode(k)}>{n}</button>))}
           </div>
-        </div>)}
+          {janvier && (<>
+            <div className="text-second font-semibold mt-1">Les jours
+              <button type="button" className="ml-2 text-iip-blue underline font-normal" onClick={() => setJours(null)}>tous</button>
+              <button type="button" className="ml-2 text-iip-blue underline font-normal" onClick={() => setJours([])}>aucun</button></div>
+            <div className="flex flex-wrap gap-1">
+              {tousJours.map(j => { const on = !jours || jours.includes(j); return (
+                <button key={j} type="button" onClick={() => basculeJour(j)}
+                  className={`px-2 py-1 text-mention rounded-champ border ${on ? 'bg-iip-blue text-white border-iip-blue' : 'bg-white text-slate-500 border-slate-200'}`}>{jourCourt(j)}</button>); })}
+              {!tousJours.length && <span className="text-mention text-slate-500">aucune activité de ces sections en janvier</span>}
+            </div>
+            <p className="text-mention text-slate-500 m-0">{D.examens.statut === 'valide' ? 'Répartition validée : la pièce le dit.' : 'Proposition de Lucie, retouches comprises : rien n’est encore validé.'}</p>
+          </>)}
+        </div>
+
+        <div className="rounded-carte p-3" style={ZONE}>
+          <div className="intertitre mt-0"><Num n={3} /> Quoi ?</div>
+          <div className="grid gap-x-6 sm:grid-cols-2">
+            {PARTIES.map(([k, t, sous]) => { const off = JANVIER_SEUL.has(k) && !janvier; return (
+              <Case key={k} titre={t} sous={off ? 'pour la session de janvier' : sous} desactive={off} coche={coche(k)} onChange={() => setParties({ ...parties, [k]: !parties[k] })} />); })}
+          </div>
+        </div>
+      </>)}
       {D && (
         <div className="rounded-carte p-3 space-y-2" style={ZONE}>
           <div className="flex items-center gap-2 flex-nowrap">
             <div className="intertitre m-0 flex-1">Aperçu</div>
             <button type="button" className="bouton bouton-fort" disabled={!doc || enCours} onClick={pdf}>{enCours ? 'Composition du PDF…' : 'Produire le PDF'}</button>
           </div>
-          {!doc ? <p className="text-second text-slate-500 m-0">Cochez au moins une partie.</p> : (
+          {!doc ? <p className="text-second text-slate-500 m-0">{retenues && !retenues.length ? 'Choisissez au moins une section.' : 'Cochez au moins une pièce.'}</p> : (
             <div className="bg-white rounded-carte overflow-hidden" style={{ height: '70vh' }}>
               {doc.couverture && <p className="text-mention text-slate-500 px-3 pt-2 m-0">La couverture s’ajoute en tête du PDF.</p>}
               <iframe title="Aperçu des salles du campus" srcDoc={doc.html} style={{ width: '100%', height: '100%', border: 0 }} />
