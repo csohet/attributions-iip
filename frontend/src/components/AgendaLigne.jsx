@@ -6,7 +6,7 @@
  * lib/agendaEcole.js (/api/agenda-ecole), et pour la chaleur et les moments lib/ligneTemps.js (/api/temps-travail).
  * Servi à deux endroits — Organisation → Agenda de l'école, et en tête du Temps de travail — : un seul agenda. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { IconBrush, IconCalendarPlus, IconChevronLeft, IconChevronRight, IconX, IconChevronDown, IconChevronUp } from '@tabler/icons-react';
+import { IconBrush, IconCalendarPlus, IconChevronLeft, IconChevronRight, IconX, IconChevronDown, IconChevronUp, IconEraser, IconArrowBackUp } from '@tabler/icons-react';
 import { Fenetre } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import { informer, saisir, demander } from '../lib/dialogue.jsx';
@@ -39,6 +39,31 @@ const PINCEAUX = {
   section: { mot: 'Section', rangee: 'section', valeurs: [['active', 'Active'], ['inactive', 'Sans cours'], ['calcul', 'Selon l’horaire']], direction: false },
 };
 
+/* LES PINCEAUX EN VUE (3.5.968, maquette validée par Charles : « on ne voit pas ce qu'on peint » ; « défaire un geste » ; « trop de
+   rangées ») : chaque valeur est une pastille à sa couleur ; la gomme rend la case à son état normal, quelle que soit la rangée. */
+const PASTILLES = [
+  { cle: 'fermeture', valeur: 'totale', mot: 'École fermée', coul: 'var(--c-texte)' },
+  { cle: 'fermeture', valeur: 'partielle', mot: 'École en partie', coul: 'color-mix(in srgb, var(--c-texte) 35%, transparent)' },
+  { cle: 'cours', valeur: 'cours', mot: 'Cours', coul: 'var(--c-filet, #E2E8F0)' },
+  { cle: 'cours', valeur: 'vacances', mot: 'Vacances', coul: HACHURE },
+  { cle: 'cours', valeur: 'ev1', mot: 'Évaluations', coul: 'var(--c-principal)' },
+  { cle: 'cours', valeur: 'stage', mot: 'Stage', coul: 'var(--c-accent)' },
+  { cle: 'chaleur', valeur: 'chaud', mot: 'Tension', coul: CHALEUR.chaud },
+  { cle: 'chaleur', valeur: 'creux', mot: 'Calme', coul: CHALEUR.creux },
+  { cle: 'moment', valeur: 'inscriptions', mot: 'Grand moment', coul: COULEUR_NATURE.evenement },
+];
+const GOMME = { fermeture: { cle: 'fermeture', valeur: 'ouvert' }, cours: { cle: 'cours', valeur: 'cours' }, chaleur: { cle: 'chaleur', valeur: 'calcul' } };
+/** Ce que le geste va faire, en mots (l'aperçu avant d'appliquer). */
+function enMots(p) {
+  if (p.cle === 'fermeture') return p.valeur === 'totale' ? 'fermer l’école (les cours de ces semaines passeront en vacances)'
+    : p.valeur === 'partielle' ? 'fermer l’école en partie' : 'rouvrir l’école (les cours d’avant reviennent)';
+  if (p.cle === 'cours') return `mettre les cours en « ${PINCEAUX.cours.valeurs.find(([k]) => k === p.valeur)?.[1] || p.valeur} »`;
+  if (p.cle === 'chaleur') return p.valeur === 'chaud' ? 'marquer ces semaines en tension' : p.valeur === 'creux' ? 'marquer ces semaines calmes' : 'rendre ces semaines au calcul de Lucie';
+  if (p.cle === 'moment') return 'poser un grand moment';
+  if (p.cle === 'section') return `section ${p.section} : ${p.valeur === 'active' ? 'active' : p.valeur === 'inactive' ? 'sans cours' : 'selon l’horaire'}`;
+  return 'peindre';
+}
+
 export function useAgenda(annee) {
   const [ag, setAg] = useState(null);
   const recharger = () => appel('/api/agenda-ecole', annee).then(setAg).catch(e => setAg({ erreur: e.message }));
@@ -63,6 +88,11 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
   const [ouvertes, setOuvertes] = useState(false);      // sections dépliées
   const [saisie, setSaisie] = useState(false);
   const [occupe, setOccupe] = useState(false);
+  const [proposition, setProposition] = useState(null);   // { x, y, p, n } — l'aperçu avant d'appliquer
+  const [plusRangees, setPlusRangees] = useState(false);  // sections, stages, unités, sessions : repliées
+  const [gestes, setGestes] = useState([]);
+  const lireGestes = () => appel('/api/agenda-ecole/gestes', annee).then(g => setGestes(Array.isArray(g) ? g : [])).catch(() => setGestes([]));
+  useEffect(() => { if (ag?.peut?.etablissement) lireGestes(); }, [annee, ag?.peut?.etablissement]);   // eslint-disable-line react-hooks/exhaustive-deps
   /* GLISSER POUR CHOISIR UNE ZONE (3.5.061, Charles : « sélectionner à la souris une zone et mettre tension, examens ou
      autre »). On appuie sur une semaine, on glisse, on lâche : un menu propose quoi y mettre. Un simple clic garde son
      effet. Pointer Events : la souris comme le doigt. */
@@ -87,9 +117,19 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
   const mois = [];
   ag.semaines.forEach((l, i) => { const m = Number(plus(l, 3).slice(5, 7)); if (!mois.length || mois[mois.length - 1].m !== m) mois.push({ m, i }); });
 
-  const apresGeste = () => { recharger(); onChange?.(); };
+  const apresGeste = () => { recharger(); onChange?.(); if (peutEtab) lireGestes(); };
+  const defaire = async g => {
+    if (!(await demander(`Défaire : ${g.texte} (${g.par}) ?`))) return;
+    try { await appel(`/api/agenda-ecole/gestes/${g.geste}/defaire`, annee, { method: 'POST' }); apresGeste(); } catch (e) { informer({ message: e.message }); }
+  };
   /* POSER : la plage de semaines [a, b] avec le pinceau. */
-  const poser = async (a, b, p = pinceau) => {
+  /* L'APERÇU AVANT D'APPLIQUER (3.5.968) : on dit ce qui va changer ; rien ne s'écrit avant « Appliquer ». */
+  const poser = (a, b, p = pinceau) => {
+    const [x, y] = a <= b ? [a, b] : [b, a];
+    setDebut(null);
+    setProposition({ x, y, p, n: ag.semaines.filter(l => l >= x && l <= y).length });
+  };
+  const ecrire = async (a, b, p) => {
     const [x, y] = a <= b ? [a, b] : [b, a];
     const lundis = ag.semaines.filter(l => l >= x && l <= y);
     setOccupe(true);
@@ -118,13 +158,21 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
   };
   const toucher = (rangee, l, section = null) => {
     if (glisse.current.ignorer) { glisse.current.ignorer = false; return; }
+    // La gomme : la case revient à son état normal, sur la rangée touchée.
+    if (pinceau?.cle === 'gomme') {
+      const g = rangee === 'section' ? { cle: 'section', valeur: 'calcul', section } : GOMME[rangee];
+      if (!g) return;
+      if (!debut) { setDebut(l); setPinceau({ cle: 'gomme', rangee, section }); return; }
+      if (pinceau.rangee && pinceau.rangee !== rangee) return;
+      poser(debut, l, g); return;
+    }
     if (!pinceau || PINCEAUX[pinceau.cle].rangee !== rangee || (rangee === 'section' && pinceau.section !== section)) { if (!pinceau) onSemaine?.(l); return; }
     if (!debut) { setDebut(l); return; }
     poser(debut, l);
   };
-  const enCours = (rangee, l, section = null) => pinceau && PINCEAUX[pinceau.cle].rangee === rangee && (rangee !== 'section' || pinceau.section === section)
+  const enCours = (rangee, l, section = null) => pinceau && (pinceau.cle === 'gomme' || PINCEAUX[pinceau.cle].rangee === rangee) && (rangee !== 'section' || pinceau.section === section)
     && debut && l === debut;
-  const cible = (rangee, section = null) => pinceau && PINCEAUX[pinceau.cle].rangee === rangee && (rangee !== 'section' || pinceau.section === section);
+  const cible = (rangee, section = null) => pinceau && (pinceau.cle === 'gomme' ? rangee !== 'moments' : PINCEAUX[pinceau.cle].rangee === rangee) && (rangee !== 'section' || pinceau.section === section);
   const anneau = (rangee, l, section) => (enCours(rangee, l, section) ? 'ring-2 ring-[var(--c-accent)]' : selSemaine === l && !pinceau ? 'ring-2 ring-[var(--c-principal)]' : '');
 
   const lundiSous = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-lundi]');
@@ -165,8 +213,14 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
       {peutPeindre && (
         <BarrePinceaux pinceau={pinceau} setPinceau={p => { setPinceau(p); setDebut(null); }} peutEtab={peutEtab} sections={ag.sections}
           peutSections={peutSections} types={ag.types_moment} debut={debut} occupe={occupe} onSaisie={() => setSaisie(true)}
-          onOuvrirSections={() => setOuvertes(true)} />
+          onOuvrirSections={() => { setOuvertes(true); setPlusRangees(true); }} dernier={gestes[0]} onDefaire={defaire} />
       )}
+      {proposition && (
+        <div className="mx-3 mt-2 flex flex-wrap items-center gap-3 px-3 py-2 text-second" style={{ borderLeft: '4px solid var(--c-attente)', background: 'color-mix(in srgb, var(--c-attente) 8%, transparent)' }}>
+          <span className="flex-1 min-w-[16rem]">Vous allez <b>{enMots(proposition.p)}</b> du {fmt(proposition.x)} au {fmt(plus(proposition.y, 4))} ({proposition.n} semaine{proposition.n > 1 ? 's' : ''}).</span>
+          <button type="button" className="bouton" onClick={() => setProposition(null)}>Annuler</button>
+          <button type="button" className="bouton bouton-fort" disabled={occupe} onClick={async () => { const q = proposition; setProposition(null); await ecrire(q.x, q.y, q.p); }}>{occupe ? 'Enregistrement…' : 'Appliquer'}</button>
+        </div>)}
       <div className="px-3 py-2 overflow-x-auto">
         <div ref={surface} className={`relative min-w-[760px] space-y-1 ${peutPeindre && !pinceau ? 'select-none' : ''}`} style={{ touchAction: 'pan-y' }}
           onPointerDown={appui} onPointerMove={bouge} onPointerUp={lache} onPointerLeave={() => { if (glisse.current.actif && glisse.current.bouge) { glisse.current.actif = false; setMenu({ x: 200, y: 200 }); } }}>
@@ -206,7 +260,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
           </GrilleAnnee>
           {/* LES UNITÉS ET LES SESSIONS (3.5.148, l'agenda comme seule porte) : par semaine, les ouvertures et fermetures d'unités,
               les épreuves et les délibérations ; un clic ouvre l'écran où elles se posent. */}
-          {!simple && ag.unites && (onDates || ag.unites.some(x => x.ouvertures.length || x.fermetures.length)) && (
+          {!simple && plusRangees && ag.unites && (onDates || ag.unites.some(x => x.ouvertures.length || x.fermetures.length)) && (
             <GrilleAnnee droite={droite}>
               <a href="/organisation?onglet=planif-dates" className="text-second text-slate-600 pr-2 self-center hover:underline">Unités</a>
               {ag.unites.map(x => { const n = x.ouvertures.length + x.fermetures.length;
@@ -214,7 +268,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
                   className="text-mention text-center tabular-nums self-center rounded-[2px] mx-px" style={n ? { background: 'color-mix(in srgb, var(--c-principal) 14%, transparent)', color: 'var(--c-principal)' } : undefined}>{n || ''}</a>; })}
               <div />
             </GrilleAnnee>)}
-          {!simple && ag.sessions && (onDates || ag.sessions.some(x => x.epreuves.length || x.deliberations.length)) && (
+          {!simple && plusRangees && ag.sessions && (onDates || ag.sessions.some(x => x.epreuves.length || x.deliberations.length)) && (
             <GrilleAnnee droite={droite}>
               <a href="/organisation?onglet=planif-sessions" className="text-second text-slate-600 pr-2 self-center hover:underline">Sessions</a>
               {ag.sessions.map(x => { const e = x.epreuves.length, d = x.deliberations.length;
@@ -223,7 +277,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
                   style={{ background: d ? 'var(--c-principal)' : e ? 'var(--c-attente)' : 'transparent', border: !d && !e && onDates ? '1px dotted var(--c-filet, #E2E8F0)' : 'none' }}>{e + d || ''}</a>; })}
               <div />
             </GrilleAnnee>)}
-          {!simple && ag.sections.length > 0 && (
+          {!simple && plusRangees && ag.sections.length > 0 && (
             <GrilleAnnee droite={droite}>
               <button type="button" className="text-second text-slate-600 pr-2 self-center text-left inline-flex items-center gap-0.5" onClick={() => setOuvertes(o => !o)}>
                 Sections {ouvertes ? <IconChevronUp size={12} /> : <IconChevronDown size={12} />}</button>
@@ -231,7 +285,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
                 className="text-mention text-center tabular-nums text-slate-500 self-center">{b.sections_actives || ''}</div>)}
               <div />
             </GrilleAnnee>)}
-          {!simple && (ag.stages || []).some(x => x.etudiants || x.periodes.length || x.prepares) && (() => { const max = Math.max(1, ...ag.stages.map(x => x.etudiants));
+          {!simple && plusRangees && (ag.stages || []).some(x => x.etudiants || x.periodes.length || x.prepares) && (() => { const max = Math.max(1, ...ag.stages.map(x => x.etudiants));
             return (
               <GrilleAnnee droite={droite}>
                 <div className="text-second text-slate-600 pr-2 self-center">Stages</div>
@@ -244,7 +298,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
                   </div>))}
                 <div />
               </GrilleAnnee>); })()}
-          {!simple && ouvertes && ag.sections.map(s => (
+          {!simple && plusRangees && ouvertes && ag.sections.map(s => (
             <GrilleAnnee key={s.section} droite={droite}>
               <div className="text-mention text-slate-600 pr-2 self-center truncate pl-2" title={s.section}>{s.section}</div>
               {s.semaines.map(x => (
@@ -254,10 +308,21 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
                   style={{ background: x.actif ? 'var(--c-principal)' : 'transparent', opacity: x.actif ? (x.deduit ? 0.75 : 0.4) : 1, outline: x.force ? '1px dashed var(--c-texte)' : 'none', border: x.actif ? 'none' : '1px solid var(--c-filet, #E2E8F0)' }} />))}
               <div />
             </GrilleAnnee>))}
+          {!simple && (
+            <button type="button" className="text-second text-slate-600 inline-flex items-center gap-1 pt-1 hover:text-iip-blue" onClick={() => setPlusRangees(v => !v)}>
+              {plusRangees ? <IconChevronUp size={13} /> : <IconChevronDown size={13} />}
+              {plusRangees ? 'Moins de rangées' : 'Plus de rangées : unités, sessions, sections, stages'}</button>)}
           {apres}
         </div>
       </div>
       <Legende simple={simple} />
+      {peutEtab && gestes.length > 0 && (
+        <div className="px-4 py-2 border-t text-second flex flex-wrap gap-x-3 gap-y-1 items-center">
+          <span className="text-slate-500">Derniers gestes :</span>
+          {gestes.slice(0, 6).map(g => (
+            <span key={g.geste} className="whitespace-nowrap">{String(g.le).slice(11, 16)} {g.texte} <span className="text-slate-500">({g.par})</span>{' '}
+              <button type="button" className="text-iip-blue hover:underline" onClick={() => defaire(g)}>défaire</button></span>))}
+        </div>)}
       {(ag.jours_fermes.length > 0 || ag.moments.some(m => !m.serie_id)) && (
         <div className="px-4 py-2 border-t text-second space-y-1">
           {ag.moments.length > 0 && <div className="flex flex-wrap gap-x-3 gap-y-1"><span className="text-slate-500">Grands moments :</span>
@@ -270,7 +335,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
         </div>)}
       {menu && zone && <MenuZone zone={zone} pos={menu} peutEtab={peutEtab} peutSections={peutSections} types={ag.types_moment} onChoix={appliquer} onFermer={fermerMenu} />}
       {saisie && <SaisieManuelle ag={ag} annee={annee} peutEtab={peutEtab} peutSections={peutSections} onFermer={() => setSaisie(false)}
-        onFait={() => { setSaisie(false); apresGeste(); }} poser={poser} />}
+        onFait={() => { setSaisie(false); apresGeste(); }} poser={ecrire} />}
     </div>
   );
 }
@@ -317,29 +382,44 @@ function MenuZone({ zone, pos, peutEtab, peutSections, types, onChoix, onFermer 
 }
 
 /* La barre des pinceaux : une ligne — le pinceau, sa valeur, et « Saisir ». */
-function BarrePinceaux({ pinceau, setPinceau, peutEtab, sections, peutSections, types, debut, occupe, onSaisie, onOuvrirSections }) {
-  const cles = Object.entries(PINCEAUX).filter(([, p]) => (p.direction ? peutEtab : peutSections.length));
-  const p = pinceau ? PINCEAUX[pinceau.cle] : null;
-  const valeurs = pinceau?.cle === 'moment' ? Object.entries(types || {}).filter(([k]) => k !== 'deliberations') : p?.valeurs || [];
+function BarrePinceaux({ pinceau, setPinceau, peutEtab, sections, peutSections, types, debut, occupe, onSaisie, onOuvrirSections, dernier, onDefaire }) {
+  const choisi = x => pinceau && pinceau.cle === x.cle && (x.cle === 'moment' || pinceau.valeur === x.valeur);
+  const Pastille = ({ actif, onClick, children, titre }) => (
+    <button type="button" onClick={onClick} title={titre}
+      className={`flex-none inline-flex items-center gap-1.5 h-8 px-2.5 rounded-champ text-sm whitespace-nowrap ${actif ? 'font-semibold text-iip-texte' : 'text-slate-600'}`}
+      style={{ border: actif ? '2px solid var(--c-principal)' : '1px solid var(--c-filet, #D8DCE4)', background: 'var(--c-fond_champ, #fff)' }}>{children}</button>);
+  const peut = x => (PINCEAUX[x.cle].direction ? peutEtab : peutSections.length);
   return (
-    <div className="px-3 pt-3 flex flex-nowrap items-center gap-2 overflow-x-auto">
-      <span className="inline-flex items-center gap-1 text-second text-slate-600 flex-none"><IconBrush size={15} /> Peindre</span>
-      <div className="segments flex-none">
-        <button type="button" onClick={() => setPinceau(null)} className={!pinceau ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>Lire</button>
-        {cles.map(([k, x]) => <button key={k} type="button" onClick={() => { setPinceau({ cle: k, valeur: k === 'moment' ? 'inscriptions' : x.valeurs?.[0]?.[0], section: k === 'section' ? peutSections[0] : null }); if (k === 'section') onOuvrirSections(); }}
-          className={pinceau?.cle === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{x.mot}</button>)}
+    <div className="px-3 pt-3 space-y-2">
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
+        <span className="inline-flex items-center gap-1 text-second text-slate-600 flex-none"><IconBrush size={15} /> Je peins :</span>
+        <Pastille actif={!pinceau} onClick={() => setPinceau(null)} titre="Lire seulement : un clic choisit une semaine">Lire</Pastille>
+        {PASTILLES.filter(peut).map(x => (
+          <Pastille key={`${x.cle}${x.valeur}`} actif={choisi(x)} onClick={() => setPinceau({ cle: x.cle, valeur: x.valeur })}>
+            <span className="w-3 h-3 rounded-[2px] flex-none" style={{ background: x.coul, border: '1px solid var(--c-filet, #D8DCE4)' }} />{x.mot}</Pastille>))}
+        {peutSections.length > 0 && (
+          <Pastille actif={pinceau?.cle === 'section'} onClick={() => { setPinceau({ cle: 'section', valeur: 'active', section: peutSections[0] }); onOuvrirSections(); }}>Section</Pastille>)}
+        <Pastille actif={pinceau?.cle === 'gomme'} onClick={() => setPinceau({ cle: 'gomme' })} titre="Rendre la case à son état normal : école ouverte, semaine de cours, calcul de Lucie, section selon l’horaire">
+          <IconEraser size={15} />Gomme</Pastille>
+        <div className="flex-1" />
+        {peutEtab && dernier && <button type="button" className="bouton controle flex-none inline-flex items-center gap-1.5" onClick={() => onDefaire(dernier)} title={`Défaire : ${dernier.texte}`}>
+          <IconArrowBackUp size={15} /> Annuler le dernier geste</button>}
+        {peutEtab && <button type="button" className="bouton controle flex-none inline-flex items-center gap-1.5" onClick={onSaisie}><IconCalendarPlus size={15} /> Saisir</button>}
       </div>
-      {pinceau?.cle === 'section' && (
-        <select className="controle text-sm flex-none" value={pinceau.section || ''} onChange={e => setPinceau({ ...pinceau, section: e.target.value })} aria-label="Section">
-          {peutSections.filter(s => sections.some(x => x.section === s)).map(s => <option key={s} value={s}>{s}</option>)}
-        </select>)}
-      {pinceau && valeurs.length > 0 && (
-        <select className="controle text-sm flex-none" value={pinceau.valeur || ''} onChange={e => setPinceau({ ...pinceau, valeur: e.target.value })} aria-label="Valeur">
-          {valeurs.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>)}
-      {pinceau && <span className="text-mention text-slate-500 whitespace-nowrap">{occupe ? 'Enregistrement…' : debut ? `Depuis le ${fmt(debut)} : touchez la dernière semaine (la même pour une seule).` : `Touchez la première semaine sur la rangée « ${PINCEAUX[pinceau.cle].rangee === 'fermeture' ? 'École' : PINCEAUX[pinceau.cle].rangee === 'moments' ? 'Moments' : PINCEAUX[pinceau.cle].rangee === 'section' ? pinceau.section : PINCEAUX[pinceau.cle].mot} ».`}</span>}
-      <div className="flex-1" />
-      {peutEtab && <button type="button" className="bouton controle flex-none inline-flex items-center gap-1.5" onClick={onSaisie}><IconCalendarPlus size={15} /> Saisir</button>}
+      {pinceau && (
+        <div className="flex flex-nowrap items-center gap-2 text-mention text-slate-500">
+          {pinceau.cle === 'section' && (<>
+            <select className="controle !h-7 text-sm flex-none" value={pinceau.section || ''} onChange={e => setPinceau({ ...pinceau, section: e.target.value })} aria-label="Section">
+              {peutSections.filter(s => sections.some(x => x.section === s)).map(s => <option key={s} value={s}>{s}</option>)}</select>
+            <select className="controle !h-7 text-sm flex-none" value={pinceau.valeur || ''} onChange={e => setPinceau({ ...pinceau, valeur: e.target.value })} aria-label="Valeur">
+              {PINCEAUX.section.valeurs.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></>)}
+          {pinceau.cle === 'moment' && (
+            <select className="controle !h-7 text-sm flex-none" value={pinceau.valeur || ''} onChange={e => setPinceau({ ...pinceau, valeur: e.target.value })} aria-label="Type de moment">
+              {Object.entries(types || {}).filter(([k]) => k !== 'deliberations').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>)}
+          <span className="whitespace-nowrap">{occupe ? 'Enregistrement…' : debut ? `Depuis le ${fmt(debut)} : touchez la dernière semaine (la même pour une seule) — vous verrez ce qui change avant d’appliquer.`
+            : pinceau.cle === 'gomme' ? 'Touchez la première semaine à rendre normale, sur n’importe quelle rangée.'
+            : `Touchez la première semaine sur la rangée « ${PINCEAUX[pinceau.cle].rangee === 'fermeture' ? 'École' : PINCEAUX[pinceau.cle].rangee === 'moments' ? 'Moments' : PINCEAUX[pinceau.cle].rangee === 'section' ? pinceau.section : PINCEAUX[pinceau.cle].rangee === 'chaleur' ? 'Période' : 'Cours'} ».`}</span>
+        </div>)}
     </div>
   );
 }
