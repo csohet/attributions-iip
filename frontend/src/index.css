@@ -2091,3 +2091,24 @@ textarea.controle { height: auto; min-height: 4.5rem; white-space: pre-wrap; lin
 select.champ-discret { cursor: pointer; padding-right: 6px; }
 input.champ-discret[type=number] { -moz-appearance: textfield; text-align: right; }
 input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+
+/* LES SEGMENTS, RAIL GRIS ET CHOIX BLANC (3.5.978, Charles, 3 décembre 2026 : « je n'aime plus ce genre d'icône, ça ne va pas niveau
+   design et taille » ; tranché : piste B, partout). Une seule règle pour les ~140 barres de choix de Lucie et des deux espaces : un
+   rail gris pâle, sans filet, plus bas qu'un contrôle ; le choix ouvert est une pastille blanche à peine soulignée d'ombre, le texte
+   à l'encre ; les autres en gris. Le choix se reconnaît toujours à `.bg-iip-blue` (ou aria-pressed / aria-selected) posé par l'écran. */
+.segments {
+  height: 30px !important; padding: 2px !important; gap: 2px; border: 0 !important; border-radius: 9px !important;
+  background: color-mix(in srgb, var(--c-texte, #16263D) 7%, var(--c-fond_champ, #fff)) !important; overflow: visible !important;
+}
+.segments > * {
+  padding: 0 .7rem !important; font-size: 12px !important; border-radius: 7px !important; white-space: nowrap;
+  background: transparent !important; color: color-mix(in srgb, var(--c-texte, #16263D) 62%, transparent) !important; font-weight: 500 !important;
+  border: 0 !important;
+}
+.segments > :not(.bg-iip-blue):not([aria-pressed="true"]):not([aria-selected="true"]):hover { color: var(--c-texte, #16263D) !important; }
+.segments > .bg-iip-blue, .segments > [aria-pressed="true"], .segments > [aria-selected="true"] {
+  background: var(--c-fond_champ, #fff) !important; color: var(--c-texte, #16263D) !important; font-weight: 600 !important;
+  box-shadow: 0 0 0 .5px color-mix(in srgb, var(--c-texte, #16263D) 18%, transparent), 0 1px 2px rgb(0 0 0 / .08);
+}
+.segments > :disabled { opacity: .45; }
