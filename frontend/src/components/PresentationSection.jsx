@@ -1,3 +1,5 @@
+import { svgPyramideBlocs, svgCohortes, maxBlocs } from '../lib/pyramideSvg.js';
+import { anneeSuivante } from './PyramideSection.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { IconChevronLeft, IconChevronRight, IconMaximize, IconMinimize, IconPresentation, IconPencil, IconRefresh, IconDownload, IconListCheck,
@@ -498,6 +500,23 @@ function composer(D, T, opts = {}) {
     bl3.push({ k: 'graphe', type: 'barresH', x: M, y: 140, w: CW / 2 - 16, h: 450, categories: haut.map(u => u.court), unite: '%', series: [{ nom: 'Réussite finale', valeurs: haut.map(u => Math.round(u.final.taux_reussite)), couleur: C.vert }], titre: 'Les mieux réussies' });
     bl3.push({ k: 'graphe', type: 'barresH', x: M + CW / 2 + 16, y: 140, w: CW / 2 - 16, h: 450, categories: bas.map(u => u.court), unite: '%', series: [{ nom: 'Réussite finale', valeurs: bas.map(u => Math.round(u.final.taux_reussite)), couleur: C.brique }], titre: 'Les plus difficiles' });
     bl3.push(...retenir('unites', bas[0] ? `UE ${bas[0].court.replace(/ · .*/, '')} : ${n0(bas[0].final.taux_reussite)} % de réussite — c’est là que l’accompagnement doit porter.` : 'Quelques unités concentrent l’échec.'));
+    /* LA PYRAMIDE ET LES COHORTES (3.5.958, Charles : « qu'on voie le taux de déperdition ») : le dessin de l'écran (lib/pyramideSvg.js). */
+    if (D.pyr) {
+      const K = { vert: C.vert, ocre: C.ocre, brique: C.brique, gris: '#CBD2DC', encre: C.encre, doux: C.gris, filet: C.filet, ba1: C.or, ba2: '#05B7E6', ba3: C.iip, police: POLICE };
+      const enCours = D.pyr.annees.find(x => x.statut === 'en_cours'), proj = D.pyr.annees.find(x => x.statut === 'projetee'), mx = maxBlocs(D.pyr);
+      const bp = [...entete('Résultats', 'La pyramide : qui réussit, qui reste en route')];
+      const lw = CW / 2 - 16;
+      if (enCours) { bp.push({ k: 'texte', x: M, y: 140, w: lw, h: 30, texte: `${enCours.annee} · en cours`, taille: 18, gras: true, couleur: C.encre });
+        bp.push({ k: 'svg', x: M, y: 176, w: lw, h: 420, svg: svgPyramideBlocs(enCours, K, { w: lw, max: mx }).svg }); }
+      if (proj) { bp.push({ k: 'texte', x: M + CW / 2 + 16, y: 140, w: lw, h: 30, texte: `${proj.annee} · projetée`, taille: 18, gras: true, couleur: C.encre });
+        bp.push({ k: 'svg', x: M + CW / 2 + 16, y: 176, w: lw, h: 420, svg: svgPyramideBlocs(proj, K, { w: lw, max: mx }).svg }); }
+      ajouter({ id: 'pyramide', blocs: bp, notes: t('notes.pyramide', 'À droite de l’axe, les étudiants qui ont tout réussi ; à gauche, les ajournés (ocre), les refus et absences (brique), les non délibérés (gris). Entre deux blocs, la part de l’an dernier qui est passée.'), notesCle: 'notes.pyramide' });
+      if ((D.pyr.cohortes || []).some(c => c.primo)) {
+        const bc = [...entete('Résultats', 'Les cohortes : ce que deviennent les primo-inscrits')];
+        bc.push({ k: 'svg', x: M, y: 140, w: CW, h: 450, svg: svgCohortes(D.pyr.cohortes, K, { w: CW }).svg });
+        ajouter({ id: 'cohortes', blocs: bc, notes: t('notes.cohortes', 'Les primo-inscrits de chaque année, suivis jusqu’à cette année : arrivés en BA2, en BA3, diplômés.'), notesCle: 'notes.cohortes' });
+      }
+    }
     ajouter({ id: 'unites', blocs: bl3, notes: t('notes.unites', 'Unités d’au moins dix inscrits ; taux de réussite après la seconde session.'), notesCle: 'notes.unites' });
   }
 
@@ -1108,10 +1127,12 @@ export default function PresentationSection() {
       const aRes = [...stats].reverse().find(x => x.sec?.total?.s1?.decides)?.annee || annee;
       const [dist, distIip] = await Promise.all([j(`/api/stats-deliberation/distributions?annee=${aRes}&section=${encodeURIComponent(section)}`).catch(() => null),
         j(`/api/stats-deliberation/distributions?annee=${aRes}`).catch(() => null)]);
+      // LA PYRAMIDE (3.5.958) : de trois ans en arrière à l'année qui se prépare.
+      const pyr = await j(`/api/grille/pyramide?section=${encodeURIComponent(section)}&annee=${anneeSuivante(annee)}`).catch(() => null);
       if (!vivant) return;
       setTextes(txt.textes || {});
       const etp = (etpTout?.sections || []).find(x => x.section === section) || null;
-      setD({ section, nom: NOMS_SECTION[section] || section, pop, stats, lec, annee, attr, budget, etp: etp ? { ...etp, annee } : null, pers, uce: iiphelb ? lignesUCE(iiphelb, reglagesIipHelb()) : null, dist, distIip });
+      setD({ section, nom: NOMS_SECTION[section] || section, pop, stats, lec, annee, attr, budget, etp: etp ? { ...etp, annee } : null, pers, uce: iiphelb ? lignesUCE(iiphelb, reglagesIipHelb()) : null, dist, distIip, pyr });
     })().catch(e => vivant && setErreur(e.message));
     return () => { vivant = false; };
   }, [section, annee, tour]);

@@ -27,6 +27,7 @@ import { organisationsDe, cohorte as cohorteBloc } from '../lib/groupesCommuns.j
 import { codeGroupe, modeGroupes } from '../lib/groupes.js';
 import { cohortesDe } from './capitalisation.js';
 import { placementsSection, uesDuBloc } from '../lib/placement.js';
+import { pyramideSection } from '../lib/pyramideSection.js';
 import { projeterEffectifs, inscritsDeLaSection } from '../lib/projectionEffectifs.js';
 import { marquerPrimo } from '../lib/primo.js';
 import { EPREUVES } from './due.js';
@@ -1679,6 +1680,12 @@ r.get('/projection', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
   if (!section) return res.status(400).json({ error: 'section requise' });
   res.json(projeterEffectifs(section, annee));
+});
+/* LA PYRAMIDE (3.5.958) : blocs, UE et cohortes d'une section, trois années passées, l'année en cours et la projetée. Lecture seule. */
+r.get('/pyramide', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
+  if (!section) return res.status(400).json({ error: 'section requise' });
+  try { res.json(pyramideSection(section, annee)); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 r.post('/projection/reprendre', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
   const b = req.body || {};

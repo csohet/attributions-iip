@@ -7,6 +7,7 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { choisir, demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
+import PyramideSection from './PyramideSection.jsx';
 import FicheConceptionUE, { BadgeAutonomie, autonomieDe, regleAutonomie, recuDossier, bilanUE } from './FicheConceptionUE.jsx';
 import { groupesPour } from '../lib/groupes.js';
 import { versAttributions } from '../pages/GrilleOrganisation.jsx';
@@ -58,6 +59,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   const [erreur, setErreur] = useState(null);
   const [types, setTypes] = useState([]);
   const [eff, setEff] = useState({});
+  const [revPyr, setRevPyr] = useState(0);   // la pyramide se relit quand un effectif change
   const [nouveau, setNouveau] = useState('');
   const [chiffres, setChiffres] = useState(() => { try { return localStorage.getItem('lucie.conception.chiffres') !== 'non'; } catch { return true; } });
   const [ouvertes, setOuvertes] = useState(new Set());
@@ -77,6 +79,8 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
     appel(`/api/grille/projection?section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}`)
       .then(x => { setProj(new Map(x.ues.map(u => [u.ue_num, { ...u, annees: x.annees, actuelle: x.actuelle }]))); setProjMeta(x); }).catch(() => { setProj(null); setProjMeta(null); });
   };
+  const rechargerProjection = () => appel(`/api/grille/projection?section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}`)
+    .then(x => { setProj(new Map(x.ues.map(u => [u.ue_num, { ...u, annees: x.annees, actuelle: x.actuelle }]))); setProjMeta(x); }).catch(() => {});
   useEffect(() => { try { localStorage.setItem('lucie.simu.section', section); } catch { /* rien */ } setD(null); setBloc(''); charger(); }, [section, annee]); // eslint-disable-line
   useEffect(() => { try { localStorage.setItem('lucie.conception.chiffres', chiffres ? 'oui' : 'non'); } catch { /* rien */ } }, [chiffres]);
 
@@ -84,7 +88,10 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   const blocs = useMemo(() => [...new Set((d?.ues || []).map(u => u.bloc).filter(Boolean))].sort((a, b) => ordreBloc(a) - ordreBloc(b)), [d]);
   // Sans effectif saisi pour l'UE ni pour son bloc, l'estimation de l'UE fait le calcul (3.5.951, Charles : « remplir BA2 et BA3
   // d'office ») : groupes, périodes et ETP ne tombent plus à zéro.
-  const nDe = u => Number(eff[`ue:${u.ue_num}`] ?? eff[u.bloc] ?? proj?.get(u.ue_num)?.estimation) || 0;
+  /* 3.5.957 (Charles : « la case pour bloc, c'est uniquement pour les BA1 — on n'inscrit pas, ou quasi pas, dans le reste ») : la case
+     du bloc d'entrée donne les NOUVEAUX, qui entrent dans l'estimé ; une UE retient son estimé (nouveaux ou passages + doubleurs), sauf un
+     nombre tapé sur sa ligne. Le nombre du bloc n'écrase plus l'estimé de chaque UE (il effaçait les doubleurs). */
+  const nDe = u => Number(eff[`ue:${u.ue_num}`] ?? proj?.get(u.ue_num)?.estimation ?? (u.bloc === projMeta?.bloc_entree ? eff[u.bloc] : null)) || 0;
   const ues = (d?.ues || []).filter(u => !bloc || u.bloc === bloc);
   const materiels = d?.materiels || [];
 
@@ -189,7 +196,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   }
   async function poserEffectif(cle, v) {
     setEff(x => { const y = { ...x }; if (v === '' || v === null) delete y[cle]; else y[cle] = Number(v); return y; });
-    try { await appel('/api/grille/simulateur/effectifs', { method: 'PUT', body: JSON.stringify({ annee, section, effectifs: { [cle]: v === '' ? null : Number(v) } }) }); }
+    try { await appel('/api/grille/simulateur/effectifs', { method: 'PUT', body: JSON.stringify({ annee, section, effectifs: { [cle]: v === '' ? null : Number(v) } }) }); rechargerProjection(); setRevPyr(x => x + 1); }
     catch (e) { informer(`❌ ${e.message}`); }
   }
   async function reprendreEstimations() {
@@ -293,14 +300,16 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   if (partie === 'chiffres') return (
     <div className="space-y-4">
       {barre}
+      {/* LA PYRAMIDE (3.5.958) : la population de la section, bloc par bloc, UE par UE, cohorte par cohorte — l'année projetée comprise. */}
+      {section && <PyramideSection section={section} annee={annee} rev={revPyr} />}
       {!d ? <ChargementLucie texte="Lucie relit le programme…" /> : (
       <section className="carte">
-        <EnteteCarte titre="Les étudiants, et ce que cela coûte" sous="Un nombre par bloc ; une UE peut avoir le sien. Groupes = étudiants ÷ le plus petit des plafonds (local, cours, activité), arrondi au-dessus." />
+        <EnteteCarte titre="Les étudiants, et ce que cela coûte" sous="Les nouveaux en premier bloc ; chaque UE retient son estimé (nouveaux ou passages du bloc d’avant + doubleurs), ou le nombre tapé sur sa ligne. Groupes = étudiants ÷ le plus petit des plafonds (local, cours, activité), arrondi au-dessus." />
         <div className="p-4 space-y-4">
           <div className="flex flex-wrap gap-4">
-            {blocs.map(b => (
+            {blocs.filter(b => !projMeta?.bloc_entree || b === projMeta.bloc_entree).map(b => (
               <label key={b} className="flex items-center gap-2">
-                <span className="font-semibold w-10">{b}</span>
+                <span className="font-semibold">Nouveaux en {b}</span>
                 <input className="controle !h-8 w-16 text-right" type="number" min="0" value={eff[b] ?? ''} placeholder={b === projMeta?.bloc_entree && projMeta?.nouveaux?.propose != null ? String(projMeta.nouveaux.propose) : '0'}
                   onChange={e => setEff(x => ({ ...x, [b]: e.target.value === '' ? undefined : Number(e.target.value) }))} onBlur={e => poserEffectif(b, e.target.value)} />
                 <span className="text-second text-slate-500">étudiants</span>
@@ -330,7 +339,9 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
               <thead>
                 <tr className="tab-entete">
                   <th className="cellule px-3" />
-                  <th colSpan={3} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap">{projMeta?.actuelle || 'cette année'} · ce qui s’est passé</th>
+                  {/* 3.5.957 (Charles : « 26-27 n'a pas eu lieu encore… sauf la 258 ») : moyenne et réussite viennent des trois années PASSÉES ; seuls les inscrits sont de l'année en cours. */}
+                  <th colSpan={2} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap">le passé · 3 dernières années</th>
+                  <th className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap">{projMeta?.actuelle || 'cette année'} · en cours</th>
                   <th colSpan={5} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap" style={{ borderLeft: '2px solid var(--blanc)' }}>{annee} · la projection</th>
                   <th colSpan={2} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap" style={{ borderLeft: '2px solid var(--blanc)' }}>le coût</th>
                 </tr>
@@ -338,12 +349,12 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                   <Th>UE</Th>
                   <Th align="droite" title="Note moyenne d'unité des décidés, trois dernières années">Moy.</Th>
                   <Th title="Réussis ÷ décidés : l'année en cours si elle est entièrement délibérée (*), sinon les trois dernières années">Réussite</Th>
-                  <Th align="droite" title={`Inscrits ${projMeta?.actuelle || ''}`}>Inscr.</Th>
-                  <Th align="droite" title="Échecs réels de l'année si elle est délibérée, sinon inscrits × taux d'échec" style={{ borderLeft: '2px solid var(--blanc)' }}>Échecs</Th>
+                  <Th align="droite" title={`Inscrits ${projMeta?.actuelle || ''} (année en cours) ; « aj. » = ajournés d'une UE déjà délibérée`}>Inscr.</Th>
+                  <Th align="droite" title="Échecs projetés : inscrits de l'année × taux d'échec des trois dernières années ; les échecs réels pour une UE déjà entièrement délibérée" style={{ borderLeft: '2px solid var(--blanc)' }}>Échecs</Th>
                   <Th align="droite" title="Échecs × part de ceux qui se réinscrivent (mesurée sur trois ans)">Doubl.</Th>
                   <Th align="droite" title="Réussites de l'UE prérequise (l'année inférieure), ou les nouveaux du bloc">Entr.</Th>
                   <Th title={`Estimé ${annee} : entrants + doubleurs (le calcul au survol) ; en gris, les inscrits de ${projMeta?.actuelle || 'cette année'}`}>Estimé</Th>
-                  <Th align="droite" title="Effectif retenu (vide : celui du bloc, sinon l'estimé)">Retenu</Th>
+                  <Th align="droite" title="Effectif retenu : l'estimé, sauf un nombre tapé ici">Retenu</Th>
                   <Th align="droite" title="Groupes de toutes les activités de l'UE, à l'effectif retenu" style={{ borderLeft: '2px solid var(--blanc)' }}>Gr.</Th>
                   <Th align="droite" title="Périodes de professeur, groupes compris">Pér.</Th>
                 </tr>
@@ -416,7 +427,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                             <Td align="droite">{p?.doubleurs ?? '—'}</Td>
                             <Td align="droite">{p?.entrants ?? '—'}</Td>
                             <Td><Volume est={p?.estimation} ins={p?.inscrits_actuels} coul={coul} detail={(p?.detail || []).join('\n')} /></Td>
-                            <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? p?.estimation ?? '')}
+                            <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(p?.estimation ?? '')}
                               title="Vide : l’effectif du bloc, sinon l’estimé" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
                               onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></Td>
                             <Td align="droite" style={sep}>{k.n ? k.g : '—'}</Td>

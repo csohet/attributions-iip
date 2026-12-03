@@ -13,13 +13,14 @@
  */
 import BudgetSection from './BudgetSection.jsx';
 import { useEffect, useState } from 'react';
-import { authHeaders } from '../lib/api.js';
+import { authHeaders, getAnnee } from '../lib/api.js';
 import PopulationEcole from './PopulationEcole.jsx';
 import IipHelbGestion from './IipHelbGestion.jsx';
 import GestionLecture from './GestionLecture.jsx';
 import StatsDeliberation from './StatsDeliberation.jsx';
 import EtudiantsSection from './EtudiantsSection.jsx';
 import ReussiteSection from './ReussiteSection.jsx';
+import PyramideSection, { anneeSuivante } from './PyramideSection.jsx';
 import FinancementUCE from './FinancementUCE.jsx';
 import PersonnelEcole from './PersonnelEcole.jsx';
 import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr } from './ui.jsx';
@@ -208,6 +209,9 @@ export default function DossierCopil({ annee, section, parties, textes = {}, ann
             {k === 'attributions' && <><EnseignantsDepuis section={section} /><IipHelbGestion sectionFixe={section} dernieres={3} focus /><div className="copil-paysage"><PersonnelEcole annee={an('population')} initial={{ section }} seulCompare /></div></>}
             {k === 'positionnement' && <><GestionLecture annee={an('positionnement')} perimFixe="section" sectionFixe={section} sansIipHelb /><FinancementUCE section={section} /></>}
             {k === 'reussite' && <ReussiteSection section={section} annee={an('reussite')} />}
+            {/* LA PYRAMIDE (3.5.958) : les blocs et les cohortes, dans le dossier ; l'année en cours et la projetée. */}
+            {k === 'reussite' && <PyramideSection section={section} annee={anneeSuivante(getAnnee())} face="blocs" />}
+            {k === 'reussite' && <PyramideSection section={section} annee={anneeSuivante(getAnnee())} face="cohortes" />}
             {k === 'budget' && <BudgetSection section={section} focus />}
           </div>);
       })}
