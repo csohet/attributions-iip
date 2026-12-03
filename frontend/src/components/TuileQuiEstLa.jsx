@@ -63,7 +63,7 @@ export function BoutonUrgence() {
     <button type="button" onClick={async () => { setFace('maintenant'); await charger(); setOuvert(true); }}
       className="objet-barre objet-barre-etat" style={{ '--e': ouvertSec ? 'var(--c-reussi)' : 'var(--c-attente)' }}
       title={ouvertSec ? 'Le secrétariat est ouvert : qui est là, et l’appeler' : 'Urgence : qui est de permanence, et l’appeler'}>
-      <IconPhone size={16} /> {ouvertSec ? 'Contact now' : 'Urgence'}
+      <IconPhone size={16} /> Qui est là ?
     </button>
     {ouvert && d && <FenetreQuiEstLa d={d} face={face} setFace={setFace} recharger={charger} onFermer={() => setOuvert(false)} />}
   </>);

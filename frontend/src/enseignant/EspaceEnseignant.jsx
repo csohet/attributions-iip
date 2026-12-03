@@ -393,12 +393,12 @@ function BoutonContact({ compact = false }) {
   const ok = !!c.secretariat_ouvert;
   const Tel = ({ p }) => (p.telephone ? <a className="text-iip-blue underline whitespace-nowrap" href={`tel:${String(p.telephone).replace(/\s+/g, '')}`}>{p.telephone}</a> : <span className="text-slate-400">pas de numéro</span>);
   return (<>
-    <button type="button" onClick={() => { charger(); setOuvert(true); }} title={ok ? 'Contacter' : 'Urgence'} className={`shrink-0 min-h-11 md:min-h-9 rounded-carte inline-flex items-center justify-center gap-2 text-sm font-semibold text-white ${compact ? 'md:w-9 md:h-9 md:px-0 px-3' : 'px-3'}`}
+    <button type="button" onClick={() => { charger(); setOuvert(true); }} title={ok ? 'Qui est là ? Le secrétariat est ouvert' : 'Qui est là ? La permanence'} className={`shrink-0 min-h-11 md:min-h-9 rounded-carte inline-flex items-center justify-center gap-2 text-sm font-semibold text-white ${compact ? 'md:w-9 md:h-9 md:px-0 px-3' : 'px-3'}`}
       style={{ background: ok ? 'var(--c-reussi)' : 'var(--c-attente)' }}>
-      <IconPhone size={17} stroke={1.8} />{!compact && ` ${ok ? 'Contacter' : 'Urgence'}`}
+      <IconPhone size={17} stroke={1.8} />{!compact && ' Qui est là ?'}
     </button>
     {ouvert && (
-      <Volet titre={ok ? 'Contacter l’école' : 'Urgence'} sous={ok ? 'Le secrétariat est ouvert' : 'Le secrétariat est fermé : la permanence'} onFermer={() => setOuvert(false)}>
+      <Volet titre="Qui est là ?" sous={ok ? 'Le secrétariat est ouvert' : 'Le secrétariat est fermé : la permanence'} onFermer={() => setOuvert(false)}>
         {/* EN DIRECT DANS L'ESPACE (3.5.975, Charles : « En direct aussi dans l'espace enseignant ») : la vue de « Qui est là ? » de
             Lucie (piste B) — qui joindre, puis la ligne du temps de l'équipe, de la permanence et des cours, lue par le relais. */}
         <div className="space-y-3 text-sm">
