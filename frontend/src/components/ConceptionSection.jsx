@@ -320,7 +320,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
           <div className="overflow-auto">
             <Tableau dense className="!border-0 !rounded-none">
               <TableauEntete>
-                <Th>UE</Th><Th>Bloc</Th>
+                <Th>UE</Th>
                 <Th align="droite" title="Note moyenne d'unité des décidés, trois dernières années">Moyenne</Th>
                 <Th align="droite" title="Réussis ÷ décidés : l'année en cours si elle est entièrement délibérée, sinon les trois dernières années">Réussite</Th>
                 <Th align="droite">Inscrits {projMeta?.actuelle || ''}</Th>
@@ -329,32 +329,78 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                 <Th align="droite" title="Réussites de l'UE prérequise (l'année inférieure), ou les nouveaux du bloc">Entrants</Th>
                 <Th align="droite">Estimé {annee}</Th>
                 <Th align="droite">Effectif retenu</Th>
-                <Th align="droite" title="Le plus grand nombre de groupes parmi les activités de l'UE">Groupes</Th>
+                <Th align="droite" title="Groupes de toutes les activités de l'UE, à l'effectif retenu">Groupes</Th>
+                <Th align="droite" title="Périodes de professeur, groupes compris">Périodes</Th>
               </TableauEntete>
               <tbody>
-                {ues.map(u => {
-                  const p = proj?.get(u.ue_num); const pc = v => (v == null ? '—' : `${Math.round(v * 100)} %`);
-                  const n = nDe(u);
-                  const g = Math.max(0, ...u.cours.flatMap(c => c.activites.map(a => groupesPour(n, capDe.get(a.type_local_id), a.max_groupe, c.plafond))));
-                  const ca = p?.cette_annee;
-                  return (
-                    <Tr key={u.ue_num}>
-                      <Td><span className="whitespace-nowrap"><b>{u.ue_num}</b> <span className="text-slate-600">{u.nom}</span></span></Td>
-                      <Td>{u.bloc}</Td>
-                      <Td align="droite">{p?.moyenne ?? '—'}</Td>
-                      <Td align="droite"><span title={p?.source_taux === 'annee' ? `${projMeta?.actuelle} : ${ca.reussis} réussis sur ${ca.decides} (sur trois ans : ${pc(p.taux_3ans)})` : 'moyenne des trois dernières années'}>
-                        {pc(p?.taux)}{p?.source_taux === 'annee' ? ' *' : ''}</span></Td>
-                      <Td align="droite">{p?.inscrits_actuels ?? '—'}{ca?.ajournes ? <span className="text-mention text-slate-500" title="ajournés qui attendent la seconde session"> · {ca.ajournes} aj.</span> : null}</Td>
-                      <Td align="droite">{p?.echecs_projetes ?? '—'}</Td>
-                      <Td align="droite">{p?.doubleurs ?? '—'}</Td>
-                      <Td align="droite">{p?.entrants ?? '—'}</Td>
-                      <Td align="droite"><span title={(p?.detail || []).join('\n')} className="font-semibold">{p?.estimation ?? '?'}</span></Td>
-                      <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? '')}
-                        title="Vide : l’effectif du bloc" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
-                        onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></Td>
-                      <Td align="droite">{n ? g : '—'}</Td>
-                    </Tr>);
-                })}
+                {(() => {
+                  /* PAR ANNÉE, AVEC LEURS TOTAUX (3.5.948, Charles : « classer par année — on est dans de la projection — et avoir un total
+                     estimé dans l'UE et les cours des UE ») : un groupe par bloc, son total en tête (le total de l'année d'abord) ; chaque UE
+                     s'ouvre sur ses cours, avec leurs groupes et leurs périodes à l'effectif retenu. */
+                  const pc = v => (v == null ? '—' : `${Math.round(v * 100)} %`);
+                  const chiffresUE = u => {
+                    const n = nDe(u);
+                    const cours = u.cours.map(c => {
+                      let g = 0, per = 0, etp = 0;
+                      for (const a of c.activites) { const x = groupesPour(n, capDe.get(a.type_local_id), a.max_groupe, c.plafond); const q = (Number(a.periodes_groupe) || 0) * x; g += x; per += q; etp += q / (c.ct_pp === 'PP' ? 1000 : 800); }
+                      return { c, g, per, etp };
+                    });
+                    return { n, cours, g: cours.reduce((t, x) => t + x.g, 0), per: cours.reduce((t, x) => t + x.per, 0), etp: cours.reduce((t, x) => t + x.etp, 0) };
+                  };
+                  const lignes = ues.map(u => ({ u, p: proj?.get(u.ue_num), k: chiffresUE(u) }));
+                  const somme = (l, f) => l.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+                  const totalLigne = (l, titre, cle) => (
+                    <TrGroupe key={cle}>
+                      <Td><b>{titre}</b> <span className="text-mention text-slate-500">{l.length} UE · {somme(l, x => x.k.etp).toFixed(2)} ETP</span></Td>
+                      <Td /><Td />
+                      <Td align="droite"><b>{somme(l, x => x.p?.inscrits_actuels)}</b></Td>
+                      <Td align="droite"><b>{somme(l, x => x.p?.echecs_projetes)}</b></Td>
+                      <Td align="droite"><b>{somme(l, x => x.p?.doubleurs)}</b></Td>
+                      <Td align="droite"><b>{somme(l, x => x.p?.entrants)}</b></Td>
+                      <Td align="droite"><b>{somme(l, x => x.p?.estimation)}</b></Td>
+                      <Td align="droite"><b>{somme(l, x => x.k.n)}</b></Td>
+                      <Td align="droite"><b>{somme(l, x => x.k.g)}</b></Td>
+                      <Td align="droite"><b>{nf(somme(l, x => x.k.per))}</b></Td>
+                    </TrGroupe>);
+                  const parBloc = [...new Set(lignes.map(x => x.u.bloc || '—'))].sort((x, y) => ordreBloc(x) - ordreBloc(y));
+                  return [
+                    parBloc.length > 1 ? totalLigne(lignes, `Total ${annee}`, 'tout') : null,
+                    ...parBloc.flatMap(bl => {
+                      const l = lignes.filter(x => (x.u.bloc || '—') === bl);
+                      return [totalLigne(l, bl, `b-${bl}`), ...l.flatMap(({ u, p, k }) => {
+                        const ca = p?.cette_annee, ouv = ouvertes.has(`proj:${u.ue_num}`);
+                        const basculer = () => setOuvertes(x => { const n = new Set(x); n.has(`proj:${u.ue_num}`) ? n.delete(`proj:${u.ue_num}`) : n.add(`proj:${u.ue_num}`); return n; });
+                        return [
+                          <Tr key={u.ue_num}>
+                            <Td><button type="button" className="inline-flex items-center gap-1 whitespace-nowrap text-left" onClick={basculer} title="Ses cours">
+                              {ouv ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}<b>{u.ue_num}</b> <span className="text-slate-600">{u.nom}</span></button></Td>
+                            <Td align="droite">{p?.moyenne ?? '—'}</Td>
+                            <Td align="droite"><span title={p?.source_taux === 'annee' ? `${projMeta?.actuelle} : ${ca.reussis} réussis sur ${ca.decides} (sur trois ans : ${pc(p.taux_3ans)})` : 'moyenne des trois dernières années'}>
+                              {pc(p?.taux)}{p?.source_taux === 'annee' ? ' *' : ''}</span></Td>
+                            <Td align="droite">{p?.inscrits_actuels ?? '—'}{ca?.ajournes ? <span className="text-mention text-slate-500" title="ajournés qui attendent la seconde session"> · {ca.ajournes} aj.</span> : null}</Td>
+                            <Td align="droite">{p?.echecs_projetes ?? '—'}</Td>
+                            <Td align="droite">{p?.doubleurs ?? '—'}</Td>
+                            <Td align="droite">{p?.entrants ?? '—'}</Td>
+                            <Td align="droite"><span title={(p?.detail || []).join('\n')} className="font-semibold">{p?.estimation ?? '?'}</span></Td>
+                            <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? '')}
+                              title="Vide : l’effectif du bloc" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
+                              onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></Td>
+                            <Td align="droite">{k.n ? k.g : '—'}</Td>
+                            <Td align="droite">{k.n ? nf(k.per) : '—'}</Td>
+                          </Tr>,
+                          ...(ouv ? k.cours.map(({ c, g, per }) => (
+                            <Tr key={`${u.ue_num}-${c.cours_code}`}>
+                              <Td><span className="pl-6 text-second text-slate-600 whitespace-nowrap">{c.cours_code} {c.cours_nom || ''}</span></Td>
+                              <Td /><Td /><Td /><Td /><Td /><Td />
+                              <Td align="droite" ton="secondaire">{k.n || '—'}</Td><Td />
+                              <Td align="droite" ton="secondaire">{k.n ? g : '—'}</Td>
+                              <Td align="droite" ton="secondaire">{k.n ? nf(per) : '—'}</Td>
+                            </Tr>)) : []),
+                        ];
+                      })];
+                    }),
+                  ];
+                })()}
               </tbody>
             </Tableau>
             <p className="text-mention text-slate-500 mt-2 mb-0">* l’année {projMeta?.actuelle} est entièrement délibérée pour cette UE : son résultat réel remplace la moyenne des trois ans, et ses échecs réels donnent les doubleurs.

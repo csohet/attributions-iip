@@ -1091,26 +1091,29 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     setChoix({ c: ci, k });
   }
   /* Les deux verres du projet A : des couches posées l'une sur l'autre, séparées par de l'air (GAP), sans trait. */
-  const GAP = 3, GAP_COURS = 10;
+  /* UN COURS, UN BLOC (3.5.947, Charles, 3 décembre 2026 : « il ne faut pas découper un cours ; si de l'autonomie en fait partie, il faut
+     que cela se voie, mais en un seul bloc ») : les couches d'un cours se touchent (GAP 0) dans un bloc aux coins arrondis ; l'autonomie
+     prise est la part haute du bloc, hachurée et nommée — plus de trait qui coupe le cours. Les groupes, eux, restent séparés. */
+  const GAP = 0, GAP_COURS = 10, GAP_GROUPES = 3;
   const hauteurCours = c => Math.max(capacite(c), sommeEtudiant(c)) * PX + Math.max(0, c.activites.length - 1) * GAP;
   const colonne = cote => (
     <div className="flex flex-col-reverse w-full" style={{ gap: GAP_COURS }}>
       {cours.map((c, ci) => {
         const s = sommeEtudiant(c), manque = arrondi(capacite(c) - s);
         return (
-          <div key={c.cours_code} className="relative flex flex-col-reverse rounded-tuile" style={{ gap: GAP, height: hauteurCours(c), outline: cible === ci ? '2px dashed var(--c-principal)' : undefined, outlineOffset: 3 }}
+          <div key={c.cours_code} className="relative flex flex-col-reverse rounded-[8px] overflow-hidden" style={{ gap: GAP, height: hauteurCours(c), outline: cible === ci ? '2px dashed var(--c-principal)' : undefined, outlineOffset: 3 }}
             onDragOver={e => { if (peutEcrire && cote === 'g') { e.preventDefault(); setCible(ci); } }} onDragLeave={() => setCible(null)}
             onDrop={e => { e.preventDefault(); setCible(null); deposer(ci, e.dataTransfer.getData('text/plain')); }}>
             {c.activites.map((a, k) => {
               const p = parEtudiant(a), col = teinteCouche(c, k), on = choix && choix.c === ci && choix.k === k, h = p * PX;
               const ombre = on ? '0 0 0 2px var(--blanc), 0 0 0 4px var(--c-principal)' : undefined;
               return cote === 'g' ? (
-                <div key={k} className="relative flex-none flex items-center gap-2 px-3 rounded-[8px] cursor-pointer text-white text-xs font-semibold whitespace-nowrap overflow-hidden"
+                <div key={k} className="relative flex-none flex items-center gap-2 px-3 cursor-pointer text-white text-xs font-semibold whitespace-nowrap overflow-hidden"
                   style={{ height: h, background: col, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })} title={`${a.activite_nom || 'activité'} — ${arrondi(p)} p. par étudiant`}>
                   {h > 15 && <><span className="truncate">{a.activite_nom || 'activité'}</span><span className="flex-1" /><span className="tabular-nums">{arrondi(p)} p.</span></>}
                   {peutEcrire && <div className="absolute left-0 right-0 top-0 h-[6px] cursor-ns-resize z-10 hover:bg-white/30" onPointerDown={e => tirer(e, ci, k)} title="Tirer : les périodes" />}
                 </div>) : (
-                <div key={k} className="flex-none flex cursor-pointer rounded-[8px]" style={{ height: h, gap: GAP, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })}>
+                <div key={k} className="flex-none flex cursor-pointer" style={{ height: h, gap: GAP_GROUPES, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })}>
                   {Array.from({ length: Math.min(30, a.groupes || 1) }, (_, g) => (
                     <div key={g} className="flex-1 min-w-0 flex items-center justify-center rounded-[6px] text-white text-mention font-semibold overflow-hidden"
                       style={{ background: col }} title={`${a.activite_nom || 'activité'} — groupe ${lettre(g)} · ${arrondi(p)} p.`}>
@@ -1119,10 +1122,12 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 </div>);
             })}
             {Number(c.autonomie_placee) > 0 && (() => {
-              const y = Math.max(0, hauteurCours(c) - (Number(c.cours_per) || 0) * PX - GAP / 2);
-              return <div className="absolute inset-x-0 pointer-events-none z-10" style={{ top: y, borderTop: '2px dashed var(--c-reussi)' }} />;
+              const aut = Number(c.autonomie_placee) || 0, hAut = Math.min(hauteurCours(c), aut * PX);
+              return <div className="absolute inset-x-0 top-0 pointer-events-none z-10 flex items-start justify-end px-2 pt-0.5 text-white text-mention font-semibold"
+                style={{ height: hAut, background: 'repeating-linear-gradient(135deg, rgb(255 255 255 / 0.28) 0 4px, transparent 4px 9px)' }}
+                title={`dont ${arrondi(aut)} p. d’autonomie`}>{cote === 'g' && hAut > 14 ? `dont autonomie · ${arrondi(aut)} p.` : ''}</div>;
             })()}
-            {manque > 0 && <div className="flex-none flex items-center justify-center rounded-[8px] border-2 border-dashed text-xs font-semibold"
+            {manque > 0 && <div className="flex-none flex items-center justify-center border-2 border-dashed text-xs font-semibold"
               style={{ height: Math.max(0, manque * PX - GAP), borderColor: 'var(--c-attente)', color: 'var(--c-attente)' }}>{cote === 'g' && manque * PX > 16 ? `à remplir · ${manque} p.` : ''}</div>}
           </div>);
       })}
