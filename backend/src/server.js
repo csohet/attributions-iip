@@ -2987,6 +2987,10 @@ import { anneeActive as anneeActiveRappels } from './services/echeancier.js';
   const tourDelib = () => { try { const r = genererRappelsDeliberation(anneeActiveRappels(db)); if (Object.values(r).some(Boolean)) console.log('[rappels délibération]', r); } catch (e) { console.error('[rappels délibération]', e.message); } };
   const tourPersonnel = () => { try { const r = genererRappelsPersonnel(anneeActiveRappels(db)); if (Object.values(r).some(x => x)) console.log('[rappels personnel]', r); } catch (e) { console.error('[rappels personnel]', e.message); } };
   setTimeout(() => travail('tourPersonnel', tourPersonnel), 75_000).unref?.();
+  // LES TÂCHES RÉPÉTÉES (3.5.977) : la prochaine occurrence, les rappels du jour et les copies du lendemain — toutes les heures.
+  const tourSeries = async () => { try { const { genererTachesRepetees } = await import('./routes/reunions.js'); const r = genererTachesRepetees(); if (Object.values(r).some(Boolean)) console.log('[tâches répétées]', r); } catch (e) { console.error('[tâches répétées]', e.message); } };
+  setTimeout(() => travail('tourSeries', tourSeries), 90_000).unref?.();
+  setInterval(() => travail('tourSeries', tourSeries), 60 * 60 * 1000).unref?.();
   setInterval(() => travail('tourPersonnel', tourPersonnel), 60 * 60 * 1000).unref?.();
   // LES ÉCHÉANCES QUE LUCIE VOIT FAITES (3.5.066) : au démarrage, puis toutes les heures.
   const tourConstats = async () => { try { const { constaterEcheances } = await import('./lib/echeancesConstatees.js'); const r = constaterEcheances(anneeActiveRappels(db)); if (Object.keys(r).length) console.log('[échéances constatées]', r); } catch (e) { console.error('[échéances constatées]', e.message); } };
