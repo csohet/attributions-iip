@@ -10,6 +10,7 @@ import { EnteteCarte, Encadre } from './ui.jsx';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import AttributionSalles, { ImpactQ1 } from './AttributionSalles.jsx';
+import SessionJanvier from './SessionJanvier.jsx';
 
 const api = (url, o = {}) => fetch(`/api/simulateur-salles${url}`, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j; });
@@ -64,6 +65,15 @@ export default function SallesCampus() {
       const r = await api(`/${s.id}/stages`, { method: 'PUT', body: JSON.stringify({ stages: await enBase64(f) }) });
       setAvis(`Calendrier des stages lu : ${r.jours} jours de stage, ${r.classes} classes.${r.sansFormation?.length ? ` Sans formation dans l’export, donc sans effet : ${r.sansFormation.join(', ')}.` : ''}`);
       await charger(); if (ouverte?.id === s.id) ouvrir(s.id);
+    } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
+  };
+  // LA SESSION DE JANVIER (3.5.935) : l'horaire des examens du campus, hors Hyperplanning.
+  const deposerExamens = async (s, f) => {
+    if (!f) return; setErreur(null); setAvis(null); setEnvoi(true);
+    try {
+      const r = await api(`/${s.id}/examens`, { method: 'PUT', body: JSON.stringify({ examens: await enBase64(f) }) });
+      setAvis(`Horaire des examens lu : ${r.lignes} lignes, effectif connu pour ${r.connus}.${r.helb ? '' : ' Sans le fichier de la HELB, ses épreuves n’ont pas d’effectif.'} Onglet « La session de janvier ».`);
+      await charger(); ouvrir(s.id);
     } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
   };
   const ouvrir = id => api(`/${id}`).then(d => setOuverte({ id, ...d })).catch(e => setErreur(e.message));
@@ -132,6 +142,8 @@ export default function SallesCampus() {
                   <input type="file" accept=".xlsx" className="hidden" disabled={envoi} onChange={e => { deposerHelb(s, e.target.files?.[0]); e.target.value = ''; }} /></label> : null}
                 <label className="bouton cursor-pointer">{s.stages_jours ? 'Remplacer le calendrier des stages' : 'Déposer le calendrier des stages'}
                   <input type="file" accept=".xlsx" className="hidden" disabled={envoi} onChange={e => { deposerStages(s, e.target.files?.[0]); e.target.value = ''; }} /></label>
+                <label className="bouton cursor-pointer">{s.examens_lignes ? 'Remplacer l’horaire des examens' : 'Déposer l’horaire des examens (janvier)'}
+                  <input type="file" accept=".xlsx" className="hidden" disabled={envoi} onChange={e => { deposerExamens(s, e.target.files?.[0]); e.target.value = ''; }} /></label>
                 <button type="button" className="bouton bouton-detruire" onClick={() => retirer(s)}>Retirer</button>
                 {s.stages_jours ? <span className="text-second text-slate-500">Stages : {s.stages_jours} jours déposés</span> : null}
                 {s.lien && <span className="text-second text-slate-500">Lien actif{s.lien.code ? ', protégé par un code,' : ''} depuis le {fr(s.lien.cree_le)} · ouvert {s.lien.acces} fois{s.lien.dernier_acces ? `, la dernière le ${fr(s.lien.dernier_acces)}` : ''}</span>}
@@ -153,11 +165,12 @@ export default function SallesCampus() {
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
             <h2 className="titre-carte">{ouverte.nom}</h2>
             <div className="flex gap-4" role="tablist" aria-label="Simuler ou attribuer">
-              {[['simuler', 'Le simulateur'], ['impact', 'Ce que cela aurait changé'], ['attribuer', 'Attribuer les locaux']].map(([v, l]) => (
+              {[['simuler', 'Le simulateur'], ['impact', 'Ce que cela aurait changé'], ['attribuer', 'Attribuer les locaux'], ...(ouverte.donnees?.examens ? [['janvier', 'La session de janvier']] : [])].map(([v, l]) => (
                 <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={vue === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
             </div>
           </div>
-          {vue === 'simuler' ? <SimulateurSalles key={ouverte.id} donnees={ouverte.donnees} /> : vue === 'impact' ? <ImpactQ1 key={ouverte.id} donnees={ouverte.donnees} /> : <AttributionSalles key={ouverte.id} simulation={ouverte} />}
+          {vue === 'janvier' && ouverte.donnees?.examens ? <SessionJanvier key={ouverte.id} donnees={ouverte.donnees} simulationId={ouverte.id} />
+            : vue === 'simuler' ? <SimulateurSalles key={ouverte.id} donnees={ouverte.donnees} /> : vue === 'impact' ? <ImpactQ1 key={ouverte.id} donnees={ouverte.donnees} /> : <AttributionSalles key={ouverte.id} simulation={ouverte} />}
         </div>)}
     </div>
   );

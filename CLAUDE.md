@@ -592,6 +592,15 @@ COLORIÉE = stage, couleurs de la légende exclues, « Groupe n » = 0,5 ; `RAPP
 `fichier_stages`, `stages` de `salles_simulation`, `PUT|DELETE /:id/stages`, `donneesServies` ajoute `stages` aux données (pas de recomposition).
 Écran : `lib/stagesSalles.js` — `semainesQ2` (k-ième semaine de cours du Q2 ↔ k-ième du Q1), `sansLesStages` (appliqué à la projection du Q2),
 `classesEnStage` (mention du Q1). AeSI GR1/GR2 n'ont pas de formation dans l'export : sans effet.
+**La session de janvier** (3.5.935, Charles : « il gère les horaires de la période de janvier, qui ne sont PAS gérés dans Hyperplanning » ;
+tranché : janvier entre dans la simulation, effectifs calculés, places en examen, Lucie propose les locaux et rend le même Excel). Le fichier
+du campus NE PORTE AUCUN EFFECTIF : `lib/examensJanvier.js` les calcule — HELB par le code de l'UE (« IRSG0110-A-a »), sinon par le NOM du cours
+dans la section et le bloc (`parLeNom`, `SECTION_HELB`), IIP par le numéro d'UE (`effectifsIIP`, dispensés retirés) ; une épreuve par groupes
+partage l'UE. `allegerClasseur` retire avant lecture les cases vides et la plage `_FilterDatabase` A1:XEX947 (ExcelJS la dépliait en
+15 millions de cases : 3,3 Go, de quoi faire tomber le serveur). Colonnes `fichier_examens`, `examens` ; `PUT|DELETE /:id/examens`,
+`POST /:id/examens/fichier` (`classeurRempli` : classeur recopié, LOCAL n / NBRE ETUDIANTS remplis) ; recalculé au dépôt de la HELB et chaque
+jour. Écran : onglet « La session de janvier » (`components/SessionJanvier.jsx`, `lib/sessionJanvier.js` : écrits d'abord du plus grand, plus
+petit local « 1 classe », sinon « 2 classes » à deux écrits, sinon partagé ; puis cours, puis oraux ; hors de la liste = à loger ailleurs).
 
 ## 2. Les règles de travail qui priment
 

@@ -1,0 +1,92 @@
+/**
+ * LA SESSION DE JANVIER : LES LOCAUX PROPOSÉS (3.5.935). `D.examens` (serveur, `lib/examensJanvier.js`) porte une ligne par épreuve ou
+ * activité de l'horaire du campus — date, heures, intitulé, nature (écrit, oral, cours, aucune), effectif calculé — et les places de
+ * chaque local EN EXAMEN (`places[nom] = { 1: une classe, 2: deux classes }`).
+ *
+ * La règle, jour par jour : d'abord les écrits, du plus grand au plus petit — le plus petit local d'examen où l'épreuve tient seule
+ * (places « 1 classe ») ; sinon un local où une autre épreuve écrite est déjà, si les deux tiennent en « 2 classes » ; sinon l'épreuve se
+ * partage entre plusieurs locaux libres (cinq au plus, comme le fichier) ; ce qui ne tient nulle part est signalé. Puis les cours et TP
+ * (capacité ordinaire du local), puis les oraux (le plus petit local libre : l'examinateur reçoit les étudiants un à un). Un effectif
+ * inconnu compte pour 30 et se signale. Un cours ou un oral qui ne trouve aucun local de la liste libre est « à loger hors de la liste » :
+ * le campus a d'autres locaux (laboratoires, salles de pratique) que la feuille des places en examen ne nomme pas. Deux activités se chevauchent dès qu'elles partagent une minute.
+ */
+export const EFFECTIF_INCONNU = 30;
+const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/** Les locaux utilisables : ceux de la feuille des places, rapprochés des salles de la simulation (« P2 524 » → « P2 524 Aud. … »). */
+export function locauxExamen(D) {
+  const ex = D.examens; if (!ex) return [];
+  const salles = D.salles.map(s => ({ nom: s[0], cap: s[1] }));
+  return Object.entries(ex.places || {}).map(([nom, p]) => {
+    const s = salles.find(x => norm(x.nom) === norm(nom) || norm(x.nom).startsWith(norm(nom) + ' ')) || null;
+    return { nom, salle: s?.nom || nom, cap: s?.cap ?? p[1] ?? null, p1: p[1] ?? null, p2: p[2] ?? null };
+  }).sort((a, b) => (a.p1 || 0) - (b.p1 || 0));
+}
+
+const chevauche = (a, b) => a.h1 < b.h2 && b.h1 < a.h2;
+
+/** Rend { parLigne: Map ri → { locaux: [[nom, n]], tot, manque, inconnu, partage }, jours: [date], locaux }. */
+export function proposerSessionJanvier(D) {
+  const ex = D.examens; if (!ex) return null;
+  const locaux = locauxExamen(D);
+  const parLigne = new Map();
+  const jours = [...new Set(ex.lignes.map(l => l.date))].sort();
+  const RANG = { ecrit: 0, cours: 1, oral: 2 };
+  for (const date of jours) {
+    const occ = new Map(locaux.map(l => [l.nom, []]));   // nom → [{ h1, h2, nature, n }]
+    const libre = (l, it) => occ.get(l.nom).filter(o => chevauche(o, it));
+    const poser = (l, it, n) => occ.get(l.nom).push({ h1: it.h1, h2: it.h2, nature: it.nature, n });
+    const items = ex.lignes.filter(l => l.date === date && l.nature !== 'aucune')
+      .sort((a, b) => (RANG[a.nature] - RANG[b.nature]) || ((b.eff ?? EFFECTIF_INCONNU) - (a.eff ?? EFFECTIF_INCONNU)) || a.h1 - b.h1);
+    for (const it of items) {
+      const n = it.eff ?? EFFECTIF_INCONNU;
+      const r = { locaux: [], tot: it.eff, manque: 0, inconnu: it.eff == null, partage: false, deux: false };
+      if (it.nature === 'ecrit') {
+        let l = locaux.find(x => x.p1 != null && n <= x.p1 && !libre(x, it).length);
+        if (!l) {
+          l = locaux.find(x => { const o = libre(x, it); return x.p2 != null && o.length === 1 && o[0].nature === 'ecrit' && o[0].n <= x.p2 && n <= x.p2; });
+          if (l) r.deux = true;
+        }
+        if (l) { poser(l, it, n); r.locaux.push([l.nom, n]); }
+        else {
+          // Partager l'épreuve entre les plus grands locaux libres.
+          let reste = n;
+          // À chaque pas : le plus petit local libre qui prend tout le reste, sinon le plus grand libre.
+          while (reste > 0 && r.locaux.length < 5) {
+            const libres = locaux.filter(x => x.p1 != null && !libre(x, it).length);
+            const x = libres.find(y => y.p1 >= reste) || libres[libres.length - 1];
+            if (!x) break;
+            const k = Math.min(reste, x.p1); poser(x, it, k); r.locaux.push([x.nom, k]); reste -= k;
+          }
+          r.partage = r.locaux.length > 1; r.manque = Math.max(0, reste);
+        }
+      } else if (it.nature === 'cours') {
+        const l = locaux.find(x => (x.cap ?? 0) >= n && !libre(x, it).length) || [...locaux].reverse().find(x => !libre(x, it).length);
+        if (l) { poser(l, it, n); r.locaux.push([l.nom, it.eff ?? null]); r.manque = it.eff == null ? 0 : Math.max(0, n - (l.cap ?? n)); } else r.hors = true;
+      } else {
+        const l = locaux.find(x => !libre(x, it).length);
+        if (l) { poser(l, it, null); r.locaux.push([l.nom, it.eff ?? null]); } else r.hors = true;
+      }
+      parLigne.set(it.ri, r);
+    }
+  }
+  return { parLigne, jours, locaux };
+}
+
+/** Les chiffres d'un jour (ou de toute la session) : épreuves, étudiants assis en écrit, pic d'occupation, ce qui ne tient pas. */
+export function chiffresSession(D, P, date = null) {
+  const L = D.examens.lignes.filter(l => (!date || l.date === date) && l.nature !== 'aucune');
+  const ecrits = L.filter(l => l.nature === 'ecrit');
+  const res = { ecrits: ecrits.length, oraux: L.filter(l => l.nature === 'oral').length, cours: L.filter(l => l.nature === 'cours').length,
+    etudiants: ecrits.reduce((t, l) => t + (l.eff || 0), 0), inconnus: ecrits.filter(l => l.eff == null).length,
+    sansPlace: 0, partages: 0, deux: 0, hors: 0 };
+  for (const l of L) { const r = P.parLigne.get(l.ri); if (!r) continue; if (r.manque) res.sansPlace++; if (r.hors) res.hors++; if (r.partage) res.partages++; if (r.deux) res.deux++; }
+  return res;
+}
+
+/** Ce qui part dans le fichier rempli : { ri: { tot, locaux } }. */
+export function affectationPourLeFichier(P) {
+  const a = {};
+  for (const [ri, r] of P.parLigne) a[ri] = { tot: r.tot ?? null, locaux: r.locaux };
+  return a;
+}

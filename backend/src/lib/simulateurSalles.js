@@ -40,7 +40,7 @@ export function migrerSimulateurSalles() {
   // ON NE DÉPOSE QU'UNE FOIS (3.5.886, Charles : « tu me demandes à chaque fois d'importer, c'est ennuyant ») : Lucie garde les
   // deux fichiers et recompose seule quand le calcul change (`MOTEUR`) ou que les effectifs ont plus d'un jour.
   const cols = db.prepare('PRAGMA table_info(salles_simulation)').all().map(c => c.name);
-  for (const [c, t] of [['fichier_export', 'BLOB'], ['fichier_helb', 'BLOB'], ['fichier_stages', 'BLOB'], ['stages', 'TEXT'], ['moteur', 'INTEGER'], ['compose_le', 'TEXT']])
+  for (const [c, t] of [['fichier_export', 'BLOB'], ['fichier_helb', 'BLOB'], ['fichier_stages', 'BLOB'], ['stages', 'TEXT'], ['fichier_examens', 'BLOB'], ['examens', 'TEXT'], ['moteur', 'INTEGER'], ['compose_le', 'TEXT']])
     if (!cols.includes(c)) db.exec(`ALTER TABLE salles_simulation ADD COLUMN ${c} ${t}`);
   if (!db.prepare('PRAGMA table_info(salles_lien)').all().some(c => c.name === 'code_empreinte')) db.exec('ALTER TABLE salles_lien ADD COLUMN code_empreinte TEXT');
   db.exec(`CREATE TABLE IF NOT EXISTS salles_essai (id INTEGER PRIMARY KEY AUTOINCREMENT, lien_id INTEGER NOT NULL, ip TEXT, le TEXT DEFAULT (datetime('now')))`);
@@ -59,6 +59,9 @@ export async function simulationAJour(id) {
     const { resume, donnees } = await composerSimulation({ exportBuf: s.fichier_export, helbBuf: s.fichier_helb || null, annee: s.annee_scolaire });
     db.prepare("UPDATE salles_simulation SET resume = ?, donnees = ?, moteur = ?, compose_le = datetime('now') WHERE id = ?")
       .run(JSON.stringify(resume), JSON.stringify(donnees), MOTEUR, id);
+    // La session de janvier suit les effectifs du jour (3.5.935).
+    if (s.fichier_examens) db.prepare('UPDATE salles_simulation SET examens = ? WHERE id = ?')
+      .run(JSON.stringify(await composerExamens(s.fichier_examens, { helbBuf: s.fichier_helb, annee: s.annee_scolaire })), id);
   } catch (e) { console.error('[simulateur des salles] recomposition :', e.message); }
   return db.prepare('SELECT * FROM salles_simulation WHERE id = ?').get(id);
 }
@@ -67,6 +70,7 @@ export async function simulationAJour(id) {
 export function donneesServies(s) {
   const d = JSON.parse(s.donnees);
   if (s.stages) { try { d.stages = JSON.parse(s.stages); } catch { /* illisible : sans stages */ } }
+  if (s.examens) { try { d.examens = JSON.parse(s.examens); } catch { /* illisible : sans la session de janvier */ } }
   return d;
 }
 
@@ -198,7 +202,7 @@ function capacites() {
 }
 const IIP = /TIM|PSYCHOMOT|OPTO|ORTHO|ATNUP/;
 
-function effectifsIIP(annee) {
+export function effectifsIIP(annee) {
   const ue = {}; essai(() => db.prepare(`SELECT ue_num, COUNT(*) n FROM etudiant_inscription WHERE annee_scolaire = ? AND COALESCE(statut,'inscrit') = 'inscrit' GROUP BY ue_num`).all(annee), [])
     .forEach(x => { ue[x.ue_num] = x.n; });
   const gr = {}, grpDe = {};
@@ -456,4 +460,13 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
     noms, slots, resume,
   };
   return { resume, donnees };
+}
+
+/** LA SESSION DE JANVIER (3.5.935) : lit l'horaire des examens et calcule les effectifs (HELB : fichier déposé ; IIP : Lucie). */
+export async function composerExamens(buf, { helbBuf, annee }) {
+  const { lireHoraireExamens, effectifsExamens } = await import('./examensJanvier.js');
+  const x = await lireHoraireExamens(buf);
+  const H = helbBuf ? await lireHelb(helbBuf).catch(() => null) : null;
+  const lignes = effectifsExamens(x.lignes, H, effectifsIIP(annee));
+  return { feuille: x.feuille, places: x.places, lignes, helb: !!H, compose_le: new Date().toISOString() };
 }

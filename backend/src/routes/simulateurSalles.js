@@ -10,7 +10,8 @@ import db from '../db/index.js';
 import { authRequired, roleRequired } from '../middleware/auth.js';
 import { migrerAttributionSalles, attributionDe, enregistrerProposition, decider, valider, rouvrir, repondre, pourLaHelb, commenterDepuisLeLien, lignesHyperplanning, classeurHyperplanning } from '../lib/attributionSalles.js';
 import { lireCalendrierStages } from '../lib/stagesCalendrier.js';
-import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, MOTEUR } from '../lib/simulateurSalles.js';
+import { classeurRempli } from '../lib/examensJanvier.js';
+import { migrerSimulateurSalles, composerSimulation, nouveauLienSalles, revoquerLienSalles, lienActifSalles, simulationDuJeton, simulationAJour, donneesServies, composerExamens, MOTEUR } from '../lib/simulateurSalles.js';
 
 try { migrerSimulateurSalles(); } catch (e) { console.error('[migration] simulateur des salles :', e.message); }
 try { migrerAttributionSalles(); } catch (e) { console.error('[migration] attribution des salles :', e.message); }
@@ -55,7 +56,7 @@ r.post('/public/:jeton/commentaire', (req, res) => {
 });
 
 r.get('/', ...gerer, (req, res) => {
-  const l = db.prepare(`SELECT id, nom, annee_scolaire, resume, cree_par, cree_le, compose_le, fichier_export IS NOT NULL AS garde, json_extract(stages, '$.nJours') AS stages_jours FROM salles_simulation ORDER BY id DESC`).all();
+  const l = db.prepare(`SELECT id, nom, annee_scolaire, resume, cree_par, cree_le, compose_le, fichier_export IS NOT NULL AS garde, json_extract(stages, '$.nJours') AS stages_jours, json_array_length(json_extract(examens, '$.lignes')) AS examens_lignes FROM salles_simulation ORDER BY id DESC`).all();
   res.json(l.map(x => ({ ...x, resume: x.resume ? JSON.parse(x.resume) : null, lien: lienActifSalles(x.id) })));
 });
 
@@ -98,6 +99,8 @@ r.put('/:id/helb', ...gerer, async (req, res) => {
     const { resume, donnees } = await composerSimulation({ exportBuf: s.fichier_export, helbBuf, annee: s.annee_scolaire });
     db.prepare(`UPDATE salles_simulation SET fichier_helb = ?, resume = ?, donnees = ?, moteur = ?, compose_le = datetime('now') WHERE id = ?`)
       .run(helbBuf, JSON.stringify(resume), JSON.stringify(donnees), MOTEUR, s.id);
+    const ex = db.prepare('SELECT fichier_examens FROM salles_simulation WHERE id = ?').get(s.id)?.fichier_examens;
+    if (ex) db.prepare('UPDATE salles_simulation SET examens = ? WHERE id = ?').run(JSON.stringify(await composerExamens(ex, { helbBuf, annee: s.annee_scolaire })), s.id);
     res.json({ ok: true, resume });
   } catch (e) { res.status(400).json({ error: `${e.quoi || 'Le fichier'} ne se lit pas : ${e.message}` }); }
 });
@@ -117,6 +120,34 @@ r.put('/:id/stages', ...gerer, async (req, res) => {
 });
 r.delete('/:id/stages', ...gerer, (req, res) => {
   res.json({ ok: true, retire: db.prepare('UPDATE salles_simulation SET fichier_stages = NULL, stages = NULL WHERE id = ?').run(Number(req.params.id)).changes });
+});
+
+/** LA SESSION DE JANVIER (3.5.935) : l'horaire des examens du campus, déposé une fois ; Lucie y met les effectifs et propose les locaux. */
+r.put('/:id/examens', ...gerer, async (req, res) => {
+  const s = db.prepare('SELECT id, annee_scolaire, fichier_helb FROM salles_simulation WHERE id = ?').get(Number(req.params.id));
+  if (!s) return res.status(404).json({ error: 'Simulation introuvable.' });
+  let buf;
+  try { buf = classeur(req.body?.examens, 'L’horaire des examens'); } catch (e) { return res.status(400).json({ error: e.message }); }
+  if (!buf) return res.status(400).json({ error: 'Choisissez l’horaire des examens (.xlsx).' });
+  try {
+    const x = await composerExamens(buf, { helbBuf: s.fichier_helb, annee: s.annee_scolaire });
+    db.prepare('UPDATE salles_simulation SET fichier_examens = ?, examens = ? WHERE id = ?').run(buf, JSON.stringify(x), s.id);
+    res.json({ ok: true, lignes: x.lignes.length, connus: x.lignes.filter(l => l.eff != null).length, helb: x.helb });
+  } catch (e) { res.status(400).json({ error: `L’horaire des examens ne se lit pas : ${e.message}` }); }
+});
+r.delete('/:id/examens', ...gerer, (req, res) => {
+  res.json({ ok: true, retire: db.prepare('UPDATE salles_simulation SET fichier_examens = NULL, examens = NULL WHERE id = ?').run(Number(req.params.id)).changes });
+});
+/** Le même classeur, rempli des effectifs et des locaux proposés à l'écran. */
+r.post('/:id/examens/fichier', ...gerer, async (req, res) => {
+  const s = db.prepare('SELECT id, fichier_examens FROM salles_simulation WHERE id = ?').get(Number(req.params.id));
+  if (!s?.fichier_examens) return res.status(404).json({ error: 'Aucun horaire des examens déposé sur cette simulation.' });
+  try {
+    const buf = await classeurRempli(s.fichier_examens, req.body?.affect || {});
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="Examens_janvier_locaux_${s.id}.xlsx"`);
+    res.send(Buffer.from(buf));
+  } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
 /* ─── L'attribution des locaux (3.5.928) ─── */
