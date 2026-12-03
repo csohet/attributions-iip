@@ -955,10 +955,12 @@ export default function MesCours({ espace = null }) {
           const titre = g => (parSec ? g.bloc : g.bloc === 'Autres' ? 'Hors bloc' : g.bloc.replace('BA', 'Bloc '));
           return <div className="flex flex-col gap-4">{blocs.map(g => (
             <section key={g.bloc} data-tuile-seule className="carte overflow-hidden">
-              <div className="entete-carte px-4 py-2 flex items-center gap-2">
-                {couleurBloc(g.niv) && <span aria-hidden="true" className="inline-block w-[3px] h-3.5 rounded-sm" style={{ background: couleurBloc(g.niv) }} />}
-                <span className="font-semibold text-iip-texte">{titre(g)}</span>
-                <span className="text-second text-slate-500">· {g.unites.reduce((t, u) => t + u.cours.length, 0)} cours</span>
+              <div className="entete-carte px-4 py-2 flex items-center !justify-start gap-2">
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  {couleurBloc(g.niv) && <span aria-hidden="true" className="inline-block w-[3px] h-3.5 rounded-sm flex-none" style={{ background: couleurBloc(g.niv) }} />}
+                  <span className="font-semibold text-iip-texte">{titre(g)}</span>
+                  <span className="text-second text-slate-500">· {g.unites.reduce((t, u) => t + u.cours.length, 0)} cours</span>
+                </span>
               </div>
               {g.unites.map(u => (
                 <div key={`${u.ue_num}|${u.section}`}>
