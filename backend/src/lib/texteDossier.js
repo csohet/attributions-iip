@@ -174,9 +174,19 @@ export function rubriquesDuDossier(texte, intitulesCours = []) {
 export function decouperProgramme(texte, intitulesCours = []) {
   const blocs = []; const pre = [];
   let cur = null;
+  /* UN COURS NOMMÉ SANS INTERTITRE (3.5.944, Charles, UE 66 : les points du cours 5 restaient au cours 4) : une ligne qui n'est
+     pas une puce et commence par le nom d'un cours de l'unité ouvre ce cours, comme un « ### ». Même règle dans les deux copies. */
+  const sansAccent = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
+  const noms = intitulesCours.filter(n => n && sansAccent(n).length >= 6);
+  const ouverts = new Set();
   for (const l of String(texte || '').split('\n')) {
     const m = /^###\s+(.*)$/.exec(l.trim());
-    if (m) { cur = { nom: m[1].trim(), lignes: [] }; blocs.push(cur); continue; }
+    if (m) { cur = { nom: m[1].trim(), lignes: [] }; blocs.push(cur); ouverts.add(sansAccent(m[1])); continue; }
+    const t = l.trim();
+    if (t && !/^[-–—•*]/.test(t) && !/^\s/.test(l)) {
+      const n = noms.find(x => sansAccent(t).startsWith(sansAccent(x)) && ![...ouverts].some(o => o.startsWith(sansAccent(x))));
+      if (n) { cur = { nom: t.replace(/[\s,;:.]+$/, ''), lignes: [] }; blocs.push(cur); ouverts.add(sansAccent(t)); continue; }
+    }
     (cur ? cur.lignes : pre).push(l);
   }
   const cours = blocs.map(b => ({ nom: b.nom, texte: b.lignes.join('\n').trim() }));
