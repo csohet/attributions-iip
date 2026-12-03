@@ -149,7 +149,10 @@ export function projeterEffectifs(section, cible) {
         /* 3.5.958 (Charles : « la 252 n'a pas de précédent : il y a autant d'inscrits en 252 qu'il y a en moyenne d'étudiants sur toutes
            les UE de BA2 ») : au-delà du premier bloc, une UE sans prérequis reçoit la MOYENNE des estimés des UE du même bloc qui en ont un
            (doubleurs compris) — ses entrants sont ce qui reste une fois ses propres doubleurs retirés. */
-        const voisins = nums.filter(v => v !== ue && (plac[v]?.bloc || '') === bloc && (prerequis.get(v) || []).length)
+        /* 3.5.966 (Charles, UE 253 : « pourquoi ne parviens-tu pas à calculer ? ») : une voisine qui DÉPEND de cette UE (253 après 252)
+           ne peut pas entrer dans sa moyenne — l'estimer d'abord bouclait, et la boucle gardait « ? » pour la 253. */
+        const depend = (v, vu = new Set()) => (prerequis.get(v) || []).some(p => p === ue || (!vu.has(p) && (vu.add(p), depend(p, vu))));
+        const voisins = nums.filter(v => v !== ue && (plac[v]?.bloc || '') === bloc && (prerequis.get(v) || []).length && !depend(v))
           .map(v => estimer(v)?.estimation).filter(n => n != null);
         moyenneBloc = voisins.length ? Math.round(voisins.reduce((t, n) => t + n, 0) / voisins.length) : null;
         entrants = moyenneBloc == null ? null : Math.max(0, moyenneBloc - doubleurs);
