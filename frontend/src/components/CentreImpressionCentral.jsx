@@ -19,6 +19,7 @@ import {
 } from '@tabler/icons-react';
 const RegistreEnvois = lazy(() => import('./RegistreEnvois.jsx'));
 const ExamensPreparer = lazy(() => import('./ExamensPreparer.jsx'));
+const ImpressionSalles = lazy(() => import('./ImpressionSalles.jsx'));
 import PreviewModal, { IconeApercu } from './PreviewModal.jsx';
 import SaisieAnnexe from './SaisieAnnexe.jsx';
 import FenetreAnnexe from './FenetreAnnexe.jsx';
@@ -792,10 +793,11 @@ const LIENS_LISTES = {
 };
 const phraseCourte = t => { const x = String(t || '').split(/(?<=[.:;])\s/)[0].replace(/[.:;]$/, ''); return x.length > 90 ? `${x.slice(0, 88)}…` : x; };
 
-function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null }) {
+function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, salles = null }) {
   const naviguer = useNavigate();
+  const gereSalles = useDroits().passe('admin', 'editeur');
   const [catalogue, setCatalogue] = useState(null);
-  const [choisi, setChoisi] = useState(null);      // id d'un rapport, 'schemas' ou 'composer'
+  const [choisi, setChoisi] = useState(salles ? 'salles' : null);      // id d'un rapport, 'schemas' ou 'composer'
   useEffect(() => {
     fetch('/api/rapports/catalogue', { headers: authHeaders() })
       .then(r => r.json()).then(j => setCatalogue((j.rapports || []).filter(r => r.domaine === domaine)))
@@ -828,12 +830,14 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null }) {
   const questions = useMemo(() => [
     ...familles.map(([t, rs]) => ({ t, rs })),
     ...(domaine === 'organisation' ? [{ t: 'Les schémas', schemas: true }] : []),
+    /* LES SALLES DU CAMPUS (3.5.942) : la session de janvier et l'utilisation des locaux, au choix ; ceux qui gèrent les salles. */
+    ...(domaine === 'organisation' && gereSalles ? [{ t: 'Les salles du campus', salles: true }] : []),
     { t: 'Une liste sur mesure', composer: true },
-  ], [familles, domaine]);
+  ], [familles, domaine, gereSalles]);
   const [question, setQuestion] = useState(null);
-  const famDuChoix = questions.find(q => (choisi === 'composer' && q.composer) || (choisi === 'schemas' && q.schemas) || q.rs?.some(r => r.id === choisi));
+  const famDuChoix = questions.find(q => (choisi === 'composer' && q.composer) || (choisi === 'schemas' && q.schemas) || (choisi === 'salles' && q.salles) || q.rs?.some(r => r.id === choisi));
   const ouverte = questions.find(q => q.t === question) || famDuChoix || questions[0];
-  const nb = q => (q.rs?.length || 0) + (LIENS_LISTES[domaine]?.[q.t]?.length || 0) || (q.schemas || q.composer ? 1 : 0);
+  const nb = q => (q.rs?.length || 0) + (LIENS_LISTES[domaine]?.[q.t]?.length || 0) || (q.schemas || q.composer || q.salles ? 1 : 0);
   return (
     /* LA MISE EN PAGE (3.5.655, Charles : « la colonne 1 à gauche, l'aperçu sur tout le reste de la largeur, la colonne 2 au-dessus ») :
        les questions à gauche ; à droite, les listes de la question, puis les réglages et l'aperçu sur toute la largeur restante. */
@@ -872,6 +876,7 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null }) {
                   <span className="min-w-0">{libelle}<span className="block text-mention text-slate-500">dans {ou}</span></span>
                 </button>))}
               {ouverte.schemas && ligne('schemas', 'Schéma de capitalisation d’une section')}
+              {ouverte.salles && ligne('salles', 'Les salles du campus', 'session de janvier (visuel, listes, par local, jours) et utilisation des locaux')}
               {ouverte.composer && ligne('composer', 'Une liste sur mesure', 'vous choisissez les colonnes : nom, matricule, courriel, section…')}
             </div>
           </div>)}
@@ -881,6 +886,7 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null }) {
             <p className="text-second text-slate-500 m-0">Choisissez d’abord une liste ci-dessus : ici viennent seulement les réglages qu’elle demande (année, section, unité, période), puis l’aperçu.</p>
           </div>
         ) : choisi === 'schemas' ? <OngletSchemas />
+          : choisi === 'salles' ? <Suspense fallback={<p className="text-second text-slate-400">Chargement…</p>}><ImpressionSalles simulationInitiale={salles?.simulation ?? null} /></Suspense>
           : choisi === 'composer' ? (
             <div className="rounded-carte p-3 space-y-2" style={ZONE}>
               <Etape n={debut + 2} titre="Pour qui, et quelles colonnes ?" />
@@ -3256,7 +3262,7 @@ export default function CentreImpressionCentral({ ongletInitial = 'etudiants',
            qu'il est, l'OUTIL où l'on choisit ses colonnes. */
         <>
           {onglet === 'personnel' ? <OngletPersonnel onClose={onClose} membreInitial={membreInitial} outilsMembre={outilsMembre} />
-            : <RapportsEnZones key={onglet} domaine={onglet} />}
+            : <RapportsEnZones key={onglet} domaine={onglet} salles={onglet === 'organisation' ? perimetre?.salles || null : null} />}
         </>
       )}
     </Fenetre>

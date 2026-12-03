@@ -12,6 +12,7 @@ import { useParams } from 'react-router-dom';
 import SimulateurSalles from '../components/SimulateurSalles.jsx';
 import { PropositionHelb, ImpactQ1 } from '../components/AttributionSalles.jsx';
 import SessionJanvier from '../components/SessionJanvier.jsx';
+import StatsSalles from '../components/StatsSalles.jsx';
 import '../components/campus.css';
 
 const C = { marine: '#23406B', orange: '#EEA83B', ciel: '#4AA8DE', vert: '#6AA843', bleu: '#3C93CE', rouge: '#D2334A', violet: '#8E3A8F' };
@@ -98,12 +99,13 @@ export default function SallesPubliques() {
               autre salle, pour l’y déplacer ou échanger les deux ; ou laissez proposer une meilleure répartition. C’est une simulation : rien n’est modifié dans Hyperplanning.</p>
           </div>
           <div className="flex gap-5" role="tablist" aria-label="Proposition, impact ou simulateur">
-            {[...(d.attribution?.lignes?.length > 0 ? [['proposition', 'La proposition de salles']] : []), ['impact', 'Ce que cela aurait changé'], ...(d.donnees?.examens ? [['janvier', 'La session de janvier']] : []), ['simuler', 'Le simulateur']].map(([v, l]) => (
+            {[...(d.attribution?.lignes?.length > 0 ? [['proposition', 'La proposition de salles']] : []), ['impact', 'Ce que cela aurait changé'], ...(d.donnees?.examens ? [['janvier', 'La session de janvier']] : []), ['stats', 'Les statistiques'], ['simuler', 'Le simulateur']].map(([v, l]) => (
               <button key={v} type="button" role="tab" aria-selected={vueVue === v} onClick={() => setVue(v)} className={vueVue === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
           </div>
           {vueVue === 'proposition' ? <PropositionHelb attribution={d.attribution} donnees={d.donnees} envoyer={envoyer} />
             : vueVue === 'impact' ? <ImpactQ1 donnees={d.donnees} />
             : vueVue === 'janvier' ? <SessionJanvier donnees={d.donnees} />
+            : vueVue === 'stats' ? <StatsSalles donnees={d.donnees} />
             : <SimulateurSalles donnees={d.donnees} />}
         </>); })()}
       </main>
