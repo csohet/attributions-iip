@@ -8,11 +8,26 @@ import { IconPlus, IconTrash, IconDeviceFloppy, IconChevronDown, IconChevronRigh
 import { authHeaders } from '../lib/api.js';
 import { demander } from '../lib/dialogue.jsx';
 import { Fenetre, Encadre } from './ui.jsx';
+import PlagesExamen from './PlagesExamen.jsx';
 
 const MODES = [['tous', 'Tous'], ['groupes', 'Par groupe'], ['alpha', 'De A à Z'], ['main', 'À la main']];
 const vide = () => ({ partie: '', date: '', heure: '', local: '', mode: 'tous', groupes: [], alpha_de: '', alpha_a: '', etudiants: [] });
 
-export default function PassagesExamen({ annee, ue, cours, session, onFermer }) {
+/* Deux façons de faire (3.5.936) : les passages posés à la main, ou les PLAGES que Lucie calcule (jours, heures, durée, pauses,
+   jurys). Un examen qui a un plan s'ouvre sur ses plages. */
+export default function PassagesExamen(props) {
+  const { annee, ue, cours, session } = props;
+  const [vue, setVue] = useState(null);
+  useEffect(() => {
+    fetch(`/api/calendrier/plages?annee=${encodeURIComponent(annee)}&ue=${ue.ue_num}&cours=${encodeURIComponent(cours.cours_code || '')}&session=${session}`, { headers: authHeaders() })
+      .then(r => r.json()).then(j => setVue(j?.plan ? 'plages' : 'passages')).catch(() => setVue('passages'));
+  }, [annee, ue.ue_num, cours, session]);
+  if (!vue) return null;
+  if (vue === 'plages') return <PlagesExamen {...props} onAutre={() => setVue('passages')} />;
+  return <PassagesALaMain {...props} onPlages={() => setVue('plages')} />;
+}
+
+function PassagesALaMain({ annee, ue, cours, session, onFermer, onPlages }) {
   const [d, setD] = useState(null);
   const [l, setL] = useState([]);
   const [erreur, setErreur] = useState(null);
@@ -61,6 +76,7 @@ export default function PassagesExamen({ annee, ue, cours, session, onFermer }) 
       large="grande" onFermer={onFermer}
       pied={<>
         {d?.passages?.length > 0 && <button type="button" className="bouton mr-auto" onClick={toutRetirer}>Revenir à une seule date</button>}
+        <button type="button" className="bouton inline-flex items-center gap-1.5" onClick={onPlages} title="Jours, heures, durée d’un passage, pauses, jurys : Lucie fixe l’heure de chacun">Calculer des plages</button>
         <button type="button" className="bouton inline-flex items-center gap-1.5" onClick={() => setL(x => [...x, vide()])}><IconPlus size={15} /> Ajouter un passage</button>
         <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" disabled={envoi || !l.length} onClick={enregistrer}><IconDeviceFloppy size={15} /> Enregistrer</button>
       </>}>

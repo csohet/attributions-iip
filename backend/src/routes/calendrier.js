@@ -3,6 +3,7 @@ import db from '../db/index.js';
 import { anneeDeTravail } from '../helpers/annee.js';
 import { authRequired, roleRequired, getUserSections } from '../middleware/auth.js';
 import { repartir, enregistrer as enregistrerPassages, choixDeGroupes, tousLesPassages } from '../lib/passages.js';
+import { lirePlan, garderPlan, calculerEpreuve, fixer as fixerPlages } from '../lib/plagesExamen.js';
 import { comparerHoraireExamens } from '../lib/comparerExamens.js';
 
 const r = express.Router();
@@ -403,6 +404,38 @@ r.put('/passages', authRequired, gardePassages, (req, res) => {
   if (x.erreur) return res.status(400).json({ error: x.erreur });
   res.json({ ok: true, ...x });
 });
+
+/* LES PLAGES D'EXAMEN (3.5.936, lib/plagesExamen.js) : les réglages (jours, heures, durée, battement, pauses, jurys, ordre), le
+   calcul à chaque changement, puis « Fixer » qui remplace les passages de l'épreuve. Mêmes droits que les passages. */
+const cleEpreuve = q => ({ ue: Number(q.ue ?? q.ue_num), session: Number(q.session) === 2 ? 2 : 1, cours: String(q.cours ?? q.cours_code ?? '') });
+const nomNet = e => ({ id: e.id, nom: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim(), matricule: e.id_ecampus || '' });
+r.get('/plages', authRequired, gardePassages, async (req, res) => { try {
+  const annee = req.query.annee || anneeDeTravail(req);
+  const { ue, session, cours } = cleEpreuve(req.query);
+  if (!ue) return res.status(400).json({ error: 'ue requise' });
+  if (horsPerimetre(req, sectionDeLUE(ue, annee))) return res.status(403).json({ error: 'unité hors de votre périmètre' });
+  let locaux = [];
+  try { locaux = db.prepare("SELECT nom, COALESCE(type, 'Autres') type, places FROM local WHERE COALESCE(actif, 1) = 1 ORDER BY type, nom").all(); } catch { locaux = []; }
+  res.json({ annee, session, ue_num: ue, cours_code: cours, plan: lirePlan(annee, session, ue, cours), locaux });
+} catch (e) { res.status(500).json({ error: e.message }); } });
+r.post('/plages/calcul', authRequired, gardePassages, async (req, res) => { try {
+  const annee = req.body?.annee || anneeDeTravail(req);
+  const { ue, session, cours } = cleEpreuve(req.body || {});
+  if (!ue) return res.status(400).json({ error: 'ue requise' });
+  if (horsPerimetre(req, sectionDeLUE(ue, annee))) return res.status(403).json({ error: 'unité hors de votre périmètre' });
+  const x = await calculerEpreuve(annee, session, ue, cours, req.body?.reglages || {});
+  if (req.body?.garder) garderPlan(annee, session, ue, cours, x.reglages, req.user?.nom || req.user?.email || null);
+  res.json({ ...x, etudiants: x.etudiants.map(nomNet) });
+} catch (e) { res.status(500).json({ error: e.message }); } });
+r.post('/plages/fixer', authRequired, gardePassages, async (req, res) => { try {
+  const annee = req.body?.annee || anneeDeTravail(req);
+  const { ue, session, cours } = cleEpreuve(req.body || {});
+  if (!ue) return res.status(400).json({ error: 'ue requise' });
+  if (horsPerimetre(req, sectionDeLUE(ue, annee))) return res.status(403).json({ error: 'unité hors de votre périmètre' });
+  const x = await fixerPlages(annee, session, ue, cours, req.body?.reglages || {}, req.user?.nom || req.user?.email || null);
+  if (x.erreur) return res.status(409).json({ error: x.erreur });
+  res.json({ ok: true, ...x });
+} catch (e) { res.status(500).json({ error: e.message }); } });
 
 /** Les corrections faites après clôture — pour qu'elles se lisent. */
 r.get('/corrections', authRequired, (req, res) => {
