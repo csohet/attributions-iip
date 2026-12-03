@@ -581,6 +581,10 @@ et de la page du lien. Deux répartitions calculées à part ne partagent pas le
 **Le remplissage des auditoires** (3.5.932, Charles : « par semaine, un carré rempli en hauteur selon l'heure » ; tranché : les PLACES occupées,
 jours × créneaux) : onglet « Les auditoires, la semaine » du simulateur (`RemplissageAuditoires`, `remplissageAuditoires` de SimulateurSalles.jsx) —
 étudiants assis (au plus la capacité) ÷ places des auditoires de 100 places et plus, avec présents et abandons ; « ! » = étudiants sans place.
+**Les abandons par bloc, et par UE en exception** (3.5.933, Charles : « plus d'abandons en BA1… en BA2 c'est rare » ; tranché : un taux par bloc,
+une UE à part l'emporte) : `lib/abandonsSalles.js` (frontend) — bloc lu dans le nom de la formation de l'export (« … bloc N », Spé./Master/SIAMU,
+sinon « sans bloc connu »), UE = numéro qui ouvre le nom du cours ; `avecAbandons(D, reglage)` rend une copie des données aux effectifs déjà
+réduits à leur semaine (le Q2 : `{ mois: 5 }`), tout le simulateur la lit. Réglage à l'écran, non enregistré (`ReglageAbandons`).
 
 ## 2. Les règles de travail qui priment
 
