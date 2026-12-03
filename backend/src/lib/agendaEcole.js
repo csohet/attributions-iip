@@ -194,6 +194,18 @@ export function peindreFermeture(annee, lundis, fermeture, libelle, par) {
   db.transaction(() => {
     for (const x of l) {
       const a = avant.get(x);
+      /* ROUVRIR REND AUSSI LES COURS (3.5.967, Charles : « j'ai posé un congé, il ne fallait pas, je ne sais pas corriger ») : une
+         fermeture totale avait passé la semaine en « vacances » dans le calendrier des cours ; la rouvrir remet ce que la semaine était
+         avant, lu dans le journal. */
+      if (!fermeture && a?.fermeture === 'totale') {
+        const j = db.prepare("SELECT avant FROM agenda_journal WHERE annee = ? AND objet = 'cours' AND cle = ? AND apres LIKE 'vacances%' AND avant IS NOT NULL ORDER BY id DESC LIMIT 1").get(annee, x);
+        const c = essai(() => db.prepare('SELECT id, date_debut, type, label FROM annee_calendrier WHERE annee_scolaire = ?').all(annee), []).find(r => lundiDe(r.date_debut) === x);
+        if (j && c && c.type === 'vacances') {
+          const [type, ...reste] = String(j.avant).split(' ');
+          db.prepare('UPDATE annee_calendrier SET type = ?, label = ? WHERE id = ?').run(type, reste.join(' ').trim() || null, c.id);
+          journal(annee, 'cours', x, `vacances ${c.label || ''}`, j.avant, par);
+        }
+      }
       if (!fermeture) { if (a) { db.prepare('DELETE FROM agenda_semaine WHERE annee = ? AND lundi = ?').run(annee, x); journal(annee, 'fermeture', x, `${a.fermeture} ${a.libelle || ''}`, null, par); } continue; }
       db.prepare(`INSERT INTO agenda_semaine (annee, lundi, fermeture, libelle, par) VALUES (?,?,?,?,?)
         ON CONFLICT(annee, lundi) DO UPDATE SET fermeture = excluded.fermeture, libelle = excluded.libelle, par = excluded.par, le = datetime('now')`)
