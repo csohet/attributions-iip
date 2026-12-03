@@ -61,6 +61,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   const [ouvertes, setOuvertes] = useState(new Set());
   const [locauxOuverts, setLocauxOuverts] = useState(false);
   const [proj, setProj] = useState(null);
+  const [projMeta, setProjMeta] = useState(null);
 
   useEffect(() => { appel('/api/ref/sections').then(l => { const t = Array.isArray(l) ? l : []; setSections(t); if (!section && t[0]) setSection(t[0].code); }).catch(() => {}); }, []); // eslint-disable-line
   const charger = () => {
@@ -72,7 +73,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
         setTypes(x.types); setEff(x.effectifs || {});
       }).catch(e => setErreur(e.message));
     appel(`/api/grille/projection?section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}`)
-      .then(x => setProj(new Map(x.ues.map(u => [u.ue_num, { ...u, annees: x.annees, actuelle: x.actuelle }])))).catch(() => setProj(null));
+      .then(x => { setProj(new Map(x.ues.map(u => [u.ue_num, { ...u, annees: x.annees, actuelle: x.actuelle }]))); setProjMeta(x); }).catch(() => { setProj(null); setProjMeta(null); });
   };
   useEffect(() => { try { localStorage.setItem('lucie.simu.section', section); } catch { /* rien */ } setD(null); setBloc(''); charger(); }, [section, annee]); // eslint-disable-line
   useEffect(() => { try { localStorage.setItem('lucie.conception.chiffres', chiffres ? 'oui' : 'non'); } catch { /* rien */ } }, [chiffres]);
@@ -296,7 +297,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
             {blocs.map(b => (
               <label key={b} className="flex items-center gap-2">
                 <span className="font-semibold w-10">{b}</span>
-                <input className="controle !h-8 w-16 text-right" type="number" min="0" value={eff[b] ?? ''} placeholder="0"
+                <input className="controle !h-8 w-16 text-right" type="number" min="0" value={eff[b] ?? ''} placeholder={b === projMeta?.bloc_entree && projMeta?.nouveaux?.propose != null ? String(projMeta.nouveaux.propose) : '0'}
                   onChange={e => setEff(x => ({ ...x, [b]: e.target.value === '' ? undefined : Number(e.target.value) }))} onBlur={e => poserEffectif(b, e.target.value)} />
                 <span className="text-second text-slate-500">étudiants</span>
               </label>))}
@@ -310,19 +311,54 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
           {calcul.locaux.size > 0 && (
             <p className="text-second text-slate-600">Locaux occupés : {[...calcul.locaux.entries()].sort((a, b) => b[1].periodes - a[1].periodes)
               .map(([k, l]) => `${nomType(k)} — ${l.groupes} groupe(s), ${nf(l.periodes)} p.`).join(' · ')}</p>)}
-          <div className="divide-y" style={{ borderColor: 'var(--c-filet)' }}>
-            {ues.map(u => {
-              const p = proj?.get(u.ue_num); const pc = v => (v == null ? '—' : `${Math.round(v * 100)} %`);
-              return (
-                <div key={u.ue_num} className="py-1.5 flex items-center gap-3 flex-wrap">
-                  <b className="min-w-0 truncate">UE {u.ue_num} {u.nom}</b><span className="text-slate-500">{u.bloc}</span>
-                  <span className="text-second text-slate-500 ml-auto">étudiants
-                    <input className="controle !h-7 w-16 text-right ml-1" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? '')}
-                      title="Vide : l’effectif du bloc" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
-                      onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></span>
-                  {p && <span className="pastille-etat" data-etat={p.estimation == null ? 'neutre' : 'disponible'}>estimé {p.estimation ?? '?'} · réussite {pc(p.taux)}</span>}
-                </div>);
-            })}
+          {projMeta?.nouveaux?.propose != null && projMeta.bloc_entree && (
+            <p className="text-second text-slate-600 m-0">Nouveaux en {projMeta.bloc_entree} : {projMeta.nouveaux.propose} proposés — moyenne des primo-inscrits de la section
+              ({projMeta.nouveaux.par_annee.map(x => `${x.annee} : ${x.n}`).join(' · ')}){eff[projMeta.bloc_entree] != null ? ` ; l’effectif saisi (${eff[projMeta.bloc_entree]}) l’emporte` : ' ; sans effectif saisi, c’est ce chiffre qui entre'}.</p>)}
+          {/* LES ÉTAPES PAR UE (3.5.945, Charles, 3 décembre 2026 : « statistiques de réussite par UE, moyenne, nombre moyen cette année
+              d'étudiants, nombre projeté d'échecs à combiner avec les réussites de l'année inférieure pour estimer la taille des groupes »).
+              Chaque colonne est une étape du calcul (lib/projectionEffectifs.js) ; le détail de l'estimation s'ouvre au survol. */}
+          <div className="overflow-auto">
+            <Tableau dense className="!border-0 !rounded-none">
+              <TableauEntete>
+                <Th>UE</Th><Th>Bloc</Th>
+                <Th align="droite" title="Note moyenne d'unité des décidés, trois dernières années">Moyenne</Th>
+                <Th align="droite" title="Réussis ÷ décidés : l'année en cours si elle est entièrement délibérée, sinon les trois dernières années">Réussite</Th>
+                <Th align="droite">Inscrits {projMeta?.actuelle || ''}</Th>
+                <Th align="droite" title="Échecs réels de l'année si elle est délibérée, sinon inscrits × taux d'échec">Échecs projetés</Th>
+                <Th align="droite" title="Échecs × part de ceux qui se réinscrivent (mesurée sur trois ans)">Doubleurs</Th>
+                <Th align="droite" title="Réussites de l'UE prérequise (l'année inférieure), ou les nouveaux du bloc">Entrants</Th>
+                <Th align="droite">Estimé {annee}</Th>
+                <Th align="droite">Effectif retenu</Th>
+                <Th align="droite" title="Le plus grand nombre de groupes parmi les activités de l'UE">Groupes</Th>
+              </TableauEntete>
+              <tbody>
+                {ues.map(u => {
+                  const p = proj?.get(u.ue_num); const pc = v => (v == null ? '—' : `${Math.round(v * 100)} %`);
+                  const n = nDe(u);
+                  const g = Math.max(0, ...u.cours.flatMap(c => c.activites.map(a => groupesPour(n, capDe.get(a.type_local_id), a.max_groupe, c.plafond))));
+                  const ca = p?.cette_annee;
+                  return (
+                    <Tr key={u.ue_num}>
+                      <Td><span className="whitespace-nowrap"><b>{u.ue_num}</b> <span className="text-slate-600">{u.nom}</span></span></Td>
+                      <Td>{u.bloc}</Td>
+                      <Td align="droite">{p?.moyenne ?? '—'}</Td>
+                      <Td align="droite"><span title={p?.source_taux === 'annee' ? `${projMeta?.actuelle} : ${ca.reussis} réussis sur ${ca.decides} (sur trois ans : ${pc(p.taux_3ans)})` : 'moyenne des trois dernières années'}>
+                        {pc(p?.taux)}{p?.source_taux === 'annee' ? ' *' : ''}</span></Td>
+                      <Td align="droite">{p?.inscrits_actuels ?? '—'}{ca?.ajournes ? <span className="text-mention text-slate-500" title="ajournés qui attendent la seconde session"> · {ca.ajournes} aj.</span> : null}</Td>
+                      <Td align="droite">{p?.echecs_projetes ?? '—'}</Td>
+                      <Td align="droite">{p?.doubleurs ?? '—'}</Td>
+                      <Td align="droite">{p?.entrants ?? '—'}</Td>
+                      <Td align="droite"><span title={(p?.detail || []).join('\n')} className="font-semibold">{p?.estimation ?? '?'}</span></Td>
+                      <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(eff[u.bloc] ?? '')}
+                        title="Vide : l’effectif du bloc" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
+                        onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></Td>
+                      <Td align="droite">{n ? g : '—'}</Td>
+                    </Tr>);
+                })}
+              </tbody>
+            </Tableau>
+            <p className="text-mention text-slate-500 mt-2 mb-0">* l’année {projMeta?.actuelle} est entièrement délibérée pour cette UE : son résultat réel remplace la moyenne des trois ans, et ses échecs réels donnent les doubleurs.
+              Estimé = entrants + doubleurs (le calcul s’affiche au survol). « Reprendre les estimations » pose l’estimé comme effectif retenu.</p>
           </div>
         </div>
       </section>)}
