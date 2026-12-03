@@ -313,12 +313,22 @@ export function poserSemaineType(uid, annee, jours, { ecrire = false, appliquer 
   const motifDerog = String(derogation || '').trim();
   if (derogation != null && !motifDerog) throw err('Une dérogation se motive.');
   const controlesBruts = controles;
-  if (motifDerog) controles.length = 0;
-  // Les semaines qui la recevront : à venir, de travail, hors mois approuvés, et encore égales à l'ancien modèle.
-  const ancien = JSON.stringify(t.jours);
+  /* UNE DÉROGATION DÉJÀ ACCORDÉE VAUT (3.5.963, Charles : « je ne comprends pas, j'ai déjà validé cet horaire ») : la fenêtre
+     refusait à chaque ouverture la semaine qu'un accord signé couvre déjà ; un horaire identique au dernier accord passe, sans
+     nouvel accord. */
+  migrerDerogation();
+  const dernier = db.prepare("SELECT id, jours_json, motif, accorde_par, accorde_le FROM tt_derogation WHERE utilisateur_id = ? AND objet = 'semaine_type' ORDER BY id DESC LIMIT 1").get(uid);
+  const accorde = dernier && dernier.jours_json === JSON.stringify(propres) ? { id: dernier.id, motif: dernier.motif, par: dernier.accorde_par, le: dernier.accorde_le } : null;
+  if (motifDerog || accorde) controles.length = 0;
+  /* Les semaines qui la recevront : à venir, de travail, hors mois approuvés — et pas celles qu'une modulation, une compensation ou
+     une retouche à la main a faites (3.5.963, Charles : « tu ne mets pas à jour dans les prestations » : on n'appliquait qu'aux semaines
+     égales à l'ancien modèle ; celles du générateur, écrites autrement, ne la recevaient jamais). */
+  const ancien = JSON.stringify(t.jours), nouveau = JSON.stringify(propres);
   const lundiAuj = lundiDe(aujourdhui());
+  const retouchee = s => /modulation|compensation|écart|retouche|semaine du/i.test(String(s.genere_par || ''));
   const cibles = anneeDe(uid, annee).filter(s => s.statut === 'travail' && s.lundi >= lundiAuj
-    && !verrouille(uid, s.lundi) && !verrouille(uid, plusJours(s.lundi, 6)) && JSON.stringify(s.jours) === ancien);
+    && !verrouille(uid, s.lundi) && !verrouille(uid, plusJours(s.lundi, 6)) && JSON.stringify(s.jours) !== nouveau
+    && (JSON.stringify(s.jours) === ancien || !retouchee(s)));
   const sem = anneeDe(uid, annee);
   const nCibles = appliquer ? cibles.length : 0;
   const du = Math.round(REGLES.hebdo * (Number(t.fraction) || 1)) * (52 - REGLES.congesAnnuels);
@@ -332,15 +342,15 @@ export function poserSemaineType(uid, annee, jours, { ecrire = false, appliquer 
       restes = plan.erreurs || [];
     } catch (e) { restes = [e.message]; }
   }
-  const bilan = { jours: propres, total, cible: t.cible, controles, derogeable, depassements: lev.depassements, controles_bruts: controlesBruts, a_appliquer: nCibles,
-    gardees: sem.filter(s => s.statut === 'travail' && s.lundi >= lundiAuj).length - cibles.length,
+  const bilan = { jours: propres, total, cible: t.cible, controles, derogeable: derogeable && !accorde, accorde, depassements: lev.depassements, controles_bruts: controlesBruts, a_appliquer: nCibles,
+    gardees: sem.filter(s => s.statut === 'travail' && s.lundi >= lundiAuj && JSON.stringify(s.jours) !== nouveau).length - cibles.length,
     ecart_semaine: total - t.cible, du, apres_annee: apresAnnee, au_solde: apresAnnee - du, compensees, restes };
   if (!ecrire) return { simulation: true, ...bilan };
   if (controles.length) throw Object.assign(err('La semaine type ne tient pas : rien n’est enregistré.'), { bilan });
   const up = db.prepare("UPDATE tt_semaine SET jours_json = ?, genere_par = ?, genere_le = datetime('now') WHERE utilisateur_id = ? AND lundi = ?");
   let derogationId = null;
   db.transaction(() => {
-    if (motifDerog && lev.depassements.length) {
+    if (motifDerog && lev.depassements.length && !accorde) {
       migrerDerogation();
       derogationId = db.prepare(`INSERT INTO tt_derogation (utilisateur_id, annee_scolaire, objet, jours_json, total, cible, motif, depassements, accorde_par, accorde_par_id)
         VALUES (?,?,?,?,?,?,?,?,?,?)`).run(uid, annee, 'semaine_type', JSON.stringify(propres), total, t.cible, motifDerog.slice(0, 1000),

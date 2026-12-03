@@ -457,7 +457,7 @@ export function modifierSemaine(uid, annee, lundi, jours, par) {
   const c = controleSemaine(jours, { formule: p.formule, fraction: p.fraction, modele: modeleSemaine(p.formule, p.fraction), rtVariable: R.rt_variable });
   if (c.length) throw Object.assign(new Error(c.join(' ')), { status: 409 });
   db.prepare("UPDATE tt_semaine SET jours_json = ?, genere_par = ?, genere_le = datetime('now') WHERE utilisateur_id = ? AND lundi = ?")
-    .run(JSON.stringify(jours), par, uid, lundi);
+    .run(JSON.stringify(jours), `${par} (retouche)`, uid, lundi);   // 3.5.963 : une retouche ne reçoit plus la semaine type
   const total = anneeDe(uid, annee).reduce((s, r) => s + r.minutes, 0);
   const cible = Math.round(REGLES.hebdo * p.fraction) * (52 - REGLES.congesAnnuels);
   return { total, cible, ecart: total - cible };
