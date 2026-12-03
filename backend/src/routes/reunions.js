@@ -20,6 +20,8 @@ import { authRequired, roleRequired, getUserSections } from '../middleware/auth.
 import { envelopperDocument } from '../lib/document.js';
 import { envoyerEmail, mailerConfigure } from '../services/mailer.js';
 import { rendrePdf } from '../services/pdf.js';
+import { joursFeries } from './horaire.js';
+import { mettreEnFile } from '../lib/rappels.js';
 
 const r = Router();
 
@@ -501,6 +503,177 @@ r.post('/taches/vues', authRequired, (req, res) => {
     console.error('[taches/vues]', e.message);
     res.json({ ok: true, marquees: 0 });
   }
+});
+
+/* ───────────────────────────────────────────────────────────────────────────
+   LES TÂCHES RÉPÉTÉES (3.5.977, Charles, 3 décembre 2026 : « mettre depuis Lucie des rappels automatiques à des moments réguliers —
+   par exemple vérifier l'horaire ; le membre du personnel DOIT cocher pour dire que c'est fait » ; tranché : une occurrence à la fois,
+   chaque semaine / toutes les deux semaines / chaque mois / chaque jour ouvrable ; rappel le jour même, puis copie le lendemain à qui
+   l'a confiée ; tableau de bord, récapitulatif du matin, courriel à l'échéance, espace enseignant).
+   Une SÉRIE (`tache_serie`) porte le modèle ; chaque occurrence est une TÂCHE ordinaire (`tache.serie_id`), avec son équipage, que la
+   personne coche comme toute tâche — le tableau de bord, le récapitulatif et l'espace enseignant la montrent déjà. Lucie fait naître
+   la prochaine quelques jours avant son échéance (`avance`), jamais deux fois la même date ; un jour férié, un jour fermé ou une semaine
+   où l'école est fermée est sauté.
+   ─────────────────────────────────────────────────────────────────────────── */
+export const RYTHMES = { semaine: 'Chaque semaine', quinzaine: 'Toutes les deux semaines', mois_jour: 'Chaque mois, à date',
+  mois_rang: 'Chaque mois, le n-ième jour de la semaine', ouvrable: 'Chaque jour ouvrable' };
+export function migrerTachesRepetees() {
+  db.exec(`CREATE TABLE IF NOT EXISTS tache_serie (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, titre TEXT NOT NULL, detail TEXT, priorite INTEGER NOT NULL DEFAULT 1,
+    responsables TEXT NOT NULL, informes TEXT, rythme TEXT NOT NULL, jour_semaine INTEGER, jour_mois INTEGER, rang INTEGER,
+    debut TEXT NOT NULL, fin TEXT, avance INTEGER NOT NULL DEFAULT 3, actif INTEGER NOT NULL DEFAULT 1,
+    cree_par TEXT, cree_par_id INTEGER, cree_le TEXT DEFAULT (datetime('now')), arretee_le TEXT, arretee_par TEXT)`);
+  const cols = db.prepare('PRAGMA table_info(tache)').all().map(c => c.name);
+  if (!cols.includes('serie_id')) db.exec('ALTER TABLE tache ADD COLUMN serie_id INTEGER');
+  if (!cols.includes('rappel_jour_le')) db.exec('ALTER TABLE tache ADD COLUMN rappel_jour_le TEXT');
+  if (!cols.includes('rappel_copie_le')) db.exec('ALTER TABLE tache ADD COLUMN rappel_copie_le TEXT');
+}
+try { migrerTachesRepetees(); } catch (e) { console.error('[tâches répétées] migration :', e.message); }
+
+const isoJ = d => d.toISOString().slice(0, 10);
+const jourDe = iso => new Date(`${iso}T12:00:00Z`);
+const plusJ = (iso, n) => { const d = jourDe(iso); d.setUTCDate(d.getUTCDate() + n); return isoJ(d); };
+const dow = iso => { const j = jourDe(iso).getUTCDay(); return j === 0 ? 7 : j; };
+function jourFerme(iso) {
+  try { if (joursFeries(Number(iso.slice(0, 4))).get(iso)) return true; } catch { /* */ }
+  try {
+    const lundi = plusJ(iso, 1 - dow(iso));
+    if (db.prepare("SELECT 1 FROM agenda_semaine WHERE lundi = ? AND fermeture = 'totale' LIMIT 1").get(lundi)) return true;
+  } catch { /* agenda absent */ }
+  return false;
+}
+/** La date d'une occurrence est-elle de la série (sans tenir compte des fermetures) ? */
+function estDeLaSerie(s, iso) {
+  if (iso < s.debut || (s.fin && iso > s.fin)) return false;
+  const j = dow(iso);
+  if (s.rythme === 'ouvrable') return j <= 5;
+  if (s.rythme === 'semaine') return j === Number(s.jour_semaine);
+  if (s.rythme === 'quinzaine') {
+    if (j !== Number(s.jour_semaine)) return false;
+    const premier = (() => { let d = s.debut; while (dow(d) !== Number(s.jour_semaine)) d = plusJ(d, 1); return d; })();
+    return Math.round((jourDe(iso) - jourDe(premier)) / 864e5) % 14 === 0;
+  }
+  if (s.rythme === 'mois_jour') {
+    const dern = new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).getUTCDate();
+    return Number(iso.slice(8)) === Math.min(Number(s.jour_mois) || 1, dern);
+  }
+  if (s.rythme === 'mois_rang') {
+    if (j !== Number(s.jour_semaine)) return false;
+    const n = Math.ceil(Number(iso.slice(8)) / 7), r = Number(s.rang);
+    if (r === -1) return plusJ(iso, 7).slice(5, 7) !== iso.slice(5, 7);
+    return n === r;
+  }
+  return false;
+}
+/** La prochaine date de la série à partir de `depuis` (incluse), fermetures sautées ; null au-delà de la fin ou d'un an. */
+export function prochaineDate(s, depuis) {
+  let d = depuis < s.debut ? s.debut : depuis;
+  for (let k = 0; k < 400; k++, d = plusJ(d, 1)) {
+    if (s.fin && d > s.fin) return null;
+    if (estDeLaSerie(s, d) && !jourFerme(d)) return d;
+  }
+  return null;
+}
+const anneeDe = iso => { const y = Number(iso.slice(0, 4)), m = Number(iso.slice(5, 7)); return m >= 9 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
+const aujourdhuiBxl = () => new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Brussels' }).slice(0, 10);
+
+/** Les comptes qui répondent d'une tâche (personnes, fiches reliées, rôles). */
+function comptesDeLaTache(tacheId) {
+  const ids = new Set();
+  for (const l of db.prepare('SELECT user_id, professeur_id, role FROM tache_personne WHERE tache_id = ?').all(tacheId)) {
+    if (l.user_id) ids.add(l.user_id);
+    else if (l.professeur_id) for (const u of db.prepare('SELECT id FROM utilisateur WHERE professeur_id = ? AND COALESCE(actif, 1) = 1').all(l.professeur_id)) ids.add(u.id);
+    else if (l.role) for (const u of db.prepare('SELECT id FROM utilisateur WHERE role = ? AND COALESCE(actif, 1) = 1').all(l.role)) ids.add(u.id);
+  }
+  return [...ids];
+}
+
+/** Faire naître les occurrences dues, puis poser les rappels du jour et les copies du lendemain. Toutes les heures. */
+export function genererTachesRepetees({ jour = aujourdhuiBxl() } = {}) {
+  migrerTachesRepetees();
+  const bilan = { creees: 0, rappels: 0, copies: 0 };
+  for (const s of db.prepare('SELECT * FROM tache_serie WHERE actif = 1').all()) {
+    // La prochaine occurrence à faire naître : la première date à partir d'aujourd'hui qui n'existe pas encore.
+    const derniere = db.prepare('SELECT MAX(echeance) m FROM tache WHERE serie_id = ?').get(s.id).m;
+    const d = prochaineDate(s, derniere && derniere >= jour ? plusJ(derniere, 1) : jour);
+    if (!d) { if (s.fin && jour > s.fin) db.prepare("UPDATE tache_serie SET actif = 0, arretee_le = datetime('now'), arretee_par = 'Lucie (fin de la série)' WHERE id = ?").run(s.id); continue; }
+    if (plusJ(d, -Number(s.avance || 0)) > jour) continue;
+    if (db.prepare('SELECT 1 FROM tache WHERE serie_id = ? AND echeance = ?').get(s.id, d)) continue;
+    const id = db.prepare(`INSERT INTO tache (annee_scolaire, titre, detail, echeance, statut, priorite, serie_id, cree_par, maj_le)
+      VALUES (?,?,?,?, 'a_faire', ?,?,?, datetime('now'))`).run(anneeDe(d), s.titre, s.detail, d, s.priorite, s.id, s.cree_par).lastInsertRowid;
+    let resp = [], inf = []; try { resp = JSON.parse(s.responsables || '[]'); inf = JSON.parse(s.informes || '[]'); } catch { /* */ }
+    ecrireResponsables(id, resp);
+    if (inf.length) ecrireInformes(id, inf);
+    bilan.creees++;
+  }
+  // Le jour même : un rappel à chacun (courriel aussitôt). Le lendemain, toujours pas cochée : copie à qui l'a confiée.
+  for (const t of db.prepare(`SELECT t.*, s.cree_par_id, s.titre AS serie_titre FROM tache t JOIN tache_serie s ON s.id = t.serie_id
+      WHERE t.statut NOT IN ('fait', 'abandonnee') AND t.echeance <= ?`).all(jour)) {
+    if (!t.rappel_jour_le) {
+      for (const uid of comptesDeLaTache(t.id)) if (mettreEnFile({ utilisateurId: uid, cle: 'taches_repetees', urgent: true, lien: '/',
+        titre: `À faire aujourd’hui : ${t.titre}`, detail: 'Tâche répétée : cochez-la dans Lucie quand c’est fait.' })) bilan.rappels++;
+      db.prepare("UPDATE tache SET rappel_jour_le = datetime('now') WHERE id = ?").run(t.id);
+    }
+    if (!t.rappel_copie_le && t.echeance < jour && t.cree_par_id) {
+      const qui = comptesDeLaTache(t.id).map(id => db.prepare('SELECT nom_complet FROM utilisateur WHERE id = ?').get(id)?.nom_complet).filter(Boolean).join(', ');
+      mettreEnFile({ utilisateurId: t.cree_par_id, cle: 'taches_repetees', lien: '/', titre: `Pas cochée : ${t.titre} (${t.echeance.split('-').reverse().join('/')})`,
+        detail: `${qui || 'La personne'} n’a pas encore coché cette tâche répétée.` });
+      try {
+        db.prepare(`INSERT INTO lucie_notification (type, titre, corps, lien, cible_user_id, cree_par) VALUES ('tache_repetee', ?, ?, '/', ?, 'Lucie')`)
+          .run(`Pas cochée : ${t.titre}`, `${qui || 'La personne'} n’a pas encore coché la tâche du ${t.echeance.split('-').reverse().join('/')}.`, t.cree_par_id);
+      } catch { /* */ }
+      db.prepare("UPDATE tache SET rappel_copie_le = datetime('now') WHERE id = ?").run(t.id);
+      bilan.copies++;
+    }
+  }
+  return bilan;
+}
+
+const GERE_SERIES = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination'];
+function lireSerie(s) {
+  let resp = [], inf = []; try { resp = JSON.parse(s.responsables || '[]'); inf = JSON.parse(s.informes || '[]'); } catch { /* */ }
+  const nom = cle => { const c = depuisCle(cle);
+    return c.user_id ? db.prepare('SELECT nom_complet n FROM utilisateur WHERE id = ?').get(c.user_id)?.n
+      : c.professeur_id ? (x => x && `${String(x.nom).toUpperCase()} ${x.prenom || ''}`.trim())(db.prepare('SELECT nom, prenom FROM professeur WHERE id = ?').get(c.professeur_id))
+      : c.role; };
+  const occ = db.prepare(`SELECT id, echeance, statut, fait_le, fait_par FROM tache WHERE serie_id = ? ORDER BY echeance DESC LIMIT 6`).all(s.id);
+  return { ...s, responsables: resp, noms: resp.map(nom).filter(Boolean), informes: inf, libelle_rythme: RYTHMES[s.rythme] || s.rythme,
+    prochaine: s.actif ? prochaineDate(s, (x => (x && x >= aujourdhuiBxl() ? plusJ(x, 1) : aujourdhuiBxl()))(occ[0]?.echeance)) : null,
+    occurrences: occ, en_retard: occ.filter(o => o.statut !== 'fait' && o.statut !== 'abandonnee' && o.echeance < aujourdhuiBxl()).length };
+}
+r.get('/taches/series', authRequired, (req, res) => {
+  migrerTachesRepetees();
+  const voitTout = ['admin', 'directeur', 'directeur_adjoint'].includes(req.user.role);
+  const l = db.prepare(`SELECT * FROM tache_serie ${voitTout ? '' : 'WHERE cree_par_id = ?'} ORDER BY actif DESC, titre`).all(...(voitTout ? [] : [req.user.id]));
+  res.json({ rythmes: RYTHMES, series: l.map(lireSerie) });
+});
+r.post('/taches/series', authRequired, (req, res) => {
+  if (!GERE_SERIES.includes(req.user.role)) return res.status(403).json({ error: 'Confier une tâche répétée est réservé à la direction, au secrétariat et à la coordination.' });
+  migrerTachesRepetees();
+  const b = req.body || {};
+  if (!String(b.titre || '').trim()) return res.status(400).json({ error: 'Une tâche sans intitulé ne se suit pas.' });
+  if (!Array.isArray(b.responsables) || !b.responsables.length) return res.status(400).json({ error: 'Il faut au moins une personne qui en répond.' });
+  if (!RYTHMES[b.rythme]) return res.status(400).json({ error: 'Rythme inconnu.' });
+  const debut = /^\d{4}-\d{2}-\d{2}$/.test(b.debut || '') ? b.debut : aujourdhuiBxl();
+  const fin = /^\d{4}-\d{2}-\d{2}$/.test(b.fin || '') ? b.fin : null;
+  if (fin && fin < debut) return res.status(400).json({ error: 'La fin tombe avant le début.' });
+  const js = Number(b.jour_semaine) || dow(debut), jm = Number(b.jour_mois) || Number(debut.slice(8)), rang = Number(b.rang) || 1;
+  if (['semaine', 'quinzaine', 'mois_rang'].includes(b.rythme) && !(js >= 1 && js <= 7)) return res.status(400).json({ error: 'Jour de la semaine inconnu.' });
+  const avance = Number.isInteger(Number(b.avance)) && Number(b.avance) >= 0 ? Math.min(30, Number(b.avance)) : (b.rythme === 'ouvrable' ? 0 : b.rythme.startsWith('mois') ? 7 : 3);
+  const s = { rythme: b.rythme, jour_semaine: js, jour_mois: jm, rang, debut, fin };
+  if (!prochaineDate(s, debut)) return res.status(400).json({ error: 'Cette répétition ne donne aucune date (fin trop proche, ou que des jours fermés).' });
+  const id = db.prepare(`INSERT INTO tache_serie (titre, detail, priorite, responsables, informes, rythme, jour_semaine, jour_mois, rang, debut, fin, avance, cree_par, cree_par_id)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(String(b.titre).trim(), b.detail || null, Number.isInteger(b.priorite) ? b.priorite : 1,
+    JSON.stringify(b.responsables), JSON.stringify(Array.isArray(b.informes) ? b.informes : []), b.rythme, js, jm, rang, debut, fin, avance, qui(req), req.user.id).lastInsertRowid;
+  const bilan = genererTachesRepetees();
+  res.json({ ok: true, serie: lireSerie(db.prepare('SELECT * FROM tache_serie WHERE id = ?').get(id)), creees: bilan.creees });
+});
+r.post('/taches/series/:id/arreter', authRequired, (req, res) => {
+  const s = db.prepare('SELECT * FROM tache_serie WHERE id = ?').get(req.params.id);
+  if (!s) return res.status(404).json({ error: 'Série inconnue.' });
+  if (s.cree_par_id !== req.user.id && !['admin', 'directeur', 'directeur_adjoint'].includes(req.user.role)) return res.status(403).json({ error: 'Seuls la personne qui l’a confiée et la direction l’arrêtent.' });
+  db.prepare("UPDATE tache_serie SET actif = 0, arretee_le = datetime('now'), arretee_par = ? WHERE id = ?").run(qui(req), s.id);
+  res.json({ ok: true });
 });
 
 r.post('/taches', authRequired, (req, res) => {

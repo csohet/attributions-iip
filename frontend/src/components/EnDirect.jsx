@@ -133,8 +133,8 @@ export default function EnDirect({ journee = [], permanences = [], date = null, 
   return (
     <div className="space-y-3" onClick={() => setBulle(null)}>
       <div className="flex flex-nowrap items-center gap-3 overflow-x-auto">
-        {!autreJour && <span className="inline-flex items-center gap-1.5 rounded-[4px] px-2 py-0.5 text-mention font-bold text-white flex-none" style={{ background: 'var(--c-refuse)' }}>
-          <span className="inline-block w-1.5 h-1.5 rounded-full bg-white animate-pulse" />EN DIRECT · {hh(now)}</span>}
+        {!autreJour && <span className="inline-flex items-center gap-1.5 text-mention font-bold flex-none tracking-wide" style={{ color: 'var(--c-refuse)' }}>
+          <span className="inline-block w-2 h-2 rounded-full animate-pulse" style={{ background: 'var(--c-refuse)' }} />EN DIRECT <span className="tabular-nums font-semibold">{hh(now)}</span></span>}
         {!autreJour && <div className="segments flex-none">{[['direct', '−2 h / +2 h'], ['journee', 'Toute la journée']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => changerFenetre(k)} className={fenetre === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>}
         <span className="text-second text-slate-500 flex-none">Les cours par</span>

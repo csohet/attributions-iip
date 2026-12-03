@@ -22,6 +22,10 @@ import { Fenetre } from './ui.jsx';
  * donc sur une liste, et « aucune section » est un cas normal — le secrétariat
  * et la direction n'en ont pas.
  */
+const RYTHMES = { semaine: 'Chaque semaine', quinzaine: 'Toutes les deux semaines', mois_jour: 'Chaque mois, à date',
+  mois_rang: 'Chaque mois, un jour de la semaine', ouvrable: 'Chaque jour ouvrable' };
+const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
 export default function ConfierTache({ onClose, onCree, initial = {} }) {
   const annee = getAnnee();
   const [personnes, setPersonnes] = useState(null);
@@ -34,6 +38,11 @@ export default function ConfierTache({ onClose, onCree, initial = {} }) {
   const [form, setForm] = useState({
     titre: initial.titre || '', detail: initial.detail || '', echeance: initial.echeance || '', priorite: initial.priorite ?? 1,
   });
+  /* LA RÉPÉTITION (3.5.977, Charles : « des rappels automatiques à des moments réguliers — vérifier l'horaire ; le membre du
+     personnel DOIT cocher que c'est fait »). Lucie fait naître une occurrence à la fois, quelques jours avant son échéance. */
+  const aujourdhui = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Brussels' }).slice(0, 10);
+  const [rep, setRep] = useState({ rythme: '', jour_semaine: 5, jour_mois: 1, rang: 1, debut: aujourdhui, fin: '' });
+  const setRepK = (k, v) => setRep(x => ({ ...x, [k]: v }));
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState(null);
 
@@ -79,9 +88,12 @@ export default function ConfierTache({ onClose, onCree, initial = {} }) {
     if (!form.titre.trim() || !choisies.size) return;
     setEnCours(true); setErreur(null);
     try {
-      const rep = await fetch('/api/reunions/taches', {
+      const repete = !!rep.rythme;
+      const reponse = await fetch(repete ? '/api/reunions/taches/series' : '/api/reunions/taches', {
         method: 'POST', headers: authHeaders(),
         body: JSON.stringify({
+          ...(repete ? { rythme: rep.rythme, jour_semaine: Number(rep.jour_semaine), jour_mois: Number(rep.jour_mois), rang: Number(rep.rang),
+            debut: rep.debut || aujourdhui, fin: rep.fin || null } : {}),
           titre: form.titre.trim(),
           detail: form.detail.trim() || null,
           echeance: form.echeance || null,
@@ -95,8 +107,8 @@ export default function ConfierTache({ onClose, onCree, initial = {} }) {
           reunion_id: null,
         }),
       });
-      const j = await rep.json();
-      if (!rep.ok) throw new Error(j.error || 'Erreur');
+      const j = await reponse.json();
+      if (!reponse.ok) throw new Error(j.error || 'Erreur');
       onCree?.(j);
       onClose?.();
     } catch (e) { setErreur(e.message); }
@@ -116,7 +128,7 @@ export default function ConfierTache({ onClose, onCree, initial = {} }) {
       pied={<>
         <button onClick={confier} disabled={!pret || enCours}
           className="bouton bouton-fort disabled:opacity-40">
-          {choisies.size > 1 ? `Confier à ${choisies.size} personnes` : 'Confier'}
+          {rep.rythme ? 'Confier et répéter' : choisies.size > 1 ? `Confier à ${choisies.size} personnes` : 'Confier'}
         </button>
         {!pret && (
           <span className="text-second text-amber-800">
@@ -210,12 +222,19 @@ export default function ConfierTache({ onClose, onCree, initial = {} }) {
           </label>
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="block text-xs">
+            {!rep.rythme && <label className="block text-xs">
               <span className="intertitre block mb-1">
                 Pour quand <span className="font-normal normal-case">(facultatif)</span>
               </span>
               <input type="date" value={form.echeance} className="controle w-full"
                 onChange={e => set('echeance', e.target.value)} />
+            </label>}
+            <label className="block text-xs">
+              <span className="intertitre block mb-1">Répéter</span>
+              <select value={rep.rythme} className="controle w-full" onChange={e => setRepK('rythme', e.target.value)}>
+                <option value="">Une seule fois</option>
+                {Object.entries(RYTHMES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
             </label>
             <label className="block text-xs">
               <span className="intertitre block mb-1">
@@ -229,6 +248,28 @@ export default function ConfierTache({ onClose, onCree, initial = {} }) {
               </select>
             </label>
           </div>
+
+          {rep.rythme && (
+            <div className="grid grid-cols-2 gap-3">
+              {['semaine', 'quinzaine', 'mois_rang'].includes(rep.rythme) && (
+                <label className="block text-xs"><span className="intertitre block mb-1">Le</span>
+                  <div className="flex gap-2">
+                    {rep.rythme === 'mois_rang' && <select value={rep.rang} className="controle" onChange={e => setRepK('rang', e.target.value)}>
+                      {[[1, 'premier'], [2, 'deuxième'], [3, 'troisième'], [4, 'quatrième'], [-1, 'dernier']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+                    <select value={rep.jour_semaine} className="controle flex-1" onChange={e => setRepK('jour_semaine', e.target.value)}>
+                      {JOURS.map((l, i) => <option key={i} value={i + 1}>{l}</option>)}</select>
+                  </div></label>)}
+              {rep.rythme === 'mois_jour' && (
+                <label className="block text-xs"><span className="intertitre block mb-1">Le jour du mois</span>
+                  <input type="number" min="1" max="31" value={rep.jour_mois} className="controle w-full" onChange={e => setRepK('jour_mois', e.target.value)} /></label>)}
+              <label className="block text-xs"><span className="intertitre block mb-1">À partir du</span>
+                <input type="date" value={rep.debut} className="controle w-full" onChange={e => setRepK('debut', e.target.value)} /></label>
+              <label className="block text-xs"><span className="intertitre block mb-1">Jusqu’au <span className="font-normal normal-case">(facultatif)</span></span>
+                <input type="date" value={rep.fin} className="controle w-full" onChange={e => setRepK('fin', e.target.value)} /></label>
+              <p className="col-span-2 text-second text-slate-500 m-0">
+                Lucie fait naître chaque occurrence quelques jours avant sa date{rep.rythme === 'ouvrable' ? ' (le jour même pour chaque jour ouvrable)' : ''} ; jours fériés et fermetures de l’école sont sautés. La personne la coche quand c’est fait ; le jour même, elle reçoit un rappel ; le lendemain, si ce n’est pas coché, vous êtes prévenu.
+              </p>
+            </div>)}
 
           <label className="block text-xs">
             <span className="intertitre block mb-1">

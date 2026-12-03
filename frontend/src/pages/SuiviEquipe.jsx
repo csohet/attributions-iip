@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import ImportReunion from '../components/ImportReunion.jsx';
 import { ecritModule } from '../lib/droits.js';
-import { IconFileImport,
+import { IconRepeat, IconFileImport,
   IconCalendarEvent, IconChecklist, IconPlus, IconPrinter, IconTimeline,
   IconCheck, IconChevronLeft, IconClock, IconUser, IconX, IconTrash,
   IconClipboardPlus, IconEye, IconSearch, IconLock, IconReport,
@@ -13,6 +13,7 @@ import { Fenetre, PageHeader, RailLateral, OuvrirEditions, OutilFenetre } from '
 import { nomDepuisChaine, nomListe, parNom } from '../lib/nom.js';
 import PreviewModal from '../components/PreviewModal.jsx';
 import ConfierTache from '../components/ConfierTache.jsx';
+import TachesRepetees from '../components/TachesRepetees.jsx';
 import { demander, informer } from '../lib/dialogue.jsx';
 
 /**
@@ -81,6 +82,7 @@ export default function SuiviEquipe() {
   const [apercu, setApercu] = useState(null);
   const [filtreStatut, setFiltreStatut] = useState('ouvertes');
   const [confier, setConfier] = useState(false);
+  const [repetees, setRepetees] = useState(false);
   const [importer, setImporter] = useState(false);   // importer un compte rendu (3.5.379)
   /* LE RAPPORT DU MOIS (24 septembre 2026) : la direction le reçoit par
      courriel le 1er ; ici, elle le produit quand elle veut, pour le mois
@@ -163,6 +165,9 @@ export default function SuiviEquipe() {
             ...(ecritModule('reunions') ? [
             { key: 'confier', label: 'Confier une tâche', icon: IconClipboardPlus,
               onClick: () => setConfier(true) },
+            // LES TÂCHES RÉPÉTÉES (3.5.977) : ce qui revient à date fixe et se coche à chaque fois.
+            { key: 'repetees', label: 'Tâches répétées', icon: IconRepeat,
+              onClick: () => setRepetees(true) },
             { key: 'nouvelle', label: 'Nouvelle réunion', icon: IconPlus,
               onClick: () => nouvelleReunion() },
             { key: 'importer-cr', label: 'Importer un compte rendu', icon: IconFileImport,
@@ -286,6 +291,7 @@ export default function SuiviEquipe() {
       {confier && (
         <ConfierTache onClose={() => setConfier(false)} onCree={() => chargerTaches()} />
       )}
+      {repetees && <TachesRepetees onFermer={() => setRepetees(false)} onConfier={() => { setRepetees(false); setConfier(true); }} />}
 
       {apercu && (
         <PreviewModal html={apercu.html} titre={apercu.titre} nomFichier={apercu.nom}
