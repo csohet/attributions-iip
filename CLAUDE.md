@@ -578,6 +578,9 @@ recevrait deux salles selon l'heure. Commentaire de la HELB : `POST /public/:jet
 deux répartitions côte à côte, dans l'outil, sur le lien de la HELB et dans le bilan) : `impactQuadrimestre` (`MODES_IMPACT` : horaire · strict ·
 libérer les auditoires, changement 8 ; auditoires = 100 places et plus, `SEUIL_AUDITOIRE`) et `ImpactQ1` (AttributionSalles.jsx), onglet de la simulation
 et de la page du lien. Deux répartitions calculées à part ne partagent pas leurs objets : un cours s'y reconnaît à nom + formation + `ri`.
+**Le remplissage des auditoires** (3.5.932, Charles : « par semaine, un carré rempli en hauteur selon l'heure » ; tranché : les PLACES occupées,
+jours × créneaux) : onglet « Les auditoires, la semaine » du simulateur (`RemplissageAuditoires`, `remplissageAuditoires` de SimulateurSalles.jsx) —
+étudiants assis (au plus la capacité) ÷ places des auditoires de 100 places et plus, avec présents et abandons ; « ! » = étudiants sans place.
 
 ## 2. Les règles de travail qui priment
 

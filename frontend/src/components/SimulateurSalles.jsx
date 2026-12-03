@@ -58,6 +58,65 @@ function Segments({ valeurs, valeur, onChange, marques = [] }) {
   );
 }
 
+/** LE REMPLISSAGE DES AUDITOIRES, SEMAINE PAR SEMAINE (3.5.932, Charles : « par semaine, le pourcentage de remplissage des
+ *  auditoires à la façon d'un carré rempli ou pas en hauteur, en fonction de l'heure » ; tranché : les PLACES occupées, une grille
+ *  jours × créneaux). Auditoire = salle de cours de 100 places et plus, capacité connue. Chaque carré se remplit de bas en haut :
+ *  étudiants assis (au plus la capacité de chaque auditoire) ÷ places de tous les auditoires, avec les présents et les abandons des
+ *  curseurs. Un cours d'effectif inconnu ou une réservation sans cours occupe l'auditoire sans y compter d'étudiants : il se dit au
+ *  survol. Un clic choisit le jour et le créneau. */
+const SEUIL_AUD = 100;
+export function remplissageAuditoires(D, w, j, b, pe) {
+  let places = 0, assis = 0, pris = 0, inconnus = 0, sansPlace = 0, n = 0;
+  const occ = occupants(D, w, j, b);
+  D.salles.forEach((x, i) => {
+    if (!estSalleDeCours(x) || x[1] == null || x[1] < SEUIL_AUD) return;
+    n++; places += x[1];
+    const o = occ.get(i); if (!o) return;
+    pris++;
+    const k = besoin(o, pe);
+    if (k == null) { inconnus++; return; }
+    assis += Math.min(k, x[1]); sansPlace += Math.max(0, k - x[1]);
+  });
+  return { n, places, assis, pris, inconnus, sansPlace, t: places ? assis / places : 0 };
+}
+function RemplissageAuditoires({ D, w, pe, j, b, onChoisir, semaine }) {
+  const R = JOURS.map((_, jj) => BLOCS.map((_, bb) => remplissageAuditoires(D, w, jj, bb, pe)));
+  const nAud = R[0][0].n, places = R[0][0].places;
+  const tension = []; JOURS.slice(0, 5).forEach((_, jj) => TENDUS.forEach(bb => tension.push(R[jj][bb].t)));
+  const moy = tension.length ? tension.reduce((a, v) => a + v, 0) / tension.length : 0;
+  const pct = t => `${Math.round(t * 100)} %`;
+  return (
+    <div className="space-y-2">
+      <p className="text-second text-slate-500">La semaine du {semaine} : un carré par jour et par créneau, qui se remplit de bas en haut comme un verre — la hauteur
+        colorée, c’est la part des {fmt(places)} places des {nAud} auditoires (100 places et plus) réellement occupée par des étudiants, avec les présents et
+        les abandons réglés plus haut. Aux heures de tension cette semaine : {pct(moy)} en moyenne. Un clic choisit le créneau.</p>
+      <div className="grid gap-2 items-end" style={{ gridTemplateColumns: `4.2rem repeat(${JOURS.length}, minmax(0, 5.5rem))` }}>
+        <div />{JOURS.map(jn => <div key={jn} className="campus-etq text-center">{jn.slice(0, 3)}.</div>)}
+        {BLOCS.map((bl, bb) => (<Fragment key={bl}>
+          <div className="text-second text-slate-500 tabular-nums self-center">{bl}</div>
+          {JOURS.map((jn, jj) => { const r = R[jj][bb]; const actif = jj === j && bb === b;
+            const titre = `${jn} ${bl} : ${fmt(r.assis)} étudiants sur ${fmt(r.places)} places (${pct(r.t)}) · ${r.pris} auditoire${r.pris > 1 ? 's' : ''} sur ${r.n} pris`
+              + (r.inconnus ? ` · ${r.inconnus} sans effectif connu (réservation sans cours ou effectif inconnu)` : '')
+              + (r.sansPlace ? ` · ${fmt(r.sansPlace)} étudiants sans place` : '');
+            return (
+              <button key={jn} type="button" aria-pressed={actif} onClick={() => onChoisir(jj, bb)} title={titre}
+                className="relative w-full aspect-square overflow-hidden"
+                style={{ background: 'var(--cp-pale)', outline: actif ? '2px solid var(--cp-orange)' : '1px solid var(--cp-filet)', outlineOffset: actif ? 1 : -1 }}>
+                <span aria-hidden="true" className="absolute left-0 right-0 bottom-0" style={{ height: `${Math.min(100, r.t * 100)}%`, background: bleuDe(0.25 + r.t * 0.75), transition: 'height .3s' }} />
+                <span className="absolute left-1.5 top-1 text-second font-semibold tabular-nums" style={{ color: r.t > 0.85 ? '#fff' : 'var(--cp-marine)' }}>{r.pris ? pct(r.t) : '—'}</span>
+                {r.sansPlace > 0 && <span className="absolute top-0.5 right-1 text-mention font-bold" style={{ color: 'var(--cp-rouge)' }} aria-hidden="true">!</span>}
+              </button>); })}
+        </Fragment>))}
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-mention text-slate-500">
+        <span>— : aucun auditoire réservé</span>
+        <span><b style={{ color: 'var(--cp-rouge)' }}>!</b> des étudiants sans place dans leur auditoire</span>
+        <span>Au survol : étudiants, places, auditoires pris, réservations sans effectif connu.</span>
+      </div>
+    </div>
+  );
+}
+
 export default function SimulateurSalles({ donnees: D }) {
   const W = useMemo(() => D.semaines.map(s => s.w), [D]);
   const lundi = useMemo(() => Object.fromEntries(D.semaines.map(s => [s.w, s.lundi])), [D]);
@@ -210,10 +269,10 @@ export default function SimulateurSalles({ donnees: D }) {
       </details>
 
       <div className="flex flex-wrap gap-x-5 border-b border-slate-200">
-        {[['coupe', 'La coupe des bâtiments'], ['silhouette', 'La silhouette'], ['semaine', 'La semaine'], ['liste', 'La liste des salles']].map(([k, l]) => (
+        {[['coupe', 'La coupe des bâtiments'], ['silhouette', 'La silhouette'], ['auditoires', 'Les auditoires, la semaine'], ['semaine', 'La semaine'], ['liste', 'La liste des salles']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => setVue(k)} className={vue === k ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
       </div>
-      {vue !== 'semaine' && <div className="flex flex-wrap gap-x-4 gap-y-1 text-mention text-slate-500">
+      {vue !== 'semaine' && vue !== 'auditoires' && <div className="flex flex-wrap gap-x-4 gap-y-1 text-mention text-slate-500">
         {LEGENDE_PLAN.map(([k, l]) => <span key={k} className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-[3px]" style={{ background: couleur(k), border: k === 'hors' ? '1px dashed #A7B2C1' : undefined }} />{l}</span>)}
         {vue !== 'liste' && <span>Hachuré ou pointillé : capacité inconnue (labos, bâtiment R).</span>}</div>}
       {vue === 'coupe' && <>
@@ -222,6 +281,7 @@ export default function SimulateurSalles({ donnees: D }) {
       {vue === 'silhouette' && <>
         <p className="text-second text-slate-500">Chaque local est un carré dont la surface suit ses places ; il se remplit comme un verre : la hauteur colorée, c’est la part des places occupées. Les grands auditoires à moitié vides sautent aux yeux.</p>
         <Silhouette D={D} place={courante} p={pe} choix={choix} onClic={clic} /></>}
+      {vue === 'auditoires' && <RemplissageAuditoires D={D} w={w} pe={pe} j={j} b={b} semaine={dateCourte(lundi[w])} onChoisir={(jj, bb) => { setJ(jj); setB(bb); }} />}
       {vue === 'semaine' && <>
         <p className="text-second text-slate-500">Le plan en petit, un par créneau du {JOURS[j].toLowerCase()} : plus un local est foncé, plus il est réservé ce créneau-là au fil des {W.length} semaines. On voit où et quand c’est plein, et où il reste de la place tout le quadrimestre.</p>
         <Semaine D={D} j={j} blocs={BLOCS} jour={JOURS[j]} /></>}
