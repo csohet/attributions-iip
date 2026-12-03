@@ -108,6 +108,7 @@ export function defaireGeste(annee, geste, par) {
   db.transaction(() => {
     for (const j of lignes) {
       if (j.objet === 'fermeture') {
+        semainesPersonnel(j.cle, String(j.avant || '').startsWith('totale'), String(j.apres || '').startsWith('totale'), par);
         if (j.avant == null) db.prepare('DELETE FROM agenda_semaine WHERE annee = ? AND lundi = ?').run(annee, j.cle);
         else { const [f, ...lib] = String(j.avant).split(' ');
           db.prepare(`INSERT INTO agenda_semaine (annee, lundi, fermeture, libelle, par) VALUES (?,?,?,?,?)
@@ -251,6 +252,24 @@ const verifierLundis = (annee, lundis) => {
 };
 
 /** Fermeture de l'école : totale, partielle, ou rien (ouverte). */
+/* LES FERMETURES EN DIRECT DANS LE TEMPS DE TRAVAIL (3.5.970, Charles : « fermetures de l'agenda, en direct ») : fermer l'école en
+   entier met la semaine en congé pour tout le personnel du module ; la rouvrir lui rend sa semaine type. Seules les semaines à venir. */
+function semainesPersonnel(lundi, totale, etaitTotale, par) {
+  if (!!totale === !!etaitTotale) return;
+  const aujLundi = lundiDe(new Date().toISOString().slice(0, 10));
+  if (lundi < aujLundi) return;
+  essai(() => {
+    if (totale) {
+      db.prepare(`UPDATE tt_semaine SET statut = 'conge', jours_json = '[null,null,null,null,null,null,null]', genere_par = ?, genere_le = datetime('now')
+        WHERE lundi = ? AND statut = 'travail' AND utilisateur_id IN (SELECT utilisateur_id FROM tt_personne WHERE COALESCE(actif, 1) = 1)`).run(`${par} (fermeture de l’agenda)`, lundi);
+    } else {
+      for (const p of db.prepare("SELECT utilisateur_id, semaine_type FROM tt_personne WHERE COALESCE(actif, 1) = 1 AND semaine_type IS NOT NULL").all())
+        db.prepare(`UPDATE tt_semaine SET statut = 'travail', jours_json = ?, genere_par = ?, genere_le = datetime('now')
+          WHERE lundi = ? AND utilisateur_id = ? AND statut = 'conge'`).run(p.semaine_type, `${par} (réouverture de l’agenda)`, lundi, p.utilisateur_id);
+    }
+  }, null);
+}
+
 export function peindreFermeture(annee, lundis, fermeture, libelle, par) {
   const l = verifierLundis(annee, lundis);
   if (fermeture && !['totale', 'partielle'].includes(fermeture)) throw err('Fermeture inconnue.', 400);
@@ -258,6 +277,7 @@ export function peindreFermeture(annee, lundis, fermeture, libelle, par) {
   db.transaction(() => {
     for (const x of l) {
       const a = avant.get(x);
+      semainesPersonnel(x, fermeture === 'totale', a?.fermeture === 'totale', par);
       /* ROUVRIR REND AUSSI LES COURS (3.5.967, Charles : « j'ai posé un congé, il ne fallait pas, je ne sais pas corriger ») : une
          fermeture totale avait passé la semaine en « vacances » dans le calendrier des cours ; la rouvrir remet ce que la semaine était
          avant, lu dans le journal. */
