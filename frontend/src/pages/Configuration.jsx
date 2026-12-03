@@ -13,6 +13,9 @@ import ReglageDesign from '../components/ReglageDesign.jsx';
 import { PageHeader, RailLateral, TuileEtat, PastilleEtat, Encadre, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TrTotal } from '../components/ui.jsx';
 import ApercuDocuments from '../components/ApercuDocuments.jsx';
 const RegistreTransferts = lazy(() => import('../components/RegistreTransferts.jsx'));
+const RepriseFrais = lazy(() => import('../components/RepriseFrais.jsx'));
+const ImportEtalements = lazy(() => import('../components/ImportEtalements.jsx'));
+const CorrectionUE = lazy(() => import('../components/CorrectionUE.jsx'));
 const Editeur = lazy(() => import('./Editeur.jsx'));
 const ReponsesTypesConfig = lazy(() => import('./ReponsesTypesConfig.jsx'));
 const CursusCompatibles = lazy(() => import('../components/CursusCompatibles.jsx'));
@@ -1148,6 +1151,9 @@ export default function Configuration() {
       { key: 'sauvegardes', label: 'Sauvegardes', icon: IconDatabase },
       // Les portes qui ont fait entrer le passé (3.1.332) : fermées par année, par l'administrateur.
       { key: 'transferts', label: 'Transferts', icon: IconArrowsExchange },
+      // LES REPRISES DE L'ANCIEN LOGICIEL (3.5.952, Charles : « des choses temporaires à revoir » ; tranché : hors du rail, ici) :
+      // outils temporaires, retirés quand la reprise sera finie.
+      { key: 'reprises', label: 'Reprises de l’ancien logiciel', icon: IconHistory },
       { key: 'systeme', label: 'Traces et historique', icon: IconHistory },
       { key: 'registre-envois', label: 'Registre des envois', icon: IconMailForward },
       { key: 'audit', label: 'Journal des modifications', icon: IconUserSearch },
@@ -1269,6 +1275,7 @@ export default function Configuration() {
       {tab === 'couts' && <><GestionParametres groupes={['couts']} /><InscritsPrevus /></>}
 
       {tab === 'transferts' && <Suspense fallback={null}><RegistreTransferts /></Suspense>}
+      {tab === 'reprises' && <Reprises />}
 
       {/* ── Onglet Clôture d'une année reprise d'archives ── */}
       {false && tab === 'reprise' && <ClotureReprise />}
@@ -2596,4 +2603,30 @@ export function ClotureReprise() {
       )}
     </div>
   );
+}
+
+/* LES REPRISES DE L'ANCIEN LOGICIEL (3.5.952) : trois outils temporaires, sortis du rail Étudiants et de la délibération. Leurs routes
+   gardent leurs propres droits (direction, secrétariat). À retirer quand la reprise sera finie. */
+function Reprises() {
+  const [ouvert, setOuvert] = useState(null);
+  const outils = [
+    ['frais', 'Frais facturés par l’ancien logiciel — reprise des impayés'],
+    ['etalements', 'Étalements accordés avec l’ancien logiciel — import'],
+    ['corriger', 'Corriger une UE des années reprises (2022-2023 à 2025-2026)'],
+  ];
+  if (ouvert === 'corriger') return (
+    <div className="space-y-3">
+      <button type="button" className="bouton" onClick={() => setOuvert(null)}>← Les reprises</button>
+      <Suspense fallback={null}><CorrectionUE /></Suspense>
+    </div>);
+  return (
+    <div className="space-y-3">
+      <h2 className="titre-ecran">Reprises de l’ancien logiciel</h2>
+      <p className="text-second text-slate-500">Des outils temporaires, le temps de finir la reprise des données d’avant Lucie. Ils disparaîtront quand elle sera terminée.</p>
+      <div className="flex flex-col gap-2 max-w-xl">
+        {outils.map(([k, l]) => <button key={k} type="button" className="bouton justify-start" onClick={() => setOuvert(k)}>{l}</button>)}
+      </div>
+      {ouvert === 'frais' && <Suspense fallback={null}><RepriseFrais onFermer={() => setOuvert(null)} /></Suspense>}
+      {ouvert === 'etalements' && <Suspense fallback={null}><ImportEtalements onFermer={() => setOuvert(null)} /></Suspense>}
+    </div>);
 }
