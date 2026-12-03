@@ -601,6 +601,10 @@ partage l'UE. `allegerClasseur` retire avant lecture les cases vides et la plage
 `POST /:id/examens/fichier` (`classeurRempli` : classeur recopié, LOCAL n / NBRE ETUDIANTS remplis) ; recalculé au dépôt de la HELB et chaque
 jour. Écran : onglet « La session de janvier » (`components/SessionJanvier.jsx`, `lib/sessionJanvier.js` : écrits d'abord du plus grand, plus
 petit local « 1 classe », sinon « 2 classes » à deux écrits, sinon partagé ; puis cours, puis oraux ; hors de la liste = à loger ailleurs).
+**Le PDF à présenter** (3.5.937, Charles : « un export de cela en PDF joli à présenter ») : `lib/sessionJanvierPdf.js` (`documentSessionJanvier`),
+au dessin du campus, A4 paysage — couverture pleine page (chiffres, étudiants à asseoir jour par jour) puis, par jour, la journée des locaux et la
+liste des activités ; rendu par `POST /api/impression/pdf` (`page_css`, `couverture_html`, sans pied : un pied `position:fixed` remontait en tête
+des pages suivantes). Bouton « PDF à présenter » de l'onglet, dans Lucie seulement.
 
 ## 2. Les règles de travail qui priment
 

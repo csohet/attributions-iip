@@ -5,8 +5,9 @@
  */
 import { useMemo, useState } from 'react';
 import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU } from '../lib/sessionJanvier.js';
-import { TeteCampus, COUL, Tuile, Bloc, H2, Th, Td, BoutonFort, bouton } from './AttributionSalles.jsx';
+import { TeteCampus, COUL, Tuile, Bloc, H2, Th, Td, BoutonFort, BoutonCadre, bouton } from './AttributionSalles.jsx';
 import { authHeaders } from '../lib/api.js';
+import { documentSessionJanvier } from '../lib/sessionJanvierPdf.js';
 import './campus.css';
 
 const fmt = n => Number(n || 0).toLocaleString('fr-BE');
@@ -21,6 +22,7 @@ export default function SessionJanvier({ donnees: D, simulationId = null }) {
   const P = useMemo(() => (D.examens ? proposerSessionJanvier(D) : null), [D]);
   const [jour, setJour] = useState(null);
   const [erreur, setErreur] = useState(null);
+  const [pdfEnCours, setPdfEnCours] = useState(false);
   if (!D.examens) return (
     <div className="campus campus-police" style={{ padding: '8px 0 32px' }}>
       <TeteCampus titre="La session de janvier" sous="Aucun horaire des examens n’a été déposé sur cette simulation." />
@@ -42,11 +44,26 @@ export default function SessionJanvier({ donnees: D, simulationId = null }) {
     } catch (x) { setErreur(x.message); }
   };
 
+  // LE PDF À PRÉSENTER (3.5.937) : composé ici, rendu par le serveur (A4 paysage, couverture pleine page).
+  const pdf = async () => {
+    setErreur(null); setPdfEnCours(true);
+    try {
+      const { html, couverture } = documentSessionJanvier(D, P);
+      const r = await fetch('/api/impression/pdf', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html, couverture_html: couverture, nom: 'Session_de_janvier_locaux', pied: false, page_css: true, orientation: 'paysage' }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a'); a.href = url; a.download = 'Session_de_janvier_locaux.pdf'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (x) { setErreur(x.message); } finally { setPdfEnCours(false); }
+  };
+
   return (
     <div className="campus campus-police" style={{ display: 'flex', flexDirection: 'column', gap: 22, color: COUL.encre, padding: '8px 0 32px' }}>
       <TeteCampus titre="La session de janvier"
         sous={`${fmt(L.length)} lignes de l’horaire du campus, du ${dateC(P.jours[0])} au ${dateC(P.jours[P.jours.length - 1])} — hors Hyperplanning. Effectifs calculés par Lucie, places en examen de la feuille des locaux.`}
-        etapes={simulationId ? <BoutonFort onClick={fichier}>Télécharger l’horaire rempli</BoutonFort> : null} />
+        etapes={simulationId ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <BoutonFort onClick={pdf} disabled={pdfEnCours}>{pdfEnCours ? 'Composition du PDF…' : 'PDF à présenter'}</BoutonFort>
+          <BoutonCadre onClick={fichier}>Télécharger l’horaire rempli</BoutonCadre></div> : null} />
       {erreur && <p style={{ color: COUL.rouge, margin: 0 }}>{erreur}</p>}
 
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
