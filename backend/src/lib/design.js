@@ -46,6 +46,7 @@ export const DESIGN_DEFAUT = {
   tableau_zebre:   { groupe: 'tableaux', libelle: 'Lignes alternées', type: 'choix', choix: ['non', 'oui'], valeur: 'non' },
   tableau_filets:  { groupe: 'tableaux', libelle: 'Filets', type: 'choix', choix: ['horizontaux', 'grille', 'aucun'], valeur: 'horizontaux' },
   tableau_entete_taille: { groupe: 'tableaux', libelle: 'En-tête — taille', type: 'px', min: 9, max: 14, valeur: 11 },
+  tableau_entete_casse: { groupe: 'tableaux', libelle: 'En-tête — casse', type: 'choix', choix: ['normale', 'majuscules'], valeur: 'normale' },
   anneau_epaisseur: { groupe: 'graphiques', libelle: 'Anneau — épaisseur (%)', type: 'nombre', min: 15, max: 100, valeur: 40 },
   barre_hauteur:    { groupe: 'graphiques', libelle: 'Barres horizontales — hauteur', type: 'px', min: 4, max: 24, valeur: 12 },
   jauge_hauteur:    { groupe: 'graphiques', libelle: 'Jauges — hauteur', type: 'px', min: 2, max: 16, valeur: 6 },

@@ -5,7 +5,7 @@ const CentreImpressionCentral = lazy(() => import('./CentreImpressionCentral.jsx
 const Ameliorations = lazy(() => import('./Ameliorations.jsx'));
 import { pieceDe, familleDe } from '../lib/codesPieces.js';
 import { createPortal } from 'react-dom';
-import { IconPin, IconPinnedOff, IconSun, IconMoon, IconSend, IconBulb, IconX, IconGift, IconChevronLeft, IconChevronRight, IconAdjustmentsHorizontal, IconLayoutSidebarLeftCollapse } from '@tabler/icons-react';
+import { IconPin, IconPinnedOff, IconSun, IconMoon, IconSend, IconBulb, IconX, IconGift, IconChevronLeft, IconChevronRight, IconAdjustmentsHorizontal, IconLayoutSidebarLeftCollapse, IconDots, IconChevronDown } from '@tabler/icons-react';
 import { demander } from '../lib/dialogue.jsx';
 import { useRailEpingle, basculerEpingle, LARGEUR_RAIL } from '../lib/railEpingle.js';
 import { useMode, basculerMode } from '../lib/theme.js';
@@ -1440,4 +1440,56 @@ export function OuvrirEditions({ titre, taille, disabled, sombre, ...contexte })
    déplie — il pivote d'un quart de tour à l'ouverture, gris fermé, principal ouvert. */
 export function Chevron({ ouvert = false, size = 14, className = '' }) {
   return <IconChevronRight size={size} className={`chevron-volet inline-block ${ouvert ? 'chevron-ouvert' : ''} ${className}`} aria-hidden="true" />;
+}
+
+
+/* LE MENU « … » (simplification du 3 décembre 2026 : « une ligne, un clic ouvre ; le reste dans … »). Une ligne de liste ne porte
+   plus cinq icônes : ses gestes secondaires vivent ici, nommés en mots. Les gestes destructifs viennent en dernier, en brique,
+   après un filet. `items` : [{ label, onClick, destructif, disabled, cache }]. `libelle` donne un bouton à texte (« Actions »)
+   au lieu des trois points. Le menu se pose sur le document (portail), pour ne jamais être rogné par un tableau qui défile. */
+export function MenuPoints({ items = [], titre = 'Plus d’actions', libelle = null, className = '' }) {
+  const [pos, setPos] = useState(null);
+  const ref = useRef(null);
+  const visibles = items.filter(i => i && !i.cache);
+  useEffect(() => {
+    if (!pos) return;
+    const fermer = () => setPos(null);
+    window.addEventListener('scroll', fermer, true); window.addEventListener('resize', fermer);
+    return () => { window.removeEventListener('scroll', fermer, true); window.removeEventListener('resize', fermer); };
+  }, [pos]);
+  if (!visibles.length) return null;
+  const ouvrir = ev => {
+    ev.stopPropagation();
+    if (pos) { setPos(null); return; }
+    const r = ref.current.getBoundingClientRect();
+    const bas = window.innerHeight - r.bottom > 260;
+    setPos({ right: Math.max(8, window.innerWidth - r.right), top: bas ? r.bottom + 4 : null, bottom: bas ? null : window.innerHeight - r.top + 4 });
+  };
+  const normaux = visibles.filter(i => !i.destructif), detruire = visibles.filter(i => i.destructif);
+  return (
+    <>
+      <button ref={ref} type="button" onClick={ouvrir} title={titre} aria-label={titre} aria-haspopup="menu" aria-expanded={!!pos}
+        className={libelle ? `bouton controle inline-flex items-center gap-1.5 ${className}` : `inline-grid place-items-center w-7 h-7 rounded-champ text-slate-500 hover:text-slate-800 hover:bg-slate-100 ${className}`}>
+        {libelle ? <>{libelle}<IconChevronDown size={13} /></> : <IconDots size={16} />}
+      </button>
+      {pos && createPortal(
+        <>
+          <div className="fixed inset-0 z-[90]" onClick={ev => { ev.stopPropagation(); setPos(null); }} />
+          <div role="menu" className="fixed z-[91] min-w-[200px] max-w-[320px] border border-slate-200 rounded-carte shadow-dessus p-1 text-second"
+            style={{ background: 'var(--c-fond_carte, #fff)', right: pos.right, top: pos.top ?? undefined, bottom: pos.bottom ?? undefined }}
+            onClick={ev => ev.stopPropagation()}>
+            {normaux.map((i, k) => (
+              <button key={k} type="button" role="menuitem" disabled={i.disabled}
+                onClick={() => { setPos(null); i.onClick?.(); }}
+                className="w-full text-left px-3 py-1.5 rounded-champ hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent whitespace-nowrap overflow-hidden text-ellipsis">{i.label}</button>))}
+            {detruire.length > 0 && normaux.length > 0 && <div className="my-1 border-t border-slate-200" />}
+            {detruire.map((i, k) => (
+              <button key={`d${k}`} type="button" role="menuitem" disabled={i.disabled}
+                onClick={() => { setPos(null); i.onClick?.(); }}
+                className="w-full text-left px-3 py-1.5 rounded-champ hover:bg-slate-100 disabled:opacity-40 whitespace-nowrap"
+                style={{ color: 'var(--c-refuse)' }}>{i.label}</button>))}
+          </div>
+        </>, document.body)}
+    </>
+  );
 }

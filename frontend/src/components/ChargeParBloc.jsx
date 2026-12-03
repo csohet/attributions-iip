@@ -110,7 +110,7 @@ export default function ChargeParBloc({ annee, section, voir = { blocs: true, co
                     <Tr key={u.ue_num}>
                       <Td className="font-semibold whitespace-nowrap">UE {u.ue_num}</Td>
                       <Td>{u.ue_nom || '—'}{u.ects ? <span className="text-mention text-slate-500"> · {u.ects} ECTS</span> : null}</Td>
-                      <Td><span className="text-mention font-bold px-1.5 py-0.5 rounded" style={c === 'HELB' ? { background: 'var(--c-helb, #C2408A)', color: '#fff' } : { border: '1px solid rgb(var(--gris-300))' }}>{c}</span></Td>
+                      <Td className="text-second text-slate-600">{c}</Td>
                       <Td align="droite">{u.nb_inscrits != null ? n0(u.nb_inscrits) : '—'}</Td>
                       <Td align="droite" className="whitespace-nowrap">{[ct ? `CT ${n0(ct)}` : '', pp ? `PP ${n0(pp)}` : ''].filter(Boolean).join(' · ') || '—'}</Td>
                       <Td align="droite">{pc(perDe(u))}</Td>

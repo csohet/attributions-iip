@@ -53,7 +53,7 @@ const FAMILLES = [
     formes: [R('rayon_pastille', 'rayon')], couleurs: [ETATS],
     specimen: () => <div className="flex gap-2"><PastilleEtat etat="reussi">réussi</PastilleEtat><PastilleEtat etat="faveur">faveur</PastilleEtat><PastilleEtat etat="surveiller">ajourné</PastilleEtat><PastilleEtat etat="corriger">refusé</PastilleEtat></div> },
   { nom: 'Tableaux', role: 'En-tête, lignes, regroupement, total (en premier, sous l’en-tête).',
-    formes: [R('tableau_densite', 'densité'), R('tableau_zebre', 'alternance'), R('tableau_filets', 'filets'), R('tableau_entete_taille', 'en-tête'), R('coins_carte', 'coins'), R('rayon_carte', 'rayon')],
+    formes: [R('tableau_densite', 'densité'), R('tableau_zebre', 'alternance'), R('tableau_filets', 'filets'), R('tableau_entete_taille', 'en-tête'), R('tableau_entete_casse', 'casse'), R('coins_carte', 'coins'), R('rayon_carte', 'rayon')],
     couleurs: [R('fond_entete', 'en-tête'), R('fond_ligne', 'lignes'), R('fond_survol', 'survol'), R('tableau_total', 'total'), R('filet', 'filets')],
     specimen: () => <Tableau><thead><TableauEntete><Th>Section</Th><Th align="droite">Inscrits</Th></TableauEntete></thead><tbody><TrTotal><Td>Total</Td><Td align="droite">588</Td></TrTotal><TrGroupe><Td>Bacheliers</Td><Td /></TrGroupe><Tr><Td>TIM</Td><Td align="droite">312</Td></Tr><Tr><Td>Psychomotricité</Td><Td align="droite">190</Td></Tr><Tr><Td>AeSI</Td><Td align="droite">86</Td></Tr></tbody></Tableau> },
   { nom: 'Graphiques', role: 'Six séries dans l’ordre, la part vide, la grille, la référence.',

@@ -40,12 +40,14 @@ export default function NettoyerArchives({ onFait }) {
       <span className="flex-1 min-w-0"><b>{d.etudiants} étudiant(s) archivé(s) ou sorti(s)</b> gardent {d.inscriptions} unité(s) sans résultat en {d.annee} :
         ils paraissent dans les groupes et les listes de l’année alors qu’ils sont partis.
         {/* QUI (3.5.706, Charles : « je ne sais pas voir de suite quels étudiants ») : chacun, un clic ouvre sa fiche. */}
+        {/* REPLIÉE (3.5.979, Charles : « simplifier tout ») : la liste nommée dépassait un écran avant la liste des étudiants. */}
         {!!d.liste?.length && (
+          <details className="mt-1"><summary className="cursor-pointer text-second underline">Voir les {d.liste.length} étudiants</summary>
           <span className="block mt-1">{d.liste.map((e, i) => (
             <span key={e.id}>{i ? ' · ' : ''}<a href={`/etudiants?id=${e.id}`} className="underline font-medium" onClick={ev => { ev.preventDefault(); naviguer(`/etudiants?id=${e.id}`); }}>{String(e.nom || '').toUpperCase()} {e.prenom}</a>
               <span className="text-slate-500"> ({e.statut === 'archive' ? 'archivé' : 'sorti'} — UE {e.ues})</span>
               {' '}<button type="button" className="underline text-second" title="Il n'est pas parti (par exemple : changement de section) : retirer la marque, ses unités restent"
-                onClick={() => reintegrer(e)}>pas parti : réintégrer</button></span>))}</span>)}</span>
+                onClick={() => reintegrer(e)}>pas parti : réintégrer</button></span>))}</span></details>)}</span>
       <button type="button" className="bouton bouton-fort" disabled={enCours} onClick={retirer}>{enCours ? 'Calcul…' : 'Retirer leurs unités…'}</button>
     </div>);
 }

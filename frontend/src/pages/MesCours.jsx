@@ -954,8 +954,9 @@ export default function MesCours({ espace = null }) {
           }
           const titre = g => (parSec ? g.bloc : g.bloc === 'Autres' ? 'Hors bloc' : g.bloc.replace('BA', 'Bloc '));
           return <div className="flex flex-col gap-4">{blocs.map(g => (
-            <section key={g.bloc} data-tuile-seule className="carte overflow-hidden" style={couleurBloc(g.niv) ? { '--e-doc': couleurBloc(g.niv) } : undefined}>
+            <section key={g.bloc} data-tuile-seule className="carte overflow-hidden">
               <div className="entete-carte px-4 py-2 flex items-center gap-2">
+                {couleurBloc(g.niv) && <span aria-hidden="true" className="inline-block w-[3px] h-3.5 rounded-sm" style={{ background: couleurBloc(g.niv) }} />}
                 <span className="font-semibold text-iip-texte">{titre(g)}</span>
                 <span className="text-second text-slate-500">· {g.unites.reduce((t, u) => t + u.cours.length, 0)} cours</span>
               </div>
@@ -1009,9 +1010,11 @@ export default function MesCours({ espace = null }) {
                      pile ; deux blocs, deux piles. */
                   const blocsU = [];
                   for (const u of parUnite) { const b = blocDe(u.ue_niv) || 'Autres'; let g = blocsU.find(y => y.b === b); if (!g) blocsU.push(g = { b, unites: [] }); g.unites.push(u); }
-                  return <div className="flex flex-col gap-4">{blocsU.map(gb => <div key={gb.b} className="space-y-1.5">{gb.unites.map(u => (
-                    <section key={`${u.ue_num}|${u.section}`} data-etat="fort" className="bloc-etat overflow-hidden"
-                      style={couleurBloc(u.ue_niv) ? { '--e': couleurBloc(u.ue_niv) } : undefined}>
+                  /* LE BLOC EST UN INTERTITRE À REPÈRE DISCRET (3 décembre 2026) : plus de cartes teintées à la couleur du bloc. */
+                  return <div className="flex flex-col gap-4">{blocsU.map(gb => <div key={gb.b} className="space-y-1.5">
+                    <div className="intertitre flex items-center gap-1.5">{couleurBloc(gb.unites[0]?.ue_niv) && <span aria-hidden="true" className="inline-block w-[3px] h-3 rounded-sm" style={{ background: couleurBloc(gb.unites[0]?.ue_niv) }} />}{gb.b === 'Autres' ? 'Hors bloc' : gb.b.replace('BA', 'Bloc ')}</div>
+                    {gb.unites.map(u => (
+                    <section key={`${u.ue_num}|${u.section}`} className="carte overflow-hidden">
                       <div className="px-4 py-2 flex flex-wrap items-center gap-3 border-b border-slate-100">
                         <span className="flex-1 min-w-[16rem] font-semibold text-iip-texte">UE {u.ue_num} — {u.ue_nom}
                           {u.section ? <span className="font-normal text-slate-500"> · {u.section}</span> : ''}</span>

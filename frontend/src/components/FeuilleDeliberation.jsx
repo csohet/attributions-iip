@@ -786,7 +786,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
               </button>
   ) : null;
   const controles = (
-          <div className="flex items-center gap-2 flex-wrap">{champRecherche}{boutonApercu}{vues}{retour}</div>
+          <div className="flex items-center gap-2 flex-wrap">{champRecherche}{enPage ? boutonApercu : null}{vues}{retour}</div>
   );
 
   const corps = (
@@ -1179,7 +1179,13 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
     <>
       <Fenetre titre={`UE ${data.ue_num} · ${data.ue_nom}`}
         sous={`${data.epreuve_integree ? 'Épreuve intégrée · ' : ''}${data.section || '—'} · ${annee} · ${data.etudiants.length} étudiant(s)`}
-        large="ecran" hauteurFixe onFermer={onClose}>
+        large="ecran" hauteurFixe onFermer={onClose}
+        /* LES SORTIES AU BANDEAU (3 décembre 2026) : prévisualiser la séance, et — une fois close — les documents. */
+        outils={<>
+          <OutilFenetre Icone={IconEye} titre="Prévisualiser — réussites d'office, échecs d'office proposés, étudiants à délibérer" onClick={() => setApercu(true)} />
+          <OutilFenetre Icone={IconFileText} titre={seance?.seance?.cloturee ? 'Générer les documents — PV, attestations, notifications' : 'Les documents se génèrent une fois la séance close'}
+            disabled={!seance?.seance?.cloturee} onClick={() => setDocuments(true)} />
+        </>}>
         {/* L'en-tête ne défile pas : on doit toujours savoir de qui l'on parle.
             La barre colle au haut de la zone qui défile. */}
         <div className="sticky -top-4 z-10 bg-white -mt-4 pt-4 pb-2 mb-3 border-b border-slate-100

@@ -24,7 +24,7 @@ import { RailLateral, Chevron } from '../components/ui.jsx';
 import SuiviEtudiant from '../components/SuiviEtudiant.jsx';
 import NouvelEtudiant from '../components/NouvelEtudiant.jsx';
 import {
-  IconAddressBook, IconCamera, IconStethoscope, IconListSearch, IconEye, IconAlertTriangle, IconEyeCheck, IconInbox, IconPlaylistX, IconMessages, IconTablePlus, IconArrowForwardUp, IconArchive, IconDoorExit, IconSchool, IconArrowBackUp, IconArrowsExchange, IconAward, IconCertificate, IconStairsUp, IconUserPlus, IconCheck, IconChecklist, IconChevronLeft, IconChevronRight, IconClock, IconFileText, IconFolder, IconPlus, IconPrinter, IconSearch, IconTable, IconTrash, IconUpload, IconUser, IconSend, IconWritingSign, IconWritingSignOff, IconX,
+  IconAddressBook, IconReceipt, IconCamera, IconStethoscope, IconListSearch, IconEye, IconAlertTriangle, IconEyeCheck, IconInbox, IconPlaylistX, IconMessages, IconTablePlus, IconArrowForwardUp, IconArchive, IconDoorExit, IconSchool, IconArrowBackUp, IconArrowsExchange, IconAward, IconCertificate, IconStairsUp, IconUserPlus, IconCheck, IconChecklist, IconChevronLeft, IconChevronRight, IconClock, IconFileText, IconFolder, IconPlus, IconPrinter, IconSearch, IconTable, IconTrash, IconUpload, IconUser, IconSend, IconWritingSign, IconWritingSignOff, IconX,
   IconChecks, IconLock, IconGift,
   IconQrcode,
   IconCash, IconFileInvoice, IconCalendarDollar, IconMailDollar, IconAdjustmentsHorizontal,
@@ -95,34 +95,18 @@ import { useLocation } from 'react-router-dom';
 
 // Niveau de l'étudiant : BA1/BA2 s'il ne suit qu'une année, « Diplômant »
 // s'il ne lui reste que la BA3, « Parcours » s'il en mélange plusieurs.
-// Couleurs des années d'études, communes à Lucie (cf. exports Attributions) :
-// BA1 orange, BA2 bleu clair, BA3 bleu marine, puis violet et rose au-delà.
-const NIV_PALETTE = ['var(--c-attente)', 'var(--c-disponible)', 'var(--c-texte)', 'var(--c-faveur)', 'var(--c-helb)'];
-
-function couleurNiveau(niv) {
-  const m = /^BA(\d+)$/i.exec(String(niv || '').trim());
-  if (!m) return null;
-  return NIV_PALETTE[(Number(m[1]) - 1) % NIV_PALETTE.length];
-}
-
-// Pastille d'année d'études, sur fond plein pour rester lisible.
-function BadgeUeNiveau({ niveau }) {
-  const couleur = couleurNiveau(niveau);
-  if (!niveau) return <span className="text-xs text-slate-300">—</span>;
-  if (!couleur) {
-    return (
-      <span className="text-mention font-semibold px-1.5 py-0.5 rounded border border-slate-200 text-slate-500">
-        {niveau}
-      </span>
-    );
-  }
+/* LE BLOC EST UN REPÈRE DISCRET (simplification du 3 décembre 2026 : « la couleur dit un état, jamais une appartenance ») :
+   un petit trait à la teinte du bloc, et le mot. Plus d'aplat plein. */
+export function RepereBloc({ niveau, libelle, className = '' }) {
+  if (!libelle && !niveau) return <span className="text-xs text-slate-300">—</span>;
+  const c = couleurBloc(niveau);
   return (
-    <span className="text-mention font-bold px-1.5 py-0.5 rounded text-white"
-      style={{ backgroundColor: couleur }}>
-      {niveau}
-    </span>
-  );
+    <span className={`inline-flex items-center gap-1.5 text-second text-slate-700 whitespace-nowrap ${className}`}>
+      <span aria-hidden="true" className="inline-block w-[3px] h-3.5 rounded-sm flex-none" style={{ background: c || 'rgb(var(--gris-300))' }} />
+      {libelle || niveau}
+    </span>);
 }
+function BadgeUeNiveau({ niveau }) { return <RepereBloc niveau={niveau} />; }
 
 // En-tête de colonne triable : un clic trie, un second inverse le sens.
 function ThTri({ champ, tri, onTri, className = '', children }) {
@@ -141,14 +125,19 @@ function ThTri({ champ, tri, onTri, className = '', children }) {
   );
 }
 
+/* LES CINQ ONGLETS DE LA FICHE (3 décembre 2026) et leurs faces. Une face nouvelle s'ajoute à son onglet. */
+const GROUPES_FICHE = [
+  { k: 'parcours', l: 'Parcours', faces: [['parcours', 'Parcours et PAE'], ['va', 'Valorisation']] },
+  { k: 'inscription', l: 'Inscription', faces: [['dossier', 'Dossier'], ['stages', 'Stages'], ['tfe', 'TFE'], ['cep', 'Congé-éducation'], ['sle', 'SLE']] },
+  { k: 'accompagnement', l: 'Accompagnement', faces: [['suivi', 'Suivi'], ['amenagements', 'Aménagements'], ['sante', 'Santé']] },
+  { k: 'finances', l: 'Finances', faces: [['finances', 'Finances']] },
+  { k: 'identite', l: 'Identité', faces: [['identite', 'Identité']] },
+];
+const groupeDe = onglet => (GROUPES_FICHE.find(g => g.faces.some(([k]) => k === onglet)) || GROUPES_FICHE[0]).k;
+
 function BadgeNiveau({ niveau, libelle, className = '' }) {
   if (!libelle) return null;
-  /* LA PASTILLE PLEINE (règle du 29 septembre 2026) : ocre pour un niveau mixte,
-     bleu sinon ; BA3 au principal — le violet ne dit que la faveur. */
-  if (niveau === 'BA3') return (
-    <span className={`pastille-etat ${className}`} style={{ '--e': 'var(--c-principal)' }}>{libelle}</span>
-  );
-  return <PastilleEtat etat={niveau === 'MIXTE' ? 'surveiller' : 'disponible'} className={className}>{libelle}</PastilleEtat>;
+  return <RepereBloc niveau={niveau} libelle={libelle} className={className} />;
 }
 
 /* LA FRISE DU PARCOURS, SUR LA LIGNE DE LA LISTE (Charles, 26 septembre
@@ -2517,6 +2506,10 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
       outils={<>
         {/* L'ŒIL (3.5.084) : la direction voit l'espace de l'étudiant, en lecture seule. */}
         {passeRole('admin') && <OutilFenetre Icone={IconEye} titre="Voir son espace étudiant (lecture seule)" onClick={() => voirEspaceEtudiant(id)} />}
+        {/* LES PIÈCES DE L'ONGLET FINANCES, AU BANDEAU (3 décembre 2026) : note de frais, fiche d'inscription / reçu. */}
+        {onglet === 'finances' && <OutilFenetre Icone={IconFileText} titre="Note de frais" onClick={ouvrirFraisScolarite} />}
+        {onglet === 'finances' && <OutilFenetre Icone={IconReceipt} titre="Fiche d’inscription / reçu — programme, droits et engagement signé" onClick={ouvrirFicheInscription} />}
+        <OutilFenetre Icone={IconEyeCheck} titre="Parcourir et valider le PAE — la revue, sur cet étudiant" onClick={() => setRevueFiche(true)} />
         <OutilFenetre Icone={IconSend} titre="Imprimer ou envoyer — le centre d'édition, sur cet étudiant" onClick={() => setEdition(true)} />
       </>}>
       <div className="-mx-5 -my-4">
@@ -2534,41 +2527,34 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
               façons : le schéma, l'acquis, et le programme proposé. Les
               VALORISATIONS et le DROIT D'INSCRIPTION se rejoignent aussi —
               l'un détermine l'autre. */}
-          {[['parcours', `Parcours (${data.inscriptions?.length || 0})`],
-            ['identite', 'Identité'],
-            ['va', 'Valorisation'],
-            ['finances', 'Finances'],
-            ['stages', 'Stages'],
-            ['sante', 'Santé'],
-            ['tfe', 'TFE'],
-            ['amenagements', 'Aménagements'],
-            ['cep', 'Congé-éducation'],
-            // L'ONGLET SLE N'EXISTE QUE POUR UN ÉTUDIANT EN SÉJOUR LIMITÉ AUX
-            // ÉTUDES (5 octobre 2026) : les données des annexes 1 et 2.
-            ...(data.sejour_limite_etudes ? [['sle', 'SLE']] : []),
-            ['suivi', 'Suivi'],
-            ['dossier', 'Dossier']].map(([k, l]) => (
-            <button key={k}
-            onClick={() => { setOnglet(k); if (k === 'parcours' && !pae) chargerPAE(); }}
-              className={`onglet-page ${onglet === k ? 'onglet-page-actif' : ''}`}>
-              {l}
+          {/* CINQ ONGLETS AU LIEU DE DOUZE (simplification du 3 décembre 2026) : chaque onglet réunit ses faces, choisies
+              ensuite en segments sous la rangée. Les faces et leurs écrans ne changent pas. */}
+          {GROUPES_FICHE.map(g => (
+            <button key={g.k}
+              onClick={() => { const k = g.faces[0][0]; setOnglet(k); if (k === 'parcours' && !pae) chargerPAE(); }}
+              className={`onglet-page ${groupeDe(onglet) === g.k ? 'onglet-page-actif' : ''}`}>
+              {g.l}
             </button>
           ))}
           <div className="ml-auto flex items-center gap-2 my-1">
           {/* Les outils de l'onglet ouvert (Changer de section…). */}
           <span ref={setNoeudOutils} className="flex items-center gap-2" />
-          {/* L'ŒIL : parcourir et valider le PAE de cet étudiant, la même
-              fenêtre que la Revue des PAE. */}
-          <button type="button" onClick={() => setRevueFiche(true)}
-            title="Parcourir et valider le PAE — la revue, sur cet étudiant"
-            className="bouton bouton-compact !px-1.5 flex-none text-iip-blue">
-            <IconEyeCheck size={20} />
-          </button>
           {(onPrec || onSuiv) && portee && (
             <MenuParcourir portee={portee} onPortee={onPortee} sections={sections} ues={ues} annees={annees} />
           )}
           </div>
         </div>
+        {(() => {
+          const g = GROUPES_FICHE.find(x => x.k === groupeDe(onglet));
+          const faces = (g?.faces || []).filter(([k]) => k !== 'sle' || data.sejour_limite_etudes);
+          return faces.length > 1 ? (
+            <div className="px-5 pt-3">
+              <div className="segments inline-flex" role="group" aria-label={g.l}>
+                {faces.map(([k, l]) => <button key={k} type="button" aria-pressed={onglet === k}
+                  onClick={() => { setOnglet(k); if (k === 'parcours' && !pae) chargerPAE(); }}>{l}</button>)}
+              </div>
+            </div>) : null;
+        })()}
         {revueFiche && (
           <RevuePAE liste={[{ id, nom: data?.nom, prenom: data?.prenom, section: data?.section_rattachement || null, niveau: null }]}
             annee={annee} onClose={() => { setRevueFiche(false); chargerPAE(); charger && charger(); }} />
@@ -2613,24 +2599,12 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
                   <FraisScolarite etudId={id} annee={annee} partie="du" recharge={finRev} />
                 </div>
                 <div className="space-y-5 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="intertitre">Ce qui est payé</span>
-                    <button onClick={ouvrirFraisScolarite} className="bouton bouton-sortir inline-flex items-center gap-1.5">
-                      <IconFileText size={14} /> Note de frais</button>
-                  </div>
+                  <div className="intertitre">Ce qui est payé</div>
                   <FraisScolarite etudId={id} annee={annee} partie="paye" recharge={finRev} onChange={() => setFinRev(x => x + 1)} />
                 </div>
               </div>
 
-              <div className="border-t border-slate-200 pt-4">
-                <button onClick={ouvrirFicheInscription}
-                  className="bouton bouton-sortir inline-flex items-center gap-1.5">
-                  <IconFileText size={14} /> Fiche d'inscription / reçu
-                </button>
-                <p className="text-second text-slate-500 mt-1">
-                  Récapitulatif du programme, des droits et de l'engagement signé.
-                </p>
-              </div>
+
             </div>
           )}
 

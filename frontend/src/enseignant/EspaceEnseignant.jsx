@@ -352,8 +352,10 @@ function MesUE() {
           à la couleur du bloc ; deux blocs, deux piles. */}
       {Object.values([...t.ues].sort((a, b) => rangBloc(a.ue_niv) - rangBloc(b.ue_niv) || a.ue_num - b.ue_num)
         .reduce((acc, u) => { const b = blocDe(u.ue_niv) || 'Autres'; (acc[b] = acc[b] || []).push(u); return acc; }, {})).map(ues => (
-      <div key={ues[0].ue_num} className="space-y-3">{ues.map(u => (
-        <section key={u.ue_num} className="carte overflow-hidden" style={couleurBloc(u.ue_niv) ? { '--e-doc': couleurBloc(u.ue_niv) } : undefined}>
+      <div key={ues[0].ue_num} className="space-y-3">
+        <div className="intertitre flex items-center gap-1.5">{couleurBloc(ues[0].ue_niv) && <span aria-hidden="true" className="inline-block w-[3px] h-3 rounded-sm" style={{ background: couleurBloc(ues[0].ue_niv) }} />}{(blocDe(ues[0].ue_niv) || 'Hors bloc').replace('BA', 'Bloc ')}</div>
+        {ues.map(u => (
+        <section key={u.ue_num} className="carte overflow-hidden">
           <EnteteCarte titre={`UE ${u.ue_num} — ${u.ue_nom}`} sous={u.section || null}><TrainDeLUE u={u} /></EnteteCarte>
           {u.cours.map(c => {
             const k = `${u.ue_num}|${c.code}`;

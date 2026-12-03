@@ -368,7 +368,7 @@ export default function CoursEditModal({ section, codeCours, onClose, onChanged 
                       <th className="text-left p-2 border-b">Groupe</th>
                       <th className="text-left p-2 border-b">Contrat</th>
                       <th className="text-left p-2 border-b">Professeur</th>
-                      {hasHelb && <th className="text-left p-2 border-b bg-pink-50 text-pink-700 border-l-4 border-l-pink-500">Statut HELB</th>}
+                      {hasHelb && <th className="text-left p-2 border-b">Statut HELB</th>}
                       <th className="text-right p-2 border-b">Périodes</th>
                       <th className="text-right p-2 border-b bg-gray-100 text-gray-500"
                           title="Périodes prévues pour ce cours (BD_UE_COURS)">Per. prévu</th>
@@ -385,9 +385,9 @@ export default function CoursEditModal({ section, codeCours, onClose, onChanged 
                       const isHelb = r.contrat_mdp === 'HELB';
                       return (
                         <tr key={r.id} className={`
-                          ${isHelb ? 'bg-pink-50 hover:bg-pink-100/70' : 'hover:bg-iip-gold/5'}
+                          hover:bg-slate-50
                           ${r._new && !isHelb ? 'bg-green-50/50' : ''}
-                          ${r._new && isHelb ? 'bg-pink-50' : ''}
+                          
                         `}>
                           <td className="p-2 border-b text-gray-700">{r.nom_cours}</td>
                           <td className="p-2 border-b">
@@ -439,7 +439,7 @@ export default function CoursEditModal({ section, codeCours, onClose, onChanged 
                                     disabled={!canEdit}
                                     onChange={e => updateRow(r.id, 'contrat_mdp', e.target.value)}
                                     className={`w-full bg-transparent border border-gray-200 rounded px-2 py-1 text-sm focus:border-iip-gold outline-none font-semibold
-                                      ${isHelb ? 'text-pink-700' : 'text-iip-gold'}`}>
+                                      text-iip-gold`}>
                               <option value="IIP">IIP</option>
                               <option value="HELB">HELB</option>
                             </select>
@@ -457,12 +457,12 @@ export default function CoursEditModal({ section, codeCours, onClose, onChanged 
                             </select>
                           </td>
                           {hasHelb && (
-                            <td className="p-2 border-b bg-pink-50/50 border-l-4 border-l-pink-500">
+                            <td className="p-2 border-b">
                               {isHelb ? (
                                 <select value={r.type_cours_helb ?? ''}
                                         disabled={!canEdit}
                                         onChange={e => updateRow(r.id, 'type_cours_helb', e.target.value)}
-                                        className="w-full bg-white border border-pink-200 rounded px-2 py-1 text-sm focus:border-pink-400 outline-none text-pink-800">
+                                        className="w-full bg-white border border-slate-200 rounded px-2 py-1 text-sm focus:border-iip-blue outline-none">
                                   <option value="">— Choisir —</option>
                                   <option value="Cours">Cours</option>
                                   <option value="TP">TP</option>

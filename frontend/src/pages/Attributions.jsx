@@ -377,7 +377,7 @@ const DEFAULT_COLS = [
     render: v => v ? <PastilleEtat etat="fort">{v}</PastilleEtat> : <span className="text-gray-300">—</span> },
   { key: 'type_cours_helb',       label: 'HELB',       width: 60, edit: 'select', helbOnly: true,
     options: [['','—'],['MFP','MFP'],['MA','MA']],
-    render: v => v ? <span className="bg-pink-500 text-white text-xs px-1.5 py-0.5 rounded font-semibold">{v}</span> : <span className="text-gray-300">—</span> },
+    render: v => v ? <span className="text-second text-slate-700">{v}</span> : <span className="text-gray-300">—</span> },
   /* LE BLOC CHIFFRÉ PRENAIT 292 PX POUR QUATRE NOMBRES À DEUX CHIFFRES.
      Deux d'entre eux ne se saisissent même pas — Total et Hrs se calculent —,
      et les deux autres n'affichent qu'une valeur et son plafond (« 48/48 »).
@@ -1815,8 +1815,8 @@ export default function Attributions() {
                 title={`Payroll : ${v || '—'} (cliquer pour passer à ${next})`}
                 className={`badge-interactive text-xs font-bold px-2 py-0.5 rounded border bg-transparent ${
                   isHelbContrat
-                    ? 'border-pink-500 text-pink-600'
-                    : 'border-iip-blue text-iip-blue'
+                    ? 'border-slate-300 text-slate-700'
+                    : 'border-slate-300 text-slate-700'
                 }`}>
                 {v || '—'}
               </button>
@@ -2209,9 +2209,9 @@ export default function Attributions() {
          elle s'avance d'un rien (agrandie, ombre douce, au-dessus des autres), animée ; plus de bordure de 2 px dans le cadre du tableau. */
       <div key={key} className={`overflow-hidden ue-active-anim ${focus.ue && focus.ue !== key && !focus.cours ? 'focus-voile ' : ''}${focus.cours && focus.ue !== key ? 'focus-voile ' : ''}${
         activeUE === key
-          ? (isHelb ? 'ue-active border-l-2 border-l-pink-400' : isTC ? 'ue-active border-l-2 border-l-[color:var(--c-accent)]' : 'ue-active')
-          : (isHelb
-              ? 'border-b border-gray-100 border-l-2 border-l-pink-400'
+          ? (isTC ? 'ue-active border-l-2 border-l-[color:var(--c-accent)]' : 'ue-active')
+          : (false
+              ? ''
               /* LE TRONC COMMUN SE MARQUE À GAUCHE, COMME LA HELB (Charles, 27
                  septembre 2026 : « cette bordure au-dessus, c'est vieillot ») :
                  un liseré turquoise, et le filet marine du dessus disparaît. */

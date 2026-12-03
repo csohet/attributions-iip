@@ -13,7 +13,7 @@ import PreviewModal, { IconeApercu } from '../components/PreviewModal.jsx';
 import CoursEditModal from '../components/CoursEditModal.jsx';
 import { IconSend, IconAlertTriangle, IconAddressBook, IconMail, IconMapPin, IconFileText, IconEdit, IconDownload, IconRefresh, IconX, IconPrinter, IconPlus, IconTrash, IconKey, IconLock, IconCheck, IconBriefcase, IconTargetArrow, IconChevronDown, IconChevronRight, IconChevronLeft, IconUsers, IconSchool, IconUserPlus, IconBuilding, IconBuildingBank, IconFileDescription, IconFileImport, IconFileTypePdf, IconFileTypeDocx, IconClockHour4, IconEye, IconClipboardCheck, IconCalendarWeek } from '@tabler/icons-react';
 import { MODULES_ACCES, ROLES_LUCIE, estDirection } from '../lib/modules.js';
-import { RailLateral, OuvrirEditions, Fenetre, Encadre, OutilFenetre, EnteteCarte, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from '../components/ui.jsx';
+import { RailLateral, OuvrirEditions, MenuPoints, Fenetre, Encadre, OutilFenetre, EnteteCarte, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from '../components/ui.jsx';
 import ImportPersonnelFwb from '../components/ImportPersonnelFwb.jsx';
 /* LES RUBRIQUES DE L'AXE PERSONNEL SE RENDENT DANS L'AXE, PAS AILLEURS.
    « Besoins & offres » et « Classement & prioritaires » étaient des entrées de
@@ -557,7 +557,7 @@ function AccesLuciePanel({ profId, detail }) {
         )}
         {pwd && (
           <Encadre etat="surveiller" icone={IconKey} titre="Mot de passe — à noter maintenant">
-            <div className="font-mono text-base border border-slate-200 rounded px-2 py-1 inline-block select-all mr-2" style={{ background: 'var(--blanc, #fff)' }}>{pwd}</div>
+            <div className="font-mono garder-mono text-base border border-slate-200 rounded px-2 py-1 inline-block select-all mr-2" style={{ background: 'var(--blanc, #fff)' }}>{pwd}</div>
             <button onClick={() => setPwd(null)} className="text-xs text-slate-600 hover:underline">masquer</button>
           </Encadre>
         )}
@@ -732,13 +732,17 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
   /* LA FICHE RÉDUITE DE LA COORDINATION (3.5.545) : le serveur ne rend que le professionnel (`reduite`) — les attributions de
      SES sections, les titres, la charge totale sans détail ailleurs. */
   const reduite = !!detail.reduite;
+  // Un seul compte : les COURS (le tableau regroupe les groupes d'un même cours), pas les lignes d'attribution.
+  const nbCours = new Set((detail.attributions || []).map(a => `${a.section}|${a.ue_num}|${a.code_cours || ''}|${estHELB(a) ? 'H' : 'I'}`)).size;
+  const peutModifier = !reduite && ((peutGeste('personnel.fiche') && ecritModule('organisation'))
+    || String(getUser()?.professeur_id ?? '') === String(profId));
   const ONGLETS = reduite ? [
-    { key: 'attributions', label: `Attributions dans mes sections (${detail.attributions?.length || 0})` },
+    { key: 'attributions', label: 'Attributions dans mes sections' },
     { key: 'titres', label: `Titres de capacité (${detail.titres?.length || 0})` },
   ] : restreint ? [
-    { key: 'attributions', label: `Attributions (${detail.attributions?.length || 0})` },
+    { key: 'attributions', label: 'Attributions' },
   ] : [
-    { key: 'attributions', label: `Attributions (${detail.attributions?.length || 0})` },
+    { key: 'attributions', label: 'Attributions' },
     { key: 'dossier_admin', label: 'Dossier admin.' },
     { key: 'absences',      label: 'Absences' },
     { key: 'journal',       label: 'Journal & entretiens' },
@@ -761,7 +765,10 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
       )}
       titre={detail.nom_prenom}
       /* L'ŒIL (3.5.084, Charles : « dans la barre bleue, le petit œil — la direction ») : son espace enseignant, en lecture seule. */
-      outils={passeRole('admin') && detail.id ? <OutilFenetre Icone={IconEye} titre="Voir son espace enseignant (lecture seule)" onClick={() => voirEspaceEnseignant(detail.id)} /> : null}
+      outils={<>
+        {peutModifier && <OutilFenetre Icone={IconEdit} titre="Modifier la fiche" onClick={() => onEdit(detail)} />}
+        {passeRole('admin') && detail.id ? <OutilFenetre Icone={IconEye} titre="Voir son espace enseignant (lecture seule)" onClick={() => voirEspaceEnseignant(detail.id)} /> : null}
+      </>}
       sous={
         <span className="inline-flex items-center gap-3">
           {detail.adresse_mail && <span className="flex items-center gap-1"><IconMail size={11}/>{detail.adresse_mail}</span>}
@@ -778,133 +785,41 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
          EA12 et annexes, depuis un seul endroit. */
       editions={onEditions && !reduite ? () => onEditions(profId) : null}>
 
-        {/* ── Layout 2 colonnes ──
-            Chaque colonne défile pour elle-même : le contenu de la fenêtre
-            ne s'étire pas, on lui donne donc la hauteur du panneau (88 vh)
-            moins l'en-tête, et l'on reprend sa marge intérieure. */}
-        <div className="flex -mx-5 -my-4 h-[calc(88vh-4.25rem)]">
-
-          {/* ── Colonne gauche — identité + KPIs + actions ── */}
-          <div className="w-64 flex-shrink-0 border-r border-slate-200 flex flex-col overflow-auto">
-
-            {reduite && (
-              <div className="px-4 pt-2 pb-3">
-                <div className="px-1 py-2 text-center border-b border-slate-200">
-                  <div className="text-xs text-slate-500 mb-0.5">Dans mes sections</div>
-                  <div className="text-xl font-semibold text-iip-blue">{dec((detail.charge_mes_sections || 0), 2)}</div>
-                  <div className="text-mention text-slate-400">ETP{detail.mes_sections?.length ? ` · ${detail.mes_sections.join(', ')}` : ''}</div>
-                </div>
-                <div className="px-1 py-2 text-center">
-                  <div className="text-xs text-slate-500 mb-0.5">Charge totale</div>
-                  <div className="text-lg font-semibold text-iip-blue">{dec((detail.charge_totale || 0), 2)}</div>
-                  <div className="text-mention text-slate-400">ETP, toutes sections</div>
-                  {detail.autres_sections?.length > 0 && (
-                    <div className="text-mention text-slate-500 mt-1">Enseigne aussi en {detail.autres_sections.join(', ')} (détail non communiqué)</div>
-                  )}
-                </div>
-              </div>
-            )}
-            {/* Charge — du plus synthétique au plus détaillé, l'un sous l'autre */}
-            {!reduite && <div className="px-4 pt-2 pb-3 space-y-0">
-              <div className="px-1 py-2 text-center border-b border-slate-200">
-                <div className="text-xs text-slate-500 mb-0.5">Charge totale</div>
-                <div className="text-xl font-semibold text-iip-blue">{dec(etpTotal, 4)}</div>
-                <div className="text-mention text-slate-400">ETP{heuresHELB > 0 ? ' — IIP + HELB' : ''}</div>
-              </div>
-
-              {/* Le DÉTAIL par type : les dénominateurs diffèrent — 800
-                  périodes pour le cours technique, 1000 pour la pratique
-                  professionnelle — et l'ETP ne se lit pas sans eux. Les sommes
-                  incluent l'autonomie, qui compte dans la charge. */}
-              {detail?.detail_etp && (
-                <div className="px-1 py-2 border-b border-slate-200">
-                  <div className="text-xs text-slate-500 mb-1.5 text-center">
-                    Détail — autonomie comprise
-                  </div>
-                  <table className="w-full text-second">
-                    <tbody>
-                      {[['CT', detail.detail_etp.ct], ['PP', detail.detail_etp.pp]].map(
-                        ([lib, d]) => (
-                        <tr key={lib}>
-                          <td className="text-slate-500">{lib}</td>
-                          <td className="text-right font-semibold">{d.periodes}</td>
-                          <td className="text-right text-slate-400 text-mention px-1">
-                            /{d.diviseur}
-                          </td>
-                          <td className="text-right font-bold text-iip-blue">
-                            {dec(d.etp, 4)}
-                          </td>
-                        </tr>
-                      ))}
-                      <tr className="border-t border-slate-200">
-                        <td className="text-slate-600 font-semibold pt-1">Total</td>
-                        <td className="text-right font-bold pt-1">
-                          {detail.detail_etp.total.periodes}
-                        </td>
-                        <td />
-                        <td className="text-right font-bold text-iip-blue pt-1">
-                          {dec(detail.detail_etp.total.etp, 4)}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              <div className="px-1 py-2 text-center border-b border-slate-200">
-                <div className="text-xs text-slate-500 mb-0.5">Périodes IIP</div>
-                <div className="text-lg font-semibold text-iip-blue">{totalIIP}</div>
-                <div className="text-mention text-slate-400">
-                  per. + aut. · {enHeures(totalIIP)} h
-                </div>
-              </div>
-
-              {heuresHELB > 0 && (
-                <div className="px-1 py-2 text-center border-b border-slate-200">
-                  <div className="text-xs text-slate-500 mb-0.5">Heures HELB</div>
-                  <div className="text-lg font-semibold" style={{ color: 'var(--c-helb)' }}>{heuresHELB} h</div>
-                </div>
-              )}
-
-              <div className="px-1 py-2 text-center">
-                <div className="text-mention text-slate-400">Ancienneté PO</div>
-                <div className="text-base font-bold text-slate-700">{detail.anciennete_25_26_po ?? 0}</div>
-              </div>
-            </div>}
-
-            {/* Fonctions & missions */}
-            {detail.missions?.length > 0 && (
-              <div className="p-4 border-b border-slate-100">
-                <div className="intertitre mb-2">Fonctions</div>
-                <div className="space-y-1.5">
-                  {detail.missions.map((m, i) => (
-                    <div key={i} className="text-xs">
-                      <div className="font-medium text-slate-700">{m.fonction}</div>
-                      {m.section && <PastilleEtat etat="neutre" className="mt-0.5">{m.section}</PastilleEtat>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Actions et documents — à portée de main, sans quitter l'onglet courant */}
-            <div className="p-4 border-b border-slate-100 space-y-3">
-              {!reduite && ((peutGeste('personnel.fiche') && ecritModule('organisation'))
-                || String(getUser()?.professeur_id ?? '') === String(profId)) && (
-              <button onClick={() => onEdit(detail)}
-                className="bouton w-full flex items-center gap-2 text-xs">
-                <IconEdit size={14}/> Modifier la fiche
-              </button>
-              )}
-
-              {/* Les documents ont quitté la fiche pour les Éditions (l'avion, en
-                  haut à droite) : une seule porte pour imprimer et envoyer. */}
-            </div>
-          </div>
-
-          {/* ── Colonne droite — onglets ── */}
+        {/* LA FICHE EN TROIS ÉTAGES (simplification du 3 décembre 2026) : le bandeau dit qui, une rangée de chiffres, puis le
+            contenu. La colonne de gauche qui répétait la charge a disparu ; « Modifier » est une icône du bandeau. */}
+        <div className="flex flex-col -mx-5 -my-4 h-[calc(88vh-4.25rem)]">
           <div className="flex-1 flex flex-col min-w-0">
-            {/* Onglets */}
+            <div className="px-5 pt-3 pb-3 border-b border-slate-200 flex-shrink-0">
+              <div className="flex flex-wrap gap-x-7 gap-y-2">
+                {(reduite ? [
+                  [dec(detail.charge_mes_sections || 0, 2), `ETP dans mes sections${detail.mes_sections?.length ? ` (${detail.mes_sections.join(', ')})` : ''}`],
+                  [dec(detail.charge_totale || 0, 2), 'ETP, toutes sections'],
+                  [nbCours, 'cours'],
+                ] : [
+                  [dec(etpTotal, 2), `ETP ${getAnnee()}`, heuresHELB > 0 ? 'IIP + HELB' : null],
+                  [nbCours, 'cours'],
+                  ...(detail?.detail_etp ? [
+                    [detail.detail_etp.ct.periodes, 'périodes CT', `÷ ${detail.detail_etp.ct.diviseur}`],
+                    [detail.detail_etp.pp.periodes, 'périodes PP', `÷ ${detail.detail_etp.pp.diviseur}`],
+                  ] : [[totalIIP, 'périodes IIP', `${enHeures(totalIIP)} h`]]),
+                  ...(heuresHELB > 0 ? [[`${heuresHELB} h`, 'heures HELB']] : []),
+                  [detail.anciennete_25_26_po ?? 0, 'ancienneté PO'],
+                ]).map(([v, l, p]) => (
+                  <div key={l} className="min-w-0">
+                    <div className="text-lg font-semibold tabular-nums leading-tight" style={{ color: 'var(--c-texte)' }}>{v}</div>
+                    <div className="text-mention text-slate-500">{l}{p ? <span className="text-slate-400"> · {p}</span> : null}</div>
+                  </div>))}
+              </div>
+              {reduite && detail.autres_sections?.length > 0 && (
+                <div className="text-mention text-slate-500 mt-2">Enseigne aussi en {detail.autres_sections.join(', ')} (détail non communiqué).</div>)}
+              {detail.missions?.length > 0 && (
+                <div className="text-second text-slate-600 mt-2">
+                  {detail.missions.map((m, i) => <span key={i}>{i > 0 && ' · '}{m.fonction}{m.section ? ` (${m.section})` : ''}</span>)}
+                </div>)}
+            </div>
+
+            {/* Un seul onglet n'en est pas un : la barre ne paraît que s'il y en a plusieurs. */}
+            {ONGLETS.length > 1 && (
             <div className="flex gap-4 border-b border-slate-200 px-4 flex-shrink-0">
               {ONGLETS.map(o => (
                 <button key={o.key} onClick={() => setOnglet(o.key)}
@@ -912,7 +827,7 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
                   {o.label}
                 </button>
               ))}
-            </div>
+            </div>)}
 
             <div className="flex-1 overflow-auto p-4">
 
@@ -954,52 +869,56 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
                           map[key].ids.push(a.id);
                         }
                       }
+                      /* REGROUPER PLUTÔT QUE COLORER (3 décembre 2026) : l'employeur est une ligne de regroupement qui porte son
+                         total — plus de badge rose ou marine sur chaque ligne. */
+                      const heuresDe = a => estHELB(a) ? Math.round(a.heures_helb * 10) / 10 : enHeures(a.periodes_total);
+                      const paquets = [['IIP', grouped.filter(a => !estHELB(a))], ['HELB', grouped.filter(a => estHELB(a))]].filter(([, l]) => l.length);
+                      const somme = (l, f) => Math.round(l.reduce((s, a) => s + (Number(f(a)) || 0), 0) * 10) / 10;
                       return (
                         <Tableau>
                           <TableauEntete>
-                              <Th>Contrat</Th>
-                              <Th>Section</Th>
-                              <Th>UE</Th>
                               <Th>Cours</Th>
                               <Th>Activité</Th>
                               <Th align="centre">Type</Th>
-                              <Th align="centre">Gr.</Th>
-                              <Th align="droite">Total pér.</Th>
+                              <Th align="centre">Groupes</Th>
+                              <Th align="droite">Périodes</Th>
                               <Th align="droite">Heures</Th>
                               <Th></Th>
                           </TableauEntete>
                           <tbody>
-                            {grouped.map((a, idx) => (
-                              <Tr key={idx} className="group">
-                                <td className="px-3 py-2">
-                                  <span className={`inline-flex items-center justify-center px-1.5 h-5 rounded text-mention font-bold ${estHELB(a) ? 'badge-helb' : 'badge-iip'}`}>
-                                    {estHELB(a) ? 'HELB' : 'IIP'}
-                                  </span>
+                            {paquets.length > 1 && (
+                              <tr className="ligne-total font-semibold">
+                                <td className="px-3 py-2" colSpan={4}>Total</td>
+                                <td className="px-3 py-2 text-right tabular-nums">{somme(grouped, a => a.periodes_total)}</td>
+                                <td className="px-3 py-2 text-right tabular-nums">{somme(grouped, heuresDe)} h</td>
+                                <td />
+                              </tr>)}
+                            {paquets.map(([emp, liste]) => [
+                              <tr key={`g-${emp}`} className="tab-repere font-semibold">
+                                <td className="px-3 py-2" colSpan={4}>{emp}{emp === 'HELB' && detail.statut_helb ? <span className="font-normal text-slate-500"> · {detail.statut_helb}</span> : null}</td>
+                                <td className="px-3 py-2 text-right tabular-nums">{somme(liste, a => a.periodes_total)}</td>
+                                <td className="px-3 py-2 text-right tabular-nums">{somme(liste, heuresDe)} h</td>
+                                <td />
+                              </tr>,
+                              ...liste.map((a, idx) => (
+                              <Tr key={`${emp}-${idx}`} className="group">
+                                <td className="px-3 py-2 max-w-[280px]">
+                                  <div className="truncate" title={a.nom_cours}>{a.code_cours ? `${a.code_cours} ` : ''}{a.nom_cours}</div>
+                                  <div className="text-mention text-slate-500">UE {a.ue_num} · {a.section}</div>
                                 </td>
-                                <td className="px-3 py-2 text-xs font-medium text-slate-600">{a.section}</td>
-                                <td className="px-3 py-2 font-mono text-xs text-slate-400">{a.ue_num}</td>
-                                <td className="px-3 py-2 text-xs max-w-[220px] truncate" title={a.nom_cours}>
-                                  {a.code_cours && <span className="font-mono text-slate-400 mr-1.5">{a.code_cours}</span>}
-                                  {a.nom_cours}
-                                </td>
-                                <td className="px-3 py-2 text-xs text-slate-400">{a.activite_nom || '—'}</td>
-                                <td className="px-3 py-2 text-center">{badge(a.type_cours)}</td>
-                                <td className="px-3 py-2 text-center text-xs text-slate-500">
-                                  {a.nb_groupes > 1
-                                    ? <PastilleEtat etat="neutre">{a.nb_groupes}</PastilleEtat>
-                                    : a.code || '—'}
-                                </td>
-                                <td className="px-3 py-2 text-right font-bold text-sm">{a.periodes_total}</td>
+                                <td className="px-3 py-2 text-second text-slate-500">{a.activite_nom || '—'}</td>
+                                <td className="px-3 py-2 text-center text-second text-slate-500">{a.type_cours || '—'}</td>
+                                <td className="px-3 py-2 text-center text-second text-slate-500">{a.nb_groupes > 1 ? a.nb_groupes : (a.code || '—')}</td>
+                                <td className="px-3 py-2 text-right tabular-nums">{a.periodes_total}</td>
                                 {/* Le HELB se compte en heures réelles, pas en périodes converties. */}
-                                <td className={`px-3 py-2 text-right text-xs ${estHELB(a) ? 'font-semibold' : 'text-slate-500'}`}
-                                  style={estHELB(a) ? { color: 'var(--c-helb)' } : undefined}
+                                <td className="px-3 py-2 text-right tabular-nums text-slate-600"
                                   title={estHELB(a) ? 'Heures HELB attribuées' : 'Périodes de 50 minutes, converties en heures'}>
-                                  {estHELB(a) ? Math.round(a.heures_helb * 10) / 10 : enHeures(a.periodes_total)} h
+                                  {heuresDe(a)} h
                                 </td>
                                 <td className="px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                   <div className="flex items-center gap-0.5">
                                     {a.code_cours && ecritModule('organisation') && passeRole(['admin', 'editeur']) && (
-                                      <button title="Éditer" onClick={() => setEditCours({ section: a.section, code_cours: a.code_cours })}
+                                      <button title="Éditer le cours" onClick={() => setEditCours({ section: a.section, code_cours: a.code_cours })}
                                         className="text-slate-500 hover:text-iip-blue p-1 rounded"><IconEdit size={13}/></button>
                                     )}
                                     <button title="Désattribuer tous les groupes" onClick={async () => {
@@ -1014,7 +933,7 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
                                   </div>
                                 </td>
                               </Tr>
-                            ))}
+                            ))])}
                           </tbody>
                         </Tableau>
                       );
@@ -2191,8 +2110,8 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
     const designer = isDesigner(p);
     const nouveau  = isNew(p);
     return (
-      <tr key={p.id} className="hover:bg-slate-50">
-        <td className="text-center">
+      <tr key={p.id} className={`hover:bg-slate-50 ${designer ? '' : 'cursor-pointer'}`} onClick={() => { if (!designer) setDetailId(p.id); }}>
+        <td className="text-center" onClick={e => e.stopPropagation()}>
           <input type="checkbox" checked={selection.has(p.id)} onChange={() => toggleSelect(p.id)} />
         </td>
         <td className="font-medium">
@@ -2237,26 +2156,18 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
             {statutsDe(p).filter(c => c !== 'MDP').map(c => (
               <span key={c} className="text-slate-700">{c === 'CC' ? 'Chargé de cours' : 'Expert'}</span>
             ))}
-            {p.missions_libelles && p.missions_libelles.split(',').filter(Boolean).map((f, i) => (
-              <span key={i} className="text-slate-500 border border-slate-200 rounded-champ px-1.5 py-0.5 text-xs">{f.trim()}</span>
-            ))}
+            {p.missions_libelles && <span className="text-slate-500">{p.missions_libelles.split(',').map(f => f.trim()).filter(Boolean).join(', ')}</span>}
             {!statutsDe(p).length && !p.missions_libelles && <span className="text-slate-300">—</span>}
           </div>
         </td>
         <td>
           <div className="flex items-center gap-1">
-            {String(p.contrats_annee || '').split(',').map(c => c.trim()).filter(c => c === 'IIP' || c === 'HELB').map(c => (
-              <span key={c} className="rounded-champ px-2 py-0.5 text-xs font-bold text-white"
-                style={{ background: c === 'HELB' ? 'var(--c-helb)' : 'var(--c-principal)' }}
-                title={c === 'HELB' ? 'Attributions sous contrat HELB cette année' : 'Attributions sous contrat IIP cette année'}>{c}</span>
-            ))}
+            <span className="text-second text-slate-700">{String(p.contrats_annee || '').split(',').map(c => c.trim()).filter(c => c === 'IIP' || c === 'HELB').join(', ') || <span className="text-slate-300">—</span>}</span>
           </div>
         </td>
         <td>
           <div className="flex items-center gap-1 flex-wrap">
-            {String(p.sections_annee || '').split(',').map(x => x.trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr')).map(x => (
-              <span key={x} className="text-xs text-slate-600 border border-slate-200 rounded-champ px-1.5 py-0.5">{x}</span>
-            ))}
+            <span className="text-second text-slate-600">{String(p.sections_annee || '').split(',').map(x => x.trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr')).join(', ')}</span>
           </div>
         </td>
         <td className="num tabular-nums" title={`IIP ${Number(p.etp_iip || 0).toLocaleString('fr-BE')} · HELB ${Number(p.etp_helb || 0).toLocaleString('fr-BE')} — CT/800 + PP/1000, comme Pilotage`}>
@@ -2267,50 +2178,16 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
               {Number(p.total_per_annee) > 360 ? '> 360 p.' : '> 260 p.'}</span>
           )}
         </td>
-        <td className="text-center">
-          <div className="flex items-center justify-center gap-2 relative">
-            {/* L'AVION MÈNE AU CENTRE D'ÉDITION, sur ce membre (2 octobre 2026). */}
-            <OuvrirEditions taille="petit" ongletInitial="personnel" membreInitial={p.id}
-              titre="Fiches, contrats, EA12 — centre d'édition, sur ce membre" />
-            {ficheMenu === p.id && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setFicheMenu(null)} />
-                <div className="absolute z-50 bottom-full right-0 mb-1 border border-slate-200 rounded-carte shadow-dessus py-1.5 px-1.5 w-40 flex flex-col gap-1" style={{ background: 'var(--blanc, #fff)' }} onClick={e => e.stopPropagation()}>
-                  <button onClick={() => { genererFicheAttributions(p.id, null); setFicheMenu(null); }}
-                    className="text-left px-2 py-1.5 h-9 rounded hover:bg-slate-50 text-sm flex items-center gap-2">
-                    <span className="badge badge-z">Global</span>
-                    <span className="text-slate-600 text-xs">IIP + HELB</span>
-                  </button>
-                  <button onClick={() => { genererFicheAttributions(p.id, 'IIP'); setFicheMenu(null); }}
-                    className="text-left px-2 py-1.5 h-9 rounded hover:bg-slate-50 text-sm flex items-center gap-2">
-                    <span className="badge badge-iip">IIP</span>
-                    <span className="text-slate-600 text-xs">Contrat IIP</span>
-                  </button>
-                  <button onClick={() => { genererFicheAttributions(p.id, 'HELB'); setFicheMenu(null); }}
-                    className="text-left px-2 py-1.5 h-9 rounded hover:bg-slate-50 text-sm flex items-center gap-2">
-                    <span className="badge badge-helb">HELB</span>
-                    <span className="text-slate-600 text-xs">Contrat HELB</span>
-                  </button>
-                </div>
-              </>
-            )}
-            {/* SON HORAIRE (3.5.716, Charles) : Organisation → Horaires, vue « professeur », sur lui. */}
-            <button onClick={() => navigate(`/organisation?onglet=horaire-semaine&prof=${p.id}`)}
-              className="text-iip-blue hover:text-iip-texte text-sm" title="Voir son horaire" aria-label="Voir son horaire"><IconCalendarWeek size={15}/></button>
-            {/* L'ŒIL DANS LA LISTE (3.5.174, Charles : « le petit œil pour aller voir l'espace ici aussi, plus rapide ») : la direction. */}
-            {passeRole('admin') && (
-              <button onClick={() => voirEspaceEnseignant(p.id)}
-                className="text-iip-blue hover:text-iip-texte text-sm" title="Voir son espace enseignant (lecture seule)" aria-label="Voir son espace enseignant"><IconEye size={15}/></button>
-            )}
-            {canEdit && (
-              <button onClick={() => setEditProf(p)}
-                className="text-slate-500 hover:text-iip-blue text-sm" title="Modifier"><IconEdit size={15}/></button>
-            )}
-            {canDelete && (
-              <button onClick={() => handleDelete(p)} disabled={deleting === p.id}
-                className="text-slate-500 hover:text-[color:var(--c-refuse)] text-sm disabled:opacity-30" title="Supprimer"><IconTrash size={15}/></button>
-            )}
-          </div>
+        {/* UNE LIGNE, UN CLIC (3 décembre 2026) : la ligne ouvre la fiche ; le reste dans « … », nommé en mots. */}
+        <td className="text-right" onClick={e => e.stopPropagation()}>
+          <MenuPoints titre={`Actions — ${p.nom_prenom}`} items={[
+            { label: 'Imprimer ou envoyer (fiches, contrats, EA12)', onClick: () => setEditionsMembre(p.id) },
+            { label: 'Fiche d’attributions — IIP + HELB', onClick: () => genererFicheAttributions(p.id, null) },
+            { label: 'Voir son horaire', onClick: () => navigate(`/organisation?onglet=horaire-semaine&prof=${p.id}`) },
+            { label: 'Voir son espace enseignant', onClick: () => voirEspaceEnseignant(p.id), cache: !passeRole('admin') },
+            { label: 'Modifier la fiche', onClick: () => setEditProf(p), cache: !canEdit },
+            { label: 'Supprimer', onClick: () => handleDelete(p), destructif: true, cache: !canDelete, disabled: deleting === p.id },
+          ]} />
         </td>
       </tr>
     );
@@ -2424,84 +2301,18 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
             {sectionsListe.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
           <BoutonFiltres filtres={filtresPersonnel} toutEffacer={effacerFiltresPersonnel} />
+          {/* LA SÉLECTION, UN SEUL MENU (3 décembre 2026) : cinq gros boutons devenaient une barre sur deux lignes. */}
           {selection.size > 0 && (
-            <div className="flex items-center gap-2">
-              {/* Contrats PDF — un vrai PDF par prof, en ZIP.
-                  « u » est l'utilisateur de la FICHE, une autre fonction : ici
-                  il n'existe pas, et sélectionner une ligne faisait tomber
-                  l'écran. C'est l'utilisateur connecté qu'il faut. */}
-              {peutGenererContrat(getUser()) && (
-                <button onClick={exporterContratsZip} disabled={contratsZipEnCours}
-                  className="bouton bouton-sortir">
-                  <IconFileText size={15}/> {contratsZipEnCours ? 'Préparation…' : `Contrats PDF (${selection.size})`}
-                </button>
-              )}
-              {/* Imprimer — un seul PDF combiné */}
-              <div className="relative">
-                <button onClick={() => setPrintSelMenu(v => !v)} disabled={printing}
-                  className="bouton bouton-sortir">
-                  <IconPrinter size={15}/>{printing ? 'Préparation…' : `Imprimer (${selection.size})`}
-                  <IconChevronDown size={12} />
-                </button>
-                {printSelMenu && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setPrintSelMenu(false)} />
-                    <div style={{ background: 'var(--blanc, #fff)' }} className="absolute z-50 top-full right-0 mt-1 border border-slate-200 rounded-carte shadow-dessus py-1.5 px-1.5 w-44 flex flex-col gap-1">
-                      <div className="intertitre px-2 pt-0.5 pb-1">PDF combiné</div>
-                      <button onClick={() => imprimerSelectionFiches('GLOBAL')} className="text-left px-2 py-1.5 rounded hover:bg-slate-50 text-sm flex items-center gap-2">
-                        <span className="badge badge-z">Global</span><span className="text-slate-600 text-xs">IIP + HELB</span>
-                      </button>
-                      <button onClick={() => imprimerSelectionFiches('IIP')} className="text-left px-2 py-1.5 rounded hover:bg-slate-50 text-sm flex items-center gap-2">
-                        <span className="badge badge-iip">IIP</span><span className="text-slate-600 text-xs">Contrat IIP</span>
-                      </button>
-                      <button onClick={() => imprimerSelectionFiches('HELB')} className="text-left px-2 py-1.5 rounded hover:bg-slate-50 text-sm flex items-center gap-2">
-                        <span className="badge badge-helb">HELB</span><span className="text-slate-600 text-xs">Contrat HELB</span>
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* ZIP — un fichier HTML par prof */}
-              <div className="relative">
-                <button onClick={() => setZipMenu(v => !v)} disabled={printing}
-                  className="bouton bouton-sortir">
-                  <IconDownload size={15}/> ZIP ({selection.size})
-                  <IconChevronDown size={12} />
-                </button>
-                {zipMenu && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setZipMenu(false)} />
-                    <div style={{ background: 'var(--blanc, #fff)' }} className="absolute z-50 top-full right-0 mt-1 border border-slate-200 rounded-carte shadow-dessus py-1.5 px-1.5 w-48 flex flex-col gap-1">
-                      <div className="intertitre px-2 pt-0.5 pb-1">1 fichier par prof</div>
-                      <button onClick={() => exporterZip('GLOBAL')} className="text-left px-2 py-1.5 rounded hover:bg-slate-50 text-sm flex items-center gap-2">
-                        <span className="badge badge-z">Global</span><span className="text-slate-600 text-xs">IIP + HELB</span>
-                      </button>
-                      <button onClick={() => exporterZip('IIP')} className="text-left px-2 py-1.5 rounded hover:bg-slate-50 text-sm flex items-center gap-2">
-                        <span className="badge badge-iip">IIP</span><span className="text-slate-600 text-xs">Contrat IIP</span>
-                      </button>
-                      <button onClick={() => exporterZip('HELB')} className="text-left px-2 py-1.5 rounded hover:bg-slate-50 text-sm flex items-center gap-2">
-                        <span className="badge badge-helb">HELB</span><span className="text-slate-600 text-xs">Contrat HELB</span>
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* OUVRIR L'ACCÈS À LUCIE aux membres cochés (5 octobre 2026) :
-                  compte « professeur » et lien d'invitation, simulation d'abord. */}
-              {droits.peut('configuration.comptes') && (
-                <button onClick={() => setAccesLot(true)}
-                  className="bouton controle inline-flex items-center gap-1.5 text-sm">
-                  <IconKey size={15}/> Accès Lucie ({selection.size})
-                </button>
-              )}
-              {/* Coordonnées — la liste imprimable des emails, GSM et adresses */}
-              <button onClick={imprimerCoordonnees}
-                className="bouton bouton-fort inline-flex items-center gap-1.5">
-                <IconAddressBook size={15}/> Coordonnées ({selection.size})
-              </button>
-            </div>
+            <MenuPoints libelle={printing || contratsZipEnCours ? 'Préparation…' : `${selection.size} sélectionné${selection.size > 1 ? 's' : ''}`}
+              titre="Que faire de la sélection ?" items={[
+              { label: 'Coordonnées (liste imprimable)', onClick: imprimerCoordonnees },
+              { label: 'Fiches d’attributions — un PDF (IIP + HELB)', onClick: () => imprimerSelectionFiches('GLOBAL') },
+              { label: 'Fiches d’attributions — un PDF (IIP)', onClick: () => imprimerSelectionFiches('IIP') },
+              { label: 'Fiches d’attributions — un PDF (HELB)', onClick: () => imprimerSelectionFiches('HELB') },
+              { label: 'Fiches — un fichier par personne (ZIP)', onClick: () => exporterZip('GLOBAL') },
+              { label: 'Contrats PDF (ZIP)', onClick: exporterContratsZip, cache: !peutGenererContrat(getUser()), disabled: contratsZipEnCours },
+              { label: 'Ouvrir l’accès à Lucie…', onClick: () => setAccesLot(true), cache: !droits.peut('configuration.comptes') },
+            ]} />
           )}
         </div>
       </div>

@@ -4,7 +4,7 @@ import {
   IconLock, IconWand, IconSearch, IconLayoutRows, IconCalendarEvent, IconGavel, IconWriting, IconEye, IconFileSpreadsheet, IconPrinter,
 } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
-import { PageHeader, Fenetre, Chevron, PastilleEtat, OuvrirEditions } from './ui.jsx';
+import { PageHeader, Fenetre, Chevron, PastilleEtat, OuvrirEditions, MenuPoints } from './ui.jsx';
 import PassagesExamen from './PassagesExamen.jsx';
 import ComparerHoraireExamens from './ComparerHoraireExamens.jsx';
 import { ouvrirApercu } from '../lib/apercu.js';
@@ -160,20 +160,6 @@ const etatSession = (u, ses) => {
   return { sc, datees, total: cours.length };
 };
 
-function PastillesSession({ u, ses }) {
-  const { sc, datees, total } = etatSession(u, ses);
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {sc.date_seance
-        ? <PastilleEtat etat="reussi" title="Délibération">Délib. {jourCourt(sc.date_seance)}{sc.heure_seance ? ` · ${hm(sc.heure_seance)}` : ''}</PastilleEtat>
-        : <PastilleEtat etat="neutre">délibération à poser</PastilleEtat>}
-      {!!sc.cloturee && <PastilleEtat etat="neutre"><IconLock size={11} /> close</PastilleEtat>}
-      {total > 0 && <PastilleEtat etat={datees === total ? 'reussi' : datees ? 'surveiller' : 'neutre'} title="Épreuves datées sur le nombre de cours">
-        épreuves {datees}/{total}</PastilleEtat>}
-    </div>
-  );
-}
-
 function Champ({ label, children }) {
   return <label className="block min-w-0"><span className="block text-mention text-slate-500 mb-0.5">{label}</span><div className="flex gap-1">{children}</div></label>;
 }
@@ -192,96 +178,134 @@ const alerteBrouillon = m => import('../lib/dialogue.jsx').then(x => x.informer(
 
 const AVerifier = ({ v }) => (v ? <PastilleEtat etat="surveiller" title={`Posé par ${v.pose_par || 'une coordination'} — à vérifier par le secrétariat`}>à vérifier</PastilleEtat> : null);
 
-function DetailSession({ u, ses, locaux, poserSeance, poserEpreuve, onPassages, aVerifier = new Map() }) {
-  const { sc } = etatSession(u, ses);
+/* LE CALENDRIER EN TEXTE (simplification du 3 décembre 2026, Charles : « pas clair du tout, trop de cases, trop peu de
+   différences »). Une session à la fois ; une ligne par unité, puis, dépliée, une ligne par cours écrite en mots —
+   « mar. 12/01 · 9 h · A.120 ». Ce qui manque se dit en ocre (« heure à poser »). Un clic sur la ligne ouvre ses champs ;
+   passages, brouillon et liste sont dans « … ». */
+const MANQUE = 'text-[color:var(--c-attente)]';
+function texteMoment(d, h, l, { sansLocal = false } = {}) {
+  if (!d) return <span className={MANQUE}>date à poser</span>;
+  const manque = [!h && 'heure', !sansLocal && !l && 'local'].filter(Boolean);
+  return <span className="tabular-nums">{jourCourt(d)}{h ? ` · ${hm(h).replace(':00', ' h').replace(':', ' h ')}` : ''}{l ? ` · ${l}` : ''}
+    {manque.length > 0 && <span className={MANQUE}> · {manque.join(' et ')} à poser</span>}</span>;
+}
+
+function LigneCours({ u, c, ses, locaux, poserEpreuve, onPassages, aVerifier }) {
+  const [edition, setEdition] = useState(false);
   const p = ses === 2 ? 's2' : 's1';
-  const av = (quoi, cours = '') => aVerifier.get(`${quoi}|${ses}|${u.ue_num}|${cours}`);
+  const d = (ses === 1 ? c.s1 : c.s2) || {};
+  const nbP = ses === 1 ? c.passages_s1 : c.passages_s2;
+  const av = aVerifier.get(`epreuve|${ses}|${u.ue_num}|${c.cours_code || ''}`);
+  const date = d[`${p}_date`];
   return (
-    <div className="min-w-0 space-y-2">
-      <div className="text-sm font-semibold text-iip-texte flex items-center gap-2">{ses === 1 ? 'Première session' : 'Seconde session'}
-        {!!sc.cloturee && <PastilleEtat etat="neutre"><IconLock size={11} /> séance close</PastilleEtat>}</div>
-      <Champ label={<>Délibération <AVerifier v={av('seance')} /></>}>
-        <Case valeur={sc.date_seance} classe="flex-1 min-w-0" onPoser={v => poserSeance(u.ue_num, ses, 'date_seance', v)} />
-        <Case valeur={sc.heure_seance} type="time" classe="w-[84px] shrink-0" onPoser={v => poserSeance(u.ue_num, ses, 'heure_seance', v)} />
-      </Champ>
-      {(u.cours || []).map(c => {
-        const d = (ses === 1 ? c.s1 : c.s2) || {};
-        const nbP = ses === 1 ? c.passages_s1 : c.passages_s2;
-        return (
-          <div key={c.cours_code} className="border-t border-slate-100 pt-2">
-            <div className="text-second font-medium flex items-center gap-2">
-              <span className="min-w-0 flex-1">{c.cours_code} {c.cours_nom}{c.professeurs && <span className="font-normal text-slate-500"> · {c.professeurs}</span>}</span>
-              {/* PLUSIEURS PASSAGES (3.5.284) : groupes, parties — chacun sa date et sa liste. */}
-              <button type="button" className="text-iip-blue underline font-normal shrink-0" onClick={() => onPassages(u, c, ses)}>
-                {nbP ? `${nbP} passages` : 'Plusieurs passages ?'}</button>
-              {/* LA LISTE DE CETTE ÉPREUVE (3.5.296) : le centre d'impression, onglet Examens, réglé sur ce jour et cette épreuve. */}
-              {/* LA FEUILLE DE BROUILLON DE CETTE ÉPREUVE (3.5.799, Charles : « une feuille de brouillon que je pourrais photocopier,
-                  par cours ») : un clic, l'aperçu à imprimer. */}
-              {d[`${p}_date`] && (
-                <button type="button" className="text-iip-blue underline font-normal shrink-0" title="Feuille de brouillon de cette épreuve, à photocopier (QR au pied)"
-                  onClick={() => imprimerBrouillon(u, c, ses)}>Brouillon</button>)}
-              {d[`${p}_date`] && (
-                <OuvrirEditions taille="petit" titre="Listes et pièces de cette épreuve — centre d’impression"
-                  ongletInitial="etudiants" familleInitiale="examens"
-                  perimetre={{ examen: { section: u.section || '', session: ses, du: String(d[`${p}_date`]).slice(0, 10),
-                    au: String(d[`${p}_date`]).slice(0, 10), cle: `${ses}|${u.ue_num}|${c.cours_code || ''}` } }} />)}
-            </div>
-            {nbP > 0 && <div className="text-mention text-slate-500">L’épreuve a {nbP} passages : leurs dates se règlent dans « {nbP} passages ». La date ci-dessous est le premier.</div>}
-            <div className="grid grid-cols-2 gap-2 mt-1">
-              <Champ label={<>Épreuve <AVerifier v={av('epreuve', c.cours_code || '')} /></>}>
-                <Case valeur={d[`${p}_date`]} classe="flex-1 min-w-0" onPoser={v => poserEpreuve(u.ue_num, c.cours_code, ses, `${p}_date`, v)} />
+    <>
+      <tr className="cursor-pointer" onClick={() => setEdition(x => !x)}>
+        <td className="px-4 py-2 pl-10 min-w-0">
+          <div>{c.cours_code} {c.cours_nom}</div>
+          {c.professeurs && <div className="text-mention text-slate-500">{c.professeurs}</div>}
+        </td>
+        <td className="px-3 py-2 text-second">
+          {texteMoment(date, d[`${p}_heure`], d[`${p}_local`])}
+          {nbP > 0 && <div className="text-mention text-slate-500">{nbP} passages — le premier est montré</div>}
+          {av && <div className="mt-0.5"><AVerifier v={av} /></div>}
+        </td>
+        <td className="px-3 py-2 text-second">{d[`${p}_visite_date`] ? texteMoment(d[`${p}_visite_date`], d[`${p}_visite_heure`], d[`${p}_visite_local`], { sansLocal: true }) : <span className={MANQUE}>à poser</span>}</td>
+        <td className="px-2 py-2 text-right" onClick={e => e.stopPropagation()}>
+          <MenuPoints titre={`Épreuve ${c.cours_code}`} items={[
+            { label: edition ? 'Fermer les champs' : 'Modifier l’épreuve et la visite', onClick: () => setEdition(x => !x) },
+            { label: nbP ? `Les ${nbP} passages…` : 'Plusieurs passages…', onClick: () => onPassages(u, c, ses) },
+            { label: 'Feuille de brouillon', onClick: () => imprimerBrouillon(u, c, ses), cache: !date },
+          ]} />
+        </td>
+      </tr>
+      {edition && (
+        <tr className="!bg-slate-50/70">
+          <td colSpan={4} className="px-4 py-3 pl-10">
+            <div className="grid sm:grid-cols-2 gap-3 max-w-[760px]">
+              <Champ label="Épreuve">
+                <Case valeur={date} classe="flex-1 min-w-0" onPoser={v => poserEpreuve(u.ue_num, c.cours_code, ses, `${p}_date`, v)} />
                 <Case valeur={d[`${p}_heure`]} type="time" classe="w-[84px] shrink-0" onPoser={v => poserEpreuve(u.ue_num, c.cours_code, ses, `${p}_heure`, v)} />
               </Champ>
               <Champ label="Visite des copies">
                 <Case valeur={d[`${p}_visite_date`]} classe="flex-1 min-w-0" onPoser={v => poserEpreuve(u.ue_num, c.cours_code, ses, `${p}_visite_date`, v)} />
                 <Case valeur={d[`${p}_visite_heure`]} type="time" classe="w-[84px] shrink-0" onPoser={v => poserEpreuve(u.ue_num, c.cours_code, ses, `${p}_visite_heure`, v)} />
               </Champ>
-              <ChoixLocal valeur={d[`${p}_local`]} locaux={locaux} classe="w-full" onPoser={v => poserEpreuve(u.ue_num, c.cours_code, ses, `${p}_local`, v)} />
-              <ChoixLocal valeur={d[`${p}_visite_local`]} locaux={locaux} classe="w-full" onPoser={v => poserEpreuve(u.ue_num, c.cours_code, ses, `${p}_visite_local`, v)} />
+              <Champ label="Local de l’épreuve"><ChoixLocal valeur={d[`${p}_local`]} locaux={locaux} classe="w-full" onPoser={v => poserEpreuve(u.ue_num, c.cours_code, ses, `${p}_local`, v)} /></Champ>
+              <Champ label="Local de la visite"><ChoixLocal valeur={d[`${p}_visite_local`]} locaux={locaux} classe="w-full" onPoser={v => poserEpreuve(u.ue_num, c.cours_code, ses, `${p}_visite_local`, v)} /></Champ>
             </div>
-          </div>);
-      })}
-      {!(u.cours || []).length && <p className="m-0 text-second text-slate-500">Aucun cours pour cette unité.</p>}
-    </div>
-  );
+            {date && <div className="mt-2 text-mention"><OuvrirEditions taille="petit" titre="Listes et pièces de cette épreuve — centre d’impression"
+              ongletInitial="etudiants" familleInitiale="examens"
+              perimetre={{ examen: { section: u.section || '', session: ses, du: String(date).slice(0, 10), au: String(date).slice(0, 10), cle: `${ses}|${u.ue_num}|${c.cours_code || ''}` } }} /> <span className="text-slate-500">Listes à émarger et pièces de l’épreuve</span></div>}
+          </td>
+        </tr>)}
+    </>);
 }
 
-function VueUnites({ ues, locaux, deplie, setDeplie, coches, setCoches, poserSeance, poserEpreuve, onPassages, aVerifier }) {
+function VueUnites({ ues, ses, locaux, deplie, setDeplie, coches, setCoches, poserSeance, poserEpreuve, onPassages, aVerifier }) {
   const basculer = (set, k) => set(x => { const n = new Set(x); n.has(k) ? n.delete(k) : n.add(k); return n; });
+  const [delib, setDelib] = useState(null);   // l'unité dont on règle la délibération
   return (
-    <div className="carte overflow-hidden">
-      <div className="entete-carte grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 text-second font-semibold text-slate-600">
-        <span>Unité</span><span>Première session</span><span>Seconde session</span>
-      </div>
-      {ues.map(u => {
-        const ouvert = deplie.has(u.ue_num);
+    <div className="carte overflow-x-auto">
+      <table className="w-full text-second">
+        <thead><tr>
+          <th className="px-4 py-2 text-left">Unité · cours</th>
+          <th className="px-3 py-2 text-left">{'Épreuve'}</th>
+          <th className="px-3 py-2 text-left">Visite des copies</th>
+          <th className="w-10" />
+        </tr></thead>
+        <tbody>
+          {ues.map(u => {
+            const ouvert = deplie.has(u.ue_num);
+            const { sc, datees, total } = etatSession(u, ses);
+            const avS = aVerifier.get(`seance|${ses}|${u.ue_num}|`);
+            return [
+              <tr key={`u${u.ue_num}`} className="tab-repere cursor-pointer" onClick={() => basculer(setDeplie, u.ue_num)}>
+                <td className="px-4 py-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <input type="checkbox" checked={coches.has(u.ue_num)} onClick={e => e.stopPropagation()} onChange={() => basculer(setCoches, u.ue_num)} aria-label={`Cocher l'UE ${u.ue_num}`} />
+                    <Chevron ouvert={ouvert} size={14} />
+                    <span className="min-w-0 font-semibold">UE {u.ue_num} <span className="font-normal">{u.ue_nom}</span></span>
+                  </div>
+                </td>
+                <td className="px-3 py-2.5" colSpan={2}>
+                  <span className="text-slate-500">Délibération </span>
+                  {sc.date_seance ? texteMoment(sc.date_seance, sc.heure_seance, null, { sansLocal: true }) : <span className={MANQUE}>à poser</span>}
+                  {!!sc.cloturee && <span className="text-slate-500"> · close</span>}
+                  {total > 0 && <span className={datees === total ? 'text-slate-500' : MANQUE}> · épreuves {datees}/{total}</span>}
+                  {avS && <> <AVerifier v={avS} /></>}
+                </td>
+                <td className="px-2 py-2 text-right" onClick={e => e.stopPropagation()}>
+                  <MenuPoints titre={`UE ${u.ue_num}`} items={[
+                    { label: 'Régler la délibération', onClick: () => setDelib(u) },
+                    { label: ouvert ? 'Replier les cours' : 'Voir les cours', onClick: () => basculer(setDeplie, u.ue_num) },
+                  ]} />
+                </td>
+              </tr>,
+              ...(ouvert ? (u.cours || []).map(c => <LigneCours key={`c${u.ue_num}-${c.cours_code}`} u={u} c={c} ses={ses} locaux={locaux}
+                poserEpreuve={poserEpreuve} onPassages={onPassages} aVerifier={aVerifier} />) : []),
+              ...(ouvert && !(u.cours || []).length ? [<tr key={`v${u.ue_num}`}><td colSpan={4} className="px-4 py-2 pl-10 text-slate-500">Aucun cours pour cette unité.</td></tr>] : []),
+            ];
+          })}
+          {!ues.length && <tr><td colSpan={4} className="text-sm text-slate-400 p-4">Aucune unité pour cette section.</td></tr>}
+        </tbody>
+      </table>
+      {delib && (() => {
+        const sc = etatSession(delib, ses).sc;
         return (
-          <div key={u.ue_num} className="border-t border-slate-100 first:border-t-0">
-            <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 items-center px-4 py-2.5 hover:bg-slate-50 cursor-pointer"
-              onClick={() => basculer(setDeplie, u.ue_num)}>
-              <div className="flex items-center gap-2 min-w-0">
-                <input type="checkbox" checked={coches.has(u.ue_num)} onClick={e => e.stopPropagation()} onChange={() => basculer(setCoches, u.ue_num)} aria-label={`Cocher l'UE ${u.ue_num}`} />
-                <Chevron ouvert={ouvert} size={14} />
-                <span className="min-w-0"><b className="font-semibold">{u.ue_num}</b> <span className="text-slate-700">{u.ue_nom}</span>
-                  <span className="block text-mention text-slate-500">{(u.cours || []).length} cours</span></span>
-              </div>
-              <PastillesSession u={u} ses={1} />
-              <PastillesSession u={u} ses={2} />
-            </div>
-            {ouvert && (
-              <div className="grid md:grid-cols-2 gap-6 px-4 pb-4 pt-1 bg-slate-50/60">
-                <DetailSession u={u} ses={1} locaux={locaux} poserSeance={poserSeance} poserEpreuve={poserEpreuve} onPassages={onPassages} aVerifier={aVerifier} />
-                <DetailSession u={u} ses={2} locaux={locaux} poserSeance={poserSeance} poserEpreuve={poserEpreuve} onPassages={onPassages} aVerifier={aVerifier} />
-              </div>)}
-          </div>);
-      })}
-      {!ues.length && <p className="text-sm text-slate-400 p-4 m-0">Aucune unité pour cette section.</p>}
+          <Fenetre icone={IconGavel} titre={`Délibération — UE ${delib.ue_num}`} sous={ses === 1 ? 'Première session' : 'Seconde session'} large="petite"
+            onFermer={() => setDelib(null)} pied={<button type="button" className="bouton ml-auto" onClick={() => setDelib(null)}>Fermer</button>}>
+            <Champ label="Date et heure de la délibération">
+              <Case valeur={sc.date_seance} classe="flex-1 min-w-0" onPoser={v => poserSeance(delib.ue_num, ses, 'date_seance', v)} />
+              <Case valeur={sc.heure_seance} type="time" classe="w-[96px] shrink-0" onPoser={v => poserSeance(delib.ue_num, ses, 'heure_seance', v)} />
+            </Champ>
+            {!!sc.cloturee && <p className="text-mention text-slate-500 mt-2">La séance est close : la correction demandera un motif.</p>}
+          </Fenetre>);
+      })()}
     </div>
   );
 }
 
-function VueFrise({ ues, onOuvrir }) {
-  const [ses, setSes] = useState(1);
+function VueFrise({ ues, ses, onOuvrir }) {
   const p = ses === 2 ? 's2' : 's1';
   const evts = [], aDater = [];
   for (const u of ues) {
@@ -301,9 +325,6 @@ function VueFrise({ ues, onOuvrir }) {
   const ETAT = { delib: 'reussi', epreuve: 'disponible', visite: 'neutre' };
   return (
     <div className="space-y-3">
-      <div className="flex border-b border-slate-200">
-        {[1, 2].map(n => <button key={n} type="button" onClick={() => setSes(n)} className={`onglet-page ${ses === n ? 'onglet-page-actif' : ''}`}>{n === 1 ? 'Première session' : 'Seconde session'}</button>)}
-      </div>
       {!parJour.size && <p className="text-sm text-slate-500 m-0">Rien n’est encore daté pour cette session.</p>}
       {[...parJour].map(([d, l]) => (
         <div key={d} className="grid grid-cols-[96px_minmax(0,1fr)] gap-3">
@@ -344,6 +365,7 @@ export default function CalendrierSessions({ sansTitre = false } = {}) {
   const [recherche, setRecherche] = useState('');
   const [deplie, setDeplie] = useState(() => new Set());
   const [coches, setCoches] = useState(() => new Set());
+  const [ses, setSes] = useState(1);
   // La disposition se choisit : côte à côte pour lire les deux sessions d'une
   // unité d'un regard, empilée pour saisir au large. Le choix se retient.
   const [dispo, setDispo] = useState(() => { try { return localStorage.getItem('calendrier.vue') === 'date' ? 'date' : 'unite'; } catch { return 'unite'; } });
@@ -497,33 +519,27 @@ export default function CalendrierSessions({ sansTitre = false } = {}) {
               placeholder="Unité ou cours…"
               className="controle controle-icone pr-2 text-sm bg-white border border-slate-300 rounded-champ w-56" />
           </div>
-          {dispo === 'unite' && <><button onClick={() => setDeplie(toutDeplie ? new Set() : new Set(ues.map(u => u.ue_num)))}
-            className="bouton controle px-3 inline-flex items-center gap-1.5">
-            <IconLayoutRows size={14} /> {toutDeplie ? 'Tout replier' : 'Tout déplier'}
-          </button>
-          <button onClick={() => setCoches(coches.size ? new Set() : new Set(ues.map(u => u.ue_num)))}
-            className="bouton controle px-3">
-            {coches.size ? 'Tout décocher' : 'Tout cocher'}
-          </button></>}
-          {/* IMPRIMER LE CALENDRIER DE LA SECTION (3.5.771, Charles : « comment imprimer ou sortir ce listing de TIM ? ») : la pièce
-              « Calendrier des sessions » d'Éditions (examen, délibération, visite, S1 puis S2), dans l'aperçu commun. */}
-          <button type="button" className="bouton controle px-3 inline-flex items-center gap-1.5 ml-auto" disabled={!section}
-            title="Le calendrier de la section, cours par cours : examens, délibérations, visites des copies (PDF, impression, envoi)"
-            onClick={async () => {
+          <div className="segments flex" role="group" aria-label="Session">
+            {[1, 2].map(n => <button key={n} type="button" aria-pressed={ses === n} onClick={() => setSes(n)}>{n === 1 ? '1re session' : '2e session'}</button>)}
+          </div>
+          <div className="segments flex" role="group" aria-label="Vue">
+            <button type="button" aria-pressed={dispo === 'unite'} onClick={() => choisirVue('unite')}>Par unité</button>
+            <button type="button" aria-pressed={dispo === 'date'} onClick={() => choisirVue('date')}>Par date</button>
+          </div>
+          <span className="ml-auto" />
+          {/* IMPRIMER LE CALENDRIER DE LA SECTION (3.5.771) et les gestes de la liste : un seul menu, la barre tient sur une ligne. */}
+          <MenuPoints libelle="Plus" titre="Imprimer, comparer, tout déplier" items={[
+            { label: 'Imprimer le calendrier de la section', disabled: !section, onClick: async () => {
               const r = await fetch('/api/rapports/calendrier-sessions/document', { method: 'POST', headers: authHeaders(),
                 body: JSON.stringify({ annee, section }) });
               const j = await r.json().catch(() => ({}));
               if (r.ok && j.html) ouvrirApercu({ html: j.html, titre: j.titre || `Calendrier des sessions — ${section}`, nomFichier: j.nom || `Calendrier-sessions-${section}-${annee}`, envoiPossible: false });
-            }}>
-            <IconPrinter size={14} /> Imprimer le calendrier</button>
-          <button type="button" onClick={() => setComparer(true)} className="bouton controle px-3 inline-flex items-center gap-1.5"
-            title="Déposer l’horaire d’examens Excel du campus et le comparer au calendrier de Lucie (lecture seule)">
-            <IconFileSpreadsheet size={14} /> Comparer à un horaire Excel</button>
+            } },
+            { label: 'Comparer à un horaire Excel…', onClick: () => setComparer(true) },
+            { label: toutDeplie ? 'Tout replier' : 'Tout déplier', onClick: () => setDeplie(toutDeplie ? new Set() : new Set(ues.map(u => u.ue_num))), cache: dispo !== 'unite' },
+            { label: coches.size ? 'Tout décocher' : 'Tout cocher', onClick: () => setCoches(coches.size ? new Set() : new Set(ues.map(u => u.ue_num))), cache: dispo !== 'unite' },
+          ]} />
           {comparer && <ComparerHoraireExamens onFermer={() => setComparer(false)} />}
-          <div className="segments flex" role="group" aria-label="Vue">
-            <button type="button" onClick={() => choisirVue('unite')} className={dispo === 'unite' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}><IconLayoutRows size={14} className="inline mr-1" />Par unité</button>
-            <button type="button" onClick={() => choisirVue('date')} className={dispo === 'date' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}><IconCalendarEvent size={14} className="inline mr-1" />Par date</button>
-          </div>
         </div>
 
         {erreur && (
@@ -550,11 +566,11 @@ export default function CalendrierSessions({ sansTitre = false } = {}) {
           </div>
         )}
         {dispo === 'unite' ? (
-          <VueUnites ues={ues} locaux={locaux}
+          <VueUnites ues={ues} ses={ses} locaux={locaux}
             deplie={deplie} setDeplie={setDeplie} coches={coches} setCoches={setCoches}
             poserSeance={poserSeance} poserEpreuve={poserEpreuve} onPassages={(u, c, ses) => setPassages({ u, c, ses })} aVerifier={aVerifier} />
         ) : (
-          <VueFrise ues={ues} onOuvrir={n => { setDeplie(new Set([n])); choisirVue('unite'); }} />
+          <VueFrise ues={ues} ses={ses} onOuvrir={n => { setDeplie(new Set([n])); choisirVue('unite'); }} />
         )}
 
         {passages && <PassagesExamen annee={annee} ue={passages.u} cours={passages.c} session={passages.ses}

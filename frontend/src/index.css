@@ -283,10 +283,10 @@ table.grid-excel-soft select:focus {
    Professeurs : trois réponses à une question qui n'en a qu'une. Les badges
    lisent le réglage de la maison, posé sur la racine au démarrage — et le
    papier lit exactement le même. */
-.badge-iip   { background: var(--blanc);
-               color: var(--c-principal, var(--c-principal)); }
-.badge-helb  { background: var(--blanc);
-               color: var(--c-helb, var(--c-texte)); }
+/* L'EMPLOYEUR EST UN MOT, PAS UNE COULEUR (simplification du 3 décembre 2026) : IIP et HELB s'écrivent à l'encre ; c'est un
+   regroupement qui les distingue, jamais une teinte. */
+.badge-iip   { background: var(--blanc); color: var(--c-texte); }
+.badge-helb  { background: var(--blanc); color: var(--c-texte); }
 .badge-ct    { background: var(--blanc); color: var(--c-texte); }
 .badge-pp    { background: var(--blanc); color: var(--c-texte); }
 .badge-z     { background: var(--c-principal); color: #ffffff; letter-spacing: 0.05em; }
@@ -1391,8 +1391,8 @@ button.objet-barre:hover { color: var(--menu-texte); }
 .intertitre { font-size: calc(var(--d-intertitre-taille, 11px) * var(--d-texte, 1)); font-weight: var(--d-intertitre-graisse, 600);
               text-transform: var(--d-intertitre-casse, uppercase); letter-spacing: var(--d-intertitre-espace, .06em);
               color: var(--c-intertitre, rgb(var(--c-texte-rgb) / .55)); }
-.tab-entete { font-size: calc(var(--d-entete-taille, 11px) * var(--d-texte, 1)); text-transform: var(--d-intertitre-casse, uppercase);
-              letter-spacing: var(--d-intertitre-espace, .06em); color: var(--c-intertitre, var(--menu-texte-doux)); }
+.tab-entete { font-size: calc(var(--d-entete-taille, 11px) * var(--d-texte, 1)); text-transform: var(--d-entete-casse, none);
+              letter-spacing: var(--d-entete-espace, 0); color: var(--c-intertitre, var(--menu-texte-doux)); }
 .cellule { padding-top: var(--d-cellule-v, 6px); padding-bottom: var(--d-cellule-v, 6px);
            border-left: var(--d-filet-v, 0px) solid var(--c-filet, rgb(var(--gris-200))); }
 .ligne-maison { border-bottom: var(--d-filet-h, 1px) solid var(--c-filet, rgb(var(--gris-100))); }
@@ -1562,8 +1562,9 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
 }
 #root thead > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *) > th {
   font-size: calc(var(--d-entete-taille, 11px) * var(--d-texte, 1));
-  text-transform: var(--d-intertitre-casse, uppercase);
-  letter-spacing: var(--d-intertitre-espace, .06em);
+  text-transform: var(--d-entete-casse, none);
+  letter-spacing: var(--d-entete-espace, 0);
+  font-weight: 600;
   color: var(--c-intertitre, var(--menu-texte-doux));
   border-bottom: 1px solid var(--menu-bord);
 }
@@ -2112,3 +2113,8 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
   box-shadow: 0 0 0 .5px color-mix(in srgb, var(--c-texte, #16263D) 18%, transparent), 0 1px 2px rgb(0 0 0 / .08);
 }
 .segments > :disabled { opacity: .45; }
+
+/* PAS DE POLICE MACHINE DANS LES ÉCRANS (simplification du 3 décembre 2026) : matricules, codes et heures se lisent dans la
+   police de Lucie, à chasse fixe pour les chiffres. Une valeur qu'il faut recopier sans confondre l et I (un mot de passe)
+   garde la sienne : `.garder-mono`. */
+#root .font-mono:not(pre, code, textarea, .garder-mono) { font-family: inherit; font-variant-numeric: tabular-nums; }
