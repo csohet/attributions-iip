@@ -4,7 +4,7 @@ import NotifsTelephone from '../components/NotifsTelephone.jsx';
 import LogoLucie from '../components/LogoLucie.jsx';
 import FenetreEspace from '../components/FenetreEspace.jsx';
 import ChargementLucie from '../components/ChargementLucie.jsx';
-import { FriseJournee } from '../components/FriseJournee.jsx';
+import EnDirect from '../components/EnDirect.jsx';
 import QRCode from 'qrcode';
 import { lazy, Suspense } from 'react';
 import { FournisseurRail, ListeEtats, LigneEtat, Encadre, Tableau, TableauEntete, Th, Tr, Td, EnteteCarte, PastilleEtat } from '../components/ui.jsx';
@@ -399,14 +399,31 @@ function BoutonContact({ compact = false }) {
     </button>
     {ouvert && (
       <Volet titre={ok ? 'Contacter l’école' : 'Urgence'} sous={ok ? 'Le secrétariat est ouvert' : 'Le secrétariat est fermé : la permanence'} onFermer={() => setOuvert(false)}>
-        {/* LA FRISE DE LUCIE (3.5.134, Charles : « cela ne respecte pas la mise en page de Lucie, avec la ligne du temps de la
-            journée ») : le même dessin que « Qui est là ? », sans les crayons de la direction. */}
-        <div className="space-y-2 text-sm">
-          <div className="intertitre">La journée de l’équipe</div>
-          {c.journee?.length || c.permanences.length
-            ? <div className="overflow-x-auto"><div className="min-w-[640px]"><FriseJournee journee={c.journee || []} permanences={c.permanences} heure={c.heure} /></div></div>
-            : <p className="m-0 text-slate-500">Personne n’a d’horaire ni de permanence aujourd’hui.</p>}
-          <p className="m-0 text-mention text-slate-400">Mis à jour à {c.heure}.</p>
+        {/* EN DIRECT DANS L'ESPACE (3.5.975, Charles : « En direct aussi dans l'espace enseignant ») : la vue de « Qui est là ? » de
+            Lucie (piste B) — qui joindre, puis la ligne du temps de l'équipe, de la permanence et des cours, lue par le relais. */}
+        <div className="space-y-3 text-sm">
+          {(() => {
+            const la = (c.journee || []).filter(p => p.etat === 'la'), perm = (c.permanences || []).filter(p => p.en_cours);
+            const att = (c.journee || []).filter(p => p.etat === 'attendu');
+            return (
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Encadre etat={la.length ? 'reussi' : 'neutre'} titre={`Là maintenant${la.length ? ` · ${la.length}` : ''}`}>
+                  {la.length ? la.map(p => <div key={p.id} className="flex items-center gap-2 justify-between min-w-0"><span className="truncate">{p.nom}</span><Tel p={p} /></div>)
+                    : <span className="text-slate-500">Personne n’est signalé présent.</span>}
+                </Encadre>
+                <Encadre etat={perm.length ? 'disponible' : 'neutre'} titre="Permanence">
+                  {perm.length ? perm.map(p => { const q = p.absent && p.reprise_par ? p.reprise_par : p;
+                    return <div key={p.id} className="flex items-center gap-2 justify-between min-w-0"><span className="truncate">{q.nom} → {p.fin}</span><Tel p={q} /></div>; })
+                    : <span className="text-slate-500">Aucune permanence en cours.</span>}
+                </Encadre>
+                <Encadre etat="neutre" titre="Attendus">
+                  {att.length ? att.map(p => <div key={p.id} className="truncate">{p.nom}{p.plages?.[0] ? ` à ${(p.plages.find(h => h.debut > c.heure) || p.plages[0]).debut}` : ''}</div>)
+                    : <span className="text-slate-500">Plus personne d’attendu aujourd’hui.</span>}
+                </Encadre>
+              </div>);
+          })()}
+          <div className="intertitre">La journée</div>
+          <div className="overflow-x-auto"><div className="min-w-[640px]"><EnDirect journee={c.journee || []} permanences={c.permanences || []} /></div></div>
         </div>
       </Volet>)}
   </>);
