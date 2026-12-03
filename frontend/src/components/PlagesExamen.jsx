@@ -24,6 +24,14 @@ function Segments({ valeur, choix, onChoix }) {
 }
 const Champ = ({ label, children }) => <label className="block"><span className="block text-mention text-slate-500">{label}</span>{children}</label>;
 
+// « 202 par 4 = 48 × 4 et 2 × 5 » : jamais un groupe plus petit que la taille, le reste réparti.
+function repartitionGroupes(n, t) {
+  if (!n || !t) return 'un reste se répartit dans les groupes';
+  let G = Math.floor(n / t); if (n % t > G) G = Math.ceil(n / t); G = Math.max(1, G);
+  const base = Math.floor(n / G), extra = n % G;
+  return `${n} par ${t} = ${extra ? `${G - extra} × ${base} et ${extra} × ${base + 1}` : `${G} × ${base}`}`;
+}
+
 export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFermer }) {
   const cleEp = { annee, ue_num: ue.ue_num, cours_code: cours.cours_code || '', session };
   const [locaux, setLocaux] = useState([]);
@@ -127,7 +135,7 @@ export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFer
             {groupes && (
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5">Groupes de <input type="number" min="2" max="20" className="controle !px-1 w-[52px] text-center" value={r.taille || 4}
-                  onChange={e => maj({ taille: Number(e.target.value) })} /> étudiants <span className="text-mention text-slate-400">(un reste se répartit : 42 par 4 = 8 × 4 et 2 × 5)</span></div>
+                  onChange={e => maj({ taille: Number(e.target.value) })} /> étudiants <span className="text-mention text-slate-400">({repartitionGroupes(res?.besoin, r.taille)})</span></div>
                 <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={!!r.partenaires} onChange={e => maj({ partenaires: e.target.checked })} />
                   Les étudiants se choisissent des partenaires dans leur espace</label>
               </div>)}
@@ -201,8 +209,8 @@ export default function PlagesExamen({ annee, ue, cours, session, onAutre, onFer
             {res?.satisfaction && (plan?.choix_recus > 0) && <p className="m-0 text-mention text-slate-600">Avec les choix reçus : {res.satisfaction[1]} au 1er choix, {res.satisfaction[2]} au 2e, {res.satisfaction[3]} au 3e
               {res.satisfaction.autre ? `, ${res.satisfaction.autre} hors de leurs choix` : ''}{res.satisfaction.sans_choix ? `, ${res.satisfaction.sans_choix} sans choix (A-Z)` : ''}.</p>}
             {res?.trop_grands > 0 && <Encadre etat="surveiller">Pas assez de plages : des groupes de {res.trop_grands} étudiants. Ajoutez un jour, des heures ou un jury.</Encadre>}
-            {res && (assez
-              ? <Encadre etat="reussi">{res.places} {vagues ? 'places' : 'plages'} pour {res.besoin} étudiant(s){res.fin ? ` · fin le ${frJour(res.fin.date)} à ${res.fin.a}` : ''}.</Encadre>
+            {res && !(res.trop_grands > 0) && (assez
+              ? <Encadre etat="reussi">{r.forme === 'groupes' ? `${(res.plages || []).filter(p => (p.etudiants || []).length).length} groupes` : `${res.places} ${vagues ? 'places' : 'plages'}`} pour {res.besoin} étudiant(s){res.fin ? ` · fin le ${frJour(res.fin.date)} à ${res.fin.a}` : ''}.</Encadre>
               : <Encadre etat="surveiller">{res.places} {vagues ? 'places' : 'plages'} pour {res.besoin} étudiant(s) : {res.non_places.length} sans plage. Ajoutez un jour, allongez les heures{vagues ? ', un local' : ' ou un jury'}.</Encadre>)}
             {res?.manque_local && <Encadre etat="surveiller">Indiquez les places de chaque local : une vague remplit le local.</Encadre>}
           </div>
