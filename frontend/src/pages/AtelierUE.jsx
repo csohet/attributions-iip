@@ -13,7 +13,7 @@
  * croisement : ceux de la DUE).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PastilleEtape, LienEtape } from '../components/graphiques.jsx';
+import { PastilleEtape, LienEtape, TrainEtapes } from '../components/graphiques.jsx';
 import { IconPercentage, IconTable, IconFileDescription, IconArrowRight, IconLock, IconBook } from '@tabler/icons-react';
 import { api, authHeaders, getAnnee, getUser } from '../lib/api.js';
 import { informer, demander } from '../lib/dialogue.jsx';
@@ -269,7 +269,24 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
       </div>
       {dp && <UEModal ue={dp.ue} sections={dp.sections} ongletInitial="contenu" lecture onClose={() => setDp(null)} onSaved={() => setDp(null)} />}
 
-      <Frise faces={FACES} ouvertes={ouvertes.map(f => f[0])} face={face} onFace={setFace} et={suivi} passe={lecture} />
+      {/* LE PETIT TRAIN, SUIVANT DANS LA MÊME LIGNE (3.5.991, proposition A validée : « fait en vert, l'étape en cours marquée,
+          chaque wagon cliquable ; un seul bouton fort, Suivant »). */}
+      {ue && (() => {
+        const ids = ouvertes.map(f => f[0]);
+        const i = ids.indexOf(face), suiv = i >= 0 && i < ouvertes.length - 1 ? ouvertes[i + 1] : null;
+        return (
+          <div className="flex flex-nowrap items-center gap-2 min-w-0">
+            <TrainEtapes choisie={face} onChoisir={setFace} etapes={FACES.map(([k, l]) => {
+              const ouverte = ids.includes(k), verrou = verrouDe(k, suivi);
+              const libre = ouverte && (!verrou || lecture || passeLesVerrous());
+              return { cle: k, libelle: l, etat: etapeFaite(suivi[k]?.etat) ? 'fait' : 'avenir', desactive: !libre,
+                detail: !ouverte ? 'Réglée par la direction' : verrou || suivi[k]?.detail || undefined };
+            })} />
+            <span className="flex-1" />
+            {suiv && <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5 whitespace-nowrap"
+              onClick={() => { setFace(suiv[0]); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Suivant <IconArrowRight size={15} /></button>}
+          </div>);
+      })()}
       {/* 3.5.986 — UN SEUL TRAIN (Charles, 4 décembre 2026 : « les étapes affichées quatre fois ») : la frise ci-dessus, et un
           « Étape suivante » en bas. Les étapes ne sont plus dans le rail d'Organisation, ni en haut de l'écran. */}
 
@@ -301,7 +318,6 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
         </Encadre>)}
       {ue && face === 'ponderation' && faces.includes('ponderation') && (!verrouDe('ponderation', suivi) || passe) && <PonderationsUE key={ue} ueFixe={ue} />}
       {ue && face === 'descriptif' && (!verrouDe('descriptif', suivi) || passe) && <Fiche key={ue} ueNum={ue} integree />}
-      {ue && <EtapeSuivante ouvertes={ouvertes} face={face} setFace={setFace} />}
     </div>);
 }
 

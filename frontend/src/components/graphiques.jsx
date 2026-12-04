@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { IconChevronRight, IconCheck, IconX } from '@tabler/icons-react';
 import { reglagesGraphique } from '../lib/design.js';
 
@@ -118,6 +119,10 @@ export function LienEtape({ fait, className = '' }) {
  *  etat ∈ fait | courant | avenir | refus. Le libellé sous la pastille, le détail au survol (ou
  *  dessous, hors mode compact). Le dessin est celui du catalogue des éléments. */
 export function FriseEtapes({ etapes = [], compacte = false, choisie = null, onChoisir = null }) {
+  /* LE PETIT TRAIN DE WAGONS (3.5.991, Charles, 4 décembre 2026 : « j'adorais tes propositions » — proposition A des barres) :
+     dès qu'une suite d'étapes se parcourt (onChoisir), elle se dessine en wagons attelés — fait en vert, l'étape en cours en
+     marine, chaque wagon cliquable —, sur la ligne de la barre. La frise à pastilles reste pour un simple constat. */
+  if (onChoisir) return <TrainEtapes etapes={etapes} choisie={choisie} onChoisir={onChoisir} />;
   /* CLIQUABLE (3.5.810, Charles : « quand il y a des étapes, la ligne du temps avec les boules vertes ») : avec `onChoisir`, chaque
      étape s'ouvre d'un clic ; `choisie` (sa clé) porte la pastille entourée. */
   return (
@@ -139,4 +144,26 @@ export function FriseEtapes({ etapes = [], compacte = false, choisie = null, onC
           </li>);
       })}
     </ol>);
+}
+
+/** Le petit train : etapes = [{ cle?, libelle, etat (fait|courant|avenir|refus), detail? }], choisie = clé, onChoisir(clé). */
+export function TrainEtapes({ etapes = [], choisie = null, onChoisir = null, className = '' }) {
+  return (
+    <span className={`train-etapes ${className}`} role="list">
+      {etapes.map((e, i) => {
+        const k = e.cle || e.libelle;
+        const on = choisie != null ? choisie === k : e.etat === 'courant';
+        const fait = e.etat === 'fait' && !on;
+        return (
+          <Fragment key={k}>
+            {i > 0 && <span className="attelage" aria-hidden />}
+            <button type="button" role="listitem" title={e.detail || undefined} aria-current={on ? 'step' : undefined}
+              disabled={!!e.desactive}
+              className={`wagon ${on ? 'wagon-on' : ''} ${fait ? 'wagon-fait' : ''} ${e.etat === 'refus' ? 'wagon-refus' : ''} ${e.desactive ? 'opacity-50 cursor-not-allowed' : ''}`}
+              onClick={() => onChoisir?.(k)}>
+              <i>{fait ? '✓' : i + 1}</i>{e.libelle}
+            </button>
+          </Fragment>);
+      })}
+    </span>);
 }

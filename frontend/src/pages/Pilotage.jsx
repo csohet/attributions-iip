@@ -968,21 +968,22 @@ export default function Pilotage({ vue = 'tout' }) {
           <EnteteCarte titre={`Dotation organique · Civile ${d.annee_civile}`} />
 
           <div className="p-4 border-b border-gray-100 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <TuileEtat etat="fort" valeur={fmt(d.dotation_organique)} libelle="Dotation" precision="périodes B"
-                aide="La dotation organique de l’année civile, en périodes B, telle que saisie dans Configuration (Gestion → Dotation → Plus → Configuration de la dotation)." />
-              <TuileEtat etat={d.dot_total > 0 ? 'surveiller' : 'disponible'} valeur={fmt(d.usage_organique)} libelle="Utilisées"
-                precision={d.dot_total > 0 ? `dont ${fmt(d.dot_total)} pér. de dépassement` : 'périodes B'}
-                aide="Les périodes attribuées au contrat IIP, hors congé, pondérées par niveau (supérieur × 1,5 ; secondaire supérieur × 1,25), sur l’année civile : janvier-juin = 2e quadrimestre de l’année scolaire qui finit, septembre-décembre = 1er quadrimestre de celle qui commence (une UE sur deux quadrimestres : 40 % au Q1, 60 % au Q2). S’y ajoutent les dépassements des enveloppes externes (qualité, formation continue, inclusion) : usage − périodes de l’enveloppe. Une année « historique » reprend le chiffre saisi." />
-              <TuileEtat etat={soldeReel < 0 ? 'corriger' : 'reussi'} valeur={`${sign(soldeReel)}${fmt(soldeReel)}`} libelle="Solde réel"
-                precision={soldeReel < -200 ? '⚠ Pénalité ×1,5' : 'après FELSI + GIPS'}
-                aide="Dotation organique − périodes utilisées − charges fixes (FELSI + GIPS). Au-delà de 200 périodes de dépassement, la pénalité de 1,5 s’applique." />
-            </div>
-            <RangeeChiffres>
-              <ChiffreEtat etat={tonDotation(d.pct_organique).etat} valeur={pct(d.pct_organique)} libelle="Taux d’utilisation"
-                aide="Périodes utilisées ÷ dotation organique." />
-              <ChiffreEtat etat="surveiller" valeur={`−${fmt(charges)}`} libelle={`Charges fixes (FELSI ${fmt(felsi)} + GIPS 40)`}
+            {/* CINQ CHIFFRES EN LIGNE (3.5.991, proposition A : « plus de cadre ni de tuile ») ; la couleur ne dit que l'état. */}
+            <RangeeChiffres className="chiffres-grands">
+              <ChiffreEtat forme="nombre" valeur={fmt(d.dotation_organique)} libelle="dotation (périodes B)"
+                aide="La dotation organique de l’année civile, en périodes B, telle que saisie dans la configuration de la dotation (Plus)." />
+              <ChiffreEtat forme="nombre" etat={d.dot_total > 0 ? 'surveiller' : 'neutre'} valeur={fmt(d.usage_organique)}
+                libelle={d.dot_total > 0 ? `utilisées · ${fmt(d.dot_total)} de dépassement` : 'utilisées'}
+                aide="Les périodes attribuées au contrat IIP, hors congé, pondérées par niveau (supérieur × 1,5 ; secondaire supérieur × 1,25), sur l’année civile, plus les dépassements des enveloppes extérieures." />
+              <ChiffreEtat forme="nombre" valeur={`−${fmt(charges)}`} libelle={`FELSI ${fmt(felsi)} + GIPS ${gips}`}
                 aide="FELSI = 1 % de la dotation organique, arrondi ; GIPS = 40 périodes. Retenues sur la dotation avant le solde réel." />
+              <ChiffreEtat forme="nombre" etat={soldeReel < 0 ? 'corriger' : 'reussi'} valeur={`${sign(soldeReel)}${fmt(soldeReel)}`}
+                libelle={soldeReel < -200 ? 'solde réel · pénalité ×1,5' : 'solde réel'}
+                aide="Dotation organique − périodes utilisées − charges fixes (FELSI + GIPS). Au-delà de 200 périodes de dépassement, la pénalité de 1,5 s’applique." />
+              <ChiffreEtat forme="nombre" etat={tonDotation(d.pct_organique).etat === 'reussi' ? 'neutre' : tonDotation(d.pct_organique).etat}
+                valeur={pct(d.pct_organique)} libelle="taux" aide="Périodes utilisées ÷ dotation organique." />
+            </RangeeChiffres>
+            {d.solde_constate != null && <RangeeChiffres>
               {/* LE SOLDE CONSTATÉ, EN FACE DU CALCUL : il confronte, il ne corrige pas. */}
               {d.solde_constate != null && <>
                 <ChiffreEtat etat="surveiller" valeur={fmt(d.solde_constate)} libelle="Solde constaté (direction)" />
@@ -992,7 +993,7 @@ export default function Pilotage({ vue = 'tout' }) {
                   valeur={`${sign(d.ecart_encodage)}${fmt(Math.abs(d.ecart_encodage))}`}
                   libelle={Math.abs(d.ecart_encodage || 0) < 1 ? 'Écart avec la base (la base rend compte de l’année)' : 'Écart avec la base (périodes non encodées)'} />
               </>}
-            </RangeeChiffres>
+            </RangeeChiffres>}
             {/* L'ANNÉE CIVILE EN UNE BARRE (3.5.990, Charles : « le projet plus design, avec des lignes » — proposition A validée) :
                 janvier-juin consommé, septembre-décembre engagé, ce qui reste de la dotation ; un dépassement se peint en brique. */}
             {(d.usage_jan_juin > 0 || d.usage_sep_dec > 0) && (() => {
@@ -1024,18 +1025,18 @@ export default function Pilotage({ vue = 'tout' }) {
           {d.enveloppes.length > 0 && (
             <div className="px-4 py-3 border-b border-gray-100">
               <div className="intertitre mb-1">Enveloppes extérieures</div>
-              <div className="divide-y divide-gray-100">
+              {/* UNE LIGNE PAR ENVELOPPE (3.5.991, proposition A) : usage / périodes, la jauge, le solde — en couleur s'il dépasse. */}
+              <div>
                 {d.enveloppes.map(e => {
-                  const dep = e.solde < 0;
+                  const dep = e.solde < 0, p = Math.min(100, Math.max(0, Number(e.pct) || 0));
                   return (
-                    <div key={e.code} className="flex items-center gap-3 py-1.5 text-sm">
-                      <span className="flex-1 min-w-0 truncate"><span className="font-semibold text-iip-blue">{e.label}</span>
-                        <span className="ml-2 text-mention text-gray-400">{e.code}</span></span>
-                      <span className="tabular-nums text-gray-500 w-20 text-right" title="Périodes de l’enveloppe">{fmt(e.periodes_b)}</span>
-                      <span className={`tabular-nums w-20 text-right ${trafficColor(e.pct)}`} title="Usage">{fmt(e.usage)}</span>
-                      <span className="w-28"><ProgressBar pct={e.pct} /></span>
-                      <PastilleEtat etat={dep ? 'corriger' : e.pct > 90 ? 'surveiller' : 'reussi'}>
-                        {dep ? `+${fmt(Math.abs(e.solde))} au-delà` : `${sign(e.solde)}${fmt(e.solde)}`}</PastilleEtat>
+                    <div key={e.code} className="flex items-center gap-4 py-2 text-sm">
+                      <span className="flex-1 min-w-0 truncate" title={e.code}>{e.label}</span>
+                      <span className="tabular-nums text-right w-28 whitespace-nowrap">{fmt(e.usage)} / {fmt(e.periodes_b)}</span>
+                      <span className="w-2/5 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                        <span className="block h-full rounded-full" style={{ width: `${dep ? 100 : p}%`, background: dep ? 'var(--c-refuse)' : p > 90 ? 'var(--c-attente)' : 'var(--c-disponible)' }} />
+                      </span>
+                      <span className={`tabular-nums text-right w-14 ${dep ? 'font-semibold text-[color:var(--c-attente)]' : ''}`}>{sign(e.solde)}{fmt(e.solde)}</span>
                     </div>);
                 })}
               </div>

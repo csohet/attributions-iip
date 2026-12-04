@@ -2196,3 +2196,30 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
   border-left: 3px solid var(--e); border-top: 3px solid var(--e); border-top-left-radius: 8px; }
 :root[data-theme="campus"] .chiffre-angle::before { border-top-left-radius: 0; }
 button.chiffre-etat:hover .chiffre-libelle { text-decoration: underline; }
+
+/* LE PETIT TRAIN DE WAGONS (3.5.991, proposition A validée par Charles) : la suite d'étapes d'un écran, sur la ligne de la barre. */
+.train-etapes { display: inline-flex; align-items: center; flex: none; max-width: 100%; overflow-x: auto; }
+.train-etapes .wagon { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; font-size: 13px;
+  color: rgb(var(--gris-500)); white-space: nowrap; border-radius: 999px; background: none; border: 0; cursor: pointer; }
+.train-etapes .wagon:hover { color: var(--c-principal); }
+.train-etapes .wagon i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; border: 1.5px solid rgb(var(--gris-300)); color: rgb(var(--gris-500)); flex: none; }
+.train-etapes .wagon-fait i { background: var(--c-reussi); border-color: var(--c-reussi); color: #fff; }
+.train-etapes .wagon-refus i { background: var(--c-refuse); border-color: var(--c-refuse); color: #fff; }
+.train-etapes .wagon-on { background: color-mix(in srgb, var(--c-principal) 8%, transparent); color: var(--c-principal); font-weight: 600; }
+.train-etapes .wagon-on i { background: var(--c-principal); border-color: var(--c-principal); color: #fff; }
+.train-etapes .attelage { width: 14px; height: 2px; background: rgb(var(--gris-200)); flex: none; }
+:root[data-theme="campus"] .train-etapes .wagon i { border-radius: 0 !important; }
+.rangee-chiffres.chiffres-grands { gap: .75rem 2.5rem; }
+.chiffres-grands .chiffre-valeur { font-size: 24px; font-weight: 600; }
+.chiffres-grands .chiffre-libelle { font-size: 13px; }
+
+/* PAS DE CADRE DANS UN CADRE (3.5.991, Charles, 4 décembre 2026 : « je ne veux plus de carré dans un carré ; on simplifie, on met en
+   évidence avec des choses identiques ; super net, clair à l'œil »). Une carte posée dans une carte, une fenêtre ou un tableau
+   perd son cadre, son ombre, son fond et son angle : seul le contenant dessine. Les tuiles d'état (bloc-etat) restent : ce sont
+   elles qui mettent en évidence. */
+body .carte .carte, body .corps-fenetre .carte, body .carte .tableau-cadre, body .carte details.carte {
+  border: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important; }
+body .carte .carte::before, body .carte .carte::after, body .corps-fenetre .carte::before, body .corps-fenetre .carte::after { display: none !important; }
+body .corps-fenetre .carte { padding-left: 0 !important; padding-right: 0 !important; }
+body .carte .carte + .carte, body .corps-fenetre .carte + .carte { border-top: 1px solid var(--c-filet, rgb(var(--gris-200))) !important; }
