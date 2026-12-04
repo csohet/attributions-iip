@@ -318,23 +318,24 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                 <input className="controle !h-8 w-16 text-right" type="number" min="0" value={eff[b] ?? ''} placeholder={b === projMeta?.bloc_entree && projMeta?.nouveaux?.propose != null ? String(projMeta.nouveaux.propose) : '0'}
                   onChange={e => setEff(x => ({ ...x, [b]: e.target.value === '' ? undefined : Number(e.target.value) }))} onBlur={e => poserEffectif(b, e.target.value)} />
                 <span className="text-second text-slate-500">étudiants</span>
+                {b === projMeta?.bloc_entree && projMeta?.nouveaux?.propose != null && (
+                  <span className="text-second text-slate-500"
+                    title={projMeta.nouveaux.par_annee.filter(x => x.n).map(x => `${x.annee} : ${x.n}${x.ecartee ? ' (écartée)' : ''}`).join('\n')}>
+                    · Lucie propose {projMeta.nouveaux.propose} (moyenne des primo-inscrits){eff[b] != null && eff[b] !== projMeta.nouveaux.propose ? ' — votre nombre l’emporte' : ''}
+                  </span>)}
               </label>))}
           </div>
-          {/* 3.5.986 — deux tuiles clés (la charge, les UE sous le dossier) ; le reste en chiffres de couleur (Charles, 4 décembre 2026) */}
-          <div className="grid gap-3 grid-cols-2">
-            <TuileEtat taille="grande" etat="fort" valeur={dec(calcul.etp, 2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
-            <TuileEtat taille="grande" etat={calcul.sousDossier ? 'corriger' : 'reussi'} valeur={calcul.sousDossier} libelle="UE sous le dossier (étudiant)" />
-          </div>
-          <RangeeChiffres>
-            <ChiffreEtat etat="neutre" valeur={nf(calcul.periodes)} libelle={`périodes de professeur (sans dédoublement : ${nf(calcul.sans)})`} />
+          {/* 3.5.1002 — UNE SEULE RANGÉE, UN SEUL DESSIN (Charles : « cela reste peu cohérent ») : deux tuiles encadrées à côté de deux
+              chiffres soulignés, c'étaient deux façons de dire la même chose. Quatre chiffres, même forme ; l'état seul colore. */}
+          <RangeeChiffres className="chiffres-grands">
+            <ChiffreEtat etat="fort" valeur={dec(calcul.etp, 2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
+            <ChiffreEtat etat="neutre" valeur={nf(calcul.periodes)} libelle={calcul.sans !== calcul.periodes ? `périodes de professeur (${nf(calcul.sans)} sans dédoublement)` : 'périodes de professeur'} />
             <ChiffreEtat etat="neutre" valeur={nf(calcul.groupes)} libelle="groupes, toutes activités" />
+            <ChiffreEtat etat={calcul.sousDossier ? 'corriger' : 'reussi'} valeur={calcul.sousDossier} libelle="UE sous le dossier (étudiant)" />
           </RangeeChiffres>
-          {calcul.locaux.size > 0 && (
-            <p className="text-second text-slate-600">Locaux occupés : {[...calcul.locaux.entries()].sort((a, b) => b[1].periodes - a[1].periodes)
+          {[...calcul.locaux.keys()].some(k => k && nomType(k) !== 'Sans local') && (
+            <p className="text-second text-slate-600 m-0">Locaux occupés : {[...calcul.locaux.entries()].filter(([k]) => k && nomType(k) !== 'Sans local').sort((a, b) => b[1].periodes - a[1].periodes)
               .map(([k, l]) => `${nomType(k)} — ${l.groupes} groupe(s), ${nf(l.periodes)} p.`).join(' · ')}</p>)}
-          {projMeta?.nouveaux?.propose != null && projMeta.bloc_entree && (
-            <p className="text-second text-slate-600 m-0">Nouveaux en {projMeta.bloc_entree} : {projMeta.nouveaux.propose} proposés — moyenne des primo-inscrits de la section
-              ({projMeta.nouveaux.par_annee.map(x => `${x.annee} : ${x.n}${x.ecartee ? ' (écartée, année creuse)' : ''}`).join(' · ')}){eff[projMeta.bloc_entree] != null ? ` ; l’effectif saisi (${eff[projMeta.bloc_entree]}) l’emporte` : ' ; sans effectif saisi, c’est ce chiffre qui entre'}.</p>)}
           {/* LES ÉTAPES PAR UE (3.5.945, Charles, 3 décembre 2026 : « statistiques de réussite par UE, moyenne, nombre moyen cette année
               d'étudiants, nombre projeté d'échecs à combiner avec les réussites de l'année inférieure pour estimer la taille des groupes »).
               Chaque colonne est une étape du calcul (lib/projectionEffectifs.js) ; le détail de l'estimation s'ouvre au survol. */}
