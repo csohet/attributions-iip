@@ -17,7 +17,8 @@ import { avecAbandons, TAUX_DEFAUT } from './abandonsSalles.js';
 import { sansLesStages } from './stagesSalles.js';
 import { locauxExamen, proposerSessionJanvier } from './sessionJanvier.js';
 
-const H_BLOC = 2;   // un bloc de la simulation dure deux heures (8 h → 10 h, 10 h 15 → 12 h 15…)
+// La durée de chaque plage de la simulation : quatre de deux heures (8 h → 10 h, 10 h 15 → 12 h 15…), puis le soir, 17 h 45 → 21 h 30.
+const DUREE_BLOC = [2, 2, 2, 2, 3.75];
 const IIP = /^(TIM|Psychomotricit|Optom|Orthopt|Tronc commun opto|ATNUP)/i;
 
 export const PERIODES = [['q1', 'Le Q1 (export Hyperplanning)'], ['janvier', 'La session de janvier'], ['q2', 'Le Q2 projeté']];
@@ -52,8 +53,10 @@ function statsReservations(D, g = TOUT) {
   let heures = 0, etuHeures = 0;
   D.salles.forEach(([nom, cap, cours, hors]) => { if (!hors) ajouter(loc, nom, { nom, cap, cours: !!cours, ouvrables: 0, remplis: [] }); });
   for (const [cle, liste] of Object.entries(D.slots)) {
-    const j = Number(cle.split('-')[1]);
+    const [, j, b] = cle.split('-').map(Number);
     for (const x of liste) {
+      // Les heures réellement réservées dans la plage (septième valeur, MOTEUR 6) ; à défaut, la durée de la plage.
+      const H_BLOC = x[6] != null ? x[6] / 60 : (DUREE_BLOC[b] ?? 2);
       const [si, , fi, eff, sans] = x;
       const s = D.salles[si]; if (!s || s[3]) continue;
       const form = D.noms[fi] || '';

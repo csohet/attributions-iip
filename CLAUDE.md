@@ -620,6 +620,8 @@ formation — `etablissementDe`, un nom de groupe seul = « non identifié » �
 `perimetre.salles.simulation`), `components/StatsSalles.jsx` (onglet « Les statistiques », Lucie et lien de la HELB). Le bouton « PDF à présenter »
 de la session de janvier ouvre Éditions.
 
+**Le soir jusqu'à 21 h 30** (3.6.011, Charles : « tu ne tiens pas en considération les horaires décalés sur bâtiment R ! c'est jusque 21.30 ») : la cinquième plage de la simulation des salles (`BLOCS` de `lib/simulateurSalles.js`) va de 17 h 45 à 21 h 30 (elle s'arrêtait à 19 h 45 : ~270 h du Q1 perdues, dont 215 au bâtiment R) ; chaque réservation porte en septième valeur ses minutes réelles dans la plage, que `statsSalles` compte (`DUREE_BLOC` à défaut). `MOTEUR` 6 : les simulations gardées se recomposent. Les TP du TIM donnés à l'hôpital ne sont pas dans l'export « bât P-R » (436 h sans local du campus à l'horaire 2026-2027).
+
 ## 2. Les règles de travail qui priment
 
 1. **Ne jamais dire « c'est corrigé » sans vérification concrète.**

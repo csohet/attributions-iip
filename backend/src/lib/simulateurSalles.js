@@ -48,7 +48,8 @@ export function migrerSimulateurSalles() {
 }
 
 /** La version du calcul : à augmenter quand une règle change, pour que les simulations gardées se recomposent seules. */
-export const MOTEUR = 5;   // 5 : chaque réservation garde le rang de sa ligne d'export (`ri`), pour le fichier rendu à Hyperplanning
+export const MOTEUR = 6;   // 6 : la plage du soir va jusqu'à 21 h 30 ; chaque réservation dit ses minutes dans la plage
+//            5 : chaque réservation garde le rang de sa ligne d'export (`ri`), pour le fichier rendu à Hyperplanning
 
 /** Recompose une simulation gardée si le calcul a changé ou si elle a plus d'un jour ; rend la ligne à jour. */
 export async function simulationAJour(id) {
@@ -415,7 +416,9 @@ export function courbeAbandons(lundis) {
 }
 
 /* ─── La simulation ─── */
-const BLOCS = [[480, 600], [615, 735], [795, 915], [930, 1050], [1065, 1185]];
+// La dernière plage est celle des horaires décalés : 17 h 45 → 21 h 30 (3.6.011, Charles : « c'est jusque 21.30 ») ; elle s'arrêtait à
+// 19 h 45, et les cours du soir au bâtiment R après cette heure n'étaient pas comptés.
+const BLOCS = [[480, 600], [615, 735], [795, 915], [930, 1050], [1065, 1290]];
 
 export async function composerSimulation({ exportBuf, helbBuf, annee }) {
   const quoi = (q, f) => f().catch(e => { e.quoi = q; throw e; });
@@ -453,7 +456,8 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
       if (Math.min(o.h2, z) - Math.max(o.h1, a) < 30) return;
       const l = (slots[o.w + '-' + o.j + '-' + b] ??= []);
       if (l.some(x => x[0] === idx[o.s])) return;   // une salle, un occupant par bloc
-      l.push([idx[o.s], N(nom), N(form), eff ?? null, sans ? 1 : 0, o.ri]);   // sixième valeur : la ligne de l'export (3.5.928)
+      // sixième valeur : la ligne de l'export (3.5.928) ; septième : les minutes réellement réservées dans la plage (3.6.011)
+      l.push([idx[o.s], N(nom), N(form), eff ?? null, sans ? 1 : 0, o.ri, Math.min(o.h2, z) - Math.max(o.h1, a)]);
     });
   }
   const R = Math.round;
