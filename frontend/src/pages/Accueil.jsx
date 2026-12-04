@@ -1,4 +1,3 @@
-import TuileQuiEstLa from '../components/TuileQuiEstLa.jsx';
 import MessagesRecus from '../components/MessagesRecus.jsx';
 import TuileNouveautes from '../components/TuileNouveautes.jsx';
 import VoeuAnniversaire from '../components/VoeuAnniversaire.jsx';
@@ -732,9 +731,8 @@ export default function Accueil({ apresEntete = null }) {
           {/* LES PRÉSENCES À COMPLÉTER APRÈS UN QR (28 octobre 2026) : une obligation, pas un
               bloc qu'on range — elle ne se masque pas. */}
           <PresencesACompleter />
-          {/* QUI EST LÀ ? TOUJOURS VISIBLE, POUR TOUS (Charles, 12 octobre 2026 : « tout le monde doit
-              pouvoir voir qui est là, en cas d'urgence ») : hors de la mise en page, comme les messages. */}
-          <TuileQuiEstLa />
+          {/* (3.6.031) QUI EST LÀ ? QUITTE L'ACCUEIL (Charles : « il est déjà dans le menu supérieur ») : le bouton de la barre du
+              haut (BoutonUrgence) le porte pour tous, sur tous les écrans. */}
           {/* QUOI DE NEUF REJOINT LA PILE (3.5.190) : un seul tableau, liseré à gauche. */}
           <TuileNouveautes /></div>
         <BlocsPage page="accueil" volets blocs={[
