@@ -152,7 +152,7 @@ export const FAMILLES_RAPPORTS = {
     ['L’année : examens et délibérations', ['canevas-examens', 'evaluations-manquantes', 'organisation-seances']],
     ['Les lieux', ['organisation-locaux']],
     ['Les dates des UE', ['dates-ue']],   // 3.5.686 — famille propre, en dernier : les codes des autres listes ne bougent pas
-    ['Le calendrier des sessions', ['calendrier-sessions']],   // 3.5.771 — famille propre, en dernier : les codes des autres listes ne bougent pas
+    ['Le calendrier des sessions', ['calendrier-sessions', 'calendrier-graphique']],   // 3.5.771 — famille propre, en dernier : les codes des autres listes ne bougent pas
     ['L’agenda sur mesure', ['agenda-dates']],                  // 3.5.908 — en dernier
   ],
   gestion: [
@@ -162,7 +162,7 @@ export const FAMILLES_RAPPORTS = {
 };
 /** Les codes d'un domaine : les familles d'abord, puis ce que le catalogue porte en plus (`extras` : ids), le schéma, la liste sur mesure. */
 /* UN CODE FIXE pour une liste glissée au milieu d'une famille (3.5.850) : les codes des autres ne bougent pas. */
-export const CODES_FIXES = { 'etudiants-par-cours': 'L-13' };
+export const CODES_FIXES = { 'etudiants-par-cours': 'L-13', 'calendrier-graphique': 'O-18' };   // 3.6.010 — fixe : les codes des autres ne bougent pas
 export function codesListes(domaine, extras = []) {
   const m = {}; let n = 0; const px = PREFIXE_LISTE[domaine] || 'X';
   for (const [, ids] of FAMILLES_RAPPORTS[domaine] || []) for (const id of ids) m[id] = CODES_FIXES[id] || `${px}-${String(++n).padStart(2, '0')}`;

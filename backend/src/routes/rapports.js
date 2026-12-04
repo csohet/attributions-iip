@@ -36,7 +36,7 @@ import { identiteEtablissement } from './config.js';
 import { MOTIFS_DI, calculerDI, libelleMotifDI, exemptionDI } from './droitInscription.js';
 import { dixiemeUE } from '../lib/datesReelles.js';
 import { epreuves as epreuvesDeLAnnee } from '../lib/examens.js';
-import { lignesCalendrier, tableCalendrier, texteCase, STYLES_CALENDRIER } from '../lib/calendrierExamens.js';
+import { lignesCalendrier, tableCalendrier, texteCase, STYLES_CALENDRIER, graphiqueCalendrier, STYLES_GRAPHIQUE_CALENDRIER } from '../lib/calendrierExamens.js';
 import { donneesChiffresCles, donneesPersonnel, TRANCHES_ETP } from '../lib/chiffresCles.js';
 import { financesFormations, donneesCout, syntheseCout } from '../lib/coutFormation.js';
 import { documentIipHelb, lignesIipHelb, PARTIES as PARTIES_IIP_HELB, GRAPHES as GRAPHES_IIP_HELB, MESURES as MESURES_IIP_HELB } from '../lib/rapportIipHelb.js';
@@ -3123,6 +3123,23 @@ export const RAPPORTS = [
       entete: { titre: 'Calendrier des examens', sous: `${p.section || 'Toutes les sections'} · ${p.annee} · état au ${new Date().toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })}` },
       orientation: 'paysage', nom: `Calendrier-examens-${p.section || 'toutes'}-${p.annee}.html`,
       styles: STYLE_RAPPORT + STYLES_CALENDRIER,
+    }),
+  },
+  {
+    /* LE CALENDRIER EN GRAPHIQUES (3.6.010, Charles : « comme pour les locaux du campus, en graphiques horizontaux ») : la frise de la
+       période (une ligne par UE), puis une page par jour d'examen (les locaux, de 8 h à 21 h). Mêmes lignes que le calendrier. */
+    id: 'calendrier-graphique', domaine: 'organisation', params: ['annee', 'section'],
+    libelle: 'Calendrier des examens en graphiques : la période, puis jour par jour',
+    aide: "La frise de toute la période, une ligne par unité, avec S1, D1, VC1, S2, D2, VC2 à leur date ; puis une page par jour d'examen : les locaux de 8 h à 21 h, une barre par épreuve (UE, cours, classe, étudiants).",
+    colonnes: COLS([['section', 'Section', 12], ['bloc', 'Bloc', 6], ['ue', 'Unité', 30], ['cours', 'Cours', 30], ['s1', 'S1 examen', 16], ['s2', 'S2 examen', 16]]),
+    lignes: (p) => lignesCalendrier({ annee: p.annee, section: p.section || null }).map(l => ({
+      section: l.section, bloc: l.bloc, ue: `UE ${l.ue_num} — ${l.ue_nom}`, cours: `${l.cours_code} ${l.cours_nom}`.trim(), s1: texteCase(l.s1), s2: texteCase(l.s2) })),
+    document: (p) => ({
+      corps: graphiqueCalendrier(lignesCalendrier({ annee: p.annee, section: p.section || null })),
+      titre: 'Calendrier des examens en graphiques',
+      entete: { titre: 'Calendrier des examens', sous: `${p.section || 'Toutes les sections'} · ${p.annee} · en graphiques · état au ${new Date().toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })}` },
+      orientation: 'paysage', nom: `Calendrier-examens-graphiques-${p.section || 'toutes'}-${p.annee}.html`,
+      styles: STYLE_RAPPORT + STYLES_CALENDRIER + STYLES_GRAPHIQUE_CALENDRIER,
     }),
   },
   {
