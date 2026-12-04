@@ -2223,3 +2223,8 @@ body .carte .carte, body .corps-fenetre .carte, body .carte .tableau-cadre, body
 body .carte .carte::before, body .carte .carte::after, body .corps-fenetre .carte::before, body .corps-fenetre .carte::after { display: none !important; }
 body .corps-fenetre .carte { padding-left: 0 !important; padding-right: 0 !important; }
 body .carte .carte + .carte, body .corps-fenetre .carte + .carte { border-top: 1px solid var(--c-filet, rgb(var(--gris-200))) !important; }
+/* LA SEMAINE EN UNE PASTILLE (3.5.991, proposition A de l'horaire) : ‹ Semaine n · du – au ›. */
+.pastille-semaine { display: inline-flex; align-items: center; gap: 2px; height: 2.25rem; padding: 0 4px; border: 1px solid var(--c-filet, rgb(var(--gris-200)));
+  border-radius: 999px; background: var(--c-fond_champ, #fff); font-size: 13px; font-weight: 600; }
+.pastille-semaine > button { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; color: rgb(var(--gris-500)); }
+.pastille-semaine > button:hover { background: rgb(var(--gris-100)); color: var(--c-principal); }

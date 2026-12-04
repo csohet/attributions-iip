@@ -344,23 +344,26 @@ export default function HoraireSemaine({ consultation = false }) {
     <div className="space-y-3 text-sm">
       {/* LA BARRE : quelle lecture, laquelle, quelle semaine */}
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
-        <div className="inline-flex rounded-champ border border-slate-300 overflow-hidden flex-none">
+        {/* 3.5.991 — LA BARRE DE LA PROPOSITION A (Charles : « j'adorais tes propositions ») : la vue en segments, la cible, puis LA
+            SEMAINE en une seule pastille ‹ Semaine n · du – au › ; un clic sur la date ouvre le calendrier. */}
+        <div className="segments flex-none">
           {[['classe', 'Classe'], ['professeur', 'Professeur'], ['local', 'Local']].map(([k, l]) => (
-            <button key={k} type="button" onClick={() => choisirVue(k)}
-              className={`px-3 h-9 text-second ${vue === k ? 'bg-[color:var(--c-principal,_#1B2B4B)] text-white' : 'bg-white text-slate-700'}`}>{l}</button>
-          ))}
+            <button key={k} type="button" aria-pressed={vue === k} onClick={() => choisirVue(k)}>{l}</button>))}
         </div>
-        <select className="controle min-w-[14rem]" value={cle} onChange={e => { setCle(e.target.value); setSel(null); }}>
+        <select className="controle min-w-[12rem]" value={cle} onChange={e => { setCle(e.target.value); setSel(null); }} aria-label="Laquelle">
           {vue === 'classe' && classes.map(c => <option key={c.cle} value={c.cle}>{c.libelle}</option>)}
           {vue === 'professeur' && ref.profs.map(p => <option key={p.id} value={String(p.id)}>{p.nom} {p.prenom}</option>)}
           {vue === 'local' && ref.locaux.map(l => <option key={l.nom} value={l.nom}>{l.nom}{l.type ? ` — ${l.type}` : ''}{l.places ? ` (${l.places})` : ''}</option>)}
         </select>
-        <div className="inline-flex items-center gap-1 ml-2 flex-none whitespace-nowrap">
-          <button type="button" className="bouton bouton-icone" aria-label="Semaine précédente" onClick={() => allerA(ajouter(lundi, -7))}><IconChevronLeft size={16} /></button>
-          <input type="date" className="controle" value={lundi} onChange={e => e.target.value && allerA(lundiDe(e.target.value))} />
-          <button type="button" className="bouton bouton-icone" aria-label="Semaine suivante" onClick={() => allerA(ajouter(lundi, 7))}><IconChevronRight size={16} /></button>
-          <span className="text-slate-500 ml-1">du {court(lundi)} au {court(ajouter(lundi, nbJours - 1))}
-            {nbAllumees > 1 ? ` · et ${nbAllumees - 1} autre(s) semaine(s) allumée(s)` : data?.semaine && data.semaine.type !== 'cours' ? ` · ${data.semaine.label || data.semaine.type}` : data?.semaine ? ` · semaine ${data.semaine.semaine_num}` : ''}</span>
+        <div className="pastille-semaine flex-none">
+          <button type="button" aria-label="Semaine précédente" onClick={() => allerA(ajouter(lundi, -7))}><IconChevronLeft size={15} /></button>
+          <label className="relative cursor-pointer whitespace-nowrap px-1" title="Choisir une date">
+            {data?.semaine && data.semaine.type !== 'cours' ? (data.semaine.label || data.semaine.type) : data?.semaine ? `Semaine ${data.semaine.semaine_num}` : 'Semaine'}
+            <span className="text-slate-500 font-normal"> · {court(lundi)} – {court(ajouter(lundi, nbJours - 1))}</span>
+            {nbAllumees > 1 && <span className="text-slate-500 font-normal"> · +{nbAllumees - 1}</span>}
+            <input type="date" className="absolute inset-0 opacity-0 cursor-pointer" value={lundi} onChange={e => e.target.value && allerA(lundiDe(e.target.value))} aria-label="Aller à la semaine du" />
+          </label>
+          <button type="button" aria-label="Semaine suivante" onClick={() => allerA(ajouter(lundi, 7))}><IconChevronRight size={15} /></button>
         </div>
         {/* 3.5.986 — Une barre, une ligne (Charles, 4 décembre 2026) : « + Séance » est l'action forte ; recopier, relier, modifier
             plusieurs passent dans « Plus » ; les imports vont à « Importer », l'horaire imprimé et les heures données à « Éditions ».
