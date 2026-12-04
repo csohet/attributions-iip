@@ -1185,18 +1185,20 @@ export default function Configuration() {
       // LA MISE EN SERVICE (3.5.001) : chaque fonction éteinte, en essai ou allumée — l'espace des étudiants, la présence par QR.
       { key: 'mise-en-service', label: 'Mise en service', icon: IconPower },
     ]},
-    // La machine, et l'apparence de toute l'application (Charles : « je
-    // mettrais bien Apparence dans Système »).
-    { label: 'Système', icon: IconAdjustments, items: [
+    // L'APPARENCE ET LA MACHINE, DEUX FAMILLES (3.6.039, Charles, 4 décembre 2026 : « cela devrait être un autre
+    // menu que la palette, ça n'a rien à voir avec le design »). Elles avaient été réunies en septembre.
+    { label: 'Apparence', icon: IconPalette, items: [
       { key: 'couleurs', label: 'Thèmes et couleurs', icon: IconPalette },
       { key: 'design', label: 'Formes et composants', icon: IconShape },
       { key: 'catalogue', label: 'Catalogue des éléments', icon: IconComponents },
+    ]},
+    { label: 'Système', icon: IconDatabase, items: [
       { key: 'sauvegardes', label: 'Sauvegardes', icon: IconDatabase },
       // Les portes qui ont fait entrer le passé (3.1.332) : fermées par année, par l'administrateur.
       { key: 'transferts', label: 'Transferts', icon: IconArrowsExchange },
       // LES REPRISES DE L'ANCIEN LOGICIEL (3.5.952, Charles : « des choses temporaires à revoir » ; tranché : hors du rail, ici) :
       // outils temporaires, retirés quand la reprise sera finie.
-      { key: 'reprises', label: 'Reprises de l’ancien logiciel', icon: IconHistory },
+      { key: 'reprises', label: 'Reprises de l’ancien logiciel', icon: IconArchive },
       { key: 'systeme', label: 'Traces et historique', icon: IconHistory },
       { key: 'registre-envois', label: 'Registre des envois', icon: IconMailForward },
       { key: 'audit', label: 'Journal des modifications', icon: IconUserSearch },
@@ -1226,7 +1228,7 @@ export default function Configuration() {
   // est cassée », pas « ce n'est pas pour vous ».
   // Un rôle « écrit » (3.5.095) modifie tout SAUF les accès et le système, qu'il lit (le serveur, `ecritLaConfiguration`, refuse).
   const niveauConfig = estDirection(getUser()) ? 'direction' : droitEffectif(getUser(), 'configuration');
-  const ongletsFermes = CONF_GROUPES.filter(g => ['Accès', 'Système'].includes(g.label)).flatMap(g => g.items.flatMap(t => [t.key, ...(t.faces || []).map(([k]) => k)]));
+  const ongletsFermes = CONF_GROUPES.filter(g => ['Accès', 'Apparence', 'Système'].includes(g.label)).flatMap(g => g.items.flatMap(t => [t.key, ...(t.faces || []).map(([k]) => k)]));
   const lectureSeule = niveauConfig === 'lit' || (niveauConfig !== 'direction' && ongletsFermes.includes(tab));
   const groupesVisibles = CONF_GROUPES.map(g => ({ ...g,
     items: g.items.filter(t => !['audit', 'transferts'].includes(t.key) || getUser()?.role === 'admin') }));
