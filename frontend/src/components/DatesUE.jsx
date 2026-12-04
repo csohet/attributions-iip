@@ -259,13 +259,13 @@ export default function DatesUE({ annee, sansTitre = false }) {
       )}
 
       {/* Complétude — 3.5.986 : « Incohérentes » garde sa tuile (un état) ; le reste en chiffres (Charles : « la couleur reste »). */}
-      <div className="flex flex-wrap items-center gap-4">
-        <TuileEtat libelle={filtreIncoherentes ? 'Incohérentes (filtre actif)' : 'Incohérentes'}
-                   valeur={incoherentes} etat={incoherentes ? 'corriger' : 'reussi'}
-                   actif={filtreIncoherentes}
-                   onClick={incoherentes ? () => setFiltreIncoherentes(v => !v) : undefined}
-                   title={incoherentes ? 'Cliquer pour n\u2019afficher que ces organisations' : undefined} />
+      {/* 3.6.013 (Charles : « incohérence de mise en page avec la tuile et le reste ») : un seul dessin, quatre chiffres. */}
+      <div>
         <RangeeChiffres>
+          <ChiffreEtat libelle={filtreIncoherentes ? 'Incohérentes (filtre actif)' : 'Incohérentes'}
+            valeur={incoherentes} etat={incoherentes ? 'corriger' : 'reussi'}
+            onClick={incoherentes ? () => setFiltreIncoherentes(v => !v) : undefined}
+            title={incoherentes ? 'Cliquer pour n\u2019afficher que ces organisations' : undefined} />
           <ChiffreEtat libelle="Organisations d'UE" valeur={data?.total ?? '—'} etat="neutre" />
           <ChiffreEtat libelle="Datées" valeur={data?.datees ?? '—'} etat="reussi" />
           <ChiffreEtat libelle="Sans dates" valeur={data?.manquantes ?? '—'} etat={data?.manquantes ? 'corriger' : 'neutre'}

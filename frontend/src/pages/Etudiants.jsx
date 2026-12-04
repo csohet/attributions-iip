@@ -137,6 +137,9 @@ const GROUPES_FICHE = [
 ];
 const groupeDe = onglet => (GROUPES_FICHE.find(g => g.faces.some(([k]) => k === onglet)) || GROUPES_FICHE[0]).k;
 
+/* Le mot court du niveau, en tête du train de la liste (3.6.013). */
+const NIVEAU_COURT = { 'Parcours B1': 'Par. B1', 'Parcours B2': 'Par. B2', 'Parcours B3': 'Par. B3', 'Diplômant': 'Dipl.', 'Parcours': 'Par.' };
+const niveauCourt = l => (l ? (NIVEAU_COURT[l] || l) : '—');
 function BadgeNiveau({ niveau, libelle, className = '' }) {
   if (!libelle) return null;
   return <RepereBloc niveau={niveau} libelle={libelle} className={className} />;
@@ -3865,11 +3868,8 @@ export default function Etudiants() {
                     onClick={e => e.stopPropagation()} />
                 </th>
                 <ThTri champ="nom"     tri={tri} onTri={trierPar} className="text-left">Étudiant</ThTri>
-                <Th largeur="w-12" title="Programme validé">PAE</Th>
-                <ThTri champ="niveau"  tri={tri} onTri={trierPar} className="text-left w-28">Niveau</ThTri>
-                <Th>Parcours <span className="font-normal text-slate-400 normal-case">— dans l'ordre du cursus</span></Th>
-                <Th largeur="w-8"></Th>
-                <Th largeur="w-8"></Th>
+                <ThTri champ="niveau"  tri={tri} onTri={trierPar} className="text-left">Niveau et parcours <span className="font-normal text-slate-400 normal-case">— dans l'ordre du cursus</span></ThTri>
+                <Th largeur="w-28"></Th>
             </TableauEntete>
             <tbody>
               {parSection.map(([sec, liste]) => {
@@ -3915,7 +3915,7 @@ export default function Etudiants() {
                                 return n; })} />;
                           })()}
                         </td>
-                        <td colSpan={6} className="px-1 py-2">
+                        <td colSpan={3} className="px-1 py-2">
                           <button onClick={basculer}
                             className="flex items-center gap-1.5 text-sm font-semibold">
                             <span className="w-3 inline-block opacity-50">{ouverte ? '−' : '+'}</span>
@@ -3954,11 +3954,35 @@ export default function Etudiants() {
                         manque : {(e.manques || []).map(k => LIBELLE_MANQUE[k] || k).join(', ')}
                       </span>)}
                   </td>
-                  {/* LE CRAYON DIT LE PAE, ET IL L'OUVRE (Charles, 2 octobre 2026) :
-                      vert quand le PAE est validé dans la revue, gris sinon ; un
-                      clic ouvre la revue — la fenêtre « œil » — sur cet étudiant.
-                      La fiche, elle, reste la vue du parcours et des notes. */}
-                  <td className="px-2 py-1 whitespace-nowrap" onClick={ev => ev.stopPropagation()}>
+                  {/* LE NIVEAU EN TÊTE DU TRAIN (3.6.013, Charles, 4 décembre 2026 : « on simplifie… il faut que TOUT
+                      tienne en largeur avec le petit train » ; projet B, mots « Par. B1 · Par. B2 · Dipl. · Par. ») :
+                      plus de colonne Niveau ni PAE ; le mot court ouvre le train, le diplôme est une coche (détail
+                      au survol), les gestes (PAE, espace, désinscrire, fiche) sont regroupés au bout de la ligne. */}
+                  <td className="px-3 py-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-iip-blue whitespace-nowrap min-w-[2.6rem] text-right"
+                        title={e.niveau_libelle || ''}>{niveauCourt(e.niveau_libelle)}</span>
+                      {e.diplome && (
+                        <span className="pastille-rond" data-etat="reussi" title={e.diplome_declare
+                          ? `Diplôme déclaré le ${e.sortie_le || '?'} (épreuve intégrée non encodée)`
+                          : `Diplômé${e.diplome_annee ? ` en ${e.diplome_annee}` : ''}${e.diplome_ue ? ` (UE ${e.diplome_ue})` : ''}`}>
+                          <IconCheck size={11} stroke={3} /></span>)}
+                      {!e.diplome && e.diplome_autre && (
+                        <span className="pastille-rond" data-etat="neutre"
+                          title={`Diplômé ${e.diplome_autre.section} ${e.diplome_autre.annee} (UE ${e.diplome_autre.ue_num}) — il poursuit dans sa section actuelle`}>
+                          <IconCheck size={11} stroke={3} /></span>)}
+                      {e.sortie_statut === 'archive' && (
+                        <span title={`Archivé le ${e.sortie_le || '?'} — hors des listes de travail`}
+                          className="pastille-etat" data-etat="neutre">archivé</span>)}
+                      {e.sortie_statut === 'sorti' && (
+                        <span title={`Sorti le ${e.sortie_le || '?'}${e.sortie_motif ? ` — ${e.sortie_motif}` : ''}`}
+                          className="pastille-etat" data-etat="surveiller">sorti</span>)}
+                      {e._second
+                        ? <FriseParcours ues={frises?.sections?.[e._second]} codes={frises?.secondaires?.[e.id]?.[e._second]?.c} ects={frises?.secondaires?.[e.id]?.[e._second]?.ects ?? null} />
+                        : <FriseParcours ues={frises?.sections?.[frises?.etats?.[e.id]?.s]} codes={frises?.etats?.[e.id]?.c} ects={frises?.etats?.[e.id]?.ects ?? null} />}
+                    </div>
+                  </td>
+                  <td className="px-1 py-1 whitespace-nowrap text-right" onClick={ev => ev.stopPropagation()}>
                     <button type="button" className="p-0.5 rounded hover:bg-slate-100 align-middle"
                       onClick={() => setRevuePAE([{ id: e.id, nom: e.nom, prenom: e.prenom,
                         section: e.section_rattachement || null, niveau: e.niveau || null }])}
@@ -3970,49 +3994,11 @@ export default function Etudiants() {
                     {passeRole('admin') && (
                       <button type="button" className="p-0.5 ml-1 rounded hover:bg-slate-100 text-iip-blue align-middle" onClick={() => voirEspaceEtudiant(e.id)}
                         title="Voir son espace étudiant (lecture seule)" aria-label="Voir son espace étudiant"><IconEye size={15} /></button>)}
-                  </td>
-                  <td className="px-3 py-1 whitespace-nowrap">
-                    <BadgeNiveau niveau={e.niveau} libelle={e.niveau_libelle} />
-                    {/* Le diplôme se dit là où on lit le niveau : c'est la même
-                        question — où en est cette personne. */}
-                    {e.sortie_statut === 'archive' && (
-                      <span title={`Archivé le ${e.sortie_le || '?'} — hors des listes de travail`}
-                        className="ml-1.5 pastille-etat" data-etat="neutre">archivé</span>
-                    )}
-                    {e.sortie_statut === 'sorti' && (
-                      <span title={`Sorti le ${e.sortie_le || '?'}${e.sortie_motif ? ` — ${e.sortie_motif}` : ''}`}
-                        className="ml-1.5 pastille-etat" data-etat="surveiller">sorti</span>
-                    )}
-                    {e.diplome && (
-                      <span title={e.diplome_declare
-                        ? `Diplôme déclaré le ${e.sortie_le || '?'} (épreuve intégrée non encodée)`
-                        : `Épreuve intégrée réussie${
-                        e.diplome_annee ? ` en ${e.diplome_annee}` : ''}${
-                        e.diplome_ue ? ` (UE ${e.diplome_ue})` : ''} — diplôme acquis`}
-                        className="ml-1.5 pastille-etat" data-etat="reussi">
-                        diplômé{e.diplome_annee ? ` ${e.diplome_annee.slice(-4)}` : ''}
-                      </span>
-                    )}
-                    {!e.diplome && e.diplome_autre && (
-                      <span title={`Épreuve intégrée de ${e.diplome_autre.section} réussie en ${e.diplome_autre.annee} (UE ${e.diplome_autre.ue_num}) — il poursuit dans sa section actuelle`}
-                        className="ml-1.5 text-mention text-slate-500 whitespace-nowrap">diplômé {e.diplome_autre.section} {String(e.diplome_autre.annee).slice(-4)}</span>
-                    )}
-                  </td>
-                  {/* LA COLONNE SECTION EST PARTIE (Charles, 27 septembre 2026 : « on
-                      est dans le filtre, perte de place ») : les lignes sont déjà
-                      rangées par section, sous son volet. */}
-                  <td className="px-3 py-1">
-                    {e._second
-                      ? <FriseParcours ues={frises?.sections?.[e._second]} codes={frises?.secondaires?.[e.id]?.[e._second]?.c} ects={frises?.secondaires?.[e.id]?.[e._second]?.ects ?? null} />
-                      : <FriseParcours ues={frises?.sections?.[frises?.etats?.[e.id]?.s]} codes={frises?.etats?.[e.id]?.c} ects={frises?.etats?.[e.id]?.ects ?? null} />}
-                  </td>
-                  {/* DÉSINSCRIRE, À CÔTÉ DU TRAIN D'UE (3.5.395, Charles : « geste simple ») — secrétariat et direction. */}
-                  <td className="px-1 py-1 w-8">
                     {peutDesinscrire && <button type="button" aria-label={`Désinscrire ${e.nom} ${e.prenom || ''}`} title="Désinscrire (RDE art. 19)"
                       className="p-1 rounded text-slate-500 hover:text-[color:var(--c-refuse)]"
                       onClick={ev => { ev.stopPropagation(); setDesinscrire(e); }}><IconUserMinus size={16} /></button>}
+                    <IconChevronRight size={16} className="inline-block align-middle text-slate-300 ml-1" />
                   </td>
-                  <td className="px-2 py-1 text-slate-300"><IconChevronRight size={16} /></td>
                 </tr>
                     ))}
                   </Fragment>
