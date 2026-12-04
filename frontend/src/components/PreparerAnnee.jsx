@@ -75,10 +75,7 @@ export default function PreparerAnnee() {
         <EtapeSimulation annee={annee} section={section} onSection={setSection} />
       </>}
 
-      {i < ETAPES.length - 1 && (
-        <div className="flex justify-end">
-          <button className="bouton inline-flex items-center gap-1.5" onClick={() => setEtape(ETAPES[i + 1][0])}>Étape suivante <IconArrowRight size={14} /></button>
-        </div>)}
+      {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
     </div>
   );
 }

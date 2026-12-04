@@ -124,9 +124,7 @@ export default function StagesOrganisation({ annee }) {
           {etape === 6 && <EtapeHeures stages={stages} annee={annee} />}
         </div>}
         {/* 3.5.986 — un seul « Étape suivante », en bas ; revenir en arrière se fait par la frise. */}
-        {etape < 6 && <div className="flex justify-end gap-2">
-          <button className="bouton inline-flex items-center gap-1" onClick={() => aller(etape + 1)}>Étape suivante : {ETAPES[etape][1]} <IconArrowRight size={15} /></button>
-        </div>}
+        {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
       </>}
       {importerLieux && <ImportLieuxStage onClose={() => setImporterLieux(false)} onFini={() => { setImporterLieux(false); charger(); }} />}
     </div>

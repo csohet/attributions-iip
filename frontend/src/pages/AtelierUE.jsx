@@ -276,7 +276,7 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
         const i = ids.indexOf(face), suiv = i >= 0 && i < ouvertes.length - 1 ? ouvertes[i + 1] : null;
         return (
           <div className="flex flex-nowrap items-center gap-2 min-w-0">
-            <TrainEtapes choisie={face} onChoisir={setFace} etapes={FACES.map(([k, l]) => {
+            <TrainEtapes suivant={false} choisie={face} onChoisir={setFace} etapes={FACES.map(([k, l]) => {
               const ouverte = ids.includes(k), verrou = verrouDe(k, suivi);
               const libre = ouverte && (!verrou || lecture || passeLesVerrous());
               return { cle: k, libelle: l, etat: etapeFaite(suivi[k]?.etat) ? 'fait' : 'avenir', desactive: !libre,

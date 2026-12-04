@@ -260,7 +260,10 @@ function InvitationLot({ ajouterEssai }) {
         <BulleAide titre="Inviter les étudiants" droite>Un courriel à l’adresse d’institut : l’adresse de l’espace et la marche à suivre. Chaque invitation se lit dans la fiche (Suivi). Un étudiant n’est invité que s’il a une adresse d’institut et au moins une fonction de l’espace ouverte pour lui.</BulleAide>
       </EnteteCarte>
       <div className="px-4 py-3 space-y-3 text-sm">
-        <FriseEtapes etapes={etapes} compacte choisie={etape} onChoisir={setEtape} />
+        {/* 3.6.009 — « Étape suivante » en haut, à côté du train (Charles : « les boutons d'étape en haut »). */}
+        <div className="flex items-center gap-3 flex-nowrap"><FriseEtapes etapes={etapes} compacte choisie={etape} onChoisir={setEtape} suivant={false} />
+        {suivante && <button type="button" className="bouton bouton-compact whitespace-nowrap" disabled={etape === 'qui' && !aCible}
+          onClick={() => { setEtape(suivante); if (suivante === 'simuler' && aCible && !sim) simuler(); }}>Étape suivante →</button>}</div>
         {etape === 'qui' && <>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
@@ -323,8 +326,7 @@ function InvitationLot({ ajouterEssai }) {
           {fait && <div className="bloc-etat px-3 py-2" data-etat={fait.echecs?.length ? 'surveiller' : 'reussi'}>
             {fait.invites?.length || 0} invitation(s) envoyée(s){fait.echecs?.length ? `, ${fait.echecs.length} en échec (${fait.echecs.map(e => e.nom).join(', ')})` : ''}.</div>}
         </>}
-        {suivante && <div className="flex justify-end"><button type="button" className="bouton" disabled={etape === 'qui' && !aCible}
-          onClick={() => { setEtape(suivante); if (suivante === 'simuler' && aCible && !sim) simuler(); }}>Étape suivante</button></div>}
+
         {prog.length > 0 && <div>
           <div className="intertitre mb-1">Invitations programmées</div>
           <Tableau><TableauEntete><Tr><Th>Pour</Th><Th>Quand</Th><Th>Par</Th><Th>État</Th><Th></Th></Tr></TableauEntete>

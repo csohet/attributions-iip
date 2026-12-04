@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { TrainEtapes } from './graphiques.jsx';
 import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { IconPresentation, IconMaximize, IconMinimize } from '@tabler/icons-react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, LabelList, ReferenceLine, CartesianGrid, Legend } from 'recharts';
@@ -282,10 +283,7 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
                     <div className="pt-3"><StatsDeliberation annee={d.resultats_annee || annee} initial={{ section: S.section }} /></div>
                   </details>
                 </div>}
-                <div className="flex justify-between sans-impression">
-                  {etape > 1 ? <button type="button" className="bouton" onClick={() => { setEtape(etape - 1); racine.current?.scrollIntoView({ block: 'start' }); }}>← {ETAPES_SECTION[etape - 2][1]}</button> : <span />}
-                  {etape < 4 && <button type="button" className="bouton bouton-fort" onClick={() => { setEtape(etape + 1); racine.current?.scrollIntoView({ block: 'start' }); }}>Étape suivante : {ETAPES_SECTION[etape][1]} →</button>}
-                </div>
+                {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
               </>) : <>
               {perimFixe === 'section' && !plein && (
                 <nav aria-label="Parties de la fiche" className="flex gap-5 border-b border-slate-200 overflow-x-auto">
@@ -522,18 +520,8 @@ export const ETAPES_SECTION = [
   [1, 'Population et enseignants'], [2, 'Attributions et coordination'], [3, 'Frais et coûts'], [4, 'Réussite et pédagogie'],
 ];
 function BarreEtapes({ etape, onEtape }) {
-  return (
-    <nav aria-label="Étapes de la fiche" className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sans-impression">
-      {ETAPES_SECTION.map(([n, l], i) => {
-        const actif = etape === n;
-        return (<div key={n} className="flex items-center gap-2 flex-none">
-          {i > 0 && <span className="w-6 h-px bg-slate-300" aria-hidden />}
-          <button type="button" onClick={() => onEtape(n)} aria-current={actif ? 'step' : undefined}
-            className={`inline-flex items-center gap-2 rounded-full pl-1 pr-3 py-1 text-sm whitespace-nowrap border ${actif ? 'border-transparent text-white' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
-            style={actif ? { background: 'var(--c-principal, #16406A)' } : undefined}>
-            <span className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-second font-semibold ${actif ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'}`}>{n}</span>{l}
-          </button>
-        </div>);
-      })}
-    </nav>);
+  /* 3.6.009 — le petit train commun, « Étape suivante » au bout, en haut. */
+  return (<nav aria-label="Étapes de la fiche" className="overflow-x-auto pb-1 sans-impression">
+    <TrainEtapes choisie={etape} onChoisir={onEtape} etapes={ETAPES_SECTION.map(([n, l]) => ({ cle: n, numero: n, libelle: l, etat: n < etape ? 'fait' : 'avenir' }))} />
+  </nav>);
 }

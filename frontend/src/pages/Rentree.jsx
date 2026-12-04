@@ -199,10 +199,7 @@ export default function Rentree({ annee }) {
       {/* ── Checklist d'ouverture ── */}
       {etape === 'checklist' && annee && <Assistant cle="annee" params={{ annee }} />}
 
-      {etape === 'veille' && (
-        <div className="flex justify-end pt-3 border-t border-slate-200">
-          <button type="button" className="bouton" onClick={() => setEtape('checklist')}>Étape suivante : la checklist d’ouverture →</button>
-        </div>)}
+      {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
     </div>
   );
 }

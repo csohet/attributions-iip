@@ -103,7 +103,7 @@ function Apercu({ d, peutAgir, onFait }) {
       </div>)}
       <div className="flex flex-wrap gap-2">
         {rang < ordre.length - 1
-          ? <button type="button" className="bouton" onClick={() => setEtape(ordre[rang + 1])}>Étape suivante</button>
+          ? null
           : peutAgir && (
             <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" disabled={encours || !a.retirees.length} onClick={retirer}>
               <IconCheck size={15} /> {encours ? 'En cours…' : 'Retirer et prévenir'}</button>)}

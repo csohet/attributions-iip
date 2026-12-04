@@ -781,13 +781,7 @@ function Dossier({ id, ref_, onRetour }) {
               personnel={personnel} onMaj={setD} />
           )}
           {/* 3.5.986 : un seul « Étape suivante », en bas. */}
-          {(() => { const k = etapes.findIndex(e => e.cle === etapeSel);
-            return k >= 0 && k < etapes.length - 1 ? (
-              <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
-                <button type="button" className="bouton" onClick={() => setEtapeSel(etapes[k + 1].cle)}>
-                  Étape suivante : {etapes[k + 1].label} <IconChevronRight size={14} className="inline -mt-0.5" />
-                </button>
-              </div>) : null; })()}
+          {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
         </div>
         <div className="space-y-1">
           <Echeances dossier={d} />

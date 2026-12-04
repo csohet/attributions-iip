@@ -2238,6 +2238,9 @@ et 3 composants de tuile**. La stratégie tient en cinq chantiers, dans cet ordr
   les objets de droite passent sur une seconde ligne (`useBarreCompacte`,
   `App.jsx`). **Toute information donnée seulement au survol est perdue sur
   tablette** — le rail latéral a le même défaut, à reprendre.
+- **LES MENUS ET LES BOUTONS D'ÉTAPE SONT EN HAUT** (3.6.009, Charles, 4 décembre 2026 : « si la liste est longue, on ne le voit pas »).
+  « Étape suivante » vit au bout du petit train (`TrainEtapes`, prop `suivant`, défaut vrai), jamais au bas d'une page ; un écran
+  qui a besoin d'une condition ou d'un geste en plus pose `suivant={false}` et met son bouton à côté du train.
 - **Seul le menu principal est horizontal** : il dit dans quel métier on est.
   Tout le reste vit dans le **rail latéral** — les rubriques de l'axe d'abord,
   puis les outils de l'écran ouvert, qui s'y inscrivent d'eux-mêmes.

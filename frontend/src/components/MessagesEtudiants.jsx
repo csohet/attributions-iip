@@ -170,10 +170,7 @@ function Ecrire({ onEnvoye, onErreur }) {
             votre tableau de bord.</BulleAide>
         </div>
       </div>)}
-      {suivante && (
-        <div className="flex justify-end pt-2 border-t border-slate-100">
-          <button type="button" className="bouton" onClick={() => setEtape(suivante)}>Étape suivante</button>
-        </div>)}
+      {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
     </div>
   );
 }

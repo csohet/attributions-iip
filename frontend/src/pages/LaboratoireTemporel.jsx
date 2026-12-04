@@ -600,9 +600,8 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
       {/* UN SEUL « ÉTAPE SUIVANTE », EN BAS (3.5.986) ; à la dernière étape, le lien vers l'horaire des cours. */}
       {(() => {
         const i = Math.max(0, TRAIN_LABO.findIndex(e => e.k === face)), ap = TRAIN_LABO[i + 1];
-        return <div className="pt-1">{ap
-          ? <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" onClick={() => allerEtape(ap.k)}>Étape suivante : {ap.titre} <IconArrowRight size={15} /></button>
-          : <button type="button" className="bouton inline-flex items-center gap-1.5" onClick={() => versEcran('horaire-semaine')}>Consulter l’horaire des cours <IconArrowRight size={15} /></button>}</div>;
+        /* 3.6.009 — « Étape suivante » est au bout du train, en haut ; ici, à la dernière étape seulement, le lien vers l'horaire. */
+        return ap ? null : <div className="pt-1">{<button type="button" className="bouton inline-flex items-center gap-1.5" onClick={() => versEcran('horaire-semaine')}>Consulter l’horaire des cours <IconArrowRight size={15} /></button>}</div>;
       })()}
     </div>
   );

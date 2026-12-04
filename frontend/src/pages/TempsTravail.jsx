@@ -143,7 +143,7 @@ function Preparer({ info, personnes, listePers, recharger }) {
       {etape === 'conges' && <CongesAgenda onSuivant={() => setEtape('moments')} />}
       {etape === 'moments' && <MomentsVersAgenda />}
       {etape === 'generer' && <Generer info={info} personnes={listePers} recharger={recharger} />}
-      {i < ETAPES_PREP.length - 1 && <div><button className="bouton" onClick={() => setEtape(ETAPES_PREP[i + 1][0])}>Étape suivante : {ETAPES_PREP[i + 1][1]} →</button></div>}
+      {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
     </div>
   );
 }
@@ -350,7 +350,6 @@ function CongesAgenda({ onSuivant }) {
         <p className="m-0 text-slate-600">Hors Noël et l’été, chacun échange ses semaines depuis la ligne du temps (« Prendre cette semaine en congé », « Travailler cette semaine ») ; la direction ou la direction adjointe accepte.</p>
         <div className="flex flex-wrap gap-2 pt-1">
           <a className="bouton bouton-fort" href="/organisation?onglet=agenda">Ouvrir l’agenda de l’école</a>
-          <button className="bouton" onClick={onSuivant}>Étape suivante : Grands moments →</button>
         </div>
       </div>
     </div>

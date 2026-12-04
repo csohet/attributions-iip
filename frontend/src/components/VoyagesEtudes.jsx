@@ -150,11 +150,7 @@ function Editeur({ id, d, onFermer, onFait }) {
                 {peutParticipants && <button type="button" className="text-slate-400" aria-label="Retirer" onClick={() => appel(`/participants/${p.id}`, 'DELETE')}><IconTrash size={14} /></button>}
               </div>))}
           </div></section>}
-        {etape !== 'participants' && (
-          <div className="flex justify-end pt-3 border-t border-slate-200">
-            <button type="button" className="bouton" onClick={() => setEtape({ projet: 'devis', devis: 'financement', financement: 'participants' }[etape])}>
-              Étape suivante : {{ projet: 'Devis', devis: 'Financement', financement: 'Participants' }[etape]} →</button>
-          </div>)}
+        {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
       </div>
     </Fenetre>);
 }
