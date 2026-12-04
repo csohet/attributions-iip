@@ -166,6 +166,9 @@ const PRENOMS_DEMO = { F: ['Marie', 'Julie', 'Sarah', 'Laura', 'Camille', 'Manon
 const COMMUNES_DEMO = [['1070', 'Anderlecht'], ['1000', 'Bruxelles'], ['1080', 'Molenbeek-Saint-Jean'], ['1190', 'Forest'], ['1030', 'Schaerbeek'],
   ['1060', 'Saint-Gilles'], ['1050', 'Ixelles'], ['1180', 'Uccle'], ['1700', 'Dilbeek'], ['1600', 'Sint-Pieters-Leeuw'], ['1420', "Braine-l'Alleud"],
   ['1480', 'Tubize'], ['1300', 'Wavre'], ['7000', 'Mons'], ['6000', 'Charleroi']];
+// L'UE délibérée EN DIRECT le 7 décembre : ses notes sont encodées pour l'année en cours, sa séance est ouverte, aucune décision.
+export const UE_EN_DIRECT = 9001;
+const DATE_EN_DIRECT = '2026-12-07';
 const REUSSITE = { 9001: 0.72, 9002: 0.8, 9003: 0.86, 9004: 0.9, 9005: 0.76, 9006: 0.84, 9007: 0.9, 9008: 0.86 };
 
 function graine(n) { return () => { n |= 0; n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -175,7 +178,10 @@ function viderHistorique() {
   const nums = UES.map(u => u.num); const ph = nums.map(() => '?').join(',');
   const ids = db.prepare(`SELECT e.id FROM etudiant e WHERE e.section_rattachement = ?
     AND NOT EXISTS (SELECT 1 FROM etudiant_inscription i WHERE i.etudiant_id = e.id AND i.ue_num NOT IN (${ph}))`).all(SECTION, ...nums).map(e => e.id);
+  // Les séances d'abord : une note d'une séance close ne s'efface pas (garde des notes).
+  for (const t of ['deliberation_resultat', 'deliberation_seance']) try { db.prepare(`DELETE FROM ${t} WHERE ue_num IN (${ph})`).run(...nums); } catch { /* table absente */ }
   for (const id of ids) {
+    try { db.prepare('DELETE FROM etudiant_note_detail WHERE etudiant_id = ?').run(id); } catch { /* */ }
     db.prepare('DELETE FROM etudiant_inscription WHERE etudiant_id = ?').run(id);
     db.prepare('DELETE FROM etudiant WHERE id = ?').run(id);
   }
@@ -192,7 +198,26 @@ function ecrireHistorique(passees, annee) {
   const rang = u => ordre.findIndex(([b, q]) => b === u.bloc && q === u.quad);
   const parRang = [...UES].sort((a, b) => rang(a) - rang(b) || a.num - b.num);
   const cohortes = COHORTES.slice(-passees.length);
-  const etudiants = []; let inscriptions = 0, diplomes = 0, n = 0;
+  const etudiants = []; let inscriptions = 0, diplomes = 0, n = 0, nbNotes = 0;
+  const decisions = [];
+  /* Les notes par acquis, sur 20, clé « s1|cours|AA » (la clé que lisent la délibération, Mes cours et les pièces) : réussie, chaque
+     acquis à 10 au moins ; échouée, un acquis au moins sous 10 (pas de compensation : la moyenne peut dépasser 10). Rend la note d'unité. */
+  const insNote = db.prepare(`INSERT INTO etudiant_note_detail (etudiant_id, annee_scolaire, ue_num, type, code, points, va, cours_code, non_evalue)
+    VALUES (?,?,?,'aa',?,?,0,?,0)`);
+  const demi = x => Math.round(x * 2) / 2;
+  function ecrireNotes(etu, an, u, reussit) {
+    const codes = u.acquis.map((_, i) => `AA${u.num}.${i + 1}`);
+    const cases = u.cours.flatMap((c, i) => codes.map(aa => ({ cours: `${u.num}.${i + 1}`, aa })));
+    // L'acquis échoué l'est dans TOUS les cours qui l'évaluent : Lucie consolide un acquis sur ses cours, un échec isolé serait compensé.
+    const echec = reussit ? null : codes[Math.floor(alea() * codes.length)];
+    const proche = !reussit && alea() < 0.3; // un échec de peu : le cas où le Conseil peut accorder une faveur
+    let somme = 0;
+    cases.forEach(c => {
+      const v = c.aa === echec ? (proche ? demi(8.5 + alea()) : demi(4 + alea() * 5)) : demi(10.5 + alea() * 7);
+      insNote.run(etu, an, u.num, `s1|${c.cours}|${c.aa}`, Math.min(20, v), c.cours); nbNotes++; somme += Math.min(20, v);
+    });
+    return Math.round(somme / cases.length);
+  }
   const parAnnee = [];
   const insIns = db.prepare(`INSERT INTO etudiant_inscription (etudiant_id, annee_scolaire, ue_num, statut, resultat, points${colonnes('etudiant_inscription').includes('date_inscription') ? ', date_inscription' : ''})
     VALUES (?,?,?,'inscrit',?,?${colonnes('etudiant_inscription').includes('date_inscription') ? ',?' : ''})`);
@@ -224,17 +249,25 @@ function ecrireHistorique(passees, annee) {
         const ok = u.prerequis.every(p => {
           const q = e.quand.get(p);
           if (q && (q.annee < k || (q.quad === 'Q1' && u.quad === 'Q2'))) return true;
+          // L'année en cours n'a encore rien délibéré : le PAE de septembre compte une UE du Q1 suivie cette année pour celle du Q2.
+          if (enCours && e.prisCetteAnnee?.has(p) && UES.find(x => x.num === p).quad === 'Q1' && u.quad === 'Q2') return true;
           return !!u.ei && e.prisCetteAnnee?.has(p) && UES.find(x => x.num === p).quad === u.quad && (q || enCours);
         });
         if (!ok) continue;
         inscrit = true; (e.prisCetteAnnee ||= new Set()).add(u.num);
         let resultat = null, points = null;
-        const decide = !enCours || u.quad === 'Q1';
-        if (decide) {
+        const decide = !enCours;
+        const enDirect = enCours && u.num === UE_EN_DIRECT;
+        if (decide || enDirect) {
           const p = (REUSSITE[u.num] || 0.8) - (reussiesAvant.size === 0 && e.entree < k ? 0.08 : 0);
-          if (alea() < p) { resultat = 'reussi'; points = 10 + Math.floor(alea() * 8); e.reussies.add(u.num); e.quand.set(u.num, { annee: k, quad: u.quad }); }
-          else { resultat = 'refuse'; points = 4 + Math.floor(alea() * 6); echecs++; }
-          bilan.decisions++; if (resultat === 'reussi') bilan.reussies++;
+          const reussit = alea() < p;
+          points = ecrireNotes(e.id, an, u, reussit);
+          if (decide) {
+            if (reussit) { resultat = 'reussi'; e.reussies.add(u.num); e.quand.set(u.num, { annee: k, quad: u.quad }); }
+            else { resultat = 'refuse'; echecs++; }
+            bilan.decisions++; if (resultat === 'reussi') bilan.reussies++;
+            decisions.push({ etudiant: e.id, annee: an, ue: u.num, quad: u.quad, resultat, points });
+          } else points = null; // en direct : la note d'unité se calcule à la délibération
         }
         insIns.run(...[e.id, an, u.num, resultat, points, ...(colonnes('etudiant_inscription').includes('date_inscription') ? [`${y}-09-15`] : [])]);
         inscriptions++;
@@ -247,7 +280,31 @@ function ecrireHistorique(passees, annee) {
     }
     parAnnee.push(bilan);
   });
-  return { retires, etudiants: etudiants.length, inscriptions, diplomes, parAnnee };
+  // Les séances : closes et publiées pour les années délibérées (une par UE et par année, toute l'unité), ouverte pour l'UE en direct.
+  const seances = new Map();
+  const colS = colonnes('deliberation_seance');
+  const seance = (an, ue, quad, close) => {
+    const cle = `${an}|${ue}`; if (seances.has(cle)) return;
+    const y = Number(an.slice(0, 4));
+    const date = close ? (quad === 'Q1' ? `${y + 1}-02-05` : `${y + 1}-06-30`) : DATE_EN_DIRECT;
+    const ch = { ue_num: ue, annee_scolaire: an, session: 1, num_organisation: 0, date_seance: date, cloturee: close ? 1 : 0, maj_par: 'Démonstration' };
+    if (colS.includes('publie_le') && close) ch.publie_le = date;
+    if (colS.includes('heure_seance')) ch.heure_seance = close ? '16:00' : '10:00';
+    const kS = Object.keys(ch).filter(c => colS.includes(c));
+    seances.set(cle, db.prepare(`INSERT INTO deliberation_seance (${kS.join(', ')}) VALUES (${kS.map(() => '?').join(', ')})`).run(...kS.map(c => ch[c])).lastInsertRowid);
+  };
+  if (colS.length) {
+    const colR = colonnes('deliberation_resultat');
+    const insR = colR.length ? db.prepare(`INSERT INTO deliberation_resultat (etudiant_id, annee_scolaire, ue_num, session, resultat, points, decide_le, decide_par)
+      VALUES (?,?,?,1,?,?,?, 'Démonstration')`) : null;
+    for (const x of decisions) {
+      seance(x.annee, x.ue, x.quad, true);
+      if (insR) { const y = Number(x.annee.slice(0, 4)); insR.run(x.etudiant, x.annee, x.ue, x.resultat, x.points, x.quad === 'Q1' ? `${y + 1}-02-05` : `${y + 1}-06-30`); }
+    }
+    const enCours = passees[passees.length - 1];
+    if (db.prepare('SELECT 1 FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num = ? LIMIT 1').get(enCours, UE_EN_DIRECT)) seance(enCours, UE_EN_DIRECT, 'Q1', false);
+  }
+  return { retires, etudiants: etudiants.length, inscriptions, diplomes, parAnnee, notes: nbNotes, seances: seances.size };
 }
 
 /** Ce qui serait écrit (lecture seule) ou l'écriture elle-même. */
@@ -397,7 +454,7 @@ export function sectionDemo({ ecrire = false, annee = ANNEE_DEMO, qui = 'Démons
           });
         });
 
-        if (!verre) continue; // ni DUE ni verre pour les années passées.
+        // La DUE se pose chaque année (une délibération sur une DUE non validée le signale) ; le verre, seulement l'année de la démonstration.
         // 7. La DUE de l'année, validée.
         const evaluation = Object.fromEntries(u.cours.map((c, i) => [`${u.num}.${i + 1}`,
           c.stage ? { s1: { travail: true }, s2: { travail: true } } : c.ct_pp === 'PP' ? { s1: { pratique: true }, s2: { pratique: true } } : { s1: { ecrit: true }, s2: { oral: true } }]));
