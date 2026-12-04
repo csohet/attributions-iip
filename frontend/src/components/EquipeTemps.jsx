@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { EnteteCarte, ListeEtats, LigneEtat, Encadre, PastilleEtat } from './ui.jsx';
 import { informer, saisir } from '../lib/dialogue.jsx';
 import SemaineTemps from './SemaineTemps.jsx';
+import { nomDuCompte } from '../lib/nom.js';
 
 /* L'ÉQUIPE — L'ÉCRAN DE LA DIRECTION (3.5.304, Charles : « je ne comprends pas Temps de travail » ; « trop d'outils, je ne sais pas
    ce que je dois faire » ; « gérer l'année en entier, avec des moments avec plus d'heures pour certains et moins pour d'autres » ;
@@ -139,6 +140,12 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
         ) : <p className="text-sm text-slate-500 m-0 px-4 py-3">Aucune demande, aucun relevé à approuver.</p>}
       </section>
 
+      <HoraireDeLaSemaine api={api} onOuvrir={(uid, lundi) => {
+        const k = (eq?.personnes || []).findIndex(p => p.id === uid);
+        const i = k < 0 ? -1 : (eq.personnes[k].semaines || []).findIndex(x => x.lundi === lundi);
+        if (k >= 0 && i >= 0 && eq.personnes[k].semaines[i]?.statut === 'travail') setSemaine({ k, i });
+      }} />
+
       <section className="carte overflow-hidden">
         <EnteteCarte titre="L’équipe, semaine par semaine" sous="Touchez une case pour ouvrir la semaine de la personne. Cochez une ou plusieurs personnes et glissez sur des semaines pour leur donner plus ou moins d’heures." />
         <div className="overflow-x-auto select-none" onPointerLeave={() => { /* on garde la zone */ }}>
@@ -222,5 +229,72 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
         <SemaineTemps api={api} equipe={eq.personnes} personneInitiale={eq.personnes[semaine.k]} lundiInitial={eq.semaines[semaine.i]}
           semaines={eq.semaines} onFermer={() => setSemaine(null)} onFait={() => charger()} />)}
     </div>
+  );
+}
+
+/* L'HORAIRE DE L'ÉQUIPE, CETTE SEMAINE (3.6.006, Charles : « il manque un accès direct, une vue directe de l'horaire de l'équipe
+   admin »). Qui est là, quel jour, à quelles heures — prévu, ou réel quand un écart est encodé ; congé, absence, férié en clair.
+   Une case de travail ouvre la semaine de la personne. Serveur : GET /equipe-semaine/:lundi (lib/tempsTravail.js `semaineEquipe`). */
+const lundiDe = d => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+const plusJours = (d, n) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+function HoraireDeLaSemaine({ api, onOuvrir }) {
+  const auj = new Date().toISOString().slice(0, 10);
+  const [lundi, setLundi] = useState(() => lundiDe(auj));
+  const [d, setD] = useState(null);
+  useEffect(() => { setD(null); api(`/equipe-semaine/${lundi}`).then(setD).catch(() => setD({ personnes: [], jours: [] })); }, [lundi]); // eslint-disable-line react-hooks/exhaustive-deps
+  const jours = (d?.jours || []).map((j, i) => ({ ...j, i }))
+    .filter(j => j.i < 5 || (d.personnes || []).some(p => p.jours[j.i]?.present));
+  const nomJour = j => new Date(`${j}T12:00:00Z`).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '');
+  const caseDe = (p, j) => {
+    const c = p.jours[j.i] || {};
+    if (j.ferie) return { texte: j.ferie, etat: 'neutre' };
+    if (c.statut && c.statut !== 'travail') return { texte: 'congé', etat: 'reussi' };
+    if (c.absence) return { texte: c.absence, etat: 'surveiller' };
+    if (c.reel) return { texte: `${c.reel} *`, etat: 'disponible', note: 'réel (écart encodé)' };
+    if (c.plan) return { texte: c.plan, etat: 'disponible' };
+    if (c.present) return { texte: 'présent', etat: 'disponible' };
+    return null;
+  };
+  return (
+    <section className="carte overflow-hidden">
+      <EnteteCarte titre="L’horaire de l’équipe" sous={d ? `semaine du ${court(lundi)}` : 'chargement…'}>
+        <div className="flex items-center gap-1">
+          <button type="button" className="bouton bouton-compact" onClick={() => setLundi(plusJours(lundi, -7))} aria-label="Semaine précédente">‹</button>
+          <button type="button" className="bouton bouton-compact" onClick={() => setLundi(lundiDe(auj))} disabled={lundi === lundiDe(auj)}>Cette semaine</button>
+          <button type="button" className="bouton bouton-compact" onClick={() => setLundi(plusJours(lundi, 7))} aria-label="Semaine suivante">›</button>
+        </div>
+      </EnteteCarte>
+      {d && (d.personnes || []).length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead><tr>
+              <th className="text-left px-4 py-2 font-normal text-second text-slate-500" />
+              {jours.map(j => <th key={j.jour} className={`px-2 py-2 text-left font-semibold text-second whitespace-nowrap ${j.jour === auj ? 'text-iip-blue' : 'text-slate-600'}`}
+                style={j.jour === auj ? { boxShadow: 'inset 0 -2px 0 var(--c-principal)' } : undefined}>{nomJour(j.jour)}</th>)}
+              <th className="px-4 py-2 text-right font-normal text-second text-slate-500">semaine</th>
+            </tr></thead>
+            <tbody>
+              {d.personnes.map(p => (
+                <tr key={p.id} className="border-t border-slate-100">
+                  <td className="px-4 py-1.5 whitespace-nowrap">{nomDuCompte(p.nom, p.email)}</td>
+                  {jours.map(j => { const c = caseDe(p, j); return (
+                    <td key={j.jour} className="px-2 py-1.5 whitespace-nowrap">
+                      {c ? <button type="button" disabled={c.etat !== 'disponible'}
+                        onClick={() => onOuvrir?.(p.id, lundi)} title={c.note ? `horaire ${c.note}` : undefined}
+                        className="pastille-etat tabular-nums" data-etat={c.etat}>{c.texte}</button>
+                        : <span className="text-slate-300">—</span>}
+                    </td>); })}
+                  <td className="px-4 py-1.5 text-right tabular-nums text-slate-600 whitespace-nowrap">{p.preste != null ? hm(p.preste) : ''}</td>
+                </tr>))}
+              <tr className="border-t border-slate-200">
+                <td className="px-4 py-1.5 text-second text-slate-500">présents</td>
+                {jours.map(j => <td key={j.jour} className="px-2 py-1.5 text-second text-slate-600 tabular-nums">{d.personnes.filter(p => p.jours[j.i]?.present).length}</td>)}
+                <td />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      ) : d ? <p className="text-sm text-slate-500 m-0 px-4 py-3">Personne n’est désigné dans le temps de travail.</p> : null}
+    </section>
   );
 }
