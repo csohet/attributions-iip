@@ -3124,23 +3124,17 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
  * ici, en tête du centre : une pièce de plus ne coûte plus une icône.
  */
 function PiecesDeLEcran({ pieces, onChoisir }) {
-  /* UNE LIGNE, PAS DES TUILES (2 octobre 2026 : « appuyer sur Édition doit
-     toujours mener à la même fenêtre »). La pièce de l'écran d'où l'on vient
-     se choisit en tête ; le reste du centre est le même pour tous. */
-  const [choisie, setChoisie] = useState(pieces?.[0]?.cle || null);
+  /* LA PIÈCE DE LA FENÊTRE D'OÙ L'ON VIENT, SANS SOUS-MENU (3.6.054, Charles, 4 décembre 2026 : « je ne veux pas ce sous-menu ;
+     je veux que le menu soit choisi en fonction de la fenêtre de laquelle je viens »). Les écrans déclarent leurs pièces à leur
+     ouverture (useEditionsEcran) : la DERNIÈRE déclarée est celle de la fenêtre la plus récemment ouverte. Elle seule paraît. */
   if (!pieces || !pieces.length) return null;
-  const p = pieces.find(x => x.cle === choisie) || pieces[0];
+  const p = pieces[pieces.length - 1];
   return (
-    <div className="mb-3 pb-3 border-b border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-      <span className="intertitre">De cet écran</span>
-      {pieces.map(x => (
-        <label key={x.cle} className="flex items-center gap-1.5 text-sm cursor-pointer" title={x.description || ''}>
-          <input type="radio" name="piece-ecran" checked={p.cle === x.cle} onChange={() => setChoisie(x.cle)} className="accent-iip-blue" />
-          {x.label}
-        </label>
-      ))}
+    <div className="mb-3 pb-3 border-b border-slate-200 flex flex-nowrap items-center gap-x-3">
+      <span className="intertitre shrink-0">De cet écran</span>
+      <span className="text-sm min-w-0 truncate" title={p.description || ''}>{p.label}</span>
       <button type="button" onClick={() => onChoisir(p)}
-        className="ml-auto bouton bouton-sortir inline-flex items-center gap-1.5">
+        className="ml-auto bouton bouton-sortir inline-flex items-center gap-1.5 shrink-0">
         <IconPrinter size={14} /> Produire
       </button>
     </div>
