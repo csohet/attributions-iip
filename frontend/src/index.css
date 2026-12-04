@@ -1775,7 +1775,7 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 }
 .segments > * {
   padding: 0 .7rem !important; font-size: 12px !important; border-radius: 7px !important; white-space: nowrap;
-  background: transparent !important; color: color-mix(in srgb, var(--c-texte, #16263D) 62%, transparent) !important; font-weight: 500 !important;
+  background: transparent !important; color: color-mix(in srgb, var(--c-texte, #16263D) 85%, transparent) !important; font-weight: 500 !important; /* 3.6.032 : 62 % était peu lisible */
   border: 0 !important;
 }
 .segments > :not(.bg-iip-blue):not([aria-pressed="true"]):not([aria-selected="true"]):hover { color: var(--c-texte, #16263D) !important; }
@@ -1809,7 +1809,23 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 :root[data-theme="campus"] body .carte:not(.campus .carte)::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: min(60px, 60%); background: var(--c-accent); pointer-events: none; }
 /* (3.6.029) DANS LA PILE DES VOLETS (Accueil), PAS D'ANGLE (Charles : « bug graphique ? ») : la carte porte déjà à gauche le liseré
    de son urgence ; l'angle doré s'y superposait, deux couleurs l'une sur l'autre. */
-:root[data-theme="campus"] body .carte[data-rang]::before, :root[data-theme="campus"] body .carte[data-rang]::after { content: none; }
+:root[data-theme="campus"] body .carte[data-rang]::before, :root[data-theme="campus"] body .carte[data-rang]::after { content: none !important; }
+/* (3.6.032) LES DESSINS AUSSI (Charles : « dans Campus, tu n'as pas revu les tuiles ») : le schéma du parcours, les frises et les
+   graphiques arrondissent leurs rectangles par l'attribut SVG rx, que border-radius n'atteint pas. */
+:root[data-theme="campus"] body svg rect { rx: 0; ry: 0; }
+/* (3.6.032) LES TUILES AUSSI PORTENT L'ANGLE (Charles : « dans Campus, tu n'as pas revu les tuiles ») : plus de cadre ni de liseré
+   pleine hauteur ; le fond blanc et l'angle — deux traits de 3 px, à la couleur de l'état (--e). Les lignes d'une pile gardent leur
+   liseré : elles se lisent en liste. Une tuile sans état prend le gris des filets. */
+:root[data-theme="campus"] body .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat) {
+  position: relative; border-color: transparent !important; border-left-width: 0 !important; background-clip: padding-box; }
+:root[data-theme="campus"] body .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat)::before {
+  content: ""; position: absolute; left: 0; top: 0; width: min(120px, 45%); height: 3px; background: var(--e); pointer-events: none; }
+:root[data-theme="campus"] body .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat)::after {
+  content: ""; position: absolute; left: 0; top: 0; width: 3px; height: min(40px, 60%); background: var(--e); pointer-events: none; }
+:root[data-theme="campus"] body .bloc-etat:is([data-etat="neutre"], :not([data-etat])):not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat) { --e: rgb(var(--gris-300)); }
+/* (3.6.032) UN BOUTON EN PILULE DEVIENT RECTANGLE (Charles : « petit souci design ? ») : la règle des angles droits épargne
+   .rounded-full pour garder ronds les points et les pastilles ; un bouton ou un filtre n'en est pas un. */
+:root[data-theme="campus"] body :is(button, a, label).rounded-full { border-radius: 0 !important; }
 :root[data-theme="campus"] .segments { border-radius: 0 !important; }
 :root[data-theme="campus"] .segments > * { border-radius: 0 !important; }
 /* (3.6.017, revu 3.6.024) L'ONGLET ACTIF (Charles : « le soulignement et le design campus, cela reste spécial » ; maquette A) :
