@@ -270,7 +270,13 @@ export function donneesEtudiant(id, annee) {
      échéance. Aucun montant n'est recalculé ici. */
   let fr = null; try { fr = calculerFrais(e.id, annee); } catch { fr = null; }
   const eur = v => (v == null ? '' : `${Number(v).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`);
-  const fraisTableau = fr ? `<table style="width:100%;border-collapse:collapse;font-size:9.5pt;margin:6px 0 10px">
+  /* UNE ANNÉE REPRISE (3.5.986, Charles : « n'imprimer que le reste ») : la facture vient de l'ancien logiciel ; seul le reste
+     dû (ou le trop-perçu) est connu — pas de total ni d'acompte calculés par Lucie. */
+  const rep = fr?.reprise?.decompte;
+  const fraisTableau = fr && rep ? `<table style="width:100%;border-collapse:collapse;font-size:9.5pt;margin:6px 0 10px">
+    <tr style="background:#1B2B4B;color:#fff"><th style="${cel};text-align:left">Montant</th><th style="${cel};width:22%">Selon la facture</th></tr>
+    <tr style="font-weight:700"><td style="${cel}">${rep.a_rembourser > 0 ? 'À rembourser par l’Institut' : 'Reste à payer'}</td><td style="${cel};text-align:right">${eur(rep.a_rembourser > 0 ? rep.a_rembourser : rep.reste)}</td></tr>
+  </table>` : fr ? `<table style="width:100%;border-collapse:collapse;font-size:9.5pt;margin:6px 0 10px">
     <tr style="background:#1B2B4B;color:#fff"><th style="${cel};text-align:left">Montant</th><th style="${cel};width:22%">À payer</th></tr>
     <tr style="background:#EDF2F8;font-weight:700"><td style="${cel}">Total de l’année</td><td style="${cel};text-align:right">${eur(fr.total)}</td></tr>
     <tr><td style="${cel}">Droit d’inscription${fr.exonere_di ? ' (exonéré)' : fr.tiers ? ` (perçu par ${escT(fr.tiers.payeur || 'un tiers')})` : ''}</td><td style="${cel};text-align:right">${eur(fr.droit_inscription)}</td></tr>
@@ -283,7 +289,7 @@ export function donneesEtudiant(id, annee) {
   const nom = String(e.nom || '').toUpperCase();
   return {
     'etudiant.frais_tableau': fraisTableau,
-    'etudiant.frais_total': fr ? eur(fr.total) : '', 'etudiant.frais_droit_inscription': fr ? eur(fr.droit_inscription) : '',
+    'etudiant.frais_total': fr && !rep ? eur(fr.total) : '', 'etudiant.frais_droit_inscription': fr ? eur(fr.droit_inscription) : '',
     'etudiant.frais_administratifs': fr ? eur(fr.frais_administratifs) : '', 'etudiant.frais_acompte': fr ? eur(fr.acompte) : '',
     'etudiant.frais_solde': fr ? eur(fr.solde) : '', 'etudiant.frais_echeance': fr ? frDate(fr.echeance_solde) : '',
     'etudiant.frais_reste': fr ? eur(fr.restant) : '',

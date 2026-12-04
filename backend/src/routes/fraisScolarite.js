@@ -497,12 +497,16 @@ r.get('/etudiant/:id/document', authRequired, async (req, res) => {
   const eur = n => (Number(n) || 0).toFixed(2).replace('.', ',') + ' €';
   const fr = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—';
 
+  /* UNE ANNÉE REPRISE N'IMPRIME QUE CE QUI EST SÛR (3.5.986, Charles, 4 décembre 2026 : « n'imprimer que le reste »). L'export
+     de l'ancien logiciel ne donne que le reste dû (ou le trop-perçu) : ni le total facturé, ni ce qui a été payé. Le total de
+     Lucie et un « déjà payé » déduit pouvaient contredire la facture que l'étudiant a reçue. Le programme reste, sans montant. */
+  const reprise = !!f.reprise;
   const lignesUe = f.detail_ue.map(d => `
     <tr${d.dispensee ? ' class="dispensee"' : ''}>
       <td>${d.ue_num}</td>
       <td>${esc(d.ue_nom || '')}</td>
       <td style="text-align:right">${d.dispensee ? '—' : (d.periodes_etudiant ?? d.periodes)}</td>
-      <td style="text-align:right">${d.dispensee ? 'dispensée' : f.sans_frais ? '—' : eur((d.periodes_etudiant ?? d.periodes) * f.bareme.par_periode)}</td>
+      ${reprise ? '' : `<td style="text-align:right">${d.dispensee ? 'dispensée' : f.sans_frais ? '—' : eur((d.periodes_etudiant ?? d.periodes) * f.bareme.par_periode)}</td>`}
     </tr>`).join('');
 
   const lignesPaiement = f.paiements.map(p => `
@@ -518,16 +522,16 @@ r.get('/etudiant/:id/document', authRequired, async (req, res) => {
   const corps = `<h2>Programme retenu</h2>
 <table>
   <thead><tr><th>UE</th><th>Intitulé</th><th style="text-align:right">Périodes</th>
-    <th style="text-align:right">Part variable</th></tr></thead>
+    ${reprise ? '' : '<th style="text-align:right">Part variable</th>'}</tr></thead>
   <tbody>
-    ${lignesUe || '<tr><td colspan="4" style="text-align:center;color:#94a3b8">Aucune UE au programme</td></tr>'}
+    ${lignesUe || `<tr><td colspan="${reprise ? 3 : 4}" style="text-align:center;color:#94a3b8">Aucune UE au programme</td></tr>`}
     <tr class="tot"><td colspan="2" style="text-align:right">Total des périodes</td>
       <td style="text-align:right">${f.periodes}</td>
-      <td style="text-align:right">${eur(f.frais_variables)}</td></tr>
+      ${reprise ? '' : `<td style="text-align:right">${eur(f.frais_variables)}</td>`}</tr>
   </tbody>
 </table>
 
-<h2>Décompte</h2>
+${reprise ? '' : `<h2>Décompte</h2>
 <table>
   <tbody>
     <tr><td>Droit d'inscription (Fédération Wallonie-Bruxelles)</td>
@@ -543,19 +547,13 @@ r.get('/etudiant/:id/document', authRequired, async (req, res) => {
     <tr class="tot"><td style="text-align:right">TOTAL DÛ</td>
         <td style="text-align:right">${eur(f.total)}</td></tr>
   </tbody>
-</table>
+</table>`}
 
 ${f.reprise?.decompte ? (() => { const d = f.reprise.decompte; return `
-<table style="margin-top:8px">
-  <tbody>
-    <tr><td>Déjà payé</td><td style="text-align:right">${eur(d.paye)}</td></tr>
-    <tr class="tot"><td style="text-align:right">${d.a_rembourser > 0 ? 'À REMBOURSER PAR L’INSTITUT' : 'RESTE À PAYER'}</td>
-        <td style="text-align:right">${eur(d.a_rembourser > 0 ? d.a_rembourser : d.reste)}</td></tr>
-  </tbody>
-</table>
 <div class="encadre">
-  <div class="grand">${d.a_rembourser > 0 ? `À rembourser : ${eur(d.a_rembourser)}` : d.reste > 0 ? `Reste à payer : ${eur(d.reste)}` : 'En ordre : tout est payé.'}</div>
-  <div class="note">Pour ${esc(String(annee).replace('-', '/'))}, les frais ont été facturés avec l’ancien logiciel de l’Institut : « déjà payé » et « reste à payer » reprennent ses montants.</div>
+  <div>${d.a_rembourser > 0 ? 'À rembourser par l’Institut' : 'Reste à payer'}</div>
+  <div class="grand">${d.a_rembourser > 0 ? eur(d.a_rembourser) : d.reste > 0 ? eur(d.reste) : 'En ordre : rien à payer.'}</div>
+  <div class="note">Pour ${esc(String(annee).replace('-', '/'))}, les frais ont été facturés par l’ancien logiciel de l’Institut : ce montant est celui de la facture qui vous a été adressée, versements reçus déduits.</div>
 </div>`; })() : `
 <div class="encadre">
   <div>Acompte à verser pour valider l'inscription</div>
