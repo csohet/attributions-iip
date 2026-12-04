@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { IconUserOff, IconSend, IconTrash } from '@tabler/icons-react';
-import { Fenetre, ListeEtats, LigneEtat, PastilleEtat, Encadre, Tableau, Th, Td, Tr } from './ui.jsx';
+import { Fenetre, ListeEtats, LigneEtat, PastilleEtat, Encadre, Tableau, Th, Td, Tr, BulleAide } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 
@@ -152,8 +152,11 @@ export default function AbsencesEnseignants() {
     <div className="space-y-4">
       <div className="flex flex-nowrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="titre-ecran !mb-0">Absences des enseignants</h1>
-          <p className="text-second text-slate-500">Les absences signalées par les professeurs. {d.decide ? 'Décidez chaque séance, puis prévenez les étudiants.' : 'Le secrétariat décide ; vous lisez celles de vos sections.'}</p>
+          {/* 3.5.986 — La phrase permanente passe dans « ? » (Charles, 4 décembre 2026). */}
+          <div className="flex items-center gap-2">
+            <h1 className="titre-ecran !mb-0">Absences des enseignants</h1>
+            <BulleAide titre="Absences des enseignants">{`Les absences signalées par les professeurs. ${d.decide ? 'Décidez chaque séance, puis prévenez les étudiants.' : 'Le secrétariat décide ; vous lisez celles de vos sections.'}`}</BulleAide>
+          </div>
         </div>
         <label className="text-second text-slate-500 inline-flex items-center gap-2 whitespace-nowrap"><input type="checkbox" checked={tout} onChange={e => setTout(e.target.checked)} /> Tout l’historique</label>
       </div>

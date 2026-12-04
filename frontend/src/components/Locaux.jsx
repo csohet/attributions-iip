@@ -4,7 +4,7 @@ import { getAnnee } from '../lib/api.js';
 import { authHeaders } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 import { useDroits } from '../lib/droits.js';
-import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, Encadre } from './ui.jsx';
+import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, Encadre, BulleAide } from './ui.jsx';
 
 /* LES LOCAUX (3.5.302, Charles : « tout ce qui est lié à l'organisation au même endroit, avec l'horaire » ; étude « Le temps de
    l'école »). La table `local` existait, lue par les sessions, les horaires et la configuration des cours, sans écran pour la
@@ -44,9 +44,10 @@ export default function Locaux() {
   const [face, setFace] = useState('registre');
   return (
     <div className="space-y-4">
-      <div>
+      {/* 3.5.986 — La phrase permanente passe dans « ? » (Charles, 4 décembre 2026). */}
+      <div className="flex items-center gap-2">
         <h1 className="titre-ecran">Locaux</h1>
-        <p className="text-second text-slate-500 m-0">Les salles de l’école, et les lieux externes (hôpital, salle louée…) avec leur adresse : on les choisit pour les séances de l’horaire, les épreuves et les visites des copies. Les places d’un labo se saisissent ici.</p>
+        <BulleAide titre="Locaux">Les salles de l’école, et les lieux externes (hôpital, salle louée…) avec leur adresse : on les choisit pour les séances de l’horaire, les épreuves et les visites des copies. Les places d’un labo se saisissent ici. Un champ se corrige en le quittant.</BulleAide>
       </div>
       <div className="flex gap-4 border-b border-slate-200">
         {[['registre', 'Les locaux de l’école'], ['section', 'Par section']].map(([k, lib]) => (
@@ -55,7 +56,7 @@ export default function Locaux() {
       {face === 'section' ? <LocauxDeSection /> : <>
       {erreur && <Encadre etat="corriger" titre="Lecture impossible">{erreur}</Encadre>}
       <section className="carte overflow-hidden">
-        <EnteteCarte titre={`${l?.length ?? '…'} local(aux)`} sous={ecrit ? 'Un champ se corrige en le quittant.' : 'En lecture.'} />
+        <EnteteCarte titre={`${l?.length ?? '…'} local(aux)`} sous={ecrit ? undefined : 'En lecture.'} />
         <Tableau dense className="!border-0 !rounded-none">
           <TableauEntete><Th>Nom</Th><Th>Type</Th><Th align="droite">Places</Th><Th>Équipements</Th><Th largeur="w-20" title="Lieu hors du campus">Externe</Th><Th>Adresse (externe)</Th><Th largeur="w-10" /></TableauEntete>
           <tbody>

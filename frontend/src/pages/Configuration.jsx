@@ -339,17 +339,16 @@ const PARAM_TYPES = {
  * composant, limité à `groupes`, se pose désormais dans chaque écran. */
 /** LES RÈGLES DU CALENDRIER (3.5.302) : affichées dans Organisation → Le temps de l'école → 2 ; elles ont quitté Configuration. */
 export function ReglesCalendrier() {
-  return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="titre-ecran">Règles du calendrier</h1>
-        <p className="text-second text-slate-500 m-0">Les délais des procédures de l’IIP, comptés depuis la délibération de chaque UE (visite des copies, seconde session, publication, recours), et les valeurs de la planification. Seule la direction les modifie.</p>
-      </div>
-      <GestionParametres groupes={['session', 'planification']} />
-    </div>);
+  /* 3.5.986 — La phrase permanente passe dans « ? » ; les deux groupes en sections sans cadre, « Enregistrer » dans la barre
+     (`sobre`, propre à cet écran : Configuration garde son dessin) — Charles, 4 décembre 2026. */
+  return <GestionParametres groupes={['session', 'planification']} sobre
+    titre={<div className="flex items-center gap-2">
+      <h1 className="titre-ecran m-0">Règles du calendrier</h1>
+      <BulleAide titre="Règles du calendrier">Les délais des procédures de l’IIP, comptés depuis la délibération de chaque UE (visite des copies, seconde session, publication, recours), et les valeurs de la planification. Seule la direction les modifie.</BulleAide>
+    </div>} />;
 }
 
-function GestionParametres({ groupes = null }) {
+function GestionParametres({ groupes = null, sobre = false, titre = null }) {
   const [grouped, setGrouped]   = useState({});
   const [pending, setPending]   = useState({});  // { cle: valeur }
   const [loading, setLoading]   = useState(true);
@@ -396,8 +395,16 @@ function GestionParametres({ groupes = null }) {
        laissait la moitié droite de l'écran vide ; les groupes se rangent
        désormais en deux ou trois colonnes selon la place. */
     <div className="space-y-4">
+      {sobre && (
+        <div className="flex flex-nowrap items-center gap-3">
+          {titre}
+          <span className="flex-1" />
+          {saved && <span className="text-second" style={{ color: 'var(--c-reussi)' }}>✓ Enregistré</span>}
+          {nbModifs > 0 && <span className="text-second" style={{ color: 'var(--c-attente)' }}>{nbModifs} modification{nbModifs > 1 ? 's' : ''} non enregistrée{nbModifs > 1 ? 's' : ''}</span>}
+          <button onClick={sauvegarder} disabled={saving || !nbModifs} className="bouton bouton-fort">{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
+        </div>)}
       {/* Barre de sauvegarde sticky */}
-      {(nbModifs > 0 || saved) && (
+      {!sobre && (nbModifs > 0 || saved) && (
         <div className="sticky top-0 z-10 bloc-etat flex items-center justify-between px-4 py-2 text-sm" data-etat={saved ? 'reussi' : 'surveiller'}>
           {saved
             ? '✓ Paramètres enregistrés'
@@ -419,8 +426,10 @@ function GestionParametres({ groupes = null }) {
         if (!params.length) return null;
         const Icon = meta.icon;
         return (
-          <div key={groupe} className="carte overflow-hidden min-w-0">
-            <EnteteCarte icone={Icon} titre={meta.label} sous={meta.desc} />
+          <div key={groupe} className={sobre ? 'min-w-0' : 'carte overflow-hidden min-w-0'}>
+            {sobre
+              ? <div className="flex items-center gap-2 pb-1 border-b border-slate-200"><Icon size={16} className="text-slate-500" /><span className="intertitre">{meta.label}</span>{meta.desc && <BulleAide titre={meta.label}>{meta.desc}</BulleAide>}</div>
+              : <EnteteCarte icone={Icon} titre={meta.label} sous={meta.desc} />}
             <div className="divide-y divide-gray-100">
               {params.map(p => {
                 const t = PARAM_TYPES[p.cle]
@@ -1560,10 +1569,12 @@ function PnccSection({ annee }) {
           const totCat = liste.reduce((s, p) => s + (p.etp || 0), 0);
           return (
             <div key={cat.value} className="px-5 py-3">
+              {/* 3.5.986 — Une catégorie est une appartenance : un intertitre neutre, pas une pastille de couleur ; sa note dans « ? »
+                  (Charles, 4 décembre 2026 : « la couleur dit un état, jamais une appartenance »). */}
               <div className="flex items-center gap-2 mb-2">
-                <PastilleEtat etat={cat.value === 'autre' ? 'neutre' : 'disponible'}>{cat.label}</PastilleEtat>
+                <span className="intertitre">{cat.label}</span>
                 <span className="text-xs text-gray-400">{dec(totCat, 1)} ETP</span>
-                {cat.desc && <span className="text-xs text-gray-400 italic">· {cat.desc}</span>}
+                {cat.desc && <BulleAide titre={cat.label}>{cat.desc}</BulleAide>}
               </div>
               <div className="space-y-1.5">
                 {liste.map(p => (
@@ -1792,8 +1803,8 @@ function Demenage({ d }) {
 }
 
 export function OngletStatistiques() {
-  const [annees, setAnnees]       = useState([]);
-  const [annee, setAnnee]         = useState('');
+  /* 3.5.986 — L'année est celle du sélecteur global (plus de liste locale qui la doublait) — Charles, 4 décembre 2026. */
+  const [annee, setAnnee]         = useState(() => getAnnee() || '');
   const [sections, setSections]   = useState([]);
   const [section, setSection]     = useState('');
   const [ues, setUes]             = useState([]); // [{ue_num, ue_nom, ue_niv, nb_etudiants}]
@@ -1805,11 +1816,10 @@ export function OngletStatistiques() {
 
   // Charger années et sections
   useEffect(() => {
-    api.annees().then(d => {
+    if (!getAnnee()) api.annees().then(d => {
       const liste = Array.isArray(d)
         ? d.map(a => typeof a === 'string' ? a : (a.code ?? a.annee_scolaire ?? '')).filter(Boolean)
         : [];
-      setAnnees(liste);
       if (liste.length) setAnnee(liste[0]);
     }).catch(() => {});
     api.sections().then(d => {
@@ -1884,73 +1894,37 @@ export function OngletStatistiques() {
 
   return (
     <div className="max-w-none space-y-4">
-      {/* En-tête */}
-      <div className="carte overflow-hidden">
-      <EnteteCarte icone={IconChartBar} titre="Effectifs estimés par section"
-        sous="Saisissez les effectifs réels ou prévisionnels par UE pour le calcul du ratio étudiants/ETP dans les rapports. Ces données alimentent automatiquement le rapport ETP." />
-
-      {/* Sélecteurs */}
-      <div className="p-4 flex flex-wrap gap-4 items-end">
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-gray-600">Année</span>
-          <select value={annee} onChange={e => setAnnee(e.target.value)}
-            className="controle min-w-[130px]">
-            {annees.map(a => <option key={a} value={a}>{a}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-gray-600">Section</span>
-          <select value={section} onChange={e => setSection(e.target.value)}
-            className="controle min-w-[100px]">
-            {sections.map(s => {
-              const code = typeof s === 'string' ? s : (s.code ?? s.section ?? '');
-              if (!code) return null;
-              return <option key={code} value={code}>{code}</option>;
-            })}
-          </select>
-        </label>
-
-        {/* Mode de saisie */}
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-gray-600">Mode de saisie</span>
-          <div className="segments">
-            <button type="button" onClick={() => setModeSaisie('ue')}
-              className={modeSaisie==='ue' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}>
-              Par UE
-            </button>
-            <button type="button" onClick={() => setModeSaisie('section')}
-              className={modeSaisie==='section' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}>
-              Par section
-            </button>
-          </div>
-        </label>
-
-        {/* Saisie rapide section */}
-        {modeSaisie === 'section' && (
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-gray-600">Nb étudiants total</span>
-            <div className="flex gap-2 items-center">
-              <input type="number" min="0" value={totalSection} onChange={e => setTotalSection(e.target.value)}
-                placeholder="ex: 120"
-                className="controle w-24" />
-              <button onClick={appliquerTotal}
-                title="Répartir proportionnellement aux périodes de chaque UE"
-                className="bouton bouton-fort">
-                Répartir
-              </button>
-              <button onClick={appliquerMemeEtudiantsPartout}
-                title="Mettre le même chiffre sur toutes les UE"
-                className="bouton">
-                Uniforme
-              </button>
-            </div>
-            <span className="text-xs text-gray-400">Répartir = selon poids périodes · Uniforme = même nb partout</span>
-          </div>
-        )}
-
-        <div className="flex-1" />
-        {saved && <span className="text-second flex items-center gap-1" style={{ color: 'var(--c-reussi)' }}><IconCheck size={13} /> Sauvegardé</span>}
+      {/* 3.5.986 — Une barre, une ligne, hors carte : section · Par UE|Par section | Enregistrer ; la phrase dans « ? »
+          (Charles, 4 décembre 2026). */}
+      <div className="flex items-center gap-2">
+        <h1 className="titre-ecran m-0">Effectifs et postes PNCC</h1>
+        <BulleAide titre="Effectifs estimés">{`Saisissez les effectifs réels ou prévisionnels par UE pour le calcul du ratio étudiants/ETP dans les rapports. Ces données alimentent automatiquement le rapport ETP. Année : ${annee || '—'} (le sélecteur d’année de Lucie).\n\nPar section : Répartir = selon le poids des périodes de chaque UE ; Uniforme = le même nombre partout.`}</BulleAide>
       </div>
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
+        <select value={section} onChange={e => setSection(e.target.value)} className="controle min-w-[100px] flex-none" aria-label="Section">
+          {sections.map(s => {
+            const code = typeof s === 'string' ? s : (s.code ?? s.section ?? '');
+            if (!code) return null;
+            return <option key={code} value={code}>{code}</option>;
+          })}
+        </select>
+        <div className="segments flex-none">
+          <button type="button" onClick={() => setModeSaisie('ue')}
+            className={modeSaisie==='ue' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}>Par UE</button>
+          <button type="button" onClick={() => setModeSaisie('section')}
+            className={modeSaisie==='section' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}>Par section</button>
+        </div>
+        {modeSaisie === 'section' && (<>
+          <input type="number" min="0" value={totalSection} onChange={e => setTotalSection(e.target.value)}
+            placeholder="Nb total" aria-label="Nombre d’étudiants total" className="controle w-24 flex-none" />
+          <button onClick={appliquerTotal} title="Répartir proportionnellement aux périodes de chaque UE" className="bouton flex-none">Répartir</button>
+          <button onClick={appliquerMemeEtudiantsPartout} title="Mettre le même chiffre sur toutes les UE" className="bouton flex-none">Uniforme</button>
+        </>)}
+        <div className="flex-1" />
+        {saved && <span className="text-second flex items-center gap-1 whitespace-nowrap" style={{ color: 'var(--c-reussi)' }}><IconCheck size={13} /> Sauvegardé</span>}
+        <button onClick={() => sauvegarder(ues)} disabled={saving || !ues.length} className="bouton bouton-fort flex items-center gap-1.5 flex-none">
+          {saving ? 'Sauvegarde…' : <><IconCheck size={12} /> Enregistrer</>}
+        </button>
       </div>
 
       {/* Tableau UEs */}
@@ -1961,12 +1935,7 @@ export function OngletStatistiques() {
       ) : (
         <div className="carte overflow-hidden">
           {/* Résumé total */}
-          <EnteteCarte titre={<><span className="font-semibold">{ues.length}</span>&nbsp;UEs · Total estimé :&nbsp;<span className="text-iip-blue">{totalReel > 0 ? totalReel : '—'}</span>&nbsp;étudiants</>}>
-            <button onClick={() => sauvegarder(ues)} disabled={saving}
-              className="bouton bouton-fort flex items-center gap-1.5">
-              {saving ? 'Sauvegarde…' : <><IconCheck size={12} /> Sauvegarder tout</>}
-            </button>
-          </EnteteCarte>
+          <EnteteCarte titre={<><span className="font-semibold">{ues.length}</span>&nbsp;UEs · Total estimé :&nbsp;<span className="text-iip-blue">{totalReel > 0 ? totalReel : '—'}</span>&nbsp;étudiants</>} />
 
           {/* Tableau par niveau */}
           <Tableau className="!border-0 !rounded-none">

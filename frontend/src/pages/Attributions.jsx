@@ -4,7 +4,7 @@ import { couleurBloc } from '../lib/blocs.js';
 import { codeGroupe, suiteGroupes, trierCodes, rangCouleur } from '../lib/groupes.js';
 import { estDirection } from '../lib/modules.js';
 import { useDroits } from '../lib/droits.js';
-import { VoletRail, RailLateral, MenuPoints, Fenetre, Chevron, Encadre, PastilleEtat, Tableau, TableauEntete, Th, Tr } from '../components/ui.jsx';
+import { VoletRail, RailLateral, MenuPoints, Fenetre, Chevron, Encadre, PastilleEtat, Tableau, TableauEntete, Th, Tr, useEditionsEcran, useImportsEcran } from '../components/ui.jsx';
 import { BoutonFiltres, PastillesFiltres } from '../components/PanneauFiltres.jsx';
 import ImportAttributionsHistorique from '../components/ImportAttributionsHistorique.jsx';
 import { createPortal } from 'react-dom';
@@ -169,7 +169,7 @@ import AttributionCard from '../components/AttributionCard.jsx';
 import ResizableHeader from '../components/ResizableHeader.jsx';
 import CoursEditModal from '../components/CoursEditModal.jsx';
 import CoursFormModal from '../components/CoursFormModal.jsx';
-import { demander, informer, saisir } from '../lib/dialogue.jsx';
+import { demander, informer, saisir, choisir } from '../lib/dialogue.jsx';
 
 /**
  * LE STATUT D'UN MEMBRE DU PERSONNEL, ET L'EXCEPTION D'UNE LIGNE.
@@ -2442,22 +2442,21 @@ export default function Attributions() {
             {st.nBad===0 && st.nConf>0 && <span className="text-green-600 font-bold">✓</span>}
             {isAdmin && (
               <span className="flex items-center gap-1 flex-shrink-0" onClick={e=>e.stopPropagation()}>
+                {/* 3.5.986 — Deux gestes fréquents restent (remplir, groupes) ; le reste dans « Plus » ; le rapport et l'Excel
+                    sortent d'Éditions (Charles, 4 décembre 2026 : « sortir → Éditions »). */}
                 <button onClick={()=>autoFillSection(sg.section)}
                   className="text-iip-gold hover:text-iip-amber" title="Remplir automatiquement les périodes prof"><IconWand size={16}/></button>
-                <button onClick={()=>setGroupesUE({ portee:'section', section: sg.section, ues: sg.ues.map(u => ({ ...u, section: sg.section })) })}
-                  className="text-gray-400 hover:text-iip-mauve" title="Organiser les groupes de toutes les UE de la section"><IconUsersGroup size={16}/></button>
                 {/* SUR LA LIGNE DE CHAQUE SECTION, NOMMÉ (3.5.760, Charles : « à la hauteur de la ligne de la section ») */}
                 <button onClick={()=>setGroupesSection({ section: sg.section, ues: sg.ues.map(u => ({ ...u, section: sg.section })) })}
                   className="bouton !h-7 !px-2 text-xs inline-flex items-center gap-1" title="Chaque UE, cours, activité et son groupe, à changer en un coup">
                   <IconTable size={14}/>Groupes</button>
-                <button onClick={()=>setRapportSectionChoix(sg.section)}
-                  className="text-gray-400 hover:text-iip-mauve" title="Rapport d'attributions (HTML/impression)"><IconFileText size={16}/></button>
-                <button onClick={()=>genererExcel(sg.section)}
-                  className="text-gray-400 hover:text-green-600" title="Exporter en Excel (.xlsx)"><IconFileSpreadsheet size={16}/></button>
-                <button onClick={()=>ouvrirSuppressionSection(sg.section)}
-                  className="text-iip-texte hover:opacity-70" title="Supprimer toutes les attributions de cette section (avec sauvegarde)"><IconEraser size={16}/></button>
-                <button onClick={()=>delSection(sg.section)}
-                  className="text-slate-400 hover:text-slate-600" title="Retirer cette section de la vue"><IconTrash size={16}/></button>
+                <MenuPoints titre={`Plus — ${sg.section}`} items={[
+                  { label: 'Organiser les groupes de toutes les UE de la section', onClick: () => setGroupesUE({ portee:'section', section: sg.section, ues: sg.ues.map(u => ({ ...u, section: sg.section })) }) },
+                  { label: 'Rapport d’attributions (impression)', cache: enRailEditions, onClick: () => setRapportSectionChoix(sg.section) },
+                  { label: 'Exporter en Excel (.xlsx)', cache: enRailEditions, onClick: () => genererExcel(sg.section) },
+                  { label: 'Retirer cette section de la vue', onClick: () => delSection(sg.section) },
+                  { label: 'Supprimer toutes les attributions de la section…', destructif: true, onClick: () => ouvrirSuppressionSection(sg.section) },
+                ]} />
               </span>
             )}
           </div>
@@ -2473,6 +2472,23 @@ export default function Attributions() {
 
   /* LES GESTES DU RAIL : le rail garde les fonctions de sa première inscription ; elles passent par cette référence,
      tenue à jour à chaque rendu, pour ne jamais agir sur un état périmé. */
+  /* 3.5.986 — SORTIR → ÉDITIONS, ENTRER → IMPORTER (Charles, 4 décembre 2026). Le rapport et l'Excel d'une section, et l'Excel
+     de toutes les attributions, se déclarent à Éditions ; les années passées (CSV) et le réimport du classeur à « Importer ». */
+  const choisirSection = async titre => {
+    const l = sectionGroups.map(sg => sg.section);
+    if (l.length === 1) return l[0];
+    if (!l.length) return null;
+    return choisir({ titre, message: 'Quelle section ?', choix: l.map(x => ({ valeur: x, libelle: x })) });
+  };
+  const enRailEditions = useEditionsEcran([
+    isAdmin && { cle: 'attr-rapport', label: 'Rapport d’attributions d’une section', description: 'HTML et impression, avec ou sans le tronc commun', onClick: async () => { const x = await choisirSection('Rapport d’attributions'); if (x) setRapportSectionChoix(x); } },
+    isAdmin && { cle: 'attr-excel-section', label: 'Attributions d’une section (.xlsx)', description: 'Le classeur de la section', onClick: async () => { const x = await choisirSection('Attributions en Excel'); if (x) genererExcel(x); } },
+    { cle: 'attr-excel', label: 'Toutes les attributions (.xlsx)', description: `L’année ${getAnnee()}`, onClick: () => railRef.current.exporter() },
+  ]);
+  const enRailImports = useImportsEcran([
+    peutAdminAttr && { cle: 'attr-histo', titre: 'Attributions des années passées', quoi: 'Reprend les attributions d’une année antérieure.', attend: 'Fichier CSV', onClick: () => railRef.current.histo() },
+    isAdmin && { cle: 'attr-reimport', titre: 'Réimporter le classeur des attributions', quoi: 'Relit le classeur Excel de référence.', attend: 'Classeur Excel des attributions', onClick: () => railRef.current.reimporter() },
+  ]);
   railRef.current = {
     vue: v => setViewMode(v),
     groupes: () => setGroupesSection({ groupes: sectionGroups.map(sg => ({ section: sg.section, ues: sg.ues.map(u => ({ ...u, section: sg.section })) })),
@@ -2521,12 +2537,12 @@ export default function Attributions() {
           ...(isAdmin ? [{ key: 'groupes', label: 'Groupes de la section', icon: IconTable, onClick: () => railRef.current.groupes() }] : []),
           ...(peutAdminAttr ? [
             { key: 'copier', label: 'Copier une section', icon: IconClipboardText, onClick: () => railRef.current.copier() },
-            { key: 'histo', label: 'Années passées (import CSV)', icon: IconFileImport, onClick: () => railRef.current.histo() },
+            ...(!enRailImports ? [{ key: 'histo', label: 'Années passées (import CSV)', icon: IconFileImport, onClick: () => railRef.current.histo() }] : []),
             { key: 'annuler', label: 'Annuler une modification récente', icon: IconArrowBackUp, onClick: () => railRef.current.annuler() },
           ] : []),
-          { key: 'export', label: 'Exporter en Excel', icon: IconFileSpreadsheet, onClick: () => railRef.current.exporter() },
+          ...(!enRailEditions ? [{ key: 'export', label: 'Exporter en Excel', icon: IconFileSpreadsheet, onClick: () => railRef.current.exporter() }] : []),
           ...(isAdmin ? [
-            { key: 'reimporter', label: 'Réimporter le classeur', icon: IconRefresh, onClick: () => railRef.current.reimporter() },
+            ...(!enRailImports ? [{ key: 'reimporter', label: 'Réimporter le classeur', icon: IconRefresh, onClick: () => railRef.current.reimporter() }] : []),
             ...(selected.size > 0 ? [{ key: 'suppr-sel', label: `Supprimer la sélection (${selected.size})`, icon: IconTrash, destructif: true, onClick: () => railRef.current.bulk('selection') }] : []),
             { key: 'suppr-filtre', label: 'Supprimer ce que montre le filtre', icon: IconTrash, destructif: true, onClick: () => railRef.current.bulk('filtered') },
             { key: 'suppr-tout', label: 'Tout supprimer', icon: IconTrash, destructif: true, onClick: () => railRef.current.bulk('all') },

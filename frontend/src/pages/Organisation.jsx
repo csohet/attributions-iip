@@ -1,6 +1,6 @@
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { RailLateral } from '../components/ui.jsx';
+import { BulleAide } from '../components/ui.jsx';
 import GardeAnnee from '../components/GardeAnnee.jsx';
 import { useSearchParams } from 'react-router-dom';
 import Axe from '../components/Axe.jsx';
@@ -107,21 +107,12 @@ export default function Organisation({ ongletInitial }) {
             { key: 'regles-calendrier', label: '2. Règles du calendrier' },
             { key: 'planif-dates', label: '3. Dates des UE' },
             { key: 'laboratoire', label: '4. Composer l’horaire' },
-            // LES ÉTAPES DANS L'ORDRE DU TRAVAIL (3.1.465) — celui de ETAPES_LABO (LaboratoireTemporel.jsx).
-            { key: 'labo-schema', label: '1. Le schéma', icone: IconHierarchy2, seulementPresent: true },
-            { key: 'labo-temps', label: '2. Le temps', icone: IconTimeline, seulementPresent: true },
-            { key: 'labo-groupes', label: '3. Les groupes', icone: IconPuzzle, seulementPresent: true },
-            { key: 'labo-planning', label: '4. Le planning', icone: IconCalendarCog, seulementPresent: true },
-            { key: 'labo-disponibilites', label: '5. Les disponibilités', icone: IconUserCheck, seulementPresent: true },
-            { key: 'labo-semaine', label: '6. La semaine', icone: IconCalendarTime, seulementPresent: true },
-            { key: 'labo-horaire', label: '7. L’horaire', icone: IconCalendarCheck, seulementPresent: true },
+            /* 3.5.986 — Les étapes du laboratoire et les faces de l'horaire quittent le rail : le laboratoire a son petit train,
+               l'horaire ses trois faces en segments (Charles, 4 décembre 2026 : « jamais les étapes aussi dans le rail »). */
             { key: 'horaire-semaine', label: '5. L’horaire des cours' },
-            { key: 'horaire-consulter', label: 'Consulter l’horaire', icone: IconEye, seulementPresent: true },
-            { key: 'horaire-composer', label: 'Composer la semaine', icone: IconCalendarEvent, seulementPresent: true },
-            { key: 'horaire-controler', label: 'Contrôler l’horaire', icone: IconClock, seulementPresent: true },
             { key: 'temps-travail', label: '6. Horaires du personnel' },
             { key: 'planif-sessions', label: '7. Sessions : épreuves et délibérations' },
-            { key: 'examens', label: '8. Examens : préparer et imprimer' },
+            { key: 'examens', label: '8. Examens : préparer' },
             { key: 'absences-prof', label: '9. Absences et remplacements' },
             { key: 'locaux', label: '10. Locaux' },
             { key: 'salles-campus', label: '11. Les salles du campus' },
@@ -250,7 +241,9 @@ export default function Organisation({ ongletInitial }) {
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><ReglesCalendrier /></Suspense> },
         /* LES EXAMENS AUX DEUX ENDROITS (3.5.302, tranché) : ici, dans l'ordre du temps de l'école, et dans Éditions → Étudiants →
            Examens — le même écran. */
-        { key: 'examens', module: 'planification', label: 'Examens : préparer et imprimer', icone: IconWriting,
+        /* 3.5.986 — Ici, la préparation seule ; produire les pièces vit dans Éditions → Examens (Charles, 4 décembre 2026 :
+           « sortir → Éditions »). */
+        { key: 'examens', module: 'planification', label: 'Examens : préparer', icone: IconWriting,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><ExamensPreparer annee={annee} /></Suspense> },
       ]}
     />
@@ -294,30 +287,28 @@ function CentreHoraire({ annee }) {
     <div>
       {/* EN SERVICE LE 2 NOVEMBRE 2026 (3.1.463, Charles : « tout passe en service lundi ») : le grisé
           « bientôt » du rail et le bandeau « Version temporaire » du 11 octobre sont retirés. */}
-      <RailLateral titre="Horaires" sections={[{ items: [
-        { key: 'horaire-consulter', label: 'Consulter l’horaire', icon: IconEye, actif: face === 'consulter', onClick: () => setFace('consulter') },
-        { key: 'horaire-composer', label: 'Composer la semaine', icon: IconCalendarEvent, actif: face === 'composer', onClick: () => setFace('composer') },
-        { key: 'horaire-controler', label: 'Contrôler l’horaire', icon: IconClock, actif: face === 'controler', onClick: () => setFace('controler') },
-      ] }]} />
+      {/* 3.5.986 — Les trois faces de l'horaire en segments sur l'écran, plus dans le rail (Charles, 4 décembre 2026). */}
+      <div className="px-4 pt-4">
+        <div className="segments">{[['consulter', 'Consulter'], ['composer', 'Composer la semaine'], ['controler', 'Contrôler']].map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setFace(k)} className={face === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>
+      </div>
       {face === 'consulter' || face === 'composer' ? (
-        <div className="p-4 space-y-3">
+        <div className="px-4 pb-4 pt-3 space-y-3">
           {face === 'consulter' && (
             <div>
               <div className="flex items-center gap-3 flex-wrap">
                 <h1 className="titre-ecran">L’horaire de la semaine</h1>
+                <BulleAide titre="L’horaire de la semaine">Par classe, par professeur ou par local. Il se crée au laboratoire temporel (Organisation → 4. Composer l’horaire) ; une séance se retouche dans « Composer la semaine ».</BulleAide>
                 <span className="flex-1" />
                 <BoutonControle annee={annee} onClick={() => setFace('controler')} />
               </div>
-              <p className="text-second text-slate-500">Par classe, par professeur ou par local. Il se crée au laboratoire temporel
-                (Organisation → Le laboratoire temporel, étapes 1 à 6) ; une séance se retouche dans « Composer la semaine ».</p>
             </div>)}
           <Suspense fallback={<div className="text-sm text-slate-400">Chargement…</div>}>
             <HoraireSemaine key={face} consultation={face === 'consulter'} />
           </Suspense>
         </div>
       ) : annee
-        ? <div className="p-4 space-y-4">
-          <button type="button" className="bouton" onClick={() => setFace('consulter')}>← L’horaire de la semaine</button>
+        ? <div className="px-4 pb-4 pt-3 space-y-4">
           <Suspense fallback={<div className="text-sm text-slate-400">Chargement…</div>}><ControleHoraire annee={annee} /></Suspense>
           <HoraireComparateur annee={annee} /></div>
         : <div className="text-sm text-slate-400 p-4">Chargement de l'année active…</div>}

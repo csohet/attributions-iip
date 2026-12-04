@@ -4,7 +4,7 @@ import {
   IconCalendarEvent, IconUsers,
 } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
-import { EnteteCarte, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr } from '../components/ui.jsx';
+import { EnteteCarte, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, BulleAide, useImportsEcran } from '../components/ui.jsx';
 
 /**
  * L'HORAIRE FACE AUX ATTRIBUTIONS.
@@ -92,38 +92,25 @@ export default function HoraireComparateur({ annee }) {
   };
 
   const classes = [...new Set(lots.map(l => l.classe).filter(Boolean))];
+  const enRailImp = useImportsEcran([{ cle: 'horaire-pdf', titre: 'Emploi du temps (PDF)', quoi: 'Lucie relit l’horaire et le compare aux attributions.', attend: 'Export « Emploi du temps » d’Index Éducation (PDF)', onClick: () => fichierRef.current?.click() }]);
 
   return (
     <div className="p-4 space-y-4">
-      <section className="carte overflow-hidden">
-        <EnteteCarte icone={IconCalendarEvent} titre="L'horaire face aux attributions">
-          <div className="flex items-center gap-2">
-            <input ref={fichierRef} type="file" accept=".pdf" className="hidden"
-              onChange={e => e.target.files?.[0] && envoyer(e.target.files[0], true)} />
-            <button onClick={() => fichierRef.current?.click()} disabled={enCours || !annee}
-              className="bouton bouton-fort">
-              <IconUpload size={15} /> Lire un emploi du temps
-            </button>
-            <button onClick={charger} disabled={enCours}
-              className="bouton">
-              <IconRefresh size={14} /> Relire
-            </button>
-          </div>
-        </EnteteCarte>
-        <div className="px-4 py-3">
-          <p className="text-second text-slate-600">
-            L'horaire est bâti par les coordinations, à partir des attributions.
-            Lucie le relit et dit où il s'en écarte : un cours donné par un autre
-            que son titulaire, une charge accordée mais non posée, un cours à
-            l'horaire sans attribution — et l'inverse, qu'on ne regarde jamais :
-            une attribution sans une seule séance.
-          </p>
-          <p className="text-xs text-slate-400 mt-2">
-            Le PDF attendu est l'export « Emploi du temps » d'Index Éducation :
-            une ligne par séance, colonnes jour / classe / cours / professeur / local.
-          </p>
-        </div>
-      </section>
+      {/* 3.5.986 — Le PDF d'Index Éducation est un import : il va à « Importer » ; les deux paragraphes passent dans « ? »
+          (Charles, 4 décembre 2026). Hors axe, le bouton reste. */}
+      <input ref={fichierRef} type="file" accept=".pdf" className="hidden"
+        onChange={e => e.target.files?.[0] && envoyer(e.target.files[0], true)} />
+      <div className="flex flex-nowrap items-center gap-2">
+        <h2 className="titre-carte m-0">L'horaire face aux attributions</h2>
+        <BulleAide titre="L'horaire face aux attributions">{"L'horaire est bâti par les coordinations, à partir des attributions. Lucie le relit et dit où il s'en écarte : un cours donné par un autre que son titulaire, une charge accordée mais non posée, un cours à l'horaire sans attribution — et l'inverse, qu'on ne regarde jamais : une attribution sans une seule séance.\n\nLe PDF attendu est l'export « Emploi du temps » d'Index Éducation : une ligne par séance, colonnes jour / classe / cours / professeur / local (Importer → Emploi du temps PDF)."}</BulleAide>
+        <span className="flex-1" />
+        {!enRailImp && <button onClick={() => fichierRef.current?.click()} disabled={enCours || !annee} className="bouton bouton-fort">
+          <IconUpload size={15} /> Lire un emploi du temps
+        </button>}
+        <button onClick={charger} disabled={enCours} className="bouton">
+          <IconRefresh size={14} /> Relire
+        </button>
+      </div>
 
       {erreur && (
         <Encadre etat="corriger">{erreur}</Encadre>
