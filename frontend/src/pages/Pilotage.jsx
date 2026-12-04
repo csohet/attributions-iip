@@ -983,18 +983,6 @@ export default function Pilotage({ vue = 'tout' }) {
                 aide="Périodes utilisées ÷ dotation organique." />
               <ChiffreEtat etat="surveiller" valeur={`−${fmt(charges)}`} libelle={`Charges fixes (FELSI ${fmt(felsi)} + GIPS 40)`}
                 aide="FELSI = 1 % de la dotation organique, arrondi ; GIPS = 40 périodes. Retenues sur la dotation avant le solde réel." />
-              {/* LES DEUX MOITIÉS DE L'ANNÉE CIVILE — janvier-juin est joué, septembre-décembre engagé, et le Q2 de l'année en
-                  cours tombe déjà sur la dotation de l'année civile suivante. */}
-              {(d.usage_jan_juin > 0 || d.usage_sep_dec > 0 || d.usage_jan_juin_suivant > 0) && <>
-                <ChiffreEtat valeur={fmt(d.usage_jan_juin)} libelle={`Janv. – juin ${d.annee_civile} (Q2 de ${d.scolaire_jan_juin}, consommé)`}
-                  aide="Les périodes pondérées du 2e quadrimestre de l’année scolaire qui se termine en juin (et 60 % des UE sur deux quadrimestres)." />
-                <ChiffreEtat valeur={fmt(d.usage_sep_dec)} libelle={`Sept. – déc. ${d.annee_civile} (Q1 de ${d.scolaire_sep_dec}, engagé)`}
-                  aide="Les périodes pondérées du 1er quadrimestre de l’année scolaire qui commence en septembre (et 40 % des UE sur deux quadrimestres). Encore mouvant : les attributions peuvent changer." />
-                <ChiffreEtat valeur={fmt(d.usage_jan_juin_suivant)} libelle={`Janv. – juin ${d.annee_civile + 1} (sur la dotation ${d.annee_civile + 1})`}
-                  aide="Le 2e quadrimestre de l’année scolaire en cours, déjà attribué : il tombera sur la dotation de l’année civile suivante." />
-                <ChiffreEtat etat={d.solde_apres_jan_juin < 0 ? 'corriger' : 'reussi'} valeur={fmt(d.solde_apres_jan_juin)} libelle="Reste pour la rentrée"
-                  aide="Dotation organique − périodes pondérées de janvier à juin : ce qu’il reste pour septembre-décembre." />
-              </>}
               {/* LE SOLDE CONSTATÉ, EN FACE DU CALCUL : il confronte, il ne corrige pas. */}
               {d.solde_constate != null && <>
                 <ChiffreEtat etat="surveiller" valeur={fmt(d.solde_constate)} libelle="Solde constaté (direction)" />
@@ -1005,6 +993,29 @@ export default function Pilotage({ vue = 'tout' }) {
                   libelle={Math.abs(d.ecart_encodage || 0) < 1 ? 'Écart avec la base (la base rend compte de l’année)' : 'Écart avec la base (périodes non encodées)'} />
               </>}
             </RangeeChiffres>
+            {/* L'ANNÉE CIVILE EN UNE BARRE (3.5.990, Charles : « le projet plus design, avec des lignes » — proposition A validée) :
+                janvier-juin consommé, septembre-décembre engagé, ce qui reste de la dotation ; un dépassement se peint en brique. */}
+            {(d.usage_jan_juin > 0 || d.usage_sep_dec > 0) && (() => {
+              const jj = d.usage_jan_juin || 0, sd = d.usage_sep_dec || 0, dot = d.dotation_organique || 0;
+              const reste = Math.max(0, dot - jj - sd), trop = Math.max(0, jj + sd - dot);
+              const seg = (n, fond, texte, titre) => n > 0 && (
+                <div title={titre} style={{ flex: n, background: fond }} className="flex items-center px-2 min-w-0 overflow-hidden whitespace-nowrap text-xs font-semibold text-white">{texte}</div>);
+              return (
+                <div>
+                  <div className="flex items-center gap-1.5 text-second text-slate-500">L’année civile {d.annee_civile}
+                    <BulleAide titre="L’année civile">Janvier-juin = 2e quadrimestre de {d.scolaire_jan_juin} (consommé) ; septembre-décembre = 1er quadrimestre de {d.scolaire_sep_dec} (engagé, encore mouvant). Une UE sur deux quadrimestres compte pour 40 % au Q1 et 60 % au Q2. La barre fait la largeur de la dotation.</BulleAide></div>
+                  <div className="flex h-7 rounded-champ overflow-hidden mt-1.5">
+                    {seg(jj, 'var(--c-principal)', `janv.–juin · ${fmt(jj)} consommé`, 'Janvier – juin : consommé')}
+                    {seg(sd, 'var(--c-disponible)', `sept.–déc. · ${fmt(sd)} engagé`, 'Septembre – décembre : engagé')}
+                    {seg(trop, 'var(--c-refuse)', `${fmt(trop)} au-delà`, 'Au-delà de la dotation')}
+                    {reste > 0 && <div style={{ flex: reste }} className="bg-slate-100 flex items-center justify-end px-2 text-xs text-slate-500 whitespace-nowrap" title="Ce qui reste de la dotation">{fmt(reste)}</div>}
+                  </div>
+                  <div className="text-mention text-slate-500 mt-1">
+                    Ensuite : janv.–juin {d.annee_civile + 1}, {fmt(d.usage_jan_juin_suivant || 0)} engagés sur la dotation {d.annee_civile + 1}
+                    {' · '}reste pour la rentrée <b className={d.solde_apres_jan_juin < 0 ? 'text-[color:var(--c-refuse)]' : 'text-[color:var(--c-reussi)]'}>{fmt(d.solde_apres_jan_juin)}</b>
+                  </div>
+                </div>);
+            })()}
             {d.solde_constate != null && d.solde_constate_note && (
               <div className="text-xs text-slate-700 italic">« {d.solde_constate_note} »</div>)}
           </div>
