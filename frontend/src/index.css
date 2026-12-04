@@ -1387,6 +1387,9 @@ button.objet-barre:hover { color: var(--menu-texte); }
  * les titres… tous les visuels »). Formes dans Formes et composants (--d-*), couleurs
  * dans Thèmes et couleurs (--c-titre, --c-intertitre, --c-tableau_total). ═══ */
 .titre-ecran { color: var(--c-titre, var(--menu-texte)); }
+/* (3.6.037) mb-0 SUR UN TITRE D'ÉCRAN VAUT ENFIN (Charles : « alignement vertical décalé » — Préparer l'année) : .titre-ecran déclare
+   `margin` en raccourci et passe après les utilitaires ; posé dans une rangée centrée, le titre montait de sa marge basse. */
+.titre-ecran.mb-0 { margin-bottom: 0; }
 .titre-carte { font-size: calc(var(--d-titre-carte, 15px) * var(--d-texte, 1)); font-weight: var(--d-titre-graisse, 600);
                line-height: 1.3; color: var(--c-titre, var(--c-principal)); }
 .intertitre { font-size: calc(var(--d-intertitre-taille, 11px) * var(--d-texte, 1)); font-weight: var(--d-intertitre-graisse, 600);
@@ -1825,7 +1828,9 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 :root[data-theme="campus"] body .bloc-etat:is([data-etat="neutre"], :not([data-etat])):not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat) { --e: rgb(var(--gris-300)); }
 /* (3.6.032) UN BOUTON EN PILULE DEVIENT RECTANGLE (Charles : « petit souci design ? ») : la règle des angles droits épargne
    .rounded-full pour garder ronds les points et les pastilles ; un bouton ou un filtre n'en est pas un. */
-:root[data-theme="campus"] body :is(button, a, label).rounded-full { border-radius: 0 !important; }
+:root[data-theme="campus"] body :is(button, a, label).rounded-full:not([role="switch"]):not(:has(> .transform.rounded-full)) { border-radius: 0 !important; }
+/* (3.6.037) Un interrupteur reste un ovale (Charles : « ça peut rester un ovale, ne pas exagérer ») : lui et sa pastille. */
+:root[data-theme="campus"] body :is([role="switch"], button:has(> .transform.rounded-full)), :root[data-theme="campus"] body :is([role="switch"], button:has(> .transform.rounded-full)) > * { border-radius: 9999px !important; }
 /* (3.6.033) UNE LIGNE DE LISTE : LE CARRÉ (Charles : « on a dit que le marqueur était un carré ») — en Campus, le liseré d'état d'une
    ligne (LigneEtat, piles) devient le petit carré de l'onglet ouvert, à la couleur de l'état, devant la ligne. */
 :root[data-theme="campus"] body .pile-etats .bloc-etat { position: relative; box-shadow: none !important; }
