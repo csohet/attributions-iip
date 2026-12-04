@@ -61,9 +61,8 @@
 .campus .segments .bg-iip-blue { background: var(--cp-marine) !important; }
 .campus .onglet-page { color: var(--cp-gris); font-weight: 600; }
 .campus .onglet-page { position: relative; }
-.campus .onglet-page-actif { color: var(--cp-marine); font-weight: 700; box-shadow: none; border-color: transparent; }
-.campus .onglet-page-actif::before { content: ""; position: absolute; left: 0; top: 0; width: 22px; height: 2px; background: var(--cp-orange); }
-.campus .onglet-page-actif::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 14px; background: var(--cp-orange); }
+.campus .onglet-page-actif { color: var(--cp-marine); font-weight: 700; box-shadow: none; border-color: transparent; background: #E6E9EF; }
+.campus .onglet-page-actif::before { content: ""; display: inline-block; width: 7px; height: 7px; background: var(--cp-orange); margin-right: 8px; vertical-align: 2px; }
 .campus input[type=range] { accent-color: var(--cp-marine); width: 100%; }
 .campus input[type=checkbox] { accent-color: var(--cp-marine); }
 

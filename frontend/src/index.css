@@ -2159,13 +2159,13 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 :root[data-theme="campus"] body .carte:not(.campus .carte)::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: min(60px, 60%); background: var(--c-accent); pointer-events: none; }
 :root[data-theme="campus"] .segments { border-radius: 0 !important; }
 :root[data-theme="campus"] .segments > * { border-radius: 0 !important; }
-/* (3.6.017) L'ONGLET ACTIF PORTE L'ANGLE (Charles : « le soulignement et le design campus, cela reste spécial » ; maquette A) :
+/* (3.6.017, revu 3.6.024) L'ONGLET ACTIF (Charles : « le soulignement et le design campus, cela reste spécial » ; maquette A) :
    plus de trait sous l'onglet ni de filet sous la rangée — l'onglet ouvert reçoit le petit angle des cartes, à la couleur du thème. */
 :root[data-theme="campus"] :has(> .onglet-page) { border-bottom-color: transparent !important; box-shadow: none !important; }
 :root[data-theme="campus"] .onglet-page { position: relative; border-bottom-color: transparent !important; }
-:root[data-theme="campus"] .onglet-page-actif { color: var(--c-principal); font-weight: 700; }
-:root[data-theme="campus"] .onglet-page-actif::before { content: ""; position: absolute; left: 0; top: 0; width: 22px; height: 2px; background: var(--c-accent); pointer-events: none; }
-:root[data-theme="campus"] .onglet-page-actif::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 14px; background: var(--c-accent); pointer-events: none; }
+:root[data-theme="campus"] .onglet-page-actif { color: var(--c-principal); font-weight: 700; background: color-mix(in srgb, var(--c-principal) 9%, var(--c-fond_page, #F3F4F7)); }
+/* (3.6.024) PLUS LÉGER (Charles : « j'aime cet angle mais cela fait peut-être trop » ; maquette F) : fond gris et petit carré doré. */
+:root[data-theme="campus"] .onglet-page-actif::before { content: ""; display: inline-block; width: 7px; height: 7px; background: var(--c-accent); margin-right: 8px; vertical-align: 2px; }
 
 /* LES SALLES DU CAMPUS EN MODE SOMBRE (3 décembre 2026, Charles : « sombre ne va pas », « pas lisible ») : leur dessin est
    clair par nature (couleurs des deux logos, pages partagées avec la HELB). En Sombre, la zone du campus reste une feuille
