@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { declarerImport } from '../lib/barreOutils.js';
 import { IconDatabaseImport } from '@tabler/icons-react';
-import { RailDessine, FournisseurRail } from './ui.jsx';
+import { RailDessine, FournisseurRail, useRegistreDeclarations } from './ui.jsx';
+import CentreEchanges from './CentreEchanges.jsx';
 import { droitEffectif, usePlafonds } from '../lib/modules.js';
 import { getUser } from '../lib/api.js';
 import { useMiseEnPage, changerMiseEnPage, poigneeGlisser } from '../lib/miseEnPage.js';
@@ -96,8 +97,14 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
   const [portesEchanges, setPortesEchanges] = useState(null);
   /* « IMPORTER » REVIENT DANS LE RAIL, À CÔTÉ D'ÉDITIONS (4 décembre 2026, Charles : « importer doit être dans le rail, comme
      Éditions ») : sortir et faire entrer, au même endroit, sous le filet. */
-  const outilsCommuns = echanges && portesEchanges
-    ? [{ key: '__importer', label: 'Importer (classeurs, listes)', icon: IconDatabaseImport, couleur: 'var(--menu-accent)', onClick: () => portesEchanges() }]
+  /* Les pièces et les imports que l'écran ouvert DÉCLARE (useEditionsEcran, useImportsEcran) : l'axe les porte. */
+  const editionsEcran = useRegistreDeclarations();
+  const importsEcran = useRegistreDeclarations();
+  const [importerOuvert, setImporterOuvert] = useState(false);
+  const aImports = importsEcran.liste.length > 0;
+  const outilsCommuns = (echanges && portesEchanges) || aImports
+    ? [{ key: '__importer', label: 'Importer', icon: IconDatabaseImport, couleur: 'var(--menu-accent)',
+         onClick: () => (aImports ? setImporterOuvert(true) : portesEchanges()) }]
     : [];
   useEffect(() => { declarerImport(null); }, []);
 
@@ -301,7 +308,11 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
         sections={sectionsRail}
         volet={voletTitre === null ? null : { titre: voletTitre }}
         surNoeudVolet={setNoeudVolet}
-        actions={outilsCommuns} impression={impression} />
+        actions={outilsCommuns} impression={impression}
+        pieces={editionsEcran.liste.length ? editionsEcran.liste : null} />
+      {importerOuvert && <CentreEchanges onClose={() => setImporterOuvert(false)}
+        entrees={[...importsEcran.liste,
+          ...(echanges && portesEchanges ? [{ cle: '__axe', titre: 'Les autres imports de l’axe', quoi: 'Classeurs, listes et reprises propres à cet axe.', onClick: () => portesEchanges() }] : [])]} />}
 
       {/* LA GOUTTIÈRE DU RAIL EST POSÉE ICI PAR DÉFAUT, et sa largeur vient du
           rail lui-même (classe « gouttiere-rail », variable --rail) : le
@@ -310,7 +321,7 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
       <div className={courant?.railPropre
         ? '' : (courant?.sansMarge ? 'gouttiere-rail' : 'gouttiere-rail cadre-page p-4')}>
         <FournisseurRail valeur={inscrire} panneau={panneau}
-          echanges={setPortesEchanges}>
+          echanges={setPortesEchanges} editions={editionsEcran.contexte} imports={importsEcran.contexte}>
           {courant?.futur ? (
             <div className="border-2 border-dashed border-slate-200 rounded-xl p-8
                             text-center text-sm text-slate-500 m-4">

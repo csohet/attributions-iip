@@ -85,6 +85,7 @@ const AxeAccueil = lazy(() => import('./pages/Axes.jsx').then(m => ({ default: m
 const AxeEtudiants = lazy(() => import('./pages/Axes.jsx').then(m => ({ default: m.AxeEtudiants })));
 import { BoutonAide } from './pages/Aide.jsx';
 import { demander, informer } from './lib/dialogue.jsx';
+import { FournisseurDeclarations } from './components/ui.jsx';
 
 /* eslint-disable no-undef */
 const BUILD_DATE_STR = typeof __BUILD_DATE__ !== 'undefined' ? __BUILD_DATE__ : new Date().toISOString();
@@ -827,7 +828,7 @@ function ProtectedLayout({ children }) {
       </header>
       {/* LES ÉCRANS SE CHARGENT À L'OUVERTURE (3.5.703, Charles : « certaines pages sont terriblement lentes ») : tout Lucie tenait
           dans un seul fichier de 5 Mo, lu en entier avant le premier écran, et à nouveau après chaque mise à jour. */}
-      <main className="flex-1"><Suspense fallback={<div className="p-8 text-sm text-slate-400">Chargement…</div>}>{children}</Suspense></main>
+      <main className="flex-1"><FournisseurDeclarations><Suspense fallback={<div className="p-8 text-sm text-slate-400">Chargement…</div>}>{children}</Suspense></FournisseurDeclarations></main>
       <PontEspaceEnseignant />
       {compteOuvert && <MonCompte onFermer={() => setCompteOuvert(false)} />}
       <ApercuGlobal />

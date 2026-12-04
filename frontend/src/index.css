@@ -2165,3 +2165,25 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 :root[data-mode="sombre"] .campus select, :root[data-mode="sombre"] .campus input { color-scheme: light; background-color: #fff; color: #1E2A3B; }
 #root table.grid-excel-soft tbody tr { box-shadow: none; }
 #root tbody.divide-y > tr:not(.hors-maison *) { border-top-width: 0 !important; }
+
+/* LE CHIFFRE SECONDAIRE GARDE SA COULEUR (3.5.986, Charles : « si pas une tuile, le nombre en couleur, ou une ligne en
+   dessous, ou un angle supérieur — carré pour Campus, arrondi pour Maison IIP »). La tuile reste pour le chiffre clé. */
+.rangee-chiffres { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; align-items: flex-end; }
+.chiffre-etat { --e: rgb(var(--gris-500)); display: inline-flex; flex-direction: column; gap: 1px; text-align: left;
+  background: none; border: 0; padding: 0; color: inherit; min-width: 0; }
+.chiffre-etat[data-etat="reussi"]     { --e: var(--c-reussi); }
+.chiffre-etat[data-etat="faveur"]     { --e: var(--c-faveur); }
+.chiffre-etat[data-etat="disponible"] { --e: var(--c-disponible); }
+.chiffre-etat[data-etat="surveiller"] { --e: var(--c-attente); }
+.chiffre-etat[data-etat="corriger"]   { --e: var(--c-refuse); }
+.chiffre-etat[data-etat="fort"]       { --e: var(--c-principal); }
+.chiffre-valeur { font-size: 20px; font-weight: 700; line-height: 1.15; }
+.chiffre-unite { font-size: 12px; font-weight: 500; margin-left: 3px; color: rgb(var(--gris-500)); }
+.chiffre-libelle { font-size: 12px; color: rgb(var(--gris-600)); }
+.chiffre-nombre .chiffre-valeur { color: var(--e); }
+.chiffre-trait { padding-bottom: 4px; border-bottom: 3px solid var(--e); }
+.chiffre-angle { position: relative; padding: 6px 0 0 10px; }
+.chiffre-angle::before { content: ''; position: absolute; left: 0; top: 0; width: 14px; height: 14px;
+  border-left: 3px solid var(--e); border-top: 3px solid var(--e); border-top-left-radius: 8px; }
+:root[data-theme="campus"] .chiffre-angle::before { border-top-left-radius: 0; }
+button.chiffre-etat:hover .chiffre-libelle { text-decoration: underline; }

@@ -1,11 +1,12 @@
 // (CS)
-import { createContext, Fragment, lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, Fragment, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 const CentreImpressionCentral = lazy(() => import('./CentreImpressionCentral.jsx'));
 const Ameliorations = lazy(() => import('./Ameliorations.jsx'));
 import { pieceDe, familleDe } from '../lib/codesPieces.js';
 import { createPortal } from 'react-dom';
-import { IconPin, IconPinnedOff, IconSun, IconMoon, IconSend, IconBulb, IconX, IconGift, IconChevronLeft, IconChevronRight, IconAdjustmentsHorizontal, IconLayoutSidebarLeftCollapse, IconDots, IconChevronDown } from '@tabler/icons-react';
+import { IconPin, IconPinnedOff, IconSun, IconMoon, IconSend, IconBulb, IconX, IconGift, IconChevronLeft, IconChevronRight, IconAdjustmentsHorizontal, IconLayoutSidebarLeftCollapse, IconDots, IconChevronDown, IconDatabaseImport } from '@tabler/icons-react';
+import CentreEchanges from './CentreEchanges.jsx';
 import { demander } from '../lib/dialogue.jsx';
 import { useRailEpingle, basculerEpingle, LARGEUR_RAIL } from '../lib/railEpingle.js';
 import { useMode, basculerMode } from '../lib/theme.js';
@@ -52,14 +53,98 @@ const ContextePanneau = createContext(null);
  * place partout sans qu'aucun écran n'ait à savoir où est le rail.
  */
 const ContexteEchanges = createContext(null);
-export function FournisseurRail({ valeur, panneau, echanges, children }) {
+/* SORTIR ET FAIRE ENTRER, DEPUIS LE RAIL SEULEMENT (3.5.986, Charles, 4 décembre 2026 : « imprimer, c'est dans Éditions ;
+   importer, c'est dans importation » ; « on fait les choses à un seul endroit »). Un écran ne pose plus ses boutons
+   d'impression ni ses champs de fichier : il les DÉCLARE. Ses pièces paraissent en tête d'Éditions (« De cet écran »),
+   ses imports dans la fenêtre Importer du rail. Hors d'un axe (écran ouvert seul, espace enseignant), le crochet rend
+   `false` et l'écran garde son bouton : rien ne se perd. */
+const ContexteEditions = createContext(null);
+const ContexteImports = createContext(null);
+export function FournisseurRail({ valeur, panneau, echanges, editions = null, imports = null, children }) {
   return (
     <ContexteRail.Provider value={valeur}>
       <ContexteEchanges.Provider value={echanges}>
-        <ContextePanneau.Provider value={panneau}>{children}</ContextePanneau.Provider>
+        <ContexteEditions.Provider value={editions}>
+          <ContexteImports.Provider value={imports}>
+            <ContextePanneau.Provider value={panneau}>{children}</ContextePanneau.Provider>
+          </ContexteImports.Provider>
+        </ContexteEditions.Provider>
       </ContexteEchanges.Provider>
     </ContexteRail.Provider>
   );
+}
+
+/* Le même mécanisme pour les deux listes : la signature (clés + libellés) évite de réinscrire à chaque rendu ; la
+   fonction appelée est relue dans une référence, donc toujours la dernière. */
+function useDeclarer(Contexte, items) {
+  const inscrire = useContext(Contexte);
+  const ref = useRef(items);
+  ref.current = items;
+  const liste = (items || []).filter(Boolean);
+  const signature = JSON.stringify(liste.map(i => [i.cle, i.label || i.titre, i.description || i.quoi || '', i.attend || '']));
+  useEffect(() => {
+    if (!inscrire) return undefined;
+    const vivants = liste.map(i => ({ ...i, onClick: (...a) => {
+      const cur = (ref.current || []).filter(Boolean).find(x => x.cle === i.cle);
+      return (cur || i).onClick?.(...a);
+    } }));
+    const jeton = inscrire.ajouter(vivants);
+    return () => inscrire.retirer(jeton);
+  }, [inscrire, signature]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return !!inscrire;
+}
+/** Pièces de l'écran → Éditions. items : [{ cle, label, description?, onClick }]. Rend true si elles sont au rail. */
+export function useEditionsEcran(items) { return useDeclarer(ContexteEditions, items); }
+/** Imports de l'écran → Importer. items : [{ cle, titre, quoi?, attend?, onClick }]. Rend true s'ils sont au rail. */
+export function useImportsEcran(items) { return useDeclarer(ContexteImports, items); }
+/** Les déclarations d'une page HORS axe (Gestion, Personnel, Configuration…) : posé par la mise en page commune ;
+ *  le rail de la page les lit. Un axe pose les siens par-dessus. */
+const ContexteListes = createContext(null);
+export function FournisseurDeclarations({ children }) {
+  const ed = useRegistreDeclarations(), im = useRegistreDeclarations();
+  const listes = useMemo(() => ({ editions: ed.liste, imports: im.liste }), [ed.liste, im.liste]);
+  return (
+    <ContexteEditions.Provider value={ed.contexte}>
+      <ContexteImports.Provider value={im.contexte}>
+        <ContexteListes.Provider value={listes}>{children}</ContexteListes.Provider>
+      </ContexteImports.Provider>
+    </ContexteEditions.Provider>);
+}
+/** Un registre de déclarations (tenu par l'axe) : { liste, contexte }. */
+export function useRegistreDeclarations() {
+  const [paquets, setPaquets] = useState([]);
+  const contexte = useMemo(() => {
+    let n = 0;
+    return {
+      ajouter: items => { const j = ++n; setPaquets(p => [...p, { j, items }]); return j; },
+      retirer: j => setPaquets(p => p.filter(x => x.j !== j)),
+    };
+  }, []);
+  const liste = useMemo(() => paquets.flatMap(p => p.items), [paquets]);
+  return { liste, contexte };
+}
+
+/**
+ * LE CHIFFRE SECONDAIRE, QUI GARDE SA COULEUR (3.5.986, Charles : « je ne veux pas que les couleurs disparaissent ; les
+ * tuiles restent une bonne solution pour les nombres importants ; si pas une tuile, le nombre en couleur, ou une ligne en
+ * dessous, ou un angle supérieur — carré pour Campus, arrondi pour Maison IIP »). La tuile (`TuileEtat`) reste pour le
+ * chiffre clé ; celui-ci pour les autres. forme : 'nombre' (le chiffre dans la couleur de l'état), 'trait' (un trait de
+ * couleur dessous), 'angle' (l'angle haut-gauche dessiné dans la couleur ; son rayon suit le thème).
+ */
+export function ChiffreEtat({ etat = 'neutre', valeur, unite, libelle, forme = 'trait', onClick, title, aide, className = '' }) {
+  const Balise = onClick ? 'button' : 'div';
+  return (
+    <Balise type={onClick ? 'button' : undefined} onClick={onClick} title={title} data-etat={etat}
+      className={`chiffre-etat chiffre-${forme} ${onClick ? 'cursor-pointer' : ''} ${className}`}>
+      <span className="chiffre-valeur tabular-nums">{valeur}{unite && <span className="chiffre-unite">{unite}</span>}
+        {etat === 'faveur' && <IconeFaveur className="ml-1 align-[-1px]" />}</span>
+      {libelle && <span className="chiffre-libelle">{libelle}{aide && <span className="ml-1 align-middle" onClick={e => e.stopPropagation()}><BulleAide titre={typeof libelle === 'string' ? libelle : 'Le calcul'}>{aide}</BulleAide></span>}</span>}
+    </Balise>
+  );
+}
+/** Une rangée de chiffres : `ChiffreEtat` côte à côte, qui passent à la ligne. */
+export function RangeeChiffres({ children, className = '' }) {
+  return <div className={`rangee-chiffres ${className}`}>{children}</div>;
 }
 
 /** Un écran déclare ici la porte de ses imports et exports. */
@@ -235,6 +320,14 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                               sections = [], actions = [], volet = null,
                               surNoeudVolet = null, impression = 'etudiants',
                               pieces = null }) {
+  /* Hors axe : les pièces et imports déclarés par la page (FournisseurDeclarations). */
+  const listesPage = useContext(ContexteListes);
+  const [importerPage, setImporterPage] = useState(false);
+  if (!pieces && listesPage?.editions?.length) pieces = listesPage.editions;
+  const importsPage = listesPage?.imports || [];
+  if (importsPage.length && !actions.some(a => a.key === '__importer')) {
+    actions = [{ key: '__importer', label: 'Importer', icon: IconDatabaseImport, couleur: 'var(--menu-accent)', onClick: () => setImporterPage(true) }, ...actions];
+  }
   /*
    * LE CENTRE D'IMPRESSION EST PORTÉ PAR LE RAIL, ET PAR LUI SEUL.
    *
@@ -809,6 +902,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
           en faire le cadre de référence. Le centre d'impression se dessinait
           alors dans une bande de cinquante-six pixels de large. Rendu sur le
           corps du document, il retrouve la fenêtre entière. */}
+      {importerPage && <CentreEchanges entrees={importsPage} onClose={() => setImporterPage(false)} />}
       {centre && createPortal(
         <Suspense fallback={null}>
           <CentreImpressionCentral ongletInitial={impression} pieces={pieces}
