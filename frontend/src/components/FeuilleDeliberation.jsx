@@ -17,7 +17,8 @@ import { authHeaders, getUser } from '../lib/api.js';
    'editeur'), où le secrétariat passe aussi. Les autres LISENT la feuille. */
 const PEUT_DELIBERER = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'];
 const lectureSeule = () => !PEUT_DELIBERER.includes(getUser()?.role);
-import { Fenetre, EnteteCarte, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, OutilFenetre } from './ui.jsx';
+import { Fenetre, EnteteCarte, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, OutilFenetre, BulleAide, MenuPoints } from './ui.jsx';
+import { FriseEtapes } from './graphiques.jsx';
 import VisitesCopies from './VisitesCopies.jsx';
 import TableauBordEtudiant from './TableauBordEtudiant.jsx';
 import RepartitionOrganisation from './RepartitionOrganisation.jsx';
@@ -695,49 +696,26 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
     );
   }
 
+  /* 3.5.986 — ORGANISATION ET GROUPE EN LISTES, SUR LA LIGNE DU TITRE (Charles, 4 décembre 2026 : « deux rangées + frise +
+     onglets : deux navigations »). Ce sont des choix de ce qu'on regarde : une liste chacun, seulement s'il y en a plusieurs ;
+     « Répartir… » passe dans « Plus ». Rien ne change à ce que la feuille lit. */
+  const nbOrg = Object.fromEntries((data.par_organisation || []).map(x => [x.num, x.nb]));
   const filtres = (<>
-            {/* PLUSIEURS ORGANISATIONS, PLUSIEURS DÉLIBÉRATIONS. Les onglets
-                restreignent la feuille à une organisation ; la répartition
-                elle-même est le geste de la coordination, juste à côté. */}
-            {(data.organisations?.length > 1) && (() => {
-              const nb = Object.fromEntries((data.par_organisation || []).map(x => [x.num, x.nb]));
-              // UN SEUL CONTRÔLE (29 septembre 2026 : « trop de différences de
-              // hauteurs, de formes ») : les organisations sont les faces d'un
-              // même choix, à la hauteur des autres contrôles.
-              const face = (val, label) => (
-                <button key={String(val)} type="button" onClick={() => setOrg(val)}
-                  className={org === val ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}>
-                  {label}
-                </button>
-              );
-              return (
-                <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                  <div className="segments">
-                    {face(null, `Toute l'unité`)}
-                    {data.organisations.map(o => face(o, `Organisation ${o} (${nb[o] || 0})`))}
-                    {(nb[0] || 0) > 0 && face(0, `Non répartis (${nb[0]})`)}
-                  </div>
-                  <button type="button" onClick={() => setRepartir(true)} className="bouton controle">Répartir…</button>
-                </div>
-              );
-            })()}
-            {/* SCINDER PAR GROUPE — facultatif. Les groupes viennent de la
-                répartition étudiants × cours ; le filtre ne touche ni la
-                séance, ni la clôture, ni le PV. */}
+            {(data.organisations?.length > 1) && (
+              <select className="controle text-sm" aria-label="Organisation" value={org === null ? '' : String(org)}
+                onChange={e => setOrg(e.target.value === '' ? null : Number(e.target.value))}>
+                <option value="">Toute l'unité</option>
+                {data.organisations.map(o => <option key={o} value={o}>Organisation {o} ({nbOrg[o] || 0})</option>)}
+                {(nbOrg[0] || 0) > 0 && <option value="0">Non répartis ({nbOrg[0]})</option>}
+              </select>)}
+            {/* SCINDER PAR GROUPE — facultatif. Le filtre ne touche ni la séance, ni la clôture, ni le PV. */}
             {(data.groupes?.length > 0) && (
-              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                <span className="text-xs text-slate-500">Groupe</span>
-                <div className="segments">
-                  {[null, ...data.groupes].map(g => (
-                    <button key={String(g)} type="button" onClick={() => setGroupe(g)}
-                      className={groupe === g ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}>
-                      {g === null ? 'Tous'
-                        : `${g} (${data.etudiants.filter(e => (e.groupes || []).includes(g)).length})`}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+              <select className="controle text-sm" aria-label="Groupe" value={groupe === null ? '' : String(groupe)}
+                onChange={e => setGroupe(e.target.value === '' ? null : data.groupes.find(g => String(g) === e.target.value) ?? e.target.value)}>
+                <option value="">Tous les groupes</option>
+                {data.groupes.map(g => <option key={String(g)} value={String(g)}>
+                  Groupe {g} ({data.etudiants.filter(e => (e.groupes || []).includes(g)).length})</option>)}
+              </select>)}
   </>);
 
   /* QUATRE VUES DE LA MÊME UNITÉ, UN SEUL SÉLECTEUR (Charles, 3 octobre 2026 :
@@ -760,25 +738,27 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
                 className="controle controle-icone w-40" />
             </div>
   );
+  /* 3.5.986 — FICHE, TABLEAU, EN LOT SONT LES VUES DE « DÉLIBÉRER » ; LA CLÔTURE EST L'ÉTAPE 3 DU TRAIN (Charles, 4 décembre
+     2026 : « un seul train »). Les vues ne paraissent que dans l'étape Délibérer. */
   const vues = (
-            <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="Vue de l'unité">
-              {[['fiche', 'Fiche', IconFileText, 'Un étudiant à la fois'],
-                ['tableau', 'Tableau', IconTable, "Tous les étudiants, toutes les notes d'un coup d'œil"],
-                ['lot', 'En lot', IconList, "Ajourner plusieurs étudiants d'un coup, avec une justification commune"],
-                ['cloture', 'Clôture', IconLock, 'Visite des copies, dates de seconde session, documents, clôture'],
-              ].filter(([v]) => !lectureSeule() || v === 'fiche' || v === 'tableau').map(([v, lib, Ic, aide]) => (
+            <div className="segments" role="tablist" aria-label="Vue de l'unité">
+              {[['fiche', 'Fiche', 'Un étudiant à la fois'],
+                ['tableau', 'Tableau', "Tous les étudiants, toutes les notes d'un coup d'œil"],
+                ['lot', 'En lot', "Ajourner plusieurs étudiants d'un coup, avec une justification commune"],
+              ].filter(([v]) => !lectureSeule() || v === 'fiche' || v === 'tableau').map(([v, lib, aide]) => (
                 <button key={v} type="button" title={aide} onClick={() => allerA(v)}
-                  role="tab" aria-selected={vueActive === v} className={`onglet-page inline-flex items-center gap-1.5 ${vueActive === v ? 'onglet-page-actif' : ''}`}>
-                  <Ic size={14} /> {lib}
+                  role="tab" aria-selected={vueActive === v}
+                  className={vueActive === v ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}>
+                  {lib}
                 </button>
               ))}
             </div>
   );
   const boutonApercu = (
-              <button type="button" onClick={() => setApercu(true)} className="bouton controle inline-flex items-center gap-1"
-                title="Réussites d'office, échecs d'office proposés, étudiants à délibérer">
-                <IconEye size={14} /> Prévisualiser
-              </button>
+              <MenuPoints libelle="Plus" items={[
+                { label: 'Prévisualiser la séance', onClick: () => setApercu(true), cache: !enPage },
+                { label: 'Répartir entre les organisations…', onClick: () => setRepartir(true), cache: !(data.organisations?.length > 1) },
+              ]} />
   );
   const retour = enPage ? (
               <button onClick={onClose} className="bouton controle inline-flex items-center gap-1">
@@ -786,7 +766,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
               </button>
   ) : null;
   const controles = (
-          <div className="flex items-center gap-2 flex-wrap">{champRecherche}{enPage ? boutonApercu : null}{vues}{retour}</div>
+          <div className="flex items-center gap-2 flex-nowrap">{champRecherche}{boutonApercu}{retour}</div>
   );
 
   const corps = (
@@ -838,11 +818,10 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
             <div data-etat="disponible" className="bloc-etat px-3 py-2
                             flex items-start justify-between gap-3">
               <span className="text-second">
-                Toutes les décisions de première session sont encodées, et
-                {' '}<b>{data.etat_sessions.s1?.ajournes ?? 0}</b> étudiant(s) sont ajournés.
-                La seconde session s'ouvrira à la <b>clôture de la séance</b> : jusque-là,
-                tout se décide en première session, et les ajournements restent des
-                ajournements.
+                Toutes les décisions de première session sont encodées ·
+                {' '}<b>{data.etat_sessions.s1?.ajournes ?? 0}</b> ajourné(s) — la seconde session s'ouvrira à la <b>clôture</b>.
+                {' '}<BulleAide titre="La seconde session">Jusqu'à la clôture de la séance, tout se décide en première session,
+                  et les ajournements restent des ajournements.</BulleAide>
               </span>
               <button onClick={() => { setLot(false); setTableau(false); setEtape('cloture'); }}
                 className="flex-none bouton bouton-fort">
@@ -868,21 +847,20 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
               </button>
             ))}
           </div>
-          <span className="text-slate-500">
+          <BulleAide titre="Session délibérée">
             {session === 1
               ? 'Retour sur la première session — la décision de seconde session, si elle existe, reste le résultat final.'
               : 'Seconde session : seuls les ajournés sont présentés ; la décision de septembre devient le résultat final.'}
-          </span>
+          </BulleAide>
         </div>
       )}
 
       {data?.session === 2 && !data?.etat_sessions?.seconde_possible && (
-        <div data-etat="surveiller" className="bloc-etat px-3 py-2 text-second">
-          <b>Seconde session.</b> Seuls les étudiants ajournés en première session sont
-          présentés. Les cours qui n'étaient pas à représenter gardent leur note de
-          première session ; les autres attendent celle de septembre. La décision prise
-          ici s'ajoute à celle de juin, qu'elle ne remplace pas — mais c'est elle qui
-          devient le résultat final.
+        <div data-etat="surveiller" className="bloc-etat px-3 py-1.5 text-second">
+          <b>Seconde session</b> — seuls les étudiants ajournés en première session sont présentés.
+          {' '}<BulleAide titre="La seconde session">Les cours qui n'étaient pas à représenter gardent leur note de
+            première session ; les autres attendent celle de septembre. La décision prise ici s'ajoute à celle de juin, qu'elle
+            ne remplace pas — mais c'est elle qui devient le résultat final.</BulleAide>
         </div>
       )}
       {erreur && (
@@ -971,6 +949,9 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
               deliberer: (data?.etudiants || []).length > 0 && (data?.etudiants || []).every(e => e.resultat),
               synthese: !!seance?.seance?.cloturee }}
               aller={k => { setLot(false); setTableau(false); setEtape(k === 'preparer' ? 'presences' : k === 'synthese' ? 'cloture' : 'fiche'); }} />)}
+          {/* Les vues de « Délibérer » (3.5.986) : sous le train, seulement dans cette étape. */}
+          {etape !== 'reprise' && etape !== 'presences' && etape !== 'cloture' && etape !== 'auto' && etape !== 'mentions' && (
+            <div className="flex items-center gap-2 mb-2">{vues}</div>)}
           {etape === 'reprise' ? (
             <Reprise reprise={reprise} session={session} enCours={enCours}
               onAppliquer={() => appliquerReprise(false)}
@@ -1162,11 +1143,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
               {data.section || '—'} · {annee} · {data.etudiants.length} étudiant(s)
             </p>
           </div>
-          <div className="flex items-center gap-2">{champRecherche}{boutonApercu}{retour}</div>
-          </div>
-          <div className="flex items-end justify-between gap-3 flex-wrap">
-            <div className="min-w-0">{filtres}</div>
-            <div className="mt-1.5">{vues}</div>
+          <div className="flex items-center gap-2 flex-nowrap">{filtres}{champRecherche}{boutonApercu}{retour}</div>
           </div>
         </div>
         {corps}
@@ -1190,7 +1167,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
             La barre colle au haut de la zone qui défile. */}
         <div className="sticky -top-4 z-10 bg-white -mt-4 pt-4 pb-2 mb-3 border-b border-slate-100
                         flex items-start justify-between gap-3 flex-wrap">
-          <div className="min-w-0">{filtres}</div>
+          <div className="min-w-0 flex items-center gap-2">{filtres}</div>
           {controles}
         </div>
         {corps}
@@ -1246,22 +1223,13 @@ const virgule = v => String(v).replace('.', ',');
  * tuiles par décision, les vérifications, les listes et les pièces à sortir ; la clôture fondue dans les étapes.
  */
 function FriseSeance({ etape, aller, faits }) {
+  /* 3.5.986 — LE PETIT TRAIN DE LA MAISON (Charles, 4 décembre 2026 : « un seul train : Préparer · Délibérer · Clôture »). */
   const ETAPES = [['preparer', 'Préparer', 'présences, séance'], ['deliberer', 'Délibérer', 'étudiant par étudiant'], ['synthese', 'Synthèse et clôture', 'le résultat de la séance']];
   const active = etape === 'presences' ? 'preparer' : etape === 'cloture' ? 'synthese' : 'deliberer';
   return (
-    <div className="flex mb-3" role="navigation" aria-label="Étapes de la séance">
-      {ETAPES.map(([k, l, s], i) => {
-        const on = active === k, ok = faits[k];
-        return (
-          <button key={k} type="button" onClick={() => aller(k)} aria-current={on ? 'step' : undefined}
-            className={`flex-1 text-left px-3 py-1.5 border ${i ? '-ml-px' : ''} ${i === 0 ? 'rounded-l-champ' : ''} ${i === ETAPES.length - 1 ? 'rounded-r-champ' : ''}`}
-            style={on ? { background: 'var(--c-principal)', borderColor: 'var(--c-principal)', color: '#fff', position: 'relative', zIndex: 1 }
-              : { background: '#fff', borderColor: ok ? 'var(--c-reussi)' : 'rgb(var(--gris-300))', color: ok ? 'var(--c-reussi)' : 'rgb(var(--gris-600))' }}>
-            <span className="flex items-center gap-1.5 font-semibold text-sm">
-              {ok && !on ? <IconCircleCheck size={15} /> : <span className="tabular-nums">{i + 1} ·</span>}{l}</span>
-            <span className={`block text-mention ${on ? 'opacity-80' : 'text-slate-500'}`}>{s}</span>
-          </button>);
-      })}
+    <div className="mb-3" role="navigation" aria-label="Étapes de la séance">
+      <FriseEtapes compacte choisie={active} onChoisir={aller}
+        etapes={ETAPES.map(([k, l, d]) => ({ cle: k, libelle: l, detail: d, etat: faits[k] ? 'fait' : active === k ? 'courant' : 'avenir' }))} />
     </div>);
 }
 

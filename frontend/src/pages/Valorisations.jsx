@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { peutGeste, passeRole, ecritModule } from '../lib/droits.js';
 import {
   IconAlertTriangle, IconCertificate, IconCheck, IconChevronDown, IconChevronRight,
@@ -6,7 +6,7 @@ import {
   IconRubberStamp, IconUserPlus, IconUsersGroup, IconX,
 } from '@tabler/icons-react';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
-import { BulleAide, Fenetre, RailLateral, OuvrirEditions, Chevron as ChevronMaison, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, Encadre, BadgePrimo } from '../components/ui.jsx';
+import { BulleAide, Fenetre, RailLateral, OuvrirEditions, MenuPoints, TuileEtat, useEditionsEcran, Chevron as ChevronMaison, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, Encadre, BadgePrimo } from '../components/ui.jsx';
 import SeanceValorisation from '../components/SeanceValorisation.jsx';
 import SeancesValorisationLot from '../components/SeancesValorisationLot.jsx';
 import SyntheseVA from '../components/SyntheseVA.jsx';
@@ -14,6 +14,8 @@ import NotificationVA from '../components/NotificationVA.jsx';
 import { nomListe, parNom } from '../lib/nom.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import { TEINTE_PORTE, ETAPES, FriseCircuit } from '../components/CircuitVA.jsx';
+import { FriseEtapes } from '../components/graphiques.jsx';
+const CentreImpressionCentral = lazy(() => import('../components/CentreImpressionCentral.jsx'));
 export { TEINTE_PORTE, FriseCircuit };
 
 /**
@@ -239,21 +241,22 @@ export default function Valorisations() {
 
   // Pas de droit, pas de porte (3.1.20) : instruire est un geste, réglable.
   const peutInstruireVA = peutGeste('valorisation.instruire') && ecritModule('etudiants');
-  const RAIL = !peutInstruireVA ? [] : [{
-    label: 'Valorisation',
-    items: [
-      /* TROIS PORTES, DANS L'ORDRE DU CIRCUIT (maquette validée par Charles,
-         2 octobre 2026). « Ajouter des étudiants » vit dans la matrice,
-         « Créer avec la même dispense » dans la séance par UE, et l'analyse
-         en série ne fait plus qu'instruire : une décision n'a qu'une porte. */
-      { key: 'introduire', label: '1 · Introduire des demandes', icon: IconTable,
-        onClick: () => setMatrice(true) },
-      { key: 'analyse', label: '2 · Instruire en série', icon: IconListCheck,
-        onClick: () => setAnalyse(true) },
-      { key: 'par-etudiant', label: '3 · Séance du conseil', icon: IconRubberStamp,
-        onClick: () => setDeciderEtudiant(true) },
-    ],
-  }];
+  /* 3.5.986 — UNE SEULE ENTRÉE, LE PETIT TRAIN (Charles, 4 décembre 2026 : « rail 1·2·3 ET quatre grandes tuiles-portes : double
+     entrée »). Les étapes du circuit ne vivent plus dans le rail ni en tuiles-portes : un train « 1 Introduire · 2 Instruire ·
+     3 Séance · 4 Valider », chaque étape ouvre sa fenêtre. La validation (4) ouvre « Instruire en série » sur le geste de la
+     direction. Le tableau de synthèse et les séances en lot passent dans « Plus ». */
+  const RAIL = [];
+  /* 3.5.986 — SORTIR → ÉDITIONS (Charles, 4 décembre 2026 : « PV produits sur chaque UE »). Le PV d'annexe 4 et les
+     attestations ne sortent plus d'un bouton posé sur chaque unité : la pièce se déclare à Éditions, qui choisit l'unité. */
+  const [editionsVA, setEditionsVA] = useState(false);
+  const editionsAuRail = useEditionsEcran([{ cle: 'va-pv', label: 'PV d’annexe 4 et attestations de valorisation',
+    description: 'Par unité, de la séance du conseil', onClick: () => setEditionsVA(true) }]);
+  const TRAIN = [
+    { cle: 'introduire', libelle: 'Introduire', detail: 'La matrice : un étudiant par ligne, une UE par colonne, VA ou VAE', go: () => setMatrice(true) },
+    { cle: 'instruire', libelle: 'Instruire', detail: 'Dates, recevabilité, avis : en lot, sur les demandes cochées', go: () => setAnalyse(true) },
+    { cle: 'seance', libelle: 'Séance du conseil', detail: 'Par étudiant ou par UE — une décision par UE', go: () => setDeciderEtudiant(true) },
+    { cle: 'valider', libelle: 'Valider', detail: 'La validation de la direction, avant toute notification', go: () => setAnalyse('validation') },
+  ];
 
   return (
     <div className="relative" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -262,35 +265,33 @@ export default function Valorisations() {
 
       <div className="gouttiere-rail p-5 space-y-3 max-w-none">
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-nowrap">
           <select value={annee} onChange={e => setAnnee(e.target.value)}
             className="controle text-sm">
             {anneesProches().map(a => <option key={a} value={a}>{a}</option>)}
           </select>
-          {/* 3.5.222 : tous les champs du circuit alignés, corrigés sur place ou en masse. */}
-          {peutInstruireVA && <button type="button" className="bouton" onClick={() => setSynthese(true)}>Tableau de synthèse</button>}
-          <span className="ml-auto text-second text-slate-500">
-            {(lignes || []).length} valorisation(s) · {annee}
+          <span className="text-second text-slate-500 whitespace-nowrap">
+            {(lignes || []).length} valorisation(s)
           </span>
+          <BulleAide titre="Le circuit de la valorisation">
+            1 · la matrice ouvre les demandes (on y ajoute aussi des étudiants) ; 2 · dates, recevabilité et avis se posent en lot —
+            les chargés de cours rendent leur avis dans leur espace ; 3 · la séance décide, par étudiant ou par UE ; 4 · la direction
+            valide. Les séances du PV d'annexe 4 se posent en lot depuis « Plus ».
+          </BulleAide>
+          {peutInstruireVA && <span className="ml-auto"><MenuPoints libelle="Plus" items={[
+            /* 3.5.222 : tous les champs du circuit alignés, corrigés sur place ou en masse. */
+            { label: 'Tableau de synthèse', onClick: () => setSynthese(true) },
+            /* 3.5.220 : la séance du PV d'annexe 4 se pose en lot, juste après la décision. */
+            { label: 'Séances et PV en lot', onClick: () => setSeancesLot(true) },
+            { label: 'Choisir des étudiants', onClick: () => setAjout(true) },
+          ]} /></span>}
         </div>
 
-        {/* LES TROIS PORTES, dans l'ordre du circuit. */}
-        {peutInstruireVA && <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-4">
-          {[
-            ['1', 'Introduire des demandes', 'La matrice : un étudiant par ligne, une UE par colonne, VA ou VAE. On y ajoute aussi des étudiants.', () => setMatrice(true), false],
-            ['2', 'Instruire en série', 'Dates, recevabilité, avis : en lot, sur les demandes cochées. Les chargés de cours rendent leur avis dans Mes cours.', () => setAnalyse(true), false],
-            ['3', 'Séance du conseil', 'Par étudiant ou par UE — une décision par UE, la même pour plusieurs si le Conseil l’a dit. Puis la validation.', () => setDeciderEtudiant(true), true],
-            /* 3.5.220 (Charles : « je ne vois pas ton bouton » — il était dans Éditions) : la séance du PV d'annexe 4 se pose
-               ici aussi, en lot, juste après la décision. */
-            ['4', 'Séances et PV en lot', 'Date de séance, communication et présidence de toutes les unités décidées, d’un coup : le PV et les attestations peuvent sortir.', () => setSeancesLot(true), false],
-          ].map(([n, t, sous, go, fort]) => (
-            <button key={n} type="button" onClick={go} data-etat={fort ? 'fort' : 'neutre'}
-              className="bloc-etat text-left flex items-start gap-2.5 px-3 py-2.5 hover:brightness-[.98]">
-              <span className={`flex-none w-6 h-6 rounded-full grid place-items-center text-second font-bold border border-iip-blue ${fort ? 'bg-iip-blue text-white' : 'text-iip-blue'}`}>{n}</span>
-              <span><b className="block text-sm">{t}</b><span className="text-second text-slate-600">{sous}</span></span>
-            </button>
-          ))}
-        </div>}
+        {peutInstruireVA && (
+          <div className="py-1">
+            <FriseEtapes etapes={TRAIN.map(t => ({ cle: t.cle, libelle: t.libelle, detail: t.detail, etat: 'courant' }))} compacte
+              onChoisir={k => TRAIN.find(t => t.cle === k)?.go()} />
+          </div>)}
 
         {erreur && <div className="text-second text-rose-700">{erreur}</div>}
         {synthese && <SyntheseVA annee={annee} onClose={() => setSynthese(false)} onFait={charger} />}
@@ -345,9 +346,10 @@ export default function Valorisations() {
             </div>
           </div>
         ) : (
-          <div className="space-y-2">
+          /* 3.5.986 — UNE LISTE À FILETS, PAS UNE CARTE PAR ÉTUDIANT (Charles, 4 décembre 2026). */
+          <div className="carte overflow-hidden">
             {tous.map(e => (
-              <LigneEtudiant key={e.id} etudiant={e} annee={annee}
+              <LigneEtudiant key={e.id} etudiant={e} annee={annee} editionsAuRail={editionsAuRail}
                 ouvert={deplie.has(e.id)} onBasculer={() => basculer(e.id)}
                 onAjouterUE={() => setAjoutUE(e)}
                 onSupprimer={supprimer}
@@ -401,6 +403,11 @@ export default function Valorisations() {
           onChange={charger} />
       )}
 
+      {editionsVA && (
+        <Suspense fallback={null}>
+          <CentreImpressionCentral ongletInitial="etudiants" familleInitiale="valorisation" onClose={() => setEditionsVA(false)} />
+        </Suspense>)}
+
       {documents && (
         <SeanceValorisation ueNum={documents.ue_num} ueNom={documents.ue_nom}
           annee={annee} onClose={() => setDocuments(null)} />
@@ -435,10 +442,10 @@ function anneesProches() {
 
 function LigneEtudiant({ etudiant, annee, ouvert, onBasculer, onAjouterUE,
                          onSupprimer, onSupprimerLigne, onDocuments, onDossier,
-                         onDeliberer = null, onChange, onErreur }) {
+                         onDeliberer = null, onChange, onErreur, editionsAuRail = false }) {
   const Fleche = props => <ChevronMaison ouvert={ouvert} {...props} />;
   return (
-    <div className="carte overflow-hidden">
+    <div className="border-b border-slate-200 last:border-0">
       <div className="flex items-center gap-2 px-3 py-2">
         <button onClick={onBasculer} className="text-slate-400 hover:text-iip-blue">
           <Fleche size={17} />
@@ -509,7 +516,7 @@ function LigneEtudiant({ etudiant, annee, ouvert, onBasculer, onAjouterUE,
               Aucune unité. Le bouton <b>Unités</b> en ajoute une ou plusieurs.
             </div>
           ) : etudiant.vas.map(v => (
-            <UniteValorisee key={v.id} va={v} annee={annee}
+            <UniteValorisee key={v.id} va={v} annee={annee} editionsAuRail={editionsAuRail}
               onSupprimer={() => onSupprimer(v.id)}
               onDocuments={() => onDocuments(v)}
               onDossier={() => onDossier(v.id)}
@@ -523,7 +530,7 @@ function LigneEtudiant({ etudiant, annee, ouvert, onBasculer, onAjouterUE,
 
 /* ══ UNE UNITÉ, SA DÉCISION, SES LIGNES ═══════════════════════════════════ */
 
-function UniteValorisee({ va, annee, onSupprimer, onDocuments, onDossier, onChange, onErreur }) {
+function UniteValorisee({ va, annee, onSupprimer, onDocuments, onDossier, onChange, onErreur, editionsAuRail = false }) {
   const [ouvert, setOuvert] = useState(false);
   const [comp, setComp] = useState(null);
   const [form, setForm] = useState(null);
@@ -648,9 +655,10 @@ function UniteValorisee({ va, annee, onSupprimer, onDocuments, onDossier, onChan
           className="bouton text-second px-2 py-1">
           <IconListCheck size={13} /> Dossier
         </button>
-        <OuvrirEditions taille="petit" ongletInitial="etudiants" familleInitiale="valorisation"
+        {/* 3.5.986 : dans l'axe, le PV et les attestations se produisent depuis Éditions (déclarés par l'écran). */}
+        {!editionsAuRail && <OuvrirEditions taille="petit" ongletInitial="etudiants" familleInitiale="valorisation"
           perimetre={{ valorisation: { annee: va.annee_scolaire, ue_num: va.ue_num, ue_nom: va.ue_nom } }}
-          titre="Procès-verbal et attestations — centre d'édition" />
+          titre="Procès-verbal et attestations — centre d'édition" />}
         <button onClick={onSupprimer} className="text-slate-300 hover:text-red-500">
           <IconTrash size={15} />
         </button>
@@ -3565,6 +3573,7 @@ function AnalyserEnSerie({ annee, onClose, onChange, gesteInitial }) {
 
 function CeQuiResteAFaire({ annee, onOuvrir }) {
   const [j, setJ] = useState(null);
+  const [paquet, setPaquet] = useState(null);
   useEffect(() => {
     fetch(`/api/etudiants/valorisations/en-retard?annee=${encodeURIComponent(annee)}`,
       { headers: authHeaders() })
@@ -3586,30 +3595,31 @@ function CeQuiResteAFaire({ annee, onOuvrir }) {
   ].filter(([k]) => (j.paquets[k] || []).length);
 
   if (!TUILES.length) return null;
+  /* 3.5.986 — UN CHIFFRE, UN CLIC (Charles, 4 décembre 2026 : « jusqu'à dix tuiles avec listes de noms »). Chaque paquet est
+     une tuile compacte ocre ; les noms se lisent au survol, et le clic ouvre la liste, d'où chaque dossier s'ouvre. */
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-      {TUILES.map(([k, titre, aide]) => {
-        const liste = j.paquets[k];
-        return (
-          <div key={k} className="bloc-etat etat-surveiller p-2.5">
-            <div className="text-lg font-semibold text-iip-blue">{liste.length}</div>
-            <div className="text-second text-slate-700">{titre}</div>
-            <div className="text-xs text-slate-400">{aide}</div>
-            <div className="mt-1 space-y-0.5">
-              {liste.slice(0, 4).map(x => (
-                <button key={x.id} onClick={() => onOuvrir(x.id)}
-                  className="block text-left text-xs text-slate-600 hover:text-iip-blue">
-                  {(x.nom || '').toUpperCase()} {x.prenom} · UE {x.ue_num}
-                </button>
-              ))}
-              {liste.length > 4 && (
-                <div className="text-xs text-slate-400">et {liste.length - 4} autre(s)…</div>
-              )}
-            </div>
+    <>
+      <div className="flex flex-wrap gap-2">
+        {TUILES.map(([k, titre, aide]) => {
+          const liste = j.paquets[k];
+          const noms = liste.slice(0, 12).map(x => `${(x.nom || '').toUpperCase()} ${x.prenom} · UE ${x.ue_num}`).join('\n')
+            + (liste.length > 12 ? `\net ${liste.length - 12} autre(s)…` : '');
+          return (
+            <TuileEtat key={k} etat="surveiller" taille="compacte" valeur={liste.length} libelle={titre}
+              title={`${titre} — ${aide}\n${noms}`} onClick={() => setPaquet([titre, aide, liste])} />);
+        })}
+      </div>
+      {paquet && (
+        <Fenetre titre={paquet[0]} sous={`${paquet[2].length} dossier(s) · ${paquet[1]}`} large="petite" onFermer={() => setPaquet(null)}>
+          <div className="divide-y divide-slate-100">
+            {paquet[2].map(x => (
+              <button key={x.id} type="button" onClick={() => { setPaquet(null); onOuvrir(x.id); }}
+                className="block w-full text-left px-1 py-1.5 text-second hover:text-iip-blue">
+                {(x.nom || '').toUpperCase()} {x.prenom} · UE {x.ue_num}
+              </button>))}
           </div>
-        );
-      })}
-    </div>
+        </Fenetre>)}
+    </>
   );
 }
 
@@ -4399,6 +4409,7 @@ function DeciderParEtudiant(props) {
 
 export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'etudiant',
                                  etudInitial = null, ueInitial = null }) {
+  const [voirPresents, setVoirPresents] = useState(false);   // 3.5.986 : les présents se déplient sur demande
   const [mode, setMode] = useState(modeDepart);
   const [dossiers, setDossiers] = useState(null);
   const [peutValider, setPeutValider] = useState(false);
@@ -4617,15 +4628,16 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
     <Fenetre icone={IconRubberStamp} large="ecran" hauteurFixe onFermer={onClose}
       titre="Séance du conseil — valorisation"
       sous={`${annee} · ${groupes.length} ${mode === 'etudiant' ? 'étudiant(s)' : 'unité(s)'} · ${(dossiers || []).filter(d => !section || d.section === section).length} demande(s)`}>
-      {/* CE QUI SE POSE UNE FOIS POUR TOUTE LA SÉANCE. */}
-      <div className="flex flex-wrap items-center gap-2 pb-3 mb-3 border-b border-slate-200 text-second text-slate-600">
+      {/* CE QUI SE POSE UNE FOIS POUR TOUTE LA SÉANCE. 3.5.986 — une seule ligne (Charles, 4 décembre 2026 : « deux rangées
+          de réglages ») ; les présents se déplient depuis le bouton « Présents », en fin de barre. */}
+      <div className="flex flex-nowrap items-center gap-2 pb-3 mb-3 border-b border-slate-200 text-second text-slate-600 overflow-x-auto">
         <div className="segments">
           {[['etudiant', 'Par étudiant'], ['ue', 'Par UE']].map(([v, l]) => (
             <button key={v} type="button" onClick={() => setMode(v)}
               className={`px-3 py-1 text-second ${mode === v ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>
           ))}
         </div>
-        <span className="ml-2">Séance du</span>
+        <span className="ml-2 whitespace-nowrap">Séance du</span>
         <input type="date" value={dateCE} onChange={e => setDateCE(e.target.value)} className="controle text-sm" />
         <span>Section</span>
         <select value={section} onChange={e => { setSection(e.target.value); setCle(null); }} className="controle text-sm">
@@ -4644,9 +4656,15 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
           <option value="">— choisir —</option>
           {bases.map(b => <option key={b.code} value={b.code}>{b.code} — {b.libelle}</option>)}
         </select>
+        {membres.length > 0 && (
+          <button type="button" className="bouton controle ml-auto whitespace-nowrap" aria-expanded={voirPresents}
+            onClick={() => setVoirPresents(v => !v)}>
+            Présents {membres.length - [...absents].filter(k => membres.some(m => m.cle === k)).length}/{membres.length}
+            <ChevronMaison ouvert={voirPresents} className="ml-1" />
+          </button>)}
       </div>
 
-      {membres.length > 0 && (
+      {membres.length > 0 && voirPresents && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-3 mb-3 border-b border-slate-200 text-second text-slate-600">
           <span className="font-semibold">Présents <BulleAide titre="Présences de la séance">Les membres du Conseil des unités à l'écran. Décochez les absents : en arrêtant les décisions, Lucie ouvre la séance de chaque unité (date, communication, présidence, présences) et le procès-verbal comme les attestations peuvent sortir.</BulleAide></span>
           {membres.map(m => (
@@ -4666,7 +4684,8 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
               {/* LE GROUPE, SES GESTES — EN TÊTE, JAMAIS AU PIED. */}
               <div className="flex flex-wrap items-center gap-2 mb-2 min-h-[44px]">
                 <span className="leading-tight">{titreGroupe}</span>
-                {g.d0.section && <span className="text-xs font-bold text-white bg-iip-blue rounded px-1.5 py-px">{g.d0.section}</span>}
+                {/* 3.5.986 : la section est une appartenance — elle s'écrit, elle ne se colore pas. */}
+                {g.d0.section && <span className="text-second text-slate-500">{g.d0.section}</span>}
                 <span className="text-second text-slate-500">{iCur + 1} sur {groupes.length} · {lignes.length} {mode === 'etudiant' ? 'unité(s)' : 'étudiant(s)'}</span>
                 <span className="ml-auto" />
                 {mode === 'etudiant' && lignes.some(d => d.valide_le) && passeRole(['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat']) && (

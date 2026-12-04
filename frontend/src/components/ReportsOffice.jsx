@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { IconArrowForwardUp } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
-import { Fenetre, TuileEtat } from './ui.jsx';
+import { Fenetre, TuileEtat, BulleAide } from './ui.jsx';
 
 /**
  * LES REPORTS DE NOTES D'OFFICE — le rattrapage des PAE déjà composés.
@@ -53,7 +53,7 @@ export default function ReportsOffice({ annee, onClose }) {
 
   return (
     <Fenetre icone={IconArrowForwardUp} titre="Reports de notes" large="grande"
-      sous={`Cours dont tous les acquis ont été maîtrisés l'an passé — dispensés en ${annee}, notes reprises`}
+      sous={`Dispensés en ${annee}, notes reprises`}
       onFermer={onClose}
       pied={
         <>
@@ -92,8 +92,10 @@ export default function ReportsOffice({ annee, onClose }) {
               <TuileEtat etat="disponible" valeur={lignes.length} libelle="Cours à reporter" />
               <TuileEtat etat="neutre" valeur={rapport.etudiants} libelle="Étudiants concernés" />
             </div>
+            <BulleAide titre="Le report de notes">Cours dont tous les acquis ont été maîtrisés l'an passé : ils sont dispensés
+              cette année et leurs notes reprises.</BulleAide>
             {!!lignes.length && (
-              <div className="border border-slate-200 rounded-carte overflow-hidden">
+              <div className="overflow-hidden">{/* 3.5.986 : le tableau sans cadre (Charles, 4 décembre 2026 : « tableau dans carte »). */}
                 <table className="w-full text-second">
                   <thead className="tab-entete">
                     <tr className="text-left text-xs text-slate-500">
@@ -149,7 +151,7 @@ function DejaPoses({ poses, filtre, setFiltre, court }) {
           className="controle w-64 max-w-full border border-slate-300 rounded-champ bg-white text-sm" />
       </div>
       {!vus.length ? <p className="text-slate-400">{poses.length ? 'Aucun report ne correspond.' : 'Aucun report posé pour cette année.'}</p> : (
-        <div className="border border-slate-200 rounded-carte overflow-hidden">
+        <div className="overflow-hidden">{/* 3.5.986 : le tableau sans cadre (Charles, 4 décembre 2026 : « tableau dans carte »). */}
           <table className="w-full text-second">
             <thead className="tab-entete">
               <tr className="text-left text-xs text-slate-500">

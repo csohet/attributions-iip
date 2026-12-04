@@ -25,11 +25,11 @@ import DiagnosticAnnees from '../components/DiagnosticAnnees.jsx';
 import SchemaLiensAA from '../components/SchemaLiensAA.jsx';
 import CorrectionUE from '../components/CorrectionUE.jsx';
 import CentreImpressionCentral from '../components/CentreImpressionCentral.jsx';
-import { BoutonEditions, Fenetre, RailLateral, EnteteCarte } from '../components/ui.jsx';
+import { BoutonEditions, Fenetre, RailLateral, EnteteCarte, BulleAide, MenuPoints, useEditionsEcran, useImportsEcran } from '../components/ui.jsx';
 import RepriseLot from '../components/RepriseLot.jsx';
 import ImportTableauPlat from '../components/ImportTableauPlat.jsx';
 import ReglesDeliberation from '../components/ReglesDeliberation.jsx';
-import { informer } from '../lib/dialogue.jsx';
+import { informer, saisir } from '../lib/dialogue.jsx';
 
 /**
  * Délibération — la porte d'entrée.
@@ -221,6 +221,24 @@ export default function Deliberation() {
   }
   useEffect(() => { charger(); /* eslint-disable-next-line */ }, [annee]);
 
+  /* 3.5.986 — SORTIR → ÉDITIONS, ENTRER → IMPORTER (Charles, 4 décembre 2026 : « menu Notes : Excel (sortie) et classeur de
+     suivi (import) »). La grille Excel d'une unité se déclare à Éditions, le classeur de suivi à Importer ; l'unité se demande
+     au clic (celles de la section ouverte sont proposées). Hors axe, ils restent dans le menu Notes de chaque unité. */
+  const secOuverte = plan?.sections.find(s => s.section === section) || null;
+  const demanderUE = async quoi => {
+    const ues = (secOuverte?.ues || []).map(u => u.ue_num);
+    const v = await saisir({ titre: quoi, message: ues.length ? `Numéro de l'unité (${secOuverte.section} : ${ues.join(', ')})` : 'Numéro de l\'unité',
+      valeur: ues.length === 1 ? String(ues[0]) : '', obligatoire: true });
+    const n = Number(String(v || '').trim());
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const editionsAuRail = useEditionsEcran(peutToutEncoder ? [{ cle: 'delib-grille-excel', label: 'Grille Excel des notes d’une unité',
+    description: 'À envoyer aux professeurs ; rempli, il revient par « Toute l’unité » → Importer',
+    onClick: async () => { const n = await demanderUE('Grille Excel des notes'); if (n) exporterGrille(n); } }] : []);
+  const importsAuRail = useImportsEcran(peutToutEncoder ? [{ cle: 'delib-classeur-suivi', titre: 'Classeur de suivi d’une unité',
+    quoi: 'Reprend les notes d’une unité depuis un classeur de suivi.', attend: 'Classeur Excel (.xlsx)',
+    onClick: async () => { const n = await demanderUE('Classeur de suivi'); if (n) setImporter(n); } }] : []);
+
   if (corriger) {
     return (
       <div>
@@ -261,17 +279,20 @@ export default function Deliberation() {
           ]} />
       )}
       <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
+        <div className="flex items-center gap-2">
           <h2 className="titre-ecran mb-0">Délibération</h2>
-          <p className="text-sm text-slate-500">
-            Année {annee} · choisissez une section, puis l'unité à délibérer.
-          </p>
+          <span className="text-sm text-slate-500">{annee}</span>
+          {/* 3.5.986 — l'explication passe dans « ? » (Charles, 4 décembre 2026). */}
+          <BulleAide titre="La délibération">Choisissez une section, puis l'unité à délibérer. Un échec sans motivation rend la
+            décision attaquable : la motivation se pose dans la feuille, en cliquant sur le nom de l'étudiant.</BulleAide>
         </div>
         {/* LA BARRE DE SEPT BOUTONS EST PARTIE (Charles, 3 octobre 2026 : « ce
             menu n'était que pour moi, c'était temporaire »). Les imports vivent
             dans « Importer » (classeur de suivi, reprise par tableau plat),
             l'impression dans l'avion ; le reste se range dans le rail, sous
             la rubrique, réservé aux mêmes rôles. */}
+        {/* 3.5.986 : ce rail ne se dessine pas — il FOURNIT au tiroir « Délibération » de l'axe le geste de ses trois entrées
+            (Contrôles, Où sont les notes, Règles), qui n'y paraissent qu'une fois. */}
         <RailLateral icon={IconScale} titre="Délibération" sections={[{ items: [
           /* « Corriger une UE (années reprises) » : Configuration → Système → Reprises de l’ancien logiciel (3.5.952). */
           ...(peutToutEncoder ? [
@@ -295,53 +316,35 @@ export default function Deliberation() {
         <div className="py-10 text-center text-sm text-slate-500 border-2 border-dashed rounded-xl">
           Aucune inscription pour {annee} : il n'y a rien à délibérer.
         </div>
-      ) : !sec ? (
-        /* ── Les SECTIONS ─────────────────────────────────────────────── */
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {plan.sections.map(s => (
-            <button key={s.section} onClick={() => setSection(s.section)}
-              className="text-left border border-slate-200 rounded-xl px-4 py-3
-                         hover:border-iip-blue hover:bg-iip-blue/5 transition">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-base font-semibold text-iip-blue">{s.section}</span>
-                <IconChevronRight size={16} className="text-slate-300" />
-              </div>
-              <div className="text-second text-slate-500 mt-0.5">
-                {s.nb_ues} unité(s) · {s.inscrits} inscription(s)
-              </div>
-              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-second">
-                {s.a_delibierer > 0
-                  ? <span className="text-amber-800 font-semibold">{s.a_delibierer} à délibérer</span>
-                  : <span className="text-emerald-700 font-semibold">Tout est délibéré</span>}
-                {s.non_motives > 0 && (
-                  <span className="text-red-700 flex items-center gap-1">
-                    <IconAlertTriangle size={12} /> {s.non_motives} échec(s) sans motivation
-                  </span>
-                )}
-              </div>
-            </button>
-          ))}
-        </div>
       ) : (
-        /* ── Les UNITÉS de la section ─────────────────────────────────── */
+        /* 3.5.986 — LES SECTIONS EN SEGMENTS, PAS EN GRANDES TUILES (Charles, 4 décembre 2026). Le nombre d'unités à délibérer
+           et les échecs sans motivation se lisent sur le segment (couleur d'état) ; le détail au survol. */
         <>
-          <button onClick={() => setSection(null)}
-            className="flex items-center gap-1.5 text-sm text-iip-blue hover:underline">
-            <IconArrowLeft size={15} /> Toutes les sections
-          </button>
-
+          <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
+            <div className="segments flex-none">
+              {plan.sections.map(s => (
+                <button key={s.section} type="button" onClick={() => setSection(s.section)}
+                  title={`${s.nb_ues} unité(s) · ${s.inscrits} inscription(s)${s.a_delibierer ? ` · ${s.a_delibierer} à délibérer` : ' · tout est délibéré'}${s.non_motives ? ` · ${s.non_motives} échec(s) sans motivation` : ''}`}
+                  className={`px-3 py-1 text-second whitespace-nowrap ${section === s.section ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>
+                  {s.section}
+                  {s.non_motives > 0
+                    ? <span className="ml-1.5 font-semibold" style={{ color: section === s.section ? undefined : 'var(--c-refuse)' }}>{s.non_motives}!</span>
+                    : s.a_delibierer > 0 && <span className="ml-1.5 font-semibold" style={{ color: section === s.section ? undefined : 'var(--c-attente)' }}>{s.a_delibierer}</span>}
+                </button>))}
+            </div>
+            {estDirection(moi) && sec && (
+              <span className="ml-auto"><MenuPoints libelle="Plus" items={[
+                /* CLÔTURER SANS QUORUM. Réservé à la direction, et nommé pour ce que c'est : on force, on ne délibère pas. */
+                { label: forcage ? 'Annuler le forçage' : 'Forcer la clôture…',
+                  onClick: () => setForcage(f => f ? null : { ues: new Set(), s1: true, s2: false }) },
+              ]} /></span>)}
+          </div>
+          {!sec ? (
+            <div className="py-8 text-center text-sm text-slate-500">Choisissez une section.</div>
+          ) : (
+        <>
           <section className="carte overflow-hidden">
-            <EnteteCarte titre={sec.section} sous={`${sec.nb_ues} unité(s) · ${sec.inscrits} inscription(s)`}>
-              {/* CLÔTURER SANS QUORUM. Réservé à la direction, et nommé pour
-                  ce que c'est : on force, on ne délibère pas. */}
-              {estDirection(moi) && (
-                <button onClick={() => setForcage(f => f
-                  ? null : { ues: new Set(), s1: true, s2: false })}
-                  className="bouton bouton-compact">
-                  {forcage ? 'Annuler le forçage' : 'Forcer la clôture…'}
-                </button>
-              )}
-            </EnteteCarte>
+            <EnteteCarte titre={sec.section} sous={`${sec.nb_ues} unité(s) · ${sec.inscrits} inscription(s)`} />
 
             {forceFait && (
               <div className="px-3 py-2 text-second bg-emerald-50 border-b border-emerald-200
@@ -488,11 +491,11 @@ export default function Deliberation() {
                           { si: peutToutEncoder, libelle: "Encoder / corriger — toute l'unité", Icone: IconTable,
                             aide: 'Tous les cours dans une seule grille ; la direction y corrige aussi une séance close',
                             onClick: () => setEncoderUE(u.ue_num) },
-                          { si: peutToutEncoder, separateur: true, titre: 'Classeur des professeurs' },
-                          { si: peutToutEncoder, libelle: 'Exporter la grille Excel', Icone: IconFileSpreadsheet,
+                          { si: peutToutEncoder && !(editionsAuRail && importsAuRail), separateur: true, titre: 'Classeur des professeurs' },
+                          { si: peutToutEncoder && !editionsAuRail, libelle: 'Exporter la grille Excel', Icone: IconFileSpreadsheet,
                             aide: "À envoyer aux professeurs ; rempli, il revient par « Toute l'unité » → Importer",
                             onClick: () => exporterGrille(u.ue_num) },
-                          { si: peutToutEncoder, libelle: 'Importer un classeur de suivi', Icone: IconUpload,
+                          { si: peutToutEncoder && !importsAuRail, libelle: 'Importer un classeur de suivi', Icone: IconUpload,
                             aide: 'Reprendre des notes depuis un autre classeur',
                             onClick: () => setImporter(u.ue_num) },
                           { separateur: true, titre: 'Réglages' },
@@ -551,11 +554,8 @@ export default function Deliberation() {
             )}</GroupesParBloc>
             </div>
           </section>
-
-          <p className="text-second text-slate-500">
-            Un échec sans motivation rend la décision attaquable : la motivation
-            se pose dans la feuille, en cliquant sur le nom de l'étudiant.
-          </p>
+        </>
+          )}
         </>
       )}
 

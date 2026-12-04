@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, Encadre, PastilleEtat } from './ui.jsx';
+import { BulleAide, Fenetre, Tableau, TableauEntete, Th, Td, Tr, Encadre, PastilleEtat } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 
 /* LES SÉANCES DE VALORISATION EN LOT (3.5.219, Charles, 8 novembre 2026 : « impossible, il faut un patch pour le faire d'un
@@ -61,8 +61,9 @@ export default function SeancesValorisationLot({ annee, ues, onClose, onFait }) 
       {!erreur && !d && <div className="text-second text-slate-500 py-6">Chargement…</div>}
       {d && (
         <div className="space-y-4">
-          <p className="text-second text-slate-500">La date de la séance est reprise des décisions encodées quand elles portent une seule date ; sinon, tapez-la. La communication et la présidence valent pour toutes les unités cochées. Les présences ne changent pas : la composition de chaque unité est notée présente, les absents se décochent dans « PV et attestations ».</p>
           <div className="flex flex-wrap items-end gap-4">
+            {/* 3.5.986 — l'explication passe dans « ? » (Charles, 4 décembre 2026). */}
+            <span className="self-center"><BulleAide titre="Les séances en lot">La date de la séance est reprise des décisions encodées quand elles portent une seule date ; sinon, tapez-la. La communication et la présidence valent pour toutes les unités cochées. Les présences ne changent pas : la composition de chaque unité est notée présente, les absents se décochent dans « PV et attestations ».</BulleAide></span>
             <label className="text-sm"><span className="block text-slate-500">Communication des résultats</span>
               <input type="date" className="controle mt-1" value={comm} onChange={e => { setComm(e.target.value); setRetour(null); }} /></label>
             <label className="text-sm"><span className="block text-slate-500">Président de séance</span>

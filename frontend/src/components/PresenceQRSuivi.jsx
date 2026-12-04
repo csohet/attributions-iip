@@ -17,7 +17,7 @@
 import { useEffect, useState } from 'react';
 import { IconQrcode, IconSearch, IconDeviceMobileOff, IconDeviceMobilePlus, IconMailForward } from '@tabler/icons-react';
 import OutilsAFaces from './OutilsAFaces.jsx';
-import { PastilleEtat } from './ui.jsx';
+import { PastilleEtat, BulleAide } from './ui.jsx';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { saisir, informer, demander } from '../lib/dialogue.jsx';
 import { useDroits } from '../lib/droits.js';
@@ -199,7 +199,11 @@ function Absences() {
           <input value={filtre} onChange={e => setFiltre(e.target.value)} placeholder="Nom, matricule ou UE"
             className="controle controle-icone border border-slate-300 rounded-champ bg-white w-72" />
         </div>
-        {d && <span className="text-second text-slate-500">Seuils : <b>{d.seuil} %</b> d’absences sans justificatif, <b>{d.seuil_global} %</b> {d.base_globale === 'injustifiees' ? 'd’absences sans motif valable (condition d’assiduité, RGE art. 6)' : 'de toutes les absences'} — sur les heures tenues ({annee}), {agit ? 'réglables dans Réglages' : 'réglés par la direction'}.</span>}
+        {/* 3.5.986 — les seuils en bref, leur explication dans « ? » (Charles, 4 décembre 2026). */}
+        {d && <span className="text-second text-slate-500 whitespace-nowrap">Seuils : <b>{d.seuil} %</b> · <b>{d.seuil_global} %</b>{' '}
+          <BulleAide titre="Les seuils d’absence"><b>{d.seuil} %</b> d’absences sans justificatif ; <b>{d.seuil_global} %</b>{' '}
+            {d.base_globale === 'injustifiees' ? 'd’absences sans motif valable (condition d’assiduité, RGE art. 6)' : 'de toutes les absences'} — sur
+            les heures tenues ({annee}), {agit ? 'réglables dans Plus → Réglages' : 'réglés par la direction'}.</BulleAide></span>}
         {d && <span className="text-second text-slate-500 ml-auto">{liste.length} situation(s)</span>}
       </div>
       {erreur && <p className="text-sm" style={{ color: 'var(--c-refuse)' }}>{erreur}</p>}
@@ -331,8 +335,8 @@ export default function PresenceQRSuivi({ faceInitiale = null, onFermer }) {
   const agit = useDroits().passe('admin', 'editeur');
   return (
     <OutilsAFaces icone={IconQrcode} titre="Suivi des présences"
-      sous={agit ? 'Les présences par UE et la régularité, les absences au-delà du seuil, les téléphones liés au QR, le journal, les réglages'
-        : 'Les absences au-delà du seuil, les téléphones liés au QR et le journal — étudiants de vos sections'}
+      /* 3.5.986 — sous-titre court ; Journal, Téléphones et Réglages passent dans « Plus » (Charles, 4 décembre 2026). */
+      sous={agit ? 'Par UE, absences, justificatifs' : 'Étudiants de vos sections'}
       faceInitiale={faceInitiale || (agit ? 'ue' : 'absences')} onFermer={onFermer}
       faces={[
         // LE MODULE DES PRÉSENCES PAR UE (28 octobre 2026) : le tableau, les corrections, la régularité.
@@ -342,9 +346,9 @@ export default function PresenceQRSuivi({ faceInitiale = null, onFermer }) {
         { cle: 'certificats', label: 'Justificatifs d’absence', rendu: <CertificatsMedicaux /> },
         // LE REGISTRE DU CONGÉ-ÉDUCATION (audit du 28 octobre 2026) : la route existait, l'écran manquait.
         ...(agit ? [{ cle: 'cep', label: 'Congé-éducation', rendu: <RegistreCep /> }] : []),
-        { cle: 'telephones', label: 'Téléphones liés', rendu: <Telephones /> },
-        { cle: 'journal', label: 'Journal', rendu: <Journal /> },
-        ...(agit ? [{ cle: 'reglages', label: 'Réglages', rendu: <Reglages /> }] : []),
+        { cle: 'telephones', label: 'Téléphones liés', rendu: <Telephones />, plus: true },
+        { cle: 'journal', label: 'Journal', rendu: <Journal />, plus: true },
+        ...(agit ? [{ cle: 'reglages', label: 'Réglages', rendu: <Reglages />, plus: true }] : []),
       ]} />
   );
 }

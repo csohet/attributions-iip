@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { IconLock, IconAlertTriangle } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
-import { Fenetre, EnteteCarte, Encadre } from './ui.jsx';
+import { Fenetre, EnteteCarte, Encadre, BulleAide } from './ui.jsx';
+/* 3.5.986 — les explications passent dans « ? » (Charles, 4 décembre 2026 : « sous-titres explicatifs »). */
 
 /**
  * LES RÈGLES DE DÉLIBÉRATION DE L'ÉTABLISSEMENT.
@@ -174,7 +175,7 @@ export default function ReglesDeliberation({ onClose, onFini }) {
 
   return (
     <Fenetre titre="Règles de délibération de l'établissement" large="grande" onFermer={onClose}
-      sous="Ce que le décret impose ne se règle pas. Le reste appartient à la maison, et vaut pour toutes les unités."
+      sous="Ce que le décret impose ne se règle pas ; le reste vaut pour toutes les unités"
       pied={<>
         <span className="text-second" style={{ color: 'var(--c-reussi)' }}>
           {fait ? 'Règles enregistrées.' : ''}
@@ -195,13 +196,9 @@ export default function ReglesDeliberation({ onClose, onFini }) {
               {/* ── SUR QUOI ON DÉLIBÈRE ─────────────────────────────────── */}
               <div>
                 <div className="titre-carte">
-                  Sur quoi le Conseil délibère
-                </div>
-                <p className="text-second text-slate-500 mb-2">
-                  Faites glisser les niveaux dans la zone de délibération — ou cliquez-les.
+                  Sur quoi le Conseil délibère <BulleAide titre="Sur quoi le Conseil délibère">Faites glisser les niveaux dans la zone de délibération — ou cliquez-les.
                   Ce qui s'y trouve peut faire échouer une unité. La note de l'unité y est
-                  <b> toujours</b> : c'est elle que l'attestation sanctionne (RGE art. 77 §1).
-                </p>
+                  <b> toujours</b> : c'est elle que l'attestation sanctionne (RGE art. 77 §1).</BulleAide></div>
                 <ZoneBase valeur={r.base} onChange={v => set('base', v)} />
                 <div data-etat="disponible" className="bloc-etat mt-2 px-3 py-2 text-second">
                   <b>Ce que le Conseil verra en juin :</b> {APERCU[r.base]}
@@ -216,13 +213,9 @@ export default function ReglesDeliberation({ onClose, onFini }) {
                     le calcul — donc invisible et indiscutable. */}
                 <div className="mt-4 pt-4 border-t border-slate-200">
                   <div className="titre-carte">
-                    En seconde session
-                  </div>
-                  <p className="text-second text-slate-500 mb-2">
-                    Septembre peut se délibérer autrement que juin. Un niveau retiré
+                    En seconde session <BulleAide titre="En seconde session">Septembre peut se délibérer autrement que juin. Un niveau retiré
                     ici reste calculé et affiché, en tons plus clairs : le Conseil le
-                    voit sans qu'il pèse sur la décision.
-                  </p>
+                    voit sans qu'il pèse sur la décision.</BulleAide></div>
                   <ZoneBase valeur={r.base_s2 || 'aa'} onChange={v => set('base_s2', v)} />
                   <div data-etat="disponible" className="bloc-etat mt-2 px-3 py-2 text-second">
                     <b>Ce que le Conseil verra en septembre :</b> {APERCU[r.base_s2 || 'aa']}
@@ -234,22 +227,15 @@ export default function ReglesDeliberation({ onClose, onFini }) {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="carte px-3 py-2.5">
                   <div className="text-sm font-semibold text-slate-800">
-                    Seuil de maîtrise d'un acquis
-                  </div>
-                  <p className="text-xs text-slate-500 mb-1.5">
-                    Jamais sous {etat.seuil_ue}/20 : en dessous, un acquis non maîtrisé
-                    passerait pour acquis. Au-dessus, la maison peut être plus exigeante.
-                  </p>
+                    Seuil de maîtrise d'un acquis <BulleAide titre="Seuil de maîtrise d'un acquis">Jamais sous {etat.seuil_ue}/20 : en dessous, un acquis non maîtrisé
+                    passerait pour acquis. Au-dessus, la maison peut être plus exigeante.</BulleAide></div>
                   <input type="number" min={etat.seuil_ue} max="20" step="0.5"
                     value={r.seuil_aa}
                     onChange={e => set('seuil_aa', e.target.value)}
                     className="controle w-24" />
                 </div>
                 <div className="carte px-3 py-2.5">
-                  <div className="text-sm font-semibold text-slate-800">Arrondi des cotes</div>
-                  <p className="text-xs text-slate-500 mb-1.5">
-                    Une cote arrondie à l'entier peut faire franchir le seuil à 9,6.
-                  </p>
+                  <div className="text-sm font-semibold text-slate-800">Arrondi des cotes <BulleAide titre="Arrondi des cotes">Une cote arrondie à l'entier peut faire franchir le seuil à 9,6.</BulleAide></div>
                   <select value={r.arrondi} onChange={e => set('arrondi', e.target.value)}
                     className="controle">
                     <option value="centieme">au centième (9,64)</option>
@@ -304,7 +290,8 @@ export default function ReglesDeliberation({ onClose, onFini }) {
                 </div>
                 <div className="carte px-3 py-2.5">
                   <div className="text-sm font-semibold text-slate-800">
-                    Cours sans pondération
+                    Cours sans pondération <BulleAide titre="Cours sans pondération">Vaut jusqu'en 2025-2026. À partir de 2026-2027, les périodes du dossier
+                    pédagogique font foi (activités Z exclues), sauf poids saisi pour une unité.</BulleAide>
                   </div>
                   <select value={r.cours_sans_poids}
                     onChange={e => set('cours_sans_poids', e.target.value)}
@@ -312,10 +299,7 @@ export default function ReglesDeliberation({ onClose, onFini }) {
                     <option value="periodes">au prorata de leurs périodes</option>
                     <option value="egal">tous à poids égal dans l'unité</option>
                   </select>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Vaut jusqu'en 2025-2026. À partir de 2026-2027, les périodes du dossier
-                    pédagogique font foi (activités Z exclues), sauf poids saisi pour une unité.
-                  </p>
+
                 </div>
               </div>
 

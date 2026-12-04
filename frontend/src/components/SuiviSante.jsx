@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { IconStethoscope, IconUpload, IconFileText, IconTrash, IconDeviceFloppy } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { saisir } from '../lib/dialogue.jsx';
-import { EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr, Fenetre } from './ui.jsx';
+import { EnteteCarte, Encadre, Tableau, TableauEntete, Th, Td, Tr, Fenetre, BulleAide } from './ui.jsx';
 
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const aujourdHui = () => new Date().toISOString().slice(0, 10);
@@ -193,9 +193,14 @@ export function ImportPlanningCesi({ onFermer }) {
         ? <button type="button" className="bouton bouton-fort" disabled={envoi || !res.lignes} onClick={() => envoyer(true)}>Importer {res.lignes} rendez-vous</button>
         : <button type="button" className="bouton" onClick={onFermer}>Fermer</button>}>
       <div className="space-y-3">
-        <p className="text-sm text-slate-600 m-0">Déposez l’export « Planning des examens médicaux » du CESI (Excel). Seuls nos étudiants y sont repris : un examen passé devient une visite de leur fiche (onglet Santé), un examen à venir y reste un rendez-vous, une vaccination y est notée.</p>
-        <label className="bouton inline-flex items-center gap-1.5 cursor-pointer"><IconUpload size={15} /> {fichier ? fichier.name : 'Choisir le fichier'}
-          <input type="file" className="hidden" accept=".xlsx" onChange={e => { const f = e.target.files?.[0]; if (f) { setFichier(f); setRes(null); envoyer(false, f); } }} /></label>
+        {/* 3.5.986 — l'explication passe dans « ? » (Charles, 4 décembre 2026). */}
+        <div className="flex items-center gap-2">
+          <label className="bouton inline-flex items-center gap-1.5 cursor-pointer"><IconUpload size={15} /> {fichier ? fichier.name : 'Choisir le fichier'}
+            <input type="file" className="hidden" accept=".xlsx" onChange={e => { const f = e.target.files?.[0]; if (f) { setFichier(f); setRes(null); envoyer(false, f); } }} /></label>
+          <BulleAide titre="Le planning du CESI">Déposez l’export « Planning des examens médicaux » du CESI (Excel). Seuls nos étudiants y
+            sont repris : un examen passé devient une visite de leur fiche (onglet Santé), un examen à venir y reste un rendez-vous, une
+            vaccination y est notée.</BulleAide>
+        </div>
         {envoi && <p className="text-sm text-slate-500 m-0">Lucie lit le planning…</p>}
         {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
         {res && (

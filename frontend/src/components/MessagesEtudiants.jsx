@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconMessages, IconSend, IconCheck, IconChecks, IconX, IconArrowBackUp, IconPaperclip, IconMail, IconTrash } from '@tabler/icons-react';
 import { ICONES_MESSAGE, IMPORTANCES_MESSAGE } from '../lib/messages.js';
-import { Fenetre } from './ui.jsx';
+import { Fenetre, BulleAide } from './ui.jsx';
+import { FriseEtapes } from './graphiques.jsx';
 import { authHeaders } from '../lib/api.js';
 import { demander } from '../lib/dialogue.jsx';
 
@@ -43,6 +44,7 @@ function Ecrire({ onEnvoye, onErreur }) {
   const [courriel, setCourriel] = useState(false);
   const [pieces, setPieces] = useState([]);
   const [enCours, setEnCours] = useState(false);
+  const [etape, setEtape] = useState('qui');   // 3.5.986 : le petit train « À qui → Message → Envoyer »
   const joindre = async fichiers => {
     const l = [...pieces];
     for (const f of Array.from(fichiers || [])) {
@@ -72,10 +74,19 @@ function Ecrire({ onEnvoye, onErreur }) {
     setEnCours(true);
     try { await appel('POST', '/', { objet, corps, critere, importance, icone, accuse_demande: accuse, canal_email: courriel, pieces }); onEnvoye(); } catch (e) { onErreur(e); } finally { setEnCours(false); }
   };
+  /* 3.5.986 — LE PETIT TRAIN « À QUI → MESSAGE → ENVOYER » (Charles, 4 décembre 2026 : « une longue page À qui / Message /
+     Documents / Importance / Pictogramme »). Les mêmes champs, en trois étapes ; un seul « Étape suivante », en bas. */
+  const ETAPES_MSG = [
+    { cle: 'qui', libelle: 'À qui', etat: apercu?.nb ? 'fait' : etape === 'qui' ? 'courant' : 'avenir' },
+    { cle: 'message', libelle: 'Message', etat: objet.trim() && corps.trim() ? 'fait' : etape === 'message' ? 'courant' : 'avenir' },
+    { cle: 'envoyer', libelle: 'Envoyer', etat: etape === 'envoyer' ? 'courant' : 'avenir' },
+  ];
+  const suivante = { qui: 'message', message: 'envoyer' }[etape];
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="space-y-4">
+      <FriseEtapes compacte etapes={ETAPES_MSG} choisie={etape} onChoisir={setEtape} />
+      {etape === 'qui' && (
       <div className="space-y-3 min-w-0">
-        <div className="intertitre">À qui ?</div>
         {c.sections.length > 0 && <div className="flex flex-wrap gap-2">
           {c.sections.map(s => <label key={s} className="inline-flex items-center gap-1.5 text-sm"><input type="checkbox" checked={sections.includes(s)} onChange={() => bascule(sections, setSections, s)} />{s}</label>)}
         </div>}
@@ -99,20 +110,20 @@ function Ecrire({ onEnvoye, onErreur }) {
           {apercu.sans_espace > 0 && <> {apercu.sans_espace} n’ont pas d’espace (pas d’adresse de l’institut ni de code) : ils ne le recevront pas.</>}
           <div className="text-slate-500 mt-1 max-h-24 overflow-auto">{apercu.destinataires.filter(d => d.espace).map(d => d.nom).join(', ')}</div>
         </div>}
-      </div>
+      </div>)}
+      {etape === 'message' && (
       <div className="space-y-3 min-w-0">
-        <div className="intertitre">Le message</div>
         <input value={objet} onChange={e => setObjet(e.target.value)} placeholder="Objet" className="controle w-full" />
         <textarea value={corps} onChange={e => setCorps(e.target.value)} rows={9} placeholder="Votre message…" className="w-full border border-slate-300 rounded-champ px-3 py-2 text-sm" data-reponses="Message aux étudiants" />
         <div className="space-y-1.5">
-          <span className="intertitre block">Documents joints</span>
+          <span className="intertitre block">Documents joints <BulleAide titre="Documents joints">PDF, image, Word, Excel ou PowerPoint
+            — 5 au plus, 10 Mo chacun. Ils s’ouvrent dans l’espace et partent avec la copie par courriel.</BulleAide></span>
           <div className="flex flex-wrap items-center gap-1.5">
             {pieces.map((p, i) => <span key={i} className="inline-flex items-center gap-1 text-second border border-slate-200 rounded-full px-2 py-0.5"><IconPaperclip size={12} /> {p.nom}
               <button type="button" aria-label="Retirer" onClick={() => setPieces(x => x.filter((_, j) => j !== i))}><IconX size={12} /></button></span>)}
             {pieces.length < 5 && <label className="bouton cursor-pointer inline-flex items-center gap-1.5"><IconPaperclip size={15} /> Joindre un document
               <input type="file" multiple className="hidden" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.pptx" onChange={e => { joindre(e.target.files); e.target.value = ''; }} /></label>}
           </div>
-          <span className="text-second text-slate-500">PDF, image, Word, Excel ou PowerPoint — 5 au plus, 10 Mo chacun. Ils s’ouvrent dans l’espace et partent avec la copie par courriel.</span>
         </div>
         <div>
           <span className="intertitre block mb-1">Importance — la couleur du message</span>
@@ -133,6 +144,12 @@ function Ecrire({ onEnvoye, onErreur }) {
               </button>))}
           </div>
         </div>
+      </div>)}
+      {etape === 'envoyer' && (
+      <div className="space-y-3 min-w-0">
+        {apercu?.nb ? <div className="text-sm"><Picto icone={icone} importance={importance} taille={16} /> <b>{objet || '(sans objet)'}</b>
+          <span className="text-slate-500"> · {apercu.nb} étudiant{apercu.nb > 1 ? 's' : ''} ({apercu.resume})</span></div>
+          : <div className="bloc-etat px-3 py-2 text-second" data-etat="surveiller">Personne n’est encore choisi : étape « À qui ».</div>}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={accuse} onChange={e => setAccuse(e.target.checked)} />
           Demander un accusé de lecture (« J’en ai pris connaissance »)</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={courriel} onChange={e => setCourriel(e.target.checked)} />
@@ -146,10 +163,17 @@ function Ecrire({ onEnvoye, onErreur }) {
             : <><b>{apercu.nb} étudiant{apercu.nb > 1 ? 's' : ''}</b> recevr{apercu.nb > 1 ? 'ont' : 'a'} aussi un courriel d’avis « un nouveau message vous attend dans votre espace », avec le lien de l’espace — même sans copie.</>}
           {apercu.nb > 120 && <> Au-delà de 120 par heure, les courriels partent l’heure suivante.</>}
         </div>}
-        <p className="text-second text-slate-500">L’étudiant le lit dans son espace et peut y répondre : sa réponse vous revient ici, et sur votre tableau de bord.</p>
-        <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" disabled={!apercu?.nb || !objet.trim() || !corps.trim() || enCours} onClick={envoyer}>
-          <IconSend size={15} /> {enCours ? 'Envoi…' : 'Envoyer'}</button>
-      </div>
+        <div className="flex items-center gap-2">
+          <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" disabled={!apercu?.nb || !objet.trim() || !corps.trim() || enCours} onClick={envoyer}>
+            <IconSend size={15} /> {enCours ? 'Envoi…' : 'Envoyer'}</button>
+          <BulleAide titre="Après l’envoi">L’étudiant le lit dans son espace et peut y répondre : sa réponse vous revient ici, et sur
+            votre tableau de bord.</BulleAide>
+        </div>
+      </div>)}
+      {suivante && (
+        <div className="flex justify-end pt-2 border-t border-slate-100">
+          <button type="button" className="bouton" onClick={() => setEtape(suivante)}>Étape suivante</button>
+        </div>)}
     </div>
   );
 }
@@ -226,7 +250,7 @@ export default function MessagesEtudiants({ onFermer, titre = 'Messages aux étu
   useEffect(() => { charger(); }, [charger]);
   return (
     <Fenetre icone={IconMessages} titre={titre} large="grande" onFermer={onFermer}
-      sous="Ils les lisent dans leur espace étudiant, et y répondent ; un courriel les en avertit, sans le contenu.">
+      sous="Lus et répondus dans leur espace étudiant">
       <div className="space-y-4">
         <div className="flex gap-4 border-b border-slate-200">
           {[['envoyes', 'Envoyés'], ['ecrire', 'Écrire']].map(([k, t]) => (
