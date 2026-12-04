@@ -76,7 +76,8 @@ export default function PlanActionQualite() {
         <TuileEtat etat="disponible" valeur={n('en_cours')} libelle="En cours" />
         <TuileEtat etat="neutre" valeur={n('a_faire')} libelle="À faire" />
         <TuileEtat etat="reussi" valeur={n('fait')} libelle="Faites" />
-        <TuileEtat etat={retard ? 'surveiller' : 'reussi'} valeur={retard} libelle="En retard" precision="échéance passée, non faite" />
+        {/* 3.5.986 — un retard est à corriger, pas à surveiller (Charles, 4 décembre 2026 : « En retard en brique »). */}
+        <TuileEtat etat={retard ? 'corriger' : 'reussi'} valeur={retard} libelle="En retard" precision="échéance passée, non faite" />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

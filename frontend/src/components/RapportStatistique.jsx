@@ -9,7 +9,7 @@
  * serveur) : l'écran et le papier ne peuvent pas différer.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Chevron, EnteteCarte } from './ui.jsx';
+import { Chevron, EnteteCarte, BulleAide, useEditionsEcran } from './ui.jsx';
 import { IconSend, IconRefresh, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
@@ -378,29 +378,29 @@ export default function RapportStatistique({ annee: anneeImposee = null } = {}) 
   const parEtu = useMemo(() => sections.filter(S => S.inscrits && S.cout_complet)
     .map(S => ({ nom: S.section, valeur: S.cout_complet / S.inscrits })).sort((a, b) => b.valeur - a.valeur), [d]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026) : la pièce mise en page se produit depuis Éditions (« De cet écran »). */
+  const enEditions = useEditionsEcran([d && { cle: 'cout-formations', label: `Coûts des formations — ${annee}`, description: 'A4 paysage : imprimer, PDF ou envoyer', onClick: imprimer }]);
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-nowrap items-center gap-2">
         {!anneeImposee && <select value={annee} onChange={e => setAnnee(e.target.value)} className="controle" title="Année académique">
           {[...new Set([annee, ...annees])].map(a => <option key={a}>{a}</option>)}
         </select>}
         <button type="button" className="bouton controle inline-flex items-center gap-1.5" onClick={() => setTour(t => t + 1)} disabled={enCours}>
           <IconRefresh size={15} /> {enCours ? 'Calcul…' : 'Recalculer'}</button>
         <span className="flex-1" />
-        <button type="button" className="bouton-sortir controle inline-flex items-center gap-1.5" disabled={!d || impression} onClick={imprimer}
+        {d && <BulleAide titre="Coût de convention" droite>{`Montants au coût de convention : ce que coûte une période quand l'établissement doit l'acheter à la Fédération — pas les traitements réellement versés. Un membre du personnel absent peut être remplacé sans coût supplémentaire à partir de ${d.remplacement_jours} jours ouvrables d'absence (circ. 9760, III.2.8).`}</BulleAide>}
+        {!enEditions && <button type="button" className="bouton-sortir controle inline-flex items-center gap-1.5" disabled={!d || impression} onClick={imprimer}
           title="La pièce mise en page (A4 paysage) : imprimer, PDF ou envoyer">
-          <IconSend size={15} /> {impression ? 'Composition…' : 'Imprimer ou envoyer'}</button>
+          <IconSend size={15} /> {impression ? 'Composition…' : 'Imprimer ou envoyer'}</button>}
       </div>
       <div className="carte-plate">
         <InscritsPrevus replie annee={annee} onEnregistre={() => setTour(t => t + 1)} />
       </div>
       {erreur && <div className="bloc-etat px-3 py-2 text-sm" data-etat="corriger">{erreur}</div>}
       {!d ? <p className="text-sm text-slate-400">{enCours ? 'Calcul du rapport… (une vingtaine de secondes : toutes les attributions et les fonctions de l’année sont recomptées)' : ''}</p> : (<>
-        <div className="text-second text-slate-600">
-          Montants au <b>coût de convention</b> : ce que coûte une période quand l'établissement doit l'acheter à la Fédération —
-          pas les traitements réellement versés. Un membre du personnel absent peut être remplacé <b>sans coût supplémentaire</b> à
-          partir de {d.remplacement_jours} jours ouvrables d'absence (circ. 9760, III.2.8).
-        </div>
+        {/* 3.5.986 — la note du coût de convention est dans le « ? » de la barre. */}
 
         <div className="flex flex-wrap gap-2">
           <Tuile valeur={eur(T.cout_complet)} libelle="Coût complet" precision={`${sections.length} section(s)`} ton="fort" />

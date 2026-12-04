@@ -1,8 +1,8 @@
 import ChoixRecherche from '../components/ChoixRecherche.jsx';
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { IconPlus, IconTrash, IconUpload, IconCopy, IconAlertTriangle, IconCash, IconX } from '@tabler/icons-react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { IconPlus, IconTrash, IconAlertTriangle, IconCash, IconX } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
-import { Tableau, TableauEntete, Th, Fenetre } from '../components/ui.jsx';
+import { Tableau, TableauEntete, Th, Fenetre, MenuPoints, BulleAide, useEditionsEcran, useImportsEcran } from '../components/ui.jsx';
 import { demander } from '../lib/dialogue.jsx';
 import { useDroits } from '../lib/droits.js';
 import { Enveloppes, Investissements, Inventaire, Parametres, PRIORITES, MOIS } from '../components/BudgetSections.jsx';
@@ -285,72 +285,72 @@ export default function Budget() {
     return a;
   }, [anneeCivile]);
 
+  /* ENTRER → IMPORTER, SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026 : « on fait les choses à un seul endroit »). Le classeur
+     se dépose depuis Importer du rail, l'Excel des lignes se produit depuis Éditions ; « Reprendre N-1 » passe dans Plus. */
+  const refCanevas = useRef(null);
+  const enImports = useImportsEcran([{ cle: 'budget-canevas', titre: `Budget des sections — ${annee}`, quoi: 'Les prévisions de l’année (et le référentiel des comptes).', attend: 'Classeur Excel (.xlsx, .xlsm)', onClick: () => refCanevas.current?.click() }]);
+  const lignesExportables = vue === 'section' && (detaille || grille) && data?.lignes?.length > 0;
+  const exporterExcel = () => exporterLignes(data.lignes, categories, comptes, annee, section === TOUTES ? 'toutes' : section);
+  const enEditions = useEditionsEcran([lignesExportables && { cle: 'budget-lignes', label: `Lignes du budget ${annee} (Excel)`, description: section === TOUTES ? 'Toutes les sections' : section, onClick: exporterExcel }]);
+
   return (
     <div className="p-5 space-y-4 max-w-none">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h2 className="titre-ecran mb-0">Gestion budgétaire</h2>
-          <p className="text-sm text-slate-500">
-            Prévisions et dépenses, par année civile et par section.
-          </p>
-        </div>
-        <label className="bouton flex items-center gap-2 cursor-pointer">
-          <IconUpload size={14} /> Importer un fichier Excel ({annee})
-          <input type="file" accept=".xlsx,.xlsm" className="hidden"
-            onChange={e => { const f = e.target.files[0]; e.target.value = ''; if (f) importerCanevas(f); }} />
-        </label>
-      </div>
+      <input ref={refCanevas} type="file" accept=".xlsx,.xlsm" className="hidden"
+        onChange={e => { const f = e.target.files[0]; e.target.value = ''; if (f) importerCanevas(f); }} />
+      <h2 className="titre-ecran mb-0 flex items-center gap-2">Gestion budgétaire
+        <span className="text-sm font-normal"><BulleAide titre="Gestion budgétaire">Prévisions et dépenses, par année civile et par section. Chaque ligne de prévision affiche ce qui a été engagé et le solde restant.</BulleAide></span></h2>
 
       {message && (
-        <div className={`px-4 py-2.5 rounded-lg text-sm flex items-center justify-between ${
-          message.type === 'ok' ? 'bg-emerald-500 text-white border border-emerald-500'
-                                : 'bg-red-500 text-white border border-red-500'}`}>
+        <div className="bloc-etat px-4 py-2.5 text-sm flex items-center justify-between" data-etat={message.type === 'ok' ? 'neutre' : 'corriger'}>
           <span>{message.texte}</span>
           <button onClick={() => setMessage(null)} title="Fermer" aria-label="Fermer" className="ml-3 opacity-60"><IconX size={14} /></button>
         </div>
       )}
 
-      <div className="flex gap-2 flex-wrap items-center">
-        <select value={annee} onChange={e => setAnnee(Number(e.target.value))}
-          className="border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-semibold text-iip-blue">
+      {/* UNE BARRE, UNE LIGNE : année | onglets | Plus · + Ligne. */}
+      <div className="flex gap-2 flex-nowrap items-center min-w-0">
+        <select value={annee} onChange={e => setAnnee(Number(e.target.value))} className="controle flex-none" aria-label="Année civile">
           {annees.map(a => <option key={a} value={a}>{a}</option>)}
         </select>
-        <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
+        <div className="flex gap-1 border-b border-slate-200 overflow-x-auto min-w-0">
           {[['enveloppes', direction ? 'Enveloppes' : 'Mon enveloppe'], ['section', 'Lignes'], ['investissements', 'Investissements'],
             ['inventaire', 'Inventaire'], ['synthese', 'Exécution'], ...(direction ? [['parametres', 'Paramètres']] : [])].map(([v, l]) => (
             <button key={v} onClick={() => setVue(v)}
-              className={`onglet-page ${vue === v ? 'onglet-page-actif' : ''}`}>
+              className={`onglet-page whitespace-nowrap ${vue === v ? 'onglet-page-actif' : ''}`}>
               {l}
             </button>
           ))}
         </div>
-        {vue === 'section' && (
-          <>
-            <select value={section} onChange={e => setSection(e.target.value)}
-              className="border border-slate-300 rounded-lg px-2 py-1.5 text-sm">
-              <option value={TOUTES}>Toutes les sections</option>
-              {sections.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-            {section !== TOUTES && <button onClick={reprendre}
-              className="bouton flex items-center gap-1.5">
-              <IconCopy size={14} /> Reprendre {annee - 1}
-            </button>}
-            {/* TOUT LE DÉTAIL DE CHAQUE LIGNE (3.5.424, Charles : « la vue complète de chaque ligne du budget », toutes sections
-                comprises) : un grand tableau de toutes les colonnes, et son export Excel. */}
-            <div className="segments" role="radiogroup" aria-label="Présentation des lignes">
-              {[['resume', 'Résumé'], ['detail', 'Tout le détail'], ...(data?.peut_ecrire ? [['grille', 'Modifier dans la liste']] : [])].map(([v, l]) => {
-                const actif = v === 'grille' ? grille : !grille && (v === 'detail') === detaille;
-                return (
-                  <button key={l} type="button" role="radio" aria-checked={actif}
-                    onClick={() => { setGrille(v === 'grille'); if (v !== 'grille') setDetaille(v === 'detail'); }}
-                    className={`px-3 py-1.5 text-sm ${actif ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}`}>{l}</button>);
-              })}
-            </div>
-            {(detaille || grille) && data?.lignes?.length > 0 && (
-              <button type="button" className="bouton" onClick={() => exporterLignes(data.lignes, categories, comptes, annee, section === TOUTES ? 'toutes' : section)}>Excel</button>)}
-          </>
-        )}
+        <span className="flex-1" />
+        <MenuPoints libelle="Plus" items={[
+          vue === 'section' && section !== TOUTES && { label: `Reprendre les lignes de ${annee - 1}`, onClick: reprendre },
+          !enImports && { label: `Importer un fichier Excel (${annee})`, onClick: () => refCanevas.current?.click() },
+          !enEditions && lignesExportables && { label: 'Excel des lignes', onClick: exporterExcel },
+        ].filter(Boolean)} />
+        {vue === 'section' && data?.peut_ecrire && (
+          <button onClick={() => setForm({ prix_unitaire: 0, quantite: 1, taux_tva: 0.21, a_charge: 'IIP', priorite: 'souhaitable' })}
+            className="bouton bouton-fort flex items-center gap-1.5 whitespace-nowrap flex-none">
+            <IconPlus size={15} /> Ligne
+          </button>)}
       </div>
+      {vue === 'section' && (
+        <div className="flex gap-2 flex-nowrap items-center">
+          <select value={section} onChange={e => setSection(e.target.value)} className="controle" aria-label="Section">
+            <option value={TOUTES}>Toutes les sections</option>
+            {sections.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          {/* TOUT LE DÉTAIL DE CHAQUE LIGNE (3.5.424) : un grand tableau de toutes les colonnes ; son Excel se produit depuis Éditions. */}
+          <div className="segments" role="radiogroup" aria-label="Présentation des lignes">
+            {[['resume', 'Résumé'], ['detail', 'Tout le détail'], ...(data?.peut_ecrire ? [['grille', 'Modifier dans la liste']] : [])].map(([v, l]) => {
+              const actif = v === 'grille' ? grille : !grille && (v === 'detail') === detaille;
+              return (
+                <button key={l} type="button" role="radio" aria-checked={actif}
+                  onClick={() => { setGrille(v === 'grille'); if (v !== 'grille') setDetaille(v === 'detail'); }}
+                  className={`px-3 py-1.5 text-sm ${actif ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}`}>{l}</button>);
+            })}
+          </div>
+        </div>
+      )}
 
       {vue === 'enveloppes' ? (
         <Enveloppes annee={annee} onOuvrirSection={s => { setSection(s); setVue('section'); }} />
@@ -381,12 +381,7 @@ export default function Budget() {
             ))}
           </div>
 
-          {data.peut_ecrire && (
-            <button onClick={() => setForm({ prix_unitaire: 0, quantite: 1, taux_tva: 0.21, a_charge: 'IIP', priorite: 'souhaitable' })}
-              className="bouton bouton-fort flex items-center gap-1.5">
-              <IconPlus size={15} /> Ajouter une prévision
-            </button>
-          )}
+          {/* « + Ligne » est sur la barre (3.5.986). */}
 
           {form && (
             <LigneForm form={form} setForm={setForm} comptes={comptes} sections={sections} sectionCourante={section === TOUTES ? '' : section}

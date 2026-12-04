@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconLock, IconPlus, IconArrowLeft, IconFileTypePdf, IconCheck, IconTrash } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
-import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, TuileEtat, Encadre } from '../components/ui.jsx';
+import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, TuileEtat, Encadre, MenuPoints, BulleAide, useEditionsEcran } from '../components/ui.jsx';
+import { FriseEtapes } from '../components/graphiques.jsx';
 
 const API = '/api/evaluations';
 const ETAT_PASTILLE = { brouillon: 'neutre', ouverte: 'disponible', attente: 'surveiller', synthese: 'disponible', entretien: 'disponible', validee: 'reussi', archivee: 'indisponible' };
@@ -165,7 +166,7 @@ function Synthese({ ev }) {
         <TuileEtat etat="corriger" valeur={s.comptes.divergent} libelle="divergents" />
         <TuileEtat etat="surveiller" valeur={s.comptes.clarifier} libelle="à clarifier" />
       </div>
-      <p className="text-second text-slate-500">Aucune note globale ni moyenne : les deux lectures, côte à côte, pour structurer l’entretien.</p>
+      <div className="flex justify-end"><BulleAide titre="La synthèse" droite>Aucune note globale ni moyenne : les deux lectures, côte à côte, pour structurer l’entretien.</BulleAide></div>
       {prio.length > 0 && <section className="carte overflow-hidden"><EnteteCarte titre="À discuter en priorité" />
         <Tableau className="!border-0 !rounded-none">{entete}<tbody>{prio.map(l => <Ligne key={l.id} l={l} />)}</tbody></Tableau></section>}
       <section className="carte overflow-hidden"><EnteteCarte titre="Tous les critères" />
@@ -284,6 +285,14 @@ function Detail({ id, gestion, onRetour, onReauth }) {
   const charger = useCallback(() => appel(`/${id}`).then(x => { setEv(x); setFace(f => f || (['synthese', 'entretien', 'validee', 'archivee'].includes(x.etat) ? (x.etat === 'synthese' ? 'synthese' : 'cr') : 'grille')); })
     .catch(e => (e.reauth ? onReauth() : setMsg(e.message))), [id, onReauth]);
   useEffect(() => { charger(); }, [charger]);
+  const pdf = async () => {
+    const r = await fetch(`${API}/${id}/document`, { headers: authHeaders() });
+    if (!r.ok) { setMsg((await r.json().catch(() => ({}))).error || 'PDF indisponible.'); return; }
+    const url = URL.createObjectURL(await r.blob()); window.open(url, '_blank');
+  };
+  /* SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026) : le compte rendu PDF se produit depuis Éditions ; dans l'espace
+     enseignant (hors rail), le bouton reste. */
+  const enEditions = useEditionsEcran([ev && ['validee', 'archivee'].includes(ev.etat) && { cle: `evaluation-${id}`, label: `Compte rendu d’évaluation — ${ev.evalue?.nom || ''}`, description: ev.periode, onClick: pdf }]);
   if (!ev) return <div className="p-6 text-slate-400 text-sm">{msg || 'Chargement…'}</div>;
   const synth = ['synthese', 'entretien', 'validee', 'archivee'].includes(ev.etat);
   const partie = ev.role === 'evalue' ? 'auto' : ev.role === 'evaluateur' ? 'evaluateur' : null;
@@ -295,11 +304,6 @@ function Detail({ id, gestion, onRetour, onReauth }) {
     ...(gestion.gestionnaire ? [['journal', 'Journal']] : []),
   ];
   const ouvrirFace = f => { setFace(f); if (f === 'journal') appel(`/${id}/journal`).then(setJournal).catch(e => setMsg(e.message)); };
-  const pdf = async () => {
-    const r = await fetch(`${API}/${id}/document`, { headers: authHeaders() });
-    if (!r.ok) { setMsg((await r.json().catch(() => ({}))).error || 'PDF indisponible.'); return; }
-    const url = URL.createObjectURL(await r.blob()); window.open(url, '_blank');
-  };
   const reouvrir = async () => {
     const motif = await saisir({ titre: 'Rouvrir une grille soumise', obligatoire: true, message: 'Quelle grille rouvrir ? Écrivez « auto » ou « évaluateur », puis le motif après un tiret. Exemple : auto — erreur de saisie au critère 3.', confirmer: 'Rouvrir' });
     if (!motif) return;
@@ -314,11 +318,15 @@ function Detail({ id, gestion, onRetour, onReauth }) {
         <h1 className="titre-ecran">{ev.evalue.nom} — {ev.periode}</h1>
         <PastilleEtat etat={ETAT_PASTILLE[ev.etat]}>{ev.etat_libelle}</PastilleEtat>
         <span className="text-second text-slate-500">Votre rôle : {ROLE[ev.role]} · évaluateur {ev.evaluateur.nom}{ev.remise_le ? ` · remise le ${dateFr(ev.remise_le)}` : ''}</span>
-        {['validee', 'archivee'].includes(ev.etat) && <button type="button" className="bouton" onClick={pdf}><IconFileTypePdf size={15} /> Compte rendu PDF</button>}
-        {gestion.gestionnaire && ['attente', 'synthese'].includes(ev.etat) && <button type="button" className="bouton" onClick={reouvrir}>Rouvrir une grille…</button>}
-        {gestion.gestionnaire && ev.etat === 'validee' && <button type="button" className="bouton" onClick={async () => { try { await appel(`/${id}/archiver`, { method: 'POST' }); charger(); } catch (e) { setMsg(e.message); } }}>Archiver</button>}
+        {!enEditions && ['validee', 'archivee'].includes(ev.etat) && <button type="button" className="bouton" onClick={pdf}><IconFileTypePdf size={15} /> Compte rendu PDF</button>}
+        {/* 3.5.986 — Rouvrir et Archiver dans Plus ; l'action forte de l'étape reste dans sa face. */}
+        {gestion.gestionnaire && <span className="ml-auto"><MenuPoints libelle="Plus" items={[
+          ['attente', 'synthese'].includes(ev.etat) && { label: 'Rouvrir une grille…', onClick: reouvrir },
+          ev.etat === 'validee' && { label: 'Archiver', onClick: async () => { try { await appel(`/${id}/archiver`, { method: 'POST' }); charger(); } catch (e) { setMsg(e.message); } } },
+        ].filter(Boolean)} /></span>}
       </div>
-      <ol className="flex flex-wrap gap-1 text-second">{ETAPES.map(([k, l], i) => <li key={k} className={`px-2 py-0.5 rounded-champ border ${i === iEtat ? 'border-iip-blue font-semibold' : i < iEtat ? 'text-slate-400 border-transparent' : 'text-slate-500 border-transparent'}`}>{i < iEtat ? '✓ ' : ''}{l}</li>)}</ol>
+      {/* Le petit train des étapes (3.5.986). */}
+      <div className="max-w-3xl"><FriseEtapes compacte etapes={ETAPES.map(([k, l], i) => ({ cle: k, libelle: l, etat: i < iEtat ? 'fait' : i === iEtat ? 'courant' : 'avenir' }))} /></div>
       {ev.action && <Encadre etat="disponible" titre="À faire">{ev.action}</Encadre>}
       {ev.dates.purgee_le && <Encadre etat="neutre">Le contenu a été effacé le {dateFr(ev.dates.purgee_le)} (durée de conservation atteinte).</Encadre>}
       {msg && <Encadre etat="corriger">{msg}</Encadre>}

@@ -5,7 +5,7 @@ import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, Tooltip, Responsive
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { couleursGraphique } from '../lib/couleurs.js';
 import { ouvrirApercu } from '../lib/apercu.js';
-import { EnteteCarte, TuileEtat, Tableau, Th, Td } from './ui.jsx';
+import { EnteteCarte, TuileEtat, Tableau, Th, Td, useEditionsEcran } from './ui.jsx';
 import { Anneau } from './graphiques.jsx';
 import ChargeParBloc from './ChargeParBloc.jsx';
 import { Tuile } from './statsUi.jsx';
@@ -294,6 +294,9 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
     const j = await r.json(); if (!r.ok) { setErreur(j.error || 'La pièce ne s’est pas composée.'); return; }
     ouvrirApercu({ html: j.html, titre: j.titre, sousTitre: (annees || []).join(' · '), nomFichier: j.nom });
   };
+  /* SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026) : la pièce IIP et HELB se produit depuis Éditions, avec les réglages de
+     l'écran. Seule la page qui porte la barre (pas un bloc d'une autre page) la déclare. */
+  const enEditions = useEditionsEcran([!focus && Y.length > 0 && { cle: 'iip-helb', label: `IIP et HELB, année par année — ${section || ''}`, description: (annees || []).join(' · '), onClick: imprimer }]);
 
   const aN = Y[Y.length - 1], a0 = Y[0];
   const fCh = mes.charge === 'periodes' ? n0 : n2, uCh = mes.charge === 'periodes' ? 'périodes' : 'ETP';
@@ -365,8 +368,8 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
         </div>
         <button type="button" className="bouton ml-auto inline-flex items-center gap-1.5 whitespace-nowrap" disabled={enCours} onClick={() => setTour(t => t + 1)}
           title="Refaire le calcul avec les dernières données encodées"><IconRefresh size={15} />{enCours ? 'Calcul…' : 'Recalculer'}</button>
-        <button type="button" className="bouton bouton-sortir inline-flex items-center gap-1.5 whitespace-nowrap" onClick={imprimer} disabled={!Y.length}>
-          <IconSend size={15} />Imprimer</button>
+        {!enEditions && <button type="button" className="bouton bouton-sortir inline-flex items-center gap-1.5 whitespace-nowrap" onClick={imprimer} disabled={!Y.length}>
+          <IconSend size={15} />Imprimer</button>}
       </div>
       {/* Ce qui est compté, en clair sur une seconde ligne (3.5.510, Charles : « ce n'est pas clair » derrière Filtres). */}
       <div className="flex flex-wrap items-center gap-2 text-second text-slate-600 sans-impression">

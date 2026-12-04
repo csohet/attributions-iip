@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
-import { TuileEtat, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, ListeEtats, LigneEtat, PastilleEtat, Encadre, Fenetre } from './ui.jsx';
+import { TuileEtat, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, ListeEtats, LigneEtat, PastilleEtat, Encadre, Fenetre, BulleAide } from './ui.jsx';
 import { informer } from '../lib/dialogue.jsx';
 import { getUser } from '../lib/api.js';
 
@@ -86,7 +86,8 @@ export default function MonTemps({ api }) {
                 </Tr>);
             })}</tbody>
           </Tableau>
-          <p className="text-mention text-slate-500 m-0 px-4 py-2">L’horaire prévu fait foi : on n’encode que ce qui a changé. Lucie contrôle seule les règles (8 h par jour, 11 h de repos, pause au-delà de 6 h).</p>
+          {/* 3.5.986 — la règle dans le « ? » (Charles, 4 décembre 2026). */}
+          <div className="px-4 py-2 flex justify-end"><BulleAide titre="L’horaire prévu" droite>L’horaire prévu fait foi : on n’encode que ce qui a changé. Lucie contrôle seule les règles (8 h par jour, 11 h de repos, pause au-delà de 6 h).</BulleAide></div>
         </section>
 
         <section className="carte overflow-hidden">

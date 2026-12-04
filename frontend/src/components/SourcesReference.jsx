@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IconUpload, IconCheck, IconTrash, IconFileSpreadsheet, IconFileTypePdf } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { saisir } from '../lib/dialogue.jsx';
-import { EnteteCarte, Tableau, Th, Td, Tr, TrTotal } from './ui.jsx';
+import { EnteteCarte, Tableau, Th, Td, Tr, TrTotal, BulleAide, useImportsEcran } from './ui.jsx';
 
 /* LES SOURCES DES RÉFÉRENTIELS (3.5.450, Charles, 14 novembre 2026 : « j'essaie de te donner tout ce que je trouve comme données
    pour que nous puissions croiser les données et avoir des bases solides » ; tranché : « oui, et j'y dépose les fichiers »).
@@ -125,13 +125,17 @@ export default function SourcesReference() {
 
   const sources = d?.sources || [];
   const enVigueur = {}; for (const s of sources) if (!s.retire_le && !enVigueur[s.nature]) enVigueur[s.nature] = s;
+  /* ENTRER → IMPORTER (3.5.986, Charles, 4 décembre 2026 : « importer, c'est dans importation »). Le dépôt d'une source se lance
+     depuis Importer du rail ; l'écran garde la lecture (« Reconnu : … », garder ou non) et l'état des dépôts. */
+  const enImports = useImportsEcran([{ cle: 'sources-reference', titre: 'Une source de référence (HELB, ASBL)', quoi: 'Lucie le lit, garde les totaux, et ne conserve ni le fichier ni aucune donnée de personne.', attend: 'Excel ou PDF', onClick: () => champ.current?.click() }]);
   return (
     <div className="space-y-3">
+      <input ref={champ} type="file" accept=".xlsx,.xlsm,.pdf" className="hidden" onChange={e => choisir(e.target.files?.[0])} />
       <div className="flex flex-nowrap items-center gap-3 overflow-x-auto pb-1">
-        <input ref={champ} type="file" accept=".xlsx,.xlsm,.pdf" className="hidden" onChange={e => choisir(e.target.files?.[0])} />
-        <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5 whitespace-nowrap flex-none" disabled={enCours} onClick={() => champ.current?.click()}>
-          <IconUpload size={15} />{enCours ? 'Lecture…' : 'Déposer un fichier'}</button>
-        <span className="text-second text-slate-500 whitespace-nowrap">Excel ou PDF · Lucie le lit, garde les totaux, et ne conserve ni le fichier ni aucune donnée de personne.</span>
+        {!enImports && <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5 whitespace-nowrap flex-none" disabled={enCours} onClick={() => champ.current?.click()}>
+          <IconUpload size={15} />{enCours ? 'Lecture…' : 'Déposer un fichier'}</button>}
+        {enImports && <span className="text-second text-slate-500 whitespace-nowrap">{enCours ? 'Lecture du fichier…' : 'Déposer un fichier : rail → Importer'}</span>}
+        <BulleAide titre="Les sources">Excel ou PDF · Lucie le lit, garde les totaux, et ne conserve ni le fichier ni aucune donnée de personne.</BulleAide>
       </div>
       {erreur && <div className="bloc-etat px-3 py-2 text-second" data-etat="corriger">{erreur}</div>}
 
