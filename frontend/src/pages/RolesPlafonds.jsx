@@ -173,7 +173,35 @@ const direVerdict = v => {
   return m ? `défaut (${MOT_VERDICT[m[1]] || m[1]})` : (MOT_VERDICT[v] || v);
 };
 
-function Gestes({ plafonds, onMessage }) {
+/* LES ACCÈS RANGÉS COMME LUCIE (3.5.999, Charles, 4 décembre 2026 : « Accès ne correspond pas à Lucie ; tout devrait être rangé
+   dans Tableau de bord, Étudiants, Mes cours, Personnel… ; dans chaque catégorie, des gestes à poser » ; tranché : une page par
+   rubrique, plafonds et gestes réunis). Un module ou un groupe de gestes nouveau qui n'est rangé nulle part tombe dans « Autres ». */
+const RUBRIQUES = [
+  { cle: 'etudiants', label: 'Étudiants', modules: ['etudiants', 'amenagements', 'procedures'],
+    groupes: ['etudiants', 'valorisation', 'deliberation', 'diplomes', 'amenagements', 'procedures'] },
+  { cle: 'mescours', label: 'Mes cours', modules: [], groupes: ['due'] },
+  { cle: 'personnel', label: 'Personnel', modules: ['personnel', 'recrutement'], groupes: ['personnel'] },
+  { cle: 'organisation', label: 'Organisation', modules: ['attributions', 'organisation', 'planification'], groupes: ['attributions', 'planification', 'conventions'] },
+  { cle: 'gestion', label: 'Gestion', modules: ['pilotage', 'dotation', 'repartition', 'budget'], groupes: [] },
+  { cle: 'equipe', label: 'Équipe', modules: ['reunions'], groupes: [] },
+  { cle: 'documentation', label: 'Documentation', modules: [], groupes: ['documentation'] },
+  { cle: 'editions', label: 'Éditions', modules: ['listes'], groupes: ['envois'] },
+  { cle: 'configuration', label: 'Configuration', modules: ['configuration'], groupes: ['configuration'] },
+];
+function rubriquesDe(g) {
+  const vusM = new Set(RUBRIQUES.flatMap(r => r.modules)), vusG = new Set(RUBRIQUES.flatMap(r => r.groupes));
+  const groupe = cle => { const gr = g.groupes.find(x => x.cle === cle) || { cle, label: cle };
+    return { ...gr, lignes: g.gestes.filter(x => x.module === cle) }; };
+  const liste = [...RUBRIQUES, { cle: 'autres', label: 'Autres',
+    modules: MODULES_ACCES.map(m => m.key).filter(k => !vusM.has(k)),
+    groupes: [...new Set([...g.groupes.map(x => x.cle), ...g.gestes.map(x => x.module)])].filter(k => !vusG.has(k)) }];
+  return liste.map(r => ({ ...r,
+    modules: r.modules.map(k => MODULES_ACCES.find(m => m.key === k)).filter(Boolean),
+    groupes: r.groupes.map(groupe).filter(gr => gr.lignes.length) }))
+    .filter(r => r.modules.length || r.groupes.length);
+}
+
+function Gestes({ plafonds, onMessage, onBasculer, enCoursPlafond }) {
   const [g, setG] = useState(null);
   const [journal, setJournal] = useState(null);
   const [ouverts, setOuverts] = useState(() => new Set());
@@ -203,7 +231,7 @@ function Gestes({ plafonds, onMessage }) {
     if (n.has(cle)) n.delete(cle); else n.add(cle);
     return n;
   });
-  const tousOuverts = ouverts.size === g.groupes.length;
+  const tousOuverts = ouverts.size === rubriquesDe(g).length;
 
   /* UN CLIC OUVRE UN MENU QUI DIT LES CHOIX (Charles, 3 octobre 2026 : « je
      dois pouvoir tout paramétrer dans cette fenêtre »). Le clic faisait
@@ -248,15 +276,16 @@ function Gestes({ plafonds, onMessage }) {
   return (
     <>
     <div className="carte overflow-hidden">
-      <TitreCarte titre="Les gestes"
+      <TitreCarte titre="Qui peut quoi, rubrique par rubrique"
         droite={
           <button className="bouton controle text-second"
-            onClick={() => setOuverts(tousOuverts ? new Set() : new Set(g.groupes.map(x => x.cle)))}>
+            onClick={() => setOuverts(tousOuverts ? new Set() : new Set(rubriquesDe(g).map(x => x.cle)))}>
             {tousOuverts ? 'Tout replier' : 'Tout déplier'}
           </button>
         }>
-        Chaque case part du défaut écrit dans le code ; la direction peut l’ajuster, rôle par
-        rôle — un clic sur une case ouvre le choix : oui, non, par demande (coordination),
+        Les rubriques de Lucie, dans l’ordre de la barre du haut. Sous chacune : l’accès de chaque rôle (rien, lit,
+        validation, écrit — un clic fait tourner le niveau), puis les gestes de la rubrique. Chaque geste part du défaut
+        écrit dans le code ; un clic ouvre le choix : oui, non, par demande (coordination),
         ou retour au défaut. Les cases au cadenas restent à la direction : configuration, validation et
         décision ne se retirent pas. Les conditions (périmètre, case de fiche, personne de
         référence) restent contrôlées par la route. La grille des modules s’y ajoute en amont
@@ -277,35 +306,49 @@ function Gestes({ plafonds, onMessage }) {
             </tr>
           </thead>
           <tbody>
-            {g.groupes.map(gr => {
-              const lignes = g.gestes.filter(x => x.module === gr.cle);
-              if (!lignes.length) return null;
-              const ouvert = ouverts.has(gr.cle);
+            {rubriquesDe(g).map(ru => {
+              const ouvert = ouverts.has(ru.cle);
               const Chevron = props => <ChevronMaison ouvert={ouvert} {...props} />;
-              const regles = lignes.reduce((n, x) => n + g.roles.filter(r => x.verdicts[r]?.reglage != null).length, 0);
+              const nGestes = ru.groupes.reduce((n, gr) => n + gr.lignes.length, 0);
               return (
-                <Fragment key={gr.cle}>
-                  <tr className={`tab-repere ${HAUTEUR_LIGNE} cursor-pointer`} onClick={() => basculer(gr.cle)}>
-                    <td className="px-3 sticky left-0 z-10" style={{ background: 'var(--tab-repere)' }}>
+                <Fragment key={ru.cle}>
+                  <tr className={`tab-repere ${HAUTEUR_LIGNE} cursor-pointer`} onClick={() => basculer(ru.cle)}>
+                    <td className="px-3 sticky left-0 z-10" style={{ background: 'var(--tab-repere)' }} colSpan={1}>
                       <span className="inline-flex items-center gap-1.5 font-semibold">
                         <Chevron size={14} className="text-slate-400" />
-                        {gr.label}
+                        {ru.label}
                         <span className="text-xs font-normal text-slate-500">
-                          {lignes.length} geste(s){regles ? ` · ${regles} réglé(s)` : ''}
+                          {[ru.modules.length && `${ru.modules.length} accès`, nGestes && `${nGestes} geste(s)`].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                     </td>
-                    {g.roles.map(r => {
-                      const niveau = gr.plafond ? (plafonds?.[r]?.[gr.plafond] || 'rien') : null;
-                      return (
-                        <td key={r} className="px-1.5 text-center"
-                          title={gr.plafond ? `Plafond du module : ${(NIVEAUX_DROIT[niveau] || {}).aide}` : 'Hors grille des modules'}>
-                          {niveau && <Pastille def={NIVEAUX_DROIT[niveau]} />}
-                        </td>
-                      );
-                    })}
+                    {g.roles.map(r => <td key={r} />)}
                   </tr>
-                  {ouvert && lignes.map(x => (
+                  {ouvert && ru.modules.map(m => (
+                    <tr key={`m-${m.key}`} className={`${HAUTEUR_LIGNE} bg-white border-b border-slate-100`}>
+                      <td className="pl-9 pr-3 sticky left-0 bg-white z-10" title={m.desc}>
+                        <div className="truncate font-semibold">Accès : {m.label}</div>
+                      </td>
+                      {g.roles.map(r => {
+                        const niveau = plafonds?.[r]?.[m.key] || 'rien';
+                        const fige = DIRECTION.includes(r);
+                        const occupe = enCoursPlafond === `${r}|${m.key}`;
+                        return (
+                          <td key={r} className="px-1.5 text-center">
+                            {plafonds?.[r] ? <CaseDroit niveau={niveau} occupe={occupe} disabled={fige || occupe || !onBasculer}
+                              onClick={() => onBasculer?.(r, m.key)}
+                              title={fige ? "La direction conserve l'écriture partout" : `${m.label} — ${(NIVEAUX_DROIT[niveau] || {}).aide} — cliquer pour changer`} /> : null}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                  {ouvert && ru.groupes.map(gr => (
+                    <Fragment key={`g-${gr.cle}`}>
+                      {ru.groupes.length > 1 || ru.modules.length ? (
+                        <tr className="bg-white"><td className="pl-9 pr-3 pt-2 pb-0.5 sticky left-0 bg-white z-10 text-mention uppercase tracking-wide text-slate-500">{gr.label}</td>
+                          {g.roles.map(r => <td key={r} />)}</tr>) : null}
+                      {gr.lignes.map(x => (
                     <tr key={x.id} className={`${HAUTEUR_LIGNE} bg-white border-b border-slate-100`}>
                       <td className="pl-9 pr-3 sticky left-0 bg-white z-10" title={x.source}>
                         <div className="truncate">{x.label}</div>
@@ -336,6 +379,8 @@ function Gestes({ plafonds, onMessage }) {
                         );
                       })}
                     </tr>
+                      ))}
+                    </Fragment>
                   ))}
                 </Fragment>
               );
@@ -344,7 +389,7 @@ function Gestes({ plafonds, onMessage }) {
         </table>
       </div>
 
-      <Legende defs={VERDICTS}>
+      <Legende defs={{ ...NIVEAUX_DROIT, ...VERDICTS }}>
         <span className="inline-flex items-center gap-1">
           <span className="inline-block w-[5px] h-[5px] rounded-full" style={{ background: 'var(--c-texte)' }} />
           réglé ·
@@ -562,15 +607,14 @@ export default function RolesPlafonds({ partie = 'roles' }) {
       )}
 
       {partie === 'roles' && <div className="carte overflow-hidden">
-        <TitreCarte titre="Plafonds par rôle"
+        <TitreCarte titre="Les rôles"
           droite={!nouveau && (
             <button className="bouton controle text-second"
               onClick={() => setNouveau({ libelle: '', modele: '' })}>
               + Nouveau rôle
             </button>
           )}>
-          Ce que chaque rôle autorise au mieux, module par module ; les cases d’une fiche affinent
-          à l’intérieur. Cliquer une case fait tourner le niveau.
+          Chaque rôle a son accès rubrique par rubrique, réglé ci-dessous. La fiche d’une personne choisit son rôle et ses sections.
         </TitreCarte>
 
         {nouveau && (
@@ -605,70 +649,23 @@ export default function RolesPlafonds({ partie = 'roles' }) {
           </div>
         )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full table-fixed border-collapse text-sm">
-            <thead>
-              <tr className="tab-entete">
-                <th className={`${COL_PREMIERE} px-3 py-1.5 text-left align-bottom sticky left-0 z-10`}
-                  style={{ background: 'var(--tab-repere)' }}>Rôle</th>
-                <EnteteModules />
-                <th aria-hidden="true" />
-              </tr>
-            </thead>
-            <tbody>
-              {data.roles.map(role => {
-                const fige = DIRECTION.includes(role);
-                return (
-                  <tr key={role} className={`${HAUTEUR_LIGNE} bg-white border-b border-slate-100`}>
-                    <td className={`${COL_PREMIERE} px-3 sticky left-0 bg-white z-10 border-r border-slate-100`}>
-                      <div className="flex items-center gap-1.5 truncate" style={{ color: 'var(--c-texte)' }}>
-                        <span className="truncate">{nomRole(data, role)}</span>
-                        {fige && <IconLock size={12} className="text-slate-300 flex-none" />}
-                        {data.personnalises?.includes(role) && (
-                          <button onClick={() => supprimerRole(role)}
-                            title="Supprimer ce rôle (refusé si des comptes le portent)"
-                            className="text-slate-300 hover:text-red-600 flex-none">
-                            <IconTrash size={12} />
-                          </button>
-                        )}
-                      </div>
-                      <div className="text-mention text-slate-400 truncate">{role}</div>
-                    </td>
-                    {MODULES_ACCES.map(m => {
-                      const niveau = data.plafonds[role]?.[m.key] || 'rien';
-                      const n = NIVEAUX_DROIT[niveau] || NIVEAUX_DROIT.rien;
-                      return (
-                        <td key={m.key} className={`${COL_MODULE} px-1.5 text-center`}>
-                          <CaseDroit niveau={niveau} occupe={enCours === `${role}|${m.key}`}
-                            disabled={fige || enCours === `${role}|${m.key}`}
-                            onClick={() => basculer(role, m.key)}
-                            title={fige ? "La direction conserve l'écriture partout"
-                                        : `${m.label} — ${n.aide} — cliquer pour changer`} />
-                        </td>
-                      );
-                    })}
-                    <td aria-hidden="true" />
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="px-4 py-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+          {data.roles.map(role => (
+            <span key={role} className="inline-flex items-center gap-1.5" style={{ color: 'var(--c-texte)' }}>
+              {nomRole(data, role)}
+              {DIRECTION.includes(role) && <IconLock size={12} className="text-slate-300" title="La direction conserve l’écriture partout" />}
+              {data.personnalises?.includes(role) && (
+                <button onClick={() => supprimerRole(role)} title="Supprimer ce rôle (refusé si des comptes le portent)"
+                  aria-label={`Supprimer le rôle ${nomRole(data, role)}`} className="text-slate-300 hover:text-red-600"><IconTrash size={12} /></button>)}
+            </span>))}
         </div>
-
-        <Legende defs={NIVEAUX_DROIT}>
-          <span title={"Le plafond est un maximum, non une attribution : une personne n'obtient un droit que si la case "
-            + "correspondante est aussi cochée sur sa fiche. Abaisser un plafond retire le droit à tous ceux qui "
-            + "portent ce rôle, immédiatement. Le niveau « validation » suppose que l'écran sache transmettre une "
-            + "demande ; ailleurs, la saisie est refusée avec un message explicite."}>
-            <IconLock size={11} className="inline -mt-0.5" /> la direction reste en écriture partout : c’est elle
-            qui répare les erreurs de paramétrage.
-          </span>
-        </Legende>
       </div>}
+
+      {(partie === 'roles' || partie === 'gestes') && <Gestes plafonds={data.plafonds} onMessage={setMessage}
+        onBasculer={basculer} enCoursPlafond={enCours} />}
 
       {partie === 'roles' && <SuiviConfidentiel />}
 
-      {partie === 'gestes' && <Gestes plafonds={data.plafonds} onMessage={setMessage} />}
 
       {partie === 'constat' && <Constat />}
     </div>

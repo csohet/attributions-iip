@@ -78,6 +78,7 @@ export const GROUPES = [
   { cle: 'amenagements',  label: 'Aménagements raisonnables',  plafond: 'amenagements' },
   { cle: 'due',           label: "Descriptifs d'unité (DUE)",  plafond: 'due' },
   { cle: 'attributions',  label: 'Attributions',               plafond: 'attributions' },
+  { cle: 'planification', label: 'Horaires',                   plafond: 'planification' },
   { cle: 'personnel',     label: 'Personnel',                  plafond: 'personnel' },
   { cle: 'envois',        label: 'Impression & envois',        plafond: 'listes' },
   { cle: 'procedures',    label: 'Recours et discipline',      plafond: 'procedures' },

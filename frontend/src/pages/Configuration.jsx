@@ -1151,7 +1151,7 @@ export default function Configuration() {
       /* EN QUATRE FACES (3.5.112, Charles : « cette fenêtre est très longue, qu'elle soit coupée en sous-parties, on ne s'en
          sort pas ») : les plafonds des rôles, les gestes, les personnes, le constat des refus. */
       { key: 'roles', label: 'Rôles et personnes', icon: IconKey,
-        faces: [['roles', 'Plafonds par rôle'], ['gestes', 'Les gestes'], ['users', 'Les personnes'], ['constat', 'Ce que le contrôle a vu']] },
+        faces: [['roles', 'Par rubrique'], ['users', 'Les personnes'], ['constat', 'Ce que le contrôle a vu']] },
       /* « Fonctions » est retirée (3.1.32) : elles se règlent sur la fiche du
          membre, onglet Fonctions, et se lisent par le filtre « Fonction » de Personnel. */
       { key: 'securite', label: 'Sécurité', icon: IconShieldLock },
