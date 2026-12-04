@@ -866,13 +866,11 @@ function SchemaCapitalisation({ etudId, annee, onNoeud = null, programme = null,
   const ligneChanger = (
     <div className="flex items-center gap-2 flex-wrap text-second">
       {!changer ? (<>
-        <button type="button" className="bouton bouton-compact inline-flex items-center gap-1 !text-white !border-transparent"
-          style={{ background: 'var(--c-reussi, #3E7D5E)' }} onClick={() => setChanger('ajouter')}
-          title="Ajouter un cursus : l'étudiant suit aussi une autre section, sa section actuelle ne change pas">
-          <IconPlus size={15} stroke={2.4} /> Cursus</button>
-        <button type="button" className="bouton bouton-compact" onClick={() => setChanger('changer')}
-          title="Ajouter une section, ou remplacer l'actuelle (elle est archivée, rien n'est effacé)">
-          Changer de section…</button>
+        {/* 3.6.004 — UNE LIGNE (Charles : « ceci ne tient pas en une ligne ») : « + Cursus » et « Changer de section… » deviennent un menu. */}
+        <MenuPoints libelle="Section" items={[
+          { label: 'Ajouter un cursus (sa section actuelle ne change pas)', onClick: () => setChanger('ajouter') },
+          { label: 'Changer de section… (l’actuelle est archivée, rien n’est effacé)', onClick: () => setChanger('changer') },
+        ]} />
       </>) : (
         <>
           <span>{changer === 'ajouter' ? 'Ajouter le cursus' : `Nouvelle section${courante ? ` (aujourd'hui : ${courante})` : ''}`} :</span>
