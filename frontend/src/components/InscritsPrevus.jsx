@@ -4,7 +4,8 @@
  * servent qu'aux « Rapport statistique », et seulement là où
  * aucun inscrit n'est encodé : un inscrit réel l'emporte toujours.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { BulleAide, useImportsEcran } from './ui.jsx';
 import * as XLSX from 'xlsx';
 import { authHeaders, getAnnee } from '../lib/api.js';
 
@@ -15,6 +16,10 @@ export default function InscritsPrevus({ annee: anneeChoisie = null, onEnregistr
   const [d, setD] = useState(null);
   const [valeurs, setValeurs] = useState({});
   const [etat, setEtat] = useState(null);
+  /* 3.5.986 — Le dépôt des pré-inscriptions passe par la fenêtre Importer du rail (Charles, 4 décembre 2026 : « importer,
+     c'est dans importation ») ; le champ reste caché ici, un bouton le remplace hors rail. */
+  const refPreinscr = useRef(null);
+  const importAuRail = useImportsEcran([{ cle: 'preinscriptions', titre: 'Pré-inscriptions', quoi: 'Propose les inscrits prévus par section ; rien n’est enregistré d’office.', attend: 'Classeur Excel (.xlsx)', onClick: () => refPreinscr.current?.click() }]);
 
   useEffect(() => {
     fetch('/api/ref/sections', { headers: authHeaders() }).then(r => (r.ok ? r.json() : [])).then(l => setSections(l || [])).catch(() => {});
@@ -90,13 +95,13 @@ export default function InscritsPrevus({ annee: anneeChoisie = null, onEnregistr
   function contenu() { return (
     <div className="space-y-3 mt-2">
       <div>
-        <div className="text-base font-medium text-iip-blue">Inscrits prévus — {annee}</div>
-        <p className="text-second text-slate-500">Pour une section ou une unité qui n’a encore aucun inscrit encodé (Optique, par exemple).
-          Ces chiffres ne servent qu’à la pièce « Rapport statistique », marqués « prévu » ; un inscrit réel l’emporte toujours.</p>
+        <div className="text-base font-medium text-iip-blue flex items-center gap-2">Inscrits prévus — {annee}
+          <BulleAide titre="Inscrits prévus">Pour une section ou une unité qui n’a encore aucun inscrit encodé (Optique, par exemple).
+            Ces chiffres ne servent qu’à la pièce « Rapport statistique », marqués « prévu » ; un inscrit réel l’emporte toujours.</BulleAide></div>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-second text-slate-600">
-        <label className="bouton cursor-pointer">Déposer les pré-inscriptions (.xlsx)
-          <input type="file" accept=".xlsx,.xls" className="sr-only" onChange={e => e.target.files?.[0] && lirePreinscriptions(e.target.files[0])} /></label>
+        <input ref={refPreinscr} type="file" accept=".xlsx,.xls" hidden onChange={e => { if (e.target.files?.[0]) lirePreinscriptions(e.target.files[0]); e.target.value = ''; }} />
+        {!importAuRail && <button type="button" className="bouton" onClick={() => refPreinscr.current?.click()}>Déposer les pré-inscriptions (.xlsx)</button>}
         {pi && <span>{pi.fichier} — {Object.values(pi.parSection).reduce((a, b) => a + b, 0)} pré-inscription(s) complète(s)
           {pi.ignorees ? `, ${pi.ignorees} hors section (listes d'attente, réinscriptions…)` : ''} · proposées, jamais enregistrées d'office</span>}
       </div>

@@ -433,8 +433,7 @@ export default function MesCours({ espace = null }) {
                   className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>
               ))}
             </div>
-            {/* LES LISTES : VERSION TEMPORAIRE (Charles, 11 octobre 2026). */}
-            {!espace && <Encadre etat="surveiller" titre="Liste temporaire">Les listes d’étudiants ne sont pas encore validées par les coordinations : des groupes doivent encore être encodés et certains étudiants retirés. Ce sera fait dans les prochains jours.</Encadre>}
+            {/* 3.5.986 — L'encadré « Liste temporaire » du 11 octobre est retiré : il était périmé (Charles, 4 décembre 2026). */}
             {feuille && (
               <div className="flex flex-wrap items-center gap-2">
                 {/* LA SESSION, À CÔTÉ DES GROUPES : elle ne paraît que s'il y a le choix. */}
@@ -501,16 +500,14 @@ export default function MesCours({ espace = null }) {
               <CarnetCotes key={ouvert} coursCode={ouvert} annee={annee} groupe={groupeVu}
                 sessionFeuille={feuille.session || 1} onReprendre={reprendreDuCarnet} />
             )}
-            {face === 'presences' && feuille && (
-              <GrillePresence coursCode={ouvert} ueNum={feuille.ue_num} annee={annee} grilleUE={!!feuille.grille_ue} />
-            )}
             {/* LA FICHE DU COURS (3.5.129) : son UE, ses périodes, l'autonomie, l'évaluation, ses acquis et son programme. */}
             {face === 'fiche' && <FicheCours key={ouvert} coursCode={ouvert} annee={annee} sansEntete={!!espace} />}
             {/* LES MOTIVATIONS APRÈS LA DÉLIBÉRATION (3.5.313) : voir, et écrire celles qui manquent. */}
             {face === 'motivations' && <MotivationsCours key={ouvert} coursCode={ouvert} annee={annee} />}
             {face === 'visite' && <VisitesCopies key={ouvert} coursCode={ouvert} annee={annee} />}
             {face === 'supports' && <SupportsCours key={ouvert} coursCode={ouvert} annee={annee} />}
-            {face === 'presences' && <PresencesCours key={`${ouvert}|${seanceChoisie || ''}`} coursCode={ouvert} annee={annee} seanceInitiale={seanceChoisie} />}
+            {face === 'presences' && <PresencesCours key={`${ouvert}|${seanceChoisie || ''}`} coursCode={ouvert} annee={annee} seanceInitiale={seanceChoisie}
+              grille={feuille ? <GrillePresence compact coursCode={ouvert} ueNum={feuille.ue_num} annee={annee} grilleUE={!!feuille.grille_ue} /> : null} />}
             {/* LES INDICATEURS DU COURS (8 octobre 2026) : sur les étudiants affichés
                 (le groupe choisi), notes tapées comprises. */}
             {face === 'indicateurs' && feuille && (

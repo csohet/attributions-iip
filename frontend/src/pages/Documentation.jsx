@@ -10,7 +10,7 @@ import {
 import { LecteurParties, EditeurParties, manqueParties, pourPublier, nouvellesParties } from '../components/TexteParParties.jsx';
 import { useSearchParams } from 'react-router-dom';
 import { authHeaders, getUser } from '../lib/api.js';
-import { PageHeader, RailLateral, Fenetre, OutilFenetre, EnteteCarte } from '../components/ui.jsx';
+import { PageHeader, RailLateral, Fenetre, OutilFenetre, EnteteCarte, useImportsEcran } from '../components/ui.jsx';
 import Aide from './Aide.jsx';
 import EditeurTexte from '../components/EditeurTexte.jsx';
 import RegistreConventions, { LIRE_CONVENTIONS } from '../components/RegistreConventions.jsx';
@@ -158,6 +158,11 @@ export default function Documentation() {
     }), [docs, fNature]);
 
   const aLire = (docs || []).filter(d => d.a_confirmer).length;
+  /* 3.5.986 — Le document reçu d'un partenaire se dépose par la fenêtre Importer du rail (Charles, 4 décembre 2026 :
+     « dépôt → Importer »). L'exemplaire contresigné d'une convention reste sur sa ligne : c'est une pièce du dossier. */
+  const depotAuRail = useImportsEcran(vue === 'conventions' ? [
+    { cle: 'convention-partenaire', titre: 'Un document du partenaire', quoi: 'Range dans le registre une convention reçue, déjà composée par le partenaire.', attend: 'PDF', onClick: () => setActionConv('deposer') },
+  ] : []);
 
   return (
     <div className="relative">
@@ -176,8 +181,8 @@ export default function Documentation() {
           ...(vue === 'conventions' ? [{ label: 'Conventions', items: [
             { key: 'conv-nouvelle', label: 'Nouvelle convention', icon: IconPlus,
               couleur: 'var(--menu-accent)', onClick: () => setActionConv('nouvelle') },
-            { key: 'conv-deposer', label: 'Déposer un document du partenaire', icon: IconUpload,
-              onClick: () => setActionConv('deposer') },
+            ...(depotAuRail ? [] : [{ key: 'conv-deposer', label: 'Déposer un document du partenaire', icon: IconUpload,
+              onClick: () => setActionConv('deposer') }]),
             { key: 'conv-modeles', label: 'Modèles de convention', icon: IconTemplate,
               onClick: () => setActionConv('modeles') },
           ]}] : publie ? [{ label: 'Actions', items: [

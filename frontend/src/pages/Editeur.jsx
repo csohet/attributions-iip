@@ -134,6 +134,7 @@ const Indent = Extension.create({
   },
 });
 import { useState, useEffect, useRef } from 'react';
+import { useImportsEcran } from '../components/ui.jsx';
 import { api, getAnnee } from '../lib/api.js';
 import PreviewModal from '../components/PreviewModal.jsx';
 import mammoth from 'mammoth/mammoth.browser.js';
@@ -626,6 +627,9 @@ export default function Editeur() {
      rester, à la façon Word ») : sa hauteur va de son bord haut au bas de
      l'écran ; seule la feuille défile, le ruban reste en place. */
   const racine = useRef(null);
+  /* 3.5.986 — Importer un Word comme nouveau modèle : déclaré à la fenêtre Importer du rail (Charles, 4 décembre 2026). */
+  const refWord = useRef(null);
+  const wordAuRail = useImportsEcran([{ cle: 'modele-word', titre: 'Un modèle depuis Word', quoi: 'Charge le document dans l’éditeur comme nouveau modèle (à enregistrer).', attend: 'Document Word (.docx)', onClick: () => refWord.current?.click() }]);
   const [hauteur, setHauteur] = useState('calc(100vh - 220px)');
   useEffect(() => {
     const f = () => { const r = racine.current?.getBoundingClientRect(); if (r) setHauteur(`${Math.max(420, window.innerHeight - r.top - 12)}px`); };
@@ -871,12 +875,13 @@ export default function Editeur() {
           <input value={nom} onChange={e => setNom(e.target.value)} data-reponses="non"
             className="flex-1 min-w-[12rem] h-9 px-2 rounded-champ border border-transparent hover:border-slate-200 focus:border-slate-300 text-base font-semibold text-iip-texte outline-none"
             placeholder="Nom du modèle" />
-          <label title="Importer un document Word (.docx) comme nouveau modèle"
-            className="bouton controle inline-flex items-center gap-1.5 cursor-pointer">
+          {/* 3.5.986 — L'import d'un Word comme modèle passe par Importer (rail) ; hors rail, le bouton reste. */}
+          <input ref={refWord} type="file" accept=".docx" className="hidden"
+            onChange={e => { const f = e.target.files?.[0]; if (f) importerWord(f); e.target.value = ''; }} />
+          {!wordAuRail && <button type="button" title="Importer un document Word (.docx) comme nouveau modèle" onClick={() => refWord.current?.click()}
+            className="bouton controle inline-flex items-center gap-1.5">
             <IconFileImport size={15} /> Word
-            <input type="file" accept=".docx" className="hidden"
-              onChange={e => { const f = e.target.files?.[0]; if (f) importerWord(f); e.target.value = ''; }} />
-          </label>
+          </button>}
           <div className="relative">
             <button onClick={() => setShowMargins(v => !v)} className="bouton controle inline-flex items-center gap-1.5" title="Format et marges">
               <IconLayout size={15} /> Page <IconChevronDown size={12} className="opacity-60" />

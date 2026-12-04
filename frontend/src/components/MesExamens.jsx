@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IconFileText, IconPrinter, IconPlus, IconTrash, IconArrowUp } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
-import { Fenetre, OutilFenetre, ListeEtats, LigneEtat, Encadre, Tableau, TableauEntete, Th, Td, Tr, TrTotal, PastilleEtat } from './ui.jsx';
+import { Fenetre, OutilFenetre, ListeEtats, LigneEtat, Encadre, Tableau, TableauEntete, Th, Td, Tr, TrTotal, PastilleEtat, BulleAide } from './ui.jsx';
 
 /* MES EXAMENS — LA PAGE DE GARDE (3.5.234, Charles, 8 novembre 2026 : « depuis l'espace prof, l'enseignant doit pouvoir générer sa
    page de garde, avec les données de Lucie : son nom, prénom, année, UE, cours, AA qui seront évalués » ; « pas dans Mes cours mais
@@ -140,8 +140,9 @@ export default function MesExamens() {
   const date = x => (x?.d ? `${fr(x.d)}${x.h ? ` à ${String(x.h).slice(0, 5)}` : ''}${x.l ? `, ${x.l}` : ''}` : null);
   return (
     <div className="space-y-4">
-      <h1 className="titre-ecran">Mes examens</h1>
-      <p className="m-0 text-sm text-slate-600">Vos cours de {d.annee} et leurs épreuves. Pour chacun, la page de garde réglementaire, préremplie par Lucie : il ne vous reste qu’à composer la grille : une ligne par question, son acquis, ses points ; les sommes se font seules. Le questionnaire part ensuite au secrétariat (examens@institut-prigogine.be), un mois avant l’épreuve.</p>
+      {/* 3.5.986 — Le texte permanent passe derrière « ? » (Charles, 4 décembre 2026). */}
+      <h1 className="titre-ecran flex items-center gap-2">Mes examens
+        <BulleAide titre="Mes examens">Vos cours de {d.annee} et leurs épreuves. Pour chacun, la page de garde réglementaire, préremplie par Lucie : il ne vous reste qu’à composer la grille : une ligne par question, son acquis, ses points ; les sommes se font seules. Le questionnaire part ensuite au secrétariat (examens@institut-prigogine.be), un mois avant l’épreuve.</BulleAide></h1>
       {!d.cours.length ? <Encadre etat="neutre" titre="Aucun cours">Aucun cours attribué cette année.</Encadre>
         : <ListeEtats>{d.cours.map(c => (
             <LigneEtat key={c.cours_code} etat={c.s1 || c.s2 ? 'disponible' : 'neutre'} icone={IconFileText} titre={`${c.cours_code} — ${c.cours_nom || ''}`}

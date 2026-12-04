@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconListDetails, IconChevronDown, IconPrinter, IconFileSpreadsheet, IconMail, IconColumns, IconCamera } from '@tabler/icons-react';
-import { Fenetre, OutilFenetre } from './ui.jsx';
+import { Fenetre, OutilFenetre, BulleAide } from './ui.jsx';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
 import { Trombinoscope } from './PhotoEtudiant.jsx';
@@ -67,7 +67,8 @@ function Composer({ etudiants, cours, groupe, onImprimer, onFermer }) {
             <span className="inline-flex items-center gap-1.5"><input className="controle !h-8 w-40" value={autre} onChange={e => setAutre(e.target.value)} placeholder="Autre colonne…" data-reponses="non" />
               <button type="button" className="bouton !h-8" disabled={!autre.trim()} onClick={() => { setVides(v => [...new Set([...v, autre.trim()])]); setAutre(''); }}>Ajouter</button></span>
           </div></div>
-        <p className="m-0 text-second text-slate-500">L’en-tête porte le cours, l’UE et l’enseignant. L’aperçu, le PDF et l’Excel sont dans la barre bleue, en haut de la fenêtre.</p>
+        {/* 3.5.986 — Le rappel permanent passe derrière « ? ». */}
+        <div><BulleAide titre="La liste composée">L’en-tête porte le cours, l’UE et l’enseignant. L’aperçu, le PDF et l’Excel sont dans la barre bleue, en haut de la fenêtre.</BulleAide></div>
       </div>
     </Fenetre>);
 }

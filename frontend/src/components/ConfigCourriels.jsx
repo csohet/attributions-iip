@@ -2,7 +2,18 @@ import { useEffect, useState } from 'react';
 import { IconBell, IconMail, IconCheck, IconAlertTriangle, IconPlugConnected, IconSend, IconRefresh, IconLoader2, IconBrandTeams } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { chargerEtatEnvoi } from '../lib/envoiMail.js';
-import { EnteteCarte } from './ui.jsx';
+import { BulleAide } from './ui.jsx';
+
+/* 3.5.986 — LES COURRIELS EN SECTIONS SANS CADRE (Charles, 4 décembre 2026 : « courriels en sections ») : six cartes
+   empilées deviennent des sections séparées par un filet ; le texte permanent de chaque en-tête passe derrière « ? ». */
+function EnteteCarte({ icone: Ic = null, titre, sous = null, children = null }) {
+  return (
+    <div className="flex items-center justify-between gap-3 pb-2">
+      <h3 className="intertitre flex items-center gap-2 min-w-0">{Ic && <Ic size={17} className="flex-none" style={{ color: 'var(--c-accent, #0E7490)' }} />}{titre}
+        {sous && <BulleAide titre={typeof titre === 'string' ? titre : 'Aide'}>{sous}</BulleAide>}</h3>
+      {children && <div className="flex flex-wrap items-center justify-end gap-2">{children}</div>}
+    </div>);
+}
 
 /**
  * Configuration → Courriels.
@@ -21,18 +32,13 @@ export default function ConfigCourriels() {
   const [test, setTest] = useState(null);
   const [testTo, setTestTo] = useState('');
   const [occupe, setOccupe] = useState('');
-  const [journal, setJournal] = useState([]);
 
   const charger = async () => {
     setEtat(await chargerEtatEnvoi(true));
     const r = await fetch('/api/envois/smtp', { headers: authHeaders() });
     if (r.ok) setCfg(await r.json());
   };
-  const chargerJournal = async () => {
-    const r = await fetch('/api/envois/journal?limite=100', { headers: authHeaders() });
-    if (r.ok) setJournal(await r.json());
-  };
-  useEffect(() => { charger(); chargerJournal(); }, []);
+  useEffect(() => { charger(); }, []);
 
   async function basculer() {
     setOccupe('actif');
@@ -74,7 +80,7 @@ export default function ConfigCourriels() {
         body: JSON.stringify({ to: testTo }) });
       const j = await r.json();
       setTest(r.ok ? j : { ok: false, erreur: j.error });
-      chargerJournal();
+
     } finally { setOccupe(''); }
   }
 
@@ -87,7 +93,7 @@ export default function ConfigCourriels() {
     <div className="max-w-none space-y-6">
 
       {/* ── Interrupteur ── */}
-      <section className="carte overflow-hidden">
+      <section className="pt-4 border-t border-slate-200 first:border-t-0 first:pt-0">
         <EnteteCarte icone={IconMail} titre="Envoi de documents par courriel"
           sous="Attestations, fiches d'attributions, décisions… envoyées à l'intéressé en PDF joint, depuis les aperçus et le centre d'impression.">
           <button onClick={basculer} disabled={occupe === 'actif'}
@@ -96,7 +102,7 @@ export default function ConfigCourriels() {
             <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${etat.actif ? 'translate-x-5' : 'translate-x-0.5'}`} />
           </button>
         </EnteteCarte>
-        <div className="px-4 py-3 text-sm">
+        <div className="py-2 text-sm">
           {etat.actif
             ? <span className="text-emerald-700 flex items-center gap-1.5"><IconCheck size={14} /> Fonction active — les boutons « Envoyer » sont visibles.</span>
             : <span className="text-slate-500">Fonction désactivée — aucun bouton « Envoyer » n'apparaît et le serveur refuse tout envoi.</span>}
@@ -117,9 +123,9 @@ export default function ConfigCourriels() {
       <InvitationsTeams />
 
       {/* ── Expédition ── */}
-      <section className="carte overflow-hidden">
+      <section className="pt-4 border-t border-slate-200 first:border-t-0 first:pt-0">
         <EnteteCarte titre="Expéditeur" sous="Par où les courriels partent." />
-        <div className="p-4 flex flex-wrap gap-2">
+        <div className="py-2 flex flex-wrap gap-2">
           {[['graph', 'Microsoft 365 (API Graph)', 'Recommandé : application Entra, sans mot de passe de boîte.'],
             ['smtp', 'Serveur SMTP', 'Tout autre serveur. Pour Microsoft 365, bloqué par les security defaults.']].map(([v, l, d]) => (
             <button key={v} onClick={() => maj({ mode: v })}
@@ -131,7 +137,7 @@ export default function ConfigCourriels() {
         </div>
 
         {cfg.mode === 'graph' ? (
-          <div className="px-4 pb-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="pb-4 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2 text-second text-slate-600 leading-relaxed">
               <b>Dans le centre d'administration Entra</b> (entra.microsoft.com → Applications → Inscriptions d'applications) :
               <ol className="list-decimal ml-5 mt-1 space-y-0.5">
@@ -163,7 +169,7 @@ export default function ConfigCourriels() {
             </label>
           </div>
         ) : (
-        <div className="px-4 pb-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="pb-4 grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="block md:col-span-2">
             <span className="text-second font-semibold text-slate-600">Serveur</span>
             <input value={cfg.host} onChange={e => maj({ host: e.target.value })} className={champ} placeholder="smtp.exemple.be" />
@@ -201,7 +207,7 @@ export default function ConfigCourriels() {
           </label>
         </div>
         )}
-        <div className="px-4 py-3 border-t border-gray-100 bg-slate-50 flex flex-wrap items-center gap-2">
+        <div className="py-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
           <button onClick={enregistrer} disabled={!!occupe}
             className="bouton bouton-fort flex items-center gap-1.5">
             {occupe === 'save' ? <IconLoader2 size={14} className="animate-spin" /> : <IconCheck size={14} />} Enregistrer
@@ -215,7 +221,7 @@ export default function ConfigCourriels() {
             ? <span className="text-second text-emerald-700 flex items-center gap-1"><IconCheck size={13} /> {verif.remarque || 'Connexion et authentification réussies.'}</span>
             : <span className="text-second text-red-700 flex items-center gap-1"><IconAlertTriangle size={13} /> {verif.erreur}</span>)}
         </div>
-        <div className="px-4 py-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
+        <div className="py-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
           <input value={testTo} onChange={e => setTestTo(e.target.value)} placeholder="adresse pour le courriel d'essai"
             className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm w-72" />
           <button onClick={essai} disabled={!!occupe || !testTo || !etat.smtp}
@@ -231,11 +237,11 @@ export default function ConfigCourriels() {
       </section>
 
       {/* ── Garde-fou de test ── */}
-      <section className="carte overflow-hidden">
+      <section className="pt-4 border-t border-slate-200 first:border-t-0 first:pt-0">
         <EnteteCarte icone={IconAlertTriangle} titre="Redirection de test"
           sous={<>Si une adresse est renseignée, <b>tous</b> les courriels partent vers elle, quel que soit le destinataire — l'objet indique le vrai destinataire.
             Ce réglage vit dans la base de ce serveur : posé sur dev, il n'existe pas en prod. À vider pour envoyer réellement.</>} />
-        <div className="p-4 flex flex-wrap items-center gap-2">
+        <div className="py-2 flex flex-wrap items-center gap-2">
           <input value={cfg.redirection || ''} onChange={e => maj({ redirection: e.target.value })}
             placeholder="vide = envoi réel aux destinataires"
             className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm w-96" />
@@ -246,43 +252,11 @@ export default function ConfigCourriels() {
         </div>
       </section>
 
-      {/* ── Journal ── */}
-      <section className="carte overflow-hidden">
-        <EnteteCarte titre="Journal des envois" sous="Les 100 derniers. Qui a reçu quoi, quand, et si c'est parti.">
-          <button onClick={chargerJournal} className="text-slate-400 hover:text-iip-blue p-1.5 rounded-lg" title="Rafraîchir"><IconRefresh size={16} /></button>
-        </EnteteCarte>
-        {!journal.length ? (
-          <div className="px-4 py-6 text-center text-sm text-slate-400">Aucun envoi consigné.</div>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="tab-entete">
-              <tr>
-                <th className="text-left px-3 py-1.5">Date</th>
-                <th className="text-left px-3 py-1.5">Destinataire</th>
-                <th className="text-left px-3 py-1.5">Objet</th>
-                <th className="text-left px-3 py-1.5">Pièce</th>
-                <th className="text-left px-3 py-1.5">Par</th>
-                <th className="text-left px-3 py-1.5">Statut</th>
-              </tr>
-            </thead>
-            <tbody>
-              {journal.map(l => (
-                <tr key={l.id} className="border-t border-slate-100">
-                  <td className="px-3 py-1.5 text-slate-500 whitespace-nowrap">{l.envoye_le}</td>
-                  <td className="px-3 py-1.5"><div className="font-medium">{l.destinataire_nom}</div><div className="text-xs text-slate-400">{l.email}</div></td>
-                  <td className="px-3 py-1.5">{l.sujet}</td>
-                  <td className="px-3 py-1.5 text-slate-500">{l.nom_fichier || '—'}</td>
-                  <td className="px-3 py-1.5 text-slate-500">{l.envoye_par}</td>
-                  <td className="px-3 py-1.5">
-                    {l.statut === 'envoye' && <span className="text-emerald-700">envoyé{l.erreur?.startsWith('redirigé') ? <span className="text-amber-700"> · {l.erreur}</span> : ''}</span>}
-                    {l.statut === 'simule' && <span className="text-amber-700">simulé</span>}
-                    {l.statut === 'echec' && <span className="text-red-700" title={l.erreur}>échec{l.erreur ? ` — ${l.erreur}` : ''}</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+      {/* ── Journal ──
+          3.5.986 — Le journal des envois est un doublon du Registre des envois : sa seule place est le registre (Charles,
+          4 décembre 2026 : « une chose, une place »). Ici, un lien y mène. */}
+      <section className="pt-4 border-t border-slate-200">
+        <p className="text-sm text-slate-600">Ce qui est parti, à qui et quand, se lit dans <a className="underline" href="/configuration?onglet=registre-envois">Système → Registre des envois</a>.</p>
       </section>
     </div>
   );
@@ -309,7 +283,7 @@ function RecapQuotidien() {
   };
   const m = r.mien;
   return (
-    <section className="carte overflow-hidden">
+    <section className="pt-4 border-t border-slate-200 first:border-t-0 first:pt-0">
       <EnteteCarte icone={IconMail} titre="Récapitulatif quotidien"
         sous="Chaque matin, après 7 h, un courriel à chaque personne — seulement si une chose nouvelle l’attend : une tâche, un texte à confirmer, un message, une idée.">
         <button onClick={basculer}
@@ -318,7 +292,7 @@ function RecapQuotidien() {
           <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${r.actif ? 'translate-x-5' : 'translate-x-0.5'}`} />
         </button>
       </EnteteCarte>
-      <div className="px-4 py-3 text-sm space-y-2">
+      <div className="py-2 text-sm space-y-2">
         {m && <p className="text-slate-600">Le vôtre, aujourd’hui : {m.taches} tâche(s), {m.textes} texte(s) à confirmer, {m.messages} message(s) non lu(s), {m.idees} idée(s).</p>}
         {r.dernier && <p className="text-xs text-slate-500">Dernier envoi : {String(r.dernier.jour).split('-').reverse().join('/')} — {r.dernier.statut}.</p>}
         <button className="bouton" onClick={essai}>M’envoyer le mien maintenant</button>
@@ -359,19 +333,19 @@ function Rappels() {
     charger();
   };
   return (
-    <section className="carte overflow-hidden">
+    <section className="pt-4 border-t border-slate-200 first:border-t-0 first:pt-0">
       <EnteteCarte icone={IconBell} titre="Rappels"
-        sous={<>Réglés par la direction ; personne ne s’en désabonne. Un rappel ordinaire entre dans le récapitulatif du matin, un rappel urgent part aussitôt.
-          {!r.automatique && ' Sur cette version de test, rien ne part tout seul : seul l’essai envoie.'}</>}>
+        sous="Réglés par la direction ; personne ne s’en désabonne. Un rappel ordinaire entre dans le récapitulatif du matin, un rappel urgent part aussitôt.">
         <Interrupteur actif={r.reglages.actif} titre={r.reglages.actif ? 'Couper tous les rappels' : 'Rallumer les rappels'}
           onClick={() => regler({ actif: !r.reglages.actif })} />
       </EnteteCarte>
-      <div className="px-4 py-3 text-sm space-y-3">
+      <div className="py-2 text-sm space-y-3">
+        {!r.automatique && <p className="text-second text-slate-600">Sur cette version de test, rien ne part tout seul : seul l’essai envoie.</p>}
         {!r.recap_actif && (
           <p className="bloc-etat px-3 py-2 text-second" data-etat="surveiller">Le récapitulatif du matin est coupé : les rappels ordinaires ne partiront pas. Seuls les urgents partent.</p>)}
-        <ul className="divide-y divide-slate-100 border-y border-slate-100 -mx-4">
+        <ul className="divide-y divide-slate-100 border-y border-slate-100">
           {r.catalogue.map(c => (
-            <li key={c.cle} className="flex items-start gap-3 px-4 py-2.5">
+            <li key={c.cle} className="flex items-start gap-3 py-2.5">
               <div className="flex-1 min-w-0">
                 <div className="font-semibold text-iip-texte">{c.titre}</div>
                 <div className="text-second text-slate-600">Pour : {c.pour}</div>
@@ -457,10 +431,10 @@ function InvitationsTeams() {
     } finally { setOccupe(false); }
   };
   return (
-    <section className="carte overflow-hidden">
+    <section className="pt-4 border-t border-slate-200 first:border-t-0 first:pt-0">
       <EnteteCarte icone={IconBrandTeams} titre="Invitations Teams"
         sous="Une vraie réunion Microsoft Teams pour une délibération ou un examen daté, envoyée aux professeurs attribués. On invite depuis l’agenda de l’école (une semaine → Épreuves et délibérations)." />
-      <div className="px-4 py-3 text-sm space-y-3">
+      <div className="py-2 text-sm space-y-3">
         {!r.fonction && <p className="bloc-etat px-3 py-2 text-second" data-etat="surveiller">La fonction est éteinte pour votre compte : Configuration → Accès → Mise en service → « Les invitations Teams ».</p>}
         {!r.pret && r.raison && <p className="text-second text-slate-600">{r.raison}</p>}
         <div className="flex flex-wrap items-end gap-3">

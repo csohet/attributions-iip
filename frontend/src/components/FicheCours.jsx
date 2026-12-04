@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
 import { rubriquesDuDossier, decouperProgramme } from '../lib/texteDossier.js';
 import EditeurRubrique from './EditeurRubrique.jsx';
-import { TuileEtat, Encadre, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr } from './ui.jsx';
+import { TuileEtat, Encadre, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, ChiffreEtat, RangeeChiffres } from './ui.jsx';
 
 const nb = v => (v == null || v === '' ? '—' : String(Math.round(Number(v) * 10) / 10).replace('.', ','));
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
@@ -43,14 +43,15 @@ export default function FicheCours({ coursCode, annee, sansEntete = false }) {
         <div className="text-second text-slate-500">UE {f.ue.ue_num} — {f.ue.ue_nom}{f.ue.section ? ` · ${f.ue.section}` : ''}{f.ue.ects ? ` · ${nb(f.ue.ects)} ECTS` : ''}</div>
         <div className="titre-carte">{c.cours_code} · {c.cours_nom}{c.ct_pp ? <span className="ml-2 text-second text-slate-400">{c.ct_pp}</span> : null}</div>
       </div>}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        <TuileEtat etat="neutre" valeur={nb(c.cours_per)} libelle="périodes de cours" />
-        <TuileEtat etat="neutre" valeur={nb(c.cours_autonomie)} libelle="périodes d’autonomie"
-          precision={f.autonomie_placee != null ? `${nb(f.autonomie_placee)} placée(s) dans la grille de l’année` : `UE : ${nb(c.ue_autonomie)} au total`} />
-        <TuileEtat etat="neutre" valeur={nb(evaluation)} libelle="heures d’évaluation"
-          precision={`examens ${nb(c.cours_ev1)} · remédiation ${nb(c.cours_vc1)}`} />
-        <TuileEtat etat="neutre" valeur={nb(c.heures)} libelle="heures (grille étudiant)" />
-      </div>
+      {/* 3.5.986 — Quatre chiffres de référence, sans état : une rangée de chiffres, pas quatre tuiles (Charles, 4 décembre 2026). */}
+      <RangeeChiffres>
+        <ChiffreEtat forme="trait" etat="fort" valeur={nb(c.cours_per)} libelle="périodes de cours" />
+        <ChiffreEtat forme="trait" etat="neutre" valeur={nb(c.cours_autonomie)} libelle="périodes d’autonomie"
+          title={f.autonomie_placee != null ? `${nb(f.autonomie_placee)} placée(s) dans la grille de l’année` : `UE : ${nb(c.ue_autonomie)} au total`} />
+        <ChiffreEtat forme="trait" etat="neutre" valeur={nb(evaluation)} libelle="heures d’évaluation"
+          title={`examens ${nb(c.cours_ev1)} · remédiation ${nb(c.cours_vc1)}`} />
+        <ChiffreEtat forme="trait" etat="neutre" valeur={nb(c.heures)} libelle="heures (grille étudiant)" />
+      </RangeeChiffres>
 
       <div className="carte overflow-hidden">
         <EnteteCarte titre="Acquis d’apprentissage évalués dans ce cours" />

@@ -133,7 +133,7 @@ function ImageDuPoint({ im, p, onAgrandir, onTaille }) {
   );
 }
 import { authHeaders } from '../lib/api.js';
-import { Fenetre } from '../components/ui.jsx';
+import { Fenetre, BulleAide, useEditionsEcran } from '../components/ui.jsx';
 import { createPortal } from 'react-dom';
 import IllustrationGuide, { STYLE_GUIDE } from '../components/IllustrationsGuide.jsx';
 
@@ -378,6 +378,11 @@ export default function Aide({ integre = false, rechercheInitiale = '' }) {
   const [erreurGuide, setErreurGuide] = useState(null);
   const [pdfEnCours, setPdfEnCours] = useState(false);
   const [cle, setCle] = useState(() => (window.location.hash || '').replace(/^#/, '') || null);
+  /* 3.5.986 — LES PDF DU MODE D'EMPLOI SONT DES PIÈCES D'ÉDITIONS (Charles, 4 décembre 2026 : « imprimer, c'est dans
+     Éditions »). La direction en déclare quatre ; chacun d'autre, le sien. Hors rail, les boutons restent ici. */
+  const versionsPdf = data?.filtrable ? [['tous', 'Complet (direction)'], ['sec', 'Secrétariat'], ['coo', 'Coordination'], ['ens', 'Enseignants']] : [[null, 'Mon mode d’emploi']];
+  const produirePdf = k => { setErreurGuide(null); setPdfEnCours(k || 'moi'); ouvrirModeEmploiPdf(setErreurGuide, k).finally(() => setPdfEnCours(false)); };
+  const pdfAuRail = useEditionsEcran(data ? versionsPdf.map(([k, l]) => ({ cle: `mode-emploi-${k || 'moi'}`, label: `Mode d’emploi — ${l}`, description: 'PDF, avec ses captures', onClick: () => produirePdf(k) })) : []);
 
   useEffect(() => {
     setErreur(null);
@@ -403,10 +408,8 @@ export default function Aide({ integre = false, rechercheInitiale = '' }) {
       <style>{STYLE_GUIDE}</style>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="titre-ecran mb-0">Mode d’emploi de Lucie</h2>
-          <p className="text-sm text-slate-500 m-0">
-            Lucie {data?.version || '…'}. Pour chaque écran : où aller, ce qu’on y fait, et ce qu’il faut savoir.
-          </p>
+          <h2 className="titre-ecran mb-0 flex items-center gap-2">Mode d’emploi de Lucie
+            <BulleAide titre="Le mode d’emploi">Lucie {data?.version || '…'}. Pour chaque écran : où aller, ce qu’on y fait, et ce qu’il faut savoir.</BulleAide></h2>
         </div>
         {data?.filtrable && (
           <div className="segments" title="Voir le mode d’emploi tel que le reçoit ce public">
@@ -427,10 +430,11 @@ export default function Aide({ integre = false, rechercheInitiale = '' }) {
         </div>
         {/* LES VERSIONS DU PDF (3.5.047, Charles : « le mode d'emploi de TOUT Lucie… la version secrétariat (totale), la version
             profs… et TOUT dans la version admin avec config »). La direction a les quatre ; chacun d'autre, la sienne. */}
-        {(data?.filtrable ? [['tous', 'Complet (direction)'], ['sec', 'Secrétariat'], ['coo', 'Coordination'], ['ens', 'Enseignants']] : [[null, 'Mon mode d’emploi']]).map(([k, l]) => (
-          <button key={k || 'moi'} onClick={() => { setErreurGuide(null); setPdfEnCours(k || 'moi'); ouvrirModeEmploiPdf(setErreurGuide, k).finally(() => setPdfEnCours(false)); }}
+        {!pdfAuRail && versionsPdf.map(([k, l]) => (
+          <button key={k || 'moi'} onClick={() => produirePdf(k)}
             disabled={!!pdfEnCours} className="bouton bouton-sortir controle">
             <IconFileTypePdf size={16} /> {pdfEnCours === (k || 'moi') ? 'Composition…' : `${l} (PDF)`}</button>))}
+        {pdfAuRail && pdfEnCours && <span className="text-second text-slate-500">Composition du PDF…</span>}
         {erreurGuide && <span className="text-second text-red-700">{erreurGuide}</span>}
       </div>
 

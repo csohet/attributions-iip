@@ -17,7 +17,7 @@ import {
   IconFilter, IconFileText, IconInfoCircle, IconClock, IconExclamationCircle, IconClipboardCheck, IconWriting, IconSignature, IconSchool, IconCalendarEvent } from '@tabler/icons-react';
 import { urgence } from '../lib/urgence.js';
 import { Fenetre, EnteteCarte, Encadre, PastilleEtat, ListeEtats, LigneEtat,
-  Tableau, TableauEntete, Th, Td, Tr, TrTotal } from '../components/ui.jsx';
+  Tableau, TableauEntete, Th, Td, Tr, TrTotal, BulleAide } from '../components/ui.jsx';
 import ConventionsASigner from '../components/ConventionsASigner.jsx';
 import MesPropositions from '../components/MesPropositions.jsx';
 import PresencesACompleter from '../components/PresencesACompleter.jsx';
@@ -243,7 +243,10 @@ function MesTaches({ signal = 0 }) {
           ENTRE EUX : le jugement vit dans lib/urgence.js. Le « nouveau » est
           dans la ligne, en pastille, jamais au-dessus. */}
       <section className="carte overflow-hidden">
-        <EnteteCarte titre="Ce qui m’attend" sous={`${taches.length} tâche(s) — décidées en réunion`} />
+        {/* 3.5.986 — Le sous-titre explicatif passe derrière « ? » ; le nombre reste (Charles, 4 décembre 2026). */}
+        <EnteteCarte titre="Ce qui m’attend" sous={`${taches.length} tâche(s)`}>
+          <BulleAide titre="Ce qui m’attend" droite>Les tâches décidées en réunion ou confiées à votre nom ou à votre rôle.</BulleAide>
+        </EnteteCarte>
         {!!taches.length && (
         <ListeEtats className="!border-0 !rounded-none !py-0">
           {taches.map(t => {
@@ -299,8 +302,9 @@ function MesTaches({ signal = 0 }) {
           de case à cocher : ce n'est pas à moi de dire que c'est fait. */}
       {!!informe.length && (
         <section className="carte overflow-hidden mt-3">
-          <EnteteCarte titre="Pour information"
-            sous={`${informe.length} tâche(s) confiée(s) à d’autres, dont on vous tient au courant`} />
+          <EnteteCarte titre="Pour information" sous={`${informe.length} tâche(s)`}>
+            <BulleAide titre="Pour information" droite>Des tâches confiées à d’autres, dont on vous tient au courant. Vous n’en répondez pas.</BulleAide>
+          </EnteteCarte>
           <ListeEtats className="!border-0 !rounded-none !py-0">
             {informe.map(t => {
               const u = urgence(t.echeance);
@@ -390,7 +394,8 @@ function AmenagementsSections() {
   const enCours = l.filter(x => x.a_faire).length;
   return (
     <section className="carte overflow-hidden mb-5">
-      <EnteteCarte titre="Aménagements raisonnables" sous={`${l.length} étudiant${l.length > 1 ? 's' : ''} de vos sections${enCours ? ` · ${enCours} en cours` : ''} — les mesures seules, jamais la nature de la difficulté`}>
+      <EnteteCarte titre="Aménagements raisonnables" sous={`${l.length} étudiant${l.length > 1 ? 's' : ''} de vos sections${enCours ? ` · ${enCours} en cours` : ''}`}>
+        <BulleAide titre="Aménagements raisonnables" droite>Les mesures seules, jamais la nature de la difficulté (secret professionnel).</BulleAide>
         {/* L'AVIS DE LA COORDINATION (3.5.590) : rendu dans Mes cours, mesure par mesure, une fois le rapport (volet B) validé. */}
         <a className="bouton" href="/mes-cours#avis-ar">Rendre mon avis</a>
       </EnteteCarte>
@@ -427,7 +432,9 @@ function ASignerDirection() {
   if (!d?.direction || (!d.va.length && !d.ar && !d.due && !dues)) return null;
   return (
     <section className="carte overflow-hidden mb-5">
-      <EnteteCarte titre="À valider par la direction" sous="valorisations décidées, aménagements raisonnables à décider, DUE soumises" />
+      <EnteteCarte titre="À valider par la direction">
+        <BulleAide titre="À valider par la direction" droite>Les valorisations décidées, les aménagements raisonnables à décider, les DUE soumises.</BulleAide>
+      </EnteteCarte>
       <ListeEtats className="!border-0 !rounded-none !py-0">
         {d.va.map(v => (
           <LigneEtat key={v.annee} etat="surveiller" icone={IconSignature}
@@ -471,7 +478,9 @@ function DemandesAValider() {
   if (!tranche || (!n && !ouvert)) return null;
   return (
     <section className="carte overflow-hidden mb-5">
-      <EnteteCarte titre="À valider" sous="modifications proposées par les coordinations et par les enseignants (leur fiche)" />
+      <EnteteCarte titre="À valider">
+        <BulleAide titre="À valider" droite>Les modifications proposées par les coordinations et par les enseignants (leur fiche).</BulleAide>
+      </EnteteCarte>
       <ListeEtats className="!border-0 !rounded-none !py-0">
         <LigneEtat etat="surveiller" icone={IconClock} onClick={() => setOuvert(true)}
           titre={`${n} demande${n > 1 ? 's' : ''} en attente de décision`}
@@ -500,8 +509,9 @@ function TextesAConfirmer() {
   const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
   return (
     <section className="carte overflow-hidden mb-5">
-      <EnteteCarte titre="À confirmer"
-        sous={`${attente.length} texte${attente.length > 1 ? 's' : ''} publié${attente.length > 1 ? 's' : ''} par la direction — prise de connaissance demandée`} />
+      <EnteteCarte titre="À confirmer" sous={`${attente.length} texte${attente.length > 1 ? 's' : ''}`}>
+        <BulleAide titre="À confirmer" droite>Des textes publiés par la direction, dont la prise de connaissance vous est demandée.</BulleAide>
+      </EnteteCarte>
       <ListeEtats className="!border-0 !rounded-none !py-0">
         {/* Un texte imposé avec signature : le genre est « délai » tant
             qu'il attend — il ne devient jamais bleu tout seul. */}
@@ -784,10 +794,12 @@ export default function Accueil({ apresEntete = null }) {
 
                       {/* La fête, derrière la carte d'un anniversaire du jour (3.1.271). */}
                       {item.type === 'anniversaire' && (item.action === 'aujourdhui' || item.action === 'voeux') && <FeteAnniversaire />}
-                      {/* Icône colorée */}
-                      <div className="flex-shrink-0 w-8 h-8 rounded-champ flex items-center justify-center mt-0.5"
-                        style={{ background: cfg.bg }}>
-                        <Icon size={16} style={{ color: cfg.color }} />
+                      {/* 3.5.986 — LE FIL SANS COULEUR PAR TYPE (Charles, 4 décembre 2026 : « la couleur dit un état, jamais
+                          une appartenance ») : l'icône reste grise ; seuls le non-lu (point bleu) et la délibération qui
+                          approche (ocre, un délai) portent une couleur. */}
+                      <div className="relative flex-shrink-0 w-8 h-8 rounded-champ flex items-center justify-center mt-0.5 bg-slate-100">
+                        <Icon size={16} style={{ color: item.type === 'deliberation' ? 'var(--c-attente)' : 'rgb(var(--gris-500))' }} />
+                        {!item.lue && <span aria-label="non lu" className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full" style={{ background: 'var(--c-disponible)' }} />}
                       </div>
 
                       {/* Contenu */}

@@ -14,7 +14,7 @@ import { BoutonRail } from '../components/RailEspace.jsx';
 import LogoLucie from '../components/LogoLucie.jsx';
 import FenetreEspace from '../components/FenetreEspace.jsx';
 import ChargementLucie from '../components/ChargementLucie.jsx';
-import { ListeEtats, LigneEtat, Encadre, EnteteCarte, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrTotal } from '../components/ui.jsx';
+import { ListeEtats, LigneEtat, Encadre, EnteteCarte, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrTotal, BulleAide } from '../components/ui.jsx';
 import { IconCamera, IconPaperclip, IconChecks, IconLoader2, IconCertificate, IconFileText, IconBook, IconSignature, IconCheck, IconLogout, IconLock, IconDevices, IconTrash, IconShieldCheck, IconShieldX, IconKey, IconWorld, IconUserCircle, IconAward, IconUpload, IconPlus, IconAlertTriangle, IconListCheck, IconMessages, IconRoute, IconCash, IconHelpCircle, IconCopy, IconSchool, IconBriefcase, IconStethoscope, IconHome, IconCalendarEvent, IconStar, IconChevronRight, IconScale } from '@tabler/icons-react';
 
 /**
@@ -334,17 +334,16 @@ function MesAppareils({ onErreur, onOublieCourant }) {
   };
   return (
     <div className="space-y-2">
-      <p className="text-sm text-slate-600">Sur ces appareils, votre mot de passe suffit, pendant {l.jours} jours après leur dernière visite ;
-        ailleurs, un code reçu par courriel est demandé en plus.{` ${l.max} au plus`}. Un appareil que vous ne reconnaissez pas ? Oubliez-le.</p>
-      {l.appareils.length ? l.appareils.map(a => (
-        <div key={a.id} className="bloc-etat px-4 py-3 flex flex-wrap items-center gap-3" data-etat="disponible">
-          <IconDevices size={18} className="text-slate-400 flex-none" />
-          <div className="flex-1 min-w-0">
-            <div className="text-sm font-semibold text-iip-texte">{a.nom || 'Appareil'}{a.courant ? ' — celui-ci' : ''}</div>
-            <div className="text-second text-slate-500">reconnu le {jourFr(a.cree_le)}{a.vu_le ? ` · dernière visite le ${jourFr(a.vu_le)}` : ''}</div>
-          </div>
-          <button type="button" className="bouton inline-flex items-center gap-1.5" onClick={() => oublier(a)}><IconTrash size={15} /> Oublier</button>
-        </div>)) : <p className="text-sm text-slate-500">Aucun appareil reconnu : chaque entrée demande un code reçu à votre adresse de l’institut.</p>}
+      {/* 3.5.986 — LES APPAREILS EN LIGNES NEUTRES (Charles, 4 décembre 2026 : « appareils en blocs bleus sans état ») ;
+          l'explication derrière « ? ». */}
+      <BulleAide titre="Mes appareils">Sur ces appareils, votre mot de passe suffit, pendant {l.jours} jours après leur dernière visite ;
+        ailleurs, un code reçu par courriel est demandé en plus. {l.max} au plus. Un appareil que vous ne reconnaissez pas ? Oubliez-le.</BulleAide>
+      {l.appareils.length ? (
+        <ListeEtats>{l.appareils.map(a => (
+          <LigneEtat key={a.id} etat="neutre" icone={IconDevices} titre={`${a.nom || 'Appareil'}${a.courant ? ' — celui-ci' : ''}`}
+            sous={`reconnu le ${jourFr(a.cree_le)}${a.vu_le ? ` · dernière visite le ${jourFr(a.vu_le)}` : ''}`}
+            droite={<button type="button" className="bouton flex-none inline-flex items-center gap-1.5" onClick={() => oublier(a)}><IconTrash size={15} /> Oublier</button>} />))}
+        </ListeEtats>) : <p className="text-sm text-slate-500">Aucun appareil reconnu : chaque entrée demande un code reçu à votre adresse de l’institut.</p>}
     </div>
   );
 }
@@ -1149,7 +1148,8 @@ function MonParcours({ onErreur }) {
             : !doc.html ? <ChargementLucie />
               : <iframe title={doc.quoi} srcDoc={doc.html} sandbox="" className="w-full bg-white border-0" style={{ height: '70vh' }} />}
         </FenetreEspace>)}
-      <p className="text-second text-slate-500"><IconStar size={12} className="inline align-[-1px]" /> épreuve intégrée. Ce schéma suit les règles de votre programme ; ce qui fait foi reste la décision du Conseil des études et votre PAE.</p>
+      {/* 3.5.986 — Le pied explicatif passe derrière « ? » (Charles, 4 décembre 2026). */}
+      <BulleAide titre="Lire le schéma">L’étoile marque l’épreuve intégrée. Ce schéma suit les règles de votre programme ; ce qui fait foi reste la décision du Conseil des études et votre PAE.</BulleAide>
     </div>
   );
 }
@@ -1178,7 +1178,8 @@ function MesFrais({ onErreur }) {
               sous={x.payee ? 'versée' : x.en_retard ? `en retard · reste ${eur(x.reste)}` : 'à venir'} />))}</ListeEtats>
         </section>)}
       {f.virement && (
-        <section className="carte overflow-hidden"><EnteteCarte titre="Payer par virement" />
+        <section className="carte overflow-hidden"><EnteteCarte titre="Payer par virement">
+          <BulleAide titre="Payer par virement" droite>Scannez le QR avec l’application de votre banque : bénéficiaire, montant et communication s’y remplissent seuls.</BulleAide></EnteteCarte>
           <div className="px-4 py-3 flex flex-wrap gap-4 items-start">
             {f.virement.qr && <img alt="QR de paiement" className="w-40 h-40" src={`data:image/svg+xml;utf8,${encodeURIComponent(f.virement.qr)}`} />}
             <div className="text-sm space-y-1 min-w-0 flex-1">
@@ -1186,7 +1187,6 @@ function MesFrais({ onErreur }) {
               <div className="break-all"><span className="text-slate-500">IBAN :</span> {f.virement.iban}</div>
               {f.virement.montant && <div><span className="text-slate-500">Montant :</span> <b>{eur(f.virement.montant)}</b></div>}
               <div><span className="text-slate-500">Communication :</span> <b className="tabular-nums select-all">{f.virement.communication}</b></div>
-              <p className="text-second text-slate-500">Scannez le QR avec l’application de votre banque : bénéficiaire, montant et communication s’y remplissent seuls.</p>
             </div>
           </div>
         </section>)}
@@ -1205,7 +1205,11 @@ function MesFrais({ onErreur }) {
         {f.restant > 0 && f.echeance_solde && <> Le solde est à payer avant le <b>{jourFr(f.echeance_solde)}</b>.</>}</div>
       {f.virement && (
         <section className="carte overflow-hidden">
-          <EnteteCarte titre="Payer par virement" />
+          {/* 3.5.986 — L'aide du QR passe derrière « ? » (Charles, 4 décembre 2026). */}
+          <EnteteCarte titre="Payer par virement">
+            <BulleAide titre="Payer par virement" droite>Scannez le QR avec l’application de votre banque : bénéficiaire, montant et communication s’y remplissent seuls.
+              Gardez la communication telle quelle : c’est elle qui rattache votre paiement à votre dossier.</BulleAide>
+          </EnteteCarte>
           <div className="px-4 py-3 space-y-3">
           <div className="flex flex-wrap gap-4 items-start">
             {f.virement.qr && <img alt="QR de paiement" className="w-40 h-40"
@@ -1219,8 +1223,6 @@ function MesFrais({ onErreur }) {
                   <IconCopy size={13} />{copie ? 'copiée' : 'copier'}</button></div>
             </div>
           </div>
-          <p className="text-second text-slate-500">Scannez le QR avec l’application de votre banque : bénéficiaire, montant et communication s’y remplissent seuls.
-            Gardez la communication telle quelle : c’est elle qui rattache votre paiement à votre dossier.</p>
           </div>
         </section>)}
       <section className="carte overflow-hidden">
@@ -1906,7 +1908,26 @@ function Espace() {
     ['aide', 'Aide', IconHelpCircle], ['compte', 'Mon compte', IconUserCircle],
   ].filter(Boolean);
   if (d && !FACES.some(([k]) => k === face)) setTimeout(() => setFace('aujourdhui'), 0);
-  const sousActif = SOUS[face] ? (SOUS[face].some(([k]) => k === sous[face]) ? sous[face] : SOUS[face][0]?.[0]) : null;
+  /* 3.5.986 — MES DÉMARCHES : UNE LISTE D'ENTRÉE, PAS ONZE ONGLETS (Charles, 4 décembre 2026 : « onze onglets » ; « une liste
+     d'entrée : que voulez-vous faire ? »). Sans démarche choisie, l'écran liste celles qui sont ouvertes ; une ligne ouvre la
+     démarche, « Toutes mes démarches » y ramène. Une seule démarche ouverte s'ouvre directement. */
+  const sousActif = !SOUS[face] ? null
+    : SOUS[face].some(([k]) => k === sous[face]) ? sous[face]
+    : face === 'demarches' ? (SOUS.demarches.length === 1 ? SOUS.demarches[0][0] : null)
+    : SOUS[face][0]?.[0];
+  const QUOI_DEMARCHE = {
+    examens: 'Choisir le moment qui vous convient quand un examen se passe en plusieurs fois',
+    visites: 'Réserver votre créneau pour voir vos copies',
+    va: 'Faire reconnaître des études ou une expérience, une demande par unité',
+    tfe: 'Votre question de recherche, vos remises, la défense',
+    stage: 'Votre lieu de stage, vos pièces, les visites',
+    certificats: 'Justifier une absence : certificat médical, grève, employeur…',
+    amenagements: 'Demander un aménagement raisonnable, suivre votre dossier',
+    sante: 'Votre visite médicale (CESI)',
+    photo: 'Une photo récente pour votre dossier et votre carte d’étudiant',
+    recours: 'Contester un refus publié, dans les 4 jours calendrier',
+    desinscription: 'Demander votre désinscription',
+  };
   const aller = (f, s2 = null) => { setFace(f); if (s2) setSous(x => ({ ...x, [f]: s2 })); };
   const Onglets = ({ f }) => (SOUS[f].length > 1 ? (
     <div className="flex flex-nowrap gap-3 border-b border-slate-200 mb-4 overflow-x-auto whitespace-nowrap">
@@ -1922,7 +1943,8 @@ function Espace() {
       <nav aria-label="Mon espace" className="md:z-30 md:w-14 md:shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-3 md:px-1.5 md:py-4 flex md:flex-col gap-1 overflow-x-auto md:overflow-x-visible md:sticky md:top-0 md:h-screen">
         <div className="hidden md:flex justify-center pb-4"><LogoLucie hauteur={26} sansTexte className="" /></div>
         {FACES.filter(([k]) => !['aide', 'compte'].includes(k)).map(([k, l, I]) => (
-          <BoutonRail key={k} etroit f={{ k, l: window.innerWidth < 768 ? (k === 'messages' ? l : COURT[k] || l) : l, I }} actif={face === k} onClick={() => setFace(k)} />))}
+          <BoutonRail key={k} etroit f={{ k, l: window.innerWidth < 768 ? (k === 'messages' ? l : COURT[k] || l) : l, I }} actif={face === k}
+            onClick={() => { setFace(k); if (k === 'demarches') setSous(x => ({ ...x, demarches: null })); }} />))}
         {/* QUI EST CONNECTÉ (3.5.391, Charles : « dans la barre de gauche nom, prénom et matricule — en vertical au-dessus du (?) ») :
             l'espace se partage parfois (ordinateur de l'école, aperçu de la direction) ; on lit d'un coup d'œil de qui il s'agit. */}
         <div className="hidden md:flex flex-1 min-h-0 items-end justify-center pb-3 overflow-hidden">
@@ -1985,11 +2007,15 @@ function Espace() {
         {face === 'parcours' && <Onglets f="parcours" />}
         {face === 'parcours' && sousActif === 'parcours' && <MonParcours onErreur={echec} />}
         {d && face === 'parcours' && sousActif === 'resultats' && (d.resultats.length ? (<>
+          {/* 3.5.986 — LES RÉSULTATS HORS CARTE, LE PIED DERRIÈRE « ? » (Charles, 4 décembre 2026 : « tableaux de résultats dans des
+              cartes ; pieds explicatifs »). Un intertitre par année, le tableau seul. */}
+          <div className="flex justify-end"><BulleAide titre="Lire mes résultats" droite>« NA » : non acquis. Touchez une unité pour voir ses cours et ses acquis.
+            Seuls les résultats des délibérations closes paraissent ici ; ce qui fait foi reste la pièce que l’école vous remet.</BulleAide></div>
           <ExamensARepasser resultats={d.resultats} />
           {d.resultats.map(a => (
-            <section key={a.annee} className="carte overflow-hidden">
-              <EnteteCarte titre={a.annee.replace('-', ' – ')} />
-              <Tableau className="!border-0 !rounded-none [&_table]:table-fixed [&_table]:min-w-[40rem]">
+            <section key={a.annee} className="space-y-1.5">
+              <h2 className="intertitre">{a.annee.replace('-', ' – ')}</h2>
+              <Tableau className="[&_table]:table-fixed [&_table]:min-w-[40rem]">
                 {/* UNE COLONNE PAR SESSION (3.5.370, Charles : « une colonne S1, une colonne S2, avec le détail ») : décision et note de
                     chaque session close ; « — » quand il n'y a pas (encore) de seconde session. */}
                 {/* LES MÊMES COLONNES D'UNE ANNÉE À L'AUTRE (3.5.610, Charles : « détail d'alignement ») : largeurs fixes, sinon chaque
@@ -2026,7 +2052,6 @@ function Espace() {
                 </Fragment>); })}</tbody>
               </Tableau>
             </section>))}
-          <p className="text-second text-slate-500">« NA » : non acquis. Touchez une unité pour voir ses cours et ses acquis. Seuls les résultats des délibérations closes paraissent ici ; ce qui fait foi reste la pièce que l’école vous remet.</p>
         </>) : <p className="text-sm text-slate-500">Aucun résultat délibéré pour l’instant. Un résultat paraît ici quand la délibération de l’unité est close.</p>)}
         {face === 'parcours' && sousActif === 'pae' && <MonPAE onErreur={echec} email={d?.etudiant?.email} />}
 
@@ -2057,7 +2082,19 @@ function Espace() {
         {face === 'messages' && <MesMessages onErreur={echec} onLus={setNonLus} signature={d?.etudiant ? `${d.etudiant.prenom || ''} ${String(d.etudiant.nom || '').toUpperCase()}`.trim() : ''} />}
 
         {/* MES DÉMARCHES : valorisation, TFE, stage, absences. */}
-        {face === 'demarches' && <Onglets f="demarches" />}
+        {face === 'demarches' && !sousActif && (<>
+          <h2 className="intertitre">Que voulez-vous faire ?</h2>
+          <ListeEtats>
+            {SOUS.demarches.map(([k, l]) => (
+              <LigneEtat key={k} etat={k === 'photo' && photoManque ? 'surveiller' : 'neutre'} titre={l} sous={QUOI_DEMARCHE[k] || null}
+                onClick={() => setSous(x => ({ ...x, demarches: k }))} />))}
+          </ListeEtats></>)}
+        {face === 'demarches' && sousActif && SOUS.demarches.length > 1 && (
+          <div className="flex items-center gap-2">
+            <button type="button" className="text-second text-iip-blue inline-flex items-center gap-1" onClick={() => setSous(x => ({ ...x, demarches: null }))}>
+              ← Toutes mes démarches</button>
+            <span className="text-second text-slate-500">· {(SOUS.demarches.find(([k]) => k === sousActif) || [])[1]}</span>
+          </div>)}
         {face === 'demarches' && sousActif === 'va' && <MesValorisations onErreur={echec} />}
         {face === 'demarches' && sousActif === 'tfe' && <MonTfe appel={appel} jeton={lire} onErreur={echec} />}
         {face === 'demarches' && sousActif === 'stage' && <MonStage appel={appel} onErreur={echec} />}
