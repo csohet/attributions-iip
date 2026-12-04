@@ -16,9 +16,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { IconArrowsLeftRight, IconChevronLeft, IconChevronRight, IconCopy, IconPlus, IconReplace, IconTrash, IconUpload } from '@tabler/icons-react';
+import { IconArrowsLeftRight, IconChevronLeft, IconChevronRight, IconPlus, IconTrash } from '@tabler/icons-react';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
-import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from '../components/ui.jsx';
+import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, TableauVide, MenuPoints, BulleAide, useEditionsEcran, useImportsEcran } from '../components/ui.jsx';
 import { passeRole } from '../lib/droits.js';
 import { informer, choisir } from '../lib/dialogue.jsx';
 import { ouvrirApercu } from '../lib/apercu.js';
@@ -330,12 +330,21 @@ export default function HoraireSemaine({ consultation = false }) {
   const conflits = seances.filter(s => s.conflits?.length);
   const libelleCle = vue === 'classe' ? classes.find(c => c.cle === cle)?.libelle
     : vue === 'professeur' ? ref.profs.find(p => String(p.id) === cle)?.nom : cle;
+  /* 3.5.986 — Entrer → Importer, Sortir → Éditions (Charles, 4 décembre 2026). */
+  const enRailImp = useImportsEcran(!consultation ? [
+    vue === 'classe' && peutEcrire && { cle: 'horaire-hyperplanning', titre: 'Horaire d’Hyperplanning', quoi: 'Les séances de la classe affichée, sur la période choisie.', attend: 'CSV exporté d’Hyperplanning', onClick: () => setImporter(true) },
+    peutEcrire && { cle: 'horaire-locaux', titre: 'Locaux d’Hyperplanning', quoi: 'Chaque séance reçoit son local.', attend: 'Export « liste » d’Hyperplanning avec les salles (Excel ou CSV)', onClick: () => setImportLocaux(true) },
+  ] : []);
+  const enRailEd = useEditionsEcran([
+    cle && { cle: 'horaire-imprimer', label: `L’horaire${libelleCle ? ` — ${libelleCle}` : ''}`, description: 'La semaine type, semaine par semaine ou la liste des séances, sur les semaines allumées', onClick: () => imprimer() },
+    !consultation && peutChangerCours && { cle: 'horaire-heures', label: 'Heures données', description: 'Par enseignant et par cours, sur les semaines allumées : prévues, données, annulées et pourquoi', onClick: () => setHeures(true) },
+  ]);
 
   return (
     <div className="space-y-3 text-sm">
       {/* LA BARRE : quelle lecture, laquelle, quelle semaine */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <div className="inline-flex rounded-champ border border-slate-300 overflow-hidden">
+      <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
+        <div className="inline-flex rounded-champ border border-slate-300 overflow-hidden flex-none">
           {[['classe', 'Classe'], ['professeur', 'Professeur'], ['local', 'Local']].map(([k, l]) => (
             <button key={k} type="button" onClick={() => choisirVue(k)}
               className={`px-3 h-9 text-second ${vue === k ? 'bg-[color:var(--c-principal,_#1B2B4B)] text-white' : 'bg-white text-slate-700'}`}>{l}</button>
@@ -346,55 +355,35 @@ export default function HoraireSemaine({ consultation = false }) {
           {vue === 'professeur' && ref.profs.map(p => <option key={p.id} value={String(p.id)}>{p.nom} {p.prenom}</option>)}
           {vue === 'local' && ref.locaux.map(l => <option key={l.nom} value={l.nom}>{l.nom}{l.type ? ` — ${l.type}` : ''}{l.places ? ` (${l.places})` : ''}</option>)}
         </select>
-        <div className="inline-flex items-center gap-1 ml-2">
+        <div className="inline-flex items-center gap-1 ml-2 flex-none whitespace-nowrap">
           <button type="button" className="bouton bouton-icone" aria-label="Semaine précédente" onClick={() => allerA(ajouter(lundi, -7))}><IconChevronLeft size={16} /></button>
           <input type="date" className="controle" value={lundi} onChange={e => e.target.value && allerA(lundiDe(e.target.value))} />
           <button type="button" className="bouton bouton-icone" aria-label="Semaine suivante" onClick={() => allerA(ajouter(lundi, 7))}><IconChevronRight size={16} /></button>
           <span className="text-slate-500 ml-1">du {court(lundi)} au {court(ajouter(lundi, nbJours - 1))}
             {nbAllumees > 1 ? ` · et ${nbAllumees - 1} autre(s) semaine(s) allumée(s)` : data?.semaine && data.semaine.type !== 'cours' ? ` · ${data.semaine.label || data.semaine.type}` : data?.semaine ? ` · semaine ${data.semaine.semaine_num}` : ''}</span>
         </div>
-        {vue === 'classe' && peutEcrire && (
-          <button type="button" className="bouton ml-auto" onClick={() => setImporter(true)}>
-            <IconUpload size={15} /> Importer d'Hyperplanning…
-          </button>
-        )}
-        {peutEcrire && (
-          <button type="button" className="bouton" title="L’export « liste » d’Hyperplanning avec les salles (Excel ou CSV) : chaque séance reçoit son local"
-            onClick={() => setImportLocaux(true)}>
-            <IconUpload size={15} /> Importer les locaux…
-          </button>
-        )}
-        {vue === 'classe' && peutEcrire && (
-          <button type="button" className="bouton" disabled={!seances.length}
-            onClick={() => setRecopie({ cibles: new Set(), rapport: null, enCours: false })}>
-            <IconCopy size={15} /> Recopier cette semaine…
-          </button>
-        )}
-        {roleEcrit && cle && (
-          <button type="button" className={`bouton bouton-fort inline-flex items-center gap-1.5 ${vue === 'classe' && peutEcrire ? '' : 'ml-auto'}`}
+        {/* 3.5.986 — Une barre, une ligne (Charles, 4 décembre 2026) : « + Séance » est l'action forte ; recopier, relier, modifier
+            plusieurs passent dans « Plus » ; les imports vont à « Importer », l'horaire imprimé et les heures données à « Éditions ».
+            En consultation, aucun geste d'écriture. */}
+        <span className="flex-1" />
+        {!consultation && roleEcrit && cle && (
+          <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5"
             title="Ajouter une séance : une attribution, un jour, des heures" onClick={() => setNouvelle({ date: jours.find(j => !j.ferie)?.date || lundi })}>
             <IconPlus size={15} /> Séance
           </button>
         )}
-        {roleEcrit && (
-          <button type="button" className={`bouton inline-flex items-center gap-1.5 ${vue === 'classe' || cle ? '' : 'ml-auto'}`} onClick={() => setRelier(true)}
-            title="Relier d'un coup les séances à leur attribution : d'office quand il n'y a pas de doute, le reste en un tableau">
-            <IconArrowsLeftRight size={15} /> Relier automatiquement…
-          </button>
-        )}
-        {peutChangerCours && (
-          <button type="button" className="bouton" onClick={() => setChangerCours(true)}>
-            <IconReplace size={15} /> Modifier plusieurs séances…
-          </button>
-        )}
-        {cle && (
-          <button type="button" className="bouton" title="L’horaire en pièce : la semaine type, semaine par semaine ou la liste des séances, sur les semaines allumées"
-            onClick={imprimer}>Imprimer l’horaire…</button>
-        )}
-        {peutChangerCours && (
-          <button type="button" className="bouton" title="Par enseignant et par cours, sur les semaines allumées : prévues, données, annulées et pourquoi"
-            onClick={() => setHeures(true)}>Heures données…</button>
-        )}
+        {!consultation && <MenuPoints libelle="Plus" items={[
+          { label: 'Recopier cette semaine…', cache: !(vue === 'classe' && peutEcrire), disabled: !seances.length, onClick: () => setRecopie({ cibles: new Set(), rapport: null, enCours: false }) },
+          { label: 'Relier automatiquement aux attributions…', cache: !roleEcrit, onClick: () => setRelier(true) },
+          { label: 'Modifier plusieurs séances…', cache: !peutChangerCours, onClick: () => setChangerCours(true) },
+          ...(!enRailImp ? [
+            { label: 'Importer d’Hyperplanning…', cache: !(vue === 'classe' && peutEcrire), onClick: () => setImporter(true) },
+            { label: 'Importer les locaux…', cache: !peutEcrire, onClick: () => setImportLocaux(true) }] : []),
+          ...(!enRailEd ? [
+            { label: 'Imprimer l’horaire…', cache: !cle, onClick: imprimer },
+            { label: 'Heures données…', cache: !peutChangerCours, onClick: () => setHeures(true) }] : []),
+        ]} />}
+        {consultation && !enRailEd && cle && <button type="button" className="bouton" onClick={imprimer}>Imprimer l’horaire…</button>}
       </div>
 
       {semaines52.length > 0 && <BarreSemaines semaines={semaines52} allumees={allumees} onAllumer={n => { setMulti(null); setSel(null); setDiag(null); setAllumees(n); }}
@@ -414,7 +403,8 @@ export default function HoraireSemaine({ consultation = false }) {
         {diag.raison && <span className="text-slate-500">{diag.raison}</span>}
         <button type="button" className="bouton bouton-compact ml-auto" onClick={() => setDiag(null)}>Masquer</button>
       </div>}
-      {nbAllumees > 1 && <p className="text-second text-slate-500">{nbAllumees} semaines allumées : une tuile = une séance qui revient ; le chiffre dit sur combien de ces semaines. Un clic sur une tuile la modifie sur toutes ses semaines allumées. Pour glisser une séance, n’allumez qu’une semaine.</p>}
+      {nbAllumees > 1 && <div className="text-second text-slate-500 flex items-center gap-2">{nbAllumees} semaines allumées
+        <BulleAide titre="Plusieurs semaines allumées">Une tuile = une séance qui revient ; le chiffre dit sur combien de ces semaines. Un clic sur une tuile la modifie sur toutes ses semaines allumées. Pour glisser une séance, n’allumez qu’une semaine.</BulleAide></div>}
       {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2">{erreur}</div>}
       {!classes.length && !erreur && <p className="text-slate-500">Aucune classe : l'horaire se construit sur les groupes des attributions, et aucun groupe n'existe encore cette année.</p>}
 

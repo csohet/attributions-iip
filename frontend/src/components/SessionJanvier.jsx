@@ -3,12 +3,12 @@
  * tranché : janvier entre dans la simulation, effectifs calculés, places en examen, Lucie propose les locaux et rend le même Excel).
  * Onglet de la simulation (Lucie et lien de la HELB). La règle : `lib/sessionJanvier.js`.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { proposerSessionJanvier, chiffresSession, affectationPourLeFichier, EFFECTIF_INCONNU, cleActivite } from '../lib/sessionJanvier.js';
 import { saisir } from '../lib/dialogue.jsx';
 import { TeteCampus, COUL, Tuile, Bloc, H2, Th, Td, BoutonFort, BoutonCadre, bouton } from './AttributionSalles.jsx';
 import { authHeaders } from '../lib/api.js';
-import { OuvrirEditions } from './ui.jsx';
+import { OuvrirEditions, useEditionsEcran, ChiffreEtat, RangeeChiffres } from './ui.jsx';
 import './campus.css';
 
 const fmt = n => Number(n || 0).toLocaleString('fr-BE');
@@ -59,6 +59,9 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
   const [journal, setJournal] = useState(null);
   const [jour, setJour] = useState(null);
   const [erreur, setErreur] = useState(null);
+  /* 3.5.986 — Sortir → Éditions : l'horaire de janvier rempli (Excel) se déclare à Éditions (Charles, 4 décembre 2026). */
+  const enRailEd = useEditionsEcran(simulationId && D.examens ? [{ cle: 'salles-janvier-xlsx', label: 'L’horaire des examens de janvier, rempli (.xlsx)', description: 'Le classeur du campus, LOCAL et NBRE ETUDIANTS remplis', onClick: () => fichierRef.current?.() }] : []);
+  const fichierRef = useRef(null);
   if (!D.examens) return (
     <div className="campus campus-police" style={{ padding: '8px 0 32px' }}>
       <TeteCampus titre="La session de janvier" sous="Aucun horaire des examens n’a été déposé sur cette simulation." />
@@ -99,6 +102,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
     } catch (x) { setErreur(x.message); }
   };
 
+  fichierRef.current = fichier;
   return (
     <div className="campus campus-police" style={{ display: 'flex', flexDirection: 'column', gap: 22, color: COUL.encre, padding: '8px 0 32px' }}>
       <TeteCampus titre="La session de janvier"
@@ -108,7 +112,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: COUL.marine }}>
             <OuvrirEditions titre="Imprimer — Éditions → Organisation → Les salles du campus" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId } }} />
             Imprimer (Éditions)</span>
-          <BoutonCadre onClick={fichier}>Télécharger l’horaire rempli</BoutonCadre></div> : null} />
+          {!enRailEd && <BoutonCadre onClick={fichier}>Télécharger l’horaire rempli</BoutonCadre>}</div> : null} />
       {erreur && <p style={{ color: COUL.rouge, margin: 0 }}>{erreur}</p>}
       <Bloc angle={valide ? COUL.vert : COUL.orange} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: '10px 18px' }}>
         <div style={{ flex: '1 1 420px', fontSize: 13 }}>
@@ -125,15 +129,19 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
         </div>}
       </Bloc>
 
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
-        <Tuile fond={COUL.marine} chiffre={fmt(tout.ecrits)} libelle={`écrits, ${fmt(tout.etudiants)} étudiants à asseoir`} />
-        <Tuile fond={COUL.bleu} chiffre={fmt(tout.cours)} libelle="cours et TP" />
-        <Tuile fond={COUL.orange} chiffre={fmt(tout.oraux)} libelle="oraux" />
-        <Tuile fond={COUL.violet} chiffre={fmt(tout.partages)} libelle="écrits partagés entre plusieurs locaux" />
-        <Tuile fond={tout.sansPlace ? COUL.rouge : COUL.vert} chiffre={fmt(tout.sansPlace)} libelle="activités sans assez de place" />
-        <Tuile fond={COUL.ciel} chiffre={fmt(tout.hors)} libelle="cours ou oraux à loger hors de la liste" />
-        <Tuile fond={COUL.gris} chiffre={fmt(tout.inconnus)} libelle={`écrits sans effectif connu (comptés ${EFFECTIF_INCONNU})`} />
+      {/* 3.5.986 — Trois tuiles qui disent un état (écrits, sans place, hors liste) ; le reste en chiffres (Charles : « la couleur
+          reste, et elle dit un état »). */}
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+        <Tuile etat="fort" chiffre={fmt(tout.ecrits)} libelle={`écrits, ${fmt(tout.etudiants)} étudiants à asseoir`} />
+        <Tuile etat={tout.sansPlace ? 'corriger' : 'reussi'} chiffre={fmt(tout.sansPlace)} libelle="activités sans assez de place" />
+        <Tuile etat={tout.hors ? 'surveiller' : 'reussi'} chiffre={fmt(tout.hors)} libelle="cours ou oraux à loger hors de la liste" />
       </section>
+      <RangeeChiffres>
+        <ChiffreEtat etat="neutre" valeur={fmt(tout.cours)} libelle="cours et TP" />
+        <ChiffreEtat etat="neutre" valeur={fmt(tout.oraux)} libelle="oraux" />
+        <ChiffreEtat etat={tout.partages ? 'disponible' : 'neutre'} valeur={fmt(tout.partages)} libelle="écrits partagés entre plusieurs locaux" />
+        <ChiffreEtat etat={tout.inconnus ? 'surveiller' : 'neutre'} valeur={fmt(tout.inconnus)} libelle={`écrits sans effectif connu (comptés ${EFFECTIF_INCONNU})`} />
+      </RangeeChiffres>
 
       <Bloc angle={COUL.marine}>
         <H2>Jour par jour</H2>

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { IconArrowsLeftRight, IconRefresh } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { informer } from '../lib/dialogue.jsx';
-import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from './ui.jsx';
+import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide, BulleAide } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
 import ChangerCoursSeances from './ChangerCoursSeances.jsx';
 
@@ -76,6 +76,8 @@ export default function ControleHoraire({ annee }) {
             {d.sections.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
           {famille && <button className="bouton" onClick={() => setFamille('')}>Toutes les familles</button>}
+          {/* 3.5.986 — La remarque permanente passe dans « ? » (Charles, 4 décembre 2026). */}
+          <BulleAide titre="Un doublon de fiche">Un doublon de fiche (même personne, deux fiches) apparaît en « autre professeur » : ⇄ met les séances sur la fiche qui porte les attributions.</BulleAide>
         </div>
         <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
           {Object.entries(FAMILLES).map(([k, f]) => (
@@ -129,7 +131,6 @@ export default function ControleHoraire({ annee }) {
             })}
           </tbody>
         </Tableau>
-        <p className="text-mention text-slate-400">Un doublon de fiche (même personne, deux fiches) apparaît en « autre professeur » : ⇄ met les séances sur la fiche qui porte les attributions.</p>
       </div>
       {changer && <ChangerCoursSeances annee={annee} onFermer={() => setChanger(false)} onFini={() => { setChanger(false); charger(); }} />}
     </section>

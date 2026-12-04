@@ -4,10 +4,9 @@ import {
   IconLock, IconWand, IconSearch, IconLayoutRows, IconCalendarEvent, IconGavel, IconWriting, IconEye, IconFileSpreadsheet, IconPrinter,
 } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
-import { PageHeader, Fenetre, Chevron, PastilleEtat, OuvrirEditions, MenuPoints } from './ui.jsx';
+import { PageHeader, Fenetre, Chevron, PastilleEtat, OuvrirEditions, MenuPoints, useImportsEcran } from './ui.jsx';
 import PassagesExamen from './PassagesExamen.jsx';
 import ComparerHoraireExamens from './ComparerHoraireExamens.jsx';
-import { ouvrirApercu } from '../lib/apercu.js';
 
 /**
  * LE CALENDRIER DES SESSIONS — une section, une page, les deux sessions.
@@ -164,18 +163,7 @@ function Champ({ label, children }) {
   return <label className="block min-w-0"><span className="block text-mention text-slate-500 mb-0.5">{label}</span><div className="flex gap-1">{children}</div></label>;
 }
 
-async function imprimerBrouillon(u, c, ses) {
-  const annee = getAnnee();
-  try {
-    const r = await fetch('/api/examens/documents', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ annee, session: ses, cles: [`${ses}|${u.ue_num}|${c.cours_code || ''}`], pieces: ['brouillons'] }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.html) throw new Error(j.error || `Erreur ${r.status}`);
-    ouvrirApercu({ html: j.html, titre: `Brouillon — ${c.cours_code || `UE ${u.ue_num}`}`, nomFichier: `Brouillon-${c.cours_code || u.ue_num}-s${ses}-${annee}`, envoiPossible: false, astuceImpression: 'A4 portrait', pdf: j.pdf });
-  } catch (e) { alerteBrouillon(e.message); }
-}
-const alerteBrouillon = m => import('../lib/dialogue.jsx').then(x => x.informer(`❌ ${m}`));
-
+/* 3.5.986 — `imprimerBrouillon` (code mort : la feuille de brouillon sort d'Éditions) est retiré. */
 const AVerifier = ({ v }) => (v ? <PastilleEtat etat="surveiller" title={`Posé par ${v.pose_par || 'une coordination'} — à vérifier par le secrétariat`}>à vérifier</PastilleEtat> : null);
 
 /* LE CALENDRIER EN TEXTE (simplification du 3 décembre 2026, Charles : « pas clair du tout, trop de cases, trop peu de
@@ -355,6 +343,8 @@ function VueFrise({ ues, ses, onOuvrir }) {
 
 export default function CalendrierSessions({ sansTitre = false } = {}) {
   const [comparer, setComparer] = useState(false);
+  /* 3.5.986 — Comparer à un horaire Excel est un dépôt de fichier : il va à « Importer » (Charles, 4 décembre 2026). */
+  const enRailImp = useImportsEcran([{ cle: 'sessions-excel', titre: 'Horaire d’examens (Excel)', quoi: 'Comparé au calendrier des sessions, sans rien écrire.', attend: 'Classeur Excel de l’horaire d’examens', onClick: () => setComparer(true) }]);
   const annee = getAnnee();
   const [sections, setSections] = useState([]);
   const [section, setSection] = useState(null);
@@ -529,7 +519,7 @@ export default function CalendrierSessions({ sansTitre = false } = {}) {
           {/* IMPRIMER, C'EST DANS ÉDITIONS (4 décembre 2026, Charles) : le calendrier de la section et la feuille de brouillon y sont ;
               l'avion de la barre du haut y mène. Ici, les gestes de la liste, dans un seul menu. */}
           <MenuPoints libelle="Plus" titre="Comparer, tout déplier" items={[
-            { label: 'Comparer à un horaire Excel…', onClick: () => setComparer(true) },
+            { label: 'Comparer à un horaire Excel…', onClick: () => setComparer(true), cache: enRailImp },
             { label: toutDeplie ? 'Tout replier' : 'Tout déplier', onClick: () => setDeplie(toutDeplie ? new Set() : new Set(ues.map(u => u.ue_num))), cache: dispo !== 'unite' },
             { label: coches.size ? 'Tout décocher' : 'Tout cocher', onClick: () => setCoches(coches.size ? new Set() : new Set(ues.map(u => u.ue_num))), cache: dispo !== 'unite' },
           ]} />

@@ -6,8 +6,8 @@
  * lib/agendaEcole.js (/api/agenda-ecole), et pour la chaleur et les moments lib/ligneTemps.js (/api/temps-travail).
  * Servi à deux endroits — Organisation → Agenda de l'école, et en tête du Temps de travail — : un seul agenda. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { IconBrush, IconCalendarPlus, IconChevronLeft, IconChevronRight, IconX, IconChevronDown, IconChevronUp, IconEraser, IconArrowBackUp } from '@tabler/icons-react';
-import { Fenetre } from './ui.jsx';
+import { IconBrush, IconCalendarPlus, IconChevronLeft, IconChevronRight, IconX, IconChevronDown, IconChevronUp } from '@tabler/icons-react';
+import { Fenetre, MenuPoints } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import { informer, saisir, demander } from '../lib/dialogue.jsx';
 
@@ -82,7 +82,8 @@ export function GrilleAnnee({ children, className = '', droite = '5.5rem' }) {
  */
 /* `simple` (3.5.140, l'espace enseignant) : l'année telle qu'un enseignant a besoin de la lire — les moments, les cours, l'école ;
    ni la tension des semaines, ni les sections, ni les stages, qui sont des lectures de gestion. */
-export default function AgendaLigne({ annee, ag, recharger, apres = null, selSemaine = null, onSemaine = null, droite = '5.5rem', onChange = null, simple = false, onDates = null }) {
+export default function AgendaLigne({ annee, ag, recharger, apres = null, selSemaine = null, onSemaine = null, droite = '5.5rem', onChange = null, simple = false, onDates = null, barreDebut = null, plusItems = [] }) {
+  /* 3.5.986 — `barreDebut` (Année|Mois de l'écran) et `plusItems` (Aligner…) entrent dans la barre unique de l'agenda (Charles, 4 décembre 2026 : « une barre, une ligne »). */
   const [pinceau, setPinceau] = useState(null);         // { cle, valeur, section? }
   const [debut, setDebut] = useState(null);             // première semaine touchée
   const [ouvertes, setOuvertes] = useState(false);      // sections dépliées
@@ -210,10 +211,11 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
 
   return (
     <div className="space-y-1">
-      {peutPeindre && (
+      {(peutPeindre || barreDebut) && (
         <BarrePinceaux pinceau={pinceau} setPinceau={p => { setPinceau(p); setDebut(null); }} peutEtab={peutEtab} sections={ag.sections}
           peutSections={peutSections} types={ag.types_moment} debut={debut} occupe={occupe} onSaisie={() => setSaisie(true)}
-          onOuvrirSections={() => { setOuvertes(true); setPlusRangees(true); }} dernier={gestes[0]} onDefaire={defaire} />
+          onOuvrirSections={() => { setOuvertes(true); setPlusRangees(true); }} dernier={gestes[0]} onDefaire={defaire}
+          peutPeindre={peutPeindre} barreDebut={barreDebut} plusItems={plusItems} />
       )}
       {proposition && (
         <div className="mx-3 mt-2 flex flex-wrap items-center gap-3 px-3 py-2 text-second" style={{ borderLeft: '4px solid var(--c-attente)', background: 'color-mix(in srgb, var(--c-attente) 8%, transparent)' }}>
@@ -381,30 +383,40 @@ function MenuZone({ zone, pos, peutEtab, peutSections, types, onChoix, onFermer 
   );
 }
 
-/* La barre des pinceaux : une ligne — le pinceau, sa valeur, et « Saisir ». */
-function BarrePinceaux({ pinceau, setPinceau, peutEtab, sections, peutSections, types, debut, occupe, onSaisie, onOuvrirSections, dernier, onDefaire }) {
-  const choisi = x => pinceau && pinceau.cle === x.cle && (x.cle === 'moment' || pinceau.valeur === x.valeur);
-  const Pastille = ({ actif, onClick, children, titre }) => (
-    <button type="button" onClick={onClick} title={titre}
-      className={`flex-none inline-flex items-center gap-1.5 h-8 px-2.5 rounded-champ text-sm whitespace-nowrap ${actif ? 'font-semibold text-iip-texte' : 'text-slate-600'}`}
-      style={{ border: actif ? '2px solid var(--c-principal)' : '1px solid var(--c-filet, #D8DCE4)', background: 'var(--c-fond_champ, #fff)' }}>{children}</button>);
+/* La barre des pinceaux : une ligne — le pinceau, sa valeur, et « Saisir ».
+   3.5.986 — Le pinceau devient une liste (« pinceau ▾ ») ; « Saisir » est l'action forte ; « Annuler le dernier geste » et les
+   gestes de l'écran (Aligner) passent dans « Plus » (Charles, 4 décembre 2026 : « une barre, une ligne »). */
+function BarrePinceaux({ pinceau, setPinceau, peutEtab, sections, peutSections, types, debut, occupe, onSaisie, onOuvrirSections, dernier, onDefaire,
+  peutPeindre = true, barreDebut = null, plusItems = [] }) {
   const peut = x => (PINCEAUX[x.cle].direction ? peutEtab : peutSections.length);
+  const choix = [['', 'Lire seulement'], ...PASTILLES.filter(peut).map(x => [`${x.cle}|${x.valeur}`, x.mot]),
+    ...(peutSections.length > 0 ? [['section|active', 'Section']] : []), ['gomme|', 'Gomme (rendre normal)']];
+  const valeurPinceau = !pinceau ? '' : pinceau.cle === 'gomme' ? 'gomme|' : pinceau.cle === 'section' ? 'section|active'
+    : (PASTILLES.find(x => x.cle === pinceau.cle && (x.cle === 'moment' || x.valeur === pinceau.valeur)) ? `${pinceau.cle}|${PASTILLES.find(x => x.cle === pinceau.cle && (x.cle === 'moment' || x.valeur === pinceau.valeur)).valeur}` : '');
+  const choisir = v => {
+    if (!v) { setPinceau(null); return; }
+    const [cle, valeur] = v.split('|');
+    if (cle === 'gomme') setPinceau({ cle: 'gomme' });
+    else if (cle === 'section') { setPinceau({ cle: 'section', valeur: 'active', section: peutSections[0] }); onOuvrirSections(); }
+    else setPinceau({ cle, valeur });
+  };
+  const plus = [
+    ...(plusItems || []),
+    ...(peutEtab && dernier ? [{ label: `Annuler le dernier geste (${dernier.texte})`, onClick: () => onDefaire(dernier) }] : []),
+  ];
   return (
     <div className="px-3 pt-3 space-y-2">
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
-        <span className="inline-flex items-center gap-1 text-second text-slate-600 flex-none"><IconBrush size={15} /> Je peins :</span>
-        <Pastille actif={!pinceau} onClick={() => setPinceau(null)} titre="Lire seulement : un clic choisit une semaine">Lire</Pastille>
-        {PASTILLES.filter(peut).map(x => (
-          <Pastille key={`${x.cle}${x.valeur}`} actif={choisi(x)} onClick={() => setPinceau({ cle: x.cle, valeur: x.valeur })}>
-            <span className="w-3 h-3 rounded-[2px] flex-none" style={{ background: x.coul, border: '1px solid var(--c-filet, #D8DCE4)' }} />{x.mot}</Pastille>))}
-        {peutSections.length > 0 && (
-          <Pastille actif={pinceau?.cle === 'section'} onClick={() => { setPinceau({ cle: 'section', valeur: 'active', section: peutSections[0] }); onOuvrirSections(); }}>Section</Pastille>)}
-        <Pastille actif={pinceau?.cle === 'gomme'} onClick={() => setPinceau({ cle: 'gomme' })} titre="Rendre la case à son état normal : école ouverte, semaine de cours, calcul de Lucie, section selon l’horaire">
-          <IconEraser size={15} />Gomme</Pastille>
+        {barreDebut}
+        {peutPeindre && (
+          <label className="inline-flex items-center gap-1.5 text-second text-slate-600 flex-none">
+            <IconBrush size={15} /><span className="sr-only">Pinceau</span>
+            <select className="controle" value={valeurPinceau} onChange={e => choisir(e.target.value)} aria-label="Pinceau">
+              {choix.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          </label>)}
         <div className="flex-1" />
-        {peutEtab && dernier && <button type="button" className="bouton controle flex-none inline-flex items-center gap-1.5" onClick={() => onDefaire(dernier)} title={`Défaire : ${dernier.texte}`}>
-          <IconArrowBackUp size={15} /> Annuler le dernier geste</button>}
-        {peutEtab && <button type="button" className="bouton controle flex-none inline-flex items-center gap-1.5" onClick={onSaisie}><IconCalendarPlus size={15} /> Saisir</button>}
+        {peutEtab && <button type="button" className="bouton bouton-fort controle flex-none inline-flex items-center gap-1.5" onClick={onSaisie}><IconCalendarPlus size={15} /> Saisir</button>}
+        {plus.length > 0 && <MenuPoints libelle="Plus" items={plus} />}
       </div>
       {pinceau && (
         <div className="flex flex-nowrap items-center gap-2 text-mention text-slate-500">

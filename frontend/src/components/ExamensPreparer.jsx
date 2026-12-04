@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { authHeaders, api } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
-import { Encadre, EnteteCarte, PastilleEtat } from './ui.jsx';
+import { Encadre, EnteteCarte, PastilleEtat, OuvrirEditions } from './ui.jsx';
 
 /* EXAMENS : PRÉPARER ET IMPRIMER (3.5.226 ; refait en trois zones en 3.5.730, Charles, 26 novembre 2026 : « au lieu des boutons, il
    faudrait revoir cet écran ; ce n'est pas clair et c'est lourd » ; maquette validée). Comme Éditions :
@@ -114,7 +114,9 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
 
   return (
     <div className="space-y-3">
-      {!integre && <h1 className="titre-ecran">Examens : préparer et imprimer</h1>}
+      {/* 3.5.986 — Dans Organisation, la préparation seule ; produire les pièces vit dans Éditions → Examens, où ce même écran est
+          monté avec `integre` (Charles, 4 décembre 2026 : « sortir → Éditions »). */}
+      {!integre && <h1 className="titre-ecran">Examens : préparer</h1>}
       {/* 1 · LA PÉRIODE */}
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
         <select className="controle" value={section} onChange={x => setSection(x.target.value)}>
@@ -124,6 +126,7 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
         <div className="segments flex">{[1, 2].map(n => <button key={n} type="button" onClick={() => setSession(n)} className={session === n ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{n === 1 ? '1re session' : '2e session'}</button>)}</div>
         <label className="text-second text-slate-500 inline-flex items-center gap-1">Du <input type="date" className="controle" value={du} onChange={x => setDu(x.target.value)} /></label>
         <label className="text-second text-slate-500 inline-flex items-center gap-1">au <input type="date" className="controle" value={au} onChange={x => setAu(x.target.value)} /></label>
+        {!integre && <><span className="flex-1" /><OuvrirEditions titre="Produire les pièces d’examen (Éditions → Examens)" ongletInitial="etudiants" familleInitiale="examens" /></>}
       </div>
       {erreur && <Encadre etat="corriger" titre="Refusé">{erreur}</Encadre>}
       <datalist id="examens-personnes">{(d?.personnes || []).map(p => <option key={p} value={p} />)}</datalist>
@@ -209,8 +212,8 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
             </section>
           </div>
 
-          {/* 3 · SORTIR */}
-          <section className="carte overflow-hidden sticky bottom-2 z-10 shadow-flottant" style={{ background: 'var(--blanc)' }}>
+          {/* 3 · SORTIR — seulement dans Éditions (3.5.986). */}
+          {integre && <section className="carte overflow-hidden sticky bottom-2 z-10 shadow-flottant" style={{ background: 'var(--blanc)' }}>
             <div className="flex flex-wrap items-start gap-x-8 gap-y-3 px-4 py-3 text-sm">
               {familles.map(f => (
                 <div key={f.k} className="space-y-1">
@@ -231,7 +234,7 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
                 <span className="text-mention text-slate-500">{!coches.size ? 'Cochez au moins une épreuve.' : !pieces.size ? 'Cochez au moins une pièce.' : `${pieces.size} pièce${pieces.size > 1 ? 's' : ''}`}</span>
               </div>
             </div>
-          </section>
+          </section>}
         </>}
     </div>);
 }

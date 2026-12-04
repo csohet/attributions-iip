@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
 import { saisir, informer } from '../lib/dialogue.jsx';
+import { useEditionsEcran } from './ui.jsx';
 import { calculerProposition, impactQuadrimestre, MODES_IMPACT, SEUIL_AUDITOIRE, JOURS, JOURS_COURTS, BLOCS, libelleSalle } from '../lib/attributionSalles.js';
 import { Coupe } from './PlanSalles.jsx';
 import { estSalleDeCours } from './SimulateurSalles.jsx';
@@ -41,8 +42,14 @@ function Etapes({ face, setFace, valide }) {
   };
   return <nav aria-label="Étapes" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{e('proposer', '1 · Proposer et retoucher')}{e('valider', '2 · Valider')}{e('valider', '3 · Exporter', valide)}</nav>;
 }
-function Tuile({ fond, chiffre, libelle }) {
-  return <div style={{ background: fond, color: '#fff', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ fontSize: 28, lineHeight: 1.15 }}>{chiffre}</b><span style={{ fontSize: 13 }}>{libelle}</span></div>;
+/* 3.5.986 — LA COULEUR D'UNE TUILE DIT UN ÉTAT (Charles, 4 décembre 2026 : « la couleur reste, mais elle dit un état ») : `etat`
+   (corriger, surveiller, reussi, disponible, fort) choisit l'aplat dans la palette du campus ; sans état réel, la tuile est blanche
+   à filet, texte marine. `fond` reste accepté (ancien appel). */
+const ETAT_CAMPUS = { corriger: COUL.rouge, surveiller: COUL.orange, reussi: COUL.vert, disponible: COUL.bleu, fort: COUL.marine, faveur: COUL.violet };
+function Tuile({ fond, etat, chiffre, libelle }) {
+  const f = etat ? ETAT_CAMPUS[etat] : fond;
+  if (!f) return <div style={{ background: '#fff', color: COUL.marine, border: `1px solid ${COUL.filet}`, padding: '13px 15px', display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ fontSize: 28, lineHeight: 1.15 }}>{chiffre}</b><span style={{ fontSize: 13, color: COUL.gris }}>{libelle}</span></div>;
+  return <div style={{ background: f, color: '#fff', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 2 }}><b style={{ fontSize: 28, lineHeight: 1.15 }}>{chiffre}</b><span style={{ fontSize: 13 }}>{libelle}</span></div>;
 }
 const Bloc = ({ angle, style, children }) => <section className="campus-angle" style={{ '--cp-angle': angle, padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 12, ...style }}>{children}</section>;
 const H2 = ({ children }) => <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: COUL.marine }}>{children}</h2>;
@@ -131,10 +138,10 @@ export default function AttributionSalles({ simulation }) {
 
         {a && (<>
           <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-            <Tuile fond={COUL.rouge} chiffre={a.mesure ? `${fmt(a.mesure.avant)} → ${fmt(a.mesure.apres)}` : '—'} libelle="places manquantes aux heures de tension" />
-            <Tuile fond={COUL.bleu} chiffre={fmt(a.bilan.total)} libelle="cours dont la salle change" />
-            <Tuile fond={COUL.vert} chiffre={fmt(a.bilan.acceptes)} libelle="changements acceptés" />
-            <Tuile fond={COUL.violet} chiffre={fmt(ouverts.length)} libelle="commentaires de la HELB à lire" />
+            <Tuile etat={a.mesure ? (a.mesure.apres > 0 ? 'corriger' : 'reussi') : null} chiffre={a.mesure ? `${fmt(a.mesure.avant)} → ${fmt(a.mesure.apres)}` : '—'} libelle="places manquantes aux heures de tension" />
+            <Tuile etat="disponible" chiffre={fmt(a.bilan.total)} libelle="cours dont la salle change" />
+            <Tuile etat={a.bilan.acceptes >= a.bilan.total ? 'reussi' : 'surveiller'} chiffre={fmt(a.bilan.acceptes)} libelle="changements acceptés" />
+            <Tuile etat={ouverts.length ? 'surveiller' : 'reussi'} chiffre={fmt(ouverts.length)} libelle="commentaires de la HELB à lire" />
           </section>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 22, alignItems: 'flex-start' }}>
@@ -219,6 +226,16 @@ export default function AttributionSalles({ simulation }) {
   );
 }
 
+async function telechargerHp(id) {
+  try {
+    const r = await fetch(`/api/simulateur-salles/${id}/attribution/hyperplanning.xlsx`, { headers: authHeaders() });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
+    const url = URL.createObjectURL(await r.blob());
+    const lienA = document.createElement('a'); lienA.href = url; lienA.download = 'Salles_a_changer_Hyperplanning.xlsx'; lienA.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  } catch (x) { informer(x.message); }
+}
+
 /* ─── Écran 2 : valider et exporter ─── */
 function Valider({ id, D, etat, setEtat, setFace }) {
   const a = etat?.attribution, valide = a?.statut === 'valide';
@@ -228,6 +245,8 @@ function Valider({ id, D, etat, setEtat, setFace }) {
   const [erreur, setErreur] = useState(null);
   const [reponses, setReponses] = useState({});
   useEffect(() => { if (a) api(`/${id}/attribution/hyperplanning`).then(setHp).catch(x => setErreur(x.message)); }, [id, a?.lignes, a?.statut]);   // eslint-disable-line react-hooks/exhaustive-deps
+  /* 3.5.986 — Sortir → Éditions : le fichier pour Hyperplanning se déclare à Éditions une fois la répartition validée. */
+  const enRailEd = useEditionsEcran(valide ? [{ cle: 'salles-hyperplanning', label: 'Les salles à changer, pour Hyperplanning (.xlsx)', description: 'Mêmes colonnes que l’export d’Hyperplanning, les seules semaines qui changent', onClick: () => telechargerHp(id) }] : []);
 
   if (!a) return (<>
     <TeteCampus titre="Valider, puis exporter vers Hyperplanning" sous="Aucune proposition encore." etapes={<Etapes face="valider" setFace={setFace} valide={false} />} />
@@ -245,15 +264,7 @@ function Valider({ id, D, etat, setEtat, setFace }) {
     const t = (reponses[c.id] || '').trim(); if (!t) return;
     try { setEtat(await api(`/${id}/attribution/commentaires/${c.id}/repondre`, { method: 'POST', body: JSON.stringify({ texte: t }) })); setReponses(r => ({ ...r, [c.id]: '' })); } catch (x) { setErreur(x.message); }
   };
-  const telecharger = async () => {
-    try {
-      const r = await fetch(`/api/simulateur-salles/${id}/attribution/hyperplanning.xlsx`, { headers: authHeaders() });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
-      const url = URL.createObjectURL(await r.blob());
-      const lienA = document.createElement('a'); lienA.href = url; lienA.download = 'Salles_a_changer_Hyperplanning.xlsx'; lienA.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } catch (x) { informer(x.message); }
-  };
+  const telecharger = () => telechargerHp(id);
 
   return (<>
     <TeteCampus titre="Valider, puis exporter vers Hyperplanning" sous={valide ? `validée le ${quand(a.valide_le)} par ${a.valide_par}` : 'en attente de validation'}
@@ -287,7 +298,8 @@ function Valider({ id, D, etat, setEtat, setFace }) {
       <Bloc angle={COUL.bleu} style={{ flex: '999 1 640px', minWidth: 0 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <H2>Le fichier pour Hyperplanning</H2>
-          <BoutonCadre onClick={telecharger} disabled={!valide}>Télécharger (.xlsx)</BoutonCadre>
+          {!enRailEd && <BoutonCadre onClick={telecharger} disabled={!valide}>Télécharger (.xlsx)</BoutonCadre>}
+          {enRailEd && <span style={{ fontSize: 13, color: COUL.gris }}>Le fichier sort d’Éditions (« De cet écran »).</span>}
         </div>
         <p style={{ margin: 0, fontSize: 13, color: COUL.gris }}>Mêmes colonnes que l’export d’Hyperplanning, une ligne par cours et par nouvelle salle, avec les seules semaines qui changent ; la colonne « Ancienne salle » sert au contrôle. Hyperplanning reste l’outil de l’horaire.{!valide && ' Le fichier se télécharge une fois la répartition validée.'}</p>
         {hp?.avertissements?.length > 0 && <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: COUL.encre, background: '#FDF3E1', padding: '10px 14px 10px 28px' }}>{hp.avertissements.map(t => <li key={t}>{t}</li>)}</ul>}
@@ -358,9 +370,9 @@ export function PropositionHelb({ attribution: A, donnees: D, envoyer }) {
         <span style={{ fontSize: 14, color: COUL.gris }}>Ouvert par le lien et le code d’accès · lecture et commentaires, rien ne s’écrit dans Hyperplanning</span>
       </div>
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-        <Tuile fond={COUL.marine} chiffre={fmt(A.lignes.length)} libelle="cours dont la salle change" />
-        <Tuile fond={COUL.vert} chiffre={fmt(mesComms)} libelle="commentaires déposés" />
-        <Tuile fond={COUL.bleu} chiffre={valide ? 'Validée' : 'En attente'} libelle={valide ? `par l’IIP le ${quand(A.valide_le)}` : 'validation par l’IIP'} />
+        <Tuile etat="disponible" chiffre={fmt(A.lignes.length)} libelle="cours dont la salle change" />
+        <Tuile chiffre={fmt(mesComms)} libelle="commentaires déposés" />
+        <Tuile etat={valide ? 'reussi' : 'surveiller'} chiffre={valide ? 'Validée' : 'En attente'} libelle={valide ? `par l’IIP le ${quand(A.valide_le)}` : 'validation par l’IIP'} />
       </section>
       {erreur && <p role="alert" style={{ margin: 0, padding: '10px 14px', background: '#FBE7EA', fontSize: 14 }}>{erreur}</p>}
       <Bloc angle={COUL.vert}>

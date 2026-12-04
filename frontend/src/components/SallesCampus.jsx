@@ -4,9 +4,9 @@
  * la HELB, qui n'ont pas de compte (`/salles/<jeton>`, sans connexion, en lecture seule ; « Nouveau lien » coupe l'ancien).
  * Direction et secrétariat. Serveur : `routes/simulateurSalles.js`.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
-import { EnteteCarte, Encadre } from './ui.jsx';
+import { EnteteCarte, Encadre, BulleAide, MenuPoints, useImportsEcran } from './ui.jsx';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
 import AttributionSalles, { ImpactQ1 } from './AttributionSalles.jsx';
@@ -95,17 +95,34 @@ export default function SallesCampus() {
   };
   const copier = async url => { try { await navigator.clipboard.writeText(url); } catch { /* le lien reste affiché, à sélectionner */ } };
 
+  /* 3.5.986 — ENTRER → IMPORTER (Charles, 4 décembre 2026 : « les dépôts de fichiers vont dans Importer »). Une nouvelle simulation
+     et les trois fichiers de la simulation ouverte (HELB, stages, examens de janvier) se déclarent à « Importer » ; les champs
+     cachés restent ici. Hors axe, les boutons restent sur la ligne. */
+  const [formOuvert, setFormOuvert] = useState(false);
+  const refHelb = useRef(null), refStages = useRef(null), refExamens = useRef(null);
+  const sOuverte = ouverte ? (liste || []).find(x => x.id === ouverte.id) : null;
+  const enRailImp = useImportsEcran([
+    { cle: 'salles-nouvelle', titre: 'Nouvelle simulation des salles', quoi: 'Lucie compose la simulation (et la recompose chaque jour).', attend: 'Export Hyperplanning des locaux (.xlsx) et, facultatif, inscrits par UE de la HELB', onClick: () => setFormOuvert(true) },
+    sOuverte?.garde && { cle: 'salles-helb', titre: `Inscrits de la HELB — ${sOuverte.nom}`, quoi: sOuverte.resume?.helb ? 'Remplace le fichier de la HELB.' : 'Donne leur effectif aux cours de la HELB.', attend: 'Inscrits par UE de la HELB (.xlsx)', onClick: () => refHelb.current?.click() },
+    sOuverte && { cle: 'salles-stages', titre: `Calendrier des stages — ${sOuverte.nom}`, quoi: 'Les classes en stage quittent leurs salles au Q2.', attend: 'Calendrier des stages (.xlsx)', onClick: () => refStages.current?.click() },
+    sOuverte && { cle: 'salles-examens', titre: `Horaire des examens de janvier — ${sOuverte.nom}`, quoi: 'Ouvre l’onglet « La session de janvier ».', attend: 'Horaire des examens du campus (.xlsx)', onClick: () => refExamens.current?.click() },
+  ]);
+
   return (
     <div className="space-y-4">
-      <div>
+      <div className="flex items-center gap-2">
         <h1 className="titre-ecran">Les salles du campus</h1>
-        <p className="text-second text-slate-500 max-w-3xl">À partir de l’export Hyperplanning des locaux, Lucie montre, créneau par créneau, quel cours occupe chaque salle et comment elle est remplie,
-          et propose une meilleure répartition. Les collègues de la HELB l’ouvrent par un lien secret, sans compte. Rien n’est écrit dans Hyperplanning.</p>
+        <BulleAide titre="Les salles du campus">À partir de l’export Hyperplanning des locaux, Lucie montre, créneau par créneau, quel cours occupe chaque salle et comment elle est remplie, et propose une meilleure répartition. Les collègues de la HELB l’ouvrent par un lien secret, sans compte. Rien n’est écrit dans Hyperplanning.{'\n\n'}Les fichiers se déposent par « Importer » ; les tableaux et PDF sortent d’Éditions. Les effectifs de l’IIP viennent de Lucie (année active), dispensés retirés ; sans le fichier de la HELB, ses cours n’ont pas d’effectif. Lucie garde les fichiers : on ne les dépose qu’une fois.</BulleAide>
       </div>
+      {sOuverte && <span className="hidden">
+        <input ref={refHelb} type="file" accept=".xlsx" disabled={envoi} onChange={e => { deposerHelb(sOuverte, e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={refStages} type="file" accept=".xlsx" disabled={envoi} onChange={e => { deposerStages(sOuverte, e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={refExamens} type="file" accept=".xlsx" disabled={envoi} onChange={e => { deposerExamens(sOuverte, e.target.files?.[0]); e.target.value = ''; }} />
+      </span>}
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
       {avis && <Encadre etat="surveiller">{avis}</Encadre>}
 
-      <details className="carte" open={liste != null && !liste.length}>
+      {(!enRailImp || formOuvert || (liste != null && !liste.length)) && <details className="carte" open={formOuvert || (liste != null && !liste.length)}>
         <summary className="px-4 py-3 cursor-pointer text-sm font-semibold" style={{ color: 'var(--c-principal)' }}>
           {liste?.length ? 'Déposer un nouvel export (un autre quadrimestre, un export plus récent)' : 'Nouvelle simulation'}</summary>
       <form onSubmit={importer}>
@@ -119,15 +136,14 @@ export default function SallesCampus() {
         </div>
         <div className="px-4 pb-3 flex flex-wrap items-center gap-3">
           <button type="submit" className="bouton bouton-fort" disabled={envoi || !fExport || !nom.trim()}>{envoi ? 'Lucie compose la simulation…' : 'Composer la simulation'}</button>
-          <span className="text-second text-slate-500">Les effectifs de l’IIP viennent de Lucie (année active), dispensés retirés. Sans le fichier de la HELB, ses cours n’ont pas d’effectif. Lucie garde les fichiers : on ne les dépose qu’une fois.</span>
         </div>
       </form>
-      </details>
+      </details>}
 
       <div className="carte">
         <EnteteCarte titre="Les simulations" />
         {!liste ? <p className="px-4 py-3 text-sm text-slate-500">Chargement…</p>
-          : !liste.length ? <p className="px-4 py-3 text-sm text-slate-500">Aucune simulation encore. Déposez l’export Hyperplanning ci-dessus pour en composer une.</p>
+          : !liste.length ? <p className="px-4 py-3 text-sm text-slate-500">Aucune simulation encore. Déposez l’export Hyperplanning pour en composer une.</p>
           : liste.map(s => (
             <div key={s.id} className="ligne-maison px-4 py-3 space-y-2">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -136,16 +152,18 @@ export default function SallesCampus() {
               </div>
               <Resume r={s.resume} />
               <div className="flex flex-wrap items-center gap-2">
+                {/* 3.5.986 — « Ouvrir » est l'action forte ; le lien, les fichiers (hors axe) et « Retirer » vont dans « Plus ». */}
                 <button type="button" className="bouton bouton-fort" onClick={() => ouvrir(s.id)}>Ouvrir</button>
-                <button type="button" className="bouton" onClick={() => creerLien(s)}>{s.lien ? 'Nouveau lien pour la HELB' : 'Créer un lien pour la HELB'}</button>
-                {s.lien && <button type="button" className="bouton" onClick={() => couperLien(s)}>Couper le lien</button>}
-                {s.garde ? <label className="bouton cursor-pointer">{s.resume?.helb ? 'Remplacer le fichier de la HELB' : 'Déposer le fichier de la HELB'}
-                  <input type="file" accept=".xlsx" className="hidden" disabled={envoi} onChange={e => { deposerHelb(s, e.target.files?.[0]); e.target.value = ''; }} /></label> : null}
-                <label className="bouton cursor-pointer">{s.stages_jours ? 'Remplacer le calendrier des stages' : 'Déposer le calendrier des stages'}
-                  <input type="file" accept=".xlsx" className="hidden" disabled={envoi} onChange={e => { deposerStages(s, e.target.files?.[0]); e.target.value = ''; }} /></label>
-                <label className="bouton cursor-pointer">{s.examens_lignes ? 'Remplacer l’horaire des examens' : 'Déposer l’horaire des examens (janvier)'}
-                  <input type="file" accept=".xlsx" className="hidden" disabled={envoi} onChange={e => { deposerExamens(s, e.target.files?.[0]); e.target.value = ''; }} /></label>
-                <button type="button" className="bouton bouton-detruire" onClick={() => retirer(s)}>Retirer</button>
+                <MenuPoints libelle="Plus" items={[
+                  { label: s.lien ? 'Nouveau lien pour la HELB' : 'Créer un lien pour la HELB', onClick: () => creerLien(s) },
+                  { label: 'Couper le lien', cache: !s.lien, onClick: () => couperLien(s) },
+                  ...(!enRailImp ? [
+                    { label: s.resume?.helb ? 'Remplacer le fichier de la HELB' : 'Déposer le fichier de la HELB', cache: !s.garde, disabled: envoi, onClick: () => ouvrir(s.id).then(() => setTimeout(() => refHelb.current?.click(), 50)) },
+                    { label: s.stages_jours ? 'Remplacer le calendrier des stages' : 'Déposer le calendrier des stages', disabled: envoi, onClick: () => ouvrir(s.id).then(() => setTimeout(() => refStages.current?.click(), 50)) },
+                    { label: s.examens_lignes ? 'Remplacer l’horaire des examens' : 'Déposer l’horaire des examens (janvier)', disabled: envoi, onClick: () => ouvrir(s.id).then(() => setTimeout(() => refExamens.current?.click(), 50)) },
+                  ] : []),
+                  { label: 'Retirer la simulation', destructif: true, onClick: () => retirer(s) },
+                ]} />
                 {s.stages_jours ? <span className="text-second text-slate-500">Stages : {s.stages_jours} jours déposés</span> : null}
                 {s.lien && <span className="text-second text-slate-500">Lien actif{s.lien.code ? ', protégé par un code,' : ''} depuis le {fr(s.lien.cree_le)} · ouvert {s.lien.acces} fois{s.lien.dernier_acces ? `, la dernière le ${fr(s.lien.dernier_acces)}` : ''}</span>}
               </div>

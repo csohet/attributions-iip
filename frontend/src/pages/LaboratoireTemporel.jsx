@@ -5,9 +5,9 @@ import { passeRole } from '../lib/droits.js';
 import { teinteCours, styleTuileCours } from '../lib/teinteCours.js';
 import { groupesPour } from '../lib/groupes.js';
 import { IconeLaboratoire } from '../components/IconeLaboratoire.jsx';
-import { RailLateral } from '../components/ui.jsx';
+import { MenuPoints, BulleAide } from '../components/ui.jsx';
+import { FriseEtapes } from '../components/graphiques.jsx';
 import { IconSitemap, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconPuzzle, IconCalendarWeek, IconTimeline, IconTrash, IconHistory, IconUserCheck, IconCalendarCog, IconWand, IconEye, IconArrowLeft, IconArrowRight, IconTool, IconChevronDown, IconChevronLeft, IconChevronRight, IconGlass, IconX } from '@tabler/icons-react';
-const HoraireSemaine = lazy(() => import('./HoraireSemaine.jsx'));
 
 /* LE LABORATOIRE SE FAIT PAR ÉTAPES (3.1.465, Charles, 29 octobre 2026 : « pas clair ; il faut que ça se fasse
    par étape, avec en dernier la visualisation de l'horaire »). L'ordre est celui du travail : ce qu'on organise
@@ -29,7 +29,6 @@ export const ETAPES_LABO = [
   { k: 'horaire', titre: 'L’horaire', Icone: IconCalendarCheck,
     dit: 'Le résultat : l’horaire tel que le voient les classes, les professeurs et les locaux.' },
 ];
-const StructureSection = lazy(() => import('./StructureSection.jsx'));
 const GroupesCommuns = lazy(() => import('./GroupesCommuns.jsx'));
 const DisponibilitesSection = lazy(() => import('./DisponibilitesSection.jsx'));
 const PlanningEcole = lazy(() => import('./PlanningEcole.jsx'));
@@ -67,6 +66,11 @@ const arrondi = n => Math.round(n * 10) / 10;
 const lettre = i => String.fromCharCode(65 + (i % 26));
 const estGroupes = lib => /\bTP\b|travaux pratiques|labo|séminaire|seminaire/i.test(lib || '');
 
+/* 3.5.986 — UN SEUL TRAIN DE CINQ ÉTAPES (Charles, 4 décembre 2026 : « les étapes en petit train ; une chose, une place »).
+   Le schéma et l'horaire ont leur écran unique (Organisation → Schéma de capitalisation, → L'horaire des cours) : le labo y
+   renvoie par un lien (« Plus »), il ne les redessine plus. Les étapes ne sont plus dans le rail. */
+const TRAIN_LABO = ETAPES_LABO.filter(e => e.k !== 'schema' && e.k !== 'horaire');
+const versEcran = onglet => { window.location.href = `/organisation?onglet=${onglet}`; };
 export default function LaboratoireTemporel() {
   const [annee] = useState(getAnnee());
   const peutEcrire = passeRole(['admin', 'editeur', 'coordination']);
@@ -95,9 +99,10 @@ export default function LaboratoireTemporel() {
   const [face, setFace] = useState(() => {
     try {
       const o = sessionStorage.getItem('lucie.outil');
-      if (o?.startsWith('labo-')) { sessionStorage.removeItem('lucie.outil'); return o.slice(5); }
-      const q = new URLSearchParams(window.location.search); return q.get('face') || (q.get('onglet') === 'groupes-communs' ? 'groupes' : 'schema');
-    } catch { return 'schema'; }
+      if (o?.startsWith('labo-')) { sessionStorage.removeItem('lucie.outil'); const f = o.slice(5); if (TRAIN_LABO.some(e => e.k === f)) return f; }
+      const q = new URLSearchParams(window.location.search); const f = q.get('face') || (q.get('onglet') === 'groupes-communs' ? 'groupes' : 'temps');
+      return TRAIN_LABO.some(e => e.k === f) ? f : 'temps';
+    } catch { return 'temps'; }
   });
   const [choix, setChoix] = useState(null);           // n° de l'UE choisie
   const [glisse, setGlisse] = useState(null);         // { ue, de, a } pendant un geste
@@ -472,71 +477,37 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
             <button key={k} disabled={k === 'ue' && !ueChoisie} onClick={() => setZoom(k)}
               className={`whitespace-nowrap ${zoom === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'} disabled:opacity-40`}>{l}</button>))}
         </div>}
-        {face === 'temps' && data && (() => {
-          const bl = [...new Set((data.ues || []).filter(u => u.nb_organisations > 1).map(u => String(u.ue_niv || '').toUpperCase()).filter(Boolean))];
-          const avecCohortes = bl.length || listeCohortes.length >= 2;
-          const b = bloc || (bl.length === 1 ? bl[0] : '');
-          if (!peutEcrire && !avecCohortes) return null;
-          const item = 'w-full text-left flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-40';
-          const faire = f => () => { setOutils(false); f(); };
-          return (
-            <div className="relative flex-none ml-auto">
-              <button type="button" className="bouton controle inline-flex items-center gap-1.5" onClick={() => setOutils(o => !o)} aria-expanded={outils}>
-                <IconTool size={15} /> Outils <IconChevronDown size={14} />
-              </button>
-              {outils && (<>
-                <div className="fixed inset-0 z-20" onClick={() => setOutils(false)} />
-                <div className="absolute right-0 mt-1 z-30 w-80 carte bg-white py-1 shadow-flottant">
-                  {peutEcrire && <button type="button" className={item}
-                    onClick={faire(() => remplirDepuisAttributions(zoom === 'ue' && ueChoisie ? [ueChoisie.ue_num] : [...new Set(ues.filter(u => !u.stage).map(u => u.ue_num))]))}
-                    title="Les activités, groupes et périodes déjà attribués remplissent les structures">
-                    <IconGlass size={15} />{zoom === 'ue' && ueChoisie ? `Remplir la structure de l’UE ${ueChoisie.ue_num} depuis les attributions` : 'Remplir les structures depuis les attributions'}</button>}
-                  {avecCohortes && <button type="button" className={item} disabled={!b} onClick={faire(() => setCohortes(b))}
-                    title={b ? `La cohorte de chaque étudiant de ${b}, et son organisation dans les UE dédoublées` : 'Choisissez un bloc'}>
-                    <IconUserCheck size={15} />Cohortes{b ? ` ${b}` : ' (choisissez un bloc)'}</button>}
-                  {peutEcrire && <>
-                    <button type="button" className={item} onClick={faire(organisationDeBase)}
-                      title="Lucie propose les dates de chaque UE d’après le schéma de capitalisation (prérequis), le quadrimestre et l’épreuve intégrée"><IconWand size={15} />Organisation de base</button>
-                    <button type="button" className={item} onClick={faire(restaurerSauvegarde)} title="Revenir à une sauvegarde du laboratoire"><IconHistory size={15} />Sauvegardes</button>
-                    <div className="my-1 border-t border-slate-100" />
-                    <button type="button" className={item} style={{ color: 'var(--c-refuse)' }} onClick={faire(grandNettoyage)}
-                      title="Sauvegarder, tout vider (la structure reste), puis réimporter depuis les attributions"><IconTrash size={15} />Grand nettoyage du labo</button>
-                  </>}
-                </div>
-              </>)}
-            </div>);
+        {/* 3.5.986 — « Outils » devient « Plus » (MenuPoints) ; il porte aussi les liens vers le schéma et l'horaire. */}
+        <div className="flex-1" />
+        {(() => {
+          const items = [];
+          if (face === 'temps' && data) {
+            const bl = [...new Set((data.ues || []).filter(u => u.nb_organisations > 1).map(u => String(u.ue_niv || '').toUpperCase()).filter(Boolean))];
+            const avecCohortes = bl.length || listeCohortes.length >= 2;
+            const b = bloc || (bl.length === 1 ? bl[0] : '');
+            if (peutEcrire) items.push({ label: zoom === 'ue' && ueChoisie ? `Remplir la structure de l’UE ${ueChoisie.ue_num} depuis les attributions` : 'Remplir les structures depuis les attributions',
+              onClick: () => remplirDepuisAttributions(zoom === 'ue' && ueChoisie ? [ueChoisie.ue_num] : [...new Set(ues.filter(u => !u.stage).map(u => u.ue_num))]) });
+            if (avecCohortes) items.push({ label: `Cohortes${b ? ` ${b}` : ' (choisissez un bloc)'}`, disabled: !b, onClick: () => setCohortes(b) });
+            if (peutEcrire) items.push({ label: 'Organisation de base (dates proposées)', onClick: organisationDeBase },
+              { label: 'Sauvegardes du laboratoire', onClick: restaurerSauvegarde });
+          }
+          items.push({ label: 'Ouvrir le schéma de capitalisation', onClick: () => versEcran('structure') },
+            { label: 'Consulter l’horaire des cours', onClick: () => versEcran('horaire-semaine') });
+          if (face === 'temps' && data && peutEcrire) items.push({ label: 'Grand nettoyage du labo', destructif: true, onClick: grandNettoyage });
+          return <MenuPoints libelle="Plus" items={items} className="flex-none" />;
         })()}
       </div>
-      <RailLateral titre="Le laboratoire temporel" sections={[{ items: ETAPES_LABO
-        .map((e, i) => ({ key: `labo-${e.k}`, label: `${i + 1}. ${e.titre}`, icon: e.Icone, actif: face === e.k,
-          onClick: () => allerEtape(e.k) })) }]} />
       {(() => {
-        /* LA FRISE DES ÉTAPES : où l'on est, ce qu'on fait ici, et la suivante. */
-        const i = Math.max(0, ETAPES_LABO.findIndex(e => e.k === face));
-        const e = ETAPES_LABO[i], av = ETAPES_LABO[i - 1], ap = ETAPES_LABO[i + 1];
+        /* LE PETIT TRAIN (3.5.986) : cinq étapes cliquables ; ce qu'on fait ici et l'aide du zoom passent dans « ? ». */
+        const i = Math.max(0, TRAIN_LABO.findIndex(e => e.k === face));
+        const e = TRAIN_LABO[i];
         return (
-          <div className="carte p-3 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-1">
-              {ETAPES_LABO.map((x, j) => (
-                <button key={x.k} type="button" onClick={() => allerEtape(x.k)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-second border transition-colors
-                    ${j === i ? 'bg-iip-blue text-white border-transparent font-semibold'
-                      : j < i ? 'bg-white text-iip-blue border-slate-300' : 'bg-white text-slate-500 border-slate-200'}`}>
-                  <span className={`inline-grid place-items-center w-5 h-5 rounded-full text-mention font-bold
-                    ${j === i ? 'bg-white text-iip-blue' : 'bg-slate-100 text-slate-600'}`}>{j + 1}</span>
-                  {x.titre}
-                </button>))}
+          <div className="flex items-start gap-2">
+            <div className="flex-1 min-w-0">
+              <FriseEtapes choisie={face} onChoisir={allerEtape}
+                etapes={TRAIN_LABO.map((x, j) => ({ cle: x.k, libelle: x.titre, etat: j < i ? 'fait' : j === i ? 'courant' : 'avenir' }))} />
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <e.Icone size={20} className="text-iip-blue flex-none" />
-              <div className="flex-1 min-w-[240px]">
-                <div className="text-sm font-semibold text-iip-texte">Étape {i + 1} sur {ETAPES_LABO.length} — {e.titre}</div>
-                <div className="text-second text-slate-600">{e.dit}</div>
-                {face === 'temps' && <div className="text-mention text-slate-500 mt-0.5">{zoom === 'ue' ? 'Glisser une activité dans un cours ; tirer le haut d’une couche ; double-clic : revenir à l’année.' : (zoom === 'couches' ? 'Glisser une barre la déplace, ses bords l’allongent ; « à la suite » ou « en parallèle » arrangent un cours d’un clic · double-clic : le verre.' : 'Ctrl + molette ou double-clic pour zoomer · glisser une tuile la déplace dans l’année, ses bords l’allongent.')}</div>}
-              </div>
-              {av && <button type="button" className="bouton" onClick={() => allerEtape(av.k)}><IconArrowLeft size={15} /> {av.titre}</button>}
-              {ap && <button type="button" className="bouton bouton-fort" onClick={() => allerEtape(ap.k)}>Étape suivante : {ap.titre} <IconArrowRight size={15} /></button>}
-            </div>
+            <BulleAide titre={`Étape ${i + 1} sur ${TRAIN_LABO.length} — ${e.titre}`} droite>{e.dit}{face === 'temps' ? `\n\n${zoom === 'ue' ? 'Glisser une activité dans un cours ; tirer le haut d’une couche ; double-clic : revenir à l’année.' : (zoom === 'couches' ? 'Glisser une barre la déplace, ses bords l’allongent ; « à la suite » ou « en parallèle » arrangent un cours d’un clic · double-clic : le verre.' : 'Ctrl + molette ou double-clic pour zoomer · glisser une tuile la déplace dans l’année, ses bords l’allongent.')}` : ''}{face === 'temps' ? <LegendeTemps /> : null}</BulleAide>
           </div>
         );
       })()}
@@ -563,14 +534,6 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
       {face === 'disponibilites' && (
         <Suspense fallback={<div className="text-sm text-slate-400">Chargement…</div>}>
           <DisponibilitesSection key={section} section={section} annee={annee} peutEcrire={peutEcrire} />
-        </Suspense>)}
-      {face === 'horaire' && (
-        <Suspense fallback={<div className="text-sm text-slate-400">Chargement…</div>}>
-          <HoraireSemaine consultation />
-        </Suspense>)}
-      {face === 'schema' && (
-        <Suspense fallback={<div className="text-sm text-slate-400">Chargement…</div>}>
-          <StructureSection key={section} annee={annee} sectionInitiale={section} />
         </Suspense>)}
 
       {face === 'temps' && data && zoom !== 'ue' && (
@@ -634,14 +597,26 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
         <Verre key={`${ueChoisie.cle}-${rev}`} u={ueChoisie} types={types} annee={annee} section={section}
           peutEcrire={peutEcrire} onRetour={() => setZoom('couches')} onAnnee={() => setZoom('annee')} onEnregistre={charger} />)}
 
-      {face === 'temps' && <div className="flex flex-wrap gap-4 text-second text-slate-500">
-        <span className="flex items-center gap-1.5"><i className="inline-block w-4 h-3 rounded-pastille" style={{ background: fondSemaine('ev1') }} />évaluations</span>
-        <span className="flex items-center gap-1.5"><i className="inline-block w-4 h-3 rounded-pastille border border-slate-200" style={{ background: fondSemaine('vacances') }} />vacances</span>
-        <span className="flex items-center gap-1.5"><i className="inline-block w-4 h-3 rounded-pastille border border-dashed border-slate-400" />dates à poser</span>
-        <span className="flex items-center gap-1.5"><i className="inline-block w-4 h-3 rounded-pastille border border-slate-300" style={{ background: HACHURE }} />périodes encore à remplir (le blanc du verre)</span>
-      </div>}
+      {/* UN SEUL « ÉTAPE SUIVANTE », EN BAS (3.5.986) ; à la dernière étape, le lien vers l'horaire des cours. */}
+      {(() => {
+        const i = Math.max(0, TRAIN_LABO.findIndex(e => e.k === face)), ap = TRAIN_LABO[i + 1];
+        return <div className="pt-1">{ap
+          ? <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" onClick={() => allerEtape(ap.k)}>Étape suivante : {ap.titre} <IconArrowRight size={15} /></button>
+          : <button type="button" className="bouton inline-flex items-center gap-1.5" onClick={() => versEcran('horaire-semaine')}>Consulter l’horaire des cours <IconArrowRight size={15} /></button>}</div>;
+      })()}
     </div>
   );
+}
+
+/* La légende de l'année (3.5.986 : passée dans « ? »). */
+function LegendeTemps() {
+  return (
+    <span className="mt-2 flex flex-col gap-1 text-second text-slate-500">
+      <span className="flex items-center gap-1.5"><i className="inline-block w-4 h-3 rounded-pastille" style={{ background: fondSemaine('ev1') }} />évaluations</span>
+      <span className="flex items-center gap-1.5"><i className="inline-block w-4 h-3 rounded-pastille border border-slate-200" style={{ background: fondSemaine('vacances') }} />vacances</span>
+      <span className="flex items-center gap-1.5"><i className="inline-block w-4 h-3 rounded-pastille border border-dashed border-slate-400" />dates à poser</span>
+      <span className="flex items-center gap-1.5"><i className="inline-block w-4 h-3 rounded-pastille border border-slate-300" style={{ background: HACHURE }} />périodes encore à remplir (le blanc du verre)</span>
+    </span>);
 }
 
 /* DE L'UNI COLORÉ, PAS DE HACHURES (Charles, 10 octobre 2026 : « pas de lignes

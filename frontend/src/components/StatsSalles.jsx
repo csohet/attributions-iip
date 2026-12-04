@@ -73,10 +73,11 @@ export default function StatsSalles({ donnees: D }) {
         {!S ? <p style={{ margin: 0 }}>Rien à compter pour cette période.</p> : (
           <>
             <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
-              <Tuile fond={COUL.marine} chiffre={fmt(S.heures)} libelle={`heures réservées sur ${S.duree} ${S.unite}`} />
-              <Tuile fond={COUL.bleu} chiffre={fmt(S.etuHeures)} libelle="étudiants × heures" />
-              <Tuile fond={COUL.orange} chiffre={pct(occ)} libelle="occupation moyenne des salles de cours" />
-              <Tuile fond={COUL.vert} chiffre={fmt(S.parLocal.filter(l => l.heures).length)} libelle="locaux utilisés" />
+              {/* 3.5.986 — La couleur dit un état : les heures réservées en fort, l'occupation en disponible ; le reste sans aplat. */}
+              <Tuile etat="fort" chiffre={fmt(S.heures)} libelle={`heures réservées sur ${S.duree} ${S.unite}`} />
+              <Tuile chiffre={fmt(S.etuHeures)} libelle="étudiants × heures" />
+              <Tuile etat="disponible" chiffre={pct(occ)} libelle="occupation moyenne des salles de cours" />
+              <Tuile chiffre={fmt(S.parLocal.filter(l => l.heures).length)} libelle="locaux utilisés" />
             </div>
             <TablesStats S={S} />
           </>)}

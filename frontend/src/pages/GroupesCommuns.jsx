@@ -5,7 +5,7 @@ import { choisir, demander, informer, saisir } from '../lib/dialogue.jsx';
 import { passeRole } from '../lib/droits.js';
 import { teinteCours, styleTuileCours } from '../lib/teinteCours.js';
 import { ouvrirApercu } from '../lib/apercu.js';
-import { EnteteCarte, Encadre, TuileEtat } from '../components/ui.jsx';
+import { EnteteCarte, Encadre, TuileEtat, MenuPoints, BulleAide, ChiffreEtat, RangeeChiffres, useEditionsEcran } from '../components/ui.jsx';
 
 /**
  * LES GROUPES COMMUNS (Charles, 9 octobre 2026 : « des TP par 4, par 6, par 8
@@ -108,7 +108,8 @@ export default function GroupesCommuns({ sectionImposee = null, blocImpose = nul
 
   return (
     <div className={dansLeLabo ? 'space-y-4' : 'p-4 space-y-4'}>
-      <div className="flex flex-wrap items-center gap-2">
+      {/* 3.5.986 — Une ligne : Enregistrer, Remplir (fort), « Proposer les briques » dans Plus. */}
+      <div className="flex flex-nowrap items-center gap-2">
         {!dansLeLabo && <>
         <select value={section} onChange={e => setSection(e.target.value)} className="controle">
           <option value="">— Section —</option>
@@ -119,10 +120,10 @@ export default function GroupesCommuns({ sectionImposee = null, blocImpose = nul
         </div></>}
         <span className="flex-1" />
         {peutEcrire && c && <>
-          <button className="bouton controle inline-flex items-center gap-1.5" onClick={proposer}><IconWand size={15} /> Proposer les briques</button>
           <button className="bouton controle inline-flex items-center gap-1.5" disabled={!modifie} onClick={enregistrer}><IconDeviceFloppy size={15} /> Enregistrer</button>
           <button className="bouton bouton-fort controle inline-flex items-center gap-1.5" disabled={!Object.keys(briques).length} onClick={simuler}>
             <IconUsersGroup size={15} /> Remplir les groupes…</button>
+          <MenuPoints libelle="Plus" items={[{ label: 'Proposer les briques', onClick: proposer }]} />
         </>}
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
@@ -635,6 +636,8 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
      qui contiennent sa brique. */
   const etuVue = qui.startsWith('e:') ? (sim?.etudiants || []).find(e => String(e.id) === qui.slice(2)) || null : null;
   const briqueVue = qui.startsWith('b:') ? Number(qui.slice(2)) : etuVue?.brique || null;
+  /* 3.5.986 — Sortir → Éditions : l'horaire simulé se déclare à Éditions (« De cet écran »). */
+  const enRailEd = useEditionsEcran(sim ? [{ cle: 'labo-horaire', label: `L’horaire simulé — ${section} · ${bloc}`, description: 'La semaine type et les séances de l’année, pour la sélection (bloc, brique ou étudiant)', onClick: () => imprimerHoraire() }] : []);
   async function imprimerHoraire() {
     setErreur(null);
     const corps = { section, bloc, annee, ...(qui.startsWith('b:') ? { brique: Number(qui.slice(2)) } : {}), ...(qui.startsWith('e:') ? { etudiant_id: Number(qui.slice(2)) } : {}) };
@@ -660,21 +663,22 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
 
   return (
     <div className="carte p-3 space-y-3">
-      <div className="flex items-center gap-3 flex-wrap">
-        <b className="text-sm">Simulation de l’année — {section} · {bloc}</b>
-        <span className="text-second text-slate-500">Semaines de cours du calendrier, congés et fériés déduits ; périodes attribuées (50 min) ; une brique et un enseignant jamais à deux endroits à la fois. Rien ne s’écrit dans l’horaire.</span>
+      {/* 3.5.986 — Une action forte (« Adopter la proposition », sinon « Ouvrir le plan ») ; relire, recalculer, verser, rétablir
+          passent dans « Plus » ; l'explication dans « ? » (Charles, 4 décembre 2026 : « une barre, une ligne »). */}
+      <div className="flex flex-nowrap items-center gap-3">
+        <b className="text-sm whitespace-nowrap">Simulation de l’année — {section} · {bloc}</b>
+        <BulleAide titre="La simulation de l’année">Semaines de cours du calendrier, congés et fériés déduits ; périodes attribuées (50 min) ; une brique et un enseignant jamais à deux endroits à la fois. Rien ne s’écrit dans l’horaire tant qu’on ne verse pas le plan (Plus → Verser le plan dans l’horaire).</BulleAide>
         <span className="flex-1" />
-        {/* LES BOUTONS EN HAUT : lire le plan, recalculer autour de ce qui est verrouillé, adopter. */}
-        <button className={sim ? 'bouton' : 'bouton bouton-fort'} onClick={() => simuler('plan')} disabled={enCours || !plages?.length}
-          title="Le plan enregistré, et la proposition de Lucie pour ce qui n’y est pas encore">{enCours ? 'Calcul…' : sim ? 'Relire le plan' : 'Ouvrir le plan de l’année'}</button>
-        {sim && <button className="bouton" onClick={() => simuler('recalcul')} disabled={enCours}
-          title="Garder les seules lignes verrouillées, et tout proposer à nouveau autour">Recalculer autour du verrouillé</button>}
+        {!sim && <button className="bouton bouton-fort" onClick={() => simuler('plan')} disabled={enCours || !plages?.length}
+          title="Le plan enregistré, et la proposition de Lucie pour ce qui n’y est pas encore">{enCours ? 'Calcul…' : 'Ouvrir le plan de l’année'}</button>}
         {sim && peutEcrire && sim.seances.some(x => x.etat === 'propose') && (
           <button className="bouton bouton-fort" onClick={() => adopter(null)} disabled={enCours}>Adopter la proposition</button>)}
-        {sim && peutEcrire && sim.plan?.lignes?.n > 0 && <>
-          <button className="bouton" onClick={verser} disabled={enCours} title="Les séances du plan enregistré deviennent celles de l’Horaire de la semaine">Verser le plan dans l’horaire</button>
-          <button className="bouton" onClick={retablir} disabled={enCours} title="Remettre les séances importées qu’un versement avait remplacées">Rétablir l’horaire importé</button></>}
-
+        {sim && <MenuPoints libelle="Plus" items={[
+          { label: enCours ? 'Calcul…' : 'Relire le plan', disabled: enCours || !plages?.length, onClick: () => simuler('plan') },
+          { label: 'Recalculer autour du verrouillé', disabled: enCours, onClick: () => simuler('recalcul') },
+          { label: 'Verser le plan dans l’horaire', disabled: enCours, cache: !(peutEcrire && sim.plan?.lignes?.n > 0), onClick: verser },
+          { label: 'Rétablir l’horaire importé', disabled: enCours, cache: !(peutEcrire && sim.plan?.lignes?.n > 0), onClick: retablir },
+        ]} />}
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
 
@@ -687,8 +691,9 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
       </div>
 
       {sim && <>
-        <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))' }}>
-          {[[sim.nb_semaines, 'semaines de cours', 'neutre'], [`${sim.heures_disponibles} h`, 'disponibles par étudiant', 'neutre'],
+        {/* 3.5.986 — Trois chiffres clés en tuiles (présence, proposées, sans place) ; les autres en chiffres colorés (Charles :
+            « la couleur reste »). */}
+        {(() => { const T = [[sim.nb_semaines, 'semaines de cours', 'neutre'], [`${sim.heures_disponibles} h`, 'disponibles par étudiant', 'neutre'],
             ...(sim.presence?.length ? [(() => { const p = briqueVue ? sim.presence.filter(x => x.brique === briqueVue) : sim.presence;
               const mx = Math.max(0, ...p.map(x => x.max)), my = p.length ? (p.reduce((t, x) => t + x.moyenne, 0) / p.length).toFixed(1).replace('.', ',') : '0';
               return [`${mx} j`, `de présence au plus par semaine (moyenne ${my}) — règle : ${sim.regles?.jours_max ?? 5}`, mx > (sim.regles?.jours_max ?? 5) ? 'corriger' : 'reussi']; })()] : []),
@@ -697,9 +702,12 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
             [`${sim.heures_attribuees} h`, 'attribuées au bloc (hors stage et évaluations)', 'neutre'],
             [`${sim.actuel.heures} h`, `horaire actuel — ${sim.actuel.seances} séance(s)${sim.actuel.derniere ? `, jusqu’au ${sim.actuel.derniere.slice(8, 10)}/${sim.actuel.derniere.slice(5, 7)}` : ''}`, sim.actuel.heures < sim.heures_attribuees ? 'surveiller' : 'reussi'],
             [`${Math.round(sim.seances.reduce((t, x) => t + x.minutes, 0) / 60)} h`, `proposition de Lucie — ${sim.nb_seances} séance(s)`, sim.restes.length ? 'corriger' : 'reussi'],
-            [sim.restes.length ? `${sim.restes.reduce((t, r) => t + r.manque, 0)}` : '0', sim.restes.length ? 'séances sans place dans la proposition' : 'tout est placé', sim.restes.length ? 'corriger' : 'reussi']].map(([v, l, e]) => (
-            <TuileEtat key={l} etat={e} valeur={v} libelle={l} />))}
-        </div>
+            [sim.restes.length ? `${sim.restes.reduce((t, r) => t + r.manque, 0)}` : '0', sim.restes.length ? 'séances sans place dans la proposition' : 'tout est placé', sim.restes.length ? 'corriger' : 'reussi']]
+          ; const cles = T.filter(([, l]) => /présence|proposée|sans place|tout est placé/.test(l)), autres = T.filter(x => !cles.includes(x));
+          return (<div className="space-y-2">
+            <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))' }}>{cles.map(([v, l, e]) => <TuileEtat key={l} etat={e} valeur={v} libelle={l} />)}</div>
+            <RangeeChiffres>{autres.map(([v, l, e]) => <ChiffreEtat key={l} etat={e} valeur={v} libelle={l} />)}</RangeeChiffres>
+          </div>); })()}
         {/* CE QUE LA SIMULATION A LU DU LABORATOIRE : d'où vient chaque contrainte. */}
         {sim.liens && (
           <div className="text-second text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
@@ -782,7 +790,7 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
               {(sim.etudiants || []).filter(e => e.brique).map(e => <option key={e.id} value={`e:${e.id}`}>{String(e.nom || '').toUpperCase()} {e.prenom} — brique {e.brique}</option>)}
             </optgroup>
           </select>
-          <button className="bouton bouton-sortir" onClick={imprimerHoraire} title="La semaine type et les séances de l’année, pour la sélection">Imprimer l’horaire</button>
+          {!enRailEd && <button className="bouton bouton-sortir" onClick={imprimerHoraire} title="La semaine type et les séances de l’année, pour la sélection">Imprimer l’horaire</button>}
           <div className="segments">
             {[['proposition', 'Proposition de Lucie'], ['actuel', 'Horaire actuel'], ['deux', 'Côte à côte']].map(([k, l]) => (
               <button key={k} onClick={() => setVueSem(k)} className={`text-second ${vueSem === k ? 'bg-iip-blue text-white' : 'text-slate-600'}`}>{l}</button>))}

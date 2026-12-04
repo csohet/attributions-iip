@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  IconCalendarEvent, IconDeviceFloppy, IconCopy, IconHistory, IconPlus,
-  IconAlertTriangle, IconCheck, IconEye, IconRefresh, IconX, IconCalendarCheck,
+  IconCalendarEvent, IconDeviceFloppy, IconCopy,
+  IconAlertTriangle, IconCheck, IconEye, IconX,
 } from '@tabler/icons-react';
-import { Btn, KpiCard, Fenetre, TuileEtat, PastilleEtat, Tableau } from './ui.jsx';
+import { Btn, Fenetre, TuileEtat, PastilleEtat, Tableau, BulleAide, MenuPoints, ChiffreEtat, RangeeChiffres } from './ui.jsx';
+import { BoutonFiltres, PastillesFiltres } from './PanneauFiltres.jsx';
 import { authHeaders } from '../lib/api.js';
 import PlanificateurUE from './PlanificateurUE.jsx';
 import ComparerHoraire from './ComparerHoraire.jsx';
@@ -16,6 +17,8 @@ import { demander, informer } from '../lib/dialogue.jsx';
  * rentrée. Elles conditionnent tout l'échéancier (comptage au 1/10, conseil
  * des études, publication des résultats et fenêtres de recours).
  */
+const AIDE_DATES = 'Paramétrage annuel : ces dates déclenchent le comptage au 1/10, le conseil des études, la publication des résultats et les fenêtres de recours. La date de fin ne précède jamais celle de début : ces dates commandent les comptages au premier dixième.\n\nPlus → Initialiser depuis les attributions, Reprendre l’an dernier, Comparer à l’horaire réel. La saisie groupée paraît quand des lignes sont cochées.';
+
 export default function DatesUE({ annee, sansTitre = false }) {
   const [data, setData] = useState(null);
   const [chargement, setChargement] = useState(true);
@@ -197,40 +200,52 @@ export default function DatesUE({ annee, sansTitre = false }) {
   const incoherentes = lignesIncoherentes.length;
 
   const fr = (iso) => iso ? iso.split('-').reverse().join('/') : '—';
+  const AFFICHAGES = { section: 'Par section', ue: 'Par n° d’UE', quadri: 'Par quadrimestre', debut: 'Par date de début' };
+  const filtresBarre = [
+    { k: 'affichage', libelle: 'Ranger', actif: affichage !== 'section', etiquette: AFFICHAGES[affichage], off: () => setAffichage('section'),
+      champ: <select value={affichage} onChange={e => setAffichage(e.target.value)} className="controle">
+        {Object.entries(AFFICHAGES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select> },
+    { k: 'sans', libelle: '', actif: filtreSansDates, etiquette: 'Sans dates seulement', off: () => setFiltreSansDates(false),
+      champ: <label className="flex items-center gap-2"><input type="checkbox" checked={filtreSansDates} onChange={e => setFiltreSansDates(e.target.checked)} /> Uniquement celles sans dates</label> },
+    { k: 'incoh', libelle: '', actif: filtreIncoherentes, etiquette: 'Incohérentes seulement', off: () => setFiltreIncoherentes(false),
+      champ: <label className="flex items-center gap-2"><input type="checkbox" checked={filtreIncoherentes} onChange={e => setFiltreIncoherentes(e.target.checked)} /> Uniquement les incohérentes</label> },
+  ];
+  const effacerFiltres = () => { setAffichage('section'); setFiltreSansDates(false); setFiltreIncoherentes(false); };
 
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          {/* Un titre ne s'écrit qu'une fois : sous les onglets de
-              planification, c'est l'onglet qui nomme la face regardée. */}
-          {!sansTitre && (
-            <h2 className="titre-ecran mb-0">Dates des unités d'enseignement</h2>
-          )}
-          <p className="text-sm text-slate-500 mt-1">
-            Paramétrage annuel — ces dates déclenchent le comptage au 1/10, le conseil
-            des études, la publication des résultats et les fenêtres de recours.
-          </p>
+      {/* 3.5.986 — Une barre, une ligne (Charles, 4 décembre 2026 : « une barre, une ligne ») : section · Tableau|Ligne · filtres |
+          Enregistrer · Plus (Initialiser, Reprendre, Comparer, Actualiser). Le paragraphe d'explication passe dans « ? ». */}
+      {!sansTitre && (
+        <div className="flex items-center gap-2">
+          <h2 className="titre-ecran mb-0">Dates des unités d'enseignement</h2>
+          <BulleAide titre="Dates des UE">{AIDE_DATES}</BulleAide>
+        </div>)}
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
+        <select value={section} onChange={e => setSection(e.target.value)} className="controle flex-none" aria-label="Section">
+          <option value="">Toutes les sections</option>
+          {(data?.sections || []).map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <div className="segments flex-none">
+          {[['tableau', 'Tableau'], ['timeline', 'Ligne du temps']].map(([v, t]) => (
+            <button key={v} onClick={() => setVue(v)}
+              className={`px-3 py-1.5 text-sm ${vue === v ? 'bg-iip-blue text-white font-semibold' : 'bg-white text-slate-600 hover:bg-slate-50'}`}>{t}</button>
+          ))}
         </div>
-        <div className="flex gap-2">
-          <Btn variant="secondary" icon={IconPlus} onClick={initialiserDepuisAttributions}>
-            Initialiser depuis les attributions
-          </Btn>
-          <Btn variant="secondary" icon={IconHistory} onClick={reprendreAnneePrecedente}>
-            Reprendre l'an dernier
-          </Btn>
-          <Btn variant="secondary" icon={IconCalendarCheck} onClick={() => setComparer(true)}>
-            Comparer à l'horaire réel
-          </Btn>
-          <Btn variant="secondary" icon={IconRefresh} onClick={charger}>
-            Actualiser
-          </Btn>
-          <Btn variant="primary" icon={IconDeviceFloppy} onClick={enregistrer}
-               disabled={!nbModifs || enregistrement}>
-            {enregistrement ? 'Enregistrement…' : `Enregistrer${nbModifs ? ` (${nbModifs})` : ''}`}
-          </Btn>
-        </div>
+        <BoutonFiltres filtres={filtresBarre} toutEffacer={effacerFiltres} largeur={360} />
+        {sansTitre && <BulleAide titre="Dates des UE">{AIDE_DATES}</BulleAide>}
+        <div className="flex-1" />
+        <Btn variant="primary" icon={IconDeviceFloppy} onClick={enregistrer} disabled={!nbModifs || enregistrement}>
+          {enregistrement ? 'Enregistrement…' : `Enregistrer${nbModifs ? ` (${nbModifs})` : ''}`}
+        </Btn>
+        <MenuPoints libelle="Plus" items={[
+          { label: 'Initialiser depuis les attributions', onClick: initialiserDepuisAttributions },
+          { label: 'Reprendre l’an dernier', onClick: reprendreAnneePrecedente },
+          { label: 'Comparer à l’horaire réel', onClick: () => setComparer(true) },
+          { label: 'Actualiser', onClick: charger },
+        ]} />
       </div>
+      <PastillesFiltres filtres={filtresBarre} toutEffacer={effacerFiltres} />
 
       {message && (
         <div data-etat={message.type === 'ok' ? 'reussi' : 'corriger'}
@@ -243,17 +258,19 @@ export default function DatesUE({ annee, sansTitre = false }) {
         </div>
       )}
 
-      {/* Complétude */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <KpiCard label="Organisations d'UE" valeur={data?.total ?? '—'} />
-        <KpiCard label="Datées" valeur={data?.datees ?? '—'} ton="good" />
-        <KpiCard label="Sans dates" valeur={data?.manquantes ?? '—'}
-                 ton={data?.manquantes ? 'bad' : 'neutral'} />
+      {/* Complétude — 3.5.986 : « Incohérentes » garde sa tuile (un état) ; le reste en chiffres (Charles : « la couleur reste »). */}
+      <div className="flex flex-wrap items-center gap-4">
         <TuileEtat libelle={filtreIncoherentes ? 'Incohérentes (filtre actif)' : 'Incohérentes'}
-                   valeur={incoherentes} etat={incoherentes ? 'corriger' : 'neutre'}
+                   valeur={incoherentes} etat={incoherentes ? 'corriger' : 'reussi'}
                    actif={filtreIncoherentes}
                    onClick={incoherentes ? () => setFiltreIncoherentes(v => !v) : undefined}
                    title={incoherentes ? 'Cliquer pour n\u2019afficher que ces organisations' : undefined} />
+        <RangeeChiffres>
+          <ChiffreEtat libelle="Organisations d'UE" valeur={data?.total ?? '—'} etat="neutre" />
+          <ChiffreEtat libelle="Datées" valeur={data?.datees ?? '—'} etat="reussi" />
+          <ChiffreEtat libelle="Sans dates" valeur={data?.manquantes ?? '—'} etat={data?.manquantes ? 'corriger' : 'neutre'}
+            onClick={() => setFiltreSansDates(v => !v)} title="Cliquer pour n’afficher que celles sans dates" />
+        </RangeeChiffres>
       </div>
 
       {incoherentes > 0 && (
@@ -273,72 +290,21 @@ export default function DatesUE({ annee, sansTitre = false }) {
             {incoherentes > 8 && <div>… et {incoherentes - 8} autre(s)</div>}
           </div>
           <div className="text-xs text-slate-500 mt-1.5">
-            La date de fin précède celle de début. Ces dates commandent les comptages
-            au premier dixième : corrigez-les avant la transmission.
+            La date de fin précède celle de début : corrigez-les avant la transmission.
           </div>
         </div>
       )}
 
-      {/* Filtres et saisie groupée */}
-      <div className="carte p-3 flex flex-wrap items-end gap-3">
-        <div>
-          <label className="intertitre block mb-1">Section</label>
-          <select value={section} onChange={e => setSection(e.target.value)}
-                  className="controle">
-            <option value="">Toutes</option>
-            {(data?.sections || []).map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </div>
-        <div>
-          <label className="intertitre block mb-1">Vue</label>
-          <div className="segments">
-            {[['tableau', 'Tableau'], ['timeline', 'Ligne du temps']].map(([v, t]) => (
-              <button key={v} onClick={() => setVue(v)}
-                className={`px-3 py-1.5 text-sm ${vue === v
-                  ? 'bg-iip-blue text-white font-semibold'
-                  : 'bg-white text-slate-600 hover:bg-slate-50'}`}>
-                {t}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <label className="intertitre block mb-1">Affichage</label>
-          <select value={affichage} onChange={e => setAffichage(e.target.value)}
-                  className="controle">
-            <option value="section">Par section</option>
-            <option value="ue">Par n° d'UE</option>
-            <option value="quadri">Par quadrimestre</option>
-            <option value="debut">Par date de début</option>
-          </select>
-        </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700 pb-1.5">
-          <input type="checkbox" checked={filtreSansDates}
-                 onChange={e => setFiltreSansDates(e.target.checked)} />
-          Uniquement celles sans dates
-        </label>
-
-        <div className="flex-1" />
-
-        <div className="flex items-end gap-2 border-l border-slate-200 pl-3">
-          <div>
-            <label className="intertitre block mb-1">
-              Appliquer à la sélection ({selection.size})
-            </label>
-            <div className="flex gap-2">
-              <input type="date" value={groupe.date_debut}
-                     onChange={e => setGroupe(g => ({ ...g, date_debut: e.target.value }))}
-                     className="controle" />
-              <input type="date" value={groupe.date_fin}
-                     onChange={e => setGroupe(g => ({ ...g, date_fin: e.target.value }))}
-                     className="controle" />
-              <Btn variant="accent" icon={IconCopy} onClick={appliquerAuGroupe} disabled={!selection.size}>
-                Appliquer
-              </Btn>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Saisie groupée : seulement quand des lignes sont cochées (3.5.986). */}
+      {selection.size > 0 && (
+        <div className="flex flex-nowrap items-center gap-2 text-sm">
+          <span className="text-slate-600">Appliquer à la sélection ({selection.size}) :</span>
+          <input type="date" value={groupe.date_debut} aria-label="Début"
+                 onChange={e => setGroupe(g => ({ ...g, date_debut: e.target.value }))} className="controle" />
+          <input type="date" value={groupe.date_fin} aria-label="Fin"
+                 onChange={e => setGroupe(g => ({ ...g, date_fin: e.target.value }))} className="controle" />
+          <Btn variant="accent" icon={IconCopy} onClick={appliquerAuGroupe}>Appliquer</Btn>
+        </div>)}
 
       {/* Tableau ou ligne du temps : deux vues de la même donnée */}
       {vue === 'timeline' ? (

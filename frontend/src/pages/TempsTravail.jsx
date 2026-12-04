@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { IconPrinter, IconSignature } from '@tabler/icons-react';
 import { authHeaders, getUser } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
-import { Tableau, TableauEntete, Th, Td, Tr, EnteteCarte, PastilleEtat } from '../components/ui.jsx';
+import { Tableau, TableauEntete, Th, Td, Tr, EnteteCarte, PastilleEtat, BulleAide, useEditionsEcran } from '../components/ui.jsx';
+import { FriseEtapes } from '../components/graphiques.jsx';
 import PreviewModal from '../components/PreviewModal.jsx';
 import LigneTempsTravail from '../components/LigneTempsTravail.jsx';
 
@@ -72,9 +73,10 @@ export default function TempsTravail() {
      tension et les grands moments restent à la direction. */
   if (!info.gere) return (
     <div className="space-y-4">
-      <div>
+      {/* 3.5.986 — Le sous-titre passe dans « ? » (Charles, 4 décembre 2026 : « expliquer → ? »). */}
+      <div className="flex items-center gap-2">
         <h1 className="titre-ecran">Mon temps</h1>
-        <p className="text-second text-slate-500">36 h de travail effectif par semaine pour un temps plein, 1 404 h sur l’année.</p>
+        <BulleAide titre="Mon temps">36 h de travail effectif par semaine pour un temps plein, 1 404 h sur l’année.</BulleAide>
       </div>
       <MonTemps key={an} api={api} />
     </div>);
@@ -88,17 +90,19 @@ export default function TempsTravail() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="titre-ecran">Temps de travail</h1>
-          <p className="text-second text-slate-500">36 h de travail effectif par semaine pour un temps plein, 1 404 h sur l’année · on module les semaines, jamais le total.</p>
-        </div>
-        <select className="controle border border-slate-300 rounded-champ text-sm flex-none" value={an} onChange={e => changerAnnee(e.target.value)} aria-label="Année">
+      {/* 3.5.986 — Un seul nom, celui du rail : « Horaires du personnel » ; le sous-titre passe dans « ? » ; l'année du module
+          reste choisie ici, au bout de la barre des onglets — elle n'est PAS l'année de travail de Lucie : on prépare 2026-2027
+          pendant qu'on encode encore 2025-2026 (Charles, 4 décembre 2026 : « une barre, une ligne »). */}
+      <div className="flex items-center gap-2">
+        <h1 className="titre-ecran">Horaires du personnel</h1>
+        <BulleAide titre="Horaires du personnel">36 h de travail effectif par semaine pour un temps plein, 1 404 h sur l’année · on module les semaines, jamais le total.{'\n\n'}L’année choisie ici est celle du temps de travail (de la fin août à la fin août), indépendante de l’année de travail de Lucie.{'\n\n'}Le relevé du mois et la fiche de congés s’impriment depuis Éditions (« De cet écran »).</BulleAide>
+      </div>
+      <div className="flex flex-nowrap items-end gap-1 border-b overflow-x-auto" style={{ borderColor: 'var(--menu-bord)' }}>
+        {faces.map(([k, l]) => <button key={k} onClick={() => setFace(k)} className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>)}
+        <div className="flex-1" />
+        <select className="controle border border-slate-300 rounded-champ text-sm flex-none mb-1" value={an} onChange={e => changerAnnee(e.target.value)} aria-label="Année du temps de travail">
           {[-1, 0, 1].map(k => { const a = Number(anneeDuJour().slice(0, 4)) + k; return <option key={k} value={`${a}-${a + 1}`}>{a}-{a + 1}</option>; })}
         </select>
-      </div>
-      <div className="flex flex-nowrap gap-1 border-b overflow-x-auto" style={{ borderColor: 'var(--menu-bord)' }}>
-        {faces.map(([k, l]) => <button key={k} onClick={() => setFace(k)} className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>)}
       </div>
       {erreur && <div className="text-sm text-red-700">{erreur}</div>}
       <div key={an} className="space-y-4">
@@ -123,63 +127,33 @@ export default function TempsTravail() {
   );
 }
 
-/* PRÉPARER L'ANNÉE : quatre étapes, dans l'ordre où elles se font. */
+/* PRÉPARER L'ANNÉE : quatre étapes, dans l'ordre où elles se font.
+   3.5.986 — Les étapes en petit train (FriseEtapes) et un seul « Étape suivante » ; les grands moments ne se posent plus
+   ici : l'agenda de l'école est leur seule place, l'étape y mène (Charles, 4 décembre 2026 : « une chose, une place »). */
 const ETAPES_PREP = [['personnes', 'Personnes et règles'], ['conges', 'Congés (agenda de l’école)'], ['moments', 'Grands moments'], ['generer', 'Générer les années']];
 function Preparer({ info, personnes, listePers, recharger }) {
   const [etape, setEtape] = useState('personnes');
   const i = ETAPES_PREP.findIndex(e => e[0] === etape);
   return (
     <div className="space-y-4">
-      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
-        {ETAPES_PREP.map(([k, l], n) => (
-          <button key={k} type="button" onClick={() => setEtape(k)}
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-champ border whitespace-nowrap text-sm ${etape === k ? 'border-[var(--c-principal)] font-semibold text-iip-texte' : 'border-transparent text-slate-600'}`}>
-            <span className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-mention ${etape === k ? 'bg-[var(--c-principal)] text-white' : 'border border-slate-300'}`}>{n + 1}</span>{l}
-          </button>))}
-      </div>
+      <FriseEtapes choisie={etape} onChoisir={setEtape}
+        etapes={ETAPES_PREP.map(([k, l], n) => ({ cle: k, libelle: l, etat: n < i ? 'fait' : n === i ? 'courant' : 'avenir' }))} />
       {etape === 'personnes' && <Reglages info={info} donnees={personnes} recharger={recharger} />}
       {etape === 'conges' && <CongesAgenda onSuivant={() => setEtape('moments')} />}
-      {etape === 'moments' && <MomentsAnnee />}
+      {etape === 'moments' && <MomentsVersAgenda />}
       {etape === 'generer' && <Generer info={info} personnes={listePers} recharger={recharger} />}
       {i < ETAPES_PREP.length - 1 && <div><button className="bouton" onClick={() => setEtape(ETAPES_PREP[i + 1][0])}>Étape suivante : {ETAPES_PREP[i + 1][1]} →</button></div>}
     </div>
   );
 }
 
-/* LES GRANDS MOMENTS DE L'ANNÉE (3.5.057) : ce que la direction pose (inscriptions, examens, remise des diplômes…, dans les
-   événements de l'établissement — la table de la rentrée) et ce que Lucie lit seule (les séances de délibération). Ils
-   s'affichent sur la ligne du temps et réchauffent leurs semaines. */
-function MomentsAnnee() {
-  const [l, setL] = useState(null);
-  const [types, setTypes] = useState({});
-  const [n, setN] = useState({ type: 'inscriptions', titre: '', du: '', au: '' });
-  const charger = () => { api('/moments').then(setL).catch(e => setL({ erreur: e.message })); api('/ligne').then(x => setTypes(x.types_moment)).catch(() => {}); };
-  useEffect(() => { charger(); }, []);
-  if (!l) return <div className="text-sm text-slate-500">Chargement…</div>;
-  if (l.erreur) return <div className="text-sm text-red-700">{l.erreur}</div>;
-  const ajouter = async () => { try { await api('/moments', { method: 'POST', body: JSON.stringify(n) }); setN({ type: n.type, titre: '', du: '', au: '' }); charger(); } catch (e) { informer({ message: e.message }); } };
-  const retirer = async m => { if (!(await demander(`Retirer « ${m.titre} » ?`))) return; try { await api(`/moments/${m.id}`, { method: 'DELETE' }); charger(); } catch (e) { informer({ message: e.message }); } };
-  const choix = Object.entries(types).filter(([k]) => k !== 'deliberations');
+/* LES GRANDS MOMENTS DE L'ANNÉE (3.5.057) se posaient aussi ici ; depuis 3.5.986 l'agenda de l'école est leur seule place
+   (inscriptions, examens, remise des diplômes… — les délibérations se lisent seules des séances). La ligne du temps les lit. */
+function MomentsVersAgenda() {
   return (
-    <div className="carte overflow-hidden">
-      <EnteteCarte titre={`Les grands moments ${ANNEE.v}`} sous="Inscriptions, examens, remise des diplômes, rentrée… Ils se posent sur la ligne du temps et rendent leurs semaines plus chaudes. Les délibérations se lisent seules des séances." />
-      <Tableau dense>
-        <TableauEntete><Th>Moment</Th><Th>Nature</Th><Th>Du</Th><Th>Au</Th><Th /></TableauEntete>
-        <tbody>
-          {l.map((m, i) => (
-            <Tr key={m.id || `d${i}`}>
-              <Td>{m.titre}</Td><Td ton="secondaire">{m.libelle_type}</Td><Td>{fmt(m.du)}</Td><Td>{m.au !== m.du ? fmt(m.au) : ''}</Td>
-              <Td align="droite">{m.source === 'etablissement' ? <button className="bouton px-2 py-0.5 text-second" onClick={() => retirer(m)}>Retirer</button> : <span className="text-mention text-slate-500">lu des séances</span>}</Td>
-            </Tr>))}
-          <Tr>
-            <Td><input className="controle border border-slate-300 rounded-champ text-sm w-full" placeholder="Intitulé (facultatif)" value={n.titre} onChange={e => setN({ ...n, titre: e.target.value })} /></Td>
-            <Td><select className="controle border border-slate-300 rounded-champ text-sm" value={n.type} onChange={e => setN({ ...n, type: e.target.value })}>{choix.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Td>
-            <Td><input type="date" className="controle border border-slate-300 rounded-champ text-sm" value={n.du} onChange={e => setN({ ...n, du: e.target.value })} /></Td>
-            <Td><input type="date" className="controle border border-slate-300 rounded-champ text-sm" value={n.au} onChange={e => setN({ ...n, au: e.target.value })} /></Td>
-            <Td align="droite"><button className="bouton bouton-fort px-2 py-0.5 text-second" disabled={!n.du} onClick={ajouter}>Ajouter</button></Td>
-          </Tr>
-        </tbody>
-      </Tableau>
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <span className="text-slate-600">Les grands moments de l’année (inscriptions, examens, remise des diplômes…) se posent dans l’agenda de l’école ; la ligne du temps les lit.</span>
+      <a className="bouton" href="/organisation?onglet=agenda">Se règle dans Organisation → Agenda de l’école</a>
     </div>
   );
 }
@@ -199,7 +173,7 @@ function FicheConges({ uid, info, ouvrir }) {
   return (
     <div className="carte overflow-hidden">
       <EnteteCarte titre="Fiche de congés" sous="À approuver par la direction ou la direction adjointe, avant le 1er décembre.">
-        <button className="bouton-sortir px-2.5 py-1 text-second inline-flex items-center gap-1.5" onClick={() => ouvrir(`/conges/${uid}/document`)}><IconPrinter size={14} /> Fiche de congés</button>
+        <PieceFicheConges uid={uid} ouvrir={ouvrir} />
       </EnteteCarte>
       <Tableau dense>
         <TableauEntete><Th>Période</Th><Th>Du</Th><Th>Au</Th></TableauEntete>
@@ -211,6 +185,17 @@ function FicheConges({ uid, info, ouvrir }) {
       </div>
     </div>
   );
+}
+
+/* 3.5.986 — Sortir → Éditions : la fiche de congés et le relevé du mois se déclarent à Éditions (« De cet écran ») ; hors axe,
+   le bouton reste (Charles, 4 décembre 2026 : « tout ce qui imprime va dans Éditions »). */
+function PieceFicheConges({ uid, ouvrir }) {
+  const enRail = useEditionsEcran([{ cle: 'tt-conges', label: 'Fiche de congés', description: 'La personne choisie, l’année du temps de travail', onClick: () => ouvrir(`/conges/${uid}/document`) }]);
+  return enRail ? null : <button className="bouton-sortir px-2.5 py-1 text-second inline-flex items-center gap-1.5" onClick={() => ouvrir(`/conges/${uid}/document`)}><IconPrinter size={14} /> Fiche de congés</button>;
+}
+function PieceReleve({ uid, mois, ouvrir }) {
+  const enRail = useEditionsEcran([{ cle: 'tt-releve', label: `Relevé du mois (${mois})`, description: 'La personne choisie', onClick: () => ouvrir(`/releve/${uid}/${mois}/document`) }]);
+  return enRail ? null : <button className="bouton-sortir px-2.5 py-1 text-second inline-flex items-center gap-1.5" onClick={() => ouvrir(`/releve/${uid}/${mois}/document`)}><IconPrinter size={14} /> Relevé du mois</button>;
 }
 
 const moisDansAnnee = () => { const m = moisCourant(); const [a1, a2] = ANNEE.v.split('-'); return m >= `${a1}-08` && m <= `${a2}-08` ? m : `${a1}-08`; };
@@ -237,7 +222,7 @@ function Releve({ uid, info, ouvrir }) {
         <input type="month" className="controle border border-slate-300 rounded-champ text-sm" value={mois} onChange={e => e.target.value && setMois(e.target.value)} />
         <span className="text-second text-slate-500">Prévu {hm(d.prevu)} · presté {hm(d.reel)} · écart {hm(d.ecart)} · <b>solde de l’année {hm(d.solde)}</b></span>
         <div className="flex-1" />
-        <button className="bouton-sortir px-2.5 py-1 text-second inline-flex items-center gap-1.5" onClick={() => ouvrir(`/releve/${uid}/${mois}/document`)}><IconPrinter size={14} /> Relevé du mois</button>
+        <PieceReleve uid={uid} mois={mois} ouvrir={ouvrir} />
       </div>
       {!d.prevu && !d.jours.some(j => j.saisie) && <div className="carte px-4 py-3 text-sm text-slate-600">Aucune heure prévue ce mois-ci : l’année n’est pas générée, ou le mois est hors de l’année {ANNEE.v}.</div>}
       <Tableau dense>
