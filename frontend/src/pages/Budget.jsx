@@ -1,4 +1,5 @@
 import ChoixRecherche from '../components/ChoixRecherche.jsx';
+import { dateBe } from '../lib/dateBe.js';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { IconPlus, IconTrash, IconAlertTriangle, IconCash, IconX } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
@@ -443,7 +444,7 @@ export default function Budget() {
               </div>
               {data.hors_prevision.map(d => (
                 <div key={d.id} className="flex items-center gap-2 text-second text-amber-900 py-0.5">
-                  <span className="text-slate-500">{d.date_depense}</span>
+                  <span className="text-slate-500">{dateBe(d.date_depense)}</span>
                   <span className="flex-1">{d.libelle}</span>
                   <b>{eur(d.montant_htva)}</b>
                   {data.peut_ecrire && (
@@ -662,7 +663,7 @@ function LigneBudget({ l, depenses, peutEcrire, onEditer, onSupprimer, onDepense
         <tr key={d.id} className="bg-slate-50/60 border-b border-slate-100">
           <td></td>
           <td className="px-3 py-1 text-second text-slate-600" colSpan={4}>
-            <span className="text-slate-400 mr-2">{d.date_depense}</span>{d.libelle}
+            <span className="text-slate-400 mr-2">{dateBe(d.date_depense)}</span>{d.libelle}
             {d.piece && <span className="text-slate-400 ml-2">pièce {d.piece}</span>}
           </td>
           <td className="px-2 py-1 text-right text-second">{eur(d.montant_htva)}</td>

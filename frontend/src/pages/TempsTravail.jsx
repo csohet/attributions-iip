@@ -28,6 +28,7 @@ const api = (url, o = {}) => fetch(`/api/temps-travail${url}${url.includes('?') 
 const hm = m => { if (m == null) return ''; const s = m < 0 ? '−' : ''; m = Math.abs(Math.round(m)); return `${s}${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 const JOURS_C = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
 const fmt = d => `${d.slice(8)}/${d.slice(5, 7)}`;
+const dateBe = d => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "");   // 3.6.007 — jj/mm/aaaa, à la belge (Charles)
 const moisCourant = () => new Date().toISOString().slice(0, 7);
 const ETAT_JOUR = { prevu: ['neutre', 'prévu'], recup: ['disponible', 'jour donné'], libre: [null, 'libre'], conge: ['disponible', 'congé'], ete: ['disponible', 'été'],
   ferie: ['disponible', 'férié'], reel: ['surveiller', 'réel'], absence: ['surveiller', 'absence'], hors: [null, ''] };
@@ -177,7 +178,7 @@ function FicheConges({ uid, info, ouvrir }) {
       </EnteteCarte>
       <Tableau dense>
         <TableauEntete><Th>Période</Th><Th>Du</Th><Th>Au</Th></TableauEntete>
-        <tbody>{fc.periodes.map(p => <Tr key={p.du}><Td>{p.libelle}</Td><Td>{p.du}</Td><Td>{p.au}</Td></Tr>)}</tbody>
+        <tbody>{fc.periodes.map(p => <Tr key={p.du}><Td>{p.libelle}</Td><Td>{dateBe(p.du)}</Td><Td>{dateBe(p.au)}</Td></Tr>)}</tbody>
       </Tableau>
       <div className="px-4 py-3 flex flex-wrap items-center gap-3">
         <Signatures sig={fc.signatures} ordre={['direction']} />
@@ -401,7 +402,7 @@ function Generer({ info, personnes, recharger }) {
           {formule === '4j' && <label className="flex items-center gap-1.5">Jour libre <select className="controle border border-slate-300 rounded-champ" value={jourLibre} onChange={e => setJourLibre(e.target.value)}>{['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'].map((j, i) => <option key={i} value={i}>{j}</option>)}</select></label>}
           {cal?.agenda ? <span className="text-second text-slate-600">Congés : l’agenda de l’école ({cal.totales} fermée(s), {cal.partielles} en partie)</span> : eteFixe ? <span className="text-second text-slate-600">Été : {nEte} semaines, fixé dans « Congés »</span>
             : <label className="flex items-center gap-1.5">Été ({nEte} sem.) à partir du <select className="controle border border-slate-300 rounded-champ" value={ete} onChange={e => setEte(e.target.value)}>
-            <option value="">— choisir —</option>{lundisEte.map(s => <option key={s.lundi} value={s.lundi}>{s.lundi}</option>)}</select></label>}
+            <option value="">— choisir —</option>{lundisEte.map(s => <option key={s.lundi} value={s.lundi}>{dateBe(s.lundi)}</option>)}</select></label>}
           <button className="bouton" onClick={simuler}>Calculer</button>
           <button className="bouton bouton-fort" disabled={!ok} onClick={ecrire}>Enregistrer l’année</button>
         </div>
@@ -435,7 +436,7 @@ function Generer({ info, personnes, recharger }) {
             <TableauEntete><Th>Semaine</Th><Th>Statut</Th><Th align="droite">Heures</Th><Th>Jours</Th><Th>Contrôles</Th></TableauEntete>
             <tbody>{sim.semaines.map(s => (
               <Tr key={s.lundi}>
-                <Td className="whitespace-nowrap">{s.lundi}</Td>
+                <Td className="whitespace-nowrap">{dateBe(s.lundi)}</Td>
                 <Td>{s.statut === 'travail' ? 'travail' : <PastilleEtat etat="disponible">{s.libelle || s.statut}</PastilleEtat>}</Td>
                 <Td align="droite">{s.minutes ? hm(s.minutes) : ''}</Td>
                 <Td ton="secondaire">{s.jours.map((j, i) => (j ? `${JOURS_C[i]} ${j.debut}–${j.fin}` : null)).filter(Boolean).join(' · ')}{s.feries.length ? ` · férié : ${s.feries.join(', ')}` : ''}</Td>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { dateBe } from '../lib/dateBe.js';
 import { IconAlertTriangle, IconCheck } from '@tabler/icons-react';
 import { authHeaders, api } from '../lib/api.js';
 import { Fenetre, EnteteCarte, Encadre, PastilleEtat } from './ui.jsx';
@@ -158,7 +159,7 @@ export default function TableauBordEtudiant({ etudId, ueNum, annee, onClose, onD
       {/* ── IDENTITÉ ─────────────────────────────────────────────────────── */}
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-second text-slate-600">
         {e.id_ecampus && <span>Matricule <b>{e.id_ecampus}</b></span>}
-        {e.date_naissance && <span>Né(e) le <b>{e.date_naissance}</b></span>}
+        {e.date_naissance && <span>Né(e) le <b>{dateBe(e.date_naissance)}</b></span>}
         {e.email_ecole && <span className="text-slate-400">{e.email_ecole}</span>}
       </div>
 
