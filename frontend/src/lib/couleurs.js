@@ -153,13 +153,16 @@ export const COULEURS_CAMPUS = { principal: '#23406B', accent: '#EEA83B', texte:
                iip: '#23406B', helb: '#3C93CE', reussi: '#6AA843', faveur: '#8E3A8F', disponible: '#3C93CE', attente: '#EEA83B', refuse: '#D2334A',
                fond_page: '#F2F5F9', fond_menus: '#F2F5F9', fond_carte: '#FFFFFF', fond_entete: '#FFFFFF', fond_regroupement: '#FFFFFF',
                fond_ligne: '#FFFFFF', fond_tuile: '#FFFFFF', fond_champ: '#FFFFFF', filet: '#DDE3EC', fond_survol: '#F2F5F9',
-               fenetre_bandeau: '#23406B', bouton_fort: '#23406B', segment_actif: '#23406B', titre: '#23406B', intertitre: '#667385' };
+               fenetre_bandeau: '#23406B', bouton_fort: '#23406B', segment_actif: '#23406B', titre: '#23406B', intertitre: '#667385',
+               /* (3.6.036) UNE SEULE NUANCE PAR COULEUR (Charles : « je ne voulais pas de nuances différentes ») : les blocs reprennent
+                  l'orange, le bleu et le marine des états et de l'écran — plus d'or ni de cyan du thème Classic à côté. */
+               ba1: '#EEA83B', ba2: '#3C93CE', ba3: '#23406B' };
 /* CAMPUS SOMBRE (3.6.026, Charles : « une version sombre de Campus ») : le dessin de Campus (angles droits, Nunito, l'angle orange)
  * sur les gris foncés du Classic sombre, légèrement bleutés ; l'orange des logos reste l'accent, le marine éclairci pour rester lisible. */
 export const COULEURS_CAMPUS_SOMBRE = { principal: '#7FA8D8', accent: '#EEA83B', texte: '#E4E8EE', donnees: '#5AA8E0', menu_sombre: '#141A23',
                iip: '#7FA8D8', helb: '#5AA8E0', ct: '#6FA0DD', pp: '#7BBE55',
                reussi: '#7BBE55', faveur: '#B06AB1', disponible: '#5AA8E0', attente: '#EEA83B', refuse: '#E5566A',
-               ba1: '#F9B619', ba2: '#05B7E6', ba3: '#7FB3E6', epreuve: '#D4AF37',
+               ba1: '#EEA83B', ba2: '#5AA8E0', ba3: '#7FA8D8', epreuve: '#D4AF37',
                fond_page: '#141A23', fond_indispo: '#232C39', fond_menus: '#141A23', fond_carte: '#1A2230', fond_entete: '#1F2836',
                fond_regroupement: '#1A2230', fond_ligne: '#1A2230', fond_survol: '#24303F', fond_tuile: '#1F2836', fond_champ: '#222C3A',
                filet: '#2F3B4C', sous_menu: '#7FA8D8', fenetre_bandeau: '#23406B', fenetre_titre: '#F2F4F7', fenetre_corps: '#1A2230',
