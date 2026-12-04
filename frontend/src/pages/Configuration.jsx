@@ -537,7 +537,7 @@ function GestionPrerequis() {
   const [saving, setSaving]       = useState(false);
 
   useEffect(() => {
-    authFetch('/api/ref/sections').then(d => setSections(Array.isArray(d) ? d : []));
+    authFetch('/api/ref/sections?toutes=1').then(d => setSections(Array.isArray(d) ? d : []));
   }, []);
 
   // Le schéma s'appuie sur la même construction que celle d'Organisation, mais

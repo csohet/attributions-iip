@@ -90,6 +90,20 @@ r.get('/sections', authRequired, (req, res) => {
   const allowed = getUserSections(req.user);
   let rows = db.prepare('SELECT * FROM section ORDER BY code').all();
   if (allowed !== null) rows = rows.filter(s => allowed.includes(s.code));
+  // UNE SECTION MASQUÉE TOUTES LES ANNÉES N'EST PLUS UNE SECTION EN USAGE (3.6.038, base de
+  // démonstration du 7 décembre 2026 : treize sections vides reparaissaient dans chaque liste).
+  // Masquée pour une année seulement, elle reste. Configuration demande `toutes=1`.
+  if (req.query.toutes !== '1') {
+    try {
+      const nbAnnees = db.prepare('SELECT COUNT(*) n FROM annee_scolaire').get().n;
+      if (nbAnnees > 0) {
+        const partout = new Set(db.prepare(
+          'SELECT section FROM section_masquee WHERE annee_scolaire IN (SELECT code FROM annee_scolaire) GROUP BY section HAVING COUNT(DISTINCT annee_scolaire) >= ?'
+        ).all(nbAnnees).map(x => x.section));
+        if (partout.size) rows = rows.filter(s => !partout.has(s.code));
+      }
+    } catch { /* table absente */ }
+  }
   res.json(rows);
 });
 
