@@ -13,6 +13,10 @@
 //                UE dont le prérequis est du même bloc → effectif estimé du prérequis × son taux ;
 //                plusieurs prérequis → le plus petit (il faut les avoir tous) ;
 //     doubleurs : inscrits actuels (N−1) × (1 − taux) × taux de doublement.
+//   taux de poursuite           = parmi les réussis d'une UE une année, ceux qui sont inscrits à une UE de la section l'année suivante
+//                                  (3.6.012, Charles, 4 décembre 2026 : « tenir compte du taux d'abandon dans la population à venir » ;
+//                                  tranché : le doublement compte déjà les départs de ceux qui échouent, seuls les passants supposaient
+//                                  que tous continuent) — les entrants venus d'un prérequis d'un bloc antérieur en sont multipliés.
 // Rien ne s'écrit ici : la route propose, l'écran reprend sur demande.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -56,10 +60,20 @@ export function projeterEffectifs(section, cible) {
   };
   const eff = Object.fromEntries(db.prepare('SELECT cle, n FROM simu_effectif WHERE annee_scolaire = ? AND section = ?').all(cible, section).map(x => [x.cle, x.n]));
 
+  // Les étudiants inscrits à au moins une UE de la section une année (pour la poursuite).
+  const memoIns = new Map();
+  const inscritsSection = a => {
+    if (!memoIns.has(a)) {
+      const pl = placementsSection(section, a); const us = Object.keys(Object.keys(pl).length ? pl : plac).map(Number);
+      const ids = us.length ? db.prepare(`SELECT DISTINCT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num IN (${us.map(() => '?').join(',')})`).all(a, ...us).map(x => x.etudiant_id) : [];
+      memoIns.set(a, new Set(ids));
+    }
+    return memoIns.get(a);
+  };
   const stats = new Map();
   for (const ue of nums) {
     const parAnnee = [];
-    let reussis = 0, decides = 0, echecs = 0, revenus = 0;
+    let reussis = 0, decides = 0, echecs = 0, revenus = 0, passes = 0, poursuivis = 0;
     for (const a of annees) {
       const l = ins(ue, a);
       const d = l.filter(x => DECIDES.includes(x.resultat));
@@ -70,8 +84,12 @@ export function projeterEffectifs(section, cible) {
         const suivants = new Set(ins(ue, decale(a, 1)).map(x => x.etudiant_id));
         rev = ech.filter(id => suivants.has(id)).length;
       }
-      parAnnee.push({ annee: a, decides: d.length, reussis: r, echecs: ech.length, revenus: rev });
-      reussis += r; decides += d.length; echecs += ech.length; revenus += rev;
+      // La poursuite : les réussis de cette année encore inscrits à une UE de la section l'année suivante (l'année en cours comprise).
+      const reu = d.filter(x => x.resultat === 'reussi').map(x => x.etudiant_id);
+      let pour = 0;
+      if (reu.length) { const la = inscritsSection(decale(a, 1)); pour = reu.filter(id => la.has(id)).length; }
+      parAnnee.push({ annee: a, decides: d.length, reussis: r, echecs: ech.length, revenus: rev, poursuivis: pour });
+      reussis += r; decides += d.length; echecs += ech.length; revenus += rev; passes += reu.length; poursuivis += pour;
     }
     /* LA MOYENNE ET L'ANNÉE EN COURS (3.5.945, Charles, 3 décembre 2026 : « statistiques de réussite par UE, moyenne, nombre moyen
        cette année d'étudiants dans les UE, nombre projeté d'échecs dans l'année ») : la note moyenne d'unité des décidés sur les trois
@@ -95,6 +113,7 @@ export function projeterEffectifs(section, cible) {
       source_taux: final ? 'annee' : der?.decides ? 'dernier' : (decides ? '3ans' : null),
       moyenne: notes.length ? Math.round(notes.reduce((a, b) => a + b, 0) / notes.length * 10) / 10 : null,
       doublement: echecs ? revenus / echecs : null,
+      poursuite: passes ? poursuivis / passes : null,
       par_annee: parAnnee,
       inscrits_actuels: cette.length,
       cette_annee: { decides: dCette.length, reussis: rCette, echecs: dCette.length - rCette, ajournes, final },
@@ -163,13 +182,17 @@ export function projeterEffectifs(section, cible) {
       const sources = pres.map(p => {
         const sp = stats.get(p), memeBloc = (plac[p]?.bloc || '') === bloc, tp = sp.taux ?? 1;
         // Le prérequis d'un bloc antérieur déjà délibéré cette année : ses réussites RÉELLES, pas une estimation.
+        // Un passant d'un bloc antérieur ne continue pas toujours : × le taux de poursuite mesuré (3.6.012).
+        const po = memeBloc ? 1 : (sp.poursuite ?? 1);
+        const mPo = po < 1 ? ` × ${Math.round(po * 100)} % qui poursuivent` : '';
         if (!memeBloc && sp.cette_annee.final) {
-          detail.push(`UE ${p} : ${sp.cette_annee.reussis} réussites réelles en ${actuelle}`);
-          return sp.cette_annee.reussis;
+          const n = Math.round(sp.cette_annee.reussis * po);
+          detail.push(`UE ${p} : ${sp.cette_annee.reussis} réussites réelles en ${actuelle}${mPo}${mPo ? ` = ${n}` : ''}`);
+          return n;
         }
         const base = memeBloc ? estimer(p)?.estimation : sp.inscrits_actuels;
-        const n = base == null ? null : Math.round(base * tp);
-        detail.push(`UE ${p} : ${base ?? '?'} ${memeBloc ? 'estimés' : `inscrits ${actuelle}`} × ${Math.round(tp * 100)} % = ${n ?? '?'}`);
+        const n = base == null ? null : Math.round(base * tp * po);
+        detail.push(`UE ${p} : ${base ?? '?'} ${memeBloc ? 'estimés' : `inscrits ${actuelle}`} × ${Math.round(tp * 100)} %${mPo} = ${n ?? '?'}`);
         return n;
       }).filter(n => n != null);
       entrants = sources.length ? Math.min(...sources) : null;
@@ -186,7 +209,7 @@ export function projeterEffectifs(section, cible) {
   const ues = nums.sort((a, b) => ordreBloc(plac[a].bloc) - ordreBloc(plac[b].bloc) || a - b).map(ue => {
     const s = stats.get(ue), e = estimer(ue);
     return { ue_num: ue, bloc: plac[ue].bloc, taux: s.taux, taux_3ans: s.taux_3ans, taux_dernier: s.taux_dernier, source_taux: s.source_taux, moyenne: s.moyenne,
-      cette_annee: s.cette_annee, doublement: s.doublement, par_annee: s.par_annee,
+      cette_annee: s.cette_annee, doublement: s.doublement, poursuite: s.poursuite, par_annee: s.par_annee,
       inscrits_actuels: s.inscrits_actuels, prerequis: prerequis.get(ue) || [], ...e, saisi: eff[`ue:${ue}`] ?? null };
   });
   return { section, cible, actuelle, annees, ues, bloc_entree: blocEntree, nouveaux };

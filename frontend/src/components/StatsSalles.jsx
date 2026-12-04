@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from 'react';
 import { COUL, Tuile, Bloc, H2, Th, Td, bouton } from './AttributionSalles.jsx';
-import { statsSalles, PERIODES, ETABLISSEMENTS } from '../lib/statsSalles.js';
+import { statsSalles, PERIODES, ETABLISSEMENTS, PLAGES, niveauOccupation } from '../lib/statsSalles.js';
 
 const fmt = n => Number(n || 0).toLocaleString('fr-BE', { maximumFractionDigits: 1 });
 const pct = x => (x == null ? '—' : `${Math.round(x * 100)} %`);
@@ -20,10 +20,50 @@ function Repartition({ l }) {
     </div>);
 }
 
+const COUL_NIVEAU = { bas: COUL.orange, moyen: COUL.bleu, haut: COUL.vert };
+const JOURS5 = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+/** Un carré qui se remplit du bas selon le taux, à la couleur du niveau (orange < 50 %, bleu 50-70 %, vert > 70 %). */
+function Carre({ t }) {
+  const c = COUL_NIVEAU[niveauOccupation(t)] || COUL.pale, h = Math.round((t || 0) * 100);
+  return (
+    <div style={{ position: 'relative', width: 56, height: 56, margin: '0 auto', border: `1px solid ${COUL.filet}`, background: '#fff' }} title={`${h} %`}>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${Math.min(100, h)}%`, background: c }} />
+      <span style={{ position: 'absolute', left: 0, right: 0, textAlign: 'center', fontSize: 12, fontWeight: 800,
+        ...(h > 66 ? { bottom: `calc(${h}% - 18px)`, color: '#fff' } : { bottom: `calc(${h}% + 2px)`, color: COUL.encre }) }}>{h} %</span>
+    </div>);
+}
+function LegendeNiveaux() {
+  return (
+    <div style={{ display: 'flex', gap: 14, fontSize: 12, color: COUL.gris, flexWrap: 'wrap' }}>
+      {[['bas', 'moins de 50 %'], ['moyen', '50 à 70 %'], ['haut', 'plus de 70 %']].map(([k, l]) =>
+        <span key={k}><span style={{ display: 'inline-block', width: 10, height: 10, background: COUL_NIVEAU[k], marginRight: 6 }} />{l}</span>)}
+    </div>);
+}
+/** Les carrés jours × plages, puis le soir bâtiment par bâtiment (3.6.012). */
+export function CarresPlages({ S }) {
+  if (!S?.parPlage) return null;
+  const grille = (lignes) => (
+    <table style={{ borderCollapse: 'separate', borderSpacing: 6 }}>
+      <thead><tr><th />{JOURS5.map(j => <th key={j} style={{ fontSize: 12, color: COUL.gris, fontWeight: 600 }}>{j}</th>)}</tr></thead>
+      <tbody>{lignes.map(([nom, taux]) => <tr key={nom}><th style={{ fontSize: 12, color: COUL.gris, fontWeight: 600, textAlign: 'right', paddingRight: 8, whiteSpace: 'nowrap' }}>{nom}</th>
+        {taux.map((t, j) => <td key={j}><Carre t={t} /></td>)}</tr>)}</tbody>
+    </table>);
+  return (
+    <div style={{ display: 'grid', gap: 18, gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))' }}>
+      <div><H2>L’occupation des salles de cours, jour par jour</H2>
+        <p style={{ margin: '0 0 6px', fontSize: 12, color: COUL.gris }}>La part des salles de cours réservées dans chaque plage, en moyenne sur les semaines. Le soir est celui des horaires décalés.</p>
+        {grille(PLAGES.map((p, b) => [p, S.parPlage.map(l => l[b])]))}<LegendeNiveaux /></div>
+      {S.soirBat?.length > 0 && <div><H2>Le soir, bâtiment par bâtiment</H2>
+        <p style={{ margin: '0 0 6px', fontSize: 12, color: COUL.gris }}>17 h 45 – 21 h 30 : la part des salles de cours de chaque bâtiment réservées.</p>
+        {grille(S.soirBat.map(b => [`${b.nom} (${b.salles} salles)`, b.taux]))}<LegendeNiveaux /></div>}
+    </div>);
+}
+
 export function TablesStats({ S }) {
   const tot = S.heures || 1;
   return (
     <>
+      <CarresPlages S={S} />
       <div style={{ display: 'grid', gap: 18, gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
         <div><H2>Par qui</H2>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
@@ -45,13 +85,13 @@ export function TablesStats({ S }) {
             <Td style={{ textAlign: 'right' }}>{fmt(o.heures)}</Td><Td style={{ textAlign: 'right' }}>{fmt(o.etuHeures)}</Td><Td style={{ textAlign: 'right' }}>{o.locaux}</Td></tr>)}</tbody>
         </table></div>
       <div><H2>Par local</H2>
-        <p style={{ margin: 0, fontSize: 12, color: COUL.gris }}>Occupation : part des heures ouvrables du local (en semaine) où il est réservé. Remplissage : étudiants ÷ places, en moyenne sur les réservations dont on connaît l’effectif.</p>
+        <p style={{ margin: 0, fontSize: 12, color: COUL.gris }}>Occupation : part des heures ouvrables du local (en semaine) où il est réservé — orange sous 50 %, bleu de 50 à 70 %, vert au-delà. Remplissage : étudiants ÷ places, en moyenne sur les réservations dont on connaît l’effectif.</p>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
           <thead><tr><Th>Local</Th><Th droite>Places</Th><Th droite>Heures</Th><Th droite>Occupation</Th><Th droite>Remplissage</Th><Th>Qui</Th></tr></thead>
           <tbody>{S.parLocal.filter(l => l.heures || l.cours).map(l => <tr key={l.nom}>
             <Td>{l.nom}{!l.cours ? <span style={{ color: COUL.gris, fontSize: 11 }}> · spécialisé</span> : null}</Td>
             <Td style={{ textAlign: 'right' }}>{l.cap ?? '?'}</Td><Td style={{ textAlign: 'right' }}>{fmt(l.heures)}</Td>
-            <Td style={{ textAlign: 'right', color: l.occupation != null && l.occupation < 0.3 ? COUL.rouge : undefined, fontWeight: 700 }}>{pct(l.occupation)}</Td>
+            <Td style={{ textAlign: 'right', color: COUL_NIVEAU[niveauOccupation(l.occupation)], fontWeight: 700 }}>{pct(l.occupation)}</Td>
             <Td style={{ textAlign: 'right' }}>{pct(l.remplissage)}</Td><Td><Repartition l={l} /></Td></tr>)}</tbody>
         </table></div>
     </>);

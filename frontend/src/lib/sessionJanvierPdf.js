@@ -5,7 +5,7 @@
  * Composé ici, rendu par `POST /api/impression/pdf` (page_css, couverture_html).
  */
 import { chiffresSession } from './sessionJanvier.js';
-import { statsSalles, PERIODES, ETABLISSEMENTS } from './statsSalles.js';
+import { statsSalles, PERIODES, ETABLISSEMENTS, PLAGES, niveauOccupation } from './statsSalles.js';
 
 const C = { marine: '#23406B', orange: '#EEA83B', ciel: '#4AA8DE', vert: '#6AA843', bleu: '#3C93CE', rouge: '#D2334A', violet: '#8E3A8F', encre: '#1E2A3B', gris: '#667385', filet: '#DDE3EC', pale: '#F2F5F9' };
 const FILET = [C.marine, C.orange, C.ciel, C.vert, C.bleu, C.rouge, C.violet];
@@ -121,6 +121,19 @@ function pageLocal(D, P, lc, jours) {
 
 const pc = x => (x == null ? '—' : `${Math.round(x * 100)} %`);
 const TEINTE_ETAB = { iip: C.orange, helb: C.bleu, sans: C.gris, inconnu: '#B8C2D0' };
+// Les niveaux d'occupation (3.6.012, l'étude des locaux) : orange sous 50 %, bleu de 50 à 70 %, vert au-delà.
+const NIVEAU = { bas: C.orange, moyen: C.bleu, haut: C.vert };
+const JOURS5 = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+/** Les carrés jours × plages, puis le soir bâtiment par bâtiment (3.6.012). */
+function carresPlages(S) {
+  if (!S.parPlage) return '';
+  const carre = t => { const h = Math.round((t || 0) * 100);
+    return `<div style="position:relative;width:13mm;height:13mm;margin:0 auto;border:0.3mm solid #B8C2D0;background:#fff"><div style="position:absolute;left:0;right:0;bottom:0;height:${Math.min(100, h)}%;background:${NIVEAU[niveauOccupation(t)]}"></div><span style="position:absolute;left:0;right:0;text-align:center;font-weight:800;font-size:8pt;${h > 66 ? `bottom:calc(${h}% - 4.2mm);color:#fff` : `bottom:calc(${h}% + 0.6mm);color:${C.encre}`}">${h} %</span></div>`; };
+  const grille = lignes => `<table style="border-collapse:separate;border-spacing:1mm;width:auto"><thead><tr><th></th>${JOURS5.map(j => `<th style="text-align:center">${j}</th>`).join('')}</tr></thead><tbody>${lignes.map(([n, tx]) => `<tr><th style="text-align:right;white-space:nowrap">${esc(n)}</th>${tx.map(t => `<td style="border:0;padding:0">${carre(t)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const leg = `<div class="legende"><b style="background:${C.orange}"></b>moins de 50 % <b style="background:${C.bleu}"></b>50 à 70 % <b style="background:${C.vert}"></b>plus de 70 %</div>`;
+  return `<div class="surtitre" style="color:${C.marine};margin:4mm 0 1.5mm">L’occupation des salles de cours, jour par jour</div>${grille(PLAGES.map((p, b) => [p, S.parPlage.map(l => l[b])]))}
+    ${S.soirBat?.length ? `<div class="surtitre" style="color:${C.marine};margin:4mm 0 1.5mm">Le soir (17 h 45 – 21 h 30), bâtiment par bâtiment</div>${grille(S.soirBat.map(x => [`${x.nom} (${x.salles} salles)`, x.taux]))}` : ''}${leg}`;
+}
 /** Les statistiques d'utilisation d'une période (`lib/statsSalles.js`), en deux pages : qui et quoi, puis chaque local. */
 function pagesStats(D, periode, g, portee = '') {
   const S = g ? statsSalles(D, periode, g) : statsSalles(D, periode); if (!S) return '';
@@ -131,13 +144,14 @@ function pagesStats(D, periode, g, portee = '') {
   const nat = t('Pour quoi', [['Nature'], ['Heures', 1], ['Part', 1], ['Étudiants × heures', 1]], S.parNature.map(o => `<tr><td>${esc(o.nom)}</td><td class="num">${fmt(o.heures)}</td><td class="num">${pc(o.heures / tot)}</td><td class="num">${fmt(o.etuHeures)}</td></tr>`));
   const sect = t('Par section et bloc', [['Établ.'], ['Section'], ['Bloc'], ['Heures', 1], ['Étudiants × heures', 1], ['Locaux', 1]], S.parSection.map(o => `<tr><td class="gris">${o.etab === 'iip' ? 'IIP' : 'HELB'}</td><td>${esc(o.section)}</td><td>${esc(o.bloc || '—')}</td><td class="num">${fmt(o.heures)}</td><td class="num">${fmt(o.etuHeures)}</td><td class="num">${o.locaux}</td></tr>`));
   const barre = l => { const s = l.iip + l.helb + l.sans + l.inconnu; return s ? `<div style="display:flex;height:2.4mm;width:30mm;background:${C.pale}">${['iip', 'helb', 'sans', 'inconnu'].map(k => (l[k] ? `<span style="width:${(l[k] / s) * 100}%;background:${TEINTE_ETAB[k]}"></span>` : '')).join('')}</div>` : ''; };
-  const loc = t('', [['Local'], ['Places', 1], ['Heures', 1], ['Occupation', 1], ['Remplissage', 1], ['Qui']], S.parLocal.filter(l => l.heures || l.cours).map(l => `<tr><td>${esc(l.nom)}${l.cours ? '' : ' <span class="gris">· spécialisé</span>'}</td><td class="num">${l.cap ?? '?'}</td><td class="num">${fmt(l.heures)}</td><td class="num"${l.occupation != null && l.occupation < 0.3 ? ` style="color:${C.rouge};font-weight:700"` : ''}>${pc(l.occupation)}</td><td class="num">${pc(l.remplissage)}</td><td>${barre(l)}</td></tr>`));
+  const loc = t('', [['Local'], ['Places', 1], ['Heures', 1], ['Occupation', 1], ['Remplissage', 1], ['Qui']], S.parLocal.filter(l => l.heures || l.cours).map(l => `<tr><td>${esc(l.nom)}${l.cours ? '' : ' <span class="gris">· spécialisé</span>'}</td><td class="num">${l.cap ?? '?'}</td><td class="num">${fmt(l.heures)}</td><td class="num"${l.occupation != null ? ` style="color:${NIVEAU[niveauOccupation(l.occupation)]};font-weight:700"` : ''}>${pc(l.occupation)}</td><td class="num">${pc(l.remplissage)}</td><td>${barre(l)}</td></tr>`));
   const leg = `<div class="legende">${['iip', 'helb', 'sans', 'inconnu'].map(k => `<b style="background:${TEINTE_ETAB[k]}"></b>${ETABLISSEMENTS[k]}`).join('')} · occupation : part des heures ouvrables en semaine ; remplissage : étudiants ÷ places</div>`;
   return `<section class="page"><div class="tete"><div><div class="surtitre">Campus Erasme · l’utilisation des locaux${portee ? ` · ${esc(portee)}` : ''}</div><h2>${esc(nom)}</h2></div>
     <div class="chiffres"><div class="ch" style="background:${C.marine}"><b>${fmt(S.heures)}</b><span>heures sur ${S.duree} ${S.unite}</span></div>
     <div class="ch" style="background:${C.bleu}"><b>${fmt(S.etuHeures)}</b><span>étudiants × heures</span></div>
     <div class="ch" style="background:${C.vert}"><b>${S.parLocal.filter(l => l.heures).length}</b><span>locaux utilisés</span></div></div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8mm">${etab}${nat}</div>${sect}</section>
+    ${S.parPlage ? `<section class="page"><div class="surtitre" style="margin-bottom:2mm">${esc(nom)} · jour par jour</div>${carresPlages(S)}</section>` : ''}
     <section class="page"><div class="surtitre" style="margin-bottom:2mm">${esc(nom)} · chaque local</div>${loc}${leg}</section>`;
 }
 

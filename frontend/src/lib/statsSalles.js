@@ -19,6 +19,10 @@ import { locauxExamen, proposerSessionJanvier } from './sessionJanvier.js';
 
 // La durée de chaque plage de la simulation : quatre de deux heures (8 h → 10 h, 10 h 15 → 12 h 15…), puis le soir, 17 h 45 → 21 h 30.
 const DUREE_BLOC = [2, 2, 2, 2, 3.75];
+export const PLAGES = ['8 h – 10 h', '10 h 15 – 12 h 15', '13 h 15 – 15 h 15', '15 h 30 – 17 h 30', '17 h 45 – 21 h 30'];
+/** La couleur d'un taux d'occupation (l'étude des locaux, Charles : « orange sous 50 %, bleu jusque 70, vert au-dessus »). */
+export const SEUILS_OCCUPATION = [0.5, 0.7];
+export const niveauOccupation = t => (t == null ? null : t < SEUILS_OCCUPATION[0] ? 'bas' : t <= SEUILS_OCCUPATION[1] ? 'moyen' : 'haut');
 const IIP = /^(TIM|Psychomotricit|Optom|Orthopt|Tronc commun opto|ATNUP)/i;
 
 export const PERIODES = [['q1', 'Le Q1 (export Hyperplanning)'], ['janvier', 'La session de janvier'], ['q2', 'Le Q2 projeté']];
@@ -80,6 +84,26 @@ function statsReservations(D, g = TOUT) {
       l[e] = (l[e] || 0) + H_BLOC;
     }
   }
+  /* LES CARRÉS JOURS × PLAGES (3.6.012, Charles, 4 décembre 2026, d'après l'étude des locaux : « jours en horizontal, heures en
+     vertical ») : la part des salles de cours réservées dans chaque plage, en moyenne sur les semaines ; puis le soir, bâtiment par
+     bâtiment (la première lettre du local : R, P ; le reste, le Nile). En semaine seulement, toutes formations confondues. */
+  const cours = D.salles.map((x, i) => [x, i]).filter(([x]) => x[2] && !x[3]).map(([, i]) => i);
+  const estCours = new Set(cours), bat = nom => (/^R/i.test(nom) ? 'R' : /^P/i.test(nom) ? 'P' : 'N');
+  const parBat = {}; cours.forEach(i => { const b = bat(D.salles[i][0]); parBat[b] = (parBat[b] || 0) + 1; });
+  const prises = Array.from({ length: 5 }, () => Array(5).fill(0)), soir = Array.from({ length: 5 }, () => ({}));
+  for (const [cle, liste] of Object.entries(D.slots)) {
+    const [, j, b] = cle.split('-').map(Number); if (j > 4) continue;
+    const vues = new Set();
+    for (const x of liste) {
+      if (!estCours.has(x[0]) || vues.has(x[0])) continue;
+      if (!g.tout && !g.formation(D.noms[x[2]] || '')) continue;
+      vues.add(x[0]); prises[j][b]++;
+      if (b === 4) { const k = bat(D.salles[x[0]][0]); soir[j][k] = (soir[j][k] || 0) + 1; }
+    }
+  }
+  const occPlage = semaines && cours.length ? prises.map(l => l.map(n => n / (semaines * cours.length))) : null;
+  const soirBat = Object.entries(parBat).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ cle: k, nom: k === 'N' ? 'Nile' : `Bâtiment ${k}`, salles: n,
+    taux: soir.map(x => (semaines ? (x[k] || 0) / (semaines * n) : 0)) }));
   const locaux = tri(loc).map(l => ({
     nom: l.nom, cap: l.cap, cours: l.cours, heures: l.heures, etuHeures: Math.round(l.etuHeures),
     occupation: dispo ? l.ouvrables / dispo : null,
@@ -91,6 +115,7 @@ function statsReservations(D, g = TOUT) {
     parEtab: tri(etab), parNature: tri(nat),
     parSection: tri(sect).map(o => ({ ...o, locaux: o.locaux.size, etuHeures: Math.round(o.etuHeures) })),
     parLocal: locaux,
+    parPlage: occPlage, soirBat,
   };
 }
 const NATURES_Q = { cours: 'Cours en salle de cours', specialise: 'Salle spécialisée (laboratoire, pratique)', sans: 'Réservation sans cours' };

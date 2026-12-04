@@ -81,13 +81,64 @@ export function pyramideSection(section, cible) {
     }
   }
 
+  // Les primo-inscrits et les diplômés de chaque année réelle (la population et les abandons s'en servent).
+  const eis = new Set();
+  for (const a of reelles) for (const num of Object.keys(placementsSection(section, a))) if (estEI(Number(num), a)) eis.add(`${a}|${num}`);
+  const primoDe = new Map(), diplomesDe = new Map();
+  for (const a of reelles) {
+    const ids = db.prepare('SELECT DISTINCT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ?').all(a).map(x => x.etudiant_id)
+      .filter(id => deLaSection(id, section));
+    const avant = new Set([
+      ...db.prepare('SELECT DISTINCT etudiant_id FROM etudiant_inscription WHERE annee_scolaire < ?').all(a).map(x => x.etudiant_id),
+      ...(() => { try { return db.prepare('SELECT DISTINCT etudiant_id FROM etudiant_valorisation WHERE annee_scolaire < ?').all(a).map(x => x.etudiant_id); } catch { return []; } })(),
+    ]);
+    primoDe.set(a, new Set(ids.filter(id => !avant.has(id))));
+    const dip = new Set();
+    for (const k of eis) { const [y, num] = k.split('|'); if (y !== a) continue;
+      for (const x of insUE.all(Number(num), a)) if (x.resultat === 'reussi' && deLaSection(x.etudiant_id, section)) dip.add(x.etudiant_id); }
+    diplomesDe.set(a, dip);
+  }
+  /* LA POPULATION DE LA SECTION (3.6.012, Charles, 4 décembre 2026 : « montrer TOUS les chiffres… c'est l'ensemble qui fait la cohorte ») :
+     chaque bloc d'une année se partage entre les nouveaux (aucune inscription ni valorisation avant), ceux qui y étaient déjà l'an
+     dernier (ils recommencent des UE du bloc) et ceux venus d'ailleurs, le plus souvent du bloc d'avant. */
+  for (const A of annees) {
+    const avant = blocsDe.get(decale(A.annee, -1)), primo = primoDe.get(A.annee) || new Set();
+    A.diplomes = diplomesDe.get(A.annee)?.size ?? 0;
+    for (const b of A.blocs) {
+      const ici = blocsDe.get(A.annee).get(b.bloc), deja = avant?.get(b.bloc) || new Set();
+      b.nouveaux = [...ici].filter(id => primo.has(id)).length;
+      b.recommencent = [...ici].filter(id => !primo.has(id) && deja.has(id)).length;
+      b.venus = ici.size - b.nouveaux - b.recommencent;
+    }
+  }
+  /* LES ABANDONS (3.6.012, Charles : « nous comptons un taux d'abandon moyen calculé sur base des 3 années précédentes ») : un étudiant
+     d'un bloc une année est parti quand il n'est inscrit à aucune UE de la section l'année suivante sans avoir été diplômé. Les trois
+     années passées, chacune suivie de la suivante ; le constat, pas un calcul de la projection (celle-ci lit le doublement et la poursuite). */
+  const parBlocAb = new Map(), parAnneeAb = [];
+  for (const a of passees) {
+    const ici = blocsDe.get(a), apres = blocsDe.get(decale(a, 1)); if (!ici || !apres) continue;
+    const suivants = new Set([...apres.values()].flatMap(x => [...x])), dip = diplomesDe.get(a) || new Set();
+    const ligne = { annee: a, blocs: [] };
+    for (const [bloc, ids] of ici) {
+      if (!bloc) continue;
+      const partis = [...ids].filter(id => !suivants.has(id) && !dip.has(id)).length;
+      ligne.blocs.push({ bloc, etudiants: ids.size, partis });
+      const t = parBlocAb.get(bloc) || parBlocAb.set(bloc, { bloc, etudiants: 0, partis: 0 }).get(bloc);
+      t.etudiants += ids.size; t.partis += partis;
+    }
+    parAnneeAb.push(ligne);
+  }
+  const abandons = { par_annee: parAnneeAb,
+    par_bloc: [...parBlocAb.values()].sort((x, y) => ordreBloc(x.bloc) - ordreBloc(y.bloc)).map(b => ({ ...b, taux: b.etudiants ? b.partis / b.etudiants : null })) };
+
   // L'année projetée.
   const P = projeterEffectifs(section, cible);
   const uesP = P.ues.filter(u => u.estimation != null).map(u => ({
     ue_num: u.ue_num, nom: nomUE.get(u.ue_num, cible)?.ue_nom || '', bloc: u.bloc || '', inscrits: u.saisi ?? u.estimation,
     reussis_attendus: Math.round((u.saisi ?? u.estimation) * (u.taux ?? 1)), entrants: u.entrants, doubleurs: u.doubleurs }));
-  const parBlocP = new Map();
-  for (const u of uesP) { if (!u.bloc) continue; parBlocP.set(u.bloc, Math.max(parBlocP.get(u.bloc) || 0, u.inscrits)); }
+  const parBlocP = new Map(), uePlus = new Map();
+  for (const u of uesP) { if (!u.bloc) continue; if (u.inscrits > (parBlocP.get(u.bloc) || 0)) { parBlocP.set(u.bloc, u.inscrits); uePlus.set(u.bloc, u); } }
+  const blocEntree = P.bloc_entree;
   annees.push({ annee: cible, statut: 'projetee', ues: uesP,
     blocs: [...parBlocP.entries()].sort((x, y) => ordreBloc(x[0]) - ordreBloc(y[0])).map(([bloc, n]) => {
       /* LA MÊME MESURE QUE LES ANNÉES RÉELLES (3.5.965, Charles : « ça n'a aucun sens » — 37 % en 2025-2026, 72 % projeté) : un bloc
@@ -98,12 +149,14 @@ export function pyramideSection(section, cible) {
       const ref = [...annees].reverse().find(delibere) || [...annees].reverse().find(Y => Y.blocs.some(b => b.bloc === bloc && b.etudiants));
       const rb = ref?.blocs.find(b => b.bloc === bloc);
       const taux = rb?.etudiants ? rb.tout_reussi / rb.etudiants : 0;
-      return { bloc, etudiants: n, tout_reussi: Math.round(n * taux), echec: n - Math.round(n * taux), attente: 0, sans: 0, estime: true, taux_de: ref?.annee || null };
+      // La population projetée : celle de l'UE la plus suivie du bloc — ses doubleurs recommencent, ses entrants sont nouveaux (premier
+      // bloc) ou viennent du bloc d'avant.
+      const u = uePlus.get(bloc), rc = Math.min(n, u?.doubleurs ?? 0), en = n - rc;
+      return { bloc, etudiants: n, tout_reussi: Math.round(n * taux), echec: n - Math.round(n * taux), attente: 0, sans: 0, estime: true, taux_de: ref?.annee || null,
+        recommencent: rc, nouveaux: bloc === blocEntree ? en : 0, venus: bloc === blocEntree ? 0 : en, ue_de_reference: u?.ue_num ?? null };
     }) });
 
   // Les cohortes : les primo-inscrits de chaque année réelle, suivis jusqu'à l'année en cours.
-  const eis = new Set();
-  for (const a of reelles) for (const num of Object.keys(placementsSection(section, a))) if (estEI(Number(num), a)) eis.add(`${a}|${num}`);
   const blocDeUE = new Map(reelles.map(a => { const pl = placementsSection(section, a); return [a, Object.keys(pl).length ? pl : placCible]; }));
   const cohortes = reelles.map(a => {
     const ids = db.prepare('SELECT DISTINCT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ?').all(a).map(x => x.etudiant_id)
@@ -132,5 +185,5 @@ export function pyramideSection(section, cible) {
     return { annee: a, primo: primo.length, suivi };
   });
 
-  return { section, cible, actuelle, annees, cohortes };
+  return { section, cible, actuelle, annees, cohortes, abandons };
 }

@@ -10,7 +10,8 @@
  * qu'à ce qui sort de Lucie : la pièce d'Éditions et la diapositive.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { BulleAide } from './ui.jsx';
+import { BulleAide, Tableau, TableauEntete, Th, Td, Tr, TrTotal } from './ui.jsx';
+import { couleurBloc } from '../lib/blocs.js';
 import { authHeaders } from '../lib/api.js';
 import ChargementLucie from './ChargementLucie.jsx';
 import { Partie } from './Disques.jsx';
@@ -19,7 +20,7 @@ import { Partie } from './Disques.jsx';
 export const anneeSuivante = a => { const n = Number(String(a || '').slice(0, 4)); return n ? `${n + 1}-${n + 2}` : a; };
 
 const VERT = 'var(--c-reussi)', OCRE = 'var(--c-attente)', ROUGE = 'var(--c-refuse)', GRIS = '#CBD2DC';
-const FACES = [['blocs', 'Les blocs'], ['ues', 'Les UE'], ['cohortes', 'Les cohortes']];
+const FACES = [['blocs', 'Les blocs'], ['ues', 'Les UE'], ['population', 'La population'], ['cohortes', 'Les cohortes']];
 const ordre = b => { const m = /(\d+)/.exec(b || ''); return (b || '').startsWith('BE') ? 10 + Number(m?.[1] || 0) : Number(m?.[1] || 99); };
 const pc = (a, b) => (b ? `${Math.round((a / b) * 100)} %` : '—');
 const memo = new Map();
@@ -124,6 +125,65 @@ function FaceCohortes({ cohortes, imprime = false }) {
     </div>);
 }
 
+/**
+ * LA POPULATION DE LA SECTION, ANNÉE APRÈS ANNÉE (3.6.012, Charles, 4 décembre 2026 : « montrer TOUS les chiffres… c'est l'ensemble qui
+ * fait la cohorte » ; « noter : on compte ici un étudiant qui a au moins une UE dans l'année »). Chaque bloc : les nouveaux, ceux venus
+ * d'ailleurs (le bloc d'avant), ceux qui recommencent ; l'année projetée en pâle ; puis le taux d'abandon moyen des trois années passées.
+ */
+function FacePopulation({ P, imprime = false }) {
+  const annees = P.annees || [];
+  const blocs = [...new Set(annees.flatMap(A => (A.blocs || []).map(b => b.bloc)))].sort((a, b) => ordre(a) - ordre(b));
+  const max = Math.max(1, ...annees.flatMap(A => (A.blocs || []).map(b => b.etudiants)));
+  const ab = P.abandons?.par_bloc || [];
+  const tot = ab.reduce((t, b) => ({ etudiants: t.etudiants + b.etudiants, partis: t.partis + b.partis }), { etudiants: 0, partis: 0 });
+  const cellule = (A, bloc) => {
+    const b = (A.blocs || []).find(x => x.bloc === bloc);
+    if (!b) return <span className="text-slate-400">—</span>;
+    const seg = (n, c) => n > 0 && <div style={{ width: `${(n / max) * 100}%`, background: c }} />;
+    const mots = [b.nouveaux ? `${b.nouveaux} nouv.` : null, b.venus ? `${b.venus} du bloc d’avant` : null, b.recommencent ? `${b.recommencent} recommencent` : null].filter(Boolean);
+    return (
+      <div className="min-w-0" style={A.statut === 'projetee' ? { opacity: 0.55 } : null}>
+        <div className="flex items-center gap-1.5">
+          <div className="flex flex-1 rounded overflow-hidden" style={{ height: 12 }}>
+            {seg(b.nouveaux, 'var(--c-principal)')}{seg(b.venus, couleurBloc(bloc) || 'var(--c-disponible)')}{seg(b.recommencent, GRIS)}
+          </div>
+          <b className="tabular-nums">{b.etudiants}</b>
+        </div>
+        <div className="text-mention text-slate-500">{mots.join(' · ')}</div>
+      </div>);
+  };
+  return (
+    <div className="space-y-3">
+      <Tableau dense>
+        <TableauEntete><Th>Année</Th>{blocs.map(b => <Th key={b}>{b}</Th>)}<Th align="droite">Diplômés</Th></TableauEntete>
+        <tbody>{annees.map(A => (
+          <Tr key={A.annee}>
+            <Td ton="fort">{A.annee}{A.statut !== 'passee' && <div className="text-mention text-slate-500 font-normal">{A.statut === 'projetee' ? 'projetée' : 'en cours'}</div>}</Td>
+            {blocs.map(b => <Td key={b}>{cellule(A, b)}</Td>)}
+            <Td align="droite" ton={A.statut === 'passee' ? 'fort' : 'secondaire'}>{A.statut === 'passee' ? (A.diplomes || '—') : A.statut === 'en_cours' ? 'en cours' : ''}</Td>
+          </Tr>))}</tbody>
+      </Tableau>
+      <div className="flex flex-wrap gap-3 text-mention text-slate-600">
+        <span><span className="inline-block w-2.5 h-2.5 mr-1 align-middle" style={{ background: 'var(--c-principal)' }} />nouveaux dans la section</span>
+        <span><span className="inline-block w-2.5 h-2.5 mr-1 align-middle" style={{ background: couleurBloc('BA2') || 'var(--c-disponible)' }} />venus du bloc d’avant</span>
+        <span><span className="inline-block w-2.5 h-2.5 mr-1 align-middle" style={{ background: GRIS }} />recommencent des UE du bloc</span>
+      </div>
+      <p className="text-second m-0"><b>Attention : on compte ici un étudiant qui a au moins une UE du bloc dans l’année.</b> Un étudiant qui suit des UE de deux blocs compte dans les deux. Les années réelles ne comptent que les inscrits : ceux qui ont abandonné n’y figurent déjà plus. L’année projetée (pâle) est l’UE la plus suivie du bloc ; elle tient compte des départs — le doublement et la poursuite mesurés.</p>
+      {ab.length > 0 && (<>
+        <div className="intertitre !mt-3">Le taux d’abandon moyen, sur les trois années précédentes</div>
+        <Tableau dense>
+          <TableauEntete><Th>Bloc</Th><Th align="droite">Étudiants (3 ans)</Th><Th align="droite">Partis sans diplôme</Th><Th align="droite">Taux d’abandon moyen</Th></TableauEntete>
+          <tbody>
+            <TrTotal><Td>Ensemble</Td><Td align="droite">{tot.etudiants}</Td><Td align="droite">{tot.partis}</Td><Td align="droite">{pc(tot.partis, tot.etudiants)}</Td></TrTotal>
+            {ab.map(b => <Tr key={b.bloc}><Td>{b.bloc}</Td><Td align="droite">{b.etudiants}</Td><Td align="droite">{b.partis}</Td><Td align="droite" ton="fort">{pc(b.partis, b.etudiants)}</Td></Tr>)}
+          </tbody>
+        </Tableau>
+        {(() => { const t = `Un étudiant d’un bloc est parti quand il n’est inscrit à aucune UE de la section l’année suivante sans avoir été diplômé (${(P.abandons.par_annee || []).map(x => x.annee).join(', ')}, chacune suivie de la suivante). Les abandons en cours d’année ne se mesurent pas ici. La projection ne lit pas ce taux tel quel : elle déduit les départs par le doublement (ceux qui échouent et reviennent) et la poursuite (ceux qui réussissent et continuent), mesurés UE par UE.`;
+          return imprime ? <p className="text-mention text-slate-500 m-0">{t}</p> : <div className="flex justify-end"><BulleAide titre="Le taux d’abandon" droite>{t}</BulleAide></div>; })()}
+      </>)}
+    </div>);
+}
+
 /** `face` fixée (dossier imprimé) : sans les choix, l'année en cours puis la projetée. */
 export default function PyramideSection({ section, annee, face: faceFixe = null, rev = 0 }) {
   const { P, erreur } = usePyramide(section, annee, rev);
@@ -136,19 +196,20 @@ export default function PyramideSection({ section, annee, face: faceFixe = null,
   }))), [P]);
   const annees = faceFixe ? (P?.annees || []).filter(x => x.statut !== 'passee') : A ? [A] : [];
   return (
-    <Partie titre={face === 'cohortes' ? 'Les cohortes de la section' : 'La pyramide de la section'}
-      sous={face === 'cohortes' ? 'Ce que deviennent les primo-inscrits' : 'Qui réussit, qui reste en route — même échelle pour toutes les années'}>
+    <Partie titre={face === 'cohortes' ? 'Les cohortes de la section' : face === 'population' ? 'La population de la section' : 'La pyramide de la section'}
+      sous={face === 'cohortes' ? 'Ce que deviennent les primo-inscrits' : face === 'population' ? 'Année après année : les nouveaux, ceux du bloc d’avant, ceux qui recommencent' : 'Qui réussit, qui reste en route — même échelle pour toutes les années'}>
       <div className="px-4 py-3 space-y-3">
         {!faceFixe && (
           <div className="flex flex-nowrap items-center gap-3 overflow-x-auto">
             <div className="flex gap-1 border-b border-slate-200 flex-none">{FACES.map(([k, l]) => (
               <button key={k} type="button" onClick={() => setFace(k)} className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>))}</div>
-            {face !== 'cohortes' && P && (
+            {face !== 'cohortes' && face !== 'population' && P && (
               <div className="segments flex-none">{P.annees.map(x => (
                 <button key={x.annee} type="button" onClick={() => setAn(x.annee)} className={A?.annee === x.annee ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{nomAnnee(x)}</button>))}</div>)}
           </div>)}
         {erreur ? <p className="text-second text-rose-700 m-0">{erreur}</p> : !P ? <ChargementLucie texte="Lucie compte les étudiants…" />
           : face === 'cohortes' ? <FaceCohortes cohortes={P.cohortes} imprime={!!faceFixe} />
+          : face === 'population' ? <FacePopulation P={P} imprime={!!faceFixe} />
           : annees.map(X => (
             <div key={X.annee} className="space-y-1">
               {faceFixe && <div className="intertitre !mt-1">{nomAnnee(X)}</div>}

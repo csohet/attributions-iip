@@ -308,7 +308,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       <section className="carte">
         <EnteteCarte titre="Les étudiants, et ce que cela coûte">
           {/* 3.5.986 — le sous-titre explicatif passe dans le « ? » (Charles, 4 décembre 2026) */}
-          <BulleAide titre="Le calcul" droite>Les nouveaux en premier bloc ; chaque UE retient son estimé (nouveaux ou passages du bloc d’avant + doubleurs), ou le nombre tapé sur sa ligne. Groupes = étudiants ÷ le plus petit des plafonds (local, cours, activité), arrondi au-dessus. « Plus » → « Reprendre les estimations » pose l’effectif de chaque UE d’après le taux de réussite de la dernière année complète, les prérequis et le doublement.</BulleAide>
+          <BulleAide titre="Le calcul" droite>Les nouveaux en premier bloc ; chaque UE retient son estimé (nouveaux ou passages du bloc d’avant + doubleurs), ou le nombre tapé sur sa ligne. Groupes = étudiants ÷ le plus petit des plafonds (local, cours, activité), arrondi au-dessus. « Plus » → « Reprendre les estimations » pose l’effectif de chaque UE d’après le taux de réussite de la dernière année complète, les prérequis, le doublement et la poursuite (la part des réussis qui continuent l’année suivante).</BulleAide>
         </EnteteCarte>
         <div className="p-4 space-y-4">
           <div className="flex flex-wrap gap-4">
@@ -458,7 +458,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
               </tbody>
             </Tableau>
             <p className="text-mention text-slate-500 mt-2 mb-0">* l’année {projMeta?.actuelle} est entièrement délibérée pour cette UE : son résultat réel remplace la moyenne des trois ans, et ses échecs réels donnent les doubleurs.
-              Estimé = entrants + doubleurs (le calcul s’affiche au survol). « Reprendre les estimations » pose l’estimé comme effectif retenu.</p>
+              Estimé = entrants + doubleurs ; les entrants venus du bloc d’avant sont réduits du taux de poursuite mesuré (le calcul s’affiche au survol). « Reprendre les estimations » pose l’estimé comme effectif retenu.</p>
           </div>
         </div>
       </section>)}
