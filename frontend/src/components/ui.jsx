@@ -838,7 +838,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
 /** Cadre du tableau : bordure, arrondi, défilement horizontal. */
 export function Tableau({ children, className = '', dense = false }) {
   return (
-    <div style={{ background: 'var(--c-fond_ligne, #fff)', borderColor: 'var(--c-filet, rgb(var(--gris-200)))' }} className={`tableau-cadre border rounded-xl overflow-x-auto ${className}`}>
+    <div className={`tableau-cadre overflow-x-auto ${className}`}>
       <table className={`tableau-maison w-full ${dense ? 'text-second' : 'text-sm'}`}>{children}</table>
     </div>
   );

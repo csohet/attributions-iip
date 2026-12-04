@@ -1572,11 +1572,20 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
   color: var(--c-intertitre, var(--menu-texte-doux));
   border-bottom: 1px solid var(--menu-bord);
 }
-#root tbody > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *) {
-  border-bottom: var(--d-filet-h, 1px) solid var(--c-filet, rgb(var(--gris-100)));
+/* DES FILETS QUI NE TOUCHENT PAS LES BOUTS (4 décembre 2026, Charles : « pas de tableau dans un tableau ; des lignes qui ne
+   touchent pas les bouts, et du gras pour les titres »). Le filet d'une ligne est dessiné en retrait de 12 px de chaque côté
+   (une image de fond, pour ne jamais toucher les bords), et les lignes de regroupement se disent en gras. */
+#root tbody > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *),
+#root thead > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *) {
+  border-bottom: 0 !important;
+  background-image: linear-gradient(var(--c-filet, rgb(var(--gris-200))), var(--c-filet, rgb(var(--gris-200))));
+  background-repeat: no-repeat; background-size: calc(100% - 24px) var(--d-filet-h, 1px); background-position: 12px 100%;
 }
-#root tbody > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *):nth-child(even):not([class*="bg-"]) { background: var(--d-zebre, transparent); }
-#root tbody > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *):hover:not([class*="bg-"]) { background: var(--c-fond_survol, rgb(var(--c-texte-rgb) / .04)); }
+#root thead > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *) > th { border-bottom: 0 !important; }
+#root tbody > tr.tab-repere:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *),
+#root tbody > tr.ligne-total:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *) { font-weight: 700; background-color: transparent; border-top: 0 !important; }
+#root tbody > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *):nth-child(even):not([class*="bg-"]) { background-color: var(--d-zebre, transparent); }
+#root tbody > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *):hover:not([class*="bg-"]) { background-color: var(--c-fond_survol, rgb(var(--c-texte-rgb) / .04)); }
 
 /* LE THÈME MÉTAL, À LA FAÇON D'APPLE (3.5.048, Charles : « il n'y a pas de bordure… en survol, un effet d'ombre qui
    apparaît doucement »). Cartes, tableaux et tuiles blanches sur le gris de la page, sans contour ; au survol, une ombre
@@ -2154,3 +2163,5 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
   --c-segment_actif: #16406A; --c-bouton_fort: #16406A;
 }
 :root[data-mode="sombre"] .campus select, :root[data-mode="sombre"] .campus input { color-scheme: light; background-color: #fff; color: #1E2A3B; }
+#root table.grid-excel-soft tbody tr { box-shadow: none; }
+#root tbody.divide-y > tr:not(.hors-maison *) { border-top-width: 0 !important; }
