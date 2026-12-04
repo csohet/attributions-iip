@@ -1521,8 +1521,11 @@ try {
       const insert = db.prepare('INSERT OR IGNORE INTO section (code, libelle) VALUES (?, ?)');
       let created = 0;
 
-      // 1) Sections officielles garanties
-      for (const [code, lib] of Object.entries(sectionsOfficielles)) {
+      // 1) Sections officielles garanties — SAUF dans une base de démonstration (3.6.041, Charles, 4 décembre
+      // 2026 : « je ne veux plus de traces du passé, ça doit être clean ») : `lucie_config` « base_demonstration » = '1'.
+      let baseDemo = false;
+      try { baseDemo = !!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'base_demonstration' AND valeur = '1'").get(); } catch { /* table absente */ }
+      if (!baseDemo) for (const [code, lib] of Object.entries(sectionsOfficielles)) {
         if (!existing.has(code)) { insert.run(code, lib); existing.add(code); created++; }
       }
 

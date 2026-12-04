@@ -47,7 +47,7 @@ export function migrerForfaitVA(dbx = db) {
   const insEx = dbx.prepare('INSERT OR IGNORE INTO parametre (cle, valeur, label, section, groupe) VALUES (?,?,?,?,?)');
   let secs = [];
   try { secs = dbx.prepare('SELECT code FROM section ORDER BY code').all().map(r => r.code); } catch { /* */ }
-  for (const sec of new Set([...secs, ...Object.keys(EX)])) insEx.run(`admission.exemples.${sec}`, EX[sec] || '',
+  for (const sec of new Set([...secs, ...Object.keys(EX).filter(k => !secs.length || secs.includes(k))])) insEx.run(`admission.exemples.${sec}`, EX[sec] || '',
     `Épreuve d'admission ${sec} : exemples de ce qui est attendu (montrés aux candidats)`, null, 'procedures');
   for (const a of annees) ins.run(`va.date_limite.${a}`, a === '2026-2027' ? '2026-11-14' : '',
     `Date limite des demandes de VA et de VAE ${a}, pour toutes les UE du PAE (AAAA-MM-JJ ; vide = RDE art. 28)`, null, 'couts');
