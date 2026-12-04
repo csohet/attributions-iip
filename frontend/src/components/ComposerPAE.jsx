@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconLayoutGrid, IconAlertTriangle, IconChecks, IconLock, IconCheck, IconX } from '@tabler/icons-react';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
 import ImportTableauPlat from './ImportTableauPlat.jsx';
-import { Fenetre, BadgePrimo, Encadre, PastilleEtat } from './ui.jsx';
+import { Fenetre, BadgePrimo, Encadre, PastilleEtat, BulleAide, MenuPoints } from './ui.jsx';
+import { FriseEtapes } from './graphiques.jsx';
 import { demander } from '../lib/dialogue.jsx';
 import { peutGeste, passeRole } from '../lib/droits.js';
 
@@ -384,12 +385,72 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
     finally { setEnCours(false); }
   }
 
+  /* LA LÉGENDE (Charles, 26 septembre 2026 : « il n'y a pas de légende, on ne sait pas ce qui est quoi »). Elle suit le
+     mode : chaque mode dit ce que ses cases veulent dire. */
+  const legende = (() => {
+          const L = ({ c, t }) => <span className="inline-flex items-center gap-1.5">{c}{t}</span>;
+          return (
+          <span className="flex flex-col gap-1.5 text-xs text-slate-600">
+            <L c={<CasePAE x={{ acquise: { annee: '' } }} titre="" />} t="réussie une année antérieure" />
+            <L c={<CasePAE x={{ inscrit: true, resultat: 'reussi' }} titre="" />} t={`inscrite et réussie en ${annee}`} />
+            <L c={<CasePAE x={{ inscrit: true }} titre="" />} t={`inscrite en ${annee}`} />
+            <L c={<CasePAE x={{ inscrit: true, resultat: 'ajourne' }} titre="" />} t="ajournée — seconde session en attente" />
+            <L c={<CasePAE x={{ inscrit: true, non_admis: {} }} titre="" />} t="inscrite, non admis (prérequis non acquis)" />
+            <L c={<CasePAE x={{ inscrit: true, resultat: 'refuse' }} titre="" />} t="refusée" />
+            <L c={<CasePAE x={{ echec: { annee: '', resultat: 'refuse' } }} titre="" />} t="coin : échouée une année antérieure" />
+            <L c={<CasePAE x={{}} titre="" />} t="pas au programme" />
+            {mode === 'composer' && <>
+              <L c={<CasePAE attente="ajout" titre="" />} t="ajout en attente" />
+              <L c={<CasePAE attente="retrait" titre="" />} t="retrait en attente" />
+            </>}
+            {mode === 'valider' && <>
+              <L c={<CasePAE x={{ inscrit: true }} anneau="var(--c-refuse)" titre="" />} t="déjà réussie, réinscrite sans forçage" />
+              <L c={<CasePAE x={{ inscrit: true }} anneau="var(--c-attente)" titre="" />} t="inscrite sans les prérequis" />
+              <L c={<span className="inline-block w-4 h-4 rounded-pastille border-2 border-dashed border-slate-400" />} t="ouverte par les prérequis, non prise" />
+            </>}
+            <L c={<PastilleEtat etat="reussi">VA</PastilleEtat>} t="acquise par valorisation" />
+            <span className="text-slate-400">L'année et la décision au survol de chaque case.</span>
+          </span>
+          );
+        })();
+
+  /* 3.5.986 — LE PETIT TRAIN « 1 COMPOSER · 2 VALIDER » (Charles, 4 décembre 2026 : « les étapes en petit train »). Les trois
+     onglets deviennent deux étapes ; « Encoder l'historique » (années reprises) passe dans « Plus ». La légende et le sens de
+     l'écran passent dans « ? ». */
+  const train = (
+    <div className="flex items-center gap-3">
+      <div className="flex-1 min-w-0 max-w-md">
+        <FriseEtapes compacte choisie={mode === 'resultats' ? null : mode}
+          onChoisir={k => { setMode(k); if (k === 'valider') setCoches(new Set()); }}
+          etapes={[
+            { cle: 'composer', libelle: 'Composer', etat: mode === 'valider' ? 'fait' : 'courant',
+              detail: 'Une ligne par étudiant, une colonne par UE de la section — pour un, pour quelques-uns, pour tous' },
+            { cle: 'valider', libelle: 'Valider', etat: mode === 'valider' ? 'courant' : 'avenir',
+              detail: 'Chaque programme, ses alertes, et sa validation — au nom de qui clique' },
+          ]} />
+      </div>
+      {mode === 'resultats' && <PastilleEtat etat="disponible">Encoder l’historique — {annee}</PastilleEtat>}
+      {grille && <BulleAide titre="Ce que disent les cases">{legende}</BulleAide>}
+      <span className="ml-auto" />
+      <MenuPoints libelle="Plus" items={[
+        { label: 'Encoder l’historique (résultats d’une année reprise)', cache: !passeRole(['admin', 'directeur', 'directeur_adjoint', 'editeur']) || mode === 'resultats',
+          onClick: () => setMode('resultats') },
+        { label: 'Revenir à la composition', cache: mode !== 'resultats', onClick: () => setMode('composer') },
+        /* L'import d'un historique Excel reste ici : la fenêtre couvre le rail, « Importer » n'y est pas atteignable. */
+        { label: 'Importer un historique (Excel)…', cache: mode !== 'resultats' || !!transfertsFermes.classeur_suivi || !grille,
+          onClick: () => setImportHisto(true) },
+        { label: 'Cocher les PAE sans alerte', cache: mode !== 'valider' || !grille,
+          onClick: () => setCoches(new Set(lignes
+            .filter(e => !e.pae_confirme_le && !vide(e) && !alertes(e) && !reprises(e) && !enAttente(e)).map(e => e.id))) },
+        { label: `Retirer les UE déjà réussies (${nbReprises})…`, cache: mode !== 'valider' || !(nbReprises > 0 && peutForcer),
+          disabled: enCours, onClick: nettoyerReussies },
+      ]} />
+    </div>
+  );
+
   return (
     <Fenetre icone={IconLayoutGrid} large="grande" onFermer={onClose}
       titre={mode === 'valider' ? 'Valider les PAE' : 'Composer les PAE'}
-      sous={mode === 'valider'
-        ? 'Par section : chaque programme, ses alertes, et sa validation — pour un, pour quelques-uns, pour tous'
-        : 'Une ligne par étudiant, une colonne par UE de la section — pour un, pour quelques-uns, pour tous'}
       pied={<>
         {mode === 'resultats' && attRes.size > 0 && (
           <>
@@ -450,6 +511,7 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
         <button className={`bouton ${onPassage ? '' : 'ml-auto'}`} onClick={onClose}>Fermer</button>
       </>}>
       <div className="space-y-3">
+        {train}
         <div className="flex flex-wrap items-center gap-2">
           <select value={section} onChange={e => setSection(e.target.value)} className="controle text-sm">
             <option value="">— section —</option>
@@ -475,22 +537,6 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
             <input type="checkbox" checked={fPrimo} onChange={e => setFPrimo(e.target.checked)} />
             Nouveaux inscrits
           </label>
-          <span className="ml-auto flex gap-1 border-b border-slate-200">
-            <button onClick={() => setMode('composer')}
-              className={`onglet-page ${mode === 'composer' ? 'onglet-page-actif' : ''}`}>
-              Composer
-            </button>
-            {passeRole(['admin', 'directeur', 'directeur_adjoint', 'editeur']) && <button onClick={() => setMode('resultats')}
-              title="Encoder les résultats de l'année choisie : réussi/refusé ou note"
-              className={`onglet-page ${mode === 'resultats' ? 'onglet-page-actif' : ''}`}>
-              Encoder l'historique
-            </button>}
-            <button onClick={() => { setMode('valider'); setCoches(new Set()); }}
-              title="Valider en groupe des PAE standards — la même validation que l'œil (revue des PAE), au nom de qui clique"
-              className={`onglet-page ${mode === 'valider' ? 'onglet-page-actif' : ''}`}>
-              Valider en groupe
-            </button>
-          </span>
         </div>
 
         {grille && mode === 'resultats' && (
@@ -506,15 +552,11 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
                 Note
               </button>
             </span>
-            <span className="text-slate-500">
+            <BulleAide titre={vueNote ? 'La note' : 'La coche'}>
               {vueNote
                 ? 'Une note ≥ 10 pose la réussite, < 10 le refus ; vidée, elle efface.'
                 : 'Un clic : réussi (vert) → refusé (rouge) → effacé. Sur une case vide, il inscrit aussi.'}
-            </span>
-            {!transfertsFermes.classeur_suivi && <button className="bouton ml-auto" onClick={() => setImportHisto(true)}
-              title="Reprendre un tableau Excel — une ligne par étudiant, unité et décision — pour cette année">
-              Importer un historique (Excel)…
-            </button>}
+            </BulleAide>
           </div>
         )}
 
@@ -531,18 +573,7 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
               ))}
             </span>
             <b className="text-iip-blue">{choisis.length} coché(s)</b>
-            <button className="bouton" onClick={() => setCoches(new Set(lignes
-              .filter(e => !e.pae_confirme_le && !vide(e) && !alertes(e) && !reprises(e) && !enAttente(e)).map(e => e.id)))}
-              title="Les programmes que rien ne signale : ils peuvent se valider tels quels">
-              Cocher les PAE sans alerte
-            </button>
-            {nbReprises > 0 && peutForcer && (
-              <button className="bouton" disabled={enCours} onClick={nettoyerReussies}
-                title="Retirer les inscriptions à des UE déjà réussies que personne n'a forcées — la liste s'affiche avant">
-                Retirer les UE déjà réussies ({nbReprises})…
-              </button>
-            )}
-            <span className="text-slate-500">
+            <BulleAide titre="Valider">
               Valider signe le programme tel qu'il est : aucune inscription ne change.
               <span className="inline-block w-3 h-3 rounded-pastille bg-[color:var(--c-principal)] align-middle mx-1" style={{ boxShadow: '0 0 0 2px var(--c-attente)' }} />
               inscrite sans les prérequis ·
@@ -552,7 +583,7 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
               déjà réussie, non forcée{peutForcer ? ' (clic : forcer la réinscription)' : ''} ·
               <span className="inline-grid place-items-center w-3 h-3 rounded-pastille bg-[color:var(--c-principal)] text-white align-middle mx-1"><IconLock size={8} stroke={2.5} /></span>
               sous cadenas : suivie seulement si son prérequis est réussi
-            </span>
+            </BulleAide>
           </div>
         )}
 
@@ -813,35 +844,6 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
             </table>
           </div>
         )}
-        {/* LA LÉGENDE (Charles, 26 septembre 2026 : « il n'y a pas de légende,
-            on ne sait pas ce qui est quoi »). Elle suit le mode : chaque mode
-            dit ce que ses cases veulent dire. */}
-        {grille && (() => {
-          const L = ({ c, t }) => <span className="inline-flex items-center gap-1.5">{c}{t}</span>;
-          return (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2 text-xs text-slate-600">
-            <L c={<CasePAE x={{ acquise: { annee: '' } }} titre="" />} t="réussie une année antérieure" />
-            <L c={<CasePAE x={{ inscrit: true, resultat: 'reussi' }} titre="" />} t={`inscrite et réussie en ${annee}`} />
-            <L c={<CasePAE x={{ inscrit: true }} titre="" />} t={`inscrite en ${annee}`} />
-            <L c={<CasePAE x={{ inscrit: true, resultat: 'ajourne' }} titre="" />} t="ajournée — seconde session en attente" />
-            <L c={<CasePAE x={{ inscrit: true, non_admis: {} }} titre="" />} t="inscrite, non admis (prérequis non acquis)" />
-            <L c={<CasePAE x={{ inscrit: true, resultat: 'refuse' }} titre="" />} t="refusée" />
-            <L c={<CasePAE x={{ echec: { annee: '', resultat: 'refuse' } }} titre="" />} t="coin : échouée une année antérieure" />
-            <L c={<CasePAE x={{}} titre="" />} t="pas au programme" />
-            {mode === 'composer' && <>
-              <L c={<CasePAE attente="ajout" titre="" />} t="ajout en attente" />
-              <L c={<CasePAE attente="retrait" titre="" />} t="retrait en attente" />
-            </>}
-            {mode === 'valider' && <>
-              <L c={<CasePAE x={{ inscrit: true }} anneau="var(--c-refuse)" titre="" />} t="déjà réussie, réinscrite sans forçage" />
-              <L c={<CasePAE x={{ inscrit: true }} anneau="var(--c-attente)" titre="" />} t="inscrite sans les prérequis" />
-              <L c={<span className="inline-block w-4 h-4 rounded-pastille border-2 border-dashed border-slate-400" />} t="ouverte par les prérequis, non prise" />
-            </>}
-            <L c={<PastilleEtat etat="reussi">VA</PastilleEtat>} t="acquise par valorisation" />
-            <span className="text-slate-400">L'année et la décision au survol de chaque case.</span>
-          </div>
-          );
-        })()}
       </div>
 
       {importHisto && (

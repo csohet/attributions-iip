@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconUserPlus, IconId } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
-import { Fenetre } from './ui.jsx';
+import { Fenetre , BulleAide } from './ui.jsx';
 import { eidReadAll, eidToProf } from '../lib/eid.js';
 
 /**
@@ -111,7 +111,6 @@ export default function NouvelEtudiant({ onClose, onCree }) {
   return (
     <Fenetre icone={IconUserPlus} onFermer={onClose} large="petite"
       titre="Nouvel étudiant"
-      sous="Carte d'identité, ou nom et prénom — le reste se complète dans la fiche"
       pied={<>
         <button onClick={() => creer(false)} disabled={!pret || enCours || !!doublons}
           className="bouton bouton-fort disabled:opacity-40">
@@ -180,10 +179,12 @@ export default function NouvelEtudiant({ onClose, onCree }) {
         )}
 
         {erreur && <div className="text-second" style={{ color: 'var(--c-refuse, #9D4A38)' }}>{erreur}</div>}
-        <p className="text-xs text-slate-400">
+        {/* 3.5.986 — L'explication passe dans « ? » (Charles, 4 décembre 2026 : « expliquer → ? »). */}
+        <div className="flex justify-end"><BulleAide titre="Créer un étudiant" droite>
+          Carte d'identité, ou nom et prénom — le reste se complète dans la fiche.{'\n\n'}
           La section est obligatoire : sans elle, le dossier n’apparaîtrait dans aucune liste. La fiche s'ouvre aussitôt :
           adresse et programme ({annee}) s'y complètent ; une UE choisie ici entre au programme par la même porte que l’onglet Parcours.
-        </p>
+        </BulleAide></div>
       </div>
     </Fenetre>
   );

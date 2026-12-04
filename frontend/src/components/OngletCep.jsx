@@ -9,6 +9,7 @@
  */
 import { useEffect, useState } from 'react';
 import { IconFileText, IconAlertTriangle } from '@tabler/icons-react';
+import { SortiesFiche } from '../lib/sortiesFiche.jsx';
 import { authHeaders } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
 import { Encadre, TuileEtat } from './ui.jsx';
@@ -138,6 +139,13 @@ export default function OngletCep({ etudId, annee }) {
               Il manque {data.identite.join(', ')} — onglet Identité.
             </Encadre>
           )}
+          {/* 3.5.986 — Les trois attestations passent au bandeau de la fiche (Charles, 4 décembre 2026 : « les pièces au bandeau ») ;
+              hors de la fiche, les boutons restent. */}
+          <SortiesFiche titre="Les attestations du congé-éducation" items={[
+            { label: 'Attestation d’inscription — toutes les unités', onClick: () => piece('inscription') },
+            { label: 'Attestation d’assiduité — toutes les unités', onClick: () => piece('assiduite') },
+            { label: 'Attestation de seconde session', onClick: () => piece('seconde_session') },
+          ]}>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="bouton bouton-sortir inline-flex items-center gap-1.5"
               onClick={() => piece('inscription')}><IconFileText size={14} /> Attestation d'inscription — toutes les unités</button>
@@ -146,6 +154,7 @@ export default function OngletCep({ etudId, annee }) {
             <button type="button" className="bouton bouton-sortir inline-flex items-center gap-1.5"
               onClick={() => piece('seconde_session')}><IconFileText size={14} /> Attestation de seconde session</button>
           </div>
+          </SortiesFiche>
           <label className="inline-flex items-center gap-2 text-second text-slate-600">
             <input type="checkbox" checked={!!correction} onChange={e => setCorrection(e.target.checked ? new Date().toISOString().slice(0, 10) : '')} />
             Correction d'une attestation déjà remise

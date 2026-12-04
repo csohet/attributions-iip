@@ -5,7 +5,8 @@ import {
   IconSquareCheck, IconArrowRight,
 } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
-import { TuileEtat, OuvrirEditions, Fenetre, EnteteCarte } from './ui.jsx';
+import { TuileEtat, OuvrirEditions, Fenetre, EnteteCarte, BulleAide } from './ui.jsx';
+import { FriseEtapes } from './graphiques.jsx';
 import { ouvrirApercu } from '../lib/apercu.js';
 
 /**
@@ -116,11 +117,10 @@ export default function PassageAnnee({ annee, onClose, onTermine }) {
     <Fenetre titre="Passage à l'année suivante" large="grande" onFermer={onClose}
       outils={rapport && <OuvrirEditions sombre taille="moyen" disabled={enCours || !retenus.length} titre="Parcours individuels — centre d'édition"
         pieces={[{ cle: 'parcours', label: 'Parcours individuels', description: 'Graphe des prérequis, unités acquises, programme — un par dossier retenu', onClick: () => imprimer() }]} />}
-      sous="Composer le programme de chacun sur ses résultats : les unités réussies libèrent la suite, celles qui ne l'ont pas été reviennent au programme."
       pied={rapport && (<>
-        <span className="text-xs text-slate-500">
-          {retenus.length} dossier(s) retenu(s) · <b>{aCreer}</b> inscription(s) seront
-          créées. Une unité déjà inscrite n'est jamais recréée, et rien n'est supprimé.
+        <span className="text-xs text-slate-500 min-w-0">
+          {retenus.length} dossier(s) retenu(s) · <b>{aCreer}</b> inscription(s) seront créées.
+          <span className="ml-1 align-middle"><BulleAide titre="Ce qui s’écrit">Une unité déjà inscrite n'est jamais recréée, et rien n'est supprimé.</BulleAide></span>
         </span>
         <button onClick={ecrire} disabled={enCours || !aCreer}
           className="bouton bouton-fort inline-flex items-center gap-1.5">
@@ -129,6 +129,16 @@ export default function PassageAnnee({ annee, onClose, onTermine }) {
       </>)}>
         {/* Les réglages collent au haut de la zone qui défile. */}
         <div className="sticky -top-4 z-10 bg-white -mx-5 -mt-4 mb-3">
+        {/* 3.5.986 — LE PETIT TRAIN « SIMULER → ÉCRIRE » (Charles, 4 décembre 2026) ; le sens de l'écran passe dans « ? ». */}
+        <div className="px-5 pt-3 flex items-center gap-3">
+          <div className="flex-1 max-w-sm">
+            <FriseEtapes compacte etapes={[
+              { cle: 'simuler', libelle: 'Simuler', etat: rapport ? 'fait' : 'courant', detail: 'Voir qui est admissible, sans rien écrire' },
+              { cle: 'ecrire', libelle: 'Écrire', etat: fait ? 'fait' : rapport ? 'courant' : 'avenir', detail: 'Créer les inscriptions des dossiers retenus' },
+            ]} />
+          </div>
+          <BulleAide titre="Le passage à l’année suivante">Composer le programme de chacun sur ses résultats : les unités réussies libèrent la suite, celles qui ne l'ont pas été reviennent au programme.</BulleAide>
+        </div>
         <div className="flex-none px-5 py-3 border-b border-slate-100 flex items-end
                         gap-3 flex-wrap">
           <label className="text-second text-slate-600">
@@ -188,7 +198,7 @@ export default function PassageAnnee({ annee, onClose, onTermine }) {
               <div className="grid grid-cols-3 gap-2">
                 <TuileEtat etat="reussi" valeur={rapport.total.prets} libelle="Prêts" />
                 <TuileEtat etat="surveiller" valeur={rapport.total.attente} libelle="En attente" />
-                <TuileEtat etat="neutre" valeur={rapport.total.sans_programme} libelle="Sans programme" />
+                <TuileEtat etat="fort" valeur={rapport.total.sans_programme} libelle="Sans programme" />
               </div>
 
               {!!rapport.prets.length && (

@@ -16,7 +16,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconPrinter } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
-import { TuileEtat } from '../components/ui.jsx';
+import { TuileEtat, BulleAide, useEditionsEcran } from '../components/ui.jsx';
+import { BoutonFiltres, PastillesFiltres } from '../components/PanneauFiltres.jsx';
 import { FicheEtudiant, RevuePAE } from './Etudiants.jsx';
 import GrilleInscrits from '../components/GrilleInscrits.jsx';
 
@@ -139,37 +140,44 @@ export default function InscritsUnites() {
     setImpression(false);
   }
 
+  /* 3.5.986 — SORTIR → ÉDITIONS (Charles, 4 décembre 2026) : « Imprimer la section / la sélection » paraît en tête d'Éditions ;
+     hors de l'axe, le bouton reste. */
+  const enRail = useEditionsEcran(data ? [{ cle: 'inscrits-unites', label: choisies.length ? `Inscrits par unité — la sélection (${choisies.length})` : `Inscrits par unité — ${section}`,
+    description: choisies.length ? 'La synthèse des unités cochées, puis une page par unité avec ses cours' : 'La synthèse de toutes les unités de la section',
+    onClick: () => imprimer() }] : []);
+  const effacer = () => setF({ profil: new Set(), bloc: new Set(), partie: new Set(), sle: false });
+  const caseFiltre = (k, lib, actif, onClick, titre) => ({ k, libelle: '', actif, etiquette: lib, off: onClick,
+    champ: <label className="flex items-center gap-2" title={titre}><input type="checkbox" checked={actif} onChange={onClick} /> {lib}</label> });
+  const FILTRES = [
+    caseFiltre('nouveau', 'Nouveaux', f.profil.has('nouveau'), () => basculer('profil', 'nouveau'), 'Aucune inscription ni valorisation avant cette année'),
+    caseFiltre('reprise', 'Reprises', f.profil.has('reprise'), () => basculer('profil', 'reprise'), 'Déjà inscrit à cette unité une année précédente, sans l’avoir réussie'),
+    ...blocs.map(b => caseFiltre(`bloc-${b}`, b, f.bloc.has(b), () => basculer('bloc', b))),
+    ...(vue === 'unites' ? Object.entries(PARTIES).map(([k, lib]) => caseFiltre(`partie-${k}`, `${k} · ${lib}`, f.partie.has(k), () => basculer('partie', k))) : []),
+    caseFiltre('sle', 'SLE', !!f.sle, () => setF(x => ({ ...x, sle: !x.sle })), 'Séjour limité aux études'),
+  ];
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 flex-wrap">
+      {/* 3.5.986 — UNE BARRE, UNE LIGNE (Charles, 4 décembre 2026) : section | Grille · Par unité | Filtres. Les bascules d'étudiants
+          passent derrière « Filtres » et se lisent en pastilles. */}
+      <div className="flex items-center gap-2 flex-nowrap">
         <select className="controle" value={section} onChange={e => setSection(e.target.value)}>
           <option value="">Choisir une section</option>
           {sections.map(s => <option key={s.code} value={s.code}>{s.libelle || s.code}</option>)}
         </select>
-        <div className="flex gap-1 border-b border-slate-200">
+        <div className="segments flex-none">
           {[['grille', 'Grille'], ['unites', 'Par unité']].map(([k, lib]) => (
-            <button key={k} type="button" onClick={() => setVue(k)}
-              className={`onglet-page ${vue === k ? 'onglet-page-actif' : ''}`}>{lib}</button>))}
+            <button key={k} type="button" aria-pressed={vue === k} onClick={() => setVue(k)}>{lib}</button>))}
         </div>
-        <span className="text-xs text-slate-500 ml-2">Étudiants :</span>
-        <Bascule actif={f.profil.has('nouveau')} onClick={() => basculer('profil', 'nouveau')}
-          titre="Aucune inscription ni valorisation avant cette année">Nouveaux</Bascule>
-        <Bascule actif={f.profil.has('reprise')} onClick={() => basculer('profil', 'reprise')}
-          titre="Déjà inscrit à cette unité une année précédente, sans l'avoir réussie">Reprises</Bascule>
-        {blocs.map(b => <Bascule key={b} actif={f.bloc.has(b)} onClick={() => basculer('bloc', b)}>{b}</Bascule>)}
-        {vue === 'unites' && Object.entries(PARTIES).map(([k, lib]) => (
-          <Bascule key={k} actif={f.partie.has(k)} onClick={() => basculer('partie', k)}>{k} · {lib}</Bascule>))}
-        <Bascule actif={f.sle} onClick={() => setF(x => ({ ...x, sle: !x.sle }))} titre="Séjour limité aux études">SLE</Bascule>
-        {filtresActifs.length > 0 && (
-          <button type="button" className="text-second text-slate-500 underline"
-            onClick={() => setF({ profil: new Set(), bloc: new Set(), partie: new Set(), sle: false })}>effacer les filtres</button>)}
+        <BoutonFiltres filtres={FILTRES} toutEffacer={effacer} largeur={300} />
         <div className="flex-1" />
-        {data && vue === 'unites' && (
+        {data && vue === 'unites' && !enRail && (
           <button type="button" className="bouton bouton-sortir controle flex items-center gap-1.5" disabled={impression} onClick={imprimer}
             title={choisies.length ? 'La synthèse des unités cochées, puis une page par unité avec ses cours' : 'La synthèse de toutes les unités de la section'}>
             <IconPrinter size={16} /> {impression ? 'Préparation…' : choisies.length ? `Imprimer la sélection (${choisies.length})` : 'Imprimer la section'}
           </button>)}
       </div>
+      <PastillesFiltres filtres={FILTRES} toutEffacer={effacer} />
 
       {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2 text-sm">{erreur}</div>}
       {!section && <p className="text-sm text-slate-500">Choisissez une section.</p>}
@@ -181,8 +189,8 @@ export default function InscritsUnites() {
       {data && vue === 'unites' && (<>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           <TuileEtat etat="fort" valeur={tous.size} libelle={`Étudiants — ${section}`} precision={`${annee}${filtresActifs.length ? ' · filtré' : ''}`} />
-          <TuileEtat etat="neutre" valeur={nNouveaux(tous)} libelle="Nouveaux" precision="première année à l'IIP" />
-          <TuileEtat etat="neutre" valeur={nReprises(unites)} libelle="Reprennent une unité" />
+          <TuileEtat etat="disponible" valeur={nNouveaux(tous)} libelle="Nouveaux" precision="première année à l'IIP" />
+          <TuileEtat etat="surveiller" valeur={nReprises(unites)} libelle="Reprennent une unité" />
           <TuileEtat etat={choisies.length ? 'disponible' : 'neutre'} valeur={choisies.length ? dansChoix.size : '—'}
             libelle="Dans la sélection" precision={choisies.length ? `${choisies.length} unité(s) cochée(s)` : 'cochez des unités'} />
         </div>
@@ -233,8 +241,9 @@ export default function InscritsUnites() {
             </tfoot>
           </table>
         </div>
-        <p className="text-xs text-slate-500">Un étudiant inscrit dans plusieurs unités compte une fois dans les totaux « étudiants distincts ».
-          Reprise : déjà inscrit à cette unité une année précédente, sans l'avoir réussie.</p>
+        {/* 3.5.986 — Les explications passent dans « ? » (Charles, 4 décembre 2026). */}
+        <div className="flex justify-end"><BulleAide titre="Comment on compte" droite>Un étudiant inscrit dans plusieurs unités compte une fois dans les totaux « étudiants distincts ».
+          Reprise : déjà inscrit à cette unité une année précédente, sans l'avoir réussie.</BulleAide></div>
 
         {choisies.map(u => (
           <div key={u.ue_num} className="space-y-1">
@@ -271,7 +280,7 @@ export default function InscritsUnites() {
           </div>
         ))}
         {choisies.length > 0 && (
-          <p className="text-xs text-slate-500">● suit le cours · R report de note (dispensé, note reprise) · VA valorisé · D dispense complète · — unité déjà acquise, inscription à retirer.</p>)}
+          <div className="flex justify-end"><BulleAide titre="Ce que disent les cases" droite>● suit le cours · R report de note (dispensé, note reprise) · VA valorisé · D dispense complète · — unité déjà acquise, inscription à retirer.</BulleAide></div>)}
       </>)}
 
       {fiche && <FicheEtudiant id={fiche} annee={annee} onClose={() => setFiche(null)} />}

@@ -8,7 +8,8 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { IconPlaylistX, IconCheck, IconX } from '@tabler/icons-react';
-import { Fenetre, PastilleEtat } from './ui.jsx';
+import { Fenetre, PastilleEtat, BulleAide, MenuPoints } from './ui.jsx';
+import { FriseEtapes } from './graphiques.jsx';
 import { authHeaders } from '../lib/api.js';
 import { useDroits } from '../lib/droits.js';
 import { saisir, demander } from '../lib/dialogue.jsx';
@@ -31,6 +32,7 @@ function Apercu({ d, peutAgir, onFait }) {
   const [ues, setUes] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [encours, setEncours] = useState(false);
+  const [etape, setEtape] = useState('unites');   // 3.5.986 — le dossier se lit en train : Unités → Frais → Message
   useEffect(() => {
     setErreur(null);
     appel('POST', `/${d.id}/apercu`, ues ? { ues } : {}).then(x => { setA(x); if (!ues) setUes(x.suites.map(s => s.ue_num)); })
@@ -44,8 +46,39 @@ function Apercu({ d, peutAgir, onFait }) {
     setEncours(true);
     try { await appel('POST', `/${d.id}/traiter`, { ues }); onFait(); } catch (e) { setErreur(e.message); } finally { setEncours(false); }
   };
+  const sansSuite = async () => {
+    const motif = await saisir({ message: 'Pourquoi ce dossier reste-t-il sans suite ? (trace interne)', multiligne: true, obligatoire: true });
+    if (!motif) return;
+    try { await appel('POST', `/${d.id}/sans-suite`, { motif }); onFait(); } catch (e) { setErreur(e.message); }
+  };
+  /* INSCRIT, NON ADMIS (3.5.845, Charles : un SLE ne se désinscrit pas, mais ne suit ni les cours ni les examens). */
+  const nonAdmis = async () => {
+    const motif = await saisir({ titre: 'Garder inscrit, non admis',
+      message: `${a.etudiant.nom.toUpperCase()} ${a.etudiant.prenom} reste inscrit(e) à ${a.retirees.map(x => `l’UE ${x.ue_num}`).join(', ')}, mais n’en suit ni les cours ni les examens tant que l’UE ${a.refusee.ue_num} n’est pas acquise : hors des groupes, des listes d’examen, des feuilles de notes, des présences et des stages. Les frais ne changent pas ; rien n’est envoyé à l’étudiant.\n\nPourquoi ?`,
+      valeur: 'Étudiant SLE : la désinscription lui ferait perdre son titre de séjour.', multiligne: true, obligatoire: true, confirmer: 'Garder inscrit, non admis' });
+    if (!motif) return;
+    setEncours(true);
+    try { await appel('POST', `/${d.id}/non-admis`, { ues, motif }); onFait(); } catch (e) { setErreur(e.message); } finally { setEncours(false); }
+  };
+  /* 3.5.986 — LE DOSSIER SE LIT EN PETIT TRAIN (Charles, 4 décembre 2026) : Unités → Frais → Message, un « Étape suivante » en
+     bas ; « Retirer et prévenir » à la dernière étape, « Sans suite » et « Garder inscrit, non admis » dans « Plus ». */
+  const ordre = a.retirees.length ? ['unites', 'frais', 'message'] : ['unites', 'message'];
+  const rang = ordre.indexOf(etape) < 0 ? 0 : ordre.indexOf(etape);
+  const LIB = { unites: 'Unités', frais: 'Frais', message: 'Message' };
   return (
     <div className="space-y-3 text-second">
+      <div className="flex items-center gap-3">
+        <div className="flex-1 max-w-sm">
+          <FriseEtapes compacte choisie={ordre[rang]} onChoisir={setEtape}
+            etapes={ordre.map((k, i) => ({ cle: k, libelle: LIB[k], etat: i < rang ? 'fait' : i === rang ? 'courant' : 'avenir' }))} />
+        </div>
+        <span className="ml-auto" />
+        {peutAgir && <MenuPoints libelle="Plus" items={[
+          { label: 'Garder inscrit, non admis…', disabled: encours || !a.retirees.length, onClick: nonAdmis },
+          { label: 'Sans suite…', disabled: encours, onClick: sansSuite },
+        ]} />}
+      </div>
+      {ordre[rang] === 'unites' && (
       <div>
         <div className="intertitre">Unités qui ont l’UE {a.refusee.ue_num} en prérequis</div>
         {a.suites.length ? a.suites.map(s => (
@@ -53,8 +86,8 @@ function Apercu({ d, peutAgir, onFait }) {
             <input type="checkbox" disabled={!peutAgir} checked={ues?.includes(s.ue_num)} onChange={() => basculer(s.ue_num)} />
             <span className="tabular-nums text-slate-500">UE {s.ue_num}</span> {s.ue_nom} <span className="text-slate-400">· {s.annee}</span>
           </label>)) : <p className="text-slate-500 m-0">Plus aucune au programme : le dossier peut se fermer « sans suite ».</p>}
-      </div>
-      {a.retirees.length > 0 && (
+      </div>)}
+      {ordre[rang] === 'frais' && (
         <div>
           <div className="intertitre">Les frais (hors forfait de VA et hors partie fixe)</div>
           <p className="m-0">Ces unités valent <b>{euros(a.frais.baisse)}</b>
@@ -62,30 +95,19 @@ function Apercu({ d, peutAgir, onFait }) {
             {a.frais.rembourse > 0 && <> — <b>{euros(a.frais.rembourse)}</b> à lui rembourser (noté dans sa fiche → Finances)</>}
             {a.frais.baisse === 0 && <> : rien à rembourser</>}.</p>
         </div>)}
+      {ordre[rang] === 'message' && (
       <div>
         <div className="intertitre">Ce qu’il recevra — {a.canal === 'espace' ? 'message dans son espace' : a.canal === 'courriel' ? `courriel à ${a.adresse}` : 'aucune adresse : à prévenir à la main'}</div>
         <div className="font-semibold text-iip-texte">{a.texte.objet}</div>
         <pre className="whitespace-pre-wrap font-sans text-second text-slate-700 m-0 mt-1 border-l-2 border-slate-200 pl-3">{a.texte.corps}</pre>
+      </div>)}
+      <div className="flex flex-wrap gap-2">
+        {rang < ordre.length - 1
+          ? <button type="button" className="bouton" onClick={() => setEtape(ordre[rang + 1])}>Étape suivante</button>
+          : peutAgir && (
+            <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" disabled={encours || !a.retirees.length} onClick={retirer}>
+              <IconCheck size={15} /> {encours ? 'En cours…' : 'Retirer et prévenir'}</button>)}
       </div>
-      {peutAgir && (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" disabled={encours || !a.retirees.length} onClick={retirer}>
-            <IconCheck size={15} /> {encours ? 'En cours…' : 'Retirer et prévenir'}</button>
-          <button type="button" className="bouton inline-flex items-center gap-1.5" disabled={encours} onClick={async () => {
-            const motif = await saisir({ message: 'Pourquoi ce dossier reste-t-il sans suite ? (trace interne)', multiligne: true, obligatoire: true });
-            if (!motif) return;
-            try { await appel('POST', `/${d.id}/sans-suite`, { motif }); onFait(); } catch (e) { setErreur(e.message); }
-          }}><IconX size={15} /> Sans suite</button>
-          {/* INSCRIT, NON ADMIS (3.5.845, Charles : un SLE ne se désinscrit pas, mais ne suit ni les cours ni les examens). */}
-          <button type="button" className="bouton inline-flex items-center gap-1.5" disabled={encours || !a.retirees.length} onClick={async () => {
-            const motif = await saisir({ titre: 'Garder inscrit, non admis',
-              message: `${a.etudiant.nom.toUpperCase()} ${a.etudiant.prenom} reste inscrit(e) à ${a.retirees.map(x => `l’UE ${x.ue_num}`).join(', ')}, mais n’en suit ni les cours ni les examens tant que l’UE ${a.refusee.ue_num} n’est pas acquise : hors des groupes, des listes d’examen, des feuilles de notes, des présences et des stages. Les frais ne changent pas ; rien n’est envoyé à l’étudiant.\n\nPourquoi ?`,
-              valeur: 'Étudiant SLE : la désinscription lui ferait perdre son titre de séjour.', multiligne: true, obligatoire: true, confirmer: 'Garder inscrit, non admis' });
-            if (!motif) return;
-            setEncours(true);
-            try { await appel('POST', `/${d.id}/non-admis`, { ues, motif }); onFait(); } catch (e) { setErreur(e.message); } finally { setEncours(false); }
-          }}>Garder inscrit, non admis</button>
-        </div>)}
     </div>
   );
 }
@@ -102,12 +124,20 @@ export default function RefusSeconde({ onFermer }) {
   const liste = (l || []).filter(d => voir === 'tout' || d.statut === voir);
   const n = (l || []).filter(d => d.statut === 'a_traiter').length;
   return (
-    <Fenetre icone={IconPlaylistX} titre="Refus en 2e session — unités à retirer du PAE" large="grande" onFermer={onFermer}
-      sous="Une unité refusée en seconde session bloque celles qui l’ont en prérequis : on les retire, l’étudiant est prévenu, le remboursement se note.">
+    <Fenetre icone={IconPlaylistX} titre="Refus en 2e session — unités à retirer du PAE" large="grande" onFermer={onFermer}>
       <div className="space-y-4">
         {erreur && <div className="bloc-etat px-3 py-2 text-sm" data-etat="corriger">{erreur}</div>}
-        {peutAgir && n > 0 && (
-          <button type="button" className="bouton inline-flex items-center gap-1.5 float-right" onClick={async () => {
+        {/* 3.5.986 — Une barre, une ligne : les dossiers à regarder, le sens de l'écran dans « ? », le geste SLE en lot dans « Plus ». */}
+        <div className="flex flex-nowrap items-center gap-2">
+          <div className="segments">
+            {[['a_traiter', `À traiter (${n})`], ['tout', 'Tous']].map(([k, t]) => (
+              <button key={k} type="button" onClick={() => setVoir(k)}
+                className={`px-2.5 py-1 text-second ${voir === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{t}</button>))}
+          </div>
+          <BulleAide titre="Les refus en 2e session">Une unité refusée en seconde session bloque celles qui l’ont en prérequis : on les retire, l’étudiant est prévenu, le remboursement se note.</BulleAide>
+          <span className="ml-auto" />
+          <MenuPoints libelle="Plus" items={[
+            { label: 'Garder inscrits, non admis — tous les SLE…', cache: !(peutAgir && n > 0), onClick: async () => {
             try {
               const sim = await appel('POST', '/sle-non-admis', { simulation: true });
               if (!sim.dossiers.length) { setErreur('Aucun étudiant SLE parmi les dossiers à traiter.'); return; }
@@ -119,12 +149,8 @@ export default function RefusSeconde({ onFermer }) {
               const r = await appel('POST', '/sle-non-admis', { simulation: false, motif });
               setErreur(r.refus?.length ? `${r.faits} fait(s) ; ${r.refus.length} refusé(s) : ${r.refus.map(x => x.erreur).join(' · ')}` : null);
               charger();
-            } catch (e) { setErreur(e.message); }
-          }}>Garder inscrits, non admis — tous les SLE</button>)}
-        <div className="segments">
-          {[['a_traiter', `À traiter (${n})`], ['tout', 'Tous']].map(([k, t]) => (
-            <button key={k} type="button" onClick={() => setVoir(k)}
-              className={`px-2.5 py-1 text-second ${voir === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{t}</button>))}
+            } catch (e) { setErreur(e.message); } } },
+          ]} />
         </div>
         {!l ? <p className="text-sm text-slate-500">Chargement…</p> : !liste.length
           ? <p className="text-sm text-slate-500">{voir === 'a_traiter' ? 'Aucun dossier à traiter.' : 'Aucun dossier.'}</p>

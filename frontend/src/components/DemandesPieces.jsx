@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { IconFileDescription, IconCheck, IconX } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
-import { Fenetre, Encadre, Tableau, TableauEntete, Th, PastilleEtat } from './ui.jsx';
+import { Fenetre, Encadre, Tableau, TableauEntete, Th, PastilleEtat, BulleAide } from './ui.jsx';
 import { saisir } from '../lib/dialogue.jsx';
 
 const ETAT = { recue: ['À traiter', 'surveiller'], traitee: ['Traitée', 'reussi'], refusee: ['Refusée', 'corriger'] };
@@ -30,12 +30,16 @@ export default function DemandesPieces({ onFermer }) {
     charger();
   };
   return (
-    <Fenetre icone={IconFileDescription} titre="Pièces demandées par les étudiants" sous="Depuis leur espace. Préparez la pièce (Éditions ou fiche de l’étudiant), puis dites-la traitée : l’étudiant le lit dans son espace." large="grande" onFermer={onFermer}>
+    <Fenetre icone={IconFileDescription} titre="Pièces demandées par les étudiants" large="grande" onFermer={onFermer}>
       <div className="space-y-3">
+        {/* 3.5.986 — L'explication passe dans « ? » (Charles, 4 décembre 2026 : « expliquer → ? »). */}
+        <div className="flex items-center gap-2">
         <div className="segments" role="radiogroup" aria-label="Quelles demandes">
           {[[false, 'À traiter'], [true, 'Toutes']].map(([v, t]) => (
             <button key={t} type="button" role="radio" aria-checked={tout === v} onClick={() => setTout(v)}
               className={tout === v ? 'bg-iip-blue text-white font-semibold px-3 py-1.5 text-sm' : 'text-slate-600 px-3 py-1.5 text-sm'}>{t}</button>))}
+        </div>
+        <BulleAide titre="Les pièces demandées">Depuis leur espace. Préparez la pièce (Éditions ou fiche de l’étudiant), puis dites-la traitée : l’étudiant le lit dans son espace.</BulleAide>
         </div>
         {msg && <Encadre etat="corriger">{msg}</Encadre>}
         {l == null ? <div className="text-sm text-slate-400">Chargement…</div>

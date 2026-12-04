@@ -7,6 +7,7 @@ import EtapesAmenagement from './EtapesAmenagement.jsx';
 import EnvoiMailModal from './EnvoiMailModal.jsx';
 import { Tableau, TableauEntete, Th, Td, Tr, Badge, EnteteCarte } from './ui.jsx';
 import { demander } from '../lib/dialogue.jsx';
+import { SortiesFiche } from '../lib/sortiesFiche.jsx';
 
 /**
  * Aménagements raisonnables — décret du 30 juin 2016.
@@ -651,20 +652,30 @@ function PiecesDossier({ d, etudId, onChange, setMessage }) {
       <EnteteCarte titre="Pièces du dossier" />
       <div className="p-4 space-y-3">
       <div className="flex flex-wrap gap-2">
-        {PIECES.map(([type, lib]) => (
-          <button key={type} className="bouton bouton-sortir flex items-center gap-1.5"
-            onClick={() => produirePiece(d.id, type, etudId, setMessage)}>
-            <IconSend size={14} /> {lib}
-          </button>
-        ))}
-        <button className="bouton bouton-sortir flex items-center gap-1.5" disabled={!accorde}
-          onClick={async () => {
+        {/* 3.5.986 — Les pièces du dossier passent au bandeau de la fiche (Charles, 4 décembre 2026 : « les pièces au bandeau ») ;
+            hors de la fiche, les boutons restent. */}
+        {(() => {
+          const ficheMesures = async () => {
             const f = await produirePiece(d.id, 'mesures', etudId, setMessage);
             if (f) ouvrirApercu({ html: f.html, titre: f.titre, sousTitre: 'Aménagements raisonnables',
               nomFichier: f.nom, typeDoc: 'amenagement_mesures', envoiPossible: false });
-          }}>
-          <IconSend size={14} /> Fiche « mesures »
-        </button>
+          };
+          return (
+            <SortiesFiche titre="Les pièces de l’aménagement" items={[
+              ...PIECES.map(([type, lib]) => ({ label: lib, onClick: () => produirePiece(d.id, type, etudId, setMessage) })),
+              { label: 'Fiche « mesures »', disabled: !accorde, onClick: ficheMesures },
+            ]}>
+              {PIECES.map(([type, lib]) => (
+                <button key={type} className="bouton bouton-sortir flex items-center gap-1.5"
+                  onClick={() => produirePiece(d.id, type, etudId, setMessage)}>
+                  <IconSend size={14} /> {lib}
+                </button>
+              ))}
+              <button className="bouton bouton-sortir flex items-center gap-1.5" disabled={!accorde} onClick={ficheMesures}>
+                <IconSend size={14} /> Fiche « mesures »
+              </button>
+            </SortiesFiche>);
+        })()}
         <button className="bouton bouton-sortir flex items-center gap-1.5" disabled={enCours || !d.date_demande}
           title={d.date_demande ? 'L’accusé et la copie de la demande, en un courriel à l’étudiant' : 'Indiquez d’abord la date de la demande'}
           onClick={accuser}>

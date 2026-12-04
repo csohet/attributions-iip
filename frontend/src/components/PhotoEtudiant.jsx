@@ -6,7 +6,8 @@ import { IconCamera, IconCheck, IconX, IconId, IconUpload } from '@tabler/icons-
 import { authHeaders } from '../lib/api.js';
 import { saisir } from '../lib/dialogue.jsx';
 import { eidReadAll } from '../lib/eid.js';
-import { Fenetre, EnteteCarte, Encadre } from './ui.jsx';
+import { Fenetre, EnteteCarte, Encadre, BulleAide } from './ui.jsx';
+import { SortiesFiche } from '../lib/sortiesFiche.jsx';
 
 /** Une image servie avec la session (les photos ne sont pas publiques). */
 export function ImageAuth({ src, alt = '', className = '', vide = null }) {
@@ -77,7 +78,9 @@ export function BlocPhoto({ etudId }) {
           <label className="bouton cursor-pointer"><IconUpload size={15} /> Déposer une photo
             <input type="file" accept="image/jpeg,image/png" className="hidden" onChange={async x => { const f = x.target.files?.[0]; if (f) poser(await lireFichier(f), 'secretariat'); x.target.value = ''; }} /></label>
           <button type="button" className="bouton" onClick={eid}><IconId size={15} /> Reprendre de la carte eID</button>
-          {e.courante && <button type="button" className="bouton" onClick={carte}>Carte d’étudiant (PDF)</button>}
+          {/* 3.5.986 — La carte d'étudiant (PDF) passe au bandeau de la fiche (Charles, 4 décembre 2026). */}
+          {e.courante && <SortiesFiche Icone={IconId} items={[{ label: 'Carte d’étudiant (PDF)', onClick: carte }]}>
+            <button type="button" className="bouton" onClick={carte}>Carte d’étudiant (PDF)</button></SortiesFiche>}
           {/* RETIRER LA PHOTO (3.5.712) : motif demandé ; elle n'est pas effacée, le registre garde qui et quand. */}
           {e.courante && <button type="button" className="bouton bouton-detruire" onClick={async () => {
             const motif = await saisir({ titre: 'Retirer la photo', message: 'Pourquoi ? L’étudiant le lira dans son espace, et pourra en déposer une autre.', obligatoire: true, confirmer: 'Retirer' });
@@ -98,7 +101,9 @@ export function PhotosAValider({ onFermer }) {
   const charger = () => fetch('/api/photos/a-valider', { headers: authHeaders() }).then(r => r.json()).then(x => setL(Array.isArray(x) ? x : [])).catch(() => setL([]));
   useEffect(() => { charger(); }, []);
   return (
-    <Fenetre icone={IconCamera} titre="Photos d’identité à valider" sous="Déposées par les étudiants depuis leur espace. Acceptée, la photo va sur la fiche ; refusée, l’étudiant lit le motif." large="grande" onFermer={onFermer}>
+    /* 3.5.986 — Le sous-titre explicatif passe dans « ? » (Charles, 4 décembre 2026). */
+    <Fenetre icone={IconCamera} titre="Photos d’identité à valider" large="grande" onFermer={onFermer}>
+      <div className="flex justify-end -mt-1 mb-1"><BulleAide titre="Les photos à valider" droite>Déposées par les étudiants depuis leur espace. Acceptée, la photo va sur la fiche ; refusée, l’étudiant lit le motif.</BulleAide></div>
       {msg && <Encadre etat="corriger">{msg}</Encadre>}
       {l == null ? <div className="text-slate-400 text-sm">Chargement…</div>
         : !l.length ? <p className="text-sm text-slate-500">Aucune photo n’attend.</p>

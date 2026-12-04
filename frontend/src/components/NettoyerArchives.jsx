@@ -6,11 +6,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authHeaders } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
+import { TuileEtat, Fenetre } from './ui.jsx';
 
 export default function NettoyerArchives({ onFait }) {
   const naviguer = useNavigate();
   const [d, setD] = useState(null);
   const [enCours, setEnCours] = useState(false);
+  const [ouvert, setOuvert] = useState(false);
   const lire = () => fetch('/api/etudiants/statut/archives-inscrits', { headers: authHeaders() })
     .then(r => (r.ok ? r.json() : null)).then(setD).catch(() => setD(null));
   useEffect(() => { lire(); }, []);
@@ -35,19 +37,27 @@ export default function NettoyerArchives({ onFait }) {
       lire(); onFait?.();
     } catch (e) { informer(e.message); } finally { setEnCours(false); }
   }
-  return (
-    <div className="bloc-etat px-3 py-2 mb-3 flex flex-wrap items-center gap-3 text-sm" data-etat="corriger">
-      <span className="flex-1 min-w-0"><b>{d.etudiants} étudiant(s) archivé(s) ou sorti(s)</b> gardent {d.inscriptions} unité(s) sans résultat en {d.annee} :
-        ils paraissent dans les groupes et les listes de l’année alors qu’ils sont partis.
+  /* 3.5.986 — UNE TUILE OCRE COMPACTE, CLIQUABLE (Charles, 4 décembre 2026 : « "à nettoyer" devient une tuile ocre ») : le
+     bandeau rouge au-dessus de la liste devient un chiffre ; le détail et le geste s'ouvrent dans une fenêtre. */
+  return (<>
+    <TuileEtat etat="surveiller" taille="compacte" valeur={d.etudiants} className="self-start"
+      libelle={`parti(s) gardent des unités en ${d.annee}`} title="Archivés ou sortis qui gardent des unités sans résultat : ouvrir"
+      onClick={() => setOuvert(true)} />
+    {ouvert && (
+      <Fenetre titre="Étudiants partis qui gardent des unités" onFermer={() => setOuvert(false)} large="moyenne"
+        pied={<>
+          <button type="button" className="bouton" onClick={() => setOuvert(false)}>Fermer</button>
+          <button type="button" className="bouton bouton-fort" disabled={enCours} onClick={retirer}>{enCours ? 'Calcul…' : 'Retirer leurs unités…'}</button>
+        </>}>
+        <p className="text-sm"><b>{d.etudiants} étudiant(s) archivé(s) ou sorti(s)</b> gardent {d.inscriptions} unité(s) sans résultat en {d.annee} :
+          ils paraissent dans les groupes et les listes de l’année alors qu’ils sont partis.</p>
         {/* QUI (3.5.706, Charles : « je ne sais pas voir de suite quels étudiants ») : chacun, un clic ouvre sa fiche. */}
-        {/* REPLIÉE (3.5.979, Charles : « simplifier tout ») : la liste nommée dépassait un écran avant la liste des étudiants. */}
         {!!d.liste?.length && (
-          <details className="mt-1"><summary className="cursor-pointer text-second underline">Voir les {d.liste.length} étudiants</summary>
-          <span className="block mt-1">{d.liste.map((e, i) => (
-            <span key={e.id}>{i ? ' · ' : ''}<a href={`/etudiants?id=${e.id}`} className="underline font-medium" onClick={ev => { ev.preventDefault(); naviguer(`/etudiants?id=${e.id}`); }}>{String(e.nom || '').toUpperCase()} {e.prenom}</a>
+          <ul className="mt-3 space-y-1 text-sm">{d.liste.map(e => (
+            <li key={e.id}><a href={`/etudiants?id=${e.id}`} className="underline font-medium" onClick={ev => { ev.preventDefault(); setOuvert(false); naviguer(`/etudiants?id=${e.id}`); }}>{String(e.nom || '').toUpperCase()} {e.prenom}</a>
               <span className="text-slate-500"> ({e.statut === 'archive' ? 'archivé' : 'sorti'} — UE {e.ues})</span>
               {' '}<button type="button" className="underline text-second" title="Il n'est pas parti (par exemple : changement de section) : retirer la marque, ses unités restent"
-                onClick={() => reintegrer(e)}>pas parti : réintégrer</button></span>))}</span></details>)}</span>
-      <button type="button" className="bouton bouton-fort" disabled={enCours} onClick={retirer}>{enCours ? 'Calcul…' : 'Retirer leurs unités…'}</button>
-    </div>);
+                onClick={() => reintegrer(e)}>pas parti : réintégrer</button></li>))}</ul>)}
+      </Fenetre>)}
+  </>);
 }
