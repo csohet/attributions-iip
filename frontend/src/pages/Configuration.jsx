@@ -140,12 +140,13 @@ function RegenererDonneesDev() {
       const ok = await demander(`Créer la section de démonstration « ${sim.section.libelle} » (${sim.section.code}) pour ${sim.annee} ?\n\n`
         + `${sim.section.existe ? 'Elle existe déjà : elle sera remise à neuf, sans rien doubler.\n\n' : ''}${lignes}\n\n`
         + `${sim.cours} cours, ${sim.acquis} acquis et leurs points, ${sim.activites} activités avec leur local, `
-        + `${sim.locaux.length} types de locaux, la DUE de chaque UE validée, ${sim.effectifs.BA1} nouveaux attendus en BA1. `
-        + `Aucun étudiant ni aucune personne n'est créé.`);
+        + `${sim.locaux.length} types de locaux, la DUE de chaque UE validée, ${sim.effectifs.BE1} nouveaux attendus en BE1.\n\n`
+        + `Prérequis : ${(sim.prerequis || []).filter(p => !p.endsWith('9008')).join(' ; ')} ; toutes les autres → 9008 (épreuve intégrée).\n\n`
+        + `Historique : des étudiants FICTIFS (sans adresse de courriel) et leurs résultats sur ${(sim.passees || []).join(', ')}. Aucune personne réelle.`);
       if (!ok) return;
       const r = await api.sectionDemo(true);
       setDemo(r);
-      informer(`✓ Section ${r.section.code} prête pour ${r.annee} : Organisation → Préparer l'année.`);
+      informer(`✓ Section ${r.section.code} prête pour ${r.annee} : Organisation → Préparer l'année.${r.historique ? ` Historique : ${r.historique.etudiants} étudiants fictifs, ${r.historique.inscriptions} inscriptions, ${r.historique.diplomes} diplômés.` : ''}`);
     } catch (e) { setErr(e.message); }
   }
 
