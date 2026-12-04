@@ -1826,6 +1826,9 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 :root[data-theme="campus"] body .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat)::after {
   content: ""; position: absolute; left: 0; top: 0; width: 2px; height: min(16px, 50%); background: var(--e); pointer-events: none; }
 :root[data-theme="campus"] body .bloc-etat:is([data-etat="neutre"], :not([data-etat])):not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat) { --e: rgb(var(--gris-300)); }
+/* (3.6.056) UN BLOC NEUTRE EST DU TEXTE, PAS UNE TUILE (Charles : « mise en page ? » — « Qui est là ? ») : il perd son cadre et sa
+   marge (règle 1 des blocs), l'angle de Campus se posait donc sur son titre. Pas d'angle pour lui. */
+:root[data-theme="campus"] body .bloc-etat:is([data-etat="neutre"], :not([data-etat])):not(.tuile-grande):not(.tuile-compacte):not(:is(.etat-reussi, .etat-faveur, .etat-disponible, .etat-surveiller, .etat-corriger, .etat-neutre)):not(:is(button, label, a))::before, :root[data-theme="campus"] body .bloc-etat:is([data-etat="neutre"], :not([data-etat])):not(.tuile-grande):not(.tuile-compacte):not(:is(.etat-reussi, .etat-faveur, .etat-disponible, .etat-surveiller, .etat-corriger, .etat-neutre)):not(:is(button, label, a))::after { content: none !important; }
 /* (3.6.048) PAS DE COIN DANS UN COIN (Charles : « je ne veux pas de coin dans un coin ; soit un attention, soit une boule rouge ») :
    une tuile ou un encadré posé DANS une carte perd l'angle ; une pastille ronde à la couleur de son état le précède. Sans état : rien. */
 :root[data-theme="campus"] body .carte .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat) { padding-left: 1.6rem !important; }
