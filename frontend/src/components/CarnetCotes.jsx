@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { IconPlus, IconAdjustmentsHorizontal, IconHistory, IconFileSpreadsheet, IconArrowBarToRight, IconClipboardText, IconTrash } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
-import { Encadre, Fenetre } from './ui.jsx';
+import { Encadre, Fenetre, MenuPoints } from './ui.jsx';
 import PlanEvaluation from './PlanEvaluation.jsx';
 import { demander, informer, saisir } from '../lib/dialogue.jsx';
 
@@ -144,14 +144,8 @@ export default function CarnetCotes({ coursCode, annee, groupe = '', sessionFeui
       {planOuvert && <PlanEvaluation coursCode={coursCode} annee={annee} d={d} onFermer={() => setPlanOuvert(false)}
         onEnregistre={m => { setPlanOuvert(false); setFait(m); charger(); }} />}
       <div className="flex flex-wrap items-center gap-2">
-        {/* GÉRER MON ÉVALUATION (3.5.189) : le plan d'abord — comment se calcule la note, quelles évaluations, d'après la DUE. */}
-        <button type="button" className="bouton" onClick={() => setPlanOuvert(true)} style={{ borderColor: 'var(--c-principal)', color: 'var(--c-principal)' }}>
-          <IconAdjustmentsHorizontal size={15} /> Gérer mon évaluation</button>
-        <button type="button" className="bouton" onClick={() => setFiche({ intitule: '', date: '', sur: 20, poids: 1, session: sessionFeuille, aa: [] })}>
-          <IconPlus size={15} /> Évaluation</button>
-        {d.precedent && (
-          <button type="button" className="bouton" onClick={reprendreAnDernier} title="Les intitulés, maximums, poids et acquis — jamais les notes">
-            <IconHistory size={15} /> Reprendre {d.precedent.a} ({d.precedent.n})</button>)}
+        {/* 3.5.986 — CARNET · SESSION | ENREGISTRER · PLUS (Charles, 4 décembre 2026 : « huit contrôles sur une ligne »).
+            Gérer mon évaluation, + Évaluation, reprendre l'an dernier, vers la feuille de notes et l'Excel passent dans « Plus ». */}
         {aS2 && (
           <div className="segments">
             {[[1, '1ʳᵉ session'], [2, '2ᵉ session']].map(([n, l]) => (
@@ -159,13 +153,15 @@ export default function CarnetCotes({ coursCode, annee, groupe = '', sessionFeui
                 className={`px-2.5 py-1 text-second ${session === n ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>))}
           </div>)}
         <span className="flex-1" />
-        {evals.length > 0 && <button type="button" className="bouton bouton-sortir" onClick={exporter}><IconFileSpreadsheet size={15} /> Excel</button>}
-        {rattachees.length > 0 && (
-          <button type="button" className="bouton" onClick={versFeuille} disabled={sales.length > 0}
-            title={sales.length ? 'Enregistrez d’abord le carnet' : 'Remplit les cases de la feuille de notes ; rien ne s’enregistre avant votre clic'}>
-            <IconArrowBarToRight size={15} /> Reprendre dans la feuille de notes</button>)}
         <button type="button" className="bouton bouton-fort" disabled={!sales.length || invalides.length > 0 || enCours} onClick={enregistrer}>
           Enregistrer{sales.length ? ` (${sales.length})` : ''}</button>
+        <MenuPoints libelle="Plus" items={[
+          { label: 'Gérer mon évaluation', onClick: () => setPlanOuvert(true) },
+          { label: '+ Évaluation', onClick: () => setFiche({ intitule: '', date: '', sur: 20, poids: 1, session: sessionFeuille, aa: [] }) },
+          d.precedent && { label: `Reprendre la structure de ${d.precedent.a} (${d.precedent.n}) — jamais les notes`, onClick: reprendreAnDernier },
+          rattachees.length > 0 && { label: sales.length ? 'Reprendre dans la feuille de notes (enregistrez d’abord)' : 'Reprendre dans la feuille de notes', disabled: sales.length > 0, onClick: versFeuille },
+          evals.length > 0 && { label: 'Excel du carnet', onClick: exporter },
+        ].filter(Boolean)} />
       </div>
       {d.plans?.[session] && (
         <div className="text-second text-slate-600">

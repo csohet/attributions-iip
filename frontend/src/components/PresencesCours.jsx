@@ -30,7 +30,7 @@ const BOUTONS = [
    l'écran ne propose alors aucune présence, et « Tous présents » le laisse de côté. */
 const dispenseTitre = e => `Dispensé de ce cours (${e.dispense === 'report' ? 'report de notes' : 'VA'}) : pas de présence à prendre`;
 
-export default function PresencesCours({ coursCode, annee, seanceInitiale = null }) {
+export default function PresencesCours({ coursCode, annee, seanceInitiale = null, grille = null }) {
   const [data, setData] = useState(null);
   const [erreur, setErreur] = useState(null);
   // La séance choisie dans « Ma journée », sinon la dernière passée.
@@ -182,6 +182,8 @@ export default function PresencesCours({ coursCode, annee, seanceInitiale = null
                   {' '}<button type="button" className="underline text-iip-blue" onClick={() => setVoirTous(v => !v)}>
                     {voirTous ? `Revenir au groupe ${seance.sous_groupe}` : 'Voir tous les étudiants du cours'}</button></>)}</div>
             </div>
+            {/* 3.5.986 — La grille de présence (sortie) vit dans la barre de la séance, en un menu. */}
+            {grille}
             {!future && !seance.annule && (
               <button type="button" className="bouton" onClick={tousPresents}>Tous présents</button>
             )}

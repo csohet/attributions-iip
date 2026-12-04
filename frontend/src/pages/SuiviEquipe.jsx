@@ -9,7 +9,8 @@ import { IconRepeat, IconFileImport,
 import { authHeaders, getUser } from '../lib/api.js';
 import FriseEcheances from '../components/FriseEcheances.jsx';
 import { urgence } from '../lib/urgence.js';
-import { Fenetre, PageHeader, RailLateral, OuvrirEditions, OutilFenetre } from '../components/ui.jsx';
+import { Fenetre, PageHeader, RailLateral, OutilFenetre, BulleAide, MenuPoints, useEditionsEcran, useImportsEcran } from '../components/ui.jsx';
+import { BoutonFiltres, PastillesFiltres } from '../components/PanneauFiltres.jsx';
 import { nomDepuisChaine, nomListe, parNom } from '../lib/nom.js';
 import PreviewModal from '../components/PreviewModal.jsx';
 import ConfierTache from '../components/ConfierTache.jsx';
@@ -142,13 +143,25 @@ export default function SuiviEquipe() {
   const tachesOuvertes = useMemo(
     () => taches.filter(t => t.statut === 'a_faire' || t.statut === 'en_cours'), [taches]);
 
+  /* 3.5.986 — SORTIR → ÉDITIONS, ENTRER → IMPORTER (Charles, 4 décembre 2026 : « imprimer, c'est dans Éditions ;
+     importer, c'est dans importation »). Les pièces de l'écran (feuille des tâches, échéances filtrées, PV, PV intégral,
+     rapport du mois) se déclarent ; le compte rendu à importer aussi. Hors rail, rien ne se perd : les boutons restent. */
+  const sortiesAuRail = useEditionsEcran([
+    { cle: 'feuille-taches', label: 'Feuille des tâches', description: 'Toutes les tâches en cours, par personne', onClick: () => imprimer('/taches/document') },
+    ouverte && { cle: 'pv-reunion', label: 'Procès-verbal de la réunion', description: 'Le PV à diffuser : les notes confidentielles n’y figurent pas', onClick: () => imprimer(`/${ouverte.id}/document`, {}) },
+    ouverte?.peut_confidentiel && { cle: 'pv-integral', label: 'PV intégral (confidentiel)', description: 'Notes confidentielles comprises — à ne pas diffuser', onClick: () => imprimer(`/${ouverte.id}/document`, { version: 'integrale' }) },
+    direction && { cle: 'rapport-mois', label: 'Rapport du mois', description: 'Réunions, tâches, étudiants, délibérations, valorisations, personnel', onClick: () => setRapportMois(moisParDefaut()) },
+  ]);
+  const importAuRail = useImportsEcran(ecritModule('reunions') ? [
+    { cle: 'compte-rendu', titre: 'Un compte rendu de réunion', quoi: 'Crée la réunion, ses points et ses tâches, après relecture.', attend: 'Word, PDF ou texte', onClick: () => setImporter(true) },
+  ] : []);
+
   return (
     <div className="relative">
       <RailLateral
         icon={IconChecklist} titre="Suivi d'équipe"
         sousTitre={`${tachesOuvertes.length} tâche(s) ouverte(s)`}
         impression="etudiants"
-        pieces={[{ cle: 'feuille-taches', label: 'Feuille des tâches', description: 'Toutes les tâches en cours, par personne', onClick: () => imprimer('/taches/document') }]}
         sections={[
           /* L'ICÔNE DU TEMPS POUR LA FRISE, JAMAIS CELLE DU TITRE DE L'ÉCRAN.
              `IconChecklist` désigne déjà Suivi d'équipe lui-même : le rail
@@ -170,12 +183,9 @@ export default function SuiviEquipe() {
               onClick: () => setRepetees(true) },
             { key: 'nouvelle', label: 'Nouvelle réunion', icon: IconPlus,
               onClick: () => nouvelleReunion() },
-            { key: 'importer-cr', label: 'Importer un compte rendu', icon: IconFileImport,
-              onClick: () => setImporter(true) },
+            ...(importAuRail ? [] : [{ key: 'importer-cr', label: 'Importer un compte rendu', icon: IconFileImport,
+              onClick: () => setImporter(true) }]),
             ] : []),
-
-            ...(direction ? [{ key: 'rapport-mois', label: 'Rapport du mois', icon: IconReport,
-              onClick: () => setRapportMois(moisParDefaut()) }] : []),
           ]},
         ]}
       />
@@ -186,7 +196,7 @@ export default function SuiviEquipe() {
             types={types} perimetre={perimetre} api={api} peutSupprimer={direction}
             onRetour={() => { setOuverte(null); chargerReunions(); chargerTaches(); }}
             onRecharger={() => { ouvrir(ouverte.id); chargerTaches(); }}
-            onImprimer={version => imprimer(`/${ouverte.id}/document`, version ? { version } : {})} />
+            onImprimer={version => imprimer(`/${ouverte.id}/document`, version ? { version } : {})} sansSorties={sortiesAuRail} />
         ) : vue === 'reunions' ? (
           <>
             <PageHeader titre="Réunions" sous="Ordre du jour, décisions, et ce qui en découle"
@@ -260,7 +270,9 @@ export default function SuiviEquipe() {
           <VueTaches taches={taches} personnes={personnes} obligations={obligations} api={api}
             filtre={filtreStatut} setFiltre={setFiltreStatut}
             onRecharger={chargerTaches}
-            onImprimer={() => imprimer('/taches/document')} />
+            onImprimer={() => imprimer('/taches/document')}
+            imprimerIci={!sortiesAuRail}
+            onConfier={ecritModule('reunions') ? () => setConfier(true) : null} />
         )}
       </div>
 
@@ -316,7 +328,7 @@ function heureNette(t) {
 }
 
 function DetailReunion({ reunion, personnes, obligations, types = [], perimetre,
-                        api, onRetour, onRecharger, onImprimer, peutSupprimer = false }) {
+                        api, onRetour, onRecharger, onImprimer, peutSupprimer = false, sansSorties = false }) {
   /* LA SÉANCE, EN UNE PAGE QUI SE LIT (Jérôme, 24 septembre 2026 : « c'est
    * trop compliqué, la mise en page ne va pas »). Dix cartes empilées, six
    * champs par décision, le suivi des séances précédentes au milieu : on ne
@@ -423,20 +435,12 @@ function DetailReunion({ reunion, personnes, obligations, types = [], perimetre,
         {refus ? <span className="text-xs" style={{ color: 'var(--c-refuse)' }}>{refus}</span>
           : <span className="text-xs text-slate-400">{enregistre ? 'Enregistré' : ''}</span>}
         <button onClick={() => enregistrer()} className="bouton-fort controle px-3">Enregistrer</button>
-        {/* L'AVION MÈNE AU CENTRE D'ÉDITION (2 octobre 2026), la pièce de cet écran en tête. */}
-        <OuvrirEditions titre="Imprimer ou envoyer le procès-verbal — centre d'édition"
-          pieces={[{ cle: 'pv-reunion', label: 'Procès-verbal de la réunion', description: 'Le PV à diffuser : les notes confidentielles n’y figurent pas', onClick: () => onImprimer() }]} />
-        {reunion.peut_confidentiel && (
-          <button onClick={() => onImprimer('integrale')} className="bouton controle px-3
-            flex items-center gap-1.5 text-[color:var(--c-refuse)]"
-            title="PV intégral, notes confidentielles comprises — à ne pas diffuser">
-            <IconLock size={16} /> PV intégral
-          </button>
-        )}
-        {/* DÉTRUIRE, TOUJOURS EN DERNIER — et réservé à la direction, comme la
-            route. Les tâches décidées en séance survivent : elles restent dues. */}
-        {peutSupprimer && (
-          <button onClick={async () => {
+        {/* 3.5.986 — Le PV et le PV intégral sont des pièces d'Éditions (déclarées par l'écran) ; Supprimer passe dans
+            « Plus », destructif en dernier (Charles, 4 décembre 2026 : « une action forte, le reste dans Plus »). */}
+        <MenuPoints libelle="Plus" items={[
+          !sansSorties && { label: 'Procès-verbal de la réunion', onClick: () => onImprimer() },
+          !sansSorties && reunion.peut_confidentiel && { label: 'PV intégral (confidentiel)', onClick: () => onImprimer('integrale') },
+          peutSupprimer && { label: 'Supprimer la réunion', destructif: true, onClick: async () => {
               const nb = (reunion.taches || []).length;
               if (!(await demander({ titre: 'Supprimer la réunion', ton: 'alerte', confirmer: 'Supprimer la réunion',
                 message: `« ${champs.titre || 'Réunion'} » du ${String(champs.date_seance || '').split('-').reverse().join('/')} : `
@@ -444,11 +448,8 @@ function DetailReunion({ reunion, personnes, obligations, types = [], perimetre,
                   + (nb ? `\n\nLes ${nb} tâche(s) décidée(s) en séance sont conservées, sans réunion.` : '') }))) return;
               try { await api(`/${reunion.id}`, { method: 'DELETE' }); onRetour(); }
               catch (e) { informer(e.message || 'Suppression refusée.'); }
-            }}
-            title="Supprimer la réunion" className="bouton controle px-2.5 flex items-center gap-1.5 hover:text-white hover:bg-[color:var(--c-refuse)]">
-            <IconTrash size={16} />
-          </button>
-        )}
+            } },
+        ].filter(Boolean)} />
       </div>
 
       {/* ── LA SÉANCE : quoi, quand, où, qui ── */}
@@ -1104,7 +1105,7 @@ function tranche(t) {
 }
 
 function VueTaches({ taches, personnes, obligations, api, filtre, setFiltre,
-                    onRecharger, onImprimer }) {
+                    onRecharger, onImprimer, imprimerIci = true, onConfier = null }) {
   const [recherche, setRecherche] = useState('');
   const [qui, setQui] = useState('');
   const [section, setSection] = useState('');
@@ -1176,69 +1177,63 @@ function VueTaches({ taches, personnes, obligations, api, filtre, setFiltre,
   }, [visibles, regrouper, trier, personnes]);
 
   const nbRetard = taches.filter(enRetard).length;
-  const filtresActifs = recherche || qui || section;
+  const nomQui = qui.startsWith('r:') ? (ROLES_CIBLES.find(x => `r:${x[0]}` === qui)?.[1] || qui)
+    : nomListe(personnes.find(p => p.cle === qui)?.nom || qui);
+  const filtresTaches = [
+    { k: 'qui', libelle: 'Personne', actif: !!qui, etiquette: nomQui, off: () => setQui(''), champ: (
+      <select value={qui} onChange={e => setQui(e.target.value)} className="controle text-sm w-full">
+        <option value="">Toutes les personnes</option>
+        {[...personnes].sort((a, b) => parNom(a.nom, b.nom)).map(p => (
+          <option key={p.cle} value={p.cle}>{nomListe(p.nom)}</option>
+        ))}
+        <optgroup label="Un service">
+          {ROLES_CIBLES.map(([c, lib]) => <option key={c} value={`r:${c}`}>{lib}</option>)}
+        </optgroup>
+      </select>) },
+    { k: 'section', libelle: 'Section', actif: !!section, etiquette: section, off: () => setSection(''), champ: (
+      <select value={section} onChange={e => setSection(e.target.value)} className="controle text-sm w-full">
+        <option value="">Toutes les sections</option>
+        {toutesSections.map(x => <option key={x} value={x}>{x}</option>)}
+      </select>) },
+  ];
 
   return (
     <>
-      <PageHeader titre="Échéances et tâches"
-        sous="Trente jours devant, sept derrière — puis ce que chacun a en charge"
-        actions={
-          <>
-            <div className="segments">
-              {[['ouvertes', 'Ouvertes'], ['retard', `En retard${nbRetard ? ` (${nbRetard})` : ''}`],
-                ['toutes', 'Toutes']].map(([cle, lib]) => (
-                <button key={cle} onClick={() => setFiltre(cle)}
-                  className={filtre === cle
-                    ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>
-                  {lib}
-                </button>
-              ))}
-            </div>
-            <OuvrirEditions titre="Imprimer ou envoyer — centre d'édition"
-              pieces={[{ cle: 'echeances', label: 'Échéances et tâches', description: 'La liste telle qu’elle est filtrée', onClick: () => onImprimer() }]} />
-          </>
-        } />
+      {/* 3.5.986 — UNE BARRE, UNE LIGNE : statut | Chercher · Filtres | + Confier · Plus (Charles, 4 décembre 2026 :
+          « deux rangées de filtres »). Personne et section derrière « Filtres » ; regrouper et trier dans « Plus » ;
+          l'impression part dans Éditions. */}
+      <PageHeader titre={<span className="inline-flex items-center gap-2">Échéances et tâches
+        <BulleAide titre="Échéances et tâches">Trente jours devant, sept derrière — puis ce que chacun a en charge.</BulleAide></span>} />
 
       <FriseEcheances taches={taches} />
 
-      {/* FILTRER ET RANGER — des MOTS dans la barre de l'écran, pas des icônes
-          dans le rail. */}
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        <div className="relative">
+      <div className="flex flex-nowrap items-center gap-2 mb-2">
+        <div className="segments flex-none">
+          {[['ouvertes', 'Ouvertes'], ['retard', `En retard${nbRetard ? ` (${nbRetard})` : ''}`],
+            ['toutes', 'Toutes']].map(([cle, lib]) => (
+            <button key={cle} onClick={() => setFiltre(cle)}
+              className={filtre === cle
+                ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>
+              {lib}
+            </button>
+          ))}
+        </div>
+        <div className="relative min-w-0">
           <IconSearch size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input value={recherche} onChange={e => setRecherche(e.target.value)}
-            placeholder="Chercher une tâche…" className="controle controle-icone text-sm w-56" />
+            placeholder="Chercher une tâche…" className="controle controle-icone text-sm w-56 max-w-full" />
         </div>
-        <select value={qui} onChange={e => setQui(e.target.value)} className="controle text-sm max-w-[14rem]">
-          <option value="">Toutes les personnes</option>
-          {[...personnes].sort((a, b) => parNom(a.nom, b.nom)).map(p => (
-            <option key={p.cle} value={p.cle}>{nomListe(p.nom)}</option>
-          ))}
-          <optgroup label="Un service">
-            {ROLES_CIBLES.map(([c, lib]) => <option key={c} value={`r:${c}`}>{lib}</option>)}
-          </optgroup>
-        </select>
-        <select value={section} onChange={e => setSection(e.target.value)} className="controle text-sm">
-          <option value="">Toutes les sections</option>
-          {toutesSections.map(x => <option key={x} value={x}>{x}</option>)}
-        </select>
-        <select value={regrouper} onChange={e => setRegrouper(e.target.value)} className="controle text-sm">
-          {REGROUPER.map(([c, lib]) => <option key={c} value={c}>{lib}</option>)}
-        </select>
-        <label className="text-second text-slate-500 flex items-center gap-1.5">
-          Trier par
-          <select value={trier} onChange={e => setTrier(e.target.value)} className="controle text-sm">
-            {TRIER.map(([c, lib]) => <option key={c} value={c}>{lib}</option>)}
-          </select>
-        </label>
-        {filtresActifs && (
-          <button className="bouton controle px-2.5 text-second flex items-center gap-1"
-            onClick={() => { setRecherche(''); setQui(''); setSection(''); }}>
-            <IconX size={13} /> Effacer les filtres
-          </button>
-        )}
-        <span className="text-second text-slate-500 ml-auto">{visibles.length} tâche(s)</span>
+        <BoutonFiltres filtres={filtresTaches} toutEffacer={() => { setQui(''); setSection(''); }} />
+        <span className="text-second text-slate-500 ml-auto whitespace-nowrap">{visibles.length} tâche(s)</span>
+        {onConfier && <button type="button" className="bouton bouton-fort controle inline-flex items-center gap-1.5 flex-none" onClick={onConfier}>
+          <IconPlus size={15} /> Confier</button>}
+        <MenuPoints libelle="Plus" items={[
+          ...REGROUPER.map(([c, lib]) => ({ label: `${regrouper === c ? '✓ ' : ''}Regrouper : ${lib.toLowerCase()}`, onClick: () => setRegrouper(c) })),
+          ...TRIER.map(([c, lib]) => ({ label: `${trier === c ? '✓ ' : ''}Trier : ${lib.toLowerCase()}`, onClick: () => setTrier(c) })),
+          imprimerIci && { label: 'Imprimer les échéances et tâches', onClick: () => onImprimer() },
+        ].filter(Boolean)} />
       </div>
+      <div className="mb-3"><PastillesFiltres filtres={filtresTaches} toutEffacer={() => { setQui(''); setSection(''); }} /></div>
 
       {!groupes.length && (
         <p className="text-sm text-slate-400">Rien à ce filtre.</p>

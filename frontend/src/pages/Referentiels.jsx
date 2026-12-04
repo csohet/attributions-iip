@@ -9,7 +9,7 @@ import GrilleSectionModal from '../components/GrilleSectionModal.jsx';
 import CompositionSection from '../components/CompositionSection.jsx';
 import ImportUEAssistant from '../components/ImportUEAssistant.jsx';
 import { IconX, IconPencil, IconTrash, IconPlus, IconCheck, IconLink, IconChevronRight, IconTarget, IconUpload, IconFileText, IconAlertTriangle, IconBooks, IconScale } from '@tabler/icons-react';
-import { Fenetre, GroupeFenetre, Chevron, EnteteCarte, PastilleEtat, Tableau } from '../components/ui.jsx';
+import { Fenetre, GroupeFenetre, Chevron, EnteteCarte, PastilleEtat, Tableau, BulleAide, MenuPoints, useImportsEcran } from '../components/ui.jsx';
 import AcquisUE from '../components/AcquisUE.jsx';
 import MotifsDefautUE from '../components/MotifsDefautUE.jsx';
 import { demander, informer } from '../lib/dialogue.jsx';
@@ -1168,6 +1168,15 @@ export default function Referentiels({ embedded = false }) {
   }); // 'sections' (gestion) | 'section' (UE) | 'table' (global) | 'activites'
   const [activeUE, setActiveUE] = useState(null); // clé de la dernière UE cliquée (encadrée)
   const annee = getAnnee();
+  /* 3.5.986 — Les trois imports quittent la barre pour la fenêtre Importer du rail (Charles, 4 décembre 2026 : « importer,
+     c'est dans importation »). Hors axe, ils restent dans « Plus ». */
+  const autresAnnees = annees.filter(a => a.code !== annee).length > 0;
+  const imports = [
+    autresAnnees && { cle: 'ref-ue', titre: 'Importer des UE d’une autre année', quoi: 'Reprend des unités et leurs cours d’une année précédente.', attend: 'Choix dans Lucie', onClick: () => setImportOpen(true) },
+    { cle: 'ref-effectifs', titre: 'Effectifs étudiants', quoi: 'Les effectifs par unité.', attend: 'Classeur Excel', onClick: () => setEffectifsOpen(true) },
+    { cle: 'ref-dp', titre: 'Dossiers pédagogiques', quoi: 'Crée ou met à jour les unités depuis leur dossier.', attend: 'PDF ou Word du dossier', onClick: () => setDpImportOpen(true) },
+  ];
+  const importsAuRail = useImportsEcran(imports);
 
   async function load() {
     setLoading(true);
@@ -1201,22 +1210,21 @@ export default function Referentiels({ embedded = false }) {
       <div className="flex items-center justify-between flex-wrap gap-2">
         {!embedded && <h1 className="titre-ecran">Référentiels <span className="compte">· {annee}</span></h1>}
         {embedded && <div className="text-sm text-gray-500">Structure académique · {annee}</div>}
-        <div className="flex gap-2">
-          {annees.filter(a => a.code !== annee).length > 0 && (
-            <button onClick={() => setImportOpen(true)} className="bouton">Importer des UE</button>
-          )}
-          <button onClick={() => setEffectifsOpen(true)} className="bouton">Importer effectifs étudiants</button>
-          <button onClick={() => setSectionModal({})} className="bouton"><IconPlus size={15} /> Nouvelle section</button>
-          <button onClick={() => setDpImportOpen(true)} className="bouton"><IconUpload size={15} /> Import DP</button>
+        {/* 3.5.986 — Une action forte (« + Nouvelle UE »), le reste dans « Plus » ; le texte permanent derrière « ? »
+            (Charles, 4 décembre 2026 : « une barre, une ligne »). */}
+        <div className="flex flex-nowrap items-center gap-2">
+          <BulleAide titre="Unités et cours">
+            Gérez la structure académique de l'année {annee} : sections, UE et cours.
+            Les UE et cours sont propres à chaque année. Les sections sont communes à toutes les années.
+            La suppression est bloquée s'il existe des attributions.
+          </BulleAide>
+          <MenuPoints libelle="Plus" items={[
+            { label: 'Nouvelle section', onClick: () => setSectionModal({}) },
+            ...(importsAuRail ? [] : imports.filter(Boolean).map(i => ({ label: i.titre, onClick: i.onClick }))),
+          ]} />
           <button onClick={() => setUeModal({})} className="bouton bouton-fort"><IconPlus size={15} /> Nouvelle UE</button>
         </div>
       </div>
-
-      <p className="text-xs text-slate-500">
-        Gérez la structure académique de l'année <b>{annee}</b> : sections, UE et cours.
-        Les UE et cours sont propres à chaque année. Les sections sont communes à toutes les années.
-        La suppression est bloquée s'il existe des attributions.
-      </p>
 
       {/* Sélecteur de vue — onglets soulignés (3.5.974). */}
       <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">

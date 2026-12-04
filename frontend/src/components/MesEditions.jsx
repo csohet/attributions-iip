@@ -31,7 +31,8 @@ async function telecharger(url, nomParDefaut) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
-const ZONE = { background: 'color-mix(in srgb, var(--c-principal) 4%, var(--c-fenetre_corps, #fff))' };
+/* 3.5.986 — Les zones sans fond teinté : les intertitres numérotés suffisent (Charles, 4 décembre 2026). */
+const ZONE = {};
 function Etape({ n, titre, fait, attend, children }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-iip-blue">
@@ -43,7 +44,7 @@ function Etape({ n, titre, fait, attend, children }) {
     </div>);
 }
 
-export default function MesEditions({ annee: anneeProp = null }) {
+export default function MesEditions({ annee: anneeProp = null, avecTitre = false }) {
   const annee = anneeProp || getAnnee();
   const [cours, setCours] = useState(null);
   const [catalogue, setCatalogue] = useState(null);
@@ -120,6 +121,8 @@ export default function MesEditions({ annee: anneeProp = null }) {
 
   return (
     <div className="space-y-3">
+      {/* 3.5.986 — Dans l'espace enseignant, la face s'intitule « Éditions » (Charles, 4 décembre 2026). */}
+      {avecTitre && <h1 className="titre-ecran">Éditions</h1>}
       {erreur && <Encadre etat="corriger" icone={IconAlertTriangle} titre={erreur} />}
       {!catalogue && <Encadre etat="surveiller" titre="Le catalogue des pièces ne se lit pas." />}
 

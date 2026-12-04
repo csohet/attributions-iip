@@ -2,7 +2,7 @@ import { estDirection, droitEffectif } from '../lib/modules.js';
 import { dec } from '../lib/nombres.js';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import InscritsPrevus from '../components/InscritsPrevus.jsx';
-import { useEffect, useState, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, getAnnee, setAnnee as setAnneeActive, getUser } from '../lib/api.js';
 import { BoutonAnnulerReglage, useRelireReglages } from '../lib/annulerReglage.jsx';
@@ -11,7 +11,7 @@ import Audit from './Audit.jsx';
 import { IconAdjustments, IconAward, IconBooks, IconBuilding, IconCalendar, IconCalendarEvent, IconChartBar, IconCheck, IconChevronRight, IconDownload, IconFileText, IconHistory, IconLink, IconScale, IconSettings, IconSparkles, IconUserShield, IconUsers, IconX, IconGavel, IconPlus, IconTrash, IconGripVertical, IconEdit, IconMail, IconPalette, IconArchive, IconAlertTriangle, IconShieldLock, IconDatabase, IconHierarchy, IconArrowsSplit, IconTool, IconSchool, IconStairsUp, IconCalculator, IconLinkOff, IconSend, IconMessageDots, IconId, IconFileDescription, IconKey, IconMailForward, IconUserSearch, IconCoin, IconShape, IconComponents, IconArrowsExchange, IconPower } from '@tabler/icons-react';
 import CatalogueVisuels from '../components/CatalogueVisuels.jsx';
 import ReglageDesign from '../components/ReglageDesign.jsx';
-import { PageHeader, RailLateral, TuileEtat, PastilleEtat, Encadre, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TrTotal } from '../components/ui.jsx';
+import { PageHeader, RailLateral, TuileEtat, PastilleEtat, Encadre, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TrTotal, BulleAide, MenuPoints, useImportsEcran } from '../components/ui.jsx';
 import ApercuDocuments from '../components/ApercuDocuments.jsx';
 const RegistreTransferts = lazy(() => import('../components/RegistreTransferts.jsx'));
 const RepriseFrais = lazy(() => import('../components/RepriseFrais.jsx'));
@@ -960,6 +960,12 @@ export default function Configuration() {
   const [restoring, setRestoring] = useState(false);
   const [env, setEnv] = useState(null);
   const [anneeActive, setAnneeActive] = useState('');
+  /* 3.5.986 — La restauration d'une base (dev) se dépose par la fenêtre Importer du rail (Charles, 4 décembre 2026 :
+     « importer, c'est dans importation »). Le champ reste caché dans l'écran ; hors rail, un bouton l'ouvre. */
+  const refRestore = useRef(null);
+  const restoreAuRail = useImportsEcran(tab === 'systeme' && env === 'dev' ? [
+    { cle: 'restaurer-db', titre: 'Restaurer une base (DEV)', quoi: 'Remplace toute la base de développement ; une sauvegarde est faite avant.', attend: 'Fichier .db', onClick: () => refRestore.current?.click() },
+  ] : []);
 
   useEffect(() => {
     api.historiqueConfig().then(r => {
@@ -1369,8 +1375,9 @@ export default function Configuration() {
 
       {/* ── Historique des modifications ── */}
       <section className="carte overflow-hidden">
-        <EnteteCarte icone={IconHistory} titre="Historique des modifications"
-          sous="Sauvegarde un snapshot complet de chaque attribution avant chaque modification. Permet de revenir en arrière en cas d'erreur." />
+        <EnteteCarte icone={IconHistory} titre="Historique des modifications">
+          <BulleAide titre="Historique des modifications" droite>Sauvegarde un instantané complet de chaque attribution avant chaque modification. Permet de revenir en arrière en cas d'erreur.</BulleAide>
+        </EnteteCarte>
         <div className="px-4">
           <Toggle
             label="Activer la journalisation"
@@ -1392,41 +1399,32 @@ export default function Configuration() {
         )}
       </section>
 
-      {/* ── Sauvegarde de la base ── */}
+      {/* ── Sauvegarde de la base ──
+          3.5.986 — Télécharger une copie passe dans « Plus » (Charles, 4 décembre 2026 : « sauvegarde → Plus »). */}
       <section className="carte overflow-hidden">
-        <EnteteCarte icone={IconDatabase} titre="Sauvegarde de la base de données"
-          sous="Télécharge une copie complète de la base SQLite (attributions, profs, historique, planning…)." />
-        <div className="px-4 py-4 space-y-4">
-          {/* Téléchargement direct */}
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <div className="text-sm font-medium text-gray-800">Téléchargement direct</div>
-              <div className="text-xs text-gray-500">Sauvegarde le fichier .db sur votre ordinateur</div>
-              {backupStatus && <div className="text-xs mt-1 text-gray-600">{backupStatus}</div>}
-            </div>
-            <button onClick={downloadBackup}
-              className="bouton bouton-fort whitespace-nowrap">
-              <IconDownload size={15} className="inline align-[-2px] mr-1" />Télécharger
-            </button>
-          </div>
-
-        </div>
+        <EnteteCarte icone={IconDatabase} titre="Sauvegarde de la base de données">
+          <BulleAide titre="Sauvegarde" droite>Télécharge une copie complète de la base SQLite (attributions, professeurs, historique, planning…) sur votre ordinateur.</BulleAide>
+          <MenuPoints libelle="Plus" items={[{ label: 'Télécharger une copie de la base (.db)', onClick: downloadBackup }]} />
+        </EnteteCarte>
+        {backupStatus && <div className="px-4 py-3 text-xs text-gray-600">{backupStatus}</div>}
       </section>
 
       {/* ── Restauration de la base (DEV uniquement) ── */}
       {env === 'dev' && (
         <section className="carte overflow-hidden">
-          <EnteteCarte icone={IconAlertTriangle} titre="Restauration de la base (DEV)"
-            sous="Remplace entièrement la base de développement par un fichier de sauvegarde .db. Une sauvegarde automatique de l'état actuel est créée avant. Le serveur redémarre ensuite." />
+          <EnteteCarte icone={IconAlertTriangle} titre="Restauration de la base (DEV)">
+            <BulleAide titre="Restauration" droite>Remplace entièrement la base de développement par un fichier de sauvegarde .db. Une sauvegarde automatique de l'état actuel est créée avant. Le serveur redémarre ensuite.</BulleAide>
+          </EnteteCarte>
           <div className="px-4 py-4 space-y-3">
+            <input ref={refRestore} type="file" accept=".db,application/octet-stream" hidden
+              onChange={e => { setRestoreFile(e.target.files?.[0] || null); setRestoreStatus(''); e.target.value = ''; }} />
             <div className="flex items-center gap-3 flex-wrap">
-              <input type="file" accept=".db,application/octet-stream"
-                onChange={e => { setRestoreFile(e.target.files?.[0] || null); setRestoreStatus(''); }}
-                className="text-sm text-gray-600 file:mr-3 file:py-1.5 h-9 file:px-3 file:rounded file:border-0 file:text-sm file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200" />
-              <button onClick={restaurerBase} disabled={!restoreFile || restoring}
+              {!restoreAuRail && <button type="button" onClick={() => refRestore.current?.click()} className="bouton">Choisir un fichier .db…</button>}
+              {!restoreFile && restoreAuRail && <span className="text-second text-slate-500">Déposez le fichier .db par Importer (rail).</span>}
+              {restoreFile && <button onClick={restaurerBase} disabled={restoring}
                 className="bouton bouton-detruire whitespace-nowrap">
                 {restoring ? 'Restauration…' : 'Restaurer cette base'}
-              </button>
+              </button>}
             </div>
             {restoreFile && <div className="text-xs text-gray-500">Fichier : {restoreFile.name} ({dec((restoreFile.size/1024/1024), 2)} Mo)</div>}
             {restoreStatus && <div className="text-xs text-gray-700 whitespace-pre-wrap">{restoreStatus}</div>}

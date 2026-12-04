@@ -5,7 +5,8 @@ import {
   IconEye, IconPlus, IconX, IconArrowBackUp,
 } from '@tabler/icons-react';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
-import { PageHeader, Fenetre, PastilleEtat, OutilFenetre } from './ui.jsx';
+import { PageHeader, Fenetre, PastilleEtat, OutilFenetre, BulleAide } from './ui.jsx';
+import { BoutonFiltres, PastillesFiltres } from './PanneauFiltres.jsx';
 import EditeurTexte from './EditeurTexte.jsx';
 import { frDate, nomEcran, ouvrirConvention } from './ConventionStage.jsx';
 
@@ -123,39 +124,45 @@ export default function RegistreConventions({ action, onActionFin }) {
   const nb = liste?.length || 0;
   const aSigner = (liste || []).filter(c => c.etat === 'deposee').length;
   const echues = (liste || []).filter(c => c.echue).length;
+  const ETATS_FILTRE = [['deposee', 'Déposées — à signer'], ['signee', 'Signées par l’IIP'], ['contresignee', 'Contresignées'], ['echue', 'Échues'], ['retiree', 'Retirées']];
+  const filtresConv = [
+    { k: 'famille', libelle: 'Famille', actif: !!fFamille, etiquette: familles[fFamille] || fFamille, off: () => setFFamille(''), champ: (
+      <select value={fFamille} onChange={e => setFFamille(e.target.value)} className="controle text-sm w-full" aria-label="Famille">
+        <option value="">Toutes les familles</option>
+        {FAMILLES_ORDRE.map(f => <option key={f} value={f}>{familles[f] || f}</option>)}
+      </select>) },
+    { k: 'etat', libelle: 'État', actif: !!fEtat, etiquette: (ETATS_FILTRE.find(x => x[0] === fEtat) || [])[1] || fEtat, off: () => setFEtat(''), champ: (
+      <select value={fEtat} onChange={e => setFEtat(e.target.value)} className="controle text-sm w-full" aria-label="État">
+        <option value="">Tous les états</option>
+        {ETATS_FILTRE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select>) },
+    { k: 'section', libelle: 'Section', actif: !!fSection, etiquette: fSection, off: () => setFSection(''), champ: (
+      <select value={fSection} onChange={e => setFSection(e.target.value)} className="controle text-sm w-full" aria-label="Section">
+        <option value="">Toutes les sections</option>
+        {sections.map(sc => <option key={sc.code} value={sc.code}>{sc.code}</option>)}
+      </select>) },
+  ];
 
   return (
     <>
-      <PageHeader titre="Conventions"
-        sous="Le registre des conventions de l’Institut — préparées ici, signées par la direction, contresignées par le partenaire" />
+      {/* 3.5.986 — UNE BARRE, UNE LIGNE (Charles, 4 décembre 2026 : « quatre listes de filtres ») : l'année et la recherche
+          restent ; famille, état et section passent derrière « Filtres » ; le sous-titre derrière « ? ». */}
+      <PageHeader titre={<span className="inline-flex items-center gap-2">Conventions
+        <BulleAide titre="Conventions">Le registre des conventions de l’Institut — préparées ici, signées par la direction, contresignées par le partenaire.</BulleAide></span>} />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <select value={annee} onChange={e => setAnnee(e.target.value)} className="controle text-sm" aria-label="Année académique">
+      <div className="flex flex-nowrap items-center gap-2">
+        <select value={annee} onChange={e => setAnnee(e.target.value)} className="controle text-sm flex-none" aria-label="Année académique">
           {anneesAutour(getAnnee()).map(a => <option key={a} value={a}>{a}</option>)}
           <option value="">Toutes les années</option>
         </select>
-        <select value={fFamille} onChange={e => setFFamille(e.target.value)} className="controle text-sm" aria-label="Famille">
-          <option value="">Toutes les familles</option>
-          {FAMILLES_ORDRE.map(f => <option key={f} value={f}>{familles[f] || f}</option>)}
-        </select>
-        <select value={fEtat} onChange={e => setFEtat(e.target.value)} className="controle text-sm" aria-label="État">
-          <option value="">Tous les états</option>
-          <option value="deposee">Déposées — à signer</option>
-          <option value="signee">Signées par l’IIP</option>
-          <option value="contresignee">Contresignées</option>
-          <option value="echue">Échues</option>
-          <option value="retiree">Retirées</option>
-        </select>
-        <select value={fSection} onChange={e => setFSection(e.target.value)} className="controle text-sm" aria-label="Section">
-          <option value="">Toutes les sections</option>
-          {sections.map(s => <option key={s.code} value={s.code}>{s.code}</option>)}
-        </select>
         <input value={fTexte} onChange={e => setFTexte(e.target.value)} placeholder="Partenaire, objet, étudiant…"
-          className="controle text-sm w-56" aria-label="Rechercher un partenaire" />
-        <span className="text-second text-slate-500">
+          className="controle text-sm w-56 min-w-0" aria-label="Rechercher un partenaire" />
+        <BoutonFiltres filtres={filtresConv} toutEffacer={() => { setFFamille(''); setFEtat(''); setFSection(''); }} />
+        <span className="text-second text-slate-500 ml-auto whitespace-nowrap">
           {nb} convention{nb > 1 ? 's' : ''}{aSigner ? ` · ${aSigner} à signer` : ''}{echues ? ` · ${echues} échue${echues > 1 ? 's' : ''}` : ''}
         </span>
       </div>
+      <PastillesFiltres filtres={filtresConv} toutEffacer={() => { setFFamille(''); setFEtat(''); setFSection(''); }} />
 
       {erreur && <div className="carte p-3 text-sm text-rose-700">{erreur}</div>}
       {message && (

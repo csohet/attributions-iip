@@ -21,6 +21,7 @@ import TicketSortie from './TicketSortie.jsx';
 import { IconTicket, IconQrcode, IconX, IconMaximize, IconChevronLeft, IconChevronRight, IconCalendarEvent,
   IconUserCheck, IconPencil, IconUsers } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
+import { MenuPoints } from './ui.jsx';
 
 const hm = t => String(t || '').slice(0, 5);
 const min = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
@@ -152,21 +153,17 @@ export default function MaJournee({ onAgir, onSemaine }) {
             {s.annule ? <span className="text-slate-500"> · séance annulée</span>
               : <span className="text-slate-500"> · présences {s.presences.encodees} / {s.presences.attendus}</span>}
           </span>
-          {qrOuvert && (estAujourdhui || data.essai) && !s.annule && (
-            <button type="button" onClick={() => setProjetee(s)} className={`bouton ${s.fenetre?.ouverte ? 'bouton-fort' : ''}`}
-              title={s.fenetre?.ouverte ? 'Le scan est ouvert maintenant' : `Scan ouvert de ${s.fenetre?.ouvre} à ${s.fenetre?.ferme}`}>
-              <IconQrcode size={16} /> Afficher le QR</button>
-          )}
+          {/* 3.5.986 — UNE ACTION FORTE, LE RESTE DANS « PLUS » (Charles, 4 décembre 2026 : « cinq boutons égaux pour la
+              séance »). Présences en fort ; QR, ticket de sortie, notes et étudiants dans le menu. */}
           {!s.annule && (
-            <button type="button" className="bouton" onClick={() => onAgir?.('presences', s)}><IconUserCheck size={16} /> Présences</button>
+            <button type="button" className="bouton bouton-fort" onClick={() => onAgir?.('presences', s)}><IconUserCheck size={16} /> Présences</button>
           )}
-          {/* LE TICKET DE SORTIE (28 octobre 2026) : deux ou trois questions en fin de séance, par le même QR. */}
-          {qrOuvert && !s.annule && (
-            <button type="button" className="bouton" onClick={() => setTicket(s)} title="Deux ou trois questions en fin de séance, par QR">
-              <IconTicket size={16} /> Ticket de sortie</button>
-          )}
-          <button type="button" className="bouton" onClick={() => onAgir?.('notes', s)}><IconPencil size={16} /> Notes</button>
-          <button type="button" className="bouton" onClick={() => onAgir?.('liste', s)}><IconUsers size={16} /> Étudiants</button>
+          <MenuPoints libelle="Plus" items={[
+            qrOuvert && (estAujourdhui || data.essai) && !s.annule && { label: s.fenetre?.ouverte ? 'Afficher le QR (scan ouvert)' : `Afficher le QR (scan de ${s.fenetre?.ouvre || '…'} à ${s.fenetre?.ferme || '…'})`, onClick: () => setProjetee(s) },
+            qrOuvert && !s.annule && { label: 'Ticket de sortie', onClick: () => setTicket(s) },
+            { label: 'Notes', onClick: () => onAgir?.('notes', s) },
+            { label: 'Étudiants', onClick: () => onAgir?.('liste', s) },
+          ].filter(Boolean)} />
         </div>
       )}
       {projetee && <ProjectionQR seance={projetee} onFermer={() => setProjetee(null)} />}

@@ -13,6 +13,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
+import { TuileEtat, ChiffreEtat, RangeeChiffres, BulleAide } from './ui.jsx';
 
 const MENTIONS = ['PP', 'NP', 'CM'];
 const SENS_MENTION = { PP: 'pas présenté', NP: 'note de présence', CM: 'certificat médical' };
@@ -108,12 +109,13 @@ export default function IndicateursNotes({ etudiants, cols, nomCol, valeurDe, no
   }, [etudiants, col, valeurDe, ue]);   // eslint-disable-line react-hooks/exhaustive-deps
   const parGroupe = useMemo(() => (col === '__ue' ? [] : groupesDispo).map(g => [g, calc(tous.filter(e => groupesDe(e).includes(g)))]), [groupesDispo, tous, col, valeurDe]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* 3.5.986 — TROIS TUILES CLÉS, LE RESTE EN CHIFFRES (Charles, 4 décembre 2026 : « sept à onze tuiles dans une carte » ;
+     « les tuiles restent pour les nombres importants »). Moyenne, réussites et échecs gardent leur tuile ; notes chiffrées,
+     médiane, étendue, « à 8 ou 9 », acquis en défaut et mentions passent en `ChiffreEtat` (la précision au survol). */
   const Tuile = ({ valeur, libelle, precision, etat = 'neutre' }) => (
-    <div className="bloc-etat px-3 py-2 min-w-[7.5rem]" data-etat={etat}>
-      <div className="text-lg font-bold tabular-nums">{valeur}</div>
-      <div className="text-xs text-slate-600">{libelle}</div>
-      {precision && <div className="text-xs text-slate-400">{precision}</div>}
-    </div>);
+    <TuileEtat taille="compacte" etat={etat} valeur={valeur} libelle={libelle} precision={precision} />);
+  const Chiffre = ({ valeur, libelle, precision, etat = 'neutre' }) => (
+    <ChiffreEtat forme="trait" etat={etat} valeur={valeur} libelle={libelle} title={precision || undefined} />);
 
   return (
     <div className="carte p-4 space-y-4">
@@ -131,26 +133,28 @@ export default function IndicateursNotes({ etudiants, cols, nomCol, valeurDe, no
         <p className="text-sm text-slate-500">Aucune note chiffrée pour l’instant{s.total ? ` (${s.total} étudiant(s))` : ''}.</p>
         {MENTIONS.some(m => s.mentions?.[m]) && (
           <div className="flex flex-wrap gap-2">
-            {MENTIONS.map(m => <Tuile key={m} valeur={s.mentions?.[m] || 0} libelle={m} precision={SENS_MENTION[m]} etat={s.mentions?.[m] ? 'surveiller' : 'neutre'} />)}
+            <RangeeChiffres>{MENTIONS.map(m => <Chiffre key={m} valeur={s.mentions?.[m] || 0} libelle={m} precision={SENS_MENTION[m]} etat={s.mentions?.[m] ? 'surveiller' : 'neutre'} />)}</RangeeChiffres>
           </div>)}
       </>) : (<>
-        <div className="flex flex-wrap gap-2">
-          <Tuile valeur={`${s.n} / ${s.total}`} libelle="notes chiffrées" precision={s.manquantes ? `${s.manquantes} à encoder` : 'complet'} etat={s.manquantes ? 'surveiller' : 'reussi'} />
-          <Tuile valeur={v1(s.moyenne)} libelle="moyenne" precision={`écart type ${v1(s.ecart)}`} />
-          <Tuile valeur={v1(s.mediane)} libelle="médiane" precision={`Q1 ${v1(s.q1)} · Q3 ${v1(s.q3)}`} />
-          <Tuile valeur={`${v1(s.min)} → ${v1(s.max)}`} libelle="étendue" precision={`mode ${s.mode ?? '—'}`} />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <Tuile valeur={v1(s.moyenne)} libelle="moyenne" precision={`écart type ${v1(s.ecart)}`} etat="fort" />
           <Tuile valeur={s.reussites} libelle="réussites (≥ 10)" precision={pct(s.reussites, s.n)} etat="reussi" />
           <Tuile valeur={s.echecs} libelle="échecs (< 10)" precision={pct(s.echecs, s.n)} etat={s.echecs ? 'corriger' : 'neutre'} />
-          <Tuile valeur={s.limite} libelle="à 8 ou 9" precision="juste sous le seuil" etat={s.limite ? 'surveiller' : 'neutre'} />
-          {col === '__ue' && <Tuile valeur={s.ajournes ?? 0} libelle="acquis en défaut" precision="ajournés malgré la moyenne, ou en échec" etat={s.ajournes ? 'surveiller' : 'neutre'} />}
-          {MENTIONS.map(m => (
-            <Tuile key={m} valeur={s.mentions?.[m] || 0} libelle={m} precision={SENS_MENTION[m]}
-              etat={s.mentions?.[m] ? 'surveiller' : 'neutre'} />))}
         </div>
-        <Diagramme s={s} />
-        <p className="text-xs text-slate-500 -mt-2">Barres : nombre d’étudiants par note (vert à partir de 10). Dessous : l’étendue (du plus bas au plus haut),
-          la boîte du quart au trois-quarts des notes, la <b>médiane</b> en trait épais, la <b>moyenne</b> en point ocre.
-          Indicatif : la réussite de l’unité se décide acquis par acquis, sans compensation.</p>
+        <RangeeChiffres>
+          <Chiffre valeur={`${s.n} / ${s.total}`} libelle="notes chiffrées" precision={s.manquantes ? `${s.manquantes} à encoder` : 'complet'} etat={s.manquantes ? 'surveiller' : 'reussi'} />
+          <Chiffre valeur={v1(s.mediane)} libelle="médiane" precision={`Q1 ${v1(s.q1)} · Q3 ${v1(s.q3)}`} />
+          <Chiffre valeur={`${v1(s.min)} → ${v1(s.max)}`} libelle="étendue" precision={`mode ${s.mode ?? '—'}`} />
+          <Chiffre valeur={s.limite} libelle="à 8 ou 9" precision="juste sous le seuil" etat={s.limite ? 'surveiller' : 'neutre'} />
+          {col === '__ue' && <Chiffre valeur={s.ajournes ?? 0} libelle="acquis en défaut" precision="ajournés malgré la moyenne, ou en échec" etat={s.ajournes ? 'surveiller' : 'neutre'} />}
+          {MENTIONS.map(m => (
+            <Chiffre key={m} valeur={s.mentions?.[m] || 0} libelle={m} precision={SENS_MENTION[m]}
+              etat={s.mentions?.[m] ? 'surveiller' : 'neutre'} />))}
+        </RangeeChiffres>
+        <div className="flex items-start gap-2"><div className="flex-1 min-w-0"><Diagramme s={s} /></div>
+          <BulleAide titre="Lire le diagramme" droite>Barres : nombre d’étudiants par note (vert à partir de 10). Dessous : l’étendue (du plus bas au plus haut),
+            la boîte du quart au trois-quarts des notes, la médiane en trait épais, la moyenne en point ocre.
+            Indicatif : la réussite de l’unité se décide acquis par acquis, sans compensation.</BulleAide></div>
         {col === '__ue' && ue?.cours?.length > 0 && (
           <table className="text-sm tabular-nums">
             <thead className="tab-entete"><tr>{['Cours de l’unité', 'Notes', 'Moyenne', 'Réussites', ...MENTIONS].map((t, i) =>

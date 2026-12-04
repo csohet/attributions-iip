@@ -7,7 +7,7 @@ import ChargementLucie from '../components/ChargementLucie.jsx';
 import EnDirect from '../components/EnDirect.jsx';
 import QRCode from 'qrcode';
 import { lazy, Suspense } from 'react';
-import { FournisseurRail, ListeEtats, LigneEtat, Encadre, Tableau, TableauEntete, Th, Tr, Td, EnteteCarte, PastilleEtat } from '../components/ui.jsx';
+import { FournisseurRail, ListeEtats, LigneEtat, Encadre, Tableau, TableauEntete, Th, Tr, Td, EnteteCarte, PastilleEtat, MenuPoints, BulleAide } from '../components/ui.jsx';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { EvaluationsDeliberations } from '../components/DatesDeliberation.jsx';
 import { preparerLucie } from './relais.js';
@@ -549,7 +549,8 @@ function MesDates({ moi }) {
                 </LigneEtat>); })}
           </ListeEtats>
         </section>))}
-      <p className="m-0 text-mention text-slate-400">Les examens et les délibérations partent aussi dans l’agenda de votre téléphone (« Dans l’agenda de mon téléphone »).</p>
+      {/* 3.5.986 — Le rappel permanent passe derrière « ? ». */}
+      <BulleAide titre="Dans le téléphone">Les examens et les délibérations partent aussi dans l’agenda de votre téléphone (Plus → « Dans l’agenda de mon téléphone »).</BulleAide>
     </div>);
 }
 
@@ -586,6 +587,9 @@ function TimelineEcole({ moi, annee }) {
   const pos = iso => Math.max(0, Math.min(100, ((new Date(`${String(iso).slice(0, 10)}T00:00:00Z`) - debut) / 864e5 / jours) * 100));
   const rangees = RANGEES_ECOLE.map(([l, f, c, etat]) => ({ l, f, c, etat, items: [] }));
   for (const x of d.items || []) { const r = rangees.find(z => z.f(x)); if (r) r.items.push(x); }
+  /* 3.5.986 — UNE TEINTE POUR LA FRISE (Charles, 4 décembre 2026 : « frise colorée par sorte » ; « la couleur dit un état,
+     jamais une appartenance ») : la sorte se lit dans la rangée ; la couleur ne dit que passé (gris) ou à venir. */
+  const teinte = x => ((x.au || x.date) < moi.aujourdhui ? 'rgb(var(--gris-400))' : 'var(--c-principal)');
   const visibles = rangees.filter(r => r.items.length);
   const mois = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(a0, 8 + i, 1)));
   const auj = moi.aujourdhui;
@@ -601,7 +605,7 @@ function TimelineEcole({ moi, annee }) {
           {visibles.map(r => (
             <div key={r.l} className="flex items-center border-b border-slate-100 last:border-0">
               <div className="w-40 shrink-0 pr-3 py-2 text-second font-semibold text-iip-texte flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: r.c }} />{r.l}</div>
+                {r.l}</div>
               <div className="relative flex-1 h-9">
                 {mois.map(m => <span key={m.toISOString()} className="absolute top-0 bottom-0 w-px bg-slate-100" style={{ left: `${pos(m.toISOString())}%` }} />)}
                 {auj >= debut.toISOString().slice(0, 10) && auj < fin.toISOString().slice(0, 10) && <span className="absolute top-0 bottom-0 w-0.5 z-10" style={{ left: `${pos(auj)}%`, background: 'var(--c-refuse)' }} />}
@@ -610,7 +614,7 @@ function TimelineEcole({ moi, annee }) {
                   return (
                     <button key={i} type="button" onMouseEnter={() => setVu(x)} onMouseLeave={() => setVu(null)} onClick={() => setVu(x)}
                       className="absolute top-1.5 h-6 rounded-md hover:ring-2 hover:ring-offset-1"
-                      style={{ left: `${g}%`, width: `max(8px, ${dr - g}%)`, background: r.c, opacity: (x.au || x.date) < auj ? 0.45 : 0.9, '--tw-ring-color': r.c }}
+                      style={{ left: `${g}%`, width: `max(8px, ${dr - g}%)`, background: teinte(x), opacity: 0.9, '--tw-ring-color': teinte(x) }}
                       aria-label={`${x.titre} — ${dateCourte(x.date)}`} />);
                 })}
               </div>
@@ -619,18 +623,18 @@ function TimelineEcole({ moi, annee }) {
         </div>
         <div className="mt-3 min-h-[2.5rem] text-sm">
           {vu ? <><b>{vu.titre}</b> <span className="text-slate-600">· {dateCourte(vu.date)}{vu.au && vu.au !== vu.date ? ` → ${dateCourte(vu.au)}` : ''}{vu.heure ? ` · ${String(vu.heure).slice(0, 5)}` : ''}{vu.lieu ? ` · ${vu.lieu}` : ''}</span></>
-            : <span className="text-slate-400">Survolez (ou touchez) un événement pour son détail. Le trait rouge, c’est aujourd’hui.</span>}
+            : <BulleAide titre="Lire la frise">Survolez (ou touchez) un événement pour son détail. Le trait rouge, c’est aujourd’hui ; ce qui est passé est gris.</BulleAide>}
         </div>
       </section>
       <section className="carte overflow-hidden">
         <EnteteCarte titre="À venir" />
         {aVenir.length > 0 ? (
           <ListeEtats className="!border-0 !rounded-none">
-            {aVenir.map((x, i) => { const r = rangees.find(z => z.f(x)); const etat = r?.etat || 'neutre';
+            {aVenir.map((x, i) => { const r = rangees.find(z => z.f(x));
               return (
-                <LigneEtat key={i} etat={etat}
+                <LigneEtat key={i} etat="disponible"
                   titre={<span className="tabular-nums">{dateCourte(x.date)}{x.au && x.au !== x.date ? ` → ${dateCourte(x.au)}` : ''}</span>}
-                  meta={<PastilleEtat etat={etat}>{r?.l || 'École'}</PastilleEtat>}
+                  meta={<PastilleEtat etat="neutre">{r?.l || 'École'}</PastilleEtat>}
                   sous={`${x.titre || ''}${x.lieu ? ` · ${x.lieu}` : ''}`}
                   onClick={() => setDetail(v => (v === i ? null : i))} ouverte={detail === i}>
                   {detail === i ? <p className="m-0 text-sm">{x.titre}{x.lieu ? <span className="block text-second text-slate-500">{x.lieu}</span> : null}</p> : null}
@@ -655,12 +659,15 @@ function MonAgenda({ moi, onPresences }) {
   }
   return (
     <div className="space-y-4">
-      <h1 className="titre-ecran">Mon agenda</h1>
-      <div className="flex flex-wrap gap-2 items-center">
+      {/* 3.5.986 — UNE ACTION FORTE, LE RESTE DANS « PLUS » (Charles, 4 décembre 2026 : « trois boutons égaux »). */}
+      <div className="flex flex-nowrap items-center gap-2">
+        <h1 className="titre-ecran mb-0">Mon agenda</h1>
         <span className="flex-1" />
-        <button type="button" className="bouton controle inline-flex items-center gap-1.5" onClick={() => setOuvert('absence')}><IconUserOff size={16} /> Signaler une absence</button>
-        <button type="button" className="bouton controle inline-flex items-center gap-1.5" onClick={() => setOuvert('visites')}><IconCar size={16} /> Mes visites de stage</button>
-        <button type="button" className="bouton controle inline-flex items-center gap-1.5" onClick={() => setOuvert('agenda')}><IconCalendarShare size={16} /> Dans l’agenda de mon téléphone</button>
+        <button type="button" className="bouton bouton-fort controle inline-flex items-center gap-1.5" onClick={() => setOuvert('absence')}><IconUserOff size={16} /> Signaler une absence</button>
+        <MenuPoints libelle="Plus" items={[
+          { label: 'Mes visites de stage', onClick: () => setOuvert('visites') },
+          { label: 'Dans l’agenda de mon téléphone', onClick: () => setOuvert('agenda') },
+        ]} />
       </div>
       {/* LES ONGLETS SOULIGNÉS (3.5.974, Charles : « généraliser les menus avec la ligne bleue qui souligne »). */}
       <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">{[['dates', 'Mes dates'], ['semaine', 'Ma semaine'], ['deliberations', 'Évaluations et délibérations'], ['annee', 'L’année de l’école'], ['dispos', 'Mes disponibilités']].map(([k, l]) => (
@@ -824,10 +831,11 @@ function MesAmenagements() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="titre-ecran !mb-0 flex-1">Aménagements raisonnables{t.annee ? <span className="compte">{t.annee}</span> : null}</h1>
+        <h1 className="titre-ecran !mb-0 flex-1 flex items-center gap-2">Aménagements raisonnables{t.annee ? <span className="compte">{t.annee}</span> : null}
+          {/* 3.5.986 — Le texte permanent passe derrière « ? » (Charles, 4 décembre 2026). */}
+          <BulleAide titre="Aménagements raisonnables">Les mesures accordées par la direction aux étudiants de vos cours. Elles s’appliquent à vos évaluations ; la situation de l’étudiant, elle, reste couverte par le secret professionnel et n’apparaît pas ici. Une question : le ou la référent·e des aménagements raisonnables.</BulleAide></h1>
         {blocs.length > 0 && <button type="button" className="bouton controle inline-flex items-center gap-1.5 print:hidden" onClick={() => window.print()}><IconPrinter size={16} /> Imprimer</button>}
       </div>
-      <p className="text-second text-slate-500">Les mesures accordées par la direction aux étudiants de vos cours. Elles s’appliquent à vos évaluations ; la situation de l’étudiant, elle, reste couverte par le secret professionnel et n’apparaît pas ici. Une question : le ou la référent·e des aménagements raisonnables.</p>
       {!blocs.length && <Encadre etat="neutre" titre="Aucun aménagement">Aucun étudiant de vos cours n’a d’aménagement raisonnable accordé cette année.</Encadre>}
       {blocs.map(({ u, c, lignes }) => (
         <section key={`${u.ue_num}-${c.code}`} className="carte overflow-hidden break-inside-avoid">
@@ -1047,7 +1055,7 @@ export default function EspaceEnseignant() {
           // MA CANDIDATURE (3.5.229) : les formulaires 013 et 014, dans la campagne ouverte par la direction.
           // MES EXAMENS (3.5.234) : la page de garde de chaque épreuve, préremplie par Lucie.
           : face === 'examens' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MesExamensLucie /></Suspense> : <ChargementLucie />)
-          : face === 'editions' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MesEditionsLucie /></Suspense> : <ChargementLucie />)
+          : face === 'editions' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MesEditionsLucie avecTitre /></Suspense> : <ChargementLucie />)
           : face === 'prestations' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MesPrestationsLucie /></Suspense> : <ChargementLucie />)
           : face === 'candidature' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MaCandidatureLucie /></Suspense> : <ChargementLucie />)
           : face === 'evaluation' ? (lucie ? <Suspense fallback={<ChargementLucie />}><EvaluationsLucie /></Suspense> : <ChargementLucie />)

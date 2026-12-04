@@ -10,8 +10,9 @@ import { useState } from 'react';
 import { IconTable, IconFileSpreadsheet } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
+import { Fenetre, MenuPoints } from './ui.jsx';
 
-export default function GrillePresence({ coursCode, ueNum, annee, grilleUE = false }) {
+export default function GrillePresence({ coursCode, ueNum, annee, grilleUE = false, compact = false }) {
   const [du, setDu] = useState('');
   const [au, setAu] = useState('');
   const [occupe, setOccupe] = useState(null);
@@ -42,6 +43,35 @@ export default function GrillePresence({ coursCode, ueNum, annee, grilleUE = fal
     } catch (e) { setErreur(e.message); } finally { setOccupe(null); }
   };
 
+  /* 3.5.986 — LA GRILLE DANS LA BARRE DE LA SÉANCE (Charles, 4 décembre 2026 : « carte Grille de présence à quatre
+     boutons de sortie au-dessus de la saisie »). Compacte, elle n'est plus qu'un menu « Grille de présence » ; la période
+     se choisit dans une petite fenêtre. */
+  const [periode, setPeriode] = useState(false);
+  if (compact) {
+    const lib = du || au ? `${du ? `du ${du.split('-').reverse().join('/')} ` : ''}${au ? `au ${au.split('-').reverse().join('/')}` : ''}`.trim() : 'toute l’année';
+    return (
+      <>
+        <MenuPoints libelle={occupe ? 'Grille de présence…' : 'Grille de présence'} titre="La grille de présence, à sortir" items={[
+          { label: `Période : ${lib} — changer…`, onClick: () => setPeriode(true) },
+          { label: 'Ce cours — aperçu et PDF', disabled: !!occupe, onClick: () => apercu(false) },
+          { label: 'Ce cours — Excel', disabled: !!occupe, onClick: () => excel(false) },
+          grilleUE && { label: `Toute l’UE ${ueNum} — aperçu et PDF`, disabled: !!occupe, onClick: () => apercu(true) },
+          grilleUE && { label: `Toute l’UE ${ueNum} — Excel`, disabled: !!occupe, onClick: () => excel(true) },
+        ].filter(Boolean)} />
+        {erreur && <span className="text-second" style={{ color: 'var(--c-refuse)' }}>{erreur}</span>}
+        {periode && (
+          <Fenetre titre="Période de la grille" large="petite" onFermer={() => setPeriode(false)}
+            pied={<><button type="button" className="bouton" onClick={() => { setDu(''); setAu(''); }}>Toute l’année</button>
+              <button type="button" className="bouton bouton-fort ml-auto" onClick={() => setPeriode(false)}>Fermer</button></>}>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="text-second text-slate-600 inline-flex items-center gap-1">du
+                <input type="date" value={du} onChange={e => setDu(e.target.value)} className="controle text-sm" /></label>
+              <label className="text-second text-slate-600 inline-flex items-center gap-1">au
+                <input type="date" value={au} onChange={e => setAu(e.target.value)} className="controle text-sm" /></label>
+            </div>
+          </Fenetre>)}
+      </>);
+  }
   return (
     <div className="carte px-3 py-2 flex flex-wrap items-center gap-2">
       <IconTable size={17} className="text-iip-blue" />

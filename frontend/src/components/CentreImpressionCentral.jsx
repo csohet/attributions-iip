@@ -32,7 +32,7 @@ import EnvoiMailModal from './EnvoiMailModal.jsx';
 import { useEnvoiMail } from '../lib/envoiMail.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import { api, authHeaders, getAnnee, getUser } from '../lib/api.js';
-import { CodePiece, Fenetre, GroupeFenetre, PieceFenetre, Chevron, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat } from './ui.jsx';
+import { CodePiece, Fenetre, GroupeFenetre, PieceFenetre, Chevron, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, MenuPoints } from './ui.jsx';
 import SchemaCapitalisation from './SchemaCapitalisation.jsx';
 import InscritsPrevus from './InscritsPrevus.jsx';
 import { svgImprimable } from '../lib/svgImprimable.js';
@@ -99,7 +99,12 @@ function NavApercu({ k, n, aller }) {
 /* LES TROIS ÉTAPES (Charles, 30 octobre 2026, maquette A : « 1-2-3 pour les étapes, cela permet de revenir en arrière ou
    de cocher un étudiant oublié — pas de cinéma ») : trois zones côte à côte, toujours visibles. Le numéro dit l'état :
    coche verte quand l'étape est faite, marine quand elle est à faire, cerclé gris quand elle attend la précédente. */
-const ZONE = { background: 'color-mix(in srgb, var(--c-principal, #16406A) 4%, var(--c-fenetre_corps, #fff))' };
+/* 3.5.986 — LES ZONES SANS FOND TEINTÉ (Charles, 4 décembre 2026 : « zones à fond teinté » ; « les intertitres numérotés
+   suffisent »). Le dessin d'une zone ne garde que son espacement. */
+const ZONE = {};
+/* Les familles d'Étudiants rangées dans « Plus » : la valorisation (le PV d'annexe 4 porte toute l'unité), les diplômes,
+   les lettres de l'atelier. */
+const PLUS_ETUDIANTS = [['valorisation', 'Valorisation des acquis'], ['diplomes', 'Diplômes et titres'], ['lettres', 'Divers']];
 function Etape({ n, titre, fait, attend, children }) {
   return (
     <div className="h-6 flex items-center gap-2 text-sm font-semibold text-iip-blue">
@@ -3177,71 +3182,35 @@ export default function CentreImpressionCentral({ ongletInitial = 'etudiants',
 
       {/* Les domaines : ce qu'on sort ici porte sur les étudiants, le
           personnel, l'établissement… Le domaine ouvert est le seul en marine. */}
-      <div className="flex gap-1 border-b border-slate-200 overflow-x-auto mb-3">
+      {/* 3.5.986 — UN SEUL RANG D'ONGLETS (Charles, 4 décembre 2026 : « deux rangs d'onglets pour Étudiants »). Les
+          domaines, puis — pour Étudiants — Documents · Examens · Listes et rapports sur la même ligne ; Valorisation des
+          acquis, Diplômes et titres et Divers passent dans « Plus » (l'onglet ouvert reste nommé). */}
+      <div className="flex flex-nowrap items-center gap-1 border-b border-slate-200 overflow-x-auto mb-3">
         {onglets.map(o => (
           <button key={o.cle} onClick={() => setOnglet(o.cle)}
-            className={`onglet-page inline-flex items-center gap-1.5 ${onglet === o.cle ? 'onglet-page-actif' : ''}`}>
+            className={`onglet-page inline-flex items-center gap-1.5 whitespace-nowrap ${onglet === o.cle ? 'onglet-page-actif' : ''}`}>
             <o.icon size={14} /> {o.label}
           </button>
         ))}
+        {onglet === 'etudiants' && <>
+          <span className="mx-2 h-5 border-l border-slate-300 flex-none" aria-hidden="true" />
+          {[['pieces', 'Documents'], ['examens', 'Examens'], ['listes', 'Listes et rapports'],
+            ...(PLUS_ETUDIANTS.some(([k]) => k === famille) ? [PLUS_ETUDIANTS.find(([k]) => k === famille)] : [])].map(([k, l]) => (
+            <button key={k} onClick={() => setFamille(k)}
+              className={`onglet-page whitespace-nowrap ${famille === k || (k === 'listes' && famille === 'rapports') ? 'onglet-page-actif' : ''}`}>{l}</button>))}
+          <MenuPoints libelle="Plus" titre="Autres pièces des étudiants"
+            items={PLUS_ETUDIANTS.map(([k, l]) => ({ label: l, onClick: () => setFamille(k) }))} />
+        </>}
       </div>
 
       {/* UN AXE PEUT PORTER DEUX FAMILLES, ET L'ÉCRAN DOIT LES MONTRER TOUTES.
           Étudiants a son écran propre — un périmètre, des pièces NOMINATIVES
-          qu'on produit par personne — et il ne rendait QUE cela. En y rangeant
-          les rapports qui comptent des étudiants (résultats de délibération,
-          effectifs par section), je les avais rendus INJOIGNABLES : rangés dans
-          un axe dont l'onglet n'affiche pas le catalogue.
-          Ranger sans vérifier que la pièce arrive quelque part, c'est déplacer
-          un dossier dans un tiroir qui n'existe pas. L'axe porte donc une
-          bascule quand il a les deux familles. */}
+          qu'on produit par personne — et il ne rendait QUE cela. L'axe porte donc
+          une bascule quand il a les deux familles (aujourd'hui dans le rang des domaines). */}
       {onglet === 'envois' ? (
         <Suspense fallback={<div className="text-sm text-slate-400">Chargement…</div>}><RegistreEnvois /></Suspense>
       ) : onglet === 'etudiants' ? (
         <>
-          <div className="mb-3 flex flex-wrap items-center gap-3 border-b border-slate-200">
-            <span className="inline-flex flex-wrap">
-              {/* « PIÈCES PAR ÉTUDIANT » SE COUPE EN DEUX (maquette validée,
-                  2 octobre 2026) : ce qui demande une délibération, et le
-                  dossier de l'étudiant, à tout moment. */}
-              {/* UN SEUL ONGLET « DOCUMENTS » (3.1.497) : la première question y est
-                  « Pour qui ? » — une personne, des étudiants, une séance. */}
-              <button onClick={() => setFamille('pieces')}
-                className={`onglet-page ${famille === 'pieces' ? 'onglet-page-actif' : ''}`}>
-                Documents
-              </button>
-              {/* LA VALORISATION EST UNE FAMILLE À PART, ET NON UNE PIÈCE
-                  « PAR ÉTUDIANT ». Le procès-verbal d'annexe 4 porte TOUS les
-                  étudiants valorisés dans l'unité : le ranger avec les pièces
-                  nominatives, dont l'écran demande d'abord « quels étudiants »,
-                  aurait fait poser la mauvaise question. Ici on choisit
-                  l'UNITÉ, parce que c'est elle qui convoque le conseil. */}
-              <button onClick={() => setFamille('valorisation')}
-                className={`onglet-page ${famille === 'valorisation' ? 'onglet-page-actif' : ''}`}>
-                Valorisation des acquis
-              </button>
-              <button onClick={() => setFamille('diplomes')}
-                className={`onglet-page ${famille === 'diplomes' ? 'onglet-page-actif' : ''}`}>
-                Diplômes et titres
-              </button>
-              {/* LES EXAMENS (3.5.296, Charles : « il faut que cela aille dans le centre d'impression ») : tout « Examens :
-                  préparer et imprimer » d'Organisation vit ici — section, période, et les pièces de la procédure. */}
-              <button onClick={() => setFamille('examens')}
-                className={`onglet-page ${famille === 'examens' ? 'onglet-page-actif' : ''}`}>
-                Examens
-              </button>
-              <button onClick={() => setFamille('listes')}
-                className={`onglet-page ${famille === 'listes' || famille === 'rapports' ? 'onglet-page-actif' : ''}`}>
-                Listes et rapports
-              </button>
-              {/* LES LETTRES DE L'ATELIER (9 octobre 2026) : un modèle composé dans
-                  l'atelier de Lucie, une lettre par étudiant choisi. */}
-              <button onClick={() => setFamille('lettres')}
-                className={`onglet-page ${famille === 'lettres' ? 'onglet-page-actif' : ''}`}>
-                Divers
-              </button>
-            </span>
-          </div>
           {etudiantVu && famille === 'pieces' ? (
             <OngletEtudiants key={`seul-${etudiantVu.id}-${famille}`}
               seul={etudiantVu} onRevenir={() => setEtudiantVu(null)}

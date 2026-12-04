@@ -8,7 +8,8 @@ import { IconPower, IconSchool, IconUserCheck, IconX, IconSearch, IconCertificat
 import { demander } from '../lib/dialogue.jsx';
 import { authHeaders } from '../lib/api.js';
 import { nomDuCompte } from '../lib/nom.js';
-import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat } from './ui.jsx';
+import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, BulleAide } from './ui.jsx';
+import { FriseEtapes } from './graphiques.jsx';
 
 const LIBELLES = { eteinte: 'Éteinte', essai: 'Essai', allumee: 'Allumée' };
 const COULEUR = { eteinte: 'var(--c-indisponible, #94A3B8)', essai: 'var(--c-attente, #B45309)', allumee: 'var(--c-reussi, #3E7D5E)' };
@@ -225,6 +226,7 @@ function InvitationLot({ ajouterEssai }) {
   const [sim, setSim] = useState(null);
   const [fait, setFait] = useState(null);
   const [enCours, setEnCours] = useState(false);
+  const [etape, setEtape] = useState('qui');
   useEffect(() => { fetch('/api/ref/sections', { headers: authHeaders() }).then(x => x.json()).then(l => Array.isArray(l) && setSections(l)).catch(() => {}); }, []);
   useEffect(() => { fetch('/api/ref/professeurs', { headers: authHeaders() }).then(x => x.json()).then(l => Array.isArray(l) && setProfs(l.slice().sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr')))).catch(() => {}); }, []);
   const cible = un ? { ids: [un.id] } : prof ? { prof: Number(prof), ue: ue.trim() ? Number(ue) : null } : ue.trim() ? { ue: Number(ue) } : { section };
@@ -243,10 +245,23 @@ function InvitationLot({ ajouterEssai }) {
       message: `Un courriel part à l’adresse d’institut de chacun : l’adresse de l’espace et la marche à suivre.` }))) return;
     setEnCours(true); try { setFait(await appel(false)); setSim(null); } finally { setEnCours(false); }
   };
+  /* 3.5.986 — L'INVITATION EN PETIT TRAIN : Qui · Simuler · Inviter (Charles, 4 décembre 2026 : « carte Inviter très
+     chargée » ; « les étapes en petit train, un seul Suivant en bas »). Rien ne change aux gestes : on les range par étape. */
+  const aCible = !!(section || ue || un || prof);
+  const etapes = [
+    { cle: 'qui', libelle: 'Qui', etat: aCible ? 'fait' : 'courant', detail: aCible ? libelleCible() : 'à choisir' },
+    { cle: 'simuler', libelle: 'Simuler', etat: sim || fait ? 'fait' : aCible ? 'courant' : 'avenir', detail: sim ? `${sim.a_inviter.length} à inviter` : '' },
+    { cle: 'inviter', libelle: 'Inviter', etat: fait ? 'fait' : sim ? 'courant' : 'avenir' },
+  ];
+  const suivante = { qui: 'simuler', simuler: 'inviter' }[etape];
   return (
     <section className="carte overflow-hidden">
-      <EnteteCarte titre="Inviter les étudiants à leur espace" sous="Un courriel à l’adresse d’institut : l’adresse de l’espace et la marche à suivre. Chaque invitation se lit dans la fiche (Suivi)." />
+      <EnteteCarte titre="Inviter les étudiants à leur espace">
+        <BulleAide titre="Inviter les étudiants" droite>Un courriel à l’adresse d’institut : l’adresse de l’espace et la marche à suivre. Chaque invitation se lit dans la fiche (Suivi). Un étudiant n’est invité que s’il a une adresse d’institut et au moins une fonction de l’espace ouverte pour lui.</BulleAide>
+      </EnteteCarte>
       <div className="px-4 py-3 space-y-3 text-sm">
+        <FriseEtapes etapes={etapes} compacte choisie={etape} onChoisir={setEtape} />
+        {etape === 'qui' && <>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             {un ? <span className="inline-flex items-center gap-1 border border-slate-300 rounded-champ bg-white px-2 py-1.5">{un.nom}
@@ -270,30 +285,46 @@ function InvitationLot({ ajouterEssai }) {
           <select className="controle max-w-[14rem]" value={prof} onChange={e => { setProf(e.target.value); setSection(''); setUn(null); setSim(null); setFait(null); }} aria-label="Professeur">
             <option value="">— tous —</option>{profs.map(p => <option key={p.id} value={p.id}>{String(p.nom || '').toUpperCase()} {p.prenom || ''}</option>)}
           </select>
-          {ue && !prof && <button type="button" className="bouton" onClick={essai}>Ajouter ses inscrits aux étudiants d’essai</button>}
-          <label className="flex items-center gap-1.5"><input type="checkbox" checked={deja} onChange={e => { setDeja(e.target.checked); setSim(null); }} /> réinviter aussi ceux déjà invités</label>
-          <button type="button" className="bouton" disabled={(!section && !ue && !un && !prof) || enCours} onClick={simuler}>Simuler</button>
-          {sim?.a_inviter?.length > 0 && <button type="button" className="bouton bouton-fort" disabled={enCours} onClick={envoyer}>Inviter {sim.a_inviter.length} étudiant(s) maintenant</button>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-slate-600">ou programmer l’envoi le</span>
-          <input type="datetime-local" className="controle" value={quand} onChange={e => setQuand(e.target.value)} aria-label="Jour et heure de l’envoi" />
-          <span className="text-second text-slate-500">heure de Bruxelles</span>
-          <button type="button" className="bouton" disabled={!section && !ue && !un && !prof} onClick={programmerEnvoi}>Programmer l’invitation</button>
-          {msgProg && <span className="text-second text-slate-600">{msgProg}</span>}
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={deja} onChange={e => { setDeja(e.target.checked); setSim(null); }} /> réinviter aussi ceux déjà invités</label>
+          {ue && !prof && <button type="button" className="bouton" onClick={essai}>Ajouter ses inscrits aux étudiants d’essai</button>}
         </div>
         {msgEssai && <div className="text-slate-600">{msgEssai}</div>}
-        <label className="block">
-          <span className="text-second text-slate-600">Votre mot, en tête du courriel (facultatif) — il sera signé de votre nom :
-            {motPropose && message !== motPropose && <button type="button" className="ml-2 underline text-slate-500" onClick={() => setMessage(motPropose)}>reprendre le mot proposé</button>}</span>
-          <textarea className="controle w-full !h-auto mt-1" rows={4} value={message} data-reponses="invitation_espace"
-            placeholder="Chers étudiants, nous ouvrons votre espace étudiant…" onChange={e => setMessage(e.target.value)} />
-        </label>
-        {sim && <div className="space-y-1">
-          <div><b>{sim.a_inviter.length}</b> à inviter{sim.deja_invites?.length ? ` · ${sim.deja_invites.length} déjà invité(s), laissés de côté` : ''}{sim.ecartes?.length ? ` · ${sim.ecartes.length} écarté(s)` : ''}.</div>
-          {sim.ecartes?.length > 0 && <details><summary className="cursor-pointer text-slate-600">Les écartés et pourquoi</summary>
-            <ul className="mt-1 text-second text-slate-600">{sim.ecartes.map(e => <li key={e.id}>{e.nom} — {e.raison}</li>)}</ul></details>}
-        </div>}
+        </>}
+        {etape === 'simuler' && <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-slate-600">{aCible ? libelleCible() : 'Choisissez d’abord qui inviter.'}</span>
+            <button type="button" className="bouton bouton-fort" disabled={!aCible || enCours} onClick={simuler}>Simuler</button>
+          </div>
+          {sim && <div className="space-y-1">
+            <div><b>{sim.a_inviter.length}</b> à inviter{sim.deja_invites?.length ? ` · ${sim.deja_invites.length} déjà invité(s), laissés de côté` : ''}{sim.ecartes?.length ? ` · ${sim.ecartes.length} écarté(s)` : ''}.</div>
+            {sim.ecartes?.length > 0 && <details><summary className="cursor-pointer text-slate-600">Les écartés et pourquoi</summary>
+              <ul className="mt-1 text-second text-slate-600">{sim.ecartes.map(e => <li key={e.id}>{e.nom} — {e.raison}</li>)}</ul></details>}
+          </div>}
+        </>}
+        {etape === 'inviter' && <>
+          <label className="block">
+            <span className="text-second text-slate-600">Votre mot, en tête du courriel (facultatif) — il sera signé de votre nom :
+              {motPropose && message !== motPropose && <button type="button" className="ml-2 underline text-slate-500" onClick={() => setMessage(motPropose)}>reprendre le mot proposé</button>}</span>
+            <textarea className="controle w-full !h-auto mt-1" rows={4} value={message} data-reponses="invitation_espace"
+              placeholder="Chers étudiants, nous ouvrons votre espace étudiant…" onChange={e => setMessage(e.target.value)} />
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            {sim?.a_inviter?.length > 0
+              ? <button type="button" className="bouton bouton-fort" disabled={enCours} onClick={envoyer}>Inviter {sim.a_inviter.length} étudiant(s) maintenant</button>
+              : !fait && <span className="text-second text-slate-500">Simulez d’abord pour inviter maintenant.</span>}
+            <span className="text-slate-600 ml-2">ou programmer l’envoi le</span>
+            <input type="datetime-local" className="controle" value={quand} onChange={e => setQuand(e.target.value)} aria-label="Jour et heure de l’envoi" />
+            <span className="text-second text-slate-500">heure de Bruxelles</span>
+            <button type="button" className="bouton" disabled={!aCible} onClick={programmerEnvoi}>Programmer l’invitation</button>
+          </div>
+          {msgProg && <div className="text-second text-slate-600">{msgProg}</div>}
+          {fait && <div className="bloc-etat px-3 py-2" data-etat={fait.echecs?.length ? 'surveiller' : 'reussi'}>
+            {fait.invites?.length || 0} invitation(s) envoyée(s){fait.echecs?.length ? `, ${fait.echecs.length} en échec (${fait.echecs.map(e => e.nom).join(', ')})` : ''}.</div>}
+        </>}
+        {suivante && <div className="flex justify-end"><button type="button" className="bouton" disabled={etape === 'qui' && !aCible}
+          onClick={() => { setEtape(suivante); if (suivante === 'simuler' && aCible && !sim) simuler(); }}>Étape suivante</button></div>}
         {prog.length > 0 && <div>
           <div className="intertitre mb-1">Invitations programmées</div>
           <Tableau><TableauEntete><Tr><Th>Pour</Th><Th>Quand</Th><Th>Par</Th><Th>État</Th><Th></Th></Tr></TableauEntete>
@@ -307,8 +338,6 @@ function InvitationLot({ ajouterEssai }) {
               <Td>{l.statut === 'prevue' && <button type="button" className="bouton" onClick={() => annulerProg(l)}>Annuler</button>}</Td>
             </Tr>)}</tbody></Tableau>
         </div>}
-        {fait && <div className="bloc-etat px-3 py-2" data-etat={fait.echecs?.length ? 'surveiller' : 'reussi'}>
-          {fait.invites?.length || 0} invitation(s) envoyée(s){fait.echecs?.length ? `, ${fait.echecs.length} en échec (${fait.echecs.map(e => e.nom).join(', ')})` : ''}.</div>}
       </div>
     </section>);
 }
