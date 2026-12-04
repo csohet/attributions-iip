@@ -205,10 +205,12 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
                       <span>{b[2]}</span>
                     </label>
                     {k === 'reussite' && pris && (
-                      <div className="flex flex-wrap gap-1 mt-1 ml-6">
-                        {(annees.length ? annees : [annee, prec]).slice(0, 6).map(a => { const x = anneesRes.includes(a); return (
-                          <button key={a} type="button" aria-pressed={x} className={`controle !h-7 !px-2 text-xs ${x ? 'controle-fort' : ''}`}
-                            onClick={() => setAnneesRes(v => (x ? (v.length > 1 ? v.filter(y => y !== a) : v) : [...v, a]))}>{a}</button>); })}
+                      /* 3.6.008 — UNE LIGNE (Charles : « pourquoi sur deux lignes les dates ? ») : seulement les années qui ont des
+                         résultats (pas les années à venir), en court « 25-26 », l'année entière au survol. */
+                      <div className="segments mt-1 ml-6 flex-nowrap" role="group" aria-label="Années des résultats">
+                        {(annees.length ? annees : [annee, prec]).filter(a => a <= annee).slice(0, 5).sort().map(a => { const x = anneesRes.includes(a); return (
+                          <button key={a} type="button" aria-pressed={x} title={a}
+                            onClick={() => setAnneesRes(v => (x ? (v.length > 1 ? v.filter(y => y !== a) : v) : [...v, a]))}>{`${a.slice(2, 4)}-${a.slice(7, 9)}`}</button>); })}
                       </div>)}
                   </div>); })}
               </div>))}
