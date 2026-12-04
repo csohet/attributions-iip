@@ -291,6 +291,16 @@ export function genererRappels(db, { verbose = false } = {}) {
   const sectionSeance = db.prepare(`SELECT o.section FROM deliberation_seance s JOIN organisation_ue o
     ON o.ue_num = s.ue_num AND o.annee_scolaire = s.annee_scolaire AND (s.num_organisation = 0 OR o.num_organisation = s.num_organisation)
     WHERE s.id = ? ORDER BY o.num_organisation LIMIT 1`);
+  /* UN RAPPEL DE SÉANCE MÈNE À SA SÉANCE (3.6.050, Charles : « si je clique sur voir, il n'y a rien ») : la fenêtre de
+     plainte et la publication des résultats ouvrent la délibération de l'unité ; la clôture d'un recours reste aux procédures. */
+  const ueSeance = db.prepare(`SELECT ue_num FROM deliberation_seance WHERE id = ?`);
+  const lienDe = e => {
+    if (e.source_type === 'deliberation_seance' && e.code !== 'recours_interne_cloture') {
+      const ue = ueSeance.get(e.source_id)?.ue_num;
+      if (ue) return `/etudiants?onglet=deliberation&ue=${ue}`;
+    }
+    return e.lien_interne || '/echeancier';
+  };
   const sectionDe = e => (e.source_type === 'organisation_ue' ? sectionOrg.get(e.source_id)?.section
     : e.source_type === 'deliberation_seance' ? sectionSeance.get(e.source_id)?.section : null) || null;
   // LE COURRIEL (3.1.522) : chaque rappel de l'échéancier entre aussi dans la file des courriels — au responsable
@@ -332,7 +342,7 @@ export function genererRappels(db, { verbose = false } = {}) {
 
     notifier.run(
       titre, corps,
-      e.lien_interne || '/echeancier',
+      lienDe(e),
       userId ? null : (e.responsable_role || 'admin'),
       userId,
       sectionDe(e),
@@ -342,7 +352,7 @@ export function genererRappels(db, { verbose = false } = {}) {
       const destinataires = userId ? [userId] : comptesDuRole(e.responsable_role || 'admin', sectionDe(e));
       for (const uid of destinataires) {
         if (dejaMail.get(e.id, cle, uid)) continue;
-        if (mettreEnFile({ utilisateurId: uid, cle: 'echeancier', titre, detail: corps, lien: e.lien_interne || '/echeancier', urgent: jalon === 'jour_j' }))
+        if (mettreEnFile({ utilisateurId: uid, cle: 'echeancier', titre, detail: corps, lien: lienDe(e), urgent: jalon === 'jour_j' }))
           tracerMail.run(e.id, cle, uid);
       }
     } catch (err) { console.error('[echeancier] courriel :', err.message); }
@@ -406,6 +416,13 @@ export default { instancier, declencher, recalculerStatuts, genererRappels,
    échéance : on le retrouve à son intitulé, qui finit par celui de l'échéance (« … — <type> — <précision> »).
    Seuls les rappels encore sans section sont touchés ; une fois fait, rien ne se refait. */
 export function marquerSectionNotifications(db) {
+  // Les rappels de fenêtre de plainte déjà envoyés menaient aux procédures : on les mène à la délibération de leur unité.
+  try {
+    db.prepare(`UPDATE lucie_notification SET lien = '/etudiants?onglet=deliberation&ue=' ||
+        CAST(substr(titre, instr(titre, ' — UE ') + 6) AS INTEGER)
+      WHERE type = 'echeance_rappel' AND lien = '/procedures' AND titre LIKE '%Fenêtre de plainte%'
+        AND instr(titre, ' — UE ') > 0`).run();
+  } catch (err) { console.error('[echeancier] liens des rappels :', err.message); }
   const cols = db.prepare('PRAGMA table_info(lucie_notification)').all().map(c => c.name);
   if (!cols.includes('section')) db.exec('ALTER TABLE lucie_notification ADD COLUMN section TEXT');
   const reste = db.prepare(`SELECT COUNT(*) n FROM lucie_notification WHERE type = 'echeance_rappel' AND section IS NULL`).get().n;

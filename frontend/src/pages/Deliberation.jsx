@@ -51,7 +51,10 @@ export default function Deliberation() {
   const [plan, setPlan] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [section, setSection] = useState(null);
-  const [ueNum, setUeNum] = useState(null);
+  // UN RAPPEL MÈNE À SA SÉANCE (3.6.050, Charles : « si je clique sur voir, il n'y a rien ») : ?ue=N ouvre la feuille de l'unité.
+  const [ueNum, setUeNum] = useState(() => {
+    try { const n = new URLSearchParams(window.location.search).get('ue'); return n && /^\d+$/.test(n) ? Number(n) : null; } catch { return null; }
+  });
   // La répartition des étudiants dans les organisations d'une unité, depuis le plan.
   const [repartirUE, setRepartirUE] = useState(null);
   const [corriger, setCorriger] = useState(false);   // Corriger une UE — années reprises (3.5.118, temporaire)

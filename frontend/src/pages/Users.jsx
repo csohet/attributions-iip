@@ -512,56 +512,30 @@ function MatriceAcces({ users, sectionsDispo, profils, onModifie, onProfil, acti
    */
   const reglableIci = u => !u.professeur_id;
 
-  const Ligne = ({ u }) => (
-    <tr className={`${HAUTEUR_LIGNE} bg-white ${u.actif ? '' : 'opacity-55'}`}>
-      <td className={`${COL_PREMIERE} sticky left-0 z-10 bg-white border-r border-b border-slate-100 px-3`}>
-        <div className="truncate" style={{ color: 'var(--c-texte)' }}>
-          {nomDuCompte(u.nom_complet, u.email)}
-        </div>
-        <div className="text-mention text-slate-400 truncate" title={u.email}>
-          {u.role} · {u.email}
-        </div>
-      </td>
+  /* UNE LIGNE PAR PERSONNE (3.6.050, Charles : « moche… des mélanges… trop de lignes » ; maquette A) : nom, rôle,
+     sections, et seulement ce qui s'écarte du rôle. La grille des droits vit dans l'onglet des rôles. */
+  const permsDe = u => { try { return u.permissions_json ? (typeof u.permissions_json === 'string'
+    ? JSON.parse(u.permissions_json) : u.permissions_json) : {}; } catch { return {}; } };
+  const RANG = { rien: 0, lit: 1, validation: 2, ecrit: 3 };
+  const ecarts = u => {
+    const reduits = MODULES_ACCES.filter(m => m.key !== 'amenagements'
+      && (RANG[droitEffectif(u, m.key)] ?? 0) < (RANG[plafondDe(u.role, m.key)] ?? 0)).map(m => m.label);
+    const p = permsDe(u).amenagements;
+    const referent = !estDirection(u) && !!(p?.lire || p?.ecrire);
+    return { reduits, referent };
+  };
+  const libelleRole = r => ROLE_LABEL[r] || r;
 
-      {MODULES_ACCES.map(m => {
-        const droit = droitEffectif(u, m.key);
-        const d = LIBELLE_DROIT[droit] || LIBELLE_DROIT.rien;
-        // LES CASES SE LISENT ICI, ELLES NE SE COCHENT PLUS (3.5.100) : le rôle décide, il se paramètre dans la grille des rôles.
-        const modifiable = false;
-        /* RÉDUIT PAR LA FICHE (27 septembre 2026) : la grille des rôles, au-dessus,
-           donne le maximum ; une case plus basse vient de la fiche de la
-           personne. Sans le dire, les deux tableaux semblaient se contredire. */
-        const RANG = { rien: 0, lit: 1, validation: 2, ecrit: 3 };
-        const max = plafondDe(u.role, m.key);
-        const reduit = (RANG[droit] ?? 0) < (RANG[max] ?? 0);
-        const occupe = enCours === `${u.id}|${m.key}`;
-        return (
-          <td key={m.key} className={`${COL_MODULE} border-b border-slate-100 px-1.5 text-center`}>
-            <CaseDroit niveau={droit} occupe={occupe} note={reduit ? 'réduit' : null}
-              onClick={() => modifiable && basculer(u, m.key)}
-              disabled={!modifiable || occupe}
-              title={reduit
-                ? `${m.label} — le rôle permet « ${(LIBELLE_DROIT[max] || {}).texte || max} », la fiche réduit à « ${d.texte} »`
-                : modifiable
-                ? `${m.label} — cliquer pour changer`
-                : `${m.label} — ${droit === 'rien' ? `le rôle ${u.role} ne le permet pas` : `le maximum du rôle ${u.role}`}`} />
-          </td>
-        );
-      })}
-
-      {/* Profil : il pose le rôle et les cases d'un coup. Croisé avec le
-          périmètre de la colonne suivante, il donne « coordination sur TIM ». */}
-      <td className="border-b border-l border-slate-100 px-2 py-1.5">
-        <select value={profilCourant(u)} disabled={u.id === moiId}
-          onChange={e => onProfil(u, e.target.value)}
-          className="w-full border border-slate-200 rounded px-1.5 py-1 text-xs bg-white truncate">
-          <option value="">— personnalisé —</option>
-          {(profils || []).map(p => <option key={p.id} value={p.id}>{p.nom}</option>)}
-        </select>
-      </td>
-
-      {/* Périmètre, modifiable en regard du nom */}
-      <td className="border-b border-slate-100 px-2 py-1.5 relative">
+  const Ligne = ({ u }) => {
+    const { reduits, referent } = ecarts(u);
+    return (
+    <div className={`flex items-center gap-4 px-3 py-2.5 border-t border-slate-100 min-w-[720px] ${u.actif ? '' : 'opacity-55'}`}>
+      <div className="w-56 flex-none min-w-0">
+        <div className="truncate font-semibold" style={{ color: 'var(--c-texte)' }}>{nomDuCompte(u.nom_complet, u.email)}</div>
+        <div className="text-mention text-slate-500 truncate" title={u.email}>{u.email}</div>
+      </div>
+      <div className="w-40 flex-none truncate">{libelleRole(u.role)}</div>
+      <div className="w-44 flex-none relative">
         {/* CE QUI EST ÉCRIT LÀ DOIT ÊTRE VRAI. « toutes » s'affichait dès qu'il
             n'y avait aucune section — donc aussi pour qui n'a aucun accès, les
             deux états étant alors confondus. Un périmètre vide se dit
@@ -571,11 +545,11 @@ function MatriceAcces({ users, sectionsDispo, profils, onModifie, onProfil, acti
           onClick={() => reglableIci(u) && setPerimetreOuvert(perimetreOuvert === u.id ? null : u.id)}
           title={reglableIci(u) ? undefined
             : 'Se règle sur la fiche de la personne, onglet « Accès Lucie »'}
-          className={`text-xs text-left ${reglableIci(u)
+          className={`text-left ${reglableIci(u)
             ? 'hover:text-iip-blue underline decoration-dotted'
             : 'cursor-default'}`}>
           {u.perimetre_toutes
-            ? <span className="text-slate-400">toutes</span>
+            ? <span className="text-slate-500">Toutes les sections</span>
             : u.sections?.length
               ? u.sections.join(', ')
               : <span className="text-amber-700">aucun accès</span>}
@@ -659,73 +633,51 @@ function MatriceAcces({ users, sectionsDispo, profils, onModifie, onProfil, acti
             </button>
           </div>
         )}
-      </td>
+      </div>
 
-      <td className="border-b border-slate-100 px-2 py-1.5 text-center">
-        {/* ACTIVER OU DÉSACTIVER EST UN RÉGLAGE, donc cela se fait sur la
-            fiche. Ici c'était un bouton sans confirmation qui, d'un clic,
-            retirait l'accès à quelqu'un ET faisait disparaître sa ligne. */}
-        <button onClick={() => reglableIci(u) && onBasculerActif(u)}
-          disabled={u.id === moiId || !reglableIci(u)}
-          data-etat={u.actif ? 'reussi' : 'neutre'}
-          className={`pastille-etat ${!reglableIci(u) ? 'cursor-default' : ''}`}
-          title={u.id === moiId ? 'Votre propre compte'
-            : reglableIci(u) ? 'Activer ou désactiver'
-            : 'Se règle sur la fiche de la personne, onglet « Accès Lucie »'}>
-          {u.actif ? 'actif' : 'inactif'}
-        </button>
-      </td>
+      <div className="flex-1 min-w-0 text-second">
+        {reduits.length > 0 && (
+          <div className="truncate" style={{ color: 'var(--c-refuse)' }}
+            title={`Le rôle permet davantage ; la fiche réduit : ${reduits.join(', ')}`}>
+            réduit : {reduits.join(', ')}
+          </div>)}
+        {referent && <div className="text-slate-600">+ référent·e des aménagements</div>}
+        {!reduits.length && !referent && <span className="text-slate-400">comme son rôle</span>}
+        {!u.actif && <div className="text-slate-500">compte désactivé</div>}
+      </div>
 
-      {/* VÉRIFICATION EN DEUX TEMPS.
-          Un état, pas un bouton : c'est une information, et la seule action
-          possible ici — rendre l'accès à quelqu'un — se demande explicitement,
-          avec un motif. On n'active le second facteur de personne à sa place :
-          il faut le téléphone de l'intéressé. */}
-      <td className="border-b border-slate-100 px-2 py-1.5 text-center whitespace-nowrap">
-        {u.mfa_actif
-          ? <IconShieldCheck size={15} className="inline-block" style={{ color: 'var(--c-texte)' }}
-              title="Vérification en deux temps active" />
-          : <IconShieldOff size={15} className="inline-block text-slate-300"
-              title="Mot de passe seul" />}
-        {/* `!!` ET NON `u.mfa_actif` SEUL : SQLite rend l'entier 0, et React
-            affiche 0 comme du texte — un « 0 » parasite paraissait dans chaque
-            ligne sans second facteur. Un `&&` ne se garde qu'avec un booléen. */}
+      <div className="flex-none flex items-center gap-3 whitespace-nowrap text-second">
+        <span className="text-slate-400" title={u.mfa_actif ? 'Vérification en deux temps active' : 'Mot de passe seul'}>
+          {u.mfa_actif ? <IconShieldCheck size={15} style={{ color: 'var(--c-texte)' }} /> : <IconShieldOff size={15} />}
+        </span>
         {!!u.mfa_actif && peutReinitMfa && u.id !== moiId && (
-          <button onClick={() => onReinitMfa(u)}
-            title="Réinitialiser — la personne en sera avisée par courriel"
-            className="ml-1.5 text-mention text-iip-blue hover:underline align-middle">
-            débloquer
-          </button>
-        )}
-      </td>
-
-      <td className="border-b border-l border-slate-100 px-2 py-1.5 whitespace-nowrap text-right">
-        <button onClick={() => onMotDePasse(u)}
-          title="Envoyer à cette personne un lien pour choisir son mot de passe"
-          className="text-xs text-iip-blue hover:underline mr-2">Envoyer le lien</button>
+          <button onClick={() => onReinitMfa(u)} title="Réinitialiser — la personne en sera avisée par courriel"
+            className="text-iip-blue hover:underline">débloquer</button>)}
+        <span className="text-slate-400 w-24 text-right" title="Dernière connexion">
+          {u.last_login_at ? u.last_login_at.slice(0, 10).split('-').reverse().join('/') : 'jamais connecté'}
+        </span>
+        <button onClick={() => onMotDePasse(u)} title="Envoyer à cette personne un lien pour choisir son mot de passe"
+          className="text-slate-400 hover:text-iip-blue"><IconKey size={15} /></button>
+        {reglableIci(u) && u.id !== moiId && (
+          <button onClick={() => onBasculerActif(u)} className="text-iip-blue hover:underline">
+            {u.actif ? 'désactiver' : 'activer'}</button>)}
         {u.id !== moiId && (
-          <button onClick={() => onRetirer(u)} title="Retirer l'accès"
-            className="text-slate-300 hover:text-red-500 align-middle">
-            <IconTrash size={13} />
-          </button>
-        )}
-        <div className="text-mention text-slate-400">
-          {u.last_login_at ? u.last_login_at.slice(0, 10) : 'jamais connecté'}
-        </div>
-      </td>
-    </tr>
-  );
+          <button onClick={() => onRetirer(u)} title="Retirer l'accès" className="text-slate-300 hover:text-red-500">
+            <IconTrash size={14} /></button>)}
+      </div>
+    </div>
+    );
+  };
 
   return (
     <div className="carte overflow-visible">
       <TitreCarte droite={action}
-        titre={<>Accès par personne <span className="text-second font-normal text-slate-500">
+        titre={<>Les personnes <span className="text-second font-normal text-slate-500">
           — {actifs.length} compte(s) actif(s)
           {tous.length > actifs.length && <> · {tous.length - actifs.length} désactivé(s)</>}
         </span></>}>
         <span title="Un même droit modifiable à deux endroits, c'est deux endroits où l'on ne sait plus lequel a écrit en dernier. Seuls les comptes sans fiche — administrateur technique, prestataire extérieur — se règlent ici.">
-          En lecture : le maximum de chaque rôle est la grille des plafonds ; « réduit » marque une case
-          que la fiche de la personne abaisse (onglet « Accès Lucie »), où l’on modifie.
+          Les droits sont ceux du rôle (onglet des rôles) ; seul ce qui s’en écarte est écrit sur la ligne.
         </span>
       </TitreCarte>
 
@@ -744,39 +696,11 @@ function MatriceAcces({ users, sectionsDispo, profils, onModifie, onProfil, acti
         {!tous.length && <span className="text-second text-slate-500">Aucun compte ne correspond.</span>}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full table-fixed border-collapse text-sm">
-          <thead>
-            <tr className="tab-entete">
-              <th className={`${COL_PREMIERE} sticky left-0 z-10 border-r border-slate-200 px-3 py-1.5 text-left align-bottom`}
-                style={{ background: 'var(--tab-repere)' }}>Personne</th>
-              <EnteteModules />
-              <th className="w-36 min-w-[9rem] border-l border-slate-200 px-2 py-1.5 align-bottom">Profil</th>
-              <th className="w-28 min-w-[7rem] px-2 py-1.5 align-bottom">Périmètre</th>
-              <th className="w-16 min-w-[4rem] px-2 py-1.5 align-bottom">État</th>
-              <th className="w-24 min-w-[6rem] px-2 py-1.5 align-bottom" title="Vérification en deux temps">2 temps</th>
-              <th className="w-24 min-w-[6rem] border-l border-slate-200 px-2 py-1.5 align-bottom">Compte</th>
-            </tr>
-          </thead>
-          <tbody>
-            {techniques.map(u => <Ligne key={u.id} u={u} />)}
-
-            {techniques.length > 0 && personnel.length > 0 && (
-              <tr className="tab-repere">
-                <td colSpan={6 + MODULES_ACCES.length}
-                  className="px-3 py-1 text-xs font-semibold">
-                  Membres du personnel — leurs accès se règlent sur leur fiche
-                </td>
-              </tr>
-            )}
-
-            {personnel.map(u => <Ligne key={u.id} u={u} />)}
-          </tbody>
-        </table>
+        {techniques.map(u => <Ligne key={u.id} u={u} />)}
+        {techniques.length > 0 && personnel.length > 0 && (
+          <div className="intertitre px-3 pt-4 pb-1">Membres du personnel — leur rôle et leurs sections se règlent sur leur fiche</div>)}
+        {personnel.map(u => <Ligne key={u.id} u={u} />)}
       </div>
-
-      <Legende defs={NIVEAUX_DROIT}>
-        Une case grisée signale un droit que le rôle interdit : changez le rôle pour l’ouvrir.
-      </Legende>
     </div>
   );
 }
