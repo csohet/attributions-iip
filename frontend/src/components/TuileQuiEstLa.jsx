@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconLifebuoy, IconChevronRight, IconPhone, IconPlus, IconTrash, IconPencil, IconDoorEnter, IconDoorExit, IconX } from '@tabler/icons-react';
+import { IconUserCheck, IconChevronRight, IconPhone, IconPlus, IconTrash, IconPencil, IconDoorEnter, IconDoorExit, IconX } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { Fenetre, Encadre } from './ui.jsx';
 import EnDirect from './EnDirect.jsx';
@@ -36,7 +36,7 @@ export default function TuileQuiEstLa() {
   return (<>
     <button type="button" onClick={() => { setFace('maintenant'); setOuvert(true); charger(); }} data-etat="disponible"
       className="bloc-etat w-full text-left px-4 py-3 flex items-center gap-3 hover:brightness-[.98]">
-      <IconLifebuoy size={22} style={{ color: 'var(--c-disponible)' }} className="flex-none" />
+      <IconUserCheck size={22} style={{ color: 'var(--c-disponible)' }} className="flex-none" />
       <span className="min-w-0 flex-1">
         <b className="text-sm">Qui est là ? — en cas de souci</b>
         <span className="block text-second text-slate-500 truncate">{resume}{perm ? ` · ${perm}` : ''}</span>
