@@ -3,7 +3,7 @@
  * redevables, filtrables par section, cochés d'office. Depuis la fiche : `ids` = l'étudiant. Le serveur compose chaque courriel. */
 import { useEffect, useState } from 'react';
 import { IconMailDollar } from '@tabler/icons-react';
-import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, Encadre } from './ui.jsx';
+import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, Encadre, BulleAide } from './ui.jsx';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 
@@ -58,9 +58,10 @@ export default function RappelImpayes({ onFermer, ids = null, onFait }) {
         {!d && !erreur && <p className="text-slate-500">Lucie calcule ce que chacun doit encore…</p>}
         {d && (<>
           <label className="grid gap-1">
-            <span className="intertitre">Le texte (modifiable)</span>
+            <span className="intertitre flex items-center gap-2">Le texte (modifiable)
+              {/* 3.5.986 — L'explication passe dans « ? » (Charles, 4 décembre 2026 : « expliquer → ? »). */}
+              <BulleAide titre="Ce qui se remplace">{'{prenom}'}, {'{montant}'} et {'{annee}'} se remplacent pour chacun. Sous le texte viennent, pour chacun, le compte, le montant, la communication structurée, le QR de paiement et, s’il en a un, son plan d’étalement ; puis votre signature.</BulleAide></span>
             <textarea className="champ min-h-[11rem]" data-reponses="rappel_impayes" value={texte} onChange={e => setTexte(e.target.value)} />
-            <span className="text-mention text-slate-500">{'{prenom}'}, {'{montant}'} et {'{annee}'} se remplacent pour chacun. Sous le texte viennent, pour chacun, le compte, le montant, la communication structurée, le QR de paiement et, s’il en a un, son plan d’étalement ; puis votre signature.</span>
           </label>
           {!ids?.length && sections.length > 1 && (
             <select className="controle" value={section} onChange={e => setSection(e.target.value)}>

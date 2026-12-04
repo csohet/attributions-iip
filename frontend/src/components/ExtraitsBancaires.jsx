@@ -6,7 +6,7 @@
  * verse pas deux fois. */
 import { useState } from 'react';
 import { IconCash, IconUpload } from '@tabler/icons-react';
-import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat } from './ui.jsx';
+import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, BulleAide } from './ui.jsx';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { informer } from '../lib/dialogue.jsx';
 
@@ -60,7 +60,6 @@ export default function ExtraitsBancaires({ onFermer }) {
 
   return (
     <Fenetre icone={IconCash} titre="Extraits de compte — versements des étudiants" large="pleine" onFermer={onFermer}
-      sous="Déposez l’extrait téléchargé de la banque en ligne. Rien ne s’enregistre avant votre confirmation."
       pied={lu && (
         <div className="flex items-center justify-between gap-3 w-full">
           <span className="min-w-0 text-second text-slate-500">
@@ -73,19 +72,22 @@ export default function ExtraitsBancaires({ onFermer }) {
         </div>
       )}>
       {!lu ? (
-        <div className="space-y-3 text-sm text-slate-700">
-          <p>Dans la banque en ligne, téléchargez l’extrait du compte qui reçoit les frais, au format <b>CODA</b>,
-            <b> XML (CAMT.053)</b>, <b>CSV</b> ou <b>Excel</b>, puis déposez-le ici. Pour le CSV, gardez la ligne des titres de colonnes
-            telle que la banque la donne : Lucie y reconnaît la date, le montant, le donneur d’ordre et la communication.</p>
-          <p className="text-second text-slate-500">Un virement est reconnu par la <b>communication structurée</b> de
-            l’étudiant (elle figure sur sa note de frais). Sans elle, Lucie cherche le nom du donneur d’ordre parmi les
-            inscrits de l’année ; la ligne est alors à vérifier. Un paiement par carte au terminal de l’école
-            (Bancontact, ou Visa et Mastercard versés par Worldline) a été encodé au guichet : Lucie le retrouve
-            et ne l’importe pas une seconde fois.</p>
+        /* 3.5.986 — UN DÉPÔT, ET LE MODE D'EMPLOI DANS « ? » (Charles, 4 décembre 2026 : « c'est un import »). L'extrait se
+           dépose aussi depuis « Importer » du rail. */
+        <div className="flex items-center gap-3 text-sm text-slate-700">
           <label className="bouton bouton-fort inline-flex items-center gap-2 cursor-pointer">
             <IconUpload size={15} /> {envoi ? 'Lecture…' : 'Choisir l’extrait'}
             <input type="file" className="hidden" accept=".cod,.coda,.txt,.xml,.csv,.xlsx,.CODA,.COD,.XML,.CSV,.XLSX" onChange={e => lire(e.target.files?.[0])} />
           </label>
+          <BulleAide titre="Quel fichier, et ce que Lucie en fait">
+            Dans la banque en ligne, téléchargez l’extrait du compte qui reçoit les frais, au format CODA, XML (CAMT.053), CSV ou Excel,
+            puis déposez-le ici. Pour le CSV, gardez la ligne des titres de colonnes telle que la banque la donne : Lucie y reconnaît la
+            date, le montant, le donneur d’ordre et la communication.{'\n\n'}
+            Un virement est reconnu par la communication structurée de l’étudiant (elle figure sur sa note de frais). Sans elle, Lucie
+            cherche le nom du donneur d’ordre parmi les inscrits de l’année ; la ligne est alors à vérifier. Un paiement par carte au
+            terminal de l’école (Bancontact, ou Visa et Mastercard versés par Worldline) a été encodé au guichet : Lucie le retrouve et
+            ne l’importe pas une seconde fois.{'\n\n'}Rien ne s’enregistre avant votre confirmation.
+          </BulleAide>
         </div>
       ) : (
         <div className="space-y-3">
@@ -132,8 +134,8 @@ export default function ExtraitsBancaires({ onFermer }) {
               {!visibles.length && <Tr><Td colSpan={8} className="text-center text-slate-400">Aucun crédit à rattacher dans cet extrait.</Td></Tr>}
             </tbody>
           </Tableau>
-          <p className="text-second text-slate-500">Un virement non rattaché s’encode à la main dans la fiche de
-            l’étudiant (Finances → Versements), après avoir retrouvé qui l’a fait.</p>
+          <div className="flex justify-end"><BulleAide titre="Un virement non rattaché" droite>Il s’encode à la main dans la fiche de
+            l’étudiant (Finances → Versements), après avoir retrouvé qui l’a fait.</BulleAide></div>
         </div>
       )}
     </Fenetre>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconUserMinus, IconCheck, IconX } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
-import { Fenetre, EnteteCarte, Encadre, ListeEtats, LigneEtat, PastilleEtat } from './ui.jsx';
+import { Fenetre, EnteteCarte, Encadre, ListeEtats, LigneEtat, PastilleEtat, BulleAide } from './ui.jsx';
 import { saisir } from '../lib/dialogue.jsx';
 
 /**
@@ -135,7 +135,9 @@ export default function Desinscription({ etudId, annee, ues = [], onChange }) {
   };
   return (
     <section className="carte overflow-hidden">
-      <EnteteCarte titre="Désinscription" sous="RDE art. 19 — la date de la demande fait foi">
+      {/* 3.5.986 — La règle passe dans « ? » (Charles, 4 décembre 2026). */}
+      <EnteteCarte titre="Désinscription">
+        <BulleAide titre="La désinscription" droite>RDE art. 19 — la date de la demande fait foi.</BulleAide>
         <button type="button" className="bouton" onClick={() => setOuvert(true)}><IconUserMinus size={15} /> Désinscrire…</button>
       </EnteteCarte>
       {l.length > 0 && (

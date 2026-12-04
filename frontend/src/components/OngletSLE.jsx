@@ -3,6 +3,7 @@ import { authHeaders } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
 import { informer } from '../lib/dialogue.jsx';
 import { Encadre, EnteteCarte } from './ui.jsx';
+import { SortiesFiche } from '../lib/sortiesFiche.jsx';
 
 /**
  * L'ONGLET « SLE » DE LA FICHE (3.1.60, Charles, 5 octobre 2026 : « compléter
@@ -102,8 +103,14 @@ export default function OngletSLE({ etudId, annee: anneeDepart }) {
           {sle.enregistre ? `Enregistré${sle.enregistre.maj_par ? ` par ${sle.enregistre.maj_par}` : ''} le ${String(sle.enregistre.maj_le || '').slice(0, 10).split('-').reverse().join('/')}` : 'Rien d’enregistré pour cette année : Lucie propose, à vous de confirmer.'}
         </span>
         <span className="flex-1" />
+        {/* 3.5.986 — Les aperçus des annexes passent au bandeau de la fiche (Charles, 4 décembre 2026). */}
+        <SortiesFiche titre="Les annexes de l’Office des Étrangers" items={[
+          { label: 'Aperçu de l’annexe 1', onClick: () => apercu(1) },
+          { label: 'Aperçu de l’annexe 2', onClick: () => apercu(2) },
+        ]}>
         <button type="button" className="bouton controle" disabled={false} onClick={() => apercu(1)}>Aperçu annexe 1</button>
         <button type="button" className="bouton controle" disabled={false} onClick={() => apercu(2)}>Aperçu annexe 2</button>
+        </SortiesFiche>
         {peut && <button type="button" className="bouton bouton-fort controle" disabled={enCours || !modifie} onClick={enregistrer}>
           {enCours ? 'Enregistrement…' : 'Enregistrer'}</button>}
       </div>

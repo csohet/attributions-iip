@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { nomPropre } from '../lib/nom.js';
 import { IconTrash, IconAlertTriangle, IconSearch } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
-import { Fenetre } from './ui.jsx';
+import { Fenetre, BulleAide } from './ui.jsx';
+import { FriseEtapes } from './graphiques.jsx';
 import { demander } from '../lib/dialogue.jsx';
 
 /**
@@ -116,9 +117,19 @@ export default function PurgeResultats({ anneeCourante, onClose, onPurge }) {
 
   return (
     <Fenetre icone={IconTrash} titre="Vider des résultats ou des inscriptions"
-      sous="Le périmètre est annoncé avant toute suppression."
       large="grande" ton="alerte" onFermer={onClose}>
       <div className="space-y-4">
+        {/* 3.5.986 — LE PETIT TRAIN « PÉRIMÈTRE → SIMULATION → EXÉCUTER » (Charles, 4 décembre 2026) ; la règle passe dans « ? ». */}
+        <div className="flex items-center gap-3">
+          <div className="flex-1 max-w-md">
+            <FriseEtapes compacte etapes={[
+              { cle: 'perimetre', libelle: 'Périmètre', etat: simulation || fait ? 'fait' : 'courant', detail: 'Année, section, UE ou cours, et les étudiants' },
+              { cle: 'simulation', libelle: 'Simulation', etat: fait ? 'fait' : simulation ? 'courant' : 'avenir', detail: 'Ce qui sera touché, compté avant toute suppression' },
+              { cle: 'executer', libelle: 'Exécuter', etat: fait ? 'fait' : 'avenir', detail: 'La suppression, après confirmation' },
+            ]} />
+          </div>
+          <BulleAide titre="Vider des résultats ou des inscriptions">Le périmètre est annoncé avant toute suppression : rien n'est effacé sans que le compte ait été montré, puis confirmé.</BulleAide>
+        </div>
           {erreur && (
             <div className="bloc-etat etat-corriger px-3 py-2 text-sm text-red-800">
               {erreur}

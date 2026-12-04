@@ -8,6 +8,7 @@ import { FenetreDesinscrire } from './Desinscription.jsx';
 import PreviewModal from './PreviewModal.jsx';
 import RappelImpayes from './RappelImpayes.jsx';
 import { PastilleEtat, TuileEtat } from './ui.jsx';
+import { SortiesFiche } from '../lib/sortiesFiche.jsx';
 
 /**
  * Frais de scolarité — RDE, titre V, art. 16 à 20.
@@ -319,7 +320,9 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-iip-blue">Étalement du paiement</span>
             {f.etalement && <span className="flex gap-2">
-              <button type="button" className="bouton h-8" onClick={imprimerPlan}>Plan à signer</button>
+              {/* 3.5.986 — Le plan à signer passe au bandeau de la fiche (Charles, 4 décembre 2026). */}
+              <SortiesFiche items={[{ label: 'Plan de paiement à signer', onClick: imprimerPlan }]}>
+                <button type="button" className="bouton h-8" onClick={imprimerPlan}>Plan à signer</button></SortiesFiche>
               {peutEncaisser && <button type="button" className="bouton h-8" onClick={ouvrirPlan}>Refaire le plan</button>}
               {peutEncaisser && <button type="button" className="bouton bouton-detruire h-8" onClick={annulerPlan}>Annuler</button>}
             </span>}

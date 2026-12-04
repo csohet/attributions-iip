@@ -14,6 +14,7 @@ import { useDroits, passeRole, peutGeste, ecritModule } from '../lib/droits.js';
 import { FenetreDesinscrire } from '../components/Desinscription.jsx';
 import OngletCep from '../components/OngletCep.jsx';
 import OngletSLE from '../components/OngletSLE.jsx';
+import { NoeudSortiesFiche } from '../lib/sortiesFiche.jsx';
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 // LA MÊME FENÊTRE DE SÉANCE QUE L'ÉCRAN VALORISATION (2 octobre 2026) : une porte de plus, une seule réponse.
@@ -61,7 +62,8 @@ const DecisionsSansInscription = lazy(() => import('../components/DecisionsSansI
 const NationalitesNormaliser = lazy(() => import('../components/NationalitesNormaliser.jsx'));
 import { voirEspaceEtudiant } from '../lib/voirEspace.js';
 import { useEchangesDuRail, Fenetre, Encadre, BulleAide, OuvrirEditions, IconeFaveur, OutilFenetre,
-  EnteteCarte, PastilleEtat, ListeEtats, Tableau, TableauEntete, Th, Td, Tr } from '../components/ui.jsx';
+  EnteteCarte, PastilleEtat, ListeEtats, Tableau, TableauEntete, Th, Td, Tr, MenuPoints, useEditionsEcran, useImportsEcran,
+  TuileEtat } from '../components/ui.jsx';
 import PassageAnnee from '../components/PassageAnnee.jsx';
 import ProceduresDossier from '../components/ProceduresDossier.jsx';
 import ComposerPAE from '../components/ComposerPAE.jsx';
@@ -450,8 +452,9 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
   const etudiantPret = !!(d && cur && d.etudiant?.id === cur.id);
   const navBoutons = (
     <span className="ml-auto flex items-center gap-2">
-      <button className="bouton" disabled={i === 0} onClick={() => setI(i - 1)}><IconChevronLeft size={15} /> Précédent</button>
-      <button className="bouton" disabled={i >= liste.length - 1} onClick={() => setI(i + 1)}>Passer <IconChevronRight size={15} /></button>
+      {/* 3.5.986 — Précédent et Passer deviennent des flèches ; « Valider · suivant » reste l'action forte (Charles, 4 décembre 2026). */}
+      <button className="bouton controle !px-2" disabled={i === 0} onClick={() => setI(i - 1)} title="Étudiant précédent" aria-label="Étudiant précédent"><IconChevronLeft size={16} /></button>
+      <button className="bouton controle !px-2" disabled={i >= liste.length - 1} onClick={() => setI(i + 1)} title="Passer à l’étudiant suivant sans valider" aria-label="Passer"><IconChevronRight size={16} /></button>
       {/* Le geste de la revue : l'action principale, au bouton de la maison. */}
       <button className="bouton bouton-fort"
         disabled={!etudiantPret || !!enCours} onClick={() => marquer(true, true)}>
@@ -467,7 +470,8 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
       outils={<OutilFenetre Icone={IconSend} titre="Imprimer ou envoyer le PAE de cet étudiant — centre d'édition"
         disabled={!liste.length} onClick={() => setEditions(true)} />}>
       {/* LES FILTRES : on choisit la liasse avant de la parcourir. */}
-      <div className="flex flex-wrap items-center gap-2 mb-3">
+      {/* 3.5.986 — UNE BARRE, UNE LIGNE (Charles, 4 décembre 2026) : année · section · bloc · un seul champ étudiant · filtre ▾. */}
+      <div className="flex flex-nowrap items-center gap-2 mb-3 overflow-x-auto">
         <select className="controle text-sm" value={annee} onChange={e => setAnnee(e.target.value)} title="Année du PAE">
           {(annees.length ? annees : [annee]).map(a => <option key={a} value={a}>{a}</option>)}
         </select>
@@ -480,12 +484,7 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
           <option value="BA1">BA1</option><option value="BA2">BA2</option><option value="BA3">BA3 / diplômant</option>
           <option value="MIXTE">Parcours mixte</option>
         </select>
-        <div className="segments">
-          {[['', 'Tous'], ['reports', 'Avec reports'], ['verifier', 'À vérifier'], ['nonrevus', 'Pas encore validés'], ['sanspae', 'Sans PAE']].map(([v, l]) => (
-            <button key={v || 'tous'} type="button" onClick={() => setFCritere(v)}
-              className={`px-2.5 py-1 text-second ${fCritere === v ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>
-          ))}
-        </div>
+
         {/* ALLER DIRECTEMENT À UN ÉTUDIANT DE LA LISTE. */}
         {/* ALLER À UN ÉTUDIANT EN TAPANT (7 octobre 2026) : la liste déroulante de
             plusieurs centaines de noms laisse place au champ qui propose. Un
@@ -493,18 +492,17 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
             introuvable. */}
         {/* LA LISTE AUSSI (Charles, 7 octobre 2026 : « le menu déroulant avec les
             noms, en plus de la zone de saisie ») : on parcourt ou on tape. */}
-        <select className="controle text-sm max-w-[14rem]" value={cur?.id || ''}
-          onChange={e => { const k = liste.findIndex(x => x.id === Number(e.target.value)); if (k >= 0) setI(k); }}
-          title="Choisir un étudiant de la liste filtrée">
-          {liste.map((x, k) => <option key={x.id} value={x.id}>{k + 1}. {nomPropre(x.nom, x.prenom)}{synthese?.[x.id]?.revu ? ' ✓' : ''}{synthese?.[x.id] && !synthese[x.id].pae ? ' · sans PAE' : ''}</option>)}
-        </select>
-        <ChampEtudiant className="w-[16rem]" options={base} placeholder="ou taper un nom…"
+        <ChampEtudiant className="w-[16rem] flex-none" options={base} placeholder="Aller à un étudiant…"
           detail={x => [synthese?.[x.id]?.revu ? '✓ validé' : '', synthese?.[x.id] && !synthese[x.id].pae ? 'sans PAE' : ''].filter(Boolean).join(' · ')}
           onChoisir={x => {
             const k = liste.findIndex(y => y.id === x.id);
             if (k >= 0) { setI(k); return; }
             setFSection(''); setFNiveau(''); setFCritere(''); setAller(x.id);
           }} />
+        <select className="controle text-sm flex-none" value={fCritere} onChange={e => setFCritere(e.target.value)} title="Ne montrer que…">
+          {[['', 'Tous les étudiants'], ['reports', 'Avec reports'], ['verifier', 'À vérifier'], ['nonrevus', 'Pas encore validés'], ['sanspae', 'Sans PAE']].map(([v, l]) =>
+            <option key={v || 'tous'} value={v}>{l}</option>)}
+        </select>
 
       </div>
       {erreurSyn && <div data-etat="surveiller" className="bloc-etat px-3 py-2 text-second mb-3">{erreurSyn}</div>}
@@ -1806,9 +1804,8 @@ function Valorisations({ etudId, annee }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <p className="text-second text-slate-500">
-          Valorisation des acquis — AGCF du 13-12-2024 · décisions du Conseil des études
-        </p>
+        {/* 3.5.986 — La référence réglementaire passe dans « ? » (Charles, 4 décembre 2026). */}
+        <BulleAide titre="La valorisation des acquis">AGCF du 13 décembre 2024 · les décisions sont celles du Conseil des études.</BulleAide>
         <span className="ml-auto" />
         {(valos || []).some(v => v.valide_le && v.annee_scolaire === annee) && passeRole(['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat']) && (
           <span className="mr-2"><NotificationVA etudId={etudId} annee={annee} onFait={charger} /></span>)}
@@ -2025,7 +2022,8 @@ function DossierApprenant({ etudId }) {
     <div>
       <p className="text-second text-slate-500 mb-3">
         Dossier individuel de l'apprenant — {recues}/{pieces.length} pièces traitées
-        <span className="text-slate-400"> · circulaire n° 9764 du 13/07/2026</span>
+        {/* 3.5.986 — La référence passe dans « ? ». */}
+        <span className="ml-1.5 align-middle"><BulleAide titre="Le dossier de l’apprenant">Circulaire n° 9764 du 13 juillet 2026.</BulleAide></span>
       </p>
       <ListeEtats>
         {pieces.map(p => (
@@ -2224,6 +2222,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
   const [paeValide, setPaeValide] = useState(null);   // la validation de la revue des PAE
   const [revueFiche, setRevueFiche] = useState(false);
   const [noeudOutils, setNoeudOutils] = useState(null);
+  const [noeudSorties, setNoeudSorties] = useState(null);   // 3.5.986 — les pièces de l'onglet ouvert, au bandeau
   const [sectionForcee, setSectionForcee] = useState('');
 
   // LES FLÈCHES DU CLAVIER, mais jamais pendant qu'on écrit : dans un champ de
@@ -2509,6 +2508,8 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
         {/* LES PIÈCES DE L'ONGLET FINANCES, AU BANDEAU (3 décembre 2026) : note de frais, fiche d'inscription / reçu. */}
         {onglet === 'finances' && <OutilFenetre Icone={IconFileText} titre="Note de frais" onClick={ouvrirFraisScolarite} />}
         {onglet === 'finances' && <OutilFenetre Icone={IconReceipt} titre="Fiche d’inscription / reçu — programme, droits et engagement signé" onClick={ouvrirFicheInscription} />}
+        {/* 3.5.986 — Les pièces de l'onglet ouvert (CEP, SLE, carte d'étudiant, plan à signer, aménagements) se posent ici. */}
+        <span ref={setNoeudSorties} className="contents" />
         <OutilFenetre Icone={IconEyeCheck} titre="Parcourir et valider le PAE — la revue, sur cet étudiant" onClick={() => setRevueFiche(true)} />
         <OutilFenetre Icone={IconSend} titre="Imprimer ou envoyer — le centre d'édition, sur cet étudiant" onClick={() => setEdition(true)} />
       </>}>
@@ -2520,8 +2521,11 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
             centre d'édition », « dans la rangée d'onglets »). Visible quel que
             soit l'onglet : les pièces d'un étudiant ne dépendent pas de la face
             qu'on regarde. */}
+        <NoeudSortiesFiche.Provider value={noeudSorties}>
         <OutilsFiche.Provider value={noeudOutils}>
-        <div className="flex flex-wrap items-center border-b border-slate-200 px-5">
+        {/* 3.5.986 — ONGLETS ET SEGMENTS SUR UNE SEULE LIGNE (Charles, 4 décembre 2026 : « une barre, une ligne ») : les faces du
+            groupe ouvert suivent ses onglets, sur la même rangée. */}
+        <div className="flex flex-nowrap items-center gap-3 border-b border-slate-200 px-5 overflow-x-auto">
           {(onPrec || onSuiv) && <NavFiche position={position} onPrec={onPrec} onSuiv={onSuiv} />}
           {/* Le PARCOURS réunit ce que la grille et le PAE disaient de deux
               façons : le schéma, l'acquis, et le programme proposé. Les
@@ -2536,6 +2540,15 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
               {g.l}
             </button>
           ))}
+          {(() => {
+            const g = GROUPES_FICHE.find(x => x.k === groupeDe(onglet));
+            const faces = (g?.faces || []).filter(([k]) => k !== 'sle' || data.sejour_limite_etudes);
+            return faces.length > 1 ? (
+              <div className="segments inline-flex flex-none ml-2 my-1" role="group" aria-label={g.l}>
+                {faces.map(([k, l]) => <button key={k} type="button" aria-pressed={onglet === k}
+                  onClick={() => { setOnglet(k); if (k === 'parcours' && !pae) chargerPAE(); }}>{l}</button>)}
+              </div>) : null;
+          })()}
           <div className="ml-auto flex items-center gap-2 my-1">
           {/* Les outils de l'onglet ouvert (Changer de section…). */}
           <span ref={setNoeudOutils} className="flex items-center gap-2" />
@@ -2544,17 +2557,6 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
           )}
           </div>
         </div>
-        {(() => {
-          const g = GROUPES_FICHE.find(x => x.k === groupeDe(onglet));
-          const faces = (g?.faces || []).filter(([k]) => k !== 'sle' || data.sejour_limite_etudes);
-          return faces.length > 1 ? (
-            <div className="px-5 pt-3">
-              <div className="segments inline-flex" role="group" aria-label={g.l}>
-                {faces.map(([k, l]) => <button key={k} type="button" aria-pressed={onglet === k}
-                  onClick={() => { setOnglet(k); if (k === 'parcours' && !pae) chargerPAE(); }}>{l}</button>)}
-              </div>
-            </div>) : null;
-        })()}
         {revueFiche && (
           <RevuePAE liste={[{ id, nom: data?.nom, prenom: data?.prenom, section: data?.section_rattachement || null, niveau: null }]}
             annee={annee} onClose={() => { setRevueFiche(false); chargerPAE(); charger && charger(); }} />
@@ -2701,263 +2703,13 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
                 <button type="button" className="text-second underline text-iip-blue" onClick={() => setRevueFiche(true)}>ouvrir la revue</button>
               </div>
 
-              {/* LE PROGRAMME NE SE MONTRE PLUS DANS LA FICHE (Charles, 2 octobre
-                  2026 : « tout se change dans l'œil ») : il reste monté pour la
-                  ligne d'état ci-dessus, et caché. */}
-              <div className="hidden">
-              {/* Ce qui suit est une PROPOSITION tant qu'elle n'est pas
-                  confirmée : le dire évite de la lire comme un état de fait,
-                  maintenant que schéma et programme sont sur la même page. */}
-              {paeValide && (
-                <div className="bloc-etat mb-2 px-3 py-2 text-sm" data-etat="reussi">
-                  <b>Ce PAE a été validé</b> le {quandLocal(paeValide.revu_le)} par {paeValide.revu_par || '—'} — revue des PAE.
-                </div>
-              )}
-              <div className="bloc-etat mb-3 px-3 py-2 text-sm" data-etat={paeConfirme ? 'reussi' : 'surveiller'}>
-                <b>{paeConfirme ? 'Programme confirmé' : 'Programme proposé'}</b>
-                {' — '}
-                {paeConfirme
-                  ? "l'étudiant est inscrit aux unités ci-dessous."
-                  : "rien n'est inscrit tant que vous n'avez pas confirmé. "
-                    + 'Les unités ci-dessous sont celles que Lucie propose au vu '
-                    + 'du parcours et des prérequis.'}
-              </div>
-
-              {!pae ? (
-                <div className="text-center py-8 text-slate-400 text-sm">Chargement du PAE…</div>
-              ) : pae.erreur ? (
-                <div className="bloc-etat text-center py-8 text-sm" data-etat="corriger">{pae.erreur}</div>
-              ) : (() => {
-                const sel = selection || new Set();
-                const retenues = pae.pae.filter(u => sel.has(u.ue_num));
-                const acquises = pae.pae.filter(u => !sel.has(u.ue_num) && u.deja_reussie);
-                const autres   = pae.pae.filter(u => !sel.has(u.ue_num) && !u.deja_reussie);
-                // Inscriptions résiduelles sur des UE déjà acquises : vestiges
-                // d'un PAE calculé avant l'encodage des résultats.
-                const residuelles = acquises.filter(u => u.inscrite);
-                // Inscriptions maintenues alors que la chaîne des prérequis
-                // n'est pas satisfaite : elles ne sont pas reconduites.
-                const bloquees = pae.pae.filter(u =>
-                  u.inscrite && !u.deja_reussie && !u.accessible && !u.sous_reserve);
-                const ligneStatut = u =>
-                  u.reinscriptible_ce
-                    ? <span className="text-xs text-amber-700 flex items-center gap-1"><IconAlertTriangle size={12} />
-                        {u.va_complete ? 'Dispensée (VA complète)' : 'Réinscription — décision du Conseil des études'}</span>
-                    : u.hors_bloc
-                      ? <span className="text-xs text-slate-500 flex items-center gap-1"
-                          title="Unité d'un bloc qui ne s'ouvre pas encore : le bloc précédent n'est pas acquis à la part requise des ECTS. Elle ne se propose pas, et l'ajouter demande confirmation">
-                          {u.ue_niv || 'Bloc supérieur'} — le BA{u.plafond_bloc} n'est pas encore assez acquis</span>
-                    : u.accessible
-                      ? <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1"><IconCheck size={12} /> Accessible</span>
-                      : u.sous_reserve || u.propose_sous_reserve
-                        ? <span className="text-xs text-sky-700 flex items-center gap-1"><IconClock size={12} /> Sous réserve — réussite UE {(u.prereq_manquants || []).join(', ')}</span>
-                        : u.avertissements?.length
-                          ? <span className="text-xs text-amber-700 flex items-center gap-1"
-                              title={u.avertissements.map(a => `UE ${a.ue_num}${a.motif ? ' — ' + a.motif : ''}`).join('\n')}>
-                              <IconAlertTriangle size={12} />
-                              Recommandé après {u.avertissements.map(a => a.ue_num).join(', ')}
-                            </span>
-                        : u.epreuve_integree
-                          ? <span className="text-xs text-red-600 flex items-center gap-1"
-                              title={'Restent à acquérir : UE ' + (u.epreuve_restantes || []).join(', ')}>
-                              <IconAlertTriangle size={12} /> Épreuve intégrée — {(u.epreuve_restantes || []).length} UE des années antérieures non acquise(s)
-                            </span>
-                          : <span className="text-xs text-red-600 flex items-center gap-1"
-                              title={u.prereq_chaine?.length ? 'Chaîne complète : UE ' + u.prereq_chaine.join(', ') : ''}>
-                              <IconAlertTriangle size={12} /> Exige {(u.prereq_chaine || u.prereq_manquants || []).join(', ')}
-                            </span>;
-
-                return (
-                <>
-                  <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
-                    <div>
-                      <div className="font-semibold text-iip-blue">Plan Annuel de l'Étudiant — {pae.annee}</div>
-                      <div className="text-second text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
-                        <span>{retenues.length} UE retenue(s) · section {(pae.sections || []).join(', ') || '—'}</span>
-                        {pae.niveau?.libelle && (
-                          <BadgeNiveau niveau={pae.niveau.niveau} libelle={pae.niveau.libelle} />
-                        )}
-                        {(pae.sections_scores || []).length > 1 && (
-                          <select value={sectionForcee} onChange={e => setSectionForcee(e.target.value)}
-                            className="controle !h-8 text-second">
-                            <option value="">Section détectée</option>
-                            {pae.sections_scores.map(s => (
-                              <option key={s.section} value={s.section}>{s.section} ({s.n} UE)</option>
-                            ))}
-                          </select>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {(() => {
-                    /* L'ÉCART ENTRE L'ÉCRAN ET LA BASE SE NOMME : ce qui est coché
-                       sans être inscrit, ce qui est inscrit sans être coché. */
-                    const ajouts = retenues.filter(u => !u.inscrite).map(u => u.ue_num);
-                    const retraits = pae.pae.filter(u => u.inscrite && !sel.has(u.ue_num)).map(u => u.ue_num);
-                    if (!ajouts.length && !retraits.length) return null;
-                    return (
-                      <div data-etat="surveiller" className="bloc-etat mb-3 px-3 py-2 text-second">
-                        <b>Le schéma et la liste montrent le programme {paeConfirme ? 'modifié' : 'proposé'}, pas encore enregistré.</b>
-                        {ajouts.length > 0 && <div>Coché, pas encore inscrit : UE {ajouts.join(', ')}</div>}
-                        {retraits.length > 0 && <div>Inscrit, décoché : UE {retraits.join(', ')}</div>}
-                        <div className="text-slate-500">Inscriptions enregistrées : {pae.pae.filter(u => u.inscrite).map(u => u.ue_num).join(', ') || 'aucune'}.</div>
-                      </div>
-                    );
-                  })()}
-
-                  {bloquees.length > 0 && (
-                    <div className="bloc-etat etat-corriger mb-3 px-3 py-2.5">
-                      <div className="flex items-start gap-2">
-                        <IconAlertTriangle size={15} className="text-red-600 mt-0.5 flex-none" />
-                        <div className="flex-1 text-second text-red-900">
-                          <b>{bloquees.length} inscription(s) impossible(s)</b> en {pae.annee} :
-                          les prérequis ne sont pas acquis. {paeConfirme
-                            ? 'Le PAE est confirmé avec elles : décochez-les puis enregistrez pour les retirer.'
-                            : 'Elles ne sont pas reconduites ; enregistrer le PAE les retirera.'}
-                          <ul className="mt-1 space-y-0.5 text-xs text-red-800">
-                            {bloquees.slice(0, 8).map(u => (
-                              <li key={u.ue_num}>
-                                UE {u.ue_num} — exige {(u.prereq_chaine || u.prereq_manquants || []).join(', ') || '—'}
-                              </li>
-                            ))}
-                            {bloquees.length > 8 && <li>… et {bloquees.length - 8} autre(s)</li>}
-                          </ul>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {residuelles.length > 0 && (
-                    <div className="bloc-etat etat-surveiller mb-3 px-3 py-2.5">
-                      <div className="flex items-start gap-2">
-                        <IconAlertTriangle size={15} className="text-amber-600 mt-0.5 flex-none" />
-                        <div className="flex-1 text-second text-amber-900">
-                          <b>{residuelles.length} UE déjà réussie(s)</b> portent encore une inscription
-                          en {pae.annee} — vestige d'un programme calculé avant l'encodage des résultats.
-                          {paeConfirme ? 'Décochez-les puis enregistrez pour les retirer.'
-                            : 'Elles ne sont plus proposées ; enregistrer le PAE les retirera.'}
-                          <div className="text-xs text-amber-700 mt-0.5">
-                            UE {residuelles.map(u => u.ue_num).join(', ')}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-
-                  {!retenues.length ? (
-                    <div className="carte text-center py-8 text-slate-400 text-sm">
-                      Aucune UE retenue — utilisez « Ajouter une UE » ci-dessous.
-                    </div>
-                  ) : (
-                    <Tableau>
-                      <TableauEntete>
-                        <Th largeur="w-8"></Th>
-                        <Th>UE proposée</Th>
-                        <Th largeur="w-20">Niv.</Th>
-                        <Th largeur="w-64">Statut</Th>
-                      </TableauEntete>
-                      <tbody>
-                        {retenues.map(u => (
-                          <tr key={u.ue_num} className="ligne-maison">
-                            <td className="cellule px-3">
-                              <input type="checkbox" checked readOnly
-                                onClick={() => basculerUE(u)}
-                                className="cursor-pointer accent-[color:var(--c-accent)]" />
-                            </td>
-                            <td className="cellule px-3">
-                              <span className="font-medium text-iip-blue">{u.ue_num}</span>
-                              <span className="text-slate-600 ml-1.5 text-sm">{u.ue_nom}</span>
-                              {u.inscrite && <PastilleEtat etat="neutre" className="ml-1.5">déjà inscrite</PastilleEtat>}
-                            </td>
-                            <td className="cellule px-3">
-                              <BadgeUeNiveau niveau={u.ue_niv} />
-                            </td>
-                            <td className="cellule px-3">{ligneStatut(u)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Tableau>
-                  )}
-
-                  {acquises.length > 0 && (
-                    <details className="bloc-etat mt-4" data-etat="reussi">
-                      <summary className="px-3 py-2 text-sm font-semibold text-iip-texte cursor-pointer">
-                        {acquises.length} UE déjà acquise(s)
-                        <span className="font-normal text-slate-500"> — hors programme</span>
-                      </summary>
-                      <div className="px-3 pb-2.5">
-                        <p className="text-xs text-slate-600 mb-1.5">
-                          Réussies ou valorisées lors d'une année antérieure. Une réinscription
-                          reste possible, mais suppose une décision favorable du Conseil des études.
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {acquises.map(u => (
-                            <button key={u.ue_num} onClick={() => basculerUE(u)}
-                              title={`${u.ue_nom || ''} — cliquer pour réinscrire`}
-                              className="bouton bouton-compact">
-                              {u.ue_num}
-                              {u.va_complete ? ' · VA' : ''}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </details>
-                  )}
-
-                  <button onClick={() => setCatalogueOuvert(o => !o)}
-                    className="bouton mt-4 inline-flex items-center gap-1.5">
-                    <IconPlus size={14} /> {catalogueOuvert ? 'Masquer les autres UE' : `Ajouter une UE (${autres.length} disponibles)`}
-                  </button>
-
-                  {catalogueOuvert && (
-                    <div className="carte mt-3 p-3">
-                      <p className="text-xs text-slate-500 mb-2">
-                        UE organisées en {pae.annee} dans la ou les sections de l'étudiant, hors proposition.
-                        Ajouter une UE dont les prérequis ne sont pas acquis demande une confirmation — la dérogation est tracée.
-                      </p>
-                      {!autres.length ? (
-                        <div className="text-second text-slate-400 py-2 text-center">Toutes les UE organisées sont déjà retenues.</div>
-                      ) : (
-                        <table className="tableau-maison w-full text-sm">
-                          <tbody>
-                            {autres.map(u => (
-                              <tr key={u.ue_num} className="ligne-maison">
-                                <td className="py-1.5 w-8">
-                                  <input type="checkbox" checked={false} readOnly
-                                    onClick={() => basculerUE(u)}
-                                    className="cursor-pointer accent-[color:var(--c-accent)]" />
-                                </td>
-                                <td className="py-1.5">
-                                  <span className="font-medium text-iip-blue">{u.ue_num}</span>
-                                  <span className="text-slate-600 ml-1.5 text-sm">{u.ue_nom}</span>
-                                </td>
-                                <td className="py-1.5 w-16">
-                                  <BadgeUeNiveau niveau={u.ue_niv} />
-                                </td>
-                                <td className="py-1.5 w-64">{ligneStatut(u)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      )}
-                    </div>
-                  )}
-
-                  <p className="text-xs text-slate-400 mt-4 border-t pt-3">
-                    Le PAE est établi en accord avec l'étudiant et validé par la direction.
-                    « Enregistrer le PAE » inscrit les UE cochées ; décocher retire une inscription
-                    uniquement si aucun résultat n'y est encodé.
-                  </p>
-                </>
-                );
-              })()}
-            </div>
+              {/* 3.5.986 — Le programme détaillé caché (`hidden`) est retiré : aucun état n’en dépendait — la ligne ci-dessus lit
+                  `paeValide` et `paeConfirme`, posés par `chargerPAE` ; le PAE se compose dans la revue (Charles, 4 décembre 2026). */}
               </div>
           )}
         </div>
         </OutilsFiche.Provider>
+        </NoeudSortiesFiche.Provider>
       </div>
 
       {ficheInscription && <PreviewModal html={ficheInscription.html}
@@ -3688,6 +3440,32 @@ export default function Etudiants() {
     { cle: 'rapport-pae', label: 'Rapport PAE', icon: IconTable,
       description: "Unités inscrites, par étudiant", onClick: () => setRapportPAE(true) },
   ];
+  /* 3.5.986 — SORTIR → ÉDITIONS (Charles, 4 décembre 2026 : « tout ce qui sort passe par Éditions »). Le rapport « Parcours des
+     étudiants », le PAE des cochés, leurs coordonnées et l'export Excel de la section quittent la barre de sélection et le
+     centre d'échanges : ils paraissent en tête d'Éditions, « De cet écran ». */
+  const [editionsPAE, setEditionsPAE] = useState(false);
+  const cocheOuAvertir = fn => () => { if (!selEtudiants.size) { informer('Cochez d’abord des étudiants dans la liste.'); return; } fn(); };
+  /* 3.5.986 — ENTRER → IMPORTER (Charles, 4 décembre 2026) : les extraits de compte et le planning du CESI sont des imports ;
+     ils paraissent dans la fenêtre « Importer » du rail (leurs entrées de tiroir restent). */
+  const roleSecr = passeRole(['admin', 'editeur']);
+  useImportsEcran([
+    roleSecr && { cle: 'extraits-bancaires', titre: 'Extraits de compte — versements des étudiants',
+      quoi: 'Rattache les virements reçus aux étudiants par leur communication structurée ; rien ne s’enregistre sans confirmation.',
+      attend: 'l’extrait de la banque (CODA, CAMT.053, CSV ou Excel)', onClick: () => setExtraits(true) },
+    roleSecr && { cle: 'planning-cesi', titre: 'Planning du CESI — visites médicales',
+      quoi: 'Les dates des visites médicales posées dans le suivi de santé des étudiants.',
+      attend: 'le planning du CESI (Excel, .xlsx)', onClick: () => setPlanningCesi(true) },
+  ]);
+  const editionsDeclarees = useEditionsEcran([
+    { cle: 'rapport', label: 'Parcours des étudiants', description: 'Rapport d’une section, une année antérieure', onClick: ouvrirRapport },
+    { cle: 'rapport-pae', label: 'Rapport PAE', description: 'Unités inscrites, par étudiant', onClick: () => setRapportPAE(true) },
+    { cle: 'pae-coches', label: 'Le PAE des étudiants cochés', description: `${selEtudiants.size} coché(s) — à l’écran ou en Excel`,
+      onClick: cocheOuAvertir(() => setEditionsPAE(true)) },
+    ecritModule('etudiants') && { cle: 'coordonnees', label: 'Coordonnées des étudiants cochés', description: 'Courriels, GSM et adresses',
+      onClick: cocheOuAvertir(imprimerCoordonnees) },
+    { cle: 'export-section', label: 'Export de la section (Excel)', description: 'Les étudiants et leurs inscriptions',
+      onClick: () => exporterSection() },
+  ]);
 
   // Depuis 3.1.20, le verdict du serveur lui-même (Configuration → Accès compris).
   const droitsRail = useDroits();
@@ -3703,7 +3481,7 @@ export default function Etudiants() {
   // l'écran ce qui sera refusé par le serveur n'aide personne.
   const peutSupprimer = droitsRail.peut('etudiants.purge');
 
-  const RAIL = [
+  const RAIL_GROUPES = [
     // LE CENTRE D'IMPRESSION EST DÉJÀ LA BULLE DU HAUT, et il porte désormais
     // les deux rapports : trois icônes pour une seule porte, c'en était deux
     // de trop.
@@ -3814,6 +3592,9 @@ export default function Etudiants() {
     // filet, à la même place que sur Personnel et Organisation. L'écran dit
     // seulement COMMENT l'ouvrir.
   ];
+  /* 3.5.986 — Un seul jeu d'entrées : les tiroirs de l'axe (Axes.jsx) les nomment et les rangent ; cet écran ne fait que
+     leur fournir le geste, en une seule liste sans groupes à lui (Charles, 4 décembre 2026 : « une chose, une seule place »). */
+  const RAIL = [{ label: 'Outils', items: RAIL_GROUPES.flatMap(sec => sec.items || []) }];
 
   /* UN OUTIL DEMANDÉ DEPUIS LE SOUS-MENU « PARCOURS » D'UN AUTRE ÉCRAN : l'axe
      ouvre celui-ci et laisse la clé ; on lance l'outil une fois la liste là. */
@@ -3832,7 +3613,7 @@ export default function Etudiants() {
     <div className="relative" style={{ minHeight: 'calc(100vh - 64px)' }}>
       <RailLateral icon={ICONE_AXE.etudiants} titre="Étudiants"
         sousTitre={`${filtres.length} étudiant(s)`} sections={RAIL}
-        impression="etudiants" pieces={EDITIONS} />
+        impression="etudiants" pieces={editionsDeclarees ? null : EDITIONS} />
     <div className="gouttiere-rail p-5 space-y-4 max-w-none">
       {/* Le titre et le compte vivaient ICI, alors que le rail les porte déjà
           et que l'onglet le dit une troisième fois. Trois fois « Étudiants »
@@ -3852,7 +3633,8 @@ export default function Etudiants() {
           nulle part laisse l'écran sans point d'entrée pour le regard. */}
       <h1 className="titre-ecran">
         Étudiants <span className="compte">· {filtres.length}</span>
-        <EffectifsCourts />
+        {/* 3.5.986 — Un seul compte dans le titre (Charles, 4 décembre 2026) : les effectifs de l'année passent dans « ? ». */}
+        <span className="ml-2 align-middle text-base font-normal"><EffectifsCourts /></span>
       </h1>
       <NettoyerArchives onFait={() => charger()} />
 
@@ -4038,69 +3820,29 @@ export default function Etudiants() {
             <button className="underline font-normal text-second text-slate-500"
               onClick={() => setSelEtudiants(new Set())}>Tout désélectionner</button>
           </span>
-          <div className="flex gap-2">
-            {/* LE BOUTON « IMPRIMER » NE FAISAIT RIEN : il posait un état que
-                personne ne lisait. Il ouvre le PAE des étudiants cochés —
-                tableau croisé étudiants × UE, à l'écran ou en Excel. */}
-            <OuvrirEditions ongletInitial="etudiants"
-              titre="Imprimer ou envoyer le PAE des étudiants cochés — centre d'édition"
-              perimetre={{ annee, pieces: ['pae'], coches: [...selEtudiants],
-                sections: [...new Set(etudiants.filter(e => selEtudiants.has(e.id)).map(e => e.section_rattachement).filter(Boolean))] }} />
-            {ecritModule('etudiants') && <button onClick={imprimerCoordonnees}
-              title="La liste imprimable des emails, GSM et adresses des étudiants cochés"
-              className="bouton bouton-sortir inline-flex items-center gap-1.5">
-              <IconAddressBook size={14} /> Coordonnées
-            </button>}
+          {/* 3.5.986 — UNE ACTION FORTE, LE RESTE DANS « PLUS » (Charles, 4 décembre 2026). Le PAE des cochés et leurs coordonnées
+              sortent par Éditions ; « Vider » est le lien « Tout désélectionner » à côté du compte. */}
+          <div className="flex gap-2 flex-nowrap items-center">
             <button onClick={() => setComposer('selection')}
               title="Ouvrir la composition des PAE avec les étudiants retenus déjà cochés"
-              className="bouton inline-flex items-center gap-1.5">
+              className="bouton bouton-fort inline-flex items-center gap-1.5">
               <IconChecklist size={14} /> Composer les PAE
             </button>
-            {['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination']
-              .includes(getUser()?.role) && (
-              <MenuActions libelle="Statut" Icone={IconArchive} titre="Changer le statut des étudiants cochés"
-                items={[
-                  { libelle: 'Marquer diplômé', Icone: IconSchool,
-                    aide: 'Quand l’épreuve intégrée n’est pas encodée dans Lucie',
-                    onClick: () => statuerSelection('diplome') },
-                  { libelle: 'Sortir du cursus', Icone: IconDoorExit,
-                    aide: 'Il quitte l’école : abandon, exclusion — avec un motif. Pas pour un changement de section.',
-                    onClick: () => statuerSelection('sorti') },
-                  /* LA RÉORIENTATION N'EST PAS UNE SORTIE (3.5.713, Charles : « Youguet n'est pas sortie, elle est passée d'opto en
-                     AeSI ») : « sorti » marquait toute la fiche, et le nettoyage des partis lui aurait retiré les UE de sa nouvelle
-                     section. Changer de section rattache l'étudiant à la nouvelle (POST /:id/cursus/reprendre) ; l'ancienne devient
-                     un cursus antérieur. */
-                  { libelle: 'Changer de section (réorientation)', Icone: IconArrowsExchange,
-                    aide: 'Il reste à l’école mais passe dans une autre section : rattaché à la nouvelle, l’ancienne devient un cursus antérieur',
-                    onClick: () => reorienterSelection() },
-                  { libelle: 'Archiver', Icone: IconArchive,
-                    aide: 'À la cave : hors des listes de travail, rien n’est effacé',
-                    onClick: () => statuerSelection('archive') },
-                  { separateur: true },
-                  { libelle: 'Réintégrer (en cours)', Icone: IconArrowBackUp,
-                    aide: 'Annule le statut posé — l’étudiant revient dans « En cours »',
-                    onClick: () => statuerSelection(null) },
-                ]} />
-            )}
-            {selEtudiants.size === 2
-              && ['admin', 'directeur', 'directeur_adjoint'].includes(getUser()?.role) && (
-              <button onClick={fusionnerSelection}
-                title="Réunir deux fiches du même étudiant : tout le parcours passe sur la fiche conservée, l'autre disparaît"
-                className="bouton inline-flex items-center gap-1.5">
-                <IconUserPlus size={14} /> Fusionner
-              </button>
-            )}
-            {['admin', 'directeur', 'directeur_adjoint', 'secretariat'].includes(getUser()?.role) && (
-              <button onClick={supprimerSelection}
-                title="Supprimer les étudiants cochés — les dossiers non vides demandent confirmation, avec l'inventaire de ce qui serait emporté"
-                className="bouton bouton-detruire inline-flex items-center gap-1.5">
-                <IconTrash size={14} /> Supprimer
-              </button>
-            )}
-            <button onClick={() => setSelEtudiants(new Set())}
-              className="bouton">
-              Vider
-            </button>
+            {(() => {
+              const statutOk = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'].includes(getUser()?.role);
+              return <MenuPoints libelle="Plus" titre="Les autres gestes sur les étudiants cochés" items={[
+                { label: 'Statut : marquer diplômé', cache: !statutOk, onClick: () => statuerSelection('diplome') },
+                { label: 'Statut : sortir du cursus (avec un motif)', cache: !statutOk, onClick: () => statuerSelection('sorti') },
+                /* LA RÉORIENTATION N'EST PAS UNE SORTIE (3.5.713) : changer de section rattache l'étudiant à la nouvelle. */
+                { label: 'Statut : changer de section (réorientation)', cache: !statutOk, onClick: () => reorienterSelection() },
+                { label: 'Statut : archiver', cache: !statutOk, onClick: () => statuerSelection('archive') },
+                { label: 'Statut : réintégrer (en cours)', cache: !statutOk, onClick: () => statuerSelection(null) },
+                { label: 'Fusionner les deux fiches', cache: !(selEtudiants.size === 2 && ['admin', 'directeur', 'directeur_adjoint'].includes(getUser()?.role)),
+                  onClick: fusionnerSelection },
+                { label: 'Supprimer les étudiants cochés…', destructif: true,
+                  cache: !['admin', 'directeur', 'directeur_adjoint', 'secretariat'].includes(getUser()?.role), onClick: supprimerSelection },
+              ]} />;
+            })()}
           </div>
         </div>
       )}
@@ -4282,7 +4024,7 @@ export default function Etudiants() {
 
       {controles && (
         <OutilsAFaces icone={IconListSearch} titre="Contrôler les dossiers"
-          sous="Sections à poser, doublons, programmes sur deux sections, au-delà du bloc, prérequis du PAE, décisions sans inscription, nationalités"
+          /* 3.5.986 — Le sous-titre qui récitait les sept onglets est retiré : les onglets le disent (Charles, 4 décembre 2026). */
           faceInitiale={controles} onFermer={() => { setControles(null); charger(); }}
           faces={[
             { cle: 'sections', label: 'Sections à poser', rendu: <SectionsAPoser /> },
@@ -4371,16 +4113,7 @@ export default function Etudiants() {
       {echanges && (
         <CentreEchanges onClose={() => setEchanges(false)}
           sorties={[
-            { cle: 'export-section', titre: 'Export de la section',
-              quoi: 'Le tableau des étudiants et de leurs inscriptions, pour Excel.',
-              attend: null,
-              onClick: () => {
-                if (!section) {
-                  informer("Choisissez d'abord une section : l'export porte sur elle.");
-                  return;
-                }
-                exporterSection();
-              } },
+            /* 3.5.986 — « Export de la section » est passé dans Éditions (« De cet écran »). */
           ]}
           entrees={[
             /* EN TÊTE : c'est l'import d'une rentrée, et il n'avait pas de
@@ -4536,6 +4269,11 @@ export default function Etudiants() {
         nomFichier={rapport.nom} astuceImpression="Paysage A4 conseillé"
         onClose={() => setRapport(null)} />}
 
+      {editionsPAE && createPortal(
+        <CentreImpressionCentral ongletInitial="etudiants" onClose={() => setEditionsPAE(false)}
+          perimetre={{ annee, pieces: ['pae'], coches: [...selEtudiants],
+            sections: [...new Set(etudiants.filter(e => selEtudiants.has(e.id)).map(e => e.section_rattachement).filter(Boolean))] }} />,
+        document.body)}
       {coordonnees && <PreviewModal html={coordonnees.html} titre="Coordonnées des étudiants"
         nomFichier={coordonnees.nom} onClose={() => setCoordonnees(null)} />}
     </div>
@@ -4555,9 +4293,10 @@ function EffectifsCourts() {
   }, []);
   if (!e) return null;
   return (
-    <span className="ml-3 text-second font-normal text-slate-500" title="Mêmes chiffres que Gestion → Population">
-      en parcours {e.en_parcours} · au 15/10 {e.au_15_10.total}{e.au_15_10.fige ? '' : ' (indicatif)'} · inscrits {e.inscrits}{e.sortis ? `, dont ${e.sortis} sorti(s)` : ''}
-    </span>);
+    <BulleAide titre="Les effectifs de l’année">
+      Le nombre à côté du titre est celui de la liste affichée. Pour l’année (mêmes chiffres que Gestion → Population) :
+      en parcours {e.en_parcours} · au 15/10 {e.au_15_10.total}{e.au_15_10.fige ? '' : ' (indicatif)'} · inscrits {e.inscrits}{e.sortis ? `, dont ${e.sortis} sorti(s)` : ''}.
+    </BulleAide>);
 }
 
 /* LE CHOIX D'UNE UE D'UNE AUTRE SECTION (3.5.666, Charles : Rosephine DJEAGOU TEUKEN, TIM, admise à l'UE 67 de

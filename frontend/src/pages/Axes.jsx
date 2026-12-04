@@ -125,20 +125,8 @@ export function AxeEtudiants() {
         ['pae', 'valorisation', 'accompagner', 'g-frais', 'deliberation', 'procedures'],
         ['purge'],
       ]}
-      outilsPermanents={[
-        { key: 'nouvel-etudiant', label: 'Créer un étudiant', icone: IconUserPlus, hote: 'pae', peut: () => peutGeste('etudiants.creer') },
-        { key: 'controles-dossiers', label: 'Contrôler les dossiers', icone: IconListSearch, hote: 'pae' },
-        { key: 'extraits-bancaires', label: 'Frais — extraits de compte', icone: IconCash, hote: 'pae',
-          peut: () => passeRole(['admin', 'editeur']) },
-        { key: 'presence-qr', label: 'Suivi des présences', icone: IconQrcode, hote: 'pae',
-          peut: () => passeRole(['admin', 'editeur', 'coordination']) },
-        { key: 'messages-etudiants', label: 'Écrire aux étudiants', icone: IconMessages, hote: 'pae',
-          peut: () => passeRole(['admin', 'editeur', 'coordination']) },
-        { key: 'photos', label: 'Photos d’identité à valider', icone: IconCamera, hote: 'pae', peut: () => passeRole(['admin', 'editeur']) },
-        { key: 'demandes-pieces', label: 'Pièces demandées par les étudiants', icone: IconFileDescription, hote: 'pae', peut: () => passeRole(['admin', 'editeur']) },
-        { key: 'planning-cesi', label: 'Planning du CESI — visites médicales', icone: IconStethoscope, hote: 'pae', peut: () => passeRole(['admin', 'editeur']) },
-        { key: 'rappel-impayes', label: 'Rappel des impayés', icone: IconMailDollar, hote: 'pae', peut: () => passeRole(['admin', 'editeur']) },
-      ]}
+      /* 3.5.986 — Plus d'« outils permanents » : ils doublaient, entrée pour entrée, les tiroirs ci-dessous (Charles, 4 décembre
+         2026 : « une chose, une seule place »). Un outil absent de l'écran ouvert s'ouvre par son tiroir (`hote`, `lucie.outil`). */
       sousMenus={[
         { key: 'pae', label: 'Inscriptions & PAE', icone: IconClipboardList, hote: 'pae',
           enfants: [
@@ -209,8 +197,7 @@ export function AxeEtudiants() {
         { key: 'procedures', module: 'procedures', label: 'Procédures', icone: IconShieldExclamation,
           sansMarge: true, railPropre: true,
           rendu: <Suspense fallback={<Attente />}><Procedures /></Suspense> },
-        { key: 'presences', label: 'Présences', icone: IconUserCheck, futur: true,
-          description: 'Encodage, comptages réglementaires (1er/10e), justificatifs.' },
+        /* 3.5.986 — La rubrique « Présences » à venir est retirée : le suivi des présences vit dans Accompagner. */
       ]}
     />
   );
