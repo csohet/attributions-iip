@@ -530,12 +530,12 @@ function MatriceAcces({ users, sectionsDispo, profils, onModifie, onProfil, acti
     const { reduits, referent } = ecarts(u);
     return (
     <div className={`flex items-center gap-4 px-3 py-2.5 border-t border-slate-100 min-w-[720px] ${u.actif ? '' : 'opacity-55'}`}>
-      <div className="w-56 flex-none min-w-0">
+      <div className="w-48 flex-none min-w-0">
         <div className="truncate font-semibold" style={{ color: 'var(--c-texte)' }}>{nomDuCompte(u.nom_complet, u.email)}</div>
         <div className="text-mention text-slate-500 truncate" title={u.email}>{u.email}</div>
       </div>
-      <div className="w-40 flex-none truncate">{libelleRole(u.role)}</div>
-      <div className="w-44 flex-none relative">
+      <div className="w-32 flex-none truncate" title={libelleRole(u.role)}>{libelleRole(u.role)}</div>
+      <div className="w-36 flex-none relative">
         {/* CE QUI EST ÉCRIT LÀ DOIT ÊTRE VRAI. « toutes » s'affichait dès qu'il
             n'y avait aucune section — donc aussi pour qui n'a aucun accès, les
             deux états étant alors confondus. Un périmètre vide se dit
@@ -635,25 +635,25 @@ function MatriceAcces({ users, sectionsDispo, profils, onModifie, onProfil, acti
         )}
       </div>
 
-      <div className="flex-1 min-w-0 text-second">
+      <div className="flex-1 min-w-[11rem] text-second leading-snug">
         {reduits.length > 0 && (
-          <div className="truncate" style={{ color: 'var(--c-refuse)' }}
+          <div style={{ color: 'var(--c-refuse)' }}
             title={`Le rôle permet davantage ; la fiche réduit : ${reduits.join(', ')}`}>
             réduit : {reduits.join(', ')}
           </div>)}
         {referent && <div className="text-slate-600">+ référent·e des aménagements</div>}
-        {!reduits.length && !referent && <span className="text-slate-400">comme son rôle</span>}
+        {!reduits.length && !referent && <span className="text-slate-400 whitespace-nowrap">comme son rôle</span>}
         {!u.actif && <div className="text-slate-500">compte désactivé</div>}
       </div>
 
-      <div className="flex-none flex items-center gap-3 whitespace-nowrap text-second">
+      <div className="flex-none flex items-center gap-2.5 whitespace-nowrap text-second">
         <span className="text-slate-400" title={u.mfa_actif ? 'Vérification en deux temps active' : 'Mot de passe seul'}>
           {u.mfa_actif ? <IconShieldCheck size={15} style={{ color: 'var(--c-texte)' }} /> : <IconShieldOff size={15} />}
         </span>
         {!!u.mfa_actif && peutReinitMfa && u.id !== moiId && (
           <button onClick={() => onReinitMfa(u)} title="Réinitialiser — la personne en sera avisée par courriel"
             className="text-iip-blue hover:underline">débloquer</button>)}
-        <span className="text-slate-400 w-24 text-right" title="Dernière connexion">
+        <span className="text-slate-400 w-[6.5rem] text-right" title="Dernière connexion">
           {u.last_login_at ? u.last_login_at.slice(0, 10).split('-').reverse().join('/') : 'jamais connecté'}
         </span>
         <button onClick={() => onMotDePasse(u)} title="Envoyer à cette personne un lien pour choisir son mot de passe"
