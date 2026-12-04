@@ -43,6 +43,9 @@ export default function PreparerAnnee() {
   useEffect(() => { try { localStorage.setItem('lucie.preparer.etape', etape); } catch { /* rien */ } }, [etape]);
   const choixAnnees = [...new Set([...(annees.length ? [suivante(annees[0])] : []), ...annees])];
   const i = ETAPES.findIndex(e => e[0] === etape);
+  /* 3.5.1000 — UN SEUL « PLUS » (Charles : « deux boutons Plus ») : la mise en route rejoint le menu de la barre de la section. */
+  const plus = [{ label: section ? `Mise en route de la section ${section}` : 'Mise en route d’une section (choisissez-la d’abord)',
+    onClick: () => setMiseEnRoute(true), disabled: !section || !annees.includes(annee) }];
 
   return (
     <div className="space-y-4">
@@ -53,11 +56,6 @@ export default function PreparerAnnee() {
         </select>
         {/* 3.5.986 — l'explication de l'étape passe dans le « ? » (Charles, 4 décembre 2026) */}
         <BulleAide titre={ETAPES[i]?.[1] || 'Préparer l’année'}>{ETAPES[i]?.[2]}</BulleAide>
-        <span className="flex-1" />
-        <MenuPoints libelle="Plus" items={[
-          { label: section ? `Mise en route de la section ${section}` : 'Mise en route d’une section (choisissez-la d’abord)',
-            onClick: () => setMiseEnRoute(true), disabled: !section || !annees.includes(annee) },
-        ]} />
       </div>
       {miseEnRoute && section && annees.includes(annee) && (
         <Assistant cle="section" params={{ section, annee }} onFerme={() => setMiseEnRoute(false)} />)}
@@ -69,11 +67,11 @@ export default function PreparerAnnee() {
       {etape === 'annee' && <EtapeAnnee annee={annee} existe={annees.includes(annee)} onCree={() => appel('/api/annees').then(l => setAnnees(l.map(a => a.code)))}
         onSection={s => { setSection(s); setEtape('programme'); }} />}
       {etape === 'programme' && (annees.includes(annee)
-        ? <ConceptionSection integre annee={annee} section={section} onSection={setSection} />
+        ? <ConceptionSection integre annee={annee} section={section} onSection={setSection} plus={plus} />
         : <Encadre etat="surveiller">L’année {annee} n’existe pas encore : créez-la à l’étape 1.</Encadre>)}
       {etape === 'simulation' && <>
         {/* LES CHIFFRES SONT À L'ÉTAPE 3, ET SEULEMENT LÀ (3.5.824, projet D) : effectifs par bloc et par UE, estimations, groupes. */}
-        {annees.includes(annee) && <ConceptionSection integre partie="chiffres" annee={annee} section={section} onSection={setSection} />}
+        {annees.includes(annee) && <ConceptionSection integre partie="chiffres" annee={annee} section={section} onSection={setSection} plus={plus} />}
         <EtapeSimulation annee={annee} section={section} onSection={setSection} />
       </>}
 

@@ -48,7 +48,7 @@ function EnteteVertical({ titre, sous, compte }) {
   );
 }
 
-export default function ConceptionSection({ annee: anneeImposee, section: sectionImposee, onSection, integre = false, partie = 'programme' }) {
+export default function ConceptionSection({ annee: anneeImposee, section: sectionImposee, onSection, integre = false, partie = 'programme', plus = [] }) {
   const annee = anneeImposee || getAnnee();
   const [sections, setSections] = useState([]);
   const [sectionLocale, setSectionLocale] = useState(() => { try { return localStorage.getItem('lucie.simu.section') || ''; } catch { return ''; } });
@@ -284,7 +284,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
         <option value="">Tous les blocs</option>
         {blocs.map(b => <option key={b} value={b}>{b}</option>)}
       </select>
-      <span className="text-second text-slate-500 flex-none">{annee}</span>
+      {!integre && <span className="text-second text-slate-500 flex-none">{annee}</span>}
       {/* 3.5.986 — LES ATTRIBUTIONS ONT UNE SEULE PLACE (Charles, 4 décembre 2026 : « une chose, une seule place ») : « + Attributions »
           et « Reprendre les attributions » deviennent un lien vers Organisation → Attributions (créer les lignes depuis le découpage
           reste dans « Structure détaillée de l'année » → Plus ; relire les attributions dans le découpage, au laboratoire). */}
@@ -295,6 +295,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       <MenuPoints libelle="Plus" items={[
         { label: 'Relire', onClick: charger },
         { label: 'Reprendre les estimations', onClick: reprendreEstimations, disabled: !d, cache: partie !== 'chiffres' },
+        ...plus,
       ]} />
     </div>);
 
