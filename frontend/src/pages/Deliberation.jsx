@@ -279,7 +279,7 @@ export default function Deliberation() {
           ]} />
       )}
       <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
+        <div className="flex items-baseline gap-2">
           <h2 className="titre-ecran mb-0">Délibération</h2>
           <span className="text-sm text-slate-500">{annee}</span>
           {/* 3.5.986 — l'explication passe dans « ? » (Charles, 4 décembre 2026). */}

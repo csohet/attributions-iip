@@ -1826,6 +1826,11 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 /* (3.6.032) UN BOUTON EN PILULE DEVIENT RECTANGLE (Charles : « petit souci design ? ») : la règle des angles droits épargne
    .rounded-full pour garder ronds les points et les pastilles ; un bouton ou un filtre n'en est pas un. */
 :root[data-theme="campus"] body :is(button, a, label).rounded-full { border-radius: 0 !important; }
+/* (3.6.033) UNE LIGNE DE LISTE : LE CARRÉ (Charles : « on a dit que le marqueur était un carré ») — en Campus, le liseré d'état d'une
+   ligne (LigneEtat, piles) devient le petit carré de l'onglet ouvert, à la couleur de l'état, devant la ligne. */
+:root[data-theme="campus"] body .pile-etats .bloc-etat { position: relative; box-shadow: none !important; }
+:root[data-theme="campus"] body .pile-etats .bloc-etat:not([data-etat="neutre"]):not(:not([data-etat]))::before {
+  content: ""; position: absolute; left: .4rem; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; background: var(--e); pointer-events: none; }
 :root[data-theme="campus"] .segments { border-radius: 0 !important; }
 :root[data-theme="campus"] .segments > * { border-radius: 0 !important; }
 /* (3.6.017, revu 3.6.024) L'ONGLET ACTIF (Charles : « le soulignement et le design campus, cela reste spécial » ; maquette A) :
