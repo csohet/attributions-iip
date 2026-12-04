@@ -11,7 +11,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { IconSearch } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
-import { Encadre } from './ui.jsx';
+import { Encadre, BulleAide, MenuPoints } from './ui.jsx';
 import { demander, informer, saisir } from '../lib/dialogue.jsx';
 
 const API = '/api/presences-ue';
@@ -167,7 +167,8 @@ export default function PresencesUE({ ueInitiale = null }) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* 3.5.986 — UNE BARRE, UNE LIGNE (Charles, 4 décembre 2026) : « toutes les UE » passe dans « Plus », la légende dans « ? ». */}
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
         <select className="controle border border-slate-300 rounded-champ bg-white" value={section} aria-label="Section"
           onChange={e => { setSection(e.target.value); if (e.target.value && ue && !(ues || []).some(u => u.ue_num === ue && sectionsDe(u).includes(e.target.value))) setUe(null); }}>
           <option value="">Toutes les sections</option>
@@ -184,18 +185,26 @@ export default function PresencesUE({ ueInitiale = null }) {
               className="controle controle-icone border border-slate-300 rounded-champ bg-white w-56" />
           </div>)}
         <span className="inline-flex items-center gap-1.5">
-          <span className="text-second text-slate-600 whitespace-nowrap">Cases vides en « présent » jusqu’au</span>
+          <span className="text-second text-slate-600 whitespace-nowrap" title="Les cases vides des séances tenues jusqu’à cette date passent en « présent »">Présents jusqu’au</span>
           <input type="date" className="controle border border-slate-300 rounded-champ bg-white" value={jusquau} max={new Date().toISOString().slice(0, 10)}
             onChange={e => setJusquau(e.target.value)} />
           {d && d.seances.length > 0 && <button type="button" className="bouton" disabled={!!occupe} onClick={() => remplir({ jusquau }, `jusqu’au ${frl(jusquau)}`)}>Remplir l’UE</button>}
-          <button type="button" className="bouton whitespace-nowrap" disabled={!!occupe} onClick={remplirTout}
-            title="Toutes les UE de la section choisie (ou de toute l’école) : les cases vides des séances tenues jusqu’à la date, en « présent »">
-            {section ? `Toutes les UE ${section}` : 'Toutes les UE de l’école'}</button>
         </span>
+        {d && d.seances.length > 0 && (
+          <BulleAide titre="La légende des cases">
+            P présent · P* en retard · M à distance · A absent · CM certificat médical de l’étudiant · J autre absence justifiée · NC
+            non concerné · D dispense partielle · NE non encodé · case vide : séance d’avant l’inscription de l’étudiant (rien n’est
+            dû) · CH codiplômation (Orthoptie, TIM) : réputé assidu, prise de présences non obligatoire. Chaque changement s’écrit
+            au journal des présences, à votre nom.
+          </BulleAide>)}
+        <span className="ml-auto"><MenuPoints libelle="Plus" items={[
+          { label: `${section ? `Toutes les UE ${section}` : 'Toutes les UE de l’école'} : présents jusqu’au ${frl(jusquau)}`,
+            onClick: remplirTout, disabled: !!occupe },
+        ]} /></span>
       </div>
       {occupe && <Encadre etat="neutre">{occupe}</Encadre>}
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
-      {!ue && <p className="text-sm text-slate-500">Choisissez une unité : ses inscrits, toutes ses séances, et la régularité au 1er et au 5e dixième.</p>}
+      {!ue && <p className="text-sm text-slate-500">Choisissez une unité.</p>}
       {ue && !d && !erreur && <p className="text-sm text-slate-400">Chargement…</p>}
       {d && !d.seances.length && <Encadre etat="neutre">Cette unité n’a pas de séance à l’horaire.</Encadre>}
       {/* LES DATES DE L'UE SUIVENT L'HORAIRE PUBLIÉ (3.5.315, Charles : « proposer de changer la date du DOCA si l'horaire finalement
@@ -291,11 +300,7 @@ export default function PresencesUE({ ueInitiale = null }) {
           </table>
         </div>
       )}
-      {d && d.seances.length > 0 && (
-        <p className="text-second text-slate-500 m-0">
-          P présent · P* en retard · M à distance · A absent · CM certificat médical de l’étudiant · J autre absence justifiée · NC non concerné · D dispense partielle · NE non encodé · case vide : séance d’avant l’inscription de l’étudiant (rien n’est dû) · CH codiplômation (Orthoptie, TIM) : réputé assidu, prise de présences non obligatoire.
-          Chaque changement s’écrit au journal des présences, à votre nom.
-        </p>)}
+
 
       {menu && (
         <>

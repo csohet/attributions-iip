@@ -14,7 +14,7 @@ import { peutAmenager } from '../lib/droits.js';
 import { useEffect, useMemo, useState } from 'react';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
 import { IconTrash } from '@tabler/icons-react';
-import { TuileEtat, Fenetre } from '../components/ui.jsx';
+import { TuileEtat, Fenetre, BulleAide } from '../components/ui.jsx';
 import { FicheEtudiant } from './Etudiants.jsx';
 
 const STATUTS = {
@@ -71,7 +71,8 @@ export default function RegistreAmenagements() {
         </div>
       )}
 
-      <div className="flex items-center gap-2 flex-wrap">
+      {/* 3.5.986 — une barre, une ligne ; le secret professionnel passe dans « ? » (Charles, 4 décembre 2026). */}
+      <div className="flex items-center gap-2 flex-nowrap">
         <input className="controle w-64" placeholder="Nom, prénom ou matricule" value={q} onChange={e => setQ(e.target.value)} />
         <select className="controle" value={section} onChange={e => setSection(e.target.value)}>
           <option value="">Toutes les sections</option>
@@ -82,7 +83,9 @@ export default function RegistreAmenagements() {
           <option value="a_faire">Quelque chose reste à faire</option>
           {Object.entries(STATUTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <span className="text-second text-slate-500">{visibles.length} dossier(s) affiché(s) sur {lignes.length}</span>
+        <span className="text-second text-slate-500 whitespace-nowrap">{visibles.length} / {lignes.length}</span>
+        <BulleAide titre="Le secret professionnel">Seules les mesures retenues figurent ici : la nature de la situation et les
+          pièces restent au dossier de l'étudiant (secret professionnel, décret du 30 juin 2016, art. 5).</BulleAide>
         {peutAmenager() && <button type="button" className="bouton bouton-fort controle ml-auto" onClick={() => setCreation(true)}>
           Créer un aménagement
         </button>}
@@ -143,10 +146,6 @@ export default function RegistreAmenagements() {
           </table>
         </div>
       )}
-      <p className="text-xs text-slate-400">
-        Seules les mesures retenues figurent ici : la nature de la situation et les pièces restent au dossier de
-        l'étudiant (secret professionnel, décret du 30 juin 2016, art. 5).
-      </p>
 
       {creation && (
         <CreerAmenagement annee={annee} existants={lignes} onFermer={() => setCreation(false)}

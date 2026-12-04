@@ -15,12 +15,12 @@
 // (pages/ProceduresAnciennes.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
 import { useContexteReponses } from '../lib/reponsesTypes.jsx';
-import { PastilleEtape, LienEtape } from '../components/graphiques.jsx';
+import { PastilleEtape, LienEtape, FriseEtapes } from '../components/graphiques.jsx';
 import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 import {
   IconListDetails, IconArchive, IconPlus, IconArrowLeft, IconCheck, IconSearch,
   IconUpload, IconDownload, IconFileText, IconTrash, IconScale, IconShieldExclamation,
-  IconAlertTriangle, IconCircleCheck,
+  IconAlertTriangle, IconCircleCheck, IconChevronRight,
 } from '@tabler/icons-react';
 import { authHeaders, getAnnee, telechargerFichier } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
@@ -28,8 +28,8 @@ import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { nomPropre } from '../lib/nom.js';
 import { informer, saisir, demander } from '../lib/dialogue.jsx';
 import {
-  RailLateral, PageHeader, Fenetre, Encadre, PastilleEtat,
-  Tableau, TableauEntete, Th, Td, Tr, TableauVide, EnteteCarte,
+  RailLateral, PageHeader, Fenetre, Encadre, PastilleEtat, useEditionsEcran,
+  Tableau, TableauEntete, Th, Td, Tr, TableauVide, EnteteCarte, Chevron,
 } from '../components/ui.jsx';
 // Les anciens dossiers ne se chargent que si on les ouvre : l'ancien écran est lourd.
 const ArchivesProcedures = lazy(() => import('./ProceduresAnciennes.jsx').then(m => ({ default: m.ArchivesProcedures })));
@@ -90,8 +90,10 @@ const GENRES = {
 function PastilleType({ dossier }) {
   const g = GENRES[genre(dossier)];
   return (
+    /* 3.5.986 — LE TYPE S'ÉCRIT, IL NE SE COLORE PAS (Charles, 4 décembre 2026 : recours / disciplinaire est une
+       appartenance, pas un état). */
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <PastilleEtat etat={g.etat}>{g.label}</PastilleEtat>
+      <span className="text-second font-semibold text-slate-700">{g.label}</span>
       {dossier.type === 'disciplinaire' && (
         <span className="text-xs text-slate-500">{dossier.nature === 'fraude' ? 'fraude' : 'comportement'}</span>
       )}
@@ -195,11 +197,20 @@ function OuiNon({ valeur, onChange, oui = 'Oui', non = 'Non', desactive }) {
     valeur={valeur === true ? 'oui' : valeur === false ? 'non' : null}
     onChange={v => onChange(v === 'oui')} />;
 }
-function Bloc({ titre, children, actions }) {
+/* 3.5.986 — LES BLOCS DU DOSSIER, REPLIABLES ET SANS CADRE (Charles, 4 décembre 2026 : « six blocs latéraux encadrés »).
+   Un intertitre qui se replie, un filet dessous ; plus de carte dans la colonne. */
+function Bloc({ titre, children, actions, ouvert: ouvertDepart = true }) {
+  const [ouvert, setOuvert] = useState(ouvertDepart);
   return (
-    <section className="carte overflow-hidden">
-      <EnteteCarte titre={titre}>{actions || null}</EnteteCarte>
-      <div className="p-3">{children}</div>
+    <section className="border-b border-slate-200 pb-2">
+      <div className="flex items-center gap-2 py-1.5">
+        <button type="button" onClick={() => setOuvert(o => !o)} aria-expanded={ouvert}
+          className="flex-1 min-w-0 flex items-center gap-1.5 text-left intertitre mb-0">
+          <Chevron ouvert={ouvert} />{titre}
+        </button>
+        {ouvert && actions ? <span className="flex-none">{actions}</span> : null}
+      </div>
+      {ouvert && <div className="pb-1">{children}</div>}
     </section>
   );
 }
@@ -226,6 +237,7 @@ export default function Procedures() {
 
   return (
     <div className="relative">
+      {/* 3.5.986 : ce rail ne se dessine pas dans l'axe — il donne au tiroir « Procédures » le geste de ses deux entrées. */}
       <RailLateral
         icon={IconScale}
         titre="Procédures"
@@ -768,8 +780,16 @@ function Dossier({ id, ref_, onRetour }) {
               ref_={ref_} ue={ue} peutInstruire={peutInstruire} peutDecider={peutDecider} onPose={apresEtape}
               personnel={personnel} onMaj={setD} />
           )}
+          {/* 3.5.986 : un seul « Étape suivante », en bas. */}
+          {(() => { const k = etapes.findIndex(e => e.cle === etapeSel);
+            return k >= 0 && k < etapes.length - 1 ? (
+              <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+                <button type="button" className="bouton" onClick={() => setEtapeSel(etapes[k + 1].cle)}>
+                  Étape suivante : {etapes[k + 1].label} <IconChevronRight size={14} className="inline -mt-0.5" />
+                </button>
+              </div>) : null; })()}
         </div>
-        <div className="space-y-3">
+        <div className="space-y-1">
           <Echeances dossier={d} />
           <Personnes dossier={d} ue={ue} personnel={personnel} peut={peutInstruire} onMaj={setD} />
           {d.type === 'disciplinaire' && d.nature === 'fraude' && (
@@ -786,33 +806,13 @@ function Dossier({ id, ref_, onRetour }) {
 
 // ── La frise numérotée ───────────────────────────────────────────────────────
 function Frise({ etapes, courante, selection, onChoisir }) {
+  /* 3.5.986 — LE PETIT TRAIN DE LA MAISON (Charles, 4 décembre 2026 : « la frise du dossier est le train »). */
   return (
-    <ol className="flex items-start">
-      {etapes.map((e, i) => {
-        const faite = e.faite;
-        const estCourante = e.cle === courante;
-        const choisie = e.cle === selection;
-        const plein = faite || estCourante;
-        return (
-          <li key={e.cle} className="flex-1 min-w-0 relative">
-            {i > 0 && (
-              <LienEtape fait={etapes[i - 1].faite} className="absolute top-[13px] right-1/2 w-full" />
-            )}
-            <button type="button" onClick={() => onChoisir(e.cle)}
-              className="relative z-10 w-full flex flex-col items-center text-center px-1 group">
-              <PastilleEtape n={i + 1} etat={faite ? 'fait' : estCourante ? 'courant' : 'avenir'} choisie={choisie} />
-              <span className={`mt-1.5 text-second leading-tight ${choisie || estCourante ? 'font-semibold text-slate-800' : 'text-slate-500'} group-hover:underline`}>
-                {e.label}
-              </span>
-              <span className="text-mention text-slate-400 leading-tight">
-                {faite && e.trace ? `${fmt(e.trace.le)}${e.trace.par ? ` · ${e.trace.par}` : ''}`
-                  : `art. ${e.art}${e.facultatif ? ' · facultatif' : ''}${e.decision ? ' · direction' : ''}`}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ol>
+    <FriseEtapes choisie={selection} onChoisir={onChoisir}
+      etapes={etapes.map(e => ({ cle: e.cle, libelle: e.label,
+        etat: e.faite ? 'fait' : e.cle === courante ? 'courant' : 'avenir',
+        detail: e.faite && e.trace ? `${fmt(e.trace.le)}${e.trace.par ? ` · ${e.trace.par}` : ''}`
+          : `art. ${e.art}${e.facultatif ? ' · facultatif' : ''}${e.decision ? ' · direction' : ''}` }))} />
   );
 }
 
@@ -1386,6 +1386,10 @@ function Pieces({ dossier: d, peut, onMaj }) {
     });
   }
   const libCat = c => CATEGORIES_PIECE.find(x => x[0] === c)?.[1] || c;
+  /* 3.5.986 — SORTIR → ÉDITIONS (Charles, 4 décembre 2026 : « Produire ×n »). Les pièces prêtes du dossier se déclarent à
+     Éditions ; ici, la ligne dit seulement qu'elle est prête. Hors axe, le bouton reste. */
+  const editionsAuRail = useEditionsEcran(officielles.filter(o => o.pret(d)).map(o => ({ cle: `proc-${d.id}-${o.piece}`,
+    label: o.label, description: `${nomPropre(d.etudiant?.nom, d.etudiant?.prenom)} · dossier n° ${d.id}`, onClick: () => produire(o) })));
 
   return (
     <Bloc titre="Pièces">
@@ -1397,8 +1401,9 @@ function Pieces({ dossier: d, peut, onMaj }) {
               <div key={o.piece} className="flex items-center gap-2 py-1">
                 <IconFileText size={15} className="text-slate-400 flex-none" />
                 <span className="flex-1 min-w-0 text-sm text-slate-700 truncate">{o.label}</span>
-                {pret ? (
-                  <button type="button" className="bouton bouton-compact bouton-sortir" onClick={() => produire(o)}>Produire</button>
+                {pret ? (editionsAuRail
+                  ? <span className="text-xs text-slate-500 whitespace-nowrap">prête — dans Éditions</span>
+                  : <button type="button" className="bouton bouton-compact bouton-sortir" onClick={() => produire(o)}>Produire</button>
                 ) : (
                   <span className="text-xs text-slate-400 whitespace-nowrap">
                     après « {(d.circuit?.etapes || []).find(e => e.cle === o.etape)?.label || o.etape} »

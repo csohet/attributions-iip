@@ -204,8 +204,9 @@ export function AxeEtudiants() {
            du travail, on y va quand quelque chose a dérapé. L'ocre le dit —
            c'est la seule rubrique de l'axe qui porte une couleur, et c'est
            pour cela qu'elle la porte. */
+        /* 3.5.986 — PLUS DE COULEUR D'APPARTENANCE (Charles, 4 décembre 2026 : « la couleur dit un état, jamais une
+           appartenance ») : l'ocre de la rubrique est retiré. */
         { key: 'procedures', module: 'procedures', label: 'Procédures', icone: IconShieldExclamation,
-          couleur: 'var(--c-attente)',
           sansMarge: true, railPropre: true,
           rendu: <Suspense fallback={<Attente />}><Procedures /></Suspense> },
         { key: 'presences', label: 'Présences', icone: IconUserCheck, futur: true,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { IconAlertTriangle, IconArrowRight } from '@tabler/icons-react';
-import { Fenetre } from './ui.jsx';
+import { Fenetre, BulleAide } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 
 /**
@@ -65,9 +65,11 @@ export default function DiagnosticAnnees({ annee, ueNum = null, onClose, onFini 
         </button>
       </> : null}>
         <div className="space-y-3">
+          {/* 3.5.986 — l'explication passe dans « ? » (Charles, 4 décembre 2026). */}
           <p className="text-second text-slate-500">
-            Ce que chaque année contient. L'année de travail est <b>{annee}</b> — c'est
-            elle que voient les écrans de délibération.
+            Année de travail : <b>{annee}</b>{' '}
+            <BulleAide titre="Où sont les notes ?">Ce que chaque année contient. L'année de travail est celle que voient
+              les écrans de délibération.</BulleAide>
           </p>
           {erreur && (
             <div className="bloc-etat etat-corriger px-3 py-2 text-sm text-red-800">
