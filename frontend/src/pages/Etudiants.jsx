@@ -1797,19 +1797,19 @@ function Valorisations({ etudId, annee }) {
     await charger();
   }
 
+  const noeudOutilsVA = useContext(OutilsFiche);
   if (!valos) return <div className="py-6 text-sm text-slate-400">Chargement…</div>;
 
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-3">
+  /* 3.6.005 — PAS DE LIGNE EN PLUS (Charles : « trop de lignes ») : l'aide et les boutons rejoignent la barre de la fiche. */
+  const outilsVA = (
+    <div className="flex items-center gap-2 flex-nowrap">
         {/* 3.5.986 — La référence réglementaire passe dans « ? » (Charles, 4 décembre 2026). */}
         <BulleAide titre="La valorisation des acquis">AGCF du 13 décembre 2024 · les décisions sont celles du Conseil des études.</BulleAide>
-        <span className="ml-auto" />
-        {(valos || []).some(v => v.valide_le && v.annee_scolaire === annee) && passeRole(['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat']) && (
-          <span className="mr-2"><NotificationVA etudId={etudId} annee={annee} onFait={charger} /></span>)}
+                {(valos || []).some(v => v.valide_le && v.annee_scolaire === annee) && passeRole(['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat']) && (
+          <span><NotificationVA etudId={etudId} annee={annee} onFait={charger} /></span>)}
         {peutInstruireVA && <>
         <button onClick={() => setSeance(true)}
-          className="bouton bouton-fort mr-2 inline-flex items-center gap-1.5"
+          className="bouton bouton-fort bouton-compact inline-flex items-center gap-1.5 whitespace-nowrap"
           title="Recevabilité, avis, décision et validation de toutes les UE de cet étudiant — la fenêtre « Instruire et décider par étudiant » de l'écran Valorisation">
           <IconCertificate size={14} /> Instruire et décider
         </button>
@@ -1817,11 +1817,14 @@ function Valorisations({ etudId, annee }) {
             introduit une demande, et il ouvre la séance. L'ancien formulaire
             écrivait une décision à côté du circuit. */}
         <button onClick={() => { setDemande({ ue_num: '', porte: 'va' }); setDemandeErr(null); }}
-          className="bouton inline-flex items-center gap-1.5">
+          className="bouton bouton-compact inline-flex items-center gap-1.5 whitespace-nowrap">
           <IconPlus size={14} /> Introduire une demande
         </button>
         </>}
-      </div>
+    </div>);
+  return (
+    <div>
+      {noeudOutilsVA ? createPortal(outilsVA, noeudOutilsVA) : <div className="mb-3 flex justify-end">{outilsVA}</div>}
 
       {demande && (
         <div className="carte p-3 mb-3 flex flex-wrap items-center gap-2 text-sm">
