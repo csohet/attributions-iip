@@ -147,54 +147,33 @@ export const COULEURS_SOMBRE = { principal: '#5B9BD5', accent: '#3FC1E8', texte:
                graphique_vide: '#3A4048', graphique_grille: '#33383F', graphique_piste: '#2E333A' };
 
 /* LE FOND DE LA PAGE A TOUJOURS LA COULEUR DU RAIL ET DE LA BARRE DU HAUT (3.5.046, Charles : « j'insiste ») : dans chaque
- * thème, fond_menus = fond_page. Métal : les gris d'Apple (« dans les tons de gris, genre Apple » ; « il n'y a pas de bordure, les teintes de gris sont plus
- * proches » — apple.com, deux captures) : page et menus #F5F5F7 (la règle : le fond a la couleur du rail), cartes et tuiles BLANCHES sans bordure, une ombre douce
- * qui naît au survol (index.css, `[data-theme="metal"]`), texte
- * #1D1D1F, le bleu d'Apple (#0071E3) pour l'action, l'orange (#BF4800) pour ce qui est à surveiller.
- * MÉTAL ET PASTEL (3.5.037, Charles : « j'aimerais aussi un métal et un pastel »). Comme le Sombre : des couleurs
- * seulement, qu'on pose pour soi (bouton palette de la barre du haut) ou que l'école adopte (Thèmes et couleurs). Les
- * états gardent leur sens (Pastel : fond BLANC — Charles, 1er novembre 2026 : « le fond est moche, il faut garder un fond blanc ») — vert réussi, ocre à surveiller, brique à corriger, violet faveur — dans la nuance du thème. */
-export const COULEURS_METAL = { principal: '#1D1D1F', accent: '#0071E3', texte: '#1D1D1F', donnees: '#6E6E73', menu_sombre: '#1D1D1F',
-               iip: '#1D1D1F', helb: '#B5577F', ct: '#6E6E73', pp: '#4E7A5E',
-               reussi: '#248A3D', faveur: '#8944AB', disponible: '#0071E3', attente: '#BF4800', refuse: '#D70015',
-               ba1: '#C9A227', ba2: '#5FA8C2', ba3: '#1D1D1F', epreuve: '#B8973A',
-               fond_page: '#F5F5F7', fond_indispo: '#EDEDF0', fond_menus: '#F5F5F7', fond_carte: '#FFFFFF', fond_entete: '#FAFAFC',
-               fond_ligne: '#FFFFFF', fond_tuile: '#FFFFFF', fond_champ: '#FFFFFF', filet: '#F0F0F2', fond_survol: '#F7F7F9',
-               fenetre_bandeau: '#1D1D1F', bouton_fort: '#0071E3', segment_actif: '#1D1D1F',
-               titre: '#1D1D1F', intertitre: '#6E6E73' };
-/* LE NOUVEAU STYLE, À L'ESSAI (3.5.103, Charles : « basé sur apple.com, en gardant le bleu, pas de noir » ; « fond blanc uni
-   partout ; le rail devient une parenthèse » ; prototype validé, à essayer dans la vraie Lucie). Fond blanc partout, texte marine,
-   bleu du logo pour les actions, filets très pâles. */
-export const COULEURS_NOUVEAU = { principal: '#16406A', accent: '#1F78BE', texte: '#16406A', donnees: '#1F78BE', menu_sombre: '#16406A',
-               fond_page: '#FFFFFF', fond_indispo: '#F6F8FB', fond_menus: '#FFFFFF', fond_carte: '#FFFFFF', fond_entete: '#FFFFFF',
-               fond_regroupement: '#FFFFFF', fond_ligne: '#FFFFFF', fond_tuile: '#FFFFFF', fond_champ: '#FFFFFF', filet: '#EDEEF2', fond_survol: '#F6F8FB',
-               fenetre_bandeau: '#16406A', bouton_fort: '#1F78BE', segment_actif: '#1F78BE', titre: '#16406A', intertitre: '#8A9BB2' };
-export const COULEURS_PASTEL = { principal: '#5A6FA8', accent: '#5FAFC2', texte: '#3A4466', donnees: '#7FA7D9', menu_sombre: '#4A5A8A',
-               iip: '#5A6FA8', helb: '#D97FA8', ct: '#7FA7D9', pp: '#6DB896',
-               reussi: '#5BAA7A', faveur: '#9D7FD0', disponible: '#6F9AD6', attente: '#E39A50', refuse: '#DB7070',
-               ba1: '#F3C95C', ba2: '#86CDE3', ba3: '#8C9ED6', epreuve: '#D4B062',
-               fond_page: '#FFFFFF', fond_indispo: '#F3F2F8', fond_menus: '#FFFFFF', fond_carte: '#FFFFFF', fond_entete: '#EEF0FA',
-               fond_tuile: '#FFFFFF', fond_champ: '#FFFFFF', filet: '#E2DDEB', fenetre_bandeau: '#6F82BC',
-               titre: '#4A5788', intertitre: '#878DA8' };
+ * thème, fond_menus = fond_page. (Métal, Pastel et Nouveau style ont été retirés en 3.6.026.) */
 /* LE STYLE CAMPUS (3 décembre 2026) : la palette des salles du campus — marine, orange des logos —, angles droits (index.css). */
 export const COULEURS_CAMPUS = { principal: '#23406B', accent: '#EEA83B', texte: '#1E2A3B', donnees: '#3C93CE', menu_sombre: '#23406B',
                iip: '#23406B', helb: '#3C93CE', reussi: '#6AA843', faveur: '#8E3A8F', disponible: '#3C93CE', attente: '#EEA83B', refuse: '#D2334A',
                fond_page: '#F2F5F9', fond_menus: '#F2F5F9', fond_carte: '#FFFFFF', fond_entete: '#FFFFFF', fond_regroupement: '#FFFFFF',
                fond_ligne: '#FFFFFF', fond_tuile: '#FFFFFF', fond_champ: '#FFFFFF', filet: '#DDE3EC', fond_survol: '#F2F5F9',
                fenetre_bandeau: '#23406B', bouton_fort: '#23406B', segment_actif: '#23406B', titre: '#23406B', intertitre: '#667385' };
-/** Le thème de chacun : ses couleurs et son jeu de gris. « ecole » : rien par-dessus les couleurs de l'école. */
+/* CAMPUS SOMBRE (3.6.026, Charles : « une version sombre de Campus ») : le dessin de Campus (angles droits, Nunito, l'angle orange)
+ * sur les gris foncés du Classic sombre, légèrement bleutés ; l'orange des logos reste l'accent, le marine éclairci pour rester lisible. */
+export const COULEURS_CAMPUS_SOMBRE = { principal: '#7FA8D8', accent: '#EEA83B', texte: '#E4E8EE', donnees: '#5AA8E0', menu_sombre: '#141A23',
+               iip: '#7FA8D8', helb: '#5AA8E0', ct: '#6FA0DD', pp: '#7BBE55',
+               reussi: '#7BBE55', faveur: '#B06AB1', disponible: '#5AA8E0', attente: '#EEA83B', refuse: '#E5566A',
+               ba1: '#F9B619', ba2: '#05B7E6', ba3: '#7FB3E6', epreuve: '#D4AF37',
+               fond_page: '#141A23', fond_indispo: '#232C39', fond_menus: '#141A23', fond_carte: '#1A2230', fond_entete: '#1F2836',
+               fond_regroupement: '#1A2230', fond_ligne: '#1A2230', fond_survol: '#24303F', fond_tuile: '#1F2836', fond_champ: '#222C3A',
+               filet: '#2F3B4C', sous_menu: '#7FA8D8', fenetre_bandeau: '#23406B', fenetre_titre: '#F2F4F7', fenetre_corps: '#1A2230',
+               bouton_fort: '#3C6FAF', segment_actif: '#3C6FAF', titre: '#E9EDF2', intertitre: '#9AA6B6', tableau_total: '#24303F', fond_volet: '#1F2836',
+               serie_1: '#7FA8D8', serie_2: '#EEA83B', serie_3: '#5AA8E0', serie_4: '#B06AB1', serie_5: '#7BBE55', serie_6: '#E5566A',
+               graphique_vide: '#36424F', graphique_grille: '#2C3744', graphique_piste: '#28323F' };
+/** Le thème de chacun : ses couleurs et son jeu de gris. « ecole » : rien par-dessus les couleurs de l'école (3.6.026 : quatre thèmes). */
 export const THEMES_PERSONNELS = {
-  ecole:  { nom: 'Maison IIP', texte: "Les couleurs de l'école", couleurs: null, gris: null },
-  sombre: { nom: 'Sombre', texte: 'Gris foncés, texte clair', couleurs: COULEURS_SOMBRE, gris: 'sombre' },
-  metal:  { nom: 'Métal', texte: 'Blanc et gris d’Apple, sans bordure', couleurs: COULEURS_METAL, gris: 'apple' },
-  pastel: { nom: 'Pastel', texte: 'Tons doux sur fond blanc', couleurs: COULEURS_PASTEL, gris: 'neutre' },
+  ecole:  { nom: 'Classic', texte: "Les couleurs de l'école", couleurs: null, gris: null },
+  sombre: { nom: 'Classic sombre', texte: 'Gris foncés, texte clair', couleurs: COULEURS_SOMBRE, gris: 'sombre' },
   campus: { nom: 'Campus', texte: 'Angles droits, l’orange et le marine des logos', couleurs: COULEURS_CAMPUS, gris: null },
-  /* LUCIE V4 (3.5.620, Charles : « un style Lucie V4 que je peux appliquer comme Maison IIP, pour tester en prod ») : les couleurs de
-     l'école, le dessin des documents (bord gauche coloré, arc, filets alignés sur la première lettre, piles et bandes). */
-  v4: { nom: 'Lucie V4', texte: 'À l’essai : le dessin des documents', couleurs: null, gris: null },
-  nouveau: { nom: 'Nouveau style', texte: 'À l’essai : fond blanc, rail en parenthèse', couleurs: COULEURS_NOUVEAU, gris: 'neutre' },
+  campus_sombre: { nom: 'Campus sombre', texte: 'Le dessin de Campus sur fond foncé', couleurs: COULEURS_CAMPUS_SOMBRE, gris: 'sombre' },
 };
-const CLES_PERSO = [...new Set([COULEURS_SOMBRE, COULEURS_METAL, COULEURS_PASTEL, COULEURS_NOUVEAU, COULEURS_CAMPUS].flatMap(Object.keys))];
+const CLES_PERSO = [...new Set([COULEURS_SOMBRE, COULEURS_CAMPUS, COULEURS_CAMPUS_SOMBRE].flatMap(Object.keys))];
 function poserThemePerso() {
   const t = THEMES_PERSONNELS[themeActuel()];
   if (t?.couleurs) { poser(t.couleurs); poserGris(t.gris); }

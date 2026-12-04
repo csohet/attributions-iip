@@ -567,14 +567,14 @@ export const ajouts = {
   ],
   moi: [
     {
-      titre: "Mon thème : Maison IIP, Sombre, Métal ou Pastel",
+      titre: "Mon thème : Classic, Classic sombre, Campus ou Campus sombre",
       ou: "Barre du haut → la palette.",
-      texte: "Chacun choisit l'aspect de Lucie pour lui-même : Maison IIP (les couleurs de l'école), Sombre (gris foncés, texte clair), Métal (blanc et gris d'Apple, sans bordure) ou Pastel (tons doux sur fond blanc). Le choix vaut pour vous seul, sur cet appareil ; il ne change rien pour les autres, ni aux pièces imprimées, qui gardent la charte de l'Institut.",
+      texte: "Chacun choisit l'aspect de Lucie pour lui-même : Classic (les couleurs de l'école), Classic sombre (gris foncés, texte clair), Campus (angles droits, police ronde, l'orange et le marine des logos) ou Campus sombre (le même dessin sur fond foncé). Le choix vaut pour vous seul, sur cet appareil ; il ne change rien pour les autres.",
       images: [{ src: "/guide/moi-theme.png", etroite: true, legende: "La palette de la barre du haut : quatre thèmes, le vôtre coché." }],
       savoir: [
         "Les états gardent leur sens dans tous les thèmes : vert réussi, ocre à surveiller, brique à corriger, violet faveur.",
         "Sur iPad et téléphone, les quatre thèmes sont dans le menu déroulant de la barre.",
-        "La direction règle les couleurs de l'école dans Configuration → Thèmes et couleurs ; Métal et Pastel peuvent aussi y être adoptés pour tout le monde.",
+        "La direction règle les couleurs de l'école dans Configuration → Thèmes et couleurs (modèles Classic et Classic sombre).",
       ],
     },
   ],

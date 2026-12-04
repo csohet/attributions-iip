@@ -1726,7 +1726,7 @@ export const RUBRIQUES = [
       {
         titre: "Thèmes et couleurs",
         ou: "Configuration → Système → Thèmes et couleurs.",
-        texte: "Toutes les couleurs de Lucie se règlent ici : écran, états, repères, fonds. Le thème « Maison IIP » (couleurs du logo) est le défaut ; « Lucie d'origine », les gris clairs, « Gris Apple » (gris système d'Apple, bleu Apple), « Sombre », « Métal » et « Pastel » restent disponibles pour toute l'école — chacun peut aussi choisir, pour lui seul, Maison IIP, Sombre, Métal ou Pastel (palette de la barre du haut). Le jeu de gris de l'interface se choisit à part : Ardoise, Neutre ou Apple.",
+        texte: "Toutes les couleurs de Lucie se règlent ici : écran, états, repères, fonds. Deux modèles pour toute l'école : « Classic » (couleurs du logo, le défaut) et « Classic sombre ». Chacun peut aussi choisir, pour lui seul, Classic, Classic sombre, Campus ou Campus sombre (palette de la barre du haut). Le jeu de gris de l'interface se choisit à part : Ardoise, Neutre ou Apple.",
         savoir: [
           "Les pièces imprimées gardent la charte de l'Institut, quel que soit le thème.",
         ],

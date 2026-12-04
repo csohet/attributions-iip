@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, getAnnee, setAnnee as setAnneeActive, getUser } from '../lib/api.js';
 import { BoutonAnnulerReglage, useRelireReglages } from '../lib/annulerReglage.jsx';
-import { ORIGINE, COULEURS_SOMBRE, COULEURS_METAL, COULEURS_PASTEL, chargerCouleurs, echelleGris, poser as poserCouleurs, poserGris, variables as variablesCouleurs } from '../lib/couleurs.js';
+import { COULEURS_SOMBRE, chargerCouleurs, echelleGris, poser as poserCouleurs, poserGris, variables as variablesCouleurs } from '../lib/couleurs.js';
 import Audit from './Audit.jsx';
 import { IconAdjustments, IconAward, IconBooks, IconBuilding, IconCalendar, IconCalendarEvent, IconChartBar, IconCheck, IconChevronRight, IconDownload, IconFileText, IconHistory, IconLink, IconScale, IconSettings, IconSparkles, IconUserShield, IconUsers, IconX, IconGavel, IconPlus, IconTrash, IconGripVertical, IconEdit, IconMail, IconPalette, IconArchive, IconAlertTriangle, IconShieldLock, IconDatabase, IconHierarchy, IconArrowsSplit, IconTool, IconSchool, IconStairsUp, IconCalculator, IconLinkOff, IconSend, IconMessageDots, IconId, IconFileDescription, IconKey, IconMailForward, IconUserSearch, IconCoin, IconShape, IconComponents, IconArrowsExchange, IconPower } from '@tabler/icons-react';
 import CatalogueVisuels from '../components/CatalogueVisuels.jsx';
@@ -2111,6 +2111,8 @@ function ConfigRecrutement() {
  * Le SENS des couleurs ne se règle pas — vert dit réussi, partout : on en
  * choisit la nuance, pas la signification.
  */
+/* (3.6.026) DEUX MODÈLES POUR L'ÉCOLE : Classic et Classic sombre. Campus se choisit pour soi (palette de la barre du haut) :
+   il change aussi les formes, qu'un modèle de couleurs ne porte pas. */
 const THEMES = [
   /* LA MAISON IIP (Charles, 29 septembre 2026). Le MARINE ET LE BLANC restent
      (« je veux le bleu marine, comme avant, et le blanc ») ; les repères
@@ -2118,41 +2120,20 @@ const THEMES = [
      marine —, l'épreuve intégrée un OR franc, et les états s'avivent dans les
      tons de l'EPFC. UN THÈME NE PORTE QUE DES COULEURS : jamais une variable,
      il est enregistré tel quel. */
-  { cle: 'maison', nom: 'Maison IIP', texte: 'Marine et blanc, repères du logo, états vifs.', gris: 'ardoise',
+  { cle: 'maison', nom: 'Classic', texte: 'Marine et blanc, repères du logo, états vifs.', gris: 'ardoise',
     // Le marine du logo, un cran plus sombre (#16406A, choix B de Charles).
     valeurs: { principal: '#16406A', accent: '#0A8FBF', texte: '#16406A', donnees: '#0A8FBF', menu_sombre: '#0F2A47',
                iip: '#16406A', helb: '#D14F8A', ct: '#2F6FB0', pp: '#2E8F6E',
                reussi: '#4FA64A', faveur: '#8E4F9A', disponible: '#3F7FD0', attente: '#F0922E', refuse: '#E0564F',
                ba1: '#F9B619', ba2: '#05B7E6', ba3: '#16406A', epreuve: '#C9A227',
                fond_page: '#FFFFFF', fond_indispo: '#F4F5F7' } },
-  { cle: 'origine', nom: "Lucie d'origine", texte: 'Gris ardoise, états sobres.', gris: 'ardoise', valeurs: ORIGINE },
-  { cle: 'clair', nom: 'Gris clair', texte: 'Gris neutre, sans bleu ; états sobres.', gris: 'neutre',
-    valeurs: { fond_page: '#F4F5F7', fond_indispo: '#ECEEF1' } },
-  { cle: 'vif', nom: 'Gris clair et vif', texte: 'Gris neutre ; états plus francs, plus gais.', gris: 'neutre',
-    valeurs: { fond_page: '#F4F5F7', fond_indispo: '#ECEEF1', reussi: '#2F9A5B', faveur: '#7C3AED',
-               disponible: '#3478D4', attente: '#D97706', refuse: '#C2412D' } },
-  /* GRIS APPLE (3.1.31, Charles, 4 octobre 2026 : « un thème dans les tons
-     de gris… Apple »). Les gris système d'Apple, un texte presque noir, le
-     bleu d'Apple pour seule couleur d'action, et ses couleurs d'état dans leur
-     version lisible sur blanc. Les repères du logo (BA1 jaune, BA2 cyan)
-     restent : ce sont les repères de la maison. */
-  { cle: 'apple', nom: 'Gris Apple', texte: 'Gris système d’Apple, texte noir, bleu Apple.', gris: 'apple',
-    valeurs: { principal: '#1D1D1F', accent: '#0071E3', texte: '#1D1D1F', donnees: '#0071E3', menu_sombre: '#1C1C1E',
-               iip: '#1D1D1F', helb: '#D14F8A', ct: '#0071E3', pp: '#248A3D',
-               reussi: '#248A3D', faveur: '#8944AB', disponible: '#0071E3', attente: '#C93400', refuse: '#D70015',
-               ba1: '#F9B619', ba2: '#05B7E6', ba3: '#3A3A3C', epreuve: '#C9A227',
-               fond_page: '#F5F5F7', fond_indispo: '#E8E8ED' } },
   /* LE THÈME SOMBRE (3.1.266, Charles : « un thème sombre, dans les teintes de gris foncé
      pour les fonds, les tuiles… »). Des gris de trois profondeurs — la page, les panneaux,
      ce qui se détache (tuiles, champs, fenêtres) —, un texte clair, le bleu de la maison
      éclairci pour rester lisible, des états qui gardent leur sens. Les pièces imprimées,
      elles, restent sur papier blanc. */
-  { cle: 'sombre', nom: 'Sombre', texte: 'Gris foncés, texte clair, bleu éclairci ; les états restent lisibles.', gris: 'sombre',
+  { cle: 'sombre', nom: 'Classic sombre', texte: 'Gris foncés, texte clair, bleu éclairci ; les états restent lisibles.', gris: 'sombre',
     valeurs: COULEURS_SOMBRE },
-  /* MÉTAL ET PASTEL (3.5.037) : chacun peut les choisir pour soi (palette de la barre du haut) ; l'école peut aussi les
-     adopter ici pour tout le monde. Mêmes valeurs, écrites une fois (lib/couleurs.js). */
-  { cle: 'metal', nom: 'Métal', texte: 'Les gris d’Apple, sans couleur ; les états gardent leur sens.', gris: 'apple', valeurs: COULEURS_METAL },
-  { cle: 'pastel', nom: 'Pastel', texte: 'Tons doux sur fond blanc ; les états gardent leur sens.', gris: 'neutre', valeurs: COULEURS_PASTEL },
 ];
 const GROUPES_COULEURS = [
   ['ecran', 'L’écran', 'Tout ce qui n’est pas un état : le bouton principal, l’accent, le texte, les données, les menus sombres.'],

@@ -31,7 +31,12 @@ const CLE = 'lucie.mode';
  * « ecole » = les couleurs de l'école telles que la direction les a réglées (la Maison IIP par défaut). Les menus sont
  * marine (mode « sombre ») avec le thème Sombre seulement. */
 const CLE_THEME = 'lucie.theme';
-export const THEMES_PERSO = ['ecole', 'campus', 'metal', 'pastel', 'sombre', 'nouveau', 'v4'];
+/* QUATRE THÈMES, PAS UN DE PLUS (3.6.026, Charles, 4 décembre 2026 : « supprime les autres modèles ; Maison IIP devient Classic,
+ * Campus, puis une version sombre de Campus et de Classic »). Métal, Pastel, Nouveau style et Lucie V4 sont retirés ; qui les
+ * avait choisis retombe sur Classic. « campus_sombre » pose le dessin de Campus (data-theme="campus") en mode sombre. */
+export const THEMES_PERSO = ['ecole', 'sombre', 'campus', 'campus_sombre'];
+const SOMBRES = ['sombre', 'campus_sombre'];
+const dessinDe = t => (t === 'campus_sombre' ? 'campus' : t);
 const abonnes = new Set();
 
 function lireTheme() {
@@ -43,10 +48,10 @@ function lireTheme() {
 }
 
 let theme = lireTheme();
-let mode = theme === 'sombre' ? 'sombre' : 'clair';
+let mode = SOMBRES.includes(theme) ? 'sombre' : 'clair';
 
 function poser(v) {
-  try { document.documentElement.dataset.mode = v; document.documentElement.dataset.theme = theme; } catch { /* rendu serveur */ }
+  try { document.documentElement.dataset.mode = v; document.documentElement.dataset.theme = dessinDe(theme); } catch { /* rendu serveur */ }
 }
 poser(mode);
 
@@ -55,7 +60,7 @@ export function themeActuel() { return theme; }
 
 export function choisirTheme(t) {
   if (!THEMES_PERSO.includes(t)) return;
-  theme = t; mode = t === 'sombre' ? 'sombre' : 'clair';
+  theme = t; mode = SOMBRES.includes(t) ? 'sombre' : 'clair';
   try { localStorage.setItem(CLE_THEME, t); localStorage.setItem(CLE, mode); } catch { /* navigation privée */ }
   poser(mode);
   for (const f of abonnes) f(mode);
@@ -63,7 +68,10 @@ export function choisirTheme(t) {
   import('./couleurs.js').then(m => m.chargerCouleurs()).catch(() => {});
 }
 
-export function basculerMode() { choisirTheme(theme === 'sombre' ? 'ecole' : 'sombre'); }
+export function basculerMode() {
+  const bascule = { ecole: 'sombre', sombre: 'ecole', campus: 'campus_sombre', campus_sombre: 'campus' };
+  choisirTheme(bascule[theme] || 'ecole');
+}
 
 const abonnesTheme = new Set();
 export function useTheme() {
