@@ -76,8 +76,11 @@ export function choixDeGroupes(annee, ue, cours) {
       WHERE annee_scolaire = ? AND ${cours ? 'cours_code = ?' : "cours_code IN (SELECT cours_code FROM cours WHERE ue_num = ? AND annee_scolaire = ?)"}
         AND groupe_code IS NOT NULL AND groupe_code <> ''
         -- Le nombre d'un groupe = ses étudiants ENCORE INSCRITS à l'UE (3.5.844, UE 335 : la répartition gardait 5 étudiants retirés).
-        AND etudiant_id IN (SELECT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num = ?
-          AND COALESCE(statut, '') NOT IN ('abandon', 'desinscrit')${sansNonAdmis('etudiant_id', 'annee_scolaire', 'ue_num')})
+        -- 3.6.015 : les colonnes de l'inscription se QUALIFIENT (ei.). Sans alias, dans le NOT EXISTS du filtre des non-admis,
+        -- « etudiant_id » désignait la colonne de inscription_non_admise elle-même : un seul non-admis dans l'école vidait la liste
+        -- des groupes de TOUTES les UE (UE 335, biochimie : le groupe C n'était plus proposable, 25 étudiants sans passage).
+        AND etudiant_id IN (SELECT ei.etudiant_id FROM etudiant_inscription ei WHERE ei.annee_scolaire = ? AND ei.ue_num = ?
+          AND COALESCE(ei.statut, '') NOT IN ('abandon', 'desinscrit')${sansNonAdmis('ei.etudiant_id', 'ei.annee_scolaire', 'ei.ue_num')})
         GROUP BY groupe_code ORDER BY groupe_code`)
       .all(...(cours ? [annee, cours] : [annee, Number(ue), annee]), annee, Number(ue));
   } catch { groupes = []; }
