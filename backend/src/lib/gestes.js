@@ -96,6 +96,15 @@ const PROF_ATTRIBUE = "s'il est chargé du cours (attribution de l'année)";
  * lesquels la porte s'ouvre mais l'écriture repart « à valider ».
  */
 export const GESTES = [
+  // ── L'horaire des cours (3.5.997, Charles, 4 décembre 2026 : « que le secrétariat ait tous les accès pour l'horaire ; ce n'est
+  //    ni prévu dans les gestes ni rien »). Le défaut reprend ce que les routes portaient, secrétariat compris. ──────────────
+  { module: 'planification', cle: 'horaire_ecrire', label: 'Composer l’horaire : poser, déplacer, dupliquer, modifier, annuler une séance',
+    roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'], mode: 'garde',
+    conditions: { coordination: 'dans les sections de son périmètre' },
+    source: 'routes/horaire.js POST/PUT/DELETE /seance, /recopier, /modifier-seances, /changer-cours, /liaison, /prevenir' },
+  { module: 'planification', cle: 'horaire_importer', label: 'Importer l’horaire et les locaux (Hyperplanning)',
+    roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'], mode: 'garde',
+    source: 'routes/horaire.js POST /import, /import-csv, /import-locaux' },
   // ── Étudiants ──────────────────────────────────────────────────────────────
   { module: 'etudiants', cle: 'creer', label: 'Créer un étudiant',
     roles: ['admin', 'editeur'], mode: 'garde', source: 'routes/etudiants.js POST /' },

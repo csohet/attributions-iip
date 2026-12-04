@@ -30,6 +30,7 @@ import { envelopperDocument } from '../lib/document.js';
 import multer from 'multer';
 import db from '../db/index.js';
 import { authRequired, roleRequired, getUserSections } from '../middleware/auth.js';
+import { gesteRequis } from '../lib/gestes.js';
 import { controleHoraire, prendreAttribution, minimumDossier } from '../lib/controleHoraire.js';
 import { niveauxEffectifs } from './capitalisation.js';
 import { anneeDeTravail } from '../helpers/annee.js';
@@ -134,8 +135,7 @@ function indexProfs() {
 // l'écrit. Un import remplace le lot précédent de la même classe et de la même
 // année — un horaire se corrige, et deux versions superposées ne comparent
 // plus rien.
-r.post('/import', authRequired, roleRequired('admin', 'directeur',
-       'directeur_adjoint', 'editeur'), upload.single('fichier'), async (req, res) => {
+r.post('/import', authRequired, gesteRequis('planification.horaire_importer'), upload.single('fichier'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'aucun fichier reçu' });
     const an = req.body?.annee || anneeDeTravail(req);
@@ -662,7 +662,7 @@ r.get('/semaine', authRequired, (req, res) => {
 /* LE « + » DE L'HORAIRE (3.5.750, Charles : « bouton + pour horaire ») : les attributions qu'on peut poser, quelle que soit la vue
    (classe : les unités de la classe ; professeur : ses attributions ; local : toutes celles du périmètre), avec les heures déjà
    posées sur le lien réel. La séance se pose ensuite par POST /seance avec `attribution_id` (cours, professeur, groupe, lien). */
-r.get('/a-placer', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.get('/a-placer', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const an = req.query.annee || anneeDeTravail(req);
   const vue = String(req.query.vue || ''), cle = String(req.query.cle || '');
   const perim = getUserSections(req.user);
@@ -717,7 +717,7 @@ function sectionPermise(req, section) {
    déjà importées sous ce texte sans professeur reconnu — sans ré-import. */
 /* LA COORDINATION AUSSI (3.5.749, Charles : « que chaque coordination puisse avoir accès à ses corrections ») : elle dit qui est
    qui, mais seules les séances de SES sections prennent le professeur tout de suite. */
-r.post('/alias', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.post('/alias', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const texte = String(req.body?.texte || '').trim();
   const profId = Number(req.body?.professeur_id);
   if (!texte || !profId) return res.status(400).json({ error: 'Le nom de l’export et le professeur sont requis.' });
@@ -734,7 +734,7 @@ r.post('/alias', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
   res.json({ ok: true, seances: ids.length, professeur: `${p.nom} ${p.prenom || ''}`.trim() });
 });
 
-r.post('/seance', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.post('/seance', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const b = req.body || {};
   if (b.attribution_id) {   // depuis le bac d'un professeur (3.5.718)
     const at = db.prepare('SELECT * FROM attribution WHERE id = ?').get(Number(b.attribution_id));
@@ -801,8 +801,27 @@ r.get('/serie/:id', authRequired, (req, res) => {
   res.json({ suivantes: serieDe(s, true).length, toutes: serieDe(s).length });
 });
 
+/* DUPLIQUER UNE SÉANCE (3.5.997, Charles, 4 décembre 2026 : « on ne sait pas dupliquer facilement un cours ; avec un clic
+   droit »). La copie garde cours, groupe, enseignant, local et attribution ; elle prend la date et les heures demandées (à défaut,
+   les mêmes). Ni présences ni annulation ne la suivent. */
+r.post('/seance/:id/dupliquer', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
+  const s = db.prepare('SELECT * FROM horaire_seance WHERE id = ?').get(Number(req.params.id));
+  if (!s) return res.status(404).json({ error: 'Séance introuvable.' });
+  if (!sectionPermise(req, s.section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const b = { date: req.body?.date || s.date, heure_debut: req.body?.heure_debut || s.heure_debut, heure_fin: req.body?.heure_fin || s.heure_fin };
+  const err = horaireValide(b);
+  if (err) return res.status(400).json({ error: err });
+  const exclues = new Set(['id', 'date', 'heure_debut', 'heure_fin', 'minutes', 'annule', 'annule_motif', 'source', 'modifie_lucie',
+    'cree_par', 'cree_le', 'lot_id', 'modifie_par', 'modifie_le', 'prevenus_le', 'prevenus_par', 'local_import']);
+  const cols = db.prepare('PRAGMA table_info(horaire_seance)').all().map(c => c.name).filter(c => !exclues.has(c));
+  const info = db.prepare(`INSERT INTO horaire_seance (${cols.join(', ')}, date, heure_debut, heure_fin, minutes, source, modifie_lucie, cree_par, cree_le)
+    VALUES (${cols.map(() => '?').join(', ')}, ?, ?, ?, ?, 'lucie', 1, ?, datetime('now'))`)
+    .run(...cols.map(c => s[c]), b.date, b.heure_debut, b.heure_fin, hm(b.heure_fin) - hm(b.heure_debut), qui(req));
+  res.json({ ok: true, id: info.lastInsertRowid, conflits: conflitsDeLaSeance(info.lastInsertRowid) });
+});
+
 // DÉPLACER, RALLONGER, CHANGER DE LOCAL, ANNULER.
-r.put('/seance/:id', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.put('/seance/:id', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const s = db.prepare('SELECT * FROM horaire_seance WHERE id = ?').get(Number(req.params.id));
   if (!s) return res.status(404).json({ error: 'Séance introuvable.' });
   if (!sectionPermise(req, s.section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
@@ -898,32 +917,32 @@ function poserExamenAuCalendrier(id) {
 }
 
 /* RELIER LES SÉANCES AUX ATTRIBUTIONS (3.5.727, lib/lienAttribution.js) : le plan (d'office, et les cas à trancher), puis l'écriture. */
-r.get('/liaison', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.get('/liaison', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const an = req.query.annee || anneeDeTravail(req);
   res.json(planLiaison(an, { sections: getUserSections(req.user), section: req.query.section || null }));
 });
-r.post('/liaison', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.post('/liaison', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const an = req.body?.annee || anneeDeTravail(req);
   const choix = req.body?.choix && typeof req.body.choix === 'object' ? req.body.choix : {};
   res.json(appliquerLiaison(an, { auto: req.body?.auto !== false, choix, sections: getUserSections(req.user), section: req.body?.section || null, par: qui(req) }));
 });
 
 // LE CONTRÔLE DE L'HORAIRE (3.5.746) : ce que l'horaire et les attributions ne racontent pas de la même façon.
-r.get('/controle', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.get('/controle', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   try { res.json(controleHoraire(req.query.annee || anneeDeTravail(req), { sections: getUserSections(req.user), section: req.query.section || null })); }
   catch (e) { console.error('[contrôle horaire]', e); res.status(500).json({ error: e.message }); }
 });
 // AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT (3.5.780) : lib/controleHoraire.js, minimumDossier().
-r.get('/controle/minimum', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.get('/controle/minimum', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   try { res.json(minimumDossier(req.query.annee || anneeDeTravail(req), { sections: getUserSections(req.user), section: req.query.section || null })); }
   catch (e) { console.error('[minimum du dossier]', e); res.status(500).json({ error: e.message }); }
 });
-r.post('/controle/prendre', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.post('/controle/prendre', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   try { res.json(prendreAttribution(Array.isArray(req.body?.ids) ? req.body.ids : [], req.body?.attribution_id, { sections: getUserSections(req.user), par: qui(req) })); }
   catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
 
-r.delete('/seance/:id', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.delete('/seance/:id', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const s = db.prepare('SELECT * FROM horaire_seance WHERE id = ?').get(Number(req.params.id));
   if (!s) return res.status(404).json({ error: 'Séance introuvable.' });
   if (!sectionPermise(req, s.section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
@@ -938,7 +957,7 @@ r.delete('/seance/:id', authRequired, roleRequired(...EDITEURS_SEANCE), (req, re
 /* RECOPIER UNE SEMAINE — l'essentiel d'un horaire est une semaine type répétée.
    Simulation d'abord. On ne pose rien un jour férié ni dans une semaine qui
    n'est pas de cours ; une séance identique déjà là n'est pas doublée. */
-r.post('/recopier', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.post('/recopier', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const an = req.body?.annee || anneeDeTravail(req);
   const [sec, bloc] = String(req.body?.cle || '').split('|');
   if (!sec || !bloc) return res.status(400).json({ error: 'classe requise' });
@@ -1008,7 +1027,7 @@ const filtreChangement = (b, req) => {
 
 // Les choix de la fenêtre : professeurs présents dans l'horaire de l'année, cours qu'un professeur
 // y porte sur la période, cours de l'année.
-r.get('/changer-cours/choix', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.get('/changer-cours/choix', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const an = String(req.query.annee || anneeDeTravail(req));
   const profs = db.prepare(`SELECT DISTINCT p.id, p.nom, p.prenom FROM horaire_seance s JOIN professeur p ON p.id = s.professeur_id
     WHERE s.annee_scolaire = ? ORDER BY p.nom, p.prenom`).all(an);
@@ -1030,7 +1049,7 @@ r.get('/changer-cours/choix', authRequired, roleRequired(...EDITEURS_SEANCE), (r
   res.json({ annee: an, profs, actuels, cours, tous_profs: tousProfs, locaux });
 });
 
-r.post('/changer-cours', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.post('/changer-cours', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const b = req.body || {};
   const f = filtreChangement(b, req);
   if (f.erreur) return res.status(400).json({ error: f.erreur });
@@ -1072,7 +1091,7 @@ r.post('/changer-cours', authRequired, roleRequired(...EDITEURS_SEANCE), (req, r
    ce cours et le changer — le cours, le local, le prof… tous les paramètres d'un ou de plusieurs cours d'un coup »). Les séances
    cochées (ids), et ce qui change : cours, professeur, local, heures. Ce qui n'est pas donné ne bouge pas. Simulation d'abord ; une
    séance modifiée ici n'est plus écrasée par un réimport (modifie_lucie). */
-r.post('/modifier-seances', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.post('/modifier-seances', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const b = req.body || {};
   const an = String(b.annee || anneeDeTravail(req));
   const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Boolean);
@@ -1298,7 +1317,7 @@ function avisDesSeances(ids) {
   }
   return { seances: ss, objet: `Changement d’horaire — ${[...parCours.keys()].join(', ')}`, texte: lignes.join('\n') };
 }
-r.post('/prevenir', authRequired, roleRequired(...EDITEURS_SEANCE), async (req, res) => {
+r.post('/prevenir', authRequired, gesteRequis('planification.horaire_ecrire'), async (req, res) => {
   const b = req.body || {};
   const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter(Boolean).slice(0, 500);
   if (!ids.length) return res.status(400).json({ error: 'Aucune séance à annoncer.' });
@@ -1343,7 +1362,7 @@ r.post('/prevenir', authRequired, roleRequired(...EDITEURS_SEANCE), async (req, 
 /* LES HEURES DONNÉES (3.5.826, idée tirée d'Hyperplanning) : par enseignant et par cours, sur une période — prévues (toutes les
    séances), données (non annulées, passées), annulées par motif (« déplacée » mise à part : une autre séance la remplace) et les
    périodes attribuées de l'année. Lu de l'horaire, rien n'est écrit. */
-r.get('/heures-donnees', authRequired, roleRequired(...EDITEURS_SEANCE), (req, res) => {
+r.get('/heures-donnees', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const an = String(req.query.annee || anneeDeTravail(req));
   const du = /^\d{4}-\d{2}-\d{2}$/.test(req.query.du || '') ? req.query.du : '0000-00-00';
   const au = /^\d{4}-\d{2}-\d{2}$/.test(req.query.au || '') ? req.query.au : '9999-12-31';
@@ -1592,7 +1611,7 @@ async function lignesHyper(fichier) {
   });
   return { entete, rows };
 }
-r.post('/import-locaux', authRequired, roleRequired(...EDITEURS), upload.single('fichier'), async (req, res) => {
+r.post('/import-locaux', authRequired, gesteRequis('planification.horaire_importer'), upload.single('fichier'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'Aucun fichier reçu.' });
     const an = req.body?.annee || anneeDeTravail(req);
@@ -1664,7 +1683,7 @@ r.post('/import-locaux', authRequired, roleRequired(...EDITEURS), upload.single(
   } catch (e) { console.error('[horaire] import des locaux :', e); res.status(500).json({ error: e.message }); }
 });
 
-r.post('/import-csv', authRequired, roleRequired(...EDITEURS), upload.single('fichier'), (req, res) => {
+r.post('/import-csv', authRequired, gesteRequis('planification.horaire_importer'), upload.single('fichier'), (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'Aucun fichier reçu.' });
     const an = req.body?.annee || anneeDeTravail(req);

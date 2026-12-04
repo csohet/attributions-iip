@@ -19,8 +19,8 @@ import { createPortal } from 'react-dom';
 import { IconArrowsLeftRight, IconChevronLeft, IconChevronRight, IconPlus, IconTrash } from '@tabler/icons-react';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
 import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, TableauVide, MenuPoints, BulleAide, useEditionsEcran, useImportsEcran } from '../components/ui.jsx';
-import { passeRole } from '../lib/droits.js';
-import { informer, choisir } from '../lib/dialogue.jsx';
+import { passeRole, useDroits } from '../lib/droits.js';
+import { informer, choisir, saisir, demander } from '../lib/dialogue.jsx';
 import { ouvrirApercu } from '../lib/apercu.js';
 import ChangerCoursSeances from '../components/ChangerCoursSeances.jsx';
 import JourneeHoraire from '../components/JourneeHoraire.jsx';
@@ -69,7 +69,11 @@ async function appel(url, opts = {}) {
    qui est l'outil de création ») : `consultation` montre la semaine sans bac ni geste d'écriture. */
 export default function HoraireSemaine({ consultation = false }) {
   const [annee] = useState(getAnnee());
-  const roleEcrit = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'coordination'].includes(getUser()?.role);
+  /* LE GESTE, PAS UNE LISTE DE RÔLES (3.5.997, Charles : « le secrétariat doit avoir tous les accès pour l'horaire ; ce n'est
+     ni prévu dans les gestes ni rien ») : Configuration → Accès → Les gestes → « Composer l'horaire », secrétariat compris. */
+  const droits = useDroits();
+  const roleEcrit = droits.peut('planification.horaire_ecrire');
+  const peutImporter = !consultation && droits.peut('planification.horaire_importer');
   const peutEcrire = !consultation && roleEcrit;
   /* LA FENÊTRE D'UNE SÉANCE SE MODIFIE LÀ OÙ L'ON EST (3.5.725, Charles : « pas moyen de changer les noms » ; « je suis
      directeur, si j'ai accès… il ne faut pas démultiplier les écrans »). En consultation, ni bac ni glisser, mais la fenêtre d'une
@@ -145,8 +149,9 @@ export default function HoraireSemaine({ consultation = false }) {
   const [importLocaux, setImportLocaux] = useState(false);   // les locaux d'Hyperplanning (3.5.834)
   const [changerCours, setChangerCours] = useState(false);  // changer le cours de plusieurs séances (24/11/2026)
   // Ouverte à la coordination dans ses sections depuis 3.5.749.
-  const peutChangerCours = !consultation && passeRole(['admin', 'directeur', 'directeur_adjoint', 'editeur', 'coordination']);
+  const peutChangerCours = !consultation && roleEcrit;
   const [glisse, setGlisse] = useState(null);       // { id | groupe, d, debut, fin } pendant un geste
+  const [menuSeance, setMenuSeance] = useState(null);   // le clic droit sur une séance (3.5.997) : { x, y, s }
   const grille = useRef(null);
 
   useEffect(() => {
@@ -327,13 +332,38 @@ export default function HoraireSemaine({ consultation = false }) {
     catch (e) { setErreur(e.message); }
   };
 
+  /* DUPLIQUER EN UN CLIC DROIT (3.5.997, Charles : « on ne sait pas dupliquer facilement un cours ; j'aimerais que cela soit
+     possible avec un clic droit »). La copie garde cours, groupe, enseignant et local ; ensuite, on la glisse où l'on veut. */
+  const dupliquer = async (s, ou) => {
+    setMenuSeance(null);
+    const long = hm(s.heure_fin) - hm(s.heure_debut);
+    let corps = {};
+    if (ou === 'suite') corps = { heure_debut: s.heure_fin, heure_fin: deHm(Math.min(H1 * 60, hm(s.heure_fin) + long)) };
+    else if (ou === 'semaine') corps = { date: ajouter(s.date, 7) };
+    else if (ou === 'date') {
+      const d = await saisir({ message: `Dupliquer ${s.cours_code} — à quelle date ? (jj/mm/aaaa)`, valeur: court(ajouter(s.date, 1)), obligatoire: true });
+      if (!d) return;
+      const m = String(d).trim().match(/^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?$/);
+      if (!m) { setErreur('Date non comprise : écrivez-la jj/mm/aaaa.'); return; }
+      const an = m[3] ? (m[3].length === 2 ? `20${m[3]}` : m[3]) : s.date.slice(0, 4);
+      corps = { date: `${an}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` };
+    }
+    try { await appel(`/api/horaire/seance/${s.id}/dupliquer`, { method: 'POST', body: JSON.stringify(corps) }); charger(); }
+    catch (e) { setErreur(e.message); }
+  };
+  const supprimerSeance = async s => {
+    setMenuSeance(null);
+    if (!(await demander(`Supprimer la séance ${s.cours_code} du ${court(s.date)} à ${lisible(s.heure_debut)} ?`))) return;
+    try { await appel(`/api/horaire/seance/${s.id}`, { method: 'DELETE' }); charger(); } catch (e) { setErreur(e.message); }
+  };
+
   const conflits = seances.filter(s => s.conflits?.length);
   const libelleCle = vue === 'classe' ? classes.find(c => c.cle === cle)?.libelle
     : vue === 'professeur' ? ref.profs.find(p => String(p.id) === cle)?.nom : cle;
   /* 3.5.986 — Entrer → Importer, Sortir → Éditions (Charles, 4 décembre 2026). */
   const enRailImp = useImportsEcran(!consultation ? [
-    vue === 'classe' && peutEcrire && { cle: 'horaire-hyperplanning', titre: 'Horaire d’Hyperplanning', quoi: 'Les séances de la classe affichée, sur la période choisie.', attend: 'CSV exporté d’Hyperplanning', onClick: () => setImporter(true) },
-    peutEcrire && { cle: 'horaire-locaux', titre: 'Locaux d’Hyperplanning', quoi: 'Chaque séance reçoit son local.', attend: 'Export « liste » d’Hyperplanning avec les salles (Excel ou CSV)', onClick: () => setImportLocaux(true) },
+    vue === 'classe' && peutImporter && { cle: 'horaire-hyperplanning', titre: 'Horaire d’Hyperplanning', quoi: 'Les séances de la classe affichée, sur la période choisie.', attend: 'CSV exporté d’Hyperplanning', onClick: () => setImporter(true) },
+    peutImporter && { cle: 'horaire-locaux', titre: 'Locaux d’Hyperplanning', quoi: 'Chaque séance reçoit son local.', attend: 'Export « liste » d’Hyperplanning avec les salles (Excel ou CSV)', onClick: () => setImportLocaux(true) },
   ] : []);
   const enRailEd = useEditionsEcran([
     cle && { cle: 'horaire-imprimer', label: `L’horaire${libelleCle ? ` — ${libelleCle}` : ''}`, description: 'La semaine type, semaine par semaine ou la liste des séances, sur les semaines allumées', onClick: () => imprimer() },
@@ -342,6 +372,18 @@ export default function HoraireSemaine({ consultation = false }) {
 
   return (
     <div className="space-y-3 text-sm">
+      {menuSeance && createPortal(<>
+        <div className="fixed inset-0 z-[90]" onClick={() => setMenuSeance(null)} onContextMenu={e => { e.preventDefault(); setMenuSeance(null); }} />
+        <div role="menu" className="fixed z-[91] min-w-[15rem] rounded-champ border border-slate-200 bg-white shadow-flottant py-1 text-sm"
+          style={{ left: Math.min(menuSeance.x, window.innerWidth - 260), top: Math.min(menuSeance.y, window.innerHeight - 220) }}>
+          <div className="px-3 py-1.5 text-mention text-slate-500 truncate">{menuSeance.s.cours_code} · {court(menuSeance.s.date)} · {lisible(menuSeance.s.heure_debut)}</div>
+          {[['Ouvrir la séance', () => { setSel(menuSeance.s); setMenuSeance(null); }],
+            ['Dupliquer juste après', () => dupliquer(menuSeance.s, 'suite')],
+            ['Dupliquer la semaine suivante', () => dupliquer(menuSeance.s, 'semaine')],
+            ['Dupliquer à une autre date…', () => dupliquer(menuSeance.s, 'date')],
+          ].map(([l, f]) => <button key={l} role="menuitem" type="button" className="block w-full text-left px-3 py-1.5 hover:bg-slate-50" onClick={f}>{l}</button>)}
+          <button role="menuitem" type="button" className="block w-full text-left px-3 py-1.5 border-t border-slate-100 text-[color:var(--c-refuse)] hover:bg-slate-50" onClick={() => supprimerSeance(menuSeance.s)}>Supprimer…</button>
+        </div></>, document.body)}
       {/* LA BARRE : quelle lecture, laquelle, quelle semaine */}
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
         {/* 3.5.991 — LA BARRE DE LA PROPOSITION A (Charles : « j'adorais tes propositions ») : la vue en segments, la cible, puis LA
@@ -380,8 +422,8 @@ export default function HoraireSemaine({ consultation = false }) {
           { label: 'Relier automatiquement aux attributions…', cache: !roleEcrit, onClick: () => setRelier(true) },
           { label: 'Modifier plusieurs séances…', cache: !peutChangerCours, onClick: () => setChangerCours(true) },
           ...(!enRailImp ? [
-            { label: 'Importer d’Hyperplanning…', cache: !(vue === 'classe' && peutEcrire), onClick: () => setImporter(true) },
-            { label: 'Importer les locaux…', cache: !peutEcrire, onClick: () => setImportLocaux(true) }] : []),
+            { label: 'Importer d’Hyperplanning…', cache: !(vue === 'classe' && peutImporter), onClick: () => setImporter(true) },
+            { label: 'Importer les locaux…', cache: !peutImporter, onClick: () => setImportLocaux(true) }] : []),
           ...(!enRailEd ? [
             { label: 'Imprimer l’horaire…', cache: !cle, onClick: imprimer },
             { label: 'Heures données…', cache: !peutChangerCours, onClick: () => setHeures(true) }] : []),
@@ -495,7 +537,8 @@ export default function HoraireSemaine({ consultation = false }) {
                   const act = activiteDe(s);
                   const detail = `${s.cours_code} ${s.cours_nom || s.matiere || ''}${act ? `\n${act}` : ''}\n${s.annule ? 'Annulée' : nomProf(s)}${gr ? ` · groupe ${gr}` : ''}\n${s.local_texte || 'local à préciser'} · ${lisible(deHm(debut))}–${lisible(deHm(fin))}`;
                   return (
-                    <div key={s.id} onPointerDown={ev => commencer(ev, { seance: s, decalY: ev.clientY - ev.currentTarget.getBoundingClientRect().top, long: hm(s.heure_fin) - hm(s.heure_debut) })}
+                    <div key={s.id} onPointerDown={ev => ev.button === 0 && commencer(ev, { seance: s, decalY: ev.clientY - ev.currentTarget.getBoundingClientRect().top, long: hm(s.heure_fin) - hm(s.heure_debut) })}
+                      onContextMenu={ev => { if (!roleEcrit || nbAllumees > 1) return; ev.preventDefault(); setMenuSeance({ x: ev.clientX, y: ev.clientY, s }); }}
                       title={s.conflits?.length ? `${detail}\nConflit : ${s.conflits.map(x => RAISONS[x]).join(', ')}` : detail}
                       className={`absolute overflow-hidden rounded-r-champ px-1.5 py-1 text-xs leading-tight ${peutEcrire ? 'cursor-grab' : 'cursor-pointer'} ${g ? 'opacity-80 z-10' : ''}`}
                       style={{ ...pos,
@@ -685,7 +728,9 @@ export default function HoraireSemaine({ consultation = false }) {
               ...(sel._attr !== undefined ? { attribution_id: sel._attr || 0 } : {}),
               ...(sel._groupe !== undefined ? { sous_groupe: sel._groupe } : {}),
               ...(sel._prof !== undefined || sel._attr !== undefined || sel._groupe !== undefined ? { suivantes: !!sel._suivantes } : {}),
-              heure_fin: deHm(hm(sel.heure_debut) + (sel._duree ?? (hm(sel.heure_fin) - hm(sel.heure_debut)))),
+              ...(sel._date && sel._date !== sel.date ? { date: sel._date } : {}),
+              ...(sel._debut && sel._debut !== sel.heure_debut ? { heure_debut: sel._debut } : {}),
+              heure_fin: deHm(hm(sel._debut || sel.heure_debut) + (sel._duree ?? (hm(sel.heure_fin) - hm(sel.heure_debut)))),
               ...(sel._examen !== undefined ? { examen: sel._examen } : {}),
               annule: sel._annule ?? !!sel.annule, ...((sel._annule ?? !!sel.annule) ? { annule_motif: sel._motif ?? sel.annule_motif ?? '' } : {}),
               commentaire: sel._commentaire ?? sel.commentaire })}>Enregistrer</button>
@@ -799,6 +844,16 @@ export default function HoraireSemaine({ consultation = false }) {
                 Aussi les séances suivantes de ce cours{sel.sous_groupe ? ` (groupe ${sel.sous_groupe})` : ''} au nom de {nomProf(sel) || 'personne'} (groupe, professeur et attribution)
               </label>
             )}
+            {/* LA DATE ET L'HEURE SE CHANGENT ICI (3.5.997, Charles : « pouvoir changer la date ») — glisser la séance sur un autre
+                jour de la semaine fait de même. */}
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block"><span className="text-xs text-slate-500">Date</span>
+                <input type="date" className="controle w-full" disabled={!roleEcrit} value={sel._date ?? sel.date}
+                  onChange={e => e.target.value && setSel({ ...sel, _date: e.target.value })} /></label>
+              <label className="block"><span className="text-xs text-slate-500">Début</span>
+                <input type="time" step="900" className="controle w-full" disabled={!roleEcrit} value={deHm(hm(sel._debut ?? sel.heure_debut))}
+                  onChange={e => e.target.value && setSel({ ...sel, _debut: e.target.value })} /></label>
+            </div>
             <label className="block">
               <span className="text-xs text-slate-500">Durée</span>
               <select className="controle w-full" disabled={!roleEcrit}
