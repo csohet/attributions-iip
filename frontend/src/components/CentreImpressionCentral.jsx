@@ -7,7 +7,7 @@ import OngletSLE from './OngletSLE.jsx';
 import { useDroits, peutGeste } from '../lib/droits.js';
 import CentreDiplomation from './CentreDiplomation.jsx';
 import LettresModele from './LettresModele.jsx';
-import { BoutonAnnexePPC } from './AnnexePPC.jsx';
+import FenetreAnnexePPC from './AnnexePPC.jsx';
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -797,6 +797,11 @@ const LIENS_LISTES = {
     ],
     'Qui contacter ?': [['Qui s’est connecté à son espace', 'Mise en service', { route: '/configuration?onglet=mise-en-service' }]],
   },
+  /* L'ANNEXE DE LA CIRCULAIRE EST UNE DES LISTES DU PERSONNEL (3.5.989, Charles : « l'annexe doit être une des listes ; elle n'a rien
+     à faire seule »). Elle s'ouvre dans sa fenêtre (modifiable, Word et PDF). */
+  personnel: {
+    'Le personnel': [['Annexe de la circulaire : disponibilités par défaut d’emploi et pertes partielles de charge', 'sa fenêtre, calculée par Lucie et modifiable', { annexePPC: true }]],
+  },
 };
 const phraseCourte = t => { const x = String(t || '').split(/(?<=[.:;])\s/)[0].replace(/[.:;]$/, ''); return x.length > 90 ? `${x.slice(0, 88)}…` : x; };
 
@@ -805,6 +810,7 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
   const gereSalles = useDroits().passe('admin', 'editeur');
   const [catalogue, setCatalogue] = useState(null);
   const [choisi, setChoisi] = useState(salles ? 'salles' : null);      // id d'un rapport, 'schemas' ou 'composer'
+  const [annexePPC, setAnnexePPC] = useState(false);
   useEffect(() => {
     fetch('/api/rapports/catalogue', { headers: authHeaders() })
       .then(r => r.json()).then(j => setCatalogue((j.rapports || []).filter(r => r.domaine === domaine)))
@@ -851,6 +857,7 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
     /* LA MISE EN PAGE (3.5.655, Charles : « la colonne 1 à gauche, l'aperçu sur tout le reste de la largeur, la colonne 2 au-dessus ») :
        les questions à gauche ; à droite, les listes de la question, puis les réglages et l'aperçu sur toute la largeur restante. */
     <div className="grid gap-3 lg:grid-cols-[minmax(0,210px)_minmax(0,1fr)] items-start">
+      {annexePPC && <FenetreAnnexePPC onFermer={() => setAnnexePPC(false)} />}
       <div className="rounded-carte p-3 space-y-2" style={ZONE}>
         <Etape n={debut + 1} titre={domaine === 'gestion' ? 'Quelle pièce ?' : 'Quelle liste ?'} fait={!!choisi} />
         {!catalogue ? <p className="text-second text-slate-400">Chargement…</p> : (
@@ -880,7 +887,7 @@ function RapportsEnZones({ domaine, debut = 0, allerA = null, fermer = null, sal
               {ouverte.rs?.map(r => ligne(r.id, nomDe(r)[0], nomDe(r)[1]))}
               {(LIENS_LISTES[domaine]?.[ouverte.t] || []).map(([libelle, ou, cible]) => (
                 <button key={libelle} type="button" className="flex items-start gap-2 py-1.5 text-sm text-left w-full hover:text-iip-blue"
-                  onClick={() => { if (cible.famille && allerA) { allerA(cible.famille); return; } fermer?.(); naviguer(cible.route || '/'); }}>
+                  onClick={() => { if (cible.annexePPC) { setAnnexePPC(true); return; } if (cible.famille && allerA) { allerA(cible.famille); return; } fermer?.(); naviguer(cible.route || '/'); }}>
                   <span className="mt-0.5 flex-none text-slate-400" aria-hidden>→</span>
                   <span className="min-w-0">{libelle}<span className="block text-mention text-slate-500">dans {ou}</span></span>
                 </button>))}
@@ -1749,7 +1756,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
       <div className="grid gap-3 lg:grid-cols-[minmax(0,200px)_minmax(0,1fr)] items-start">
         {zoneUn}
         {/* L'ANNEXE DE LA CIRCULAIRE (3.5.563) : disponibilités par défaut d'emploi et pertes partielles de charge. */}
-        <div className="space-y-3 min-w-0"><BoutonAnnexePPC /><RapportsEnZones domaine="personnel" debut={1} /></div>
+        <div className="space-y-3 min-w-0"><RapportsEnZones domaine="personnel" debut={1} /></div>
       </div>);
   }
   const serie = pourQui === 'des';

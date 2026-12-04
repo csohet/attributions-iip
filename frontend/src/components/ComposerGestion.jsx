@@ -13,7 +13,6 @@ import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
 import { MenuPoints, BulleAide, useEditionsEcran } from './ui.jsx';
-import { FriseEtapes } from './graphiques.jsx';
 import { saisir, demander } from '../lib/dialogue.jsx';
 import PopulationEcole from './PopulationEcole.jsx';
 import PersonnelEcole from './PersonnelEcole.jsx';
@@ -125,7 +124,6 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
   const [dossiers, setDossiers] = useState([]);
   const [ouvert, setOuvert] = useState(m.ouvert || null);   // le dossier rouvert : { id, nom }
   const [etat, setEtat] = useState('');
-  const [etape, setEtape] = useState('sur');   // 3.5.986 — l'étape du petit train
   const chargerDossiers = () => fetch('/api/pilotage/dossiers', { headers: authHeaders() }).then(r => (r.ok ? r.json() : [])).then(l => setDossiers(Array.isArray(l) ? l : [])).catch(() => {});
   useEffect(() => { chargerDossiers(); }, []);
   useEffect(() => {
@@ -137,7 +135,7 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
   useEffect(() => { try { localStorage.setItem(MEMO, JSON.stringify({ sur, section, theme, pub, retires, ouvert, anneesRes })); } catch { /* sans mémoire */ } }, [sur, section, theme, pub, retires, ouvert, anneesRes]);
   const compo = { sur, section, theme, pub, retires, annees_resultats: anneesRes };
   const rouvrir = d => { const r = d.reglages || {}; setSur(r.sur || 'section'); if (r.section) setSection(r.section); setTheme(r.theme || 'tout'); setPub(r.pub || 'moi');
-    setRetires(r.retires || []); if (r.annees_resultats?.length) setAnneesRes(r.annees_resultats); setOuvert({ id: d.id, nom: d.nom }); setLu(true); setEtat(''); setEtape('blocs'); };
+    setRetires(r.retires || []); if (r.annees_resultats?.length) setAnneesRes(r.annees_resultats); setOuvert({ id: d.id, nom: d.nom }); setLu(true); setEtat(''); };
   const ecrire = async (id, nom) => {
     const r = await fetch(id ? `/api/pilotage/dossiers/${id}` : '/api/pilotage/dossiers', { method: id ? 'PUT' : 'POST', headers: authHeaders(), body: JSON.stringify({ nom, reglages: compo }) });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j;
@@ -156,11 +154,8 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
   const gardes = proposes.filter(k => !retires.includes(k));
   const P = PUBLICS.find(p => p[0] === pub);
 
-  /* LE PETIT TRAIN (3.5.986, Charles, 4 décembre 2026 : « les étapes en petit train ») : Sur quoi · Thème · Pour qui · Blocs, une
-     étape à la fois, un seul « Étape suivante » en bas. « Lire à l'écran » est l'action forte de la barre ; « Mes dossiers » est un
-     menu de la barre ; le dossier imprimé part à Éditions, la présentation dans « Plus ». */
-  const ETAPES = [['sur', 'Sur quoi'], ['theme', 'Thème'], ['pub', 'Pour qui'], ['blocs', 'Blocs']];
-  const iEtape = Math.max(0, ETAPES.findIndex(e => e[0] === etape));
+  /* UNE PHRASE (3.5.989, Charles, 4 décembre 2026 : « c'est incompréhensible » ; choisi : « Un dossier pour … sur … »). Plus de
+     question « thème » ni de train : le public décide de ce qu'on montre ; la liste se lit en trois colonnes, cochée d'office. */
   const dossierImprime = () => (pub === 'copil' && sur === 'section' && onCopil ? onCopil(section) : onImprimer?.({ ...compo, titre }));
   const enEditions = useEditionsEcran([onImprimer && gardes.length > 0 && {
     cle: 'composer-dossier', label: `Dossier imprimé${pub === 'copil' && sur === 'section' ? ' (dossier COPIL)' : ''}`,
@@ -171,63 +166,52 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
     { label: `Enregistrer comme ${ouvert ? 'nouveau ' : ''}dossier…`, onClick: enregistrerNouveau },
     ...dossiers.filter(d => d.mien || direction).map(d => ({ label: `Supprimer « ${d.nom} »`, destructif: true, onClick: () => supprimer(d) })),
   ].filter(Boolean);
+  const valeurSur = sur === 'ecole' ? '__ecole' : section;
+  const choisirSur = v => { if (v === '__ecole') changer(setSur)('ecole'); else { setSur('section'); changer(setSection)(v); } };
+  useEffect(() => { if (theme !== 'tout') setTheme('tout'); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const colonnes = THEMES.filter(t => t[0] !== 'tout').map(([t, l]) => [t, l, proposes.filter(k => BLOCS.find(b => b[0] === k)?.[1] === t)]);
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3 flex-nowrap min-w-0">
-        <div className="flex-1 min-w-0 max-w-xl">
-          <FriseEtapes compacte choisie={ETAPES[iEtape][0]} onChoisir={setEtape}
-            etapes={ETAPES.map(([cle, libelle], i) => ({ cle, libelle, etat: i < iEtape ? 'fait' : i === iEtape ? 'courant' : 'avenir' }))} />
-        </div>
+      <div className="flex items-center gap-2 flex-nowrap min-w-0 text-[15px]">
+        <span className="whitespace-nowrap">Un dossier pour</span>
+        <select className="controle" value={pub} onChange={e => changer(setPub)(e.target.value)} aria-label="Pour qui">
+          {PUBLICS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        <span className="whitespace-nowrap">sur</span>
+        <select className="controle" value={valeurSur} onChange={e => choisirSur(e.target.value)} aria-label="Sur quoi">
+          <option value="__ecole">l’école</option>
+          {(sections.length ? sections : [section]).map(s => <option key={s} value={s}>{String(s).replace(/_/g, ' ')}</option>)}
+        </select>
+        {P?.[2]?.regle && <BulleAide titre={P[1]}>{P[2].regle} Décochez ce qui ne sert pas ; une composition enregistrée (Mes dossiers) se recalcule avec les données du jour.</BulleAide>}
         <span className="flex-1" />
         <MenuPoints libelle="Mes dossiers" titre="Mes dossiers : rouvrir, enregistrer" items={itemsDossiers} />
-        <BulleAide titre="Mes dossiers" droite>Une composition enregistrée garde ses réponses et ses blocs. Rouverte, elle se recalcule avec les données du jour.</BulleAide>
         {onPresenter && direction && sur === 'section' && (
           <MenuPoints libelle="Plus" items={[{ label: 'Ouvrir en présentation', onClick: () => onPresenter(section, PUBLIC_PRESENTATION[pub] || null) }]} />)}
-        <button type="button" className="bouton bouton-fort whitespace-nowrap" disabled={!gardes.length} onClick={() => setLu(true)}>Lire à l’écran ({gardes.length})</button>
+        {!enEditions && onImprimer && <button type="button" className="bouton bouton-sortir whitespace-nowrap" disabled={!gardes.length} onClick={dossierImprime}>Dossier imprimé</button>}
+        <button type="button" className="bouton bouton-fort whitespace-nowrap" disabled={!gardes.length} onClick={() => setLu(true)}>Lire à l’écran</button>
       </div>
       {etat && <p className="text-mention text-slate-500 m-0">{etat}</p>}
       <section className="carte p-4">
-        {etape === 'sur' && <div>
-          <div className="intertitre">Sur quoi ?</div>
-          <Choix valeurs={[['ecole', 'L’école'], ['section', 'Une section']]} valeur={sur} onChoisir={changer(setSur)} />
-          {sur === 'section' && (
-            <select className="controle mt-2" value={section} onChange={e => changer(setSection)(e.target.value)} aria-label="Section">
-              {(sections.length ? sections : [section]).map(s => <option key={s} value={s}>{String(s).replace(/_/g, ' ')}</option>)}
-            </select>)}
-        </div>}
-        {etape === 'theme' && <div>
-          <div className="intertitre">Quel thème ?</div>
-          <Choix valeurs={THEMES} valeur={theme} onChoisir={changer(setTheme)} />
-        </div>}
-        {etape === 'pub' && <div>
-          <div className="intertitre inline-flex items-center gap-2">Pour qui ? {P?.[2]?.regle && <BulleAide titre={P[1]}>{P[2].regle}</BulleAide>}</div>
-          <Choix valeurs={PUBLICS.map(([k, l]) => [k, l])} valeur={pub} onChoisir={changer(setPub)} />
-        </div>}
-        {etape === 'blocs' && <div>
-          <div className="intertitre">Ce que Lucie propose — décochez ce qui ne sert pas</div>
-          {!proposes.length ? <p className="text-second text-slate-500 m-0 mt-1">Rien à proposer pour ce choix{sur === 'ecole' ? ' : ces blocs se lisent pour une section' : ''}.</p> : (
-            <div className="grid gap-1.5 mt-1.5 sm:grid-cols-2 xl:grid-cols-3">
-              {proposes.map(k => { const b = BLOCS.find(x => x[0] === k); const pris = !retires.includes(k); return (
-                <label key={k} className={`flex items-start gap-2 text-sm cursor-pointer ${pris ? '' : 'opacity-50'}`}>
-                  <input type="checkbox" className="mt-1" checked={pris} onChange={() => setRetires(r => (pris ? [...r, k] : r.filter(x => x !== k)))} />
-                  <span>{b[2]}<span className="text-mention text-slate-500"> · {THEMES.find(t => t[0] === b[1])?.[1].replace(/^Les /, '')}</span></span>
-                </label>); })}
-            </div>)}
-          {proposes.includes('reussite') && !retires.includes('reussite') && (<>
-            <div className="intertitre mt-4">Années des résultats</div>
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
-              {(annees.length ? annees : [annee, prec]).slice(0, 8).map(a => { const pris = anneesRes.includes(a); return (
-                <button key={a} type="button" aria-pressed={pris} className={`controle !h-auto py-1.5 ${pris ? 'controle-fort' : ''}`}
-                  onClick={() => setAnneesRes(x => (pris ? (x.length > 1 ? x.filter(y => y !== a) : x) : [...x, a]))}>{a}</button>); })}
-            </div></>)}
-          {/* Hors d'un rail (écran seul), le dossier imprimé garde son bouton. */}
-          {!enEditions && onImprimer && <div className="mt-4"><button type="button" className="bouton bouton-sortir" disabled={!gardes.length} onClick={dossierImprime}>
-            Dossier imprimé{pub === 'copil' && sur === 'section' ? ' (dossier COPIL)' : ''}</button></div>}
-        </div>}
-        {iEtape < ETAPES.length - 1 && (
-          <div className="flex justify-end mt-4">
-            <button type="button" className="bouton" onClick={() => setEtape(ETAPES[iEtape + 1][0])}>Étape suivante</button>
+        {!proposes.length ? <p className="text-second text-slate-500 m-0">Rien à proposer pour ce choix{sur === 'ecole' ? ' : ces parties se lisent pour une section' : ''}.</p> : (
+          <div className="grid gap-5 md:grid-cols-3">
+            {colonnes.map(([t, l, ks]) => (
+              <div key={t} className="min-w-0">
+                <div className="intertitre mb-1.5">{l}</div>
+                {!ks.length ? <p className="text-mention text-slate-400 m-0">Rien pour ce public.</p> : ks.map(k => { const b = BLOCS.find(x => x[0] === k); const pris = !retires.includes(k); return (
+                  <div key={k} className="mb-1.5">
+                    <label className={`flex items-start gap-2 text-sm cursor-pointer ${pris ? '' : 'opacity-50'}`}>
+                      <input type="checkbox" className="mt-1" checked={pris} onChange={() => setRetires(r => (pris ? [...r, k] : r.filter(x => x !== k)))} />
+                      <span>{b[2]}</span>
+                    </label>
+                    {k === 'reussite' && pris && (
+                      <div className="flex flex-wrap gap-1 mt-1 ml-6">
+                        {(annees.length ? annees : [annee, prec]).slice(0, 6).map(a => { const x = anneesRes.includes(a); return (
+                          <button key={a} type="button" aria-pressed={x} className={`controle !h-7 !px-2 text-xs ${x ? 'controle-fort' : ''}`}
+                            onClick={() => setAnneesRes(v => (x ? (v.length > 1 ? v.filter(y => y !== a) : v) : [...v, a]))}>{a}</button>); })}
+                      </div>)}
+                  </div>); })}
+              </div>))}
           </div>)}
       </section>
 
