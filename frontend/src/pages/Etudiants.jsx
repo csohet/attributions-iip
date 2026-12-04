@@ -140,6 +140,16 @@ const groupeDe = onglet => (GROUPES_FICHE.find(g => g.faces.some(([k]) => k === 
 /* Le mot court du niveau, en tête du train de la liste (3.6.013). */
 const NIVEAU_COURT = { 'Parcours B1': 'Par. B1', 'Parcours B2': 'Par. B2', 'Parcours B3': 'Par. B3', 'Diplômant': 'Dipl.', 'Parcours': 'Par.' };
 const niveauCourt = l => (l ? (NIVEAU_COURT[l] || l) : '—');
+// (3.6.023) LE NIVEAU EN BADGE, À LA COULEUR DU BLOC (Charles, maquette D) : B1, B2, B3 prennent le repère de leur bloc
+// (Configuration → Thèmes et couleurs), le diplômant le principal ; « Par. » sans bloc reste gris. Une même largeur pour tous.
+const BADGE_NIVEAU = {
+  'Parcours B1': { fond: 'var(--c-ba1, var(--c-attente))', texte: 'var(--c-texte, #1E2A3B)' },
+  'Parcours B2': { fond: 'var(--c-ba2, var(--c-disponible))', texte: 'var(--c-texte, #1E2A3B)' },
+  'Parcours B3': { fond: 'var(--c-ba3, var(--c-principal))', texte: '#fff' },
+  'Diplômant': { fond: 'var(--c-principal)', texte: '#fff' },
+};
+const styleNiveau = l => { const b = BADGE_NIVEAU[l]; return b ? { background: b.fond, color: b.texte }
+  : { background: 'rgb(var(--gris-200))', color: 'rgb(var(--gris-700))' }; };
 function BadgeNiveau({ niveau, libelle, className = '' }) {
   if (!libelle) return null;
   return <RepereBloc niveau={niveau} libelle={libelle} className={className} />;
@@ -3960,8 +3970,10 @@ export default function Etudiants() {
                       au survol), les gestes (PAE, espace, désinscrire, fiche) sont regroupés au bout de la ligne. */}
                   <td className="px-3 py-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-iip-blue whitespace-nowrap min-w-[2.6rem] text-right"
-                        title={e.niveau_libelle || ''}>{niveauCourt(e.niveau_libelle)}</span>
+                      {e.niveau_libelle ? (
+                        <span className="text-xs font-bold whitespace-nowrap rounded-full h-5 px-2 min-w-[3.6rem] inline-flex items-center justify-center flex-none"
+                          style={styleNiveau(e.niveau_libelle)} title={e.niveau_libelle}>{niveauCourt(e.niveau_libelle)}</span>
+                      ) : <span className="text-xs text-slate-400 min-w-[3.6rem] text-center flex-none">—</span>}
                       {e.diplome && (
                         <span className="pastille-rond" data-etat="reussi" title={e.diplome_declare
                           ? `Diplôme déclaré le ${e.sortie_le || '?'} (épreuve intégrée non encodée)`
