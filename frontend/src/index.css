@@ -1817,14 +1817,14 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
    graphiques arrondissent leurs rectangles par l'attribut SVG rx, que border-radius n'atteint pas. */
 :root[data-theme="campus"] body svg rect { rx: 0; ry: 0; }
 /* (3.6.032) LES TUILES AUSSI PORTENT L'ANGLE (Charles : « dans Campus, tu n'as pas revu les tuiles ») : plus de cadre ni de liseré
-   pleine hauteur ; le fond blanc et l'angle — deux traits de 3 px, à la couleur de l'état (--e). Les lignes d'une pile gardent leur
+   pleine hauteur ; le fond blanc et un petit angle — deux traits de 2 px, courts (3.6.040 : « l'épaisseur ne va pas, l'ensemble est lourd »), à la couleur de l'état (--e). Les lignes d'une pile gardent leur
    liseré : elles se lisent en liste. Une tuile sans état prend le gris des filets. */
 :root[data-theme="campus"] body .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat) {
   position: relative; border-color: transparent !important; border-left-width: 0 !important; background-clip: padding-box; }
 :root[data-theme="campus"] body .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat)::before {
-  content: ""; position: absolute; left: 0; top: 0; width: min(120px, 45%); height: 3px; background: var(--e); pointer-events: none; }
+  content: ""; position: absolute; left: 0; top: 0; width: min(56px, 35%); height: 2px; background: var(--e); pointer-events: none; }
 :root[data-theme="campus"] body .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat)::after {
-  content: ""; position: absolute; left: 0; top: 0; width: 3px; height: min(40px, 60%); background: var(--e); pointer-events: none; }
+  content: ""; position: absolute; left: 0; top: 0; width: 2px; height: min(16px, 50%); background: var(--e); pointer-events: none; }
 :root[data-theme="campus"] body .bloc-etat:is([data-etat="neutre"], :not([data-etat])):not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat) { --e: rgb(var(--gris-300)); }
 /* (3.6.032) UN BOUTON EN PILULE DEVIENT RECTANGLE (Charles : « petit souci design ? ») : la règle des angles droits épargne
    .rounded-full pour garder ronds les points et les pastilles ; un bouton ou un filtre n'en est pas un. */
