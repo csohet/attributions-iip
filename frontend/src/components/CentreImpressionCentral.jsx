@@ -1838,7 +1838,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
               </div>
             )}
             {statut && !aDesigner && (
-              <div data-etat={statut.statut === 'aucun' ? 'neutre' : 'fort'} className="bloc-etat px-3 py-2 text-sm" style={statut.statut === 'aucun' ? undefined : { background: 'var(--blanc)' }}>
+              <div data-etat={statut.statut === 'aucun' ? 'neutre' : 'fort'} className="bloc-etat px-3 py-2 text-sm" style={{ background: 'var(--blanc)' }}>
                 {statut.statut === 'mixte' && <><b>Ce membre du personnel a deux statuts : expert et chargé de cours.</b> <span className="text-slate-500">{statut.cc.periodes} périodes CC · {statut.expert.periodes} périodes d'expert en {annee}</span></>}
                 {statut.statut === 'expert' && <><b>Ce membre du personnel est expert.</b> <span className="text-slate-500">{statut.expert.periodes} périodes en {annee}</span></>}
                 {statut.statut === 'cc' && <><b>Ce membre du personnel est chargé de cours.</b> <span className="text-slate-500">{statut.cc.periodes} périodes en {annee}</span></>}
@@ -1928,7 +1928,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
             )}
 
             {!!annexes.length && !aDesigner && (
-              <div data-etat="neutre" className="bloc-etat px-3 py-2.5 space-y-2">
+              <div data-etat="neutre" className="bloc-etat px-3 py-2.5 space-y-2" style={{ background: 'var(--blanc)' }}>
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div>
                     <div className="text-sm font-semibold">Autres annexes de la circulaire 9760</div>
