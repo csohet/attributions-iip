@@ -214,7 +214,6 @@ function LigneCours({ u, c, ses, locaux, poserEpreuve, onPassages, aVerifier }) 
           <MenuPoints titre={`Épreuve ${c.cours_code}`} items={[
             { label: edition ? 'Fermer les champs' : 'Modifier l’épreuve et la visite', onClick: () => setEdition(x => !x) },
             { label: nbP ? `Les ${nbP} passages…` : 'Plusieurs passages…', onClick: () => onPassages(u, c, ses) },
-            { label: 'Feuille de brouillon', onClick: () => imprimerBrouillon(u, c, ses), cache: !date },
           ]} />
         </td>
       </tr>
@@ -527,14 +526,9 @@ export default function CalendrierSessions({ sansTitre = false } = {}) {
             <button type="button" aria-pressed={dispo === 'date'} onClick={() => choisirVue('date')}>Par date</button>
           </div>
           <span className="ml-auto" />
-          {/* IMPRIMER LE CALENDRIER DE LA SECTION (3.5.771) et les gestes de la liste : un seul menu, la barre tient sur une ligne. */}
-          <MenuPoints libelle="Plus" titre="Imprimer, comparer, tout déplier" items={[
-            { label: 'Imprimer le calendrier de la section', disabled: !section, onClick: async () => {
-              const r = await fetch('/api/rapports/calendrier-sessions/document', { method: 'POST', headers: authHeaders(),
-                body: JSON.stringify({ annee, section }) });
-              const j = await r.json().catch(() => ({}));
-              if (r.ok && j.html) ouvrirApercu({ html: j.html, titre: j.titre || `Calendrier des sessions — ${section}`, nomFichier: j.nom || `Calendrier-sessions-${section}-${annee}`, envoiPossible: false });
-            } },
+          {/* IMPRIMER, C'EST DANS ÉDITIONS (4 décembre 2026, Charles) : le calendrier de la section et la feuille de brouillon y sont ;
+              l'avion de la barre du haut y mène. Ici, les gestes de la liste, dans un seul menu. */}
+          <MenuPoints libelle="Plus" titre="Comparer, tout déplier" items={[
             { label: 'Comparer à un horaire Excel…', onClick: () => setComparer(true) },
             { label: toutDeplie ? 'Tout replier' : 'Tout déplier', onClick: () => setDeplie(toutDeplie ? new Set() : new Set(ues.map(u => u.ue_num))), cache: dispo !== 'unite' },
             { label: coches.size ? 'Tout décocher' : 'Tout cocher', onClick: () => setCoches(coches.size ? new Set() : new Set(ues.map(u => u.ue_num))), cache: dispo !== 'unite' },

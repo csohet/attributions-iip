@@ -462,51 +462,9 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
 
       {/* LE PROGRAMME, EN VOLETS (3.5.824, Charles, projet D : « une UE en volet, comme les attributions ; de base toutes refermées ;
           quand on ouvre, on a le détail » ; les chiffres sont à l'étape 3). */}
-      <section className="carte">
-        <button type="button" className="w-full text-left" onClick={() => setLocauxOuverts(x => !x)}>
-          <EnteteCarte titre={<span className="inline-flex items-center gap-2">{locauxOuverts ? <IconChevronDown size={16} /> : <IconChevronRight size={16} />} Les locaux et le matériel de la section</span>}
-            sous={`${types.length} type(s) de local · ${materiels.length} matériel(s)`} />
-        </button>
-        {locauxOuverts && <div className="p-4 space-y-3">
-          <div className="flex flex-wrap gap-2">
-            {types.map((t, i) => (
-              <div key={t.id || `n${i}`} className="flex items-center gap-1.5 border rounded-champ px-2 py-1" style={{ borderColor: 'var(--c-filet)' }}>
-                <IconBuilding size={14} className="text-slate-400" />
-                <input className="controle !h-8 w-44" value={t.libelle} onChange={e => setTypes(ts => ts.map((x, j) => j === i ? { ...x, libelle: e.target.value } : x))}
-                  onBlur={() => enregistrerTypes(types)} placeholder="Auditoire" />
-                <input className="controle !h-8 w-20 text-right" type="number" min="0" value={t.capacite}
-                  onChange={e => setTypes(ts => ts.map((x, j) => j === i ? { ...x, capacite: e.target.value } : x))} onBlur={() => enregistrerTypes(types)} />
-                <span className="text-second text-slate-500">places</span>
-                <button className="text-slate-400 hover:text-red-700" title="Retirer ce type" onClick={() => enregistrerTypes(types.filter((_, j) => j !== i))}><IconTrash size={14} /></button>
-              </div>))}
-            <button className="bouton" onClick={() => enregistrerTypes([...types, { libelle: 'Nouveau local', capacite: 20 }])}><IconPlus size={14} /> Un type de local</button>
-          </div>
-          {d.registre?.length > 0 && (
-            <div className="space-y-1">
-              <div className="text-second text-slate-500">Les locaux du registre de l’école (Organisation → Locaux) — cochez ceux de la section :</div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                {d.registre.map(r => {
-                  const pris = types.find(t => String(t.libelle || '').trim().toLowerCase() === String(r.type).trim().toLowerCase());
-                  return (
-                    <label key={r.type} className="inline-flex items-center gap-1.5 text-second cursor-pointer">
-                      <input type="checkbox" checked={!!pris} onChange={() => enregistrerTypes(pris ? types.filter(t => t !== pris) : [...types, { libelle: r.type, capacite: Number(r.max) || 0 }])} />
-                      {r.type} <span className="text-slate-400">({r.n}{r.max ? ` · ${r.min && r.min !== r.max ? `${r.min} à ${r.max}` : r.max} pl.` : ' · places à saisir'})</span>
-                    </label>);
-                })}
-              </div>
-            </div>)}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-second text-slate-500">Matériel :</span>
-            {materiels.map(m => (
-              <span key={m.id} className="pastille-etat inline-flex items-center gap-1" data-etat="neutre">
-                {m.libelle}<button type="button" title="Retirer ce matériel" onClick={() => poserMateriels(materiels.filter(x => x.id !== m.id))}><IconX size={12} /></button>
-              </span>))}
-            <input className="controle !h-8 w-52" placeholder="Ajouter un matériel" value={nouveau} onChange={e => setNouveau(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && nouveau.trim()) poserMateriels([...materiels, { libelle: nouveau.trim() }]); }} />
-            <button type="button" className="bouton bouton-compact" disabled={!nouveau.trim()} onClick={() => poserMateriels([...materiels, { libelle: nouveau.trim() }])}><IconPlus size={14} /> Ajouter</button>
-          </div>
-        </div>}
-      </section>
+      {/* LES LOCAUX DE LA SECTION SE RÈGLENT DANS LOCAUX (4 décembre 2026, Charles : « ça n'a rien à faire là, ça se gère dans
+          Locaux ») : Organisation → Locaux, face « Par section ». Ici, on ne fait que choisir un type de local par activité. */}
+      <p className="text-second text-slate-500 m-0">Les types de local et le matériel de {section || 'la section'} se règlent dans Organisation → Locaux → <b>Par section</b>.</p>
 
       <section className="carte">
         <EnteteCarte titre="Les unités" sous={`${ues.length} UE · ${ues.filter(u => !etatUE(u).points.length && u.due !== 'absente').length} prêtes. Un clic ouvre l’UE : sa structure, ses activités, son évaluation.`}>
