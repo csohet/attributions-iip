@@ -1,3 +1,4 @@
+import { TrainEtapes } from '../components/graphiques.jsx';
 /* LES STAGES — UNE SEULE PORTE (3.5.586, Charles, 19 novembre 2026 : « que la gestion des stages soit bien claire » ; maquette
  * validée, « on garde tout, code par étapes »). Organisation → Stages porte toute la chaîne, en six étapes numérotées qu'on
  * parcourt dans l'ordre et qui restent toutes cliquables :
@@ -134,20 +135,10 @@ export default function StagesOrganisation({ annee }) {
 
 /* La frise des six étapes : numéro, titre, ce qui attend. L'étape ouverte en marine ; toutes restent cliquables. */
 function FriseStages({ etape, onEtape, comptes, etats = {} }) {
-  return (
-    <nav aria-label="Étapes des stages" className="carte p-2 flex flex-wrap gap-1.5">
-      {ETAPES.map(([k, l]) => {
-        const actif = k === etape;
-        return (
-          <button key={k} type="button" onClick={() => onEtape(k)} aria-current={actif ? 'step' : undefined}
-            className={`flex items-center gap-2.5 flex-[1_1_10rem] min-w-0 rounded-champ px-2.5 py-1.5 text-left border ${actif ? 'border-[var(--c-principal,#16406A)] bg-[color-mix(in_srgb,var(--c-principal,#16406A)_7%,white)]' : 'border-transparent hover:bg-slate-50'}`}>
-            <span className={`w-7 h-7 flex-none rounded-full inline-flex items-center justify-center text-sm font-semibold ${actif ? 'text-white' : 'border border-slate-300 text-slate-500'}`}
-              style={actif ? { background: 'var(--c-principal, #16406A)' } : undefined}>{k}</span>
-            <span className="min-w-0"><span className="block text-sm font-semibold truncate">{l}</span><span className="block text-mention truncate" style={{ color: { reussi: 'var(--c-reussi)', surveiller: 'var(--c-attente)', corriger: 'var(--c-refuse)', disponible: 'var(--c-disponible)' }[etats[k]] || 'rgb(var(--gris-500, 100 116 139))' }}>{comptes[k]}</span></span>
-          </button>);
-      })}
-    </nav>
-  );
+  /* 3.5.992 — LE MÊME PETIT TRAIN QUE PARTOUT (Charles : « on met en évidence avec des choses identiques »), le compte de chaque
+     étape dans la couleur de son état. */
+  return <TrainEtapes choisie={etape} onChoisir={onEtape}
+    etapes={ETAPES.map(([k, l]) => ({ cle: k, numero: k, libelle: l, etat: 'avenir', compte: comptes[k], etatCompte: etats[k] }))} />;
 }
 
 /* 1. LES LIEUX — le répertoire de la section d'abord ; « tous les lieux » montre aussi ceux des autres sections. */

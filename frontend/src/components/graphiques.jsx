@@ -161,7 +161,8 @@ export function TrainEtapes({ etapes = [], choisie = null, onChoisir = null, cla
               disabled={!!e.desactive}
               className={`wagon ${on ? 'wagon-on' : ''} ${fait ? 'wagon-fait' : ''} ${e.etat === 'refus' ? 'wagon-refus' : ''} ${e.desactive ? 'opacity-50 cursor-not-allowed' : ''}`}
               onClick={() => onChoisir?.(k)}>
-              <i>{fait ? '✓' : i + 1}</i>{e.libelle}
+              <i>{fait ? '✓' : (e.numero ?? i + 1)}</i>{e.libelle}
+              {e.compte != null && e.compte !== '' && <span className="wagon-compte" data-etat={e.etatCompte || 'neutre'}>{e.compte}</span>}
             </button>
           </Fragment>);
       })}

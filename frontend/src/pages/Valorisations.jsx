@@ -289,7 +289,7 @@ export default function Valorisations() {
 
         {peutInstruireVA && (
           <div className="py-1">
-            <FriseEtapes etapes={TRAIN.map(t => ({ cle: t.cle, libelle: t.libelle, detail: t.detail, etat: 'courant' }))} compacte
+            <FriseEtapes etapes={TRAIN.map(t => ({ cle: t.cle, libelle: t.libelle, detail: t.detail, etat: 'avenir' }))} compacte
               onChoisir={k => TRAIN.find(t => t.cle === k)?.go()} />
           </div>)}
 
