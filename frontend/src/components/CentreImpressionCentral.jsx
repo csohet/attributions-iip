@@ -1595,7 +1595,14 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
   /* POUR QUI ? (3.5.264, maquette A) : un membre (ses pièces), des membres (les mêmes pièces en série), tout le personnel (les
      listes et rapports de l'école). */
   const [pourQui, setPourQui] = useState('un');
+  /* UN FILTRE, PAS UNE LISTE DE PLUS (3.6.028, Charles : « cette liste ne sert à rien ; plutôt un filtre : sans EA12, expert, avec…
+     cherche ») : le contrôle de rentrée (sans EA12, non transmis à GEDI) et les statuts filtrent la colonne « Lequel ? ». */
   const [filtreStatut, setFiltreStatut] = useState('');
+  const [controle, setControle] = useState(null);
+  useEffect(() => {
+    fetch(`/api/ea12/controle?annee=${encodeURIComponent(annee)}`, { headers: authHeaders() })
+      .then(r => (r.ok ? r.json() : null)).then(setControle).catch(() => setControle(null));
+  }, [annee]);
   useEffect(() => {
     api.professeurs(false, annee).then(l => {
       const liste = Array.isArray(l) ? l : [];
@@ -1715,7 +1722,13 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
   const nom = p => nomPropre(p.nom_prenom || `${p.nom || ''} ${p.prenom || ''}`);
   const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const statuts = [...new Set((profs || []).map(p => p.statut).filter(Boolean))].sort();
-  const liste = (profs || []).filter(p => (!q || norm(nom(p)).includes(norm(q))) && (!filtreStatut || p.statut === filtreStatut)).slice(0, 200);
+  const idsSans = new Set((controle?.sans_ea12 || []).map(x => x.id));
+  const idsNonTransmis = new Set((controle?.non_transmis || []).map(x => x.id));
+  const garde = p => (!filtreStatut ? true
+    : filtreStatut === '__sans_ea12' ? idsSans.has(p.id)
+    : filtreStatut === '__non_transmis' ? idsNonTransmis.has(p.id)
+    : p.statut === filtreStatut);
+  const liste = (profs || []).filter(p => (!q || norm(nom(p)).includes(norm(q))) && garde(p)).slice(0, 200);
   const ouvrir = id => { onClose?.(); navigate(`/ea12/${id}`); };
   const creer = async () => {
     try {
@@ -1770,11 +1783,12 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Nom du membre"
             className="controle controle-icone w-full border border-slate-300 rounded-champ bg-white text-sm" />
         </div>
-        {statuts.length > 1 && (
-          <select value={filtreStatut} onChange={e => setFiltreStatut(e.target.value)} className="controle w-full" aria-label="Statut">
-            <option value="">Tous les statuts</option>
-            {statuts.map(x => <option key={x} value={x}>{x}</option>)}
-          </select>)}
+        <select value={filtreStatut} onChange={e => setFiltreStatut(e.target.value)} className="controle w-full" aria-label="Filtrer">
+          <option value="">Tout le personnel</option>
+          {controle && <option value="__sans_ea12">Sans EA12 de rentrée ({idsSans.size})</option>}
+          {controle && <option value="__non_transmis">EA12 non transmis à GEDI ({idsNonTransmis.size})</option>}
+          {statuts.map(x => <option key={x} value={x}>{x}</option>)}
+        </select>
         <div className="border border-slate-200 rounded-carte max-h-[55vh] overflow-y-auto bg-white">
           {profs === null ? <p className="p-3 text-second text-slate-400">Chargement…</p>
             : !liste.length ? <p className="p-3 text-second text-slate-400">Personne ne correspond.</p>
@@ -1807,7 +1821,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
           <SeriePersonnel ids={[...coches]} profs={profs || []} annee={annee} annexes={annexes} nom={nom} outilsMembre={outilsMembre} />
         ) : <p className="text-second text-slate-500 m-0">Cochez au moins un membre : ses contrats, fiches et annexes sortent ici, chacune remplie de ses données.</p>
         ) : !choisi ? (
-          <ControleEa12 annee={annee} onChoisir={id => { const m = (profs || []).find(x => x.id === id); if (m) setChoisi(m); }} />
+          <p className="text-second text-slate-500 m-0">Choisissez un membre du personnel. Le filtre de la colonne « Lequel ? » montre ceux qui n'ont pas encore leur Doc12 (EA12) de rentrée {annee}, ou dont l'EA12 n'est pas noté transmis à GEDI.</p>
         ) : (
           <div className="space-y-3">
             {/* SUR LA LIGNE DES FAMILLES (Charles, 27 septembre 2026) : le nom
@@ -3250,25 +3264,4 @@ export default function CentreImpressionCentral({ ongletInitial = 'etudiants',
 
 /* LE CONTRÔLE DE RENTRÉE DES EA12 (3.5.228, circ. 9760 V.1.2) : un Doc12 par membre et par rentrée, même sans changement. Qui
    porte des périodes de chargé de cours sans aucun EA12 cette année, et qui en a sans transmission notée. Un nom ouvre ses pièces. */
-function ControleEa12({ annee, onChoisir }) {
-  const [d, setD] = useState(null);
-  useEffect(() => {
-    fetch(`/api/ea12/controle?annee=${encodeURIComponent(annee)}`, { headers: authHeaders() })
-      .then(r => (r.ok ? r.json() : null)).then(setD).catch(() => setD(null));
-  }, [annee]);
-  if (!d) return <p className="text-sm text-slate-400 italic py-6">Choisissez un membre du personnel.</p>;
-  const bloc = (titre, l, etat, sous) => (
-    <div data-etat={l.length ? etat : 'reussi'} className="bloc-etat px-3 py-2.5 space-y-1.5">
-      <div className="text-sm font-semibold">{titre} — {l.length}</div>
-      {!l.length ? <p className="m-0 text-second text-slate-500">Personne.</p>
-        : <div className="flex flex-wrap gap-1.5">{l.map(x => (
-            <button key={x.id} type="button" className="bouton bouton-compact" onClick={() => onChoisir(x.id)} title={sous(x)}>{x.nom}</button>))}</div>}
-    </div>);
-  return (
-    <div className="space-y-3">
-      <p className="text-sm text-slate-500 m-0">Choisissez un membre du personnel, ou partez du contrôle de rentrée {annee} : chaque membre qui porte des périodes de chargé de cours doit avoir son Doc12 (EA12) de rentrée, même sans changement.</p>
-      {bloc('Sans aucun EA12', d.sans_ea12, 'surveiller', x => `${x.periodes} périodes`)}
-      {bloc('EA12 non notés transmis à GEDI', d.non_transmis, 'neutre', x => `${x.docs} document(s)`)}
-    </div>);
-}
 
