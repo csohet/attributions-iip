@@ -60,7 +60,14 @@ export function themeActuel() { return theme; }
 
 export function choisirTheme(t) {
   if (!THEMES_PERSO.includes(t)) return;
+  const ancienMode = mode;
   theme = t; mode = SOMBRES.includes(t) ? 'sombre' : 'clair';
+  /* (3.6.027) Passer du sombre au clair, ou l'inverse, recharge la page : à la volée, des teintes du thème quitté restaient
+     posées (pastilles noires, barre délavée). Entre deux thèmes du même mode, le changement reste immédiat. */
+  if (ancienMode !== mode) {
+    try { localStorage.setItem(CLE_THEME, t); localStorage.setItem(CLE, mode); } catch { /* navigation privée */ }
+    try { window.location.reload(); return; } catch { /* rendu serveur */ }
+  }
   try { localStorage.setItem(CLE_THEME, t); localStorage.setItem(CLE, mode); } catch { /* navigation privée */ }
   poser(mode);
   for (const f of abonnes) f(mode);

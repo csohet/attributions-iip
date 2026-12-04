@@ -143,8 +143,8 @@ const niveauCourt = l => (l ? (NIVEAU_COURT[l] || l) : '—');
 // (3.6.023) LE NIVEAU EN BADGE, À LA COULEUR DU BLOC (Charles, maquette D) : B1, B2, B3 prennent le repère de leur bloc
 // (Configuration → Thèmes et couleurs), le diplômant le principal ; « Par. » sans bloc reste gris. Une même largeur pour tous.
 const BADGE_NIVEAU = {
-  'Parcours B1': { fond: 'var(--c-ba1, var(--c-attente))', texte: 'var(--c-texte, #1E2A3B)' },
-  'Parcours B2': { fond: 'var(--c-ba2, var(--c-disponible))', texte: 'var(--c-texte, #1E2A3B)' },
+  'Parcours B1': { fond: 'var(--c-ba1, var(--c-attente))', texte: '#1E2A3B' },
+  'Parcours B2': { fond: 'var(--c-ba2, var(--c-disponible))', texte: '#1E2A3B' },
   'Parcours B3': { fond: 'var(--c-ba3, var(--c-principal))', texte: '#fff' },
   'Diplômant': { fond: 'var(--c-principal)', texte: '#fff' },
 };
