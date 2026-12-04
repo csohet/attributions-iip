@@ -1683,6 +1683,177 @@ r.post('/import-locaux', authRequired, gesteRequis('planification.horaire_import
   } catch (e) { console.error('[horaire] import des locaux :', e); res.status(500).json({ error: e.message }); }
 });
 
+/* CORRIGER L'HORAIRE DEPUIS L'EXPORT DES LOCAUX (3.5.998, Charles, 4 décembre 2026 : « nos horaires dans Lucie ne sont pas à
+   jour » — l'horaire datait de l'import du 5 octobre ; tranché : corriger depuis le fichier « Locaux Q1 bât P-R »). Pour chaque
+   classe que le fichier porte, entre sa première et sa dernière date : une séance du fichier absente de Lucie s'AJOUTE (professeur
+   et groupe repris des autres séances du même cours), une séance à une autre heure se DÉPLACE, le local se pose ; une séance de
+   Lucie d'un cours que le fichier porte pour cette classe, mais pas ce jour-là, s'ANNULE (motif écrit, jamais effacée). Jamais
+   touchées : une séance retouchée dans Lucie, posée dans Lucie, ou qui porte des présences — elles sont nommées. Un cours absent
+   du fichier pour une classe (autre bâtiment ?) n'est pas touché. Simulation d'abord, tout ou rien. */
+r.post('/import-synchro', authRequired, gesteRequis('planification.horaire_importer'), upload.single('fichier'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'Aucun fichier reçu.' });
+    const an = req.body?.annee || anneeDeTravail(req);
+    const simulation = String(req.body?.simulation ?? 'true') !== 'false';
+    const { entete, rows } = await lignesHyper(req.file);
+    const absents = ['DDEBUT', 'PERIODE', 'JOUR', 'HDEBUT', 'HFIN', 'LIBELLE_MAT'].filter(k => !entete.includes(k));
+    const colClasse = entete.includes('NOM_DIP') ? 'NOM_DIP' : entete.includes('NOMPERSO_DIP') ? 'NOMPERSO_DIP' : null;
+    if (absents.length || !colClasse) return res.status(400).json({ error: `Ce fichier n’est pas l’export « liste » d’Hyperplanning : colonnes absentes — ${[...absents, ...(colClasse ? [] : ['NOM_DIP'])].join(', ')}.` });
+    let lundi1 = null;
+    for (const x of rows) { const sem = semainesDe(x.PERIODE); if (sem.length && /^\d{4}-\d{2}-\d{2}$/.test(x.DDEBUT || '')) { lundi1 = ajouterJours(lundiDe(x.DDEBUT), -7 * (sem[0] - 1)); break; } }
+    if (!lundi1) return res.status(400).json({ error: 'Aucune ligne datée : impossible de situer la semaine 1.' });
+
+    const sections = db.prepare('SELECT code, libelle FROM section').all();
+    const memoClasse = new Map();
+    const classeDe = base => {
+      if (memoClasse.has(base)) return memoClasse.get(base);
+      const ok = String(base).replace(/[^A-Za-zÀ-ÿ]/g, '').length >= 3 && !/^[A-Z]{2}\d$/.test(base);
+      const c = ok ? devinerClasse(base, sections) : null;
+      memoClasse.set(base, c); return c;
+    };
+    const cours = db.prepare('SELECT cours_code, MIN(ue_num) AS ue_num FROM cours GROUP BY cours_code').all();
+    const parCode = new Map(cours.map(c => [c.cours_code, c]));
+    const seulCours = new Map();
+    for (const c of cours) seulCours.set(c.ue_num, seulCours.has(c.ue_num) ? null : c);
+    const coursDe = lib => {
+      const m = /^(\d+\.\d+)/.exec(lib); if (m && parCode.has(m[1])) return parCode.get(m[1]);
+      const u = /^(\d+)\s*[-–]/.exec(lib); if (u && seulCours.get(Number(u[1]))) return seulCours.get(Number(u[1]));
+      return null;
+    };
+
+    // 1. Le fichier, séance par séance et classe par classe.
+    const fichier = new Map();          // cle classe → [{ date, debut, fin, quoi, cours, ue, matiere, sg, local }]
+    const inconnues = new Map();
+    for (const x of rows) {
+      const j = JOURS_IDX[sansAccent(String(x.JOUR || '').trim())];
+      const sem = semainesDe(x.PERIODE);
+      if (j == null || !sem.length || !x.HDEBUT || !x.HFIN) continue;
+      const lib = String(x.LIBELLE_MAT || '').split(',')[0].trim().replace(/^(\d+)\.\s+(\d+)/, '$1.$2');
+      const c = coursDe(lib);
+      const sal = String(x.NOM_SAL || '').trim().replace(/^<(.*)>$/, '$1').trim();
+      for (const e of String(x[colClasse] || '').split(',').map(t => t.trim()).filter(Boolean)) {
+        const base = e.startsWith('<') ? (/^<([^>]+)>/.exec(e) || [])[1] : e;
+        const sg = e.startsWith('<') ? ((/^<[^>]+>\s*(?:Gr\s*)?(\S+)$/i.exec(e) || [])[1] || null) : null;
+        const cle = classeDe(base);
+        if (!cle) { if (/^\d+\.\d+/.test(lib)) inconnues.set(base, (inconnues.get(base) || 0) + sem.length); continue; }
+        if (!sectionPermise(req, cle.split('|')[0])) continue;
+        if (!fichier.has(cle)) fichier.set(cle, []);
+        for (const k of sem) fichier.get(cle).push({ date: ajouterJours(lundi1, 7 * (k - 1) + j), debut: x.HDEBUT, fin: x.HFIN,
+          quoi: c?.cours_code || lib, cours: c?.cours_code || null, ue: c?.ue_num ?? null, matiere: c ? null : lib, sg, local: sal, libelle: lib });
+      }
+    }
+    // Le bloc deviné (« ATNUP » → BA1, « OPTI 2 » → BA2) quand Lucie range la section sous un seul autre bloc (FC, DS) : celui de Lucie.
+    const blocsLucie = new Map();
+    for (const x of db.prepare('SELECT DISTINCT section, bloc FROM horaire_seance WHERE annee_scolaire = ?').all(an)) {
+      if (!blocsLucie.has(x.section)) blocsLucie.set(x.section, new Set()); blocsLucie.get(x.section).add(x.bloc);
+    }
+    for (const cle of [...fichier.keys()]) {
+      const [sec, bloc] = cle.split('|'); const b = blocsLucie.get(sec);
+      if (b && !b.has(bloc) && b.size === 1) {
+        const n = `${sec}|${[...b][0]}`;
+        fichier.set(n, [...(fichier.get(n) || []), ...fichier.get(cle)]); fichier.delete(cle);
+      }
+    }
+    // Une même séance citée deux fois (deux salles, deux lignes) : une seule, les locaux joints.
+    for (const [cle, l] of fichier) {
+      const u = new Map();
+      for (const s of l) { const k = `${s.date}|${s.debut}|${s.quoi}|${s.sg || ''}`; if (!u.has(k)) u.set(k, { ...s, locaux: new Set() }); if (s.local) u.get(k).locaux.add(s.local); }
+      fichier.set(cle, [...u.values()].map(s => ({ ...s, local: [...s.locaux].join(' + ') })));
+    }
+
+    // 2. Lucie, classe par classe, dans la fenêtre du fichier.
+    const lucieDe = db.prepare(`SELECT s.*, (SELECT COUNT(*) FROM presence p WHERE p.seance_id = s.id) AS presences
+      FROM horaire_seance s WHERE s.annee_scolaire = ? AND s.section = ? AND s.bloc = ? AND s.date BETWEEN ? AND ?`);
+    const ajouts = [], deplacements = [], annulations = [], gardees = [], locaux = [];
+    let identiques = 0;
+    const intouchable = s => s.modifie_lucie ? 'retouchée dans Lucie' : s.source === 'lucie' ? 'posée dans Lucie' : s.presences ? `${s.presences} présence(s) encodée(s)` : null;
+    for (const [cle, hp] of fichier) {
+      const [sec, bloc] = cle.split('|');
+      const dates = hp.map(s => s.date).sort();
+      const lucie = lucieDe.all(an, sec, bloc, dates[0], dates[dates.length - 1]);
+      const quoiL = s => s.cours_code || s.matiere || '';
+      const coursDuFichier = new Set(hp.map(s => s.quoi));
+      const parCle = new Map();
+      for (const s of lucie) { const k = `${s.date}|${quoiL(s)}`; if (!parCle.has(k)) parCle.set(k, []); parCle.get(k).push(s); }
+      const pris = new Set();
+      const parCleHp = new Map();
+      for (const s of hp) { const k = `${s.date}|${s.quoi}`; if (!parCleHp.has(k)) parCleHp.set(k, []); parCleHp.get(k).push(s); }
+      for (const [k, h] of parCleHp) {
+        const l = (parCle.get(k) || []).filter(s => !pris.has(s.id));
+        const restants = [];
+        h.sort((a, b) => a.debut.localeCompare(b.debut));
+        // Même heure d'abord (et même sous-groupe si possible), puis ce qui reste, dans l'ordre des heures.
+        for (const s of h) {
+          const m = l.find(x => !pris.has(x.id) && String(x.heure_debut).slice(0, 5) === s.debut && (x.sous_groupe || null) === (s.sg || null))
+            || l.find(x => !pris.has(x.id) && String(x.heure_debut).slice(0, 5) === s.debut);
+          if (m) { pris.add(m.id); s.lucie = m; } else restants.push(s);
+        }
+        for (const s of restants) {
+          const m = l.filter(x => !pris.has(x.id)).sort((a, b) => String(a.heure_debut).localeCompare(String(b.heure_debut)))[0];
+          if (m) { pris.add(m.id); s.lucie = m; s.deplacer = true; }
+        }
+        for (const s of h) {
+          const classe = `${sec} ${bloc}`;
+          if (!s.lucie) { ajouts.push({ classe, cle, ...s }); continue; }
+          const m = s.lucie;
+          if (m.annule) { gardees.push({ id: m.id, classe, date: m.date, heure: m.heure_debut, cours: quoiL(m), raison: 'annulée dans Lucie, prévue par Hyperplanning' }); continue; }
+          if (s.deplacer || String(m.heure_fin).slice(0, 5) !== s.fin) {
+            const why = intouchable(m);
+            if (why) gardees.push({ id: m.id, classe, date: m.date, heure: m.heure_debut, cours: quoiL(m), raison: `${why} — Hyperplanning dit ${s.debut}-${s.fin}` });
+            else deplacements.push({ id: m.id, classe, date: m.date, cours: quoiL(m), avant: `${String(m.heure_debut).slice(0, 5)}-${String(m.heure_fin).slice(0, 5)}`, debut: s.debut, fin: s.fin });
+          } else identiques++;
+          if (s.local && (m.local_texte || '') !== s.local && !(m.local_texte && !m.local_import)) locaux.push({ id: m.id, local: s.local });
+        }
+      }
+      for (const s of lucie) {
+        if (pris.has(s.id) || s.annule || !coursDuFichier.has(quoiL(s))) continue;
+        const why = intouchable(s);
+        const l = { id: s.id, classe: `${sec} ${bloc}`, date: s.date, heure: String(s.heure_debut).slice(0, 5), cours: quoiL(s), sous_groupe: s.sous_groupe };
+        if (why) gardees.push({ ...l, raison: `${why} — absente d’Hyperplanning` }); else annulations.push(l);
+      }
+    }
+    // Les cours de Lucie que le fichier ne porte pas du tout pour une classe : non touchés, comptés.
+    const rapport = {
+      simulation, semaine_1: lundi1, lignes: rows.length,
+      classes: [...fichier.keys()].map(c => c.replace('|', ' ')),
+      identiques, ajouts: ajouts.length, deplacements: deplacements.length, annulations: annulations.length, locaux: locaux.length,
+      ajouts_passes: ajouts.filter(a => a.date < iso(new Date())).length,
+      exemples_ajouts: ajouts.slice(0, 200).map(a => ({ classe: a.classe, date: a.date, heure: `${a.debut}-${a.fin}`, cours: a.quoi, sous_groupe: a.sg, local: a.local })),
+      exemples_deplacements: deplacements.slice(0, 200),
+      exemples_annulations: annulations.slice(0, 200),
+      gardees, classes_inconnues: [...inconnues].map(([classe, n]) => ({ classe, n })).sort((a, b) => b.n - a.n),
+    };
+    if (simulation) return res.json(rapport);
+
+    const par = req.user?.nom_complet || req.user?.email || null;
+    const nomFichier = req.file.originalname || 'export Hyperplanning';
+    const modele = db.prepare(`SELECT professeur_id, professeur_texte, groupe_id, COUNT(*) n FROM horaire_seance
+      WHERE annee_scolaire = ? AND section = ? AND bloc = ? AND COALESCE(cours_code, matiere) = ? AND (? IS NULL OR sous_groupe IS ?)
+      GROUP BY professeur_id, professeur_texte, groupe_id ORDER BY n DESC LIMIT 1`);
+    const ins = db.prepare(`INSERT INTO horaire_seance (lot_id, annee_scolaire, classe, section, bloc, date, heure_debut, heure_fin, minutes,
+        cours_code, ue_num, matiere, professeur_texte, professeur_id, groupe_id, sous_groupe, local_texte, local_import, source, modifie_lucie, cree_par, cree_le)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,'import',0,?,datetime('now'))`);
+    const dep = db.prepare(`UPDATE horaire_seance SET heure_debut = ?, heure_fin = ?, minutes = ?, modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`);
+    const ann = db.prepare(`UPDATE horaire_seance SET annule = 1, annule_motif = ?, modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`);
+    const loc = db.prepare('UPDATE horaire_seance SET local_texte = ?, local_import = 1 WHERE id = ?');
+    db.transaction(() => {
+      const lots = new Map();
+      for (const a of ajouts) {
+        const [sec, bloc] = a.cle.split('|');
+        if (!lots.has(a.cle)) lots.set(a.cle, db.prepare(`INSERT INTO horaire_lot (annee_scolaire, classe, section, fichier, periode_debut, periode_fin, nb_seances, importe_par)
+          VALUES (?,?,?,?,?,?,?,?)`).run(an, a.classe, sec, `${nomFichier} (correction)`, ...(d => [d[0], d[d.length - 1]])(ajouts.filter(x => x.cle === a.cle).map(x => x.date).sort()), ajouts.filter(x => x.cle === a.cle).length, par).lastInsertRowid);
+        const p = modele.get(an, sec, bloc, a.quoi, a.sg || null, a.sg || null) || modele.get(an, sec, bloc, a.quoi, null, null) || {};
+        ins.run(lots.get(a.cle), an, a.classe, sec, bloc, a.date, a.debut, a.fin, hm(a.fin) - hm(a.debut), a.cours, a.ue, a.matiere,
+          p.professeur_texte || null, p.professeur_id || null, p.groupe_id || null, a.sg || null, a.local || null, par);
+      }
+      for (const d of deplacements) dep.run(d.debut, d.fin, hm(d.fin) - hm(d.debut), par, d.id);
+      for (const a of annulations) ann.run(`Absente de l’export Hyperplanning « ${nomFichier} » (correction du ${iso(new Date())})`, par, a.id);
+      for (const l of locaux) loc.run(l.local, l.id);
+    })();
+    res.json({ ...rapport, simulation: false, ecrit: ajouts.length + deplacements.length + annulations.length });
+  } catch (e) { console.error('[horaire] correction depuis Hyperplanning :', e); res.status(500).json({ error: e.message }); }
+});
+
 r.post('/import-csv', authRequired, gesteRequis('planification.horaire_importer'), upload.single('fichier'), (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'Aucun fichier reçu.' });

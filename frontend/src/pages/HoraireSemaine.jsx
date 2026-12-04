@@ -18,7 +18,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconArrowsLeftRight, IconChevronLeft, IconChevronRight, IconPlus, IconTrash } from '@tabler/icons-react';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
-import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, TableauVide, MenuPoints, BulleAide, useEditionsEcran, useImportsEcran } from '../components/ui.jsx';
+import { Fenetre, Tableau, TableauEntete, Th, Td, Tr, TableauVide, MenuPoints, BulleAide, useEditionsEcran, useImportsEcran, ChiffreEtat, RangeeChiffres } from '../components/ui.jsx';
 import { passeRole, useDroits } from '../lib/droits.js';
 import { informer, choisir, saisir, demander } from '../lib/dialogue.jsx';
 import { ouvrirApercu } from '../lib/apercu.js';
@@ -363,7 +363,7 @@ export default function HoraireSemaine({ consultation = false }) {
   /* 3.5.986 — Entrer → Importer, Sortir → Éditions (Charles, 4 décembre 2026). */
   const enRailImp = useImportsEcran(!consultation ? [
     vue === 'classe' && peutImporter && { cle: 'horaire-hyperplanning', titre: 'Horaire d’Hyperplanning', quoi: 'Les séances de la classe affichée, sur la période choisie.', attend: 'CSV exporté d’Hyperplanning', onClick: () => setImporter(true) },
-    peutImporter && { cle: 'horaire-locaux', titre: 'Locaux d’Hyperplanning', quoi: 'Chaque séance reçoit son local.', attend: 'Export « liste » d’Hyperplanning avec les salles (Excel ou CSV)', onClick: () => setImportLocaux(true) },
+    peutImporter && { cle: 'horaire-locaux', titre: 'Mettre l’horaire à jour depuis Hyperplanning', quoi: 'Séances ajoutées, déplacées, annulées ; locaux posés.', attend: 'Export « liste » d’Hyperplanning avec les salles (Excel ou CSV)', onClick: () => setImportLocaux(true) },
   ] : []);
   const enRailEd = useEditionsEcran([
     cle && { cle: 'horaire-imprimer', label: `L’horaire${libelleCle ? ` — ${libelleCle}` : ''}`, description: 'La semaine type, semaine par semaine ou la liste des séances, sur les semaines allumées', onClick: () => imprimer() },
@@ -423,7 +423,7 @@ export default function HoraireSemaine({ consultation = false }) {
           { label: 'Modifier plusieurs séances…', cache: !peutChangerCours, onClick: () => setChangerCours(true) },
           ...(!enRailImp ? [
             { label: 'Importer d’Hyperplanning…', cache: !(vue === 'classe' && peutImporter), onClick: () => setImporter(true) },
-            { label: 'Importer les locaux…', cache: !peutImporter, onClick: () => setImportLocaux(true) }] : []),
+            { label: 'Mettre à jour depuis Hyperplanning…', cache: !peutImporter, onClick: () => setImportLocaux(true) }] : []),
           ...(!enRailEd ? [
             { label: 'Imprimer l’horaire…', cache: !cle, onClick: imprimer },
             { label: 'Heures données…', cache: !peutChangerCours, onClick: () => setHeures(true) }] : []),
@@ -1250,6 +1250,7 @@ function Volet({ cible, titre, sous, onFermer, pied, children }) {
 /* LES LOCAUX D'HYPERPLANNING (3.5.834) : on dépose l'export « liste » avec les salles ; la simulation dit combien de séances
    reçoivent leur local, ce qui est gardé (un local saisi à la main) et ce qui ne se rattache pas ; puis on applique. */
 function ImportLocaux({ annee, onFermer, onFini }) {
+  const [mode, setMode] = useState('corriger');
   const [fichier, setFichier] = useState(null);
   const [r, setR] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -1260,14 +1261,53 @@ function ImportLocaux({ annee, onFermer, onFini }) {
       const f = new FormData();
       f.append('fichier', fichier); f.append('annee', annee); f.append('simulation', String(simulation));
       const h = { ...authHeaders() }; delete h['Content-Type'];
-      const rep = await fetch('/api/horaire/import-locaux', { method: 'POST', headers: h, body: f });
+      const rep = await fetch(mode === 'corriger' ? '/api/horaire/import-synchro' : '/api/horaire/import-locaux', { method: 'POST', headers: h, body: f });
       const j = await rep.json().catch(() => ({}));
       if (!rep.ok) throw new Error(j.error || `Erreur ${rep.status}`);
       if (simulation) setR(j);
-      else { await informer(`${j.ecrit} séance(s) ont reçu leur local.`); onFini(); }
+      else { await informer(mode === 'corriger' ? `L’horaire est corrigé : ${j.ajouts} séance(s) ajoutée(s), ${j.deplacements} déplacée(s), ${j.annulations} annulée(s), ${j.locaux} local(aux) posé(s).` : `${j.ecrit} séance(s) ont reçu leur local.`); onFini(); }
     } catch (e) { setErreur(e.message); }
     setEnCours(false);
   };
+  if (mode === 'corriger') return (
+    <Fenetre titre="Mettre l’horaire à jour depuis Hyperplanning" large="grande" onFermer={onFermer}
+      sous="L’export « liste » d’Hyperplanning (DDEBUT, PERIODE, JOUR, HDEBUT, HFIN, LIBELLE_MAT, NOM_DIP, NOM_SAL), en Excel ou en CSV."
+      pied={<>
+        <span className="flex-1 min-w-0 text-second text-slate-500">{r ? `${r.ajouts + r.deplacements + r.annulations} changement(s) d’horaire, ${r.locaux} local(aux).` : 'Choisissez le fichier, puis « Simuler ». Rien ne s’écrit avant « Appliquer ».'}</span>
+        <button className="bouton" onClick={onFermer}>Fermer</button>
+        {!r ? <button className="bouton bouton-fort" disabled={!fichier || enCours} onClick={() => envoyer(true)}>Simuler</button>
+          : <button className="bouton bouton-fort" disabled={!(r.ajouts + r.deplacements + r.annulations + r.locaux) || enCours} onClick={() => envoyer(false)}>Appliquer</button>}
+      </>}>
+      <div className="space-y-3 text-sm">
+        <div className="segments"><button type="button" aria-pressed="true">Mettre l’horaire à jour</button><button type="button" aria-pressed="false" onClick={() => { setMode('locaux'); setR(null); }}>Les locaux seulement</button></div>
+        <p className="text-second text-slate-500">Pour chaque classe du fichier, entre sa première et sa dernière date : une séance absente de Lucie s’ajoute (professeur repris des autres séances du cours), une séance à une autre heure se déplace, le local se pose ; une séance d’un cours que le fichier porte, mais pas ce jour-là, s’annule — elle n’est jamais effacée. Une séance retouchée dans Lucie ou qui porte des présences n’est pas touchée.</p>
+        <input type="file" accept=".xlsx,.csv" onChange={e => { setFichier(e.target.files?.[0] || null); setR(null); }} />
+        {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2">{erreur}</div>}
+        {r && (<>
+          <RangeeChiffres>
+            <ChiffreEtat valeur={r.ajouts} libelle={`à ajouter${r.ajouts_passes ? ` (dont ${r.ajouts_passes} passées)` : ''}`} etat="disponible" />
+            <ChiffreEtat valeur={r.deplacements} libelle="à une autre heure" etat="surveiller" />
+            <ChiffreEtat valeur={r.annulations} libelle="à annuler" etat="corriger" />
+            <ChiffreEtat valeur={r.identiques} libelle="déjà justes" etat="reussi" />
+            <ChiffreEtat valeur={r.locaux} libelle="locaux posés" />
+          </RangeeChiffres>
+          <p className="text-second text-slate-500">Semaine 1 du fichier : lundi {court(r.semaine_1)} · classes : {r.classes.join(' · ') || 'aucune'}.{r.classes_inconnues.length ? ` Non reconnues : ${r.classes_inconnues.map(c => `${c.classe} (${c.n})`).join(', ')}.` : ''}</p>
+          {r.exemples_ajouts.length > 0 && <details open><summary className="intertitre cursor-pointer">Séances à ajouter ({r.ajouts})</summary>
+            <Tableau dense><TableauEntete><Th>Classe</Th><Th>Date</Th><Th>Heure</Th><Th>Cours</Th><Th>Local</Th></TableauEntete>
+              <tbody>{r.exemples_ajouts.map((c, i) => <Tr key={i}><Td>{c.classe}{c.sous_groupe ? ` · ${c.sous_groupe}` : ''}</Td><Td>{court(c.date)}</Td><Td>{c.heure}</Td><Td>{c.cours}</Td><Td>{c.local || '—'}</Td></Tr>)}</tbody></Tableau></details>}
+          {r.exemples_deplacements.length > 0 && <details><summary className="intertitre cursor-pointer">Séances à une autre heure ({r.deplacements})</summary>
+            <Tableau dense><TableauEntete><Th>Classe</Th><Th>Date</Th><Th>Cours</Th><Th>Lucie</Th><Th>Hyperplanning</Th></TableauEntete>
+              <tbody>{r.exemples_deplacements.map(c => <Tr key={c.id}><Td>{c.classe}</Td><Td>{court(c.date)}</Td><Td>{c.cours}</Td><Td><span className="line-through text-slate-400">{c.avant}</span></Td><Td>{c.debut}-{c.fin}</Td></Tr>)}</tbody></Tableau></details>}
+          {r.exemples_annulations.length > 0 && <details><summary className="intertitre cursor-pointer">Séances à annuler ({r.annulations})</summary>
+            <Tableau dense><TableauEntete><Th>Classe</Th><Th>Date</Th><Th>Heure</Th><Th>Cours</Th></TableauEntete>
+              <tbody>{r.exemples_annulations.map(c => <Tr key={c.id}><Td>{c.classe}{c.sous_groupe ? ` · ${c.sous_groupe}` : ''}</Td><Td>{court(c.date)}</Td><Td>{c.heure}</Td><Td>{c.cours}</Td></Tr>)}</tbody></Tableau></details>}
+          {r.gardees.length > 0 && <details><summary className="intertitre cursor-pointer">Non touchées, à vérifier à la main ({r.gardees.length})</summary>
+            <Tableau dense><TableauEntete><Th>Classe</Th><Th>Date</Th><Th>Heure</Th><Th>Cours</Th><Th>Pourquoi</Th></TableauEntete>
+              <tbody>{r.gardees.map(c => <Tr key={c.id}><Td>{c.classe}</Td><Td>{court(c.date)}</Td><Td>{String(c.heure).slice(0, 5)}</Td><Td>{c.cours}</Td><Td>{c.raison}</Td></Tr>)}</tbody></Tableau></details>}
+        </>)}
+      </div>
+    </Fenetre>
+  );
   return (
     <Fenetre titre="Importer les locaux d’Hyperplanning" large="grande" onFermer={onFermer}
       sous="L’export « liste » avec les salles (DDEBUT, PERIODE, JOUR, HDEBUT, LIBELLE_MAT, NOM_DIP, NOM_SAL), en Excel ou en CSV. Seul le local change."
@@ -1278,6 +1318,7 @@ function ImportLocaux({ annee, onFermer, onFini }) {
           : <button className="bouton bouton-fort" disabled={!r.changements || enCours} onClick={() => envoyer(false)}>Appliquer à {r.changements} séance(s)</button>}
       </>}>
       <div className="space-y-3 text-sm">
+        <div className="segments"><button type="button" aria-pressed="false" onClick={() => { setMode('corriger'); setR(null); }}>Mettre l’horaire à jour</button><button type="button" aria-pressed="true">Les locaux seulement</button></div>
         <input type="file" accept=".xlsx,.csv" onChange={e => { setFichier(e.target.files?.[0] || null); setR(null); }} />
         {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2">{erreur}</div>}
         {r && (<>
