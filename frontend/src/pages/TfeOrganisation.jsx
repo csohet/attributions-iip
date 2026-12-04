@@ -7,7 +7,7 @@
  * Le TFE d'un étudiant est le même que celui de sa fiche (onglet TFE). Serveur : routes/tfe.js. */
 import { useEffect, useMemo, useState } from 'react';
 import { IconSend, IconUsers, IconPlus, IconTrash } from '@tabler/icons-react';
-import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, TuileEtat, Fenetre, OutilFenetre } from '../components/ui.jsx';
+import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, TuileEtat, Fenetre, OutilFenetre, BulleAide, ChiffreEtat, RangeeChiffres } from '../components/ui.jsx';
 import FichesEvaluation from '../components/FichesEvaluation.jsx';
 import { api, authHeaders } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
@@ -27,6 +27,10 @@ export default function TfeOrganisation({ annee }) {
   const [d, setD] = useState(null);
   const [profs, setProfs] = useState([]);
   const [jury, setJury] = useState(null);
+  /* 3.5.986 — LA SECTION ET LA RECHERCHE, UNE FOIS, DANS LA BARRE COMMUNE (Charles, 4 décembre 2026 : « section et recherche
+     refaites dans chaque onglet ») : toutes les faces les lisent. */
+  const [section, setSection] = useState('');
+  const [q, setQ] = useState('');
   const charger = () => appel(`/api/tfe/annee?annee=${encodeURIComponent(annee)}`).then(setD).catch(e => setD({ erreur: e.message }));
   useEffect(() => { if (annee) charger(); }, [annee]);
   useEffect(() => {
@@ -37,18 +41,24 @@ export default function TfeOrganisation({ annee }) {
     ['remises', `Remises${d?.synthese?.en_retard ? ` (${d.synthese.en_retard} en retard)` : ''}`], ['defenses', 'Défenses'], ['session', 'Janvier ou juin'], ['fiches', 'Fiches d’évaluation']];
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="titre-ecran">Travaux de fin d’études</h1>
-        <p className="text-second text-slate-500">Les TFE de {annee} : sujets et promoteurs, remises attendues, défenses et jurys. Le TFE d’un étudiant se retouche aussi dans sa fiche, onglet TFE.</p>
+      <div className="flex items-center gap-2">
+        <h1 className="titre-ecran mb-0">Travaux de fin d’études</h1>
+        <BulleAide titre="Les TFE">Les TFE de {annee} : sujets et promoteurs, remises attendues, défenses et jurys. Le TFE d’un étudiant se retouche aussi dans sa fiche, onglet TFE.</BulleAide>
       </div>
-      <div className="flex flex-nowrap gap-1 border-b overflow-x-auto" style={{ borderColor: 'var(--menu-bord)' }}>
-        {faces.map(([k, l]) => <button key={k} onClick={() => setFace(k)} className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>)}
+      <div className="flex flex-nowrap items-end gap-2 border-b overflow-x-auto" style={{ borderColor: 'var(--menu-bord)' }}>
+        {faces.map(([k, l]) => <button key={k} onClick={() => setFace(k)} className={`onglet-page whitespace-nowrap ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>)}
+        <span className="flex-1" />
+        {d?.sections && face !== 'fiches' && face !== 'session' && <>
+          <select className="controle mb-1 flex-none" value={face === 'remises' ? (section || d.sections[0] || '') : section} onChange={e => setSection(e.target.value)} aria-label="Section">
+            {face !== 'remises' && <option value="">Toutes les sections</option>}{d.sections.map(s => <option key={s}>{s}</option>)}</select>
+          {face !== 'remises' && <input className="controle mb-1 w-48 flex-none" placeholder="Étudiant, titre…" value={q} onChange={e => setQ(e.target.value)} aria-label="Rechercher" />}
+        </>}
       </div>
       {!d ? <div className="text-sm text-slate-500">Chargement…</div> : d.erreur ? <div className="text-sm text-red-700">{d.erreur}</div> : <>
-        {face === 'ensemble' && <Ensemble d={d} ouvrirJury={setJury} />}
-        {face === 'sans' && <SansTfe d={d} annee={annee} recharger={charger} />}
-        {face === 'remises' && <Remises d={d} annee={annee} recharger={charger} />}
-        {face === 'defenses' && <Defenses d={d} recharger={charger} ouvrirJury={setJury} />}
+        {face === 'ensemble' && <Ensemble d={d} ouvrirJury={setJury} section={section} q={q} />}
+        {face === 'sans' && <SansTfe d={d} annee={annee} recharger={charger} section={section} q={q} />}
+        {face === 'remises' && <Remises d={d} annee={annee} recharger={charger} section={section || d.sections[0] || ''} />}
+        {face === 'defenses' && <Defenses d={d} recharger={charger} ouvrirJury={setJury} section={section} q={q} />}
         {face === 'session' && <JanvierJuin annee={annee} />}
         {face === 'fiches' && <FichesEvaluation annee={annee} domaine="tfe" />}
       </>}
@@ -65,33 +75,27 @@ export default function TfeOrganisation({ annee }) {
   );
 }
 
-function Filtres({ d, section, setSection, q, setQ }) {
-  return <>
-    <input className="controle border border-slate-300 rounded-champ text-sm w-48" placeholder="Étudiant, titre…" value={q} onChange={e => setQ(e.target.value)} />
-    <select className="controle border border-slate-300 rounded-champ text-sm" value={section} onChange={e => setSection(e.target.value)}>
-      <option value="">Toutes les sections</option>{d.sections.map(s => <option key={s}>{s}</option>)}</select>
-  </>;
-}
 const garde = (section, q) => t => (!section || t.section === section)
   && (!q || `${t.etud_nom} ${t.etud_prenom} ${t.titre || ''}`.toLowerCase().includes(q.toLowerCase()));
 
-function Ensemble({ d, ouvrirJury }) {
-  const [section, setSection] = useState('');
-  const [q, setQ] = useState('');
+function Ensemble({ d, ouvrirJury, section = '', q = '' }) {
   const liste = d.tfe.filter(garde(section, q));
   const sy = d.synthese;
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <TuileEtat valeur={sy.total} libelle="TFE encodés" />
+      {/* 3.5.986 — trois tuiles clés (ce qui attend) ; le reste en chiffres de couleur (Charles, 4 décembre 2026) */}
+      <div className="grid grid-cols-3 gap-3">
         <TuileEtat etat={sy.sans_tfe ? 'surveiller' : 'reussi'} valeur={sy.sans_tfe} libelle="inscrits à l’EI sans TFE" />
         <TuileEtat etat={sy.sans_promoteur ? 'surveiller' : 'reussi'} valeur={sy.sans_promoteur} libelle="sans promoteur" />
         <TuileEtat etat={sy.en_retard ? 'corriger' : 'reussi'} valeur={sy.en_retard} libelle="remises en retard" />
-        <TuileEtat etat="neutre" valeur={`${sy.defense_posee} / ${sy.total}`} libelle="défenses fixées" />
       </div>
+      <RangeeChiffres>
+        <ChiffreEtat etat="neutre" valeur={sy.total} libelle="TFE encodés" />
+        <ChiffreEtat etat={sy.defense_posee < sy.total ? 'surveiller' : 'reussi'} valeur={`${sy.defense_posee} / ${sy.total}`} libelle="défenses fixées" />
+      </RangeeChiffres>
       <div className="carte overflow-hidden">
-        <EnteteCarte titre={`${liste.length} TFE`} sous="La décision de l’épreuve intégrée se lit de la délibération de l’unité ; elle ne s’écrit pas ici.">
-          <Filtres d={d} section={section} setSection={setSection} q={q} setQ={setQ} />
+        <EnteteCarte titre={`${liste.length} TFE`}>
+          <BulleAide titre="L’épreuve intégrée" droite>La décision de l’épreuve intégrée se lit de la délibération de l’unité ; elle ne s’écrit pas ici.</BulleAide>
         </EnteteCarte>
         <Tableau dense>
           <TableauEntete><Th>Étudiant</Th><Th>Section</Th><Th>Titre</Th><Th>Promoteur</Th><Th>Remises</Th><Th>Défense</Th><Th>Épreuve intégrée</Th><Th /></TableauEntete>
@@ -118,10 +122,10 @@ function Ensemble({ d, ouvrirJury }) {
   );
 }
 
-function SansTfe({ d, annee, recharger }) {
+function SansTfe({ d, annee, recharger, section = '', q = '' }) {
   const [titres, setTitres] = useState({});
-  const [section, setSection] = useState('');
-  const liste = d.sans_tfe.filter(x => !section || x.section === section);
+  const liste = d.sans_tfe.filter(x => (!section || x.section === section)
+    && (!q || `${x.etud_nom || ''} ${x.etud_prenom || ''}`.toLowerCase().includes(q.toLowerCase())));
   async function creer(x) {
     const titre = (titres[x.etudiant_id] || '').trim();
     if (!titre) return;
@@ -130,9 +134,8 @@ function SansTfe({ d, annee, recharger }) {
   }
   return (
     <div className="carte overflow-hidden">
-      <EnteteCarte titre={`${liste.length} inscrit(s) à une épreuve intégrée sans TFE`} sous="Le titre est la seule chose demandée ; promoteur, jury et dates se posent ensuite.">
-        <select className="controle border border-slate-300 rounded-champ text-sm" value={section} onChange={e => setSection(e.target.value)}>
-          <option value="">Toutes les sections</option>{d.sections.map(s => <option key={s}>{s}</option>)}</select>
+      <EnteteCarte titre={`${liste.length} inscrit(s) à une épreuve intégrée sans TFE`}>
+        <BulleAide titre="Créer un TFE" droite>Le titre est la seule chose demandée ; promoteur, jury et dates se posent ensuite.</BulleAide>
       </EnteteCarte>
       <Tableau dense>
         <TableauEntete><Th>Étudiant</Th><Th>Section</Th><Th>Épreuve intégrée</Th><Th>Titre du TFE</Th><Th /></TableauEntete>
@@ -149,8 +152,7 @@ function SansTfe({ d, annee, recharger }) {
   );
 }
 
-function Remises({ d, annee, recharger }) {
-  const [section, setSection] = useState(d.sections[0] || '');
+function Remises({ d, annee, recharger, section = '' }) {
   const jalons = d.jalons.filter(j => j.section === section);
   const [brouillon, setBrouillon] = useState(null);
   useEffect(() => setBrouillon(null), [section]);
@@ -172,13 +174,9 @@ function Remises({ d, annee, recharger }) {
   const auj = aujourdhui();
   return (
     <div className="space-y-4">
-      <div className="flex flex-nowrap items-center gap-2">
-        <span className="text-second text-slate-600">Section</span>
-        <select className="controle border border-slate-300 rounded-champ text-sm" value={section} onChange={e => setSection(e.target.value)}>
-          {d.sections.map(s => <option key={s}>{s}</option>)}</select>
-      </div>
       <div className="carte overflow-hidden">
-        <EnteteCarte titre="Le calendrier des remises" sous={`Ce que les étudiants de ${section || '…'} remettent, et pour quand : projet, version intermédiaire, version finale…`}>
+        <EnteteCarte titre={`Le calendrier des remises — ${section || '…'}`}>
+          <BulleAide titre="Le calendrier des remises" droite>{`Ce que les étudiants de ${section || '…'} remettent, et pour quand : projet, version intermédiaire, version finale…`}</BulleAide>
           <button type="button" className="bouton controle inline-flex items-center gap-1" onClick={() => setBrouillon([...edition, { libelle: '', date_limite: '' }])}><IconPlus size={14} /> Remise</button>
           {brouillon && <button type="button" className="bouton bouton-fort controle" onClick={enregistrer}>Enregistrer</button>}
         </EnteteCarte>
@@ -196,7 +194,9 @@ function Remises({ d, annee, recharger }) {
       </div>
       {jalons.length > 0 && (
         <div className="carte overflow-hidden">
-          <EnteteCarte titre={`${liste.length} TFE en ${section}`} sous="Un clic sur une case marque la remise reçue aujourd’hui ; un second l’efface." />
+          <EnteteCarte titre={`${liste.length} TFE en ${section}`}>
+            <BulleAide titre="Marquer une remise" droite>Un clic sur une case marque la remise reçue aujourd’hui ; un second l’efface.</BulleAide>
+          </EnteteCarte>
           <Tableau dense>
             <TableauEntete><Th>Étudiant</Th>{jalons.map(j => <Th key={j.id}>{j.libelle}<div className="text-mention text-slate-500 font-normal">{fr(j.date_limite)}</div></Th>)}<Th /></TableauEntete>
             <tbody>{liste.map(t => (
@@ -217,9 +217,7 @@ function Remises({ d, annee, recharger }) {
   );
 }
 
-function Defenses({ d, recharger, ouvrirJury }) {
-  const [section, setSection] = useState('');
-  const [q, setQ] = useState('');
+function Defenses({ d, recharger, ouvrirJury, section = '', q = '' }) {
   const [choix, setChoix] = useState(() => new Set(d.tfe.filter(t => t.date_defense && !t.convoque_le).map(t => t.id)));
   const [sim, setSim] = useState(null);
   const liste = useMemo(() => d.tfe.filter(garde(section, q)).slice()
@@ -243,8 +241,8 @@ function Defenses({ d, recharger, ouvrirJury }) {
   }
   return (
     <div className="carte overflow-hidden">
-      <EnteteCarte titre="Le planning des défenses" sous="Date, heure et local s’enregistrent en quittant la case. La convocation part à l’étudiant (adresse d’école) et à chaque membre du jury.">
-        <Filtres d={d} section={section} setSection={setSection} q={q} setQ={setQ} />
+      <EnteteCarte titre="Le planning des défenses">
+        <BulleAide titre="Le planning des défenses" droite>Date, heure et local s’enregistrent en quittant la case. La convocation part à l’étudiant (adresse d’école) et à chaque membre du jury.</BulleAide>
         <button type="button" className="bouton bouton-fort controle inline-flex items-center gap-1" disabled={!choix.size} onClick={simuler}><IconSend size={14} /> Convoquer ({choix.size})</button>
       </EnteteCarte>
       <Tableau dense>
@@ -313,7 +311,7 @@ function JanvierJuin({ annee }) {
           {[['tous', 'Tous'], ['doubleurs', 'Doubleurs'], ['janvier', 'En janvier']].map(([k, l]) =>
             <button key={k} type="button" className={filtre === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'} onClick={() => setFiltre(k)}>{l}</button>)}
         </div>
-        <span className="text-second text-slate-500 truncate">Juin = organisation 1 de l’UE d’épreuve intégrée, janvier = organisation 2. Le choix range l’étudiant dans l’organisation.</span>
+        <BulleAide titre="Janvier ou juin">Juin = organisation 1 de l’UE d’épreuve intégrée, janvier = organisation 2. Le choix range l’étudiant dans l’organisation.</BulleAide>
       </div>
       {d.ues.map(u => {
         const lst = u.inscrits.filter(x => filtre === 'tous' || (filtre === 'doubleurs' ? x.doubleur : x.org === 2));

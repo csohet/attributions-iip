@@ -10,6 +10,7 @@
  * qu'à ce qui sort de Lucie : la pièce d'Éditions et la diapositive.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { BulleAide } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import ChargementLucie from './ChargementLucie.jsx';
 import { Partie } from './Disques.jsx';
@@ -99,7 +100,7 @@ function FaceUE({ A, max }) {
   return <div className="space-y-1.5">{out}</div>;
 }
 
-function FaceCohortes({ cohortes }) {
+function FaceCohortes({ cohortes, imprime = false }) {
   const cs = (cohortes || []).filter(c => c.primo);
   if (!cs.length) return <p className="text-second text-slate-500 m-0">Aucun primo-inscrit retrouvé sur ces années.</p>;
   const max = Math.max(...cs.map(c => c.primo));
@@ -116,7 +117,10 @@ function FaceCohortes({ cohortes }) {
           <div key={c.annee} className="grid grid-cols-[88px_repeat(4,minmax(0,1fr))] items-end gap-3 text-second">
             <b>{c.annee}</b>{cellule(c.primo)}{cellule(d.ba2 ?? 0, c.primo)}{cellule(d.ba3 ?? 0, c.primo)}{cellule(d.diplomes ?? 0, c.primo)}
           </div>); })}
-      <p className="text-mention text-slate-500 m-0 pt-1">Les primo-inscrits de chaque année (aucune inscription ni valorisation avant), suivis jusqu’à l’année en cours ; diplômé = réussite de l’épreuve intégrée.</p>
+      {/* 3.5.986 — à l'écran, l'explication passe dans le « ? » ; la pièce imprimée la garde (Charles, 4 décembre 2026) */}
+      {imprime
+        ? <p className="text-mention text-slate-500 m-0 pt-1">Les primo-inscrits de chaque année (aucune inscription ni valorisation avant), suivis jusqu’à l’année en cours ; diplômé = réussite de l’épreuve intégrée.</p>
+        : <div className="flex justify-end"><BulleAide titre="Les cohortes" droite>Les primo-inscrits de chaque année (aucune inscription ni valorisation avant), suivis jusqu’à l’année en cours ; diplômé = réussite de l’épreuve intégrée.</BulleAide></div>}
     </div>);
 }
 
@@ -144,13 +148,14 @@ export default function PyramideSection({ section, annee, face: faceFixe = null,
                 <button key={x.annee} type="button" onClick={() => setAn(x.annee)} className={A?.annee === x.annee ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{nomAnnee(x)}</button>))}</div>)}
           </div>)}
         {erreur ? <p className="text-second text-rose-700 m-0">{erreur}</p> : !P ? <ChargementLucie texte="Lucie compte les étudiants…" />
-          : face === 'cohortes' ? <FaceCohortes cohortes={P.cohortes} />
+          : face === 'cohortes' ? <FaceCohortes cohortes={P.cohortes} imprime={!!faceFixe} />
           : annees.map(X => (
             <div key={X.annee} className="space-y-1">
               {faceFixe && <div className="intertitre !mt-1">{nomAnnee(X)}</div>}
               {face === 'ues' ? <FaceUE A={X} max={maxU} /> : <FaceBlocs A={X} max={maxB} />}
               <Legende estime={X.statut === 'projetee'} />
-              {face === 'blocs' && <p className="text-mention text-slate-500 m-0">Un bloc compte les étudiants distincts qui y suivent au moins une UE{X.statut === 'projetee' ? ' ; l’année projetée (pâle) est une estimation : l’effectif estimé du bloc, et la part qui a tout réussi dans ce bloc la dernière année délibérée (au survol)' : ''}.</p>}
+              {face === 'blocs' && !faceFixe && <div className="flex justify-end"><BulleAide titre="Ce que compte un bloc" droite>Un bloc compte les étudiants distincts qui y suivent au moins une UE{X.statut === 'projetee' ? ' ; l’année projetée (pâle) est une estimation : l’effectif estimé du bloc, et la part qui a tout réussi dans ce bloc la dernière année délibérée (au survol)' : ''}.</BulleAide></div>}
+              {face === 'blocs' && faceFixe && <p className="text-mention text-slate-500 m-0">Un bloc compte les étudiants distincts qui y suivent au moins une UE{X.statut === 'projetee' ? ' ; l’année projetée (pâle) est une estimation : l’effectif estimé du bloc, et la part qui a tout réussi dans ce bloc la dernière année délibérée (au survol)' : ''}.</p>}
             </div>))}
       </div>
     </Partie>);

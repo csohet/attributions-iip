@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { IconPlus, IconX, IconTrash, IconRefresh, IconCheck, IconBuilding, IconScissors, IconAlertTriangle, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { choisir, demander, informer } from '../lib/dialogue.jsx';
-import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe } from './ui.jsx';
+import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, BulleAide, ChiffreEtat, MenuPoints, RangeeChiffres } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
 import PyramideSection from './PyramideSection.jsx';
 import FicheConceptionUE, { BadgeAutonomie, autonomieDe, regleAutonomie, recuDossier, bilanUE } from './FicheConceptionUE.jsx';
@@ -285,16 +285,17 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
         {blocs.map(b => <option key={b} value={b}>{b}</option>)}
       </select>
       <span className="text-second text-slate-500 flex-none">{annee}</span>
-      <button className="bouton ml-auto" onClick={charger}><IconRefresh size={14} /> Relire</button>
-      {partie === 'programme' && <button className="bouton" onClick={reprendreAttributions} disabled={!d}
-        title="Découper les cours (activités, groupes, périodes) d’après les attributions de cette année ou de l’année d’avant">Reprendre les attributions…</button>}
-      {partie === 'chiffres' && <>
-        <button className="bouton" onClick={reprendreEstimations} disabled={!d}
-          title="Poser l’effectif de chaque UE d’après le taux de réussite de la dernière année complète, les prérequis et le doublement">Reprendre les estimations</button>
-        <button className="bouton" onClick={() => versAttributions(section, annee)} disabled={!d}
-          title="Créer les lignes d’attribution depuis ce découpage : une par activité et par groupe, « à désigner »"><IconPlus size={14} /> Attributions</button>
-        <button className="bouton bouton-fort" onClick={adopter} disabled={!d}><IconCheck size={14} /> Adopter les groupes</button>
-      </>}
+      {/* 3.5.986 — LES ATTRIBUTIONS ONT UNE SEULE PLACE (Charles, 4 décembre 2026 : « une chose, une seule place ») : « + Attributions »
+          et « Reprendre les attributions » deviennent un lien vers Organisation → Attributions (créer les lignes depuis le découpage
+          reste dans « Structure détaillée de l'année » → Plus ; relire les attributions dans le découpage, au laboratoire). */}
+      <a href="/organisation?onglet=attributions" className="ml-auto text-second text-iip-blue hover:underline whitespace-nowrap flex-none"
+        title="Les attributions se créent et se reprennent dans Organisation → Attributions">Les attributions →</a>
+      {partie === 'chiffres' && (
+        <button className="bouton bouton-fort whitespace-nowrap" onClick={adopter} disabled={!d}><IconCheck size={14} /> Adopter les groupes</button>)}
+      <MenuPoints libelle="Plus" items={[
+        { label: 'Relire', onClick: charger },
+        { label: 'Reprendre les estimations', onClick: reprendreEstimations, disabled: !d, cache: partie !== 'chiffres' },
+      ]} />
     </div>);
 
   if (partie === 'chiffres') return (
@@ -304,7 +305,10 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       {section && <PyramideSection section={section} annee={annee} rev={revPyr} />}
       {!d ? <ChargementLucie texte="Lucie relit le programme…" /> : (
       <section className="carte">
-        <EnteteCarte titre="Les étudiants, et ce que cela coûte" sous="Les nouveaux en premier bloc ; chaque UE retient son estimé (nouveaux ou passages du bloc d’avant + doubleurs), ou le nombre tapé sur sa ligne. Groupes = étudiants ÷ le plus petit des plafonds (local, cours, activité), arrondi au-dessus." />
+        <EnteteCarte titre="Les étudiants, et ce que cela coûte">
+          {/* 3.5.986 — le sous-titre explicatif passe dans le « ? » (Charles, 4 décembre 2026) */}
+          <BulleAide titre="Le calcul" droite>Les nouveaux en premier bloc ; chaque UE retient son estimé (nouveaux ou passages du bloc d’avant + doubleurs), ou le nombre tapé sur sa ligne. Groupes = étudiants ÷ le plus petit des plafonds (local, cours, activité), arrondi au-dessus. « Plus » → « Reprendre les estimations » pose l’effectif de chaque UE d’après le taux de réussite de la dernière année complète, les prérequis et le doublement.</BulleAide>
+        </EnteteCarte>
         <div className="p-4 space-y-4">
           <div className="flex flex-wrap gap-4">
             {blocs.filter(b => !projMeta?.bloc_entree || b === projMeta.bloc_entree).map(b => (
@@ -315,12 +319,15 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                 <span className="text-second text-slate-500">étudiants</span>
               </label>))}
           </div>
-          <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-            <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.periodes)} libelle="périodes de professeur" precision={`sans dédoublement : ${nf(calcul.sans)}`} />
-            <TuileEtat taille="grande" etat="neutre" valeur={dec(calcul.etp, 2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
-            <TuileEtat taille="grande" etat="neutre" valeur={nf(calcul.groupes)} libelle="groupes, toutes activités" />
+          {/* 3.5.986 — deux tuiles clés (la charge, les UE sous le dossier) ; le reste en chiffres de couleur (Charles, 4 décembre 2026) */}
+          <div className="grid gap-3 grid-cols-2">
+            <TuileEtat taille="grande" etat="fort" valeur={dec(calcul.etp, 2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
             <TuileEtat taille="grande" etat={calcul.sousDossier ? 'corriger' : 'reussi'} valeur={calcul.sousDossier} libelle="UE sous le dossier (étudiant)" />
           </div>
+          <RangeeChiffres>
+            <ChiffreEtat etat="neutre" valeur={nf(calcul.periodes)} libelle={`périodes de professeur (sans dédoublement : ${nf(calcul.sans)})`} />
+            <ChiffreEtat etat="neutre" valeur={nf(calcul.groupes)} libelle="groupes, toutes activités" />
+          </RangeeChiffres>
           {calcul.locaux.size > 0 && (
             <p className="text-second text-slate-600">Locaux occupés : {[...calcul.locaux.entries()].sort((a, b) => b[1].periodes - a[1].periodes)
               .map(([k, l]) => `${nomType(k)} — ${l.groupes} groupe(s), ${nf(l.periodes)} p.`).join(' · ')}</p>)}
@@ -464,10 +471,11 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
           quand on ouvre, on a le détail » ; les chiffres sont à l'étape 3). */}
       {/* LES LOCAUX DE LA SECTION SE RÈGLENT DANS LOCAUX (4 décembre 2026, Charles : « ça n'a rien à faire là, ça se gère dans
           Locaux ») : Organisation → Locaux, face « Par section ». Ici, on ne fait que choisir un type de local par activité. */}
-      <p className="text-second text-slate-500 m-0">Les types de local et le matériel de {section || 'la section'} se règlent dans Organisation → Locaux → <b>Par section</b>.</p>
+      <p className="text-second text-slate-500 m-0">Les types de local et le matériel de {section || 'la section'} — et le local de chaque activité — se règlent dans <a href="/organisation?onglet=locaux" className="text-iip-blue hover:underline">Organisation → Locaux → <b>Par section</b></a>.</p>
 
       <section className="carte">
-        <EnteteCarte titre="Les unités" sous={`${ues.length} UE · ${ues.filter(u => !etatUE(u).points.length && u.due !== 'absente').length} prêtes. Un clic ouvre l’UE : sa structure, ses activités, son évaluation.`}>
+        <EnteteCarte titre="Les unités" sous={`${ues.length} UE · ${ues.filter(u => !etatUE(u).points.length && u.due !== 'absente').length} prêtes`}>
+          <BulleAide titre="Les unités" droite>Un clic ouvre l’UE : sa structure, ses activités, son évaluation.</BulleAide>
           <button className="bouton bouton-compact" onClick={() => setOuvertes(o => o.size ? new Set() : new Set(ues.map(u => u.ue_num)))}>{ouvertes.size ? 'Tout refermer' : 'Tout ouvrir'}</button>
         </EnteteCarte>
         <div className="divide-y" style={{ borderColor: 'var(--c-filet)' }}>

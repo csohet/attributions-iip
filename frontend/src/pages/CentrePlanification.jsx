@@ -25,7 +25,8 @@ const CalendrierSessions = lazy(() => import('../components/CalendrierSessions.j
  * dates de chaque unité, puis les sessions d'évaluation qui les ferment.
  */
 const ONGLETS = [
-  { cle: 'ue', label: 'Planification des UE et cours', icone: IconCalendarStats,
+  /* 3.5.986 — un seul nom pour la grille (Charles, 4 décembre 2026 : « trois noms pour un écran »). */
+  { cle: 'ue', label: 'Structure détaillée de l’année', icone: IconCalendarStats,
     aide: 'La grille : ce qu’on fait de chaque unité cette année' },
   { cle: 'dates', label: 'Dates des UE', icone: IconCalendar,
     aide: 'Ouverture et fermeture de chaque unité' },
@@ -70,7 +71,7 @@ export default function CentrePlanification({ annee, ongletInitial = 'ue', face 
       <div className="flex-1 min-h-0">
         <Suspense fallback={
           <div className="p-4 text-sm text-slate-400">Chargement…</div>}>
-          {onglet === 'ue' && <GrilleOrganisation sansTitre />}
+          {onglet === 'ue' && <GrilleOrganisation sansTitre={!face} />}
           {onglet === 'dates' && (annee
             ? <DatesUE annee={annee} sansTitre />
             : <div className="p-4 text-sm text-slate-400">

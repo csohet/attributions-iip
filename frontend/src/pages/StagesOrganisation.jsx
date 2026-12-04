@@ -10,7 +10,7 @@
  * Le stage d'un étudiant se retouche dans sa fiche (onglet Stages). Serveur : routes/stages.js (`etatDuStage`). */
 import { useEffect, useMemo, useState } from 'react';
 import { IconSend, IconCheck, IconPlus, IconUpload, IconArrowLeft, IconArrowRight } from '@tabler/icons-react';
-import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, TuileEtat, Fenetre } from '../components/ui.jsx';
+import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, TuileEtat, Fenetre, BulleAide, MenuPoints, useImportsEcran } from '../components/ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { demander, informer } from '../lib/dialogue.jsx';
@@ -52,6 +52,12 @@ export default function StagesOrganisation({ annee }) {
   const [lieux, setLieux] = useState(null);
   const [section, setSection] = useState('');
   const [q, setQ] = useState('');
+  /* 3.5.986 — ENTRER, C'EST IMPORTER (Charles, 4 décembre 2026) : le répertoire des lieux s'importe depuis la fenêtre « Importer »
+     du rail ; hors axe, le bouton reste à l'étape 1. */
+  const [importerLieux, setImporterLieux] = useState(false);
+  const enRailImports = useImportsEcran([{ cle: 'lieux-stage', titre: 'Un répertoire de lieux de stage',
+    quoi: 'Ajoute ou complète les lieux du répertoire (adresse, service, UE accueillies).', attend: 'Classeur Excel ou CSV des lieux',
+    onClick: () => setImporterLieux(true) }]);
   const charger = () => {
     appel(`/api/stages?annee=${encodeURIComponent(annee)}`).then(setD).catch(e => setD({ erreur: e.message }));
     appel(`/api/stages/propositions?annee=${encodeURIComponent(annee)}`).then(l => setProps(Array.isArray(l) ? l : [])).catch(() => setProps([]));
@@ -77,18 +83,26 @@ export default function StagesOrganisation({ annee }) {
     lieux: (lieux || []).filter(l => !section || l.section === section).length,
     places: (lieux || []).filter(l => !section || l.section === section).reduce((t, l) => t + (l.places || 0), 0),
   };
+  /* 3.5.986 — LA FRISE EST LE TRAIN, ET SES COMPTEURS PORTENT LA COULEUR (Charles, 4 décembre 2026 : « six tuiles ET une frise à
+     compteurs : double »). Les six tuiles sont retirées ; ce qu'elles disaient est ici, avec leur état. */
   const comptes = {
-    1: `${n.lieux} lieu(x)${n.places ? ` · ${n.places} places` : ''}`, 2: n.sans ? `${n.sans} sans stage` : 'chacun a son stage', 3: n.incomplets ? `${n.incomplets} incomplet(s)` : 'rien ne manque',
-    4: n.aSigner ? `${n.aSigner} à signer` : n.sansConv ? `${n.sansConv} sans convention` : 'à jour', 5: `${n.enCours} en cours`,
+    1: `${n.lieux} lieu(x)${n.places ? ` · ${n.places} places` : ''}`, 2: n.sans ? `${n.sans} sans stage` : 'chacun a son stage',
+    3: n.incomplets ? `${n.incomplets} incomplet(s)${n.rouges ? `, dont ${n.rouges} urgent(s)` : ''}` : 'rien ne manque',
+    4: n.aSigner ? `${n.aSigner} à signer` : n.sansConv ? `${n.sansConv} sans convention` : 'à jour',
+    5: `${n.stages} stage(s) · ${n.enCours} en cours${n.visites ? ` · ${n.visites} visite(s) à 30 j` : ''}`,
     6: n.sousMin ? `${n.sousMin} sous le minimum` : 'heures et fiches',
+  };
+  const etats = {
+    1: 'neutre', 2: n.sans ? 'surveiller' : 'reussi', 3: n.rouges ? 'corriger' : n.incomplets ? 'surveiller' : 'reussi',
+    4: n.aSigner || n.sansConv ? 'surveiller' : 'reussi', 5: n.visites ? 'disponible' : 'neutre', 6: n.sousMin ? 'corriger' : 'neutre',
   };
   const aller = k => { setEtape(k); try { const u = new URL(window.location.href); u.searchParams.set('etape', k); u.searchParams.delete('face'); window.history.replaceState(null, '', u); } catch { /* */ } };
   const [, titre, aide] = ETAPES[etape - 1];
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="titre-ecran">Stages</h1>
-        <p className="text-second text-slate-500">Toute la chaîne des stages de {annee}, du lieu à l’évaluation, en six étapes.</p>
+      <div className="flex items-center gap-2">
+        <h1 className="titre-ecran mb-0">Stages</h1>
+        <BulleAide titre="Les stages">Toute la chaîne des stages de {annee}, du lieu à l’évaluation, en six étapes.</BulleAide>
       </div>
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
         <select className="controle border border-slate-300 rounded-champ text-sm" value={section} onChange={e => setSection(e.target.value)} aria-label="Section">
@@ -96,37 +110,30 @@ export default function StagesOrganisation({ annee }) {
         <input className="controle border border-slate-300 rounded-champ text-sm w-64" placeholder="Étudiant, lieu, superviseur, UE…" value={q} onChange={e => setQ(e.target.value)} aria-label="Rechercher" />
       </div>
       {!d ? <div className="text-sm text-slate-500">Chargement…</div> : d.erreur ? <div className="text-sm text-red-700">{d.erreur}</div> : <>
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-          <TuileEtat valeur={n.stages} libelle="stages cette année" precision={section || 'toutes les sections'} onClick={() => aller(5)} />
-          <TuileEtat etat={n.sans ? 'surveiller' : 'reussi'} valeur={n.sans} libelle="sans stage affecté" precision="étape 2" onClick={() => aller(2)} />
-          <TuileEtat etat={n.rouges ? 'corriger' : n.incomplets ? 'surveiller' : 'reussi'} valeur={n.incomplets} libelle="dossiers incomplets" precision={n.rouges ? `dont ${n.rouges} urgent(s)` : 'étape 3'} onClick={() => aller(3)} />
-          <TuileEtat etat={n.aSigner ? 'surveiller' : 'neutre'} valeur={n.aSigner} libelle="conventions à signer" precision={n.sansConv ? `${n.sansConv} sans convention` : 'étape 4'} onClick={() => aller(4)} />
-          <TuileEtat etat={n.visites ? 'disponible' : 'neutre'} valeur={n.visites} libelle="visites à venir" precision="les 30 prochains jours" onClick={() => aller(5)} />
-          <TuileEtat etat={n.sousMin ? 'corriger' : 'neutre'} valeur={n.sousMin} libelle="sous le minimum d’heures" precision="stages terminés" onClick={() => aller(6)} />
-        </div>
-        <FriseStages etape={etape} onEtape={aller} comptes={comptes} />
-        {etape === 2 && <div className="carte overflow-hidden"><EnteteCarte titre={`${etape}. ${titre}`} sous={aide} /></div>}
+        <FriseStages etape={etape} onEtape={aller} comptes={comptes} etats={etats} />
+        {etape === 2 && <div className="carte overflow-hidden"><EnteteCarte titre={`${etape}. ${titre}`}><BulleAide titre={titre} droite>{aide}</BulleAide></EnteteCarte></div>}
         {etape === 2 && <Propositions annee={annee} section={section} recharger={charger} />}
         {etape === 2 && <Lot annee={annee} recharger={charger} />}
         {etape !== 2 && <div className="carte overflow-hidden">
-          <EnteteCarte titre={`${etape}. ${titre}`} sous={aide} />
-          {etape === 1 && <EtapeLieux lieux={lieux} section={section} annee={annee} recharger={charger} />}
+          <EnteteCarte titre={`${etape}. ${titre}`}><BulleAide titre={titre} droite>{aide}</BulleAide></EnteteCarte>
+          {etape === 1 && <EtapeLieux lieux={lieux} section={section} annee={annee} recharger={charger} onImporter={enRailImports ? null : () => setImporterLieux(true)} />}
           {etape === 3 && <Pieces stages={stages} recharger={charger} />}
           {etape === 4 && <EtapeConventions stages={stages} lieux={lieux} recharger={charger} />}
           {etape === 5 && <EtapeSuivi stages={stages} annee={annee} />}
           {etape === 6 && <EtapeHeures stages={stages} annee={annee} />}
         </div>}
-        <div className="flex justify-between gap-2">
-          <button className="bouton inline-flex items-center gap-1" disabled={etape === 1} onClick={() => aller(etape - 1)}><IconArrowLeft size={15} /> Étape précédente</button>
-          <button className="bouton inline-flex items-center gap-1" disabled={etape === 6} onClick={() => aller(etape + 1)}>Étape suivante <IconArrowRight size={15} /></button>
-        </div>
+        {/* 3.5.986 — un seul « Étape suivante », en bas ; revenir en arrière se fait par la frise. */}
+        {etape < 6 && <div className="flex justify-end gap-2">
+          <button className="bouton inline-flex items-center gap-1" onClick={() => aller(etape + 1)}>Étape suivante : {ETAPES[etape][1]} <IconArrowRight size={15} /></button>
+        </div>}
       </>}
+      {importerLieux && <ImportLieuxStage onClose={() => setImporterLieux(false)} onFini={() => { setImporterLieux(false); charger(); }} />}
     </div>
   );
 }
 
 /* La frise des six étapes : numéro, titre, ce qui attend. L'étape ouverte en marine ; toutes restent cliquables. */
-function FriseStages({ etape, onEtape, comptes }) {
+function FriseStages({ etape, onEtape, comptes, etats = {} }) {
   return (
     <nav aria-label="Étapes des stages" className="carte p-2 flex flex-wrap gap-1.5">
       {ETAPES.map(([k, l]) => {
@@ -136,7 +143,7 @@ function FriseStages({ etape, onEtape, comptes }) {
             className={`flex items-center gap-2.5 flex-[1_1_10rem] min-w-0 rounded-champ px-2.5 py-1.5 text-left border ${actif ? 'border-[var(--c-principal,#16406A)] bg-[color-mix(in_srgb,var(--c-principal,#16406A)_7%,white)]' : 'border-transparent hover:bg-slate-50'}`}>
             <span className={`w-7 h-7 flex-none rounded-full inline-flex items-center justify-center text-sm font-semibold ${actif ? 'text-white' : 'border border-slate-300 text-slate-500'}`}
               style={actif ? { background: 'var(--c-principal, #16406A)' } : undefined}>{k}</span>
-            <span className="min-w-0"><span className="block text-sm font-semibold truncate">{l}</span><span className="block text-mention text-slate-500 truncate">{comptes[k]}</span></span>
+            <span className="min-w-0"><span className="block text-sm font-semibold truncate">{l}</span><span className="block text-mention truncate" style={{ color: { reussi: 'var(--c-reussi)', surveiller: 'var(--c-attente)', corriger: 'var(--c-refuse)', disponible: 'var(--c-disponible)' }[etats[k]] || 'rgb(var(--gris-500, 100 116 139))' }}>{comptes[k]}</span></span>
           </button>);
       })}
     </nav>
@@ -144,16 +151,15 @@ function FriseStages({ etape, onEtape, comptes }) {
 }
 
 /* 1. LES LIEUX — le répertoire de la section d'abord ; « tous les lieux » montre aussi ceux des autres sections. */
-function EtapeLieux({ lieux, section, annee, recharger }) {
+function EtapeLieux({ lieux, section, annee, recharger, onImporter = null }) {
   const [tous, setTous] = useState(false);
   const [fiche, setFiche] = useState(null);
-  const [importer, setImporter] = useState(false);
   if (!lieux) return <p className="px-4 py-3 text-sm text-slate-500 m-0">Chargement…</p>;
   const liste = lieux.filter(l => tous || !section || l.section === section);
   return (<>
     <div className="px-4 pt-3 flex flex-wrap items-center gap-2">
       <button className="bouton bouton-fort inline-flex items-center gap-1" onClick={() => setFiche({ pays: 'Belgique', section: section || '' })}><IconPlus size={14} /> Ajouter un lieu</button>
-      <button className="bouton inline-flex items-center gap-1" onClick={() => setImporter(true)}><IconUpload size={14} /> Importer un répertoire</button>
+      {onImporter && <button className="bouton inline-flex items-center gap-1" onClick={onImporter}><IconUpload size={14} /> Importer un répertoire</button>}
       {section && <label className="text-second text-slate-600 inline-flex items-center gap-1.5 ml-auto"><input type="checkbox" checked={tous} onChange={e => setTous(e.target.checked)} /> Montrer aussi les lieux des autres sections</label>}
     </div>
     {!liste.length ? <p className="px-4 py-3 text-sm text-slate-500 m-0">Aucun lieu {section ? `dans le répertoire de ${section}` : 'encodé'}.</p> : (
@@ -171,7 +177,6 @@ function EtapeLieux({ lieux, section, annee, recharger }) {
           </Tr>))}</tbody>
       </Tableau>)}
     {fiche && <FicheLieu lieu={fiche} onFermer={() => setFiche(null)} onFait={() => { setFiche(null); recharger(); }} />}
-    {importer && <ImportLieuxStage onClose={() => setImporter(false)} onFini={() => { setImporter(false); recharger(); }} />}
   </>);
 }
 
@@ -327,7 +332,9 @@ function EtapeHeures({ stages, annee }) {
               <Td align="droite">{e.eff || '—'} / {e.prev || '—'}</Td>
               <Td align="droite">{e.minimum ? <PastilleEtat etat={sous ? (e.termines === e.n ? 'corriger' : 'neutre') : 'reussi'}>{e.cumul} / {e.minimum} h</PastilleEtat> : <span className="text-slate-400">{e.cumul} h · pas de minimum</span>}</Td>
               <Td ton="secondaire">{[e.manque ? `${e.manque} stage(s) terminé(s) sans heures effectuées` : '', e.aConfirmer ? `${e.aConfirmer} non confirmé(s) par le superviseur` : ''].filter(Boolean).join(' · ')}</Td>
-              <Td align="droite">{e.termines > 0 && <button className="bouton px-2 py-0.5 text-second whitespace-nowrap" onClick={() => attestationStages(e.id)}>Attestation</button>}</Td>
+              {/* 3.5.986 — la pièce d'une ligne passe dans son menu « … » (Charles, 4 décembre 2026 : plus de bouton qui imprime sur
+                  l'écran) */}
+              <Td align="droite">{e.termines > 0 && <MenuPoints items={[{ label: 'Attestation de stages (R-06)', onClick: () => attestationStages(e.id) }]} />}</Td>
             </Tr>);
         })}</tbody>
       </Tableau>)}

@@ -14,13 +14,13 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PastilleEtape, LienEtape } from '../components/graphiques.jsx';
-import { IconPercentage, IconTable, IconFileDescription, IconCheck, IconArrowRight, IconArrowLeft, IconLock, IconBook } from '@tabler/icons-react';
+import { IconPercentage, IconTable, IconFileDescription, IconArrowRight, IconLock, IconBook } from '@tabler/icons-react';
 import { api, authHeaders, getAnnee, getUser } from '../lib/api.js';
 import { informer, demander } from '../lib/dialogue.jsx';
 import { Fiche } from './DUE.jsx';
 import { UEModal } from './Referentiels.jsx';
 import ApercuDossier from '../components/ApercuDossier.jsx';
-import { RailLateral, Encadre } from '../components/ui.jsx';
+import { BulleAide, Encadre, MenuPoints } from '../components/ui.jsx';
 import PonderationsUE from './PonderationsUE.jsx';
 import CroisementUE, { proposer } from '../components/CroisementUE.jsx';
 
@@ -231,7 +231,9 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
 
   return (
     <div className="p-4 space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* 3.5.986 — une barre, une ligne : UE (avec son n°) · section | Dossier pédagogique · Plus (Charles, 4 décembre 2026 :
+          « tout d'un coup, tout est bon, on code »). La lecture seule et le réglage « qui rédige » y vivent, en « ? » et en « Plus ». */}
+      <div className="flex flex-nowrap items-center gap-2">
         <h2 className="titre-carte mr-auto min-w-0 flex-1 truncate" title={u ? `UE ${u.ue_num} — ${u.ue_nom}` : ''}>
           {u ? <>UE {u.ue_num} — {u.ue_nom}</> : 'Unité'}
         </h2>
@@ -248,28 +250,28 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
             visible que dans Config ») : la même fiche que Configuration → Unités et cours, ouverte sur son contenu. */}
         {ue && <button type="button" className="bouton controle inline-flex items-center gap-1.5" onClick={ouvrirDP}>
           <IconBook size={15} /> Dossier pédagogique</button>}
+        {ue && lecture && (
+          <span className="inline-flex items-center gap-1 flex-none">
+            <span className="pastille-etat" data-etat="neutre">{etape3 ? 'Étapes 0 à 2 en lecture' : 'Lecture seule'}</span>
+            <BulleAide titre="Ce que vous pouvez faire ici" droite>
+              {etape3
+                ? 'Les étapes 0 à 2 sont rédigées par la coordination de la section : vous les voyez en lecture. À l’étape 3, vous complétez les méthodes d’apprentissage et le contrat pédagogique, les supports de cours, les modalités d’évaluation et le degré de maîtrise.'
+                : `Lecture seule${pourquoi ? ` — ${pourquoi}` : ''} Les enseignants qui donnent cours dans l’unité et la coordination rédigent ; vous voyez chaque étape.`}
+            </BulleAide>
+          </span>)}
+        {/* CE QUE LES ENSEIGNANTS RÉDIGENT (3.5.421) : réglé par section, par la direction ou la coordination de la section ; dans
+            « Plus » depuis 3.5.986. */}
+        {ue && redaction?.peut_regler && (
+          <MenuPoints libelle="Plus" items={[
+            { label: `${redaction.mode === 'etape3' ? '✓ ' : ''}En ${redaction.section}, les enseignants rédigent l’étape 3 seulement`, onClick: () => reglerRedaction('etape3') },
+            { label: `${redaction.mode === 'tout' ? '✓ ' : ''}En ${redaction.section}, les enseignants rédigent toutes les étapes`, onClick: () => reglerRedaction('tout') },
+          ]} />)}
       </div>
       {dp && <UEModal ue={dp.ue} sections={dp.sections} ongletInitial="contenu" lecture onClose={() => setDp(null)} onSaved={() => setDp(null)} />}
 
       <Frise faces={FACES} ouvertes={ouvertes.map(f => f[0])} face={face} onFace={setFace} et={suivi} passe={lecture} />
-      {ue && lecture && (etape3
-        ? <Encadre etat="neutre">Les étapes 0 à 2 sont rédigées par la coordination de la section : vous les voyez en lecture. À l’étape 3, vous complétez les méthodes d’apprentissage et le contrat pédagogique, les supports de cours, les modalités d’évaluation et le degré de maîtrise.</Encadre>
-        : <Encadre etat="neutre">Lecture seule{pourquoi ? ` — ${pourquoi}` : ''} Les enseignants qui donnent cours dans l’unité et la coordination rédigent ; vous voyez chaque étape.</Encadre>)}
-      {/* CE QUE LES ENSEIGNANTS RÉDIGENT (3.5.421) : réglé par section, par la direction ou la coordination de la section. */}
-      {ue && redaction?.peut_regler && (
-        <div className="flex flex-wrap items-center gap-2 text-second text-slate-600">
-          <span>En <b>{redaction.section}</b>, les enseignants rédigent :</span>
-          <div className="segments" role="radiogroup" aria-label="Ce que les enseignants rédigent">
-            {[['etape3', 'l’étape 3 seulement'], ['tout', 'toutes les étapes']].map(([v, l]) => (
-              <button key={v} type="button" role="radio" aria-checked={redaction.mode === v} onClick={() => reglerRedaction(v)}
-                className={redaction.mode === v ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}>{l}</button>))}
-          </div>
-          {redaction.mode === 'etape3' && <span className="text-slate-500">méthodes, supports, modalités d’évaluation, degré de maîtrise ; les étapes 0 à 2 restent à la coordination.</span>}
-        </div>)}
-
-      {railPropre && (
-        <RailLateral titre="Unité" sections={[{ items: ouvertes.map(([k, l, I, n]) => (
-          { key: `face-${k}`, label: `${n}. ${l}${verrouDe(k, suivi) ? ' (verrouillée)' : ''}`, icon: I, actif: face === k, onClick: () => setFace(k) })) }]} />)}
+      {/* 3.5.986 — UN SEUL TRAIN (Charles, 4 décembre 2026 : « les étapes affichées quatre fois ») : la frise ci-dessus, et un
+          « Étape suivante » en bas. Les étapes ne sont plus dans le rail d'Organisation, ni en haut de l'écran. */}
 
       {ue && !lecture && verrouDe(face, suivi) && (
         <Encadre etat="surveiller">
@@ -281,10 +283,8 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
       {/* PASSER D'UNE ÉTAPE À L'AUTRE SE VOIT (3.5.253, Charles : « on ne sait pas passer l'étape 2 ni 3… moi je sais, mais Amélie
           ne sait pas, ni les coordinations ni les profs ») : les boules de la frise s'ouvrent au clic, mais rien ne le disait, et
           « Étape suivante » n'apparaissait qu'après un enregistrement. Une barre, en haut et au bas de chaque étape. */}
-      {ue && <NavEtapes ouvertes={ouvertes} face={face} setFace={setFace} />}
-      {ue && face === 'dossier' && <ApercuDossier key={ue} ueNum={ue} onSuivante={() => setFace('croisement')} />}
-      {ue && face === 'croisement' && <CroisementUE key={ue} ueNum={ue} onEnregistre={() => lireSuivi(ue)}
-        suivante={ouvertes.find(f => f[3] === 2) ? () => setFace('ponderation') : ouvertes.find(f => f[3] === 3) ? () => setFace('descriptif') : null} />}
+      {ue && face === 'dossier' && <ApercuDossier key={ue} ueNum={ue} />}
+      {ue && face === 'croisement' && <CroisementUE key={ue} ueNum={ue} onEnregistre={() => lireSuivi(ue)} />}
       {/* FIXER DES PONDÉRATIONS DÉJÀ JUSTES (3.5.657) : seule la direction les fixe, et elle n'avait aucun geste pour le faire sans
           les modifier — la DUE restait alors invalidable. */}
       {ue && face === 'ponderation' && ['admin', 'directeur', 'directeur_adjoint'].includes(getUser()?.role) && suivi.descriptif?.etat !== 'fait'
@@ -301,18 +301,19 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
         </Encadre>)}
       {ue && face === 'ponderation' && faces.includes('ponderation') && (!verrouDe('ponderation', suivi) || passe) && <PonderationsUE key={ue} ueFixe={ue} />}
       {ue && face === 'descriptif' && (!verrouDe('descriptif', suivi) || passe) && <Fiche key={ue} ueNum={ue} integree />}
-      {ue && <NavEtapes ouvertes={ouvertes} face={face} setFace={setFace} bas />}
+      {ue && <EtapeSuivante ouvertes={ouvertes} face={face} setFace={setFace} />}
     </div>);
 }
 
-function NavEtapes({ ouvertes, face, setFace, bas = false }) {
+/* 3.5.986 — UN SEUL « ÉTAPE SUIVANTE », EN BAS (Charles, 4 décembre 2026) : revenir en arrière se fait par la frise. */
+function EtapeSuivante({ ouvertes, face, setFace }) {
   const i = ouvertes.findIndex(f => f[0] === face);
-  const prec = i > 0 ? ouvertes[i - 1] : null, suiv = i >= 0 && i < ouvertes.length - 1 ? ouvertes[i + 1] : null;
-  if (!prec && !suiv) return null;
-  const aller = k => { setFace(k); if (bas) window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const suiv = i >= 0 && i < ouvertes.length - 1 ? ouvertes[i + 1] : null;
+  if (!suiv) return null;
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${bas ? 'pt-3 border-t border-slate-200' : ''}`}>
-      {prec && <button type="button" className="bouton inline-flex items-center gap-1.5" onClick={() => aller(prec[0])}><IconArrowLeft size={15} /> Étape {prec[3]} : {prec[1]}</button>}
-      {suiv && <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5 ml-auto" onClick={() => aller(suiv[0])}>Étape {suiv[3]} : {suiv[1]} <IconArrowRight size={15} /></button>}
+    <div className="flex justify-end pt-3 border-t border-slate-200">
+      <button type="button" className="bouton inline-flex items-center gap-1.5"
+        onClick={() => { setFace(suiv[0]); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+        Étape suivante : {suiv[1]} <IconArrowRight size={15} /></button>
     </div>);
 }

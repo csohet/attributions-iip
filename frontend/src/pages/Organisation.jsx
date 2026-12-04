@@ -20,7 +20,6 @@ import { authHeaders } from '../lib/api.js';
 
 const CentrePlanification = lazy(() => import('./CentrePlanification.jsx'));
 const PreparerAnnee = lazy(() => import('../components/PreparerAnnee.jsx'));
-const CentreImpressionCentral = lazy(() => import('../components/CentreImpressionCentral.jsx'));
 const VoyagesEtudes = lazy(() => import('../components/VoyagesEtudes.jsx'));
 const RepartitionCours = lazy(() => import('./RepartitionCours.jsx'));
 const LaboratoireTemporel = lazy(() => import('./LaboratoireTemporel.jsx'));
@@ -60,7 +59,7 @@ export default function Organisation({ ongletInitial }) {
     : demande === 'croisement-locaux' ? 'simulateur'
     : demande === 'planifier' ? ({ dates: 'planif-dates', sessions: 'planif-sessions' }[params.get('sous')] || 'planif-ue')
     : demande;
-  const [examens, setExamens] = useState(false);
+  /* 3.5.986 — le centre d'impression des examens ouvert d'ici était du code mort (rien ne l'ouvrait) : retiré. */
   const [annee, setAnnee] = useState('');
   useEffect(() => {
     fetch('/api/annees', { headers: authHeaders() })
@@ -78,10 +77,6 @@ export default function Organisation({ ongletInitial }) {
         est rémanente : ouvert un jour sur l'an dernier pour vérifier une
         charge, on y reste le lendemain — et l'on y encode. */}
     <GardeAnnee quoi="l'organisation" />
-    {examens && (
-      <Suspense fallback={null}>
-        <CentreImpressionCentral ongletInitial="etudiants" familleInitiale="examens" onClose={() => setExamens(false)} />
-      </Suspense>)}
     <Axe
       titre="Organisation" icone={ICONE_AXE.organisation} impression="organisation" echanges
       question="« Qu'organise-t-on cette année ? »"
@@ -100,11 +95,9 @@ export default function Organisation({ ongletInitial }) {
       sousMenus={[
         { key: 'g-programme', label: 'Le programme', icone: IconBook2,
           enfants: [
-            { key: 'structure' }, { key: 'unite' }, { key: 'simulateur' }, { key: 'planif-ue', label: 'Structure détaillée (organisations, dates)' },
-            { key: 'face-dossier', label: '0. Lire le dossier pédagogique', icone: IconBook, seulementPresent: true },
-            { key: 'face-croisement', label: '1. Croiser les acquis et le programme', icone: IconTable, seulementPresent: true },
-            { key: 'face-ponderation', label: '2. Pondérer', icone: IconPercentage, seulementPresent: true },
-            { key: 'face-descriptif', label: '3. Décrire l’unité (DUE)', icone: IconFileDescription, seulementPresent: true },
+            /* 3.5.986 — les étapes de l'Unité quittent le rail : elles vivent dans le train de l'écran (Charles, 4 décembre 2026 :
+               « jamais les étapes AUSSI dans le rail »). Un seul nom pour la structure détaillée. */
+            { key: 'structure' }, { key: 'unite' }, { key: 'simulateur' }, { key: 'planif-ue', label: 'Structure détaillée de l’année' },
           ] },
         /* LE TEMPS DE L'ÉCOLE (3.5.302, Charles : « tout ce qui est lié à l'organisation doit être au même endroit avec horaire » ;
            étude docs/maquettes/etude-organisation-temps.html) : tout ce qui se date, dans l'ordre du travail, numéroté. */
@@ -166,7 +159,7 @@ export default function Organisation({ ongletInitial }) {
         /* TROIS ENTRÉES, PAS UN SOUS-MENU DE SOUS-MENU (3.5.146, Charles, 6 novembre 2026 : « je ne trouve plus l'endroit avec les
            dates des délibérations et sessions » ; « il ne faut pas de sous-menu de sous-menu »). La grille, les dates des UE et les
            sessions (épreuves et délibérations) sont trois entrées du groupe « L'année » ; plus d'onglets dans la page. */
-        ...[['planif-ue', 'ue', 'Planification des UE et cours', IconCalendarStats], ['planif-dates', 'dates', 'Dates des UE', IconCalendarTime],
+        ...[['planif-ue', 'ue', 'Structure détaillée de l’année', IconCalendarStats], ['planif-dates', 'dates', 'Dates des UE', IconCalendarTime],
           ['planif-sessions', 'sessions', 'Sessions : épreuves et délibérations', IconCalendarEvent]].map(([key, face, label, icone]) => ({
           key, module: 'planification', label, icone, sansMarge: true, railPropre: true,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}>

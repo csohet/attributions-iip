@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { IconArrowRight } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
-import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrTotal } from './ui.jsx';
+import { BulleAide, ChiffreEtat, EnteteCarte, Encadre, MenuPoints, RangeeChiffres, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrTotal } from './ui.jsx';
+import Assistant from './Assistant.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
 import ConceptionSection from './ConceptionSection.jsx';
 import { FriseEtapes } from './graphiques.jsx';
@@ -34,6 +35,9 @@ export default function PreparerAnnee() {
   const [annee, setAnnee] = useState(() => getAnnee());
   const [etape, setEtape] = useState(() => { try { return localStorage.getItem('lucie.preparer.etape') || 'annee'; } catch { return 'annee'; } });
   const [section, setSection] = useState(() => { try { return localStorage.getItem('lucie.simu.section') || ''; } catch { return ''; } });
+  /* 3.5.986 — « Mise en route de la section » quitte le schéma et vit ici (Charles, 4 décembre 2026 : « une chose, une seule
+     place »). Elle s'ouvre depuis « Plus », pour la section en cours. */
+  const [miseEnRoute, setMiseEnRoute] = useState(false);
 
   useEffect(() => { appel('/api/annees').then(l => setAnnees((Array.isArray(l) ? l : []).map(a => a.code))).catch(() => {}); }, []);
   useEffect(() => { try { localStorage.setItem('lucie.preparer.etape', etape); } catch { /* rien */ } }, [etape]);
@@ -47,12 +51,20 @@ export default function PreparerAnnee() {
         <select className="controle" value={annee} onChange={e => setAnnee(e.target.value)}>
           {choixAnnees.map(a => <option key={a} value={a}>{a}{annees.includes(a) ? '' : ' (à créer)'}</option>)}
         </select>
+        {/* 3.5.986 — l'explication de l'étape passe dans le « ? » (Charles, 4 décembre 2026) */}
+        <BulleAide titre={ETAPES[i]?.[1] || 'Préparer l’année'}>{ETAPES[i]?.[2]}</BulleAide>
+        <span className="flex-1" />
+        <MenuPoints libelle="Plus" items={[
+          { label: section ? `Mise en route de la section ${section}` : 'Mise en route d’une section (choisissez-la d’abord)',
+            onClick: () => setMiseEnRoute(true), disabled: !section || !annees.includes(annee) },
+        ]} />
       </div>
+      {miseEnRoute && section && annees.includes(annee) && (
+        <Assistant cle="section" params={{ section, annee }} onFerme={() => setMiseEnRoute(false)} />)}
       <div className="max-w-3xl">
         <FriseEtapes choisie={etape} onChoisir={setEtape}
           etapes={ETAPES.map(([k, l, aide], j) => ({ cle: k, libelle: l.replace(/^\d+\.\s*/, ''), detail: aide, etat: j < i ? 'fait' : j === i ? 'courant' : 'avenir' }))} />
       </div>
-      <p className="text-second text-slate-500">{ETAPES[i]?.[2]}</p>
 
       {etape === 'annee' && <EtapeAnnee annee={annee} existe={annees.includes(annee)} onCree={() => appel('/api/annees').then(l => setAnnees(l.map(a => a.code)))}
         onSection={s => { setSection(s); setEtape('programme'); }} />}
@@ -67,7 +79,7 @@ export default function PreparerAnnee() {
 
       {i < ETAPES.length - 1 && (
         <div className="flex justify-end">
-          <button className="bouton" onClick={() => setEtape(ETAPES[i + 1][0])}>Étape suivante <IconArrowRight size={14} /></button>
+          <button className="bouton inline-flex items-center gap-1.5" onClick={() => setEtape(ETAPES[i + 1][0])}>Étape suivante <IconArrowRight size={14} /></button>
         </div>)}
     </div>
   );
@@ -117,7 +129,9 @@ function EtapeAnnee({ annee, existe, onCree, onSection }) {
         </Encadre>)}
       {existe && (
         <section className="carte">
-          <EnteteCarte titre={`Les sections de ${annee}`} sous={`Ouvrir ou non chaque section ; les blocs organisés ; le nombre de NOUVEAUX attendus par bloc (les doubleurs se calculent). Inscrits ${d.source} pour repère.`} />
+          <EnteteCarte titre={`Les sections de ${annee}`}>
+            <BulleAide titre="Les sections de l’année" droite>{`Ouvrir ou non chaque section ; les blocs organisés ; le nombre de NOUVEAUX attendus par bloc (les doubleurs se calculent). Inscrits ${d.source} pour repère.`}</BulleAide>
+          </EnteteCarte>
           <Tableau dense className="!border-0 !rounded-none">
             <TableauEntete><Th>Section</Th><Th>Ouverte</Th><Th>Bloc</Th><Th>Organisé</Th><Th align="droite">UE</Th>
               <Th align="droite">Inscrits {d.source}</Th><Th align="droite">Nouveaux attendus</Th><Th /></TableauEntete>
@@ -180,15 +194,19 @@ function EtapeSimulation({ annee, section, onSection }) {
       {err && <Encadre etat="corriger">{err}</Encadre>}
       {!d && !err && <ChargementLucie texte="Lucie calcule les deux scénarios…" />}
       {d && total && <>
-        <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-          <TuileEtat taille="grande" etat="neutre" valeur={nf(total.passe.periodes)} libelle={`périodes, chiffres ${d.source}`} precision={`${dec(total.passe.etp, 2)} ETP`} />
+        {/* 3.5.986 — deux tuiles clés (la projection, l'écart) ; le reste en chiffres de couleur (Charles, 4 décembre 2026) */}
+        <div className="grid gap-3 grid-cols-2">
           <TuileEtat taille="grande" etat="disponible" valeur={nf(total.projete.periodes)} libelle={`périodes, projection ${annee}`} precision={`${dec(total.projete.etp, 2)} ETP`} />
           <TuileEtat taille="grande" etat={total.projete.periodes > total.passe.periodes ? 'surveiller' : 'reussi'} valeur={`${total.projete.periodes >= total.passe.periodes ? '+' : ''}${nf(total.projete.periodes - total.passe.periodes)}`} libelle="écart de périodes" />
-          <TuileEtat taille="grande" etat="neutre" valeur={dec((total.projete.etp - total.passe.etp), 2)} libelle="écart en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
         </div>
+        <RangeeChiffres>
+          <ChiffreEtat etat="neutre" valeur={nf(total.passe.periodes)} libelle={`périodes, chiffres ${d.source} (${dec(total.passe.etp, 2)} ETP)`} />
+          <ChiffreEtat etat={total.projete.etp > total.passe.etp ? 'surveiller' : 'reussi'} valeur={dec((total.projete.etp - total.passe.etp), 2)} libelle="écart en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
+        </RangeeChiffres>
         <section className="carte">
-          <EnteteCarte titre={vue === 'ecole' ? 'Par section' : `Par UE — ${section}`}
-            sous={`1. avec les inscrits réels de ${d.source} · 2. avec les effectifs projetés de ${annee} (saisis, sinon estimés, sinon l’effectif du bloc). Le programme est celui de ${annee}.`} />
+          <EnteteCarte titre={vue === 'ecole' ? 'Par section' : `Par UE — ${section}`}>
+            <BulleAide titre="Les deux scénarios" droite>{`1. avec les inscrits réels de ${d.source} · 2. avec les effectifs projetés de ${annee} (saisis, sinon estimés, sinon l’effectif du bloc). Le programme est celui de ${annee}.`}</BulleAide>
+          </EnteteCarte>
           <div className="overflow-auto">
             <Tableau dense className="!border-0 !rounded-none">
               <TableauEntete>

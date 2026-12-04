@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconAlertTriangle, IconCopy, IconListCheck, IconSend } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCopy, IconSend } from '@tabler/icons-react';
 import SchemaCapitalisation from '../components/SchemaCapitalisation.jsx';
-import Assistant from '../components/Assistant.jsx';
+import { BulleAide, MenuPoints, useEditionsEcran } from '../components/ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import { demander, informer, saisir } from '../lib/dialogue.jsx';
 import { svgImprimable } from '../lib/svgImprimable.js';
@@ -20,7 +20,9 @@ export default function StructureSection({ annee, sectionInitiale = '' }) {
   const [section, setSection] = useState(sectionInitiale);
   const [data, setData] = useState(null);
   const [message, setMessage] = useState(null);
-  const [assistantOuvert, setAssistantOuvert] = useState(false);
+  /* 3.5.986 — « Mise en route de la section » quitte le schéma : elle vit dans Préparer l'année (Charles, 4 décembre 2026 :
+     « une chose, une seule place »). L'ajout d'une UE à une cohorte s'ouvre depuis « Plus ». */
+  const [ajoutUE, setAjoutUE] = useState(false);
   /* LES COHORTES (3.1.280) : une section peut faire vivre plusieurs cohortes ; chacune a
      son schéma de l'année. La 1 est celle de toujours. */
   const [cohorte, setCohorte] = useState(1);
@@ -115,6 +117,7 @@ export default function StructureSection({ annee, sectionInitiale = '' }) {
     const r0 = await fetch('/api/capitalisation/cohorte-ue', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ section, annee, cohorte, ue_num: Number(num) }) });
     const j = await r0.json();
     if (!r0.ok) { setMessage({ type: 'err', texte: j.error || 'Erreur' }); return; }
+    setAjoutUE(false);
     setMessage({ type: 'ok', texte: `UE ${num} ajoutée à la cohorte ${cohorte} en ${j.niveau} — glissez-la vers son bloc, choisissez son quadrimestre.` });
     await charger();
   }
@@ -133,28 +136,36 @@ export default function StructureSection({ annee, sectionInitiale = '' }) {
     await charger();
   }
 
+  /* 3.5.986 — Imprimer le schéma → Éditions (Charles, 4 décembre 2026 : « sortir, c'est Éditions »). Hors axe, le bouton reste. */
+  const enRail = useEditionsEcran([{ cle: 'schema-capitalisation', label: 'Le schéma de capitalisation',
+    description: section ? `${section} · ${annee} · PDF paysage` : 'PDF paysage', onClick: () => imprimerSchema() }]);
+  const cohorteCourante = (data?.cohortes || []).find(c => c.numero === cohorte) || { numero: cohorte, nom: `Cohorte ${cohorte}` };
+
   return (
     <div className="p-5 space-y-4 max-w-none">
-      <div>
+      <div className="flex items-center gap-2">
         <h2 className="titre-ecran mb-0">Schéma de capitalisation</h2>
-        <p className="text-sm text-slate-500">
-          Structure de la section : les prérequis et l'année d'études de chaque UE — {annee}
-        </p>
+        {/* 3.5.986 — sous-titre et note de bas de page → « ? » (Charles, 4 décembre 2026) */}
+        <BulleAide titre="Le schéma de capitalisation">
+          Structure de la section : les prérequis et l'année d'études de chaque UE, pour {annee}.
+          Les liens de prérequis relèvent du référentiel : ils se modifient dans Configuration → Prérequis UE, et valent pour
+          toutes les années. Ici ne se règle que l'année d'études de chaque UE, propre à la section et à l'année scolaire : la
+          changer met à jour ce schéma, la grille de parcours et la proposition de PAE des étudiants. La mise en route d'une
+          section se fait dans Organisation → Préparer l'année.
+        </BulleAide>
       </div>
 
+      {/* 3.5.986 — un message neutre, liseré d'état, plus d'aplat vert ou rouge (Charles, 4 décembre 2026) */}
       {message && (
-        <div className={`px-4 py-2.5 rounded-lg text-sm flex items-center justify-between ${
-          message.type === 'ok'
-            ? 'bg-emerald-500 text-white border border-emerald-500'
-            : 'bg-red-500 text-white border border-red-500'}`}>
+        <div className="bloc-etat px-4 py-2.5 text-sm flex items-center justify-between" data-etat={message.type === 'ok' ? 'neutre' : 'corriger'}>
           <span>{message.texte}</span>
           <button onClick={() => setMessage(null)} className="ml-3 opacity-60">✕</button>
         </div>
       )}
 
-      <div className="flex gap-3 flex-wrap items-center">
-        <select value={section} onChange={e => setSection(e.target.value)}
-          className="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      {/* 3.5.986 — une barre, une ligne : section · cohorte | Reprendre l'an dernier · Plus (Charles, 4 décembre 2026) */}
+      <div className="flex gap-3 flex-nowrap items-center">
+        <select value={section} onChange={e => setSection(e.target.value)} className="controle min-w-0">
           {sections.map(s => <option key={s.code} value={s.code}>{s.libelle || s.code}</option>)}
         </select>
         {/* Les cohortes de la section : chacune son schéma de l'année. */}
@@ -163,36 +174,35 @@ export default function StructureSection({ annee, sectionInitiale = '' }) {
             <button key={c.numero} type="button" aria-pressed={cohorte === c.numero} onClick={() => setCohorte(c.numero)}
               onDoubleClick={() => renommerCohorte(c)} title="Double-clic pour la nommer"
               className={cohorte === c.numero ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}>{c.nom}</button>))}
-          <button type="button" onClick={nouvelleCohorte} className="text-slate-500 hover:bg-slate-50" title="Une cohorte de plus : rentrée décalée, transition…">+ Cohorte</button>
         </div>
-        {cohorte > 1 && (<>
-          <select value="" onChange={e => ajouterUE(e.target.value)} className="controle">
-            <option value="">+ Ajouter une UE à cette cohorte…</option>
-            {uesSection.filter(u => !(data?.nodes || []).some(n => n.ue_num === u.ue_num)).map(u => <option key={u.ue_num} value={u.ue_num}>UE {u.ue_num} — {String(u.ue_nom || '').slice(0, 60)}</option>)}
-          </select>
-          <button className="bouton bouton-detruire" onClick={() => supprimerCohorte((data?.cohortes || []).find(c => c.numero === cohorte) || { numero: cohorte, nom: `Cohorte ${cohorte}` })}>Supprimer la cohorte</button>
-        </>)}
+        <span className="flex-1" />
         {/* Reprendre l'an dernier ne vaut que pour la cohorte 1 : une autre cohorte avance d'un
             bloc d'une année sur l'autre, ce que la reprise ne sait pas encore faire. */}
-        {cohorte === 1 && <button onClick={reprendreAnDernier}
-          className="flex items-center gap-1.5 px-3 py-2 text-sm border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50">
+        {cohorte === 1 && <button onClick={reprendreAnDernier} className="bouton bouton-fort controle inline-flex items-center gap-1.5 whitespace-nowrap">
           <IconCopy size={15} /> Reprendre l'an dernier
         </button>}
-        {/* LA PIÈCE IMPRIMÉE (3.1.35) : le dessin de l'écran, flèches en
-            couloirs comprises, habillé de l'enveloppe commune en A4 paysage. */}
-        <button onClick={imprimerSchema} disabled={!data?.nodes?.length}
-          className="bouton bouton-sortir controle inline-flex items-center gap-1.5 disabled:opacity-40">
+        {/* LA PIÈCE IMPRIMÉE (3.1.35) : le dessin de l'écran, flèches en couloirs comprises, habillé de l'enveloppe commune
+            en A4 paysage. Dans l'axe, elle vit dans Éditions. */}
+        {!enRail && <button onClick={imprimerSchema} disabled={!data?.nodes?.length}
+          className="bouton bouton-sortir controle inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap">
           <IconSend size={15} /> Imprimer le schéma
-        </button>
-        <button onClick={() => setAssistantOuvert(o => !o)}
-          className="flex items-center gap-1.5 px-3 py-2 text-sm border border-iip-turquoise text-iip-turquoise rounded-lg hover:bg-iip-turquoise/5">
-          <IconListCheck size={15} /> {assistantOuvert ? "Masquer l'assistant" : 'Mise en route de la section'}
-        </button>
+        </button>}
+        <MenuPoints libelle="Plus" items={[
+          { label: '+ Nouvelle cohorte', onClick: nouvelleCohorte },
+          { label: `Nommer ${cohorteCourante.nom}`, onClick: () => renommerCohorte(cohorteCourante) },
+          { label: 'Ajouter une UE à cette cohorte…', onClick: () => setAjoutUE(true), cache: cohorte < 2 },
+          { label: 'Supprimer la cohorte', destructif: true, onClick: () => supprimerCohorte(cohorteCourante), cache: cohorte < 2 },
+        ]} />
       </div>
 
-      {assistantOuvert && section && annee && (
-        <Assistant cle="section" params={{ section, annee }}
-          onFerme={() => setAssistantOuvert(false)} />
+      {cohorte > 1 && ajoutUE && (
+        <div className="flex items-center gap-2">
+          <select value="" onChange={e => ajouterUE(e.target.value)} className="controle">
+            <option value="">Choisir l'UE à ajouter à {cohorteCourante.nom}…</option>
+            {uesSection.filter(u => !(data?.nodes || []).some(n => n.ue_num === u.ue_num)).map(u => <option key={u.ue_num} value={u.ue_num}>UE {u.ue_num} — {String(u.ue_nom || '').slice(0, 60)}</option>)}
+          </select>
+          <button type="button" className="bouton controle" onClick={() => setAjoutUE(false)}>Annuler</button>
+        </div>
       )}
 
       {data?.alertes?.length > 0 && (
@@ -215,17 +225,9 @@ export default function StructureSection({ annee, sectionInitiale = '' }) {
         onNiveau={changerNiveau}
         onQuadri={changerQuadri}
         libelleRetour={cohorte > 1 ? 'Retirer de la cohorte' : undefined}
-        titre={`Structure — ${section}${cohorte > 1 ? ` · ${(data?.cohortes || []).find(c => c.numero === cohorte)?.nom || `Cohorte ${cohorte}`}` : ''}`}
+        titre={`Structure — ${section}${cohorte > 1 ? ` · ${cohorteCourante.nom}` : ''}`}
       />
       </div>
-
-      <p className="text-xs text-slate-400 border-t pt-3">
-        Les liens de prérequis relèvent du référentiel : ils se modifient dans
-        Configuration → Prérequis UE, et valent pour toutes les années. Ici ne se règle
-        que l'année d'études de chaque UE, propre à la section et à l'année scolaire.
-        L'année d'études, elle, est propre à la section et à l'année scolaire : la changer
-        met à jour ce schéma, la grille de parcours et la proposition de PAE des étudiants.
-      </p>
     </div>
   );
 }

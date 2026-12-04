@@ -3,7 +3,7 @@ import { useEnregistrementAuto, heureCourte } from '../lib/enregistrementAuto.js
 import { IconArrowsSplit, IconCheck, IconAlertTriangle, IconHistory, IconLock } from '@tabler/icons-react';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
 import SchemaLiensAA from '../components/SchemaLiensAA.jsx';
-import { TuileEtat, EnteteCarte, Encadre, PastilleEtat } from '../components/ui.jsx';
+import { TuileEtat, EnteteCarte, Encadre, PastilleEtat, BulleAide, MenuPoints } from '../components/ui.jsx';
 import { demander } from '../lib/dialogue.jsx';
 import { proposer } from '../components/CroisementUE.jsx';
 
@@ -56,18 +56,21 @@ function Tuile({ valeur, libelle, precision, ton = 'neutre' }) {
   return <TuileEtat etat={ETAT_TON[ton] || 'neutre'} valeur={valeur} libelle={libelle} precision={precision} />;
 }
 
-function Zone({ lettre, titre, sous, children, droite }) {
+/* 3.5.986 — LES ZONES SANS CADRE (Charles, 4 décembre 2026 : « pas de carte dans une carte ») : un intertitre (la lettre, le
+   titre, le « ? » qui explique), puis le contenu. Plus d'en-tête de carte ni de bordure. */
+function Zone({ lettre, titre, sous, aide, children, droite }) {
   return (
-    <section className="carte overflow-hidden min-w-0">
+    <section className="min-w-0 space-y-2">
       {/* La lettre de la zone porte le principal : l'or est celui de
           l'épreuve intégrée, et il ne dit que cela. */}
-      <EnteteCarte sous={sous || null} titre={<>
+      <div className="flex items-center gap-2 min-w-0">
         <span className="w-[20px] h-[20px] rounded-full bg-iip-blue text-white text-mention font-bold grid place-items-center flex-none">{lettre}</span>
-        {titre}</>}>
-        {droite || null}
-      </EnteteCarte>
-      {/* (3.5.628) Le corps commence où commence le titre : même marge (1 rem), pour que tout s’aligne sous la première lettre. */}
-      <div className="px-4 py-3 space-y-2">{children}</div>
+        <h3 className="titre-carte m-0">{titre}</h3>
+        {sous && <span className="text-second text-slate-500 truncate min-w-0">{sous}</span>}
+        {aide && <BulleAide titre={titre}>{aide}</BulleAide>}
+        {droite && <span className="ml-auto flex items-center gap-2">{droite}</span>}
+      </div>
+      <div className="space-y-2">{children}</div>
     </section>
   );
 }
@@ -262,15 +265,14 @@ export default function PonderationsUE({ ueFixe = null }) {
           {ues.map(u => <option key={u.ue_num} value={u.ue_num}>{u.ue_num} — {u.ue_nom}{u.pret ? '' : ' ⚠'}</option>)}
         </select>
         </>}
+        {/* 3.5.986 — Reprendre et Relier passent dans « Plus » (Charles, 4 décembre 2026) */}
         {peutRegler && ue && (
-          <>
-            <button className="bouton" onClick={reprendre} title={`Recopier les points de ${avant} sur ${annee}`}>
-              <IconHistory size={14} /> Reprendre de {avant}
-            </button>
-            <button className="bouton" onClick={() => setTrace(true)} title="Relier les acquis aux cours en traçant les liens">
-              <IconArrowsSplit size={14} /> Relier au tracé
-            </button>
-          </>
+          <span className="ml-auto">
+            <MenuPoints libelle="Plus" items={[
+              { label: `Reprendre les points de ${avant}`, onClick: reprendre },
+              { label: 'Relier les acquis aux cours au tracé', onClick: () => setTrace(true) },
+            ]} />
+          </span>
         )}
       </div>
 
@@ -292,7 +294,7 @@ export default function PonderationsUE({ ueFixe = null }) {
       {ue && structure && liens && (
         <>
           {/* ── A ─────────────────────────────────────────────────────── */}
-          <Zone lettre="A" titre="L'unité d'un coup d'œil" sous={`${ue} — ${ueActive?.ue_nom || liens.ue_nom || ''}`}>
+          <Zone lettre="A" titre="L'unité d'un coup d'œil" sous={ueFixe ? null : `${ue} — ${ueActive?.ue_nom || liens.ue_nom || ''}`}>
             <div className="grid gap-2.5 grid-cols-2 lg:grid-cols-4">
               <Tuile valeur={`${coursEval.length} / ${cours.length}`} libelle="cours évalués"
                 precision={cours.length - coursEval.length ? `${cours.length - coursEval.length} « pas évalué » ou activité Z` : 'aucun cours écarté'}
@@ -372,7 +374,7 @@ export default function PonderationsUE({ ueFixe = null }) {
           {!liens.epreuve_integree && (
             <div className="grid gap-3.5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
               {/* ── B ─────────────────────────────────────────────────── */}
-              <Zone lettre="B" titre="Qui évalue quel acquis" sous="le poids dans le cours, sur 10 · clic sur un acquis : ses liens">
+              <Zone lettre="B" titre="Qui évalue quel acquis" aide="Le poids de chaque acquis dans le cours, sur 10. Un clic sur un acquis montre ses liens.">
                 <div className="overflow-x-auto">
                   <table className="w-full border-separate border-spacing-0 text-second" style={{ minWidth: 260 + coursEval.length * 86 }}>
                     <thead>
@@ -459,7 +461,7 @@ export default function PonderationsUE({ ueFixe = null }) {
               </Zone>
 
               {/* ── C ─────────────────────────────────────────────────── */}
-              <Zone lettre="C" titre="Un cours et ses acquis" sous="ses dix points, par pas de 0,5">
+              <Zone lettre="C" titre="Un cours et ses acquis" aide="Les dix points du cours, répartis entre ses acquis par pas de 0,5.">
                 <div className="flex gap-4 border-b border-slate-200 flex-wrap" role="tablist">
                   {coursEval.map(c => (
                     <button key={c.cours_code} role="tab" aria-selected={coursActif === c.cours_code}
