@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { IconPlus, IconTrash, IconChevronDown, IconChevronRight, IconDeviceFloppy } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { informer } from '../lib/dialogue.jsx';
-import { EnteteCarte, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from './ui.jsx';
+import { EnteteCarte, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide, MenuPoints, BulleAide } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
 
 async function appel(url, opts = {}) {
@@ -45,7 +45,11 @@ export default function QuestionnairesQualite({ annee }) {
       </div>
 
       <section className="carte">
-        <EnteteCarte titre="Les UE" sous={`Moins de ${d.seuil} réponses : seul le nombre se lit, pour garder l’anonymat. Un clic ouvre le détail.`} />
+        {/* 3.5.986 — la phrase dans le « ? » ; « Le modèle des questions » dans Plus (Charles, 4 décembre 2026). */}
+        <EnteteCarte titre="Les UE">
+          <BulleAide titre="Les UE" droite>{`Moins de ${d.seuil} réponses : seul le nombre se lit, pour garder l’anonymat. Un clic ouvre le détail.`}</BulleAide>
+          {m && <MenuPoints libelle="Plus" items={[{ label: modeleOuvert ? 'Fermer le modèle des questions' : 'Le modèle des questions', onClick: () => setModeleOuvert(x => !x) }]} />}
+        </EnteteCarte>
         <Tableau dense className="!border-0 !rounded-none">
           <TableauEntete><Th>UE</Th><Th>Section</Th><Th align="droite">Réponses</Th><Th align="droite">Moyenne</Th><Th>État</Th></TableauEntete>
           <tbody>
@@ -76,13 +80,13 @@ export default function QuestionnairesQualite({ annee }) {
         </Tableau>
       </section>
 
-      {m && (
+      {m && modeleOuvert && (
         <section className="carte">
-          <button type="button" className="w-full text-left" onClick={() => setModeleOuvert(x => !x)}>
-            <EnteteCarte titre={<span className="inline-flex items-center gap-2">{modeleOuvert ? <IconChevronDown size={16} /> : <IconChevronRight size={16} />} Le modèle des questions</span>}
-              sous={`${m.questions.length} question(s)${m.defaut ? ' · le modèle de départ' : m.maj_par ? ` · réglé par ${m.maj_par}` : ''}`} />
-          </button>
-          {modeleOuvert && <Modele m={m} onEnregistre={charger} />}
+          <EnteteCarte titre="Le modèle des questions"
+            sous={`${m.questions.length} question(s)${m.defaut ? ' · le modèle de départ' : m.maj_par ? ` · réglé par ${m.maj_par}` : ''}`}>
+            <button type="button" className="bouton" onClick={() => setModeleOuvert(false)}>Fermer</button>
+          </EnteteCarte>
+          <Modele m={m} onEnregistre={charger} />
         </section>)}
     </div>
   );

@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { IconClockHour4, IconCheck, IconArrowBackUp, IconFileText, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { saisir } from '../lib/dialogue.jsx';
-import { Encadre, PastilleEtat, Tableau, TableauEntete, Th, Td, Tr, EnteteCarte } from './ui.jsx';
+import { Encadre, PastilleEtat, Tableau, TableauEntete, Th, Td, Tr, EnteteCarte, BulleAide, useEditionsEcran } from './ui.jsx';
 
 const SaisieAnnexe = lazy(() => import('./SaisieAnnexe.jsx'));
 
@@ -34,17 +34,22 @@ export default function PrestationsExperts() {
     setErreur(null); charger();
     if (valider) setA27(x);
   };
+  /* SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026) : l'A27 de chaque expert validé se produit depuis Éditions. */
+  const enEditions = useEditionsEcran((d?.experts || []).filter(x => x.declaration?.statut === 'validee')
+    .map(x => ({ cle: `a27-${x.id}-${mois}`, label: `A27 — ${x.nom}`, description: d.libelle, onClick: () => setA27(x) })));
   if (!d) return erreur ? <Encadre etat="corriger" titre="Lecture impossible">{erreur}</Encadre> : <p className="text-second text-slate-500">Chargement…</p>;
   const n = k => d.experts.filter(x => (x.declaration?.statut || 'rien') === k).length;
   return (
     <div className="space-y-4">
       <div className="flex flex-nowrap items-center gap-3">
-        <h1 className="titre-ecran m-0">Prestations des experts</h1>
+        <h1 className="titre-ecran m-0 flex items-center gap-2">Prestations des experts
+          {/* 3.5.986 — la règle dans le « ? ». */}
+          <span className="text-sm font-normal"><BulleAide titre="Prestations des experts">{`Chaque expert déclare son mois depuis son espace enseignant (Mes prestations), au plus tard le ${fr(d.delai)} — le 5e jour ouvrable avant la fin du mois. Valider fait de sa déclaration l’A27 du mois : elle s’ouvre remplie, signée et cachetée. Un mois validé ne se modifie plus.`}</BulleAide></span></h1>
         <select className="controle ml-auto" value={mois} onChange={e => { setMois(Number(e.target.value)); setOuvert(null); }}>
           {d.mois_liste.map(m => <option key={m.mois} value={m.mois}>{m.libelle}</option>)}
         </select>
       </div>
-      <p className="m-0 text-sm text-slate-600">Chaque expert déclare son mois depuis son espace enseignant (Mes prestations), au plus tard le <b>{fr(d.delai)}</b> — le 5e jour ouvrable avant la fin du mois. Valider fait de sa déclaration l’A27 du mois : elle s’ouvre remplie, signée et cachetée. Un mois validé ne se modifie plus.</p>
+
       {erreur && <Encadre etat="corriger" titre="Refusé">{erreur}</Encadre>}
       <div className="flex flex-wrap gap-2">
         <PastilleEtat etat="disponible">{n('declaree')} à valider</PastilleEtat>
@@ -72,7 +77,7 @@ export default function PrestationsExperts() {
                     {dc?.statut === 'declaree' && <>
                       <button type="button" className="bouton bouton-fort !h-8 inline-flex items-center gap-1" onClick={() => decider(x, true)}><IconCheck size={14} /> Valider</button>{' '}
                       <button type="button" className="bouton !h-8 inline-flex items-center gap-1" onClick={() => decider(x, false)}><IconArrowBackUp size={14} /> Renvoyer</button></>}
-                    {dc?.statut === 'validee' && <button type="button" className="bouton-sortir bouton !h-8 inline-flex items-center gap-1" onClick={() => setA27(x)}><IconFileText size={14} /> A27</button>}
+                    {dc?.statut === 'validee' && !enEditions && <button type="button" className="bouton-sortir bouton !h-8 inline-flex items-center gap-1" onClick={() => setA27(x)}><IconFileText size={14} /> A27</button>}
                   </Td>
                 </Tr>,
                 !plie && dc && <Tr key={`${x.id}-d`}><Td /><Td colSpan={6}>

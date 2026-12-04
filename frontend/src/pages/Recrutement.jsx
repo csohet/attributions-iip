@@ -7,7 +7,7 @@ import {
   IconMail, IconSchool, IconClipboardList, IconScale, IconCalendar, IconSignature, IconLoader2,
   IconAlertTriangle, IconChevronDown, IconChevronUp, IconGripVertical, IconPaperclip,
 } from '@tabler/icons-react';
-import { Btn, RailLateral, VoletRail, Fenetre, OutilFenetre, EnteteCarte, PastilleEtat, Encadre } from '../components/ui.jsx';
+import { Btn, RailLateral, VoletRail, Fenetre, OutilFenetre, EnteteCarte, PastilleEtat, Encadre, BulleAide, RangeeChiffres, ChiffreEtat, useEditionsEcran, useImportsEcran } from '../components/ui.jsx';
 import { getAnnee } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
 import { demander, informer } from '../lib/dialogue.jsx';
@@ -184,6 +184,12 @@ export default function Recrutement() {
   const sections = [...new Set(postes.map(p => p.section).filter(Boolean))].sort();
   const postesFiltres = filtre ? postes.filter(p => p.section === filtre) : postes;
 
+  /* SORTIR → ÉDITIONS, ENTRER → IMPORTER (3.5.986, Charles, 4 décembre 2026). Le rapport d'entretiens se produit depuis Éditions ;
+     la lecture d'un CV par Lucie (pré-remplir un nouveau candidat) se lance depuis Importer. */
+  const [cvDabord, setCvDabord] = useState(false);
+  const enEditions = useEditionsEcran([!poste && { cle: 'recrutement-rapport', label: 'Rapport d’entretiens (PDF)', description: `${candidats.length} candidat(s)`, onClick: () => { setVue('candidats'); setRapportPDF(true); } }]);
+  useImportsEcran([!poste && { cle: 'recrutement-cv', titre: 'Un CV à lire par Lucie', quoi: 'Lucie lit le PDF et pré-remplit la fiche d’un nouveau candidat ; vous validez avant d’enregistrer.', attend: 'PDF', onClick: () => { setVue('candidats'); setCvDabord(true); setNouveauGlobal(true); } }]);
+
   // Vue détail
   if (poste) return (
     <div className="relative" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -214,7 +220,7 @@ export default function Recrutement() {
           ]},
           { label: 'Actions', items: [
             { key: 'nouveau',   label: 'Nouveau candidat',    icon: IconUserPlus,      actif: false, onClick: () => setNouveauGlobal(true) },
-            { key: 'rapport',   label: 'Rapport PDF',         icon: IconFileText,      actif: false, onClick: () => setRapportPDF(true) },
+            ...(enEditions ? [] : [{ key: 'rapport',   label: 'Rapport PDF',         icon: IconFileText,      actif: false, onClick: () => setRapportPDF(true) }]),
           ]},
         ]}
       />
@@ -241,7 +247,7 @@ export default function Recrutement() {
         {vue === 'candidats' && <VueCandidatsGlobal
           candidats={candidats} fonctions={fonctions} grille={grille}
           onRecharger={() => { chargerCandidats(); chargerFonctions(); }}
-          nouveauOpen={nouveauGlobal} onNouveauClose={() => setNouveauGlobal(false)}
+          nouveauOpen={nouveauGlobal} onNouveauClose={() => { setNouveauGlobal(false); setCvDabord(false); }} cvDabord={cvDabord}
           rapportOpen={rapportPDF}   onRapportClose={() => setRapportPDF(false)}
         />}
         {vue === 'parallele' && <VueParallele postes={postes} candidats={candidats} fonctions={fonctions} annee={annee} onRecharger={() => { charger(); chargerCandidats(); }} />}
@@ -326,6 +332,12 @@ function FichePoste({ poste, annee, onBack, grille }) {
 
   const ue = poste.ue || {};
   const aa = poste.aa || [];
+  /* SORTIR → ÉDITIONS (3.5.986) : le comparatif des candidats et la grille d'entretien du poste se produisent depuis Éditions. */
+  const [grilleAImprimer, setGrilleAImprimer] = useState(false);
+  const enEditions = useEditionsEcran([
+    candidats.length > 0 && { cle: 'poste-comparatif', label: `Comparatif des candidats — ${poste.nom_cours || poste.ue_nom}`, description: `${candidats.length} candidat(s)`, onClick: () => genererComparatif(candidats, poste, grille) },
+    { cle: 'poste-grille', label: `Grille d’entretien — ${poste.nom_cours || poste.ue_nom}`, description: 'A4 portrait', onClick: () => { setOnglet('grille'); setGrilleAImprimer(true); } },
+  ]);
 
   return (
     <div className="max-w-none">
@@ -356,8 +368,8 @@ function FichePoste({ poste, annee, onBack, grille }) {
         </button>
       </div>
 
-      {/* Méta-données */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-0 mb-4">
+      {/* Méta-données — en rangée de chiffres, plus en petites cartes (3.5.986, Charles, 4 décembre 2026). */}
+      <RangeeChiffres className="mb-4">
         {[
             ['Quadrimestre', poste.ue_quad || ue.ue_quad],
             ['Charge cours', poste.ue_per_cours != null ? `${poste.ue_per_cours} pér.` : null],
@@ -367,13 +379,8 @@ function FichePoste({ poste, annee, onBack, grille }) {
             ['Groupes', poste.nb_groupes > 1 ? `${poste.nb_groupes} groupes` : null],
             ['Type', poste.type_cours],
             ['Référent', ue.et_ref],
-          ].filter(([, v]) => v).map(([label, val]) => (
-          <div key={label} className="carte px-3 py-2">
-            <div className="intertitre">{label}</div>
-            <div className="text-sm font-medium text-slate-800 mt-0.5">{val}</div>
-          </div>
-        ))}
-      </div>
+          ].filter(([, v]) => v).map(([label, val]) => <ChiffreEtat key={label} valeur={val} libelle={label} forme="trait" />)}
+      </RangeeChiffres>
 
         {/* Acquis d'apprentissage */}
         {aa.length > 0 && (
@@ -405,7 +412,7 @@ function FichePoste({ poste, annee, onBack, grille }) {
         ))}
       </div>
 
-      {onglet === 'grille' && <GrilleEntretien poste={poste} annee={annee} qIA={qIA} setQIA={setQIA} grille={grille} />}
+      {onglet === 'grille' && <GrilleEntretien poste={poste} annee={annee} qIA={qIA} setQIA={setQIA} grille={grille} aImprimer={grilleAImprimer} onImprime={() => setGrilleAImprimer(false)} enEditions={enEditions} />}
 
         {onglet === 'candidats' && (<>
       {/* Candidats */}
@@ -414,7 +421,7 @@ function FichePoste({ poste, annee, onBack, grille }) {
           <IconUsersGroup size={20} /> Candidats ({candidats.length})
         </h2>
         <div className="flex items-center gap-2">
-          {candidats.length > 0 && (
+          {!enEditions && candidats.length > 0 && (
             <button onClick={() => genererComparatif(candidats, poste, grille)}
               className="bouton bouton-sortir flex items-center gap-1.5">
               <IconPrinter size={14} /> Comparatif PDF
@@ -862,7 +869,7 @@ const GRILLE_IIP = [
   },
 ];
 
-function GrilleEntretien({ poste, annee, qIA, setQIA, grille }) {
+function GrilleEntretien({ poste, annee, qIA, setQIA, grille, aImprimer = false, onImprime = null, enEditions = false }) {
   const grilleActive = grille || GRILLE_IIP; // fallback sur la grille statique si pas encore chargée
   const [loading, setLoading] = useState(false);
   const [err, setErr]         = useState('');
@@ -907,18 +914,18 @@ function GrilleEntretien({ poste, annee, qIA, setQIA, grille }) {
                    nomFichier: `Grille_entretien_UE${poste.ue_num}`, envoiPossible: false,
                    astuceImpression: 'A4 portrait' });
   };
+  // 3.5.986 — demandée depuis Éditions : la grille affichée (axe 5 compris) s'imprime dès qu'elle est montée.
+  useEffect(() => { if (aImprimer) { imprimer(); onImprime?.(); } }, [aImprimer]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="max-w-none">
-      <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <p className="text-sm text-slate-500">
-          Grille commune IIP (4 axes fixes) + questions spécifiques générées selon les acquis d'apprentissage du cours.
-        </p>
+      <div className="flex items-center justify-between mb-4 gap-3 flex-nowrap">
+        <BulleAide titre="Grille d’entretien">Grille commune IIP (4 axes fixes) + questions spécifiques générées selon les acquis d'apprentissage du cours.</BulleAide>
         <div className="flex gap-2">
           <Btn variant="secondary" icon={IconSparkles} onClick={genererQIA} disabled={loading}>
             {loading ? 'Génération…' : 'Générer l\'axe 5'}
           </Btn>
-          <Btn variant="ghost" icon={IconDownload} onClick={imprimer}>Imprimer</Btn>
+          {!enEditions && <Btn variant="ghost" icon={IconDownload} onClick={imprimer}>Imprimer</Btn>}
         </div>
       </div>
 
@@ -1599,7 +1606,7 @@ function genererFicheIndividuelle(candidat, grille) {
 
 /* ══════════════════════ VUE CANDIDATS GLOBALE ══════════════════════ */
 function VueCandidatsGlobal({ candidats, fonctions, grille, onRecharger,
-  nouveauOpen, onNouveauClose, rapportOpen, onRapportClose }) {
+  nouveauOpen, onNouveauClose, rapportOpen, onRapportClose, cvDabord = false }) {
   const [fiche, setFiche]   = useState(null);
   const [search, setSearch] = useState('');
   const [nouveau, setNouveau] = useState(false);
@@ -1838,7 +1845,7 @@ ${tous.map(candidatHtml).join('')}
       )}
 
       {nouveau && (
-        <ModalNouveauCandidat
+        <ModalNouveauCandidat cvDabord={cvDabord}
           onClose={() => { setNouveau(false); onNouveauClose?.(); }}
           onSaved={() => { setNouveau(false); onNouveauClose?.(); onRecharger(); }}
         />
@@ -2741,10 +2748,10 @@ function ModalAnalyseCv({ onClose, onResultat, candidatExistant = null }) {
   );
 }
 
-function ModalNouveauCandidat({ onClose, onSaved }) {
+function ModalNouveauCandidat({ onClose, onSaved, cvDabord = false }) {
   const [f, setF]       = useState({ nom: '', prenom: '', email: '', telephone: '', notes: '', fonction: '', qualifications: [] });
   const [busy, setBusy] = useState(false);
-  const [analyseCv, setAnalyseCv] = useState(false);
+  const [analyseCv, setAnalyseCv] = useState(cvDabord);   // 3.5.986 — ouverte depuis Importer : la lecture du CV d'abord
   const [cvFile, setCvFile] = useState(null);
 
   const appliquerAnalyse = (apercu, fichier) => {

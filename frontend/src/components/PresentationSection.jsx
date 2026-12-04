@@ -2,13 +2,13 @@ import { svgPyramideBlocs, svgCohortes, maxBlocs } from '../lib/pyramideSvg.js';
 import { anneeSuivante } from './PyramideSection.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sectionOuverture } from '../lib/sectionDefaut.js';
-import { IconChevronLeft, IconChevronRight, IconMaximize, IconMinimize, IconPresentation, IconPencil, IconRefresh, IconDownload, IconListCheck,
+import { IconChevronLeft, IconChevronRight, IconMaximize, IconMinimize, IconPresentation, IconPencil, IconListCheck,
   IconBone, IconEye, IconEyeglass, IconEyeglass2, IconStretching, IconStethoscope, IconBandage, IconDeviceDesktop, IconSchool } from '@tabler/icons-react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BarChart, Bar, Cell, PieChart, Pie, XAxis, YAxis, CartesianGrid, LabelList, Legend, LineChart, Line } from 'recharts';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { useIdentite } from '../lib/identite.js';
-import { Fenetre } from './ui.jsx';
+import { Fenetre, MenuPoints, useEditionsEcran } from './ui.jsx';
 import { ETOILES, TRAITS, ECLAT, POINTS_L } from '../lib/logoVierge.js';
 import { useCartes, CLASSES } from './CarteCommunes.jsx';
 import { listePays } from '../lib/pays.js';
@@ -1214,6 +1214,8 @@ export default function PresentationSection() {
   };
   const champsDiapo = d ? [...new Set(d.blocs.filter(b => b.edit).map(b => b.edit))] : [];
 
+  /* SORTIR → ÉDITIONS (3.5.986) : le PowerPoint de la présentation se produit depuis Éditions (« De cet écran »). */
+  const enEditions = useEditionsEcran([D && { cle: 'presentation-pptx', label: `Présentation PowerPoint — ${section}`, description: `${diapos.length} diapositives`, onClick: exporter }]);
   if (erreur && !D) return <div className="bloc-etat px-3 py-2 text-second" data-etat="corriger">{erreur}</div>;
   return (
     <div className="space-y-3">
@@ -1222,14 +1224,16 @@ export default function PresentationSection() {
           {(sections.length ? sections : [section]).map(s => <option key={s} value={s}>{NOMS_SECTION[s] ? `${s} — ${NOMS_SECTION[s]}` : s}</option>)}
         </select>
         <span className="text-second text-slate-500 whitespace-nowrap">{diapos.length ? `${diapos.length} diapositives` : 'Composition…'}</span>
-        <button type="button" className="bouton inline-flex items-center gap-1.5 whitespace-nowrap" onClick={() => setChoisir(true)} disabled={!D}
-          title="Choisir les diapositives, selon le public"><IconListCheck size={15} />Choisir les diapositives{masquees.size ? ` (${masquees.size} retirée${masquees.size > 1 ? 's' : ''})` : ''}</button>
-        <button type="button" className={`bouton inline-flex items-center gap-1.5 whitespace-nowrap ${editer ? 'bouton-fort' : ''}`} onClick={() => setEditer(x => !x)} disabled={!D}
-          title="Corriger les textes proposés : phrases à retenir, forces, faiblesses, notes"><IconPencil size={15} />{editer ? 'Terminer les corrections' : 'Corriger les textes'}</button>
-        <button type="button" className="bouton inline-flex items-center gap-1.5 whitespace-nowrap" onClick={() => setTour(t => t + 1)} disabled={!D} title="Relire les chiffres"><IconRefresh size={15} />Recalculer</button>
         <span className="text-second text-slate-500 whitespace-nowrap">{sauve}</span>
-        <button type="button" className="bouton ml-auto inline-flex items-center gap-1.5 whitespace-nowrap" onClick={pleinEcran} disabled={!D}><IconPresentation size={15} />Présenter</button>
-        <button type="button" className="bouton bouton-sortir inline-flex items-center gap-1.5 whitespace-nowrap" onClick={exporter} disabled={!D || exporte}><IconDownload size={15} />{exporte ? 'Export…' : 'PowerPoint'}</button>
+        {/* 3.5.986 — une barre : section | Présenter (fort) · Plus ; le PowerPoint part à Éditions (Charles, 4 décembre 2026). */}
+        {editer && <button type="button" className="bouton inline-flex items-center gap-1.5 whitespace-nowrap" onClick={() => setEditer(false)}><IconPencil size={15} />Terminer les corrections</button>}
+        <span className="ml-auto flex-none"><MenuPoints libelle="Plus" items={[
+          { label: `Choisir les diapositives${masquees.size ? ` (${masquees.size} retirée${masquees.size > 1 ? 's' : ''})` : ''}`, onClick: () => setChoisir(true), disabled: !D },
+          { label: editer ? 'Terminer les corrections' : 'Corriger les textes', onClick: () => setEditer(x => !x), disabled: !D },
+          { label: 'Recalculer', onClick: () => setTour(t => t + 1), disabled: !D },
+          !enEditions && { label: exporte ? 'Export…' : 'PowerPoint', onClick: exporter, disabled: !D || exporte },
+        ].filter(Boolean)} /></span>
+        <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5 whitespace-nowrap flex-none" onClick={pleinEcran} disabled={!D}><IconPresentation size={15} />Présenter</button>
       </div>
       {erreur && <div className="bloc-etat px-3 py-2 text-second" data-etat="corriger">{erreur}</div>}
       {choisir && (

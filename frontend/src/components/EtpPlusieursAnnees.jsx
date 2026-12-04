@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { authHeaders, getAnnee } from '../lib/api.js';
-import { Tableau, Th, Td, Tr, TrTotal, EnteteCarte } from './ui.jsx';
+import { Tableau, Th, Td, Tr, TrTotal, EnteteCarte, useEditionsEcran } from './ui.jsx';
 
 /* L'ETP SUR PLUSIEURS ANNÉES (3.5.427, Charles, 13 novembre 2026 : « un bilan comparatif des ETP par section sur plusieurs années à
    cocher ; pour TIM, la répartition des charges sur les trois dernières années et celle-ci, avec la HELB »). Gestion → Dotation →
@@ -124,6 +124,8 @@ export default function EtpPlusieursAnnees() {
     XLSX.writeFile(wb, `ETP_${section || 'toutes'}_${cols.map(court).join('_')}.xlsx`);
   }
 
+  /* SORTIR → ÉDITIONS (3.5.986) : l'Excel des ETP se produit depuis Éditions. */
+  const enEditions = useEditionsEcran([lignes.length > 0 && { cle: 'etp-annees', label: `ETP sur plusieurs années (Excel) — ${section || 'toutes les sections'}`, description: cols.join(' · '), onClick: exporter }]);
   return (
     <div className="space-y-3">
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
@@ -138,7 +140,7 @@ export default function EtpPlusieursAnnees() {
         </div>
         <label className="flex items-center gap-1.5 text-second text-slate-600 whitespace-nowrap">
           <input type="checkbox" checked={helb} onChange={e => setHelb(e.target.checked)} /> avec la HELB</label>
-        {lignes.length > 0 && <button type="button" className="bouton ml-auto" onClick={exporter}>Excel</button>}
+        {!enEditions && lignes.length > 0 && <button type="button" className="bouton ml-auto" onClick={exporter}>Excel</button>}
       </div>
       <p className="text-second text-slate-500 m-0">ETP au barème du Pilotage : périodes CT / 800 + PP / 1000, autonomie comprise. Les années 2023-2024 et 2024-2025 viennent de l’import des attributions passées.</p>
       {erreur && <div className="bloc-etat px-3 py-2 text-second" data-etat="corriger">{erreur}</div>}

@@ -13,7 +13,7 @@ import PreviewModal, { IconeApercu } from '../components/PreviewModal.jsx';
 import CoursEditModal from '../components/CoursEditModal.jsx';
 import { IconSend, IconAlertTriangle, IconAddressBook, IconMail, IconMapPin, IconFileText, IconEdit, IconDownload, IconRefresh, IconX, IconPrinter, IconPlus, IconTrash, IconKey, IconLock, IconCheck, IconBriefcase, IconTargetArrow, IconChevronDown, IconChevronRight, IconChevronLeft, IconUsers, IconSchool, IconUserPlus, IconBuilding, IconBuildingBank, IconFileDescription, IconFileImport, IconFileTypePdf, IconFileTypeDocx, IconClockHour4, IconEye, IconClipboardCheck, IconCalendarWeek } from '@tabler/icons-react';
 import { MODULES_ACCES, ROLES_LUCIE, estDirection } from '../lib/modules.js';
-import { RailLateral, OuvrirEditions, MenuPoints, Fenetre, Encadre, OutilFenetre, EnteteCarte, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from '../components/ui.jsx';
+import { RailLateral, OuvrirEditions, MenuPoints, useImportsEcran, Fenetre, Encadre, OutilFenetre, EnteteCarte, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from '../components/ui.jsx';
 import ImportPersonnelFwb from '../components/ImportPersonnelFwb.jsx';
 /* LES RUBRIQUES DE L'AXE PERSONNEL SE RENDENT DANS L'AXE, PAS AILLEURS.
    « Besoins & offres » et « Classement & prioritaires » étaient des entrées de
@@ -2193,6 +2193,9 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
     );
   }
 
+  /* ENTRER → IMPORTER (3.5.986, Charles, 4 décembre 2026) : « Compléter les fiches » quitte les actions du rail pour la fenêtre
+     Importer, où sont tous les dépôts de fichiers. */
+  const enImports = useImportsEcran([canEdit && { cle: 'personnel-fwb', titre: 'Compléter les fiches du personnel', quoi: 'Les fichiers de l’école (FWB) complètent les fiches existantes, sans remplacer une valeur par un vide.', attend: 'Fichiers de l’école (Excel)', onClick: () => setImportFiches(true) }]);
   return (
     <div className="relative" style={{ minHeight: 'calc(100vh - 64px)' }}>
       <RailLateral impression="personnel"
@@ -2204,7 +2207,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
         actions={[
           ...(canEdit ? [{ key: 'nouveau', label: 'Nouveau membre', icon: IconUserPlus,
             onClick: () => setEditProf({ ...EMPTY }) }] : []),
-          ...(canEdit ? [{ key: 'completer', label: 'Compléter les fiches (fichiers de l’école)', icon: IconFileImport,
+          ...(canEdit && !enImports ? [{ key: 'completer', label: 'Compléter les fiches (fichiers de l’école)', icon: IconFileImport,
             onClick: () => setImportFiches(true) }] : []),
         ]}
         icon={ICONE_AXE.personnel}

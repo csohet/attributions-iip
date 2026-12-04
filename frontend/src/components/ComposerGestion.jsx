@@ -12,9 +12,9 @@
 import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
-import { EnteteCarte } from './ui.jsx';
+import { MenuPoints, BulleAide, useEditionsEcran } from './ui.jsx';
+import { FriseEtapes } from './graphiques.jsx';
 import { saisir, demander } from '../lib/dialogue.jsx';
-import { IconTrash } from '@tabler/icons-react';
 import PopulationEcole from './PopulationEcole.jsx';
 import PersonnelEcole from './PersonnelEcole.jsx';
 import StatsDeliberation from './StatsDeliberation.jsx';
@@ -125,6 +125,7 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
   const [dossiers, setDossiers] = useState([]);
   const [ouvert, setOuvert] = useState(m.ouvert || null);   // le dossier rouvert : { id, nom }
   const [etat, setEtat] = useState('');
+  const [etape, setEtape] = useState('sur');   // 3.5.986 — l'étape du petit train
   const chargerDossiers = () => fetch('/api/pilotage/dossiers', { headers: authHeaders() }).then(r => (r.ok ? r.json() : [])).then(l => setDossiers(Array.isArray(l) ? l : [])).catch(() => {});
   useEffect(() => { chargerDossiers(); }, []);
   useEffect(() => {
@@ -136,7 +137,7 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
   useEffect(() => { try { localStorage.setItem(MEMO, JSON.stringify({ sur, section, theme, pub, retires, ouvert, anneesRes })); } catch { /* sans mémoire */ } }, [sur, section, theme, pub, retires, ouvert, anneesRes]);
   const compo = { sur, section, theme, pub, retires, annees_resultats: anneesRes };
   const rouvrir = d => { const r = d.reglages || {}; setSur(r.sur || 'section'); if (r.section) setSection(r.section); setTheme(r.theme || 'tout'); setPub(r.pub || 'moi');
-    setRetires(r.retires || []); if (r.annees_resultats?.length) setAnneesRes(r.annees_resultats); setOuvert({ id: d.id, nom: d.nom }); setLu(true); setEtat(''); };
+    setRetires(r.retires || []); if (r.annees_resultats?.length) setAnneesRes(r.annees_resultats); setOuvert({ id: d.id, nom: d.nom }); setLu(true); setEtat(''); setEtape('blocs'); };
   const ecrire = async (id, nom) => {
     const r = await fetch(id ? `/api/pilotage/dossiers/${id}` : '/api/pilotage/dossiers', { method: id ? 'PUT' : 'POST', headers: authHeaders(), body: JSON.stringify({ nom, reglages: compo }) });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j;
@@ -155,45 +156,56 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
   const gardes = proposes.filter(k => !retires.includes(k));
   const P = PUBLICS.find(p => p[0] === pub);
 
+  /* LE PETIT TRAIN (3.5.986, Charles, 4 décembre 2026 : « les étapes en petit train ») : Sur quoi · Thème · Pour qui · Blocs, une
+     étape à la fois, un seul « Étape suivante » en bas. « Lire à l'écran » est l'action forte de la barre ; « Mes dossiers » est un
+     menu de la barre ; le dossier imprimé part à Éditions, la présentation dans « Plus ». */
+  const ETAPES = [['sur', 'Sur quoi'], ['theme', 'Thème'], ['pub', 'Pour qui'], ['blocs', 'Blocs']];
+  const iEtape = Math.max(0, ETAPES.findIndex(e => e[0] === etape));
+  const dossierImprime = () => (pub === 'copil' && sur === 'section' && onCopil ? onCopil(section) : onImprimer?.({ ...compo, titre }));
+  const enEditions = useEditionsEcran([onImprimer && gardes.length > 0 && {
+    cle: 'composer-dossier', label: `Dossier imprimé${pub === 'copil' && sur === 'section' ? ' (dossier COPIL)' : ''}`,
+    description: titre, onClick: dossierImprime }]);
+  const itemsDossiers = [
+    ...dossiers.map(d => { const r = d.reglages || {}; return { label: `${ouvert?.id === d.id ? '✓ ' : ''}${d.nom} · ${r.sur === 'ecole' ? 'L’école' : String(r.section || '').replace(/_/g, ' ')}${!d.mien && d.cree_par ? ` · ${d.cree_par}` : ''}`, onClick: () => rouvrir(d) }; }),
+    ouvert && { label: `Mettre à jour « ${ouvert.nom} »`, onClick: mettreAJour },
+    { label: `Enregistrer comme ${ouvert ? 'nouveau ' : ''}dossier…`, onClick: enregistrerNouveau },
+    ...dossiers.filter(d => d.mien || direction).map(d => ({ label: `Supprimer « ${d.nom} »`, destructif: true, onClick: () => supprimer(d) })),
+  ].filter(Boolean);
+
   return (
     <div className="space-y-4">
-      {dossiers.length > 0 && (
-        <section className="carte overflow-hidden">
-          <EnteteCarte titre="Mes dossiers" sous="Une composition enregistrée : ses réponses et ses blocs. Rouverte, elle se recalcule avec les données du jour." />
-          <div className="p-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {dossiers.map(d => { const r = d.reglages || {}; return (
-              <div key={d.id} className={`flex items-start gap-2 rounded-champ border px-3 py-2 ${ouvert?.id === d.id ? 'border-iip-blue' : 'border-slate-200'}`}>
-                <button type="button" className="flex-1 min-w-0 text-left" onClick={() => rouvrir(d)}>
-                  <div className="font-semibold truncate">{d.nom}</div>
-                  <div className="text-mention text-slate-500 truncate">{r.sur === 'ecole' ? 'L’école' : String(r.section || '').replace(/_/g, ' ')} · {THEMES.find(t => t[0] === r.theme)?.[1] || 'Tout'} · {PUBLICS.find(p => p[0] === r.pub)?.[1] || ''}{!d.mien && d.cree_par ? ` · ${d.cree_par}` : ''}</div>
-                </button>
-                {(d.mien || direction) && <button type="button" className="text-slate-400 hover:text-red-700" title="Supprimer ce dossier" aria-label={`Supprimer ${d.nom}`} onClick={() => supprimer(d)}><IconTrash size={15} /></button>}
-              </div>); })}
-          </div>
-        </section>)}
-      <section className="carte overflow-hidden">
-        {/* UN TITRE NE S'ÉCRIT QU'UNE FOIS (3.5.634, Charles : « double titre ? ») : l'écran dit déjà « Composer » et ce qu'on y fait. */}
-        <div className="p-4 grid gap-4 lg:grid-cols-3">
-          <div>
-            <div className="intertitre">1. Sur quoi ?</div>
-            <Choix valeurs={[['ecole', 'L’école'], ['section', 'Une section']]} valeur={sur} onChoisir={changer(setSur)} />
-            {sur === 'section' && (
-              <select className="controle mt-2" value={section} onChange={e => changer(setSection)(e.target.value)} aria-label="Section">
-                {(sections.length ? sections : [section]).map(s => <option key={s} value={s}>{String(s).replace(/_/g, ' ')}</option>)}
-              </select>)}
-          </div>
-          <div>
-            <div className="intertitre">2. Quel thème ?</div>
-            <Choix valeurs={THEMES} valeur={theme} onChoisir={changer(setTheme)} />
-          </div>
-          <div>
-            <div className="intertitre">3. Pour qui ?</div>
-            <Choix valeurs={PUBLICS.map(([k, l]) => [k, l])} valeur={pub} onChoisir={changer(setPub)} />
-            <p className="text-mention text-slate-500 mt-1.5 mb-0">{P?.[2]?.regle}</p>
-          </div>
+      <div className="flex items-center gap-3 flex-nowrap min-w-0">
+        <div className="flex-1 min-w-0 max-w-xl">
+          <FriseEtapes compacte choisie={ETAPES[iEtape][0]} onChoisir={setEtape}
+            etapes={ETAPES.map(([cle, libelle], i) => ({ cle, libelle, etat: i < iEtape ? 'fait' : i === iEtape ? 'courant' : 'avenir' }))} />
         </div>
-        <div className="px-4 pb-4">
-          <div className="intertitre">4. Ce que Lucie propose — décochez ce qui ne sert pas</div>
+        <span className="flex-1" />
+        <MenuPoints libelle="Mes dossiers" titre="Mes dossiers : rouvrir, enregistrer" items={itemsDossiers} />
+        <BulleAide titre="Mes dossiers" droite>Une composition enregistrée garde ses réponses et ses blocs. Rouverte, elle se recalcule avec les données du jour.</BulleAide>
+        {onPresenter && direction && sur === 'section' && (
+          <MenuPoints libelle="Plus" items={[{ label: 'Ouvrir en présentation', onClick: () => onPresenter(section, PUBLIC_PRESENTATION[pub] || null) }]} />)}
+        <button type="button" className="bouton bouton-fort whitespace-nowrap" disabled={!gardes.length} onClick={() => setLu(true)}>Lire à l’écran ({gardes.length})</button>
+      </div>
+      {etat && <p className="text-mention text-slate-500 m-0">{etat}</p>}
+      <section className="carte p-4">
+        {etape === 'sur' && <div>
+          <div className="intertitre">Sur quoi ?</div>
+          <Choix valeurs={[['ecole', 'L’école'], ['section', 'Une section']]} valeur={sur} onChoisir={changer(setSur)} />
+          {sur === 'section' && (
+            <select className="controle mt-2" value={section} onChange={e => changer(setSection)(e.target.value)} aria-label="Section">
+              {(sections.length ? sections : [section]).map(s => <option key={s} value={s}>{String(s).replace(/_/g, ' ')}</option>)}
+            </select>)}
+        </div>}
+        {etape === 'theme' && <div>
+          <div className="intertitre">Quel thème ?</div>
+          <Choix valeurs={THEMES} valeur={theme} onChoisir={changer(setTheme)} />
+        </div>}
+        {etape === 'pub' && <div>
+          <div className="intertitre inline-flex items-center gap-2">Pour qui ? {P?.[2]?.regle && <BulleAide titre={P[1]}>{P[2].regle}</BulleAide>}</div>
+          <Choix valeurs={PUBLICS.map(([k, l]) => [k, l])} valeur={pub} onChoisir={changer(setPub)} />
+        </div>}
+        {etape === 'blocs' && <div>
+          <div className="intertitre">Ce que Lucie propose — décochez ce qui ne sert pas</div>
           {!proposes.length ? <p className="text-second text-slate-500 m-0 mt-1">Rien à proposer pour ce choix{sur === 'ecole' ? ' : ces blocs se lisent pour une section' : ''}.</p> : (
             <div className="grid gap-1.5 mt-1.5 sm:grid-cols-2 xl:grid-cols-3">
               {proposes.map(k => { const b = BLOCS.find(x => x[0] === k); const pris = !retires.includes(k); return (
@@ -209,19 +221,14 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
                 <button key={a} type="button" aria-pressed={pris} className={`controle !h-auto py-1.5 ${pris ? 'controle-fort' : ''}`}
                   onClick={() => setAnneesRes(x => (pris ? (x.length > 1 ? x.filter(y => y !== a) : x) : [...x, a]))}>{a}</button>); })}
             </div></>)}
-          <div className="intertitre mt-4">5. Sortir</div>
-          <div className="flex flex-wrap items-center gap-2 mt-1.5">
-            <button type="button" className="bouton bouton-fort" disabled={!gardes.length} onClick={() => setLu(true)}>Lire à l’écran ({gardes.length} bloc{gardes.length > 1 ? 's' : ''})</button>
-            {onImprimer && <button type="button" className="bouton bouton-sortir" disabled={!gardes.length}
-              onClick={() => (pub === 'copil' && sur === 'section' && onCopil ? onCopil(section) : onImprimer({ ...compo, titre }))}>
-              Dossier imprimé{pub === 'copil' && sur === 'section' ? ' (dossier COPIL)' : ''}</button>}
-            {onPresenter && direction && sur === 'section' && <button type="button" className="bouton bouton-sortir" onClick={() => onPresenter(section, PUBLIC_PRESENTATION[pub] || null)}>Présentation</button>}
-            <span className="flex-1" />
-            {ouvert && <button type="button" className="bouton" onClick={mettreAJour}>Mettre à jour « {ouvert.nom} »</button>}
-            <button type="button" className="bouton" onClick={enregistrerNouveau}>Enregistrer comme {ouvert ? 'nouveau ' : ''}dossier</button>
-          </div>
-          {etat && <p className="text-mention text-slate-500 mt-1.5 mb-0">{etat}</p>}
-        </div>
+          {/* Hors d'un rail (écran seul), le dossier imprimé garde son bouton. */}
+          {!enEditions && onImprimer && <div className="mt-4"><button type="button" className="bouton bouton-sortir" disabled={!gardes.length} onClick={dossierImprime}>
+            Dossier imprimé{pub === 'copil' && sur === 'section' ? ' (dossier COPIL)' : ''}</button></div>}
+        </div>}
+        {iEtape < ETAPES.length - 1 && (
+          <div className="flex justify-end mt-4">
+            <button type="button" className="bouton" onClick={() => setEtape(ETAPES[iEtape + 1][0])}>Étape suivante</button>
+          </div>)}
       </section>
 
       {lu && <CompositionBlocs annee={annee} compo={compo} direction={direction} />}

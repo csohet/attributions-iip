@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { IconEye } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
-import { Tableau, TableauEntete, Th, Td, Tr, Encadre, PastilleEtat, EnteteCarte } from './ui.jsx';
+import { Tableau, TableauEntete, Th, Td, Tr, Encadre, PastilleEtat, EnteteCarte, BulleAide } from './ui.jsx';
 import { saisir, informer } from '../lib/dialogue.jsx';
 
 /* LES CANDIDATURES DES ENSEIGNANTS — côté école (3.5.229). Personnel → Engagement → Candidatures des enseignants. La direction
@@ -44,10 +44,9 @@ export default function CandidaturesMDP() {
     c.temporaire && 'engagement temporaire', c.definitif && 'définitif'].filter(Boolean).join(' · ');
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="titre-ecran">Candidatures des enseignants</h1>
-        <p className="text-second text-slate-500 m-0">Les formulaires de candidature à titre temporaire et à titre définitif, déposés par les enseignants depuis leur espace. Le dépôt vaut accusé de réception.</p>
-      </div>
+      {/* 3.5.986 — la phrase dans le « ? » (Charles, 4 décembre 2026). */}
+      <h1 className="titre-ecran flex items-center gap-2">Candidatures des enseignants
+        <span className="text-sm font-normal"><BulleAide titre="Candidatures des enseignants">Les formulaires de candidature à titre temporaire et à titre définitif, déposés par les enseignants depuis leur espace. Le dépôt vaut accusé de réception.</BulleAide></span></h1>
       <section className="carte overflow-hidden">
         <EnteteCarte titre="La campagne" sous={d.campagne?.ouverte ? 'Ouverte : les enseignants voient « Ma candidature » dans leur espace.' : 'Fermée.'} />
         <div className="px-4 py-3 flex flex-wrap items-end gap-3 text-sm">

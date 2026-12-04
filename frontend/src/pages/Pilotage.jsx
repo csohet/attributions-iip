@@ -10,7 +10,7 @@ import { useState, useEffect, useMemo, useRef, Fragment } from 'react';
 import { api, getAnnee, getUser, authHeaders } from '../lib/api.js';
 import { IconChartBar, IconHome, IconUsers, IconSettings, IconChevronRight, IconChevronDown, IconPrinter, IconEye, IconRotateClockwise, IconCheck, IconX, IconTrash, IconCash, IconCalendar, IconArrowsLeftRight, IconScale, IconUsersGroup, IconUserCheck, IconListCheck } from '@tabler/icons-react';
 import { PageHeader, Tabs, RailLateral, OuvrirEditions, TuileEtat, Chevron, Fenetre, EnteteCarte, OutilFenetre, PastilleEtat, Encadre,
-  Tableau, TableauEntete, Th as ThM } from '../components/ui.jsx';
+  Tableau, TableauEntete, Th as ThM, MenuPoints, BulleAide, useEditionsEcran, ChiffreEtat, RangeeChiffres } from '../components/ui.jsx';
 import { createPortal } from 'react-dom';
 import Distributions from '../components/Distributions.jsx';
 import Population from '../components/Population.jsx';
@@ -265,7 +265,10 @@ function DotationAnnees({ civil, selYear, onChoisir }) {
   return (
     <div className="space-y-4">
       <div className="carte overflow-hidden">
-        <EnteteCarte titre="La dotation civile, année par année" sous="Un clic sur une année ouvre son détail (onglet Dotation)" />
+        {/* 3.5.986 — la phrase passe dans le « ? » (Charles, 4 décembre 2026 : « expliquer, c'est un ? »). */}
+        <EnteteCarte titre="La dotation civile, année par année">
+          <BulleAide titre="Toutes les années" droite>Un clic sur une année ouvre son détail (onglet Dotation).</BulleAide>
+        </EnteteCarte>
         <div className="overflow-x-auto">
           <Tableau className="!border-0 !rounded-none">
             <TableauEntete>
@@ -611,6 +614,14 @@ function DotationComparaison({ civil }) {
 import StatsDeliberation from '../components/StatsDeliberation.jsx';
 const MesFrais = lazy(() => import('../components/MesFrais.jsx'));
 
+/* EXPLIQUER → « ? » (3.5.986, Charles, 4 décembre 2026) : la phrase grise sous le titre d'une face de Gestion passe dans la
+   bulle d'aide, à côté du titre. */
+function EnteteGestion({ icon, titre, sous }) {
+  return <PageHeader icon={icon} titre={sous
+    ? <span className="inline-flex items-center gap-2">{titre}<span className="text-sm font-normal"><BulleAide titre={titre}>{sous}</BulleAide></span></span>
+    : titre} />;
+}
+
 export default function Pilotage({ vue = 'tout' }) {
   const [centreImpression, setCentreImpression] = useState(false);
   /* L'ANNÉE SE CHOISIT SUR CHAQUE PAGE DE GESTION (Charles, 14 octobre 2026 : « je dois pouvoir
@@ -634,7 +645,6 @@ export default function Pilotage({ vue = 'tout' }) {
   const [dotEfficPrev, setDotEfficPrev] = useState(null); // efficience année précédente (pour Δ%)
   const [dotNiv, setDotNiv]         = useState(null);   // /etp → niveau UE (BA1/BA2)
   const [dotOpen, setDotOpen]       = useState(new Set()); // volets fermés par défaut
-  const [dotFace, setDotFace]       = useState('recto');    // carte flip : 'recto' (KPIs) | 'verso' (pluriannuel)
   const anneePrec = (() => { const p = (anneeActive||'').split('-'); return p.length === 2 ? `${+p[0]-1}-${p[0]}` : ''; })();
   const [etpOpen, setEtpOpen]       = useState(new Set());
   // IMPRIMER DES PARTIES DE LA GESTION (Charles, 14 octobre 2026) : le choix, puis l'aperçu composé.
@@ -874,8 +884,7 @@ export default function Pilotage({ vue = 'tout' }) {
     }).sort((a, b) => (b.periodes || 0) - (a.periodes || 0));
   }, [dotEffic, dotEfficPrev, dotNiv]);
 
-  // Rapport A4 imprimable (bascule portrait / paysage)
-  const [rapportPaysage, setRapportPaysage] = useState(false);
+  // Rapport A4 imprimable : portrait ou paysage, deux pièces déclarées à Éditions (3.5.986).
   /**
    * LE RAPPORT PASSE PAR L'ENVELOPPE DE LA MAISON.
    *
@@ -938,75 +947,7 @@ export default function Pilotage({ vue = 'tout' }) {
                    astuceImpression: paysage ? "⊞ Choisir « Paysage » à l'impression" : 'A4 portrait' });
   }
 
-  const renderDotationTable = () => {
-    if (!dotTable) return <div className="text-gray-400 text-sm py-4">Chargement de la dotation détaillée…</div>;
-    return (
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <div className="intertitre">
-            Dotation détaillée par section et UE · {anneeActive}{anneePrec ? ` · Δ% vs ${anneePrec}` : ''}
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="segments text-xs">
-              <button onClick={() => setRapportPaysage(false)} className={!rapportPaysage ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>Portrait</button>
-              <button onClick={() => setRapportPaysage(true)} className={rapportPaysage ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>Paysage</button>
-            </div>
-            <OuvrirEditions ongletInitial="gestion" titre="Imprimer ou envoyer le rapport — centre d'édition"
-              pieces={[{ cle: 'dotation', label: 'Rapport de dotation (A4)', description: rapportPaysage ? 'Paysage' : 'Portrait', onClick: () => imprimerDotation(rapportPaysage) }]} />
-          </div>
-        </div>
-        <div className="space-y-2">
-          {dotTable.map(s => {
-            const open = dotOpen.has(s.section);
-            return (
-              <div key={s.section} className="carte overflow-hidden">
-                <button onClick={() => setDotOpen(p => { const n = new Set(p); n.has(s.section) ? n.delete(s.section) : n.add(s.section); return n; })}
-                  className="entete-carte w-full text-left">
-                  <span className="titre-carte flex-1 min-w-0">{open ? <IconChevronDown size={16} className="text-gray-400 flex-none" /> : <IconChevronRight size={16} className="text-gray-400 flex-none" />}{s.section}</span>
-                  <span className="text-xs text-gray-500">{fmt(s.periodes)} pér. · {fmt(s.etp, 1)} ETP{s.etudiants ? ` · ${s.etudiants} ét.` : ''}</span>
-                </button>
-                {open && (
-                  <Tableau className="!border-0 !rounded-none">
-                      <TableauEntete>
-                          <ThM>UE</ThM>
-                          <ThM align="droite">Périodes</ThM>
-                          <ThM align="droite">% dot.</ThM>
-                          <ThM align="droite" className="whitespace-nowrap">Δ% {anneePrec || ''}</ThM>
-                      </TableauEntete>
-                      <tbody>
-                        {s.grouped.map(g => (
-                          <Fragment key={g.niv}>
-                            {s.grouped.length > 1 && (
-                              <tr className="tab-repere">
-                                <td className="px-4 py-1.5 h-9 text-xs font-semibold text-iip-blue">{g.niv}</td>
-                                <td className="px-3 py-1.5 h-9 text-right text-xs font-semibold text-iip-blue">{fmt(g.periodes)}</td>
-                                <td colSpan={2}></td>
-                              </tr>
-                            )}
-                            {g.ues.map(u => (
-                              <tr key={u.ue_num} className="ligne-maison">
-                                <td className="px-4 py-2 text-gray-700"><span className="text-gray-400 text-xs mr-1">UE{u.ue_num}</span>{u.ue_nom || ''}</td>
-                                <td className="px-3 py-2 text-right font-mono">{fmt(u.periodes)}</td>
-                                <td className="px-3 py-2 text-right text-gray-500">{u.pct != null ? u.pct.toFixed(0) + ' %' : '—'}</td>
-                                <td className="px-3 py-2 text-right">
-                                  {u.delta == null
-                                    ? <span className="text-gray-300">—</span>
-                                    : <span className={u.delta > 0 ? 'text-green-600 font-semibold' : u.delta < 0 ? 'text-red-600 font-semibold' : 'text-gray-400'}>{u.delta > 0 ? '+' : ''}{u.delta.toFixed(0)} %</span>}
-                                </td>
-                              </tr>
-                            ))}
-                          </Fragment>
-                        ))}
-                      </tbody>
-                  </Tableau>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  };
+  /* 3.5.986 — l'ancien `renderDotationTable`, que rien n'appelait plus, est retiré (il portait un second Portrait/Paysage). */
 
   // ── Onglet synthèse ─────────────────────────────────────────────────────────
   const renderSynthese = () => {
@@ -1020,164 +961,81 @@ export default function Pilotage({ vue = 'tout' }) {
     return (
       <div className="space-y-5">
 
-        {/* ── Grande carte unique : KPIs + enveloppes + dotation détaillée ── */}
+        {/* ── LA DOTATION À PLAT (3.5.986, Charles, 4 décembre 2026 : « plus de recto/verso ») : trois tuiles clés, les chiffres
+            secondaires en rangée colorée, les enveloppes en lignes, le détail, puis la comparaison pluriannuelle (l'ancien verso).
+            Portrait et paysage se produisent depuis Éditions (« De cet écran »). ── */}
         <div className="carte overflow-hidden">
+          <EnteteCarte titre={`Dotation organique · Civile ${d.annee_civile}`} />
 
-          {/* ── En-tête avec flip ── */}
-          <EnteteCarte titre={dotFace === 'recto'
-                ? `Dotation organique · Civile ${d.annee_civile}`
-                : 'Comparaison pluriannuelle'}>
-            <button onClick={() => setDotFace(f => f === 'recto' ? 'verso' : 'recto')}
-              title="Retourner la carte"
-              className="bouton !px-2 flex-shrink-0">
-              <IconRotateClockwise size={16} />
-            </button>
-          </EnteteCarte>
-
-          {dotFace === 'verso' ? (
-            /* ── VERSO : graphiques ── */
-            <div className="p-4">
-              {chartData.length > 1 ? (
-                <ResponsiveContainer width="100%" height={260}>
-                  <BarChart data={chartData} barCategoryGap="30%">
-                    {reglagesGraphique().grille !== 'aucun' && <CartesianGrid strokeDasharray={reglagesGraphique().grille === 'plein' ? '0' : '3 3'} stroke={couleursGraphique().grille} />}
-                    <XAxis dataKey="annee" tick={{ fontSize: 12 }} />
-                    <YAxis tick={{ fontSize: 11 }} tickFormatter={v => fmt(v / 1000, 1) + 'k'} />
-                    <Tooltip content={<ChartTip />} />
-                    {reglagesGraphique().legende !== 'aucune' && <Legend verticalAlign={reglagesGraphique().legende === 'haut' ? 'top' : 'bottom'} iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />}
-                    <Bar dataKey="Dotation organique" fill={couleursGraphique().series[0]} radius={reglagesGraphique().rayon} />
-                    <Bar dataKey="Usage organique"    fill={couleursGraphique().series[1]} radius={reglagesGraphique().rayon} />
-                    {/* Les années où la direction a constaté un solde : ce
-                        qu'elle déclare, à côté de ce que la base compte. */}
-                    <Bar dataKey="Usage constaté"     fill={couleursGraphique().series[2]} radius={reglagesGraphique().rayon} />
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="text-gray-400 text-sm py-12 text-center">Pas assez d'années pour la comparaison pluriannuelle.</div>
-              )}
+          <div className="p-4 border-b border-gray-100 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <TuileEtat etat="fort" valeur={fmt(d.dotation_organique)} libelle="Dotation" precision="périodes B"
+                aide="La dotation organique de l’année civile, en périodes B, telle que saisie dans Configuration (Gestion → Dotation → Plus → Configuration de la dotation)." />
+              <TuileEtat etat={d.dot_total > 0 ? 'surveiller' : 'disponible'} valeur={fmt(d.usage_organique)} libelle="Utilisées"
+                precision={d.dot_total > 0 ? `dont ${fmt(d.dot_total)} pér. de dépassement` : 'périodes B'}
+                aide="Les périodes attribuées au contrat IIP, hors congé, pondérées par niveau (supérieur × 1,5 ; secondaire supérieur × 1,25), sur l’année civile : janvier-juin = 2e quadrimestre de l’année scolaire qui finit, septembre-décembre = 1er quadrimestre de celle qui commence (une UE sur deux quadrimestres : 40 % au Q1, 60 % au Q2). S’y ajoutent les dépassements des enveloppes externes (qualité, formation continue, inclusion) : usage − périodes de l’enveloppe. Une année « historique » reprend le chiffre saisi." />
+              <TuileEtat etat={soldeReel < 0 ? 'corriger' : 'reussi'} valeur={`${sign(soldeReel)}${fmt(soldeReel)}`} libelle="Solde réel"
+                precision={soldeReel < -200 ? '⚠ Pénalité ×1,5' : 'après FELSI + GIPS'}
+                aide="Dotation organique − périodes utilisées − charges fixes (FELSI + GIPS). Au-delà de 200 périodes de dépassement, la pénalité de 1,5 s’applique." />
             </div>
-          ) : (
-            /* ── RECTO : KPIs + enveloppes + table ── */
-            <>
-              {/* KPIs compacts */}
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3 p-4 border-b border-gray-100">
-                {[
-                  { label: 'Dotation',      value: fmt(d.dotation_organique), sub: 'périodes B', etat: 'fort', aide: 'La dotation organique de l’année civile, en périodes B, telle que saisie dans Configuration (Gestion → Dotation → Configuration).' },
-                  { label: 'Utilisées',     value: fmt(d.usage_organique),
-                    sub: d.dot_total > 0 ? `dont ${fmt(d.dot_total)} pér. de dépassement` : 'périodes B',
-                    etat: d.dot_total > 0 ? 'surveiller' : 'neutre',
-                    aide: 'Les périodes attribuées au contrat IIP, hors congé, pondérées par niveau (supérieur × 1,5 ; secondaire supérieur × 1,25), sur l’année civile : janvier-juin = 2e quadrimestre de l’année scolaire qui finit, septembre-décembre = 1er quadrimestre de celle qui commence (une UE sur deux quadrimestres : 40 % au Q1, 60 % au Q2). S’y ajoutent les dépassements des enveloppes externes (qualité, formation continue, inclusion) : usage − périodes de l’enveloppe. Une année « historique » reprend le chiffre saisi.' },
-                  { label: 'Charges fixes', value: `−${fmt(charges)}`, sub: `FELSI ${fmt(felsi)} + GIPS 40`, etat: 'surveiller', aide: 'FELSI = 1 % de la dotation organique, arrondi ; GIPS = 40 périodes. Retenues sur la dotation avant le solde réel.' },
-                  { label: 'Solde réel',    value: `${sign(soldeReel)}${fmt(soldeReel)}`, sub: soldeReel < -200 ? '⚠ Pénalité ×1,5' : 'après FELSI + GIPS', etat: soldeReel < 0 ? 'corriger' : 'reussi', aide: 'Dotation organique − périodes utilisées − charges fixes (FELSI + GIPS). Au-delà de 200 périodes de dépassement, la pénalité de 1,5 s’applique.' },
-                  { label: 'Taux',          value: pct(d.pct_organique), sub: <ProgressBar pct={d.pct_organique} />, etat: tonDotation(d.pct_organique).etat, aide: 'Périodes utilisées ÷ dotation organique.' },
-                ].map(({ label, value, sub, etat, aide }) => (
-                  <TuileEtat key={label} etat={etat} valeur={value} libelle={label} precision={sub} aide={aide} />
-                ))}
+            <RangeeChiffres>
+              <ChiffreEtat etat={tonDotation(d.pct_organique).etat} valeur={pct(d.pct_organique)} libelle="Taux d’utilisation"
+                aide="Périodes utilisées ÷ dotation organique." />
+              <ChiffreEtat etat="surveiller" valeur={`−${fmt(charges)}`} libelle={`Charges fixes (FELSI ${fmt(felsi)} + GIPS 40)`}
+                aide="FELSI = 1 % de la dotation organique, arrondi ; GIPS = 40 périodes. Retenues sur la dotation avant le solde réel." />
+              {/* LES DEUX MOITIÉS DE L'ANNÉE CIVILE — janvier-juin est joué, septembre-décembre engagé, et le Q2 de l'année en
+                  cours tombe déjà sur la dotation de l'année civile suivante. */}
+              {(d.usage_jan_juin > 0 || d.usage_sep_dec > 0 || d.usage_jan_juin_suivant > 0) && <>
+                <ChiffreEtat valeur={fmt(d.usage_jan_juin)} libelle={`Janv. – juin ${d.annee_civile} (Q2 de ${d.scolaire_jan_juin}, consommé)`}
+                  aide="Les périodes pondérées du 2e quadrimestre de l’année scolaire qui se termine en juin (et 60 % des UE sur deux quadrimestres)." />
+                <ChiffreEtat valeur={fmt(d.usage_sep_dec)} libelle={`Sept. – déc. ${d.annee_civile} (Q1 de ${d.scolaire_sep_dec}, engagé)`}
+                  aide="Les périodes pondérées du 1er quadrimestre de l’année scolaire qui commence en septembre (et 40 % des UE sur deux quadrimestres). Encore mouvant : les attributions peuvent changer." />
+                <ChiffreEtat valeur={fmt(d.usage_jan_juin_suivant)} libelle={`Janv. – juin ${d.annee_civile + 1} (sur la dotation ${d.annee_civile + 1})`}
+                  aide="Le 2e quadrimestre de l’année scolaire en cours, déjà attribué : il tombera sur la dotation de l’année civile suivante." />
+                <ChiffreEtat etat={d.solde_apres_jan_juin < 0 ? 'corriger' : 'reussi'} valeur={fmt(d.solde_apres_jan_juin)} libelle="Reste pour la rentrée"
+                  aide="Dotation organique − périodes pondérées de janvier à juin : ce qu’il reste pour septembre-décembre." />
+              </>}
+              {/* LE SOLDE CONSTATÉ, EN FACE DU CALCUL : il confronte, il ne corrige pas. */}
+              {d.solde_constate != null && <>
+                <ChiffreEtat etat="surveiller" valeur={fmt(d.solde_constate)} libelle="Solde constaté (direction)" />
+                <ChiffreEtat valeur={fmt(d.usage_implique)} libelle="Consommation qu’il implique"
+                  aide="Dotation utilisable − solde constaté." />
+                <ChiffreEtat etat={Math.abs(d.ecart_encodage || 0) < 1 ? 'reussi' : 'surveiller'}
+                  valeur={`${sign(d.ecart_encodage)}${fmt(Math.abs(d.ecart_encodage))}`}
+                  libelle={Math.abs(d.ecart_encodage || 0) < 1 ? 'Écart avec la base (la base rend compte de l’année)' : 'Écart avec la base (périodes non encodées)'} />
+              </>}
+            </RangeeChiffres>
+            {d.solde_constate != null && d.solde_constate_note && (
+              <div className="text-xs text-slate-700 italic">« {d.solde_constate_note} »</div>)}
+          </div>
+
+          {/* Enveloppes extérieures — en lignes, pastille d'état (3.5.986). */}
+          {d.enveloppes.length > 0 && (
+            <div className="px-4 py-3 border-b border-gray-100">
+              <div className="intertitre mb-1">Enveloppes extérieures</div>
+              <div className="divide-y divide-gray-100">
+                {d.enveloppes.map(e => {
+                  const dep = e.solde < 0;
+                  return (
+                    <div key={e.code} className="flex items-center gap-3 py-1.5 text-sm">
+                      <span className="flex-1 min-w-0 truncate"><span className="font-semibold text-iip-blue">{e.label}</span>
+                        <span className="ml-2 text-mention text-gray-400">{e.code}</span></span>
+                      <span className="tabular-nums text-gray-500 w-20 text-right" title="Périodes de l’enveloppe">{fmt(e.periodes_b)}</span>
+                      <span className={`tabular-nums w-20 text-right ${trafficColor(e.pct)}`} title="Usage">{fmt(e.usage)}</span>
+                      <span className="w-28"><ProgressBar pct={e.pct} /></span>
+                      <PastilleEtat etat={dep ? 'corriger' : e.pct > 90 ? 'surveiller' : 'reussi'}>
+                        {dep ? `+${fmt(Math.abs(e.solde))} au-delà` : `${sign(e.solde)}${fmt(e.solde)}`}</PastilleEtat>
+                    </div>);
+                })}
               </div>
-
-              {/* ── LES DEUX MOITIÉS DE L'ANNÉE CIVILE ──────────────────────
-                  Janvier-juin est le second quadrimestre de l'année scolaire
-                  qui s'achève : une fois celle-ci close, cette moitié est
-                  JOUÉE. Septembre-décembre n'est qu'engagé. Le total des deux
-                  cache la question qu'on se pose en juillet : « la première
-                  moitié est derrière moi, combien me reste-t-il pour la
-                  rentrée ? » */}
-              {(d.usage_jan_juin > 0 || d.usage_sep_dec > 0
-                || d.usage_jan_juin_suivant > 0) && (
-                <div className="px-4 py-3 border-b border-gray-100">
-                  <div className="intertitre mb-2">
-                    L'année civile en deux moitiés
-                  </div>
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    <TuileEtat etat="neutre" aide="Les périodes pondérées du 2e quadrimestre de l’année scolaire qui se termine en juin (et 60 % des UE sur deux quadrimestres)." valeur={fmt(d.usage_jan_juin)} libelle={<>Janvier – juin {d.annee_civile}</>} precision={<>Q2 de {d.scolaire_jan_juin} — consommé</>} />
-                    <TuileEtat etat="neutre" aide="Les périodes pondérées du 1er quadrimestre de l’année scolaire qui commence en septembre (et 40 % des UE sur deux quadrimestres). Encore mouvant : les attributions peuvent changer." valeur={fmt(d.usage_sep_dec)} libelle={<>Septembre – décembre {d.annee_civile}</>} precision={<>Q1 de {d.scolaire_sep_dec} — engagé, encore mouvant</>} />
-                    {/* LA MOITIÉ QUI VIENT — l'année académique en cours ne
-                        s'arrête pas en décembre. Son second quadrimestre est
-                        déjà attribué : il tombe en janvier-juin de l'année
-                        civile suivante, et il pèsera sur la dotation de
-                        celle-ci. Ne montrer que les deux moitiés de l'année
-                        civile revenait à couper l'année académique en cours en
-                        deux et à n'en regarder que la première moitié. */}
-                    <TuileEtat etat="neutre" aide="Le 2e quadrimestre de l’année scolaire en cours, déjà attribué : il tombera sur la dotation de l’année civile suivante." valeur={fmt(d.usage_jan_juin_suivant)} libelle={<>Janvier – juin {d.annee_civile + 1}</>} precision={<>Q2 de {d.scolaire_sep_dec} — engagé, sur la dotation {d.annee_civile + 1}</>} />
-
-                    <TuileEtat etat={d.solde_apres_jan_juin < 0 ? 'corriger' : 'reussi'}
-                      aide="Dotation organique − périodes pondérées de janvier à juin : ce qu’il reste pour septembre-décembre."
-                      valeur={fmt(d.solde_apres_jan_juin)} libelle="Reste pour la rentrée"
-                      precision="après décompte de janvier – juin" />
-                  </div>
-                </div>
-              )}
-
-              {/* ── LE SOLDE CONSTATÉ, EN FACE DU CALCUL ────────────────────
-                  Ce que la direction sait d'une année dont la base n'a pas
-                  encore tout : « tout utilisé sauf cinq périodes ». Il ne
-                  corrige pas le calcul, il le confronte — et l'écart entre les
-                  deux mesure ce qui reste à encoder. Le fondre dans le solde
-                  ferait disparaître cette information même. */}
-              {d.solde_constate != null && (
-                <div className="px-4 py-3 border-b border-gray-100">
-                  <div className="flex items-stretch gap-3 flex-wrap text-xs">
-                    <TuileEtat etat="surveiller" className="flex-1 min-w-[160px]" valeur={fmt(d.solde_constate)}
-                      libelle="Solde constaté" precision="déclaré par la direction" />
-                    <TuileEtat etat="neutre" className="flex-1 min-w-[160px]" valeur={fmt(d.usage_implique)}
-                      libelle="Consommation qu'il implique" precision="dotation utilisable − solde constaté" />
-                    <TuileEtat etat={Math.abs(d.ecart_encodage || 0) < 1 ? 'reussi' : 'surveiller'} className="flex-1 min-w-[160px]"
-                      valeur={`${sign(d.ecart_encodage)}${fmt(Math.abs(d.ecart_encodage))}`}
-                      libelle="Écart avec la base"
-                      precision={Math.abs(d.ecart_encodage || 0) < 1
-                          ? 'la base rend compte de l’année'
-                          : 'périodes non encodées dans Lucie'} />
-                    {d.solde_constate_note && (
-                      <div className="flex-1 min-w-[200px] self-center text-xs text-slate-700 italic">
-                        « {d.solde_constate_note} »
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Enveloppes extérieures — 4 cartes sur une ligne */}
-              {d.enveloppes.length > 0 && (
-                <div className="px-4 py-3 border-b border-gray-100">
-                  <div className="intertitre mb-2">Enveloppes extérieures</div>
-                  <div className="grid grid-cols-4 gap-2">
-                    {d.enveloppes.map(e => {
-                      const dep = e.solde < 0;
-                      const dot = Math.abs(Math.min(0, e.solde));
-                      return (
-                        <div key={e.code} data-etat={dep ? 'corriger' : 'neutre'} className="bloc-etat px-3 py-2 text-xs">
-                          <div className="font-semibold text-iip-blue truncate">{e.label}</div>
-                          <div className="text-mention text-gray-400 mb-1.5">{e.code}</div>
-                          <div className="flex justify-between text-mention text-gray-500 mb-1">
-                            <span>{fmt(e.periodes_b)}</span>
-                            <span className={trafficColor(e.pct)}>{fmt(e.usage)}</span>
-                            <span className="text-iip-texte font-semibold">{sign(e.solde)}{fmt(e.solde)}</span>
-                          </div>
-                          <ProgressBar pct={e.pct} />
-                          <div className="flex justify-between mt-0.5">
-                            <span className={`text-mention font-medium ${trafficColor(e.pct)}`}>{pct(e.pct)}</span>
-                            {dep && <PastilleEtat etat="surveiller">⚠ +{fmt(dot)}</PastilleEtat>}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+            </div>
+          )}
 
               {/* Table dotation par section/UE */}
               <div className="px-4 pt-3 pb-2">
                 <div className="flex items-center justify-between mb-2">
                   <div className="intertitre">
                     Détail par section · {anneeActive}{anneePrec ? ` · Δ% vs ${anneePrec}` : ''}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="segments">
-                      <button onClick={() => setRapportPaysage(false)} className={!rapportPaysage ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>Portrait</button>
-                      <button onClick={() => setRapportPaysage(true)}  className={rapportPaysage ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>Paysage</button>
-                    </div>
-                    <OuvrirEditions taille="petit" ongletInitial="gestion" titre="Imprimer ou envoyer le rapport — centre d'édition"
-                      pieces={[{ cle: 'dotation', label: 'Rapport de dotation (A4)', description: rapportPaysage ? 'Paysage' : 'Portrait', onClick: () => imprimerDotation(rapportPaysage) }]} />
                   </div>
                 </div>
                 {!dotTable ? (
@@ -1243,8 +1101,31 @@ export default function Pilotage({ vue = 'tout' }) {
                   </div>
                 )}
               </div>
-            </>
-          )}
+
+          {/* La comparaison pluriannuelle — l'ancien verso de la carte. */}
+          <div className="border-t border-gray-100">
+            <div className="intertitre px-4 pt-3">Comparaison pluriannuelle</div>
+            <div className="p-4">
+              {chartData.length > 1 ? (
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart data={chartData} barCategoryGap="30%">
+                    {reglagesGraphique().grille !== 'aucun' && <CartesianGrid strokeDasharray={reglagesGraphique().grille === 'plein' ? '0' : '3 3'} stroke={couleursGraphique().grille} />}
+                    <XAxis dataKey="annee" tick={{ fontSize: 12 }} />
+                    <YAxis tick={{ fontSize: 11 }} tickFormatter={v => fmt(v / 1000, 1) + 'k'} />
+                    <Tooltip content={<ChartTip />} />
+                    {reglagesGraphique().legende !== 'aucune' && <Legend verticalAlign={reglagesGraphique().legende === 'haut' ? 'top' : 'bottom'} iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />}
+                    <Bar dataKey="Dotation organique" fill={couleursGraphique().series[0]} radius={reglagesGraphique().rayon} />
+                    <Bar dataKey="Usage organique"    fill={couleursGraphique().series[1]} radius={reglagesGraphique().rayon} />
+                    {/* Les années où la direction a constaté un solde : ce
+                        qu'elle déclare, à côté de ce que la base compte. */}
+                    <Bar dataKey="Usage constaté"     fill={couleursGraphique().series[2]} radius={reglagesGraphique().rayon} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="text-gray-400 text-sm py-12 text-center">Pas assez d'années pour la comparaison pluriannuelle.</div>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Section PEP */}
@@ -1682,7 +1563,7 @@ export default function Pilotage({ vue = 'tout' }) {
     { key: 'g-dotation', label: 'Dotation', icon: IconHome, faces: [
       lit('dotation') && ['synthese', 'Dotation'], lit('dotation') && ['dotation-annees', 'Toutes les années'], ['dotation', 'Comparaison des années'],
       !coord && lit('repartition') && ['repartition', 'Répartition des périodes'],
-      lit('dotation') && ['config', 'Configuration']] },
+      lit('dotation') && ['config', 'Configuration de la dotation', true]] },
     { key: 'g-section', label: 'Une section', icon: IconUsersGroup, faces: [['section', 'Une section']] },
     { key: 'g-presenter', label: 'Présentation', icon: IconPresentation, faces: [direction && ['presentation', 'Présentation d’une section']] },
     { key: 'g-finances', label: 'Budget et frais', icon: IconCoin, faces: [
@@ -1933,6 +1814,26 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
     return () => document.body.classList.remove('impression-gestion');
   }, [facesImprimees]);
 
+  /* SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026 : « imprimer, c'est dans Éditions »). « Imprimer des parties »,
+     « Dossier COPIL » et le rapport de dotation (portrait, paysage) quittent la barre : déclarés une fois ici, ils paraissent
+     en tête d'Éditions (« De cet écran »). */
+  const ouvrirParties = () => {
+    setPopSections([choixPop.section]); setPersSections([choixPers.section]); setDelibSections([choixDelib.section]); setChoixImpression(new Set([tab].filter(k => k !== 'config')));
+    if (!(choixPop.sections.length && choixPers.sections.length) && !sectionsRef.length) import('../lib/api.js').then(({ api }) => api.sections().then(l => setSectionsRef((l || []).map(s => s.code))).catch(() => {}));
+  };
+  const enEditions = useEditionsEcran([
+    vue === 'gestion' && rubriqueActive && tab !== 'mes-frais' && { cle: 'gestion-parties', label: 'Imprimer des parties de la Gestion', description: 'Choisir les faces, aperçu, PDF', onClick: ouvrirParties },
+    vue === 'gestion' && rubriqueActive && direction && { cle: 'gestion-copil', label: 'Dossier pour le comité de pilotage', description: 'Une section : population, attributions, positionnement, réussite, textes', onClick: () => setCopilFenetre(true) },
+    tab === 'synthese' && { cle: 'dotation-portrait', label: 'Rapport de dotation (A4 portrait)', description: `Année ${anneeActive}`, onClick: () => imprimerDotation(false) },
+    tab === 'synthese' && { cle: 'dotation-paysage', label: 'Rapport de dotation (A4 paysage)', description: `Année ${anneeActive}`, onClick: () => imprimerDotation(true) },
+  ]);
+  /* Les tableaux détaillés de L'école, en menu de la barre (3.5.986 : le sommaire en carte est retiré). */
+  const tableauxDetailles = vue === 'gestion' && tab === 'ecole' ? [
+    ['Les étudiants', ['population-ecole', 'population', 'presences-ue']], ['La réussite', ['deliberation', 'distributions']],
+    ['Le personnel', ['personnel-ecole', 'etp', 'etp-annees', 'repartition', 'qui-fait-quoi']], ['La dotation', ['synthese', 'dotation-annees', 'dotation', 'iip-helb', 'config']], ['Les finances', ['financements']]]
+    .flatMap(([titre, cles]) => RUBRIQUES.filter(x => x.key === 'g-ecole' || x.key === 'g-dotation').flatMap(x => x.faces)
+      .filter(([k]) => cles.includes(k)).map(([k, l]) => ({ label: `${titre} · ${l}`, onClick: () => setTab(k) }))) : [];
+
   // ── Rendu ──────────────────────────────────────────────────────────────────
   return (
     <div className="relative" style={{ minHeight: 'calc(100vh - 64px)' }}>
@@ -1940,8 +1841,9 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
 
         icon={ICONE_AXE.gestion}
         titre={vue === 'gestion' ? 'Gestion' : 'Pilotage'}
-        extra={
-          /* BLANC SUR BLANC. Ce sélecteur était écrit pour le rail marine :
+        extra={vue === 'gestion' ? null : (
+          /* 3.5.986 — en Gestion, l'année se choisit dans la barre seulement (Charles, 4 décembre 2026 : « un seul sélecteur »).
+             BLANC SUR BLANC. Ce sélecteur était écrit pour le rail marine :
              texte blanc, fond blanc à 10 %, filet blanc. En mode clair il
              devenait illisible sur le gris pâle. Il lit désormais les jetons,
              comme tout ce qui vit dans un menu. */
@@ -1953,7 +1855,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
               </option>
             ))}
           </select>
-        }
+        )}
         /* CE QU'ON LIT ET CE QU'ON ENGAGE NE SE MÊLENT PLUS.
            Le même écran servait les deux, et c'est pour cela qu'on ne pouvait
            pas ouvrir l'un sans l'autre. « vue » le scinde : « reporting » ne
@@ -2180,22 +2082,26 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
 
       <div className="gouttiere-rail px-3 md:px-6 py-4 space-y-5">
         {vue === 'gestion' && rubriqueActive && (
-          <div className="flex items-center gap-3 flex-wrap">
+          /* UNE BARRE, UNE LIGNE (3.5.986) : où l'on va (onglets), puis Plus / tableaux détaillés, puis l'année. */
+          <div className="flex items-center gap-3 flex-nowrap min-w-0">
             {rubriqueActive.faces.some(([k, , cache]) => cache && k === tab) && (
-              <button type="button" className="bouton inline-flex items-center gap-1" onClick={() => setTab('ecole')}>← L’école</button>)}
+              rubriqueActive.key === 'g-dotation'
+                ? <button type="button" className="bouton inline-flex items-center gap-1" onClick={() => setTab('synthese')}>← Dotation</button>
+                : <button type="button" className="bouton inline-flex items-center gap-1" onClick={() => setTab('ecole')}>← L’école</button>)}
             {rubriqueActive.faces.filter(f => !f[2]).length > 1 && (
-              <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
+              <div className="flex gap-1 border-b border-slate-200 overflow-x-auto min-w-0">
                 {rubriqueActive.faces.filter(f => !f[2]).map(([k, l]) => (
                   <button key={k} type="button" onClick={() => setTab(k)}
-                    className={`onglet-page ${tab === k ? 'onglet-page-actif' : ''}`}>{l}</button>))}
+                    className={`onglet-page whitespace-nowrap ${tab === k ? 'onglet-page-actif' : ''}`}>{l}</button>))}
               </div>)}
             <span className="flex-1" />
-            {tab !== 'mes-frais' && <button type="button" className="bouton bouton-sortir controle inline-flex items-center gap-1.5"
-              onClick={() => { setPopSections([choixPop.section]); setPersSections([choixPers.section]); setDelibSections([choixDelib.section]); setChoixImpression(new Set([tab].filter(k => k !== 'config')));
-                if (!(choixPop.sections.length && choixPers.sections.length) && !sectionsRef.length) import('../lib/api.js').then(({ api }) => api.sections().then(l => setSectionsRef((l || []).map(s => s.code))).catch(() => {})); }}>
+            {tableauxDetailles.length > 0 && <MenuPoints libelle="Les tableaux détaillés" titre="Les tableaux détaillés de l’école" items={tableauxDetailles} />}
+            {/* La configuration de la dotation quitte les onglets : Plus (3.5.986). */}
+            {rubriqueActive.key === 'g-dotation' && lit('dotation') && (
+              <MenuPoints libelle="Plus" items={[{ label: 'Configuration de la dotation', onClick: () => setTab('config') }]} />)}
+            {!enEditions && tab !== 'mes-frais' && <button type="button" className="bouton bouton-sortir controle inline-flex items-center gap-1.5" onClick={ouvrirParties}>
               <IconPrinter size={15} /> Imprimer des parties…</button>}
-            {direction && <button type="button" className="bouton bouton-sortir controle inline-flex items-center gap-1.5" onClick={() => setCopilFenetre(true)}
-              title="Le dossier d'une section pour le comité de pilotage : population, attributions, positionnement, réussite, textes">
+            {!enEditions && direction && <button type="button" className="bouton bouton-sortir controle inline-flex items-center gap-1.5" onClick={() => setCopilFenetre(true)}>
               <IconPrinter size={15} /> Dossier COPIL…</button>}
             {/* L'ANNÉE CIVILE SE CHOISIT ICI (3.5.584, Charles : « je ne sais pas voir 25 » — le choix vivait dans le rail, qui ne le montre plus). */}
             {(tab === 'synthese' || tab === 'config') && civil.length > 0 && (
@@ -2220,56 +2126,57 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
             pluriannuelle » coiffait aussi les résultats de délibération et les
             distributions de cotes : on annonçait de l'argent et des périodes
             au-dessus de chiffres d'étudiants. */}
-        {tab === 'personnel-ecole' ? (
-          <PageHeader icon={IconUsersGroup} titre="Population"
+        {/* 3.5.986 — Budget porte son propre titre : pas de second en-tête ici. */}
+        {tab === 'budget' ? null : tab === 'personnel-ecole' ? (
+          <EnteteGestion icon={IconUsersGroup} titre="Population"
             sous="Notre personnel : sections, sexe, âge, statut, charge, domicile, nationalité" />
         ) : tab === 'population-ecole' ? (
-          <PageHeader icon={IconUsersGroup} titre="Population"
+          <EnteteGestion icon={IconUsersGroup} titre="Population"
             sous="Qui sont nos étudiants : sections, sexe, âge, domicile, nationalité, nouveaux et diplômants, sur cinq ans" />
         ) : tab === 'rapport' ? (
-          <PageHeader icon={IconReportMoney} titre="Rapport statistique"
+          <EnteteGestion icon={IconReportMoney} titre="Rapport statistique"
             sous="Coûts et recettes des formations, enseignants et personnes — à lire ici ; la pièce mise en page s’imprime ou s’envoie" />
         ) : ['deliberation', 'distributions', 'population'].includes(tab) ? (
-          <PageHeader icon={IconChartBar} titre="Statistiques étudiantes"
+          <EnteteGestion icon={IconChartBar} titre="Statistiques étudiantes"
             sous="Décisions du Conseil, cotes et effectifs — par section et par unité" />
         ) : tab === 'composer' ? (
-          <PageHeader icon={IconWand} titre="Composer"
+          <EnteteGestion icon={IconWand} titre="Composer"
             sous="Sur quoi, quel thème, pour qui : Lucie propose ce qu’il faut sortir" />
         ) : tab === 'ecole' || tab === 'lecture' ? (
-          <PageHeader icon={IconChartInfographic} titre="L’école"
+          <EnteteGestion icon={IconChartInfographic} titre="L’école"
             sous="L’Institut, section par section, face à l’IIP, l’ASBL ou l’année d’avant ; les tableaux détaillés en bas de page" />
         ) : tab === 'section' ? (
-          <PageHeader icon={IconUsersGroup} titre="Une section"
+          <EnteteGestion icon={IconUsersGroup} titre="Une section"
             sous="Tout sur une section : où elle se situe, ses comptes, ses enseignants, ses coûts et son financement" />
         ) : tab === 'sources' ? (
-          <PageHeader icon={IconChartInfographic} titre="Les sources"
+          <EnteteGestion icon={IconChartInfographic} titre="Les sources"
             sous="Les fichiers de référence — HELB, ASBL — dont Lucie ne garde que les totaux ; chaque comparaison y renvoie" />
         ) : tab === 'presentation' ? (
-          <PageHeader icon={IconPresentation} titre="Présentation d’une section"
+          <EnteteGestion icon={IconPresentation} titre="Présentation d’une section"
             sous="Les chiffres de Lucie en diapositives, en plein écran — sur iPad ou grand écran" />
         ) : tab === 'financements' ? (
-          <PageHeader icon={IconBuildingBank} titre="Les financements de l’ASBL"
+          <EnteteGestion icon={IconBuildingBank} titre="Les financements de l’ASBL"
             sous="Chaque département de la HELB et chaque section de l’IIP : étudiants, enseignants, charges, produits, coût par étudiant" />
         ) : tab === 'iip-helb' ? (
-          <PageHeader icon={IconBuildingBank} titre="L’IIP et la HELB"
+          <EnteteGestion icon={IconBuildingBank} titre="L’IIP et la HELB"
             sous="Charge, coût et ce qu’une section rapporte, des deux côtés de la codiplomation" />
         ) : tab === 'qualite' ? (
-          <PageHeader icon={IconRosette} titre="Démarche qualité"
+          <EnteteGestion icon={IconRosette} titre="Démarche qualité"
             sous="Le plan d’action : ce qui est décidé, qui s’en charge, où on en est" />
         ) : tab === 'questionnaires' ? (
-          <PageHeader icon={IconRosette} titre="Questionnaires de fin d’UE"
+          <EnteteGestion icon={IconRosette} titre="Questionnaires de fin d’UE"
             sous="Ce que les étudiants disent de chaque unité, à sa fermeture : anonyme, lu par la Qualité, la coordination et l’enseignant" />
         ) : tab === 'qui-fait-quoi' ? (
-          <PageHeader icon={IconListCheck} titre="Qui fait quoi"
+          <EnteteGestion icon={IconListCheck} titre="Qui fait quoi"
             sous="Ce que chacun a fait dans Lucie, ce qui attend, et à qui le confier" />
         ) : tab === 'mes-frais' ? (
-          <PageHeader icon={IconCoin} titre="Mes frais"
+          <EnteteGestion icon={IconCoin} titre="Mes frais"
             sous="Notes de frais, dépenses par carte de l’ASBL, frais de parcours — confidentiel, à vous seul" />
         ) : tab === 'presences-ue' ? (
-          <PageHeader icon={IconChartBar} titre="Présences et régularité"
+          <EnteteGestion icon={IconChartBar} titre="Présences et régularité"
             sous="Présences encodées, réguliers au premier dixième, PEP estimée — par section et par unité" />
         ) : (
-          <PageHeader icon={IconChartBar} titre="Pilotage des dotations"
+          <EnteteGestion icon={IconChartBar} titre="Pilotage des dotations"
             sous={`${selYear ? `Année civile ${selYear} · ` : ''}Enveloppes extérieures · Comparaison pluriannuelle`} />
         )}
 
@@ -2311,23 +2218,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
             {tab === 'iip-helb' && <IipHelbGestion />}
             {tab === 'financements' && <FinancementsAsbl />}
             {(tab === 'ecole' || tab === 'lecture') && <>
-              {/* LES TABLEAUX DÉTAILLÉS DE L'ÉCOLE (3.5.474) : ce qui était en sous-menus, ici en sommaire —
-                 EN TÊTE de la page depuis 3.5.478 (Charles : « j'ai l'impression de ne pas avoir accès à tout »). */}
-              <section className="carte overflow-hidden mb-4">
-                <EnteteCarte titre="Les tableaux détaillés" sous="Chaque lien ouvre son tableau ; « ← L’école » y ramène" />
-                <div className="grid gap-x-8 gap-y-1 p-4 sm:grid-cols-2 lg:grid-cols-5">
-                  {[['Les étudiants', ['population-ecole', 'population', 'presences-ue']], ['La réussite', ['deliberation', 'distributions']],
-                    ['Le personnel', ['personnel-ecole', 'etp', 'etp-annees', 'repartition', 'qui-fait-quoi']], ['La dotation', ['synthese', 'dotation-annees', 'dotation', 'iip-helb', 'config']], ['Les finances', ['financements']]]
-                    .map(([titre, cles]) => {
-                      const faces = RUBRIQUES.filter(x => x.key === 'g-ecole' || x.key === 'g-dotation').flatMap(x => x.faces).filter(([k]) => cles.includes(k));
-                      return faces.length ? (
-                        <div key={titre} className="min-w-0">
-                          <div className="intertitre mb-1">{titre}</div>
-                          {faces.map(([k, l]) => <button key={k} type="button" className="block text-left text-sm text-iip-blue hover:underline py-1" onClick={() => setTab(k)}>{l}</button>)}
-                        </div>) : null;
-                    })}
-                </div>
-              </section>
+              {/* LES TABLEAUX DÉTAILLÉS DE L'ÉCOLE : en menu de la barre depuis 3.5.986 (« Les tableaux détaillés »). */}
               <GestionLecture annee={anneeActive} perimFixe="etab" onOuvrirSection={() => setTab('section')} onSources={direction ? () => setTab('sources') : null} />
             </>}
             {tab === 'section' && <GestionLecture annee={anneeActive} perimFixe="section" onPresenter={sec => { try { localStorage.setItem('lucie.presentation', sec); } catch { /* */ } setTab('presentation'); }} onSources={direction ? () => setTab('sources') : null} />}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sectionOuverture } from '../lib/sectionDefaut.js';
-import { IconPresentation, IconRefresh, IconMaximize, IconMinimize } from '@tabler/icons-react';
+import { IconPresentation, IconMaximize, IconMinimize } from '@tabler/icons-react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, LabelList, ReferenceLine, CartesianGrid, Legend } from 'recharts';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
 import IipHelbGestion from './IipHelbGestion.jsx';
@@ -16,7 +16,7 @@ import EtudiantsSection from './EtudiantsSection.jsx';
 import { Disque, ComparerA, Partie } from './Disques.jsx';
 import ChargeParBloc from './ChargeParBloc.jsx';
 import { couleursGraphique } from '../lib/couleurs.js';
-import { EnteteCarte, Tableau, Th, Td, Tr, TrTotal, TuileEtat, PastilleEtat } from './ui.jsx';
+import { EnteteCarte, Tableau, Th, Td, Tr, TrTotal, TuileEtat, PastilleEtat, MenuPoints, BulleAide } from './ui.jsx';
 
 /* LIRE ET COMPARER (3.5.447, Charles, 14 novembre 2026 — maquette validée : « choisir la manière de consulter : par établissement,
    par section avec toutes les données combinées, ou juste les résultats, ou les finances — modulable » ; « des référentiels : HELB,
@@ -188,6 +188,11 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
     return [...r.filter(x => !x.bien).sort((a, b) => b.ampleur - a.ampleur), ...r.filter(x => x.bien).sort((a, b) => b.ampleur - a.ampleur)];
   }, [S, d, lentille, ref, blocs]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  const noteRef = ref === 'ASBL' ? (d?.asbl
+    ? `L’ASBL = les deux établissements réunis : ${n0(d.asbl.etudiants)} étudiants (${n0(d.asbl.etudiants_iip)} à l’IIP), ${n0(d.asbl.cout_total)} € — charges de l’ASBL en ${d.asbl.exercice} et coût de l’IIP calculé par Lucie —, ${n1(d.asbl.etp)} ETP d’enseignement. Taille des groupes : on suppose qu’un étudiant de la HELB suit autant de périodes qu’un étudiant temps plein de l’IIP (${n0(d.asbl.periodes_par_etudiant)} par an). Croissance de la HELB d’après ses étudiants comptés (${d.asbl.croissance_annees || '—'}) ; primo-inscrits = ses débutants ; recettes = chiffre d’affaires des comptes ${d.asbl.exercice_comptes || ''}. Réussite, sexe, âge, nationalité, domicile : absents des fichiers de la HELB.`
+    : 'L’ASBL n’a pas encore de source : déposez ses comptes dans Vue d’ensemble → Les sources.')
+    : ref === 'N1' ? `Chaque section comparée à elle-même en ${d?.prec?.annee || 'l’année d’avant'}.` : 'L’ensemble de l’IIP, toutes sections.';
+
   // La fiche « Une section » de Gestion se lit par étapes (3.5.550) ; le composeur et le dossier gardent leur lecture.
   const enEtapes = perimFixe === 'section' && !sectionFixe && !lentilleFixe;
   const barre = (
@@ -203,15 +208,16 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
         <Segments label="Voir" valeur={lentille} onChange={setLentille} options={LENTILLES} /></div>}
       {!enEtapes && <div className="flex items-center gap-2 flex-none"><span className="text-mention font-bold uppercase tracking-wider text-slate-500">Comparer à</span>
         <Segments label="Comparer à" valeur={ref} onChange={setRef} options={REFS} /></div>}
-      <button type="button" className="bouton ml-auto inline-flex items-center flex-none" onClick={() => setTour(t => t + 1)} title="Recalculer avec les dernières données" aria-label="Recalculer"><IconRefresh size={15} /></button>
+      {/* 3.5.986 — la note de la référence passe dans le « ? » ; Recalculer et Les sources dans « Plus » ; Présenter reste l'action forte
+          (Charles, 4 décembre 2026 : « une barre, une ligne »). */}
+      {!enEtapes && d && <span className="flex-none"><BulleAide titre={`Comparé à ${nomRef}`}>{`Année ${d.annee} · résultats ${d.resultats_annee || '—'} · comparé à ${nomRef}. ${noteRef}`}</BulleAide></span>}
+      <span className="ml-auto flex-none"><MenuPoints libelle="Plus" items={[
+        { label: 'Recalculer avec les dernières données', onClick: () => setTour(t => t + 1) },
+        onSources && { label: 'Les sources', onClick: onSources },
+      ].filter(Boolean)} /></span>
       <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5 whitespace-nowrap flex-none" onClick={presenter} disabled={!d}>
         {perim === 'section' ? <IconPresentation size={15} /> : <IconMaximize size={15} />}Présenter</button>
     </div>);
-
-  const noteRef = ref === 'ASBL' ? (d?.asbl
-    ? `L’ASBL = les deux établissements réunis : ${n0(d.asbl.etudiants)} étudiants (${n0(d.asbl.etudiants_iip)} à l’IIP), ${n0(d.asbl.cout_total)} € — charges de l’ASBL en ${d.asbl.exercice} et coût de l’IIP calculé par Lucie —, ${n1(d.asbl.etp)} ETP d’enseignement. Taille des groupes : on suppose qu’un étudiant de la HELB suit autant de périodes qu’un étudiant temps plein de l’IIP (${n0(d.asbl.periodes_par_etudiant)} par an). Croissance de la HELB d’après ses étudiants comptés (${d.asbl.croissance_annees || '—'}) ; primo-inscrits = ses débutants ; recettes = chiffre d’affaires des comptes ${d.asbl.exercice_comptes || ''}. Réussite, sexe, âge, nationalité, domicile : absents des fichiers de la HELB.`
-    : 'L’ASBL n’a pas encore de source : déposez ses comptes dans Vue d’ensemble → Les sources.')
-    : ref === 'N1' ? `Chaque section comparée à elle-même en ${d?.prec?.annee || 'l’année d’avant'}.` : 'L’ensemble de l’IIP, toutes sections.';
 
   if (erreur && !d) return <div className="bloc-etat px-3 py-2 text-second" data-etat="corriger">{erreur}</div>;
   return (
@@ -237,8 +243,6 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
           {barre}</>}
       {erreur && <div className="bloc-etat px-3 py-2 text-second" data-etat="corriger">{erreur}</div>}
       {!d ? <p className="text-second text-slate-400">Calcul des indicateurs de toutes les sections… (quelques secondes la première fois)</p> : (<>
-        {!plein && !enEtapes && <p className="text-mention text-slate-500 m-0">Année {d.annee} · résultats {d.resultats_annee || '—'} · comparé à {nomRef} — {noteRef}{' '}
-          {onSources && <button type="button" className="text-iip-blue underline" onClick={onSources}>Les sources</button>}</p>}
         {/* LES FINANCEMENTS DE L'ASBL, DÉPARTEMENT PAR DÉPARTEMENT ET SECTION PAR SECTION, SOUS « FINANCES » (3.5.516, Charles : « je ne
             vois pas la partie finance ASBL et toutes les sections ») — direction seule (les comptes). */}
         {perim === 'etab' && estDirection && (lentille === 'fin' || lentille === 'tout') && !sansIipHelb && (
@@ -294,15 +298,15 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
                   alors données complémentaires ») : la page IIP et HELB, années au choix, pour la section lue — direction seule (la route l'est). */}
               {estDirection && !sansIipHelb && (perimFixe === 'section' || (d.codiplomation || []).includes(String(S.section).toLowerCase()))
                 && (lentille === 'tout' || lentille === 'fin') && <>
-                  <h2 id="fiche-iiphelb" className="titre-ecran !mt-6 !mb-0 scroll-mt-24">{(d.codiplomation || []).includes(String(S.section).toLowerCase()) ? 'Enseignants, coûts et financement — IIP et HELB, année par année' : 'Enseignants et coûts, année par année'}</h2>
-                  <p className="text-mention text-slate-500 m-0">{(d.codiplomation || []).includes(String(S.section).toLowerCase()) ? `${S.section} est organisée avec la HELB : charge, coût, part de chacun, financement, balance chargés de cours et experts, coordinations et enseignants.` : `Charge, coût, balance chargés de cours et experts, coordinations et enseignants de ${S.section}.`}</p>
+                  <h2 id="fiche-iiphelb" className="titre-ecran !mt-6 !mb-0 scroll-mt-24 flex items-center gap-2">{(d.codiplomation || []).includes(String(S.section).toLowerCase()) ? 'Enseignants, coûts et financement — IIP et HELB, année par année' : 'Enseignants et coûts, année par année'}
+                    <span className="text-sm font-normal"><BulleAide titre="Enseignants et coûts">{(d.codiplomation || []).includes(String(S.section).toLowerCase()) ? `${S.section} est organisée avec la HELB : charge, coût, part de chacun, financement, balance chargés de cours et experts, coordinations et enseignants.` : `Charge, coût, balance chargés de cours et experts, coordinations et enseignants de ${S.section}.`}</BulleAide></span></h2>
                   <IipHelbGestion sectionFixe={S.section} />
                 </>}
               {/* LE BUDGET PRÉVU (3.5.500, Charles : « une partie budget qui va chercher dans nos budgets ce qui a été prévu ») : le module
                   Budget des sections, l'année civile en cours et la suivante. */}
               {estDirection && perimFixe === 'section' && !sansIipHelb && (lentille === 'tout' || lentille === 'fin') && <>
-                <h2 id="fiche-budget" className="titre-ecran !mt-6 !mb-0 scroll-mt-24">Budget prévu</h2>
-                <p className="text-mention text-slate-500 m-0">Ce que le budget des sections prévoit pour {S.section} (Gestion → Budget) : l’enveloppe, le fonctionnement, les investissements et ce qui est déjà engagé.</p>
+                <h2 id="fiche-budget" className="titre-ecran !mt-6 !mb-0 scroll-mt-24 flex items-center gap-2">Budget prévu
+                  <span className="text-sm font-normal"><BulleAide titre="Budget prévu">Ce que le budget des sections prévoit pour {S.section} (Gestion → Budget) : l’enveloppe, le fonctionnement, les investissements et ce qui est déjà engagé.</BulleAide></span></h2>
                 <BudgetSection section={S.section} />
               </>}
               </>}

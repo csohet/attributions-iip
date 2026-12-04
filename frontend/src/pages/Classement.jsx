@@ -5,7 +5,7 @@ import {
   IconAlertTriangle, IconX, IconScale,
 } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
-import { EnteteCarte, Encadre, PastilleEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from '../components/ui.jsx';
+import { EnteteCarte, Encadre, PastilleEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide, MenuPoints, BulleAide } from '../components/ui.jsx';
 import { demander } from '../lib/dialogue.jsx';
 
 const fr = iso => iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—';
@@ -162,17 +162,9 @@ export default function Classement({ annee: anneeProp }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h2 className="titre-ecran mb-0">
-                        Classement & prioritaires
-          </h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Art. 34 (classement au 15 avril) et 34ter (candidatures prioritaires
-            au 29 mai) du statut du libre subventionné.
-          </p>
-        </div>
-      </div>
+      {/* 3.5.986 — les rappels réglementaires dans le « ? » ; « Pré-remplir » dans Plus (Charles, 4 décembre 2026). */}
+      <h2 className="titre-ecran mb-0 flex items-center gap-2">Classement & prioritaires
+        <span className="text-sm font-normal"><BulleAide titre="Classement & prioritaires">Art. 34 (classement au 15 avril) et 34ter (candidatures prioritaires au 29 mai) du statut du libre subventionné.</BulleAide></span></h2>
 
       {message && (
         <Encadre etat={message.type === 'ok' ? 'reussi' : 'corriger'}>
@@ -194,18 +186,13 @@ export default function Classement({ annee: anneeProp }) {
 
       {onglet === 'classement' && (
         <>
-          <div className="flex items-end gap-3 flex-wrap">
-            <div>
-              <label className="intertitre block mb-1">Fonction</label>
-              <select value={fonction} onChange={e => setFonction(e.target.value)}
-                className="controle text-sm min-w-[260px]">
-                {fonctions.map(f => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </div>
-            <button onClick={preremplir}
-              className="bouton flex items-center gap-1.5">
-              <IconWand size={14} /> Pré-remplir depuis l'ancienneté PO
-            </button>
+          <div className="flex items-center gap-3 flex-nowrap">
+            <select value={fonction} onChange={e => setFonction(e.target.value)} aria-label="Fonction"
+              className="controle text-sm min-w-[260px]">
+              {fonctions.map(f => <option key={f} value={f}>{f}</option>)}
+            </select>
+            {data && <BulleAide titre="L’ancienneté">{`${data.reference}. L'ancienneté s'entend par fonction au sein du PO ; le pré-remplissage propose l'ancienneté PO globale comme point de départ, à ajuster. À ancienneté égale, le statut ne fixe pas de départage : la décision reste au pouvoir organisateur.`}</BulleAide>}
+            <span className="ml-auto"><MenuPoints libelle="Plus" items={[{ label: 'Pré-remplir depuis l’ancienneté PO', onClick: preremplir }]} /></span>
           </div>
 
           {data && (
@@ -216,12 +203,6 @@ export default function Classement({ annee: anneeProp }) {
                       lignes={data.groupe2} />
               <Groupe titre="Hors groupes" sous="conditions de l'art. 34 § 1er non réunies"
                       lignes={data.hors_groupes} />
-              <p className="text-xs text-slate-400">
-                {data.reference}. L'ancienneté s'entend par fonction au sein du PO ;
-                le pré-remplissage propose l'ancienneté PO globale comme point de
-                départ, à ajuster. À ancienneté égale, le statut ne fixe pas de
-                départage : la décision reste au pouvoir organisateur.
-              </p>
             </>
           )}
         </>
@@ -326,12 +307,7 @@ export default function Classement({ annee: anneeProp }) {
               </tbody>
             </Tableau>
           </div>
-          <p className="text-xs text-slate-400">
-            Art. 34ter § 1er : candidature par lettre recommandée ou par voie
-            électronique, auprès du président du pouvoir organisateur, copie au
-            président de la Commission centrale de gestion des emplois, mentionnant
-            la ou les fonctions et les établissements visés.
-          </p>
+          <BulleAide titre="Art. 34ter § 1er">Candidature par lettre recommandée ou par voie électronique, auprès du président du pouvoir organisateur, copie au président de la Commission centrale de gestion des emplois, mentionnant la ou les fonctions et les établissements visés.</BulleAide>
         </>
       )}
     </div>
