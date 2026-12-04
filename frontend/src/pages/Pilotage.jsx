@@ -1834,6 +1834,60 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
     setPopSections([choixPop.section]); setPersSections([choixPers.section]); setDelibSections([choixDelib.section]); setChoixImpression(new Set([tab].filter(k => k !== 'config')));
     if (!(choixPop.sections.length && choixPers.sections.length) && !sectionsRef.length) import('../lib/api.js').then(({ api }) => api.sections().then(l => setSectionsRef((l || []).map(s => s.code))).catch(() => {}));
   };
+  /* 3.5.986 — Budget porte son propre titre : pas de second en-tête ici. (3.6.044) Le titre se pose sur la ligne de la barre
+     (Charles : « pas aligné ! » — l'année seule sur une ligne, le titre dessous). */
+  const titreGestion = (tab === 'budget' ? null : tab === 'personnel-ecole' ? (
+          <EnteteGestion icon={IconUsersGroup} titre="Population"
+            sous="Notre personnel : sections, sexe, âge, statut, charge, domicile, nationalité" />
+        ) : tab === 'population-ecole' ? (
+          <EnteteGestion icon={IconUsersGroup} titre="Population"
+            sous="Qui sont nos étudiants : sections, sexe, âge, domicile, nationalité, nouveaux et diplômants, sur cinq ans" />
+        ) : tab === 'rapport' ? (
+          <EnteteGestion icon={IconReportMoney} titre="Rapport statistique"
+            sous="Coûts et recettes des formations, enseignants et personnes — à lire ici ; la pièce mise en page s’imprime ou s’envoie" />
+        ) : ['deliberation', 'distributions', 'population'].includes(tab) ? (
+          <EnteteGestion icon={IconChartBar} titre="Statistiques étudiantes"
+            sous="Décisions du Conseil, cotes et effectifs — par section et par unité" />
+        ) : tab === 'composer' ? (
+          <EnteteGestion icon={IconWand} titre="Composer"
+            sous="Sur quoi, quel thème, pour qui : Lucie propose ce qu’il faut sortir" />
+        ) : tab === 'ecole' || tab === 'lecture' ? (
+          <EnteteGestion icon={IconChartInfographic} titre="L’école"
+            sous="L’Institut, section par section, face à l’IIP, l’ASBL ou l’année d’avant ; les tableaux détaillés en bas de page" />
+        ) : tab === 'section' ? (
+          <EnteteGestion icon={IconUsersGroup} titre="Une section"
+            sous="Tout sur une section : où elle se situe, ses comptes, ses enseignants, ses coûts et son financement" />
+        ) : tab === 'sources' ? (
+          <EnteteGestion icon={IconChartInfographic} titre="Les sources"
+            sous="Les fichiers de référence — HELB, ASBL — dont Lucie ne garde que les totaux ; chaque comparaison y renvoie" />
+        ) : tab === 'presentation' ? (
+          <EnteteGestion icon={IconPresentation} titre="Présentation d’une section"
+            sous="Les chiffres de Lucie en diapositives, en plein écran — sur iPad ou grand écran" />
+        ) : tab === 'financements' ? (
+          <EnteteGestion icon={IconBuildingBank} titre="Les financements de l’ASBL"
+            sous="Chaque département de la HELB et chaque section de l’IIP : étudiants, enseignants, charges, produits, coût par étudiant" />
+        ) : tab === 'iip-helb' ? (
+          <EnteteGestion icon={IconBuildingBank} titre="L’IIP et la HELB"
+            sous="Charge, coût et ce qu’une section rapporte, des deux côtés de la codiplomation" />
+        ) : tab === 'qualite' ? (
+          <EnteteGestion icon={IconRosette} titre="Démarche qualité"
+            sous="Le plan d’action : ce qui est décidé, qui s’en charge, où on en est" />
+        ) : tab === 'questionnaires' ? (
+          <EnteteGestion icon={IconRosette} titre="Questionnaires de fin d’UE"
+            sous="Ce que les étudiants disent de chaque unité, à sa fermeture : anonyme, lu par la Qualité, la coordination et l’enseignant" />
+        ) : tab === 'qui-fait-quoi' ? (
+          <EnteteGestion icon={IconListCheck} titre="Qui fait quoi"
+            sous="Ce que chacun a fait dans Lucie, ce qui attend, et à qui le confier" />
+        ) : tab === 'mes-frais' ? (
+          <EnteteGestion icon={IconCoin} titre="Mes frais"
+            sous="Notes de frais, dépenses par carte de l’ASBL, frais de parcours — confidentiel, à vous seul" />
+        ) : tab === 'presences-ue' ? (
+          <EnteteGestion icon={IconChartBar} titre="Présences et régularité"
+            sous="Présences encodées, réguliers au premier dixième, PEP estimée — par section et par unité" />
+        ) : (
+          <EnteteGestion icon={IconChartBar} titre="Pilotage des dotations"
+            sous={`${selYear ? `Année civile ${selYear} · ` : ''}Enveloppes extérieures · Comparaison pluriannuelle`} />
+        ));
   const enEditions = useEditionsEcran([
     vue === 'gestion' && rubriqueActive && tab !== 'mes-frais' && { cle: 'gestion-parties', label: 'Imprimer des parties de la Gestion', description: 'Choisir les faces, aperçu, PDF', onClick: ouvrirParties },
     vue === 'gestion' && rubriqueActive && direction && { cle: 'gestion-copil', label: 'Dossier pour le comité de pilotage', description: 'Une section : population, attributions, positionnement, réussite, textes', onClick: () => setCopilFenetre(true) },
@@ -2097,6 +2151,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
         {vue === 'gestion' && rubriqueActive && (
           /* UNE BARRE, UNE LIGNE (3.5.986) : où l'on va (onglets), puis Plus / tableaux détaillés, puis l'année. */
           <div className="flex items-center gap-3 flex-nowrap min-w-0">
+            {titreGestion && <div className="flex-none [&>div]:!mb-0">{titreGestion}</div>}
             {rubriqueActive.faces.some(([k, , cache]) => cache && k === tab) && (
               rubriqueActive.key === 'g-dotation'
                 ? <button type="button" className="bouton inline-flex items-center gap-1" onClick={() => setTab('synthese')}>← Dotation</button>
@@ -2139,59 +2194,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
             pluriannuelle » coiffait aussi les résultats de délibération et les
             distributions de cotes : on annonçait de l'argent et des périodes
             au-dessus de chiffres d'étudiants. */}
-        {/* 3.5.986 — Budget porte son propre titre : pas de second en-tête ici. */}
-        {tab === 'budget' ? null : tab === 'personnel-ecole' ? (
-          <EnteteGestion icon={IconUsersGroup} titre="Population"
-            sous="Notre personnel : sections, sexe, âge, statut, charge, domicile, nationalité" />
-        ) : tab === 'population-ecole' ? (
-          <EnteteGestion icon={IconUsersGroup} titre="Population"
-            sous="Qui sont nos étudiants : sections, sexe, âge, domicile, nationalité, nouveaux et diplômants, sur cinq ans" />
-        ) : tab === 'rapport' ? (
-          <EnteteGestion icon={IconReportMoney} titre="Rapport statistique"
-            sous="Coûts et recettes des formations, enseignants et personnes — à lire ici ; la pièce mise en page s’imprime ou s’envoie" />
-        ) : ['deliberation', 'distributions', 'population'].includes(tab) ? (
-          <EnteteGestion icon={IconChartBar} titre="Statistiques étudiantes"
-            sous="Décisions du Conseil, cotes et effectifs — par section et par unité" />
-        ) : tab === 'composer' ? (
-          <EnteteGestion icon={IconWand} titre="Composer"
-            sous="Sur quoi, quel thème, pour qui : Lucie propose ce qu’il faut sortir" />
-        ) : tab === 'ecole' || tab === 'lecture' ? (
-          <EnteteGestion icon={IconChartInfographic} titre="L’école"
-            sous="L’Institut, section par section, face à l’IIP, l’ASBL ou l’année d’avant ; les tableaux détaillés en bas de page" />
-        ) : tab === 'section' ? (
-          <EnteteGestion icon={IconUsersGroup} titre="Une section"
-            sous="Tout sur une section : où elle se situe, ses comptes, ses enseignants, ses coûts et son financement" />
-        ) : tab === 'sources' ? (
-          <EnteteGestion icon={IconChartInfographic} titre="Les sources"
-            sous="Les fichiers de référence — HELB, ASBL — dont Lucie ne garde que les totaux ; chaque comparaison y renvoie" />
-        ) : tab === 'presentation' ? (
-          <EnteteGestion icon={IconPresentation} titre="Présentation d’une section"
-            sous="Les chiffres de Lucie en diapositives, en plein écran — sur iPad ou grand écran" />
-        ) : tab === 'financements' ? (
-          <EnteteGestion icon={IconBuildingBank} titre="Les financements de l’ASBL"
-            sous="Chaque département de la HELB et chaque section de l’IIP : étudiants, enseignants, charges, produits, coût par étudiant" />
-        ) : tab === 'iip-helb' ? (
-          <EnteteGestion icon={IconBuildingBank} titre="L’IIP et la HELB"
-            sous="Charge, coût et ce qu’une section rapporte, des deux côtés de la codiplomation" />
-        ) : tab === 'qualite' ? (
-          <EnteteGestion icon={IconRosette} titre="Démarche qualité"
-            sous="Le plan d’action : ce qui est décidé, qui s’en charge, où on en est" />
-        ) : tab === 'questionnaires' ? (
-          <EnteteGestion icon={IconRosette} titre="Questionnaires de fin d’UE"
-            sous="Ce que les étudiants disent de chaque unité, à sa fermeture : anonyme, lu par la Qualité, la coordination et l’enseignant" />
-        ) : tab === 'qui-fait-quoi' ? (
-          <EnteteGestion icon={IconListCheck} titre="Qui fait quoi"
-            sous="Ce que chacun a fait dans Lucie, ce qui attend, et à qui le confier" />
-        ) : tab === 'mes-frais' ? (
-          <EnteteGestion icon={IconCoin} titre="Mes frais"
-            sous="Notes de frais, dépenses par carte de l’ASBL, frais de parcours — confidentiel, à vous seul" />
-        ) : tab === 'presences-ue' ? (
-          <EnteteGestion icon={IconChartBar} titre="Présences et régularité"
-            sous="Présences encodées, réguliers au premier dixième, PEP estimée — par section et par unité" />
-        ) : (
-          <EnteteGestion icon={IconChartBar} titre="Pilotage des dotations"
-            sous={`${selYear ? `Année civile ${selYear} · ` : ''}Enveloppes extérieures · Comparaison pluriannuelle`} />
-        )}
+        {!(vue === 'gestion' && rubriqueActive) && titreGestion}
 
         {tab === 'population-ecole' ? (
           <PopulationEcole annee={anneeActive} initial={choixPop} onChoix={setChoixPop} />
