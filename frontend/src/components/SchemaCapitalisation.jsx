@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { IconGift } from '@tabler/icons-react';
+import { IconGift, IconEye, IconEyeOff } from '@tabler/icons-react';
 import { teintes } from '../lib/etats.js';
 import { BulleAide } from './ui.jsx';
 import { blocDe, couleurBloc } from '../lib/blocs.js';
@@ -317,8 +317,11 @@ export default function SchemaCapitalisation({
       <button onClick={() => setOuvert(o => !o)}
         className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left">
         {compact ? (
-          <span className="text-slate-500 truncate" title={onNoeud ? 'Cliquer une unité pour voir ses notes' : undefined}>
-            <b className="text-iip-blue font-semibold">Schéma</b> · {resume}
+          /* (3.6.025) DANS LA BARRE DE LA FICHE, LE COURT (Charles : « cela ne rentre pas en largeur ») : réussies et disponibles ;
+             le résumé entier au survol. */
+          <span className="text-slate-500 truncate" title={resume + (onNoeud ? ' — cliquer une unité pour voir ses notes' : '')}>
+            <b className="text-iip-blue font-semibold">Schéma</b>{mode === 'etudiant'
+              ? ` · ${compte('acquise')} réussie(s) · ${compte('accessible') + compte('sous_reserve')} dispo.` : ''}
           </span>
         ) : (
           <span className="text-sm font-semibold text-iip-blue truncate">
@@ -343,9 +346,16 @@ export default function SchemaCapitalisation({
             title="Agrandir">+</button>
         </div>
       )}
-      <button type="button" onClick={() => setOuvert(o => !o)} className="text-xs text-slate-400 hover:text-iip-blue flex-none">
-        {ouvert ? 'Masquer' : 'Afficher'}
-      </button>
+      {compact ? (
+        <button type="button" onClick={() => setOuvert(o => !o)} title={ouvert ? 'Masquer le schéma' : 'Afficher le schéma'}
+          className="w-6 h-6 grid place-items-center text-slate-400 hover:text-iip-blue flex-none">
+          {ouvert ? <IconEyeOff size={16} stroke={1.8} /> : <IconEye size={16} stroke={1.8} />}
+        </button>
+      ) : (
+        <button type="button" onClick={() => setOuvert(o => !o)} className="text-xs text-slate-400 hover:text-iip-blue flex-none">
+          {ouvert ? 'Masquer' : 'Afficher'}
+        </button>
+      )}
   </>);
 
   return (
