@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { declarerImport } from '../lib/barreOutils.js';
+import { IconDatabaseImport } from '@tabler/icons-react';
 import { RailDessine, FournisseurRail } from './ui.jsx';
 import { droitEffectif, usePlafonds } from '../lib/modules.js';
 import { getUser } from '../lib/api.js';
@@ -93,9 +94,12 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
    * on importe quelques fois par an.
    */
   const [portesEchanges, setPortesEchanges] = useState(null);
-  /* « IMPORTER » EST DANS LA BARRE DU HAUT (3.5.130, simplification des menus) : l'axe y déclare sa porte. */
-  const outilsCommuns = [];
-  useEffect(() => { declarerImport(echanges && portesEchanges ? portesEchanges : null); return () => declarerImport(null); }, [echanges, portesEchanges]);
+  /* « IMPORTER » REVIENT DANS LE RAIL, À CÔTÉ D'ÉDITIONS (4 décembre 2026, Charles : « importer doit être dans le rail, comme
+     Éditions ») : sortir et faire entrer, au même endroit, sous le filet. */
+  const outilsCommuns = echanges && portesEchanges
+    ? [{ key: '__importer', label: 'Importer (classeurs, listes)', icon: IconDatabaseImport, couleur: 'var(--menu-accent)', onClick: () => portesEchanges() }]
+    : [];
+  useEffect(() => { declarerImport(null); }, []);
 
   /*
    * LES OUTILS DE L'ÉCRAN NAISSENT SOUS LEUR RUBRIQUE.
