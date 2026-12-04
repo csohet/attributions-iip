@@ -3,7 +3,7 @@ import { FriseEtapes } from '../components/graphiques.jsx';
 import { demander } from '../lib/dialogue.jsx';
 import { useEnregistrementAuto, heureCourte } from '../lib/enregistrementAuto.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { OuvrirEditions, Tableau, TableauEntete, Th, Td, Tr, TableauVide, PastilleEtat, ListeEtats, LigneEtat, Encadre } from '../components/ui.jsx';
+import { OuvrirEditions, Tableau, TableauEntete, Th, Td, Tr, TableauVide, PastilleEtat, ListeEtats, LigneEtat, Encadre, MenuPoints, useEditionsEcran } from '../components/ui.jsx';
 import {
   IconPrinter, IconDeviceFloppy, IconLock, IconLockOpen, IconArrowLeft,
   IconAlertTriangle, IconCheck, IconCircleCheck, IconPencil, IconEye, IconFileText, IconBulb,
@@ -827,9 +827,33 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
     return m;
   }, [c, d]);
 
+  /* 3.5.986 — L'APERÇU ET L'IMPRESSION VIVENT DANS ÉDITIONS (Charles, 4 décembre 2026 : « sortir, c'est Éditions »). Hors axe
+     (fenêtre seule), les onglets Rédiger/Aperçu et le bouton d'édition restent. */
+  const enRail = useEditionsEcran([
+    { cle: 'due-apercu', label: `Aperçu du DUE${ueNum ? ` — UE ${ueNum}` : ''}`, description: 'La pièce telle qu’elle sortira, à l’écran', onClick: () => voirApercu() },
+    { cle: 'due', label: `Document d’unité d’enseignement (DUE)${ueNum ? ` — UE ${ueNum}` : ''}`, description: 'Tel qu’il est à l’écran', onClick: () => imprimer() },
+  ]);
+  async function majDepuisDP() {
+    if (!(await demander('Remplacer les finalités, le degré de maîtrise et le programme de cette DUE par ceux du dossier pédagogique ? Ce que vous y aviez rédigé sera remplacé (il reste à enregistrer).'))) return;
+    setC(x => {
+      const n = { ...x };
+      for (const k of ['finalites', 'finalites_generales', 'degre_maitrise']) if (d.dp[k]) n[k] = d.dp[k];
+      if (d.dp.programme) { n.programme_blocs = blocsDepuisPoints(lireProgramme(d.dp.programme, d.cours || []), d.cours || []); delete n.points; delete n.programme; }
+      return n;
+    });
+    setSale(true);
+  }
+
   if (erreur && !d) return <div className="p-6 text-sm text-red-700">{erreur}</div>;
   if (!d) return <div className="p-6 text-sm text-slate-400">Chargement…</div>;
   const u = d.ue;
+  /* 3.5.986 — UNE ACTION FORTE SELON L'ÉTAT : Enregistrer → Soumettre → Valider ; le reste dans « Plus » (Charles, 4 décembre
+     2026). */
+  const peutEnregistrer = !lecture && sale;
+  const peutSoumettre = d.droits.soumettre && !d.soumis_le && d.statut !== 'validee';
+  const peutValider = d.droits.valider && d.statut !== 'validee';
+  const forte = peutEnregistrer ? 'enregistrer' : peutSoumettre ? 'soumettre' : peutValider ? 'valider' : null;
+  const vieuxProgramme = /[¨♦§•]/.test(String(c.programme_blocs ? Object.values(c.programme_blocs).join(' ') : ''));
 
   return (
     /* PLEINE PAGE (Charles, 8 octobre 2026 : « laisser en pleine page pour la mise en page »). */
@@ -858,7 +882,11 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
             </span>
           </div>
         </div>
-        <div className="flex flex-none gap-2 items-center">
+        <div className="flex flex-none flex-nowrap gap-2 items-center">
+          {enRail && vue === 'apercu' && (
+            <button type="button" className="bouton inline-flex items-center gap-1.5" onClick={() => setVue('rediger')}>
+              <IconPencil size={14} /> Revenir à la rédaction</button>)}
+          {!enRail && <>
           <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="Mode">
             {[['rediger', 'Rédiger', IconPencil], ['apercu', 'Aperçu', IconEye]].map(([v, l, I]) => (
               <button key={v} type="button" role="tab" aria-selected={vue === v}
@@ -869,25 +897,26 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
           </div>
           <OuvrirEditions titre="Imprimer ou envoyer le DUE — centre d'édition"
             pieces={[{ cle: 'due', label: 'Document d’unité d’enseignement (DUE)', description: 'Tel qu’il est à l’écran', onClick: () => imprimer() }]} />
+          </>}
           {/* SOUMETTRE À LA DIRECTION : le rédacteur dit « c'est rédigé » (14 octobre 2026). */}
-          {d.droits.soumettre && (
-            <button type="button" className="bouton" disabled={enCours} onClick={soumettre}
-              title={d.soumis_le ? 'La DUE reste modifiable ; retirer la soumission la remet en rédaction' : 'Dire à la direction que la DUE est rédigée'}>
-              {d.soumis_le ? 'Retirer la soumission' : 'Soumettre à la direction'}
-            </button>)}
-          {d.droits.valider && (
-            <button onClick={basculerValidation} disabled={enCours}
-              className="bouton">
-              {d.statut === 'validee' ? <><IconLockOpen size={14} /> Rouvrir</>
-                : <><IconLock size={14} /> Valider</>}
-            </button>
-          )}
-          {!lecture && (
-            <button onClick={enregistrer} disabled={enCours || !sale}
+          {forte === 'enregistrer' && (
+            <button onClick={() => enregistrer()} disabled={enCours}
               className="bouton bouton-fort flex items-center gap-1.5">
               <IconDeviceFloppy size={14} /> Enregistrer
-            </button>
-          )}
+            </button>)}
+          {forte === 'soumettre' && (
+            <button type="button" className="bouton bouton-fort" disabled={enCours} onClick={soumettre}
+              title="Dire à la direction que la DUE est rédigée">Soumettre à la direction</button>)}
+          {forte === 'valider' && (
+            <button onClick={basculerValidation} disabled={enCours} className="bouton bouton-fort flex items-center gap-1.5">
+              <IconLock size={14} /> Valider</button>)}
+          <MenuPoints libelle="Plus" items={[
+            { label: 'Soumettre à la direction', onClick: soumettre, disabled: enCours, cache: !peutSoumettre || forte === 'soumettre' },
+            { label: 'Retirer la soumission (la DUE revient en rédaction)', onClick: soumettre, disabled: enCours, cache: !(d.droits.soumettre && d.soumis_le && d.statut !== 'validee') },
+            { label: 'Valider', onClick: basculerValidation, disabled: enCours, cache: !peutValider || forte === 'valider' },
+            { label: 'Rouvrir la DUE validée', onClick: basculerValidation, disabled: enCours, cache: !(d.droits.valider && d.statut === 'validee') },
+            { label: 'Mettre à jour depuis le dossier pédagogique', onClick: majDepuisDP, cache: !(!lectureT && d.dp && vue !== 'apercu') },
+          ]} />
         </div>
       </div>
 
@@ -910,25 +939,12 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
           de ce qui est dans la nouvelle partie dossier pédagogique ») : finalités, degré de maîtrise et
           programme repris de la fiche d'UE, tels qu'ils y sont mis en page. Un programme enregistré d'après
           l'ancienne lecture du Word (« ¨ », « ♦ ») se signale. */}
-      {!lectureT && d.dp && vue !== 'apercu' && (() => {
-        const vieux = /[¨♦§•]/.test(String(c.programme_blocs ? Object.values(c.programme_blocs).join(' ') : ''));
-        return (
-          <div className="bloc-etat mb-3 px-3 py-2 text-second flex flex-wrap items-center gap-3" data-etat={vieux ? 'surveiller' : 'neutre'}>
-            <span className="flex-1 min-w-0">{vieux
-              ? <><b>Le programme de cette DUE vient de l'ancien import Word.</b> Reprenez le dossier pédagogique tel que la fiche d'UE le met en page.</>
-              : <>Finalités, degré de maîtrise et programme peuvent être repris du <b>dossier pédagogique</b> de la fiche d'UE.</>}</span>
-            <button type="button" className={vieux ? 'bouton bouton-fort' : 'bouton'} onClick={async () => {
-              if (!(await demander('Remplacer les finalités, le degré de maîtrise et le programme de cette DUE par ceux du dossier pédagogique ? Ce que vous y aviez rédigé sera remplacé (il reste à enregistrer).'))) return;
-              setC(x => {
-                const n = { ...x };
-                for (const k of ['finalites', 'finalites_generales', 'degre_maitrise']) if (d.dp[k]) n[k] = d.dp[k];
-                if (d.dp.programme) { n.programme_blocs = blocsDepuisPoints(lireProgramme(d.dp.programme, d.cours || []), d.cours || []); delete n.points; delete n.programme; }
-                return n;
-              });
-              setSale(true);
-            }}>Mettre à jour depuis le dossier pédagogique</button>
-          </div>);
-      })()}
+      {/* 3.5.986 — la reprise du dossier pédagogique est dans « Plus » ; seul l'ÉTAT (programme de l'ancien import) reste visible. */}
+      {!lectureT && d.dp && vue !== 'apercu' && vieuxProgramme && (
+        <div className="bloc-etat mb-3 px-3 py-2 text-second flex flex-wrap items-center gap-3" data-etat="surveiller">
+          <span className="flex-1 min-w-0"><b>Le programme de cette DUE vient de l'ancien import Word.</b> Reprenez le dossier pédagogique tel que la fiche d'UE le met en page.</span>
+          <button type="button" className="bouton" onClick={majDepuisDP}>Mettre à jour depuis le dossier pédagogique</button>
+        </div>)}
 
       {vue === 'apercu' ? (
         <div className="rounded-carte bg-slate-100 p-3">

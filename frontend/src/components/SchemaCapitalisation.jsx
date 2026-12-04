@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconGift } from '@tabler/icons-react';
 import { teintes } from '../lib/etats.js';
+import { BulleAide } from './ui.jsx';
 import { blocDe, couleurBloc } from '../lib/blocs.js';
 import { ordonnerCouches, placerCouches, redresserPassages, courbeParPoints } from '../lib/schemaCouches.js';
 
@@ -680,11 +681,13 @@ export default function SchemaCapitalisation({
                   ))}
                 </div>
               )}
-              <span className="text-xs text-slate-500 flex-1">
+              {/* 3.5.986 — l'aide passe dans le « ? » (Charles, 4 décembre 2026 : « tout d'un coup, tout est bon, on code ») */}
+              <span className="flex-1" />
+              <BulleAide titre={modeLien ? 'Modifier les prérequis' : 'Lire les flèches'} droite>
                 {modeLien
                   ? "Tirez depuis la pastille droite d'une UE vers celle qu'elle conditionne. Cliquez un trait pour le supprimer."
                   : "La flèche prend la couleur du bloc où elle arrive : orange BA1, bleu clair BA2, marine BA3. Pointillé : règle interne, qui avertit sans interdire. Ocre : prérequis placé après l'UE qui en dépend."}
-              </span>
+              </BulleAide>
             </div>
           )}
 
@@ -722,11 +725,14 @@ export default function SchemaCapitalisation({
                     className="text-second px-2 py-1 text-slate-400">Annuler</button>
                 </div>
               ) : (
-                <div className="text-xs text-slate-400">
-                  Glissez une UE vers une autre colonne pour changer son année d'études,
-                  ou cliquez-la pour choisir dans une liste. Les prérequis, eux, viennent du
-                  dossier pédagogique et ne bougent pas. Une flèche ambre signale un prérequis
-                  placé après l'UE qui en dépend.
+                <div className="flex justify-end">
+                  {/* 3.5.986 — le texte permanent devient un « ? » (Charles, 4 décembre 2026) */}
+                  <BulleAide titre="Changer l'année d'études d'une UE" droite>
+                    Glissez une UE vers une autre colonne pour changer son année d'études,
+                    ou cliquez-la pour choisir dans une liste. Les prérequis, eux, viennent du
+                    dossier pédagogique et ne bougent pas. Une flèche ambre signale un prérequis
+                    placé après l'UE qui en dépend.
+                  </BulleAide>
                 </div>
               )}
             </div>

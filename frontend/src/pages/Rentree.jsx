@@ -5,7 +5,8 @@ import {
 import Assistant from '../components/Assistant.jsx';
 import { authHeaders } from '../lib/api.js';
 import { demander } from '../lib/dialogue.jsx';
-import { EnteteCarte } from '../components/ui.jsx';
+import { BulleAide, EnteteCarte, MenuPoints } from '../components/ui.jsx';
+import { FriseEtapes } from '../components/graphiques.jsx';
 
 /**
  * Rentrée — ouverture d'une année scolaire.
@@ -22,6 +23,9 @@ export default function Rentree({ annee }) {
   const [evenements, setEvenements] = useState([]);
   const [message, setMessage] = useState(null);
   const [detailOuvert, setDetailOuvert] = useState(false);
+  /* 3.5.986 — UN TRAIN : 1 Veille réglementaire · 2 Checklist d'ouverture, et un « Étape suivante » en bas (Charles, 4 décembre
+     2026 : « tout d'un coup, tout est bon, on code »). */
+  const [etape, setEtape] = useState('veille');
 
   const anneePrecedente = (() => {
     if (!annee) return '';
@@ -93,25 +97,39 @@ export default function Rentree({ annee }) {
 
   return (
     <div className="p-5 space-y-4 max-w-none">
-      <div>
+      <div className="flex flex-nowrap items-center gap-2">
         <h2 className="titre-ecran mb-0">Rentrée {annee}</h2>
-        <p className="text-sm text-slate-500">
-          Ouvrir l'année : reconduire ce qui est réglementaire, reporter ce qui est propre à l'établissement.
-        </p>
+        <BulleAide titre="La rentrée">
+          Ouvrir l'année : reconduire ce qui est réglementaire, puis suivre la checklist d'ouverture. Les moments propres à
+          l'établissement (portes ouvertes, sorties, exercice d'évacuation…) se placent dans l'Agenda de l'école.
+        </BulleAide>
+        <span className="flex-1" />
+        {/* 3.5.986 — LES MOMENTS DE L'ANNÉE ONT UNE PLACE : l'Agenda de l'école. Le report des événements de l'an dernier reste
+            possible, dans « Plus » (le report décale les dates de 52 semaines : un samedi reste un samedi ; à vérifier ensuite). */}
+        <a href="/organisation?onglet=agenda" className="text-second text-iip-blue hover:underline whitespace-nowrap">
+          {evenements.length} moment(s) dans l’Agenda de l’école →</a>
+        <MenuPoints libelle="Plus" items={[
+          { label: `Reporter les événements de ${anneePrecedente}`, onClick: reporterEvenements },
+        ]} />
       </div>
 
+      {/* 3.5.986 — un message neutre, liseré d'état (plus d'aplat vert, rouge ou bleu) */}
       {message && (
-        <div className={`px-4 py-2.5 rounded-lg text-sm flex items-center justify-between ${
-          message.type === 'ok' ? 'bg-emerald-500 text-white border border-emerald-500'
-          : message.type === 'err' ? 'bg-red-500 text-white border border-red-500'
-          : 'bg-sky-500 text-white border border-sky-500'}`}>
+        <div className="bloc-etat px-4 py-2.5 text-sm flex items-center justify-between" data-etat={message.type === 'err' ? 'corriger' : 'neutre'}>
           <span>{message.texte}</span>
           <button onClick={() => setMessage(null)} className="ml-3 opacity-60">✕</button>
         </div>
       )}
 
+      <div className="max-w-xl">
+        <FriseEtapes choisie={etape} onChoisir={setEtape} etapes={[
+          { cle: 'veille', libelle: 'Veille réglementaire', etat: veille?.confirme ? 'fait' : etape === 'veille' ? 'courant' : 'avenir' },
+          { cle: 'checklist', libelle: 'Checklist d’ouverture', etat: etape === 'checklist' ? 'courant' : 'avenir' },
+        ]} />
+      </div>
+
       {/* ── Veille réglementaire ── */}
-      <section className="carte overflow-hidden">
+      {etape === 'veille' && <section className="carte overflow-hidden">
         <EnteteCarte icone={IconScale} titre="Veille réglementaire"
           sous={veille ? `${veille.revus}/${veille.total} type(s) confirmé(s)` : null} />
 
@@ -130,12 +148,12 @@ export default function Rentree({ annee }) {
             </div>
           ) : (
             <>
-              <p className="text-sm text-slate-700 mb-1">
+              <p className="text-sm text-slate-700 mb-3 flex items-center gap-1.5">
                 Le décret ou la circulaire de rentrée ont-ils modifié les échéances légales ?
-              </p>
-              <p className="text-second text-slate-500 mb-3">
-                Les dates sont calculées à partir des règles enregistrées une fois pour toutes.
-                Si rien n'a changé, elles se reconduisent sans ressaisie.
+                <BulleAide titre="Les échéances légales">
+                  Les dates sont calculées à partir des règles enregistrées une fois pour toutes.
+                  Si rien n'a changé, elles se reconduisent sans ressaisie.
+                </BulleAide>
               </p>
               <div className="flex gap-2 flex-wrap">
                 <button onClick={() => confirmerVeille(true)}
@@ -176,53 +194,15 @@ export default function Rentree({ annee }) {
             </>
           )}
         </div>
-      </section>
-
-      {/* ── Événements de l'établissement ── */}
-      <section className="carte overflow-hidden">
-        <EnteteCarte icone={IconCalendarEvent} titre="Événements de l'établissement"
-          sous={`${evenements.length} pour ${annee}`}>
-          <button onClick={reporterEvenements} className="bouton flex items-center gap-1.5">
-            <IconCopy size={14} /> Reporter depuis {anneePrecedente}
-          </button>
-        </EnteteCarte>
-
-        <div className="p-4">
-          {!evenements.length ? (
-            <div className="text-center py-5 text-slate-400 text-sm border-2 border-dashed rounded-xl">
-              Aucun événement pour {annee} — portes ouvertes, délibérations, sorties, exercice d'évacuation.
-            </div>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="intertitre border-b">
-                  <th className="py-2 text-left w-28">Date</th>
-                  <th className="py-2 text-left">Événement</th>
-                  <th className="py-2 text-left w-32">Type</th>
-                  <th className="py-2 text-left w-32">Lieu</th>
-                </tr>
-              </thead>
-              <tbody>
-                {evenements.map(e => (
-                  <tr key={e.id} className="border-b border-slate-100 last:border-0">
-                    <td className="py-2 text-second text-slate-600">{e.date_debut}</td>
-                    <td className="py-2 text-sm text-slate-800">{e.titre}</td>
-                    <td className="py-2 text-xs text-slate-400">{e.type}</td>
-                    <td className="py-2 text-xs text-slate-400">{e.lieu || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <p className="text-xs text-slate-400 mt-3">
-            Le report décale les dates de 52 semaines : un samedi reste un samedi. Vérifiez-les
-            ensuite, notamment les délibérations, qui dépendent des dates de fin d'UE.
-          </p>
-        </div>
-      </section>
+      </section>}
 
       {/* ── Checklist d'ouverture ── */}
-      {annee && <Assistant cle="annee" params={{ annee }} />}
+      {etape === 'checklist' && annee && <Assistant cle="annee" params={{ annee }} />}
+
+      {etape === 'veille' && (
+        <div className="flex justify-end pt-3 border-t border-slate-200">
+          <button type="button" className="bouton" onClick={() => setEtape('checklist')}>Étape suivante : la checklist d’ouverture →</button>
+        </div>)}
     </div>
   );
 }

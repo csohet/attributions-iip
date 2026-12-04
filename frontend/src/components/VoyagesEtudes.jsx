@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { IconPlus, IconTrash, IconPrinter, IconPlane } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
-import { Fenetre, OutilFenetre, ListeEtats, LigneEtat, PastilleEtat, Encadre, EnteteCarte } from './ui.jsx';
+import { Fenetre, OutilFenetre, ListeEtats, LigneEtat, PastilleEtat, Encadre, EnteteCarte, BulleAide } from './ui.jsx';
 import { saisir, informer, demander } from '../lib/dialogue.jsx';
+import { FriseEtapes } from './graphiques.jsx';
 
 /* LES VOYAGES D'ÉTUDES (3.5.230) — la « Procédure voyages » en Word devient une demande dans Lucie. Le référent écrit le projet et le
    devis (étudiants, accompagnateurs), le financement, puis soumet ; la direction valide, renvoie avec un mot, ou annule. La liste des
@@ -45,6 +46,9 @@ function Editeur({ id, d, onFermer, onFait }) {
   const [erreur, setErreur] = useState(null);
   const [q, setQ] = useState('');
   const [proposes, setProposes] = useState(null);
+  /* 3.5.986 — L'ÉDITEUR EN PETIT TRAIN : Projet · Devis · Financement · Participants, et un « Étape suivante » en bas (Charles,
+     4 décembre 2026 : « éditeur de voyage en cinq cartes »). */
+  const [etape, setEtape] = useState('projet');
   const lecture = !(['brouillon', 'renvoye'].includes(v.statut) && (v.referent_user_id === d.moi || d.direction));
   const f = v.financement || {};
   const champ = (k, label, props = {}) => (
@@ -93,8 +97,16 @@ function Editeur({ id, d, onFermer, onFait }) {
       </>}>
       <div className="space-y-4">
         {v.motif && <Encadre etat={v.statut === 'valide' ? 'reussi' : 'corriger'} titre="Mot de la direction">{v.motif}</Encadre>}
-        <section className="carte overflow-hidden"><EnteteCarte titre="Le projet" />
-          <div className="px-4 py-3 grid gap-3 md:grid-cols-2">
+        {(() => { const ordre = ['projet', 'devis', 'financement', 'participants']; const i = ordre.indexOf(etape);
+          const total = lignes.reduce((s, l) => s + (Number(l.montant) || 0) * (Number(l.nombre) || 0), 0);
+          return <div className="max-w-2xl"><FriseEtapes choisie={etape} onChoisir={setEtape} etapes={[
+            { cle: 'projet', libelle: 'Projet', detail: v.destination || '' },
+            { cle: 'devis', libelle: 'Devis', detail: eur(total) },
+            { cle: 'financement', libelle: 'Financement' },
+            { cle: 'participants', libelle: 'Participants', detail: `${v.participants?.length || 0}` },
+          ].map((e, j) => ({ ...e, etat: j < i ? 'fait' : j === i ? 'courant' : 'avenir' }))} /></div>; })()}
+        {etape === 'projet' && <section>
+          <div className="grid gap-3 md:grid-cols-2">
             {champ('titre', 'Titre du projet')}
             {champ('referent_tel', 'Téléphone ou GSM du référent')}
             <label className="text-sm"><span className="block text-slate-500">Section</span>
@@ -106,17 +118,21 @@ function Editeur({ id, d, onFermer, onFait }) {
             {champ('nb_etudiants', 'Nombre d’étudiants', { type: 'number', min: 0 })}{champ('nb_accompagnateurs', 'Nombre d’accompagnateurs', { type: 'number', min: 0 })}
             <label className="text-sm md:col-span-2"><span className="block text-slate-500">Programme</span>
               <textarea className="controle mt-1 w-full !h-auto py-2" rows={4} value={v.programme || ''} disabled={lecture} onChange={e => setV(x => ({ ...x, programme: e.target.value }))} data-reponses="voyage-programme" /></label>
-          </div></section>
-        <section className="carte overflow-hidden"><EnteteCarte titre="Devis — partie 1 : étudiants" />
-          <div className="px-4 py-3"><Devis partie="etudiants" lignes={lignes} setLignes={setLignes} rubriques={d.rubriques} lecture={lecture} /></div></section>
-        <section className="carte overflow-hidden"><EnteteCarte titre="Devis — partie 2 : accompagnateurs" />
-          <div className="px-4 py-3"><Devis partie="accompagnateurs" lignes={lignes} setLignes={setLignes} rubriques={d.rubriques} lecture={lecture} /></div></section>
-        <section className="carte overflow-hidden"><EnteteCarte titre="Financement" sous={`Coût global : ${eur(lignes.reduce((s, l) => s + (Number(l.montant) || 0) * (Number(l.nombre) || 0), 0))}`} />
-          <div className="px-4 py-3 space-y-2">{fin('etudiants', 'Étudiants')}{fin('conseil_social', 'Conseil social')}{fin('he', 'Haute école')}
+          </div></section>}
+        {etape === 'devis' && <section className="space-y-4">
+          <div><div className="intertitre">Partie 1 : étudiants</div>
+            <Devis partie="etudiants" lignes={lignes} setLignes={setLignes} rubriques={d.rubriques} lecture={lecture} /></div>
+          <div><div className="intertitre">Partie 2 : accompagnateurs</div>
+            <Devis partie="accompagnateurs" lignes={lignes} setLignes={setLignes} rubriques={d.rubriques} lecture={lecture} /></div></section>}
+        {etape === 'financement' && <section>
+          <div className="text-sm mb-2">Coût global : <b className="tabular-nums">{eur(lignes.reduce((s, l) => s + (Number(l.montant) || 0) * (Number(l.nombre) || 0), 0))}</b></div>
+          <div className="space-y-2">{fin('etudiants', 'Étudiants')}{fin('conseil_social', 'Conseil social')}{fin('he', 'Haute école')}
             <label className="block text-sm"><span className="text-slate-500">Remarques</span>
-              <textarea className="controle mt-1 w-full !h-auto py-2" rows={2} value={f.remarques || ''} disabled={lecture} onChange={e => setV(x => ({ ...x, financement: { ...f, remarques: e.target.value } }))} /></label></div></section>
-        <section className="carte overflow-hidden"><EnteteCarte titre={`Participants — ${v.participants?.length || 0}`} sous="Les étudiants de la section, le personnel, ou un nom libre." />
-          <div className="px-4 py-3 space-y-2">
+              <textarea className="controle mt-1 w-full !h-auto py-2" rows={2} value={f.remarques || ''} disabled={lecture} onChange={e => setV(x => ({ ...x, financement: { ...f, remarques: e.target.value } }))} /></label></div></section>}
+        {etape === 'participants' && <section>
+          <div className="flex items-center gap-1.5 mb-2 text-sm"><b>{v.participants?.length || 0} participant(s)</b>
+            <BulleAide titre="Les participants">Les étudiants de la section, le personnel, ou un nom libre.</BulleAide></div>
+          <div className="space-y-2">
             {peutParticipants && <div className="flex flex-wrap items-center gap-2">
               <input className="controle !h-8 w-56" placeholder="Nom d’un étudiant…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && chercher()} />
               <button type="button" className="bouton !h-8" onClick={chercher}>Étudiants de la section</button>
@@ -133,7 +149,12 @@ function Editeur({ id, d, onFermer, onFait }) {
                 <PastilleEtat etat={p.role === 'accompagnateur' ? 'disponible' : 'neutre'}>{p.role === 'accompagnateur' ? 'accompagnateur' : 'étudiant'}</PastilleEtat>{p.nom}
                 {peutParticipants && <button type="button" className="text-slate-400" aria-label="Retirer" onClick={() => appel(`/participants/${p.id}`, 'DELETE')}><IconTrash size={14} /></button>}
               </div>))}
-          </div></section>
+          </div></section>}
+        {etape !== 'participants' && (
+          <div className="flex justify-end pt-3 border-t border-slate-200">
+            <button type="button" className="bouton" onClick={() => setEtape({ projet: 'devis', devis: 'financement', financement: 'participants' }[etape])}>
+              Étape suivante : {{ projet: 'Devis', devis: 'Financement', financement: 'Participants' }[etape]} →</button>
+          </div>)}
       </div>
     </Fenetre>);
 }
@@ -159,7 +180,8 @@ export default function VoyagesEtudes({ annee }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-nowrap items-center gap-2">
-        <p className="m-0 text-sm text-slate-600 flex-1">Une demande par voyage : le projet, le devis (étudiants et accompagnateurs), le financement, puis la validation de la direction.</p>
+        {/* 3.5.986 — l'explication passe dans le « ? » (Charles, 4 décembre 2026) */}
+        <span className="flex-1"><BulleAide titre="Les voyages d’études">Une demande par voyage : le projet, le devis (étudiants et accompagnateurs), le financement, puis la validation de la direction.</BulleAide></span>
         <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" onClick={nouveau}><IconPlus size={15} /> Nouveau voyage</button>
       </div>
       {!d.voyages.length ? <Encadre etat="neutre" titre="Aucun voyage">Aucune demande de voyage d’études pour {d.annee}.</Encadre>

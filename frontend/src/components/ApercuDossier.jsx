@@ -133,7 +133,7 @@ export default function ApercuDossier({ ueNum, onSuivante }) {
               {direct ? <><IconDeviceFloppy size={15} /> Enregistrer au référentiel</> : <><IconSend size={15} /> Proposer à la direction</>}</button>
           </div>
         </div>
-      ) : onSuivante && <div className="pt-2"><button type="button" className="bouton bouton-fort" onClick={onSuivante}>Étape suivante : croiser les acquis et le programme</button></div>}
+      ) : null /* 3.5.986 — l'« Étape suivante » est celle, unique, du bas de l'atelier (Charles, 4 décembre 2026) */}
     </div>);
 }
 

@@ -4,7 +4,7 @@ import {
   IconDeviceFloppy, IconPlus, IconTrash,
 } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
-import { Fenetre, Chevron } from '../components/ui.jsx';
+import { Fenetre, Chevron, BulleAide, ListeEtats, LigneEtat, MenuPoints } from '../components/ui.jsx';
 import { demander, informer } from '../lib/dialogue.jsx';
 
 /* Les attributions depuis le verre (3.5.782) : simulation, confirmation, écriture. */
@@ -133,84 +133,73 @@ export default function GrilleOrganisation({ sansTitre = false } = {}) {
       {/* UN TITRE NE S'ÉCRIT QU'UNE FOIS PAR ÉCRAN. Monté sous les onglets du
           centre de planification, celui-ci répétait ce que l'onglet dit déjà :
           l'écran s'annonçait deux fois, à deux endroits, sous deux noms. */}
-      <div className={`${sansTitre ? 'hidden' : 'hidden md:flex'} items-baseline gap-2.5 min-w-0 mb-2.5`}>
-        <h1 className="titre-ecran flex-shrink-0 mb-0">Grille d'organisation</h1>
-        <p className="text-sm text-slate-400 truncate">
-          <span className="mr-2 text-slate-300">·</span>
-          Ce qu'on fait des unités cette année — avant d'attribuer
-        </p>
+      {/* 3.5.986 — UN SEUL NOM : « Structure détaillée de l'année », au rail comme au titre (Charles, 4 décembre 2026 : « trois noms
+          pour un écran »). L'explication passe dans le « ? ». */}
+      <div className={`${sansTitre ? 'hidden' : 'hidden md:flex'} items-center gap-2 min-w-0 mb-2.5`}>
+        <h1 className="titre-ecran flex-shrink-0 mb-0">Structure détaillée de l’année</h1>
+        <BulleAide titre="Structure détaillée de l’année">Ce qu'on fait des unités cette année — avant d'attribuer : comment
+          les périodes se découpent, où l'autonomie se place, quand l'unité tombe dans l'année. Vue professeurs : ce qui est confié ;
+          vue étudiants : ce que vit l'étudiant (sur un stage, les heures d'encadrement ne sont pas celles de l'étudiant).</BulleAide>
       </div>
 
-      <div className="carte overflow-hidden">
-        {/* ── La barre ─────────────────────────────────────────── */}
-        <div className="flex items-center gap-2.5 px-3 py-2.5 border-b border-slate-200
-                        bg-slate-50 flex-wrap">
-          <label className="flex items-center gap-2">
-            <span className="text-second text-slate-500">Section</span>
-            <select value={section} onChange={e => setSection(e.target.value)}
-              className="controle">
-              {sections.map(s => <option key={s.code} value={s.code}>{s.libelle || s.code}</option>)}
-            </select>
-          </label>
-          <span className="text-second text-slate-400">{annee}</span>
+      {/* ── La barre, hors de la carte, sur une ligne (3.5.986) ───────── */}
+      <div className="flex flex-nowrap items-center gap-2.5 mb-3">
+        <select value={section} onChange={e => setSection(e.target.value)} className="controle" aria-label="Section">
+          {sections.map(s => <option key={s.code} value={s.code}>{s.libelle || s.code}</option>)}
+        </select>
+        <span className="text-second text-slate-400 flex-none">{annee}</span>
 
-          {/* UNE SEULE GRILLE, DEUX LECTURES. Ce qui est confié au professeur
-              et ce que vit l'étudiant coïncident presque toujours — presque :
-              sur un stage, les heures d'encadrement du superviseur ne sont pas
-              les heures de l'étudiant. Deux grilles finiraient par diverger. */}
-          <span className="ml-2 flex gap-1 border-b border-slate-200">
-            <button className={`onglet-page ${vue === 'prof' ? 'onglet-page-actif' : ''}`} onClick={() => setVue('prof')}>
-              Vue professeurs
-            </button>
-            <button className={`onglet-page ${vue === 'etudiant' ? 'onglet-page-actif' : ''}`} onClick={() => setVue('etudiant')}>
-              Vue étudiants
-            </button>
-          </span>
-
-          <span className="ml-auto text-second text-slate-500">
-            {data ? `${data.ues.length} unités · ${semaines.length} semaines` : ''}
-          </span>
-          {/* LES ATTRIBUTIONS NAISSENT DU VERRE (3.5.782) : une ligne par activité et par groupe, « à désigner », simulation d'abord. */}
-          {section && <button className="bouton" onClick={() => versAttributions(section, annee)}
-            title="Créer les lignes d’attribution de la section depuis ce découpage : une par activité et par groupe, « à désigner »">
-            <IconPlus size={14} /> Attributions depuis le découpage</button>}
+        {/* UNE SEULE GRILLE, DEUX LECTURES. Ce qui est confié au professeur
+            et ce que vit l'étudiant coïncident presque toujours — presque :
+            sur un stage, les heures d'encadrement du superviseur ne sont pas
+            les heures de l'étudiant. Deux grilles finiraient par diverger. */}
+        <div className="segments flex-none" role="group" aria-label="Lecture">
+          <button type="button" onClick={() => setVue('prof')} className={vue === 'prof' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>Vue professeurs</button>
+          <button type="button" onClick={() => setVue('etudiant')} className={vue === 'etudiant' ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>Vue étudiants</button>
         </div>
 
-        {/* ── Ce qui cloche, dit avant le dessin ───────────────── */}
-        {(anomalies.length > 0 || aPoser.length > 0) && (
-          <div className="px-3 py-2 space-y-1.5 border-b border-slate-200">
-            {anomalies.map(u => (
-              <div key={u.ue_num}
-                className="carte px-3 py-2 border-l-[3px] border-l-[color:var(--c-refuse)] text-second">
-                <IconAlertTriangle size={13} className="inline align-[-2px] mr-1.5 text-iip-texte" />
-                <b>UE {u.ue_num}</b> — {u.controle.anomalies.some(a => a.sous_dossier) ? 'un étudiant ne reçoit pas toutes les périodes du dossier.' : 'la règle des multiples n\'est pas respectée.'}
-                {u.controle.anomalies.map(a => (
-                  <div key={a.cours_code} className="text-slate-600 mt-0.5">
-                    {a.sous_dossier
-                      ? <>{a.cours_code} : un étudiant y reçoit <b>{a.par_etudiant} p.</b> (chaque activité divisée par son nombre de
-                          groupes) ; le dossier en prévoit <b>{a.multiple}</b>. Il en manque <b>{a.manque}</b> — remédiation et
-                          évaluation comprises, s'il le faut.</>
-                      : a.vide
-                      ? <>{a.cours_code} n'a plus aucune période. Un cours ne se
-                          supprime pas : le dossier lui en donne <b>{a.multiple}</b>,
-                          à redécouper.</>
-                      : <>{a.cours_code} est à {a.total} périodes de cours ; le dossier
-                          en attend un multiple de {a.multiple}. Il manque <b>{a.manque}</b>.
-                          {' '}L'autonomie ne comble pas : elle se compte à part.</>}
-                  </div>
-                ))}
-              </div>
-            ))}
-            {aPoser.length > 0 && (
-              <div className="carte px-3 py-2 border-l-[3px] border-l-[color:var(--c-attente)] text-second">
-                <b>{aPoser.length} unité(s) sans dates</b> — elles ne sont pas encore
-                posées dans l'année : {aPoser.slice(0, 6).map(u => `UE ${u.ue_num}`).join(', ')}
-                {aPoser.length > 6 ? '…' : ''}. Elles se complètent ici.
-              </div>
-            )}
-          </div>
-        )}
+        <span className="ml-auto text-second text-slate-500 whitespace-nowrap">
+          {data ? `${data.ues.length} unités · ${semaines.length} semaines` : ''}
+        </span>
+        {/* LES ATTRIBUTIONS ONT LEUR PLACE (3.5.986) : un lien y mène ; créer les lignes depuis ce découpage (3.5.782 : une par
+            activité et par groupe, « à désigner », simulation d'abord) reste possible, dans « Plus ». */}
+        <a href="/organisation?onglet=attributions" className="text-second text-iip-blue hover:underline whitespace-nowrap">Les attributions →</a>
+        <MenuPoints libelle="Plus" items={[
+          { label: 'Créer les attributions depuis ce découpage', onClick: () => versAttributions(section, annee), cache: !section },
+        ]} />
+      </div>
 
+      {/* ── Ce qui cloche, dit avant le dessin : une liste à liseré d'état (3.5.986) ── */}
+      {(anomalies.length > 0 || aPoser.length > 0) && (
+        <ListeEtats className="mb-3">
+          {anomalies.map(u => (
+            <LigneEtat key={u.ue_num} etat="corriger" icone={IconAlertTriangle}
+              titre={<>UE {u.ue_num} — {u.controle.anomalies.some(a => a.sous_dossier) ? 'un étudiant ne reçoit pas toutes les périodes du dossier' : 'la règle des multiples n\'est pas respectée'}</>}>
+              {u.controle.anomalies.map(a => (
+                <div key={a.cours_code} className="text-second text-slate-600 mt-0.5">
+                  {a.sous_dossier
+                    ? <>{a.cours_code} : un étudiant y reçoit <b>{a.par_etudiant} p.</b> (chaque activité divisée par son nombre de
+                        groupes) ; le dossier en prévoit <b>{a.multiple}</b>. Il en manque <b>{a.manque}</b> — remédiation et
+                        évaluation comprises, s'il le faut.</>
+                    : a.vide
+                    ? <>{a.cours_code} n'a plus aucune période. Un cours ne se
+                        supprime pas : le dossier lui en donne <b>{a.multiple}</b>,
+                        à redécouper.</>
+                    : <>{a.cours_code} est à {a.total} périodes de cours ; le dossier
+                        en attend un multiple de {a.multiple}. Il manque <b>{a.manque}</b>.
+                        {' '}L'autonomie ne comble pas : elle se compte à part.</>}
+                </div>
+              ))}
+            </LigneEtat>
+          ))}
+          {aPoser.length > 0 && (
+            <LigneEtat etat="surveiller" titre={`${aPoser.length} unité(s) sans dates`}
+              sous={`Pas encore posées dans l'année : ${aPoser.slice(0, 6).map(u => `UE ${u.ue_num}`).join(', ')}${aPoser.length > 6 ? '…' : ''}. Elles se complètent ici.`} />
+          )}
+        </ListeEtats>
+      )}
+
+      <div className="carte overflow-hidden">
         {erreur && <div className="px-3 py-2 text-sm text-rose-700">{erreur}</div>}
         {charge && <div className="px-3 py-6 text-sm text-slate-400">Chargement…</div>}
 

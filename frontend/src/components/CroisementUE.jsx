@@ -29,7 +29,7 @@ import { IconCheck, IconDeviceFloppy, IconAlertTriangle, IconPlus, IconPencil, I
 import { demander, saisir } from '../lib/dialogue.jsx';
 import { api, authHeaders, getAnnee, getUser } from '../lib/api.js';
 import { useDroits } from '../lib/droits.js';
-import { EnteteCarte, Tableau, Th, Tr, TrTotal, TableauVide, Encadre } from './ui.jsx';
+import { EnteteCarte, Tableau, Th, Tr, TrTotal, TableauVide, Encadre, BulleAide, MenuPoints } from './ui.jsx';
 import { blocsDepuisPoints, lireProgramme } from '../pages/DUE.jsx';
 import { decouperProgramme, memeCours, texteVersHtml } from '../lib/texteDossier.js';
 const majuscule = t => String(t ?? '').replace(/^([«"“(\s]*)(\p{Ll})/u, (m, a, b) => a + b.toUpperCase());
@@ -393,28 +393,34 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-second text-slate-600 m-0 mr-auto max-w-3xl">
-          Pour chaque cours, cochez les acquis que sert chaque point de son programme. L’enregistrement
-          en tire la pondération (étape 2) et le tableau des critères du descriptif (étape 3).
-        </p>
+      {/* 3.5.986 — la consigne passe dans le « ? », l'IA dans « Plus » (Charles, 4 décembre 2026 : « tout d'un coup, tout est bon,
+          on code »). */}
+      <div className="flex flex-nowrap items-center gap-2">
+        <span className="mr-auto inline-flex items-center gap-1.5 text-second text-slate-600">
+          Croiser les acquis et le programme
+          <BulleAide titre="Croiser les acquis et le programme">
+            Pour chaque cours, cochez les acquis que sert chaque point de son programme. L’enregistrement
+            en tire la pondération (étape 2) et le tableau des critères du descriptif (étape 3). « Plus » → « Proposer avec l’IA » :
+            l’IA lit les acquis et les points du programme et propose des croix, en pointillé ; rien n’est coché sans vous.
+          </BulleAide>
+        </span>
         {/* PLUS DE BOUTON GRIS QUI FAIT CROIRE À UNE PANNE (3.5.378, réunion du 12/11 : « le bouton Enregistrer du haut n'est pas
             cliquable ») : l'étape s'enregistre seule ; on dit où on en est, et le bouton ne paraît que s'il reste quelque chose à envoyer. */}
         {/* L'AIDE DE L'IA EST UN BOUTON (3.5.628, Charles : « dans cette zone, ou plutôt comme un bouton ? ») : dans la barre de
             l'étape ; ses propositions ne paraissent qu'une fois demandées. */}
-        {!lecture && acquis.length > 0 && cours.length > 0 && (
-          <button type="button" className="bouton inline-flex items-center gap-1.5" disabled={iaEnCours} onClick={demanderIA}
-            title="L’IA lit les acquis et les points du programme et propose des croix, en pointillé : rien n’est coché sans vous.">
-            <IconSparkles size={15} /> {iaEnCours ? 'L’IA lit l’unité…' : ia ? 'Redemander à l’IA' : 'Proposer avec l’IA'}</button>)}
+        {iaEnCours && <span className="text-second text-slate-500 inline-flex items-center gap-1"><IconSparkles size={14} /> L’IA lit l’unité…</span>}
         {!lecture && (enCours ? <span className="text-second text-slate-500">Enregistrement…</span>
           : sale ? <button className="bouton bouton-fort" onClick={enregistrer}><IconDeviceFloppy size={14} /> Enregistrer maintenant</button>
             : <span className="text-second text-slate-500 inline-flex items-center gap-1"><IconCheck size={14} /> Enregistré automatiquement{dernierEnreg ? ` à ${dernierEnreg}` : ''}</span>)}
+        {!lecture && acquis.length > 0 && cours.length > 0 && (
+          <MenuPoints libelle="Plus" items={[
+            { label: ia ? 'Redemander à l’IA' : 'Proposer avec l’IA', onClick: demanderIA, disabled: iaEnCours },
+          ]} />)}
       </div>
       {lecture && <p className="text-second text-slate-500 m-0">Lecture seule{d.statut === 'validee' ? ' : le descriptif est validé' : ''}.</p>}
       {erreur && <p className="text-second flex items-start gap-1.5 m-0" style={{ color: 'var(--c-refuse)' }}><IconAlertTriangle size={14} className="mt-0.5 flex-none" />{erreur}</p>}
       {message && (
-        <p className="text-second text-slate-700 flex flex-wrap items-center gap-1.5 m-0"><IconCheck size={14} />{message}
-          {suivante && <button type="button" className="underline text-iip-blue ml-1" onClick={suivante}>Étape suivante →</button>}</p>)}
+        <p className="text-second text-slate-700 flex flex-wrap items-center gap-1.5 m-0"><IconCheck size={14} />{message}</p>)}
 
       {/* LA LÉGENDE DES ACQUIS (Charles, 8 octobre 2026 : « il faut la légende des AA…
           c'est important »). Les colonnes ne portent que le code : sans le texte, on

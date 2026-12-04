@@ -324,12 +324,13 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                             {aut && <span className="text-mention text-slate-400">aut.</span>}</span>}
                       {(() => { const t = (Number(a.periodes_groupe) || 0) + (aut ? Number(aut.periodes_groupe) || 0 : 0);
                         return <span className="text-right tabular-nums whitespace-nowrap" title="Périodes + autonomie ; une période = 50 minutes">{nf(t)} p. <span className="text-slate-400">· {heures(t)}</span></span>; })()}
-                      <select className="champ-discret" value={a.type_local_id || ''} aria-label="Local" style={!a.type_local_id ? { color: 'var(--c-attente)' } : undefined}
-                        onChange={e => choisirLocal(c.cours_code, i, e.target.value)}>
-                        <option value="">à choisir</option>
-                        {d.types_local.map(t => <option key={t.id} value={t.id}>{t.libelle}{t.capacite ? ` · ${t.capacite} pl.` : ''}</option>)}
-                        {registreLibre().length > 0 && <optgroup label="Autres locaux de l’école">
-                          {registreLibre().map(r2 => <option key={r2.type} value={`reg:${r2.type}`}>{r2.type}{r2.max ? ` · ${r2.max} pl.` : ''}</option>)}</optgroup>}</select>
+                      {/* 3.5.986 — LE LOCAL SE LIT ICI, IL SE CHOISIT DANS LOCAUX (Charles, 4 décembre 2026 : « une chose, une seule
+                          place ») : Organisation → Locaux. (Le verre de l'UE, plus bas, garde son propre réglage.) */}
+                      {(() => { const t = d.types_local.find(x => x.id === a.type_local_id);
+                        return <a href="/organisation?onglet=locaux" className="champ-discret truncate hover:underline"
+                          style={!t ? { color: 'var(--c-attente)' } : undefined}
+                          title="Le local d’une activité se règle dans Organisation → Locaux">
+                          {t ? `${t.libelle}${t.capacite ? ` · ${t.capacite} pl.` : ''}` : 'à choisir'}</a>; })()}
                       <input className="champ-discret tabular-nums" type="number" min="1" value={a.max_groupe || ''} placeholder={c.plafond ? String(c.plafond) : '—'} aria-label="Plafond de l’activité"
                         onChange={e => changerAct(c.cours_code, i, { max_groupe: e.target.value ? Number(e.target.value) : null })} />
                       {(d.materiels || []).length > 0 && <div className="flex flex-wrap gap-x-2 text-second" title={a.id ? '' : 'Enregistrez d’abord cette activité'}>

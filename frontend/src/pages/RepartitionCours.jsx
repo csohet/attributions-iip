@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconUsersGroup, IconAlertTriangle, IconWand, IconFileSpreadsheet, IconX, IconPencil, IconSortAscendingLetters, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { api, authHeaders, getAnnee } from '../lib/api.js';
 import { demander, saisir, informer } from '../lib/dialogue.jsx';
 import { peutGeste, ecritModule } from '../lib/droits.js';
 import { MODES_GROUPES } from '../lib/groupes.js';
-import { BadgePrimo, PastilleEtat } from '../components/ui.jsx';
+import { BadgePrimo, PastilleEtat, MenuPoints, useImportsEcran } from '../components/ui.jsx';
 
 /**
  * RÉPARTITION DES ÉTUDIANTS — le croisement attributions × PAE.
@@ -535,13 +535,33 @@ export default function RepartitionCours() {
     });
   }
 
+  /* 3.5.986 — ENTRER, C'EST IMPORTER (Charles, 4 décembre 2026 : « tout d'un coup, tout est bon, on code ») : les deux dépôts de
+     fichier se déclarent à la fenêtre « Importer » du rail ; les champs de fichier restent ici, cachés. Hors axe, les boutons
+     restent. */
+  const refHoraire = useRef(null), refClasseur = useRef(null);
+  const enRailImports = useImportsEcran([
+    ecritModule('etudiants') && { cle: 'groupes-horaire', titre: 'Les groupes de l’horaire',
+      quoi: 'Les présences d’une séance « 3 » ou « 3+4 » ne montrent plus que ses étudiants.',
+      attend: 'Excel ou CSV : Nom · Prénom · UE · Groupe', onClick: () => refHoraire.current?.click() },
+    data && { cle: 'groupes-classeur', titre: `Des groupes pour l’UE ${ueNum ?? ''}`,
+      quoi: 'Place les étudiants dans les groupes ; rien ne s’écrit avant « Enregistrer ».',
+      attend: 'Classeur Excel : « Groupe 1 », « Groupe 2 »… puis Nom, Prénom, Mail, Cours suivis', onClick: () => refClasseur.current?.click() },
+  ]);
+
   return (
     <div className="p-4 space-y-3">
-      <div className="flex items-center gap-2 flex-wrap">
-        <IconUsersGroup size={18} className="text-iip-turquoise" />
-        <span className="font-semibold text-iip-blue text-base">Répartition des étudiants</span>
+      {/* Les champs de fichier, cachés : la fenêtre « Importer » (ou les boutons hors axe) les ouvrent. */}
+      <input ref={refHoraire} type="file" accept=".xlsx,.xls,.csv" className="hidden"
+        onChange={e => { importerGroupesHoraire(e.target.files?.[0], annee); e.target.value = ''; }} />
+      <input ref={refClasseur} type="file" accept=".xlsx,.xls" className="hidden"
+        onChange={e => { chargerClasseur(e.target.files?.[0]); e.target.value = ''; }} />
+      {/* 3.5.986 — une barre, une ligne : section · UE ‹ › | Enregistrer · Plus (Charles, 4 décembre 2026) ; l'année est celle du
+          sélecteur global (la pastille d'année est retirée). */}
+      <div className="flex items-center gap-2 flex-nowrap">
+        <IconUsersGroup size={18} className="text-iip-turquoise flex-none" />
+        <span className="font-semibold text-iip-blue text-base whitespace-nowrap">Répartition des étudiants</span>
         <select value={section} onChange={e => setSection(e.target.value)}
-          className="controle">
+          className="controle min-w-0">
           <option value="">— Choisir une section —</option>
           {sections.map(s => <option key={s.code} value={s.code}>{s.code} — {s.libelle}</option>)}
         </select>
@@ -568,7 +588,7 @@ export default function RepartitionCours() {
         {ues && (
           <select value={ueNum ?? ''}
             onChange={e => e.target.value && ouvrirUE(Number(e.target.value))}
-            className="controle max-w-[440px]">
+            className="controle max-w-[440px] min-w-0">
             <option value="">— Choisir une UE ({ues.length}) —</option>
             {ues.map(u => (
               <option key={u.ue_num} value={u.ue_num}>
@@ -577,40 +597,28 @@ export default function RepartitionCours() {
             ))}
           </select>
         )}
-        <PastilleEtat etat="neutre">{annee}</PastilleEtat>
-        {ecritModule('etudiants') && (
-          <label title="Un fichier Nom · Prénom · UE · Groupe (le document des groupes de l'horaire) : les présences d'une séance « 3 » ou « 3+4 » ne montrent plus que ses étudiants"
-            className="bouton cursor-pointer">
-            <IconFileSpreadsheet size={14} /> Groupes de l'horaire
-            <input type="file" accept=".xlsx,.xls,.csv" className="hidden"
-              onChange={e => { importerGroupesHoraire(e.target.files?.[0], annee); e.target.value = ''; }} />
-          </label>
-        )}
-        {peutRenommer && (
-          <button className="bouton" title="Les lettres des groupes (répartition et attributions) deviennent les numéros de l'horaire"
-            onClick={async () => { if (await renommerCommeHoraire(annee) && ueNum != null) ouvrirUE(ueNum); }}>
-            Renommer comme l'horaire</button>
-        )}
-        {data && (
-          <span className="ml-auto flex gap-2 flex-wrap">
-            <label title="Un classeur Excel : « Groupe 1 », « Groupe 2 »… puis Nom, Prénom, Mail, Cours suivis"
-              className="bouton cursor-pointer">
-              <IconFileSpreadsheet size={14} /> Importer des groupes
-              <input type="file" accept=".xlsx,.xls" className="hidden"
-                onChange={e => { chargerClasseur(e.target.files?.[0]); e.target.value = ''; }} />
-            </label>
-            <button onClick={proposer}
-              className="bouton">
-              <IconWand size={14} /> Proposer depuis la délibération
-            </button>
+        <span className="ml-auto flex flex-nowrap items-center gap-2">
+          {!enRailImports && ecritModule('etudiants') && (
+            <button type="button" className="bouton whitespace-nowrap" onClick={() => refHoraire.current?.click()}
+              title="Un fichier Nom · Prénom · UE · Groupe (le document des groupes de l'horaire) : les présences d'une séance « 3 » ou « 3+4 » ne montrent plus que ses étudiants">
+              <IconFileSpreadsheet size={14} /> Groupes de l'horaire</button>)}
+          {!enRailImports && data && (
+            <button type="button" className="bouton whitespace-nowrap" onClick={() => refClasseur.current?.click()}
+              title="Un classeur Excel : « Groupe 1 », « Groupe 2 »… puis Nom, Prénom, Mail, Cours suivis">
+              <IconFileSpreadsheet size={14} /> Importer des groupes</button>)}
+          {data && (
             <button onClick={enregistrer} disabled={saving || !attente.size}
-              className="bouton bouton-fort">
+              className="bouton bouton-fort whitespace-nowrap">
               {saving ? 'Enregistrement…'
                 : attente.size ? `Enregistrer (${attente.size} changement${attente.size > 1 ? 's' : ''})`
                 : 'Enregistrer'}
-            </button>
-          </span>
-        )}
+            </button>)}
+          <MenuPoints libelle="Plus" items={[
+            { label: 'Proposer depuis la délibération', onClick: proposer, cache: !data },
+            { label: 'Renommer les groupes comme l’horaire', cache: !peutRenommer,
+              onClick: async () => { if (await renommerCommeHoraire(annee) && ueNum != null) ouvrirUE(ueNum); } },
+          ]} />
+        </span>
       </div>
 
       {erreur && (
