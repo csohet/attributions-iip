@@ -207,9 +207,10 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
                     {k === 'reussite' && pris && (
                       /* 3.6.008 — UNE LIGNE (Charles : « pourquoi sur deux lignes les dates ? ») : seulement les années qui ont des
                          résultats (pas les années à venir), en court « 25-26 », l'année entière au survol. */
-                      <div className="segments mt-1 ml-6 flex-nowrap" role="group" aria-label="Années des résultats">
-                        {(annees.length ? annees : [annee, prec]).filter(a => a <= annee).slice(0, 5).sort().map(a => { const x = anneesRes.includes(a); return (
-                          <button key={a} type="button" aria-pressed={x} title={a}
+                      <div className="segments mt-1 ml-6 flex-nowrap max-w-[calc(100%-1.5rem)]" role="group" aria-label="Années des résultats">
+                        {/* 3.6.014 : quatre années au plus, boutons serrés — la rangée débordait sur la colonne voisine. */}
+                        {(annees.length ? annees : [annee, prec]).filter(a => a <= annee).sort().slice(-4).map(a => { const x = anneesRes.includes(a); return (
+                          <button key={a} type="button" aria-pressed={x} title={a} className="!px-1.5 text-second"
                             onClick={() => setAnneesRes(v => (x ? (v.length > 1 ? v.filter(y => y !== a) : v) : [...v, a]))}>{`${a.slice(2, 4)}-${a.slice(7, 9)}`}</button>); })}
                       </div>)}
                   </div>); })}

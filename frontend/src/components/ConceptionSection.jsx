@@ -490,12 +490,15 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                 <button type="button" className="w-full text-left px-4 py-2 flex items-center gap-3 text-sm hover:bg-slate-50"
                   onClick={() => setOuvertes(o => { const n = new Set(o); n.has(u.ue_num) ? n.delete(u.ue_num) : n.add(u.ue_num); return n; })}>
                   {ouverte ? <IconChevronDown size={14} className="flex-none text-slate-500" /> : <IconChevronRight size={14} className="flex-none text-slate-400" />}
-                  <span className="min-w-0 flex-1 truncate"><span className="font-semibold">UE {u.ue_num}</span> {u.nom}</span>
+                  {/* Le nom de l'UE garde toujours sa place (3.6.014) : sur un écran étroit, ce sont les pastilles qui passent à la ligne. */}
+                  <span className="min-w-[11rem] flex-1 truncate" title={`UE ${u.ue_num} — ${u.nom || ''}`}><span className="font-semibold">UE {u.ue_num}</span> {u.nom}</span>
                   <span className="text-second text-slate-500 flex-none">{u.bloc}{u.quad ? ` · Q${String(u.quad).replace(/^Q/i, '')}` : ''} · {u.cours.length} cours</span>
+                  <span className="min-w-0 flex flex-wrap justify-end gap-1.5">
                   <span className="flex-none"><BadgeAutonomie placee={auto} porte={u.autonomie_ue || 0} regle={regle} /></span>
                   <span className="pastille-etat flex-none" data-etat={eDue}>{mDue}</span>
                   {pret ? <span className="pastille-etat flex-none" data-etat="reussi">prête</span>
                     : points.filter(p => !/autonomie/.test(p)).map(p => <span key={p} className="pastille-etat flex-none" data-etat="surveiller">{p}</span>)}
+                  </span>
                 </button>
                 {ouverte && (
                   <div className="px-4 pb-3 pl-11 space-y-2">
