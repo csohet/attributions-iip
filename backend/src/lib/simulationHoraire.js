@@ -62,7 +62,10 @@ export function migrerPlages(base = db) {
     locaux TEXT NOT NULL DEFAULT '[]', maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')),
     PRIMARY KEY (annee_scolaire, section, bloc, cours_code, activite_id))`);
   // Les plages de TIM, données par Charles le 9 octobre 2026.
-  if (!base.prepare("SELECT 1 FROM horaire_plage WHERE section = 'TIM'").get()) {
+  // Seulement si la section TIM existe (3.6.044 : une base de démonstration n'a pas de TIM).
+  let timExiste = true;
+  try { timExiste = !!base.prepare("SELECT 1 FROM section WHERE code = 'TIM'").get(); } catch { /* */ }
+  if (timExiste && !base.prepare("SELECT 1 FROM horaire_plage WHERE section = 'TIM'").get()) {
     const ins = base.prepare('INSERT INTO horaire_plage (section, jour, debut, fin) VALUES (?,?,?,?)');
     for (let j = 1; j <= 5; j++) { ins.run('TIM', j, '15:30', '17:30'); ins.run('TIM', j, '17:30', '19:30'); }
     for (const [d, f] of [['08:00', '10:00'], ['10:00', '12:00'], ['12:00', '14:00'], ['14:00', '16:00']]) ins.run('TIM', 6, d, f);

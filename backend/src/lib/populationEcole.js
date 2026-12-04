@@ -77,7 +77,10 @@ try {
     annee_scolaire TEXT NOT NULL, section TEXT NOT NULL,
     ba1 INTEGER, suite INTEGER, total INTEGER NOT NULL, note TEXT, source TEXT,
     maj_le TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (annee_scolaire, section))`);
-  if (!db.prepare('SELECT 1 FROM inscrits_reference LIMIT 1').get()) {
+  // Pas dans une base de démonstration (3.6.044) : ces chiffres sont ceux de l'IIP.
+  let baseDemo = false;
+  try { baseDemo = !!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'base_demonstration' AND valeur = '1'").get(); } catch { /* */ }
+  if (!baseDemo && !db.prepare('SELECT 1 FROM inscrits_reference LIMIT 1').get()) {
     const ins = db.prepare(`INSERT OR IGNORE INTO inscrits_reference (annee_scolaire, section, ba1, suite, total, note, source)
       VALUES (?, ?, ?, ?, ?, ?, 'Evolution_chiffres.xlsx (direction)')`);
     db.transaction(() => { for (const l of REPRISE_EVOLUTION) ins.run(...l); })();

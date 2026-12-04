@@ -1975,7 +1975,9 @@ try {
   // Enveloppe spéciale AeSI (hors dotation organique) — illimitée tant qu'aucun pot n'est défini
   try {
     const insAesi = db.prepare("INSERT OR IGNORE INTO enveloppe_externe (code, label, annee_civile, periodes_b, illimite, notes) VALUES (?,?,?,?,?,?)");
-    for (const ac of [2025, 2026, 2027]) {
+    // Seulement si la section AeSI existe (3.6.044 : une base de démonstration n'en a pas).
+    const aesiExiste = !!db.prepare("SELECT 1 FROM section WHERE code = 'AeSI'").get();
+    if (aesiExiste) for (const ac of [2025, 2026, 2027]) {
       insAesi.run('AESI', 'AeSI', ac, 0, 1, 'Enveloppe spéciale hors dotation organique — illimitée (pas de pot défini)');
     }
     // S'assurer que les lignes AESI existantes sont bien marquées illimitées
