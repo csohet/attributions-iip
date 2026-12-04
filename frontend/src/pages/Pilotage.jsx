@@ -507,22 +507,23 @@ function DotationComparaison({ civil }) {
       {data && (
         <div className="carte overflow-x-auto">
           <table className="w-full text-sm border-collapse">
+            {/* 3.5.996 — Charles : « moche ». Plus de bande grise ni de traits verticaux : l'année se souligne d'un trait de couleur. */}
             <thead>
               <tr className="tab-entete">
-                <Th col="nom" align="left" rowSpan={2} style={{position:'sticky',left:0,background:'var(--c-fond_entete, var(--fond-bande))',zIndex:10,verticalAlign:'bottom',paddingBottom:'0.5rem'}}>Section / UE</Th>
+                <Th col="nom" align="left" rowSpan={2} style={{position:'sticky',left:0,background:'var(--c-fond_carte, #fff)',zIndex:10,verticalAlign:'bottom',paddingBottom:'0.5rem'}}>Section / UE</Th>
                 <Th col="niv" align="center" rowSpan={2} style={{verticalAlign:'bottom',paddingBottom:'0.5rem'}}>Niv.</Th>
                 <Th col="quad" align="center" rowSpan={2} style={{verticalAlign:'bottom',paddingBottom:'0.5rem'}}>Quad.</Th>
-                <th className="px-2 py-1.5 h-9 text-center font-semibold" colSpan={3}
-                  style={{borderLeft:'1px solid var(--c-filet, rgb(var(--gris-200)))'}}>{annee1}</th>
-                <th className="px-2 py-1.5 h-9 text-center font-semibold" colSpan={3}
-                  style={{borderLeft:'1px solid var(--c-filet, rgb(var(--gris-200)))'}}>{annee2}</th>
-                <Th col="delta" align="center" rowSpan={2} style={{borderLeft:'1px solid var(--c-filet, rgb(var(--gris-200)))',verticalAlign:'bottom',paddingBottom:'0.5rem'}}>Δ</Th>
+                <th className="px-2 py-1.5 h-9 text-center font-semibold text-iip-blue" colSpan={3}
+                  style={{borderBottom:'2px solid var(--c-principal)'}}>{annee1}</th>
+                <th className="px-2 py-1.5 h-9 text-center font-semibold text-iip-blue" colSpan={3}
+                  style={{borderBottom:'2px solid var(--c-principal)'}}>{annee2}</th>
+                <Th col="delta" align="center" rowSpan={2} style={{verticalAlign:'bottom',paddingBottom:'0.5rem'}}>Δ</Th>
               </tr>
               <tr className="tab-entete">
-                <Th col="q1a" align="right" style={{borderLeft:'1px solid var(--c-filet, rgb(var(--gris-200)))',fontWeight:'normal'}}>Q1</Th>
+                <Th col="q1a" align="right" style={{fontWeight:'normal'}}>Q1</Th>
                 <Th col="q2a" align="right" style={{fontWeight:'normal'}}>Q2</Th>
                 <Th col="ta" align="right" style={{fontWeight:'600'}}>Total</Th>
-                <Th col="q1b" align="right" style={{borderLeft:'1px solid var(--c-filet, rgb(var(--gris-200)))',fontWeight:'normal'}}>Q1</Th>
+                <Th col="q1b" align="right" style={{fontWeight:'normal'}}>Q1</Th>
                 <Th col="q2b" align="right" style={{fontWeight:'normal'}}>Q2</Th>
                 <Th col="tb" align="right" style={{fontWeight:'600'}}>Total</Th>
               </tr>
@@ -538,7 +539,7 @@ function DotationComparaison({ civil }) {
                       className="tab-repere cursor-pointer"
                       onClick={() => toggleSec(sec.section)}>
                       <td className="px-3 py-2 font-bold text-iip-gold sticky left-0 z-10 overflow-hidden text-ellipsis whitespace-nowrap"
-                        style={{background: 'var(--c-fond_regroupement, var(--tab-repere))', width:colW.nom, maxWidth:colW.nom}}>
+                        style={{background: 'var(--c-fond_carte, #fff)', width:colW.nom, maxWidth:colW.nom}}>
                         <Chevron ouvert={open} size={14} className="mr-2" />
                         {sec.section}
                       </td>
@@ -549,7 +550,7 @@ function DotationComparaison({ civil }) {
                       <td className="px-2 py-2 text-right text-xs" style={{width:colW.q1b}}>{fmt(sec.tot2.q1)}</td>
                       <td className="px-2 py-2 text-right text-xs" style={{width:colW.q2b}}>{fmt(sec.tot2.q2)}</td>
                       <td className={`px-2 py-2 text-right font-bold ${secDelta > 0 ? 'text-red-600' : secDelta < 0 ? 'text-green-600' : 'text-iip-gold'}`} style={{width:colW.tb}}>{sec.tot2_total || '—'}</td>
-                      <td className="px-3 py-2 text-center border-l border-gray-100" style={{width:colW.delta}}>{delta(secDelta)}</td>
+                      <td className="px-3 py-2 text-center" style={{width:colW.delta}}>{delta(secDelta)}</td>
                     </tr>
                     {/* Lignes UE */}
                     {open && sec.ues.map((u, i) => (
@@ -571,7 +572,7 @@ function DotationComparaison({ civil }) {
                         <td className="px-2 py-1.5 h-9 text-right text-gray-600">{fmt(u.c2.q1)}</td>
                         <td className="px-2 py-1.5 h-9 text-right text-gray-600">{fmt(u.c2.q2)}</td>
                         <td className={`px-2 py-1.5 text-right font-semibold ${u.delta > 0 ? 'text-red-500' : u.delta < 0 ? 'text-green-500' : 'text-gray-700'}`}>{u.t2||'—'}</td>
-                        <td className="px-3 py-1.5 h-9 text-center border-l border-gray-100">{delta(u.delta)}</td>
+                        <td className="px-3 py-1.5 h-9 text-center">{delta(u.delta)}</td>
                       </tr>
                     ))}
                   </>
@@ -581,21 +582,21 @@ function DotationComparaison({ civil }) {
               <tr className="ligne-total font-bold">
                 <td className="px-3 py-2.5 text-iip-gold sticky left-0 z-10" style={{ background: 'var(--c-tableau_total, #EDF2F8)' }}>TOTAL GÉNÉRAL</td>
                 <td></td><td></td>
-                <td className="px-2 py-2.5 text-right border-l border-gray-100">
+                <td className="px-2 py-2.5 text-right">
                   {fmt(Math.round(data.sections.reduce((s,sec)=>s+sec.tot1.q1,0)*100)/100)}
                 </td>
                 <td className="px-2 py-2.5 text-right">
                   {fmt(Math.round(data.sections.reduce((s,sec)=>s+sec.tot1.q2,0)*100)/100)}
                 </td>
                 <td className="px-2 py-2.5 text-right text-iip-gold text-base">{totGlob1}</td>
-                <td className="px-2 py-2.5 text-right border-l border-gray-100">
+                <td className="px-2 py-2.5 text-right">
                   {fmt(Math.round(data.sections.reduce((s,sec)=>s+sec.tot2.q1,0)*100)/100)}
                 </td>
                 <td className="px-2 py-2.5 text-right">
                   {fmt(Math.round(data.sections.reduce((s,sec)=>s+sec.tot2.q2,0)*100)/100)}
                 </td>
                 <td className={`px-2 py-2.5 text-right text-base ${deltaGlob > 0 ? 'text-red-600' : deltaGlob < 0 ? 'text-green-600' : 'text-iip-gold'}`}>{totGlob2}</td>
-                <td className="px-3 py-2.5 text-center border-l border-gray-100">{delta(deltaGlob)}</td>
+                <td className="px-3 py-2.5 text-center">{delta(deltaGlob)}</td>
               </tr>
             </tbody>
           </table>
