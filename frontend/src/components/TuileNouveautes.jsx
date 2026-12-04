@@ -22,7 +22,7 @@ import { authHeaders, getUser } from '../lib/api.js';
  */
 const EDITION = '2026-11';
 // Le guide d'une édition s'enrichit : la révision rallume « Nouveau » sans changer de fichier.
-const REVISION = `${EDITION}.4411`;
+const REVISION = `${EDITION}.4412`;
 const DEPUIS = 'depuis le jeudi 8 octobre';
 const cleVu = () => `lucie.nouveautes.vu.${getUser()?.id || 'x'}`;
 
@@ -150,7 +150,7 @@ function Guide({ g }) {
           {/* EN COLONNES, COMME UNE PAGE DE MAGAZINE : deux cartes de hauteurs différentes ne
               laissent pas de trou sous la plus courte. */}
           <div className="lg:columns-2 gap-3">
-            {partie.cartes.map((c, i) => <div key={i} className="break-inside-avoid mb-3"><Carte c={c} /></div>)}
+            {partie.cartes.map((c, i) => <div key={i} className="break-inside-avoid pb-3"><Carte c={c} /></div>)}
           </div>
         </div>)}
 
