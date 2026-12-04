@@ -1,10 +1,11 @@
-import { useEffect, useState, useMemo, cloneElement } from 'react';
+import { useEffect, useState, useMemo, useRef, cloneElement } from 'react';
 import { dec } from '../lib/nombres.js';
 import { couleurBloc } from '../lib/blocs.js';
 import { codeGroupe, suiteGroupes, trierCodes, rangCouleur } from '../lib/groupes.js';
 import { estDirection } from '../lib/modules.js';
 import { useDroits } from '../lib/droits.js';
-import { VoletRail, Fenetre, Chevron, Encadre, PastilleEtat, Tableau, TableauEntete, Th, Tr } from '../components/ui.jsx';
+import { VoletRail, RailLateral, MenuPoints, Fenetre, Chevron, Encadre, PastilleEtat, Tableau, TableauEntete, Th, Tr } from '../components/ui.jsx';
+import { BoutonFiltres, PastillesFiltres } from '../components/PanneauFiltres.jsx';
 import ImportAttributionsHistorique from '../components/ImportAttributionsHistorique.jsx';
 import { createPortal } from 'react-dom';
 import { api, getAnnee, nomDoc, getUnite, setUnite as setUniteGlobal, perToH, hToPer } from '../lib/api.js';
@@ -443,6 +444,7 @@ export default function Attributions() {
   const [sortBy, setSortBy] = useState({ key: null, dir: 'asc' });
   const [confirmDeleteSection, setConfirmDeleteSection] = useState(null);
   const [filtersOpenMobile, setFiltersOpenMobile] = useState(false);
+  const railRef = useRef({});
   const [bulkDeleteModal, setBulkDeleteModal] = useState(null);
   const [secDel, setSecDel] = useState(null); // { section, lignes, count } | null
   const [groupesUE, setGroupesUE] = useState(null); // { portee, section, ues } | null
@@ -2469,6 +2471,29 @@ export default function Attributions() {
     );
   }
 
+  /* LES GESTES DU RAIL : le rail garde les fonctions de sa première inscription ; elles passent par cette référence,
+     tenue à jour à chaque rendu, pour ne jamais agir sur un état périmé. */
+  railRef.current = {
+    vue: v => setViewMode(v),
+    groupes: () => setGroupesSection({ groupes: sectionGroups.map(sg => ({ section: sg.section, ues: sg.ues.map(u => ({ ...u, section: sg.section })) })),
+      section: filters.section || sectionGroups[0]?.section }),
+    copier: () => setShowCopierSection(true), histo: () => setShowImportHisto(true), annuler: () => setShowAnnulation(true),
+    exporter: () => api.exportExcel(), reimporter: () => reimportExcel(), bulk: m => openBulkModal(m),
+  };
+  const poser = (k, v) => { const f = { ...filters, [k]: v }; setFilters(f); load(f); };
+  const filtresAttr = [
+    { k: 'ue', libelle: 'UE', actif: !!filters.ue_num, etiquette: `UE ${filters.ue_num}`, off: () => poser('ue_num', ''),
+      champ: <select value={filters.ue_num} onChange={e=>poser('ue_num', e.target.value)} className="controle w-full"><option value="">Toutes</option>{ueList.map(([n,nom])=><option key={n} value={n}>UE {n} — {nom}</option>)}</select> },
+    { k: 'prof', libelle: 'Professeur', actif: !!filters.prof_id, etiquette: professeurs.find(p => String(p.id) === String(filters.prof_id))?.nom_prenom || 'Professeur', off: () => poser('prof_id', ''),
+      champ: <select value={filters.prof_id} onChange={e=>poser('prof_id', e.target.value)} className="controle w-full"><option value="">Tous</option>{professeurs.map(p=><option key={p.id} value={p.id}>{p.nom_prenom}</option>)}</select> },
+    { k: 'contrat', libelle: 'Contrat', actif: !!filters.contrat, etiquette: `Contrat ${filters.contrat}`, off: () => poser('contrat', ''),
+      champ: <select value={filters.contrat} onChange={e=>poser('contrat', e.target.value)} className="controle w-full"><option value="">Tous</option><option value="IIP">IIP</option><option value="HELB">HELB</option></select> },
+    { k: 'type', libelle: 'Type', actif: !!filters.type_cours, etiquette: `Type ${filters.type_cours}`, off: () => poser('type_cours', ''),
+      champ: <select value={filters.type_cours} onChange={e=>poser('type_cours', e.target.value)} className="controle w-full"><option value="">Tous</option><option value="CT">CT</option><option value="PP">PP</option></select> },
+    { k: 'tc', libelle: 'Tronc commun', actif: !!tcVue, etiquette: tcVue === 'tc' ? 'Tronc commun' : 'Hors tronc commun', off: () => setTcVue(''),
+      champ: <select value={tcVue} onChange={e=>setTcVue(e.target.value)} className="controle w-full"><option value="">L'ensemble</option><option value="tc">Tronc commun uniquement</option><option value="hors">Hors tronc commun</option></select> },
+  ];
+
   // ===================== RENDU =====================
   return (
     /* LA GOUTTIÈRE EST POSÉE UNE FOIS, ET C'EST L'AXE QUI LA POSE.
@@ -2484,136 +2509,67 @@ export default function Attributions() {
           n'occupe la différence. Tous les autres écrans en ont un ; celui-ci,
           le plus consulté, n'en avait aucun. Il prend donc le format commun,
           dix-sept pixels, sous-titre sur la même ligne. */}
-      <div className="hidden md:flex items-baseline gap-2.5 min-w-0 mb-2.5">
+      {/* LE VOLET A DISPARU (4 décembre 2026, Charles : « ce volet peut disparaître, remplacé par un sous-menu d'icônes dans le
+          rail » ; tranché : vues et outils dans le rail, filtres dans la barre de l'écran, chiffres en tête). */}
+      <RailLateral sections={[
+        { label: 'Vue', items: [
+          { key: 'vue-ue', label: 'Par section', icon: IconFolder, actif: viewMode === 'ue', onClick: () => railRef.current.vue('ue') },
+          { key: 'vue-flat', label: 'Vue complète', icon: IconClipboardText, actif: viewMode === 'flat', onClick: () => railRef.current.vue('flat') },
+          { key: 'vue-coord', label: 'Coordination — UE et cours regroupés', icon: IconUsersGroup, actif: viewMode === 'coord', onClick: () => railRef.current.vue('coord') },
+        ] },
+        { label: 'Outils', items: [
+          ...(isAdmin ? [{ key: 'groupes', label: 'Groupes de la section', icon: IconTable, onClick: () => railRef.current.groupes() }] : []),
+          ...(peutAdminAttr ? [
+            { key: 'copier', label: 'Copier une section', icon: IconClipboardText, onClick: () => railRef.current.copier() },
+            { key: 'histo', label: 'Années passées (import CSV)', icon: IconFileImport, onClick: () => railRef.current.histo() },
+            { key: 'annuler', label: 'Annuler une modification récente', icon: IconArrowBackUp, onClick: () => railRef.current.annuler() },
+          ] : []),
+          { key: 'export', label: 'Exporter en Excel', icon: IconFileSpreadsheet, onClick: () => railRef.current.exporter() },
+          ...(isAdmin ? [
+            { key: 'reimporter', label: 'Réimporter le classeur', icon: IconRefresh, onClick: () => railRef.current.reimporter() },
+            ...(selected.size > 0 ? [{ key: 'suppr-sel', label: `Supprimer la sélection (${selected.size})`, icon: IconTrash, destructif: true, onClick: () => railRef.current.bulk('selection') }] : []),
+            { key: 'suppr-filtre', label: 'Supprimer ce que montre le filtre', icon: IconTrash, destructif: true, onClick: () => railRef.current.bulk('filtered') },
+            { key: 'suppr-tout', label: 'Tout supprimer', icon: IconTrash, destructif: true, onClick: () => railRef.current.bulk('all') },
+          ] : []),
+        ] },
+      ]} />
+
+      <div className="flex items-baseline gap-2.5 min-w-0 mb-2.5">
         <h1 className="titre-ecran flex-shrink-0 mb-0">Attributions</h1>
-        <p className="text-sm text-slate-400 truncate">
-          <span className="mr-2 text-slate-300">·</span>
-          {data.length} attribution{data.length > 1 ? 's' : ''} · {getAnnee()}
-        </p>
-      </div>
-      {/* (bandeau perte de charge déplacé en bas de page) */}
-
-      {/* Barre mobile */}
-      <div className="md:hidden mb-2 flex gap-2">
-        <input value={filters.q} onChange={e=>setFilters({...filters,q:e.target.value})} onKeyDown={e=>e.key==='Enter'&&applyFilters()} placeholder="Rechercher…" className="flex-1 border border-gray-300 rounded-lg px-3 py-1.5 h-9 text-sm"/>
-        <button onClick={mobileCollapseAll} title="Tout replier" className="bouton"><IconChevronsUp size={16}/></button>
-        <button onClick={mobileExpandAll} title="Tout déplier" className="bouton"><IconChevronsDown size={16}/></button>
-        <button onClick={()=>setFiltersOpenMobile(o=>!o)} className="bouton">{filtersOpenMobile ? <IconX size={16}/> : <IconSettings size={16}/>}</button>
+        <p className="text-sm text-slate-400 truncate"><span className="mr-2 text-slate-300">·</span>{getAnnee()}</p>
       </div>
 
-      {/* Filtres (mobile uniquement — desktop : dans le panneau latéral) */}
-      <div className={`carte p-3 mb-3 flex flex-wrap items-end gap-2 md:hidden ${filtersOpenMobile?'':'hidden'}`}>
-        <div><label className="block text-xs text-gray-600 mb-0.5">Section</label>
-          <select value={filters.section} onChange={e=>{const f={...filters,section:e.target.value};setFilters(f);load(f);}} className="controle text-sm"><option value="">— Toutes —</option>{sections.map(s=><option key={s.code} value={s.code}>{s.code}</option>)}</select></div>
-        <div><label className="block text-xs text-gray-600 mb-0.5">UE</label>
-          <select value={filters.ue_num} onChange={e=>{const f={...filters,ue_num:e.target.value};setFilters(f);load(f);}} className="controle text-sm min-w-[180px]"><option value="">— Toutes —</option>{ueList.map(([n,nom])=><option key={n} value={n}>UE {n} — {nom}</option>)}</select></div>
-        <div><label className="block text-xs text-gray-600 mb-0.5">Professeur</label>
-          <select value={filters.prof_id} onChange={e=>{const f={...filters,prof_id:e.target.value};setFilters(f);load(f);}} className="border border-gray-300 rounded px-2 py-1 text-sm min-w-[200px]"><option value="">— Tous —</option>{professeurs.map(p=><option key={p.id} value={p.id}>{p.nom_prenom}</option>)}</select></div>
-        <div><label className="block text-xs text-gray-600 mb-0.5">Contrat</label>
-          <select value={filters.contrat} onChange={e=>{const f={...filters,contrat:e.target.value};setFilters(f);load(f);}} className="controle text-sm"><option value="">—</option><option value="IIP">IIP</option><option value="HELB">HELB</option></select></div>
-        <div><label className="block text-xs text-gray-600 mb-0.5">Type</label>
-          <select value={filters.type_cours} onChange={e=>{const f={...filters,type_cours:e.target.value};setFilters(f);load(f);}} className="controle text-sm"><option value="">—</option><option value="CT">CT</option><option value="PP">PP</option></select></div>
-        <div className="flex-1"><label className="block text-xs text-gray-600 mb-0.5">Recherche libre</label>
-          <input value={filters.q} onChange={e=>setFilters({...filters,q:e.target.value})} onKeyDown={e=>e.key==='Enter'&&applyFilters()} placeholder="UE, cours, professeur..." className="border border-gray-300 rounded px-2 py-1.5 h-9 text-sm w-full"/></div>
-        <button onClick={applyFilters} className="bouton bouton-fort">Filtrer</button>
-        <button onClick={resetFilters} className="text-gray-600 hover:text-iip-orange text-sm px-2 py-1.5 h-9">Réinitialiser</button>
+      {/* LES CHIFFRES EN TÊTE, une rangée. */}
+      <div className="flex flex-wrap gap-x-7 gap-y-2 mb-3">
+        {[[data.length, 'attributions'], [sectionGroups.length, 'sections'], [totalUECount, 'UE'],
+          [stats.total.toLocaleString('fr-BE'), unite === 'heures' ? 'heures' : 'périodes'],
+          [stats.iip.toLocaleString('fr-BE'), 'dont IIP'], [stats.helb.toLocaleString('fr-BE'), 'dont HELB']].map(([v, l]) => (
+          <div key={l} className="min-w-0">
+            <div className="text-lg font-semibold tabular-nums leading-tight" style={{ color: 'var(--c-texte)' }}>{v}</div>
+            <div className="text-mention text-slate-500">{l}</div>
+          </div>))}
       </div>
 
-      {/* ── LE VOLET DU RAIL — et non un second panneau contre lui ──────────
-          Vue, filtres et actions vivaient dans un panneau blanc collé au rail :
-          deux bandes verticales avant le tableau, deux flèches de repli, deux
-          styles. Ils entrent DANS le rail, qui s'élargit pour eux. Un seul
-          objet flottant, et le tableau gagne la largeur du panneau. */}
-      <VoletRail titre="Vue, filtres et actions">
-        <div className="space-y-4">
-              {/* Vue */}
-              <div>
-                <div className="intertitre mb-1.5">Vue</div>
-                <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
-                  <button onClick={()=>setViewMode('ue')} className={`onglet-page flex items-center gap-1.5 whitespace-nowrap ${viewMode==='ue'?'onglet-page-actif':''}`}><IconFolder size={16}/>Par section</button>
-                  <button onClick={()=>setViewMode('flat')} className={`onglet-page flex items-center gap-1.5 whitespace-nowrap ${viewMode==='flat'?'onglet-page-actif':''}`}><IconClipboardText size={16}/>Vue complète</button>
-                  <button onClick={()=>setViewMode('coord')} title="Vue simplifiée : UE et cours regroupés, sans organisation" className={`onglet-page flex items-center gap-1.5 whitespace-nowrap ${viewMode==='coord'?'onglet-page-actif':''}`}><IconUsersGroup size={16}/>Coordination</button>
-                </div>
-                {viewMode!=='flat' && <div className="flex gap-3 mt-1.5 text-xs px-1">
-                  <button onClick={expandAll} className="text-gray-500 hover:text-iip-turquoise">Tout déplier</button>
-                  <button onClick={collapseAll} className="text-gray-500 hover:text-iip-turquoise">Tout replier</button>
-                </div>}
-              </div>
-
-              {/* LES GROUPES (3.5.760, Charles : « je ne vois pas le gestionnaire de groupes ») : une porte visible, sans déplier. */}
-              {isAdmin && (
-                <button onClick={()=>setGroupesSection({ groupes: sectionGroups.map(sg => ({ section: sg.section, ues: sg.ues.map(u => ({ ...u, section: sg.section })) })),
-                  section: filters.section || sectionGroups[0]?.section })}
-                  className="bouton w-full flex items-center gap-2" title="Chaque UE, cours, activité et son groupe, à changer en un coup">
-                  <IconTable size={16}/>Groupes de la section…</button>
-              )}
-
-              {/* Filtres */}
-              <details className="group/vol">
-                <summary className="intertitre cursor-pointer list-none select-none mb-1.5 flex items-center gap-1.5 hover:text-gray-600">
-                  <IconChevronRight size={12} className="transition-transform duration-150 shrink-0 group-open/vol:rotate-90" />
-                  Filtres
-                </summary>
-                <div className="space-y-2">
-                  <label className="block"><span className="block text-xs text-gray-600 mb-0.5">Section</span>
-                    <select value={filters.section} onChange={e=>{const f={...filters,section:e.target.value};setFilters(f);load(f);}} className="w-full border border-gray-300 rounded px-2 py-1.5 h-9 text-sm"><option value="">— Toutes —</option>{sections.map(s=><option key={s.code} value={s.code}>{s.code}</option>)}</select></label>
-                  <label className="block"><span className="block text-xs text-gray-600 mb-0.5">UE</span>
-                    <select value={filters.ue_num} onChange={e=>{const f={...filters,ue_num:e.target.value};setFilters(f);load(f);}} className="w-full border border-gray-300 rounded px-2 py-1.5 h-9 text-sm"><option value="">— Toutes —</option>{ueList.map(([n,nom])=><option key={n} value={n}>UE {n} — {nom}</option>)}</select></label>
-                  <label className="block"><span className="block text-xs text-gray-600 mb-0.5">Professeur</span>
-                    <select value={filters.prof_id} onChange={e=>{const f={...filters,prof_id:e.target.value};setFilters(f);load(f);}} className="w-full border border-gray-300 rounded px-2 py-1.5 h-9 text-sm"><option value="">— Tous —</option>{professeurs.map(p=><option key={p.id} value={p.id}>{p.nom_prenom}</option>)}</select></label>
-                  <div className="flex gap-2">
-                    <label className="block flex-1"><span className="block text-xs text-gray-600 mb-0.5">Contrat</span>
-                      <select value={filters.contrat} onChange={e=>{const f={...filters,contrat:e.target.value};setFilters(f);load(f);}} className="w-full border border-gray-300 rounded px-2 py-1.5 h-9 text-sm"><option value="">—</option><option value="IIP">IIP</option><option value="HELB">HELB</option></select></label>
-                    <label className="block flex-1"><span className="block text-xs text-gray-600 mb-0.5">Type</span>
-                      <select value={filters.type_cours} onChange={e=>{const f={...filters,type_cours:e.target.value};setFilters(f);load(f);}} className="w-full border border-gray-300 rounded px-2 py-1.5 h-9 text-sm"><option value="">—</option><option value="CT">CT</option><option value="PP">PP</option></select></label>
-                  </div>
-                  <label className="block"><span className="block text-xs text-gray-600 mb-0.5">Tronc commun</span>
-                    <select value={tcVue} onChange={e=>setTcVue(e.target.value)}
-                      title="Les unités marquées « tronc commun » (ue_tc) au référentiel"
-                      className="w-full border border-gray-300 rounded px-2 py-1.5 h-9 text-sm">
-                      <option value="">— L'ensemble —</option>
-                      <option value="tc">Tronc commun uniquement</option>
-                      <option value="hors">Hors tronc commun</option>
-                    </select></label>
-                  <label className="block"><span className="block text-xs text-gray-600 mb-0.5">Recherche libre</span>
-                    <input value={filters.q} onChange={e=>setFilters({...filters,q:e.target.value})} onKeyDown={e=>e.key==='Enter'&&applyFilters()} placeholder="UE, cours, professeur..." className="w-full border border-gray-300 rounded px-2 py-1.5 h-9 text-sm"/></label>
-                  <div className="flex gap-2 pt-1">
-                    <button onClick={applyFilters} className="bouton bouton-fort flex-1">Filtrer</button>
-                    <button onClick={resetFilters} className="text-gray-500 hover:text-iip-blue text-sm px-2">Réinitialiser</button>
-                  </div>
-                </div>
-              </details>
-
-              {/* Actions */}
-              <details className="group/vol">
-                <summary className="intertitre cursor-pointer list-none select-none mb-1.5 flex items-center gap-1.5 hover:text-gray-600">
-                  <IconChevronRight size={12} className="transition-transform duration-150 shrink-0 group-open/vol:rotate-90" />
-                  Actions
-                </summary>
-                <div className="flex flex-col gap-1.5">
-                  <button onClick={()=>{ const next = unite==='heures'?'periodes':'heures'; setUniteLocal(next); setUniteGlobal(next); window.dispatchEvent(new Event('unite-change')); }} title="Basculer périodes / heures" className="bouton flex items-center gap-2"><IconClock size={16}/>{unite==='heures' ? 'Heures' : 'Périodes'}</button>
-                  {peutEcrireAttr && <button onClick={()=>setShowForm(true)} className="bouton bouton-fort flex items-center gap-2"><IconPlus size={16}/>Nouveau</button>}
-                  {peutAdminAttr && <button onClick={()=>setShowAnnulation(true)} title="Annuler une modification récente"
-                    className="bouton flex items-center gap-2"><IconArrowBackUp size={16}/>Annuler</button>}
-                  {peutAdminAttr && <button onClick={()=>setShowCopierSection(true)} className="bouton flex items-center gap-2"><IconClipboardText size={16}/>Copier section</button>}
-                  {peutAdminAttr && <button onClick={()=>setShowImportHisto(true)} title="Importer les attributions d'années passées (CSV)" className="bouton flex items-center gap-2"><IconFileImport size={16}/>Années passées</button>}
-                  <button onClick={()=>api.exportExcel()} className="bouton flex items-center gap-2"><IconFileImport size={16}/>Export</button>
-                  {isAdmin && <>
-                    {selected.size>0 && <button onClick={()=>openBulkModal('selection')} className="bouton bouton-detruire flex items-center gap-2"><IconTrash size={16}/>Sélection ({selected.size})</button>}
-                    <button onClick={()=>openBulkModal('filtered')} className="bouton bouton-detruire flex items-center gap-2"><IconTrash size={16}/>Suppr. filtre</button>
-                    <button onClick={()=>openBulkModal('all')} className="bouton bouton-detruire flex items-center gap-2"><IconTrash size={16}/>Tout supprimer</button>
-                    <button onClick={reimportExcel} className="bouton flex items-center gap-2"><IconRefresh size={16}/>Réimporter</button>
-                  </>}
-                </div>
-              </details>
-
-              {/* Stats */}
-              <div className="text-xs text-gray-500 border-t border-gray-100 pt-3 leading-relaxed">
-                <b>{data.length}</b> attr · {sectionGroups.length} sect · {totalUECount} UE · <b>{stats.total.toLocaleString('fr-BE')}</b> pér.<br/>
-                IIP <b className="text-iip-blue">{stats.iip.toLocaleString('fr-BE')}</b> · HELB <b className="text-iip-turquoise">{stats.helb.toLocaleString('fr-BE')}</b>
-              </div>
+      {/* LA BARRE, SUR UNE LIGNE : recherche, section, Filtres, la bascule périodes/heures, Nouveau, et « Plus ». */}
+      <div className="flex flex-nowrap items-center gap-2 mb-2 overflow-x-auto">
+        <input value={filters.q} onChange={e=>setFilters({...filters,q:e.target.value})} onKeyDown={e=>e.key==='Enter'&&applyFilters()} onBlur={applyFilters}
+          placeholder="UE, cours, professeur…" className="controle w-56 min-w-[10rem]" aria-label="Rechercher" />
+        <select value={filters.section} onChange={e=>{const f={...filters,section:e.target.value};setFilters(f);load(f);}} className="controle" aria-label="Section">
+          <option value="">Toutes les sections</option>{sections.map(s=><option key={s.code} value={s.code}>{s.code}</option>)}</select>
+        <BoutonFiltres filtres={filtresAttr} toutEffacer={resetFilters} />
+        <div className="segments flex flex-none" role="group" aria-label="Unité">
+          {[['periodes', 'Périodes'], ['heures', 'Heures']].map(([v, l]) => (
+            <button key={v} type="button" aria-pressed={unite === v}
+              onClick={() => { if (unite !== v) { setUniteLocal(v); setUniteGlobal(v); window.dispatchEvent(new Event('unite-change')); } }}>{l}</button>))}
         </div>
-      </VoletRail>
+        <span className="ml-auto" />
+        {viewMode !== 'flat' && <MenuPoints libelle="Plus" titre="Tout déplier, tout replier" items={[
+          { label: 'Tout déplier', onClick: () => { expandAll(); mobileExpandAll(); } },
+          { label: 'Tout replier', onClick: () => { collapseAll(); mobileCollapseAll(); } },
+        ]} />}
+        {peutEcrireAttr && <button onClick={()=>setShowForm(true)} className="bouton bouton-fort inline-flex items-center gap-1.5 flex-none"><IconPlus size={15}/>Nouveau</button>}
+      </div>
+      <div className="mb-3"><PastillesFiltres filtres={filtresAttr} toutEffacer={resetFilters} /></div>
 
       {/* UN SEUL <main> PAR PAGE. Celui-ci était un reste de l'ancienne mise en
           page, quand le panneau de filtres était posé à côté du tableau : un
