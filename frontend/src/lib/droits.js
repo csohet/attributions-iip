@@ -25,6 +25,11 @@ const abonnes = new Set();
 
 export function chargerDroits() {
   if (cache || enVol || !isAuthenticated()) return enVol;
+  // Les sections qui existent, gardées sur l'appareil : la section d'ouverture de Gestion n'en propose pas d'autre
+  // (lib/sectionDefaut.js, 3.6.046 — une base de démonstration n'a pas de TIM).
+  fetch('/api/ref/sections', { headers: authHeaders() }).then(r => (r.ok ? r.json() : null))
+    .then(l => { if (Array.isArray(l)) localStorage.setItem('lucie.sectionsConnues', JSON.stringify(l.map(x => x.code).filter(Boolean))); })
+    .catch(() => {});
   enVol = fetch('/api/auth/droits', { headers: authHeaders() })
     .then(r => (r.ok ? r.json() : null))
     .then(d => { if (d?.gestes) { cache = d; abonnes.forEach(f => f()); } return cache; })

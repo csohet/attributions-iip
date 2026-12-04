@@ -8,5 +8,12 @@ export function sectionsDuCompte() {
 export function sectionOuverture(retenue, defaut = 'TIM') {
   const s = sectionsDuCompte();
   if (s && s.length) return retenue && s.includes(retenue) ? retenue : s[0];
+  // Seulement une section qui existe (3.6.046) : la liste est gardée sur l'appareil par lib/droits.js.
+  let connues = [];
+  try { connues = JSON.parse(localStorage.getItem('lucie.sectionsConnues') || '[]'); } catch { /* */ }
+  if (Array.isArray(connues) && connues.length) {
+    if (retenue && connues.includes(retenue)) return retenue;
+    return connues.includes(defaut) ? defaut : connues[0];
+  }
   return retenue || defaut;
 }
