@@ -430,7 +430,15 @@ r.get('/me', authRequired, (req, res) => {
   res.json({ user: frais
     ? { ...req.user, ...frais, nom: frais.nom_complet || req.user.nom, prenom: prenomDuCompte({ ...frais, email: frais.email || req.user.email }) || null,
         // SES SECTIONS (3.5.846) : null = toutes. Les écrans ouvrent sur la première, jamais sur une section hors périmètre.
-        sections: (() => { try { return getUserSections({ ...req.user, ...frais }); } catch { return null; } })() }
+        sections: (() => { try { return getUserSections({ ...req.user, ...frais }); } catch { return null; } })(),
+        /* ENSEIGNE-T-IL CETTE ANNÉE ? (3.6.034, Charles : « Mes cours » ne reste au menu que pour qui enseigne) : une fiche de
+           professeur reliée, qui porte au moins une attribution de l'année active. */
+        enseigne: (() => { try {
+          if (!frais.professeur_id) return false;
+          const annee = db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'annee_active'").get()?.valeur;
+          return !!db.prepare('SELECT 1 FROM attribution WHERE professeur_id = ? AND (? IS NULL OR annee_scolaire = ?) LIMIT 1')
+            .get(frais.professeur_id, annee || null, annee || null);
+        } catch { return false; } })() }
     : req.user });
 });
 

@@ -587,7 +587,9 @@ function ProtectedLayout({ children }) {
   // Et pour la coordination, qui y trouve aussi tous les cours de sa section
   // (Charles, 26 septembre 2026).
   // Et pour la direction, qui y voit tous les cours (3 octobre 2026).
-  if (u?.role === 'professeur' || u?.role === 'coordination' || u?.professeur_id || estDirection(u)) {
+  // (3.6.034, Charles, 4 décembre 2026 : « Mes cours a-t-il encore une utilité ? » ; tranché : la garder pour qui enseigne) : les
+  // professeurs vivent dans leur espace ; la porte ne reste qu'aux comptes dont la fiche porte des attributions de l'année.
+  if (u?.role === 'professeur' || u?.enseigne) {
     // Juste après le tableau de bord (Charles, 3 octobre 2026), avec son
     // propre dessin : les livres sont à Organisation.
     const iAccueil = nav.findIndex(([to]) => to === '/accueil');

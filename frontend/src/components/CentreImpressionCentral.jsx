@@ -1727,6 +1727,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
   const garde = p => (!filtreStatut ? true
     : filtreStatut === '__sans_ea12' ? idsSans.has(p.id)
     : filtreStatut === '__non_transmis' ? idsNonTransmis.has(p.id)
+    : filtreStatut === '__sans_statut' ? !String(p.statut || '').trim()
     : p.statut === filtreStatut);
   const liste = (profs || []).filter(p => (!q || norm(nom(p)).includes(norm(q))) && garde(p)).slice(0, 200);
   const ouvrir = id => { onClose?.(); navigate(`/ea12/${id}`); };
@@ -1788,6 +1789,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
           {controle && <option value="__sans_ea12">Sans EA12 de rentrée ({idsSans.size})</option>}
           {controle && <option value="__non_transmis">EA12 non transmis à GEDI ({idsNonTransmis.size})</option>}
           {statuts.map(x => <option key={x} value={x}>{x}</option>)}
+          <option value="__sans_statut">Sans statut sur la fiche ({(profs || []).filter(p => !String(p.statut || '').trim()).length})</option>
         </select>
         <div className="border border-slate-200 rounded-carte max-h-[55vh] overflow-y-auto bg-white">
           {profs === null ? <p className="p-3 text-second text-slate-400">Chargement…</p>
