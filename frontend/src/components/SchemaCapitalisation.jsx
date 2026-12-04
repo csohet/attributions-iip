@@ -391,6 +391,9 @@ export default function SchemaCapitalisation({
                 // et la police grandit avec le zoom sans rien déformer.
                 width: layout.largeur * zoom * BASE,
                 height: 'auto',
+                /* 3.6.003 — LE PARCOURS TIENT DANS LA FENÊTRE (Charles : « que cela tienne en une fenêtre ») : à 100 %, sur la fiche,
+                   le schéma se réduit à la hauteur disponible (la légende et la ligne du PAE restent visibles) ; le zoom le libère. */
+                ...(mode === 'etudiant' && zoom === 1 ? { maxWidth: '100%', maxHeight: 'calc(88vh - 270px)', minHeight: 220 } : {}),
                 display: 'block',
                 // Une UE qu'on glisse ne se fait plus rogner au bord du cadre.
                 overflow: 'visible',

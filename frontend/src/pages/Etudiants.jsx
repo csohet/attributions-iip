@@ -2685,15 +2685,11 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
                   le schéma à gauche, les notes par année à droite — la vue
                   d'ensemble et le détail d'un seul regard, sans faire défiler.
                   Sur un écran étroit, l'un revient sous l'autre. */}
-              <SchemaRetournable
-                recto={onNoeud => <SchemaCapitalisation etudId={id} annee={annee} onNoeud={onNoeud} programme={selection}
-                  onModifie={async () => { await chargerPAE(); await charger(); onModifie && onModifie(); }} />}
-                verso={ue => <GrilleParcours etudId={id} peutEcrire={passeRole(['admin', 'editeur']) && ecritModule('etudiants')} annee={annee} ueFocus={ue} />} />
-
+              {/* 3.6.003 — la ligne du PAE passe AU-DESSUS du schéma : elle se lit sans faire défiler. */}
               {/* LA FICHE EST LA VUE DU PARCOURS ET DES NOTES (Charles, 2 octobre
                   2026) : le PAE se travaille dans la revue. Il se résume ici en
                   une ligne, et le programme détaillé se déplie au besoin. */}
-              <div className="border-t border-slate-200 mt-4 pt-3 flex flex-wrap items-center gap-2 text-sm">
+              <div className="px-0 pt-3 flex flex-wrap items-center gap-2 text-sm">
                 <b>PAE {annee}</b>
                 {paeValide
                   ? <PastilleEtat etat="reussi">
@@ -2702,6 +2698,11 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
                 <span className="text-second text-slate-500">{paeConfirme ? 'programme confirmé' : 'programme proposé'}</span>
                 <button type="button" className="text-second underline text-iip-blue" onClick={() => setRevueFiche(true)}>ouvrir la revue</button>
               </div>
+              <SchemaRetournable
+                recto={onNoeud => <SchemaCapitalisation etudId={id} annee={annee} onNoeud={onNoeud} programme={selection}
+                  onModifie={async () => { await chargerPAE(); await charger(); onModifie && onModifie(); }} />}
+                verso={ue => <GrilleParcours etudId={id} peutEcrire={passeRole(['admin', 'editeur']) && ecritModule('etudiants')} annee={annee} ueFocus={ue} />} />
+
 
               {/* 3.5.986 — Le programme détaillé caché (`hidden`) est retiré : aucun état n’en dépendait — la ligne ci-dessus lit
                   `paeValide` et `paeConfirme`, posés par `chargerPAE` ; le PAE se compose dans la revue (Charles, 4 décembre 2026). */}
