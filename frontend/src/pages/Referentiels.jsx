@@ -603,8 +603,9 @@ function SectionModal({ section, onClose, onSaved, annee, isAdmin }) {
               <div data-etat="surveiller" className="bloc-etat px-3 py-2 text-second mt-2">
                 Renommer « {code} » en « {form.code.trim()} » mettra à jour toutes les attributions, cours, UE et rattachements liés.</div>
             )}
-            <label className="block mt-3"><span className={lbl}>Libellé</span>
-              <input value={form.libelle} onChange={e => set('libelle', e.target.value)} placeholder="Nom complet de la section" className="controle w-full" /></label>
+            <label className="block mt-3"><span className={lbl}>Nom dans Lucie (menus et listes)</span>
+              <input value={form.libelle} onChange={e => set('libelle', e.target.value)} placeholder="ex. Imagerie médicale" className="controle w-full" />
+              <span className="block mt-1 text-mention text-slate-500">Le diplôme ne lit pas ce nom : son intitulé se règle dans Diplômes et titres{section?.dip_intitule_section ? ` (aujourd’hui : ${section.dip_intitule_section})` : ''}.</span></label>
             <div className="grid grid-cols-2 gap-3 mt-3">
               <label className="block"><span className={lbl}>Niveau</span>
                 <select value={form.niveau} onChange={e => set('niveau', e.target.value)} className="controle w-full">
@@ -1254,7 +1255,7 @@ export default function Referentiels({ embedded = false }) {
             <thead>
               <tr className="tab-entete">
                 <th className="text-left px-3 py-2">Code</th>
-                <th className="text-left px-3 py-2">Libellé</th>
+                <th className="text-left px-3 py-2" title="Le nom qu’on lit dans les menus et les listes de Lucie. Le diplôme porte son propre intitulé, réglé dans Diplômes et titres.">Nom dans Lucie · sur le diplôme</th>
                 <th className="text-center px-3 py-2">Niveau</th>
                 <th className="text-left px-3 py-2">Responsable</th>
                 <th className="text-center px-3 py-2">Code FWB</th>
@@ -1274,7 +1275,12 @@ export default function Referentiels({ embedded = false }) {
                 return (
                   <tr key={s.code} className="ligne-maison">
                     <td className="px-3 py-2 font-semibold text-iip-blue">{s.code}</td>
-                    <td className="px-3 py-2 text-gray-700">{s.libelle && s.libelle !== s.code ? s.libelle : <span className="text-gray-300">—</span>}</td>
+                    {/* 3.6.002 — DEUX NOMS, DEUX USAGES (Charles : « ce qui apparaîtra sur le diplôme ou dans les menus ? C'est confus ») :
+                        le nom de Lucie (menus, listes) et, dessous, l'intitulé du diplôme (Diplômes et titres). */}
+                    <td className="px-3 py-2 text-gray-700">
+                      <div>{s.libelle && s.libelle !== s.code ? s.libelle : <span className="text-gray-300">—</span>}</div>
+                      <div className="text-mention text-slate-500">{s.dip_intitule_section ? <>Diplôme : {s.dip_intitule_section}</> : 'Diplôme : intitulé à régler dans Diplômes et titres'}</div>
+                    </td>
                     <td className="px-3 py-2 text-center">{s.niveau ? <PastilleEtat etat="neutre">{s.niveau}</PastilleEtat> : <span className="text-gray-300">—</span>}</td>
                     <td className="px-3 py-2 text-gray-700">{s.responsable || <span className="text-gray-300">—</span>}</td>
                     <td className="px-3 py-2 text-center text-gray-600">{s.code_fwb || <span className="text-gray-300">—</span>}</td>
