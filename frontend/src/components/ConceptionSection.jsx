@@ -427,7 +427,9 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                           <Tr key={u.ue_num}>
                             <Td><button type="button" className="flex items-center gap-1.5 whitespace-nowrap text-left max-w-[19rem]" onClick={basculer} title={`${u.ue_num} ${u.nom} — ses cours`}>
                               {ouv ? <IconChevronDown size={14} className="flex-none text-slate-400" /> : <IconChevronRight size={14} className="flex-none text-slate-400" />}
-                              <span className="flex-none inline-grid place-items-center min-w-[2.4rem] h-6 px-1.5 rounded-full text-white text-xs font-bold tabular-nums" style={{ background: coul }}>{u.ue_num}</span>
+                              {/* (3.6.035) LE NUMÉRO, SANS APLAT (Charles : « trop d’oranges différents ») : la couleur du bloc reste un repère, sur la ligne
+                                  du bloc ; à côté de la barre d’état, un badge orange en faisait un second orange. */}
+                              <b className="flex-none min-w-[2.4rem] tabular-nums text-iip-blue">{u.ue_num}</b>
                               <span className="text-slate-700 truncate">{u.nom}</span></button></Td>
                             <Td align="droite">{p?.moyenne == null ? '—' : dec(p.moyenne, 1)}</Td>
                             <Td><Reussite p={p} /></Td>
@@ -435,7 +437,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                             <Td align="droite" style={sep}>{p?.echecs_projetes ?? '—'}</Td>
                             <Td align="droite">{p?.doubleurs ?? '—'}</Td>
                             <Td align="droite">{p?.entrants ?? '—'}</Td>
-                            <Td><Volume est={p?.estimation} ins={p?.inscrits_actuels} coul={coul} detail={(p?.detail || []).join('\n')} /></Td>
+                            <Td><Volume est={p?.estimation} ins={p?.inscrits_actuels} coul="var(--c-donnees, var(--c-principal))" detail={(p?.detail || []).join('\n')} /></Td>
                             <Td align="droite"><input className="controle !h-7 w-16 text-right" type="number" min="0" value={eff[`ue:${u.ue_num}`] ?? ''} placeholder={String(p?.estimation ?? '')}
                               title="Vide : l’effectif du bloc, sinon l’estimé" onChange={e => setEff(x => ({ ...x, [`ue:${u.ue_num}`]: e.target.value === '' ? undefined : Number(e.target.value) }))}
                               onBlur={e => poserEffectif(`ue:${u.ue_num}`, e.target.value)} /></Td>
