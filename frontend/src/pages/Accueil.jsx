@@ -139,7 +139,7 @@ function salutation(u) {
  * place — repasser par l'écran des réunions pour dire « c'est fait » est un
  * détour que personne ne prend.
  */
-function MesTaches({ signal = 0 }) {
+function MesTaches({ signal = 0, partie = 'tout' }) {
   const [taches, setTaches] = useState([]);
   const [confiees, setConfiees] = useState([]);
   const [informe, setInforme] = useState([]);
@@ -198,10 +198,15 @@ function MesTaches({ signal = 0 }) {
   async function pointer(t, valeur) { await envoyerTache(t, { pas_fait: valeur }); }
 
   const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : null);
+  // (3.6.020) DEUX VOLETS, PAS UN (Charles : « si j'ouvre Ce qui m'attend, ça ouvre les deux ») : l'Accueil pose ce bloc deux
+  // fois — `attend` (prochaine réunion, ce qui m'attend, pour information) et `confie` (ce que j'ai confié).
+  const voitAttend = partie !== 'confie', voitConfie = partie !== 'attend';
+  if (partie === 'confie' && !confiees.length) return null;
   if (!taches.length && !confiees.length && !informe.length && !prochaine) return null;
 
   return (
     <div className="mb-5">
+      {voitAttend && <>
       {/* LE PROCHAIN RENDEZ-VOUS, chez ceux qui y sont attendus. Fixé en fin de
           séance, il vivait dans un procès-verbal que personne ne rouvre. */}
       {prochaine && (
@@ -326,11 +331,12 @@ function MesTaches({ signal = 0 }) {
         </section>
       )}
 
+      </>}
       {/* CE QUE J'AI CONFIÉ — chez l'organisateur de la séance et chez la
           direction. Sans cela, le suivi reposait sur la mémoire de celui qui
           présidait : au point suivant, on redemandait « où en est-on ? ». */}
-      {!!confiees.length && (
-        <section className="carte overflow-hidden mt-3">
+      {voitConfie && !!confiees.length && (
+        <section className={`carte overflow-hidden ${partie === 'confie' ? '' : 'mt-3'}`}>
           <EnteteCarte titre="Ce que j’ai confié" sous={`${confiees.length} action(s) chez d’autres`} />
           <ListeEtats className="!border-0 !rounded-none !py-0">
             {confiees.map(t => {
@@ -738,7 +744,8 @@ export default function Accueil({ apresEntete = null }) {
           { cle: 'ar-sections', titre: 'Aménagements raisonnables', rendu: <AmenagementsSections /> },
           { cle: 'demandes', titre: 'Demandes à valider', rendu: <DemandesAValider /> },
           { cle: 'propositions', titre: 'Mes propositions', rendu: <MesPropositions /> },
-          { cle: 'taches', titre: 'Mes tâches', rendu: <MesTaches signal={rafraichirTaches} /> },
+          { cle: 'taches', titre: 'Mes tâches', rendu: <MesTaches signal={rafraichirTaches} partie="attend" /> },
+          { cle: 'confiees', titre: 'Ce que j’ai confié', rendu: <MesTaches signal={rafraichirTaches} partie="confie" /> },
           { cle: 'fil', titre: 'Fil d’activité', dernier: true, rendu: <div>
         {/* En-tête du fil */}
         <div className="entete-volet flex items-center justify-between mb-4">
