@@ -1692,6 +1692,14 @@ table[data-numeros="oui"] tbody tr:not(.ligne-total):not(.tab-repere):not([data-
 /* Le numéro et la case à cocher sur la même ligne (3.5.155, Charles : « mise en page » — dans la liste des étudiants, la
    colonne étroite de la case faisait passer le numéro au-dessus). */
 table[data-numeros="oui"] tbody tr:not(.ligne-total):not(.tab-repere):not([data-sans-numero]) > td:first-child { white-space: nowrap; }
+/* LES CASES RESTENT ALIGNÉES (3.5.987, Charles : « alignement ? ») : les lignes sans numéro (regroupement, total) et l'en-tête
+   réservent la même place vide que le numéro, pour que la case à cocher tombe sous celle des étudiants. */
+table[data-numeros="oui"] tbody tr:is(.ligne-total, .tab-repere, [data-sans-numero]) > td:first-child::before,
+table[data-numeros="oui"] thead tr > th:first-child::before {
+  content: ""; display: inline-block; min-width: 1.9em; margin-right: .45em; vertical-align: middle;
+}
+table[data-numeros="oui"] tbody tr:is(.ligne-total, .tab-repere, [data-sans-numero]) > td:first-child,
+table[data-numeros="oui"] thead tr > th:first-child { white-space: nowrap; }
 
 /* UN GROUPE EST UN BADGE (3.5.166) : la lettre du groupe, petite pastille ; cliquable dans la feuille d'un cours, pleine quand
    c'est le groupe affiché. */
