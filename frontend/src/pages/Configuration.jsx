@@ -8,7 +8,7 @@ import { api, getAnnee, setAnnee as setAnneeActive, getUser } from '../lib/api.j
 import { BoutonAnnulerReglage, useRelireReglages } from '../lib/annulerReglage.jsx';
 import { COULEURS_SOMBRE, chargerCouleurs, echelleGris, poser as poserCouleurs, poserGris, variables as variablesCouleurs } from '../lib/couleurs.js';
 import Audit from './Audit.jsx';
-import { IconAdjustments, IconAward, IconBooks, IconBuilding, IconCalendar, IconCalendarEvent, IconChartBar, IconCheck, IconChevronRight, IconDownload, IconFileText, IconHistory, IconLink, IconScale, IconSettings, IconSparkles, IconUserShield, IconUsers, IconX, IconGavel, IconPlus, IconTrash, IconGripVertical, IconEdit, IconMail, IconPalette, IconArchive, IconAlertTriangle, IconShieldLock, IconDatabase, IconHierarchy, IconArrowsSplit, IconTool, IconSchool, IconStairsUp, IconCalculator, IconLinkOff, IconSend, IconMessageDots, IconId, IconFileDescription, IconKey, IconMailForward, IconUserSearch, IconCoin, IconShape, IconComponents, IconArrowsExchange, IconPower } from '@tabler/icons-react';
+import { IconAdjustments, IconCircleCheck, IconAlertCircle, IconAward, IconBooks, IconBuilding, IconCalendar, IconCalendarEvent, IconChartBar, IconCheck, IconChevronRight, IconDownload, IconFileText, IconHistory, IconLink, IconScale, IconSettings, IconSparkles, IconUserShield, IconUsers, IconX, IconGavel, IconPlus, IconTrash, IconGripVertical, IconEdit, IconMail, IconPalette, IconArchive, IconAlertTriangle, IconShieldLock, IconDatabase, IconHierarchy, IconArrowsSplit, IconTool, IconSchool, IconStairsUp, IconCalculator, IconLinkOff, IconSend, IconMessageDots, IconId, IconFileDescription, IconKey, IconMailForward, IconUserSearch, IconCoin, IconShape, IconComponents, IconArrowsExchange, IconPower } from '@tabler/icons-react';
 import CatalogueVisuels from '../components/CatalogueVisuels.jsx';
 import ReglageDesign from '../components/ReglageDesign.jsx';
 import { PageHeader, RailLateral, TuileEtat, PastilleEtat, Encadre, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TrTotal, BulleAide, MenuPoints, useImportsEcran } from '../components/ui.jsx';
@@ -979,6 +979,17 @@ function ConfigAttestation() {
   );
 }
 
+/* (3.6.048) PAS D'ÉMOJI, DES ICÔNES À PLAT (Charles : « deux horribles icônes qui ne sont pas à plat ») : un message qui commence par
+   ✅ ou ❌ prend l'icône de Lucie, à la couleur de son état. */
+function Statut({ texte }) {
+  const t = String(texte || '');
+  const ok = /^✅\s*/.test(t), ko = /^❌\s*/.test(t);
+  const corps = t.replace(/^(✅|❌)\s*/, '');
+  if (!ok && !ko) return t;
+  const Ic = ok ? IconCircleCheck : IconAlertCircle;
+  return <span className="inline-flex items-start gap-1.5"><Ic size={15} className="flex-none mt-px" style={{ color: ok ? 'var(--c-reussi)' : 'var(--c-refuse)' }} /><span>{corps}</span></span>;
+}
+
 export default function Configuration() {
 
   // L'onglet peut être imposé par l'URL (?onglet=...) — utilisé par les
@@ -1444,7 +1455,7 @@ export default function Configuration() {
           <BulleAide titre="Sauvegarde" droite>Télécharge une copie complète de la base SQLite (attributions, professeurs, historique, planning…) sur votre ordinateur.</BulleAide>
           <MenuPoints libelle="Plus" items={[{ label: 'Télécharger une copie de la base (.db)', onClick: downloadBackup }]} />
         </EnteteCarte>
-        {backupStatus && <div className="px-4 py-3 text-xs text-gray-600">{backupStatus}</div>}
+        {backupStatus && <div className="px-4 py-3 text-xs text-gray-600"><Statut texte={backupStatus} /></div>}
       </section>
 
       {/* ── Restauration de la base (DEV uniquement) ── */}
@@ -1465,13 +1476,13 @@ export default function Configuration() {
               </button>}
             </div>
             {restoreFile && <div className="text-xs text-gray-500">Fichier : {restoreFile.name} ({dec((restoreFile.size/1024/1024), 2)} Mo)</div>}
-            {restoreStatus && <div className="text-xs text-gray-700 whitespace-pre-wrap">{restoreStatus}</div>}
+            {restoreStatus && <div className="text-xs text-gray-700 whitespace-pre-wrap"><Statut texte={restoreStatus} /></div>}
             <Encadre etat="corriger">
               Action irréversible sur les données actuelles. Un garde-fou vérifie la base restaurée et remet
               automatiquement l'ancienne en place si elle est illisible (le serveur ne redémarre alors pas).
             </Encadre>
             <details className="text-xs text-gray-500">
-              <summary className="cursor-pointer hover:text-gray-700">🆘 Procédure d'urgence manuelle (si le serveur ne redémarre pas)</summary>
+              <summary className="cursor-pointer hover:text-gray-700">Procédure d'urgence manuelle (si le serveur ne redémarre pas)</summary>
               <div className="mt-2 bg-slate-900 text-slate-100 rounded-champ p-3 font-mono text-mention leading-relaxed overflow-x-auto whitespace-pre">{`sudo -i
 # 1. Lister les backups auto (le plus récent = avant la dernière restauration)
 ls -lht /volume1/@docker/volumes/attributions-data-dev/_data/backups-auto/
