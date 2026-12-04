@@ -2147,7 +2147,9 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 @font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-400-normal.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
 @font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
-:root[data-theme="campus"] { --d-police: "Nunito Campus", "Segoe UI", system-ui, sans-serif; }
+:root[data-theme="campus"] { --d-police: "Nunito Campus", "Segoe UI", system-ui, sans-serif !important; }
+/* (3.6.021) UNE SEULE POLICE (Charles : « elle doit être partout identique ») : le réglage de l'école pose --d-police sur la
+   racine (style en ligne, lib/design.js) et l'emportait — titres h1-h3 et .font-title en Inter, le reste en Nunito. */
 :root[data-theme="campus"] body, :root[data-theme="campus"] #root { font-family: "Nunito Campus", "Segoe UI", system-ui, sans-serif; }
 /* 3.5.987 — les fenêtres (fiche de l'étudiant…) se rendent HORS de #root : la règle des angles droits vise tout le corps. */
 :root[data-theme="campus"] body *:not(.rounded-full):not(.pastille-etat):not(input[type="checkbox"]):not(input[type="radio"]) { border-radius: 0 !important; }
