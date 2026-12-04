@@ -165,6 +165,9 @@ export default function HoraireSemaine({ consultation = false }) {
     appel(`/api/horaire/semaine?annee=${annee}&lundi=${lundi}&vue=${vue}&cle=${encodeURIComponent(cle)}`)
       .then(j => { setData(j); setErreur(null); }).catch(e => setErreur(e.message));
   };
+  const chargerAttendu = () => (!cle ? Promise.resolve()
+    : appel(`/api/horaire/semaine?annee=${annee}&lundi=${lundi}&vue=${vue}&cle=${encodeURIComponent(cle)}`)
+      .then(j => { setData(j); setErreur(null); }).catch(e => setErreur(e.message)));
   useEffect(charger, [annee, lundi, vue, cle]);   // eslint-disable-line
   useEffect(() => { appel(`/api/horaire/semaines?annee=${annee}`).then(setCalendrier).catch(() => {}); }, [annee]);
   const semaines52 = useMemo(() => semainesDeLAnnee(calendrier), [calendrier]);
@@ -223,10 +226,18 @@ export default function HoraireSemaine({ consultation = false }) {
     }
     return [...groupes.values()].map(g => ({ ...g, _n: g._sem.size }));
   }, [seancesSemaine, autres, nbAllumees, lundi]);   // eslint-disable-line
+
   // Du lundi au samedi ; le dimanche paraît s'il porte une séance (distanciel).
   const indexJour = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
   const nbJours = seances.some(s => indexJour(s.date) === 6) ? 7 : 6;
   const jours = (data?.jours || []).slice(0, nbJours);
+  /* 3.5.1001 — LA TUILE SUIT LA SOURIS (Charles : « quand je fais drag drop, on ne voit pas le changement ») : pendant le geste, et
+     jusqu'à ce que l'horaire soit relu, la séance déplacée est dessinée à sa nouvelle place — autre jour compris. */
+  const seancesVues = useMemo(() => {
+    if (!glisse?.id || glisse.d == null || !jours[glisse.d]) return seances;
+    return seances.map(x => x.id === glisse.id
+      ? { ...x, date: jours[glisse.d].date, heure_debut: deHm(glisse.debut), heure_fin: deHm(glisse.fin), _glisse: true } : x);
+  }, [seances, glisse, jours]);   // eslint-disable-line
   const hauteur = (H1 - H0) * 4 * PX;
 
   // ── Les gestes : poser, déplacer, rallonger ──────────────────────────────
@@ -266,8 +277,8 @@ export default function HoraireSemaine({ consultation = false }) {
     };
     const up = async () => {
       document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up);
-      setGlisse(null);
-      if (!bouge || !courant) { if (geste.seance) setSel(geste.seance); return; }
+      if (!bouge || !courant) { setGlisse(null); if (geste.seance) setSel(geste.seance); return; }
+      if (!geste.seance) setGlisse(null);   // une carte du bac : la nouvelle séance vient de la relecture
       const corps = { date: jours[courant.d]?.date, heure_debut: deHm(courant.debut), heure_fin: deHm(courant.fin) };
       try {
         if (geste.groupe) await appel('/api/horaire/seance', { method: 'POST', body: JSON.stringify({ ...corps,
@@ -283,7 +294,7 @@ export default function HoraireSemaine({ consultation = false }) {
                 choix: [{ valeur: 'une', libelle: 'Cette séance seulement' },
                   ...(n.suivantes ? [{ valeur: 'suivantes', libelle: `Celle-ci et les suivantes (${n.suivantes + 1})` }] : []),
                   { valeur: 'toutes', libelle: `Toute la série (${n.toutes + 1})` }] });
-              if (!serie) { charger(); return; }
+              if (!serie) { setGlisse(null); charger(); return; }
             }
           } catch { /* sans série connue : la séance seule */ }
           const r = await appel(`/api/horaire/seance/${courant.id}`, { method: 'PUT', body: JSON.stringify({ ...corps, serie }) });
@@ -291,9 +302,10 @@ export default function HoraireSemaine({ consultation = false }) {
           // Prévenir se PROPOSE (un bandeau, pas une fenêtre) : pendant la construction d'un horaire, on déplace sans prévenir.
           if (peutChangerCours && corps.date >= iso(new Date())) setAPrevenir([courant.id, ...(r.serie?.ids || [])]);
         }
-        charger();
+        await chargerAttendu();
+        setGlisse(null);
         if (geste.groupe) montrerPlaces(geste.groupe);
-      } catch (e) { setErreur(e.message); }
+      } catch (e) { setGlisse(null); setErreur(e.message); }
     };
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
   }
@@ -501,7 +513,7 @@ export default function HoraireSemaine({ consultation = false }) {
                      forment un paquet : trois par ligne au plus, les suivantes dessous,
                      dans la hauteur du paquet. Seule, une séance garde tout son détail ;
                      en paquet, le numéro du cours et la pastille du groupe, le reste au survol. */
-                  const duJour = seances.filter(x => x.date === j.date).sort((x, y) => hm(x.heure_debut) - hm(y.heure_debut) || String(x.cours_code).localeCompare(String(y.cours_code)));
+                  const duJour = seancesVues.filter(x => x.date === j.date).sort((x, y) => hm(x.heure_debut) - hm(y.heure_debut) || String(x.cours_code).localeCompare(String(y.cours_code)));
                   const place = new Map();
                   for (let i = 0; i < duJour.length;) {
                     let fin = hm(duJour[i].heure_fin), k = i + 1;
