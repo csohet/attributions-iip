@@ -1883,7 +1883,10 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 .chiffre-angle { position: relative; padding: 6px 0 0 10px; }
 .chiffre-angle::before { content: ''; position: absolute; left: 0; top: 0; width: 14px; height: 14px;
   border-left: 3px solid var(--e); border-top: 3px solid var(--e); border-top-left-radius: 8px; }
-:root[data-theme="campus"] .chiffre-angle::before { border-top-left-radius: 0; }
+:root[data-theme="campus"] .chiffre-angle::before { border-top-left-radius: 0; border-width: 2px 0 0 2px; }
+/* (3.6.042) UNE SEULE ÉPAISSEUR EN CAMPUS (Charles : « épaisseur différente ») : angle des cartes, angle des tuiles, trait sous un
+   chiffre — tous à 2 px. */
+:root[data-theme="campus"] .chiffre-trait { border-bottom-width: 2px; }
 button.chiffre-etat:hover .chiffre-libelle { text-decoration: underline; }
 
 /* LE PETIT TRAIN DE WAGONS (3.5.991, proposition A validée par Charles) : la suite d'étapes d'un écran, sur la ligne de la barre. */
