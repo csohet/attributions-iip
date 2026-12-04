@@ -98,4 +98,28 @@ r.post('/regenerate-fake-data', authRequired, roleRequired('admin'), async (req,
   }
 });
 
+/**
+ * La section de démonstration (DEV UNIQUEMENT) : section DEMO, quatre UE fictives (9001-9004), leur conception complète de 2027-2028
+ * et des effectifs attendus, sans aucune personne. Simulation par défaut ({ ecrire: false }), écriture sur { ecrire: true }.
+ * Idempotente : relancer remet la section à neuf. Détail : lib/sectionDemo.js.
+ */
+r.post('/section-demo', authRequired, roleRequired('admin'), async (req, res) => {
+  if (process.env.NODE_ENV !== 'development') {
+    return res.status(403).json({ error: "Cette opération est réservée à l'environnement de développement." });
+  }
+  try {
+    const { sectionDemo, ANNEE_DEMO } = await import('../lib/sectionDemo.js');
+    const b = req.body || {};
+    const annee = /^\d{4}-\d{4}$/.test(String(b.annee || '')) ? String(b.annee) : ANNEE_DEMO;
+    const qui = req.user?.nom_complet || req.user?.email || 'Démonstration';
+    const out = sectionDemo({ ecrire: b.ecrire === true, annee, qui });
+    if (out.ecrit) console.log(`[admin] Section de démonstration écrite pour ${annee} par ${qui}`);
+    if (out.refus.length) return res.status(409).json({ error: out.refus.join(' '), ...out });
+    res.json(out);
+  } catch (e) {
+    console.error('[admin] Section de démonstration :', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 export default r;

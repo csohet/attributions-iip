@@ -130,6 +130,25 @@ function RegenererDonneesDev() {
   const [stats, setStats] = useState(null);
   const [err, setErr] = useState('');
 
+  const [demo, setDemo] = useState(null);
+  /* LA SECTION DE DÉMONSTRATION (Lucie 4, présentation du 7 décembre 2026) : la simulation dit ce qui sera écrit, puis on écrit. */
+  async function creerSectionDemo() {
+    setErr(''); setDemo(null);
+    try {
+      const sim = await api.sectionDemo(false);
+      const lignes = sim.ues.map(u => `• UE ${u.ue_num} — ${u.nom} (${u.bloc}, ${u.quad}) : ${u.cours} cours, ${u.periodes_cours} p., autonomie ${u.autonomie} p., ${u.acquis} acquis`).join('\n');
+      const ok = await demander(`Créer la section de démonstration « ${sim.section.libelle} » (${sim.section.code}) pour ${sim.annee} ?\n\n`
+        + `${sim.section.existe ? 'Elle existe déjà : elle sera remise à neuf, sans rien doubler.\n\n' : ''}${lignes}\n\n`
+        + `${sim.cours} cours, ${sim.acquis} acquis et leurs points, ${sim.activites} activités avec leur local, `
+        + `${sim.locaux.length} types de locaux, la DUE de chaque UE validée, ${sim.effectifs.BA1} nouveaux attendus en BA1. `
+        + `Aucun étudiant ni aucune personne n'est créé.`);
+      if (!ok) return;
+      const r = await api.sectionDemo(true);
+      setDemo(r);
+      informer(`✓ Section ${r.section.code} prête pour ${r.annee} : Organisation → Préparer l'année.`);
+    } catch (e) { setErr(e.message); }
+  }
+
   async function regenerer() {
     setLoading(true); setErr('');
     try {
@@ -150,10 +169,17 @@ function RegenererDonneesDev() {
               Utile pour repartir d'une base de test propre avec des identités fictives
               mais réalistes (matricules, titres, communes belges, statuts EA12 variés).
             </p>
-            <button onClick={() => setEtape(2)}
-              className="bouton bouton-fort">
-              Régénérer les données fictives
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => setEtape(2)}
+                className="bouton bouton-fort">
+                Régénérer les données fictives
+              </button>
+              <button onClick={creerSectionDemo} className="bouton">
+                Créer la section de démonstration (2027-2028)
+              </button>
+            </div>
+            {demo && <p className="text-second text-slate-600">Section {demo.section.code} écrite pour {demo.annee} : {demo.ues.length} UE, {demo.cours} cours, {demo.activites} activités.</p>}
+            {err && <p className="bloc-etat px-3 py-2 text-xs" data-etat="corriger">{err}</p>}
           </>
         )}
         {etape === 2 && (

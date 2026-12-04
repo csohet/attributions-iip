@@ -267,6 +267,8 @@ export const api = {
   adminStats() { return request('/admin/stats'); },
   adminReimportExcel() { return request('/admin/reimport-excel', { method: 'POST' }); },
   regenerateFakeData() { return request('/admin/regenerate-fake-data', { method: 'POST' }); },
+  // La section de démonstration (DEV) : simulation par défaut, écriture sur ecrire = true.
+  sectionDemo(ecrire = false) { return request('/admin/section-demo', { method: 'POST', body: { ecrire } }); },
   purgeAnnee(annee) {
     return request(`/admin/purge-annee/${annee}`, {
       method: 'DELETE',
