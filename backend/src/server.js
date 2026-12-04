@@ -3204,6 +3204,13 @@ app.get('/api/version', (req, res) => res.json({
   sha: SHA_SERVEUR,
   environnement: process.env.NODE_ENV === 'development' ? 'dev' : 'prod',
   demarre_le: DEMARRE_LE,
+  // LES NOMS DE LA DÉMONSTRATION (3.6.051, Charles, 4 décembre 2026 : « HELB devient HEAF, l'établissement c'est EACS ») :
+  // une base de démonstration porte `demo_noms` ; l'écran remplace les mots à l'affichage (lib/nomsDemo.js).
+  ...(() => { try {
+    if (!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'base_demonstration' AND valeur = '1'").get()) return {};
+    const v = db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'demo_noms'").get()?.valeur;
+    return v ? { noms_demo: JSON.parse(v) } : {};
+  } catch { return {}; } })(),
 }));
 
 // Route publique : infos de base pour la page de connexion

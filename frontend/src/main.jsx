@@ -8,6 +8,8 @@ import { Dialogues } from './lib/dialogue.jsx';
 import './index.css';
 import { installerNumeros } from './lib/numeros.js';
 installerNumeros();
+import { installerNomsDemo } from './lib/nomsDemo.js';
+installerNomsDemo();
 // LA TAILLE DE L'ÉCRAN (3.5.582) : posée avant le premier rendu, pour ne pas sauter.
 import { installerTaille } from './lib/tailleEcran.js';
 installerTaille();
