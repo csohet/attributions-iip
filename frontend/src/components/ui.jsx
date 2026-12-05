@@ -1467,13 +1467,13 @@ export function PieceFenetre({ icone: Ic, titre, sous, meta, ton = 'neutre', cod
 export function EnteteCarte({ icone: Ic = null, titre, sous = null, children = null, className = '' }) {
   return (
     <div className={`entete-carte ${className}`}>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-48 sm:basis-0">
         <h3 className="titre-carte">{Ic && <Ic size={17} className="flex-none" style={{ color: 'var(--c-accent, #0E7490)' }} />}{titre}</h3>
         {sous && <p className="entete-carte-sous">{sous}</p>}
       </div>
       {/* (3.6.077) Les actions ne rétrécissent pas : un bouton ne passe jamais à la ligne, il débordait sur le texte (Accès →
-          « Qui peut quoi » : « part du défau… » sous « Tout déplier »). C'est au texte de céder. */}
-      {children && <div className="flex flex-wrap items-center justify-end gap-2 flex-none max-w-[60%]">{children}</div>}
+          « Qui peut quoi » : « part du défau… » sous « Tout déplier »). C'est au texte de céder. Sur téléphone (3.6.086), quand le titre n'a plus 12 rem, les actions passent dessous. */}
+      {children && <div className="flex flex-wrap items-center justify-end gap-2 flex-none max-w-full sm:max-w-[60%]">{children}</div>}
     </div>
   );
 }

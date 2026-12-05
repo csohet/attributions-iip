@@ -1260,7 +1260,7 @@ select[multiple], select[size]:not([size="1"]) {
  * pâle du principal, un filet dessous ; l'icône à l'accent, le titre de carte, une phrase grise ; les actions à droite.
  * Composant : `EnteteCarte` (ui.jsx). Une carte qui a un titre le pose ainsi, et pas autrement. */
 .entete-carte {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem;
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem;
   padding: .75rem 1rem;
   background: var(--c-fond_entete, var(--fond-bande));
   border-bottom: 1px solid var(--menu-bord);
