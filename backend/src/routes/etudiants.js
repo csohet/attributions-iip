@@ -3378,8 +3378,12 @@ r.post('/rapport-pae/excel', authRequired, async (req, res) => {
       parNorm.set(norm(s.code), s.code);
       if (s.libelle) parNorm.set(norm(s.libelle), s.code);
     }
+    /* (3.6.066) UN CODE QUI EXISTE NE SE « RANGE » PAS (Charles : « en changeant les noms, il y a eu un bug ») : « Atnup » et
+       « ATNUP » se normalisent pareil ; les 69 étudiants rattachés à Atnup repartaient vers ATNUP à chaque démarrage. Seule une
+       valeur qui n'est le code d'aucune section (un libellé laissé par un import) est ramenée à un code. */
+    const codes = new Set(db.prepare('SELECT code FROM section').all().map(s => s.code));
     const valeurs = db.prepare(`SELECT DISTINCT section_rattachement AS v FROM etudiant
-      WHERE section_rattachement IS NOT NULL AND section_rattachement <> ''`).all();
+      WHERE section_rattachement IS NOT NULL AND section_rattachement <> ''`).all().filter(({ v }) => !codes.has(v));
     let n = 0;
     for (const { v } of valeurs) {
       const code = parNorm.get(norm(v));

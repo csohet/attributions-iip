@@ -19,9 +19,9 @@ import db from '../db/index.js';
 import { inscrits } from './populationEcole.js';
 
 /* Valeurs de départ du guide (A.4) : les pondérations par section. */
-export const PONDERATION_GUIDE = { 'Optométrie': 1.3, 'Optique': 1.3, 'AeSI': 1.2, 'ATNUP': 1.2, 'Soins_plaies': 0.5 };
+export const PONDERATION_GUIDE = { 'Optométrie': 1.3, 'Optique': 1.3, 'AeSI': 1.2, 'ATNUP': 1.2, 'Atnup': 1.2, 'Soins_plaies': 0.5, 'Soins de plaies': 0.5 };
 /* Effectifs du guide (inscrits au 01/11/2026), repris comme valeurs de départ du budget 2027. */
-const EFFECTIFS_GUIDE_2027 = { TIM: 348, 'Optométrie': 118, 'Psychomotricité': 135, AeSI: 86, Optique: 59, ATNUP: 28, Soins_plaies: 30 };
+const EFFECTIFS_GUIDE_2027 = { TIM: 348, 'Optométrie': 118, 'Psychomotricité': 135, AeSI: 86, Optique: 59, ATNUP: 28, Atnup: 28, Soins_plaies: 30, 'Soins de plaies': 30 };
 /* Le budget 2026 de l'IIP (A.1) : charges et produits par section, l'« année précédente » du budget 2027. */
 const N1_GUIDE_2027 = {
   'Optométrie': [2250, 81000], 'Psychomotricité': [750, 73500], Orthoptie: [5140, 30000], TIM: [54280, 196500],

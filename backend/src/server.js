@@ -1525,9 +1525,10 @@ try {
       // 2026 : « je ne veux plus de traces du passé, ça doit être clean ») : `lucie_config` « base_demonstration » = '1'.
       let baseDemo = false;
       try { baseDemo = !!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'base_demonstration' AND valeur = '1'").get(); } catch { /* table absente */ }
-      if (!baseDemo) for (const [code, lib] of Object.entries(sectionsOfficielles)) {
-        if (!existing.has(code)) { insert.run(code, lib); existing.add(code); created++; }
-      }
+      /* (3.6.066) PLUS DE SECTIONS « OFFICIELLES » RECRÉÉES D'OFFICE (Charles, 5 décembre 2026 : « en changeant les noms, il y a eu
+         un bug ») : une section renommée ou fusionnée à l'écran (ATNUP → Atnup, Soins_plaies → Soins de plaies…) revenait à chaque
+         démarrage sous son ancien nom, et le rangement des rattachements y renvoyait les étudiants. Les sections se gèrent à l'écran. */
+      void baseDemo; void sectionsOfficielles;
 
       // 2) Sections supplémentaires référencées par des UE (au cas où il y en aurait d'autres)
       const ueSections = db.prepare(
@@ -1545,6 +1546,42 @@ try {
       console.error('[migration] sections orphelines :', e.message);
     }
   }
+
+  /* 5k bis. (3.6.066) LES DOUBLONS DE SECTIONS NÉS DE CETTE RECRÉATION, RÉUNIS UNE FOIS sur le nom que la direction a choisi
+     (Charles, 5 décembre 2026, ses gestes du matin) : ATNUP → Atnup, Soins_plaies → Soins de plaies, FID-Admin → FID Admin Felsi,
+     FID-Péda → FID Péda Felsi. Toute colonne qui porte un code de section suit (la règle du renommage) ; l'ancienne fiche de section
+     est retirée si plus rien ne la désigne. Seulement si les deux sections existent. */
+  try {
+    const FAIT = 'sections_doublons_2026_12_05';
+    if (!db.prepare('SELECT 1 FROM lucie_config WHERE cle = ?').get(FAIT)) {
+      const PAIRES = [['ATNUP', 'Atnup'], ['Soins_plaies', 'Soins de plaies'], ['FID-Admin', 'FID Admin Felsi'], ['FID-Péda', 'FID Péda Felsi']];
+      const existe = c => !!db.prepare('SELECT 1 FROM section WHERE code = ?').get(c);
+      const NOMS = new Set(['section', 'section_code', 'code_section', 'section_rattachement', 'section_cible', 'section_origine']);
+      const colonnes = [];
+      for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name <> 'section'").all()) {
+        const fk = new Set(db.prepare(`SELECT "from" AS c FROM pragma_foreign_key_list(?) WHERE "table" = 'section'`).all(name).map(x => x.c));
+        for (const c of db.prepare('SELECT name FROM pragma_table_info(?)').all(name).map(x => x.name)) {
+          if (NOMS.has(c.toLowerCase()) || fk.has(c)) colonnes.push({ table: name, col: c });
+        }
+      }
+      const bilan = [];
+      db.transaction(() => {
+        for (const [ancien, nouveau] of PAIRES) {
+          if (!existe(ancien) || !existe(nouveau)) continue;
+          let n = 0, restes = 0;
+          for (const { table, col } of colonnes) {
+            n += db.prepare(`UPDATE OR IGNORE "${table}" SET "${col}" = ? WHERE "${col}" = ?`).run(nouveau, ancien).changes;
+            restes += db.prepare(`SELECT COUNT(*) n FROM "${table}" WHERE "${col}" = ?`).get(ancien).n;
+          }
+          try { n += db.prepare("UPDATE planning_contrainte SET cible = ? WHERE type = 'section' AND cible = ?").run(nouveau, ancien).changes; } catch { /* table absente */ }
+          if (!restes) db.prepare('DELETE FROM section WHERE code = ?').run(ancien);
+          bilan.push(`${ancien} → ${nouveau} : ${n} ligne(s)${restes ? `, ${restes} restée(s) (section gardée)` : ', section retirée'}`);
+        }
+        db.prepare("INSERT INTO lucie_config (cle, valeur) VALUES (?, datetime('now'))").run(FAIT);
+      })();
+      if (bilan.length) console.log('[migration] doublons de sections :', bilan.join(' ; '));
+    }
+  } catch (e) { console.error('[migration] doublons de sections :', e.message); }
 
   // 5j. Table des documents EA12 (un par événement administratif d'un MDP)
   {
