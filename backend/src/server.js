@@ -3504,7 +3504,8 @@ app.use('/api/visites-stage', (await import('./routes/visitesStage.js')).default
 // Le registre des pièces authentiques : créé, et débarrassé des spécimens inscrits par erreur (3.5.047), au démarrage.
 try { (await import('./lib/authentique.js')).migrerAuthentique(); } catch (e) { console.error('[authentique]', e.message); }
 app.use('/api/transferts', (await import('./routes/transferts.js')).default);
-app.use('/api/analyse-cv',      garderModule('analyse-cv'), (await import('./routes/analyseCv.js')).default);
+// (3.6.064) PAS D'IA DANS LUCIE (Charles, 5 décembre 2026) : la lecture des CV par l'IA est retirée ; aucun CV ne part plus vers un tiers.
+app.use('/api/analyse-cv', (req, res) => res.status(410).json({ error: 'La lecture des CV par une IA est retirée de Lucie.' }));
 app.use('/api/dossiers-rh',     garderModule('dossiers-rh'), (await import('./routes/dossiersRh.js')).default);
 // Route logo IIP
 import { createRequire as _cr } from 'module';

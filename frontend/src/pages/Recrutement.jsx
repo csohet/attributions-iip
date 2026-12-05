@@ -188,7 +188,7 @@ export default function Recrutement() {
      la lecture d'un CV par Lucie (pré-remplir un nouveau candidat) se lance depuis Importer. */
   const [cvDabord, setCvDabord] = useState(false);
   const enEditions = useEditionsEcran([!poste && { cle: 'recrutement-rapport', label: 'Rapport d’entretiens (PDF)', description: `${candidats.length} candidat(s)`, onClick: () => { setVue('candidats'); setRapportPDF(true); } }]);
-  useImportsEcran([!poste && { cle: 'recrutement-cv', titre: 'Un CV à lire par Lucie', quoi: 'Lucie lit le PDF et pré-remplit la fiche d’un nouveau candidat ; vous validez avant d’enregistrer.', attend: 'PDF', onClick: () => { setVue('candidats'); setCvDabord(true); setNouveauGlobal(true); } }]);
+  // (3.6.064) PAS D'IA DANS LUCIE (Charles) : « Un CV à lire par Lucie » est retiré des imports.
 
   // Vue détail
   if (poste) return (
@@ -578,7 +578,6 @@ function FormulaireCandidatIA({ annee, ue_num, code_cours, section, onSaved, onC
                 const file = e.target.files?.[0];
                 if (!file) return;
                 ajouterDoc(type, file);
-                if (type === 'cv') extraireCV(file);
                 e.target.value = '';
               }} />
             </label>
@@ -920,11 +919,8 @@ function GrilleEntretien({ poste, annee, qIA, setQIA, grille, aImprimer = false,
   return (
     <div className="max-w-none">
       <div className="flex items-center justify-between mb-4 gap-3 flex-nowrap">
-        <BulleAide titre="Grille d’entretien">Grille commune IIP (4 axes fixes) + questions spécifiques générées selon les acquis d'apprentissage du cours.</BulleAide>
+        <BulleAide titre="Grille d’entretien">Grille commune IIP (4 axes fixes).</BulleAide>
         <div className="flex gap-2">
-          <Btn variant="secondary" icon={IconSparkles} onClick={genererQIA} disabled={loading}>
-            {loading ? 'Génération…' : 'Générer l\'axe 5'}
-          </Btn>
           {!enEditions && <Btn variant="ghost" icon={IconDownload} onClick={imprimer}>Imprimer</Btn>}
         </div>
       </div>
@@ -2038,13 +2034,6 @@ function FicheCandidat({ candidat, fonctions, grille, onClose, onSaved }) {
       }
       outils={<OutilFenetre Icone={IconFileTypePdf} titre="PDF" onClick={() => genererFicheIndividuelle(candidat, grille)} />}
       pied={<>
-            {docs.some(d => d.type === 'cv') && (
-              <button onClick={() => setAnalyseCv(true)}
-                title="Analyser le CV avec Lucie"
-                className="bouton inline-flex items-center gap-1.5">
-                <IconSparkles size={14} /> Analyser CV
-              </button>
-            )}
             <button onClick={() => setEntretienLibre(true)}
               title="Mener l'entretien"
               className="bouton inline-flex items-center gap-1.5">
@@ -2751,7 +2740,7 @@ function ModalAnalyseCv({ onClose, onResultat, candidatExistant = null }) {
 function ModalNouveauCandidat({ onClose, onSaved, cvDabord = false }) {
   const [f, setF]       = useState({ nom: '', prenom: '', email: '', telephone: '', notes: '', fonction: '', qualifications: [] });
   const [busy, setBusy] = useState(false);
-  const [analyseCv, setAnalyseCv] = useState(cvDabord);   // 3.5.986 — ouverte depuis Importer : la lecture du CV d'abord
+  const [analyseCv, setAnalyseCv] = useState(false);   // (3.6.064) plus d'IA : la lecture du CV est retirée
   const [cvFile, setCvFile] = useState(null);
 
   const appliquerAnalyse = (apercu, fichier) => {
@@ -2799,16 +2788,11 @@ function ModalNouveauCandidat({ onClose, onSaved, cvDabord = false }) {
           </button>
       </>}>
         <div className="space-y-4">
-          {/* Bouton analyse CV */}
-          <button onClick={() => setAnalyseCv(true)}
-            className="w-full flex items-center gap-3 p-3 border-2 border-dashed border-iip-blue/30 hover:border-iip-blue/60 rounded-carte transition text-left">
-            <IconSparkles size={22} className="text-iip-blue flex-shrink-0" />
-            <div>
-              <div className="text-sm font-semibold text-iip-blue">Analyser un CV avec Lucie</div>
-              <div className="text-xs text-slate-400">Pré-remplissage automatique depuis un PDF</div>
-            </div>
-            {cvFile && <PastilleEtat etat="reussi" className="ml-auto"><IconCheck size={11} /> CV chargé</PastilleEtat>}
-          </button>
+          {/* (3.6.064) PAS D'IA (Charles) : le CV se joint, il n'est plus lu par une IA ; la fiche se remplit à la main. */}
+          <label className="bouton inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="file" accept="application/pdf" className="hidden" onChange={e => setCvFile(e.target.files?.[0] || null)} />
+            {cvFile ? <><IconCheck size={14} /> {cvFile.name}</> : 'Joindre le CV (PDF)'}
+          </label>
 
           <div className="grid grid-cols-2 gap-3">
             {[['prenom','Prénom'],['nom','Nom *'],['email','E-mail'],['telephone','Téléphone']].map(([k,l]) => (
