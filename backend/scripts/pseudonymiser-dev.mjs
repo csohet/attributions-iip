@@ -198,6 +198,8 @@ db.transaction(() => {
           const v = r[c.name];
           let w = regles[c.name] ? regles[c.name](v) : v;
           if (typeof w === 'string' && !CODES.test(c.name)) w = remplacerMots(w);
+          // Une colonne qui ne peut pas être vide (NOT NULL) reçoit un contenu vide, pas NULL.
+          if (w === null && v !== null && c.notnull) w = Buffer.isBuffer(v) ? Buffer.alloc(0) : '';
           if (w !== v) nouv[c.name] = w;
         }
         const noms = Object.keys(nouv);
@@ -207,6 +209,12 @@ db.transaction(() => {
           try { majPour(noms).run(...noms.map(c => nouv[c]), ...args); touchees++; break; }
           catch (e) {
             // Deux personnes réelles qui tombent sur le même pseudonyme dans une colonne unique : on distingue la seconde.
+            // Une contrainte CHECK refuse un remplacement fait dans un texte : on garde le texte d'origine de cette colonne-là,
+            // SAUF pour une colonne à règle propre (identité, coordonnées) — alors on arrête tout.
+            if (/CHECK/.test(e.message) && essai < 5) {
+              const c = noms.find(c => !regles[c]);
+              if (c) { delete nouv[c]; noms.splice(noms.indexOf(c), 1); if (!noms.length) break; console.log(`  (${t.name}.${c} : texte gardé, contrainte CHECK)`); continue; }
+            }
             if (!/UNIQUE/.test(e.message) || essai === 5) throw new Error(`${t.name} : ${e.message}`);
             const c = noms.find(c => typeof nouv[c] === 'string'); if (!c) throw e;
             nouv[c] = `${nouv[c]} ${essai + 2}`;
