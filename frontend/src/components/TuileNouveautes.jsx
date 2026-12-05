@@ -1,8 +1,7 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useEffect, useMemo, useState } from 'react';
 import {
-  IconSparkles, IconChevronRight, IconBan, IconUsers, IconScale, IconSchool, IconSitemap,
-  IconBuildingCommunity, IconRoute, IconMapPin, IconBolt, IconArrowRight,
+  IconSparkles, IconChevronRight, IconRoute, IconMapPin, IconArrowRight,
 } from '@tabler/icons-react';
 import { Fenetre } from './ui.jsx';
 import { authHeaders, getUser } from '../lib/api.js';
@@ -10,21 +9,15 @@ import { authHeaders, getUser } from '../lib/api.js';
 /**
  * LES NOUVEAUTÉS, SUR LE BUREAU. Le guide vit dans Lucie.
  *
- * UNE MISE EN PAGE, PAS UN TEXTE. Le fichier reste la source — on l'écrit comme avant, chaque
- * entrée avec son `data-pour` — mais l'écran le LIT en parties : « En bref », chaque public, « Ce qui
- * vient ensuite ». Une partie par onglet souligné ; chaque nouveauté est une carte (titre, chemin
- * « Où », texte, étiquette). « Nouveau » tant que la personne n'a pas ouvert cette révision.
+ * UNE MISE EN PAGE, PAS UN TEXTE. Le fichier reste la source : chaque entrée porte son `data-pour`
+ * (public) et son `data-date` (AAAA-MM-JJ, le jour où elle arrive dans Lucie). L'écran les range PAR
+ * DATE, la plus récente en haut ; ce qui est daté après la lecture précédente porte « Nouveau ».
  */
 const EDITION = '2026-11';
 // Le guide d'une édition s'enrichit : la révision rallume « Nouveau » sans changer de fichier.
-const REVISION = `${EDITION}.4475`;
+const REVISION = `${EDITION}.4477`;
 const cleVu = () => `lucie.nouveautes.vu.${getUser()?.id || 'x'}`;
 
-const ICONES = [
-  [/refuse/i, IconBan], [/secr/i, IconUsers], [/d[ée]lib/i, IconScale], [/enseign/i, IconSchool],
-  [/coordin/i, IconSitemap], [/direction/i, IconBuildingCommunity],
-];
-const iconeDe = titre => (ICONES.find(([re]) => re.test(titre)) || [null, IconSparkles])[1];
 const PUBLICS = [['tous', 'Tout'], ['ens', 'Enseignants'], ['sec', 'Secrétariat'], ['coo', 'Coordinations'], ['dir', 'Direction']];
 
 /** Le fichier, lu en parties. */
@@ -43,7 +36,7 @@ function lireGuide(texte) {
       const ou = c.querySelector('.ou b')?.textContent.trim() || '';
       const etiquettes = [...c.querySelectorAll('.etiquette')].map(e => ({ texte: e.textContent.trim(), essai: e.classList.contains('dev') }));
       c.querySelectorAll('h3, .ou, .etiquettes').forEach(x => x.remove());
-      parties.at(-1).cartes.push({ titre, ou, etiquettes, corps: c.innerHTML, pour: el.dataset.pour || '' });
+      parties.at(-1).cartes.push({ titre, ou, etiquettes, corps: c.innerHTML, pour: el.dataset.pour || '', date: el.dataset.date || '', theme: parties.at(-1).titre });
     }
   }
   return {
@@ -72,13 +65,14 @@ function Chemin({ ou }) {
   );
 }
 
-function Carte({ c }) {
+function Carte({ c, nouveau = false }) {
   const essai = c.etiquettes.some(e => e.essai);
   return (
     <article className="bloc-etat px-4 py-3.5 flex flex-col gap-2.5" data-etat={essai ? 'surveiller' : 'disponible'}>
       {/* Une étiquette longue passe sous le titre plutôt que de l'écraser. */}
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5">
         <h3 className="titre-carte flex-1 min-w-[55%]">{c.titre}</h3>
+        {nouveau && <span className="pastille-etat flex-none" data-etat="disponible">Nouveau</span>}
         {c.etiquettes.map((e, i) => (
           <span key={i} className="pastille-etat flex-none" data-etat={e.essai ? 'surveiller' : 'disponible'}>{e.texte}</span>))}
       </div>
@@ -88,28 +82,52 @@ function Carte({ c }) {
   );
 }
 
-function Guide({ g }) {
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+/** Le groupe d'une date : les jours récents nommés, puis les semaines, puis les mois. */
+function groupeDe(iso, auj) {
+  if (!iso) return { cle: '0', titre: 'Sans date' };
+  const d = new Date(`${iso}T12:00:00`);
+  const ecart = Math.round((auj - d) / 86400000);
+  if (ecart <= 0) return { cle: iso, titre: "Aujourd'hui" };
+  if (ecart === 1) return { cle: iso, titre: 'Hier' };
+  if (ecart < 7) return { cle: iso, titre: `${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}` };
+  return { cle: iso.slice(0, 7), titre: `${MOIS[d.getMonth()]} ${d.getFullYear()}` };
+}
+
+/** LE GUIDE PAR DATE : la plus récente en haut ; ce qui est arrivé depuis la dernière lecture porte « Nouveau ». */
+function Guide({ g, luLe }) {
   const [pub, setPub] = useState('tous');
-  const parties = useMemo(() => g.parties
-    .map(p => ({ ...p, cartes: p.cartes.filter(c => voit(c.pour, pub)) })).filter(p => p.cartes.length), [g, pub]);
-  const bref = g.bref.filter(x => voit(x.pour, pub));
+  const cartes = useMemo(() => g.parties.flatMap(p => p.cartes).filter(c => voit(c.pour, pub))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '')), [g, pub]);
   const ensuite = g.ensuite.filter(x => voit(x.pour, pub));
-  const onglets = [
-    ...(bref.length ? [{ cle: 'bref', titre: 'En bref', Icone: IconBolt }] : []),
-    ...parties.map(p => ({ cle: p.titre, titre: p.titre, Icone: iconeDe(p.titre), n: p.cartes.length })),
-    ...(ensuite.length ? [{ cle: 'ensuite', titre: 'Ensuite', Icone: IconRoute }] : []),
-  ];
-  const [cle, setCle] = useState(onglets[0]?.cle);
-  const actif = onglets.find(o => o.cle === cle) ? cle : onglets[0]?.cle;
-  const partie = parties.find(p => p.titre === actif);
+  const [vue, setVue] = useState('date');
+  const groupes = useMemo(() => {
+    const auj = new Date(); auj.setHours(12, 0, 0, 0);
+    const m = new Map();
+    for (const c of cartes) {
+      const gr = groupeDe(c.date, auj);
+      if (!m.has(gr.cle)) m.set(gr.cle, { titre: gr.titre, cartes: [] });
+      m.get(gr.cle).cartes.push(c);
+    }
+    return [...m.values()];
+  }, [cartes]);
+  const nouvelles = luLe ? cartes.filter(c => c.date && c.date > luLe).length : 0;
 
   return (
     <div className="space-y-4">
-      {/* L'EN-TÊTE : ce que le guide couvre, et pour quelle version. */}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-second text-slate-500">{g.chapeau}</div>
-          {g.version && <div className="text-mention text-slate-400 mt-0.5">{g.version}</div>}
+        <div className="flex gap-1 border-b border-slate-200">
+          <button type="button" onClick={() => setVue('date')}
+            className={`onglet-page inline-flex items-center gap-1.5 ${vue === 'date' ? 'onglet-page-actif' : ''}`}>
+            <IconSparkles size={15} /> Les nouveautés
+            {nouvelles > 0 && <span className="text-mention text-slate-400 tabular-nums">{nouvelles} nouvelle{nouvelles > 1 ? 's' : ''}</span>}
+          </button>
+          {!!ensuite.length && (
+            <button type="button" onClick={() => setVue('ensuite')}
+              className={`onglet-page inline-flex items-center gap-1.5 ${vue === 'ensuite' ? 'onglet-page-actif' : ''}`}>
+              <IconRoute size={15} /> Ensuite
+            </button>)}
         </div>
         {g.filtrable && (
           <div className="segments" title="Voir le guide comme le reçoit ce public">
@@ -119,36 +137,16 @@ function Guide({ g }) {
           </div>)}
       </div>
 
-      {/* LE SOUS-MENU SOULIGNÉ : une partie à la fois. */}
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200 -mx-1 px-1">
-        {onglets.map(o => (
-          <button key={o.cle} type="button" onClick={() => setCle(o.cle)}
-            className={`onglet-page inline-flex items-center gap-1.5 ${actif === o.cle ? 'onglet-page-actif' : ''}`}>
-            <o.Icone size={15} /> {o.titre}
-            {o.n > 0 && <span className="text-mention text-slate-400 tabular-nums">{o.n}</span>}
-          </button>))}
-      </div>
-
-      {actif === 'bref' && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {bref.map((x, i) => (
-            <div key={i} className="bloc-etat px-4 py-3 flex gap-3 items-start" data-etat="neutre">
-              <IconSparkles size={18} className="flex-none mt-0.5" style={{ color: 'var(--c-iip_or, #F9B619)' }} />
-              <div className="texte-corpus" dangerouslySetInnerHTML={{ __html: x.html }} />
-            </div>))}
-        </div>)}
-
-      {partie && (
-        <div className="space-y-3">
-          {partie.intro && <p className="text-second text-slate-500" dangerouslySetInnerHTML={{ __html: partie.intro }} />}
-          {/* EN COLONNES, COMME UNE PAGE DE MAGAZINE : deux cartes de hauteurs différentes ne
-              laissent pas de trou sous la plus courte. */}
+      {vue === 'date' && groupes.map(gr => (
+        <section key={gr.titre} className="space-y-2">
+          <div className="intertitre first-letter:uppercase">{gr.titre}</div>
           <div className="lg:columns-2 gap-3">
-            {partie.cartes.map((c, i) => <div key={i} className="break-inside-avoid pb-3"><Carte c={c} /></div>)}
+            {gr.cartes.map((c, i) => (
+              <div key={i} className="break-inside-avoid pb-3"><Carte c={c} nouveau={!!luLe && !!c.date && c.date > luLe} /></div>))}
           </div>
-        </div>)}
+        </section>))}
 
-      {actif === 'ensuite' && (
+      {vue === 'ensuite' && (
         <div className="space-y-2">
           <p className="text-second text-slate-500">Ce qui est en préparation — pas encore dans Lucie.</p>
           {ensuite.map((x, i) => (
@@ -169,20 +167,25 @@ export function nouveautesVues() {
 /** LA FENÊTRE SEULE : l'ouvrir vaut lecture de la révision. */
 export function FenetreNouveautes({ onFermer }) {
   const [guide, setGuide] = useState(null);   // null : pas encore lu ; false : introuvable
+  // La date de la lecture précédente : ce qui est daté après porte « Nouveau ».
+  const [luLe] = useState(() => { try { return localStorage.getItem(`${cleVu()}.le`) || ''; } catch { return ''; } });
   useEffect(() => {
-    try { localStorage.setItem(cleVu(), REVISION); } catch { /* navigateur privé */ }
+    try {
+      localStorage.setItem(cleVu(), REVISION);
+      localStorage.setItem(`${cleVu()}.le`, new Date().toISOString().slice(0, 10));
+    } catch { /* navigateur privé */ }
     window.dispatchEvent(new Event('lucie-nouveautes-vues'));
     fetch(`/api/documentation/nouveautes/${EDITION}`, { headers: authHeaders() })
       .then(r => (r.ok ? r.text() : '')).catch(() => '')
       .then(t => setGuide(lireGuide(t) || false));
   }, []);
   return (
-    <Fenetre icone={IconSparkles} titre="Quoi de neuf dans Lucie ?" sous="Où trouver les nouveautés, comment s’en servir" large="grande"
+    <Fenetre icone={IconSparkles} titre="Quoi de neuf dans Lucie ?" sous="Les nouveautés, de la plus récente à la plus ancienne" large="grande"
       onFermer={onFermer}
       pied={<button className="bouton bouton-fort ml-auto" onClick={onFermer}>Fermer</button>}>
       {guide == null ? <div className="text-sm text-slate-400">Chargement…</div>
         : guide === false ? <div className="text-sm text-slate-500">Le guide n’a pas pu être chargé.</div>
-          : <Guide g={guide} />}
+          : <Guide g={guide} luLe={luLe} />}
     </Fenetre>
   );
 }
