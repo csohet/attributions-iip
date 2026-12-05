@@ -12,6 +12,7 @@
 // ce qui manque) : un document à trous se complète à la main, et c'est cette
 // main qu'on ne retrouve plus un an après.
 // ─────────────────────────────────────────────────────────────────────────────
+import { nomPropreDepuisChaine } from './nom.js';
 import { envelopper } from '../routes/attestations.js';
 import { enteteDocument } from './document.js';
 import { identiteEtablissement } from '../routes/config.js';
@@ -248,7 +249,7 @@ function decisionRecours(d) {
     avec copie à la Direction de l'Institut, dans les sept jours calendrier à compter du troisième jour
     ouvrable qui suit l'envoi de la présente décision. Y joindre la motivation du refus et la présente
     décision (art. 90).</div></div>`,
-    signature: cloture(c.date, 'Pour le Conseil des études,<br>le Président', pres[0]?.nom || directeur()),
+    signature: cloture(c.date, 'Pour le Conseil des études,<br>le Président', pres[0]?.nom ? nomPropreDepuisChaine(pres[0].nom) : directeur()),
   })}
 </div>`;
 }

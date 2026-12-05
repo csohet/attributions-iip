@@ -4199,7 +4199,7 @@ export function documentBulletin(etudId, annee) {
     <div class="lieu">Fait à ${esc(ident.ville || 'Bruxelles')}, le ${esc(dateLongue)}</div>
     <div class="legende">
       <div class="qualite">Pour l'Institut,<br>le Directeur</div>
-      <div class="nom">${esc(ident.directeur || 'SOHET Charles')}</div>
+      <div class="nom">${esc(ident.directeur || 'Charles SOHET')}</div>
     </div>
   </div>
   <div class="annexe">

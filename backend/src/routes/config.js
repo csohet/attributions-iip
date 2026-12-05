@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { nomPropreDepuisChaine } from '../lib/nom.js';
 import { Router } from 'express';
 import db from '../db/index.js';
 import { piedDocument, enteteLogoActif } from './parametres.js';
@@ -262,7 +263,7 @@ export function identiteEtablissement() {
     if (e) return {
       nom: e.etab_nom || e.nom_court || 'Établissement', adresse: e.adresse || null,
       matricule: e.num_ecot || null, fase: e.num_fase || null, ville: villeDe(e.adresse) || null,
-      tel: e.gest_tel || null, site: e.site_web || null, directeur: e.signataire || null,
+      tel: e.gest_tel || null, site: e.site_web || null, directeur: e.signataire ? nomPropreDepuisChaine(e.signataire) : null,
     };
   }
   const etabDB = db.prepare('SELECT * FROM etablissement WHERE id = 1').get()
@@ -284,7 +285,8 @@ export function identiteEtablissement() {
        repli sur `gest_nom` posait la signature et le sceau du directeur sous le
        nom de la personne qui gère la fiche. À défaut de réglage, le nom par
        défaut du signataire, et lui seul. */
-    directeur: saved.directeur || 'SOHET Charles',
+    /* Sur une pièce, toujours « Prénom NOM », quel que soit l'ordre tapé dans Identité. */
+    directeur: nomPropreDepuisChaine(saved.directeur || 'Charles SOHET'),
   };
 }
 

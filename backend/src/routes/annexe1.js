@@ -117,7 +117,7 @@ export function documentAnnexe1(body) {
   <p class="logo">Logo de l'établissement d'enseignement supérieur (facultatif) :
     <img src="${logoCourant()}" alt="" /></p>
 
-  <p>Je soussigné <sup>(1)</sup> : ${champ(`${(ident.directeur || 'SOHET Charles')}, Directeur`)}</p>
+  <p>Je soussigné <sup>(1)</sup> : ${champ(`${(ident.directeur || 'Charles SOHET')}, Directeur`)}</p>
   <p>En ma qualité de représentant de <sup>(2)</sup> : ${champ(ident.nom || 'Institut Ilya Prigogine')}</p>
   <p>Confirme que l'étudiant nommé ci-dessous :</p>
   <p class="ident">Nom : ${champ((e.nom || '').toUpperCase())}</p>
@@ -172,7 +172,7 @@ export function documentAnnexe1(body) {
   <p>Fait à ${esc(b.lieu || ident.ville || 'Anderlecht')}, le ${esc(dateLongue(b.date_document || new Date().toISOString().slice(0, 10)))}.</p>
   <p>Signature du représentant de l'établissement précité :</p>
   <div class="signature"><div class="paraphe"></div><div class="sceau"></div></div>
-  <p class="signataire">Directeur<br><b>${esc(ident.directeur || 'SOHET Charles')}</b></p>
+  <p class="signataire">Directeur<br><b>${esc(ident.directeur || 'Charles SOHET')}</b></p>
 
   <div class="notes">
     <p>(1) Nom, prénom et fonction du représentant de l’établissement d’enseignement supérieur</p>
