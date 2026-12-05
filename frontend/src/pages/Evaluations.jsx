@@ -303,6 +303,9 @@ function Detail({ id, gestion, onRetour, onReauth }) {
     ...(synth ? [['synthese', 'Synthèse'], ['cr', 'Compte rendu']] : []),
     ...(gestion.gestionnaire ? [['journal', 'Journal']] : []),
   ];
+  // (3.6.068) UN BROUILLON S'OUVRE SUR SON PARAMÉTRAGE (Charles : la page ne montrait que « la grille s'ouvre quand la direction
+  // ouvre l'évaluation », sans onglet choisi) : une face qui n'existe pas pour cet état cède la place à la première qui existe.
+  const vue = faces.some(([k]) => k === face) ? face : faces[0]?.[0];
   const ouvrirFace = f => { setFace(f); if (f === 'journal') appel(`/${id}/journal`).then(setJournal).catch(e => setMsg(e.message)); };
   const reouvrir = async () => {
     const motif = await saisir({ titre: 'Rouvrir une grille soumise', obligatoire: true, message: 'Quelle grille rouvrir ? Écrivez « auto » ou « évaluateur », puis le motif après un tiret. Exemple : auto — erreur de saisie au critère 3.', confirmer: 'Rouvrir' });
@@ -330,15 +333,15 @@ function Detail({ id, gestion, onRetour, onReauth }) {
       {ev.action && <Encadre etat="disponible" titre="À faire">{ev.action}</Encadre>}
       {ev.dates.purgee_le && <Encadre etat="neutre">Le contenu a été effacé le {dateFr(ev.dates.purgee_le)} (durée de conservation atteinte).</Encadre>}
       {msg && <Encadre etat="corriger">{msg}</Encadre>}
-      {faces.length > 1 && <div className="flex gap-4 border-b border-slate-200">{faces.map(([k, l]) => <button key={k} type="button" className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`} onClick={() => ouvrirFace(k)}>{l}</button>)}</div>}
-      {face === 'brouillon' && <Brouillon ev={ev} comptes={gestion.comptes} refs={gestion.refs} onRecharger={charger} onRetour={onRetour} />}
-      {face === 'grille' && partie && (
+      {faces.length > 1 && <div className="flex gap-4 border-b border-slate-200">{faces.map(([k, l]) => <button key={k} type="button" className={`onglet-page ${vue === k ? 'onglet-page-actif' : ''}`} onClick={() => ouvrirFace(k)}>{l}</button>)}</div>}
+      {vue === 'brouillon' && <Brouillon ev={ev} comptes={gestion.comptes} refs={gestion.refs} onRecharger={charger} onRetour={onRetour} />}
+      {vue === 'grille' && partie && (
         <>{ev.parties[partie]?.soumise_le && <Encadre etat="reussi">Votre grille est soumise depuis le {dateFr(ev.parties[partie].soumise_le)}.{!synth ? ' Vous verrez celle de l’autre partie quand elle aura soumis la sienne.' : ''}</Encadre>}
           {!['ouverte', 'attente'].includes(ev.etat) && !ev.parties[partie]?.soumise_le ? <p className="text-sm text-slate-500">La grille s’ouvre quand la direction ouvre l’évaluation.</p>
             : <Grille key={`${ev.id}-${ev.parties[partie]?.soumise_le || ''}`} ev={ev} contenu={ev.parties[partie]?.contenu} lecture={!!ev.parties[partie]?.soumise_le} onRecharger={charger} />}</>)}
-      {face === 'synthese' && ev.synthese && <Synthese ev={ev} />}
-      {face === 'cr' && <CompteRendu key={ev.etat + (ev.dates.valide_evaluateur_le || '')} ev={ev} onRecharger={charger} />}
-      {face === 'journal' && journal && <section className="carte overflow-hidden"><EnteteCarte titre="Le journal" sous="Toute lecture et toute action, en ajout seul." />
+      {vue === 'synthese' && ev.synthese && <Synthese ev={ev} />}
+      {vue === 'cr' && <CompteRendu key={ev.etat + (ev.dates.valide_evaluateur_le || '')} ev={ev} onRecharger={charger} />}
+      {vue === 'journal' && journal && <section className="carte overflow-hidden"><EnteteCarte titre="Le journal" sous="Toute lecture et toute action, en ajout seul." />
         <Tableau className="!border-0 !rounded-none" dense><TableauEntete><Th>Quand</Th><Th>Qui</Th><Th>Action</Th><Th>Détail</Th><Th>Adresse</Th></TableauEntete>
           <tbody>{journal.map((j, i) => <Tr key={i}><Td>{new Date(`${j.le.replace(' ', 'T')}Z`).toLocaleString('fr-BE')}</Td><Td>{j.nom}</Td><Td>{j.action}</Td><Td>{j.detail}</Td><Td>{j.ip}</Td></Tr>)}</tbody></Tableau></section>}
     </div>);
