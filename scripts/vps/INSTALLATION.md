@@ -33,7 +33,12 @@ Dans chaque terminal (Mac puis VPS), poser d'abord les deux noms :
 ```bash
 SERVICE='<compte-service>'   # le nom réel, choisi par Jérôme
 ADMIN='<compte-admin>'
+: "${SERVICE:?SERVICE est vide}" "${ADMIN:?ADMIN est vide}"; echo "service=[$SERVICE] admin=[$ADMIN]"
 ```
+
+> **CETTE INSTALLATION NE SE FAIT QU'UNE FOIS.** Le 5 décembre 2026, elle a été relancée en entier avec les deux noms
+> vides : l'autorisation sudo du compte de service a été réécrite invalide (« syntax error ») et `gestes.conf` faussé.
+> Pour une simple MISE À JOUR du script, ne lancer QUE les deux commandes de « Mettre le script à jour » plus bas.
 
 **1. Depuis le Mac** — envoyer le script et la clé publique :
 
@@ -89,7 +94,9 @@ ssh lucie-vps "lecture DELETE FROM etudiant"
 - Ce que le compte de service a fait : `sudo journalctl -t lucie-gestes`
 - Couper l'accès : `sudo rm "/home/$SERVICE/.ssh/authorized_keys"`
   (ou `sudo deluser --remove-home "$SERVICE"` et `sudo rm /etc/sudoers.d/gestes-vps`)
-- Mettre le script à jour : refaire `scp` puis `sudo install …` de l'étape 2.
+- **Mettre le script à jour** (et rien d'autre) — depuis le Mac :
+  `scp ~/Projets/Lucie/scripts/vps/gestes-vps "<compte-admin>@www.lucie-iip.be:/tmp/"`, puis sur le VPS :
+  `sudo install -o root -g root -m 0755 /tmp/gestes-vps /usr/local/sbin/gestes-vps && rm /tmp/gestes-vps`.
 - **`copie-dev`** (5 décembre 2026) : ajouter dans `/etc/lucie/gestes.conf` la ligne
   `GARDER_COMPTES=<adresse de connexion de la direction>` — ce compte garde son nom sur la dev, tous les autres
   sont pseudonymisés. Puis lancer une première fois `ssh lucie-vps copie-dev` : la dev actuelle porte encore des
