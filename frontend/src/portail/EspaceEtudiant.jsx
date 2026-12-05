@@ -1629,7 +1629,7 @@ function ChoisirMotDePasse({ avecActuel, nouveauCompte, onFait }) {
 const Cadre = ({ horsBe, erreur, children }) => (
   <div className="min-h-screen grid place-items-center px-4 py-8" style={{ background: 'var(--page-fond)' }}>
     <div className="entree-espace w-full max-w-md bg-white border border-slate-200 rounded-carte p-6 space-y-4">
-      <div className="flex items-center gap-3"><LogoLucie hauteur={30} className="" /><div className="text-second text-slate-500">Espace étudiant · Institut Ilya Prigogine</div></div>
+      <div className="flex items-center gap-3"><LogoLucie hauteur={30} className="" /><div className="text-second text-slate-500">Espace étudiant</div></div>
       {horsBe && <HorsBelgique texte={horsBe} />}
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
       {children}

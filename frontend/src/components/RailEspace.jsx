@@ -63,7 +63,7 @@ export function BarreBasEspace({ entrees, plus = [], onQuitter, label = 'Menu' }
       {feuille && (
         <div className="md:hidden fixed inset-0 z-50" role="dialog" aria-label={feuille.titre}>
           <button type="button" aria-label="Fermer" className="absolute inset-0 w-full h-full" style={{ background: 'rgb(15 23 42 / 0.35)' }} onClick={() => setFeuille(null)} />
-          <div className="absolute bottom-0 inset-x-0 bg-white rounded-t-fenetre max-h-[80vh] overflow-y-auto"
+          <div className="hors-plein-ecran absolute bottom-0 inset-x-0 bg-white rounded-t-fenetre max-h-[80vh] overflow-y-auto"
             style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 8px)', boxShadow: '0 -8px 30px rgb(15 23 42 / 0.18)' }}>
             <div className="flex justify-center pt-2 pb-1"><span className="w-10 h-1 rounded-full bg-slate-300" /></div>
             <div className="px-5 pb-2 flex items-center">

@@ -106,7 +106,7 @@ function Entree({ onEntre }) {
   return (
     <div className="min-h-screen grid place-items-center px-4" style={{ background: 'var(--page-fond)' }}>
       <div className="w-full max-w-md carte p-6 space-y-4">
-        <div className="flex items-center gap-3"><Logo /><div className="text-second text-slate-500">Espace enseignant · Institut Ilya Prigogine</div></div>
+        <div className="flex items-center gap-3"><Logo /><div className="text-second text-slate-500">Espace enseignant</div></div>
         {erreur && <div className="bloc-etat px-3 py-2 text-sm" data-etat="corriger">{erreur}</div>}
         {vue === 'connexion' && (
           <form onSubmit={entrer} className="space-y-3">
