@@ -8,11 +8,11 @@
 export const chapitres = [
   {
     id: 'presences', pour: 'ens sec coo dir', titre: 'Les présences', icone: 'IconCalendarCheck',
-    resume: "Prendre les présences, à la main ou par QR code ; sortir la grille pour la vérification ; suivre les absences, la régularité au premier dixième et la PEP estimée.",
+    resume: "Prendre les présences, à la main ou par QR code ; sortir la grille pour la vérification ; suivre les absences et les justificatifs.",
     points: [
       {
         titre: "Pourquoi les présences, et d'où viennent les séances",
-        texte: "Le registre des présences sert à trois choses : la régularité des étudiants, que la vérificatrice contrôle unité par unité ; les attestations d'assiduité du congé-éducation payé ; et le suivi des absences, pour prévenir un étudiant à temps. Les présences se prennent sur les séances de l'horaire de Lucie (Organisation → Horaires) : un cours absent de l'horaire n'a rien à cocher. Quatre portes, un seul registre : Mes cours (le professeur), le QR projeté (l'étudiant), le tableau de bord (les absents d'une séance projetée) et Suivi des présences → Par UE (le secrétariat).",
+        texte: "Le registre des présences sert à trois choses : la régularité des étudiants, que la vérificatrice contrôle unité par unité ; les attestations d'assiduité du congé-éducation payé ; et le suivi des absences, pour prévenir un étudiant à temps. Les présences se prennent sur les séances de l'horaire de Lucie (Organisation → Le temps de l'école → 5. L'horaire des cours) : un cours absent de l'horaire n'a rien à cocher. Quatre portes, un seul registre : l'espace enseignant (le professeur), le QR projeté (l'étudiant), le tableau de bord (les absents d'une séance projetée) et Suivi des présences → Par UE (le secrétariat).",
         savoir: [
           "Les codes, partout les mêmes : P présent · P* présent, arrivé en retard (ses heures comptent) · A absent · J absence justifiée · — non concerné (autre sous-groupe) · D dispensé (valorisation accordée ou report de notes : hors des heures dues) · case vide : pas encore encodée.",
           "Une absence justifiée porte toujours un motif de la liste fermée du congé-éducation : certificat médical (le travailleur ou un membre de sa famille), grève des transports publics ou des enseignants, fermeture de l'établissement, intempéries hivernales graves, motif professionnel attesté par l'employeur, petit chômage. Jamais un texte libre : Lucie refuse un J sans motif.",
@@ -23,13 +23,14 @@ export const chapitres = [
       {
         titre: "Prendre les présences dans Mes cours",
         pour: "ens coo dir",
-        ou: "Mes cours → un cours → onglet « Présences » (ou rail → Présences).",
+        ou: "Espace enseignant → Aujourd'hui → la séance, ou Mes cours → Mes présences. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → un cours → onglet « Présences ».",
         texte: "À gauche, les séances du cours, avec leur état : « ✓ » quand tout le monde est encodé, « 3/18 » quand il en manque, « à venir », « annulée ». La dernière séance passée s'ouvre d'office. À droite, un étudiant par ligne et cinq boutons : P, P*, A, J, —. [[Tous présents]] met « présent » sur les cases encore vides ; corrigez ensuite les absents, les retards et les justifiés, puis [[Enregistrer|IconDeviceFloppy|fort]].",
         savoir: [
           "Un J ouvre la liste des motifs ; tant qu'un motif manque, [[Enregistrer]] reste gris et l'écran dit combien il en manque.",
           "Recliquer sur le bouton choisi efface la case.",
           "Seules les lignes changées partent ; l'écran confirme « N présence(s) enregistrée(s) pour la séance du … ».",
           "Un étudiant marqué « CEP » est au congé-éducation payé : ses présences partent sur son attestation d'assiduité.",
+          "Un étudiant dispensé de votre cours porte D : il n'est pas attendu.",
           "Vous ne voyez que les séances de l'horaire qui vous nomment. Si la liste est vide alors que le cours a des séances, l'écran dit au nom de qui elles sont, et si votre compte n'est relié à aucune fiche de professeur (la direction le relie dans Personnel → fiche → Accès Lucie).",
           "Le professeur encode ses cours ; la coordination, les cours de ses sections ; la direction, tous.",
         ],
@@ -37,7 +38,7 @@ export const chapitres = [
       {
         titre: "Ma journée : la séance du moment, sans rien chercher",
         pour: "ens coo dir",
-        ou: "Mes cours → Ma journée (en tête de la page).",
+        ou: "Espace enseignant → Aujourd'hui (la frise de la journée). Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → Ma journée.",
         texte: "Les séances du jour à l'échelle du temps, avec un trait qui marque l'heure ; sur un téléphone, une liste. Les flèches et [[Aujourd’hui]] changent de jour. Un clic sur une séance dit où en sont ses présences (« présences 12 / 18 ») et propose [[Afficher le QR|IconQrcode]], [[Présences|IconUserCheck]], [[Ticket de sortie|IconTicket]], [[Notes|IconPencil]] et [[Étudiants|IconUsers]].",
         savoir: [
           "[[Présences|IconUserCheck]] ouvre le cours directement sur la bonne séance, même si elle est d'une autre année que celle affichée.",
@@ -48,7 +49,7 @@ export const chapitres = [
       {
         titre: "Projeter le QR en classe",
         pour: "ens coo dir",
-        ou: "Mes cours → Ma journée → une séance → Afficher le QR.",
+        ou: "Espace enseignant → Aujourd'hui → la séance → Afficher le QR. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → Ma journée → une séance → Afficher le QR.",
         texte: "Le QR occupe tout l'écran, avec le cours, l'heure et « scannez pour noter votre présence ». Sous le code, le compteur « X / Y présents » suit tout seul, et une ligne dit si le scan est ouvert (« Scan ouvert jusqu’à … »), pas encore ouvert, ou fermé. [[Plein écran]] pour le projecteur, [[Fermer|IconX]] (ou Échap) pour sortir.",
         savoir: [
           "Le code change toutes les 15 secondes : une photo envoyée à un absent ne sert à rien. Un QR scanné reste valable 30 secondes, le temps que le réseau réponde.",
@@ -91,7 +92,7 @@ export const chapitres = [
       },
       {
         titre: "La grille de présence d'un cours ou d'une UE",
-        ou: "Mes cours → un cours → Présences → bloc « Grille de présence ».",
+        ou: "Espace enseignant → Mes cours → Mes présences → bloc « Grille de présence ». Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → un cours → Présences → bloc « Grille de présence ».",
         texte: "Le registre en tableau, comme le demande la vérificatrice : les étudiants en lignes, les séances en colonnes, puis les heures présentes sur les heures dues et le taux d'absences injustifiées. Choisissez la période (du … au …, vide = toute l'année), puis [[Ce cours]] (aperçu, PDF A4 paysage) ou [[Excel|IconFileSpreadsheet]]. Pour qui y a droit : [[Toute l’UE …]] et [[Excel UE|IconFileSpreadsheet]] — toutes les séances de tous les cours de l'unité, dans l'ordre du temps, et un récapitulatif des heures cours par cours.",
         savoir: [
           "La grille de l'UE se sort au secrétariat, à la direction, ou par la coordination de la section ; un professeur sort celle de son cours.",
@@ -113,8 +114,8 @@ export const chapitres = [
       {
         titre: "Suivi des présences : la fenêtre du secrétariat",
         pour: "sec coo dir",
-        ou: "Étudiants → rail → Suivi des présences — par UE, régularité, absences.",
-        texte: "Une fenêtre à faces : « Par UE », « Absences au-delà du seuil », « Congé-éducation », « Téléphones liés », « Journal », « Réglages ». Le secrétariat et la direction y ont toutes les faces ; la coordination lit « Absences au-delà du seuil », « Téléphones liés » et « Journal », pour les étudiants de ses sections.",
+        ou: "Étudiants → Accompagner → Suivi des présences.",
+        texte: "Une fenêtre à faces : « Par UE », « Absences au-delà du seuil », « Justificatifs d'absence », « Congé-éducation », puis dans « Plus » : « Téléphones liés », « Journal », « Réglages ». Le secrétariat et la direction y ont toutes les faces ; la coordination lit « Absences au-delà du seuil », « Justificatifs d'absence », « Téléphones liés » et « Journal », pour les étudiants de ses sections.",
         savoir: [
           "Le périmètre d'une coordination se juge sur la section de l'ÉTUDIANT, pas sur celle de ses unités.",
           "Les gestes — corriger une case, envoyer un avis, désactiver ou autoriser un téléphone — restent au secrétariat et à la direction ; les réglages, à la direction.",
@@ -123,24 +124,14 @@ export const chapitres = [
       {
         titre: "Par UE : corriger les présences d'une unité",
         pour: "sec dir",
-        ou: "Étudiants → rail → Suivi des présences → face « Par UE ».",
+        ou: "Étudiants → Accompagner → Suivi des présences → face « Par UE ».",
         texte: "Choisissez la section, puis l'unité (avec ses inscrits et ses séances). Ses inscrits en lignes, toutes les séances de tous ses cours en colonnes. Un clic sur une case ouvre un petit menu : P, P*, A, — ou × (effacer) ; pour J, choisissez le motif dans la liste puis [[J]]. En bout de ligne : heures présentes sur dues, et le taux d'absences injustifiées.",
         savoir: [
           "Pour rattraper vite : « tous P » sous une date met « présent » dans les cases VIDES de cette séance ; « Cases vides en « présent » jusqu’au … » puis [[Remplir]] fait de même pour toutes les séances jusqu'à cette date. Lucie dit d'abord combien de cases seront remplies et demande de confirmer.",
           "Rien de déjà encodé ne change ; une dispense reste D ; les séances d'avant la date d'inscription de l'étudiant restent vides.",
           "Une séance de sous-groupe, ou une unité donnée en plusieurs organisations, ne se remplit pas d'office : l'horaire ne dit pas qui la suit. Elle s'encode case par case.",
+          "La régularité est l'affaire de la vérificatrice : la grille ne pose ni R ni IR.",
           "Une case de séance annulée, à venir ou dispensée ne s'ouvre pas.",
-        ],
-      },
-      {
-        titre: "La régularité au premier et au cinquième dixième",
-        pour: "sec dir",
-        ou: "Suivi des présences → Par UE → colonnes « Rég. 1/10 » et « Rég. 5/10 ».",
-        texte: "Juste après la séance du premier dixième, puis après celle du cinquième, une colonne dit si l'étudiant est régulier : R ou IR. Il est régulier quand ses présences et ses absences justifiées atteignent 60 % des heures encodées jusqu'au jalon inclus. C'est une indication pour la vérification, pas une décision : un clic inverse le badge, sans motif à donner.",
-        savoir: [
-          "Les jalons se lisent dans l'horaire : 1/10 et 5/10 de l'écart entre la première et la dernière séance de l'unité, séance la plus proche. Les dates sont rappelées en tête de la grille.",
-          "Les activités dispensées sortent du compte ; une séance non encodée ne pèse ni pour ni contre, elle est signalée par un point après R ou IR. « ? » : rien d'encodé avant le jalon ; « — » : le jalon n'est pas encore passé.",
-          "Un badge inversé à la main est entouré de pointillés ; au survol, Lucie dit qui l'a inversé, quand, et ce que donnait le calcul. Revenir à la valeur calculée efface la marque.",
         ],
       },
       {
@@ -159,7 +150,7 @@ export const chapitres = [
       {
         titre: "Les téléphones liés",
         pour: "sec coo dir",
-        ou: "Suivi des présences → face « Téléphones liés ».",
+        ou: "Suivi des présences → Plus → Téléphones liés.",
         texte: "Qui a lié quel téléphone (son type, « iPhone · Safari »), depuis quand, son dernier scan et le nombre de présences prises par QR ; l'état : actif, expiré, désactivé. Recherche par nom, matricule ou adresse ; « Montrer aussi les anciens téléphones ». Deux gestes : [[Désactiver]] un téléphone perdu, prêté ou changé, et [[Autoriser un nouveau]] téléphone au-delà de la limite d'un par semaine.",
         savoir: [
           "Chaque geste demande un motif, gardé au journal au nom de la personne connectée.",
@@ -170,7 +161,7 @@ export const chapitres = [
       {
         titre: "Le journal et les réglages",
         pour: "sec coo dir",
-        ou: "Suivi des présences → faces « Journal » et « Réglages ».",
+        ou: "Suivi des présences → Plus → Journal ; Plus → Réglages.",
         texte: "Le journal garde chaque événement de la présence par QR : téléphone lié, ancien téléphone désactivé, désactivation et autorisation par le secrétariat, lien, code ou scan refusé (avec la raison), avis d'absences envoyé — filtrable par type d'événement. Les réglages : durée d'un QR, validité d'un QR scanné, ouverture et fermeture du scan, retard d'office (P*), téléphones par semaine, les deux seuils d'absences et la mention réglementaire, les domaines d'adresse d'école acceptés.",
         savoir: [
           "Le journal ne se modifie ni ne s'efface.",
@@ -188,12 +179,12 @@ export const chapitres = [
         ],
       },
       {
-        titre: "Les présences dans Gestion, et la PEP estimée",
+        titre: "Les présences de l'école",
         pour: "sec dir",
-        ou: "Gestion → Données de l'établissement → Présences → « Présences par UE ».",
-        texte: "Écran « Présences et régularité ». Cinq tuiles : UE à l'horaire, réguliers au 1er dixième, présence moyenne, présences non encodées, PEP estimée. « À regarder » : les unités avec des présences non encodées, plus de 20 % d'irréguliers au premier dixième, ou un premier dixième passé sans séance tenue. Puis le comptage au 1er dixième par section, et une ligne par unité (inscrits, séances tenues, présence, réguliers et irréguliers à chaque jalon). Un clic sur une alerte ou une ligne ouvre l'unité dans la grille « Par UE », pour corriger sur place.",
+        ou: "Gestion → L'école → (tableaux détaillés) Présences par UE.",
+        texte: "Présences encodées et ce qui manque (séances passées sans présences), par section et par unité : les tuiles (UE à l'horaire, présence moyenne, présences non encodées), ce qui est à regarder, puis une ligne par unité. Un clic sur une alerte ou une ligne ouvre l'unité dans la grille « Par UE », pour corriger sur place.",
         savoir: [
-          "La PEP estimée = réguliers au premier dixième × périodes de l'unité (périodes professeur, autonomie comprise). Une estimation, à comparer à la PEP officielle d'eProm, qu'elle ne remplace pas.",
+          "La régularité est l'affaire de la vérificatrice : Lucie ne pose ni R ni IR, ni PEP estimée.",
           "Une inscription par unité : un étudiant inscrit à trois unités compte trois fois. Une unité hors cursus est un groupe mixte : elle se compte à part.",
           "Direction et secrétariat, pour qui a accès à Gestion ; la coordination ne voit pas cette rubrique.",
         ],
@@ -201,7 +192,7 @@ export const chapitres = [
       {
         titre: "Le ticket de sortie",
         pour: "ens coo dir",
-        ou: "Mes cours → Ma journée → une séance → Ticket de sortie.",
+        ou: "Espace enseignant → Aujourd'hui → la séance → Ticket de sortie. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → Ma journée → une séance → Ticket de sortie.",
         texte: "Jusqu'à quatre questions en fin de cours : échelle de 1 à 5, réponse courte, ou choix multiple (de 2 à 6 réponses, bonne réponse facultative). Deux questions sont proposées d'office ; [[Question|IconPlus]] en ajoute. [[Projeter le ticket|fort]] affiche un QR qui tourne comme celui de la présence ; [[Voir les résultats]] montre la moyenne de l'échelle, le pourcentage de bonnes réponses et les textes ; [[Fermer le ticket]] l'arrête.",
         savoir: [
           "L'étudiant répond depuis le téléphone déjà lié pour la présence ; un téléphone non lié est renvoyé vers le QR de présence. Une réponse par étudiant, inscrits de la séance seulement, 20 minutes pour répondre après le scan.",
@@ -217,7 +208,7 @@ export const chapitres = [
         texte: "La présence par QR et le ticket de sortie forment une fonction qui s'allume : Éteinte, en Essai pour des comptes nommés (une phase pilote : un professeur, un cours), ou Allumée pour tous. Éteinte, les boutons du QR et du ticket disparaissent de Ma journée et les présences s'encodent à la main, comme avant.",
         savoir: [
           "Elle naît éteinte. Lucie refuse aussi de projeter un QR pour un compte où elle n'est pas ouverte : cacher le bouton ne suffit pas.",
-          "La prise des présences à la main, la grille, le suivi et la régularité ne dépendent pas de cet interrupteur.",
+          "La prise des présences à la main, la grille et le suivi ne dépendent pas de cet interrupteur.",
         ],
       },
       {
@@ -240,17 +231,18 @@ export const ajouts = {};
 export const remplacements = {
   "mescours|Présences": {
     titre: "Présences",
-    ou: "Mes cours → un cours → Présences.",
-    texte: "Séance par séance : [[Tous présents]], puis corrigez les absents (A), les retards (P*) et les absences justifiées (J, avec leur motif), et [[Enregistrer|fort]]. La grille du cours (PDF ou Excel) sort du même onglet. Tout le détail — QR, grille, suivi, régularité — est au chapitre « Les présences ».",
+    ou: "Espace enseignant → Mes cours → Mes présences. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → un cours → Présences.",
+    texte: "Séance par séance : [[Tous présents]], puis corrigez les absents (A), les retards (P*) et les absences justifiées (J, avec leur motif), et [[Enregistrer|fort]]. La grille du cours (PDF ou Excel) sort du même onglet. Tout le détail — QR, grille, suivi — est au chapitre « Les présences ».",
     savoir: [
       "Une absence se justifie par un motif de la liste, jamais par un texte libre ; une séance à venir ne s'encode pas.",
+      "Un étudiant dispensé de votre cours porte D : il n'est pas attendu.",
     ],
     image: "/guide/mescours-presences.png",
     legende: "Les présences : les séances à gauche, la séance choisie à droite — P, P*, A, J, ou non concerné.",
   },
   "mescours|Ma journée et la présence par QR code": {
     titre: "Ma journée et la présence par QR code",
-    ou: "Mes cours → Ma journée (en tête de la page).",
+    ou: "Espace enseignant → Aujourd'hui (la frise de la journée). Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → Ma journée.",
     texte: "Les séances du jour. [[Afficher le QR|IconQrcode|fort]] le projette en classe : chaque étudiant le scanne et sa présence s'encode ; après la séance, Lucie demande de compléter les absents. Le détail (fenêtre de scan, téléphone de l'étudiant, absents à compléter) est au chapitre « Les présences ».",
     savoir: [
       "[[Afficher le QR|IconQrcode]] et [[Ticket de sortie|IconTicket]] ne paraissent que si la direction a ouvert la présence par QR pour votre compte. Sinon, les présences s'encodent avec [[Présences|IconUserCheck]].",
@@ -272,7 +264,7 @@ export const remplacements = {
   },
   "mescours|Le ticket de sortie": {
     titre: "Le ticket de sortie",
-    ou: "Mes cours → Ma journée → une séance → Ticket de sortie.",
+    ou: "Espace enseignant → Aujourd'hui → la séance → Ticket de sortie. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → Ma journée → une séance → Ticket de sortie.",
     texte: "Jusqu'à quatre questions en fin de cours, posées par le même QR et le même téléphone que la présence. Anonyme par défaut. Le détail est au chapitre « Les présences ».",
     images: [
       { src: "/guide/mescours-ticket.png", legende: "Le ticket : deux questions proposées d'office, [[Question|IconPlus]] pour en ajouter, la case « Anonyme », puis [[Projeter le ticket|fort]]." },
@@ -281,20 +273,16 @@ export const remplacements = {
   "etudiants|Le suivi des présences": {
     titre: "Le suivi des présences",
     pour: "sec coo dir",
-    ou: "Étudiants → rail → Suivi des présences — par UE, régularité, absences.",
-    texte: "La grille d'une unité case par case, la régularité au premier et au cinquième dixième, les absences au-delà du seuil et l'avis à l'étudiant, le registre du congé-éducation, les téléphones liés au QR, le journal et les réglages. Chaque face est décrite au chapitre « Les présences ».",
+    ou: "Étudiants → Accompagner → Suivi des présences.",
+    texte: "La grille d'une unité case par case, les absences au-delà du seuil et l'avis à l'étudiant, les justificatifs d'absence, le registre du congé-éducation, et dans « Plus » les téléphones liés au QR, le journal et les réglages. Chaque face est décrite au chapitre « Les présences ».",
     images: [
-      { src: "/guide/etudiants-presences-ue.png", legende: "Suivi des présences → Par UE (données d’essai) : une ligne par étudiant, une colonne par séance, et la régularité (R ou IR) au 1er et au 5e dixième." },
       { src: "/guide/etudiants-presences-seuil.png", legende: "Absences au-delà du seuil : les deux taux par unité ; [[Prévenir l’étudiant|IconMail]] montre l’avis avant l’envoi." },
     ],
   },
   "gestion|Les présences et la PEP estimée": {
-    titre: "Les présences et la PEP estimée",
+    titre: "Les présences de l'école",
     pour: "dir",
-    ou: "Gestion → Données de l'établissement → Présences → « Présences par UE ».",
-    texte: "Les présences encodées, les alertes, les réguliers au premier dixième par section et par unité, et la PEP estimée à côté de la PEP officielle d'eProm. Le détail est au chapitre « Les présences ».",
-    images: [
-      { src: "/guide/gestion-presences.png", legende: "Gestion → Présences (données d'essai) : les tuiles, ce qui est à regarder, le comptage au premier dixième par section avec la PEP estimée, puis une ligne par unité." },
-    ],
+    ou: "Gestion → L'école → (tableaux détaillés) Présences par UE.",
+    texte: "Présences encodées et ce qui manque (séances passées sans présences), par section et par unité ; une ligne ouvre le module de l'unité. La régularité est l'affaire de la vérificatrice : Lucie ne pose ni R ni IR, ni PEP estimée. Le détail est au chapitre « Les présences ».",
   },
 };

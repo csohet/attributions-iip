@@ -80,7 +80,7 @@ export const ajouts = {
     {
       titre: "Disponibilités horaires d'un enseignant",
       ou: "Fiche de saisie → 8 · Disponibilités horaires.",
-      pour: 'sec coo dir',
+      pour: 'sec dir',
       texte: "La semaine type de l'enseignant, posée sur les blocs de cours de l'école, pour Q1 et pour Q2. Un clic fait tourner la case : disponible, éventuellement, pas disponible. [[Tout vert]] remet tout disponible ; « Enregistrer Q1 » (ou Q2) enregistre le quadrimestre affiché.",
       savoir: [
         "Cet agenda vaut pour toutes les sections où la personne enseigne : c'est le même que l'étape 5 du laboratoire temporel.",
@@ -203,12 +203,13 @@ export const ajouts = {
     {
       titre: "Attributions — la grille, colonne par colonne",
       ou: "Organisation → Attributions.",
-      texte: "Chaque ligne porte : la validation (« Val. »), le contrat (IIP ou HELB), le groupe, le professeur (liste), le statut (« Stat. » : CC ou EXP), le titre (requis, suffisant, pénurie…), pour une ligne HELB sa nature (MFP, MA), les périodes et l'autonomie attribuées, puis le total et les heures, calculés. Un clic sur le cours, l'UE ou le total ouvre la ligne complète. La vue « à plat » ajoute section, UE, bloc, organisation, quadrimestre, type et la conformité du cours au dossier pédagogique.",
+      texte: "Une UE ouverte se lit en arbre : un en-tête (l'UE, sa jauge d'autonomie), puis ses cours, chacun avec ses lignes et son sous-total. Les colonnes, toujours dans le même ordre : Val. (la validation) · Contr. (IIP ou HELB) · Code · Cours · Activité · Gr. (le groupe) · Sup. (la coordination qui supervise un groupe du tronc commun) · Professeur · Stat. (CC ou EXP) · Titre (requis, suffisant, pénurie…) · HELB (la nature d'une ligne HELB : MFP, MA) · Per. et Aut. (périodes et autonomie attribuées) · Total · Hrs. Un clic sur le cours, l'UE ou le total ouvre la ligne complète. La « Vue complète » met toutes les lignes à plat, avec section, UE, bloc, organisation, quadrimestre et type.",
       savoir: [
         "Changer le statut d'une ligne demande d'abord ce qu'on modifie : le statut général de la personne (toutes ses charges), ou une exception pour cette seule attribution — qui peut ensuite se retirer.",
         "Pastilles à côté du professeur : R (remplacement d'un titulaire en congé), RT (remise au travail), cadenas (nomination définitive), cadenas ouvert (un autre est nommé à titre définitif sur ce cours), EXT (couvert par l'enveloppe externe), DOT (dépasse le plafond, sur la dotation organique).",
         "Le bouton Heures / Périodes bascule l'unité d'affichage de toute la grille.",
         "Filtres : professeur, tronc commun (uniquement ou hors), recherche libre ; [[Réinitialiser]].",
+        "Une UE marquée d'un carré orange : un cours manque, un étudiant ne reçoit pas le dossier pédagogique, ou l'autonomie sort de ses bornes. La jauge de l'en-tête dit l'autonomie placée face au plancher et au plafond ; « Rééquilibrer cours et autonomie » propose quoi basculer.",
       ],
     },
     {
@@ -241,10 +242,10 @@ export const ajouts = {
     },
     {
       titre: "Attributions — outils de la section",
-      ou: "Organisation → Attributions → icônes de l'en-tête de section ; barre de l'écran.",
-      texte: "Sur l'en-tête de chaque section : remplir automatiquement les périodes (chaque ligne encore à zéro reçoit les périodes du cours au dossier), organiser les groupes de toutes ses UE, le rapport d'attributions à imprimer, l'export Excel, retirer la section de la vue. Dans la barre : « Copier section » recopie les attributions d'une section d'une année vers une autre, professeurs compris.",
+      ou: "Organisation → Attributions → icônes de l'en-tête de section ; le rail (Vue · Outils).",
+      texte: "Sur l'en-tête de chaque section : remplir automatiquement les périodes (chaque ligne encore à zéro reçoit les périodes du cours au dossier), organiser les groupes de toutes ses UE, le rapport d'attributions à imprimer, l'export Excel, retirer la section de la vue. Le rail porte la vue — Par section · Vue complète · Coordination (UE et cours regroupés) — et les outils : Groupes de la section, « Copier une section… » (les attributions d'une section d'une année vers une autre, professeurs compris), Exporter en Excel, Annuler une modification récente.",
       savoir: [
-        "« Copier section » refuse si la destination porte déjà des attributions ; seul l'administrateur peut forcer (les existantes sont alors supprimées et recopiées).",
+        "« Copier une section » refuse si la destination porte déjà des attributions ; seul l'administrateur peut forcer (les existantes sont alors supprimées et recopiées).",
         "Supprimer toutes les attributions d'une section (direction) demande de taper le nom de la section et fait une sauvegarde d'abord ; le référentiel (UE, cours) n'est pas touché.",
         "Les suppressions en masse (sélection, filtre, tout) demandent de taper SUPPRIMER et sont irréversibles.",
         "Seuls la direction et le secrétariat copient une section ; coordination comprise pour remplir les périodes, réouvrir une UE ou mettre en congé, dans son périmètre.",
@@ -261,7 +262,7 @@ export const ajouts = {
     },
     {
       titre: "La grille d'organisation : découper un cours",
-      ou: "Organisation → Planification → « Planification des UE et cours » → choisir la section → déplier une UE → cliquer un cours.",
+      ou: "Organisation → Le programme → Structure détaillée de l'année → choisir la section → déplier une UE → cliquer un cours.",
       texte: "Chaque UE est une barre sur les semaines de l'année : sa longueur est sa durée, son épaisseur sa charge hebdomadaire. Le cours s'ouvre dans une fenêtre : ses activités (théorie, TP, remédiation, évaluation…) avec leurs périodes et, pour chacune, « Vue étudiant » (sur un stage, les heures d'encadrement du superviseur ne sont pas celles de l'étudiant). On choisit « Examen de fin d'UE » ou « Évaluation continue », et l'on glisse l'autonomie posée sur ce cours. [[Enregistrer|IconDeviceFloppy|fort]].",
       savoir: [
         "Le pied dit si les périodes du cours tombent sur un multiple du dossier pédagogique, ou combien il manque ; l'autonomie est comptée à part.",
@@ -272,7 +273,7 @@ export const ajouts = {
     },
     {
       titre: "Dates des UE",
-      ou: "Organisation → Planification → « Dates des UE ».",
+      ou: "Organisation → Le temps de l'école → 3. Dates des UE.",
       texte: "Le début et la fin de chaque organisation d'UE, en tableau ou en ligne du temps, par section, numéro, quadrimestre ou date de début. Les tuiles comptent les organisations, celles datées, celles sans dates et les incohérentes (fin avant début, un clic n'affiche qu'elles). [[Initialiser depuis les attributions|IconPlus]] crée une organisation sans dates pour chaque UE attribuée ; [[Reprendre l'an dernier]] pré-remplit les dates manquantes avec celles de l'an dernier décalées de 52 semaines ; [[Enregistrer|IconDeviceFloppy|fort]] porte le nombre de modifications.",
       savoir: [
         "Ces dates déclenchent le comptage au premier dixième, le conseil des études, la publication des résultats et les fenêtres de recours : l'icône de chaque ligne montre les échéances qu'elles génèrent.",
@@ -283,7 +284,7 @@ export const ajouts = {
     },
     {
       titre: "Comparer les dates des UE à l'horaire réel",
-      ou: "Organisation → Planification → « Dates des UE » → [[Comparer à l'horaire réel|IconCalendar]].",
+      ou: "Organisation → Le temps de l'école → 3. Dates des UE → [[Comparer à l'horaire réel|IconCalendar]].",
       texte: "Pour chaque organisation : ses dates, la première et la dernière séance de l'horaire, le premier dixième calculé sur les dates (RGE) et sur l'horaire (méthode de la vérificatrice), et les séances tombées hors des dates. Les faces filtrent : À voir · Écart · Sans dates · Plusieurs org. · Alignées · Sans séance · Toutes. On coche, puis [[Aligner les dates sur l'horaire|fort]] : la première et la dernière séance deviennent l'ouverture et la fermeture.",
       savoir: [
         "Alignées, les deux méthodes du premier dixième donnent le même jour.",
@@ -293,7 +294,7 @@ export const ajouts = {
     },
     {
       titre: "Le calendrier des sessions",
-      ou: "Organisation → Planification → « Sessions ».",
+      ou: "Organisation → Le temps de l'école → 7. Sessions : épreuves et délibérations.",
       texte: "Pour une section, les deux sessions l'une sous l'autre (ou côte à côte) : par UE, la date et l'heure de la délibération ; par cours, la date, l'heure et le local de l'épreuve et de la visite des copies. On coche des unités et la barre « Poser sur … cochée(s) » applique d'un coup une même valeur (session, champ, valeur). Recherche « Unité ou cours… », [[Tout cocher]], « Tout déplier ».",
       savoir: [
         "La délibération se pose par unité, l'épreuve et la visite des copies par cours : deux professeurs qui n'interrogent pas le même jour ne montrent pas les copies le même jour.",
@@ -302,7 +303,7 @@ export const ajouts = {
     },
     {
       titre: "Laboratoire, étape 2 : le temps, les couches, le verre",
-      ou: "Organisation → Le laboratoire temporel → 2. Le temps (faces L'année · Les couches · Une UE).",
+      ou: "Organisation → Le temps de l'école → 4. Composer l'horaire (le laboratoire temporel) → 2. Le temps (faces L'année · Les couches · Une UE).",
       texte: "L'année : chaque UE est une tuile posée sur ses semaines ; on la glisse ou on tire ses bords pour poser ses dates. Cliquer une tuile ouvre sa fiche : nombre d'étudiants, cohorte qu'elle sert, « Dédoubler », « Retirer l'org », et pour un stage « Stage bloquant » (aucun cours du bloc pendant ses semaines) ; pour une UE, « Donner cours pendant les congés ». [[Ouvrir le verre de l'UE|fort]] montre ses cours remplis de leurs activités : on y glisse une activité, on tire une couche pour changer ses périodes, on règle le nombre de groupes.",
       savoir: [
         "La burette, c'est l'autonomie de l'UE : un cours qui dépasse son verre y puise, et ne peut jamais prendre plus qu'elle ne contient.",
@@ -313,7 +314,7 @@ export const ajouts = {
     },
     {
       titre: "Laboratoire, étape 3 : les groupes en briques",
-      ou: "Organisation → Le laboratoire temporel → 3. Les groupes (choisir un bloc).",
+      ou: "Organisation → Le temps de l'école → 4. Composer l'horaire (le laboratoire temporel) → 3. Les groupes (choisir un bloc).",
       texte: "Le bloc se coupe en briques ; chaque groupe de chaque activité est un assemblage fixe de briques, pour que les groupes de tous les cours s'emboîtent à l'horaire. [[Proposer les briques]] répartit les étudiants, on ajuste en glissant un étudiant d'une brique à l'autre (tous ses groupes suivent), [[Enregistrer|IconDeviceFloppy]], puis « Remplir les groupes… » montre d'abord ce qui sera placé ou changé, et [[Écrire ces groupes|fort]] l'écrit.",
       savoir: [
         "Le nombre de groupes de chaque activité est celui des attributions ; son quadrimestre se règle sur la ligne.",
@@ -322,7 +323,7 @@ export const ajouts = {
     },
     {
       titre: "Laboratoire, étape 6 : la semaine, du plan à l'horaire",
-      ou: "Organisation → Le laboratoire temporel → 6. La semaine (choisir un bloc).",
+      ou: "Organisation → Le temps de l'école → 4. Composer l'horaire (le laboratoire temporel) → 6. La semaine (choisir un bloc).",
       texte: "« Ouvrir le plan de l'année » : Lucie simule l'année (semaines de cours, congés et fériés déduits, un enseignant et une brique jamais à deux endroits) et propose ce qui n'est pas encore au plan. [[Adopter la proposition|fort]] l'enregistre ; changer le créneau ou le local d'une ligne la verrouille, et « Recalculer autour du verrouillé » repropose le reste. « Verser le plan dans l'horaire » écrit les séances dans l'horaire de la semaine à partir d'une date ; « Rétablir l'horaire importé » défait ce remplacement.",
       savoir: [
         "Adopter n'écrit rien dans l'horaire : seul le versement le fait.",
@@ -333,7 +334,7 @@ export const ajouts = {
     },
     {
       titre: "Laboratoire : organisation de base, verres, sauvegardes et grand nettoyage",
-      ou: "Organisation → Le laboratoire temporel → barre du haut.",
+      ou: "Organisation → Le temps de l'école → 4. Composer l'horaire (le laboratoire temporel) → menu « Outils » de sa barre.",
       texte: "[[Organisation de base]] : Lucie propose les dates de chaque UE d'après le schéma de capitalisation, le quadrimestre prévu et l'épreuve intégrée ; on lit la liste et les alertes, puis on pose seulement les UE sans dates ou on remplace tout. « Remplir les verres depuis les attributions » reprend activités, groupes et périodes déjà attribués. [[Sauvegardes]] restaure un état antérieur du laboratoire. [[Grand nettoyage du labo|IconTrash]] vide le laboratoire de la section, en gardant ou non les dates des UE, puis propose de réimporter.",
       savoir: [
         "Organisation de base : seule l'organisation 1 est proposée ; un prérequis du même bloc se termine avant l'UE qui en dépend ; ce qui ne tient pas est nommé. Tout remplacer sauvegarde d'abord.",
@@ -386,18 +387,20 @@ export const ajouts = {
     },
     {
       titre: "Horaires : retoucher une séance",
-      ou: "Organisation → Horaires → Composer la semaine → cliquer une séance.",
+      ou: "Organisation → Le temps de l'école → 5. L'horaire des cours → Composer la semaine → cliquer une séance.",
       texte: "La séance s'ouvre : local, durée, « Séance annulée » (elle reste visible, barrée, et ne compte plus dans les heures posées) et remarque, puis [[Enregistrer|fort]] ou [[Supprimer|IconTrash]]. Le pied dit si la séance vient d'un import, qui l'a posée et qui l'a modifiée. Sur la grille, une séance en conflit est cerclée, et la liste des conflits de la semaine s'affiche sous la grille.",
       savoir: [
         "Composer : coordination, secrétariat et direction ; les autres lisent.",
         "Les flèches et le champ de date changent de semaine ; Classe · Professeur · Local change de lecture.",
         "Sans groupe dans les attributions, aucune classe n'existe : l'horaire se construit sur les groupes.",
+        "Une annulation porte son motif (liste fermée) ; après un déplacement, « Prévenir… » propose d'avertir les étudiants et l'enseignant.",
+        "La barre des 52 semaines au-dessus de la grille montre, au clic sur une séance, toutes les semaines de son cours ; [[Séance|IconPlus|fort]] se pose par étapes (section, unité, cours, groupe et professeur).",
       ],
     },
     {
       titre: "Horaires : recopier une semaine, importer d'Hyperplanning",
-      ou: "Organisation → Horaires → Composer la semaine → vue Classe.",
-      texte: "[[Recopier cette semaine…|IconCopy]] : on coche les semaines cibles (ou « Cocher toutes les semaines de cours suivantes »), [[Vérifier|fort]] dit, semaine par semaine, combien de séances seront créées et pourquoi certaines ne le seront pas, puis « Recopier N séance(s) ». [[Importer d'Hyperplanning…|IconUpload]] lit l'export « liste » : tout le fichier ou la seule classe affichée ; [[Vérifier|fort]] montre la correspondance des classes, les cours non reconnus et les professeurs inconnus, puis « Importer N séance(s) ».",
+      ou: "Organisation → Le temps de l'école → 5. L'horaire des cours → Composer la semaine → vue Classe → menu « Plus ».",
+      texte: "« Plus » → [[Recopier cette semaine…|IconCopy]] : on coche les semaines cibles (ou « Cocher toutes les semaines de cours suivantes »), [[Vérifier|fort]] dit, semaine par semaine, combien de séances seront créées et pourquoi certaines ne le seront pas, puis « Recopier N séance(s) ». « Plus » → [[Importer d'Hyperplanning…|IconUpload]] lit l'export « liste » : tout le fichier ou la seule classe affichée ; [[Vérifier|fort]] montre la correspondance des classes, les cours non reconnus et les professeurs inconnus, puis « Importer N séance(s) ».",
       savoir: [
         "La recopie saute les semaines sans cours, les jours fériés et les séances déjà posées : elle ne double rien.",
         "Un cours non reconnu est importé avec son libellé ; un professeur inconnu garde son nom en texte — corrigez l'orthographe dans sa fiche.",
@@ -455,10 +458,10 @@ export const remplacements = {
   "organisation|Attributions": {
     titre: "Attributions",
     ou: "Organisation → Attributions.",
-    texte: "Qui donne quoi, avec quelles périodes, par section et par UE. Trois vues : « Par section », « Vue "
-         + "complète », « Coordination » (UE et cours regroupés). « Nouveau » ajoute une ligne, « + » sur une UE "
-         + "ouvre son menu, « Annuler » défait une modification récente, « Export » sort "
-         + "l'Excel. Le bouton des groupes organise les groupes d'une UE ou de toute la section.",
+    texte: "Qui donne quoi, avec quelles périodes, par section et par UE. Les vues et les outils sont dans le rail : "
+         + "Vue — « Par section », « Vue complète », « Coordination » (UE et cours regroupés) ; Outils — Groupes de la section, "
+         + "Copier une section…, Exporter en Excel, Annuler une modification récente. « + » sur une UE ouvre son menu ; "
+         + "une UE ouverte se lit en arbre : un en-tête, des colonnes fixes, un sous-total par cours.",
     savoir: [
       "Sur une ligne : « C » met le titulaire en congé et crée une ligne de remplacement (R) ; le cadenas signale une nomination définitive ; RT, une remise au travail ; la mallette pioche un candidat du recrutement.",
       "Par UE : « Réouvrir cette UE » crée une nouvelle organisation. Par section (direction) : remplir les périodes, rapport d'attributions, Excel, suppression avec sauvegarde.",

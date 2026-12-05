@@ -18,8 +18,9 @@ import * as gConfig from './guide/config.js';
 import * as gEcole from './guide/ecole.js';
 import * as gNouveautes from './guide/nouveautes.js';
 import * as gNovembre22 from './guide/novembre22.js';
+import * as gComplements from './guide/complements.js';
 
-export const VERSION_DECRITE = '3.5.646';
+export const VERSION_DECRITE = '3.6.104';
 
 export const RUBRIQUES = [
   {
@@ -46,11 +47,11 @@ export const RUBRIQUES = [
               { x: 26.6, y: 50, titre: "Tableau de bord", texte: "Ce qui vous attend ; la pastille compte les nouveautés non lues." },
               { x: 37.2, y: 50, titre: "Les métiers", texte: "Mes cours, Étudiants, Personnel, Organisation, Gestion, Documentation : une icône par axe, nommée au survol ; l'axe ouvert écrit son nom." },
               { x: 52, y: 50, titre: "Configuration", texte: "Les réglages de l'école (direction)." },
-              { x: 58.4, y: 50, titre: "Urgence", texte: "Hors des heures du secrétariat : qui est de permanence, et l'appeler. Secrétariat ouvert, le bouton passe au vert : qui est là." },
+              { x: 58.4, y: 50, titre: "Qui est là ?", texte: "Qui joindre maintenant, la journée de l'équipe, et « En direct » : ce qui se passe à l'école deux heures avant et après." },
               { x: 64.7, y: 50, titre: "La loupe « Où aller ? »", texte: "Un mot, et Lucie propose l'écran (⌘K / Ctrl+K)." },
               { x: 68.1, y: 50, titre: "Revenir en arrière", texte: "Vos dix derniers enregistrements, à défaire du plus récent au plus ancien." },
               { x: 71.6, y: 50, titre: "Mise en page", texte: "L'administrateur range la barre, les rails et les blocs des pages." },
-              { x: 74.9, y: 50, titre: "Clair ou sombre", texte: "Les menus en gris pâle ou en marine." },
+              { x: 74.9, y: 50, titre: "Thème", texte: "La palette : l'aspect de Lucie, choisi pour soi." },
               { x: 79.9, y: 50, titre: "La version", texte: "Un clic en donne le détail." },
               { x: 85.4, y: 50, titre: "Vos initiales", texte: "Pour la direction : « Voir comme… » un autre profil, en lecture." },
               { x: 89.8, y: 50, titre: "Votre rôle", texte: "Le rôle du compte connecté, en abrégé." },
@@ -61,13 +62,10 @@ export const RUBRIQUES = [
       },
       {
         titre: "Pour qui",
-        texte: "La direction et la direction adjointe, le secrétariat, les coordinations de section et les enseignants. Chacun voit son métier : un rôle dit ce qu'on peut faire, un périmètre quelles sections on voit. Les étudiants n'entrent pas dans Lucie : ils ont leur espace, sur un site à part (résultats, documents, parcours, PAE, valorisation, frais, messages), que la direction ouvre fonction par fonction.",
+        texte: "La direction et la direction adjointe, le secrétariat, les coordinations de section. Chacun voit son métier : un rôle dit ce qu'on peut faire, un périmètre quelles sections on voit. Les enseignants ont leur espace, sur un site à part (enseignants.lucie-iip.be) ; les étudiants le leur (etudiants.lucie-iip.be). Lucie dépose dans ces espaces et y relève ce qu'on y fait ; c'est elle qui juge et qui écrit. La direction ouvre ces espaces fonction par fonction.",
         savoir: [
           "Ce qu'un rôle ne peut pas faire n'apparaît pas à l'écran : pas de bouton qui serait refusé après le clic.",
           "La direction règle elle-même, sans développeur, les droits de chaque rôle, geste par geste.",
-        ],
-        images: [
-          { src: "/guide/ensemble-barre-enseignant.png", legende: "La même barre pour un enseignant : Tableau de bord, Mes cours, Ma fiche, Organisation, Documentation — ce que son rôle ne permet pas n'apparaît pas." },
         ],
       },
       { titre: "Les garde-fous",
@@ -131,11 +129,11 @@ export const RUBRIQUES = [
         ou: "Barre du haut : Tableau de bord · Mes cours · Étudiants · Personnel · Organisation · Gestion · Documentation · Configuration (direction).",
         texte: "La barre du haut dit dans quel métier vous êtes : des icônes, dont le nom paraît au survol ; seul l'axe ouvert écrit le sien. Quand un écran a plusieurs faces (Configuration, par exemple), elles se glissent dans la barre, à droite de l'axe. Tout le reste est dans le rail, la colonne d'icônes à gauche : les rubriques de l'axe, puis les outils de l'écran ouvert.",
         savoir: [
-          "En tête de chaque rail : « Imprimer ou envoyer » (l'avion), « Importer » quand l'écran en a, « Proposer une amélioration » (l'ampoule).",
+          "Sous le filet du rail : Éditions (l'avion) et, quand l'écran en a, Importer. L'ampoule (Proposer une amélioration) est dans la barre du haut.",
           "Ce qui efface est toujours en dernier dans le rail, en rouge brique.",
-          "Une rubrique qui a des outils (« Inscriptions & PAE ») les déplie sous elle : un second clic sur la rubrique, quand on y est déjà, ouvre ou referme le tiroir. Il est fermé à l'arrivée.",
-          "L'épingle en pied de rail le garde ouvert, avec les libellés ; la lune ou le soleil bascule les menus en marine ou en gris pâle.",
-          "Mes cours paraît pour qui enseigne, pour les coordinations (les cours de leur section) et pour la direction (tous les cours).",
+          "Un clic sur une rubrique ouvre son tiroir ; un second clic sur la rubrique où l'on est le replie.",
+          "L'épingle en pied de rail le garde ouvert, avec les libellés. Le thème se choisit dans la palette de la barre du haut.",
+          "Mes cours ne paraît qu'à qui enseigne cette année (sa fiche porte des attributions). Les enseignants, eux, travaillent dans leur espace.",
         ],
         images: [
           { src: "/guide/demarrage-menu.png", legende: "Mes cours, rail épinglé : en tête « Imprimer ou envoyer » et « Proposer une amélioration », puis les rubriques de l'écran, avec leurs libellés (données d'essai)." },
@@ -162,11 +160,12 @@ export const RUBRIQUES = [
       },
       {
         titre: "Proposer une amélioration",
-        ou: "L'ampoule « Proposer une amélioration », sur tous les rails.",
+        ou: "Barre du haut, l'ampoule, sur tous les écrans.",
         texte: "Écrivez au moment où vous butez : en une phrase ce qui manque ou ce qui gêne, puis le contexte. [[Déposer l'idée|fort]]. Chaque proposition devient une conversation avec la direction.",
         savoir: [
           "La réponse de la direction paraît sur votre Tableau de bord, bloc « Mes propositions », marquée nouveau. Vous pouvez y répondre.",
           "Les messages sont signés au nom de qui écrit. Ils ne se modifient pas et ne s'effacent pas.",
+          "Une idée peut porter jusqu'à trois captures ou PDF, et chaque message du fil aussi.",
         ],
         images: [
           { src: "/guide/demarrage-idee.png", legende: "La fenêtre « Améliorations » : une phrase, le contexte, puis [[Déposer l'idée|fort]] en pied de fenêtre." },
@@ -314,7 +313,7 @@ export const RUBRIQUES = [
         ou: "Tableau de bord → Échéancier.",
         texte: "Les obligations légales et internes de l'établissement, avec leurs délais : qui en répond, pour quand, sur quelle base. En tête, les compteurs : en retard, dans 7 jours, dans 30 jours, faites. Quatre lectures : Timeline · Liste · Mes tâches · Référentiel (la liste des obligations types).",
         savoir: [
-          "[[Régénérer|IconPlayerPlay|fort]] recalcule les échéances de l'année d'après les dates des UE (Organisation → Planification → Dates des UE) et le calendrier.",
+          "[[Régénérer|IconPlayerPlay|fort]] recalcule les échéances de l'année d'après les dates des UE (Organisation → Le temps de l'école → 3. Dates des UE) et le calendrier.",
           "Une obligation se rattache à ses tâches : le suivi d'équipe dit qui s'en occupe.",
         ],
         images: [
@@ -357,10 +356,12 @@ export const RUBRIQUES = [
     points: [
       {
         titre: "Le rail de l'axe Étudiants",
-        ou: "Étudiants → rail.",
-        texte: "Dans l'ordre du travail : « Créer un étudiant » · « Contrôler les dossiers » · « Inscriptions & PAE », avec son tiroir (Composer le PAE · Revue des PAE · Reports de notes · Valorisation des acquis (VA) · Aménagements raisonnables (AR)) · « Délibération » · « Procédures » (recours et discipline) · et, en dernier, « Vider des résultats ou des inscriptions ». En tête : Importer, Imprimer ou envoyer, Proposer une amélioration.",
+        ou: "Étudiants → le rail de gauche.",
+        texte: "Six rubriques, dans l'ordre de l'année. « Inscriptions & PAE » — son tiroir : Créer un étudiant, Contrôler les dossiers, Composer le PAE, Revue des PAE, PAE en ligne, Inscrits par unité, Refus en 2e session, Photos d'identité à valider, Pièces demandées par les étudiants. « Valorisation des acquis ». « Accompagner » : Suivi des présences, Aménagements raisonnables, Écrire aux étudiants, Planning du CESI. « Frais » : Extraits de compte, Rappel des impayés. « Délibération » : Corriger une UE (années reprises), Contrôles des notes et des décisions, Où sont les notes ?, Règles de délibération, Reports de notes. « Procédures » : Registre, Anciens dossiers. En bas, seul : Vider des résultats ou des inscriptions.",
         savoir: [
-          "Chacun ne voit que les outils que son rôle permet.",
+          "Un clic sur une rubrique ouvre son tiroir ; un second clic le replie.",
+          "Sous le filet : Éditions (l'avion) et Importer.",
+          "Chacun ne voit que ce que son rôle permet.",
         ],
         images: [
           { src: "/guide/etudiants-rail.png", legende: "Le rail de l'axe Étudiants, tiroir « Inscriptions & PAE » ouvert : le nom de chaque icône paraît au survol.", etroite: true },
@@ -395,12 +396,12 @@ export const RUBRIQUES = [
       {
         titre: "La fiche d'un étudiant",
         ou: "Un clic sur un étudiant de la liste.",
-        texte: "Onglets : Parcours · Identité · Valorisation · Finances · Stages · Aménagements · Congé-éducation · Suivi · Dossier. Au bout de la rangée : l'œil et l'avion. [[Parcourir]] passe à l'étudiant précédent ou suivant, ou change de cohorte (section, année, UE) sans fermer la fiche.",
+        texte: "Cinq onglets : Parcours (Parcours et PAE · Valorisation), Inscription (Dossier · Stages · TFE · Congé-éducation · SLE), Accompagnement (Suivi · Aménagements · Santé), Finances, Identité. Chacun réunit ses faces, qu'on choisit ensuite sous la rangée. Dans la barre bleue : l'œil de la direction (voir son espace), la revue du PAE, l'avion ; sur Finances, la note de frais et la fiche d'inscription / reçu. [[Parcourir]] passe à l'étudiant précédent ou suivant, ou change de cohorte (section, année, UE) sans fermer la fiche.",
         savoir: [
-          "L'œil ouvre la revue du PAE sur cet étudiant : on y compose et on y valide le PAE. La fiche ne le compose plus ; l'onglet Parcours le résume en une ligne.",
+          "L'œil ouvre la revue du PAE sur cet étudiant : on y compose et on y valide le PAE. La fiche ne le compose plus ; l'onglet Parcours (Parcours et PAE) le résume en une ligne.",
           "L'avion ouvre Éditions sur cet étudiant : toutes ses pièces.",
           "[[Changer de section…]] (dans la rangée des onglets) : vers une section jamais suivie. L'ancienne devient un cursus archivé ; ses réussites restent. Les inscriptions de l'année se retirent ensuite par « Retirer ces inscriptions ».",
-          "« Suivi » est confidentiel : seuls ses enseignants, sa coordination et la direction y entrent.",
+          "Le suivi (notes, rapports, documents) est confidentiel. La direction le lit toujours ; elle choisit qui d'autre : la coordination (ses sections — c'est le réglage de départ), les enseignants de l'étudiant, ou un autre rôle (Configuration → Accès → Rôles et personnes, carte « Dossier de suivi confidentiel »). Le serveur refuse les autres.",
         ],
         images: [
           { src: "/guide/etudiants-fiche.png", legende: "L’en-tête de la fiche : les onglets, puis [[Changer de section…]], l’œil, [[Parcourir]] et l’avion." },
@@ -408,7 +409,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Parcours : le schéma et la grille",
-        ou: "Fiche → Parcours.",
+        ou: "Fiche → Parcours → Parcours et PAE.",
         texte: "Le schéma de capitalisation montre les unités de la section, acquises ou non, et leurs prérequis ; il se retourne sur la grille du parcours, une colonne par année. Chaque case s'encode : Inscrit, Réussi, VA, Ajourné, Refusé, Absent, avec la note.",
         savoir: [
           "« Effacer le résultat » garde l'inscription ; « Supprimer l'inscription » retire l'unité de l'année.",
@@ -416,21 +417,21 @@ export const RUBRIQUES = [
           "Ces gestes sont réservés à l'administration des études et à la direction.",
         ],
         images: [
-          { src: "/guide/etudiants-schema.png", legende: "Fiche → Parcours : le schéma de capitalisation ; un clic sur une tuile le retourne sur la grille." },
+          { src: "/guide/etudiants-schema.png", legende: "Fiche → Parcours → Parcours et PAE : le schéma de capitalisation ; un clic sur une tuile le retourne sur la grille." },
           { src: "/guide/etudiants-grille.png", legende: "La grille du parcours : une colonne par année ; un clic sur une case l’encode. [[Retourner au schéma]] revient au schéma." },
         ],
       },
       {
         titre: "Finances, dossier et suivi",
-        ou: "Fiche → Finances · Dossier · Suivi.",
-        texte: "« Finances » : droit d'inscription (exonération avec motif, droit spécifique quand l'étudiant y est soumis), frais de scolarité calculés, [[Produire le document]], fiche d'inscription et reçu. « Dossier » : les pièces du dossier individuel (circulaire 9764), chacune Manquant · Reçu · N/A. « Suivi » : des notes datées sur l'accompagnement de l'étudiant (« Ajouter au dossier »).",
+        ou: "Fiche → Finances ; Fiche → Inscription → Dossier ; Fiche → Accompagnement → Suivi.",
+        texte: "« Finances » : droit d'inscription (exonération avec motif, droit spécifique quand l'étudiant y est soumis), frais d'inscription calculés, ce qui est payé et ce qui reste ; la note de frais et la fiche d'inscription / reçu sont dans la barre bleue de la fiche. « Dossier » : les pièces du dossier individuel (circulaire 9764), chacune Manquant · Reçu · N/A. « Suivi » : des notes datées sur l'accompagnement de l'étudiant (« Ajouter au dossier »).",
         savoir: [
-          "Le suivi est confidentiel : ses enseignants, sa coordination et la direction seulement. Une note s'efface par son auteur ou par la direction.",
+          "Le suivi (notes, rapports, documents) est confidentiel. La direction le lit toujours ; elle choisit qui d'autre : la coordination (ses sections — c'est le réglage de départ), les enseignants de l'étudiant, ou un autre rôle (Configuration → Accès → Rôles et personnes, carte « Dossier de suivi confidentiel »). Le serveur refuse les autres. Une note s'efface par son auteur ou par la direction.",
         ],
         images: [
           { src: "/guide/etudiants-finances.png", legende: "Fiche → Finances : le montant à payer, puis le droit d’inscription calculé UE par UE." },
-          { src: "/guide/etudiants-dossier.png", legende: "Fiche → Dossier : chaque pièce du dossier individuel, Manquant · Reçu · N/A." },
-          { src: "/guide/etudiants-suivi.png", legende: "Fiche → Suivi : une note de suivi ou un rapport, puis [[Enregistrer]]." },
+          { src: "/guide/etudiants-dossier.png", legende: "Fiche → Inscription → Dossier : chaque pièce du dossier individuel, Manquant · Reçu · N/A." },
+          { src: "/guide/etudiants-suivi.png", legende: "Fiche → Accompagnement → Suivi : une note de suivi ou un rapport, puis [[Enregistrer]]." },
         ],
       },
       {
@@ -450,7 +451,7 @@ export const RUBRIQUES = [
       {
         titre: "Les extraits de compte",
         pour: "sec dir",
-        ou: "Étudiants → rail → Extraits de compte.",
+        ou: "Étudiants → Frais → Extraits de compte — versements.",
         texte: "Déposez l'extrait téléchargé de la banque en ligne (CODA, XML ou CSV). Lucie montre chaque virement : reconnu (bonne communication), à vérifier, ou non rattaché. Cochez, puis « Enregistrer les versements cochés ».",
         savoir: [
           "Rien ne s'enregistre avant votre confirmation, et un même virement ne s'importe jamais deux fois.",
@@ -463,7 +464,7 @@ export const RUBRIQUES = [
       {
         titre: "Le suivi des présences",
         pour: "sec coo dir",
-        ou: "Étudiants → rail → Suivi des présences.",
+        ou: "Étudiants → Accompagner → Suivi des présences.",
         texte: "Les absences au-delà du seuil (10 % d'absences injustifiées, 40 % de toutes les absences), unité par unité ; la grille d'une unité, case par case (P, P* en retard, A, J) ; la régularité au premier et au cinquième dixième (R ou IR, qui s'inverse d'un clic) ; le registre du congé-éducation.",
         savoir: [
           "[[Prévenir l’étudiant|IconMail]] montre l'avis avant de l'envoyer à son adresse d'école ; rien ne part tout seul.",
@@ -478,14 +479,14 @@ export const RUBRIQUES = [
       },
       {
         titre: "Stages et conventions de stage",
-        ou: "Fiche → Stages.",
+        ou: "Fiche → Inscription → Stages.",
         texte: "Un stage par unité de stage, avec son statut : Prévu, Autorisé, En cours, Terminé, Rompu, Annulé. Le lieu se choisit dans le répertoire de la section, ou se crée. Le professeur de stage (IIP) se choisit dans le personnel. Les pièces se posent avec leur date : autorisation écrite et convention signée (art. 51), casier modèle 2, médecine du travail, et la vaccination se coche (art. 55).",
         savoir: [
           "La convention reçue du lieu se dépose en PDF ; elle part à la signature du directeur (Tableau de bord → « À signer »), qui y appose le fac-similé.",
           "Le répertoire des lieux de stage d'une section s'importe d'un classeur (Importer → « Répertoire de lieux de stage »).",
         ],
         images: [
-          { src: "/guide/etudiants-stages.png", legende: "Fiche → Stages : [[Ajouter un stage|IconPlus|fort]] ; la ligne s’ouvre sur le lieu, l’unité, les dates, les heures et le statut." },
+          { src: "/guide/etudiants-stages.png", legende: "Fiche → Inscription → Stages : [[Ajouter un stage|IconPlus|fort]] ; la ligne s’ouvre sur le lieu, l’unité, les dates, les heures et le statut." },
         ],
       },
       {
@@ -503,7 +504,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Créer un étudiant",
-        ou: "Étudiants → rail → Créer un étudiant.",
+        ou: "Étudiants → Inscriptions & PAE → Créer un étudiant.",
         texte: "Pour une inscription tardive ou hors eCampus. [[Lire la carte d'identité]] remplit la fiche depuis la carte eID, avec le lecteur de carte.",
         savoir: [
           "Avant d'écrire, Lucie cherche un dossier existant (registre national, puis nom, prénom et date de naissance). S'il en trouve, il les propose : ouvrez-les plutôt que de créer un doublon.",
@@ -514,7 +515,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Contrôler les dossiers",
-        ou: "Étudiants → rail → Contrôler les dossiers.",
+        ou: "Étudiants → Inscriptions & PAE → Contrôler les dossiers.",
         texte: "Cinq contrôles : Dossiers dédoublés · Programmes sur deux sections · Au-delà du bloc atteint · Décisions sans inscription · Nationalités.",
         savoir: [
           "Rien ne s'écrit sans simulation : Lucie montre d'abord ce qu'elle ferait.",
@@ -573,7 +574,7 @@ export const RUBRIQUES = [
       {
         titre: "Lire le parcours",
         ou: "Revue des PAE, colonne de droite.",
-        texte: "Une tuile par UE, rangée par bloc. Les couleurs suivent Configuration → Thèmes et couleurs.",
+        texte: "Une tuile par UE, rangée par bloc. Les couleurs suivent Configuration → Apparence → Thèmes et couleurs.",
         savoir: [
           "Tuile pleine verte : acquise. Violette : acquise par faveur. Bleue pleine : au PAE de l'année.",
           "Tuile blanche : accessible. Grise : pas encore accessible.",
@@ -612,7 +613,7 @@ export const RUBRIQUES = [
         ],
       },
       { titre: "Reports de notes (d'office)",
-        ou: "Étudiants → Inscriptions & PAE → Reports de notes.",
+        ou: "Étudiants → Délibération → Reports de notes.",
         texte: "Une UE refusée : chaque cours dont tous les acquis sont maîtrisés est dispensé l'année suivante, "
              + "avec ses notes. Lucie le fait seule à chaque PAE enregistré. Cet outil rattrape les PAE composés "
              + "avant : face « À poser », puis « Poser … report(s) » ; face « Déjà posés » pour relire.",
@@ -621,13 +622,13 @@ export const RUBRIQUES = [
         ] },
       {
         titre: "Le PAE en ligne — les propositions des étudiants",
-        ou: "Étudiants → rail → PAE en ligne — propositions des étudiants.",
+        ou: "Étudiants → Inscriptions & PAE → PAE en ligne.",
         texte: "Pendant la fenêtre fixée par la direction, chaque étudiant coche dans son espace les unités qui lui sont accessibles, puis envoie sa proposition. Elle arrive ici, face à son programme actuel : [[Reprendre sa proposition|IconCheck|fort]] fait de son choix son programme ; [[Corriger dans la revue|IconEyeCheck]] ouvre la revue, puis demande ce que vous avez corrigé ; [[Ne pas retenir|IconX]] demande un mot. L'étudiant lit la réponse dans son espace.",
         savoir: [
           "Rien n'est écrit au programme avant votre geste : la proposition attend.",
           "L'étudiant ne coche que ce que le moteur du PAE déclare accessible : pas d'exception demandée en ligne. Une unité posée par l'école et hors de sa main (« reste ») demeure au programme.",
           "La fenêtre (année du PAE, du… au…) se règle en tête de la même fenêtre, par la direction.",
-          "Une fois le PAE confirmé par l'école, l'étudiant le confirme à son tour par un code ; la fiche (onglet Suivi) le dit, et dit si le programme a changé depuis.",
+          "Une fois le PAE confirmé par l'école, l'étudiant le confirme à son tour par un code ; la fiche (Accompagnement → Suivi) le dit, et dit si le programme a changé depuis.",
           "La coordination traite les propositions de ses sections.",
         ],
         images: [
@@ -642,7 +643,7 @@ export const RUBRIQUES = [
     points: [
       {
         titre: "Le circuit",
-        ou: "Étudiants → Inscriptions & PAE → Valorisation des acquis (VA).",
+        ou: "Étudiants → Valorisation des acquis.",
         texte: "Trois portes, dans l'ordre : « 1 · Introduire des demandes », « 2 · Instruire en série », « 3 · Séance du conseil ». Chaque demande suit cinq étapes : dates de la demande · recevabilité · avis du chargé de cours · décision du Conseil · validation direction.",
         savoir: [
           "Aucune pièce signée ne sort tant que le circuit n'est pas parcouru. Chaque étape porte le nom de qui l'a faite.",
@@ -658,7 +659,7 @@ export const RUBRIQUES = [
       {
         titre: "1 · Introduire des demandes",
         ou: "Valorisation des acquis → 1 · Introduire des demandes.",
-        texte: "La matrice : un étudiant par ligne, une UE par colonne, VA ou VAE. On y ajoute aussi des étudiants. Depuis la fiche (onglet Valorisation), [[Introduire une demande|IconPlus]] ouvre un dossier vide pour un étudiant.",
+        texte: "La matrice : un étudiant par ligne, une UE par colonne, VA ou VAE. On y ajoute aussi des étudiants. Depuis la fiche (Parcours → Valorisation), [[Introduire une demande|IconPlus]] ouvre un dossier vide pour un étudiant.",
         savoir: [
           "Sur la ligne d'un étudiant du registre : « Ajouter une ou plusieurs unités à valoriser », ou « Retirer cet étudiant du registre pour cette année ».",
           "Trois natures de demande : dispense complète, dispense partielle, et admission (capacités préalables, sans unité).",
@@ -666,7 +667,7 @@ export const RUBRIQUES = [
         ],
         images: [
           { src: "/guide/valorisation-registre.png", legende: "Le registre : une ligne par étudiant, une frise par unité ; [[Unités|IconPlus]] ajoute des unités à valoriser, [[Délibérer]] ouvre la séance sur lui." },
-          { src: "/guide/valorisation-introduire.png", legende: "Fiche → Valorisation → [[Introduire une demande|IconPlus]] : section, unité, porte AD · VA · VAE, puis [[Introduire]]." },
+          { src: "/guide/valorisation-introduire.png", legende: "Fiche → Parcours → Valorisation → [[Introduire une demande|IconPlus]] : section, unité, porte AD · VA · VAE, puis [[Introduire]]." },
         ],
       },
       {
@@ -699,14 +700,14 @@ export const RUBRIQUES = [
       },
       {
         titre: "Les pièces de valorisation",
-        ou: "Éditions → Étudiants → Valorisation des acquis.",
+        ou: "Éditions → Étudiants → Plus → Valorisation des acquis.",
         texte: "Le procès-verbal (annexe 4) et les attestations, par unité.",
         savoir: [
           "Le PV ne sort pas tant qu'il manque une mention. La date du PV vient des décisions encodées, pas du jour où l'on imprime.",
           "Une dispense partielle se lit « Réussite partielle — dispense », avec un renvoi vers une remarque : ce n'est pas une réussite d'unité.",
         ],
         images: [
-          { src: "/guide/valorisation-editions.png", legende: "Éditions → Étudiants → Valorisation des acquis : une ligne par unité qui porte des demandes, avec [[PV et attestations]]." },
+          { src: "/guide/valorisation-editions.png", legende: "Éditions → Étudiants → Plus → Valorisation des acquis : une ligne par unité qui porte des demandes, avec [[PV et attestations]]." },
           { src: "/guide/valorisation-pv.png", legende: "La fenêtre du PV d’une unité : séance, présidence, présences ; la liste « À encoder avant impression » dit ce qui manque avant [[Produire le PV et les attestations|IconPrinter|sortir]].", etroite: true },
         ],
       },
@@ -718,8 +719,8 @@ export const RUBRIQUES = [
     points: [
       {
         titre: "Le registre",
-        ou: "Étudiants → Inscriptions & PAE → Aménagements raisonnables (AR).",
-        texte: "Les dossiers de l'année, filtrables par section et par état. [[Créer un aménagement|fort]] : choisissez l'étudiant ; son dossier de l'année s'ouvre, ou se crée. Chaque ligne ouvre la fiche sur l'onglet Aménagements.",
+        ou: "Étudiants → Accompagner → Aménagements raisonnables.",
+        texte: "Les dossiers de l'année, filtrables par section et par état. [[Créer un aménagement|fort]] : choisissez l'étudiant ; son dossier de l'année s'ouvre, ou se crée. Chaque ligne ouvre la fiche sur Accompagnement → Aménagements.",
         savoir: [
           "Supprimer un dossier : sans décision, par qui instruit ; décidé, notifié ou communiqué, par la direction seule, avec un motif.",
         ],
@@ -730,7 +731,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Le circuit, une étape à la fois",
-        ou: "Fiche → Aménagements.",
+        ou: "Fiche → Accompagnement → Aménagements.",
         texte: "1 Demande (cadre A) · 2 Rapport (cadre B, personne de référence) · 3 Avis des chargés de cours · 4 Décision du Conseil des études. Les étapes suivantes restent sous cadenas tant que la précédente n'est pas validée (« ✓ Valider … »).",
         savoir: [
           "Cadre A : les aménagements se cochent dans la liste courte, rangée par moment, avec une précision ; « Autre » se décrit. Au moins un aménagement est demandé.",
@@ -738,22 +739,25 @@ export const RUBRIQUES = [
           "Le rapport (cadre B) se valide par la personne de référence ou la direction.",
           "Les chargés de cours des unités concernées rendent leur avis mesure par mesure dans Mes cours : réalisable, avec adaptation, pas réalisable (motivé).",
           "Le Conseil accorde ou refuse mesure par mesure. Un refus se motive. La motivation de la décision est obligatoire.",
+          "Une mesure est Accordée, Sous condition ou Refusée. La condition est écrite, obligatoire, et suit la mesure sur la décision, la notification, la fiche des chargés de cours et dans les espaces.",
+          "L'avis n'est demandé qu'aux chargés de cours des UE du programme de l'année de l'étudiant, dans son organisation.",
         ],
         images: [
-          { src: "/guide/amenagements-demande.png", legende: "Fiche → Aménagements : les quatre étapes en tête (ici demande et rapport validés) ; le cadre A, ses aménagements rangés par moment." },
+          { src: "/guide/amenagements-demande.png", legende: "Fiche → Accompagnement → Aménagements : les quatre étapes en tête (ici demande et rapport validés) ; le cadre A, ses aménagements rangés par moment." },
           { src: "/guide/amenagements-avis.png", legende: "Étape 3 · Avis : mesure par mesure, l’avis de chaque chargé de cours, rendu dans Mes cours." },
           { src: "/guide/amenagements-decision.png", legende: "Étape 4 · Décision : chaque mesure Accordée ou Refusée (un refus se motive), les dates et la motivation obligatoire." },
         ],
       },
       {
         titre: "Pièces et communication",
-        ou: "Fiche → Aménagements, puis l'avion.",
+        ou: "Fiche → Accompagnement → Aménagements, puis l'avion.",
         texte: "Quatre pièces : formulaire (cadres A et B), décision motivée, notification, fiche « mesures ». [[Communiquer aux chargés de cours|IconUsers|fort]] envoie à chacun les seules mesures accordées.",
         savoir: [
           "Décision et notification ne sortent pas tant que manquent statut, date, motivation ou une mesure accordée : Lucie dit ce qui manque.",
           "Secret professionnel : les chargés de cours ne voient QUE les mesures accordées, jamais la pièce ni la motivation.",
           "Le recours a sa date, la date de décision de la Commission et son issue.",
           "Le catalogue des mesures se règle dans Configuration → Procédures et délais.",
+          "Les quatre pièces M-01 à M-04 sortent aussi par Éditions → Étudiants → Documents, pour qui a accès aux AR.",
         ],
         images: [
           { src: "/guide/amenagements-pieces.png", legende: "Le bloc « Pièces du dossier », sous la décision : [[Demande (A et B)|IconSend|sortir]], [[Décision|IconSend|sortir]], [[Notification|IconSend|sortir]], [[Fiche « mesures »|IconSend|sortir]], et [[Communiquer aux chargés de cours|IconUsers|fort]], grisé tant qu’aucune mesure n’est accordée." },
@@ -786,12 +790,13 @@ export const RUBRIQUES = [
       {
         titre: "Clore la délibération",
         ou: "Feuille de l'unité → Clôture.",
-        texte: "Appel des présences, séance du Conseil et date de publication des résultats, visite des copies, dates de seconde session, documents, puis « Clore la délibération ».",
+        texte: "Appel des présences, séance du Conseil, visite des copies, dates de seconde session, documents, puis « Clore la délibération ».",
         savoir: [
-          "La date de publication des résultats (aujourd'hui par défaut) fait courir les quatre jours de recours : corrigez-la si les résultats ont été affichés un autre jour.",
+          "Une séance close n'est pas encore visible des étudiants : [[Mettre en ligne|IconCloudUpload|fort]] la publie dans leurs espaces (résultats, détail, pièces, recours). Le délai de recours court à partir de la mise en ligne ; la ligne verte dit depuis quand et par qui.",
           "Quorum des deux tiers des voix délibératives, contrôlé à la clôture.",
           "Les motivations proposées par Lucie et restées telles quelles se confirment une seule fois, à la clôture.",
-          "Rouvrir une séance close : direction seule, motif écrit obligatoire.",
+          "Rouvrir une séance close : direction et secrétariat, motif écrit obligatoire.",
+          "Depuis la clôture, « Visite des copies » propose aussi de poser les créneaux de réservation.",
           "Un ajourné dont un acquis en échec n'est pas ajourné bloque la clôture : la liste s'affiche, et « Ajourner aussi leurs acquis en échec » règle tout le monde d'un coup.",
           "La clôture ouvre la seconde session dès qu'il y a des ajournés ; une séance « Toute l'unité » close vaut pour toute l'unité.",
         ],
@@ -801,7 +806,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Après un refus en seconde session : les unités à retirer du PAE",
-        ou: "Étudiants → rail → Refus en 2e session — unités à retirer du PAE (ou la notification du tableau de bord).",
+        ou: "Étudiants → Inscriptions & PAE → Refus en 2e session (ou la notification du tableau de bord).",
         texte: "Quand une séance de seconde session se clôt, Lucie cherche les étudiants refusés dont le PAE porte des unités qui ont l'unité refusée en prérequis — directement ou en cascade — et prévient le secrétariat, la coordination de la section et la direction. Dans la fenêtre, l'aperçu montre les unités à retirer (on peut en décocher), ce que valent leurs frais, ce qui est déduit de ce que l'étudiant doit encore et ce qui lui est remboursé, et le texte qu'il recevra. [[Retirer et prévenir|IconCheck|fort]] retire les unités de son PAE, note le remboursement et le prévient.",
         savoir: [
           "Rien n'est retiré d'office : c'est le secrétariat (ou la direction) qui clique. La coordination lit les dossiers de ses sections.",
@@ -844,7 +849,7 @@ export const RUBRIQUES = [
     points: [
       {
         titre: "Le registre",
-        ou: "Étudiants → Procédures.",
+        ou: "Étudiants → Procédures → Registre.",
         texte: "Tous les dossiers de l'année, de deux types : RECOURS, ou DISCIPLINAIRE — la fraude est une procédure disciplinaire, marquée « fraude ». Pour chacun, l'étudiant, la section et l'unité, l'étape en cours et la prochaine échéance légale, en couleur : fraise si elle est dépassée ou à trois jours, orange dans la semaine. Les dossiers d'avant le 3 octobre 2026 restent lisibles sous « Anciens dossiers ».",
         savoir: [
           "Ouvrir un dossier : direction et secrétariat. Décider (recevabilité, décision, sanction) : la direction.",
@@ -895,6 +900,8 @@ export const RUBRIQUES = [
         texte: "Accusé de réception, décision d'irrecevabilité, décision motivée du CDE restreint ; convocation, procès-verbal d'audition, décision disciplinaire. Elles sortent dans la mise en page commune, avec les voies de recours qui conviennent. On dépose aussi la plainte reçue, le PV de surveillance, les preuves.",
         savoir: [
           "Une pièce ne sort pas tant que l'étape qu'elle relate n'est pas posée.",
+          "Le dossier montre les envois de la procédure (bloc « Envoyées »), avec leur copie PDF. La convocation part par courriel (et en recommandé si coché).",
+          "Fiche → Inscription → Dossier : les procédures de l'étudiant, leur état et leurs pièces ; on y dépose les décisions reçues (FWB, Commission, inspection).",
         ],
         images: [
           { src: "/guide/procedures-pieces.png", legende: "Le bloc « Pièces » du dossier : chaque pièce dit après quelle étape elle peut sortir ; on choisit la nature d'un document reçu puis [[Déposer|IconUpload]].", etroite: true },
@@ -939,8 +946,8 @@ export const RUBRIQUES = [
     points: [
       {
         titre: "Le centre",
-        ou: "L'avion, ou « Imprimer ou envoyer » en tête du rail.",
-        texte: "Une fenêtre « Éditions » à quatre onglets : Étudiants · Personnel · Organisation · Gestion. Ouvert depuis un écran, il met en tête « De cet écran » : les pièces propres à cet écran.",
+        ou: "L'avion (Éditions), sous le filet du rail.",
+        texte: "Une fenêtre « Éditions » à quatre onglets : Étudiants · Personnel · Organisation · Gestion. Ouvert depuis une fenêtre, il s'ouvre sur son domaine et met en tête « De cet écran » : les pièces de cette fenêtre. Étudiants : Documents · Examens · Listes et rapports, puis dans « Plus » : Valorisation des acquis · Diplômes et titres · Divers.",
         savoir: [
           "Une pièce produite s'ouvre dans un onglet ; « Ouvrir » et « Enregistrer » restent en tête.",
           "La signature du directeur est toujours sous fac-similé protégé.",
@@ -973,9 +980,9 @@ export const RUBRIQUES = [
       {
         titre: "Listes et rapports",
         ou: "Éditions → un onglet → Listes et rapports.",
-        texte: "« Prêts à imprimer » : les rapports mis en page. « À composer — colonnes au choix » : une liste dont vous choisissez les colonnes.",
+        texte: "Les questions à gauche (« qui est inscrit ? », « qui doit encore payer ? »…), leurs listes au-dessus, chacune avec son code (L-01…) ; réglages et aperçu sur toute la largeur ; l'orientation (portrait, paysage) au choix. La liste sur mesure, colonnes au choix, reste la dernière.",
         savoir: [
-          "N° national et adresse postale : administrateur et direction seulement. E-mail privé : aussi secrétariat et coordinations.",
+          "N° national et adresse postale : direction, secrétariat, et coordination pour ses sections (suivis de stage). E-mail privé : aussi secrétariat et coordinations.",
           "Personnel a en plus « Pièces par membre » (contrats, fiche d'attributions, EA12).",
         ],
         images: [
@@ -1006,7 +1013,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "La demande de valorisation en ligne",
-        texte: "Dans son espace, onglet « VA / VAE », la demande suit le formulaire officiel de la circulaire, en étapes numérotées. 1. Ma demande : l'unité, VA (des études réussies) ou VAE (une expérience), les frais d'instruction (30 € par UE) et la date limite, puis [[Ouvrir la demande|fort]]. 2. Mes documents : chaque pièce (« Quelle pièce ? », puis [[Choisir le fichier|IconUpload]]) reçoit un numéro. 3. Ma motivation : pour CHAQUE acquis de l'unité, quelques lignes et les pièces qui le prouvent. Enfin « Je certifie » et [[J’ai terminé — envoyer et recevoir l’accusé de réception|IconCheck|fort]], qui ne s'allume que quand tout est complet.",
+        texte: "Dans son espace, Mes démarches → Valorisation, la demande suit le formulaire officiel de la circulaire, en étapes numérotées. 1. Ma demande : l'unité, VA (des études réussies) ou VAE (une expérience), les frais d'instruction (30 € par UE) et la date limite, puis [[Ouvrir la demande|fort]]. 2. Mes documents : chaque pièce (« Quelle pièce ? », puis [[Choisir le fichier|IconUpload]]) reçoit un numéro. 3. Ma motivation : pour CHAQUE acquis de l'unité, quelques lignes et les pièces qui le prouvent. Enfin « Je certifie » et [[J’ai terminé — envoyer et recevoir l’accusé de réception|IconCheck|fort]], qui ne s'allume que quand tout est complet.",
         savoir: [
           "Avant de commencer, l'écran explique VA, VAE et l'épreuve d'admission (les capacités attendues viennent des dossiers pédagogiques des premières unités de la section), ce que le Conseil peut décider, ce qui ne se valorise pas, et la règle des décisions : communiquées au plus tard deux jours ouvrables après la séance, définitives, sans recours.",
           "La date limite se règle par année (paramètre « va.date_limite.<année> » : le 14 novembre en 2026-2027, pour toutes les UE du programme annuel).",
@@ -1015,14 +1022,14 @@ export const RUBRIQUES = [
           "L'admission ne se demande pas en ligne : elle reste au secrétariat.",
         ],
         images: [
-          { src: "/guide/portail-va-intro.png", legende: "L'onglet VA / VAE (données d'essai) : VA, VAE et l'admission expliquées, les règles dépliables, puis les étapes.", etroite: true },
+          { src: "/guide/portail-va-intro.png", legende: "La demande de valorisation (données d'essai) : VA, VAE et l'admission expliquées, les règles dépliables, puis les étapes.", etroite: true },
           { src: "/guide/portail-va-demande.png", legende: "1. Ma demande : l'unité, VA ou VAE ; le prix et la date limite s'affichent avant d'ouvrir.", etroite: true },
           { src: "/guide/portail-va-suivi.png", legende: "2. les pièces numérotées, 3. la motivation acquis par acquis, puis « Je certifie et j'envoie » : ce qui manque est nommé.", etroite: true },
         ],
       },
       {
         titre: "Le PAE en ligne",
-        texte: "Onglet « PAE » : hors de la période fixée par la direction, l'étudiant y lit les unités de son programme de l'année et leurs frais estimés. Pendant la période, il coche les unités qui lui sont accessibles et envoie sa proposition ; sa coordination la reprend, la corrige ou ne la retient pas, et il lit sa réponse. Quand l'école a confirmé son PAE, il le relit et le confirme à son tour : [[Confirmer mon PAE|IconSignature|fort]], puis le code reçu à son adresse de l'institut.",
+        texte: "Mon parcours → Mon PAE : hors de la période fixée par la direction, l'étudiant y lit les unités de son programme de l'année et leurs frais estimés. Pendant la période, il coche les unités qui lui sont accessibles et envoie sa proposition ; sa coordination la reprend, la corrige ou ne la retient pas, et il lit sa réponse. Il relit son PAE et répond par l'un de deux boutons : [[Je confirme mon PAE|fort]] (sans code), ou « Mon PAE n'est pas juste, j'en informe la coordination » — la coordination le reçoit à son tableau de bord ; tant que le programme n'a pas changé, la confirmation ne lui est plus redemandée.",
         savoir: [
           "Une unité grisée ne se choisit pas en ligne (déjà acquise, prérequis manquant, épreuve intégrée…) ; la raison est écrite dessous. Il en parle à sa coordination.",
           "Une unité posée par l'école et hors de sa main reste cochée et grisée : elle demeure au programme.",
@@ -1030,13 +1037,13 @@ export const RUBRIQUES = [
         ],
         images: [
           { src: "/guide/portail-pae.png", legende: "Mon PAE pendant la période (données d'essai) : ce qui est déjà acquis est grisé, les unités accessibles se cochent ; les frais estimés suivent sous la liste.", etroite: true },
-          { src: "/guide/portail-pae-confirmer.png", legende: "Le PAE confirmé par l'école : l'étudiant le relit, puis « Confirmer mon PAE ».", etroite: true },
+          { src: "/guide/portail-pae-confirmer.png", legende: "Le PAE à confirmer : l'étudiant le relit, puis répond.", etroite: true },
         ],
       },
       {
         titre: "Le candidat, sans adresse de l'institut",
         pour: "sec coo dir",
-        ou: "Fiche → Suivi → bloc « Pas encore d'adresse de l'institut ».",
+        ou: "Fiche → Accompagnement → Suivi → bloc « Pas encore d'adresse de l'institut ».",
         texte: "Un étudiant inscrit qui n'a pas encore son adresse de l'institut reçoit un code d'accès à son adresse privée. Il entre par « Pas encore d'adresse de l'institut ? Entrer avec mon code d'accès » et y voit tout ce que voit un étudiant : résultats, documents, parcours, PAE, valorisation, frais, messages. Les codes de confirmation lui arrivent à cette même adresse privée. Le code vaut jusqu'à ce que son adresse d'institut soit encodée, et au plus 60 jours.",
         savoir: [
           "Le code part tout seul aux dossiers créés depuis la mise en service ; pour les autres, ou quand il est perdu ou échu : [[Envoyer un code d'accès]] (secrétariat et direction).",
@@ -1045,15 +1052,16 @@ export const RUBRIQUES = [
         ],
         images: [
           { src: "/guide/portail-candidat.png", legende: "L'entrée du candidat : son adresse privée et le code reçu.", etroite: true },
-          { src: "/guide/fiche-code-candidat.png", legende: "Fiche → Suivi : le code envoyé, sa validité, et [[Envoyer un nouveau code]]." },
+          { src: "/guide/fiche-code-candidat.png", legende: "Fiche → Accompagnement → Suivi : le code envoyé, sa validité, et [[Envoyer un nouveau code]]." },
         ],
       },
       {
         titre: "Écrire aux étudiants",
-        ou: "Étudiants → rail → Écrire aux étudiants (les enseignants : Mes cours → Écrire à mes étudiants).",
-        texte: "Choisissez à qui — une section, les inscrits d'une ou plusieurs UE, des étudiants cherchés par leur nom —, voyez la liste de ceux qui recevront, puis l'objet et le texte, et [[Envoyer|IconSend|fort]]. L'étudiant le lit dans son espace (onglet « Messages ») et peut répondre ; un courriel l'avertit, sans le contenu, un par jour au plus. « Envoyés » montre, message par message, qui l'a lu (✓) et les réponses, auxquelles vous répondez sur la même ligne.",
+        ou: "Étudiants → Accompagner → Écrire aux étudiants.",
+        texte: "À qui — une section, les inscrits d'une ou plusieurs UE, des étudiants cherchés par leur nom —, la liste de ceux qui recevront, puis l'objet, le texte, l'importance et son pictogramme, jusqu'à cinq documents (PDF, images, Word, Excel, PowerPoint), et au besoin « demander un accusé » et « copie par courriel » ; [[Envoyer|IconSend|fort]]. L'étudiant le lit dans son espace (Messages), ouvre les documents, répond, et confirme « J'en ai pris connaissance » quand vous l'avez demandé. « Envoyés » montre ✓ lu, ✓✓ confirmé, et pour chacun si le courriel est parti ; vous répondez aux réponses sur la même ligne.",
         savoir: [
-          "Le secrétariat et la direction écrivent à tous ; la coordination aux étudiants de ses sections ; un enseignant aux inscrits de ses UE.",
+          "Sans « copie par courriel », un courriel l'avertit seulement qu'un message l'attend (un par jour au plus) ; avec, il reçoit le message entier et ses documents.",
+          "Le secrétariat et la direction écrivent à tous. Pour les coordinations (leurs sections) et les enseignants (les inscrits de leurs UE), la fonction s'allume dans Configuration → Accès → Mise en service (« Écrire aux étudiants — professeurs et coordinations ») : éteinte, le bouton n'existe pas.",
           "La réponse d'un étudiant revient à l'auteur du message, avec une notification sur son tableau de bord ; la direction lit tout.",
           "Un étudiant sans espace (ni adresse de l'institut ni code de candidat) ne le reçoit pas : l'aperçu le dit avant l'envoi.",
           "Un message envoyé par erreur se [[Retirer|IconX]] : il quitte les espaces, il reste au registre avec son fil.",
@@ -1065,39 +1073,38 @@ export const RUBRIQUES = [
         ],
       },
       {
-        titre: "Depuis la Belgique seulement",
+        titre: "Depuis l'étranger",
         pour: "sec coo dir",
-        ou: "Fiche → Suivi → bloc « Son espace s'ouvre… ».",
-        texte: "L'espace ne s'ouvre que depuis une connexion belge, et pas au travers d'un VPN ni d'un hébergeur connu. Un étudiant en stage ou en Erasmus à l'étranger : [[Ouvrir hors de Belgique]], une date de fin et un motif, puis [[Enregistrer|fort]]. L'ouverture part vers le site des étudiants dans les deux minutes.",
+        ou: "Fiche → Accompagnement → Suivi → bloc « Son espace s'ouvre… ».",
+        texte: "L'espace s'ouvre de partout. Les accès depuis l'étranger ou au travers d'un VPN sont seulement notés. Le bloc d'exception ([[Ouvrir hors de Belgique]], une date de fin et un motif) reste en place pour le jour où la direction rétablirait le blocage.",
         savoir: [
-          "Le secrétariat et la direction ouvrent, prolongent et retirent ; la coordination le lit.",
-          "Une ouverture vaut au plus un an, puis se renouvelle. Le motif est obligatoire.",
-          "Un téléphone belge en roaming passe : son adresse reste celle de son opérateur.",
+          "Le secrétariat et la direction ouvrent, prolongent et retirent une exception ; la coordination la lit.",
           "La page de vérification d'une pièce (le QR) reste ouverte au monde entier.",
           "Le même bloc dit la dernière connexion de l'étudiant, les pièces qu'il a ouvertes et les accusés qu'il a signés.",
         ],
         images: [
-          { src: "/guide/fiche-espace-hors-belgique.png", legende: "Fiche → Suivi (données d'essai) : ouvert hors de Belgique jusqu'au 31/01/2027 pour un stage, avec [[Prolonger]] et [[Retirer]]." },
+          { src: "/guide/fiche-espace-hors-belgique.png", legende: "Fiche → Accompagnement → Suivi (données d'essai) : ouvert hors de Belgique jusqu'au 31/01/2027 pour un stage, avec [[Prolonger]] et [[Retirer]]." },
         ],
       },
       {
         titre: "Ce qu'il y trouve",
-        texte: "Ses résultats publiés (séance close et publiée), les pièces que l'école lui a envoyées par Lucie, et les règlements destinés aux étudiants. Chaque pièce s'ouvre, s'imprime, et son accusé de réception se signe par un code à six chiffres envoyé à l'adresse d'école.",
+        texte: "Ses résultats mis en ligne (séance close, puis publiée par le nuage « Mettre en ligne »), les pièces que l'école lui a envoyées par Lucie, et les règlements destinés aux étudiants. Chaque pièce s'ouvre, s'imprime, et son accusé de réception se signe par un code à six chiffres envoyé à l'adresse d'école.",
         savoir: [
-          "À la clôture d'une délibération, chaque délibéré reçoit d'office la pièce de sa décision : attestation de réussite, ou motivation d'ajournement ou de refus — la même que celle produite par Éditions. Puis un seul courriel : « un nouveau document vous attend ». Toutes les séances closes de l'année sont reprises ; une pièce déjà envoyée par le centre d'envoi n'est pas déposée une seconde fois.",
-          "Les onglets se lisent tous, avec leur nom, sur un téléphone : deux rangées (Résultats · Messages · Parcours · PAE · Documents, puis VA / VAE · Frais · Aide · Compte).",
+          "Les pièces de résultats, d'inscription et de valorisation, l'étudiant les produit lui-même dans « Mes documents » : Lucie les compose au moment où il les demande, signées et pourvues de leur QR. À la clôture, il reçoit seulement un avis : « vos documents sont disponibles ».",
+          "Sur un téléphone, le menu est en bas : cinq cases et « Plus ».",
           "Une pièce se télécharge librement pendant 90 jours ; ensuite, un code reçu par courriel l'ouvre pour une heure.",
           "Sous 10, l'espace affiche « NA », comme les pièces remises à l'étudiant.",
-          "Le registre des envois montre ces pièces « dans l'espace », et la fiche (onglet Suivi) dit sa dernière connexion, les pièces ouvertes et les accusés signés.",
+          "Tant qu'il reste à payer, « Mes documents » est fermé : l'étudiant voit la somme due et le QR de paiement ; ses résultats restent visibles.",
+          "Le registre des envois montre ces pièces « dans l'espace », et la fiche (Accompagnement → Suivi) dit sa dernière connexion, les pièces ouvertes et les accusés signés.",
         ],
         images: [
-          { src: "/guide/portail-resultats.png", legende: "L'espace sur un téléphone (données d'essai) : les neuf onglets nommés, puis les résultats par année ; « NA » sous 10.", etroite: true },
+          { src: "/guide/portail-resultats.png", legende: "L'espace sur un téléphone (données d'essai) : les résultats par année ; « NA » sous 10.", etroite: true },
           { src: "/guide/portail-documents.png", legende: "Mes documents : chaque pièce avec sa référence et sa date de téléchargement libre, [[Ouvrir]] puis « Signer l'accusé de réception ».", etroite: true },
         ],
       },
       {
         titre: "Les entrées de l'espace : Aujourd'hui, Mon parcours, Mes documents, Messages, Mes démarches, Mes frais",
-        texte: "L'espace est rangé comme celui des enseignants (3.5.201). « Aujourd'hui » : ce qui attend l'étudiant — documents et règlements à signer, messages non lus — et les raccourcis vers son PAE, ses résultats, ses frais. « Mon parcours », en trois onglets : « Schéma et unités » (son schéma de capitalisation, puis chacune de ses unités dans son état, qui se déplie sur ses cours, sa DUE validée et son dossier pédagogique ; toucher une unité du schéma l'ouvre), « Mes résultats » (les décisions des délibérations closes), « Mon PAE ». « Mes documents » : les pièces de l'école et les règlements, à ouvrir puis à signer, au même endroit. « Messages ». « Mes démarches » : valorisation, TFE, stage, absences. « Mes frais » : total, versé, reste à payer, l'échéance et le QR de paiement. En bas, « Aide » (le mode d'emploi de l'espace et la grille de lecture des résultats) et « Mon compte ». Une entrée n'apparaît que si sa fonction est ouverte (Mise en service).",
+        texte: "L'espace est rangé comme celui des enseignants. « Aujourd'hui » : ce qui attend l'étudiant — documents et règlements à signer, messages non lus — et les raccourcis vers son PAE, ses résultats, ses frais. « Mon parcours », en trois onglets : « Schéma et unités » (son schéma de capitalisation, puis chacune de ses unités dans son état, qui se déplie sur ses cours, sa DUE validée et son dossier pédagogique ; toucher une unité du schéma l'ouvre), « Mes résultats » (les décisions des délibérations closes), « Mon PAE ». « Mes documents » : les pièces de l'école et les règlements, à ouvrir puis à signer, au même endroit. « Messages ». « Mes démarches » s'ouvre sur une liste « que voulez-vous faire ? » : Mes examens, Visite des copies, Valorisation, TFE, Stage, Absences, Aménagement, Santé, Photo, Recours, Désinscription — seules les démarches ouvertes paraissent. « Mes frais » : total, versé, reste à payer, l'échéance et le QR de paiement. En bas, « Aide » (le mode d'emploi de l'espace et la grille de lecture des résultats) et « Mon compte ». Une entrée n'apparaît que si sa fonction est ouverte (Mise en service).",
         savoir: [
           "Les chiffres sont ceux de Lucie : le parcours vient du moteur du PAE, les frais de la note de frais de l'étudiant.",
           "Sur un téléphone, le schéma se fait glisser de côté ; un toucher l'agrandit.",
@@ -1112,16 +1119,16 @@ export const RUBRIQUES = [
       {
         titre: "Voir l'espace comme l'étudiant (direction)",
         pour: "dir",
-        ou: "Fiche → Suivi → bloc « Son espace étudiant » → Voir son espace.",
+        ou: "Fiche de l'étudiant → l'œil de la barre bleue ; ou Fiche → Accompagnement → Suivi → bloc « Son espace étudiant » → Voir son espace.",
         texte: "Pour tester ou vérifier, [[Voir son espace|IconEye]] ouvre, dans un nouvel onglet, l'espace de l'étudiant tel qu'il le voit : ses résultats, ses messages, son PAE, ses documents, ses frais. Un bandeau rappelle qu'il s'agit d'un aperçu de la direction.",
         savoir: [
           "Lecture seule : rien ne s'enregistre, et rien de ce que vous ouvrez ne compte comme lu ni signé par l'étudiant.",
-          "Le lien vaut une minute et ne sert qu'une fois ; la session d'aperçu dure 30 minutes. Chaque aperçu se trace (qui, quel étudiant, quand).",
+          "Le lien vaut cinq minutes et ne sert qu'une fois ; la session d'aperçu dure 30 minutes. Chaque aperçu se trace (qui, quel étudiant, quand).",
           "Réservé à la direction et à l'administrateur.",
           "L'aperçu montre TOUT l'espace, même les parties pas encore mises en service, même pour un étudiant qui n'a pas encore accès ou pas d'adresse de l'institut. L'étudiant, lui, n'y gagne rien : il ne voit que ce qui lui est ouvert, et sans fonction ouverte il n'entre pas.",
         ],
         images: [
-          { src: "/guide/fiche-voir-espace.png", legende: "Fiche → Suivi : « Voir son espace », en haut à droite du bloc." },
+          { src: "/guide/fiche-voir-espace.png", legende: "Fiche → Accompagnement → Suivi : « Voir son espace », en haut à droite du bloc." },
           { src: "/guide/portail-apercu-direction.png", legende: "L'espace ouvert en aperçu, avec son bandeau (données d'essai).", etroite: true },
         ],
       },
@@ -1141,10 +1148,10 @@ export const RUBRIQUES = [
   },
   {
     id: 'mescours', pour: 'ens coo dir', titre: 'Mes cours', icone: 'IconPencil',
-    resume: "Pour les enseignants, les coordinations et la direction : notes, avis, aménagements, présences, listes.",
+    resume: "Pour les enseignants (dans leur espace), et pour les coordinations et la direction qui enseignent cette année : notes, avis, aménagements, présences, listes.",
     points: [
       { titre: "Les cours",
-        ou: "Mes cours (barre du haut).",
+        ou: "Espace enseignant → Mes cours → Mes notes (la liste de vos cours). Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours, barre du haut.",
         texte: "D'abord VOS cours ; puis, pour une coordination, les cours de sa section, et pour la direction tous "
              + "les cours — filtrables par section et par texte. L'écran a son propre sélecteur d'année : il ne "
              + "change pas l'année de travail du reste de Lucie.",
@@ -1154,7 +1161,7 @@ export const RUBRIQUES = [
         image: "/guide/mescours-liste.png", legende: "Mes cours : le bouton « Mon horaire de la semaine », la journée, puis vos cours (données d'essai)." },
       {
         titre: "Encoder les notes",
-        ou: "Mes cours → un cours → Notes du cours.",
+        ou: "Espace enseignant → Mes cours → Mes notes → le cours → Notes. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → un cours → Notes du cours.",
         texte: "Une note entière sur 20 par acquis. PP : pas présenté. NP : note de présence. CM : certificat médical. [[Enregistrer|fort]].",
         savoir: [
           "Vos notes sont des propositions : la coordination les reprend dans l'encodage officiel.",
@@ -1172,7 +1179,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Avis de valorisation",
-        ou: "Mes cours → rail → Avis de valorisation.",
+        ou: "Espace enseignant → À rendre → Les avis à rendre. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → rail → Avis de valorisation.",
         texte: "Les demandes de VA recevables pour vos cours. Ouvrez les pièces déposées, puis [[Rendre mon avis]] : Favorable, Partiel ou Défavorable, avec ce que vous avez comparé au dossier pédagogique.",
         savoir: [
           "L'avis se corrige jusqu'à la décision du Conseil, puis il est figé.",
@@ -1183,7 +1190,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Aménagements raisonnables",
-        ou: "Mes cours → rail → Aménagements raisonnables.",
+        ou: "Espace enseignant → À rendre → Les avis à rendre (l'avis) ; À rendre → Aménagements (les mesures de vos étudiants). Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → rail → Aménagements raisonnables.",
         texte: "Les mesures demandées pour vos étudiants. Pour chaque mesure : Réalisable, Avec adaptation, ou pas réalisable. [[Rendre mon avis|fort]].",
         savoir: [
           "Une adaptation ou un refus s'explique.",
@@ -1195,7 +1202,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Ma journée et la présence par QR code",
-        ou: "Mes cours → Ma journée (en tête de la page).",
+        ou: "Espace enseignant → Aujourd'hui (la frise de la journée). Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → Ma journée.",
         texte: "Les séances du jour. [[Afficher le QR|IconQrcode|fort]] le projette en classe : chaque étudiant le scanne avec son téléphone et sa présence s'encode. La première fois, il donne son adresse d'école et un code reçu par courriel ; ensuite son téléphone est reconnu. Après la séance, Lucie demande de compléter les absents.",
         savoir: [
           "Le code change toutes les quinze secondes : une photo envoyée à un absent ne sert à rien.",
@@ -1224,10 +1231,11 @@ export const RUBRIQUES = [
       },
       {
         titre: "Écrire à mes étudiants",
-        ou: "Mes cours → rail → Écrire à mes étudiants.",
-        texte: "Un message aux inscrits d'une ou plusieurs de vos UE (ou à des étudiants choisis parmi eux), qu'ils lisent dans leur espace étudiant. Vous voyez avant l'envoi qui le recevra, puis qui l'a lu (✓), et leurs réponses, qui reviennent à vous.",
+        ou: "Espace enseignant → Mes cours → Mes étudiants → [[Écrire à mes étudiants]]. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → rail → Écrire à mes étudiants.",
+        texte: "Un message aux inscrits d'une ou plusieurs de vos UE (ou à des étudiants choisis parmi eux), qu'ils lisent dans leur espace étudiant, avec au besoin des documents joints, un accusé demandé et une copie par courriel. Vous voyez avant l'envoi qui le recevra, puis qui l'a lu (✓) ou confirmé (✓✓), et leurs réponses, qui reviennent à vous.",
         savoir: [
-          "Un courriel avertit l'étudiant qu'un message l'attend, sans le contenu.",
+          "La fonction s'allume dans Configuration → Accès → Mise en service (« Écrire aux étudiants — professeurs et coordinations ») : éteinte, le bouton n'existe pas.",
+          "Sans copie par courriel, un courriel avertit seulement l'étudiant qu'un message l'attend ; avec, il reçoit le message entier.",
           "Une réponse d'étudiant s'annonce aussi sur votre tableau de bord.",
         ],
         images: [
@@ -1236,7 +1244,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Le ticket de sortie",
-        ou: "Mes cours → Ma journée → une séance → Ticket de sortie.",
+        ou: "Espace enseignant → Aujourd'hui → la séance → Ticket de sortie. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → Ma journée → une séance → Ticket de sortie.",
         texte: "Jusqu'à quatre questions en fin de cours (échelle, réponse courte, choix multiple), posées par le même QR et le même téléphone que la présence. Anonyme par défaut : vous voyez les totaux et les textes.",
         savoir: [
           "En mode nominatif, un QCM corrigé peut se verser dans le carnet de cotes.",
@@ -1248,7 +1256,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Le carnet de cotes",
-        ou: "Mes cours → un cours → Carnet de cotes.",
+        ou: "Espace enseignant → Mes cours → Mes notes → le cours → Carnet. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → un cours → Carnet de cotes.",
         texte: "Une colonne par évaluation (intitulé, date, sur combien, poids) ; des points, ou PP, NP, CM. On peut coller une colonne d'Excel et sortir le carnet en Excel ([[Excel|IconFileSpreadsheet|sortir]]). Rattachée à des acquis, une évaluation propose une note par acquis ; [[Reprendre dans la feuille de notes]] remplit les cases.",
         savoir: [
           "Le carnet ne remplace pas la feuille de notes : c'est vous qui enregistrez, avec le justificatif sous 10.",
@@ -1259,11 +1267,11 @@ export const RUBRIQUES = [
       },
       {
         titre: "Mon horaire de la semaine, et dans l'agenda du téléphone",
-        ou: "Mes cours → Mon horaire de la semaine.",
+        ou: "Espace enseignant → Mon agenda → Ma semaine ; « Plus » → Dans l'agenda de mon téléphone. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → Mon horaire de la semaine.",
         texte: "Vos séances de la semaine, à l'échelle du temps, avec le cours, l'activité et le local ; les flèches passent d'une semaine à l'autre. Le lien d'agenda met le même horaire dans l'agenda du téléphone, qui suit seul les déplacements et les annulations.",
         savoir: [
-          "Le bouton [[Mon horaire de la semaine|IconCalendarWeek|fort]] est en haut à droite de Mes cours ; « Toute ma semaine », dans Ma journée, y mène aussi.",
-          "Le lien pour l'agenda du téléphone : Mes cours, rail, « Mon horaire dans mon agenda », puis [[Créer mon lien|fort]].",
+          "Dans Lucie, le bouton [[Mon horaire de la semaine|IconCalendarWeek|fort]] est en haut à droite de Mes cours ; « Toute ma semaine », dans Ma journée, y mène aussi.",
+          "Le lien pour l'agenda du téléphone : dans l'espace enseignant, Mon agenda → « Plus » → Dans l'agenda de mon téléphone ; dans Lucie, Mes cours, rail, « Mon horaire dans mon agenda ». Puis [[Créer mon lien|fort]].",
           "Vous ne voyez que les séances où l'horaire vous nomme. Si rien n'apparaît, l'écran dit pourquoi.",
           "Le lien d'agenda ne s'affiche qu'une fois ; « Nouveau lien » annule l'ancien.",
         ],
@@ -1275,7 +1283,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Présences",
-        ou: "Mes cours → un cours → Présences.",
+        ou: "Espace enseignant → Mes cours → Mes présences. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → un cours → Présences.",
         texte: "Séance par séance : [[Tous présents]], puis corrigez les absents (A), les retards (P*) et les absences justifiées (J), et [[Enregistrer|fort]].",
         savoir: [
           "Une absence se justifie par un motif de la liste, jamais par un texte libre.",
@@ -1294,7 +1302,7 @@ export const RUBRIQUES = [
     points: [
       {
         titre: "Le dossier CEP d'un étudiant",
-        ou: "Fiche → Congé-éducation.",
+        ou: "Fiche → Inscription → Congé-éducation.",
         texte: "Marquez l'étudiant au CEP pour l'année, avec la région du lieu de travail (Bruxelles-Capitale ou Wallonie) et l'employeur. L'onglet montre ses unités, ses heures et ses absences, et produit trois attestations par unité : [[Inscription]], [[Assiduité]] et [[Seconde session]]. Elles reprennent le modèle officiel (A.M. du 20 août 1985, annexes I bis et II) dans la mise en page de Lucie, avec la signature et le QR d'authenticité.",
         savoir: [
           "La région est celle du LIEU DE TRAVAIL ; le cadre légal imprimé suit la région. La Flandre n'utilise pas ces pièces : Lucie refuse.",
@@ -1306,7 +1314,7 @@ export const RUBRIQUES = [
           "En nombre : Éditions → Étudiants → Documents → « Des étudiants », pièces « CEP — … ».",
         ],
         images: [
-          { src: "/guide/cep-onglet.png", legende: "L'onglet Congé-éducation de la fiche (données d'essai) : la région et l'employeur ([[Modifier]]), le taux d'absences injustifiées, ce qui manque pour que les pièces sortent, les heures par unité et période de trois mois, et la justification de chaque absence." },
+          { src: "/guide/cep-onglet.png", legende: "La face Congé-éducation de la fiche (Inscription ; données d'essai) : la région et l'employeur ([[Modifier]]), le taux d'absences injustifiées, ce qui manque pour que les pièces sortent, les heures par unité et période de trois mois, et la justification de chaque absence." },
         ],
       },
     ],
@@ -1336,11 +1344,10 @@ export const RUBRIQUES = [
         savoir: [
           "Besoins et recrutement : direction, ou qui a l'accès « recrutement ». Classement : direction seule.",
           "Les pièces du candidat se déposent sur sa fiche : CV, lettre, diplômes, titre pédagogique, casier, ancienneté, déclaration.",
-          "Un CV déposé en PDF pré-remplit la fiche du candidat : vérifiez, c'est une lecture automatique.",
           "Un candidat retenu se « pioche » depuis la ligne d'attribution du cours (Organisation → Attributions) : il devient recruté et lié au groupe.",
         ],
         images: [
-          { src: "/guide/personnel-candidat.png", etroite: true, legende: "La fenêtre « Nouveau candidat » (Recrutement → rail) : « Analyser un CV avec Lucie » lit un CV en PDF et pré-remplit les champs ; vérifiez, puis [[Créer|IconCheck|fort]]." },
+          { src: "/guide/personnel-candidat.png", etroite: true, legende: "La fenêtre « Nouveau candidat » : les champs se remplissent à la main ; les pièces se déposent ensuite sur sa fiche." },
           { src: "/guide/personnel-entretien.png", legende: "Recrutement → Grille entretien : les axes et leurs questions, appliqués à tous les entretiens ; [[Grille de référence]] pour repartir du modèle, [[Enregistrer|IconCheck|fort]] pour garder vos changements." },
         ],
       },
@@ -1374,7 +1381,7 @@ export const RUBRIQUES = [
       },
       {
         titre: "Disponibilités et planning de l'école",
-        ou: "Le laboratoire temporel → Les disponibilités · Le planning ; fiche de l'enseignant.",
+        ou: "Organisation → Le temps de l'école → 4. Composer l'horaire (le laboratoire temporel) → Les disponibilités · Le planning ; fiche de l'enseignant.",
         texte: "Les disponibilités : une semaine type où l'on peint chaque créneau — vert disponible, orange à éviter, rouge jamais ; l'agenda d'un enseignant vaut pour toutes ses sections. Le planning : d'abord la base (les blocs de cours de l'école, jour par jour), puis des contraintes peintes pour une section, un bloc, une UE, un cours, une activité, un enseignant ou un local.",
         savoir: [
           "Ce qui n'est pas peint reste au choix de la simulation.",
@@ -1420,19 +1427,19 @@ export const RUBRIQUES = [
         ] },
       {
         titre: "Planification",
-        ou: "Organisation → Planification.",
-        texte: "Trois faces : « Planification des UE et cours » (la grille d'organisation de l'année : comment les périodes se découpent, où va l'autonomie) · « Dates des UE » · « Sessions ». Elle se fait AVANT d'attribuer.",
+        ou: "Organisation → Le programme → Structure détaillée de l'année ; Organisation → Le temps de l'école → 3. Dates des UE ; Organisation → Le temps de l'école → 7. Sessions : épreuves et délibérations.",
+        texte: "Trois écrans, chacun à sa place dans le rail : « Structure détaillée de l'année » (la grille d'organisation de l'année : comment les périodes se découpent, où va l'autonomie) · « 3. Dates des UE » · « 7. Sessions : épreuves et délibérations ». La structure se fait AVANT d'attribuer.",
         savoir: [
           "Les dates des UE commandent les comptages, donc la subvention.",
         ],
         images: [
-          { src: "/guide/organisation-dates.png", legende: "Planification → Dates des UE (données d'essai) : début et fin de chaque organisation, rangées par section ; [[Initialiser depuis les attributions|IconPlus]], [[Reprendre l'an dernier]], [[Comparer à l'horaire réel|IconCalendar]], puis [[Enregistrer|IconDeviceFloppy|fort]]." },
+          { src: "/guide/organisation-dates.png", legende: "3. Dates des UE (données d'essai) : début et fin de chaque organisation, rangées par section ; [[Initialiser depuis les attributions|IconPlus]], [[Reprendre l'an dernier]], [[Comparer à l'horaire réel|IconCalendar]], puis [[Enregistrer|IconDeviceFloppy|fort]]." },
         ],
       },
       {
         titre: "Horaires",
-        ou: "Organisation → Horaires.",
-        texte: "« Consulter l'horaire » (ce qui s'ouvre) : la semaine par classe, par professeur ou par local, en lecture seule. « Composer la semaine » : par classe, professeur ou local ; des tuiles qu'on déplace et rallonge ; recopie sur les semaines suivantes ([[Recopier cette semaine…|IconCopy]]) ; import de l'export « liste » d'Hyperplanning ([[Importer d'Hyperplanning…|IconUpload]]). « Contrôler contre les attributions » : ce que l'horaire dépense face à ce qui est attribué.",
+        ou: "Organisation → Le temps de l'école → 5. L'horaire des cours — faces Consulter · Composer la semaine · Contrôler.",
+        texte: "« Consulter l'horaire » (ce qui s'ouvre) : la semaine par classe, par professeur ou par local, en lecture seule. « Composer la semaine » : par classe, professeur ou local ; des tuiles qu'on déplace et rallonge ; recopie sur les semaines suivantes ([[Recopier cette semaine…|IconCopy]]) ; [[Séance|IconPlus|fort]] pose une séance ; le menu « Plus » porte Recopier cette semaine…, Relier automatiquement aux attributions…, Modifier plusieurs séances…, Importer d'Hyperplanning…, Mettre à jour depuis Hyperplanning…, Imprimer l'horaire… et Heures données…. « Contrôler » : les séances à vérifier, face à ce qui est attribué.",
         savoir: [
           "Un conflit (même professeur, même local, même classe) se signale, il ne s'empêche pas.",
           "Une séance posée ou retouchée dans Lucie n'est jamais écrasée par un import.",
@@ -1463,7 +1470,7 @@ export const RUBRIQUES = [
       {
         titre: "Le budget de ma section",
         pour: "coo dir",
-        ou: "Gestion → Budget (la coordination ouvre sur « Mon enveloppe », la direction sur « Enveloppes »).",
+        ou: "Gestion → Budget et frais → Budget (la coordination ouvre sur « Mon enveloppe », la direction sur « Enveloppes »).",
         texte: "Chaque section reçoit une enveloppe de fonctionnement par année civile : un socle, plus un montant par étudiant pondéré selon la section. La coordination voit son disponible, encode ses lignes ([[Encoder les lignes de TIM]]) — catégorie, priorité, mois, justification, devis — et demande ses investissements à part. La direction arbitre : chaque ligne et chaque investissement est retenu ou refusé, un refus se motive.",
         savoir: [
           "Le coussin de la direction est retenu sur chaque enveloppe, par tranches comme l'impôt : 10 % jusqu'à 15 000 €, 20 % jusqu'à 30 000 €, 30 % au-delà. La coordination ne voit que le disponible.",
@@ -1479,7 +1486,7 @@ export const RUBRIQUES = [
       {
         titre: "Les paramètres du budget",
         pour: "dir",
-        ou: "Gestion → Budget → Paramètres.",
+        ou: "Gestion → Budget et frais → Budget → Paramètres.",
         texte: "Par année civile : le montant par étudiant, le seuil d'investissement, les durées d'amortissement, la date de référence des effectifs, les tranches du coussin ; par section, le socle, la pondération, les effectifs, les charges et produits de l'année précédente, la réserve d'investissement (10 000 € pour l'Optométrie en 2027).",
         savoir: [
           "Les effectifs restent figés jusqu'à [[Recompter les effectifs dans Lucie|IconRefresh]] (aperçu d'abord) ou une correction à la main ; un étudiant inscrit dans deux sections compte dans chacune.",
@@ -1569,7 +1576,7 @@ export const RUBRIQUES = [
         texte: "Le registre de l'année, filtrable par famille, état et section. États : Déposée — à signer · Signée par l'IIP · Contresignée · Échue · Retirée. Rail : « Nouvelle convention », « Déposer un document du partenaire », « Modèles de convention ».",
         savoir: [
           "« Nouvelle convention » : choisissez la famille (convention-cadre de stage, partenariat pédagogique, convention entre établissements), remplissez, « Aperçu », puis « Composer ».",
-          "Une convention de stage reçue d'un lieu se dépose aussi sur le stage (fiche → Stages).",
+          "Une convention de stage reçue d'un lieu se dépose aussi sur le stage (fiche → Inscription → Stages).",
           "La signature se fait sur le Tableau de bord, bloc « À signer », par le signataire de l'établissement, en un clic.",
           "L'exemplaire revenu signé par le partenaire se dépose sur la ligne : la convention passe « Contresignée ».",
           "Retirer une convention signée : motif écrit. Chaque convention a son journal, qui ne s'efface pas.",
@@ -1588,7 +1595,7 @@ export const RUBRIQUES = [
       {
         titre: "Régler l'apparence (administrateur)",
         pour: "dir",
-        ou: "Configuration → Formes et composants · Thèmes et couleurs · Catalogue des éléments.",
+        ou: "Configuration → Apparence → Formes et composants · Thèmes et couleurs · Catalogue des éléments.",
         texte: "Formes et composants : rayons, tuiles (grande et compacte), boutons, champs, titres, tableaux, graphiques, fenêtres ; thèmes Maison IIP, Arrondi, Anguleux, Compact, Confort — et « Personnalisé », qui s'allume dès qu'on touche un curseur et garde vos réglages. Thèmes et couleurs : chaque zone de l'écran, les jeux de couleurs des graphiques, un thème Sombre. Catalogue : chaque composant avec sa boîte de propriétés.",
         savoir: [
           "[[↶ Annuler le dernier changement]] sur ces trois écrans ; on recule réglage par réglage.",
@@ -1648,7 +1655,7 @@ export const RUBRIQUES = [
       {
         titre: "Ouvrir Configuration en lecture (le service informatique)",
         pour: "dir",
-        ou: "Configuration → Accès → Plafonds par rôle, colonne « Configuration ».",
+        ou: "Configuration → Accès → Rôles et personnes → Par rubrique, rubrique « Configuration ».",
         texte: "Configuration est un module de la grille, comme les autres. Il naît « écrit » pour la direction et « aucun » pour les autres rôles. Mis à « lit » pour un rôle — par exemple un rôle « Service informatique » créé par [[+ Nouveau rôle]], en lecture partout sauf Dotation, Budget et Recrutement —, il fait paraître « Config. » dans la barre : chaque onglet se lit, aucun champ ni bouton n'y répond, et un bandeau le dit.",
         savoir: [
           "Écrire reste à la direction, quoi que dise la grille : le serveur refuse toute modification.",
@@ -1660,24 +1667,14 @@ export const RUBRIQUES = [
       {
         titre: "La mise en service des fonctions",
         ou: "Configuration → Accès → Mise en service.",
-        texte: "Chaque fonction nouvelle s'allume quand la direction le décide : Mes documents, le dépôt d'office à la clôture, Mes résultats, les règlements, les messages, Mon parcours, Mes frais, la demande de valorisation en ligne, le PAE en ligne, le code d'accès des candidats — et, pour le personnel, la présence par QR et le ticket de sortie. Chacune est Éteinte, en Essai ou Allumée. En essai, elle ne vaut que pour les étudiants d'essai ou les comptes d'essai nommés sous la liste ; les autres ne la voient pas et ne reçoivent aucun courriel.",
+        texte: "Chaque fonction nouvelle s'allume quand la direction le décide. Pour les étudiants : Mes documents, l'avis à la clôture, Mes résultats, les règlements, les messages, Mon parcours, Mes frais, la valorisation en ligne, le PAE en ligne, Mon TFE, Mon stage, les supports de cours, Justifier une absence, Demander sa désinscription, l'aménagement raisonnable en ligne, le recours en ligne, le questionnaire de fin d'UE, Ma photo d'identité, Ma santé, le code d'accès des candidats. Pour le personnel : l'espace enseignant, Écrire aux étudiants (professeurs et coordinations), les invitations Teams, la présence par QR et le ticket de sortie. Chacune est Éteinte, en Essai ou Allumée. En essai, elle ne vaut que pour les étudiants d'essai ou les comptes d'essai nommés sous la liste ; les autres ne la voient pas et ne reçoivent aucun courriel.",
         savoir: [
           "Tout naît éteint. Un étudiant n'entre dans son espace que si au moins une fonction est ouverte pour lui, et n'y voit que les onglets ouverts.",
-          "Le dépôt d'office demande aussi « Mes documents » : la pièce déposée doit pouvoir se lire.",
+          "L'avis à la clôture demande aussi « Mes documents » : les pièces annoncées doivent pouvoir se lire.",
+          "La carte « La bascule des professeurs vers leur espace » fixe le jour à partir duquel un compte « professeur » n'entre plus dans Lucie ; elle ne se pose que si l'espace enseignant est allumé pour tous. La coordination et la direction qui enseignent gardent Lucie.",
+          "Plus bas : inviter les étudiants à leur espace, et qui s'y est connecté.",
           "Un étudiant d'essai peut être un dossier fictif ou un volontaire ; il agit pour de vrai (une demande de VA en essai est une vraie demande).",
           "Les rappels par courriel ont leur propre interrupteur, dans Configuration → Courriels → Rappels.",
-        ],
-      },
-      {
-        titre: "Les attestations des années passées dans les espaces",
-        pour: "dir",
-        ou: "Configuration → Accès → Mise en service → Les années passées dans les espaces.",
-        texte: "Lucie est née cette année, mais les étudiants ont un passé. Ce bloc dépose dans l'espace de chacun, archivés compris, les pièces des années avant l'année active : une attestation de réussite par unité réussie, une attestation de réussite « valorisation » par VA complète, et un document qui les réunit toutes. [[Compter ce qui serait déposé]] montre combien, par nature, par année et par section ; [[Déposer|fort]] les dépose, par lots de cinquante étudiants, jusqu'au bout ; si le dépôt s'interrompt, le relancer reprend où il s'était arrêté.",
-        savoir: [
-          "Ce sont les pièces d'Éditions, avec leur référence et leur QR d'authenticité ; elles entrent au registre des envois.",
-          "Aucun courriel ne part, et aucun rappel « document jamais ouvert » ne les concerne : elles attendent dans « Mes documents ». Quand l'espace s'ouvrira, l'annonce aux étudiants dira qu'ils y trouvent leurs attestations.",
-          "Une pièce à laquelle il manque une mention (code FWB, ECTS, domaine, périodes, activités) n'est pas composée : elle est nommée sous le compte, à compléter au référentiel avant de relancer.",
-          "Relancer ne dépose jamais deux fois la même pièce. Un archivé la verra s'il revient.",
         ],
       },
       {
@@ -1697,8 +1694,8 @@ export const RUBRIQUES = [
       },
       {
         titre: "Accès, fonctions, sécurité",
-        ou: "Configuration → Accès → Accès · Sécurité.",
-        texte: "« Plafonds par rôle » : ce que chaque rôle autorise au mieux, module par module. « Accès par personne » : ce que chaque compte a réellement. « Les gestes » : pour chaque geste et chaque rôle, oui, non, ou par demande pour la coordination.",
+        ou: "Configuration → Accès → Rôles et personnes · Sécurité.",
+        texte: "Rôles et personnes a trois faces. « Par rubrique » : qui peut quoi, rubrique par rubrique — le plafond de chaque rôle et ses gestes réunis (oui, non, ou par demande pour la coordination). « Les personnes » : une ligne par personne, avec son rôle, ses sections et ce qui s'écarte de son rôle. « Ce que le contrôle a vu » : les refus constatés.",
         savoir: [
           "Un clic sur une case ouvre un menu : Oui, Non, Par demande (coordination), ou « Revenir au défaut ». Le réglage en vigueur est coché.",
           "Les cases au cadenas restent à la direction : configuration, validation et décision ne se retirent pas.",
@@ -1708,7 +1705,7 @@ export const RUBRIQUES = [
           "Ce que voit un rôle se vérifie par « Voir comme… » (vos initiales, en haut à droite).",
         ],
         images: [
-          { src: "/guide/config-acces.png", legende: "Configuration → Accès, « Plafonds par rôle » : une ligne par rôle, une colonne par module — écrit, validation, lit ou aucun accès ; un clic sur une case la change. [[+ Nouveau rôle]] en haut à droite." },
+          { src: "/guide/config-acces.png", legende: "Configuration → Accès → Rôles et personnes : pour chaque rôle, écrit, validation, lit ou aucun accès ; un clic sur une case la change. [[+ Nouveau rôle]] en haut à droite." },
         ],
       },
       {
@@ -1724,8 +1721,8 @@ export const RUBRIQUES = [
       },
       {
         titre: "Thèmes et couleurs",
-        ou: "Configuration → Système → Thèmes et couleurs.",
-        texte: "Toutes les couleurs de Lucie se règlent ici : écran, états, repères, fonds. Deux modèles pour toute l'école : « Classic » (couleurs du logo, le défaut) et « Classic sombre ». Chacun peut aussi choisir, pour lui seul, Classic, Classic sombre, Campus ou Campus sombre (palette de la barre du haut). Le jeu de gris de l'interface se choisit à part : Ardoise, Neutre ou Apple.",
+        ou: "Configuration → Apparence → Thèmes et couleurs.",
+        texte: "Toutes les couleurs de Lucie se règlent ici : écran, états, repères, fonds. Deux modèles pour toute l'école : « Classic » (couleurs du logo, le défaut) et « Classic sombre ». Chacun peut aussi choisir, pour lui seul, Classic, Classic sombre ou l'une des six teintes de Campus (palette de la barre du haut). Le jeu de gris de l'interface se choisit à part : Ardoise, Neutre ou Apple.",
         savoir: [
           "Les pièces imprimées gardent la charte de l'Institut, quel que soit le thème.",
         ],
@@ -1759,23 +1756,23 @@ export const RUBRIQUES = [
 /* LE GUIDE COMPLET. Les compléments vivent dans `lib/guide/*.js`, un fichier par domaine, sous la même forme :
  * `chapitres` (nouveaux), `ajouts` (points ajoutés à un chapitre), `remplacements` (« id|titre » → point refait). Ils
  * s'appliquent ici, une fois, au chargement ; puis les chapitres se rangent dans l'ordre du travail. */
-const COMPLEMENTS = [gMoi, gPresences, gPieces, gFinances, gConfig, gEcole, gNouveautes, gNovembre22];
+const COMPLEMENTS = [gMoi, gPresences, gPieces, gFinances, gConfig, gEcole, gNouveautes, gNovembre22, gComplements];
 const ORDRE_CHAPITRES = ['ensemble', 'demarrage', 'moi', 'accueil', 'equipe',
   'etudiants', 'pae', 'valorisation', 'amenagements', 'deliberation', 'procedures', 'diplomes', 'editions', 'pieces', 'espace',
   'mescours', 'presences', 'cep',
   'personnel', 'organisation', 'gestion', 'dotation', 'frais',
   'documentation', 'config'];
 const RETRAITS = ['gestion|Rapport ETP et ratio étudiants / ETP'];
-const RESUMES = { gestion: 'Le budget des sections, les présences et la PEP estimée, le plan d’action qualité.',
-  mescours: 'Pour les enseignants : l’espace enseignant — notes, carnet, présences, supports, TFE, avis, agenda, absences. Les coordinations et la direction y lisent aussi Mes cours de Lucie.' };
+const RESUMES = { gestion: 'Composer un dossier, lire l’école et une section, la dotation, le budget des sections, le plan d’action qualité.',
+  mescours: 'Pour les enseignants : l’espace enseignant — notes, carnet, présences, supports, TFE, avis, agenda, absences. Les coordinations et la direction qui enseignent cette année y retrouvent aussi Mes cours dans Lucie.' };
 /* L'ordre des points de Configuration suit les familles de son rail : Établissement · Enseignement · Documents et
-   envois · Accès · Système. Un point absent de la liste garde sa place, à la fin. */
-const ORDRE_CONFIG = ['Les cinq familles', 'Identité fait foi', 'Plusieurs établissements', 'Années et calendrier', 'Le calendrier des sessions',
+   envois · Accès · Apparence · Système. Un point absent de la liste garde sa place, à la fin. */
+const ORDRE_CONFIG = ['Les six familles', 'Identité fait foi', 'Plusieurs établissements', 'Années et calendrier', 'Le calendrier des sessions',
   'Coût des périodes', 'Les inscrits prévus', 'Enseignement : le référentiel', 'Prérequis d', 'Cursus compatibles', 'Règles de délibération',
-  'Procédures et délais', 'Planification', 'Documents et envois', "L'atelier de Lucie", 'La galerie des pièces', 'Le contrat de travail',
+  'Procédures et délais', 'Documents et envois', "L'atelier de Lucie", 'La galerie des pièces', 'Le contrat de travail',
   'Le modèle de diplôme', "Descriptifs d'UE", 'Courriels', 'Le récapitulatif quotidien', 'Les rappels par courriel', 'Réponses types',
-  'Accès, fonctions, sécurité', 'Créer un rôle', 'Sécurité', 'Ouvrir Configuration en lecture', 'La mise en service des fonctions',
-  'Les attestations des années passées', 'Thèmes et couleurs', 'Une seule bande', "Régler l'apparence", "Revenir sur un réglage",
+  'Accès, fonctions, sécurité', 'Créer un rôle', 'Sécurité', 'Ouvrir Configuration en lecture', 'La mise en service des fonctions', 'La conservation des données',
+  'Thèmes et couleurs', 'Une seule bande', "Régler l'apparence", "Revenir sur un réglage",
   'Le mode « Mise en page »', 'Sauvegardes', 'Transferts', 'Traces et historique', 'Registre des envois', 'Journal des modifications', 'Nouveautés', 'Traces'];
 (function completer() {
   const chap = id => RUBRIQUES.find(r => r.id === id);

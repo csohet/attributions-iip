@@ -524,15 +524,11 @@ export function envelopperDocument({ html, titre, orientation = 'portrait',
   h3 { font-size: 10.5pt; color: #1B2B4B; margin: 5mm 0 1.5mm; }
   p  { margin: 1.5mm 0; line-height: 1.5; }
   table { width: 100%; border-collapse: collapse; margin: 2mm 0; }
-  /* LES COLONNES S'ALIGNENT SUR LES BORDS DE LA PIÈCE.
-     Le padding de cellule décalait le texte de la première colonne de 2 mm
-     vers l'intérieur : « SECTION » commençait à droite du nom de
-     l'établissement et du cadre de titre, qui, eux, partent de la marge. Trois
-     bords de gauche différents sur la même feuille. La première et la dernière
-     cellule perdent donc leur retrait extérieur ; l'air entre les colonnes,
-     lui, reste. */
-  table:not(.feuille) > * > tr > *:first-child { padding-left: 0; }
-  table:not(.feuille) > * > tr > *:last-child { padding-right: 0; }
+  /* Les cellules du bord gardent un retrait : l'en-tête est une bande colorée, comme les lignes de regroupement et de total,
+     et un texte collé au bord de sa couleur se lit comme une erreur. */
+  table:not(.feuille) > * > tr > *:first-child { padding-left: 2mm; }
+  table:not(.feuille) > * > tr > *:last-child { padding-right: 2mm; }
+  table:not(.feuille) > * > tr.groupe > td { padding-left: 3mm; }
   /* LES TABLEAUX DU KIT : des filets horizontaux seulement — la première
      colonne s'aligne sur la marge sans buter contre un trait vertical —, l'en-tête en bande bleu pâle, texte bleu nuit. */
   th, td { border: 0; border-bottom: 0.25mm solid #DCE3EC; padding: 1.2mm 2mm; vertical-align: top;

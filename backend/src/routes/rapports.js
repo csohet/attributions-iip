@@ -1290,7 +1290,7 @@ export function registreMatricule(p) {
   const du = `${a0}-09-01`, au = `${a0 + 1}-08-31`;
   const prec = `${a0 - 1}-${a0}`;
   const ins = db.prepare(`SELECT i.etudiant_id, i.annee_scolaire, i.ue_num, i.num_organisation, i.date_inscription,
-      e.nom, e.prenom, e.date_naissance, e.matricule
+      e.nom, e.prenom, e.date_naissance, COALESCE(e.id_ecampus, e.matricule_helb) AS matricule
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
     WHERE i.annee_scolaire IN (?, ?)`).all(p.annee, prec);
   const code = db.prepare(`SELECT ue_code_fwb, section FROM ue WHERE ue_num = ? ORDER BY (annee_scolaire = ?) DESC, annee_scolaire DESC LIMIT 1`);
@@ -3559,7 +3559,9 @@ r.post('/inscrits-grille', authRequired, (req, res) => {
     <p class="fin">${Object.keys(LIB).map(k => `${pastille(k)} ${LIB[k]}`).join(' &nbsp; ')} — bleu : report de note (la note, puis l'année d'origine) · à côté du code : date de décision · ↻ reprise · n.i. non inscrit.</p>
     ${cours.length ? `<p class="fin">${cours.join(' · ')}</p>` : ''}`;
   const n = 2 + cols.length + unites.reduce((t, u) => t + 1 + (ouvertes.has(u.ue_num) ? u.cours.length : 0), 0);
-  const taille = n > 30 ? 6.5 : n > 20 ? 7.5 : 8.5;
+  const taille = n > 40 ? 5.5 : n > 30 ? 6 : n > 20 ? 7.5 : 8.5;
+  // Une grille très large : la date passe sous le code plutôt que d'élargir la colonne hors de la page.
+  const serre = n > 20;
   res.json({
     html: envelopperDocument({
       html: corps, titre: 'Grille des inscrits', orientation: 'paysage',
@@ -3576,6 +3578,8 @@ r.post('/inscrits-grille', authRequired, (req, res) => {
         table.grille tr { break-inside: avoid; }
         .pa { display: inline-block; white-space: nowrap; padding: 0.25mm 0.9mm; border-radius: 1mm; font-weight: 600; text-align: center; line-height: 1.15; }
         .pa i { font-style: normal; font-weight: 400; font-size: 0.82em; margin-left: 0.6mm; }
+        ${serre ? `table.grille td.c { white-space: normal; } .pa { white-space: normal; } .pa i { display: block; margin-left: 0; }
+        table.grille th.sous { overflow-wrap: anywhere; }` : ''}
         .tag { font-size: 0.78em; color: #5B6B80; margin-left: 0.6mm; }`,
       entete: { titre: 'Grille des inscrits', sous: `Année académique ${annee} · ${section}` },
     }),

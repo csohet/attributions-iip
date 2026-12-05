@@ -10,8 +10,8 @@ export const chapitres = [
     points: [
       {
         titre: "Où se trouvent ces écrans",
-        ou: "Gestion → rail → Données de l'établissement → Dotation (faces Dotation · ETP · Comparaison · Répartition des périodes · Configuration) et → Finances (faces Coûts des formations · Budget).",
-        texte: "Tout part des attributions encodées : Lucie compte les périodes confiées, les pondère et les compare à la dotation. Choisissez la rubrique dans le rail, puis la face en tête de l'écran. La face Dotation suit l'année CIVILE choisie dans le rail ; les autres suivent l'« Année scolaire » choisie en tête de page.",
+        ou: "Gestion → Dotation (Dotation · Toutes les années · Comparaison des années · Répartition des périodes ; la Configuration par « Plus ») ; Gestion → Budget et frais (Budget · Coûts des formations) ; l'ETP : Gestion → L'école → tableaux détaillés → ETP.",
+        texte: "Tout part des attributions encodées : Lucie compte les périodes confiées, les pondère et les compare à la dotation. Choisissez l'entrée dans le rail, puis la face en tête de l'écran. La face Dotation suit l'année CIVILE choisie dans sa barre ; les autres suivent l'« Année scolaire » choisie en tête de page.",
         savoir: [
           "La coordination voit ETP et Comparaison ; Dotation et Configuration suivent le droit « dotation » de son rôle ; la Répartition des périodes et les Coûts des formations ne lui sont pas proposés.",
           "Une attribution d'un enseignant en congé ne compte pas : seul son remplaçant pèse sur la dotation.",
@@ -21,13 +21,13 @@ export const chapitres = [
       {
         titre: "La dotation de l'année civile",
         pour: "dir",
-        ou: "Gestion → Dotation → face « Dotation » ; l'année civile se choisit dans le rail.",
+        ou: "Gestion → Dotation → face « Dotation » ; l'année civile se choisit dans la barre de l'écran.",
         texte: "La carte « Dotation organique · Civile » donne cinq chiffres : la Dotation (en périodes B), les périodes Utilisées, les Charges fixes, le Solde réel et le Taux. Les périodes utilisées sont celles des attributions IIP, pondérées : × 1,5 pour une unité du supérieur, × 1,25 pour une unité du secondaire supérieur. Une unité sur les deux quadrimestres se partage 40 % sur le premier, 60 % sur le second.",
         savoir: [
           "Une année civile chevauche deux années scolaires : janvier-juin est le second quadrimestre de l'année qui s'achève, septembre-décembre le premier de celle qui commence.",
           "Charges fixes : 1 % de la dotation (FELSI) plus 40 périodes (GIPS), retirées avant le solde réel ; sous −200, la carte rappelle la pénalité × 1,5.",
           "Le taux se lit en état : de 95 à 100 %, la dotation est employée ; de 85 à 95 %, il reste de la marge ; sous 85 %, des périodes restent sur la table ; au-delà de 100 %, c'est un dépassement.",
-          "Dans le rail, une année dont le taux dépasse 95 % porte un ⚠.",
+          "Dans le choix de l'année, une année dont le taux dépasse 95 % porte un ⚠. « Toutes les années » met les années civiles côte à côte : dotation, utilisées, solde réel, taux, et l'écart à l'année d'avant.",
           "Le bouton « Retourner la carte » montre au verso la comparaison pluriannuelle : dotation, usage calculé et usage constaté, année par année.",
         ],
       },
@@ -43,13 +43,13 @@ export const chapitres = [
       {
         titre: "Le solde constaté, en face du calcul",
         pour: "dir",
-        ou: "Gestion → Dotation → face « Configuration » → Dotations organiques par année civile → colonne « Solde constaté » ; lu sur la face « Dotation ».",
+        ou: "Gestion → Dotation → face « Configuration de la dotation » (par « Plus ») → Dotations organiques par année civile → colonne « Solde constaté » ; lu sur la face « Dotation ».",
         texte: "Pour une année que la base ne connaît pas encore en entier, la direction note ce qu'elle constate (« tout utilisé sauf cinq périodes »). La face Dotation montre alors trois chiffres côte à côte : le Solde constaté, la « Consommation qu'il implique » et l'« Écart avec la base ». Le constat ne corrige pas le calcul : l'écart mesure ce qui reste à encoder, et se referme à mesure qu'on encode.",
       },
       {
         titre: "Les enveloppes extérieures",
         pour: "dir",
-        ou: "Gestion → Dotation → face « Dotation » → bloc « Enveloppes extérieures » ; réglage dans la face « Configuration ».",
+        ou: "Gestion → Dotation → face « Dotation » → bloc « Enveloppes extérieures » ; réglage dans la face « Configuration de la dotation » (par « Plus »).",
         texte: "Certaines unités ne sont pas financées par la dotation organique mais par une enveloppe fermée : qualité (QUAL), conseil de formation (CF), inclusion (INCL), AESI. Chaque enveloppe montre son allocation, ce qui est utilisé, son solde et un taux. L'usage d'une enveloppe sur l'année civile N est celui de toute l'année scolaire N-1 / N.",
         savoir: [
           "Ce qui dépasse une enveloppe retombe sur la dotation organique : la case « Utilisées » le dit (« dont … pér. de dépassement »). Une enveloppe illimitée ne déborde jamais.",
@@ -72,13 +72,12 @@ export const chapitres = [
         texte: "Le graphique suit, année par année, la PEP brute, la PEP pondérée, la PEP de référence et la dotation. Le tableau dit, pour chaque dotation, la PEP utilisée (celle de deux ans plus tôt), son écart à la référence et la zone : neutre dans ± 8 %, hausse au-delà de + 8 %, baisse sous − 8 %. En baisse, il estime les périodes perdues : un quart de la dotation × l'écart, plafonné à 50 %.",
         savoir: [
           "La PEP officielle, la PEP de référence et l'année de PEP utilisée se SAISISSENT dans la face Configuration : Lucie ne les invente pas.",
-          "La PEP estimée d'après les présences (réguliers au premier dixième) est dans Gestion → Présences : elle se compare à l'officielle, elle ne la remplace pas.",
         ],
       },
       {
         titre: "Régler la dotation : la face Configuration",
         pour: "dir",
-        ou: "Gestion → Dotation → face « Configuration ».",
+        ou: "Gestion → Dotation → face « Configuration de la dotation » (par « Plus »).",
         texte: "Trois cartes. « Dotations organiques par année civile » : une année s'ajoute (« Ex: 2027 », [[Ajouter|fort]]), puis chaque ligne se modifie — Dotation (pér. B), PEP, PEP réf., PEP an. utilisée, Usage historique, Solde constaté, Notes. « Enveloppes extérieures » : [[+ Ajouter]] (code, libellé, année civile, périodes B), [[Modifier]], corbeille. « Attribution des enveloppes par UE » : l'enveloppe de chaque unité, filtrable par section.",
         savoir: [
           "Laissé vide, l'usage historique se calcule depuis les attributions ; rempli, il remplace le calcul pour cette année (années anciennes que la base n'a pas).",
@@ -88,7 +87,7 @@ export const chapitres = [
       },
       {
         titre: "L'ETP : la charge en équivalents temps plein",
-        ou: "Gestion → Dotation → face « ETP ».",
+        ou: "Gestion → L'école → tableaux détaillés → ETP.",
         texte: "Quatre tuiles d'abord : étudiants par ETP de cours, étudiants par ETP administratif (direction, direction adjointe, secrétariat — les fonctions d'établissement de l'année), étudiants par ETP tout le monde compris, étudiants inscrits. Puis le tableau, section par section et unité par unité : ETP CT, ETP PP, ETP IIP, ETP HELB, ETP total, part du total, inscrits et étudiants par ETP.",
         savoir: [
           "ETP = périodes de cours techniques ÷ 800 + périodes de pratique professionnelle ÷ 1 000, autonomie comprise ; même base pour la HELB.",
@@ -99,7 +98,7 @@ export const chapitres = [
       },
       {
         titre: "La comparaison entre deux années",
-        ou: "Gestion → Dotation → face « Comparaison ».",
+        ou: "Gestion → Dotation → face « Comparaison des années ».",
         texte: "Choisissez l'année de référence et l'année comparée, la Période (Scolaire ou Civile), le Mode (Pér. B pondérées ou Pér. brutes) et l'Enveloppe (Tout IIP + HELB, Toutes IIP, Organique, AESI, QUAL, CF, INCL, HELB). Le tableau donne, section par section puis unité par unité, le premier et le second quadrimestre et le total de chaque année, et l'écart. « Tout ouvrir » et « Tout fermer » déplient les sections.",
         savoir: [
           "Les périodes HELB se comparent toujours en périodes brutes : elles ne sont pas pondérées.",
@@ -122,7 +121,7 @@ export const chapitres = [
       {
         titre: "Les coûts des formations",
         pour: "dir",
-        ou: "Gestion → Finances → face « Coûts des formations ».",
+        ou: "Gestion → Budget et frais → Coûts des formations.",
         texte: "Ce que coûtent les cours et les fonctions, et ce que rapportent droits et frais, au coût de convention : le prix d'une période quand l'établissement l'achète à la Fédération, pas les traitements versés. En tête, six tuiles : Coût complet, Cours, Fonctions, ETP enseignants (chargés de cours et experts), Par étudiant, Perçu (DI et frais). Puis le coût poste par poste, par section et par étudiant ; les personnes (sexe, nationalités) ; les ETP par section ; ce que coûte et rapporte chaque formation ; section par section ; droits d'inscription et frais ; personnel administratif et coordinations (sans les noms) ; unité par unité.",
         savoir: [
           "Une unité partagée entre sections (le tronc commun d'optométrie et d'orthoptie) se répartit au prorata de leurs étudiants.",
@@ -135,7 +134,7 @@ export const chapitres = [
       {
         titre: "Le coût moyen brut pondéré, à côté du coût détaillé",
         pour: "dir",
-        ou: "Gestion → Finances → face « Coûts des formations » → carte « Coût moyen brut pondéré, par niveau ».",
+        ou: "Gestion → Budget et frais → Coûts des formations → carte « Coût moyen brut pondéré, par niveau ».",
         texte: "La haute école raisonne en coût moyen brut : une seule valeur par période et par niveau (106 € pour le supérieur), multipliée par toutes les périodes attribuées. La carte le calcule, IIP et HELB séparés, et met en regard le coût détaillé de la circulaire. Les deux chiffres portent sur les mêmes périodes : l'écart vient de la méthode, pas du comptage.",
         savoir: [
           "Un niveau dont la valeur vaut 0 est « à régler » : ses périodes sont comptées, sans montant, et la carte le nomme.",
@@ -181,9 +180,10 @@ export const chapitres = [
     points: [
       {
         titre: "Ce que l'étudiant paie : trois montants",
-        ou: "Fiche de l'étudiant → onglet « Finances » → carte « Montant à payer ».",
-        texte: "Le total réunit le droit d'inscription (fixé par la Fédération), le droit d'inscription spécifique s'il y est soumis, et les frais administratifs de l'établissement. Dessous : l'acompte à l'inscription, le solde et sa date, ce qui est versé et ce qui reste. Tout se calcule sur le programme de l'année (PAE) : changer le programme change les montants.",
+        ou: "Fiche → Finances.",
+        texte: "En tête, trois chiffres : ce qui est dû, ce qui est payé, ce qui reste (ou « en ordre », ou « à rembourser »). Dessous, à gauche ce qui est dû — le droit d'inscription et les frais d'inscription de l'IIP, avec leur calcul ; à droite ce qui est payé — comment payer (communication structurée, IBAN, QR), les versements, l'étalement. La note de frais et la fiche d'inscription / reçu sont dans la barre bleue de la fiche. Tout se calcule sur le programme de l'année (PAE) : changer le programme change les montants.",
         savoir: [
+          "Une année reprise de l'ancien logiciel montre le décompte de l'ancien logiciel (DI, DIS, FI dus et payés, reste) : il fait foi en 2026-2027.",
           "L'acompte n'est pas un supplément : droit d'inscription, droit spécifique et partie fixe des frais, il s'impute sur le total.",
           "Le solde est dû au 1er octobre, ou plus tôt si le premier dixième d'une unité du programme tombe avant — la même règle du premier dixième que partout dans Lucie.",
           "Une unité en dispense complète (valorisée) n'entre dans aucun montant.",
@@ -191,7 +191,7 @@ export const chapitres = [
       },
       {
         titre: "Le droit d'inscription",
-        ou: "Fiche → Finances → carte « Droit d'inscription ».",
+        ou: "Fiche → Finances → colonne « Ce qui est dû » → le droit d'inscription.",
         texte: "Un forfait par étudiant et par année, plus un montant par période de cours : un tarif pour les unités du secondaire, un autre pour celles du supérieur. La carte écrit la formule — forfait, périodes × tarif de chaque niveau — et « Détail des … UE » donne la ligne de chaque unité. Le forfait est porté par l'unité dont le premier dixième vient le plus tôt (à égalité, celle qui finit d'abord).",
         savoir: [
           "Le plafond de 800 périodes est global et s'épuise d'abord sur les périodes du secondaire, comme dans l'exemple de la circulaire ; la carte le signale quand il est atteint.",
@@ -212,7 +212,7 @@ export const chapitres = [
       },
       {
         titre: "Les frais administratifs (frais de scolarité)",
-        ou: "Fiche → Finances → « Frais de scolarité » → carte « Calcul des frais ».",
+        ou: "Fiche → Finances → « Frais d'inscription (IIP) » → « Calcul des frais ».",
         texte: "Les frais de l'établissement (règlement des études, art. 16 à 20) : une partie fixe (150 €) et une partie variable, les périodes étudiant du programme × 0,25 €. La carte écrit le calcul, puis l'acompte, le solde avec sa date et le total dû, versé et restant. En pied, le barème des petits frais : duplicata de carte, duplicata de document, copie d'épreuve à la page.",
         savoir: [
           "Les frais se calculent sur les périodes ÉTUDIANT de l'unité ; le droit d'inscription, sur les périodes du dossier côté enseignant.",
@@ -222,8 +222,8 @@ export const chapitres = [
       },
       {
         titre: "La note de frais",
-        ou: "Fiche → Finances → [[Produire le document]] ; aussi par Éditions → Étudiants → Documents (les frais, parmi les pièces d'un ou de plusieurs étudiants).",
-        texte: "La pièce remise à l'étudiant : son programme, le décompte (droit d'inscription, droit spécifique, frais administratifs, frais d'instruction des valorisations), l'acompte à verser pour valider l'inscription et le solde avec sa date, le cadre « Pour payer par virement », les versements enregistrés et le restant dû, ce que couvrent les frais, et deux signatures. [[Fiche d'inscription / reçu]], juste en dessous, sort le récapitulatif du programme, des droits et de l'engagement signé.",
+        ou: "Fiche → Finances → la note de frais, dans la barre bleue de la fiche ; aussi par Éditions → Étudiants → Documents (les frais, parmi les pièces d'un ou de plusieurs étudiants).",
+        texte: "La pièce remise à l'étudiant : son programme, le décompte (droit d'inscription, droit spécifique, frais administratifs, frais d'instruction des valorisations), l'acompte à verser pour valider l'inscription et le solde avec sa date, le cadre « Pour payer par virement », les versements enregistrés et le restant dû, ce que couvrent les frais, et deux signatures. [[Fiche d'inscription / reçu]], à côté dans la barre bleue, sort le récapitulatif du programme, des droits et de l'engagement signé.",
         savoir: [
           "Ce document est distinct du droit d'inscription : la Fédération ne connaît pas les frais de l'établissement.",
           "Le calcul est le même à l'écran et sur la pièce : le secrétariat peut répondre à un étudiant sans produire de PDF.",
@@ -231,7 +231,7 @@ export const chapitres = [
       },
       {
         titre: "Payer par virement : communication structurée, compte et QR",
-        ou: "Fiche → Finances → « Frais de scolarité » (sous le calcul) ; et sur la note de frais.",
+        ou: "Fiche → Finances → « Ce qui est payé » → comment payer ; et sur la note de frais.",
         texte: "Chaque étudiant a, pour chaque année, sa communication structurée belge (+++…/…/…+++) : elle dit à elle seule quel étudiant et quelle année le virement paie. Elle s'affiche avec le compte de l'établissement et un QR code de paiement au format européen, que l'application bancaire lit d'un geste : bénéficiaire, compte, montant et communication se remplissent seuls. Le QR porte l'acompte qui manque, sinon le reste dû.",
         savoir: [
           "Le compte est celui de l'établissement de la section de l'étudiant : « Compte des frais étudiants (IBAN) », dans Configuration → Identité. Un IBAN invalide est refusé.",
@@ -242,7 +242,7 @@ export const chapitres = [
       },
       {
         titre: "Encoder un versement",
-        ou: "Fiche → Finances → « Frais de scolarité » → Versements → [[Encoder un versement]].",
+        ou: "Fiche → Finances → « Ce qui est payé » → Versements → [[Encoder un versement]].",
         texte: "La ligne de saisie s'ouvre avec la date du jour, le montant proposé (ce qui manque à l'acompte, sinon le reste), la nature (Acompte, Solde, Analyse VA, Duplicata, Autre, Remboursement) et le moyen (Virement, Bancontact, Espèces, Autre) ; une remarque au besoin. [[Enregistrer|fort]]. Le versement s'inscrit au nom de la personne connectée, avec la date de saisie, et « reste à payer » se met à jour partout.",
         savoir: [
           "Un montant nul est refusé ; un montant négatif ne s'accepte que pour un remboursement.",
@@ -252,8 +252,8 @@ export const chapitres = [
       {
         titre: "Les frais facturés par l'ancien logiciel (2026-2027)",
         pour: "sec dir",
-        ou: "Étudiants → rail → « Frais facturés par l'ancien logiciel — reprise des impayés ».",
-        texte: "En 2026-2027, les factures sont parties de l'ancien logiciel : ce sont ses montants qui ont été demandés, et ils font foi. On dépose son export des impayés ; Lucie rattache chaque nom à un dossier (nom et prénom), montre ce qu'elle a trouvé, ce qui est à confirmer et ce qui n'a aucun dossier, puis [[Enregistrer la reprise|fort]]. La colonne « Champ33 » est ce qui reste dû ; un « ZoneDû » négatif est un trop-perçu à rembourser. Ensuite, dans Fiche → Finances, un bandeau dit ce qui est dû ou à rembourser ; les étudiants hors de la liste sont en ordre ; tout versement encodé après la reprise s'en déduit.",
+        ou: "Configuration → Système → Reprises de l'ancien logiciel.",
+        texte: "En 2026-2027, les factures sont parties de l'ancien logiciel : ce sont ses montants qui ont été demandés, et ils font foi. On dépose son export des impayés ; Lucie rattache chaque nom à un dossier (nom et prénom), montre ce qu'elle a trouvé, ce qui est à confirmer et ce qui n'a aucun dossier, puis [[Enregistrer la reprise|fort]]. La colonne « Champ33 » est ce qui reste dû ; un « ZoneDû » négatif est un trop-perçu à rembourser. Ensuite, dans Fiche → Finances, le décompte de l'ancien logiciel dit ce qui est dû ou à rembourser ; les étudiants hors de la liste sont en ordre ; tout versement encodé après la reprise s'en déduit.",
         savoir: [
           "Lucie ne choisit seule que si le nom ET le prénom concordent ; un même nom avec un autre prénom se confirme à la main.",
           "Une nouvelle reprise remplace la précédente : redéposez un export à jour, qui tient compte de ce qui a été payé entre-temps.",
@@ -282,7 +282,7 @@ export const chapitres = [
       },
       {
         titre: "Importer les extraits de compte",
-        ou: "Étudiants → rail → Extraits de compte — versements des étudiants.",
+        ou: "Étudiants → Frais → Extraits de compte — versements.",
         texte: "Dans la banque en ligne, téléchargez l'extrait du compte qui reçoit les frais — au format CODA, XML (CAMT.053) ou CSV — et déposez-le par [[Choisir l'extrait|IconUpload|fort]]. Lucie ne fait que LIRE et proposer : chaque mouvement avec sa date, son montant, le donneur d'ordre, la communication, l'étudiant trouvé, ce qui lui reste dû et un état. Cochez, puis [[Enregistrer les versements cochés|fort]] ; « Autre extrait » recommence.",
         savoir: [
           "Reconnu : la communication structurée est valide — la ligne part cochée. À vérifier : le montant dépasse ce qui reste dû, ou il n'y a pas de communication et le nom du donneur d'ordre ne désigne qu'un seul inscrit de l'année — à cocher à la main. Non rattaché : ni l'un ni l'autre.",
@@ -295,7 +295,7 @@ export const chapitres = [
       },
       {
         titre: "Les frais d'instruction des valorisations",
-        ou: "Fiche → Finances → « Frais de scolarité » → bloc « Analyse des demandes de valorisation ».",
+        ou: "Fiche → Finances → « Frais d'inscription (IIP) » → bloc « Analyse des demandes de valorisation ».",
         texte: "Toute demande de valorisation (VA ou VAE) se paie, quelle que soit la décision : c'est l'examen du dossier qui est payé, dès la demande. Lucie compte 30 € par unité demandée et 50 € pour une admission. Chaque demande a sa ligne, avec son calcul ; le total s'ajoute à la note de frais et se paie avec le solde.",
         savoir: [
           "Une demande peut être dispensée : [[Dispenser…]] demande un motif, la ligne dit « dispensée du forfait : … » ; [[Rétablir]] l'annule. Direction et secrétariat.",
@@ -325,7 +325,7 @@ export const chapitres = [
       {
         titre: "Les frais dans les chiffres de l'école",
         pour: "dir",
-        ou: "Gestion → Finances → face « Coûts des formations » → carte « Droits d'inscription et frais ».",
+        ou: "Gestion → Budget et frais → Coûts des formations → carte « Droits d'inscription et frais ».",
         texte: "Par section : droit d'inscription, droit spécifique, frais administratifs, total dû, versé et par étudiant — le même calcul que la fiche de chaque étudiant. Les droits perçus par un tiers (l'orthoptie par la HELB) sont signalés et comptés à part.",
         savoir: [
           "Le droit d'inscription spécifique revient à la Fédération : il est dû par l'étudiant, il ne fait pas une recette de l'école.",
@@ -341,8 +341,8 @@ export const remplacements = {
   // Le point disait « Tableau de bord → Chiffres de l'école » : ces lectures ont rejoint Gestion.
   "accueil|Chiffres de l'école": {
     pour: 'sec coo dir', titre: "Chiffres de l'école",
-    ou: "Gestion → rail → Données de l'établissement (si votre rôle y a accès).",
-    texte: "Les chiffres de l'école vivent dans Gestion, en rubriques : « Population » (Qui sont nos étudiants — sections, sexe, âge, domicile, nationalité, nouveaux et diplômants sur cinq ans ; Notre personnel ; Places par unité — les étudiants au programme confirmé, face à l'effectif prévu) · « Présences » · « Résultats » (Décisions et taux de réussite ; Distributions des cotes) · « Dotation » (dotation, ETP, comparaison) · « Qualité » · « Finances » (coûts des formations, budget). Chaque face suit l'année choisie en tête de page.",
+    ou: "Gestion → L'école → les tableaux détaillés (si votre rôle y a accès).",
+    texte: "Les chiffres de l'école vivent dans Gestion. L'école lit l'établissement et le compare ; en tête, « Les tableaux détaillés » : Qui sont nos étudiants (sections, sexe, âge, domicile, nationalité, nouveaux et diplômants sur cinq ans), Places par unité (les étudiants au programme confirmé, face à l'effectif prévu), Présences par UE, Décisions et taux de réussite, Distributions des cotes, Notre personnel, ETP, ETP sur plusieurs années. La dotation a son entrée (Dotation), le budget et les coûts aussi (Budget et frais), comme la Qualité. Chaque face suit l'année choisie en tête de page.",
     savoir: [
       "ETP = cours techniques / 800 + pratique professionnelle / 1000, autonomie comprise — la même formule partout dans Lucie.",
       "Un taux se calcule sur les dossiers décidés, jamais sur les inscrits : un dossier sans décision se compte à part.",
@@ -352,11 +352,12 @@ export const remplacements = {
   },
   // Le point disait « Dotation · Budget · Répartition · Configuration » et renvoyait l'ETP au Tableau de bord.
   "gestion|Les écrans": {
-    pour: 'coo dir', titre: "Les écrans",
-    ou: "Gestion → rail → Données de l'établissement.",
-    texte: "Une entrée de rail se déplie en rubriques — Population · Présences · Résultats · Dotation · Qualité · Finances —, et les faces d'une rubrique se choisissent en tête de l'écran. Les faces suivent l'« Année scolaire » choisie en tête de page ; la Dotation suit l'année civile du rail, le Budget la sienne. [[Imprimer des parties…|IconPrinter]] compose une pièce de plusieurs faces. Dotation, ETP, coûts : voir le chapitre « Dotation, ETP et coûts ».",
+    pour: 'coo dir', titre: "Les entrées de Gestion",
+    ou: "Gestion → le rail.",
+    texte: "« Composer » (l'entrée) : trois questions — sur quoi (l'école ou une section), quel thème (étudiants, enseignants et personnel, finances, tout), pour qui (CA, équipe pédagogique, CE / CPPT, comité de pilotage, pour moi) — puis Lucie propose les blocs, on décoche, et on lit à l'écran, on imprime ou on présente ; une composition se garde dans « Mes dossiers ». « L'école » : l'établissement lu et comparé ; en tête, « Les tableaux détaillés » (population, présences, résultats, personnel, ETP…). « Dotation ». « Une section » : tout sur une section, en quatre étapes. « Présentation » (direction). « Budget et frais ». « Qualité ». « Les sources » (direction). [[Imprimer des parties…|IconPrinter]] compose une pièce de plusieurs faces. Dotation, ETP, coûts : voir le chapitre « Dotation, ETP et coûts ».",
     savoir: [
-      "Chaque rubrique ne paraît qu'à qui a le droit de la lire : la dotation, la répartition et le budget suivent leur propre droit.",
+      "Chaque entrée ne paraît qu'à qui peut la lire ; la coordination ne voit ni Notre personnel, ni les présences, ni les coûts.",
+      "Les faces suivent l'« Année scolaire » choisie en tête de page ; la Dotation suit l'année civile de sa barre, le Budget la sienne.",
     ],
   },
 };

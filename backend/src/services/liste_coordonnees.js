@@ -24,14 +24,15 @@ export function htmlListeCoordonnees({ titre, sousTitre, colonnes, lignes }) {
   <tbody>${corps || `<tr><td colspan="${colonnes.length + 1}" class="vide">Personne dans la sélection</td></tr>`}</tbody>
 </table>`;
 
+  /* En paysage : sept colonnes, dont deux adresses électroniques et une adresse postale, ne tiennent pas dans un A4 debout.
+     Une adresse électronique se coupe où il faut plutôt que de pousser le tableau hors de la page. */
   const styles = `
-  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
-  th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; vertical-align: top; }
-  th { background: #f1f5f9; font-size: 8pt; text-transform: uppercase; letter-spacing: .04em; }
-  th.num, td.num { width: 22px; text-align: right; color: #94a3b8; }
+  table { border-collapse: collapse; width: 100%; table-layout: auto; }
+  th, td { font-size: 8.5pt; overflow-wrap: anywhere; }
+  th.num, td.num { width: 7mm; text-align: right; color: #94a3b8; }
   tr { page-break-inside: avoid; }
-  .meta { color: #64748b; margin: 0 0 10px; font-size: 9pt; }
+  .meta { color: #64748b; margin: 0 0 3mm; font-size: 9pt; }
   .vide { color: #94a3b8; }`;
 
-  return envelopperDocument({ html, titre, styles });
+  return envelopperDocument({ html, titre, styles, orientation: 'paysage' });
 }

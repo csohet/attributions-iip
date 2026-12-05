@@ -98,9 +98,10 @@ export const chapitres = [
       },
       {
         titre: "Le dépôt dans l'espace de l'étudiant",
-        texte: "Une pièce envoyée par Lucie se retrouve aussi dans l'espace de l'étudiant, avec sa référence. À la clôture d'une délibération, chaque délibéré reçoit d'office la pièce de sa décision — attestation de réussite, ou motivation d'ajournement ou de refus —, la même que celle d'Éditions, puis un seul courriel l'avertit. La direction peut aussi y verser, en une fois, les attestations des années passées.",
+        texte: "Une pièce envoyée par Lucie à un étudiant se retrouve dans son espace, avec sa référence. Les pièces de résultats, d'inscription et de valorisation, l'étudiant les produit lui-même dans « Mes documents » : Lucie les compose au moment où il les demande, signées et pourvues de leur QR. À la clôture, l'étudiant reçoit seulement un avis : « vos documents sont disponibles ».",
         savoir: [
-          "Une pièce ne se dépose qu'une fois ; une motivation que Lucie ne peut pas composer (aucun acquis en échec) ne se dépose pas.",
+          "Toute pièce d'une personne peut aussi se déposer dans l'espace d'un étudiant, avec copie par courriel : le nuage de l'aperçu.",
+          "Tant qu'il reste à payer, « Mes documents » est fermé : l'étudiant voit la somme due et le QR de paiement ; ses résultats restent visibles.",
           "Ces dépôts ne tournent que pour les étudiants à qui « Mes documents » est ouvert (Configuration → Accès → Mise en service).",
           "Le détail de l'espace (téléchargement, 90 jours, accusé de réception) est au chapitre « L'espace de l'étudiant ».",
         ],
@@ -180,7 +181,7 @@ export const chapitres = [
       {
         titre: "Annexes 1 et 2 de l'Office des Étrangers",
         pour: 'sec dir',
-        ou: "Éditions → Étudiants → Documents → Inscription → « Annexe 1 » / « Annexe 2 » ; ou la fiche → Office des Étrangers.",
+        ou: "Éditions → Étudiants → Documents → Inscription → « Annexe 1 » / « Annexe 2 » ; ou la fiche → Inscription → SLE.",
         texte: "Les deux formulaires officiels pour l'étudiant en séjour limité aux études : l'annexe 1 (visa ou titre de séjour étudiant) et l'annexe 2 (attestation du progrès des études). Ce que Lucie ne peut pas déduire — situation, raisons sous 54 crédits, motif et avis de l'annexe 2 — vient de l'onglet SLE de la fiche ; le motif de l'annexe 2 y est proposé à partir des résultats.",
         savoir: [
           "Réservées au secrétariat et à la direction ; le serveur refuse les autres rôles.",
@@ -191,7 +192,7 @@ export const chapitres = [
       {
         titre: "Congé-éducation payé — trois attestations",
         pour: 'sec dir',
-        ou: "Fiche → Congé-éducation ; en nombre, Éditions → Étudiants → Documents → « CEP — … ».",
+        ou: "Fiche → Inscription → Congé-éducation ; en nombre, Éditions → Étudiants → Documents → « CEP — … ».",
         texte: "L'attestation d'inscription régulière, l'attestation d'assiduité (par période de trois mois depuis le début de l'unité) et l'attestation de seconde session, sur le modèle officiel de l'arrêté du 20 août 1985, chacune suivie de l'horaire détaillé de l'unité. Le fonctionnement complet est au chapitre « Congé-éducation payé ».",
         savoir: [
           "L'assiduité ne sort pas tant qu'une séance passée n'a pas ses présences.",
@@ -201,7 +202,7 @@ export const chapitres = [
       {
         titre: "Aménagements raisonnables — cinq pièces",
         pour: 'sec dir',
-        ou: "Fiche → Aménagements → Pièces du dossier.",
+        ou: "Fiche → Accompagnement → Aménagements → Pièces du dossier.",
         texte: "La demande (cadres A et B, pièce confidentielle), l'accusé de réception de la demande, la décision motivée du Conseil des études, la notification (lettre et décision, avec les voies de recours) et la fiche « mesures » pour les chargés de cours. [[Accusé de réception à l’étudiant|IconSend]] envoie l'accusé et la demande dans un seul courriel, chacun dans son PDF.",
         savoir: [
           "Décision et notification ne sortent pas tant que manquent la décision, sa date, la motivation, une mesure accordée (si accordé) ou le motif d'une mesure refusée.",
@@ -220,7 +221,7 @@ export const chapitres = [
       },
       {
         titre: "Les lettres de l'atelier",
-        ou: "Éditions → Étudiants → Divers.",
+        ou: "Éditions → Étudiants → Plus → Divers.",
         texte: "Une lettre individuelle — une confirmation d'inscription, un courrier à toute une section — composée une fois comme modèle dans l'atelier de Lucie (Configuration), puis produite pour chaque étudiant choisi, rempli de ses données. On choisit le modèle, la section, éventuellement une unité, on coche les destinataires, puis « Produire … lettre(s) » ; chaque lettre s'imprime ou part à l'étudiant qu'elle nomme.",
         savoir: [
           "Sans modèle choisi, rien ne se produit : le modèle se compose d'abord dans l'atelier.",
@@ -244,7 +245,7 @@ export const chapitres = [
       {
         titre: "Diplômes et titres — six pièces",
         pour: 'sec dir',
-        ou: "Éditions → Étudiants → Diplômes et titres : la section, la date de délibération, puis les pièces.",
+        ou: "Éditions → Étudiants → Plus → Diplômes et titres : la section, la date de délibération, puis les pièces.",
         texte: "Le diplôme (A4 paysage, sans marge, sur le papier à diplôme), l'attestation provisoire (remise le jour même, en attendant la signature du diplôme), l'attestation de réussite de section, le supplément au diplôme Europass (huit rubriques, plusieurs pages par étudiant), la liste des étudiants diplômés (formulaire de la Fédération) et le procès-verbal de délibération de section (fait en deux exemplaires). Lucie propose les diplômables de la section : toutes les unités requises réussies, ou l'épreuve intégrée réussie.",
         savoir: [
           "Réservé à la direction et au secrétariat, dans les sections de leur périmètre.",
@@ -259,7 +260,7 @@ export const chapitres = [
       // ── La valorisation des acquis ────────────────────────────────────────────────────────────────────
       {
         titre: "PV de valorisation (annexe 4) et attestations (annexes 14 et 15)",
-        ou: "Éditions → Étudiants → Valorisation des acquis → « Par unité » → [[PV et attestations]].",
+        ou: "Éditions → Étudiants → Plus → Valorisation des acquis → « Par unité » → [[PV et attestations]].",
         texte: "Le procès-verbal du Conseil des études pour une unité — tous les étudiants valorisés dans l'unité cette année-là — et les attestations de réussite par valorisation (annexe 15 pour le supérieur, 14 pour le secondaire). Une dispense partielle s'y lit « Réussite partielle — dispense », avec un renvoi vers une remarque qui dit ce qui est dispensé. Le nombre de pages se constate, il ne se saisit pas.",
         savoir: [
           "Aucune pièce signée ne sort si le circuit n'a pas été parcouru : recevabilité, avis, base de la décision, motivation — Lucie nomme l'étudiant et ce qui manque.",
@@ -270,7 +271,7 @@ export const chapitres = [
       },
       {
         titre: "Notification des décisions de valorisation",
-        ou: "Éditions → Étudiants → Valorisation des acquis → « Par étudiant » ; ou la fiche → Valorisation → [[Notifier les décisions|IconSend]].",
+        ou: "Éditions → Étudiants → Plus → Valorisation des acquis → « Par étudiant » ; ou la fiche → Parcours → Valorisation → [[Notifier les décisions|IconSend]].",
         texte: "La lettre de la direction à l'étudiant : chaque unité demandée, la décision du Conseil, sa motivation et sa base, avec la mention de l'absence de recours. Les demandes encore à l'examen sont signalées comme telles ; l'avis des chargés de cours n'y figure pas.",
         savoir: [
           "Seules y entrent les décisions validées par la direction (et les demandes déclarées irrecevables) ; sans elles, rien ne sort.",

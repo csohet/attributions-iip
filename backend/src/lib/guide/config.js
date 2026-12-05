@@ -2,10 +2,10 @@
 /* config.mjs — chapitre « Configuration (direction) » : ajouts et corrections.
  *
  * ORDRE PROPOSÉ des points du chapitre 'config', calqué sur les familles du rail de l'écran
- * (Établissement · Enseignement · Documents et envois · Accès · Système) :
+ * (Établissement · Enseignement · Documents et envois · Accès · Apparence · Système) :
  *
  *   — vue d'ensemble —
- *    1. Les cinq familles                                   (remplacé)
+ *    1. Les six familles                                    (remplacé)
  *   — Établissement —
  *    2. Identité fait foi                                   (remplacé)
  *    3. Plusieurs établissements                            (remplacé)
@@ -19,7 +19,6 @@
  *   10. Cursus compatibles                                  (ajout)
  *   11. Règles de délibération : ce que le Conseil ajourne  (ajout)
  *   12. Procédures et délais                                (remplacé)
- *   13. Planification : les valeurs de la grille            (ajout)
  *   — Documents et envois —
  *   14. Documents et envois                                 (existant)
  *   15. L'atelier de Lucie : les modèles de lettres         (ajout)
@@ -37,7 +36,6 @@
  *   26. Sécurité : le blocage et la vérification en deux temps   (ajout)
  *   27. Ouvrir Configuration en lecture (le service informatique) (existant)
  *   28. La mise en service des fonctions                    (existant)
- *   29. Les attestations des années passées dans les espaces (existant)
  *   — Système —
  *   30. Thèmes et couleurs                                  (existant)
  *   31. Régler l'apparence (administrateur)                 (existant)
@@ -57,6 +55,18 @@
 export const chapitres = [];
 
 export const ajouts = {
+  organisation: [
+    {
+      titre: "Les règles du calendrier : les valeurs de la grille",
+      pour: 'dir',
+      ou: "Organisation → Le temps de l'école → 2. Règles du calendrier.",
+      texte: "Les valeurs que la planification et la grille d'organisation emploient au lieu de les deviner : les heures comptées pour l'examen de première session (EV1), de seconde session (EV2) et pour la visite des copies (VC), la durée d'une période en minutes, le nombre de périodes proposées pour l'examen de fin d'UE et la visite des copies, et le nombre minimal de semaines libres entre les deux sessions.",
+      savoir: [
+        "La durée d'une période (50 minutes chez nous) sert à toutes les conversions entre périodes et heures de la grille : la changer change tous les calculs.",
+        "Mêmes gestes que les autres paramètres : « modifié » sur la ligne, [[Enregistrer|fort]] dans la barre en tête. Direction seule.",
+      ],
+    },
+  ],
   config: [
     /* ── Établissement ───────────────────────────────────────────────────── */
     {
@@ -132,21 +142,11 @@ export const ajouts = {
         "Le seuil de réussite de l'unité (10/20) est celui du décret : il ne se règle nulle part.",
       ],
     },
-    {
-      titre: "Planification : les valeurs de la grille",
-      ou: "Configuration → Enseignement → Planification.",
-      texte: "Les valeurs que la planification et la grille d'organisation emploient au lieu de les deviner : les heures comptées pour l'examen de première session (EV1), de seconde session (EV2) et pour la visite des copies (VC), la durée d'une période en minutes, le nombre de périodes proposées pour l'examen de fin d'UE et la visite des copies, et le nombre minimal de semaines libres entre les deux sessions.",
-      savoir: [
-        "La durée d'une période (50 minutes chez nous) sert à toutes les conversions entre périodes et heures de la grille : la changer change tous les calculs.",
-        "Mêmes gestes que les autres paramètres : « modifié » sur la ligne, [[Enregistrer|fort]] dans la barre en tête. Direction seule.",
-      ],
-    },
-
     /* ── Documents et envois ─────────────────────────────────────────────── */
     {
       titre: "L'atelier de Lucie : les modèles de lettres",
       ou: "Configuration → Documents et envois → Modèles de pièces, face « L’atelier de Lucie ».",
-      texte: "Ici s'écrivent les modèles libres — une confirmation d'inscription, un courrier — que l'on produit ensuite pour chaque étudiant dans Éditions → Étudiants → Divers. La barre : « Modèles » ouvre un modèle enregistré (avec une recherche), [[Nouveau|IconPlus]] en commence un, « Word » importe un document .docx comme nouveau modèle, « Page » règle le format et les marges. Trois façons de composer : « Atelier » (des éléments tout faits glissés sur la feuille), « Texte » (comme un traitement de texte, avec les champs et les listes répétées du panneau de droite), « HTML ». [[Aperçu|IconEye]] compose la pièce sur des données d'exemple choisies (section, membre du personnel, étudiant, unité) ; [[Enregistrer|IconDeviceFloppy|fort]].",
+      texte: "Ici s'écrivent les modèles libres — une confirmation d'inscription, un courrier — que l'on produit ensuite pour chaque étudiant dans Éditions → Étudiants → Plus → Divers. La barre : « Modèles » ouvre un modèle enregistré (avec une recherche), [[Nouveau|IconPlus]] en commence un, « Word » importe un document .docx comme nouveau modèle, « Page » règle le format et les marges. Trois façons de composer : « Atelier » (des éléments tout faits glissés sur la feuille), « Texte » (comme un traitement de texte, avec les champs et les listes répétées du panneau de droite), « HTML ». [[Aperçu|IconEye]] compose la pièce sur des données d'exemple choisies (section, membre du personnel, étudiant, unité) ; [[Enregistrer|IconDeviceFloppy|fort]].",
       savoir: [
         "Les champs s'insèrent d'un clic depuis le panneau de droite (étudiant, établissement, professeur, unité, contrat…) et se remplissent à la production.",
         "Quitter l'atelier pour le texte libre est sans retour : le modèle ne se rouvrira plus dans l'atelier avec ses éléments ; Lucie le demande avant.",
@@ -227,7 +227,7 @@ export const ajouts = {
     /* ── Accès ───────────────────────────────────────────────────────────── */
     {
       titre: "Créer un rôle, et voir ce qu'un plafond fermerait",
-      ou: "Configuration → Accès → Accès, cartes « Plafonds par rôle » et « Ce que le contrôle a vu ».",
+      ou: "Configuration → Accès → Rôles et personnes, faces « Par rubrique » et « Ce que le contrôle a vu ».",
       texte: "[[+ Nouveau rôle]] : un libellé (ex. Conseiller numérique), puis « Partir des plafonds de » un rôle existant, ou de rien (tout fermé) ; [[Créer|fort]]. Le rôle prend sa ligne dans la grille, et chaque case se règle d'un clic. La carte « Ce que le contrôle a vu » dit, personne par personne, ce qu'elle perdrait si les refus s'appliquaient : chaque ligne est une question — « cette personne devrait-elle y avoir accès ? » —, et la réponse est de relever un plafond, ou non.",
       savoir: [
         "La carte dit dans quel mode tourne le serveur : « mode strict — les refus s'appliquent » ou « mode constat — rien n'est refusé ».",
@@ -237,8 +237,8 @@ export const ajouts = {
     },
     {
       titre: "Sécurité : le blocage et la vérification en deux temps",
-      ou: "Configuration → Accès → Sécurité ; pour la vérification en deux temps, Configuration → Accès → Accès, colonne « 2 temps ».",
-      texte: "« Sécurité » règle le blocage d'un compte après des mots de passe erronés : le blocage en service ou non, le nombre d'erreurs avant blocage (5 par défaut), et les durées successives en minutes (15, 60, 1440 par défaut) — le blocage s'aggrave à chaque série, et le compteur repart de zéro après vingt-quatre heures sans erreur. Dans la grille « Accès par personne », la colonne « 2 temps » dit qui a activé la vérification en deux temps ; « débloquer » la réinitialise.",
+      ou: "Configuration → Accès → Sécurité ; pour la vérification en deux temps, Configuration → Accès → Rôles et personnes → Les personnes, colonne « 2 temps ».",
+      texte: "« Sécurité » règle le blocage d'un compte après des mots de passe erronés : le blocage en service ou non, le nombre d'erreurs avant blocage (5 par défaut), et les durées successives en minutes (15, 60, 1440 par défaut) — le blocage s'aggrave à chaque série, et le compteur repart de zéro après vingt-quatre heures sans erreur. Dans « Les personnes », la colonne « 2 temps » dit qui a activé la vérification en deux temps ; « débloquer » la réinitialise.",
       savoir: [
         "Désactiver le blocage rouvre la porte aux essais en série : à ne faire que le temps de régler un incident. Une valeur absurde retombe sur le défaut, jamais sur une porte ouverte.",
         "La vérification en deux temps s'active par chacun, depuis « Mon compte » : il y faut son téléphone. Personne ne l'active à la place d'un autre.",
@@ -250,7 +250,7 @@ export const ajouts = {
     /* ── Système ─────────────────────────────────────────────────────────── */
     {
       titre: "Revenir sur un réglage d'apparence",
-      ou: "Configuration → Système → Formes et composants · Thèmes et couleurs · Catalogue des éléments : [[↶ Annuler le dernier changement]].",
+      ou: "Configuration → Apparence → Formes et composants · Thèmes et couleurs · Catalogue des éléments : [[↶ Annuler le dernier changement]].",
       texte: "Les réglages d'apparence s'enregistrent sans bouton, dès qu'on touche un curseur ou une couleur. Chaque écriture garde d'abord l'état qu'elle remplace : le bouton rétablit le dernier, et se répète pour reculer encore. Il dit combien de pas restent possibles.",
       savoir: [
         "Un curseur qu'on fait glisser compte pour un seul changement : les écritures d'une même personne à moins de vingt secondes forment un seul pas.",
@@ -320,13 +320,14 @@ export const ajouts = {
 
 export const remplacements = {
   "config|Les cinq familles": {
-    titre: "Les cinq familles",
+    titre: "Les six familles",
     ou: "Configuration (barre du haut) → rail : une icône par famille ; la famille ouverte se déplie, avec une icône par rubrique.",
     texte: "Établissement : Identité · Années et calendrier · Coût des périodes. Enseignement : Unités et cours · Prérequis d'UE · "
-         + "Cursus compatibles · Règles de délibération · Procédures et délais · Planification. Documents et "
+         + "Cursus compatibles · Règles de délibération · Procédures et délais. Documents et "
          + "envois : Modèles de pièces · Pièces officielles · Descriptifs d'UE · Courriels · Réponses types. "
-         + "Accès : Accès · Sécurité · Mise en service. Système : Thèmes et couleurs · Formes et composants · Catalogue des éléments · "
-         + "Sauvegardes · Transferts · Traces et historique · Registre des envois · Journal des modifications · Nouveautés.",
+         + "Accès : Rôles et personnes · Sécurité · Mise en service · Conservation des données. Apparence : Thèmes et couleurs · "
+         + "Formes et composants · Catalogue des éléments. Système : Sauvegardes · Transferts · Reprises de l'ancien logiciel · "
+         + "Traces et historique · Registre des envois · Journal des modifications · Nouveautés.",
     savoir: [
       "On y règle des MODÈLES et des règles ; on n'y produit pas de pièces (c'est l'avion).",
       "Le titre de l'écran dit la famille et la rubrique ouvertes. Les rubriques annuelles (Unités et cours, Prérequis d'UE, Règles de délibération) portent l'année de travail en tête ; la changer là change l'année de travail.",

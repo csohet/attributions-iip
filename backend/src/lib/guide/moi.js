@@ -47,9 +47,10 @@ export const chapitres = [
       {
         titre: "Ce que j'ai sous les yeux en arrivant",
         ou: "Tableau de bord → Ce qui m'attend.",
-        texte: "Le tableau de bord commence par vous saluer, avec la date. Viennent d'abord, toujours en tête et sans qu'on puisse les déplacer, les messages de l'école, les présences à compléter après un QR (enseignants) et la tuile « Qui est là ? ». « Quoi de neuf dans Lucie ? » est dans le rail, sous l'icône étincelles. Puis les blocs, qui n'apparaissent que s'ils ont quelque chose à dire : Conventions à signer, Textes à confirmer, Demandes à valider (direction), Mes propositions, Mes tâches, et le fil d'activité.",
+        texte: "Le tableau de bord commence par vous saluer, avec la date. Viennent d'abord, toujours en tête, les messages de l'école et les présences à compléter après un QR. « Quoi de neuf dans Lucie ? » est dans le rail, sous l'icône étincelles. Puis les blocs, en volets qui se replient sur leur titre — les plus urgents en tête : Conventions à signer, Textes à confirmer, À valider par la direction, Aménagements raisonnables, Demandes à valider, Mes propositions, Mes tâches, Ce que j'ai confié, et le fil d'activité en dernier. Un bloc n'apparaît que s'il a quelque chose à dire.",
         savoir: [
-          "L'ordre des blocs se règle pour toute l'école par l'administrateur (mode mise en page) ; les messages, les présences à compléter et « Qui est là ? » ne se masquent jamais.",
+          "L'ordre des blocs se règle pour toute l'école par l'administrateur (mode mise en page) ; les messages et les présences à compléter ne se masquent jamais.",
+          "Un volet ouvert ou fermé le reste sur cet appareil ; un point brique ou ocre après son titre dit qu'il porte une urgence.",
           "Un compte créé aujourd'hui arrive sur un tableau de bord propre : les notifications antérieures n'y paraissent pas, les messages et les vœux si.",
         ],
       },
@@ -86,8 +87,8 @@ export const chapitres = [
       },
       {
         titre: "Qui est là ? — en cas de souci",
-        ou: "Tableau de bord, la tuile « Qui est là ? » ; ou le bouton « Qui est là ? » de la barre du haut, sur tous les écrans.",
-        texte: "Qui est là maintenant, et qui est de permanence, avec un bouton pour l'appeler (le téléphone appelle ; sur ordinateur, l'application d'appel). La frise de la journée montre, personne par personne, quand on peut la trouver et sa pause ; les jours de la semaine se choisissent au-dessus. [[J'arrive]] et [[Je pars]], au pied de la fenêtre, signalent votre présence du jour : elle corrige votre horaire pour aujourd'hui.",
+        ou: "Barre du haut, le bouton « Qui est là ? », sur tous les écrans.",
+        texte: "En tête, trois tuiles : qui joindre maintenant, et qui est de permanence, avec un bouton pour l'appeler (le téléphone appelle ; sur ordinateur, l'application d'appel). Puis une seule ligne du temps : l'équipe, la permanence et les cours. L'onglet « En direct » montre ce qui se passe à l'école deux heures avant et après : cours, examens, délibérations, réunions. La frise de la journée montre, personne par personne, quand on peut la trouver et sa pause ; les jours de la semaine se choisissent au-dessus. [[J'arrive]] et [[Je pars]], au pied de la fenêtre, signalent votre présence du jour : elle corrige votre horaire pour aujourd'hui.",
         savoir: [
           "Le bouton « Qui est là ? » de la barre est vert quand le secrétariat est ouvert, orange sinon (il mène alors à la permanence). Il se relit chaque minute.",
           "Un numéro ne s'affiche que quand la personne est là ou de permanence. Une personne « selon l'agenda » sans numéro est signalée injoignable.",
@@ -127,7 +128,7 @@ export const chapitres = [
       {
         titre: "Mon horaire dans l'agenda du téléphone — en détail",
         pour: 'ens coo dir',
-        ou: "Mes cours → rail → « Mon horaire dans mon agenda ».",
+        ou: "Espace enseignant → Mon agenda → « Plus » → Dans l'agenda de mon téléphone. Dans Lucie (coordination ou direction qui enseigne cette année) : Mes cours → rail → « Mon horaire dans mon agenda ».",
         texte: "Ajouté une fois à l'agenda, le lien y fait paraître vos cours avec l'heure et le local ; un cours déplacé ou annulé s'y met à jour de lui-même. [[Créer mon lien|fort]], puis [[Copier|IconCopy]] ou, depuis le téléphone, « Ouvrir dans l'agenda de cet appareil ». La fenêtre donne la marche à suivre pour iPhone/iPad/Mac, Google Agenda et Outlook.",
         savoir: [
           "Le lien ne s'affiche qu'à sa création. Perdu, on en crée un nouveau ([[Nouveau lien|IconRefresh]]) : l'ancien cesse aussitôt. [[Désactiver le lien]] l'arrête sans le remplacer.",
@@ -139,7 +140,7 @@ export const chapitres = [
       {
         titre: "Ma fiche (enseignant) : proposer une correction",
         pour: 'ens',
-        ou: "Barre du haut → Ma fiche → [[Modifier la fiche]].",
+        ou: "Espace enseignant → Moi et l'école → Ma fiche → [[Modifier la fiche]].",
         texte: "« Ma fiche » montre vos attributions de l'année. [[Modifier la fiche]] ouvre votre identité civile, vos coordonnées, votre compte bancaire, votre situation fiscale et vos titres. Corrigez puis [[Enregistrer|fort]] : rien ne s'écrit tout de suite, la modification part en demande (« Modification transmise ») et la direction la valide ou la refuse.",
         savoir: [
           "Se proposent : adresse, téléphone, adresse privée, état civil et identité, numéro national, compte bancaire, situation fiscale et du conjoint, règlement européen 883/2004, titres de capacité. Statut, ancienneté et matricule restent à l'administration : signalez-les au secrétariat.",
@@ -272,7 +273,7 @@ export const chapitres = [
         texte: "[[Régénérer|IconPlayerPlay|fort]] recalcule l'échéancier de l'année d'après les dates des unités, les séances de délibération et le calendrier, met les retards à jour et relance tous les rappels ; Lucie dit combien d'échéances ont été ajoutées, combien sont en retard, combien de rappels sont partis. « Référentiel » liste les obligations types : règle de date, zone, responsable, base légale, nombre d'échéances tirées de chacune.",
         savoir: [
           "Régénérer : direction et secrétariat. Le référentiel se modifie par l'administrateur, à la lecture d'une nouvelle circulaire.",
-          "Sans dates d'UE encodées (Organisation → Planification → Dates des UE), l'échéancier reste vide.",
+          "Sans dates d'UE encodées (Organisation → Le temps de l'école → 3. Dates des UE), l'échéancier reste vide.",
           "Une échéance d'unité dont la date bouge remplace l'ancienne, tant que personne n'y a touché.",
         ],
       },
@@ -298,13 +299,14 @@ export const chapitres = [
       {
         titre: "Qui est là ? : horaires, numéros, permanences",
         pour: 'dir',
-        ou: "Tableau de bord → tuile « Qui est là ? » (ou bouton « Urgence ») → onglets.",
+        ou: "Barre du haut → Qui est là ? → onglets.",
         texte: "Trois onglets de plus pour la direction et la direction adjointe. « Mon horaire et mon numéro » : vos plages de la semaine (jour, début, fin, lieu, pause) et le numéro que vous acceptez d'afficher. « Horaires de l'équipe » : « La semaine de l'équipe » (une ligne par personne, une colonne par jour, [[Enregistrer la semaine|fort]] — seules les lignes modifiées partent ; « lundi → toute la semaine » recopie le lundi) ou « Une personne » (son numéro, plusieurs plages par jour). « Permanences » : habituelles (des jours de la semaine) ou à une date (répétable sur plusieurs semaines), avec la personne de permanence, deux secours et une note.",
         savoir: [
           "Le lieu se choisit dans une liste ; « Selon l'agenda — joindre par téléphone » sert pour qui est en réunion dehors : sans numéro, il est signalé injoignable.",
           "Un numéro belge incomplet est signalé à la saisie. Il ne s'affiche que quand la personne est là ou de permanence.",
           "« Ajouter la pause de midi (12 h 00 – 12 h 30) à toute l'équipe » la pose sur les plages qui passent midi sans pause ; les pauses déjà posées ne changent pas.",
           "Dans la frise, le crayon à côté d'un nom ouvre directement son horaire ou sa permanence.",
+          "Les horaires de l'équipe suivent le Temps de travail (Organisation → Le temps de l'école → 6. Horaires du personnel) : ici, la semaine se lit ; congés, semaines modulées et récupérations s'y reportent seuls.",
         ],
       },
     ],
