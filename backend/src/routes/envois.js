@@ -221,7 +221,7 @@ r.post('/recap/moi', authRequired, async (req, res) => {
   res.json(r0);
 });
 
-// ── Les rappels : le catalogue, les interrupteurs (direction seule), ce qui est parti ──
+// ── Les rappels (lib/rappels.js) : le catalogue, les interrupteurs (direction seule), ce qui est parti ──
 r.get('/rappels', authRequired, roleRequired('admin'), (req, res) => {
   migrerRappels();
   res.json({ catalogue: CATALOGUE_RAPPELS, reglages: reglagesRappels(), recap_actif: recapActif(),

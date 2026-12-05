@@ -5,7 +5,8 @@
  * Les dossiers ne se lisaient que fiche par fiche, donc ils ne se lisaient pas.
  * Une ligne par dossier de l'année : l'étudiant, l'état de la procédure, ce qui
  * reste à faire, et les MESURES retenues — seules celles-ci circulent, la
- * nature du handicap et la pièce médicale restent au dossier. Un clic ouvre la fiche sur
+ * nature du handicap et la pièce médicale restent au dossier (secret
+ * professionnel, décret du 30 juin 2016, art. 5). Un clic ouvre la fiche sur
  * son onglet Aménagements.
  */
 import { peutAmenager } from '../lib/droits.js';

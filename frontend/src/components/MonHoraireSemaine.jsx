@@ -34,7 +34,7 @@ function Seance({ s, style, onClick = null }) {
   );
 }
 
-/* `enLigne` : la même semaine, sans
+/* `enLigne` (l'espace enseignant : « une structure par heures, comme dans l'horaire normal ») : la même semaine, sans
    fenêtre ; `onSeance(s)` ouvre les présences d'une séance ; `avecAgenda` pose au-dessus de chaque jour ce que dit l'agenda de
    l'école (congé, fermeture, férié, grand moment, examens et délibérations) et grise un jour fermé. */
 const TEINTE_JOUR = { ferme: '#64748B', conge: '#94A3B8', ferie: '#94A3B8', moment: 'var(--c-disponible, #2F6FB0)', formation: 'var(--c-reussi, #3E7D5E)',

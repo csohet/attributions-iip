@@ -180,7 +180,7 @@ export default function PonderationsUE({ ueFixe = null }) {
     }
     return m;
   }, [due, cours, acquis]);
-  /* D'OÙ VIENT LA PONDÉRATION :
+  /* D'OÙ VIENT LA PONDÉRATION (réunion d'Amélie du 12/11 : « les pondérations de la phase 2 ne reflètent pas les croix ») :
      à la création de 2026-2027, Lucie a repris les points des acquis des années précédentes. Une pondération enregistrée AVANT le
      dernier croisement (ou sans aucune croix) est une reprise : l'écran le dit, avec sa date, et propose la pondération des croix. */
   const dateCroix = due?.contenu?.croisement_le || {};

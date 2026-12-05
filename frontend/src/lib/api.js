@@ -72,7 +72,7 @@ function withAnnee(path, extra = {}) {
   return path + (qs ? `?${qs}` : '');
 }
 
-/* LES COULEURS SE RELISENT À LA CONNEXION. Elles se chargent à
+/* LES COULEURS SE RELISENT À LA CONNEXION (3.0.2). Elles se chargent à
    l'ouverture de l'application, c'est-à-dire sur l'écran de connexion — où le
    serveur, sans session, refuse de les donner : on restait sur les couleurs de
    repli jusqu'au prochain rechargement (la fraise réglée s'affichait brique).

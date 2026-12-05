@@ -111,7 +111,7 @@ function lireAttributions(wb, nom) {
 }
 
 /* LES INSCRITS : un tableau croisé « Nombre de Cohorte » ; chaque feuille datée jjmmaa ; la plus récente fait foi. */
-/* LES RATIOS PAR DÉPARTEMENT : pour chaque département, un bloc titré
+/* LES RATIOS PAR DÉPARTEMENT (document de la HELB « ratio par département ») : pour chaque département, un bloc titré
    « département … », puis par année « 22-23 » : étudiants finançables, ETP, ratio. Des totaux seulement. */
 function lireRatios(wb, nom) {
   const ws = wb.worksheets[0]; if (!ws) return null;
@@ -138,7 +138,7 @@ function lireInscrits(wb, nom) {
   const cursus = [], cohortes = {}; let total = 0;
   for (const l of lignes(ws)) {
     const k = String(l[0] || '').trim(), n = l[1];
-    /* Les cohortes (START = débutant, PROGRESS, END = diplômant) : leurs totaux, et
+    /* Les cohortes (START = débutant, PROGRESS, END = diplômant) : leurs totaux (primo-inscrits de l'ASBL), et
        celles de chaque cursus. */
     if (['END', 'PROGRESS', 'START', 'TEMP'].includes(k) && typeof n === 'number') {
       cohortes[k] = (cohortes[k] || 0) + n;

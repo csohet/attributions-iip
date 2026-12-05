@@ -363,7 +363,7 @@ r.get('/valorisations', authRequired, (req, res) => {
   for (const id of ids) {
     const v = dossierVA(id);
     if (!v || !profConcerne(v, pid)) continue;
-    // Soumis avant la date de départ : caché seulement s'il est déjà décidé.
+    // Soumis avant la date de départ : caché seulement s'il est déjà décidé (la règle des aménagements).
     if (avantDepart(v.recevabilite_le) && (v.decision_le || v.valide_le)) continue;
     const avis = db.prepare('SELECT professeur_id, auteur, sens, texte, rendu_le FROM valorisation_avis WHERE valorisation_id = ? ORDER BY rendu_le').all(id);
     const mien = avis.find(a => a.professeur_id === pid) || null;
@@ -959,7 +959,7 @@ r.get('/qr/a-completer', authRequired, (req, res) => {
 });
 
 r.get('/:coursCode/qr/:seanceId', authRequired, (req, res) => {
-  // LA FONCTION « PRÉSENCE PAR QR » : éteinte, la présence s'encode à la main.
+  // LA FONCTION « PRÉSENCE PAR QR » (Configuration → Fonctions) : éteinte, la présence s'encode à la main.
   if (!fonctionPour('presence.qr', { userId: req.user.id })) return res.status(403).json({ error: "La présence par QR n'est pas ouverte pour votre compte." });
   const s = seanceAccessible(req, req.params.coursCode, req.params.seanceId);
   if (!s) return res.status(404).json({ error: 'Séance introuvable dans vos séances de ce cours.' });
@@ -1022,7 +1022,8 @@ r.get('/:coursCode/etudiants', authRequired, (req, res) => {
 
   /* LES AMÉNAGEMENTS RAISONNABLES SE VOIENT LÀ OÙ L'ON ENSEIGNE. Seules les MESURES accordées, pour une décision
      rendue, et pour cette unité — jamais la nature de la situation, la pièce
-     ni la motivation : le secret professionnel s'applique. Aucune unité cochée au dossier veut dire toutes. */
+     ni la motivation : le secret professionnel s'applique (décret du 30 juin
+     2016, art. 5). Aucune unité cochée au dossier veut dire toutes. */
   const amenagements = {};
   try {
     for (const x of db.prepare(`
@@ -1231,7 +1232,7 @@ r.post('/:coursCode/notes', authRequired, (req, res) => {
   res.json({ ok: true, session, proposees: n, complet, reprise });
 });
 
-/* CE QUI RESTE À ENCODER, POUR UN PROFESSEUR ET UN COURS. La règle de la
+/* CE QUI RESTE À ENCODER, POUR UN PROFESSEUR ET UN COURS (rappels de délibération). La règle de la
  * complétude (`signalerSiComplet`), écrite une fois pour l'écran et pour les rappels : ses étudiants (ses groupes),
  * hors cours reporté, dispense et séance close ; en seconde session, les ajournés sur leurs seuls acquis rouverts.
  * Rend [{ id, nom, prenom, manque }] — `manque` = le nombre d'acquis (ou la note de cours) sans note ni mention. */
@@ -1626,7 +1627,7 @@ r.get('/:coursCode/presences', authRequired, (req, res) => {
       encodees: Object.keys(pres[x.id] || {}).length })),
     etudiants: d.etudiants.map(e => ({ id: e.id, nom: e.nom, prenom: e.prenom, id_ecampus: e.id_ecampus,
       groupe: e.groupe || '', cep: cep.has(e.id), dispense: dispenseDe(e.id),
-      // Le numéro de son groupe dans l'horaire : une séance « 3+4 » ne montre que les siens.
+      // Le numéro de son groupe dans l'horaire (lib/groupesHoraire.js) : une séance « 3+4 » ne montre que les siens.
       gh: numerosGH?.get(e.id) || null })),
     presences: pres,
   });

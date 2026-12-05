@@ -246,7 +246,7 @@ function distribution(valeurs) {
   const modes = maxi < 2 ? [] : [...freq.entries()].filter(([, n]) => n === maxi).map(([x]) => x);
 
   const r1 = x => Math.round(x * 10) / 10;
-  // Les quartiles : interpolation linéaire.
+  // Les quartiles (boîtes à moustaches de la fiche d'une section) : interpolation linéaire.
   const q = p => { const i = (v.length - 1) * p, b = Math.floor(i); return v[b] + (v[Math.min(b + 1, v.length - 1)] - v[b]) * (i - b); };
   return {
     n: v.length,

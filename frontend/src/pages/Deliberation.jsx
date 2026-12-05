@@ -67,7 +67,7 @@ export default function Deliberation() {
   });
   // La répartition des étudiants dans les organisations d'une unité, depuis le plan.
   const [repartirUE, setRepartirUE] = useState(null);
-  const [corriger, setCorriger] = useState(false);   // Corriger une UE — années reprises
+  const [corriger, setCorriger] = useState(false);   // Corriger une UE — années reprises (temporaire)
   /* LES CONTRÔLES VENUS DE CONFIGURATION : le
      contrôle des notes de décision et la clôture d'une année reprise
      appartiennent à la délibération. Un renvoi pose la face à ouvrir. */

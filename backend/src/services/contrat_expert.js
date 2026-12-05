@@ -31,7 +31,7 @@ export function niveauSection(niveauBrut) {
   return /secondaire|^\s*DS\s*$/i.test(String(niveauBrut || '')) ? 'secondaire' : 'superieur';
 }
 
-/** Taux par défaut des deux modèles de l'IIP. */
+/** Taux par défaut des deux modèles de l'IIP (indice du 1er juillet 1991). */
 export const TAUX_DEFAUT = { superieur: 28.44, secondaire: 24.69 };
 
 export function genererTemplateExpert() {
@@ -240,7 +240,7 @@ export function genererContratExpert({ etab, prof, lignes, annee, date_contrat, 
       <div><div class="cours-ue">n° adm. : ${esc(g.ue_num)} — ${esc(g.section || '')} : ${esc(g.ue_nom || '')}</div>
       <div class="cours-per">${g.periodes} périodes ${[...g.types].join(' et ')}${g.debut || g.fin ? ` entre le ${dateLongue(g.debut)} et le ${dateLongue(g.fin)}` : ''}</div></div>
     </div>`).join('') || '<p><i>Aucune prestation d’expert attribuée pour cette année.</i></p>';
-  /* LE TAUX DÉPEND DU TYPE DE COURS. Un seul taux par niveau faisait payer la pratique
+  /* LE TAUX DÉPEND DU TYPE DE COURS (A.E. 26-01-1993, art. 8). Un seul taux par niveau faisait payer la pratique
      professionnelle au prix des cours généraux. Les périodes se groupent par
      type ; chaque groupe a son taux de base. */
   const parType = {};

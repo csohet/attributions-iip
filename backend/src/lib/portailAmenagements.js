@@ -4,7 +4,7 @@
 // compléter la demande d'aménagement raisonnable, annexe 1, depuis son espace si le délai est ok ; sinon noter : contacter la
 // référente, et un champ d'envoi de message »).
 //
-// LE DÉLAI : la demande se
+// LE DÉLAI (circulaire 9448 du 28/02/2025 ; AGCF du 5 juillet 2017, art. 4 § 1er ; décret du 30 juin 2016, art. 6) : la demande se
 // remet à la personne de référence AU MOINS 10 JOURS OUVRABLES AVANT L'OUVERTURE de l'unité visée (ouvrables : tous les jours sauf le
 // dimanche et les jours fériés légaux ; « le délai commence à courir à J-1 et expire à J-10 ») ; pour plusieurs unités, la première
 // qui ouvre. C'est un délai d'ORDRE, pas de rigueur : au-delà, la demande reste recevable sur circonstances exceptionnelles
@@ -34,7 +34,7 @@ export function migrerARPortail(dbx = db) {
 }
 try { migrerARPortail(); } catch (e) { console.error('[migration] AR en ligne :', e.message); }
 
-/** La personne de référence : réglée (lucie_config « amenagement_referente » : { user_id, nom }), sinon le compte d'Audrey Perez. */
+/** La personne de référence : réglée (lucie_config « amenagement_referente » : { user_id, nom }), sinon le compte de la référente désignée par défaut. */
 export function referente() {
   const r = essai(() => JSON.parse(db.prepare(`SELECT valeur FROM lucie_config WHERE cle = 'amenagement_referente'`).get()?.valeur || 'null'), null);
   let u = r?.user_id ? essai(() => db.prepare('SELECT id, nom_complet, email FROM utilisateur WHERE id = ?').get(r.user_id), null) : null;

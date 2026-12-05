@@ -4,7 +4,7 @@ import { IconClockHour4, IconSend } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { Encadre, PastilleEtat, Tableau, TableauEntete, Th, Td, Tr, TrTotal } from './ui.jsx';
 
-/* MES PRESTATIONS. Le mois se déclare ici, au plus tard le 5e jour ouvrable avant
+/* MES PRESTATIONS (espace enseignant, experts seulement). Le mois se déclare ici, au plus tard le 5e jour ouvrable avant
    la fin du mois (circulaire de rentrée IIP) : Lucie propose, cours par cours, les dates et les périodes lues de l'horaire ;
    l'expert corrige ce qui n'a pas eu lieu (0 si rien ce mois-ci) et déclare. Le secrétariat valide — l'A27 du mois en sort
    remplie — ou renvoie avec un mot. Un mois validé ne se modifie plus. Serveur : /api/prestations-experts/moi. */

@@ -91,7 +91,7 @@ export function ceQuiAttend(u, depuis) {
     }
   } catch { /* pas de registre des idées */ }
 
-  // LES RAPPELS DU MATIN : ce que la file a reçu depuis le dernier passage. Tous nouveaux.
+  // LES RAPPELS DU MATIN (lib/rappels.js) : ce que la file a reçu depuis le dernier passage. Tous nouveaux.
   let rappels = [];
   try { rappels = rappelsEnAttente(u.id).map(r => ({ ...r, nouveau: true })); } catch { /* table absente */ }
 

@@ -106,7 +106,7 @@ export function roleRequired(...roles) {
     // une route réservée à la direction quand il ne fait que LIRE. Écrire reste à la direction. Les lectures qui
     // contiennent tout (une sauvegarde, l'export de la base) se gardent par `directionStricte`.
     if ((req.method === 'GET' || req.method === 'HEAD') && roles.includes('admin') && !req._directionStricte && litLaConfiguration(req.user)) return next();
-    // …et un rôle au plafond « écrit » y ÉCRIT, hors accès et système.
+    // …et un rôle au plafond « écrit » y ÉCRIT, hors accès et système (`ecritLaConfiguration`).
     if (roles.includes('admin') && !req._directionStricte && ecritLaConfiguration(req.user, req.originalUrl)) return next();
 
     // Un coordinateur n'écrit jamais directement : ses modifications passent
@@ -373,7 +373,7 @@ export function verifyPendingToken(token) {
   } catch { return null; }
 }
 
-/* LE JETON DU CENTRE DE DOCUMENTS : Lucie compose pour l'espace de l'étudiant en appelant ses propres
+/* LE JETON DU CENTRE DE DOCUMENTS (lib/centreDocuments.js) : Lucie compose pour l'espace de l'étudiant en appelant ses propres
    routes de pièces, sur 127.0.0.1, avec ce jeton de deux minutes — jamais remis hors du serveur. */
 export function signServiceToken(nom = 'Centre de documents (espace étudiant)') {
   return jwt.sign({ id: null, email: null, role: 'admin', nom, service: true }, JWT_SECRET, { expiresIn: '2m' });

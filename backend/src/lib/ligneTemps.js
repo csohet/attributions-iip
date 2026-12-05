@@ -17,7 +17,7 @@
 //     envoyées, demandes de VA) et de ce que l'année annonce (délibérations, ouvertures d'UE, échéances du secrétariat,
 //     grands moments) ; un quart des semaines de travail en « chaud », un quart en « creux » ; la direction force une semaine ;
 //   · la MODULATION : on donne un jour ou une semaine (récupération), on charge une semaine ; l'assistant remet la
-//     différence ailleurs dans les bornes de l'art. 20bis — 2 h d'écart par jour, 5 h par semaine,
+//     différence ailleurs dans les bornes de l'art. 20bis (loi du 16 mars 1971) — 2 h d'écart par jour, 5 h par semaine,
 //     9 h par jour, 45 h par semaine — et l'année garde ses 1 404 h par temps plein. UN JOUR DONNÉ EST UN REPOS
 //     COMPENSATOIRE : il ne compte pas dans l'écart de 2 h du jour ni dans les 5 h de la semaine (lecture à confirmer).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -405,7 +405,7 @@ export function assistant(uid, annee, v = {}) {
     touchees.add(l);
   }
 
-  /* ÉCHANGER UNE SEMAINE DE CONGÉ : prendre une semaine de travail en
+  /* ÉCHANGER UNE SEMAINE DE CONGÉ (« au choix de chacun » hors Noël et été) : prendre une semaine de travail en
      congé, rendre une semaine de congé au travail — autant de l'une que de l'autre, 13 semaines de congé toujours. Une
      semaine de fermeture TOTALE ne se travaille pas. */
   const prendre = [...new Set((v.prendre || []).map(lundiDe))], travailler = [...new Set((v.travailler || []).map(lundiDe))];

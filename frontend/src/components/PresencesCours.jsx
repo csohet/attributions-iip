@@ -18,7 +18,7 @@ const BOUTONS = [
   ['present', 'P', 'Présent', 'var(--c-reussi)'],
   // Le retard : présent (ses heures comptent), marqué « P* » dans la grille.
   ['retard', 'P*', 'Présent, arrivé en retard', 'var(--c-reussi)'],
-  // À DISTANCE : un cours suivi à distance (UE hybride, ou décision du Conseil des études) — « M ».
+  // À DISTANCE (circulaire 9764) : un cours suivi à distance (UE hybride, ou décision du Conseil des études) — « M ».
   ['distance', 'M', 'Présent, à distance', 'var(--c-reussi)'],
   ['absent', 'A', 'Absent', 'var(--c-refuse)'],
   ['justifie', 'J', 'Absence justifiée (certificat médical de l’étudiant : « CM »)', 'var(--c-attente)'],
@@ -57,7 +57,8 @@ export default function PresencesCours({ coursCode, annee, seanceInitiale = null
   }, [coursCode, annee, recharge]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const seance = data?.seances.find(s => s.id === seanceId) || null;
-  /* LES ÉTUDIANTS DU GROUPE DE LA SÉANCE. Une séance de sous-groupe montre les étudiants que la répartition a placés
+  /* LES ÉTUDIANTS DU GROUPE DE LA SÉANCE (idée de WARNIMONT Anne : « n'avoir que les étudiants du groupe (ex. : B3) pour
+     encoder les présences, et pas tous (A1, B3, C6) »). Une séance de sous-groupe montre les étudiants que la répartition a placés
      dans ce groupe ; « Voir tous les étudiants du cours » rouvre la liste entière. Sans répartition, tout le monde, comme avant. */
   const [voirTous, setVoirTous] = useState(false);
   useEffect(() => { setVoirTous(false); }, [seanceId]);

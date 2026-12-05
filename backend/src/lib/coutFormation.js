@@ -20,7 +20,7 @@ import { indiceExpert } from './tauxExperts.js';
 
 /** Un coût annuel d'un temps plein par fonction (table fonction_type), amorcé
  *  à zéro : le montant est à régler, Lucie ne l'invente pas. */
-/* LES EMPLOIS PNCC EN PÉRIODES B. Un temps plein de directeur
+/* LES EMPLOIS PNCC EN PÉRIODES B (circulaire 7949 du 2 février 2021, § 1.1). Un temps plein de directeur
    vaut 1 200 périodes B, de directeur adjoint 1 000, de secrétaire de direction,
    comptable ou éducateur-économe 900, de chef d'atelier 1 000, d'éducateur-
    secrétaire, rédacteur ou commis 800. « Secrétaire » est posé à 800

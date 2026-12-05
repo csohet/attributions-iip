@@ -48,7 +48,7 @@ r.put('/reglage', authRequired, garde(DIRECTION), (req, res) => {
 });
 
 /** Le filtre de la liste des étudiants : l'état de la visite de chacun (aucune entrée = aucune visite). */
-/* LE PLANNING DU CESI : l'export Excel déposé ; `ecrire` absent = simulation. Direction et secrétariat. */
+/* LE PLANNING DU CESI (lib/santeCesi.js) : l'export Excel déposé ; `ecrire` absent = simulation. Direction et secrétariat. */
 r.post('/cesi', authRequired, garde(ECRIT), multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } }).single('fichier'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'Déposez l’export Excel du planning du CESI.' });

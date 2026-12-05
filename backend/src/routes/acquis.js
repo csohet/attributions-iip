@@ -3636,8 +3636,8 @@ export function presidenceConseil() {
 /**
  * SÉPARER UN NOM LIBRE EN NOM DE FAMILLE ET PRÉNOM — OU S'ABSTENIR.
  *
- * Le responsable de section est un champ libre : « VERHOEVEN Anne », « Anne
- * Verhoeven », « A. Verhoeven », « Coordination TIM ». Deux formes se
+ * Le responsable de section est un champ libre : « DURAND Anne », « Anne
+ * Durand », « A. Durand », « Coordination TIM ». Deux formes se
  * reconnaissent sans risque — celle où le nom de famille est EN CAPITALES, et
  * celle à deux mots, où l'usage de la maison met le nom d'abord. Pour tout le
  * reste on ne devine pas : un prénom inventé sur une pièce signée se défend
@@ -4012,7 +4012,7 @@ export function coursAutorises(user, annee) {
  *
  * DEUX AJUSTEMENTS que le Conseil peut poser :
  *
- *  - FAVEUR. Le décret 1991 ne permet au Conseil des études ni de
+ *  - FAVEUR. Le décret du 16 avril 1991 ne permet au Conseil des études ni de
  *    sanctionner la réussite d'un étudiant qui ne maîtrise pas TOUS ses acquis,
  *    ni d'attribuer plus de 10/20 lorsque l'un d'eux ne l'est pas. Lever un
  *    acquis en échec est donc déjà une faveur considérable, et la note qui en
@@ -8547,7 +8547,7 @@ r.post('/deliberation/ue/:ueNum/rouvrir', authRequired,
   // On rouvre LA séance de l'organisation demandée (0 = unité entière), pas
   // toutes les séances de la session.
   const orgR = Math.max(0, Number(req.body?.org) || 0);
-  /* TOUTES LES SÉANCES CLOSES DE LA SESSION : `toutes: true`. */
+  /* TOUTES LES SÉANCES CLOSES DE LA SESSION (la flèche des boutons S1 / S2 de la liste) : `toutes: true`. */
   const closes = req.body?.toutes ? db.prepare(`SELECT id, cloturee FROM deliberation_seance
     WHERE ue_num = ? AND annee_scolaire = ? AND session = ? AND cloturee = 1`).all(ueNum, annee, session) : null;
   const seance = closes ? (closes[0] || null) : db.prepare(`SELECT id, cloturee FROM deliberation_seance

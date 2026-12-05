@@ -249,7 +249,7 @@ r.post('/tableaux', authRequired, express.json({ limit: '4mb' }), (req, res) => 
     const cols = Array.isArray(sx.colonnes) ? sx.colonnes : [];
     const droite = new Set(Array.isArray(sx.droite) ? sx.droite.map(Number) : []);
     const lignes = Array.isArray(sx.lignes) ? sx.lignes.slice(0, 2000) : [];
-    /* UN DESSIN : un SVG composé par l'écran, filtré — ni script, ni gestionnaire, ni lien. */
+    /* UN DESSIN (la pyramide d'une section) : un SVG composé par l'écran, filtré — ni script, ni gestionnaire, ni lien. */
     if (typeof sx.svg === 'string' && /^\s*<svg[\s>]/i.test(sx.svg)) {
       const svg = sx.svg.slice(0, 600000).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
         .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/(href|xlink:href)\s*=\s*("[^"]*"|'[^']*')/gi, '');

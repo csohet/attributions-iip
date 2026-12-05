@@ -11,8 +11,8 @@
 //     du début de l'UE (enseignement modulaire : c'est la règle de Bruxelles
 //     Économie et Emploi, pas le trimestre du calendrier).
 //
-// Cadre : loi de redressement 1985 ; arrêté du Gouvernement de la
-// Région de Bruxelles-Capitale. Plus de 10 % d'absences
+// Cadre : loi de redressement du 22 janvier 1985 ; arrêté du Gouvernement de la
+// Région de Bruxelles-Capitale du 29 juin 2023. Plus de 10 % d'absences
 // INJUSTIFIÉES sur une attestation suspend le droit six mois.
 //
 // LA RÉGION QUI COMPTE EST CELLE DU LIEU DE TRAVAIL, PAS CELLE DE L'ÉCOLE. La
@@ -45,7 +45,7 @@ export const STATUTS_PRESENCE = {
    par justifier ce que la réglementation ne justifie pas, et c'est l'employeur
    qui en paierait le prix au contrôle. */
 export const MOTIFS_JUSTIFIES = {
-  /* DEUX CERTIFICATS, DEUX SENS : seul le certificat AU NOM DE L'APPRENANT (médecin INAMI, dates de début
+  /* DEUX CERTIFICATS, DEUX SENS (circulaire 9764) : seul le certificat AU NOM DE L'APPRENANT (médecin INAMI, dates de début
      et de fin) s'écrit « CM » au registre et compte comme présence au comptage ; celui d'un membre de la famille justifie l'absence pour
      le congé-éducation, sans être un « CM ». */
   medical: "Certificat médical de l'apprenant",
@@ -115,9 +115,9 @@ export function migrerCep(base = db) {
       base.exec(`ALTER TABLE ${t} ADD COLUMN retard INTEGER NOT NULL DEFAULT 0`);
     }
   }
-  /* L'ABANDON : sa date s'écrit au registre (colonne observation, trait continu ensuite). */
+  /* L'ABANDON (circulaire 9764, p. 26) : sa date s'écrit au registre (colonne observation, trait continu ensuite). */
   try { if (!base.prepare('PRAGMA table_info(etudiant_inscription)').all().some(c => c.name === 'sortie_le')) base.exec('ALTER TABLE etudiant_inscription ADD COLUMN sortie_le TEXT'); } catch { /* table pas encore créée */ }
-  /* À DISTANCE : dans une UE hybride, ou par décision du Conseil des études (aménagement), une présence à
+  /* À DISTANCE (circulaire 9764) : dans une UE hybride, ou par décision du Conseil des études (aménagement), une présence à
      un cours à distance s'écrit « M ». Une PRÉSENCE avec une marque, comme le retard. */
   for (const t of ['presence', 'presence_journal']) {
     if (!base.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === 'distance')) {

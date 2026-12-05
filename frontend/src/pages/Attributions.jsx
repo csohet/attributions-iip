@@ -1247,7 +1247,7 @@ export default function Attributions() {
   const modeGroupes = sec => (sections || []).find(x => x.code === sec)?.numerotation_groupes || 'lettres';
   function groupCode(i, ref) { return codeGroupe(i, modeGroupes(ref?.section), ref?.num_organisation || 1); }
   function groupCodeSeq(n, ref) { return suiteGroupes(n, modeGroupes(ref?.section), ref?.num_organisation || 1); }
-  /* TOUT GROUPE A SA COULEUR : douze teintes, puis elles
+  /* TOUT GROUPE A SA COULEUR (Marie : « les lettres ou numéros après G n'ont pas de couleur ») : douze teintes, puis elles
      reviennent (M = A). */
   const badge = code => { const r = rangCouleur(code); return r < 0 ? undefined : BADGE_COLORS['ABCDEFGHIJKL'[r % 12]]; };
 

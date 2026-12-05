@@ -39,7 +39,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g,
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
   'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
-// « » — la forme du document officiel, en toutes lettres.
+// « le 1 janvier 2002 » — la forme du document officiel, en toutes lettres.
 function enToutesLettres(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
   if (!m) return String(iso || '');
@@ -432,7 +432,7 @@ function seanceClose(ueNum, annee, session) {
  * divergent un jour — et ce jour-là, c'est un diplôme qui porte une mention
  * que personne n'a vue.
  */
-/* « FRUIT » DANS LE SECONDAIRE. La dernière mention se dit « Fruit »
+/* « FRUIT » DANS LE SECONDAIRE (certificat ATNUP 2025-2026 : 56 %, mention « Fruit »). La dernière mention se dit « Fruit »
    dans l'enseignement secondaire — le procès-verbal (MENTIONS_PV) la connaissait déjà, le calcul rendait « Réussite » : aucune ligne ne
    tombait dans son alinéa. */
 function mentionDuNiveau(mention, niveau) {
@@ -713,7 +713,7 @@ function poserLogos(modele, logos) {
 /* UN SEUL MODÈLE. Ce
    qui diffère d'une section à l'autre passe par un champ, jamais par une copie
    du modèle : deux modèles finissent par dire deux choses. */
-/* LE MODÈLE PROPRE D'UNE SECTION : lucie_config « diplome_template_section » = { section: html }. Une section
+/* LE MODÈLE PROPRE D'UNE SECTION (certificat ATNUP) : lucie_config « diplome_template_section » = { section: html }. Une section
    qui en a un sort sur SON modèle — texte, signatures et mise en page compris ; les autres gardent le diplôme commun. Le certificat ATNUP
    (modèle Word du secrétariat) y est posé une fois, au démarrage. */
 function modeleDeSection(code) {

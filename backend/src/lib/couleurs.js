@@ -32,7 +32,7 @@ export const COULEURS_DEFAUT = {
   iip_or:   { groupe: 'identite', libelle: 'Or IIP (logo)',   valeur: '#F9B619' },
   iip_cyan: { groupe: 'identite', libelle: 'Cyan IIP (logo)', valeur: '#05B7E6' },
   // L'ÉCRAN — tout ce qui n'est pas un état. Les défauts sont ceux de la Maison IIP
-  // (« Lucie d'origine » reste un thème qu'on peut rappeler).
+  // depuis 3.0.2 (« Lucie d'origine » reste un thème qu'on peut rappeler).
   principal:   { groupe: 'ecran', libelle: 'Principal — bouton fort, titres, rubrique ouverte', valeur: '#16406A' },
   accent:      { groupe: 'ecran', libelle: 'Accent — sortir une pièce, liens, focus', valeur: '#0A8FBF' },
   texte:       { groupe: 'ecran', libelle: 'Texte', valeur: '#16406A' },

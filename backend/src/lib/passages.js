@@ -35,7 +35,7 @@ export function migrerPassages() {
   db.exec('CREATE INDEX IF NOT EXISTS idx_passage_epreuve ON epreuve_passage (annee_scolaire, session, ue_num, cours_code)');
   db.exec(`CREATE TABLE IF NOT EXISTS epreuve_passage_etudiant (
     passage_id INTEGER NOT NULL, etudiant_id INTEGER NOT NULL, PRIMARY KEY (passage_id, etudiant_id))`);
-  // L'HEURE DE CHACUN : un oral donne à chaque étudiant sa plage.
+  // L'HEURE DE CHACUN (les plages calculées — lib/plagesExamen.js) : un oral donne à chaque étudiant sa plage.
   db.exec(`CREATE TABLE IF NOT EXISTS epreuve_passage_heure (
     passage_id INTEGER NOT NULL, etudiant_id INTEGER NOT NULL, heure_de TEXT, heure_a TEXT, PRIMARY KEY (passage_id, etudiant_id))`);
   pret = true;
@@ -45,7 +45,7 @@ const sans = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpp
 
 /** Les étudiants de l'épreuve (la règle des listes d'examens). */
 export async function etudiantsDeLEpreuve(annee, session, ue, cours) {
-  // Les dispensés (valorisation, report de notes) ne passent pas l'épreuve.
+  // Les dispensés (valorisation, report de notes) ne passent pas l'épreuve (`sansDispenses`).
   const { sansDispenses } = await import('./cep.js');
   return sansDispenses(await etudiantsBruts(annee, session, ue, cours), annee, ue, cours || '');
 }

@@ -163,7 +163,7 @@ export function migrerGrille(dbx) {
     if (!colsGA.includes('groupes_force')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN groupes_force INTEGER');
     // UN LOCAL PRÉCIS : son nom ; sa capacité fait la taille.
     if (!colsGA.includes('local_nom')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN local_nom TEXT');
-    /* LA NATURE D'UNE ACTIVITÉ DANS L'UE : enseignement, remédiation, évaluation, seconde session.
+    /* LA NATURE D'UNE ACTIVITÉ DANS L'UE (fiche de conception) : enseignement, remédiation, évaluation, seconde session.
        La seconde session ne compte pas dans le minimum du dossier : seuls les ajournés la passent. */
     if (!colsGA.includes('nature')) dbx.exec("ALTER TABLE grille_activite ADD COLUMN nature TEXT");
     /* L'AUTONOMIE EST UNE ACTIVITÉ, ET ELLE SE JUSTIFIE.
@@ -213,7 +213,7 @@ export function migrerGrille(dbx) {
         grille_activite_id INTEGER NOT NULL, materiel_id INTEGER NOT NULL, PRIMARY KEY (grille_activite_id, materiel_id));`);
     dbx.exec(`INSERT OR IGNORE INTO grille_activite_local (grille_activite_id, type_local_id)
       SELECT id, type_local_id FROM grille_activite WHERE type_local_id IS NOT NULL`);
-    /* LES BLOCS ORGANISÉS D'UNE SECTION POUR UNE ANNÉE : un bloc marqué non organisé
+    /* LES BLOCS ORGANISÉS D'UNE SECTION POUR UNE ANNÉE (assistant « Préparer l'année ») : un bloc marqué non organisé
        sort de la conception et de la simulation. Absent = organisé. */
     dbx.exec(`CREATE TABLE IF NOT EXISTS simu_bloc (
         annee_scolaire TEXT NOT NULL, section TEXT NOT NULL, bloc TEXT NOT NULL, organise INTEGER NOT NULL DEFAULT 1,

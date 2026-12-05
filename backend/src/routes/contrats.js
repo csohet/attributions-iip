@@ -22,7 +22,7 @@ const r = Router();
  * signée qui engage l'école sur une base qui n'est pas la sienne.
  *
  * Le statut effectif d'une ligne, c'est celui de son exception si elle en porte
- * une, sinon celui du membre du personnel — la règle posée, et c'est
+ * une, sinon celui du membre du personnel — la règle posée en 2.12.3, et c'est
  * précisément elle qui rend ce cas possible : CC ici, expert là.
  *
  * Lucie n'a qu'UN modèle, celui du contrat CC. On ne fabrique donc pas le

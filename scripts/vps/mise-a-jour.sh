@@ -3,13 +3,13 @@
 # Cron, toutes les 5 minutes :
 #   */5 * * * * /opt/lucie/mise-a-jour.sh >> /opt/lucie/mise-a-jour.log 2>&1
 #
-# Pourquoi (5 novembre 2026, 19 h 06 – 19 h 17) : les deux anciens scripts
+# Pourquoi : les deux anciens scripts
 # partaient à la même seconde toutes les 2 minutes, sans verrou. Une image
 # lourde (le backend porte LibreOffice) met plus de 2 minutes à descendre :
 # cron relançait des pulls par-dessus les pulls, prod et dev ensemble, et le
 # VPS (2 vCores) est resté figé onze minutes. Des « up -d » simultanés
 # expliquent aussi, sans doute, « The container name /attributions-backend is
-# already in use » (25 septembre).
+# already in use ».
 #
 # Ici : une seule instance à la fois (flock), la prod PUIS la dev — jamais
 # ensemble —, et le backend ET le frontend comparés (avant, un frontend seul
@@ -23,7 +23,7 @@ cd /opt/lucie || exit 1
 # LE MÊME VERROU QUE LES GESTES maj-dev / maj-prod (gestes-vps, en root) : le
 # 7 novembre 2026 à 23:00:24, un maj-dev et ce script ont recréé la dev à la
 # même seconde → « The container name … is already in use » (comme le 25
-# septembre et le 1er novembre). Ouvert en LECTURE : flock n'en demande pas
+# septembre et). Ouvert en LECTURE : flock n'en demande pas
 # plus, et le fichier reste utilisable que ce soit ce compte ou root qui l'ait créé.
 VERROU=/opt/lucie/.mise-a-jour.lock
 [ -e "$VERROU" ] || : > "$VERROU"

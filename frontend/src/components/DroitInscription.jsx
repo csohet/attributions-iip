@@ -189,7 +189,7 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true, san
                   {motifs_di.map(m => <option key={m.code} value={m.code}>{m.libelle}</option>)}
                 </select>
               )}
-              {/* LA PIÈCE ET SA DATE : l'exemption vaut pour l'année, et pour les UE dont le 1/10 tombe
+              {/* LA PIÈCE ET SA DATE (circulaire 9764) : l'exemption vaut pour l'année, et pour les UE dont le 1/10 tombe
                   après la date de la pièce — la fiche d'inscription le contrôle. */}
               {di.exonere && (
                 <div className="flex flex-wrap items-end gap-2 text-sm">

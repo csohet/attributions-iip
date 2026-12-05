@@ -197,7 +197,7 @@ export default function CarteCommunes({ parNis = {}, total = 0, pays = {}, total
     </>);
 }
 
-/* BRUXELLES SUR TROIS ANNÉES : la carte de chaque année, le tableau d'évolution et les cinq
+/* BRUXELLES SUR TROIS ANNÉES (d'après la page de la HELB) : la carte de chaque année, le tableau d'évolution et les cinq
    premières communes. L'adresse est celle de la fiche aujourd'hui (Lucie ne garde pas l'adresse de chaque année). */
 export const anneeCourte = a => String(a || '').replace(/^20(\d\d)-20(\d\d)$/, '$1-$2');
 

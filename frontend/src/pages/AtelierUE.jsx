@@ -260,7 +260,8 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
       </div>
       {dp && <UEModal ue={dp.ue} sections={dp.sections} ongletInitial="contenu" lecture onClose={() => setDp(null)} onSaved={() => setDp(null)} />}
 
-      {/* LE PETIT TRAIN, SUIVANT DANS LA MÊME LIGNE. */}
+      {/* LE PETIT TRAIN, SUIVANT DANS LA MÊME LIGNE (proposition A validée : « fait en vert, l'étape en cours marquée,
+          chaque wagon cliquable ; un seul bouton fort, Suivant »). */}
       {ue && (() => {
         const ids = ouvertes.map(f => f[0]);
         const i = ids.indexOf(face), suiv = i >= 0 && i < ouvertes.length - 1 ? ouvertes[i + 1] : null;

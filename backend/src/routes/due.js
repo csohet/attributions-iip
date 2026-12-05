@@ -858,7 +858,7 @@ r.post('/:ueNum/dossier/proposer', authRequired, (req, res) => {
   res.json(rep);
 });
 
-/* LE NOM DES COURS. { annee, noms: { code: nom }, motif } — la direction écrit au référentiel (année et
+/* LE NOM DES COURS (lib/nomsCours.js). { annee, noms: { code: nom }, motif } — la direction écrit au référentiel (année et
    suivantes) ; la coordination de la section (la conseillère qualité comprise) renomme pour l'année et propose à la direction. */
 r.post('/:ueNum/cours-noms', authRequired, (req, res) => {
   const annee = req.body?.annee || anneeDeTravail(req);
@@ -987,7 +987,7 @@ const METHODES = [
   ['simulation', 'Simulation'], ['hybridation', 'Hybridation'],
 ];
 // Travail individuel et travail de groupe ; « travail » garde sa clé.
-// « ORAL DEVANT JURY ».
+// « ORAL DEVANT JURY » (réunion du 12/11 : préciser la présence d'un jury à l'oral).
 export const EPREUVES = [['ecrit', 'Écrit'], ['oral', 'Oral'], ['oral_jury', 'Oral devant jury'], ['pratique', 'Pratique'],
   ['travail', 'Travail individuel'], ['travail_groupe', 'Travail de groupe'], ['continue', 'Évaluation continue']];
 

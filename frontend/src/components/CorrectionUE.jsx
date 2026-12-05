@@ -1,5 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* CORRIGER UNE UE — ANNÉES REPRISES. PLUSIEURS UE ET DES VOLETS : chaque unité
+/* CORRIGER UNE UE — ANNÉES REPRISES (outil temporaire). PLUSIEURS UE ET DES VOLETS (le secrétariat : « choisir
+ * plusieurs UE ; alors plus le détail des AA ni des cours d'emblée — des volets, comme dans Inscrits par unité ») : chaque unité
  * cochée est une colonne repliée (note calculée, note, décision) ; un clic sur son en-tête ouvre son volet (cours et acquis). Une unité, une année reprise, tous ses inscrits : les notes
  * des acquis cours par cours (modifiables), la note de chaque cours et celle de l'unité (calculées par la délibération), la
  * note de l'unité portée par l'inscription (modifiable) et la décision finale, qui change d'un clic :

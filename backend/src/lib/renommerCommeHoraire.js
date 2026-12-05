@@ -33,7 +33,7 @@ export function planRenommage(annee, ues) {
   const cours = [];
   const ignores = [];
   for (const ue of ues) {
-    /* SANS FICHIER DE GROUPES : les numéros se lisent dans l'horaire même (« 1+2+3 », « 10+11+12 ») ; les étudiants
+    /* SANS FICHIER DE GROUPES (UE 257) : les numéros se lisent dans l'horaire même (« 1+2+3 », « 10+11+12 ») ; les étudiants
        suivent alors leur lettre renommée. */
     const numeros = numerosDeLUE(annee, ue) || new Map();
     let N = numeros.size ? Math.max(...[...numeros.values()].map(Number)) : 0;

@@ -26,7 +26,7 @@ import db from '../db/index.js';
 import { tousLesPassages } from './passages.js';
 import { getUserSections } from '../middleware/auth.js';
 
-/* UNE DATE ILLISIBLE NE FAIT PLUS TOMBER L'AGENDA.
+/* UNE DATE ILLISIBLE NE FAIT PLUS TOMBER L'AGENDA (« Invalid time value » partout : l'UE 90 portait « 23/08/2026 »).
    jj/mm/aaaa est lu ; ce qui reste illisible rend null au lieu de lever. */
 const iso = s => { const t = String(s ?? '').trim(); const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t);
   return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : t.slice(0, 10); };

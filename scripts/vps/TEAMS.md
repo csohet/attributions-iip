@@ -1,4 +1,4 @@
-# Les invitations Teams des délibérations et des examens (3.5.666)
+# Les invitations Teams des délibérations et des examens
 
 Lucie crée une **vraie réunion Microsoft Teams** pour une délibération ou un examen daté dans l'agenda de l'école, et
 l'envoie aux professeurs attribués à l'unité (ou au cours). Elle passe par **la même application Microsoft Entra** que

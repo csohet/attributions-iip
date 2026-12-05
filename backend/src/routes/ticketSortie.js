@@ -17,7 +17,7 @@ import { migrerCarnet } from '../lib/carnet.js';
 try { migrerTicket(); migrerCarnet(); } catch (e) { console.error('[migration] ticket de sortie :', e.message); }
 
 const r = Router();
-// LE TICKET DE SORTIE suit la fonction « présence par QR ».
+// LE TICKET DE SORTIE suit la fonction « présence par QR » (Configuration → Fonctions).
 r.use(authRequired, (req, res, next) => (fonctionPour('presence.qr', { userId: req.user.id }) ? next()
   : res.status(403).json({ error: "Le ticket de sortie n'est pas ouvert pour votre compte." })));
 const qui = req => req.user?.email || req.user?.nom || null;

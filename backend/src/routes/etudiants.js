@@ -1056,7 +1056,9 @@ export function ecrireProgramme({ etudId, annee, ajouter = [], retirer = [], ori
         { status: 409, code: 'pae_valide', donnees: { etudiant_id: etudId, annee, valide_le: v.confirme_le, valide_par: v.confirme_par || null } });
     }
   }
-  /* UNE INSCRIPTION NE S'EFFACE PLUS APRÈS LE 1/10 SANS LE DIRE. Depuis un écran (mode strict), retirer une UE dont le 1/10 de l'organisation de
+  /* UNE INSCRIPTION NE S'EFFACE PLUS APRÈS LE 1/10 SANS LE DIRE (circulaire 9764 : l'apprenant inscrit au premier dixième
+     compte dans le registre matricule et dans le registre de présence ; s'il cesse de venir, il est déclaré EN ABANDON, avec sa
+     date — Suivi des présences → Par UE). Depuis un écran (mode strict), retirer une UE dont le 1/10 de l'organisation de
      l'étudiant est passé est refusé (409, code « apres_dixieme ») tant que la requête ne porte pas « X-Lucie-Apres-Dixieme » :
      la fenêtre commune demande, puis renvoie. Les imports et les tâches sans requête ne sont pas arrêtés. */
   if (!simulation && !refus.length && mode === 'strict' && req0 && retirables.length
@@ -2128,7 +2130,7 @@ r.get('/controle-pae', authRequired,
   res.json(controlePrerequisPae(annee, { sections: getUserSections(req.user) }));
 });
 
-/* LES GROUPES DE L'HORAIRE : importer un fichier Nom · Prénom · UE · Groupe (le document des groupes
+/* LES GROUPES DE L'HORAIRE (lib/groupesHoraire.js) : importer un fichier Nom · Prénom · UE · Groupe (le document des groupes
    de TIM). Simulation d'abord : qui est retrouvé, qui ne l'est pas. Les lettres de la répartition et des attributions ne bougent pas. */
 r.post('/repartition-cours/groupes-horaire/import', authRequired, roleRequired(...PEUT_INSTRUIRE), (req, res) => {
   const annee = String(req.body?.annee || anneeDeTravail(req));
@@ -2139,7 +2141,7 @@ r.post('/repartition-cours/groupes-horaire/import', authRequired, roleRequired(.
   for (const ue of [...new Set(lignes.map(l => l.ue_num).filter(Boolean))]) if (!unitePermise(req, res, ue)) return;
   res.json(importerGroupesHoraire({ annee, lignes, simulation: req.body?.simulation !== false, par: req.user?.nom || req.user?.email || null }));
 });
-/* RENOMMER LES GROUPES COMME L'HORAIRE : lettres des attributions et de la répartition →
+/* RENOMMER LES GROUPES COMME L'HORAIRE (lib/renommerCommeHoraire.js) : lettres des attributions et de la répartition →
    numéros de l'horaire, étudiants replacés d'après leur numéro. Simulation d'abord ; sans `ue_nums`, toutes les UE qui ont des groupes
    de l'horaire importés. */
 r.post('/repartition-cours/groupes-horaire/renommer', authRequired, (req, res) => {
@@ -4484,7 +4486,7 @@ export function revuePAE(etudId, annee) {
   const dejaAcquises = new Map(db.prepare(`SELECT ue_num, MIN(annee_scolaire) a FROM etudiant_inscription WHERE etudiant_id = ?
       AND resultat = 'reussi' AND annee_scolaire < ? GROUP BY ue_num`).all(etudId, annee).map(x => [x.ue_num, x.a]));
   for (const u of ues) if (dejaAcquises.has(u.ue_num)) u.deja = dejaAcquises.get(u.ue_num);
-  /* LES ECTS DE LA SECTION, ET D'ELLE SEULE : une
+  /* LES ECTS DE LA SECTION, ET D'ELLE SEULE (Marie Lambert, GAROFALO : « 22 ECTS validés, mais pas en TIM ») : une
      unité réussie dans un autre cursus (le tronc commun d'optométrie suivi l'an dernier) ne compte pas dans les ECTS réussis
      de la section ; une unité rattachée à la section (ue_section) ou hors cursus, oui. */
   const deLaSection = db.prepare(`SELECT 1 FROM ue WHERE ue_num = ? AND (section = ? OR COALESCE(hors_cursus, 0) = 1)
@@ -7328,7 +7330,7 @@ r.post('/:id/cursus-archive/retirer', authRequired, roleRequired('admin', 'edite
  * archivé, dont les inscriptions de l'année se retirent par le geste qui
  * existe déjà (« Retirer ces inscriptions », simulation d'abord). Le geste est
  * signé et daté sur la fiche. */
-/* LES SECTIONS EN PLUS : fiche → Identité → « + Ajouter une section ». Lire : qui voit la fiche ;
+/* LES SECTIONS EN PLUS (lib/sectionsEtudiant.js) : fiche → Identité → « + Ajouter une section ». Lire : qui voit la fiche ;
    ajouter, retirer : direction et secrétariat, et la coordination pour une section de son périmètre. */
 r.get('/:id/sections-plus', authRequired, (req, res) => {
   const etudId = Number(req.params.id);
@@ -9115,7 +9117,7 @@ r.get('/valorisations/:vid/dossier', authRequired, (req, res) => {
                            date_demande: v.date_demande,
                            date_reception: v.date_reception }),
     manques: manquesDossier(v),
-    // LA DEMANDE DE L'ÉTUDIANT, ACQUIS PAR ACQUIS : sa motivation et
+    // LA DEMANDE DE L'ÉTUDIANT, ACQUIS PAR ACQUIS (circulaire 9447, annexes 6 et 7) : sa motivation et
     // les numéros des pièces qui la prouvent (rang de dépôt), telles qu'il les a écrites dans son espace.
     demande_etudiant: demandeEtudiant(v),
     // CE QUI PROTÈGE LA SIGNATURE : l'écran le montre AVANT qu'on demande la
@@ -10018,7 +10020,7 @@ r.get('/valorisations/analyse', authRequired, (req, res) => {
  *
  * La section d'un dossier : celle de l'admission si c'en est une ; sinon celle
  * de l'unité — sauf une unité HORS CURSUS, qui se range dans la section de
- * l'étudiant.
+ * l'étudiant (la leçon de l'UE 95 « Restart », 2.11.1).
  *
  * `dateCommune` : la date que le lot pose (décision). Sans elle (validation),
  * on lit la date déjà encodée sur chaque dossier.
@@ -10845,7 +10847,7 @@ r.post('/attestation-inscription/heures', authRequired, roleRequired('admin', 'e
   });
   res.json({ lignes });
 });
-/* L'ATTESTATION DE FRÉQUENTATION SCOLAIRE DE LA STIB : le formulaire officiel rempli, en PDF.
+/* L'ATTESTATION DE FRÉQUENTATION SCOLAIRE DE LA STIB (lib/attestationStib.js) : le formulaire officiel rempli, en PDF.
    Direction et secrétariat ; `force=1` passe outre les seuils de la STIB (âge, heures et jours par semaine), le reste de Lucie non. */
 r.get('/:id/attestation-stib/eligibilite', authRequired, roleRequired('admin', 'editeur'), async (req, res) => {
   const { eligibiliteStib } = await import('../lib/attestationStib.js');
@@ -11736,7 +11738,7 @@ function lireLigneSignaletique(brut) {
   let nom = v('nom'), prenom = v('prenom');
   // Nom et prénom séparés manquants, « Etudiant » les porte collés : on ne
   // devine pas où couper — le NOM en capitales vient d'abord, c'est la règle
-  // d'eCampus (« ABDO Rama »).
+  // d'eCampus (« MARTIN Léa »).
   if ((!nom || !prenom) && v('complet')) {
     const m = /^([A-ZÀ-ÖØ-Þ' -]+)\s+(.+)$/.exec(v('complet'));
     if (m) { nom = nom || m[1].trim(); prenom = prenom || m[2].trim(); }

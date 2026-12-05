@@ -12,7 +12,7 @@ import { FriseEtapes } from '../components/graphiques.jsx';
 import PreviewModal from '../components/PreviewModal.jsx';
 import LigneTempsTravail from '../components/LigneTempsTravail.jsx';
 
-/* LE TEMPS DE TRAVAIL DU SECRÉTARIAT. Règles et calculs : backend/src/lib/tempsTravail.js — l'écran ne calcule rien, il montre.
+/* LE TEMPS DE TRAVAIL DU SECRÉTARIAT (courriel à Nicolas : « souplesse dans * l'organisation des semaines, pas sur le nombre d'heures » ; « un générateur annuel qui respecte le décret et calcule le * temps de travail »). Règles et calculs : backend/src/lib/tempsTravail.js — l'écran ne calcule rien, il montre.
  * Faces : Ligne du temps (components/LigneTempsTravail.jsx) · Relevé et signatures · Préparer l'année (direction). */
 
 /* L'ANNÉE DU MODULE est la sienne : celle qui contient aujourd'hui (septembre → août), choisie en tête d'écran ; elle ne
@@ -79,7 +79,7 @@ export default function TempsTravail() {
       </div>
       <MonTemps key={an} api={api} />
     </div>);
-  /* QUATRE ONGLETS POUR LA DIRECTION : l'équipe (ce qui attend,
+  /* QUATRE ONGLETS POUR LA DIRECTION (maquette validée docs/maquettes/temps-direction.html) : l'équipe (ce qui attend,
      l'année de chacun, le plan d'heures), les relevés, la préparation de l'année, et les outils avancés (la ligne du temps). */
   // 3.5.309 : « Outils avancés » devient « Les besoins de l'école » (la charge de l'école, les jours d'examen et leur couverture) ;
   // la ligne du temps détaillée reste dessous, repliée.

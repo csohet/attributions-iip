@@ -1279,7 +1279,7 @@ function registreAbsences(p) {
   } catch { /* table absente */ }
   return lignes.sort((x, y) => x.date.localeCompare(y.date) || x.nom.localeCompare(y.nom, 'fr'));
 }
-/* LE REGISTRE MATRICULE DES APPRENANTS ET DI : « organisé par ordre alphabétique, il recense
+/* LE REGISTRE MATRICULE DES APPRENANTS ET DI (circulaire 9764, note 12) : « organisé par ordre alphabétique, il recense
    tous les apprenants inscrits à tout moment de l'année académique et reprend, sous forme de colonnes, les informations de la fiche
    d'inscription : nom, prénom, date de naissance, codes des UE suivies, montant du DI ou motif d'exemption. Il regroupe l'ensemble des
    étudiants inscrits dans des UE dont la date du 1er/10e se situe au cours de cette année académique. » Édité à la fin de l'année,
@@ -2541,7 +2541,7 @@ export const RAPPORTS = [
     },
   },
   {
-    /* L'IIP ET LA HELB SUR PLUSIEURS ANNÉES : la pièce que demande la Haute École — la charge,
+    /* L'IIP ET LA HELB SUR PLUSIEURS ANNÉES (lib/rapportIipHelb.js) : la pièce que demande la Haute École — la charge,
        le coût, les coordinations et le cadre administratif d'une section, année par année, en graphiques. */
     id: 'iip-helb-annees', domaine: 'gestion', params: ['annees', 'section', 'reglages'],
     roles: ['admin', 'directeur', 'directeur_adjoint'],
@@ -2581,7 +2581,7 @@ export const RAPPORTS = [
   },
 
   // ── PERSONNEL ───────────────────────────────────────────────────────────
-  /* LE REGISTRE DES ABSENCES DU PERSONNEL. Par jour, les membres du personnel
+  /* LE REGISTRE DES ABSENCES DU PERSONNEL (circ. 9760 V.15.1.1, AGCF du 28/02/1994). Par jour, les membres du personnel
      absents ; pour un enseignant, seulement les jours où son horaire le met en service. Durée prévue, motif et fin effective pour une
      absence de plus d'un mois ; une colonne d'observations pour les justificatifs. Sources : les absences du dossier du personnel
      (`absence_personnel`) et celles que les enseignants signalent (`absence_prof`). Consultable par le membre du personnel et
@@ -2709,7 +2709,7 @@ export const RAPPORTS = [
   },
 
   {
-    /* LE COÛT RÉEL DES FORMATIONS. */
+    /* LE COÛT RÉEL DES FORMATIONS (circulaire des conventions n° 9789 ; montants réglables dans Configuration). */
     id: 'cout-formations', domaine: 'gestion', params: ['annee'],
     libelle: 'Rapport statistique',
     aide: "Coûts et recettes des formations : ce que coûtent les cours et les fonctions, et ce que rapportent droits et frais — par section et par unité, formules écrites.",
@@ -3078,7 +3078,7 @@ export const RAPPORTS = [
   /* LE CALENDRIER DES SESSIONS, TEL QU'ON LE DIFFUSE. Une ligne par cours : examen, délibération et visite des copies, en
      1re puis en 2e session ; les délibérations sont celles de l'unité (séance « toute l'unité »). Le tableur reprend les colonnes. */
   {
-    /* LE CALENDRIER DES EXAMENS, UN SEUL : la même pièce qu'Éditions → Examens. */
+    /* LE CALENDRIER DES EXAMENS, UN SEUL (lib/calendrierExamens.js) : la même pièce qu'Éditions → Examens. */
     id: 'calendrier-sessions', domaine: 'organisation', params: ['annee', 'section'],
     libelle: 'Calendrier des examens : S1, D1, VC1, S2, D2, VC2',
     aide: "Par section, bloc et UE, une ligne par cours : examen, délibération et visite des copies en première puis en seconde session, le nombre d'étudiants, les copies à imprimer et les aménagements raisonnables.",
@@ -3242,7 +3242,7 @@ export const RAPPORTS = [
     },
   },
   {
-    /* LES ÉTUDIANTS PAR COURS ET PAR GROUPE. */
+    /* LES ÉTUDIANTS PAR COURS ET PAR GROUPE (lib/etudiantsParCours.js). */
     id: 'etudiants-par-cours', domaine: 'etudiants', params: ['annee', 'section', 'selection', 'presentation'],
     // LES GROUPES, TROIS FAÇONS (« tous les étudiants du cours avec la lettre du groupe, ou en colonnes cochées,
     // ou une page par groupe »).
@@ -3257,7 +3257,7 @@ export const RAPPORTS = [
       entete: { titre: `Les étudiants par cours et par groupe — ${p.annee}`, sous: p.section ? `Section ${p.section}` : 'Toutes sections' },
       styles: STYLE_RAPPORT + STYLES_PAR_COURS, corps: corpsParCours(p.annee, sectionsControle(p), p.presentation, p.selection || {}) }),
   },
-  /* QUATRE LISTES QUI MANQUAIENT. */
+  /* QUATRE LISTES QUI MANQUAIENT (lib/listesEtudiants.js). */
   {
     id: 'mouvements-annee', domaine: 'etudiants', params: ['annee', 'section'],
     libelle: 'Les mouvements de l’année',
@@ -3382,7 +3382,7 @@ for (const d of RAPPORTS) declarerTitre(d.libelle, codeListe(d.id));
 function grilleDePortee(p) {
   const refus = (m, status = 400) => Object.assign(new Error(m), { status });
   const po = p.portee || {};
-  /* LA SECTION CHOISIE : seuls ses étudiants. */
+  /* LA SECTION CHOISIE (Mati : l'UE 286 du tronc commun mêlait optométrie et orthoptie) : seuls ses étudiants. */
   const secs = new Map();
   const garder = p.section ? (id => { if (!secs.has(id)) { let v = null; try { v = sectionRattachement(id, p.annee).section || null; } catch { /* */ } secs.set(id, v); } return !secs.get(id) || secs.get(id) === p.section || aLaSectionEnPlus(id, p.section); }) : null;
   const periode = { du: p.du, au: p.au, garder };

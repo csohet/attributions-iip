@@ -28,13 +28,13 @@ function Carte({ titre, sous, children, className = '' }) {
 /* IMPRIMER PAR SECTION. `initial` pose la section, SLE et nouveaux
    (l'aperçu d'impression en monte une par section choisie) ; `onChoix` dit à la Gestion ce que l'écran montre, pour que l'impression
    le suive. */
-/* `partie` : 'inscriptions' (chiffres, sexe, âge, blocs, évolution, titres d'accès) ou 'provenance'
+/* `partie` (dossier du COPIL) : 'inscriptions' (chiffres, sexe, âge, blocs, évolution, titres d'accès) ou 'provenance'
    (domicile, nationalité, cartes, Bruxelles sur trois ans) ; sans elle, toute la page. */
-/* `compact` : ni la barre de choix, ni les tuiles, ni l'évolution
+/* `compact` (dossier du COPIL : « trop de vide, des choses coupées ») : ni la barre de choix, ni les tuiles, ni l'évolution
    des inscrits — le dossier les porte déjà (EtudiantsSection) ; sexe, âge et blocs sur une rangée de trois. */
 export default function PopulationEcole({ annee: anneeProp, initial = null, onChoix = null, partie = null, compact = false }) {
   const ins = !partie || partie === 'inscriptions', prov = !partie || partie === 'provenance';
-  // `cartes` : les trois cartes seules.
+  // `cartes` (fiche d'une section : « n'oublie pas la carte de Bruxelles, Belgique et monde ») : les trois cartes seules.
   const cartes = partie === 'cartes';
   const annee = anneeProp || getAnnee();
   const [d, setD] = useState(null);
@@ -168,9 +168,9 @@ export default function PopulationEcole({ annee: anneeProp, initial = null, onCh
       </div>
 
       {/* LA CARTE DES COMMUNES : où habitent les étudiants — l'école ou la section choisie. */}
-      {/* LES CARTES EN TUILES : un clic ouvre la carte en grand. */}
+      {/* LES CARTES EN TUILES (proposition A) : un clic ouvre la carte en grand. */}
       {prov && <CarteCommunes parNis={dom.par_nis || {}} total={domConnu} pays={v.pays || {}} totalPays={natConnue} />}
-      {/* BRUXELLES SUR TROIS ANNÉES. */}
+      {/* BRUXELLES SUR TROIS ANNÉES (d'après la page de la HELB). */}
       {prov && <BruxellesTroisAns parAnnee={d.par_annee || []} titreFiltre={[nouveaux ? 'nouveaux étudiants' : '', section ? NOM_SECTION(section) : '', sle === 'exclus' ? 'SLE exclus' : ''].filter(Boolean).join(' · ')} />}
 
       {ins && <>

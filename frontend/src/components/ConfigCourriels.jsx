@@ -399,7 +399,7 @@ function Rappels() {
   );
 }
 
-/* LES INVITATIONS TEAMS : la boîte organisatrice des réunions et leur durée, réglées par la
+/* LES INVITATIONS TEAMS (lib/invitationsTeams.js) : la boîte organisatrice des réunions et leur durée, réglées par la
    direction ; « Tester » crée puis efface un événement d'essai — on y voit si la permission Calendars.ReadWrite est posée
    (scripts/vps/TEAMS.md). L'invitation se fait dans l'agenda de l'école (une semaine → Épreuves et délibérations). */
 function InvitationsTeams() {

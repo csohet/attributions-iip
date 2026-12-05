@@ -5,7 +5,6 @@
 > GitHub Actions publie les images sur `ghcr.io` et le serveur les tire.
 >
 > Installation sur NAS : [`GUIDE-INSTALLATION-SYNOLOGY.md`](GUIDE-INSTALLATION-SYNOLOGY.md).
-> Chaîne de construction : [`docs/CI-CD-SETUP.md`](docs/CI-CD-SETUP.md).
 
 > ⚠️ **Avant de déplacer des données réelles.** Lucie contient des données à
 > caractère personnel d'étudiants et de membres du personnel. Changer

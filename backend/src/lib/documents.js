@@ -254,7 +254,8 @@ export const DOCUMENTS = [
     destinataires: null,
     roles: null,
   },
-  /* LES PIÈCES D'UN DOSSIER D'AMÉNAGEMENTS RAISONNABLES. Elles se produisent depuis le dossier — fiche de l'étudiant, onglet
+  /* LES PIÈCES D'UN DOSSIER D'AMÉNAGEMENTS RAISONNABLES (décret du 30 juin
+     2016). Elles se produisent depuis le dossier — fiche de l'étudiant, onglet
      Aménagements —, qui est leur porte ; elles se déclarent ici pour que le
      catalogue reste la liste complète de ce qui sort de Lucie. Composition :
      lib/piecesAmenagement.js. Les rôles d'écriture du module ; une personne

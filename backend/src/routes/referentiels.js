@@ -406,7 +406,7 @@ r.patch('/ue/:num/rename', authRequired, roleRequired('admin'), async (req, res)
   const ancien = String(req.params.num).trim();
   const nouveau = String(req.body.nouveau_num || '').trim();
   const simulation = req.body.simulation === true;
-  /* À PARTIR D'UNE ANNÉE : les années d'avant gardent
+  /* À PARTIR D'UNE ANNÉE (l'UE 244 devenue 331 en 2026-2027) : les années d'avant gardent
      l'ancien numéro, les acquis sont copiés (lib/renumeroterUE.js). Sauvegarde de la base avant d'écrire. */
   if (req.body.a_partir_de) {
     if (!/^\d+$/.test(nouveau)) return res.status(400).json({ error: 'Un numéro d’UE ne porte que des chiffres.' });

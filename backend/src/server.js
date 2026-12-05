@@ -779,8 +779,8 @@ try {
   // Seed calendrier 2026-2027 si absent
   const _cal2627 = db.prepare("SELECT COUNT(*) AS n FROM annee_calendrier WHERE annee_scolaire = '2026-2027'").get();
   if (_cal2627.n === 0) {
-    // Les congés 2026-2027 de la circulaire 9760 : automne du 19/10 au 30/10, hiver du 21/12 au 01/01, détente du 22/02
-    // au 05/03, printemps du 26/04 au 07/05.
+    // Les congés 2026-2027 de la circulaire 9760 (II.3.2.2) : automne du 19/10 au 30/10, hiver du 21/12 au 01/01, détente du 22/02
+    // au 05/03, printemps du 26/04 au 07/05 (l'ancienne graine suivait le calendrier d'avant la réforme).
     const VACANCES_2627 = [
       ['2026-10-19', 2, 'vacances', 'Congé d’automne'],
       ['2026-12-21', 2, 'vacances', 'Vacances d’hiver'],
@@ -1878,7 +1878,7 @@ try {
       db.prepare("UPDATE ue SET ue_det = NULL WHERE length(ue_det) > 5").run();
       console.log(`[migration] Table ue : colonne ue_dp ajoutée, ${n} dossier(s) pédagogique(s) déplacé(s) depuis ue_det`);
     }
-    /* LA VERSION DU DOSSIER RESTE À CÔTÉ DE CE QU'ON RETOUCHE :
+    /* LA VERSION DU DOSSIER RESTE À CÔTÉ DE CE QU'ON RETOUCHE (fiche d'UE en quatre onglets) :
      * `ue_dp` est le texte en vigueur, éditable ; `ue_dp_origine`, celui que l'import a lu. Une rubrique
      * dont le texte diffère de l'origine se dit « modifiée dans Lucie ». */
     for (const c of ['ue_dp_origine', 'ue_dp_maj_par', 'ue_dp_maj_le']) {
@@ -3281,14 +3281,14 @@ app.use('/api/refus-seconde', (await import('./routes/refusSeconde.js')).default
 app.use('/api/pae-en-ligne', (await import('./routes/paeEnLigne.js')).default);
 // LA DEMANDE DE VA EN LIGNE A QUITTÉ LUCIE : elle vit dans le portail des étudiants,
 // et Lucie relève les gestes (lib/portailValorisation.js). /api/portail-va n'existe plus.
-// L'ESPACE DE L'ÉTUDIANT N'EST PLUS ICI : il vit dans le portail (dossier portail/,
+// L'ESPACE DE L'ÉTUDIANT N'EST PLUS ICI (le mur) : il vit dans le portail (dossier portail/,
 // etudiants.lucie-iip.be), sa base et ses clés à lui. Lucie n'en sert qu'une lecture pour la fiche.
 {
   const { suiviPortail, planifierPortail, poserException, retirerException, deposerBientot, ouvrirApercu, ouvrirApercuEnseignant, portailActif } = await import('./lib/portailSync.js');
   const { authRequired: exigerCompte, roleRequired: exigerRole } = await import('./middleware/auth.js');
   const { nomEcranDuCompte } = await import('./lib/nom.js');
   const qui = req => nomEcranDuCompte(req.user?.nom, req.user?.email) || '?';
-  // L'INVITATION À L'ESPACE : secrétariat et direction ; simulation d'abord.
+  // L'INVITATION À L'ESPACE (lib/invitationEspace.js) : secrétariat et direction ; simulation d'abord.
   {
     const { inviter, etatInvitation, inscritsUE, suiviInvitations, etudiantsDuProf } = await import('./lib/invitationEspace.js');
     app.get('/api/portail-suivi/professeur/:id/etudiants', exigerCompte, exigerRole('admin', 'editeur'), (req, res) => res.json({ ids: etudiantsDuProf(Number(req.params.id), { ue: req.query.ue ? Number(req.query.ue) : null }) }));
@@ -3378,7 +3378,7 @@ app.use('/api/presences-ue', (await import('./routes/presencesUE.js')).default);
 app.use('/api/qualite', (await import('./routes/qualite.js')).default);
 // Le questionnaire de satisfaction de fin d'UE : routes/questionnaires.js, métier lib/questionnaireUE.js.
 app.use('/api/questionnaires', (await import('./routes/questionnaires.js')).default);
-// Corriger une UE — années reprises : routes/correctionUE.js.
+// Corriger une UE — années reprises (outil temporaire) : routes/correctionUE.js.
 app.use('/api/correction-ue', (await import('./routes/correctionUE.js')).default);
 // Les certificats médicaux : routes/certificats.js, métier lib/certificatMedical.js.
 app.use('/api/certificats-medicaux', (await import('./routes/certificats.js')).default);

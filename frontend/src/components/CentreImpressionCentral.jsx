@@ -161,7 +161,7 @@ const PIECES_DOSSIER = [
   // L'ATTESTATION D'INSCRIPTION : la « Lettre 1 » du secrétariat — allocations familiales, mutuelle, CPAS…
   { cle: 'att_inscription', label: 'Attestation d’inscription', dixSept: true, route: (id, a) => `/api/etudiants/${id}/attestation-inscription?annee=${a}` },
   { cle: 'att_allocations', label: 'Attestation d’inscription (allocations familiales)', dixSept: true, route: (id, a) => `/api/etudiants/${id}/attestation-inscription?variante=allocations&annee=${a}` },
-  // L'ATTESTATION DE STAGES : les stages effectués, toutes années ; un étudiant sans stage effectué est nommé.
+  // L'ATTESTATION DE STAGES (R-06) : les stages effectués, toutes années ; un étudiant sans stage effectué est nommé.
   { cle: 'att_stage', label: 'Attestation de stages', route: id => `/api/stages/etudiant/${id}/attestation` },
   /* L'ATTESTATION STIB : le formulaire officiel rempli, déjà en PDF — il sort à part, en un PDF qui réunit les étudiants
      cochés qui remplissent les seuils de la STIB ; les autres sont nommés. */
@@ -199,7 +199,7 @@ const ROLES_AR = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secreta
  * `valorisation_ue`, et `/api/impression/catalogue` le sert. AUCUN ÉCRAN NE
  * LISAIT CE CATALOGUE — c'est le chantier 4 de la stratégie documents, jamais
  * construit. Une pièce déclarée dans un catalogue que personne ne lit n'existe
- * pas ; c'est la leçon du PV d'annexe 4, et de `POST /etudiants`
+ * pas ; c'est la leçon du PV d'annexe 4 avant 2.11.7, et de `POST /etudiants`
  * avant l'écran d'inscription.
  *
  * ON NE RECONSTRUIT PAS L'ÉCRAN DE SÉANCE. `SeanceValorisation` porte déjà la
@@ -1577,7 +1577,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
      devient celui de la série. */
   const [coches, setCoches] = useState(() => new Set());
   const basculer = id => setCoches(c => { const n = new Set(c); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  /* POUR QUI ? : un membre (ses pièces), des membres (les mêmes pièces en série), tout le personnel (les
+  /* POUR QUI ? (maquette A) : un membre (ses pièces), des membres (les mêmes pièces en série), tout le personnel (les
      listes et rapports de l'école). */
   const [pourQui, setPourQui] = useState('un');
   /* UN FILTRE, PAS UNE LISTE DE PLUS : le contrôle de rentrée (sans EA12, non transmis à GEDI) et les statuts filtrent la colonne « Lequel ? ». */
@@ -3237,6 +3237,6 @@ export default function CentreImpressionCentral({ ongletInitial = 'etudiants',
   );
 }
 
-/* LE CONTRÔLE DE RENTRÉE DES EA12 : un Doc12 par membre et par rentrée, même sans changement. Qui
+/* LE CONTRÔLE DE RENTRÉE DES EA12 (circ. 9760 V.1.2) : un Doc12 par membre et par rentrée, même sans changement. Qui
    porte des périodes de chargé de cours sans aucun EA12 cette année, et qui en a sans transmission notée. Un nom ouvre ses pièces. */
 

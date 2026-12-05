@@ -84,7 +84,7 @@ function helbAnnee(y, P, avecCoord, inscritsDe, materiel) {
   // Le lissage du décret (art. 17) : la formule de baseDecret (lib/rapportIipHelb.js), recopiée — qui change l'une change l'autre.
   const n = Math.max(1, Math.round(P.lissage || 3)), deb = Number(y.annee.slice(0, 4));
   const civile = C => { let s = 0; for (let k = 2; k < 2 + n; k++) s += (inscritsDe(`${C - k}-${C - k + 1}`) || 0) * P.part / 100; return s / n; };
-  // Les étudiants lissés : la moyenne des trois années académiques précédentes × la part comptée.
+  // Les étudiants lissés : la moyenne des trois années académiques précédentes × la part comptée (recopie de baseDecret).
   const base = civile(deb + 1);
   const allocation = base * (muceDe(deb, P) * 4 / 12 + muceDe(deb + 1, P) * 8 / 12) * P.ponderation, droits = y.tiers ? 0 : (y.recettes || 0), recettes = allocation + droits;
   const etp = y.ens_helb + (avecCoord ? y.cetp_helb : 0), salaires = salairesHelb(y, P, avecCoord), autres = salaires * P.autres / 100;
@@ -316,7 +316,8 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
           {Object.keys(reglages.inscrits || {}).filter(a => reglages.inscrits[a]).length ? ` · inscrits retenus : ${Object.entries(reglages.inscrits).filter(([, v]) => v).map(([a, v]) => `${court(a)} ${v}`).join(', ')}` : ''}</p>)}
       {/* LA BASCULE EN TÊTE : elle passait hors de vue au bout
           d'une barre trop longue. Convention / coûts réels vient d'abord ; ce qui est compté suit, visible, sur la ligne d'en dessous. */}
-      {/* LES FILTRES DANS UN PANNEAU : en fiche de section, tous les réglages derrière un bouton ; les choix actifs en pastilles. */}
+      {/* LES FILTRES DANS UN PANNEAU (maquette validée : « ce sont des filtres ; un menu qui apparaît, avec des options à cocher,
+          pour gagner de la place ») : en fiche de section, tous les réglages derrière un bouton ; les choix actifs en pastilles. */}
       {focus && (
         <div className="relative flex flex-nowrap items-center gap-2 sans-impression">
           <button type="button" className="controle inline-flex items-center gap-2 font-semibold flex-none" aria-expanded={filtresOuverts} onClick={() => setFiltresOuverts(o => !o)}>
@@ -427,7 +428,7 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
             <Graphe forme={forme('charge', 'empile')} fmt={fCh} donnees={Y.map(y => ({ lib: y.lib, iip: y.chI, helb: y.chH }))} />
           </Carte>}
           {/* LE DÉTAIL PAR BLOC ET LES COORDINATIONS HELB : la dernière année choisie, comme le rapport de charge ETP d'une section. */}
-          {/* QUI ENSEIGNE : la dernière année, en un anneau. */}
+          {/* QUI ENSEIGNE (maquette validée de la fiche d'une section) : la dernière année, en un anneau. */}
           {focus && Y.length > 0 && (() => {
             const y = Y[Y.length - 1];
             const som = (re, cote) => Object.entries(y.statuts || {}).filter(([c]) => re.test(c)).reduce((t, [, v]) => t + (cote === 'tout' ? (v.iip || 0) + (v.helb || 0) : (v[cote] || 0)), 0);

@@ -7,7 +7,8 @@ import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { Fenetre } from './ui.jsx';
 
 /**
- * LES CAPTURES JOINTES À UNE IDÉE.
+ * LES CAPTURES JOINTES À UNE IDÉE (idée #31 de Thomas GUIOT : « permettre l'upload d'images ou docs
+ * dans l'outil de proposition d'amélioration » — il voulait montrer le défaut plutôt que le décrire).
  *
  * Trois pièces au plus, 5 Mo chacune : images (PNG, JPEG, GIF, WebP) et PDF. Le serveur les reconnaît à
  * leurs premiers octets et les range sur le disque, jamais en base. Une capture d'écran se COLLE dans la

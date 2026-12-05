@@ -129,7 +129,8 @@ export function filigraner(html, o = {}) {
     const d = dateBloc ? dateBloc.split('-').reverse().join('/') : date;
     return [o.texte || 'Institut Ilya Prigogine', nom, d].filter(Boolean).join(' · ');
   };
-  /* Chaque bloc de clôture reçoit son fond, avec la personne de SA page — ET SA RÉFÉRENCE : une pièce par bloc, inscrite au registre, et son QR juste au-dessus. La première garde la
+  /* Chaque bloc de clôture reçoit son fond, avec la personne de SA page — ET SA RÉFÉRENCE (le QR
+     d'authenticité) : une pièce par bloc, inscrite au registre, et son QR juste au-dessus. La première garde la
      référence demandée (celle d'un envoi) ; les suivantes d'un même lot en reçoivent une à elles. */
   let dernier = 0, sortie = '', k = 0;
   const re = /<div class="cloture[^"]*">/g;
@@ -137,7 +138,7 @@ export function filigraner(html, o = {}) {
   while ((m = re.exec(doc))) {
     const page = doc.slice(dernier, m.index);
     const refBloc = k++ === 0 ? ref : nouvelleReference();
-    // Une pièce d'essai, demandée par le centre de documents pour un étudiant d'essai.
+    // Une pièce d'essai, demandée par le centre de documents pour un étudiant d'essai (en-tête X-Lucie-Specimen).
     if (SPECIMEN || doc.includes(MARQUE_SPECIMEN) || requeteCourante()?.headers?.['x-lucie-specimen'] === '1') { sortie += page + '<div class="authenticite"><div class="authenticite-t"><b>SPÉCIMEN</b> — ' + (SPECIMEN ? 'données fictives, ' : '') + 'pièce sans valeur</div></div>' + m[0] + fondCloture({ ref: 'SPÉCIMEN', texte: 'Spécimen — sans valeur' }); dernier = re.lastIndex; continue; }
     // La date du bloc : son « lieu » (« Fait à …, »), lu dans la suite du document après l'ouverture du bloc.
     const lieu = (doc.slice(re.lastIndex, re.lastIndex + 2000).match(/<div class="lieu">([\s\S]*?)<\/div>/) || [])[1] || '';

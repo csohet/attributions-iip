@@ -10,7 +10,8 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
    dossier écrit « d’énumérer… », suite de « L’étudiant sera capable : » ; à l'écran, chaque point se lit seul. Le texte n'est
    pas modifié, seulement son affichage. */
 const majuscule = t => String(t ?? '').replace(/^([«"“(\s]*)(\p{Ll})/u, (m, a, b) => a + b.toUpperCase());
-/* LE NOM D'UN COURS, À PEU PRÈS : sans numéro de tête, sans accents ni ponctuation, et chaque mot sans son « s » final. */
+/* LE NOM D'UN COURS, À PEU PRÈS (UE 250 : « 4.1.Techniques de positionnement… » pour le cours « Technique de
+   positionnement… ») : sans numéro de tête, sans accents ni ponctuation, et chaque mot sans son « s » final. */
 const NUMERO_TETE = /^\s*\d+(\.\d+)+\.?\s*/;
 export const cleCours = x => String(x || '').replace(NUMERO_TETE, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(w => (w.length > 3 ? w.replace(/s$/, '') : w)).join(' ');
@@ -21,7 +22,8 @@ export const memeCours = (a, b) => {
   // L'un contient l'autre, à longueur voisine : « Pratique des écrits » pour « Pratique des écrits - Psychomotricité », jamais une
   // phrase du programme qui cite « médecine nucléaire » en passant.
   if ((x.includes(y) || y.includes(x)) && Math.min(x.length, y.length) / Math.max(x.length, y.length) >= 0.55) return true;
-  /* L'INTITULÉ QUI PRÉCISE LE COURS : une ligne courte qui COMMENCE par l'intitulé entier du cours (deux mots au moins) le nomme. */
+  /* L'INTITULÉ QUI PRÉCISE LE COURS (UE 67 : « Anatomie et physiologie dans une perspective systémique, » pour le cours
+     « Anatomie et physiologie ») : une ligne courte qui COMMENCE par l'intitulé entier du cours (deux mots au moins) le nomme. */
   const court = x.length <= y.length ? x : y, long = x.length <= y.length ? y : x;
   if (court.split(' ').length >= 2 && long.startsWith(`${court} `) && long.length <= 90) return true;
   // Les mêmes mots, à une variante près (« Anatomie humaine, physiologie… » pour « Anatomie, physiologie… » ; « résonnance » pour
@@ -111,7 +113,8 @@ export function structurerAPlat(texte, intitulesCours = []) {
   const estCours = l => { const t = l.trim();
     if (!/[;,]$/.test(t)) return intitulesCours.some(n => memeCours(t, n));
     return /,$/.test(t) && intitulesCours.some(n => { const a = cleCours(t), b = cleCours(n); return b.split(' ').length >= 2 && (a === b || a.startsWith(`${b} `)) && a.length <= 90; }); };
-  /* LES INTITULÉS COLLÉS : l'import a mis l'intitulé d'un cours au bout d'une ligne.
+  /* LES INTITULÉS COLLÉS (UE 70 : « L’étudiant sera capable : Théorie et concepts de l’éducation… », « …procédés de
+     l’intervention psychomotrice ; Méthodologie de l’observation… ») : l'import a mis l'intitulé d'un cours au bout d'une ligne.
      On le remet sur sa propre ligne. Et le tiret long d'une énumération (« – ») vaut une puce. */
   const decoller = l => {
     // Chaque coupure possible (« ; », « : », « , » suivis d'une majuscule), de la dernière à la première : la queue qui nomme un

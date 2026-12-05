@@ -182,7 +182,8 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
   }, [cours, blocsDUE, blocsDP]);
   const pointsDOrigine = co => [...(pointsDe[co] || []), ...(ajouts[co] || []).filter(t => !(pointsDe[co] || []).includes(t))];
   const points = co => (Array.isArray(liste[co]) ? liste[co] : pointsDOrigine(co));
-  /* LES CROIX D'UNE SOUS-PUCE SUIVENT SON POINT : posées quand chaque sous-puce était un point, elles devenaient orphelines depuis qu'un point porte ses
+  /* LES CROIX D'UNE SOUS-PUCE SUIVENT SON POINT (UE 67, coordination de psychomotricité : « impossible de cocher AA67.2
+     pour Premiers soins ») : posées quand chaque sous-puce était un point, elles devenaient orphelines depuis qu'un point porte ses
      sous-puces — « 0 croix » à l'écran, croix retirées au prochain enregistrement. Une croix orpheline dont le texte se lit dans un
      point du cours rejoint ce point. */
   const recolle = useRef(null);
@@ -305,7 +306,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
         }
       }
 
-      /* 3. LE TABLEAU DES CRITÈRES SUIT LES CROIX — LE SERVEUR S'EN CHARGE : une ligne par
+      /* 3. LE TABLEAU DES CRITÈRES SUIT LES CROIX — LE SERVEUR S'EN CHARGE (lib/grilleDuCroisement.js) : une ligne par
          acquis et par point croisé, le critère reformulé gardé, une croix retirée qui part si rien n'y est écrit. */
       const reprises = g => Object.values(g || {}).flat().filter(l => l?.src_point && !l.plus_croisee).length;
       const avantN = reprises(c.grille_criteres);
@@ -372,7 +373,8 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
             en tire la pondération (étape 2) et le tableau des critères du descriptif (étape 3).
           </BulleAide>
         </span>
-        {/* PLUS DE BOUTON GRIS QUI FAIT CROIRE À UNE PANNE : l'étape s'enregistre seule ; on dit où on en est, et le bouton ne paraît que s'il reste quelque chose à envoyer. */}
+        {/* PLUS DE BOUTON GRIS QUI FAIT CROIRE À UNE PANNE (réunion du 12/11 : « le bouton Enregistrer du haut n'est pas
+            cliquable ») : l'étape s'enregistre seule ; on dit où on en est, et le bouton ne paraît que s'il reste quelque chose à envoyer. */}
         {!lecture && (enCours ? <span className="text-second text-slate-500">Enregistrement…</span>
           : sale ? <button className="bouton bouton-fort" onClick={enregistrer}><IconDeviceFloppy size={14} /> Enregistrer maintenant</button>
             : <span className="text-second text-slate-500 inline-flex items-center gap-1"><IconCheck size={14} /> Enregistré automatiquement{dernierEnreg ? ` à ${dernierEnreg}` : ''}</span>)}

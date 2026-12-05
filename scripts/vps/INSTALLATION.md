@@ -1,6 +1,6 @@
 # Le compte de service — l'accès limité de Claude au VPS
 
-> **Les noms des comptes ne s'écrivent pas dans ce dépôt** (Charles, 30 octobre 2026). Ce document dit
+> **Les noms des comptes ne s'écrivent pas dans ce dépôt**. Ce document dit
 > `<compte-admin>` (le compte d'administration d'origine OVH), `<compte-technicien>` (celui du technicien) et
 > `<compte-service>` (celui des interventions de Claude). Les commandes ci-dessous les lisent dans deux
 > variables, à poser au début de la session de terminal ; les vrais noms vivent sur le VPS et chez le technicien.
@@ -19,7 +19,7 @@ Sur le serveur, deux sortes d'accès, et ce n'est pas un détail :
 | `maj-dev` | `pull` + `--force-recreate` de dev |
 | `maj-prod` | **sauvegarde d'abord**, puis `pull` + `--force-recreate` de prod |
 | `copie-dev` | la dev devient une copie **pseudonymisée** de la prod (`backend/scripts/pseudonymiser-dev.mjs`) ; en cas d'échec, la copie réelle est effacée et l'ancienne dev rétablie |
-| `lecture "<SQL>"` | requête SELECT/WITH/PRAGMA, base en lecture seule, **réponse filtrée : des chiffres, jamais des personnes** (5 décembre 2026) — un nom, une adresse, un texte libre ou une colonne personnelle fait refuser toute la réponse |
+| `lecture "<SQL>"` | requête SELECT/WITH/PRAGMA, base en lecture seule, **réponse filtrée : des chiffres, jamais des personnes** — un nom, une adresse, un texte libre ou une colonne personnelle fait refuser toute la réponse |
 
 Pourquoi pas le groupe `docker` : y être, c'est être root. Pourquoi une clé liée à une commande : si elle
 fuyait, elle ne pourrait rien faire d'autre.
@@ -36,7 +36,7 @@ ADMIN='<compte-admin>'
 : "${SERVICE:?SERVICE est vide}" "${ADMIN:?ADMIN est vide}"; echo "service=[$SERVICE] admin=[$ADMIN]"
 ```
 
-> **CETTE INSTALLATION NE SE FAIT QU'UNE FOIS.** Le 5 décembre 2026, elle a été relancée en entier avec les deux noms
+> **CETTE INSTALLATION NE SE FAIT QU'UNE FOIS.**, elle a été relancée en entier avec les deux noms
 > vides : l'autorisation sudo du compte de service a été réécrite invalide (« syntax error ») et `gestes.conf` faussé.
 > Pour une simple MISE À JOUR du script, ne lancer QUE les deux commandes de « Mettre le script à jour » plus bas.
 
@@ -97,7 +97,7 @@ ssh lucie-vps "lecture DELETE FROM etudiant"
 - **Mettre le script à jour** (et rien d'autre) — depuis le Mac :
   `scp ~/Projets/Lucie/scripts/vps/gestes-vps "<compte-admin>@www.lucie-iip.be:/tmp/"`, puis sur le VPS :
   `sudo install -o root -g root -m 0755 /tmp/gestes-vps /usr/local/sbin/gestes-vps && rm /tmp/gestes-vps`.
-- **`copie-dev`** (5 décembre 2026) : ajouter dans `/etc/lucie/gestes.conf` la ligne
+- **`copie-dev`** : ajouter dans `/etc/lucie/gestes.conf` la ligne
   `GARDER_COMPTES=<adresse de connexion de la direction>` — ce compte garde son nom sur la dev, tous les autres
   sont pseudonymisés. Puis lancer une première fois `ssh lucie-vps copie-dev` : la dev actuelle porte encore des
   données réelles.
@@ -113,7 +113,7 @@ ssh lucie-vps "lecture DELETE FROM etudiant"
 
 ## Passer de l'ancienne installation à celle-ci
 
-Jusqu'au 30 octobre 2026, le script s'appelait autrement et portait le nom du compte en dur ; ces noms restent
+Jusqu', le script s'appelait autrement et portait le nom du compte en dur ; ces noms restent
 dans l'historique git. Pour qu'ils ne servent plus à rien : créer le compte de service sous un **nouveau nom**
 (étape 2), installer `/etc/lucie/gestes.conf` et `gestes-vps`, mettre à jour l'alias `lucie-vps` du Mac, vérifier
 `ssh lucie-vps version`, puis supprimer l'ancien compte, son fichier sudoers et l'ancien script.

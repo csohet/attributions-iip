@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) L'ÉVALUATION DU PERSONNEL — l'écran.
+/* (CS) L'ÉVALUATION DU PERSONNEL — l'écran (serveur : backend/src/lib/evaluationPersonnel.js, routes/evaluations.js).
    Personnel → Évaluations, l'adresse /evaluations, et l'espace enseignant pour l'évalué. Le code (TOTP, ou envoyé par courriel à qui
    n'a pas d'application) est redemandé à l'entrée et vaut 15 minutes sans activité. L'aveugle est tenu par le serveur : l'écran ne
    reçoit pas la grille de l'autre partie avant la synthèse. */

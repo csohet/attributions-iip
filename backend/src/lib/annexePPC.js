@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LA LISTE DES DISPONIBILITÉS PAR DÉFAUT D'EMPLOI ET DES PERTES PARTIELLES DE CHARGE.
+/* LA LISTE DES DISPONIBILITÉS PAR DÉFAUT D'EMPLOI ET DES PERTES PARTIELLES DE CHARGE (les attributions hors des fonctions nommées sont un rappel à l'activité ; Éditions → Personnel, fenêtre modifiable, Word et PDF).
 
    LE CALCUL, pour chaque membre du personnel nommé à titre définitif (`nomination_definitive`, actives) :
    · une ligne par FONCTION (CT, PP…) et NIVEAU (SU, SS, SI — le niveau de la section de l'unité nommée) ;

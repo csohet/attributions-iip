@@ -41,7 +41,7 @@ const METHODES = [
 ];
 /* TRAVAIL INDIVIDUEL OU DE GROUPE : deux colonnes. L'ancienne
    case « Travail » se lit comme un travail individuel. */
-// « ORAL DEVANT JURY ».
+// « ORAL DEVANT JURY » (réunion du 12/11 : préciser la présence d'un jury à l'oral).
 const EPREUVES = [['ecrit', 'Écrit'], ['oral', 'Oral'], ['oral_jury', 'Oral devant jury'], ['pratique', 'Pratique'],
   ['travail', 'Travail individuel'], ['travail_groupe', 'Travail de groupe'], ['continue', 'Év. continue']];
 
@@ -299,7 +299,7 @@ export function lireProgramme(texte, cours) {
     const queue = m && coursDe(m[2]);
     if (queue) {
       const tete = m[1].trim();
-      // « 4.3.Médecine nucléaire » : la « tête » n'est qu'un numéro d'intertitre, pas un point du programme.
+      // « 4.3.Médecine nucléaire » (UE 250) : la « tête » n'est qu'un numéro d'intertitre, pas un point du programme.
       if (tete.length >= 3 && !/^\d+(\.\d+)*\.?$/.test(tete)) {
         if (!courant) out.push({ type: 'intro', texte: tete, cours: [] });
         else out.push({ type: /[,:]$/.test(tete) ? 'chapeau' : 'point', texte: tete, cours: [courant] });

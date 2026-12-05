@@ -43,7 +43,7 @@ function lirePalette() {
   Object.assign(C, { nuit: principal, nuit2: meler(principal, 88), bleu: bleuLogo || accent || C.bleu, ciel: accent || C.ciel, clair: meler(principal, 28), encre: v('--c-texte') || principal,
     pale: meler(principal, 5), or: or || C.or, iip: v('--c-iip') || principal, helb: v('--c-helb') || C.helb, vert: v('--c-reussi') || C.vert, ocre: v('--c-attente') || C.ocre,
     brique: v('--c-refuse') || C.brique, violet: v('--c-faveur') || C.violet });
-  /* LES RÉGLAGES PROPRES À LA PRÉSENTATION : pages de titre, fond,
+  /* LES RÉGLAGES PROPRES À LA PRÉSENTATION (Thèmes et couleurs → La présentation d'une section) : pages de titre, fond,
      titres, texte, tuiles, accent. Sans réglage, chacun suit l'écran. Les tons intermédiaires s'en déduisent. */
   const versC = (a, b, p) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return `#${[16, 8, 0].map(d => Math.round(((x >> d) & 255) * p / 100 + ((y >> d) & 255) * (1 - p / 100)).toString(16).padStart(2, '0')).join('')}`.toUpperCase(); };
   const fondTitre = v('--c-pres_fond_titre') || principal, surTitre = v('--c-pres_sur_titre') || '#FFFFFF', tuile = v('--c-pres_tuile') || principal;
@@ -381,7 +381,7 @@ function composer(D, T, opts = {}) {
   separateur(2, 'Qui sont nos étudiants', 'Sexe, âge, nationalités, domicile, titre d’accès.', '◎');
   if (s.n) {
     const sexeConnu = (s.F || 0) + (s.M || 0) + (s.X || 0);
-    /* LES ÉTUDIANTS EN DISQUES : l'anneau = la section, le cercle intérieur = l'IIP ; à droite, les inscrits
+    /* LES ÉTUDIANTS EN DISQUES (maquette validée) : l'anneau = la section, le cercle intérieur = l'IIP ; à droite, les inscrits
        année par année. */
     const bl = [...entete('Population', `Les étudiants : ${n0(derniere?.n || s.n)} inscrits${premiere && derniere && evo.length > 1 && premiere.n ? `, ${derniere.n >= premiere.n ? '+' : '−'}${Math.abs(pc(derniere.n - (evo[evo.length - 2]?.n || premiere.n), evo[evo.length - 2]?.n || premiere.n))} % en un an` : ''}`)];
     const V = k => LS?.[k] ?? null, R = k => LI?.[k] ?? null;
@@ -586,7 +586,7 @@ function composer(D, T, opts = {}) {
     const avecHelb = Ya.some(y => y.etp_helb > 0);
     const n2 = v => (v || 0).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const etp = y => y.etp_iip + y.etp_helb;
-    /* LA CHARGE SUR TROIS ANS ET QUI ENSEIGNE. */
+    /* LA CHARGE SUR TROIS ANS ET QUI ENSEIGNE (maquette validée). */
     const Y3 = Ya.slice(-3), cat3 = Y3.map(y => `${y.annee.slice(2, 4)}-${y.annee.slice(7, 9)}`);
     const st0 = (y, k, c) => y.statuts?.[k]?.[c] || 0;
     const bl = [...entete('Les enseignants', Y3.length > 1 ? `La charge passe de ${n2(etp(Y3[0]))} à ${n2(etp(aN))} ETP` : `La charge d’enseignement en ${aN.annee}`)];
@@ -634,7 +634,7 @@ function composer(D, T, opts = {}) {
     const noms = [...new Set(SE.ues.map(blocDe))].sort();
     const somme = (b, k) => SE.ues.filter(u => blocDe(u) === b).reduce((t, u) => t + (u[k] || 0), 0);
     const coord = SE.etp_coord_helb || 0, cours = SE.etp_total || 0;
-    /* UN SEUL TABLEAU : l'ensemble en tête, les blocs, les coordinations HELB en pied. */
+    /* UN SEUL TABLEAU (maquette validée) : l'ensemble en tête, les blocs, les coordinations HELB en pied. */
     const bl = [...entete('Les enseignants', `Les attributions de ${SE.annee || annee}, bloc par bloc`)];
     const per = us => n0(us.reduce((t, u) => t + (u.per_ct || 0) + (u.per_pp || 0) + (u.per_ct_helb || 0) + (u.per_pp_helb || 0), 0));
     const lig = (lib, us, fort) => ({ fort, cells: [lib, us.length, per(us), n2(us.reduce((t, u) => t + (u.etp_iip || 0), 0)), n2(us.reduce((t, u) => t + (u.etp_helb || 0), 0)), n2(us.reduce((t, u) => t + (u.etp_total || 0), 0))] });
@@ -653,7 +653,7 @@ function composer(D, T, opts = {}) {
       ajouter({ id: 'coordhelb', blocs: bl2, notes: t('notes.coordhelb', 'Postes financés directement par la HELB : ils ne sont pas prélevés sur la dotation de périodes de l’IIP.'), notesCle: 'notes.coordhelb' });
     }
   }
-  /* LES ENSEIGNANTS EN DISQUES, RANGÉS PAR TYPE : population du personnel de la section, l'IIP en référence. */
+  /* LES ENSEIGNANTS EN DISQUES, RANGÉS PAR TYPE (maquette validée) : population du personnel de la section, l'IIP en référence. */
   const PS = D.pers?.sections?.find(x => x.section === section) || null, PI = D.pers?.ensemble || null;
   if (PS?.n) {
     const part = (o, k, base) => { const b = o && base(o); return b ? ((o[k] || 0) / b) * 100 : null; };

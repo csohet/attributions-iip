@@ -30,7 +30,7 @@ export const MODE = ['bloquer', 'constat', 'non'].includes(process.env.PORTAIL_G
 function v6EnBig(ip) {
   let [g, d = ''] = ip.split('::');
   const a = g ? g.split(':') : [], b = ip.includes('::') ? (d ? d.split(':') : []) : [];
-  // Une fin en IPv4 compte pour deux groupes.
+  // Une fin en IPv4 (::ffff:1.2.3.4) compte pour deux groupes.
   const fin = (b.length ? b : a);
   const dernier = fin[fin.length - 1] || '';
   if (dernier.includes('.')) {

@@ -1,13 +1,13 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — La rétribution des experts
+// Lucie — La rétribution des experts (A.E. du 26 janvier 1993)
 //
 // L'article 8
 // fixe un montant par période selon le NIVEAU et le TYPE de cours — 28,44 € au
 // supérieur pour les cours généraux et techniques, mais 18,25 € pour la
 // pratique professionnelle. Lucie n'en connaissait qu'un par niveau : un
 // contrat de PP annonçait 28,44 €. Ce sont des montants de BASE, liés à
-// l'indice des prix 1991 (art. 10) : le montant réel est la base
+// l'indice des prix du 1er juillet 1991 (art. 10) : le montant réel est la base
 // × le coefficient d'indexation, réglé dans Configuration → Coût des périodes.
 // L'article 2 plafonne les prestations d'un expert à 260 périodes par année
 // scolaire (100 de plus sur dérogation).

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE REFUS EN SECONDE SESSION ET LES UNITÉS QUI EN DÉPENDENT.
+ * LE REFUS EN SECONDE SESSION ET LES UNITÉS QUI EN DÉPENDENT (le secrétariat retire et prévient d'un clic, après un aperçu ; le * remboursement se calcule et s'inscrit dans Finances ; SAUF si l'étudiant doit encore de l'argent : il est d'abord * déduit de la dette ; la partie fixe ne se rembourse jamais).
  *
  * 1. À la clôture d'une séance de SECONDE session, `signalerRefus` cherche les refusés dont le programme (cette année et
  *    les suivantes) porte des unités qui ont l'unité refusée en prérequis LÉGAL, directement ou en cascade. Chacun devient

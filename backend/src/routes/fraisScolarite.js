@@ -167,7 +167,7 @@ export function calculerFrais(etudId, annee) {
     (di.exonere ? 0 : (d.dispensee ? (d.periodes_brutes || 0) * (d.tarif || 0) : (d.total || 0)))
     + (sansFrais ? 0 : (d.periodes_etudiant_brutes ?? d.periodes_etudiant ?? 0) * b.par_periode))]));
   const va = forfaitVA(etudId, annee, { fiParUE });
-  /* LA DÉSINSCRIPTION : ce qu'elle a arrêté reste dû, quoi que fasse ensuite le retrait des unités
+  /* LA DÉSINSCRIPTION (RDE art. 19) : ce qu'elle a arrêté reste dû, quoi que fasse ensuite le retrait des unités
      (le droit d'inscription se recalculerait). L'écart est gardé à la confirmation (lib/desinscription.js). */
   let ajustDesins = 0, desinscriptions = [];
   try {

@@ -33,8 +33,8 @@ t('plus de 5 Mo refusé', /5 Mo/.test(S.lirePieces([{ nom: 'gros.png', contenu: 
 t('le nom ne peut pas remonter de dossier', S.lirePieces([{ nom: '../../x.png', contenu: url(PNG) }]).pieces[0].nom.indexOf('/') < 0);
 
 // Droits de lecture : l'auteur, la direction ; pas un autre.
-db.prepare("INSERT OR IGNORE INTO utilisateur (id, nom_complet) VALUES (10, 'Thomas GUIOT')").run();
-db.prepare("INSERT INTO suggestion (id, titre, auteur_id, auteur_nom) VALUES (1, 'Capture', 10, 'GUIOT Thomas')").run();
+db.prepare("INSERT OR IGNORE INTO utilisateur (id, nom_complet) VALUES (10, 'Paul TIERS')").run();
+db.prepare("INSERT INTO suggestion (id, titre, auteur_id, auteur_nom) VALUES (1, 'Capture', 10, 'TIERS Paul')").run();
 S.enregistrerPieces(1, null, S.lirePieces([{ nom: 'capture.png', contenu: url(PNG) }]).pieces, { id: 10 });
 const piece = db.prepare('SELECT * FROM suggestion_piece').get();
 t('pièce écrite sur le disque, pas en base', fs.existsSync(piece.chemin) && piece.chemin.startsWith(path.join(dir, 'suggestions', '1')), piece);

@@ -3,8 +3,8 @@
  * annexe1.js — Formulaire standard pour l'obtention d'un visa ou d'un titre de
  * séjour en tant qu'étudiant (ressortissant d'un pays tiers).
  *
- * Annexe 1 de l'arrêté ministériel, visée à l'article 99 de
- * l'arrêté royal 1981 — la sœur de l'annexe 2 (routes/annexe2.js),
+ * Annexe 1 de l'arrêté ministériel du 28 mars 2022, visée à l'article 99 de
+ * l'arrêté royal du 8 octobre 1981 — la sœur de l'annexe 2 (routes/annexe2.js),
  * dont elle reprend la règle : forme imposée, aucune valeur devinée. Ce que
  * Lucie ne sait pas reste en pointillés ; ce qui est une appréciation (les
  * raisons d'un programme sous 54 crédits, les conditions d'admission) reste à

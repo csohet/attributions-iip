@@ -477,7 +477,7 @@ export function salairesHelb(y, P, avecCoord = true) {
   }
   return etp * P.cmbp;
 }
-/* LE LISSAGE DU DÉCRET. Les étudiants comptés d'une année budgétaire C = la moyenne de ceux des années
+/* LE LISSAGE DU DÉCRET (décret du 9 septembre 1996 relatif au financement des Hautes Écoles, art. 17 al. 2 : « le nombre d'étudiants […] des trois dernières années précédant l'année budgétaire […] divisé par trois » ; l'année budgétaire est l'année civile). Les étudiants comptés d'une année budgétaire C = la moyenne de ceux des années
    académiques (C−4)-(C−3), (C−3)-(C−2), (C−2)-(C−1). Aucune année n'est perdue : chacune est payée trois fois un tiers, avec retard.
    Une année académique Y-(Y+1) reçoit 4/12 de l'allocation de l'année civile Y et 8/12 de celle de Y+1. Le nombre d'années de
    lissage reste réglable (3 au décret) ; il n'y a plus de « début de l'allocation ». */

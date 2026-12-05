@@ -42,7 +42,7 @@ export default function ChargeParBloc({ annee, section, voir = { blocs: true, co
   const blocs = [...parBloc.keys()].sort((a, b) => ORDRE.indexOf(a) - ORDRE.indexOf(b));
   const coord = sec.coord_helb || [];
 
-  /* UN SEUL TABLEAU : l'ensemble en tête,
+  /* UN SEUL TABLEAU (maquette validée de la fiche d'une section : « un bloc se déplie pour ses UE ») : l'ensemble en tête,
      une ligne par bloc qu'on déplie, les coordinations en pied. */
   if (compact) {
     const etpC = (us, c) => us.reduce((t, u) => t + (c === 'IIP' ? (u.etp_iip || 0) : (u.etp_helb || 0)), 0);

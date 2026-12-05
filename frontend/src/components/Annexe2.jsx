@@ -8,7 +8,7 @@ import { authHeaders } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
 
 /**
- * Attestation du progrès des études — annexe 2 de l'arrêté.
+ * Attestation du progrès des études — annexe 2 de l'arrêté du 28 mars 2022.
  *
  * Pièce destinée à l'Office des Étrangers : sa forme est imposée et son contenu
  * engage l'établissement. Lucie propose ce qu'elle sait, signale ce qu'elle

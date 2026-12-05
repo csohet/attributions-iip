@@ -537,7 +537,7 @@ export default function SchemaCapitalisation({
                 /* AU PROGRAMME DE L'ANNÉE : BLEU PLEIN, ÉCRITURE BLANCHE. Une UE déjà acquise reste verte. */
                 const auProgramme = n.inscrite && statut !== 'acquise' && statut !== 'faveur' && mode === 'etudiant';
                 /* ÉCHOUÉE DEUX FOIS : rouge plein, écriture blanche — passe devant le bleu du programme. */
-                /* AJOURNÉE / REFUSÉE CETTE ANNÉE : orange plein ; contour fraise épais sur fond blanc. */
+                /* AJOURNÉE / REFUSÉE CETTE ANNÉE (proposition A) : orange plein ; contour fraise épais sur fond blanc. */
                 const base = n.echec_double && mode === 'etudiant'
                   ? { fond: 'var(--c-refuse)', bord: 'var(--c-refuse)', rail: 'color-mix(in srgb, var(--c-refuse) 70%, #000)', texte: '#FFFFFF' }
                   : n.ajournee_annee && mode === 'etudiant'

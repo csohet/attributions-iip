@@ -23,7 +23,7 @@ import { passeRole } from '../lib/droits.js';
  * convention signée — et signale ce qui manque avant que le stage puisse
  * commencer, plutôt que de l'interdire : c'est le professeur de stage qui juge.
  */
-/* L'ÉTAT SE DÉDUIT : à préparer, prêt, en cours, terminé ; seuls « rompu » et
+/* L'ÉTAT SE DÉDUIT (routes/stages.js → etatDuStage) : à préparer, prêt, en cours, terminé ; seuls « rompu » et
    « annulé » se posent, avec un motif. */
 const STATUTS = {
   a_preparer: { libelle: 'À préparer', ton: 'alerte' },

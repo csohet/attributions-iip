@@ -42,7 +42,7 @@ export const REGLAGES_DEFAUT = {
   // TOUTES les absences, justifiées ou non, sur les heures tenues.
   seuil_global_pct: 40,
   // SUR QUOI SE COMPTE-T-IL ? Le RGE du supérieur de promotion sociale (A.Gt du
-  // 2 septembre 2015, art. 6 § 1er, mis à jour) : « sans motif
+  // 2 septembre 2015, art. 6 § 1er, mis à jour le 13 juin 2024) : « sans motif
   // valable, plus de quatre dixièmes des activités d'enseignement dont il n'est
   // pas dispensé » — donc les absences INJUSTIFIÉES, hors dispenses (la grille sort
   // les activités dispensées des heures dues). « toutes » reste possible.
@@ -517,7 +517,7 @@ export function seancesACompleter(userId, maintenant = new Date()) {
     if (!s || s.annule) continue;
     if (!fenetreSeance(s, maintenant).apres) continue;
     const poses = new Set(db.prepare('SELECT etudiant_id FROM presence WHERE seance_id = ?').all(s.id).map(x => x.etudiant_id));
-    /* UN DISPENSÉ N'EST PAS UN MANQUANT : « Les autres absents » ne doit pas
+    /* UN DISPENSÉ N'EST PAS UN MANQUANT (la case « D » de Mes cours → Présences) : « Les autres absents » ne doit pas
        le marquer absent d'un cours dont il est dispensé (valorisation, report d'office — `dispenses` de lib/cep.js). */
     const dispense = e => { try { const x = dispenses(e.id, s.ue_num, s.annee_scolaire); return x.complete || x.cours.has(s.cours_code); } catch { return false; } };
     const manquants = attendusDeLaSeance(s).filter(e => !poses.has(e.id) && !(s.ue_num != null && dispense(e)))

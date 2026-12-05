@@ -257,7 +257,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
       })()}
 
       {vue === 'detail' && (() => {
-        /* UN TABLEAU SOBRE : un seul en-tête de colonnes pour toute l'UE, chaque cours en intertitre ;
+        /* UN TABLEAU SOBRE (maquette B validée) : un seul en-tête de colonnes pour toute l'UE, chaque cours en intertitre ;
            les cellules se lisent comme du texte et deviennent un champ au survol ou au clic (`.champ-discret`). */
         const COLS = `minmax(0,1.4fr) 7.5rem 3.5rem 6rem 6.5rem minmax(7rem,1fr) 3.5rem ${(d.materiels || []).length ? 'minmax(0,1fr) ' : ''}2rem`;
         return (

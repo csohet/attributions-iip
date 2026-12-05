@@ -114,7 +114,8 @@ r.get('/', authRequired, PEUT, (req, res) => {
   res.json(lireUE(ueNum, annee, req.query.session, Number(req.query.etudiant) || null));
 });
 
-/* PLUSIEURS UE D'UN COUP. Une lecture par unité ; l'écran replie chacune en trois colonnes et ouvre son volet. */
+/* PLUSIEURS UE D'UN COUP (le secrétariat : « choisir plusieurs UE ; alors plus le détail des AA ni des cours d'emblée — des
+   volets, comme dans Inscrits par unité »). Une lecture par unité ; l'écran replie chacune en trois colonnes et ouvre son volet. */
 r.get('/plusieurs', authRequired, PEUT, (req, res) => {
   const annee = String(req.query.annee || '');
   if (!anneeReprise(annee)) return res.status(400).json({ error: refusAnnee(annee) });
@@ -135,7 +136,7 @@ r.put('/note', authRequired, PEUT, (req, res) => {
   if (!mention && brut !== '' && !(Number.isFinite(n) && n >= 0 && n <= 20)) {
     return res.status(400).json({ error: 'Une note entre 0 et 20, NP, PP — ou vide pour effacer.' });
   }
-  // L'épreuve d'unité s'écrit SANS cours (« s1|AA… ») : la forme que le calcul lit.
+  // L'épreuve d'unité s'écrit SANS cours (« s1|AA… ») : la forme que le calcul lit (`/feuille/note`).
   const code = cours_code === CODE_EPREUVE_UE ? `s${session}|${aa_code}` : `s${session}|${cours_code}|${aa_code}`;
   avecNoteForcee(etudiant_id, annee, ue_num, () => {
     if (brut === '') {

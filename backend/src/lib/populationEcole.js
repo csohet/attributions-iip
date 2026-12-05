@@ -197,7 +197,7 @@ export function donneesPopulation(annee, { sections: perim = null, ref = new Dat
   try { sles = new Set(db.prepare('SELECT id FROM etudiant WHERE COALESCE(sejour_limite_etudes, 0) = 1').all().map(x => x.id)); } catch { /* colonne absente */ }
   const tousLesInscrits = inscrits(annee).filter(l => voit(l.section));
   const nbSle = new Set(tousLesInscrits.filter(l => sles.has(l.id)).map(l => l.id)).size;
-  // TOUS OU NOUVEAUX : les nouveaux = aucune inscription ni valorisation avant l'année.
+  // TOUS OU NOUVEAUX (d'après la page de la HELB) : les nouveaux = aucune inscription ni valorisation avant l'année.
   const anciensAnnee = anciensAvant(annee);
   const garder = (l, anc) => (sle !== 'exclus' || !sles.has(l.id)) && (!nouveaux || !anc.has(l.id));
   const lignes = tousLesInscrits.filter(l => garder(l, anciensAnnee));
@@ -267,7 +267,7 @@ export function donneesPopulation(annee, { sections: perim = null, ref = new Dat
       par_section: Object.fromEntries(Object.entries(parS).map(([s, set]) => [s, set.size])) };
   });
 
-  /* TROIS ANNÉES CÔTE À CÔTE : le domicile par
+  /* TROIS ANNÉES CÔTE À CÔTE (d'après la page de la HELB « Domicile à Bruxelles des nouveaux étudiants ») : le domicile par
      commune des inscrits de chacune des trois années — les mêmes filtres (section, SLE, nouveaux). L'adresse est celle de la fiche
      AUJOURD'HUI : Lucie ne garde pas l'adresse de chaque année. */
   const [a0] = String(annee).split('-').map(Number);

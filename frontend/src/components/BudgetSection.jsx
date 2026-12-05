@@ -98,7 +98,7 @@ export default function BudgetSection({ section, annees = null, focus = false, r
   const comp = useBudgetCompare(d?.annees?.map(a => a.annee));
   if (!d) return <p className="text-second text-slate-400">Lecture du budget…</p>;
   if (d.erreur) return <div className="bloc-etat px-3 py-2 text-second" data-etat="corriger">{d.erreur}</div>;
-  /* LE BUDGET EN UNE LIGNE : quatre chiffres de la section, chacun face à la
+  /* LE BUDGET EN UNE LIGNE (maquette validée de la fiche d'une section) : quatre chiffres de la section, chacun face à la
      moyenne de l'IIP (et à l'ASBL quand elle se compare) — une carte, sans tuiles encadrées dedans. */
   if (resume) {
     const a = [...d.annees].reverse().find(x => comp[x.annee]) || d.annees[d.annees.length - 1];

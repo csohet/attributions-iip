@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ───────────────────────────────────────────────────────────────────────────── (CS)
 // Lucie — Stages et activités professionnelles de formation
-//
+// (RDE, titre XIII, art. 50 à 56 ; décret du 16 avril 1991, art. 46 et 72 § 3)
 //
 // Deux objets distincts, qu'il serait tentant de confondre :
 //
@@ -422,7 +422,7 @@ r.get('/etudiant/:id', authRequired, (req, res) => {
   res.json({ stages, section: sec, minimum: sec ? (minimaStages()[sec] ?? null) : null });
 });
 
-/* L'ATTESTATION DE STAGES : lib/attestationStage.js. Signée et cachetée : direction et secrétariat,
+/* L'ATTESTATION DE STAGES (code R-06) : lib/attestationStage.js. Signée et cachetée : direction et secrétariat,
    comme l'attestation d'inscription. */
 r.get('/etudiant/:id/attestation', authRequired, roleRequired('admin', 'editeur'), async (req, res) => {
   const { chargerAttestationStage, composerAttestationStage } = await import('../lib/attestationStage.js');

@@ -6,7 +6,7 @@ import { buildEA12Html } from '../services/ea12_html.js';
 
 const r = Router();
 
-/* UN EA12 TRANSMIS NE SE MODIFIE PLUS, IL SE RECTIFIE : la transmission à GEDI se note
+/* UN EA12 TRANSMIS NE SE MODIFIE PLUS, IL SE RECTIFIE (circ. 9760 V.1.2-1.3.1) : la transmission à GEDI se note
    (`transmis_le`, `transmis_par`) ; ensuite le document ne se modifie ni ne se supprime — on crée un RECTIFICATIF, qui prend le
    numéro suivant et garde le lien (`remplace_id`). */
 try {
@@ -59,7 +59,7 @@ function construireData(ea12Row, donnees) {
          (dotation) ; pour les UE du brevet d'assistant en soins infirmiers,
          toujours « BAESI » — c'est la section AeSI, ouverte en 2026-2027. */
       f: l.section === 'AeSI' ? 'BAESI' : 'D',
-      /* L'EXPERTISE PÉDAGOGIQUE ET TECHNIQUE SUR SA PROPRE LIGNE : les périodes d'EPT se séparent
+      /* L'EXPERTISE PÉDAGOGIQUE ET TECHNIQUE SUR SA PROPRE LIGNE (circ. 9760 V.1.3.9.1) : les périodes d'EPT se séparent
          de celles de la fonction à laquelle elles sont rattachées, et leur libellé est précédé de « EPT ». La ligne de l'attribution
          le dit (`cours_ept_ad = 'EPT'`, colonne EPT/AD des attributions). */
       denomination: l.ept ? `EPT ${l.nom_cours || ''}`.trim() : (l.nom_cours || ''),
@@ -138,7 +138,7 @@ r.get('/', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
   res.json(db.prepare(sql).all(...args));
 });
 
-/* LE CONTRÔLE DE RENTRÉE : qui porte des
+/* LE CONTRÔLE DE RENTRÉE (circ. 9760 V.1.2 : un Doc12 par membre et par rentrée, même sans changement) : qui porte des
    périodes de chargé de cours cette année sans aucun EA12, et quels EA12 ne sont pas encore notés transmis. */
 r.get('/controle', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
   const annee = req.query.annee;

@@ -28,7 +28,7 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
-    # Les deux portails (3.1.477) : Caddy est le SEUL conteneur qui touche à la fois Lucie et le portail.
+    # Les deux portails : Caddy est le SEUL conteneur qui touche à la fois Lucie et le portail.
     # Et la surveillance (Beszel), pour servir monitor.lucie-iip.be.
     networks: [lucie-prod, lucie-dev, lucie-portail, lucie-portail-dev, lucie-surveillance]
 
@@ -60,12 +60,12 @@ services:
       TZ: Europe/Brussels
       PORT: 3001
       JWT_SECRET: ${JWT_SECRET_DEV:?JWT_SECRET_DEV manquant dans .env}
-      # Le portail des étudiants de dev (3.1.477), par le port interne de Caddy (voir plus bas).
+      # Le portail des étudiants de dev, par le port interne de Caddy (voir plus bas).
       PORTAIL_INTERNE_URL: http://caddy:8444
       PORTAIL_URL_PUBLIQUE: https://etudiants-dev.lucie-iip.be
       ENSEIGNANTS_URL_PUBLIQUE: https://enseignants-dev.lucie-iip.be
       PORTAIL_JETON: ${PORTAIL_JETON_DEV:-}
-      PRESENCE_QR_ESPACE_SECRET: ${PRESENCE_QR_ESPACE_SECRET_DEV:-}   # le QR signé par l'espace enseignant (3.5.136)
+      PRESENCE_QR_ESPACE_SECRET: ${PRESENCE_QR_ESPACE_SECRET_DEV:-}   # le QR signé par l'espace enseignant
       # LA CLÉ QUI CHIFFRE LES SECRETS DU SECOND FACTEUR (32 octets, base64).
       # Sans elle, le backend REFUSE DE DÉMARRER — volontairement : il ne doit
       # pas accepter des enrôlements qu'il ne saurait pas relire.
@@ -111,24 +111,24 @@ services:
       # qu'une version ultérieure pourrait changer.
       LUCIE_URL: https://www.lucie-iip.be
       NODE_ENV: production
-      # Constaté le 21 septembre 2026 sur le serveur : la production est en
+      # Constaté sur le serveur : la production est en
       # strict. Cette copie ne le disait pas, et l'on a cru le contraire.
       PERMISSIONS_MODE: strict
       TZ: Europe/Brussels
       PORT: 3001
       JWT_SECRET: ${JWT_SECRET_PROD:?JWT_SECRET_PROD manquant dans .env}
-      # LE JETON QUI LAISSE L'ASSISTANT LIRE LES IDÉES (3.1.470, GET /api/suggestions/flux, en-tête
+      # LE JETON QUI LAISSE L'ASSISTANT LIRE LES IDÉES (GET /api/suggestions/flux, en-tête
       # X-Lucie-Jeton). Facultatif : vide ou absent, l'adresse répond 404. 32 caractères au moins.
       # Fabriquer :  node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
       # La même valeur va dans les secrets de l'environnement de l'assistant, sous le même nom.
       LUCIE_IDEES_JETON: ${LUCIE_IDEES_JETON:-}
-      # LE PORTAIL DES ÉTUDIANTS (3.1.477, le mur). Lucie va vers lui, jamais l'inverse : par le port interne
+      # LE PORTAIL DES ÉTUDIANTS (le mur). Lucie va vers lui, jamais l'inverse : par le port interne
       # de Caddy (8443, non publié), qui ne mène qu'au port interne du portail. Sans jeton, rien ne passe.
       PORTAIL_INTERNE_URL: http://caddy:8443
       PORTAIL_URL_PUBLIQUE: https://etudiants.lucie-iip.be
       ENSEIGNANTS_URL_PUBLIQUE: https://enseignants.lucie-iip.be
       PORTAIL_JETON: ${PORTAIL_JETON_PROD:-}
-      PRESENCE_QR_ESPACE_SECRET: ${PRESENCE_QR_ESPACE_SECRET_PROD:-}   # le QR signé par l'espace enseignant (3.5.136)
+      PRESENCE_QR_ESPACE_SECRET: ${PRESENCE_QR_ESPACE_SECRET_PROD:-}   # le QR signé par l'espace enseignant
       # LA CLÉ QUI CHIFFRE LES SECRETS DU SECOND FACTEUR (32 octets, base64).
       # Sans elle, le backend REFUSE DE DÉMARRER — volontairement : il ne doit
       # pas accepter des enrôlements qu'il ne saurait pas relire.
@@ -146,7 +146,7 @@ services:
       # ELLE NE SE CHANGE PAS : une nouvelle clé rend illisibles tous les
       # secrets déjà enrôlés, et chacun doit reconfigurer son application.
       MFA_KEY: ${MFA_KEY:?MFA_KEY manquant dans .env}
-      # L'ÉVALUATION DU PERSONNEL (3.5.605) : clé propre, PRODUCTION SEULE (la dev garde sa clé d'essai : une évaluation réelle n'y est
+      # L'ÉVALUATION DU PERSONNEL : clé propre, PRODUCTION SEULE (la dev garde sa clé d'essai : une évaluation réelle n'y est
       # jamais lisible). Absente, le module refuse d'écrire. Voir scripts/vps/EVALUATIONS.md.
       EVAL_KEY: ${EVAL_KEY:-}
     volumes:
@@ -166,7 +166,7 @@ services:
     networks: [lucie-prod]
 
   # ════════════════════════════════════════════════════════════════════════
-  # LE PORTAIL DES ÉTUDIANTS — DE L'AUTRE CÔTÉ DU MUR (3.1.477, Charles : « un mur de Berlin infranchissable »).
+  # LE PORTAIL DES ÉTUDIANTS — DE L'AUTRE CÔTÉ DU MUR.
   # Deux conteneurs par environnement, sur un réseau qui n'est PAS celui de Lucie : ils ne voient ni son
   # backend, ni sa base, ni ses volumes ; ils n'ont ni JWT_SECRET, ni MFA_KEY, ni serveur de courriel. Leur
   # base (portail.db) est à eux, dans leur dossier. Lucie les atteint par Caddy (port interne), jamais l'inverse.
@@ -237,7 +237,7 @@ services:
 
   # ════════════════════════════════════════════════════════════════════════
   # LA SURVEILLANCE — Beszel : RAM, disque, réseau, CPU, avec historique et
-  # alertes (ntfy). Le 5 novembre 2026, le VPS est resté figé onze minutes sans
+  # alertes (ntfy). Un jour, le VPS est resté figé onze minutes sans
   # que rien ne le montre ; on ne l'a vu qu'après coup, dans le journal du noyau.
   #
   # Le hub (la page, https://monitor.lucie-iip.be) est derrière Caddy, sur son
@@ -246,7 +246,7 @@ services:
   # L'agent tourne en réseau hôte pour voir le vrai trafic de l'interface ; il
   # n'écoute que sur un socket Unix partagé avec le hub — aucun port.
   #
-  # PAS DE SOCKET DOCKER pour l'agent (choix du 7 novembre 2026) : il donnerait
+  # PAS DE SOCKET DOCKER pour l'agent : il donnerait
   # le détail par conteneur, mais aussi un accès équivalent à root sur tous les
   # conteneurs, portail compris — contraire au mur. Pour l'ajouter :
   #   - /var/run/docker.sock:/var/run/docker.sock:ro   (volumes de l'agent)

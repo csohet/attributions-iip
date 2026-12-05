@@ -1301,7 +1301,8 @@ tr.ligne-lecture select, tr.ligne-lecture input.input-cell {
 .texte-due hr { border: 0; border-top: 1px solid #C9A84C; margin: 0.6rem 0; }
 .texte-due u { text-underline-offset: 2px; }
 
-/* LE VOILE DES FENÊTRES — UN SEUL, ET RÉGLABLE. Il vivait en deux copies (Fenetre, dialogue) ; l'opacité et le flou
+/* LE VOILE DES FENÊTRES — UN SEUL, ET RÉGLABLE (Configuration → Formes et
+   composants). Il vivait en deux copies (Fenetre, dialogue) ; l'opacité et le flou
    se règlent, la teinte reste l'encre de la maison. */
 .voile-fenetre {
   background: rgba(11, 21, 45, var(--d-voile, .32));
@@ -1497,7 +1498,7 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
   body.impression-gestion .zone-impression table { width: 100% !important; font-size: 8.5pt !important; }
   body.impression-gestion .zone-impression :is(table, .overflow-x-auto, .overflow-auto, .recharts-responsive-container) { break-inside: avoid; }
   body.impression-gestion .zone-impression :is(th, td) { white-space: normal !important; padding: 3px 4px !important; }
-  /* Un nombre ne se coupe pas sur deux lignes : seule la première colonne, le libellé, passe à la ligne. */
+  /* Un nombre ne se coupe pas sur deux lignes (« 623 169 / € ») : seule la première colonne, le libellé, passe à la ligne. */
   body.impression-gestion .zone-impression td:not(:first-child) { white-space: nowrap !important; }
   body.impression-gestion .zone-impression :is(.titre-carte, .intertitre, .titre-ecran, h2, h3, h4) { break-after: avoid; }
   body.impression-gestion .zone-impression thead { display: table-header-group; }
@@ -1643,7 +1644,7 @@ textarea.controle { height: auto; min-height: 4.5rem; white-space: pre-wrap; lin
 .kit-couverture { background: #0E2A4F; color: #fff; border-radius: 14px; padding: 48px 44px 32px; min-height: 1060px; display: flex; flex-direction: column;
   break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .kit-couverture { position: relative; overflow: hidden; }
-/* L'illustration de la section : collée au bord droit de la page, sous les textes. */
+/* L'illustration de la section (le visage du TIM) : collée au bord droit de la page, sous les textes. */
 .kit-couv-illustration { position: absolute; right: 0; top: 10%; width: 36%; pointer-events: none; }
 .kit-couverture > :not(.kit-couv-illustration) { position: relative; }
 .kit-kicker { font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; color: #3E9BD0; }
@@ -1909,7 +1910,7 @@ body .carte .carte, body .corps-fenetre .carte, body .carte .tableau-cadre, body
 body .carte .carte::before, body .carte .carte::after, body .corps-fenetre .carte::before, body .corps-fenetre .carte::after { display: none !important; }
 body .corps-fenetre .carte { padding-left: 0 !important; padding-right: 0 !important; }
 body .carte .carte + .carte, body .corps-fenetre .carte + .carte { border-top: 1px solid var(--c-filet, rgb(var(--gris-200))) !important; }
-/* LA SEMAINE EN UNE PASTILLE : ‹ Semaine n · du – au ›. */
+/* LA SEMAINE EN UNE PASTILLE (proposition A de l'horaire) : ‹ Semaine n · du – au ›. */
 .pastille-semaine { display: inline-flex; align-items: center; gap: 2px; height: 2.25rem; padding: 0 4px; border: 1px solid var(--c-filet, rgb(var(--gris-200)));
   border-radius: 999px; background: var(--c-fond_champ, #fff); font-size: 13px; font-weight: 600; }
 .pastille-semaine > button { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; color: rgb(var(--gris-500)); }

@@ -3,7 +3,7 @@ WORKDIR /app
 
 # poppler-utils fournit pdftotext : les dossiers pédagogiques publiés par la
 # Fédération circulent en PDF, et c'est par lui qu'on en extrait le texte.
-# tesseract-ocr (+ fra) LIT LES SCANS (12 octobre 2026) : un dossier scanné n'a pas de texte, pdftoppm
+# tesseract-ocr (+ fra) LIT LES SCANS : un dossier scanné n'a pas de texte, pdftoppm
 # le met en images et tesseract en tire le texte (parseDossierPedagogique.js, pdfParOcr).
 #
 # Bibliothèques système requises pour que Chromium (téléchargé par Puppeteer à l'installation
@@ -16,10 +16,10 @@ WORKDIR /app
 # fontconfig, Chromium ne sait pas qu'Arial se substitue par Liberation Sans —
 # il retombe sur une police par défaut qu'il étire pour approcher les largeurs
 # demandées. C'est ce qui donnait ce texte élargi dans les PDF exportés.
-# « libreoffice-writer-nogui » (3.5.080) : les annexes Word de la circulaire (EA12, A2…A34) sortent aussi en PDF
+# « libreoffice-writer-nogui » : les annexes Word de la circulaire (EA12, A2…A34) sortent aussi en PDF
 # (services/docx-to-pdf.js) ; sans lui, « Le PDF n'est pas encore disponible sur ce serveur ».
-# « fonts-inter » (3.5.032) : la police du mode d'emploi PDF au modèle du kit FeLSI (lib/guideKit.js).
-# « fonts-crosextra-carlito / caladea » (3.5.565) : les largeurs de Calibri et Cambria, polices des modèles Word de la circulaire ;
+# « fonts-inter » : la police du mode d'emploi PDF au modèle du kit FeLSI (lib/guideKit.js).
+# « fonts-crosextra-carlito / caladea » : les largeurs de Calibri et Cambria, polices des modèles Word de la circulaire ;
 # sans elles, LibreOffice prenait une police plus large et les cases débordaient.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     fontconfig fonts-liberation fonts-dejavu-core fonts-inter fonts-crosextra-carlito fonts-crosextra-caladea \

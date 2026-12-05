@@ -370,7 +370,7 @@ const POSE_PASSAGES = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'se
 const gardePassages = (req, res, next) => (POSE_PASSAGES.includes(req.user?.role) ? next() : res.status(403).json({ error: 'Accès refusé.' }));
 const sectionDeLUE = (ue, annee) => db.prepare(`SELECT section FROM ue WHERE ue_num = ?
   ORDER BY (annee_scolaire = ?) DESC, annee_scolaire DESC LIMIT 1`).get(Number(ue), annee)?.section;
-/* COMPARER UN HORAIRE D'EXAMENS EXCEL : lecture seule, rien ne s'écrit. Le classeur arrive en
+/* COMPARER UN HORAIRE D'EXAMENS EXCEL (lib/comparerExamens.js) : lecture seule, rien ne s'écrit. Le classeur arrive en
    base64 (data URL acceptée). */
 r.post('/comparer-excel', authRequired, async (req, res) => {
   const annee = req.body?.annee || anneeDeTravail(req);
@@ -404,7 +404,7 @@ r.put('/passages', authRequired, gardePassages, (req, res) => {
   res.json({ ok: true, ...x });
 });
 
-/* LES PLAGES D'EXAMEN : les réglages (jours, heures, durée, battement, pauses, jurys, ordre), le
+/* LES PLAGES D'EXAMEN (lib/plagesExamen.js) : les réglages (jours, heures, durée, battement, pauses, jurys, ordre), le
    calcul à chaque changement, puis « Fixer » qui remplace les passages de l'épreuve. Mêmes droits que les passages. */
 const cleEpreuve = q => ({ ue: Number(q.ue ?? q.ue_num), session: Number(q.session) === 2 ? 2 : 1, cours: String(q.cours ?? q.cours_code ?? '') });
 const nomNet = e => ({ id: e.id, nom: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim(), matricule: e.id_ecampus || '' });

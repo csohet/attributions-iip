@@ -160,7 +160,7 @@ function CarteEtCompte({ val, modifs, poser, peut }) {
     </div>);
 }
 
-/* LA SECTION SUR LA FICHE. La section
+/* LA SECTION SUR LA FICHE (AEVALIOTIS Mati : « ajouter la section dans la fiche signalétique de l'étudiant »). La section
    de rattachement se lit ici, et se change par la porte qui existait (le cursus repris, POST /:id/cursus/reprendre : signé et daté). */
 function SectionEtudiant({ e, etudId, onFait }) {
   const droits = useDroits();
@@ -419,7 +419,7 @@ function versDate(v) {
   if (v == null || v === '') return null;
   if (v instanceof Date && !isNaN(v)) return v.toISOString().slice(0, 10);
 
-  // Numéro de série Excel, compté 1899.
+  // Numéro de série Excel, compté depuis le 30 décembre 1899.
   if (typeof v === 'number' && v > 20000 && v < 60000) {
     return new Date(Date.UTC(1899, 11, 30) + v * 86400000).toISOString().slice(0, 10);
   }

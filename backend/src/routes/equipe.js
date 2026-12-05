@@ -139,7 +139,7 @@ export function semaineTempsDeTravail(uid, lundi) {
 const lundiDe = date => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 
 /** Ce que la tuile montre : qui est là maintenant, et la permanence du jour. */
-/** Qui est là, maintenant (ou un autre jour) : la route, et l'espace enseignant. */
+/** Qui est là, maintenant (ou un autre jour) : la route, et l'espace enseignant (bouton Contacter / Urgence). */
 export function etatMaintenant(req) {
   /* UN AUTRE JOUR DE LA SEMAINE : `?date=AAAA-MM-JJ` lit la frise de ce jour-là. Hors aujourd'hui, il n'y a pas de
    * « maintenant » : un jour à venir se lit tout entier « attendu », un jour passé « fini ». */

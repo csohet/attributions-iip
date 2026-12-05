@@ -78,7 +78,7 @@ export function GrilleAnnee({ children, className = '', droite = '5.5rem' }) {
  * La ligne du temps de l'agenda. `apres` : des rangées à poser sous l'agenda (les personnes du temps de travail).
  * `selSemaine` / `onSemaine` : la semaine choisie quand aucun pinceau n'est pris.
  */
-/* `simple` : l'année telle qu'un enseignant a besoin de la lire — les moments, les cours, l'école ;
+/* `simple` (l'espace enseignant) : l'année telle qu'un enseignant a besoin de la lire — les moments, les cours, l'école ;
    ni la tension des semaines, ni les sections, ni les stages, qui sont des lectures de gestion. */
 export default function AgendaLigne({ annee, ag, recharger, apres = null, selSemaine = null, onSemaine = null, droite = '5.5rem', onChange = null, simple = false, onDates = null, barreDebut = null, plusItems = [] }) {
   /* `barreDebut` (Année|Mois de l'écran) et `plusItems` (Aligner…) entrent dans la barre unique de l'agenda. */
@@ -259,7 +259,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
               </button>; })}
             <div />
           </GrilleAnnee>
-          {/* LES UNITÉS ET LES SESSIONS : par semaine, les ouvertures et fermetures d'unités,
+          {/* LES UNITÉS ET LES SESSIONS (l'agenda comme seule porte) : par semaine, les ouvertures et fermetures d'unités,
               les épreuves et les délibérations ; un clic ouvre l'écran où elles se posent. */}
           {!simple && plusRangees && ag.unites && (onDates || ag.unites.some(x => x.ouvertures.length || x.fermetures.length)) && (
             <GrilleAnnee droite={droite}>

@@ -3,7 +3,7 @@
 // Lucie — Attestations de réussite d'unité d'enseignement
 //
 // Une attestation PAR UNITÉ RÉUSSIE, conformément aux articles 52, 53 et 58
-// alinéa 1er du décret 1991. Ce n'est pas le diplôme ni le
+// alinéa 1er du décret du 16 avril 1991. Ce n'est pas le diplôme ni le
 // certificat de section : c'est la pièce qui atteste qu'un étudiant a suivi
 // avec fruit une unité déterminée.
 //
@@ -818,7 +818,8 @@ export function finDeLUE(etudId, ueNum, annee) {
       ORDER BY (num_organisation = ?) DESC, date_fin DESC LIMIT 1`).get(Number(ueNum), annee, org)?.date_fin || null;
   } catch { return null; }
 }
-/* LA PREMIÈRE SESSION RÉUSSIE FAIT FOI : une décision « réussi » de seconde session posée pour un étudiant déjà réussi en première (lot de plein droit, années
+/* LA PREMIÈRE SESSION RÉUSSIE FAIT FOI (Anne Warnimont : « réussi à l'issue de la seconde session alors qu'elle a réussi en
+   première ») : une décision « réussi » de seconde session posée pour un étudiant déjà réussi en première (lot de plein droit, années
    reprises) ne fait pas de lui un réussi de seconde session. */
 function sessionDeReussite(etudId, ueNum, annee) {
   try {

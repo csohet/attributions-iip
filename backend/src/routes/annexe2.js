@@ -2,7 +2,7 @@
 /**
  * annexe2.js — Attestation du progrès des études (Office des Étrangers).
  *
- * Formulaire standard de l'annexe 2 de l'arrêté ministériel,
+ * Formulaire standard de l'annexe 2 de l'arrêté ministériel du 28 mars 2022,
  * visé à l'article 103, §1er, alinéa 1er, 5° de l'arrêté royal
  * 1981 sur l'accès au territoire, le séjour, l'établissement et l'éloignement
  * des étrangers.

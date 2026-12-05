@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES RAPPELS AUX ÉTUDIANTS.
+// LES RAPPELS AUX ÉTUDIANTS (étape 4 — analyse : docs/contexte/analyse-rappels-2026-10-30.md, E1 à E7).
 // Tranché : E1 à E7 partent tous d'office, AU PLUS UN AVIS PAR JOUR et par étudiant.
 //
 // Un rappel d'étudiant ne dit RIEN de ce qui l'attend au-delà d'un intitulé (« un document vous attend », « votre PAE
@@ -72,7 +72,7 @@ export function genererRappelsEtudiants(annee, { jour = null, force = false } = 
   const qui = joignables();
   const deposer = (etudiantId, cle, objet, jalon, titre) => {
     if (!qui.has(etudiantId) || !rappelActif(cle)) return;
-    // La fonction de l'espace dont parle le rappel doit être ouverte pour cet étudiant.
+    // La fonction de l'espace dont parle le rappel doit être ouverte pour cet étudiant (Configuration → Fonctions).
     if (!fonctionPour(FONCTION_DU_RAPPEL[cle], { etudiantId })) return;
     const r = db.prepare(`INSERT OR IGNORE INTO rappel_etudiant (etudiant_id, cle, objet, jalon, titre) VALUES (?,?,?,?,?)`)
       .run(etudiantId, cle, String(objet), String(jalon), titre);

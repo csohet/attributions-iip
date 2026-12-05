@@ -67,7 +67,7 @@ export default function PreparerAnnee() {
         ? <ConceptionSection integre annee={annee} section={section} onSection={setSection} plus={plus} />
         : <Encadre etat="surveiller">L’année {annee} n’existe pas encore : créez-la à l’étape 1.</Encadre>)}
       {etape === 'simulation' && <>
-        {/* LES CHIFFRES SONT À L'ÉTAPE 3, ET SEULEMENT LÀ : effectifs par bloc et par UE, estimations, groupes. */}
+        {/* LES CHIFFRES SONT À L'ÉTAPE 3, ET SEULEMENT LÀ (projet D) : effectifs par bloc et par UE, estimations, groupes. */}
         {annees.includes(annee) && <ConceptionSection integre partie="chiffres" annee={annee} section={section} onSection={setSection} plus={plus} />}
         <EtapeSimulation annee={annee} section={section} onSection={setSection} />
       </>}

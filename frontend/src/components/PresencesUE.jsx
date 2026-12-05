@@ -101,7 +101,7 @@ export default function PresencesUE({ ueInitiale = null }) {
   }
   // LES GESTES RAPIDES : une séance « tous présents », ou toute l'UE jusqu'à une date — les cases vides seules.
   const [jusquau, setJusquau] = useState(new Date().toISOString().slice(0, 10));
-  /* UN GESTE QUI CALCULE LE DIT : le compte des cases vides
+  /* UN GESTE QUI CALCULE LE DIT (Florian : « quand je clique, rien ne se passe ») : le compte des cases vides
      peut prendre de longues secondes (toutes les UE d'une section ou de l'école). Pendant ce temps, les boutons se grisent
      et une ligne dit ce que Lucie fait ; une réponse vide ou une erreur se dit aussi. */
   const [occupe, setOccupe] = useState(null);
@@ -262,7 +262,7 @@ export default function PresencesUE({ ueInitiale = null }) {
                     <b>{String(l.etudiant.nom || '').toUpperCase()}</b> {l.etudiant.prenom}
                     {l.ch && <b className="ml-1" title="Programme menant à une codiplômation : réputé assidu, prise de présences non obligatoire (circulaire 9764)">CH</b>}
                     {l.etudiant.id_ecampus && <span className="block text-xs text-slate-400">{l.etudiant.id_ecampus}</span>}
-                    {/* L'ABANDON : sa date, au registre. */}
+                    {/* L'ABANDON (circulaire 9764) : sa date, au registre. */}
                     <button type="button" className="block text-xs underline text-slate-500" onClick={async () => {
                       const v = await saisir({ titre: `Abandon — ${String(l.etudiant.nom || '').toUpperCase()} ${l.etudiant.prenom || ''}`, message: 'Date de l’abandon (aaaa-mm-jj). Vide : l’étudiant n’est plus en abandon.', valeur: l.sortie_le || new Date().toLocaleDateString('sv-SE'), confirmer: 'Enregistrer' });
                       if (v == null) return;

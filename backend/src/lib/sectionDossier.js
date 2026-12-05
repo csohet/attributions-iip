@@ -10,7 +10,7 @@
 //
 // LA RÈGLE, UNE FOIS : la section d'un dossier est celle de l'ÉTUDIANT quand
 // l'unité lui est rattachée (ue_section) ou qu'elle est « hors cursus » ;
-// sinon, celle de l'unité. C'est le mécanisme du hors cursus,
+// sinon, celle de l'unité. C'est le mécanisme du hors cursus (2.11.1),
 // étendu aux unités rattachées.
 // ─────────────────────────────────────────────────────────────────────────────
 import db from '../db/index.js';

@@ -52,7 +52,7 @@ function index() {
   }
   return m;
 }
-/** « LE RIGOLEUR Juliette » : on essaie chaque coupure nom / prénom, de la plus courte à la plus longue. */
+/** « LE GOFF Julie » : on essaie chaque coupure nom / prénom, de la plus courte à la plus longue. */
 function retrouver(nomComplet, idx) {
   const mots = net(nomComplet).split(' ').filter(Boolean);
   for (let k = 1; k < mots.length; k++) {

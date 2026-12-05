@@ -1,4 +1,4 @@
-# L'espace enseignant — mise en place (3.5.076)
+# L'espace enseignant — mise en place
 
 L'espace enseignant vit **dans le portail des étudiants déjà installé** (même conteneur, même base `portail.db`,
 mêmes secrets), derrière le même mur. Il a seulement **son adresse** : `enseignants.lucie-iip.be` (et
@@ -16,7 +16,7 @@ mêmes secrets), derrière le même mur. Il a seulement **son adresse** : `ensei
 5. **Vérifier** : `https://enseignants-dev.lucie-iip.be` montre « Lucie · espace enseignant » ; `/api/enseignant/appareil`
    répond `{"reconnu":false}`.
 
-## Le QR de présence dans l'espace (3.5.136) — un secret de plus
+## Le QR de présence dans l'espace — un secret de plus
 
 L'espace signe lui-même le QR de présence avec une clé **à part**, qui ne sert qu'à ce QR. Elle doit être **la même** sur le
 backend de Lucie et sur le backend du portail, une valeur pour la dev, une autre pour la production (32 caractères au moins) :

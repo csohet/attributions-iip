@@ -1,6 +1,6 @@
 #!/bin/sh
 # ─────────────────────────────────────────────────────────────────────────────
-# LES LISTES D'ADRESSES DU PORTAIL DES ÉTUDIANTS (3.1.513, Charles : « interdire un accès en dehors de la
+# LES LISTES D'ADRESSES DU PORTAIL DES ÉTUDIANTS (« interdire un accès en dehors de la
 # Belgique, et même VPN »). Le portail ne s'ouvre que depuis une adresse belge, hors hébergeurs et VPN connus
 # (portail/src/geo.js). Ce script pose les deux listes dans le dossier de données de chaque portail :
 #   be.cidr  — blocs attribués à la Belgique (ipdeny.com, IPv4 et IPv6 ; données RIR, libres d'usage) ;
@@ -20,7 +20,7 @@ prendre https://www.ipdeny.com/ipblocks/data/aggregated/be-aggregated.zone "$T/b
 prendre https://www.ipdeny.com/ipv6/ipaddresses/aggregated/be-aggregated.zone "$T/be.cidr"
 prendre https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv4.txt "$T/vpn.cidr"
 prendre https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv4.txt "$T/vpn.cidr"
-# Le Relais privé d'Apple : ses sorties marquées Belgique passent (3.5.542). Le portail la retélécharge aussi lui-même.
+# Le Relais privé d'Apple : ses sorties marquées Belgique passent. Le portail la retélécharge aussi lui-même.
 curl -fsS --max-time 120 https://mask-api.icloud.com/egress-ip-ranges.csv | awk -F, '$2=="BE"{print $1}' > "$T/relais.cidr" || true
 
 [ "$(wc -l < "$T/be.cidr")" -ge 500 ] || { echo "$(date) liste belge trop courte : rien n'est changé"; exit 1; }

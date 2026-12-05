@@ -457,7 +457,7 @@ export default function HoraireSemaine({ consultation = false }) {
       {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2">{erreur}</div>}
       {!classes.length && !erreur && <p className="text-slate-500">Aucune classe : l'horaire se construit sur les groupes des attributions, et aucun groupe n'existe encore cette année.</p>}
 
-      {/* UNE SEULE TUILE : la fiche ouverte, l'horaire et elle ne font qu'un cadre, séparés d'un filet marine. */}
+      {/* UNE SEULE TUILE (maquette B validée) : la fiche ouverte, l'horaire et elle ne font qu'un cadre, séparés d'un filet marine. */}
       <div className={(sel || multi) ? 'grid grid-cols-[minmax(0,1fr)_24rem] border border-slate-200 rounded-carte overflow-hidden bg-white'
         : `grid gap-3 ${vue === 'classe' && !consultation ? 'grid-cols-[minmax(0,1fr)_15rem]' : 'grid-cols-1'}`}>
         {/* LA GRILLE */}
@@ -876,7 +876,7 @@ export default function HoraireSemaine({ consultation = false }) {
             {roleEcrit && !String(sel.id).startsWith('m:') && (
               <button type="button" className="bouton bouton-compact" onClick={() => { setPrevenir([sel.id]); }}>
                 Prévenir de cette séance…{sel.prevenus_le ? ` (déjà le ${court(String(sel.prevenus_le).slice(0, 10))})` : ''}</button>)}
-            {/* L'EXAMEN : la séance porte l'examen du cours ; sa date, son heure et son local vont
+            {/* L'EXAMEN (idée 67 de Marie Lambert) : la séance porte l'examen du cours ; sa date, son heure et son local vont
                 au calendrier des sessions, et suivent la séance quand elle bouge. */}
             {sel.cours_code && (
               <label className="flex items-center gap-2 flex-wrap">

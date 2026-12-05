@@ -40,7 +40,7 @@ jobs:
       - name: Générer le changelog depuis Git
         run: git log -100 --pretty=format:'%H%x09%aI%x09%s' > backend/git-changelog.tsv
 
-      # --- Frontend D'ABORD (30 octobre 2026) ---
+      # --- Frontend D'ABORD ---
       # La dev se met à jour dès que l'image du backend paraît ; publiée avant celle du frontend, elle relançait la dev
       # avec l'ancien frontend (badge « 3.1.503 ≠ 3.1.504 », trois fois le même jour). Le frontend passe donc devant.
       - name: Build & push frontend (dev)
@@ -73,7 +73,7 @@ jobs:
           cache-from: type=gha,scope=backend-dev
           cache-to: type=gha,scope=backend-dev,mode=max
 
-      # LE PORTAIL DES ÉTUDIANTS (3.1.477, le mur) : deux images à part — le serveur (dossier portail/, rien de
+      # LE PORTAIL DES ÉTUDIANTS (le mur) : deux images à part — le serveur (dossier portail/, rien de
       # Lucie) et le site (frontend/Dockerfile.portail, la seule entrée portail.html).
       - name: Build & push portail — serveur-dev
         uses: docker/build-push-action@v5

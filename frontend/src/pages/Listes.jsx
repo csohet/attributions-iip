@@ -375,7 +375,7 @@ const ENTITES = {
         // SEULEMENT LA SÉLECTION de la liste des étudiants.
         const sel = selectionEtudiants().ids;
         if (filtres.selection && sel.length) { const s = new Set(sel); l = l.filter(r => s.has(Number(r.id_lucie ?? r.id))); }
-        /* LES ECTS AU PROGRAMME : de … à …, et l'ordre de la liste. */
+        /* LES ECTS AU PROGRAMME (idée 70 de Marie Lambert) : de … à …, et l'ordre de la liste. */
         const mini = filtres.ects_min === '' || filtres.ects_min == null ? null : Number(filtres.ects_min);
         const maxi = filtres.ects_max === '' || filtres.ects_max == null ? null : Number(filtres.ects_max);
         if (mini != null || maxi != null) l = l.filter(r => (mini == null || Number(r.ects_pae || 0) >= mini) && (maxi == null || Number(r.ects_pae || 0) <= maxi));
@@ -531,7 +531,8 @@ function groupesEnColonnes(rows, cols) {
   return { rows: rows2, cols: [...base, ...colsG.map(({ key, label }) => ({ key, label }))] };
 }
 
-/* UN COURS PAR ONGLET. Pour une UE choisie sans cours : la liste de chaque cours, chacune sur son onglet d'Excel et sa page de PDF. */
+/* UN COURS PAR ONGLET (AEVALIOTIS Mati : « choisir la section, et avoir un onglet par cours, pour ne photocopier que la liste
+   dont j'ai besoin »). Pour une UE choisie sans cours : la liste de chaque cours, chacune sur son onglet d'Excel et sa page de PDF. */
 async function listesParCours(def, annee, filtres, coursList) {
   const out = [];
   for (const c of coursList) {
@@ -707,7 +708,7 @@ export default function Listes({ integre = false, domaine = null, rapports = nul
      ailleurs la liste restait vide, donc le champ retombait sur une saisie
      libre « ex: 95 ». Or une UE libre n'existe pas — on tape 95, l'unité 95
      n'est pas de cette section ou de cette année, et la liste sort vide sans
-     rien dire. C'est la leçon déjà tirée pour la valorisation : le
+     rien dire. C'est la leçon déjà tirée pour la valorisation en 2.11.8 : le
      numéro d'unité ne se tape plus, il se choisit dans le catalogue.
      Sans section choisie, on charge les unités de l'année : « toutes
      sections » est un filtre légitime, et le choix reste dans une liste. */
@@ -2291,7 +2292,7 @@ ${methodologie}
 }
 
 
-// build final 1781701639
+// build final 2.22.1 — 1781701639
 
 /* ══════════════════════ HEURES CONTACT VIEW ══════════════════════ */
 function HeuresContactView({ sections, annee }) {

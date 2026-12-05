@@ -75,7 +75,7 @@ export function nomPropreDepuisChaine(texte) {
  * COUPER UNE IDENTITÉ EN DEUX — et savoir de quel côté est le prénom.
  *
  * C'est la même règle que ci-dessus, rendue en deux morceaux plutôt qu'en une
- * chaîne. « VERHOEVEN Anne » donne { nom: 'VERHOEVEN', prenom: 'Anne' } quel
+ * chaîne. « DURAND Anne » donne { nom: 'DURAND', prenom: 'Anne' } quel
  * que soit l'ordre des mots : ce sont les CAPITALES qui désignent le nom de
  * famille, jamais la position.
  */

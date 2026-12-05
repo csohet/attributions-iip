@@ -96,7 +96,9 @@ export const MOTIFS_DI = [
   { code: 'alternative_7e', libelle: 'Alternatives 7e reprises par l\u2019EA (circulaire 9537)' },
 ];
 
-/* L'EXEMPTION EST PAR ANNÉE, ET SA PIÈCE A UNE DATE. L'exemption
+/* L'EXEMPTION EST PAR ANNÉE, ET SA PIÈCE A UNE DATE (circulaire 9764 : « les documents permettant d'obtenir une
+   exonération restent valables pour toute l'année académique, à condition que le 1/10e de l'UE se situe dans cette même année » ;
+   les pièces valent pour les UE dont le 1/10 est postérieur à la date à laquelle l'apprenant remplit la condition). L'exemption
    vivait sur la fiche de l'étudiant, sans année : celle de 2025-2026 valait encore en 2026-2027. Table `di_exemption`, une ligne par
    étudiant et par année ; à défaut, la fiche (les années d'avant). */
 export function exemptionDI(etudId, annee) {

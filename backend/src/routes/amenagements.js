@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — Aménagements raisonnables (décret, enseignement
+// Lucie — Aménagements raisonnables (décret du 30 juin 2016, enseignement
 // pour adultes inclusif, mis à jour)
 //
 // Un aménagement raisonnable est matériel ou pédagogique. Il « ne remet pas en

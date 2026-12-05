@@ -143,7 +143,7 @@ function etudiantsVisibles() {
     const fonctions = fonctionsEspace(e.id);
     const apercu = apercus.has(e.id);
     return { id: e.id, nom: e.nom, prenom: e.prenom, email_ecole: String(e.email_ecole || '').includes('@') ? e.email_ecole : '',
-      // « Aperçu seulement » aussi pour un étudiant SANS adresse d'institut : le portail
+      // « Aperçu seulement » aussi pour un étudiant SANS adresse d'institut (HURET Sophie, étudiante de test) : le portail
       // n'admet un étudiant sans adresse que sous cette marque — il la rejetait, et l'aperçu répondait « le portail n'a pas reçu ».
       fonctions, donnees: apercu ? toutesVues() : fonctions, apercu_seul: apercu && (!fonctions.length || !String(e.email_ecole || '').includes('@')),
       matricules: [...new Set([e.id_ecampus, ...(parId.get(e.id) || [])].filter(Boolean))], essai: essais.has(Number(e.id)) };
@@ -237,7 +237,7 @@ export async function resultatsPublies(ids) {
     const reussi = l.resultat === 'reussi';
     // Le détail, pour l'année active (les années reprises n'ont pas toujours leurs notes par acquis).
     const detail = l.annee_scolaire === annee && l.close ? detailResultat(l.etudiant_id, l.ue_num, l.annee_scolaire, l.resultat) : null;
-    // LA FAVEUR EN VIOLET : une unité accordée par le Conseil se dit « Réussi par faveur », état « faveur ».
+    // LA FAVEUR EN VIOLET (audit) : une unité accordée par le Conseil se dit « Réussi par faveur », état « faveur ».
     const faveur = reussi && !!detail?.faveur;
     // LES SESSIONS CLOSES DE L'UNITÉ, pour les colonnes S1 / S2 : décision et note de chacune.
     const sessions = [];
@@ -740,7 +740,7 @@ async function etape(nom, fn) {
 }
 /** Le prochain passage (dans les dix secondes) dépose tout : après un geste de l'école que le portail doit voir vite. */
 export const deposerBientot = () => { if (versFil) { versFil('bientot').catch(() => { tours = 0; }); return; } tours = 0; };
-/* LE SECOND FIL : dans Lucie, `versFil` transmet au fil du portail les gestes qui touchent au relevé et
+/* LE SECOND FIL (lib/portailFil.js) : dans Lucie, `versFil` transmet au fil du portail les gestes qui touchent au relevé et
    aux dépôts ; dans le fil lui-même, il reste nul et le geste se fait sur place. */
 let versFil = null;
 export function brancherFil(f) { versFil = f; }
@@ -752,7 +752,7 @@ export async function passerPortail() {
     await etape('releve', relever);
     // L'ESPACE ENSEIGNANT : relevé à chaque passage ; déposé toutes les deux minutes, et aussitôt après des
     // présences reprises (pour qu'il voie ce que Lucie a gardé). Une panne ici n'arrête pas l'espace des étudiants.
-    // Le relevé de l'espace enseignant a sa propre boucle, rapide.
+    // Le relevé de l'espace enseignant a sa propre boucle, rapide (`releverEnseignantsVite`).
     const ensDepot = tours % 12 === 0;
     if (ensDepot) {
       /* LES MOTS DE PASSE D'ABORD, À PART : un petit envoi, qui ne dépend pas du reste. */

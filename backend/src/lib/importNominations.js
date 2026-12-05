@@ -14,7 +14,7 @@ const texte = s => [...String(s).matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].ma
 const paragraphes = cellule => [...cellule.matchAll(/<w:p[ >].*?<\/w:p>/gs)].map(p => texte(p[0])).filter(Boolean);
 const nombre = s => { const n = Number(String(s).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
-/** « VAN GOETHEM Roland » → nom (les mots en capitales du début), prénom (le reste). */
+/** « VAN DAMME Paul » → nom (les mots en capitales du début), prénom (le reste). */
 export function separerNom(s) {
   const mots = String(s).trim().split(/\s+/);
   let i = 0;

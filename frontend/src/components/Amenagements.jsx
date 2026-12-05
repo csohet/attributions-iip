@@ -11,7 +11,7 @@ import { demander } from '../lib/dialogue.jsx';
 import { SortiesFiche } from '../lib/sortiesFiche.jsx';
 
 /**
- * Aménagements raisonnables — décret.
+ * Aménagements raisonnables — décret du 30 juin 2016.
  *
  * L'écran suit la procédure : la demande, la pièce produite, la décision
  * motivée du Conseil des études, la notification par la direction, et le
@@ -605,7 +605,8 @@ function PiecesDossier({ d, etudId, onChange, setMessage }) {
     } finally { setEnCours(false); }
   }
 
-  /* L'ACCUSÉ DE RÉCEPTION, AVEC LA COPIE DE LA DEMANDE — avant la décision. Un seul courriel à l'adresse d'école de l'étudiant,
+  /* L'ACCUSÉ DE RÉCEPTION, AVEC LA COPIE DE LA DEMANDE (Audrey Perez : « cela les rassure
+     d'avoir une preuve ») — avant la décision. Un seul courriel à l'adresse d'école de l'étudiant,
      l'accusé et le formulaire chacun dans son PDF ; le dossier garde quand et par qui. */
   async function accuser() {
     setEnCours(true);

@@ -43,7 +43,7 @@ export function normaliser(r = {}) {
     .map(j => ({ local: String(j?.local || '').trim().slice(0, 80), places: borne(j?.places, 0, 999, 0) }));
   return {
     forme: ['vagues', 'groupes'].includes(r.forme) ? r.forme : 'oral',
-    // PAR GROUPES : chaque plage reçoit un petit groupe ; les étudiants peuvent se choisir des partenaires.
+    // PAR GROUPES (mises en situation) : chaque plage reçoit un petit groupe ; les étudiants peuvent se choisir des partenaires.
     taille: borne(r.taille, 2, 20, 4),
     partenaires: r.forme === 'groupes' && !!r.partenaires,
     partie: String(r.partie || '').trim().slice(0, 60),

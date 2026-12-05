@@ -122,7 +122,7 @@ function pageLocal(D, P, lc, jours) {
 
 const pc = x => (x == null ? '—' : `${Math.round(x * 100)} %`);
 const TEINTE_ETAB = { iip: C.orange, helb: C.bleu, sans: C.gris, inconnu: '#B8C2D0' };
-// Les niveaux d'occupation : orange sous 50 %, bleu de 50 à 70 %, vert au-delà.
+// Les niveaux d'occupation (l'étude des locaux) : orange sous 50 %, bleu de 50 à 70 %, vert au-delà.
 const NIVEAU = { bas: C.orange, moyen: C.bleu, haut: C.vert };
 const JOURS5 = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
 /** Les carrés jours × plages, puis le soir bâtiment par bâtiment. */

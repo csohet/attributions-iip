@@ -310,7 +310,7 @@ async function enPdf(buf) {
   return docxToPdf(buf);
 }
 
-/* LA LISTE DES DISPONIBILITÉS ET DES PERTES PARTIELLES DE CHARGE : le calcul et la saisie de l'année,
+/* LA LISTE DES DISPONIBILITÉS ET DES PERTES PARTIELLES DE CHARGE (lib/annexePPC.js) : le calcul et la saisie de l'année,
    puis le Word (ou le PDF) rempli. Avant les routes paramétriques. */
 r.get('/ppc', authRequired, PEUT, async (req, res) => {
   try { const { lirePPC } = await import('../lib/annexePPC.js'); res.json(lirePPC(String(req.query.annee || anneeActivePPC()))); }

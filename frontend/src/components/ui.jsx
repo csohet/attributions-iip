@@ -1411,7 +1411,7 @@ export function GroupeFenetre({ titre, ton = 'neutre', children }) {
  * l'icône en gris, ce qu'on emporte à droite. Ce qui doit alerter le dit par
  * son ton, et il est alors le seul de la liste à le faire.
  */
-/* LE CODE D'UNE PIÈCE ÉTUDIANTE : « R-01 » sur la pastille discrète de sa famille. */
+/* LE CODE D'UNE PIÈCE ÉTUDIANTE (lib/codesPieces.js) : « R-01 » sur la pastille discrète de sa famille. */
 export function CodePiece({ cle, code: c0 = null, neutre = false }) {
   const p = c0 ? { code: c0 } : pieceDe(cle);
   const f = p && familleDe(p.code);

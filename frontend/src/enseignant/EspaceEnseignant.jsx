@@ -807,7 +807,8 @@ function RechercheEspace({ faces, onFace, onCours, onAide }) {
 }
 
 /* LES AMÉNAGEMENTS RAISONNABLES DE MES COURS. Ils n'étaient que dans la fiche d'un étudiant, au survol d'une pastille des notes, et dans « À rendre »
-   quand un avis est attendu. Ici, cours par cours : les étudiants qui ont un aménagement accordé et leurs MESURES — rien d'autre. Une mesure liée à une
+   quand un avis est attendu. Ici, cours par cours : les étudiants qui ont un aménagement accordé et leurs MESURES — rien d'autre
+   (secret professionnel, décret du 30 juin 2016, art. 5 : ni la pièce, ni la situation, ni la motivation). Une mesure liée à une
    unité ne paraît que sous cette unité. Lu du tableau déposé par Lucie (`tableauDe`). Imprimable pour préparer un examen. */
 function MesAmenagements() {
   const [t, setT] = useState(null);
@@ -933,7 +934,7 @@ export default function EspaceEnseignant() {
   // « Mes prestations » ne paraît que pour un expert : Lucie le sait par ses attributions.
   const [expert, setExpert] = useState(false);
   useEffect(() => { if (lucie) fetch('/api/prestations-experts/moi').then(r => r.json()).then(j => setExpert(!!j?.expert)).catch(() => {}); }, [lucie]);
-  // LA VISITE GUIDÉE : à la première entrée, une fois les écrans de Lucie prêts ; elle finit sur
+  // LA VISITE GUIDÉE (comme l'espace étudiant) : à la première entrée, une fois les écrans de Lucie prêts ; elle finit sur
   // Aujourd'hui. Relancée depuis Aide.
   const [visite, setVisite] = useState(false);
   const idVisite = moi ? (moi.email || moi.id) : null;
@@ -1016,7 +1017,7 @@ export default function EspaceEnseignant() {
         <Garde cle={face}>
         {moi.apercu && <div className="bloc-etat px-3 py-2 text-sm mb-4" data-etat="surveiller"><b>Aperçu de la direction</b> — l’espace de {String(moi.nom || '').toUpperCase()} {moi.prenom} tel qu’il le voit.
           Lecture seule : rien ne s’enregistre. Ouvert par {moi.apercu.par}.</div>}
-        {/* LA COORDINATION QUI ENSEIGNE : son
+        {/* LA COORDINATION QUI ENSEIGNE (Angela Dacier : « je n'ai plus de compte coordination mais professeur ») : son
             compte est toujours celui de la coordination ; ici, c'est son espace de PROFESSEUR. Le travail de coordination se fait dans Lucie. */}
         {!moi.apercu && moi.role && moi.role !== 'professeur' && face === 'aujourdhui' && (
           <div className="bloc-etat px-3 py-2 text-sm mb-4 flex items-center gap-3 flex-wrap" data-etat="disponible">

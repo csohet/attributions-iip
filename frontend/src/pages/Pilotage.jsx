@@ -968,7 +968,7 @@ export default function Pilotage({ vue = 'tout' }) {
           <EnteteCarte titre={`Dotation organique · Civile ${d.annee_civile}`} />
 
           <div className="p-4 border-b border-gray-100 space-y-3">
-            {/* CINQ CHIFFRES EN LIGNE ; la couleur ne dit que l'état. */}
+            {/* CINQ CHIFFRES EN LIGNE (proposition A : « plus de cadre ni de tuile ») ; la couleur ne dit que l'état. */}
             <RangeeChiffres className="chiffres-grands">
               <ChiffreEtat forme="nombre" valeur={fmt(d.dotation_organique)} libelle="dotation (périodes B)"
                 aide="La dotation organique de l’année civile, en périodes B, telle que saisie dans la configuration de la dotation (Plus)." />
@@ -1025,7 +1025,7 @@ export default function Pilotage({ vue = 'tout' }) {
           {d.enveloppes.length > 0 && (
             <div className="px-4 py-3 border-b border-gray-100">
               <div className="intertitre mb-1">Enveloppes extérieures</div>
-              {/* UNE LIGNE PAR ENVELOPPE : usage / périodes, la jauge, le solde — en couleur s'il dépasse. */}
+              {/* UNE LIGNE PAR ENVELOPPE (proposition A) : usage / périodes, la jauge, le solde — en couleur s'il dépasse. */}
               <div>
                 {d.enveloppes.map(e => {
                   const dep = e.solde < 0, p = Math.min(100, Math.max(0, Number(e.pct) || 0));
@@ -1734,7 +1734,7 @@ export default function Pilotage({ vue = 'tout' }) {
         .map(l => `<link rel="stylesheet" href="${l.href}">`).join('');
       const racine = document.documentElement;
       const attrs = [...racine.attributes].filter(a => a.name !== 'class' || a.value).map(a => `${a.name}="${String(a.value).replace(/"/g, '&quot;')}"`).join(' ');
-      /* UNE CARTE PLUS HAUTE QU'UNE DEMI-PAGE PEUT SE COUPER : gardée entière, elle
+      /* UNE CARTE PLUS HAUTE QU'UNE DEMI-PAGE PEUT SE COUPER (« pas de pages blanches ou peu remplies ») : gardée entière, elle
          passe à la page suivante et laisse une demi-page vide ; ses lignes, elles, ne se coupent jamais. */
       const demiPage = copilPortrait ? 520 : 330;
       zone.querySelectorAll('.carte, section, table, .overflow-x-auto').forEach(c => c.classList.toggle('peut-couper', c.getBoundingClientRect().height > demiPage));

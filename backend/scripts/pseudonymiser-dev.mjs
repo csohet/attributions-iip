@@ -77,7 +77,7 @@ const fauxMatricule = v => String(v).replace(/\d+/g, d => chiffres(v, d.length, 
 
 function remplacerMots(texte) {
   if (typeof texte !== 'string' || texte.length === 0) return texte;
-  // Un numéro national écrit à la belge se coupe en morceaux : on le remplace d'un bloc.
+  // Un numéro national écrit à la belge (99.03.14-123.45) se coupe en morceaux : on le remplace d'un bloc.
   texte = texte.replace(/\b\d{2}\.\d{2}\.\d{2}-\d{3}\.\d{2}\b/g, m => { const f = chiffres(m.replace(/\D/g, ''), 11, 'rn'); return `${f.slice(0, 2)}.${f.slice(2, 4)}.${f.slice(4, 6)}-${f.slice(6, 9)}.${f.slice(9)}`; });
   return texte.replace(MOT, (mot, pos) => {
     const avant = texte[pos - 1] || '', apres = texte[pos + mot.length] || '';

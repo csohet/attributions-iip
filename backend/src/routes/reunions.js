@@ -891,7 +891,7 @@ r.get('/:id', authRequired, (req, res) => {
   res.json({ ...reunion, participants, taches, reste });
 });
 
-/* IMPORTER UN COMPTE RENDU : Word, PDF ou texte, en base64 ; Lucie PROPOSE la réunion (fiche, ordre du
+/* IMPORTER UN COMPTE RENDU (lib/importReunion.js) : Word, PDF ou texte, en base64 ; Lucie PROPOSE la réunion (fiche, ordre du
    jour, points, tâches), rien ne s'écrit — l'écran la fait relire puis la crée par les deux routes habituelles. */
 r.post('/importer', authRequired, async (req, res) => {
   const b64 = String(req.body?.fichier || '').replace(/^data:[^,]*,/, '');

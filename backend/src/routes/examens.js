@@ -63,7 +63,7 @@ r.post('/documents', authRequired, garde, (req, res) => {
   const seulBrouillon = pieces.length === 1 && pieces[0] === 'brouillons';
   const sous = `${p.session === 2 ? 'Seconde' : 'Première'} session · ${p.annee}${p.section ? ` · ${p.section}` : ''} · ${liste.length} épreuve(s)`;
   res.json({
-    // La feuille de brouillon porte sa propre bande d'en-tête : pas l'en-tête de pièce en plus.
+    // La feuille de brouillon porte sa propre bande d'en-tête (« tout groupé sur 5 cm ») : pas l'en-tête de pièce en plus.
     // Ni pied commun (— ce n'est pas une pièce officielle ; la référence est dans
     // l'en-tête et le QR) : marge basse de 12 mm, et l'écran demande le PDF sans pied (`pdf`).
     html: envelopperDocument({ html: composer(liste, pieces), titre: libelle, styles: STYLES_EXAMENS,

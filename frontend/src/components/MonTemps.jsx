@@ -65,7 +65,8 @@ export default function MonTemps({ api }) {
           </EnteteCarte>
           <Tableau dense className="!border-0 !rounded-none">
             <TableauEntete><Th>Jour</Th><Th>Prévu</Th><Th align="droite">Heures</Th><Th>Ce qui s’est passé</Th></TableauEntete>
-            {/* TOUS LES JOURS OUVRABLES, ET LE SAMEDI. Un jour sans heures prévues était caché, donc impossible à déclarer ;
+            {/* TOUS LES JOURS OUVRABLES, ET LE SAMEDI (Mati : « ajouter le vendredi dans Mon temps — un salon le vendredi
+                et le samedi, je ne peux pas l'encoder »). Un jour sans heures prévues était caché, donc impossible à déclarer ;
                 lundi → samedi se montrent toujours, le dimanche s'il porte quelque chose. */}
             <tbody>{d.semaine.jours.filter((j, i) => i < 6 || j.prevu || j.etat !== 'libre' || j.saisie).map(j => {
               const verrou = d.semaine.verrous[j.jour.slice(0, 7)];

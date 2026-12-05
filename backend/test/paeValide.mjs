@@ -45,7 +45,7 @@ let e2 = null; try { await dans({ method: 'PUT', headers: {} }, ecrire); } catch
 t('après le 1/10 : refus 409 « apres_dixieme »', e2?.code === 'apres_dixieme' && /abandon/.test(e2.message), e2?.message);
 const c = await dans({ method: 'PUT', headers: { 'x-lucie-apres-dixieme': '1' } }, ecrire);
 t('avec l’accord : retirée', c.retirees.length === 1);
-// Retrait forcé d'une UE déjà délibérée : la décision part avec l'inscription.
+// Retrait forcé d'une UE déjà délibérée (réorientation) : la décision part avec l'inscription.
 db.exec("CREATE TABLE IF NOT EXISTS deliberation_resultat (etudiant_id INTEGER, annee_scolaire TEXT, ue_num INTEGER, session INTEGER, resultat TEXT, points REAL)");
 db.prepare("INSERT INTO etudiant_inscription (etudiant_id, annee_scolaire, ue_num, resultat) VALUES (1,'2026-2027',256,'refuse')").run();
 db.prepare("INSERT INTO deliberation_resultat VALUES (1,'2026-2027',256,1,'refuse',0)").run();

@@ -226,7 +226,7 @@ async function tableauDe(u, profId, annee, documentDUE) {
         presences: { passees, present: p.present || 0, absent: p.absent || 0, justifie: p.justifie || 0 }, notes: notes.get(e.id) || [] });
     }
   }
-  // Les aménagements raisonnables : les MESURES accordées seulement.
+  // Les aménagements raisonnables : les MESURES accordées seulement (secret professionnel, décret du 30 juin 2016, art. 5).
   try {
     /* La règle de Mes cours : une mesure liée à une unité ne vaut que pour elle, et les unités cochées au dossier
        (`amenagement_ue` ; aucune = toutes) bornent tout le dossier. */
@@ -265,7 +265,7 @@ export async function deposerEnseignants(appel) {
        le portail la compare ; un changement dans Lucie suit au dépôt suivant (deux minutes). Pas pour un aperçu. */
     let mdpLucie = null;
     if (u.id > 0 && !u.apercu_seul) { try { mdpLucie = db.prepare('SELECT password_hash FROM utilisateur WHERE id = ?').get(u.id)?.password_hash || null; } catch { /* */ } }
-    // LE RÔLE DANS LUCIE : l'espace le dit à une
+    // LE RÔLE DANS LUCIE (Angela Dacier : « je n'ai plus de compte coordination mais professeur ») : l'espace le dit à une
     // coordination ou à la direction qui enseigne — leur travail de coordination reste dans Lucie.
     enseignants.push({ id: u.id, nom: u.nom, prenom: u.prenom, email: u.email, apercu_seul: !!u.apercu_seul, mdp_lucie: mdpLucie, role: u.role || 'professeur',
       // LE QR DE PRÉSENCE : la même fonction que dans Lucie (Mise en service → Présence par QR).

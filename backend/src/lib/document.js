@@ -458,7 +458,7 @@ export function envelopperDocument({ html, titre, orientation = 'portrait',
 
   const marque = logo === undefined ? logoCourant() : logo;
   const piedHtml = avecPied && pied ? piedBalisage(marque || null) : '';
-  // LE CODE DE LA PIÈCE : reconnu au titre, en bas à droite de chaque page.
+  // LE CODE DE LA PIÈCE (lib/codesPieces.js) : reconnu au titre, en bas à droite de chaque page.
   const codeHtml = marqueCode(codeDuTitre(titre));
   // `entete` porte ce que la pièce veut annoncer ; passé à `false`, on n'en
   // met pas — le diplôme et le corps de courriel restent hors standard.

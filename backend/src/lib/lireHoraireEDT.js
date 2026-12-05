@@ -14,10 +14,10 @@
 //     jour  classe    60/60    cours      professeur    local      -
 //
 // On ne lit donc pas le texte à plat — l'export TRONQUE le libellé du cours et
-// le colle au nom du professeur (« Bio - .DIAZ VILLAMIL Esteban »), si bien
+// le colle au nom du professeur (« Bio - .DE LA CRUZ Ana »), si bien
 // qu'une lecture par espaces sépare mal les deux. On lit les MOTS AVEC LEUR
 // ABSCISSE, et l'on retrouve le professeur au premier mot tout en capitales :
-// l'export écrit toujours le nom de famille ainsi, et « DIAZ VILLAMIL » —
+// l'export écrit toujours le nom de famille ainsi, et « DE LA CRUZ » —
 // deux mots — s'en trouve pris entier, ce qu'une coupure sur l'espace ratait.
 //
 // Ce que le fichier ne dit pas, on ne l'invente pas : une séance sans code de

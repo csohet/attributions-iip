@@ -543,7 +543,7 @@ function TextesAConfirmer() {
   );
 }
 
-/* `apresEntete` : ce qui se pose juste sous le « Bonjour » — la frise de la journée. */
+/* `apresEntete` (l'espace enseignant) : ce qui se pose juste sous le « Bonjour » — la frise de la journée. */
 export default function Accueil({ apresEntete = null }) {
   const [items, setItems]     = useState([]);
   const [nbNonLus, setNbNonLus] = useState(0);

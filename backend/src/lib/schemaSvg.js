@@ -45,7 +45,7 @@ export function teintesSchema() {
     bloquee: { rail: '#C3CAD6', fond: C.fond_indispo || '#F4F5F7', bord: '#E3E6EB', texte: '#7A879E' },
     programme: { rail: fonce(C.disponible, 0.3), fond: C.disponible, bord: C.disponible, texte: '#FFFFFF' },
     echec_double: { rail: fonce(C.refuse || '#9D4A38', 0.3), fond: C.refuse || '#9D4A38', bord: C.refuse || '#9D4A38', texte: '#FFFFFF' },
-    // AJOURNÉE / REFUSÉE CETTE ANNÉE : orange plein ; contour fraise épais sur blanc.
+    // AJOURNÉE / REFUSÉE CETTE ANNÉE (proposition A) : orange plein ; contour fraise épais sur blanc.
     ajournee_annee: { rail: fonce(C.attente || '#B45309', 0.3), fond: C.attente || '#B45309', bord: C.attente || '#B45309', texte: '#FFFFFF' },
     refusee_annee: { rail: C.refuse || '#9D4A38', fond: '#FFFFFF', bord: C.refuse || '#9D4A38', texte: fonce(C.refuse || '#9D4A38', 0.25), epais: 2.5 },
     blocs: { BA1: C.ba1, BA2: C.ba2, BA3: C.ba3 },

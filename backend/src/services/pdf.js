@@ -128,7 +128,7 @@ export async function rendrePdf(html, options = {}) {
     // UN DÉLAI IMPOSÉ : le mode d'emploi rend des chapitres de vingt pages chargés de captures, sans « saut » à
     // compter — 61 s ne suffisaient pas sur le serveur, et l'écran retombait sur une mise en page de secours.
     delaiMs = null,
-    // DES PAGES NOMMÉES : le @page du document fait foi pour la taille
+    // DES PAGES NOMMÉES (dossier du COPIL : « certaines pages en paysage ») : le @page du document fait foi pour la taille
     // (une page « paysage » se pose en A4 paysage), les marges et le pied restent ceux du gabarit.
     pagesNommees = false,
   } = options;

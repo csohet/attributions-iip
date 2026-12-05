@@ -20,7 +20,7 @@
 //   — le COURS par son code (246.1, 249…) : c'est la clé de Lucie, elle est
 //     exacte ou elle n'est pas ;
 //   — le PROFESSEUR par son nom normalisé, en comparant le nom ET le prénom
-//     concaténés — « DIAZ VILLAMIL Esteban » ne se coupe pas sur l'espace ;
+//     concaténés — « DE LA CRUZ Ana » ne se coupe pas sur l'espace ;
 //   — le LOCAL par son nom, à défaut rien : un local non reconnu reste écrit
 //     en clair plutôt que d'être rattaché au hasard.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -111,7 +111,7 @@ function indexProfs() {
     if (alias.has(k)) return { ...alias.get(k), methode: 'correspondance enregistrée' };
     const exact = complet.get(k);
     if (exact) return { ...exact, methode: 'nom et prénom' };
-    // « DIAZ VILLAMIL Esteban » : le nom peut compter plusieurs mots. On essaie
+    // « DE LA CRUZ Ana » : le nom peut compter plusieurs mots. On essaie
     // chaque coupure possible plutôt que de supposer que le prénom est le
     // dernier mot — l'export écrit le nom en capitales, mais pas toujours.
     const mots = String(texte).trim().split(/\s+/);
@@ -765,7 +765,8 @@ r.post('/seance', authRequired, gesteRequis('planification.horaire_ecrire'), (re
   res.json({ ok: true, id: info.lastInsertRowid, conflits: conflitsDeLaSeance(info.lastInsertRowid) });
 });
 
-/* LA SÉRIE D'UNE SÉANCE. La série = les séances du même cours, même groupe, même enseignant, même classe, même jour de la semaine et
+/* LA SÉRIE D'UNE SÉANCE (idée tirée d'Hyperplanning, maquette validée : « une séance appartient à sa série ; on choisit ce
+   que le geste touche »). La série = les séances du même cours, même groupe, même enseignant, même classe, même jour de la semaine et
    mêmes heures, sur l'année, non annulées. Une séance déjà retouchée seule (autre jour ou autres heures) n'en est plus. */
 const jourSem = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
 function serieDe(s, apres = false) {
@@ -820,7 +821,7 @@ r.put('/seance/:id', authRequired, gesteRequis('planification.horaire_ecrire'), 
   const b = { date: s.date, heure_debut: s.heure_debut, heure_fin: s.heure_fin, ...req.body };
   const err = horaireValide(b);
   if (err) return res.status(400).json({ error: err });
-  /* LE PROFESSEUR D'UNE SÉANCE. Avec
+  /* LE PROFESSEUR D'UNE SÉANCE (idée 56 : séances importées au nom de Mme Warnimont au lieu de Mme Van Bogaert). Avec
      `suivantes`, aussi les séances suivantes du même cours, du même groupe et du même professeur (d'origine), dans la même section. */
   let profNouveau = s.professeur_id, suivantes = 0;
   if ('professeur_id' in req.body) {
@@ -845,7 +846,8 @@ r.put('/seance/:id', authRequired, gesteRequis('planification.horaire_ecrire'), 
   } else if (('professeur_id' in req.body && profNouveau !== s.professeur_id) || groupeChange) {
     attrNouvelle = profNouveau ? attributionPour(s.annee_scolaire, { ...s, sous_groupe: sgNouveau }, profNouveau) : null;
   }
-  /* L'EXAMEN DANS L'HORAIRE. `examen` = 1 (première
+  /* L'EXAMEN DANS L'HORAIRE (Marie Lambert, idée 67 : « une case à cocher sur le cours dans l'horaire pour stipuler que
+     c'est l'examen, et que la date aille dans le calendrier ; en cas de changement d'horaire, la date suit »). `examen` = 1 (première
      session) ou 2 (seconde), vide sinon. Marquée, la séance écrit sa date, son heure et son local dans le calendrier des sessions
      (epreuve_session1 / deliberation_session2, la ligne de SON cours), et les réécrit à chaque déplacement. Retirer la marque ne
      touche pas au calendrier. */
@@ -907,7 +909,7 @@ function poserExamenAuCalendrier(id) {
   } catch (e) { console.error('[examen → calendrier]', e.message); return { erreur: e.message }; }
 }
 
-/* RELIER LES SÉANCES AUX ATTRIBUTIONS : le plan (d'office, et les cas à trancher), puis l'écriture. */
+/* RELIER LES SÉANCES AUX ATTRIBUTIONS (lib/lienAttribution.js) : le plan (d'office, et les cas à trancher), puis l'écriture. */
 r.get('/liaison', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const an = req.query.annee || anneeDeTravail(req);
   res.json(planLiaison(an, { sections: getUserSections(req.user), section: req.query.section || null }));
@@ -1142,7 +1144,7 @@ r.post('/modifier-seances', authRequired, gesteRequis('planification.horaire_ecr
 
 r.get('/motifs-annulation', authRequired, (req, res) => res.json(MOTIFS_ANNULATION));
 
-/* L'HORAIRE DEVIENT UNE PIÈCE.
+/* L'HORAIRE DEVIENT UNE PIÈCE (idée tirée d'Hyperplanning, maquette validée : « imprimer, ou envoyer à chacun le sien »).
    Pour une classe, un enseignant ou un local ; sur une période (les semaines allumées) ; trois formes : la semaine type (une grille,
    chaque séance avec ses semaines et ses exceptions), semaine par semaine (une page chacune), la liste des séances. L'enveloppe
    commune et le pied de Lucie ; l'aperçu l'imprime ou l'envoie. */
@@ -1222,7 +1224,8 @@ h3{font-size:11pt;margin:0 0 2mm}.saut{break-before:page}.m{font-size:9pt;color:
   res.json({ html, titre: `Horaire — ${titre}`, nom_fichier: `Horaire_${titre.replace(/[^A-Za-z0-9]+/g, '_')}_${du}_${au}.pdf` });
 });
 
-/* OÙ L'ON PEUT POSER. Pour chaque case de la base de l'école (planning_base) et chaque semaine allumée : impossible si férié, contrainte rouge
+/* OÙ L'ON PEUT POSER (idée tirée d'Hyperplanning, maquette validée : « on prend une carte du bac : la grille dit où elle peut
+   aller »). Pour chaque case de la base de l'école (planning_base) et chaque semaine allumée : impossible si férié, contrainte rouge
    (enseignant, section, bloc, UE, cours), enseignant déjà pris ou classe déjà en cours ; à éviter si une contrainte orange ;
    sinon libre. La case dit combien de semaines restent possibles, et la première raison qui bloque. Lu seulement. */
 r.post('/diagnostic', authRequired, (req, res) => {
@@ -1285,7 +1288,8 @@ r.post('/diagnostic', authRequired, (req, res) => {
   res.json({ cases });
 });
 
-/* PRÉVENIR APRÈS UN CHANGEMENT. Les séances choisies (ids) : les inscrits de leurs UE, l'enseignant de chacune. Simulation d'abord :
+/* PRÉVENIR APRÈS UN CHANGEMENT (idée tirée d'Hyperplanning : « dans HP, toute séance déplacée ou annulée peut être annoncée
+   d'un clic » ; maquette validée). Les séances choisies (ids) : les inscrits de leurs UE, l'enseignant de chacune. Simulation d'abord :
    qui, et le message proposé ; puis l'envoi — dans l'espace de l'étudiant quand il l'a, sinon (et en copie si demandé) par courriel à
    l'adresse d'école ; l'enseignant au fil de son tableau de bord et par courriel. La séance garde qui a prévenu et quand. */
 const jourLong = d => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -1345,7 +1349,7 @@ r.post('/prevenir', authRequired, gesteRequis('planification.horaire_ecrire'), a
   res.json({ ok: true, ...bilan });
 });
 
-/* LES HEURES DONNÉES : par enseignant et par cours, sur une période — prévues (toutes les
+/* LES HEURES DONNÉES (idée tirée d'Hyperplanning) : par enseignant et par cours, sur une période — prévues (toutes les
    séances), données (non annulées, passées), annulées par motif (« déplacée » mise à part : une autre séance la remplace) et les
    périodes attribuées de l'année. Lu de l'horaire, rien n'est écrit. */
 r.get('/heures-donnees', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {

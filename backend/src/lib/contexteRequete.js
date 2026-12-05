@@ -47,7 +47,7 @@ export function requeteCourante() {
   return stockage.getStore()?.req || null;
 }
 
-/** LE GESTE EN COURS : un numéro par requête qui
+/** LE GESTE EN COURS (l'« Annuler » général) : un numéro par requête qui
  *  écrit, donné à la première écriture et lu par les déclencheurs (`lucie_geste`).
  *  Hors requête, ou pour une lecture, null : rien ne se trace. */
 let compteurGeste = 0;

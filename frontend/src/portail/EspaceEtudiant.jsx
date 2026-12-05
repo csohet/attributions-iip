@@ -544,7 +544,7 @@ async function deposerPiece(ue, nature, fichier) {
 }
 
 /** LA DEMANDE DE VALORISATION EN LIGNE : derrière le mur, Lucie relève et juge chaque geste. */
-/* LA VALORISATION PAS À PAS. D'abord ce que sont la VA, la VAE et
+/* LA VALORISATION PAS À PAS (« cela doit surtout respecter la circulaire »). D'abord ce que sont la VA, la VAE et
    l'admission, les règles dépliables ; puis la demande en trois étapes, celles du formulaire de la circulaire 9447
    (annexes 6 et 7) : ma demande · mes documents probants · la motivation, acquis par acquis ; puis « je certifie » et
    l'envoi. Les pièces sont numérotées : la motivation les cite. */
@@ -750,7 +750,7 @@ function MesValorisations({ onErreur }) {
           </Zone>)}
 
         {demandes.map(d => (
-          /* PLUS DE LISERÉ AUTOUR DES CARTES : un intertitre par demande, puis ses étapes en cartes. */
+          /* PLUS DE LISERÉ AUTOUR DES CARTES (audit) : un intertitre par demande, puis ses étapes en cartes. */
           <div key={d.ue_num} className="space-y-2 pt-2">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="intertitre m-0 flex-1 min-w-0 truncate">UE {d.ue_num} {d.ue_nom || ''}</h3>
@@ -1094,7 +1094,7 @@ function MonParcours({ onErreur }) {
           const ouv = ouverte === u.ue_num;
           const faveur = nd.statut === 'acquise' && nd.reussite?.faveur;
           const nouveaux = supports.filter(sp => Number(sp.ue_num) === Number(u.ue_num) && recent(sp)).length;
-          /* UNE LIGNE, UNE HAUTEUR : la ligne standard (`LigneEtat`), titre coupé, une seule ligne grise ;
+          /* UNE LIGNE, UNE HAUTEUR (audit) : la ligne standard (`LigneEtat`), titre coupé, une seule ligne grise ;
              le reste (cours, supports, DUE, dossier) se lit en ouvrant. Faveur en violet. */
           return (
             <LigneEtat key={u.ue_num} id={`ue-${u.ue_num}`} etat={faveur ? 'faveur' : etat}
@@ -1291,7 +1291,7 @@ function MesMessages({ onErreur, onLus, signature = '' }) {
     setEnCours(true);
     try { await appel('POST', `/messages/${m.id}/repondre`, { corps: texte }); setTexte(''); await charger(); } catch (e) { onErreur(e); } finally { setEnCours(false); }
   };
-  /* LA LISTE STANDARD : une ligne par message (`LigneEtat`), comme les textes et documents de l'enseignant ; non lu
+  /* LA LISTE STANDARD (audit) : une ligne par message (`LigneEtat`), comme les textes et documents de l'enseignant ; non lu
      = liseré bleu ; le message et son fil se déplient sous la ligne. */
   return (<div className="space-y-3">
     <EcrireDirection onEnvoye={charger} onErreur={onErreur} signature={signature} />
@@ -1505,7 +1505,7 @@ function MonPAE({ onErreur, email }) {
       {etatProp && <div className="bloc-etat px-4 py-3 text-sm space-y-1" data-etat={etatProp[0]}><div>{etatProp[1]}</div>
         {prop.message && <div className="text-slate-600">« {prop.message} »</div>}</div>}
       {attend && <p className="text-sm text-slate-500">Envoi en cours d’enregistrement…</p>}
-      {/* UNE LIGNE, UNE HAUTEUR : le nom se coupe, la raison tient sur une ligne grise (texte entier au survol et
+      {/* UNE LIGNE, UNE HAUTEUR (audit) : le nom se coupe, la raison tient sur une ligne grise (texte entier au survol et
           dans l'aide de la coordination) ; liseré bleu = au programme (coché ou posé par l'école), comme la frise et le schéma. */}
       <div className="pile-etats">
         {(o.unites || []).map(u => {

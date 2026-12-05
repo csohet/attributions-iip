@@ -469,7 +469,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
 }
 
 
-/* LES TROIS TUILES EN TÊTE DE L'ONGLET FINANCES : dû pour l'année, payé, reste — ou en ordre, ou à rembourser. Une
+/* LES TROIS TUILES EN TÊTE DE L'ONGLET FINANCES (projet B) : dû pour l'année, payé, reste — ou en ordre, ou à rembourser. Une
    année reprise suit le décompte de l'ancien logiciel. */
 export function SyntheseFinances({ etudId, annee, recharge = 0 }) {
   const [f, setF] = useState(null);

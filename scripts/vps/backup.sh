@@ -17,7 +17,7 @@
 #                        (c'est la seule base qu'elle peut abîmer), dans
 #                        prod-avant-maj_*, et seulement les 3 dernières gardées ici.
 #
-# Pourquoi (8 novembre 2026) : la prod changeait de version 15 à 20 fois par jour
+# Pourquoi : la prod changeait de version 15 à 20 fois par jour
 # et chaque fois les quatre bases étaient copiées (340 Mo) et gardées 7 jours —
 # 12 Go en deux jours, le disque (40 Go) plein en moins d'une semaine.
 set -e

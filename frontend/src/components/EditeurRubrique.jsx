@@ -1,6 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * UNE RUBRIQUE DU DOSSIER PÉDAGOGIQUE, ÉDITABLE ET DÉJÀ MISE EN PAGE. Le texte vit en marques simples (lib/texteDossier.js) ; l'éditeur le
+ * UNE RUBRIQUE DU DOSSIER PÉDAGOGIQUE, ÉDITABLE ET DÉJÀ MISE EN PAGE (fiche d'UE en quatre
+ * onglets — proposition B). Le texte vit en marques simples (lib/texteDossier.js) ; l'éditeur le
  * montre structuré — intertitres (l'intitulé d'un cours, « Finalités générales »), puces et
  * sous-puces — et le rend en marques à chaque frappe. Une rubrique qui diffère de la version lue à
  * l'import se dit « modifiée dans Lucie », et cette version se relit d'un clic.

@@ -90,7 +90,7 @@ export function manquesCep(type, d) {
   return m;
 }
 
-/* LA SECONDE SESSION : chaque unité où l'étudiant est AJOURNÉ en première session
+/* LA SECONDE SESSION (annexe II de l'A.M. du 20 août 1985) : chaque unité où l'étudiant est AJOURNÉ en première session
    de l'année. Les dates viennent de la feuille de délibération (dates d'épreuve par cours, à défaut celle de la séance) ;
    une décision de seconde session prise vaut confirmation de la participation, avec la date du dernier examen. */
 function secondeSession(etudId, annee) {
@@ -113,7 +113,7 @@ function secondeSession(etudId, annee) {
 
 /* ─────────────────────────────────────────────────────────────────────────────
    LE MODÈLE OFFICIEL, DANS LA CHARTE DE LUCIE.
-   Les rubriques, leur ordre et leurs intitulés sont ceux de l'annexe I bis de l'arrêté ministériel 1985
+   Les rubriques, leur ordre et leurs intitulés sont ceux de l'annexe I bis de l'arrêté ministériel du 20 août 1985
    (« conforme au modèle ») — formation modulaire : des périodes de trois mois à compter du début de l'unité — et de son
    annexe II pour la seconde session. L'enveloppe (en-tête, pied « produit par »), la signature, le cachet et le QR
    d'authenticité sont ceux de toutes les pièces de Lucie.

@@ -132,7 +132,8 @@ export default function PersonnelEcole({ annee: anneeProp, initial = null, onCho
 }
 
 /* LA SECTION FACE À L'IIP ET À L'ASBL. Parts calculées sur les fiches renseignées, comme les cartes de la page. */
-/* LES ENSEIGNANTS DE LA SECTION, EN DISQUES RANGÉS PAR TYPE. Quatre tuiles (les ratios, que l'ASBL connaît aussi), puis les profils.
+/* LES ENSEIGNANTS DE LA SECTION, EN DISQUES RANGÉS PAR TYPE (maquette validée : « des graphiques en disques plutôt que des
+   nombres, triés par type » ; « comparer à » réglé par partie). Quatre tuiles (les ratios, que l'ASBL connaît aussi), puis les profils.
    L'ASBL : Lucie n'a pas les fiches du personnel de la HELB — ses disques disent « non disponible ». */
 function Compare({ v, iip, section, etpVue, lec }) {
   const [ref, setRef] = useState('IIP');

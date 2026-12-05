@@ -19,9 +19,9 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 LUCIE=/opt/lucie
 # LES IMAGES SONT PRIVÉES, ET L'IDENTIFIANT DU REGISTRE EST CELUI DU COMPTE
 # D'ADMINISTRATION. Lancé par sudo, ce script tourne en root, qui n'en a pas : le
-# premier maj-dev a répondu « unauthorized » (22 septembre 2026). On lit donc la
+# premier maj-dev a répondu « unauthorized ». On lit donc la
 # configuration Docker de ce compte, sans la copier.
-# LES NOMS DES COMPTES NE SONT PAS DANS LE DÉPÔT (Charles, 30 octobre 2026) : le
+# LES NOMS DES COMPTES NE SONT PAS DANS LE DÉPÔT : le
 # chemin vient de /etc/lucie/gestes.conf, sur le VPS seulement
 #   DOCKER_CONFIG_REGISTRE=/home/<compte-admin>/.docker
 #   GARDER_COMPTES=<adresse1>,<adresse2>   (copie-dev : comptes de connexion qui gardent leur nom sur la dev)
@@ -40,7 +40,7 @@ else
 fi
 
 journal() { logger -t lucie-gestes -- "par=${SUDO_USER:-$USER} verbe=$VERBE $*"; }
-# LES RESTES DU CONFLIT DE NOM (1er novembre 2026 : le second passage a buté à son tour). Docker laisse l'ANCIEN
+# LES RESTES DU CONFLIT DE NOM. Docker laisse l'ANCIEN
 # conteneur sous un nom provisoire « <12 hexa>_<nom> » ; tant qu'il est là, le nom ne se libère pas. On retire ces
 # restes-là, et eux seuls, pour la moitié visée (dev : noms en -dev ; prod : sans -dev). Les données sont dans les volumes.
 nettoyer_restes() {
@@ -65,7 +65,7 @@ sauvegarder() {
   [ -s "$f" ] || refus "sauvegarde introuvable ou vide : $f"
   echo "✓ Sauvegarde : $f ($(du -h "$f" | cut -f1))"
   journal "sauvegarde=$f"
-  # LES 5 DERNIÈRES SEULEMENT (8 novembre 2026) : rien ne les retirait, 35 copies
+  # LES 5 DERNIÈRES SEULEMENT : rien ne les retirait, 35 copies
   # de 245 Mo (7,6 Go) s'étaient accumulées en quelques jours. La sauvegarde de
   # la nuit (backup.sh), elle, part sur le Synology.
   ls -1t "$LUCIE"/prod/backups/avant_*.db 2>/dev/null | tail -n +6 | xargs -r rm -f
@@ -99,13 +99,13 @@ case "$VERBE" in
   maj-dev)
     verrouiller_maj
     cd "$LUCIE"
-    # LE PORTAIL DE LA DEV AVEC LUI (3.5.006) : l'espace des étudiants se construit avec Lucie ; sans lui, une
+    # LE PORTAIL DE LA DEV AVEC LUI : l'espace des étudiants se construit avec Lucie ; sans lui, une
     # nouveauté de l'espace restait invisible sur la dev. Absents du compose (avant l'installation) : ignorés.
     # Lu dans le fichier lui-même : `docker compose config` peut échouer en silence (variables), et le portail était sauté.
     PORTAIL_DEV=$(grep -oE '^  portail-(backend|frontend)-dev:' docker-compose.yml | tr -d ' :' | tr '\n' ' ')
     echo "Portail de la dev : ${PORTAIL_DEV:-absent du docker-compose}"
     docker compose pull backend-dev frontend-dev $PORTAIL_DEV
-    # LE CONFLIT DE NOM (1er novembre 2026, deux fois en un matin) : un recreate sur deux laisse un conteneur sous un
+    # LE CONFLIT DE NOM : un recreate sur deux laisse un conteneur sous un
     # nom provisoire (« 46b7…_attributions-backend-dev ») et la dev tombe en 502 ; un second passage le répare. On le
     # fait donc d'office, et on dit qu'il a fallu le faire.
     if ! docker compose up -d --force-recreate backend-dev frontend-dev $PORTAIL_DEV; then
@@ -120,7 +120,7 @@ case "$VERBE" in
     # échoue, rien n'est mis à jour.
     sauvegarder merge
     cd "$LUCIE"
-    # RÉTABLI LE 1er NOVEMBRE 2026 (Charles : « Claude la lance ») : l'espace des étudiants avec Lucie, et le second
+    # RÉTABLI LE 1er NOVEMBRE 2026 : l'espace des étudiants avec Lucie, et le second
     # passage quand le conflit de nom arrête le premier (la panne de septembre et d'octobre).
     PORTAIL=$(grep -oE '^  portail-(backend|frontend):' docker-compose.yml | tr -d ' :' | tr '\n' ' ')
     echo "Portail de la production : ${PORTAIL:-absent du docker-compose}"
@@ -132,7 +132,7 @@ case "$VERBE" in
     journal "ok"; sleep 8; version ;;
 
   lecture)
-    # DES CHIFFRES, JAMAIS DES PERSONNES (5 décembre 2026, Charles : « on met B en place »). Plus aucune donnée
+    # DES CHIFFRES, JAMAIS DES PERSONNES. Plus aucune donnée
     # personnelle ne part vers l'assistant. Trois verrous : la requête commence par SELECT, WITH ou PRAGMA ; la base
     # est ouverte en lecture seule ; et la RÉPONSE est filtrée — elle ne passe que si chaque valeur est un nombre, une
     # date, un code de la maison (en minuscules : reussi, a_decider…), un code d'UE ou d'acquis, ou le code d'une
@@ -176,7 +176,7 @@ case "$VERBE" in
     " || { journal "REFUS réponse filtrée"; exit 3; } ;;
 
   copie-dev)
-    # LA DEV DEVIENT UNE COPIE PSEUDONYMISÉE DE LA PRODUCTION (5 décembre 2026). La production n'est que LUE. Si la
+    # LA DEV DEVIENT UNE COPIE PSEUDONYMISÉE DE LA PRODUCTION. La production n'est que LUE. Si la
     # pseudonymisation échoue, la copie réelle est effacée et l'ancienne base de la dev revient : la dev ne redémarre
     # JAMAIS sur des données réelles.
     verrouiller_maj

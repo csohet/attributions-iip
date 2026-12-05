@@ -288,7 +288,7 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
     if (fSection && e.section !== fSection) return false;
     if (fNiveau && e.niveau !== fNiveau) return false;
     /* UN ÉTUDIANT SANS PAE N'EST PAS « HORS SUJET ». La revue l'écartait d'office : ouverte sur
-       ABARKAN Sara, sans inscription en 2026-2027, elle répondait « aucun
+       une étudiante sans inscription en 2026-2027, elle répondait « aucun
        étudiant ne correspond » au lieu de proposer de composer son programme.
        Il reste dans la liste ; « Sans PAE » les retrouve tous. */
     if (fCritere === 'sanspae' && sy?.pae) return false;
@@ -801,7 +801,8 @@ function SchemaCapitalisation({ etudId, annee, onNoeud = null, programme = null,
      de cursus archive le précédent — il ne se mêle plus au schéma, mais il se
      nomme, avec ses années et ce qui y a été réussi, et s'ouvre à la demande. */
   const [archiveVue, setArchiveVue] = useState(null);   // { section, data }
-  /* AJOUTER OU REMPLACER. Ajouter = une section EN PLUS ; remplacer = le geste d'avant (`cursus/reprendre` : l'actuelle devient un cursus archivé). */
+  /* AJOUTER OU REMPLACER. Ajouter = une section EN PLUS (la principale ne
+     bouge pas) ; remplacer = le geste d'avant (`cursus/reprendre` : l'actuelle devient un cursus archivé). */
   const cursusAjouterOuRemplacer = async section => {
     const actuelle = (data?.sections || [])[0] || null;
     const v = await choisir({ titre: `${section} pour cet étudiant`,
@@ -2575,7 +2576,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
               du pédagogique, l'autre de l'administratif. */}
           {onglet === 'finances' && (
             <div className="p-5 space-y-5">
-              {/* L'ONGLET FINANCES EN DEUX COLONNES : trois tuiles — dû, payé, reste — puis ce qui est dû à gauche
+              {/* L'ONGLET FINANCES EN DEUX COLONNES (projet B) : trois tuiles — dû, payé, reste — puis ce qui est dû à gauche
                   (droit d'inscription, frais d'inscription) et ce qui est payé à droite (comment payer, versements, étalement). */}
               <SyntheseFinances etudId={id} annee={annee} recharge={finRev} />
               <div className="grid gap-5 lg:grid-cols-2 items-start">
@@ -3248,10 +3249,10 @@ export default function Etudiants() {
      La colonne et les volets lisaient la liste des sections de TOUTES ses
      unités : un étudiant de TIM inscrit à l'UE hors cursus (rangée sous
      Restart) et à une UE commune rangée sous Optique s'affichait
-     « RESTART, Optique, TIM » et paraissait dans trois volets. On l.a
+     « RESTART, Optique, TIM » et paraissait dans trois volets. On l'a
      lu, comme « Optique mis chez tout le monde » — la base
      n'avait rien : aucun étudiant rattaché à Optique. C'est la leçon de
-     l'UE 95, repayée à l'écran : la section d'une UE n'est pas un
+     l'UE 95 (2.11.1), repayée à l'écran : la section d'une UE n'est pas un
      rattachement. Le serveur calculait déjà la bonne réponse
      (`section_rattachement` : posée, sinon déduite sans les unités hors
      cursus) ; l'écran ne s'en servait pas. */
@@ -3538,7 +3539,7 @@ export default function Etudiants() {
            l'autre. Un escalier dit ce que fait l'action — on monte d'un an. */
         /* LE MÊME ESCALIER, UN OUTIL PLUS LARGE : la
            grille de composition, dont le passage d'année n'est plus qu'un
-           des gestes. On garde l'icône — c.est celle qu.on cherche. */
+           des gestes. On garde l'icône — c'est celle qu'on cherche. */
         icon: IconTablePlus, onClick: () => setComposer('composer') }] : []),
       // LES REPORTS D'OFFICE : se posent seuls à chaque PAE
       // enregistré ; cette entrée rattrape les PAE composés avant.
@@ -4102,7 +4103,7 @@ export default function Etudiants() {
               quoi: 'Créer ou compléter les dossiers depuis la liste officielle.',
               attend: "l'export eCampus (.xlsx)",
               onClick: () => setImportListe(true) },
-            /* REPRENDRE UNE SECTION D'UNE ANNÉE PASSÉE : la liste des inscrits et celle des diplômés. */
+            /* REPRENDRE UNE SECTION D'UNE ANNÉE PASSÉE (ATNUP 2025-2026) : la liste des inscrits et celle des diplômés. */
             { cle: 'reprise', ok: peutImporter, titre: 'Reprendre une section d’une année passée',
               quoi: 'Créer ou compléter les dossiers, les inscrire aux unités de la section et poser le résultat global des diplômés (la même cote dans chaque unité).',
               attend: 'la liste des inscrits et la liste des diplômés (.xlsx)',

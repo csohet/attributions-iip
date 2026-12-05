@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Les pièces d'un dossier d'aménagements raisonnables.
+// Les pièces d'un dossier d'aménagements raisonnables (décret du 30 juin 2016).
 //
 // Quatre pièces, une seule enveloppe — celle des pièces nominatives
 // (`envelopper` d'attestations.js), la même que la motivation d'une décision :
@@ -31,7 +31,7 @@ import { getParam } from '../routes/parametres.js';
 import { sectionRattachement } from '../routes/etudiants.js';
 
 /* LA MENTION DES VOIES DE RECOURS, RÉGLABLE ET NON ÉCRITE EN DUR.
- * Rédigée d'après le décret et la circulaire qui l'applique,
+ * Rédigée d'après le décret du 30 juin 2016 et la circulaire qui l'applique,
  * sans que le texte consolidé ait pu être relu à la rédaction : elle se relit
  * et se corrige dans Configuration → Procédures (`amenagement_recours`), où
  * elle vit désormais. Un texte réglementaire qui coûte un déploiement ne se

@@ -69,7 +69,7 @@ function joignables() {
   try { cand = new Set(db.prepare("SELECT etudiant_id FROM portail_candidat WHERE jusqu_au >= date('now')").all().map(x => x.etudiant_id)); } catch { /* */ }
   return db.prepare(`SELECT id, nom, prenom, email_ecole, email_perso FROM etudiant WHERE COALESCE(actif, 1) = 1
     AND COALESCE(sortie_statut, '') <> 'archive'`).all().map(e => ({ ...e,
-    // L'espace ET la fonction « messages » ouverte pour lui.
+    // L'espace ET la fonction « messages » ouverte pour lui (Configuration → Fonctions).
     espace: (String(e.email_ecole || '').includes('@') || (cand.has(e.id) && fonctionPour('espace.candidats', { etudiantId: e.id })))
       && fonctionPour('espace.messages', { etudiantId: e.id }) }));
 }

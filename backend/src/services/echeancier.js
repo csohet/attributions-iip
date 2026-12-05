@@ -442,7 +442,7 @@ export function marquerSectionNotifications(db) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LA FIN DE FONCTION DES TEMPORAIRES. L'ancre
+// LA FIN DE FONCTION DES TEMPORAIRES (circ. 9760 : C4, attestation de services rendus, rapport éventuel). L'ancre
 // `contrat_fin` n'était appelée nulle part : l'échéance « fin_fonction_docs » ne naissait jamais. Est temporaire ici un chargé de
 // cours (hors experts) dont les périodes de l'année dépassent ses nominations définitives ; sa fin de fonction est la fin de la
 // dernière organisation d'unité où il est attribué. Une échéance déjà posée et jamais touchée suit la date.

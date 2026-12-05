@@ -9,7 +9,7 @@
 // le relevé se signe personne → direction adjointe → direction ; chacun lit son relevé et le planning de l'équipe
 // (présences et congés, pas les heures des autres) ; la direction DÉSIGNE les comptes concernés.
 //
-// LES RÈGLES :
+// LES RÈGLES (circulaire 9760 point 1.3.8 ; loi du 16 mars 1971, art. 20bis et 38quater ; loi du 14 décembre 2000) :
 //   · 36 h de travail effectif par semaine pour un temps plein (heures de 60 min), au prorata d'un temps partiel ;
 //   · une pause d'au moins 15 min dès que la journée dépasse 6 h, jamais plus de 6 h d'affilée ; la pause ne compte pas ;
 //   · 8 h par jour au plus ; 9 h dans une semaine de 4 jours, ou en horaire variable inscrit au règlement de travail ;

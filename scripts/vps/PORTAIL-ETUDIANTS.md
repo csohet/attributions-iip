@@ -1,8 +1,8 @@
 # Le portail des étudiants — mise en place sur le VPS
 
 Version 3.1.477. **Pour la mise en production 3.5.001, suivre `MISE-EN-PRODUCTION-3.5.md`** (même installation, dans
-l'ordre qui évite les pièges — les secrets AVANT le nouveau docker-compose). Depuis 3.5.001, aucun étudiant n'entre tant
-que la direction n'a pas ouvert une fonction pour lui (Configuration → Accès → Mise en service). Charles, 30 octobre 2026 : « un mur de Berlin infranchissable entre la version de Lucie pour les
+l'ordre qui évite les pièges — les secrets AVANT le nouveau docker-compose)., aucun étudiant n'entre tant
+que la direction n'a pas ouvert une fonction pour lui (Configuration → Accès → Mise en service). : « un mur de Berlin infranchissable entre la version de Lucie pour les
 MDP et la version accessible aux étudiants ».
 
 ## Ce qui est séparé
@@ -43,7 +43,7 @@ n'envoie même pas de courriel — il inscrit une demande que Lucie relève, vé
    ```
    Puis, une fois la dev vérifiée, la même chose pour la production (`portail-backend portail-frontend backend`).
 
-6. **Depuis la Belgique seulement** (3.1.513) : recopier `scripts/vps/geo-portail.sh` → `/opt/lucie/geo-portail.sh`,
+6. **Depuis la Belgique seulement** : recopier `scripts/vps/geo-portail.sh` → `/opt/lucie/geo-portail.sh`,
    le lancer une fois (`sudo sh /opt/lucie/geo-portail.sh`), puis l'inscrire chaque semaine dans la crontab de root :
    ```
    17 4 * * 1  sh /opt/lucie/geo-portail.sh >> /var/log/geo-portail.log 2>&1

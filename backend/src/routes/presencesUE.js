@@ -170,7 +170,7 @@ r.post('/remplir-tout', authRequired, EDITEUR, (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* L'ABANDON : sa date s'écrit sur l'inscription ; le registre la porte en observation et trace un
+/* L'ABANDON (circulaire 9764, p. 26) : sa date s'écrit sur l'inscription ; le registre la porte en observation et trace un
    trait continu à partir de là. Vide = l'étudiant n'est plus en abandon. Le journal des modifications garde le geste. */
 r.put('/ue/:ue/abandon', authRequired, EDITEUR, (req, res) => {
   const annee = req.body?.annee || anneeDeTravail(req);
