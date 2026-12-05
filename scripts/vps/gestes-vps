@@ -9,7 +9,7 @@
 #  Le compte de service n'a PAS de shell : sa clé SSH est liée à ce script
 #  (command= dans authorized_keys), et sudo ne l'autorise qu'à lancer CE
 #  fichier. Mettre quelqu'un dans le groupe docker lui donnerait les droits
-#  root ; ici, il n'a que cinq verbes. Tout le reste est refusé.
+#  root ; ici, il n'a que six verbes. Tout le reste est refusé.
 #
 #  Chaque appel est journalisé (journalctl -t lucie-gestes), avec son résultat.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -24,6 +24,7 @@ LUCIE=/opt/lucie
 # LES NOMS DES COMPTES NE SONT PAS DANS LE DÉPÔT (Charles, 30 octobre 2026) : le
 # chemin vient de /etc/lucie/gestes.conf, sur le VPS seulement
 #   DOCKER_CONFIG_REGISTRE=/home/<compte-admin>/.docker
+#   GARDER_COMPTES=<adresse1>,<adresse2>   (copie-dev : comptes de connexion qui gardent leur nom sur la dev)
 [ -r /etc/lucie/gestes.conf ] && . /etc/lucie/gestes.conf
 export DOCKER_CONFIG="${DOCKER_CONFIG_REGISTRE:?/etc/lucie/gestes.conf : DOCKER_CONFIG_REGISTRE manque}"
 PROD_BACKEND=attributions-backend
@@ -131,9 +132,12 @@ case "$VERBE" in
     journal "ok"; sleep 8; version ;;
 
   lecture)
-    # LECTURE SEULE, ET PAR DEUX VERROUS : la requête doit commencer par
-    # SELECT, WITH ou PRAGMA, et la base est ouverte en readonly — une
-    # écriture glissée malgré le premier verrou serait refusée par SQLite.
+    # DES CHIFFRES, JAMAIS DES PERSONNES (5 décembre 2026, Charles : « on met B en place »). Plus aucune donnée
+    # personnelle ne part vers l'assistant. Trois verrous : la requête commence par SELECT, WITH ou PRAGMA ; la base
+    # est ouverte en lecture seule ; et la RÉPONSE est filtrée — elle ne passe que si chaque valeur est un nombre, une
+    # date, un code de la maison (en minuscules : reussi, a_decider…), un code d'UE ou d'acquis, ou le code d'une
+    # section. Un nom, une adresse, un texte libre : refus entier, sans rien afficher. Une colonne dont le nom dit une
+    # donnée personnelle (nom, prénom, courriel, adresse, téléphone, registre, naissance, IBAN, matricule) : refus aussi.
     [ -n "$RESTE" ] || refus "lecture : requête SQL manquante"
     [ "${#RESTE}" -le 4000 ] || refus "lecture : requête trop longue"
     shopt -s nocasematch
@@ -144,10 +148,62 @@ case "$VERBE" in
       const D=require('better-sqlite3');
       const db=new D('/app/data/attributions.db',{readonly:true,fileMustExist:true});
       const r=db.prepare(process.env.LUCIE_SQL).all();
+      let sections=new Set();
+      try{for(const s of db.prepare('SELECT code FROM section').all())sections.add(String(s.code))}catch{}
+      const noms=new Set();
+      for(const t of ['etudiant','professeur','utilisateur','personnel','recrutement_candidat']){
+        for(const c of ['nom','prenom','nom_complet']){try{for(const x of db.prepare('SELECT '+c+' v FROM '+t).all())for(const m of String(x.v||'').toLowerCase().match(/[a-zà-ÿ]{3,}/g)||[])noms.add(m)}catch{}}
+      }
+      const TYPES=new Set(['','TEXT','INTEGER','REAL','BLOB','NUMERIC','INT','DATE','DATETIME','BOOLEAN']);
+      const COL=/(^|_)(nom|noms|prenom|prenoms|email|mail|courriel|adresse|rue|gsm|tel|telephone|registre|rn|niss|naissance|iban|bic|matricule|ecampus|ip|photo|texte|commentaire|remarque|motif|message|justification)(_|$)|nom_complet/i;
+      const permis=v=>{
+        if(v===null||typeof v==='number'||typeof v==='bigint'||typeof v==='boolean')return true;
+        if(typeof v!=='string')return false;
+        if(/^[0-9\s.,:\/\-+TZ|#%()]*$/.test(v))return true;               // nombres, dates, heures
+        if(/^(s[12]\|)?(AA)?[0-9.]+(\|(AA)?[0-9.]+)*$/.test(v))return true;  // UE, cours, acquis, clés de notes
+        if(sections.has(v)||TYPES.has(v.toUpperCase()))return true;          // code d'une section, type SQL
+        if((v.toLowerCase().match(/[a-zà-ÿ]{3,}/g)||[]).some(m=>noms.has(m)))return false;  // un vrai nom, même en minuscules
+        return v.length<=40&&/^[a-z0-9_.:\-|#'()]*$/.test(v);                // code de la maison, en minuscules, sans espace
+      };
+      for(const ligne of r){
+        for(const [c,v] of Object.entries(ligne)){
+          if(COL.test(c)){console.error('✗ Refusé : la colonne « '+c+' » désigne une donnée personnelle. Demander un compte ou un total.');process.exit(3);}
+          if(!permis(v)){console.error('✗ Refusé : la colonne « '+c+' » rend un texte (nom, adresse ou texte libre). Seuls les nombres, les dates et les codes passent.');process.exit(3);}
+        }
+      }
       console.log(JSON.stringify(r.slice(0,500),null,1));
       if(r.length>500) console.log('… '+(r.length-500)+' ligne(s) non affichée(s)');
-    " ;;
+    " || { journal "REFUS réponse filtrée"; exit 3; } ;;
+
+  copie-dev)
+    # LA DEV DEVIENT UNE COPIE PSEUDONYMISÉE DE LA PRODUCTION (5 décembre 2026). La production n'est que LUE. Si la
+    # pseudonymisation échoue, la copie réelle est effacée et l'ancienne base de la dev revient : la dev ne redémarre
+    # JAMAIS sur des données réelles.
+    verrouiller_maj
+    cd "$LUCIE"
+    QUAND=$(date +%Y%m%d_%H%M%S)
+    docker exec "$PROD_BACKEND" node -e "const D=require('better-sqlite3');new D('/app/data/attributions.db',{readonly:true}).backup('/app/data/backups/copie_pour_dev.db').then(()=>console.log('copie ok'))"
+    [ -s prod/backups/copie_pour_dev.db ] || refus "copie de la production introuvable"
+    docker stop "$DEV_BACKEND" lucie-portail-backend-dev >/dev/null 2>&1 || true
+    cp dev/data/attributions.db "dev/backups/avant_copie_$QUAND.db" 2>/dev/null || true
+    cp prod/backups/copie_pour_dev.db dev/data/attributions.db
+    rm -f prod/backups/copie_pour_dev.db dev/data/attributions.db-wal dev/data/attributions.db-shm
+    IMAGE=$(docker inspect --format '{{.Config.Image}}' "$DEV_BACKEND")
+    if ! docker run --rm -v "$LUCIE/dev/data:/app/data" --entrypoint node "$IMAGE" scripts/pseudonymiser-dev.mjs /app/data/attributions.db --garder "${GARDER_COMPTES:-}"; then
+      rm -f dev/data/attributions.db
+      cp "dev/backups/avant_copie_$QUAND.db" dev/data/attributions.db 2>/dev/null || true
+      docker start "$DEV_BACKEND" lucie-portail-backend-dev >/dev/null 2>&1 || true
+      refus "copie-dev : pseudonymisation en échec — la copie réelle est effacée, l'ancienne dev est rétablie"
+    fi
+    # Les fichiers déposés (certificats, photos, pièces) ne sont PAS recopiés : ceux de la dev s'effacent, la base seule
+    # suit. Le portail de la dev repart vide : Lucie y redépose des données pseudonymisées en deux minutes.
+    find dev/data -mindepth 1 -maxdepth 1 -type d ! -name backups -exec rm -rf {} +
+    rm -f portail-dev/data/portail.db portail-dev/data/portail.db-wal portail-dev/data/portail.db-shm
+    # Les anciennes sauvegardes de la dev portent des données réelles : on n'en garde que la dernière.
+    ls -1t dev/backups/avant_copie_*.db 2>/dev/null | tail -n +2 | xargs -r rm -f
+    docker start "$DEV_BACKEND" lucie-portail-backend-dev >/dev/null 2>&1 || docker start "$DEV_BACKEND"
+    journal "ok"; sleep 8; version ;;
 
   *)
-    refus "verbe inconnu « $VERBE ». Permis : version, sauvegarde, maj-dev, maj-prod, lecture <SQL>" ;;
+    refus "verbe inconnu « $VERBE ». Permis : version, sauvegarde, maj-dev, maj-prod, copie-dev, lecture <SQL> (chiffres seulement)" ;;
 esac

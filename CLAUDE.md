@@ -944,7 +944,12 @@ NAS Synology.
   d'origine OVH (sudo sans mot de passe), le compte de Jérôme (mot de passe,
   groupes `sudo` et `docker`), et le **compte de service** de Claude — **sans
   shell**, clé liée au script des gestes (`scripts/vps/gestes-vps`) : `version`,
-  `sauvegarde`, `maj-dev`, `maj-prod` (qui sauvegarde d'abord), `lecture "<SELECT…>"`.
+  `sauvegarde`, `maj-dev`, `maj-prod` (qui sauvegarde d'abord), `copie-dev`, `lecture "<SELECT…>"`.
+  **DES CHIFFRES, JAMAIS DES PERSONNES** (Charles, 5 décembre 2026 : plus aucune donnée personnelle réelle vers
+  l'assistant, choix B) : `lecture` ne rend que nombres, dates et codes — un nom, une adresse, un texte libre ou une
+  colonne personnelle fait refuser la réponse ; on demande un compte ou un total. La dev est une copie
+  PSEUDONYMISÉE (`copie-dev`, `backend/scripts/pseudonymiser-dev.mjs`). Charles ne transmet plus de capture de la
+  production ni de fichier nominatif ; une donnée réelle reçue malgré tout ne se recopie nulle part.
   Depuis le Mac : `ssh lucie-vps <verbe>`. Toute écriture en base reste un geste de
   Jérôme. Détail et révocation : `scripts/vps/INSTALLATION.md`. **LES NOMS DES
   COMPTES NE S'ÉCRIVENT PAS DANS LE DÉPÔT** (Charles, 30 octobre 2026) : la
@@ -1027,23 +1032,15 @@ NAS Synology.
 > **Et `docker compose up -d` ne suffit pas** : c'est
 > `docker compose up -d --force-recreate` qui garantit le remplacement.
 
-### Restaurer des données réelles en dev
+### Recopier la production vers la dev — toujours pseudonymisée
 
-**Il n'y a plus de bouton** (l'écran Sauvegardes le dit : « la restauration
-reste manuelle, en ligne de commande »). Procédure du 30 septembre 2026, sur le
-VPS sous `<compte-admin>`, une commande à la fois — la production n'est que LUE :
-
-```bash
-# 1. Copie cohérente de la prod (API de sauvegarde SQLite, même en marche)
-sudo docker exec attributions-backend node -e "const D=require('better-sqlite3');new D('/app/data/attributions.db',{readonly:true}).backup('/app/data/backups/copie_pour_dev.db').then(()=>console.log('copie ok'))"
-# 2. Garder la base dev actuelle
-cd /opt/lucie && sudo cp dev/data/attributions.db dev/backups/avant_copie_prod_$(date +%Y%m%d_%H%M%S).db
-# 3. Arrêter la dev, remplacer, nettoyer WAL/SHM, redémarrer
-sudo docker stop attributions-backend-dev && sudo cp prod/backups/copie_pour_dev.db dev/data/attributions.db && sudo rm -f dev/data/attributions.db-wal dev/data/attributions.db-shm && sudo docker start attributions-backend-dev
-```
-
-Le redémarrage se voit à `demarre_le` (`ssh lucie-vps version`). `lecture` (script des
-gestes) ne lit que la PROD : la vérification de la dev se fait à l'écran.
+Depuis le 5 décembre 2026, **la dev ne reçoit plus jamais de données réelles** : `ssh lucie-vps copie-dev` copie la
+production (lue seulement), la pseudonymise (noms, prénoms, courriels, téléphones, numéros nationaux, adresses — code
+postal gardé —, dates de naissance — année gardée —, IBAN, matricules, photos et fichiers en base ; les mêmes
+remplacements dans tous les textes, journaux compris ; puis VACUUM), efface les fichiers déposés de la dev et vide le
+portail de la dev. Si la pseudonymisation échoue, la copie réelle est effacée et l'ancienne dev revient. Les comptes
+de `GARDER_COMPTES` (`/etc/lucie/gestes.conf`) gardent leur nom pour pouvoir se connecter. L'ancienne procédure à la
+main (copie brute) n'est plus à employer.
 
 ### Sauvegarde avant tout merge vers `main`
 

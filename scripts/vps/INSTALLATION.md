@@ -18,7 +18,8 @@ Sur le serveur, deux sortes d'accès, et ce n'est pas un détail :
 | `sauvegarde` | sauvegarde cohérente de la base de prod dans `prod/backups/` |
 | `maj-dev` | `pull` + `--force-recreate` de dev |
 | `maj-prod` | **sauvegarde d'abord**, puis `pull` + `--force-recreate` de prod |
-| `lecture "<SQL>"` | requête SELECT/WITH/PRAGMA, base ouverte en lecture seule |
+| `copie-dev` | la dev devient une copie **pseudonymisée** de la prod (`backend/scripts/pseudonymiser-dev.mjs`) ; en cas d'échec, la copie réelle est effacée et l'ancienne dev rétablie |
+| `lecture "<SQL>"` | requête SELECT/WITH/PRAGMA, base en lecture seule, **réponse filtrée : des chiffres, jamais des personnes** (5 décembre 2026) — un nom, une adresse, un texte libre ou une colonne personnelle fait refuser toute la réponse |
 
 Pourquoi pas le groupe `docker` : y être, c'est être root. Pourquoi une clé liée à une commande : si elle
 fuyait, elle ne pourrait rien faire d'autre.
@@ -89,6 +90,10 @@ ssh lucie-vps "lecture DELETE FROM etudiant"
 - Couper l'accès : `sudo rm "/home/$SERVICE/.ssh/authorized_keys"`
   (ou `sudo deluser --remove-home "$SERVICE"` et `sudo rm /etc/sudoers.d/gestes-vps`)
 - Mettre le script à jour : refaire `scp` puis `sudo install …` de l'étape 2.
+- **`copie-dev`** (5 décembre 2026) : ajouter dans `/etc/lucie/gestes.conf` la ligne
+  `GARDER_COMPTES=<adresse de connexion de la direction>` — ce compte garde son nom sur la dev, tous les autres
+  sont pseudonymisés. Puis lancer une première fois `ssh lucie-vps copie-dev` : la dev actuelle porte encore des
+  données réelles.
 
 > **ÉTAT RÉEL AU 1er NOVEMBRE 2026 : le passage ci-dessous N'A PAS ÉTÉ FAIT.** Le compte de service est
 > encore l'ancien, et sa clé lance encore l'ANCIEN script, sous l'ancien nom (dans `/usr/local/sbin/`,
