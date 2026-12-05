@@ -11,7 +11,7 @@ import FenetreAnnexePPC from './AnnexePPC.jsx';
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { nomPropre } from '../lib/nom.js';
+import { nomPropre, nomDepuisChaine } from '../lib/nom.js';
 import {
   IconPrinter, IconEye, IconUsers, IconSchool, IconChartBar, IconCalendarStats,
   IconBooks, IconAlertTriangle, IconChevronRight, IconChevronLeft, IconChevronDown, IconSearch,
@@ -1719,7 +1719,8 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
       setContrat({ html: j.html, titre: `Contrat d'expert — ${niveau === 'secondaire' ? 'secondaire' : 'supérieur'}`, nom: j.nom, typeDoc: 'contrat_expert' });
     } catch (e) { setErreur(e.message); }
   };
-  const nom = p => nomPropre(p.nom_prenom || `${p.nom || ''} ${p.prenom || ''}`);
+  // (3.6.081) NOM Prénom : une seule chaîne passée à nomPropre devenait tout entière le nom, en capitales (« AEVALIOTIS MATI »).
+  const nom = p => (p.nom ? nomPropre(p.nom, p.prenom) : nomDepuisChaine(p.nom_prenom || ''));
   const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const statuts = [...new Set((profs || []).map(p => p.statut).filter(Boolean))].sort();
   const idsSans = new Set((controle?.sans_ea12 || []).map(x => x.id));

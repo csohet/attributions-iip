@@ -1,6 +1,7 @@
 import SeancesADater from '../components/SeancesADater.jsx';
 import { useTransfertsFermes } from '../lib/transferts.js';
 import { lazy, useEffect, useState } from 'react';
+import { sectionOuverture } from '../lib/sectionDefaut.js';
 import OutilsAFaces from '../components/OutilsAFaces.jsx';
 const ControleDecisions = lazy(() => import('../components/ControleDecisions.jsx'));
 const NotesDoubles = lazy(() => import('../components/NotesDoubles.jsx'));
@@ -51,6 +52,14 @@ export default function Deliberation() {
   const [plan, setPlan] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [section, setSection] = useState(null);
+  /* (3.6.081) Ouvrir sur une section plutôt que sur « Choisissez une section. » : celle du compte ou la retenue (sectionOuverture),
+     à défaut la première de la liste. */
+  useEffect(() => {
+    if (section || !plan?.sections?.length) return;
+    const noms = plan.sections.map(s => s.section);
+    const v = sectionOuverture(null, noms[0]);
+    setSection(noms.includes(v) ? v : noms[0]);
+  }, [plan]);
   // UN RAPPEL MÈNE À SA SÉANCE (3.6.050, Charles : « si je clique sur voir, il n'y a rien ») : ?ue=N ouvre la feuille de l'unité.
   const [ueNum, setUeNum] = useState(() => {
     try { const n = new URLSearchParams(window.location.search).get('ue'); return n && /^\d+$/.test(n) ? Number(n) : null; } catch { return null; }
