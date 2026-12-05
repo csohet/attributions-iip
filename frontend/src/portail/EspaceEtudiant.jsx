@@ -1182,7 +1182,7 @@ function MesFrais({ onErreur }) {
           <BulleAide titre="Payer par virement" droite>Scannez le QR avec l’application de votre banque : bénéficiaire, montant et communication s’y remplissent seuls.</BulleAide></EnteteCarte>
           <div className="px-4 py-3 flex flex-wrap gap-4 items-start">
             {f.virement.qr && <img alt="QR de paiement" className="w-40 h-40" src={`data:image/svg+xml;utf8,${encodeURIComponent(f.virement.qr)}`} />}
-            <div className="text-sm space-y-1 min-w-0 flex-1">
+            <div className="text-sm space-y-1 min-w-0 flex-1 basis-60">
               <div><span className="text-slate-500">Bénéficiaire :</span> {f.virement.beneficiaire}</div>
               <div className="break-all"><span className="text-slate-500">IBAN :</span> {f.virement.iban}</div>
               {f.virement.montant && <div><span className="text-slate-500">Montant :</span> <b>{eur(f.virement.montant)}</b></div>}
@@ -1197,7 +1197,7 @@ function MesFrais({ onErreur }) {
   const copier = async t => { try { await navigator.clipboard.writeText(t); setCopie(true); setTimeout(() => setCopie(false), 1500); } catch { /* */ } };
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         {[['Total', f.total, 'neutre'], ['Versé', f.verse, 'reussi'], ['Reste à payer', f.restant, f.restant > 0 ? 'corriger' : 'reussi']].map(([l, m, e]) => (
           <TuileEtat key={l} etat={e} valeur={eur(m)} libelle={l} taille="compacte" />))}
       </div>
@@ -1214,7 +1214,7 @@ function MesFrais({ onErreur }) {
           <div className="flex flex-wrap gap-4 items-start">
             {f.virement.qr && <img alt="QR de paiement" className="w-40 h-40"
               src={`data:image/svg+xml;utf8,${encodeURIComponent(f.virement.qr)}`} />}
-            <div className="text-sm space-y-1 min-w-0 flex-1">
+            <div className="text-sm space-y-1 min-w-0 flex-1 basis-60">
               <div><span className="text-slate-500">Bénéficiaire :</span> {f.virement.beneficiaire}</div>
               <div className="break-all"><span className="text-slate-500">IBAN :</span> {f.virement.iban}</div>
               {f.virement.montant && <div><span className="text-slate-500">Montant :</span> <b>{eur(f.virement.montant)}</b></div>}
