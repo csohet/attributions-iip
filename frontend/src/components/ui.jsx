@@ -120,7 +120,8 @@ export function useRegistreDeclarations() {
       retirer: j => setPaquets(p => p.filter(x => x.j !== j)),
     };
   }, []);
-  const liste = useMemo(() => paquets.flatMap(p => p.items), [paquets]);
+  // Chaque pièce garde le numéro de sa déclaration (`_paquet`) : Éditions ne montre que celles de la dernière fenêtre ouverte.
+  const liste = useMemo(() => paquets.flatMap(p => p.items.map(i => ({ ...i, _paquet: p.j }))), [paquets]);
   return { liste, contexte };
 }
 

@@ -3124,15 +3124,27 @@ function OngletEtudiants({ perimetre = null, seul = null, onRevenir = null }) {
  * ici, en tête du centre : une pièce de plus ne coûte plus une icône.
  */
 function PiecesDeLEcran({ pieces, onChoisir }) {
-  /* LA PIÈCE DE LA FENÊTRE D'OÙ L'ON VIENT, SANS SOUS-MENU (3.6.054, Charles, 4 décembre 2026 : « je ne veux pas ce sous-menu ;
-     je veux que le menu soit choisi en fonction de la fenêtre de laquelle je viens »). Les écrans déclarent leurs pièces à leur
-     ouverture (useEditionsEcran) : la DERNIÈRE déclarée est celle de la fenêtre la plus récemment ouverte. Elle seule paraît. */
-  if (!pieces || !pieces.length) return null;
-  const p = pieces[pieces.length - 1];
+  /* LES PIÈCES DE LA FENÊTRE D'OÙ L'ON VIENT, ET D'ELLE SEULE (3.6.054 puis 3.6.058, Charles : « je veux que le menu soit choisi en
+     fonction de la fenêtre de laquelle je viens »). Les écrans déclarent leurs pièces à leur ouverture (useEditionsEcran) : la
+     DERNIÈRE DÉCLARATION est celle de la fenêtre la plus récente. Une seule pièce : pas de choix. Plusieurs (Étudiants en déclare
+     cinq) : elles seules, la première choisie d'office — 3.6.054 ne gardait que la dernière pièce, et Étudiants partait sur
+     « Export de la section ». */
+  const dernier = pieces?.length ? pieces[pieces.length - 1]._paquet : null;
+  const miennes = (pieces || []).filter(x => dernier == null || x._paquet === dernier);
+  const [choisie, setChoisie] = useState(null);
+  if (!miennes.length) return null;
+  const p = miennes.find(x => x.cle === choisie) || miennes[0];
   return (
-    <div className="mb-3 pb-3 border-b border-slate-200 flex flex-nowrap items-center gap-x-3">
+    <div className="mb-3 pb-3 border-b border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1.5">
       <span className="intertitre shrink-0">De cet écran</span>
-      <span className="text-sm min-w-0 truncate" title={p.description || ''}>{p.label}</span>
+      {miennes.length === 1
+        ? <span className="text-sm min-w-0 truncate" title={p.description || ''}>{p.label}</span>
+        : miennes.map(x => (
+          <label key={x.cle} className="flex items-center gap-1.5 text-sm cursor-pointer" title={x.description || ''}>
+            <input type="radio" name="piece-ecran" checked={p.cle === x.cle} onChange={() => setChoisie(x.cle)} className="accent-iip-blue" />
+            {x.label}
+          </label>
+        ))}
       <button type="button" onClick={() => onChoisir(p)}
         className="ml-auto bouton bouton-sortir inline-flex items-center gap-1.5 shrink-0">
         <IconPrinter size={14} /> Produire
