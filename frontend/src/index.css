@@ -1692,9 +1692,9 @@ textarea.controle { height: auto; min-height: 4.5rem; white-space: pre-wrap; lin
 /* LES VOLETS DE L'ACCUEIL (3.5.594) : un bloc fermé ne montre que ses en-têtes ; un clic sur l'en-tête l'ouvre. */
 .volet .entete-carte, .volet .entete-volet { cursor: pointer; position: relative; }
 .volet .entete-carte .titre-carte::before, .volet .entete-volet .titre-carte::before {
-  content: ''; display: inline-block; width: .45rem; height: .45rem; margin-right: .15rem;
+  content: ''; display: inline-block; width: .45rem; height: .45rem; margin-right: .6rem; vertical-align: .15em; /* (3.6.062) un vrai espace, et aligné sur le titre */
   border-right: 2px solid rgb(var(--gris-400, 148 163 184)); border-bottom: 2px solid rgb(var(--gris-400, 148 163 184));
-  transform: rotate(45deg) translateY(-2px); transition: transform .15s ease; }
+  transform: rotate(45deg); transition: transform .15s ease; }
 .volet[data-ferme="1"] .entete-carte .titre-carte::before, .volet[data-ferme="1"] .entete-volet .titre-carte::before { transform: rotate(-45deg); }
 .volet[data-ferme="1"] .carte > :not(.entete-carte) { display: none; }
 .volet[data-ferme="1"] .entete-carte { border-bottom: 0; }
