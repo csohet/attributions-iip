@@ -174,6 +174,11 @@ function regle(table, col, type) {
 // 3. Le passage, table par table, dans une seule transaction.
 const declencheurs = objets.filter(o => o.type === 'trigger' && o.sql);
 const compte = [];
+// Des tables se référencent par un texte (un nom, un code) : un remplacement fait table par table romprait la clé le temps
+// d'atteindre l'autre. Les remplacements étant les mêmes partout, on suspend le contrôle et on compare à la fin.
+const incoherences = () => { try { return db.prepare('PRAGMA foreign_key_check').all().length; } catch { return 0; } };
+const avantFK = incoherences();
+db.pragma('foreign_keys = OFF');
 db.transaction(() => {
   for (const d of declencheurs) db.exec(`DROP TRIGGER IF EXISTS ${q(d.name)}`);
   for (const t of tables) {
@@ -221,6 +226,9 @@ db.transaction(() => {
   for (const d of declencheurs) db.exec(d.sql);
 })();
 
+const apresFK = incoherences();
+console.log(`Clés étrangères incohérentes : ${avantFK} avant, ${apresFK} après.`);
+if (apresFK > avantFK) { console.error('✗ La pseudonymisation a rompu des liens entre tables.'); process.exit(1); }
 console.log('Lignes pseudonymisées par table :');
 for (const [t, n] of compte.sort((a, b) => b[1] - a[1])) console.log(`  ${t} : ${n}`);
 db.exec('VACUUM');
