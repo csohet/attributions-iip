@@ -5,6 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:  # permet de lancer manuellement depuis l'UI GitHub
 
+# Une construction plus récente annule celle en cours : seule la dernière version compte.
+concurrency:
+  group: construction-main
+  cancel-in-progress: true
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAMESPACE: ${{ github.repository_owner }}

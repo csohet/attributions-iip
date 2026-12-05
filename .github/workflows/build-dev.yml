@@ -5,6 +5,11 @@ on:
     branches: [develop]
   workflow_dispatch:
 
+# Une construction plus récente annule celle en cours : seule la dernière version compte.
+concurrency:
+  group: construction-develop
+  cancel-in-progress: true
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAMESPACE: ${{ github.repository_owner }}
