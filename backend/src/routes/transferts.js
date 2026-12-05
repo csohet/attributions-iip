@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — Configuration → Transferts (3.1.332). Voir lib/transferts.js.
+// Lucie — Configuration → Transferts. Voir lib/transferts.js.
 // Lire : tout compte connecté (les écrans savent ainsi quoi cacher). Fermer, rouvrir : admin.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Router } from 'express';

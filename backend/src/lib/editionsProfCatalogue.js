@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE CATALOGUE DE « MES ÉDITIONS » (3.5.340, Charles, 11 novembre 2026 : « un centre Éditions pour les profs : listes
- * d'étudiants, résultats de leurs cours, étudiants en seconde session, dispensés, présences, statistiques… réfléchis à ce dont
- * un prof du supérieur a besoin »).
+ * LE CATALOGUE DE « MES ÉDITIONS ».
  *
  * Données seules — aucune dépendance : le catalogue général des pièces (`lib/documents.js`) et le compositeur
  * (`lib/editionsProf.js`) lisent la même liste. Une pièce = un cours choisi par l'enseignant ; la règle d'accès est celle de

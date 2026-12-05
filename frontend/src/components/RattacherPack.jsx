@@ -7,7 +7,7 @@ import { Fenetre } from './ui.jsx';
 /**
  * PLACER LES ÉTUDIANTS DANS LEUR SECTION — d'après le rapport eCampus « Pack UF ».
  *
- * Demandé par Charles le 21 septembre 2026 : « sais-tu te servir de mon
+ * Demandé : « sais-tu te servir de mon
  * document Word pour placer les étudiants sans section dans une section ? ».
  * Le rapport dit de quel PACK est chaque matricule ; on dit, une fois par
  * pack, de quelle SECTION il est. Lucie propose ce qu'elle reconnaît
@@ -38,7 +38,7 @@ export default function RattacherPack({ onClose, onTermine }) {
   const simule = rapport?.etape === 'simulation' && simuleSur === cle;
   const fait = rapport?.etape === 'ecriture';
 
-  // Même règle que partout : l'en-tête JSON d'authHeaders() ne doit pas
+  // Même règle que partout : l'en-tête JSON d'authHeaders ne doit pas
   // partir avec un fichier — c'est le navigateur qui écrit le multipart.
   async function envoyer(f, extra) {
     const fd = new FormData();

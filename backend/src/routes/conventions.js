@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — LES CONVENTIONS SE PRÉPARENT À UN ENDROIT ET SE SIGNENT D'UN CLIC
 //
-// (Charles, 3 octobre 2026 : « les conventions avec les lieux de stage, je dois
+// ( : « les conventions avec les lieux de stage, je dois
 // les signer en manuel… c'est long. Un clic sur une case vaudrait mon accord et
 // permettrait de mettre ma griffe. »)
 //
@@ -15,7 +15,7 @@
 // jamais nue : faute de fac-similé, on REFUSE de signer.
 //
 // CELUI QUI CLIQUE EST CELUI QUI SIGNE. Seul le signataire de l'établissement
-// (identiteEtablissement().directeur) peut signer, et il signe en son nom :
+// (identiteEtablissement.directeur) peut signer, et il signe en son nom :
 // un rôle de direction ne suffit pas — la direction adjointe ne pose pas la
 // griffe du directeur. Le compte connecté doit ÊTRE cette personne.
 //
@@ -23,7 +23,7 @@
 // (signe_le) → retirée (retire_le). Le journal est en ajout seul ; l'original
 // reçu n'est jamais modifié, la version signée est un second fichier.
 //
-// LES MODÈLES IIP (3 octobre 2026) : trois familles se composent dans Lucie —
+// LES MODÈLES IIP : trois familles se composent dans Lucie —
 // convention-cadre de stage, partenariat pédagogique, convention entre
 // établissements — depuis un texte versionné que la direction corrige
 // (lib/modelesConvention.js) ; la quatrième, le document du partenaire, se
@@ -37,7 +37,7 @@
 // (gestes « conventions.* », lib/gestes.js) — cacher la face ne suffit pas.
 //
 // LA MISE À DISPOSITION DE LOCAUX N'EST PAS UNE AFFAIRE DE LUCIE : la HELB en
-// est le référent (Charles, 3 octobre 2026). Le type reste lisible pour ce
+// est le référent. Le type reste lisible pour ce
 // qui aurait été déposé, il ne se dépose plus.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -204,7 +204,7 @@ function nomConnecte(req) {
 
 /**
  * LE SIGNATAIRE EST UNE PERSONNE, PAS UN RÔLE. Le compte doit porter le rôle
- * de direction ou d'administration (le compte de Charles est administrateur),
+ * de direction ou d'administration,
  * ET son nom doit contenir chacun des mots du signataire réglé dans
  * Configuration → Établissement (même lecture que estPersonneReference,
  * lib/circuitAR.js) — le nom du compte, ou celui de la fiche du personnel
@@ -234,7 +234,7 @@ function prenomNom(identite) {
 
 /**
  * La griffe du signataire. Lucie ne connaît aujourd'hui QU'UNE signature, celle
- * de Charles Sohet (services/assets/signature_sohet.js) — même règle que le
+ * (services/assets/signature_sohet.js) — même règle que le
  * contrat (`/sohet/i`). Un autre signataire réglé sans image : pas de griffe,
  * donc pas de signature — jamais celle d'un autre.
  */
@@ -259,7 +259,7 @@ export function etatConvention(c) {
 /**
  * L'ÉCHÉANCE SE DÉDUIT. Une date de fin écrite fait foi ; une convention
  * renouvelée tacitement chaque année (la convention-cadre de stage) arrive à
- * son terme annuel le 31 août de son année académique — elle se renouvelle,
+ * son terme annuel de son année académique — elle se renouvelle,
  * mais c'est le moment de la relire. Sans l'une ni l'autre : pas d'échéance.
  */
 export function echeanceConvention(c) {

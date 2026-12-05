@@ -22,8 +22,7 @@ import db from '../db/index.js';
 /** Une heure : le temps de lire son courrier, pas celui d'un week-end. */
 export const VALIDITE_MINUTES = 60;
 
-/* LE LIEN ENVOYÉ PAR LA DIRECTION VAUT TROIS JOURS (Charles, 27 septembre
-   2026 : « 60 minutes, c'est court »). Une invitation arrive quand elle
+/* LE LIEN ENVOYÉ PAR LA DIRECTION VAUT TROIS JOURS. Une invitation arrive quand elle
    arrive, et on ne la lit pas forcément dans l'heure : un nouveau venu qui
    l'ouvre le lendemain trouvait un lien mort. Le lien que l'on demande
    SOI-MÊME (« mot de passe oublié ») garde l'heure : on est devant sa boîte

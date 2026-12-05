@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* Banc des candidatures des enseignants (3.5.229). node test/candidatures.mjs */
+/* Banc des candidatures des enseignants. node test/candidatures.mjs */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucie-cand-'));
 process.env.DB_PATH = path.join(dir, 'test.db');

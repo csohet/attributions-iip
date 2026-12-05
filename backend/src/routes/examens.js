@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// EXAMENS : PRÉPARER ET IMPRIMER (3.5.226). Organisation → L'année → « Examens : préparer et imprimer ».
+// EXAMENS : PRÉPARER ET IMPRIMER. Organisation → L'année → « Examens : préparer et imprimer ».
 // Lire : direction, secrétariat, coordination (ses sections). Écrire le détail d'une épreuve : les mêmes (la coordination pour ses
 // sections). Le moteur et les pièces : lib/examens.js.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -21,8 +21,8 @@ const params = (q) => ({ annee: q.annee || null, session: Number(q.session) === 
 
 r.get('/', authRequired, garde, (req, res) => {
   const p = params(req.query); p.annee ||= anneeDeTravail(req);
-  // Les besoins des AR de l'épreuve (3.5.730) : ce qu'il faut préparer, et combien — jamais les noms ici.
-  /* LE NOMBRE RÉEL PAR PASSAGE (3.5.846, Charles : « pour AeSI, tu mets 77 partout ; ce n'est pas le nombre réel par cours ») :
+  // Les besoins des AR de l'épreuve : ce qu'il faut préparer, et combien — jamais les noms ici.
+  /* LE NOMBRE RÉEL PAR PASSAGE :
      un cours passé en plusieurs groupes dit combien chaque passage en reçoit, et qui n'est placé nulle part. */
   const l = epreuves({ ...p, sections: perimetre(req) }).map(e => {
     let passages = [], non_places = 0;
@@ -63,12 +63,12 @@ r.post('/documents', authRequired, garde, (req, res) => {
   const seulBrouillon = pieces.length === 1 && pieces[0] === 'brouillons';
   const sous = `${p.session === 2 ? 'Seconde' : 'Première'} session · ${p.annee}${p.section ? ` · ${p.section}` : ''} · ${liste.length} épreuve(s)`;
   res.json({
-    // La feuille de brouillon porte sa propre bande d'en-tête (3.5.801, « tout groupé sur 5 cm ») : pas l'en-tête de pièce en plus.
-    // Ni pied commun (3.5.805, Charles : « gagner un maximum de place » — ce n'est pas une pièce officielle ; la référence est dans
+    // La feuille de brouillon porte sa propre bande d'en-tête : pas l'en-tête de pièce en plus.
+    // Ni pied commun (— ce n'est pas une pièce officielle ; la référence est dans
     // l'en-tête et le QR) : marge basse de 12 mm, et l'écran demande le PDF sans pied (`pdf`).
     html: envelopperDocument({ html: composer(liste, pieces), titre: libelle, styles: STYLES_EXAMENS,
       ...(seulBrouillon ? { entete: false, avecPied: false, margeHaut: 12, margeBasse: 12 } : { entete: { titre: libelle, sous } }),
-      // Le calendrier des examens seul : A4 paysage, comme depuis le calendrier des sessions (3.5.812).
+      // Le calendrier des examens seul : A4 paysage, comme depuis le calendrier des sessions.
       ...(pieces.length === 1 && pieces[0] === 'recap' ? { orientation: 'paysage' } : {}) }),
     pdf: seulBrouillon ? { pied: false, page_css: true } : undefined,
     titre: libelle, sous,
@@ -76,8 +76,7 @@ r.post('/documents', authRequired, garde, (req, res) => {
   });
 });
 
-/* LA PAGE DE GARDE DE L'ENSEIGNANT (3.5.234, Charles, 8 novembre 2026 : « depuis l'espace prof, l'enseignant doit pouvoir générer
-   sa page de garde, avec les données de Lucie : son nom, l'année, l'UE, le cours, les AA qui seront évalués »). Mes cours → un cours →
+/* LA PAGE DE GARDE DE L'ENSEIGNANT. Mes cours → un cours →
    Examen (donc aussi l'espace enseignant, par le relais). Accès : la règle de Mes cours (`accesCours`). L'épreuve vient du calendrier
    des sessions quand elle est datée ; les acquis, de la pondération du cours ; l'enseignant coche ceux qu'il évalue, y met ses
    questions et ses points, et imprime une page vierge ou une page par étudiant. Rien ne s'écrit. */
@@ -116,7 +115,7 @@ r.get('/cours/:cours', authRequired, (req, res) => {
   if (!e) return res.status(404).json({ error: 'Cours introuvable dans vos cours.' });
   res.json({ ...e, etudiants: e.etudiants.length, grille: lireGrille(e) || [] });
 });
-// La grille de l'examen se garde sans produire la page (3.5.240).
+// La grille de l'examen se garde sans produire la page.
 r.put('/cours/:cours/grille', authRequired, (req, res) => {
   const b = req.body || {};
   const e = epreuveDuCours(req, req.params.cours, Number(b.session) === 2 ? 2 : 1);
@@ -130,7 +129,7 @@ r.post('/cours/:cours/page-de-garde', authRequired, (req, res) => {
   const session = Number(b.session) === 2 ? 2 : 1;
   const e = epreuveDuCours(req, req.params.cours, session);
   if (!e) return res.status(404).json({ error: 'Cours introuvable dans vos cours.' });
-  // La grille de questions (3.5.240) : elle se garde, et elle fait les acquis évalués.
+  // La grille de questions : elle se garde, et elle fait les acquis évalués.
   if (Array.isArray(b.questions)) {
     const g = nettoyerGrille(b.questions, new Set(e.acquis.map(a => a.aa_code)));
     if (!g.length) return res.status(400).json({ error: 'Ajoutez au moins une question.' });

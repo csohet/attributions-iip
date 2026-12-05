@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * MES FRAIS (3.5.197, Charles, 7 novembre 2026 : « dans l'espace finances, je dois pouvoir compléter ce genre de documents pour
- * moi. Attention c'est confidentiel et à moi ! » ; tranché : vous seul ; le formulaire de l'ASBL rempli ; kilomètres calculés,
- * justificatifs joints, signature apposée, la note GSM chaque mois).
+ * MES FRAIS.
  *
  * Trois pièces de l'ASBL Ilya Prigogine, recomposées à l'identique de leurs modèles :
  *  - la NOTE DE FRAIS (dépense avancée par le membre du personnel ; le GSM : 20 € par mois) ;
@@ -24,7 +22,7 @@ import { rendrePdf } from '../services/pdf.js';
 import { signatureCourante } from '../lib/identite.js';
 import { fileURLToPath } from 'node:url';
 
-/* LE FORMULAIRE VISA DE L'ASBL (3.5.653, Charles : « ajoute ce formulaire dans Frais, c'est pour mes dépenses Visa »). La pièce
+/* LE FORMULAIRE VISA DE L'ASBL. La pièce
    « Dépense par carte » n'est plus recomposée : Lucie remplit le formulaire officiel lui-même (« Remboursement carte bancaire –
    ASBL Ilya Prigogine », SFC_2025-2026, assets/formulaires-frais/carte_asbl.pdf, vidé de ses annotations). Les positions sont
    celles des cases et des lignes du modèle, relevées sur le PDF (points, origine en haut à gauche). */
@@ -50,10 +48,10 @@ export async function formulaireCarte(p, prof) {
   const doc = await PDFDocument.load(fs.readFileSync(FORMULAIRE_CARTE));
   const pg = doc.getPage(0);
   const o = await outilsFormulaire(doc, pg);
-  // LES POINTILLÉS SE RETIRENT (3.5.696) : prénom, nom, date, fournisseur, montant, les cinq lignes de l'objet.
+  // LES POINTILLÉS SE RETIRENT : prénom, nom, date, fournisseur, montant, les cinq lignes de l'objet.
   for (const h of [214.8, 231.9, 300.3, 317.4, 334.5]) o.effacer(160, h - 6, 548, h + 3);
   for (let i = 0; i < 5; i++) o.effacer(38, 507.5 + 17.12 * i - 6, 560, 507.5 + 17.12 * i + 3);
-  // Une case de 10 pt dont le coin haut gauche est (x, haut) se NOIRCIT, elle ne se croise pas (3.5.678, Charles).
+  // Une case de 10 pt dont le coin haut gauche est (x, haut) se NOIRCIT, elle ne se croise pas.
   o.cocher(p.carte === 'debit' ? 271 : 387.4, 116.1, 12.5);
   const fct = FONCTIONS_CARTE.find(([l]) => l === (prof.fonction || 'Directeur(rice)')) || FONCTIONS_CARTE[0];
   o.cocher(fct[1], 244);
@@ -63,17 +61,16 @@ export async function formulaireCarte(p, prof) {
   o.texte(p.fournisseur, 170, 317.4);
   o.texte(montantFr(p.montant), 170, 334.5);
   const [, [cx, ch]] = caseACharge(p.a_charge);
-  o.remplirCarre(cx + 0.64, ch + 0.36, 6.42);   // le carré mesuré sur le modèle (3.5.696)
+  o.remplirCarre(cx + 0.64, ch + 0.36, 6.42);   // le carré mesuré sur le modèle
   o.lignes(p.objet, 510).slice(0, 5).forEach((t, i) => o.texte(t, 42, 507.5 + 17.12 * i));
   // Le titulaire date et signe ; l'Autorité signe à la main.
   o.texte(`${prof.prenom || ''} ${String(prof.nom || '').toUpperCase()} · ${jj(p.date_piece || new Date().toISOString())}`, 385, 631, 9);
-  // La signature, plus grande (3.5.698, Charles) : jusqu'au cadre de la comptabilité.
+  // La signature, plus grande : jusqu'au cadre de la comptabilité.
   try { await o.signature(signatureCourante(), 395, 633, 46, 190); } catch { /* sans signature, le titulaire signe à la main */ }
   return doc;
 }
 
-/* LA NOTE DE FRAIS SUR LE FORMULAIRE DE L'ASBL (3.5.696, Charles, 24 novembre 2026 : « le document note de frais GSM n'est pas
-   identique dans Lucie ; il faut que le format soit le bon »). Le modèle SFC_NF_2020-10-29 (assets/formulaires-frais/note_frais_asbl.pdf),
+/* LA NOTE DE FRAIS SUR LE FORMULAIRE DE L'ASBL. Le modèle SFC_NF_2020-10-29 (assets/formulaires-frais/note_frais_asbl.pdf),
    vidé des valeurs et de la signature de l'exemplaire fourni ; les positions sont relevées sur le PDF (x, haut depuis le haut). */
 const FORMULAIRE_NOTE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../assets/formulaires-frais/note_frais_asbl.pdf');
 const FONCTIONS_NOTE = [['Directeur(rice)', 170, 123.2], ['Directeur(rice) adjoint(e)', 257.7, 123.2], ['Responsable', 385.4, 123.2],
@@ -118,7 +115,7 @@ export async function formulaireNote(p, prof) {
   [...iban.slice(0, 14)].forEach((c, i) => o.texte(c, CASES_IBAN[i] - o.largeur(c, 11) / 2, 509.5, 11));
   // Le membre du personnel date et signe ; l'Autorité signe à la main.
   o.texte(jj(p.date_piece || new Date().toISOString()), 462, 591, 10);
-  // La signature, plus grande (3.5.698, Charles) : elle descend jusqu'au cadre de la comptabilité.
+  // La signature, plus grande : elle descend jusqu'au cadre de la comptabilité.
   try { await o.signature(signatureCourante(), 392, 594, 60, 210); } catch { /* sans signature, il signe à la main */ }
   return doc;
 }
@@ -141,7 +138,7 @@ try {
     CREATE TABLE IF NOT EXISTS frais_justificatif (id INTEGER PRIMARY KEY AUTOINCREMENT, piece_id INTEGER NOT NULL, nom TEXT,
       mime TEXT, fichier TEXT, taille INTEGER, cree_le TEXT DEFAULT (datetime('now')));
   `);
-  // LES LIEUX FAVORIS (3.5.200, Charles : « enregistrer des lieux en favoris pour les faire calculer facilement »).
+  // LES LIEUX FAVORIS.
   db.exec(`CREATE TABLE IF NOT EXISTS frais_lieu (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, nom TEXT NOT NULL,
     entreprise TEXT, rue TEXT, cp TEXT, localite TEXT, raison TEXT, cree_le TEXT DEFAULT (datetime('now')))`);
   for (const [t, c] of [['frais_profil', 'domicile TEXT'], ['frais_trajet', 'depart_type TEXT'], ['frais_piece', 'envoye_le TEXT'], ['frais_piece', 'envoye_a TEXT']]) {
@@ -151,10 +148,9 @@ try {
 
 const garde = (req, res, next) => (ROLES.includes(req.user?.role) ? next() : res.status(403).json({ error: 'Réservé à la direction.' }));
 const sienne = (req, id) => db.prepare('SELECT * FROM frais_piece WHERE id = ? AND user_id = ?').get(Number(id), req.user.id);
-/* LE DOMICILE (3.5.199, Charles : « ce n'est pas forcément depuis Lennik, cela peut être de chez moi — tu as l'adresse ») :
+/* LE DOMICILE :
    repris de la fiche du personnel reliée au compte, tant que le profil n'en porte pas un autre. */
-/* La fiche du personnel de la personne connectée : celle reliée au compte, sinon celle qui porte son nom (le compte de la direction
-   n'est pas toujours relié à sa fiche — Charles : « tu sais qui je suis, regarde ma fiche »). Prénom et nom se lisent de l'adresse
+/* La fiche du personnel de la personne connectée : celle reliée au compte, sinon celle qui porte son nom. Prénom et nom se lisent de l'adresse
    d'école (prenom.nom@…) ou du nom du compte ; une seule fiche doit répondre, sinon rien n'est deviné. */
 const cleNom = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 function ficheDe(uid) {
@@ -191,7 +187,7 @@ r.get('/', (req, res) => {
     .map(x => ({ ...x,
       trajets: db.prepare('SELECT * FROM frais_trajet WHERE piece_id = ? ORDER BY date, id').all(x.id),
       justificatifs: db.prepare('SELECT id, nom, mime, taille FROM frais_justificatif WHERE piece_id = ? ORDER BY id').all(x.id) }))
-    /* UNE PIÈCE SE CLASSE PAR LA DATE DE CE QU'ELLE PORTE (3.5.251, Charles : « pourquoi tu classes différemment ? ») : un relevé de
+    /* UNE PIÈCE SE CLASSE PAR LA DATE DE CE QU'ELLE PORTE : un relevé de
        parcours, par son dernier trajet (sa date de création ne dit rien des déplacements) ; les autres, par la date de la dépense. */
     .map(x => { const ds = x.trajets.map(t => String(t.date || '').slice(0, 10)).filter(Boolean).sort();
       return { ...x, date_du: ds[0] || null, date_au: ds[ds.length - 1] || null, date_tri: (x.nature === 'km' && ds.length ? ds[ds.length - 1] : String(x.date || x.cree_le || '').slice(0, 10)) }; })
@@ -288,7 +284,7 @@ r.post('/piece/:id/trajet', async (req, res) => {
       b.a_charge || 'Entité', km, calc).lastInsertRowid;
   res.json({ ok: true, id: Number(id), km, km_calcule: calc });
 });
-/* UN TRAJET SE CORRIGE SUR SA LIGNE (3.5.263, Charles : « rouvrir mes frais pour corriger ») : date, départ, arrivée, entreprise,
+/* UN TRAJET SE CORRIGE SUR SA LIGNE : date, départ, arrivée, entreprise,
    raison, à charge de, km. Une adresse changée fait recalculer la distance de la carte ; le chiffre tapé l'emporte toujours. */
 r.put('/trajet/:tid', async (req, res) => {
   const t = db.prepare('SELECT t.* FROM frais_trajet t JOIN frais_piece p ON p.id = t.piece_id WHERE t.id = ? AND p.user_id = ?').get(Number(req.params.tid), req.user.id);
@@ -400,7 +396,7 @@ function corpsPiece(p, prof) {
     <p class="note">Relevé recevable si dûment complété, daté et conjointement signé par l’Autorité et le demandeur. Il porte sur l’année civile et doit être introduit pour le 31 janvier de l’année n+1 au plus tard.</p>`;
 }
 
-/* LA PIÈCE EN PDF, UNE FONCTION (3.5.694) : l'aperçu et l'envoi à la comptabilité composent la même chose. */
+/* LA PIÈCE EN PDF, UNE FONCTION : l'aperçu et l'envoi à la comptabilité composent la même chose. */
 async function pdfDePiece(p, prof) {
   const { PDFDocument } = await import('pdf-lib');
   let doc;
@@ -439,7 +435,7 @@ r.get('/piece/:id/pdf', async (req, res) => {
   } catch (x) { res.status(503).json({ error: `La pièce n’a pas pu être composée : ${x.message}` }); }
 });
 
-/* ENVOYER À LA COMPTABILITÉ (3.5.694, Charles, 24 novembre 2026 : « envoyer les pièces que je coche par mail à la comptabilité »).
+/* ENVOYER À LA COMPTABILITÉ.
    Un courriel, un PDF par pièce cochée (le formulaire et ses justificatifs à la suite), à l'adresse de la comptabilité de l'ASBL ;
    chaque pièce garde la date et l'adresse de son envoi. Seules les pièces de la personne connectée partent. */
 export const COMPTA_ASBL = 'compta.asbl@helb-prigogine.be';

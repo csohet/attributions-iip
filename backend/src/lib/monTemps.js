@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * MON TEMPS — L'ÉCRAN DU PERSONNEL (3.5.301, Charles, 10 novembre 2026 : « mon personnel me dit que cette gestion du temps de
- * travail, de l'agenda de l'école, est un peu complexe » ; maquette validée : docs/maquettes/mon-temps.html).
+ * MON TEMPS — L'ÉCRAN DU PERSONNEL.
  *
  * Ce que la personne a besoin de lire et de faire, et rien d'autre : sa semaine prévue, « j'ai travaillé autrement » (un écart),
  * son année en 52 cases, son relevé à signer, et ses DEMANDES. Une demande remplace l'assistant de modulation : on dit ce qu'on
@@ -18,7 +17,7 @@ const lundiDe = s => { const d = new Date(`${s}T00:00:00Z`); const w = (d.getUTC
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const err = (m, status = 400) => Object.assign(new Error(m), { status });
 
-/* LES NOTIFICATIONS DES DEMANDES (3.5.303, Charles : « ajoute la notification pour les demandes de temps »). Une demande déposée
+/* LES NOTIFICATIONS DES DEMANDES. Une demande déposée
    prévient la direction, à sa personne (directeur, administrateur : ceux qui l'acceptent) ; la réponse prévient la personne. */
 const LIEN_DIRECTION = '/organisation?onglet=temps-travail';   // 3.5.307 : l'écran de la direction vit dans Organisation
 const LIEN_PERSONNE = '/professeurs?vue=temps';
@@ -142,9 +141,7 @@ export function deposerDemande(uid, annee, b, user, nomUser) {
 }
 
 
-/* LE PLAN D'HEURES DE L'ÉQUIPE (3.5.304, Charles : « gérer l'année en entier avec des moments avec plus d'heures pour certains et
-   d'autres moins » ; tranché : peindre sur la grille, Lucie propose la compensation et la direction corrige, pour toute l'équipe ou
-   certaines personnes). Pour chaque personne : ses semaines peintes portent `delta` minutes de plus (ou de moins) ; l'assistant de la
+/* LE PLAN D'HEURES DE L'ÉQUIPE. Pour chaque personne : ses semaines peintes portent `delta` minutes de plus (ou de moins) ; l'assistant de la
    ligne du temps remet la différence dans ses semaines calmes, en évitant les grands moments, dans les bornes légales. `exclure` :
    { uid: [lundis] } — les semaines que la direction retire de la compensation. Simulation d'abord ; `ecrire` : tout ou rien, appliqué
    directement (la direction approuve seule). */
@@ -181,8 +178,7 @@ export function planHeures(annee, { uids = [], lundis = [], delta = 0, exclure =
 }
 
 
-/* UNE SEMAINE RETOUCHÉE À LA MAIN (3.5.305, Charles : « si je clique sur une case, l'horaire de la semaine du MDP apparaît, toute la
-   semaine, les heures en vertical ; que je puisse réduire ou ajouter »). `jours` : les sept journées telles que la direction les veut
+/* UNE SEMAINE RETOUCHÉE À LA MAIN. `jours` : les sept journées telles que la direction les veut
    ({ debut, fin, pause_debut, pause_fin } ou null). Si le total change, Lucie remet la différence dans les semaines calmes à venir
    (l'assistant de la ligne du temps), pour que l'année garde ses heures ; la semaine retouchée garde EXACTEMENT ce qui a été posé.
    Simulation d'abord ; `ecrire` applique directement (la direction approuve seule), avec la trace d'une modulation acceptée. */
@@ -205,21 +201,20 @@ export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, use
   const avantT = s.minutes, apresT = totalJ(propres);
   let compensees = [], du = Math.round(REGLES.hebdo * (Number(p.fraction) || 1)) * (52 - REGLES.congesAnnuels), apresAnnee = sem.reduce((t, x) => t + x.minutes, 0) - avantT + apresT;
   let erreurs = [];
-  /* LA DIFFÉRENCE VA AU SOLDE, PAR DÉFAUT (3.5.311, Charles, semaine de Mati du 17/08 réduite de 2 h 45 : « cela ne comptabilise
-     pas les heures en moins » — Lucie les avait reportées d'office sur la semaine du 16/11). Une semaine retouchée garde ce qu'on y a
+  /* LA DIFFÉRENCE VA AU SOLDE, PAR DÉFAUT. Une semaine retouchée garde ce qu'on y a
      posé, et l'écart se lit sur l'année ; on ne compense ailleurs que si on le demande (`compenser`). */
   if (apresT !== avantT && compenser) {
     const plan = assistant(uid, annee, { cibles: { [lundi]: apresT } });
     compensees = plan.changees.filter(c => c.report).map(c => ({ lundi: c.lundi, avant: c.avant, apres: c.apres, jours: c.jours, controles: c.controles }));
     apresAnnee = plan.apres - (plan.changees.find(c => c.lundi === lundi)?.apres || 0) + apresT;
-    // CE QUI NE TROUVE PAS DE PLACE VA AU SOLDE (3.5.308, Charles, cas de Mati : 4 jours de 9 h, plus aucune marge dans ses
+    // CE QUI NE TROUVE PAS DE PLACE VA AU SOLDE (4 jours de 9 h, plus aucune marge dans ses
     // journées) : l'année affiche l'écart, à replacer plus tard ; l'enregistrement n'est pas bloqué.
     erreurs = [...plan.erreurs.filter(e => !/compterait|restent à placer|sont en trop/.test(e))];
   }
   // La semaine retouchée suit les règles de l'horaire annualisé dès que son total change (8 h ou 9 h par jour, 45 h au plus, 2 h d'écart).
   const formule = apresT !== avantT ? 'annualise' : p.formule;
   // L'écart de 2 h par jour se mesure sur une journée qui existait et existe encore : un jour déplacé (le samedi d'examen travaillé,
-  // le vendredi récupéré) n'est pas une journée allongée (3.5.309).
+  // le vendredi récupéré) n'est pas une journée allongée.
   const deplaces = new Set(propres.map((j, i) => ((!j) !== (!s.jours?.[i]) ? i : null)).filter(x => x != null));
   const JOURS_NOM = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
   const controles = controleSemaine(propres, { formule, fraction: Number(p.fraction) || 1, modele: s.jours, rtVariable: R.rt_variable })
@@ -240,7 +235,7 @@ export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, use
 }
 
 
-/* LA SEMAINE TYPE (3.5.308, Charles : « je ne sais pas proposer un horaire qui se répète » ; tranché : un horaire type par personne).
+/* LA SEMAINE TYPE.
    La direction dessine la semaine habituelle de chacun ; le générateur de l'année la reprend, et elle s'applique aux semaines de
    travail À VENIR de l'année déjà posée — seulement celles restées telles que le modèle précédent les avait posées : une semaine
    modulée, retouchée ou dans un mois approuvé garde ce qu'on y a fait. */
@@ -251,9 +246,7 @@ export function semaineType(uid) {
   const defaut = modeleSemaine(p.formule, Number(p.fraction) || 1);
   return { jours: Array.isArray(t) && t.length === 7 ? t : defaut, propre: Array.isArray(t), formule: p.formule, fraction: p.fraction, cible: Math.round(REGLES.hebdo * (Number(p.fraction) || 1)) };
 }
-/* LA DÉROGATION MOTIVÉE (3.5.345, Charles : « c'est la demande de la personne ; je dois le valider et sortir un document à
-   signer » ; tranché : un geste de la direction, avec un motif ; un accord individuel signé par la personne puis la direction ;
-   10 h par jour au plus, même par dérogation). Seul le plafond de 8 h (9 h) par jour se lève ; la pause, les 6 h d'affilée et les
+/* LA DÉROGATION MOTIVÉE. Seul le plafond de 8 h (9 h) par jour se lève ; la pause, les 6 h d'affilée et les
    11 h de repos restent. L'accord se garde dans `tt_derogation`, en ajout seul. */
 export const JOUR_MAX_DEROGATION = 10 * 60;
 export function migrerDerogation() {
@@ -264,7 +257,7 @@ export function migrerDerogation() {
 }
 const PLAFOND_JOUR = /de travail : .* par jour au plus/;
 const PAUSE_COURTE = /pause réduite à/;
-/* 3.5.345 (Charles : « max 10 h pause comprise » ; « la pause peut être réduite à 15 min, mais avec un papier à signer ») : le
+/* 3.5.345 : le
    plafond de la dérogation se compte du début à la fin de la journée, pause comprise ; une pause de moins de 30 min (15 au moins,
    la loi) se signale dans la semaine type et ne passe que par l'accord individuel. */
 const amplitude = j => { const m = h => { const x = /^(\d{1,2}):(\d{2})$/.exec(String(h || '')); return x ? Number(x[1]) * 60 + Number(x[2]) : 0; }; return j ? m(j.fin) - m(j.debut) : 0; };
@@ -299,14 +292,14 @@ export function poserSemaineType(uid, annee, jours, { ecrire = false, appliquer 
   });
   const R = reglage(annee);
   const total = propres.reduce((s, j) => s + (j ? dureeJour(j) : 0), 0);
-  /* UNE SEMAINE TYPE PEUT DÉPASSER OU MANQUER (3.5.334, Charles : « accepter, et PROPOSER de compenser ») : l'écart avec les heures
+  /* UNE SEMAINE TYPE PEUT DÉPASSER OU MANQUER : l'écart avec les heures
      dues ne bloque plus ; la fenêtre dit ce qu'il fait sur l'année (au solde) et propose de le compenser sur les semaines à venir qui
      ne reçoivent pas la semaine type. Les autres règles (8 h par jour, 11 h de repos…) restent. */
   const controles = controleSemaine(propres, { formule: t.formule === 'annualise' ? '5j' : t.formule, fraction: Number(t.fraction) || 1, rtVariable: R.rt_variable })
     .filter(c => !/doit compter exactement/.test(c));
   controles.push(...pausesCourtes(propres));
   const lev = plafondsLeves(controles, propres);
-  /* LA DIRECTION N'EST PAS BLOQUÉE (3.5.350, Charles : « ne me bloque pas ; accepte et génère le document à signer ») : tout écart
+  /* LA DIRECTION N'EST PAS BLOQUÉE : tout écart
      de la semaine type — plus de 8 h, pause réduite, et même au-delà de 10 h — s'accepte par dérogation motivée ; chaque écart
      est NOMMÉ sur l'accord individuel, qui porte la signature de la personne et celle de la direction. */
   const derogeable = controles.length > 0;
@@ -314,7 +307,7 @@ export function poserSemaineType(uid, annee, jours, { ecrire = false, appliquer 
   const motifDerog = String(derogation || '').trim();
   if (derogation != null && !motifDerog) throw err('Une dérogation se motive.');
   const controlesBruts = controles;
-  /* UNE DÉROGATION DÉJÀ ACCORDÉE VAUT (3.5.963, Charles : « je ne comprends pas, j'ai déjà validé cet horaire ») : la fenêtre
+  /* UNE DÉROGATION DÉJÀ ACCORDÉE VAUT : la fenêtre
      refusait à chaque ouverture la semaine qu'un accord signé couvre déjà ; un horaire identique au dernier accord passe, sans
      nouvel accord. */
   migrerDerogation();
@@ -322,8 +315,7 @@ export function poserSemaineType(uid, annee, jours, { ecrire = false, appliquer 
   const accorde = dernier && dernier.jours_json === JSON.stringify(propres) ? { id: dernier.id, motif: dernier.motif, par: dernier.accorde_par, le: dernier.accorde_le } : null;
   if (motifDerog || accorde) controles.length = 0;
   /* Les semaines qui la recevront : à venir, de travail, hors mois approuvés — et pas celles qu'une modulation, une compensation ou
-     une retouche à la main a faites (3.5.963, Charles : « tu ne mets pas à jour dans les prestations » : on n'appliquait qu'aux semaines
-     égales à l'ancien modèle ; celles du générateur, écrites autrement, ne la recevaient jamais). */
+     une retouche à la main a faites. */
   const ancien = JSON.stringify(t.jours), nouveau = JSON.stringify(propres);
   const lundiAuj = lundiDe(aujourdhui());
   const retouchee = s => /modulation|compensation|écart|retouche|semaine du/i.test(String(s.genere_par || ''));

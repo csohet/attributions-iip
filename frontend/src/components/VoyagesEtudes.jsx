@@ -7,7 +7,7 @@ import { Fenetre, OutilFenetre, ListeEtats, LigneEtat, PastilleEtat, Encadre, En
 import { saisir, informer, demander } from '../lib/dialogue.jsx';
 import { FriseEtapes } from './graphiques.jsx';
 
-/* LES VOYAGES D'ÉTUDES (3.5.230) — la « Procédure voyages » en Word devient une demande dans Lucie. Le référent écrit le projet et le
+/* LES VOYAGES D'ÉTUDES — la « Procédure voyages » en Word devient une demande dans Lucie. Le référent écrit le projet et le
    devis (étudiants, accompagnateurs), le financement, puis soumet ; la direction valide, renvoie avec un mot, ou annule. La liste des
    participants se compose depuis Lucie. Monté dans Organisation (direction, secrétariat, coordination) et dans l'espace enseignant
    (L'école → Voyages d'études). Serveur : /api/voyages. */
@@ -47,8 +47,7 @@ function Editeur({ id, d, onFermer, onFait }) {
   const [erreur, setErreur] = useState(null);
   const [q, setQ] = useState('');
   const [proposes, setProposes] = useState(null);
-  /* 3.5.986 — L'ÉDITEUR EN PETIT TRAIN : Projet · Devis · Financement · Participants, et un « Étape suivante » en bas (Charles,
-     4 décembre 2026 : « éditeur de voyage en cinq cartes »). */
+  /* L'ÉDITEUR EN PETIT TRAIN : Projet · Devis · Financement · Participants, et un « Étape suivante » en bas. */
   const [etape, setEtape] = useState('projet');
   const lecture = !(['brouillon', 'renvoye'].includes(v.statut) && (v.referent_user_id === d.moi || d.direction));
   const f = v.financement || {};
@@ -151,7 +150,7 @@ function Editeur({ id, d, onFermer, onFait }) {
                 {peutParticipants && <button type="button" className="text-slate-400" aria-label="Retirer" onClick={() => appel(`/participants/${p.id}`, 'DELETE')}><IconTrash size={14} /></button>}
               </div>))}
           </div></section>}
-        {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
+        {/* « Étape suivante » est au bout du train, en haut. */}
       </div>
     </Fenetre>);
 }
@@ -177,7 +176,7 @@ export default function VoyagesEtudes({ annee }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-nowrap items-center gap-2">
-        {/* 3.5.986 — l'explication passe dans le « ? » (Charles, 4 décembre 2026) */}
+        {/* l'explication passe dans le « ? » */}
         <span className="flex-1"><BulleAide titre="Les voyages d’études">Une demande par voyage : le projet, le devis (étudiants et accompagnateurs), le financement, puis la validation de la direction.</BulleAide></span>
         <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" onClick={nouveau}><IconPlus size={15} /> Nouveau voyage</button>
       </div>

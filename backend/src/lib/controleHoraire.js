@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LE CONTRÔLE DE L'HORAIRE (3.5.746, Charles, 26 novembre 2026 : « peux-tu faire la liste des erreurs de ce type pour les
-   détecter ? » puis « oui, un contrôle de l'horaire » dans Lucie). Les séances que l'horaire et les attributions ne racontent pas de la
+/* (CS) LE CONTRÔLE DE L'HORAIRE. Les séances que l'horaire et les attributions ne racontent pas de la
    même façon, en quatre familles — chacune avec son geste :
    1. le professeur de la séance n'a aucune attribution pour ce cours (doublon de fiche, remplaçant, erreur de l'horaire) ;
    2. le cours est connu, mais la séance ne nomme personne ;
@@ -80,9 +79,7 @@ export function prendreAttribution(ids, attributionId, { sections = null, par = 
   return { modifiees: n };
 }
 
-/* AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT (3.5.780, Charles, 28 novembre 2026 : « l'étudiant DOIT avoir à la grille horaire, au
-   minimum, le nombre de périodes par cours prévu au dossier pédagogique, toutes les activités comprises — remédiation, évaluations…
-   — selon le choix de l'école »). Pour chaque cours de l'horaire, chaque inscrit : les séances qui le concernent — classe entière,
+/* AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT. Pour chaque cours de l'horaire, chaque inscrit : les séances qui le concernent — classe entière,
    ou SON groupe (répartition, `etudiant_cours_groupe`), ou une réunion de groupes (« 1+2 ») qui contient le sien —, une seule fois
    par moment (deux séances à la même heure = une), en périodes de 50 minutes, face aux périodes du cours au dossier. Hors stages et
    activités Z ; un dispensé (VA complète, VA ou report du cours) sort du compte. Deux familles : SOUS le dossier (avec la raison) et

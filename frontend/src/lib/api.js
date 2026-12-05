@@ -34,7 +34,7 @@ async function request(path, { method = 'GET', body, headers = {} } = {}) {
   }
   const isJson = res.headers.get('content-type')?.includes('application/json');
   const data = isJson ? await res.json() : await res.blob();
-  // LA BASCULE (3.5.212) : un professeur dont la date est passée travaille dans son espace ; une session ouverte y part.
+  // LA BASCULE : un professeur dont la date est passée travaille dans son espace ; une session ouverte y part.
   if (res.status === 403 && isJson && data?.bascule && data.url && !path.startsWith('/auth/login')) {
     clearToken(); window.location.href = data.url; return;
   }
@@ -72,7 +72,7 @@ function withAnnee(path, extra = {}) {
   return path + (qs ? `?${qs}` : '');
 }
 
-/* LES COULEURS SE RELISENT À LA CONNEXION (3.0.2). Elles se chargent à
+/* LES COULEURS SE RELISENT À LA CONNEXION. Elles se chargent à
    l'ouverture de l'application, c'est-à-dire sur l'écran de connexion — où le
    serveur, sans session, refuse de les donner : on restait sur les couleurs de
    repli jusqu'au prochain rechargement (la fraise réglée s'affichait brique).

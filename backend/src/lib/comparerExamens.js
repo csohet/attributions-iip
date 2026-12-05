@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// COMPARER UN HORAIRE D'EXAMENS (EXCEL) AU CALENDRIER DES SESSIONS (3.5.361, Charles, 12 novembre 2026 : « puis-je envoyer ça dans
+// COMPARER UN HORAIRE D'EXAMENS (EXCEL) AU CALENDRIER DES SESSIONS (3.5.361: « puis-je envoyer ça dans
 // Lucie afin de comparer à ce que nous avons ? » — l'horaire d'examens du campus, toutes écoles confondues, une ligne par épreuve).
 // LECTURE SEULE : rien ne s'écrit. Les colonnes se reconnaissent à leur intitulé (SECTION, DATE, DÉBUT, FIN, EXAMEN / COURS, TITULAIRE,
 // TYPE, LOCAL 1…n), jamais à leur place. Ne sont gardées que les lignes de NOS sections (OPTO, ORTHO, TIM, PSYCHOMOT, AESI…) et les

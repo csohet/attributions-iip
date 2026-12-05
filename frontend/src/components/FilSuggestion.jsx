@@ -7,9 +7,7 @@ import { ChoixPieces, PiecesIdee, surCollage, piecesAEnvoyer } from './PiecesSug
 
 /**
  * LE FIL D'UNE IDÉE — la conversation entre celui qui l'a déposée et la
- * direction (Charles, 3 octobre 2026 : « quand je réponds, il faut que sur le
- * tableau de bord de la personne qui a écrit, ma réponse y soit et qu'elle
- * puisse répondre »).
+ * direction.
  *
  * Le fil se charge à l'ouverture, et c'est le SERVEUR qui le marque vu en le
  * servant — pas ce composant. Un message ne se modifie ni ne s'efface :

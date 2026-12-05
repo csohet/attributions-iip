@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LA JOURNÉE EN TUILES (3.5.738, Charles, 26 novembre 2026 : « je ne trouve pas cette fenêtre jolie ; ce que je veux, c'est
-   l'horaire en tuiles, mais de la journée, avec tous les détails, et la possibilité de faire des ajustements de profs ; il faut
-   penser visuel »). Un clic sur le jour de l'Horaire de la semaine : la journée à l'échelle des heures, une colonne par séance en
+/* (CS) LA JOURNÉE EN TUILES. Un clic sur le jour de l'Horaire de la semaine : la journée à l'échelle des heures, une colonne par séance en
    parallèle, chaque tuile avec cours, activité, groupe, professeur, local, heures et ce qui cloche. Sur la tuile même : « ⇄ » prend
    le professeur d'une attribution du groupe et relie la séance ; un clic ailleurs sur la tuile ouvre la séance (tous les réglages). */
 import { IconAlertTriangle, IconArrowsLeftRight, IconClock, IconLink, IconMapPin, IconPlus, IconUser } from '@tabler/icons-react';
@@ -77,7 +75,7 @@ function Tuile({ s, pl, h0, roleEcrit, vue, onOuvrir, onAligner }) {
           {gr && <span className="flex-none inline-flex items-center justify-center min-w-[30px] h-[24px] px-2 rounded-pastille bg-white font-bold text-second"
             style={{ border: `2px solid ${c}`, color: 'var(--c-principal, #1B2B4B)' }} title="Groupe">{gr}</span>}
         </div>
-        {/* Le cours : il prend la place qui reste, et ne déborde jamais sur le professeur (3.5.743, Charles : « affichage »). */}
+        {/* Le cours : il prend la place qui reste, et ne déborde jamais sur le professeur. */}
         <div className="flex-1 min-h-0 overflow-hidden flex flex-col gap-0.5">
           <div className={`font-semibold leading-tight ${s.annule ? 'line-through text-slate-400' : 'text-[color:var(--c-principal,_#1B2B4B)]'}`}
             title={`${s.cours_code} ${s.cours_nom || s.matiere || ''}`}>

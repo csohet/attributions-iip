@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES PRÉSENCES D'UN COURS, SÉANCE PAR SÉANCE (Charles, 29 septembre 2026 :
- * « idéalement depuis Mes cours, encodé par le prof »).
+ * LES PRÉSENCES D'UN COURS, SÉANCE PAR SÉANCE.
  *
  * Les séances viennent de l'horaire de Lucie ; le professeur choisit la
  * séance, pose « tous présents » puis marque les absents. Une absence se
@@ -19,15 +18,14 @@ const BOUTONS = [
   ['present', 'P', 'Présent', 'var(--c-reussi)'],
   // Le retard : présent (ses heures comptent), marqué « P* » dans la grille.
   ['retard', 'P*', 'Présent, arrivé en retard', 'var(--c-reussi)'],
-  // À DISTANCE (3.5.237, circulaire 9764) : un cours suivi à distance (UE hybride, ou décision du Conseil des études) — « M ».
+  // À DISTANCE : un cours suivi à distance (UE hybride, ou décision du Conseil des études) — « M ».
   ['distance', 'M', 'Présent, à distance', 'var(--c-reussi)'],
   ['absent', 'A', 'Absent', 'var(--c-refuse)'],
   ['justifie', 'J', 'Absence justifiée (certificat médical de l’étudiant : « CM »)', 'var(--c-attente)'],
   // « — » veut dire « absent » pour la vérification : le non-concerné s'écrit « NC ».
   ['non_concerne', 'NC', 'Non concerné (autre groupe)', 'var(--c-disponible)'],
 ];
-/* LA CASE « D » (3.5.668, idée #45 d'Isabelle Bauwens, retenue par Charles le 24 novembre 2026 : « que les professeurs sachent
-   qui est dispensé de leur cours »). Le serveur dit `dispense` (« VA » ou « report ») d'après la règle de la grille du secrétariat ;
+/* LA CASE « D ». Le serveur dit `dispense` (« VA » ou « report ») d'après la règle de la grille du secrétariat ;
    l'écran ne propose alors aucune présence, et « Tous présents » le laisse de côté. */
 const dispenseTitre = e => `Dispensé de ce cours (${e.dispense === 'report' ? 'report de notes' : 'VA'}) : pas de présence à prendre`;
 
@@ -59,8 +57,7 @@ export default function PresencesCours({ coursCode, annee, seanceInitiale = null
   }, [coursCode, annee, recharge]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const seance = data?.seances.find(s => s.id === seanceId) || null;
-  /* LES ÉTUDIANTS DU GROUPE DE LA SÉANCE (3.5.708, idée de WARNIMONT Anne : « n'avoir que les étudiants du groupe (ex. : B3) pour
-     encoder les présences, et pas tous (A1, B3, C6) »). Une séance de sous-groupe montre les étudiants que la répartition a placés
+  /* LES ÉTUDIANTS DU GROUPE DE LA SÉANCE. Une séance de sous-groupe montre les étudiants que la répartition a placés
      dans ce groupe ; « Voir tous les étudiants du cours » rouvre la liste entière. Sans répartition, tout le monde, comme avant. */
   const [voirTous, setVoirTous] = useState(false);
   useEffect(() => { setVoirTous(false); }, [seanceId]);
@@ -68,7 +65,7 @@ export default function PresencesCours({ coursCode, annee, seanceInitiale = null
   const codesDe = e => String(e.groupe || '').split(' + ').map(g => (/Gr\. (.+)$/.exec(g.trim()) || [])[1]).filter(Boolean).map(x => x.trim().toUpperCase());
   const duGroupe = s => {
     if (!s?.sous_groupe || !data) return null;
-    // Les groupes de l'horaire (3.5.717) : une séance « 3 » ou « 3+4 » vise les étudiants de ces numéros.
+    // Les groupes de l'horaire : une séance « 3 » ou « 3+4 » vise les étudiants de ces numéros.
     const nums = String(s.sous_groupe).split('+').map(x => x.trim()).filter(Boolean);
     if (nums.length && nums.every(x => /^\d+$/.test(x)) && data.etudiants.some(e => e.gh)) {
       const n = new Set(nums.map(x => String(Number(x))));
@@ -183,7 +180,7 @@ export default function PresencesCours({ coursCode, annee, seanceInitiale = null
                   {' '}<button type="button" className="underline text-iip-blue" onClick={() => setVoirTous(v => !v)}>
                     {voirTous ? `Revenir au groupe ${seance.sous_groupe}` : 'Voir tous les étudiants du cours'}</button></>)}</div>
             </div>
-            {/* 3.5.986 — La grille de présence (sortie) vit dans la barre de la séance, en un menu. */}
+            {/* La grille de présence (sortie) vit dans la barre de la séance, en un menu. */}
             {grille}
             {!future && !seance.annule && (
               <button type="button" className="bouton" onClick={tousPresents}>Tous présents</button>

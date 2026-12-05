@@ -1,9 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
  * LE MOTEUR DU PAE — UNE SEULE RÈGLE POUR DIRE CE QUI EST ACCESSIBLE
- * (Charles, 28 septembre 2026 : « tout le mécanisme PAE est multiple ; il n'y
- * a pas qu'une seule porte d'entrée, et donc cela crée des bugs »).
- *
+ * *
  * Sept calculs disaient, chacun à sa façon, ce qu'un étudiant peut suivre : la
  * proposition du PAE, le schéma de la fiche, la frise de la liste, le PAE
  * automatique, la fiche de parcours, la fiche d'inscription, la grille. Ils ne
@@ -17,18 +15,15 @@
  *
  * Les règles, telles que tranchées :
  *   · Un prérequis LÉGAL bloque ; un prérequis INTERNE avertit seulement
- *     (Charles, 28 septembre 2026).
- *   · Est EN ATTENTE ce qui a été AJOURNÉ l'année consultée ou la précédente,
+ * *   · Est EN ATTENTE ce qui a été AJOURNÉ l'année consultée ou la précédente,
  *     sans réussite depuis. Une unité suivie sans note n'est pas en attente :
- *     « si pas de note, c'est comme si pas acquis » (Charles, 28 septembre).
+ *     « si pas de note, c'est comme si pas acquis ».
  *   · Un prérequis en attente ouvre sa suite AVEC UN CADENAS, quel que soit
  *     le niveau : elle ne sera suivie que si la seconde session le réussit
- *     (Charles, 25 septembre).
- *   · Sous réserve : les prérequis manquants sont proposés la même année et
+ * *   · Sous réserve : les prérequis manquants sont proposés la même année et
  *     au même niveau (l'épreuve intégrée et ses déterminantes).
  *   · Plafond de bloc : un bloc s'ouvre quand une part du bloc précédent est
- *     ACQUISE (réglage, 50 % des ECTS par défaut — 30 septembre ; jusque-là,
- *     il suffisait d'avoir SUIVI le bloc précédent). BA1 pour un primo.
+ *     ACQUISE. BA1 pour un primo.
  *     Au-delà, l'unité s'ajoute à la main, et la dérogation se trace.
  *   · L'épreuve intégrée ne s'ouvre que lorsque toutes les unités des blocs
  *     inférieurs sont acquises.
@@ -43,8 +38,7 @@ export function rangBloc(niv) {
 /**
  * Plafond : le plus haut bloc que l'étudiant peut se voir proposer.
  *
- * AVEC `ects` (Charles, 30 septembre 2026 : « tu donnes accès aux UE 252 et
- * 253 alors que c'est du B2 ») : un bloc s'ouvre quand une PART du bloc
+ * AVEC `ects` : un bloc s'ouvre quand une PART du bloc
  * précédent est ACQUISE — `seuil` % de ses ECTS dans la section (réglage
  * `pae_seuil_bloc`). Le BA1 est toujours ouvert. Suivre le BA1 sans le réussir
  * n'ouvre plus le BA2 : dix-neuf étudiants de TIM sans aucune UE de BA1

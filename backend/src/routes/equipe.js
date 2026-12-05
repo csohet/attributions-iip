@@ -1,8 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — QUI EST LÀ ? (3.1.287)
+// Lucie — QUI EST LÀ ?
 //
-// Charles, 11 octobre 2026, d'après l'idée de Jérôme à l'EPFC : « une tuile, facile à trouver
+// d'après l'idée : « une tuile, facile à trouver
 // dans le tableau de bord ; en cas de souci, on clique et on sait de suite qui est là ou qui
 // est de permanence ; si on clique, ça appelle ». Tranché le même jour :
 //   · PRÉSENT = le réel s'il existe, sinon le prévu. Chacun a son horaire de la semaine
@@ -23,7 +23,7 @@ import { joursFeries } from './horaire.js';
 import { authRequired } from '../middleware/auth.js';
 
 const r = Router();
-// LA DIRECTION ET LA DIRECTION ADJOINTE SEULES (Charles, 14 octobre 2026 : « seules la direction et la
+// LA DIRECTION ET LA DIRECTION ADJOINTE SEULES ( : « seules la direction et la
 // direction adjointe peuvent avoir les autres parties de cette fenêtre ; tout le monde voit juste
 // Maintenant »). Horaires, numéros et permanences — y compris les siens — se règlent par elles.
 const GERER = ['admin', 'directeur', 'directeur_adjoint'];
@@ -47,18 +47,18 @@ try {
       utilisateur_id INTEGER NOT NULL, note TEXT, cree_par TEXT, cree_le TEXT DEFAULT (datetime('now')));
     CREATE INDEX IF NOT EXISTS idx_equipe_permanence ON equipe_permanence(date);
   `);
-  // LA PERMANENCE HABITUELLE (12 octobre 2026, Charles : « je suis de permanence tous les jours de
+  // LA PERMANENCE HABITUELLE (12 octobre 2026, « je suis de permanence tous les jours de
   // 9 h à 19 h 30 ; au cas où je ne réponds pas, un backup 1 et 2 ») : sans date, des jours de la
   // semaine, jusqu'à ce qu'on la retire. Une permanence datée, ce jour-là, l'emporte sur elle.
   db.exec(`CREATE TABLE IF NOT EXISTS equipe_permanence_habituelle (
       id INTEGER PRIMARY KEY AUTOINCREMENT, jours TEXT NOT NULL, debut TEXT NOT NULL, fin TEXT NOT NULL,   -- jours : « 1,2,3,4,5 »
       utilisateur_id INTEGER NOT NULL, secours1_id INTEGER, secours2_id INTEGER, note TEXT,
       cree_par TEXT, cree_le TEXT DEFAULT (datetime('now')))`);
-  // LA PAUSE DE MIDI (12 octobre 2026, Charles : « de 12 h 00 à 12 h 30 ») : dans la plage, pas à côté.
+  // LA PAUSE DE MIDI : dans la plage, pas à côté.
   const ch = db.prepare('PRAGMA table_info(equipe_horaire)').all().map(c => c.name);
   if (!ch.includes('pause_debut')) db.exec('ALTER TABLE equipe_horaire ADD COLUMN pause_debut TEXT');
   if (!ch.includes('pause_fin')) db.exec('ALTER TABLE equipe_horaire ADD COLUMN pause_fin TEXT');
-  // « Il faut le faire pour tous » (Charles, 12 octobre 2026) : une fois, les plages déjà saisies qui
+  // « Il faut le faire pour tous » : une fois, les plages déjà saisies qui
   // passent midi sans pause reçoivent 12 h 00 – 12 h 30. Une pause posée n'est jamais touchée ; la
   // marque empêche de la remettre à qui l'aurait retirée ensuite.
   db.exec('CREATE TABLE IF NOT EXISTS equipe_migration (cle TEXT PRIMARY KEY, le TEXT DEFAULT (datetime(\'now\')))');
@@ -87,8 +87,7 @@ const hhmm = v => (/^\d{2}:\d{2}$/.test(String(v || '')) ? v : null);
 const nomDe = u => nomEcranDuCompte(u.nom_complet, u.email);
 const personne = u => ({ id: u.id, nom: nomDe(u), role: ROLES[u.role] || u.role, telephone: u.telephone_affiche || null });
 
-/* LE TEMPS DE TRAVAIL FAIT FOI (3.5.953, Charles, 3 décembre 2026 : « es-tu sûr de faire le lien avec l'horaire de l'équipe et le
-   contact now ? » — il n'existait pas ; tranché : le Temps de travail d'abord). Pour une personne du module dont la semaine est
+/* LE TEMPS DE TRAVAIL FAIT FOI. Pour une personne du module dont la semaine est
    générée : semaine de congé ou d'été = absente ; sinon la journée prévue de sa semaine (modulations comprises), ou l'écart encodé ce
    jour-là (absence, ou horaire réel) ; un jour de repos compensatoire = absente. Le lieu reste celui de l'horaire habituel. Pour les
    autres, l'horaire habituel. Les pointages « je suis là / je pars » gardent le dernier mot. */
@@ -103,7 +102,7 @@ function horaireDuTempsDeTravail(date, prevuDe, absents = new Set()) {
     for (const uid of personnes) {
       const s = sem.get(uid, lundi);
       if (!s) continue;                                   // semaine non générée : l'horaire habituel
-      // Le lieu : celui du jour dans l'horaire habituel, sinon le lieu habituel de la personne (3.5.970).
+      // Le lieu : celui du jour dans l'horaire habituel, sinon le lieu habituel de la personne.
       const lieu = prevuDe.get(uid)?.[0]?.lieu || db.prepare('SELECT lieu FROM equipe_horaire WHERE utilisateur_id = ? AND lieu IS NOT NULL LIMIT 1').get(uid)?.lieu || null;
       const e = ecart.get(uid, date);
       let j = null;
@@ -115,8 +114,7 @@ function horaireDuTempsDeTravail(date, prevuDe, absents = new Set()) {
   } catch { /* le module n'est pas installé : l'horaire habituel */ }
 }
 
-/* LA SEMAINE DU TEMPS DE TRAVAIL, DANS « HORAIRES DE L'ÉQUIPE » (3.5.960, Charles : « je ne vois toujours pas le lien avec ce qu'on
-   a fait tantôt » ; tranché : le Temps de travail fait foi). Pour une personne du module dont la semaine est générée : ses sept jours
+/* LA SEMAINE DU TEMPS DE TRAVAIL, DANS « HORAIRES DE L'ÉQUIPE ». Pour une personne du module dont la semaine est générée : ses sept jours
    tels qu'ils seront vécus (congé, journée prévue — modulations comprises —, écart encodé, récupération), en lecture ; sinon null. */
 export function semaineTempsDeTravail(uid, lundi) {
   try {
@@ -141,10 +139,9 @@ export function semaineTempsDeTravail(uid, lundi) {
 const lundiDe = date => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 
 /** Ce que la tuile montre : qui est là maintenant, et la permanence du jour. */
-/** Qui est là, maintenant (ou un autre jour) : la route, et l'espace enseignant (3.5.089, bouton Contacter / Urgence). */
+/** Qui est là, maintenant (ou un autre jour) : la route, et l'espace enseignant. */
 export function etatMaintenant(req) {
-  /* UN AUTRE JOUR DE LA SEMAINE (Charles, 14 octobre 2026 : « la même vue, mais pour chaque jour de
-   * la semaine ») : `?date=AAAA-MM-JJ` lit la frise de ce jour-là. Hors aujourd'hui, il n'y a pas de
+  /* UN AUTRE JOUR DE LA SEMAINE : `?date=AAAA-MM-JJ` lit la frise de ce jour-là. Hors aujourd'hui, il n'y a pas de
    * « maintenant » : un jour à venir se lit tout entier « attendu », un jour passé « fini ». */
   const auj = maintenant();
   let m = auj, autreJour = false;
@@ -164,8 +161,7 @@ export function etatMaintenant(req) {
   for (const h of horaires) { if (!prevuDe.has(h.utilisateur_id)) prevuDe.set(h.utilisateur_id, []); prevuDe.get(h.utilisateur_id).push(h); }
   const absents = new Set();
   horaireDuTempsDeTravail(m.date, prevuDe, absents);
-  /* JOURS FÉRIÉS, JOURS FERMÉS, ÉCOLE FERMÉE (3.5.970, Charles : « revoir toute la gestion de l'équipe admin — les présences, le
-     contact now » ; tranché : la frise et Contact now respectent les fériés, les jours fermés et les fermetures de l'agenda). Ces
+  /* JOURS FÉRIÉS, JOURS FERMÉS, ÉCOLE FERMÉE. Ces
      jours-là, personne n'est attendu ; seul un pointage « J'arrive » montre quelqu'un. */
   let ferme = null;
   try {
@@ -209,7 +205,7 @@ export function etatMaintenant(req) {
   const qui = id => (comptes.get(id) ? personne(comptes.get(id)) : null);
   const perm = [...datees.map(p => ({ ...p, habituelle: false })), ...habituelles.map(h => ({ ...h, habituelle: true }))]
     .sort((a, b) => a.debut.localeCompare(b.debut))
-    /* LA PERMANENCE SUIT LES ABSENCES (3.5.970) : un titulaire absent ce jour-là (congé, maladie, récupération, école fermée) est
+    /* LA PERMANENCE SUIT LES ABSENCES : un titulaire absent ce jour-là (congé, maladie, récupération, école fermée) est
        marqué, et son premier secours présent reprend la permanence ; un secours absent l'est aussi. */
     .map(p => {
       const sec = [p.secours1_id, p.secours2_id].map(id => (qui(id) ? { ...qui(id), absent: absents.has(id) } : null)).filter(Boolean);
@@ -222,8 +218,7 @@ export function etatMaintenant(req) {
   const moiP = pointes.get(req.user.id);
   const rang = { la: 0, pause: 1, attendu: 2, fini: 3, parti: 4 };
   journee.sort((a, b) => rang[a.etat] - rang[b.etat] || a.nom.localeCompare(b.nom, 'fr'));
-  /* LE SECRÉTARIAT EST-IL OUVERT ? (12 octobre 2026, Charles : « Contact now pendant les heures
-   * d'ouverture du secrétariat, Urgence pendant la permanence ») — il l'est quand quelqu'un du
+  /* LE SECRÉTARIAT EST-IL OUVERT ? — il l'est quand quelqu'un du
    * secrétariat est là, selon la frise, et pas en pause : les heures ne s'écrivent pas en dur. */
   const SECRETARIAT = new Set(['secretariat', 'editeur']);
   const secretariatOuvert = !autreJour && journee.some(p => p.etat === 'la' && SECRETARIAT.has(comptes.get(p.id)?.role));
@@ -235,10 +230,7 @@ export function etatMaintenant(req) {
 }
 r.get('/maintenant', authRequired, (req, res) => res.json(etatMaintenant(req)));
 
-/* EN DIRECT (3.5.972, Charles, 3 décembre 2026 : « une timeline en temps réel, comme le "en live" des télés : ce qui se donne
-   maintenant, deux heures avant et deux heures après, l'actuel en vraies couleurs » ; tranché : cours, examens et délibérations,
-   réunions et moments, et le secrétariat ; rangée au choix par local, section, année ou professeur ; onglet de Qui est là ; tout le
-   personnel ; un clic ouvre le détail). Rien que des cours, des heures, des locaux et des noms d'enseignants : aucune donnée d'étudiant.
+/* EN DIRECT. Rien que des cours, des heures, des locaux et des noms d'enseignants : aucune donnée d'étudiant.
    La journée entière est rendue ; l'écran ne montre que sa fenêtre. Une épreuve, une délibération ou une réunion sans heure de fin
    dure par défaut 2 h, 1 h 30 et 1 h 30. */
 const plus = (h, min) => { if (!hhmm(h)) return null; const [a, b] = h.split(':').map(Number); const t = Math.min(24 * 60 - 1, a * 60 + b + min);
@@ -295,7 +287,7 @@ r.get('/direct', authRequired, (req, res) => {
 
 /** J'arrive / Je pars — pour le jour même. */
 r.post('/pointer', authRequired, (req, res) => {
-  // L'ÉQUIPE POINTE, PAS LES ENSEIGNANTS (3.5.970) : un professeur n'entre dans la frise que s'il a un horaire d'équipe ou un temps de travail.
+  // L'ÉQUIPE POINTE, PAS LES ENSEIGNANTS : un professeur n'entre dans la frise que s'il a un horaire d'équipe ou un temps de travail.
   if (req.user.role === 'professeur' && !db.prepare('SELECT 1 FROM equipe_horaire WHERE utilisateur_id = ? UNION SELECT 1 FROM tt_personne WHERE utilisateur_id = ? AND COALESCE(actif, 1) = 1 LIMIT 1').get(req.user.id, req.user.id))
     return res.status(403).json({ error: 'Le pointage est réservé à l’équipe administrative.' });
   const etat = req.body?.etat === 'parti' ? 'parti' : 'la';
@@ -332,8 +324,7 @@ r.put('/horaire', authRequired, (req, res) => {
   res.json({ ok: true, plages: plages.length });
 });
 
-/* LA SEMAINE DE L'ÉQUIPE (12 octobre 2026, Charles : « une fenêtre de paramètre pour la semaine,
- * car c'est mon équipe ») : tous les horaires d'un coup, lus et écrits ensemble. On écrit les
+/* LA SEMAINE DE L'ÉQUIPE : tous les horaires d'un coup, lus et écrits ensemble. On écrit les
  * seules personnes envoyées (celles qu'on a modifiées), en une transaction. */
 r.get('/horaires', authRequired, (req, res) => {
   if (!GERER.includes(req.user.role)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
@@ -353,7 +344,7 @@ r.put('/horaires', authRequired, (req, res) => {
   res.json({ ok: true, personnes: lot.length, plages: n });
 });
 
-/* LA PAUSE DE MIDI POUR TOUTE L'ÉQUIPE (12 octobre 2026, Charles : « et… les autres ? ») : les
+/* LA PAUSE DE MIDI POUR TOUTE L'ÉQUIPE : les
  * horaires saisis avant la pause n'en portent pas. Les plages qui passent midi SANS pause reçoivent
  * 12 h 00 – 12 h 30 ; une pause déjà posée n'est jamais touchée. ?simuler=1 compte sans écrire. */
 r.post('/horaire/pause-midi', authRequired, (req, res) => {
@@ -369,7 +360,7 @@ r.post('/horaire/pause-midi', authRequired, (req, res) => {
 });
 
 /** Le numéro que j'accepte d'afficher (vide : aucun). */
-/* LE NUMÉRO D'UN AUTRE (12 octobre 2026, Charles : « je ne sais pas modifier ») : la direction et le
+/* LE NUMÉRO D'UN AUTRE : la direction et le
  * secrétariat le saisissent aussi, depuis Horaires de l'équipe — attendre que chacun le fasse
  * laissait la frise pleine de « pas de numéro affiché », secours compris. */
 r.get('/telephone', authRequired, (req, res) => {
@@ -378,7 +369,7 @@ r.get('/telephone', authRequired, (req, res) => {
   res.json({ telephone: db.prepare('SELECT telephone_affiche t FROM utilisateur WHERE id = ?').get(uid)?.t || '' });
 });
 r.put('/telephone', authRequired, (req, res) => {
-  // CHACUN RÈGLE SON NUMÉRO (3.5.970, Charles) ; la direction règle aussi celui des autres.
+  // CHACUN RÈGLE SON NUMÉRO ; la direction règle aussi celui des autres.
   const autre = req.body?.utilisateur && Number(req.body.utilisateur) !== req.user.id;
   if (autre && reserve(req, res)) return;
   const uid = autre ? Number(req.body.utilisateur) : req.user.id;
@@ -431,8 +422,7 @@ r.post('/permanences/habituelles', authRequired, (req, res) => {
     .run(jours.join(','), b.debut, b.fin, Number(b.utilisateur_id), s1, s2, String(b.note || '').trim().slice(0, 120) || null, req.user?.nom || req.user?.email || null);
   res.json({ ok: true });
 });
-/* MODIFIER UNE PERMANENCE (12 octobre 2026, Charles : « je ne sais toujours pas changer les
- * horaires ») : il fallait la supprimer et la recréer. Mêmes contrôles qu'à l'ajout. */
+/* MODIFIER UNE PERMANENCE : il fallait la supprimer et la recréer. Mêmes contrôles qu'à l'ajout. */
 r.put('/permanences/habituelles/:id', authRequired, (req, res) => {
   if (!GERER.includes(req.user.role)) return res.status(403).json({ error: 'Les permanences se tiennent par la direction et le secrétariat.' });
   const b = req.body || {};

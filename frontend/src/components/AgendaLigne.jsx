@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* L'AGENDA DE L'ÉCOLE, PEINT SUR LA LIGNE DU TEMPS (3.5.058, Charles, 2 novembre 2026 : « j'adore ta ligne du temps ; je
- * veux peindre les moments chauds et placer les choses importantes depuis cette ligne, et un bouton qui permet de saisir en
- * manuel avec un mini calendrier »). L'année en 52 colonnes : les mois, les grands moments, la chaleur, le calendrier des
+/* L'AGENDA DE L'ÉCOLE, PEINT SUR LA LIGNE DU TEMPS. L'année en 52 colonnes : les mois, les grands moments, la chaleur, le calendrier des
  * cours, la fermeture de l'école, les sections, le besoin de personnel. On choisit un PINCEAU, on touche la première
  * semaine puis la dernière : c'est posé. « Saisir » ouvre le même geste avec un mini calendrier. Serveur :
  * lib/agendaEcole.js (/api/agenda-ecole), et pour la chaleur et les moments lib/ligneTemps.js (/api/temps-travail).
@@ -21,7 +19,7 @@ export const HACHURE = 'repeating-linear-gradient(135deg, var(--c-fond_indispo, 
 export const COL_NOM = 'minmax(7.5rem, 10rem)';
 const COULEUR_COURS = { cours: 'var(--c-filet, #E2E8F0)', vacances: HACHURE, ev1: 'var(--c-principal)', ev2: 'var(--c-principal)', stage: 'var(--c-accent)' };
 const CHALEUR = { chaud: 'var(--c-attente)', creux: 'var(--c-disponible)' };
-/* LA COULEUR DIT LA NATURE (3.5.062) — des jetons de Configuration, jamais une couleur en dur. */
+/* LA COULEUR DIT LA NATURE — des jetons de Configuration, jamais une couleur en dur. */
 /* Les couleurs des séries de graphiques (Configuration → Thèmes et couleurs), proches du classeur de l'école : réunions en
    rose-rouge comme « Coord », échéances en or, horaires en cyan, conseils en vert. */
 export const COULEUR_NATURE = { evenement: 'var(--c-serie_1, #19537E)', echeance: 'var(--c-serie_3, #F9B619)', reunion: 'var(--c-serie_6, #D14F8A)',
@@ -40,8 +38,7 @@ const PINCEAUX = {
   section: { mot: 'Section', rangee: 'section', valeurs: [['active', 'Active'], ['inactive', 'Sans cours'], ['calcul', 'Selon l’horaire']], direction: false },
 };
 
-/* LES PINCEAUX EN VUE (3.5.968, maquette validée par Charles : « on ne voit pas ce qu'on peint » ; « défaire un geste » ; « trop de
-   rangées ») : chaque valeur est une pastille à sa couleur ; la gomme rend la case à son état normal, quelle que soit la rangée. */
+/* LES PINCEAUX EN VUE : chaque valeur est une pastille à sa couleur ; la gomme rend la case à son état normal, quelle que soit la rangée. */
 const PASTILLES = [
   { cle: 'fermeture', valeur: 'totale', mot: 'École fermée', coul: 'var(--c-texte)' },
   { cle: 'fermeture', valeur: 'partielle', mot: 'École en partie', coul: 'color-mix(in srgb, var(--c-texte) 35%, transparent)' },
@@ -81,10 +78,10 @@ export function GrilleAnnee({ children, className = '', droite = '5.5rem' }) {
  * La ligne du temps de l'agenda. `apres` : des rangées à poser sous l'agenda (les personnes du temps de travail).
  * `selSemaine` / `onSemaine` : la semaine choisie quand aucun pinceau n'est pris.
  */
-/* `simple` (3.5.140, l'espace enseignant) : l'année telle qu'un enseignant a besoin de la lire — les moments, les cours, l'école ;
+/* `simple` : l'année telle qu'un enseignant a besoin de la lire — les moments, les cours, l'école ;
    ni la tension des semaines, ni les sections, ni les stages, qui sont des lectures de gestion. */
 export default function AgendaLigne({ annee, ag, recharger, apres = null, selSemaine = null, onSemaine = null, droite = '5.5rem', onChange = null, simple = false, onDates = null, barreDebut = null, plusItems = [] }) {
-  /* 3.5.986 — `barreDebut` (Année|Mois de l'écran) et `plusItems` (Aligner…) entrent dans la barre unique de l'agenda (Charles, 4 décembre 2026 : « une barre, une ligne »). */
+  /* `barreDebut` (Année|Mois de l'écran) et `plusItems` (Aligner…) entrent dans la barre unique de l'agenda. */
   const [pinceau, setPinceau] = useState(null);         // { cle, valeur, section? }
   const [debut, setDebut] = useState(null);             // première semaine touchée
   const [ouvertes, setOuvertes] = useState(false);      // sections dépliées
@@ -95,8 +92,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
   const [gestes, setGestes] = useState([]);
   const lireGestes = () => appel('/api/agenda-ecole/gestes', annee).then(g => setGestes(Array.isArray(g) ? g : [])).catch(() => setGestes([]));
   useEffect(() => { if (ag?.peut?.etablissement) lireGestes(); }, [annee, ag?.peut?.etablissement]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* GLISSER POUR CHOISIR UNE ZONE (3.5.061, Charles : « sélectionner à la souris une zone et mettre tension, examens ou
-     autre »). On appuie sur une semaine, on glisse, on lâche : un menu propose quoi y mettre. Un simple clic garde son
+  /* GLISSER POUR CHOISIR UNE ZONE. On appuie sur une semaine, on glisse, on lâche : un menu propose quoi y mettre. Un simple clic garde son
      effet. Pointer Events : la souris comme le doigt. */
   const glisse = useRef({ actif: false, a: null, x0: 0, bouge: false, section: null, ignorer: false });
   const surface = useRef(null);
@@ -118,7 +114,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
   const ch = new Map((ag.chaleur || []).map(c => [c.lundi, c]));
   const mois = [];
   ag.semaines.forEach((l, i) => { const m = Number(plus(l, 3).slice(5, 7)); if (!mois.length || mois[mois.length - 1].m !== m) mois.push({ m, i }); });
-  // (3.6.077) Un mois qui ne tient qu'une semaine au bord de la frise ne porte pas son nom : « août » se collait à « sept. ».
+  // Un mois qui ne tient qu'une semaine au bord de la frise ne porte pas son nom : « août » se collait à « sept. ».
   for (let k = mois.length - 2; k >= 0; k--) if (mois[k + 1].i - mois[k].i < 2) mois.splice(k, 1);
 
   const apresGeste = () => { recharger(); onChange?.(); if (peutEtab) lireGestes(); };
@@ -127,7 +123,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
     try { await appel(`/api/agenda-ecole/gestes/${g.geste}/defaire`, annee, { method: 'POST' }); apresGeste(); } catch (e) { informer({ message: e.message }); }
   };
   /* POSER : la plage de semaines [a, b] avec le pinceau. */
-  /* L'APERÇU AVANT D'APPLIQUER (3.5.968) : on dit ce qui va changer ; rien ne s'écrit avant « Appliquer ». */
+  /* L'APERÇU AVANT D'APPLIQUER : on dit ce qui va changer ; rien ne s'écrit avant « Appliquer ». */
   const poser = (a, b, p = pinceau) => {
     const [x, y] = a <= b ? [a, b] : [b, a];
     setDebut(null);
@@ -263,7 +259,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
               </button>; })}
             <div />
           </GrilleAnnee>
-          {/* LES UNITÉS ET LES SESSIONS (3.5.148, l'agenda comme seule porte) : par semaine, les ouvertures et fermetures d'unités,
+          {/* LES UNITÉS ET LES SESSIONS : par semaine, les ouvertures et fermetures d'unités,
               les épreuves et les délibérations ; un clic ouvre l'écran où elles se posent. */}
           {!simple && plusRangees && ag.unites && (onDates || ag.unites.some(x => x.ouvertures.length || x.fermetures.length)) && (
             <GrilleAnnee droite={droite}>
@@ -386,9 +382,8 @@ function MenuZone({ zone, pos, peutEtab, peutSections, types, onChoix, onFermer 
   );
 }
 
-/* La barre des pinceaux : une ligne — le pinceau, sa valeur, et « Saisir ».
-   3.5.986 — Le pinceau devient une liste (« pinceau ▾ ») ; « Saisir » est l'action forte ; « Annuler le dernier geste » et les
-   gestes de l'écran (Aligner) passent dans « Plus » (Charles, 4 décembre 2026 : « une barre, une ligne »). */
+/* La barre des pinceaux : une ligne — le pinceau, sa valeur, et « Saisir ». Le pinceau devient une liste (« pinceau ▾ ») ; « Saisir » est l'action forte ; « Annuler le dernier geste » et les
+   gestes de l'écran (Aligner) passent dans « Plus ». */
 function BarrePinceaux({ pinceau, setPinceau, peutEtab, sections, peutSections, types, debut, occupe, onSaisie, onOuvrirSections, dernier, onDefaire,
   peutPeindre = true, barreDebut = null, plusItems = [] }) {
   const peut = x => (PINCEAUX[x.cle].direction ? peutEtab : peutSections.length);

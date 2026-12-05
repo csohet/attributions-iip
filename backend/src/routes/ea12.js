@@ -6,7 +6,7 @@ import { buildEA12Html } from '../services/ea12_html.js';
 
 const r = Router();
 
-/* UN EA12 TRANSMIS NE SE MODIFIE PLUS, IL SE RECTIFIE (3.5.228, circ. 9760 V.1.2-1.3.1) : la transmission à GEDI se note
+/* UN EA12 TRANSMIS NE SE MODIFIE PLUS, IL SE RECTIFIE : la transmission à GEDI se note
    (`transmis_le`, `transmis_par`) ; ensuite le document ne se modifie ni ne se supprime — on crée un RECTIFICATIF, qui prend le
    numéro suivant et garde le lien (`remplace_id`). */
 try {
@@ -40,7 +40,7 @@ function construireData(ea12Row, donnees) {
            SUM(COALESCE(total_attribue_professeur, periodes_attribuees, 0)) AS periodes
     FROM v_attribution_complete v
     WHERE professeur_id = ? AND annee_scolaire = ?
-      /* LES PÉRIODES D'EXPERT NE VONT PAS SUR CET EA12 (Charles, 27 septembre
+      /* LES PÉRIODES D'EXPERT NE VONT PAS SUR CET EA12
          2026) : elles ont le leur (A1 ter) et leur contrat. Le statut d'une
          ligne est celui de son exception, sinon celui du membre. */
       AND UPPER(COALESCE((SELECT a.statut_exception FROM attribution a WHERE a.id = v.id),
@@ -59,7 +59,7 @@ function construireData(ea12Row, donnees) {
          (dotation) ; pour les UE du brevet d'assistant en soins infirmiers,
          toujours « BAESI » — c'est la section AeSI, ouverte en 2026-2027. */
       f: l.section === 'AeSI' ? 'BAESI' : 'D',
-      /* L'EXPERTISE PÉDAGOGIQUE ET TECHNIQUE SUR SA PROPRE LIGNE (3.5.232, circ. 9760 V.1.3.9.1) : les périodes d'EPT se séparent
+      /* L'EXPERTISE PÉDAGOGIQUE ET TECHNIQUE SUR SA PROPRE LIGNE : les périodes d'EPT se séparent
          de celles de la fonction à laquelle elles sont rattachées, et leur libellé est précédé de « EPT ». La ligne de l'attribution
          le dit (`cours_ept_ad = 'EPT'`, colonne EPT/AD des attributions). */
       denomination: l.ept ? `EPT ${l.nom_cours || ''}`.trim() : (l.nom_cours || ''),
@@ -126,7 +126,7 @@ function construireData(ea12Row, donnees) {
 /* QUI PRODUIT L'EA12 : la direction, la direction adjointe et le secrétariat
    (`editeur` couvre le secrétariat, `admin` la direction — roleRequired). Les
    routes du document n'exigeaient qu'une connexion : la pièce porte le
-   matricule et les titres d'un membre du personnel (27 septembre 2026). */
+   matricule et les titres d'un membre du personnel. */
 r.get('/', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
   const { professeur_id, annee } = req.query;
   let sql = `SELECT e.*, p.nom AS prof_nom, p.prenom AS prof_prenom
@@ -138,7 +138,7 @@ r.get('/', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
   res.json(db.prepare(sql).all(...args));
 });
 
-/* LE CONTRÔLE DE RENTRÉE (3.5.228, circ. 9760 V.1.2 : un Doc12 par membre et par rentrée, même sans changement) : qui porte des
+/* LE CONTRÔLE DE RENTRÉE : qui porte des
    périodes de chargé de cours cette année sans aucun EA12, et quels EA12 ne sont pas encore notés transmis. */
 r.get('/controle', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
   const annee = req.query.annee;
@@ -231,8 +231,7 @@ r.get('/:id/document', authRequired, roleRequired('admin', 'editeur'), async (re
   const donnees = JSON.parse(row.donnees_json || '{}');
   const data = construireData(row, donnees);
   try {
-    /* LE MODÈLE OFFICIEL, REMPLI — ET NON UN WORD RECONSTRUIT (Charles, 27
-       septembre 2026 : « il doit être la copie conforme, mais éditable »).
+    /* LE MODÈLE OFFICIEL, REMPLI — ET NON UN WORD RECONSTRUIT.
        La reconstruction `buildEA12bis` imitait le formulaire ; celui-ci EST le
        formulaire de la FWB, dans lequel Lucie écrit. */
     const { remplirModeleOfficiel } = await import('../services/ea12_fill_officiel.js');
@@ -301,7 +300,7 @@ r.get('/:id/apercu', authRequired, roleRequired('admin', 'editeur'), (req, res) 
   res.json(construireData(row, donnees));
 });
 
-// Génère le formulaire EA12 en HTML prêt pour window.print()
+// Génère le formulaire EA12 en HTML prêt pour window.print
 r.get('/:id/imprimer', authRequired, roleRequired('admin', 'editeur'), async (req, res) => {
   const row = db.prepare('SELECT * FROM ea12 WHERE id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ error: 'EA12 introuvable' });

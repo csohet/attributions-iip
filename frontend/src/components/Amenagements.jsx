@@ -11,7 +11,7 @@ import { demander } from '../lib/dialogue.jsx';
 import { SortiesFiche } from '../lib/sortiesFiche.jsx';
 
 /**
- * Aménagements raisonnables — décret du 30 juin 2016.
+ * Aménagements raisonnables — décret.
  *
  * L'écran suit la procédure : la demande, la pièce produite, la décision
  * motivée du Conseil des études, la notification par la direction, et le
@@ -38,7 +38,7 @@ export default function Amenagements({ etudId, annee }) {
   const [ajout, setAjout] = useState(null);
   const [etape, setEtape] = useState('demande');
   const [refus, setRefus] = useState(null);      // { mesure, motif }
-  const [condition, setCondition] = useState(null); // { mesure, texte } : accorder sous condition (3.5.797)
+  const [condition, setCondition] = useState(null); // { mesure, texte } : accorder sous condition
 
   async function charger() {
     const rep = await fetch(`/api/amenagements/etudiant/${etudId}?annee=${annee}`,
@@ -117,7 +117,7 @@ export default function Amenagements({ etudId, annee }) {
     </label>
   );
 
-  // LE CIRCUIT (2 octobre 2026) : A validée → B s'ouvre ; B validée → avis des
+  // LE CIRCUIT : A validée → B s'ouvre ; B validée → avis des
   // chargés de cours et décision. Le serveur le tient ; l'écran le montre.
   const c = data.circuit || null;
   const hors = !!c?.hors_circuit;
@@ -144,7 +144,7 @@ export default function Amenagements({ etudId, annee }) {
         <b>{libelle} validé</b> le {quand(v.valide_le)} par {v.valide_par || '—'}.
         {suite && <span className="text-white/90">{suite}</span>}
         {/* ROUVRIR POUR CORRIGER, tant que le Conseil n'a pas tranché ; rouvrir la
-            demande rouvre d'abord le rapport, qui en dépend (Charles, 8 octobre 2026). */}
+            demande rouvre d'abord le rapport, qui en dépend. */}
         {v.peut !== false && !c?.decide && (
           <button type="button" className="ml-auto bouton h-7 text-second" style={{ background: 'var(--blanc)', color: 'var(--c-texte, #1B2B4B)' }}
             onClick={async () => {
@@ -323,7 +323,7 @@ export default function Amenagements({ etudId, annee }) {
         </div>
       )}
 
-      {/* DEPUIS SON ESPACE (3.5.235) : la pièce de la demande en ligne, et les messages de l'étudiant à la personne de référence. */}
+      {/* DEPUIS SON ESPACE : la pièce de la demande en ligne, et les messages de l'étudiant à la personne de référence. */}
       {(data.en_ligne?.fichiers?.length > 0 || data.en_ligne?.messages?.length > 0) && (
         <div data-etat="disponible" className="bloc-etat px-3 py-2 text-sm space-y-1.5">
           <div className="font-semibold">Depuis son espace</div>
@@ -361,14 +361,12 @@ export default function Amenagements({ etudId, annee }) {
             {/* ── A — LA DEMANDE ── */}
             {etapeVue === 'demande' && (
               <div className="space-y-3">
-                {/* LES AMÉNAGEMENTS SE COCHENT (Charles, 2 octobre 2026 : « des
-                    aménagements listés à sélectionner, et une case autre ; ne
-                    laisse pas trop de choix »). Chaque case cochée est une mesure
+                {/* LES AMÉNAGEMENTS SE COCHENT. Chaque case cochée est une mesure
                     du dossier, que le cadre B ajuste. */}
                 <ChoixMesures d={d} catalogue={data.catalogue} verrou={!!c?.b?.valide_le || (!!c?.a?.valide_le && !hors)}
                   onAjouter={ajouterMesure} onRetirer={id => supprimerMesure(id, true)} onPreciser={(m, t) => majMesure(m, { precisions: t })} />
                 <label className="text-xs block">
-                  {/* CONFIDENTIEL, ET CE N'EST PAS UNE MESURE (3 octobre 2026) : des
+                  {/* CONFIDENTIEL, ET CE N'EST PAS UNE MESURE : des
                       mesures y étaient écrites — elles n'allaient alors ni aux
                       chargés de cours ni au Conseil. Une mesure se coche, ou
                       s'écrit dans « Autre ». */}
@@ -607,8 +605,7 @@ function PiecesDossier({ d, etudId, onChange, setMessage }) {
     } finally { setEnCours(false); }
   }
 
-  /* L'ACCUSÉ DE RÉCEPTION, AVEC LA COPIE DE LA DEMANDE (3.1.471, Audrey Perez : « cela les rassure
-     d'avoir une preuve ») — avant la décision. Un seul courriel à l'adresse d'école de l'étudiant,
+  /* L'ACCUSÉ DE RÉCEPTION, AVEC LA COPIE DE LA DEMANDE — avant la décision. Un seul courriel à l'adresse d'école de l'étudiant,
      l'accusé et le formulaire chacun dans son PDF ; le dossier garde quand et par qui. */
   async function accuser() {
     setEnCours(true);
@@ -653,7 +650,7 @@ function PiecesDossier({ d, etudId, onChange, setMessage }) {
       <EnteteCarte titre="Pièces du dossier" />
       <div className="p-4 space-y-3">
       <div className="flex flex-wrap gap-2">
-        {/* 3.5.986 — Les pièces du dossier passent au bandeau de la fiche (Charles, 4 décembre 2026 : « les pièces au bandeau ») ;
+        {/* Les pièces du dossier passent au bandeau de la fiche ;
             hors de la fiche, les boutons restent. */}
         {(() => {
           const ficheMesures = async () => {

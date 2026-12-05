@@ -46,8 +46,7 @@ import { parActivite } from '../lib/groupes.js';
  * coordination la reprend dans l'encodage officiel. L'écran le dit, pour que
  * personne ne croie son travail terminé à sa place.
  */
-/* ALLER À UN BLOC SANS FAIRE SAUTER L'ÉCRAN (Charles, 4 octobre 2026 : « quand
-   je clique sur VA, l'écran bouge »). scrollIntoView collait le bloc en haut de
+/* ALLER À UN BLOC SANS FAIRE SAUTER L'ÉCRAN. scrollIntoView collait le bloc en haut de
    la fenêtre, SOUS la barre collante (et le bandeau d'aperçu) : toute la page
    glissait. On s'arrête sous la barre, et l'on ne bouge pas si le bloc est déjà
    à l'écran. */
@@ -60,15 +59,13 @@ function allerA(id) {
   window.scrollTo({ top: window.scrollY + r.top - barre - 16, behavior: 'smooth' });
 }
 
-/* LE MODE « ESPACE » (3.5.138, Charles, 6 novembre 2026 : « j'aime le design actuel, c'est la structure que je veux changer »).
+/* LE MODE « ESPACE ».
    Dans l'espace enseignant, la navigation de l'espace choisit ce que montre cette page — `espace.vue` : 'aujourdhui' (la frise de
    Ma journée), 'notes' (la liste des cours, puis notes, carnet, indicateurs, le cours), 'presences' (la liste, puis les présences
    du cours), 'ue' (dossier, croisement, DUE), 'rendre' (avis VA et AR) —, et le rail de Lucie disparaît. `espace.retour` : un clic
    sur l'entrée où l'on est déjà ramène à la liste des cours. */
 export default function MesCours({ espace = null }) {
-  /* L'ANNÉE SE CHOISIT ICI (Charles, 26 septembre 2026 : « on a importé 61
-     étudiants pour le stage B1 en 25-26, et ils sont 155 dans la liste de
-     Véronique »). La porte montrait l'année de travail — 2026-2027 — sans
+  /* L'ANNÉE SE CHOISIT ICI. La porte montrait l'année de travail — 2026-2027 — sans
      rien pour en changer : les notes de l'année qui se termine étaient hors
      d'atteinte. Ce choix ne touche pas l'année de travail du reste de Lucie. */
   const [annee, setAnnee] = useState(getAnnee());
@@ -88,28 +85,27 @@ export default function MesCours({ espace = null }) {
   const [enCours, setEnCours] = useState(false);
   const [filtre, setFiltre] = useState('');
   const [filtreSection, setFiltreSection] = useState('');
-  // RANGER PAR BLOC OU PAR SECTION (3.5.627, Charles : « la possibilité de trier par section ou par bloc »), gardé sur l'appareil.
+  // RANGER PAR BLOC OU PAR SECTION, gardé sur l'appareil.
   const [rangement, setRangement] = useState(() => { try { return localStorage.getItem('lucie.mesCoursRangement') || 'bloc'; } catch { return 'bloc'; } });
   useEffect(() => { try { localStorage.setItem('lucie.mesCoursRangement', rangement); } catch { /* sans mémoire */ } }, [rangement]);
-  /* LES DUE DE MES UNITÉS (Charles, 8 octobre 2026 : « elle ne voit pas ses DUE…
-     que cela paraisse dans Mes cours ») : l'écran vivait dans Organisation, où un
+  /* LES DUE DE MES UNITÉS : l'écran vivait dans Organisation, où un
      professeur n'entre pas. Le même écran, ici ; le serveur ne lui rend que les
      unités où il porte une attribution. */
   const [vueDue, setVueDue] = useState(false);
   const [faceDue, setFaceDue] = useState('croisement');
   const [agenda, setAgenda] = useState(false);       // mon horaire dans mon agenda
-  const [messages, setMessages] = useState(false);   // écrire à mes étudiants (3.1.516)
-  // ÉCRIRE À MES ÉTUDIANTS, COUPÉ POUR LE MOMENT (3.5.650) sauf secrétariat et direction : le bouton suit la fonction de Mise en service.
+  const [messages, setMessages] = useState(false);   // écrire à mes étudiants
+  // ÉCRIRE À MES ÉTUDIANTS, COUPÉ POUR LE MOMENT sauf secrétariat et direction : le bouton suit la fonction de Mise en service.
   const { passe: passeDroit } = useDroits();
   const ecrireOuvert = useEcrireEtudiants(passeDroit('admin', 'editeur'));
-  const [semaine, setSemaine] = useState(false);     // mon horaire de la semaine (3.1.464)
-  const [visites, setVisites] = useState(false);     // mes visites de stage (3.5.058)
-  const [tfe, setTfe] = useState(false);             // mes TFE (3.5.210)
-  const [stages, setStages] = useState(false);       // mes stages, superviseur (3.5.213)
-  const [editions, setEditions] = useState(false);   // mes éditions (3.5.340)
-  const [absence, setAbsence] = useState(false);     // signaler une absence (3.5.210)
+  const [semaine, setSemaine] = useState(false);     // mon horaire de la semaine
+  const [visites, setVisites] = useState(false);     // mes visites de stage
+  const [tfe, setTfe] = useState(false);             // mes TFE
+  const [stages, setStages] = useState(false);       // mes stages, superviseur
+  const [editions, setEditions] = useState(false);   // mes éditions
+  const [absence, setAbsence] = useState(false);     // signaler une absence
   const [face, setFace] = useState('notes');          // fiche | notes | carnet | presences | indicateurs
-  /* LA SÉANCE CHOISIE DANS « MA JOURNÉE » (28 octobre 2026) : un clic y ouvre le
+  /* LA SÉANCE CHOISIE DANS « MA JOURNÉE » : un clic y ouvre le
      cours sur la bonne face. Si elle est d'une autre année que celle affichée,
      on change d'année d'abord, puis on ouvre. */
   const [seanceChoisie, setSeanceChoisie] = useState(null);
@@ -129,7 +125,7 @@ export default function MesCours({ espace = null }) {
   }, [annee, aOuvrir]);   // eslint-disable-line react-hooks/exhaustive-deps
   const vueEspace = espace?.vue || null;
   const vuePrecedente = useRef(null);
-  /* UNE DEMANDE VENUE D'AILLEURS DANS L'ESPACE (3.5.144) : la frise d'Aujourd'hui ou la semaine de Mon agenda ouvrent ici les
+  /* UNE DEMANDE VENUE D'AILLEURS DANS L'ESPACE : la frise d'Aujourd'hui ou la semaine de Mon agenda ouvrent ici les
      présences (ou les notes) d'une séance — un seul écran de présences, celui-ci. */
   useEffect(() => { if (espace?.demande?.s) agir(espace.demande.action, espace.demande.s); }, [espace?.demande?.n]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -144,19 +140,17 @@ export default function MesCours({ espace = null }) {
     else if (vueEspace === 'notes' && face === 'presences') setFace('notes');
   }, [vueEspace, espace?.tic]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [caseActive, setCaseActive] = useState(null);   // { id, k, r, ci } — la case que visent PP et NP
-  /* LE GROUPE QU'ON A DEVANT SOI (1er octobre 2026, UE 333 AESI : « il ne
-     semble pas faire Mes cours par groupes »). Un professeur qui porte les
+  /* LE GROUPE QU'ON A DEVANT SOI. Un professeur qui porte les
      groupes A, B et Ts d'un même cours encode groupe par groupe : il choisit
      celui qu'il a devant lui ; « tous » reste possible. Le choix ne touche
      que l'affichage — les notes des autres groupes restent dans la feuille et
      partent avec l'enregistrement. */
   const [groupeVu, setGroupeVu] = useState('');
-  // LES ACQUIS ÉVALUÉS, DANS UN VOLET QU'ON OUVRE (3.5.170, Charles : « pour gagner de la place, un volet étroit qui s'ouvre si on
+  // LES ACQUIS ÉVALUÉS, DANS UN VOLET QU'ON OUVRE (« pour gagner de la place, un volet étroit qui s'ouvre si on
   // clique pour avoir le détail ») ; il s'ouvre seul quand une note sous 10 demande son justificatif.
   const [voletAcquis, setVoletAcquis] = useState(false);
   const [impression, setImpression] = useState(null);
-  /* LA SECONDE SESSION (22 octobre 2026, Charles, UE 333 : « les professeurs ne
-     savent pas encoder les points de la seconde session, ce n'est pas prévu »).
+  /* LA SECONDE SESSION.
      La feuille porte la session qu'elle montre ; le serveur ouvre d'office la
      seconde dès que la séance de première session est close (la seconde session
      suit la délibération de chaque UE, à tout moment de l'année), et ne montre alors que les
@@ -268,8 +262,8 @@ export default function MesCours({ espace = null }) {
 
   const c = (cours || []).find(x => x.cours_code === ouvert);
 
-  /* LE COURS OUVERT, ÉCRIT UNE FOIS (3.5.160) : à pleine page dans Lucie ; dans l'espace enseignant, DÉPLIÉ DANS LA TUILE de
-     son unité, sous la ligne du cours (Charles : « la tuile doit juste s'ouvrir et faire apparaître les données »). */
+  /* LE COURS OUVERT, ÉCRIT UNE FOIS : à pleine page dans Lucie ; dans l'espace enseignant, DÉPLIÉ DANS LA TUILE de
+     son unité, sous la ligne du cours. */
   const rendreOuvert = () => {
         const cols = colonnes(feuille);
         const nEtu = feuille?.etudiants?.length || 0;
@@ -280,7 +274,7 @@ export default function MesCours({ espace = null }) {
         const saisies = feuille ? feuille.etudiants.reduce((t, e) =>
           t + cols.filter(k => ouverte(e, k) && String(notes[e.id]?.[k] ?? '').trim() !== '').length, 0) : 0;
         const total = feuille ? feuille.etudiants.reduce((t, e) => t + cols.filter(k => ouverte(e, k)).length, 0) : 0;
-        /* DES ENTIERS DE 0 À 20, OU PP, NP, CM (Charles, 26 septembre 2026). */
+        /* DES ENTIERS DE 0 À 20, OU PP, NP, CM. */
         const MENTIONS = ['PP', 'NP', 'CM'];
         const valeurOk = v => { const t = String(v ?? '').trim().toUpperCase();
           if (!t || MENTIONS.includes(t)) return true;
@@ -291,8 +285,7 @@ export default function MesCours({ espace = null }) {
             || MENTIONS.some(m => m.startsWith(t)); };
         const invalides = feuille ? feuille.etudiants.reduce((t, e) =>
           t + cols.filter(k => !valeurOk(notes[e.id]?.[k])).length, 0) : 0;
-        /* UN ÉCHEC SE JUSTIFIE, ACQUIS PAR ACQUIS (Charles, 27 septembre 2026 :
-           « il manque le justificatif d'échec lié à l'AA »). Une note entière
+        /* UN ÉCHEC SE JUSTIFIE, ACQUIS PAR ACQUIS. Une note entière
            sous 10 sur un acquis demande sa raison ; elle part avec la note, et
            devient la proposition de motivation de la délibération. */
         const sousSeuil = v => /^\d{1,2}$/.test(String(v ?? '').trim()) && Number(v) < 10;
@@ -303,8 +296,7 @@ export default function MesCours({ espace = null }) {
         const actifEtu = caseActive ? feuille?.etudiants.find(e => e.id === caseActive.id) : null;
         const actifSous = caseActive && caseActive.k !== '' && sousSeuil(notes[caseActive.id]?.[caseActive.k]);
         const actifAA = actifSous ? (feuille.acquis || []).findIndex(a => a.aa_code === caseActive.k) : -1;
-        /* LES FLÈCHES ET ENTRÉE, COMME DANS UN TABLEUR (Charles, 26 septembre
-           2026 : « pour le moment ce sont des cases non liées »). Haut, bas et
+        /* LES FLÈCHES ET ENTRÉE, COMME DANS UN TABLEUR. Haut, bas et
            Entrée changent de ligne ; gauche et droite changent d'acquis. */
         const deplacer = (ev, r, k) => {
           const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], Enter: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[ev.key];
@@ -318,17 +310,16 @@ export default function MesCours({ espace = null }) {
           }
           if (cible) { ev.preventDefault(); cible.focus(); cible.select?.(); }
         };
-        // LE VRAI CODE DE L'ACQUIS (3.5.170, Charles : « AA1, AA2… cela perd les profs ») : AA250.3, celui du dossier.
+        // LE VRAI CODE DE L'ACQUIS : AA250.3, celui du dossier.
         const nomAA = (a, i) => a?.aa_code || cols[i] || `AA ${i + 1}`;
-        /* LA NOTE DU COURS, CALCULÉE EN ENCODANT (Charles, 26 septembre 2026).
+        /* LA NOTE DU COURS, CALCULÉE EN ENCODANT.
            Moyenne des acquis pondérée par leur poids dans le cours — le niveau 1
            du modèle de calcul : INDICATIVE, la note qui fait foi reste celle de
            l'encodage officiel. Une case vide n'est pas évaluée et sort du calcul ;
            PP et NP n'ont pas de valeur chiffrée et en sortent aussi. */
         const poidsDe = {};
         (feuille?.acquis || []).forEach(a => { poidsDe[a.aa_code] = Number(a.poids) > 0 ? Number(a.poids) : 1; });
-        /* LES POIDS SE VOIENT (Charles, 26 septembre 2026 : « il faut qu'on voie
-           les pondérations, sinon le prof va penser que c'est faux »). Dits en
+        /* LES POIDS SE VOIENT. Dits en
            POURCENTAGE de la note du cours : c'est vrai quelle que soit l'année
            — points sur 10 depuis 2026-2027, % du classeur avant. Sans
            pondération réglée, les poids sont égaux, et l'écran le DIT. */
@@ -355,7 +346,7 @@ export default function MesCours({ espace = null }) {
           }
           return p ? { note: s / p, partielle: mentions > 0 } : { note: null, mentions };
         };
-        /* PP ET NP AU BOUTON (Charles : « pour PP/NP je veux un bouton ») : ils
+        /* PP ET NP AU BOUTON : ils
            se posent dans la case où l'on se trouve, et l'on passe à la ligne
            suivante — comme si on avait tapé la valeur puis Entrée. */
         const poserMention = m => {
@@ -377,10 +368,9 @@ export default function MesCours({ espace = null }) {
         const imprimerGroupes = async (opt = null) => {
           setImpression('…'); setErreur(null);
           try {
-            /* L'APERÇU D'ABORD (Charles, 7 octobre 2026 : « pour TOUS les documents,
-               un aperçu ») : la feuille s'ouvrait en PDF dans un onglet, sans
+            /* L'APERÇU D'ABORD : la feuille s'ouvrait en PDF dans un onglet, sans
                relecture. Elle passe désormais par l'aperçu commun, PDF compris. */
-            // La liste composée (3.5.147) : ses colonnes, ses colonnes vides et son titre partent avec la demande.
+            // La liste composée : ses colonnes, ses colonnes vides et son titre partent avec la demande.
             const compose = opt && typeof opt === 'object' && opt.colonnes ? `&colonnes=${encodeURIComponent(opt.colonnes)}&vides=${encodeURIComponent(opt.vides || '')}&titre=${encodeURIComponent(opt.titre || '')}${opt.disposition ? `&disposition=${opt.disposition}` : ''}` : '';
             const r0 = await fetch(`/api/mes-cours/${encodeURIComponent(ouvert)}/listes?annee=${encodeURIComponent(annee)}&format=html${groupeVu ? `&groupe=${encodeURIComponent(groupeVu)}` : ''}${compose}`,
               { headers: authHeaders() });
@@ -392,7 +382,7 @@ export default function MesCours({ espace = null }) {
         };
         return (
           <div className="space-y-3">
-            {/* LE COURS DANS UNE TUILE (Charles, 26 septembre 2026). */}
+            {/* LE COURS DANS UNE TUILE. */}
             {/* Dans la tuile dépliée de l'espace, l'en-tête du cours redirait ce que la tuile dit déjà. */}
             {!espace && <div data-etat="fort" className="bloc-etat px-4 py-2.5 flex flex-wrap items-center gap-x-6 gap-y-2">
               <div className="min-w-0 flex-1">
@@ -423,18 +413,18 @@ export default function MesCours({ espace = null }) {
               </div>
             </div>}
 
-            {/* DEUX FACES DU MÊME COURS (29 septembre 2026) : les notes, et les
+            {/* DEUX FACES DU MÊME COURS : les notes, et les
                 présences séance par séance — celles-ci partent sur les
                 attestations du congé-éducation payé. */}
             <div className={`${vueEspace === 'presences' ? 'hidden' : 'flex'} items-center gap-1 border-b border-slate-200`}>
-              {/* LES PRÉSENCES EN SERVICE (28 octobre 2026) — bloquées depuis le 11 octobre. */}
+              {/* LES PRÉSENCES EN SERVICE — bloquées. */}
               {[['fiche', 'Le cours'], ['notes', 'Notes'], ['motivations', 'Motivations'], ['visite', 'Visite des copies'], ['carnet', 'Carnet'], ['supports', 'Supports'], ['presences', 'Présences'], ['indicateurs', 'Indicateurs']]
                 .filter(([k]) => !espace || (vueEspace === 'presences' ? k === 'presences' : k !== 'presences')).map(([k, l]) => (
                 <button key={k} type="button" onClick={() => setFace(k)}
                   className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`}>{l}</button>
               ))}
             </div>
-            {/* 3.5.986 — L'encadré « Liste temporaire » du 11 octobre est retiré : il était périmé (Charles, 4 décembre 2026). */}
+            {/* L'encadré « Liste temporaire » est retiré : il était périmé. */}
             {feuille && (
               <div className="flex flex-wrap items-center gap-2">
                 {/* LA SESSION, À CÔTÉ DES GROUPES : elle ne paraît que s'il y a le choix. */}
@@ -446,16 +436,15 @@ export default function MesCours({ espace = null }) {
                     ))}
                   </div>
                 )}
-                {/* LES GROUPES, COURTS (3.5.165, Charles : « pas très clair ni design ») : ce que tous les groupes ont en commun
+                {/* LES GROUPES, COURTS : ce que tous les groupes ont en commun
                     (« Anatomie topographique 1 (TP) · Org 1 ») se dit une fois, devant ; chaque bouton ne porte que sa lettre et son
                     nombre. */}
-                {/* LES GROUPES, EN BADGES (3.5.166, Charles : « le nom du cours, puis des badges A, B, C… ; si le cours est coupé en
-                    activités, le nom de l'activité et ses groupes ») : « Tous », puis chaque activité et ses lettres. */}
+                {/* LES GROUPES, EN BADGES : « Tous », puis chaque activité et ses lettres. */}
                 {groupesDispo.length > 0 && (() => {
                   const nb = g => feuille.etudiants.filter(e => groupesDe(e).includes(g)).length;
                   const badge = (g, l, k) => (
                     <button key={g || 'tous'} type="button" onClick={() => setGroupeVu(g)} title={g || 'Tous les étudiants'}
-                      // DANS UNE BARRE, LA HAUTEUR DES CONTRÔLES (3.5.207, Charles : « souci de taille ») : la session à côté est un
+                      // DANS UNE BARRE, LA HAUTEUR DES CONTRÔLES : la session à côté est un
                       // segment de 36 px ; le badge prend la même hauteur et la même taille de texte.
                       style={{ height: 'var(--d-controle-h, 36px)' }}
                       className={`pastille-groupe pastille-groupe-bouton !px-3 !text-second ${groupeVu === g ? 'pastille-groupe-active' : ''}`}>
@@ -484,8 +473,7 @@ export default function MesCours({ espace = null }) {
                 {feuille.sessions?.seconde_en_attente > 0 && ` ${feuille.sessions.seconde_en_attente} autre(s) ajourné(s) paraîtront à la clôture de la séance de première session de leur organisation.`}
               </Encadre>
             )}
-            {/* POURQUOI IL N'Y A PAS DE SECONDE SESSION, dit en clair (23 octobre
-                2026 : « je ne vois pas où introduire la seconde session »). */}
+            {/* POURQUOI IL N'Y A PAS DE SECONDE SESSION, dit en clair. */}
             {face === 'notes' && feuille && !seconde && feuille.sessions?.seconde_raison && (
               <p className="text-second text-slate-500 m-0">2ᵉ session : {feuille.sessions.seconde_raison}</p>
             )}
@@ -496,20 +484,20 @@ export default function MesCours({ espace = null }) {
                 {!seconde && feuille.sessions?.seconde_possible ? ' Les notes des ajournés se saisissent dans « 2ᵉ session ».' : ''}
               </Encadre>
             )}
-            {/* LE CARNET DE COTES (28 octobre 2026) : les tests et travaux, et la proposition par acquis. */}
+            {/* LE CARNET DE COTES : les tests et travaux, et la proposition par acquis. */}
             {face === 'carnet' && feuille && (
               <CarnetCotes key={ouvert} coursCode={ouvert} annee={annee} groupe={groupeVu}
                 sessionFeuille={feuille.session || 1} onReprendre={reprendreDuCarnet} />
             )}
-            {/* LA FICHE DU COURS (3.5.129) : son UE, ses périodes, l'autonomie, l'évaluation, ses acquis et son programme. */}
+            {/* LA FICHE DU COURS : son UE, ses périodes, l'autonomie, l'évaluation, ses acquis et son programme. */}
             {face === 'fiche' && <FicheCours key={ouvert} coursCode={ouvert} annee={annee} sansEntete={!!espace} />}
-            {/* LES MOTIVATIONS APRÈS LA DÉLIBÉRATION (3.5.313) : voir, et écrire celles qui manquent. */}
+            {/* LES MOTIVATIONS APRÈS LA DÉLIBÉRATION : voir, et écrire celles qui manquent. */}
             {face === 'motivations' && <MotivationsCours key={ouvert} coursCode={ouvert} annee={annee} />}
             {face === 'visite' && <VisitesCopies key={ouvert} coursCode={ouvert} annee={annee} />}
             {face === 'supports' && <SupportsCours key={ouvert} coursCode={ouvert} annee={annee} />}
             {face === 'presences' && <PresencesCours key={`${ouvert}|${seanceChoisie || ''}`} coursCode={ouvert} annee={annee} seanceInitiale={seanceChoisie}
               grille={feuille ? <GrillePresence compact coursCode={ouvert} ueNum={feuille.ue_num} annee={annee} grilleUE={!!feuille.grille_ue} /> : null} />}
-            {/* LES INDICATEURS DU COURS (8 octobre 2026) : sur les étudiants affichés
+            {/* LES INDICATEURS DU COURS : sur les étudiants affichés
                 (le groupe choisi), notes tapées comprises. */}
             {face === 'indicateurs' && feuille && (
               <IndicateursNotes etudiants={vus} tous={feuille.etudiants} cols={cols}
@@ -540,7 +528,7 @@ export default function MesCours({ espace = null }) {
                       title="Certificat médical">CM · certificat médical</button>
                     <button type="button" disabled={lecture || !caseActive} onMouseDown={ev => ev.preventDefault()}
                       onClick={() => poserMention('')} className="bouton h-7 px-2.5 disabled:opacity-40">Effacer</button>
-                    {/* ENREGISTRER À CÔTÉ DES MENTIONS (Charles, 27 septembre 2026) : en
+                    {/* ENREGISTRER À CÔTÉ DES MENTIONS : en
                         haut, là où l'on travaille, et non au bas d'une liste qu'il
                         faut dérouler. Un seul mot : c'est ce que fait le bouton. */}
                     <button type="button" onClick={enregistrer} disabled={lecture || enCours || !!invalides || manquants.length > 0}
@@ -571,8 +559,7 @@ export default function MesCours({ espace = null }) {
                               </th>
                             ))
                           : <th className="py-1.5 px-1 w-20 text-center">Note /20</th>}
-                        {/* LA NOTE DU COURS AUSSI AVEC UN SEUL ACQUIS (Charles, 8 octobre 2026 :
-                            « on n'a pas les couleurs, il faudrait ») : elle vaut l'acquis. */}
+                        {/* LA NOTE DU COURS AUSSI AVEC UN SEUL ACQUIS : elle vaut l'acquis. */}
                         {cols.length >= 1 && (
                           <th className="py-1.5 px-2 w-20 text-center" title="Moyenne des acquis pondérée par leur poids dans le cours — indicative">Cours</th>
                         )}
@@ -590,7 +577,7 @@ export default function MesCours({ espace = null }) {
                               title="Dispensé de ce cours par la valorisation des acquis : il ne se note pas ici">dispensé · {e.dispense}</span>}
                             {/* Les mesures accordées, et elles seules : le survol les
                                 énumère, la nature de la situation n'est jamais là. */}
-                            {/* AU DOIGT AUSSI (3.5.223) : le survol n'existe pas sur iPad — un toucher ouvre la liste. */}
+                            {/* AU DOIGT AUSSI : le survol n'existe pas sur iPad — un toucher ouvre la liste. */}
                             {e.amenagements?.length > 0 && <button type="button" data-etat="disponible" className="ml-2 pastille-etat cursor-pointer"
                               title={`Aménagements raisonnables accordés :\n${e.amenagements.map(m =>
                                 `• ${m.libelle}${m.precisions ? ` — ${m.precisions}` : ''}`).join('\n')}`}
@@ -601,7 +588,7 @@ export default function MesCours({ espace = null }) {
                             <td className="py-0.5 pr-4 text-second text-slate-500 whitespace-nowrap">{e.groupe}</td>
                           )}
                           {cols.map((k, ci) => {
-                            /* COURS REPORTÉ (27 septembre 2026) : tous ses acquis ont été
+                            /* COURS REPORTÉ : tous ses acquis ont été
                                maîtrisés l'an passé, la note est reprise d'office. Elle se lit,
                                grise, et ne se saisit pas. */
                             if (e.dispense) {
@@ -648,8 +635,7 @@ export default function MesCours({ espace = null }) {
                                   title={e.clos ? 'Séance close pour cet étudiant : la note se lit, elle ne se propose plus'
                                     : t === 'PP' ? 'Pas présenté' : t === 'NP' ? 'Note de présence' : t === 'CM' ? 'Certificat médical' : undefined}
                                   placeholder="·"
-                                  /* SANS CASE (Charles, 26 septembre 2026 : « la case est-elle
-                                     utile ? c'est moche ») : la grille est une feuille, pas un
+                                  /* SANS CASE : la grille est une feuille, pas un
                                      formulaire. Rien au repos, un filet au survol, le champ blanc
                                      cerclé sous le curseur — c'est là qu'on écrit. */
                                   className={`w-12 h-7 rounded-champ px-1 text-sm text-right tabular-nums outline-none
@@ -658,7 +644,7 @@ export default function MesCours({ espace = null }) {
                                     ${!ok ? 'text-iip-texte bg-[color:color-mix(in_srgb,var(--c-attente)_9%,var(--blanc))] font-semibold'
                                       : MENTIONS.includes(t) ? 'font-semibold text-slate-500 text-center'
                                       : 'bg-transparent text-iip-blue font-semibold'}`} />
-                                {/* « /20 » : l'échelle se lit à côté de chaque NOTE (Charles) —
+                                {/* « /20 » : l'échelle se lit à côté de chaque NOTE —
                                     pas à côté d'une case vide ni d'une mention. */}
                                 <span className={`ml-0.5 text-mention text-slate-400 ${ok && v !== '' && !MENTIONS.includes(t) ? '' : 'invisible'}`}>/20</span>
                                 {k !== '' && (sousSeuil(v) ? (() => {
@@ -684,7 +670,7 @@ export default function MesCours({ espace = null }) {
                                   : nc.note != null
                                     ? <span title={nc.partielle ? 'Calculée sans les acquis marqués PP, NP ou CM' : 'Indicative : moyenne pondérée des acquis'}
                                         style={{ color: Math.round(nc.note) < 10 ? 'var(--c-refuse)' : 'var(--c-reussi)' }}>
-                                        {/* PAS DE DÉCIMALE (Charles, 27 septembre 2026) : arrondi à
+                                        {/* PAS DE DÉCIMALE : arrondi à
                                             l'unité, comme toute note de Lucie — 9,6 fait 10. */}
                                         {Math.round(nc.note)}{nc.partielle ? '*' : ''}
                                       </span>
@@ -717,9 +703,7 @@ export default function MesCours({ espace = null }) {
                       <div className="text-xs text-slate-500">
                         {(actifEtu.nom || '').toUpperCase()} {actifEtu.prenom} · {actifAA >= 0 ? nomAA(feuille.acquis[actifAA], actifAA) : caseActive.k} · {notes[actifEtu.id]?.[caseActive.k]}/20
                       </div>
-                      {/* LA LISTE DE LA MAISON D'ABORD (Charles, 27 septembre 2026 :
-                          « que le prof puisse piocher dans la liste qu'on a déjà ; s'il
-                          le souhaite, il écrit en manuel ») — le catalogue du Conseil,
+                      {/* LA LISTE DE LA MAISON D'ABORD — le catalogue du Conseil,
                           le même que celui des motivations. Un clic ajoute la phrase,
                           un second la retire ; le champ reste libre. */}
                       <details className="text-xs">
@@ -806,14 +790,12 @@ export default function MesCours({ espace = null }) {
   };
 
   return (
-    /* L'ESPACE SERT (Jérôme, 24 septembre 2026 : « optimiser sur l'espace,
-       valable partout »). Une colonne de 768 px au milieu de l'écran mettait
+    /* L'ESPACE SERT. Une colonne de 768 px au milieu de l'écran mettait
        le nom à un bout de la ligne et la note à l'autre, et renvoyait le
        bouton à la ligne. La page prend la largeur ; le tableau, lui, ne
        prend que celle qu'il lui faut. */
     <>
-    {/* LE RAIL DE MES COURS (Charles, 2 octobre 2026 : « le rail n'est pas
-        visible dans Mes cours ») : la liste, les avis à rendre, et — un cours
+    {/* LE RAIL DE MES COURS : la liste, les avis à rendre, et — un cours
         ouvert — ses deux faces. */}
     {agenda && <AgendaAbonnement onFermer={() => setAgenda(false)} />}
     {messages && <MessagesEtudiants titre="Écrire à mes étudiants" onFermer={() => setMessages(false)} />}
@@ -822,11 +804,11 @@ export default function MesCours({ espace = null }) {
     {absence && <SignalerAbsence onFermer={() => setAbsence(false)} />}
     {tfe && <Fenetre titre="Mes TFE" icone={IconSchool} large="grande" onFermer={() => setTfe(false)}><MesTfe /></Fenetre>}
     {stages && <Fenetre titre="Mes stages" icone={IconBriefcase} large="grande" onFermer={() => setStages(false)}><MesStages /></Fenetre>}
-    {/* MES ÉDITIONS (3.5.340) : les pièces d'un de ses cours — examens, résultats, statistiques, étudiants et présences. */}
+    {/* MES ÉDITIONS : les pièces d'un de ses cours — examens, résultats, statistiques, étudiants et présences. */}
     {editions && <Fenetre titre="Éditions" sous={annee} icone={IconSend} large="grande" onFermer={() => setEditions(false)}><MesEditions annee={annee} /></Fenetre>}
     {!espace && <RailLateral icon={ICONE_AXE.mesCours} titre="Mes cours" sousTitre={annee}
       sections={[{ items: [
-        // ÉDITIONS EN TÊTE DU RAIL, L'AVION COMME DANS LUCIE (3.5.343) : listes, examens, résultats, statistiques d'un de ses cours.
+        // ÉDITIONS EN TÊTE DU RAIL, L'AVION COMME DANS LUCIE : listes, examens, résultats, statistiques d'un de ses cours.
         { key: 'editions', label: 'Éditions', icon: IconSend, couleur: 'var(--menu-accent)', onClick: () => setEditions(true) },
         { key: 'liste', label: 'Mes cours de l’année', icon: IconBook2, actif: !ouvert && !vueDue,
           onClick: () => { setVueDue(false); setOuvert(null); setFeuille(null); } },
@@ -836,13 +818,13 @@ export default function MesCours({ espace = null }) {
           onClick: () => { setVueDue(false); setOuvert(null); setFeuille(null); setTimeout(() => allerA('avis-va'), 50); } },
         { key: 'semaine', label: 'Mon horaire de la semaine', icon: IconCalendarWeek, onClick: () => setSemaine(true) },
         { key: 'agenda', label: 'Mon horaire dans mon agenda', icon: IconCalendarShare, onClick: () => setAgenda(true) },
-        // LES VISITES DE STAGE (3.5.058) : dans l'agenda, avec le lieu de l'étudiant ; et la fiche de transport.
+        // LES VISITES DE STAGE : dans l'agenda, avec le lieu de l'étudiant ; et la fiche de transport.
         { key: 'visites', label: 'Mes visites de stage', icon: IconCar, onClick: () => setVisites(true) },
-        // MES TFE (3.5.210) : ses TFE et les fiches de son rôle (même écran que l'espace enseignant).
+        // MES TFE : ses TFE et les fiches de son rôle (même écran que l'espace enseignant).
         { key: 'tfe', label: 'Mes TFE', icon: IconSchool, onClick: () => setTfe(true) },
         { key: 'stages', label: 'Mes stages (superviseur)', icon: IconBriefcase, onClick: () => setStages(true) },
         { key: 'absence', label: 'Signaler une absence', icon: IconUserOff, onClick: () => setAbsence(true) },
-        // LES MESSAGES AUX ÉTUDIANTS (3.1.516) : les inscrits de ses UE ; leurs réponses reviennent ici.
+        // LES MESSAGES AUX ÉTUDIANTS : les inscrits de ses UE ; leurs réponses reviennent ici.
         ...(ecrireOuvert ? [{ key: 'messages', label: 'Écrire à mes étudiants', icon: IconMessages, onClick: () => setMessages(true) }] : []),
         { key: 'avis-ar', label: 'Aménagements raisonnables', icon: IconAccessible,
           onClick: () => { setVueDue(false); setOuvert(null); setFeuille(null); setTimeout(() => allerA('avis-ar'), 50); } },
@@ -856,15 +838,15 @@ export default function MesCours({ espace = null }) {
           { key: 'motivations', label: 'Motivations après la délibération', icon: IconMessageCircle, actif: face === 'motivations', onClick: () => setFace('motivations') },
           { key: 'carnet', label: 'Carnet de cotes — tests, travaux', icon: IconNotebook, actif: face === 'carnet', onClick: () => setFace('carnet') },
           { key: 'indicateurs', label: 'Indicateurs', icon: IconChartHistogram, actif: face === 'indicateurs', onClick: () => setFace('indicateurs') },
-          // PAS ENCORE EN SERVICE (Charles, 11 octobre 2026) : grisé, badge « soon », bloqué.
-          // EN SERVICE DEPUIS « MA JOURNÉE » (28 octobre 2026) — bloquée depuis le 11 octobre.
+          // PAS ENCORE EN SERVICE : grisé, badge « soon », bloqué.
+          // EN SERVICE DEPUIS « MA JOURNÉE » — bloquée.
           { key: 'presences', label: 'Présences', icon: IconUserCheck, actif: face === 'presences', onClick: () => setFace('presences') },
         ] : []),
       ] }]} />}
     {vueDue && espace && (
       <div className="px-4 md:px-6 pt-1 pb-3 flex flex-wrap items-center gap-2">
         <h1 className="titre-ecran !mb-0 mr-2">Mes unités</h1>
-        {/* Les étapes se choisissent sur la ligne de progression de l'unité, dessous (3.5.172, Charles : « double emploi »). */}
+        {/* Les étapes se choisissent sur la ligne de progression de l'unité, dessous. */}
       </div>)}
     {vueDue ? <div className="gouttiere-rail"><AtelierUE faces={['dossier', 'croisement', 'ponderation', 'descriptif']} face={faceDue} onFace={setFaceDue} railPropre={false} /></div> : (
     <div className="gouttiere-rail px-4 py-3 md:px-6 space-y-2.5">
@@ -876,7 +858,7 @@ export default function MesCours({ espace = null }) {
           className="controle text-sm font-semibold">
           {(annees.length ? annees : [annee]).map(a => <option key={a} value={a}>{a}</option>)}
         </select>
-        {/* MON HORAIRE, À LA VUE (3.1.480, Charles : « je ne vois pas où le prof voit son horaire ») : il n'était que
+        {/* MON HORAIRE, À LA VUE : il n'était que
             dans le rail, une icône nommée au survol — qui n'existe pas au doigt. */}
         {!espace && <button type="button" className="bouton bouton-fort ml-auto inline-flex items-center gap-1.5" onClick={() => setSemaine(true)}>
           <IconCalendarWeek size={16} /> Mon horaire de la semaine</button>}
@@ -894,18 +876,16 @@ export default function MesCours({ espace = null }) {
       {!ouvert && (!espace || vueEspace === 'rendre') && <div id="avis-ar"><AvisAmenagementProf annee={annee} /></div>}
 
       {(!ouvert || espace) && cours && (!espace || vueEspace === 'notes' || vueEspace === 'presences') && (() => {
-        /* DEUX LISTES : mes cours, puis ceux de ma section (coordination —
-           Charles, 26 septembre 2026). La seconde se lit par UNITÉ et se
+        /* DEUX LISTES : mes cours, puis ceux de ma section. La seconde se lit par UNITÉ et se
            filtre : une section, ce sont des dizaines de cours. */
         const q = filtre.trim().toLowerCase();
-        /* UNE SECTION À LA FOIS, POUR QUI EN A PLUSIEURS (Charles, 30 septembre
-           2026). Le filtre ne paraît que s'il y a le choix. */
+        /* UNE SECTION À LA FOIS, POUR QUI EN A PLUSIEURS. Le filtre ne paraît que s'il y a le choix. */
         const sectionsDispo = [...new Set(cours.map(x => x.section).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
         const garde = x => (!filtreSection || x.section === filtreSection)
           && (!q || `${x.cours_code} ${x.cours_nom || ''} ${x.ue_num} ${x.ue_nom || ''} ${(x.enseignants || []).join(' ')}`.toLowerCase().includes(q));
         const miens = cours.filter(x => x.a_moi !== false).filter(garde);
         const section = cours.filter(x => x.a_moi === false).filter(garde);
-        /* PAR SECTION, PUIS PAR BLOC (Charles, 27 septembre 2026) : le titre
+        /* PAR SECTION, PUIS PAR BLOC : le titre
            d'une section, ses cours de BA1, de BA2, de BA3 ; puis l'autre
            section. Le bloc se lit au liseré, épais et droit — orange, bleu
            clair, marine —, la couleur du bloc et rien d'autre. */
@@ -917,8 +897,7 @@ export default function MesCours({ espace = null }) {
           const g = parUe.find(y => y.ue_num === x.ue_num);
           if (g) g.cours.push(x); else parUe.push({ ue_num: x.ue_num, ue_nom: x.ue_nom, cours: [x] });
         }
-        /* UNE TUILE PAR BLOC (3.5.626, Charles, 21 novembre 2026 : « au-delà de l'UE, c'est la fenêtre qui doit gérer cela, par
-           année : tout ce qui est B1, une tuile avec parties ; B2 idem »). Le bloc est la tuile — son bord a la couleur du bloc ; les
+        /* UNE TUILE PAR BLOC. Le bloc est la tuile — son bord a la couleur du bloc ; les
            unités en sont les parties, chacune avec son titre ; chaque cours un morceau, séparé du voisin par un filet. */
         const morceau = x => (
           <button key={x.cours_code} type="button" onClick={() => ouvrir(x.cours_code)}
@@ -998,7 +977,7 @@ export default function MesCours({ espace = null }) {
               <div className="space-y-1.5">
                 {aSection && <div className="intertitre">Mes attributions</div>}
                 {!cours.length && <p className="text-sm text-slate-400">Aucune attribution pour {annee}.</p>}
-                {/* DANS L'ESPACE ENSEIGNANT, LA CARTE DE L'UNITÉ (3.5.157, Charles : « je veux la même pour mes présences ») :
+                {/* DANS L'ESPACE ENSEIGNANT, LA CARTE DE L'UNITÉ :
                     le dessin de Mes étudiants — liseré du bloc, petit train, puis un cours par ligne. */}
                 {espace && (() => {
                   const parUnite = [];
@@ -1006,11 +985,11 @@ export default function MesCours({ espace = null }) {
                     const g = parUnite.find(y => y.ue_num === x.ue_num && y.section === x.section);
                     if (g) g.cours.push(x); else parUnite.push({ ue_num: x.ue_num, ue_nom: x.ue_nom, section: x.section, ue_niv: x.ue_niv, ects: x.ects, cours: [x] });
                   }
-                  /* PAR BLOC (3.5.627, Charles : « tout ce qui est B1, une tuile avec parties ») : les unités d'un même bloc forment une
+                  /* PAR BLOC : les unités d'un même bloc forment une
                      pile ; deux blocs, deux piles. */
                   const blocsU = [];
                   for (const u of parUnite) { const b = blocDe(u.ue_niv) || 'Autres'; let g = blocsU.find(y => y.b === b); if (!g) blocsU.push(g = { b, unites: [] }); g.unites.push(u); }
-                  /* LE BLOC EST UN INTERTITRE À REPÈRE DISCRET (3 décembre 2026) : plus de cartes teintées à la couleur du bloc. */
+                  /* LE BLOC EST UN INTERTITRE À REPÈRE DISCRET : plus de cartes teintées à la couleur du bloc. */
                   return <div className="flex flex-col gap-4">{blocsU.map(gb => <div key={gb.b} className="space-y-1.5">
                     <div className="intertitre flex items-center gap-1.5">{couleurBloc(gb.unites[0]?.ue_niv) && <span aria-hidden="true" className="inline-block w-[3px] h-3 rounded-sm" style={{ background: couleurBloc(gb.unites[0]?.ue_niv) }} />}{gb.b === 'Autres' ? 'Hors bloc' : gb.b.replace('BA', 'Bloc ')}</div>
                     {gb.unites.map(u => (
@@ -1028,14 +1007,14 @@ export default function MesCours({ espace = null }) {
                           {ouvert === x.cours_code ? <IconChevronDown size={16} className="text-slate-500" /> : <IconChevronRight size={16} className="text-slate-500" />}
                           <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
                             <span>{x.cours_nom || x.cours_code}</span>
-                            {/* LES GROUPES EN BADGES (3.5.166) : la lettre ; le nom de l'activité devant ses groupes quand le cours en a
+                            {/* LES GROUPES EN BADGES : la lettre ; le nom de l'activité devant ses groupes quand le cours en a
                                 plusieurs. */}
-                            {/* CE QUI NE CHANGE PAS EN TÊTE (3.5.169, Charles) : ouverte, la ligne ne garde que le nom du cours ; le groupe se
+                            {/* CE QUI NE CHANGE PAS EN TÊTE : ouverte, la ligne ne garde que le nom du cours ; le groupe se
                                 choisit dessous, après l'action. Fermée, les badges ouvrent le cours sur leur groupe. */}
                             {ouvert !== x.cours_code && parActivite(x.groupes || []).map(a => (
                               <span key={a.activite || '-'} className="inline-flex flex-wrap items-center gap-1 font-normal">
                                 {a.activite && <span className="text-second text-slate-500">{a.activite}</span>}
-                                {/* UN BADGE SE CLIQUE (3.5.168, Charles : « quand je clique sur A, un décalage se fait ») : il ouvre le cours sur
+                                {/* UN BADGE SE CLIQUE : il ouvre le cours sur
                                     ce groupe ; rien ne bouge autour (plus de gras à l'ouverture). */}
                                 {a.groupes.map(g => (
                                   <span key={g.libelle} role="button" tabIndex={0} title={g.libelle}

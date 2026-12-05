@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
-/* LA VISITE DES COPIES SUR CRÉNEAUX (3.5.861) — le professeur du cours et l'administration (accesCours : attributions, coordination
+/* LA VISITE DES COPIES SUR CRÉNEAUX — le professeur du cours et l'administration (accesCours : attributions, coordination
    de la section, direction, secrétariat). Métier : lib/visitesCopies.js. */
 import { Router } from 'express';
 import db from '../db/index.js';
@@ -11,7 +11,7 @@ import { plagesDuCours, etudiantsDuCoursVisite, poserPlage, retirerPlage, reserv
 import { envoyer } from '../lib/messagesEtudiants.js';
 
 const r = Router();
-// Les plages changent : l'espace des étudiants se redépose au prochain passage (3.5.862).
+// Les plages changent : l'espace des étudiants se redépose au prochain passage.
 const redeposer = () => import('../lib/portailSync.js').then(m => m.deposerBientot?.()).catch(() => {});
 const qui = req => req.user?.nom_complet || req.user?.nom || req.user?.email || null;
 const fr = d => String(d || '').slice(0, 10).split('-').reverse().join('/');

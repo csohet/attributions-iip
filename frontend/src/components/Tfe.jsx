@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE TRAVAIL DE FIN D'ÉTUDES D'UN ÉTUDIANT (3.1.366, Charles, 15 octobre 2026 : « comme pour les
- * stages, prévoir une partie TFE ; il faut pouvoir encoder le titre »). Une ligne par année : le
+ * LE TRAVAIL DE FIN D'ÉTUDES D'UN ÉTUDIANT. Une ligne par année : le
  * titre (seul obligatoire), l'unité, le promoteur choisi dans le personnel, les dates de dépôt et de
  * défense. Chaque champ s'enregistre en quittant la case.
  */
@@ -14,7 +13,7 @@ import { passeRole } from '../lib/droits.js';
 
 const ECRIT = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'];
 
-/* LE JURY (3.1.378) : promoteur, copromoteur, lecteur, auditeur, président. Un nom importé que Lucie n'a
+/* LE JURY : promoteur, copromoteur, lecteur, auditeur, président. Un nom importé que Lucie n'a
    pas reconnu reste en texte, en ocre, avec la liste pour le rattacher à une personne du personnel. */
 const ROLES = [['promoteur', 'Promoteur'], ['copromoteur', 'Copromoteur'], ['lecteur', 'Lecteur'], ['auditeur', 'Auditeur'], ['president', 'Président du jury']];
 export function Jury({ membres, profs, peutEcrire, onChange }) {
@@ -53,7 +52,7 @@ export function Jury({ membres, profs, peutEcrire, onChange }) {
     </div>);
 }
 
-/* CE QUI VIENT DE L'ESPACE DE L'ÉTUDIANT (3.5.081) : sa question de recherche (proposée, à accepter ou renvoyer avec un mot)
+/* CE QUI VIENT DE L'ESPACE DE L'ÉTUDIANT : sa question de recherche (proposée, à accepter ou renvoyer avec un mot)
    et les fichiers de ses remises. */
 function DepuisLEspace({ t, peutEcrire, ecrire }) {
   const e = t.espace || { questions: [], depots: [] };

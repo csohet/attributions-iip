@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES RÉPONSES TYPES, PARTOUT (3.1.21, Charles, 4 octobre 2026 : « de manière
- * générale, partout dans Lucie, je veux des réponses pré-établies »).
+ * LES RÉPONSES TYPES, PARTOUT.
  *
  * Un seul hôte, `<ReponsesTypesHote />`, monté à la racine (main.jsx) comme les
  * boîtes de dialogue : il accroche un bouton « Réponses types » à TOUTE zone de
@@ -159,7 +158,7 @@ export function ReponsesTypesHote() {
           className="fixed z-[80] inline-flex items-center gap-1 h-6 px-2 rounded-full bg-white border border-slate-300
                      text-xs text-slate-600 hover:text-iip-blue hover:border-iip-blue shadow-pose"
           style={{
-            // SOUS LE CHAMP, PAS DEDANS (3.1.469, Marie Lambert : « l'icône empêche de voir ce qu'on écrit »).
+            // SOUS LE CHAMP, PAS DEDANS.
             // Accroché au bord bas, à droite ; au-dessus si le bas de l'écran manque.
             top: rect.bottom + 28 < window.innerHeight ? rect.bottom + 2 : rect.top - 26,
             left: rect.right - 128,

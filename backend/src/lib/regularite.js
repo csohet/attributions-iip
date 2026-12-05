@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA RÉGULARITÉ AU PREMIER ET AU CINQUIÈME DIXIÈME (Charles, 28 octobre 2026 :
- * « une colonne pour la régularité ; présent de manière régulière (60 %) : R sur
- * fond vert, sinon IR ; en cliquant, on inverse le badge »).
+ * LA RÉGULARITÉ AU PREMIER ET AU CINQUIÈME DIXIÈME.
  *
  * C'est une INDICATION POUR LA VÉRIFICATION, pas une décision : la vérificatrice
  * constate la régularité aux jalons de l'UE, et la direction apprécie les motifs
@@ -13,8 +11,7 @@
  *     ni pour ni contre, elle est signalée ;
  *   - les jalons : 1/10 et 5/10 de l'écart entre la première et la dernière
  *     séance de l'UE, séance la plus proche — la méthode de la grille ;
- *   - l'inversion : un clic, sans motif (Charles : « si je change, cela doit être
- *     léger »). Lucie garde discrètement qui a inversé et quand ; revenir au calcul
+ *   - l'inversion : un clic, sans motif. Lucie garde discrètement qui a inversé et quand ; revenir au calcul
  *     efface la marque.
  */
 import db from '../db/index.js';
@@ -25,8 +22,7 @@ import { minutesDe } from './cep.js';
 
 export const SEUIL_REGULARITE = 0.6;
 export const JALONS = { 10: '1er dixième', 50: '5e dixième' };
-/* LES JALONS SE CHOISISSENT (3.5.124, Charles : « laisse la vérificatrice décider — permettre de choisir 1/10, 5/10 et autre
-   3/10 »). Tout dixième de 1 à 9 ; 1/10 et 5/10 restent ceux par défaut (et ceux que lit Pilotage). */
+/* LES JALONS SE CHOISISSENT. Tout dixième de 1 à 9 ; 1/10 et 5/10 restent ceux par défaut (et ceux que lit Pilotage). */
 export const NOM_DIXIEME = n => (Number(n) === 10 ? '1er dixième' : `${Number(n) / 10}e dixième`);
 export function jalonsChoisis(liste) {
   const l = [...new Set(String(liste ?? '').split(',').map(Number).filter(n => Number.isInteger(n) && n >= 10 && n <= 90 && n % 10 === 0))].sort((a, b) => a - b);
@@ -70,7 +66,7 @@ export function regulariteAuJalon(g, ligne, jalon, aujourdhui = new Date().toISO
 /** La grille de l'UE, enrichie de la régularité à chaque jalon (calcul + marque manuelle). */
 export function presencesDeLUE(ueNum, annee, choisis = [10, 50]) {
   const { g, opts } = grilleUE(Number(ueNum), annee);
-  // LES JALONS SUR LES DATES DE L'UE (3.5.237, circulaire 9764) : le dixième théorique, puis la séance la plus proche.
+  // LES JALONS SUR LES DATES DE L'UE : le dixième théorique, puis la séance la plus proche.
   const jalons = Object.fromEntries(choisis.map(j => [j, (() => { try { return dixiemeUE(Number(ueNum), annee, { pct: j, seances: g.seances })?.date || null; } catch { return null; } })()]));
   const marques = new Map(db.prepare('SELECT etudiant_id, jalon, valeur, par, le FROM regularite_marque WHERE annee_scolaire = ? AND ue_num = ?')
     .all(annee, Number(ueNum)).map(m => [`${m.etudiant_id}|${m.jalon}`, m]));

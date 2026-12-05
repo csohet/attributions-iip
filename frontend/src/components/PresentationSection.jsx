@@ -17,26 +17,22 @@ import { lignesUCE } from './FinancementUCE.jsx';
 import { reglagesIipHelb } from './IipHelbGestion.jsx';
 import { anneeBudget } from './BudgetSection.jsx';
 
-/* LA PRÉSENTATION D'UNE SECTION (3.5.446, Charles, 14 novembre 2026 : « jeudi je dois présenter la section imagerie médicale au CA,
-   sous tous les axes : chiffres de population, grandeurs qualitatives (sexe, provenance…), résultats des étudiants, points forts et
-   faibles… une présentation grandiose » ; « dans Lucie, avec un export possible en PPT » ; 30 à 45 minutes ; « je propose, tu
-   corriges » pour forces et faiblesses ; modèle : la présentation du parcours du secrétariat — 16:9, nuit #001A70, bleu #2A7DB8, Inter).
+/* LA PRÉSENTATION D'UNE SECTION.
    Gestion → Présenter une section (direction).
 
-   UN MODÈLE, DEUX DESSINS. `composer()` range chaque diapositive en BLOCS posés au pixel sur une scène de 1280 × 720 (= 13,33 × 7,5
+   UN MODÈLE, DEUX DESSINS. `composer` range chaque diapositive en BLOCS posés au pixel sur une scène de 1280 × 720 (= 13,33 × 7,5
    pouces à 96 px par pouce) : l'écran les dessine en HTML et SVG, l'export les rend en PowerPoint (pptxgenjs, servi par Lucie dans
    /vendor comme pdf.js : pas de dépendance npm), avec des graphiques NATIFS, modifiables. Les chiffres viennent des routes de Gestion —
    population, délibérations, Lire et comparer (face à l'IIP et à l'ASBL) — ; les textes (phrases à retenir, forces, faiblesses,
    notes de l'orateur) sont PROPOSÉS d'après les chiffres et se corrigent : ils sont gardés par section sur le serveur. Couleurs en
-   hexadécimal : attributs SVG et fichier PowerPoint, où var() ne s'évalue pas (CLAUDE.md §6). */
+   hexadécimal : attributs SVG et fichier PowerPoint, où var ne s'évalue pas (CLAUDE.md §6). */
 
 const W = 1280, H = 720, M = 72, CW = W - 2 * M;
 const C = { nuit: '#001A70', nuit2: '#0B2A86', bleu: '#2A7DB8', ciel: '#3A97C9', clair: '#BCC6E8', gris: '#5B6B7C', encre: '#1B2B4B',
   pale: '#F5FAFE', filet: '#D8DCE4', or: '#F9B619', iip: '#19537E', helb: '#C2408A', vert: '#3E7D5E', ocre: '#B45309', brique: '#9D4A38',
   violet: '#6B46C1', blanc: '#FFFFFF', fondTitre: '#001A70', surTitre: '#FFFFFF', fond: '#FFFFFF', titre: '#001A70', tuile: '#001A70', clairTuile: '#BCC6E8' };
 const SERIE = [C.bleu, C.or, C.helb, C.vert, '#05B7E6', C.ocre, C.violet, '#94A3B8'];
-/* LES DIAPOSITIVES PRENNENT LES COULEURS DE CONFIGURATION (3.5.457, Charles : « il ne prend pas les couleurs depuis le choix dans
-   Config, par exemple Maison IIP »). La palette ci-dessus n'est que le repli : à chaque dessin, `lirePalette` la remplace par les
+/* LES DIAPOSITIVES PRENNENT LES COULEURS DE CONFIGURATION. La palette ci-dessus n'est que le repli : à chaque dessin, `lirePalette` la remplace par les
    réglages de Thèmes et couleurs — couleur principale pour les fonds et les titres, accent, or du logo, états, séries des graphiques. */
 const hexDe = v => { const m = String(v || '').trim().match(/^#([0-9a-f]{6})$/i); return m ? `#${m[1].toUpperCase()}` : null; };
 const meler = (hexa, p, vers = 255) => { const v = parseInt(hexa.slice(1), 16); return `#${[v >> 16, (v >> 8) & 255, v & 255].map(x => Math.round(x * p / 100 + vers * (1 - p / 100)).toString(16).padStart(2, '0')).join('')}`.toUpperCase(); };
@@ -47,7 +43,7 @@ function lirePalette() {
   Object.assign(C, { nuit: principal, nuit2: meler(principal, 88), bleu: bleuLogo || accent || C.bleu, ciel: accent || C.ciel, clair: meler(principal, 28), encre: v('--c-texte') || principal,
     pale: meler(principal, 5), or: or || C.or, iip: v('--c-iip') || principal, helb: v('--c-helb') || C.helb, vert: v('--c-reussi') || C.vert, ocre: v('--c-attente') || C.ocre,
     brique: v('--c-refuse') || C.brique, violet: v('--c-faveur') || C.violet });
-  /* LES RÉGLAGES PROPRES À LA PRÉSENTATION (3.5.459, Thèmes et couleurs → La présentation d'une section) : pages de titre, fond,
+  /* LES RÉGLAGES PROPRES À LA PRÉSENTATION : pages de titre, fond,
      titres, texte, tuiles, accent. Sans réglage, chacun suit l'écran. Les tons intermédiaires s'en déduisent. */
   const versC = (a, b, p) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return `#${[16, 8, 0].map(d => Math.round(((x >> d) & 255) * p / 100 + ((y >> d) & 255) * (1 - p / 100)).toString(16).padStart(2, '0')).join('')}`.toUpperCase(); };
   const fondTitre = v('--c-pres_fond_titre') || principal, surTitre = v('--c-pres_sur_titre') || '#FFFFFF', tuile = v('--c-pres_tuile') || principal;
@@ -73,8 +69,7 @@ const jeudiProchain = () => {
   return d.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 };
 
-/* LES CARTES ET LES SILHOUETTES (3.5.446, Charles : « des cartes de Belgique, d'Europe et du monde pour la provenance ; des icônes de
-   femmes et d'hommes »). Dessinées en SVG écrit à la main — la même chaîne sert l'écran et, rendue en image, le PowerPoint. Les contours
+/* LES CARTES ET LES SILHOUETTES. Dessinées en SVG écrit à la main — la même chaîne sert l'écran et, rendue en image, le PowerPoint. Les contours
    sont ceux de Gestion → Population (public/carte/), les classes de couleur aussi (CarteCommunes.jsx). */
 const TONS = [16, 34, 52, 72, 100];
 const melange = (hexa, p) => { const v = parseInt(hexa.slice(1), 16); const c = [v >> 16, (v >> 8) & 255, v & 255].map(x => Math.round(x * p / 100 + 255 * (1 - p / 100))); return `#${c.map(x => x.toString(16).padStart(2, '0')).join('')}`; };
@@ -112,8 +107,7 @@ function svgCarte(b, cartes) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(y1 - y0).toFixed(1)}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">${monde.pays.map(p =>
     `<path d="${p.d}" fill="${couleurClasse(v[p.iso] || 0, base)}" stroke="#CBD5E1" stroke-width="${sw}" fill-rule="evenodd"/>`).join('')}</svg>`;
 }
-/* L'ICÔNE DE LA SECTION (3.5.454, Charles : « au lieu du logo de Lucie en grand, une icône qui ressemble à la section ; le logo de
-   Lucie en petit, en bas »). Un pictogramme du jeu d'icônes de Lucie, dans un grand anneau ; une section sans le sien prend l'école. */
+/* L'ICÔNE DE LA SECTION. Un pictogramme du jeu d'icônes de Lucie, dans un grand anneau ; une section sans le sien prend l'école. */
 const ICONE_SECTION = { TIM: IconBone, Optométrie: IconEye, Orthoptie: IconEyeglass, Optique: IconEyeglass2, Psychomotricité: IconStretching,
   AeSI: IconStethoscope, Soins_plaies: IconBandage, ATNUP: IconDeviceDesktop };
 function svgIcone(b) {
@@ -142,8 +136,7 @@ function svgIsotype(b) {
 }
 
 
-/* LES DESSINS DE LA FICHE D'UNE SECTION, DANS LA PRÉSENTATION (3.5.562, maquette des diapositives validée par Charles, 18 novembre
-   2026 : « construis-la telle quelle »). Des SVG — l'écran les pose tels quels, l'export PowerPoint les rend en image (`k: 'svg'`) :
+/* LES DESSINS DE LA FICHE D'UNE SECTION, DANS LA PRÉSENTATION. Des SVG — l'écran les pose tels quels, l'export PowerPoint les rend en image (`k: 'svg'`) :
    les disques avec leur cercle de référence, les jauges empilées, les boîtes à moustaches ; et, pour TIM, un visage en constellation. */
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 function svgDisques(items, w, h, { cols = items.length, taille = 15 } = {}) {
@@ -209,7 +202,7 @@ function svgVisage(b) {
 
 function composer(D, T, opts = {}) {
   const { section, nom, pop, stats, lec, annee } = D;
-  // LA SECTION CHOISIE, pas la première de la liste (3.5.457 : pour « Soins infirmiers », la présentation montrait le profil de TIM).
+  // LA SECTION CHOISIE, pas la première de la liste.
   const s = pop?.sections?.find(x => x.section === section) || {};
   const iipEns = pop?.ensemble || {};
   const t = (cle, defaut) => (T[cle] !== undefined && T[cle] !== '' ? T[cle] : defaut);
@@ -225,20 +218,19 @@ function composer(D, T, opts = {}) {
   const res = (stats || []).filter(x => x.sec?.total?.s1?.decides > 0);
   const resC = res.filter(x => (x.sec.total.final?.en_attente || 0) / Math.max(1, x.sec.total.inscrits) < 0.2);
   const rN = resC[resC.length - 1] || res[res.length - 1];
-  /* LES FINANCES SE LISENT FACE À L'IIP ET À L'ASBL (3.5.454, Charles : « pas de comparaison à la HELB mais à l'ASBL, les données
-     cumulées des deux, pour ne froisser personne ») : les indicateurs de Gestion → Lire et comparer (GET /api/pilotage/lecture). */
+  /* LES FINANCES SE LISENT FACE À L'IIP ET À L'ASBL : les indicateurs de Gestion → Lire et comparer (GET /api/pilotage/lecture). */
   const LS = lec?.sections?.find(x => x.section === section) || null, LI = lec?.iip || null, LA = lec?.asbl || null;
   const CP = lec?.compta?.sections?.[section] || null;
   const comptes = CP ? [...new Set([...(CP.helb || []), ...(CP.iip || [])].filter(x => !x.scolaire).map(x => x.annee))].sort().map(a => {
     const h = (CP.helb || []).find(x => x.annee === a), i = (CP.iip || []).find(x => x.annee === a);
-    /* LE RÉSULTAT RÉEL (3.5.467, Charles : « ne pas être flatteur ») : pour une codiplomation, le coût des enseignants HELB que les
+    /* LE RÉSULTAT RÉEL : pour une codiplomation, le coût des enseignants HELB que les
        comptes imputent ailleurs est ajouté ; le résultat comptable reste à côté (`resultat_comptable`). */
     const ajout = h?.non_impute || 0;
-    // Une estimation : le financement de la HELB au niveau des subsides réels (la lecture prudente) ; les UCE en note (3.5.469).
+    // Une estimation : le financement de la HELB au niveau des subsides réels (la lecture prudente) ; les UCE en note.
     const prodH = h?.estimation && h.produits_subsides != null ? h.produits_subsides : (h?.produits || 0);
     return { annee: a, nature: (h || i).nature, estimation: !!h?.estimation, uce: h?.estimation ? h.resultat_reel + (i?.resultat || 0) : null, charges: (h?.charges || 0) + (i?.charges || 0) + ajout, produits: prodH + (i?.produits || 0),
       resultat: (h?.estimation && h.resultat_subsides != null ? h.resultat_subsides : (h?.resultat || 0)) + (i?.resultat || 0) - ajout, resultat_comptable: (h?.resultat || 0) + (i?.resultat || 0), ajout, mdp: CP.mdp?.[a]?.cout ?? null,
-      // Selon le décret (3.5.512) : subsides des comptes remplacés par le financement UCE × pondération, lissé.
+      // Selon le décret : subsides des comptes remplacés par le financement UCE × pondération, lissé.
       decret: h?.resultat_decret != null ? h.resultat_decret + (i?.resultat || 0) : null, subsides: h?.subsides_comptes ?? null, allocation_decret: h?.allocation_decret ?? null };
   }) : [];
   const dernierCompte = [...comptes].reverse().find(x => x.nature === 'réalisé') || null;
@@ -273,7 +265,7 @@ function composer(D, T, opts = {}) {
     precision ? { k: 'texte', x: x + 22, y: y + 76, w: w - 34, h: h - 80, texte: precision, taille: 12, couleur: C.gris } : null,
   ].filter(Boolean);
   const intertitreBloc = (x, y, w, txt) => ({ k: 'texte', x, y, w, h: 24, texte: txt, taille: 15, couleur: C.encre, gras: true });
-  /* UN TABLEAU EN BLOCS NATIFS (3.5.562) : du texte, modifiable dans le PowerPoint. `cols` : [[intitulé, largeur, align]] ; une ligne
+  /* UN TABLEAU EN BLOCS NATIFS : du texte, modifiable dans le PowerPoint. `cols` : [[intitulé, largeur, align]] ; une ligne
      `fort` = la ligne d'ensemble, en tête, sur fond pâle. `groupes` : [[intitulé, de, à, couleur]] au-dessus des en-têtes. */
   const tableau = (x, y, w, cols, rows, { taille = 16, h = 40, groupes = [] } = {}) => {
     const out = [], somme = cols.reduce((t, c) => t + c[1], 0), xs = []; let cx = x;
@@ -389,7 +381,7 @@ function composer(D, T, opts = {}) {
   separateur(2, 'Qui sont nos étudiants', 'Sexe, âge, nationalités, domicile, titre d’accès.', '◎');
   if (s.n) {
     const sexeConnu = (s.F || 0) + (s.M || 0) + (s.X || 0);
-    /* LES ÉTUDIANTS EN DISQUES (3.5.562, maquette validée) : l'anneau = la section, le cercle intérieur = l'IIP ; à droite, les inscrits
+    /* LES ÉTUDIANTS EN DISQUES : l'anneau = la section, le cercle intérieur = l'IIP ; à droite, les inscrits
        année par année. */
     const bl = [...entete('Population', `Les étudiants : ${n0(derniere?.n || s.n)} inscrits${premiere && derniere && evo.length > 1 && premiere.n ? `, ${derniere.n >= premiere.n ? '+' : '−'}${Math.abs(pc(derniere.n - (evo[evo.length - 2]?.n || premiere.n), evo[evo.length - 2]?.n || premiere.n))} % en un an` : ''}`)];
     const V = k => LS?.[k] ?? null, R = k => LI?.[k] ?? null;
@@ -501,7 +493,7 @@ function composer(D, T, opts = {}) {
     bl3.push({ k: 'graphe', type: 'barresH', x: M, y: 140, w: CW / 2 - 16, h: 450, categories: haut.map(u => u.court), unite: '%', series: [{ nom: 'Réussite finale', valeurs: haut.map(u => Math.round(u.final.taux_reussite)), couleur: C.vert }], titre: 'Les mieux réussies' });
     bl3.push({ k: 'graphe', type: 'barresH', x: M + CW / 2 + 16, y: 140, w: CW / 2 - 16, h: 450, categories: bas.map(u => u.court), unite: '%', series: [{ nom: 'Réussite finale', valeurs: bas.map(u => Math.round(u.final.taux_reussite)), couleur: C.brique }], titre: 'Les plus difficiles' });
     bl3.push(...retenir('unites', bas[0] ? `UE ${bas[0].court.replace(/ · .*/, '')} : ${n0(bas[0].final.taux_reussite)} % de réussite — c’est là que l’accompagnement doit porter.` : 'Quelques unités concentrent l’échec.'));
-    /* LA PYRAMIDE ET LES COHORTES (3.5.958, Charles : « qu'on voie le taux de déperdition ») : le dessin de l'écran (lib/pyramideSvg.js). */
+    /* LA PYRAMIDE ET LES COHORTES : le dessin de l'écran (lib/pyramideSvg.js). */
     if (D.pyr) {
       const K = { vert: C.vert, ocre: C.ocre, brique: C.brique, gris: '#CBD2DC', encre: C.encre, doux: C.gris, filet: C.filet, ba1: C.or, ba2: '#05B7E6', ba3: C.iip, police: POLICE };
       const enCours = D.pyr.annees.find(x => x.statut === 'en_cours'), proj = D.pyr.annees.find(x => x.statut === 'projetee'), mx = maxBlocs(D.pyr);
@@ -549,11 +541,11 @@ function composer(D, T, opts = {}) {
       // Les valeurs sans « k€ » (le titre le dit) : sur une colonne étroite, l'unité passait à la ligne et sortait du cadre.
       bl2.push({ k: 'graphe', type: 'groupes', x: M, y: 150, w: CW - 380, h: 440, categories: comptes.map(x => `${x.annee}${x.nature === 'réalisé' ? '' : x.estimation ? ' (estimation)' : ' (budget)'}`), unite: '',
         series: [{ nom: 'Charges ASBL', valeurs: comptes.map(x => Math.round(x.charges / 1000)), couleur: C.brique }, { nom: 'Produits', valeurs: comptes.map(x => Math.round(x.produits / 1000)), couleur: C.vert },
-          // Les enseignants de l'IIP, payés par la Fédération, hors comptes de l'ASBL (3.5.498) : une colonne à part, jamais dans le résultat.
+          // Les enseignants de l'IIP, payés par la Fédération, hors comptes de l'ASBL : une colonne à part, jamais dans le résultat.
           ...(comptes.some(x => x.mdp) ? [{ nom: 'Enseignants IIP (Fédération)', valeurs: comptes.map(x => Math.round((x.mdp || 0) / 1000)), couleur: C.iip }] : [])],
         titre: avecReel ? 'Charges ASBL (enseignants HELB compris), produits, et à part les enseignants IIP payés par la Fédération — en k€' : 'Charges et produits de la section, en milliers d’euros' });
       if (dernierCompte) {
-        // Trois tuiles qui tiennent AU-DESSUS de la bande « À retenir » (y 612) — 3.5.575, capture de Charles : la troisième passait dessous.
+        // Trois tuiles qui tiennent AU-DESSUS de la bande « À retenir » (y 612) — 3.5.575, capture : la troisième passait dessous.
         bl2.push(...tuileSombre(W - M - 350, 140, 350, 175, `${dernierCompte.resultat >= 0 ? '+' : '−'}${e0(Math.abs(dernierCompte.resultat))}`, `résultat ${avecReel ? 'réel ' : ''}${dernierCompte.annee}`, avecReel ? `comptable ${dernierCompte.resultat_comptable >= 0 ? '+' : '−'}${e0(Math.abs(dernierCompte.resultat_comptable))} · enseignants HELB imputés ailleurs −${e0(dernierCompte.ajout)}` : `produits ${e0(dernierCompte.produits)} · charges ${e0(dernierCompte.charges)}`, dernierCompte.resultat >= 0 ? C.vert : C.brique));
         const cumul = comptes.filter(x => x.nature === 'réalisé').reduce((a, x) => a + x.resultat, 0);
         if (dernierCompte.mdp) bl2.push(...tuileClaire(W - M - 350, 475, 350, 118, e0(dernierCompte.mdp), `enseignants IIP ${dernierCompte.annee}, hors ASBL`, 'payés par la Fédération (dotation de l’IIP)', C.iip));
@@ -567,7 +559,7 @@ function composer(D, T, opts = {}) {
     }
   }
 
-  /* LE BUDGET PRÉVU (3.5.500, Charles : « une partie budget qui va chercher dans nos budgets ce qui a été prévu ») : le module Budget
+  /* LE BUDGET PRÉVU : le module Budget
      des sections (GET /api/budget/section), l'année civile en cours et la suivante — les chiffres de la fiche de la section. */
   const BU = D.budget?.annees?.filter(a => !a.hors_budget || a.lignes.length) || [];
   if (BU.length) {
@@ -584,8 +576,7 @@ function composer(D, T, opts = {}) {
     ajouter({ id: 'budget', blocs: bl, notes: t('notes.budget', 'Source : Gestion → Budget (module Budget des sections). Montants HTVA, lignes refusées hors totaux. Fonctionnement et investissement se distinguent au prix unitaire HT (seuil du module).'), notesCle: 'notes.budget' });
   }
 
-  /* LES ATTRIBUTIONS DEPUIS LA CRÉATION (3.5.479, Charles, 16 novembre 2026 : « présenter au COPIL l'évolution des attributions depuis
-     la création »). GET /api/pilotage/evolution-attributions : les attributions seules, année par année — la charge par école, les
+  /* LES ATTRIBUTIONS DEPUIS LA CRÉATION. GET /api/pilotage/evolution-attributions : les attributions seules, année par année — la charge par école, les
      enseignants, leurs arrivées et départs, chargés de cours et experts. Les mêmes chiffres que la partie « Les enseignants depuis la
      création » de la pièce IIP et HELB (Éditions). */
   const AT = D.attr?.annees?.length ? D.attr : null;
@@ -595,7 +586,7 @@ function composer(D, T, opts = {}) {
     const avecHelb = Ya.some(y => y.etp_helb > 0);
     const n2 = v => (v || 0).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const etp = y => y.etp_iip + y.etp_helb;
-    /* LA CHARGE SUR TROIS ANS ET QUI ENSEIGNE (3.5.562, maquette validée). */
+    /* LA CHARGE SUR TROIS ANS ET QUI ENSEIGNE. */
     const Y3 = Ya.slice(-3), cat3 = Y3.map(y => `${y.annee.slice(2, 4)}-${y.annee.slice(7, 9)}`);
     const st0 = (y, k, c) => y.statuts?.[k]?.[c] || 0;
     const bl = [...entete('Les enseignants', Y3.length > 1 ? `La charge passe de ${n2(etp(Y3[0]))} à ${n2(etp(aN))} ETP` : `La charge d’enseignement en ${aN.annee}`)];
@@ -635,8 +626,7 @@ function composer(D, T, opts = {}) {
     ajouter({ id: 'equipe', blocs: bl2, notes: t('notes.equipe', 'Une personne qui enseigne pour les deux écoles compte dans chacune. Arrivée : jamais vue dans la section les années d’avant. Le statut de chargé de cours ou d’expert est celui de la fiche ; le statut de nomination n’a pas d’historique : c’est celui d’aujourd’hui.'), notesCle: 'notes.equipe' });
   }
 
-  /* LA CHARGE BLOC PAR BLOC ET LES COORDINATIONS HELB (3.5.494, Charles : « le modèle de présentation doit représenter le document que
-     je vais présenter ») : GET /api/pilotage/etp, les chiffres du rapport de charge ETP et de la carte « Détail par bloc » de Gestion. */
+  /* LA CHARGE BLOC PAR BLOC ET LES COORDINATIONS HELB : GET /api/pilotage/etp, les chiffres du rapport de charge ETP et de la carte « Détail par bloc » de Gestion. */
   const SE = D.etp || null;
   if (SE?.ues?.length) {
     const n2 = v => (v || 0).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -644,7 +634,7 @@ function composer(D, T, opts = {}) {
     const noms = [...new Set(SE.ues.map(blocDe))].sort();
     const somme = (b, k) => SE.ues.filter(u => blocDe(u) === b).reduce((t, u) => t + (u[k] || 0), 0);
     const coord = SE.etp_coord_helb || 0, cours = SE.etp_total || 0;
-    /* UN SEUL TABLEAU (3.5.562, maquette validée) : l'ensemble en tête, les blocs, les coordinations HELB en pied. */
+    /* UN SEUL TABLEAU : l'ensemble en tête, les blocs, les coordinations HELB en pied. */
     const bl = [...entete('Les enseignants', `Les attributions de ${SE.annee || annee}, bloc par bloc`)];
     const per = us => n0(us.reduce((t, u) => t + (u.per_ct || 0) + (u.per_pp || 0) + (u.per_ct_helb || 0) + (u.per_pp_helb || 0), 0));
     const lig = (lib, us, fort) => ({ fort, cells: [lib, us.length, per(us), n2(us.reduce((t, u) => t + (u.etp_iip || 0), 0)), n2(us.reduce((t, u) => t + (u.etp_helb || 0), 0)), n2(us.reduce((t, u) => t + (u.etp_total || 0), 0))] });
@@ -663,7 +653,7 @@ function composer(D, T, opts = {}) {
       ajouter({ id: 'coordhelb', blocs: bl2, notes: t('notes.coordhelb', 'Postes financés directement par la HELB : ils ne sont pas prélevés sur la dotation de périodes de l’IIP.'), notesCle: 'notes.coordhelb' });
     }
   }
-  /* LES ENSEIGNANTS EN DISQUES, RANGÉS PAR TYPE (3.5.562, maquette validée) : population du personnel de la section, l'IIP en référence. */
+  /* LES ENSEIGNANTS EN DISQUES, RANGÉS PAR TYPE : population du personnel de la section, l'IIP en référence. */
   const PS = D.pers?.sections?.find(x => x.section === section) || null, PI = D.pers?.ensemble || null;
   if (PS?.n) {
     const part = (o, k, base) => { const b = o && base(o); return b ? ((o[k] || 0) / b) * 100 : null; };
@@ -695,7 +685,7 @@ function composer(D, T, opts = {}) {
 
   /* PARTIE 5 — LE BILAN */
   separateur(5, 'Le bilan', 'Ce qui fait la force de la section, ce qui la fragilise, ce que nous vous demandons.', '★');
-  /* LE BILAN SE DÉDUIT DES CHIFFRES DE LA SECTION (3.5.462, Charles : « tu mets les mêmes conclusions à toutes les sections ») :
+  /* LE BILAN SE DÉDUIT DES CHIFFRES DE LA SECTION :
      chaque phrase ne paraît que si les chiffres de CETTE section la portent ; ce qui est propre à un métier ou à la codiplomation
      ne paraît que pour la section concernée. Les textes corrigés à la main restent ceux de la section (gardés par section). */
   const codip = (lec?.codiplomation || []).includes(String(section).toLowerCase());
@@ -789,8 +779,7 @@ function composer(D, T, opts = {}) {
     { k: 'texte', x: M, y: 530, w: CW, h: 40, texte: t('merci.sous', `${nom} — Institut Ilya Prigogine`), taille: 18, couleur: C.clair, align: 'center', edit: 'merci.sous' },
   ], notes: t('notes.merci', ''), notesCle: 'notes.merci' });
 
-  /* LE PLAN DU DOSSIER DU COPIL (3.5.494, Charles : « modifier le modèle de présentation visuel pour qu'il représente bien le document
-     que je vais présenter »). Le public « Comité de pilotage » (`mode.presentation` = copil) range les diapositives dans les cinq parties
+  /* LE PLAN DU DOSSIER DU COPIL. Le public « Comité de pilotage » (`mode.presentation` = copil) range les diapositives dans les cinq parties
      du dossier imprimé (Gestion → Dossier COPIL), avec ses textes : chaque « À retenir » reprend, tant qu'on ne l'a pas réécrit ici, le
      texte de la partie du dossier (`copil.<partie>`) ; le dossier pédagogique, le divers et la conclusion ont leur diapositive. */
   if (T['mode.presentation'] === 'copil') {
@@ -802,7 +791,7 @@ function composer(D, T, opts = {}) {
     const reprendre = (id, k) => {
       const d = par[id]; if (!d || T[`retenir.${id}`]) return;
       const b = d.blocs.find(x => x.edit === `retenir.${id}`); const v = texteCopilT(k);
-      /* PAS DE PHRASE COUPÉE (3.5.574, capture de Charles : « … la HELB… ») : on garde les phrases entières qui tiennent (260 signes
+      /* PAS DE PHRASE COUPÉE : on garde les phrases entières qui tiennent (260 signes
          au plus, au moins la première), et la taille du texte se règle sur sa longueur pour tenir dans la bande. */
       if (b && v) {
         const phrases = v.replace(/\s+/g, ' ').trim().match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [v];
@@ -836,8 +825,7 @@ function composer(D, T, opts = {}) {
     diapos.length = 0; diapos.push(...neuf);
   }
 
-  /* CHOISIR CE QUI PASSE, SELON LE PUBLIC (3.5.475, Charles : « choisir via un menu ce qui sera dans les slides parmi tout ce qui est
-     possible ; cela permet d'adapter en fonction du public »). Les diapositives retirées sont gardées par section (`choix.masquees`,
+  /* CHOISIR CE QUI PASSE, SELON LE PUBLIC. Les diapositives retirées sont gardées par section (`choix.masquees`,
      avec les textes) ; `opts.tout` rend le catalogue complet, pour le menu. Chaque diapositive porte son intitulé (`titre`). */
   for (const d of diapos) {
     d.titre = d.id === 'couverture' ? 'Couverture' : d.id === 'merci' ? 'Merci, vos questions'
@@ -1114,7 +1102,7 @@ export default function PresentationSection() {
         j(`/api/pilotage/evolution-attributions?section=${encodeURIComponent(section)}&cout=${(() => { try { const c = JSON.parse(localStorage.getItem('lucie.iipHelb') || '{}').reglages?.mesures?.cout; return c === 'reel' || c === 'titres' ? 'reel' : 'convention'; } catch { return 'convention'; } })()}`).catch(() => null),
         j(`/api/pilotage/etp?annee=${encodeURIComponent(annee)}`).catch(() => null),
         j(`/api/budget/section?section=${encodeURIComponent(section)}&annees=${anneeBudget()}`).catch(() => null),
-        // La fiche d'une section, dans la présentation (3.5.562) : les enseignants, le calcul en UCE.
+        // La fiche d'une section, dans la présentation : les enseignants, le calcul en UCE.
         j(`/api/pilotage/population-personnel?annee=${encodeURIComponent(annee)}`).catch(() => null),
         j(`/api/pilotage/iip-helb?section=${encodeURIComponent(section)}&cout=${coutLu}`).catch(() => null),
       ]);
@@ -1128,7 +1116,7 @@ export default function PresentationSection() {
       const aRes = [...stats].reverse().find(x => x.sec?.total?.s1?.decides)?.annee || annee;
       const [dist, distIip] = await Promise.all([j(`/api/stats-deliberation/distributions?annee=${aRes}&section=${encodeURIComponent(section)}`).catch(() => null),
         j(`/api/stats-deliberation/distributions?annee=${aRes}`).catch(() => null)]);
-      // LA PYRAMIDE (3.5.958) : de trois ans en arrière à l'année qui se prépare.
+      // LA PYRAMIDE : de trois ans en arrière à l'année qui se prépare.
       const pyr = await j(`/api/grille/pyramide?section=${encodeURIComponent(section)}&annee=${anneeSuivante(annee)}`).catch(() => null);
       if (!vivant) return;
       setTextes(txt.textes || {});
@@ -1143,7 +1131,7 @@ export default function PresentationSection() {
   const [choisir, setChoisir] = useState(false);
   const masquees = new Set(String(textes['choix.masquees'] || '').split(',').filter(Boolean));
   const poserMasquees = (ids, plus = {}) => { const nouveaux = { ...textes, ...plus, 'choix.masquees': [...ids].join(',') }; setTextes(nouveaux); setI(0); enregistrer(nouveaux); };
-  /* LES PUBLICS (3.5.475) : un départ, qu'on retouche ensuite case par case. */
+  /* LES PUBLICS : un départ, qu'on retouche ensuite case par case. */
   const PUBLICS = [
     // [nom, diapositives retirées, la ligne de couverture] — la couverture dit à qui l'on parle.
     ['Comité de pilotage — le plan du dossier', [], 'COMITÉ DE PILOTAGE · IIP – HELB'],
@@ -1158,7 +1146,7 @@ export default function PresentationSection() {
     const [, ids, kicker] = P;
     poserMasquees(ids.filter(x => catalogue.some(c => c.id === x)), { 'couv.kicker': kicker, 'couv.date': nom === 'Conseil d’administration' ? undefined : '', 'mode.presentation': nom.startsWith('Comité de pilotage') ? 'copil' : '' });
   };
-  /* LE PUBLIC VENU DU COMPOSEUR DE GESTION (3.5.503) : « Présentation » y pose le public choisi ; il s'applique une fois, au premier
+  /* LE PUBLIC VENU DU COMPOSEUR DE GESTION : « Présentation » y pose le public choisi ; il s'applique une fois, au premier
      chargement de la section. */
   useEffect(() => {
     if (!catalogue.length) return;
@@ -1215,7 +1203,7 @@ export default function PresentationSection() {
   };
   const champsDiapo = d ? [...new Set(d.blocs.filter(b => b.edit).map(b => b.edit))] : [];
 
-  /* SORTIR → ÉDITIONS (3.5.986) : le PowerPoint de la présentation se produit depuis Éditions (« De cet écran »). */
+  /* SORTIR → ÉDITIONS : le PowerPoint de la présentation se produit depuis Éditions (« De cet écran »). */
   const enEditions = useEditionsEcran([D && { cle: 'presentation-pptx', label: `Présentation PowerPoint — ${section}`, description: `${diapos.length} diapositives`, onClick: exporter }]);
   if (erreur && !D) return <div className="bloc-etat px-3 py-2 text-second" data-etat="corriger">{erreur}</div>;
   return (
@@ -1226,7 +1214,7 @@ export default function PresentationSection() {
         </select>
         <span className="text-second text-slate-500 whitespace-nowrap">{diapos.length ? `${diapos.length} diapositives` : 'Composition…'}</span>
         <span className="text-second text-slate-500 whitespace-nowrap">{sauve}</span>
-        {/* 3.5.986 — une barre : section | Présenter (fort) · Plus ; le PowerPoint part à Éditions (Charles, 4 décembre 2026). */}
+        {/* une barre : section | Présenter (fort) · Plus ; le PowerPoint part à Éditions. */}
         {editer && <button type="button" className="bouton inline-flex items-center gap-1.5 whitespace-nowrap" onClick={() => setEditer(false)}><IconPencil size={15} />Terminer les corrections</button>}
         <span className="ml-auto flex-none"><MenuPoints libelle="Plus" items={[
           { label: `Choisir les diapositives${masquees.size ? ` (${masquees.size} retirée${masquees.size > 1 ? 's' : ''})` : ''}`, onClick: () => setChoisir(true), disabled: !D },

@@ -1,10 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * (CS) LES PLAGES D'EXAMEN (3.5.936, Charles, 3 décembre 2026 : « pour les plages d'examens, je dois pouvoir choisir des jours
- * différents et prévoir des heures (de XX à XX), calibrer le temps de passage, prévoir des pauses et que Lucie fixe les plages » ;
- * tranché : l'oral individuel ET l'écrit par vagues ; un ou plusieurs jurys en parallèle ; pauses à heure fixe, toutes les N
- * passages, et un battement entre deux ; l'ordre se choisit — A-Z, par groupe, au hasard, ou l'étudiant classe ses préférences
- * (étape suivante) ; une vague remplit les places du local ; maquette A : réglages à gauche, agenda calculé à droite).
+ * (CS) LES PLAGES D'EXAMEN.
  *
  * Le PLAN d'une épreuve (année, session, UE, cours) se garde dans `epreuve_plan` (les réglages). Le calcul est pur (`calculer`) ;
  * « Fixer les plages » écrit des PASSAGES (lib/passages.js, mode « à la main ») — un par jour et par jury pour un oral, un par vague
@@ -22,7 +18,7 @@ export function migrerPlages() {
     annee_scolaire TEXT NOT NULL, session INTEGER NOT NULL, ue_num INTEGER NOT NULL, cours_code TEXT NOT NULL DEFAULT '',
     reglages TEXT NOT NULL, fixe_le TEXT, fixe_par TEXT, maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')),
     PRIMARY KEY (annee_scolaire, session, ue_num, cours_code))`);
-  // LES PRÉFÉRENCES DE L'ÉTUDIANT (3.5.939) : le plan s'ouvre aux choix (date limite dans les réglages) ; chacun classe trois moments.
+  // LES PRÉFÉRENCES DE L'ÉTUDIANT : le plan s'ouvre aux choix (date limite dans les réglages) ; chacun classe trois moments.
   for (const c of ['choix_ouvert_le TEXT', 'choix_ouvert_par TEXT', 'choix_etudiants TEXT']) { try { db.exec(`ALTER TABLE epreuve_plan ADD COLUMN ${c}`); } catch { /* déjà là */ } }
   db.exec(`CREATE TABLE IF NOT EXISTS epreuve_choix (
     annee_scolaire TEXT NOT NULL, session INTEGER NOT NULL, ue_num INTEGER NOT NULL, cours_code TEXT NOT NULL DEFAULT '',
@@ -47,7 +43,7 @@ export function normaliser(r = {}) {
     .map(j => ({ local: String(j?.local || '').trim().slice(0, 80), places: borne(j?.places, 0, 999, 0) }));
   return {
     forme: ['vagues', 'groupes'].includes(r.forme) ? r.forme : 'oral',
-    // PAR GROUPES (3.5.940, mises en situation) : chaque plage reçoit un petit groupe ; les étudiants peuvent se choisir des partenaires.
+    // PAR GROUPES : chaque plage reçoit un petit groupe ; les étudiants peuvent se choisir des partenaires.
     taille: borne(r.taille, 2, 20, 4),
     partenaires: r.forme === 'groupes' && !!r.partenaires,
     partie: String(r.partie || '').trim().slice(0, 60),
@@ -138,7 +134,7 @@ export function calculer(reglages, etudiants, groupeDe = new Map(), choix = new 
     const g = calculerGroupes(r, etudiants, ordre, libres, choix);
     satisfaction = g.satisfaction; trop_grands = g.trop_grands; ordre = g.restes;
   } else if (r.ordre === 'choix') {
-    /* LES PRÉFÉRENCES (3.5.939) : tour 1, les premiers choix ; un moment trop demandé se départage au tirage (la graine) ; les
+    /* LES PRÉFÉRENCES : tour 1, les premiers choix ; un moment trop demandé se départage au tirage (la graine) ; les
        perdants passent à leur deuxième choix, puis au troisième ; enfin ceux qui n'ont pas choisi, ou rien obtenu, de A à Z dans
        les places qui restent. Dans un moment, les plages se remplissent de A à Z. */
     const ms = moments(plages, r.forme), reste = new Map(ms.map(x => [x.cle, x.places]));
@@ -187,9 +183,7 @@ export function calculer(reglages, etudiants, groupeDe = new Map(), choix = new 
     moments: moments(plages, r.forme).map(x => ({ ...x, libelle: libelleMoment(x) })) };
 }
 
-/* LES GROUPES (3.5.940, Charles : « des examens par groupes, mises en situation » ; tranché : N étudiants passent ensemble dans une
-   plage ; Lucie forme les groupes selon l'ordre, le professeur échange à la main, les étudiants peuvent se choisir ; un reste se
-   répartit — 42 par 4 donne 8 groupes de 4 et 2 de 5, jamais un groupe de 2). Des partenaires qui se sont choisis MUTUELLEMENT forment
+/* LES GROUPES. Des partenaires qui se sont choisis MUTUELLEMENT forment
    une équipe qui ne se sépare pas (au-delà de la taille + 1, elle se coupe). Pur. */
 function calculerGroupes(r, etudiants, ordre, libres, choix) {
   const t = r.taille, ids = new Set(etudiants.map(e => e.id)), rang = new Map(ordre.map((e, k) => [e.id, k]));
@@ -323,8 +317,7 @@ export async function fixer(annee, session, ue, cours, reglages, par) {
   return { passages: passages.length, etudiants: x.besoin };
 }
 
-/* ── LES PRÉFÉRENCES DE L'ÉTUDIANT (3.5.939, Charles : « l'étudiant choisit dans son espace » ; tranché : il classe ses
-   préférences et Lucie répartit). Le plan s'ouvre aux choix (« Ouvrir aux étudiants », date limite) : chaque étudiant de l'épreuve
+/* ── LES PRÉFÉRENCES DE L'ÉTUDIANT. Le plan s'ouvre aux choix (« Ouvrir aux étudiants », date limite) : chaque étudiant de l'épreuve
    reçoit un message et classe jusqu'à trois moments (demi-journées) dans Mes démarches → Mes examens, jusqu'à la date limite.
    « Fixer les plages » répartit alors (calculer, ordre « choix »). ── */
 export function choixDe(annee, session, ue, cours) {
@@ -334,7 +327,7 @@ export function choixDe(annee, session, ue, cours) {
     .all(annee, Number(session) === 2 ? 2 : 1, Number(ue), String(cours || ''))) { try { m.set(c.etudiant_id, lireChoix(c.choix)); } catch { /* */ } }
   return m;
 }
-// Un choix : { moments: [clés], partenaires: [ids] } (un tableau seul = des moments, la forme de 3.5.939).
+// Un choix : { moments: [clés], partenaires: [ids] }.
 const lireChoix = v => { const x = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(x) ? { moments: x, partenaires: [] } : { moments: x?.moments || [], partenaires: x?.partenaires || [] }; };
 const ouvertAuxEtudiants = r => r.ordre === 'choix' || r.partenaires;
 const aujourdHui = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });

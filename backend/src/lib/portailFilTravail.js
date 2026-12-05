@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LE SECOND FIL DU PORTAIL (3.5.704) — voir lib/portailFil.js. Il ouvre sa propre connexion à la base (db/index.js), planifie le
+/* LE SECOND FIL DU PORTAIL — voir lib/portailFil.js. Il ouvre sa propre connexion à la base (db/index.js), planifie le
    relevé et les dépôts (planifierPortail) et répond aux gestes que Lucie lui transmet. */
 import { parentPort } from 'node:worker_threads';
 import { planifierPortail, deposerBientot, ouvrirApercu, ouvrirApercuEnseignant, etatEspaceEnseignant } from './portailSync.js';

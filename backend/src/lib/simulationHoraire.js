@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LA SIMULATION DE PLANIFICATION ANNUELLE D'UN BLOC (Charles, 9 octobre 2026 :
+// LA SIMULATION DE PLANIFICATION ANNUELLE D'UN BLOC ( :
 // « qu'il fasse une simulation de planification ; ça doit rentrer dans
 // l'horaire disponible ; attention aux congés ; planification annuelle, somme
 // des heures ; les cours théoriques sont par bloc »).
@@ -34,7 +34,7 @@ export const MINUTES_PERIODE = 50;
 const JOURS = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
 export function migrerPlages(base = db) {
-  // L'AGENDA DE L'ENSEIGNANT (Charles, 10 octobre 2026 : « cela doit couvrir toutes
+  // L'AGENDA DE L'ENSEIGNANT ( : « cela doit couvrir toutes
   // les sections — Berte donne cours dans plusieurs sections ») : une grille par
   // enseignant, commune à toutes les sections ; 2 orange, 0 rouge, absent = vert.
   base.exec(`CREATE TABLE IF NOT EXISTS prof_agenda (
@@ -62,8 +62,8 @@ export function migrerPlages(base = db) {
     cours_code TEXT NOT NULL, activite_id INTEGER NOT NULL DEFAULT 0,
     locaux TEXT NOT NULL DEFAULT '[]', maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')),
     PRIMARY KEY (annee_scolaire, section, bloc, cours_code, activite_id))`);
-  // Les plages de TIM, données par Charles le 9 octobre 2026.
-  // Seulement si la section TIM existe (3.6.044 : une base de démonstration n'a pas de TIM).
+  // Les plages de TIM, données.
+  // Seulement si la section TIM existe.
   let timExiste = true;
   try { timExiste = !!base.prepare("SELECT 1 FROM section WHERE code = 'TIM'").get(); } catch { /* */ }
   if (timExiste && !base.prepare("SELECT 1 FROM horaire_plage WHERE section = 'TIM'").get()) {
@@ -76,10 +76,7 @@ export function migrerPlages(base = db) {
 }
 
 /*
- * LE PLANNING DE L'ÉCOLE (Charles, 10 octobre 2026 : « un agenda des 7 jours de
- * la semaine ; on règle les blocs de cours — on définit la base ; puis on va
- * placer pour les profs les dispos, pour les cours aussi : dire que TIM c'est en
- * soirée ou 4 jours semaine, mais on laisse la machine ou pas définir »).
+ * LE PLANNING DE L'ÉCOLE.
  *   · LA BASE (`planning_base`) : une seule pour toute l'école — les blocs de
  *     cours, jour par jour, du lundi au dimanche. Deux blocs d'un même jour ne
  *     se chevauchent pas. La simulation, l'agenda des enseignants et la grille
@@ -124,7 +121,7 @@ export function migrerPlanning(base = db) {
       const siennes = new Set(plages.filter(p => p.section === sec).map(p => `${p.jour}|${p.debut}`));
       for (const c of toutes) if (!siennes.has(`${c.jour}|${c.debut}`)) insC.run('section', sec, 'AN', c.jour, c.debut, 0, 'reprise des plages');
     }
-    // 3. L'agenda des enseignants (tranches de deux heures, 3.1.242) : chaque case
+    // 3. L'agenda des enseignants : chaque case
     //    de la base prend la tranche la plus restrictive qu'elle chevauche.
     try {
       const lire = base.prepare('SELECT valeur FROM planning_contrainte WHERE type = ? AND cible = ? AND quadrimestre = ? AND jour = ? AND debut = ?');
@@ -205,9 +202,7 @@ export function niveauCible(index, type, cible, s) {
   return n;
 }
 /*
- * LES PRIORITÉS DE LA SECTION (Charles, 9 octobre 2026 : « répartir 5 jours sur
- * 6 ; grouper ; mais cela doit faire partie de ce que l'on encode comme
- * priorité »). Des RÉGLAGES, pas des constantes : une section les règle à
+ * LES PRIORITÉS DE LA SECTION. Des RÉGLAGES, pas des constantes : une section les règle à
  * l'écran, à côté de ses plages.
  *   · jours_max — au plus N jours de présence par semaine pour un étudiant ;
  *   · regrouper — à créneau égal, placer un cours un jour où ses étudiants
@@ -231,8 +226,7 @@ export function ecrireRegles(section, regles, par = null) {
   })();
 }
 /*
- * LES DISPONIBILITÉS DES ENSEIGNANTS (Charles, 10 octobre 2026 : « fais les
- * disponibilités des profs » ; saisies par le secrétariat ou la coordination).
+ * LES DISPONIBILITÉS DES ENSEIGNANTS.
  * La table existait (prof_disponibilite : enseignant × quadrimestre × jour ×
  * créneau), avec cinq créneaux génériques qui ne collaient pas aux plages des
  * sections. Les créneaux SUIVENT désormais les plages : chaque plage de section
@@ -269,7 +263,7 @@ export function ecrirePlages(section, plages) {
   synchroniserCreneaux();
 }
 /*
- * LES LOCAUX (Charles, 9 octobre 2026 : « fais les locaux »). Le référentiel
+ * LES LOCAUX. Le référentiel
  * des locaux (table local, clé = le NOM) dit ce qui existe ; ce qu'il ne dit
  * pas, c'est OÙ se donne une activité. D'où, par activité d'un bloc, la liste
  * des locaux POSSIBLES, dans l'ordre de préférence. Sans liste : la théorie et
@@ -314,8 +308,7 @@ function creneaux(section, annee) {
   const plages = plagesDe(section);
   const [a1, a2] = String(annee).split('-').map(Number);
   const feries = new Set([...joursFeries(a1), ...joursFeries(a2)].map(([d]) => d));
-  /* LES VACANCES AUSSI, MARQUÉES « congé » (Charles, 10 octobre 2026 : « faites
-     sauter les congés, je veux donner cours ! ») : une UE peut choisir d'y avoir
+  /* LES VACANCES AUSSI, MARQUÉES « congé » : une UE peut choisir d'y avoir
      cours. Une semaine de congé porte le numéro de la semaine de cours qui la
      précède, plus un demi — elle se range entre les deux. */
   const toutes = db.prepare(`SELECT date_debut, date_fin, type FROM annee_calendrier WHERE annee_scolaire = ? AND type IN ('cours', 'vacances') ORDER BY date_debut`).all(annee);
@@ -384,15 +377,12 @@ function demandes(c, annee) {
       professeur_id: l.professeur_id || null, professeur: l.prof_nom ? `${String(l.prof_nom).toUpperCase()} ${l.prof_prenom || ''}`.trim() : l.verre ? 'à attribuer' : null, source: l.verre ? 'verre' : 'attributions',
       periodes: l.periodes, minutes: l.periodes * MINUTES_PERIODE, quadri });
   }
-  /* LE LABORATOIRE TEMPOREL NOURRIT LA SIMULATION (Charles, 10 octobre 2026 :
-     « réunis tout dans le labo et relie les données »). Chaque demande reçoit
+  /* LE LABORATOIRE TEMPOREL NOURRIT LA SIMULATION. Chaque demande reçoit
      la fenêtre de son UE (Dates des UE) et, si l'activité a ses propres dates
      dans la grille d'organisation (les couches), celles-là ; et le droit — ou
      non — d'avoir cours pendant les congés. Les attributions restent, en
      2026-2027, la source des groupes et des périodes. */
-  /* LES ORGANISATIONS (Charles, 10 octobre 2026 : « en AESI, une partie des
-     étudiants va en stage de Toussaint à Noël (orga 1), l'autre de Carnaval à
-     Pâques (orga 2) ; pendant que l'orga 1 est en stage, l'orga 2 a des UE »).
+  /* LES ORGANISATIONS.
      Une UE en plusieurs organisations : chaque demande porte la SIENNE, ses
      dates, et ne concerne que ses étudiants. Une UE en une seule organisation
      concerne tout le monde. */
@@ -440,8 +430,7 @@ function stagesBloquants(c, annee) {
 
 /** La simulation. Rend la capacité, les séances placées et ce qui reste. */
 /*
- * LE PLAN ENREGISTRÉ (lot 1 du planificateur, Charles, 10 octobre 2026 : « par
- * section entière, en créneaux fixes »). Une ligne de `plan_creneau` est un
+ * LE PLAN ENREGISTRÉ. Une ligne de `plan_creneau` est un
  * créneau fixe d'un groupe : jour, plage, local, et la liste de ses semaines.
  * La simulation PROPOSE, on ADOPTE, on RETOUCHE ; une ligne retouchée à la main
  * est VERROUILLÉE et la simulation suivante place le reste autour.
@@ -476,8 +465,7 @@ export function simuler(section, bloc, annee, { mode = 'plan' } = {}) {
     && (!orgsVoulues || orgsVoulues.includes(insc.get(`${e.id}|${ue}`)))
     // Un groupe de TP ne compte que les étudiants rangés dans ses briques : sans brique, on ne sait pas.
     && (!briques || briques.includes(c.briques[e.id]))).map(e => e.id);
-  /* LES GROUPES FONT FOI (Charles, 10 octobre 2026 : « tous les étudiants ne sont
-     pas rattachés à l'orga 1 — regarde les groupes »). En AESI, l'organisation se
+  /* LES GROUPES FONT FOI. En AESI, l'organisation se
      décide COURS PAR COURS dans la répartition des groupes (etudiant_cours_groupe) :
      le groupe C de 333.1 est en orga 2, la moitié du A en 333.3 aussi. L'inscription
      à l'UE n'en dit rien. Quand un cours a sa répartition, elle désigne exactement
@@ -509,7 +497,7 @@ export function simuler(section, bloc, annee, { mode = 'plan' } = {}) {
   // Les séances déjà posées ailleurs (toutes sections) occupent leurs enseignants.
   let posees = [];
   try {
-    // UNE ALTERNATIVE, PAS UN COMPLÉMENT (Charles, 9 octobre 2026 : « Lucie doit
+    // UNE ALTERNATIVE, PAS UN COMPLÉMENT ( : « Lucie doit
     // pouvoir proposer une alternative ») : l'horaire actuel de CETTE classe ne
     // contraint pas la proposition — c'est lui qu'on compare. Celui des autres
     // classes, oui : ses enseignants y sont occupés.
@@ -524,7 +512,7 @@ export function simuler(section, bloc, annee, { mode = 'plan' } = {}) {
       if (h.local_texte && !/distanciel|à distance|en ligne/i.test(h.local_texte)) marquer(occL, k(s), h.local_texte);
     }
   }
-  // LE PLANNING (Charles, 10 octobre 2026) : ce qu'on a peint sur la base, pour
+  // LE PLANNING : ce qu'on a peint sur la base, pour
   // l'enseignant, la section, le bloc, l'UE, le cours, l'activité. Rouge partout où
   // l'un d'eux l'est ; orange, permis mais évité tant qu'il y a mieux.
   const idx = indexContraintes();
@@ -569,7 +557,7 @@ export function simuler(section, bloc, annee, { mode = 'plan' } = {}) {
     if (d.eleves.length) { if (!occE.has(k(s))) occE.set(k(s), new Set()); d.eleves.forEach(e => occE.get(k(s)).add(e)); }
     if (d.professeur_id) { if (!occP.has(k(s))) occP.set(k(s), new Set()); occP.get(k(s)).add(d.professeur_id); }
   };
-  // LA RÉGULARITÉ D'ABORD (Charles, 9 octobre 2026 : « pour les étudiants et
+  // LA RÉGULARITÉ D'ABORD ( : « pour les étudiants et
   // les profs, la régularité est importante »). Chaque demande reçoit UN
   // CRÉNEAU FIXE — un jour, une plage — qu'elle garde semaine après semaine
   // jusqu'à épuiser ses périodes ; un férié décale la fin d'une semaine. Quand
@@ -710,8 +698,7 @@ export function simuler(section, bloc, annee, { mode = 'plan' } = {}) {
     liens: { ues_datees: new Set(dem.filter(d => d.fenetre?.source === 'ue').map(d => d.ue_num)).size,
       activites_datees: new Set(dem.filter(d => d.fenetre?.source === 'activite').map(d => `${d.cours_code}#${d.activite_id}`)).size,
       ues_conges: new Set(dem.filter(d => d.conges).map(d => d.ue_num)).size, stages_bloquants: stages },
-    /* TOUTE L'ANNÉE, PAS SEULEMENT LES SEMAINES DE COURS (Charles, 10 octobre 2026 :
-       « il faut placer les stages, les examens, etc. ») : le calendrier entier
+    /* TOUTE L'ANNÉE, PAS SEULEMENT LES SEMAINES DE COURS : le calendrier entier
        pour la ligne du temps, et les UE de stage du bloc avec leurs dates — celles
        de Dates des UE (organisation_ue), la seule source de ces dates. */
     calendrier: db.prepare(`SELECT date_debut, date_fin, type, label FROM annee_calendrier WHERE annee_scolaire = ? ORDER BY date_debut`).all(annee),
@@ -812,8 +799,7 @@ export function retirerLigne(id) {
 }
 
 /**
- * L'HORAIRE D'UN GROUPE OU D'UN ÉTUDIANT, À IMPRIMER (Charles, 9 octobre 2026 :
- * « sortir l'horaire d'un groupe, d'un étudiant »). Deux parties : la SEMAINE
+ * L'HORAIRE D'UN GROUPE OU D'UN ÉTUDIANT, À IMPRIMER. Deux parties : la SEMAINE
  * TYPE — les créneaux fixes, avec leurs semaines —, puis la LISTE DES SÉANCES
  * de l'année, date par date. Un étudiant appartient à une brique : ses séances
  * sont la théorie du bloc et les groupes qui contiennent sa brique.
@@ -904,7 +890,7 @@ export function documentHoraire(section, bloc, annee, { brique = null, etudiantI
 }
 
 /**
- * POSER LA SIMULATION DANS L'HORAIRE (Charles, 9 octobre 2026). Les séances
+ * POSER LA SIMULATION DANS L'HORAIRE. Les séances
  * deviennent de vraies séances (horaire_seance, source « simulation »), que
  * l'Horaire de la semaine montre, déplace et recopie. Poser à nouveau remplace
  * les séances simulées du bloc — JAMAIS une séance retouchée à la main
@@ -946,8 +932,7 @@ export function poserSimulation(section, bloc, annee, { simulation = true, par =
 }
 
 /**
- * VERSER LE PLAN DANS L'HORAIRE (lot 3 du laboratoire, Charles, 10 octobre 2026 :
- * « chaque étape jusqu'à l'horaire »). Les séances du plan ENREGISTRÉ (lignes
+ * VERSER LE PLAN DANS L'HORAIRE. Les séances du plan ENREGISTRÉ (lignes
  * adoptées et verrouillées — jamais une simple proposition) deviennent des séances
  * de l'Horaire de la semaine (source « plan »), à partir d'une date. Reverser
  * remplace les séances « plan » non retouchées ; une séance retouchée à la main

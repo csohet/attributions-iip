@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
- * LES FONCTIONS QU'ON ALLUME UNE À UNE (3.5.001, Charles, 30 octobre 2026 : « tout l'espace étudiant en ligne, mais pas
- * encore communiqué ; on activera petit à petit — d'abord la mise à disposition des documents, puis le reste ; tout comme
- * les présences, on va d'abord faire des tests » ; tranché : trois états, la présence par QR éteinte au départ).
+ * LES FONCTIONS QU'ON ALLUME UNE À UNE.
  *
  * Chaque fonction est ÉTEINTE, en ESSAI ou ALLUMÉE. En essai, elle ne vaut que pour les étudiants d'essai (fonctions de
  * l'espace) ou les comptes d'essai (fonctions du personnel) que la direction désigne ; les autres ne la voient pas et ne
@@ -59,10 +57,10 @@ export const CATALOGUE = [
     quoi: "Un candidat sans adresse d'institut reçoit à son adresse privée un code pour entrer dans l'espace (demande de VA, documents, frais, messages)." },
   { cle: 'enseignant.espace', famille: 'personnel', titre: 'L’espace enseignant',
     quoi: "Le site à part des enseignants (enseignants.lucie-iip.be), derrière le mur : Ma journée, les présences, l'horaire. Ouvert compte par compte en essai, puis pour tous." },
-  // (3.5.650, Charles, 22 novembre 2026 : « pour le moment, écrire à mes étudiants doit être bloqué pour profs et coordination »).
+  // 
   { cle: 'messages.personnel', famille: 'personnel', titre: 'Écrire aux étudiants — professeurs et coordinations',
     quoi: "Les professeurs (Écrire à mes étudiants) et les coordinations écrivent aux étudiants dans leur espace. Éteinte, seuls le secrétariat et la direction écrivent ; les messages déjà envoyés restent lisibles." },
-  // (3.5.666, Charles, 24 novembre 2026 : une vraie réunion Teams par délibération et par examen, aux professeurs qui doivent y être.)
+  //
   { cle: 'teams.invitations', famille: 'personnel', titre: 'Les invitations Teams des délibérations et des examens',
     quoi: "Dans l'agenda de l'école (semaine → Épreuves et délibérations), la direction et le secrétariat créent une réunion Microsoft Teams pour une délibération ou un examen daté ; les professeurs attribués à l'UE (ou au cours) la reçoivent dans leur agenda Outlook. Demande la permission Calendars.ReadWrite sur l'application de Lucie et la boîte organisatrice (Configuration → Courriels)." },
   { cle: 'presence.qr', famille: 'personnel', titre: 'La présence par QR et le ticket de sortie',

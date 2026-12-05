@@ -91,9 +91,9 @@ export default function Users({ embedded = false }) {
 
   /* ON ENVOIE UN LIEN, ON NE CHOISIT PLUS LE MOT DE PASSE DE QUELQU'UN.
    *
-   * Ce bouton ouvrait un `prompt()` : on tapait un mot de passe pour un autre,
+   * Ce bouton ouvrait un `prompt` : on tapait un mot de passe pour un autre,
    * en clair à l'écran, puis on le lui communiquait — donc on le connaissait.
-   * Et le navigateur SUPPRIME `prompt()` dès qu'une page en a montré
+   * Et le navigateur SUPPRIME `prompt` dès qu'une page en a montré
    * plusieurs : le bouton devenait muet, sans rien dire à personne. */
   const [lienMdp, setLienMdp] = useState(null);   // { u } puis le résultat
 
@@ -199,8 +199,7 @@ export default function Users({ embedded = false }) {
      et Référentiels le font déjà. */
   return (
     <div className={embedded ? 'space-y-4' : 'p-6 space-y-4'}>
-      {/* UNE LIGNE, PAS UN PARAGRAPHE (Charles, 26 septembre 2026 : « alignements…
-          design à revoir »). L'explication complète reste au survol. */}
+      {/* UNE LIGNE, PAS UN PARAGRAPHE. L'explication complète reste au survol. */}
       {!embedded && <div className="flex items-center justify-between gap-4 flex-wrap">
         <h1 className="titre-ecran">Accès à Lucie</h1>
         <p className="text-second text-slate-500 min-w-0 flex-1 m-0"
@@ -302,7 +301,7 @@ export default function Users({ embedded = false }) {
           } catch (e) { informer(e.message); }
         }} />
 
-      {/* LE RÉSULTAT SE LIT, il ne se devine pas : un `alert()` disait
+      {/* LE RÉSULTAT SE LIT, il ne se devine pas : un `alert` disait
           « mot de passe mis à jour » même quand rien n'était parti. */}
       {lienMdp && (
         <Fenetre icone={IconKey} titre="Réinitialiser le mot de passe"
@@ -380,7 +379,7 @@ export default function Users({ embedded = false }) {
 // personnel. Chaque case se modifie d'un clic — le droit tourne entre les
 // valeurs que le rôle autorise — et la modification rejoint la fiche de la
 // personne, puisque c'est la même donnée.
-/* LE RÔLE DÉCIDE (3.5.100) : les comptes dont des cases personnelles RÉDUISENT ce que le rôle permet, et ce que leur effacement
+/* LE RÔLE DÉCIDE : les comptes dont des cases personnelles RÉDUISENT ce que le rôle permet, et ce que leur effacement
    ouvrirait. On resserre d'abord la grille des rôles, puis on applique. Les aménagements (octroi nominatif) ne bougent pas. */
 const NOM_MODULE = Object.fromEntries(MODULES_ACCES.map(m => [m.key, m.label]));
 function CasesPersonnelles({ onFait }) {
@@ -456,8 +455,7 @@ function MatriceAcces({ users, sectionsDispo, profils, onModifie, onProfil, acti
    * Un clic de trop, et l'on cherche ce qu'on a cassé. Les inactifs restent
    * donc là, en gris, après les autres.
    */
-  /* FILTRER PAR RÔLE (Charles, 5 octobre 2026 : « dans les accès par personne,
-     des filtres sur base des rôles »), et par nom ou adresse. */
+  /* FILTRER PAR RÔLE, et par nom ou adresse. */
   const [filtreRole, setFiltreRole] = useState('');
   const [filtreTexte, setFiltreTexte] = useState('');
   const sansAcc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -513,7 +511,7 @@ function MatriceAcces({ users, sectionsDispo, profils, onModifie, onProfil, acti
    */
   const reglableIci = u => !u.professeur_id;
 
-  /* UNE LIGNE PAR PERSONNE (3.6.050, Charles : « moche… des mélanges… trop de lignes » ; maquette A) : nom, rôle,
+  /* UNE LIGNE PAR PERSONNE : nom, rôle,
      sections, et seulement ce qui s'écarte du rôle. La grille des droits vit dans l'onglet des rôles. */
   const permsDe = u => { try { return u.permissions_json ? (typeof u.permissions_json === 'string'
     ? JSON.parse(u.permissions_json) : u.permissions_json) : {}; } catch { return {}; } };

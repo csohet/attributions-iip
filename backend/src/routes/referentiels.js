@@ -25,7 +25,7 @@ const r = Router();
 /**
  * Plafond d'autonomie d'une UE, avec dédoublement (modèle simple, par cours).
  * Le plafond = ue.ue_aut × facteur de dédoublement moyen pondéré ? Non :
- * règle métier de Jérôme — l'autonomie suit le cours. Le plafond effectif est
+ * règle métier — l'autonomie suit le cours. Le plafond effectif est
  * donc ue_aut multiplié selon le dédoublement. En pratique : sans dédoublement
  * le plafond = ue_aut ; si des cours sont dédoublés, chaque cours dédoublé
  * "ouvre" le double de sa propre part. Le plus simple et fidèle : plafond de
@@ -60,7 +60,7 @@ function autonomieUE(ueNum, annee, { exclureCours = null, ajoutCours = null } = 
 }
 
 
-/* LES RUES DE BELGIQUE (3 octobre 2026) — BeST Address (SPF BOSA, données
+/* LES RUES DE BELGIQUE — BeST Address (SPF BOSA, données
    ouvertes), réduites aux noms de rue par code postal, en français,
    néerlandais et allemand : donnees/rues-be.json.gz. Chargées une fois, en
    mémoire ; aucune dépendance à un service extérieur pendant la saisie. Pour
@@ -91,8 +91,8 @@ r.get('/sections', authRequired, (req, res) => {
   const allowed = getUserSections(req.user);
   let rows = db.prepare('SELECT * FROM section ORDER BY code').all();
   if (allowed !== null) rows = rows.filter(s => allowed.includes(s.code));
-  // UNE SECTION MASQUÉE TOUTES LES ANNÉES N'EST PLUS UNE SECTION EN USAGE (3.6.038, base de
-  // démonstration du 7 décembre 2026 : treize sections vides reparaissaient dans chaque liste).
+  // UNE SECTION MASQUÉE TOUTES LES ANNÉES N'EST PLUS UNE SECTION EN USAGE (base de
+  // démonstration : treize sections vides reparaissaient dans chaque liste).
   // Masquée pour une année seulement, elle reste. Configuration demande `toutes=1`.
   if (req.query.toutes !== '1') {
     try {
@@ -131,8 +131,7 @@ r.get('/ue', authRequired, (req, res) => {
   res.json(db.prepare(sql).all(...params));
 });
 
-/* LE DOSSIER PÉDAGOGIQUE, RUBRIQUE PAR RUBRIQUE (3.1.356, Charles : « la fenêtre UE comprend toutes
- * les parties du dossier, éditables, déjà mises en page »). On reçoit les rubriques retouchées ; le
+/* LE DOSSIER PÉDAGOGIQUE, RUBRIQUE PAR RUBRIQUE. On reçoit les rubriques retouchées ; le
  * texte entier se recompose dans l'ordre du dossier. La version lue à l'import reste dans
  * `ue_dp_origine`. Réservé à la direction : c'est la bibliothèque, le référentiel légal. */
 r.put('/ue/:num/dossier', authRequired, roleRequired('admin', 'directeur', 'directeur_adjoint'), (req, res) => {
@@ -153,7 +152,7 @@ r.get('/ue/:num', authRequired, (req, res) => {
   const anneeVal = req.query.annee || '2025-2026';
   const ue = db.prepare('SELECT * FROM ue WHERE ue_num = ? AND annee_scolaire = ?').get(req.params.num, anneeVal);
   if (!ue) return res.status(404).json({ error: 'UE introuvable' });
-  // Dans l'ordre de leur numéro (67.1, 67.2 … 67.10), comme Pondération : le dossier pédagogique s'y range (3.5.258).
+  // Dans l'ordre de leur numéro (67.1, 67.2 … 67.10), comme Pondération : le dossier pédagogique s'y range.
   const cours = db.prepare(`SELECT * FROM cours WHERE ue_num = ? AND annee_scolaire = ?
     ORDER BY CAST(substr(cours_code, instr(cours_code, '.') + 1) AS INTEGER), cours_code`).all(req.params.num, anneeVal);
   res.json({ ...ue, cours });
@@ -407,7 +406,7 @@ r.patch('/ue/:num/rename', authRequired, roleRequired('admin'), async (req, res)
   const ancien = String(req.params.num).trim();
   const nouveau = String(req.body.nouveau_num || '').trim();
   const simulation = req.body.simulation === true;
-  /* À PARTIR D'UNE ANNÉE (3.1.473, l'UE 244 devenue 331 en 2026-2027) : les années d'avant gardent
+  /* À PARTIR D'UNE ANNÉE : les années d'avant gardent
      l'ancien numéro, les acquis sont copiés (lib/renumeroterUE.js). Sauvegarde de la base avant d'écrire. */
   if (req.body.a_partir_de) {
     if (!/^\d+$/.test(nouveau)) return res.status(400).json({ error: 'Un numéro d’UE ne porte que des chiffres.' });
@@ -706,7 +705,7 @@ r.post('/sections', authRequired, roleRequired('admin', 'editeur'), (req, res) =
   if (!code) return res.status(400).json({ error: 'Code de section requis' });
   const exists = db.prepare('SELECT 1 FROM section WHERE code = ?').get(code);
   if (exists) return res.status(409).json({ error: 'Cette section existe déjà' });
-  // LE DOMAINE ET LE TYPE S'ENREGISTRENT DÈS LA CRÉATION (30 septembre 2026) :
+  // LE DOMAINE ET LE TYPE S'ENREGISTRENT DÈS LA CRÉATION :
   // la fenêtre les demandait, la route les ignorait — ils ne tenaient qu'à une
   // modification ultérieure.
   try { db.exec('ALTER TABLE section ADD COLUMN titre_externe INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
@@ -722,12 +721,12 @@ r.patch('/sections/:code', authRequired, roleRequired('admin', 'editeur'), (req,
   // réussite : ils relèvent de la section, non de chaque unité.
   const allowed = ['libelle', 'niveau', 'type_horaire', 'responsable', 'code_fwb',
                    'domaine', 'type_enseignement', 'numerotation_groupes',
-                   // Les données du titre (3.1.374) : intitulé, titre, grade, approbation, durée, ECTS, périodes.
+                   // Les données du titre : intitulé, titre, grade, approbation, durée, ECTS, périodes.
                    'dip_intitule_section', 'dip_intitule_diplome', 'dip_grade', 'dip_date_approbation',
                    'dip_duree_annees', 'dip_ects', 'dip_periodes'];
   const updates = []; const params = { code: req.params.code };
   for (const k of allowed) if (k in req.body) { updates.push(`${k} = @${k}`); params[k] = req.body[k] || null; }
-  // LE TITRE DÉLIVRÉ AILLEURS (30 septembre 2026, Orthoptie) : la diplomation de
+  // LE TITRE DÉLIVRÉ AILLEURS : la diplomation de
   // l'IIP ignore la section.
   if ('titre_externe' in req.body) {
     try { db.exec('ALTER TABLE section ADD COLUMN titre_externe INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
@@ -758,8 +757,7 @@ r.patch('/sections/:code/code', authRequired, roleRequired('admin'), (req, res) 
     if (collision) return res.status(409).json({ error: `La section "${nouveau}" existe déjà.` });
   }
 
-  /* TOUTES LES COLONNES DE SECTION, ET LA CLÉ ÉTRANGÈRE (12 octobre 2026, « Soins_plaies » →
-   * « Soins de plaie » : « FOREIGN KEY constraint failed »). Deux défauts l'un sous l'autre :
+  /* TOUTES LES COLONNES DE SECTION, ET LA CLÉ ÉTRANGÈRE. Deux défauts l'un sous l'autre :
    * attribution.section référence section(code), et l'on changeait la section D'ABORD — la contrainte
    * tombait ; et la liste des tables à propager était écrite à la main (cinq), quand QUARANTE-TROIS
    * colonnes portent un code de section (horaires, organisation des UE, schémas, cohortes, étudiants,
@@ -950,7 +948,7 @@ r.get('/professeurs', authRequired, soiSeul({ liste: true }), (req, res) => {
       (SELECT GROUP_CONCAT(DISTINCT a.section)
        FROM attribution a WHERE a.professeur_id = p.id AND a.annee_scolaire = '${anneeActive}'
        AND a.section IS NOT NULL AND a.section != '') AS sections_annee,
-      /* CE QUI MANQUE À LA FICHE IDENTITÉ (Charles, 7 octobre 2026 : « filtrer
+      /* CE QUI MANQUE À LA FICHE IDENTITÉ (« filtrer
          par données présentes ou manquantes »). Des noms de champs, jamais
          des valeurs : la liste dit qu'un IBAN manque, pas lequel est encodé. */
       ((CASE WHEN TRIM(COALESCE(p.sexe,''))='' THEN 'sexe,' ELSE '' END) ||
@@ -978,10 +976,10 @@ r.get('/professeurs', authRequired, soiSeul({ liste: true }), (req, res) => {
   // n'en a aucune ne reste visible que de la direction.
   // UN PROFESSEUR N'A PAS DE SECTIONS, IL A SA FICHE : soiSeul ne lui laisse
   // que sa ligne ; le périmètre, vide pour lui, l'effaçait aussi (« on ne voit
-  // rien, même pas elle », Charles, 3 octobre 2026).
+  // rien, même pas elle »,).
   const perim = SOI_SEUL.includes(req.user?.role) ? null : getUserSections(req.user);
   if (perim) {
-    // Un périmètre VIDE produisait « IN () », que SQLite refuse : la route
+    // Un périmètre VIDE produisait « IN  », que SQLite refuse : la route
     // tombait en 500 au lieu de rendre une liste vide. `clauseSections` répond
     // « 1 = 0 », qui est la traduction fidèle de « aucune section ».
     const cl = clauseSections(perim, 'section');
@@ -991,8 +989,7 @@ r.get('/professeurs', authRequired, soiSeul({ liste: true }), (req, res) => {
     lignes = lignes.filter(p => dansPerim.has(p.id));
   }
 
-  /* L'ETP DE L'ANNÉE, par employeur (Charles, 30 septembre 2026 : la liste du
-     personnel dit « ETP, plus simple »). La formule est celle de la charge et
+  /* L'ETP DE L'ANNÉE, par employeur. La formule est celle de la charge et
      de Pilotage — CT/800, PP/1000, un type inconnu compté comme CT —, reprise
      et non réinventée. */
   const etp = new Map(db.prepare(`
@@ -1019,7 +1016,7 @@ r.get('/professeurs', authRequired, soiSeul({ liste: true }), (req, res) => {
     l.plafond_expert = n > derogation ? 'au-dela' : n > plafond ? 'derogation' : null;
     l.plafond_valeurs = { plafond, derogation };
   }
-  // LA COORDINATION NE LIT QUE LE PROFESSIONNEL (3.5.545) : ni commune, ni ancienneté, ni ce qui manque au dossier.
+  // LA COORDINATION NE LIT QUE LE PROFESSIONNEL : ni commune, ni ancienneté, ni ce qui manque au dossier.
   if (ficheReduite(req.user)) {
     const GARDER = ['id', 'nom', 'prenom', 'nom_prenom', 'statut', 'adresse_mail', 'capaes', 'type_personnel', 'total_per_annee',
       'per_iip_annee', 'missions_libelles', 'contrats_annee', 'sections_annee', 'etp_iip', 'etp_helb', 'plafond_expert', 'plafond_valeurs'];
@@ -1028,9 +1025,7 @@ r.get('/professeurs', authRequired, soiSeul({ liste: true }), (req, res) => {
   res.json(lignes);
 });
 
-/* LES COORDINATIONS LISENT LA FICHE DE LEURS ENSEIGNANTS — LE PROFESSIONNEL SEULEMENT (3.5.545, Charles, 18 novembre 2026 :
-   « l'accès aux fiches profs de leurs profs, pas les données confidentielles mais la charge de cours » ; tranché : identité et
-   contact pro, charge dans ses sections, charge totale sans détail ailleurs, titres). Le serveur RETIRE le reste — numéro
+/* LES COORDINATIONS LISENT LA FICHE DE LEURS ENSEIGNANTS — LE PROFESSIONNEL SEULEMENT. Le serveur RETIRE le reste — numéro
    national, adresses privées, banque, état civil, personnes à charge, ancienneté, barème —, l'écran n'a rien à cacher.
    Sa propre fiche, une coordination la lit entière. */
 export function ficheReduite(user, profId = null) {
@@ -1153,7 +1148,7 @@ r.get('/professeurs/:id', authRequired, soiSeul(), exigerPerimetreProfesseur, (r
     };
   }
 
-  /* LE HELB NE SE COMPTE PAS EN PÉRIODES IIP (25 septembre 2026). La boucle
+  /* LE HELB NE SE COMPTE PAS EN PÉRIODES IIP. La boucle
      prenait toutes les lignes : un membre à 98 périodes IIP et 98 heures HELB
      s'affichait « 216 périodes IIP », et son ETP IIP comptait le HELB sur 800.
      Les lignes HELB se comptent en HEURES, à leur propre diviseur (fiche
@@ -1366,7 +1361,7 @@ r.post('/professeurs', authRequired, gesteRequis('personnel.fiche'), (req, res) 
   const { nom, prenom, adresse_mail, mail_prive, statut, adresse_rue, code_postal,
           commune, capaes, anciennete_25_26_po } = req.body;
   if (!nom || !prenom) return res.status(400).json({ error: 'Nom et prénom requis' });
-  // La même personne écrite autrement (casse, accents) est la même fiche (3.1.436).
+  // La même personne écrite autrement (casse, accents) est la même fiche.
   const deja = professeurExistant(nom, prenom);
   if (deja) return res.status(409).json({ error: `Une fiche existe déjà : ${String(deja.nom).toUpperCase()} ${deja.prenom}.`, id: deja.id });
   try {
@@ -1384,9 +1379,9 @@ r.post('/professeurs', authRequired, gesteRequis('personnel.fiche'), (req, res) 
   }
 });
 
-/* LES INTITULÉS ABÎMÉS PAR L'IMPORT (3.5.260) : les UE de l'année dont le nom est un intertitre du dossier, avec ce que Lucie propose
+/* LES INTITULÉS ABÎMÉS PAR L'IMPORT : les UE de l'année dont le nom est un intertitre du dossier, avec ce que Lucie propose
    — le nom de la même UE l'année d'avant. La direction relit, corrige, rétablit (une écriture par UE, journalisée par l'Annuler). */
-/* LES INTITULÉS ABÎMÉS (3.5.260) : un intertitre du dossier pris pour nom, ou le nom de l'an dernier sans ses accents. */
+/* LES INTITULÉS ABÎMÉS : un intertitre du dossier pris pour nom, ou le nom de l'an dernier sans ses accents. */
 export function nomsAbimes(annee) {
   const prec = db.prepare(`SELECT ue_nom, annee_scolaire FROM ue WHERE ue_num = ? AND annee_scolaire < ? AND COALESCE(ue_nom, '') <> '' ORDER BY annee_scolaire DESC LIMIT 5`);
   const nu = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -1403,7 +1398,7 @@ export function nomsAbimes(annee) {
   }
   return ues;
 }
-/* LA RÉPARATION D'OFFICE (3.5.261, Charles : « peux-tu corriger ») : une fois, au démarrage, toute année confondue, chaque
+/* LA RÉPARATION D'OFFICE : une fois, au démarrage, toute année confondue, chaque
    intitulé abîmé qui a un nom d'avant le reprend. Ce qui n'en a pas (une UE nouvelle) reste à l'écran, à compléter. */
 export function reparerNomsAbimes() {
   db.exec("CREATE TABLE IF NOT EXISTS lucie_config (cle TEXT PRIMARY KEY, valeur TEXT)");
@@ -1434,14 +1429,12 @@ r.post('/ue-noms-abimes', authRequired, roleRequired('admin'), (req, res) => {
 });
 
 // Modifier un professeur
-/* UN PROFESSEUR PROPOSE, LA DIRECTION VALIDE (Charles, 3 octobre 2026 : « elle
-   doit pouvoir envoyer une modif… avec validation »). Sur SA fiche seulement,
+/* UN PROFESSEUR PROPOSE, LA DIRECTION VALIDE. Sur SA fiche seulement,
    et seulement ce qui le regarde : ses coordonnées, son état civil, son compte,
    sa situation fiscale. Statut, ancienneté, titres et matricule restent à
    l'administration. Rien ne s'écrit : une demande part dans le registre des
    demandes, où la direction la valide ou la refuse. */
-/* LA PARTIE 2 SEULEMENT (3.5.243, Charles : « dans la fiche prof, ils ne peuvent changer que la partie 2 ; le reste en gris, seul
-   le service administratif le peut ; ils ne peuvent pas non plus changer l'adresse mail école ») : adresse, téléphone, e-mail
+/* LA PARTIE 2 SEULEMENT : adresse, téléphone, e-mail
    privé, compte bancaire. L'identité, l'adresse de l'institut et les titres de capacité restent à l'administration. */
 const CHAMPS_PROPOSABLES_PROF = ['mail_prive', 'adresse_rue', 'code_postal', 'commune', 'tel_gsm', 'iban', 'bic', 'compte_titulaire'];
 r.patch('/professeurs/:id', authRequired, (req, res, next) => {
@@ -1450,9 +1443,9 @@ r.patch('/professeurs/:id', authRequired, (req, res, next) => {
   if (professeurDe(req.user) !== id) return res.status(404).json({ error: 'Introuvable.' });
   const refuses = Object.keys(req.body || {}).filter(k => !CHAMPS_PROPOSABLES_PROF.includes(k));
   const apres = Object.fromEntries(Object.entries(req.body || {}).filter(([k]) => CHAMPS_PROPOSABLES_PROF.includes(k)));
-  /* LES TITRES DE CAPACITÉ se proposent aussi (Charles, 6 octobre 2026) : la
+  /* LES TITRES DE CAPACITÉ se proposent aussi : la
      liste entière, comparée à celle en place, part dans la même demande. */
-  const titresProposes = null;   // les titres restent à l'administration (3.5.243)
+  const titresProposes = null;   // les titres restent à l'administration
   if (!Object.keys(apres).length && !titresProposes) {
     return res.status(403).json({ error: 'Ces champs relèvent de l’administration : signalez la correction au secrétariat.' });
   }
@@ -1500,8 +1493,7 @@ r.patch('/professeurs/:id', authRequired, gesteRequis('personnel.fiche'), (req, 
   const avant = db.prepare('SELECT adresse_mail FROM professeur WHERE id = ?').get(req.params.id);
   const result = db.prepare(`UPDATE professeur SET ${updates.join(', ')} WHERE id = @id`).run(params);
   if (result.changes === 0) return res.status(404).json({ error: 'Professeur introuvable' });
-  /* LE COMPTE SUIT LA FICHE (Charles, 6 octobre 2026 — Laetitia Van Bogaert :
-     « il ne va pas chercher la bonne adresse »). L'accès en lot ouvre le compte
+  /* LE COMPTE SUIT LA FICHE. L'accès en lot ouvre le compte
      avec l'adresse école de la fiche ; corrigée ensuite, la fiche changeait et
      le compte gardait l'ancienne — le lien de connexion partait à une adresse
      fausse. Quand l'adresse école change, le compte qui portait l'ANCIENNE la
@@ -1585,7 +1577,7 @@ r.patch('/activites/:id', authRequired, roleRequired('admin', 'editeur', 'coordi
   if (ordre   !== undefined) db.prepare('UPDATE activite_type SET ordre = ? WHERE id = ?').run(ordre, row.id);
   if (section !== undefined) db.prepare('UPDATE activite_type SET section = ? WHERE id = ?').run(section || null, row.id);
   if (type_etp !== undefined) db.prepare('UPDATE activite_type SET type_etp = ? WHERE id = ?').run(type_etp || null, row.id);
-  // HORS DU DOSSIER (3.5.971) : le rôle « hors » se pose et s'ôte ici ; le rôle « evaluation » n'est jamais touché.
+  // HORS DU DOSSIER : le rôle « hors » se pose et s'ôte ici ; le rôle « evaluation » n'est jamais touché.
   if (req.body.hors !== undefined) db.prepare(`UPDATE activite_type SET role = ? WHERE id = ? AND (role IS NULL OR role = 'hors')`).run(req.body.hors ? 'hors' : null, row.id);
   res.json({ ok: true });
 });
@@ -1704,7 +1696,7 @@ r.delete('/ue-section/:ue_num/:section_code', authRequired, roleRequired('admin'
 // Génère la fiche signalétique (PDF) d'un prof à partir du modèle officiel,
 // l'archive (traçabilité Option B) et la renvoie.
 r.get('/professeurs/:id/fiche-pdf', authRequired, soiSeul(), async (req, res) => {
-  // La fiche complète imprimée porte le confidentiel : pas pour la coordination (3.5.545).
+  // La fiche complète imprimée porte le confidentiel : pas pour la coordination.
   if (ficheReduite(req.user, req.params.id)) return res.status(403).json({ error: 'La fiche complète est réservée à la direction et au secrétariat.' });
   try {
     const p = db.prepare('SELECT * FROM professeur WHERE id = ?').get(req.params.id);
@@ -2132,8 +2124,7 @@ r.put('/personnel-mission', authRequired, roleRequired('admin', 'editeur'), (req
   res.json({ ok: true });
 });
 
-/* LES FONCTIONS D'UNE PERSONNE, POUR SA FICHE (2.12.206, Charles, 26
- * septembre 2026 : « selon moi, ceci doit être dans la fiche du MDP »). Toutes
+/* LES FONCTIONS D'UNE PERSONNE, POUR SA FICHE. Toutes
  * les portées d'un coup — l'établissement, puis chaque section — avec les
  * fonctions possibles et celles qui sont cochées pour l'année. L'écriture reste
  * PUT /personnel-mission, la même que la matrice : un seul chemin d'écriture. */
@@ -2158,7 +2149,7 @@ r.get('/personnel-fonctions/:profId', authRequired, soiSeul(), (req, res) => {
 
 // ── Missions avec périodes pour une section ─────────────────────────────────
 // GET /personnel-missions?section=TIM&annee=2026-2027
-/* TOUTES LES FONCTIONS DE L'ANNÉE, toutes sections (3.1.32) : le filtre
+/* TOUTES LES FONCTIONS DE L'ANNÉE, toutes sections : le filtre
    « Fonction » de la liste du Personnel. La page Configuration → Fonctions est
    retirée — une seule porte pour régler, la fiche ; une liste pour voir. */
 r.get('/personnel-fonctions-annee', authRequired, soiSeul({ ensemble: true }), (req, res) => {
@@ -2387,9 +2378,7 @@ r.get('/doc23', authRequired, (req, res) => {
 //   4. Si non trouvée → POST (création, section requise)
 //   5. Pour chaque cours du tableau 7.1 → création si absent (par nom exact)
 // Retourne { action, ue_num, ue, cours_crees, cours_existants, parsed }
-/* LE DOSSIER RÉVISÉ REMPLACE LES COURS (12 octobre 2026, Charles — UE 244, soins de plaies : « le
- * nouveau dossier, applicable dès l'an dernier, a deux cours », là où Lucie en portait quatre, ceux
- * de l'ancien dossier 823808U34S1). L'import savait rattacher ou créer ; il ne retirait rien, et
+/* LE DOSSIER RÉVISÉ REMPLACE LES COURS. L'import savait rattacher ou créer ; il ne retirait rien, et
  * les deux cours du dossier se seraient ajoutés aux quatre anciens. Avec ?remplacer=1, les cours
  * du dossier prennent la place : ceux qu'on rattache reçoivent aussi le NOM du dossier, et les
  * cours restants de l'unité se retirent — SEULEMENT si rien de vivant n'y est accroché pour
@@ -2444,7 +2433,7 @@ r.post('/import-dp', authRequired, roleRequired('admin', 'editeur'), async (req,
         // qui se présente.
         const pk  = full.indexOf(Buffer.from([0x50, 0x4B, 0x03, 0x04]));
         const pdf = full.indexOf(Buffer.from('%PDF', 'latin1'));
-        const doc = full.indexOf(Buffer.from([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]));   // ancien .doc (3.5.466)
+        const doc = full.indexOf(Buffer.from([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]));   // ancien.doc
         const candidats = [pk, pdf, doc].filter(i => i >= 0);
         resolve(candidats.length ? full.slice(Math.min(...candidats)) : full);
       });
@@ -2564,7 +2553,7 @@ r.post('/import-dp', authRequired, roleRequired('admin', 'editeur'), async (req,
     }
 
     const fieldsToUpdate = {
-      // Un intitulé qui est un intertitre du dossier (« 2. Capacités préalables requises ») n'écrase jamais l'intitulé en place (3.5.260).
+      // Un intitulé qui est un intertitre du dossier (« 2. Capacités préalables requises ») n'écrase jamais l'intitulé en place.
       ue_nom:           (ueData.ue_nom && !estIntertitreDP(ueData.ue_nom)) ? ueData.ue_nom : undefined,
       ue_niveau:        ueData.ue_niveau      || undefined,
       ects:             ueData.ects           ?? undefined,
@@ -2580,8 +2569,7 @@ r.post('/import-dp', authRequired, roleRequired('admin', 'editeur'), async (req,
     for (const k of Object.keys(fieldsToUpdate)) if (fieldsToUpdate[k] === undefined) delete fieldsToUpdate[k];
 
     if (existing) {
-      /* LES HEURES ÉTUDIANT D'UN STAGE NE BAISSENT PAS À L'IMPORT (Charles,
-         9 octobre 2026 : « attention, ce sont les périodes prof »). Le total lu
+      /* LES HEURES ÉTUDIANT D'UN STAGE NE BAISSENT PAS À L'IMPORT. Le total lu
          dans le dossier d'une unité de stage est souvent celui du PROFESSEUR
          (20 d'encadrement) : réimporté, il avait écrasé les heures de
          l'étudiant — UE 263 de 600 à 20, 262 de 200 à 20, 261 de 140 à 60. Sur

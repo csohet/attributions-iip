@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE PAE EN LIGNE (3.1.515, Charles, 30 octobre 2026 : « les demandes de VA et le PAE doivent aussi se faire en ligne » ;
- * tranché : l'étudiant choisit — Lucie coche ce qui lui est accessible, il coche ou décoche et envoie, la coordination
- * valide ou corrige, il confirme par code ; AUCUNE EXCEPTION DEMANDÉE EN LIGNE, « sinon ça va être la folie » : ce
- * qu'une règle refuse reste grisé, il en parle à sa coordination ; ouvert pendant une FENÊTRE fixée par la direction).
+ * LE PAE EN LIGNE.
  *
  * Le moteur ne change pas : ce qui est accessible est ce que dit `composerPAE` (lib/pae.js). La proposition de
  * l'étudiant N'ÉCRIT PAS son programme : elle attend la coordination, qui la reprend par la porte unique
@@ -69,7 +66,7 @@ function raisonDe(u) {
 export function offrePAE(e, anneeVoulue = null) {
   migrerPaeEnLigne();
   const g = reglagePAE();
-  // SANS FENÊTRE, LE PAE DE L'ANNÉE EN COURS SE LIT QUAND MÊME (3.5.008, Charles : « je ne vois pas le PAE ») : les unités
+  // SANS FENÊTRE, LE PAE DE L'ANNÉE EN COURS SE LIT QUAND MÊME : les unités
   // inscrites cette année, sans rien à cocher.
   const annee = anneeVoulue || g.annee || db.prepare('SELECT code FROM annee_scolaire WHERE active = 1').get()?.code;
   if (!annee) return { ouvert: false };
@@ -83,7 +80,7 @@ export function offrePAE(e, anneeVoulue = null) {
   let c;
   try { c = composerPAE(e.id, annee); } catch (x) { console.error('[pae en ligne]', e.id, x.message); return { ...base, unites: [], confirme_le: null }; }
   if (c.erreur) return { ...base, unites: [], confirme_le: null };
-  // UNE UNITÉ VALORISÉE EST RÉUSSIE (3.5.390, Charles : « si réussi, vert et badge VA ») : la VA complète retenue de l'année.
+  // UNE UNITÉ VALORISÉE EST RÉUSSIE : la VA complète retenue de l'année.
   let vas = new Set();
   try { vas = uesValorisees(e.id).parAnnee; } catch { /* */ }
   const unites = (c.pae || []).map(u => {
@@ -94,10 +91,10 @@ export function offrePAE(e, anneeVoulue = null) {
       // POSÉE PAR L'ÉCOLE ET HORS DE SA MAIN : elle reste au programme ; l'étudiant ne l'ajoute ni ne la retire.
       verrouillee: !raison ? false : programme.includes(Number(u.ue_num)) };
   });
-  // LES FRAIS ESTIMÉS (3.1.526) : le tarif de l'année du PAE, pour chaque unité offerte ; le portail additionne.
+  // LES FRAIS ESTIMÉS : le tarif de l'année du PAE, pour chaque unité offerte ; le portail additionne.
   let tarif = null;
-  // PAS DE FINANCES CETTE ANNÉE (3.5.275, Charles) : sans « Mes frais » ouvert pour l'étudiant, aucun montant ne part avec le PAE.
-  // Pas d'estimation pour une année reprise : ses frais sont ceux de l'ancien logiciel (3.5.917).
+  // PAS DE FINANCES CETTE ANNÉE : sans « Mes frais » ouvert pour l'étudiant, aucun montant ne part avec le PAE.
+  // Pas d'estimation pour une année reprise : ses frais sont ceux de l'ancien logiciel.
   let reprise = false; try { reprise = !!db.prepare('SELECT 1 FROM frais_reprise_annee WHERE annee_scolaire = ?').get(annee); } catch { /* */ }
   if (!reprise && fonctionPour('espace.frais', { etudiantId: e.id })) try { tarif = tarifPAE(e.id, annee, [...new Set([...unites.map(u => Number(u.ue_num)), ...programme.map(Number)])]); } catch (x) { console.error('[pae en ligne] tarif :', x.message); }
   return { ...base, unites, sections: c.sections || [], confirme_le: c.pae_confirme_le || null, tarif };
@@ -124,8 +121,7 @@ export function deposerProposition(e, ues) {
 export function recevoirSignature(e, s) {
   migrerPaeEnLigne();
   const annee = String(s.annee || '');
-  /* LE PROGRAMME TEL QU'IL EST DANS LUCIE (3.5.275, Charles : « celui de 2026-2027, tel qu'il est », confirmé ou non par
-     l'école) : la validation de l'étudiant vaut accord sur ces unités ; un programme modifié ensuite la redemande. */
+  /* LE PROGRAMME TEL QU'IL EST DANS LUCIE : la validation de l'étudiant vaut accord sur ces unités ; un programme modifié ensuite la redemande. */
   const programme = JSON.stringify(programmeDe(e.id, annee));
   const lu = (() => { try { return JSON.stringify(JSON.parse(String(s.programme || '[]')).map(Number).sort((x, y) => x - y)); } catch { return ''; } })();
   if (lu !== programme) return 'Votre programme a changé entre-temps : relisez-le, puis confirmez à nouveau.';

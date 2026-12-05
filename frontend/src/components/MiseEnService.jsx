@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * CONFIGURATION → MISE EN SERVICE (3.5.001, Charles, 30 octobre 2026 : « un onglet pour activer ou désactiver des
- * fonctions » ; tranché : trois états, Éteinte · Essai · Allumée). En essai, une fonction ne vaut que pour les étudiants
+ * CONFIGURATION → MISE EN SERVICE. En essai, une fonction ne vaut que pour les étudiants
  * d'essai (espace des étudiants) ou les comptes d'essai (présence par QR) nommés plus bas. Serveur : lib/fonctions.js.
  */
 import { useEffect, useState } from 'react';
@@ -15,10 +14,9 @@ import { FriseEtapes } from './graphiques.jsx';
 const LIBELLES = { eteinte: 'Éteinte', essai: 'Essai', allumee: 'Allumée' };
 const COULEUR = { eteinte: 'var(--c-indisponible, #94A3B8)', essai: 'var(--c-attente, #B45309)', allumee: 'var(--c-reussi, #3E7D5E)' };
 
-/* LES ANNÉES PASSÉES DANS LES ESPACES (3.5.027, Charles : « pour tous les résultats antérieurs, toutes les attestations
-   de réussite, de VA… dans les espaces des étudiants »). Compter d'abord, puis déposer ; aucun courriel. */
+/* LES ANNÉES PASSÉES DANS LES ESPACES. Compter d'abord, puis déposer ; aucun courriel. */
 const NATURES_HIST = { hist_reussite: 'attestations de réussite', hist_va: 'attestations de VA', hist_recap: 'documents « toutes les années »' };
-/* LA BASCULE DES PROFESSEURS (3.5.212) : la date à partir de laquelle le rôle « professeur » n'entre plus dans Lucie — il
+/* LA BASCULE DES PROFESSEURS : la date à partir de laquelle le rôle « professeur » n'entre plus dans Lucie — il
    travaille dans son espace. La coordination et la direction qui enseignent gardent Lucie. Seulement quand l'espace enseignant
    est allumé pour tous. */
 function BasculeProfesseurs() {
@@ -67,7 +65,7 @@ function Personnes({ titre, icone: Ic, aide, l, nom, onRetirer, chercher, onAjou
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="intertitre flex items-center gap-2"><Ic size={15} /> {titre} ({l.length})</div>
-        {/* VIDER LA LISTE (3.5.553, Charles : « vider la liste des étudiants et garder juste Sophie Huret ») : en un geste, après
+        {/* VIDER LA LISTE : en un geste, après
             confirmation ; on rajoute ensuite qui l'on veut par la recherche. */}
         {onVider && l.length > 0 && <button type="button" className="bouton bouton-detruire !py-1 text-second"
           onClick={async () => { if (await demander({ titre: `Vider « ${titre} »`, message: `Les ${l.length} personnes sortent de la liste (rien d’autre ne change). Vous pourrez rajouter qui vous voulez par la recherche.`, confirmer: 'Vider la liste', annuler: 'Annuler' })) onVider(); }}>Vider la liste</button>}
@@ -161,20 +159,20 @@ export default function MiseEnService() {
   );
 }
 
-/* INVITER TOUTE UNE SECTION À SON ESPACE (3.5.536) : simulation d'abord (qui sera invité, qui est écarté et pourquoi, qui l'est déjà),
+/* INVITER TOUTE UNE SECTION À SON ESPACE : simulation d'abord (qui sera invité, qui est écarté et pourquoi, qui l'est déjà),
    puis l'envoi. Un étudiant n'est invité que s'il a une adresse d'institut et au moins une fonction de l'espace ouverte pour lui. */
 function InvitationLot({ ajouterEssai }) {
   const nomEtudiant = e => `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim();
   const [sections, setSections] = useState([]);
   const [section, setSection] = useState('');
   const [deja, setDeja] = useState(false);
-  // PAR UNE UE (3.5.537, Charles : « sélectionner les étudiants de l'UE 250 pour un test » ; « qu'ils reçoivent un mail de ma part »).
+  // PAR UNE UE.
   const [ue, setUe] = useState('');
-  // LES ÉTUDIANTS D'UN PROFESSEUR (3.5.589, Charles : « QUE ceux dont Wael est prof ») : ses groupes, bornés à l'UE si elle est donnée.
+  // LES ÉTUDIANTS D'UN PROFESSEUR : ses groupes, bornés à l'UE si elle est donnée.
   const [prof, setProf] = useState('');
   const [profs, setProfs] = useState([]);
   const [message, setMessage] = useState('');
-  // UN ÉTUDIANT PAR SON NOM (3.5.553, Charles : « je dois pouvoir inviter un étudiant par nom, avec le mail d'invitation »).
+  // UN ÉTUDIANT PAR SON NOM.
   const [un, setUn] = useState(null);          // { id, nom }
   const [q, setQ] = useState('');
   const [res, setRes] = useState([]);
@@ -185,8 +183,7 @@ function InvitationLot({ ajouterEssai }) {
     return () => clearTimeout(t);
   }, [q]);
   const [msgEssai, setMsgEssai] = useState(null);
-  /* LE MOT D'ACCUEIL PROPOSÉ ET L'INVITATION PROGRAMMÉE (3.5.604, Charles : « les accès à minuit une, lundi, mardi… comme ça je prépare le
-     travail ; et un mot d'accueil déjà rédigé »). */
+  /* LE MOT D'ACCUEIL PROPOSÉ ET L'INVITATION PROGRAMMÉE. */
   const [motPropose, setMotPropose] = useState('');
   useEffect(() => { fetch('/api/portail-suivi/mot-accueil', { headers: authHeaders() }).then(x => x.json())
     .then(j => { if (j?.texte) { setMotPropose(j.texte); setMessage(m => m || j.texte); } }).catch(() => {}); }, []);
@@ -246,8 +243,7 @@ function InvitationLot({ ajouterEssai }) {
       message: `Un courriel part à l’adresse d’institut de chacun : l’adresse de l’espace et la marche à suivre.` }))) return;
     setEnCours(true); try { setFait(await appel(false)); setSim(null); } finally { setEnCours(false); }
   };
-  /* 3.5.986 — L'INVITATION EN PETIT TRAIN : Qui · Simuler · Inviter (Charles, 4 décembre 2026 : « carte Inviter très
-     chargée » ; « les étapes en petit train, un seul Suivant en bas »). Rien ne change aux gestes : on les range par étape. */
+  /* L'INVITATION EN PETIT TRAIN : Qui · Simuler · Inviter. Rien ne change aux gestes : on les range par étape. */
   const aCible = !!(section || ue || un || prof);
   const etapes = [
     { cle: 'qui', libelle: 'Qui', etat: aCible ? 'fait' : 'courant', detail: aCible ? libelleCible() : 'à choisir' },
@@ -261,7 +257,7 @@ function InvitationLot({ ajouterEssai }) {
         <BulleAide titre="Inviter les étudiants" droite>Un courriel à l’adresse d’institut : l’adresse de l’espace et la marche à suivre. Chaque invitation se lit dans la fiche (Suivi). Un étudiant n’est invité que s’il a une adresse d’institut et au moins une fonction de l’espace ouverte pour lui.</BulleAide>
       </EnteteCarte>
       <div className="px-4 py-3 space-y-3 text-sm">
-        {/* 3.6.009 — « Étape suivante » en haut, à côté du train (Charles : « les boutons d'étape en haut »). */}
+        {/* « Étape suivante » en haut, à côté du train. */}
         <div className="flex items-center gap-3 flex-nowrap"><FriseEtapes etapes={etapes} compacte choisie={etape} onChoisir={setEtape} suivant={false} />
         {suivante && <button type="button" className="bouton bouton-compact whitespace-nowrap" disabled={etape === 'qui' && !aCible}
           onClick={() => { setEtape(suivante); if (suivante === 'simuler' && aCible && !sim) simuler(); }}>Étape suivante →</button>}</div>
@@ -345,7 +341,7 @@ function InvitationLot({ ajouterEssai }) {
     </section>);
 }
 
-/* QUI S'EST CONNECTÉ (3.5.576, Charles : « comment voir facilement qui s'est connecté, et envoyer un mail à ceux qui ne le sont pas ? »).
+/* QUI S'EST CONNECTÉ.
    Une section, une UE, ou tous les étudiants déjà invités : invitation, première et dernière connexion. « Relancer » renvoie le courriel
    d'invitation (avec un mot) à ceux qui ne se sont jamais connectés. GET /api/portail-suivi/invitations, POST …/inviter (deja). */
 function QuiConnecte() {

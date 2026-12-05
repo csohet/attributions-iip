@@ -13,9 +13,7 @@ import FicheConceptionUE, { BadgeAutonomie, autonomieDe, regleAutonomie, recuDos
 import { groupesPour } from '../lib/groupes.js';
 import { versAttributions } from '../pages/GrilleOrganisation.jsx';
 
-/* CONCEVOIR LA SECTION (3.5.789, Charles, 29 novembre 2026 : « cet outil est super ; il suffit de le mélanger avec le labo et le
-   verre ; simplifions ; on ajoute la possibilité de couper les cours et placer l'autonomie » ; tranché : trois écrans en un —
-   « Concevoir et chiffrer », le croisement et le verre —, couper sur la ligne du cours, les chiffres à droite et repliables).
+/* CONCEVOIR LA SECTION.
    Une grille pour toute la section, l'année de travail : unité → cours → activités. Sur le cours : ce que le dossier porte, ce que
    reçoit l'étudiant, l'autonomie, le plafond, le mode d'évaluation, « Couper ». Sur l'activité : type, nature, périodes d'un
    groupe, plafond, les locaux où elle peut se donner et son matériel. À droite : les groupes simulés et les périodes du professeur.
@@ -33,7 +31,7 @@ const NATURES = [['enseignement', 'Enseignement'], ['remediation', 'Remédiation
 const MODES = [['examen', 'Examen en fin d’UE'], ['controles', 'Contrôles et examen'], ['continue', 'Évaluation continue']];
 const natureDe = (a, types) => a.nature || (types.find(t => t.id === a.activite_id)?.role === 'evaluation' ? 'evaluation'
   : /^rem[ée]diation/i.test(a.libelle || '') ? 'remediation' : 'enseignement');
-// Ce que reçoit l'étudiant : le dossier, autonomie du cours comprise (3.5.855) — la règle de FicheConceptionUE.
+// Ce que reçoit l'étudiant : le dossier, autonomie du cours comprise — la règle de FicheConceptionUE.
 const recu = c => recuDossier(c);
 
 function EnteteVertical({ titre, sous, compte }) {
@@ -87,9 +85,9 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
 
   const capDe = useMemo(() => new Map(types.filter(t => t.id).map(t => [t.id, Number(t.capacite) || 0])), [types]);
   const blocs = useMemo(() => [...new Set((d?.ues || []).map(u => u.bloc).filter(Boolean))].sort((a, b) => ordreBloc(a) - ordreBloc(b)), [d]);
-  // Sans effectif saisi pour l'UE ni pour son bloc, l'estimation de l'UE fait le calcul (3.5.951, Charles : « remplir BA2 et BA3
+  // Sans effectif saisi pour l'UE ni pour son bloc, l'estimation de l'UE fait le calcul (« remplir BA2 et BA3
   // d'office ») : groupes, périodes et ETP ne tombent plus à zéro.
-  /* 3.5.957 (Charles : « la case pour bloc, c'est uniquement pour les BA1 — on n'inscrit pas, ou quasi pas, dans le reste ») : la case
+  /* 3.5.957 : la case
      du bloc d'entrée donne les NOUVEAUX, qui entrent dans l'estimé ; une UE retient son estimé (nouveaux ou passages + doubleurs), sauf un
      nombre tapé sur sa ligne. Le nombre du bloc n'écrase plus l'estimé de chaque UE (il effaçait les doubleurs). */
   const nDe = u => Number(eff[`ue:${u.ue_num}`] ?? proj?.get(u.ue_num)?.estimation ?? (u.bloc === projMeta?.bloc_entree ? eff[u.bloc] : null)) || 0;
@@ -100,7 +98,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
     const res = { groupes: 0, periodes: 0, sans: 0, etp: 0, sousDossier: 0, sansLocal: 0, locaux: new Map() };
     for (const u of ues) {
       const n = nDe(u);
-      // L'UE entière fait foi (3.5.855) : on compte les UE dont un étudiant ne reçoit pas le total du dossier.
+      // L'UE entière fait foi : on compte les UE dont un étudiant ne reçoit pas le total du dossier.
       if (!bilanUE(u.cours, u.autonomie_ue).ok) res.sousDossier++;
       for (const c of u.cours) {
         for (const a of c.activites) {
@@ -215,7 +213,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       charger();
     } catch (e) { informer(`❌ ${e.message}`); }
   }
-  /* REPRENDRE LES ATTRIBUTIONS (3.5.840, Charles : « peut-on relire depuis les attributions de cette année ? ») : la porte du
+  /* REPRENDRE LES ATTRIBUTIONS : la porte du
      laboratoire (`POST /api/grille/depuis-attributions`), pour toutes les UE de la section ; source = l'année préparée, ou l'année
      d'avant quand on prépare la suivante. Simulation d'abord ; les cours déjà découpés ne se remplacent que sur demande. */
   async function reprendreAttributions() {
@@ -286,7 +284,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
         {blocs.map(b => <option key={b} value={b}>{b}</option>)}
       </select>
       {!integre && <span className="text-second text-slate-500 flex-none">{annee}</span>}
-      {/* 3.5.986 — LES ATTRIBUTIONS ONT UNE SEULE PLACE (Charles, 4 décembre 2026 : « une chose, une seule place ») : « + Attributions »
+      {/* LES ATTRIBUTIONS ONT UNE SEULE PLACE : « + Attributions »
           et « Reprendre les attributions » deviennent un lien vers Organisation → Attributions (créer les lignes depuis le découpage
           reste dans « Structure détaillée de l'année » → Plus ; relire les attributions dans le découpage, au laboratoire). */}
       <a href="/organisation?onglet=attributions" className="ml-auto text-second text-iip-blue hover:underline whitespace-nowrap flex-none"
@@ -303,12 +301,12 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   if (partie === 'chiffres') return (
     <div className="space-y-4">
       {barre}
-      {/* LA PYRAMIDE (3.5.958) : la population de la section, bloc par bloc, UE par UE, cohorte par cohorte — l'année projetée comprise. */}
+      {/* LA PYRAMIDE : la population de la section, bloc par bloc, UE par UE, cohorte par cohorte — l'année projetée comprise. */}
       {section && <PyramideSection section={section} annee={annee} rev={revPyr} />}
       {!d ? <ChargementLucie texte="Lucie relit le programme…" /> : (
       <section className="carte">
         <EnteteCarte titre="Les étudiants, et ce que cela coûte">
-          {/* 3.5.986 — le sous-titre explicatif passe dans le « ? » (Charles, 4 décembre 2026) */}
+          {/* le sous-titre explicatif passe dans le « ? » */}
           <BulleAide titre="Le calcul" droite>Les nouveaux en premier bloc ; chaque UE retient son estimé (nouveaux ou passages du bloc d’avant + doubleurs), ou le nombre tapé sur sa ligne. Groupes = étudiants ÷ le plus petit des plafonds (local, cours, activité), arrondi au-dessus. « Plus » → « Reprendre les estimations » pose l’effectif de chaque UE d’après le taux de réussite de la dernière année complète, les prérequis, le doublement et la poursuite (la part des réussis qui continuent l’année suivante).</BulleAide>
         </EnteteCarte>
         <div className="p-4 space-y-4">
@@ -326,7 +324,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                   </span>)}
               </label>))}
           </div>
-          {/* 3.5.1002 — UNE SEULE RANGÉE, UN SEUL DESSIN (Charles : « cela reste peu cohérent ») : deux tuiles encadrées à côté de deux
+          {/* 3.5.1002 — UNE SEULE RANGÉE, UN SEUL DESSIN : deux tuiles encadrées à côté de deux
               chiffres soulignés, c'étaient deux façons de dire la même chose. Quatre chiffres, même forme ; l'état seul colore. */}
           <RangeeChiffres className="chiffres-grands">
             <ChiffreEtat etat="fort" valeur={dec(calcul.etp, 2)} libelle="charge en ETP" aide="Périodes de cours théoriques ÷ 800 et de pratique professionnelle ÷ 1 000, comme dans Pilotage." />
@@ -337,19 +335,17 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
           {[...calcul.locaux.keys()].some(k => k && nomType(k) !== 'Sans local') && (
             <p className="text-second text-slate-600 m-0">Locaux occupés : {[...calcul.locaux.entries()].filter(([k]) => k && nomType(k) !== 'Sans local').sort((a, b) => b[1].periodes - a[1].periodes)
               .map(([k, l]) => `${nomType(k)} — ${l.groupes} groupe(s), ${nf(l.periodes)} p.`).join(' · ')}</p>)}
-          {/* LES ÉTAPES PAR UE (3.5.945, Charles, 3 décembre 2026 : « statistiques de réussite par UE, moyenne, nombre moyen cette année
-              d'étudiants, nombre projeté d'échecs à combiner avec les réussites de l'année inférieure pour estimer la taille des groupes »).
+          {/* LES ÉTAPES PAR UE.
               Chaque colonne est une étape du calcul (lib/projectionEffectifs.js) ; le détail de l'estimation s'ouvre au survol. */}
           <div className="overflow-auto">
             <Tableau dense className="!border-0 !rounded-none">
-              {/* LA PROJECTION EN TROIS FAMILLES, AUX COULEURS DES BLOCS (3.5.955, Charles : « A, mais plus visuel, avec les volumes ; les
-                  UE en jaune, bleu… — gardons nos codes ») : ce qui s'est passé (année en cours) · la projection · le coût ; la réussite en
+              {/* LA PROJECTION EN TROIS FAMILLES, AUX COULEURS DES BLOCS : ce qui s'est passé (année en cours) · la projection · le coût ; la réussite en
                   barre ; l'estimé en barre de volume à la couleur du bloc (inscrits de l'année en gris derrière) ; le numéro d'UE en
                   pastille de son bloc (lib/blocs.js). */}
               <thead>
                 <tr className="tab-entete">
                   <th className="cellule px-3" />
-                  {/* 3.5.957 (Charles : « 26-27 n'a pas eu lieu encore… sauf la 258 ») : moyenne et réussite viennent des trois années PASSÉES ; seuls les inscrits sont de l'année en cours. */}
+                  {/* 3.5.957 : moyenne et réussite viennent des trois années PASSÉES ; seuls les inscrits sont de l'année en cours. */}
                   <th colSpan={2} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap">le passé</th>
                   <th className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap">{projMeta?.actuelle || 'cette année'} · en cours</th>
                   <th colSpan={5} className="cellule px-3 text-center font-semibold border-b border-slate-300 whitespace-nowrap" style={{ borderLeft: '2px solid var(--blanc)' }}>{annee} · la projection</th>
@@ -470,10 +466,8 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       {barre}
       {!d ? <ChargementLucie texte="Lucie relit le dossier et la conception…" /> : <>
 
-      {/* LE PROGRAMME, EN VOLETS (3.5.824, Charles, projet D : « une UE en volet, comme les attributions ; de base toutes refermées ;
-          quand on ouvre, on a le détail » ; les chiffres sont à l'étape 3). */}
-      {/* LES LOCAUX DE LA SECTION SE RÈGLENT DANS LOCAUX (4 décembre 2026, Charles : « ça n'a rien à faire là, ça se gère dans
-          Locaux ») : Organisation → Locaux, face « Par section ». Ici, on ne fait que choisir un type de local par activité. */}
+      {/* LE PROGRAMME, EN VOLETS. */}
+      {/* LES LOCAUX DE LA SECTION SE RÈGLENT DANS LOCAUX : Organisation → Locaux, face « Par section ». Ici, on ne fait que choisir un type de local par activité. */}
       <p className="text-second text-slate-500 m-0">Les types de local et le matériel de {section || 'la section'} — et le local de chaque activité — se règlent dans <a href="/organisation?onglet=locaux" className="text-iip-blue hover:underline">Organisation → Locaux → <b>Par section</b></a>.</p>
 
       <section className="carte">
@@ -491,7 +485,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                 <button type="button" className="w-full text-left px-4 py-2 flex items-center gap-3 text-sm hover:bg-slate-50"
                   onClick={() => setOuvertes(o => { const n = new Set(o); n.has(u.ue_num) ? n.delete(u.ue_num) : n.add(u.ue_num); return n; })}>
                   {ouverte ? <IconChevronDown size={14} className="flex-none text-slate-500" /> : <IconChevronRight size={14} className="flex-none text-slate-400" />}
-                  {/* Le nom de l'UE garde toujours sa place (3.6.014) : sur un écran étroit, ce sont les pastilles qui passent à la ligne. */}
+                  {/* Le nom de l'UE garde toujours sa place : sur un écran étroit, ce sont les pastilles qui passent à la ligne. */}
                   <span className="min-w-[11rem] flex-1 truncate" title={`UE ${u.ue_num} — ${u.nom || ''}`}><span className="font-semibold">UE {u.ue_num}</span> {u.nom}</span>
                   <span className="text-second text-slate-500 flex-none">{u.bloc}{u.quad ? ` · Q${String(u.quad).replace(/^Q/i, '')}` : ''} · {u.cours.length} cours</span>
                   <span className="min-w-0 flex flex-wrap justify-end gap-1.5">

@@ -6,9 +6,7 @@ import { passeRole } from '../lib/droits.js';
 import { chargerIdentite } from '../lib/identite.js';
 
 /**
- * LES ÉTABLISSEMENTS (3.1.253, Charles, 10 octobre 2026 : « deux établissements —
- * HELB et IIP, ou EPFC et Soralia — gérés par le même conseil d'administration ;
- * chacun ses étudiants, ou un mélange comme ici »). Le choix de l'établissement
+ * LES ÉTABLISSEMENTS. Le choix de l'établissement
  * dont on règle l'identité, ses quatre images (logo, logo blanc, signature, cachet)
  * et le rattachement des sections. Images et établissements : l'administrateur.
  */

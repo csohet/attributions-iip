@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ───────────────────────────────────────────────────────────────────────────── (CS)
-// Lucie — Les extraits de compte (3.1.444, Charles, 29 octobre 2026 : « un système qui
+// Lucie — Les extraits de compte (3.1.444: « un système qui
 // vérifie sur le compte en banque ce qui a été payé » ; première solution retenue :
 // l'import des extraits, pas la liaison automatique avec la banque).
 //
@@ -123,7 +123,7 @@ export function lireExtrait(texte) {
   return { format: null, mouvements: [] };
 }
 
-/* LE CSV DE LA BANQUE EN LIGNE (3.1.448, Charles : « on peut prévoir aussi un import CSV »). Chaque
+/* LE CSV DE LA BANQUE EN LIGNE. Chaque
    banque a ses colonnes et sa langue ; on les reconnaît à leur INTITULÉ, en français ou en néerlandais
    (BNP Paribas Fortis, Belfius, ING, KBC…), jamais à leur place. Il faut au moins une date, un montant
    (ou un débit et un crédit) et une communication ; sinon ce n'est pas un extrait, et on le dit. */
@@ -212,7 +212,7 @@ export function lireCsv(texte) {
   return null;
 }
 
-/* LES PAIEMENTS PAR CARTE (3.5.342, Charles : l'extrait CBC revu avec la comptabilité). Le terminal
+/* LES PAIEMENTS PAR CARTE. Le terminal
    de l'école crédite le compte de deux façons : Bancontact (« OPERATION TERMINAL DE PAIEMENT …
    LE 05-11-2026 13.27 ») et, pour Visa et Mastercard, un virement de Worldline qui porte le montant
    payé (BRT), la commission retenue (C) et le jour du paiement. Ces versements se sont encodés AU
@@ -262,8 +262,7 @@ export function ibanValide(v) {
   return s.replace(/(.{4})/g, '$1 ').trim();
 }
 
-/* LE QR CODE DE PAIEMENT (3.1.445, Charles : « un QR code à scanner — cela évitera les erreurs de
-   communication »). Le format européen EPC (« BCD », version 002), que lisent les applications
+/* LE QR CODE DE PAIEMENT. Le format européen EPC (« BCD », version 002), que lisent les applications
    bancaires : bénéficiaire, IBAN, montant et communication sont remplis d'office, l'étudiant n'a
    plus rien à recopier. La communication structurée belge part dans la zone libre, sous sa forme
    « +++…+++ » : c'est là que les applications belges la reconnaissent, et l'import des extraits

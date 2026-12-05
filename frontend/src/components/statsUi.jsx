@@ -47,13 +47,13 @@ export function couleurTaux(v) {
 /**
  * LA BARRE DES DÉCISIONS : réussis, ajournés, refusés, dans cet ordre.
  *
- * C'est la pièce que Jérôme trouvait parlante, et elle l'est parce qu'elle ne
+ * C'est la pièce la plus parlante, et elle l'est parce qu'elle ne
  * demande aucune lecture : la proportion de vert SE VOIT. Elle se compte sur
  * les DÉCIDÉS — un dossier sans décision n'est pas un échec, il n'a pas sa
  * place dans une barre qui répartit des décisions.
  */
 export function BarreDecisions({ reussi = 0, ajourne = 0, refuse = 0, largeur = 'w-28' }) {
-  // LA RÉPARTITION DE LA MAISON (3.1.261) : mêmes jauge, couleurs d'état et réglages.
+  // LA RÉPARTITION DE LA MAISON : mêmes jauge, couleurs d'état et réglages.
   return <Repartition className={largeur} title={`${reussi} réussi(s) · ${ajourne} ajourné(s) · ${refuse} refusé(s) — sur ${reussi + ajourne + refuse} décidés`}
     parts={[{ nom: 'réussi', valeur: reussi, couleur: 'var(--c-reussi)' }, { nom: 'ajourné', valeur: ajourne, couleur: 'var(--c-attente)' }, { nom: 'refusé', valeur: refuse, couleur: 'var(--c-refuse)' }]} />;
 }
@@ -63,7 +63,7 @@ export function BarreDecisions({ reussi = 0, ajourne = 0, refuse = 0, largeur = 
  * selon l'état — jamais de fond coloré : si tout est coloré, plus rien ne
  * signale.
  */
-// LE STANDARD (3.1.249) : la tuile de la maison, `TuileEtat` ; le ton devient l'état.
+// LE STANDARD : la tuile de la maison, `TuileEtat` ; le ton devient l'état.
 export function Tuile({ libelle, valeur, unite, precision, ton }) {
   return <div className="flex-1 min-w-[132px]"><TuileEtat etat={ton === 'fort' ? 'fort' : ton === 'alerte' ? 'surveiller' : 'neutre'} valeur={valeur} unite={unite} libelle={libelle} precision={precision} /></div>;
 }

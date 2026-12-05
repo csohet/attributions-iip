@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'UTILISATION DES LOCAUX (3.5.942) : onglet « Les statistiques » des salles du campus (et du lien de la HELB). Une période — Q1,
+ * L'UTILISATION DES LOCAUX : onglet « Les statistiques » des salles du campus (et du lien de la HELB). Une période — Q1,
  * session de janvier, Q2 projeté —, puis qui occupe les locaux, pour quoi faire, quelle section et quel bloc, et chaque local. Le
  * calcul : `lib/statsSalles.js`. La même chose s'imprime dans Éditions → Organisation → Les salles du campus.
  */
@@ -40,7 +40,7 @@ function LegendeNiveaux() {
         <span key={k}><span style={{ display: 'inline-block', width: 10, height: 10, background: COUL_NIVEAU[k], marginRight: 6 }} />{l}</span>)}
     </div>);
 }
-/** Les carrés jours × plages, puis le soir bâtiment par bâtiment (3.6.012). */
+/** Les carrés jours × plages, puis le soir bâtiment par bâtiment. */
 export function CarresPlages({ S }) {
   if (!S?.parPlage) return null;
   const grille = (lignes) => (
@@ -114,7 +114,7 @@ export default function StatsSalles({ donnees: D }) {
         {!S ? <p style={{ margin: 0 }}>Rien à compter pour cette période.</p> : (
           <>
             <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
-              {/* 3.5.986 — La couleur dit un état : les heures réservées en fort, l'occupation en disponible ; le reste sans aplat. */}
+              {/* La couleur dit un état : les heures réservées en fort, l'occupation en disponible ; le reste sans aplat. */}
               <Tuile etat="fort" chiffre={fmt(S.heures)} libelle={`heures réservées sur ${S.duree} ${S.unite}`} />
               <Tuile chiffre={fmt(S.etuHeures)} libelle="étudiants × heures" />
               <Tuile etat="disponible" chiffre={pct(occ)} libelle="occupation moyenne des salles de cours" />

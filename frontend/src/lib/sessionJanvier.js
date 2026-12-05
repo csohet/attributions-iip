@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA SESSION DE JANVIER : LES LOCAUX PROPOSÉS (3.5.935). `D.examens` (serveur, `lib/examensJanvier.js`) porte une ligne par épreuve ou
+ * LA SESSION DE JANVIER : LES LOCAUX PROPOSÉS. `D.examens` (serveur, `lib/examensJanvier.js`) porte une ligne par épreuve ou
  * activité de l'horaire du campus — date, heures, intitulé, nature (écrit, oral, cours, aucune), effectif calculé — et les places de
  * chaque local EN EXAMEN (`places[nom] = { 1: une classe, 2: deux classes }`).
  *
@@ -39,7 +39,7 @@ export function proposerSessionJanvier(D) {
     const occ = new Map(locaux.map(l => [l.nom, []]));   // nom → [{ h1, h2, nature, n }]
     const libre = (l, it) => occ.get(l.nom).filter(o => chevauche(o, it));
     const poser = (l, it, n) => occ.get(l.nom).push({ h1: it.h1, h2: it.h2, nature: it.nature, n });
-    // LES RETOUCHES D’ABORD (3.5.941) : ce que l'IIP a fixé occupe ses locaux ; Lucie place le reste autour.
+    // LES RETOUCHES D’ABORD : ce que l'IIP a fixé occupe ses locaux ; Lucie place le reste autour.
     const fixes = ex.retouches || {};
     for (const it of ex.lignes.filter(l => l.date === date && fixes[cleActivite(l)])) {
       const f = fixes[cleActivite(it)];

@@ -2,9 +2,7 @@
 /**
  * L'AVIS DES CHARGÉS DE COURS SUR UNE VALORISATION — dans LEUR espace.
  *
- * Charles, 2 octobre 2026 : « il faut que la demande soit visible pour lui dans
- * son espace, qu'il puisse consulter les documents et rendre un avis motivé
- * (obligatoire) ». Décisions prises le même jour :
+ * Décisions prises le même jour :
  *   — QUI : les chargés de cours ATTRIBUÉS aux cours visés par la demande
  *     (toute l'UE quand la demande ne vise pas de cours) ;
  *   — COMBIEN : au moins un avis, mais TOUS peuvent en rendre — un par
@@ -43,9 +41,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS valorisation_avis_appel (
   PRIMARY KEY (valorisation_id, professeur_id)
 )`);
 
-/* LE COURRIEL AUX CHARGÉS DE COURS EST ÉTEINT PAR DÉFAUT (Charles, 2 octobre
-   2026 : « pas activé tant que tout le monde n'est pas formé et n'a pas son
-   accès »). L'appel se fait quand même — la demande paraît dans Mes cours — ;
+/* LE COURRIEL AUX CHARGÉS DE COURS EST ÉTEINT PAR DÉFAUT. L'appel se fait quand même — la demande paraît dans Mes cours — ;
    seul le courriel attend. Il s'allume dans Configuration → Procédures
    (« 1 »). Un appel fait pendant que le courriel était éteint n'est pas
    renvoyé à l'allumage : on ne déverse pas d'un coup l'arriéré. */
@@ -58,14 +54,12 @@ const courrielAllume = () => {
   catch { return false; }
 };
 
-/* LES MOTIFS TYPES DE LA DÉCISION (Charles, 2 octobre 2026 : « la
-   justification à choisir dans une liste »). Une phrase de départ, que le
+/* LES MOTIFS TYPES DE LA DÉCISION. Une phrase de départ, que le
    Conseil complète ; une par ligne, réglable dans Configuration → Procédures
    sans déploiement. Les motifs de FORME (hors délai, dossier incomplet) n'y
    sont pas : ils relèvent de la recevabilité. */
 /* Une ligne qui commence par « # » est un TITRE : les motifs se rangent par
-   nature d'activité (Charles, 2 octobre 2026 : « une liste plus large, avec
-   des titres : cours théoriques, cours pratiques, stages… »). */
+   nature d'activité. */
 const ANCIEN_REFUS = [
   'Les contenus attestés ne correspondent pas aux acquis d’apprentissage du dossier pédagogique.',
   'Le volume attesté est insuffisant au regard des périodes de l’unité.',

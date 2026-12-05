@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE CONTRÔLE DES PAE FACE AUX PRÉREQUIS LÉGAUX (3.1.44, Charles, 5 octobre
- * 2026 : « est-ce que Lucie calcule bien le PAE possible ? » puis « je devrais
- * pouvoir sortir cela de Lucie »).
+ * LE CONTRÔLE DES PAE FACE AUX PRÉREQUIS LÉGAUX.
  *
  * Une inscription de l'année dont le prérequis légal n'est pas ACQUIS (réussi,
  * ou valorisé en totalité, une année antérieure) est conforme dans trois cas,

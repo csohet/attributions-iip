@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
- * LES INVITATIONS TEAMS DES DÉLIBÉRATIONS ET DES EXAMENS (3.5.667, Charles, 24 novembre 2026 : « le système d'agenda
- * fonctionne ; les délibérations et examens sont encodés ; est-il possible de générer une invitation Microsoft Teams sur
- * cette base, envoyée à tous les profs qui doivent y être ? » ; tranché : une VRAIE réunion Teams, créée par Microsoft Graph).
+ * LES INVITATIONS TEAMS DES DÉLIBÉRATIONS ET DES EXAMENS.
  *
  * La date vient d'où elle vit — `deliberation_seance` (délibération), `epreuve_session1` / `deliberation_session2` (examen,
  * date unique), `epreuve_passage` (un passage d'examen) — : rien n'est recopié, l'invitation la lit au moment d'inviter.
@@ -290,7 +288,7 @@ export function etat(annee) {
   });
 }
 
-/** TESTER LA PERMISSION (pour Jérôme) : crée un événement d'une minute sans invité dans la boîte organisatrice, puis l'efface. */
+/** TESTER LA PERMISSION : crée un événement d'une minute sans invité dans la boîte organisatrice, puis l'efface. */
 export async function tester() {
   const p = pretAInviter();
   if (!p.pret) throw err(p.raison, 409);

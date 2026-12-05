@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE CIRCUIT D'UN AMÉNAGEMENT RAISONNABLE (Charles, 2 octobre 2026).
+ * LE CIRCUIT D'UN AMÉNAGEMENT RAISONNABLE.
  *
  *   A  la demande — encodée, puis VALIDÉE par qui écrit les AR : elle passe
  *      au vert, et seulement alors le reste s'ouvre ;
@@ -49,17 +49,16 @@ export function migrerCircuitAR() {
     // La première liste (vingt-six mesures) cède la place à la courte — si
     // personne ne l'a retouchée.
     db.prepare("UPDATE parametre SET valeur = ? WHERE cle = 'ar_catalogue' AND valeur = ?").run(CATALOGUE_DEFAUT, CATALOGUE_26);
-    // Le catalogue court d'avant le 3 octobre reçoit les deux mesures ajoutées,
+    // Le catalogue court d'avant reçoit les deux mesures ajoutées,
     // s'il n'a pas été retouché ; sinon la direction les ajoute à l'écran.
     db.prepare("UPDATE parametre SET valeur = ? WHERE cle = 'ar_catalogue' AND valeur = ?").run(CATALOGUE_DEFAUT, CATALOGUE_11);
     db.prepare("UPDATE parametre SET valeur = ? WHERE cle = 'ar_catalogue' AND valeur = ?").run(CATALOGUE_DEFAUT, CATALOGUE_13);
   } catch { /* table absente */ }
-  /* LE CASQUE EST PASSIF ET NON CONNECTÉ (3.5.720, Charles, 25 novembre 2026 : « le casque anti-bruit est parfois relié à une
-     connexion »). Le libellé change dans le catalogue réglé ET dans les mesures déjà décidées : la fiche des chargés de cours le dit. */
+  /* LE CASQUE EST PASSIF ET NON CONNECTÉ. Le libellé change dans le catalogue réglé ET dans les mesures déjà décidées : la fiche des chargés de cours le dit. */
   try {
     // 3.5.721 (mémo de la direction) : « bouchon d'oreille / dispositif anti-bruit ; l'étudiant doit démontrer que le dispositif
     // n'est pas équipé de connectivité ».
-    // 3.5.722 (Charles) : « dispositif anti-bruit passif non connectable (bouchons, casque, etc.) ».
+    // 3.5.722 : « dispositif anti-bruit passif non connectable (bouchons, casque, etc.) ».
     const APRES = 'Dispositif anti-bruit passif non connectable (bouchons, casque, etc.)';
     for (const AVANT of ['Port d’un casque anti-bruit lors des évaluations ou de certains exercices',
       'Port d’un casque anti-bruit passif, non connecté (sans Bluetooth ni fil), lors des évaluations ou de certains exercices',
@@ -70,7 +69,7 @@ export function migrerCircuitAR() {
     // Le code suit le libellé : une mesure du catalogue se reconnaît par lui (slug).
     db.prepare("UPDATE amenagement_mesure SET code = ? WHERE libelle = ? AND code <> ?").run(slug(APRES), APRES, slug(APRES));
   } catch (e) { console.error('[AR] casque', e.message); }
-  /* LES FEUILLES DE BROUILLON ENTRENT AU CATALOGUE (3.5.722, Charles) : trois dossiers les portaient en « Autre ». Les feuilles
+  /* LES FEUILLES DE BROUILLON ENTRENT AU CATALOGUE : trois dossiers les portaient en « Autre ». Les feuilles
      nominatives à QR sortent dans l'enveloppe d'examen (lib/examens.js). */
   try {
     const BR = 'Utilisation de feuilles de brouillon lors des évaluations';
@@ -91,11 +90,11 @@ export function migrerCircuitAR() {
 
 /* LE CATALOGUE, RANGÉ PAR MOMENT, RÉGLABLE PAR LA DIRECTION. Une ligne par
    mesure ; « M · » matérielle, « P · » pédagogique (art. 7 § 1er). */
-/* COURT, EXPRÈS (Charles, 2 octobre 2026 : « ne laisse pas trop de choix ») :
+/* COURT, EXPRÈS :
    onze mesures et une case « Autre ». */
-/* Deux mesures ajoutées le 3 octobre 2026 (Charles) : le casque anti-bruit et
+/* Deux mesures ajoutées : le casque anti-bruit et
    la tolérance pour la syntaxe et l'orthographe. */
-/* Six mesures de plus le 3 octobre 2026, après recherche (dys, dyscalculie,
+/* Six mesures de plus, après recherche (dys, dyscalculie,
    dyspraxie, TDAH) : celles qu'un chargé de cours applique seul. */
 const CATALOGUE_DEFAUT = [
   '# Évaluations',

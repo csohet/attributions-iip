@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* REPRENDRE UNE SECTION D'UNE ANNÉE PASSÉE (3.5.514, Charles, 17 novembre 2026 : « importer en 25-26 les étudiants d'ATNUP, leurs
-   notes, et créer un diplôme » ; tranché : les 39 inscrits de l'organisation 1 ; seul le résultat global du jury est connu — « on peut
-   temporairement mettre la même note dans toutes les UE »).
+/* REPRENDRE UNE SECTION D'UNE ANNÉE PASSÉE.
    Deux fichiers lus par l'écran : la liste des inscrits (identité complète) et la liste des diplômés (résultat global sur 20 ou sur 100).
    Pour chacun : la fiche est retrouvée ou créée (`trouverOuCreerEtudiant` : numéro national, matricules, nom + prénom + naissance),
    sa section de rattachement posée si elle manque, et il est inscrit aux UE choisies dans l'organisation choisie. Un diplômé reçoit
@@ -97,9 +95,8 @@ r.post('/', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
   res.json({ ...rapport, simulation: false, ecrit: true });
 });
 
-/* RETIRER DES UNITÉS POSÉES PAR ERREUR (3.5.515 — ATNUP 2025-2026 : les UE 225 et 226, formations complémentaires, cochées avec les
-   autres). Les mêmes fichiers ; pour chaque étudiant retrouvé, l'inscription de l'année aux unités choisies est retirée — SEULEMENT si
-   elle vient de la reprise (date d'inscription du 1er septembre de l'année, posée par elle) et ne porte ni note détaillée, ni décision de
+/* RETIRER DES UNITÉS POSÉES PAR ERREUR. Les mêmes fichiers ; pour chaque étudiant retrouvé, l'inscription de l'année aux unités choisies est retirée — SEULEMENT si
+   elle vient de la reprise et ne porte ni note détaillée, ni décision de
    séance. Le reste est nommé, jamais touché. Simulation d'abord ; le journal des modifications garde chaque retrait. */
 r.post('/retirer', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
   const { annee, ues = [], etudiants = [], simulation = true } = req.body || {};

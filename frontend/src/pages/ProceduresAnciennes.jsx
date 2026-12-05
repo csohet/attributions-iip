@@ -1599,7 +1599,7 @@ export function ArchivesProcedures({ onReprendreRecours, onReprendre, sansTitre 
 
   return (
     <div className="space-y-4">
-      {/* Un titre ne s'écrit qu'une fois (3.6.077) : sous « Anciens dossiers », l'écran qui l'accueille porte déjà le sien. */}
+      {/* Un titre ne s'écrit qu'une fois : sous « Anciens dossiers », l'écran qui l'accueille porte déjà le sien. */}
       {!sansTitre && <PageHeader icon={IconFolder} titre="Archives des procédures"
         sous="Toutes les procédures générées — recours et fraudes" />}
 

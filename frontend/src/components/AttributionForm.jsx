@@ -340,7 +340,7 @@ export default function AttributionForm({ onClose, onCreated, editRow = null }) 
             </div>
           </fieldset>
 
-          {/* PAYÉE SUR FONDS PROPRES (3.1.385) : par défaut, la FWB paie les périodes ; cochée, la ligne
+          {/* PAYÉE SUR FONDS PROPRES : par défaut, la FWB paie les périodes ; cochée, la ligne
               coûte à l'école et entre dans le coût véritable de la formation (Gestion → Finances). */}
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={!!form.fonds_propres} onChange={e => set('fonds_propres', e.target.checked)} />

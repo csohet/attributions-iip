@@ -1,10 +1,10 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* ═══ Configuration → Transferts (3.1.332) ═══════════════════════════════════
+/* ═══ Configuration → Transferts ═══════════════════════════════════
  *
  * Les portes qui ont fait entrer le passé dans Lucie — classeurs de suivi, historique,
  * décisions délibérées dans Excel. Une ligne par porte, une colonne par année : fermée, elle
  * disparaît des écrans et le serveur la refuse. Rouvrir se motive. L'administrateur seul
- * (Charles, 14 octobre 2026). Ce qui est entré reste intact.
+ * Ce qui est entré reste intact.
  */
 import { useEffect, useState } from 'react';
 import { authHeaders } from '../lib/api.js';

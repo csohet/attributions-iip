@@ -19,18 +19,17 @@ import { ListeEtats, LigneEtat, Encadre, EnteteCarte, PastilleEtat, TuileEtat, T
 import { IconCamera, IconPaperclip, IconChecks, IconLoader2, IconCertificate, IconFileText, IconBook, IconSignature, IconCheck, IconLogout, IconLock, IconDevices, IconTrash, IconShieldCheck, IconShieldX, IconKey, IconWorld, IconUserCircle, IconAward, IconUpload, IconPlus, IconAlertTriangle, IconListCheck, IconMessages, IconRoute, IconCash, IconHelpCircle, IconCopy, IconSchool, IconBriefcase, IconStethoscope, IconHome, IconCalendarEvent, IconStar, IconChevronRight, IconScale } from '@tabler/icons-react';
 
 /**
- * L'ESPACE DE L'ÉTUDIANT (3.1.475, Charles : « un mini espace ultra sécurisé : récupérer ses documents, voir ses
- * notes, signer les accusés de réception »). DEPUIS 3.1.477, DE L'AUTRE CÔTÉ DU MUR : ce fichier est servi par le
+ * L'ESPACE DE L'ÉTUDIANT. DEPUIS 3.1.477, DE L'AUTRE CÔTÉ DU MUR : ce fichier est servi par le
  * site des étudiants (etudiants.lucie-iip.be, `vite.portail.config.js`) et ne parle qu'au portail (/api/portail),
  * qui n'a ni la base ni les clés de Lucie. Son propre jeton (sessionStorage, « lucie.espace »).
  * Trois faces : résultats délibérés, documents, règlements. Signer un accusé = avoir ouvert la pièce + un code à
  * six chiffres reçu à l'adresse d'école. Serveur : portail/src/serveur.js.
- * ENTRER (3.1.513) : adresse de l'institut + mot de passe choisi par l'étudiant ; un code en plus sur un appareil
+ * ENTRER : adresse de l'institut + mot de passe choisi par l'étudiant ; un code en plus sur un appareil
  * non reconnu ; le lien par courriel ne sert qu'à la première visite et au mot de passe oublié. Depuis la Belgique.
  */
 const CLE = 'lucie.espace';
 const lire = () => { try { return sessionStorage.getItem(CLE); } catch { return null; } };
-// « Quitter » dans cet onglet (depuis 3.1.513, l'entrée demande toujours le mot de passe : simple repère).
+// « Quitter » dans cet onglet.
 const QUITTE = 'lucie.espace.quitte';
 const marquerQuitte = v => { try { v ? sessionStorage.setItem(QUITTE, '1') : sessionStorage.removeItem(QUITTE); } catch { /* */ } };
 const poser = t => { try { t ? sessionStorage.setItem(CLE, t) : sessionStorage.removeItem(CLE); } catch { /* navigation privée */ } };
@@ -50,11 +49,10 @@ async function appel(methode, chemin, corps, brut = false) {
 }
 
 
-// Le nom court d'un onglet sur téléphone (la grille des onglets, 3.5.009).
+// Le nom court d'un onglet sur téléphone.
 const COURT = { aujourdhui: 'Aujourd’hui', messages: 'Messages', parcours: 'Parcours', documents: 'Documents', demarches: 'Démarches', frais: 'Frais', aide: 'Aide', compte: 'Compte' };
 
-/* DEMANDER UNE AUTRE PIÈCE (3.5.645, Charles : « un étudiant peut-il faire une demande de document qu'il n'aurait pas ? » ; tranché : au
-   secrétariat). Une liste fermée, « autre » avec une phrase ; la demande part au secrétariat, qui la traite ; l'état se lit ici. */
+/* DEMANDER UNE AUTRE PIÈCE. Une liste fermée, « autre » avec une phrase ; la demande part au secrétariat, qui la traite ; l'état se lit ici. */
 const PIECES_DEMANDABLES = [
   ['inscription_autre', 'Attestation d’inscription (une autre année)'], ['frequentation', 'Attestation de fréquentation (présences)'],
   ['releve', 'Relevé de notes détaillé'], ['reussite', 'Attestation de réussite'], ['duplicata', 'Duplicata de diplôme ou de titre'],
@@ -84,7 +82,7 @@ function DemanderPiece({ apercu }) {
       <EnteteCarte titre="Une pièce qui n’est pas dans la liste ?" sous="Demandez-la au secrétariat : il la prépare et vous répond ici." />
       <div className="p-4 space-y-3">
         {msg && <Encadre etat={msg.etat}>{msg.t}</Encadre>}
-        {/* EN APERÇU, LE FORMULAIRE SE VOIT, GRISÉ (Charles : « pas de bouton ») : la direction voit ce que voit l'étudiant. */}
+        {/* EN APERÇU, LE FORMULAIRE SE VOIT, GRISÉ : la direction voit ce que voit l'étudiant. */}
         {apercu && <p className="text-second text-slate-500 m-0">Aperçu de la direction : la liste se parcourt comme pour l’étudiant ; seul l’envoi est désactivé.</p>}
         {<div className="flex flex-col sm:flex-row gap-2 min-w-0">
           <select className="controle sm:w-80" value={type} onChange={e => { setType(e.target.value); setMsg(null); }} aria-label="La pièce demandée">
@@ -109,12 +107,10 @@ function DemanderPiece({ apercu }) {
 }
 
 /**
- * LE CENTRE DE DOCUMENTS (3.5.382, Charles, 12 novembre 2026 : « une liste de documents en fonction de la situation de l'étudiant ;
- * il clique sur ce dont il a besoin ; Lucie génère avec signature et QR » ; deux demandes par pièce et par année). La liste vient de
+ * LE CENTRE DE DOCUMENTS. La liste vient de
  * Lucie (derrière le mur) ; une pièce se compose à la demande — l'icône qui tourne dit que Lucie travaille.
  */
-/* LES IMPAYÉS FERMENT « MES DOCUMENTS » (3.5.913, Charles : « s'ils vont dans Mes documents, un pop-up, barre latérale rouge : vous
-   n'avez pas régularisé vos impayés, vous êtes redevable de la somme de… ; avec QR code de paiement »). Les résultats restent visibles. */
+/* LES IMPAYÉS FERMENT « MES DOCUMENTS ». Les résultats restent visibles. */
 function DetteDocuments({ dette, onFermer }) {
   const eur = n => (Number(n) || 0).toFixed(2).replace('.', ',') + ' €';
   return (
@@ -142,12 +138,12 @@ function CentreDocuments({ onErreur }) {
   const [c, setC] = useState(null);
   const [enCours, setEnCours] = useState(null);
   const [msg, setMsg] = useState(null);
-  // Le temps qui passe se dit (3.5.403) : au-delà de 20 s, la fenêtre précise que Lucie compose toujours.
+  // Le temps qui passe se dit : au-delà de 20 s, la fenêtre précise que Lucie compose toujours.
   const [secondes, setSecondes] = useState(0);
   useEffect(() => { if (!enCours) { setSecondes(0); return undefined; } const t = setInterval(() => setSecondes(x => x + 1), 1000); return () => clearInterval(t); }, [enCours]);
   const charger = useCallback(() => appel('GET', '/centre?liste=1')   /* 3.5.405 : autre adresse — les navigateurs gardaient le renvoi 301 de la 3.5.403 */.then(setC).catch(e => { setC({ pieces: [], erreur: e.message }); }), []);
   useEffect(() => { charger(); }, [charger]);
-  /* LE NUMÉRO DE CARTE MOBIB (3.5.533, Charles : « il manque le numéro de carte ; il peut l'encoder à l'impression ? ») : demandé avant
+  /* LE NUMÉRO DE CARTE MOBIB : demandé avant
      l'attestation STIB (I-06), imprimé dans sa case ; laissé vide, la case se remplit à la main. */
   const [mobib, setMobib] = useState(null);   // { p, valeur }
   const obtenir = async (p, extra = '') => {
@@ -169,8 +165,7 @@ function CentreDocuments({ onErreur }) {
       <p className="text-second text-slate-500 m-0">Lucie compose la pièce au moment où vous la demandez : signée, avec son code QR d’authenticité.
         {c?.max ? ` Chaque pièce peut être obtenue ${c.max} fois par année ; au-delà, adressez-vous au secrétariat.` : ''}</p>
       {!c && <ChargementLucie texte="Lucie prépare la liste de vos documents…" />}
-      {/* LES ÉTOILES DE LUCIE PENDANT LA COMPOSITION (3.5.384, Charles : « un logo de chargement avec les étoiles de Lucie qui s'animent
-          quand tu crées le document ») : une fenêtre sans croix, le temps que la pièce soit composée et signée. */}
+      {/* LES ÉTOILES DE LUCIE PENDANT LA COMPOSITION : une fenêtre sans croix, le temps que la pièce soit composée et signée. */}
       {enCours && (
         <FenetreEspace titre="Lucie compose votre document" sous={c?.pieces?.find(p => p.code === enCours)?.nom || ''}>
           <ChargementLucie texte="" />
@@ -200,7 +195,7 @@ function CentreDocuments({ onErreur }) {
 }
 
 /**
- * ME DÉSINSCRIRE (3.5.392) : l'étudiant voit ce que dit le RDE pour sa situation (art. 19 : avant le premier dixième, les frais sont
+ * ME DÉSINSCRIRE : l'étudiant voit ce que dit le RDE pour sa situation (art. 19 : avant le premier dixième, les frais sont
  * remboursés sauf l'acompte et les droits de VA ; après, tout reste dû), choisit toute l'année ou des unités, et envoie sa demande.
  * La date de la demande fait foi ; le secrétariat confirme.
  */
@@ -335,7 +330,7 @@ function MesAppareils({ onErreur, onOublieCourant }) {
   };
   return (
     <div className="space-y-2">
-      {/* 3.5.986 — LES APPAREILS EN LIGNES NEUTRES (Charles, 4 décembre 2026 : « appareils en blocs bleus sans état ») ;
+      {/* LES APPAREILS EN LIGNES NEUTRES ;
           l'explication derrière « ? ». */}
       <BulleAide titre="Mes appareils">Sur ces appareils, votre mot de passe suffit, pendant {l.jours} jours après leur dernière visite ;
         ailleurs, un code reçu par courriel est demandé en plus. {l.max} au plus. Un appareil que vous ne reconnaissez pas ? Oubliez-le.</BulleAide>
@@ -349,7 +344,7 @@ function MesAppareils({ onErreur, onOublieCourant }) {
   );
 }
 
-/* LA VÉRIFICATION D'UNE PIÈCE (3.1.511, Charles : « si quelqu'un scanne, il sait que c'est un vrai ») — publique,
+/* LA VÉRIFICATION D'UNE PIÈCE — publique,
    sans compte : le QR d'une pièce mène ici (/?v=<référence>). */
 function Verification({ reference }) {
   const [r, setR] = useState(null);
@@ -390,9 +385,7 @@ function Verification({ reference }) {
   );
 }
 
-/* VALIDER SON PAE À LA PREMIÈRE CONNEXION (3.5.275, Charles : « à la première connexion, ils doivent valider leur PAE » ;
-   tranché : un bouton « Je confirme » ; s'il n'est pas d'accord, il le signale par un message et entre quand même — la validation
-   lui est redemandée à chaque connexion tant qu'elle n'est pas faite). Le programme de l'année tel qu'il est dans Lucie. */
+/* VALIDER SON PAE À LA PREMIÈRE CONNEXION. Le programme de l'année tel qu'il est dans Lucie. */
 const PAE_REMIS = 'lucie.paeRemis';
 function ValiderPAE({ annee, onFait }) {
   const [o, setO] = useState(null);
@@ -446,8 +439,7 @@ function ValiderPAE({ annee, onFait }) {
     </FenetreEspace>);
 }
 
-/* LE DÉTAIL D'UNE NOTE (3.5.316 ; en VOLET depuis 3.5.320, Charles : « pas une fenêtre qui s'ouvre, un volet qui se déplie, avec
-   des couleurs ; et surtout la liste des examens à repasser, quand »). Calculé par Lucie (portailSync, `detailResultat`) : jamais
+/* LE DÉTAIL D'UNE NOTE. Calculé par Lucie (portailSync, `detailResultat`) : jamais
    une cote sous 10, une faveur vaut 10 partout. Vert : acquis ; orange : à représenter ; fraise : non acquis (refus) ; violet :
    accordé par le Conseil. */
 const dateFr = x => (x ? new Date(`${String(x).slice(0, 10)}T12:00:00Z`).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : '');
@@ -458,8 +450,7 @@ function caseNote(note, { faveur, representer, refuse, petit = false }) {
     ? <span className={`inline-flex items-center justify-center ${petit ? 'min-w-[3rem] h-5 text-mention' : 'min-w-[3.5rem] h-7'} px-2 rounded-champ text-white font-semibold tabular-nums flex-none`} style={{ background: fond }}>{note}{chiffre ? '/20' : ''}</span>
     : <span className="text-slate-400">{note}</span>;
 }
-/* UNE LIGNE, UNE HAUTEUR (3.5.330, Charles : « pas de lignes plus hautes que d'autres ; "…" et cliquer pour ouvrir le détail ; la note
-   pas dans un badge, mais comme une fin de ligne sur fond de couleur »). Chaque cours et chaque acquis tient sur une ligne de même
+/* UNE LIGNE, UNE HAUTEUR. Chaque cours et chaque acquis tient sur une ligne de même
    hauteur, même police ; le texte trop long finit par « … » ; un clic ouvre la ligne (texte entier, motivation). La note est un bloc
    de couleur au bout de la ligne, de largeur fixe. */
 const H_LIGNE = 'h-10';
@@ -552,9 +543,8 @@ async function deposerPiece(ue, nature, fichier) {
   if (!r.ok) throw new Error(j.error || (r.status === 413 ? 'Fichier trop lourd (25 Mo au plus).' : `Erreur ${r.status}`));
 }
 
-/** LA DEMANDE DE VALORISATION EN LIGNE (3.1.514) : derrière le mur, Lucie relève et juge chaque geste. */
-/* LA VALORISATION PAS À PAS (3.5.006, Charles, 31 octobre 2026 : « il faut dire à l'étudiant ce qui est attendu de lui…
-   pas à pas, comme un tutoriel » ; « cela doit surtout respecter la circulaire »). D'abord ce que sont la VA, la VAE et
+/** LA DEMANDE DE VALORISATION EN LIGNE : derrière le mur, Lucie relève et juge chaque geste. */
+/* LA VALORISATION PAS À PAS. D'abord ce que sont la VA, la VAE et
    l'admission, les règles dépliables ; puis la demande en trois étapes, celles du formulaire de la circulaire 9447
    (annexes 6 et 7) : ma demande · mes documents probants · la motivation, acquis par acquis ; puis « je certifie » et
    l'envoi. Les pièces sont numérotées : la motivation les cite. */
@@ -570,7 +560,7 @@ const ATTENDU = {
 };
 function Etapes({ faits: brut }) {
   const noms = ['Ma demande', 'Mes documents', 'Ma motivation', 'Envoyer'];
-  // Une étape n'est faite que si les précédentes le sont (3.5.531 : le trait après « Ma motivation » passait au vert alors qu'elle restait à faire).
+  // Une étape n'est faite que si les précédentes le sont.
   const faits = brut.map((f, i) => !!f && brut.slice(0, i).every(Boolean));
   const courant = faits.findIndex(f => !f);
   return (
@@ -760,7 +750,7 @@ function MesValorisations({ onErreur }) {
           </Zone>)}
 
         {demandes.map(d => (
-          /* PLUS DE LISERÉ AUTOUR DES CARTES (3.5.332, audit) : un intertitre par demande, puis ses étapes en cartes. */
+          /* PLUS DE LISERÉ AUTOUR DES CARTES : un intertitre par demande, puis ses étapes en cartes. */
           <div key={d.ue_num} className="space-y-2 pt-2">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="intertitre m-0 flex-1 min-w-0 truncate">UE {d.ue_num} {d.ue_nom || ''}</h3>
@@ -842,7 +832,7 @@ function MesValorisations({ onErreur }) {
               </div>)}
             {d.motif_irrecevabilite && <p className="text-sm text-slate-700">Motif : {d.motif_irrecevabilite}</p>}
             {d.decision && <p className="text-sm text-slate-700">Décision : <b>{d.decision}</b> — la notification est dans vos documents.</p>}
-            {/* CE QUI EST DISPENSÉ, EN CLAIR (3.5.862) : totale, ou les cours et acquis dispensés, ce qui reste, les conditions. */}
+            {/* CE QUI EST DISPENSÉ, EN CLAIR : totale, ou les cours et acquis dispensés, ce qui reste, les conditions. */}
             {d.detail && (d.detail.totale
               ? <Encadre etat="reussi" titre={`Toute l’UE ${d.ue_num} est valorisée`}>Vous n’avez ni cours à suivre ni examen à présenter pour cette unité.
                   {d.detail.conditions && <p className="mt-1 m-0"><b>Remarque du Conseil des études :</b> {d.detail.conditions}</p>}</Encadre>
@@ -864,8 +854,8 @@ function MesValorisations({ onErreur }) {
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-0.5" checked={certifie} onChange={e => setCertifie(e.target.checked)} />
               Je certifie que toutes les informations renseignées dans ma demande de valorisation sont exactes.</label>
-            {/* LE DERNIER GESTE SE VOIT (Charles, 31 octobre 2026 : « en vert avec un petit V, sinon ils ne verront pas »). */}
-            {/* Sur téléphone, le libellé passe à la ligne : `.bouton` ne le permet pas (3.5.022). */}
+            {/* LE DERNIER GESTE SE VOIT. */}
+            {/* Sur téléphone, le libellé passe à la ligne : `.bouton` ne le permet pas. */}
             <button type="button" className="bouton bouton-confirmer w-full inline-flex items-center justify-center gap-2 font-semibold disabled:opacity-50 !whitespace-normal !h-auto py-2 text-center leading-snug"
               disabled={enCours || attend || !certifie || incomplets.length > 0}
               onClick={() => geste('/va/terminer', null, () => { setCertifie(false); setMessage('C’est noté : l’accusé de réception part à votre adresse dans la minute. Il reste dans vos documents.'); })}>
@@ -885,9 +875,9 @@ const PARCOURS_ETAT = {
   pas_encore: ['rgb(var(--gris-100))', 'rgb(var(--gris-500))', 'pas encore accessible'],
 };
 
-/** LE SCHÉMA DE CAPITALISATION (3.5.010) : le dessin de la fiche, déposé par Lucie, montré comme une image (aucun script
+/** LE SCHÉMA DE CAPITALISATION : le dessin de la fiche, déposé par Lucie, montré comme une image (aucun script
  *  ne passe) ; sur téléphone il défile de côté, un toucher l'ouvre en grand. */
-/* LE SCHÉMA DE LUCIE (3.5.026) : le composant de la fiche, en lecture (mode « etudiant »), sur les données déposées — les
+/* LE SCHÉMA DE LUCIE : le composant de la fiche, en lecture (mode « etudiant »), sur les données déposées — les
    flèches contournent les cases comme partout. Un lot d'avant (une chaîne SVG) se montre encore en image, le temps du
    prochain dépôt. Le composant ne fait que dessiner : aucune donnée de Lucie ne passe par lui. */
 function SchemaParcours({ schema, onNoeud = null }) {
@@ -903,10 +893,10 @@ function SchemaParcours({ schema, onNoeud = null }) {
   );
 }
 
-/** MON PARCOURS (3.1.517) : le schéma de l'année — chaque unité de ses sections, par bloc, et les crédits acquis. */
-/** MA SANTÉ (3.5.286, Charles : « je ne vois pas Ma santé dans l'espace étudiant ») : sa visite médicale du CESI, telle que le
+/** MON PARCOURS : le schéma de l'année — chaque unité de ses sections, par bloc, et les crédits acquis. */
+/** MA SANTÉ : sa visite médicale du CESI, telle que le
  *  secrétariat l'a encodée — en ordre jusqu'au…, échue, ou à faire. Pas le formulaire : il reste au dossier. */
-/** LA VISITE DES COPIES (3.5.862) : les plages ouvertes de ses cours ; il réserve un créneau, en change ou l'annule. La réservation
+/** LA VISITE DES COPIES : les plages ouvertes de ses cours ; il réserve un créneau, en change ou l'annule. La réservation
  *  part à Lucie, qui la juge (créneau encore libre) : l'écran se relit quelques secondes après. */
 function MesVisites({ onErreur }) {
   const [d, setD] = useState(null);
@@ -946,7 +936,7 @@ function MesVisites({ onErreur }) {
     </div>);
 }
 
-/** MES EXAMENS (3.5.939, Charles : « l'étudiant classe ses préférences, Lucie répartit ») : pour chaque examen ouvert aux choix,
+/** MES EXAMENS : pour chaque examen ouvert aux choix,
  *  il classe jusqu'à trois moments (demi-journées) avant la date limite. Le choix part à Lucie, qui le juge : l'écran se relit. */
 function MesExamensChoix({ onErreur }) {
   const [d, setD] = useState(null);
@@ -1033,7 +1023,7 @@ function MaSante({ onErreur }) {
     </div>);
 }
 
-/** MES EXAMENS (3.5.284) : ses prochaines épreuves — le passage qui le concerne (date, heure, local, partie), déposés avec son
+/** MES EXAMENS : ses prochaines épreuves — le passage qui le concerne (date, heure, local, partie), déposés avec son
  *  parcours. Montrés dans « Aujourd'hui ». */
 function MesExamens() {
   const [l, setL] = useState(null);
@@ -1062,7 +1052,7 @@ function MonParcours({ onErreur }) {
   };
   const charger = useCallback(() => appel('GET', '/parcours').then(setP).catch(onErreur), [onErreur]);
   useEffect(() => { charger(); }, [charger]);
-  // LES SUPPORTS DE COURS (3.5.211) : fermés pour cet étudiant, la route répond 404 et rien ne s'affiche.
+  // LES SUPPORTS DE COURS : fermés pour cet étudiant, la route répond 404 et rien ne s'affiche.
   const [supports, setSupports] = useState([]);
   useEffect(() => { appel('GET', '/supports').then(j => setSupports(j.supports || [])).catch(() => setSupports([])); }, []);
   const recent = s => s.depose_le && (Date.now() - new Date(String(s.depose_le).replace(' ', 'T') + 'Z').getTime()) < 7 * 86400000;
@@ -1090,14 +1080,12 @@ function MonParcours({ onErreur }) {
         </> : <div className="text-sm"><b>{x.unites.filter(u => u.etat === 'acquise').length}</b> unité(s) acquise(s) sur {x.unites.length} — {x.sections.join(', ')} · {x.annee}</div>}
       </div>
       {x.schema && <SchemaParcours schema={x.schema} onNoeud={n => { setOuverte(n); setTimeout(() => document.getElementById(`ue-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }} />}
-      {/* LES UNITÉS ET LEURS COURS (3.5.194, Charles : « double emploi… le schéma suffit ; il faudrait que les cours apparaissent ;
-          la DUE et le dossier pédagogique de chaque UE ») : une seule liste, liseré de l'état à gauche ; une unité se déplie sur
+      {/* LES UNITÉS ET LEURS COURS : une seule liste, liseré de l'état à gauche ; une unité se déplie sur
           ses cours ; la DUE (validée) et le dossier pédagogique s'ouvrent dans une fenêtre. Toucher une UE du schéma l'ouvre ici. */}
       <h2 className="intertitre pt-1">Mes unités et leurs cours</h2>
       <ListeEtats>
         {blocs.flatMap(b => x.unites.filter(u => u.bloc === b)).map(u => {
-          /* LE MÊME CODE QUE LE SCHÉMA (3.5.329, Charles : « si c'est raté ou ajourné, le bord dans Mes unités doit aussi être orange
-             ou rouge ») : la décision de l'année, lue sur le nœud du schéma, l'emporte sur « au programme ». */
+          /* LE MÊME CODE QUE LE SCHÉMA : la décision de l'année, lue sur le nœud du schéma, l'emporte sur « au programme ». */
           const nd = (x.schema?.nodes || []).find(n => Number(n.ue_num) === Number(u.ue_num)) || {};
           const decision = nd.echec_double ? ['corriger', 'échouée deux fois'] : nd.refusee_annee ? ['corriger', 'refusée cette année · à reprendre']
             : nd.ajournee_annee ? ['surveiller', 'ajournée · 2e session'] : null;
@@ -1106,7 +1094,7 @@ function MonParcours({ onErreur }) {
           const ouv = ouverte === u.ue_num;
           const faveur = nd.statut === 'acquise' && nd.reussite?.faveur;
           const nouveaux = supports.filter(sp => Number(sp.ue_num) === Number(u.ue_num) && recent(sp)).length;
-          /* UNE LIGNE, UNE HAUTEUR (3.5.331, audit) : la ligne standard (`LigneEtat`), titre coupé, une seule ligne grise ;
+          /* UNE LIGNE, UNE HAUTEUR : la ligne standard (`LigneEtat`), titre coupé, une seule ligne grise ;
              le reste (cours, supports, DUE, dossier) se lit en ouvrant. Faveur en violet. */
           return (
             <LigneEtat key={u.ue_num} id={`ue-${u.ue_num}`} etat={faveur ? 'faveur' : etat}
@@ -1149,13 +1137,13 @@ function MonParcours({ onErreur }) {
             : !doc.html ? <ChargementLucie />
               : <iframe title={doc.quoi} srcDoc={doc.html} sandbox="" className="w-full bg-white border-0" style={{ height: '70vh' }} />}
         </FenetreEspace>)}
-      {/* 3.5.986 — Le pied explicatif passe derrière « ? » (Charles, 4 décembre 2026). */}
+      {/* Le pied explicatif passe derrière « ? ». */}
       <BulleAide titre="Lire le schéma">L’étoile marque l’épreuve intégrée. Ce schéma suit les règles de votre programme ; ce qui fait foi reste la décision du Conseil des études et votre PAE.</BulleAide>
     </div>
   );
 }
 
-/** MES FRAIS (3.1.517) : les mêmes chiffres que la note de frais ; comment payer, avec le QR à scanner. */
+/** MES FRAIS : les mêmes chiffres que la note de frais ; comment payer, avec le QR à scanner. */
 function MesFrais({ onErreur }) {
   const [p, setP] = useState(null);
   const [copie, setCopie] = useState(false);
@@ -1166,7 +1154,7 @@ function MesFrais({ onErreur }) {
   if (!p.pret) return <p className="text-sm text-slate-500">Préparation de vos frais… quelques secondes.</p>;
   const f = p.frais;
   if (!f) return <p className="text-sm text-slate-500">Aucun frais pour l’instant.</p>;
-  /* UNE ANNÉE REPRISE (3.5.917) : l'état seul — en ordre, ou reste à payer avec le QR. */
+  /* UNE ANNÉE REPRISE : l'état seul — en ordre, ou reste à payer avec le QR. */
   if (f.reprise) return (
     <div className="space-y-4">
       {f.a_rembourser > 0 ? <Encadre etat="disponible">L’Institut vous doit <b>{eur(f.a_rembourser)}</b> : le secrétariat vous remboursera.</Encadre>
@@ -1192,8 +1180,7 @@ function MesFrais({ onErreur }) {
           </div>
         </section>)}
     </div>);
-  /* « SANS FRAIS » NE VEUT DIRE QUE « SANS FRAIS ADMINISTRATIFS » (Charles, 31 octobre 2026 : l'AeSI ne perçoit pas de
-     frais administratifs, mais le droit d'inscription du PAE et le forfait VA restent dus). Rien à payer = total nul. */
+  /* « SANS FRAIS » NE VEUT DIRE QUE « SANS FRAIS ADMINISTRATIFS ». Rien à payer = total nul. */
   if (!(Number(f.total) > 0)) return <p className="text-sm text-slate-600">Votre inscription ne donne lieu à aucun frais auprès de l’Institut.</p>;
   const copier = async t => { try { await navigator.clipboard.writeText(t); setCopie(true); setTimeout(() => setCopie(false), 1500); } catch { /* */ } };
   return (
@@ -1206,7 +1193,7 @@ function MesFrais({ onErreur }) {
         {f.restant > 0 && f.echeance_solde && <> Le solde est à payer avant le <b>{jourFr(f.echeance_solde)}</b>.</>}</div>
       {f.virement && (
         <section className="carte overflow-hidden">
-          {/* 3.5.986 — L'aide du QR passe derrière « ? » (Charles, 4 décembre 2026). */}
+          {/* L'aide du QR passe derrière « ? ». */}
           <EnteteCarte titre="Payer par virement">
             <BulleAide titre="Payer par virement" droite>Scannez le QR avec l’application de votre banque : bénéficiaire, montant et communication s’y remplissent seuls.
               Gardez la communication telle quelle : c’est elle qui rattache votre paiement à votre dossier.</BulleAide>
@@ -1247,7 +1234,7 @@ function MesFrais({ onErreur }) {
   );
 }
 
-/** AIDE ET RÈGLES (3.1.517) : un petit mode d'emploi, la grille de lecture des résultats, puis les règlements. */
+/** AIDE ET RÈGLES : un petit mode d'emploi, la grille de lecture des résultats, puis les règlements. */
 const GUIDE = [
   ['Entrer', "Votre adresse de l'institut et votre mot de passe. Sur un appareil que vous n'avez pas fait reconnaître, un code reçu par courriel est demandé en plus. Mot de passe oublié : « Première visite, ou mot de passe oublié ? »."],
   ['Aujourd’hui', "Ce qui vous attend : documents et règlements à signer, messages non lus, et les raccourcis vers votre PAE, vos résultats, vos frais."],
@@ -1284,7 +1271,7 @@ function AideRegles({ onRevoir }) {
   );
 }
 
-/** LES MESSAGES DE L'ÉCOLE (3.1.516) : les lire (l'auteur voit ✓ lu), y répondre — la réponse va à l'auteur. */
+/** LES MESSAGES DE L'ÉCOLE : les lire (l'auteur voit ✓ lu), y répondre — la réponse va à l'auteur. */
 function MesMessages({ onErreur, onLus, signature = '' }) {
   const [l, setL] = useState(null);
   const [ouvert, setOuvert] = useState(null);
@@ -1304,7 +1291,7 @@ function MesMessages({ onErreur, onLus, signature = '' }) {
     setEnCours(true);
     try { await appel('POST', `/messages/${m.id}/repondre`, { corps: texte }); setTexte(''); await charger(); } catch (e) { onErreur(e); } finally { setEnCours(false); }
   };
-  /* LA LISTE STANDARD (3.5.331, audit) : une ligne par message (`LigneEtat`), comme les textes et documents de l'enseignant ; non lu
+  /* LA LISTE STANDARD : une ligne par message (`LigneEtat`), comme les textes et documents de l'enseignant ; non lu
      = liseré bleu ; le message et son fil se déplient sous la ligne. */
   return (<div className="space-y-3">
     <EcrireDirection onEnvoye={charger} onErreur={onErreur} signature={signature} />
@@ -1324,7 +1311,7 @@ function MesMessages({ onErreur, onLus, signature = '' }) {
               <button key={p.id} type="button" className="inline-flex items-center gap-1 text-second border border-slate-200 rounded-full px-2 py-0.5 hover:bg-slate-50"
                 onClick={async () => { try { const r = await appel('GET', `/messages/${m.id}/piece/${p.id}`, null, true); window.open(URL.createObjectURL(await r.blob()), '_blank'); } catch (e) { onErreur(e); } }}>
                 <IconPaperclip size={12} /> {p.nom}</button>))}</div>}
-            {/* L'ACCUSÉ (3.5.607) : demandé par l'école, il se donne d'un geste. */}
+            {/* L'ACCUSÉ : demandé par l'école, il se donne d'un geste. */}
             {m.accuse_demande && (m.accuse_le
               ? <div className="text-second flex items-center gap-1" style={{ color: 'var(--c-reussi)' }}><IconChecks size={14} /> Vous avez confirmé en avoir pris connaissance le {jourFr(m.accuse_le)}.</div>
               : <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" onClick={async () => { try { await appel('POST', `/messages/${m.id}/accuse`); charger(); } catch (e) { onErreur(e); } }}>
@@ -1343,7 +1330,7 @@ function MesMessages({ onErreur, onLus, signature = '' }) {
   </div>);
 }
 
-/* ÉCRIRE À LA DIRECTION (3.5.538, Charles : « ajoute le bouton Écrire à la direction ») : un message de l'étudiant sans message de départ ;
+/* ÉCRIRE À LA DIRECTION : un message de l'étudiant sans message de départ ;
    il arrive à la direction, pas à la coordination, et la réponse revient dans ses messages. */
 function EcrireDirection({ onEnvoye, onErreur, signature = '' }) {
   const [ouvert, setOuvert] = useState(false);
@@ -1368,7 +1355,7 @@ function EcrireDirection({ onEnvoye, onErreur, signature = '' }) {
           <button type="button" className="bouton bouton-fort" disabled={!corps.trim() || enCours} onClick={envoyer}>Envoyer</button></div>}>
         <div className="space-y-2">
           <input className="controle w-full" placeholder="Objet (facultatif)" value={objet} maxLength={150} onChange={e => setObjet(e.target.value)} />
-          {/* Le brouillon en gris clair (3.5.539, Charles : « Cher Monsieur le Directeur, … et tu termines par nom et prénom ») :
+          {/* Le brouillon en gris clair :
               il disparaît dès que l'étudiant écrit. */}
           <textarea className="controle w-full !h-auto py-2" rows={10} value={corps} maxLength={5000} onChange={e => setCorps(e.target.value)}
             placeholder={`Cher Monsieur le Directeur,\n\n…\n\nVeuillez agréer, Monsieur le Directeur, l’expression de mes salutations distinguées.\n\n${signature || 'Prénom NOM'}`} />
@@ -1377,7 +1364,7 @@ function EcrireDirection({ onEnvoye, onErreur, signature = '' }) {
   </>);
 }
 
-/** LES FRAIS ESTIMÉS (3.1.526) : la formule de Lucie (backend/src/lib/fraisEstimes.js, `estimerFrais`), recopiée telle
+/** LES FRAIS ESTIMÉS : la formule de Lucie (backend/src/lib/fraisEstimes.js, `estimerFrais`), recopiée telle
  *  quelle — le tarif vient de Lucie avec l'offre, l'espace ne fait qu'additionner les unités cochées. */
 function estimerFrais(t, ues) {
   const arrondi = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -1423,7 +1410,7 @@ function FraisEstimes({ tarif, ues }) {
   );
 }
 
-/** LE PAE EN LIGNE (3.1.515) : Lucie coche ce qui est accessible ; l'étudiant choisit et envoie ; la coordination valide
+/** LE PAE EN LIGNE : Lucie coche ce qui est accessible ; l'étudiant choisit et envoie ; la coordination valide
  *  ou corrige ; une fois le PAE confirmé par l'école, il le confirme à son tour par un code. */
 function MonPAE({ onErreur, email }) {
   const [p, setP] = useState(null);
@@ -1448,7 +1435,7 @@ function MonPAE({ onErreur, email }) {
   if (!p.pret) return <p className="text-sm text-slate-500">Préparation de votre PAE… quelques secondes.</p>;
   if (!o?.annee) return <p className="text-sm text-slate-500">Votre PAE n’est pas encore disponible.</p>;
   const nomUE = n => o.unites?.find(u => u.ue_num === n)?.ue_nom || '';
-  /* UNE UNITÉ VALORISÉE EST RÉUSSIE (3.5.390, Charles : « si réussi, vert et badge VA »). */
+  /* UNE UNITÉ VALORISÉE EST RÉUSSIE. */
   const ligneUE = n => { const va = !!o.unites?.find(u => Number(u.ue_num) === Number(n))?.va;
     return <LigneEtat key={n} etat={va ? 'reussi' : 'disponible'} titre={<>UE {n} <span className="font-normal">{nomUE(n)}</span></>}
       droite={va ? <PastilleEtat etat="reussi">VA · réussie</PastilleEtat> : null} />; };
@@ -1487,7 +1474,7 @@ function MonPAE({ onErreur, email }) {
       </div>);
   }
 
-  // HORS DE LA FENÊTRE : le PAE de l'année se LIT — ses unités, ses frais estimés (3.5.008).
+  // HORS DE LA FENÊTRE : le PAE de l'année se LIT — ses unités, ses frais estimés.
   if (!o.ouvert && !etatProp) {
     const prog = o.programme || [];
     return (
@@ -1518,7 +1505,7 @@ function MonPAE({ onErreur, email }) {
       {etatProp && <div className="bloc-etat px-4 py-3 text-sm space-y-1" data-etat={etatProp[0]}><div>{etatProp[1]}</div>
         {prop.message && <div className="text-slate-600">« {prop.message} »</div>}</div>}
       {attend && <p className="text-sm text-slate-500">Envoi en cours d’enregistrement…</p>}
-      {/* UNE LIGNE, UNE HAUTEUR (3.5.332, audit) : le nom se coupe, la raison tient sur une ligne grise (texte entier au survol et
+      {/* UNE LIGNE, UNE HAUTEUR : le nom se coupe, la raison tient sur une ligne grise (texte entier au survol et
           dans l'aide de la coordination) ; liseré bleu = au programme (coché ou posé par l'école), comme la frise et le schéma. */}
       <div className="pile-etats">
         {(o.unites || []).map(u => {
@@ -1544,9 +1531,7 @@ function MonPAE({ onErreur, email }) {
   );
 }
 
-/** LES DEUX RÉPONSES AU PAE (3.5.279, Charles : « je veux les deux : Je confirme mon PAE et Mon PAE n'est pas juste, j'en informe
- *  la coordination ; juste → le bouton vert ; pas juste → le bouton fraise, et la coordination de la section reçoit une
- *  notification sur son tableau de bord »). Confirmer = /pae/valider (sans code, comme la fenêtre d'entrée) ; pas juste =
+/** LES DEUX RÉPONSES AU PAE. Confirmer = /pae/valider (sans code, comme la fenêtre d'entrée) ; pas juste =
  *  /pae/signaler (notification `pae_desaccord`, coordination et secrétariat de la section). */
 function DecisionPAE({ programme, signale = null, onFait, onErreur }) {
   const [ouvert, setOuvert] = useState(false);
@@ -1564,7 +1549,7 @@ function DecisionPAE({ programme, signale = null, onFait, onErreur }) {
     catch (e) { onErreur(e); } finally { setEnvoi(false); }
   };
   if (parti) return <Encadre etat="disponible">Votre message est parti à votre coordination : elle vous répondra dans « Messages ». Quand votre programme sera corrigé, vous pourrez le confirmer ici.</Encadre>;
-  // DÉJÀ SIGNALÉ (3.5.660) : on ne renvoie pas le même signalement ; on peut encore confirmer si la coordination dit qu'il est juste.
+  // DÉJÀ SIGNALÉ : on ne renvoie pas le même signalement ; on peut encore confirmer si la coordination dit qu'il est juste.
   if (signale) return (
     <div className="space-y-2">
       <Encadre etat="disponible">Vous avez signalé ce programme le {jourFr(signale.le)} : « {signale.message} ». Votre coordination vous répondra dans « Messages ». Quand votre programme sera corrigé, il vous sera demandé de le confirmer ; pour ajouter quelque chose, écrivez-lui.</Encadre>
@@ -1625,7 +1610,7 @@ function ChoisirMotDePasse({ avecActuel, nouveauCompte, onFait }) {
 }
 
 /* Hors du composant : défini dedans, il serait un nouveau composant à chaque frappe, et le champ perdrait le focus. */
-/* LA MÊME ENTRÉE QUE L'ESPACE ENSEIGNANT (3.5.202, Charles : « tout doit être semblable ») : une carte blanche au milieu de la
+/* LA MÊME ENTRÉE QUE L'ESPACE ENSEIGNANT : une carte blanche au milieu de la
    page, le logo et le nom de l'espace en tête ; les formulaires s'y posent sans cadre à eux (`.entree-espace`). */
 const Cadre = ({ horsBe, erreur, children }) => (
   <div className="min-h-screen grid place-items-center px-4 py-8" style={{ background: 'var(--page-fond)' }}>
@@ -1656,18 +1641,16 @@ function Espace() {
   const [erreur, setErreur] = useState(null);
   const [horsBe, setHorsBe] = useState(null);
   const [d, setD] = useState(null);
-  const [detailUE, setDetailUE] = useState(null);   // la clé de l'unité dont le volet est ouvert (3.5.320)
+  const [detailUE, setDetailUE] = useState(null);   // la clé de l'unité dont le volet est ouvert
   const [paeRemis, setPaeRemis] = useState(() => { try { return !!sessionStorage.getItem(PAE_REMIS); } catch { return false; } });
-  /* LA FENÊTRE DES MOTS DE PASSE NE RESTE PAS SUR UN CHAMP DISPARU (3.5.235, capture de Charles : le trousseau de Safari restait
-     ouvert par-dessus l'espace, accroché au champ d'identifiant de la page d'entrée, que l'aperçu affiche un instant). L'espace ouvert,
+  /* LA FENÊTRE DES MOTS DE PASSE NE RESTE PAS SUR UN CHAMP DISPARU. L'espace ouvert,
      on retire le focus. */
   useEffect(() => { if (d && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }, [!!d]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [face, setFace] = useState('aujourdhui');
-  // La fenêtre des impayés (3.5.913) : elle s'ouvre à chaque entrée dans « Mes documents », se referme d'un clic.
+  // La fenêtre des impayés : elle s'ouvre à chaque entrée dans « Mes documents », se referme d'un clic.
   const [detteVue, setDetteVue] = useState(false);
   useEffect(() => { if (face === 'documents') setDetteVue(false); }, [face]);
-  /* LA VISITE GUIDÉE (3.5.276-278) : à la première entrée, AVANT tout ; elle finit sur « Mon PAE » (Charles : « après le tour, tu vas
-     à cette fenêtre » — confirmer, ou dire que le programme n'est pas juste). La fenêtre de confirmation ne la recouvre pas dans la
+  /* LA VISITE GUIDÉE : à la première entrée, AVANT tout ; elle finit sur « Mon PAE ». La fenêtre de confirmation ne la recouvre pas dans la
      même visite ; aux connexions suivantes, tant que rien n'est fait, elle revient. Relancée depuis Aide. */
   const [visite, setVisite] = useState(false);
   const [visiteDepart, setVisiteDepart] = useState(0);
@@ -1681,17 +1664,17 @@ function Espace() {
   const aD = !!d;
   useEffect(() => { if (aD) appel('GET', '/messages').then(x => setNonLus(x.filter(m => !m.lu).length)).catch(() => {}); }, [aD]);
 
-  // MA PHOTO (3.5.606) : son état, pour le rappel d'« Aujourd'hui ». (3.5.644) ICI, AVANT TOUT RETOUR ANTICIPÉ : posés plus bas, après
+  // MA PHOTO : son état, pour le rappel d'« Aujourd'hui ». ICI, AVANT TOUT RETOUR ANTICIPÉ : posés plus bas, après
   // l'écran de connexion, ces deux hooks n'existaient pas au premier rendu — l'entrée dans l'espace cassait (React #310, écran blanc).
   const [etatPhoto, setEtatPhoto] = useState(null);
   const photoOuverte = (d?.fonctions || []).includes('photo');
   useEffect(() => { if (photoOuverte) appel('GET', '/photo').then(setEtatPhoto).catch(() => {}); }, [photoOuverte, face]);
-  // LE RECOURS EN LIGNE (3.5.658) : un refus publié dont le délai court se rappelle à « Aujourd'hui ». Ici, avant tout retour anticipé.
+  // LE RECOURS EN LIGNE : un refus publié dont le délai court se rappelle à « Aujourd'hui ». Ici, avant tout retour anticipé.
   const [etatRecours, setEtatRecours] = useState(null);
   const [recoursChoisi, setRecoursChoisi] = useState(null);
   const recoursOuvert = (d?.fonctions || []).includes('recours');
   useEffect(() => { if (recoursOuvert) appel('GET', '/recours').then(setEtatRecours).catch(() => {}); }, [recoursOuvert, face]);
-  // LE QUESTIONNAIRE DE FIN D'UE (3.5.830) : ceux qui attendent une réponse, rappelés à « Aujourd'hui ». Ici, avant tout retour anticipé.
+  // LE QUESTIONNAIRE DE FIN D'UE : ceux qui attendent une réponse, rappelés à « Aujourd'hui ». Ici, avant tout retour anticipé.
   const [questionnaires, setQuestionnaires] = useState([]);
   const [qsOuvert, setQsOuvert] = useState(null);
   const qsOuverts = (d?.fonctions || []).includes('questionnaires');
@@ -1707,13 +1690,12 @@ function Espace() {
   useEffect(() => {
     const jeton = new URLSearchParams(window.location.search).get('jeton');
     if (jeton) { window.history.replaceState(null, '', '/'); setLien({ jeton }); return; }
-    // L'APERÇU DE LA DIRECTION (3.1.518) : un lien d'une minute, ouvert depuis la fiche dans Lucie, en lecture seule.
+    // L'APERÇU DE LA DIRECTION : un lien d'une minute, ouvert depuis la fiche dans Lucie, en lecture seule.
     const apercu = new URLSearchParams(window.location.search).get('apercu');
     if (apercu) {
       window.history.replaceState(null, '', '/');
-      /* LES DONNÉES ARRIVENT APRÈS LE LIEN (3.5.128) : Lucie dépose les pièces de l'étudiant en arrière-plan — une
-         vingtaine d'attestations prennent ~45 s. L'aperçu se relit donc toutes les 5 s pendant trois minutes (3.5.216, 5 s depuis 3.5.218 : « il faut parfois cliquer ailleurs » ;
-         Charles : « pourquoi ATEMEZEM Maylis n'a pas ses documents ? » — ils arrivaient 45 s après l'ouverture). */
+      /* LES DONNÉES ARRIVENT APRÈS LE LIEN : Lucie dépose les pièces de l'étudiant en arrière-plan — une
+         vingtaine d'attestations prennent ~45 s. L'aperçu se relit donc toutes les 5 s pendant trois minutes. */
       appel('POST', '/apercu', { jeton: apercu }).then(j => {
         poser(j.token); setConnecte(true); charger();
         let n = 0; const t = setInterval(() => { if (++n > 36) clearInterval(t); else charger(); }, 5000);
@@ -1879,24 +1861,23 @@ function Espace() {
     );
   }
 
-  // L'OUVERTURE SE VOIT (3.5.208) : connecté, en attendant ses données, le logo et les étoiles plutôt qu'une page vide.
+  // L'OUVERTURE SE VOIT : connecté, en attendant ses données, le logo et les étoiles plutôt qu'une page vide.
   if (!d && !erreur) return <ChargementLucie pleine texte="Ouverture de votre espace…" />;
   const nom = d ? `${String(d.etudiant.nom || '').toUpperCase()} ${d.etudiant.prenom || ''}` : '';
   const docsASigner = [];   // 3.5.398 : plus de pièces déposées à signer — elles se génèrent.
   const reglASigner = d ? d.reglements.filter(x => !x.signe_le) : [];
   const aSigner = docsASigner.length + reglASigner.length;
-  /* LA STRUCTURE DE L'ESPACE ENSEIGNANT (3.5.201, Charles, 7 novembre 2026 : « comme l'enseignant » ; dix entrées qui se
-     recoupaient). Aujourd'hui · Mon parcours (schéma et unités, résultats, PAE) · Mes documents (pièces et règlements à signer)
+  /* LA STRUCTURE DE L'ESPACE ENSEIGNANT. Aujourd'hui · Mon parcours (schéma et unités, résultats, PAE) · Mes documents (pièces et règlements à signer)
      · Messages · Mes démarches (VA, TFE, stage, absences) · Mes frais — puis Aide et Mon compte. Une face n'existe que si
-     Lucie a ouvert au moins une de ses fonctions pour cet étudiant (3.5.001). */
+     Lucie a ouvert au moins une de ses fonctions pour cet étudiant. */
   const ouvertes = d?.fonctions || [];
   const a_ = k => ouvertes.includes(k);
   const photoManque = (() => { const p = etatPhoto?.photo; if (!p || (etatPhoto?.dernier_envoi && !etatPhoto.dernier_envoi.releve_le)) return null;
     if (p.derniere?.statut === 'refusee') return 'refusee'; if (p.a_photo || p.derniere?.statut === 'a_valider') return null; return 'manque'; })();
   const SOUS = {
     parcours: [['parcours', 'Schéma et unités'], ['resultats', 'Mes résultats'], ['pae', 'Mon PAE']].filter(([k]) => a_(k)),
-    // LA VISITE DES COPIES EN TÊTE (3.5.865, Charles : « mieux mise dans le menu, plus à gauche »).
-    // UNE SEULE LIGNE (3.5.866, Charles : « le menu tient en une page horizontale ») : des intitulés courts.
+    // LA VISITE DES COPIES EN TÊTE.
+    // UNE SEULE LIGNE : des intitulés courts.
     demarches: [['examens', 'Mes examens'], ['visites', 'Visite des copies'], ['va', 'Valorisation'], ['tfe', 'TFE'], ['stage', 'Stage'], ['certificats', 'Absences'], ['amenagements', 'Aménagement'], ['sante', 'Santé'], ['photo', 'Photo'], ['recours', 'Recours'], ['desinscription', 'Désinscription']].filter(([k]) => (k === 'examens' ? a_('resultats') && d?.examens_a_choisir > 0 : k === 'visites' ? a_('resultats') : a_(k))),
   };
   const FACES = [
@@ -1909,8 +1890,7 @@ function Espace() {
     ['aide', 'Aide', IconHelpCircle], ['compte', 'Mon compte', IconUserCircle],
   ].filter(Boolean);
   if (d && !FACES.some(([k]) => k === face)) setTimeout(() => setFace('aujourdhui'), 0);
-  /* 3.5.986 — MES DÉMARCHES : UNE LISTE D'ENTRÉE, PAS ONZE ONGLETS (Charles, 4 décembre 2026 : « onze onglets » ; « une liste
-     d'entrée : que voulez-vous faire ? »). Sans démarche choisie, l'écran liste celles qui sont ouvertes ; une ligne ouvre la
+  /* MES DÉMARCHES : UNE LISTE D'ENTRÉE, PAS ONZE ONGLETS. Sans démarche choisie, l'écran liste celles qui sont ouvertes ; une ligne ouvre la
      démarche, « Toutes mes démarches » y ramène. Une seule démarche ouverte s'ouvre directement. */
   const sousActif = !SOUS[face] ? null
     : SOUS[face].some(([k]) => k === sous[face]) ? sous[face]
@@ -1946,7 +1926,7 @@ function Espace() {
         {FACES.filter(([k]) => !['aide', 'compte'].includes(k)).map(([k, l, I]) => (
           <BoutonRail key={k} etroit f={{ k, l: window.innerWidth < 768 ? (k === 'messages' ? l : COURT[k] || l) : l, I }} actif={face === k}
             onClick={() => { setFace(k); if (k === 'demarches') setSous(x => ({ ...x, demarches: null })); }} />))}
-        {/* QUI EST CONNECTÉ (3.5.391, Charles : « dans la barre de gauche nom, prénom et matricule — en vertical au-dessus du (?) ») :
+        {/* QUI EST CONNECTÉ :
             l'espace se partage parfois (ordinateur de l'école, aperçu de la direction) ; on lit d'un coup d'œil de qui il s'agit. */}
         <div className="hidden md:flex flex-1 min-h-0 items-end justify-center pb-3 overflow-hidden">
           {d?.etudiant && <div className="text-second text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis max-h-full"
@@ -1960,7 +1940,7 @@ function Espace() {
             title="Se déconnecter"><IconLogout size={15} /><span className="md:hidden"> Se déconnecter</span></button>
         </div>
       </nav>
-      {/* SUR TÉLÉPHONE, LA BARRE DU BAS (3.6.082) : les faces à portée du pouce, « Plus » pour le reste. */}
+      {/* SUR TÉLÉPHONE, LA BARRE DU BAS : les faces à portée du pouce, « Plus » pour le reste. */}
       <BarreBasEspace label="Mon espace" onQuitter={quitter}
         entrees={FACES.filter(([k]) => !['aide', 'compte'].includes(k)).map(([k, l, I]) => ({ k, l: COURT[k] || l, I, actif: face === k,
           badge: k === 'messages' && nonLus ? nonLus : 0,
@@ -1973,7 +1953,7 @@ function Espace() {
         }} />)}
       <div className="space-y-4" data-visite="contenu">
         {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
-        {/* LA VERSION D'ESSAI (3.5.540, Charles : « je veux que les écrans aient aussi cette mention ») : un étudiant d'essai le lit sur
+        {/* LA VERSION D'ESSAI : un étudiant d'essai le lit sur
             chaque page ; ses documents portent « SPÉCIMEN — ESSAI ». */}
         {d?.essai && <Encadre etat="surveiller"><b>Version d’essai</b> — vous testez l’espace étudiant en avant-première. Les documents que vous obtenez ici portent la mention « SPÉCIMEN — ESSAI » et n’ont pas de valeur officielle. Vos remarques : Messages → Écrire à la direction.</Encadre>}
         {d?.apercu && <Encadre etat="surveiller"><b>Aperçu de la direction</b> — l’espace de {nom} tel qu’il le voit.
@@ -1987,7 +1967,7 @@ function Espace() {
           const lignes = [
             docsASigner.length > 0 && { k: 'docs', etat: 'surveiller', I: IconSignature, t: `${docsASigner.length} document(s) à ouvrir et à signer`, s: docsASigner.slice(0, 3).map(x => x.sujet).join(' · '), go: () => aller('documents') },
             reglASigner.length > 0 && { k: 'regl', etat: 'surveiller', I: IconBook, t: `${reglASigner.length} règlement(s) à lire et à signer`, s: reglASigner.map(x => x.titre).join(' · '), go: () => aller('documents') },
-            // MA PHOTO (3.5.606) : rappelée tant qu'aucune n'est acceptée ni en attente, ou qu'elle a été refusée.
+            // MA PHOTO : rappelée tant qu'aucune n'est acceptée ni en attente, ou qu'elle a été refusée.
             photoManque && { k: 'photo', etat: photoManque === 'refusee' ? 'corriger' : 'surveiller', I: IconCamera,
               t: photoManque === 'refusee' ? 'Votre photo d’identité n’a pas été acceptée' : 'Déposez votre photo d’identité',
               s: 'Une photo récente, sur fond blanc, pour votre dossier et votre carte d’étudiant', go: () => aller('demarches', 'photo') },
@@ -2014,8 +1994,7 @@ function Espace() {
         {face === 'parcours' && <Onglets f="parcours" />}
         {face === 'parcours' && sousActif === 'parcours' && <MonParcours onErreur={echec} />}
         {d && face === 'parcours' && sousActif === 'resultats' && (d.resultats.length ? (<>
-          {/* 3.5.986 — LES RÉSULTATS HORS CARTE, LE PIED DERRIÈRE « ? » (Charles, 4 décembre 2026 : « tableaux de résultats dans des
-              cartes ; pieds explicatifs »). Un intertitre par année, le tableau seul. */}
+          {/* LES RÉSULTATS HORS CARTE, LE PIED DERRIÈRE « ? ». Un intertitre par année, le tableau seul. */}
           <div className="flex justify-end"><BulleAide titre="Lire mes résultats" droite>« NA » : non acquis. Touchez une unité pour voir ses cours et ses acquis.
             Seuls les résultats des délibérations closes paraissent ici ; ce qui fait foi reste la pièce que l’école vous remet.</BulleAide></div>
           <ExamensARepasser resultats={d.resultats} />
@@ -2023,9 +2002,9 @@ function Espace() {
             <section key={a.annee} className="space-y-1.5">
               <h2 className="intertitre">{a.annee.replace('-', ' – ')}</h2>
               <Tableau className="[&_table]:table-fixed [&_table]:min-w-[40rem]">
-                {/* UNE COLONNE PAR SESSION (3.5.370, Charles : « une colonne S1, une colonne S2, avec le détail ») : décision et note de
+                {/* UNE COLONNE PAR SESSION : décision et note de
                     chaque session close ; « — » quand il n'y a pas (encore) de seconde session. */}
-                {/* LES MÊMES COLONNES D'UNE ANNÉE À L'AUTRE (3.5.610, Charles : « détail d'alignement ») : largeurs fixes, sinon chaque
+                {/* LES MÊMES COLONNES D'UNE ANNÉE À L'AUTRE : largeurs fixes, sinon chaque
                     tableau se dimensionne sur ses propres intitulés et les colonnes des sessions ne tombent pas l'une sous l'autre. */}
                 <TableauEntete><Th largeur="w-24">Unité</Th><Th>Intitulé</Th><Th largeur="w-48">1re session</Th><Th largeur="w-48">2e session</Th><Th largeur="w-10" /></TableauEntete>
                 <tbody>{a.ues.map(u => { const cle = `${a.annee}|${u.ue_num}|${u.decision}`; const ouvert = detailUE === cle; const avecDetail = !!u.detail?.cours;
@@ -2041,10 +2020,10 @@ function Espace() {
                     <Td>{cellule(1)}</Td><Td>{cellule(2)}</Td>
                     <Td align="droite">{avecDetail && <IconChevronRight size={14} className={`inline text-slate-400 transition-transform ${ouvert ? 'rotate-90' : ''}`} />}</Td>
                   </Tr>
-                  {/* LE RECOURS, À CÔTÉ DU REFUS (3.5.658) : seulement pour une UE refusée dont le délai court, ou dont le recours est introduit. */}
+                  {/* LE RECOURS, À CÔTÉ DU REFUS : seulement pour une UE refusée dont le délai court, ou dont le recours est introduit. */}
                   {(() => { const rc = a_('recours') && (etatRecours?.recours?.refus || []).filter(r => r.annee === a.annee && r.ue_num === u.ue_num).slice(-1)[0];
                     if (!rc) return null;
-                    // DÉLAI PASSÉ (Charles, 23 novembre 2026) : une mention grise, sans bouton.
+                    // DÉLAI PASSÉ : une mention grise, sans bouton.
                     if (!rc.ouvert && !rc.dossier) return (<tr><td colSpan={5} className="pt-0 pb-2 px-3 text-right text-second text-slate-500">
                       Délai de recours passé le {jourFr(rc.limite)} — pour toute question, adressez-vous à la direction.</td></tr>);
                     return (<tr><td colSpan={5} className="pt-0 pb-2 px-3">
@@ -2064,7 +2043,7 @@ function Espace() {
 
         {/* MES DOCUMENTS : les pièces de l'école, puis les règlements — tout ce qui se signe au même endroit. */}
         {d && face === 'documents' && (<>
-          {/* PLUS DE PIÈCES DÉPOSÉES ICI (3.5.398, Charles : « ne devrait plus y être ; on génère ! ») : l'étudiant obtient chaque
+          {/* PLUS DE PIÈCES DÉPOSÉES ICI : l'étudiant obtient chaque
               pièce, à jour, dans le centre de documents ; les dépôts restent au registre des envois de l'école. */}
           {a_('documents') && d.dette ? (
             <div className="bloc-etat px-3 py-2 text-sm" data-etat="corriger">
@@ -2126,7 +2105,7 @@ function Espace() {
         {texte && (
           <FenetreEspace titre={texte.titre} sous={`Version ${texte.numero}`} onFermer={() => setTexte(null)}
             pied={texte.source_url ? <a href={texte.source_url} target="_blank" rel="noreferrer" className="text-second text-iip-blue underline">Le texte officiel</a> : null}>
-            {/* Le texte, mis en page par Lucie, dans son cadre (3.5.203) : ses styles ne débordent pas sur l'espace. */}
+            {/* Le texte, mis en page par Lucie, dans son cadre : ses styles ne débordent pas sur l'espace. */}
             <iframe title={texte.titre} sandbox="" className="w-full border-0" style={{ height: '70vh' }}
               srcDoc={`<!doctype html><meta charset="utf-8"><style>body{font:15px/1.55 'Segoe UI',Arial,sans-serif;color:#16406A;margin:0;padding:4px}</style>${texte.contenu || ''}`} />
           </FenetreEspace>)}

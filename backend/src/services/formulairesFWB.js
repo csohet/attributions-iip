@@ -1,8 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES FORMULAIRES DE LA CIRCULAIRE 9760 — les modèles Word officiels de la FWB,
- * remplis par Lucie, rendus en Word (Charles, 27 septembre 2026 : « copie
- * conforme mais éditable » ; « génère tout »).
+ * remplis par Lucie, rendus en Word.
  *
  * Les 39 annexes vivent dans `circulaire-9760/`, telles que publiées. Chacune se
  * télécharge PRÉ-REMPLIE de ce que Lucie sait à coup sûr — l'établissement et
@@ -331,7 +330,7 @@ function remplirA27(x, d) {
       });
     });
   });
-  // LES BLOCS D'UE INUTILES S'EN VONT (3.5.082, Charles : « s'il n'y a qu'une UE, pourquoi tu laisses le reste ») : le
+  // LES BLOCS D'UE INUTILES S'EN VONT : le
   // modèle en prévoit trois ; on garde ceux que Lucie a remplis (un au moins), du « n) Intitulé… » du premier bloc vide
   // jusqu'à la fin du tableau du dernier.
   {
@@ -438,14 +437,13 @@ function remplirA1ter(x, d) {
   }
   // Toujours joint : le document des prestations mensuelles
   x = cocherLibelle(x, /^Document des prestations mensuelles/);
-  // Le contrat d'expert accompagne toujours ce Doc12 (Charles, 27/09/2026).
+  // Le contrat d'expert accompagne toujours ce Doc12.
   x = cocherLibelle(x, /^Copie du\/des contrat/);
   x = cocherLibelle(x, /^Expert/);
   return x;
 }
 
-/* LA SIGNATURE ET LE CACHET DORÉ SUR L'A27 (3.5.101, Charles : « pour les prestations des experts, il faut ajouter ma signature
- * et le sceau de l'établissement doré »). Deux images posées dans le Word, chacune sous son libellé : le cachet de
+/* LA SIGNATURE ET LE CACHET DORÉ SUR L'A27. Deux images posées dans le Word, chacune sous son libellé : le cachet de
  * l'établissement de la section (`cachetCourant`, le sceau doré de l'IIP par défaut) sous « Cachet de l'établissement », la
  * signature du chef d'établissement (`signatureCourante`) sous « Signature du chef de l'établissement ». */
 function dimsPng(buf) { return buf.length > 24 && buf.readUInt32BE(12) === 0x49484452 ? { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) } : { w: 1, h: 1 }; }
@@ -488,13 +486,13 @@ export async function remplirAnnexe(cle, d) {
   let x = await zip.file('word/document.xml').async('string');
   x = remplirIdentite(x, d);
   if (SPECIFIQUES[cle]) x = SPECIFIQUES[cle](x, d);
-  // Ce qui a été tapé dans la fenêtre de l'annexe (3.5.083) : posé dans les blancs qui restent.
+  // Ce qui a été tapé dans la fenêtre de l'annexe : posé dans les blancs qui restent.
   if (d.libres && Object.keys(d.libres).length) x = appliquerLibres(x, d.libres);
   if (cle === 'A27') {
     x = await insererImageSous(zip, x, /Cachet de l.établissement/, cachetCourant(), 3.2, 'cachet');
     x = await insererImageSous(zip, x, /Signature du chef de l.établissement/, signatureCourante(), 4.2, 'signature');
   }
-  zip.file('word/document.xml', noircirWord(x));   // les cases cochées se noircissent (3.5.678)
+  zip.file('word/document.xml', noircirWord(x));   // les cases cochées se noircissent
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 

@@ -1,11 +1,11 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA PAGE PUBLIQUE DU SIMULATEUR DES SALLES (3.5.877) : `/salles/<jeton>`, pour les collègues de la HELB, sans compte Lucie.
+ * LA PAGE PUBLIQUE DU SIMULATEUR DES SALLES : `/salles/<jeton>`, pour les collègues de la HELB, sans compte Lucie.
  * Le jeton fait foi ; la page ne lit que `GET /api/simulateur-salles/public/:jeton` (lecture seule). Rien ne s'écrit.
  *
- * UN DESSIN À ELLE, CELUI DU CAMPUS (Charles, 1er décembre 2026 : « hors IIP pour le moment mais ASBL, faire un design propre »).
+ * UN DESSIN À ELLE, CELUI DU CAMPUS.
  * Ni l'IIP ni la HELB : les couleurs des deux logos réunies dans un filet — orange, bleu clair et marine de l'Institut ; vert, bleu,
- * rouge et violet de la HELB — et « Ilya Prigogine » dans l'orange commun (les arcs dessinés sont retirés en 3.5.889 : « moche »). Les couleurs de Lucie sont redéfinies pour cette page seulement
+ * rouge et violet de la HELB — et « Ilya Prigogine » dans l'orange commun. Les couleurs de Lucie sont redéfinies pour cette page seulement
  * (variables posées sur l'enveloppe), si bien que le simulateur, partagé avec Lucie, prend ces teintes sans rien savoir.
  */
 import { useEffect, useState } from 'react';
@@ -45,12 +45,12 @@ export default function SallesPubliques() {
   const { jeton } = useParams();
   const [d, setD] = useState(null);
   const [erreur, setErreur] = useState(null);
-  // LE CODE D'ACCÈS (3.5.896) : demandé quand le lien en porte un ; gardé pour la session de l'onglet.
+  // LE CODE D'ACCÈS : demandé quand le lien en porte un ; gardé pour la session de l'onglet.
   const cle = `salles.code.${jeton}`;
   const [demandeCode, setDemandeCode] = useState(null);   // null, ou { message }
   const [code, setCode] = useState('');
   const [codeOk, setCodeOk] = useState('');
-  // LA PROPOSITION DE SALLES (3.5.928) : quand l'IIP en a calculé une, elle s'ouvre d'abord ; le simulateur reste à côté.
+  // LA PROPOSITION DE SALLES : quand l'IIP en a calculé une, elle s'ouvre d'abord ; le simulateur reste à côté.
   const [vue, setVue] = useState('proposition');
   const envoyer = async corps => {
     const r = await fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/commentaire`, {

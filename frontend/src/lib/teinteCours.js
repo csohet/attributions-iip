@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA COULEUR D'UN COURS DANS UN HORAIRE (Charles, 9 octobre 2026 : « les tuiles
- * doivent être colorées, pour bien les repérer, et pas juste la bande »).
+ * LA COULEUR D'UN COURS DANS UN HORAIRE.
  *
  * Une teinte par unité, déclinée par cours, toujours la même : 250.1 a la même couleur dans
  * l'Horaire de la semaine et dans la simulation de l'année. C'est un REPÈRE,
@@ -12,8 +11,7 @@
 // Dix teintes éloignées, dans un ordre qui alterne : deux numéros voisins ne se ressemblent pas.
 const PALETTE = ['#2F6FB0', '#C2410C', '#3E7D5E', '#BE185D', '#0E7490', '#A16207', '#4D7C0F', '#9F1239', '#475569', '#0F766E'];
 
-/* DES COULEURS PROCHES PAR UNITÉ (Charles, 9 octobre 2026 : « des couleurs
-   semblables par UE »). L'UNITÉ choisit la teinte (250 dans 250.1), le COURS
+/* DES COULEURS PROCHES PAR UNITÉ. L'UNITÉ choisit la teinte (250 dans 250.1), le COURS
    la décline : 250.1 la teinte franche, 250.2 plus sombre, 250.3 plus claire… */
 const NUANCES = [0, -0.28, 0.25, -0.45, 0.4, -0.14, 0.12];
 const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -30,8 +28,7 @@ export function teinteCours(code) {
 }
 
 /** Le style d'une tuile : fond teinté, liseré gauche plus foncé que le fond, et (au choix) un filet. `filet: false` — un seul
- *  cadre, celui de l'horaire (3.5.085, Charles : « trop de cadres… un seul ; chaque cours une couleur différente, bande latérale
- *  plus foncée que le fond »), pour l'horaire du professeur dans Lucie et dans son espace. */
+ *  cadre, celui de l'horaire, pour l'horaire du professeur dans Lucie et dans son espace. */
 export function styleTuileCours(code, { fond = 18, filet = true } = {}) {
   const c = teinteCours(code);
   return {

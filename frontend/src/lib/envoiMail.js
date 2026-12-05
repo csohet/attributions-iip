@@ -6,7 +6,7 @@ import { authHeaders } from './api.js';
  * L'envoi de documents par courriel est-il allumé ? (Configuration → Courriels)
  *
  * Demandé une fois par chargement de page et partagé : dix aperçus ne font
- * pas dix appels. `rafraichir()` après un changement dans Configuration.
+ * pas dix appels. `rafraichir` après un changement dans Configuration.
  */
 let cache = null;
 let enCours = null;

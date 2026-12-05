@@ -57,7 +57,7 @@ db.exec(`
            (900, 'AA900.3', 3, 'C2', 'Troisième acquis'),
            (900, 'AA900.4', 4, 'C2', 'Quatrième acquis');
 `);
-// Les poids ont une année (2.12.179) : le banc les pose pour les deux années qu'il lit.
+// Les poids ont une année : le banc les pose pour les deux années qu'il lit.
 for (const an of ['2025-2026', '2026-2027']) {
   for (const [cc, aa] of [['C1','AA900.1'],['C1','AA900.2'],['C2','AA900.3'],['C2','AA900.4']]) {
     db.prepare(`INSERT OR REPLACE INTO aa_ponderation (annee_scolaire, ue_num, cours_code, aa_code, poids)

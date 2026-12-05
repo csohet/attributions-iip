@@ -1,8 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LE « + » DE L'HORAIRE (3.5.750, Charles, 26 novembre 2026 : « bouton + pour horaire »). Ajouter une séance depuis n'importe
+/* (CS) LE « + » DE L'HORAIRE. Ajouter une séance depuis n'importe
    quelle vue (classe, professeur, local) et depuis la journée. La séance naît reliée à son ATTRIBUTION (POST /api/horaire/seance avec
    `attribution_id`) : professeur, groupe et lien sont ceux de l'attribution.
-   PAR ÉTAPES (3.5.755, Charles : « un sélecteur de section qui réduit la liste des cours ; plus dynamique ou automatique ») :
+   PAR ÉTAPES :
    section → unité → cours → groupe et professeur, en boutons ; un seul choix possible se prend tout seul. La section et l'unité
    partent de la vue ouverte (la classe, le professeur). La durée se propose d'après ce qui reste à placer (un bloc de 2 h au plus). */
 import { useEffect, useMemo, useState } from 'react';

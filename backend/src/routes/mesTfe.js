@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// MES TFE (3.5.210, Charles, 7 novembre 2026 : « avons-nous tout pensé ? » ; tranché : le professeur voit ses TFE et leur
+// MES TFE (tranché : le professeur voit ses TFE et leur
 // suivi, et remplit les fiches d'évaluation de son rôle). Monté sur /api/mes-cours/tfe AVANT les routes paramétriques de Mes
 // cours ; l'espace enseignant le lit par le relais.
 //

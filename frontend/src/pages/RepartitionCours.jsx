@@ -15,7 +15,7 @@ import { BadgePrimo, PastilleEtat, MenuPoints, useImportsEcran } from '../compon
  * Les lignes viennent du PAE : les inscrits de l'unité, avec leur
  * organisation de délibération en badge. La case dit « il a cours ici ».
  *
- * Trois règles, posées par Charles (24 septembre 2026) :
+ * Trois règles, posées :
  *  1. cocher HORS de l'organisation de délibération se CONFIRME ;
  *  2. un cours sans groupe = « Tous » — chaque inscrit y est d'office,
  *     rien ne s'écrit ;
@@ -26,11 +26,11 @@ import { BadgePrimo, PastilleEtat, MenuPoints, useImportsEcran } from '../compon
  */
 const cle = (eid, code) => `${eid}|${code}`;
 const cleGroupe = (g) => `${g.num_organisation}|${g.groupe || ''}`;
-// La pastille de section d'un inscrit du tronc commun (3.5.111) : courte, lisible d'un coup d'œil.
+// La pastille de section d'un inscrit du tronc commun : courte, lisible d'un coup d'œil.
 const ABREGES = { 'Optométrie': 'OPTO', 'Orthoptie': 'ORTHO', 'Psychomotricité': 'PSYMOT' };
 const abregeSection = s => ABREGES[s] || String(s || '').toUpperCase().slice(0, 6);
 
-/* UN CLASSEUR DE GROUPES (Jérôme, 24 septembre 2026) : les groupes de labo se
+/* UN CLASSEUR DE GROUPES : les groupes de labo se
  * composent dans Excel — « Groupe 1 — 17 étudiants », puis Nom, Prénom, Mail,
  * Cours suivis. On le relit tel quel : un titre « Groupe N » ouvre un groupe,
  * la ligne d'en-têtes dit où sont les colonnes, chaque ligne suivante est un
@@ -41,7 +41,7 @@ const normNom = t => sansAccent(t).toUpperCase().replace(/[^A-Z]+/g, ' ').trim()
 const premierMot = t => normNom(t).split(' ')[0] || '';
 /* LE RANG D'UN GROUPE, qu'il s'écrive en chiffre ou en lettre : les
  * attributions de TIM nomment leurs groupes A, B, C, D… quand le classeur
- * dit Groupe 1, 2, 3, 4 (Jérôme, 24 septembre 2026). 1 = A, 2 = B, etc. Une
+ * dit Groupe 1, 2, 3, 4. 1 = A, 2 = B, etc. Une
  * étiquette de plus d'une lettre (« Ts ») n'a pas de rang : elle ne se
  * confond avec aucun groupe. */
 const rangGroupe = t => {
@@ -84,8 +84,7 @@ async function lireClasseurGroupes(fichier) {
         cours: col.cours >= 0 && r[col.cours]
           ? String(r[col.cours]).split(/[+,;/]/).map(x => x.trim()).filter(Boolean) : null,
       };
-      /* UN ÉTUDIANT PEUT AVOIR UN GROUPE PAR COURS (3.5.152, Charles : « n'est-il pas possible de faire un seul
-         import ? ») : en 254.2 il est en G, en 254.1 en D, en 257.2 en C. Le doublon se juge donc sur l'étudiant,
+      /* UN ÉTUDIANT PEUT AVOIR UN GROUPE PAR COURS : en 254.2 il est en G, en 254.1 en D, en 257.2 en C. Le doublon se juge donc sur l'étudiant,
          le groupe ET les cours — la même ligne recopiée sur deux feuilles reste lue une fois. */
       const k = `${mail || `${normNom(ligne.nom)}|${normNom(ligne.prenom)}`}|${ligne.groupe}|${(ligne.cours || []).join('+')}`;
       if (vus.has(k)) continue;
@@ -95,7 +94,7 @@ async function lireClasseurGroupes(fichier) {
   return lignes;
 }
 
-/* LES GROUPES DE L'HORAIRE (3.5.717) — un fichier Nom · Prénom · UE · Groupe (Excel ou CSV à « ; ») : simulation, puis écriture.
+/* LES GROUPES DE L'HORAIRE — un fichier Nom · Prénom · UE · Groupe (Excel ou CSV à « ; ») : simulation, puis écriture.
    Les lettres de la répartition et des attributions ne changent pas. */
 async function importerGroupesHoraire(fichier, annee) {
   if (!fichier) return;
@@ -144,7 +143,7 @@ async function importerGroupesHoraire(fichier, annee) {
   } catch (e) { await informer(`L'import n'a pas abouti : ${e.message}`); }
 }
 
-/* RENOMMER COMME L'HORAIRE (3.5.719) — lettres → numéros de l'horaire, étudiants replacés d'après leur numéro. Simulation d'abord. */
+/* RENOMMER COMME L'HORAIRE — lettres → numéros de l'horaire, étudiants replacés d'après leur numéro. Simulation d'abord. */
 async function renommerCommeHoraire(annee) {
   const appel = async simulation => {
     const r = await fetch('/api/etudiants/repartition-cours/groupes-horaire/renommer', { method: 'POST', headers: authHeaders(),
@@ -178,7 +177,7 @@ export default function RepartitionCours() {
   const [coches, setCoches] = useState(new Set());
   const [q, setQ] = useState('');
   const [fPrimo, setFPrimo] = useState('');           // '' tous · 'primo' · 'anciens'
-  // Tronc commun (3.5.111) : la section DE L'ÉTUDIANT — '' toutes · '∅' sans section · sinon le code ; d'office celle choisie.
+  // Tronc commun : la section DE L'ÉTUDIANT — '' toutes · '∅' sans section · sinon le code ; d'office celle choisie.
   const [fSection, setFSection] = useState('');
   const [erreur, setErreur] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -216,7 +215,7 @@ export default function RepartitionCours() {
     } catch (e) { setErreur(e.message); }
   }
 
-  /* LA COORDINATION QUI SUPERVISE LE GROUPE (tronc commun, 3.5.109) : posée par la direction et le secrétariat, elle
+  /* LA COORDINATION QUI SUPERVISE LE GROUPE : posée par la direction et le secrétariat, elle
      s'écrit sur les lignes d'attribution du groupe ; sa coordination reçoit en plus les rappels du groupe. */
   async function poserSupervision(c, g, section) {
     setErreur(null);
@@ -285,7 +284,7 @@ export default function RepartitionCours() {
   const coursAvecGroupes = useMemo(
     () => (data?.cours || []).filter(c => !c.sans_groupe), [data]);
 
-  /* LES DISPENSES (Charles, 9 octobre 2026, cas Dethier) : dispensé d'un
+  /* LES DISPENSES : dispensé d'un
      cours (VAP, report) ou de l'unité (VA), l'étudiant n'a pas de groupe à y
      recevoir. La case se grise et dit pourquoi ; rien ne s'y pose. */
   const dispense = (e, c) => {
@@ -343,7 +342,7 @@ export default function RepartitionCours() {
         horsOrg[0].num_organisation, g.num_organisation))) return;
     for (const e of cibles) poser(e, c, g);
     // LA SÉLECTION RESTE : c'est elle qui permet d'enchaîner — les mêmes dix
-    // noms, un clic sur 333.1·A, puis 333.2·B, puis 333.3·C (Charles,
+    // noms, un clic sur 333.1·A, puis 333.2·B, puis 333.3·C
     // 25 septembre). On la vide soi-même quand on passe au groupe suivant.
   }
 
@@ -401,7 +400,7 @@ export default function RepartitionCours() {
 
   const etiquette = (g) => `Org ${g.num_organisation}${g.groupe ? ` · Gr. ${g.groupe}` : ''}`;
 
-  /* RENOMMER UN GROUPE ICI, ET L'ATTRIBUTION SUIT (3.1.23). Le nom vit sur la
+  /* RENOMMER UN GROUPE ICI, ET L'ATTRIBUTION SUIT. Le nom vit sur la
      ligne d'attribution ; les étudiants déjà placés le suivent. Un nom déjà
      pris par un autre groupe du cours : les deux s'échangent. */
   const peutRenommer = peutGeste('attributions.modifier') && ecritModule('attributions');
@@ -484,7 +483,7 @@ export default function RepartitionCours() {
     const numsClasseur = new Set(classeur.lignes.map(l => rangGroupe(l.groupe)));
     const blocs = {}, ambigus = {}, sansGroupes = [];
     for (const code of codesUE) {
-      // UN COURS QUE LE CLASSEUR NE NOMME PAS N'A RIEN À DEMANDER (3.5.175) : le fichier de 257.2 ouvert sur l'UE 254
+      // UN COURS QUE LE CLASSEUR NE NOMME PAS N'A RIEN À DEMANDER : le fichier de 257.2 ouvert sur l'UE 254
       // demandait encore quelle activité de 254.1 devait le recevoir.
       if (!classeur.lignes.some(l => !l.cours || l.cours.includes(code))) continue;
       const cands = coursAvecGroupes.filter(c => c.cours_code === code);
@@ -536,7 +535,7 @@ export default function RepartitionCours() {
     });
   }
 
-  /* 3.5.986 — ENTRER, C'EST IMPORTER (Charles, 4 décembre 2026 : « tout d'un coup, tout est bon, on code ») : les deux dépôts de
+  /* ENTRER, C'EST IMPORTER : les deux dépôts de
      fichier se déclarent à la fenêtre « Importer » du rail ; les champs de fichier restent ici, cachés. Hors axe, les boutons
      restent. */
   const refHoraire = useRef(null), refClasseur = useRef(null);
@@ -556,7 +555,7 @@ export default function RepartitionCours() {
         onChange={e => { importerGroupesHoraire(e.target.files?.[0], annee); e.target.value = ''; }} />
       <input ref={refClasseur} type="file" accept=".xlsx,.xls" className="hidden"
         onChange={e => { chargerClasseur(e.target.files?.[0]); e.target.value = ''; }} />
-      {/* 3.5.986 — une barre, une ligne : section · UE ‹ › | Enregistrer · Plus (Charles, 4 décembre 2026) ; l'année est celle du
+      {/* une barre, une ligne : section · UE ‹ › | Enregistrer · Plus ; l'année est celle du
           sélecteur global (la pastille d'année est retirée). */}
       <div className="flex items-center gap-2 flex-nowrap">
         <IconUsersGroup size={18} className="text-iip-turquoise flex-none" />
@@ -567,8 +566,8 @@ export default function RepartitionCours() {
           {sections.map(s => <option key={s.code} value={s.code}>{s.code} — {s.libelle}</option>)}
         </select>
         {/* Une section porte vite vingt UE : un sélecteur, pas un mur de
-            pastilles (Charles, 25 septembre). */}
-        {/* ◀ ▶ D'UNE UE À L'AUTRE (Charles, 8 octobre 2026) — dans l'ordre de la
+            pastilles. */}
+        {/* ◀ ▶ D'UNE UE À L'AUTRE — dans l'ordre de la
             liste ; un placement non enregistré se garde ou s'abandonne d'abord. */}
         {ues && ueNum != null && (() => {
           const i = ues.findIndex(u => u.ue_num === ueNum);
@@ -634,7 +633,7 @@ export default function RepartitionCours() {
             <span className="text-slate-500">
               {classeur.lignes.length} étudiants lus · {new Set(classeur.lignes.map(l => l.groupe)).size} groupes · appliqué à l'UE {ueNum}
             </span>
-            {/* LE CLASSEUR D'UNE AUTRE UNITÉ (3.5.175) : il le dit, au lieu de « Placer 0 affectation ». */}
+            {/* LE CLASSEUR D'UNE AUTRE UNITÉ : il le dit, au lieu de « Placer 0 affectation ». */}
             {(() => {
               const nommes = [...new Set(classeur.lignes.flatMap(l => l.cours || []))];
               const ici = new Set((data?.cours || []).map(c => c.cours_code));
@@ -783,7 +782,7 @@ export default function RepartitionCours() {
                       {c.sans_groupe ? ' · sans groupe'
                         : ` · ${c.groupes.length} groupes${c.plafond_groupe ? ` · plafond ${c.plafond_groupe}` : ''}`}
                     </span>
-                    {/* HORS DU CARNET DE COTES (Charles, 8 octobre 2026) : de l'EPT, des
+                    {/* HORS DU CARNET DE COTES : de l'EPT, des
                         périodes de correction… — le titulaire ne la voit pas dans Mes cours. */}
                     <label className={`mt-0.5 inline-flex items-center gap-1 text-mention font-normal ${c.hors_carnet ? 'text-slate-400' : 'text-slate-600'} ${peutRenommer ? 'cursor-pointer' : ''}`}
                       title="Décoché : cette activité n'ouvre pas de carnet de cotes dans Mes cours (EPT, périodes de correction…)">
@@ -833,7 +832,7 @@ export default function RepartitionCours() {
                   <tr key={e.id} className="ligne-maison">
                     {/* LA COLONNE FIGÉE A UN FOND PLEIN : transparente et floutée, elle
                         laissait voir en tache les ronds qui défilent dessous. Et la
-                        pastille ne se coupe jamais en deux (Charles, 4 octobre 2026). */}
+                        pastille ne se coupe jamais en deux. */}
                     <td className="px-3 py-1.5 text-left sticky left-0 z-[1] bg-white border-r border-slate-100 max-w-[320px]">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <input type="checkbox" className="flex-none" checked={coches.has(e.id)}
@@ -917,7 +916,7 @@ export default function RepartitionCours() {
           </table>
         </div>
 
-        {/* INSCRITS, NON ADMIS (3.5.845) : inscrits à l'unité, mais sans accès aux cours ni aux examens (prérequis non acquis,
+        {/* INSCRITS, NON ADMIS : inscrits à l'unité, mais sans accès aux cours ni aux examens (prérequis non acquis,
             gardés inscrits — un SLE ne se désinscrit pas). Hors des groupes et des effectifs. */}
         {(data.non_admis || []).length > 0 && (
           <div className="carte">

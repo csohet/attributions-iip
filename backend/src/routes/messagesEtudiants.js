@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES MESSAGES AUX ÉTUDIANTS, CÔTÉ ÉCOLE (3.1.516). Le métier et les droits : lib/messagesEtudiants.js.
+ * LES MESSAGES AUX ÉTUDIANTS, CÔTÉ ÉCOLE. Le métier et les droits : lib/messagesEtudiants.js.
  * Secrétariat et direction : à tous ; coordination : ses sections ; enseignants : les inscrits de leurs UE.
  * Chacun lit ses messages et les réponses qu'ils reçoivent ; la direction lit tout.
  */
@@ -16,7 +16,7 @@ import { migrerMessages, peutEcrire, peutEnvoyer, perimetre, resoudre, resume, e
 const r = Router();
 const qui = req => nomEcranDuCompte(req.user?.nom, req.user?.email) || req.user?.email || '?';
 const garde = (req, res) => { if (peutEcrire(req.user)) return true; res.status(403).json({ error: 'Réservé à la direction, au secrétariat, aux coordinations et aux enseignants.' }); return false; };
-// Écrire un NOUVEAU message (3.5.650) : coupé pour professeurs et coordinations tant que la fonction n'est pas ouverte.
+// Écrire un NOUVEAU message : coupé pour professeurs et coordinations tant que la fonction n'est pas ouverte.
 const gardeEnvoi = (req, res) => { if (!garde(req, res)) return false; if (peutEnvoyer(req.user)) return true;
   res.status(403).json({ error: 'Écrire aux étudiants est réservé, pour le moment, au secrétariat et à la direction.', ferme: true }); return false; };
 

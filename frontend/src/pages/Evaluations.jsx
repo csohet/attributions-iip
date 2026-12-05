@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) L'ÉVALUATION DU PERSONNEL — l'écran (3.5.605 ; serveur : backend/src/lib/evaluationPersonnel.js, routes/evaluations.js).
+/* (CS) L'ÉVALUATION DU PERSONNEL — l'écran.
    Personnel → Évaluations, l'adresse /evaluations, et l'espace enseignant pour l'évalué. Le code (TOTP, ou envoyé par courriel à qui
    n'a pas d'application) est redemandé à l'entrée et vaut 15 minutes sans activité. L'aveugle est tenu par le serveur : l'écran ne
    reçoit pas la grille de l'autre partie avant la synthèse. */
@@ -84,7 +84,7 @@ function Grille({ ev, contenu: initial, lecture, onRecharger, essai = false }) {
   const maj = (id, champ, v) => setC(x => ({ ...x, [id]: { ...(x[id] || {}), [champ]: v } }));
   useEffect(() => {
     if (premier.current) { premier.current = false; return undefined; }
-    if (lecture || essai) return undefined;   // (3.6.065) l'aperçu se remplit pour voir, rien ne s'enregistre
+    if (lecture || essai) return undefined;   // l'aperçu se remplit pour voir, rien ne s'enregistre
     setEtat('à enregistrer');
     const t = setTimeout(() => appel(`/${ev.id}/grille`, { method: 'PUT', ...corps({ contenu: c }) })
       .then(() => setEtat('enregistré')).catch(e => setEtat(e.message)), 1200);
@@ -291,7 +291,7 @@ function Detail({ id, gestion, onRetour, onReauth }) {
     if (!r.ok) { setMsg((await r.json().catch(() => ({}))).error || 'PDF indisponible.'); return; }
     const url = URL.createObjectURL(await r.blob()); window.open(url, '_blank');
   };
-  /* SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026) : le compte rendu PDF se produit depuis Éditions ; dans l'espace
+  /* SORTIR → ÉDITIONS : le compte rendu PDF se produit depuis Éditions ; dans l'espace
      enseignant (hors rail), le bouton reste. */
   const enEditions = useEditionsEcran([ev && ['validee', 'archivee'].includes(ev.etat) && { cle: `evaluation-${id}`, label: `Compte rendu d’évaluation — ${ev.evalue?.nom || ''}`, description: ev.periode, onClick: pdf }]);
   if (!ev) return <div className="p-6 text-slate-400 text-sm">{msg || 'Chargement…'}</div>;
@@ -304,7 +304,7 @@ function Detail({ id, gestion, onRetour, onReauth }) {
     ...(synth ? [['synthese', 'Synthèse'], ['cr', 'Compte rendu']] : []),
     ...(gestion.gestionnaire ? [['journal', 'Journal']] : []),
   ];
-  // (3.6.068) UN BROUILLON S'OUVRE SUR SON PARAMÉTRAGE (Charles : la page ne montrait que « la grille s'ouvre quand la direction
+  // UN BROUILLON S'OUVRE SUR SON PARAMÉTRAGE (la page ne montrait que « la grille s'ouvre quand la direction
   // ouvre l'évaluation », sans onglet choisi) : une face qui n'existe pas pour cet état cède la place à la première qui existe.
   const vue = faces.some(([k]) => k === face) ? face : faces[0]?.[0];
   const ouvrirFace = f => { setFace(f); if (f === 'journal') appel(`/${id}/journal`).then(setJournal).catch(e => setMsg(e.message)); };
@@ -322,20 +322,20 @@ function Detail({ id, gestion, onRetour, onReauth }) {
         <h1 className="titre-ecran">{ev.evalue.nom} — {ev.periode}</h1>
         <PastilleEtat etat={ETAT_PASTILLE[ev.etat]}>{ev.etat_libelle}</PastilleEtat>
         <span className="text-second text-slate-500">Votre rôle : {ROLE[ev.role]} · évaluateur {ev.evaluateur.nom}{ev.remise_le ? ` · remise le ${dateFr(ev.remise_le)}` : ''}</span>
-        {/* (3.6.069) La date de remise se pose ou se déplace jusqu'à la validation ; l'évalué en est prévenu. */}
+        {/* La date de remise se pose ou se déplace jusqu'à la validation ; l'évalué en est prévenu. */}
         {gestion.gestionnaire && !['brouillon', 'validee', 'archivee'].includes(ev.etat) && (
           <label className="inline-flex items-center gap-2 text-second text-slate-600">Date de remise
             <input type="date" className="controle" key={ev.remise_le || 'vide'} defaultValue={ev.remise_le ? String(ev.remise_le).slice(0, 10) : ''}
               onBlur={async e => { if ((e.target.value || null) === (ev.remise_le ? String(ev.remise_le).slice(0, 10) : null)) return; setMsg(null); try { await appel(`/${id}/remise`, { method: 'PUT', ...corps({ remise_le: e.target.value || null }) }); charger(); } catch (x) { setMsg(x.message); } }} />
           </label>)}
         {!enEditions && ['validee', 'archivee'].includes(ev.etat) && <button type="button" className="bouton" onClick={pdf}><IconFileTypePdf size={15} /> Compte rendu PDF</button>}
-        {/* 3.5.986 — Rouvrir et Archiver dans Plus ; l'action forte de l'étape reste dans sa face. */}
+        {/* Rouvrir et Archiver dans Plus ; l'action forte de l'étape reste dans sa face. */}
         {gestion.gestionnaire && <span className="ml-auto"><MenuPoints libelle="Plus" items={[
           ['attente', 'synthese'].includes(ev.etat) && { label: 'Rouvrir une grille…', onClick: reouvrir },
           ev.etat === 'validee' && { label: 'Archiver', onClick: async () => { try { await appel(`/${id}/archiver`, { method: 'POST' }); charger(); } catch (e) { setMsg(e.message); } } },
         ].filter(Boolean)} /></span>}
       </div>
-      {/* Le petit train des étapes (3.5.986). */}
+      {/* Le petit train des étapes. */}
       <div className="max-w-3xl"><FriseEtapes compacte etapes={ETAPES.map(([k, l], i) => ({ cle: k, libelle: l, etat: i < iEtat ? 'fait' : i === iEtat ? 'courant' : 'avenir' }))} /></div>
       {ev.action && <Encadre etat="disponible" titre="À faire">{ev.action}</Encadre>}
       {ev.dates.purgee_le && <Encadre etat="neutre">Le contenu a été effacé le {dateFr(ev.dates.purgee_le)} (durée de conservation atteinte).</Encadre>}
@@ -356,7 +356,7 @@ function Detail({ id, gestion, onRetour, onReauth }) {
 
 /* ── Les référentiels (direction) ──────────────────────────────────────── */
 const TYPES = { texte: 'Texte libre', missions: 'Missions (niveau 1 à 4 ou NO)', objectifs: 'Objectifs de la période', comportements: 'Comportements (fréquence 1 à 5)', techniques: 'Compétences techniques (maîtrise 1 à 4)' };
-/* L'APERÇU D'UN RÉFÉRENTIEL (3.6.065, Charles : « je voudrais un preview ») : la grille telle que la personne la remplira, avec un
+/* L'APERÇU D'UN RÉFÉRENTIEL : la grille telle que la personne la remplira, avec un
    objectif d'exemple ; on peut cliquer et écrire pour voir, rien ne s'enregistre. */
 function ApercuReferentiel({ r, echelles, onFermer }) {
   const ev = { id: 0, referentiel: { structure: r.structure }, echelles: echelles || {},

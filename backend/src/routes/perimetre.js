@@ -34,9 +34,7 @@ import { peut } from '../middleware/permissions.js';
 const r = Router();
 
 /**
- * LE PARCOURS DES ÉTUDIANTS, TOUTES ANNÉES ET SESSIONS (Charles, 30 octobre 2026 : « choisir l'année en cours, tout
- * le parcours, ou cocher les années selon l'étudiant » ; « attestations : les réussites, les ajournements et les
- * refus »). Pour chaque étudiant : ses années d'inscription, et chaque décision par unité et par session. C'est ce
+ * LE PARCOURS DES ÉTUDIANTS, TOUTES ANNÉES ET SESSIONS. Pour chaque étudiant : ses années d'inscription, et chaque décision par unité et par session. C'est ce
  * que lit l'écran pour proposer les années et compter ce qui sortira ; les pièces, elles, viennent de leurs routes.
  */
 r.post('/parcours', authRequired, (req, res) => {
@@ -114,10 +112,9 @@ r.post('/etudiants', authRequired, (req, res) => {
   const ueNums = Array.isArray(req.body?.ue_nums) ? req.body.ue_nums.map(Number) : [];
   const coursCodes = Array.isArray(req.body?.cours_codes) ? req.body.cours_codes : [];
   const perim = getUserSections(req.user);
-  /* UN ÉTUDIANT CHOISI EST LE PÉRIMÈTRE (Charles, 30 octobre 2026 : « si je choisis l'étudiant, je ne dois plus
-     choisir sa section ») : ses unités de l'année, quelle que soit leur section. */
+  /* UN ÉTUDIANT CHOISI EST LE PÉRIMÈTRE : ses unités de l'année, quelle que soit leur section. */
   const seulId = Number(req.body?.etudiant_id) || null;
-  /* SANS INSCRIPTION CETTE ANNÉE, SA DERNIÈRE ANNÉE (3.5.358, Charles : annexes 1 et 2 d'une étudiante diplômée en 2025-2026) :
+  /* SANS INSCRIPTION CETTE ANNÉE, SA DERNIÈRE ANNÉE :
      sinon l'étudiante choisie n'aurait aucune unité, et ses pièces resteraient grisées. */
   if (seulId && !db.prepare('SELECT 1 FROM etudiant_inscription WHERE etudiant_id = ? AND annee_scolaire = ? LIMIT 1').get(seulId, annee)) {
     annee = db.prepare('SELECT MAX(annee_scolaire) a FROM etudiant_inscription WHERE etudiant_id = ?').get(seulId)?.a || annee;
@@ -149,7 +146,7 @@ r.post('/etudiants', authRequired, (req, res) => {
   // Le périmètre de l'utilisateur s'applique toujours, quoi qu'il demande.
   let liste = [...ues];
   if (perim) {
-    // « IN () » sur un périmètre vide : SQLite refuse la requête.
+    // « IN  » sur un périmètre vide : SQLite refuse la requête.
     const cl = clauseSections(perim, 'section');
     const marques = liste.map(() => '?').join(',');
     const ok = new Set(db.prepare(`SELECT ue_num FROM ue
@@ -168,7 +165,7 @@ r.post('/etudiants', authRequired, (req, res) => {
       -- Au congé-éducation payé cette année, hors Flandre (qui n'utilise pas nos pièces).
       EXISTS (SELECT 1 FROM etudiant_cep c WHERE c.etudiant_id = e.id AND c.annee_scolaire = i.annee_scolaire
                 AND COALESCE(c.region, '') <> 'flandre') AS cep,
-      -- UN DOSSIER D'AMÉNAGEMENT CETTE ANNÉE (3.5.656) : marqué pour qui a accès aux AR, et pour lui seul (confidentiel).
+      -- UN DOSSIER D'AMÉNAGEMENT CETTE ANNÉE : marqué pour qui a accès aux AR, et pour lui seul (confidentiel).
       ${voitAR ? `EXISTS (SELECT 1 FROM amenagement_dossier a WHERE a.etudiant_id = e.id AND a.annee_scolaire = i.annee_scolaire)` : '0'} AS ar
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
     WHERE i.annee_scolaire = ? AND i.ue_num IN (${marques}) ${seulId ? 'AND i.etudiant_id = ?' : ''}
@@ -202,8 +199,7 @@ r.post('/etudiants', authRequired, (req, res) => {
     });
   }
 
-  /* NOUVEAU ET BLOC (Charles, 6 octobre 2026 : « envoyer le PAE à tous les
-     NOUVEAUX étudiants de BA1 »). Nouveau = aucune inscription ni
+  /* NOUVEAU ET BLOC. Nouveau = aucune inscription ni
      valorisation avant cette année — la règle du « primo » de la liste
      Étudiants ; le bloc est celui que lit cette même liste. */
   const anciens = new Set([
@@ -220,7 +216,7 @@ r.post('/etudiants', authRequired, (req, res) => {
     reussites: e.unites.filter(u => u.resultat === 'reussi').length,
     echecs: e.unites.filter(u => u.resultat === 'ajourne' || u.resultat === 'refuse').length,
     // Séparés : un PP est REFUSÉ dès la première session, et sa motivation de
-    // refus doit pouvoir sortir en juin (9 octobre 2026).
+    // refus doit pouvoir sortir en juin.
     ajournes: e.unites.filter(u => u.resultat === 'ajourne').length,
     refus: e.unites.filter(u => u.resultat === 'refuse').length,
   }));
@@ -229,8 +225,7 @@ r.post('/etudiants', authRequired, (req, res) => {
     WHERE annee_scolaire = ? AND ue_num IN (${marques})`).all(annee, ...liste)
     .map(u => [u.ue_num, u.ue_nom]));
 
-  /* UNE SECONDE SESSION EXISTE-T-ELLE ? (3.1.497, Charles : « S1, S2 ou tout — S2 seulement si elle existe, sinon
-     grisé »). Oui dès qu'une décision de seconde session est enregistrée pour une unité du périmètre. */
+  /* UNE SECONDE SESSION EXISTE-T-ELLE ?. Oui dès qu'une décision de seconde session est enregistrée pour une unité du périmètre. */
   const secondeSession = !!db.prepare(`SELECT 1 FROM deliberation_resultat
     WHERE annee_scolaire = ? AND session = 2 AND ue_num IN (${marques}) LIMIT 1`).get(annee, ...liste);
 

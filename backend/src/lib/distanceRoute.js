@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA DISTANCE ROUTIÈRE ENTRE DEUX ADRESSES (3.5.059 ; revue en 3.6.072, Charles, 5 décembre 2026 : « que Lucie soit en ordre à
- * partir de maintenant » ; tranché : « plus d'envoi d'adresse »).
+ * LA DISTANCE ROUTIÈRE ENTRE DEUX ADRESSES.
  *
  * AUCUNE ADRESSE NE QUITTE LUCIE. L'adresse (domicile d'un professeur compris) ne sert qu'à lire son CODE POSTAL belge ; Lucie
  * en tire elle-même le centre de la commune (`donnees/cp-coord.json`, calculé une fois depuis les communes de Statbel de la carte
@@ -31,12 +30,12 @@ export function migrerDistances(base = db) {
     );
     CREATE TABLE IF NOT EXISTS geo_version (v INTEGER PRIMARY KEY);
   `);
-  /* LA BELGIQUE D'ABORD (3.5.077, Charles : « waterloo » donnait 4 042 km — un Waterloo à l'étranger). Les points trouvés
+  /* LA BELGIQUE D'ABORD. Les points trouvés
      avant cette règle ne valent plus : on les oublie une fois, ils se recalculent. */
   if (!base.prepare('SELECT 1 FROM geo_version WHERE v = 1').get()) {
     base.exec('DELETE FROM geo_adresse; DELETE FROM distance_route; INSERT INTO geo_version (v) VALUES (1);');
   }
-  /* (3.6.072) PLUS D'ADRESSE ENVOYÉE NI GARDÉE : les points trouvés par Nominatim (adresses de domicile comprises) s'effacent,
+  /* PLUS D'ADRESSE ENVOYÉE NI GARDÉE : les points trouvés par Nominatim (adresses de domicile comprises) s'effacent,
      les trajets se recalculent de commune à commune. */
   if (!base.prepare('SELECT 1 FROM geo_version WHERE v = 2').get()) {
     base.exec('DELETE FROM geo_adresse; DELETE FROM distance_route; INSERT INTO geo_version (v) VALUES (2);');

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LE BUDGET DES SECTIONS (Charles, 1er novembre 2026 ; cahier des charges :
+// LE BUDGET DES SECTIONS ( ; cahier des charges :
 // docs/contexte/guide-budget-sections.md, parties A, B et C).
 //
 // Chaque section reçoit une ENVELOPPE de fonctionnement :
@@ -13,7 +13,7 @@
 // Tout est paramétré par ANNÉE CIVILE (l'exercice de l'ASBL) et modifiable par la
 // direction ; les valeurs de départ sont celles du guide (A.1, A.4, A.6).
 // Les sections que le guide ne cite pas entrent au régime standard (socle et
-// pondération 1,0 — Charles, 1er novembre 2026). L'orthoptie n'a pas d'enveloppe :
+// pondération 1,0 —). L'orthoptie n'a pas d'enveloppe :
 // l'IIP supporte un tiers du budget de fonctionnement communiqué par la HE (A.3).
 // ─────────────────────────────────────────────────────────────────────────────
 import db from '../db/index.js';
@@ -28,8 +28,7 @@ const N1_GUIDE_2027 = {
   'Optométrie': [2250, 81000], 'Psychomotricité': [750, 73500], Orthoptie: [5140, 30000], TIM: [54280, 196500],
 };
 export const SECTION_ORTHOPTIE = 'Orthoptie';
-/* LA RÉSERVE D'INVESTISSEMENT (Charles, 1er novembre 2026 : « il y a lieu de prévoir 10.000 € d'investissements pour des
-   chaises et du matériel assez chers en optométrie »). Un montant réservé par section, hors enveloppe, que la direction
+/* LA RÉSERVE D'INVESTISSEMENT. Un montant réservé par section, hors enveloppe, que la direction
    règle ; les lignes d'investissement encodées s'y comparent. */
 const RESERVE_GUIDE_2027 = { 'Optométrie': 10000 };
 
@@ -108,7 +107,7 @@ export function migrerBudgetSections(dbx = db) {
     );
     CREATE INDEX IF NOT EXISTS idx_budget_inventaire ON budget_inventaire(section);
   `);
-  /* LE COUSSIN DE LA DIRECTION (Charles, 1er novembre 2026) : une part de chaque enveloppe est retenue, par tranches comme
+  /* LE COUSSIN DE LA DIRECTION : une part de chaque enveloppe est retenue, par tranches comme
      l'impôt — 10 % jusqu'à 15.000 €, 20 % de 15.000 à 30.000 €, 30 % au-delà —, et la coordination ne voit que le disponible. */
   const colsP = dbx.prepare('PRAGMA table_info(budget_parametre)').all().map(c => c.name);
   for (const [c, def] of [['coussin_seuil1', 'REAL NOT NULL DEFAULT 15000'], ['coussin_seuil2', 'REAL NOT NULL DEFAULT 30000'],
@@ -135,8 +134,7 @@ export function migrerBudgetSections(dbx = db) {
       dbx.prepare("INSERT INTO migration_faite (cle) VALUES ('budget_2026_11_01_categories')").run();
     })();
   }
-  /* LA COORDINATION ÉCRIT, LA DIRECTION ARBITRE (Charles, 1er novembre 2026) : le plafond « validation »
-     du 27 septembre passe à « écrit » — toujours borné à ses sections par getUserSections. Une fois. */
+  /* LA COORDINATION ÉCRIT, LA DIRECTION ARBITRE : le plafond « validation » passe à « écrit » — toujours borné à ses sections par getUserSections. Une fois. */
   if (!dbx.prepare("SELECT 1 FROM migration_faite WHERE cle = 'plafonds_2026_11_01_budget_coordination'").get()) {
     try {
       // Marquée faite SEULEMENT si la ligne existait : sur une base neuve, les plafonds naissent après cette migration.
@@ -228,8 +226,7 @@ export function coussin(env, P) {
   return Math.round(Math.min(e, s1) * t1 + Math.max(0, Math.min(e, s2) - s1) * t2 + Math.max(0, e - s2) * t3);
 }
 
-/* LA NATURE D'UNE LIGNE (3.5.507, Charles, 16 novembre 2026 : les lignes sont des FORFAITS — quantité 1, montant global — et la seule
-   règle du prix unitaire les classait presque toutes en investissement ; tranché : « la catégorie décide »). Une ligne catégorisée suit sa
+/* LA NATURE D'UNE LIGNE. Une ligne catégorisée suit sa
    catégorie : les groupes d'équipement (`GROUPES_INVEST`) sont de l'investissement dès que l'unité atteint le seuil (A.6), tout autre
    groupe est du fonctionnement. Une ligne sans catégorie est du fonctionnement, sauf plusieurs unités qui atteignent chacune le seuil. */
 export const GROUPES_INVEST = ['Équipements spécifiques', 'Matériel informatique et audiovisuel', 'Mobilier et bureaux'];

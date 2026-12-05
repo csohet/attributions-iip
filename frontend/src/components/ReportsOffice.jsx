@@ -7,10 +7,7 @@ import { Fenetre, TuileEtat, BulleAide } from './ui.jsx';
 /**
  * LES REPORTS DE NOTES D'OFFICE — le rattrapage des PAE déjà composés.
  *
- * Charles, 27 septembre 2026 : « dès qu'un étudiant est en refus, on regarde
- * ses notes. Si dans un cours il a réussi tous les AA, le cours est dispensé
- * pour l'année suivante ; les notes sont placées dans le nouveau cours comme
- * s'il avait eu les mêmes notes. » Le report se pose désormais seul quand le
+ * Le report se pose désormais seul quand le
  * PAE s'enregistre ; cette fenêtre rattrape ceux composés avant, et le
  * rapport ne s'écrit qu'après avoir été vu (simulation d'abord).
  */
@@ -19,8 +16,7 @@ export default function ReportsOffice({ annee, onClose }) {
   const [fait, setFait] = useState(null);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState(null);
-  /* DEUX FACES : ce qui reste à poser, et ce qui est déjà posé (Charles, 27
-     septembre 2026 : « je veux savoir les reports déjà portés »). */
+  /* DEUX FACES : ce qui reste à poser, et ce qui est déjà posé. */
   const [face, setFace] = useState('poser');
   const [poses, setPoses] = useState(null);
   const [filtre, setFiltre] = useState('');
@@ -96,7 +92,7 @@ export default function ReportsOffice({ annee, onClose }) {
             <BulleAide titre="Le report de notes">Cours dont tous les acquis ont été maîtrisés l'an passé : ils sont dispensés
               cette année et leurs notes reprises.</BulleAide>
             {!!lignes.length && (
-              <div className="overflow-hidden">{/* 3.5.986 : le tableau sans cadre (Charles, 4 décembre 2026 : « tableau dans carte »). */}
+              <div className="overflow-hidden">{/* 3.5.986 : le tableau sans cadre. */}
                 <table className="w-full text-second">
                   <thead className="tab-entete">
                     <tr className="text-left text-xs text-slate-500">
@@ -152,7 +148,7 @@ function DejaPoses({ poses, filtre, setFiltre, court }) {
           className="controle w-64 max-w-full border border-slate-300 rounded-champ bg-white text-sm" />
       </div>
       {!vus.length ? <p className="text-slate-400">{poses.length ? 'Aucun report ne correspond.' : 'Aucun report posé pour cette année.'}</p> : (
-        <div className="overflow-hidden">{/* 3.5.986 : le tableau sans cadre (Charles, 4 décembre 2026 : « tableau dans carte »). */}
+        <div className="overflow-hidden">{/* 3.5.986 : le tableau sans cadre. */}
           <table className="w-full text-second">
             <thead className="tab-entete">
               <tr className="text-left text-xs text-slate-500">

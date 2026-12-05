@@ -1,11 +1,11 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/** Les refus en seconde session et le PAE (3.5.029) : la liste, l'aperçu, « Retirer et prévenir », « Sans suite ». */
+/** Les refus en seconde session et le PAE : la liste, l'aperçu, « Retirer et prévenir », « Sans suite ». */
 import { Router } from 'express';
 import { authRequired, getUserSections } from '../middleware/auth.js';
 import { caduquerRefus, liste, apercu, traiter, sansSuite, garderNonAdmis, sleNonAdmis, remboursementsAFaire } from '../lib/refusSeconde.js';
 
 const r = Router();
-// Au démarrage : les refus corrigés depuis en réussite sortent (3.5.869).
+// Au démarrage : les refus corrigés depuis en réussite sortent.
 setTimeout(() => { try { const n = caduquerRefus(); if (n) console.log(`[refus2] ${n} dossier(s) sans objet`); } catch (e) { console.error('[refus2]', e.message); } }, 5000);
 const AGIT = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'];
 const LIT = [...AGIT, 'coordination'];

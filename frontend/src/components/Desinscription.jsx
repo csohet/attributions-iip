@@ -6,8 +6,7 @@ import { Fenetre, EnteteCarte, Encadre, ListeEtats, LigneEtat, PastilleEtat, Bul
 import { saisir } from '../lib/dialogue.jsx';
 
 /**
- * LA DÉSINSCRIPTION (3.5.392, Charles, 12 novembre 2026 : « un bouton désinscrire ; il vérifie si l'étudiant peut être désinscrit et
- * quels frais sont remboursés selon le RDE »). Toute l'année ou des unités ; la date de la demande fait foi (RDE art. 19 §3) ; Lucie
+ * LA DÉSINSCRIPTION. Toute l'année ou des unités ; la date de la demande fait foi (RDE art. 19 §3) ; Lucie
  * calcule (art. 19 §1-§2, art. 16 §4), le secrétariat confirme. Les demandes faites en ligne par l'étudiant attendent ici.
  */
 const eur = n => `${(Number(n) || 0).toFixed(2).replace('.', ',')} €`;
@@ -40,8 +39,7 @@ function Calcul({ a }) {
 }
 
 export function FenetreDesinscrire({ etudId, annee, nom = '', ues: uesDonnees = null, onFermer, onFait }) {
-  /* LE GESTE DEPUIS LA LISTE (3.5.395, Charles : « directement sur la liste des étudiants, à côté de son petit train d'UE ; geste
-     simple ») : la fenêtre se suffit — elle lit le programme, et une demande en attente (faite en ligne) se confirme ici. */
+  /* LE GESTE DEPUIS LA LISTE : la fenêtre se suffit — elle lit le programme, et une demande en attente (faite en ligne) se confirme ici. */
   const [ues, setUes] = useState(uesDonnees || []);
   const [attente, setAttente] = useState(null);
   useEffect(() => {
@@ -136,7 +134,7 @@ export default function Desinscription({ etudId, annee, ues = [], onChange }) {
   };
   return (
     <section className="carte overflow-hidden">
-      {/* 3.5.986 — La règle passe dans « ? » (Charles, 4 décembre 2026). */}
+      {/* La règle passe dans « ? ». */}
       <EnteteCarte titre="Désinscription">
         <BulleAide titre="La désinscription" droite>RDE art. 19 — la date de la demande fait foi.</BulleAide>
         <button type="button" className="bouton" onClick={() => setOuvert(true)}><IconUserMinus size={15} /> Désinscrire…</button>

@@ -5,9 +5,7 @@ import { authHeaders } from '../lib/api.js';
 import { Fenetre, Encadre } from './ui.jsx';
 
 /**
- * LES DEUX BOUTONS S1 / S2 D'UNE UNITÉ (3.5.368, Charles, 12 novembre 2026 : « un bouton S1, un bouton S2, carrés à coins arrondis ;
- * grisé si la délibération n'est pas encore accessible ; blanc à bords verts si les examens sont passés et qu'on est à J-3 ou moins ;
- * vert si c'est délibéré ; dans le coin, la flèche qui tourne pour rouvrir ou annuler, dans une seule fenêtre »).
+ * LES DEUX BOUTONS S1 / S2 D'UNE UNITÉ.
  * États servis par le serveur (`boutonsSessions`) : gris · attente (examens passés, délibération à plus de trois jours ou non datée :
  * blanc à bord gris) · pret (blanc à bord vert) · fait (vert). Un clic ouvre toujours la feuille de cette session ; un bouton gris
  * l'ouvre en lecture (le serveur refuse les décisions avant l'examen). La flèche : direction et secrétariat (geste deliberation.rouvrir).
@@ -36,8 +34,7 @@ export function BoutonsSessions({ u, onOuvrir, onGeste, peutGerer }) {
           <span key={n} className="relative">
             <button type="button" onClick={() => onOuvrir(u, n)}
               title={n === 2 && b?.sans_objet ? 'Pas de seconde session : aucun ajourné.' : TITRE[e]}
-              /* RECTANGLE, À LA HAUTEUR DES AUTRES BOUTONS (3.5.371, Charles : « un peu plus rectangle, que tous les boutons aient la
-                 même taille, et réduire la hauteur de la ligne ») : la hauteur d'un contrôle, S et date sur une ligne. */
+              /* RECTANGLE, À LA HAUTEUR DES AUTRES BOUTONS : la hauteur d'un contrôle, S et date sur une ligne. */
               className="h-8 w-[84px] px-2 rounded-champ inline-flex items-center justify-center gap-1.5 font-semibold text-sm whitespace-nowrap"
               style={STYLE[e]}>
               S{n}<span className="text-mention font-normal">{n === 2 && b?.sans_objet ? '—' : jj(date)}</span>
@@ -55,7 +52,7 @@ export function BoutonsSessions({ u, onOuvrir, onGeste, peutGerer }) {
 
 /** La fenêtre unique : rouvrir la séance (les décisions restent) ou annuler la délibération de CETTE session. Motif obligatoire. */
 export function FenetreSessionClose({ u, session, annee, close = true, onFermer, onFait }) {
-  // Une session ouverte qui porte des décisions (3.5.369) : seule l'annulation a un sens.
+  // Une session ouverte qui porte des décisions : seule l'annulation a un sens.
   const [choix, setChoix] = useState(close ? 'rouvrir' : 'annuler');
   const [motif, setMotif] = useState('');
   const [enCours, setEnCours] = useState(false);

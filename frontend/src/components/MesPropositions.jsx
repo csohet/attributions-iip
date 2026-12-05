@@ -13,22 +13,20 @@ const DIRECTION = ['admin', 'directeur', 'directeur_adjoint'];
 const jour = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 
 /**
- * MES PROPOSITIONS — à l'Accueil de celui qui a écrit (Charles, 3 octobre
- * 2026 : « quand je réponds, il faut que sur le tableau de bord de la personne
- * qui a écrit, ma réponse y soit et qu'elle puisse répondre »).
+ * MES PROPOSITIONS — à l'Accueil de celui qui a écrit.
  *
  * Paraît dès que la direction a répondu à l'une de ses idées ; une réponse non
  * lue la porte en tête, marquée « nouveau ». Une idée close (faite, écartée)
  * et lue depuis plus de trente jours sort du bloc — le serveur en décide.
  *
- * Côté direction (3.1.470) : « Idées à traiter » — chaque idée nouvelle ou dont l'auteur a écrit, à
+ * Côté direction : « Idées à traiter » — chaque idée nouvelle ou dont l'auteur a écrit, à
  * déplier, avec son état et son fil ; « Toutes les idées » ouvre la fenêtre.
  */
 export default function MesPropositions() {
   const [lignes, setLignes] = useState([]);
   const [ouvert, setOuvert] = useState(null);
   const [vus, setVus] = useState(() => new Set());
-  // LES IDÉES À TRAITER, SUR LE TABLEAU DE BORD DE LA DIRECTION (3.1.470, Charles : « les idées doivent
+  // LES IDÉES À TRAITER, SUR LE TABLEAU DE BORD DE LA DIRECTION (« les idées doivent
   // arriver dans mon tableau de bord »). Une idée « nouvelle » (pas encore triée) ou à laquelle son auteur
   // a écrit sans être lu y reste jusqu'à ce qu'on lui donne un état ou qu'on lise le fil.
   const [aTraiter, setATraiter] = useState([]);

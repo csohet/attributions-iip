@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'AGENDA DE LA SEMAINE (Charles, 10 octobre 2026 : « un agenda des 7 jours de la
- * semaine ; on règle les blocs de cours, on définit la base ; puis on va placer
- * les dispos des profs, des cours… »). UN SEUL DESSIN pour la base de l'école,
+ * L'AGENDA DE LA SEMAINE. UN SEUL DESSIN pour la base de l'école,
  * les contraintes du planning, les cartes des enseignants et leur fiche.
  * Le temps est à l'échelle : un bloc de deux heures a la même hauteur partout,
  * et des jours aux blocs différents (le samedi de TIM) se lisent côte à côte.

@@ -23,7 +23,7 @@ import { chargerIdentite, useIdentite } from '../lib/identite.js';
 
 // Table des composants d'icônes (référencés par nom dans ENTITES.tabler)
 /* Les colonnes privées ne se proposent qu'à qui peut les lire — le serveur,
-   de toute façon, ne les remplit pas pour les autres (2 octobre 2026). */
+   de toute façon, ne les remplit pas pour les autres. */
 function colPermise(c) {
   const role = getUser()?.role;
   if (c.prive) return ['admin', 'directeur', 'directeur_adjoint', 'coordination', 'secretariat', 'editeur'].includes(role);   // coordination : 3.5.670 (stages, hôpitaux)
@@ -309,7 +309,7 @@ const ENTITES = {
     filtres: ['section', 'ue_num'],
   },
 
-  /* LE PRINCIPE DE JÉRÔME (25 septembre 2026) : l'entité fait les lignes —
+  /* LE PRINCIPE DE JÉRÔME : l'entité fait les lignes —
      des étudiants —, les critères la réduisent (section, UE, cours, primo,
      niveau), et L'ANNÉE FAIT LA LISTE : 2024-2025 et 2026-2027 ne montrent
      pas les mêmes noms. Sur une liste par UE ou par cours, les DISPENSÉS
@@ -332,7 +332,7 @@ const ENTITES = {
       { key: 'ues_inscrites', label: 'UE inscrites', defaut: false },
       { key: 'nb_ues',      label: 'Nombre d’UE', defaut: false },
       { key: 'ects_pae',    label: 'ECTS au programme', defaut: false },
-      // TOUS LES CHAMPS DE LA FICHE (2 octobre 2026), à la carte.
+      // TOUS LES CHAMPS DE LA FICHE, à la carte.
       { key: 'date_naissance', label: 'Né(e) le', defaut: false },
       { key: 'lieu_naissance', label: 'Lieu de naissance', defaut: false },
       { key: 'nationalite',  label: 'Nationalité', defaut: false },
@@ -366,23 +366,23 @@ const ENTITES = {
       else if (filtres.primo === 'anciens') url += '&primo=0';
       return authFetch(url).then(d => {
         const toutes = d.lignes || [];
-        /* LES GROUPES D'UN COURS (1er octobre 2026, UE 333) : un étudiant peut
+        /* LES GROUPES D'UN COURS : un étudiant peut
            être dans plusieurs (« Org 1 · Gr. A + … ») ; on les liste tous, et
            le filtre garde ceux qui appartiennent au groupe choisi. */
         const groupesDe = r => String(r.groupe || '').split(' + ').map(x => x.trim()).filter(Boolean);
         const dispo = [...new Set(toutes.flatMap(groupesDe))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
         let l = filtres.groupe ? toutes.filter(r => groupesDe(r).includes(filtres.groupe)) : toutes;
-        // SEULEMENT LA SÉLECTION de la liste des étudiants (7 octobre 2026).
+        // SEULEMENT LA SÉLECTION de la liste des étudiants.
         const sel = selectionEtudiants().ids;
         if (filtres.selection && sel.length) { const s = new Set(sel); l = l.filter(r => s.has(Number(r.id_lucie ?? r.id))); }
-        /* LES ECTS AU PROGRAMME (3.5.778, idée 70 de Marie Lambert) : de … à …, et l'ordre de la liste. */
+        /* LES ECTS AU PROGRAMME : de … à …, et l'ordre de la liste. */
         const mini = filtres.ects_min === '' || filtres.ects_min == null ? null : Number(filtres.ects_min);
         const maxi = filtres.ects_max === '' || filtres.ects_max == null ? null : Number(filtres.ects_max);
         if (mini != null || maxi != null) l = l.filter(r => (mini == null || Number(r.ects_pae || 0) >= mini) && (maxi == null || Number(r.ects_pae || 0) <= maxi));
         if (filtres.ordre_ects) l = [...l].sort((a, b) => (filtres.ordre_ects === 'asc' ? 1 : -1) * ((Number(a.ects_pae) || 0) - (Number(b.ects_pae) || 0))
           || String(a.nom || '').localeCompare(String(b.nom || ''), 'fr'));
         l.groupesDispo = dispo;
-        l.coursInfo = d.cours || null;   // le cours de la liste : code, nom, professeurs (3.5.846)
+        l.coursInfo = d.cours || null;   // le cours de la liste : code, nom, professeurs
         return l;
       });
     },
@@ -507,8 +507,7 @@ async function mettreEnPage(rows, cols, titre, annee, mention, parGroupe = false
   return j.html;
 }
 
-/* LES GROUPES EN COLONNES (3.5.705, Charles, 25 novembre 2026 : « une feuille avec tous les étudiants et une colonne A, B, C,
-   cochée »). Tous les étudiants du cours, une colonne par groupe, une coche dans celle de l'étudiant. Les groupes se lisent
+/* LES GROUPES EN COLONNES. Tous les étudiants du cours, une colonne par groupe, une coche dans celle de l'étudiant. Les groupes se lisent
    « Activité · Org n · Gr. X » ; la colonne ne garde que ce qui les distingue : « A », ou « TP · A » quand le cours a plusieurs
    activités, « org 2 · A » quand il a plusieurs organisations. */
 const decomposerGroupe = g => {
@@ -532,8 +531,7 @@ function groupesEnColonnes(rows, cols) {
   return { rows: rows2, cols: [...base, ...colsG.map(({ key, label }) => ({ key, label }))] };
 }
 
-/* UN COURS PAR ONGLET (3.5.709, AEVALIOTIS Mati : « choisir la section, et avoir un onglet par cours, pour ne photocopier que la liste
-   dont j'ai besoin »). Pour une UE choisie sans cours : la liste de chaque cours, chacune sur son onglet d'Excel et sa page de PDF. */
+/* UN COURS PAR ONGLET. Pour une UE choisie sans cours : la liste de chaque cours, chacune sur son onglet d'Excel et sa page de PDF. */
 async function listesParCours(def, annee, filtres, coursList) {
   const out = [];
   for (const c of coursList) {
@@ -554,8 +552,7 @@ async function excelParCours(lots, cols, nom) {
   }
   XLSX.writeFile(wb, `${nom}_par_cours.xlsx`);
 }
-/* UNE PAGE PAR COURS (3.5.846, Charles : « au-dessus de la liste, ni le cours, ni le code, ni le prof ; les dispensés de CE cours
-   dans une autre partie ; le total : n étudiants + m dispensés »). */
+/* UNE PAGE PAR COURS. */
 const enLigne = (r, cols) => cols.map(c => { const v = r[c.key]; return v == null ? '' : v; });
 const pagesParCours = (lots, cols) => lots.map(({ cours, rows }) => {
   const info = rows.coursInfo || {};
@@ -568,7 +565,7 @@ const pagesParCours = (lots, cols) => lots.map(({ cours, rows }) => {
 });
 
 /** UNE PAGE PAR GROUPE : un étudiant de deux groupes paraît sur les deux feuilles. */
-/* LE TOTAL PAR STATUT (3.5.850, Charles : « le total des étudiants au statut : 25 inscrits + 2 valorisés »). */
+/* LE TOTAL PAR STATUT. */
 const categorieStatut = r => {
   const st = String(r.statut || 'Inscrit');
   if (/^Dispens[ée] — VAE?\b/i.test(st)) return 'valorisé';
@@ -583,7 +580,7 @@ export function bilanStatuts(rows) {
   const ordre = ['inscrit', 'valorisé', 'dispensé', 'déjà réussie'];
   return [...m.entries()].sort((a, b) => ((ordre.indexOf(a[0]) + 1) || 9) - ((ordre.indexOf(b[0]) + 1) || 9)).map(([k, n]) => pluriel(n, k)).join(' + ');
 }
-/* L'UE ET LE COURS EN TÊTE (3.5.850, Charles : « le numéro de l'UE, son nom, le code du cours, son nom… c'est le minimum »). */
+/* L'UE ET LE COURS EN TÊTE. */
 const sousCours = info => (!info ? '' : [info.ue_num ? `UE ${info.ue_num}${info.ue_nom ? ` ${info.ue_nom}` : ''}` : null,
   info.cours_code ? `${info.cours_code}${info.cours_nom ? ` ${info.cours_nom}` : ''}` : null,
   (info.professeurs || []).length ? `${info.professeurs.length > 1 ? 'Professeurs' : 'Professeur'} : ${info.professeurs.join(', ')}` : null].filter(Boolean).join(' · '));
@@ -636,7 +633,7 @@ function exportCSV(rows, cols, nom) {
 }
 
 
-let LOGO_IIP = ''; // l'image de l'établissement (lib/identite.js, 3.1.253)
+let LOGO_IIP = ''; // l'image de l'établissement
 chargerIdentite().then(i => { LOGO_IIP = i.logo || LOGO_IIP; });
 
 // ─── Composant principal ─────────────────────────────────────────────────────
@@ -710,7 +707,7 @@ export default function Listes({ integre = false, domaine = null, rapports = nul
      ailleurs la liste restait vide, donc le champ retombait sur une saisie
      libre « ex: 95 ». Or une UE libre n'existe pas — on tape 95, l'unité 95
      n'est pas de cette section ou de cette année, et la liste sort vide sans
-     rien dire. C'est la leçon déjà tirée pour la valorisation en 2.11.8 : le
+     rien dire. C'est la leçon déjà tirée pour la valorisation : le
      numéro d'unité ne se tape plus, il se choisit dans le catalogue.
      Sans section choisie, on charge les unités de l'année : « toutes
      sections » est un filtre légitime, et le choix reste dans une liste. */
@@ -742,8 +739,7 @@ export default function Listes({ integre = false, domaine = null, rapports = nul
     setColsActives(s => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n; });
   }
 
-  /* LA LISTE SUIT SES FILTRES (3.5.850, Charles : « je dois générer pour avoir accès aux listes par groupes, puis encore générer ;
-     quand je génère je ne vois pas le résultat changer dans l'aperçu »). Une fois générée — ou dès qu'un cours est choisi, pour que
+  /* LA LISTE SUIT SES FILTRES. Une fois générée — ou dès qu'un cours est choisi, pour que
      ses groupes paraissent —, tout changement de filtre la refait seule. Les rapports composés gardent leur bouton. */
   const filtresCle = JSON.stringify(filtres);
   useEffect(() => {
@@ -1052,7 +1048,7 @@ export default function Listes({ integre = false, domaine = null, rapports = nul
       let nPer = 0, nEtp = 0, nIipPer = 0, nIipEtp = 0, nHelbPer = 0, nHelbEtp = 0;
       let lignes = '';
       // La part de chaque UE se rapporte au TOTAL du bloc, connu d'avance — le
-      // total courant faisait afficher 100 % à la première UE (3 octobre 2026).
+      // total courant faisait afficher 100 % à la première UE.
       const totalBloc = ues.reduce((t, x) => t + perTot(x), 0);
       ues.forEach((u) => {
         const c = contratDe(u);
@@ -1189,8 +1185,8 @@ export default function Listes({ integre = false, domaine = null, rapports = nul
         .annee{font-size:9pt;color:#475569;margin-top:.4mm}
         .mention{font-size:7.5pt;color:#64748B;margin-top:1mm;line-height:1.35}
         /* LE BLOC SIGNALÉ, À SES MESURES DE PAPIER : celles de la tuile de
-           l'écran (Configuration → Thèmes), plus rondes et plus fines (Charles,
-           3 octobre 2026) — rail 1 mm qui porte l'état, contour 0,3 mm, rayon
+           l'écran (Configuration → Thèmes), plus rondes et plus fines
+           — rail 1 mm qui porte l'état, contour 0,3 mm, rayon
            2,6 mm côté droit, droit côté rail, fond blanc, valeur
            d'abord, libellé dessous, précision en gris. */
         .rangee-titre{font-size:7.5pt;color:#64748B;margin:0 0 1.5mm;font-weight:600}
@@ -1635,7 +1631,7 @@ ${methodologie}
   const colsVisibles = [...def.cols.filter(c => colsActives.has(c.key)), ...colsDyn];
   const avecGroupes = !!(def?.filtres?.includes('groupe') && filtres.cours_code && !filtres.groupe);
   const parGroupe = avecGroupes && filtres.par_groupe === true;
-  // Les groupes en colonnes (3.5.705) : ce qui sort (impression, envoi, CSV, Excel) porte une colonne cochée par groupe.
+  // Les groupes en colonnes : ce qui sort (impression, envoi, CSV, Excel) porte une colonne cochée par groupe.
   const enColonnes = avecGroupes && filtres.par_groupe === 'colonnes' && Array.isArray(rows) && rows.length > 0;
   const sortie = enColonnes ? groupesEnColonnes(rows, colsVisibles) : { rows, cols: colsVisibles };
   if (enColonnes && rows?.coursInfo) sortie.rows.coursInfo = rows.coursInfo;
@@ -1676,7 +1672,7 @@ ${methodologie}
      faire à l'intérieur d'une fenêtre, et une colonne perdue au milieu d'un
      écran non plus. */
   // « ÉTUDIANTS PAR UE » N'EST QUE LA LISTE DES ÉTUDIANTS AVEC UNE UE CHOISIE
-  // (2 octobre 2026) : elle ne se propose plus à part.
+  // elle ne se propose plus à part.
   const deLAxe = ([k, e]) => (!domaine || e.domaine === domaine) && k !== 'etudiants_ue';
   const groupesTypes = [
     ...(rapports && rapports.length ? [{ label: 'Prêts à imprimer', items: rapports.map(r => ({
@@ -1699,7 +1695,7 @@ ${methodologie}
       {/* LA LISTE DES TYPES : colonne de la fenêtre quand on est intégré, rail
           flottant quand l'écran est à soi. Un rail n'a rien à faire dans une
           fenêtre, et une colonne perdue au milieu d'un écran non plus. */}
-      {/* SANS LA COLONNE DES TYPES (3.5.651, Charles : « trop de colonnes, on ne sait pas ce que l'on fait ») : appelé depuis
+      {/* SANS LA COLONNE DES TYPES : appelé depuis
           « Quelle liste ? », le choix est déjà fait à gauche ; s'il y a plusieurs listes sur mesure, un menu en tête de la zone. */}
       {integre && sansTypes ? null : integre ? (
         <div className="w-[240px] border-r border-slate-200 overflow-auto p-2 space-y-3 flex-shrink-0">
@@ -1870,7 +1866,7 @@ ${methodologie}
             </label>
           )}
           {def.filtres.includes('primo') && (
-            /* PRIMO OU LES AUTRES (2 octobre 2026) : l'inverse exact se choisit aussi. */
+            /* PRIMO OU LES AUTRES : l'inverse exact se choisit aussi. */
             <select value={filtres.primo === true ? 'primo' : (filtres.primo || '')}
               onChange={e => setFiltres(f => ({ ...f, primo: e.target.value }))}
               title="Primo-arrivé : aucune inscription ni valorisation avant l'année choisie"
@@ -2038,7 +2034,7 @@ ${methodologie}
                 try {
                   if (parCours) { const lots = await listesParCours(def, annee, filtres, coursList);
                     await imprimerListe(sortie.rows, colsVisibles, def.label, annee, def.aide || null, pagesParCours(lots, colsVisibles)); return; }
-                  // La liste d'UN cours : son en-tête et ses dispensés à part (3.5.846).
+                  // La liste d'UN cours : son en-tête et ses dispensés à part.
                   const unCours = entite === 'etudiants' && filtres.cours_code && !parGroupe && rows.coursInfo;
                   await imprimerListe(sortie.rows, sortie.cols, def.label, annee, def.aide || null,
                     unCours ? pagesParCours([{ cours: rows.coursInfo, rows: Object.assign([...sortie.rows], { coursInfo: rows.coursInfo }) }], sortie.cols) : parGroupe);
@@ -2114,8 +2110,7 @@ ${methodologie}
               <b>{rows.length}</b> résultat{rows.length > 1 ? 's' : ''} · {def.label} · {annee}
               {filtres.section && <span className="ml-1 font-medium text-iip-turquoise">· {filtres.section}</span>}
             </div>
-            {/* LES COLONNES, AU-DESSUS DU TABLEAU ET SUR UNE LIGNE (Charles,
-                2 octobre 2026 : « mettre cette barre au-dessus… plus simple »). */}
+            {/* LES COLONNES, AU-DESSUS DU TABLEAU ET SUR UNE LIGNE. */}
             {def.cols.length > 0 && (
               <div className="flex flex-wrap items-center gap-1 mb-2">
                 <span className="text-xs font-semibold text-slate-500 mr-1">Colonnes</span>
@@ -2135,7 +2130,7 @@ ${methodologie}
                   className="text-xs text-slate-500 underline">par défaut</button>
               </div>
             )}
-            {/* L'APERÇU MONTRE CE QUI SORTIRA (3.5.850) : une page par groupe, groupes en colonnes, ou le cours avec ses dispensés à
+            {/* L'APERÇU MONTRE CE QUI SORTIRA : une page par groupe, groupes en colonnes, ou le cours avec ses dispensés à
                 part — numérotés, comme la feuille imprimée. */}
             {(() => {
               const cols = sortie.cols;
@@ -2296,7 +2291,7 @@ ${methodologie}
 }
 
 
-// build final 2.22.1 — 1781701639
+// build final 1781701639
 
 /* ══════════════════════ HEURES CONTACT VIEW ══════════════════════ */
 function HeuresContactView({ sections, annee }) {

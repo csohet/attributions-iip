@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE JOURNAL DES MODIFICATIONS — FICHES, PAE, RÉSULTATS ET NOTES (3.1.47,
- * Charles, 5 octobre 2026 : « je ne vois aucun geste de Florian ni de Mélina,
- * pourtant ils ont travaillé » ; le journal est « à faire »).
+ * LE JOURNAL DES MODIFICATIONS — FICHES, PAE, RÉSULTATS ET NOTES.
  *
  * Changer l'adresse d'un étudiant, lui ajouter ou retirer une unité, encoder
  * une note ne laissait AUCUNE trace : seize endroits du code écrivent des
@@ -12,7 +10,7 @@
  * l'écran, l'import ou la route qui le pose, et ceux qu'on écrira demain.
  *
  * L'AUTEUR est la personne connectée, lue par deux fonctions que le serveur
- * déclare à la base (`lucie_auteur()`, `lucie_auteur_id()`, db/index.js). Hors
+ * déclare à la base (`lucie_auteur`, `lucie_auteur_id`, db/index.js). Hors
  * requête — migration, tâche planifiée —, elles rendent null : on n'invente pas
  * de nom. Un script qui écrit directement dans ces tables doit déclarer ces
  * deux fonctions, sans quoi SQLite refuse l'écriture (« no such function ») —

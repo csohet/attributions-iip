@@ -203,7 +203,7 @@ export function migrerSessions(dbx) {
   } catch (e) { console.error('[migration] seance.heure :', e.message); }
 
   try {
-    /* LA SÉANCE PAR ORGANISATION (23 septembre 2026). La délibération se
+    /* LA SÉANCE PAR ORGANISATION. La délibération se
      * tient par organisation : deux organisations, deux Conseils — chacun
      * ses présences, sa date, son procès-verbal. La clé de la séance gagne
      * donc num_organisation (0 = l'unité entière, la séance historique).
@@ -412,10 +412,7 @@ export function migrerAA(dbx) {
 
     /*
      * LE REPORT D'OFFICE ÉCRIT LES NOTES DANS L'ANNÉE, ET ELLES Y SONT GARDÉES
-     * (Charles, 27 septembre 2026 : « si dans un cours l'étudiant a réussi tous
-     * les AA, le cours est dispensé pour l'année suivante ; les notes sont
-     * placées dans le nouveau cours comme si l'étudiant avait eu les mêmes
-     * notes »). Copiées, et non superposées : la délibération, Mes cours et
+     * Copiées, et non superposées : la délibération, Mes cours et
      * les pièces lisent la même table, et aucun écran ne peut les oublier.
      *
      * `origine` = « report:2025-2026 » dit d'où vient la note. Deux déclencheurs
@@ -501,7 +498,7 @@ export function migrerAA(dbx) {
   migrerSessions(dbx);
 }
 
-/* LES POIDS PRENNENT UNE ANNÉE (Charles, 25 septembre 2026).
+/* LES POIDS PRENNENT UNE ANNÉE.
  *
  * aa_ponderation et cours_ponderation n'avaient pas d'année : un poids réglé
  * pour 2026-2027 aurait réécrit, en silence, les notes de 2024-2025 et de
@@ -584,7 +581,7 @@ function migrerPonderationsParAnnee(dbx) {
  * Structure d'évaluation d'une UE : ses cours, leurs AA, les pondérations et
  * les périodes. Sert au calcul comme à l'écran de paramétrage.
  */
-/* LA VISITE DES COPIES, COURS PAR COURS (3.5.314) : celle du calendrier des sessions (`epreuve_session1` en première
+/* LA VISITE DES COPIES, COURS PAR COURS : celle du calendrier des sessions (`epreuve_session1` en première
  * session, `deliberation_session2` en seconde), posée ou corrigée à la clôture. `rdv` : sur rendez-vous, contacter le professeur. */
 export function visitesParCours(ueNum, annee, session) {
   const [t, k] = Number(session) === 2 ? ['deliberation_session2', 's2'] : ['epreuve_session1', 's1'];
@@ -638,7 +635,7 @@ export function structureUE(ueNum, annee) {
   // d'autonomie exclue : poids = périodes du cours ÷ périodes de l'UE.
   // Il n'est jamais saisi. Les décimales sont conservées pour le calcul ;
   // seul l'affichage arrondit à l'unité.
-  // LES ACTIVITÉS Z NE PÈSENT PAS (Charles, 25 septembre 2026). Le
+  // LES ACTIVITÉS Z NE PÈSENT PAS. Le
   // développement professionnel — AESI surtout — est du travail de
   // l'étudiant, sans enseignant : ses périodes ne font pas le poids d'un cours.
   // Un cours déclaré NON ÉVALUÉ ne pèse pas davantage : rien n'y est noté.
@@ -648,11 +645,10 @@ export function structureUE(ueNum, annee) {
   // À POIDS ÉGAUX SI LA MAISON L'A DIT. Sans ce court-circuit, le réglage
   // n'aurait aucun effet visible : les périodes existent presque toujours, et
   // c'est elles qui pesaient, quoi qu'on ait choisi.
-  /* À PARTIR DE 2026-2027, LES PÉRIODES FONT FOI (Charles, 25 septembre
-     2026), et ce réglage ne les recouvre plus : il valait pour les années
+  /* À PARTIR DE 2026-2027, LES PÉRIODES FONT FOI, et ce réglage ne les recouvre plus : il valait pour les années
      reprises des classeurs, où rien d'autre ne disait le poids d'un cours.
      Posé à « égal » en production, il pesait pareil les cinq cours de
-     l'UE 333 — 20 périodes comme 64 (6 octobre 2026). */
+     l'UE 333 — 20 périodes comme 64. */
   const egalitaire = anneeRef < ANNEE_PERIODES && (() => {
     try { return reglesDeliberation().cours_sans_poids === 'egal'; } catch { return false; }
   })();
@@ -722,8 +718,7 @@ export function structureUE(ueNum, annee) {
  * Note d'une UE pour un étudiant, calculée depuis ses notes d'AA.
  * notes : { 'cours_code|aa_code': { points, non_evalue } }
  */
-/* L'ÉVALUATION UNIQUE DE L'UNITÉ (Charles, 28 septembre 2026, UE 261 : « cette
- * UE fait l'objet d'une seule évaluation ; la note doit aller aux deux cours »).
+/* L'ÉVALUATION UNIQUE DE L'UNITÉ.
  * Ce n'est pas l'épreuve intégrée (un bloc sans cours) : les cours demeurent,
  * portent leurs acquis et leurs poids, mais un acquis n'est évalué QU'UNE FOIS
  * pour toute l'unité. La note est écrite une seule fois, sur n'importe lequel
@@ -970,7 +965,7 @@ export function coursValidesAnterieurs(etudId, ueNum, anneeCible) {
  * LE REPORT D'OFFICE — un cours dont TOUS les acquis passent est dispensé
  * l'année suivante, et ses notes y sont reportées telles quelles.
  *
- * Tranché par Charles le 27 septembre 2026 : d'office, et non plus sur
+ * Tranché : d'office, et non plus sur
  * décision au cas par cas. La règle de maîtrise est celle de
  * `reportsEligibles` (tous les acquis au seuil de la maison, pas de
  * compensation), au grain du COURS quel que soit le réglage de seconde
@@ -1290,8 +1285,7 @@ r.put('/feuille/note', authRequired,
   // fausse. Les trois formes cohabitent — « aa », « cours|aa »,
   // « s1|cours|aa » — et la lecture prend la plus précise.
   const prefixe = session === 1 || session === 2 ? `s${session}|` : '';
-  /* L'ÉPREUVE D'UNITÉ N'EST PAS UN COURS (2 octobre 2026, UE 264, ABDELLAOUI
-     Kenza). La feuille envoie la colonne « unité entière » sous le code
+  /* L'ÉPREUVE D'UNITÉ N'EST PAS UN COURS. La feuille envoie la colonne « unité entière » sous le code
      technique « __ue__ » ; écrit tel quel (« s2|__ue__|AA264.1 »), il donnait
      une note que le calcul — qui lit l'épreuve SANS cours — ne voyait pas : la
      cote retombait sur la note de juin, en silence. La note d'épreuve s'écrit
@@ -1299,7 +1293,7 @@ r.put('/feuille/note', authRequired,
   const coursEcrit = cours_code && cours_code !== CODE_EPREUVE_UE ? cours_code : null;
   const code = prefixe + (coursEcrit ? `${coursEcrit}|${aa_code}` : aa_code);
   const verrou = noteVerrouillee(etudiant_id, annee_scolaire, ue_num, prefixe || 's1|');
-  // La direction corrige une séance close sans la rouvrir (3.5.097) : `avecNoteForcee` ; les autres, 409.
+  // La direction corrige une séance close sans la rouvrir : `avecNoteForcee` ; les autres, 409.
   if (verrou && !DIRECTION_CORRIGE.includes(req.user?.role)) return res.status(409).json({ error: MESSAGE_CLOSE(ue_num, verrou.session), seance_close: true });
   const ecrire = f => (verrou ? avecNoteForcee(etudiant_id, annee_scolaire, ue_num, f) : f());
 
@@ -1337,11 +1331,10 @@ r.put('/feuille/note', authRequired,
  * Ce que la circulaire écarte, c'est sa communication, pas son existence.
  */
 
-/* PAS DE DÉCISION DE SECONDE SESSION AVANT L'EXAMEN (3.5.362, Charles, 12 novembre 2026, UE 251 : 45 « refusé » de seconde session
-   posés le 11 novembre, examens les 8 et 9 janvier, aucune note — le résultat final de 45 étudiants était devenu « refusé »). Rend la
+/* PAS DE DÉCISION DE SECONDE SESSION AVANT L'EXAMEN. Rend la
    phrase du refus, ou null. Avant la PREMIÈRE date d'examen S2 du calendrier (deliberation_session2, passages compris), rien ne se
    décide ; sans date connue, il faut au moins une note de seconde session encodée pour l'unité. Effacer une décision reste permis. */
-/** L'état des boutons S1 / S2 d'une unité (3.5.368). */
+/** L'état des boutons S1 / S2 d'une unité. */
 export function boutonsSessions(ueNum, annee, ses) {
   const auj = new Date().toISOString().slice(0, 10);
   const jours = d => Math.round((new Date(`${d}T12:00:00Z`) - new Date(`${auj}T12:00:00Z`)) / 86400000);
@@ -1366,7 +1359,7 @@ export function boutonsSessions(ueNum, annee, ses) {
     etat: s2Close ? 'fait' : (exS2 || secondeSessionPasEncore(ueNum, annee)) ? 'gris' : etat({ close: false, futur: false, date: dateS2 }),
     date: s2Close ? dateS2 : (exS2 || dateS2), examen: exS2,
   };
-  // LES DÉCISIONS POSÉES (3.5.369, Charles, UE 251) : une session qui porte des décisions sans être close garde sa flèche, pour les annuler.
+  // LES DÉCISIONS POSÉES : une session qui porte des décisions sans être close garde sa flèche, pour les annuler.
   const nb = n => { try { return db.prepare('SELECT COUNT(*) n FROM deliberation_resultat WHERE ue_num = ? AND annee_scolaire = ? AND session = ?').get(Number(ueNum), annee, n).n; } catch { return 0; } };
   s1.decides = nb(1); s2.decides = nb(2);
   return { bouton_s1: s1, bouton_s2: s2 };
@@ -1378,7 +1371,7 @@ export function premiereDateS2(ueNum, annee) {
   let dates = [];
   try { dates = db.prepare(`SELECT s2_date d FROM deliberation_session2 WHERE ue_num = ? AND annee_scolaire = ? AND s2_date IS NOT NULL AND s2_date <> '' AND COALESCE(s2_aucune, 0) = 0`).all(Number(ueNum), annee).map(x => String(x.d).slice(0, 10)); } catch { /* */ }
   try { dates.push(...db.prepare(`SELECT date d FROM epreuve_passage WHERE ue_num = ? AND annee_scolaire = ? AND session = 2 AND date IS NOT NULL`).all(Number(ueNum), annee).map(x => String(x.d).slice(0, 10))); } catch { /* */ }
-  // LA DERNIÈRE DATE (3.5.366, Charles, UE 256 : un examen le 12/11, deux en février) : une unité se délibère quand TOUS ses
+  // LA DERNIÈRE DATE : une unité se délibère quand TOUS ses
   // examens de seconde session ont eu lieu.
   const d = dates.filter(Boolean).sort().pop();
   return d && d > auj ? d : null;
@@ -1390,7 +1383,7 @@ export function secondeSessionPasEncore(ueNum, annee) {
   try { dates.push(...db.prepare(`SELECT date d FROM epreuve_passage WHERE ue_num = ? AND annee_scolaire = ? AND session = 2 AND date IS NOT NULL`).all(Number(ueNum), annee).map(x => String(x.d).slice(0, 10))); } catch { /* */ }
   dates = dates.filter(Boolean).sort();
   const fr = d => d.split('-').reverse().join('/');
-  // LA DERNIÈRE DATE (3.5.366) : on délibère quand tous les examens de seconde session ont eu lieu.
+  // LA DERNIÈRE DATE : on délibère quand tous les examens de seconde session ont eu lieu.
   const derniere = dates[dates.length - 1];
   if (dates.length) return derniere > auj
     ? `La seconde session de l’UE ${ueNum} n’est pas terminée (dernier examen le ${fr(derniere)}) : aucune décision de seconde session ne se pose avant.` : null;
@@ -1427,8 +1420,7 @@ r.put('/decision', authRequired,
     });
   }
 
-  /* UNE DÉCISION DÉFAVORABLE SUR UNE UNITÉ NON PARAMÉTRÉE NE PASSE PAS
-     (Charles, 3 octobre 2026 : « si rien, ça ne peut pas passer »). Elle se
+  /* UNE DÉCISION DÉFAVORABLE SUR UNE UNITÉ NON PARAMÉTRÉE NE PASSE PAS. Elle se
      motive acquis par acquis (RDE art. 88 §3) ; sans acquis rattachés à des
      cours, Lucie n'avait rien à faire justifier, et un ajournement partait
      sans un mot de motivation. On paramètre l'unité d'abord. */
@@ -1455,8 +1447,7 @@ r.put('/decision', authRequired,
     return res.status(400).json({ error: 'note attendue entre 0 et 20' });
   }
 
-  /* LA NOTE D'UNITÉ SE CALCULE ICI, PAS À L'ÉCRAN (30 septembre 2026,
-     KOANANG WANDJI, UE 261) : le Conseil avait décidé « réussi », le PV
+  /* LA NOTE D'UNITÉ SE CALCULE ICI, PAS À L'ÉCRAN : le Conseil avait décidé « réussi », le PV
      portait 13, l'attestation 10 — la décision avait enregistré le 0 que
      l'écran affichait avant que l'évaluation unique ne soit réglée. Le
      serveur recalcule avec delibererUE, la même fonction que le PV ; le
@@ -1468,7 +1459,7 @@ r.put('/decision', authRequired,
   } catch { /* calcul impossible : le chiffre transmis reste */ }
   /* ET PAS DANS /feuille/note, OÙ IL AVAIT ÉTÉ POSÉ EN 2.12.330 : chaque note
      d'ACQUIS encodée depuis la feuille recevait alors la note de l'UNITÉ.
-     Corrigé en 2.12.331. */
+     Corrigé. */
 
   // La décision se range DEUX fois. Dans deliberation_resultat, sous sa
   // session : c'est la trace de ce que le Conseil a décidé ce jour-là, et
@@ -1528,7 +1519,7 @@ r.put('/decision', authRequired,
 
 // ── LES POINTS REÇUS DE LA HELB (orthoptie, étape 2) ────────────────────────
 //
-// (Charles, 30 septembre 2026 : « l'orthoptie est gérée par la HELB, mais
+// ( : « l'orthoptie est gérée par la HELB, mais
 // c'est moi qui organise les UE du tronc commun ; je dois pouvoir encoder les
 // points reçus de la HELB et délibérer » — les points arrivent PAR COURS.)
 // Une note de cours reçue s'écrit sur CHACUN des acquis de ce cours
@@ -1655,8 +1646,8 @@ r.post('/helb/:ueNum', authRequired, roleRequired(...ROLES_NOTES_HELB), (req, re
 
 // ── LE CONTRÔLE DES NOTES DE DÉCISION ──────────────────────────────────────
 //
-// (Charles, 30 septembre 2026, après KOANANG WANDJI, UE 261 : « réussi »
-// enregistré à 0, PV à 13, attestation à 10.) Jusqu'en 2.12.331, la note
+//
+// enregistré à 0, PV à 13, attestation à 10.), la note
 // d'unité d'une décision était celle que l'ÉCRAN affichait au moment du clic ;
 // le PV la recalcule, l'attestation lit celle qui est enregistrée. Deux
 // chiffres pour un même fait. Cet outil les met côte à côte, et corrige sur
@@ -1739,8 +1730,7 @@ function controlerDecisions(annee) {
     if (d.resultat === 'reussi' && calc < SEUIL_UE && !faveur) { aTrancher.push(ligne); continue; }
     if (stockee == null || Math.abs(stockee - calc) >= 0.005) ecarts.push(ligne);
   }
-  /* LES RÉUSSITES DU DOSSIER SANS DÉCISION DE SÉANCE NI COTE (14 octobre 2026 : 57 unités en
-     2025-2026, toutes avec leurs notes) : marquées « réussi » au dossier, sans cote écrite — le diplôme
+  /* LES RÉUSSITES DU DOSSIER SANS DÉCISION DE SÉANCE NI COTE : marquées « réussi » au dossier, sans cote écrite — le diplôme
      n'avait rien à lire. Elles entrent au contrôle sous la source « dossier » (session 0) : la
      correction écrit la cote calculée au dossier, motif et journal compris. */
   const dossier = db.prepare(`
@@ -2050,7 +2040,7 @@ export function documentMotivation(etudId, ueNum, annee, session = 1) {
     heure: seance.visite_heure || visiteCours?.h || null,
     local: seance.visite_local || visiteCours?.loc || null,
   };
-  // LA VISITE COURS PAR COURS (3.5.314) : dès qu'un cours de l'unité porte la sienne (date ou rendez-vous), la pièce les liste.
+  // LA VISITE COURS PAR COURS : dès qu'un cours de l'unité porte la sienne (date ou rendez-vous), la pièce les liste.
   const visitesC = visitesParCours(ueNum, annee, session);
   const visiteCoursDoc = structureUE(ueNum, annee).map(c => [c, visitesC[c.cours_code]]).filter(([, v]) => v && (v.rdv || v.date));
   // Ce qui n'est pas fixé pour un cours retombe sur la date de l'unité.
@@ -2270,7 +2260,7 @@ export function documentMotivation(etudId, ueNum, annee, session = 1) {
 
 `,
       signature: `
-  <!-- LES ANNEXES 8 ET 9 SONT SIGNÉES (Charles, 9 octobre 2026 : « il n'y a pas
+  <!-- LES ANNEXES 8 ET 9 SONT SIGNÉES (« il n'y a pas
        ma signature »). Elles avaient été rangées avec le procès-verbal, qui se
        signe à la main en séance ; mais ce ne sont pas des PV : elles partent à
        l'étudiant, souvent par voie numérique, et aucune main ne les signera —
@@ -2300,8 +2290,7 @@ export function documentMotivation(etudId, ueNum, annee, session = 1) {
   })}
 </div>`;
 
-  /* LA FIN DE LA PIÈCE SE TIENT (3.5.412, Charles : « si une attestation dépasse une page, tout ce qui suit les voies de recours
-     sur la seconde page ; par blocs ; ma signature seule, cela ne va pas »). Voies de recours, consultation de la copie, ligne
+  /* LA FIN DE LA PIÈCE SE TIENT. Voies de recours, consultation de la copie, ligne
      d'authenticité et signature forment un bloc insécable : s'il ne tient pas en bas de page, il passe entier à la suivante. */
   const a0 = corps.indexOf('<!--tenir-debut-->'), b0 = corps.indexOf('<!--tenir-fin-->');
   const corpsTenu = a0 >= 0 && b0 > a0
@@ -2480,8 +2469,7 @@ r.get('/notes-anterieures/:etudId/:ueNum', authRequired, (req, res) => {
 });
 
 // ── Reports de note d'un étudiant pour une UE et une année ─────────────────
-/* LES REPORTS DÉJÀ POSÉS, D'UN COUP D'ŒIL (Charles, 27 septembre 2026 : « je
-   veux savoir les reports déjà portés »). Ils ne se lisaient qu'étudiant par
+/* LES REPORTS DÉJÀ POSÉS, D'UN COUP D'ŒIL. Ils ne se lisaient qu'étudiant par
    étudiant, dans la fiche ; la fenêtre « Reports de notes » ne montrait que
    ce qui restait à poser. Une ligne par cours reporté, dans le périmètre de
    sections du demandeur ; la section est celle de l'étudiant, sinon celle de
@@ -2530,12 +2518,10 @@ r.put('/reports', authRequired, roleRequired('admin', 'editeur'), (req, res) => 
      S'ENREGISTRER. `ON CONFLICT(etudiant_id, annee_scolaire, ue_num,
      cours_code)` visait la clé d'avant la migration « grain AA » ; SQLite
      refuse une cible qui ne répond à aucune contrainte, et chaque report
-     accordé depuis la fiche échouait (0 en production le 27 septembre 2026,
-     pour 146 cas éligibles). Et `aa_code` étant NULL pour un report de cours,
+     accordé depuis la fiche échouait. Et `aa_code` étant NULL pour un report de cours,
      l'unicité ne joue pas : on cherche donc la ligne, puis on écrit. */
   const cle = [Number(etudiant_id), annee_scolaire, Number(ue_num), cours_code];
-  /* DEUX PORTES POUR UN MÊME REPORT, ET ELLES NE FAISAIENT PAS LA MÊME CHOSE
-     (3.1.428). Le report d'office copie les notes des acquis ; celle-ci
+  /* DEUX PORTES POUR UN MÊME REPORT, ET ELLES NE FAISAIENT PAS LA MÊME CHOSE. Le report d'office copie les notes des acquis ; celle-ci
      n'écrivait que la ligne de report — la délibération ne trouvait alors
      aucune note — et repassait en « accordé » un report que le Conseil avait
      refusé, sans un mot. Un refus ne se renverse plus qu'avec un motif, et un
@@ -2703,7 +2689,7 @@ r.get('/ue/:ueNum/liens', authRequired, (req, res) => {
 
 r.get('/ue/:ueNum/structure', authRequired, (req, res) => {
   // L'ANNÉE DE TRAVAIL, pas l'année active en base : les poids sont annuels
-  // depuis 2.12.179, et l'écran doit montrer ceux de l'année qu'on règle.
+  // et l'écran doit montrer ceux de l'année qu'on règle.
   const annee = req.query.annee || anneeDeTravail(req);
   const cours = structureUE(Number(req.params.ueNum), annee);
   const saisis = db.prepare(
@@ -2723,8 +2709,7 @@ r.get('/ue/:ueNum/structure', authRequired, (req, res) => {
   });
 });
 
-/* LE POIDS DES COURS, UE PAR UE ET ANNÉE PAR ANNÉE (Charles, 25 septembre
- * 2026). La règle est celle des PÉRIODES du dossier pédagogique ; un poids
+/* LE POIDS DES COURS, UE PAR UE ET ANNÉE PAR ANNÉE. La règle est celle des PÉRIODES du dossier pédagogique ; un poids
  * saisi est une EXCEPTION, posée pour une UE et une année, et qu'on peut
  * retirer — on revient alors aux périodes. Les poids saisis se donnent en
  * pour cent, entiers, et totalisent 100. */
@@ -2760,15 +2745,13 @@ r.put('/ue/:ueNum/poids-cours', authRequired, fixerPonderation(req => req.params
   res.json({ ok: true, mode, poids: Object.fromEntries(cours.map((c, i) => [c, valeurs[i]])) });
 });
 
-/* LA COORDINATION PROPOSE, LA DIRECTION FIXE (Charles, 14 octobre 2026). Les pondérations — poids
+/* LA COORDINATION PROPOSE, LA DIRECTION FIXE. Les pondérations — poids
  * des cours, points des acquis — se posent par la direction et la direction adjointe ; la
  * coordination et les titulaires les PROPOSENT par le croisement de la DUE. Une DUE validée les
  * GÈLE. Une écriture réussie marque l'étape « Pondérations » de la DUE (qui, quand). */
 function fixerPonderation(ueDe) {
   return (req, res, next) => {
-    /* LE RÉFÉRENT ET LA COORDINATION VALIDENT OU CHANGENT LA PROPOSITION (3.5.254, Charles : « les pondérations proposées à
-       l'étape 1 par acquis dans le cours, proposées en gris et à valider ou changer par le prof ») : qui rédige la DUE de l'unité
-       (droitsSurLUE : enseignants de l'unité, coordination — 3.5.255) enregistre les points ; seule la direction les FIXE (marquerPonderationFixee), et
+    /* LE RÉFÉRENT ET LA COORDINATION VALIDENT OU CHANGENT LA PROPOSITION : qui rédige la DUE de l'unité enregistre les points ; seule la direction les FIXE (marquerPonderationFixee), et
        la validation de la DUE les gèle. */
     const direction = ['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role);
     const ue = Number(ueDe(req)), annee = req.body?.annee || anneeDeTravail(req);
@@ -2912,8 +2895,7 @@ r.put('/ponderations', authRequired, fixerPonderation(req => req.body?.ue_num), 
   // et reste valide tel quel.
   const sur10 = Math.abs(somme - 10) < 0.001;
   const sur100 = Math.abs(somme - 100) < 0.01;
-  /* À PARTIR DE 2026-2027 : DIX POINTS, PAR PAS DE 0,5 (Charles, 25
-     septembre 2026 — « pas de décimale sauf ,5 »). Le barème sur 100 et les
+  /* À PARTIR DE 2026-2027 : DIX POINTS, PAR PAS DE 0,5. Le barème sur 100 et les
      décimales libres ne valent que pour les années reprises des classeurs,
      dont les délibérations sont déjà tenues. */
   if (annee >= ANNEE_PERIODES && gardes.length) {
@@ -3102,7 +3084,7 @@ r.get('/parcours-bilan/:etudId', authRequired, (req, res) => {
   // incomplet — on renvoie le nombre pour que l'écran puisse le dire.
   const section = cetteAnnee.find(i => i.section)?.section
     || inscriptions.find(i => i.section)?.section || null;
-  /* LE TOTAL DE L'ANNÉE, PAS LE MAXIMUM DE TOUTES (5 octobre 2026). Le MAX par
+  /* LE TOTAL DE L'ANNÉE, PAS LE MAXIMUM DE TOUTES. Le MAX par
      unité toutes années confondues donnait 192 à TIM : les UE 256 et 263 ont
      échangé leurs crédits (20 ↔ 8) en 2025-2026, et chacune gardait 20. */
   const totalSection = section
@@ -3253,15 +3235,15 @@ r.get('/deliberation/plan', authRequired, (req, res) => {
       // L'épreuve intégrée se range à part dans la liste, au liseré doré.
       epreuve_integree: estEpreuveIntegree(u.ue_num, annee),
       session: ses.session,
-      // LA SECONDE SESSION À VENIR (3.5.363, Charles : « on n'a pas fait de seconde session ») : le bouton ne propose pas de
+      // LA SECONDE SESSION À VENIR : le bouton ne propose pas de
       // délibérer une session dont l'examen n'a pas eu lieu ; il dit quand elle aura lieu.
       s2_a_venir: ses.session === 2 ? premiereDateS2(u.ue_num, annee) : null,
       s2_bloque: ses.session === 2 ? secondeSessionPasEncore(u.ue_num, annee) : null,
-      /* L'UNITÉ CLÔTURÉE (3.5.365, Charles : « une fois que c'est délibéré, je propose de mettre UE clôturée ») : les séances de
+      /* L'UNITÉ CLÔTURÉE : les séances de
          seconde session sont toutes closes. Tout décidé mais séance ouverte : « Clôturer S2 ». */
       s2_decides: ses.s2?.decides || 0,
       s1_close_complete: ses.session !== 2 && !!ses.s1?.cloturee && !(ses.s1?.ajournes > 0),
-      /* LES DEUX BOUTONS S1 / S2 (3.5.368, Charles) : gris (pas encore accessible), attente (examens passés, délibération à plus
+      /* LES DEUX BOUTONS S1 / S2 : gris (pas encore accessible), attente (examens passés, délibération à plus
          de trois jours ou non datée), pret (examens passés, délibération à J-3 ou moins), fait (séance close). */
       ...boutonsSessions(u.ue_num, annee, ses),
       s2_close: ses.session === 2 && (() => { try { const r = db.prepare(`SELECT COUNT(*) n, SUM(COALESCE(cloturee, 0)) c FROM deliberation_seance
@@ -3298,9 +3280,7 @@ r.get('/deliberation/plan', authRequired, (req, res) => {
 // DÉLIBÉRATION D'UNE UNITÉ POUR UN ÉTUDIANT
 // ═══════════════════════════════════════════════════════════════════════════
 
-/* QUELS ACQUIS D'UN COURS AJOURNÉ SONT À REPRÉSENTER (Charles, 9 octobre
- * 2026 : « l'étudiant doit-il représenter tous les AA du cours en échec, ou
- * seulement les AA en échec ? »). Un cours ajourné SANS ligne ici se
+/* QUELS ACQUIS D'UN COURS AJOURNÉ SONT À REPRÉSENTER. Un cours ajourné SANS ligne ici se
  * représente entier, comme toujours ; AVEC des lignes, seuls ces acquis-là
  * tombent — dans ce cours et au global, jamais dans les autres cours qui les
  * évaluent aussi. Table à part : la table des ajustements est relue par la
@@ -3398,7 +3378,7 @@ function aasQuiTombent(d, cours, mode) {
       // BEGIN/COMMIT écrits à la main dans un exec laissent la transaction
       // OUVERTE si une instruction échoue — et une vue invalide ailleurs dans
       // la base suffit à faire échouer n'importe quel DDL. On passe donc par
-      // db.transaction(), qui annule proprement.
+      // db.transaction, qui annule proprement.
       db.transaction(() => db.exec(`
         CREATE TABLE deliberation_ajustement_v2 (
           id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -4032,7 +4012,7 @@ export function coursAutorises(user, annee) {
  *
  * DEUX AJUSTEMENTS que le Conseil peut poser :
  *
- *  - FAVEUR. Le décret du 16 avril 1991 ne permet au Conseil des études ni de
+ *  - FAVEUR. Le décret 1991 ne permet au Conseil des études ni de
  *    sanctionner la réussite d'un étudiant qui ne maîtrise pas TOUS ses acquis,
  *    ni d'attribuer plus de 10/20 lorsque l'un d'eux ne l'est pas. Lever un
  *    acquis en échec est donc déjà une faveur considérable, et la note qui en
@@ -4067,8 +4047,7 @@ export function coursAutorises(user, annee) {
  * pas faire disparaître des pièces.
  */
 export function decisionDeSession(etudId, ueNum, annee, session = 1) {
-  /* LA SECONDE SESSION N'EXISTE QUE POUR L'AJOURNÉ (3.5.193, Charles : « si on réussit en S1, on n'a pas de doc en S2, puisqu'elle
-     n'existe pas »). « Réussites d'office » en S2 avait posé une décision de S2 à neuf réussis de S1 de l'UE 333, qui ont reçu une
+  /* LA SECONDE SESSION N'EXISTE QUE POUR L'AJOURNÉ. « Réussites d'office » en S2 avait posé une décision de S2 à neuf réussis de S1 de l'UE 333, qui ont reçu une
      seconde attestation. Une ligne de S2 ne compte que si la S1 a ajourné l'étudiant. */
   if (Number(session) === 2) {
     const s1 = db.prepare(`SELECT resultat FROM deliberation_resultat
@@ -4129,8 +4108,7 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
       if (String(l.motif_defaut).trim()) motifDefaut[l.aa_code] = String(l.motif_defaut).trim();
     }
   } catch { /* colonne absente : l'énoncé calculé suffira */ }
-  /* LE JUSTIFICATIF DE L'ENSEIGNANT (Charles, 27 septembre 2026 : « il manque
-     le justificatif d'échec lié à l'AA »). Posé avec la note sous le seuil,
+  /* LE JUSTIFICATIF DE L'ENSEIGNANT. Posé avec la note sous le seuil,
      dans « Mes cours », il devient la PROPOSITION de motivation : il passe
      devant le motif du référentiel et l'énoncé calculé, jamais devant ce que
      le Conseil a rédigé. Deux cours évaluant un même acquis : les deux textes,
@@ -4150,23 +4128,20 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
         AND p.cours_code IN (SELECT cours_code FROM cours WHERE ue_num = ? AND annee_scolaire = ?)
       ORDER BY p.session DESC`)
       .all(Number(etudId), annee, Number(session) === 2 ? 2 : 1, Number(ueNum), annee)) {
-      /* LA JUSTIFICATION DE LA SESSION DÉLIBÉRÉE (22 octobre 2026) : en seconde
+      /* LA JUSTIFICATION DE LA SESSION DÉLIBÉRÉE : en seconde
          session, celle que l'enseignant a écrite pour elle ; celle de première session
          ne vaut que pour un cours où rien n'a été proposé en seconde. */
       const deja = parAA[l.aa_code] || [];
       if (deja.some(x => x.cours_code === l.cours_code && x.session > l.session)) continue;
       (parAA[l.aa_code] ||= []).push(l);
     }
-    /* LES JUSTIFICATIONS S'ADDITIONNENT, SANS SE RÉPÉTER (Charles, 27
-       septembre 2026). Deux professeurs qui ont retenu le même texte : il ne
+    /* LES JUSTIFICATIONS S'ADDITIONNENT, SANS SE RÉPÉTER. Deux professeurs qui ont retenu le même texte : il ne
        s'écrit qu'une fois, sans nom de cours. Des textes différents : chacun
        sur sa ligne, précédé des cours qui le portent. */
     const cle = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
       .replace(/\s+/g, ' ').replace(/[\s.;,:!]+$/, '').trim();
     for (const [code, l] of Object.entries(parAA)) {
-      /* TOUS LES CHARGÉS DE COURS, L'UN SOUS L'AUTRE (Charles, 13 octobre 2026 : « si un AA est
-         partagé dans plusieurs cours, tu dois lister les justificatifs de tous les profs pour le même
-         AA »). Chaque texte dit de quel cours et de qui il vient ; un texte identique ne s'écrit qu'une
+      /* TOUS LES CHARGÉS DE COURS, L'UN SOUS L'AUTRE. Chaque texte dit de quel cours et de qui il vient ; un texte identique ne s'écrit qu'une
          fois, avec tous ceux qui l'ont posé. Un acquis d'un seul cours garde son texte nu. */
       const groupes = new Map();
       for (const x of l) {
@@ -4223,7 +4198,7 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
   const pondEI = toutesPond.filter(p => p.cours_code === CODE_EPREUVE_UE);
   const pondRows = toutesPond.filter(p => p.cours_code !== CODE_EPREUVE_UE);
   if (integree) {
-    /* L'ÉPREUVE INTÉGRÉE N'A PAS DE COURS (Jérôme, 2 octobre 2026) : « il n'y a
+    /* L'ÉPREUVE INTÉGRÉE N'A PAS DE COURS : « il n'y a
      * pas lieu de lier les AA aux cours ; il y a la liste des AA de l'UE, et il
      * faut déterminer la pondération de chaque AA ». Tous les acquis de
      * l'unité sont donc évalués — rattachés à un cours ou non —, chacun avec
@@ -4337,7 +4312,7 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
     if (ses === 's2' && !s2Compte(parts.length === 2 ? parts[0] : null,
                                   parts[parts.length - 1])) continue;
     // LA FORME « __ue__|acquis » EST UNE NOTE D'ÉPREUVE, SANS COURS — écrite
-    // ainsi par la feuille jusqu'au 2 octobre 2026. Elle se lit comme telle ;
+    // ainsi par la feuille jusqu'. Elle se lit comme telle ;
     // quand la forme sans cours existe AUSSI dans la même session, c'est
     // celle-ci qui garde la main : c'est elle que les décisions déjà prises
     // ont lue, et l'on ne change pas une cote en silence.
@@ -4368,7 +4343,7 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
     const aa = k.split('|').pop();
     if (uniqueAA[aa] == null && v != null) { uniqueAA[aa] = v; uniqueMention[aa] = mentionDe[k] || null; }
   }
-  /* LA NOTE DE SEPTEMBRE L'EMPORTE, MÊME SANS COURS (14 octobre 2026, Hanna Wisam, UE 307) : juin
+  /* LA NOTE DE SEPTEMBRE L'EMPORTE, MÊME SANS COURS : juin
      portait des notes par cours (PP, 0), septembre des notes de l'épreuve sans cours (16). La note
      par cours passait toujours devant — l'unité a été arrêtée réussie à 0 point, et le diplôme l'a
      lue. À session différente, la plus récente gagne ; à session égale, la note par cours. */
@@ -4388,7 +4363,7 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
   // cause. Les ajournements de première session restent lus à part, pour
   // savoir quels cours sont à représenter.
   const ajust = {};
-  /* UNE FAVEUR DE PREMIÈRE SESSION TIENT EN SECONDE (3.5.411, Charles : « avons-nous pensé à tout ? »). Le cours ou l'acquis
+  /* UNE FAVEUR DE PREMIÈRE SESSION TIENT EN SECONDE. Le cours ou l'acquis
      levé en juin n'est pas représenté : en seconde session il garderait ses notes de juin, en échec, et l'étudiant serait
      refusé. Les faveurs de cours et d'acquis de la session 1 valent donc en session 2, sauf ce que la session 2 décide
      elle-même ; la faveur d'UNITÉ, elle, reste propre à sa séance. */
@@ -4468,9 +4443,7 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
       }
       note = den ? arrondir(num / den) : null;
     }
-    /* LA FAVEUR D'UN COURS COUVRE SES ACQUIS (3.5.408, Charles : « les professeurs demandent de pouvoir ne pas ajourner un
-       cours en première session — Glawdis, un AA en échec dans le cours de Wael ; si je ne l'ajourne pas, tu bloques la
-       délibération »). La faveur posée sur le cours levait la note du COURS, pas celle de l'acquis : l'acquis restait en échec
+    /* LA FAVEUR D'UN COURS COUVRE SES ACQUIS. La faveur posée sur le cours levait la note du COURS, pas celle de l'acquis : l'acquis restait en échec
        et la clôture le comptait comme « oublié ». Désormais un acquis dont toutes les évaluations en échec viennent de cours
        en faveur vaut le seuil, comme les autres faveurs. */
     const KO_F = ['PP', 'NP', 'CM'];
@@ -4478,8 +4451,7 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
     const parCours = !na && enEchec.length > 0 && enEchec.every(e => coursFaveur(e.cours_code));
     const forcee = aaFaveur(code) || parCours || (ueFaveur && !na && note != null && note < SEUIL_AA);
     const affichee = na ? null : (forcee ? SEUIL_AA : note);
-    /* LA NOTE SOUS LE NA (Charles, 9 octobre 2026 : « tu ne me donnes pas la
-       note de l'AA, je ne sais pas dire si l'échec est profond »). Un acquis
+    /* LA NOTE SOUS LE NA. Un acquis
        ajourné n'a plus de cote retenue, mais le Conseil doit voir ce qu'il
        vaut : la moyenne de ses évaluations, toutes comptées. Lecture seule —
        elle ne décide de rien. */
@@ -4495,10 +4467,7 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
     return {
       aa_code: code, description: descr[code] || null,
       evaluations: evals, note_calculee: note, note: affichee, note_brute: brute,
-      /* LE MOTIF DU CHARGÉ DE COURS EST LE MOTIF DÉLIBÉRÉ (Charles, 28
-         septembre 2026 : « ce n'est pas une proposition ; ce que le chargé de
-         cours dit, c'est ce qui est délibéré ; on change à la limite, mais
-         c'est sa responsabilité »). Posé avec la note sous le seuil dans Mes
+      /* LE MOTIF DU CHARGÉ DE COURS EST LE MOTIF DÉLIBÉRÉ. Posé avec la note sous le seuil dans Mes
          cours, il EST la motivation de l'acquis en échec — le Conseil peut le
          réécrire, et c'est alors le sien qui vaut. Il s'écrit au dossier à la
          clôture, sous la provenance « enseignant ». */
@@ -4544,9 +4513,7 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
 
   // ── 2. Le COURS ──────────────────────────────────────────────────────────
   const profsCoursUE = profsParCours(ueNum, annee);
-  /* UN COURS QUI NE S'ÉVALUE PAS NE SE DÉLIBÈRE PAS (Charles, 8 octobre 2026, UE 333 :
-     « l'activité 5 n'est pas évaluée, je ne comprends pas pourquoi elle est dans la
-     délibération — des étudiants ont tout réussi et tu ne les valides pas d'entrée »).
+  /* UN COURS QUI NE S'ÉVALUE PAS NE SE DÉLIBÈRE PAS.
      Le cours non évalué (et l'activité Z, travail de l'étudiant sans enseignant)
      ne pèse rien, mais il restait dans la liste avec une note vide : « tous les
      cours au seuil » n'était jamais vrai, et aucune réussite de plein droit ne
@@ -4780,7 +4747,7 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
       decision_proposee: ajourne ? (session >= 2 ? 'refuse' : 'ajourne')
         : cours.some(c => c.mention === 'PP') ? 'refuse'
         : cours.some(c => c.mention === 'NP') ? (session >= 2 ? 'refuse' : 'ajourne')
-        // LE CERTIFICAT MÉDICAL NE VAUT PAS RÉUSSITE (Charles, 9 octobre 2026).
+        // LE CERTIFICAT MÉDICAL NE VAUT PAS RÉUSSITE.
         // Un cours couvert par un CM n'a pas de note : il sortait du calcul, et
         // l'unité se proposait « réussie » sans l'épreuve. Il se représente :
         // ajourné en première session, refusé en seconde.
@@ -5125,7 +5092,7 @@ r.post('/ue/:ueNum/notes/importer', authRequired,
         continue;
       }
       rapport.total.rapproches++;
-      // UNE SÉANCE CLOSE GARDE SES NOTES (3.1.432) : l'étudiant est nommé, rien n'est écrit —
+      // UNE SÉANCE CLOSE GARDE SES NOTES : l'étudiant est nommé, rien n'est écrit —
       // la simulation le montre déjà, le réimport ne la fait pas échouer.
       if (noteVerrouillee(t.id, an, ueNum, `s${ses}|`)) {
         (rapport.seance_close ||= []).push(`${l.nom || ''} ${l.prenom || ''}`.trim());
@@ -5434,8 +5401,7 @@ r.get('/ue/:ueNum/feuille', authRequired,
     }
   }
 
-  /* LES JUSTIFICATIONS DE L'ENSEIGNANT DANS LA GRILLE (3.5.860, Charles, UE 258 : « tu ne reprends pas les justifications de
-     l'enseignant ») : « étudiant → cours|acquis → texte », de la session affichée (en seconde, la première à défaut). */
+  /* LES JUSTIFICATIONS DE L'ENSEIGNANT DANS LA GRILLE : « étudiant → cours|acquis → texte », de la session affichée (en seconde, la première à défaut). */
   const justifications = {};
   try {
     for (const l of db.prepare(`SELECT etudiant_id, cours_code, aa_code, justification, session FROM note_proposee
@@ -5847,13 +5813,13 @@ r.get('/ue/:ueNum/cours', authRequired, (req, res) => {
  * la session ne compte close que lorsque chacune l'est. La ligne « unité
  * entière » (num_organisation = 0) OUVERTE ne compte pas dès qu'il existe des
  * séances d'organisation — c'est un reste de planification ; CLOSE, c'est un
- * Conseil tenu sur toute l'unité, et la session est close (3.1.452). */
+ * Conseil tenu sur toute l'unité, et la session est close. */
 export function sessionCloturee(ueNum, annee, session) {
   const rows = db.prepare(`
     SELECT num_organisation AS org, cloturee FROM deliberation_seance
     WHERE ue_num = ? AND annee_scolaire = ? AND session = ?
   `).all(Number(ueNum), annee, Number(session));
-  // Une séance « toute l'unité » CLOSE est un Conseil tenu : elle clôt la session (3.1.452).
+  // Une séance « toute l'unité » CLOSE est un Conseil tenu : elle clôt la session.
   if (rows.some(r0 => !(r0.org > 0) && r0.cloturee)) return true;
   const parOrg = rows.filter(r0 => r0.org > 0);
   if (parOrg.length) return parOrg.every(r0 => r0.cloturee);
@@ -5903,14 +5869,12 @@ export function sessionDeLUE(ueNum, annee) {
   // l'unité en seconde session, non le simple encodage des décisions.
   const s1Close = sessionCloturee(ueNum, annee, 1);
 
-  /* LA CLÔTURE OUVRE LA SECONDE SESSION (3.1.458, Charles, UE 333 : « séance close et pas de délibéré de
-     seconde session proposé »). On exigeait en plus que CHAQUE inscrit ait une décision de première
+  /* LA CLÔTURE OUVRE LA SECONDE SESSION. On exigeait en plus que CHAQUE inscrit ait une décision de première
      session : un seul dossier sans décision (inscrit tardif, abandon jamais décidé) tenait la seconde
      session fermée après la clôture, sans un mot. La clôture est l'acte du Conseil : elle suffit. */
   const secondeOuverte = s1.ajournes > 0 && s1Close;
 
-  /* PAR ORGANISATION (3.1.451, Charles, 29 octobre 2026 : « quand je clos la délibération, il ne
-     propose pas la 2e session »). L'UE 333 délibère organisation par organisation : la seconde
+  /* PAR ORGANISATION. L'UE 333 délibère organisation par organisation : la seconde
      session s'ouvrait seulement quand TOUTES étaient closes, sans rien dire. Chaque organisation
      close qui a des ajournés ouvre désormais la sienne ; l'écran le dit et nomme celles qui restent. */
   let orgs = [];
@@ -6060,8 +6024,7 @@ r.get('/deliberation/ue/:ueNum', authRequired, (req, res) => {
     'SELECT ue_num, MAX(ue_nom) AS n FROM ue GROUP BY ue_num').all().map(r => [r.ue_num, r.n]));
 
   /* LES GROUPES DE L'UNITÉ — pour SCINDER la revue quand on le souhaite
-   * (Jérôme, 29 septembre 2026 : « on peut, ce n'est pas obligatoire »).
-   * C'est un filtre d'affichage : la séance, la clôture et le PV restent
+   * * C'est un filtre d'affichage : la séance, la clôture et le PV restent
    * par organisation. */
   const grpParEtud = {};
   let groupesUE = [];
@@ -6096,7 +6059,7 @@ r.get('/deliberation/ue/:ueNum', authRequired, (req, res) => {
   // l'unité est la même pour tous, seules les notes changent.
   const modele = lignes[0] || delibererUE(0, ueNum, annee, session);
 
-  // HORS DÉLIBÉRATION (3.5.860) : nommés, pour qu'on sache où ils sont passés — VA de l'UE, ou tous les cours couverts.
+  // HORS DÉLIBÉRATION : nommés, pour qu'on sache où ils sont passés — VA de l'UE, ou tous les cours couverts.
   const horsDelib = (() => { try {
     const ids = toutDispenses(annee, ueNum);
     return ids.size ? db.prepare(`SELECT id, nom, prenom FROM etudiant WHERE id IN (${[...ids].map(() => '?').join(',')}) ORDER BY nom, prenom`).all(...ids) : [];
@@ -6117,7 +6080,7 @@ r.get('/deliberation/ue/:ueNum', authRequired, (req, res) => {
     etudiants: lignes,
     // Ce qui empêcherait la feuille d'avoir un sens, dit franchement.
     sans_structure: !modele.cours.length || !modele.acquis.length,
-    // UNE UE DE STAGE ET LA VISITE MÉDICALE (3.5.283, Charles : « pas de visite médicale, pas de stage et pas de réussite ») :
+    // UNE UE DE STAGE ET LA VISITE MÉDICALE :
     // Lucie SIGNALE les étudiants sans visite valable ; le Conseil décide.
     sante_manquante: (() => {
       try {
@@ -6200,9 +6163,9 @@ r.get('/deliberation/ue/:ueNum', authRequired, (req, res) => {
                        'president_titre TEXT',
                        // LA PUBLICATION DES RÉSULTATS fait courir le recours
                        // (RDE art. 88 §1 : quatre jours calendrier) ; elle
-                       // n'était enregistrée nulle part (3 octobre 2026).
+                       // n'était enregistrée nulle part.
                        'publie_le TEXT',
-                       // LA MISE EN LIGNE (3.5.864, Charles : « en fin de délibération, le bouton nuage pour signaler que l'on met en
+                       // LA MISE EN LIGNE (« en fin de délibération, le bouton nuage pour signaler que l'on met en
                        // ligne ») : un geste à part de la clôture ; les espaces ne montrent que ce qui est mis en ligne.
                        'en_ligne_le TEXT', 'en_ligne_par TEXT']) {
       try { db.exec(`ALTER TABLE deliberation_seance ADD COLUMN ${col}`); } catch { /* déjà là */ }
@@ -6333,7 +6296,7 @@ function libelleDeCode(ueNum, annee) {
  * SECTION qu'aucune attribution ne rattache à l'unité — ils sont ajoutés à la
  * main, et la composition imprimée ne les voyait pas.
  */
-/* « COORDINATION AeSI » N'EST PAS UN NOM (3.1.400) : la composition se fige à l'ouverture de la séance ; un
+/* « COORDINATION AeSI » N'EST PAS UN NOM : la composition se fige à l'ouverture de la séance ; un
    intitulé de service enregistré faute de mieux cède la place au nom que Lucie connaît aujourd'hui. Un nom
    réel posé à la main reste. */
 function nomRetenu(pose, m) {
@@ -6470,8 +6433,7 @@ export function membresDuConseil(ueNum, annee, org = 0) {
       console.error('[conseil] coordination attribuée :', e.message);
     }
 
-    /* SANS ATTRIBUTION COSEC (3.1.400, Charles, 31 octobre 2026 : « je ne comprends pas pourquoi il ne met pas
-       le nom de la personne », Coordination AeSI) : la fonction de coordination de la section dans le
+    /* SANS ATTRIBUTION COSEC : la fonction de coordination de la section dans le
        personnel de l'année, puis le « Responsable » de la section RETROUVÉ dans le personnel — « Isabelle
        Bauwens » s'écrit prénom d'abord, et le découper au jugé donnait « Bauwens » pour prénom. */
     if (!coordAttribue) {
@@ -6746,7 +6708,7 @@ r.get('/deliberation/conseils', authRequired, (req, res) => {
   });
 });
 
-/* METTRE EN LIGNE (3.5.864) : une séance close devient visible dans les espaces des étudiants (résultats, détail, recours, avis du
+/* METTRE EN LIGNE : une séance close devient visible dans les espaces des étudiants (résultats, détail, recours, avis du
    dépôt d'office). La publication (point de départ du recours) ne précède jamais la mise en ligne. */
 r.post('/deliberation/ue/:ueNum/seance/en-ligne', authRequired, (req, res) => {
   if (!['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'].includes(req.user?.role)) {
@@ -6819,7 +6781,7 @@ r.get('/deliberation/ue/:ueNum/seance', authRequired, (req, res) => {
       cours_code: c.cours_code, cours_nom: c.cours_nom,
       date: l.s2_date || null, heure: l.s2_heure || null,
       local: l.s2_local || null, adresse: l.s2_adresse || null,
-      // UN COURS QUI A DES AJOURNÉS A SA SECONDE SESSION (3.5.664, Charles, UE 298 : la case restait cochée
+      // UN COURS QUI A DES AJOURNÉS A SA SECONDE SESSION (la case restait cochée
       // d'une ouverture antérieure aux décisions, et la seconde session disparaissait en silence).
       aucune: !!l.s2_aucune && !(aRep[c.cours_code] || []).length, a_representer: (aRep[c.cours_code] || []).length,
     };
@@ -6832,7 +6794,7 @@ r.get('/deliberation/ue/:ueNum/seance', authRequired, (req, res) => {
   const quorum = etatQuorum(membres,
     Object.fromEntries(membres.map(m => [m.cle, m.present])));
 
-  /* LA VISITE DES COPIES DU CALENDRIER DES SESSIONS (3.5.299, Charles : « il ne me demande plus la date de visite des copies ») :
+  /* LA VISITE DES COPIES DU CALENDRIER DES SESSIONS :
      la clôture la reprend quand elle y est posée ; sinon elle la DEMANDE — plus de date inventée deux jours après. */
   let visite_calendrier = null;
   try {
@@ -6880,9 +6842,7 @@ export function motivationsEnseignants(ueNum, annee, session = 1, org = null) {
   return sortie;
 }
 
-/* LES AJOURNEMENTS QUI NE TIENNENT PAS ENSEMBLE (13 octobre 2026, UE 333, Bah : « il n'était pas
- * noté ajourné dans un cours et il a quand même reçu une seconde session ; il n'était pas sur les
- * listes des ajournés »). Deux défauts, que la clôture de session 1 refuse désormais en les nommant :
+/* LES AJOURNEMENTS QUI NE TIENNENT PAS ENSEMBLE. Deux défauts, que la clôture de session 1 refuse désormais en les nommant :
  *  · un étudiant AJOURNÉ dont un acquis est sous le seuil SANS être ajourné (ni par son cours, ni
  *    lui-même) ni couvert par une faveur : il ne serait pas représenté en seconde session, et sa
  *    note de septembre n'y compterait pas — il serait refusé quoi qu'il fasse ;
@@ -6931,8 +6891,7 @@ r.get('/deliberation/ue/:ueNum/incoherences', authRequired, (req, res) => {
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* « AJOURNER AUSSI », POUR TOUS (3.1.455, Charles, UE 333 : la clôture nommait 38 étudiants dont un
-   acquis en échec n'était pas ajourné, et le bouton « Ajourner aussi » n'existait que fiche par fiche).
+/* « AJOURNER AUSSI », POUR TOUS.
    Le même geste, pour chaque étudiant de la liste de la clôture : ses cours où l'acquis échoue
    s'ajournent pour leurs acquis en échec (mode « echec ») ; un acquis qui n'échoue dans aucun cours
    (échec de la cote consolidée) s'ajourne lui-même. Rien d'autre ne change : ni la décision, ni une
@@ -7148,7 +7107,7 @@ r.put('/deliberation/ue/:ueNum/seance', authRequired,
     // LA SESSION 1 NE SE CLÔT PAS SUR DES AJOURNEMENTS QUI NE TIENNENT PAS ENSEMBLE (13 octobre
     // 2026, Bah, UE 333) : un acquis en échec non ajourné chez un ajourné, ou des cours ajournés sans
     // décision « ajourné ». Rien ne se force ici : chaque cas se règle sur la fiche de l'étudiant.
-    /* LA DUE VALIDÉE AVANT LA CLÔTURE (Charles, 14 octobre 2026) : à partir de la date réglée dans
+    /* LA DUE VALIDÉE AVANT LA CLÔTURE : à partir de la date réglée dans
        Configuration → DUE (vide : on avertit seulement), une séance de 2026-2027 ou après ne se clôt
        pas sur une unité dont la DUE — et donc les pondérations — n'est pas validée. */
     {
@@ -7264,7 +7223,7 @@ r.put('/deliberation/ue/:ueNum/seance', authRequired,
         .run(req.body?.publie_le || null, ueNum, annee, session, org);
     }
 
-    // La visite des copies, cours par cours, dans le calendrier des sessions (3.5.314).
+    // La visite des copies, cours par cours, dans le calendrier des sessions.
     if (Array.isArray(cours_visite)) {
       const [t, k] = session === 2 ? ['deliberation_session2', 's2'] : ['epreuve_session1', 's1'];
       const up = db.prepare(`INSERT INTO ${t} (ue_num, annee_scolaire, cours_code, ${k}_visite_date, ${k}_visite_heure, ${k}_visite_local, ${k}_visite_rdv)
@@ -7287,7 +7246,7 @@ r.put('/deliberation/ue/:ueNum/seance', authRequired,
         ON CONFLICT(ue_num, annee_scolaire, cours_code) DO UPDATE SET
           s2_date = excluded.s2_date, s2_heure = excluded.s2_heure,
           s2_local = excluded.s2_local, s2_adresse = excluded.s2_adresse, s2_aucune = excluded.s2_aucune`);
-      // Un cours où quelqu'un est à représenter ne peut pas être « sans seconde session » (3.5.664).
+      // Un cours où quelqu'un est à représenter ne peut pas être « sans seconde session ».
       let aRep2 = {};
       try { aRep2 = aRepresenterParCours(ueNum, annee, 1) || {}; } catch { aRep2 = {}; }
       for (const c of session2_cours) {
@@ -7325,7 +7284,7 @@ r.put('/deliberation/ue/:ueNum/seance', authRequired,
   const seance = db.prepare(
     'SELECT * FROM deliberation_seance WHERE ue_num = ? AND annee_scolaire = ? AND session = ?'
   ).get(ueNum, annee, session);
-  // LE REFUS EN SECONDE SESSION (3.5.029) : les refusés dont le PAE porte des unités qui dépendent de celle-ci sont
+  // LE REFUS EN SECONDE SESSION : les refusés dont le PAE porte des unités qui dépendent de celle-ci sont
   // signalés au secrétariat et à la coordination (lib/refusSeconde.js). Rien n'est retiré d'office.
   if (cloturee && session === 2) {
     const auteur = req.user?.nom_complet || 'Lucie';
@@ -7344,7 +7303,7 @@ r.put('/deliberation/ue/:ueNum/seance', authRequired,
  *
  * GET compte ; POST assemble tout en UN document, chaque pièce sur sa page.
  */
-/* LES RÉOUVERTURES D'UNE SÉANCE, RELUES (audit du 28 octobre 2026). Le motif était
+/* LES RÉOUVERTURES D'UNE SÉANCE, RELUES. Le motif était
    exigé et écrit (« conservé au dossier ») mais aucun écran ne le relisait : le voici,
    dans la feuille de délibération, avec qui et quand. */
 r.get('/deliberation/ue/:ueNum/reouvertures', authRequired, (req, res) => {
@@ -7518,8 +7477,7 @@ const STYLE_LISTES = `<style>
 /**
  * QUI REPRÉSENTE QUOI, COURS PAR COURS — après la session `session`.
  * Une seule règle pour la liste imprimée des ajournés et pour la feuille de
- * seconde session de Mes cours (22 octobre 2026, UE 333 : « les professeurs ne
- * savent pas encoder les points de la seconde session ») : deux copies de cette
+ * seconde session de Mes cours : deux copies de cette
  * règle finiraient par ne plus nommer les mêmes étudiants.
  * Rend { cours_code → [{ id, nom, prenom, id_ecampus, aas: [aa_code…] }] }.
  */
@@ -7568,14 +7526,14 @@ export function aRepresenterParCours(ueNum, annee, session = 1) {
   for (const e of ajournes) {
     const d = delibererUE(e.id, ueNum, annee, session);
     for (const c of d.cours) {
-      // LE COURS AUSSI, DÈS QU'UN ACQUIS Y EST EN ÉCHEC (13 octobre 2026, Charles, UE 333, Bah : « il
+      // LE COURS AUSSI, DÈS QU'UN ACQUIS Y EST EN ÉCHEC (13 octobre 2026, « il
       // faut qu'il soit dans la liste des étudiants ajournés dans le cours »). Le cours 333.3 avait une
       // note de 12 et un acquis à 8 : il n'était ni ajourné ni sous 10, et Bah manquait à sa liste.
       const acquisEnEchecIci = (d.acquis || []).some(a => !a.faveur && (a.evaluations || []).some(v => v.cours_code === c.cours_code
         && (['PP', 'NP', 'CM'].includes(v.mention) || (v.note != null && Number(v.note) < SEUIL_UE))));
       if (!aRepasser(c) && !acquisEnEchecIci) continue;
       // Les SEULS acquis à représenter, quand le Conseil n'a pas rouvert tout le
-      // cours (9 octobre 2026) — la même règle que la fiche et l'annexe 8.
+      // cours — la même règle que la fiche et l'annexe 8.
       // Un cours simplement raté, sans ajustement du Conseil : ses acquis en
       // échec DANS CE COURS, et non tous ses acquis.
       const enEchecIci = (d.acquis || []).filter(a => (a.evaluations || []).some(v => v.cours_code === c.cours_code
@@ -7802,7 +7760,7 @@ export function pageGrilleDeliberation(ueNum, annee, session = 1, { total = fals
         // La cote brute suit le même arrondi que le reste : une ligne ne mêle
         // pas des centièmes et des unités.
         if (ev) parAA[`${c.cours_code}|${a.aa_code}`] = arrondiMaison(ev.note ?? a.note, reglesGrille);
-        // UN PP N'EST PAS UN ZÉRO (Charles, 9 octobre 2026 : « pourquoi il y a
+        // UN PP N'EST PAS UN ZÉRO ( : « pourquoi il y a
         // 0 ? »). Il s'encode 0 point avec sa mention : la grille imprime la
         // mention, PP, NP ou CM, et non le 0 qui la porte.
         if (ev && ['PP', 'NP', 'CM'].includes(ev.mention)) mentionAA[`${c.cours_code}|${a.aa_code}`] = ev.mention;
@@ -7821,7 +7779,7 @@ export function pageGrilleDeliberation(ueNum, annee, session = 1, { total = fals
     const noteCours = Object.fromEntries((d.cours || []).map(c => [c.cours_code, c.note]));
     const naCours = Object.fromEntries((d.cours || []).map(c => [c.cours_code, c.na]));
     const calcCours = Object.fromEntries((d.cours || []).map(c => [c.cours_code, c.note_calculee]));
-    // UN COURS EN FAVEUR VAUT 10 SUR LA PIÈCE AUSSI (3.5.417, Charles, Gwladis, UE 251 : la grille imprimée gardait 9).
+    // UN COURS EN FAVEUR VAUT 10 SUR LA PIÈCE AUSSI.
     const favCours = Object.fromEntries((d.cours || []).map(c => [c.cours_code, !!c.faveur_directe]));
     const dec = d.ue?.decision_proposee || null;
     const arrete = db.prepare(`SELECT resultat FROM deliberation_resultat
@@ -7881,8 +7839,7 @@ export function pageGrilleDeliberation(ueNum, annee, session = 1, { total = fals
         return `<td class="sep"><b>${na ? '<span class="faible">NA</span>' : n2(v)}</b></td>`;
       })()}
       <td class="dec dec-${arrete || dec || ''}">${
-        /* LA FAVEUR SE VOIT DANS LA GRILLE (Charles, 9 octobre 2026 : « réussite
-           en mauve avec * ») : le Conseil doit lire, sur sa propre pièce, les
+        /* LA FAVEUR SE VOIT DANS LA GRILLE : le Conseil doit lire, sur sa propre pièce, les
            réussites qu'il a octroyées. */
         (arrete === 'reussi' || (!arrete && dec === 'reussi')) && faveurUE(e.id)
           ? `<span class="faveur-grille">${arrete ? 'Réussi' : '(Réussi'}*${arrete ? '' : ')'}</span>`
@@ -8482,7 +8439,7 @@ r.post('/deliberation/documents-lot', authRequired, async (req, res) => {
 
   if (!pages.length) {
     return res.status(400).json({
-      // LA CAUSE SE DIT (3.5.409) : une erreur de composition restait dans `manques`, que l'écran n'affiche pas.
+      // LA CAUSE SE DIT : une erreur de composition restait dans `manques`, que l'écran n'affiche pas.
       error: (manques.length ? `Aucune pièce produite — ${manques.slice(0, 3).join(' · ')}` : 'Aucune pièce à produire pour les unités choisies : les décisions ne '
            + 'sont pas enregistrées, ou aucune ne correspond aux pièces demandées.'),
       manques,
@@ -8590,7 +8547,7 @@ r.post('/deliberation/ue/:ueNum/rouvrir', authRequired,
   // On rouvre LA séance de l'organisation demandée (0 = unité entière), pas
   // toutes les séances de la session.
   const orgR = Math.max(0, Number(req.body?.org) || 0);
-  /* TOUTES LES SÉANCES CLOSES DE LA SESSION (3.5.368, la flèche des boutons S1 / S2 de la liste) : `toutes: true`. */
+  /* TOUTES LES SÉANCES CLOSES DE LA SESSION : `toutes: true`. */
   const closes = req.body?.toutes ? db.prepare(`SELECT id, cloturee FROM deliberation_seance
     WHERE ue_num = ? AND annee_scolaire = ? AND session = ? AND cloturee = 1`).all(ueNum, annee, session) : null;
   const seance = closes ? (closes[0] || null) : db.prepare(`SELECT id, cloturee FROM deliberation_seance
@@ -8660,11 +8617,11 @@ r.delete('/deliberation/ue/:ueNum', authRequired,
     return res.status(403).json({ error: 'unité hors de votre périmètre' });
   }
 
-  /* LA SECONDE SESSION SEULE (3.5.364, Charles, UE 251 : « mais je dois donc annuler la délibération de S1 ? » — non). Avec
+  /* LA SECONDE SESSION SEULE. Avec
      `?session=2`, seules les décisions de seconde session tombent ; chaque étudiant retrouve sa décision de première session, la
      séance de seconde session se rouvre, et la première reste telle qu'elle a été close et notifiée (décisions, ajournements,
      motivations, clôture). */
-  /* LE MOTIF D'UNE ANNULATION (3.5.368) : la fenêtre unique le demande ; il rejoint le registre des réouvertures. */
+  /* LE MOTIF D'UNE ANNULATION : la fenêtre unique le demande ; il rejoint le registre des réouvertures. */
   const motifA = String(req.query.motif || '').trim();
   if (motifA) {
     try {
@@ -8674,7 +8631,7 @@ r.delete('/deliberation/ue/:ueNum', authRequired,
         .run(ueNum, annee, Number(req.query.session) === 2 ? 2 : 1, `Annulation de la délibération : ${motifA}`.slice(0, 500), req.user?.email || null);
     } catch { /* */ }
   }
-  // LA PREMIÈRE SESSION NE S'ANNULE PAS SOUS UNE SECONDE DÉJÀ DÉCIDÉE (3.5.368) : on annule d'abord la seconde.
+  // LA PREMIÈRE SESSION NE S'ANNULE PAS SOUS UNE SECONDE DÉJÀ DÉCIDÉE : on annule d'abord la seconde.
   if (Number(req.query.session) === 1 && !etudId && db.prepare(`SELECT 1 FROM deliberation_resultat WHERE annee_scolaire = ? AND ue_num = ? AND session = 2 LIMIT 1`).get(annee, ueNum)) {
     return res.status(409).json({ error: 'Des décisions de seconde session existent : annulez d’abord la seconde session, puis la première.' });
   }
@@ -8758,8 +8715,7 @@ r.delete('/deliberation/ue/:ueNum', authRequired,
  * Le procès-verbal, en fonction : le centre d'impression l'enchaîne avec les
  * attestations et les notifications, dans un seul document à imprimer.
  */
-/* LE NOMBRE DE PAGES DU PV SE CONSTATE (Charles, 9 octobre 2026 : « tu ne
-   complètes pas le nombre de pages, pourtant c'est important »). Comme pour le
+/* LE NOMBRE DE PAGES DU PV SE CONSTATE. Comme pour le
    PV de valorisation : on compose la pièce seule, en PDF, avec les marges et le
    pied du rendu réel, on la compte, et l'on inscrit le chiffre. Sans Chromium
    sur le serveur, la mention garde ses pointillés : un nombre inventé sur une
@@ -8780,7 +8736,7 @@ export async function numeroterPagesPV(corps, style = '') {
   return corps.split(PH_PAGES_PV).join(n != null ? String(n) : '……');
 }
 
-/* `anonyme` : LE PV PAR MATRICULE (Charles, 9 octobre 2026) — pour l'afficher
+/* `anonyme` : LE PV PAR MATRICULE — pour l'afficher
    ou le transmettre sans exposer les noms. Le fond est le même ; l'étudiant
    n'y est désigné que par son matricule, sans lieu ni date de naissance qui le
    feraient reconnaître, et les lignes se rangent par matricule. */
@@ -9097,7 +9053,7 @@ r.post('/deliberation/ue/:ueNum/plein-droit', authRequired,
   db.transaction(() => {
     for (const i of inscrits) {
       if (ids && !ids.includes(i.etudiant_id)) continue;
-      // En S2, seul l'ajourné de S1 se délibère (3.5.193).
+      // En S2, seul l'ajourné de S1 se délibère.
       if (ses === 2 && db.prepare(`SELECT resultat FROM deliberation_resultat WHERE etudiant_id = ? AND annee_scolaire = ?
         AND ue_num = ? AND session = 1`).get(i.etudiant_id, annee, ueNum)?.resultat !== 'ajourne') continue;
       const d = delibererUE(i.etudiant_id, ueNum, annee, ses);
@@ -9561,7 +9517,7 @@ r.post('/deliberation/ue/:ueNum/ajourner-lot', authRequired,
   const annee = req.body?.annee || anneeDeTravail(req);
   const ses = Number(req.body?.session) === 2 ? 2 : 1;
   if (ses === 2) { const pas = secondeSessionPasEncore(ueNum, annee); if (pas) return res.status(409).json({ error: pas }); }
-  // En S2, seul l'ajourné de S1 se délibère (3.5.193).
+  // En S2, seul l'ajourné de S1 se délibère.
   const ids = (Array.isArray(req.body?.etudiants) ? req.body.etudiants.map(Number) : [])
     .filter(id => ses !== 2 || db.prepare(`SELECT resultat FROM deliberation_resultat WHERE etudiant_id = ? AND annee_scolaire = ?
       AND ue_num = ? AND session = 1`).get(id, annee, ueNum)?.resultat === 'ajourne');
@@ -9577,9 +9533,7 @@ r.post('/deliberation/ue/:ueNum/ajourner-lot', authRequired,
   // liste des cours retenus ; à défaut, ce sont tous ses cours en défaut.
   const coursParEtudiant = (req.body && typeof req.body.cours_par_etudiant === 'object'
     && req.body.cours_par_etudiant) || null;
-  /* LA DÉCISION ET LA JUSTIFICATION PEUVENT VENIR PAR ÉTUDIANT (Charles,
-     9 octobre 2026 : les PP, NP et CM « pré-délibérés d'abord », puis
-     « on ajourne ou refuse à la chaîne »). Un PP est refusé dès la première
+  /* LA DÉCISION ET LA JUSTIFICATION PEUVENT VENIR PAR ÉTUDIANT. Un PP est refusé dès la première
      session, un NP ou un CM ajourné : la décision de chacun est celle que
      propose delibererUE, et la justification suit sa mention. EN SECONDE
      SESSION, AJOURNÉ N'EXISTE PAS (RGE art. 69 §2) : le lot y refuse
@@ -9590,7 +9544,7 @@ r.post('/deliberation/ue/:ueNum/ajourner-lot', authRequired,
     && req.body.motif_par_etudiant) || {};
   const decisionDe = id => (ses >= 2 || decisionParEtudiant[id] === 'refuse') ? 'refuse' : 'ajourne';
   const motifDe = id => String(motifParEtudiant[id] || '').trim() || motif;
-  /* LA JUSTIFICATION SUIT LA MENTION DE CHAQUE ACQUIS (Charles, 9 octobre 2026) :
+  /* LA JUSTIFICATION SUIT LA MENTION DE CHAQUE ACQUIS :
      PP — pas présenté ; NP — présent, sans réponse au questionnaire ; un acquis
      en échec sans mention — réponses inexistantes ou très partielles. Une phrase
      par acquis, et non une par étudiant. */
@@ -9633,7 +9587,7 @@ r.post('/deliberation/ue/:ueNum/ajourner-lot', authRequired,
   }
 
   // Une séance close ne se complète pas en douce : on la rouvre d'abord.
-  // LA SÉANCE DE LA FEUILLE (3.1.453) : la requête prenait la première séance venue de la session,
+  // LA SÉANCE DE LA FEUILLE : la requête prenait la première séance venue de la session,
   // quelle que soit son organisation — une séance rouverte pouvait se lire close, et inversement.
   const orgLot = Number(req.body?.org) > 0 ? Number(req.body.org) : 0;
   const close = !!(db.prepare(`SELECT cloturee FROM deliberation_seance
@@ -9675,7 +9629,7 @@ r.post('/deliberation/ue/:ueNum/ajourner-lot', authRequired,
 
       // LES COURS EN DÉFAUT de cet étudiant-là — ou ceux que le Conseil a
       // retenus, quand il en a choisi.
-      // L'ABSENT TOTAL (13 octobre 2026) : rien présenté nulle part — chaque cours
+      // L'ABSENT TOTAL : rien présenté nulle part — chaque cours
       // tombe, y compris celui qui n'a aucune note et qu'aucun filtre n'aurait retenu.
       const enDefaut = (d.cours || [])
         .filter(c => !c.faveur && (toutPour.has(Number(id)) || c.na || ['PP', 'NP', 'CM'].includes(c.mention)
@@ -9686,7 +9640,7 @@ r.post('/deliberation/ue/:ueNum/ajourner-lot', authRequired,
         : enDefaut;
       const cours = aussiCours ? choisis : [];
 
-      // LES ACQUIS SUIVENT LEURS COURS — et seulement leurs cours (Charles,
+      // LES ACQUIS SUIVENT LEURS COURS — et seulement leurs cours
       // 9 octobre 2026). Ils ne s'ajournent plus pour eux-mêmes : un ajournement
       // d'ACQUIS vaut pour tous les cours qui l'évaluent, si bien qu'un acquis
       // réussi dans un autre cours y tombait aussi. Ce qui tombe, c'est ce que
@@ -9792,8 +9746,7 @@ r.put('/deliberation/ajustement/lot', authRequired,
   res.json(avecAide(Number(etudiant_id), Number(ue_num), annee_scolaire, ses));
 });
 
-/* UN ACQUIS DANS UN COURS, D'UN CLIC (13 octobre 2026, Charles : « je clique sur la note pour
- * l'ajourner »). Ajoute ou retire CET acquis de l'ajournement de CE cours : un cours non ajourné le
+/* UN ACQUIS DANS UN COURS, D'UN CLIC. Ajoute ou retire CET acquis de l'ajournement de CE cours : un cours non ajourné le
  * devient, sur ce seul acquis ; un cours ajourné « en entier » se réduit aux autres acquis quand on
  * en retire un ; le dernier acquis retiré lève l'ajournement du cours. Le reste — la décision, les
  * justifications — suit comme pour tout ajournement. */
@@ -9869,7 +9822,7 @@ r.put('/deliberation/ajustement', authRequired,
     `).run(Number(etudiant_id), annee_scolaire, Number(ue_num), ses, portee, code, action,
            req.user?.email || null);
     if (avant) poserPortee(Number(etudiant_id), annee_scolaire, Number(ue_num), ses, code, mode, avant, req.user?.email || null);
-    // Une faveur remplace l'ajournement du cours : la liste partielle d'acquis à représenter tombe avec lui (3.5.408).
+    // Une faveur remplace l'ajournement du cours : la liste partielle d'acquis à représenter tombe avec lui.
     if (portee === 'cours' && action === 'faveur') poserPortee(Number(etudiant_id), annee_scolaire, Number(ue_num), ses, code, 'tous', null, null);
   }
   // On renvoie l'étudiant recalculé AVEC son aide à la décision : sans elle,
@@ -9904,9 +9857,7 @@ export function parcoursDeLAnnee(etudId, annee) {
 }
 
 /**
- * LE THERMOMÈTRE DU PARCOURS (Charles, 29 septembre 2026 : « sur le côté, le
- * parcours de l'étudiant sous la forme d'un petit thermomètre, vert réussi,
- * bleu en cours, jaune ajourné, violet faveur »). Toutes les unités de SA
+ * LE THERMOMÈTRE DU PARCOURS. Toutes les unités de SA
  * section, rangées par bloc, avec leur état — non les seules unités de
  * l'année : c'est le chemin entier qu'on veut voir en délibérant.
  * La section : celle déclarée, sinon la plus fréquente de ses inscriptions.
@@ -9926,7 +9877,7 @@ export function parcoursComplet(etudId, annee) {
       WHERE etudiant_id = ? AND action = 'faveur'`).all(etudId).map(r => r.ue_num));
   const ins = db.prepare(`SELECT ue_num, annee_scolaire, resultat FROM etudiant_inscription
       WHERE etudiant_id = ? ORDER BY annee_scolaire`).all(etudId);
-  const vaUE = uesValorisees(etudId);   // dispense complète = acquise (3.1.438)
+  const vaUE = uesValorisees(etudId);   // dispense complète = acquise
   const unites = Object.entries(niv).map(([n, bloc]) => {
     const ue = Number(n);
     const lignes = ins.filter(x => x.ue_num === ue);

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE TICKET DE SORTIE, CÔTÉ PROFESSEUR (28 octobre 2026). Depuis « Ma journée » :
+ * LE TICKET DE SORTIE, CÔTÉ PROFESSEUR. Depuis « Ma journée » :
  * composer deux ou trois questions (des questions proposées d'office), projeter le
  * QR — il change comme celui de la présence —, voir les réponses arriver, fermer.
  * Anonyme par défaut ; nominatif, un QCM qui porte sa bonne réponse se verse dans le

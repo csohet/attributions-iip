@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ───────────────────────────────────────────────────────────────────────────── (CS)
 // Lucie — Stages et activités professionnelles de formation
-// (RDE, titre XIII, art. 50 à 56 ; décret du 16 avril 1991, art. 46 et 72 § 3)
+//
 //
 // Deux objets distincts, qu'il serait tentant de confondre :
 //
@@ -103,7 +103,7 @@ export function migrerStages(dbx) {
     CREATE INDEX IF NOT EXISTS idx_stage_etudiant ON stage(etudiant_id, annee_scolaire);
     CREATE INDEX IF NOT EXISTS idx_stage_lieu ON stage(lieu_id);
     `);
-    // LE RÉPERTOIRE D'UNE SECTION (Charles, 3 octobre 2026 : « pour les
+    // LE RÉPERTOIRE D'UNE SECTION ( : « pour les
     // stages de psychomotricité, je veux qu'on puisse sélectionner… j'aurai
     // le même pour les autres »). Un lieu appartient au répertoire d'une
     // section, pour certaines UE ; « demande » dit comment on y sollicite un
@@ -118,7 +118,7 @@ export function migrerStages(dbx) {
       'heures_par TEXT', 'heures_le TEXT', 'heures_confirmees INTEGER']) {
       try { dbx.exec(`ALTER TABLE stage ADD COLUMN ${col}`); } catch { /* déjà là */ }
     }
-    // LES PLACES D'UN LIEU, PAR ANNÉE (3.5.587) : ce que le lieu offre cette année ; l'affectation les compte et signale un
+    // LES PLACES D'UN LIEU, PAR ANNÉE : ce que le lieu offre cette année ; l'affectation les compte et signale un
     // dépassement, sans l'interdire.
     dbx.exec(`CREATE TABLE IF NOT EXISTS stage_lieu_place (lieu_id INTEGER NOT NULL, annee_scolaire TEXT NOT NULL, places INTEGER,
       maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')), PRIMARY KEY (lieu_id, annee_scolaire))`);
@@ -150,7 +150,7 @@ r.get('/lieux', authRequired, (req, res) => {
   const cadres = annee ? cadresDesLieux() : null;
   for (const l of lieux) {
     l.nb_stages = db.prepare('SELECT COUNT(*) n FROM stage WHERE lieu_id = ?').get(l.id).n;
-    // L'année choisie (3.5.586) : combien y sont cette année, et la convention-cadre du lieu.
+    // L'année choisie : combien y sont cette année, et la convention-cadre du lieu.
     if (annee) {
       l.stages_annee = db.prepare("SELECT COUNT(*) n FROM stage WHERE lieu_id = ? AND annee_scolaire = ? AND COALESCE(statut, '') NOT IN ('annule', 'rompu')").get(l.id, annee).n;
       l.cadre = cadres.get(l.id) || null;
@@ -269,8 +269,7 @@ r.delete('/lieux/:id', authRequired, roleRequired(...ECRITURE), (req, res) => {
   res.json({ ok: true, supprime: true });
 });
 
-/* IMPORTER UN RELEVÉ DE STAGES EFFECTUÉS (Charles, 8 octobre 2026 : « je dois intégrer
- * ceci pour compléter les suppléments au diplôme »). Le relevé d'une section — une
+/* IMPORTER UN RELEVÉ DE STAGES EFFECTUÉS. Le relevé d'une section — une
  * ligne par stage : année et numéro, étudiant, domaine, établissement, adresse,
  * période, heures, maître de stage et ses coordonnées — devient les stages des
  * dossiers. Simulation d'abord ; tout ou rien.
@@ -325,7 +324,7 @@ r.post('/import-releve', authRequired, roleRequired(...ECRITURE), (req, res) => 
   };
   const unSeul = c => { const sec = c.filter(e => deLaSection.has(e.id)); const l = sec.length ? sec : c; return l.length === 1 ? l[0] : (l.length ? 'homonymes' : null); };
   /* LE PRÉNOM D'eCAMPUS PORTE DES INITIALES (« Midrelle S », « Axelle C, H. ») que le
-   * relevé n'a pas (Charles, 8 octobre 2026 : « il ne trouve pas les étudiants »).
+   * relevé n'a pas.
    * Le nom identique, puis le premier prénom du relevé parmi ceux de Lucie ; à
    * défaut, l'unique étudiant de ce nom dans la section dont le prénom commence
    * pareil (« Emanuel » / « Emmanuel »). */
@@ -417,15 +416,13 @@ r.get('/etudiant/:id', authRequired, (req, res) => {
   }
   for (const s of stages) s.etat = etatDuStage(s);
 
-  /* LE MINIMUM D'HEURES DE STAGE DE LA SECTION (Charles, 8 octobre 2026 : « la somme
-     totale pour vérifier qu'on a respecté le minimum de 600 h en TIM — différent
-     ailleurs ») : un réglage par section (`stages_heures_min`), TIM 600 par défaut. */
+  /* LE MINIMUM D'HEURES DE STAGE DE LA SECTION : un réglage par section (`stages_heures_min`), TIM 600 par défaut. */
   const sec = db.prepare('SELECT section_rattachement s FROM etudiant WHERE id = ?').get(etudId)?.s
     || stages.find(x => x.section)?.section || null;
   res.json({ stages, section: sec, minimum: sec ? (minimaStages()[sec] ?? null) : null });
 });
 
-/* L'ATTESTATION DE STAGES (3.5.588, code R-06) : lib/attestationStage.js. Signée et cachetée : direction et secrétariat,
+/* L'ATTESTATION DE STAGES : lib/attestationStage.js. Signée et cachetée : direction et secrétariat,
    comme l'attestation d'inscription. */
 r.get('/etudiant/:id/attestation', authRequired, roleRequired('admin', 'editeur'), async (req, res) => {
   const { chargerAttestationStage, composerAttestationStage } = await import('../lib/attestationStage.js');
@@ -476,7 +473,7 @@ r.put('/:id', authRequired, roleRequired(...ECRITURE), (req, res) => {
                   'heures_prevues', 'heures_effectuees', 'fractionne', 'autorisation_le',
                   'casier_le', 'medecine_le',
                   'vaccination_ok', 'statut', 'evaluation_tuteur', 'note_tuteur', 'remarques', 'intitule', 'domaine'];
-  // LA CONVENTION SE LIT DU REGISTRE (3.5.586) : `convention_le` n'est posée que par la signature au registre des conventions.
+  // LA CONVENTION SE LIT DU REGISTRE : `convention_le` n'est posée que par la signature au registre des conventions.
   // L'ÉTAT SE DÉDUIT : seuls « rompu » et « annulé » se posent, avec un motif ; « prevu » rend la main à la déduction.
   if ('statut' in s) {
     if (!['prevu', 'rompu', 'annule'].includes(s.statut)) return res.status(400).json({ error: 'L’état d’un stage se déduit des pièces et des dates : seuls « rompu » et « annulé » se posent.' });
@@ -486,7 +483,7 @@ r.put('/:id', authRequired, roleRequired(...ECRITURE), (req, res) => {
     s.etat_le = s.statut === 'prevu' ? null : new Date().toISOString().slice(0, 10);
     champs.push('etat_motif', 'etat_par', 'etat_le');
   }
-  // LES HEURES EFFECTUÉES (3.5.588) : saisies par l'école, elles disent qui et quand ; celles du superviseur sont « confirmées »
+  // LES HEURES EFFECTUÉES : saisies par l'école, elles disent qui et quand ; celles du superviseur sont « confirmées »
   // (Mes stages, routes/mesStages.js). Une saisie de l'école remplace la confirmation.
   if ('heures_effectuees' in s) {
     s.heures_par = req.user?.nom || req.user?.email || null; s.heures_le = new Date().toISOString().slice(0, 10); s.heures_confirmees = 0;
@@ -530,8 +527,7 @@ r.get('/', authRequired, (req, res) => {
 
   const clauses = ['s.annee_scolaire = ?'];
   const params = [annee];
-  /* LE SUIVI NE MONTRE QUE LES ÉTUDIANTS INSCRITS À UNE UE DE STAGE (3.5.593, Charles, 19 novembre 2026 : « si un étudiant n'est pas
-     inscrit en stage, il ne doit pas apparaître — c'est logique pour le suivi »). Un stage d'un étudiant qui n'a, cette année, aucune
+  /* LE SUIVI NE MONTRE QUE LES ÉTUDIANTS INSCRITS À UNE UE DE STAGE. Un stage d'un étudiant qui n'a, cette année, aucune
      UE à cours `is_stage` à son programme reste dans sa fiche, hors d'Organisation → Stages. */
   if (req.query.tous !== '1') clauses.push(`EXISTS (SELECT 1 FROM etudiant_inscription i WHERE i.etudiant_id = s.etudiant_id
     AND i.annee_scolaire = s.annee_scolaire AND EXISTS (SELECT 1 FROM cours c WHERE c.ue_num = i.ue_num AND COALESCE(c.is_stage, 0) = 1))`);
@@ -555,7 +551,7 @@ r.get('/', authRequired, (req, res) => {
 
   const auj = new Date().toISOString().slice(0, 10);
   const nomProf = db.prepare("SELECT TRIM(nom || ' ' || COALESCE(prenom, '')) n FROM professeur WHERE id = ?");
-  // Les visites de chaque stage (3.5.068) : prévues, faites — la table vient du module des visites, elle peut manquer.
+  // Les visites de chaque stage : prévues, faites — la table vient du module des visites, elle peut manquer.
   let vis = null; try { vis = db.prepare("SELECT SUM(statut = 'prevue') prevues, SUM(statut = 'faite') faites FROM stage_visite WHERE stage_id = ?"); } catch { vis = null; }
   let prochaine = null; try { prochaine = db.prepare("SELECT MIN(date) d FROM stage_visite WHERE stage_id = ? AND statut = 'prevue' AND date >= ?"); } catch { prochaine = null; }
   const conv = conventionsDesStages(stages.map(x => x.id));
@@ -598,9 +594,7 @@ r.get('/', authRequired, (req, res) => {
 });
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   LA GESTION DES STAGES DANS ORGANISATION (3.5.067, Charles, 2 novembre 2026 : « une vraie gestion des stages » ; tranché :
-   vue d'ensemble, pièces et jalons manquants, affectation en lot, lieux et places ; les stages de l'AESI PROPOSÉS d'après les
-   UE de stage ; coordination + secrétariat ; lot 1 = vue, pièces, lot et propositions).
+   LA GESTION DES STAGES DANS ORGANISATION.
    ───────────────────────────────────────────────────────────────────────────── */
 
 /** Ce qui manque à un stage, et son urgence : rouge si le début est dans 14 jours (ou passé) ou si le premier dixième de
@@ -615,7 +609,7 @@ export function piecesDuStage(x, annee, auj = new Date().toISOString().slice(0, 
   if (!x.convention_le) manquent.push('convention signée (art. 51)');
   if (!x.casier_le) manquent.push('casier judiciaire (art. 55)');
   else if (x.date_debut) { const six = new Date(`${x.casier_le}T00:00:00Z`); six.setUTCMonth(six.getUTCMonth() + 6); if (new Date(`${x.date_debut}T00:00:00Z`) > six) manquent.push('casier de plus de six mois'); }
-  // LA VISITE MÉDICALE SE LIT DANS LA FICHE (3.5.283) : celle du CESI, encodée une fois au dossier de l'étudiant, valable la durée
+  // LA VISITE MÉDICALE SE LIT DANS LA FICHE : celle du CESI, encodée une fois au dossier de l'étudiant, valable la durée
   // réglée par la direction — plus de seconde date sur le stage.
   { const v = visiteAuJour(x.etudiant_id, x.date_debut || auj); if (!v.valide) manquent.push(v.etat === 'echue' ? `visite médicale échue le ${String(v.jusqu_au).split('-').reverse().join('/')} (art. 55)` : 'visite médicale (CESI, art. 55)'); }
   if (!x.vaccination_ok) manquent.push('vaccination (art. 55)');
@@ -632,7 +626,7 @@ export function piecesDuStage(x, annee, auj = new Date().toISOString().slice(0, 
   return { manquent, urgence, dixieme };
 }
 
-/* L'ÉTAT D'UN STAGE SE DÉDUIT (3.5.586, Charles, 19 novembre 2026 : « une seule porte », maquette validée). Il ne se tape plus :
+/* L'ÉTAT D'UN STAGE SE DÉDUIT. Il ne se tape plus :
  *   rompu, annulé  — les deux seuls états posés à la main (avec un motif) ;
  *   terminé        — la date de fin est passée (ou le stage a été repris d'un relevé comme terminé) ;
  *   à préparer     — il manque quelque chose (piecesDuStage) ;
@@ -719,7 +713,7 @@ r.post('/lot', authRequired, roleRequired(...ECRITURE), (req, res) => {
     const sec = e.section || db.prepare('SELECT section FROM organisation_ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(ue, annee)?.section || null;
     return { etudiant_id: id, nom: `${String(e.nom).toUpperCase()} ${e.prenom}`, section: sec, geste: ex ? 'compléter' : 'créer', stage_id: ex?.id || null };
   });
-  // Les places du lieu (3.5.587) : signalées, jamais bloquantes.
+  // Les places du lieu : signalées, jamais bloquantes.
   let places = null;
   if (champs.lieu_id) {
     const offre = db.prepare('SELECT places FROM stage_lieu_place WHERE lieu_id = ? AND annee_scolaire = ?').get(Number(champs.lieu_id), annee)?.places;

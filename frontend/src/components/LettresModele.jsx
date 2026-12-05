@@ -10,9 +10,7 @@ import { IconeApercu } from './PreviewModal.jsx';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 
 /**
- * UNE LETTRE PAR ÉTUDIANT, À PARTIR D'UN MODÈLE DE L'ATELIER (Charles,
- * 9 octobre 2026 : « je veux écrire une lettre individuelle à chaque étudiant —
- * une confirmation d'inscription ; comment je sélectionne l'étudiant ? »).
+ * UNE LETTRE PAR ÉTUDIANT, À PARTIR D'UN MODÈLE DE L'ATELIER.
  *
  * Le modèle se compose une fois, dans l'atelier de Lucie, avec les données
  * « Étudiant » ; ici on choisit QUI le reçoit — une section, une unité, ou

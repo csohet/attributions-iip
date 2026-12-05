@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA SÉLECTION D'ÉTUDIANTS DE L'ÉCRAN ÉTUDIANTS, CONNUE DES ÉDITIONS (Charles,
- * 7 octobre 2026 : « quand je clique sur plusieurs étudiants et que je vais
- * dans Éditions, pouvoir sortir des listes, des PAE… déjà sélectionnés »).
+ * LA SÉLECTION D'ÉTUDIANTS DE L'ÉCRAN ÉTUDIANTS, CONNUE DES ÉDITIONS.
  * L'écran la publie ; le centre d'impression et le générateur de listes la
  * lisent, quel que soit le chemin par lequel on les ouvre (rail, barre,
  * bouton). Elle vit le temps de la page : quitter la liste l'efface.

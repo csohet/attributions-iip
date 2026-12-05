@@ -357,7 +357,7 @@ function Famille({ famille, donnees }) {
   );
 }
 
-// `annee` imposée (Gestion, 14 octobre 2026) : l'écran suit le sélecteur de la page et cache le sien.
+// `annee` imposée : l'écran suit le sélecteur de la page et cache le sien.
 export default function Distributions({ annee: anneeImposee = null } = {}) {
   const [anneeLocale, setAnnee] = useState(getAnnee());
   const annee = anneeImposee || anneeLocale;

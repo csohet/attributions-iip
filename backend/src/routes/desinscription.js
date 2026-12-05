@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-// Lucie — LA DÉSINSCRIPTION (3.5.392) : aperçu, demande, confirmation, refus. Secrétariat et direction (admin, éditeur).
+// Lucie — LA DÉSINSCRIPTION : aperçu, demande, confirmation, refus. Secrétariat et direction (admin, éditeur).
 import { Router } from 'express';
 import { authRequired, roleRequired } from '../middleware/auth.js';
 import { anneeDeTravail } from '../helpers/annee.js';

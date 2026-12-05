@@ -2,8 +2,7 @@
 import { useEffect } from 'react';
 
 /**
- * LE HAUT DU CONTENU S'ALIGNE SUR LE HAUT DU RAIL (3.1.468, Charles, 29 octobre 2026 : « Étudiants et les
- * autres titres doivent être alignés avec le haut du rail »). Mesuré sur neuf écrans, le titre tombait entre
+ * LE HAUT DU CONTENU S'ALIGNE SUR LE HAUT DU RAIL. Mesuré sur neuf écrans, le titre tombait entre
  * 3 et 88 px sous le haut du rail : chaque écran empile ses propres marges (gabarit, cadre, carte), et une
  * règle CSS écran par écran serait juste aujourd'hui et fausse demain. On ne compte pas les pixels, on les
  * MESURE (règle de la maison) : à l'ouverture d'un écran, le premier contenu visible de la zone de travail
@@ -38,7 +37,7 @@ export function useAlignerSurLeRail(cle) {
       const haut = premierContenu(main);
       if (haut == null) return;
       const br = rail.getBoundingClientRect();
-      // Taille de l'écran (3.5.582) : sous un `zoom`, la mesure peut être en pixels grossis, la marge s'écrit en pixels CSS.
+      // Taille de l'écran : sous un `zoom`, la mesure peut être en pixels grossis, la marge s'écrit en pixels CSS.
       const echelle = rail.offsetHeight > 0 ? (br.height / rail.offsetHeight) || 1 : 1;
       const ecart = (haut - br.top) / echelle;   // le rail est fixe : son haut ne défile pas
       if (Math.abs(ecart) < 2) return;

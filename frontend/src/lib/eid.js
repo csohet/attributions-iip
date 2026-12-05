@@ -13,7 +13,7 @@
 //
 // ⚠️ CORS / origine : l'eID Reader tient sa PROPRE liste d'origines autorisées
 //    — localhost, 127.0.0.1, file://, et les adresses de Lucie. Une origine =
-//    scheme + host + PORT. Depuis le passage chez OVH (17 septembre 2026), ce
+//    scheme + host + PORT. Depuis le passage chez OVH, ce
 //    sont https://www.lucie-iip.be et https://dev.lucie-iip.be qui doivent y
 //    figurer, à la place de https://server.domobel.be:10800 et :10801. Cette
 //    liste vit dans l'app eID Reader, pas ici : changer d'adresse sans la
@@ -120,19 +120,19 @@ export function eidToProf(data) {
   if (ad.zip) out.code_postal = String(ad.zip).trim();
   if (ad.municipality) out.commune = ad.municipality.trim();
   if (data?.photo) out.photo = data.photo; // data-URI JPEG base64
-  /* LE NUMÉRO DE LA CARTE ET SA FIN DE VALIDITÉ (24 novembre 2026). Les noms exacts que rend
+  /* LE NUMÉRO DE LA CARTE ET SA FIN DE VALIDITÉ. Les noms exacts que rend
      l'app eID Reader ne sont pas documentés dans ce dépôt : on lit les formes usuelles du
      middleware belge (identité ou bloc « card »). Absents, rien n'est proposé. */
   const carte = data?.card || {};
   const numCarte = id.cardNumber || id.card_number || carte.cardNumber || carte.number || data?.cardNumber;
-  /* LE NUMÉRO NATIONAL N'EST PAS LE NUMÉRO DE LA CARTE (3.5.854 : 115 cartes sur 119 portaient le registre national). Un numéro de
+  /* LE NUMÉRO NATIONAL N'EST PAS LE NUMÉRO DE LA CARTE. Un numéro de
      carte eID a 12 chiffres ; 11 chiffres, ou les chiffres du numéro national, sont refusés. Une carte d'étranger (lettres) passe. */
   const chiffres = String(numCarte || '').replace(/\D/g, ''), rnChiffres = String(id.nationalNumber || '').replace(/\D/g, '');
   if (numCarte && chiffres.length !== 11 && chiffres !== rnChiffres) out.carte_numero = String(numCarte).trim();
   const fin = eidDateToISO(id.validityDateEnd || id.validityEndDate || id.validity_end_date || id.cardValidityDateEnd
     || carte.validityDateEnd || carte.validityEndDate || carte.validity_end_date);
   if (fin) out.carte_fin = fin;
-  // La date de délivrance et la commune qui l'a délivrée (3.5.906), quand le lecteur les rend.
+  // La date de délivrance et la commune qui l'a délivrée, quand le lecteur les rend.
   const debut = eidDateToISO(id.validityDateBegin || id.validityBeginDate || id.validity_begin_date || carte.validityDateBegin || carte.validityBeginDate);
   if (debut) out.carte_debut = debut;
   const lieu = id.cardDeliveryMunicipality || id.card_delivery_municipality || carte.deliveryMunicipality || carte.cardDeliveryMunicipality;

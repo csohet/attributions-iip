@@ -2,9 +2,7 @@
 import db from '../db/index.js';
 
 /*
- * LE PRIMO-INSCRIT — UNE SEULE DÉFINITION (3.1.268, Charles, 10 octobre 2026 :
- * « un filtre primo et un badge — utile dans toutes les fenêtres où il y a des
- * étudiants »). Primo = aucune trace, inscription ou valorisation, dans une année
+ * LE PRIMO-INSCRIT — UNE SEULE DÉFINITION. Primo = aucune trace, inscription ou valorisation, dans une année
  * antérieure. Le matricule n'est qu'un indice ; l'historique fait foi. La même
  * règle était recopiée trois fois (liste des étudiants, PAE, générateur de listes).
  */

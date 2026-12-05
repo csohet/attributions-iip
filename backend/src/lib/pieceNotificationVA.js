@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LA NOTIFICATION DES DÉCISIONS DE VALORISATION, PAR ÉTUDIANT (Charles,
+// LA NOTIFICATION DES DÉCISIONS DE VALORISATION, PAR ÉTUDIANT
 // 7 octobre 2026 : « quand est-ce que l'étudiant est prévenu ? peut-on sortir
 // un document PAR étudiant des VA acceptées ou refusées et la justification ? »).
 //
@@ -36,13 +36,12 @@ export function dossiersNotifiables(etudId, annee, { toutes = false } = {}) {
         ORDER BY (u.annee_scolaire = ?) DESC, u.annee_scolaire DESC LIMIT 1) AS ue_nom
     FROM etudiant_valorisation v WHERE v.etudiant_id = ? AND v.annee_scolaire = ? AND v.ue_num > 0
     ORDER BY v.ue_num`).all(annee, etudId, annee);
-  /* L'ANNÉE EST PASSÉE EN PARAMÈTRE, ET NON LUE SUR v (9 octobre 2026) : le
+  /* L'ANNÉE EST PASSÉE EN PARAMÈTRE, ET NON LUE SUR v : le
      SQLite du serveur refuse qu'un ORDER BY de sous-requête désigne la requête
      englobante (« no such column: v.annee_scolaire ») — le banc local, plus
      récent, l'acceptait. */
   const irrecevable = v => v.recevable === 0 && !v.decision_le;
-  /* SEULES LES DÉCISIONS PAS ENCORE NOTIFIÉES PARTENT (3.5.521, Charles : « je viens d'en valider d'autres en TIM ; comment je sais
-     que je ne renvoie pas des choses déjà envoyées ? » ; tranché : seulement les nouvelles). Une décision notifiée (notifie_le) ne
+  /* SEULES LES DÉCISIONS PAS ENCORE NOTIFIÉES PARTENT. Une décision notifiée (notifie_le) ne
      revient plus dans la pièce ; elle reste nommée dans `deja`. */
   const prete = v => (v.decision_le && v.valide_le) || irrecevable(v);
   return {
@@ -82,7 +81,7 @@ function ligne(v) {
   if (v.commentaire) parts.push(`<i>Remarque du Conseil :</i> ${multi(v.commentaire)}`);
   return {
     decision: v.type === 'partielle' ? '<b>Accordée — dispense partielle</b>' : '<b>Accordée — dispense de l’unité</b>',
-    // Sur la pièce, la forme du décret : le pourcentage (Charles, 7 octobre 2026).
+    // Sur la pièce, la forme du décret : le pourcentage.
     note: v.type === 'partielle' ? `${POURCENTAGE_DISPENSE} % sur les activités dispensées` : `${POURCENTAGE_DISPENSE} %`,
     motif: parts.join('<br>'),
   };
@@ -93,7 +92,7 @@ export function manquesNotification(pretes, enCours = []) {
   const m = [];
   if (!pretes.length) {
     /* Le message disait « il manque aucune décision validée » : on ne savait ni
-       quoi faire ni où (Charles, 6 novembre 2026). Il nomme désormais les
+       quoi faire ni où. Il nomme désormais les
        unités décidées qui attendent la validation, et la porte. */
     const aValider = enCours.filter(v => v.decision_le && !v.valide_le).map(v => `UE ${v.ue_num}`);
     if (aValider.length) {
@@ -168,7 +167,7 @@ export function composerNotificationVA(etudId, annee, { toutes = false } = {}) {
       recours: `<div class="info"><div class="titre">Voies de recours</div>
     <div class="ligne">Les décisions de valorisation des acquis ne sont pas susceptibles de recours
     (règlement des études, art. 30 et 87 § 2). Elles sont motivées ci-dessus.</div></div>`,
-      // LA NOTIFICATION EST SIGNÉE (Charles, 9 octobre 2026 : « je ne vois pas
+      // LA NOTIFICATION EST SIGNÉE ( : « je ne vois pas
       // ma signature ») : c'est une décision de la direction remise à
       // l'étudiant ; le paraphe y est protégé par les vagues de micro-texte.
       signature: `<div class="cloture">

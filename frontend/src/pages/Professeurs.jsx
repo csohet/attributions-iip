@@ -38,7 +38,7 @@ import CentreImpressionCentral from '../components/CentreImpressionCentral.jsx';
  * contrats. Toute modification ici doit être répercutée côté serveur.
  */
 function peutGenererContrat(u) {
-  // Pas de droit, pas de bouton (3.1.20) : la route ET le plafond du module.
+  // Pas de droit, pas de bouton : la route ET le plafond du module.
   return passeRole(['admin', 'editeur'], u) && ecritModule('personnel', u);
 }
 
@@ -146,7 +146,7 @@ function ouvrirFeuilleImpression(data) {
 // ─── Panneau « Accès Lucie » (admin) : lie un compte utilisateur à un·e membre ───
 
 // permissions_json stocke : { attributions: {lire, ecrire, voir_tout}, personnel: {lire, ecrire}, ..., recrutement: {lire, ecrire} }
-/* LE RÔLE DÉCIDE (3.5.099, Charles : « on ne doit pas choisir les droits là ; là on choisit le rôle et la/les sections, point »).
+/* LE RÔLE DÉCIDE.
    Les droits se paramètrent par rôle, dans Configuration → Accès ; la fiche n'écrit plus de case par module : toutes ouvertes,
    le plafond du rôle les borne. Seuls les aménagements raisonnables restent un octroi NOMINATIF (secret professionnel). */
 const permsDuRole = perms => Object.fromEntries(MODULES_ACCES.map(m => [m.key,
@@ -209,7 +209,7 @@ function AccesLuciePanel({ profId, detail }) {
   const [err, setErr]           = useState('');
 
   const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  /* L'ADRESSE DU COMPTE VIENT DE LA FICHE (Charles, 27 septembre 2026). Elle
+  /* L'ADRESSE DU COMPTE VIENT DE LA FICHE. Elle
      était FABRIQUÉE — prénom.nom@institut-prigogine.be — sans regarder la
      fiche : pour un membre du personnel, « prenom.nom@… », une boîte qui n'existe
      pas, et l'invitation revenait refusée par Microsoft 365. La fiche fait
@@ -246,7 +246,7 @@ function AccesLuciePanel({ profId, detail }) {
     charger();
     af('/api/ref/sections').then(d => setSectionsDispo(Array.isArray(d) ? d : [])).catch(() => {});
     af('/api/profils-acces').then(d => setProfils(Array.isArray(d) ? d : [])).catch(() => {});
-    // LES RÔLES VIENNENT DU SERVEUR (3.5.096, Charles : « Conseiller qualité » manquait) : ceux qu'on crée à l'écran comptent.
+    // LES RÔLES VIENNENT DU SERVEUR : ceux qu'on crée à l'écran comptent.
     af('/api/profils-acces/plafonds').then(pl => {
       const deBase = Object.fromEntries(ROLES_LUCIE);
       const l = (pl?.roles || []).filter(c => c !== 'editeur').map(c => [c, deBase[c] || pl.libelles?.[c] || c]);
@@ -286,7 +286,7 @@ function AccesLuciePanel({ profId, detail }) {
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
 
-  /* LE LIEN, PAS UN MOT DE PASSE AFFICHÉ (5 octobre 2026) : celui qui clique
+  /* LE LIEN, PAS UN MOT DE PASSE AFFICHÉ : celui qui clique
      ne doit pas connaître le mot de passe d'un autre. Le même lien que
      Configuration → Accès : il fait choisir un mot de passe, il ne connecte pas. */
   const [lienRes, setLienRes] = useState(null);
@@ -313,7 +313,7 @@ function AccesLuciePanel({ profId, detail }) {
   const DroitsDuRole = () => (
     <div className="space-y-1.5">
       <div className="text-second text-slate-500">Les droits viennent du rôle : ils se paramètrent dans <b>Configuration → Accès</b>.</div>
-      {/* UNE CASE, PAS DEUX (3.5.102, Charles : « pourquoi lecture, écriture ? ») : référent·e des aménagements raisonnables =
+      {/* UNE CASE, PAS DEUX : référent·e des aménagements raisonnables =
           instruire les dossiers (lecture et écriture). Secret professionnel : le rôle seul n'y donne pas accès. */}
       <label className="flex items-center gap-2 text-sm cursor-pointer">
         <input type="checkbox" checked={!!(perms.amenagements?.lire || perms.amenagements?.ecrire)}
@@ -372,7 +372,7 @@ function AccesLuciePanel({ profId, detail }) {
   // sections » était cochée dès que la liste était vide : la décocher rendait
   // la même chose, et « aucun accès » n'avait aucun moyen de s'exprimer —
   // alors que c'est devenu le défaut du modèle.
-  /* LE RÔLE ET LES SECTIONS, SANS CADRES (3.5.099, Charles : « trop de cadres et de bordures ») : une rangée de segments,
+  /* LE RÔLE ET LES SECTIONS, SANS CADRES : une rangée de segments,
      puis les sections à cocher quand on en choisit. */
   const BlocPerimetre = (
     <div className="space-y-1.5">
@@ -422,11 +422,10 @@ function AccesLuciePanel({ profId, detail }) {
       </div>
       {profils.length > 0 && (
         <div>
-          {/* UN SEUL GESTE : LE RÔLE (Charles, 4 octobre 2026 : « pourquoi après
-              on applique un rôle ? »). Les boutons « Appliquer un profil »
+          {/* UN SEUL GESTE : LE RÔLE. Les boutons « Appliquer un profil »
               répétaient le choix du rôle — chaque profil est celui d'un rôle,
               et choisir le rôle l'applique déjà. Reste ce que la fiche suit. */}
-          {/* L'HÉRITAGE (30 septembre 2026) : la fiche suit le profil de
+          {/* L'HÉRITAGE : la fiche suit le profil de
               référence de son rôle ; seules les cases qui en diffèrent sont
               propres à la personne, et elles seules survivent à une
               modification du profil dans Configuration. */}
@@ -571,7 +570,7 @@ function AccesLuciePanel({ profId, detail }) {
 }
 
 function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint = false, onPrec = null, onSuiv = null, position = null }) {
-  /* PASSER D'UN MEMBRE À L'AUTRE (Charles, 6 octobre 2026) : les flèches et les
+  /* PASSER D'UN MEMBRE À L'AUTRE : les flèches et les
      touches ← → vivent désormais dans le bandeau de la fenêtre (Fenetre,
      `navigation`), comme partout dans Lucie. */
   useDroits();
@@ -730,7 +729,7 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
   // se ranger d'eux-mêmes. Les documents quittent les onglets pour la colonne
   // de gauche, sous forme d'icônes.
   // « Ma fiche » d'un professeur : ses attributions, et rien d'autre.
-  /* LA FICHE RÉDUITE DE LA COORDINATION (3.5.545) : le serveur ne rend que le professionnel (`reduite`) — les attributions de
+  /* LA FICHE RÉDUITE DE LA COORDINATION : le serveur ne rend que le professionnel (`reduite`) — les attributions de
      SES sections, les titres, la charge totale sans détail ailleurs. */
   const reduite = !!detail.reduite;
   // Un seul compte : les COURS (le tableau regroupe les groupes d'un même cours), pas les lignes d'attribution.
@@ -765,7 +764,7 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
         </div>
       )}
       titre={detail.nom_prenom}
-      /* L'ŒIL (3.5.084, Charles : « dans la barre bleue, le petit œil — la direction ») : son espace enseignant, en lecture seule. */
+      /* L'ŒIL : son espace enseignant, en lecture seule. */
       outils={<>
         {peutModifier && <OutilFenetre Icone={IconEdit} titre="Modifier la fiche" onClick={() => onEdit(detail)} />}
         {passeRole('admin') && detail.id ? <OutilFenetre Icone={IconEye} titre="Voir son espace enseignant (lecture seule)" onClick={() => voirEspaceEnseignant(detail.id)} /> : null}
@@ -782,11 +781,11 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
         position: position.i - 1, total: position.n,
         onAller: i => (i < position.i - 1 ? onPrec : onSuiv)?.(),
       } : null}
-      /* L'AVION, VERS LES ÉDITIONS (Charles, 27 septembre 2026) : contrats, fiches,
+      /* L'AVION, VERS LES ÉDITIONS : contrats, fiches,
          EA12 et annexes, depuis un seul endroit. */
       editions={onEditions && !reduite ? () => onEditions(profId) : null}>
 
-        {/* LA FICHE EN TROIS ÉTAGES (simplification du 3 décembre 2026) : le bandeau dit qui, une rangée de chiffres, puis le
+        {/* LA FICHE EN TROIS ÉTAGES : le bandeau dit qui, une rangée de chiffres, puis le
             contenu. La colonne de gauche qui répétait la charge a disparu ; « Modifier » est une icône du bandeau. */}
         <div className="flex flex-col -mx-5 -my-4 h-[calc(88vh-4.25rem)]">
           <div className="flex-1 flex flex-col min-w-0">
@@ -870,7 +869,7 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
                           map[key].ids.push(a.id);
                         }
                       }
-                      /* REGROUPER PLUTÔT QUE COLORER (3 décembre 2026) : l'employeur est une ligne de regroupement qui porte son
+                      /* REGROUPER PLUTÔT QUE COLORER : l'employeur est une ligne de regroupement qui porte son
                          total — plus de badge rose ou marine sur chaque ligne. */
                       const heuresDe = a => estHELB(a) ? Math.round(a.heures_helb * 10) / 10 : enHeures(a.periodes_total);
                       const paquets = [['IIP', grouped.filter(a => !estHELB(a))], ['HELB', grouped.filter(a => estHELB(a))]].filter(([, l]) => l.length);
@@ -1331,7 +1330,7 @@ function DossiersRH({ profId, profNom }) {
   );
 }
 
-let LOGO_IIP_FICHE = ''; // l'image de l'établissement (lib/identite.js, 3.1.253)
+let LOGO_IIP_FICHE = ''; // l'image de l'établissement
 chargerIdentite().then(i => { LOGO_IIP_FICHE = i.logo || LOGO_IIP_FICHE; });
 
 /** CC, EXP, MDP : le statut du professeur, puis les contrats de l'année, sans doublon. */
@@ -1341,9 +1340,7 @@ function statutsDe(p) {
   return [...new Set(l)];
 }
 
-/* « MA FICHE » : LA PAGE D'UN PROFESSEUR (5 octobre 2026 : « je ne vois
-   toujours pas pour les profs leur fiche personnelle, avec leurs infos qu'ils
-   peuvent modifier »). La page du Personnel chargeait la liste et des listes
+/* « MA FICHE » : LA PAGE D'UN PROFESSEUR. La page du Personnel chargeait la liste et des listes
    annexes rangées sous Organisation ; un compte dont la case Organisation est
    décochée était refusé avant même que sa fiche s'ouvre. Un professeur n'a
    qu'une fiche : elle s'ouvre seule, et « Modifier la fiche » envoie sa
@@ -1393,10 +1390,10 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
   const [profs, setProfs] = useState([]);
   const [search, setSearch] = useState('');
   const [fContrat, setFContrat] = useState('');   // '' | IIP | HELB | mixte
-  const [fStatut, setFStatut] = useState('');     // '' | CC | EXP (Nicolas, 27 septembre 2026)
+  const [fStatut, setFStatut] = useState('');     // '' | CC | EXP
   const [fCharge, setFCharge]   = useState('');   // '' | avec | sans
   const [fSection, setFSection] = useState('');   // '' | code section
-  /* LE FILTRE « FONCTION » (3.1.32, Charles, 4 octobre 2026) remplace la page
+  /* LE FILTRE « FONCTION » remplace la page
      Configuration → Fonctions : les fonctions se règlent sur la fiche (onglet
      Fonctions), et se LISENT ici — qui est secrétaire, qui coordonne TIM. */
   const [fFonction, setFFonction] = useState('');
@@ -1408,7 +1405,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
   const fonctionsListe = useMemo(() => [...new Set((missions || []).map(m => m.fonction).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'fr')), [missions]);
   const [fAnc, setFAnc]         = useState(false); // avec ancienneté
-  /* LA FICHE IDENTITÉ, CHAMP PAR CHAMP (Charles, 7 octobre 2026) : le serveur
+  /* LA FICHE IDENTITÉ, CHAMP PAR CHAMP : le serveur
      rend `champs_vides` — les noms des champs vides, jamais leurs valeurs. */
   const [fChamp, setFChamp]     = useState('');      // '' | __incomplete | clé d'un champ
   const [fChampMode, setFChampMode] = useState('manquant');   // manquant | present
@@ -1419,11 +1416,11 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
   const [editProf, setEditProf] = useState(null);
   // La rubrique ouverte dans l'axe Personnel : la liste des membres, ou l'une
   // des deux faces qui s'en détachaient en emportant le rail.
-  // Une rubrique peut s'ouvrir par l'adresse : /professeurs?vue=temps (3.5.054 : « je ne vois pas où est le module »).
+  // Une rubrique peut s'ouvrir par l'adresse : /professeurs?vue=temps.
   const [vue, setVue] = useState(() => { try { return new URLSearchParams(window.location.search).get('vue') || vueInitiale; } catch { return vueInitiale; } });
   const [ttMoi, setTtMoi] = useState(null);
   useEffect(() => { fetch('/api/temps-travail/moi', { headers: authHeaders() }).then(r => (r.ok ? r.json() : null)).then(setTtMoi).catch(() => {}); }, []);
-  // L'ancienne adresse de la direction (liens, notifications) mène à Organisation (3.5.307).
+  // L'ancienne adresse de la direction (liens, notifications) mène à Organisation.
   useEffect(() => { if (vue === 'temps' && ttMoi?.gere) window.location.replace('/organisation?onglet=temps-travail'); }, [vue, ttMoi?.gere]);
   const [sortBy, setSortBy] = useState({ key: 'nom_prenom', dir: 'asc' });
   const [deleting, setDeleting] = useState(null);
@@ -1981,7 +1978,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
     return `${p.nom||''} ${p.prenom||''}`.toUpperCase().includes('SIGN');
   }
 
-  /* LES FILTRES SECONDAIRES DERRIÈRE « FILTRES » (3.1.468 : une seule ligne de menu). La recherche et la section
+  /* LES FILTRES SECONDAIRES DERRIÈRE « FILTRES ». La recherche et la section
      restent sur la ligne ; fonction, statut, contrat, charge, ancienneté et fiche identité se rangent dans le panneau. */
   const sel = 'controle w-full';
   const libChamp = k => (CHAMPS_IDENTITE.find(([c]) => c === k) || [])[1] || k;
@@ -2147,10 +2144,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
             </button>
           )}
         </td>
-        {/* LA LISTE DIT QUI, À QUEL TITRE, POUR QUI ET OÙ — ET COMBIEN
-            (Charles, 30 septembre 2026 : « nom, prénom, statut, ETP, et c'est
-            tout ; si IIP badge IIP, si HELB badge HELB ; les sections où la
-            personne donne cours »). Les périodes, les heures HELB et
+        {/* LA LISTE DIT QUI, À QUEL TITRE, POUR QUI ET OÙ — ET COMBIEN. Les périodes, les heures HELB et
             l'ancienneté vivent sur la fiche. */}
         <td>
           <div className="flex items-center gap-1.5 flex-wrap text-second">
@@ -2179,7 +2173,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
               {Number(p.total_per_annee) > 360 ? '> 360 p.' : '> 260 p.'}</span>
           )}
         </td>
-        {/* UNE LIGNE, UN CLIC (3 décembre 2026) : la ligne ouvre la fiche ; le reste dans « … », nommé en mots. */}
+        {/* UNE LIGNE, UN CLIC : la ligne ouvre la fiche ; le reste dans « … », nommé en mots. */}
         <td className="text-right" onClick={e => e.stopPropagation()}>
           <MenuPoints titre={`Actions — ${p.nom_prenom}`} items={[
             { label: 'Imprimer ou envoyer (fiches, contrats, EA12)', onClick: () => setEditionsMembre(p.id) },
@@ -2194,7 +2188,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
     );
   }
 
-  /* ENTRER → IMPORTER (3.5.986, Charles, 4 décembre 2026) : « Compléter les fiches » quitte les actions du rail pour la fenêtre
+  /* ENTRER → IMPORTER : « Compléter les fiches » quitte les actions du rail pour la fenêtre
      Importer, où sont tous les dépôts de fichiers. */
   const enImports = useImportsEcran([canEdit && { cle: 'personnel-fwb', titre: 'Compléter les fiches du personnel', quoi: 'Les fichiers de l’école (FWB) complètent les fiches existantes, sans remplacer une valeur par un vide.', attend: 'Fichiers de l’école (Excel)', onClick: () => setImportFiches(true) }]);
   return (
@@ -2229,20 +2223,20 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
                donc il ne perd pas la navigation en s'ouvrant. */
             { key: 'nav-recrutement', label: 'Recrutement', icon: IconBriefcase, actif: false, onClick: () => navigate('/recrutement') },
           ]}] : []),
-          // LES CANDIDATURES DES ENSEIGNANTS (3.5.229) : direction, secrétariat, coordination (ses sections).
+          // LES CANDIDATURES DES ENSEIGNANTS : direction, secrétariat, coordination (ses sections).
           ...((estDirection(getUser()) || ['coordination', 'secretariat', 'editeur'].includes(getUser()?.role)) ? [{ label: 'Candidatures', items: [
             { key: 'nav-candidatures', label: 'Candidatures des enseignants', icon: IconFileDescription, actif: vue === 'candidatures', onClick: () => setVue('candidatures') },
           ]}] : []),
-          // LES PRESTATIONS DES EXPERTS (3.5.241) : le secrétariat et la direction valident le mois, l'A27 en sort.
+          // LES PRESTATIONS DES EXPERTS : le secrétariat et la direction valident le mois, l'A27 en sort.
           ...((estDirection(getUser()) || ['secretariat', 'editeur'].includes(getUser()?.role)) ? [{ label: 'Experts', items: [
             { key: 'nav-prestations', label: 'Prestations des experts', icon: IconClockHour4, actif: vue === 'prestations', onClick: () => setVue('prestations') },
           ]}] : []),
-          /* MON TEMPS (3.5.301) reste ici pour les personnes désignées ; L'ÉCRAN DE LA DIRECTION a rejoint Organisation → Le temps de
-             l'école → Horaires du personnel (3.5.307, Charles : « tout horaire doit aller dans Organisation »). */
+          /* MON TEMPS reste ici pour les personnes désignées ; L'ÉCRAN DE LA DIRECTION a rejoint Organisation → Le temps de
+             l'école → Horaires du personnel. */
           ...(ttMoi?.designe && !ttMoi?.gere ? [{ label: 'Mon temps', items: [
             { key: 'nav-temps', label: 'Mon temps', icon: IconClockHour4, actif: vue === 'temps', onClick: () => setVue('temps') },
           ]}] : []),
-          // L'ÉVALUATION DU PERSONNEL (3.5.605) : pour chacun, ses évaluations ; pour la direction, la gestion.
+          // L'ÉVALUATION DU PERSONNEL : pour chacun, ses évaluations ; pour la direction, la gestion.
           { label: 'Évaluations', items: [
             { key: 'nav-evaluations', label: 'Évaluations', icon: IconClipboardCheck, actif: vue === 'evaluations', onClick: () => setVue('evaluations') },
           ]},
@@ -2305,7 +2299,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
             {sectionsListe.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
           <BoutonFiltres filtres={filtresPersonnel} toutEffacer={effacerFiltresPersonnel} />
-          {/* LA SÉLECTION, UN SEUL MENU (3 décembre 2026) : cinq gros boutons devenaient une barre sur deux lignes. */}
+          {/* LA SÉLECTION, UN SEUL MENU : cinq gros boutons devenaient une barre sur deux lignes. */}
           {selection.size > 0 && (
             <MenuPoints libelle={printing || contratsZipEnCours ? 'Préparation…' : `${selection.size} sélectionné${selection.size > 1 ? 's' : ''}`}
               titre="Que faire de la sélection ?" items={[
@@ -2407,7 +2401,7 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
 
 
 
-/* OUVRIR L'ACCÈS À LUCIE EN LOT (3.1.62, Charles, 5 octobre 2026). La
+/* OUVRIR L'ACCÈS À LUCIE EN LOT. La
    simulation dit, ligne par ligne, qui reçoit un compte « professeur » et à
    quelle adresse (école, sinon privée), qui en a déjà un — et n'est pas touché —,
    et qui reste de côté faute d'adresse. Puis les comptes se créent et le lien
@@ -2450,7 +2444,7 @@ function AccesLot({ ids, onFermer }) {
             {r.resume.nouveaux} nouveau(x) · {r.resume.deja} déjà un compte · {r.resume.sans_adresse} sans adresse
             {r.resume.adresse_prise ? ` · ${r.resume.adresse_prise} adresse déjà prise` : ''}
           </div>
-          {/* RENVOYER LE LIEN (5 octobre 2026) : un compte créé dont le premier
+          {/* RENVOYER LE LIEN : un compte créé dont le premier
               lien s'est perdu — une faute dans l'adresse, un courriel égaré. */}
           {!fait && (r.resume.jamais_connectes > 0 || r.resume.renvois > 0) && (
             <label className="flex items-center gap-2 text-second">

@@ -1,20 +1,19 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
- * UNE NOTE D'UNE SÉANCE CLOSE NE S'ÉCRIT PLUS, PAR AUCUNE PORTE (3.1.432, Charles,
- * 28 octobre 2026 : « vérifier qu'il n'y a pas pour une chose deux entrées »).
+ * UNE NOTE D'UNE SÉANCE CLOSE NE S'ÉCRIT PLUS, PAR AUCUNE PORTE.
  *
  * Seul Mes cours refusait de proposer une note dans une séance close. La feuille de
  * notes, l'épreuve d'unité ou de cours, le détail de la grille du parcours, l'import
  * des notes et l'import du classeur écrivaient sans regarder : une note changée après
  * la délibération changeait en silence une décision déjà notifiée.
  *
- * LA RÈGLE — celle de `clotures()` (routes/mesCours.js) : la séance de la SESSION de la
+ * LA RÈGLE — celle de `clotures` (routes/mesCours.js) : la séance de la SESSION de la
  * note (« s2| » → 2, sinon 1) et de l'ORGANISATION de l'étudiant ; la ligne « unité
- * entière », close, verrouille toute l'unité (3.1.452). Une séance de
+ * entière », close, verrouille toute l'unité. Une séance de
  * REPRISE d'archives (`reprise = 1`) ne verrouille pas : l'historique se réimporte.
  * Une note reportée (`origine = 'report:…'`) a sa propre garde.
  *
- * DEUX ÉTAGES. Les écrans demandent `noteVerrouillee()` et refusent en le disant (409).
+ * DEUX ÉTAGES. Les écrans demandent `noteVerrouillee` et refusent en le disant (409).
  * La base, elle, IGNORE l'écriture (comme pour les notes reportées) : un réimport du
  * classeur ne doit pas échouer en entier parce qu'une unité est close — il passe à côté
  * d'elle. Rouvrir la séance (direction, motif écrit) rend la main.
@@ -33,11 +32,11 @@ function close(x) {
               SELECT COALESCE(i.num_organisation, 0) FROM etudiant_inscription i
                WHERE i.etudiant_id = ${x}.etudiant_id AND i.annee_scolaire = ${x}.annee_scolaire
                  AND i.ue_num = ${x}.ue_num LIMIT 1))
-         /* UNE SÉANCE « TOUTE L'UNITÉ » CLOSE EST UN CONSEIL TENU (3.1.452, UE 333 sur la dev : 84
+         /* UNE SÉANCE « TOUTE L'UNITÉ » CLOSE EST UN CONSEIL TENU (UE 333 sur la dev : 84
             non répartis délibérés et clos sur « Toute l'unité », organisations vides) : elle verrouille
             tous les étudiants de l'unité. Une séance de planification n'est jamais close. */
          OR COALESCE(s.num_organisation, 0) = 0
-         /* L'ÉTUDIANT NON RÉPARTI (3.1.451) : comme dans clotures(), il est clos quand TOUTES les
+         /* L'ÉTUDIANT NON RÉPARTI : comme dans clotures, il est clos quand TOUTES les
             séances d'organisation de la session le sont. Sans ce cas, il échappait au verrou. */
          OR (COALESCE(s.num_organisation, 0) > 0 AND COALESCE((
               SELECT i.num_organisation FROM etudiant_inscription i
@@ -49,8 +48,7 @@ function close(x) {
                  AND COALESCE(s3.cloturee, 0) = 0)))))`;
 }
 
-/* LA DIRECTION CORRIGE UNE NOTE D'UNE SÉANCE CLOSE (3.5.097, Charles : « je dois pouvoir changer les notes ; la trace sera
- * gardée de toute façon ; il faut réduire la charge de travail admin »). Plus besoin de rouvrir la séance : la route pose une
+/* LA DIRECTION CORRIGE UNE NOTE D'UNE SÉANCE CLOSE. Plus besoin de rouvrir la séance : la route pose une
  * PERMISSION (`note_force`, l'étudiant, l'unité, l'année), écrit, puis la retire — le tout dans la même requête. Le journal des
  * modifications garde l'ancienne valeur, la nouvelle et le nom de qui l'a changée. La décision déjà notifiée ne change pas d'elle-même. */
 export const DIRECTION_CORRIGE = ['admin', 'directeur', 'directeur_adjoint'];

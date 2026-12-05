@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES SPÉCIMENS DE LA GALERIE — des dossiers factices, pour voir une pièce que
-// la base ne permet pas encore de produire (Charles, 9 octobre 2026 : « il
+// la base ne permet pas encore de produire ( : « il
 // suffit d'utiliser des données factices »).
 //
 // Une pièce qui nomme quelqu'un refuse de sortir tant que son dossier est
@@ -137,7 +137,7 @@ function dossierCep(annee) {
            session2: [{ ue_num: unite.ue_num, ue_nom: unite.ue_nom, du: unite.fin, au: unite.fin, participe: false }] };
 }
 
-// ── Attestations de réussite (3.5.047 : les annexes du mode d'emploi) ─────────
+// ── Attestations de réussite ─────────
 const UNITE = {
   ue_num: 999, ue_nom: "Unité d'enseignement d'exemple", code_fwb: '999999U32D1', superieur: true, ects: 6,
   domaine: 'Sciences de la santé publique', type_enseignement: 'Enseignement supérieur de type court',

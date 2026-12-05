@@ -15,8 +15,7 @@ import { documentOffre, sujetOffre, joursOuvrablesApres } from '../services/offr
 import { envoyerEmail } from '../services/mailer.js';
 import { identiteEtablissement } from './config.js';
 
-/* CE QU'UN APPEL À CANDIDATURE DOIT PORTER (Charles, 5 octobre 2026 — modèle
-   « Modèle_appel_IIP.docx ») : la fonction, la charge totale, le cours tel
+/* CE QU'UN APPEL À CANDIDATURE DOIT PORTER : la fonction, la charge totale, le cours tel
    qu'au dossier pédagogique, le contenu synthétique, le profil, les titres et
    la prise de fonction. Une offre qui en manque un ne se publie pas : le
    serveur nomme ce qui manque. */
@@ -33,8 +32,7 @@ function manquesOffre(o) {
   return m;
 }
 
-/* LE CONTENU SYNTHÉTIQUE SE REPREND DU DOSSIER PÉDAGOGIQUE (Charles, 6 octobre
-   2026 : « ce sont les AA du cours, suivis des points du programme »). Les
+/* LE CONTENU SYNTHÉTIQUE SE REPREND DU DOSSIER PÉDAGOGIQUE. Les
    acquis du cours : ceux que la pondération de l'année lui rattache, sinon
    ceux rattachés au cours dans le référentiel, sinon — cours unique de
    l'unité — tous ceux de l'unité. Le programme : la section « Programme » de

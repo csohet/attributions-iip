@@ -1,10 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES ANNÉES PASSÉES DANS L'ESPACE DE L'ÉTUDIANT (3.5.027, Charles, 1er novembre 2026 : « Lucie est nouvelle de cette
- * année ; pour tous les résultats antérieurs, génère toutes les attestations de réussite, de VA, etc., et que tout soit
- * dans les espaces des étudiants » ; tranché : réussites par UE, attestations de VA, un document « toutes les années » ;
- * AUCUN courriel — l'espace n'est pas encore ouvert, l'annonce le dira ; un bouton de la direction, simulation d'abord ;
- * TOUS les étudiants, archivés compris, pour quand ils reviennent).
+ * LES ANNÉES PASSÉES DANS L'ESPACE DE L'ÉTUDIANT.
  *
  * Les pièces sont celles d'Éditions (`piecesHistoriques`, routes/attestations.js). Chacune entre au registre des envois
  * (`deposerDansLEspace` : mode « espace », copie, référence, signature refaite à l'identique) et part au portail avec les
@@ -28,9 +24,7 @@ function candidats(annee) {
     ORDER BY nom, prenom`).all(annee, annee);
 }
 
-/* UN ÉTUDIANT DÉJÀ SERVI NE SE RECOMPOSE PAS (3.5.028, Charles : « et les autres ? » — le dépôt s'arrêtait à 200 : chaque
-   lot recomposait d'abord toutes les pièces des lots précédents avant de trouver du neuf, et le troisième n'en finissait
-   pas). On compte, sans rien composer, ce qu'il a d'avant (réussites, VA complètes retenues) et ce qui est déjà déposé :
+/* UN ÉTUDIANT DÉJÀ SERVI NE SE RECOMPOSE PAS. On compte, sans rien composer, ce qu'il a d'avant (réussites, VA complètes retenues) et ce qui est déjà déposé :
    s'il a tout, on passe. */
 const attendues = () => db.prepare(`SELECT
     (SELECT COUNT(*) FROM etudiant_inscription WHERE etudiant_id = ? AND resultat = 'reussi' AND annee_scolaire < ?)
@@ -44,8 +38,7 @@ const dejaDepose = () => db.prepare(`SELECT 1 FROM portail_depot WHERE etudiant_
  * `ecrire` faux : compte seulement (par année et par section, ce qui manque au référentiel).
  * Vrai : compose et dépose ce qui ne l'est pas encore. Rend le bilan.
  */
-/* L'ANNÉE EN COURS AUSSI (3.5.187, Charles : « pourquoi pas de document ? Elle a réussi » — AKSIT Dilara, UE 333, séances closes
-   avant la mise en service du dépôt d'office ; tranché : « ajouter l'année en cours au rattrapage »). La borne passe à l'année
+/* L'ANNÉE EN COURS AUSSI. La borne passe à l'année
    qui suit l'année active : les réussites déjà délibérées de l'année entrent aussi. Le dépôt d'office ne reprend que les
    séances closes après sa mise en service : les deux ne se recouvrent pas. */
 const anneeSuivante = a => (/^(\d{4})-(\d{4})$/.test(a) ? `${Number(a.slice(0, 4)) + 1}-${Number(a.slice(5)) + 1}` : a);

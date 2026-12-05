@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES ABSENCES AU-DELÀ DU SEUIL (Charles, 28 octobre 2026 : « possibilité
- * d'alerte pour qui en a besoin — l'étudiant dépasse le seuil —, ou mail à
- * l'étudiant : vous ne vous êtes pas présenté au cours de … »).
+ * LES ABSENCES AU-DELÀ DU SEUIL.
  *
  * Le calcul est celui de la grille de présence (`grilleUE`) : absences
  * injustifiées sur les heures dues des séances tenues. Le seuil est un réglage

@@ -26,14 +26,12 @@ import { useEffect, useState } from 'react';
  * mode, il lit ses jetons.
  */
 const CLE = 'lucie.mode';
-/* LE THÈME DE CHACUN (3.5.037, Charles, 1er novembre 2026 : « que TOUT le monde puisse, non pas gérer la mise en page,
- * mais avoir le choix entre des thèmes : Maison IIP, Sombre, Métal, Pastel »). Un choix PERSONNEL, gardé dans ce
+/* LE THÈME DE CHACUN. Un choix PERSONNEL, gardé dans ce
  * navigateur : il se pose PAR-DESSUS les couleurs de l'école (Configuration → Thèmes et couleurs), qui ne changent pas.
  * « ecole » = les couleurs de l'école telles que la direction les a réglées (la Maison IIP par défaut). Les menus sont
  * marine (mode « sombre ») avec le thème Sombre seulement. */
 const CLE_THEME = 'lucie.theme';
-/* QUATRE THÈMES, PAS UN DE PLUS (3.6.026, Charles, 4 décembre 2026 : « supprime les autres modèles ; Maison IIP devient Classic,
- * Campus, puis une version sombre de Campus et de Classic »). Métal, Pastel, Nouveau style et Lucie V4 sont retirés ; qui les
+/* QUATRE THÈMES, PAS UN DE PLUS. Métal, Pastel, Nouveau style et Lucie V4 sont retirés ; qui les
  * avait choisis retombe sur Classic. « campus_sombre » pose le dessin de Campus (data-theme="campus") en mode sombre. */
 export const THEMES_PERSO = ['ecole', 'sombre', 'campus', 'campus_bleu', 'campus_perle', 'campus_perle_bleu', 'campus_bleute', 'campus_sombre'];
 const SOMBRES = ['sombre', 'campus_sombre'];
@@ -63,7 +61,7 @@ export function choisirTheme(t) {
   if (!THEMES_PERSO.includes(t)) return;
   const ancienMode = mode;
   theme = t; mode = SOMBRES.includes(t) ? 'sombre' : 'clair';
-  /* (3.6.027) Passer du sombre au clair, ou l'inverse, recharge la page : à la volée, des teintes du thème quitté restaient
+  /* Passer du sombre au clair, ou l'inverse, recharge la page : à la volée, des teintes du thème quitté restaient
      posées (pastilles noires, barre délavée). Entre deux thèmes du même mode, le changement reste immédiat. */
   if (ancienMode !== mode) {
     try { localStorage.setItem(CLE_THEME, t); localStorage.setItem(CLE, mode); } catch { /* navigation privée */ }

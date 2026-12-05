@@ -91,11 +91,11 @@ function oublierEssais(jeton) {
 
 /** La charge utile « user » de la réponse, écrite une seule fois. */
 /* LE PRÉNOM : `prenomDuCompte` (lib/nom.js), la même règle pour la connexion, la relecture du profil (`/me`) et le
- * récapitulatif quotidien. `/me` en avait une autre, et rendait « Sohet » à chaque ouverture (30 octobre 2026). */
+ * récapitulatif quotidien. `/me` en avait une autre, et rendait « Sohet » à chaque ouverture. */
 function profilPublic(user) {
   /* LE PRÉNOM SE CALCULE ICI, PAS À L'ÉCRAN. L'accueil le devinait en prenant
    * le premier mot de l'identité — ce qui donne le NOM de famille dès qu'elle
-   * s'écrit « DAELEMAN Florian », c'est-à-dire chez nous, toujours. La règle
+   * s'écrit « DUPONT Jean », c'est-à-dire chez nous, toujours. La règle
    * existe déjà dans `lib/nom.js` ; une seconde, côté écran, aurait fini par
    * dire autre chose. */
   return { id: user.id, email: user.email, role: user.role, nom: user.nom_complet,
@@ -103,8 +103,8 @@ function profilPublic(user) {
     acces_recrutement: user.acces_recrutement ? 1 : 0, peut_valider: peutValiderAttributions(user),
     // LE LIEN À LA FICHE PROFESSEUR. Le menu montre « Mes cours » à tout compte
     // relié à une fiche — une coordination qui enseigne — et ce champ ne
-    // partait jamais : seul le rôle « professeur » voyait la porte (Véronique
-    // Moiny, coordination, 26 septembre 2026).
+    // partait jamais : seul le rôle « professeur » voyait la porte.
+    //
     professeur_id: user.professeur_id ?? null };
 }
 
@@ -159,7 +159,7 @@ r.post('/login', (req, res) => {
       essais_restants: apres.restants,
     });
   }
-  // LA BASCULE (3.5.212) : le mot de passe est juste, mais un professeur travaille désormais dans son espace.
+  // LA BASCULE : le mot de passe est juste, mais un professeur travaille désormais dans son espace.
   if (estBascule({ role: user.role })) return res.status(403).json({ ...refusBascule(), prenom: prenomDuCompte(user) || null });
 
   // Le mot de passe est bon : la série d'échecs n'a plus lieu d'être.
@@ -425,14 +425,14 @@ r.get('/me', authRequired, (req, res) => {
       'SELECT role, permissions_json, nom_complet, email, professeur_id FROM utilisateur WHERE id = ?')
       .get(req.user.id) || null;
   } catch { frais = null; }
-  // LE PRÉNOM AUSSI (2.12.215) : un compte connecté avant que le prénom soit
+  // LE PRÉNOM AUSSI : un compte connecté avant que le prénom soit
   // calculé à la connexion gardait « Bonjour, veronique.moiny ! » pendant les
   // trente jours du jeton.
   res.json({ user: frais
     ? { ...req.user, ...frais, nom: frais.nom_complet || req.user.nom, prenom: prenomDuCompte({ ...frais, email: frais.email || req.user.email }) || null,
-        // SES SECTIONS (3.5.846) : null = toutes. Les écrans ouvrent sur la première, jamais sur une section hors périmètre.
+        // SES SECTIONS : null = toutes. Les écrans ouvrent sur la première, jamais sur une section hors périmètre.
         sections: (() => { try { return getUserSections({ ...req.user, ...frais }); } catch { return null; } })(),
-        /* ENSEIGNE-T-IL CETTE ANNÉE ? (3.6.034, Charles : « Mes cours » ne reste au menu que pour qui enseigne) : une fiche de
+        /* ENSEIGNE-T-IL CETTE ANNÉE ? : une fiche de
            professeur reliée, qui porte au moins une attribution de l'année active. */
         enseigne: (() => { try {
           if (!frais.professeur_id) return false;
@@ -443,8 +443,7 @@ r.get('/me', authRequired, (req, res) => {
     : req.user });
 });
 
-/* CE QUE LA PERSONNE CONNECTÉE PEUT FAIRE (3.1.20, Charles, 4 octobre 2026 :
-   « si pas accès, pas d'icône — pour tout le monde »). L'écran ne devine plus
+/* CE QUE LA PERSONNE CONNECTÉE PEUT FAIRE. L'écran ne devine plus
    les gestes : il lit ici le verdict de la porte, réglages compris. 'oui' seul
    ouvre un bouton ; 'demande' et 'non' le cachent. */
 r.get('/droits', authRequired, (req, res) => {

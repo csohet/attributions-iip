@@ -6,7 +6,7 @@ import { ouvrirApercu } from '../lib/apercu.js';
 import { Tableau, TableauEntete, Th, Td, Tr, Encadre, PastilleEtat, EnteteCarte, BulleAide } from './ui.jsx';
 import { saisir, informer } from '../lib/dialogue.jsx';
 
-/* LES CANDIDATURES DES ENSEIGNANTS — côté école (3.5.229). Personnel → Engagement → Candidatures des enseignants. La direction
+/* LES CANDIDATURES DES ENSEIGNANTS — côté école. Personnel → Engagement → Candidatures des enseignants. La direction
    ouvre la campagne (année visée, du … au …) ; les enseignants déposent depuis leur espace ; la coordination (ses sections) analyse ;
    la direction transmet au CA et décide. Serveur : /api/candidatures. */
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
@@ -45,7 +45,7 @@ export default function CandidaturesMDP() {
     c.temporaire && 'engagement temporaire', c.definitif && 'définitif'].filter(Boolean).join(' · ');
   return (
     <div className="space-y-4">
-      {/* 3.5.986 — la phrase dans le « ? » (Charles, 4 décembre 2026). */}
+      {/* la phrase dans le « ? ». */}
       <h1 className="titre-ecran flex items-center gap-2">Candidatures des enseignants
         <span className="text-sm font-normal"><BulleAide titre="Candidatures des enseignants">Les formulaires de candidature à titre temporaire et à titre définitif, déposés par les enseignants depuis leur espace. Le dépôt vaut accusé de réception.</BulleAide></span></h1>
       <section className="carte overflow-hidden">

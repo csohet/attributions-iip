@@ -8,7 +8,7 @@
 // Pour savoir ce qu'une coordination a validé en septembre, il fallait ouvrir
 // les dossiers un par un, c'est-à-dire ne jamais le savoir.
 //
-// C'est la demande de Charles après l'attestation erronée : « je veux des
+// C'est la demande après l'attestation erronée : « je veux des
 // traces ». Les traces existaient ; ce qui manquait, c'était la LENTILLE.
 //
 // AUCUN REGISTRE N'EST CRÉÉ ICI, et c'est délibéré. Un huitième journal serait
@@ -24,9 +24,9 @@ const r = Router();
 /*
  * L'IDENTITÉ SE RÉSOUT SUR L'IDENTIFIANT, JAMAIS SUR LE NOM.
  *
- * La même personne s'écrit de trois façons selon le registre : « Charles
- * Sohet » avec une espace initiale, « LAMBERT Marie » nom d'abord, et
- * « charles.sohet@institut-prigogine.be » pour les procédures. Filtrer par nom
+ * La même personne s'écrit de trois façons selon le registre : « Jean
+ * Dupont » avec une espace initiale, « DUPONT Jean » nom d'abord, et
+ * « jean.dupont@… » pour les procédures. Filtrer par nom
  * aurait donc rendu une partie des gestes de quelqu'un et tu — sans rien dire —
  * le reste : le pire résultat possible pour un écran d'audit, puisqu'il a
  * l'air complet.
@@ -52,7 +52,7 @@ const SOURCES = [
           FROM attribution_snapshot s`,
   },
   {
-    // LE REGISTRE QUI N'AVAIT AUCUNE PORTE. Il s'écrit depuis 2.12.38 et
+    // LE REGISTRE QUI N'AVAIT AUCUNE PORTE. Il s'écrit et
     // aucune route ne le lisait : vingt et une lignes sur le circuit de
     // valorisation — celui-là même né de l'attestation erronée — dormaient
     // sans que personne puisse les consulter.
@@ -66,7 +66,7 @@ const SOURCES = [
           LEFT JOIN etudiant e ON e.id = v.etudiant_id`,
   },
   {
-    // Les cases de parcours déplacées d'une année à l'autre (2.12.192) : une
+    // Les cases de parcours déplacées d'une année à l'autre : une
     // décision notifiée peut changer d'année, jamais sans trace.
     cle: 'parcours',
     sql: `SELECT d.horodatage AS quand, d.acteur_id AS qui_id, d.acteur_nom AS qui_nom,
@@ -108,8 +108,7 @@ const SOURCES = [
           FROM journal_personnel jp
           LEFT JOIN professeur pr ON pr.id = jp.professeur_id`,
   },
-  /* LE TRAVAIL COURANT DU SECRÉTARIAT (3.1.43, Charles, 5 octobre 2026 : « je
-     ne vois aucun geste de Florian ni de Mélina, pourtant ils ont travaillé »).
+  /* LE TRAVAIL COURANT DU SECRÉTARIAT.
      Les envois, les PAE validés, les décisions de délibération… s'écrivaient
      dans leurs registres sans qu'aucun ne soit lu ici. */
   {
@@ -178,7 +177,7 @@ const SOURCES = [
           FROM etudiant_suivi s LEFT JOIN etudiant e ON e.id = s.etudiant_id`,
   },
   {
-    // LE JOURNAL DES MODIFICATIONS (3.1.47) : fiche, PAE, résultats et notes,
+    // LE JOURNAL DES MODIFICATIONS : fiche, PAE, résultats et notes,
     // écrit par les déclencheurs de lib/journalModifications.js. Le plus gros
     // registre de tous — les vingt mille derniers gestes suffisent à l'écran.
     cle: 'modifications',
@@ -215,7 +214,7 @@ const SOURCES = [
  * possible, et surtout pas par celles qu'il surveille.
  *
  * `niveauDirection` aurait été plus large — il ouvre au directeur et à son
- * adjoint, qui figurent parmi les personnes listées ici. Tranché par Jérôme :
+ * adjoint, qui figurent parmi les personnes listées ici. Tranché :
  * l'administrateur seul.
  */
 r.get('/', authRequired, administrateurSeul, (req, res) => {
@@ -236,7 +235,7 @@ r.get('/', authRequired, administrateurSeul, (req, res) => {
   }
 
   /* UN NOM OU UNE ADRESSE SE RATTACHE À SON COMPTE. Plusieurs registres ne
-     gardent que « DAELEMAN Florian », « Charles Sohet » ou l'adresse : sans ce
+     gardent que « DUPONT Jean », « Charles Sohet » ou l'adresse : sans ce
      rattachement, choisir une personne écartait tous ces gestes-là. On
      reconnaît le nom complet dans les deux ordres, et l'adresse. */
   const norm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

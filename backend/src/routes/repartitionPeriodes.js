@@ -76,8 +76,7 @@ function partReelleC1(dateDebut, dateFin, a1) {
   return Math.max(0, Math.min(1, (bascule - d) / (f - d)));
 }
 
-/* LE REPÈRE DE L'HORAIRE (24 novembre 2026, Charles : « idéalement le calcul réel depuis les horaires » ; tranché :
-   les DATES de l'UE restent la proposition, l'horaire n'est qu'un REPÈRE affiché à côté). Pour chaque cours, les
+/* LE REPÈRE DE L'HORAIRE. Pour chaque cours, les
    minutes des séances non annulées de l'année scolaire, rangées selon l'année civile de leur date. L'horaire ne dit
    pas l'organisation : une UE en plusieurs organisations reçoit le repère de l'UE entière, et le dit (`toute_ue`).
    L'autonomie et les périodes sans activité identifiée prennent le repère de toute l'UE (`tous_cours`). */
@@ -158,7 +157,7 @@ r.get('/', authRequired, (req, res) => {
   res.json(calculerRepartition({ annee, section, perim }));
 });
 
-/* LE CALCUL, SORTI DE LA ROUTE (24 novembre 2026, Charles, « Ajuster au détail ») : l'écriture ajustée doit connaître
+/* LE CALCUL, SORTI DE LA ROUTE : l'écriture ajustée doit connaître
    les totaux de chaque ligne TELS QUE L'ÉCRAN LES MONTRE (saisie, dates, ou clé 40-60) pour refuser un curseur qui
    changerait le total. Un second calcul aurait fini par différer : c'est le même. */
 export function calculerRepartition({ annee, section = null, perim = null, ueNum = null }) {
@@ -224,7 +223,7 @@ export function calculerRepartition({ annee, section = null, perim = null, ueNum
     WHERE ue_num IN (${listeUe.join(',')}) AND cours_code IS NOT NULL
       AND annee_scolaire = ?
       -- Les activités Z ne se décomptent pas de la dotation : aucun
-      -- enseignant, aucune charge (Charles, 25 septembre 2026).
+      -- enseignant, aucune charge.
       AND (ct_pp IS NULL OR ct_pp <> 'Z')
   `).all(annee);
 
@@ -329,8 +328,7 @@ export function calculerRepartition({ annee, section = null, perim = null, ueNum
       // pour que la somme retombe exactement sur le total.
       const propPrevuC1 = Math.round((prevuTotal || 0) * cleProposee);
       const propReelC1 = Math.round((reelTotal || 0) * cleProposee);
-      /* LES DATES TRANCHENT AUSSI UNE SAISIE (3.5.676, Charles, UE 333 : « si les dates de l'UE sont juste sur 2026,
-         pourquoi tu en déclares en 2027 ? À toi de faire le calcul »). Une ligne enregistrée en 40-60 avant que les dates
+      /* LES DATES TRANCHENT AUSSI UNE SAISIE. Une ligne enregistrée en 40-60 avant que les dates
          de l'organisation soient posées gardait ses périodes sur l'autre année civile. Quand les dates placent toute
          l'organisation dans une seule année civile, la saisie garde ses TOTAUX mais suit les dates — sauf si sa remarque
          dit pourquoi des périodes ont réellement lieu sur l'autre année (une épreuve surveillée, par exemple). */
@@ -590,7 +588,7 @@ r.put('/', authRequired, roleRequired('admin', 'editeur', 'secretariat'), (req, 
       reel_c1 = excluded.reel_c1, reel_c2 = excluded.reel_c2,
       remarque = excluded.remarque, maj_le = datetime('now')
   `);
-  /* UNE LIGNE SANS CODE DE COURS (l'autonomie) S'AJOUTAIT À CHAQUE ENREGISTREMENT (3.5.679) : ON CONFLICT ne joue pas sur
+  /* UNE LIGNE SANS CODE DE COURS (l'autonomie) S'AJOUTAIT À CHAQUE ENREGISTREMENT : ON CONFLICT ne joue pas sur
      un code vide (NULL ≠ NULL en SQL), et le GET relisait la dernière rangée. On retire d'abord l'ancienne. */
   const sansCode = db.prepare(`DELETE FROM repartition_periodes WHERE annee_scolaire = ? AND ue_num = ? AND num_organisation = ?
     AND cours_code IS NULL AND nature = ?`);
@@ -612,11 +610,10 @@ r.put('/', authRequired, roleRequired('admin', 'editeur', 'secretariat'), (req, 
   res.json({ ok: true, enregistrees: n });
 });
 
-/* AJUSTER AU DÉTAIL (24 novembre 2026, Charles : « une jauge à curseur pour adapter le réel de l'année 26/27 vers 26 ou
-   vers 27 » ; tranché : un curseur par cours, dans une fenêtre par UE et organisation). Le curseur DÉPLACE des
+/* AJUSTER AU DÉTAIL. Le curseur DÉPLACE des
    périodes d'une année civile à l'autre ; il n'en crée ni n'en retire : le total de chaque ligne — tel que l'écran
    le montre — ne change jamais, sinon 400. La ligne garde la trace de qui a ajusté et quand, dans sa remarque :
-   c'est elle qui fait garder ses chiffres à une saisie même quand les dates tranchent (règle de 3.5.676). Une
+   c'est elle qui fait garder ses chiffres à une saisie même quand les dates tranchent. Une
    remarque écrite à la main n'est jamais écrasée : la mention s'ajoute à sa suite. */
 const MENTION_AJUSTE = /\s*(?:·\s*)?Ajusté au détail par .+? le \d{2}\/\d{2}\/\d{4}/g;
 

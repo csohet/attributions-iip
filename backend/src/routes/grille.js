@@ -32,7 +32,7 @@ import { pyramideSection } from '../lib/pyramideSection.js';
 import { projeterEffectifs, inscritsDeLaSection } from '../lib/projectionEffectifs.js';
 import { marquerPrimo } from '../lib/primo.js';
 
-// Une activité d'un type « hors du dossier » (activite_type.role = 'hors', 3.5.971) ne compte ni dans le cours ni dans l'autonomie.
+// Une activité d'un type « hors du dossier » ne compte ni dans le cours ni dans l'autonomie.
 const DANS_DOSSIER = "COALESCE(activite_id, 0) NOT IN (SELECT id FROM activite_type WHERE role = 'hors')";
 import { EPREUVES } from './due.js';
 import { exigeValidation, sectionAutorisee, deposerDemande } from './demandes.js';
@@ -125,7 +125,7 @@ export function migrerGrille(dbx) {
         VALUES (?, ?, 'evaluation')`)
         .run('Évaluation et visite des copies', ordre);
     }
-    /* HORS DU DOSSIER (3.5.971, Charles, 3 décembre 2026, UE 66 : « ME est en dehors » ; tranché : un réglage par type d'activité).
+    /* HORS DU DOSSIER.
        Un type marqué `role = 'hors'` (International — ME, de la coordination) reste dans la charge du professeur, mais n'entre ni dans
        les périodes du cours, ni dans l'autonomie de l'UE, ni dans les contrôles de la grille. ME est marquée une fois, d'office. */
     dbx.exec('CREATE TABLE IF NOT EXISTS lucie_config (cle TEXT PRIMARY KEY, valeur TEXT)');
@@ -142,39 +142,35 @@ export function migrerGrille(dbx) {
     if (!colsGC.includes('evaluation_mode')) {
       dbx.exec("ALTER TABLE grille_cours ADD COLUMN evaluation_mode TEXT NOT NULL DEFAULT 'examen'");
     }
-    /* LE LABORATOIRE TEMPOREL (Charles, 10 octobre 2026) : une activité se
+    /* LE LABORATOIRE TEMPOREL : une activité se
        donne en GROUPES — ses `periodes` restent celles de l'enseignant, tous
        groupes confondus (la règle des multiples les lit ainsi) ; l'étudiant en
        vit periodes / groupes. Et un stage peut BLOQUER les cours du bloc
        pendant ses semaines : c'est une case sur l'unité, pas une règle. */
     const colsGA = dbx.prepare('PRAGMA table_info(grille_activite)').all().map(c => c.name);
     if (!colsGA.includes('groupes')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN groupes INTEGER NOT NULL DEFAULT 1');
-    /* L'ACTIVITÉ A SES DATES (Charles, 10 octobre 2026 : « l'évaluation à la fin,
-       théorie et exercices en suivant ou en parallèle »). Sans dates, elle court
+    /* L'ACTIVITÉ A SES DATES. Sans dates, elle court
        sur toute la période de son unité. */
     if (!colsGA.includes('date_debut')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN date_debut TEXT');
     if (!colsGA.includes('date_fin')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN date_fin TEXT');
-    /* LE LOCAL D'UNE ACTIVITÉ ET SA TAILLE DE GROUPE (3.5.782, Charles, 28 novembre 2026 : « on détermine le type de locaux pour
-       les activités, combien de places a le local ; un simulateur : 10, 30, 100 étudiants »). La capacité vient du type de local
+    /* LE LOCAL D'UNE ACTIVITÉ ET SA TAILLE DE GROUPE. La capacité vient du type de local
        de la SECTION (une section n'a pas tout l'auditoire : « 150, car j'ai d'autres formations ») ; une activité peut fixer un
        maximum plus bas. Les effectifs simulés : par bloc, corrigibles par UE. */
     if (!colsGA.includes('type_local_id')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN type_local_id INTEGER');
     if (!colsGA.includes('max_groupe')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN max_groupe INTEGER');
-    /* LE NOMBRE DE GROUPES FORCÉ (3.5.901, Charles, 2 décembre 2026 : « couper en deux : le choix pédagogique, puis le second verre
-       qui fait le calcul du nombre de groupes » ; tranché : forcer reste permis, le calcul reste écrit à côté). Vide = le verre suit
+    /* LE NOMBRE DE GROUPES FORCÉ. Vide = le verre suit
        le calcul (effectif ÷ la plus petite capacité : local, taille max, plafond du cours) ; `groupes` garde le nombre retenu. */
     if (!colsGA.includes('groupes_force')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN groupes_force INTEGER');
-    // UN LOCAL PRÉCIS (3.5.927, Charles : « la sélection doit s'ouvrir à tous les locaux ») : son nom ; sa capacité fait la taille.
+    // UN LOCAL PRÉCIS : son nom ; sa capacité fait la taille.
     if (!colsGA.includes('local_nom')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN local_nom TEXT');
-    /* LA NATURE D'UNE ACTIVITÉ DANS L'UE (3.5.783, fiche de conception) : enseignement, remédiation, évaluation, seconde session.
+    /* LA NATURE D'UNE ACTIVITÉ DANS L'UE : enseignement, remédiation, évaluation, seconde session.
        La seconde session ne compte pas dans le minimum du dossier : seuls les ajournés la passent. */
     if (!colsGA.includes('nature')) dbx.exec("ALTER TABLE grille_activite ADD COLUMN nature TEXT");
-    /* L'AUTONOMIE EST UNE ACTIVITÉ, ET ELLE SE JUSTIFIE (3.5.824, Charles, 30 novembre 2026 : « je veux que l'usage de l'autonomie
-       soit justifié, donc cela DOIT être une activité, même si cette activité est cours ; on ne peut JAMAIS en avoir plus »).
+    /* L'AUTONOMIE EST UNE ACTIVITÉ, ET ELLE SE JUSTIFIE.
        `autonomie` = 1 : l'activité est prise sur l'autonomie de l'UE ; grille_cours.autonomie_placee en est la somme (périodes
        étudiant), recalculée à chaque écriture (`recalculerAutonomie`). */
     if (!colsGA.includes('autonomie')) dbx.exec('ALTER TABLE grille_activite ADD COLUMN autonomie INTEGER NOT NULL DEFAULT 0');
-    /* LA CONVERSION, UNE FOIS (tranché : « convertir, puis à justifier ») : l'autonomie déjà placée sur un cours était fondue dans
+    /* LA CONVERSION, UNE FOIS : l'autonomie déjà placée sur un cours était fondue dans
        ses activités (le verre : dossier + autonomie) ; elle sort de la plus grosse activité d'enseignement et devient une activité
        du même type marquée « autonomie ». Ce que reçoit l'étudiant ne change pas. */
     try {
@@ -206,8 +202,7 @@ export function migrerGrille(dbx) {
         })();
       }
     } catch (e) { console.error('[grille] conversion de l’autonomie :', e.message); }
-    /* LE CROISEMENT ACTIVITÉS × LOCAUX ET MATÉRIEL (3.5.786, Charles, 29 novembre 2026 : « un outil comme pour AA × cours, de
-       croisement locaux × cours » ; tranché : une case = l'activité PEUT se donner là, plusieurs cases possibles ; le matériel aussi).
+    /* LE CROISEMENT ACTIVITÉS × LOCAUX ET MATÉRIEL.
        grille_activite.type_local_id reste le local qui fixe la taille des groupes : celui des locaux cochés qui a la plus petite
        capacité (`synchroniserLocal`). */
     dbx.exec(`CREATE TABLE IF NOT EXISTS grille_activite_local (
@@ -218,7 +213,7 @@ export function migrerGrille(dbx) {
         grille_activite_id INTEGER NOT NULL, materiel_id INTEGER NOT NULL, PRIMARY KEY (grille_activite_id, materiel_id));`);
     dbx.exec(`INSERT OR IGNORE INTO grille_activite_local (grille_activite_id, type_local_id)
       SELECT id, type_local_id FROM grille_activite WHERE type_local_id IS NOT NULL`);
-    /* LES BLOCS ORGANISÉS D'UNE SECTION POUR UNE ANNÉE (3.5.792, assistant « Préparer l'année ») : un bloc marqué non organisé
+    /* LES BLOCS ORGANISÉS D'UNE SECTION POUR UNE ANNÉE : un bloc marqué non organisé
        sort de la conception et de la simulation. Absent = organisé. */
     dbx.exec(`CREATE TABLE IF NOT EXISTS simu_bloc (
         annee_scolaire TEXT NOT NULL, section TEXT NOT NULL, bloc TEXT NOT NULL, organise INTEGER NOT NULL DEFAULT 1,
@@ -229,19 +224,17 @@ export function migrerGrille(dbx) {
       CREATE TABLE IF NOT EXISTS simu_effectif (
         annee_scolaire TEXT NOT NULL, section TEXT NOT NULL, cle TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
         maj_le TEXT, maj_par TEXT, PRIMARY KEY (annee_scolaire, section, cle));`);
-    /* LA CLASSE D'UNE ORGANISATION (Charles, 10 octobre 2026 — UE 77 de psychomotricité :
-       passée de B2 à B1, elle se donne en 2026-2027 au Q2 en BA1 pour les nouveaux ET
-       en BA2 pour ceux de l'an dernier). Vide : le bloc que la section donne à l'UE. */
+    /* LA CLASSE D'UNE ORGANISATION. Vide : le bloc que la section donne à l'UE. */
     const colsOrg = dbx.prepare('PRAGMA table_info(organisation_ue)').all().map(c => c.name);
     if (colsOrg.length && !colsOrg.includes('bloc')) dbx.exec('ALTER TABLE organisation_ue ADD COLUMN bloc TEXT');
-    /* LA COHORTE QU'UNE ORGANISATION SERT (3.1.281) : sa classe se déduit alors du schéma de
+    /* LA COHORTE QU'UNE ORGANISATION SERT : sa classe se déduit alors du schéma de
        cette cohorte. Vide : la cohorte 1. */
     if (colsOrg.length && !colsOrg.includes('cohorte')) dbx.exec('ALTER TABLE organisation_ue ADD COLUMN cohorte INTEGER');
     const colsOU = dbx.prepare('PRAGMA table_info(organisation_ue)').all().map(c => c.name);
     if (!colsOU.includes('stage_bloquant')) dbx.exec('ALTER TABLE organisation_ue ADD COLUMN stage_bloquant INTEGER NOT NULL DEFAULT 0');
     // Par défaut, pas de cours pendant les vacances ; une UE peut en décider autrement.
     if (!colsOU.includes('cours_pendant_conges')) dbx.exec('ALTER TABLE organisation_ue ADD COLUMN cours_pendant_conges INTEGER NOT NULL DEFAULT 0');
-    /* L'AUTONOMIE MISE DE CÔTÉ (Charles, 10 octobre 2026) : volontairement, avec un
+    /* L'AUTONOMIE MISE DE CÔTÉ : volontairement, avec un
        motif ; elle reste rattachée à son UE et se lit au niveau de la section. */
     if (!colsOU.includes('autonomie_reservee')) dbx.exec('ALTER TABLE organisation_ue ADD COLUMN autonomie_reservee REAL NOT NULL DEFAULT 0');
     if (!colsOU.includes('autonomie_motif')) dbx.exec('ALTER TABLE organisation_ue ADD COLUMN autonomie_motif TEXT');
@@ -249,8 +242,7 @@ export function migrerGrille(dbx) {
 }
 
 /** L'organisation d'une unité : celle qui existe, ou celle qu'on ouvre. */
-/* UNE UE EN PLUSIEURS ORGANISATIONS (Charles, 10 octobre 2026 : AESI, une moitié
-   en stage de Toussaint à Noël, l'autre de Carnaval à Pâques) : `org` désigne la
+/* UNE UE EN PLUSIEURS ORGANISATIONS : `org` désigne la
    sienne ; sans `org`, la première, comme avant. */
 function organisationDe(annee, section, ueNum, creer = false, org = null) {
   const lire = () => org
@@ -304,7 +296,7 @@ function controlerUE(annee, section, ueNum) {
     SELECT cours_code, cours_nom, cours_per, ue_autonomie
     FROM cours WHERE ue_num = ? AND annee_scolaire = ? AND cours_code IS NOT NULL
       -- Les activités Z ne se planifient pas : travail de l'étudiant, sans
-      -- enseignant (Charles, 25 septembre 2026).
+      -- enseignant.
       AND (ct_pp IS NULL OR ct_pp <> 'Z')
     ORDER BY cours_code`).all(ueNum, annee);
 
@@ -315,8 +307,7 @@ function controlerUE(annee, section, ueNum) {
     for (const gc of db.prepare('SELECT * FROM grille_cours WHERE organisation_id = ?').all(o.id)) {
       const somme = db.prepare(`SELECT COALESCE(SUM(periodes),0) AS s
         FROM grille_activite WHERE grille_cours_id = ? AND ${DANS_DOSSIER}`).get(gc.id).s;
-      /* CE QUE L'ÉTUDIANT REÇOIT (3.5.781, Charles : « l'étudiant DOIT avoir, au minimum, le nombre de périodes par cours prévu au
-         dossier, toutes les activités comprises ») : chaque activité qu'il vit, divisée par son nombre de groupes — il n'est que
+      /* CE QUE L'ÉTUDIANT REÇOIT : chaque activité qu'il vit, divisée par son nombre de groupes — il n'est que
          dans l'un d'eux. */
       const parEtudiant = db.prepare(`SELECT COALESCE(SUM(CAST(periodes AS REAL) / MAX(1, COALESCE(groupes, 1))), 0) AS s
         FROM grille_activite WHERE grille_cours_id = ? AND COALESCE(vu_etudiant, 1) = 1 AND COALESCE(nature, '') <> 'seconde_session' AND ${DANS_DOSSIER}`).get(gc.id).s;
@@ -533,8 +524,7 @@ r.get('/', authRequired, (req, res) => {
     }
     const perSemaine = semCours > 0 ? Math.round((perTotal / semCours) * 10) / 10 : null;
 
-    /* LE NOMBRE D'ÉTUDIANTS DE CETTE ORGANISATION (Charles, 10 octobre 2026 : « voir le
-       nombre d'étudiants dans cette vue et les suivantes »). Les groupes font foi quand
+    /* LE NOMBRE D'ÉTUDIANTS DE CETTE ORGANISATION. Les groupes font foi quand
        les cours de l'UE sont répartis ; sinon l'inscription (sans organisation = la 1). */
     const parGroupes = db.prepare(`SELECT COUNT(DISTINCT g.etudiant_id) n, COUNT(*) lignes FROM etudiant_cours_groupe g
         JOIN etudiant e ON e.id = g.etudiant_id AND COALESCE(e.actif, 1) = 1
@@ -627,7 +617,7 @@ r.put('/ue', authRequired, roleRequired('admin', 'editeur', 'coordination'), (re
   const ueNum = Number(b.ue_num);
   if (!section || !ueNum) return res.status(400).json({ error: 'section et ue_num requis' });
 
-  /* LES DATES D'UNE UE ONT UNE RÈGLE, QUELLE QUE SOIT LA PORTE (3.1.434) : celle de
+  /* LES DATES D'UNE UE ONT UNE RÈGLE, QUELLE QUE SOIT LA PORTE : celle de
      « Dates des UE » (PUT /annuel/dates-ue) — le périmètre de section, la fin après le
      début, et pour la coordination une DEMANDE que la direction valide. Le laboratoire
      écrivait directement, sans aucune des trois. */
@@ -741,7 +731,7 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
         }
       }
 
-      /* LES CASES DU CROISEMENT SURVIVENT À LA RÉÉCRITURE (3.5.814) : le verre du laboratoire réécrit toutes les activités d'un
+      /* LES CASES DU CROISEMENT SURVIVENT À LA RÉÉCRITURE : le verre du laboratoire réécrit toutes les activités d'un
          cours ; les locaux et le matériel cochés suivent l'activité qui garde son identifiant, à défaut la première de même type. */
       const anciennes = db.prepare('SELECT id, activite_id, autonomie FROM grille_activite WHERE grille_cours_id = ? ORDER BY ordre, id').all(gc.id);
       // Un écran qui ne connaît pas encore la marque d'autonomie (le verre) la garde par identifiant.
@@ -776,7 +766,7 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
         const g = gardes.find(x => !x.pris && a.id && x.id === Number(a.id))
           || gardes.find(x => !x.pris && Number(x.activite_id) === Number(a.activite_id));
         if (g) g.pris = true;
-        // Un local choisi dans le verre (3.5.901) remplace les cases du croisement, comme le simulateur ; sinon elles suivent l'activité.
+        // Un local choisi dans le verre remplace les cases du croisement, comme le simulateur ; sinon elles suivent l'activité.
         if (a.local_choisi) {
           try { if (a.type_local_id) db.prepare('INSERT OR IGNORE INTO grille_activite_local (grille_activite_id, type_local_id) VALUES (?,?)').run(nouveau, Number(a.type_local_id)); } catch { /* */ }
           if (g) try { for (const v of g.materiels) db.prepare('INSERT OR IGNORE INTO grille_activite_materiel (grille_activite_id, materiel_id) VALUES (?,?)').run(nouveau, v); } catch { /* */ }
@@ -799,9 +789,7 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
 });
 
 /**
- * REMPLIR LES VERRES DEPUIS LES ATTRIBUTIONS (Charles, 10 octobre 2026 : « j'ai
- * déjà les attributions : il faut que les verres puissent être remplis avec ce
- * qui a déjà été créé »). Pour chaque cours de l'unité : ses activités, leur
+ * REMPLIR LES VERRES DEPUIS LES ATTRIBUTIONS. Pour chaque cours de l'unité : ses activités, leur
  * nombre de groupes (les codes de groupe distincts) et leurs périodes — côté
  * enseignant, la somme de tous les groupes ; l'étudiant en vit le total divisé par
  * les groupes. On lit l'organisation de la SECTION seulement (l'organisation 2 de
@@ -818,7 +806,7 @@ function propositionDepuisAttributions(annee, section, ueNum, org = 1) {
     WHERE a.annee_scolaire = ? AND a.ue_num = ? AND COALESCE(a.num_organisation, 1) = ?
       AND (a.section = ? OR a.section IS NULL) AND a.code_cours IS NOT NULL
       AND COALESCE(a.type_cours, '') <> 'Z' AND a.remplace_attribution_id IS NULL`).all(annee, ueNum, org, section);
-  /* LE VERRE SUIT LE RÉEL (3.5.898, Charles : « TOUS les étudiants doivent avoir la grille ; les papiers et la réalité diffèrent ») :
+  /* LE VERRE SUIT LE RÉEL :
      dans une activité à plusieurs groupes, chaque groupe reçoit ce que reçoit le groupe le mieux servi (lib/reelAttributions.js) —
      un groupe à « 0 p. + 7 d'autonomie » sur papier suit en réalité ses TP. Les attributions (les papiers) ne bougent pas ; l'écart
      se lit dans Attributions et dans la fiche de l'UE. */
@@ -895,7 +883,7 @@ r.put('/organisation/bloc', authRequired, roleRequired('admin', 'editeur', 'coor
   res.json({ ok: true, bloc: bloc || null });
 });
 
-/* LA COHORTE D'UNE ORGANISATION (3.1.281). */
+/* LA COHORTE D'UNE ORGANISATION. */
 r.put('/organisation/cohorte', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
   const b = req.body || {};
   const annee = b.annee_scolaire || anneeDeTravail(req), section = String(b.section || '').trim(), ueNum = Number(b.ue_num), n = Number(b.num_organisation) || 1;
@@ -928,9 +916,7 @@ r.delete('/organisation', authRequired, roleRequired('admin', 'editeur', 'coordi
   res.json({ ok: true });
 });
 
-/* L'ORGANISATION DE BASE (Charles, 10 octobre 2026 : « comme tu as le schéma de
-   capitalisation, tu sais quand les UE se donnent et ce qui dépend de quoi ; donc
-   tu sais faire une organisation de base »). Lucie PROPOSE des dates pour chaque
+/* L'ORGANISATION DE BASE. Lucie PROPOSE des dates pour chaque
    UE de la section ; on retouche ensuite dans l'année. Les règles, dans l'ordre :
      · le QUADRIMESTRE du dossier (`ue_quad`) borne l'UE ; sans quadrimestre, toute l'année ;
      · un PRÉREQUIS du même bloc (schéma de capitalisation, `ue_prerequis`, légal
@@ -1045,8 +1031,8 @@ r.post('/organisation-de-base', authRequired, roleRequired('admin', 'editeur', '
   res.json({ ok: true, ecrit: a_ecrire.length, sauvegarde });
 });
 
-/* LES UE DÉDOUBLÉES D'UN BLOC : celles qui ont plus d'une organisation. Depuis 3.1.281, une
-   cohorte n'est plus un numéro d'organisation (3.1.246) : c'est une cohorte de la section
+/* LES UE DÉDOUBLÉES D'UN BLOC : celles qui ont plus d'une organisation., une
+   cohorte n'est plus un numéro d'organisation : c'est une cohorte de la section
    (`cohorte`), et chaque organisation dit laquelle elle sert (`organisation_ue.cohorte`). */
 function uesDedoublees(annee, section, bloc) {
   return db.prepare(`SELECT o.ue_num, GROUP_CONCAT(DISTINCT COALESCE(o.num_organisation, 1)) orgs FROM organisation_ue o
@@ -1054,8 +1040,7 @@ function uesDedoublees(annee, section, bloc) {
     GROUP BY o.ue_num HAVING COUNT(DISTINCT COALESCE(o.num_organisation, 1)) > 1 ORDER BY o.ue_num`).all(annee, section, JSON.stringify(uesDuBloc(section, bloc, annee)))
     .map(x => ({ ue_num: x.ue_num, orgs: String(x.orgs).split(',').map(Number).sort() }));
 }
-/* LA COHORTE DE CHAQUE ÉTUDIANT (3.1.281, Charles, 11 octobre 2026 : « par section, elle
-   peut changer d'une année à l'autre » ; « l'AESI : deux cohortes »). Elle s'écrit par
+/* LA COHORTE DE CHAQUE ÉTUDIANT. Elle s'écrit par
    section ET par année (`etudiant_cohorte`, l'historique reste), et ses conséquences
    suivent : dans chaque UE dédoublée, l'étudiant passe dans l'organisation qui sert sa
    cohorte (`organisation_ue.cohorte`, vide = cohorte 1). La répartition par groupes,
@@ -1156,7 +1141,7 @@ r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'c
   const ues = (Array.isArray(b.ue_nums) ? b.ue_nums : [b.ue_num]).map(Number).filter(Boolean);
   if (!section || !ues.length) return res.status(400).json({ error: 'section et unité(s) requises' });
   const remplacer = !!b.remplacer, simulation = b.simulation !== false;
-  // LA SOURCE PEUT ÊTRE L'ANNÉE D'AVANT (3.5.840) : on prépare 2027-2028 sur les attributions de 2026-2027.
+  // LA SOURCE PEUT ÊTRE L'ANNÉE D'AVANT : on prépare 2027-2028 sur les attributions de 2026-2027.
   const depuis = /^\d{4}-\d{4}$/.test(String(b.depuis || '')) ? String(b.depuis) : annee;
   const rapport = { a_ecrire: [], deja: [], sans_attribution: [] };
   for (const ueNum of ues) {
@@ -1191,8 +1176,7 @@ r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'c
         VALUES (?,?,?,1,?,?,?,?,?)`);
       c.activites.forEach((a, i) => ins.run(gc.id, a.activite_id, a.periodes, i, a.groupes, 'enseignement',
         typeLocalSection(section, a.type_local), a.autonomie ? 1 : 0));
-      /* LES ATTRIBUTIONS SONT REPRISES TELLES QUELLES (3.5.868, Charles, UE 250 : « tu ne comptes pas l'autonomie… regarde la
-         théorie » ; tranché : reprendre tel quel et signaler). L'autonomie au-delà du dossier n'est plus refusée en silence : elle
+      /* LES ATTRIBUTIONS SONT REPRISES TELLES QUELLES. L'autonomie au-delà du dossier n'est plus refusée en silence : elle
          est posée, et l'écran la signale (badge d'autonomie, total de l'UE). */
       const dep = recalculerAutonomie(gc.id, { plafond: false });
       if (dep) avertissements.push(`${c.cours_code} : ${dep}`);
@@ -1201,10 +1185,9 @@ r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'c
   res.json({ ...rapport, ecrit: rapport.a_ecrire.length, avertissements });
 });
 
-/* ── LE SIMULATEUR DE LA SECTION (3.5.782) ─────────────────────────────────────────────────────────────────────────────────
+/* ── LE SIMULATEUR DE LA SECTION ─────────────────────────────────────────────────────────────────────────────────
    Une seule règle de calcul, ici et recopiée à l'écran (frontend/src/lib/groupes.js, `groupesPour`) : groupes = étudiants ÷ capacité,
-   arrondi au-dessus ; capacité = la plus petite du type de local, du maximum de l'activité et du PLAFOND DU COURS (cours.plafond_groupe,
-   par année ; 3.5.785, Charles : « limiter les groupes pas seulement par les locaux, sur base de la liste des cours ») ; sans rien, un seul
+   arrondi au-dessus ; capacité = la plus petite du type de local, du maximum de l'activité et du PLAFOND DU COURS ; sans rien, un seul
    groupe. Les périodes d'un groupe = périodes de l'activité ÷ ses groupes actuels (le verre garde le total de l'enseignant). */
 export function groupesPour(n, capacite, max, plafond) {
   const cap = [Number(capacite) || 0, Number(max) || 0, Number(plafond) || 0].filter(x => x > 0);
@@ -1214,13 +1197,12 @@ export function groupesPour(n, capacite, max, plafond) {
 const MATIERE_ID = () => db.prepare(`SELECT id FROM activite_type WHERE section IS NULL AND (role IS NULL OR role <> 'evaluation')
   ORDER BY ordre, id LIMIT 1`).get()?.id ?? null;
 
-/* LA STRUCTURE PAR DÉFAUT D'UN COURS (3.5.824, Charles : « de base, un cours = activité cours en auditoire ; prévoir déjà les
-   périodes pour l'évaluation : de base 3 périodes, évaluation et correction »). Prises dans les périodes du cours. */
+/* LA STRUCTURE PAR DÉFAUT D'UN COURS. Prises dans les périodes du cours. */
 const AUDITOIRE_ID = () => db.prepare(`SELECT id FROM activite_type WHERE section IS NULL AND ue_num IS NULL AND libelle LIKE '%auditoire%'
   ORDER BY ordre, id LIMIT 1`).get()?.id ?? MATIERE_ID();
 const EVALUATION_ID = () => db.prepare(`SELECT id FROM activite_type WHERE section IS NULL AND ue_num IS NULL AND role = 'evaluation'
   ORDER BY ordre, id LIMIT 1`).get()?.id ?? null;
-// 4 PÉRIODES DE BASE POUR L'ÉVALUATION (3.5.839, Charles : « pour les évaluations, c'est 4 périodes de base »).
+// 4 PÉRIODES DE BASE POUR L'ÉVALUATION.
 const PERIODES_EVALUATION = 4;
 function structureParDefaut(dp) {
   const ev = EVALUATION_ID();
@@ -1238,7 +1220,7 @@ function recalculerAutonomie(gcId, { plafond = true } = {}) {
   db.prepare('UPDATE grille_cours SET autonomie_placee = ? WHERE id = ?').run(Math.round(a * 100) / 100, gcId);
   if (!o) return;
   const total = Number(db.prepare('SELECT COALESCE(SUM(autonomie_placee), 0) s FROM grille_cours WHERE organisation_id = ?').get(o.id).s) || 0;
-  // Une UE déjà au-delà du dossier (attributions reprises telles quelles, 3.5.868) se retouche ; seul un geste qui AJOUTE est refusé.
+  // Une UE déjà au-delà du dossier se retouche ; seul un geste qui AJOUTE est refusé.
   if (plafond && total <= totalAvant + 0.01) plafond = false;
   const porte = Number(db.prepare('SELECT ue_aut FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(o.ue_num, o.annee_scolaire)?.ue_aut)
     || Number(db.prepare('SELECT MAX(ue_autonomie) a FROM cours WHERE ue_num = ? AND annee_scolaire = ?').get(o.ue_num, o.annee_scolaire)?.a) || 0;
@@ -1259,10 +1241,10 @@ function blocsFermes(annee, section) {
 function lireSimulateur(annee, section) {
   const registre = db.prepare(`SELECT type, COUNT(*) n, MAX(places) max, MIN(places) min FROM local
     WHERE COALESCE(actif, 1) = 1 AND COALESCE(externe, 0) = 0 AND type IS NOT NULL AND TRIM(type) <> '' GROUP BY type ORDER BY max DESC`).all();
-  /* LES LOCAUX VIENNENT DU REGISTRE DE L'ÉCOLE (3.5.813, Charles : « tu ne vas pas dans la DB chercher ») ET LA SECTION CHOISIT
-     LES SIENS (3.5.816 : 21 colonnes pour TIM, dont les labos des autres sections, « la section choisit les siens ») : une section
+  /* LES LOCAUX VIENNENT DU REGISTRE DE L'ÉCOLE ET LA SECTION CHOISIT
+     LES SIENS : une section
      sans type reçoit les salles communes du registre (auditoire, classe, cyber) ; les autres se cochent dans l'outil. Une section
-     qui avait reçu tout le registre d'un coup (3.5.813) et ne s'en sert pas encore revient aux salles communes. */
+     qui avait reçu tout le registre d'un coup et ne s'en sert pas encore revient aux salles communes. */
   const COMMUNES = /auditoire|classe|cyber/i;
   let types = db.prepare('SELECT id, libelle, capacite, ordre FROM simu_type_local WHERE section = ? ORDER BY ordre, id').all(section);
   const tousDuRegistre = types.length > 3 && registre.length === types.length
@@ -1311,10 +1293,8 @@ function lireSimulateur(annee, section) {
   return { annee, section, types, registre, effectifs: eff, ues };
 }
 
-/* LA FICHE DE CONCEPTION D'UNE UE (3.5.783, Charles : « je pense la pédagogie : cours unique ou modules ; l'évaluation : continue,
-   des contrôles, un examen — en fin d'UE ; une remédiation ? une seconde session ? ; je répartis l'autonomie ; je respecte la taille
-   des groupes »). Elle LIT et ÉCRIT le verre de l'organisation 1 (l'écriture passe par PUT /cours, la porte de toujours). */
-/* L'ÉVALUATION SE LIT DE LA DUE (3.5.824, tranché : « lue de la DUE, modifiable dans la DUE ») : son état et, par cours, les
+/* LA FICHE DE CONCEPTION D'UNE UE. Elle LIT et ÉCRIT le verre de l'organisation 1 (l'écriture passe par PUT /cours, la porte de toujours). */
+/* L'ÉVALUATION SE LIT DE LA DUE : son état et, par cours, les
    épreuves cochées en première et en seconde session. */
 function dueDeLUE(ue, annee) {
   let d = null;
@@ -1337,7 +1317,7 @@ r.get('/conception', authRequired, (req, res) => {
   if (!u) return res.status(404).json({ error: `L’UE ${ue} n’est pas au schéma de ${section} en ${annee}.` });
   const o = organisationDe(annee, section, ue);
   const ueRow = db.prepare('SELECT ue_nom, ue_aut, ue_per_etudiants, ects FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(ue, annee) || {};
-  // LES PAPIERS À CÔTÉ (3.5.898) : ce que disent les attributions de l'année, et ce qu'elles donnent en réel, cours par cours.
+  // LES PAPIERS À CÔTÉ : ce que disent les attributions de l'année, et ce qu'elles donnent en réel, cours par cours.
   let papiers = {};
   try {
     const lignes = db.prepare(`SELECT code_cours, activite_id, code, COALESCE(periodes_attribuees, 0) p, COALESCE(autonomie_attribuee, 0) au
@@ -1357,7 +1337,7 @@ r.get('/conception', authRequired, (req, res) => {
         date_debut: parId.get(a.id)?.date_debut || null, date_fin: parId.get(a.id)?.date_fin || null,
         materiels: a.id ? db.prepare('SELECT materiel_id FROM grille_activite_materiel WHERE grille_activite_id = ?').all(a.id).map(x => x.materiel_id) : [] })) };
   });
-  // LE DÉTAIL VIT DANS LA FICHE (3.5.823) : le matériel de la section et les locaux du registre, comme « Concevoir la section ».
+  // LE DÉTAIL VIT DANS LA FICHE : le matériel de la section et les locaux du registre, comme « Concevoir la section ».
   const typesActivite = db.prepare(`SELECT id, libelle, role FROM activite_type
     WHERE (section IS NULL AND ue_num IS NULL) OR (section = ? AND ue_num IS NULL) OR ue_num = ? ORDER BY ordre, id`).all(section, ue);
   const materiels = db.prepare('SELECT id, libelle FROM simu_materiel WHERE section = ? ORDER BY ordre, id').all(section);
@@ -1371,7 +1351,7 @@ r.get('/conception', authRequired, (req, res) => {
 r.get('/simulateur', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
   if (!section) return res.status(400).json({ error: 'section requise' });
-  // Tous les locaux de l'école (3.5.927), rangés par type, pour choisir une salle précise dans le verre.
+  // Tous les locaux de l'école, rangés par type, pour choisir une salle précise dans le verre.
   let salles = [];
   try { salles = db.prepare("SELECT nom, COALESCE(type, 'Autres') type, places FROM local WHERE COALESCE(actif, 1) = 1 ORDER BY type, places DESC, nom").all(); } catch { /* */ }
   res.json({ ...lireSimulateur(annee, section), salles });
@@ -1424,7 +1404,7 @@ function synchroniserLocal(id) {
   db.prepare('UPDATE grille_activite SET type_local_id = ? WHERE id = ?').run(t?.id ?? null, id);
 }
 
-/* ── LE CROISEMENT ACTIVITÉS × LOCAUX ET MATÉRIEL (3.5.786) ─────────────────────────────────────────────────────────────── */
+/* ── LE CROISEMENT ACTIVITÉS × LOCAUX ET MATÉRIEL ─────────────────────────────────────────────────────────────── */
 r.get('/croisement-locaux', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
   if (!section) return res.status(400).json({ error: 'section requise' });
@@ -1471,8 +1451,7 @@ r.put('/croisement-locaux', authRequired, roleRequired('admin', 'editeur', 'coor
   res.json({ ok: true, id, type_local_id: db.prepare('SELECT type_local_id FROM grille_activite WHERE id = ?').get(id)?.type_local_id ?? null });
 });
 
-/* ── COUPER UN COURS ET PLACER L'AUTONOMIE, ACTIVITÉ PAR ACTIVITÉ (3.5.789, Charles : « mélanger avec le labo et le verre ; on
-   ajoute la possibilité de couper les cours et placer l'autonomie »). PUT /cours réécrit toutes les activités d'un cours (et perd
+/* ── COUPER UN COURS ET PLACER L'AUTONOMIE, ACTIVITÉ PAR ACTIVITÉ. PUT /cours réécrit toutes les activités d'un cours (et perd
    donc leurs cases du croisement) : ces routes ne touchent que la ligne visée. Les périodes s'écrivent PAR GROUPE (ce que vit
    l'étudiant) ; le verre garde le total de l'enseignant = périodes d'un groupe × groupes. */
 const NATURES_ACT = ['enseignement', 'remediation', 'evaluation', 'seconde_session'];
@@ -1546,7 +1525,7 @@ r.put('/conception/cours', authRequired, roleRequired('admin', 'editeur', 'coord
   db.transaction(() => {
     const base = activiteDe(annee, section, ue, b.cours_code, null);
     const gcId = db.prepare('SELECT grille_cours_id g FROM grille_activite WHERE id = ?').get(base).g;
-    // L'autonomie ne se saisit plus : elle se lit de ses activités (3.5.824).
+    // L'autonomie ne se saisit plus : elle se lit de ses activités.
     if (b.evaluation_mode !== undefined) db.prepare('UPDATE grille_cours SET evaluation_mode = ? WHERE id = ?')
       .run(['continue', 'controles'].includes(b.evaluation_mode) ? b.evaluation_mode : 'examen', gcId);
   })();
@@ -1609,10 +1588,7 @@ r.put('/simulateur/plafond', authRequired, roleRequired('admin', 'editeur', 'coo
   res.json({ ok: true, plafond: v });
 });
 
-/* ── L'ASSISTANT « PRÉPARER L'ANNÉE » (3.5.792, Charles, 29 novembre 2026 : « un vrai assistant en plusieurs étapes : préparer
-   l'année suivante en déterminant les sections ; puis le programme prévu — couper les UE, la taille des groupes ; enfin la
-   simulation sur base 1. des chiffres de l'année passée, 2. des projections » ; tranché : sections, blocs et nouveaux ; deux
-   colonnes côte à côte ; l'école puis section par section). ─────────────────────────────────────────────────────────────── */
+/* ── L'ASSISTANT « PRÉPARER L'ANNÉE ». ─────────────────────────────────────────────────────────────── */
 const anneeAvant = a => { const d = Number(String(a).slice(0, 4)) - 1; return `${d}-${d + 1}`; };
 
 r.get('/preparation', authRequired, (req, res) => {
@@ -1686,14 +1662,14 @@ r.get('/simulation-annee', authRequired, (req, res) => {
   res.json({ annee, source: anneeAvant(annee), sections: sections.map(x => ({ section: x.section, nb_ue: x.ues.length, total: x.total })) });
 });
 
-/* L'EFFECTIF ESTIMÉ DE CHAQUE UE (3.5.791) : taux de réussite des 3 dernières années, doublement mesuré, prérequis du schéma.
+/* L'EFFECTIF ESTIMÉ DE CHAQUE UE : taux de réussite des 3 dernières années, doublement mesuré, prérequis du schéma.
    Lecture seule ; « reprendre » écrit les effectifs par UE (ue:N), sans écraser une saisie sauf si on le demande. */
 r.get('/projection', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
   if (!section) return res.status(400).json({ error: 'section requise' });
   res.json(projeterEffectifs(section, annee));
 });
-/* LA PYRAMIDE (3.5.958) : blocs, UE et cohortes d'une section, trois années passées, l'année en cours et la projetée. Lecture seule. */
+/* LA PYRAMIDE : blocs, UE et cohortes d'une section, trois années passées, l'année en cours et la projetée. Lecture seule. */
 r.get('/pyramide', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
   if (!section) return res.status(400).json({ error: 'section requise' });
@@ -1743,7 +1719,7 @@ r.post('/simulateur/adopter', authRequired, roleRequired('admin', 'editeur', 'co
   const d = lireSimulateur(annee, section);
   const cap = new Map(d.types.map(t => [t.id, t.capacite]));
   const changes = [];
-  // Sans effectif saisi pour l'UE ni pour son bloc, son estimation (3.5.951) — comme à l'écran.
+  // Sans effectif saisi pour l'UE ni pour son bloc, son estimation — comme à l'écran.
   let est = new Map(); try { est = new Map(projeterEffectifs(section, annee).ues.map(u => [u.ue_num, u.estimation])); } catch { /* sans projection */ }
   for (const u of d.ues) {
     const n = d.effectifs[`ue:${u.ue_num}`] ?? d.effectifs[u.bloc] ?? est.get(u.ue_num);
@@ -1762,8 +1738,7 @@ r.post('/simulateur/adopter', authRequired, roleRequired('admin', 'editeur', 'co
   res.json({ ok: true, ecrit: changes.length, changes });
 });
 
-/* LES ATTRIBUTIONS NAISSENT DU VERRE (3.5.782, Charles, 28 novembre 2026 : « je crée 2027-2028, je pars de zéro » ; le chemin
-   verre → attributions n'existait pas, seul l'inverse). Pour chaque organisation d'une UE et chaque activité de son verre : une
+/* LES ATTRIBUTIONS NAISSENT DU VERRE. Pour chaque organisation d'une UE et chaque activité de son verre : une
    ligne par groupe (« Ts » s'il n'y en a qu'un, sinon la suite de la section : A, B… ou 1, 2…), aux périodes du verre divisées
    par le nombre de groupes, « à désigner ». L'autonomie placée sur un cours va sur sa première ligne. Une activité qui a déjà des
    lignes d'attribution n'est pas touchée (elle est nommée) : on ne double rien. Simulation d'abord ; les attributions s'écrivent
@@ -1822,9 +1797,7 @@ r.post('/vers-attributions', authRequired, roleRequired('admin', 'editeur', 'coo
 });
 
 /**
- * LE GRAND NETTOYAGE DU LABORATOIRE (Charles, 10 octobre 2026 : « il vide tout, ne
- * garde que la structure de la section ; puis on propose de réimporter depuis les
- * attributions ; en même temps il sauve le labo »).
+ * LE GRAND NETTOYAGE DU LABORATOIRE.
  * Ce qui part : les verres et leurs couches (grille_cours, grille_activite), le plan
  * enregistré (plan_creneau), les briques et leurs réglages, les locaux des
  * activités, les cases stage bloquant, congés et autonomie mise de côté — et, sur

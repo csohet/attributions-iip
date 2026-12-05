@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES DATES D'UN ENSEIGNANT (3.5.142, Charles, 6 novembre 2026 : « Mon agenda, avec les dates des examens, des délibérations,
+// LES DATES D'UN ENSEIGNANT (3.5.142: « Mon agenda, avec les dates des examens, des délibérations,
 // etc., avec l'agenda de l'école » ; tranché : une face « Mes dates », et aussi dans l'agenda du téléphone).
 //   · les EXAMENS de ses cours : `epreuve_session1` (s1_*) et `deliberation_session2` (s2_*) — une ligne par cours, ou par
 //     unité quand l'épreuve est commune (cours vide) ;
@@ -20,8 +20,7 @@ export async function agendaEcoleProf(annee) {
     const { moments } = await import('./ligneTemps.js');
     const { joursFeries } = await import('../routes/horaire.js');
     const sem = semaines52(annee);
-    /* LA FERMETURE DE L'AGENDA FAIT FOI (3.5.145, Charles, 6 novembre 2026 : « pourquoi mets-tu que c'est congé de Toussaint ? » —
-       le calendrier des cours mettait l'automne une semaine trop tard, la fermeture peinte dans l'agenda de l'école était juste).
+    /* LA FERMETURE DE L'AGENDA FAIT FOI.
        Les congés de l'enseignant sont les semaines que l'agenda ferme : en entier (« École fermée »), ou en partie (« Congé »). Le
        calendrier des cours n'est plus lu ici. */
     for (const [lundi, f] of fermetures(annee)) {
@@ -60,7 +59,7 @@ export function examensEtDeliberations(profId, annee) {
       if (!ues.has(Number(e.ue_num))) continue;
       const c = String(e.cours_code || '');
       if (c && !cours.has(c)) continue;
-      // PLUSIEURS PASSAGES (3.5.284) : un événement par passage (partie, groupe), à la place de la date unique.
+      // PLUSIEURS PASSAGES : un événement par passage (partie, groupe), à la place de la date unique.
       const ps = aPassages.get(`${session}|${e.ue_num}|${c}`);
       if (ps) {
         for (const p of ps) out.push({ type: 'examen', session, date: String(p.date).slice(0, 10), heure: p.heure || null, ue_num: Number(e.ue_num), cours_code: c || null,
@@ -82,7 +81,7 @@ export function examensEtDeliberations(profId, annee) {
         titre: `Délibération S${d.session} — UE ${d.ue_num} ${nom(d.ue_num)}${d.org ? ` (org. ${d.org})` : ''}`.trim(), lieu: null, uid: `deliberation-${d.id}` });
     }
   } catch { /* table absente */ }
-  // LA VISITE DES COPIES (3.5.867, Charles : « une vision planning ; que le prof voie son agenda ») : les plages de ses cours.
+  // LA VISITE DES COPIES : les plages de ses cours.
   try {
     for (const p of db.prepare(`SELECT p.*, (SELECT COUNT(*) FROM visite_reservation r WHERE r.plage_id = p.id AND r.annule_le IS NULL) n
         FROM visite_plage p WHERE p.annee_scolaire = ? AND p.retire_le IS NULL`).all(annee)) {

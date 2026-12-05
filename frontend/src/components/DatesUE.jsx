@@ -215,7 +215,7 @@ export default function DatesUE({ annee, sansTitre = false }) {
 
   return (
     <div className="p-6 space-y-4">
-      {/* 3.5.986 — Une barre, une ligne (Charles, 4 décembre 2026 : « une barre, une ligne ») : section · Tableau|Ligne · filtres |
+      {/* Une barre, une ligne : section · Tableau|Ligne · filtres |
           Enregistrer · Plus (Initialiser, Reprendre, Comparer, Actualiser). Le paragraphe d'explication passe dans « ? ». */}
       {!sansTitre && (
         <div className="flex items-center gap-2">
@@ -259,8 +259,8 @@ export default function DatesUE({ annee, sansTitre = false }) {
         </div>
       )}
 
-      {/* Complétude — 3.5.986 : « Incohérentes » garde sa tuile (un état) ; le reste en chiffres (Charles : « la couleur reste »). */}
-      {/* 3.6.013 (Charles : « incohérence de mise en page avec la tuile et le reste ») : un seul dessin, quatre chiffres. */}
+      {/* Complétude — 3.5.986 : « Incohérentes » garde sa tuile (un état) ; le reste en chiffres. */}
+      {/* 3.6.013 : un seul dessin, quatre chiffres. */}
       <div>
         <RangeeChiffres>
           <ChiffreEtat libelle={filtreIncoherentes ? 'Incohérentes (filtre actif)' : 'Incohérentes'}
@@ -296,7 +296,7 @@ export default function DatesUE({ annee, sansTitre = false }) {
         </div>
       )}
 
-      {/* Saisie groupée : seulement quand des lignes sont cochées (3.5.986). */}
+      {/* Saisie groupée : seulement quand des lignes sont cochées. */}
       {selection.size > 0 && (
         <div className="flex flex-nowrap items-center gap-2 text-sm">
           <span className="text-slate-600">Appliquer à la sélection ({selection.size}) :</span>

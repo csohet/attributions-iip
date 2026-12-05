@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES MESSAGES AUX ÉTUDIANTS (3.1.516, Charles, 30 octobre 2026). Écrire — à des sections, aux inscrits d'UE, à des
+ * LES MESSAGES AUX ÉTUDIANTS. Écrire — à des sections, aux inscrits d'UE, à des
  * étudiants choisis, dans son périmètre — après avoir vu QUI recevra ; puis suivre : ✓ lu, et les réponses, qui
  * reviennent à l'auteur (la direction lit tout). Un message se retire, il ne s'efface pas.
  * Serveur : routes/messagesEtudiants.js, lib/messagesEtudiants.js.
@@ -75,8 +75,7 @@ function Ecrire({ onEnvoye, onErreur }) {
     setEnCours(true);
     try { await appel('POST', '/', { objet, corps, critere, importance, icone, accuse_demande: accuse, canal_email: courriel, pieces }); onEnvoye(); } catch (e) { onErreur(e); } finally { setEnCours(false); }
   };
-  /* 3.5.986 — LE PETIT TRAIN « À QUI → MESSAGE → ENVOYER » (Charles, 4 décembre 2026 : « une longue page À qui / Message /
-     Documents / Importance / Pictogramme »). Les mêmes champs, en trois étapes ; un seul « Étape suivante », en bas. */
+  /* LE PETIT TRAIN « À QUI → MESSAGE → ENVOYER ». Les mêmes champs, en trois étapes ; un seul « Étape suivante », en bas. */
   const ETAPES_MSG = [
     { cle: 'qui', libelle: 'À qui', etat: apercu?.nb ? 'fait' : etape === 'qui' ? 'courant' : 'avenir' },
     { cle: 'message', libelle: 'Message', etat: objet.trim() && corps.trim() ? 'fait' : etape === 'message' ? 'courant' : 'avenir' },
@@ -155,8 +154,7 @@ function Ecrire({ onEnvoye, onErreur }) {
           Demander un accusé de lecture (« J’en ai pris connaissance »)</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={courriel} onChange={e => setCourriel(e.target.checked)} />
           <IconMail size={15} className="text-slate-500" /> Envoyer aussi une copie entière par courriel (adresse de l’institut)</label>
-        {/* LE COURRIEL QUI PART DE TOUTE FAÇON (3.5.612, Charles, 21 novembre 2026 : le message de bienvenue a fait partir 551 avis avant les
-            invitations) : dit avant l'envoi, avec le nombre. */}
+        {/* LE COURRIEL QUI PART DE TOUTE FAÇON : dit avant l'envoi, avec le nombre. */}
         {apercu?.nb > 0 && <div className="bloc-etat px-3 py-2 text-second" data-etat="surveiller">
           <IconMail size={14} className="inline -mt-0.5 mr-1" />
           {courriel
@@ -171,7 +169,7 @@ function Ecrire({ onEnvoye, onErreur }) {
             votre tableau de bord.</BulleAide>
         </div>
       </div>)}
-      {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
+      {/* « Étape suivante » est au bout du train, en haut. */}
     </div>
   );
 }

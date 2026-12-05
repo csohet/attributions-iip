@@ -7,8 +7,7 @@ import { passeRole, peutGeste } from './droits.js';
 import { useRelireReglages } from './annulerReglage.jsx';
 
 /**
- * RÉGLER UN ÉLÉMENT LÀ OÙ ON LE VOIT (3.1.262, Charles, 10 octobre 2026 : « je dois
- * pouvoir un peu éditer tout cela »). Formes et couleurs se lisent et s'écrivent ici
+ * RÉGLER UN ÉLÉMENT LÀ OÙ ON LE VOIT. Formes et couleurs se lisent et s'écrivent ici
  * ensemble : le catalogue des éléments règle chaque famille sous son spécimen,
  * comme l'atelier règle un bloc. Mêmes routes, mêmes droits que Formes et
  * composants (administrateur) et Thèmes et couleurs (geste configuration.couleurs) ;

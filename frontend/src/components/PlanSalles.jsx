@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE PLAN DES BÂTIMENTS P ET R (3.5.880, Charles, 1er décembre 2026 : « un carré est un local ; P1 = niveau 1, P3 = niveau 3 ; des
- * rectangles du plus petit au plus grand par niveau, puis pour tout le bâtiment » ; retenus : les trois projets et les carrés en tête).
+ * LE PLAN DES BÂTIMENTS P ET R.
  *
  *  - La coupe : un étage par ligne (niveau 1 en bas), un rectangle par local, largeur selon les places, du plus petit au plus grand.
  *  - La silhouette : un carré par local, surface selon les places, qui se remplit comme un verre (part des places occupées).
@@ -27,11 +26,11 @@ export function etatLocal(o, c, p) {
 export const couleur = k => COUL[k];
 
 /** Les bâtiments : P1…P7 et R1…R4 sont des niveaux, le Nile est au P2 ; le Wybran (Tc) a ses salles « Tc. 1xx » et l'auditoire
- *  de l'hôpital (3.5.883) ; le reste (labos A et B) est posé à part. */
+ *  de l'hôpital ; le reste (labos A et B) est posé à part. */
 export function batiments(D) {
   const b = { P: {}, R: {}, Tc: {}, autres: {} };
   D.salles.forEach(([s, c, , hors], i) => {
-    // Le Nile n'a pas de code d'étage dans Hyperplanning : il est au niveau 2 du bâtiment P (Charles, 1er décembre 2026).
+    // Le Nile n'a pas de code d'étage dans Hyperplanning : il est au niveau 2 du bâtiment P.
     const m = /^([PR])(\d)\s/.exec(s) || (/^Nile/.test(s) ? [null, 'P', '2'] : null)
       || (/^Tc\.?\s*(\d)/.exec(s) ? [null, 'Tc', /^Tc\.?\s*(\d)/.exec(s)[1]] : null) || (/Wybran/i.test(s) ? [null, 'Tc', '1'] : null);
     (b[m ? m[1] : 'autres'][m ? +m[2] : 0] ??= []).push({ s, c, i, hors: !!hors });
@@ -46,7 +45,7 @@ const court = s => /^Wybran/.test(s) ? 'Tc' : /^Nile/.test(s) ? 'Nile' : /Hôpit
 const bulle = (r, o, p) => `${r.s}${r.c ? ` · ${r.c} places` : ''}\n${r.hors ? 'pas dans l’export Hyperplanning : occupation inconnue' : o ? `${o.nom} (${o.form})${o.eff != null ? ` · ${Math.round(o.eff * p)} étudiants` : ''}` : 'libre'}`;
 const HACHURE = 'repeating-linear-gradient(45deg, rgba(255,255,255,.28) 0 4px, transparent 4px 8px)';
 
-/* TOUT DOIT ÊTRE VISIBLE (3.5.891, Charles : « tout doit être visible ; prévoir un espace pour le Wybran ») : le bâtiment P sur une
+/* TOUT DOIT ÊTRE VISIBLE : le bâtiment P sur une
    ligne, R, le Wybran et le reste côte à côte dessous ; les tailles se réduisent à la largeur de l'écran (même échelle pour tous,
    mesurée), jamais de défilement de côté. */
 const ETIQ = 40, ECART = 3, ENTRE = 28;
@@ -164,7 +163,7 @@ export function CarresCreneau({ D, place, p, titre }) {
     <div className="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
       {carres.map(([c, v, l]) => (
         <div key={l} className="rounded-xl px-3.5 py-3 text-white flex flex-col gap-0.5" style={{ background: c }}>
-          {/* Le créneau (« Vendredi 10 h 15 ») tient sur une ligne : plus petit que les chiffres (3.5.901, Charles). */}
+          {/* Le créneau (« Vendredi 10 h 15 ») tient sur une ligne : plus petit que les chiffres. */}
           {l === 'créneau affiché'
             ? <b className="text-[15px] leading-tight whitespace-nowrap overflow-hidden text-ellipsis" title={String(v)}>{v}</b>
             : <b className="text-[26px] leading-tight tabular-nums">{v}</b>}<span className="text-xs">{l}</span>

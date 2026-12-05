@@ -450,9 +450,7 @@ export function regenerateFakeProfs(db) {
 }
 
 /**
- * LES ÉTUDIANTS AUSSI (3.0.33, Charles, 3 octobre 2026 : l'annexe du mode
- * d'emploi montre chaque pièce que Lucie produit — elle doit les montrer
- * PLEINES, et ne nommer personne). La fonction des professeurs existait
+ * LES ÉTUDIANTS AUSSI. La fonction des professeurs existait
  * seule : une pièce d'étudiant sortie de la dev portait encore son vrai nom.
  *
  * On remplace l'IDENTITÉ — nom, prénom, naissance, matricule, numéro
@@ -480,7 +478,7 @@ export function regenerateFakeEtudiants(db) {
     db.prepare("UPDATE etudiant SET id_ecampus = 'tmp-' || id").run();
     for (const e of etus) {
       const homme = Math.random() < 0.45;
-      // UN NOM, UNE PERSONNE (3.0.53) : tirés dans une centaine de noms et
+      // UN NOM, UNE PERSONNE : tirés dans une centaine de noms et
       // quarante prénoms, 860 étudiants donnaient 87 homonymes — que l'outil
       // des doublons signalait, à raison, comme des dossiers dédoublés. Un
       // couple déjà pris passe à un nom composé, jusqu'à être unique.

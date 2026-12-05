@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LA PHOTO D'IDENTITÉ — les routes (3.5.606, lib/photoEtudiant.js). Sans module : chaque route juge qui peut voir ou décider. */
+/* (CS) LA PHOTO D'IDENTITÉ — les routes. Sans module : chaque route juge qui peut voir ou décider. */
 import { Router } from 'express';
 import express from 'express';
 import db from '../db/index.js';
@@ -52,7 +52,7 @@ r.post('/etudiant/:id', authRequired, admin, express.json({ limit: '8mb' }), (re
   res.status(x.erreur ? 400 : 200).json(x.erreur ? { error: x.erreur } : x);
 });
 
-/* Retirer la photo en vigueur (3.5.712) : le secrétariat ou la direction, avec un motif. */
+/* Retirer la photo en vigueur : le secrétariat ou la direction, avec un motif. */
 r.delete('/etudiant/:id', authRequired, admin, express.json(), (req, res) => {
   const motif = String(req.body?.motif || '').trim();
   if (!motif) return res.status(400).json({ error: 'Le motif du retrait est demandé.' });

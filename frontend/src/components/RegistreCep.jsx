@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE REGISTRE DU CONGÉ-ÉDUCATION PAYÉ (audit du 28 octobre 2026 : la route
- * `/api/cep/registre` existait, aucun écran ne l'appelait — « le registre CEP dans le
- * rail » restait à venir). Qui est au CEP cette année et, unité par unité, où en est
+ * LE REGISTRE DU CONGÉ-ÉDUCATION PAYÉ. Qui est au CEP cette année et, unité par unité, où en est
  * son assiduité : le seuil de 10 % d'absences injustifiées se voit ici avant d'être
  * découvert par l'employeur. Une face du Suivi des présences.
  */

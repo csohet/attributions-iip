@@ -6,8 +6,7 @@ import { Fenetre } from './ui.jsx';
 import { api, authHeaders } from '../lib/api.js';
 
 /**
- * IMPORTER UN RELEVÉ DES STAGES EFFECTUÉS (Charles, 8 octobre 2026 : « je dois
- * intégrer ceci pour compléter les suppléments au diplôme »). Le relevé d'une
+ * IMPORTER UN RELEVÉ DES STAGES EFFECTUÉS. Le relevé d'une
  * section — une ligne par stage — devient les stages des dossiers : intitulé,
  * domaine, lieu, période, heures, maître de stage. Les colonnes se reconnaissent
  * à leur en-tête ; la date de fin est la colonne sans titre qui suit « Période ».
@@ -18,7 +17,7 @@ const COLONNES = {
   etablissement: /^[ée]tablissement|lieu/i, adresse: /adresse/i, debut: /p[ée]riode|d[ée]but/i, fin: /^fin/i,
   heures: /heures/i, maitre: /^ma[iî]tre de stage$/i, maitre_contact: /coordonn[ée]es/i,
 };
-// La date LOCALE de la cellule : toISOString la ramène en UTC, et le 8 décembre devenait le 7.
+// La date LOCALE de la cellule : toISOString la ramène en UTC, et devenait le 7.
 const deux = n => String(n).padStart(2, '0');
 const enIso = v => (v instanceof Date ? `${v.getFullYear()}-${deux(v.getMonth() + 1)}-${deux(v.getDate())}` : String(v ?? '').trim());
 

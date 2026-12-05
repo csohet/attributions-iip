@@ -8,7 +8,7 @@
  * les messageries non : Gmail et Outlook ignorent la grille, les variables et
  * les images de fond, et bloquent les images en `data:`. Le courriel arrivait
  * donc avec « Fait en un exemplaire… » d'un côté, la qualité de l'autre, et
- * aucune signature (Charles, 25 septembre 2026).
+ * aucune signature.
  *
  * Pour le courriel seulement, chaque bloc de clôture est reconstruit en
  * TABLEAU, styles en ligne, et les deux images partent en pièces jointes
@@ -98,7 +98,7 @@ export function preparerPourCourriel(html, opts = {}) {
       ? `<img src="cid:${CID_SCEAU}" alt="Sceau de l'établissement" width="84" height="84" style="display:block;border:0">`
       : '';
     const imgParaphe = !sansParaphe && paraphe
-      // 30 % plus petite que sur papier (Charles, 25 septembre 2026) : à
+      // 30 % plus petite que sur papier : à
       // l'écran, la signature à sa taille d'impression écrasait le bloc.
       ? `<img src="cid:${CID_PARAPHE}" alt="Signature" width="122" style="display:block;border:0;margin:0 auto;height:auto">`
       : '<div style="height:40px;border-bottom:1px solid #94a3b8;width:122px;margin:0 auto"></div>';

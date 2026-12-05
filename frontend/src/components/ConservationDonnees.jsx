@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LA CONSERVATION DES DONNÉES — l'aperçu (3.6.073, Charles : « préparer la purge, l'allumer après le DPO »).
+/* (CS) LA CONSERVATION DES DONNÉES — l'aperçu.
    Configuration → Accès → Conservation des données. Une durée par catégorie (vide = non fixée) ; Lucie dit combien de lignes la
    dépassent aujourd'hui. RIEN NE S'EFFACE : la purge s'allumera quand le DPO aura validé les durées. */
 import { useEffect, useState } from 'react';

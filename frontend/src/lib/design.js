@@ -2,8 +2,7 @@
 import { authHeaders } from './api.js';
 
 /**
- * LES FORMES ET LES COMPOSANTS, RÉGLABLES PAR ÉCOLE (3.1.248, Charles, 10 octobre
- * 2026 : « Lucie doit être paramétrable et non en dur »). Le catalogue vit côté
+ * LES FORMES ET LES COMPOSANTS, RÉGLABLES PAR ÉCOLE. Le catalogue vit côté
  * serveur (backend/src/lib/design.js) ; ici, on pose les variables `--d-*` que lisent
  * index.css et tailwind.config.js — avec la valeur de la maison en repli, si bien
  * qu'un écran sans réglage ne change pas.
@@ -44,7 +43,7 @@ export function variablesDesign(v = {}) {
     '--d-rayon-fenetre': `${d.rayon_fenetre}px`, '--d-rayon-panneau': `${d.rayon_panneau}px`,
     '--d-rayon-tuile': `${d.rayon_tuile}px`, '--d-tuile-lisere': `${d.tuile_lisere}px`,
     ...Object.fromEntries(COINS.map(c => [`--d-tuile-r-${c}`, coinsDe(d.tuile_coins).includes(c) ? `${d.rayon_tuile}px` : '0px'])),
-    // LA FORME DE CHAQUE FAMILLE, COIN PAR COIN (12 octobre 2026, Charles : « choisir les coins à arrondir —
+    // LA FORME DE CHAQUE FAMILLE, COIN PAR COIN (12 octobre 2026, « choisir les coins à arrondir —
     // pour tout ! ») : « hg hd bd bg », lue par les classes de la maison et les rounded-* complets.
     ...Object.fromEntries([['champ', 'coins_champ'], ['carte', 'coins_carte'], ['fenetre', 'coins_fenetre'], ['panneau', 'coins_panneau'], ['pastille', 'coins_pastille'], ['tuile', 'tuile_coins']]
       .map(([f, k]) => [`--d-forme-${f}`, COINS.map(c => (coinsDe(d[k]).includes(c) ? `${d[`rayon_${f}`]}px` : '0px')).join(' ')])),
@@ -84,7 +83,7 @@ export async function chargerDesign() {
   } catch { return DESIGN_MAISON; }
 }
 
-/** Les réglages des graphiques, lus par recharts (3.1.260). */
+/** Les réglages des graphiques, lus par recharts. */
 export function reglagesGraphique() {
   const st = getComputedStyle(document.documentElement);
   const v = (n, r) => st.getPropertyValue(n).trim() || r;

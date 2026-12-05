@@ -32,7 +32,7 @@ import { envoyerEmail, mailerConfigure, lireConfigSmtp, ecrireConfigSmtp, verifi
 const r = express.Router();
 
 function ensureTable() {
-  /* L'ACCUSÉ DU PERSONNEL (3.5.089) : une pièce envoyée par Lucie à un professeur (contrat, fiche d'attributions…) s'ouvre
+  /* L'ACCUSÉ DU PERSONNEL : une pièce envoyée par Lucie à un professeur (contrat, fiche d'attributions…) s'ouvre
      dans son espace enseignant ; l'espace dit quand elle lui a été présentée et quand il en a accusé réception. */
   db.exec(`CREATE TABLE IF NOT EXISTS envoi_accuse_personnel (envoi_id INTEGER PRIMARY KEY, utilisateur_id INTEGER,
     presente_le TEXT, accuse_le TEXT)`);
@@ -54,9 +54,7 @@ function ensureTable() {
       envoye_le          TEXT DEFAULT (datetime('now'))
     );
   `);
-  /* CE QUI A ÉTÉ ENVOYÉ, ET PAS SEULEMENT À QUI (Charles, 30 septembre 2026 :
-     « il faut assurer une traçabilité de tout cela : savoir ce qui a été
-     envoyé, quand et par qui »). Le registre gardait le destinataire, le
+  /* CE QUI A ÉTÉ ENVOYÉ, ET PAS SEULEMENT À QUI. Le registre gardait le destinataire, le
      sujet et le nom du fichier — pas la pièce : après un envoi de 64
      documents de délibération, on ne pouvait plus dire si les motivations
      de refus en faisaient partie. Chaque envoi garde désormais :
@@ -109,8 +107,7 @@ const empreinte = buf => createHash('sha256').update(buf).digest('hex');
  *  la même protection que le PDF et l'aperçu). */
 async function signer(html, { sujet, destinataire, jour, reference }) {
   const r = await protegerSignature(html, { piece: sujet, destinataire, jour, reference });
-  /* L'ATTESTATION ARRIVAIT SANS SIGNATURE (3.1.33, Charles, 4 octobre 2026 :
-     « pas reçu la signature »). Une pièce de l'enveloppe des attestations est
+  /* L'ATTESTATION ARRIVAIT SANS SIGNATURE. Une pièce de l'enveloppe des attestations est
      déjà protégée par ses vagues de micro-texte : protegerSignature n'y
      superpose rien, et rend `filigrane: null`. Mais le COURRIEL ne sait pas
      dessiner ces vagues — il reconstruit le bloc de signature à partir du seul
@@ -155,9 +152,7 @@ export const MESSAGE_ACCOMPAGNEMENT =
   + "Pour toute question, adressez-vous au secrétariat de l'établissement.\n\n"
   + 'Cordialement,';
 
-/* LE MOT D'ACCOMPAGNEMENT ET SA SIGNATURE SE RÈGLENT À L'ÉCRAN (Charles, 25
- * septembre 2026 : « où puis-je changer le texte ? Je souhaiterais signer :
- * Le service administratif »). Ils étaient écrits dans le code : les changer
+/* LE MOT D'ACCOMPAGNEMENT ET SA SIGNATURE SE RÈGLENT À L'ÉCRAN. Ils étaient écrits dans le code : les changer
  * demandait un déploiement. Configuration → Paramètres, groupe « Envois ».
  * La SIGNATURE du courriel n'efface pas QUI a envoyé : le registre des envois
  * garde le nom de la personne connectée. */
@@ -206,7 +201,7 @@ r.get('/etat', authRequired, async (req, res) => {
              peut_envoyer: gesteAutorise(req, 'envois.envoyer') === 'oui' });
 });
 
-// ── Le récapitulatif quotidien (3.1.472) : l'interrupteur, et le sien en essai ──
+// ── Le récapitulatif quotidien : l'interrupteur, et le sien en essai ──
 r.get('/recap', authRequired, (req, res) => {
   migrerRecap();
   const u = db.prepare('SELECT id, email, role, nom_complet, professeur_id FROM utilisateur WHERE id = ?').get(req.user.id);
@@ -226,13 +221,13 @@ r.post('/recap/moi', authRequired, async (req, res) => {
   res.json(r0);
 });
 
-// ── Les rappels (3.1.522, lib/rappels.js) : le catalogue, les interrupteurs (direction seule), ce qui est parti ──
+// ── Les rappels : le catalogue, les interrupteurs (direction seule), ce qui est parti ──
 r.get('/rappels', authRequired, roleRequired('admin'), (req, res) => {
   migrerRappels();
   res.json({ catalogue: CATALOGUE_RAPPELS, reglages: reglagesRappels(), recap_actif: recapActif(),
     automatique: process.env.NODE_ENV === 'production', historique: historiqueRappels(60),
     mes_attente: rappelsEnAttente(req.user.id).length,
-    // Les étudiants (3.1.525) : leur file, et si le portail existe — sans lui, rien ne se calcule.
+    // Les étudiants : leur file, et si le portail existe — sans lui, rien ne se calcule.
     historique_etudiants: historiqueEtudiants(60), portail_actif: portailActif() });
 });
 r.put('/rappels', authRequired, roleRequired('admin'), (req, res) => {
@@ -305,8 +300,7 @@ r.get('/destinataires', authRequired, actifRequis, async (req, res) => {
   const regle = String(req.query.regle || '');
   const ids = String(req.query.ids || '').split(',').map(Number).filter(Boolean);
 
-  /* LES PERSONNES QUI ONT À CONNAÎTRE D'UNE PROCÉDURE (3.5.764, Charles : « que je puisse aussi envoyer aux profs de l'UE, la
-     coordination, le secrétariat ») : les chargés de cours de l'UE du dossier, la coordination de sa section, le secrétariat et la
+  /* LES PERSONNES QUI ONT À CONNAÎTRE D'UNE PROCÉDURE : les chargés de cours de l'UE du dossier, la coordination de sa section, le secrétariat et la
      direction adjointe. Proposées, jamais cochées d'office : l'étudiant reste le destinataire de la pièce. */
   if (regle === 'procedure') {
     const d = db.prepare('SELECT id, etudiant_id, annee_scolaire, section, ue_num FROM proc_dossier WHERE id = ?').get(Number(req.query.dossier));
@@ -333,7 +327,7 @@ r.get('/destinataires', authRequired, actifRequis, async (req, res) => {
     return res.json(liste);
   }
 
-  // L'ADRESSE DE L'INSTITUT D'ABORD, LA PRIVÉE SI ELLE MANQUE (Charles, 31 octobre 2026 :
+  // L'ADRESSE DE L'INSTITUT D'ABORD, LA PRIVÉE SI ELLE MANQUE ( :
   // « par défaut c'est @institut, mais si pas, l'adresse privée évidemment » — un candidat,
   // un nouvel inscrit n'ont pas encore d'adresse d'institut). La ligne dit laquelle part.
   if (regle === 'etudiant') {
@@ -433,7 +427,7 @@ r.get('/adresses', authRequired, actifRequis, (req, res) => {
     const rows = db.prepare(`
       SELECT id, nom, prenom, email_ecole, email_perso FROM etudiant WHERE id IN (${marks})
     `).all(...liste);
-    // L'institut d'abord ; la privée seulement quand l'institut manque (Charles, 31 octobre 2026).
+    // L'institut d'abord ; la privée seulement quand l'institut manque.
     return res.json(rows.map(e => ({
       id: e.id, nom: e.nom, prenom: e.prenom,
       adresses: [e.email_ecole ? { email: e.email_ecole, libelle: 'école' } : e.email_perso && { email: e.email_perso, libelle: 'privée' }].filter(Boolean),
@@ -463,8 +457,7 @@ r.get('/adresses', authRequired, actifRequis, (req, res) => {
  * Réponse : un résultat par pièce, jamais un échec global — dix envois dont
  * un rate doivent rendre neuf « envoyé » et un « échec » nommé.
  */
-/* DÉPOSER DANS L'ESPACE DE L'ÉTUDIANT (3.5.236, Charles, 8 novembre 2026 : « c'est un geste du secrétariat : en plus d'envoyer par
-   mail, imprimer… rendre disponible en ligne »). Le quatrième outil de l'aperçu, pour toute pièce adressée à UN étudiant : elle
+/* DÉPOSER DANS L'ESPACE DE L'ÉTUDIANT. Le quatrième outil de l'aperçu, pour toute pièce adressée à UN étudiant : elle
    entre au registre des envois (statut « déposé », mode « espace », copie et référence), puis part à son espace avec les autres
    pièces, signée comme elles. L'annexe 2 (Office des étrangers) ne part que si le motif ET l'avis de l'école sont enregistrés dans
    l'onglet SLE de la fiche : une proposition de Lucie non relue ne part pas. */
@@ -501,7 +494,7 @@ r.post('/', authRequired, gesteRequis('envois.envoyer'), actifRequis, async (req
   if (pieces.length > 200) {
     return res.status(400).json({ error: 'au plus 200 envois par lot' });
   }
-  /* DEUX FAÇONS DE PARTIR (Jérôme, 29 septembre 2026) : la pièce jointe PDF,
+  /* DEUX FAÇONS DE PARTIR : la pièce jointe PDF,
      ou LE DOCUMENT DANS LE CORPS DU COURRIEL — mis en page, léger, sans
      Chromium. Le corps n'exige donc pas la capacité PDF : c'est même son
      intérêt sur un serveur qui ne sait pas en produire. */
@@ -596,8 +589,7 @@ r.post('/', authRequired, gesteRequis('envois.envoyer'), actifRequis, async (req
         base.nom, email, sujet, null, Buffer.byteLength(emailHtml), statut, note, par);
       continue;
     }
-    /* PLUSIEURS PIÈCES, UN SEUL COURRIEL (3.1.471, Charles : « un seul envoi, mais chaque document est
-       indépendant : quatre attestations de réussite, ce sont quatre PDF »). Une pièce peut porter
+    /* PLUSIEURS PIÈCES, UN SEUL COURRIEL. Une pièce peut porter
        `documents` [{ html, nom_fichier }] : chacun est signé et rendu à part — son fac-similé, sa
        référence —, tous partent joints au même courriel, et le registre garde une ligne par pièce. */
     if (Array.isArray(p.documents) && p.documents.length > 1) {
@@ -702,14 +694,13 @@ r.get('/journal', authRequired, gesteRequis('envois.envoyer'), (req, res) => {
 /**
  * LA COPIE D'UN ENVOI — le document tel qu'il est parti, refait à l'identique
  * à partir de ce qui a été remis au serveur : même signature filigranée, même
- * référence, même date. Les envois antérieurs au 30 septembre 2026 n'en ont
+ * référence, même date. Les envois antérieurs n'en ont
  * pas : on le dit, on n'invente rien.
  */
 /* LA COPIE D'UNE PIÈCE ENVOYÉE, telle qu'elle est partie (signée, sa référence). Commune au registre des envois
-   et à l'espace de l'étudiant (3.1.475) : `{ erreur, code }` ou `{ type, corps, nom }`. */
+   et à l'espace de l'étudiant : `{ erreur, code }` ou `{ type, corps, nom }`. */
 /**
- * METTRE À DISPOSITION DANS L'ESPACE DE L'ÉTUDIANT (Charles, 30 octobre 2026 : « à terme on n'envoie pas de mail : on
- * met à disposition, l'étudiant reçoit un mail qui dit qu'il a un message dans son espace ; il va voir et imprime »).
+ * METTRE À DISPOSITION DANS L'ESPACE DE L'ÉTUDIANT.
  * Une mise à disposition est un ENVOI du registre, mode « espace », statut « depose » : même copie conservée, même
  * référence, même signature refaite à l'identique (`copieDeLEnvoi`) — la pièce de l'espace est celle qu'on aurait
  * imprimée. Aucun courriel ne part d'ici ; l'avis vient à part (lib/depotEspace.js).

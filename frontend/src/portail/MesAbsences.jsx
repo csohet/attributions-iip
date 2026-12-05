@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* MES ABSENCES — LE CERTIFICAT MÉDICAL (3.5.126). L'étudiant dépose son certificat (PDF ou photo) et les dates de son absence.
+/* MES ABSENCES — LE CERTIFICAT MÉDICAL. L'étudiant dépose son certificat (PDF ou photo) et les dates de son absence.
  * Le dépôt attend le relevé de Lucie (quelques secondes), qui le juge : remis dans les 3 jours ouvrables après le début de
  * l'absence, ses absences de la période sont justifiées ; au-delà, la direction décide. Serveur : portail/src/serveur.js
  * (/api/portail/certificats, /api/portail/certificat) ; Lucie : backend/src/lib/certificatMedical.js. */
@@ -9,7 +9,7 @@ import { IconUpload, IconCheck, IconClock, IconAlertTriangle } from '@tabler/ico
 
 const jourFr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const auj = () => new Date().toISOString().slice(0, 10);
-/* LE TYPE DE JUSTIFICATIF (3.5.661) : seul le certificat médical à son nom, remis dans le délai, est accepté d'office ; une attestation
+/* LE TYPE DE JUSTIFICATIF : seul le certificat médical à son nom, remis dans le délai, est accepté d'office ; une attestation
    de grève ou de perturbation des transports, de l'employeur… est examinée par le secrétariat. Clés : MOTIFS_JUSTIFIES (cep.js). */
 const NATURES = [
   ['medical', 'Un certificat médical d’incapacité à mon nom'],
@@ -60,8 +60,7 @@ export default function MesAbsences({ appel, jeton, onErreur, versSante = null }
           médical à votre nom, remis dans ce délai, justifie aussitôt vos absences de la période ; tout autre justificatif (grève,
           employeur…) est examiné par le secrétariat. Après le délai, l’école décide.
         </p>
-        {/* LA VISITE MÉDICALE CESI N'EST PAS UNE ABSENCE (3.5.661, Charles : « cela se confond avec les visites CESI ; ce n'est pas une
-            absence »). On le dit avant le dépôt, et l'on renvoie à « Ma santé ». */}
+        {/* LA VISITE MÉDICALE CESI N'EST PAS UNE ABSENCE. On le dit avant le dépôt, et l'on renvoie à « Ma santé ». */}
         <div className="bloc-etat px-3 py-2 text-sm" data-etat="surveiller">
           <b>Votre visite médicale (CESI, aptitude, formulaire de santé) ne se dépose pas ici</b> : ce n’est pas une absence. Remettez-la au
           secrétariat ; son état se lit dans {versSante

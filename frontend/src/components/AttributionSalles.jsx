@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'ATTRIBUTION DES LOCAUX DU CAMPUS (3.5.928, Charles, 2 décembre 2026 ; maquette validée : « je VEUX que le design SOIT exactement
- * celui que tu proposes »). Trois écrans, ceux de la maquette :
+ * L'ATTRIBUTION DES LOCAUX DU CAMPUS. Trois écrans, ceux de la maquette :
  *   1. Proposer et retoucher — Lucie calcule (moteur du simulateur), on accepte, garde ou choisit une autre salle, cours par cours ;
  *   2. Valider et exporter — la validation (direction ou secrétariat, en son nom), puis le fichier pour Hyperplanning ;
  *   3. Ce que voit la HELB — `PropositionHelb`, sur la page du lien (`pages/SallesPubliques.jsx`) : lecture et commentaires.
@@ -43,7 +42,7 @@ function Etapes({ face, setFace, valide }) {
   };
   return <nav aria-label="Étapes" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{e('proposer', '1 · Proposer et retoucher')}{e('valider', '2 · Valider')}{e('valider', '3 · Exporter', valide)}</nav>;
 }
-/* 3.5.986 — LA COULEUR D'UNE TUILE DIT UN ÉTAT (Charles, 4 décembre 2026 : « la couleur reste, mais elle dit un état ») : `etat`
+/* LA COULEUR D'UNE TUILE DIT UN ÉTAT : `etat`
    (corriger, surveiller, reussi, disponible, fort) choisit l'aplat dans la palette du campus ; sans état réel, la tuile est blanche
    à filet, texte marine. `fond` reste accepté (ancien appel). */
 const ETAT_CAMPUS = { corriger: COUL.rouge, surveiller: COUL.orange, reussi: COUL.vert, disponible: COUL.bleu, fort: COUL.marine, faveur: COUL.violet };
@@ -246,7 +245,7 @@ function Valider({ id, D, etat, setEtat, setFace }) {
   const [erreur, setErreur] = useState(null);
   const [reponses, setReponses] = useState({});
   useEffect(() => { if (a) api(`/${id}/attribution/hyperplanning`).then(setHp).catch(x => setErreur(x.message)); }, [id, a?.lignes, a?.statut]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* 3.5.986 — Sortir → Éditions : le fichier pour Hyperplanning se déclare à Éditions une fois la répartition validée. */
+  /* Sortir → Éditions : le fichier pour Hyperplanning se déclare à Éditions une fois la répartition validée. */
   const enRailEd = useEditionsEcran(valide ? [{ cle: 'salles-hyperplanning', label: 'Les salles à changer, pour Hyperplanning (.xlsx)', description: 'Mêmes colonnes que l’export d’Hyperplanning, les seules semaines qui changent', onClick: () => telechargerHp(id) }] : []);
 
   if (!a) return (<>
@@ -425,7 +424,7 @@ export function PropositionHelb({ attribution: A, donnees: D, envoyer }) {
   );
 }
 
-/* ─── CE QUE CELA AURAIT CHANGÉ (3.5.930) : les deux répartitions face à l'horaire, aux heures de tension, auditoires rendus libres ─── */
+/* ─── CE QUE CELA AURAIT CHANGÉ : les deux répartitions face à l'horaire, aux heures de tension, auditoires rendus libres ─── */
 const TEINTE_MODE = { horaire: COUL.marine, strict: COUL.bleu, liberer: COUL.vert };
 export function ImpactQ1({ donnees: D }) {
   const [presents, setPresents] = useState(80);

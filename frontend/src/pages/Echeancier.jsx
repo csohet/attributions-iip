@@ -105,7 +105,7 @@ export default function Echeancier() {
       return;
     }
     setTypes(j);
-    // UNE PERSONNE PAR TYPE (3.5.066) : la direction choisit qui répond de chaque type d'échéance.
+    // UNE PERSONNE PAR TYPE : la direction choisit qui répond de chaque type d'échéance.
     if (peutRegler && !comptes.length) fetch('/api/users', { headers: authHeaders() }).then(r => (r.ok ? r.json() : [])).then(l => setComptes((Array.isArray(l) ? l : []).filter(u => u.actif))).catch(() => {});
   }
   async function choisirResponsable(t, uid) {

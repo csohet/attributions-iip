@@ -5,8 +5,7 @@ import { TuileEtat, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, ListeEtats,
 import { informer } from '../lib/dialogue.jsx';
 import { getUser } from '../lib/api.js';
 
-/* MON TEMPS (3.5.301, Charles : « cette gestion du temps de travail est un peu complexe » ; maquette validée,
-   docs/maquettes/mon-temps.html). L'écran du personnel : sa semaine et « j'ai travaillé autrement », son relevé à signer, son
+/* MON TEMPS. L'écran du personnel : sa semaine et « j'ai travaillé autrement », son relevé à signer, son
    année en 52 cases où une semaine se touche pour DEMANDER (un congé, une semaine de travail, plus ou moins d'heures), et ses
    demandes. Serveur : GET /api/temps-travail/mon-temps, POST /demande (lib/monTemps.js). `api` : le fetcheur de TempsTravail. */
 const hm = m => { if (m == null) return ''; const s = m < 0 ? '−' : ''; m = Math.abs(Math.round(m)); return `${s}${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
@@ -66,8 +65,7 @@ export default function MonTemps({ api }) {
           </EnteteCarte>
           <Tableau dense className="!border-0 !rounded-none">
             <TableauEntete><Th>Jour</Th><Th>Prévu</Th><Th align="droite">Heures</Th><Th>Ce qui s’est passé</Th></TableauEntete>
-            {/* TOUS LES JOURS OUVRABLES, ET LE SAMEDI (3.5.668, Mati : « ajouter le vendredi dans Mon temps — un salon le vendredi
-                et le samedi, je ne peux pas l'encoder »). Un jour sans heures prévues était caché, donc impossible à déclarer ;
+            {/* TOUS LES JOURS OUVRABLES, ET LE SAMEDI. Un jour sans heures prévues était caché, donc impossible à déclarer ;
                 lundi → samedi se montrent toujours, le dimanche s'il porte quelque chose. */}
             <tbody>{d.semaine.jours.filter((j, i) => i < 6 || j.prevu || j.etat !== 'libre' || j.saisie).map(j => {
               const verrou = d.semaine.verrous[j.jour.slice(0, 7)];
@@ -87,7 +85,7 @@ export default function MonTemps({ api }) {
                 </Tr>);
             })}</tbody>
           </Tableau>
-          {/* 3.5.986 — la règle dans le « ? » (Charles, 4 décembre 2026). */}
+          {/* la règle dans le « ? ». */}
           <div className="px-4 py-2 flex justify-end"><BulleAide titre="L’horaire prévu" droite>L’horaire prévu fait foi : on n’encode que ce qui a changé. Lucie contrôle seule les règles (8 h par jour, 11 h de repos, pause au-delà de 6 h).</BulleAide></div>
         </section>
 

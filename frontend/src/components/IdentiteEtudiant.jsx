@@ -31,14 +31,14 @@ const CHAMPS = [
   { k: 'date_naissance', l: 'Date de naissance', type: 'date' },
   { k: 'lieu_naissance', l: 'Lieu de naissance', aide: "Figure sur les attestations de réussite" },
   { k: 'nationalite', l: 'Nationalité', type: 'pays', aide: "Exigée par l'annexe 2 (Office des Étrangers) — le pays" },
-  // Le numéro national est dans le bloc « Carte d'identité » (3.5.854), avec le numéro de la carte et sa validité.
-  /* LE DIPLÔME, en deux listes fermées (6 octobre 2026) : ce qui a ouvert
+  // Le numéro national est dans le bloc « Carte d'identité », avec le numéro de la carte et sa validité.
+  /* LE DIPLÔME, en deux listes fermées : ce qui a ouvert
      l'inscription, et le plus haut niveau atteint. Les listes viennent du
      serveur (lib/profilEtudiant.js). */
   { k: 'titre_acces', l: "Titre d'accès", type: 'select', liste: 'titres_acces' },
   { k: 'diplome_max', l: 'Plus haut diplôme', type: 'select', liste: 'diplomes_max' },
   { k: 'id_ecampus', l: 'Matricule eCampus' },
-  /* LE CODE POSTAL D'ABORD (3 octobre 2026) : il propose la localité (liste
+  /* LE CODE POSTAL D'ABORD : il propose la localité (liste
      bpost) et les rues (BeST Address, SPF BOSA). Une adresse à l'étranger
      reste libre — rien n'est imposé. */
   { k: 'adresse_bloc', type: 'adresse' },
@@ -47,7 +47,7 @@ const CHAMPS = [
   { k: 'email_perso', l: 'Courriel personnel', type: 'email' },
 ];
 
-/** LA SITUATION PROFESSIONNELLE DE L'ANNÉE (3.5.287) : une par année, enregistrée au choix (les statistiques de Gestion → Population). */
+/** LA SITUATION PROFESSIONNELLE DE L'ANNÉE : une par année, enregistrée au choix (les statistiques de Gestion → Population). */
 function SituationPro({ etudId, liste, peut }) {
   const annee = getAnnee();
   const [v, setV] = useState(null);
@@ -73,7 +73,7 @@ function SituationPro({ etudId, liste, peut }) {
     </label>);
 }
 
-/* LA CARTE D'IDENTITÉ ET LE COMPTE BANCAIRE (24 novembre 2026, idées #50 et #36). Le serveur ne
+/* LA CARTE D'IDENTITÉ ET LE COMPTE BANCAIRE. Le serveur ne
    rend ces champs qu'à la direction et au secrétariat (lib/compteEtudiant.js) : absents de la
    fiche, les deux blocs ne paraissent pas. */
 const groupesIban = v => String(v || '').replace(/\s+/g, '').toUpperCase().replace(/(.{4})/g, '$1 ').trim();
@@ -86,7 +86,7 @@ function etatCarte(fin) {
   return null;
 }
 
-/* LE TYPE DE PIÈCE (3.5.906) — la liste de lib/compteEtudiant.js (TYPES_PIECE), recopiée : qui change l'une change l'autre. */
+/* LE TYPE DE PIÈCE — la liste de lib/compteEtudiant.js (TYPES_PIECE), recopiée : qui change l'une change l'autre. */
 const TYPES_PIECE = [
   ['be', "Carte d'identité belge (eID)"], ['be_etranger', 'Carte belge pour étranger (titre de séjour)'], ['fr', "Carte d'identité française"],
   ['ue', "Carte d'identité d'un autre pays de l'UE"], ['passeport', 'Passeport'], ['autre', 'Autre pièce'],
@@ -124,7 +124,7 @@ function CarteEtCompte({ val, modifs, poser, peut }) {
           {peut && <button type="button" className="bouton" onClick={lireCarte}><IconId size={15} /> Lire la carte eID</button>}
         </EnteteCarte>
         <div className="p-3 grid grid-cols-2 gap-3">
-          {/* TOUT CE QUE PORTE LA CARTE, À UN SEUL ENDROIT (3.5.854, Charles : « tu fonds carte ID et registre national »). Le numéro
+          {/* TOUT CE QUE PORTE LA CARTE, À UN SEUL ENDROIT. Le numéro
               national (11 chiffres, AA.MM.JJ-XXX.CC) n'est pas le numéro de la carte (12 chiffres, XXX-XXXXXXX-XX). */}
           <div className="col-span-2">{champ('num_national', 'Numéro de registre national')}</div>
           <label className="text-xs block col-span-2">
@@ -160,7 +160,7 @@ function CarteEtCompte({ val, modifs, poser, peut }) {
     </div>);
 }
 
-/* LA SECTION SUR LA FICHE (3.5.709, AEVALIOTIS Mati : « ajouter la section dans la fiche signalétique de l'étudiant »). La section
+/* LA SECTION SUR LA FICHE. La section
    de rattachement se lit ici, et se change par la porte qui existait (le cursus repris, POST /:id/cursus/reprendre : signé et daté). */
 function SectionEtudiant({ e, etudId, onFait }) {
   const droits = useDroits();
@@ -168,7 +168,7 @@ function SectionEtudiant({ e, etudId, onFait }) {
   const [sections, setSections] = useState([]);
   const [choix, setChoix] = useState('');
   const [msg, setMsg] = useState(null);
-  // LES SECTIONS EN PLUS (3.5.734, Charles : « ajouter facilement une section : ATNUP et psychomot »).
+  // LES SECTIONS EN PLUS.
   const peutPlus = peut || getUser()?.role === 'coordination';
   const [plus, setPlus] = useState([]);
   const [ajout, setAjout] = useState('');
@@ -277,7 +277,7 @@ export default function IdentiteEtudiant({ etudId, onModifie }) {
   const val = k => (k in modifs ? modifs[k] : (e[k] ?? ''));
   const nbModifs = Object.keys(modifs).length;
 
-  // PAS DE DROIT, PAS DE BOUTON (3.1.20) : qui ne peut pas modifier l'identité la lit.
+  // PAS DE DROIT, PAS DE BOUTON : qui ne peut pas modifier l'identité la lit.
   const peut = droits.peut('etudiants.identite') && droits.ecrit('etudiants');
   return (
     <fieldset disabled={!peut} className="space-y-4 min-w-0 border-0 p-0 m-0">
@@ -318,7 +318,7 @@ export default function IdentiteEtudiant({ etudId, onModifie }) {
               {c.l}{c.requis && <span className="text-red-500"> *</span>}
             </span>
             {c.type === 'pays' ? (
-              /* UNE LISTE FERMÉE DE PAYS (3 octobre 2026). Une valeur saisie
+              /* UNE LISTE FERMÉE DE PAYS. Une valeur saisie
                  avant la liste reste affichée, marquée, jusqu'à ce qu'on la
                  remplace. */
               <ChoixPays value={val(c.k)} onChange={v => setModifs(m => ({ ...m, [c.k]: v }))}
@@ -419,7 +419,7 @@ function versDate(v) {
   if (v == null || v === '') return null;
   if (v instanceof Date && !isNaN(v)) return v.toISOString().slice(0, 10);
 
-  // Numéro de série Excel, compté depuis le 30 décembre 1899.
+  // Numéro de série Excel, compté 1899.
   if (typeof v === 'number' && v > 20000 && v < 60000) {
     return new Date(Date.UTC(1899, 11, 30) + v * 86400000).toISOString().slice(0, 10);
   }

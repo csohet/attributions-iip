@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * UN ÉTUDIANT, UN DOSSIER — QUELLE QUE SOIT LA PORTE (3.1.435).
+ * UN ÉTUDIANT, UN DOSSIER — QUELLE QUE SOIT LA PORTE.
  *
  * Six portes créent un étudiant (fiche, liste eCampus, Excel eCampus, HELB, signalétique,
  * classeur de suivi). Deux ne cherchaient que le matricule DE L'ANNÉE : un étudiant revenu
@@ -8,13 +8,13 @@
  * — ce qu'on a passé une journée à réparer pour TIM. L'import Excel, lui, écrasait les
  * adresses d'un dossier existant par un vide.
  *
- * `trouverOuCreerEtudiant()` cherche par `rapprocher()` (numéro national, puis TOUS les
+ * `trouverOuCreerEtudiant` cherche par `rapprocher` (numéro national, puis TOUS les
  * matricules connus, puis nom + prénom + date de naissance) ; trouvé, il complète la fiche
  * sans jamais remplacer une valeur par un vide et rattache le nouveau matricule au dossier
  * (`etudiant_matricule`, il ne remplace pas l'ancien : celui-là figure sur des pièces
  * déjà délivrées) ; sinon, il crée.
  *
- * `poserNormalisationRN()` : `rn_norm` (le numéro national en chiffres seuls, sur lequel
+ * `poserNormalisationRN` : `rn_norm` (le numéro national en chiffres seuls, sur lequel
  * le doublon se cherche) n'était écrit que par certaines portes. Un déclencheur le
  * calcule désormais à chaque écriture du numéro national.
  */

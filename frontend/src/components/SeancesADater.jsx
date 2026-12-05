@@ -4,7 +4,7 @@ import { authHeaders } from '../lib/api.js';
 import { Tableau, TableauEntete, Th, Td, Tr, Encadre } from './ui.jsx';
 
 /**
- * LES SÉANCES CLOSES SANS DATE (3.5.386, Charles : « la date de signature, c'est la date de délibération ! »). L'attestation de
+ * LES SÉANCES CLOSES SANS DATE. L'attestation de
  * réussite signe à la date de la séance ; sans date, elle prend la fermeture de l'UE. On pose ici la vraie date, une fois.
  */
 const jj = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—');

@@ -5,7 +5,7 @@ import { IconAlertTriangle } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 
 /**
- * LA POPULATION RÉELLE, CONSTATÉE APRÈS LA RENTRÉE (Charles, 22 septembre 2026).
+ * LA POPULATION RÉELLE, CONSTATÉE APRÈS LA RENTRÉE.
  *
  * L'effectif « prévu » de chaque unité est un chiffre saisi pour planifier ;
  * celui qu'on a réellement devant soi ne se lisait nulle part. On compte ici
@@ -31,7 +31,7 @@ export default function Population({ annee }) {
   if (!data) return <div className="text-sm text-slate-400 py-8">Comptage…</div>;
 
   const niveaux = data.niveaux;
-  // LA TUILE COMMUNE (14 octobre 2026) : celle-ci était dessinée à la main — liseré transparent, coins
+  // LA TUILE COMMUNE : celle-ci était dessinée à la main — liseré transparent, coins
   // hors standard. Une seule tuile pour tout Lucie.
   const tuile = (n, lib, etat) => <TuileEtat etat={etat || 'neutre'} valeur={n} libelle={lib} />;
 

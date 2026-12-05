@@ -12,7 +12,7 @@ const TAB_ICONS = { apercu: IconChartBar, sections: IconBuildingCommunity, doc23
 
 function n(v, d = 0) { return v == null ? '—' : Number(v).toLocaleString('fr-BE', { maximumFractionDigits: d }); }
 
-// LE STANDARD (3.1.249) : la tuile de la maison ; la couleur devient un état.
+// LE STANDARD : la tuile de la maison ; la couleur devient un état.
 const etatDeCouleur = c => /emerald|green|reussi/.test(c || '') ? 'reussi' : /amber|orange|attente/.test(c || '') ? 'surveiller' : /red|danger|refuse/.test(c || '') ? 'corriger' : /violet|purple|faveur/.test(c || '') ? 'faveur' : 'neutre';
 function Kpi({ label, value, sub, color = '' }) {
   return <TuileEtat etat={etatDeCouleur(color)} valeur={value ?? '—'} libelle={label} precision={sub} />;

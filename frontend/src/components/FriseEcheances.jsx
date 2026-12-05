@@ -138,8 +138,7 @@ export default function FriseEcheances({ taches = [], onOuvrir }) {
                     <button key={t.id} onClick={() => onOuvrir?.(t)}
                       title={`${t.titre}${t.echeance ? ` — ${frJour(t.echeance)}` : ''}`
                         + `${u.mention ? ` (${u.mention})` : ''}`}
-                      /* UNE BOULE, TROIS COULEURS (Charles, 3 octobre 2026 :
-                         « peu clair… passer simplement en boules ») : fraise
+                      /* UNE BOULE, TROIS COULEURS : fraise
                          pour ce qui presse ou est dépassé, orange pour ce qui
                          approche, vert pour le reste. Ce qui est FAIT est
                          vert aussi, coché : il se lit encore en réunion. */

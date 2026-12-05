@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE MODE D'EMPLOI DE LUCIE — son contenu, servi par le serveur (3.1.467, Charles, 29 octobre 2026 : « un vrai
- * guide illustré et joli » ; « filtré par rôle »). Il vivait dans `pages/Aide.jsx`, donc dans le paquet de l'écran :
+ * LE MODE D'EMPLOI DE LUCIE — son contenu, servi par le serveur. Il vivait dans `pages/Aide.jsx`, donc dans le paquet de l'écran :
  * tout le monde pouvait tout lire. `GET /api/documentation/mode-emploi` ne rend à chacun que ses chapitres
  * (`pour` : ens · sec · coo · dir, sur le chapitre et, au besoin, sur le point).
  *
@@ -39,8 +38,7 @@ export const RUBRIQUES = [
           "Tableau de bord : ce qui attend chacun, l'échéancier légal, les réunions et les tâches de l'équipe.",
         ],
         images: [
-          /* LES REPÈRES (3.5.034, Charles : « comme dans le mode d'emploi initial » — la capture annotée du guide du
-             secrétariat) : un numéro posé au-dessus de l'écran, un trait vers l'objet, puis une carte par numéro. `x` et `y`
+          /* LES REPÈRES : un numéro posé au-dessus de l'écran, un trait vers l'objet, puis une carte par numéro. `x` et `y`
              en pour cent de la capture (relevés sur l'image de 1 280 × 60). */
           { src: "/guide/ensemble-barre-direction.png", legende: "La barre du haut de la direction : un axe par métier (Tableau de bord, Mes cours, Étudiants, Personnel, Organisation, Gestion, Documentation, Configuration), puis la recherche, le bouton ↶ et le compte.",
             reperes: [
@@ -1758,9 +1756,7 @@ export const RUBRIQUES = [
   },
 ];
 
-/* LE GUIDE COMPLET (3.5.040, Charles, 1er novembre 2026 : « TOUT doit y être — budget, dotation, configuration, les
- * documents qui sortent, les présences, l'espace personnel —, même si cela fait 200 pages ; je vais l'envoyer au CA et à
- * l'administration »). Les compléments vivent dans `lib/guide/*.js`, un fichier par domaine, sous la même forme :
+/* LE GUIDE COMPLET. Les compléments vivent dans `lib/guide/*.js`, un fichier par domaine, sous la même forme :
  * `chapitres` (nouveaux), `ajouts` (points ajoutés à un chapitre), `remplacements` (« id|titre » → point refait). Ils
  * s'appliquent ici, une fois, au chargement ; puis les chapitres se rangent dans l'ordre du travail. */
 const COMPLEMENTS = [gMoi, gPresences, gPieces, gFinances, gConfig, gEcole, gNouveautes, gNovembre22];
@@ -1791,7 +1787,7 @@ const ORDRE_CONFIG = ['Les cinq familles', 'Identité fait foi', 'Plusieurs éta
   for (const [id, t] of Object.entries(RESUMES)) if (chap(id)) chap(id).resume = t;
   for (const c of COMPLEMENTS) for (const r of c.chapitres || []) if (!chap(r.id)) RUBRIQUES.push(r);
   for (const c of COMPLEMENTS) for (const [id, pts] of Object.entries(c.ajouts || {})) {
-    // Un point `enTete` ouvre son chapitre (3.5.212 : « l'espace enseignant, où trouver quoi » avant les points de Mes cours).
+    // Un point `enTete` ouvre son chapitre.
     if (chap(id)) { chap(id).points.push(...pts.filter(p => !p.enTete)); chap(id).points.unshift(...pts.filter(p => p.enTete)); }
     else console.warn('[mode d’emploi] ajout sans chapitre :', id);
   }
@@ -1822,16 +1818,14 @@ export function modeEmploiPour(role, voir = null) {
   };
 }
 
-/* LE MODE D'EMPLOI EN PDF — UN SEUL DOCUMENT (3.1.512, Charles, 30 octobre 2026 : « le mode d'emploi pdf doit inclure
- * la prise de présences, un seul doc donc, puisque tout le monde a le guide en ligne »). Il se COMPOSE de ce contenu,
+/* LE MODE D'EMPLOI EN PDF — UN SEUL DOCUMENT. Il se COMPOSE de ce contenu,
  * pour le public de celui qui le demande : il ne se rédige plus à part, il ne prend donc plus de retard. Les images
  * restent des chemins (`/guide/…`) : c'est l'écran qui les joint avant de demander le PDF, le serveur ne les a pas. */
 const escP = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const boutonsP = h => String(h || '').replace(/\[\[([^\]|]+)[^\]]*\]\]/g, (_, l) => `<b class="me-bt">${l.trim()}</b>`);
 export const enrichiP = t => boutonsP(escP(t));
 
-/* LE PDF A LE DESSIN DU GUIDE EN LIGNE (3.1.520, Charles, 30 octobre 2026 : « regarde le mode d'emploi de Lucie, c'est en
- * bleu »). Mêmes pièces qu'à l'écran (`pages/Aide.jsx`) : en-tête de chapitre (pastille marine, « Chapitre n sur N », publics
+/* LE PDF A LE DESSIN DU GUIDE EN LIGNE. Mêmes pièces qu'à l'écran (`pages/Aide.jsx`) : en-tête de chapitre (pastille marine, « Chapitre n sur N », publics
  * en pastilles), points au liseré principal avec leur numéro dans un cercle, chemin « Où » en étapes, « À savoir » encadré
  * avec l'ampoule or et des puces accent, les captures dans le corps du texte. Couleurs de la Maison IIP, en dur : une pièce
  * imprimée garde la charte en hexadécimal. */
@@ -1891,7 +1885,7 @@ function cheminP(ou) {
 }
 
 /** Un point, imprimé comme la carte de l'écran. `images` : chemins ou data URL ; `contenu` : HTML déjà sûr. */
-/* « CARRÉ COMME WORD » (3.5.025) : une capture qui s'imprime à moins des trois quarts de la colonne flotte à gauche, le
+/* « CARRÉ COMME WORD » : une capture qui s'imprime à moins des trois quarts de la colonne flotte à gauche, le
    texte coule à sa droite ; à plusieurs, côte à côte jusqu'à 55 %. `dims(src)` rend { w, h } en pixels quand on les
    connaît (les captures jointes au PDF) ; sans elle, seule une capture `etroite` flotte. Échelle : 0,12 mm le pixel
    (une capture d'écran de 1 400 px remplit la colonne), hauteur plafonnée à 85 mm. */
@@ -1919,7 +1913,7 @@ export function pointImprimable(p, n, ajouter = () => {}, dims = null) {
   }
   const flottant = petites.length ? `<div class="me-flottant">${petites.map(([i, w]) => fig(i, w)).join('')}</div>` : '';
   const dessous = grandes.length ? `<div class="me-images">${grandes.map(([i, w]) => fig(i, w)).join('')}</div>` : '';
-  // LES CAPTURES DANS LE CORPS DU TEXTE (3.5.024, Charles : « dans le corps du texte, ou en dessous — on perd beaucoup trop
+  // LES CAPTURES DANS LE CORPS DU TEXTE (« dans le corps du texte, ou en dessous — on perd beaucoup trop
   // de place ») : les petites à gauche du texte, les autres après lui, avant « À savoir » ; plus de colonne de droite.
   const corps = `<div class="me-corps">${p.ou ? cheminP(p.ou) : ''}${flottant}${p.texte ? `<p>${enrichiP(p.texte)}</p>` : ''}${p.contenu || ''}${dessous}
       ${p.savoir?.length ? `<div class="me-savoir"><div class="titre">${AMPOULE} À savoir</div><ul>${p.savoir.map(s => `<li>${enrichiP(s)}</li>`).join('')}</ul></div>` : ''}</div>`;

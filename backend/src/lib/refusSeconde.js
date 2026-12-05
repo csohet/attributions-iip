@@ -1,13 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE REFUS EN SECONDE SESSION ET LES UNITÉS QUI EN DÉPENDENT (3.5.029, Charles, 1er novembre 2026 : « après une
- * délibération de 2e session, une notification au secrétariat et à la coordination : l'étudiant a échoué en 2e session
- * pour l'UE XXX, les UE suivantes doivent être retirées du PAE ; une fois fait, un mail lui est envoyé — ou un message
- * dans son espace quand il est ouvert — pour l'informer que son inscription est annulée, en conformité avec le décret du
- * 16 avril 1991, et que les frais déjà payés liés à ces UE, sauf ceux d'une VA, lui seront remboursés » ; tranché :
- * les UE qui ont XXX en prérequis, en cascade ; le secrétariat retire et prévient d'un clic, après un aperçu ; le
- * remboursement se calcule et s'inscrit dans Finances — SAUF si l'étudiant doit encore de l'argent : il est d'abord
- * déduit de la dette ; la partie fixe ne se rembourse jamais).
+ * LE REFUS EN SECONDE SESSION ET LES UNITÉS QUI EN DÉPENDENT.
  *
  * 1. À la clôture d'une séance de SECONDE session, `signalerRefus` cherche les refusés dont le programme (cette année et
  *    les suivantes) porte des unités qui ont l'unité refusée en prérequis LÉGAL, directement ou en cascade. Chacun devient
@@ -57,9 +50,7 @@ export function suitesDe(etudId, ueNum, annee) {
     .map(x => ({ ue_num: x.ue_num, annee: x.annee_scolaire, ue_nom: nomUE(x.ue_num, x.annee_scolaire) }));
 }
 
-/* UN REFUS CORRIGÉ EN RÉUSSITE N'A PLUS D'OBJET (3.5.869, Anne Warnimont, UE 333 : trois étudiantes « non admises » alors
-   qu'elles ont réussi — refusées en 2e session le 3 novembre, déclarées réussies le 12, leur dossier de refus était resté ouvert
-   et « tous les SLE » l'a traité). Un dossier à traiter ou « non admis » dont l'unité est désormais réussie passe « sans objet » ;
+/* UN REFUS CORRIGÉ EN RÉUSSITE N'A PLUS D'OBJET. Un dossier à traiter ou « non admis » dont l'unité est désormais réussie passe « sans objet » ;
    ses marques « inscrit, non admis » sont retirées, avec la raison. Un dossier « traité » (unités retirées du PAE) ne se défait
    pas seul : il se signale (`reussie_depuis` dans la liste). Lu à chaque lecture de la liste, avant tout geste. */
 export function caduquerRefus(par = 'Lucie') {
@@ -213,7 +204,7 @@ export async function traiter(id, user, nomAuteur, ues = null) {
   return { ok: true, avis, conservees, remboursement: a.frais.rembourse, dette_deduite: a.frais.deduit };
 }
 
-/* GARDER INSCRIT, NON ADMIS (3.5.845) : l'étudiant reste inscrit aux unités qui dépendent de la refusée (un SLE ne se désinscrit
+/* GARDER INSCRIT, NON ADMIS : l'étudiant reste inscrit aux unités qui dépendent de la refusée (un SLE ne se désinscrit
    pas), mais il n'en suit ni les cours ni les examens. Motif obligatoire ; aucun frais ne change ; rien n'est envoyé. */
 export function garderNonAdmis(id, nomAuteur, ues = null, motif) {
   if (!String(motif || '').trim()) return { code: 400, erreur: 'Un motif (par exemple : étudiant SLE, la désinscription lui ferait perdre son titre de séjour).' };
@@ -230,7 +221,7 @@ export function garderNonAdmis(id, nomAuteur, ues = null, motif) {
   return { ok: true, non_admis: a.retirees };
 }
 
-/* TOUS LES SLE EN UN GESTE (3.5.852, Charles : « comment je sais que les SLE sont en non accès ? »). Les dossiers à traiter dont
+/* TOUS LES SLE EN UN GESTE. Les dossiers à traiter dont
    l'étudiant est en séjour limité aux études (fiche) : simulation d'abord (la liste nommée), puis « garder inscrit, non admis »
    pour chacun, toutes ses unités dépendantes, au nom de qui clique. */
 export function sleNonAdmis(nomAuteur, motif, simulation = true) {

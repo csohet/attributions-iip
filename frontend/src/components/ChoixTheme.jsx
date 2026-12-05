@@ -4,11 +4,10 @@ import { IconPalette, IconCheck } from '@tabler/icons-react';
 import { useTheme, choisirTheme, THEMES_PERSO } from '../lib/theme.js';
 import { THEMES_PERSONNELS, DEFAUT } from '../lib/couleurs.js';
 
-/* Les thèmes pour tous (3.6.026, 3.6.075) : Classic, Classic sombre, Campus (gris), Campus bleuté, Campus perle, Campus sombre. */
+/* Les thèmes pour tous : Classic, Classic sombre, Campus (gris), Campus bleuté, Campus perle, Campus sombre. */
 const themesVisibles = () => THEMES_PERSO;
 
-/* LE CHOIX DU THÈME, POUR CHACUN (3.5.037, Charles : « que TOUT le monde puisse, non pas gérer la mise en page, mais avoir
- * le choix entre des thèmes »). Une palette dans la barre du haut ; quatre thèmes, nommés, avec leurs trois couleurs.
+/* LE CHOIX DU THÈME, POUR CHACUN. Une palette dans la barre du haut ; quatre thèmes, nommés, avec leurs trois couleurs.
  * Le choix ne vaut que pour soi, dans ce navigateur ; les réglages de l'école ne changent pas. `enLigne` : la version du
  * menu déroulant (iPad, téléphone), les quatre choix posés à plat. */
 const nuancier = cle => {

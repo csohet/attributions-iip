@@ -1,9 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
- * POUR QUI ? — LES ENTITÉS ET LES SECTIONS DU CAMPUS (3.5.946, Charles, 3 décembre 2026 : « je dois pouvoir choisir les sections, par
- * section, par entité (Santé, Social, IIP…) » ; tranché : l'IIP et les départements de la HELB, le filtre vaut pour tout le document,
- * le visuel garde les autres activités en gris).
+ * POUR QUI ? — LES ENTITÉS ET LES SECTIONS DU CAMPUS.
  *
  * Une section se reconnaît à son code dans l'horaire des examens (« KINE », « BIRSG/BSF ») ou à son nom dans l'export Hyperplanning
  * (« Kinésithérapie bloc 1 ») : les deux mènent au même code. Ce qu'aucun motif ne reconnaît garde son propre nom, rangé à l'IIP ou à

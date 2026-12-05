@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-// Lucie — TEMPS DE TRAVAIL DU SECRÉTARIAT (3.5.039). Règles et générateur : lib/tempsTravail.js.
+// Lucie — TEMPS DE TRAVAIL DU SECRÉTARIAT. Règles et générateur : lib/tempsTravail.js.
 // Qui : la direction et la direction adjointe gèrent tout (désigner, générer, contrôler, signer) ; une personne
 // désignée lit et complète SON année et SES relevés, et lit le planning de l'équipe (présences et congés).
 import { Router } from 'express';
@@ -73,11 +73,11 @@ r.put('/reglage', authRequired, (req, res) => {
   res.json(ecrireReglage(annee(req), req.body || {}));
 });
 
-// LES CONGÉS DE L'ANNÉE (3.5.055) : ceux que la direction a fixés, sinon le calendrier de l'école.
+// LES CONGÉS DE L'ANNÉE : ceux que la direction a fixés, sinon le calendrier de l'école.
 r.get('/conges-annee', authRequired, (req, res) => {
   if (!gere(req.user) && !designe(req.user.id)) return res.status(404).json({ error: 'Introuvable.' });
   const an = annee(req); const p = periodesDeConge(an); const c = semainesDeConge(an);
-  // 13 semaines de congé au total, été compris ; 39 semaines de travail, 1 404 h par temps plein (3.5.056).
+  // 13 semaines de congé au total, été compris ; 39 semaines de travail, 1 404 h par temps plein.
   const a2 = an.split('-')[1]; const ete = [...c.keys()].filter(l => l >= `${a2}-06-15` && l <= `${a2}-08-31`).length;
   res.json({ ...p, semaines_conge: c.size - ete, semaines_ete: ete, semaines_total: c.size, semaines_travail: 52 - REGLES.congesAnnuels,
     heures: (52 - REGLES.congesAnnuels) * 36, reglage: reglage(an) });
@@ -175,7 +175,7 @@ r.get('/suivi', authRequired, (req, res) => {
   }));
 });
 
-// ── LA LIGNE DU TEMPS (3.5.057) : l'année de l'équipe, la chaleur des semaines, les grands moments, la modulation ──
+// ── LA LIGNE DU TEMPS : l'année de l'équipe, la chaleur des semaines, les grands moments, la modulation ──
 // La direction voit les heures de tous ; une personne désignée, les siennes, et des autres leur présence et leurs congés.
 r.get('/ligne', authRequired, (req, res) => {
   if (!gere(req.user) && !designe(req.user.id)) return res.status(404).json({ error: 'Introuvable.' });
@@ -198,7 +198,7 @@ r.put('/chaleur/:lundi', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
   try { forcerChaleur(annee(req), req.params.lundi, req.body?.niveau, nomDe(req.user)); res.json({ ok: true }); } catch (e) { faute(res, e); }
 });
-// MON TEMPS (3.5.301) : l'écran du personnel — sa semaine, son année, ses relevés, ses demandes.
+// MON TEMPS : l'écran du personnel — sa semaine, son année, ses relevés, ses demandes.
 r.get('/mon-temps', authRequired, (req, res) => {
   const uid = cible(req, res); if (uid == null) return;
   try { res.json(monTemps(uid, annee(req), req.query.lundi || null)); } catch (e) { faute(res, e); }
@@ -208,7 +208,7 @@ r.post('/demande', authRequired, (req, res) => {
   const uid = cible(req, res); if (uid == null) return;
   try { res.json(deposerDemande(uid, annee(req), req.body || {}, req.user, nomDe(req.user))); } catch (e) { faute(res, e); }
 });
-// LES BESOINS DE L'ÉCOLE (3.5.309) : la charge des semaines, les jours d'examen et leur couverture ; le relais proposé.
+// LES BESOINS DE L'ÉCOLE : la charge des semaines, les jours d'examen et leur couverture ; le relais proposé.
 r.get('/besoins', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
   try { res.json(besoins(annee(req))); } catch (e) { faute(res, e); }
@@ -217,7 +217,7 @@ r.get('/relais', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
   try { res.json(relais(annee(req), String(req.query.date || ''))); } catch (e) { faute(res, e); }
 });
-// LA SEMAINE TYPE (3.5.308) : lire, simuler, enregistrer (et appliquer aux semaines à venir).
+// LA SEMAINE TYPE : lire, simuler, enregistrer (et appliquer aux semaines à venir).
 r.get('/semaine-type/:uid', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
   try { res.json(semaineType(Number(req.params.uid))); } catch (e) { faute(res, e); }
@@ -227,13 +227,13 @@ r.post('/semaine-type/:uid', authRequired, (req, res) => {
   try { res.json(poserSemaineType(Number(req.params.uid), annee(req), req.body?.jours || [], { ecrire: req.body?.ecrire === true, appliquer: req.body?.appliquer !== false, par: nomDe(req.user), parId: req.user.id, compenser: req.body?.compenser === true, derogation: req.body?.derogation ?? null })); }
   catch (e) { faute(res, e); }
 });
-// UNE SEMAINE RETOUCHÉE (3.5.305) : la direction allonge ou raccourcit des journées ; Lucie compense ailleurs si le total change.
+// UNE SEMAINE RETOUCHÉE : la direction allonge ou raccourcit des journées ; Lucie compense ailleurs si le total change.
 r.post('/semaine/:uid/:lundi', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
   try { res.json(retoucherSemaine(Number(req.params.uid), annee(req), req.params.lundi, req.body?.jours || [], { ecrire: req.body?.ecrire === true, compenser: req.body?.compenser === true, user: req.user, nomUser: nomDe(req.user) })); }
   catch (e) { faute(res, e); }
 });
-// LE PLAN D'HEURES (3.5.304) : la direction peint plus ou moins d'heures sur des semaines, pour une ou plusieurs personnes.
+// LE PLAN D'HEURES : la direction peint plus ou moins d'heures sur des semaines, pour une ou plusieurs personnes.
 r.post('/plan', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
   try { res.json(planHeures(annee(req), req.body || {}, { ecrire: req.body?.ecrire === true, user: req.user, nomUser: nomDe(req.user) })); }
@@ -298,7 +298,7 @@ r.get('/releve/:uid/:mois/document', authRequired, (req, res) => {
     titre: `Relevé des heures — ${nom}`, nom_fichier: `Releve_heures_${nom.replace(/\W+/g, '_')}_${req.params.mois}.pdf` });
 });
 
-// L'ACCORD INDIVIDUEL (3.5.345) : la semaine accordée par dérogation, à signer par la personne puis par la direction.
+// L'ACCORD INDIVIDUEL : la semaine accordée par dérogation, à signer par la personne puis par la direction.
 r.get('/derogation/:id/document', authRequired, (req, res) => {
   const d = db.prepare('SELECT * FROM tt_derogation WHERE id = ?').get(Number(req.params.id));
   if (!d || (d.utilisateur_id !== req.user.id && !gere(req.user))) return res.status(404).json({ error: 'Introuvable.' });

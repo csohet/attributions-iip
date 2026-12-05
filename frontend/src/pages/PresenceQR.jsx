@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 
 /**
- * LA PRÉSENCE PAR QR CODE, CÔTÉ ÉTUDIANT (28 octobre 2026).
+ * LA PRÉSENCE PAR QR CODE, CÔTÉ ÉTUDIANT.
  *
  * Hors session du personnel : l'étudiant n'a pas de compte Lucie. Il arrive
  * ici en scannant le QR projeté (/presence/<jeton>). Son téléphone, une fois

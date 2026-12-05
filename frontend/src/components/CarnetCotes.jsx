@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE CARNET DE COTES (Charles, 28 octobre 2026 : « encoder des notes — des tests
- * par exemple — pour gagner du temps »). Une face de Mes cours, à côté de la
+ * LE CARNET DE COTES. Une face de Mes cours, à côté de la
  * feuille de notes.
  *
  * Une colonne par évaluation (test, interrogation, travail), des points par
@@ -59,7 +58,7 @@ export default function CarnetCotes({ coursCode, annee, groupe = '', sessionFeui
   const aS2 = evals.some(e => e.session === 2);
   const codes = (d?.acquis || []).map(a => a.aa_code);
   const cles = codes.length ? codes : [''];
-  /* UNE COLONNE PAR CASE À REMPLIR (3.5.078) : une évaluation ordinaire = une colonne ; une évaluation notée PAR ACQUIS
+  /* UNE COLONNE PAR CASE À REMPLIR : une évaluation ordinaire = une colonne ; une évaluation notée PAR ACQUIS
      (l'écrit, l'oral de l'épreuve intégrée) = une colonne par acquis rattaché, sa note d'ensemble se calcule. */
   const colonnes = evals.flatMap(ev => (ev.par_acquis ? ev.aa.map((a, i) => ({ ev, aa: a.aa_code, poidsAA: a.poids, premier: i === 0, dernier: i === ev.aa.length - 1 }))
     : [{ ev, aa: null, premier: true, dernier: true }]));
@@ -145,7 +144,7 @@ export default function CarnetCotes({ coursCode, annee, groupe = '', sessionFeui
       {planOuvert && <PlanEvaluation coursCode={coursCode} annee={annee} d={d} onFermer={() => setPlanOuvert(false)}
         onEnregistre={m => { setPlanOuvert(false); setFait(m); charger(); }} />}
       <div className="flex flex-wrap items-center gap-2">
-        {/* 3.5.986 — CARNET · SESSION | ENREGISTRER · PLUS (Charles, 4 décembre 2026 : « huit contrôles sur une ligne »).
+        {/* CARNET · SESSION | ENREGISTRER · PLUS.
             Gérer mon évaluation, + Évaluation, reprendre l'an dernier, vers la feuille de notes et l'Excel passent dans « Plus ». */}
         {aS2 && (
           <div className="segments">

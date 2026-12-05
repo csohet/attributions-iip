@@ -135,7 +135,7 @@ export default function ListeDiplomes({ annee, onClose }) {
     <Fenetre icone={IconCertificate} titre="Liste des étudiants diplômés" large="moyenne" onFermer={onClose}
       sous={`Document de la Fédération · année académique ${String(annee).replace('-', '/')}`}
       outils={
-        /* L'AVION MÈNE AU CENTRE D'ÉDITION (2 octobre 2026) : l'acte et le document de travail y sont, en tête. */
+        /* L'AVION MÈNE AU CENTRE D'ÉDITION : l'acte et le document de travail y sont, en tête. */
         <OuvrirEditions sombre taille="moyen" disabled={enCours || !choisis.size} titre="Procès-verbal de section et liste des diplômés — centre d'édition"
           pieces={[
             { cle: 'pv', label: 'Procès-verbal de section', description: "Annexe 6 (section avec épreuve intégrée) ou 7 — l'acte qui fonde le titre", onClick: () => imprimer('pv') },

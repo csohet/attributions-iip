@@ -58,8 +58,7 @@ function blocEtudiant(d) {
     <div class="naissance">Matricule ${esc(e.id_ecampus || '—')}${e.adresse
       ? ` · ${esc([e.adresse, [e.cp, e.localite].filter(Boolean).join(' ')].filter(Boolean).join(', '))}` : ''}</div></div>`;
 }
-/* LA RÉFÉRENCE DU COURRIER (3.5.766, Charles : « numéroter les courriers de ce genre avec les références, idem dans le nom du
-   document » ; tranché : DISC-2026-27/007-CONV). Type de procédure · année · n° du dossier · code de la pièce : elle se calcule,
+/* LA RÉFÉRENCE DU COURRIER. Type de procédure · année · n° du dossier · code de la pièce : elle se calcule,
    la même pour tous les destinataires d'une pièce. */
 const CODE_PIECE = { accuse_reception: 'ACC', irrecevabilite: 'IRR', decision_recours: 'DEC', convocation: 'CONV',
   pv_audition: 'PV', decision_disciplinaire: 'DEC' };
@@ -72,8 +71,7 @@ function ligne(d, art) {
   return [refEnCours ? `Nos réf. : <b>${esc(refEnCours)}</b>` : null, `Année ${String(d.annee_scolaire).replace('-', '/')}`, d.section,
     d.ue_num ? `UE ${d.ue_num}${d.ue_nom ? ` — ${esc(d.ue_nom)}` : ''}` : null, art].filter(Boolean).join(' · ');
 }
-/* LA SIGNATURE DU DIRECTEUR QUAND C'EST LUI QUI SIGNE (3.5.762, Charles : « ma signature n'y est pas », convocation à
-   l'audition). Le fac-similé suit la PERSONNE : il s'appose quand le signataire est le directeur de la fiche de l'établissement ;
+/* LA SIGNATURE DU DIRECTEUR QUAND C'EST LUI QUI SIGNE. Le fac-similé suit la PERSONNE : il s'appose quand le signataire est le directeur de la fiche de l'établissement ;
    un président de Conseil qui n'est pas lui signe à la main (sans-paraphe). */
 const cleNom = x => String(x ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/[^a-z]+/g, ' ').trim().split(' ').sort().join(' ');
@@ -130,8 +128,7 @@ ${B('griefs')}
 ${B('motivation')}
 ${B('recours')}
 ${B('signature')}` },
-  /* FAITS REPROCHÉS, PUIS PROCÉDURE (3.5.763, Charles : « le document prévoit : Faits reprochés. Puis procédure… et qu'il soit mis :
-     Par courriel et (si c'est coché) : recommandé avec accusé de réception »). */
+  /* FAITS REPROCHÉS, PUIS PROCÉDURE. */
   convocation: { blocs: { identite: "Identité de l'étudiant", faits: 'Faits reprochés', sanction: 'Sanction envisagée', signature: 'Lieu, date et signature' },
     oblig: ['identite', 'faits', 'sanction', 'signature'],
     defaut: `<p class="envoi"><b>{{envoi}}</b></p>
@@ -196,7 +193,7 @@ function parModele(piece, d, blocs) {
     du_audition: d.etapes.audition ? ` du ${jour(d.etapes.audition.tenue_le)}` : '',
     sanction: esc(sanctionLib(x.sanction)), sanction_art: esc(sanctionArt(x.sanction)),
     directeur: esc(directeur()), ville: esc((identiteEtablissement() || {}).ville || 'Bruxelles'),
-    /* LA DATE DE CONSULTATION DU DOSSIER (3.5.762, Charles, tranché : au secrétariat, à partir d'une date). */
+    /* LA DATE DE CONSULTATION DU DOSSIER. */
     envoi: c.recommande || c.mode === 'recommande' ? 'Par courriel et par recommandé avec accusé de réception' : 'Par courriel',
     consultation: c.dossier_consultable_le
       ? ` Il est consultable à partir du <b>${jour(c.dossier_consultable_le)}</b>, sur rendez-vous auprès du secrétariat.` : '',

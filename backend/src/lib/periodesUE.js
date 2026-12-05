@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES PÉRIODES QUI FONDENT LE DROIT D'INSCRIPTION (Charles, 7 octobre 2026).
+ * LES PÉRIODES QUI FONDENT LE DROIT D'INSCRIPTION.
  *
  * Ce sont les périodes PROFESSEUR du dossier pédagogique, autonomie comprise —
  * `ue_tot_prf` —, et non les périodes étudiant : un DP de stage ou de TFE qui
@@ -17,9 +17,7 @@ export function periodesDI({ tot_prf, per_cours, aut } = {}) {
 
 /**
  * LES PÉRIODES DE L'ÉTUDIANT, qui fondent les FRAIS D'INSCRIPTION
- * complémentaires cette année (Charles, 7 octobre 2026 : « les FI sont encore
- * calculés, eux, sur les périodes prestées par l'étudiant — 820 pour Zaynab
- * JAMAL »). Le plus grand de ce que dit le dossier (`ue_per_etudiants`) et de
+ * complémentaires cette année. Le plus grand de ce que dit le dossier (`ue_per_etudiants`) et de
  * cours + autonomie : les deux conventions coexistent en base. Un stage garde
  * les heures de l'étudiant (UE 261 : 140, et non les 60 d'encadrement).
  */

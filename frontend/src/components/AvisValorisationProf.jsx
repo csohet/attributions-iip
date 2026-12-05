@@ -5,9 +5,7 @@ import { authHeaders } from '../lib/api.js';
 
 /**
  * LES DEMANDES DE VALORISATION QUI ATTENDENT L'AVIS DU CHARGÉ DE COURS, dans
- * Mes cours (Charles, 2 octobre 2026 : « que la demande soit visible pour lui
- * dans son espace, qu'il puisse consulter les documents et rendre un avis,
- * motivé — obligatoire »).
+ * Mes cours.
  *
  * Il voit les demandes recevables qui visent SES cours, ouvre les pièces
  * déposées, et rend SON avis : le sens et la motivation. Tous les chargés de

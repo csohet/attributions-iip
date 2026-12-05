@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
- * LA GRILLE DE PRÉSENCE (Charles, 28 octobre 2026 : « une liste de présence au
- * format tableau — les étudiants en lignes, les séances en colonnes ; par cours
- * puis par UE, car la vérificatrice demande les présences dans l'UE »).
+ * LA GRILLE DE PRÉSENCE.
  *
  * Une seule composition pour les deux portées : le COURS (les étudiants et les
  * séances du professeur, depuis Mes cours) et l'UE (ses inscrits, toutes les
@@ -25,17 +23,17 @@ import { envelopperDocument } from './document.js';
 import { minutesDe, MOTIFS_JUSTIFIES, dispenses } from './cep.js';
 import { dixiemeUE } from './datesReelles.js';
 
-/* LES CODES DU REGISTRE (3.5.237, circulaire 9764 du 13/07/2026, p. 24-26) : P présent (P* en retard) · M présent à un cours à distance
+/* LES CODES DU REGISTRE : P présent (P* en retard) · M présent à un cours à distance
    · A absent · CM absence couverte par le certificat médical DE L'APPRENANT (comptée présence effective au comptage) · J autre absence
    justifiée (comptée « A » au comptage, gardée pour le congé-éducation) · D dispense partielle · NC non concerné (autre groupe) — le
    « — », pour la vérification, veut dire absent : il n'est plus employé · NE séance passée non encodée (« il ne peut pas y avoir de
    blanc ») · un apprenant en dispense complète ne figure pas sur la liste. */
 export const CODES = { present: 'P', absent: 'A', justifie: 'J', non_concerne: 'NC', dispense: 'D' };
 
-/* LA CODIPLOMATION : « CH » (3.5.324, circulaire 9764, p. 24-25 : « dans le cadre d'un programme d'études conjoint menant à une
+/* LA CODIPLOMATION : « CH » (circulaire 9764, p. 24-25 : « dans le cadre d'un programme d'études conjoint menant à une
    codiplômation […] les apprenants inscrits sont réputés participer de manière assidue […] identifiés par les lettres « CH » à côté
    des noms » ; « la prise de présences n'est donc pas obligatoire pour ces apprenants » ; « la mention CH est liée à un apprenant et
-   non à une unité d'enseignement » ; un apprenant externe au programme suit les règles classiques). Charles : Orthoptie et TIM.
+   non à une unité d'enseignement » ; un apprenant externe au programme suit les règles classiques). Sections : Orthoptie et TIM.
    Réglable : `lucie_config` « sections_codiplomation » (liste JSON). Jugé sur la section de rattachement de l'ÉTUDIANT. */
 export function sectionsCodiplomation() {
   try {
@@ -85,9 +83,7 @@ export function donneesGrille({ seances, etudiants, du = null, au = null, dixiem
       for (const p of l) pres.set(`${p.seance_id}|${p.etudiant_id}`, p);
     }
   }
-  /* LES SÉANCES D'UN SOUS-GROUPE NE CONCERNENT QUE SES MEMBRES (3.5.579, Charles, UE 65 : « nous ne savons toujours pas mettre P » —
-     le cours 65.2 se donne en groupes A, B et C ; chaque étudiant voyait « NE » sur les séances des deux autres groupes, qu'aucun
-     « tous P » ne remplit et qui comptaient dans ses heures dues). Quand la répartition des groupes existe pour le cours (Organisation →
+  /* LES SÉANCES D'UN SOUS-GROUPE NE CONCERNENT QUE SES MEMBRES. Quand la répartition des groupes existe pour le cours (Organisation →
      Répartition des étudiants), une séance d'un autre groupe que le sien est une case vide, hors compte. Une présence encodée quand
      même reste lue. */
   const membres = new Map();   // `${cours}|${groupe}` → Set(étudiants) ; un cours absent = pas de répartition connue
@@ -105,12 +101,12 @@ export function donneesGrille({ seances, etudiants, du = null, au = null, dixiem
       }
     }
   } catch { /* pas de répartition : tout le monde reste concerné */ }
-  /* LE GROUPE DE LA SÉANCE, LU COMME LA RÉPARTITION (3.5.708) : l'horaire importé écrit « 1B3 », « 1A », « 1B+1C » (organisation
+  /* LE GROUPE DE LA SÉANCE, LU COMME LA RÉPARTITION : l'horaire importé écrit « 1B3 », « 1A », « 1B+1C » (organisation
      en tête, groupes réunis), la répartition « B3 », « A1 ». `groupesDeLaSeance` fait le lien ; ce qui ne se reconnaît pas (« 1 » à
      « 8 » face à A à H) laisse TOUT LE MONDE concerné — avant, chacun y était « hors groupe ». */
   const codesDuCours = new Map();
   for (const k of membres.keys()) { const [c, g] = k.split('|'); if (!codesDuCours.has(c)) codesDuCours.set(c, new Set()); codesDuCours.get(c).add(g); }
-  // LES GROUPES DE L'HORAIRE (3.5.717) : une séance numérotée (« 3 », « 3+4 ») se lit d'abord par eux, quand l'UE en a.
+  // LES GROUPES DE L'HORAIRE : une séance numérotée (« 3 », « 3+4 ») se lit d'abord par eux, quand l'UE en a.
   const ueDuCours = new Map();
   const ueDe = c => { if (!ueDuCours.has(c)) { let u = null; try { u = db.prepare('SELECT ue_num FROM cours WHERE cours_code = ? ORDER BY annee_scolaire DESC LIMIT 1').get(c)?.ue_num ?? null; } catch { /* */ } ueDuCours.set(c, u); } return ueDuCours.get(c); };
   const anneeGH = (() => { try { return s.length ? db.prepare('SELECT annee_scolaire a FROM horaire_seance WHERE id = ?').get(s[0].id)?.a : null; } catch { return null; } })();
@@ -136,7 +132,7 @@ export function donneesGrille({ seances, etudiants, du = null, au = null, dixiem
       // Après l'abandon : un trait continu, plus rien n'est dû.
       if (sortie && x.date > sortie) return { code: '', statut: 'sortie', motif: null };
       const p = pres.get(`${x.id}|${e.id}`);
-      // AVANT SON INSCRIPTION, RIEN N'EST DÛ (3.5.315, Charles, 11 novembre 2026) : pas de « NE » sur une séance donnée avant
+      // AVANT SON INSCRIPTION, RIEN N'EST DÛ : pas de « NE » sur une séance donnée avant
       // que l'étudiant soit inscrit — case vide, hors compte. Une présence encodée quand même reste lue.
       const inscritLe = info.date_inscription ? String(info.date_inscription).slice(0, 10) : null;
       if (!p && inscritLe && x.date < inscritLe) return { code: '', statut: 'avant_inscription', motif: null };
@@ -196,7 +192,7 @@ export function contexteGrille(ueNum, annee, seancesUE, { coursCode = null } = {
 }
 
 /**
- * LE PREMIER DIXIÈME DE L'UE (Charles, 28 octobre 2026). Il se lit dans le
+ * LE PREMIER DIXIÈME DE L'UE. Il se lit dans le
  * CALENDRIER, pas dans les heures : un dixième de l'écart entre la première et
  * la dernière date de cours de l'UE (tous ses cours, séances annulées
  * exclues). Ce jour-là peut ne porter aucun cours — on prend alors la date de
@@ -353,7 +349,7 @@ export async function excelGrille(g, { titre, ue = false, cours = {} }) {
 
 // ── LA GRILLE HORS DE MES COURS : le centre d'impression ──────────────────
 /* Le secrétariat n'entre pas dans Mes cours, et c'est lui qui répond à la
- * vérificatrice (Charles, 28 octobre 2026). Le centre d'impression sort donc la
+ * vérificatrice. Le centre d'impression sort donc la
  * même grille, par UE ou par cours, avec les mêmes données et la même règle
  * d'accès que Mes cours : direction, secrétariat, coordination de la section. */
 export const ROLES_GRILLE = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'];

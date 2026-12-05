@@ -7,9 +7,7 @@ import { BulleAide } from './ui.jsx';
 import { blocDe, couleurBloc } from '../lib/blocs.js';
 import { ordonnerCouches, placerCouches, redresserPassages, courbeParPoints } from '../lib/schemaCouches.js';
 
-/* LES COULEURS DE L'ARCHITECTURE (Charles, 5 octobre 2026 : « BA1 jaune IIP,
-   BA2 bleu, BA3 marine — pour les architectures et leur impression, pas dans
-   le PAE ni nos fenêtres actuelles »). Le schéma d'une SECTION (mode
+/* LES COULEURS DE L'ARCHITECTURE. Le schéma d'une SECTION (mode
    structure, et sa pièce imprimée) prend les couleurs du logo ; le schéma d'un
    étudiant garde les repères de bloc de tout Lucie (Configuration → Blocs). */
 const COULEUR_ARCHI = { BA1: 'var(--c-iip_or, #F9B619)', BA2: 'var(--c-iip_cyan, #05B7E6)', BA3: 'var(--c-principal, #16406A)' };
@@ -28,7 +26,7 @@ const COULEUR_ARCHI = { BA1: 'var(--c-iip_or, #F9B619)', BA2: 'var(--c-iip_cyan,
 
 /*
  * LES COULEURS DU SCHÉMA SONT CELLES DE LUCIE, ET PAS D'AUTRES — celles du
- * bloc d'état (lib/etats.js, étude du 25 septembre 2026) : liseré gauche qui
+ * bloc d'état : liseré gauche qui
  * porte l'état, fond pâle de la même teinte, contour fin.
  *   · VERT — acquise ; VIOLET et cadeau — acquise par faveur ;
  *   · BLEU — disponible (sous réserve : même bleu, trait pointillé — une
@@ -112,9 +110,7 @@ export default function SchemaCapitalisation({
     const couches = {};
     for (const n of data.nodes) (couches[n.couche] = couches[n.couche] || []).push(n);
     let nums = Object.keys(couches).map(Number).sort((a, b) => a - b);
-    /* L'ÉPREUVE INTÉGRÉE SOUS LE DERNIER BLOC (Charles, 25 septembre 2026 :
-       « pour gagner de la place en largeur, l'EI doit être en BA3, mais en
-       dessous de toutes les UE de BA3 »). Sa colonne propre disparaît ; ses
+    /* L'ÉPREUVE INTÉGRÉE SOUS LE DERNIER BLOC. Sa colonne propre disparaît ; ses
        unités descendent au pied de la dernière colonne, sous leur intitulé. */
     const groupeEI = (data.groupes || []).find(g => g.sous_titre);
     const colEI = groupeEI ? groupeEI.debut : null;
@@ -173,8 +169,7 @@ export default function SchemaCapitalisation({
       .map(g => {
         const xd = colonnesX[g.debut];
         const xf = colonnesX[g.fin] !== undefined ? colonnesX[g.fin] : xd;
-        /* L'ÉPREUVE INTÉGRÉE COMPTE DANS LE BLOC SOUS LEQUEL ELLE EST POSÉE
-           (Charles, 5 octobre 2026 : « erreur de calcul d'ECTS ») : BA3 sans
+        /* L'ÉPREUVE INTÉGRÉE COMPTE DANS LE BLOC SOUS LEQUEL ELLE EST POSÉE : BA3 sans
            elle affichait 38 ECTS en Psychomotricité, et les trois blocs ne
            faisaient plus les 180 de la formation. */
         const avecEI = sousEI.length && colPied >= g.debut && colPied <= g.fin;
@@ -318,7 +313,7 @@ export default function SchemaCapitalisation({
       <button onClick={() => setOuvert(o => !o)}
         className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left">
         {compact ? (
-          /* (3.6.025) DANS LA BARRE DE LA FICHE, LE COURT (Charles : « cela ne rentre pas en largeur ») : réussies et disponibles ;
+          /* DANS LA BARRE DE LA FICHE, LE COURT : réussies et disponibles ;
              le résumé entier au survol. */
           <span className="text-slate-500 truncate" title={resume + (onNoeud ? ' — cliquer une unité pour voir ses notes' : '')}>
             <b className="text-iip-blue font-semibold">Schéma</b>{mode === 'etudiant'
@@ -360,14 +355,12 @@ export default function SchemaCapitalisation({
   </>);
 
   return (
-    /* UNE CARTE, UNE BANDE DE TITRE — la même que celle des notes, à côté
-       (Charles, 26 septembre 2026 : « alignement »). La commande de taille
+    /* UNE CARTE, UNE BANDE DE TITRE — la même que celle des notes, à côté. La commande de taille
        rejoint la bande : une rangée de moins, et les deux panneaux ont leur
        contenu à la même hauteur. */
     <div className="mb-4">
       {enteteDans ? createPortal(
-        /* L'EN-TÊTE REJOINT LA BARRE DE LA FICHE (Charles, 5 octobre 2026 :
-           « gagnons en hauteur, on peut tout mettre sur une ligne ») : le
+        /* L'EN-TÊTE REJOINT LA BARRE DE LA FICHE : le
            compte, le zoom et « Masquer » à côté de « Changer de section… », de
            l'œil et de l'avion — une rangée de moins au-dessus du schéma. */
         <div className="flex items-center gap-2 min-w-0 text-second">{entete(true)}</div>, enteteDans)
@@ -402,7 +395,7 @@ export default function SchemaCapitalisation({
                 // et la police grandit avec le zoom sans rien déformer.
                 width: layout.largeur * zoom * BASE,
                 height: 'auto',
-                /* 3.6.003 — LE PARCOURS TIENT DANS LA FENÊTRE (Charles : « que cela tienne en une fenêtre ») : à 100 %, sur la fiche,
+                /* LE PARCOURS TIENT DANS LA FENÊTRE : à 100 %, sur la fiche,
                    le schéma se réduit à la hauteur disponible (la légende et la ligne du PAE restent visibles) ; le zoom le libère. */
                 ...(mode === 'etudiant' && zoom === 1 ? { maxWidth: '100%', maxHeight: 'calc(88vh - 270px)', minHeight: 220 } : {}),
                 display: 'block',
@@ -443,10 +436,9 @@ export default function SchemaCapitalisation({
                     fill={e0.sousTitre ? '#C9A84C' : '#94A3B8'} letterSpacing="0.6">
                     {e0.label}
                   </text>
-                  {/* LA BANDE DU BLOC (Charles, 5 octobre 2026 : « BA1 jaune IIP,
-                      BA2 bleu, BA3 marine ») — un REPÈRE de colonne, comme dans
+                  {/* LA BANDE DU BLOC — un REPÈRE de colonne, comme dans
                       le parcours de la revue ; les cases n'en prennent pas la
-                      couleur. Lue dans `style` : var() ne s'évalue pas dans fill=. */}
+                      couleur. Lue dans `style` : var ne s'évalue pas dans fill=. */}
                   {mode === 'structure' && !e0.sousTitre && COULEUR_ARCHI[blocDe(e0.label)] && (
                     <rect x={e0.x} y={layout.PAD + 16} width={e0.largeur} height="3" rx="1.5"
                       style={{ fill: COULEUR_ARCHI[blocDe(e0.label)] }} />
@@ -490,8 +482,7 @@ export default function SchemaCapitalisation({
                   ? `M${x1},${y1} C${x1 + 20},${y1} ${x2 + 20},${y2} ${x2},${y2}`
                   : `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`);
 
-                /* LA FLÈCHE PREND LA COULEUR DU BLOC OÙ ELLE ARRIVE (Charles,
-                   26 septembre 2026) : orange vers une UE de BA1, bleu clair vers
+                /* LA FLÈCHE PREND LA COULEUR DU BLOC OÙ ELLE ARRIVE : orange vers une UE de BA1, bleu clair vers
                    BA2, marine vers BA3. Pointillé : règle interne, non du dossier
                    pédagogique. L'ocre reste réservé à l'incohérence — un
                    prérequis placé après l'UE qui en dépend.
@@ -541,14 +532,12 @@ export default function SchemaCapitalisation({
                 const p = layout.pos[n.ue_num];
                 if (!p) return null;
                 // Une acquise PAR FAVEUR prend le violet : c'est un octroi, il
-                // doit se voir de loin (Charles, 25 septembre 2026).
+                // doit se voir de loin.
                 const statut = n.statut === 'acquise' && n.reussite?.faveur ? 'faveur' : n.statut;
-                /* AU PROGRAMME DE L'ANNÉE : BLEU PLEIN, ÉCRITURE BLANCHE (Charles,
-                   26 septembre 2026 — « qu'elles ressortent ; pas le liseré noir,
-                   c'est moche »). Une UE déjà acquise reste verte. */
+                /* AU PROGRAMME DE L'ANNÉE : BLEU PLEIN, ÉCRITURE BLANCHE. Une UE déjà acquise reste verte. */
                 const auProgramme = n.inscrite && statut !== 'acquise' && statut !== 'faveur' && mode === 'etudiant';
-                /* ÉCHOUÉE DEUX FOIS (3.5.215) : rouge plein, écriture blanche — passe devant le bleu du programme. */
-                /* AJOURNÉE / REFUSÉE CETTE ANNÉE (3.5.326, proposition A) : orange plein ; contour fraise épais sur fond blanc. */
+                /* ÉCHOUÉE DEUX FOIS : rouge plein, écriture blanche — passe devant le bleu du programme. */
+                /* AJOURNÉE / REFUSÉE CETTE ANNÉE : orange plein ; contour fraise épais sur fond blanc. */
                 const base = n.echec_double && mode === 'etudiant'
                   ? { fond: 'var(--c-refuse)', bord: 'var(--c-refuse)', rail: 'color-mix(in srgb, var(--c-refuse) 70%, #000)', texte: '#FFFFFF' }
                   : n.ajournee_annee && mode === 'etudiant'
@@ -581,7 +570,7 @@ export default function SchemaCapitalisation({
                     transform={enDeplacement ? `translate(${drag.dx},${drag.dy})` : undefined}
                     opacity={enDeplacement ? 0.85 : 1}
                     style={{ cursor: deplacable ? (enDeplacement ? 'grabbing' : 'grab') : onNoeud ? 'pointer' : 'default' }}>
-                    {/* LA BULLE DIT TOUT CE QUE LA CASE COUPE (3.5.194, Charles : « bien penser l'info bulle ») : le nom entier, l'état
+                    {/* LA BULLE DIT TOUT CE QUE LA CASE COUPE : le nom entier, l'état
                         en mots, la note, ce qui manque encore, et ce que fait un clic. */}
                     <title>{[`UE ${n.ue_num} — ${n.ue_nom || ''}`,
                       [n.ue_niv, LIBELLE_CAP[statut] || null, n.inscrite ? 'au programme cette année' : null].filter(Boolean).join(' · '),
@@ -642,8 +631,7 @@ export default function SchemaCapitalisation({
                           fill="#FFFFFF" strokeWidth="1" style={{ stroke: base.rail }} />
                         <text x={p.x + layout.L - (n.determinante ? 15 : 8)} y={p.y + 11.4}
                           textAnchor="middle" fontSize={n.reussite.va ? 5 : 6.5} fontWeight="700" fill="#1B2B4B">
-                          {/* UNE FAVEUR VAUT 10, PARTOUT (Charles, 9 octobre 2026 :
-                              « tu affiches 14 ! mais c'est une faveur, c'est 10 ») —
+                          {/* UNE FAVEUR VAUT 10, PARTOUT —
                               comme sur la pièce imprimée (lib/schemaSvg.js). */}
                           {n.reussite.va ? (n.reussite.sigle || 'VA') : statut === 'faveur' ? '10' : n.reussite.note != null
                             ? String(Math.round(n.reussite.note)) : '✓'}
@@ -695,7 +683,7 @@ export default function SchemaCapitalisation({
                   ))}
                 </div>
               )}
-              {/* 3.5.986 — l'aide passe dans le « ? » (Charles, 4 décembre 2026 : « tout d'un coup, tout est bon, on code ») */}
+              {/* l'aide passe dans le « ? » */}
               <span className="flex-1" />
               <BulleAide titre={modeLien ? 'Modifier les prérequis' : 'Lire les flèches'} droite>
                 {modeLien
@@ -740,7 +728,7 @@ export default function SchemaCapitalisation({
                 </div>
               ) : (
                 <div className="flex justify-end">
-                  {/* 3.5.986 — le texte permanent devient un « ? » (Charles, 4 décembre 2026) */}
+                  {/* le texte permanent devient un « ? » */}
                   <BulleAide titre="Changer l'année d'études d'une UE" droite>
                     Glissez une UE vers une autre colonne pour changer son année d'études,
                     ou cliquez-la pour choisir dans une liste. Les prérequis, eux, viennent du

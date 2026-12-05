@@ -8,7 +8,7 @@
  * `#F97316 / #60A5FA / #1E3A8A` —, et c'est l'écran qu'on regarde le moins
  * qui aurait gardé l'ancienne teinte.
  */
-// Réglables depuis Configuration → Thèmes et couleurs (2.12.194) : ce sont des
+// Réglables depuis Configuration → Thèmes et couleurs : ce sont des
 // valeurs CSS, à lire dans un `style`, jamais dans un attribut SVG.
 export const COULEUR_BLOC = { BA1: 'var(--c-ba1, var(--c-attente))', BA2: 'var(--c-ba2, var(--c-disponible))',
   BA3: 'var(--c-ba3, var(--c-principal))', BA4: 'var(--c-disponible)', BA5: 'var(--c-refuse)' };

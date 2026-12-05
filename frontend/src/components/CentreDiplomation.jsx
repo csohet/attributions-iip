@@ -47,15 +47,14 @@ export default function CentreDiplomation({ annee, onClose, integre = false }) {
   const [retenus, setRetenus] = useState(new Set());
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [veut, setVeut] = useState({ diplome: true, attestation: true, liste: false, pv: false });
-  /* LE BAS DE PAGE DU DIPLÔME (7 octobre 2026) : le papier actuel le porte,
+  /* LE BAS DE PAGE DU DIPLÔME : le papier actuel le porte,
      pré-imprimé — décoché par défaut ; le papier à venir ne l'aura plus. */
-  /* LE BAS DE PAGE NE SE RETIENT PLUS (Charles, 15 octobre 2026 : « le pied de page est présent alors
-     que je ne le veux pas — on a du papier spécial ») : la case se souvenait d'un essai, et tous les
+  /* LE BAS DE PAGE NE SE RETIENT PLUS : la case se souvenait d'un essai, et tous les
      diplômes suivants sortaient avec. Décochée à chaque ouverture ; on la coche pour le papier sans pied. */
   const [piedDiplome, setPiedDiplome] = useState(false);
-  // SPÉCIMEN (3.5.117) : tout ce qui sort porte le filigrane, et rien n'entre au registre des pièces authentiques.
+  // SPÉCIMEN : tout ce qui sort porte le filigrane, et rien n'entre au registre des pièces authentiques.
   const [specimen, setSpecimen] = useState(false);
-  // La liste des diplômés rangée par mention (3.5.117).
+  // La liste des diplômés rangée par mention.
   const [parMention, setParMention] = useState(false);
   useEffect(() => { try { localStorage.removeItem('diplome.pied'); } catch { /* */ } }, []);
   const [enCours, setEnCours] = useState(false);
@@ -193,7 +192,7 @@ export default function CentreDiplomation({ annee, onClose, integre = false }) {
         envoi: p.envoi?.map(x => ({ ...x, nom_fichier: `SPECIMEN_${x.nom_fichier}` })) })) : out);
       setManques([...(t?.manques || []), ...(pr?.manques || []), ...(l?.manques || []), ...(pv?.manques || [])]);
     } catch (e) {
-      /* LE PRÉSIDENT DU JURY N'EST PAS CONNU (7 octobre 2026) : on le demande,
+      /* LE PRÉSIDENT DU JURY N'EST PAS CONNU : on le demande,
          puis on reprend. Il est retenu pour la section. */
       if (e.code === 'president_jury_requis') {
         setEnCours(false);
@@ -483,7 +482,7 @@ export default function CentreDiplomation({ annee, onClose, integre = false }) {
         <PreviewModal html={apercu.html} titre={apercu.titre}
           sousTitre={`${section} · ${annee} · ${apercu.nb} pièce(s)`}
           nomFichier={apercu.nom} envoiPossible={false}
-          /* LE DIPLÔME SANS PIED, MÊME DEPUIS L'APERÇU (Charles, 15 octobre 2026) : une pièce en paysage
+          /* LE DIPLÔME SANS PIED, MÊME DEPUIS L'APERÇU : une pièce en paysage
              s'imprime par le PDF du serveur, qui posait le pied de Lucie faute qu'on lui dise le contraire. */
           pdf={apercu.paysage ? { orientation: 'paysage', pied: false, page_css: true } : undefined}
           astuceImpression={apercu.paysage
@@ -497,16 +496,13 @@ export default function CentreDiplomation({ annee, onClose, integre = false }) {
       )}
   </>);
 
-  /* DANS ÉDITIONS AUSSI (2 octobre 2026 : « tous les documents doivent pouvoir
-     sortir depuis Éditions ») : le même centre, intégré — sans voile, sans
+  /* DANS ÉDITIONS AUSSI : le même centre, intégré — sans voile, sans
      en-tête de fenêtre ; on le ferme avec Éditions. */
   if (integre) {
     return (
       <div>
       <div className="carte flex flex-col">
-        {/* LE BOUTON EN HAUT, JAMAIS AU BAS DE CE QUI DÉFILE (Charles, 2 octobre
-            2026 : « jamais un bouton ne doit être en bas d'une fenêtre, il faut
-            dérouler pour le trouver »). */}
+        {/* LE BOUTON EN HAUT, JAMAIS AU BAS DE CE QUI DÉFILE. */}
         {d && (
           <div className="flex-none px-5 py-3 border-b border-slate-100 flex items-center
                           justify-between gap-3">

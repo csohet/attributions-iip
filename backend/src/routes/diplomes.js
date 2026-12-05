@@ -39,7 +39,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g,
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin',
   'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
-// « le 1 janvier 2002 » — la forme du document officiel, en toutes lettres.
+// « » — la forme du document officiel, en toutes lettres.
 function enToutesLettres(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
   if (!m) return String(iso || '');
@@ -68,8 +68,7 @@ function genre(titre) {
  * n'avait « tout réussi ». On prend donc la grille de l'année demandée, et à
  * défaut la dernière grille renseignée avant elle.
  */
-/* UN TITRE QUE L'IIP NE DÉLIVRE PAS (Charles, 30 septembre 2026 : l'Orthoptie
-   suit le tronc commun chez nous, mais c'est la HELB qui délivre les papiers).
+/* UN TITRE QUE L'IIP NE DÉLIVRE PAS.
    Une case sur la section, pas un nom écrit dans le code : le jour où une autre
    section est dans ce cas, il suffit de la cocher. */
 try { db.exec('ALTER TABLE section ADD COLUMN titre_externe INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
@@ -80,8 +79,7 @@ function titreExterne(sectionCode) {
 const REFUS_TITRE_EXTERNE = s0 => ({ error: `Le titre de la section ${s0} est délivré par un autre établissement : `
   + "l'IIP n'en fait ni la diplomation, ni les pièces de section (Organisation → Unités et cours → la section).", titre_externe: true });
 
-/* LES UE PROPRES DE LA SECTION ET SES UE RATTACHÉES, ENSEMBLE (30 septembre
-   2026). Les rattachements REMPLAÇAIENT les UE propres dès qu'il en existait
+/* LES UE PROPRES DE LA SECTION ET SES UE RATTACHÉES, ENSEMBLE. Les rattachements REMPLAÇAIENT les UE propres dès qu'il en existait
    un : enregistrer la composition d'une section avec une seule UE partagée
    aurait réduit son diplôme à cette UE. */
 function unitesDeLaSection(sectionCode, annee) {
@@ -138,7 +136,7 @@ function epreuveIntegreeDe(unites) {
  * s'étale sur plusieurs millésimes, et l'étudiant qui a fini cette année a
  * réussi le gros de ses unités les années précédentes.
  */
-/* LES ECTS D'UNE SECTION (15 octobre 2026, diplômes de TIM à 192 crédits) : on additionnait le MAXIMUM
+/* LES ECTS D'UNE SECTION : on additionnait le MAXIMUM
    de chaque UE sur toutes les années — or les UE 256 et 263 ont échangé leurs crédits (20 et 8, puis 8 et
    20) : 20 + 20. Chaque UE compte désormais les crédits de son millésime le plus récent ; et le diplôme
    préfère le total de la fiche de section, qui est le chiffre approuvé. */
@@ -157,8 +155,7 @@ function ectsDesUnites(ues) {
  * lisait pas. La fiche d'attestation fait foi ; la table sert de repli. La
  * fiche se reconnaît par sa section Lucie, sinon par son code FWB. */
 const sansAccents = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
-/* LES DONNÉES DU TITRE VIVENT SUR LA SECTION (3.1.374, Charles, 15 octobre 2026 : « mettre les infos
- * liées aux sections directement dans la section »). Intitulé, titre, grade, date d'approbation du
+/* LES DONNÉES DU TITRE VIVENT SUR LA SECTION. Intitulé, titre, grade, date d'approbation du
  * dossier, durée, ECTS, périodes : colonnes `dip_*` de la table section, réglées dans la fiche de la
  * section. La fiche d'attestation (Configuration → Attestation → Sections & Diplômes) n'est plus qu'un
  * repli ; la migration y a repris ce qui était encodé. */
@@ -313,14 +310,14 @@ r.get('/candidats', authRequired, (req, res) => {
  */
 
 /** Les unités déterminantes de la section, avec leurs périodes. */
-/* LE POIDS D'UNE UNITÉ DÉTERMINANTE (Charles, 2 octobre 2026) : « pondération
+/* LE POIDS D'UNE UNITÉ DÉTERMINANTE : « pondération
  * sur base des périodes des étudiants — TOUTE l'UE — des UE déterminantes =
  * 2/3 ; TFE = 1/3 ». Les périodes étudiant ET l'autonomie : 64 + 16 = 80 pour
  * une unité de cours, 600 pour le stage. Deux calculs coexistaient — la
  * diplomation lisait les périodes étudiant sans l'autonomie, le PV de section
  * les périodes professeur plus l'autonomie — : le PV et le diplôme pouvaient
  * porter deux mentions. Une seule expression, ici, pour les deux. */
-/* L'AUTONOMIE UNE FOIS, PAS DEUX (Charles, 7 octobre 2026). Le dossier porte
+/* L'AUTONOMIE UNE FOIS, PAS DEUX. Le dossier porte
  * tantôt les périodes étudiant SANS l'autonomie (TIM : 80 + 20), tantôt AVEC
  * (Psychomotricité, Optométrie : 120 = 96 + 24) ; les additionner à l'autonomie
  * la comptait deux fois dans ces unités-là. Le plus grand des deux — la règle
@@ -370,8 +367,7 @@ function coteArretee(etudId, ueNum) {
              source: 'dossier' };
   }
 
-  /* UNE UNITÉ RÉUSSIE DONT LES NOTES SONT ENCODÉES, MAIS DONT LA COTE N'A JAMAIS ÉTÉ ÉCRITE
-     (14 octobre 2026 : 57 en 2025-2026, toutes avec leurs notes) : la cote se calcule des notes, avec le
+  /* UNE UNITÉ RÉUSSIE DONT LES NOTES SONT ENCODÉES, MAIS DONT LA COTE N'A JAMAIS ÉTÉ ÉCRITE : la cote se calcule des notes, avec le
      moteur de la délibération — et la pièce le signale, elle n'a pas été arrêtée. */
   const r0 = db.prepare(`SELECT annee_scolaire FROM etudiant_inscription
     WHERE etudiant_id = ? AND ue_num = ? AND resultat = 'reussi' ORDER BY annee_scolaire DESC LIMIT 1`).get(etudId, ueNum);
@@ -387,8 +383,7 @@ function coteArretee(etudId, ueNum) {
     } catch { /* données incomplètes : on passe */ }
   }
 
-  /* UNE VALORISATION TOTALE VAUT SON POURCENTAGE (Charles, 14 octobre 2026, Hanna Wisam : « la 284
-     a une VA à 10 »). L'unité acquise par valorisation était comptée comme acquise, mais sans cote :
+  /* UNE VALORISATION TOTALE VAUT SON POURCENTAGE. L'unité acquise par valorisation était comptée comme acquise, mais sans cote :
      la mention se calculait sans elle. Le pourcentage arrêté par le Conseil — 50 % par la règle
      (RDE art. 29 §3 et 30) — se lit sur vingt : 10/20. */
   const va = db.prepare(`
@@ -437,7 +432,7 @@ function seanceClose(ueNum, annee, session) {
  * divergent un jour — et ce jour-là, c'est un diplôme qui porte une mention
  * que personne n'a vue.
  */
-/* « FRUIT » DANS LE SECONDAIRE (3.5.514, certificat ATNUP 2025-2026 : 56 %, mention « Fruit »). La dernière mention se dit « Fruit »
+/* « FRUIT » DANS LE SECONDAIRE. La dernière mention se dit « Fruit »
    dans l'enseignement secondaire — le procès-verbal (MENTIONS_PV) la connaissait déjà, le calcul rendait « Réussite » : aucune ligne ne
    tombait dans son alinéa. */
 function mentionDuNiveau(mention, niveau) {
@@ -608,7 +603,7 @@ function remplir(modele, valeurs) {
 /**
  * LES SIGNATAIRES DU DIPLÔME — PAR SECTION.
  *
- * Demandé par Charles le 21 septembre 2026 : « le bloc de signature change
+ * Demandé : « le bloc de signature change
  * d'une section à l'autre ». Une co-diplomation avec la HELB signe à quatre,
  * un titre propre de l'IIP à deux ; le modèle, unique, les écrivait en dur.
  * La liste vit dans `lucie_config.diplome_signatures` : { [section]: [{ qualite,
@@ -618,9 +613,7 @@ function remplir(modele, valeurs) {
  * Le bloc « Au nom du Gouvernement… le titulaire » n'en fait pas partie : il
  * est le même pour toutes les sections, et il reste dans le modèle.
  */
-/* LA CO-DIPLOMATION SE RÈGLE PAR SECTION, ET ELLE COMMANDE TOUT (Charles, 27
- * septembre 2026 : « en fonction de la section, le contenu est différent ;
- * TIM est HELB/IIP, le reste c'est IIP »). Un seul réglage — co-diplômée ou
+/* LA CO-DIPLOMATION SE RÈGLE PAR SECTION, ET ELLE COMMANDE TOUT. Un seul réglage — co-diplômée ou
  * titre propre — décide du logo, des signataires par défaut et, si la section
  * a le sien, du modèle. Absent, il vaut oui pour TIM seulement. */
 function coDiplomee(sectionCode) {
@@ -646,9 +639,7 @@ async function signatairesDe(sectionCode) {
   return { liste: coDiplomee(sectionCode) ? SIGNATAIRES_DEFAUT : SIGNATAIRES_IIP, propre: false };
 }
 
-/* LE PRÉSIDENT DU JURY D'ÉPREUVE INTÉGRÉE, PAR SECTION (Charles, 7 octobre
- * 2026 : « les noms du titulaire, du président de jury et de la direction
- * doivent être des personnes différentes »). Il était pris dans la présidence
+/* LE PRÉSIDENT DU JURY D'ÉPREUVE INTÉGRÉE, PAR SECTION. Il était pris dans la présidence
  * du Conseil des études — le directeur —, et retombait sur le directeur à
  * défaut : le diplôme portait deux fois le même nom. Réglé dans l'éditeur du
  * diplôme (lucie_config.diplome_president_jury : { section: nom }) ; sans
@@ -680,7 +671,7 @@ function blocSignatures(liste, jetons) {
 }
 
 /* Poser le bloc dans le modèle. Le modèle d'origine porte {{signatures}} ; un
- * modèle enregistré avant 2.12.100 ne le porte pas, il a ses quatre
+ * modèle enregistré ne le porte pas, il a ses quatre
  * signataires en dur entre <div class="signatures"> et <div class="gouv"> — on
  * les remplace, mais SEULEMENT pour une section qui a sa propre liste : sans
  * elle, on ne touche pas à ce que la maison a écrit. */
@@ -698,10 +689,10 @@ function poserSignatures(modele, bloc, propre) {
  * Le modèle ne prévoyait qu'un emplacement, celui de la HELB, et la route le
  * remplissait d'une valeur VIDE écrite en dur (`logo_helb: ''`) — le logo
  * importé dans l'éditeur n'était jamais lu. Celui de l'IIP n'avait pas même de
- * place. Constaté par Charles le 21 septembre 2026.
+ * place. Constaté.
  * Désormais : l'IIP toujours ; la HELB pour une section cochée « co-diplomation »
  * (lucie_config.diplome_cologo_helb : { section: bool }) — absente, la case
- * vaut oui pour TIM seulement, la seule section co-diplômée (27 septembre 2026). */
+ * vaut oui pour TIM seulement, la seule section co-diplômée. */
 async function logosDe(sectionCode) {
   let co = '';
   try { co = db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'diplome_logo_helb'").get()?.valeur || ''; } catch { /* rien */ }
@@ -711,7 +702,7 @@ async function logosDe(sectionCode) {
   if (co && coDiplomee(sectionCode)) return `<img src="${co}" class="logo-img" alt="Institut Ilya Prigogine — HELB" />`;
   return `<img src="${logoCourant()}" class="logo-img" alt="Institut Ilya Prigogine" />`;
 }
-/* Un modèle enregistré avant 2.12.108 n'a que l'image HELB : on la remplace
+/* Un modèle enregistré n'a que l'image HELB : on la remplace
  * par le bloc des logos, sans quoi l'IIP n'y paraîtrait toujours pas. */
 function poserLogos(modele, logos) {
   if (/\{\{\s*logos\s*\}\}/.test(modele)) return modele.replace(/\{\{\s*logos\s*\}\}/g, logos);
@@ -719,12 +710,10 @@ function poserLogos(modele, logos) {
 }
 
 /** Le modèle de diplôme retenu : celui de la maison, sinon celui d'origine. */
-/* UN SEUL MODÈLE (Charles, 27 septembre 2026 : « le diplôme de base est une
-   page au contenu identique partout ; ce qui change, ce sont les données de la
-   section et de l'étudiant, le logo si co-diplomation, les signatures »). Ce
+/* UN SEUL MODÈLE. Ce
    qui diffère d'une section à l'autre passe par un champ, jamais par une copie
    du modèle : deux modèles finissent par dire deux choses. */
-/* LE MODÈLE PROPRE D'UNE SECTION (3.5.514, certificat ATNUP) : lucie_config « diplome_template_section » = { section: html }. Une section
+/* LE MODÈLE PROPRE D'UNE SECTION : lucie_config « diplome_template_section » = { section: html }. Une section
    qui en a un sort sur SON modèle — texte, signatures et mise en page compris ; les autres gardent le diplôme commun. Le certificat ATNUP
    (modèle Word du secrétariat) y est posé une fois, au démarrage. */
 function modeleDeSection(code) {
@@ -733,7 +722,7 @@ function modeleDeSection(code) {
 }
 export async function poserModelesDeSection() {
   try {
-    // Version 2 (3.5.519) : le dessin du diplôme de l'Institut remplace la copie du Word.
+    // Version 2 : le dessin du diplôme de l'Institut remplace la copie du Word.
     if (db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'diplome_template_atnup_pose'").get()?.valeur === '2') return;
     const { certificatAtnup } = await import('../services/certificat_atnup.js');
     let m = {}; try { m = JSON.parse(db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'diplome_template_section'").get()?.valeur || '{}') || {}; } catch { m = {}; }
@@ -802,7 +791,7 @@ ${blocModele('signature')}`,
 function attestationSection(d, ctx) {
   const { section, annee, ident, dateDelib } = ctx;
   const e0 = d.genre === 'F' ? 'e' : '';
-  // LE CARTOUCHE SE POSE SUR LA COTE, PAS SUR LA CELLULE (2 octobre 2026) :
+  // LE CARTOUCHE SE POSE SUR LA COTE, PAS SUR LA CELLULE :
   // la classe « cote » sur le <td> en faisait un bloc en ligne, et les
   // rectangles guillochés sortaient de la grille du tableau.
   const cote = v => v == null ? '………' : `<span class="cote">${Math.round(Number(v))}/20</span>`;
@@ -876,9 +865,7 @@ function attestationSection(d, ctx) {
 
 /* ── LE SUPPLÉMENT AU DIPLÔME (EUROPASS) ─────────────────────────────────────
  *
- * Charles, 8 octobre 2026 : « il faut aussi prévoir le modèle de supplément au
- * diplôme Europass — sur base de celui de mon diplôme, mais format mise en page
- * Lucie ; ça doit être impeccable ». Les huit rubriques du modèle de la
+ * Les huit rubriques du modèle de la
  * Commission européenne, du Conseil de l'Europe et de l'UNESCO, intitulés
  * bilingues comme le veut le modèle ; le contenu, en français, vient du dossier :
  * identité, titre, unités réussies et leurs cotes, mention, stages, signature.
@@ -1020,8 +1007,7 @@ function supplementDiplome(d, ctx) {
   const parBloc = {};
   for (const u of reussies) (parBloc[u.ue_niv || '—'] ||= []).push(u);
 
-  /* LA BANDE VERTICALE DE CHAQUE PAGE (Charles, 8 octobre 2026 : « comme celui
-     en forme d'ADN, mais au travers, à gauche »). Les vagues de micro-texte du
+  /* LA BANDE VERTICALE DE CHAQUE PAGE. Les vagues de micro-texte du
      fac-similé de la signature (lib/filigraneDocument.js), posées debout le
      long du bord gauche. C'est un FOND de la pièce, répété sur toute sa
      hauteur : il suit la feuille à l'écran comme sur le papier — un élément
@@ -1217,9 +1203,7 @@ const STYLE_SUPPLEMENT = `<style>
 </style>`;
 
 /**
- * L'ATTESTATION PROVISOIRE DE DIPLÔME (Charles, 2 octobre 2026 : « j'avais
- * cela, à mettre au goût du jour » — le générateur de juin, `pages/
- * Attestation.jsx`, où tout se saisissait à la main). Elle se remet le jour de
+ * L'ATTESTATION PROVISOIRE DE DIPLÔME. Elle se remet le jour de
  * la délibération, en attendant le diplôme que l'autorité doit encore signer.
  * Tout vient du dossier de diplomation : identité, mention, section ; le code,
  * l'intitulé, les périodes et les ECTS de la fiche de section (Configuration
@@ -1317,7 +1301,7 @@ export function reunirDiplomes(htmls) {
  * Rien n'est produit pour un dossier que la sélection n'a pas retenu : c'est la
  * direction qui arrête qui reçoit un titre, pas une requête.
  */
-/* LA CASE « SPÉCIMEN » (3.5.117, Charles) : `specimen: true` pose le filigrane sur tout ce que la route rend — diplômes, lot,
+/* LA CASE « SPÉCIMEN » : `specimen: true` pose le filigrane sur tout ce que la route rend — diplômes, lot,
    pièces par étudiant (celles qui partent par courriel), document d'ensemble. Marquées, elles n'entrent pas au registre des
    pièces authentiques (`poserSpecimen`, `filigraner`). */
 function avecSpecimen(req, res, next) {
@@ -1371,8 +1355,7 @@ r.post('/pieces', authRequired,
   const dateDelib = date_deliberation || new Date().toISOString().slice(0, 10);
   const presidence = (() => { try { return presidenceConseil(); } catch { return {}; } })();
   const ctx = { section: sec, annee: an, ident, dateDelib };
-  /* L'ANNÉE DU TITRE EST CELLE DE LA RÉUSSITE (Charles, 2 octobre 2026 : « la
-     date est en dur, pas liée à l'année de réussite de l'épreuve intégrée »).
+  /* L'ANNÉE DU TITRE EST CELLE DE LA RÉUSSITE.
      Le diplôme portait l'année choisie à l'écran ; il porte désormais celle où
      l'épreuve intégrée a été réussie — à défaut, celle de la dernière unité
      acquise. Même règle pour l'attestation de section et la provisoire. */
@@ -1385,16 +1368,13 @@ r.post('/pieces', authRequired,
 
   const modeleSection = veut.includes('diplome') ? modeleDeSection(sec.code) : null;
   if (veut.includes('diplome')) {
-    // Le modèle propre de la section (3.5.514), s'il existe, passe par la même mécanique que le diplôme commun (3.5.519).
+    // Le modèle propre de la section, s'il existe, passe par la même mécanique que le diplôme commun.
     const modele = modeleSection || await modeleDiplome();
     const ectsTotal = ectsDesUnites(dossier.requises);
 
     const sig = await signatairesDe(sec.code);
     const ds = donneesSectionDiplome(sec.code);
-    /* LE PRÉSIDENT DU JURY SE LIT À LA DÉLIBÉRATION (Charles, 7 octobre 2026 :
-       « le président de l'épreuve intégrée se fait à la délibération ; si cela
-       n'a pas été fait, avant d'émettre le diplôme, un pop-up qui le
-       demande »). Ordre : ce que l'écran vient de demander (retenu pour la
+    /* LE PRÉSIDENT DU JURY SE LIT À LA DÉLIBÉRATION. Ordre : ce que l'écran vient de demander (retenu pour la
        section) ; la présidence de la séance de l'épreuve intégrée, si ce n'est
        pas le directeur ; le réglage de la section ; sinon, on demande. */
     const saisi = String(req.body?.president_jury || '').trim();
@@ -1436,7 +1416,7 @@ r.post('/pieces', authRequired,
     }
     const { html: modeleSigneSansLogo, pose } = poserSignatures(modele, blocSignatures(sig.liste, jetonsSig), sig.propre);
     const modeleSigne = poserLogos(modeleSigneSansLogo, await logosDe(sec.code));
-    /* LE LOGO DES DEUX ÉCOLES MANQUE (15 octobre 2026, diplômes de TIM) : sans image de co-diplomation
+    /* LE LOGO DES DEUX ÉCOLES MANQUE : sans image de co-diplomation
        importée, le diplôme d'une section co-diplômée sort avec le seul logo de l'IIP — et rien ne le
        disait. */
     if (coDiplomee(sec.code)) {
@@ -1466,10 +1446,10 @@ r.post('/pieces', authRequired,
         // LE TITULAIRE EST LE DIPLÔMÉ, qui signe son diplôme — et non la présidence.
         titulaire_nom: `${d.prenom || ''} ${String(d.nom || '').toUpperCase()}`.trim(),
         article_titulaire: d.genre === 'F' ? 'La' : 'Le', date_approbation: ds.date_approbation,
-        // Les variables des modèles propres d'une section (certificat ATNUP, 3.5.514).
+        // Les variables des modèles propres d'une section.
         nom_majuscules: String(d.nom || '').toUpperCase(), ne_e: d.genre === 'F' ? 'née' : 'né',
         annee_slash: String(anneeDe(d)).replace('-', '/'), pourcent: d.mention?.pourcent != null ? String(d.mention.pourcent) : '',
-        // Posés par poserLogos() ; ces jetons restent pour un modèle qui les
+        // Posés par poserLogos ; ces jetons restent pour un modèle qui les
         // citerait ailleurs, et ne doivent jamais partir vides.
         logo_helb: ' ', logo_iip: ' ',
       });
@@ -1527,7 +1507,7 @@ r.post('/pieces', authRequired,
         `Attestation provisoire de diplôme — ${d.nom} ${d.prenom}`) } : {}),
     }))
     : [];
-  /* LE BAS DE PAGE DU DIPLÔME, SUR DEMANDE (Charles, 7 octobre 2026) : le
+  /* LE BAS DE PAGE DU DIPLÔME, SUR DEMANDE : le
      papier actuel le porte déjà, pré-imprimé ; le papier à venir ne l'aura
      plus. Décoché par défaut, il se pose dans les 2 cm que le modèle réserve. */
   const piedDiplome = (() => {
@@ -1778,7 +1758,7 @@ r.post('/document', authRequired,
     <td>${esc(enToutesLettres(e.date_naissance))}</td>
     <td class="c">${esc(genre(e.titre))}</td>
   </tr>`;
-  /* PAR MENTION (3.5.117, Charles : « une liste des diplômés par grade » — tranché : par mention, dans une section). Les
+  /* PAR MENTION. Les
      mentions se relisent du dossier de diplomation, jamais de l'écran ; une ligne de regroupement par mention, de la plus
      haute à la plus basse, et son nombre. */
   let lignes;

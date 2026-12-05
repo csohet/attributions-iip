@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { IconLock, IconAlertTriangle } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { Fenetre, EnteteCarte, Encadre, BulleAide } from './ui.jsx';
-/* 3.5.986 — les explications passent dans « ? » (Charles, 4 décembre 2026 : « sous-titres explicatifs »). */
+/* les explications passent dans « ? ». */
 
 /**
  * LES RÈGLES DE DÉLIBÉRATION DE L'ÉTABLISSEMENT.

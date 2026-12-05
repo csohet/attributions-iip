@@ -1,10 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LES SOURCES DES RÉFÉRENTIELS (3.5.450, Charles, 14 novembre 2026 : « j'essaie de te donner tout ce que je trouve comme données
-   pour que nous puissions croiser les données et avoir des bases solides » ; tranché : une page où la direction dépose les fichiers,
-   Lucie en tire les TOTAUX et ne garde rien de personnel ; chaque comparaison renvoie à sa source).
+/* LES SOURCES DES RÉFÉRENTIELS.
 
    Quatre sortes de fichiers reconnues, à leur CONTENU (jamais à leur nom) :
-   - le COR de la HELB (cadre organique réel, .xlsm) : rémunérations de l'enseignement, de l'encadrement, le total, l'allocation ;
+   - le COR de la HELB (cadre organique réel.xlsm) : rémunérations de l'enseignement, de l'encadrement, le total, l'allocation ;
    - les attributions de la HELB (.xlsx, une ligne par charge) : ETP d'enseignement et de fonctions par cursus, départements,
      administration — en dixièmes ÷ 10 ;
    - les inscrits de la HELB par cursus (tableau croisé « Nombre de Cohorte ») : la feuille la plus récente ;
@@ -72,9 +70,9 @@ function lireCor(wb, nom) {
     enseignement: r2(enseignementStat + invites), enseignement_statutaire: r2(enseignementStat), invites: r2(invites),
     encadrement: r2(encadrement), total: r2(seul('6.A.3') || enseignementStat + invites + encadrement), allocation: r2(seul('6.A.4')),
     etp_enseignants: r2(n('1.A.') + n('1.B.') + n('1.C.') + n('2.A.') + n('2.B.')),
-    // Le coût d'un ETP par catégorie (3.5.463) : maître-assistant TC, maître de formation pratique.
+    // Le coût d'un ETP par catégorie : maître-assistant TC, maître de formation pratique.
     prix_ma: par['1.A.']?.montant || null, prix_mfp: par['1.B.']?.montant || null,
-    // Les ETP des professeurs invités quand le COR les porte (3.5.506) ; à défaut, ceux du fichier d'attributions.
+    // Les ETP des professeurs invités quand le COR les porte ; à défaut, ceux du fichier d'attributions.
     etp_invites: r2(n('5.A.') + n('5.B.')) || null,
   };
   return { nature: 'helb_cor', libelle: NATURES.helb_cor, date_donnee: dateDuNom(nom), totaux };
@@ -97,7 +95,7 @@ function lireAttributions(wb, nom) {
     const D = String(l[iD] || ''), Cu = String(l[iC] || ''), cr = String(l[iCr] || '');
     if (!annee && l[iA]) annee = String(l[iA]);
     if (/^Absence/.test(cr)) continue;
-    pi += num(l[iPI]);   // les dixièmes des professeurs invités, toute la HELB (3.5.506 : le prix moyen d'un invité)
+    pi += num(l[iPI]);   // les dixièmes des professeurs invités, toute la HELB
     const d = (num(l[iPI]) + num(l[iSt]) + (iSal >= 0 ? num(l[iSal]) : 0)) / 10;
     if (!d) continue;
     if (!DEPTS.includes(D)) { adm += d; continue; }
@@ -113,7 +111,7 @@ function lireAttributions(wb, nom) {
 }
 
 /* LES INSCRITS : un tableau croisé « Nombre de Cohorte » ; chaque feuille datée jjmmaa ; la plus récente fait foi. */
-/* LES RATIOS PAR DÉPARTEMENT (3.5.465, document de la HELB « ratio par département ») : pour chaque département, un bloc titré
+/* LES RATIOS PAR DÉPARTEMENT : pour chaque département, un bloc titré
    « département … », puis par année « 22-23 » : étudiants finançables, ETP, ratio. Des totaux seulement. */
 function lireRatios(wb, nom) {
   const ws = wb.worksheets[0]; if (!ws) return null;
@@ -140,8 +138,8 @@ function lireInscrits(wb, nom) {
   const cursus = [], cohortes = {}; let total = 0;
   for (const l of lignes(ws)) {
     const k = String(l[0] || '').trim(), n = l[1];
-    /* Les cohortes (START = débutant, PROGRESS, END = diplômant) : leurs totaux (3.5.460, primo-inscrits de l'ASBL), et depuis 3.5.571
-       celles de chaque cursus (Charles : « pour avoir de vrais chiffres des départements »). */
+    /* Les cohortes (START = débutant, PROGRESS, END = diplômant) : leurs totaux, et
+       celles de chaque cursus. */
     if (['END', 'PROGRESS', 'START', 'TEMP'].includes(k) && typeof n === 'number') {
       cohortes[k] = (cohortes[k] || 0) + n;
       const c = cursus[cursus.length - 1]; if (c) c.cohortes[k] = (c.cohortes[k] || 0) + n;
@@ -183,7 +181,7 @@ function lireComptes(texte) {
    HELB (ses départements, leurs cursus), Institut Ilya Prigogine (ses sections), CREA, IRO, UDR, Conseil social — et un même intitulé
    revient dans deux blocs (Orthoptie, Technologue en imagerie médicale) : chaque ligne garde son bloc. */
 const BLOCS = ['ASBL Administration', 'HELB', 'Institut Ilya Prigogine', 'CREA Formations continues', 'International Relations Office (IRO)', 'Unité de Recherches (UDR)', 'HELB Conseil social'];
-/* LES CODES ANALYTIQUES CONNUS (3.5.467) : relevés dans la comptabilité de l'ASBL. Un poste absent ici se relie par l'égalité exacte des
+/* LES CODES ANALYTIQUES CONNUS : relevés dans la comptabilité de l'ASBL. Un poste absent ici se relie par l'égalité exacte des
    charges, ou ne se relie pas (le personnel imputé reste alors inconnu, et l'écran le dit). */
 export const CODES_ANALYTIQUES = { 'HELB .*imagerie': '111066' };
 function lireSynthese(wb, nom) {
@@ -194,8 +192,7 @@ function lireSynthese(wb, nom) {
     if (m && !exercices.some(e => e.libelle === t)) exercices.push({ col: i, annee: m[1], provisoire: /provisoire/i.test(m[2]),
       nature: /r[ée]alis|ex[ée]cution/i.test(m[2]) ? 'realise' : /ajust/i.test(m[2]) ? 'ajuste' : /initial/i.test(m[2]) ? 'initial' : 'budget', libelle: t }); });
   if (!exercices.length) return null;
-  /* CHAQUE GROUPE D'EXERCICES A SA COLONNE D'INTITULÉS, ET SON ORDRE DE LIGNES (3.5.453 : dans le classeur « 2021 à 2024 », la ligne
-     « Optométrie » de 2024 porte « Administration » en 2021) : l'intitulé d'un exercice est la dernière cellule de texte à sa gauche,
+  /* CHAQUE GROUPE D'EXERCICES A SA COLONNE D'INTITULÉS, ET SON ORDRE DE LIGNES : l'intitulé d'un exercice est la dernière cellule de texte à sa gauche,
      et chaque groupe se lit de haut en bas avec ses propres blocs. */
   const colLabel = e => { for (const l of L.slice(2, 40)) { for (let i = e.col - 1; i >= 0; i--) if (typeof l[i] === 'string' && l[i].trim()) return i; } return 1; };
   const groupes = new Map();
@@ -222,8 +219,7 @@ function lireSynthese(wb, nom) {
   }
   const postes = [...par.values()];
   if (postes.length < 5) return null;
-  /* LE PERSONNEL DÉJÀ IMPUTÉ À CHAQUE POSTE (3.5.467, Charles : « il vaut mieux ne pas être flatteur ; nos calculs doivent être
-     réels »). Les feuilles « ASBL23 », « ASBL24 »… du classeur sont la comptabilité analytique : une ligne par écriture, son code
+  /* LE PERSONNEL DÉJÀ IMPUTÉ À CHAQUE POSTE. Les feuilles « ASBL23 », « ASBL24 »… du classeur sont la comptabilité analytique : une ligne par écriture, son code
      analytique, son compte général. Par code et par année : charges (comptes 6), salaires (620 à 623), professeurs invités et
      prestataires d'enseignement (613). Un poste se relie à son code : connu (`CODES_ANALYTIQUES`), sinon celui dont les charges égalent exactement les siennes une année.
      Rien d'une personne n'est gardé : des totaux par code. */
@@ -316,7 +312,7 @@ export function dernierRealise(totaux) {
   return annees.find(a => realiseComplet(totaux, a)) || null;
 }
 
-/** LA SYNTHÈSE DE L'ASBL, TOUS CLASSEURS RÉUNIS (3.5.453) : chaque classeur couvre ses années (« 2021 à 2024 » : 2015-2024 ;
+/** LA SYNTHÈSE DE L'ASBL, TOUS CLASSEURS RÉUNIS : chaque classeur couvre ses années (« 2021 à 2024 » : 2015-2024 ;
  *  « 2023 à 2027 » : 2023-2026). Pour chaque année, le classeur qui en porte le réalisé le plus complet fait foi (le « 2021 à 2024 »
  *  n'a de 2023 qu'une exécution provisoire, et rien de 2024) ; à égalité, le classeur qui va le plus loin. */
 export function syntheseAsbl() {

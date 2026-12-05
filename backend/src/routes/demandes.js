@@ -100,9 +100,9 @@ const APPLICATEURS = {
     if (Array.isArray(a.titres)) ecrireTitres(Number(d.cible_id), a.titres);
     return 'Fiche mise à jour.';
   },
-  /* Le dossier pédagogique proposé par la coordination (routes/due.js, 3.5.262) : les rubriques acceptées entrent au référentiel,
+  /* Le dossier pédagogique proposé par la coordination : les rubriques acceptées entrent au référentiel,
      la version lue à l'import reste dans ue_dp_origine. Le motif n'est pas une rubrique. */
-  // LE NOM D'UN COURS (3.5.297) : déjà valable pour l'année depuis la proposition ; accepté, il vaut aussi pour les suivantes.
+  // LE NOM D'UN COURS : déjà valable pour l'année depuis la proposition ; accepté, il vaut aussi pour les suivantes.
   cours_nom: (d) => {
     const [code, annee] = String(d.cible_id || '').split('|');
     const a = JSON.parse(d.apres);

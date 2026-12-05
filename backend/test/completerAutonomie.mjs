@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* Banc de « Compléter l'autonomie » (Charles, 24 novembre 2026). node test/completerAutonomie.mjs
+/* Banc de « Compléter l'autonomie ». node test/completerAutonomie.mjs
    L'UE 333 du constat : 34 p. d'autonomie pour 136 p. de cours, soit 25 % de chaque ligne. */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucie-aut-'));
@@ -11,7 +11,7 @@ for (const s of ['ALTER TABLE attribution ADD COLUMN en_conge INTEGER DEFAULT 0'
 try { db.exec("INSERT INTO section (code) VALUES ('AESI'), ('TIM')"); } catch { /* */ }
 try { db.exec("INSERT INTO annee_scolaire (code, active) VALUES ('2026-2027', 1)"); } catch { /* */ }
 const A = '2026-2027';
-/* L'UE 334 du constat (3.5.679) : 14 p. d'autonomie pour 56 p. de cours (334.1 : 16, 334.2 : 40), la règle du contrôle. */
+/* L'UE 334 du constat : 14 p. d'autonomie pour 56 p. de cours (334.1 : 16, 334.2 : 40), la règle du contrôle. */
 const cours = db.prepare('INSERT INTO cours (cours_code, annee_scolaire, cours_nom, ct_pp, section, ue_num, cours_per, ue_autonomie) VALUES (?,?,?,?,?,?,?,?)');
 cours.run('334.1', A, 'Communication', 'CT', 'AESI', 334, 16, 14);
 cours.run('334.2', A, 'Psychologie', 'CT', 'AESI', 334, 40, 14);

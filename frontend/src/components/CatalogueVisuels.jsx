@@ -13,14 +13,13 @@ import { BoutonAnnulerReglage } from '../lib/annulerReglage.jsx';
 import { useReglagesVisuels } from '../lib/reglages.js';
 
 /**
- * LE CATALOGUE DES ÉLÉMENTS VISIBLES (3.1.260, Charles, 10 octobre 2026 : « tu n'as
- * pas répertorié tous les visuels — les tableaux, les titres… »). Chaque famille de
+ * LE CATALOGUE DES ÉLÉMENTS VISIBLES. Chaque famille de
  * Lucie, dessinée par ses VRAIS composants, avec les réglages qui la gouvernent.
  * Un élément qui n'est pas ici n'est pas un standard : il se dessine à la main, et
  * c'est à corriger. Une famille nouvelle s'ajoute ici le jour où elle naît.
  */
 const R = (cle, lib, toutes = null) => ({ cle, lib, toutes });
-// UNE ÉTIQUETTE PEUT NOMMER UNE FAMILLE ENTIÈRE (Charles : « tu ne proposes qu'une série ») :
+// UNE ÉTIQUETTE PEUT NOMMER UNE FAMILLE ENTIÈRE :
 // les six séries, les cinq états — la boîte de propriétés les montre toutes.
 const SERIES = R('serie_1', 'séries', ['serie_1', 'serie_2', 'serie_3', 'serie_4', 'serie_5', 'serie_6']);
 const ETATS = R('reussi', 'états', ['reussi', 'faveur', 'disponible', 'attente', 'refuse']);
@@ -46,7 +45,7 @@ const FAMILLES = [
   { nom: 'Encadrés', role: 'Une phrase qui porte un état — la même forme que la tuile.',
     formes: [R('tuile_lisere', 'liseré'), R('rayon_tuile', 'rayon')], couleurs: [R('fond_tuile', 'fond'), ETATS],
     specimen: () => <Encadre etat="surveiller" titre="Un encadré">Trois recevabilités restent à contrôler.</Encadre> },
-  // LA LISTE À LISERÉ (3.5.202, Charles : « une carte, des lignes à liseré » — documents, messages, textes, ce qui m'attend).
+  // LA LISTE À LISERÉ.
   { nom: 'Listes à liseré', role: 'Une carte, une ligne par élément, le liseré de l’état à gauche, un filet entre les lignes. Pour les documents, messages, textes à lire, ce qui m’attend — dans Lucie et dans les deux espaces.',
     formes: [R('tuile_lisere', 'liseré'), R('rayon_carte', 'rayon')], couleurs: [R('fond_tuile', 'fond'), R('filet', 'filets'), ETATS],
     specimen: () => <ListeEtats><LigneEtat etat="surveiller" titre="Règlement des études 2026-2027" sous="à lire et à confirmer" onClick={() => {}} /><LigneEtat etat="reussi" titre="Attestation de réussite — UE 333" sous="reçue le 04/11/2026" onClick={() => {}} /><LigneEtat etat="disponible" titre="Message de la coordination" sous="non lu" onClick={() => {}} /></ListeEtats> },
@@ -105,7 +104,7 @@ const FAMILLES = [
 
 const LIB = { marquee: 'marquée', serree: 'serrée', aeree: 'aérée', pointille: 'pointillé', horizontaux: 'filets horizontaux', grille: 'grille complète' };
 
-/* LES JEUX DE COULEURS (Charles : « prévois plutôt des jeux de couleurs ») : six séries
+/* LES JEUX DE COULEURS : six séries
    choisies ensemble, qui vont ensemble — un clic, puis on retouche une série si besoin. */
 export const JEUX_SERIES = [
   ['Lucie (actuel)', ['#19537E', '#05B7E6', '#F9B619', '#8E4F9A', '#4FA64A', '#D14F8A']],
@@ -177,7 +176,7 @@ export default function CatalogueVisuels() {
   const [cible, setCible] = useState(null);   // le réglage visé par l'étiquette cliquée
   const [fen, setFen] = useState(false);
   const [volet, setVolet] = useState(1);
-  // UN CLIC RESTE SUR PLACE (Charles : « quand je clique sur les éléments, soit il va dans couleur, soit il quitte »).
+  // UN CLIC RESTE SUR PLACE.
   // L'étiquette ouvre les réglages de sa famille, sous le spécimen, et y désigne le sien.
   const chip = (r, onglet, f) => <button type="button" key={r.cle} onClick={() => { setOuvert(f.nom); setCible(r.cle); }}
     className="pastille-etat cursor-pointer" data-etat={onglet === 'design' ? 'neutre' : 'disponible'} title="Régler ici">{r.lib}</button>;
@@ -198,8 +197,7 @@ export default function CatalogueVisuels() {
 
           </div>))}
       </div>
-      {/* LA BOÎTE DE PROPRIÉTÉS (Charles : « plutôt une boîte de dialogue qui change les
-          propriétés »). Le spécimen à gauche, en direct ; les propriétés à droite, la
+      {/* LA BOÎTE DE PROPRIÉTÉS. Le spécimen à gauche, en direct ; les propriétés à droite, la
           propriété cliquée mise en évidence. Chaque changement vaut aussitôt pour tout Lucie. */}
       {ouvert && (() => { const f = FAMILLES.find(x => x.nom === ouvert); return f && (
         <Fenetre titre={`Propriétés — ${f.nom}`} sous={f.role} large="grande" onFermer={() => { setOuvert(null); setCible(null); }}

@@ -65,7 +65,7 @@ function modalitesDUE(ueNum, annee, code) {
   const liste = sess => Object.entries(e[sess] || {}).filter(([k, v]) => v && NATURES[k]).map(([k]) => k);
   return { s1: liste('s1'), s2: liste('s2'), validee: d.statut === 'validee' };
 }
-/* LE PLAN NOURRIT LA DUE (tranché par Charles) : les natures des évaluations du plan deviennent les modalités cochées de ce cours,
+/* LE PLAN NOURRIT LA DUE : les natures des évaluations du plan deviennent les modalités cochées de ce cours,
    session par session ; le mode de calcul s'y note aussi. Une DUE validée par la direction ne se modifie pas d'ici. */
 function nourrirDUE(ueNum, annee, code, evaluations, plans, par) {
   if (!ueNum) return 'sans unité';
@@ -84,7 +84,7 @@ function nourrirDUE(ueNum, annee, code, evaluations, plans, par) {
   } catch (e) { return `erreur : ${e.message}`; }
 }
 
-/* LE PLAN D'ÉVALUATION (3.5.189) : le mode de calcul et la part du continu, par session ; la nature, le rôle, le poids ou le
+/* LE PLAN D'ÉVALUATION : le mode de calcul et la part du continu, par session ; la nature, le rôle, le poids ou le
    maximum de chaque évaluation ; et les évaluations à créer (proposées depuis la DUE). Puis la DUE suit. */
 r.put('/:coursCode/plan', authRequired, (req, res) => {
   const annee = String(req.body?.annee || anneeDeTravail(req));

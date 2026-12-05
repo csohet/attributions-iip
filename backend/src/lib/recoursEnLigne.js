@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
- * LE RECOURS EN LIGNE (3.5.658, Charles, 23 novembre 2026 : « dans le module étudiant, ajouter la possibilité de faire un
- * recours s'il reçoit des résultats en deuxième session » ; « il faut intégrer le module de recours dans l'espace étudiant »).
+ * LE RECOURS EN LIGNE.
  *
  * Le RDE (art. 87-88) ouvre le recours contre un REFUS — en seconde session presque toujours, en première quand il n'y a rien
  * après — jamais contre un ajournement. La plainte se remet dans les QUATRE JOURS CALENDRIER qui suivent la publication des
@@ -66,7 +65,7 @@ export function refusRecourables(etudiantId, annee) {
     const publie = String(s.publie_le).slice(0, 10);
     const limite = ajouterJours(publie, n);
     const did = dossierExistant(etudiantId, l.ue_num, l.annee_scolaire, l.session);
-    // Un refus dont le délai est passé reste listé : l'espace le dit, en gris, sous l'unité (Charles, 23 novembre 2026).
+    // Un refus dont le délai est passé reste listé : l'espace le dit, en gris, sous l'unité.
     out.push({ ue_num: l.ue_num, ue_nom: nomUE(l.ue_num, l.annee_scolaire), annee: l.annee_scolaire, session: l.session,
       org: l.org, publie_le: publie, limite, ouvert: !did && jour <= limite, delai_jours: n,
       dossier: did ? etatPourLEtudiant(lireDossier(did)) : null });
@@ -92,15 +91,14 @@ export function etatPourLEtudiant(d) {
     envoye_le: envoye,
     externe_jusquau: envoye ? ((d.echeances || []).find(e => e.cle === 'externe')?.date || null) : null,
     pieces: (d.pieces || []).filter(p => p.categorie === 'plainte_en_ligne').length,
-    // Le texte de SA plainte, pour qu'il en imprime la copie à envoyer par recommandé (3.5.668).
+    // Le texte de SA plainte, pour qu'il en imprime la copie à envoyer par recommandé.
     griefs: et.plainte?.griefs || null,
   };
 }
 
 /** L'offre déposée au portail : les refus et leurs recours. */
 export function offreRecours(e, annee) {
-  /* LA COPIE PAR RECOMMANDÉ (3.5.668, Charles : « une copie de la demande de recours doit être envoyée par courrier
-     recommandé pour être valide ; vous pouvez imprimer ce document et joindre vos annexes »). L'espace compose la copie à
+  /* LA COPIE PAR RECOMMANDÉ. L'espace compose la copie à
      imprimer : il lui faut le nom de l'étudiant et l'adresse de l'établissement de sa section. */
   let etab = null;
   try {
@@ -165,7 +163,7 @@ export function introduireRecours(e, annee, x, pieces = [], envoyeLe = null) {
       ins.run(did, 'plainte_en_ligne', String(p.nom || propre).slice(0, 150), chemin, p.buffer.length, par);
     });
   }
-  // ENVOYÉ À LA DIRECTION, LA COORDINATION EN COPIE (Charles, 23 novembre 2026) : le délai de décision court (art. 89 §3).
+  // ENVOYÉ À LA DIRECTION, LA COORDINATION EN COPIE : le délai de décision court (art. 89 §3).
   try {
     const titre = `Recours introduit en ligne — ${String(e.nom || '').toUpperCase()} ${e.prenom || ''}, UE ${ue}`.replace(/\s+/g, ' ');
     const corps = `Refus de ${session === 2 ? 'seconde' : 'première'} session (${an}), publié le ${refus.publie_le.split('-').reverse().join('/')}. `

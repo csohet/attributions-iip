@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'ÉDITEUR DE LA DUE — PEU DE CHOIX, LE STYLE LUCIE (Charles, 8 octobre 2026 :
- * « il ne faut pas donner trop de choix au niveau mise en page »).
+ * L'ÉDITEUR DE LA DUE — PEU DE CHOIX, LE STYLE LUCIE.
  *
  * La police et la taille sont imposées. Cinq couleurs, celles de la maison :
  * bleu IIP, bleu clair IIP, or IIP, vert et fraise. Gras, italique, souligné ;
@@ -42,8 +41,7 @@ function EditeurDUE({ valeur, onChange }) {
     editorProps: { attributes: { class: 'texte-due px-4 py-3 min-h-[6rem] outline-none' } },
     onUpdate: ({ editor: e }) => onChange?.(e.getHTML()),
   });
-  /* « » ET « <p></p> » SONT LE MÊME TEXTE VIDE (Charles, 11 octobre 2026 : « dès que je mets une
-     lettre dans le titre, elle passe dans le corps du texte »). Les confondre rechargeait
+  /* « » ET « <p></p> » SONT LE MÊME TEXTE VIDE. Les confondre rechargeait
      l'éditeur à chaque rendu de la page — chaque lettre tapée ailleurs — et il prenait le curseur. */
   useEffect(() => {
     if (!editor || valeur === undefined) return;
@@ -68,7 +66,7 @@ function EditeurDUE({ valeur, onChange }) {
         <Bouton titre="Souligné" actif={editor.isActive('underline')} onClick={() => c.toggleUnderline().run()}><IconUnderline size={16} /></Bouton>
         <span className="w-px h-5 bg-slate-200 mx-1" />
         <Bouton titre="Puces" actif={editor.isActive('bulletList')} onClick={() => c.toggleBulletList().run()}><IconList size={16} /></Bouton>
-        {/* LES SOUS-PUCES (Charles, 14 octobre 2026) : décaler une puce d'un cran à droite en fait
+        {/* LES SOUS-PUCES : décaler une puce d'un cran à droite en fait
             une sous-puce du point au-dessus ; à gauche, elle remonte. Tab et Maj+Tab font de même. */}
         <Bouton titre="Sous-puce — décaler à droite (Tab)" onClick={() => c.sinkListItem('listItem').run()}><IconIndentIncrease size={16} /></Bouton>
         <Bouton titre="Remonter d'un niveau — décaler à gauche (Maj+Tab)" onClick={() => c.liftListItem('listItem').run()}><IconIndentDecrease size={16} /></Bouton>

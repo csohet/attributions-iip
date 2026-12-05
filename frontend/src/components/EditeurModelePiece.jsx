@@ -16,8 +16,7 @@ import { Toolbar, CustomTableCell, CustomTableHeader, ChampNode } from '../pages
 import { demander, informer } from '../lib/dialogue.jsx';
 
 /**
- * L'ÉDITEUR D'UN MODÈLE DE PIÈCE (Charles, 9 octobre 2026 : « un petit
- * éditeur — un peu de polices, de contenu, bouger les champs de données »).
+ * L'ÉDITEUR D'UN MODÈLE DE PIÈCE.
  *
  * Il vit DANS la Galerie des pièces : à gauche le texte, à droite la pièce
  * réelle, rendue par la route qui la produit, avec le brouillon. Ce n'est pas

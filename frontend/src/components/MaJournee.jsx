@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * MA JOURNÉE — EN TÊTE DE MES COURS (Charles, 28 octobre 2026 : « un aperçu de
- * ses cours du jour sous la forme d'un mini calendrier ; s'il clique dessus, il
- * peut prendre les présences, encoder une note, avoir accès à la liste des
- * étudiants »).
+ * MA JOURNÉE — EN TÊTE DE MES COURS.
  *
  * La journée à l'échelle du temps : une séance de deux heures est deux fois
  * plus large qu'une d'une heure, et un trait dit « maintenant ». Un clic sur une
@@ -45,11 +42,11 @@ export default function MaJournee({ onAgir, onSemaine }) {
   const [data, setData] = useState(null);
   const [jour, setJour] = useState(null);           // null : aujourd'hui (le serveur le dit)
   const [choisie, setChoisie] = useState(null);     // id de séance
-  /* UNE SÉANCE TOUCHÉE OUVRE SES PRÉSENCES (3.5.164, Charles : « quand je clique ici, cela doit ouvrir les présences ») ; une
+  /* UNE SÉANCE TOUCHÉE OUVRE SES PRÉSENCES ; une
      séance annulée n'en a pas, elle se sélectionne seulement. Le QR, les notes et la liste restent sous la frise. */
   const toucher = x => { setChoisie(x.id); if (onAgir && !x.annule) onAgir('presences', x); };
   const [projetee, setProjetee] = useState(null);
-  // LA PRÉSENCE PAR QR ET LE TICKET suivent Configuration → Mise en service (3.5.001) : éteints, pas de bouton.
+  // LA PRÉSENCE PAR QR ET LE TICKET suivent Configuration → Mise en service : éteints, pas de bouton.
   const [qrOuvert, setQrOuvert] = useState(false);
   useEffect(() => {
     fetch('/api/fonctions/moi', { headers: authHeaders() }).then(x => (x.ok ? x.json() : {})).then(f => setQrOuvert(!!f['presence.qr'])).catch(() => {});
@@ -62,7 +59,7 @@ export default function MaJournee({ onAgir, onSemaine }) {
     const lire = () => fetch(`/api/mes-cours/journee${jour ? `?date=${jour}` : ''}`, { headers: authHeaders() })
       .then(r => (r.ok ? r.json() : null))
       .then(j => {
-        // Une réponse d'une autre forme (relais, refus) ne fait pas tomber la page (3.5.185).
+        // Une réponse d'une autre forme (relais, refus) ne fait pas tomber la page.
         if (!vivant || !j || !Array.isArray(j.seances)) return;
         setData(j); setMaintenant(maintenantMin());
         // Par défaut, la séance en cours, sinon la prochaine du jour.
@@ -98,7 +95,7 @@ export default function MaJournee({ onAgir, onSemaine }) {
           <span className="objet-barre objet-barre-etat" style={{ '--e': 'var(--c-attente, #E8890C)' }}
             title="Sur la dev seulement : le QR se projette pour n’importe quelle séance, la date et la fenêtre de scan sont ignorées">mode essai</span>
         )}
-        {/* TOUTE LA SEMAINE, D'ICI (3.1.480, Charles : « je ne vois pas où le prof voit son horaire »). */}
+        {/* TOUTE LA SEMAINE, D'ICI. */}
         {onSemaine && <button type="button" className="text-second text-iip-blue underline" onClick={onSemaine}>Toute ma semaine</button>}
         <span className="ml-auto segments">
           <button type="button" className="px-2 py-1" title="Jour précédent" onClick={() => setJour(decaler(data.jour, -1))}><IconChevronLeft size={15} /></button>
@@ -154,8 +151,7 @@ export default function MaJournee({ onAgir, onSemaine }) {
             {s.annule ? <span className="text-slate-500"> · séance annulée</span>
               : <span className="text-slate-500"> · présences {s.presences.encodees} / {s.presences.attendus}</span>}
           </span>
-          {/* 3.5.986 — UNE ACTION FORTE, LE RESTE DANS « PLUS » (Charles, 4 décembre 2026 : « cinq boutons égaux pour la
-              séance »). Présences en fort ; QR, ticket de sortie, notes et étudiants dans le menu. */}
+          {/* UNE ACTION FORTE, LE RESTE DANS « PLUS ». Présences en fort ; QR, ticket de sortie, notes et étudiants dans le menu. */}
           {!s.annule && (
             <button type="button" className="bouton bouton-fort" onClick={() => onAgir?.('presences', s)}><IconUserCheck size={16} /> Présences</button>
           )}

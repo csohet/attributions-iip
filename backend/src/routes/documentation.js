@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — DOCUMENTATION : le corpus, ses versions, et la prise de connaissance
 //
-// Demandé par Charles le 20 septembre 2026 : « Une circulaire examens doit être
+// Demandé : « Une circulaire examens doit être
 // consultée par les MDP en début d'année. Ce sont les règles du jeu, donc elles
 // doivent être maîtrisées. Le professeur DOIT cocher "je confirme avoir pris
 // connaissance du document". Ceci est tracé. Si elle a coché sans lire, cela
@@ -12,12 +12,12 @@
 //
 // Parce qu'un dossier partagé ne prouve rien. Ce qui est demandé ici n'est pas
 // de RANGER des textes, c'est de rendre une règle OPPOSABLE à quelqu'un : de
-// pouvoir dire, un an après, « ce document vous a été présenté le 12 septembre
+// pouvoir dire, un an après, « ce document vous a été présenté
 // et vous en avez accusé réception ».
 //
 // L'écran d'aide de Lucie en est la démonstration involontaire : son contenu
 // vit dans un tableau JavaScript compilé dans l'application. Le modifier exige
-// un commit, une construction et un déploiement — si bien qu'au 20 septembre
+// un commit, une construction et un déploiement — si bien qu'
 // 2026 il ne disait pas un mot de la valorisation, de la délibération, des
 // diplômes, de l'échéancier ni du suivi d'équipe. UN TEXTE QUI COÛTE UN
 // DÉPLOIEMENT NE SE MET JAMAIS À JOUR. Le corpus vit donc en base.
@@ -33,7 +33,7 @@
 //     confirme_le  — elle a confirmé en avoir pris connaissance
 //
 // La case reste donc inactive tant que le serveur n'a pas servi le texte. Cela
-// ne prétend pas prouver la LECTURE — Charles l'a dit lui-même : coché sans
+// ne prétend pas prouver la LECTURE : coché sans
 // lire, c'est le problème de celui qui a coché. Cela prouve la PRÉSENTATION,
 // et c'est la seule chose qu'un logiciel puisse honnêtement établir.
 //
@@ -49,7 +49,7 @@
 // ── CE QUI DEMANDE UNE NOUVELLE CONFIRMATION, ET CE QUI N'EN DEMANDE PAS ────
 //
 // La règle d'origine disait : TOUTE nouvelle version remet le compteur à zéro.
-// Tranché autrement par Charles le 21 septembre 2026, au moment où les textes
+// Tranché autrement, au moment où les textes
 // deviennent modifiables dans Lucie « année après année » : corriger une date
 // ou une adresse ne doit pas remettre tout le personnel en devoir de relire.
 // Celui qui publie COCHE donc si les membres du personnel doivent relire et
@@ -63,8 +63,8 @@
 // TANT QU'AUCUNE ne demande de reconfirmer — cela se DÉDUIT des versions, on
 // ne recopie aucune confirmation (voir `etatLecture`).
 //
-// Qui publie : administrateur (le directeur, Charles Sohet, a ce rôle),
-// directeur et direction adjointe — « accès niveau 1 », pour Charles.
+// Qui publie : administrateur,
+// directeur et direction adjointe — « accès niveau 1 ».
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { modeEmploiPour, modeEmploiImprimable, STYLES_MODE_EMPLOI } from '../lib/modeEmploi.js';
@@ -86,7 +86,7 @@ import { rendreGuidePdf, imagesDuGuide } from '../lib/guideKit.js';
 const r = express.Router();
 
 /* QUI DÉPOSE ET PUBLIE — la direction, et personne d'autre.
- * Tranché par Charles le 20 septembre : le corpus est un acte de direction.
+ * Tranché : le corpus est un acte de direction.
  * Une procédure que chacun peut réécrire n'est plus une règle, c'est un avis. */
 /* La liste est le DÉFAUT des gestes « documentation.publier » et
  * « documentation.registre » (lib/gestes.js). */
@@ -102,13 +102,12 @@ export const NATURES = [
   { cle: 'note', libelle: 'Note de service', externe: false },
   { cle: 'aide', libelle: 'Mode d’emploi de Lucie', externe: false },
 ];
-/* LES TEXTES QUE L'IIP RÉDIGE S'ÉCRIVENT PAR PARTIES, DANS LUCIE (3.1.489, Charles : « Lucie deviendrait l'endroit où
- * on les crée, pas où on les importe ; l'endroit aussi pour les imprimer »). Décrets et circulaires restent ce qu'ils
+/* LES TEXTES QUE L'IIP RÉDIGE S'ÉCRIVENT PAR PARTIES, DANS LUCIE. Décrets et circulaires restent ce qu'ils
  * sont : des textes de la FWB, lus ou liés, pas réécrits ici. */
 export const NATURES_PAR_PARTIES = ['reglement', 'procedure', 'note'];
 
 export function migrerDocumentation(dbx) {
-  /* RDE/ROI ET PROJET PÉDAGOGIQUE AUSSI POUR LES ÉTUDIANTS (3.5.194, Charles : « mis à jour automatiquement depuis Lucie »).
+  /* RDE/ROI ET PROJET PÉDAGOGIQUE AUSSI POUR LES ÉTUDIANTS.
      Une seule fois : les destinataires se règlent ensuite dans Documentation. L'espace reçoit chaque nouvelle version. */
   try {
     const fait = dbx.prepare("SELECT 1 FROM lucie_config WHERE cle = 'corpus_etudiants_3_5_194'").get();
@@ -166,7 +165,7 @@ export function migrerDocumentation(dbx) {
     `);
   } catch (e) { console.error('[migration] documentation :', e.message); }
 
-  /* 2.12.91 — LE TEXTE DEVIENT MIS EN FORME, ET LA RECONFIRMATION UN CHOIX.
+  /* LE TEXTE DEVIENT MIS EN FORME, ET LA RECONFIRMATION UN CHOIX.
    * Additif et gardé : une colonne qui existe déjà ne se rajoute pas.
    *   format       'texte' (les versions d'avant, du texte brut) ou 'html'
    *   reconfirmer  1 = cette version demande une nouvelle confirmation. Vaut 1
@@ -273,8 +272,7 @@ r.get('/guide/:nom', authRequired, (req, res) => {
   res.sendFile(chemin);
 });
 
-/* « QUOI DE NEUF » SELON LE PROFIL (3.1.460, Charles, 29 octobre 2026 : « un prof ne doit pas savoir
- * qu'une amélioration qui ne le concerne pas a été faite »). Le guide vivait dans `public/` : n'importe
+/* « QUOI DE NEUF » SELON LE PROFIL. Le guide vivait dans `public/` : n'importe
  * qui le lisait en entier, et le filtre par public n'était qu'un choix d'affichage. Il est servi ICI, à
  * qui a un compte, et ce qui ne concerne pas son rôle est RETIRÉ avant l'envoi — nouveautés
  * (`<article data-pour>`), lignes du « En bref » et de « Ce qui vient ensuite » (`<li data-pour>`), et
@@ -291,14 +289,14 @@ export function nouveautesPour(html, role) {
     .replace(/<li data-pour="([^"]*)">[\s\S]*?<\/li>\s*/g, (m, pour) => (garde(pour) ? m : ''))
     .replace(/<nav class="filtres"[\s\S]*?<\/nav>\s*/, '');
 }
-/* LE MODE D'EMPLOI, SELON LE PROFIL (3.1.467) : chacun ne reçoit que les chapitres et les points de son métier ;
+/* LE MODE D'EMPLOI, SELON LE PROFIL : chacun ne reçoit que les chapitres et les points de son métier ;
    la direction peut regarder « comme » un public (`?voir=ens|sec|coo|dir`). */
 r.get('/mode-emploi', authRequired, (req, res) => {
   const voir = ['ens', 'sec', 'coo', 'dir'].includes(String(req.query.voir || '')) ? String(req.query.voir) : null;
   res.setHeader('Cache-Control', 'no-store');
   res.json(modeEmploiPour(req.user?.role || '', voir));
 });
-/* LE MODE D'EMPLOI EN UN SEUL PDF (3.1.512) : composé du même contenu, pour le même public. L'écran y joint les
+/* LE MODE D'EMPLOI EN UN SEUL PDF : composé du même contenu, pour le même public. L'écran y joint les
    captures (`images`, chemins du site) puis demande le PDF au serveur d'impression. */
 r.get('/mode-emploi/document', authRequired, (req, res) => {
   const voir = ['ens', 'sec', 'coo', 'dir'].includes(String(req.query.voir || '')) ? String(req.query.voir) : null;
@@ -308,7 +306,7 @@ r.get('/mode-emploi/document', authRequired, (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.json({ html, images, nom: `Lucie_mode_emploi_${version}` });
 });
-/* LE MODE D'EMPLOI EN PDF, AU MODÈLE DU KIT (3.1.521) : couverture, sommaire, un chapitre par page (lib/guideKit.js).
+/* LE MODE D'EMPLOI EN PDF, AU MODÈLE DU KIT : couverture, sommaire, un chapitre par page (lib/guideKit.js).
    GET dit quelles captures joindre ; POST les reçoit (data URL) et rend le PDF. Même public que le guide en ligne. */
 const voirDe = q => (['ens', 'sec', 'coo', 'dir'].includes(String(q || '')) ? String(q) : null);
 r.get('/mode-emploi/pdf/images', authRequired, (req, res) => {
@@ -390,8 +388,7 @@ r.get('/', authRequired, (req, res) => {
  * non sur un clic de l'écran : un écran peut prétendre avoir affiché ce qu'il
  * n'a pas reçu. La trace dit « le document a été servi à cette personne », et
  * elle ne peut le dire que depuis l'endroit qui le sert. */
-/* TOUT CONVERTIR EN UN GESTE (3.1.492, Charles : « tu n'as pas converti les procédures comme prévu » ; choisi : « tout
- * convertir en un geste »). La liste des textes de l'IIP qui ne sont pas encore par parties, avec le découpage proposé
+/* TOUT CONVERTIR EN UN GESTE. La liste des textes de l'IIP qui ne sont pas encore par parties, avec le découpage proposé
  * pour chacun ; puis la publication des textes cochés en version suivante, SANS demander de reconfirmation (le contenu
  * ne change pas, seule sa présentation), tout ou rien. Rien n'est publié par la lecture. */
 function texteEnParties(d, v) {
@@ -407,7 +404,7 @@ function aConvertir() {
       const der = derniereVersion(d.id);
       if (!der) return null;
       if (der.format !== 'parties') return { d, v: der, numero: der.numero };
-      /* UNE CONVERSION AUTOMATIQUE SE REFAIT (3.1.493) : tant que personne n'a retouché la version convertie, on repart du
+      /* UNE CONVERSION AUTOMATIQUE SE REFAIT : tant que personne n'a retouché la version convertie, on repart du
          dernier texte d'origine — la règle de découpage s'est améliorée, la conversion doit pouvoir en profiter. */
       if (der.resume_changement !== RESUME_CONVERSION) return null;
       const source = db.prepare(`SELECT * FROM corpus_version WHERE document_id = ? AND format != 'parties'
@@ -445,13 +442,13 @@ r.post('/conversion', authRequired, gesteRequis('documentation.publier'), (req, 
   res.json({ ok: true, convertis: faits });
 });
 
-/* DÉCOUPER L'EXISTANT EN PARTIES (3.1.489, tranché : « les découper »). Ne publie rien : la proposition revient à
+/* DÉCOUPER L'EXISTANT EN PARTIES. Ne publie rien : la proposition revient à
  * l'éditeur, la direction la relit et publie la version suivante — les confirmations suivent la règle habituelle. */
 r.get('/:cle/decouper', authRequired, gesteRequis('documentation.publier'), (req, res) => {
   const d = db.prepare('SELECT * FROM corpus_document WHERE cle = ?').get(req.params.cle);
   if (!d) return res.status(404).json({ error: 'Document introuvable.' });
   const v = derniereVersion(d.id);
-  // (3.6.071) Un brouillon préparé l'emporte sur le découpage automatique, tant qu'il n'a pas été publié tel quel.
+  // Un brouillon préparé l'emporte sur le découpage automatique, tant qu'il n'a pas été publié tel quel.
   const b = brouillonDe(d.cle);
   if (b && !(v?.format === 'parties' && v.resume_changement === b.resume)) return res.json({ ...assainirParties(b), brouillon: true, resume: b.resume });
   if (!v) return res.json({ parties: [] });
@@ -464,10 +461,10 @@ r.get('/:cle/decouper', authRequired, gesteRequis('documentation.publier'), (req
   res.json(decouperEnParties(html, d.titre));
 });
 
-/* IMPRIMER UN TEXTE DU CORPUS (3.1.489) : dans l'enveloppe commune des pièces (en-tête, filet, pied « produit par »).
+/* IMPRIMER UN TEXTE DU CORPUS : dans l'enveloppe commune des pièces (en-tête, filet, pied « produit par »).
  * Un texte par parties sort avec son sommaire et ses points numérotés ; un texte mis en forme, tel quel. La version
  * est dite sur la pièce : c'est sur CE texte-là qu'on s'est engagé. */
-/* LES CORRECTIONS PRÉPARÉES (5 décembre 2026, lib/correctionsTextes.js). La liste dit, texte par texte, chaque passage avant
+/* LES CORRECTIONS PRÉPARÉES. La liste dit, texte par texte, chaque passage avant
    et après, et ce qui n'a pas été retrouvé ; rien ne s'écrit par la lecture. La publication écrit la version suivante des textes
    cochés, au nom de la personne connectée, tout ou rien. */
 function correctionsEnAttente() {
@@ -518,7 +515,7 @@ r.get('/:cle/document', authRequired, (req, res) => {
     const c = corrigerVersion(d.cle, v);
     if (c) { v = { ...v, format: c.format, contenu: c.contenu }; numeroAffiche = `${v.numero + 1} (projet)`; }
   }
-  /* LA MISE EN PAGE CAMPUS (5 décembre 2026) : dans l'enveloppe commune, sans son en-tête ; le texte HTML tel qu'il est. */
+  /* LA MISE EN PAGE CAMPUS : dans l'enveloppe commune, sans son en-tête ; le texte HTML tel qu'il est. */
   if (req.query.style === 'campus') {
     let corps;
     if (v.format === 'parties') corps = corpsImprimable({ titre: d.titre, version: v, parties: JSON.parse(v.contenu).parties || [] });
@@ -649,8 +646,7 @@ r.get('/:cle/registre', authRequired, gesteRequis('documentation.registre'), (re
  *
  * « www.gallilex.cfwb.be/… » est évidemment une adresse : la refuser parce
  * qu'elle ne commence pas par https:// bloquait une publication pour un champ
- * FACULTATIF (constaté par Charles le 21 septembre, en publiant la procédure
- * VA). Une adresse sans protocole reçoit https:// ; ce qui n'a pas la forme
+ * FACULTATIF. Une adresse sans protocole reçoit https:// ; ce qui n'a pas la forme
  * d'une adresse reste refusé — un « javascript: » ne doit pas devenir un lien. */
 function lienSource(v) {
   const s = String(v ?? '').trim();
@@ -667,7 +663,7 @@ const refusLien = v => `« ${String(v).trim().slice(0, 80)} » n’est pas une a
  * Le même geste que l'import d'un dossier pédagogique : on dépose, Lucie
  * analyse, on VOIT le résultat, et rien n'est enregistré avant la publication.
  * Le fichier reste en mémoire le temps de l'analyse et n'est conservé nulle
- * part — le PDF d'un décret est en ligne, Charles ne veut pas qu'il alourdisse
+ * part — le PDF d'un décret est en ligne, il ne doit pas alourdir
  * la base. */
 const televersement = multer({
   storage: multer.memoryStorage(),

@@ -8,7 +8,7 @@ import ChampsAdresse from './ChampsAdresse.jsx';
 import { demander, informer } from '../lib/dialogue.jsx';
 
 /**
- * LES VISITES DE STAGE ET LA FICHE DE TRANSPORT (3.5.058, Charles, 2 novembre 2026). Trois faces :
+ * LES VISITES DE STAGE ET LA FICHE DE TRANSPORT. Trois faces :
  * les visites (planifier, marquer faite avec les kilomètres), la fiche de transport du mois (signée par la
  * personne puis par la direction), et — pour le secrétariat et la direction — le départ remboursé de chacun
  * et le taux au kilomètre. Serveur : `routes/visitesStage.js`, métier `lib/visitesStage.js`.
@@ -46,7 +46,7 @@ function FormVisite({ info, stages, visite, onFini, onAnnuler }) {
     const t = [depart.rue, [depart.cp, depart.localite].filter(Boolean).join(' ')].filter(x => String(x || '').trim()).join(', ');
     setV(p => (p.depart_texte === t ? p : { ...p, depart_texte: t }));
   }, [depart, v.depart]);
-  // LA DISTANCE SE CALCULE (3.5.059) : la carte (OpenStreetMap) propose l'aller-retour routier ; à défaut, la dernière
+  // LA DISTANCE SE CALCULE : la carte (OpenStreetMap) propose l'aller-retour routier ; à défaut, la dernière
   // distance tapée pour ce lieu depuis ce départ. Ce qu'on tape reste ce qui compte — un écart se signale sur la fiche.
   const [carte, setCarte] = useState(null);       // { km_calcule, raison } | 'calcul'
   useEffect(() => {
@@ -95,7 +95,7 @@ function FormVisite({ info, stages, visite, onFini, onAnnuler }) {
           </select></label>
         {v.depart === 'autre'
           ? <div className="text-second text-slate-600">D’où ?
-              {/* L'ADRESSE DE BELGIQUE (3.5.077, Charles : « ne faut-il pas la base de la Poste ? ») : le code postal propose la
+              {/* L'ADRESSE DE BELGIQUE : le code postal propose la
                   localité (bpost) et la rue (BeST) — un mot seul (« waterloo ») trouvait un Waterloo à l'étranger. */}
               <ChampsAdresse valeurs={depart} poser={(k, x) => setDepart(d => ({ ...d, [k]: x }))} /></div>
           : <div className="text-mention text-slate-500 self-end pb-2">{v.depart === 'domicile' ? (info.domicile || 'adresse de domicile : fiche du professeur') : info.ecole}</div>}
@@ -262,7 +262,7 @@ function FaceReglages({ info }) {
   const [taux, setTaux] = useState('');
   const [erreur, setErreur] = useState('');
   const charger = () => api('/regles').then(j => { setD(j); setTaux(j.taux ?? ''); }).catch(e => setErreur(e.message));
-  useEffect(() => { charger(); }, []);   // un effet ne rend jamais une promesse (3.5.616 : écran blanc)
+  useEffect(() => { charger(); }, []);   // un effet ne rend jamais une promesse
   async function regle(p, valeur) {
     try { await envoyer(`/regles/${p.id}`, 'PUT', { regle: valeur, remarque: p.remarque }); charger(); } catch (e) { informer({ message: e.message }); }
   }
@@ -302,7 +302,7 @@ function FaceReglages({ info }) {
   );
 }
 
-/* LE CONTENU, SANS LA FENÊTRE (3.5.068) : servi en fenêtre depuis Mes cours (le professeur, ses visites) et en page dans
+/* LE CONTENU, SANS LA FENÊTRE : servi en fenêtre depuis Mes cours (le professeur, ses visites) et en page dans
    Organisation → Stages → Visites et trajets (le secrétariat et la direction). Une seule source, deux portes. */
 export function VisitesTrajets({ onOutil = null }) {
   const [info, setInfo] = useState(null);

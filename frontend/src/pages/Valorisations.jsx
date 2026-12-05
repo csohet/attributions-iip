@@ -69,7 +69,7 @@ const DECISIONS = [
 ];
 
 export default function Valorisations() {
-  /* DEPUIS LE TABLEAU DE BORD (3.5.383) : « ?va=valider&annee=… » ouvre « Instruire en série » sur la validation de la direction. */
+  /* DEPUIS LE TABLEAU DE BORD : « ?va=valider&annee=… » ouvre « Instruire en série » sur la validation de la direction. */
   const depuisAccueil = (() => { try { const q = new URLSearchParams(window.location.search); return q.get('va') === 'valider' ? (q.get('annee') || null) : null; } catch { return null; } })();
   const [annee, setAnnee] = useState(depuisAccueil || getAnnee());
   const [lignes, setLignes] = useState(null);
@@ -240,14 +240,13 @@ export default function Valorisations() {
     } catch (err) { setErreur(err.message); }
   }
 
-  // Pas de droit, pas de porte (3.1.20) : instruire est un geste, réglable.
+  // Pas de droit, pas de porte : instruire est un geste, réglable.
   const peutInstruireVA = peutGeste('valorisation.instruire') && ecritModule('etudiants');
-  /* 3.5.986 — UNE SEULE ENTRÉE, LE PETIT TRAIN (Charles, 4 décembre 2026 : « rail 1·2·3 ET quatre grandes tuiles-portes : double
-     entrée »). Les étapes du circuit ne vivent plus dans le rail ni en tuiles-portes : un train « 1 Introduire · 2 Instruire ·
+  /* UNE SEULE ENTRÉE, LE PETIT TRAIN. Les étapes du circuit ne vivent plus dans le rail ni en tuiles-portes : un train « 1 Introduire · 2 Instruire ·
      3 Séance · 4 Valider », chaque étape ouvre sa fenêtre. La validation (4) ouvre « Instruire en série » sur le geste de la
      direction. Le tableau de synthèse et les séances en lot passent dans « Plus ». */
   const RAIL = [];
-  /* 3.5.986 — SORTIR → ÉDITIONS (Charles, 4 décembre 2026 : « PV produits sur chaque UE »). Le PV d'annexe 4 et les
+  /* SORTIR → ÉDITIONS. Le PV d'annexe 4 et les
      attestations ne sortent plus d'un bouton posé sur chaque unité : la pièce se déclare à Éditions, qui choisit l'unité. */
   const [editionsVA, setEditionsVA] = useState(false);
   const editionsAuRail = useEditionsEcran([{ cle: 'va-pv', label: 'PV d’annexe 4 et attestations de valorisation',
@@ -347,7 +346,7 @@ export default function Valorisations() {
             </div>
           </div>
         ) : (
-          /* 3.5.986 — UNE LISTE À FILETS, PAS UNE CARTE PAR ÉTUDIANT (Charles, 4 décembre 2026). */
+          /* UNE LISTE À FILETS, PAS UNE CARTE PAR ÉTUDIANT. */
           <div className="carte overflow-hidden">
             {tous.map(e => (
               <LigneEtudiant key={e.id} etudiant={e} annee={annee} editionsAuRail={editionsAuRail}
@@ -486,8 +485,7 @@ function LigneEtudiant({ etudiant, annee, ouvert, onBasculer, onAjouterUE,
             </span>
           )}
         </span>
-        {/* DÉLIBÉRER CET ÉTUDIANT, d'un clic depuis sa ligne (Charles, 2
-            octobre 2026) : toutes ses unités, du contrôle à la validation. */}
+        {/* DÉLIBÉRER CET ÉTUDIANT, d'un clic depuis sa ligne : toutes ses unités, du contrôle à la validation. */}
         {onDeliberer && (
           <button onClick={onDeliberer} className="bouton text-second px-2.5 py-1"
             title="Instruire, décider et valider toutes les unités de cet étudiant">
@@ -1521,7 +1519,7 @@ function ValoriserEnSerie({ annee, onClose, onCree }) {
                 déplie ICI, sous la liste qu'il alimente. */}
             {/* Le rappel « AD ouvre les unités de base » vivait ici, copié de la
                 matrice : il y lisait `m` et `TEINTE`, qui n'existent pas dans
-                cette fenêtre — l'écran tombait (29 septembre 2026). Retiré. */}
+                cette fenêtre — l'écran tombait. Retiré. */}
 
         {chercheOuvert && (
               <div className="border-t border-slate-200 bg-slate-50/60 p-3 space-y-2">
@@ -1723,7 +1721,7 @@ function ValoriserEnSerie({ annee, onClose, onCree }) {
 
                 <div className="flex flex-wrap items-end gap-3">
                   {/* LA NOTE NE SE SAISIT PAS : le serveur pose 50 % (RDE art. 29 § 3), que
-                      Lucie lit 10/20 (Charles, 7 octobre 2026). */}
+                      Lucie lit 10/20. */}
                   <div className="block">
                     <span className="text-second text-slate-600">Note</span>
                     <div className="h-9 mt-1 flex items-center text-sm text-slate-700">10/20 <span className="text-xs text-slate-400 ml-1.5">(50 % sur le PV)</span></div>
@@ -1895,7 +1893,7 @@ function FenetreDossier({ vid, onClose, onChange }) {
           </section>
         )}
 
-        {/* LA DEMANDE DE L'ÉTUDIANT (3.5.006) : sa motivation acquis par acquis, avec ses pièces numérotées —
+        {/* LA DEMANDE DE L'ÉTUDIANT : sa motivation acquis par acquis, avec ses pièces numérotées —
             ce que le Conseil lit pour décider (circulaire 9447, annexes 6 et 7). */}
         {d.demande_etudiant && (
           <section className="carte overflow-hidden">
@@ -2167,8 +2165,7 @@ function EtapeRecevabilite({ dossier, onEnregistrer, enCours }) {
 }
 
 /**
- * LE CHARGÉ DE COURS SE CHOISIT, IL NE SE TAPE PAS (Charles, 21 septembre
- * 2026). La liste est celle du personnel ; celui qui n'y figure pas — un
+ * LE CHARGÉ DE COURS SE CHOISIT, IL NE SE TAPE PAS. La liste est celle du personnel ; celui qui n'y figure pas — un
  * expert extérieur, un remplaçant pas encore encodé — s'écrit à la main
  * derrière le « + ». Un nom tapé est un nom qu'on orthographie de trois
  * façons, et qu'on ne retrouve plus ensuite.
@@ -2182,7 +2179,7 @@ function ChoixChargeDeCours({ valeur, onChange, className = '', ue = null, annee
       .then(r => (r.ok ? r.json() : [])).then(l => setPersonnes(Array.isArray(l) ? l : []))
       .catch(() => setPersonnes([]));
   }, []);
-  /* LES ATTRIBUTIONS PROPOSENT (2 octobre 2026) : les chargés de cours de
+  /* LES ATTRIBUTIONS PROPOSENT : les chargés de cours de
      l'UE en tête, et le premier — celui des cours visés, puis du plus grand
      volume — posé d'office quand rien n'est encore choisi. */
   useEffect(() => {
@@ -2231,7 +2228,7 @@ function ChoixChargeDeCours({ valeur, onChange, className = '', ue = null, annee
   );
 }
 
-/* « RENDU PAR » EN BADGES (Charles, 2 octobre 2026) : les chargés de cours
+/* « RENDU PAR » EN BADGES : les chargés de cours
    attribués aux cours visés sont posés d'office ; un clic sur un badge le
    retire ; « + » ajoute quelqu'un du personnel, ou un nom externe. La valeur
    enregistrée reste un texte — les noms séparés par des virgules. */
@@ -2335,7 +2332,7 @@ function EtapeAvis({ dossier, onEnregistrer, enCours }) {
               ue={dossier.ue_num || null} annee={dossier.annee_scolaire || null}
               cours={dossier.cible === 'cours' ? dossier.cible_detail || '' : ''} />
           </div>
-          {/* L'AVIS SE CHOISIT DANS UNE LISTE, OU S'ÉCRIT (2 octobre 2026). */}
+          {/* L'AVIS SE CHOISIT DANS UNE LISTE, OU S'ÉCRIT. */}
           <select value="" onChange={e => { const v = e.target.value; if (!v) return;
               const g = types.find(x => x.motifs.includes(v));
               if (!sens && g) setSens(g.titre.startsWith('Favorable') ? 'favorable' : g.titre.startsWith('Partiel') ? 'partiel' : 'defavorable');
@@ -2660,7 +2657,7 @@ function EtapeDecision({ dossier, bases, onEnregistrer, enCours }) {
  */
 
 // L'INSTRUCTION EN SÉRIE s'arrête à l'avis : la décision et la validation ont
-// leur porte, la séance du conseil (2 octobre 2026).
+// leur porte, la séance du conseil.
 const ETAPES_INSTRUIRE = ETAPES.filter(e => ['demande', 'recevabilite', 'avis'].includes(e.cle));
 
 /* ══ LA FRISE DU CIRCUIT — UN DOSSIER, CINQ ÉTAPES ════════════════════════
@@ -2697,8 +2694,7 @@ function AnalyserEnSerie({ annee, onClose, onChange, gesteInitial }) {
   const [q, setQ] = useState('');
   const [fSection, setFSection] = useState('');
   const [fUe, setFUe] = useState('');
-  /* « À VALIDER » N'EST PAS UN ÉTAT (3.5.663, Charles : « je ne le trouve pas » — KRYGIER, UE 254, refus décidé puis NOTIFIÉ sans
-     avoir été validé : son état « notifiée » le cachait du filtre « Décidée », alors que le tableau de bord le comptait). Le
+  /* « À VALIDER » N'EST PAS UN ÉTAT. Le
      tableau de bord compte « décidé, non validé » ; le filtre lit la même chose. */
   const [fEtat, setFEtat] = useState(gesteInitial === 'validation' ? '__a_valider' : '');
 
@@ -2845,8 +2841,7 @@ function AnalyserEnSerie({ annee, onClose, onChange, gesteInitial }) {
      unités sur la décision et la validation ; le dire ici évite de composer un
      lot entier pour apprendre ensuite qu'il ne passe pas. */
   const unitesRetenues = [...new Set(retenus.map(d => d.ue_num))];
-  /* LA VALIDATION TRAVERSE LES UNITÉS (3.5.389, Charles : « si cela a déjà été validé par les coordinations, en tant que directeur
-     je signe ; cela doit être possible ») : valider n'est pas une séance du Conseil mais la signature de la direction sur des
+  /* LA VALIDATION TRAVERSE LES UNITÉS : valider n'est pas une séance du Conseil mais la signature de la direction sur des
      dossiers déjà décidés. Seule la décision reste bornée à une séance. */
   const melangeSeance = !['recevabilite', 'validation'].includes(geste) && unitesRetenues.length > 1;
 
@@ -2902,8 +2897,7 @@ function AnalyserEnSerie({ annee, onClose, onChange, gesteInitial }) {
     return n;
   });
 
-  /* UNE ADMISSION N'EST PAS UNE DISPENSE (Charles, 29 septembre 2026 : « une
-     admission n'est pas une dispense mais… une admission »). Elle ne porte sur
+  /* UNE ADMISSION N'EST PAS UNE DISPENSE. Elle ne porte sur
      aucune unité : elle s'accorde ou se refuse, et l'écran le dit avec ses
      mots. Un lot ne mêle pas admissions et dispenses — deux décisions de
      nature différente. */
@@ -3258,7 +3252,7 @@ function AnalyserEnSerie({ annee, onClose, onChange, gesteInitial }) {
               {/* TROIS BRANCHES, ET C'EST LE VOCABULAIRE DE LA MAISON.
                   L'écran posait d'abord « accordée / refusée », puis une portée
                   par-dessus : deux questions là où le Conseil n'en tranche
-                  qu'une. Charles l'a dit dans ses mots — « dispense totale,
+                  qu'une. La règle — « dispense totale,
                   c'est VA/VAE totale ; sinon c'est une dispense partielle, et
                   là ce sera un ou des cours, ou un ou des AA ». C'est aussi la
                   constante DECISIONS du fichier, qui disait déjà totale ·
@@ -3596,7 +3590,7 @@ function CeQuiResteAFaire({ annee, onOuvrir }) {
   ].filter(([k]) => (j.paquets[k] || []).length);
 
   if (!TUILES.length) return null;
-  /* 3.5.986 — UN CHIFFRE, UN CLIC (Charles, 4 décembre 2026 : « jusqu'à dix tuiles avec listes de noms »). Chaque paquet est
+  /* UN CHIFFRE, UN CLIC. Chaque paquet est
      une tuile compacte ocre ; les noms se lisent au survol, et le clic ouvre la liste, d'où chaque dossier s'ouvre. */
   return (
     <>
@@ -3731,7 +3725,7 @@ function EtapeValidation({ dossier, peutValider, peutDevalider, manques,
  * ÉTAPE 5 — LE TEST OU L'ÉPREUVE COMPLÉMENTAIRE.
  *
  * Quand le Conseil ne peut pas se prononcer sur pièces, il fixe un test
- * (AGCF du 13.12.2024, art. 2 §3, art. 4 §2 et art. 6). Pour une ADMISSION, ce
+ * Pour une ADMISSION, ce
  * test porte sur les capacités préalables requises : à l'IIP, le français et
  * les mathématiques. Ces deux résultats vivaient dans la tête de celui qui
  * avait corrigé, ou sur une feuille dans une farde — donc nulle part le jour
@@ -4241,7 +4235,7 @@ function MatriceIntroduction({ annee, onClose, onCree }) {
 
 /* ══ DÉCIDER PAR ÉTUDIANT ═════════════════════════════════════════════════
  *
- * Demandé par Charles le 21 septembre 2026 : « on reçoit parfois un dossier
+ * Demandé : « on reçoit parfois un dossier
  * pour un étudiant et plusieurs UE. On traite toutes les UE de tout le monde en
  * même temps. On sort le PV quand tout est fait. Il me faut la possibilité
  * d'encoder et accepter les VA pour un étudiant. »
@@ -4277,9 +4271,7 @@ function choixInitial(d) {
   return { branche: 'totale', cible: 'cours', coches: [], motif: '' };
 }
 
-/* LES ÉTAPES D'UN DOSSIER, SUR SA LIGNE (1er octobre 2026, la coordination
-   d'imagerie médicale : « étudier toutes les demandes d'un étudiant — toutes les
-   étapes »). « Décider par étudiant » bloquait une unité tant que recevabilité
+/* LES ÉTAPES D'UN DOSSIER, SUR SA LIGNE. « Décider par étudiant » bloquait une unité tant que recevabilité
    ou avis manquaient, sans offrir de les poser : on était renvoyé ailleurs, et
    l'écran ne suivait plus le circuit. Les étapes s'ouvrent ici, avec LES MÊMES
    formulaires que la fiche d'un dossier — un second jeu finirait par différer. */
@@ -4335,7 +4327,7 @@ function InstruireUnite({ vid, onChange, freres = [] }) {
   return (
     <div className="space-y-2 rounded-champ border border-slate-200 p-2">
       {erreur && <div className="text-second text-rose-700 flex items-start gap-1.5"><IconAlertTriangle size={14} className="mt-0.5 flex-none" />{erreur}</div>}
-      {/* LES DATES VALENT POUR TOUT LE DOSSIER DE L'ÉTUDIANT (2 octobre 2026) :
+      {/* LES DATES VALENT POUR TOUT LE DOSSIER DE L'ÉTUDIANT :
           les poser ici les pose sur ses autres demandes encore à instruire. */}
       <EtapeDemande dossier={v} delai={d.delai} enCours={enCours}
         onEnregistrer={async c => {
@@ -4359,10 +4351,7 @@ function InstruireUnite({ vid, onChange, freres = [] }) {
 
 /* ══ LA SÉANCE DU CONSEIL — DEUX PORTES, UNE RÉPONSE ══════════════════════
  *
- * Charles, 2 octobre 2026 : « on réunit la coordination, elle a pris l'avis des
- * chargés de cours ; on passe chaque étudiant en revue et on dit ok, pas ok,
- * pour telle UE ou une autre — ça doit aller vite MAIS ça doit être complet ».
- * Et : « les deux types d'encodage (par UE ou par étudiant) dans les mêmes
+ * * Et : « les deux types d'encodage (par UE ou par étudiant) dans les mêmes
  * standards visuels, et le même encodage — des portes d'entrée différentes pour
  * une même réponse ».
  *
@@ -4397,7 +4386,7 @@ function choixDepuisAvis(d) {
   return {
     branche: sens, cible: d.cible === 'aa' ? 'acquis' : 'cours',
     coches: sens === 'partielle' ? demande : [],
-    // LE MOTIF EST CELUI DU CONSEIL (Charles, 7 octobre 2026) : l'avis du
+    // LE MOTIF EST CELUI DU CONSEIL : l'avis du
     // chargé de cours se lit à côté, il ne se recopie pas dans la décision.
     motif: '',
     base: d.base_code || '', propose: !!sens,
@@ -4488,7 +4477,7 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
     // eslint-disable-next-line
   }, [cle, dossiers, constatPartiel]);
 
-  /* LES PRÉSENTS DE LA SÉANCE (3.5.190) : les membres du Conseil des unités à l'écran, présents d'office, l'absent se décoche ;
+  /* LES PRÉSENTS DE LA SÉANCE : les membres du Conseil des unités à l'écran, présents d'office, l'absent se décoche ;
      arrêter les décisions ouvre la séance de chaque unité (PV d'annexe 4) avec ces présences. */
   const uesEcran = [...new Set(lignes.map(d => d.ue_num))].sort((a, b) => a - b).join(',');
   useEffect(() => {
@@ -4509,7 +4498,7 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
     }
   }, [choix, lignes, composantes, annee]);
 
-  /* LE CONSTAT PROPOSÉ D'UN ACCORD PARTIEL (3.5.190, Charles : « proposer le constat d'office ») : tant que la remarque est vide
+  /* LE CONSTAT PROPOSÉ D'UN ACCORD PARTIEL : tant que la remarque est vide
      ou n'est que la proposition, elle suit les cours cochés ; dès qu'on l'écrit, elle est au Conseil. */
   const avecConstat = x => {
     if (x?.branche !== 'partielle' || !constatPartiel) return x;
@@ -4544,12 +4533,12 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
   const prets0 = lignes.filter(d => aEcrire(d) && !manqueDe(d));
   const prets = prets0;
   const aValider = lignes.filter(d => d.pret_a_valider && !aEcrire(d));
-  // TOUT CE QUI EST ARRÊTÉ, EN UNE FOIS (3.5.186, Charles : « je ne fais que valider alors que je l'ai déjà fait ») : les dossiers
+  // TOUT CE QUI EST ARRÊTÉ, EN UNE FOIS : les dossiers
   // de la section dont la décision est arrêtée et complète, validés en un geste — par séance (section + date), comme le serveur l'exige.
   const tousAValider = (dossiers || []).filter(d => (!section || d.section === section) && d.pret_a_valider && d.decision_le && !d.valide_le);
   const fait = x => x.lignes.every(d => d.valide_le || (d.decision_le && !aEcrire(d)) || MOTS_ETAT_BLOQUANT(d));
 
-  // AU CAS PAR CAS OU EN UNE FOIS (2 octobre 2026) : `seules` restreint le
+  // AU CAS PAR CAS OU EN UNE FOIS : `seules` restreint le
   // geste à une UE ; sans elle, toutes les UE prêtes de l'écran partent.
   async function arreter(suivant = true, seules = null) {
     const prets = seules || prets0;
@@ -4629,8 +4618,7 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
     <Fenetre icone={IconRubberStamp} large="ecran" hauteurFixe onFermer={onClose}
       titre="Séance du conseil — valorisation"
       sous={`${annee} · ${groupes.length} ${mode === 'etudiant' ? 'étudiant(s)' : 'unité(s)'} · ${(dossiers || []).filter(d => !section || d.section === section).length} demande(s)`}>
-      {/* CE QUI SE POSE UNE FOIS POUR TOUTE LA SÉANCE. 3.5.986 — une seule ligne (Charles, 4 décembre 2026 : « deux rangées
-          de réglages ») ; les présents se déplient depuis le bouton « Présents », en fin de barre. */}
+      {/* CE QUI SE POSE UNE FOIS POUR TOUTE LA SÉANCE. une seule ligne ; les présents se déplient depuis le bouton « Présents », en fin de barre. */}
       <div className="flex flex-nowrap items-center gap-2 pb-3 mb-3 border-b border-slate-200 text-second text-slate-600 overflow-x-auto">
         <div className="segments">
           {[['etudiant', 'Par étudiant'], ['ue', 'Par UE']].map(([v, l]) => (
@@ -4646,9 +4634,7 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
           {sections.map(x => <option key={x} value={x}>{x}</option>)}
         </select>
         <span>Base par défaut <BulleAide titre="Base de la décision">La base légale qui part dans eProm : VAF V1 à V4 ou VANFI. Elle se propose à chaque UE accordée ; chaque UE peut en porter une autre, sur sa ligne.</BulleAide></span>
-        {/* CHOISIR LA BASE ICI LA POSE SUR TOUTES LES UE DE L'ÉCRAN (Charles,
-            2 octobre 2026 : « ça doit forcer toutes les décisions pour cet
-            étudiant ») ; chacune se change ensuite sur sa ligne. */}
+        {/* CHOISIR LA BASE ICI LA POSE SUR TOUTES LES UE DE L'ÉCRAN ; chacune se change ensuite sur sa ligne. */}
         <select value={baseCommune} onChange={e => {
             const v = e.target.value;
             setBaseCommune(v);
@@ -4763,8 +4749,7 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
                             {d.valide_le ? (
                               <span className="text-second"><PastilleEtat etat={ETAT_DECISION[choixInitial(d).branche] || 'neutre'} className="mr-1.5">{LIB_DECISION[choixInitial(d).branche] || '—'}</PastilleEtat>
                                 validée le {String(d.valide_le).slice(0, 10).split('-').reverse().join('/')}{d.valide_par ? ` par ${d.valide_par}` : ''}
-                                {/* ROUVRIR, LÀ OÙ L'ON VOIT LA DÉCISION (Charles, 7 octobre 2026 : « si
-                                    le CDE a validé, on ne peut pas revenir en arrière »). Direction,
+                                {/* ROUVRIR, LÀ OÙ L'ON VOIT LA DÉCISION. Direction,
                                     motif écrit, conservé au journal. */}
                                 {PEUT_DEVALIDER.includes(getUser()?.role) && (
                                   <button type="button" className="ml-2 text-xs underline text-iip-blue" onClick={async () => {
@@ -4787,8 +4772,7 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
                                   ))}
                                 </div>
                                 {c.propose && <div className="text-xs text-slate-500">proposé par l’avis — à confirmer</div>}
-                                {/* LA MÊME DISPENSE POUR PLUSIEURS (porte 3, par UE — 2 octobre
-                                    2026) : la décision de cette ligne se reporte sur les autres
+                                {/* LA MÊME DISPENSE POUR PLUSIEURS : la décision de cette ligne se reporte sur les autres
                                     étudiants de l'UE encore à décider ; chacune se corrige ensuite. */}
                                 {mode === 'ue' && c.branche && lignes.length > 1 && (
                                   <button type="button" className="text-xs underline text-iip-blue"
@@ -4805,7 +4789,7 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
                                 )}
                                 {c.branche === 'refusee' && (
                                   <>
-                                    {/* LE MOTIF SE CHOISIT, PUIS SE COMPLÈTE (2 octobre 2026). */}
+                                    {/* LE MOTIF SE CHOISIT, PUIS SE COMPLÈTE. */}
                                     <select value="" onChange={e => e.target.value && poser(d.id, { motif: c.motif?.trim() ? `${c.motif.trim()} ${e.target.value}` : e.target.value })}
                                       className="controle w-full !h-7 !px-1.5 text-second">
                                       <option value="">Motif type du refus…</option>
@@ -4820,7 +4804,7 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
                                       className="controle w-full h-auto py-1 text-second" />
                                   </>
                                 )}
-                                {/* LA BASE SE CHOISIT UE PAR UE (2 octobre 2026) : celle de la
+                                {/* LA BASE SE CHOISIT UE PAR UE : celle de la
                                     séance n'est qu'un défaut. */}
                                 {(c.branche === 'totale' || c.branche === 'partielle') && (
                                   <select value={c.base || ''} onChange={e => poser(d.id, { base: e.target.value })}
@@ -4852,7 +4836,7 @@ export function DeliberationVA({ annee, onClose, onChange, mode: modeDepart = 'e
                                               {on ? '✓ ' : ''}{lib}</button>
                                           );
                                         })}
-                                    {/* LE STAGE DISPENSÉ EN PARTIE (2 octobre 2026) : un nombre sur
+                                    {/* LE STAGE DISPENSÉ EN PARTIE : un nombre sur
                                         le total prévu, écrit dans la remarque du Conseil. */}
                                     {c.cible !== 'acquis' && (comp?.cours || []).filter(k => k.stage && (c.coches || []).includes(k.cours_code)).map(k => (
                                       <div key={k.cours_code} className="flex flex-wrap items-center gap-1.5 mt-1.5 text-second">

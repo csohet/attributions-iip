@@ -6,9 +6,7 @@ import { authHeaders } from '../lib/api.js';
 import { demander } from '../lib/dialogue.jsx';
 
 /**
- * LES DATES DE L'UE FACE À L'HORAIRE RÉEL (Charles, 28 octobre 2026 : « il faut
- * surtout que le premier dixième et le dernier dixième soient alignés aux
- * horaires réels, et vice versa »).
+ * LES DATES DE L'UE FACE À L'HORAIRE RÉEL.
  *
  * Une ligne par organisation d'UE : ses dates d'ouverture et de fermeture, la
  * première et la dernière séance de l'horaire, les deux premiers dixièmes (celui

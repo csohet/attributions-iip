@@ -56,7 +56,7 @@ export default function RepartitionPeriodes({ annee: anneeImposee = null } = {})
       : {});
   }
 
-  /* AJUSTER AU DÉTAIL (24 novembre 2026, Charles) : la fenêtre part des chiffres ENREGISTRÉS ou proposés. Ce qui est
+  /* AJUSTER AU DÉTAIL : la fenêtre part des chiffres ENREGISTRÉS ou proposés. Ce qui est
      tapé dans le tableau pour cette UE et pas encore enregistré serait remplacé : on le dit avant d'ouvrir. */
   async function ouvrirAjuster(u) {
     const prefixe = `${u.ue_num}|${u.num_organisation || 1}|`;

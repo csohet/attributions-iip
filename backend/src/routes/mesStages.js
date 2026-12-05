@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// MES STAGES ET LE LIEN DU MAÎTRE DE STAGE (3.5.213, Charles, 8 novembre 2026 : « il faut avancer » ; choisis : la fiche du
+// MES STAGES ET LE LIEN DU MAÎTRE DE STAGE (choisis : la fiche du
 // superviseur et une porte pour le maître de stage).
 //
 // Le SUPERVISEUR (le professeur de stage, `stage.professeur_id`) voit ses stages de l'année — étudiant, lieu, maître de
@@ -103,7 +103,7 @@ r.put('/:stageId/fiche/:ficheId', authRequired, (req, res) => {
   res.json(x);
 });
 
-/* LES HEURES EFFECTUÉES, CONFIRMÉES PAR LE SUPERVISEUR (3.5.588, Charles : « on garde tout » — maquette des stages). Une fois le
+/* LES HEURES EFFECTUÉES, CONFIRMÉES PAR LE SUPERVISEUR. Une fois le
    stage commencé ; elles comptent vers le minimum d'heures de la section (Organisation → Stages → 6). */
 r.put('/:stageId/heures', authRequired, (req, res) => {
   if (req.user?.apercuProfId) return res.status(403).json({ error: 'Aperçu : lecture seule.' });

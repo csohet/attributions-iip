@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE RAPPEL DES IMPAYÉS (3.5.923, Charles, 2 décembre 2026 : « envoyer depuis Finances un rappel aux étudiants en dette » ; tranché :
- * en lot et fiche par fiche ; un courriel à l'adresse d'institut avec le montant et le QR de paiement ; un texte proposé, modifiable
- * avant l'envoi). Le montant, le virement et le plan viennent de calculerFrais — en 2026-2027, de l'ancien logiciel. Chaque envoi
+ * LE RAPPEL DES IMPAYÉS. Le montant, le virement et le plan viennent de calculerFrais — en 2026-2027, de l'ancien logiciel. Chaque envoi
  * entre au registre des envois (type `rappel_impayes`).
  */
 import db from '../db/index.js';

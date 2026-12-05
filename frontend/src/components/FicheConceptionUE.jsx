@@ -1,12 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LA FICHE DE CONCEPTION D'UNE UE (3.5.783, Charles, 28 novembre 2026 : « je pense d'abord au pédagogique… J'analyse chaque UE :
-   est-ce un cours unique, un cours en plusieurs modules (activités différentes) ? L'évaluation : continue, des contrôles, un examen —
-   en fin d'UE, pas forcément en session. Une remédiation ? Une seconde session ? C'est le fameux verre en étapes : cours = activités ;
-   je répartis l'autonomie pour faire ce que je veux. Je respecte aussi les conditions : la taille des groupes »).
-   3.5.824 (Charles, 30 novembre 2026, projet D : « étape 2, le programme de chaque section : les verres, l'évaluation, l'autonomie,
-   les locaux, la taille des groupes » ; « l'autonomie dans un badge, orange si pas assez, vert si ok ; on ne peut JAMAIS en avoir plus ;
-   son usage DOIT être une activité ; de base un cours = cours en auditoire, et 3 périodes d'évaluation, dans le cours ou dans
-   l'autonomie »). Trois onglets : la structure (le verre du laboratoire), les activités, l'évaluation — lue de la DUE, modifiable dans
+/* (CS) LA FICHE DE CONCEPTION D'UNE UE.
+   3.5.824. Trois onglets : la structure (le verre du laboratoire), les activités, l'évaluation — lue de la DUE, modifiable dans
    la DUE. `integre` : le contenu du volet de l'étape 2, sans fenêtre. L'écriture passe par PUT /api/grille/cours. */
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { IconTrash, IconDeviceFloppy, IconCheck, IconAlertTriangle, IconArrowRight } from '@tabler/icons-react';
@@ -33,15 +27,13 @@ const appel = async (url, opts = {}) => {
 // Ce que reçoit l'étudiant au titre du DOSSIER : ni la seconde session, ni ce qui est pris sur l'autonomie.
 export const recuDossier = c => c.activites.filter(a => a.vu_etudiant !== false && a.nature !== 'seconde_session' && !a.autonomie)
   .reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0)
-  // L'AUTONOMIE DU COURS COMPTE dans ce que reçoit l'étudiant (3.5.855, Charles : « tu ne comptes pas l'autonomie »).
+  // L'AUTONOMIE DU COURS COMPTE dans ce que reçoit l'étudiant.
   + c.activites.filter(a => a.autonomie).reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0)
   + Math.max(0, (Number(c.autonomie_placee) || 0) - c.activites.filter(a => a.autonomie).reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0));
-// L'autonomie d'un cours : ses activités marquées « sur l'autonomie », ou ce que le verre a pris au-delà du dossier (3.5.839).
+// L'autonomie d'un cours : ses activités marquées « sur l'autonomie », ou ce que le verre a pris au-delà du dossier.
 export const autonomieMarquee = c => c.activites.filter(a => a.autonomie).reduce((t, a) => t + (Number(a.periodes_groupe) || 0), 0);
-/* L'UE ENTIÈRE FAIT FOI (3.5.855, Charles : « cours 1 : 20, cours 2 : 60, autonomie 20 : l'étudiant doit, pour l'UE, avoir 100
-   périodes — même si c'est déclaré autrement »). Ce que reçoit un étudiant, cours et autonomie compris, face au dossier entier. */
-/* CE QUI EST OBLIGATOIRE, CE SONT LES COURS (3.5.900, Charles : « l'étudiant doit avoir ce qui est dans cours ; le reste peut servir à
-   la remédiation, concerner certains étudiants ») : chaque cours reçoit ses périodes du dossier ; l'autonomie n'entre pas ici. */
+/* L'UE ENTIÈRE FAIT FOI. Ce que reçoit un étudiant, cours et autonomie compris, face au dossier entier. */
+/* CE QUI EST OBLIGATOIRE, CE SONT LES COURS : chaque cours reçoit ses périodes du dossier ; l'autonomie n'entre pas ici. */
 export function bilanUE(cours) {
   const coursDe = c => recuDossier(c) - autonomieDe(c);
   const recu = Math.round(cours.reduce((t, c) => t + coursDe(c), 0) * 100) / 100;
@@ -52,9 +44,7 @@ export function bilanUE(cours) {
 export const autonomieDe = c => Math.max(autonomieMarquee(c), Number(c.autonomie_placee) || 0);
 
 /** Le badge de l'autonomie : vert = tout est placé, orange = il en reste, brique = plus que l'UE n'en porte (refusé à l'écriture). */
-/* LA RÈGLE DES ATTRIBUTIONS (3.5.849, Charles : « dans les attributions de la 333 tu dis que tout est bon, mais dans préparer
-   l'année tu notes 20 sur 34 » ; tranché : les deux lectures, la règle des attributions fait foi). Recopie d'`analyseAutonomieUE`
-   (routes/attributions.js, 3.5.680) : l'autonomie des PROFESSEURS (tous groupes) doit tenir entre l'autonomie du dossier × le
+/* LA RÈGLE DES ATTRIBUTIONS. Recopie d'`analyseAutonomieUE` : l'autonomie des PROFESSEURS (tous groupes) doit tenir entre l'autonomie du dossier × le
    multiple que tous les cours atteignent et × le multiple du cours le plus dédoublé. Par étudiant, on la montre à côté. */
 const totalProf = (c, auto) => c.activites.filter(a => !!a.autonomie === auto && (auto || (a.vu_etudiant !== false && a.nature !== 'seconde_session')))
   .reduce((t, a) => t + (Number(a.periodes_groupe) || 0) * Math.max(1, Number(a.groupes) || 1), 0);
@@ -253,7 +243,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                   <div key={c.cours_code} className="py-2 grid gap-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
                     <span><b>{c.cours_code}</b> {c.nom}</span>
                     <span><span className="text-slate-500">1re session : </span>{e.s1?.length ? e.s1.join(', ') : (() => {
-                      // SANS DUE, CE QUI EST PRÉVU (3.5.838) : les activités d'évaluation du cours, et leur durée en heures.
+                      // SANS DUE, CE QUI EST PRÉVU : les activités d'évaluation du cours, et leur durée en heures.
                       const ev = c.activites.filter(a => a.nature === 'evaluation');
                       const h = p => { const m = Math.round((Number(p) || 0) * 50); return `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
                       return ev.length ? <span>{ev.map(a => `${a.libelle || 'Évaluation'} · ${h(a.periodes_groupe)}`).join(', ')} <span className="text-slate-400">(prévu, DUE à préciser)</span></span>
@@ -267,7 +257,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
       })()}
 
       {vue === 'detail' && (() => {
-        /* UN TABLEAU SOBRE (3.5.835, maquette B validée) : un seul en-tête de colonnes pour toute l'UE, chaque cours en intertitre ;
+        /* UN TABLEAU SOBRE : un seul en-tête de colonnes pour toute l'UE, chaque cours en intertitre ;
            les cellules se lisent comme du texte et deviennent un champ au survol ou au clic (`.champ-discret`). */
         const COLS = `minmax(0,1.4fr) 7.5rem 3.5rem 6rem 6.5rem minmax(7rem,1fr) 3.5rem ${(d.materiels || []).length ? 'minmax(0,1fr) ' : ''}2rem`;
         return (
@@ -277,8 +267,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
               {(d.materiels || []).length > 0 && <span>Matériel</span>}<span />
             </div>
             {cours.map(c => {
-              /* LE COURS ET L'AUTONOMIE SE LISENT CHACUN CONTRE LE DOSSIER (3.5.874, Charles : « il faut voir que le cours est ok et
-                 l'autonomie ok : 24/24 + 5/… ») : les périodes du cours (hors autonomie) contre celles du dossier ; l'autonomie contre
+              /* LE COURS ET L'AUTONOMIE SE LISENT CHACUN CONTRE LE DOSSIER : les périodes du cours (hors autonomie) contre celles du dossier ; l'autonomie contre
                  celle de l'UE (celle du cours seul quand l'UE n'a qu'un cours, sinon celle de toute l'UE entre parenthèses). */
               const r = recuDossier(c) - autonomieDe(c), okCours = !c.dp || r + 0.01 >= c.dp, ok = okCours;
               const autUE = Number(d.autonomie_ue) || 0, autC = autonomieDe(c), autTout = cours.reduce((t, x) => t + autonomieDe(x), 0);
@@ -293,7 +282,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                     {(autC > 0 || autUE > 0) && <span className="text-second" style={{ color: okAut ? 'var(--c-reussi)' : 'rgb(var(--gris-500))' }}
                       title="L’autonomie prise par ce cours, contre celle que le dossier donne à l’UE">
                       + {okAut ? '✓ ' : ''}autonomie {nf(autC)}{cours.length === 1 ? `/${nf(autUE)}` : ` (UE : ${nf(autTout)}/${nf(autUE)})`}</span>}
-                    {/* LES PAPIERS (3.5.898) : quand les attributions disent autre chose que ce que vivent les étudiants, l'écart se lit ici. */}
+                    {/* LES PAPIERS : quand les attributions disent autre chose que ce que vivent les étudiants, l'écart se lit ici. */}
                     {c.papiers && (Math.abs(c.papiers.periodes - c.papiers.reel_periodes) > 0.01 || Math.abs(c.papiers.autonomie - c.papiers.reel_autonomie) > 0.01) && (
                       <span className="text-second whitespace-nowrap" style={{ color: 'var(--c-attente)' }}
                         title={`Attributions (les papiers) : ${nf(c.papiers.periodes)} p. + ${nf(c.papiers.autonomie)} aut. · Ce que vivent les étudiants (chaque groupe suit le groupe le mieux servi) : ${nf(c.papiers.reel_periodes)} p. + ${nf(c.papiers.reel_autonomie)} aut.`}>
@@ -301,8 +290,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                     {(() => { const t = c.activites.reduce((x, a) => x + (Number(a.periodes_groupe) || 0), 0);
                       return <span className="text-second text-slate-500 ml-auto tabular-nums" title="Toutes les activités du cours, autonomie comprise ; une période = 50 minutes">total {nf(t)} p. · {heures(t)}</span>; })()}
                   </div>
-                  {/* UNE LIGNE PAR ACTIVITÉ (3.5.871, Charles : « au lieu de mettre deux lignes, une ligne par activité : périodes +
-                      autonomie ») : la ligne d'autonomie d'une activité (même type) se lit dans la colonne Autonomie de cette activité ;
+                  {/* UNE LIGNE PAR ACTIVITÉ : la ligne d'autonomie d'une activité (même type) se lit dans la colonne Autonomie de cette activité ;
                       la base garde ses deux lignes. Une autonomie sans activité du même type reste une ligne à part. */}
                   {lignesDe(c).map(({ i, j }) => { const a = c.activites[i]; const aut = j != null ? c.activites[j] : null; return (
                     <div key={`${i}-${j ?? ''}`} className="grid gap-2 items-center px-1 py-0.5 border-b" style={{ gridTemplateColumns: COLS, borderColor: 'var(--c-filet-pale, #F0F2F5)' }}>
@@ -325,8 +313,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                             {aut && <span className="text-mention text-slate-400">aut.</span>}</span>}
                       {(() => { const t = (Number(a.periodes_groupe) || 0) + (aut ? Number(aut.periodes_groupe) || 0 : 0);
                         return <span className="text-right tabular-nums whitespace-nowrap" title="Périodes + autonomie ; une période = 50 minutes">{nf(t)} p. <span className="text-slate-400">· {heures(t)}</span></span>; })()}
-                      {/* 3.5.986 — LE LOCAL SE LIT ICI, IL SE CHOISIT DANS LOCAUX (Charles, 4 décembre 2026 : « une chose, une seule
-                          place ») : Organisation → Locaux. (Le verre de l'UE, plus bas, garde son propre réglage.) */}
+                      {/* LE LOCAL SE LIT ICI, IL SE CHOISIT DANS LOCAUX : Organisation → Locaux. (Le verre de l'UE, plus bas, garde son propre réglage.) */}
                       {(() => { const t = d.types_local.find(x => x.id === a.type_local_id);
                         return <a href="/organisation?onglet=locaux" className="champ-discret truncate hover:underline"
                           style={!t ? { color: 'var(--c-attente)' } : undefined}

@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
- * L'AUTHENTICITÉ D'UNE PIÈCE — UN QR, UNE RÉFÉRENCE, UN REGISTRE (Charles, 30 octobre 2026 : « un petit QR qui
- * permet d'authentifier le document, pour éviter la fraude ; si quelqu'un scanne, il sait que c'est un vrai » ;
- * « les attestations et documents légaux ; les diplômes, eux, ont la signature manuscrite »).
+ * L'AUTHENTICITÉ D'UNE PIÈCE — UN QR, UNE RÉFÉRENCE, UN REGISTRE.
  *
  * Chaque bloc de clôture (cachet, date, signature) porte sa référence — celle de ses vagues de micro-texte — et, juste
  * au-dessus, un QR qui mène à la page publique de vérification du portail des étudiants (`/?v=<référence>`). La pièce
@@ -36,9 +34,8 @@ const net = t => String(t || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' '
   .replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim().slice(0, 300);
 
 /** Inscrit une pièce au registre. Ne lève jamais : une pièce se produit même si le registre manque. */
-/* LA DATE DE LA PIÈCE, PAS CELLE DE L'IMPRESSION (3.5.300, Charles : « le QR doit mentionner la date du document émis ; si la
-   délibération a lieu le 30 juin, le QR indique cela dans la vérification »). La date se lit dans le bloc de clôture
-   (« Fait à Anderlecht, le 30 juin 2027 », ou 30/06/2027) ; `emise_le` la porte, et c'est elle que la vérification affiche
+/* LA DATE DE LA PIÈCE, PAS CELLE DE L'IMPRESSION. La date se lit dans le bloc de clôture
+   (« Fait à Anderlecht, », ou 30/06/2027) ; `emise_le` la porte, et c'est elle que la vérification affiche
    (« Émise le »). Sans date lisible, celle du jour. `composee_le` garde le moment où Lucie l'a produite. */
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 export function dateDeLaPiece(texte) {
@@ -51,7 +48,7 @@ export function dateDeLaPiece(texte) {
 }
 /** La marque qu'une pièce pose pour dire la date de la décision qu'elle constate ; `filigraner` la lit. Invisible. */
 export const marqueDecision = d => (/^\d{4}-\d{2}-\d{2}/.test(String(d || '')) ? `<span class="date-decision" data-date="${String(d).slice(0, 10)}" hidden></span>` : '');
-/** La note que la pièce porte (« 14/20 », « 70 % », « NA ») ; `filigraner` la lit, la vérification l'affiche (3.5.339). */
+/** La note que la pièce porte (« 14/20 », « 70 % », « NA ») ; `filigraner` la lit, la vérification l'affiche. */
 export const marqueNote = n => (n != null && String(n).trim() ? `<span class="note-piece" data-note="${esc(String(n).trim().slice(0, 20))}" hidden></span>` : '');
 export function enregistrerPiece({ reference, nature, objet, personne, date = null, decision = null, note = null }) {
   try {
@@ -79,8 +76,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 /** La ligne d'authenticité, posée juste avant le bloc de clôture. */
 export function blocAuthenticite(ref, { decision = null, note = null } = {}) {
   const url = urlVerification(ref);
-  /* LE QR DIT LA DATE DE LA DÉCISION, ET LA NOTE (3.5.339, Charles : « la date du document, c'est-à-dire la date de la DÉCISION ;
-     une attestation de réussite ou d'échec mentionne la note »). */
+  /* LE QR DIT LA DATE DE LA DÉCISION, ET LA NOTE. */
   const fr = d => String(d).slice(0, 10).split('-').reverse().join('/');
   const quoi = [decision ? `décision du ${fr(decision)}` : null, note ? `note ${esc(note)}` : null].filter(Boolean).join(' · ');
   return `<div class="authenticite"><div class="authenticite-t">Pièce authentifiable · réf. <b>${esc(ref)}</b>${quoi ? ` · ${quoi}` : ''}<br>

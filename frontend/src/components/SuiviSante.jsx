@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
-/* LE SUIVI DE SANTÉ DANS LA FICHE (3.5.283, Charles, 10 novembre 2026, d'après la note du secrétariat : « organisme CESI, date de
- * l'examen du formulaire de santé ; pas de visite médicale, pas de stage et pas de réussite »). Onglet « Santé » : l'état de la
+/* LE SUIVI DE SANTÉ DANS LA FICHE. Onglet « Santé » : l'état de la
  * visite (valable jusqu'au…, échue, aucune), encoder une visite (organisme CESI par défaut, date du formulaire, formulaire du CESI
  * déposé), joindre le formulaire plus tard, retirer une visite encodée par erreur (motif). La direction règle la durée de
  * validité. Les stages lisent cette visite (« Visite médicale (CESI) »). Serveur : /api/sante. */
@@ -136,7 +135,7 @@ export default function SuiviSante({ etudId }) {
         ) : <p className="p-4 text-sm text-slate-500">Aucune visite encodée.</p>}
       </section>
 
-      {/* LES RENDEZ-VOUS DU CESI (3.5.949) : repris du planning déposé (Étudiants → rail → Planning du CESI). Un examen passé est
+      {/* LES RENDEZ-VOUS DU CESI : repris du planning déposé (Étudiants → rail → Planning du CESI). Un examen passé est
           devenu une visite ; un examen à venir attend le prochain export. */}
       {(d.rendez_vous || []).length > 0 && (
         <section className="carte overflow-hidden">
@@ -168,7 +167,7 @@ export default function SuiviSante({ etudId }) {
     </div>);
 }
 
-/* LE PLANNING DU CESI (3.5.949, Charles, 3 décembre 2026 : « l'importer dans le suivi de santé ») : on dépose l'export Excel du CESI,
+/* LE PLANNING DU CESI : on dépose l'export Excel du CESI,
    Lucie dit ce qu'elle va écrire — rendez-vous, visites créées, vaccinations, personnes qu'elle ne retrouve pas parmi nos étudiants
    (HELB, personnel) —, puis écrit sur confirmation. Un nouvel export se dépose de même : rien ne se double. */
 export function ImportPlanningCesi({ onFermer }) {
@@ -194,7 +193,7 @@ export function ImportPlanningCesi({ onFermer }) {
         ? <button type="button" className="bouton bouton-fort" disabled={envoi || !res.lignes} onClick={() => envoyer(true)}>Importer {res.lignes} rendez-vous</button>
         : <button type="button" className="bouton" onClick={onFermer}>Fermer</button>}>
       <div className="space-y-3">
-        {/* 3.5.986 — l'explication passe dans « ? » (Charles, 4 décembre 2026). */}
+        {/* l'explication passe dans « ? ». */}
         <div className="flex items-center gap-2">
           <label className="bouton inline-flex items-center gap-1.5 cursor-pointer"><IconUpload size={15} /> {fichier ? fichier.name : 'Choisir le fichier'}
             <input type="file" className="hidden" accept=".xlsx" onChange={e => { const f = e.target.files?.[0]; if (f) { setFichier(f); setRes(null); envoyer(false, f); } }} /></label>

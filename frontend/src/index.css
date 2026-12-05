@@ -5,7 +5,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* LES ARRONDIS COMPLETS SUIVENT LA FORME RÉGLÉE, COIN PAR COIN (12 octobre 2026). Tailwind écrit
+/* LES ARRONDIS COMPLETS SUIVENT LA FORME RÉGLÉE, COIN PAR COIN. Tailwind écrit
    « rounded-carte » avec le rayon seul ; ici, posées après ses utilitaires, ces classes prennent la
    forme à quatre coins (Configuration → Formes et composants). Les classes d'un seul côté
    (rounded-t-…, rounded-l-…) gardent le rayon simple, seul valide pour elles. */
@@ -16,8 +16,7 @@
 .rounded-pastille { border-radius: var(--d-forme-pastille, var(--d-rayon-pastille, 4px)); }
 .rounded-tuile { border-radius: var(--d-forme-tuile, var(--d-rayon-tuile, 10px)); }
 
-/* LES CASES À COCHER SONT MARINE (Charles, 27 septembre 2026 : « je n'aime pas
- * ce bleu flash, on coche en bleu marine »). Posé une fois, pour tout Lucie :
+/* LES CASES À COCHER SONT MARINE. Posé une fois, pour tout Lucie :
  * le bleu du navigateur n'est pas une couleur de la maison. */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--c-principal); }
 
@@ -32,8 +31,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--c-principal); 
   --gris-400: 148 163 184; --gris-500: 100 116 139; --gris-600: 71 85 105; --gris-700: 51 65 85;
   --gris-800: 30 41 59; --gris-900: 15 23 42; --gris-950: 2 6 23;
 }
-/* « APPLE » (3.1.31, Charles, 4 octobre 2026 : « un choix dans les gris…
- * Apple ») : les gris système d'Apple, de #F5F5F7 à #1C1C1E — neutres, à
+/* « APPLE » : les gris système d'Apple, de #F5F5F7 à #1C1C1E — neutres, à
  * peine froids, sans le bleu de l'ardoise. */
 [data-gris="apple"] {
   --gris-50: 245 245 247; --gris-100: 242 242 247; --gris-200: 229 229 234; --gris-300: 209 209 214;
@@ -213,8 +211,7 @@ table.grid-excel-soft thead th {
 table.grid-excel-soft tbody tr:hover { background: var(--c-fond_survol, #fafbfc); }
 table.grid-excel-soft tbody tr { background-color: var(--c-fond_ligne, transparent); }
 table.grid-excel-soft td.num { text-align: right; font-variant-numeric: tabular-nums; }
-/* L'EN-TÊTE D'UNE COLONNE CHIFFRÉE S'ALIGNE COMME SES CHIFFRES (2.12.217,
-   Charles : « souci d'alignement dans attributions »). Seul td.num était à
+/* L'EN-TÊTE D'UNE COLONNE CHIFFRÉE S'ALIGNE COMME SES CHIFFRES. Seul td.num était à
    droite : le plafond « / 12 », posé dans un th.num, partait à gauche sous un
    libellé à droite. Pour toutes les grilles, sans qu'aucun écran y pense. */
 table.grid-excel th.num, table.grid-excel-soft th.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -285,7 +282,7 @@ table.grid-excel-soft select:focus {
    Professeurs : trois réponses à une question qui n'en a qu'une. Les badges
    lisent le réglage de la maison, posé sur la racine au démarrage — et le
    papier lit exactement le même. */
-/* L'EMPLOYEUR EST UN MOT, PAS UNE COULEUR (simplification du 3 décembre 2026) : IIP et HELB s'écrivent à l'encre ; c'est un
+/* L'EMPLOYEUR EST UN MOT, PAS UNE COULEUR : IIP et HELB s'écrivent à l'encre ; c'est un
    regroupement qui les distingue, jamais une teinte. */
 .badge-iip   { background: var(--blanc); color: var(--c-texte); }
 .badge-helb  { background: var(--blanc); color: var(--c-texte); }
@@ -304,7 +301,7 @@ table.grid-excel-soft select:focus {
    teintes distinctes, du même dessin que les autres badges — et aucune des
    trois couleurs d'ÉTAT (vert, ocre, brique), qui diraient « bon » ou
    « mauvais » là où il n'y a qu'une différence de contrat. */
-/* PAS LE VIOLET (27 septembre 2026) : il ne dit que la faveur, et EXP en a été
+/* PAS LE VIOLET : il ne dit que la faveur, et EXP en a été
    retiré par la règle des états. Un bleu pétrole : distinct du marine de CC,
    étranger aux états comme aux blocs. */
 .badge-exp   { background: var(--blanc); color: var(--c-texte); }
@@ -338,7 +335,7 @@ table.grid-excel-soft select:focus {
   }
 
   /* Modales dans les overlays → plein écran */
-  /* .hors-plein-ecran (3.6.084) : la bulle de la visite et la feuille du menu du bas gardent leur dessin. */
+  /*.hors-plein-ecran : la bulle de la visite et la feuille du menu du bas gardent leur dessin. */
   .fixed.inset-0 > div[class*="max-w-"]:not(.hors-plein-ecran),
   .fixed.inset-0 > div[class*="rounded"]:not(.hors-plein-ecran) {
     max-width: 100vw !important;
@@ -537,7 +534,7 @@ table.grid-excel-soft select:focus {
   --barre-fond:       var(--c-fond_menus, var(--c-fond_page, #FFFFFF));   /* réglable ; sinon le fond de la page */
   --champ-fond:       var(--c-fond_champ, #FFFFFF);
   --tab-repere:       var(--c-fond_carte, var(--c-fond_page, #FFFFFF));   /* le fond de la page : le filet suffit à démarquer */
-  /* UNE SEULE BANDE (3.5.037, Charles : « non respect du design ») : l'en-tête d'un tableau, la ligne de regroupement,
+  /* UNE SEULE BANDE : l'en-tête d'un tableau, la ligne de regroupement,
      l'en-tête d'une carte et d'un panneau portent le même pâle du principal. */
   --fond-bande:       color-mix(in srgb, var(--c-principal, #16406A) 5%, var(--blanc, #fff));
 }
@@ -574,7 +571,7 @@ table.grid-excel-soft select:focus {
 /* ─── LA BARRE DU HAUT — entière, mais du même monde que le rail ─────────
    Elle ne flotte pas : deux panneaux détachés sur un écran, c'est un de trop,
    et il faut un point fixe. Elle suit en revanche le mode. */
-/* LA BARRE RESTE EN HAUT QUAND ON DÉFILE (2 octobre 2026). Elle portait
+/* LA BARRE RESTE EN HAUT QUAND ON DÉFILE. Elle portait
    « position: relative » pour son filet, et cette règle écrasait l'utilitaire
    « sticky » posé dans App.jsx : la barre partait avec la page, et le rail,
    accroché à son bord bas, montait avec elle. « sticky » sert aussi de
@@ -594,8 +591,7 @@ table.grid-excel-soft select:focus {
  *
  * À droite il s'arrête avant le bord, comme la marge du contenu : un
  * soulignement, pas une bande qui coupe l'écran en deux. */
-/* LE FILET EST RETIRÉ (2.12.203, Charles, 26 septembre 2026 : « la barre fait
- * en fait partie du fond, elle devrait être dans la même couleur »). Barre,
+/* LE FILET EST RETIRÉ. Barre,
  * rail et page lisent le même sol, réglable dans Thèmes et couleurs ; un trait
  * entre la barre et la page coupait en deux ce qui est une seule surface.
  * La règle est gardée ci-dessous, neutralisée, pour mémoire. */
@@ -709,7 +705,7 @@ main:not(:has(> .gouttiere-rail)) {
   margin-left: var(--rail, 3.5rem);
   transition: margin-left 200ms ease-out;
 }
-/* UN SEUL BORD GAUCHE (3.5.020, Charles, 1er novembre 2026 : « des erreurs d'alignement »). Chaque écran à rail posait son
+/* UN SEUL BORD GAUCHE. Chaque écran à rail posait son
    propre retrait (p-4, p-5, md:p-8…) : le titre commençait à 108, 112 ou 120 px selon l'écran. Le retrait latéral est
    désormais celui de la page, partout ; l'écran ne garde que sa marge verticale. */
 .gouttiere-rail.gouttiere-rail { padding-left: var(--retrait-page); padding-right: var(--retrait-page); }
@@ -784,7 +780,7 @@ main:not(:has(> .gouttiere-rail)) {
   box-shadow: inset 0 0 0 1px var(--menu-actif-bord);
   color: var(--menu-texte);
 }
-/* DANS LE PLATEAU, AUCUNE COUCHE (3.1.31) : le survol ne pose ni case
+/* DANS LE PLATEAU, AUCUNE COUCHE : le survol ne pose ni case
    blanche ni contour — seule l'icône change de couleur. */
 [data-plateau] [data-case-rail]:hover {
   background: transparent;
@@ -818,7 +814,7 @@ main:not(:has(> .gouttiere-rail)) {
   white-space: nowrap;
 }
 .onglet-page:hover { color: var(--menu-texte); }
-/* SUR TÉLÉPHONE (3.6.082) : des onglets plus serrés, pour que trois faces tiennent sur la largeur d'un iPhone. */
+/* SUR TÉLÉPHONE : des onglets plus serrés, pour que trois faces tiennent sur la largeur d'un iPhone. */
 @media (max-width: 767px) { .onglet-page { padding-inline: .5rem; } }
 .onglet-page-actif {
   border-bottom-color: var(--menu-accent);
@@ -947,24 +943,23 @@ select[multiple], select[size]:not([size="1"]) {
 }
 .bouton:hover:not(:disabled) { background: var(--menu-survol); }
 .bouton:disabled { opacity: .4; cursor: default; }
-/* LE BOUTON D'UNE BARRE SERRÉE (2.12.212). `h-8` posé sur un .bouton ne
+/* LE BOUTON D'UNE BARRE SERRÉE. `h-8` posé sur un.bouton ne
    faisait RIEN : la classe déclare sa hauteur et passe après les utilitaires.
    Une variante de la maison, plutôt qu'un utilitaire qui n'agit pas. */
 .bouton.bouton-compact { height: 2rem; padding-inline: .7rem; font-size: 12.5px; }
-/* LE BOUTON-ICÔNE (Charles, 27 septembre 2026) : un carré aux coins arrondis,
+/* LE BOUTON-ICÔNE : un carré aux coins arrondis,
    une icône, et TOUJOURS LA MÊME pour ce qui sort une pièce — l'avion. Le
    libellé vit dans l'infobulle. */
 .bouton.bouton-icone { width: 2.25rem; padding-inline: 0; justify-content: center; border-radius: 10px; }
 .bouton-fort     { background: var(--c-bouton_fort, var(--c-principal)); color: #fff; border-color: transparent; }
 .bouton-fort:hover:not(:disabled)     { background: var(--c-bouton_fort, var(--c-principal)); }
-/* SORTIR — FOND BLANC, MARINE (Charles, 27 septembre 2026 : « je n'aime pas
-   ce bleu turquoise, on reste dans nos couleurs »). Le filet marine le
+/* SORTIR — FOND BLANC, MARINE. Le filet marine le
    distingue d'un bouton neutre sans lui donner un aplat. */
 .bouton-sortir   { background: var(--c-fond_champ, #fff); color: var(--c-texte); border-color: var(--c-bouton_sortir, var(--c-principal)); }
 .bouton-sortir:hover:not(:disabled)   { background: color-mix(in srgb, var(--c-bouton_sortir, var(--c-principal)) 8%, var(--c-fond_champ, #fff)); }
 .bouton-detruire { background: var(--c-bouton_detruire, var(--c-refuse)); color: #fff; border-color: transparent; }
 .bouton-detruire:hover:not(:disabled) { background: var(--c-bouton_detruire, var(--c-refuse)); }
-/* LES DEUX BOUTONS D'UNE DÉCISION DE L'ÉTUDIANT (3.5.279, puis classes en 3.5.331) : « le bouton vert, le bouton fraise ». */
+/* LES DEUX BOUTONS D'UNE DÉCISION DE L'ÉTUDIANT : « le bouton vert, le bouton fraise ». */
 .bouton-confirmer { background: var(--c-reussi); color: #fff; border-color: transparent; }
 .bouton-signaler { background: var(--c-refuse); color: #fff; border-color: transparent; }
 
@@ -977,17 +972,15 @@ select[multiple], select[size]:not([size="1"]) {
  *
  * L'en-tête et le regroupement sont le MÊME objet — l'un nomme les colonnes,
  * l'autre nomme un paquet de lignes. Ils prennent donc le même ton, et ce ton
- * est la BANDE PÂLE DU PRINCIPAL, celle de l'en-tête des cartes (3.5.037 ; il était
- * celui de la page, ton sur ton, et Charles l'a relevé : « non respect du design »).
+ * est la BANDE PÂLE DU PRINCIPAL, celle de l'en-tête des cartes.
  * Ancienne règle, pour mémoire : ton sur ton. Le filet démarque déjà ; y ajouter un
  * gris, c'était dire deux fois la même chose, et la seconde fois plus fort que
  * la première. Seule la DONNÉE est blanche — et c'est ainsi qu'on la voit.
  */
 .tab-repere {
-  /* LA LIGNE DE REGROUPEMENT N'EST PAS UN EN-TÊTE (3.5.042, Charles : « ce n'est pas un haut de fenêtre, ce doit être
-     blanc ») : elle a son réglage propre, « Lignes de regroupement », qui suit les cartes (blanc) tant qu'on n'y touche pas. */
+  /* LA LIGNE DE REGROUPEMENT N'EST PAS UN EN-TÊTE : elle a son réglage propre, « Lignes de regroupement », qui suit les cartes (blanc) tant qu'on n'y touche pas. */
   background: var(--c-fond_regroupement, var(--tab-repere));
-  /* UN SEUL FILET, FIN (3.5.049, Charles : « j'ai beaucoup de mal avec l'épaisseur de ces lignes ») : un filet en haut ET
+  /* UN SEUL FILET, FIN : un filet en haut ET
      en bas faisait, entre deux lignes voisines, un trait double. Le filet du bas seul, de la couleur et de l'épaisseur
      réglées (Thèmes et couleurs → Filets ; Formes et composants → Tableaux → Filets). */
   border-top: 0;
@@ -1060,8 +1053,7 @@ select[multiple], select[size]:not([size="1"]) {
 .carte-plate { background: var(--tab-repere); }
 
 /* ── LE BLOC D'ÉTAT — une seule forme pour tout ce qui porte un état ─────────
- * Étude du 25 septembre 2026, validée par Charles : « partout les tuiles
- * doivent être pareil ». Liseré gauche droit et épais qui PORTE l'état, fond
+ * Étude, validée par. Liseré gauche droit et épais qui PORTE l'état, fond
  * pâle de la même teinte, contour fin. Une UE du parcours, une tuile de
  * chiffre, une pastille, un encadré : le même dessin, seules les mesures
  * changent.
@@ -1074,8 +1066,7 @@ select[multiple], select[size]:not([size="1"]) {
  */
 .bloc-etat {
   --e: #D8DCE4;
-  /* PLUS DE FOND PÂLE (Charles, 29 septembre 2026 : « encore du pâle ; il
-     y a trop de teintes partout »). La couleur ne se montre que PLEINE : le
+  /* PLUS DE FOND PÂLE. La couleur ne se montre que PLEINE : le
      liseré. Le fond est blanc, le contour celui des filets. */
   background: var(--c-fond_tuile, #fff);
   border: 1px solid var(--c-filet, rgb(var(--gris-200)));
@@ -1097,8 +1088,7 @@ select[multiple], select[size]:not([size="1"]) {
 /* Une réserve est une nuance, pas un état : le trait, pas la couleur. */
 .bloc-etat.sous-reserve { border-style: dashed; border-left-style: solid; }
 
-/* UNE PILE DE LIGNES SIGNALÉES = UN SEUL TABLEAU (3.5.190, Charles : « un seul tableau avec la barre de couleur sur le côté, pour
-   gagner de la place ») : les tuiles d'une même pile se touchent, chacune garde son liseré ; un filet les sépare, le cadre est commun. */
+/* UNE PILE DE LIGNES SIGNALÉES = UN SEUL TABLEAU : les tuiles d'une même pile se touchent, chacune garde son liseré ; un filet les sépare, le cadre est commun. */
 .pile-etats { background: var(--c-fond_tuile, #fff); border: 1px solid var(--c-filet, rgb(var(--gris-200)));
   border-radius: var(--d-forme-carte, var(--d-rayon-carte, 14px)); padding-block: 4px; }
 .pile-etats > * + *, .pile-etats .space-y-2 > * + * { margin-top: 0 !important; }
@@ -1115,7 +1105,7 @@ select[multiple], select[size]:not([size="1"]) {
   display: inline-flex; align-items: center; gap: 3px;
   font-size: 10px; font-weight: 600; line-height: 1.5;
   padding: 0 6px; border-radius: var(--d-forme-pastille, var(--d-rayon-pastille, 4px)); white-space: nowrap;
-  /* LA PASTILLE EST PLEINE (Charles, 29 septembre 2026) : la couleur réglée,
+  /* LA PASTILLE EST PLEINE : la couleur réglée,
      texte blanc — aucun ton dérivé. */
   background: var(--e);
   color: #fff;
@@ -1167,7 +1157,7 @@ select[multiple], select[size]:not([size="1"]) {
 
 /* ── LA PUCE D'UE — la frise du parcours dans la liste des étudiants ─────────
  * Le bloc d'état en réduction : liseré 2,5 px, fond pâle, contour fin. Une
- * lettre par UE, rendue par /api/etudiants/frises (2.12.193). */
+ * lettre par UE, rendue par /api/etudiants/frises. */
 .puce-ue {
   --e: #D8DCE4;
   display: inline-grid; place-items: center;
@@ -1187,8 +1177,7 @@ select[multiple], select[size]:not([size="1"]) {
 .puce-ue[data-c="x"] { --e: var(--c-refuse); background: var(--e); border-color: var(--e); color: #fff; }
 .puce-ue[data-c="o"] { background: var(--blanc); border-color: var(--c-filet, rgb(var(--gris-200))); color: rgb(var(--gris-500)); }
 .puce-ue[data-c="n"] { background: var(--c-fond_indispo, #F4F5F7); border-color: var(--c-filet, rgb(var(--gris-200))); border-left-color: rgb(var(--gris-200)); color: rgb(var(--gris-400)); }
-/* ── LA GÉLULE DE BLOC (Charles, 27 septembre 2026 : « cette mise en forme,
- * je pensais l'utiliser pour les PAE ») — celle de la grille des
+/* ── LA GÉLULE DE BLOC — celle de la grille des
  * attributions : un cadre, le LISERÉ À LA COULEUR DU BLOC, le bloc nommé en
  * tête, puis ses unités côte à côte, séparées d'un filet. L'état de chaque
  * unité se lit à sa teinte pâle ; le liseré ne dit que le bloc. */
@@ -1202,27 +1191,25 @@ select[multiple], select[size]:not([size="1"]) {
 .gelule > span { display: inline-grid; place-items: center; min-width: 21px; height: 18px; padding: 0 4px; color: var(--c-texte); }
 .gelule > span + span { border-left: 1px solid #E4E7EC; }
 .gelule > .gelule-bloc { color: var(--c-texte); font-weight: 700; padding: 0 5px; }
-/* L'ÉTAT DE L'UNITÉ EST UNE PASTILLE PLEINE (règle des couleurs, 29 septembre
-   2026) : acquise, faveur, inscrite, ajournée se lisent de loin — la couleur du
+/* L'ÉTAT DE L'UNITÉ EST UNE PASTILLE PLEINE : acquise, faveur, inscrite, ajournée se lisent de loin — la couleur du
    réglage, texte blanc. Ce qui reste à faire est blanc ; l'inatteignable, gris. */
 .gelule > span[data-c="r"] { background: var(--c-reussi); color: #fff; }
 .gelule > span[data-c="f"] { background: var(--c-faveur); color: #fff; }
 .gelule > span[data-c="i"] { background: var(--c-disponible); color: #fff; }
 .gelule > span[data-c="a"] { background: var(--c-attente); color: #fff; }
-.gelule > span[data-c="x"] { background: var(--c-refuse); color: #fff; }   /* échouée deux fois (3.5.215) */
-.gelule > span[data-c="z"] { background: #fff; color: var(--c-refuse); box-shadow: inset 0 0 0 2px var(--c-refuse); }   /* refusée cette année (3.5.328) */
+.gelule > span[data-c="x"] { background: var(--c-refuse); color: #fff; }   /* échouée deux fois */
+.gelule > span[data-c="z"] { background: #fff; color: var(--c-refuse); box-shadow: inset 0 0 0 2px var(--c-refuse); }   /* refusée cette année */
 .gelule > span[data-c="o"] { color: rgb(var(--gris-500)); }
 .gelule > span[data-c="n"] { background: var(--c-fond_indispo, #F4F5F7); color: rgb(var(--gris-400)); }
-.gelule > span[data-c="k"] { background: repeating-linear-gradient(45deg, rgb(var(--gris-100)) 0 2px, #fff 2px 4px); color: rgb(var(--gris-600)); box-shadow: inset 0 0 0 1.5px rgb(var(--gris-400)); }   /* inscrite, non admis (3.5.847) */
+.gelule > span[data-c="k"] { background: repeating-linear-gradient(45deg, rgb(var(--gris-100)) 0 2px, #fff 2px 4px); color: rgb(var(--gris-600)); box-shadow: inset 0 0 0 1.5px rgb(var(--gris-400)); }   /* inscrite, non admis */
 
-/* L'épreuve intégrée n'a plus de cadre dans la frise (2.12.216) : elle se lit
+/* L'épreuve intégrée n'a plus de cadre dans la frise : elle se lit
    à sa place, au bout, séparée par l'espace qui sépare les blocs. */
 
 /* ── LE FOCUS D'UN CHAMP — un seul, et pas celui du navigateur ───────────────
  * Aucun style commun n'existait : chaque champ prenait le halo bleu du
  * navigateur, épais et arrondi à sa façon, rogné dès que le champ vit dans un
- * panneau (Charles, 26 septembre 2026 : « bug affichage » sur « Tronc
- * commun »). Un filet marine et une ombre pâle, DANS la boîte : rien ne
+ * panneau. Un filet marine et une ombre pâle, DANS la boîte : rien ne
  * déborde, rien ne se coupe. En couche « base », pour qu'un `ring-*` posé
  * exprès sur un champ garde la main. */
 @layer base {
@@ -1235,8 +1222,7 @@ select[multiple], select[size]:not([size="1"]) {
 }
 
 /* ── UNE SEULE MARGE, CELLE DU CADRE — L'ALIGNEMENT PARTOUT ──────────────────
- * Charles, 26 septembre 2026 : « j'aimerais que l'alignement soit fait
- * PARTOUT ! ». Un écran embarqué dans un cadre qui porte déjà la marge de page
+ * Un écran embarqué dans un cadre qui porte déjà la marge de page
  * (Configuration, les axes) ajoutait la sienne (`p-5`, `p-6`, `md:p-8`…) : son
  * contenu démarrait 20 à 32 px à droite du titre et des onglets du cadre. On
  * ne corrige pas écran par écran : le cadre annule la marge latérale et haute
@@ -1246,7 +1232,7 @@ select[multiple], select[size]:not([size="1"]) {
   padding-left: 0; padding-right: 0; padding-top: 0;
 }
 
-/* ── LA BANDE DE TITRE D'UN PANNEAU — une seule hauteur (2.12.213) ────────────
+/* ── LA BANDE DE TITRE D'UN PANNEAU — une seule hauteur ────────────
  * Le schéma et les notes, côte à côte, avaient deux titres de dessins et de
  * hauteurs différents : leurs contenus ne commençaient pas à la même ligne.
  * Une bande commune : 40 px, le ton des en-têtes de tableau, un filet dessous. */
@@ -1256,8 +1242,7 @@ select[multiple], select[size]:not([size="1"]) {
   background: var(--c-fond_entete, var(--fond-bande)); border-bottom: 1px solid var(--menu-bord);
 }
 
-/* L'EN-TÊTE DE CARTE — UN SEUL MODÈLE (3.5.032, Charles, 1er novembre 2026 : « l'en-tête est blanche ici, bleu clair
- * ailleurs… c'est ceci la version à généraliser » — la bande de « Envoi de documents par courriel »). Une bande très
+/* L'EN-TÊTE DE CARTE — UN SEUL MODÈLE. Une bande très
  * pâle du principal, un filet dessous ; l'icône à l'accent, le titre de carte, une phrase grise ; les actions à droite.
  * Composant : `EnteteCarte` (ui.jsx). Une carte qui a un titre le pose ainsi, et pas autrement. */
 .entete-carte {
@@ -1269,10 +1254,10 @@ select[multiple], select[size]:not([size="1"]) {
 .entete-carte .titre-carte { margin: 0; display: flex; align-items: center; gap: .5rem; }
 .entete-carte .entete-carte-sous { margin: .125rem 0 0; font-size: 12px; color: rgb(var(--gris-500, 100 116 139)); line-height: 1.45; }
 .carte > .entete-carte:first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
-/* Une carte qui porte un en-tête a un corps blanc (le modèle « Courriels » retenu le 1er novembre 2026). */
+/* Une carte qui porte un en-tête a un corps blanc. */
 .carte:has(> .entete-carte) { background: var(--blanc, #fff); }
 
-/* À PLAT (2.12.214, Charles : « sans cadre, juste à plat »). Le titre d'un
+/* À PLAT. Le titre d'un
  * panneau posé sur la page, souligné d'un filet ; le contenu dessous, sans
  * fond ni bordure. Même hauteur partout : deux panneaux côte à côte ont leurs
  * titres, puis leurs premières lignes, alignés. */
@@ -1287,7 +1272,7 @@ select[multiple], select[size]:not([size="1"]) {
 tr.ligne-visee > td { background: var(--blanc) !important; }
 tr.ligne-visee > td:first-child { box-shadow: inset 0 0 0 1px var(--blanc); }
 
-/* LIGNE EN LECTURE (3.1.20) — qui n'a pas le droit d'écrire voit la donnée,
+/* LIGNE EN LECTURE — qui n'a pas le droit d'écrire voit la donnée,
    pas le contrôle : ni flèche de liste, ni cadre de champ. La ligne est
    « inert » : aucun clic ne part. */
 tr.ligne-lecture select, tr.ligne-lecture input.input-cell {
@@ -1295,14 +1280,14 @@ tr.ligne-lecture select, tr.ligne-lecture input.input-cell {
   border-color: transparent !important; cursor: default; color: inherit; opacity: 1;
 }
 
-/* LA DUE, AU STYLE LUCIE (8 octobre 2026) : police et taille imposées, puces rondes,
+/* LA DUE, AU STYLE LUCIE : police et taille imposées, puces rondes,
    un cadre pour isoler un passage, une ligne de séparation — à l'écran comme sur la pièce. */
 .texte-due { font-family: inherit; font-size: 13px; line-height: 1.55; color: var(--c-texte, #16406A); }
 .texte-due p { margin: 0 0 0.4rem; }
 .texte-due ul { list-style: disc; padding-left: 1.4rem; margin: 0 0 0.4rem; }
 .texte-due ul ul { list-style: circle; margin: 0.15rem 0 0.15rem; }
 .texte-due ul ul ul { list-style: square; }
-/* LE DOSSIER PÉDAGOGIQUE DANS LA FICHE D'UE (3.1.356) : intertitres en bandeau doré (l'intitulé d'un
+/* LE DOSSIER PÉDAGOGIQUE DANS LA FICHE D'UE : intertitres en bandeau doré (l'intitulé d'un
    cours), puces et sous-puces, phrases de contexte. */
 .texte-dossier { font-size: 13px; line-height: 1.55; color: var(--c-texte, #16406A); }
 .texte-dossier p { margin: 0 0 0.35rem; }
@@ -1316,8 +1301,7 @@ tr.ligne-lecture select, tr.ligne-lecture input.input-cell {
 .texte-due hr { border: 0; border-top: 1px solid #C9A84C; margin: 0.6rem 0; }
 .texte-due u { text-underline-offset: 2px; }
 
-/* LE VOILE DES FENÊTRES — UN SEUL, ET RÉGLABLE (3.1.248, Configuration → Formes et
-   composants). Il vivait en deux copies (Fenetre, dialogue) ; l'opacité et le flou
+/* LE VOILE DES FENÊTRES — UN SEUL, ET RÉGLABLE. Il vivait en deux copies (Fenetre, dialogue) ; l'opacité et le flou
    se règlent, la teinte reste l'encre de la maison. */
 .voile-fenetre {
   background: rgba(11, 21, 45, var(--d-voile, .32));
@@ -1325,16 +1309,14 @@ tr.ligne-lecture select, tr.ligne-lecture input.input-cell {
   backdrop-filter: blur(var(--d-voile-flou, 3px));
 }
 
-/* LE SEGMENT CHOISI EST RÉGLABLE (3.1.250). Les écrans posent encore `bg-iip-blue
+/* LE SEGMENT CHOISI EST RÉGLABLE. Les écrans posent encore `bg-iip-blue
    text-white` sur l'enfant actif ; la classe de la maison reprend la main sur la
    couleur, une fois, pour tous. Les segments blancs suivent le fond des champs. */
 .segments { background: var(--c-fond_champ, #fff); border-color: var(--c-filet, #cbd5e1); }
 .segments > .bg-iip-blue { background-color: var(--c-segment_actif, var(--c-principal)) !important; }
 .segments > .bg-white { background-color: var(--c-fond_champ, #fff) !important; }
 
-/* ═══ LA BARRE DU HAUT : UN SEUL OBJET (3.1.251, Charles, 10 octobre 2026 : « tout
- * n'est pas encore standardisé » — DEV, la version, le compte, le rôle et les icônes
- * avaient cinq hauteurs, cinq rayons et quatre polices). Une forme, deux variantes :
+/* ═══ LA BARRE DU HAUT : UN SEUL OBJET. Une forme, deux variantes :
  * l'icône seule (transparente, grise, survol des menus) et l'état plein (DEV, DÉMO :
  * une information d'état est une pastille pleine). Hauteur et rayon suivent les
  * réglages des formes ; couleurs, ceux des menus. ═══ */
@@ -1352,7 +1334,7 @@ button.objet-barre:hover { color: var(--menu-texte); }
 .objet-barre-icone:hover { background: var(--menu-survol); color: var(--menu-texte); }
 .objet-barre-etat { background: var(--e); color: #fff; box-shadow: none; text-transform: uppercase; letter-spacing: .06em; }
 
-/* LES DEUX TAILLES DE LA TUILE (3.1.252) : grande (tableau de bord) et compacte
+/* LES DEUX TAILLES DE LA TUILE : grande (tableau de bord) et compacte
    (liste, frise). Mêmes liseré, fond, contour ; seules les mesures changent. */
 .tuile-grande { padding: var(--d-tuile-pad-v, .5rem) var(--d-tuile-pad-h, .75rem); }
 .tuile-grande .tuile-chiffre { font-size: calc(var(--d-tuile-chiffre, 17px) * var(--d-texte, 1)); }
@@ -1361,9 +1343,9 @@ button.objet-barre:hover { color: var(--menu-texte); }
 .tuile-compacte .tuile-chiffre { font-size: calc(var(--d-tuile-compacte-chiffre, 13px) * var(--d-texte, 1)); }
 .tuile-compacte .tuile-libelle { font-size: calc(11px * var(--d-texte, 1)); }
 
-/* LES COULEURS DES GRAPHIQUES (3.1.254) — réglables dans Thèmes et couleurs. À lire
+/* LES COULEURS DES GRAPHIQUES — réglables dans Thèmes et couleurs. À lire
    en `style` (fill, stroke, background) ; un attribut SVG `fill=` ne lit pas une
-   variable : pour recharts, `couleursGraphique()` (lib/couleurs.js) rend les valeurs. */
+   variable : pour recharts, `couleursGraphique` (lib/couleurs.js) rend les valeurs. */
 :root {
   --blanc: #fff;
   --g-1: var(--c-serie_1, #19537E); --g-2: var(--c-serie_2, #05B7E6); --g-3: var(--c-serie_3, #F9B619);
@@ -1372,12 +1354,12 @@ button.objet-barre:hover { color: var(--menu-texte); }
   --g-ref: var(--c-graphique_reference, var(--c-refuse, #E0564F));
 }
 
-/* LE MODE MISE EN PAGE (3.1.256) : ce qui se range se dit — curseur de saisie, filet
+/* LE MODE MISE EN PAGE : ce qui se range se dit — curseur de saisie, filet
    pointillé ; la cible du dépôt s'éclaire. */
 [data-glissable="1"] { cursor: grab; outline: 1px dashed var(--c-attente, #F0922E); outline-offset: 2px; }
 [data-glissable="1"][data-survol="1"] { outline: 2px solid var(--c-attente, #F0922E); background: color-mix(in srgb, var(--c-attente, #F0922E) 12%, transparent); }
 
-/* L'ÉTAT D'UN ENCADRÉ PAR SA CLASSE (3.1.257) : les encadrés dessinés à la main
+/* L'ÉTAT D'UN ENCADRÉ PAR SA CLASSE : les encadrés dessinés à la main
    (fond pâle + contour + liseré de 4 px) sont devenus des `.bloc-etat` ; leur état se
    lit de la classe, comme de `data-etat`. Mêmes réglages, même dessin. */
 .bloc-etat.etat-reussi     { --e: var(--c-reussi); border-left-color: var(--e); }
@@ -1387,14 +1369,13 @@ button.objet-barre:hover { color: var(--menu-texte); }
 .bloc-etat.etat-corriger   { --e: var(--c-refuse); border-left-color: var(--e); }
 .bloc-etat.etat-neutre     { background: var(--c-fond_tuile, #fff); border-color: var(--c-filet, #D8DCE4); }
 
-/* ═══ TITRES, INTERTITRES ET TABLEAUX — RÉGLABLES (3.1.260, Charles : « les tableaux,
- * les titres… tous les visuels »). Formes dans Formes et composants (--d-*), couleurs
+/* ═══ TITRES, INTERTITRES ET TABLEAUX — RÉGLABLES. Formes dans Formes et composants (--d-*), couleurs
  * dans Thèmes et couleurs (--c-titre, --c-intertitre, --c-tableau_total). ═══ */
 .titre-ecran { color: var(--c-titre, var(--menu-texte)); }
-/* (3.6.037) mb-0 SUR UN TITRE D'ÉCRAN VAUT ENFIN (Charles : « alignement vertical décalé » — Préparer l'année) : .titre-ecran déclare
+/* mb-0 SUR UN TITRE D'ÉCRAN VAUT ENFIN .titre-ecran déclare
    `margin` en raccourci et passe après les utilitaires ; posé dans une rangée centrée, le titre montait de sa marge basse. */
 .titre-ecran.mb-0 { margin-bottom: 0; }
-/* (3.6.059) LE DÉFAUT DOIT ÊTRE CORRECT (Charles : « alignement » — Recrutement, Vue parallèle) : un titre d'écran posé dans une rangée
+/* LE DÉFAUT DOIT ÊTRE CORRECT : un titre d'écran posé dans une rangée
    centrée n'a jamais de marge basse ; sinon il monte au-dessus de ses voisins. */
 .items-center > .titre-ecran { margin-bottom: 0; }
 .titre-carte { font-size: calc(var(--d-titre-carte, 15px) * var(--d-texte, 1)); font-weight: var(--d-titre-graisse, 600);
@@ -1415,7 +1396,7 @@ button.objet-barre:hover { color: var(--menu-texte); }
 table.grid-excel-soft th, table.grid-excel-soft td { padding-top: var(--d-cellule-v, 6px); padding-bottom: var(--d-cellule-v, 6px); }
 table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre, var(--c-fond_ligne, transparent)); }
 
-/* JAUGES, BARRES ET VOLETS (3.1.261) — un seul dessin, réglable. */
+/* JAUGES, BARRES ET VOLETS — un seul dessin, réglable. */
 :root { --g-piste: var(--c-graphique_piste, #EEF1F5); }
 .jauge { display: flex; overflow: hidden; height: var(--d-jauge-h, 6px); border-radius: var(--d-jauge-rayon, 999px); background: var(--g-piste); }
 .jauge > * { height: 100%; }
@@ -1428,7 +1409,7 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
   border-bottom: var(--d-filet-h, 1px) solid var(--c-filet, rgb(var(--gris-100))); }
 .chevron-volet.chevron-ouvert { transform: rotate(90deg); color: var(--c-principal); }
 
-/* LES ÉTAPES (3.1.264) — pastille numérotée et trait, une seule fois pour toutes les frises. */
+/* LES ÉTAPES — pastille numérotée et trait, une seule fois pour toutes les frises. */
 .pastille-etape { width: var(--d-etape, 28px); height: var(--d-etape, 28px); border-radius: 999px; display: grid; place-items: center;
   flex: none; font-size: calc(12px * var(--d-texte, 1)); font-weight: 700; background: var(--c-fond_tuile, #fff);
   color: rgb(var(--gris-500)); border: 2px solid rgb(var(--gris-300)); }
@@ -1441,8 +1422,7 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
 
 .reglage-vise { background: color-mix(in srgb, var(--c-attente) 16%, transparent); outline: 1px solid var(--c-attente); }
 
-/* LE THÈME SOMBRE (3.1.266, Charles : « un thème sombre, dans les teintes de gris foncé
-   pour les fonds, les tuiles… »). Les gris s'inversent : les fonds clairs deviennent
+/* LE THÈME SOMBRE. Les gris s'inversent : les fonds clairs deviennent
    foncés, l'encre foncée devient claire, les filets suivent. Le « blanc » des fonds
    devient un gris foncé ; le texte blanc des boutons et des pastilles reste blanc. */
 [data-gris="sombre"] {
@@ -1460,12 +1440,12 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
 }
 [data-gris="sombre"] select { color-scheme: dark; }
 
-/* LE BLANC DES FONDS (3.1.266) : une variable, blanche par défaut, gris foncé en sombre. */
+/* LE BLANC DES FONDS : une variable, blanche par défaut, gris foncé en sombre. */
 :root { --blanc: #fff; }
 [data-gris="sombre"] { --blanc: rgb(31 34 39); }
 [data-gris="sombre"] .logo-lucie text { fill: #FFFFFF; }
 
-/* LA FÊTE D'ANNIVERSAIRE (3.1.271) — calque derrière la carte d'un anniversaire du jour
+/* LA FÊTE D'ANNIVERSAIRE — calque derrière la carte d'un anniversaire du jour
    (components/FeteAnniversaire.jsx). Discret : le texte reste au-dessus et lisible. */
 .fete-anniversaire { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; border-radius: inherit; }
 .fete-anniversaire ~ * { position: relative; z-index: 1; }
@@ -1497,8 +1477,7 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
   .fete-bouquet i { opacity: .6; transform: rotate(var(--angle)) translateX(18px); }
 }
 
-/* IMPRIMER DES PARTIES DE LA GESTION (3.1.364, repris en 3.1.371 — Charles, 15 octobre 2026 : « il
-   ne respecte pas les pages… pas de bas de page, choses coupées »). L'aperçu est posé à côté de
+/* IMPRIMER DES PARTIES DE LA GESTION. L'aperçu est posé à côté de
    l'application et dessiné à la largeur utile d'une A4 paysage (`.page-impression`, 1000 px) : les
    graphiques se mesurent une fois, à l'écran, à la taille du papier. À l'impression, seule sa zone
    sort ; un bloc (tuile, carte, graphique, ligne) ne se coupe pas entre deux pages, l'en-tête d'un
@@ -1518,7 +1497,7 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
   body.impression-gestion .zone-impression table { width: 100% !important; font-size: 8.5pt !important; }
   body.impression-gestion .zone-impression :is(table, .overflow-x-auto, .overflow-auto, .recharts-responsive-container) { break-inside: avoid; }
   body.impression-gestion .zone-impression :is(th, td) { white-space: normal !important; padding: 3px 4px !important; }
-  /* Un nombre ne se coupe pas sur deux lignes (3.5.568, « 623 169 / € ») : seule la première colonne, le libellé, passe à la ligne. */
+  /* Un nombre ne se coupe pas sur deux lignes : seule la première colonne, le libellé, passe à la ligne. */
   body.impression-gestion .zone-impression td:not(:first-child) { white-space: nowrap !important; }
   body.impression-gestion .zone-impression :is(.titre-carte, .intertitre, .titre-ecran, h2, h3, h4) { break-after: avoid; }
   body.impression-gestion .zone-impression thead { display: table-header-group; }
@@ -1527,7 +1506,7 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
   body.impression-gestion .zone-impression .shadow-pose, body.impression-gestion .zone-impression .shadow-flottant { box-shadow: none !important; }
 }
 @page gestion { size: A4 landscape; margin: 10mm 12mm; }
-/* Choisir les blocs à imprimer (3.1.388) : un bloc retiré se grise à l'écran et ne sort pas. */
+/* Choisir les blocs à imprimer : un bloc retiré se grise à l'écran et ne sort pas. */
 .zone-impression .choix-blocs :is(.carte, .bloc-etat) { cursor: pointer; outline: 1px dashed transparent; outline-offset: 3px; }
 .zone-impression .choix-blocs :is(.carte, .bloc-etat):hover { outline-color: #94A3B8; }
 .zone-impression .exclu-impression { opacity: .25; outline: 1px dashed #B45309 !important; outline-offset: 3px; }
@@ -1535,13 +1514,13 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
 
 
 
-/* ═══ MOINS DE CADRES (3.5.020, Charles, 1er novembre 2026 : « trop de lignes, trop de cadres ») ═══════════════════
+/* ═══ MOINS DE CADRES ═══════════════════
  * Trois défauts corrigés une fois, pour tous les écrans.
  *
  * 1. UNE EXPLICATION N'EST PAS UN ÉTAT. Un bloc « neutre » (ou sans état) n'a rien à signaler : il perd son cadre, son
  *    liseré et son fond, et se lit comme une ligne de texte. Le cadre reste à ce qui porte un état (à corriger, à
  *    surveiller, réussi, disponible…) et aux tuiles, qui détachent un chiffre. */
-/* (3.5.206) Un bloc qui porte son état par une classe (etat-reussi, etat-neutre…) n'est pas « sans état », et un bloc qu'on clique
+/* Un bloc qui porte son état par une classe (etat-reussi, etat-neutre…) n'est pas « sans état », et un bloc qu'on clique
    ou qu'on coche (bouton, case, lien) est un choix : tous deux gardent leur cadre. */
 .bloc-etat:is([data-etat="neutre"], :not([data-etat])):not(.tuile-grande):not(.tuile-compacte):not(:is(.etat-reussi, .etat-faveur, .etat-disponible, .etat-surveiller, .etat-corriger, .etat-neutre)):not(:is(button, label, a)) {
   border: 0; border-radius: 0; background: transparent; padding-left: 0; padding-right: 0;
@@ -1554,12 +1533,11 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
   padding-left: 0; padding-right: 0; padding-top: 0;
 }
 
-/* LA BANDE DES EN-TÊTES FAITS MAIN (3.5.037) : un en-tête de tableau qui ne passe pas par `.tab-entete` prend la même
+/* LA BANDE DES EN-TÊTES FAITS MAIN : un en-tête de tableau qui ne passe pas par `.tab-entete` prend la même
    bande que lui — opaque, donc juste aussi sur une colonne collée (sticky). */
 .bande-entete { background: var(--c-fond_entete, var(--fond-bande)); }
 
-/* ═══ TOUT TABLEAU DE LUCIE SUIT LES RÉGLAGES (3.5.037, Charles : « tu dois généraliser et ce DOIT être gérable ; TOUT doit
- * être paramétrable dans Configuration » ; « ce doit être TOUJOURS identique »). Le composant `Tableau` lisait déjà les
+/* ═══ TOUT TABLEAU DE LUCIE SUIT LES RÉGLAGES. Le composant `Tableau` lisait déjà les
  * réglages ; une centaine de tableaux écrits à la main, non. Plutôt que de compter sur chaque écran — une règle juste
  * seulement si l'on y pense est une règle fausse —, le DÉFAUT s'applique à tout tableau de l'application : en-tête dans
  * la bande (Thèmes et couleurs → Surfaces → « En-têtes de tableau et de carte »), son texte (Formes et composants →
@@ -1567,8 +1545,7 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
  * alternées et survol (Formes et composants → Tableaux). Hors règle : les textes publiés de la Documentation (tableaux
  * du document d'origine) et ce qui se déclare `.hors-maison`. L'identifiant `#root` donne à ces règles le pas sur les
  * utilitaires posés à la main (`bg-white`, `bg-slate-50`…). */
-/* L'EN-TÊTE N'A PLUS DE BANDE (3 décembre 2026, Charles : « je ne veux plus ce genre de chose, on dirait que ce n'est pas
-   terminé ») : posé dans une carte à marges, le fond gris s'arrêtait avant le bord. L'en-tête est du texte et un filet ; son fond
+/* L'EN-TÊTE N'A PLUS DE BANDE : posé dans une carte à marges, le fond gris s'arrêtait avant le bord. L'en-tête est du texte et un filet ; son fond
    est celui de la carte, opaque pour une colonne collée. */
 #root thead > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *),
 #root thead > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *) > th[class*="sticky"] {
@@ -1582,8 +1559,7 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
   color: var(--c-intertitre, var(--menu-texte-doux));
   border-bottom: 1px solid var(--menu-bord);
 }
-/* DES FILETS QUI NE TOUCHENT PAS LES BOUTS (4 décembre 2026, Charles : « pas de tableau dans un tableau ; des lignes qui ne
-   touchent pas les bouts, et du gras pour les titres »). Le filet d'une ligne est dessiné en retrait de 12 px de chaque côté
+/* DES FILETS QUI NE TOUCHENT PAS LES BOUTS. Le filet d'une ligne est dessiné en retrait de 12 px de chaque côté
    (une image de fond, pour ne jamais toucher les bords), et les lignes de regroupement se disent en gras. */
 #root tbody > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *),
 #root thead > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *) {
@@ -1597,7 +1573,7 @@ table.grid-excel-soft tbody tr:nth-child(even) { background-color: var(--d-zebre
 #root tbody > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *):nth-child(even):not([class*="bg-"]) { background-color: var(--d-zebre, transparent); }
 #root tbody > tr:not(.texte-corpus *, .texte-due *, .texte-dossier *, .hors-maison *):hover:not([class*="bg-"]) { background-color: var(--c-fond_survol, rgb(var(--c-texte-rgb) / .04)); }
 
-/* UN NUMÉRO DEVANT CHAQUE ÉTUDIANT (3.5.147) : posé par lib/numeros.js sur les tableaux d'étudiants ; compteur CSS, rien dans les
+/* UN NUMÉRO DEVANT CHAQUE ÉTUDIANT : posé par lib/numeros.js sur les tableaux d'étudiants ; compteur CSS, rien dans les
    données. Les lignes de total et de regroupement ne comptent pas. */
 table[data-numeros="oui"] tbody { counter-reset: lucie-num; }
 table[data-numeros="oui"] tbody tr:not(.ligne-total):not(.tab-repere):not([data-sans-numero]):not(:has(> td:only-child)) { counter-increment: lucie-num; }
@@ -1606,10 +1582,9 @@ table[data-numeros="oui"] tbody tr:not(.ligne-total):not(.tab-repere):not([data-
   display: inline-block; min-width: 1.9em; margin-right: .45em; text-align: right;
   font-variant-numeric: tabular-nums; font-weight: 500; font-size: .92em; color: #64748B; vertical-align: middle;
 }
-/* Le numéro et la case à cocher sur la même ligne (3.5.155, Charles : « mise en page » — dans la liste des étudiants, la
-   colonne étroite de la case faisait passer le numéro au-dessus). */
+/* Le numéro et la case à cocher sur la même ligne. */
 table[data-numeros="oui"] tbody tr:not(.ligne-total):not(.tab-repere):not([data-sans-numero]):not(:has(> td:only-child)) > td:first-child { white-space: nowrap; }
-/* LES CASES RESTENT ALIGNÉES (3.5.987, Charles : « alignement ? ») : les lignes sans numéro (regroupement, total) et l'en-tête
+/* LES CASES RESTENT ALIGNÉES : les lignes sans numéro (regroupement, total) et l'en-tête
    réservent la même place vide que le numéro, pour que la case à cocher tombe sous celle des étudiants. */
 table[data-numeros="oui"] tbody tr:is(.ligne-total, .tab-repere, [data-sans-numero]) > td:first-child::before,
 table[data-numeros="oui"] thead tr > th:first-child::before {
@@ -1618,43 +1593,43 @@ table[data-numeros="oui"] thead tr > th:first-child::before {
 table[data-numeros="oui"] tbody tr:is(.ligne-total, .tab-repere, [data-sans-numero]) > td:first-child,
 table[data-numeros="oui"] thead tr > th:first-child { white-space: nowrap; }
 
-/* UN GROUPE EST UN BADGE (3.5.166) : la lettre du groupe, petite pastille ; cliquable dans la feuille d'un cours, pleine quand
+/* UN GROUPE EST UN BADGE : la lettre du groupe, petite pastille ; cliquable dans la feuille d'un cours, pleine quand
    c'est le groupe affiché. */
 .pastille-groupe { display: inline-flex; align-items: center; min-width: 1.6rem; justify-content: center; padding: 1px 8px;
   border-radius: 999px; border: 1px solid var(--c-principal, #19537E); color: var(--c-principal, #19537E);
   font-size: 12px; font-weight: 600; line-height: 1.5; background: #fff; }
 .pastille-groupe-bouton { cursor: pointer; padding: 1px 9px; font-size: 12px; }
-/* Le choix ne change que les couleurs : même graisse, même bord, même largeur — rien ne se décale sous la souris (3.5.168). */
+/* Le choix ne change que les couleurs : même graisse, même bord, même largeur — rien ne se décale sous la souris. */
 .pastille-groupe, .pastille-groupe-bouton, .pastille-groupe-active { font-weight: 600; border-width: 1px; }
 .pastille-groupe-bouton:focus-visible { outline: 2px solid var(--c-principal, #19537E); outline-offset: 2px; }
 .pastille-groupe-bouton:hover { background: color-mix(in srgb, var(--c-principal, #19537E) 8%, #fff); }
 .pastille-groupe-active, .pastille-groupe-active:hover { background: var(--c-principal, #19537E); color: #fff; }
 
-/* L'ENTRÉE DES ESPACES (3.5.202) : une seule carte ; les formulaires posés dedans n'ont pas de cadre à eux. */
+/* L'ENTRÉE DES ESPACES : une seule carte ; les formulaires posés dedans n'ont pas de cadre à eux. */
 .entree-espace .carte { border: 0; background: transparent; padding: 0; }
 
-/* LA LISTE À LISERÉ GARDE SON DESSIN (3.5.202, capture de Charles : lignes décalées, liseré hors de l'arrondi). La règle « un bloc
+/* LA LISTE À LISERÉ GARDE SON DESSIN. La règle « un bloc
    neutre perd son cadre et sa marge » ne vaut pas pour une ligne de liste : même marge pour toutes, pas de liseré gris pour ce
    qui n'a pas d'état, et la carte rogne ce qui dépasse de son arrondi. */
 .pile-etats { overflow: clip; }
 .pile-etats .bloc-etat { padding-left: 1rem !important; padding-right: 1rem !important; }
 .pile-etats .bloc-etat:is([data-etat="neutre"], :not([data-etat])) { box-shadow: none; color: inherit; background: transparent; }
 
-/* UNE ZONE DE TEXTE N'EST PAS UNE LIGNE (3.5.205) : `.controle` fixe la hauteur et interdit le retour à la ligne ; posé sur un
+/* UNE ZONE DE TEXTE N'EST PAS UNE LIGNE : `.controle` fixe la hauteur et interdit le retour à la ligne ; posé sur un
    <textarea>, il l'écrasait. Le défaut est corrigé ici, une fois, pour tous les écrans. */
 textarea.controle { height: auto; min-height: 4.5rem; white-space: pre-wrap; line-height: 1.45; padding-top: .45rem; padding-bottom: .45rem; }
 
-/* LE LISERÉ D'UN BLOC « FORT » (3.5.207, capture de Charles : la couleur du bloc BA1/BA2 manquait). `border-color` repeignait
+/* LE LISERÉ D'UN BLOC « FORT ». `border-color` repeignait
    aussi le bord gauche en gris : le liseré reprend sa couleur, `--e` (marine par défaut, ou la couleur posée par l'écran). */
 .bloc-etat[data-etat="fort"], .bloc-etat.etat-neutre[style*="--e"] { border-left-color: var(--e); }
 
-/* DES TUILES DE MÊME TAILLE (3.5.445, Charles : « veiller à avoir des cartes de même taille » — Gestion, Population, Résultats).
+/* DES TUILES DE MÊME TAILLE.
    Une tuile remplit la hauteur de sa rangée ; une tuile seule sur sa ligne ne s'étire pas sur toute la largeur. Écrit une fois,
    pour toutes les pages qui rangent des tuiles dans une enveloppe souple. */
 .tuile-grande { height: 100%; }
 .flex-wrap > .flex-1:has(> .tuile-grande) { max-width: 22rem; }
 
-/* L'APERÇU D'IMPRESSION DE LA GESTION (3.5.483, Charles : « un peu déçu de la présentation quand on imprime »). Valable à l'écran de
+/* L'APERÇU D'IMPRESSION DE LA GESTION. Valable à l'écran de
    l'aperçu ET dans le PDF du serveur (qui reçoit ces feuilles de style) : les réglages de l'écran disparaissent, une ligne qui les nomme
    (`seulement-impression`) paraît ; les cartes vont deux par rangée, quelle que soit la largeur de la page qui rend le PDF — un graphique
    garde la largeur de sa colonne et la page ne reste pas à moitié vide. */
@@ -1664,12 +1639,11 @@ textarea.controle { height: auto; min-height: 4.5rem; white-space: pre-wrap; lin
 .zone-impression .partie-impression .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 .zone-impression .partie-impression .lg\:col-span-2 { grid-column: span 2 / span 2 !important; }
 
-/* LE DOSSIER DU COPIL AU MODÈLE DU KIT MICROCERTIFICATIONS (3.5.488, Charles : « modèle sur base de Micro certif ; format
-   portrait »). Bleu nuit #0E2A4F, bleus #2C7DB8 / #3E9BD0, Inter ; couverture pleine page, bandeau par partie, textes en bande pâle. */
+/* LE DOSSIER DU COPIL AU MODÈLE DU KIT MICROCERTIFICATIONS. Bleu nuit #0E2A4F, bleus #2C7DB8 / #3E9BD0, Inter ; couverture pleine page, bandeau par partie, textes en bande pâle. */
 .kit-couverture { background: #0E2A4F; color: #fff; border-radius: 14px; padding: 48px 44px 32px; min-height: 1060px; display: flex; flex-direction: column;
   break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .kit-couverture { position: relative; overflow: hidden; }
-/* L'illustration de la section (3.5.572, le visage du TIM) : collée au bord droit de la page, sous les textes. */
+/* L'illustration de la section : collée au bord droit de la page, sous les textes. */
 .kit-couv-illustration { position: absolute; right: 0; top: 10%; width: 36%; pointer-events: none; }
 .kit-couverture > :not(.kit-couv-illustration) { position: relative; }
 .kit-kicker { font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; color: #3E9BD0; }
@@ -1689,14 +1663,14 @@ textarea.controle { height: auto; min-height: 4.5rem; white-space: pre-wrap; lin
 .kit-titre-partie .kit-annee { font-size: 12px; font-weight: 500; color: #64748b; }
 .kit-texte { background: #EEF5FB; border-radius: 10px; padding: 12px 16px; font-size: 13px; line-height: 1.6; color: #0E2A4F; break-inside: avoid; }
 .kit-texte-fort { font-size: 15px; }
-/* LES PAGES EN PAYSAGE DU DOSSIER (3.5.569) : 1 170 px dans l'aperçu (la largeur utile d'une A4 paysage, ramenée par le même zoom que
+/* LES PAGES EN PAYSAGE DU DOSSIER : 1 170 px dans l'aperçu (la largeur utile d'une A4 paysage, ramenée par le même zoom que
    le portrait), une page à elles dans le PDF. */
 .kit-copil .copil-paysage { width: 1170px; max-width: none; }
 
-/* LES VOLETS DE L'ACCUEIL (3.5.594) : un bloc fermé ne montre que ses en-têtes ; un clic sur l'en-tête l'ouvre. */
+/* LES VOLETS DE L'ACCUEIL : un bloc fermé ne montre que ses en-têtes ; un clic sur l'en-tête l'ouvre. */
 .volet .entete-carte, .volet .entete-volet { cursor: pointer; position: relative; }
 .volet .entete-carte .titre-carte::before, .volet .entete-volet .titre-carte::before {
-  content: ''; display: inline-block; width: .45rem; height: .45rem; margin-right: .6rem; vertical-align: .15em; /* (3.6.062) un vrai espace, et aligné sur le titre */
+  content: ''; display: inline-block; width: .45rem; height: .45rem; margin-right: .6rem; vertical-align: .15em; /* un vrai espace, et aligné sur le titre */
   border-right: 2px solid rgb(var(--gris-400, 148 163 184)); border-bottom: 2px solid rgb(var(--gris-400, 148 163 184));
   transform: rotate(45deg); transition: transform .15s ease; }
 .volet[data-ferme="1"] .entete-carte .titre-carte::before, .volet[data-ferme="1"] .entete-volet .titre-carte::before { transform: rotate(-45deg); }
@@ -1704,12 +1678,11 @@ textarea.controle { height: auto; min-height: 4.5rem; white-space: pre-wrap; lin
 .volet[data-ferme="1"] .entete-carte { border-bottom: 0; }
 .volet[data-ferme="1"] [data-volet-corps] { display: none; }
 .volet[data-ferme="1"] .entete-volet { margin-bottom: 0; }
-/* UN VOLET FERMÉ NE GARDE QUE SON EN-TÊTE (3.5.611, Charles : « la mise en page ne va pas » — des écarts inégaux entre les volets
-   fermés). Un bloc peut poser, À CÔTÉ de sa carte, un paragraphe, une seconde carte ou des marges : fermé, tout ce qui ne contient
+/* UN VOLET FERMÉ NE GARDE QUE SON EN-TÊTE. Un bloc peut poser, À CÔTÉ de sa carte, un paragraphe, une seconde carte ou des marges : fermé, tout ce qui ne contient
    pas l'en-tête disparaît, et les conteneurs de l'en-tête perdent leurs marges. */
 .volet[data-ferme="1"]:has(.entete-carte, .entete-volet) *:not(:has(.entete-carte, .entete-volet)):not(.entete-carte):not(.entete-volet):not(.entete-carte *):not(.entete-volet *) { display: none; }
 .volet[data-vide="1"] { position: absolute; visibility: hidden; pointer-events: none; width: 100%; }
-/* LA PILE DES VOLETS FERMÉS (3.5.615) : le dessin de « Qui est là » — une carte blanche, des lignes séparées par un filet, le liseré
+/* LA PILE DES VOLETS FERMÉS : le dessin de « Qui est là » — une carte blanche, des lignes séparées par un filet, le liseré
    d'urgence à gauche de chaque ligne. L'écart entre deux paquets (ou avec un volet ouvert) reste celui de la page. */
 .pile-volets { column-gap: 1rem; row-gap: 0; }
 .pile-volets > .volet + .volet { margin-top: 1rem; }
@@ -1726,22 +1699,21 @@ textarea.controle { height: auto; min-height: 4.5rem; white-space: pre-wrap; lin
 .volet[data-urgence="0"] .entete-carte .titre-carte::after { content: ''; display: inline-block; width: .5rem; height: .5rem; border-radius: 999px; background: var(--c-refuse, #9D4A38); margin-left: .25rem; }
 .volet[data-urgence="1"] .entete-carte .titre-carte::after { content: ''; display: inline-block; width: .5rem; height: .5rem; border-radius: 999px; background: var(--c-attente, #B45309); margin-left: .25rem; }
 
-/* (3.5.632) LA CASE À COCHER D'UN TABLEAU EST AU MILIEU de sa ligne (Charles : « espace haut et bas différents autour de la case à
-   cocher ») : en ligne, elle se posait sur la ligne de base du texte, plus haut que le milieu. */
+/* LA CASE À COCHER D'UN TABLEAU EST AU MILIEU de sa ligne : en ligne, elle se posait sur la ligne de base du texte, plus haut que le milieu. */
 #root :is(th, td) > input[type="checkbox"] { vertical-align: middle; margin-top: 0; margin-bottom: 0; }
 #root :is(th, td):has(> input[type="checkbox"]:only-child) { vertical-align: middle; line-height: 0; }
 
-/* (3.5.632) L'UE OUVERTE DES ATTRIBUTIONS : elle s'avance, sans cadre. */
+/* L'UE OUVERTE DES ATTRIBUTIONS : elle s'avance, sans cadre. */
 .ue-active-anim { transition: transform .22s var(--ease-ios, cubic-bezier(.32,.72,0,1)), box-shadow .22s ease, background-color .22s ease; }
 .ue-active { position: relative; z-index: 2; transform: scale(1.006); background: var(--c-fond_tuile, #fff);
   box-shadow: 0 8px 24px -10px rgb(var(--c-texte-rgb, 22 64 106) / .28), 0 2px 6px -2px rgb(var(--c-texte-rgb, 22 64 106) / .12);
   border-radius: 10px; margin-block: 4px; }
 @media (prefers-reduced-motion: reduce) { .ue-active-anim { transition: none; } }
 
-/* (3.5.633) Le plafond d'une colonne, dans son titre : en minuscules, sans graisse, en gris. */
+/* Le plafond d'une colonne, dans son titre : en minuscules, sans graisse, en gris. */
 .plafond-entete { text-transform: none; font-weight: 400; letter-spacing: 0; color: rgb(var(--gris-400)); white-space: nowrap; }
 
-/* LA JAUGE À CURSEUR (24 novembre 2026, Charles : « Ajuster au détail »). Un input range posé sur une barre dessinée :
+/* LA JAUGE À CURSEUR. Un input range posé sur une barre dessinée :
    la piste du navigateur est transparente, seule la poignée se voit. Couleurs : celles des réglages. */
 .jauge-curseur { -webkit-appearance: none; appearance: none; background: transparent; width: 100%; margin: 0; cursor: pointer; }
 .jauge-curseur:focus { outline: none; }
@@ -1758,13 +1730,13 @@ textarea.controle { height: auto; min-height: 4.5rem; white-space: pre-wrap; lin
 .jauge-curseur:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 .jauge-curseur:disabled { cursor: not-allowed; opacity: 0.4; }
 
-/* LE FOCUS DES ATTRIBUTIONS (3.5.728, Charles : « un voile sur le reste pour mettre la zone en évidence ») : ce qui n'est pas la zone
+/* LE FOCUS DES ATTRIBUTIONS : ce qui n'est pas la zone
    choisie pâlit et perd sa couleur, sans disparaître ; on le survole, il revient un peu ; on le clique, le focus s'y déplace. */
 .focus-voile { opacity: .32; filter: grayscale(1); transition: opacity .2s ease, filter .2s ease; }
 .focus-voile:hover { opacity: .6; }
 @media (prefers-reduced-motion: reduce) { .focus-voile { transition: none; } }
 
-/* LE CHAMP DISCRET (3.5.835, Charles : « très lourd » ; maquette B du volet d'une UE) : un champ qui se lit comme du texte — ni cadre ni
+/* LE CHAMP DISCRET : un champ qui se lit comme du texte — ni cadre ni
    fond — et ne montre son cadre qu'au survol ou au clic. Pour les tableaux de saisie denses (Préparer l'année). */
 .champ-discret { border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 2px 6px; min-height: 0; height: auto;
   font: inherit; color: inherit; -webkit-appearance: none; appearance: none; box-shadow: none; width: 100%; }
@@ -1775,11 +1747,9 @@ input.champ-discret[type=number] { -moz-appearance: textfield; text-align: right
 input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 
-/* LES SEGMENTS, RAIL GRIS ET CHOIX BLANC (3.5.978, Charles, 3 décembre 2026 : « je n'aime plus ce genre d'icône, ça ne va pas niveau
-   design et taille » ; tranché : piste B, partout). Une seule règle pour les ~140 barres de choix de Lucie et des deux espaces : un
+/* LES SEGMENTS, RAIL GRIS ET CHOIX BLANC. Une seule règle pour les ~140 barres de choix de Lucie et des deux espaces : un
    rail gris pâle, sans filet, plus bas qu'un contrôle ; le choix ouvert est une pastille blanche à peine soulignée d'ombre, le texte
-   à l'encre ; les autres en gris. Le choix se reconnaît toujours à `.bg-iip-blue` (ou aria-pressed / aria-selected) posé par l'écran.
-   (3.6.076, Charles : « petit défaut de hauteur différente » — AESI à côté de « Cohorte 1 ») : le rail prend la HAUTEUR D'UN CONTRÔLE ;
+   à l'encre ; les autres en gris. Le choix se reconnaît toujours à `.bg-iip-blue` (ou aria-pressed / aria-selected) posé par l'écran. : le rail prend la HAUTEUR D'UN CONTRÔLE ;
    « plus bas » faisait deux hauteurs dans chaque barre où une liste et des segments se côtoient. */
 .segments {
   height: var(--d-controle-h, 36px) !important; padding: 2px !important; gap: 2px; border: 0 !important; border-radius: 9px !important;
@@ -1797,36 +1767,36 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 }
 .segments > :disabled { opacity: .45; }
 
-/* PAS DE POLICE MACHINE DANS LES ÉCRANS (simplification du 3 décembre 2026) : matricules, codes et heures se lisent dans la
+/* PAS DE POLICE MACHINE DANS LES ÉCRANS : matricules, codes et heures se lisent dans la
    police de Lucie, à chasse fixe pour les chiffres. Une valeur qu'il faut recopier sans confondre l et I (un mot de passe)
    garde la sienne : `.garder-mono`. */
 #root .font-mono:not(pre, code, textarea, .garder-mono) { font-family: inherit; font-variant-numeric: tabular-nums; }
 
 
-/* ═══ LE STYLE CAMPUS (3 décembre 2026, Charles : « un nouveau style basé sur Campus locaux ») ═══════════════════════════════
+/* ═══ LE STYLE CAMPUS ═══════════════════════════════
    Le dessin des salles du campus, étendu à Lucie quand on le choisit (palette de la barre du haut) : angles droits partout,
    la police ronde des logos, et l'ANGLE — deux traits fins à la couleur du thème qui partent du coin haut-gauche d'une carte. */
 @font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-400-normal.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
 @font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 :root[data-theme="campus"] { --d-police: "Nunito Campus", "Segoe UI", system-ui, sans-serif !important; }
-/* (3.6.021) UNE SEULE POLICE (Charles : « elle doit être partout identique ») : le réglage de l'école pose --d-police sur la
-   racine (style en ligne, lib/design.js) et l'emportait — titres h1-h3 et .font-title en Inter, le reste en Nunito. */
+/* UNE SEULE POLICE : le réglage de l'école pose --d-police sur la
+   racine (style en ligne, lib/design.js) et l'emportait — titres h1-h3 et.font-title en Inter, le reste en Nunito. */
 :root[data-theme="campus"] body, :root[data-theme="campus"] #root { font-family: "Nunito Campus", "Segoe UI", system-ui, sans-serif; }
-/* 3.5.987 — les fenêtres (fiche de l'étudiant…) se rendent HORS de #root : la règle des angles droits vise tout le corps. */
+/* les fenêtres (fiche de l'étudiant…) se rendent HORS de #root : la règle des angles droits vise tout le corps. */
 :root[data-theme="campus"] body *:not(.rounded-full):not(.pastille-etat):not(input[type="checkbox"]):not(input[type="radio"]) { border-radius: 0 !important; }
 :root[data-theme="campus"] body .carte { position: relative; border-color: transparent; box-shadow: none; background: var(--c-fond_carte, #fff); 
-  background-clip: padding-box !important; } /* (3.6.019) le bord transparent ne montre plus de blanc autour de l'angle */
+  background-clip: padding-box !important; } /* le bord transparent ne montre plus de blanc autour de l'angle */
 :root[data-theme="campus"] body .carte:not(.campus .carte)::before { content: ""; position: absolute; left: 0; top: 0; width: min(160px, 40%); height: 2px; background: var(--c-accent); pointer-events: none; }
 :root[data-theme="campus"] body .carte:not(.campus .carte)::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: min(60px, 60%); background: var(--c-accent); pointer-events: none; }
-/* (3.6.029) DANS LA PILE DES VOLETS (Accueil), PAS D'ANGLE (Charles : « bug graphique ? ») : la carte porte déjà à gauche le liseré
+/* DANS LA PILE DES VOLETS (Accueil), PAS D'ANGLE : la carte porte déjà à gauche le liseré
    de son urgence ; l'angle doré s'y superposait, deux couleurs l'une sur l'autre. */
 :root[data-theme="campus"] body .carte[data-rang]::before, :root[data-theme="campus"] body .carte[data-rang]::after { content: none !important; }
-/* (3.6.032) LES DESSINS AUSSI (Charles : « dans Campus, tu n'as pas revu les tuiles ») : le schéma du parcours, les frises et les
+/* LES DESSINS AUSSI : le schéma du parcours, les frises et les
    graphiques arrondissent leurs rectangles par l'attribut SVG rx, que border-radius n'atteint pas. */
 :root[data-theme="campus"] body svg rect { rx: 0; ry: 0; }
-/* (3.6.032) LES TUILES AUSSI PORTENT L'ANGLE (Charles : « dans Campus, tu n'as pas revu les tuiles ») : plus de cadre ni de liseré
-   pleine hauteur ; le fond blanc et un petit angle — deux traits de 2 px, courts (3.6.040 : « l'épaisseur ne va pas, l'ensemble est lourd »), à la couleur de l'état (--e). Les lignes d'une pile gardent leur
+/* LES TUILES AUSSI PORTENT L'ANGLE : plus de cadre ni de liseré
+   pleine hauteur ; le fond blanc et un petit angle — deux traits de 2 px, courts, à la couleur de l'état (--e). Les lignes d'une pile gardent leur
    liseré : elles se lisent en liste. Une tuile sans état prend le gris des filets. */
 :root[data-theme="campus"] body .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat) {
   position: relative; border-color: transparent !important; border-left-width: 0 !important; background-clip: padding-box; }
@@ -1835,10 +1805,10 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 :root[data-theme="campus"] body .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat)::after {
   content: ""; position: absolute; left: 0; top: 0; width: 2px; height: min(16px, 50%); background: var(--e); pointer-events: none; }
 :root[data-theme="campus"] body .bloc-etat:is([data-etat="neutre"], :not([data-etat])):not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat) { --e: rgb(var(--gris-300)); }
-/* (3.6.056) UN BLOC NEUTRE EST DU TEXTE, PAS UNE TUILE (Charles : « mise en page ? » — « Qui est là ? ») : il perd son cadre et sa
+/* UN BLOC NEUTRE EST DU TEXTE, PAS UNE TUILE : il perd son cadre et sa
    marge (règle 1 des blocs), l'angle de Campus se posait donc sur son titre. Pas d'angle pour lui. */
 :root[data-theme="campus"] body .bloc-etat:is([data-etat="neutre"], :not([data-etat])):not(.tuile-grande):not(.tuile-compacte):not(:is(.etat-reussi, .etat-faveur, .etat-disponible, .etat-surveiller, .etat-corriger, .etat-neutre)):not(:is(button, label, a))::before, :root[data-theme="campus"] body .bloc-etat:is([data-etat="neutre"], :not([data-etat])):not(.tuile-grande):not(.tuile-compacte):not(:is(.etat-reussi, .etat-faveur, .etat-disponible, .etat-surveiller, .etat-corriger, .etat-neutre)):not(:is(button, label, a))::after { content: none !important; }
-/* (3.6.048) PAS DE COIN DANS UN COIN (Charles : « je ne veux pas de coin dans un coin ; soit un attention, soit une boule rouge ») :
+/* PAS DE COIN DANS UN COIN :
    une tuile ou un encadré posé DANS une carte perd l'angle ; une pastille ronde à la couleur de son état le précède. Sans état : rien. */
 :root[data-theme="campus"] body .carte .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat) { padding-left: 1.6rem !important; }
 :root[data-theme="campus"] body .carte .bloc-etat:not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat)::after { content: none; }
@@ -1849,30 +1819,30 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 /* Une icône déjà colorée (encadré « attention ») suffit : pas de pastille en plus. */
 :root[data-theme="campus"] body .carte .bloc-etat:has(> svg:first-child, > :first-child > svg:first-child):not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat) { padding-left: .75rem !important; }
 :root[data-theme="campus"] body .carte .bloc-etat:has(> svg:first-child, > :first-child > svg:first-child):not(span, .inline-flex, .inline-block, .pile-etats .bloc-etat)::before { content: none; }
-/* (3.6.032) UN BOUTON EN PILULE DEVIENT RECTANGLE (Charles : « petit souci design ? ») : la règle des angles droits épargne
-   .rounded-full pour garder ronds les points et les pastilles ; un bouton ou un filtre n'en est pas un. */
+/* UN BOUTON EN PILULE DEVIENT RECTANGLE : la règle des angles droits épargne
+.rounded-full pour garder ronds les points et les pastilles ; un bouton ou un filtre n'en est pas un. */
 :root[data-theme="campus"] body :is(button, a, label).rounded-full:not([role="switch"]):not(:has(> .transform.rounded-full)) { border-radius: 0 !important; }
-/* (3.6.037) Un interrupteur reste un ovale (Charles : « ça peut rester un ovale, ne pas exagérer ») : lui et sa pastille. */
+/* Un interrupteur reste un ovale : lui et sa pastille. */
 :root[data-theme="campus"] body :is([role="switch"], button:has(> .transform.rounded-full)), :root[data-theme="campus"] body :is([role="switch"], button:has(> .transform.rounded-full)) > * { border-radius: 9999px !important; }
-/* (3.6.033) UNE LIGNE DE LISTE : LE CARRÉ (Charles : « on a dit que le marqueur était un carré ») — en Campus, le liseré d'état d'une
+/* UNE LIGNE DE LISTE : LE CARRÉ — en Campus, le liseré d'état d'une
    ligne (LigneEtat, piles) devient le petit carré de l'onglet ouvert, à la couleur de l'état, devant la ligne. */
 :root[data-theme="campus"] body .pile-etats .bloc-etat { position: relative; box-shadow: none !important; }
-/* (3.6.047) UN SEUL MARQUEUR (Charles : « deux icônes, non ; une icône, le ! mais en rouge ; simplifie ») : une ligne qui porte une
+/* UN SEUL MARQUEUR : une ligne qui porte une
    icône la peint à la couleur de son état ; le carré ne vient qu'à une ligne sans icône. */
 :root[data-theme="campus"] body .pile-etats .bloc-etat:not([data-etat="neutre"]):not(:not([data-etat])) > :first-child > svg:first-child { color: var(--e) !important; }
 :root[data-theme="campus"] body .pile-etats .bloc-etat:not([data-etat="neutre"]):not(:not([data-etat])):not(:has(> svg:first-child, > :first-child > svg:first-child))::before {
   content: ""; position: absolute; left: .4rem; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; background: var(--e); pointer-events: none; }
 :root[data-theme="campus"] .segments { border-radius: 0 !important; }
 :root[data-theme="campus"] .segments > * { border-radius: 0 !important; }
-/* (3.6.017, revu 3.6.024) L'ONGLET ACTIF (Charles : « le soulignement et le design campus, cela reste spécial » ; maquette A) :
+/* L'ONGLET ACTIF :
    plus de trait sous l'onglet ni de filet sous la rangée — l'onglet ouvert reçoit le petit angle des cartes, à la couleur du thème. */
 :root[data-theme="campus"] :has(> .onglet-page) { border-bottom-color: transparent !important; box-shadow: none !important; }
 :root[data-theme="campus"] .onglet-page { position: relative; border-bottom-color: transparent !important; }
 :root[data-theme="campus"] .onglet-page-actif { color: var(--c-principal); font-weight: 700; background: color-mix(in srgb, var(--c-principal) 9%, var(--c-fond_page, #F3F4F7)); }
-/* (3.6.024) PLUS LÉGER (Charles : « j'aime cet angle mais cela fait peut-être trop » ; maquette F) : fond gris et petit carré doré. */
+/* PLUS LÉGER : fond gris et petit carré doré. */
 :root[data-theme="campus"] .onglet-page-actif::before { content: ""; display: inline-block; width: 7px; height: 7px; background: var(--c-accent); margin-right: 8px; vertical-align: 2px; }
 
-/* LES SALLES DU CAMPUS EN MODE SOMBRE (3 décembre 2026, Charles : « sombre ne va pas », « pas lisible ») : leur dessin est
+/* LES SALLES DU CAMPUS EN MODE SOMBRE : leur dessin est
    clair par nature (couleurs des deux logos, pages partagées avec la HELB). En Sombre, la zone du campus reste une feuille
    claire, posée dans la page : tout ce qu'elle contient reprend les valeurs claires. */
 :root[data-mode="sombre"] .campus {
@@ -1890,8 +1860,7 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 #root table.grid-excel-soft tbody tr { box-shadow: none; }
 #root tbody.divide-y > tr:not(.hors-maison *) { border-top-width: 0 !important; }
 
-/* LE CHIFFRE SECONDAIRE GARDE SA COULEUR (3.5.986, Charles : « si pas une tuile, le nombre en couleur, ou une ligne en
-   dessous, ou un angle supérieur — carré pour Campus, arrondi pour Maison IIP »). La tuile reste pour le chiffre clé. */
+/* LE CHIFFRE SECONDAIRE GARDE SA COULEUR. La tuile reste pour le chiffre clé. */
 .rangee-chiffres { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; align-items: flex-end; }
 .chiffre-etat { --e: rgb(var(--gris-500)); display: inline-flex; flex-direction: column; gap: 1px; text-align: left;
   background: none; border: 0; padding: 0; color: inherit; min-width: 0; }
@@ -1910,12 +1879,12 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 .chiffre-angle::before { content: ''; position: absolute; left: 0; top: 0; width: 14px; height: 14px;
   border-left: 3px solid var(--e); border-top: 3px solid var(--e); border-top-left-radius: 8px; }
 :root[data-theme="campus"] .chiffre-angle::before { border-top-left-radius: 0; border-width: 2px 0 0 2px; }
-/* (3.6.042) UNE SEULE ÉPAISSEUR EN CAMPUS (Charles : « épaisseur différente ») : angle des cartes, angle des tuiles, trait sous un
+/* UNE SEULE ÉPAISSEUR EN CAMPUS : angle des cartes, angle des tuiles, trait sous un
    chiffre — tous à 2 px. */
 :root[data-theme="campus"] .chiffre-trait { border-bottom-width: 2px; }
 button.chiffre-etat:hover .chiffre-libelle { text-decoration: underline; }
 
-/* LE PETIT TRAIN DE WAGONS (3.5.991, proposition A validée par Charles) : la suite d'étapes d'un écran, sur la ligne de la barre. */
+/* LE PETIT TRAIN DE WAGONS : la suite d'étapes d'un écran, sur la ligne de la barre. */
 .train-etapes { display: inline-flex; align-items: center; flex: none; max-width: 100%; overflow-x: auto; }
 .train-etapes .wagon { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; font-size: 13px;
   color: rgb(var(--gris-500)); white-space: nowrap; border-radius: 999px; background: none; border: 0; cursor: pointer; }
@@ -1932,8 +1901,7 @@ button.chiffre-etat:hover .chiffre-libelle { text-decoration: underline; }
 .chiffres-grands .chiffre-valeur { font-size: 24px; font-weight: 600; }
 .chiffres-grands .chiffre-libelle { font-size: 13px; }
 
-/* PAS DE CADRE DANS UN CADRE (3.5.991, Charles, 4 décembre 2026 : « je ne veux plus de carré dans un carré ; on simplifie, on met en
-   évidence avec des choses identiques ; super net, clair à l'œil »). Une carte posée dans une carte, une fenêtre ou un tableau
+/* PAS DE CADRE DANS UN CADRE. Une carte posée dans une carte, une fenêtre ou un tableau
    perd son cadre, son ombre, son fond et son angle : seul le contenant dessine. Les tuiles d'état (bloc-etat) restent : ce sont
    elles qui mettent en évidence. */
 body .carte .carte, body .corps-fenetre .carte, body .carte .tableau-cadre, body .carte details.carte {
@@ -1941,7 +1909,7 @@ body .carte .carte, body .corps-fenetre .carte, body .carte .tableau-cadre, body
 body .carte .carte::before, body .carte .carte::after, body .corps-fenetre .carte::before, body .corps-fenetre .carte::after { display: none !important; }
 body .corps-fenetre .carte { padding-left: 0 !important; padding-right: 0 !important; }
 body .carte .carte + .carte, body .corps-fenetre .carte + .carte { border-top: 1px solid var(--c-filet, rgb(var(--gris-200))) !important; }
-/* LA SEMAINE EN UNE PASTILLE (3.5.991, proposition A de l'horaire) : ‹ Semaine n · du – au ›. */
+/* LA SEMAINE EN UNE PASTILLE : ‹ Semaine n · du – au ›. */
 .pastille-semaine { display: inline-flex; align-items: center; gap: 2px; height: 2.25rem; padding: 0 4px; border: 1px solid var(--c-filet, rgb(var(--gris-200)));
   border-radius: 999px; background: var(--c-fond_champ, #fff); font-size: 13px; font-weight: 600; }
 .pastille-semaine > button { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; color: rgb(var(--gris-500)); }
@@ -1952,6 +1920,6 @@ body .carte .carte + .carte, body .corps-fenetre .carte + .carte { border-top: 1
 .train-etapes .wagon-compte[data-etat="corriger"] { color: var(--c-refuse); }
 .train-etapes .wagon-compte[data-etat="disponible"] { color: var(--c-disponible); }
 
-/* LA COCHE RONDE (3.6.013) : un état en un point plein — le diplôme dans la liste des étudiants. */
+/* LA COCHE RONDE : un état en un point plein — le diplôme dans la liste des étudiants. */
 .pastille-rond { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; flex: none; color: #fff; background: rgb(var(--gris-400)); }
 .pastille-rond[data-etat="reussi"] { background: var(--c-reussi); }

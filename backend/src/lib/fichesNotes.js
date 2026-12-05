@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LIRE ET REMPLIR UNE FICHE D'ÉVALUATION POUR UN ÉTUDIANT (3.5.213) — commun à Mes TFE (promoteur, jury), Mes stages
+// LIRE ET REMPLIR UNE FICHE D'ÉVALUATION POUR UN ÉTUDIANT — commun à Mes TFE (promoteur, jury), Mes stages
 // (superviseur) et au lien du maître de stage. Une fiche est une évaluation « par acquis » du carnet : chaque critère s'écrit
 // dans carnet_note_aa, puis la note d'ensemble dans carnet_note. La note suit le chemin habituel (carnet → feuille de notes →
 // délibération). Écrit une fois ici : trois portes, une seule règle d'écriture.

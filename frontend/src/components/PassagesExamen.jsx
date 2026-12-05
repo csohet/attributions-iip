@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LES PASSAGES D'UN EXAMEN (3.5.284, Charles : « plusieurs groupes et donc plusieurs dates ; un même cours coupé en parties, avec des
- * listes d'étudiants »). Fenêtre ouverte depuis le calendrier des sessions, sous chaque cours : un passage = une partie (facultatif :
+/* LES PASSAGES D'UN EXAMEN. Fenêtre ouverte depuis le calendrier des sessions, sous chaque cours : un passage = une partie (facultatif :
  * écrit, oral, partie 1…), une date, une heure, un local, et SES étudiants — tous, des groupes de la répartition (ou une
  * organisation), une tranche alphabétique, ou choisis à la main. Lucie dit qui n'est placé nulle part et qui l'est deux fois pour
  * une même partie. Les notes ne changent pas : elles restent par acquis. Serveur : GET/PUT /api/calendrier/passages. */
@@ -14,7 +13,7 @@ import PlagesExamen from './PlagesExamen.jsx';
 const MODES = [['tous', 'Tous'], ['groupes', 'Par groupe'], ['alpha', 'De A à Z'], ['main', 'À la main']];
 const vide = () => ({ partie: '', date: '', heure: '', local: '', mode: 'tous', groupes: [], alpha_de: '', alpha_a: '', etudiants: [] });
 
-/* Deux façons de faire (3.5.936) : les passages posés à la main, ou les PLAGES que Lucie calcule (jours, heures, durée, pauses,
+/* Deux façons de faire : les passages posés à la main, ou les PLAGES que Lucie calcule (jours, heures, durée, pauses,
    jurys). Un examen qui a un plan s'ouvre sur ses plages. */
 export default function PassagesExamen(props) {
   const { annee, ue, cours, session } = props;

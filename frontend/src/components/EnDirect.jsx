@@ -1,9 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
- * EN DIRECT (3.5.972, Charles, 3 décembre 2026 : « un genre de timeline en temps réel, comme le "en live à l'instant" des télés :
- * ce qui se donne actuellement, les 2 h avant et les 2 h après, avec en vraies couleurs ce qui est actuel » ; maquette validée telle
- * quelle). Onglet de « Qui est là ? » : un trait rouge à maintenant, l'échelle de −2 h à +2 h ; ce qui se donne en vraies couleurs,
+ * EN DIRECT. Onglet de « Qui est là ? » : un trait rouge à maintenant, l'échelle de −2 h à +2 h ; ce qui se donne en vraies couleurs,
  * ce qui est fini pâli, ce qui vient en pointillé ; les lignes se rangent au choix par local, section, année ou professeur ; l'équipe
  * (la frise de Qui est là) en dernières lignes. Un clic ouvre le détail en bulle. Données : GET /api/equipe/direct, relu chaque minute.
  */
@@ -32,8 +30,7 @@ function empiler(l) {
   return Math.max(1, rangs.length);
 }
 
-/* QUI EST LÀ, PISTE B (3.5.973, Charles : « le design n'est pas le même que live ; revois toute la fenêtre » ; tranché : qui joindre en
-   haut, puis UNE ligne du temps pour l'équipe, la permanence et les cours). `date` : le jour lu (aujourd'hui par défaut) ; un autre
+/* QUI EST LÀ, PISTE B. `date` : le jour lu (aujourd'hui par défaut) ; un autre
    jour se lit en entier, sans trait du direct. `journee` et `permanences` viennent de /api/equipe/maintenant ; `onNom` ouvre l'horaire
    d'une personne (direction). */
 export default function EnDirect({ journee = [], permanences = [], date = null, aujourdhui = null, onNom = null }) {

@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE PAE EN LIGNE, CÔTÉ ÉCOLE (3.1.515, Charles, 30 octobre 2026 : « l'étudiant choisit, la coordination valide ou
- * corrige » ; « une fenêtre fixée par la direction »). Les propositions envoyées par les étudiants depuis leur espace :
+ * LE PAE EN LIGNE, CÔTÉ ÉCOLE. Les propositions envoyées par les étudiants depuis leur espace :
  * ce qu'ils ont coché face à leur programme actuel. Trois gestes : REPRENDRE (le programme devient leur choix, par la
  * porte unique), CORRIGER dans la revue puis le dire, REFUSER avec un mot. La fenêtre se règle ici, par la direction.
  * Serveur : routes/paeEnLigne.js, lib/paeEnLigne.js.
@@ -33,7 +32,7 @@ export default function PropositionsPAE({ onFermer, Revue }) {
   const [voir, setVoir] = useState('deposee');
   const [erreur, setErreur] = useState(null);
   const [revue, setRevue] = useState(null);   // la proposition qu'on corrige
-  const [reglageOuvert, setReglageOuvert] = useState(false);   // 3.5.986 — le réglage de la fenêtre, derrière « Plus »
+  const [reglageOuvert, setReglageOuvert] = useState(false);   // le réglage de la fenêtre, derrière « Plus »
   const charger = useCallback(async () => {
     try {
       const g = await appel('GET', '/reglage'); setReglage(g); setForm(f => f || { du: g.du || '', au: g.au || '', annee: g.annee || '' });
@@ -57,7 +56,7 @@ export default function PropositionsPAE({ onFermer, Revue }) {
       sous={reglage?.annee ? `PAE ${reglage.annee} · ${reglage.ouvert ? `ouvert jusqu’au ${jour(reglage.au)}` : reglage.du ? `fermé (du ${jour(reglage.du)} au ${jour(reglage.au)})` : 'fenêtre non réglée'}` : 'Fenêtre non réglée'}>
       <div className="space-y-4">
         {erreur && <div className="bloc-etat px-3 py-2 text-sm" data-etat="corriger">{erreur}</div>}
-        {/* 3.5.986 — UNE BARRE, UNE LIGNE (Charles, 4 décembre 2026) : ce qu'on regarde, puis « Plus » — le réglage de la fenêtre
+        {/* UNE BARRE, UNE LIGNE : ce qu'on regarde, puis « Plus » — le réglage de la fenêtre
             (direction) n'est plus posé au-dessus de tout. */}
         <div className="flex flex-nowrap items-center gap-2">
           <div className="segments">
@@ -73,7 +72,7 @@ export default function PropositionsPAE({ onFermer, Revue }) {
         {!l ? <p className="text-sm text-slate-500">Chargement…</p> : !liste.length
           ? <p className="text-sm text-slate-500">{voir === 'deposee' ? 'Aucune proposition à traiter.' : 'Aucune proposition.'}</p>
           : (
-          /* 3.5.986 — UNE LISTE À FILETS (Charles, 4 décembre 2026) : une ligne par proposition, « Reprendre » en fort et le reste
+          /* UNE LISTE À FILETS : une ligne par proposition, « Reprendre » en fort et le reste
              dans « … » ; le détail des unités se déplie. */
           <ListeEtats>{liste.map(p => (
             <LigneEtat key={p.id} etat={STATUT[p.statut]?.[0] || 'neutre'}

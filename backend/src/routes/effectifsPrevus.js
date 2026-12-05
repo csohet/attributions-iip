@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES INSCRITS PRÉVUS, QUAND IL N'Y A PAS D'INSCRIT (Charles, 7 octobre 2026 :
+// LES INSCRITS PRÉVUS, QUAND IL N'Y A PAS D'INSCRIT ( :
 // « opticien : s'il n'y a pas d'inscrit, il faut pouvoir les mettre à la main,
 // idem ailleurs »). Une section qui ouvre sans inscription encodée — ou une
 // unité — n'a ni recettes ni coût par étudiant dans la pièce du coût des
@@ -36,11 +36,9 @@ r.get('/', authRequired, (req, res) => {
   const ues = db.prepare(`SELECT ue_num, MIN(ue_nom) AS ue_nom FROM ue WHERE annee_scolaire = ? AND (section = ? OR ue_num IN
       (SELECT ue_num FROM ue_section WHERE section_code = ? AND annee_scolaire = ?)) GROUP BY ue_num ORDER BY ue_num`)
     .all(annee, section, section, annee);
-  /* LES INSCRITS RÉELS SE COMPTENT COMME DANS LE RAPPORT (Charles, 8 octobre 2026 :
-     « d'où vient le 121 ? » — 94 étudiants archivés portaient encore une inscription
-     de l'année). Hors archivés ; la section de l'étudiant est son rattachement, sinon
+  /* LES INSCRITS RÉELS SE COMPTENT COMME DANS LE RAPPORT. Hors archivés ; la section de l'étudiant est son rattachement, sinon
      celle de l'unité, comme dans les chiffres clés. */
-  // UNE UNITÉ NE COMPTE QUE LES ÉTUDIANTS DE LA SECTION (Charles, 8 octobre 2026 :
+  // UNE UNITÉ NE COMPTE QUE LES ÉTUDIANTS DE LA SECTION ( :
   // « tu comptes des étudiants ortho en trop ») : le tronc commun Optométrie–Orthoptie
   // comptait les deux sections — l'UE 282 affichait 179 pour Orthoptie.
   const reel = db.prepare(`SELECT COUNT(DISTINCT i.etudiant_id) n FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id

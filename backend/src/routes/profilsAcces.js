@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — Profils d'accès
 //
-// UN PROFIL EST UN HÉRITAGE (Charles, 30 septembre 2026 : « il ne met pas les
+// UN PROFIL EST UN HÉRITAGE ( : « il ne met pas les
 // profils à jour sur base des accès dans config » — tranché : la fiche suit le
 // profil). Jusque-là le profil était un MODÈLE : appliqué, il remplissait les
 // cases de la fiche, qui n'en dépendaient plus ; corriger un profil ne changeait
@@ -209,9 +209,7 @@ r.get('/plafonds', authRequired, (req, res) => {
              modules: MODULES, niveaux: NIVEAUX, plafonds: par });
 });
 
-/* LES GESTES — qui peut faire quoi, au-delà du module (Charles, 3 octobre
- * 2026 : « il faut les gestes », puis « je ne sais pas changer les
- * autorisations de gestes alors que je suis le directeur »). Le catalogue
+/* LES GESTES — qui peut faire quoi, au-delà du module. Le catalogue
  * (lib/gestes.js) est la porte des routes : chaque case porte le défaut du
  * code, le réglage de la direction, ce qui s'applique, et son verrou. Mêmes
  * rôles, dans le même ordre, que la grille des plafonds. */

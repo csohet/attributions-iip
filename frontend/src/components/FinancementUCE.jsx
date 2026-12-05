@@ -1,8 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* CE QUE LA SECTION ENGAGE, COÛTE ET RAPPORTE (3.5.549, Charles, 18 novembre 2026 : « composer n'est pas un bilan comptable ; montrer
-   ce qui est engagé, ce que cela donne en salaire, ce que l'on rapporte » ; resserré en 3.5.552 sur la maquette validée : quatre tuiles,
-   huit colonnes regroupées sous « ce qu'elle rapporte » et « ce qu'elle coûte », jamais un montant coupé, la ligne d'ensemble en tête,
-   « comparer à » IIP / ASBL pour le ratio étudiants par ETP). Tout se calcule EN UCE, aussi pour 2026-2027 et après.
+/* CE QUE LA SECTION ENGAGE, COÛTE ET RAPPORTE. Tout se calcule EN UCE, aussi pour 2026-2027 et après.
    Les chiffres sont ceux de la page IIP et HELB (`chiffresIipHelb`, GET /api/pilotage/iip-helb), avec SES filtres (étape 2). */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, LabelList } from 'recharts';
@@ -18,7 +15,7 @@ const signe = n => (n == null ? '—' : `${n >= 0 ? '+' : '−'}${Math.abs(Math.
 const n1 = n => (n == null ? '—' : (Math.round(n * 10) / 10).toLocaleString('fr-BE'));
 const court = a => `${String(a).slice(2, 4)}-${String(a).slice(7, 9)}`;
 
-/** Les lignes du calcul en UCE, année par année (3.5.562 : partagées avec la présentation d'une section). */
+/** Les lignes du calcul en UCE, année par année. */
 export function lignesUCE(d, reglages) {
   if (!d) return { lignes: [], PH: null, mes: null };
   const { HY, PH, mes, u95 } = chiffresIipHelb(d, reglages);
@@ -59,8 +56,7 @@ export default function FinancementUCE({ section, refsEtp = null }) {
   if (erreur) return <Encadre etat="corriger" titre={erreur} />;
   if (!d) return <ChargementLucie texte="Lucie calcule le financement en UCE…" />;
   if (!lignes.length) return <Encadre etat="neutre" titre="Aucune année à montrer pour cette section." />;
-  /* PAS D'UCE EN ENSEIGNEMENT POUR ADULTES (3.5.745, Charles : « une section en EA n'a pas d'UCE ; c'est juste les sections organisées
-     par la HELB — la part des étudiants du TIM et l'orthoptie »). Hors codiplomation : ce qu'elle rapporte (DI et FI), ce qu'elle
+  /* PAS D'UCE EN ENSEIGNEMENT POUR ADULTES. Hors codiplomation : ce qu'elle rapporte (DI et FI), ce qu'elle
      coûte (matériel), et ses enseignants, payés par la Fédération. */
   const codip = (d.codiplomation || []).map(x => String(x).toLowerCase()).includes(String(section).toLowerCase());
   if (!codip) {
@@ -112,12 +108,12 @@ export default function FinancementUCE({ section, refsEtp = null }) {
           aide="Ce que l’IIP apporte sans que l’ASBL le paie : la part de la section dans le cadre administratif et dans l’aide à la réussite (UE 95)." />
       </div>
 
-      {/* LE GRAPHIQUE (3.5.554, Charles : « sur la colonne verte, ajouter les UCE lissés ; la colonne rose, je la veux en bleu ») : ce
+      {/* LE GRAPHIQUE : ce
           qu'elle rapporte = le financement en UCE (étudiants lissés) + DI et FI, le nombre d'étudiants lissés au-dessus ; ce qu'elle coûte,
           en bleu = salaires HELB + matériel. */}
       <Partie titre="Ce qu’elle rapporte et ce qu’elle coûte, en UCE" sous="le graphique et le détail, côte à côte"
         droite={<ComparerA valeur={ref} onChange={setRef} />}>
-        {/* CÔTE À CÔTE SEULEMENT S'IL Y A LA PLACE (3.5.568, Charles : « cette partie importante si mal mise en page ») : la largeur de la
+        {/* CÔTE À CÔTE SEULEMENT S'IL Y A LA PLACE : la largeur de la
             carte décide, pas celle de l'écran — sinon le tableau s'écrase (« 623 169 / € ») ou sort de la page. */}
         <div ref={boite} className="grid" style={{ gridTemplateColumns: large ? '320px minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
         <div className={large ? 'border-r border-slate-100' : 'border-b border-slate-100'}>

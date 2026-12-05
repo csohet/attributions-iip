@@ -45,7 +45,7 @@ function StatutBadge({ statut }) {
 }
 
 // ─── Carte KPI ────────────────────────────────────────────────────────────────
-// LE STANDARD (3.1.249) : la tuile de la maison.
+// LE STANDARD : la tuile de la maison.
 const etatDeCouleur = c => /emerald|green|reussi/.test(c || '') ? 'reussi' : /amber|orange|attente/.test(c || '') ? 'surveiller' : /red|danger|refuse/.test(c || '') ? 'corriger' : /violet|purple|faveur/.test(c || '') ? 'faveur' : 'neutre';
 function Kpi({ label, val, couleur = '' }) {
   return <TuileEtat etat={etatDeCouleur(couleur)} valeur={val} libelle={label} />;

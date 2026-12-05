@@ -1,10 +1,10 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// MES DISPONIBILITÉS (3.5.224, Charles, 8 novembre 2026 : ce qui manquait à l'espace enseignant — « voir son agenda de
+// MES DISPONIBILITÉS (3.5.224: ce qui manquait à l'espace enseignant — « voir son agenda de
 // disponibilités et proposer un changement, que le secrétariat valide »).
 //
 // L'agenda d'un enseignant (planning_contrainte, type « prof ») reste saisi par le secrétariat, la coordination et la direction
-// (règle du 10 octobre 2026). Le professeur le LIT et PROPOSE : une proposition par quadrimestre en attente au plus (une nouvelle
+// Le professeur le LIT et PROPOSE : une proposition par quadrimestre en attente au plus (une nouvelle
 // remplace la précédente), qui ne touche à rien tant qu'on ne l'applique pas. Le secrétariat la voit dans la fiche de
 // l'enseignant (onglet des disponibilités) et l'applique ou la refuse avec un mot ; le professeur en est prévenu.
 // ─────────────────────────────────────────────────────────────────────────────

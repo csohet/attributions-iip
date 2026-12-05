@@ -60,7 +60,7 @@ r.get('/km', authRequired, async (req, res) => {
   if (!s) return res.status(404).json({ error: 'Stage introuvable.' });
   const pid = s.professeur_id || profDuCompte(req.user.id);
   const depart = String(req.query.depart || 'ecole');
-  // La distance calculée par la carte (3.5.059), et la dernière tapée pour ce lieu depuis ce départ.
+  // La distance calculée par la carte, et la dernière tapée pour ce lieu depuis ce départ.
   const c = await kmCalcules(pid, s, depart, req.query.texte).catch(e => ({ km_ar: null, raison: e.message }));
   res.json({ km_ar: kmPropose(pid, s.lieu_id, depart), km_calcule: c.km_ar, raison: c.raison || null });
 });

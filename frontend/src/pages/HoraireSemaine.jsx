@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'HORAIRE DE LA SEMAINE (Charles, 28 septembre 2026 : « copier le
- * fonctionnement d'Hyperplanning, mais en plus simple — une grille qui montre
- * la semaine, des tuiles déplaçables pour les blocs de 2 h ou 1 h, sur base
- * des attributions et des groupes »).
+ * L'HORAIRE DE LA SEMAINE.
  *
  * Trois lectures d'une même grille : la classe (une section et un bloc), le
  * professeur, le local. Dans la lecture par classe, le BAC dit ce qui reste à
@@ -44,7 +41,7 @@ const ajouter = (dIso, n) => { const d = new Date(dIso + 'T12:00:00Z'); d.setUTC
 const lundiDe = dIso => { const d = new Date(dIso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return iso(d); };
 const court = dIso => dIso.slice(8, 10) + '-' + dIso.slice(5, 7);
 const RAISONS = { professeur: 'le professeur est déjà pris', local: 'le local est déjà occupé', classe: 'la classe a déjà cours' };
-// L'ACTIVITÉ D'UNE SÉANCE (3.5.735, Charles : « il faut aussi afficher les activités ») : celle de l'attribution reliée, sinon la
+// L'ACTIVITÉ D'UNE SÉANCE : celle de l'attribution reliée, sinon la
 // matière de l'import ; sans « (TP) » répété quand le libellé le porte déjà.
 const gnet = g => String(g || '').replace(/\s/g, '').toUpperCase().replace(/^\d+(?=[A-Z])/, '');
 const activiteDe = s => {
@@ -66,21 +63,18 @@ async function appel(url, opts = {}) {
   return j;
 }
 
-/* LA CONSULTATION (3.1.465, Charles : « l'horaire doit être visible dans Organisation sans passer par le labo,
-   qui est l'outil de création ») : `consultation` montre la semaine sans bac ni geste d'écriture. */
+/* LA CONSULTATION : `consultation` montre la semaine sans bac ni geste d'écriture. */
 export default function HoraireSemaine({ consultation = false }) {
   const [annee] = useState(getAnnee());
-  /* LE GESTE, PAS UNE LISTE DE RÔLES (3.5.997, Charles : « le secrétariat doit avoir tous les accès pour l'horaire ; ce n'est
-     ni prévu dans les gestes ni rien ») : Configuration → Accès → Les gestes → « Composer l'horaire », secrétariat compris. */
+  /* LE GESTE, PAS UNE LISTE DE RÔLES : Configuration → Accès → Les gestes → « Composer l'horaire », secrétariat compris. */
   const droits = useDroits();
   const roleEcrit = droits.peut('planification.horaire_ecrire');
   const peutImporter = !consultation && droits.peut('planification.horaire_importer');
   const peutEcrire = !consultation && roleEcrit;
-  /* LA FENÊTRE D'UNE SÉANCE SE MODIFIE LÀ OÙ L'ON EST (3.5.725, Charles : « pas moyen de changer les noms » ; « je suis
-     directeur, si j'ai accès… il ne faut pas démultiplier les écrans »). En consultation, ni bac ni glisser, mais la fenêtre d'une
+  /* LA FENÊTRE D'UNE SÉANCE SE MODIFIE LÀ OÙ L'ON EST. En consultation, ni bac ni glisser, mais la fenêtre d'une
      séance (professeur, local, durée, annulation, remarque) s'écrit pour qui en a le droit (`roleEcrit`). */
 
-  /* L'HORAIRE D'UN PROFESSEUR EN UN CLIC (3.5.716, Charles : « un bouton calendrier qui va directement sur l'horaire du prof ») :
+  /* L'HORAIRE D'UN PROFESSEUR EN UN CLIC :
      `?prof=<id>` ouvre la vue « professeur » sur lui (liste du personnel). */
   const profDeLAdresse = (() => { try { const v = Number(new URLSearchParams(window.location.search).get('prof')); return v > 0 ? String(v) : ''; } catch { return ''; } })();
   const [vue, setVue] = useState(profDeLAdresse ? 'professeur' : 'classe');
@@ -88,26 +82,25 @@ export default function HoraireSemaine({ consultation = false }) {
   const [classes, setClasses] = useState([]);
   const [ref, setRef] = useState({ profs: [], locaux: [] });
   const [lundi, setLundi] = useState(() => lundiDe(iso(new Date())));
-  /* LA BARRE DES SEMAINES (3.5.825) : les semaines ALLUMÉES. Une seule : l'horaire de toujours (glisser, rallonger). Plusieurs :
+  /* LA BARRE DES SEMAINES : les semaines ALLUMÉES. Une seule : l'horaire de toujours (glisser, rallonger). Plusieurs :
      les séances qui reviennent au même jour et aux mêmes heures se lisent en une tuile « n / N semaines », et se modifient
      ensemble — seulement leurs séances des semaines allumées. */
   const [calendrier, setCalendrier] = useState([]);
   const [allumees, setAllumees] = useState(() => new Set([lundiDe(iso(new Date()))]));
   const [autres, setAutres] = useState({});         // lundi → séances des autres semaines allumées
   const [multi, setMulti] = useState(null);         // la tuile de plusieurs semaines ouverte
-  const [prevenir, setPrevenir] = useState(null);   // ids des séances à annoncer (3.5.826)
-  /* LA FICHE À DROITE, PAS EN FENÊTRE (3.5.831, Charles : « je ne veux pas un pop up, mais que la fenêtre se coupe en deux, et que
-     le contenu soit dans la partie droite ») ; et LES SEMAINES DU COURS dans la barre (« même si l'heure est différente ; mêmes
+  const [prevenir, setPrevenir] = useState(null);   // ids des séances à annoncer
+  /* LA FICHE À DROITE, PAS EN FENÊTRE ; et LES SEMAINES DU COURS dans la barre (« même si l'heure est différente ; mêmes
      heures : cellules bleues ; heures qui divergent : entourées de bleu »). */
   const [voletEl, setVoletEl] = useState(null);
   const [occur, setOccur] = useState(null);         // { id, items, map: lundi → 'meme' | 'diff' }
   const [portee, setPortee] = useState('une');
-  const [coursListe, setCoursListe] = useState(null);   // les cours de l'année, pour changer le cours d'une séance (3.5.832)
+  const [coursListe, setCoursListe] = useState(null);   // les cours de l'année, pour changer le cours d'une séance
   const [aPrevenir, setAPrevenir] = useState(null); // séances que l'on vient de déplacer : le bandeau propose de prévenir
-  const [heures, setHeures] = useState(false);       // les heures données (3.5.826)
-  /* OÙ L'ON PEUT POSER (3.5.827) : la carte du bac dont on montre les places possibles, sur les semaines allumées. */
+  const [heures, setHeures] = useState(false);       // les heures données
+  /* OÙ L'ON PEUT POSER : la carte du bac dont on montre les places possibles, sur les semaines allumées. */
   const [diag, setDiag] = useState(null);           // { carte, cases }
-  /* L'HORAIRE EN PIÈCE (3.5.829) : la vue ouverte (classe, enseignant, local), les semaines allumées, la forme au choix ; l'aperçu
+  /* L'HORAIRE EN PIÈCE : la vue ouverte (classe, enseignant, local), les semaines allumées, la forme au choix ; l'aperçu
      commun l'imprime ou l'envoie. */
   const imprimer = async () => {
     const forme = await choisir({ titre: 'Imprimer l’horaire', message: `${allumees.size} semaine(s) allumée(s). Quelle forme ?`,
@@ -133,8 +126,7 @@ export default function HoraireSemaine({ consultation = false }) {
   const allerA = l => setAllumees(new Set([l]));
   const [data, setData] = useState(null);
   const [erreur, setErreur] = useState(null);
-  /* CHEZ NOUS, UN MODULE FAIT 120 MINUTES (Charles, 9 octobre 2026 : « ça DOIT
-     être 120 min »). La grille montre les PLAGES de la section (Groupes communs
+  /* CHEZ NOUS, UN MODULE FAIT 120 MINUTES. La grille montre les PLAGES de la section (Groupes communs
      → plages horaires), une tuile se pose et se déplace sur le début d'un
      module, et une séance se rallonge de 2 h en 2 h. Sans plages réglées, des
      modules de 2 h à partir de 8 h. */
@@ -142,17 +134,17 @@ export default function HoraireSemaine({ consultation = false }) {
   const [plages, setPlages] = useState([]);
   const [sel, setSel] = useState(null);             // séance ouverte dans la bulle
   const [jourDetail, setJourDetail] = useState(null);
-  const [nouvelle, setNouvelle] = useState(null);   // le « + » (3.5.750) : { date }
-  const [relier, setRelier] = useState(false);   // relier les séances aux attributions (3.5.727)   // la journée en détail (3.5.725) : sa date
-  const [placer, setPlacer] = useState(null);       // « Placer » sans glisser (3.5.718) : { carte, date, debut, fin, local }
+  const [nouvelle, setNouvelle] = useState(null);   // le « + » : { date }
+  const [relier, setRelier] = useState(false);   // relier les séances aux attributions   // la journée en détail : sa date
+  const [placer, setPlacer] = useState(null);       // « Placer » sans glisser : { carte, date, debut, fin, local }
   const [recopie, setRecopie] = useState(null);     // fenêtre de recopie
   const [importer, setImporter] = useState(false);  // import Hyperplanning (CSV)
-  const [importLocaux, setImportLocaux] = useState(false);   // les locaux d'Hyperplanning (3.5.834)
+  const [importLocaux, setImportLocaux] = useState(false);   // les locaux d'Hyperplanning
   const [changerCours, setChangerCours] = useState(false);  // changer le cours de plusieurs séances (24/11/2026)
-  // Ouverte à la coordination dans ses sections depuis 3.5.749.
+  // Ouverte à la coordination dans ses sections.
   const peutChangerCours = !consultation && roleEcrit;
   const [glisse, setGlisse] = useState(null);       // { id | groupe, d, debut, fin } pendant un geste
-  const [menuSeance, setMenuSeance] = useState(null);   // le clic droit sur une séance (3.5.997) : { x, y, s }
+  const [menuSeance, setMenuSeance] = useState(null);   // le clic droit sur une séance : { x, y, s }
   const grille = useRef(null);
 
   useEffect(() => {
@@ -232,7 +224,7 @@ export default function HoraireSemaine({ consultation = false }) {
   const indexJour = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
   const nbJours = seances.some(s => indexJour(s.date) === 6) ? 7 : 6;
   const jours = (data?.jours || []).slice(0, nbJours);
-  /* 3.5.1001 — LA TUILE SUIT LA SOURIS (Charles : « quand je fais drag drop, on ne voit pas le changement ») : pendant le geste, et
+  /* 3.5.1001 — LA TUILE SUIT LA SOURIS : pendant le geste, et
      jusqu'à ce que l'horaire soit relu, la séance déplacée est dessinée à sa nouvelle place — autre jour compris. */
   const seancesVues = useMemo(() => {
     if (!glisse?.id || glisse.d == null || !jours[glisse.d]) return seances;
@@ -285,7 +277,7 @@ export default function HoraireSemaine({ consultation = false }) {
         if (geste.groupe) await appel('/api/horaire/seance', { method: 'POST', body: JSON.stringify({ ...corps,
           ...(geste.groupe.attribution_id ? { attribution_id: geste.groupe.attribution_id } : { groupe_id: geste.groupe.id }) }) });
         else {
-          /* LA SÉRIE (3.5.828) : la séance a des sœurs (même cours, groupe, enseignant, jour et heures) — on choisit jusqu'où le
+          /* LA SÉRIE : la séance a des sœurs (même cours, groupe, enseignant, jour et heures) — on choisit jusqu'où le
              geste porte. Les séances qui ont déjà des présences gardent leur place. */
           let serie = 'une';
           try {
@@ -313,12 +305,12 @@ export default function HoraireSemaine({ consultation = false }) {
 
   const enregistrerSel = async modif => {
     try {
-      // LE COURS (3.5.832) : changé par la porte des lots, sur cette séance et sa portée ; le reste suit le chemin habituel.
+      // LE COURS : changé par la porte des lots, sur cette séance et sa portée ; le reste suit le chemin habituel.
       if (sel._cours && sel._cours !== sel.cours_code) {
         const ids = [sel.id, ...(portee === 'une' || !occur ? [] : occur.items.filter(x => x.id !== sel.id && (portee === 'tous' || x.meme)).map(x => x.id))];
         await appel('/api/horaire/modifier-seances', { method: 'POST', body: JSON.stringify({ annee, ids, changer: { cours_code: sel._cours }, simulation: false }) });
       }
-      // LA PORTÉE (3.5.831) : la même modification sur les autres semaines du cours — mêmes heures (bleu plein) ou toutes.
+      // LA PORTÉE : la même modification sur les autres semaines du cours — mêmes heures (bleu plein) ou toutes.
       const autres = portee === 'une' || !occur ? [] : occur.items.filter(x => x.id !== sel.id && (portee === 'tous' || x.meme)).map(x => x.id);
       if (autres.length) {
         const ch = {};
@@ -345,8 +337,7 @@ export default function HoraireSemaine({ consultation = false }) {
     catch (e) { setErreur(e.message); }
   };
 
-  /* DUPLIQUER EN UN CLIC DROIT (3.5.997, Charles : « on ne sait pas dupliquer facilement un cours ; j'aimerais que cela soit
-     possible avec un clic droit »). La copie garde cours, groupe, enseignant et local ; ensuite, on la glisse où l'on veut. */
+  /* DUPLIQUER EN UN CLIC DROIT. La copie garde cours, groupe, enseignant et local ; ensuite, on la glisse où l'on veut. */
   const dupliquer = async (s, ou) => {
     setMenuSeance(null);
     const long = hm(s.heure_fin) - hm(s.heure_debut);
@@ -373,7 +364,7 @@ export default function HoraireSemaine({ consultation = false }) {
   const conflits = seances.filter(s => s.conflits?.length);
   const libelleCle = vue === 'classe' ? classes.find(c => c.cle === cle)?.libelle
     : vue === 'professeur' ? ref.profs.find(p => String(p.id) === cle)?.nom : cle;
-  /* 3.5.986 — Entrer → Importer, Sortir → Éditions (Charles, 4 décembre 2026). */
+  /* Entrer → Importer, Sortir → Éditions. */
   const enRailImp = useImportsEcran(!consultation ? [
     vue === 'classe' && peutImporter && { cle: 'horaire-hyperplanning', titre: 'Horaire d’Hyperplanning', quoi: 'Les séances de la classe affichée, sur la période choisie.', attend: 'CSV exporté d’Hyperplanning', onClick: () => setImporter(true) },
     peutImporter && { cle: 'horaire-locaux', titre: 'Mettre l’horaire à jour depuis Hyperplanning', quoi: 'Séances ajoutées, déplacées, annulées ; locaux posés.', attend: 'Export « liste » d’Hyperplanning avec les salles (Excel ou CSV)', onClick: () => setImportLocaux(true) },
@@ -399,7 +390,7 @@ export default function HoraireSemaine({ consultation = false }) {
         </div></>, document.body)}
       {/* LA BARRE : quelle lecture, laquelle, quelle semaine */}
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
-        {/* 3.5.991 — LA BARRE DE LA PROPOSITION A (Charles : « j'adorais tes propositions ») : la vue en segments, la cible, puis LA
+        {/* LA BARRE DE LA PROPOSITION A : la vue en segments, la cible, puis LA
             SEMAINE en une seule pastille ‹ Semaine n · du – au › ; un clic sur la date ouvre le calendrier. */}
         <div className="segments flex-none">
           {[['classe', 'Classe'], ['professeur', 'Professeur'], ['local', 'Local']].map(([k, l]) => (
@@ -420,7 +411,7 @@ export default function HoraireSemaine({ consultation = false }) {
           </label>
           <button type="button" aria-label="Semaine suivante" onClick={() => allerA(ajouter(lundi, 7))}><IconChevronRight size={15} /></button>
         </div>
-        {/* 3.5.986 — Une barre, une ligne (Charles, 4 décembre 2026) : « + Séance » est l'action forte ; recopier, relier, modifier
+        {/* Une barre, une ligne : « + Séance » est l'action forte ; recopier, relier, modifier
             plusieurs passent dans « Plus » ; les imports vont à « Importer », l'horaire imprimé et les heures données à « Éditions ».
             En consultation, aucun geste d'écriture. */}
         <span className="flex-1" />
@@ -466,7 +457,7 @@ export default function HoraireSemaine({ consultation = false }) {
       {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2">{erreur}</div>}
       {!classes.length && !erreur && <p className="text-slate-500">Aucune classe : l'horaire se construit sur les groupes des attributions, et aucun groupe n'existe encore cette année.</p>}
 
-      {/* UNE SEULE TUILE (3.5.833, maquette B validée) : la fiche ouverte, l'horaire et elle ne font qu'un cadre, séparés d'un filet marine. */}
+      {/* UNE SEULE TUILE : la fiche ouverte, l'horaire et elle ne font qu'un cadre, séparés d'un filet marine. */}
       <div className={(sel || multi) ? 'grid grid-cols-[minmax(0,1fr)_24rem] border border-slate-200 rounded-carte overflow-hidden bg-white'
         : `grid gap-3 ${vue === 'classe' && !consultation ? 'grid-cols-[minmax(0,1fr)_15rem]' : 'grid-cols-1'}`}>
         {/* LA GRILLE */}
@@ -508,9 +499,7 @@ export default function HoraireSemaine({ consultation = false }) {
                     style={{ background: 'repeating-linear-gradient(45deg, transparent 0 8px, rgba(27,43,75,.05) 8px 16px)' }}>Férié</div>
                 )}
                 {(() => {
-                  /* LES SÉANCES EN PARALLÈLE SE PARTAGENT LA LARGEUR (Charles, 9 octobre
-                     2026 : « des blocs de hauteur fixe, quitte à en avoir trois côte à
-                     côte » — comme dans la simulation). Les séances qui se chevauchent
+                  /* LES SÉANCES EN PARALLÈLE SE PARTAGENT LA LARGEUR. Les séances qui se chevauchent
                      forment un paquet : trois par ligne au plus, les suivantes dessous,
                      dans la hauteur du paquet. Seule, une séance garde tout son détail ;
                      en paquet, le numéro du cours et la pastille du groupe, le reste au survol. */
@@ -519,7 +508,7 @@ export default function HoraireSemaine({ consultation = false }) {
                   for (let i = 0; i < duJour.length;) {
                     let fin = hm(duJour[i].heure_fin), k = i + 1;
                     while (k < duJour.length && hm(duJour[k].heure_debut) < fin) { fin = Math.max(fin, hm(duJour[k].heure_fin)); k++; }
-                    /* LA HAUTEUR DIT LA DURÉE (3.5.735, Charles : « c'est des blocs de 3 h ! tu en affiches 2 ») : chaque séance garde
+                    /* LA HAUTEUR DIT LA DURÉE : chaque séance garde
                        ses vraies heures ; celles qui se chevauchent prennent chacune une COLONNE (la première libre), et se partagent la
                        largeur. */
                     const paquet = duJour.slice(i, k);
@@ -602,7 +591,7 @@ export default function HoraireSemaine({ consultation = false }) {
                   date: jours.find(j => !j.ferie)?.date || jours[0]?.date, debut: '08:00', fin: '10:00', local: '' })}>
                   <IconPlus size={14} /> Placer</button>
               )}
-              {/* CHEZ NOUS, UN BLOC FAIT 120 MINUTES (Charles, 9 octobre 2026). Une
+              {/* CHEZ NOUS, UN BLOC FAIT 120 MINUTES. Une
                   séance plus longue se rallonge sur la grille, par quart d'heure. */}
               <span className="text-xs text-slate-500">blocs de 2 h</span>
             </div>
@@ -648,7 +637,7 @@ export default function HoraireSemaine({ consultation = false }) {
       )}
       {!peutEcrire && !consultation && <p className="text-xs text-slate-400">Lecture seule : l'horaire se compose par la coordination, le secrétariat et la direction.</p>}
 
-      {/* PLACER SANS GLISSER (3.5.718, Charles : « un bouton Placer, qui renvoie les heures encore à placer des attributions du prof ») */}
+      {/* PLACER SANS GLISSER */}
       {placer && (() => {
         const carte = (data?.bac || []).find(g => g.id === placer.carte);
         const ok = carte && placer.date && hm(placer.fin) > hm(placer.debut);
@@ -710,7 +699,7 @@ export default function HoraireSemaine({ consultation = false }) {
       })()}
 
 
-      {/* LA JOURNÉE EN DÉTAIL (3.5.725, Charles : « si je clique sur le jour, j'aimerais avoir le détail pour avoir une bonne vue »).
+      {/* LA JOURNÉE EN DÉTAIL.
           Les séances du jour de la vue ouverte, dans l'ordre des heures ; une ligne ouvre la séance. */}
       {jourDetail && (() => {
         const i = jours.findIndex(j => j.date === jourDetail);
@@ -759,7 +748,7 @@ export default function HoraireSemaine({ consultation = false }) {
                 </div>
                 {portee !== 'une' && <div className="text-mention text-slate-500">Valent pour toutes : le cours, le local, l’enseignant, l’annulation{portee === 'meme' ? ', la durée' : ''}. Le reste ne touche que cette séance.</div>}
               </div>)}
-            {/* LE COURS D'UNE SÉANCE (3.5.832, Charles : « je ne sais pas changer le nom du cours ; 66.4 doit être psychologie générale ») :
+            {/* LE COURS D'UNE SÉANCE :
                 on choisit le bon cours ; il vaut pour cette séance, ou pour toutes celles de la portée choisie. */}
             {roleEcrit && <label className="block"><span className="text-second text-slate-500">Cours</span>
               <select className="controle w-full" value={sel._cours ?? sel.cours_code ?? ''} onChange={e => setSel({ ...sel, _cours: e.target.value })}>
@@ -777,7 +766,7 @@ export default function HoraireSemaine({ consultation = false }) {
                 placeholder="P2 523, Nile, Distanciel asynchrone…" />
               <datalist id="locaux-horaire">{ref.locaux.map(l => <option key={l.nom} value={l.nom} />)}<option value="Distanciel asynchrone" /></datalist>
             </label>
-            {/* LE LIEN RÉEL À L'ATTRIBUTION (3.5.727) : les heures et le CEP se calculent sur lui. */}
+            {/* LE LIEN RÉEL À L'ATTRIBUTION : les heures et le CEP se calculent sur lui. */}
             {(() => {
               const at = (sel.attributions || []).find(a => a.id === Number(sel._attr ?? sel.attribution_id));
               return (
@@ -785,8 +774,7 @@ export default function HoraireSemaine({ consultation = false }) {
                   <div className="text-second">{sel.sous_groupe ? <>Groupe <b>{sel.sous_groupe}</b> · </> : null}
                     {at ? <>reliée à l’attribution <b>{at.code || 'tous'}</b> · {at.prof}{at.activite ? ` · ${at.activite}` : ''}</>
                       : <b>pas reliée à une attribution</b>}{!at && sel.prof_attribution?.length ? <> — selon les attributions : {sel.prof_attribution.map(p => p.nom).join(', ')}</> : null}</div>
-                  {/* ⇄ ALIGNER SUR UNE ATTRIBUTION (3.5.729, Charles : « un bouton double flèche pour faire coller attributions et
-                      horaires ») : les attributions du groupe de la séance ; un clic relie la séance ET prend leur professeur. */}
+                  {/* ⇄ ALIGNER SUR UNE ATTRIBUTION : les attributions du groupe de la séance ; un clic relie la séance ET prend leur professeur. */}
                   {roleEcrit && (() => {
                     const gn = x => String(x || '').replace(/\s/g, '').toUpperCase().replace(/^\d+(?=[A-Z])/, '');
                     const g = gn(sel._groupe ?? sel.sous_groupe);
@@ -822,7 +810,7 @@ export default function HoraireSemaine({ consultation = false }) {
                 </div>
               );
             })()}
-            {/* LE GROUPE (3.5.750, Charles : « changer le Ts en groupe ») : toute la classe, ou un groupe des attributions du cours.
+            {/* LE GROUPE : toute la classe, ou un groupe des attributions du cours.
                 Changer le groupe recalcule le lien à l'attribution. */}
             <label className="block">
               <span className="text-xs text-slate-500">Groupe</span>
@@ -857,7 +845,7 @@ export default function HoraireSemaine({ consultation = false }) {
                 Aussi les séances suivantes de ce cours{sel.sous_groupe ? ` (groupe ${sel.sous_groupe})` : ''} au nom de {nomProf(sel) || 'personne'} (groupe, professeur et attribution)
               </label>
             )}
-            {/* LA DATE ET L'HEURE SE CHANGENT ICI (3.5.997, Charles : « pouvoir changer la date ») — glisser la séance sur un autre
+            {/* LA DATE ET L'HEURE SE CHANGENT ICI — glisser la séance sur un autre
                 jour de la semaine fait de même. */}
             <div className="grid grid-cols-2 gap-2">
               <label className="block"><span className="text-xs text-slate-500">Date</span>
@@ -888,7 +876,7 @@ export default function HoraireSemaine({ consultation = false }) {
             {roleEcrit && !String(sel.id).startsWith('m:') && (
               <button type="button" className="bouton bouton-compact" onClick={() => { setPrevenir([sel.id]); }}>
                 Prévenir de cette séance…{sel.prevenus_le ? ` (déjà le ${court(String(sel.prevenus_le).slice(0, 10))})` : ''}</button>)}
-            {/* L'EXAMEN (3.5.778, idée 67 de Marie Lambert) : la séance porte l'examen du cours ; sa date, son heure et son local vont
+            {/* L'EXAMEN : la séance porte l'examen du cours ; sa date, son heure et son local vont
                 au calendrier des sessions, et suivent la séance quand elle bouge. */}
             {sel.cours_code && (
               <label className="flex items-center gap-2 flex-wrap">
@@ -987,7 +975,7 @@ function Recopie({ annee, cle, lundi, libelle, etat, setEtat, onFini }) {
   );
 }
 
-/* L'IMPORT DE L'EXPORT « LISTE » D'HYPERPLANNING (29 septembre 2026). Le
+/* L'IMPORT DE L'EXPORT « LISTE » D'HYPERPLANNING. Le
    fichier CSV du service informatique ; la simulation dit ce qui entrera, ce
    qui est écarté, ce qui ne se rattache à aucun cours ni à aucun professeur —
    rien n'est écrit avant de confirmer. */
@@ -996,8 +984,7 @@ function ImportHyper({ annee, cle, libelle, classes = [], vueClasse = true, onFe
   const [rapport, setRapport] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [enCours, setEnCours] = useState(false);
-  /* TOUT LE FICHIER PAR DÉFAUT (5 octobre 2026 : « tu ne parviens pas à tout
-     importer ») : l'export de l'Institut porte toutes les classes, et chacune
+  /* TOUT LE FICHIER PAR DÉFAUT : l'export de l'Institut porte toutes les classes, et chacune
      va dans la sienne. « Cette classe seulement » reste pour l'export d'une
      classe. */
   const [tout, setTout] = useState(true);
@@ -1116,10 +1103,10 @@ function ImportHyper({ annee, cle, libelle, classes = [], vueClasse = true, onFe
   );
 }
 
-/* RELIER LES SÉANCES AUX ATTRIBUTIONS (3.5.727) : ce que Lucie relie d'office (même cours, même professeur, sans doute), puis les cas
+/* RELIER LES SÉANCES AUX ATTRIBUTIONS : ce que Lucie relie d'office (même cours, même professeur, sans doute), puis les cas
    à trancher, un cours, un groupe et un professeur à la fois, la proposition en tête. Rien ne s'écrit avant « Relier ». */
 function RelierAttributions({ annee, section: sectionVue = null, onFermer, onFini }) {
-  // BORNÉE À LA SECTION AFFICHÉE (3.5.742, Charles : « la possibilité de lier de manière automatique avec une fenêtre ») ; « toute l'école » au choix.
+  // BORNÉE À LA SECTION AFFICHÉE ; « toute l'école » au choix.
   const [section, setSection] = useState(sectionVue);
   const [plan, setPlan] = useState(null);
   const [choix, setChoix] = useState({});
@@ -1178,7 +1165,7 @@ function RelierAttributions({ annee, section: sectionVue = null, onFermer, onFin
   );
 }
 
-/* UNE SÉANCE QUI REVIENT, SUR LES SEMAINES ALLUMÉES (3.5.825) : ce qu'on change ici vaut pour chacune de ses séances des semaines
+/* UNE SÉANCE QUI REVIENT, SUR LES SEMAINES ALLUMÉES : ce qu'on change ici vaut pour chacune de ses séances des semaines
    allumées, et pour elles seules (rien ne se crée sur les semaines où elle n'a pas lieu). Par POST /api/horaire/modifier-seances. */
 function SeancesSurSemaines({ cible, annee, t, nb, profs = [], locaux = [], onFermer, onFini, lecture = false }) {
   const [cours, setCours] = useState([]);
@@ -1243,7 +1230,7 @@ function SeancesSurSemaines({ cible, annee, t, nb, profs = [], locaux = [], onFe
   );
 }
 
-/* LA FICHE À DROITE (3.5.831) : l'écran se coupe en deux ; l'horaire à gauche, la séance à droite, collée sous la barre. */
+/* LA FICHE À DROITE : l'écran se coupe en deux ; l'horaire à gauche, la séance à droite, collée sous la barre. */
 function Volet({ cible, titre, sous, onFermer, pied, children }) {
   if (!cible) return null;
   return createPortal(
@@ -1260,7 +1247,7 @@ function Volet({ cible, titre, sous, onFermer, pied, children }) {
     </div>, cible);
 }
 
-/* LES LOCAUX D'HYPERPLANNING (3.5.834) : on dépose l'export « liste » avec les salles ; la simulation dit combien de séances
+/* LES LOCAUX D'HYPERPLANNING : on dépose l'export « liste » avec les salles ; la simulation dit combien de séances
    reçoivent leur local, ce qui est gardé (un local saisi à la main) et ce qui ne se rattache pas ; puis on applique. */
 function ImportLocaux({ annee, onFermer, onFini }) {
   const [mode, setMode] = useState('corriger');

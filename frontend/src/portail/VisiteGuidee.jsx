@@ -3,10 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { IconArrowLeft, IconArrowRight, IconX } from '@tabler/icons-react';
 
 /**
- * LA VISITE GUIDÉE DE L'ESPACE (3.5.276, Charles, 9 novembre 2026 : « un pop up d'entrée pour les étudiants dans leur espace avec
- * un vrai tuto » ; tranché : une visite guidée — une bulle pointe chaque partie de l'écran, le reste voilé —, à la première entrée
- * après la confirmation du PAE, relançable depuis Aide ; les parties de l'espace et les gestes clés ; texte proposé par l'assistant,
- * relu par Charles sur la dev).
+ * LA VISITE GUIDÉE DE L'ESPACE.
  *
  * Chaque étape vise une entrée du rail par `data-visite` (posé par `BoutonRail`) ; une étape dont l'entrée n'existe pas pour cet
  * étudiant (fonction éteinte) est sautée. Sans cible : une bulle au centre. Vue = `localStorage` par étudiant et par appareil.
@@ -83,12 +80,12 @@ const marquerVue = (id, espace = '') => { try { localStorage.setItem(cleVue(id, 
 
 const MARGE = 6;
 const LARGEUR = 380;
-// L'ÉLÉMENT VISIBLE (3.6.082) : sur téléphone, l'entrée du rail est cachée et la même entrée vit dans la barre du bas.
+// L'ÉLÉMENT VISIBLE : sur téléphone, l'entrée du rail est cachée et la même entrée vit dans la barre du bas.
 const rectDe = sel => { const el = sel && [...document.querySelectorAll(sel)].find(x => x.getBoundingClientRect().width > 0); if (!el) return null; const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; };
 
 /**
  * `dispo(etape)` dit si l'écran de l'étape existe pour cet étudiant ; `aller(face, sous)` l'ouvre. La visite finit TOUJOURS sur le
- * PAE quand il est ouvert (3.5.278, Charles : « après le tour, tu vas à cette fenêtre ») : `onFin('pae')`, que la visite soit
+ * PAE quand il est ouvert : `onFin('pae')`, que la visite soit
  * suivie jusqu'au bout ou fermée.
  */
 export default function VisiteGuidee({ etudiantId, etapes: catalogue = ETAPES_VISITE, espace = '', dispo = () => true, aller, depart = 0, onFin }) {
@@ -148,7 +145,7 @@ export default function VisiteGuidee({ etudiantId, etapes: catalogue = ETAPES_VI
     : rect);
   // La bulle : pour un écran, en bas à droite (en bas sur téléphone) ; pour une entrée, à côté ; sans cible, au centre.
   let pos;
-  // SUR TÉLÉPHONE (3.6.082) : la bulle prend toute la largeur ; au-dessus de la barre du bas, ou en haut quand ce qu'elle montre
+  // SUR TÉLÉPHONE : la bulle prend toute la largeur ; au-dessus de la barre du bas, ou en haut quand ce qu'elle montre
   // est dans la moitié basse de l'écran.
   const basTel = 96;
   if (telephone) {

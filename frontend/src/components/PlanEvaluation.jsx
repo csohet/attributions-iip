@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * GÉRER MON ÉVALUATION (3.5.189, Charles, 7 novembre 2026 : « un outil qui doit permettre, sur base de la DUE, de paramétrer les
- * évaluations — choisir si c'est une évaluation continue, si cela s'additionne, si chaque évaluation a un poids » ; tranché :
- * au choix du professeur ; le plan propose la note par acquis ; réglé par les titulaires ; il part de la DUE et la nourrit).
+ * GÉRER MON ÉVALUATION.
  *
  * Par session : la façon de compter (moyenne pondérée, addition des points, continu + examen et la part du continu), puis
  * chaque évaluation — sa nature (les modalités de la DUE), son rôle, son poids ou son maximum. « Partir de la DUE » ajoute

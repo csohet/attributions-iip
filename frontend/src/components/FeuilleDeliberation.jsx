@@ -11,9 +11,7 @@ import {
 } from '@tabler/icons-react';
 import { authHeaders, getUser } from '../lib/api.js';
 
-/* QUI N'A PAS LE DROIT NE VOIT PAS LE BOUTON (Charles, 4 octobre 2026 : « pas
-   droit mais elle peut quand même cliquer… ne va pas ça » ; « si pas accès, pas
-   icône — pour tout le monde »). Décider, ajourner, octroyer une faveur, clore :
+/* QUI N'A PAS LE DROIT NE VOIT PAS LE BOUTON. Décider, ajourner, octroyer une faveur, clore :
    la porte serveur est roleRequired('admin','directeur','directeur_adjoint',
    'editeur'), où le secrétariat passe aussi. Les autres LISENT la feuille. */
 const PEUT_DELIBERER = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'];
@@ -57,7 +55,7 @@ const fmt = n => n == null ? '—' : (Math.round(n * 100) / 100).toString().repl
 function aJustifier(acquis = [], cours = [], decision = null) {
   const enCause = new Set(acquis.filter(a => a.na || a.echec).map(a => a.aa_code));
   // Un cours ajourné fait entrer ses acquis — tous, ou ceux seuls que le Conseil a
-  // rouverts (9 octobre 2026) : un acquis réussi qu'on ne représente pas ne se justifie pas.
+  // rouverts : un acquis réussi qu'on ne représente pas ne se justifie pas.
   // Un cours tombé parce qu'un de ses ACQUIS a été ajourné n'emporte que cet acquis.
   for (const c of cours) if (c.na) for (const code of (c.aas_a_representer
     || (c.ajourne_directement ? c.aas : (c.aas_ajournes?.length ? c.aas_ajournes : c.aas)) || [])) enCause.add(code);
@@ -71,7 +69,7 @@ function aJustifier(acquis = [], cours = [], decision = null) {
   return acquis.filter(a => enCause.has(a.aa_code));
 }
 
-/* UN CONTENU, PAS UNE FENÊTRE (Charles, 29 septembre 2026). `enPage` : la
+/* UN CONTENU, PAS UNE FENÊTRE. `enPage` : la
    feuille remplace la liste des unités dans l'écran de délibération, au lieu
    de s'ouvrir par-dessus ; la page défile, et la bande de décision reste
    collée au bas. Sans lui (saisie rapide), elle reste une fenêtre. */
@@ -81,7 +79,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
   const [correction, setCorrection] = useState(false);
   const [data, setData] = useState(null);
   const [erreur, setErreur] = useState(null);
-  const [incoherences, setIncoherences] = useState(null);   // refus de clôture « ajourner aussi » (3.1.455)
+  const [incoherences, setIncoherences] = useState(null);   // refus de clôture « ajourner aussi »
   // Ce que la clôture a trouvé de non rédigé, et ce qu'elle allait clôturer.
   const [proposees, setProposees] = useState(null);
   const [recherche, setRecherche] = useState('');
@@ -104,7 +102,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
   const [documents, setDocuments] = useState(false); // le centre d'impression
   const [auto, setAuto] = useState(null);           // les réussites de plein droit
   const [reprise, setReprise] = useState(null);     // la délibération venue du classeur
-  const [choixSession, setChoixSession] = useState(sessionInitiale); // null = celle que déduit le serveur ; le bouton S1 / S2 la choisit (3.5.368)
+  const [choixSession, setChoixSession] = useState(sessionInitiale); // null = celle que déduit le serveur ; le bouton S1 / S2 la choisit
 
   // LA SESSION DÉLIBÉRÉE. Le serveur la déduit — première tant qu'elle n'est
   // pas décidée pour tout le monde, seconde dès qu'elle laisse des ajournés —
@@ -176,10 +174,10 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
    * LA DÉLIBÉRATION QUE LE CLASSEUR PORTE DÉJÀ.
    *
    * On regarde, sans rien changer, si l'unité arrive d'Excel avec ses
-   * décisions. Si oui, l'écran le dit — c'est la seule façon que Jérôme ait
+   * décisions. Si oui, l'écran le dit — c'est la seule façon qu'on ait
    * de savoir qu'il n'a pas à repasser trois cents fiches en revue.
    */
-  // LA DUE DE L'UNITÉ (14 octobre 2026) : non validée, la délibération l'annonce ; à partir de la
+  // LA DUE DE L'UNITÉ : non validée, la délibération l'annonce ; à partir de la
   // date réglée dans Configuration → DUE, la clôture la refuse.
   const [dueEtat, setDueEtat] = useState(null);
   useEffect(() => {
@@ -275,16 +273,14 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
 
   /** Figer l'ordre au moment où la revue commence. */
   function figerOrdre(source) {
-    /* LA FILE NE REPREND QUE CE QUI RESTE À DÉCIDER (Charles, 9 octobre 2026 :
-       « j'ai fait les deux étapes et il me reste 75 »). Les réussites de plein
+    /* LA FILE NE REPREND QUE CE QUI RESTE À DÉCIDER. Les réussites de plein
        droit et les décisions prises en lot ne repassent pas en revue. */
-    /* … ET CE QUI RESTE À REVOIR (13 octobre 2026, Charles : « dans la 333, tu me proposes ceux qui
-       réussissent puis plus rien »). La décision s'enregistre désormais avec l'ajournement : la file des
+    /* … ET CE QUI RESTE À REVOIR. La décision s'enregistre désormais avec l'ajournement : la file des
        seuls « sans décision » se vidait, alors que Bah et Simo, ajournés, gardaient un acquis en échec
        non ajourné. Ceux-là y reviennent. */
     const depart = (source || data?.etudiants || []).filter(e => !e.resultat || aRevoir(e));
     const filtre = groupe ? depart.filter(e => (e.groupes || []).includes(groupe)) : depart;
-    /* LES CAS SEMBLABLES ENSEMBLE (Charles, 9 octobre 2026). Après les réussites
+    /* LES CAS SEMBLABLES ENSEMBLE. Après les réussites
        de plein droit et les PP, la file s'ouvre sur les FAVEURS ENVISAGEABLES —
        la même question posée plusieurs fois de suite, du point qui manque aux
        deux points —, puis le reste, du meilleur au moins bon. */
@@ -331,7 +327,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
    * ajourne souvent tout. Le faire tuile par tuile sur six cours, c'est six
    * allers-retours pendant lesquels la fiche se reconstruit à mesure.
    */
-  /* LA DÉCISION S'ENREGISTRE AVEC L'AJOURNEMENT (13 octobre 2026, UE 333, Bah). Elle ne s'écrivait
+  /* LA DÉCISION S'ENREGISTRE AVEC L'AJOURNEMENT. Elle ne s'écrivait
      qu'au passage à l'étudiant suivant : ajourné dans un cours le 9, Bah n'avait de décision « ajourné »
      que le 13 — et manquait entre-temps à la liste des ajournés et à la seconde session, qui la lisent.
      Le choix du Conseil (decisions[…]) l'emporte ; à défaut, la décision que le calcul propose. */
@@ -349,7 +345,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
     } catch { /* la décision s'écrira au passage au suivant */ }
   }
 
-  /* UN ACQUIS DANS UN COURS, D'UN CLIC SUR SA NOTE (13 octobre 2026) : l'ajoute à l'ajournement de
+  /* UN ACQUIS DANS UN COURS, D'UN CLIC SUR SA NOTE : l'ajoute à l'ajournement de
      ce cours, ou l'en retire. */
   async function ajusterAACours(coursCode, aaCode, oui) {
     if (!etud) return;
@@ -370,8 +366,8 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
 
   async function ajusterLot(portee, codes, action, modeForce = null) {
     if (!etud || !codes.length) return;
-    // Un clic : les acquis en échec ; tout le cours se demande par un double-clic (13 octobre 2026).
-    const mode = modeForce || 'tous';   // cours ajourné = tous ses acquis (11 novembre 2026)
+    // Un clic : les acquis en échec ; tout le cours se demande par un double-clic.
+    const mode = modeForce || 'tous';   // cours ajourné = tous ses acquis
     setEnCours(true); setErreur(null);
     try {
       const rep = await fetch('/api/acquis/deliberation/ajustement/lot', {
@@ -391,7 +387,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
   }
 
 
-  /* À L'AJOURNEMENT D'UN COURS, LA QUESTION (Charles, 9 octobre 2026) : « l'étudiant
+  /* À L'AJOURNEMENT D'UN COURS, LA QUESTION : « l'étudiant
      doit-il représenter tous les AA du cours en échec, ou seulement les AA en
      échec ? ». Posée seulement quand elle a un sens — le cours porte à la fois
      des acquis réussis et des acquis en échec. Rend 'tous', 'echec', ou null. */
@@ -417,9 +413,9 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
   /** Poser ou retirer un ajustement. Le serveur renvoie l'étudiant recalculé. */
   async function ajuster(portee, code, action, modeForce = null) {
     if (!etud) return;
-    // LE CLIC DIT LA PORTÉE (Charles, 13 octobre 2026) : un clic ajourne les acquis en échec du
+    // LE CLIC DIT LA PORTÉE : un clic ajourne les acquis en échec du
     // cours, un double-clic le cours entier. La question qui s'ouvrait à chaque fois disparaît.
-    const mode = modeForce || 'tous';   // cours ajourné = tous ses acquis (11 novembre 2026)
+    const mode = modeForce || 'tous';   // cours ajourné = tous ses acquis
     setEnCours(true); setErreur(null);
     try {
       const rep = await fetch('/api/acquis/deliberation/ajustement', {
@@ -563,7 +559,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
       setIdx(0);
       // Tout le monde réussissait de plein droit : il n'y a plus rien à
       // délibérer, on va droit à la clôture. Sinon, les PP, NP et CM passent
-      // d'abord, en lot (9 octobre 2026).
+      // d'abord, en lot.
       setEtape(!restants.length ? 'cloture' : restants.some(aMentionADecider) ? 'mentions' : 'fiche');
     } catch (e) { setErreur(e.message); }
     finally { setEnCours(false); }
@@ -615,7 +611,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
     finally { setEnCours(false); }
   }
 
-  /* « AJOURNER AUSSI », POUR TOUTE LA LISTE DE LA CLÔTURE (3.1.455) : simulation, question, écriture. */
+  /* « AJOURNER AUSSI », POUR TOUTE LA LISTE DE LA CLÔTURE : simulation, question, écriture. */
   async function ajournerOublies() {
     const appel = async simulation => {
       const rep = await fetch(`/api/acquis/deliberation/ue/${ueNum}/ajourner-oublies`, {
@@ -697,8 +693,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
     );
   }
 
-  /* 3.5.986 — ORGANISATION ET GROUPE EN LISTES, SUR LA LIGNE DU TITRE (Charles, 4 décembre 2026 : « deux rangées + frise +
-     onglets : deux navigations »). Ce sont des choix de ce qu'on regarde : une liste chacun, seulement s'il y en a plusieurs ;
+  /* ORGANISATION ET GROUPE EN LISTES, SUR LA LIGNE DU TITRE. Ce sont des choix de ce qu'on regarde : une liste chacun, seulement s'il y en a plusieurs ;
      « Répartir… » passe dans « Plus ». Rien ne change à ce que la feuille lit. */
   const nbOrg = Object.fromEntries((data.par_organisation || []).map(x => [x.num, x.nb]));
   const filtres = (<>
@@ -719,8 +714,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
               </select>)}
   </>);
 
-  /* QUATRE VUES DE LA MÊME UNITÉ, UN SEUL SÉLECTEUR (Charles, 3 octobre 2026 :
-     « bouton marche pas… utile encore ? »). « Fiche / Tableau » basculait un
+  /* QUATRE VUES DE LA MÊME UNITÉ, UN SEUL SÉLECTEUR. « Fiche / Tableau » basculait un
      drapeau que l'écran de clôture recouvrait : depuis la clôture, le clic ne
      faisait rien de visible. Fiche · Tableau · En lot · Clôture sont les faces
      d'un même choix, et chacune s'atteint de partout. */
@@ -739,8 +733,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
                 className="controle controle-icone w-40" />
             </div>
   );
-  /* 3.5.986 — FICHE, TABLEAU, EN LOT SONT LES VUES DE « DÉLIBÉRER » ; LA CLÔTURE EST L'ÉTAPE 3 DU TRAIN (Charles, 4 décembre
-     2026 : « un seul train »). Les vues ne paraissent que dans l'étape Délibérer. */
+  /* FICHE, TABLEAU, EN LOT SONT LES VUES DE « DÉLIBÉRER » ; LA CLÔTURE EST L'ÉTAPE 3 DU TRAIN. Les vues ne paraissent que dans l'étape Délibérer. */
   const vues = (
             <div className="segments" role="tablist" aria-label="Vue de l'unité">
               {[['fiche', 'Fiche', 'Un étudiant à la fois'],
@@ -783,8 +776,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
             <BandeauReouverture session={session}
               onReprendre={() => setCorrection(true)} />
           )}
-          {/* LE NUAGE : METTRE EN LIGNE (3.5.864, Charles : « en fin de délibération, le bouton nuage pour signaler que l'on met en
-              ligne »). Une séance close n'est visible dans les espaces des étudiants qu'une fois mise en ligne. */}
+          {/* LE NUAGE : METTRE EN LIGNE. Une séance close n'est visible dans les espaces des étudiants qu'une fois mise en ligne. */}
           {!!seance?.seance?.cloturee && (seance.seance.en_ligne_le
             ? <div className="flex items-center gap-2 text-second mb-2" style={{ color: 'var(--c-reussi)' }}>
                 <IconCloudCheck size={18} /> En ligne dans les espaces des étudiants depuis le {String(seance.seance.en_ligne_le).slice(0, 10).split('-').reverse().join('/')}
@@ -867,8 +859,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
       {erreur && (
             <Encadre etat="corriger" icone={IconAlertTriangle}>{erreur}</Encadre>
           )}
-      {/* LA LISTE DE LA CLÔTURE, LISIBLE ET RÉPARABLE (3.1.455, Charles : 38 étudiants en un
-          paragraphe, et aucun moyen de les régler autrement qu'une fiche à la fois). */}
+      {/* LA LISTE DE LA CLÔTURE, LISIBLE ET RÉPARABLE. */}
       {incoherences?.length > 0 && (
         <div className="bloc-etat px-3 py-2.5 space-y-2" data-etat="corriger">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -886,14 +877,14 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
         </div>
       )}
 
-          {/* UNE UE DE STAGE : LA VISITE MÉDICALE (3.5.283) — signalée, le Conseil décide. */}
+          {/* UNE UE DE STAGE : LA VISITE MÉDICALE — signalée, le Conseil décide. */}
           {data.sante_manquante?.length > 0 && (
             <Encadre etat="surveiller" titre={`Visite médicale manquante ou échue — ${data.sante_manquante.length} étudiant(s)`}>
               <div className="text-slate-700">Pas de visite médicale, pas de stage et pas de réussite en fin d’année (à encoder dans la fiche → Santé) :
                 {' '}{data.sante_manquante.map(x => `${x.nom}${x.etat === 'echue' ? ' (échue)' : ''}`).join(', ')}.</div>
             </Encadre>)}
           {!!data.sans_structure && (
-            /* UNE ALERTE SE VOIT (Charles, 3 octobre 2026) : bloc signalé orange,
+            /* UNE ALERTE SE VOIT : bloc signalé orange,
                icône, titre — un fond pâle ton sur ton ne se lisait pas. */
             <div data-etat="surveiller" className="bloc-etat px-3 py-2.5 flex items-start gap-2.5">
               <IconAlertTriangle size={18} className="flex-none mt-0.5" style={{ color: 'var(--c-attente)' }} />
@@ -911,7 +902,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
               signale et on repasse trois cents fiches en revue pour rien. */}
           {/* Une ligne, et seulement tant que la séance est ouverte : proposer de
               reprendre des décisions sur une séance close, que le bandeau du
-              dessus dit figée, se contredisait (27 septembre 2026). */}
+              dessus dit figée, se contredisait. */}
           {reprise && (reprise.concordants + reprise.divergents) > 0
             && !seance?.seance?.cloturee
             && etape !== 'reprise' && etape !== 'cloture' && (
@@ -939,7 +930,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
             </div>
           )}
 
-          {/* HORS DÉLIBÉRATION (3.5.860) : VA de l'UE, ou tous les cours couverts par une VA ou un report — rien à délibérer. */}
+          {/* HORS DÉLIBÉRATION : VA de l'UE, ou tous les cours couverts par une VA ou un report — rien à délibérer. */}
           {(data?.hors_deliberation || []).length > 0 && (
             <p className="text-second text-slate-500 m-0 mb-2" title="Dispensés de toute l’UE (VA) ou de tous ses cours (VA par cours, report de note)">
               Hors délibération ({data.hors_deliberation.length}) — dispensés de l’UE par VA ou report : {data.hors_deliberation.map(e => `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`).join(', ')}.
@@ -950,7 +941,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
               deliberer: (data?.etudiants || []).length > 0 && (data?.etudiants || []).every(e => e.resultat),
               synthese: !!seance?.seance?.cloturee }}
               aller={k => { setLot(false); setTableau(false); setEtape(k === 'preparer' ? 'presences' : k === 'synthese' ? 'cloture' : 'fiche'); }} />)}
-          {/* Les vues de « Délibérer » (3.5.986) : sous le train, seulement dans cette étape. */}
+          {/* Les vues de « Délibérer » : sous le train, seulement dans cette étape. */}
           {etape !== 'reprise' && etape !== 'presences' && etape !== 'cloture' && etape !== 'auto' && etape !== 'mentions' && (
             <div className="flex items-center gap-2 mb-2">{vues}</div>)}
           {etape === 'reprise' ? (
@@ -976,7 +967,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
               onSerie={async n => {
                 const frais = await charger();
                 // PLUS PERSONNE À DÉCIDER DANS LE LOT : on passe à la revue sans attendre un clic
-                // (Charles, 13 octobre 2026 : « j'ai fait, pourquoi tu ne passes pas à la suite ? »).
+                // 
                 if (frais && frais.filter(aMentionADecider).every(e => e.resultat)) {
                   figerOrdre(frais); setIdx(0); setEtape('fiche'); return; }
                 setDernierLot(n); setSeriesFaites(x => x + 1); }}
@@ -1004,8 +995,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
                 ? <span className="inline-flex flex-col items-center gap-3">
                     <span>Tous les étudiants ont une décision.</span>
                     <span className="flex flex-wrap justify-center gap-2">
-                      {/* EN SECONDE SESSION, PAS D'AJOURNÉ (3.5.107, Charles, UE 333 : « il ne me propose pas de passer les
-                          derniers en revue ») : ce qui reste à revoir, ce sont les REFUS — c'est là que le Conseil peut encore
+                      {/* EN SECONDE SESSION, PAS D'AJOURNÉ : ce qui reste à revoir, ce sont les REFUS — c'est là que le Conseil peut encore
                           accorder une faveur. Le bouton comptait les ajournés, toujours zéro en seconde session. */}
                       {(() => { const echec = session === 2 ? 'refuse' : 'ajourne';
                         const n = (data?.etudiants || []).filter(e => e.resultat === echec).length;
@@ -1158,7 +1148,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
       <Fenetre titre={`UE ${data.ue_num} · ${data.ue_nom}`}
         sous={`${data.epreuve_integree ? 'Épreuve intégrée · ' : ''}${data.section || '—'} · ${annee} · ${data.etudiants.length} étudiant(s)`}
         large="ecran" hauteurFixe onFermer={onClose}
-        /* LES SORTIES AU BANDEAU (3 décembre 2026) : prévisualiser la séance, et — une fois close — les documents. */
+        /* LES SORTIES AU BANDEAU : prévisualiser la séance, et — une fois close — les documents. */
         outils={<>
           <OutilFenetre Icone={IconEye} titre="Prévisualiser — réussites d'office, échecs d'office proposés, étudiants à délibérer" onClick={() => setApercu(true)} />
           <OutilFenetre Icone={IconFileText} titre={seance?.seance?.cloturee ? 'Générer les documents — PV, attestations, notifications' : 'Les documents se génèrent une fois la séance close'}
@@ -1180,9 +1170,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
 
 /* ═══ La prévisualisation de la séance ════════════════════════════════════
  *
- * Charles, 10 novembre 2026 : « une liste qui sortirait avec les réussites
- * d'office, les échecs d'office proposés et la liste des étudiants à
- * délibérer ; chacun dans l'ordre décroissant de résultats ». Tranché :
+ * Tranché :
  *  — réussite d'office = la réussite de plein droit (`de_plein_droit`) ;
  *  — échec d'office proposé = un échec que la faveur ne peut pas rattraper
  *    (au-delà du barème de l'aide à la décision), ou un PP, NP, CM ;
@@ -1192,7 +1180,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
  */
 function classerApercu(e) {
   const u = e.ue || {};
-  // LES FAVEURS (3.5.412, Charles : « une ligne pour les Faveurs ») : déjà accordées (unité, cours ou acquis), ou à la portée
+  // LES FAVEURS : déjà accordées (unité, cours ou acquis), ou à la portée
   // d'une faveur selon le barème de l'aide à la décision.
   const accordee = !!(u.faveur || u.faveur_ue || (e.cours || []).some(c => c.faveur_directe) || (e.acquis || []).some(a => a.faveur_directe));
   if (accordee) return 'faveur';
@@ -1217,14 +1205,13 @@ const parNote = (a, b) => {
 };
 const virgule = v => String(v).replace('.', ',');
 
-/* ═══ LA SÉANCE EN ÉTAPES ET SA SYNTHÈSE (3.5.413) ══════════════════════════
+/* ═══ LA SÉANCE EN ÉTAPES ET SA SYNTHÈSE ══════════════════════════
  *
- * Charles, 13 novembre 2026 : « après la délibération, cette page de synthèse — les ajournements, etc. — sous forme d'un écran ;
- * la page de clôture est moche ; repenser la structure » ; tranché : une frise en tête de la séance, une synthèse qui porte les
+ * tranché : une frise en tête de la séance, une synthèse qui porte les
  * tuiles par décision, les vérifications, les listes et les pièces à sortir ; la clôture fondue dans les étapes.
  */
 function FriseSeance({ etape, aller, faits }) {
-  /* 3.5.986 — LE PETIT TRAIN DE LA MAISON (Charles, 4 décembre 2026 : « un seul train : Préparer · Délibérer · Clôture »). */
+  /* LE PETIT TRAIN DE LA MAISON. */
   const ETAPES = [['preparer', 'Préparer', 'présences, séance'], ['deliberer', 'Délibérer', 'étudiant par étudiant'], ['synthese', 'Synthèse et clôture', 'le résultat de la séance']];
   const active = etape === 'presences' ? 'preparer' : etape === 'cloture' ? 'synthese' : 'deliberer';
   return (
@@ -1360,7 +1347,7 @@ function Previsualisation({ data, session, org, groupe, etudiants, onFermer, onO
     ['deliberer', 'À délibérer', "Note manquante, ou cas que Lucie ne tranche pas.", 'surveiller', true],
     ['echec', "Échecs d'office proposés", `${echecMot[0].toUpperCase()}${echecMot.slice(1)} proposé que la faveur ne peut pas rattraper (au-delà de 2 points ou de 2 cours), ou épreuve non présentée (PP, NP, CM).`, 'corriger', false],
   ];
-  /* LA SORTIR (3.5.412) : la même synthèse, dans l'enveloppe des pièces, par l'aperçu commun (imprimer, PDF, envoyer). */
+  /* LA SORTIR : la même synthèse, dans l'enveloppe des pièces, par l'aperçu commun (imprimer, PDF, envoyer). */
   const [sortie, setSortie] = useState(false);
   const sortir = async () => {
     setSortie(true);
@@ -1835,7 +1822,7 @@ function PleinDroit({ auto, onAppliquer, onPasser, enCours }) {
                 <b className="text-iip-blue">{r.nom}</b> {r.prenom}
               </span>
               {r.deja_decide && <span className="text-xs text-slate-400">déjà décidé</span>}
-              {/* Réussi : la note en VERT, la couleur « réussi » du réglage (Charles, 13 octobre 2026).
+              {/* Réussi : la note en VERT, la couleur « réussi » du réglage.
                   text-emerald-700 tombait sur l'encre marine de l'échelle. */}
               <span className="font-bold tabular-nums w-14 text-right" style={{ color: 'var(--c-reussi)' }}>
                 {fmt(r.note)}/20
@@ -1866,9 +1853,7 @@ function PleinDroit({ auto, onAppliquer, onPasser, enCours }) {
 
 /* ═══ Les PP, NP et CM, pré-délibérés d'abord ═════════════════════════════
  *
- * Charles, 9 octobre 2026 : « si un étudiant n'a pas présenté tous les
- * examens, ou NP, ou CM, il doit aussi être pré-délibéré d'abord. Tu les
- * classes, et on ajourne ou refuse à la chaîne. » Après les réussites de plein
+ * Après les réussites de plein
  * droit, ce sont les autres évidences : le Conseil n'a pas de note à peser,
  * seulement une mention à constater. La décision de chacun est celle que le
  * moteur propose déjà (PP : refusé ; NP et CM : ajourné en première session,
@@ -1877,8 +1862,7 @@ function PleinDroit({ auto, onAppliquer, onPasser, enCours }) {
  */
 const MENTIONS_LOT = ['PP', 'NP', 'CM'];
 const LIBELLE_MENTION = { PP: 'Pas présenté', NP: 'Rien produit (NP)', CM: 'Certificat médical' };
-/* Une phrase par MENTION, portée sur chaque acquis selon la sienne (Charles,
-   9 octobre 2026). « autre » : un acquis en échec sans mention (0, cote basse). */
+/* Une phrase par MENTION, portée sur chaque acquis selon la sienne. « autre » : un acquis en échec sans mention (0, cote basse). */
 const MOTIF_MENTION = {
   PP: "Ne s'est pas présenté aux évaluations de l'unité.",
   NP: "S'est présenté à l'évaluation mais n'a pas répondu au questionnaire.",
@@ -1898,8 +1882,7 @@ function mentionsDe(e) {
   for (const a of e.acquis || []) if (MENTIONS_LOT.includes(a.mention)) m.add(a.mention);
   return MENTIONS_LOT.filter(x => m.has(x));
 }
-/* L'ABSENT TOTAL (Charles, 13 octobre 2026 : « il faut les PP et NP totaux — ceux qui ont zéro, NP,
-   PP dans tous les cours ; ceux-là on les fait d'un coup, ajournés pour TOUT ou refusés ») : chaque
+/* L'ABSENT TOTAL : chaque
    évaluation est un 0, une mention (PP, NP, CM) ou rien. Ils entrent dans le lot MÊME DÉCIDÉS — dans
    l'UE 333 tout était décidé, et l'étape se sautait d'elle-même : « puis plus rien ». */
 function absentTotal(e) {
@@ -1909,7 +1892,7 @@ function absentTotal(e) {
   return evals.length > 0 && evals.every(rien)
     && evals.some(v => MENTIONS_LOT.includes(v.mention) || (v.note != null && Number(v.note) === 0));
 }
-/* PP ET NP PARTOUT (Charles, 13 octobre 2026) : une seule phrase pour tous ses acquis. */
+/* PP ET NP PARTOUT : une seule phrase pour tous ses acquis. */
 function absentPPNP(e) {
   const evals = (e.acquis || []).flatMap(a => a.evaluations || []);
   return absentTotal(e) && evals.some(v => ['PP', 'NP'].includes(v.mention))
@@ -1926,9 +1909,9 @@ function aMentionADecider(e) {
 function Mentions({ liste, session, enCours, onDecider, onFini, onSerie, faits = 0, colonnesCours = [], colonnesAcquis = [], erreur = null }) {
   // Un étudiant déjà décidé arrive DÉCOCHÉ : on ne réécrit pas une décision par mégarde.
   const [ecartes, setEcartes] = useState(() => new Set(liste.filter(e => e.resultat).map(e => e.id)));
-  // LA DÉCISION DU LOT (13 octobre 2026) : celle que la mention appelle, ou la même pour tous.
+  // LA DÉCISION DU LOT : celle que la mention appelle, ou la même pour tous.
   const [choixLot, setChoixLot] = useState('mention');   // 'mention' | 'ajourne' | 'refuse'
-  /* LE TABLEAU SE RETOURNE (Charles, 9 octobre 2026) : au recto les COURS — on
+  /* LE TABLEAU SE RETOURNE : au recto les COURS — on
      voit qui est en échec partout ; au verso les ACQUIS de l'unité. Une case dit
      la mention (PP, NP, CM) ou la cote, en rouge sous le seuil. */
   const [face, setFace] = useState('cours');
@@ -1976,7 +1959,7 @@ function Mentions({ liste, session, enCours, onDecider, onFini, onSerie, faits =
       && (a.na || (a.note_calculee ?? a.note) != null && (a.note_calculee ?? a.note) < 10))) ? ['autre'] : []),
     ...(mode === 'tous' ? ['cours'] : [])];
   const bascule = id => setEcartes(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  // TOUT COCHER, TOUT DÉCOCHER — la liste entière ou un groupe (13 octobre 2026) : une série
+  // TOUT COCHER, TOUT DÉCOCHER — la liste entière ou un groupe : une série
   // d'absents se décide avec sa justification, puis la suivante avec la sienne.
   const cocherTous = (gens, oui) => setEcartes(s => {
     const n = new Set(s); for (const e of gens) oui ? n.delete(e.id) : n.add(e.id); return n; });
@@ -2070,8 +2053,7 @@ function Mentions({ liste, session, enCours, onDecider, onFini, onSerie, faits =
         ))}
       </div>
 
-      {/* LA QUESTION DU CONSEIL, POSÉE UNE FOIS POUR LE LOT (Charles, 9 octobre
-          2026) : un cours ajourné se représente-t-il entier, ou pour ses seuls
+      {/* LA QUESTION DU CONSEIL, POSÉE UNE FOIS POUR LE LOT : un cours ajourné se représente-t-il entier, ou pour ses seuls
           acquis en échec ? */}
       {session < 2 && (
         <div className="flex flex-wrap items-center gap-2 text-second text-slate-600">
@@ -2101,8 +2083,7 @@ function Mentions({ liste, session, enCours, onDecider, onFini, onSerie, faits =
         </div>
       )}
 
-      {/* UN REFUS SE DIT LÀ OÙ L'ON A CLIQUÉ (3.1.453, Charles sur iPad : « je ne sais pas aller plus
-          loin ») : le message ne s'affichait qu'en haut de la feuille, hors de vue. */}
+      {/* UN REFUS SE DIT LÀ OÙ L'ON A CLIQUÉ : le message ne s'affichait qu'en haut de la feuille, hors de vue. */}
       {erreur && (
         <div className="bloc-etat px-3 py-2 text-sm flex items-start gap-2" data-etat="corriger">
           <IconAlertTriangle size={16} className="flex-none mt-0.5" style={{ color: 'var(--c-refuse)' }} /> {erreur}
@@ -2137,7 +2118,7 @@ function Mentions({ liste, session, enCours, onDecider, onFini, onSerie, faits =
 
 function Cloture({ seance, visiteCalendrier = null, coursVisite = [], delais = null, onClore, onRetour, onPV, onReprendre, enCours, nb, ajournes,
                    coursSession2, quorum, erreur, onPresences, annee = null, session = 1 }) {
-  // LES CRÉNEAUX DE VISITE D'UN COURS (3.5.862, Charles : « cela doit aussi être prévu dans la clôture de la délibération »).
+  // LES CRÉNEAUX DE VISITE D'UN COURS.
   const [creneaux, setCreneaux] = useState(null);
   // La séance elle-même : dernière occasion de corriger sa date et son heure,
   // car la clôture les fige au procès-verbal.
@@ -2145,7 +2126,7 @@ function Cloture({ seance, visiteCalendrier = null, coursVisite = [], delais = n
   const [heureS, setHeureS] = useState(seance?.heure_seance || '');
   // La publication des résultats fait courir le recours (RDE art. 88 §1).
   const [publieLe, setPublieLe] = useState(seance?.publie_le || new Date().toISOString().slice(0, 10));
-  // LA VISITE SE DEMANDE (3.5.299) : celle de la séance, sinon celle du calendrier des sessions, sinon rien — jamais une date inventée.
+  // LA VISITE SE DEMANDE : celle de la séance, sinon celle du calendrier des sessions, sinon rien — jamais une date inventée.
   const [date, setDate] = useState(seance?.visite_date || visiteCalendrier?.date || '');
   const [heure, setHeure] = useState(seance?.visite_heure || visiteCalendrier?.heure || '');
   const [local, setLocal] = useState(seance?.visite_local || visiteCalendrier?.local || '');
@@ -2161,9 +2142,9 @@ function Cloture({ seance, visiteCalendrier = null, coursVisite = [], delais = n
   // LA SECONDE SESSION SE TIENT COURS PAR COURS : deux professeurs ne
   // repassent pas leurs épreuves le même jour. Une date unique pour l'unité
   // obligeait le secrétariat à corriger chaque notification à la main.
-  /* PAS DE SECONDE SESSION POUR UN COURS (3.5.367, Charles : « il n'y a pas de S2 dans ce cours car tout le monde a réussi ») :
+  /* PAS DE SECONDE SESSION POUR UN COURS :
      cochée d'office quand Lucie ne voit personne à représenter dans le cours ; cochée, aucune date n'est proposée ni gardée. */
-  /* 3.5.664 (Charles, UE 298) : un cours qui a des étudiants à représenter n'est JAMAIS « sans seconde session » —
+  /* 3.5.664 : un cours qui a des étudiants à représenter n'est JAMAIS « sans seconde session » —
      la case gardée d'une ouverture précédente cachait la seconde session alors que six étudiants étaient ajournés. */
   const sansS2 = c => (c.a_representer > 0 ? false : (!!c.aucune || c.a_representer === 0));
   const [s2, setS2] = useState(() => (coursSession2 || []).map(c => ({
@@ -2176,7 +2157,7 @@ function Cloture({ seance, visiteCalendrier = null, coursVisite = [], delais = n
   const reporterPartout = () => setS2(l => { const r = l.find(c => !c.aucune); return r ? l.map(c => (c.aucune ? c : {
     ...c, date: r.date, heure: r.heure, local: r.local })) : l; });
   const [close, setClose] = useState(!!seance?.cloturee);
-  // LA VISITE PAR COURS (3.5.314) : du calendrier des sessions ; à défaut, la visite de l'unité (ancienne forme) ou du calendrier.
+  // LA VISITE PAR COURS : du calendrier des sessions ; à défaut, la visite de l'unité (ancienne forme) ou du calendrier.
   const versLigne = c => ({ cours_code: c.cours_code, cours_nom: c.cours_nom, rdv: !!c.rdv,
     date: c.date || (c.rdv ? '' : date), heure: c.heure || (c.rdv ? '' : heure), local: c.local || (c.rdv ? '' : local) });
   const [cv, setCv] = useState(() => (coursVisite || []).map(versLigne));
@@ -2220,7 +2201,7 @@ function Cloture({ seance, visiteCalendrier = null, coursVisite = [], delais = n
   // la seconde session dix jours plus tard à huit heures. Les retaper vingt
   // fois par session n'apportait rien. Un bouton les pose, et tout reste
   // modifiable — la clôture ne fige que ce qu'on aura laissé.
-  // `auto` : le remplissage du premier affichage. Il ne pose PAS la visite des copies (3.5.299, Charles : « il ne me demande plus la
+  // `auto` : le remplissage du premier affichage. Il ne pose PAS la visite des copies (« il ne me demande plus la
   // date de visite des copies ») — elle se demande ; le bouton « Valeurs par défaut » la propose si l'on veut.
   const proposer = (auto = false) => {
     const p = proposition(seance, new Date(), delais);
@@ -2339,9 +2320,7 @@ function Cloture({ seance, visiteCalendrier = null, coursVisite = [], delais = n
         </div>
       </div>
 
-      {/* COURS PAR COURS : LA VISITE DES COPIES ET L'EXAMEN DE SECONDE SESSION (3.5.314, Charles, 11 novembre 2026 : « en face de
-          chaque code cours, date visite copie, examen S2… ou visite copie sur RDV, case à cocher, contacter le professeur — alors la
-          date ne doit pas être notée » ; « automatique, et à corriger »). Les dates viennent du calendrier des sessions et s'y
+      {/* COURS PAR COURS : LA VISITE DES COPIES ET L'EXAMEN DE SECONDE SESSION. Les dates viennent du calendrier des sessions et s'y
           réécrivent ; ce qui manque se pose ici. La notification (annexes 8 et 9) les reprend cours par cours. */}
       {creneaux && (
         <Fenetre icone={IconCalendarTime} titre={`Visite des copies — ${creneaux.cours_code}`} sous={creneaux.cours_nom || ''} large="grande" onFermer={() => setCreneaux(null)}>
@@ -2502,10 +2481,7 @@ function Cloture({ seance, visiteCalendrier = null, coursVisite = [], delais = n
 
 /* ═══ LA FICHE — UNE UNITÉ, UN ÉTUDIANT, UN ÉCRAN ═════════════════════════
  *
- * Refondue le 29 septembre 2026 (Charles : « pas à jour niveau design et
- * couleurs ; on doit mieux voir les cours et les AA, c'est trop tableau à
- * tuiles ; le parcours en petit thermomètre vertical ; le tout en un écran,
- * sans scroller »). Trois zones, et rien d'autre :
+ * Refondue. Trois zones, et rien d'autre :
  *   · à gauche, LE THERMOMÈTRE du parcours : toutes les unités de la section,
  *     par bloc, dans leur état ; l'unité délibérée est cerclée ;
  *   · au centre, LA MATRICE à plat : acquis en lignes, cours en colonnes, la
@@ -2515,14 +2491,13 @@ function Cloture({ seance, visiteCalendrier = null, coursVisite = [], delais = n
  *   · dessous, LA BANDE DE DÉCISION : la note d'unité, puis les choix du
  *     Conseil. Le calcul et les gestes n'ont pas changé : seule la mise en page.
  */
-/* Le filet de la grille de délibération : du blanc entre deux cases colorées (11 novembre 2026). */
+/* Le filet de la grille de délibération : du blanc entre deux cases colorées. */
 const CASE_GRILLE = { border: '2px solid var(--page-fond, #fff)' };
 const VOIR_COURS_S2 = { ouvert: false };
 function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
   decision, onDecision, onAnnuler, session, navigation = null }) {
   const ue = e.ue || {};
-  /* EN SECONDE SESSION, LES ACQUIS D'ABORD, LES COURS AU TIROIR (Charles, 1er novembre 2026 : « le décret est clair :
-     on juge sur les AA au terme de l'évaluation »). Les acquis se rangent de 1 à n, leur note en regard ; les colonnes
+  /* EN SECONDE SESSION, LES ACQUIS D'ABORD, LES COURS AU TIROIR. Les acquis se rangent de 1 à n, leur note en regard ; les colonnes
      des cours ne paraissent qu'à la demande. Le choix se garde d'un étudiant à l'autre, le temps de la séance. */
   const deuxieme = Number(session) >= 2;
   const [voirCours, setVoirCours] = useState(() => (deuxieme ? VOIR_COURS_S2.ouvert : true));
@@ -2531,8 +2506,7 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
     ? [...(e.acquis || [])].sort((x, y) => String(x.aa_code).localeCompare(String(y.aa_code), 'fr', { numeric: true }))
     : (e.acquis || []);
   const cours = e.cours || [];
-  /* LE MÊME TABLEAU POUR TOUS (Charles, 11 novembre 2026 : « pour une session, dans une UE, pour TOUS les
-     étudiants, le tableau a la même dimension ; sinon on fait des erreurs de clic »). Les colonnes sont les cours
+  /* LE MÊME TABLEAU POUR TOUS. Les colonnes sont les cours
      de TOUTE la feuille, les lignes ses acquis ; ce qu'un étudiant n'a pas (cours dispensé, autre organisation)
      garde sa place, vide. La logique (justifier, décider) ne lit que les siens. */
   const parCode = (x, y) => String(x).localeCompare(String(y), 'fr', { numeric: true });
@@ -2556,20 +2530,18 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
   const caseDe = (a, coursCode) => (a.evaluations || []).find(v => v.cours_code === coursCode) || null;
   const regarde = e.ue?.regarde || { aa: true, cours: true };
   const decidee = decision === 'ajourne' || decision === 'refuse' || decision === 'absent';
-  // ABSENT, C'EST NA PARTOUT (Charles, 13 octobre 2026) : aucune cote ne reste acquise.
+  // ABSENT, C'EST NA PARTOUT : aucune cote ne reste acquise.
   const absent = decision === 'absent';
   const seuil = data.seuil;
   const sansAjournement = data.session >= 2;
   const aJust = aJustifier(acquis, cours, decision);
   const aJustCodes = new Set(aJust.map(a => a.aa_code));
 
-  /* (Remplacé le 11 novembre 2026, voir plus bas.) LE BADGE QUI TOURNE (Charles, 13 octobre 2026 : « je clique une fois, il ajourne ; deux fois, il
-     ajourne TOUS les AA du cours ; une troisième fois, il annule et revient à la situation initiale »).
+  /* LE BADGE QUI TOURNE.
      Un cran par clic : rien → les acquis en échec → tout le cours → rien. Un cours sans acquis réussi
      n'a qu'un cran d'ajournement : tout. L'état se lit du serveur (cours ajourné, liste partielle). */
   const etatCours = c => (!c.ajourne_directement ? 0 : (c.aas_a_representer?.length ? 1 : 2));
-  /* COURS AJOURNÉ = TOUS SES ACQUIS AJOURNÉS (Charles, 11 novembre 2026 : « la base c'est : cours ajourné,
-     tous les AA ajournés ; en cliquant sur un AA on peut le faire sauter »). Un clic ajourne le cours entier ;
+  /* COURS AJOURNÉ = TOUS SES ACQUIS AJOURNÉS. Un clic ajourne le cours entier ;
      un clic sur une note en retire l'acquis (partiel) ; un clic sur le badge partiel remet tout le cours ;
      un clic sur le cours entier annule. */
   const cycleCours = c => {
@@ -2595,7 +2567,7 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
   const peutCliquerNote = !sansAjournement && !lectureSeule() && !!onAACours;
   const aaTombeDans = (a, c) => !!caseDe(a, c.cours_code)?.ajourne;
 
-  /* L'ACQUIS OUBLIÉ (13 octobre 2026, Bah) : l'unité est ajournée, un acquis est sous le seuil,
+  /* L'ACQUIS OUBLIÉ : l'unité est ajournée, un acquis est sous le seuil,
      et rien ne le fait représenter. En session 2, sa note ne compterait pas. */
   const oublies = (!sansAjournement && decision === 'ajourne')
     ? acquis.filter(a => !a.na && !a.faveur && a.note_calculee != null && a.note_calculee < (seuil ?? 10))
@@ -2616,32 +2588,29 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
   }
 
   /** Une note dans la matrice : un chiffre, et le seuil se lit au trait. */
-  /* LA NOTE SE LIT D'UN COUP D'ŒIL (Charles, 30 septembre 2026) : un rectangle
+  /* LA NOTE SE LIT D'UN COUP D'ŒIL : un rectangle
      plein, texte blanc — VERT au-dessus du seuil, ORANGE au seuil tout juste,
      ROUGE (fraise écrasée) sous le seuil ou non acquis. Les couleurs sont
      celles des réglages : réussi, à surveiller, à corriger. */
-  /* LA CASE EST LA COULEUR (Charles, 11 novembre 2026 : « un tableau dont le FOND est de la couleur réussite
-     ou échec, sans badges » — vert, orange, fraise, les couleurs des réglages). Plus de pastille : la note
+  /* LA CASE EST LA COULEUR. Plus de pastille : la note
      remplit sa case, un filet blanc sépare les cours et les acquis. */
   const rect = (fond, texte, titre) => (
     <span title={titre || undefined} style={{ background: fond }}
       className="flex items-center justify-center w-full h-[30px] px-1 text-white font-semibold tabular-nums">{texte}</span>
   );
-  /* LE NA GARDE SA NOTE (Charles, 9 octobre 2026 : « je ne sais pas dire si
-     l'échec est profond »). Ajourné, l'acquis ou le cours n'a plus de cote
+  /* LE NA GARDE SA NOTE. Ajourné, l'acquis ou le cours n'a plus de cote
      retenue ; on montre à côté ce qu'il valait — 6, ce n'est pas 9. */
   // Avant la décision, LE CHIFFRE d'abord, « NA » en petit ; une fois la décision
-  // enregistrée, seulement NA (Charles, 9 octobre 2026).
+  // enregistrée, seulement NA.
   const enregistree = !!e.resultat;
-  // LA NOTE RESTE VISIBLE, DÉCISION ENREGISTRÉE OU NON (13 octobre 2026, Charles : « on ne voit pas
+  // LA NOTE RESTE VISIBLE, DÉCISION ENREGISTRÉE OU NON (13 octobre 2026, « on ne voit pas
   // les notes ») : la décision s'enregistre désormais avec l'ajournement, et la règle « seulement NA
   // une fois enregistrée » effaçait toutes les notes dès le premier clic.
-  // NOTES ENTIÈRES DANS LA MATRICE (Charles, 13 octobre 2026 : « il y a des virgules ! ») : arrondi à l'unité.
+  // NOTES ENTIÈRES DANS LA MATRICE : arrondi à l'unité.
   const ent = n => n == null ? n : Math.round(Number(n));
   const sousNA = n => n == null ? 'NA'
     : <>{fmt(ent(n))}<span className="ml-1 text-mention font-normal opacity-90">NA</span></>;
-  /* UNE FAVEUR PORTE TOUT À 10 (Charles, 11 novembre 2026 : « si je donne une faveur, toutes les notes AA et cours sont mises
-     à 10 ; Lucie garde en mémoire les notes, mais on affiche 10 »). La cote réelle reste au survol. */
+  /* UNE FAVEUR PORTE TOUT À 10. La cote réelle reste au survol. */
   const dix = (v, titre = 'Octroyé par le Conseil') => rect('var(--c-faveur)', <><IconGift size={11} className="mr-0.5" />{fmt(seuil)}</>,
     v && (v.note_brute ?? v.note) != null ? `${titre} · cote calculée ${fmt(v.note_brute ?? v.note)}/20` : titre);
   const faveurUE = !!ue.faveur_ue;
@@ -2649,12 +2618,12 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
     if (absent && v && (v.mention || v.note != null || v.note_brute != null)) na = true;
     if (na) {
       const n = v?.mention ? null : (v?.note_brute ?? v?.note ?? null);
-      // Ajourné en session 1 : ORANGE, nos couleurs (Charles) ; en session 2, ce qui reste en défaut est refusé : fraise.
+      // Ajourné en session 1 : ORANGE, nos couleurs ; en session 2, ce qui reste en défaut est refusé : fraise.
       return rect(sansAjournement ? 'var(--c-refuse)' : 'var(--c-attente)', v?.mention ? <>{v.mention}<span className="ml-1 text-mention font-normal opacity-90">NA</span></> : sousNA(n),
         n != null ? `Non acquis — à représenter · cote calculée ${fmt(n)}/20` : 'Non acquis — à représenter');
     }
     if (!v) return <span className="flex items-center justify-center h-[30px] text-slate-300">·</span>;
-    // L'ORANGE NE DIT QUE L'AJOURNÉ (Charles, 11 novembre 2026) : une mention non ajournée est un échec, fraise.
+    // L'ORANGE NE DIT QUE L'AJOURNÉ : une mention non ajournée est un échec, fraise.
     if (v.mention) return rect('var(--c-refuse)', v.mention,
       v.mention === 'NP' ? 'Note de présence' : v.mention === 'PP' ? 'Pas présenté' : '');
     if (v.note == null) return <span className="flex items-center justify-center h-[30px] text-slate-300">·</span>;
@@ -2663,7 +2632,7 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
     // ajournement — orange, pas une alerte par cours (« les profs se sont peut-être mis d'accord »).
     if (n < seuil) return rect(aaNA && !sansAjournement ? 'var(--c-attente)' : 'var(--c-refuse)', decidee || aaNA ? sousNA(v.note) : fmt(n),
       aaNA ? `Cote ${fmt(v.note)}/20 — l'acquis est ajourné au global` : decidee ? `Cote calculée : ${fmt(v.note)}/20 — non acquis` : `Cote ${fmt(v.note)}/20`);
-    // 10, C'EST RÉUSSI : VERT (Charles, 11 novembre 2026 : « le orange est réservé aux AA ou cours ajournés »).
+    // 10, C'EST RÉUSSI : VERT.
     if (n === seuil) return rect('var(--c-reussi)', fmt(n), `Au seuil · cote ${fmt(v.note)}/20`);
     return rect('var(--c-reussi)', fmt(n), Number(v.note) !== n ? `Cote ${fmt(v.note)}/20` : undefined);
   };
@@ -2686,8 +2655,7 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
       {/* EN HAUT, COLLÉ : de qui l'on parle, et la note de son unité. */}
       <div className="col-span-2 sticky top-0 z-20 -mx-1 px-1 pb-1 border-b border-slate-200"
         style={{ background: 'var(--page-fond, #fff)' }}>
-        {/* LES BOUTONS DU CONSEIL SUR LA LIGNE DU NOM, À CÔTÉ DE LA NOTE DE L'UNITÉ (3.5.316, puis 3.5.321, Charles : « tout sur une
-            même ligne »). Ils étaient collés en bas de l'écran. */}
+        {/* LES BOUTONS DU CONSEIL SUR LA LIGNE DU NOM, À CÔTÉ DE LA NOTE DE L'UNITÉ. Ils étaient collés en bas de l'écran. */}
         {typeof navigation === 'function' ? navigation(<>
           {!lectureSeule() && (
             <Decision e={e} ue={ue} onBord={onBord} acquis={acquis} cours={cours}
@@ -2729,8 +2697,7 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
                         {c.poids_cours_affiche != null && <span className="text-slate-400"> · {c.poids_cours_affiche} %</span>}</div>
                       {c.cours_nom && <div className="text-mention text-slate-500 leading-tight line-clamp-2">{c.cours_nom}</div>}
                       {c.professeurs && <div className="text-mention text-slate-400 italic truncate">{c.professeurs}</div>}
-                      {/* LA FAVEUR SUR UN COURS (3.5.408, Charles : « pouvoir ne pas ajourner un cours ; une faveur juste sur un
-                          cours ») : le cours et ses acquis en échec valent le seuil, rien n'est à représenter pour lui. */}
+                      {/* LA FAVEUR SUR UN COURS : le cours et ses acquis en échec valent le seuil, rien n'est à représenter pour lui. */}
                       {peutCliquerNote && !c.horsEtudiant && (
                         <button type="button" disabled={enCours}
                           onClick={ev => { ev.stopPropagation(); onAjuster('cours', c.cours_code, c.faveur_directe ? null : 'faveur'); }}
@@ -2743,16 +2710,14 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
                   ))}
                   <th className="w-[84px] px-2 py-1 text-center font-semibold text-slate-700" style={{ borderLeft: '3px solid var(--c-principal)' }}
                     title="La note consolidée de l'acquis : c'est elle qui fait foi">Acquis</th>
-                  {/* LE TABLEAU GARDE SA LARGEUR (Charles, 13 octobre 2026 : « si j'ajourne, le tableau se
-                      réduit ») : la colonne des motivations est toujours là, vide tant qu'il n'y a pas d'échec. */}
+                  {/* LE TABLEAU GARDE SA LARGEUR : la colonne des motivations est toujours là, vide tant qu'il n'y a pas d'échec. */}
                   <th className="text-left px-2.5 py-1 font-semibold text-slate-600 w-[32%]">
                   {aJust.length > 0 && (<>
                       Motivation de l'échec
                       <span className="font-normal text-slate-400"> · {aJust.filter(a => !a.motif && !a.motif_propose).length
                         ? `${aJust.filter(a => !a.motif && !a.motif_propose).length} à écrire`
                         : aJust.some(a => !a.motif) ? 'proposées par Lucie, confirmées à la clôture' : 'toutes écrites'}</span>
-                      {/* UNE MOTIVATION POUR TOUS (Charles, 13 octobre 2026 : « si c'est la même raison et que
-                          cela n'a pas été encodé par les profs, on gagne du temps ») : elle va aux acquis qui
+                      {/* UNE MOTIVATION POUR TOUS : elle va aux acquis qui
                           n'ont aucun motif retenu — jamais par-dessus un enseignant ou le Conseil. */}
                       {!lectureSeule() && aJust.some(a => !a.motif) && (
                         <MotifPourTous enCours={enCours} nb={aJust.filter(a => !a.motif).length}
@@ -2774,13 +2739,13 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
                       </td>
                       {coursVus.map(c => (
                         <td key={c.cours_code} className="p-0 text-center" style={CASE_GRILLE}>
-                          {/* LA CASE DIT CE COURS-CI (Charles, 9 octobre 2026). Ajourner un
+                          {/* LA CASE DIT CE COURS-CI. Ajourner un
                               cours fait tomber ses acquis AU GLOBAL — on représente le cours
                               entier —, mais la case de ce même acquis dans un AUTRE cours,
                               réussi, restait peinte en échec. Elle ne tombe qu'avec son cours,
                               ou quand l'acquis lui-même est ajourné — et seulement là où ce
                               cours l'évalue : une case vide reste vide. */}
-                          {/* UN COURS EN FAVEUR VAUT 10 DANS SA COLONNE (3.5.410, Charles, Gwladis, 251.2) : même quand l'acquis reste
+                          {/* UN COURS EN FAVEUR VAUT 10 DANS SA COLONNE : même quand l'acquis reste
                               à représenter par un AUTRE cours ajourné (251.1), la case de ce cours-ci dit ce que le Conseil a accordé. */}
                           {c.faveur_directe && caseDe(a, c.cours_code) ? dix(caseDe(a, c.cours_code), 'Faveur du Conseil sur ce cours')
                           : peutCliquerNote && !faveurUE && !a.faveur && caseDe(a, c.cours_code) ? (
@@ -2812,8 +2777,7 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
                     </tr>
                   );
                 })}
-                {/* EN SECONDE SESSION, LES ACQUIS SEULS (Charles, 4 octobre 2026 :
-                    « en 2e session je ne veux QUE les AA »). La note de cours,
+                {/* EN SECONDE SESSION, LES ACQUIS SEULS. La note de cours,
                     qui ne pèse pas sur la décision de septembre, ne s'affiche
                     plus, même à titre indicatif. */}
                 {!(Number(session) >= 2 && !regarde.cours) && coursVus.length > 0 && (
@@ -2828,8 +2792,7 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
 
                       </span>
                       {peutCliquerNote && <div className="py-1" style={c.horsEtudiant ? { visibility: 'hidden' } : undefined}>{badgeCours(c)}</div>}
-                      {/* RIEN NE BOUGE AU CLIC (Charles, 13 octobre 2026 : « la ligne descend… avec
-                          100 étudiants, tout changement peut générer une erreur ») : la liste des
+                      {/* RIEN NE BOUGE AU CLIC : la liste des
                           acquis rouverts passe dans la bulle du badge, qui garde une largeur fixe. */}
                       {c.aas_a_representer && !peutCliquerNote && (
                         <div className="mt-0.5 text-mention leading-tight text-slate-500 whitespace-normal"
@@ -2873,8 +2836,7 @@ function Fiche({ e, data, onAjuster, onLot, onAACours, onMotif, enCours, onBord,
           onDecision={onDecision} enCours={enCours} session={session} partie="details" />
       </div>
 
-      {/* EN BAS, COLLÉS : LES SEULS BOUTONS DU CONSEIL (Charles, 29 septembre
-          2026 : « juste le bouton ; et le nom en haut »). */}
+      {/* EN BAS, COLLÉS : LES SEULS BOUTONS DU CONSEIL. */}
       {lectureSeule() ? (
         <div className="col-span-2 sticky bottom-0 z-20 -mx-1 px-1 py-2 border-t border-slate-200 text-second text-slate-500"
           style={{ background: 'var(--page-fond, #fff)' }}>
@@ -2947,8 +2909,7 @@ function MotifEnLigne({ a, onMotif, onReporter, seul, enCours }) {
   const ajouter = cle => { if (!cle || cles.includes(cle)) return; const c = [...cles, cle]; setCles(c); poser(c, libre); };
   const retirer = cle => { const c = cles.filter(x => x !== cle); setCles(c); poser(c, libre); };
 
-  /* LE CHOIX SE VOIT : REPRENDRE CE QUI EST IMPORTÉ, OU ÉCRIRE (Charles, 29
-     septembre 2026). L'import — le justificatif de l'enseignant, posé avec sa
+  /* LE CHOIX SE VOIT : REPRENDRE CE QUI EST IMPORTÉ, OU ÉCRIRE. L'import — le justificatif de l'enseignant, posé avec sa
      note dans Mes cours, ou le motif type du référentiel — ou la proposition
      de Lucie se lisent EN ENTIER, avec leur provenance ; deux gestes : le
      reprendre tel quel, ou écrire autre chose. Le motif de l'enseignant est le
@@ -2962,8 +2923,7 @@ function MotifEnLigne({ a, onMotif, onReporter, seul, enCours }) {
 
   if (!ecrire && (a.motif || proposition)) {
     return (
-      /* UNE LIGNE, TOUJOURS LA MÊME HAUTEUR (Charles, 11 novembre 2026 : « pour une session, dans une UE, pour TOUS
-         les étudiants, le tableau a la même dimension — sinon on fait des erreurs de clic »). Le texte entier et sa
+      /* UNE LIGNE, TOUJOURS LA MÊME HAUTEUR. Le texte entier et sa
          provenance se lisent au survol ; « écrire autre chose » l'ouvre en entier. */
       <div className="flex items-center gap-2 h-[30px] min-w-0"
         title={`${a.motif ? texte : proposition}\n— ${a.motif ? provenance : 'proposé par Lucie · pas encore retenu'}`}>
@@ -3210,7 +3170,7 @@ function TuileUE({ ue, seuil, onFaveur, enCours, compacte = false }) {
   // délibère ; la faveur, violette, garde son cadeau.
   const etat = ue.na ? 'indisponible' : ue.faveur ? 'faveur' : echec ? 'surveiller' : ue.note == null ? 'neutre' : 'reussi';
   if (compacte) {
-    // PLEINE, À LA HAUTEUR DU NOM (Charles, 30 septembre 2026) : verte si
+    // PLEINE, À LA HAUTEUR DU NOM : verte si
     // l'unité est acquise, violette si elle l'est par faveur, rouge sinon.
     const fond = ue.note == null && !ue.na ? null
       : ue.faveur ? 'var(--c-faveur)' : (ue.na || echec) ? 'var(--c-refuse)' : 'var(--c-reussi)';
@@ -3598,10 +3558,10 @@ function DecisionGenerale({ cours, enCours, onLot, onDecision, decision }) {
 
 function Decision({ e, ue, onBord, acquis, cours, decision, onDecision, enCours,
                     onAnnuler, session, onFaveurUE, partie = null, compact = false }) {
-  // DEUX PARTIES (29 septembre 2026) : les BOUTONS vivent dans la bande
+  // DEUX PARTIES : les BOUTONS vivent dans la bande
   // toujours visible au bas de l'écran ; les EXPLICATIONS (ce qu'un refus
   // emporte, ce qui se représente) restent dans la fiche, au-dessus.
-  // 'statut' (3.5.321) : la seule ligne « Enregistré : … » et ses avertissements — les boutons, compacts, sont sur la ligne du nom.
+  // 'statut' : la seule ligne « Enregistré : … » et ses avertissements — les boutons, compacts, sont sur la ligne du nom.
   const statut = partie === 'statut';
   const boutons = partie !== 'details' && !statut, details = partie !== 'boutons' && !statut;
   const detail = ue.a_representer_detail || [];
@@ -3629,7 +3589,7 @@ function Decision({ e, ue, onBord, acquis, cours, decision, onDecision, enCours,
       <div className={boutons && details ? 'p-3 space-y-2' : compact ? '' : 'space-y-1.5'}>
         {(boutons || statut) && (<>
         {boutons && (() => {
-          /* LE PETIT TRAIN (3.5.412, Charles : projet C « avec les couleurs ; les icônes proches collées en un petit train »).
+          /* LE PETIT TRAIN.
              Faveur · Réussi · Ajourné · Refusé · Absent en carrés accolés : l'icône porte la couleur de la décision, la décision
              retenue est pleine, celle que propose le calcul est en pointillé. « Reprendre ce dossier » reste à part (il détruit).
              Le nom se lit au survol et à l'appui long. Mêmes gestes qu'avant. */
@@ -3777,10 +3737,9 @@ function Decision({ e, ue, onBord, acquis, cours, decision, onDecision, enCours,
 
 /* ═══ La vue d'ensemble ════════════════════════════════════════════════════ */
 
-/* LE TABLEAU SE LIT D'UN REGARD, ET LA COULEUR NE DIT QUE LE DÉFAUT (Charles,
-   3 octobre 2026 : « super laid, il faut revoir »). Cases pleines, cases
+/* LE TABLEAU SE LIT D'UN REGARD, ET LA COULEUR NE DIT QUE LE DÉFAUT. Cases pleines, cases
    cerclées de rouge, trois tons d'en-tête : la grille criait partout. Règle
-   des couleurs du 29 septembre : une note juste reste à l'encre ; ce qui est
+   des couleurs : une note juste reste à l'encre ; ce qui est
    en défaut est une PASTILLE PLEINE fraise, la faveur une pastille violette ;
    la note d'unité porte la pastille de son état. Trois groupes de colonnes
    nommés au-dessus — acquis (ce qui fait foi), cours (indicatif), unité. */
@@ -3789,7 +3748,7 @@ function VueTableau({ data, liste, onOuvrir, session = 1 }) {
   const sansCours = Number(session) >= 2 && !((liste || [])[0]?.ue?.regarde?.cours ?? true);
   const colonnesCours = sansCours ? [] : (data.colonnes_cours || []);
   const nA = data.colonnes_acquis.length, nC = colonnesCours.length;
-  /* LA SYNTHÈSE DES DÉCISIONS (Charles, 9 octobre 2026) : le même tableau, mais
+  /* LA SYNTHÈSE DES DÉCISIONS : le même tableau, mais
      chaque case dit ce qui est décidé — ↻ ajourné, R refusé, la cote si réussi,
      le cadeau si octroyé —, pour chaque acquis, chaque cours et l'unité. Une
      décision seulement PROPOSÉE (pas encore enregistrée) se dessine en pâle. */
@@ -3849,7 +3808,7 @@ function VueTableau({ data, liste, onOuvrir, session = 1 }) {
             const parAA = Object.fromEntries((e.acquis || []).map(a => [a.aa_code, a]));
             const parCo = Object.fromEntries((e.cours || []).map(c => [c.cours_code, c]));
             const ue = e.ue || {};
-            /* L'UNITÉ DIT LA DÉCISION, PAS LA MOYENNE (Charles, 9 octobre 2026). Une
+            /* L'UNITÉ DIT LA DÉCISION, PAS LA MOYENNE. Une
                moyenne de 15 avec un acquis à 2 n'est pas une réussite : la pastille
                verte se lisait « réussi » au Conseil. Elle prend la couleur de ce que
                le calcul propose — ocre ajourné, brique refusé — et garde le chiffre. */
@@ -3883,8 +3842,7 @@ function VueTableau({ data, liste, onOuvrir, session = 1 }) {
                         {ue.na ? (ue.note_calculee != null && !e.resultat
                           ? <>{fmt(ue.note_calculee)}<span className="ml-0.5 text-mention font-normal">NA</span></> : 'NA') : fmt(ue.note)}
                       </span>
-                    /* SANS NOTE, LA DÉCISION SE LIT QUAND MÊME (Charles, 5 octobre
-                       2026 : « pourquoi ces étudiants ne sont pas refusés ? »). Neuf
+                    /* SANS NOTE, LA DÉCISION SE LIT QUAND MÊME. Neuf
                        étudiants de l'UE 305, sans aucune note, étaient bien refusés
                        en base ; la colonne ne montrait que la note, donc rien. */
                     : DECISION_TABLEAU[e.resultat]
@@ -4096,8 +4054,7 @@ function VueLot({ liste, onAjourner, onOuvrir, enCours, session = 1 }) {
         })}
       </div>
 
-      {/* LA QUESTION DU CONSEIL, POSÉE UNE FOIS POUR LE LOT (Charles, 9 octobre
-          2026) : un cours ajourné se représente-t-il entier, ou pour ses seuls
+      {/* LA QUESTION DU CONSEIL, POSÉE UNE FOIS POUR LE LOT : un cours ajourné se représente-t-il entier, ou pour ses seuls
           acquis en échec ? */}
       <div className="flex flex-wrap items-center gap-2 text-second text-slate-600">
         <span>Dans un cours ajourné, l'étudiant représente :</span>
@@ -4155,7 +4112,7 @@ function VueLot({ liste, onAjourner, onOuvrir, enCours, session = 1 }) {
   );
 }
 
-/** LES RÉOUVERTURES DE LA SÉANCE : le motif écrit, qui et quand (audit du 28 octobre 2026). */
+/** LES RÉOUVERTURES DE LA SÉANCE : le motif écrit, qui et quand. */
 function ReouverturesSeance({ ueNum, annee, session, cloturee }) {
   const [l, setL] = useState([]);
   useEffect(() => {
@@ -4464,8 +4421,7 @@ export const motifReouverture = motifChoisi;
 export const motifReouvertureComplet = motifComplet;
 
 export function BandeauReouverture({ session, onReprendre }) {
-  /* UNE LIGNE, PAS UN PANNEAU (Charles, 27 septembre 2026 : « beaucoup de
-     place perdue, il faut faire plus petit »). L'état se dit en quelques mots,
+  /* UNE LIGNE, PAS UN PANNEAU. L'état se dit en quelques mots,
      le bouton reste à droite, compact. */
   return (
     <div data-etat="neutre" className="bloc-etat px-3 py-1 flex items-center justify-between gap-3 text-second">

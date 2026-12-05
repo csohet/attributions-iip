@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LES CERTIFICATS MÉDICAUX (3.5.125) — face du Suivi des présences. Le secrétariat encode un certificat reçu (étudiant, période
+/* LES CERTIFICATS MÉDICAUX — face du Suivi des présences. Le secrétariat encode un certificat reçu (étudiant, période
  * d'absence, date de réception, fichier) ; remis dans les 3 jours ouvrables après le début de l'absence, il est accepté d'office
  * et les absences de la période deviennent justifiées ; au-delà, la direction décide. Professeurs et secrétariat sont prévenus.
  * Serveur : `routes/certificats.js`, `lib/certificatMedical.js`. */
@@ -82,7 +82,7 @@ export default function CertificatsMedicaux() {
 
   const horsDelai = limite && recu > limite;
   const libNature = m => (d?.natures || []).find(n => n.cle === m)?.libelle || 'Certificat médical';
-  // Un certificat médical hors délai se décide à la direction ; tout autre justificatif aussi au secrétariat (3.5.661).
+  // Un certificat médical hors délai se décide à la direction ; tout autre justificatif aussi au secrétariat.
   const peutDecider = c => (c.motif && c.motif !== 'medical' ? d?.peut_encoder : d?.peut_decider);
   return (
     <div className="space-y-3">

@@ -1,8 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
- * LE PLANNING DU CESI DANS LE SUIVI DE SANTÉ (3.5.949, Charles, 3 décembre 2026 : « Export Planning des examens médicaux » ; tranché :
- * l'importer dans le suivi de santé, simulation d'abord, les noms non retrouvés listés, la HELB et le personnel écartés).
+ * LE PLANNING DU CESI DANS LE SUIVI DE SANTÉ.
  *
  * Le fichier du CESI : une ligne par rendez-vous — Heure de début, Heure de fin, Nom Complet (« NOM Prénom »), Examen, Médecin,
  * Assistante / Infirmière, Lieu du rendez-vous, Contact ; colonnes reconnues à leur INTITULÉ. Il mêle nos étudiants, ceux de la HELB et

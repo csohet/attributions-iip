@@ -2,8 +2,8 @@
 /**
  * annexe2.js — Attestation du progrès des études (Office des Étrangers).
  *
- * Formulaire standard de l'annexe 2 de l'arrêté ministériel du 28 mars 2022,
- * visé à l'article 103, §1er, alinéa 1er, 5° de l'arrêté royal du 8 octobre
+ * Formulaire standard de l'annexe 2 de l'arrêté ministériel,
+ * visé à l'article 103, §1er, alinéa 1er, 5° de l'arrêté royal
  * 1981 sur l'accès au territoire, le séjour, l'établissement et l'éloignement
  * des étrangers.
  *
@@ -51,7 +51,7 @@ const MOIS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet
 
 /**
  * Une date au format du formulaire — jj-mm-aaaa —, quelle que soit la forme
- * où le dossier la range. `new Date()` ne sait pas lire « 13/08/2004 » (il y
+ * où le dossier la range. `new Date` ne sait pas lire « 13/08/2004 » (il y
  * voit une date américaine, ou rien) ni « 13 août 2004 » : le formulaire
  * sortait alors vide sans qu'on sache pourquoi.
  */
@@ -97,8 +97,7 @@ export function bilanCredits(etudiantId, annee) {
   let inscritsAnnee = 0, acquisAnnee = 0, acquisTotal = 0, valorises = 0;
   let sansEcts = 0;
   const uesSansEcts = new Set();
-  /* SEULS LES BACHELIERS — AeSI compris — SONT CRÉDITÉS (Charles, 5 octobre
-     2026). Une UE de formation continue n'a pas d'ECTS : ce n'est pas un
+  /* SEULS LES BACHELIERS — AeSI compris — SONT CRÉDITÉS. Une UE de formation continue n'a pas d'ECTS : ce n'est pas un
      manque. Une section est créditée si l'une de ses UE porte des ECTS — déduit
      des données, pour qu'une section ouverte demain le soit sans réglage. */
   let creditees = new Set();
@@ -114,7 +113,7 @@ export function bilanCredits(etudiantId, annee) {
     if (acquis(l.resultat)) acquisTotal += e;
     if (l.resultat === 'valorise') valorises += e;
   }
-  /* LES UE DISPENSÉES PAR VALORISATION (3.1.438) : lues des dossiers, pas d'un résultat
+  /* LES UE DISPENSÉES PAR VALORISATION : lues des dossiers, pas d'un résultat
      « valorise » que personne n'écrivait. Acquises, et comptées comme valorisées — sans
      doubler une inscription de la même année déjà réussie. */
   const va = uesValorisees(etudiantId);
@@ -135,7 +134,7 @@ export function bilanCredits(etudiantId, annee) {
 function formationDe(etudiantId, annee) {
   // LA SECTION DU DOSSIER, unité par unité (lib/sectionDossier.js) : un
   // orthoptiste au tronc commun suit une formation d'Orthoptie, même si l'UE
-  // est déclarée en Optométrie (30 septembre 2026).
+  // est déclarée en Optométrie.
   const s = db.prepare(`SELECT ue_num FROM etudiant_inscription WHERE etudiant_id = ? AND annee_scolaire = ?`)
     .all(etudiantId, annee).map(x => sectionDuDossier(etudiantId, x.ue_num, annee)).filter(Boolean);
 
@@ -146,8 +145,7 @@ function formationDe(etudiantId, annee) {
     ? db.prepare('SELECT * FROM section WHERE code = ?').get(section)
     : null;
 
-  /* LE TOTAL DE CRÉDITS DE LA FORMATION, CELUI DE L'ANNÉE DE L'ATTESTATION
-     (Charles, 5 octobre 2026 : « le TIM ferait 208 ECTS en 25-26 »). Le calcul
+  /* LE TOTAL DE CRÉDITS DE LA FORMATION, CELUI DE L'ANNÉE DE L'ATTESTATION. Le calcul
      prenait les couples (unité, ECTS) distincts de TOUTES les années : les UE
      256 et 263 ont échangé leurs crédits (20 ↔ 8) en 2025-2026, et chacune
      comptait ses deux valeurs — 180 + 20 + 8. Une unité, une valeur : celle de

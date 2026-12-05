@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CodePiece } from './ui.jsx';
-/* LE CODE DE CHAQUE PIÈCE DANS LA GALERIE (3.5.529, Charles : « ici pas référencé par pièce ») : l'identifiant de la galerie vers la clé
+/* LE CODE DE CHAQUE PIÈCE DANS LA GALERIE : l'identifiant de la galerie vers la clé
    de la table des codes (lib/codesPieces.js) quand ils diffèrent. */
 const CLE_PIECE = { fiche_parcours: 'parcours', revue_pae: 'pae', frais: 'frais_scolarite', va_notification: 'valorisation_notification',
   va_pv: 'valorisation_ue', 'specimen_attestation-reussite': 'attestation_reussite',
@@ -22,8 +22,7 @@ import { IconPencil } from '@tabler/icons-react';
 
 /**
  * LA GALERIE DES PIÈCES — un exemple de CHAQUE document que Lucie sait sortir
- * (Charles, 7 octobre 2026 : « TOUS. Avec choix UE, étudiant, etc. »).
- *
+ * *
  * Le catalogue vient du serveur (lib/galerieDocuments.js) : chaque pièce dit
  * quelle route la produit et ce qu'il faut choisir. On la rend AVEC LA ROUTE
  * QUI LA PRODUIT — ce qu'on voit est ce qui sortira. Chaque pièce s'ouvre sur
@@ -50,8 +49,7 @@ function remplacer(v, val) {
 }
 
 
-/* LE TEXTE SE CORRIGE DANS LA PIÈCE ELLE-MÊME (Charles, 9 octobre 2026 : « mais
-   on ne sait rien changer »). Pendant qu'on modifie un modèle commun, chaque
+/* LE TEXTE SE CORRIGE DANS LA PIÈCE ELLE-MÊME. Pendant qu'on modifie un modèle commun, chaque
    phrase de l'aperçu devient modifiable sur place ; en quittant la phrase, la
    correction part à l'éditeur comme une « phrase réécrite » — le serveur la
    rejoue à chaque sortie de la pièce. Une phrase qui porte une donnée (un nom,
@@ -101,7 +99,7 @@ export default function ApercuDocuments({ onClose }) {
   const [enCours, setEnCours] = useState(false);
   const [filtre, setFiltre] = useState('');
   const urlPdf = useRef(null);
-  // L'ÉDITEUR DU MODÈLE (9 octobre 2026) : il prend la place de la liste, et
+  // L'ÉDITEUR DU MODÈLE : il prend la place de la liste, et
   // l'aperçu de droite se recompose avec son brouillon.
   const [edition, setEdition] = useState(false);
   const [brouillon, setBrouillon] = useState(null);
@@ -149,8 +147,7 @@ export default function ApercuDocuments({ onClose }) {
           const j = await rep.json().catch(() => ({}));
           if (!rep.ok) {
             const raison = j.detail || j.error || `Erreur ${rep.status}`;
-            /* LE SPÉCIMEN, QUAND LA BASE N'A PAS DE DOSSIER COMPLET (Charles,
-               9 octobre 2026 : « il suffit d'utiliser des données factices ») :
+            /* LE SPÉCIMEN, QUAND LA BASE N'A PAS DE DOSSIER COMPLET :
                la même composition, sur un dossier inventé — SPÉCIMEN Camille,
                UE 999 —, et le bandeau dit pourquoi. */
             if (choisi.specimen) {
@@ -178,7 +175,7 @@ export default function ApercuDocuments({ onClose }) {
     return () => { vivant = false; };
   }, [choisi, val, brouillon]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* LA GALERIE MONTRE LA FEUILLE (9 octobre 2026) : comme l'aperçu commun,
+  /* LA GALERIE MONTRE LA FEUILLE : comme l'aperçu commun,
      une pièce qui porte le pied de Lucie se compose en PDF — le HTML n'a pas
      de pages, et son pied tombait sous la dernière ligne. Pendant qu'on
      modifie un modèle, le HTML reste : il suit la frappe sans attendre. */
@@ -317,8 +314,7 @@ export default function ApercuDocuments({ onClose }) {
                   {rendu.manques.slice(0, 8).map((m, i) => <li key={i}>{typeof m === 'string' ? m : (m.manques || []).join(' ; ') || JSON.stringify(m)}</li>)}</ul>}
               </div>
             </div>)}
-          {/* PAS DE SAUT (24 novembre 2026, Charles : « le fond passe d'un coup du gris clair au blanc avec un petit
-              saut ») : comme l'aperçu commun, une feuille d'attente pendant la composition, puis les pages dessinées
+          {/* PAS DE SAUT : comme l'aperçu commun, une feuille d'attente pendant la composition, puis les pages dessinées
               par pdf.js, centrées sur le même fond — jamais le HTML d'abord. */}
           <div className="flex-1 min-h-0 bg-gray-100 relative flex flex-col">
             {enCours && <div className="absolute top-2 right-3 text-second text-slate-500 z-10">Rendu en cours…</div>}

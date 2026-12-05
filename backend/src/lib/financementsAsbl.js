@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LES FINANCEMENTS PAR SECTION ET PAR DÉPARTEMENT DE L'ASBL (3.5.511, Charles, 17 novembre 2026 : « un tableau des financements de
-   chaque section et département de l'ASBL : salaires, financements, nombre d'étudiants » ; tranché : dans Gestion, étudiants,
-   financement, salaires et ETP, ratios ; la dernière année et l'évolution).
+/* LES FINANCEMENTS PAR SECTION ET PAR DÉPARTEMENT DE L'ASBL.
    Une ligne par poste de la synthèse des budgets et comptes de l'ASBL (blocs, départements de la HELB et leurs cursus, sections de
    l'IIP), par exercice RÉALISÉ complet (année civile) :
    — charges, produits, résultat : les comptes, tels quels ;
@@ -30,8 +28,7 @@ const SECTION_IIP = { 'Optométrie': 'Optométrie', 'Psychomotricité': 'Psychom
 const r0 = v => (v == null || !Number.isFinite(v) ? null : Math.round(v));
 const r2 = v => (v == null || !Number.isFinite(v) ? null : Math.round(v * 100) / 100);
 
-/* LES INSCRITS DE LA HELB, CURSUS PAR CURSUS (3.5.571, Charles : « à intégrer dans Lucie, pour avoir de vrais chiffres des
-   départements » — le fichier des dossiers inscrits avec cohorte, déposé dans Gestion → Les sources). L'intitulé du fichier
+/* LES INSCRITS DE LA HELB, CURSUS PAR CURSUS. L'intitulé du fichier
    (« Bachelier : sage-femme ») est rangé dans son département et rattaché au cursus de la comparaison ETP (« Sage-femme ») ; ce
    sont des DOSSIERS INSCRITS à une date, pas des étudiants comptés pour le financement. */
 const INSCRITS_CURSUS = [
@@ -88,7 +85,7 @@ export function financementsAsbl() {
   // Les chiffres de Lucie, par année académique (lourds : une fois chacun).
   const lucie = new Map();
   const anneesLucie = new Set(db.prepare('SELECT DISTINCT annee_scolaire a FROM attribution').all().map(r => r.a));
-  /* LES INSCRITS DE RÉFÉRENCE FONT FOI (3.5.520, Charles : « on a les vrais chiffres dans Lucie ») : la table des inscrits de référence
+  /* LES INSCRITS DE RÉFÉRENCE FONT FOI : la table des inscrits de référence
      (Evolution_chiffres.xlsx de la direction, corrigée dans Lucie — Gestion → Population) porte les inscrits réels de chaque section et
      de chaque année ; les dossiers de Lucie, eux, ne sont complets que depuis 2025-2026 (109 en 2023-2024, 402 en 2024-2025). Ils
      l'emportent donc ; Lucie ne compte elle-même qu'une section que la référence ne porte pas. */
@@ -152,7 +149,7 @@ export function financementsAsbl() {
         const c = cursusHe.get(CURSUS[p.poste]);
         // Un cursus sans charge ni produit au dernier exercice (pas encore ouvert) ne s'affiche pas.
         if (!(p.ex[`${der}|realise`]?.charges || p.ex[`${der}|realise`]?.produits)) continue;
-        // Le financement selon le décret (3.5.512) : étudiants comptés lissés × MUCE × pondération du cursus. Une année académique
+        // Le financement selon le décret : étudiants comptés lissés × MUCE × pondération du cursus. Une année académique
         // compte zéro si le cursus n'avait aucune activité dans les comptes l'année civile où elle commence (il n'existait pas).
         const pond = POND[p.poste];
         const serie = c?.series ? Object.fromEntries(Object.entries(c.series).map(([a, v]) => [a, v[0]])) : null;

@@ -85,8 +85,8 @@ export default function SuiviEquipe() {
   const [filtreStatut, setFiltreStatut] = useState('ouvertes');
   const [confier, setConfier] = useState(false);
   const [repetees, setRepetees] = useState(false);
-  const [importer, setImporter] = useState(false);   // importer un compte rendu (3.5.379)
-  /* LE RAPPORT DU MOIS (24 septembre 2026) : la direction le reçoit par
+  const [importer, setImporter] = useState(false);   // importer un compte rendu
+  /* LE RAPPORT DU MOIS : la direction le reçoit par
      courriel le 1er ; ici, elle le produit quand elle veut, pour le mois
      qu'elle veut. Au début du mois, c'est le mois écoulé qu'on cherche. */
   const direction = ['admin', 'directeur', 'directeur_adjoint'].includes(getUser()?.role);
@@ -144,8 +144,7 @@ export default function SuiviEquipe() {
   const tachesOuvertes = useMemo(
     () => taches.filter(t => t.statut === 'a_faire' || t.statut === 'en_cours'), [taches]);
 
-  /* 3.5.986 — SORTIR → ÉDITIONS, ENTRER → IMPORTER (Charles, 4 décembre 2026 : « imprimer, c'est dans Éditions ;
-     importer, c'est dans importation »). Les pièces de l'écran (feuille des tâches, échéances filtrées, PV, PV intégral,
+  /* SORTIR → ÉDITIONS, ENTRER → IMPORTER. Les pièces de l'écran (feuille des tâches, échéances filtrées, PV, PV intégral,
      rapport du mois) se déclarent ; le compte rendu à importer aussi. Hors rail, rien ne se perd : les boutons restent. */
   const sortiesAuRail = useEditionsEcran([
     { cle: 'feuille-taches', label: 'Feuille des tâches', description: 'Toutes les tâches en cours, par personne', onClick: () => imprimer('/taches/document') },
@@ -174,12 +173,12 @@ export default function SuiviEquipe() {
               actif: vue === 'reunions', onClick: () => { setVue('reunions'); setOuverte(null); } },
           ]},
           { label: 'Actions', items: [
-            /* CONFIER SE FAIT ICI, OÙ LA TÂCHE SE SUIT (21 septembre 2026) —
+            /* CONFIER SE FAIT ICI, OÙ LA TÂCHE SE SUIT —
                l'entrée de l'Accueil était « une icône de trop ». */
             ...(ecritModule('reunions') ? [
             { key: 'confier', label: 'Confier une tâche', icon: IconClipboardPlus,
               onClick: () => setConfier(true) },
-            // LES TÂCHES RÉPÉTÉES (3.5.977) : ce qui revient à date fixe et se coche à chaque fois.
+            // LES TÂCHES RÉPÉTÉES : ce qui revient à date fixe et se coche à chaque fois.
             { key: 'repetees', label: 'Tâches répétées', icon: IconRepeat,
               onClick: () => setRepetees(true) },
             { key: 'nouvelle', label: 'Nouvelle réunion', icon: IconPlus,
@@ -330,8 +329,7 @@ function heureNette(t) {
 
 function DetailReunion({ reunion, personnes, obligations, types = [], perimetre,
                         api, onRetour, onRecharger, onImprimer, peutSupprimer = false, sansSorties = false }) {
-  /* LA SÉANCE, EN UNE PAGE QUI SE LIT (Jérôme, 24 septembre 2026 : « c'est
-   * trop compliqué, la mise en page ne va pas »). Dix cartes empilées, six
+  /* LA SÉANCE, EN UNE PAGE QUI SE LIT. Dix cartes empilées, six
    * champs par décision, le suivi des séances précédentes au milieu : on ne
    * savait plus où écrire. L'ordre est désormais celui de la réunion — qui est
    * là, ce qui restait ouvert, les points et leurs décisions, la suite — et
@@ -370,7 +368,7 @@ function DetailReunion({ reunion, personnes, obligations, types = [], perimetre,
     nom: p.nom,
   })).filter(p => p.cle);
 
-  /* UN REFUS SE DIT (3.5.383, Charles, 12 novembre 2026 : « il ne veut pas enregistrer ») : l'échec de l'enregistrement était avalé
+  /* UN REFUS SE DIT : l'échec de l'enregistrement était avalé
      — rien à l'écran. Il s'affiche désormais à côté du bouton, et « Enregistré » ne paraît qu'après la réponse du serveur. */
   async function enregistrer(listePoints = points, listeParticipants = participants) {
     setRefus(null);
@@ -417,8 +415,7 @@ function DetailReunion({ reunion, personnes, obligations, types = [], perimetre,
   const champ = 'bg-white border border-slate-200 hover:border-slate-300 focus:border-iip-blue rounded-champ px-2 h-8 text-sm';
   const lignes = t => Math.min(12, Math.max(2, String(t || '').split('\n').length + 1));
 
-  /* LA SÉANCE EN V3 (Charles, 3 octobre 2026 : « peu clair, pas V3, et
-     n'occupe pas toute la place »). Toute la largeur ; des champs qui portent
+  /* LA SÉANCE EN V3. Toute la largeur ; des champs qui portent
      leur étiquette ; des présences en pastilles pleines ; le suivi des
      séances précédentes signalé en orange, avec son compte ; chaque point
      numéroté dans une pastille marine, ses décisions nommées dessous. */
@@ -436,8 +433,8 @@ function DetailReunion({ reunion, personnes, obligations, types = [], perimetre,
         {refus ? <span className="text-xs" style={{ color: 'var(--c-refuse)' }}>{refus}</span>
           : <span className="text-xs text-slate-400">{enregistre ? 'Enregistré' : ''}</span>}
         <button onClick={() => enregistrer()} className="bouton-fort controle px-3">Enregistrer</button>
-        {/* 3.5.986 — Le PV et le PV intégral sont des pièces d'Éditions (déclarées par l'écran) ; Supprimer passe dans
-            « Plus », destructif en dernier (Charles, 4 décembre 2026 : « une action forte, le reste dans Plus »). */}
+        {/* Le PV et le PV intégral sont des pièces d'Éditions (déclarées par l'écran) ; Supprimer passe dans
+            « Plus », destructif en dernier. */}
         <MenuPoints libelle="Plus" items={[
           !sansSorties && { label: 'Procès-verbal de la réunion', onClick: () => onImprimer() },
           !sansSorties && reunion.peut_confidentiel && { label: 'PV intégral (confidentiel)', onClick: () => onImprimer('integrale') },
@@ -473,7 +470,7 @@ function DetailReunion({ reunion, personnes, obligations, types = [], perimetre,
           <input type="date" value={champs.date_seance} title="Date"
             onChange={e => poser('date_seance', e.target.value)} onBlur={() => enregistrer()} className={champ} /></label>
           <label><Etiquette>Heure</Etiquette>
-          {/* L'HEURE SE TAPE (3.5.383) : le champ « heure » de Safari affiche en gris l'heure qu'il est, comme si elle était posée,
+          {/* L'HEURE SE TAPE : le champ « heure » de Safari affiche en gris l'heure qu'il est, comme si elle était posée,
               et ne garde rien tant que chaque case n'est pas remplie. « 12h30 », « 1230 » ou « 12:30 » donnent 12:30. */}
           <input value={champs.heure_seance} title="Heure" placeholder="hh:mm" inputMode="numeric"
             onChange={e => poser('heure_seance', e.target.value)}
@@ -715,7 +712,7 @@ function clesDeTache(t) {
  * noms. La liste complète reste dessous — une réunion charge parfois quelqu'un
  * qui n'y était pas, et le lui cacher obligerait à rouvrir la tâche ailleurs.
  *
- * ET L'ON PEUT ÊTRE PLUSIEURS. « Florian et Natacha préparent les dossiers »
+ * ET L'ON PEUT ÊTRE PLUSIEURS. « Paul et Léa préparent les dossiers »
  * se notait en choisissant l'un des deux : l'autre ne voyait rien sur son
  * tableau de bord. Chaque nom retenu devient une pastille ; la première est
  * celle qui répond de l'action.
@@ -742,7 +739,7 @@ function ChoixResponsables({ personnes, presents = [], tache, onChange, informes
   return (
     <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-[10rem] max-w-[24rem]
       ${cles.length || informes ? '' : 'rounded-champ ring-1 ring-amber-300 px-1 py-0.5'}`}>
-      {/* LES NOMS À LA SUITE, COMME ON LES DIRAIT (Charles, 3 octobre 2026) :
+      {/* LES NOMS À LA SUITE, COMME ON LES DIRAIT :
           six pastilles grises sur trois lignes faisaient un mur. Une phrase —
           le premier en gras, c'est lui qui répond de l'action —, la croix au
           survol seulement. */}
@@ -824,7 +821,7 @@ function TitreModifiable({ tache, compact, onValider, enColonne }) {
     );
   }
   return (
-    /* EN COLONNE, LE TITRE VA À LA LIGNE (5 octobre 2026). Dans la grille, le
+    /* EN COLONNE, LE TITRE VA À LA LIGNE. Dans la grille, le
        bouton vivait dans un bloc qui ne bornait pas sa largeur : « truncate »
        ne coupait rien, et un intitulé long passait sous les responsables.
        Il prend donc la largeur de sa colonne et se lit sur deux lignes ; le
@@ -848,8 +845,7 @@ function ListeTaches({ taches, personnes, presents = [], obligations = [], api, 
                        reunionId, pointId, avecAjout, compact, simple }) {
   const [nouvelle, setNouvelle] = useState({
     titre: '', responsables: [], echeance: '', echeance_id: '' });
-  /* LE MODE SIMPLE, CELUI DE LA SÉANCE (24 septembre 2026 : « c'est trop
-     compliqué »). Six champs par décision, c'était six décisions à prendre en
+  /* LE MODE SIMPLE, CELUI DE LA SÉANCE. Six champs par décision, c'était six décisions à prendre en
      pleine réunion. La ligne dit quoi · qui · pour quand ; l'obligation, les
      « au courant » et l'état se déplient sous « ⋯ », pour qui en a besoin. */
   const [deplies, setDeplies] = useState(() => new Set());
@@ -948,8 +944,7 @@ function ListeTaches({ taches, personnes, presents = [], obligations = [], api, 
     );
   }
 
-  /* EN COLONNES, ET TOUT RESTE SUR LA LIGNE (Charles, 3 octobre 2026 : « ton
-     sur ton, peu ordonné… fais au mieux »). Les champs s'alignaient au fil du
+  /* EN COLONNES, ET TOUT RESTE SUR LA LIGNE. Les champs s'alignaient au fil du
      texte : chaque ligne avait sa géométrie, l'œil ne trouvait jamais la date
      au même endroit. Une grille, un en-tête qui nomme les colonnes ; on
      modifie toujours sur place — les habitudes ne changent pas. Les
@@ -1075,7 +1070,7 @@ function ListeTaches({ taches, personnes, presents = [], obligations = [], api, 
 }
 
 /**
- * LA MÊME MATIÈRE, FILTRÉE ET RANGÉE COMME ON LA CHERCHE (21 septembre 2026).
+ * LA MÊME MATIÈRE, FILTRÉE ET RANGÉE COMME ON LA CHERCHE.
  * « Par date, par personne, par section » : trois questions, trois rangements.
  * Le filtre réduit, le regroupement range, le tri ordonne dans le groupe — et
  * aucun des trois n'efface les autres.
@@ -1200,8 +1195,7 @@ function VueTaches({ taches, personnes, obligations, api, filtre, setFiltre,
 
   return (
     <>
-      {/* 3.5.986 — UNE BARRE, UNE LIGNE : statut | Chercher · Filtres | + Confier · Plus (Charles, 4 décembre 2026 :
-          « deux rangées de filtres »). Personne et section derrière « Filtres » ; regrouper et trier dans « Plus » ;
+      {/* UNE BARRE, UNE LIGNE : statut | Chercher · Filtres | + Confier · Plus. Personne et section derrière « Filtres » ; regrouper et trier dans « Plus » ;
           l'impression part dans Éditions. */}
       <PageHeader titre={<span className="inline-flex items-center gap-2">Échéances et tâches
         <BulleAide titre="Échéances et tâches">Trente jours devant, sept derrière — puis ce que chacun a en charge.</BulleAide></span>} />

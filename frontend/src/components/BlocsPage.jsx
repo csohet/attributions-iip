@@ -4,7 +4,7 @@ import { useMiseEnPage, changerMiseEnPage, deplacer, poigneeGlisser, basculerMis
 import { getUser } from '../lib/api.js';
 import { useEffect, useRef, useState } from 'react';
 
-/* LES VOLETS (3.5.594, Charles, 19 novembre 2026 : « mettre les urgences en premier ; fermer les volets pour tout voir »). Avec
+/* LES VOLETS. Avec
    `volets`, chaque bloc se replie sur son en-tête (titre et nombre) ; un clic sur l'en-tête l'ouvre ou le ferme — gardé sur
    l'appareil. Les blocs qui portent une urgence passent en tête : une ligne « à corriger » (en retard, refus) d'abord, puis
    « à surveiller » ; le fil d'activité reste en dernier. L'urgence se LIT dans ce que le bloc affiche (data-etat), à mesure qu'il
@@ -19,9 +19,7 @@ function urgenceDe(el) {
 }
 
 /**
- * LES BLOCS D'UNE PAGE, RANGÉS PAR L'ADMINISTRATEUR (3.1.256, Charles, 10 octobre
- * 2026 : « paramétrer en glisser-déposer les pages principales — toutes les pages,
- * mais juste l'admin »). Une page déclare ses blocs — une clé, un titre, un rendu —
+ * LES BLOCS D'UNE PAGE, RANGÉS PAR L'ADMINISTRATEUR. Une page déclare ses blocs — une clé, un titre, un rendu —
  * et ce composant les pose dans l'ordre réglé, en pleine largeur ou en demi-largeur,
  * sans ceux qui sont masqués. En mode mise en page, chaque bloc porte sa barre :
  * on le glisse sur un autre pour le ranger avant lui, on le masque, on change sa
@@ -40,7 +38,7 @@ export default function BlocsPage({ page, blocs, volets = false }) {
       for (const b of blocs) { n[b.cle] = urgenceDe(refs.current[b.cle]); if (n[b.cle] !== u[b.cle]) change = true; }
       return change ? n : u;
     });
-    /* UN BLOC SANS HAUTEUR NE PREND PAS DE PLACE (3.5.614, Charles : « ce design ne va pas ») : un bloc qui ne rend rien de visible
+    /* UN BLOC SANS HAUTEUR NE PREND PAS DE PLACE : un bloc qui ne rend rien de visible
        (un élément vide, pas `empty`) occupait une rangée de la grille et doublait l'écart. Mesuré ici, il sort du flux
        (`data-vide`, en position absolue et invisible) — on peut encore le mesurer quand son contenu arrive. */
     const vides = () => requestAnimationFrame(() => {
@@ -49,8 +47,7 @@ export default function BlocsPage({ page, blocs, volets = false }) {
         if ((el.dataset.vide || '') !== v) { if (v) el.dataset.vide = v; else delete el.dataset.vide; }
       }
     });
-    /* LES VOLETS FERMÉS QUI SE SUIVENT FORMENT UNE SEULE PILE (3.5.615, Charles : « pourquoi tu n'appliques pas le même design qu'au
-       dessus dès que deux tuiles se touchent ? ») : comme « Qui est là » et « Quoi de neuf », une carte, des lignes séparées par un filet.
+    /* LES VOLETS FERMÉS QUI SE SUIVENT FORMENT UNE SEULE PILE : comme « Qui est là » et « Quoi de neuf », une carte, des lignes séparées par un filet.
        Chaque carte fermée reçoit sa place dans la pile (`data-rang` : seul, haut, milieu, bas) ; un volet ouvert coupe la pile. */
     const piles = () => requestAnimationFrame(() => {
       const conteneur = Object.values(refs.current).find(Boolean)?.parentElement;
@@ -58,8 +55,7 @@ export default function BlocsPage({ page, blocs, volets = false }) {
       const lignes = [];
       for (const v of conteneur.children) {
         if (v.dataset.vide) continue;
-        /* (3.5.621, Charles : « si j'ouvre la tuile, tu crées des zones ; non : tu ouvres et les autres restent collées dans le même
-           tableau ») — un volet ouvert reste dans la pile : son contenu se déplie sous sa ligne, sans couper le groupe. */
+        /* — un volet ouvert reste dans la pile : son contenu se déplie sous sa ligne, sans couper le groupe. */
         const cartes = [...v.querySelectorAll('.carte')].filter(c => c.querySelector(':scope > .entete-carte') && c.offsetHeight > 0
           && !c.parentElement?.closest('.carte'));
         if (!cartes.length) { lignes.push(null); continue; }
@@ -87,7 +83,7 @@ export default function BlocsPage({ page, blocs, volets = false }) {
   };
   const r = mep.conf.pages?.[page] || {};
   const ordre = r.ordre || [];
-  /* UN BLOC NOUVEAU PREND LA PLACE OÙ IL EST DÉCLARÉ (3.1.286) : rangé après tout le reste, la
+  /* UN BLOC NOUVEAU PREND LA PLACE OÙ IL EST DÉCLARÉ : rangé après tout le reste, la
      tuile « Quoi de neuf » tombait sous le fil d'activité, faute de figurer dans un ordre enregistré
      avant elle. Il se place juste avant le premier bloc rangé qui le suit dans la déclaration. */
   const rang = c => {
@@ -105,7 +101,7 @@ export default function BlocsPage({ page, blocs, volets = false }) {
   return (
     <div className={`relative grid grid-cols-1 lg:grid-cols-2 ${volets && !mep.actif ? 'pile-volets' : 'gap-4'}`}>
       {ranges.filter(b => mep.actif || !masques.has(b.cle)).map(b => (
-        // Un bloc qui n'a rien à montrer ne garde pas sa place : vide, il laissait un trou (11 octobre 2026).
+        // Un bloc qui n'a rien à montrer ne garde pas sa place : vide, il laissait un trou.
         <div key={b.cle} ref={el => { refs.current[b.cle] = el; }} className={`min-w-0 empty:hidden ${volets ? 'volet' : ''} ${demis.has(b.cle) ? '' : 'lg:col-span-2'} ${mep.actif && masques.has(b.cle) ? 'opacity-40' : ''}`}
           data-ferme={volets && !mep.actif && !ouverts.has(b.cle) ? '1' : undefined} data-urgence={volets ? urgences[b.cle] ?? 2 : undefined}
           onClick={e => basculerVolet(b.cle, e)}
@@ -120,8 +116,7 @@ export default function BlocsPage({ page, blocs, volets = false }) {
             </div>)}
           {b.rendu}
         </div>))}
-      {/* UN BLOC MASQUÉ NE DOIT PAS SE FAIRE OUBLIER (Charles, 11 octobre 2026 : « tableau de bord
-          vide ! » — le fil et les tâches avaient été masqués). L'administrateur, seul à pouvoir
+      {/* UN BLOC MASQUÉ NE DOIT PAS SE FAIRE OUBLIER. L'administrateur, seul à pouvoir
           les réafficher, le lit ici. */}
       {!mep.actif && getUser()?.role === 'admin' && blocs.some(b => masques.has(b.cle)) && (
         <p className="lg:col-span-2 text-second text-slate-500">

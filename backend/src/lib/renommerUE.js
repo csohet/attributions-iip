@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — CHANGER LE NUMÉRO D'UNE UE, PARTOUT
 //
-// Demandé par Charles le 21 septembre 2026 : « quand je change le numéro d'une
+// Demandé : « quand je change le numéro d'une
 // UE, en forçant, il faut qu'il change le numéro des cours. Si UE900 devient
 // UE334, les cours de la 900 deviennent 334.1, .2, .3… et partout. » Et,
 // tranché le même jour : sur TOUTES les années — « l'UE fait partie de la

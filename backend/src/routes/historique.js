@@ -13,7 +13,7 @@ import { authRequired, roleRequired, getUserSections } from '../middleware/auth.
 import { snapshotComplet } from '../lib/retention.js';
 import { peut } from '../middleware/permissions.js';
 
-/* Les notifications qui parlent d'étudiants (3.5.707). */
+/* Les notifications qui parlent d'étudiants. */
 const GENRES_ETUDIANTS = new Set(['reponse_etudiant', 'pae_desaccord', 'certificat_medical', 'photo_a_valider', 'demande_piece',
   'recap_comptes_etudiants', 'desinscription', 'motivation_completee', 'tfe_espace', 'pae_proposition']);
 const r = Router();
@@ -426,9 +426,7 @@ r.get('/changelog', authRequired, (req, res) => {
 
 // ─── Feed unifié pour la page Accueil ────────────────────────────────────────
 // Combine : attributions (créations/suppression de prof), notifications recrutement, changelog
-/* LES VŒUX D'ANNIVERSAIRE (3.1.272, Charles, 10 octobre 2026 : « je pourrais liker la
-   tuile ; elle aurait : vous avez reçu … vœux pour votre anniversaire, et la liste —
-   mieux et moins chronophage »). Un « j'aime » d'un clic, un mot facultatif de 100
+/* LES VŒUX D'ANNIVERSAIRE. Un « j'aime » d'un clic, un mot facultatif de 100
    caractères, le nom de qui l'envoie. La personne fêtée les trouve dans une seule carte
    de son tableau de bord, sans pastille : elle n'est pas dérangée. */
 try {
@@ -517,7 +515,7 @@ r.get('/feed', authRequired, (req, res) => {
     `).all(u.role, u.id);
 
     for (const n of notifs) {
-      // Un rappel d'une autre section ne paraît pas chez une coordination (3.1.481).
+      // Un rappel d'une autre section ne paraît pas chez une coordination.
       if (!notificationVisible(u, n.section)) continue;
       let lue = false;
       try { lue = JSON.parse(n.lue_par || '[]').includes(u.id); } catch {}
@@ -526,7 +524,7 @@ r.get('/feed', authRequired, (req, res) => {
         source_id: n.id,
         // Le type conditionne l'icône et la couleur dans la cloche : les rappels
         // de l'échéancier ne doivent pas s'afficher comme du recrutement.
-        /* LE BON GENRE (3.5.707, Charles, devant un message d'étudiante classé « Recrutement ») : tout ce qui n'était ni échéance
+        /* LE BON GENRE : tout ce qui n'était ni échéance
            ni note passait pour du recrutement, et menait à /recrutement. Les étudiants ont leur genre ; le reste est « Lucie ». */
         type: n.type === 'echeance_rappel' ? 'echeance' : n.type === 'deliberation_rappel' ? 'deliberation'
           : ['notes_completes', 'notes_encodees', 'refus_seconde'].includes(n.type) ? 'notes'
@@ -548,7 +546,7 @@ r.get('/feed', authRequired, (req, res) => {
   // 3. Changelog système
   try {
     // UNE ANNONCE A UNE SAISON : au-delà de soixante jours, elle n'annonce plus
-    // rien — elle encombre l'accueil de tous (2 octobre 2026).
+    // rien — elle encombre l'accueil de tous.
     const cl = db.prepare(`SELECT * FROM lucie_changelog WHERE cree_le >= datetime('now', '-60 days')
       ORDER BY cree_le DESC LIMIT 10`).all();
     for (const c of cl) {
@@ -574,8 +572,7 @@ r.get('/feed', authRequired, (req, res) => {
   // La veille et le jour même : la veille pour avoir le temps d'y penser, le
   // jour même pour ne pas l'oublier.
   //
-  /* VISIBLES PAR TOUS depuis 3.1.273 (Charles, 10 octobre 2026 : « oui, tout le
-     monde »), pour que chacun puisse souhaiter. Ce qui reste réservé à qui lit le
+  /* VISIBLES PAR TOUS, pour que chacun puisse souhaiter. Ce qui reste réservé à qui lit le
      module Personnel : l'ÂGE (la date de naissance complète) et le lien vers la fiche. */
   try {
     const voitPersonnel = peut(u, 'personnel', 'lire');
@@ -607,7 +604,7 @@ r.get('/feed', authRequired, (req, res) => {
           titre: cestAujourdhui
             ? `Anniversaire de ${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim()
             : `Demain, anniversaire de ${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim(),
-          // L'ÂGE NE SE MONTRE PAS (Charles, 15 octobre 2026 : « il est demandé de ne pas mettre l'âge »).
+          // L'ÂGE NE SE MONTRE PAS.
           corps: null,
           auteur: 'Lucie',
           personne_id: p.id,
@@ -624,7 +621,7 @@ r.get('/feed', authRequired, (req, res) => {
     }
   } catch (e) { console.error('[feed] anniversaires :', e.message); }
 
-  // LES MESSAGES DE LA COMMUNICATION (3.1.278) : sur le tableau de bord de chacun. Depuis 3.1.286
+  // LES MESSAGES DE LA COMMUNICATION : sur le tableau de bord de chacun.
   // ils ont leur propre bloc (MessagesRecus) ; le fil ne les reprend plus, sauf demande (?messages=1).
   if (req.query.messages === '1') try {
     for (const m of messagesRecus(u)) items.push({
@@ -653,11 +650,9 @@ r.get('/feed', authRequired, (req, res) => {
     }
   } catch (e) { console.error('[feed] vœux :', e.message); }
 
-  // LE MÉNAGE (3.1.279) : ce qui précède le « vidé le » de ce compte quitte son tableau de
+  // LE MÉNAGE : ce qui précède le « vidé le » de ce compte quitte son tableau de
   // de bord — sauf les messages et les vœux, écrits pour lui.
-  /* UN COMPTE NEUF ARRIVE SUR UN TABLEAU DE BORD PROPRE (3.1.282, Charles, 11 octobre 2026 :
-     « il fallait le faire pour les profs qui n'ont pas encore d'accès, pas pour tout le
-     monde »). Ce qui précède la création du compte ne s'y affiche pas — sans que personne
+  /* UN COMPTE NEUF ARRIVE SUR UN TABLEAU DE BORD PROPRE. Ce qui précède la création du compte ne s'y affiche pas — sans que personne
      ait à vider quoi que ce soit. */
   let creeLe = null;
   try { creeLe = db.prepare('SELECT created_at FROM utilisateur WHERE id = ?').get(u.id)?.created_at || null; } catch { creeLe = null; }
@@ -679,7 +674,7 @@ r.get('/feed', authRequired, (req, res) => {
   // Les messages non lus comptent dans la pastille, même hors du fil.
   let nbMessages = 0;
   if (req.query.messages !== '1') { try { nbMessages = messagesRecus(u).filter(m => (m.accuse_demande ? !m.accuse_le : !m.lu_le)).length; } catch { /* sans messages */ } }
-  // Le détail part avec le total (12 octobre 2026, Charles : « je ne comprends pas la notif ») :
+  // Le détail part avec le total :
   // la pastille dit au survol ce qu'elle compte.
   res.json({ items, nbNonLus: nbFil + nbMessages, nbFil, nbMessages });
 });

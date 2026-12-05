@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES PIÈCES D'EXAMEN (3.5.226, Charles, 8 novembre 2026 : « le secrétariat souhaite sortir des documents pour les examens : liste
+// LES PIÈCES D'EXAMEN (3.5.226: « le secrétariat souhaite sortir des documents pour les examens : liste
 // de présence avec la date de l'examen, le professeur, le surveillant, le nombre d'étudiants, etc. — pense à tout ce qu'il faut »).
 //
 // La règle est celle de la PROCÉDURE POUR L'ORGANISATION DES EXAMENS 2026-2027 publiée dans Documentation (et non l'ancien Word
@@ -41,15 +41,13 @@ export function migrerExamens(dbx = db) {
     maj_le         TEXT DEFAULT (datetime('now')),
     PRIMARY KEY (annee_scolaire, session, ue_num, cours_code)
   )`);
-  /* LA GRILLE DE L'EXAMEN (3.5.240, Charles : « créer la grille complète de l'examen : autant de lignes que de questions, attribuées
-     à un AA, avec somme automatique »). Une ligne par question : numéro, intitulé, acquis, points. Gardée par épreuve, pour la
+  /* LA GRILLE DE L'EXAMEN. Une ligne par question : numéro, intitulé, acquis, points. Gardée par épreuve, pour la
      reprendre et la retoucher ; la page de garde la lit. */
   dbx.exec(`CREATE TABLE IF NOT EXISTS examen_grille (
     annee_scolaire TEXT NOT NULL, session INTEGER NOT NULL, ue_num INTEGER NOT NULL, cours_code TEXT NOT NULL DEFAULT '',
     questions TEXT NOT NULL DEFAULT '[]', maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')),
     PRIMARY KEY (annee_scolaire, session, ue_num, cours_code))`);
-  /* LA PAGE DE GARDE DU PROFESSEUR (3.5.839, Charles : « que le secrétariat puisse imprimer la page de garde des examens ; soit les
-     profs l'ont complétée, soit c'est une page définie par eux »). Ce que le professeur a réglé en produisant sa page — acquis
+  /* LA PAGE DE GARDE DU PROFESSEUR. Ce que le professeur a réglé en produisant sa page — acquis
      évalués, nombre de pages, matériel, consignes — se garde par épreuve : le secrétariat réimprime exactement la sienne. */
   dbx.exec(`CREATE TABLE IF NOT EXISTS examen_garde (
     annee_scolaire TEXT NOT NULL, session INTEGER NOT NULL, ue_num INTEGER NOT NULL, cours_code TEXT NOT NULL DEFAULT '',
@@ -84,7 +82,7 @@ export function epreuves({ annee, session = 1, section = null, du = null, au = n
       (SELECT c.cours_nom FROM cours c WHERE c.cours_code = e.cours_code AND c.annee_scolaire = e.annee_scolaire LIMIT 1) AS cours_nom
     FROM ${t} e WHERE e.annee_scolaire = ? AND e.${k}_date IS NOT NULL AND e.${k}_date <> ''
     ORDER BY e.${k}_date, e.${k}_heure, e.ue_num, e.cours_code`).all(annee), []);
-  /* UNE ÉPREUVE D'UNE UE QUI N'EXISTE PAS CETTE ANNÉE NE SORT PAS (3.5.298, Charles : « cette 901 n'existe pas ») : le calendrier
+  /* UNE ÉPREUVE D'UNE UE QUI N'EXISTE PAS CETTE ANNÉE NE SORT PAS : le calendrier
      garde des lignes d'unités retirées du référentiel de l'année ; aucun écran ne les montre, la liste des examens non plus. */
   l = l.filter(e => e.ue_nom != null || e.section != null);
   l = l.map(e => ({ ...e, session: s2 ? 2 : 1 }));
@@ -116,7 +114,7 @@ export function epreuves({ annee, session = 1, section = null, du = null, au = n
       etudiants = e.cours_code ? (par[e.cours_code] || []) : [...new Map(Object.values(par).flat().map(x => [x.id, x])).values()];
     } else etudiants = essai(() => inscrits.all(annee, e.ue_num), []);
     etudiants = essai(() => sansDispenses(etudiants, annee, e.ue_num, e.cours_code), etudiants);
-    /* LA SECTION CHOISIE GARDE LES SIENS (3.5.731, Mati : « en 286.1 tout le monde est mis alors que je choisis uniquement opto ») :
+    /* LA SECTION CHOISIE GARDE LES SIENS :
        une UE du tronc commun Optométrie/Orthoptie a les étudiants des deux sections ; la liste ne garde que ceux de la section
        choisie (section de rattachement, déduite à défaut — la règle du générateur de listes). */
     if (section) etudiants = etudiants.filter(x => { const r = sectionDe(x.id); return !r || r === section || aLaSectionEnPlus(x.id, section); });
@@ -137,7 +135,7 @@ export function epreuves({ annee, session = 1, section = null, du = null, au = n
   });
 }
 
-/** Les mesures accordées par étudiant (la règle de Mes cours et de l'espace enseignant, 3.5.223). */
+/** Les mesures accordées par étudiant. */
 export function mesuresParEtudiant(annee) {
   const out = new Map();
   essai(() => {
@@ -183,16 +181,14 @@ export const PIECES = [
   { id: 'incident', libelle: 'PV d’incident (modèle prérempli)' },
   { id: 'archivage', libelle: 'Feuille d’archivage et étiquette' },
   { id: 'garde', libelle: 'Pages de garde nominatives', aide: 'Une par étudiant. Celle que le professeur a réglée (acquis, grille, pages, consignes) quand il l’a fait ; sinon la page par défaut, avec tous les acquis du cours.' },
-  // LES BROUILLONS (3.5.721, la direction : « 3 feuilles de brouillon avec QR code, date, nom de l'examen, professeur »).
+  // LES BROUILLONS.
   { id: 'brouillon', libelle: 'Feuilles de brouillon (aménagement raisonnable)', aide: 'Trois feuilles nominatives avec QR, pour les seuls étudiants dont l’aménagement accordé prévoit des feuilles de brouillon.' },
-  /* LA FEUILLE DE BROUILLON DE L'ÉPREUVE (3.5.798, le secrétariat par Charles : « imprimer des feuilles de brouillon pour les
-     examens ; comme pour les AR, un QR en bas de page — le jour, l'examen, les professeurs — en plus de l'en-tête » ; 3.5.799 :
-     « une feuille de brouillon que je pourrais photocopier, par cours »). UNE feuille par épreuve, sans numéro, à photocopier. */
+  /* LA FEUILLE DE BROUILLON DE L'ÉPREUVE. UNE feuille par épreuve, sans numéro, à photocopier. */
   { id: 'brouillons', libelle: 'Feuille de brouillon de l’épreuve (à photocopier)', aide: 'Une feuille par épreuve : en-tête de l’épreuve (date, horaire, local, professeurs) et QR au pied ; l’étudiant écrit son nom. À photocopier.' },
   { id: 'recap', libelle: 'Calendrier des examens (S1, D1, VC1, S2, D2, VC2)' },
-  // QUI A BESOIN DE QUOI (3.5.722, Charles : « intégrer les AR dans les consignes d'examen ; une liste de qui a besoin de quoi »).
+  // QUI A BESOIN DE QUOI.
   { id: 'besoins', libelle: 'Aménagements raisonnables : qui a besoin de quoi', aide: 'Pour le secrétariat : toutes les épreuves choisies, par date, chaque étudiant avec ses mesures et ce qu’il faut préparer, et le total par besoin.' },
-  // AUX VALVES (3.5.709, AEVALIOTIS Mati : « le récapitulatif des horaires d'examens avec les locaux, à afficher pour les étudiants »).
+  // AUX VALVES.
   { id: 'valves', libelle: 'Affiche aux valves (pour les étudiants)', aide: 'Par section et par jour : l’heure, le bloc, l’UE et l’épreuve, le local. Ni noms, ni aménagements.' },
 ];
 const DANS_ENVELOPPE = ['fiche', 'ar', 'registre', 'plan', 'incident', 'brouillon'];
@@ -200,7 +196,7 @@ const DANS_ENVELOPPE = ['fiche', 'ar', 'registre', 'plan', 'incident', 'brouillo
 const ses = e => (e.session === 2 ? '2e session' : '1re session');
 const epreuveNom = e => (e.cours_code ? `${e.cours_code} — ${e.cours_nom || ''}` : 'Unité entière');
 const horaire = e => `${e.heure ? String(e.heure).slice(0, 5) : '__:__'} → ${e.heure_fin || '__:__'} (${Math.floor(e.duree_min / 60)} h${e.duree_min % 60 ? String(e.duree_min % 60).padStart(2, '0') : ''})`;
-/* LE CARTOUCHE (3.5.733, Charles : « revoir les marges, les couleurs… que ce soit plus design »). Une bande : le JOUR, l'horaire et le
+/* LE CARTOUCHE. Une bande : le JOUR, l'horaire et le
    local — ce qu'on cherche d'abord ; puis la fiche en deux colonnes dans un cadre doux. Les champs en plus (questionnaires,
    copies…) suivent dans la même grille. */
 function cartouche(e, plus = []) {
@@ -222,8 +218,7 @@ function cartouche(e, plus = []) {
 }
 const saut = k => (k ? ' style="break-before:page;page-break-before:always"' : '');
 
-/* LES AR DANS LES CONSIGNES D'EXAMEN (3.5.722, Charles, 25 novembre 2026 : « intégrer les AR dans les consignes d'examen ; qu'on ait
-   une liste de qui a besoin de quoi »). Chaque mesure accordée se traduit en ce qu'il faut PRÉPARER ou FAIRE en salle. La mesure se
+/* LES AR DANS LES CONSIGNES D'EXAMEN. Chaque mesure accordée se traduit en ce qu'il faut PRÉPARER ou FAIRE en salle. La mesure se
    reconnaît à ses mots ; une mesure que rien ne reconnaît garde son libellé (« voir la mesure »). */
 const BESOINS = [
   { k: 'temps', re: /temps suppl|tiers[- ]temps/i, t: 'Temps supplémentaire', faire: 'Prévoir l’heure de fin propre à l’étudiant et la surveillance jusqu’à cette heure' },
@@ -308,8 +303,7 @@ function registre(e) {
     <table class="signatures"><tr><td>Professeur<br>(nom et signature)</td><td>Surveillant(s)<br>(nom et signature)</td></tr></table>`;
 }
 
-/* LES AR EN FIN DE LISTE (3.5.721, mémo de la direction du 25 novembre 2026 : « indiquer par une croix les étudiants bénéficiant
-   AR et, à la fin de la liste, reprendre les AR des étudiants concernés »). Les MESURES accordées seulement (secret professionnel). */
+/* LES AR EN FIN DE LISTE. Les MESURES accordées seulement (secret professionnel). */
 export function recapAR(etudiants) {
   const avec = etudiants.map((x, i) => ({ x, n: i + 1 })).filter(({ x }) => x.ar?.length);
   if (!avec.length) return '';
@@ -427,7 +421,7 @@ export function acquisDeLaGrille(acquis, questions) {
 }
 
 export function garde(e) {
-  // Pour le secrétariat (pièce « garde ») : la page que le professeur a réglée, quand il l'a fait (3.5.839).
+  // Pour le secrétariat (pièce « garde ») : la page que le professeur a réglée, quand il l'a fait.
   if (!Array.isArray(e.grille) && !Array.isArray(e.aa_choisis)) {
     const p = lireGardeProf(e);
     if (p) {
@@ -438,7 +432,7 @@ export function garde(e) {
       if (!e.aa_choisis) delete e.aa_choisis;
     }
   }
-  // La grille de l'examen (3.5.240) quand elle existe ; sinon les acquis choisis (3.5.234), sinon tous ceux du cours.
+  // La grille de l'examen quand elle existe ; sinon les acquis choisis, sinon tous ceux du cours.
   const grille = Array.isArray(e.grille) ? e.grille : (Array.isArray(e.aa_choisis) ? null : lireGrille(e));
   const aa = grille?.length ? acquisDeLaGrille(acquisDe(e), grille) : Array.isArray(e.aa_choisis) ? e.aa_choisis : acquisDe(e);
   const totalG = (grille || []).reduce((t, q) => t + q.points, 0);
@@ -477,7 +471,7 @@ export function garde(e) {
    la feuille (« IIP · 2026-2027 · S1 · UE 250 · 250.1 · 12345 · 2/3 ») : une feuille trouvée sur une table se rend à qui elle revient. */
 export const prevoitBrouillon = x => (x?.ar || []).some(m => /brouillon/i.test(`${m.libelle || ''} ${m.precisions || ''}`));
 export function brouillon(e) {
-  // SEULEMENT POUR LES ÉTUDIANTS DONT L'AMÉNAGEMENT LE PRÉVOIT (Charles, 25 novembre 2026) : une mesure accordée qui parle de brouillon.
+  // SEULEMENT POUR LES ÉTUDIANTS DONT L'AMÉNAGEMENT LE PRÉVOIT : une mesure accordée qui parle de brouillon.
   const liste = e.etudiants.map((x, i) => ({ x, i })).filter(({ x }) => prevoitBrouillon(x));
   if (!liste.length) return '';
   const pages = [];
@@ -531,7 +525,7 @@ function besoins(liste) {
     <p class="mention">N° = le numéro de l’étudiant au registre de l’épreuve. Seules les mesures accordées figurent ici (secret professionnel) : document interne au secrétariat.</p>`;
 }
 
-/* LE CALENDRIER RÉCAPITULATIF = LE CALENDRIER DES EXAMENS (3.5.812, Charles : « un commun et identique ») : la table de
+/* LE CALENDRIER RÉCAPITULATIF = LE CALENDRIER DES EXAMENS : la table de
    lib/calendrierExamens.js, pour les épreuves choisies. */
 function recap(liste) {
   if (!liste.length) return '';
@@ -567,7 +561,7 @@ export function brouillons(e) {
     `UE ${e.ue_num} — ${epreuveNom(e)} · ${ses(e)} ${e.annee || ''}`, `Professeur(s) : ${e.professeurs || '—'}`, `Réf. ${ref}`].join('\n');
   let qr = '';
   try { qr = qrSvg(texte); } catch { /* */ }
-  /* 3.5.800 (Charles : « il manque des lignes » ; « la marge entre bordure et texte » ; « le QR en haut ») puis 3.5.801 (« tout peut
+  /* 3.5.800 puis 3.5.801 (« tout peut
      être groupé sur 5 cm ») : UNE bande d'en-tête — l'établissement, l'épreuve, la date, les professeurs, le QR —, la ligne du nom,
      et tout le reste pour écrire. De vraies lignes (un dégradé répété se perd à l'impression), une marge intérieure à chaque cadre. */
   const lignes = Array.from({ length: 32 }, () => '<div class="br-ligne"></div>').join('');
@@ -679,7 +673,7 @@ export function composer(liste, pieces) {
 }
 
 /** LE DÉLAI DU QUESTIONNAIRE (procédure 2026-2027, point 2) : un mois avant l'épreuve ; pour les examens de janvier, au plus tard
- *  le 1er décembre ; de mai à septembre, au plus tard le 15 avril. Le plus tôt des deux. */
+ * de mai à septembre, au plus tard. Le plus tôt des deux. */
 export function delaiQuestionnaire(date) {
   const d = String(date || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
   const x = new Date(`${d}T12:00:00Z`); x.setUTCMonth(x.getUTCMonth() - 1);

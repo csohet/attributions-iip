@@ -3,7 +3,7 @@
 // Lucie — Attestations de réussite d'unité d'enseignement
 //
 // Une attestation PAR UNITÉ RÉUSSIE, conformément aux articles 52, 53 et 58
-// alinéa 1er du décret du 16 avril 1991. Ce n'est pas le diplôme ni le
+// alinéa 1er du décret 1991. Ce n'est pas le diplôme ni le
 // certificat de section : c'est la pièce qui atteste qu'un étudiant a suivi
 // avec fruit une unité déterminée.
 //
@@ -180,8 +180,7 @@ export const frDate = d => {
   return '………';
 };
 
-/* UNE RÉUSSITE SANS NOTE D'UNITÉ, MAIS AVEC SES NOTES PAR ACQUIS (3.5.217, Charles, 8 novembre 2026 : « les UE déjà réussies ne
-   donnent pas lieu à des documents dans l'espace » ; tranché : « calculer, sinon signaler »). Les années reprises d'Excel ont
+/* UNE RÉUSSITE SANS NOTE D'UNITÉ, MAIS AVEC SES NOTES PAR ACQUIS. Les années reprises d'Excel ont
    811 réussites sans note d'unité : l'attestation exige le pourcentage obtenu, elle n'était pas composée. Quand les notes par
    acquis existent, la note d'unité se CALCULE à la lecture, par la délibération (`delibererUE`), pour la session de la réussite —
    rien n'est écrit. Sans aucune note, elle reste vide et la pièce est nommée dans les manques. */
@@ -230,8 +229,7 @@ export function unitesReussies(etudId, annee, surcharge = null) {
  *
  * @param {object} resultat  { points } sur 20, ou { pourcentage } déjà en %.
  */
-/* LE CADRE DES CARACTÉRISTIQUES, UNE SEULE STRUCTURE POUR TOUTES LES PIÈCES (3.5.356, Charles, 12 novembre 2026 : « il manque le
-   numéro interne de l'UE ; respecte toujours la même structure pour que ce soit facile à décoder »). Trois lignes, deux colonnes :
+/* LE CADRE DES CARACTÉRISTIQUES, UNE SEULE STRUCTURE POUR TOUTES LES PIÈCES. Trois lignes, deux colonnes :
      à gauche  — Section · Code approuvé par le Gouvernement · Périodes
      à droite  — Type d'enseignement · Code interne (UE n) · E.C.T.S.
    puis, pleine largeur, le domaine (supérieur)
@@ -262,9 +260,7 @@ export function decrireUnite(ueNum, anneeRef, resultat = {}, { etudiant_id = nul
               points: resultat.points ?? null };
   {
     /* Le référentiel de l'année de l'inscription ; à défaut, LE PLUS PROCHE — la première année qui
-       suit, puis la plus récente avant (15 octobre 2026, LEROY Hélène : une réussite de 2021-2022,
-       année sans référentiel dans Lucie, prenait celui de 2026-2027 — UE 65 à 100 périodes au lieu de
-       80, UE 76 à 20 au lieu de 120). */
+       suit, puis la plus récente avant. */
     const ue = db.prepare(`
       SELECT * FROM ue WHERE ue_num = ?
       ORDER BY (annee_scolaire = ?) DESC, (annee_scolaire > ?) DESC,
@@ -306,8 +302,7 @@ export function decrireUnite(ueNum, anneeRef, resultat = {}, { etudiant_id = nul
       ).all(i.ue_num);
     } catch { /* table absente ou colonnes différentes : on le signalera */ }
 
-    /* LE TOTAL NE COMPTE PAS L'AUTONOMIE DEUX FOIS (3.5.388, Charles : « le total me semble étrange » — UE 75 : 3 × 40 + 30
-       d'autonomie imprimait 180). `ue_per_etudiants` porte presque toujours le total de l'étudiant, autonomie COMPRISE (65 UE sur 90 en
+    /* LE TOTAL NE COMPTE PAS L'AUTONOMIE DEUX FOIS. `ue_per_etudiants` porte presque toujours le total de l'étudiant, autonomie COMPRISE (65 UE sur 90 en
        2026-2027) ; y ajouter `ue_aut` la doublait. La règle de la mention (`POIDS_DETERMINANTE`, diplomes.js) : le plus grand de
        « périodes étudiant » et « périodes de cours + autonomie ». Les périodes de cours sont la somme des activités listées. */
     const autonomie = Number(ue.ue_aut) || 0;
@@ -395,7 +390,7 @@ export function decrireUnite(ueNum, anneeRef, resultat = {}, { etudiant_id = nul
  * que chacune reste imprimable seule.
  */
 export function envelopper(corps, titre = 'Attestations de réussite', opts = {}) {
-  // LE FILIGRANE (2.12.205) se pose ici, une fois pour toutes les pièces de
+  // LE FILIGRANE se pose ici, une fois pour toutes les pièces de
   // cette enveloppe : attestations, motivations, PV et listes de diplomation.
   return filigraner(envelopperBrut(corps, titre), { texte: titre, ref: opts.reference });
 }
@@ -639,7 +634,7 @@ ${STYLE_MODELE}
 
   @media screen {
     html { background: #e5e5e5; }
-    /* LE PIED EN BAS DE LA FEUILLE, À L'ÉCRAN AUSSI (Charles, 26 septembre
+    /* LE PIED EN BAS DE LA FEUILLE, À L'ÉCRAN AUSSI
        2026 : « bas de page pas en bas »). Il était collé sous le dernier
        paragraphe : la feuille est simulée — une A4 au minimum —, et le pied
        repoussé au bas par « margin-top: auto ». Le PDF serveur, lui, pose déjà
@@ -798,7 +793,7 @@ export function pageAttestationValorisation(e, u, annee, etab, va,
  * tairaient la seconde session que celles du lot mentionnent — deux documents
  * contradictoires pour une même réussite.
  */
-/* LA DATE DE LA DÉCISION (3.5.300, Charles : « si la délibération a lieu le 30 juin, le QR indique cela ») : la séance du Conseil
+/* LA DATE DE LA DÉCISION : la séance du Conseil
    des études qui a délibéré l'étudiant — la session donnée, sinon la dernière close ; son organisation d'abord, sinon l'unité
    entière. Elle part au registre des pièces authentiques par une marque invisible (`marqueDecision`). */
 export function dateDeDecision(etudId, ueNum, annee, session = null) {
@@ -813,7 +808,7 @@ export function dateDeDecision(etudId, ueNum, annee, session = null) {
     return l?.date_seance || null;
   } catch { return null; }
 }
-/* SANS SÉANCE DATÉE (3.5.386, tranché) : la fermeture de l'UE — son organisation, sinon la plus tardive. La liste des séances à dater
+/* SANS SÉANCE DATÉE : la fermeture de l'UE — son organisation, sinon la plus tardive. La liste des séances à dater
    est dans Délibération → Contrôles. */
 export function finDeLUE(etudId, ueNum, annee) {
   try {
@@ -823,8 +818,7 @@ export function finDeLUE(etudId, ueNum, annee) {
       ORDER BY (num_organisation = ?) DESC, date_fin DESC LIMIT 1`).get(Number(ueNum), annee, org)?.date_fin || null;
   } catch { return null; }
 }
-/* LA PREMIÈRE SESSION RÉUSSIE FAIT FOI (3.5.869, Anne Warnimont : « réussi à l'issue de la seconde session alors qu'elle a réussi en
-   première ») : une décision « réussi » de seconde session posée pour un étudiant déjà réussi en première (lot de plein droit, années
+/* LA PREMIÈRE SESSION RÉUSSIE FAIT FOI : une décision « réussi » de seconde session posée pour un étudiant déjà réussi en première (lot de plein droit, années
    reprises) ne fait pas de lui un réussi de seconde session. */
 function sessionDeReussite(etudId, ueNum, annee) {
   try {
@@ -836,7 +830,7 @@ function sessionDeReussite(etudId, ueNum, annee) {
   } catch { return null; }
 }
 
-/* LA DATE DE LA SIGNATURE EST CELLE DE LA DÉLIBÉRATION (3.5.386, Charles : « tu mets la date du jour — non, date de délibération ! ») :
+/* LA DATE DE LA SIGNATURE EST CELLE DE LA DÉLIBÉRATION :
    la séance close qui a délibéré l'étudiant (`dateDeDecision`) ; la date du jour seulement quand aucune séance datée n'existe (années
    reprises sans séance). Une date demandée explicitement (`date_document`) garde la main. */
 export function pageAttestation(e, u, annee, etab, dateDoc = null,
@@ -985,9 +979,7 @@ function attestationsDe(etudId, annee, ueFiltre = '') {
 }
 
 /**
- * LES PIÈCES DES ANNÉES PASSÉES, POUR L'ESPACE DE L'ÉTUDIANT (3.5.027, Charles, 1er novembre 2026 : « Lucie est nouvelle de
- * cette année : pour tous les résultats antérieurs, génère toutes les attestations de réussite, de VA, etc., et que tout
- * soit dans les espaces des étudiants »). Pour un étudiant et les années AVANT `anneeActive` :
+ * LES PIÈCES DES ANNÉES PASSÉES, POUR L'ESPACE DE L'ÉTUDIANT. Pour un étudiant et les années AVANT `anneeActive` :
  *   · une attestation de réussite par unité réussie — celle d'Éditions (`attestationsDe`, `pageAttestation`) ;
  *   · une attestation de réussite « valorisation » par VA complète retenue (annexe 15 / 14, `pageAttestationValorisation`),
  *     sauf contradiction entre deux décisions sur la même unité (la règle du PV : rien ne s'imprime) ;
@@ -1052,9 +1044,7 @@ export function piecesHistoriques(etudId, anneeActive) {
   return { pieces, manques };
 }
 
-/* UN PDF PAR ATTESTATION, DANS UNE ARCHIVE (Charles, 29 septembre 2026 : « il
-   fait un seul document et pas des documents différents dans des PDF
-   différents »). Une attestation est une pièce distincte, remise séparément :
+/* UN PDF PAR ATTESTATION, DANS UNE ARCHIVE. Une attestation est une pièce distincte, remise séparément :
    chacune son fichier, nommé comme le veut le catalogue. Une archive plutôt
    que seize téléchargements, que le navigateur bloque passé le deuxième. */
 r.get('/etudiant/:id/pdfs', authRequired, async (req, res) => {
@@ -1093,8 +1083,7 @@ r.get('/etudiant/:id/pdfs', authRequired, async (req, res) => {
   }
 });
 
-/* LES ATTESTATIONS DE RÉUSSITE PAR VALORISATION, TOUTES ANNÉES (3.5.396, Charles : « il manque les demandes de VA » dans le centre de
-   documents de l'étudiant) : chaque VA complète retenue, une page chacune, en un document. */
+/* LES ATTESTATIONS DE RÉUSSITE PAR VALORISATION, TOUTES ANNÉES : chaque VA complète retenue, une page chacune, en un document. */
 r.get('/etudiant/:id/valorisations/document', authRequired, (req, res) => {
   const e = db.prepare('SELECT nom, prenom FROM etudiant WHERE id = ?').get(Number(req.params.id));
   if (!e) return res.status(404).json({ error: 'étudiant introuvable' });
@@ -1111,13 +1100,11 @@ r.get('/etudiant/:id/document', authRequired, (req, res) => {
   const e = db.prepare('SELECT * FROM etudiant WHERE id = ?').get(Number(req.params.id));
   if (!e) return res.status(404).json({ error: 'étudiant introuvable' });
 
-  /* TOUTES LES ANNÉES D'UN ÉTUDIANT, EN UNE FOIS (Charles, 29 septembre
-     2026 : « je ne sais pas imprimer toutes les attestations de réussite d'un
-     étudiant sur plusieurs années »). `annee=toutes` prend chaque année où il a
+  /* TOUTES LES ANNÉES D'UN ÉTUDIANT, EN UNE FOIS. `annee=toutes` prend chaque année où il a
      réussi une unité, dans l'ordre ; chaque attestation reste sur sa page, et
      porte SON année. */
   const tout = attestationsDe(e.id, annee, req.query.ue);
-  // `section=` : le parcours d'une seule section (3.5.666) — la fiche et l'espace de l'étudiant en font une pièce par section.
+  // `section=` : le parcours d'une seule section — la fiche et l'espace de l'étudiant en font une pièce par section.
   const unites = req.query.section ? tout.unites.filter(u => (u.section || '') === String(req.query.section)) : tout.unites;
   const annees = req.query.section ? [...new Set(unites.map(u => u._annee))] : tout.annees;
   const toutesSections = [...new Set(tout.unites.map(u => u.section || ''))].filter(Boolean);
@@ -1138,14 +1125,12 @@ r.get('/etudiant/:id/document', authRequired, (req, res) => {
 
   const html = envelopper(pages, `Attestations — ${e.nom} ${e.prenom}`);
 
-  // `separes=1` (3.1.471) : chaque attestation aussi en pièce à part — l'envoi en fait un PDF chacune.
+  // `separes=1` : chaque attestation aussi en pièce à part — l'envoi en fait un PDF chacune.
   const propre = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9-]+/g, '_').replace(/^_+|_+$/g, '');
   const page = u => pageAttestation(e, u, u._annee, etab, req.query.date_document, ident, sessionDeReussite(e.id, u.ue_num, u._annee));
   const unSeul = u => ({ html: envelopper(page(u), `Attestation — UE ${u.ue_num}`),
     nom_fichier: `${propre(e.nom)}_${propre(e.prenom)}_UE${u.ue_num}_${String(u._annee).replace('-', '')}`, section: u.section || null });
-  /* UN PARCOURS PAR SECTION (3.5.666, Charles : Noelle YOUGUET, réorientée d'optométrie en AeSI — « son attestation AeSI
-     est jointe aux attestations de toutes les années ; cela ne va pas : autre section, elles doivent être à part ; et si
-     c'est une nouvelle section, les attestations de l'année en one to one »). Toutes les années d'un étudiant passé
+  /* UN PARCOURS PAR SECTION. Toutes les années d'un étudiant passé
      par plusieurs sections : un document par section, et dans une section où il vient d'entrer (aucune réussite avant
      l'année de travail, alors qu'il en a ailleurs), chaque attestation de l'année de travail part seule. */
   const anneeTravail = anneeDeTravail(req);
@@ -1298,7 +1283,7 @@ r.post('/lot', authRequired, (req, res) => {
     const propre = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
     documents.push({
-      // Format demandé : UE65_Sohet_Charles_2526. L'unité vient en tête pour
+      // Format demandé : UE65_NOM_Prenom_2526. L'unité vient en tête pour
       // que l'archive se range par UE, et le millésime est abrégé.
       nom_fichier: (() => {
         const base = `UE${u.ue_num}_${propre(e.nom)}_${propre(e.prenom)}`
@@ -1598,8 +1583,7 @@ ${blocModele('mentions')}
 ${blocModele('signature')}`,
 });
 
-/* LA SÉANCE DE VALORISATION SE TIENT PAR CEUX QUI INSTRUISENT (21 septembre
- * 2026). Ces deux portes n'avaient AUCUN contrôle de rôle : tout compte
+/* LA SÉANCE DE VALORISATION SE TIENT PAR CEUX QUI INSTRUISENT. Ces deux portes n'avaient AUCUN contrôle de rôle : tout compte
  * connecté pouvait modifier la séance et produire le PV d'annexe 4 et les
  * attestations — des pièces signées. À l'IIP, c'est un travail d'équipe : la
  * coordination instruit avec le secrétariat et la direction (PEUT_INSTRUIRE),
@@ -1679,8 +1663,7 @@ r.put('/valorisation/ue/:ueNum/seance', authRequired, gesteRequis('valorisation.
   res.json({ ok: true, ...etat, manques: manquesValorisation(etat, vas, ue, annee) });
 });
 
-/* LES SÉANCES DE VALORISATION EN LOT (3.5.219, Charles, 8 novembre 2026, devant quinze unités de TIM bloquées par « la séance
-   de valorisation n'a pas encore été ouverte » : « impossible, il faut un patch pour le faire d'un coup »). Pour les unités
+/* LES SÉANCES DE VALORISATION EN LOT. Pour les unités
    choisies d'une année : la date de la séance est REPRISE des décisions encodées (`decision_ce_date`) quand elles s'accordent
    sur une date — plusieurs dates veulent dire plusieurs séances, Lucie n'en choisit pas une : la ligne attend une date tapée ;
    la date de communication et la présidence se saisissent une fois pour toutes. Les présences ne sont pas touchées (la règle
@@ -2245,7 +2228,7 @@ async function documentsValorisationUE(req, res) {
 }
 r.post('/valorisation/ue/:ueNum/documents', authRequired, gesteRequis('valorisation.instruire'), documentsValorisationUE);
 
-/* TOUS LES PV D'UN COUP (3.5.221, Charles, 8 novembre 2026 : « on devrait pouvoir sortir tous les PV d'un coup »). Pour les
+/* TOUS LES PV D'UN COUP. Pour les
    unités cochées d'une année : chaque unité passe par la MÊME composition que « PV et attestations » (`documentsValorisationUE` —
    mêmes contrôles, même comptage des pages), est rendue en PDF à part (sa pagination et son pied à elle : « le présent
    procès-verbal comporte N pages » reste vrai), puis tout se réunit en un seul fichier (pdf-lib). `quoi` = 'pv' (les PV seuls)

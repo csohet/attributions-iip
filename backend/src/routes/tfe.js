@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — Travail de fin d'études (Charles, 15 octobre 2026 : « dans le dossier
+// Lucie — Travail de fin d'études ( : « dans le dossier
 // étudiant, comme pour les stages, prévoir une partie TFE ; il faut pouvoir
 // encoder le titre »).
 //
@@ -39,7 +39,7 @@ export function migrerTfe(dbx) {
       maj_le          TEXT DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_tfe_etudiant ON tfe(etudiant_id, annee_scolaire);
-    -- LE JURY (3.1.378) : promoteur, copromoteur, lecteur, auditeur, président. Une personne du
+    -- LE JURY : promoteur, copromoteur, lecteur, auditeur, président. Une personne du
     -- personnel quand Lucie la reconnaît ; sinon le nom tel que le fichier l'écrit, à rattacher.
     CREATE TABLE IF NOT EXISTS tfe_membre (
       id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -51,7 +51,7 @@ export function migrerTfe(dbx) {
     );
     CREATE INDEX IF NOT EXISTS idx_tfe_membre ON tfe_membre(tfe_id);
     `);
-    /* L'ESPACE TFE D'ORGANISATION (3.5.069) : le calendrier des remises PAR SECTION ET PAR ANNÉE (tfe_jalon), ce que chaque
+    /* L'ESPACE TFE D'ORGANISATION : le calendrier des remises PAR SECTION ET PAR ANNÉE (tfe_jalon), ce que chaque
        étudiant a remis (tfe_remise), le local de défense et la trace des convocations et relances. */
     dbx.exec(`
     CREATE TABLE IF NOT EXISTS tfe_jalon (
@@ -144,8 +144,7 @@ r.post('/', authRequired, roleRequired(...ECRITURE), (req, res) => {
 });
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   L'ESPACE TFE D'ORGANISATION (3.5.069, Charles, 2 novembre 2026 : « il faudra encore un espace TFE » ; tranché : sujets et
-   promoteurs, jalons et dépôts, défense et jury, lien avec l'épreuve intégrée). Organisation → TFE. Le TFE de chaque étudiant
+   L'ESPACE TFE D'ORGANISATION. Organisation → TFE. Le TFE de chaque étudiant
    reste celui de sa fiche (même table) : cet espace en donne la vue de l'année, le calendrier des remises par section, le
    planning des défenses et les convocations. L'épreuve intégrée n'est pas réécrite : sa décision se LIT de l'inscription.
    ───────────────────────────────────────────────────────────────────────────── */
@@ -215,8 +214,7 @@ r.get('/annee', authRequired, (req, res) => {
   res.json(lireAnnee(req, annee));
 });
 
-/* LE TFE EN JANVIER OU EN JUIN (3.5.779, Marie Lambert, idée 68 ; tranché par Charles : « deux organisations de l'UE d'épreuve
-   intégrée ; un test et une proposition de dédoublement »). L'organisation 1 de l'UE d'épreuve intégrée = juin (tout le monde par
+/* LE TFE EN JANVIER OU EN JUIN. L'organisation 1 de l'UE d'épreuve intégrée = juin (tout le monde par
    défaut), l'organisation 2 = janvier. Le choix d'un étudiant EST son organisation dans l'UE (etudiant_inscription.num_organisation).
    Choisir janvier quand l'UE n'a qu'une organisation : Lucie propose de la dédoubler — l'organisation 2 naît (dates à poser) et les
    lignes d'attribution de l'organisation 1 y sont recopiées « à désigner », simulation d'abord. */
@@ -387,7 +385,7 @@ r.post('/convoquer', authRequired, roleRequired(...ECRITURE), async (req, res) =
   res.json({ simulation: false, envoyes, echecs, ignores: lignes.filter(l => l.manque.length).map(l => ({ nom: l.nom, manque: l.manque })) });
 });
 
-/* LA QUESTION DE RECHERCHE ET LES REMISES DÉPOSÉES DEPUIS L'ESPACE DE L'ÉTUDIANT (3.5.081). Accepter : elle devient la
+/* LA QUESTION DE RECHERCHE ET LES REMISES DÉPOSÉES DEPUIS L'ESPACE DE L'ÉTUDIANT. Accepter : elle devient la
    question du TFE ; renvoyer : avec un mot, que l'étudiant lit dans son espace. */
 r.post('/question/:qid', authRequired, roleRequired(...ECRITURE), (req, res) => {
   const q = db.prepare('SELECT t.etudiant_id FROM tfe_question q JOIN tfe t ON t.id = q.tfe_id WHERE q.id = ?').get(Number(req.params.qid));
@@ -426,9 +424,7 @@ r.delete('/:id', authRequired, roleRequired(...ECRITURE), (req, res) => {
   res.json({ ok: true });
 });
 
-/* L'IMPORT DES TFE (3.1.378, Charles, 15 octobre 2026 : « je souhaite importer des données de TFE » —
- * une liste TIM nom + titre, un tableau d'optométrie avec promoteur, les plannings de défense de
- * psychomotricité avec tout le jury). L'écran lit le fichier et remet des lignes ; le serveur retrouve
+/* L'IMPORT DES TFE. L'écran lit le fichier et remet des lignes ; le serveur retrouve
  * l'étudiant (nom, puis prénom ou son initiale), le jury dans le personnel (nom, ou initiales :
  * « AVdH », « LR »), et pose ou complète le TFE de l'année. Un nom de jury non reconnu reste en texte,
  * signalé. Simulation d'abord ; rien n'est écrasé par un vide. */
@@ -460,7 +456,7 @@ export function trouverProf(texte, profs) {
 export function trouverEtudiant(l, etus) {
   let nom = norme(l.nom), prenom = norme(l.prenom);
   if (!prenom) {
-    // « ABDELLAOUI Kenza » : les mots en capitales sont le nom ; « Golfinopoulos N » : l'initiale suit.
+    // « DUPONT Jean » : les mots en capitales sont le nom ; « Golfinopoulos N » : l'initiale suit.
     const mots = String(l.nom || '').trim().split(/\s+/);
     // Une initiale (« W. », « E. ») n'est pas un nom en capitales.
     const caps = mots.filter(w => w.replace(/[.,]/g, '').length > 1 && w === w.toUpperCase() && /[A-Z]/.test(w));

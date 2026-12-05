@@ -1,13 +1,13 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LE RÉCAPITULATIF QUOTIDIEN PAR COURRIEL (3.1.472, Charles, 30 octobre 2026, à la demande de
-// Véronique Moiny : « recevoir une notification quand nous avons une action à réaliser dans Lucie —
+// LE RÉCAPITULATIF QUOTIDIEN PAR COURRIEL (à la demande de
+// une coordination : « recevoir une notification quand nous avons une action à réaliser dans Lucie —
 // j'ai découvert avec horreur tout ce que je dois faire/lire » ; rythme tranché : quotidien).
 //
 // Un courriel par personne, le matin (après 7 h, heure de Bruxelles), SEULEMENT si quelque chose de
 // NOUVEAU l'attend depuis le précédent : une tâche confiée, un texte à confirmer, un message, une
 // réponse à son idée — et, pour la direction, une idée déposée. Le courriel dit ce qui attend et
-// renvoie à Lucie : il ne remplace pas le tableau de bord (Charles : « l'idée est de vous inciter à
+// renvoie à Lucie : il ne remplace pas le tableau de bord (« l'idée est de vous inciter à
 // vous connecter »). Il ne recopie AUCUN contenu sensible : des intitulés et des nombres.
 //
 // Les chiffres sont ceux de l'Accueil : mêmes tâches (« les miennes » : nom, rôle, équipage), mêmes
@@ -91,7 +91,7 @@ export function ceQuiAttend(u, depuis) {
     }
   } catch { /* pas de registre des idées */ }
 
-  // LES RAPPELS DU MATIN (3.1.522, lib/rappels.js) : ce que la file a reçu depuis le dernier passage. Tous nouveaux.
+  // LES RAPPELS DU MATIN : ce que la file a reçu depuis le dernier passage. Tous nouveaux.
   let rappels = [];
   try { rappels = rappelsEnAttente(u.id).map(r => ({ ...r, nouveau: true })); } catch { /* table absente */ }
 
@@ -117,7 +117,7 @@ export function composerRecap(u, a, espace = null) {
     ${section('Messages non lus', a.messages, m => esc(m.titre))}
     ${section('Idées d’amélioration', a.idees, i => esc(i.titre))}
     <p style="color:#64748B;font-size:12px;margin-top:18px">Ce courriel ne part que lorsqu'une chose nouvelle vous attend. Le détail est dans Lucie, sur votre tableau de bord.</p>`;
-  // Un professeur dont l'espace est ouvert y est envoyé (3.5.212).
+  // Un professeur dont l'espace est ouvert y est envoyé.
   return templateNotif({ titre: 'Ce qui vous attend dans Lucie', corps, lien: '/', lienTexte: espace ? 'Ouvrir mon espace' : 'Ouvrir mon tableau de bord', base: espace });
 }
 

@@ -1,9 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'ATELIER DES PIÈCES — composer un modèle en glissant des éléments tout faits
- * (Charles, 9 octobre 2026 : « mes secrétaires, qui n'ont aucune notion de code
- * ni même de mise en page, doivent y parvenir »).
- *
+ * *
  * Un moteur sans React : la page est faite de zones éditables (contenteditable)
  * qu'un rendu React redessinerait sous le curseur. React monte le conteneur,
  * l'Atelier le remplit et rend compte de chaque changement par `onChange`.
@@ -17,7 +15,7 @@
 export const ETATS = [['fort', 'Marine', '#16406A'], ['reussi', 'Réussi', '#3E7D5E'], ['disponible', 'En cours', '#2F6FB0'],
   ['surveiller', 'Attention', '#B45309'], ['corriger', 'Problème', '#9D4A38'], ['faveur', 'Faveur', '#6B46C1'], ['neutre', 'Neutre', '#CBD5E1']];
 const coul = k => (ETATS.find(e => e[0] === k) || ETATS[6])[2];
-// Le logo de l'atelier : celui de l'établissement (3.1.253) ; ce dessin n'est qu'un repli.
+// Le logo de l'atelier : celui de l'établissement ; ce dessin n'est qu'un repli.
 export function poserLogoAtelier(url) { if (url) LOGO = `<img src="${url}" alt="Logo" style="max-height:18mm;max-width:100%;display:block">`; }
 let LOGO = '<svg viewBox="0 0 220 60" xmlns="http://www.w3.org/2000/svg"><path d="M30 8a26 26 0 1 0 0 44" fill="none" stroke="#F9B619" stroke-width="5"/><path d="M38 12a20 20 0 1 0 0 36" fill="none" stroke="#05B7E6" stroke-width="4"/><text x="58" y="34" font-family="Arial" font-size="24" font-weight="700" fill="#19537E">institut</text><text x="58" y="50" font-family="Arial" font-size="12" fill="#F9B619">Ilya Prigogine</text></svg>';
 const COULEURS_TEXTE = [['Encre', '#1B2B4B'], ['Marine', '#16406A'], ['Or', '#A8862E'], ['Vert', '#3E7D5E'], ['Brique', '#9D4A38'], ['Violet', '#6B46C1'], ['Gris', '#64748B'], ['Noir', '#000000']];
@@ -199,8 +197,7 @@ export function exporterHtml(blocs) {
         break;
       }
       case 'logo': out.push(`<div style="width:${p.largeur || 28}%;margin:0 0 10px">{{etab.logo}}</div>`); break;
-      /* LA SIGNATURE SCANNÉE NE S'ÉCRIT JAMAIS DANS LE MODÈLE (Charles, 10 octobre
-         2026 : « un bloc signature avec ma vraie signature et la bande fac-similé »).
+      /* LA SIGNATURE SCANNÉE NE S'ÉCRIT JAMAIS DANS LE MODÈLE.
          Le modèle porte un REPÈRE ; le serveur y pose le sceau et la signature en
          composant la lettre, et toute sortie (PDF, aperçu, courriel) la traverse du
          fac-similé (lib/protectionSignature.js). */
@@ -299,8 +296,7 @@ export function monterAtelier(el, { structure = null, champs = {}, onChange = ()
     if (enApercu) { r.innerHTML = '<p class="at-aide">Vous voyez la pièce sans les poignées ; les données sont surlignées en jaune. Cliquez « Revenir à l’édition » pour la modifier.</p>'; return; }
     if (!b) { r.innerHTML = '<p class="at-aide">Cliquez sur un élément de la feuille pour le mettre en forme ici. Pour en ajouter un, ouvrez l’onglet « Insérer ».</p>'; return; }
     let h = `<span class="at-quoi">${MODELES[b.type].lib}</span>`;
-    /* LE TEXTE SE MET EN FORME COMME DANS WORD (Charles, 9 octobre 2026 :
-       « je change comment la taille de la police ? le gras ? ») : on
+    /* LE TEXTE SE MET EN FORME COMME DANS WORD : on
        sélectionne des mots dans l'élément, puis on clique. */
     if (['texte', 'titre', 'tuile', 'encadre', 'signature', 'tableau', 'train'].includes(b.type)) {
       h += `<div class="groupe"><h4>Texte</h4>

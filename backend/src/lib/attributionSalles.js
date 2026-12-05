@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'ATTRIBUTION DES LOCAUX DU CAMPUS (3.5.928, Charles, 2 décembre 2026 : « aller plus loin et créer un outil d'attribution des
- * locaux » ; tranché : tout le campus — IIP et HELB ; Lucie propose, la direction ou le secrétariat retouche et valide, la HELB lit
- * et commente par le lien ; le résultat part en fichier pour Hyperplanning, qui reste l'outil de l'horaire ; maquette validée :
- * « je VEUX que le design SOIT exactement celui que tu proposes »).
+ * L'ATTRIBUTION DES LOCAUX DU CAMPUS.
  *
  * Une attribution par simulation (`salles_attribution`). La PROPOSITION se calcule à l'écran avec le moteur du simulateur
  * (`frontend/src/lib/attributionSalles.js`, sur l'algorithme hongrois) : une ligne par cours récurrent et par créneau dont la salle

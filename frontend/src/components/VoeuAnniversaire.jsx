@@ -4,8 +4,7 @@ import { IconHeart, IconHeartFilled, IconMessageCircle } from '@tabler/icons-rea
 import { authHeaders } from '../lib/api.js';
 
 /**
- * SOUHAITER UN ANNIVERSAIRE (3.1.272, Charles, 10 octobre 2026 : « liker la tuile — mieux
- * et moins chronophage »). Un clic sur le cœur, et, si l'on veut, un mot de 100
+ * SOUHAITER UN ANNIVERSAIRE. Un clic sur le cœur, et, si l'on veut, un mot de 100
  * caractères. La personne fêtée retrouve tout dans une seule carte de son tableau de
  * bord : « Vous avez reçu … vœux pour votre anniversaire ! », avec la liste.
  */

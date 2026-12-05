@@ -1,13 +1,11 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES SALLES DU CAMPUS DANS ÉDITIONS (3.5.942, Charles : « que l'impression se gère dans Éditions, et pouvoir choisir ce que j'imprime :
- * juste le visuel, ou les listes, le jour, les jours ; et des statistiques d'utilisation des locaux »). Éditions → Organisation → « Les
+ * LES SALLES DU CAMPUS DANS ÉDITIONS. Éditions → Organisation → « Les
  * salles du campus » : la simulation, puis les parties à cocher — couverture, journée des locaux, liste des activités, liste par local —,
  * les jours de janvier, les statistiques (Q1, janvier, Q2 projeté) ; l'aperçu, puis le PDF (A4 paysage, rendu par le serveur). Le calcul
  * est celui de l'écran : `proposerSessionJanvier` (retouches comprises), `statsSalles`, `documentSalles`.
  *
- * UN SEUL MENU, EN TROIS ÉTAPES (3.5.946, Charles : « choisir les sections, par entité ; un menu plus simple, cela fait double emploi » ;
- * maquette validée) : 1 Pour qui ? (tout le campus, une entité — l'IIP, un département de la HELB —, puis ses sections) · 2 Quelle
+ * UN SEUL MENU, EN TROIS ÉTAPES : 1 Pour qui ? (tout le campus, une entité — l'IIP, un département de la HELB —, puis ses sections) · 2 Quelle
  * période ? (Q1, session de janvier, Q2 projeté ; les jours pour janvier) · 3 Quoi ? (couverture, visuel, listes, statistiques). Le
  * filtre vaut pour tout le document ; le visuel garde les autres sections en gris.
  */
@@ -35,7 +33,7 @@ const Num = ({ n }) => <span className="w-[22px] h-[22px] mr-1 rounded-full inli
 const ZONE = { background: 'rgba(var(--c-principal-rgb, 22 64 106) / 0.04)' };
 
 export default function ImpressionSalles({ simulationInitiale = null }) {
-  const { place: placeOutils } = useContext(PlaceOutils) || {};   // la sortie dans la barre bleue d’Éditions (3.5.962)
+  const { place: placeOutils } = useContext(PlaceOutils) || {};   // la sortie dans la barre bleue d’Éditions
   const [liste, setListe] = useState(null);
   const [id, setId] = useState(simulationInitiale);
   const [D, setD] = useState(null);

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LE PORTAIL DES ÉTUDIANTS — DE L'AUTRE CÔTÉ DU MUR (3.1.477, Charles, 30 octobre 2026 : « il est impératif
+// LE PORTAIL DES ÉTUDIANTS — DE L'AUTRE CÔTÉ DU MUR (3.1.477: « il est impératif
 // qu'un mur de Berlin infranchissable soit mis entre la version de Lucie pour les MDP et la version accessible
 // aux étudiants » ; tranché : une base étudiante à part, etudiants.lucie-iip.be).
 //
@@ -17,13 +17,13 @@
 // texte, ni à une autre adresse.
 //
 // L'ÉTUDIANT : son adresse d'institut (ou son matricule) → lien à usage unique (30 min) à son adresse d'école →
-// session de 2 h signée de la clé du portail. L'APPAREIL RECONNU (Charles, 30 octobre 2026 : « pas que sur
+// session de 2 h signée de la clé du portail. L'APPAREIL RECONNU ( : « pas que sur
 // téléphone ; trois dispositifs au maximum ; une fois l'accès obtenu, il entre directement ») : un cookie httpOnly
 // (la base n'en garde que l'empreinte), 90 jours glissants, trois appareils au plus — au quatrième, l'étudiant,
 // qui vient de prouver sa boîte d'école, choisit lequel remplacer. Signer un accusé : avoir ouvert la pièce (posé par la route qui la rend) + un code à six chiffres
 // reçu à l'adresse d'école (10 min, 5 essais). Un accusé signé ne se modifie ni ne s'efface.
 //
-// LE MOT DE PASSE (3.1.513, Charles : « son mot de passe qu'il a choisi lui, comme pour les MDP »). Le lien reçu par
+// LE MOT DE PASSE. Le lien reçu par
 // courriel ne sert plus qu'à la PREMIÈRE visite et au mot de passe OUBLIÉ : il mène à « choisir mon mot de passe ».
 // Ensuite : adresse d'institut (ou matricule) + mot de passe ; sur un appareil reconnu, c'est tout ; sur un autre,
 // un code à six chiffres reçu à l'adresse d'école en plus. Et l'espace ne s'ouvre que DEPUIS LA BELGIQUE, hors VPN
@@ -50,12 +50,12 @@ if (SECRET === JETON_INTERNE) { console.error('[portail] PORTAIL_SECRET et PORTA
 
 const db = new Database(process.env.PORTAIL_DB || '/app/data/portail.db');
 db.pragma('journal_mode = WAL');
-// LES FONCTIONS DE CHAQUE ÉTUDIANT (3.5.001) : Lucie les nomme à chaque dépôt (Configuration → Fonctions) ; l'espace ne
+// LES FONCTIONS DE CHAQUE ÉTUDIANT : Lucie les nomme à chaque dépôt (Configuration → Fonctions) ; l'espace ne
 // montre et ne sert que celles-là.
 try { db.exec('ALTER TABLE resultat ADD COLUMN detail TEXT'); } catch { /* déjà là, ou table à naître ci-dessous */ }
 try { db.exec('ALTER TABLE etudiant ADD COLUMN fonctions TEXT'); } catch { /* déjà là, ou table à naître ci-dessous */ }
 try { db.exec('ALTER TABLE etudiant ADD COLUMN apercu_seul INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là, ou table à naître ci-dessous */ }
-// L'étudiant d'essai (3.5.540) : son espace porte le bandeau « Version d'essai ».
+// L'étudiant d'essai : son espace porte le bandeau « Version d'essai ».
 try { db.exec('ALTER TABLE etudiant ADD COLUMN essai INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là, ou table à naître */ }
 db.exec(`
   CREATE TABLE IF NOT EXISTS etudiant (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, email_ecole TEXT NOT NULL, maj_le TEXT);
@@ -81,7 +81,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS appareil (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL,
     jeton_hash TEXT NOT NULL UNIQUE, nom TEXT, cree_le TEXT NOT NULL DEFAULT (datetime('now')), vu_le TEXT,
     expire_le TEXT NOT NULL, retire_le TEXT, ip TEXT);
-  -- Au-delà de 90 jours, un document ne se télécharge qu'après un code (Charles, 30 octobre 2026 : « pour éviter la
+  -- Au-delà de 90 jours, un document ne se télécharge qu'après un code (« pour éviter la
   -- fraude ») ; le code ouvre le téléchargement de CE document pour une heure.
   CREATE TABLE IF NOT EXISTS deverrou (etudiant_id INTEGER NOT NULL, document_id INTEGER NOT NULL, jusqu_a TEXT NOT NULL,
     PRIMARY KEY (etudiant_id, document_id));
@@ -95,27 +95,27 @@ db.exec(`
     echecs INTEGER NOT NULL DEFAULT 0, bloque_jusqu_a TEXT);
   -- Les ouvertures hors de Belgique, déposées par Lucie (remplacées à chaque dépôt).
   CREATE TABLE IF NOT EXISTS exception (etudiant_id INTEGER PRIMARY KEY, jusqu_au TEXT NOT NULL);
-  -- LE CANDIDAT (3.1.514) : pas encore d'adresse d'institut ; un code d'accès temporaire, fabriqué et envoyé par Lucie
+  -- LE CANDIDAT : pas encore d'adresse d'institut ; un code d'accès temporaire, fabriqué et envoyé par Lucie
   -- à son adresse privée, déposé ici en empreinte. Il ouvre la demande de VA et les documents, rien d'autre.
   CREATE TABLE IF NOT EXISTS candidat (etudiant_id INTEGER PRIMARY KEY, email_prive TEXT NOT NULL, code_hash TEXT NOT NULL, jusqu_au TEXT NOT NULL);
-  -- LA VALORISATION EN LIGNE (3.1.514) : ce que Lucie montre (l'offre, l'état des demandes) et les gestes de l'étudiant,
+  -- LA VALORISATION EN LIGNE : ce que Lucie montre (l'offre, l'état des demandes) et les gestes de l'étudiant,
   -- que Lucie relève, juge et écrit chez elle. Une pièce ne vit ici que jusqu'au relevé.
   CREATE TABLE IF NOT EXISTS va_lot (etudiant_id INTEGER PRIMARY KEY, offre TEXT, etat TEXT, maj_le TEXT);
-  -- LE PAE EN LIGNE (3.1.515) : l'offre déposée par Lucie, et les gestes (proposer, confirmer) qu'elle relève.
+  -- LE PAE EN LIGNE : l'offre déposée par Lucie, et les gestes (proposer, confirmer) qu'elle relève.
   CREATE TABLE IF NOT EXISTS pae_lot (etudiant_id INTEGER PRIMARY KEY, offre TEXT, maj_le TEXT);
-  -- MON PARCOURS ET MES FRAIS (3.1.517), déposés par Lucie avec le lot de l'étudiant.
+  -- MON PARCOURS ET MES FRAIS, déposés par Lucie avec le lot de l'étudiant.
   CREATE TABLE IF NOT EXISTS espace_lot (etudiant_id INTEGER PRIMARY KEY, parcours TEXT, frais TEXT, maj_le TEXT);
-  -- LA DUE (validée) ET LE DOSSIER PÉDAGOGIQUE DE CHAQUE UNITÉ (3.5.194) : un dépôt commun, pas un par étudiant.
+  -- LA DUE (validée) ET LE DOSSIER PÉDAGOGIQUE DE CHAQUE UNITÉ : un dépôt commun, pas un par étudiant.
   CREATE TABLE IF NOT EXISTS ue_doc (annee TEXT NOT NULL, ue_num INTEGER NOT NULL, quoi TEXT NOT NULL, empreinte TEXT, html TEXT,
     maj_le TEXT, PRIMARY KEY (annee, ue_num, quoi));
-  -- LES SUPPORTS DE COURS (3.5.211) : déposés par Lucie, un par fichier ; lus par les inscrits de l'unité (Mon parcours).
+  -- LES SUPPORTS DE COURS : déposés par Lucie, un par fichier ; lus par les inscrits de l'unité (Mon parcours).
   CREATE TABLE IF NOT EXISTS support (id INTEGER PRIMARY KEY, annee TEXT, ue_num INTEGER, cours_code TEXT, cours_nom TEXT, titre TEXT,
     nom TEXT, mime TEXT, taille INTEGER, empreinte TEXT, depose_le TEXT, auteur TEXT, contenu BLOB);
-  -- L'APERÇU DE LA DIRECTION (3.1.518) : un jeton à usage unique, fabriqué à la demande de Lucie (port interne), qui ouvre
+  -- L'APERÇU DE LA DIRECTION : un jeton à usage unique, fabriqué à la demande de Lucie (port interne), qui ouvre
   -- l'espace d'un étudiant EN LECTURE SEULE. Rien de ce qu'on y regarde ne compte comme vu par l'étudiant.
   CREATE TABLE IF NOT EXISTS apercu_jeton (jeton_hash TEXT PRIMARY KEY, etudiant_id INTEGER NOT NULL, par TEXT,
     expire_le TEXT NOT NULL, utilise_le TEXT);
-  -- LES MESSAGES (3.1.516) : la copie déposée par Lucie (remplacée à chaque dépôt) ; ce que l'étudiant en fait (lu, répondu),
+  -- LES MESSAGES : la copie déposée par Lucie (remplacée à chaque dépôt) ; ce que l'étudiant en fait (lu, répondu),
   -- que Lucie relève.
   CREATE TABLE IF NOT EXISTS message (id INTEGER PRIMARY KEY, objet TEXT, corps TEXT, auteur TEXT, envoye_le TEXT);
   CREATE TABLE IF NOT EXISTS message_dest (message_id INTEGER NOT NULL, etudiant_id INTEGER NOT NULL, lu_le TEXT, PRIMARY KEY (message_id, etudiant_id));
@@ -139,7 +139,7 @@ db.exec(`
     WHEN OLD.signe_le IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Un accusé signé ne s''efface pas.'); END;
 `);
 
-/* LE TFE ET LE STAGE (3.5.081) : déposés par Lucie avec le lot de l'étudiant ; les gestes TFE (question, remise) attendent ici
+/* LE TFE ET LE STAGE : déposés par Lucie avec le lot de l'étudiant ; les gestes TFE (question, remise) attendent ici
    le relevé de Lucie, qui les juge. Une remise ne vit ici que jusqu'au relevé. */
 for (const c of ['tfe TEXT', 'stage TEXT']) { try { db.exec(`ALTER TABLE espace_lot ADD COLUMN ${c}`); } catch { /* déjà là */ } }
 // 3.5.300 : la date de la décision que la pièce constate (Conseil des études), à côté de sa date d'émission.
@@ -149,68 +149,66 @@ db.exec(`CREATE TABLE IF NOT EXISTS ts_geste (id INTEGER PRIMARY KEY AUTOINCREME
   type TEXT NOT NULL CHECK (type IN ('question','remise')), tfe_id INTEGER, jalon_id INTEGER, nom TEXT, taille INTEGER, contenu BLOB,
   texte TEXT, cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, vu_le TEXT)`);
 
-/* LE CERTIFICAT MÉDICAL (3.5.126) : l'étudiant dépose le fichier et les dates de son absence ; le dépôt n'attend ici que le
+/* LE CERTIFICAT MÉDICAL : l'étudiant dépose le fichier et les dates de son absence ; le dépôt n'attend ici que le
    relevé de Lucie, qui le juge (délai de 3 jours ouvrables) et l'écrit. */
 db.exec(`CREATE TABLE IF NOT EXISTS cm_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL,
   du TEXT NOT NULL, au TEXT NOT NULL, nom TEXT, taille INTEGER, contenu BLOB,
   cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
-// Le type de justificatif (3.5.661) : certificat médical, ou grève, employeur… — jugé par Lucie.
+// Le type de justificatif : certificat médical, ou grève, employeur… — jugé par Lucie.
 if (!db.prepare("SELECT 1 FROM pragma_table_info('cm_geste') WHERE name = 'motif'").get()) db.exec("ALTER TABLE cm_geste ADD COLUMN motif TEXT NOT NULL DEFAULT 'medical'");
 const NATURES_CM = ['medical', 'medical_proche', 'greve', 'professionnel', 'petit_chomage', 'intemperies'];
 
-/* LE RECOURS EN LIGNE (3.5.658) : la plainte contre un refus (griefs) et ses pièces ; notée ici, jugée et écrite par Lucie au
+/* LE RECOURS EN LIGNE : la plainte contre un refus (griefs) et ses pièces ; notée ici, jugée et écrite par Lucie au
    relevé (lib/recoursEnLigne.js), qui dépose en retour les refus publiés et l'état du recours (espace_lot.recours). */
 db.exec(`CREATE TABLE IF NOT EXISTS rc_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, texte TEXT,
   cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
 db.exec(`CREATE TABLE IF NOT EXISTS rc_piece (id INTEGER PRIMARY KEY AUTOINCREMENT, geste_id INTEGER NOT NULL, nom TEXT, taille INTEGER, contenu BLOB)`);
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN recours TEXT'); } catch { /* déjà là */ }
 
-/* LA VISITE DES COPIES (3.5.862) : Lucie dépose les plages ouvertes de ses cours (espace_lot.visites) ; l'étudiant réserve ou annule
+/* LA VISITE DES COPIES : Lucie dépose les plages ouvertes de ses cours (espace_lot.visites) ; l'étudiant réserve ou annule
    un créneau (vv_geste), que Lucie juge au relevé (créneau libre, étudiant du cours) et écrit. */
 db.exec(`CREATE TABLE IF NOT EXISTS vv_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, plage_id INTEGER NOT NULL,
   heure TEXT NOT NULL, action TEXT NOT NULL, cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN visites TEXT'); } catch { /* déjà là */ }
-/* LES PRÉFÉRENCES D'EXAMEN (3.5.939) : Lucie dépose les examens ouverts aux choix (espace_lot.choix_examens) ; l'étudiant classe
+/* LES PRÉFÉRENCES D'EXAMEN : Lucie dépose les examens ouverts aux choix (espace_lot.choix_examens) ; l'étudiant classe
    jusqu'à trois moments (ec_geste), que Lucie juge au relevé (examen ouvert, date limite) et écrit. */
 db.exec(`CREATE TABLE IF NOT EXISTS ec_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, cle TEXT NOT NULL,
   choix TEXT NOT NULL, cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN choix_examens TEXT'); } catch { /* déjà là */ }
-/* LES IMPAYÉS FERMENT « MES DOCUMENTS » (3.5.913, Charles : « ces étudiants en dette ne doivent plus avoir accès à Mes documents ; les
-   résultats oui, aucune attestation ») : Lucie dépose la dette (montant, virement, QR) ; tant qu'elle existe, le centre de documents
+/* LES IMPAYÉS FERMENT « MES DOCUMENTS » : Lucie dépose la dette (montant, virement, QR) ; tant qu'elle existe, le centre de documents
    et les pièces se refusent (402) et l'écran le dit. */
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN dette TEXT'); } catch { /* déjà là */ }
 const detteDe = id => { try { const v = db.prepare('SELECT dette FROM espace_lot WHERE etudiant_id = ?').get(id)?.dette; const d = v ? JSON.parse(v) : null; return d && Number(d.montant) > 0 ? d : null; } catch { return null; } };
-// L'aperçu de la direction voit ce que voit l'étudiant : documents fermés compris (3.5.916).
+// L'aperçu de la direction voit ce que voit l'étudiant : documents fermés compris.
 const sansDette = (req, res, next) => { const d = detteDe(req.etudiant?.id);
   return d ? res.status(402).json({ error: `Vous n’avez pas régularisé vos impayés : vous êtes redevable de ${Number(d.montant).toFixed(2).replace('.', ',')} €.`, dette: d }) : next(); };
 
-/* MA PHOTO D'IDENTITÉ (3.5.606) : l'étudiant dépose sa photo ; elle n'attend ici que le relevé de Lucie, qui la range « à valider ». */
+/* MA PHOTO D'IDENTITÉ : l'étudiant dépose sa photo ; elle n'attend ici que le relevé de Lucie, qui la range « à valider ». */
 db.exec(`CREATE TABLE IF NOT EXISTS ph_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, taille INTEGER, contenu BLOB,
   cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN photo TEXT'); } catch { /* déjà là */ }
 
-/* L'AMÉNAGEMENT RAISONNABLE EN LIGNE (3.5.235) : la demande (cadre A, sa pièce) ou un message à la personne de référence ; noté ici,
+/* L'AMÉNAGEMENT RAISONNABLE EN LIGNE : la demande (cadre A, sa pièce) ou un message à la personne de référence ; noté ici,
    jugé et écrit par Lucie au relevé. */
 db.exec(`CREATE TABLE IF NOT EXISTS ar_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL,
   type TEXT NOT NULL, texte TEXT, nom TEXT, taille INTEGER, contenu BLOB,
   cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, resultat TEXT)`);
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN ar TEXT'); } catch { /* déjà là */ }
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN sante TEXT'); } catch { /* déjà là */ }
-/* LE QUESTIONNAIRE DE FIN D'UE (3.5.830) : Lucie dépose ceux qui sont ouverts (espace_lot.questionnaires). Le portail garde QUI a
+/* LE QUESTIONNAIRE DE FIN D'UE : Lucie dépose ceux qui sont ouverts (espace_lot.questionnaires). Le portail garde QUI a
    répondu (qs_participation, pour ne pas répondre deux fois) et, À PART, les réponses sans nom (qs_reponse), que Lucie relève puis
    que l'on efface. Lucie ne sait jamais qui a répondu quoi. */
 try { db.exec('ALTER TABLE espace_lot ADD COLUMN questionnaires TEXT'); } catch { /* déjà là */ }
 db.exec(`CREATE TABLE IF NOT EXISTS qs_participation (etudiant_id INTEGER NOT NULL, cle TEXT NOT NULL, PRIMARY KEY (etudiant_id, cle));
   CREATE TABLE IF NOT EXISTS qs_reponse (id INTEGER PRIMARY KEY AUTOINCREMENT, cle TEXT NOT NULL, reponses TEXT NOT NULL, releve_le TEXT);`);
-/* LE CENTRE DE DOCUMENTS (3.5.382, Charles : « un centre de documents : l'étudiant clique sur ce dont il a besoin, Lucie génère avec
-   signature et QR »). Le portail ne compose rien et ne garde rien : il note la demande (la liste, ou une pièce), Lucie la relève en moins
+/* LE CENTRE DE DOCUMENTS. Le portail ne compose rien et ne garde rien : il note la demande (la liste, ou une pièce), Lucie la relève en moins
    d'une seconde, juge la situation et la limite, compose, et rend la réponse — effacée dès qu'elle est servie. */
 db.exec(`CREATE TABLE IF NOT EXISTS centre_requete (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, apercu INTEGER NOT NULL DEFAULT 0,
   action TEXT NOT NULL, code TEXT, cree_le TEXT NOT NULL DEFAULT (datetime('now')), prise_le TEXT, fini_le TEXT, statut INTEGER, rep_type TEXT,
   rep_nom TEXT, rep_corps BLOB)`);
 try { db.exec('ALTER TABLE centre_requete ADD COLUMN donnees TEXT'); } catch { /* déjà là */ }
 
-/* LA MOTIVATION PAR ACQUIS (3.5.006) : un type de geste de plus et sa colonne. Une contrainte CHECK ne se
+/* LA MOTIVATION PAR ACQUIS : un type de geste de plus et sa colonne. Une contrainte CHECK ne se
    modifie pas en SQLite : la table se reconstruit, ses lignes recopiées. */
 if (!/'motiver'/.test(db.prepare("SELECT sql FROM sqlite_master WHERE name = 'va_geste'").get()?.sql || '')) {
   db.transaction(() => {
@@ -233,15 +231,15 @@ const egal = (a, b) => { const h = x => crypto.createHash('sha256').update(Strin
 const pub = express();
 pub.disable('x-powered-by');
 pub.set('trust proxy', 2);
-// Le relais de Mes cours (3.5.137) lit lui-même son corps, brut, jusqu'à 25 Mo : il ne passe pas par la limite de 50 Ko.
+// Le relais de Mes cours lit lui-même son corps, brut, jusqu'à 25 Mo : il ne passe pas par la limite de 50 Ko.
 const json50 = express.json({ limit: '50kb' });
-// La demande d'aménagement porte sa pièce (3.5.235) : elle a son propre lecteur, à 16 Mo.
+// La demande d'aménagement porte sa pièce : elle a son propre lecteur, à 16 Mo.
 pub.use((req, res, next) => (req.path.startsWith('/api/enseignant/relais/') || (req.path === '/api/portail/amenagement' || req.path === '/api/portail/recours') ? next() : json50(req, res, next)));
 pub.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 const essais = new Map();
 const ipDe = req => req.ip || '?';
-/* LES ESSAIS PAR ADRESSE NE COMPTENT QUE LES ÉCHECS (3.5.796, Charles, 30 novembre 2026 : « Trindade ne sait pas se connecter… Réessayez »).
+/* LES ESSAIS PAR ADRESSE NE COMPTENT QUE LES ÉCHECS.
    Le compteur comptait TOUTE tentative, réussie comprise, toutes portes confondues : à l'institut, étudiants et professeurs sortent
    par la même adresse ; passé 60 connexions dans l'heure, tout le monde recevait « Trop de tentatives. Réessayez dans une heure ».
    Une réponse en erreur (sauf 429) compte ; une réussite non. Les comptes gardent leur propre blocage (10 échecs). */
@@ -291,7 +289,7 @@ const HORS_BELGIQUE = "Votre espace ne s'ouvre que depuis la Belgique, et pas au
 const exceptionDe = id => !!(id && db.prepare("SELECT 1 FROM exception WHERE etudiant_id = ? AND jusqu_au >= date('now')").get(id));
 const permis = (req, etudiantId) => autorise(ipDe(req), exceptionDe(etudiantId));
 const refuserHorsBelgique = res => res.status(403).json({ hors_belgique: true, error: HORS_BELGIQUE });
-/* UN ÉTUDIANT DÉPOSÉ POUR LE SEUL APERÇU DE LA DIRECTION (`apercu_seul`, 3.5.023) n'existe pas pour les portes de
+/* UN ÉTUDIANT DÉPOSÉ POUR LE SEUL APERÇU DE LA DIRECTION n'existe pas pour les portes de
  * l'étudiant : ni connexion, ni lien, ni code, ni session. Seul le jeton d'aperçu l'ouvre. */
 const ouvertALEtudiant = id => !!db.prepare('SELECT 1 FROM etudiant WHERE id = ? AND COALESCE(apercu_seul, 0) = 0').get(id);
 const trouver = ident => {
@@ -356,7 +354,7 @@ pub.get('/api/portail/appareil', (req, res) => {
   const e = a && db.prepare('SELECT email_ecole FROM etudiant WHERE id = ? AND COALESCE(apercu_seul, 0) = 0').get(a.etudiant_id);
   res.json(e ? { reconnu: true, identifiant: e.email_ecole } : { reconnu: false });
 });
-/* Avant 3.1.513, un appareil reconnu entrait sans rien : il demande désormais le mot de passe. */
+/*, un appareil reconnu entrait sans rien : il demande désormais le mot de passe. */
 pub.post('/api/portail/entrer', (req, res) => res.status(410).json({ error: 'Entrez avec votre mot de passe.' }));
 
 /** ENTRER : adresse (ou matricule) + mot de passe ; un appareil non reconnu reçoit en plus un code à l'adresse d'école. */
@@ -442,7 +440,7 @@ pub.post('/api/portail/candidat', (req, res) => {
 pub.post('/api/portail/apercu', (req, res) => {
   if (tropDEssais(ipDe(req), 60, res)) return res.status(429).json({ error: 'Trop de tentatives.' });
   const j = db.prepare('SELECT * FROM apercu_jeton WHERE jeton_hash = ?').get(empreinte(String(req.body?.jeton || '')));
-  // LA CAUSE SE DIT (3.5.333) : déjà utilisé ou expiré (5 minutes).
+  // LA CAUSE SE DIT : déjà utilisé ou expiré (5 minutes).
   if (j?.utilise_le) return res.status(401).json({ error: 'Ce lien d’aperçu a déjà servi (un lien ne s’ouvre qu’une fois) : rouvrez-le depuis la fiche de l’étudiant.' });
   if (!j || j.expire_le < maintenant() || !db.prepare('SELECT 1 FROM etudiant WHERE id = ?').get(j.etudiant_id)) {
     return res.status(401).json({ error: 'Ce lien d’aperçu a expiré : rouvrez-le depuis la fiche de l’étudiant.' });
@@ -486,9 +484,9 @@ pub.post('/api/portail/session', (req, res) => {
 
 try { db.exec('ALTER TABLE etudiant ADD COLUMN fonctions TEXT'); } catch { /* déjà là */ }
 const fonctionsDe = id => { try { return JSON.parse(db.prepare('SELECT fonctions FROM etudiant WHERE id = ?').get(id)?.fonctions || '[]'); } catch { return []; } };
-/** L'aperçu de la direction voit TOUT l'espace, fonctions éteintes comprises (3.5.023) ; l'étudiant, ses seules fonctions. */
+/** L'aperçu de la direction voit TOUT l'espace, fonctions éteintes comprises ; l'étudiant, ses seules fonctions. */
 const TOUTES = ['documents', 'depot_office', 'resultats', 'reglements', 'messages', 'parcours', 'frais', 'va', 'pae', 'candidats', 'tfe', 'stage', 'certificats', 'supports', 'amenagements', 'sante', 'photo', 'desinscription', 'recours', 'questionnaires'];
-// L'aperçu voit ce que Lucie dit (`vues`, 3.5.548 : sans les frais tant qu'ils sont éteints), à défaut tout.
+// L'aperçu voit ce que Lucie dit, à défaut tout.
 const vuesDe = id => { try { const v = db.prepare('SELECT vues FROM etudiant WHERE id = ?').get(id)?.vues; return v ? JSON.parse(v) : null; } catch { return null; } };
 const fonctionsVues = req => (req.apercu ? (vuesDe(req.etudiant?.id) || TOUTES) : fonctionsDe(req.etudiant?.id));
 /** Une route d'une fonction fermée pour cet étudiant : 404, comme si elle n'existait pas. */
@@ -529,7 +527,7 @@ async function demanderCentre(req, res, action, code, delai, donnees = null) {
     const r = db.prepare('SELECT statut, rep_type, rep_nom, rep_corps FROM centre_requete WHERE id = ? AND fini_le IS NOT NULL').get(id);
     if (r) {
       db.prepare('DELETE FROM centre_requete WHERE id = ?').run(id);
-      // LA TRACE DU RETOUR (3.5.406) : ce que le portail a rendu au navigateur, relevé par Lucie (portail_etape « centre:portail »).
+      // LA TRACE DU RETOUR : ce que le portail a rendu au navigateur, relevé par Lucie (portail_etape « centre:portail »).
       const corps = r.rep_corps == null ? Buffer.alloc(0) : (Buffer.isBuffer(r.rep_corps) ? r.rep_corps : Buffer.from(r.rep_corps));
       centreTrace(`${action}${code ? `:${code}` : ''} → ${r.statut} ${r.rep_type || ''} ${corps.length} o`);
       try {
@@ -546,11 +544,11 @@ async function demanderCentre(req, res, action, code, delai, donnees = null) {
 }
 pub.get('/api/portail/centre', connecte, exige('documents'), sansDette, (req, res) => demanderCentre(req, res, 'liste', null, 20000));
 pub.get('/api/portail/centre/piece/:code', connecte, exige('documents'), sansDette, (req, res) => {
-  // Le numéro de carte MOBIB de l'attestation STIB (3.5.533) : des chiffres seulement, 19 au plus.
+  // Le numéro de carte MOBIB de l'attestation STIB : des chiffres seulement, 19 au plus.
   const mobib = String(req.query.mobib || '').replace(/\D/g, '').slice(0, 19);
   return demanderCentre(req, res, 'piece', req.params.code, 110000, mobib ? { mobib } : null);
 });
-// LA DÉSINSCRIPTION DEMANDÉE EN LIGNE (3.5.392) : Lucie calcule (RDE art. 19) puis enregistre la demande, datée ; le secrétariat confirme.
+// LA DÉSINSCRIPTION DEMANDÉE EN LIGNE : Lucie calcule (RDE art. 19) puis enregistre la demande, datée ; le secrétariat confirme.
 const unitesDe = v => (Array.isArray(v) ? v : String(v || '').split(',')).map(Number).filter(Boolean).slice(0, 40);
 pub.get('/api/portail/desinscription', connecte, exige('desinscription'), (req, res) =>
   demanderCentre(req, res, 'desins_etat', null, 25000, { ues: unitesDe(req.query.ues) }));
@@ -615,13 +613,13 @@ pub.get('/api/portail/moi', connecte, (req, res) => {
   });
   const cand = req.candidat ? db.prepare('SELECT jusqu_au FROM candidat WHERE etudiant_id = ?').get(e.id) : null;
   const f = new Set(fonctionsVues(req));
-  /* VALIDER SON PAE À LA PREMIÈRE CONNEXION (3.5.275, Charles : « à la première connexion, ils doivent valider leur PAE ») :
+  /* VALIDER SON PAE À LA PREMIÈRE CONNEXION :
      tant que le programme de l'année n'est pas confirmé par l'étudiant — ou qu'il a changé depuis —, l'espace le lui demande. */
   const o = f.has('pae') ? offrePAEde(e.id) : null;
   const signeEnCours = !!db.prepare("SELECT 1 FROM pae_geste WHERE etudiant_id = ? AND type = 'signer' AND releve_le IS NULL").get(e.id);
   const signale = o ? signalementEnCours(e.id, o) : null;
   const paeAValider = !req.candidat && !!(o?.programme?.length) && !(o.signature?.a_jour) && !signeEnCours && !signale;
-  // Les examens qui attendent ses choix (3.5.939) : l'onglet « Mes examens » n'existe que s'il y en a.
+  // Les examens qui attendent ses choix : l'onglet « Mes examens » n'existe que s'il y en a.
   let aChoisir = 0; try { const l = lotEspace(e.id); aChoisir = l?.choix_examens ? JSON.parse(l.choix_examens).length : 0; } catch { aChoisir = 0; }
   res.json({ fonctions: [...f], apercu: req.apercu || null, essai: !!e.essai, dette: detteDe(e.id), examens_a_choisir: aChoisir, pae_a_valider: paeAValider ? { annee: o.annee } : null, candidat: cand ? { jusqu_au: cand.jusqu_au } : null, etudiant: { nom: e.nom, prenom: e.prenom, email: e.email_ecole,
     matricule: db.prepare('SELECT code FROM matricule WHERE etudiant_id = ? LIMIT 1').get(e.id)?.code || '' },
@@ -723,7 +721,7 @@ pub.post('/api/portail/accuser', connecte, (req, res) => {
   res.json({ ok: true, ...accuseDe(e, type, id) });
 });
 
-// ── LA VALORISATION EN LIGNE (3.1.514) ──
+// ── LA VALORISATION EN LIGNE ──
 const lotVA = id => {
   const l = db.prepare('SELECT * FROM va_lot WHERE etudiant_id = ?').get(id);
   return l ? { offre: JSON.parse(l.offre || 'null'), etat: JSON.parse(l.etat || '[]'), maj_le: l.maj_le } : null;
@@ -804,13 +802,13 @@ pub.post('/api/portail/va/terminer', connecte, exige('va'), (req, res) => {
   if (gesteVA(req, res, { type: 'terminer' })) res.json({ ok: true });
 });
 
-// ── MON PARCOURS, MES FRAIS (3.1.517) ──
+// ── MON PARCOURS, MES FRAIS ──
 const lotEspace = id => db.prepare('SELECT * FROM espace_lot WHERE etudiant_id = ?').get(id);
 pub.get('/api/portail/parcours', connecte, exige('parcours'), (req, res) => {
   const l = lotEspace(req.etudiant.id);
   res.json({ pret: !!l, parcours: l ? JSON.parse(l.parcours || 'null') : null, maj_le: l?.maj_le || null });
 });
-// La DUE ou le dossier pédagogique d'une unité de SON parcours (3.5.194). Les autres unités ne s'ouvrent pas d'ici.
+// La DUE ou le dossier pédagogique d'une unité de SON parcours. Les autres unités ne s'ouvrent pas d'ici.
 pub.get('/api/portail/ue/:ue/:quoi', connecte, exige('parcours'), (req, res) => {
   const quoi = req.params.quoi === 'due' ? 'due' : req.params.quoi === 'dp' ? 'dp' : null;
   const l = lotEspace(req.etudiant.id);
@@ -821,7 +819,7 @@ pub.get('/api/portail/ue/:ue/:quoi', connecte, exige('parcours'), (req, res) => 
   if (!d?.html) return res.status(404).json({ error: quoi === 'due' ? 'La DUE de cette unité n’est pas encore publiée.' : 'Le dossier pédagogique n’est pas encore disponible.' });
   res.json({ html: d.html });
 });
-// LES SUPPORTS DE COURS (3.5.211) : ceux des unités de son programme de l'année (ou acquises cette année), sous chaque cours.
+// LES SUPPORTS DE COURS : ceux des unités de son programme de l'année (ou acquises cette année), sous chaque cours.
 const unitesOuvertes = id => {
   const l = lotEspace(id);
   const p = l ? JSON.parse(l.parcours || 'null') : null;
@@ -846,8 +844,8 @@ pub.get('/api/portail/frais', connecte, exige('frais'), (req, res) => {
   res.json({ pret: !!l, frais: l ? JSON.parse(l.frais || 'null') : null, maj_le: l?.maj_le || null });
 });
 
-// ── MON TFE, MON STAGE (3.5.081) ──
-// LE QUESTIONNAIRE DE FIN D'UE (3.5.830) : les ouverts auxquels l'étudiant n'a pas encore répondu.
+// ── MON TFE, MON STAGE ──
+// LE QUESTIONNAIRE DE FIN D'UE : les ouverts auxquels l'étudiant n'a pas encore répondu.
 const questionnairesDe = id => { try { return JSON.parse(lotEspace(id)?.questionnaires || 'null') || []; } catch { return []; } };
 pub.get('/api/portail/questionnaires', connecte, exige('questionnaires'), (req, res) => {
   const faits = new Set(db.prepare('SELECT cle FROM qs_participation WHERE etudiant_id = ?').all(req.etudiant.id).map(x => x.cle));
@@ -920,7 +918,7 @@ pub.get('/api/portail/stage', connecte, exige('stage'), (req, res) => {
   res.json({ pret: !!l, stage: l ? JSON.parse(l.stage || 'null') : null, maj_le: l?.maj_le || null });
 });
 
-// ── MES ABSENCES : LE CERTIFICAT MÉDICAL (3.5.126) ──
+// ── MES ABSENCES : LE CERTIFICAT MÉDICAL ──
 const estImageOuPdf = b => { if (!b || b.length < 4) return false; const h = b.toString('hex', 0, 4);
   return b.toString('latin1', 0, 4) === '%PDF' || h.startsWith('ffd8ff') || h === '89504e47'; };
 pub.get('/api/portail/certificats', connecte, exige('certificats'), (req, res) => {
@@ -947,7 +945,7 @@ pub.post('/api/portail/certificat', connecte, exige('certificats'), express.raw(
 pub.use('/api/portail/certificat', (err, req, res, next) => (err?.type === 'entity.too.large'
   ? res.status(413).json({ error: 'Fichier trop lourd (10 Mo au plus).' }) : next(err)));
 
-// ── LE RECOURS EN LIGNE (3.5.658) : les refus publiés (déposés par Lucie) et la plainte. ──
+// ── LE RECOURS EN LIGNE : les refus publiés (déposés par Lucie) et la plainte. ──
 pub.get('/api/portail/recours', connecte, exige('recours'), (req, res) => {
   const l = lotEspace(req.etudiant.id);
   res.json({ pret: !!l?.recours, recours: l?.recours ? JSON.parse(l.recours) : null,
@@ -984,7 +982,7 @@ pub.post('/api/portail/recours', connecte, exige('recours'), express.json({ limi
 pub.use('/api/portail/recours', (err, req, res, next) => (err?.type === 'entity.too.large'
   ? res.status(413).json({ error: 'Pièces trop lourdes (10 Mo chacune, cinq au plus).' }) : next(err)));
 
-// ── MA PHOTO (3.5.606) : l'état déposé par Lucie, et le dépôt en attente de relevé. ──
+// ── MA PHOTO : l'état déposé par Lucie, et le dépôt en attente de relevé. ──
 pub.get('/api/portail/photo', connecte, exige('photo'), (req, res) => {
   const l = lotEspace(req.etudiant.id);
   const g = db.prepare('SELECT id, cree_le, releve_le, erreur, resultat FROM ph_geste WHERE etudiant_id = ? ORDER BY id DESC LIMIT 1').get(req.etudiant.id);
@@ -1004,7 +1002,7 @@ pub.post('/api/portail/photo', connecte, exige('photo'), express.raw({ type: 'ap
 pub.use('/api/portail/photo', (err, req, res, next) => (err?.type === 'entity.too.large'
   ? res.status(413).json({ error: 'Photo trop lourde (5 Mo au plus).' }) : next(err)));
 
-// ── LA VISITE DES COPIES (3.5.862) ──
+// ── LA VISITE DES COPIES ──
 pub.get('/api/portail/visites', connecte, exige('resultats'), (req, res) => {
   const l = lotEspace(req.etudiant.id);
   const g = db.prepare('SELECT id, cree_le, releve_le, erreur, resultat FROM vv_geste WHERE etudiant_id = ? ORDER BY id DESC LIMIT 1').get(req.etudiant.id);
@@ -1021,7 +1019,7 @@ pub.post('/api/portail/visite', connecte, exige('resultats'), (req, res) => {
   res.json({ ok: true });
 });
 
-// ── LES PRÉFÉRENCES D'EXAMEN (3.5.939) ──
+// ── LES PRÉFÉRENCES D'EXAMEN ──
 pub.get('/api/portail/choix-examens', connecte, exige('resultats'), (req, res) => {
   const l = lotEspace(req.etudiant.id);
   const g = db.prepare('SELECT id, cle, cree_le, releve_le, erreur, resultat FROM ec_geste WHERE etudiant_id = ? ORDER BY id DESC LIMIT 1').get(req.etudiant.id);
@@ -1030,7 +1028,7 @@ pub.get('/api/portail/choix-examens', connecte, exige('resultats'), (req, res) =
 pub.post('/api/portail/choix-examen', connecte, exige('resultats'), (req, res) => {
   const cle = String(req.body?.cle || '').slice(0, 80);
   const choix = (Array.isArray(req.body?.choix) ? req.body.choix : []).map(String).filter(c => /^\d{4}-\d{2}-\d{2}\|(am|pm)$/.test(c)).slice(0, 3);
-  // Les partenaires d'un examen par groupes (3.5.940) : des identifiants d'étudiants, jugés par Lucie (camarades de l'examen).
+  // Les partenaires d'un examen par groupes : des identifiants d'étudiants, jugés par Lucie (camarades de l'examen).
   const partenaires = (Array.isArray(req.body?.partenaires) ? req.body.partenaires : []).map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 19);
   if (!cle || (!choix.length && !partenaires.length)) return res.status(400).json({ error: 'Choisissez au moins un moment ou un camarade.' });
   if (db.prepare(`SELECT COUNT(*) n FROM ec_geste WHERE etudiant_id = ? AND cree_le > datetime('now', '-1 hour')`).get(req.etudiant.id).n >= 20) {
@@ -1040,13 +1038,13 @@ pub.post('/api/portail/choix-examen', connecte, exige('resultats'), (req, res) =
   res.json({ ok: true });
 });
 
-// ── MA SANTÉ (3.5.286) : la visite médicale du CESI, déposée par Lucie (sans le formulaire). ──
+// ── MA SANTÉ : la visite médicale du CESI, déposée par Lucie (sans le formulaire). ──
 pub.get('/api/portail/sante', connecte, exige('sante'), (req, res) => {
   const l = lotEspace(req.etudiant.id);
   res.json({ pret: !!l, sante: l?.sante ? JSON.parse(l.sante) : null });
 });
 
-// ── L'AMÉNAGEMENT RAISONNABLE EN LIGNE (3.5.235) ──
+// ── L'AMÉNAGEMENT RAISONNABLE EN LIGNE ──
 pub.get('/api/portail/amenagement', connecte, exige('amenagements'), (req, res) => {
   const l = lotEspace(req.etudiant.id);
   res.json({ pret: !!l?.ar, ar: l?.ar ? JSON.parse(l.ar) : null,
@@ -1075,7 +1073,7 @@ pub.post('/api/portail/amenagement', connecte, exige('amenagements'), express.js
 pub.use('/api/portail/amenagement', (err, req, res, next) => (err?.type === 'entity.too.large'
   ? res.status(413).json({ error: 'Fichier trop lourd (10 Mo au plus).' }) : next(err)));
 
-// ── LES MESSAGES (3.1.516) ──
+// ── LES MESSAGES ──
 pub.get('/api/portail/messages', connecte, exige('messages'), (req, res) => {
   const id = req.etudiant.id;
   const l = db.prepare(`SELECT m.*, d.lu_le AS lu_lucie, d.accuse_le, (SELECT lu_le FROM message_lu WHERE message_id = m.id AND etudiant_id = ?) AS lu_ici
@@ -1085,7 +1083,7 @@ pub.get('/api/portail/messages', connecte, exige('messages'), (req, res) => {
   const enAttente = db.prepare(`SELECT r.corps, r.le FROM message_reponse r WHERE r.message_id = ? AND r.etudiant_id = ?
     AND NOT EXISTS (SELECT 1 FROM message_fil f WHERE f.message_id = r.message_id AND f.etudiant_id = r.etudiant_id AND f.de = 'etudiant' AND f.le = r.le AND f.corps = r.corps)
     ORDER BY r.id`);
-  // Ses messages à la direction pas encore ouverts en fil par Lucie (3.5.538) : montrés « en cours d'envoi ».
+  // Ses messages à la direction pas encore ouverts en fil par Lucie : montrés « en cours d'envoi ».
   const nouveaux = db.prepare(`SELECT id, objet, corps, le FROM message_reponse WHERE message_id = 0 AND etudiant_id = ?
     AND (releve_le IS NULL OR releve_le > datetime('now', '-10 minutes')) ORDER BY id DESC`).all(id)
     .filter(r => !l.some(m => m.objet && r.objet && m.objet.endsWith(r.objet) && m.envoye_le >= r.le.slice(0, 10)));
@@ -1106,10 +1104,10 @@ pub.post('/api/portail/messages/:id/lu', connecte, exige('messages'), (req, res)
   db.prepare('INSERT OR IGNORE INTO message_lu (message_id, etudiant_id) VALUES (?,?)').run(Number(req.params.id), req.etudiant.id);
   res.json({ ok: true });
 });
-/* ÉCRIRE À LA DIRECTION (3.5.538, Charles : « ajoute le bouton Écrire à la direction ») : un message de l'étudiant SANS message de
+/* ÉCRIRE À LA DIRECTION : un message de l'étudiant SANS message de
    départ. Noté ici (message_id = 0, avec son objet) ; Lucie le relève, l'ouvre comme un fil adressé à la direction, et le redépose. */
 try { db.exec('ALTER TABLE message_reponse ADD COLUMN objet TEXT'); } catch { /* déjà là */ }
-/* COMME LA COMMUNICATION DU PERSONNEL (3.5.607) : importance, pictogramme, accusé demandé, documents joints ; l'accusé de l'étudiant
+/* COMME LA COMMUNICATION DU PERSONNEL : importance, pictogramme, accusé demandé, documents joints ; l'accusé de l'étudiant
    est noté ici (message_accuse) et relevé par Lucie. Les documents arrivent une fois chacun (message_piece). */
 for (const c of ["importance TEXT", "icone TEXT", "accuse_demande INTEGER", "pieces TEXT"]) { try { db.exec(`ALTER TABLE message ADD COLUMN ${c}`); } catch { /* */ } }
 try { db.exec('ALTER TABLE message_dest ADD COLUMN accuse_le TEXT'); } catch { /* */ }
@@ -1155,10 +1153,9 @@ pub.post('/api/portail/messages/:id/repondre', connecte, exige('messages'), (req
   res.json({ ok: true });
 });
 
-// ── LE PAE EN LIGNE (3.1.515) ──
+// ── LE PAE EN LIGNE ──
 const offrePAEde = id => { try { return JSON.parse(db.prepare('SELECT offre FROM pae_lot WHERE etudiant_id = ?').get(id)?.offre || 'null'); } catch { return null; } };
-/* UN PAE CONTESTÉ NE SE REDEMANDE PAS (3.5.660, Charles, 23 novembre 2026 : un même étudiant contestait trois fois, la
-   confirmation lui étant redemandée à chaque connexion). Le signalement garde le programme qu'il visait : tant que ce programme
+/* UN PAE CONTESTÉ NE SE REDEMANDE PAS. Le signalement garde le programme qu'il visait : tant que ce programme
    n'a pas changé, l'espace ne redemande pas la confirmation et ne laisse pas renvoyer le même signalement ; dès que la
    coordination le corrige (le programme déposé diffère), la confirmation est redemandée. */
 try { db.exec('ALTER TABLE pae_avis ADD COLUMN programme TEXT'); } catch { /* déjà là */ }
@@ -1201,8 +1198,7 @@ pub.post('/api/portail/pae/proposer', connecte, exige('pae'), (req, res) => {
   db.prepare("INSERT INTO pae_geste (etudiant_id, type, annee, ues) VALUES (?, 'proposer', ?, ?)").run(req.etudiant.id, o.annee, JSON.stringify(ues));
   res.json({ ok: true });
 });
-/** VALIDER SON PROGRAMME D'UN BOUTON (3.5.275, tranché : « Je confirme », sans code ; le programme tel qu'il est dans Lucie,
-    confirmé ou non par l'école). Le programme lu à l'écran part avec la signature : Lucie la refuse s'il a changé entre-temps. */
+/** VALIDER SON PROGRAMME D'UN BOUTON. Le programme lu à l'écran part avec la signature : Lucie la refuse s'il a changé entre-temps. */
 pub.post('/api/portail/pae/valider', connecte, exige('pae'), (req, res) => {
   if (req.apercu) return res.status(403).json({ error: 'Aperçu : rien ne s’enregistre.' });
   const e = req.etudiant, o = offrePAEde(e.id);
@@ -1250,7 +1246,7 @@ pub.post('/api/portail/pae/confirmer', connecte, exige('pae'), (req, res) => {
   res.json({ ok: true });
 });
 
-/* LA VÉRIFICATION D'UNE PIÈCE (3.1.511) — publique, sans compte : qui scanne le QR voit ce que l'Institut a émis sous
+/* LA VÉRIFICATION D'UNE PIÈCE — publique, sans compte : qui scanne le QR voit ce que l'Institut a émis sous
    cette référence, pour le comparer au papier qu'il a en main. Une référence inconnue : l'Institut ne l'a jamais émise. */
 pub.get('/api/portail/verifier/:ref', (req, res) => {
   if (tropDEssais(ipDe(req), 120, res)) return res.status(429).json({ error: 'Trop de vérifications. Réessayez dans une heure.' });
@@ -1503,7 +1499,7 @@ int.get('/interne/documents/connus', (req, res) => {
   const l = db.prepare('SELECT id, sujet FROM document').all();
   res.json({ ids: l.map(x => x.id), sujets: Object.fromEntries(l.map(x => [x.id, x.sujet])) });
 });
-// RENOMMER UN DOCUMENT DÉJÀ DÉPOSÉ (3.5.192) : Lucie corrige le titre, le contenu ne bouge pas.
+// RENOMMER UN DOCUMENT DÉJÀ DÉPOSÉ : Lucie corrige le titre, le contenu ne bouge pas.
 int.post('/interne/documents/titres', (req, res) => {
   const u = db.prepare('UPDATE document SET sujet = ? WHERE id = ?');
   const l = Array.isArray(req.body?.titres) ? req.body.titres : [];
@@ -1523,7 +1519,7 @@ int.post('/interne/documents/retirer', (req, res) => {
   res.json({ ok: true });
 });
 
-/* LES DEMANDES DE PIÈCES (3.5.645) : l'étudiant demande une pièce qui n'est pas dans Mes documents ; Lucie la relève, le secrétariat
+/* LES DEMANDES DE PIÈCES : l'étudiant demande une pièce qui n'est pas dans Mes documents ; Lucie la relève, le secrétariat
    la traite et en redonne l'état. */
 const TYPES_PIECE = ['inscription_autre', 'frequentation', 'releve', 'reussite', 'duplicata', 'employeur', 'organisme', 'autre'];
 db.exec(`CREATE TABLE IF NOT EXISTS pd_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL, type TEXT NOT NULL, texte TEXT,
@@ -1635,8 +1631,8 @@ int.post('/interne/acquitter', (req, res) => {
   })();
   res.json({ ok: true });
 });
-// L'ESPACE ENSEIGNANT (3.5.076) : ses routes publiques et internes, sur ses propres tables.
-// LES NOTIFICATIONS SUR LE TÉLÉPHONE (3.5.768) : abonnements des étudiants et des professeurs, envoi déposé par Lucie.
+// L'ESPACE ENSEIGNANT : ses routes publiques et internes, sur ses propres tables.
+// LES NOTIFICATIONS SUR LE TÉLÉPHONE : abonnements des étudiants et des professeurs, envoi déposé par Lucie.
 const push = monterPush({ db, int });
 push.routes(pub, '/api/portail', connecte, 'etu', req => req.etudiant.id);
 monterEnseignants(pub, int, { db, SECRET, empreinte, maintenant, egal, tropDEssais, ipDe, hacher, verifierMdp, mdpRefuse, autorise, nomAppareil, push });

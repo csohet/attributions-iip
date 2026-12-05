@@ -5,7 +5,7 @@ import { useDroits } from '../lib/droits.js';
 import { informer } from '../lib/dialogue.jsx';
 
 /**
- * LE MOTIF PAR DÉFAUT D'UN ACQUIS (3.1.439). La délibération le propose quand l'acquis est en
+ * LE MOTIF PAR DÉFAUT D'UN ACQUIS. La délibération le propose quand l'acquis est en
  * échec et que la case reste vide (`aa.motif_defaut`, lu par la proposition de motivation) —
  * mais aucun écran ne permettait de l'écrire : la route existait, la boucle restait ouverte.
  * Il vit avec l'acquis, dans le référentiel : il ne change pas d'un étudiant à l'autre.

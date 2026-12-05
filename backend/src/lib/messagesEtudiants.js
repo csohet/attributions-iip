@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES MESSAGES AUX ÉTUDIANTS (3.1.516, Charles, 30 octobre 2026 : « les messages qu'il reçoit des services
- * administratifs » ; tranché : secrétariat et direction écrivent à tous, la coordination à ses sections, les enseignants
- * aux étudiants de leurs UE ; l'étudiant répond, la réponse revient à l'AUTEUR du message — la direction lit tout ; un
- * courriel « un nouveau message vous attend dans votre espace », sans le contenu, un par jour au plus).
+ * LES MESSAGES AUX ÉTUDIANTS.
  *
  * Le message vit dans Lucie (registre : qui, à qui, quand, retiré par qui) ; le portail en reçoit la copie à lire. Ce
  * que fait l'étudiant — ouvrir (✓ lu), répondre — Lucie le relève. L'auteur est prévenu d'une réponse sur son tableau
@@ -51,8 +48,7 @@ export function migrerMessages(dbx = db) {
     CREATE TABLE IF NOT EXISTS message_etudiant_piece (id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER NOT NULL, nom TEXT NOT NULL,
       mime TEXT NOT NULL, taille INTEGER);
   `);
-  /* COMME LA COMMUNICATION DU PERSONNEL (3.5.607, Charles : « il doit ressembler à celui pour les profs ; les pictogrammes ; les accusés de
-     réception, la copie mail ») : importance, pictogramme, accusé demandé, copie par courriel, documents joints. */
+  /* COMME LA COMMUNICATION DU PERSONNEL : importance, pictogramme, accusé demandé, copie par courriel, documents joints. */
   for (const [t, c] of [['message_etudiant', "importance TEXT DEFAULT 'info'"], ['message_etudiant', "icone TEXT DEFAULT 'porte-voix'"],
     ['message_etudiant', 'accuse_demande INTEGER DEFAULT 0'], ['message_etudiant', 'canal_email INTEGER DEFAULT 0'],
     ['message_etudiant_dest', 'accuse_le TEXT'], ['message_etudiant_dest', 'courriel_le TEXT']]) {
@@ -63,7 +59,7 @@ export function migrerMessages(dbx = db) {
 const TOUT = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'];
 export const peutEcrire = u => TOUT.includes(u?.role) || u?.role === 'coordination' || (u?.role === 'professeur' && !!professeurDe(u));
 /** Envoyer un nouveau message : le secrétariat et la direction toujours ; professeurs et coordinations seulement si la fonction
- *  « Écrire aux étudiants — professeurs et coordinations » leur est ouverte (Mise en service, 3.5.650). Lire ses envoyés reste permis. */
+ *  « Écrire aux étudiants — professeurs et coordinations » leur est ouverte. Lire ses envoyés reste permis. */
 export const peutEnvoyer = u => TOUT.includes(u?.role) || (peutEcrire(u) && fonctionPour('messages.personnel', { userId: u?.id }));
 export const litTout = u => ['admin', 'directeur', 'directeur_adjoint'].includes(u?.role);
 
@@ -73,7 +69,7 @@ function joignables() {
   try { cand = new Set(db.prepare("SELECT etudiant_id FROM portail_candidat WHERE jusqu_au >= date('now')").all().map(x => x.etudiant_id)); } catch { /* */ }
   return db.prepare(`SELECT id, nom, prenom, email_ecole, email_perso FROM etudiant WHERE COALESCE(actif, 1) = 1
     AND COALESCE(sortie_statut, '') <> 'archive'`).all().map(e => ({ ...e,
-    // L'espace ET la fonction « messages » ouverte pour lui (3.5.001, Configuration → Fonctions).
+    // L'espace ET la fonction « messages » ouverte pour lui.
     espace: (String(e.email_ecole || '').includes('@') || (cand.has(e.id) && fonctionPour('espace.candidats', { etudiantId: e.id })))
       && fonctionPour('espace.messages', { etudiantId: e.id }) }));
 }
@@ -274,7 +270,7 @@ export function directionDestinataire() {
 export function recevoir({ lus = [], reponses = [], accuses = [] }) {
   migrerMessages();
   const ok = { lus: [], reponses: [], accuses: [] };
-  // L'ACCUSÉ (3.5.607) : « J'en ai pris connaissance », depuis l'espace. Il vaut aussi lecture.
+  // L'ACCUSÉ : « J'en ai pris connaissance », depuis l'espace. Il vaut aussi lecture.
   for (const a of accuses) {
     db.prepare('UPDATE message_etudiant_dest SET accuse_le = COALESCE(accuse_le, ?), lu_le = COALESCE(lu_le, ?) WHERE message_id = ? AND etudiant_id = ?')
       .run(String(a.accuse_le || ''), String(a.accuse_le || ''), Number(a.message_id), Number(a.etudiant_id));
@@ -287,7 +283,7 @@ export function recevoir({ lus = [], reponses = [], accuses = [] }) {
   }
   for (const r of reponses) {
     ok.reponses.push(r.id);
-    /* UN MESSAGE DE L'ÉTUDIANT À LA DIRECTION (3.5.538) : sans message de départ (message_id = 0). Lucie ouvre un fil adressé à la
+    /* UN MESSAGE DE L'ÉTUDIANT À LA DIRECTION : sans message de départ (message_id = 0). Lucie ouvre un fil adressé à la
        direction — le compte réglé (lucie_config « messages_direction »), sinon le premier compte actif de direction — dont le message de
        départ dit qu'il vient de l'étudiant ; sa phrase entre au fil. La direction le lit comme une réponse, et répond dans le même fil. */
     if (!Number(r.message_id)) {
@@ -327,7 +323,7 @@ export function recevoir({ lus = [], reponses = [], accuses = [] }) {
 /** L'avis par courriel : un par étudiant et par jour au plus, sans le contenu. */
 export async function aviserParCourriel(urlPortail) {
   migrerMessages();
-  /* LE QUOTA DU SERVEUR DE COURRIEL (3.5.610) : noreply@lucie-iip.be n'a droit qu'à 200 messages par heure. Le 21 novembre 2026, le
+  /* LE QUOTA DU SERVEUR DE COURRIEL : noreply@lucie-iip.be n'a droit qu'à 200 messages par heure., le
      message de bienvenue (751 étudiants) a fait partir 551 avis d'affilée : plus aucun autre courriel ne passait (codes des évaluations,
      réinitialisations…). Les avis prennent au plus 120 places par heure ; le reste part à l'heure suivante. */
   await envoyerCopiesEnAttente().catch(e => console.error('[messages] copies :', e.message));

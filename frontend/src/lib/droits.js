@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
- * PAS DE DROIT, PAS DE BOUTON (3.1.20, Charles, 4 octobre 2026 : « si pas
- * accès, pas d'icône — fais attention à cela pour tout le monde »).
+ * PAS DE DROIT, PAS DE BOUTON.
  *
  * Un bouton qui répond « Vous n'avez pas le droit » après le clic est une
  * fausse promesse. L'écran ne devine plus : il lit ce que la porte du serveur
@@ -27,7 +26,7 @@ const abonnes = new Set();
 export function chargerDroits() {
   if (cache || enVol || !isAuthenticated()) return enVol;
   // Les sections qui existent, gardées sur l'appareil : la section d'ouverture de Gestion n'en propose pas d'autre
-  // (lib/sectionDefaut.js, 3.6.046 — une base de démonstration n'a pas de TIM).
+  // 
   fetch('/api/ref/sections', { headers: authHeaders() }).then(r => (r.ok ? r.json() : null))
     .then(l => { if (Array.isArray(l)) localStorage.setItem('lucie.sectionsConnues', JSON.stringify(l.map(x => x.code).filter(Boolean))); })
     .catch(() => {});

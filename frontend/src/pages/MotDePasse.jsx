@@ -16,9 +16,7 @@ import { api } from '../lib/api.js';
  * politesse qu'on ne rattrape pas — et la personne ne sait alors pas si c'est
  * son mot de passe ou le lien qui posait problème.
  */
-/* LES PIÈCES DE L'ÉCRAN VIVENT HORS DU COMPOSANT (12 octobre 2026, signalé par un enseignant à sa
-   première connexion : « à chaque lettre tapée dans la répétition du mot de passe, le curseur
-   revient dans le premier champ »). Définies DANS la page, elles étaient recréées à chaque
+/* LES PIÈCES DE L'ÉCRAN VIVENT HORS DU COMPOSANT. Définies DANS la page, elles étaient recréées à chaque
    frappe : React reconstruisait tout le formulaire, et le premier champ (autoFocus) reprenait
    le curseur. */
 const Cadre = ({ children }) => (

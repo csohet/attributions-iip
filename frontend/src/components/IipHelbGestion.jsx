@@ -11,19 +11,18 @@ import { Anneau } from './graphiques.jsx';
 import ChargeParBloc from './ChargeParBloc.jsx';
 import { Tuile } from './statsUi.jsx';
 
-/* L'IIP ET LA HELB, UNE PAGE DE GESTION NATIVE (3.5.432, Charles, 14 novembre 2026 : « le rapport est lent ; je le voudrais en natif,
-   comme le rapport finances ou les nationalités ; beaucoup plus précis avec les coordinations ; tout en accès direct »). Gestion →
+/* L'IIP ET LA HELB, UNE PAGE DE GESTION NATIVE. Gestion →
    Dotation → IIP et HELB. Les chiffres viennent de GET /api/pilotage/iip-helb (lib/rapportIipHelb.js, ceux de la pièce, calcul gardé
    dix minutes) ; l'écran les dessine. « Imprimer ou envoyer » compose la pièce avec les MÊMES réglages (gardés dans `lucie.iipHelb`).
-   Couleurs en hexadécimal : attributs SVG des graphiques, où var() ne s'évalue pas (CLAUDE.md §6). */
+   Couleurs en hexadécimal : attributs SVG des graphiques, où var ne s'évalue pas (CLAUDE.md §6). */
 
-/* Les couleurs de l'IIP, de la HELB et de « ce qui est perçu » sont celles de Configuration → Thèmes et couleurs (3.5.454) : lues au
+/* Les couleurs de l'IIP, de la HELB et de « ce qui est perçu » sont celles de Configuration → Thèmes et couleurs : lues au
    moment de dessiner (`lireCouleurs`, appelé par la page), avec celles de la maison en repli tant que rien n'est chargé. */
 let IIP = '#19537E', HELB = '#C2408A', PERCU = '#3E7D5E';
 function lireCouleurs() { const G = couleursGraphique(); IIP = G.iip || IIP; HELB = G.helb || HELB; PERCU = G.reussi || PERCU; }
 const MEMO = 'lucie.iipHelb';
 const lire = () => { try { return JSON.parse(localStorage.getItem(MEMO) || '{}'); } catch { return {}; } };
-/** Les réglages de la page IIP et HELB mémorisés (filtres de l'étape 2), lus par l'étape « frais et coûts » (3.5.552). */
+/** Les réglages de la page IIP et HELB mémorisés (filtres de l'étape 2), lus par l'étape « frais et coûts ». */
 export const reglagesIipHelb = () => lire().reglages || {};
 const n0 = v => Math.round(v || 0).toLocaleString('fr-BE');
 const n2 = v => (v || 0).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -33,8 +32,8 @@ const keur = v => `${n0((v || 0) / 1000)} k€`;
 const pc = (a, b) => (b ? `${Math.round((a / b) * 100)} %` : '—');
 const court = a => `${String(a).slice(2, 4)}-${String(a).slice(7, 9)}`;
 const FORMES = [['empile', 'Empilé'], ['cote', 'Côte à côte'], ['parts', '%'], ['courbe', 'Courbe']];
-/* POUR LA HELB (3.5.433) : la formule de helbAnnee (lib/rapportIipHelb.js), recopiée ici pour l'écran — qui change l'une change l'autre. */
-// La MUCE par année civile (3.5.546) : recopie de MUCE_ANNEES et muceDe (lib/rapportIipHelb.js).
+/* POUR LA HELB : la formule de helbAnnee (lib/rapportIipHelb.js), recopiée ici pour l'écran — qui change l'une change l'autre. */
+// La MUCE par année civile : recopie de MUCE_ANNEES et muceDe (lib/rapportIipHelb.js).
 const MUCE_ANNEES = { 2022: 3837.18, 2026: 4562, 2027: 4593 };
 export function muceInfo(C, P) {
   const c = Number(C), ans = Object.keys(MUCE_ANNEES).map(Number).sort((a, b) => a - b);
@@ -48,9 +47,9 @@ const PARAM_HELB = { part: 50, muce: 3837.18, ponderation: 1.5, cmbp: 90000, aut
 const LIB_HELB = [['part', '% des inscrits comptés', '%'], ['muce', 'Unité de charge (MUCE)', '€'], ['ponderation', 'Pondération santé', '×'],
   ['lissage', 'Lissage (décret : 3)', 'ans'], ['cmbp', 'Coût moyen brut d’un ETP', '€'], ['autres', 'Autres services', '% des salaires'], ['fonctionnement', 'Fonctionnement', '% de l’allocation'], ['moyenne', 'Moyenne HELB', 'étu./ETP']];
 const decalee = (a, k) => `${Number(a.slice(0, 4)) - k}-${Number(a.slice(5, 9)) - k}`;
-/* LE PRIX D'UN ETP DE LA HELB (3.5.463) : au titre (théorie = maître-assistant, TP = maître de formation pratique), à la moyenne du COR,
+/* LE PRIX D'UN ETP DE LA HELB : au titre (théorie = maître-assistant, TP = maître de formation pratique), à la moyenne du COR,
    ou au montant réglé — la formule de salairesHelb (lib/rapportIipHelb.js), recopiée : qui change l'une change l'autre. */
-/* Le barème de chacun (3.5.508) — recopie de prixBareme / correctionBaremes de lib/rapportIipHelb.js ; la table vient du serveur (P.baremes). */
+/* Le barème de chacun — recopie de prixBareme / correctionBaremes de lib/rapportIipHelb.js ; la table vient du serveur (P.baremes). */
 function prixBareme(bareme, echelon, P) {
   const B = P.baremes, e = Math.max(0, Math.min(27, echelon !== null && echelon !== '' && Number.isFinite(Number(echelon)) ? Number(echelon) : 10));
   const ref = String(bareme).startsWith('5') ? '502' : '849', prixRef = ref === '502' ? P.prix_ma : (P.prix_mfp || P.prix_ma);
@@ -67,12 +66,12 @@ function correctionBaremes(y, P, avecCoord = true) {
   return t;
 }
 function salairesHelb(y, P, avecCoord) {
-  if (y.salaires_imposes != null) return y.salaires_imposes;   // la mesure choisie fait foi (3.5.496)
+  if (y.salaires_imposes != null) return y.salaires_imposes;   // la mesure choisie fait foi
   const c = avecCoord ? (y.cetp_helb || 0) : 0, etp = (y.ens_helb || 0) + c;
   if (P.prix === 'moyenne' && P.prix_moyen) return etp * P.prix_moyen;
   if (P.prix === 'titres' && P.prix_ma) {
     // (Recopie de lib/rapportIipHelb.js.) Au titre : un maître-assistant au prix du MA (cours et coordinations) ; tout le reste au prix du MFP. Un invité (statut EXP), au
-    // prix moyen d'un invité du COR quand il est connu (3.5.506), quel que soit son titre.
+    // prix moyen d'un invité du COR quand il est connu, quel que soit son titre.
     const cma = avecCoord ? Math.min(c, y.cetp_helb_ma || 0) : 0;
     const inv = P.prix_invite ? (y.etp_helb_inv || 0) : 0, maInv = P.prix_invite ? (y.etp_helb_ma_inv || 0) : 0;
     const ma = (y.etp_helb_ma || 0) - maInv + cma, autres = Math.max(0, (y.ens_helb || 0) - (y.etp_helb_ma || 0) - (inv - maInv)) + (c - cma);
@@ -85,7 +84,7 @@ function helbAnnee(y, P, avecCoord, inscritsDe, materiel) {
   // Le lissage du décret (art. 17) : la formule de baseDecret (lib/rapportIipHelb.js), recopiée — qui change l'une change l'autre.
   const n = Math.max(1, Math.round(P.lissage || 3)), deb = Number(y.annee.slice(0, 4));
   const civile = C => { let s = 0; for (let k = 2; k < 2 + n; k++) s += (inscritsDe(`${C - k}-${C - k + 1}`) || 0) * P.part / 100; return s / n; };
-  // Les étudiants lissés : la moyenne des trois années académiques précédentes × la part comptée (3.5.555, recopie de baseDecret).
+  // Les étudiants lissés : la moyenne des trois années académiques précédentes × la part comptée.
   const base = civile(deb + 1);
   const allocation = base * (muceDe(deb, P) * 4 / 12 + muceDe(deb + 1, P) * 8 / 12) * P.ponderation, droits = y.tiers ? 0 : (y.recettes || 0), recettes = allocation + droits;
   const etp = y.ens_helb + (avecCoord ? y.cetp_helb : 0), salaires = salairesHelb(y, P, avecCoord), autres = salaires * P.autres / 100;
@@ -94,10 +93,10 @@ function helbAnnee(y, P, avecCoord, inscritsDe, materiel) {
   return { comptes, base, allocation, droits, recettes, etp, salaires, autres, fonct, cout, resultat: recettes - cout, parEtp: etp ? comptes / etp : null };
 }
 const COULEUR_DEPT = { 'Santé': '#5DADE2', 'COMAV': '#9F7AEA', 'Technoeco': '#1F2937', 'Social': '#DC2626', 'IIP': '#F9B619' };
-/* UN VOLET QUI SE REPLIE (3.5.442, Charles : « des volets à refermer là où cela rend la lecture plus fine »). */
+/* UN VOLET QUI SE REPLIE. */
 function Volet({ titre, ouvert = false, droite = null, children }) {
   const [o, setO] = useState(ouvert);
-  // À l'impression, tout volet est ouvert (3.5.483) : une page imprimée ne se déplie pas.
+  // À l'impression, tout volet est ouvert : une page imprimée ne se déplie pas.
   const rac = useRef(null);
   useEffect(() => { if (rac.current?.closest('.zone-impression')) setO(true); }, []);
   return (
@@ -111,8 +110,7 @@ function Volet({ titre, ouvert = false, droite = null, children }) {
 const CARTES = [['blocs_ue', 'Détail par bloc et par UE'], ['coord_helb', 'Postes de coordination HELB'], ['charge', 'La charge'], ['charge_ens', 'Charge : enseignement seul'], ['charge_coord', 'Charge : avec coordinations'], ['charge_admin', 'Charge : avec cadre administratif'], ['couts', 'Le coût de la section'], ['etudiant', 'Le coût d’un étudiant'], ['recettes', 'Ce qu’un étudiant rapporte'], ['helb', 'Pour la HELB'], ['vrio', 'La lecture VRIO'], ['comparaison', 'Les cursus de la HE'],
   ['fonctions', 'Les coordinations'], ['admin', 'Le cadre administratif'], ['statuts', 'Chargés de cours et experts'], ['blocs', 'Par bloc'], ['natures', 'Par nature'], ['enseignants', 'Par enseignant']];
 
-/* LA VALEUR DANS UN BADGE DE LA COULEUR DE SA SÉRIE (3.5.443, Charles : « que les points soient connectés à la légende — le montant,
-   les périodes — dans un badge de la même couleur »). Un rectangle arrondi, texte blanc, posé au-dessus du point ou de la barre, à
+/* LA VALEUR DANS UN BADGE DE LA COULEUR DE SA SÉRIE. Un rectangle arrondi, texte blanc, posé au-dessus du point ou de la barre, à
    droite d'une barre horizontale, au centre d'un segment empilé (cerné de blanc pour s'en détacher). */
 function badge(couleur, fmt = v => v, place = 'haut', rangDe = null) {
   return function Badge({ x, y, width = 0, height = 0, value, index }) {
@@ -121,7 +119,7 @@ function badge(couleur, fmt = v => v, place = 'haut', rangDe = null) {
     let cx = x + width / 2, cy = y - h / 2 - 4;
     if (place === 'centre') cy = y + height / 2;
     if (place === 'droite') { cx = x + width + w / 2 + 4; cy = y + height / 2; }
-    /* LISIBLE SUR UNE COURBE (3.5.444, Charles : « veiller à ce que cela soit lisible ») : à un même point, la série la plus haute garde
+    /* LISIBLE SUR UNE COURBE : à un même point, la série la plus haute garde
        son badge au-dessus, la suivante le prend en dessous, une troisième se décale sur le côté — jamais deux badges l'un sur l'autre. */
     if (rangDe) {
       const r = rangDe(index);
@@ -185,16 +183,16 @@ function Carte({ titre, sous, forme, onForme, onMasquer, children, large, plat }
           </div>)}
         <button type="button" className="text-slate-400 hover:text-slate-700 sans-impression" onClick={onMasquer} aria-label={`Masquer « ${titre} »`} title="Masquer cette partie"><IconX size={15} /></button>
       </EnteteCarte>
-      {/* `plat` : une carte qui n'est qu'un tableau — il va d'un bord à l'autre, sans cadre dans le cadre (3.5.452). */}
+      {/* `plat` : une carte qui n'est qu'un tableau — il va d'un bord à l'autre, sans cadre dans le cadre. */}
       <div className={plat ? '' : 'p-3'}>{children}</div>
     </section>);
 }
 
-/* LES CHIFFRES DE LA PAGE, SELON LES RÉGLAGES (3.5.446) : une fonction pure, lue par la page et par la présentation d'une section
+/* LES CHIFFRES DE LA PAGE, SELON LES RÉGLAGES : une fonction pure, lue par la page et par la présentation d'une section
    (PresentationSection.jsx) — un calcul, deux lecteurs. */
 export function chiffresIipHelb(d, reglages = {}) {
   const mes = { charge: 'etp', cout: 'convention', admin: 'oui', direction: 'oui', coord: 'oui', unite_helb: 'periodes', prix_helb: 'titres', ...(reglages.mesures || {}) };
-  // Une seule bascule (3.5.499) : convention ou coûts réels ; les anciens réglages s'y ramènent.
+  // Une seule bascule : convention ou coûts réels ; les anciens réglages s'y ramènent.
   mes.cout = mes.cout === 'titres' || mes.cout === 'reel' ? 'reel' : 'convention';
   const PH = { ...PARAM_HELB, ...Object.fromEntries(Object.entries(reglages.helb || {}).filter(([, v]) => v !== '' && Number.isFinite(Number(v))).map(([k, v]) => [k, Number(v)])) };
   const inscritsDe = a => { const r = Number(reglages.inscrits?.[a]); return r > 0 ? r : (d?.inscrits_annees?.[a] || 0); };
@@ -202,22 +200,20 @@ export function chiffresIipHelb(d, reglages = {}) {
   PH.prix = mes.prix_helb; PH.prix_ma = d?.prix_helb?.ma; PH.prix_mfp = d?.prix_helb?.mfp; PH.prix_moyen = d?.prix_helb?.moyen; PH.prix_invite = d?.prix_helb?.invite || null; PH.baremes = d?.baremes || null;
   // Les chiffres de chaque année selon les mesures choisies — les mêmes formules que la pièce (lib/rapportIipHelb.js).
   const Y = (d?.Y || []).map(y0 => {
-    // Les inscrits retenus par la direction, année par année (3.5.434) — la pièce applique les mêmes.
+    // Les inscrits retenus par la direction, année par année — la pièce applique les mêmes.
     const ret = Number(reglages.inscrits?.[y0.annee]);
     const y1 = ret > 0 ? { ...y0, inscrits: Math.round(ret), inscrits_lucie: y0.inscrits, recettes: y0.inscrits ? y0.recettes * Math.round(ret) / y0.inscrits : y0.recettes } : y0;
-    // La direction au choix (3.5.493) : le secrétariat reste toujours compté.
+    // La direction au choix : le secrétariat reste toujours compté.
     const y = mes.direction === 'non' && y1.admin?.part_secr != null && !y1.admin.reprise ? { ...y1, admin: { ...y1.admin, part: y1.admin.part_secr } } : y1;
     const avecC = mes.coord === 'oui', avecA = mes.admin === 'oui', reel = mes.cout === 'reel';
     const cI = avecC ? y.cetp_iip : 0, cH = avecC ? y.cetp_helb : 0;
-    /* CONVENTION OU COÛTS RÉELS, POUR TOUTE LA SECTION (3.5.499, Charles : « si convention, MA = CC = CT et MFP = CC = PP, tout en
-       périodes ; si pas, on convertit tout en argent »). L'IIP reste au prix de la circulaire dans les deux lectures. La HELB : en
+    /* CONVENTION OU COÛTS RÉELS, POUR TOUTE LA SECTION. L'IIP reste au prix de la circulaire dans les deux lectures. La HELB : en
        convention, MA = CT (÷ 800, prix CT), le reste = PP (÷ 1 000, prix PP) ; en coûts réels, heures ÷ 480 / 750 et le COR. */
     const ensH = y.ens_helb;   // le serveur l'a déjà compté selon la lecture (paramètre `cout` de la route)
     const pcI = y.per_iip + cI * 800, pcH = reel ? y.per_helb + cH * 800 : (y.per_helb_conv ?? y.per_helb) + (avecC ? (y.cper_helb_conv ?? cH * 800) : 0);
     const adm = avecA ? y.admin.part : 0;
     const coutI = y.cout_iip + (avecC ? y.coord_iip : 0) + adm;
-    /* UN SEUL CALCUL POUR LA HELB (3.5.496, Charles : « soit tout en convention, soit tout en calcul MA / MFP, avec un bouton de
-       bascule ; sinon ce n'est pas correct ») : le coût HELB de la section (cours + coordinations) ET les salaires du résultat de la
+    /* UN SEUL CALCUL POUR LA HELB : le coût HELB de la section (cours + coordinations) ET les salaires du résultat de la
        HELB (`salaires_imposes`, lus par helbAnnee) viennent de la même mesure — convention, coût réel MA / MFP, ou coût moyen brut. */
     const coursH = reel ? salairesHelb(y, PH, false) : (y.cout_helb_conv ?? y.cout_helb);
     const coutH = reel ? salairesHelb(y, PH, avecC) : coursH + (avecC ? (y.coord_helb_conv ?? y.coord_helb) : 0);
@@ -237,15 +233,15 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
   const memo = useMemo(lire, []);
   const [sections, setSections] = useState([]);
   const [sectionChoisie, setSection] = useState(sectionOuverture(memo.section));
-  /* DANS LIRE ET COMPARER (3.5.461, Charles : « si co-dip, alors données complémentaires ») : la section est celle de la lecture. */
+  /* DANS LIRE ET COMPARER : la section est celle de la lecture. */
   const section = sectionFixe || sectionChoisie;
-  // `dernieres` (3.5.550) : la fiche d'une section s'ouvre sur les N dernières années.
+  // `dernieres` : la fiche d'une section s'ouvre sur les N dernières années.
   const [annees, setAnnees] = useState(dernieres ? null : memo.annees || null);
   const [reglages, setReglages] = useState(memo.reglages || {});
   const [d, setD] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [enCours, setEnCours] = useState(false);
-  /* À L'IMPRESSION (3.5.483, Charles, PDF du 16 novembre : « un peu déçu de la présentation quand on imprime ») : les réglages de l'écran
+  /* À L'IMPRESSION : les réglages de l'écran
      cèdent la place à une ligne qui les dit ; les années de coordinations sont dépliées. */
   const racine = useRef(null);
   const [enImpression, setEnImpression] = useState(false);
@@ -256,7 +252,7 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
       setSections((Array.isArray(l) ? l : []).map(s => s.code || s).filter(Boolean))).catch(() => {});
   }, []);
   useEffect(() => { if (sectionFixe) setAnnees(null); }, [sectionFixe]);
-  /* LA MOYENNE DE L'ASBL (3.5.497, Charles : « je veux la moyenne ASBL ») : étudiants des deux établissements par ETP enseignant, lue de
+  /* LA MOYENNE DE L'ASBL : étudiants des deux établissements par ETP enseignant, lue de
      Lire et comparer (GET /api/pilotage/lecture, ASBL) pour la dernière année choisie. */
   const [asbl, setAsbl] = useState(null);
   const derniere = (annees || d?.annees || []).slice(-1)[0];
@@ -283,8 +279,8 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
   const majForme = k => v => maj('graphes', { ...(reglages.graphes || {}), [k]: v });
   const masques = reglages.masques || [];
   const masquer = k => () => maj('masques', [...masques, k]);
-  // `focus` (3.5.551) : la fiche d'une section ne montre ni les cursus de la HE ni le rang parmi eux (VRIO). À l'étape « attributions »
-  // (3.5.552), ni l'argent : il est à l'étape « frais et coûts ».
+  // `focus` : la fiche d'une section ne montre ni les cursus de la HE ni le rang parmi eux (VRIO). À l'étape « attributions »
+  // ni l'argent : il est à l'étape « frais et coûts ».
   const vu = k => !masques.includes(k) && !(focus && ['comparaison', 'vrio', 'couts', 'etudiant', 'recettes', 'helb', 'admin', 'charge_ens', 'charge_coord', 'charge_admin', 'fonctions', 'blocs', 'natures', 'enseignants', 'statuts'].includes(k));
   const [filtresOuverts, setFiltresOuverts] = useState(false);
 
@@ -295,7 +291,7 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
     const j = await r.json(); if (!r.ok) { setErreur(j.error || 'La pièce ne s’est pas composée.'); return; }
     ouvrirApercu({ html: j.html, titre: j.titre, sousTitre: (annees || []).join(' · '), nomFichier: j.nom });
   };
-  /* SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026) : la pièce IIP et HELB se produit depuis Éditions, avec les réglages de
+  /* SORTIR → ÉDITIONS : la pièce IIP et HELB se produit depuis Éditions, avec les réglages de
      l'écran. Seule la page qui porte la barre (pas un bloc d'une autre page) la déclare. */
   const enEditions = useEditionsEcran([!focus && Y.length > 0 && { cle: 'iip-helb', label: `IIP et HELB, année par année — ${section || ''}`, description: (annees || []).join(' · '), onClick: imprimer }]);
 
@@ -303,7 +299,7 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
   const fCh = mes.charge === 'periodes' ? n0 : n2, uCh = mes.charge === 'periodes' ? 'périodes' : 'ETP';
   const totI = Y.reduce((t, y) => t + y.coutI, 0), totH = Y.reduce((t, y) => t + y.coutH, 0);
   const methode = mes.cout === 'reel' ? 'coûts réels (IIP à la circulaire, HELB au COR)' : 'convention (MA = CT, MFP = PP)';
-  // Le coût HELB d'une coordination, selon la lecture (3.5.499) : convention = titre (MA ÷ 800 au prix CT, sinon ÷ 1 000 au prix PP) ; réel = le COR.
+  // Le coût HELB d'une coordination, selon la lecture : convention = titre (MA ÷ 800 au prix CT, sinon ÷ 1 000 au prix PP) ; réel = le COR.
   const prixEtpHelb = t => (PH.prix === 'moyenne' ? PH.prix_moyen : PH.prix === 'fixe' ? PH.cmbp : t === 'MA' ? PH.prix_ma : (PH.prix_mfp || PH.prix_ma)) || 0;
   const coutCoordH = c => (mes.cout === 'reel' ? (c.etp_helb || 0) * prixEtpHelb(c.titre_helb) : (c.cout_helb_conv ?? c.cout_helb ?? 0));
   const segm = (k, opts) => (
@@ -318,10 +314,9 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
         <p className="text-second text-slate-600 m-0">{section} · {(annees?.length ? annees : d.annees || []).map(court).join(', ')} · charge en {mes.charge === 'periodes' ? 'périodes' : 'ETP'} ·
           {' '}{methode} · {mes.coord === 'oui' ? 'avec' : 'sans'} coordinations · {mes.admin === 'oui' ? 'avec' : 'sans'} cadre administratif
           {Object.keys(reglages.inscrits || {}).filter(a => reglages.inscrits[a]).length ? ` · inscrits retenus : ${Object.entries(reglages.inscrits).filter(([, v]) => v).map(([a, v]) => `${court(a)} ${v}`).join(', ')}` : ''}</p>)}
-      {/* LA BASCULE EN TÊTE (3.5.509, Charles : « je ne vois plus le choix entre convention et MA/MFP ») : elle passait hors de vue au bout
+      {/* LA BASCULE EN TÊTE : elle passait hors de vue au bout
           d'une barre trop longue. Convention / coûts réels vient d'abord ; ce qui est compté suit, visible, sur la ligne d'en dessous. */}
-      {/* LES FILTRES DANS UN PANNEAU (3.5.552, maquette validée : « ce sont des filtres ; un menu qui apparaît, avec des options à cocher,
-          pour gagner de la place ») : en fiche de section, tous les réglages derrière un bouton ; les choix actifs en pastilles. */}
+      {/* LES FILTRES DANS UN PANNEAU : en fiche de section, tous les réglages derrière un bouton ; les choix actifs en pastilles. */}
       {focus && (
         <div className="relative flex flex-nowrap items-center gap-2 sans-impression">
           <button type="button" className="controle inline-flex items-center gap-2 font-semibold flex-none" aria-expanded={filtresOuverts} onClick={() => setFiltresOuverts(o => !o)}>
@@ -372,7 +367,7 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
         {!enEditions && <button type="button" className="bouton bouton-sortir inline-flex items-center gap-1.5 whitespace-nowrap" onClick={imprimer} disabled={!Y.length}>
           <IconSend size={15} />Imprimer</button>}
       </div>
-      {/* Ce qui est compté, en clair sur une seconde ligne (3.5.510, Charles : « ce n'est pas clair » derrière Filtres). */}
+      {/* Ce qui est compté, en clair sur une seconde ligne. */}
       <div className="flex flex-wrap items-center gap-2 text-second text-slate-600 sans-impression">
         <span className="font-semibold">Ce qui est compté :</span>
         {segm('charge', [['etp', 'ETP'], ['periodes', 'Périodes']])}
@@ -400,8 +395,7 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
       {!d ? <p className="text-second text-slate-400">{enCours ? 'Calcul… (quelques secondes la première fois)' : ''}</p> : !Y.length
         ? <p className="text-second text-slate-500">Aucune attribution en {section} pour ces années.</p> : (<>
         {!focus && (() => {
-          /* DES CARTES DE MÊME TAILLE, LES INDICATEURS CLÉS EN ÉVIDENCE (3.5.445, Charles : « des cartes de même taille, un peu de
-             couleurs, mettre en évidence les indicateurs clés »). Quatre clés, grandes, liseré et chiffre de couleur ; six autres, petites,
+          /* DES CARTES DE MÊME TAILLE, LES INDICATEURS CLÉS EN ÉVIDENCE. Quatre clés, grandes, liseré et chiffre de couleur ; six autres, petites,
              dans une grille régulière. */
           const h = HY[HY.length - 1].h;
           const timH = d.comparaison?.cursus?.find(c => c.tim);
@@ -432,9 +426,8 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
             forme={forme('charge', 'empile')} onForme={majForme('charge')} onMasquer={masquer('charge')}>
             <Graphe forme={forme('charge', 'empile')} fmt={fCh} donnees={Y.map(y => ({ lib: y.lib, iip: y.chI, helb: y.chH }))} />
           </Carte>}
-          {/* LE DÉTAIL PAR BLOC ET LES COORDINATIONS HELB (3.5.491, Charles : « intégrer la partie bloc 1, 2 et 3, ainsi que la partie
-              coordination — dans la gestion, important ») : la dernière année choisie, comme le rapport de charge ETP d'une section. */}
-          {/* QUI ENSEIGNE (3.5.558, maquette validée de la fiche d'une section) : la dernière année, en un anneau. */}
+          {/* LE DÉTAIL PAR BLOC ET LES COORDINATIONS HELB : la dernière année choisie, comme le rapport de charge ETP d'une section. */}
+          {/* QUI ENSEIGNE : la dernière année, en un anneau. */}
           {focus && Y.length > 0 && (() => {
             const y = Y[Y.length - 1];
             const som = (re, cote) => Object.entries(y.statuts || {}).filter(([c]) => re.test(c)).reduce((t, [, v]) => t + (cote === 'tout' ? (v.iip || 0) + (v.helb || 0) : (v[cote] || 0)), 0);
@@ -449,11 +442,10 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
           })()}
           {(vu('blocs_ue') || vu('coord_helb')) && Y.length > 0 && (
             <ChargeParBloc annee={Y[Y.length - 1].annee} section={section} voir={{ blocs: vu('blocs_ue'), coord: vu('coord_helb') }} compact={focus} />)}
-          {/* LA CHARGE EN TROIS LECTURES (3.5.482, Charles : « la charge ETP sans coordination, avec coordination et avec admin — à la
-              carte ») : trois cartes, chacune son graphique, quelles que soient les mesures choisies — on garde à l'impression celles qu'on
+          {/* LA CHARGE EN TROIS LECTURES : trois cartes, chacune son graphique, quelles que soient les mesures choisies — on garde à l'impression celles qu'on
               veut. Le cadre administratif (direction, secrétariat : IIP) en ETP, au prorata des inscrits de la section. */}
           {(() => {
-            // Le secrétariat toujours, la direction si elle est comptée ; au prorata des périodes de la section (3.5.493).
+            // Le secrétariat toujours, la direction si elle est comptée ; au prorata des périodes de la section.
             const admEtp = y => (y.admin?.etp_secr != null ? y.admin.etp_secr + (mes.direction === 'non' ? 0 : y.admin.etp_dir || 0) : 0);
             const sansAdm = Y.some(y => !(y.admin?.fonctions || []).length);
             return [
@@ -536,7 +528,7 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
                       value={reglages.materiel?.[y.annee] ?? ''} onChange={e => maj('materiel', { ...(reglages.materiel || {}), [y.annee]: e.target.value.replace(',', '.') })} aria-label={`Matériel ${y.annee}`} />
                     <span className="w-6 text-mention text-slate-500">€</span>
                   </label>))}</div>}
-                {/* UN ETP DE LA HELB (3.5.463) : ses heures, et son prix — plusieurs calculs côte à côte. */}
+                {/* UN ETP DE LA HELB : ses heures, et son prix — plusieurs calculs côte à côte. */}
                 <div className="intertitre pt-2">Un ETP de la HELB</div>
                 <p className="text-second text-slate-600 m-0">Un temps plein : 480 h pour la théorie d’un maître-assistant, 750 h pour tout le reste (TP, maîtres de formation pratique, praticiens), 1 400 h pour une coordination. Le titre se lit dans la colonne « HELB » de la ligne d’attribution (à défaut, le statut HELB de la fiche), la théorie ou le TP dans la colonne TH/TP. Les lignes HELB des attributions sont lues :</p>
                 <div className="flex flex-wrap gap-2">
@@ -589,8 +581,7 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
           </Carte>}
 
           {vu('vrio') && (() => {
-            /* LA LECTURE VRIO (3.5.439, Charles : « un dossier très clair, transparent, qui montre une section optimisée, porteuse, une valeur
-               VRIN/VRIO »). Les preuves sont calculées ici, la lecture se réécrit (gardée avec les réglages, reprise par la pièce). */
+            /* LA LECTURE VRIO. Les preuves sont calculées ici, la lecture se réécrit (gardée avec les réglages, reprise par la pièce). */
             const C = (d.comparaison?.cursus || []).filter(c => c.ratio).sort((a, b) => b.ratio - a.ratio);
             const tim = C.find(c => c.tim), rang = C.findIndex(c => c.tim) + 1;
             const res = HY.reduce((t, x) => t + x.h.resultat, 0), apport = HY.reduce((t, x) => t + (x.y.admin.part || 0) + u95(x.y), 0);
@@ -621,13 +612,12 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
           })()}
 
           {vu('comparaison') && d.comparaison && (() => {
-            /* LA COMPARAISON, DIDACTIQUE (3.5.442, Charles : « des graphes pour comparer les départements et placer TIM, et l'IIP ; TIM face à
-               l'IIP ; la bande de couleur du département — santé bleu clair, COMAV mauve, Technoeco noir, Social rouge, IIP jaune ; des volets »). */
+            /* LA COMPARAISON, DIDACTIQUE. */
             const tous = [...d.comparaison.cursus, ...(d.comparaison.iip || [])];
             const ann = ['2022-2023', '2023-2024', '2024-2025', '2025-2026'];
             const val = (c, a) => { const v = c.series[a] || (a === d.comparaison.annee ? [c.etu, c.etp] : null); return v && v[1] ? v : null; };
             const ratioCs = (cs, a = d.comparaison.annee) => { let e = 0, t = 0; for (const c of cs) { const v = val(c, a); if (v) { e += v[0]; t += v[1]; } } return t ? e / t : null; };
-            /* LES DÉPARTEMENTS FONT FOI (3.5.465) : le document « ratio par département » de la HELB (étudiants finançables ÷ ETP), quatre
+            /* LES DÉPARTEMENTS FONT FOI : le document « ratio par département » de la HELB (étudiants finançables ÷ ETP), quatre
                départements, quatre années ; à défaut la somme des cursus. L'ensemble de la HELB = la somme des départements. */
             const DEP = d.comparaison.departements?.departements || {};
             const ratioDep = (dp, a = d.comparaison.annee) => { const v = DEP[dp]?.[a]; return v && v[1] ? v[0] / v[1] : ratioCs(d.comparaison.cursus.filter(c => c.dept === dp), a); };
@@ -706,7 +696,7 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
                   <Td align="droite">{n2(Y.reduce((t, y) => t + y.cetp_iip, 0))}</Td><Td align="droite">{n2(Y.reduce((t, y) => t + y.cetp_helb, 0))}</Td>
                   <Td align="droite">{eur(Y.reduce((t, y) => t + y.coord_iip, 0))}</Td><Td align="droite">{eur(Y.reduce((t, y) => t + y.coord.reduce((u, c) => u + coutCoordH(c), 0), 0))}</Td></tr>
                 {Y.flatMap(y => {
-                  // UNE ANNÉE, UN VOLET (3.5.442) : le sous-total de l'année, un clic déplie ses fonctions.
+                  // UNE ANNÉE, UN VOLET : le sous-total de l'année, un clic déplie ses fonctions.
                   const ouvert = enImpression || coordOuv.includes(y.annee), bascule = () => setCoordOuv(x => (x.includes(y.annee) ? x.filter(a => a !== y.annee) : [...x, y.annee]));
                   if (!y.coord.length) return [<tr key={y.annee} className="border-b border-slate-100"><Td>{y.annee}</Td><Td className="text-slate-400" colSpan={7}>Aucune coordination encodée (Personnel → fiche → Fonctions, année {y.annee}).</Td></tr>];
                   const somme = k => y.coord.reduce((t, c) => t + (c[k] || 0), 0);
@@ -737,10 +727,9 @@ export default function IipHelbGestion({ sectionFixe = null, dernieres = null, f
 
           {[['statuts', 'La balance par école : chargés de cours, experts et invités (ETP)'], ['blocs', 'L’enseignement par bloc (ETP)'], ['natures', 'L’enseignement par nature (ETP)']].map(([k, t]) => vu(k) && (
             <Carte key={k} plat large={k === 'statuts'} titre={t} onMasquer={masquer(k)}>
-              {/* LES DISQUES DE LA BALANCE (3.5.472, Charles : « des disques, avec la part de profs invités et experts pour chaque école
-                  sur les années ») : une ligne par école, un disque par année — chargés de cours, experts et invités, en ETP. */}
+              {/* LES DISQUES DE LA BALANCE : une ligne par école, un disque par année — chargés de cours, experts et invités, en ETP. */}
               {k === 'statuts' && (() => {
-                // « Les deux écoles réunies » (3.5.473, Charles : « et la part globale toute école confondue ») : IIP + HELB.
+                // « Les deux écoles réunies » : IIP + HELB.
                 const part = (y, cote, re) => Object.entries(y.statuts || {}).filter(([c]) => re.test(c)).reduce((t, [, v]) => t + (cote === 'tout' ? (v.iip || 0) + (v.helb || 0) : (v[cote] || 0)), 0);
                 const COUL = { cc: 'var(--g-1)', exp: 'var(--g-3)', autre: 'var(--g-vide)' };
                 return (

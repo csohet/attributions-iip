@@ -40,7 +40,7 @@ import { motsDuPdf } from '../lib/motsDuPdf.js';
 import { lireHoraire, dureeMinutes } from '../lib/lireHoraireEDT.js';
 
 const r = Router();
-// Une séance qui porte des présences ne se supprime pas (3.1.428) : clause des suppressions en lot.
+// Une séance qui porte des présences ne se supprime pas : clause des suppressions en lot.
 const SP = 'NOT EXISTS (SELECT 1 FROM presence pr WHERE pr.seance_id = horaire_seance.id)';
 const upload = multer({ storage: multer.memoryStorage(),
                         limits: { fileSize: 20 * 1024 * 1024 } });
@@ -71,7 +71,7 @@ export function migrerHoraire(base = db) {
     CREATE INDEX IF NOT EXISTS idx_hs_prof ON horaire_seance(professeur_id);
     CREATE INDEX IF NOT EXISTS idx_hs_date ON horaire_seance(date);
   `);
-  /* L'ÉDITEUR D'HORAIRE (28 septembre 2026) : la table avait été pensée pour
+  /* L'ÉDITEUR D'HORAIRE : la table avait été pensée pour
      qu'un créateur d'horaire l'écrive un jour — « rien ne sera à jeter ». Il
      lui manquait le groupe, la trace de qui a posé ou déplacé, l'annulation,
      et la marque qui protège une séance retouchée dans Lucie d'un import. */
@@ -82,9 +82,7 @@ export function migrerHoraire(base = db) {
     if (!cols.includes(nom)) base.exec(`ALTER TABLE horaire_seance ADD COLUMN ${nom} ${type}`);
   }
   base.exec('CREATE INDEX IF NOT EXISTS idx_hs_groupe ON horaire_seance(groupe_id)');
-  /* LE NOM D'HYPERPLANNING N'EST PAS TOUJOURS CELUI DE LUCIE (Charles, 29
-     septembre 2026 : « ELJASZUK » dans l'export, « ELJASUK » dans Lucie, et
-     c'est Lucie qui a raison). On ne corrige pas une donnée juste pour
+  /* LE NOM D'HYPERPLANNING N'EST PAS TOUJOURS CELUI DE LUCIE. On ne corrige pas une donnée juste pour
      satisfaire un fichier : on dit une fois pour toutes que ce texte-là
      désigne cette personne-là, et chaque import le relit. */
   base.exec(`CREATE TABLE IF NOT EXISTS horaire_alias_prof (
@@ -189,8 +187,7 @@ r.post('/import', authRequired, gesteRequis('planification.horaire_importer'), u
         'SELECT id FROM horaire_lot WHERE annee_scolaire = ? AND classe IS ?'
       ).all(an, lu.classe || null);
       /* Le réimport remplace l'ancien lot SAUF ce qui ne lui appartient plus :
-         une séance retouchée dans Lucie, une séance qui porte des présences
-         (3.1.428). Elles passent au nouveau lot, et le fichier ne les double pas. */
+         une séance retouchée dans Lucie, une séance qui porte des présences. Elles passent au nouveau lot, et le fichier ne les double pas. */
       const gardees = [];
       for (const a of anciens) {
         gardees.push(...db.prepare(`SELECT id, date, heure_debut, COALESCE(cours_code, matiere, '') AS quoi FROM horaire_seance
@@ -239,7 +236,7 @@ r.get('/lots', authRequired, (req, res) => {
 
 r.delete('/lot/:id', authRequired, roleRequired('admin', 'directeur',
          'directeur_adjoint'), (req, res) => {
-  // Les séances qui portent des présences restent, et leur lot avec elles (3.1.428).
+  // Les séances qui portent des présences restent, et leur lot avec elles.
   db.prepare(`DELETE FROM horaire_seance WHERE lot_id = ? AND ${SP}`).run(req.params.id);
   const restent = db.prepare('SELECT COUNT(*) n FROM horaire_seance WHERE lot_id = ?').get(req.params.id).n;
   if (!restent) db.prepare('DELETE FROM horaire_lot WHERE id = ?').run(req.params.id);
@@ -419,7 +416,7 @@ r.get('/comparaison', authRequired, (req, res) => {
 
 /* ══ L'ÉDITEUR D'HORAIRE — LA SEMAINE, LES TUILES, LE BAC ════════════════════
  *
- * Demandé par Charles le 28 septembre 2026 : « copier le fonctionnement
+ * Demandé : « copier le fonctionnement
  * d'Hyperplanning, mais en plus simple ; une grille qui montre la semaine, des
  * tuiles déplaçables pour les blocs de 2 h ou 1 h, sur base des attributions
  * et des groupes ». Deux usages sont à prévoir, sans savoir encore lequel
@@ -441,12 +438,11 @@ r.get('/comparaison', authRequired, (req, res) => {
  * peuvent avoir cours ensemble — c'est ainsi qu'un labo se dédouble.
  */
 const EDITEURS = ['admin', 'directeur', 'directeur_adjoint', 'editeur'];
-/* LA COORDINATION MODIFIE LES SÉANCES DE SES SECTIONS (3.5.724, Charles, 26 novembre 2026 — idées 56 et 58 : l'écran lui montrait les
-   gestes, le serveur les refusait). Poser, déplacer, changer le professeur, annuler, recopier : bornés par `sectionPermise`.
+/* LA COORDINATION MODIFIE LES SÉANCES DE SES SECTIONS. Poser, déplacer, changer le professeur, annuler, recopier : bornés par `sectionPermise`.
    L'import, les alias et le changement de cours en série restent à la direction et au secrétariat. */
 const EDITEURS_SEANCE = [...EDITEURS, 'coordination'];
 const qui = req => req.user?.email || req.user?.nom || null;
-/* LE MOTIF D'UNE ANNULATION (3.5.826, idée tirée d'Hyperplanning, Charles : « motif d'annulation et heures données ») : une liste
+/* LE MOTIF D'UNE ANNULATION : une liste
    fermée, obligatoire dès qu'on annule. Il dit, un an après, pourquoi une séance n'a pas eu lieu ; et « déplacée » ne retire rien
    aux heures données (une autre séance la remplace). */
 export const MOTIFS_ANNULATION = { absence: 'Absence de l’enseignant', fermeture: 'Fermeture de l’école ou férié', greve: 'Grève, intempéries',
@@ -457,8 +453,7 @@ const iso = d => d.toISOString().slice(0, 10);
 const ajouterJours = (dateIso, n) => { const d = new Date(dateIso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const lundiDe = dateIso => { const d = new Date(dateIso + 'T12:00:00Z'); const j = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - j); return iso(d); };
 
-/* LES JOURS FÉRIÉS se calculent : dates fixes, et celles qui suivent Pâques.
-   Le 27 septembre est la fête de la Fédération Wallonie-Bruxelles. */
+/* LES JOURS FÉRIÉS se calculent : dates fixes, et celles qui suivent Pâques. est la fête de la Fédération Wallonie-Bruxelles. */
 function paques(an) {
   const a = an % 19, b = Math.floor(an / 100), c = an % 100, d = Math.floor(b / 4), e = b % 4;
   const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
@@ -466,7 +461,7 @@ function paques(an) {
   const mois = Math.floor((h + l - 7 * m + 114) / 31), jour = ((h + l - 7 * m + 114) % 31) + 1;
   return `${an}-${String(mois).padStart(2, '0')}-${String(jour).padStart(2, '0')}`;
 }
-/* LES JOURS FERMÉS DE L'ÉCOLE S'AJOUTENT AUX FÉRIÉS LÉGAUX (3.5.058, agenda de l'école : mardi gras, 2 novembre…) — ici,
+/* LES JOURS FERMÉS DE L'ÉCOLE S'AJOUTENT AUX FÉRIÉS LÉGAUX — ici,
    une fois : l'horaire, la simulation, le congé-éducation et le temps de travail les lisent tous par cette fonction. */
 export function joursFeries(an) {
   const m = joursFeriesLegaux(an);
@@ -510,7 +505,7 @@ r.get('/classes', authRequired, (req, res) => {
 // Les professeurs qui ont un groupe cette année, et les locaux.
 r.get('/referentiel', authRequired, (req, res) => {
   const an = req.query.annee || anneeDeTravail(req);
-  /* TOUS LES PROFESSEURS DE L'ANNÉE (3.5.715, Charles : « Sara VIEIRA n'est pas dans la liste ») : la liste ne venait que des
+  /* TOUS LES PROFESSEURS DE L'ANNÉE : la liste ne venait que des
      groupes de planification (table `groupe`) ; un professeur attribué sans groupe planifié ne pouvait pas être nommé sur une séance.
      Les attributions de l'année s'y ajoutent ; « À DÉSIGNER » n'est pas un professeur. */
   const profs = db.prepare(`SELECT DISTINCT p.id, p.nom, p.prenom FROM professeur p
@@ -540,7 +535,7 @@ function conflitsDe(seances) {
   for (let i = 0; i < actives.length; i++) for (let j = i + 1; j < actives.length; j++) {
     const a = actives[i], b = actives[j];
     if (a.date !== b.date || !(hm(a.heure_debut) < hm(b.heure_fin) && hm(b.heure_debut) < hm(a.heure_fin))) continue;
-    // UN COURS DONNÉ À DEUX CLASSES N'EST PAS UN CONFLIT (5 octobre 2026) : le
+    // UN COURS DONNÉ À DEUX CLASSES N'EST PAS UN CONFLIT : le
     // tronc commun d'Optométrie et d'Orthoptie entre dans l'horaire de chacune,
     // même professeur, même heure, même cours — c'est une seule séance.
     const commune = a.section !== b.section || a.bloc !== b.bloc
@@ -581,7 +576,7 @@ r.get('/semaine', authRequired, (req, res) => {
   const toutes = db.prepare(`SELECT * FROM horaire_seance WHERE annee_scolaire = ? AND date BETWEEN ? AND ?`).all(an, lundi, dimanche);
   const conf = conflitsDe(toutes);
   for (const s of seances) s.conflits = [...(conf.get(s.id) || [])];
-  /* LE PARALLÈLE AVEC LES ATTRIBUTIONS (3.5.726, Charles : « je vois bien les groupes… où est le parallèle dans l'horaire ? ») :
+  /* LE PARALLÈLE AVEC LES ATTRIBUTIONS :
      le ou les professeurs que les attributions de l'année mettent sur le cours et le groupe de la séance. */
   try {
     const attr = db.prepare(`SELECT a.id attribution_id, a.professeur_id id, p.nom, p.prenom, a.code,
@@ -598,7 +593,7 @@ r.get('/semaine', authRequired, (req, res) => {
       const tous = !g ? l.filter(a => String(a.code || '').toUpperCase() === 'TS') : [];
       const r = (sien.length ? sien : tous).filter(a => a.id).map(a => ({ id: a.id, nom: `${String(a.nom || '').toUpperCase()} ${a.prenom || ''}`.trim() }));
       x.prof_attribution = [...new Map(r.map(a => [a.id, a])).values()];
-      // LE LIEN RÉEL (3.5.727) : les attributions du cours, pour relier la séance ; et celle qui la porte.
+      // LE LIEN RÉEL : les attributions du cours, pour relier la séance ; et celle qui la porte.
       x.attributions = l.map(a => ({ id: a.attribution_id, code: a.code, professeur_id: a.id || null, prof: a.nom ? `${String(a.nom).toUpperCase()} ${a.prenom || ''}`.trim() : 'à désigner',
         activite: a.activite || null, periodes: a.periodes }));
       x.attribution = x.attribution_id ? x.attributions.find(a => a.id === x.attribution_id) || null : null;
@@ -631,7 +626,7 @@ r.get('/semaine', authRequired, (req, res) => {
         pose_semaine: Math.round(poseSem.get(an, g.id, lundi, dimanche).m / 6) / 10 };
     });
   }
-  /* LA VUE D'UN PROFESSEUR A AUSSI SON BAC (3.5.718, Charles : « je ne sais pas ajouter un cours depuis l'horaire de Sara ») :
+  /* LA VUE D'UN PROFESSEUR A AUSSI SON BAC :
      ses attributions de l'année, une carte par cours, activité et groupe. Poser une carte écrit la séance à son nom, avec la
      lettre du groupe (sous_groupe) que lisent les présences. Les heures se comptent sur les séances déjà posées à son nom. */
   if (vue === 'professeur' && cle) {
@@ -643,7 +638,7 @@ r.get('/semaine', authRequired, (req, res) => {
       FROM attribution a LEFT JOIN activite_type t ON t.id = a.activite_id LEFT JOIN professeur p ON p.id = a.professeur_id
       WHERE a.annee_scolaire = ? AND a.professeur_id = ? AND a.code_cours IS NOT NULL AND COALESCE(a.en_conge, 0) = 0
       ORDER BY a.code_cours, a.code`).all(an, profId);
-    // Les heures se lisent sur le LIEN réel (3.5.727) : les séances reliées à cette attribution.
+    // Les heures se lisent sur le LIEN réel : les séances reliées à cette attribution.
     const pose = db.prepare(`SELECT COALESCE(SUM(minutes), 0) AS m FROM horaire_seance WHERE annee_scolaire = ? AND attribution_id = ? AND annule = 0`);
     const poseSem = db.prepare(`SELECT COALESCE(SUM(minutes), 0) AS m FROM horaire_seance WHERE annee_scolaire = ? AND attribution_id = ? AND annule = 0 AND date BETWEEN ? AND ?`);
     bac = attrs.map(a => {
@@ -660,7 +655,7 @@ r.get('/semaine', authRequired, (req, res) => {
   res.json({ annee: an, lundi, jours, semaine, seances, bac });
 });
 
-/* LE « + » DE L'HORAIRE (3.5.750, Charles : « bouton + pour horaire ») : les attributions qu'on peut poser, quelle que soit la vue
+/* LE « + » DE L'HORAIRE : les attributions qu'on peut poser, quelle que soit la vue
    (classe : les unités de la classe ; professeur : ses attributions ; local : toutes celles du périmètre), avec les heures déjà
    posées sur le lien réel. La séance se pose ensuite par POST /seance avec `attribution_id` (cours, professeur, groupe, lien). */
 r.get('/a-placer', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
@@ -716,7 +711,7 @@ function sectionPermise(req, section) {
 /* « C'EST LA MÊME PERSONNE » : le texte de l'export désigne ce professeur.
    Enregistré pour les imports suivants, et appliqué tout de suite aux séances
    déjà importées sous ce texte sans professeur reconnu — sans ré-import. */
-/* LA COORDINATION AUSSI (3.5.749, Charles : « que chaque coordination puisse avoir accès à ses corrections ») : elle dit qui est
+/* LA COORDINATION AUSSI : elle dit qui est
    qui, mais seules les séances de SES sections prennent le professeur tout de suite. */
 r.post('/alias', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const texte = String(req.body?.texte || '').trim();
@@ -737,7 +732,7 @@ r.post('/alias', authRequired, gesteRequis('planification.horaire_ecrire'), (req
 
 r.post('/seance', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const b = req.body || {};
-  if (b.attribution_id) {   // depuis le bac d'un professeur (3.5.718)
+  if (b.attribution_id) {   // depuis le bac d'un professeur
     const at = db.prepare('SELECT * FROM attribution WHERE id = ?').get(Number(b.attribution_id));
     if (!at || !at.code_cours) return res.status(404).json({ error: 'Attribution inconnue.' });
     if (!sectionPermise(req, at.section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
@@ -770,8 +765,7 @@ r.post('/seance', authRequired, gesteRequis('planification.horaire_ecrire'), (re
   res.json({ ok: true, id: info.lastInsertRowid, conflits: conflitsDeLaSeance(info.lastInsertRowid) });
 });
 
-/* LA SÉRIE D'UNE SÉANCE (3.5.828, idée tirée d'Hyperplanning, maquette validée : « une séance appartient à sa série ; on choisit ce
-   que le geste touche »). La série = les séances du même cours, même groupe, même enseignant, même classe, même jour de la semaine et
+/* LA SÉRIE D'UNE SÉANCE. La série = les séances du même cours, même groupe, même enseignant, même classe, même jour de la semaine et
    mêmes heures, sur l'année, non annulées. Une séance déjà retouchée seule (autre jour ou autres heures) n'en est plus. */
 const jourSem = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;
 function serieDe(s, apres = false) {
@@ -781,9 +775,7 @@ function serieDe(s, apres = false) {
       ${apres ? 'AND date > ?' : ''} ORDER BY date`).all(s.annee_scolaire, s.id, s.cours_code || '', s.sous_groupe || '', s.professeur_id || 0,
     s.section || '', s.bloc || '', s.heure_debut, s.heure_fin, ...(apres ? [s.date] : [])).filter(x => jourSem(x.date) === jourSem(s.date));
 }
-/* LES SEMAINES D'UN COURS (3.5.831, Charles : « quand je clique sur un cours positionné, j'attends qu'il sélectionne dans la barre
-   toutes les semaines où ce cours est positionné, même si l'heure est différente ; mêmes heures : cellules bleues ; heures qui
-   divergent : entourées de bleu »). Le cours = même code, même groupe, même classe (section et bloc) ; non annulées. `meme` : même
+/* LES SEMAINES D'UN COURS. Le cours = même code, même groupe, même classe (section et bloc) ; non annulées. `meme` : même
    jour de la semaine et mêmes heures que la séance cliquée. */
 r.get('/occurrences/:id', authRequired, (req, res) => {
   const s = db.prepare('SELECT * FROM horaire_seance WHERE id = ?').get(Number(req.params.id));
@@ -802,8 +794,7 @@ r.get('/serie/:id', authRequired, (req, res) => {
   res.json({ suivantes: serieDe(s, true).length, toutes: serieDe(s).length });
 });
 
-/* DUPLIQUER UNE SÉANCE (3.5.997, Charles, 4 décembre 2026 : « on ne sait pas dupliquer facilement un cours ; avec un clic
-   droit »). La copie garde cours, groupe, enseignant, local et attribution ; elle prend la date et les heures demandées (à défaut,
+/* DUPLIQUER UNE SÉANCE. La copie garde cours, groupe, enseignant, local et attribution ; elle prend la date et les heures demandées (à défaut,
    les mêmes). Ni présences ni annulation ne la suivent. */
 r.post('/seance/:id/dupliquer', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const s = db.prepare('SELECT * FROM horaire_seance WHERE id = ?').get(Number(req.params.id));
@@ -829,17 +820,17 @@ r.put('/seance/:id', authRequired, gesteRequis('planification.horaire_ecrire'), 
   const b = { date: s.date, heure_debut: s.heure_debut, heure_fin: s.heure_fin, ...req.body };
   const err = horaireValide(b);
   if (err) return res.status(400).json({ error: err });
-  /* LE PROFESSEUR D'UNE SÉANCE (3.5.724, idée 56 : séances importées au nom de Mme Warnimont au lieu de Mme Van Bogaert). Avec
+  /* LE PROFESSEUR D'UNE SÉANCE. Avec
      `suivantes`, aussi les séances suivantes du même cours, du même groupe et du même professeur (d'origine), dans la même section. */
   let profNouveau = s.professeur_id, suivantes = 0;
   if ('professeur_id' in req.body) {
     profNouveau = Number(req.body.professeur_id) || null;
     if (profNouveau && !db.prepare('SELECT 1 FROM professeur WHERE id = ?').get(profNouveau)) return res.status(404).json({ error: 'Professeur inconnu.' });
   }
-  /* LE LIEN À L'ATTRIBUTION (3.5.727) : donné explicitement (`attribution_id`, 0 = délier), sinon recalculé quand le professeur change
+  /* LE LIEN À L'ATTRIBUTION : donné explicitement (`attribution_id`, 0 = délier), sinon recalculé quand le professeur change
      (l'attribution de ce professeur pour le même cours et le même groupe). Une attribution désignée fixe aussi le professeur s'il
      n'est pas donné. */
-  /* LE GROUPE D'UNE SÉANCE (3.5.750, Charles : « possibilité de changer le Ts en groupe ») : vide = toute la classe. Sans attribution
+  /* LE GROUPE D'UNE SÉANCE : vide = toute la classe. Sans attribution
      donnée, le lien se recalcule pour le nouveau groupe (l'attribution du professeur pour ce cours et ce groupe). */
   const groupeChange = 'sous_groupe' in req.body && (String(req.body.sous_groupe || '').trim() || null) !== (s.sous_groupe || null);
   const sgNouveau = groupeChange ? (String(req.body.sous_groupe || '').trim() || null) : s.sous_groupe;
@@ -854,8 +845,7 @@ r.put('/seance/:id', authRequired, gesteRequis('planification.horaire_ecrire'), 
   } else if (('professeur_id' in req.body && profNouveau !== s.professeur_id) || groupeChange) {
     attrNouvelle = profNouveau ? attributionPour(s.annee_scolaire, { ...s, sous_groupe: sgNouveau }, profNouveau) : null;
   }
-  /* L'EXAMEN DANS L'HORAIRE (3.5.778, Marie Lambert, idée 67 : « une case à cocher sur le cours dans l'horaire pour stipuler que
-     c'est l'examen, et que la date aille dans le calendrier ; en cas de changement d'horaire, la date suit »). `examen` = 1 (première
+  /* L'EXAMEN DANS L'HORAIRE. `examen` = 1 (première
      session) ou 2 (seconde), vide sinon. Marquée, la séance écrit sa date, son heure et son local dans le calendrier des sessions
      (epreuve_session1 / deliberation_session2, la ligne de SON cours), et les réécrit à chaque déplacement. Retirer la marque ne
      touche pas au calendrier. */
@@ -886,7 +876,7 @@ r.put('/seance/:id', authRequired, gesteRequis('planification.horaire_ecrire'), 
         .run(profNouveau, attrNouvelle, sgNouveau, qui(req), s.annee_scolaire, s.id, s.date, s.cours_code || '', s.sous_groupe || '', s.professeur_id || 0, s.section || '').changes;
     }
   })();
-  // LA SÉRIE SUIT LE DÉPLACEMENT (3.5.828) : même décalage de jour, mêmes nouvelles heures ; une séance qui porte des présences garde sa place.
+  // LA SÉRIE SUIT LE DÉPLACEMENT : même décalage de jour, mêmes nouvelles heures ; une séance qui porte des présences garde sa place.
   let serie = null;
   if (['suivantes', 'toutes'].includes(req.body.serie) && (b.date !== s.date || b.heure_debut !== s.heure_debut || b.heure_fin !== s.heure_fin)) {
     const decal = Math.round((Date.parse(b.date + 'T12:00:00Z') - Date.parse(s.date + 'T12:00:00Z')) / 86400000);
@@ -917,7 +907,7 @@ function poserExamenAuCalendrier(id) {
   } catch (e) { console.error('[examen → calendrier]', e.message); return { erreur: e.message }; }
 }
 
-/* RELIER LES SÉANCES AUX ATTRIBUTIONS (3.5.727, lib/lienAttribution.js) : le plan (d'office, et les cas à trancher), puis l'écriture. */
+/* RELIER LES SÉANCES AUX ATTRIBUTIONS : le plan (d'office, et les cas à trancher), puis l'écriture. */
 r.get('/liaison', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   const an = req.query.annee || anneeDeTravail(req);
   res.json(planLiaison(an, { sections: getUserSections(req.user), section: req.query.section || null }));
@@ -928,12 +918,12 @@ r.post('/liaison', authRequired, gesteRequis('planification.horaire_ecrire'), (r
   res.json(appliquerLiaison(an, { auto: req.body?.auto !== false, choix, sections: getUserSections(req.user), section: req.body?.section || null, par: qui(req) }));
 });
 
-// LE CONTRÔLE DE L'HORAIRE (3.5.746) : ce que l'horaire et les attributions ne racontent pas de la même façon.
+// LE CONTRÔLE DE L'HORAIRE : ce que l'horaire et les attributions ne racontent pas de la même façon.
 r.get('/controle', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   try { res.json(controleHoraire(req.query.annee || anneeDeTravail(req), { sections: getUserSections(req.user), section: req.query.section || null })); }
   catch (e) { console.error('[contrôle horaire]', e); res.status(500).json({ error: e.message }); }
 });
-// AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT (3.5.780) : lib/controleHoraire.js, minimumDossier().
+// AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT : lib/controleHoraire.js, minimumDossier.
 r.get('/controle/minimum', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   try { res.json(minimumDossier(req.query.annee || anneeDeTravail(req), { sections: getUserSections(req.user), section: req.query.section || null })); }
   catch (e) { console.error('[minimum du dossier]', e); res.status(500).json({ error: e.message }); }
@@ -1000,9 +990,7 @@ r.post('/recopier', authRequired, gesteRequis('planification.horaire_ecrire'), (
   res.json({ ok: true, simulation, modele: modele.length, rapport, total: aEcrire.length });
 });
 
-/* CHANGER LE COURS DE PLUSIEURS SÉANCES (Charles, 24 novembre 2026 : « dans l'horaire importé
-   d'Hyperplanning, du 19/09 au 4/12, Perez donne psychologie générale et non pédagogie générale ;
-   un moyen de changer en un coup tous les cours »). Un cours d'origine, une période, et au moins
+/* CHANGER LE COURS DE PLUSIEURS SÉANCES. Un cours d'origine, une période, et au moins
    un filtre de plus (professeur, classe ou section) : jamais tout l'horaire d'un cours d'un seul
    geste. Simulation d'abord. La séance garde son id : ses présences la suivent, c'est voulu. Elle
    devient `modifie_lucie` — un réimport ne la remet pas sur l'ancien cours. Son groupe n'est
@@ -1043,7 +1031,7 @@ r.get('/changer-cours/choix', authRequired, gesteRequis('planification.horaire_e
   const cours = db.prepare(`SELECT cours_code, MIN(cours_nom) AS cours_nom, MIN(ue_num) AS ue_num, MIN(section) AS section
     FROM cours WHERE annee_scolaire = ? AND cours_code IS NOT NULL GROUP BY cours_code`).all(an)
     .sort((a, b) => String(a.cours_code).localeCompare(String(b.cours_code), 'fr', { numeric: true }));
-  // Pour « Modifier plusieurs séances » (3.5.822) : tous les professeurs et les locaux de l'école.
+  // Pour « Modifier plusieurs séances » : tous les professeurs et les locaux de l'école.
   const tousProfs = db.prepare(`SELECT id, nom, prenom FROM professeur WHERE COALESCE(est_a_designer, 0) = 0 ORDER BY nom, prenom`).all();
   let locaux = [];
   try { locaux = db.prepare(`SELECT nom, type, places, COALESCE(externe, 0) externe FROM local WHERE COALESCE(actif, 1) = 1 ORDER BY COALESCE(externe, 0), nom`).all(); } catch { /* */ }
@@ -1056,7 +1044,7 @@ r.post('/changer-cours', authRequired, gesteRequis('planification.horaire_ecrire
   if (f.erreur) return res.status(400).json({ error: f.erreur });
   const vers = String(b.cours_code_vers || '').trim();
   const simulation = b.simulation !== false;
-  // LA LISTE SEULE (3.5.822) : « Modifier plusieurs séances » lit d'abord les séances du filtre, sans nouveau cours.
+  // LA LISTE SEULE : « Modifier plusieurs séances » lit d'abord les séances du filtre, sans nouveau cours.
   if (!vers && !(simulation && b.liste_seule)) return res.status(400).json({ error: 'Le nouveau cours est requis.' });
   if (vers && vers === f.de) return res.status(400).json({ error: 'Le nouveau cours est le cours actuel.' });
   const cible = vers ? db.prepare('SELECT cours_code, ue_num, cours_nom FROM cours WHERE annee_scolaire = ? AND cours_code = ? LIMIT 1').get(f.an, vers) : { cours_code: null };
@@ -1088,8 +1076,7 @@ r.post('/changer-cours', authRequired, gesteRequis('planification.horaire_ecrire
   res.json({ ...resume, simulation: false, ecrit: liste.length });
 });
 
-/* MODIFIER PLUSIEURS SÉANCES D'UN COUP (3.5.822, Charles, 30 novembre 2026 : « sélectionner un cours ou toutes les occurrences de
-   ce cours et le changer — le cours, le local, le prof… tous les paramètres d'un ou de plusieurs cours d'un coup »). Les séances
+/* MODIFIER PLUSIEURS SÉANCES D'UN COUP. Les séances
    cochées (ids), et ce qui change : cours, professeur, local, heures. Ce qui n'est pas donné ne bouge pas. Simulation d'abord ; une
    séance modifiée ici n'est plus écrasée par un réimport (modifie_lucie). */
 r.post('/modifier-seances', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
@@ -1117,7 +1104,7 @@ r.post('/modifier-seances', authRequired, gesteRequis('planification.horaire_ecr
   if (ch.heure_debut && ch.heure_fin && ch.heure_fin <= ch.heure_debut) return res.status(400).json({ error: 'L’heure de fin doit suivre l’heure de début.' });
   if (ch.heure_debut) { set.push('heure_debut = ?'); vals.push(ch.heure_debut); }
   if (ch.heure_fin) { set.push('heure_fin = ?'); vals.push(ch.heure_fin); }
-  // Annuler (ou rétablir) toutes les séances choisies, depuis la barre des semaines (3.5.825).
+  // Annuler (ou rétablir) toutes les séances choisies, depuis la barre des semaines.
   if (ch.annule !== undefined && ch.annule !== null) {
     if (ch.annule && !MOTIFS_ANNULATION[ch.annule_motif]) return res.status(400).json({ error: 'Choisissez le motif de l’annulation.' });
     set.push('annule = ?', 'annule_motif = ?'); vals.push(ch.annule ? 1 : 0, ch.annule ? ch.annule_motif : null);
@@ -1137,7 +1124,7 @@ r.post('/modifier-seances', authRequired, gesteRequis('planification.horaire_ecr
       const extra = [], ev = [];
       if (cible) {
         const g = x.groupe_id ? groupeDe.get(x.groupe_id) : null; extra.push('groupe_id = ?'); ev.push(g && g.code_cours === cible.cours_code ? x.groupe_id : null);
-        // Le lien à l'attribution suit le nouveau cours (3.5.832) : l'ancienne attribution compterait ces heures au mauvais cours.
+        // Le lien à l'attribution suit le nouveau cours : l'ancienne attribution compterait ces heures au mauvais cours.
         let at = null; try { const p0 = ch.professeur_id ? Number(ch.professeur_id) : x.professeur_id; at = p0 ? attributionPour(an, { ...x, cours_code: cible.cours_code, ue_num: cible.ue_num }, p0) : null; } catch { /* */ }
         extra.push('attribution_id = ?'); ev.push(at || null);
       }
@@ -1155,7 +1142,7 @@ r.post('/modifier-seances', authRequired, gesteRequis('planification.horaire_ecr
 
 r.get('/motifs-annulation', authRequired, (req, res) => res.json(MOTIFS_ANNULATION));
 
-/* L'HORAIRE DEVIENT UNE PIÈCE (3.5.829, idée tirée d'Hyperplanning, maquette validée : « imprimer, ou envoyer à chacun le sien »).
+/* L'HORAIRE DEVIENT UNE PIÈCE.
    Pour une classe, un enseignant ou un local ; sur une période (les semaines allumées) ; trois formes : la semaine type (une grille,
    chaque séance avec ses semaines et ses exceptions), semaine par semaine (une page chacune), la liste des séances. L'enveloppe
    commune et le pied de Lucie ; l'aperçu l'imprime ou l'envoie. */
@@ -1235,8 +1222,7 @@ h3{font-size:11pt;margin:0 0 2mm}.saut{break-before:page}.m{font-size:9pt;color:
   res.json({ html, titre: `Horaire — ${titre}`, nom_fichier: `Horaire_${titre.replace(/[^A-Za-z0-9]+/g, '_')}_${du}_${au}.pdf` });
 });
 
-/* OÙ L'ON PEUT POSER (3.5.827, idée tirée d'Hyperplanning, maquette validée : « on prend une carte du bac : la grille dit où elle peut
-   aller »). Pour chaque case de la base de l'école (planning_base) et chaque semaine allumée : impossible si férié, contrainte rouge
+/* OÙ L'ON PEUT POSER. Pour chaque case de la base de l'école (planning_base) et chaque semaine allumée : impossible si férié, contrainte rouge
    (enseignant, section, bloc, UE, cours), enseignant déjà pris ou classe déjà en cours ; à éviter si une contrainte orange ;
    sinon libre. La case dit combien de semaines restent possibles, et la première raison qui bloque. Lu seulement. */
 r.post('/diagnostic', authRequired, (req, res) => {
@@ -1299,8 +1285,7 @@ r.post('/diagnostic', authRequired, (req, res) => {
   res.json({ cases });
 });
 
-/* PRÉVENIR APRÈS UN CHANGEMENT (3.5.826, idée tirée d'Hyperplanning : « dans HP, toute séance déplacée ou annulée peut être annoncée
-   d'un clic » ; maquette validée). Les séances choisies (ids) : les inscrits de leurs UE, l'enseignant de chacune. Simulation d'abord :
+/* PRÉVENIR APRÈS UN CHANGEMENT. Les séances choisies (ids) : les inscrits de leurs UE, l'enseignant de chacune. Simulation d'abord :
    qui, et le message proposé ; puis l'envoi — dans l'espace de l'étudiant quand il l'a, sinon (et en copie si demandé) par courriel à
    l'adresse d'école ; l'enseignant au fil de son tableau de bord et par courriel. La séance garde qui a prévenu et quand. */
 const jourLong = d => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -1360,7 +1345,7 @@ r.post('/prevenir', authRequired, gesteRequis('planification.horaire_ecrire'), a
   res.json({ ok: true, ...bilan });
 });
 
-/* LES HEURES DONNÉES (3.5.826, idée tirée d'Hyperplanning) : par enseignant et par cours, sur une période — prévues (toutes les
+/* LES HEURES DONNÉES : par enseignant et par cours, sur une période — prévues (toutes les
    séances), données (non annulées, passées), annulées par motif (« déplacée » mise à part : une autre séance la remplace) et les
    périodes attribuées de l'année. Lu de l'horaire, rien n'est écrit. */
 r.get('/heures-donnees', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
@@ -1405,7 +1390,7 @@ r.get('/semaines', authRequired, (req, res) => {
 
 /* ══ L'IMPORT DE L'EXPORT « LISTE » D'HYPERPLANNING (CSV) ════════════════════
  *
- * Reçu du service informatique le 29 septembre 2026 (« Horaires OPTO B1
+ * Reçu du service informatique (« Horaires OPTO B1
  * 2026-27.csv ») : une ligne par séance RÉCURRENTE, séparée par des
  * points-virgules — DDEBUT;DFIN;PERIODE;NBSEANCES;JOUR;HDEBUT;HFIN;
  * LIBELLE_MAT;NOM_ENS;PRENOM_ENS;NOMPERSO_DIP.
@@ -1583,10 +1568,7 @@ function ecrireClasse(a, { an, fichier, par }) {
     s.cours_code, s.ue_num, s.matiere, s.professeur_texte, s.professeur_id, s.groupe_id, s.sous_groupe, par);
 }
 
-/* LES LOCAUX D'HYPERPLANNING (3.5.834, Charles, 30 novembre 2026 : « peux-tu corriger les horaires sur base de ceci ? » — l'export
-   « liste » d'Hyperplanning par bâtiment, Excel ou CSV : DDEBUT, DFIN, PERIODE, JOUR, HDEBUT, HFIN, LIBELLE_MAT, NOM_DIP, NOM_SAL ;
-   tranché : un import réutilisable, le local seulement, même sur une séance retouchée ; « <Distanciel synchrone> » repris sans
-   chevrons). Chaque ligne de NOS classes retrouve sa séance : même classe, même date, même heure de début, même cours (code, sinon
+/* LES LOCAUX D'HYPERPLANNING. Chaque ligne de NOS classes retrouve sa séance : même classe, même date, même heure de début, même cours (code, sinon
    l'UE) ; plusieurs locaux pour une séance se joignent par « + ». Un local saisi à la main (local_import = 0 et non vide) n'est
    jamais remplacé. Simulation d'abord ; rien d'autre que le local ne change. */
 async function lignesHyper(fichier) {
@@ -1684,8 +1666,7 @@ r.post('/import-locaux', authRequired, gesteRequis('planification.horaire_import
   } catch (e) { console.error('[horaire] import des locaux :', e); res.status(500).json({ error: e.message }); }
 });
 
-/* CORRIGER L'HORAIRE DEPUIS L'EXPORT DES LOCAUX (3.5.998, Charles, 4 décembre 2026 : « nos horaires dans Lucie ne sont pas à
-   jour » — l'horaire datait de l'import du 5 octobre ; tranché : corriger depuis le fichier « Locaux Q1 bât P-R »). Pour chaque
+/* CORRIGER L'HORAIRE DEPUIS L'EXPORT DES LOCAUX. Pour chaque
    classe que le fichier porte, entre sa première et sa dernière date : une séance du fichier absente de Lucie s'AJOUTE (professeur
    et groupe repris des autres séances du même cours), une séance à une autre heure se DÉPLACE, le local se pose ; une séance de
    Lucie d'un cours que le fichier porte pour cette classe, mais pas ce jour-là, s'ANNULE (motif écrit, jamais effacée). Jamais
@@ -1875,7 +1856,7 @@ r.post('/import-csv', authRequired, gesteRequis('planification.horaire_importer'
     const classes = classesDuFichier(rows);
     const fichier = req.file.originalname || 'horaire.csv';
 
-    /* TOUT LE FICHIER (5 octobre 2026 : « tu ne parviens pas à tout importer »).
+    /* TOUT LE FICHIER.
        L'export de l'Institut porte TOUTES les classes ; l'import n'en prenait
        qu'une — la plus fréquente —, et écartait le reste comme « ne concerne
        pas ». Chaque classe du fichier va désormais dans SA classe de Lucie,

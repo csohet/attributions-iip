@@ -6,9 +6,7 @@ import { Fenetre } from './ui.jsx';
 import { api, authHeaders } from '../lib/api.js';
 
 /**
- * IMPORTER UN RÉPERTOIRE DE LIEUX DE STAGE (Charles, 3 octobre 2026 : « pour
- * les stages de psychomotricité, je veux qu'on puisse sélectionner… j'aurai le
- * même pour les autres »). Le classeur de la section — type de lieu,
+ * IMPORTER UN RÉPERTOIRE DE LIEUX DE STAGE. Le classeur de la section — type de lieu,
  * responsable, organisme, adresse, comment demander un stage — devient la liste
  * dans laquelle on choisit le lieu d'un stage.
  *
@@ -17,7 +15,7 @@ import { api, authHeaders } from '../lib/api.js';
  * complété (même nom dans la section), ce qui est ignoré.
  */
 /* Les en-têtes de chaque section ne se ressemblent pas : AeSI écrit « Lieux de
-   stage · Statuts · Adresses · Personne de contact » (8 octobre 2026). */
+   stage · Statuts · Adresses · Personne de contact ». */
 const COLONNES = {
   type: /type|statut/i, responsable: /responsable|contact/i, nom: /nom de l|organisme|lieux? de stage/i,
   adresse: /adresse/i, demande: /demande/i,

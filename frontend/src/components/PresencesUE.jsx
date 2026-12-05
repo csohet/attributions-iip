@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES PRÉSENCES PAR UE — le module de l'administration (Charles, 28 octobre
- * 2026). On choisit une UE ; ses inscrits en lignes, toutes les séances de tous
+ * LES PRÉSENCES PAR UE — le module de l'administration. On choisit une UE ; ses inscrits en lignes, toutes les séances de tous
  * ses cours en colonnes ; une case se change d'un clic (P, P*, A, J + motif, —).
  * Juste après la séance du 1er dixième, puis après celle du 5e, une colonne
  * « Régularité » : R (vert) si présences + absences justifiées ≥ 60 % des heures
@@ -20,7 +19,7 @@ const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().slice(0, 2).joi
 const frl = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—');
 const hm = m => { const x = Math.round(m || 0); return `${Math.floor(x / 60)}h${String(x % 60).padStart(2, '0')}`; };
 const nb = v => String(v ?? '').replace('.', ',');
-// Les codes de la circulaire 9764 (3.5.237) : M à distance, CM certificat de l'étudiant, NC non concerné (« — » voudrait dire absent).
+// Les codes de la circulaire 9764 : M à distance, CM certificat de l'étudiant, NC non concerné (« — » voudrait dire absent).
 const CODE = c => (!c?.statut ? '' : c.statut === 'present' ? (c.distance ? 'M' : 'P') + (c.retard ? '*' : '') : c.statut === 'justifie' ? (c.motif === 'medical' ? 'CM' : 'J')
   : { absent: 'A', non_concerne: 'NC', dispense: 'D', sortie: '', non_encode: 'NE' }[c.statut] || '');
 const TEINTE = { present: 'var(--c-reussi)', absent: 'var(--c-refuse)', justifie: 'var(--c-attente)' };
@@ -60,17 +59,16 @@ export default function PresencesUE({ ueInitiale = null }) {
   const [filtre, setFiltre] = useState('');
   const [menu, setMenu] = useState(null);       // { li, si, x, y }
   const [motif, setMotif] = useState('');
-  // LA SECTION D'ABORD (3.5.017, Charles) : la liste des unités se réduit à la section choisie.
+  // LA SECTION D'ABORD : la liste des unités se réduit à la section choisie.
   const [section, setSection] = useState('');
   const sectionsDe = u => String(u.sections || '').split(',').map(x => x.trim()).filter(Boolean);
   const sections = useMemo(() => [...new Set((ues || []).flatMap(sectionsDe))].sort((a, b) => a.localeCompare(b, 'fr')), [ues]);
   const uesVues = useMemo(() => (ues || []).filter(u => !section || sectionsDe(u).includes(section)), [ues, section]);
 
   useEffect(() => { appel(`/ues?annee=${encodeURIComponent(annee)}`).then(j => setUes(j.ues)).catch(e => setErreur(e.message)); }, [annee]);
-  /* LES JALONS SE CHOISISSENT (3.5.124, Charles : « laisse la vérificatrice décider ; 1/10, 5/10 et autre 3/10 ») : les dixièmes
+  /* LES JALONS SE CHOISISSENT : les dixièmes
      cochés ont chacun leur colonne de régularité ; le choix se garde sur l'appareil. */
-  /* PLUS DE R / IR DANS LA GRILLE (3.5.318, Charles, 11 novembre 2026 : « tu dois retirer IR et R dans présences, c'est la
-     vérificatrice qui doit le faire »). Aucun jalon n'est demandé : ni colonne de régularité, ni choix des dixièmes. */
+  /* PLUS DE R / IR DANS LA GRILLE. Aucun jalon n'est demandé : ni colonne de régularité, ni choix des dixièmes. */
   const [choisis, setChoisis] = useState([]);
   const basculerJalon = n => setChoisis(c => { const x = c.includes(n) ? c.filter(y => y !== n) : [...c, n].sort((a, b) => a - b);
     try { localStorage.setItem('lucie.jalonsRegularite', JSON.stringify(x)); } catch { /* */ } return x; });
@@ -101,9 +99,9 @@ export default function PresencesUE({ ueInitiale = null }) {
       await charger();
     } catch (e) { setErreur(e.message); }
   }
-  // LES GESTES RAPIDES (3.5.016) : une séance « tous présents », ou toute l'UE jusqu'à une date — les cases vides seules.
+  // LES GESTES RAPIDES : une séance « tous présents », ou toute l'UE jusqu'à une date — les cases vides seules.
   const [jusquau, setJusquau] = useState(new Date().toISOString().slice(0, 10));
-  /* UN GESTE QUI CALCULE LE DIT (3.5.666, Florian : « quand je clique, rien ne se passe ») : le compte des cases vides
+  /* UN GESTE QUI CALCULE LE DIT : le compte des cases vides
      peut prendre de longues secondes (toutes les UE d'une section ou de l'école). Pendant ce temps, les boutons se grisent
      et une ligne dit ce que Lucie fait ; une réponse vide ou une erreur se dit aussi. */
   const [occupe, setOccupe] = useState(null);
@@ -128,7 +126,7 @@ export default function PresencesUE({ ueInitiale = null }) {
       await informer(`${j?.ecrites ?? sim.cases} présence(s) marquée(s) ${libelle}.`);
     } catch (e) { setErreur(e.message || 'Le serveur n’a pas répondu.'); } finally { setOccupe(null); }
   }
-  /* TOUT LE MONDE PRÉSENT (3.5.580, Charles : « une option de la direction ou du secrétariat pour mettre tout le monde présent ») :
+  /* TOUT LE MONDE PRÉSENT :
      toutes les UE de la section choisie, ou de l'école ; même règle que « Remplir » ; simulation d'abord. */
   async function remplirTout() {
     const portee = section ? `de la section ${section}` : 'de toute l’école';
@@ -168,7 +166,7 @@ export default function PresencesUE({ ueInitiale = null }) {
 
   return (
     <div className="space-y-2">
-      {/* 3.5.986 — UNE BARRE, UNE LIGNE (Charles, 4 décembre 2026) : « toutes les UE » passe dans « Plus », la légende dans « ? ». */}
+      {/* UNE BARRE, UNE LIGNE : « toutes les UE » passe dans « Plus », la légende dans « ? ». */}
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
         <select className="controle border border-slate-300 rounded-champ bg-white" value={section} aria-label="Section"
           onChange={e => { setSection(e.target.value); if (e.target.value && ue && !(ues || []).some(u => u.ue_num === ue && sectionsDe(u).includes(e.target.value))) setUe(null); }}>
@@ -208,8 +206,7 @@ export default function PresencesUE({ ueInitiale = null }) {
       {!ue && <p className="text-sm text-slate-500">Choisissez une unité.</p>}
       {ue && !d && !erreur && <p className="text-sm text-slate-400">Chargement…</p>}
       {d && !d.seances.length && <Encadre etat="neutre">Cette unité n’a pas de séance à l’horaire.</Encadre>}
-      {/* LES DATES DE L'UE SUIVENT L'HORAIRE PUBLIÉ (3.5.315, Charles : « proposer de changer la date du DOCA si l'horaire finalement
-          publié commence plus tard ou plus tôt que les dates de l'UE »). Les « NE » d'avant l'ouverture viennent souvent de là. */}
+      {/* LES DATES DE L'UE SUIVENT L'HORAIRE PUBLIÉ. Les « NE » d'avant l'ouverture viennent souvent de là. */}
       {d && (d.dates_horaire || []).map(l => (
         <Encadre key={l.id} etat="surveiller" titre={`Les dates de l’UE ${l.ue_num}${l.nb_orgs > 1 ? ` (org ${l.num_organisation})` : ''} ne suivent pas l’horaire publié`}>
           <div className="flex flex-wrap items-center gap-3">
@@ -265,7 +262,7 @@ export default function PresencesUE({ ueInitiale = null }) {
                     <b>{String(l.etudiant.nom || '').toUpperCase()}</b> {l.etudiant.prenom}
                     {l.ch && <b className="ml-1" title="Programme menant à une codiplômation : réputé assidu, prise de présences non obligatoire (circulaire 9764)">CH</b>}
                     {l.etudiant.id_ecampus && <span className="block text-xs text-slate-400">{l.etudiant.id_ecampus}</span>}
-                    {/* L'ABANDON (3.5.237, circulaire 9764) : sa date, au registre. */}
+                    {/* L'ABANDON : sa date, au registre. */}
                     <button type="button" className="block text-xs underline text-slate-500" onClick={async () => {
                       const v = await saisir({ titre: `Abandon — ${String(l.etudiant.nom || '').toUpperCase()} ${l.etudiant.prenom || ''}`, message: 'Date de l’abandon (aaaa-mm-jj). Vide : l’étudiant n’est plus en abandon.', valeur: l.sortie_le || new Date().toLocaleDateString('sv-SE'), confirmer: 'Enregistrer' });
                       if (v == null) return;

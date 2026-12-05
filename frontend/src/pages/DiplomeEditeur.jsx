@@ -26,7 +26,7 @@ const SIGNATAIRES_IIP = [
   { qualite: "La Présidente du jury\nd'épreuve intégrée,", nom: '{{president_jury}}' },
   { qualite: "Le Directeur\nde l'Institut Ilya Prigogine,", nom: '{{directeur}}' },
 ];
-// Un modèle enregistré avant 2.12.108 porte l'image HELB en dur : c'est
+// Un modèle enregistré porte l'image HELB en dur : c'est
 // l'emplacement des logos. Même lecture que le serveur (poserLogos).
 const avecEmplacementLogos = h => (/\{\{\s*logos\s*\}\}/.test(h) ? h
   : h.replace(/<img[^>]*\{\{\s*logo_helb\s*\}\}[^>]*>/, '{{logos}}'));
@@ -76,9 +76,7 @@ const VARS_DEMO = (etab, assets) => ({
 });
 
 /**
- * LES SIGNATAIRES, À LA SOURIS (Charles, 27 septembre 2026 : « je dois avoir un
- * éditeur pour choisir qui signe ; des tuiles transparentes à droite du modèle,
- * et on glisse autant que possible »).
+ * LES SIGNATAIRES, À LA SOURIS.
  *
  * À gauche, le diplôme tel qu'il sortira, redessiné à chaque geste. À droite,
  * les signataires connus en tuiles : on les glisse dans la rangée des
@@ -196,7 +194,7 @@ export default function DiplomeEditeur({ assets = {} }) {
   const [busy, setBusy] = useState(false);
   const [logoHelb, setLogoHelb] = useState('');
   const [signatures, setSignatures] = useState({});   // { section: [{ qualite, nom }] }
-  // LE PRÉSIDENT DU JURY, PAR SECTION (7 octobre 2026) — une autre personne que le directeur.
+  // LE PRÉSIDENT DU JURY, PAR SECTION — une autre personne que le directeur.
   const [presidents, setPresidents] = useState({});   // { section: nom }
   const [presidentSaisi, setPresidentSaisi] = useState('');
   useEffect(() => {
@@ -270,7 +268,7 @@ export default function DiplomeEditeur({ assets = {} }) {
     } catch (e) { setErr(e.message); }
   }
 
-  /* UN SEUL MODÈLE, identique partout (Charles, 27 septembre 2026) : ce qui
+  /* UN SEUL MODÈLE, identique partout : ce qui
      change d'une section à l'autre — ses données, le logo de co-diplomation,
      les signataires — passe par des champs, jamais par une copie du modèle. */
   const modele = html;
@@ -365,8 +363,7 @@ export default function DiplomeEditeur({ assets = {} }) {
       {saved && <div className="bloc-etat etat-reussi text-sm text-green-700 px-3 py-2">Modèle enregistré.</div>}
       {!peutEcrire && <div className="bloc-etat text-xs px-3 py-2" data-etat="surveiller">Lecture seule — seule la direction (admin) peut modifier le modèle.</div>}
 
-      {/* LA SECTION D'ABORD (Charles, 27 septembre 2026 : « en fonction de la
-          section, le contenu est différent ») : elle décide du modèle, du logo
+      {/* LA SECTION D'ABORD : elle décide du modèle, du logo
           et des signataires — tout ce qui suit parle de CE diplôme-là. */}
       <div className="flex flex-wrap items-center gap-3 bg-white border border-gray-200 rounded-lg px-3 py-2">
         <span className="text-sm font-semibold text-iip-blue">Section</span>
@@ -413,7 +410,7 @@ export default function DiplomeEditeur({ assets = {} }) {
 
 
       {/* LES SIGNATAIRES, SECTION PAR SECTION.
-          Demandé par Charles le 21 septembre 2026 : le bloc de signature
+          Demandé : le bloc de signature
           change d'une section à l'autre — quatre signatures pour une
           co-diplomation HELB, deux pour un titre propre de l'IIP. Le modèle
           reste unique ; seul l'emplacement {{signatures}} change de contenu.

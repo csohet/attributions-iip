@@ -10,10 +10,9 @@ import { proposer } from '../components/CroisementUE.jsx';
 
 /**
  * ORGANISATION → PONDÉRATIONS : le tableau de bord d'une UE, pour une année
- * (Charles, 25 septembre 2026 — maquette validée le même jour).
- *
+ * *
  * Les poids se règlent ICI, dans l'axe de ce qu'on organise cette année, et
- * non plus dans Configuration : depuis 2.12.179 ils sont ANNUELS, et régler
+ * non plus dans Configuration : ils sont ANNUELS, et régler
  * 2026-2027 ne touche plus aux années délibérées.
  *
  * Trois zones, une seule source de vérité (le brouillon des points) :
@@ -26,8 +25,7 @@ import { proposer } from '../components/CroisementUE.jsx';
  * modifier : leurs délibérations sont tenues.
  */
 const ANNEE_PERIODES = '2026-2027';
-/* UNE SEULE TEINTE POUR LES DONNÉES (Charles, 29 septembre 2026 : « trop de
-   palettes différentes ») : les acquis se distinguent par des nuances de la
+/* UNE SEULE TEINTE POUR LES DONNÉES : les acquis se distinguent par des nuances de la
    couleur « Données » des réglages, non par un arc-en-ciel qui ne dit rien et
    brouille les couleurs qui alertent. */
 const TEINTES = [700, 500, 800, 400, 600, 300].map(n => `rgb(var(--e-donnees-${n}))`);
@@ -49,7 +47,7 @@ async function ecrire(url, corps, method = 'PUT') {
   return j;
 }
 
-/* LA TUILE DE LA MAISON (29 septembre 2026) : celle de tout Lucie, et non une
+/* LA TUILE DE LA MAISON : celle de tout Lucie, et non une
    copie locale aux couleurs écrites en dur — l'ocre ici n'était pas celui des
    réglages. Le ton se traduit en état. */
 const ETAT_TON = { vert: 'reussi', ocre: 'surveiller', brique: 'corriger', marine: 'fort', neutre: 'neutre' };
@@ -57,7 +55,7 @@ function Tuile({ valeur, libelle, precision, ton = 'neutre' }) {
   return <TuileEtat etat={ETAT_TON[ton] || 'neutre'} valeur={valeur} libelle={libelle} precision={precision} />;
 }
 
-/* 3.5.986 — LES ZONES SANS CADRE (Charles, 4 décembre 2026 : « pas de carte dans une carte ») : un intertitre (la lettre, le
+/* LES ZONES SANS CADRE : un intertitre (la lettre, le
    titre, le « ? » qui explique), puis le contenu. Plus d'en-tête de carte ni de bordure. */
 function Zone({ lettre, titre, sous, aide, children, droite }) {
   return (
@@ -82,8 +80,7 @@ export default function PonderationsUE({ ueFixe = null }) {
   const annee = getAnnee();
   const role = getUser?.()?.role;
   const passee = annee < ANNEE_PERIODES;
-  /* LA PROPOSITION DU CROISEMENT, EN GRIS (3.5.254, Charles : « les pondérations proposées à l'étape 1 par acquis dans le cours,
-     proposées en gris et à valider ou changer par le prof »). La DUE donne les croix (contenu.croisement) et les droits : le
+  /* LA PROPOSITION DU CROISEMENT, EN GRIS. La DUE donne les croix (contenu.croisement) et les droits : le
      référent de l'unité et la coordination règlent les points ici ; la direction les fixe. */
   const [due, setDue] = useState(null);
   const peutRegler = (PEUT_REGLER.includes(role) || !!due?.droits?.ecrire) && !passee;
@@ -183,7 +180,7 @@ export default function PonderationsUE({ ueFixe = null }) {
     }
     return m;
   }, [due, cours, acquis]);
-  /* D'OÙ VIENT LA PONDÉRATION (3.5.378, réunion d'Amélie du 12/11 : « les pondérations de la phase 2 ne reflètent pas les croix ») :
+  /* D'OÙ VIENT LA PONDÉRATION :
      à la création de 2026-2027, Lucie a repris les points des acquis des années précédentes. Une pondération enregistrée AVANT le
      dernier croisement (ou sans aucune croix) est une reprise : l'écran le dit, avec sa date, et propose la pondération des croix. */
   const dateCroix = due?.contenu?.croisement_le || {};
@@ -216,7 +213,7 @@ export default function PonderationsUE({ ueFixe = null }) {
       else await charger();
     } catch (e) { setErreur(e.message); }
   }
-  /* AU CLIC (3.5.298) : un cours dont les dix points sont posés (par pas de 0,5) et qui diffère de ce qui est enregistré part seul ;
+  /* AU CLIC : un cours dont les dix points sont posés (par pas de 0,5) et qui diffère de ce qui est enregistré part seul ;
      un cours incomplet attend, et son pied le dit. */
   const aEnvoyer = (liens?.cours || []).filter(c => !c.non_evalue && String(c.ct_pp || '').toUpperCase() !== 'Z')
     .map(c => c.cours_code).filter(k => modifie(k) && coursJuste(k));
@@ -266,7 +263,7 @@ export default function PonderationsUE({ ueFixe = null }) {
           {ues.map(u => <option key={u.ue_num} value={u.ue_num}>{u.ue_num} — {u.ue_nom}{u.pret ? '' : ' ⚠'}</option>)}
         </select>
         </>}
-        {/* 3.5.986 — Reprendre et Relier passent dans « Plus » (Charles, 4 décembre 2026) */}
+        {/* Reprendre et Relier passent dans « Plus » */}
         {peutRegler && ue && (
           <span className="ml-auto">
             <MenuPoints libelle="Plus" items={[
@@ -324,8 +321,7 @@ export default function PonderationsUE({ ueFixe = null }) {
                     ))}
                   </span>
                   <span className="text-slate-400">Pour {annee} seulement ; les autres années gardent les leurs.</span>
-                  {/* LE BOUTON GARDE SA PLACE (Charles, 26 septembre 2026 : « quand je
-                      clique, la fenêtre bouge ») : il paraissait au premier clic et
+                  {/* LE BOUTON GARDE SA PLACE : il paraissait au premier clic et
                       poussait la rangée. Il est toujours là, invisible tant que rien
                       n'a changé. */}
                   {peutRegler && (

@@ -1,13 +1,13 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES RAPPELS DE LA DÉLIBÉRATION (3.1.523, étape 2 — analyse : docs/contexte/analyse-rappels-2026-10-30.md, P1 à P4,
-// C1, C4, S1, S2, D3). Tranché par Charles le 30 octobre 2026 : la date est rappelée à J-10 et J-3, le DERNIER DÉLAI
+// LES RAPPELS DE LA DÉLIBÉRATION (étape 2 — analyse : docs/contexte/analyse-rappels-2026-10-30.md, P1 à P4,
+// C1, C4, S1, S2, D3). Tranché : la date est rappelée à J-10 et J-3, le DERNIER DÉLAI
 // d'encodage des points est J-2 ; délai dépassé → copie à la coordination de la section ; sans date de séance,
 // seulement l'alerte « date à poser » (secrétariat et coordination, 15 jours avant la fin de l'UE).
 //
 // Tout part par la file de lib/rappels.js (ordinaire → le matin ; urgent → aussitôt). Le doublon est empêché par
 // `rappel_envoye` (canal 'email', une ligne par objet, jalon et personne). Ce qui reste à encoder vient de
-// `resteAEncoder()` (routes/mesCours.js) : la règle même de l'écran Mes cours.
+// `resteAEncoder` (routes/mesCours.js) : la règle même de l'écran Mes cours.
 // ─────────────────────────────────────────────────────────────────────────────
 import db from '../db/index.js';
 import { mettreEnFile, comptesDuRole } from './rappels.js';
@@ -47,8 +47,7 @@ function deposerUneFois({ cibleType, cibleId, jalon, utilisateurId, cle, titre, 
   return true;
 }
 
-/* SUR LE TABLEAU DE BORD (3.5.710, BOULENGIER Natacha : « un rappel quand une délibération a lieu — les enseignants pour leurs cours,
-   24 ou 48 h avant ; les coordinations, toutes les délibérations » ; Charles : « sur le tableau de bord, et 10 jours avant »). Une
+/* SUR LE TABLEAU DE BORD. Une
    notification à la personne, une fois par objet et jalon (`rappel_envoye`, canal 'tableau') — indépendante des courriels. */
 function tableauUneFois({ cibleType, cibleId, jalon, utilisateurId, titre, corps, lien, section }) {
   const deja = db.prepare(`SELECT 1 FROM rappel_envoye WHERE cible_type = ? AND cible_id = ? AND jalon = ? AND canal = 'tableau'
@@ -137,7 +136,7 @@ export function genererRappelsDeliberation(annee) {
             detail: enRetard.join(' · '), lien: '/etudiants', urgent: true })) stats.coordination++;
         }
       }
-      // ── ET À LA COORDINATION QUI SUPERVISE LE GROUPE (tronc commun, 3.5.109), EN PLUS : ses lignes seulement ──
+      // ── ET À LA COORDINATION QUI SUPERVISE LE GROUPE, EN PLUS : ses lignes seulement ──
       for (const [sup, lignesSup] of enRetardSup) {
         for (const uid of comptesDuRole('coordination', sup)) {
           if (deposerUneFois({ cibleType: 'deliberation_seance', cibleId: s.id, jalon: jalonProf, utilisateurId: uid,
@@ -147,7 +146,7 @@ export function genererRappelsDeliberation(annee) {
       }
     }
 
-    // ── LE RAPPEL DE LA DATE, À J-10 ET LA VEILLE (3.5.710) : au tableau de bord des professeurs de l'UE (par cours) et des
+    // ── LE RAPPEL DE LA DATE, À J-10 ET LA VEILLE : au tableau de bord des professeurs de l'UE (par cours) et des
     //    coordinations de la section ; par courriel aussi, selon les interrupteurs (« la veille », « toutes les délibérations »). ──
     if (n === 10 || n === 1) {
       const quand = n === 1 ? 'demain' : `dans ${n} jours`;

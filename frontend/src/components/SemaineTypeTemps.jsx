@@ -5,8 +5,7 @@ import { Fenetre, Encadre, PastilleEtat } from './ui.jsx';
 import { saisir as demanderTexte } from '../lib/dialogue.jsx';
 import { ouvrirApercu } from '../lib/apercu.js';
 
-/* LA SEMAINE TYPE D'UNE PERSONNE (3.5.308, Charles : « je ne sais pas proposer un horaire qui se répète » ; tranché : un horaire
-   type par personne). La semaine habituelle, dessinée en vertical comme la semaine de l'équipe (7 h → 20 h, journées étirables au
+/* LA SEMAINE TYPE D'UNE PERSONNE. La semaine habituelle, dessinée en vertical comme la semaine de l'équipe (7 h → 20 h, journées étirables au
    quart d'heure) ; Lucie contrôle (les heures dues, 8 h par jour, 11 h de repos) et dit combien de semaines à venir la recevront.
    Le générateur de l'année la reprend. Serveur : GET/POST /semaine-type/:uid (lib/monTemps.js). */
 const H0 = 7, H1 = 20, PX = 40;
@@ -52,7 +51,7 @@ export default function SemaineTypeTemps({ api, personne, onFermer, onFait }) {
   }, []);
   const saisir = (i, bord) => e => { e.preventDefault(); tire.current = { i, bord, y0: e.clientY, m0: min(jours[i][bord]) }; };
   const changer = (i, f) => setJours(js => js.map((j, k) => (k === i ? f(j) : j)));
-  // LA PAUSE SE RÉDUIT À 15 MIN (3.5.346, Charles) : 15 → 30 → 45 → 60 ; moins de 30 min passe par l'accord individuel.
+  // LA PAUSE SE RÉDUIT À 15 MIN : 15 → 30 → 45 → 60 ; moins de 30 min passe par l'accord individuel.
   const dureePause = j => { const p = min(j.pause_fin) - min(j.pause_debut); const n = { 15: 30, 30: 45, 45: 60 }[p] || 15; return { ...j, pause_fin: hh(min(j.pause_debut) + n) }; };
   const pause = j => { if (!j) return j; if (j.pause_debut) { const r = { ...j }; delete r.pause_debut; delete r.pause_fin; return r; } return { ...j, pause_debut: '12:00', pause_fin: '12:30' }; };
   const enregistrer = async () => {
@@ -60,8 +59,7 @@ export default function SemaineTypeTemps({ api, personne, onFermer, onFait }) {
     try { await api(`/semaine-type/${personne.utilisateur_id}`, { method: 'POST', body: JSON.stringify({ jours, ecrire: true, compenser }) }); onFait(); }
     catch (e) { setErreur(e.message); } finally { setEnCours(false); }
   };
-  /* LA DÉROGATION MOTIVÉE (3.5.345, Charles : « c'est la demande de la personne ; je dois le valider et sortir un document à
-     signer ») : seul le plafond de 8 h (9 h) par jour se lève, jusqu'à 10 h ; un motif ; puis l'accord individuel, à signer. */
+  /* LA DÉROGATION MOTIVÉE : seul le plafond de 8 h (9 h) par jour se lève, jusqu'à 10 h ; un motif ; puis l'accord individuel, à signer. */
   const deroger = async () => {
     const motif = await demanderTexte({ titre: 'Accepter par dérogation', obligatoire: true,
       message: `Écarts : ${(sim.depassements || []).join(' ; ')}. Pourquoi les accepter ? (par exemple : « à la demande de la personne »). Le motif figure sur l’accord individuel à signer.` });
@@ -79,7 +77,7 @@ export default function SemaineTypeTemps({ api, personne, onFermer, onFait }) {
   const total = (jours || []).reduce((t, j) => t + duree(j), 0);
   const ok = sim && !(sim.controles || []).length;
   const ecart = total - (cible || 0);
-  // POURQUOI « ENREGISTRER » EST GRIS SE DIT À CÔTÉ DE LUI (3.5.334, Charles : « je ne peux pas sauver »).
+  // POURQUOI « ENREGISTRER » EST GRIS SE DIT À CÔTÉ DE LUI.
   const raison = !sim ? 'Lucie vérifie…' : (sim.controles || []).length ? `${sim.controles[0]}${sim.derogeable ? ' La direction peut l’accepter par dérogation : chaque écart est nommé sur l’accord à signer.' : ''}` : null;
 
   return (

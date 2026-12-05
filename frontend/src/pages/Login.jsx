@@ -6,11 +6,7 @@ import { api, isAuthenticated } from '../lib/api.js';
 import { IconFlask, IconInfoCircle } from '@tabler/icons-react';
 import { ETOILES, TRAITS, ECLAT, ORDRE_APPARITION, POINTS_L, L, ETOILES_HORS, ECLAT_HORS } from '../lib/logoVierge.js';
 
-/* LA NAISSANCE DU LOGO, DE LA NUIT AU BLEU DE LUCIE (3.1.486, Charles, 30 octobre 2026 — projet D, mélange de « Nuit
-   bleue » et « Veilleuse » : « on démarre en nuit bleue très profonde, puis les étoiles apparaissent, puis les liens
-   légers en blanc, puis le L devient bleu ; puis les étoiles cessent de scintiller, le bleu devient celui de Lucie, les
-   liens deviennent quasi invisibles sauf le L » ; « à la fin, le logo sans effet néon, neutre » ; « ne pas changer la
-   police » ; « le mot Lucie calé en largeur sur le L »). Coordonnées : celles du logo (lib/logoVierge.js), sans échelle. */
+/* LA NAISSANCE DU LOGO, DE LA NUIT AU BLEU DE LUCIE. Coordonnées : celles du logo (lib/logoVierge.js), sans échelle. */
 const T = {
   etoile: i => (i === 0 ? 0.4 : 1.1 + (i - 1) * 0.17),
   lien: j => 3.2 + j * 0.12,
@@ -132,8 +128,7 @@ function LucieLogo({ size = 240 }) {
   );
 }
 
-/* LE FOND DE LA CONNEXION : LA VIERGE, EN GRAND (3.1.494, Charles : « dans le fond, que les étoiles et les lignes soient
-   celles de la Vierge, et que ça scintille discrètement, étoile par étoile »). Les dix-huit étoiles réelles (la figure et
+/* LE FOND DE LA CONNEXION : LA VIERGE, EN GRAND. Les dix-huit étoiles réelles (la figure et
    les six hors des lignes, lib/logoVierge.js) et les lignes des cartes du ciel, très légères ; chaque étoile a son propre
    rythme, décalé des autres, pour qu'on ne voie jamais tout le ciel battre ensemble. */
 function NetworkBg() {
@@ -163,13 +158,13 @@ function NetworkBg() {
   );
 }
 
-// Une adresse dans un message (la bascule des professeurs, 3.5.212) devient un lien.
+// Une adresse dans un message devient un lien.
 const avecLien = t => String(t || '').split(/(https:\/\/[^\s]+)/).map((x, i) => (x.startsWith('https://')
   ? <a key={i} href={x} style={{ color: 'inherit', textDecoration: 'underline', fontWeight: 600 }}>{x}</a> : x));
 
-// UN PROFESSEUR VA DROIT À SON ESPACE (3.5.598, Charles : « qu'un profil prof soit redirigé direct s'il se connecte via Lucie »).
+// UN PROFESSEUR VA DROIT À SON ESPACE.
 // Le serveur ne le dit qu'une fois le mot de passe vérifié (routes/auth.js) : rien ne révèle le rôle d'une adresse.
-// Une fenêtre le dit d'abord, avec l'adresse à retenir (texte de Charles) : liseré orange à droite, icône d'information.
+// Une fenêtre le dit d'abord, avec l'adresse à retenir : liseré orange à droite, icône d'information.
 function AnnonceEspace({ prenom, url }) {
   const teinte = 'var(--c-attente)';
   return (
@@ -206,7 +201,7 @@ export default function Login() {
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
   const [annonce, setAnnonce]   = useState(null);
-  // UN PROFESSEUR VA À SON ESPACE (3.5.598) : le serveur ne le dit qu'une fois le mot de passe vérifié.
+  // UN PROFESSEUR VA À SON ESPACE : le serveur ne le dit qu'une fois le mot de passe vérifié.
   const versLEspace = e => {
     const u = e?.body?.bascule && e.body.url;
     if (!u || !/^https:\/\//.test(u)) return false;
@@ -615,7 +610,7 @@ export default function Login() {
         }}>
           FELSI · Établissements libres subventionnés indépendants
         </p>
-        {/* L'AUTEUR (3.5.053, Charles : « je tiens très fort à ma propriété intellectuelle »). */}
+        {/* L'AUTEUR. */}
         <p style={{ color:'rgba(255,255,255,.42)', fontSize:'11px', fontFamily:"'Segoe UI',sans-serif", textAlign:'center', marginTop:'6px' }}>
           Lucie © {new Date().getFullYear()} Charles Sohet — tous droits réservés · version adaptée à l'Institut Ilya Prigogine
         </p>

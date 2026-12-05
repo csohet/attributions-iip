@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE CARNET DE COTES DU PROFESSEUR (Charles, 28 octobre 2026 : « rendre Lucie
- * intéressante pour les profs : gagner du temps, encoder des notes — des tests
- * par exemple »).
+ * LE CARNET DE COTES DU PROFESSEUR.
  *
  * Mes cours ne connaissait que la NOTE PAR ACQUIS qu'on propose au Conseil ; les
  * tests, interrogations et travaux qui y mènent vivaient dans l'Excel de chacun.
@@ -56,7 +54,7 @@ export function migrerCarnet(base = db) {
       mention TEXT,
       saisi_par TEXT, saisi_le TEXT DEFAULT (datetime('now')),
       PRIMARY KEY (evaluation_id, etudiant_id));
-    -- UNE NOTE PAR ACQUIS (3.5.078, Charles : « l'écrit et l'oral de l'épreuve intégrée sont obtenus par les AA liés » ;
+    -- UNE NOTE PAR ACQUIS (« l'écrit et l'oral de l'épreuve intégrée sont obtenus par les AA liés » ;
     -- tranché : le carnet tel qu'il existe, une note par acquis). Une évaluation « par acquis » se note acquis par acquis ;
     -- sa note d'ensemble (carnet_note) en est la moyenne pondérée par le poids de chaque lien, recalculée à chaque saisie.
     CREATE TABLE IF NOT EXISTS carnet_note_aa (
@@ -69,9 +67,7 @@ export function migrerCarnet(base = db) {
       PRIMARY KEY (evaluation_id, etudiant_id, aa_code));
   `);
   try { base.exec('ALTER TABLE carnet_evaluation ADD COLUMN par_acquis INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
-  /* LE PLAN D'ÉVALUATION (3.5.189, Charles : « un outil Gérer mon évaluation qui, sur base de la DUE, permet de paramétrer les
-     évaluations — évaluation continue, si cela s'additionne, si chaque évaluation a un poids » ; tranché : au choix du
-     professeur, il propose la note par acquis, réglé par les titulaires, il part de la DUE et la nourrit). Un plan par cours,
+  /* LE PLAN D'ÉVALUATION. Un plan par cours,
      année et session ; chaque évaluation porte sa NATURE (les modalités de la DUE) et son RÔLE (continu ou examen). */
   base.exec(`CREATE TABLE IF NOT EXISTS carnet_plan (
       annee_scolaire TEXT NOT NULL, cours_code TEXT NOT NULL, session INTEGER NOT NULL DEFAULT 1,

@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * COMPOSER : GESTION PART DE CE QUE L'ON VEUT FAIRE (3.5.502, Charles, 16 novembre 2026 : « trop d'endroits avec trop de données ; il
- * faut penser à ce que l'on veut faire : des statistiques pour l'école ou une section ; visant les étudiants, les profs ou les finances ;
- * pour qui : CA, profs, CE/CPPT, COPIL… il faut vraiment pouvoir paramétrer ; c'est une fois que l'on sait ce que l'on fait que l'on
- * sait ce que l'on sort » ; maquette validée). Étape 1 : trois questions — sur quoi, quel thème, pour qui —, Lucie propose les blocs,
+ * COMPOSER : GESTION PART DE CE QUE L'ON VEUT FAIRE. Étape 1 : trois questions — sur quoi, quel thème, pour qui —, Lucie propose les blocs,
  * on décoche ce qui ne sert pas, la composition se lit à l'écran. Étape 2 (à venir) : l'enregistrer en dossier, la sortir en dossier
  * imprimé ou en présentation.
  *
@@ -43,8 +40,7 @@ export const BLOCS = [
   ['iiphelb', 'ens', 'Charge, coûts et financement, année par année (IIP et HELB)', 'section', true, true],
   ['blocs', 'ens', 'La charge bloc par bloc et les coordinations', 'section', true, false],
   ['budget', 'fin', 'Le budget, comparé aux autres sections et à l’ASBL', 'les deux', false, false],
-  /* PAS DE BILAN DANS COMPOSER (3.5.549, Charles : « composer montre ce qui est engagé en ETP, ce que cela donne en salaire, ce que
-     l'on rapporte ; garde le bilan pour les finances ») : les comptes de la section sortent de Composer, le calcul en UCE y entre. */
+  /* PAS DE BILAN DANS COMPOSER : les comptes de la section sortent de Composer, le calcul en UCE y entre. */
   ['uce', 'fin', 'Ce que la section engage, coûte et rapporte', 'section', false, true],
   ['financements', 'fin', 'Les financements de l’ASBL : départements et sections', 'ecole', false, true],
 ];
@@ -75,10 +71,10 @@ function Choix({ valeurs, valeur, onChoisir }) {
     </div>);
 }
 
-/* LES BLOCS D'UNE COMPOSITION, à l'écran comme à l'impression : un seul rendu (3.5.503). */
+/* LES BLOCS D'UNE COMPOSITION, à l'écran comme à l'impression : un seul rendu. */
 export function CompositionBlocs({ annee, compo, direction = false }) {
   const { sur, section, theme, pub, retires = [] } = compo;
-  // LES ANNÉES DES RÉSULTATS (3.5.505, Charles : « je dois pouvoir choisir les années pour résultats ») : une partie par année cochée.
+  // LES ANNÉES DES RÉSULTATS : une partie par année cochée.
   const anneesRes = compo.annees_resultats?.length ? [...compo.annees_resultats].sort() : [annee];
   const gardes = blocsProposes({ sur, theme, pub, direction }).filter(k => !retires.includes(k));
   const sec = sur === 'section' ? section : '';
@@ -155,7 +151,7 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
   const gardes = proposes.filter(k => !retires.includes(k));
   const P = PUBLICS.find(p => p[0] === pub);
 
-  /* UNE PHRASE (3.5.989, Charles, 4 décembre 2026 : « c'est incompréhensible » ; choisi : « Un dossier pour … sur … »). Plus de
+  /* UNE PHRASE. Plus de
      question « thème » ni de train : le public décide de ce qu'on montre ; la liste se lit en trois colonnes, cochée d'office. */
   const dossierImprime = () => (pub === 'copil' && sur === 'section' && onCopil ? onCopil(section) : onImprimer?.({ ...compo, titre }));
   const enEditions = useEditionsEcran([onImprimer && gardes.length > 0 && {
@@ -206,7 +202,7 @@ export default function ComposerGestion({ annee, annees = [], direction = false,
                       <span>{b[2]}</span>
                     </label>
                     {k === 'reussite' && pris && (
-                      /* 3.6.008 — UNE LIGNE (Charles : « pourquoi sur deux lignes les dates ? ») : seulement les années qui ont des
+                      /* UNE LIGNE : seulement les années qui ont des
                          résultats (pas les années à venir), en court « 25-26 », l'année entière au survol. */
                       <div className="segments mt-1 ml-6 flex-nowrap max-w-[calc(100%-1.5rem)]" role="group" aria-label="Années des résultats">
                         {/* 3.6.014 : quatre années au plus, boutons serrés — la rangée débordait sur la colonne voisine. */}

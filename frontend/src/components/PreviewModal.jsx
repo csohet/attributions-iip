@@ -10,12 +10,10 @@ import { Fenetre } from './ui.jsx';
 import { useEnvoiMail } from '../lib/envoiMail.js';
 import { authHeaders } from '../lib/api.js';
 
-/* LES ACTIONS DE L'APERÇU SONT DES ICÔNES DANS LA BARRE BLEUE (Charles, 30 octobre 2026 : « pas aux standards qu'on a
-   définis ») — comme Éditions : PDF, imprimante, avion, puis un filet avant la croix. Le libellé vit dans la bulle. */
-/* LES PAGES DU PDF, DESSINÉES PAR LUCIE (Charles, 30 octobre 2026 : « l'affichage de l'aperçu saute »). L'aperçu
+/* LES ACTIONS DE L'APERÇU SONT DES ICÔNES DANS LA BARRE BLEUE — comme Éditions : PDF, imprimante, avion, puis un filet avant la croix. Le libellé vit dans la bulle. */
+/* LES PAGES DU PDF, DESSINÉES PAR LUCIE. L'aperçu
    montrait le HTML centré, puis le remplaçait par le PDF du serveur — que Safari, sur iPad, colle à gauche à sa taille
-   réelle. Les pages sont désormais dessinées par pdf.js (servi par Lucie : /vendor/pdfjs-3.11.174, sans dépendance
-   npm), centrées sur le fond gris, à la largeur de la fenêtre. Pendant la composition, une feuille d'attente — pas de
+   réelle. Les pages sont désormais dessinées par pdf.js, centrées sur le fond gris, à la largeur de la fenêtre. Pendant la composition, une feuille d'attente — pas de
    HTML qui saute. Si pdf.js ne se charge pas, le PDF s'ouvre comme avant. */
 const PDFJS = '/vendor/pdfjs-3.11.174';
 let pdfjsPromesse = null;
@@ -91,13 +89,11 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
                                        // envoi force un document par personne, et c'est alors
                                        // l'écran appelant qui propose l'envoi, pièce par pièce.
                                        envoiPossible = true,
-                                       /* D'AUTRES PERSONNES À QUI L'ENVOYER (3.5.764) : [{ type, id, nom, email, motif }] — proposées dans
+                                       /* D'AUTRES PERSONNES À QUI L'ENVOYER : [{ type, id, nom, email, motif }] — proposées dans
                                           l'envoi, non cochées ; le destinataire de la pièce reste le seul coché d'office. */
                                        copies = null,
                                        astuceImpression = "⊞ Choisir « Paysage » à l'impression",
-                                       /* LE PDF DU SERVEUR, QUAND LA PIÈCE LE DEMANDE ({ orientation })
-                                          (5 octobre 2026, schéma de capitalisation : « quand
-                                          j'imprime, c'est plus d'une page »). L'impression du
+                                       /* LE PDF DU SERVEUR, QUAND LA PIÈCE LE DEMANDE ({ orientation }). L'impression du
                                           navigateur dépend de ses réglages — marges, échelle,
                                           orientation ; le PDF du serveur impose A4, l'orientation
                                           et le pied, et c'est lui qui a été vérifié. */
@@ -106,8 +102,7 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
                                        pdfUrl = null }) {
   const iframeRef = useRef(null);
   const [pret, setPret] = useState(false);
-  /* LA SIGNATURE NE SORT JAMAIS NUE (1er octobre 2026 : « ma signature doit
-     toujours être avec la protection fac-similé »). Ce qui s'AFFICHE et
+  /* LA SIGNATURE NE SORT JAMAIS NUE. Ce qui s'AFFICHE et
      s'IMPRIME ici porte le fac-similé, posé par le serveur
      (lib/protectionSignature.js) ; tant qu'il n'est pas arrivé, la signature
      est masquée. L'ENVOI garde l'original : il pose son propre fac-similé,
@@ -150,8 +145,7 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
   const envoiMail = useEnvoiMail();
   const [choixEtud, setChoixEtud] = useState(false);
   async function deposer(etud) {
-                  /* UNE COPIE PAR COURRIEL (3.5.764, Charles : « quand j'envoie le document sur l'espace étudiant, une copie sur son
-                     mail ») : le dépôt propose d'envoyer aussi la pièce à son adresse (l'institut d'abord), par le registre des envois. */
+                  /* UNE COPIE PAR COURRIEL : le dépôt propose d'envoyer aussi la pièce à son adresse (l'institut d'abord), par le registre des envois. */
                   let email = null;
                   try {
                     const a = await fetch(`/api/envois/adresses?type=etudiant&ids=${etud.id}`, { headers: authHeaders() }).then(r => r.json());
@@ -187,8 +181,7 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
                   }
 
 
-  /* L'APERÇU MONTRE LA FEUILLE, PAS LE HTML (Charles, 9 octobre 2026 : « vérifie
-     pour TOUS les documents que le bas de page soit bien collé en bas »). Le
+  /* L'APERÇU MONTRE LA FEUILLE, PAS LE HTML. Le
      HTML n'a pas de pages : à l'écran comme à l'impression du navigateur, le
      pied tombait sous la dernière ligne, au milieu de la feuille. Le PDF du
      serveur, lui, pose le pied au bas de CHAQUE feuille. Dès qu'une pièce
@@ -218,9 +211,7 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html]);
 
-  /* UNE PIÈCE EN PAYSAGE S'IMPRIME DEPUIS LE PDF DU SERVEUR (Charles,
-     7 octobre 2026 : « il propose toujours une impression à 66 % et non en
-     pleine page »). Safari ignore la consigne @page « A4 landscape » : il
+  /* UNE PIÈCE EN PAYSAGE S'IMPRIME DEPUIS LE PDF DU SERVEUR. Safari ignore la consigne @page « A4 landscape » : il
      imprime en portrait et réduit la page de 297 mm pour la faire tenir dans
      210 mm. Le PDF, lui, porte des pages paysage — le navigateur l'imprime tel
      quel. La fenêtre s'ouvre tout de suite (sinon le bloqueur la refuse), le
@@ -309,7 +300,7 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
        remplit, et elle vaut ici comme ailleurs. Un aperçu qui ne ressemble à
        aucune autre fenêtre donne l'impression d'avoir changé d'application au
        moment d'imprimer. */
-    /* L'APERÇU EST UNE FENÊTRE COMME LES AUTRES (3.1.255) : la fenêtre standard,
+    /* L'APERÇU EST UNE FENÊTRE COMME LES AUTRES : la fenêtre standard,
        son bandeau, son voile et ses réglages — plus un dessin à part. */
     <>
     <Fenetre large="pleine" hauteurFixe pleinCorps titre={titre} sous={[sousTitre, nomFichier].filter(Boolean).join(' · ')} onFermer={onClose}
@@ -325,7 +316,7 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
               <IconeApercu Icone={IconSend} onClick={() => setEnvoi(true)} disabled={!pret}
                 titre="Envoyer ce document par courriel — PDF joint ou dans le corps du message" />
             )}
-            {/* DÉPOSER DANS UN ESPACE (3.5.236 ; GÉNÉRALISÉ en 3.5.765, Charles : « le nuage devrait être généralisé ») : sur toute
+            {/* DÉPOSER DANS UN ESPACE : sur toute
                 pièce qui ne nomme qu'une personne. L'étudiant de l'écran s'il est connu ; sinon Lucie le demande. */}
             {envoiPossible && peutGeste('envois.envoyer') && !(destinataire?.type && destinataire.type !== 'etudiant') && (
               <IconeApercu Icone={IconCloudUpload} disabled={!pret || depot}
@@ -366,7 +357,7 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
   );
 }
 
-/** Choisir l'étudiant dans l'espace duquel déposer la pièce (3.5.765). */
+/** Choisir l'étudiant dans l'espace duquel déposer la pièce. */
 function ChoixEtudiant({ onFermer, onChoisir }) {
   const [q, setQ] = useState('');
   const [liste, setListe] = useState([]);

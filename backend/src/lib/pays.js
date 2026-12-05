@@ -3,8 +3,7 @@
  * LES PAYS, CÔTÉ SERVEUR — même liste que frontend/src/lib/pays.js (ISO 3166,
  * noms français d'Intl.DisplayNames), et la reconnaissance de ce qui a été
  * tapé avant la liste : « Camerounaise », « CAMEROUN », « BurkinaFaso »…
- * (3 octobre 2026).
- */
+ * */
 const CODES = ('AF AX AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI CV KH CM CA KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR XK KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW').split(' ');
 
 let noms = null;
@@ -58,8 +57,7 @@ function indexer() {
   index = new Map();
   for (const [c, n] of nomsPays()) index.set(plat(n), c);
   for (const [m, c] of Object.entries(ADJ)) { index.set(m, c); index.set(feminin(m), c); }
-  /* LES NOMS ANGLAIS ET NÉERLANDAIS AUSSI (Charles, 8 octobre 2026 : « c'est
-     évident, c'est de l'anglais ») — « Belgium », « Cameroon », « Morocco »
+  /* LES NOMS ANGLAIS ET NÉERLANDAIS AUSSI — « Belgium », « Cameroon », « Morocco »
      viennent d'eCampus ou d'un formulaire en ligne. Un nom français déjà
      indexé garde la main. */
   for (const lang of ['en', 'nl']) {

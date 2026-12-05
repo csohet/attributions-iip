@@ -8,7 +8,7 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { Fenetre, Chevron, BulleAide, ListeEtats, LigneEtat, MenuPoints } from '../components/ui.jsx';
 import { demander, informer } from '../lib/dialogue.jsx';
 
-/* Les attributions depuis le verre (3.5.782) : simulation, confirmation, écriture. */
+/* Les attributions depuis le verre : simulation, confirmation, écriture. */
 export async function versAttributions(section, annee) {
   const appel = async (simulation) => {
     const r = await fetch('/api/grille/vers-attributions', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
@@ -134,8 +134,7 @@ export default function GrilleOrganisation({ sansTitre = false } = {}) {
       {/* UN TITRE NE S'ÉCRIT QU'UNE FOIS PAR ÉCRAN. Monté sous les onglets du
           centre de planification, celui-ci répétait ce que l'onglet dit déjà :
           l'écran s'annonçait deux fois, à deux endroits, sous deux noms. */}
-      {/* 3.5.986 — UN SEUL NOM : « Structure détaillée de l'année », au rail comme au titre (Charles, 4 décembre 2026 : « trois noms
-          pour un écran »). L'explication passe dans le « ? ». */}
+      {/* UN SEUL NOM : « Structure détaillée de l'année », au rail comme au titre. L'explication passe dans le « ? ». */}
       <div className={`${sansTitre ? 'hidden' : 'hidden md:flex'} items-center gap-2 min-w-0 mb-2.5`}>
         <h1 className="titre-ecran flex-shrink-0 mb-0">Structure détaillée de l’année</h1>
         <BulleAide titre="Structure détaillée de l’année">Ce qu'on fait des unités cette année — avant d'attribuer : comment
@@ -143,7 +142,7 @@ export default function GrilleOrganisation({ sansTitre = false } = {}) {
           vue étudiants : ce que vit l'étudiant (sur un stage, les heures d'encadrement ne sont pas celles de l'étudiant).</BulleAide>
       </div>
 
-      {/* ── La barre, hors de la carte, sur une ligne (3.5.986) ───────── */}
+      {/* ── La barre, hors de la carte, sur une ligne ───────── */}
       <div className="flex flex-nowrap items-center gap-2.5 mb-3">
         <select value={section} onChange={e => setSection(e.target.value)} className="controle" aria-label="Section">
           {sections.map(s => <option key={s.code} value={s.code}>{s.libelle || s.code}</option>)}
@@ -162,15 +161,14 @@ export default function GrilleOrganisation({ sansTitre = false } = {}) {
         <span className="ml-auto text-second text-slate-500 whitespace-nowrap">
           {data ? `${data.ues.length} unités · ${semaines.length} semaines` : ''}
         </span>
-        {/* LES ATTRIBUTIONS ONT LEUR PLACE (3.5.986) : un lien y mène ; créer les lignes depuis ce découpage (3.5.782 : une par
-            activité et par groupe, « à désigner », simulation d'abord) reste possible, dans « Plus ». */}
+        {/* LES ATTRIBUTIONS ONT LEUR PLACE : un lien y mène ; créer les lignes depuis ce découpage reste possible, dans « Plus ». */}
         <a href="/organisation?onglet=attributions" className="text-second text-iip-blue hover:underline whitespace-nowrap">Les attributions →</a>
         <MenuPoints libelle="Plus" items={[
           { label: 'Créer les attributions depuis ce découpage', onClick: () => versAttributions(section, annee), cache: !section },
         ]} />
       </div>
 
-      {/* ── Ce qui cloche, dit avant le dessin : une liste à liseré d'état (3.5.986) ── */}
+      {/* ── Ce qui cloche, dit avant le dessin : une liste à liseré d'état ── */}
       {(anomalies.length > 0 || aPoser.length > 0) && (
         <ListeEtats className="mb-3">
           {anomalies.map(u => (
@@ -318,7 +316,7 @@ function LigneUE({ u, semaines, nbSem, coupure, ouverte, surOuvrir, surCours, vu
       {ouverte && u.cours.map(c => {
         const cd = c.sem_debut || deb, cf = c.sem_fin || fin;
         const vus = (c.activites || []).filter(a => vue === 'prof' || a.vu_etudiant);
-        /* Vue étudiant : chaque activité divisée par son nombre de groupes (3.5.781) — l'étudiant n'est que dans l'un d'eux. */
+        /* Vue étudiant : chaque activité divisée par son nombre de groupes — l'étudiant n'est que dans l'un d'eux. */
         const per = Math.round(vus.reduce((t, a) => t + (Number(a.periodes) || 0) / (vue === 'prof' ? 1 : Math.max(1, Number(a.groupes) || 1)), 0) * 10) / 10
           || Number(c.cours_per) || 0;
         return (
@@ -399,7 +397,7 @@ function FenetreCours({ etat, annee, section, periodeMinutes = 50,
      moins l'évaluation, et l'évaluation à côté. Le total tombe juste dès
      l'ouverture ; il n'y a qu'à corriger ce qui diffère. */
   const [lignes, setLignes] = useState(() => {
-    /* Les groupes, la nature, le local et les dates de chaque activité repartent avec elle (3.5.783) : sans eux, enregistrer
+    /* Les groupes, la nature, le local et les dates de chaque activité repartent avec elle : sans eux, enregistrer
        un cours ici remettait chaque activité à un seul groupe, en silence. */
     const dejaLa = (cours.activites || []).map(a => ({
       activite_id: a.activite_id, periodes: a.periodes, vu_etudiant: a.vu_etudiant !== 0,

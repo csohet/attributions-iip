@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE DÉPÔT D'OFFICE DANS L'ESPACE DE L'ÉTUDIANT (Charles, 30 octobre 2026 : « attestations de réussite ou d'échec à
- * télécharger — tout doit être fidèle à ce qui est actuellement produit » ; « oui, d'office à la clôture » ; « à terme,
- * on met à disposition et l'étudiant reçoit un mail : vous avez un message dans votre espace personnel IIP »).
+ * LE DÉPÔT D'OFFICE DANS L'ESPACE DE L'ÉTUDIANT.
  *
  * À chaque séance de délibération CLOSE, chaque délibéré reçoit dans son espace la pièce de sa décision, composée par
  * le moteur des pièces de délibération (`assemblerDocumentsUE`, celui de « Documents → Une séance ») :
@@ -12,8 +10,7 @@
  * Chaque pièce entre au registre des envois (`deposerDansLEspace`, mode « espace ») : copie, référence, signature
  * refaite à l'identique. Puis UN courriel par étudiant, sans pièce jointe : « un nouveau document vous attend ».
  *
- * À LA CLÔTURE, ET POUR TOUTE SÉANCE CLOSE DE L'ANNÉE (Charles, 31 octobre 2026 : « si elles ne sont pas parties,
- * tu as les données pour les reproduire ; cette action est d'office liée à la clôture de la délibération »). Chaque
+ * À LA CLÔTURE, ET POUR TOUTE SÉANCE CLOSE DE L'ANNÉE. Chaque
  * séance close (hors reprise d'archives) de l'année de travail et des suivantes : la pièce de chaque délibéré est
  * déposée — SAUF s'il l'a déjà reçue par le centre d'envoi (un envoi « deliberation_lot » de l'année, depuis la date
  * de la séance, avec sa copie : l'espace le montre déjà ; on le note sans recomposer). Les années d'avant ne sont pas
@@ -63,8 +60,7 @@ export async function deposerDOffice(visibles, urlPortail) {
     VALUES (?,?,?,?,?,?)`);
   const noterEnvoye = db.prepare(`INSERT OR IGNORE INTO portail_depot (etudiant_id, annee_scolaire, ue_num, session, nature, envoi_id, avise_le)
     VALUES (?,?,?,?,?,?, datetime('now'))`);
-  /* ON NE PRODUIT PLUS, ON PRÉVIENT (3.5.401, Charles : « je veux que l'on informe les étudiants que des documents sont
-     disponibles ; on ne les produit pas, mais ils sont disponibles »). À la clôture, chaque délibéré est noté (`portail_depot`,
+  /* ON NE PRODUIT PLUS, ON PRÉVIENT. À la clôture, chaque délibéré est noté (`portail_depot`,
      sans envoi) puis avisé : la pièce se compose quand il la demande, dans « Obtenir un document » (centre de documents). */
   let deposes = 0;
   for (const s of seances) {

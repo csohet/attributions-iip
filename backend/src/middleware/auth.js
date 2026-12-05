@@ -66,7 +66,7 @@ export function authRequired(req, res, next) {
     }
 
     // Mode aperçu ("voir comme") : token en lecture seule
-    // LE RÔLE SE RELIT EN BASE (3.5.295) : un jeton de trente jours gardait le rôle du jour de la connexion — un rôle changé, ou
+    // LE RÔLE SE RELIT EN BASE : un jeton de trente jours gardait le rôle du jour de la connexion — un rôle changé, ou
     // ramené à tort à « consultation », restait faux jusqu'à la reconnexion.
     if (req.user.id && req.user.role && !req.user.is_demo) {
       try {
@@ -77,7 +77,7 @@ export function authRequired(req, res, next) {
     if (req.user.preview && req.method !== 'GET') {
       return res.status(403).json({ error: 'Mode aperçu (voir comme) — lecture seule. Revenez à votre compte pour modifier.' });
     }
-    // LA BASCULE (3.5.212) : passé la date fixée par la direction, un professeur n'entre plus dans Lucie (le relais de son espace, si).
+    // LA BASCULE : passé la date fixée par la direction, un professeur n'entre plus dans Lucie (le relais de son espace, si).
     if (estBascule(req.user)) return res.status(403).json(refusBascule());
     next();
   } catch (e) {
@@ -102,11 +102,11 @@ export function roleRequired(...roles) {
     if (NIVEAU_DIRECTION.includes(role) && (roles.includes('admin') || roles.includes('editeur'))) return next();
     if (role === 'secretariat' && roles.includes('editeur')) return next();
 
-    // LA LECTURE DE LA CONFIGURATION (3.5.030) : un rôle dont le plafond « Configuration » est au moins « lit » passe
+    // LA LECTURE DE LA CONFIGURATION : un rôle dont le plafond « Configuration » est au moins « lit » passe
     // une route réservée à la direction quand il ne fait que LIRE. Écrire reste à la direction. Les lectures qui
     // contiennent tout (une sauvegarde, l'export de la base) se gardent par `directionStricte`.
     if ((req.method === 'GET' || req.method === 'HEAD') && roles.includes('admin') && !req._directionStricte && litLaConfiguration(req.user)) return next();
-    // …et un rôle au plafond « écrit » y ÉCRIT, hors accès et système (3.5.095, `ecritLaConfiguration`).
+    // …et un rôle au plafond « écrit » y ÉCRIT, hors accès et système.
     if (roles.includes('admin') && !req._directionStricte && ecritLaConfiguration(req.user, req.originalUrl)) return next();
 
     // Un coordinateur n'écrit jamais directement : ses modifications passent
@@ -171,7 +171,7 @@ export function withSectionScope(req, res, next) {
  * Chaque appelant improvisait le sien, et les trois façons de se tromper se
  * trouvaient toutes dans le dépôt :
  *   `if (perim)` puis `IN (${perim.map(...)})` — une liste vide produit
- *   « IN () », que SQLite refuse : la route tombe en 500.
+ *   « IN  », que SQLite refuse : la route tombe en 500.
  *   `if (perim.length)` — la clause n'est pas posée, donc TOUT est rendu.
  *   `sections?.length ? filtre : ''` — le même fail-open, écrit autrement.
  *
@@ -326,8 +326,7 @@ export function administrateurSeul(req, res, next) {
   next();
 }
 
-/* LES RÔLES CRÉÉS À L'ÉCRAN SONT DES RÔLES (3.5.295, Charles : « Amélie ne sait toujours pas cocher dans croisement AA et points
-   programme »). Le jeton ramenait tout rôle hors de la liste d'origine à « consultation » : un rôle créé dans Configuration → Accès
+/* LES RÔLES CRÉÉS À L'ÉCRAN SONT DES RÔLES. Le jeton ramenait tout rôle hors de la liste d'origine à « consultation » : un rôle créé dans Configuration → Accès
    (« Conseiller qualité ») n'atteignait aucune règle — ni ses plafonds, ni ses gestes, ni les règles écrites pour lui. */
 export function normaliserRole(role) {
   if (ROLES_CONNUS.includes(role)) return role;
@@ -374,13 +373,13 @@ export function verifyPendingToken(token) {
   } catch { return null; }
 }
 
-/* LE JETON DU CENTRE DE DOCUMENTS (3.5.382, lib/centreDocuments.js) : Lucie compose pour l'espace de l'étudiant en appelant ses propres
+/* LE JETON DU CENTRE DE DOCUMENTS : Lucie compose pour l'espace de l'étudiant en appelant ses propres
    routes de pièces, sur 127.0.0.1, avec ce jeton de deux minutes — jamais remis hors du serveur. */
 export function signServiceToken(nom = 'Centre de documents (espace étudiant)') {
   return jwt.sign({ id: null, email: null, role: 'admin', nom, service: true }, JWT_SECRET, { expiresIn: '2m' });
 }
 
-/** LE JETON DU RELAIS DE L'ESPACE ENSEIGNANT (3.5.137) : les droits du compte, deux minutes, marqué `relais`. Lucie le signe pour
+/** LE JETON DU RELAIS DE L'ESPACE ENSEIGNANT : les droits du compte, deux minutes, marqué `relais`. Lucie le signe pour
     elle-même, le temps d'exécuter une requête relevée de l'espace ; il ne quitte jamais le serveur. */
 export function signRelaisToken(user) {
   return jwt.sign(
@@ -404,8 +403,7 @@ export function signPreviewToken(target, admin) {
 
 /**
  * UN PROFESSEUR NE LIT QUE SON PROPRE DOSSIER DU PERSONNEL — JAMAIS CELUI DES
- * AUTRES (Charles, 3 octobre 2026 : « il ne peut lire QUE ses données dans
- * personnel. Jamais celles des autres. Clair ? »). La garde de module est en
+ * AUTRES. La garde de module est en
  * mode constat — elle note, elle ne refuse pas — et la liste du personnel ne
  * demandait qu'une connexion : un enseignant pouvait lire tout le monde.
  * Écrit UNE fois, posé sur chaque porte de lecture du personnel :

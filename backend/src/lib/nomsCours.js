@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE NOM D'UN COURS SE CORRIGE DEPUIS L'ÉTAPE 0 DE L'UNITÉ (3.5.297, Charles, 10 novembre 2026 : « il faut pouvoir proposer aussi
- * le nom du cours ; cela changera le référentiel en dur SI la direction valide ; sinon, cela reste pour l'année en cours »).
+ * LE NOM D'UN COURS SE CORRIGE DEPUIS L'ÉTAPE 0 DE L'UNITÉ.
  *
  * Proposé par la coordination : le nom vaut tout de suite pour l'ANNÉE de travail (la ligne `cours` de l'année), et la demande
  * part au registre ; acceptée, il vaut pour l'année et les SUIVANTES. Corrigé par la direction : année et suivantes d'emblée.

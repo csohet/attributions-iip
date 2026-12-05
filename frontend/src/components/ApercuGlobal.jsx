@@ -13,8 +13,7 @@ export default function ApercuGlobal() {
     return () => window.removeEventListener(EVT_APERCU, f);
   }, []);
   if (!doc) return null;
-  /* L'APERÇU PASSE DEVANT LES FENÊTRES (29 septembre 2026 : « il ouvre une
-     fenêtre derrière »). Monté dans la mise en page, il précédait dans la page
+  /* L'APERÇU PASSE DEVANT LES FENÊTRES. Monté dans la mise en page, il précédait dans la page
      les fenêtres des écrans, toutes au même niveau : ouvert depuis Éditions,
      il s'affichait dessous. Projeté en fin de document, sur un niveau au-dessus
      des fenêtres. */

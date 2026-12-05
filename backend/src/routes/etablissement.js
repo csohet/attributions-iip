@@ -7,10 +7,7 @@ import { cachetCourant, logoBlancCourant, logoCourant, signatureCourante, oublie
 
 const r = Router();
 
-/* PLUSIEURS ÉTABLISSEMENTS (3.1.253, Charles, 10 octobre 2026 : « il faut pouvoir
- * avoir deux établissements — HELB et IIP, ou deux établissements pour adultes
- * comme l'EPFC ou Soralia — gérés par le même conseil d'administration ; chacun
- * ses étudiants, ou un mélange comme ici »). La table était verrouillée sur une
+/* PLUSIEURS ÉTABLISSEMENTS. La table était verrouillée sur une
  * ligne (CHECK id = 1) ; elle en accepte plusieurs. L'IIP RESTE LA LIGNE 1 : les
  * dix-neuf lecteurs qui écrivent `WHERE id = 1` ou `LIMIT 1` continuent de le
  * trouver. Chaque établissement porte ses images — logo couleur, logo blanc,

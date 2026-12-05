@@ -12,8 +12,7 @@ import { Fenetre, OutilFenetre } from './ui.jsx';
  * coordination — donc réimportable par l'écran d'import une fois complété.
  */
 export default function RapportPAE({ anneeCourante, onClose, selection = null }) {
-  /* LE PAE D'UNE SÉLECTION (1er octobre 2026 : « comment sortir le PAE d'une
-     liste d'étudiants que je sélectionne ? »). Venu de la liste avec des
+  /* LE PAE D'UNE SÉLECTION. Venu de la liste avec des
      étudiants cochés, le rapport ne garde qu'eux — dans les sections où ils
      sont rattachés, chacune dans son tableau. */
   const idsSel = selection ? new Set(selection.map(e => e.id)) : null;

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA PRÉSENCE PAR QR CODE (Charles, 28 octobre 2026).
+ * LA PRÉSENCE PAR QR CODE.
  *
  * Le professeur projette un QR qui change toutes les 15 secondes ; l'étudiant
  * le scanne avec son téléphone, sans appli ni compte. La première fois, il
@@ -14,7 +14,7 @@
  *      laisse le temps de recevoir le code (15 min) sans rallonger le QR ;
  *   l'appareil : aléatoire, pas signé — seule son empreinte est en base.
  *
- * Ce qui s'écrit passe par `ecrirePresences()` (source 'qr') : la présence par
+ * Ce qui s'écrit passe par `ecrirePresences` (source 'qr') : la présence par
  * QR est une présence comme une autre, dans la même table, au même journal.
  *
  * Données gardées (RGPD, voir docs/rgpd-presences-qr.md) : l'étudiant,
@@ -34,22 +34,22 @@ export const REGLAGES_DEFAUT = {
   avant_min: 10,           // la fenêtre s'ouvre … minutes avant le début
   apres_min: 20,           // … et se ferme … minutes après le début
   appairages_semaine: 1,   // au-delà : le secrétariat
-  // LE RETARD AU SCAN (Charles, 28 octobre 2026 : « P* ») : un scan plus de … minutes
+  // LE RETARD AU SCAN : un scan plus de … minutes
   // après le début marque « en retard ». 0 = jamais d'office (choix de l'école).
   retard_apres_min: 0,
   seuil_absence_pct: 10,   // au-delà, l'étudiant est signalé (10 % : seuil du congé-éducation payé)
-  // LE SEUIL GLOBAL (Charles, 28 octobre 2026 : « il faut aussi le seuil de 40 % ») :
+  // LE SEUIL GLOBAL :
   // TOUTES les absences, justifiées ou non, sur les heures tenues.
   seuil_global_pct: 40,
   // SUR QUOI SE COMPTE-T-IL ? Le RGE du supérieur de promotion sociale (A.Gt du
-  // 2 septembre 2015, art. 6 § 1er, mis à jour le 13 juin 2024) : « sans motif
+  // 2 septembre 2015, art. 6 § 1er, mis à jour) : « sans motif
   // valable, plus de quatre dixièmes des activités d'enseignement dont il n'est
   // pas dispensé » — donc les absences INJUSTIFIÉES, hors dispenses (la grille sort
   // les activités dispensées des heures dues). « toutes » reste possible.
   seuil_global_base: 'injustifiees',
   // Sa mention : les articles 5 et 6 du RGE, cités ; la direction peut la réécrire.
   mention_seuil_global: MENTION_PROPOSEE,
-  // LES DEUX DOMAINES DE L'ÉCOLE (Charles : « les deux, car on a des étudiants
+  // LES DEUX DOMAINES DE L'ÉCOLE (« les deux, car on a des étudiants
   // des deux ; ce qui fait foi, c'est que ça colle avec le compte dans Lucie »).
   domaines: ['institut-prigogine.be', 'helb-prigogine.be'],
 };
@@ -134,15 +134,14 @@ function cle() {
   return crypto.createHmac('sha256', base).update('presence-qr').digest();
 }
 export const secretDisponible = () => !!cle();
-/* LA CLÉ DE L'ESPACE ENSEIGNANT (3.5.136, Charles, 6 novembre 2026 : « le prof sait-il déclencher le QR ? » ; tranché : une clé à
-   part pour l'espace). `PRESENCE_QR_ESPACE_SECRET`, posé sur Lucie ET sur le portail (32 caractères au moins), ne sert qu'au QR de
+/* LA CLÉ DE L'ESPACE ENSEIGNANT. `PRESENCE_QR_ESPACE_SECRET`, posé sur Lucie ET sur le portail (32 caractères au moins), ne sert qu'au QR de
    présence (« q ») : l'espace le signe lui-même, Lucie l'accepte comme le sien. Jamais pour le ticket, l'appairage ni rien d'autre. */
 function cleEspace() {
   const k = process.env.PRESENCE_QR_ESPACE_SECRET;
   return k && k.length >= 32 ? Buffer.from(k) : null;
 }
 
-/* LE MODE ESSAI (Charles, 28 octobre 2026 : « fais un mode essai ») : sur la
+/* LE MODE ESSAI : sur la
    DEV seulement, le QR se projette pour n'importe quelle séance, quel que soit
    le jour, et la fenêtre de scan est ignorée — pour essayer sans attendre
    qu'un cours commence. Verrouillé par NODE_ENV, comme la restauration de
@@ -233,8 +232,7 @@ export function attendusDeLaSeance(s) {
     GROUP BY e.id ORDER BY e.nom, e.prenom`).all(s.annee_scolaire, s.ue_num);
 }
 
-/* ADMIS AU SCAN (3.5.597, Charles, 20 novembre 2026, premier test du QR, UE 250 : treize étudiants des groupes A et B refusés
-   dans la salle de Wael, à qui les attributions donnent C et D — l'horaire fait tourner les groupes, les attributions non).
+/* ADMIS AU SCAN.
    Le scan accepte les étudiants du professeur ET tout inscrit de l'unité de la séance (année de la séance, dossier actif) :
    l'étudiant est dans la salle, c'est ce qu'atteste le scan. Les attendus (compteur, absents) restent ceux du professeur. */
 export function admisALaSeance(s, etudiantId) {
@@ -275,7 +273,7 @@ export function appareilDe(jetonBrut, maintenant = new Date()) {
     .get(empreinte(jetonBrut), sqlDate(maintenant)) || null;
 }
 
-/** La fin de validité d'un appairage : le 15 septembre qui suit l'année académique. */
+/** La fin de validité d'un appairage : qui suit l'année académique. */
 export function finAnnee(annee) {
   const fin = Number(String(annee || '').slice(5, 9)) || (new Date().getUTCFullYear() + 1);
   return new Date(Date.UTC(fin, 8, 15, 0, 0, 0));
@@ -519,8 +517,8 @@ export function seancesACompleter(userId, maintenant = new Date()) {
     if (!s || s.annule) continue;
     if (!fenetreSeance(s, maintenant).apres) continue;
     const poses = new Set(db.prepare('SELECT etudiant_id FROM presence WHERE seance_id = ?').all(s.id).map(x => x.etudiant_id));
-    /* UN DISPENSÉ N'EST PAS UN MANQUANT (3.5.668, la case « D » de Mes cours → Présences) : « Les autres absents » ne doit pas
-       le marquer absent d'un cours dont il est dispensé (valorisation, report d'office — `dispenses()` de lib/cep.js). */
+    /* UN DISPENSÉ N'EST PAS UN MANQUANT : « Les autres absents » ne doit pas
+       le marquer absent d'un cours dont il est dispensé (valorisation, report d'office — `dispenses` de lib/cep.js). */
     const dispense = e => { try { const x = dispenses(e.id, s.ue_num, s.annee_scolaire); return x.complete || x.cours.has(s.cours_code); } catch { return false; } };
     const manquants = attendusDeLaSeance(s).filter(e => !poses.has(e.id) && !(s.ue_num != null && dispense(e)))
       .map(e => ({ id: e.id, nom: e.nom, prenom: e.prenom }));

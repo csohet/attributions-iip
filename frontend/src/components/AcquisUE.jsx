@@ -9,8 +9,7 @@ import { demander, informer, saisir } from '../lib/dialogue.jsx';
 
 /**
  * Acquis d'apprentissage d'une UE — présentés COMME DANS LE DOSSIER
- * PÉDAGOGIQUE, et mis en forme par glisser-déposer (Charles, 25 septembre
- * 2026).
+ * PÉDAGOGIQUE, et mis en forme par glisser-déposer.
  *
  * Trois niveaux : la phrase qui introduit toute l'unité (« Pour atteindre le
  * seuil de réussite, l'étudiant sera capable : »), les CHAPEAUX qui ouvrent
@@ -35,7 +34,7 @@ const nouvelId = () => `ch-${++numeroPiece}`;
 
 /** La liste des pièces à partir des acquis : un chapeau devant le premier
  *  acquis de chaque groupe, une ligne par paragraphe. */
-/* LA PHRASE DE L'UNITÉ N'EST PAS UN CHAPEAU (Charles, 15 octobre 2026 : « doublé ») : l'import l'avait
+/* LA PHRASE DE L'UNITÉ N'EST PAS UN CHAPEAU : l'import l'avait
    aussi posée en chapeau du premier acquis ; elle ne s'affiche qu'une fois, en tête. */
 const memeTexte = (a, b) => String(a || '').replace(/[’']/g, "'").replace(/\s+/g, ' ').trim().toLowerCase()
   === String(b || '').replace(/[’']/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
@@ -187,7 +186,7 @@ export default function AcquisUE({ ueNum, annee, estAdmin }) {
       ? { type: 'chapeau', id: nouvelId(), texte: (a.description || '').trim() } : x)));
   }
 
-  /* UN SOUS-POINT N'EST PAS UN ACQUIS (3.5.094, Charles : « les sous-acquis donnent la note de l'acquis »). L'import coupait
+  /* UN SOUS-POINT N'EST PAS UN ACQUIS. L'import coupait
      « réaliser… : – comparer…, – identifier… ; » en plusieurs acquis. Le geste rend le sous-point à l'acquis précédent ; les
      suivants sont renumérotés. Simulation d'abord ; refusé si un acquis concerné est déjà évalué. */
   async function enSousPoint(a) {

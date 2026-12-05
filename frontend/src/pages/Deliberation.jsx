@@ -53,7 +53,7 @@ export default function Deliberation() {
   const [plan, setPlan] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [section, setSection] = useState(null);
-  /* (3.6.081) Ouvrir sur une section plutôt que sur « Choisissez une section. » : celle du compte ou la retenue (sectionOuverture),
+  /* Ouvrir sur une section plutôt que sur « Choisissez une section. » : celle du compte ou la retenue (sectionOuverture),
      à défaut la première de la liste. */
   useEffect(() => {
     if (section || !plan?.sections?.length) return;
@@ -61,14 +61,14 @@ export default function Deliberation() {
     const v = sectionOuverture(null, noms[0]);
     setSection(noms.includes(v) ? v : noms[0]);
   }, [plan]);
-  // UN RAPPEL MÈNE À SA SÉANCE (3.6.050, Charles : « si je clique sur voir, il n'y a rien ») : ?ue=N ouvre la feuille de l'unité.
+  // UN RAPPEL MÈNE À SA SÉANCE : ?ue=N ouvre la feuille de l'unité.
   const [ueNum, setUeNum] = useState(() => {
     try { const n = new URLSearchParams(window.location.search).get('ue'); return n && /^\d+$/.test(n) ? Number(n) : null; } catch { return null; }
   });
   // La répartition des étudiants dans les organisations d'une unité, depuis le plan.
   const [repartirUE, setRepartirUE] = useState(null);
-  const [corriger, setCorriger] = useState(false);   // Corriger une UE — années reprises (3.5.118, temporaire)
-  /* LES CONTRÔLES VENUS DE CONFIGURATION (lot 4, 2 octobre 2026) : le
+  const [corriger, setCorriger] = useState(false);   // Corriger une UE — années reprises
+  /* LES CONTRÔLES VENUS DE CONFIGURATION : le
      contrôle des notes de décision et la clôture d'une année reprise
      appartiennent à la délibération. Un renvoi pose la face à ouvrir. */
   const [controles, setControles] = useState(() => {
@@ -147,7 +147,7 @@ export default function Deliberation() {
   const [parametrer, setParametrer] = useState(null);  // ue_num en paramétrage
   const [docs, setDocs] = useState(null);           // l'unité dont on imprime les pièces
   const [annuler, setAnnuler] = useState(null);     // ue en cours d'annulation
-  const [sessionVoulue, setSessionVoulue] = useState(null);   // la session du bouton cliqué (3.5.368)
+  const [sessionVoulue, setSessionVoulue] = useState(null);   // la session du bouton cliqué
   const [gesteSession, setGesteSession] = useState(null);     // { u, session } : rouvrir ou annuler
   const { peut } = useDroits();
   const [enCours, setEnCours] = useState(false);
@@ -234,8 +234,7 @@ export default function Deliberation() {
   }
   useEffect(() => { charger(); /* eslint-disable-next-line */ }, [annee]);
 
-  /* 3.5.986 — SORTIR → ÉDITIONS, ENTRER → IMPORTER (Charles, 4 décembre 2026 : « menu Notes : Excel (sortie) et classeur de
-     suivi (import) »). La grille Excel d'une unité se déclare à Éditions, le classeur de suivi à Importer ; l'unité se demande
+  /* SORTIR → ÉDITIONS, ENTRER → IMPORTER. La grille Excel d'une unité se déclare à Éditions, le classeur de suivi à Importer ; l'unité se demande
      au clic (celles de la section ouverte sont proposées). Hors axe, ils restent dans le menu Notes de chaque unité. */
   const secOuverte = plan?.sections.find(s => s.section === section) || null;
   const demanderUE = async quoi => {
@@ -269,7 +268,7 @@ export default function Deliberation() {
   const sec = plan?.sections.find(s => s.section === section) || null;
 
   // LA FEUILLE EST LE CONTENU DE L'ÉCRAN, PAS UNE FENÊTRE PAR-DESSUS
-  // (Charles, 29 septembre 2026).
+  // 
   if (ueNum) {
     return (
       <div className="px-4 pt-1 pb-2">
@@ -295,19 +294,18 @@ export default function Deliberation() {
         <div className="flex items-baseline gap-2">
           <h2 className="titre-ecran mb-0">Délibération</h2>
           <span className="text-sm text-slate-500">{annee}</span>
-          {/* 3.5.986 — l'explication passe dans « ? » (Charles, 4 décembre 2026). */}
+          {/* l'explication passe dans « ? ». */}
           <BulleAide titre="La délibération">Choisissez une section, puis l'unité à délibérer. Un échec sans motivation rend la
             décision attaquable : la motivation se pose dans la feuille, en cliquant sur le nom de l'étudiant.</BulleAide>
         </div>
-        {/* LA BARRE DE SEPT BOUTONS EST PARTIE (Charles, 3 octobre 2026 : « ce
-            menu n'était que pour moi, c'était temporaire »). Les imports vivent
+        {/* LA BARRE DE SEPT BOUTONS EST PARTIE. Les imports vivent
             dans « Importer » (classeur de suivi, reprise par tableau plat),
             l'impression dans l'avion ; le reste se range dans le rail, sous
             la rubrique, réservé aux mêmes rôles. */}
         {/* 3.5.986 : ce rail ne se dessine pas — il FOURNIT au tiroir « Délibération » de l'axe le geste de ses trois entrées
             (Contrôles, Où sont les notes, Règles), qui n'y paraissent qu'une fois. */}
         <RailLateral icon={IconScale} titre="Délibération" sections={[{ items: [
-          /* « Corriger une UE (années reprises) » : Configuration → Système → Reprises de l’ancien logiciel (3.5.952). */
+          /* « Corriger une UE (années reprises) » : Configuration → Système → Reprises de l’ancien logiciel. */
           ...(peutToutEncoder ? [
             { key: 'controles', label: 'Contrôles des notes et des décisions', icon: IconChecks,
               onClick: () => setControles('controle-decisions') },
@@ -330,7 +328,7 @@ export default function Deliberation() {
           Aucune inscription pour {annee} : il n'y a rien à délibérer.
         </div>
       ) : (
-        /* 3.5.986 — LES SECTIONS EN SEGMENTS, PAS EN GRANDES TUILES (Charles, 4 décembre 2026). Le nombre d'unités à délibérer
+        /* LES SECTIONS EN SEGMENTS, PAS EN GRANDES TUILES. Le nombre d'unités à délibérer
            et les échecs sans motivation se lisent sur le segment (couleur d'état) ; le détail au survol. */
         <>
           <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
@@ -471,14 +469,14 @@ export default function Deliberation() {
                         première n'est pas décidée pour tout le monde, c'est
                         elle ; dès qu'elle l'est et qu'elle laisse des ajournés,
                         la seconde s'ouvre d'elle-même. */}
-                    {/* LES DEUX BOUTONS S1 / S2 (3.5.368, Charles) — remplacent « Délibérer S1 / S2 » et le bouton d'annulation. */}
+                    {/* LES DEUX BOUTONS S1 / S2 — remplacent « Délibérer S1 / S2 » et le bouton d'annulation. */}
                     <BoutonsSessions u={u} peutGerer={peut('deliberation.rouvrir')}
                       onOuvrir={(x, n) => { setSessionVoulue(n); setUeNum(x.ue_num); }}
                       onGeste={(x, n, close) => setGesteSession({ u: x, session: n, close })} />
                     {/* PLUSIEURS ORGANISATIONS, PLUSIEURS DÉLIBÉRATIONS : la
                         répartition des étudiants se prépare d'ici, avant
                         d'ouvrir la feuille. */}
-                    {/* TOUJOURS ALIGNÉ (3.5.374, Charles) : une icône à la taille de l'avion, et sa place gardée sur chaque ligne. */}
+                    {/* TOUJOURS ALIGNÉ : une icône à la taille de l'avion, et sa place gardée sur chaque ligne. */}
                     <span className="w-8 h-8 flex-none">
                       {u.nb_organisations > 1 && (
                         <button onClick={() => setRepartirUE(u)} aria-label={`Répartir entre ${u.nb_organisations} organisations`}
@@ -489,7 +487,7 @@ export default function Deliberation() {
                         </button>)}
                     </span>
                     {/* UNE LIGNE, TROIS GESTES. Neuf boutons s'alignaient sur
-                        chaque unité (Jérôme : « ça commence à devenir peu
+                        chaque unité (« ça commence à devenir peu
                         clair ») : on ne voyait plus lequel était le geste du
                         jour. Restent visibles délibérer, répartir quand il y a
                         lieu, et les documents ; tout ce qui touche aux notes
@@ -498,8 +496,7 @@ export default function Deliberation() {
                       <MenuActions compact libelle="Notes" Icone={IconPencil}
                         titre="Encoder, importer, corriger les notes de cette unité"
                         items={[
-                          /* UNE SEULE GRILLE (3.5.097, Charles : « on garde juste Encoder/corriger : toute l'unité ; on supprime
-                             par cours ») : « Par cours » et « Corriger une note » faisaient trois tableaux pour les mêmes notes. */
+                          /* UNE SEULE GRILLE : « Par cours » et « Corriger une note » faisaient trois tableaux pour les mêmes notes. */
                           { separateur: true, titre: 'Encoder' },
                           { si: peutToutEncoder, libelle: "Encoder / corriger — toute l'unité", Icone: IconTable,
                             aide: 'Tous les cours dans une seule grille ; la direction y corrige aussi une séance close',

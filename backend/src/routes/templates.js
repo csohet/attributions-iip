@@ -264,14 +264,13 @@ export function donneesEtudiant(id, annee) {
     <tr style="background:#EDF2F8;font-weight:700"><td style="${cel}" colspan="2">Total — ${ues.length} unité(s)</td><td style="${cel};text-align:right">${ects || ''}</td><td style="${cel};text-align:right">${per || ''}</td></tr>
     ${ues.map(u => `<tr><td style="${cel}">${u.ue_num}</td><td style="${cel}">${escT(u.ue_nom || '')}</td><td style="${cel};text-align:right">${u.ects ?? ''}</td><td style="${cel};text-align:right">${u.periodes ?? ''}</td></tr>`).join('')}
   </table>` : '<p style="font-style:italic;color:#64748b">Aucune unité inscrite pour cette année.</p>';
-  /* LE PRIX À PAYER (Charles, 10 octobre 2026 : « une lettre qui envoie à chaque
-     étudiant son PAE et le prix à payer »). Les montants viennent du calcul des
+  /* LE PRIX À PAYER. Les montants viennent du calcul des
      frais de scolarité (RDE art. 16-20) — le même que la pièce « frais » : droit
      d'inscription, droit spécifique, frais administratifs, acompte, solde et son
      échéance. Aucun montant n'est recalculé ici. */
   let fr = null; try { fr = calculerFrais(e.id, annee); } catch { fr = null; }
   const eur = v => (v == null ? '' : `${Number(v).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`);
-  /* UNE ANNÉE REPRISE (3.5.986, Charles : « n'imprimer que le reste ») : la facture vient de l'ancien logiciel ; seul le reste
+  /* UNE ANNÉE REPRISE : la facture vient de l'ancien logiciel ; seul le reste
      dû (ou le trop-perçu) est connu — pas de total ni d'acompte calculés par Lucie. */
   const rep = fr?.reprise?.decompte;
   const fraisTableau = fr && rep ? `<table style="width:100%;border-collapse:collapse;font-size:9.5pt;margin:6px 0 10px">
@@ -500,21 +499,18 @@ export function composerTemplate(t, { prof_id, ue_num, section, annee, etudiant_
   return { html: bodyHtml, headerHtml, footerHtml };
 }
 
-/* LE BAS DE PAGE DE L'ATELIER EST LE PIED COMMUN DE LUCIE (Charles, 10 octobre
-   2026 : « le bas de page n'est pas le bon ; il n'est pas complet et n'a pas le
-   petit logo »). Le bloc « Bas de page » de l'atelier écrivait sa propre ligne
+/* LE BAS DE PAGE DE L'ATELIER EST LE PIED COMMUN DE LUCIE. Le bloc « Bas de page » de l'atelier écrivait sa propre ligne
    d'adresse ; il se dit pourtant « élément de la charte, le même sur toutes
    les pièces ». Une lettre de l'atelier passe donc par l'enveloppe commune
    (lib/document.js) : logo, identité complète, « Produit par… », collé au bas
    de CHAQUE page — et l'aperçu la rend alors en PDF serveur. Son en-tête reste
    le sien (entete: false). Les modèles de l'ancien éditeur ne changent pas. */
 const piedDeLAtelier = t => /^<!--atelier:/.test(String(t.contenu || '')) && /data-pied|data-signature-direction/.test(String(t.contenu || ''));
-/* LA SIGNATURE DU DIRECTEUR (Charles, 10 octobre 2026 : « un bloc signature avec
-   ma vraie signature et la bande fac-similé »). L'atelier n'écrit qu'un repère ;
+/* LA SIGNATURE DU DIRECTEUR. L'atelier n'écrit qu'un repère ;
    la signature est posée ICI, à la composition, dans le bloc « cloture » que
    reconnaît la protection (lib/protectionSignature.js) : le PDF, l'aperçu et le
    courriel la traversent du fac-similé — elle ne sort jamais nue.
-   LE FAC-SIMILÉ SUIT LA PERSONNE : la signature enregistrée est celle de Charles
+   LE FAC-SIMILÉ SUIT LA PERSONNE : la signature enregistrée est celle
    Sohet ; sous un autre nom, la place reste à signer à la main. */
 function poserSignatures(html) {
   return String(html || '').replace(/<div data-signature-direction="true">[\s\S]*?<\/span><\/div>/g, bloc => {
@@ -527,7 +523,7 @@ function poserSignatures(html) {
       <div class="legende"><div class="qualite">${champ('qual')}</div><div class="nom">${nom}</div></div></div>`;
   });
 }
-// Une fonction, pas une constante : la signature importée (3.1.253) se lit à chaque pièce.
+// Une fonction, pas une constante : la signature importée se lit à chaque pièce.
 const STYLE_SIGNATURE = () => `:root{--paraphe:url("${signatureCourante()}")}
   .cloture{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:14mm;align-items:end;margin-top:6mm;page-break-inside:avoid}
   .cloture .lieu{grid-column:1;grid-row:2;font-size:10pt;padding-bottom:1mm}
@@ -558,8 +554,7 @@ r.post('/:id/generer', authRequired, async (req, res) => {
  }
 });
 
-/* UNE LETTRE PAR ÉTUDIANT (Charles, 9 octobre 2026 : « écrire une lettre
-   individuelle à chaque étudiant — une confirmation d'inscription »). Le même
+/* UNE LETTRE PAR ÉTUDIANT. Le même
    modèle, rempli pour chacun : une pièce par personne, jamais une liasse à
    vingt noms. */
 r.post('/:id/lot', authRequired, (req, res) => {

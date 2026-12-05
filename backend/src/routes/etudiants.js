@@ -61,14 +61,13 @@ import { trouverOuCreerEtudiant } from '../lib/etudiantUnique.js';
 import { CHAMPS_COMPTE, voitCompte, masquerCompte, verifierCompte } from '../lib/compteEtudiant.js';
 import { cachetCourant, logoCourant, signatureCourante } from '../lib/identite.js';
 const r = Router();
-/* UN ARCHIVÉ OU UN SORTI N'EST PAS DANS LES LISTES DE L'ANNÉE (3.5.270, Charles : « dans l'outil de groupes, il me met des
-   étudiants dont l'UE n'est PAS au PAE — cet étudiant est archivé ») : pour l'année de travail et les suivantes, les écrans qui
+/* UN ARCHIVÉ OU UN SORTI N'EST PAS DANS LES LISTES DE L'ANNÉE : pour l'année de travail et les suivantes, les écrans qui
    rangent les inscrits (groupes, organisations, inscrits par UE) les écartent ; les années passées restent telles quelles. */
 function sansSortis(req, annee) {
   return String(annee || '') >= String(anneeDeTravail(req) || '') ? "AND COALESCE(e.sortie_statut, '') NOT IN ('archive', 'sorti')" : '';
 }
 
-// LES EFFECTIFS DE L'ANNÉE (3.5.196) : la même source que Gestion (lib/effectifs.js), pour l'en-tête de la liste.
+// LES EFFECTIFS DE L'ANNÉE : la même source que Gestion (lib/effectifs.js), pour l'en-tête de la liste.
 r.get('/effectifs', authRequired, async (req, res) => {
   try {
     const { effectifsAnnee } = await import('../lib/effectifs.js');
@@ -81,7 +80,7 @@ r.get('/effectifs', authRequired, async (req, res) => {
 // lecture pérenne : le millésime de l'année demandée s'il existe, sinon le
 // plus récent connu. Sans quoi les années antérieures au premier référentiel
 // affichent des UE sans nom.
-/* LA SECTION D'UNE INSCRIPTION, EN SQL (30 septembre 2026, orthoptie) — la
+/* LA SECTION D'UNE INSCRIPTION, EN SQL — la
    règle de lib/sectionDossier.js pour les requêtes qui joignent `e`
    (etudiant), `i` (inscription) et `u` (UE_REF) : celle de l'étudiant quand
    l'unité est rattachée à sa section déclarée, sinon celle de l'unité. */
@@ -133,8 +132,7 @@ export function niveauEtudiant(etudId, annee) {
   }
   if (!lignes.length) return { niveau: null, libelle: null, detail: {} };
 
-  /* LE NIVEAU DE L'ANNÉE SE LIT AUSSI DANS LA SECTION DES UE DE L'ANNÉE (3.5.744, Charles, EL HAJJIOUI : 6 UE d'ATNUP et 5 de
-     Psychomotricité les années passées, 3 d'AeSI cette année — le seuil de 60 % écartait AeSI, et la pastille BE1 disparaissait). */
+  /* LE NIVEAU DE L'ANNÉE SE LIT AUSSI DANS LA SECTION DES UE DE L'ANNÉE. */
   const { sections: secParcours } = sectionsDeLEtudiant(etudId, null);
   const secAnnee = db.prepare(`SELECT DISTINCT section FROM ue WHERE section IS NOT NULL
     AND ue_num IN (${lignes.map(() => '?').join(',')}) AND annee_scolaire = ?`).all(...lignes.map(l => l.ue_num), anneeRetenue).map(x => x.section);
@@ -150,12 +148,12 @@ export function niveauEtudiant(etudId, annee) {
   const presents = Object.keys(detail);
   if (!presents.length) return { niveau: null, libelle: null, detail };
 
-  /* LE STAGE CLASSE (Charles, 2 octobre 2026) : l'épreuve intégrée au PAE
+  /* LE STAGE CLASSE : l'épreuve intégrée au PAE
      donne « Diplômant » ; sinon le stage le plus avancé du PAE décide — stage
      de BA1 → Parcours B1, de BA2 → Parcours B2, de BA3 → Diplômant. Sans
      stage, la règle des blocs. Toutes les sections. Le niveau ne sert qu'à
      lire et à filtrer : le moteur du PAE ne le consulte pas. */
-  /* « DIPLÔMANT » = L'ÉPREUVE INTÉGRÉE DE SA SECTION (3.5.778, Marie Lambert, idée 71 ; tranché par Charles) : l'épreuve intégrée
+  /* « DIPLÔMANT » = L'ÉPREUVE INTÉGRÉE DE SA SECTION : l'épreuve intégrée
      d'une autre section (MUNGU, inscrite aussi en ATNUP : l'UE 224) ne rend pas diplômant en TIM ; et une UE de BA3 seule, sans
      épreuve intégrée ni stage de BA3 (WINDJIENZEUKO : l'UE 251), donne « Parcours B3 ». Le stage de BA3 reste « Diplômant ». */
   const LIB = { BA1: 'Parcours B1', BA2: 'Parcours B2', BA3: 'Parcours B3' };
@@ -265,7 +263,7 @@ export function migrerEtudiants(dbx) {
     addCol('etudiant_inscription', "derogation_le TEXT");
     console.log('[migration] etudiant_piece + colonnes fiche inscription');
 
-    /* LE REGISTRE DES DÉROGATIONS AU PAE (28 septembre 2026). Chaque inscription
+    /* LE REGISTRE DES DÉROGATIONS AU PAE. Chaque inscription
        posée contre une règle du moteur — bloc non atteint, prérequis manquant,
        unité déjà réussie, hors cursus, épreuve intégrée fermée, unité non
        organisée — laisse ici une ligne : laquelle, par qui, d'où, pourquoi. Le
@@ -493,7 +491,7 @@ export function migrerEtudiants(dbx) {
       ajouter('notifie_par', 'TEXT');
       ajouter('pae_maj_le', 'TEXT');
       // ÉTAPE 8 — l'encodage FWB. « Une décision non encodée est une décision
-      // non conforme » (AGCF 13.12.2024, art. 5 al. 3), positives ET négatives.
+      // non conforme », positives ET négatives.
       ajouter('eprom_le', 'TEXT');
       ajouter('eprom_par', 'TEXT');
       /* ÉTAPE 6 BIS — LA VALIDATION PAR LA DIRECTION OU SON DÉLÉGUÉ.
@@ -518,8 +516,7 @@ export function migrerEtudiants(dbx) {
       // déduction dans chaque requête — et la déduction reste la référence.
       ajouter('etat', "TEXT NOT NULL DEFAULT 'introduite'");
     }
-    /* UN DOSSIER VALIDÉ NE SE SUPPRIME PAS, PAR QUELQUE PORTE QUE CE SOIT
-       (3.1.428). Les routes de la valorisation le refusaient déjà ; la grille du
+    /* UN DOSSIER VALIDÉ NE SE SUPPRIME PAS, PAR QUELQUE PORTE QUE CE SOIT. Les routes de la valorisation le refusaient déjà ; la grille du
        parcours, la purge d'une année et l'effacement de résultats, non — et le
        journal partait avec la ligne. La direction retire d'abord la validation. */
     dbx.exec(`CREATE TRIGGER IF NOT EXISTS garde_va_validee BEFORE DELETE ON etudiant_valorisation
@@ -601,9 +598,9 @@ function sectionAutoriseeReq(req, section) {
 }
 
 /* UNE UE DÉJÀ RÉUSSIE NE REVIENT PAS AU PROGRAMME SANS QU'ON L'AIT VOULU
- * (Charles, 25 septembre 2026). La réinscription existe — pour améliorer une
+ * La réinscription existe — pour améliorer une
  * note, par exemple —, mais elle se FORCE, par la direction ou la
- * coordination, et ce geste porte un nom et une date. Le 21 septembre, la
+ * coordination, et ce geste porte un nom et une date., la
  * promotion lancée pour les quatre sections avait réinscrit 52 étudiants dans
  * 301 unités qu'ils avaient déjà réussies, et « Valider les PAE » les laissait
  * passer sans un mot : ce qui n'a pas été forcé est une erreur, pas un choix.
@@ -624,8 +621,7 @@ function reprisesNonForcees(etudId, annee) {
       AND ${SQL_DEJA_REUSSIE} ORDER BY i.ue_num`).all(etudId, annee).map(x => x.ue_num);
 }
 
-/* LES DOSSIERS DE VALORISATION SE TIENNENT DANS SON PÉRIMÈTRE (23 septembre
- * 2026). Le registre, la matrice, l'analyse, les dossiers individuels et
+/* LES DOSSIERS DE VALORISATION SE TIENNENT DANS SON PÉRIMÈTRE. Le registre, la matrice, l'analyse, les dossiers individuels et
  * leurs étapes s'ouvraient à tout compte connecté : une coordination voyait
  * — et pouvait instruire — les demandes des autres sections. La règle est
  * celle de la liste des étudiants : on ne montre pas ce qui n'est pas le
@@ -688,8 +684,7 @@ function filtrerValorisationsParPerimetre(req, lignes) {
 // tous. Le rattachement compte aussi — un primo sans inscription a déjà une
 // section, et c'est elle qui décide.
 /* LE PÉRIMÈTRE SE JUGE SUR LA SECTION DE L'ÉTUDIANT, PAS SUR CELLE DE SES
- * UNITÉS (Charles, 3 octobre 2026 : « Natacha est Opto ! Elle voit tout le
- * monde »). Il suffisait qu'UNE unité de l'étudiant relève du périmètre : l'UE
+ * UNITÉS. Il suffisait qu'UNE unité de l'étudiant relève du périmètre : l'UE
  * 185, rangée sous Optique et suivie par des étudiants de TIM, ouvrait à la
  * coordination d'optique cent étudiants de TIM. Sa section, c'est le
  * rattachement, ou la déduction de Lucie à défaut — la même que montrent la
@@ -704,7 +699,7 @@ function etudiantPermis(req, res, etudId) {
   if (!permises) return true;
   const sec = sectionPropre(etudId);
   if (sec && permises.includes(sec)) return true;
-  if (sectionsPlus(etudId).some(x => permises.includes(x))) return true;   // une section en plus (3.5.734)
+  if (sectionsPlus(etudId).some(x => permises.includes(x))) return true;   // une section en plus
   res.status(403).json({ error: 'Cet étudiant est hors de votre périmètre.' });
   return false;
 }
@@ -743,8 +738,7 @@ function sectionsDeLEtudiant(etudId, forcee) {
     }
   }
 
-  /* UNE UE RATTACHÉE À LA SECTION DÉCLARÉE DE L'ÉTUDIANT COMPTE POUR ELLE
-     (30 septembre 2026, orthoptie) : le tronc commun est déclaré en
+  /* UNE UE RATTACHÉE À LA SECTION DÉCLARÉE DE L'ÉTUDIANT COMPTE POUR ELLE : le tronc commun est déclaré en
      Optométrie, un orthoptiste qui le suit n'en devient pas optométriste — la
      règle de lib/sectionDossier.js. Sans elle, la coordination d'Orthoptie
      était refusée sur la fiche de ses propres étudiants, et celle
@@ -766,7 +760,7 @@ function sectionsDeLEtudiant(etudId, forcee) {
   const scores = Object.entries(parSection)
     .map(([section, ues]) => ({ section, n: ues.size }))
     .sort((a, b) => b.n - a.n);
-  const plus = sectionsPlus(etudId);   // les sections en plus (3.5.734) comptent toujours
+  const plus = sectionsPlus(etudId);   // les sections en plus comptent toujours
   if (!scores.length) return { sections: plus, scores };
   const max = scores[0].n;
   // Seuil : une section n'est retenue que si elle couvre au moins 60 % des UE
@@ -776,9 +770,7 @@ function sectionsDeLEtudiant(etudId, forcee) {
   return { sections: [...new Set([...retenues, ...plus])], scores };
 }
 
-/* UN CURSUS EN COURS, LES AUTRES ARCHIVÉS (Charles, 27 septembre 2026 : « si
- * on passe d'un cursus à l'autre, on archive le précédent, sauf si ce sont des
- * cursus compatibles — cela doit se voir »). Le cursus en cours : la section de
+/* UN CURSUS EN COURS, LES AUTRES ARCHIVÉS. Le cursus en cours : la section de
  * rattachement, sinon celle des inscriptions de l'année, sinon la dominante.
  * Les sections déclarées compatibles avec lui (Configuration → Enseignement →
  * Cursus compatibles) restent ouvertes à côté ; toute autre section du passé
@@ -793,9 +785,7 @@ export function cursusCompatibles() {
 export function cursusDe(etudId, annee) {
   const { sections: toutes, scores } = sectionsDeLEtudiant(etudId, null);
   const rat = db.prepare('SELECT section_rattachement FROM etudiant WHERE id = ?').get(etudId)?.section_rattachement;
-  /* LE RATTACHEMENT DÉCLARÉ PRIME, MÊME SANS INSCRIPTION DANS LA SECTION
-     (28 septembre 2026, De Clercq : rattaché à TIM, inscrit par erreur à sept
-     unités de psychomotricité). Il n'était retenu que si l'étudiant avait déjà
+  /* LE RATTACHEMENT DÉCLARÉ PRIME, MÊME SANS INSCRIPTION DANS LA SECTION. Il n'était retenu que si l'étudiant avait déjà
      une inscription dans sa section : sinon le cursus se déduisait des
      inscriptions — c'est-à-dire de l'erreur même qu'il fallait corriger. */
   const presentes = [...new Set([...(rat ? [rat] : []), ...(scores || []).map(x => x.section), ...toutes])];
@@ -812,7 +802,7 @@ export function cursusDe(etudId, annee) {
   }
   if (!courant) courant = rat || toutes[0];
   /* UNE SECTION N'EST PAS UN CURSUS QUAND ELLE NE FAIT QUE PORTER DES UNITÉS
-     RATTACHÉES AU SIEN (30 septembre 2026, orthoptie) : le tronc commun est
+     RATTACHÉES AU SIEN : le tronc commun est
      rangé sous Optométrie et rattaché à Orthoptie ; un orthoptiste inscrit à
      ce tronc commun lisait « cursus antérieur archivé : Optométrie ». */
   const rattachees = new Set(db.prepare('SELECT DISTINCT ue_num FROM ue_section WHERE section_code = ?').all(courant).map(x => x.ue_num));
@@ -844,7 +834,7 @@ export function cursusDe(etudId, annee) {
  * lecteurs : proposition, schéma, frise, PAE de base, contrôle des écritures.
  * `cache` (facultatif) garde ce qui ne dépend que des sections et de l'année
  * — la frise calcule six cents étudiants d'affilée. */
-/* LA PART D'UN BLOC À ACQUÉRIR POUR OUVRIR LE SUIVANT (30 septembre 2026) :
+/* LA PART D'UN BLOC À ACQUÉRIR POUR OUVRIR LE SUIVANT :
    un réglage, pas une constante — Configuration → Paramètres. */
 try {
   db.prepare('INSERT OR IGNORE INTO parametre (cle, valeur, label, groupe) VALUES (?,?,?,?)')
@@ -864,14 +854,14 @@ export function faitsPAE(etudId, annee, sections, cache = null) {
     const ph = sections.map(() => '?').join(',');
     // Une unité RATTACHÉE à la section (ue_section) est organisée par la
     // section qui la porte : le tronc commun, organisé sous Optométrie, n'était
-    // « pas organisé cette année » pour les orthoptistes (30 septembre 2026).
+    // « pas organisé cette année » pour les orthoptistes.
     const organisees = new Set(sections.length ? db.prepare(`SELECT DISTINCT ue_num FROM organisation_ue
       WHERE annee_scolaire = ? AND (section IN (${ph})
         OR ue_num IN (SELECT ue_num FROM ue_section WHERE annee_scolaire = ? AND section_code IN (${ph})))`)
       .all(annee, ...sections, annee, ...sections).map(x => x.ue_num) : []);
     // Les unités RATTACHÉES à la section (ue_section) en font partie comme
     // celles qu'elle porte : le tronc commun d'Optométrie, suivi par les
-    // orthoptistes (30 septembre 2026), est rangé sous Optométrie et
+    // orthoptistes, est rangé sous Optométrie et
     // rattaché à Orthoptie.
     const nums = new Set([...organisees, ...(sections.length ? db.prepare(`SELECT DISTINCT ue_num FROM ue
       WHERE annee_scolaire = ? AND section IN (${ph})`).all(annee, ...sections).map(x => x.ue_num) : []),
@@ -924,7 +914,7 @@ export function faitsPAE(etudId, annee, sections, cache = null) {
   return { ...sec, acquis, enAttente, suiviesAvant, plafond, etats };
 }
 
-/* ── LA PORTE UNIQUE DU PROGRAMME ANNUEL (28 septembre 2026) ─────────────────
+/* ── LA PORTE UNIQUE DU PROGRAMME ANNUEL ─────────────────
  *
  * Vingt-deux routes écrivaient `etudiant_inscription`, et seule la promotion
  * appliquait les règles : les autres inscrivaient ce qu'on leur envoyait. Une
@@ -935,7 +925,7 @@ export function faitsPAE(etudId, annee, sections, cache = null) {
  * qui en résulte — sous réserve ou cadenas compris. Une unité déjà inscrite
  * n'est pas rejugée : on n'invalide pas en silence ce qui a été posé hier.
  *
- * Deux modes, tranchés par Charles le 28 septembre :
+ * Deux modes, tranchés :
  *   · 'strict' (les écrans) : une unité qui viole une règle n'entre que si un
  *     motif est donné pour elle ; sinon RIEN ne s'écrit et le refus nomme
  *     chaque unité et chaque règle.
@@ -989,10 +979,10 @@ export function controlerAjouts(etudId, annee, ajouts, programmeFinal, faits = n
 }
 
 /**
- * LES ROUTES DE RÉSULTATS NE COMPOSENT PAS ET NE REJUGENT PAS (3.1.433). La matrice,
+ * LES ROUTES DE RÉSULTATS NE COMPOSENT PAS ET NE REJUGENT PAS. La matrice,
  * l'encodage direct, les résultats du PAE et la grille du parcours consignent des FAITS
  * — c'est leur rôle pour les années reprises. Mais elles créaient l'inscription au
- * passage, hors de `ecrireProgramme()`, et réécrivaient sans un mot le résultat d'une
+ * passage, hors de `ecrireProgramme`, et réécrivaient sans un mot le résultat d'une
  * délibération close. Deux refus, nommés :
  *   - l'unité dont la séance est close (hors séance de reprise) : le résultat est celui
  *     du Conseil, il ne change qu'en rouvrant la séance ;
@@ -1033,8 +1023,7 @@ export function ecrireProgramme({ etudId, annee, ajouter = [], retirer = [], ori
   const aReport = db.prepare('SELECT 1 FROM etudiant_report_note WHERE etudiant_id=? AND annee_scolaire=? AND ue_num=? LIMIT 1');
   const resultatDe = new Map(existantes.map(x => [x.ue_num, x.resultat]));
   const conservees = [], retirables = [];
-  /* UN RETRAIT FORCÉ EMPORTE TOUT, OU RIEN (3.5.665, Charles : Noelle YOUGUET, réorientée d'optométrie en AeSI, gardait
-     297 et 298 — 71 ECTS — parce que des 0 et un refus y avaient été posés une heure avant). Le retrait forcé effaçait
+  /* UN RETRAIT FORCÉ EMPORTE TOUT, OU RIEN. Le retrait forcé effaçait
      l'inscription, mais la garde des notes IGNORAIT l'effacement des notes d'une séance close et la décision du Conseil
      restait : des notes et un refus sans inscription. Désormais, une UE dont la séance est close ne se retire de force que
      par la direction (DIRECTION_CORRIGE), qui emporte notes, décisions, ajournements et ajustements de l'unité ; pour les
@@ -1051,8 +1040,7 @@ export function ecrireProgramme({ etudId, annee, ajouter = [], retirer = [], ori
   }
   const bilan = { simulation, origine, ajoutees: aAjouter, retirees: retirables, conservees, ecarts,
     refus, confirmation_retiree: false };
-  /* UN PAE VALIDÉ NE SE MODIFIE PAS SANS LE DIRE (3.5.233, Charles, 8 novembre 2026 : « si un PAE est validé, on ne peut plus y
-     toucher sans forcer la chose ; un pop-up "vous allez modifier un PAE" ; il faudra le valider à nouveau »). Depuis un écran
+  /* UN PAE VALIDÉ NE SE MODIFIE PAS SANS LE DIRE. Depuis un écran
      (une requête, mode strict), un changement d'un programme confirmé est refusé (409, code « pae_valide ») tant que la requête ne
      porte pas l'en-tête « X-Lucie-Modifier-PAE » — que la fenêtre commune de l'écran pose après avoir demandé. Le PAE perd alors sa
      validation (règle de toujours, plus bas). Les imports (mode « signaler »), la confirmation elle-même et les tâches sans requête
@@ -1068,9 +1056,7 @@ export function ecrireProgramme({ etudId, annee, ajouter = [], retirer = [], ori
         { status: 409, code: 'pae_valide', donnees: { etudiant_id: etudId, annee, valide_le: v.confirme_le, valide_par: v.confirme_par || null } });
     }
   }
-  /* UNE INSCRIPTION NE S'EFFACE PLUS APRÈS LE 1/10 SANS LE DIRE (3.5.238, circulaire 9764 : l'apprenant inscrit au premier dixième
-     compte dans le registre matricule et dans le registre de présence ; s'il cesse de venir, il est déclaré EN ABANDON, avec sa
-     date — Suivi des présences → Par UE). Depuis un écran (mode strict), retirer une UE dont le 1/10 de l'organisation de
+  /* UNE INSCRIPTION NE S'EFFACE PLUS APRÈS LE 1/10 SANS LE DIRE. Depuis un écran (mode strict), retirer une UE dont le 1/10 de l'organisation de
      l'étudiant est passé est refusé (409, code « apres_dixieme ») tant que la requête ne porte pas « X-Lucie-Apres-Dixieme » :
      la fenêtre commune demande, puis renvoie. Les imports et les tâches sans requête ne sont pas arrêtés. */
   if (!simulation && !refus.length && mode === 'strict' && req0 && retirables.length
@@ -1151,7 +1137,7 @@ r.get('/', authRequired, (req, res) => {
    * figurait pas. Or c'est exactement l'état d'un BA1 qu'on vient d'importer
    * depuis la signalétique eCampus, avant que son PAE ne soit composé — et
    * c'est l'état d'un dossier créé à la main. L'import disait « 2 créés » et
-   * la liste en montrait 0 : Charles en a conclu, le 21 septembre, que Lucie
+   * la liste en montrait 0 : on en concluait que Lucie
    * ne permettait pas d'importer des étudiants nouveaux. Elle le permettait ;
    * elle les cachait.
    *
@@ -1252,8 +1238,7 @@ r.get('/', authRequired, (req, res) => {
       `).all(...ei, ...ei)) diplomes.set(l.etudiant_id, { annee: l.annee, ue_num: l.ue_num });
     }
   } catch (e) { console.error('[étudiants] diplômés :', e.message); }
-  /* UN DIPLÔME D'UNE AUTRE SECTION N'EST PAS UNE SORTIE (3.5.739, Charles, EL HAJJIOUI : certificat ATNUP en 2026, il poursuit en
-     AeSI) : l'épreuve intégrée réussie ne range l'étudiant parmi les diplômés que si elle est celle de SA section (`sectionPropre`) ;
+  /* UN DIPLÔME D'UNE AUTRE SECTION N'EST PAS UNE SORTIE : l'épreuve intégrée réussie ne range l'étudiant parmi les diplômés que si elle est celle de SA section (`sectionPropre`) ;
      sinon elle se lit comme une mention (« diplômé ATNUP 2026 ») et il reste en cours. */
   const diplomesAutre = new Map();
   try {
@@ -1296,7 +1281,7 @@ r.get('/', authRequired, (req, res) => {
       .all(anneeActive).map(x => x.etudiant_id),
   ]);
 
-  // LE PAE VALIDÉ DANS LA REVUE se voit dans la liste (Charles, 2 octobre
+  // LE PAE VALIDÉ DANS LA REVUE se voit dans la liste (
   // 2026 : une bille verte au v blanc, à côté du nom).
   const valides = new Map();
   try {
@@ -1304,9 +1289,7 @@ r.get('/', authRequired, (req, res) => {
       valides.set(x.etudiant_id, x);
   } catch { /* table pas encore créée */ }
 
-  /* CE QUI MANQUE AU DOSSIER (Charles, 9 octobre 2026 : « afin d'aider le
-     secrétariat à compléter les dossiers incomplets, des filtres par type :
-     nationalité, sexe, date de naissance, titre d'accès… »). Seuls les NOMS
+  /* CE QUI MANQUE AU DOSSIER. Seuls les NOMS
      des champs vides partent vers l'écran, jamais les valeurs : le n° national
      et l'adresse restent réservés à qui peut les lire. */
   const manquesDe = new Map();
@@ -1353,8 +1336,8 @@ r.get('/', authRequired, (req, res) => {
   }));
 });
 
-/* ── LA FRISE DU PARCOURS, DANS LA LISTE (2.12.193) ─────────────────────────
- * Demandé par Charles le 26 septembre 2026 : sur chaque ligne de la liste, les
+/* ── LA FRISE DU PARCOURS, DANS LA LISTE ─────────────────────────
+ * Demandé : sur chaque ligne de la liste, les
  * UE de la section dans l'ordre du cursus, en vert celles réussies, en bleu
  * celles inscrites, en gris ce qui n'est pas atteignable. Une route à part —
  * la liste garde sa forme — qui rend, par section, l'ordre des UE une fois, et
@@ -1363,7 +1346,7 @@ r.get('/', authRequired, (req, res) => {
  *   attente · o atteignable, non prise · n pas encore atteignable.
  * Les états viennent du moteur du PAE (lib/pae.js), comme ceux de la fiche.
  */
-/* ── LES NATIONALITÉS REMISES D'APLOMB (3 octobre 2026) ─────────────────────
+/* ── LES NATIONALITÉS REMISES D'APLOMB ─────────────────────
  * La nationalité se tapait : vingt formes pour une dizaine de pays. Depuis
  * 3.0.15 elle se choisit dans la liste des pays ; ceci range ce qui a été
  * écrit avant. Simulation d'abord (GET), puis l'écriture (POST), qui ne
@@ -1380,8 +1363,7 @@ function planNationalites() {
   }
   return { corriger, revoir };
 }
-/* LA RÉGULARISATION DES SECTIONS (3.5.924, Charles, 2 décembre 2026 : « une régularisation générale, j'en ai marre que ce ne soit
- * pas encodé »). Tous les dossiers sans section posée dont Lucie déduit une section : on la pose en une fois, simulation d'abord.
+/* LA RÉGULARISATION DES SECTIONS. Tous les dossiers sans section posée dont Lucie déduit une section : on la pose en une fois, simulation d'abord.
  * Une égalité entre deux sections ne se pose pas : elle se tranche sur la fiche. Une section posée n'est jamais remplacée. */
 function sectionsAPoser(annee) {
   const lignes = db.prepare(`SELECT id, nom, prenom, COALESCE(id_ecampus, matricule_helb) matricule, COALESCE(sortie_statut, '') statut
@@ -1426,11 +1408,11 @@ r.post('/nationalites/normaliser', authRequired, roleRequired('admin', 'editeur'
   res.json({ ok: true, dossiers: n });
 });
 
-/* LES FRISES GARDÉES TANT QUE RIEN NE S'ÉCRIT (3.5.699, Charles : « certaines pages sont terriblement lentes ») : ~2 s de calcul
-   pour 700 étudiants (le moteur du PAE, étudiant par étudiant). Le serveur est seul à écrire dans la base : `total_changes()` change
+/* LES FRISES GARDÉES TANT QUE RIEN NE S'ÉCRIT : ~2 s de calcul
+   pour 700 étudiants (le moteur du PAE, étudiant par étudiant). Le serveur est seul à écrire dans la base : `total_changes` change
    à chaque écriture, quelle qu'elle soit — la mémoire ne survit donc à aucune modification. Par année et par périmètre. */
 const MEMO_FRISES = new Map();
-/* LA PIÈCE D'IDENTITÉ, POUR LE FILTRE DE LA LISTE (3.5.906) : expirée, ou qui expire dans les deux mois. Lu par la direction et le
+/* LA PIÈCE D'IDENTITÉ, POUR LE FILTRE DE LA LISTE : expirée, ou qui expire dans les deux mois. Lu par la direction et le
    secrétariat seulement, comme la pièce elle-même (lib/compteEtudiant.js). */
 r.get('/pieces-identite/etats', authRequired, (req, res) => {
   if (!voitCompte(req.user)) return res.json({ etats: {} });
@@ -1459,7 +1441,7 @@ r.get('/frises', authRequired, (req, res) => {
   // en bloc que la faveur et l'année de réussite, qui ne changent pas l'état.
   const faveurs = new Set(), inscritesDe = new Map();
   const ajouter = (m, id, v) => { if (!m.has(id)) m.set(id, new Set()); m.get(id).add(v); };
-  // Les VA complètes retenues de l'année : au programme, mais plus à suivre (3.5.407).
+  // Les VA complètes retenues de l'année : au programme, mais plus à suivre.
   const vaAnnee = new Set(db.prepare(`SELECT etudiant_id, ue_num FROM etudiant_valorisation WHERE annee_scolaire = ? AND type = 'complete'
     AND ${vaRetenue()}`).all(annee).map(x => `${x.etudiant_id}|${x.ue_num}`));
   const reussiesAn = new Map();
@@ -1478,14 +1460,13 @@ r.get('/frises', authRequired, (req, res) => {
   for (const x of db.prepare('SELECT etudiant_id, ue_num FROM etudiant_inscription WHERE annee_scolaire = ?').all(annee)) {
     ajouter(inscritesDe, x.etudiant_id, x.ue_num);
   }
-  /* LES ECTS DU PROGRAMME DE L'ANNÉE, à côté de la frise (Charles, 30
-     septembre 2026 : « à côté, le nombre d'ECTS inscrits cette année »). Les
+  /* LES ECTS DU PROGRAMME DE L'ANNÉE, à côté de la frise. Les
      crédits de l'unité dans le référentiel de l'année, à défaut le plus récent. */
   const ectsUE = new Map(db.prepare(`SELECT ue_num, MAX(ects) e FROM ue WHERE ects IS NOT NULL
       AND annee_scolaire = (SELECT MAX(u2.annee_scolaire) FROM ue u2 WHERE u2.ue_num = ue.ue_num AND u2.ects IS NOT NULL AND u2.annee_scolaire <= ?)
       GROUP BY ue_num`).all(annee).map(x => [x.ue_num, Number(x.e) || 0]));
 
-  // ÉCHOUÉE DEUX FOIS (3.5.215) : refusée deux années distinctes — puce rouge (« x ») dans la frise, comme dans le schéma.
+  // ÉCHOUÉE DEUX FOIS : refusée deux années distinctes — puce rouge (« x ») dans la frise, comme dans le schéma.
   const echecDouble = new Set(db.prepare(`SELECT etudiant_id, ue_num FROM etudiant_inscription WHERE resultat = 'refuse'
       GROUP BY etudiant_id, ue_num HAVING COUNT(DISTINCT annee_scolaire) >= 2`).all().map(x => `${x.etudiant_id}|${x.ue_num}`));
   const decisionsAnnee = new Map(db.prepare(`SELECT etudiant_id, ue_num, resultat FROM etudiant_inscription
@@ -1526,7 +1507,7 @@ r.get('/frises', authRequired, (req, res) => {
       const st = faits.etats.get(u)?.statut || 'bloquee';
       if (st === 'acquise') return faveurs.has(`${e.id}|${u}|${reussiesAn.get(`${e.id}|${u}`)}`) ? 'f' : 'r';
       if (echecDouble.has(`${e.id}|${u}`)) return 'x';
-      // LE MÊME CODE PARTOUT (3.5.328, Charles : « toutes les icônes PAE codées de la même manière ») : ajournée cette année = « a »
+      // LE MÊME CODE PARTOUT : ajournée cette année = « a »
       // (orange plein), refusée cette année = « z » (contour fraise) — comme le schéma du parcours.
       const dec = decisionsAnnee.get(`${e.id}|${u}`);
       if (dec === 'ajourne') return 'a';
@@ -1537,8 +1518,7 @@ r.get('/frises', authRequired, (req, res) => {
       if (st === 'accessible' || st === 'sous_reserve') return 'o';
       return 'n';
     }).join(''), ects: [...inscrites].filter(u => !vaAnnee.has(`${e.id}|${u}`)).reduce((t, u) => t + (ectsUE.get(u) || 0), 0) };
-    /* LE SECOND CURSUS (Charles, 14 octobre 2026 : « les opto restent en opto, et ont un second
-       parcours en optique, lié ») : un cursus compatible actif paraît AUSSI dans la liste, sous sa
+    /* LE SECOND CURSUS : un cursus compatible actif paraît AUSSI dans la liste, sous sa
        section, avec sa propre frise — même étudiant, même fiche. */
     for (const sec2 of actifs.filter(x => x !== sec && (!autorisees || autorisees.includes(x)))) {
       const g2 = graphe(sec2);
@@ -1670,7 +1650,7 @@ r.post('/repartition', authRequired, roleRequired(...PEUT_INSTRUIRE), (req, res)
  * Le croisement attributions × PAE : les colonnes viennent des attributions
  * (organisation, lettre de groupe, professeurs), les lignes du PAE. Trois
  * routes : les UE d'une section, le détail d'une UE, l'écriture en bloc. */
-/* INSCRIT, NON ADMIS — la fiche (3.5.847) : les unités où l'étudiant reste inscrit sans accès. */
+/* INSCRIT, NON ADMIS — la fiche : les unités où l'étudiant reste inscrit sans accès. */
 r.get('/:id/non-admis', authRequired, (req, res) => {
   const id = Number(req.params.id);
   if (!id) return res.status(400).json({ error: 'étudiant requis' });
@@ -1698,9 +1678,7 @@ r.get('/repartition-cours', authRequired, (req, res) => {
   res.json({ section, annee, ues });
 });
 
-/* HORS DU CARNET DE COTES (Charles, 8 octobre 2026 : « je dois pouvoir décocher le
- * cours pour qu'il n'apparaisse pas dans le carnet de cotes du prof — c'est
- * parfois de l'EPT, ou des périodes données pour des corrections »). Un cours et
+/* HORS DU CARNET DE COTES. Un cours et
  * une activité, pour une année : les lignes d'attribution qui les portent ne
  * mettent plus le cours dans Mes cours de leur titulaire (routes/mesCours.js,
  * attributionsDe). Les attributions, elles, ne changent pas. */
@@ -1889,7 +1867,7 @@ r.get('/disponibilites-section', authRequired, (req, res) => {
       base: baseEcole(), saisies });
   } catch (e) { console.error('[disponibilités]', e); res.status(500).json({ error: e.message }); }
 });
-/* LE PLANNING DE L'ÉCOLE (Charles, 10 octobre 2026) — voir lib/simulationHoraire.js.
+/* LE PLANNING DE L'ÉCOLE — voir lib/simulationHoraire.js.
  * La base se règle par l'administration (direction, secrétariat) ; les contraintes
  * se peignent aussi par la coordination, dans son périmètre pour une section ou un bloc. */
 r.get('/planning', authRequired, (req, res) => {
@@ -1976,7 +1954,7 @@ r.get('/repartition-cours/ue', authRequired, (req, res) => {
     return blocs.map(b => {
       const groupes = [...b.groupes.values()]
         .map(g => ({ ...g, professeurs: [...g.professeurs].join(', '),
-          // Une seule section quand toutes les lignes du groupe s'accordent ; sinon « mixte » (3.5.109).
+          // Une seule section quand toutes les lignes du groupe s'accordent ; sinon « mixte ».
           supervision: g.supervision.size === 1 ? [...g.supervision][0] : g.supervision.size ? 'mixte' : null }))
         .sort((x, y) => x.num_organisation - y.num_organisation
           || String(x.groupe || '').localeCompare(String(y.groupe || ''), 'fr', { numeric: true }));
@@ -1994,7 +1972,7 @@ r.get('/repartition-cours/ue', authRequired, (req, res) => {
     FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
     WHERE i.ue_num = ? AND i.annee_scolaire = ? ${sansSortis(req, annee)}${sansNonAdmis()} ORDER BY e.nom, e.prenom
   `).all(ueNum, annee);
-  // INSCRITS, NON ADMIS (3.5.845) : hors des groupes, sur une liste à part.
+  // INSCRITS, NON ADMIS : hors des groupes, sur une liste à part.
   const na = nonAdmisDe(annee, ueNum);
   const non_admis = na.size ? db.prepare(`SELECT id, nom, prenom FROM etudiant WHERE id IN (${[...na.keys()].map(() => '?').join(',')})
     ORDER BY nom, prenom`).all(...na.keys()).map(e => ({ ...e, ...na.get(e.id) })) : [];
@@ -2004,7 +1982,7 @@ r.get('/repartition-cours/ue', authRequired, (req, res) => {
     WHERE annee_scolaire = ? AND cours_code IN (${coursRows.map(() => '?').join(',')})
   `).all(annee, ...coursRows.map(c => c.cours_code)) : [];
 
-  /* LES DISPENSES PAR COURS (Charles, 9 octobre 2026, cas Dethier) : un
+  /* LES DISPENSES PAR COURS : un
      étudiant dispensé d'un cours (VAP, report) n'a pas de groupe à y recevoir ;
      dispensé de l'unité (VA), d'aucun. L'écran grise la case et le dit. */
   const disp = dispensesDeLUE(ueNum, annee);
@@ -2012,7 +1990,7 @@ r.get('/repartition-cours/ue', authRequired, (req, res) => {
 
   marquerPrimo(etudiants, annee);
   const tc = db.prepare(`SELECT 1 FROM ue WHERE ue_num = ? AND annee_scolaire = ? AND ue_tc = 'x'`).get(ueNum, annee);
-  /* LE TRONC COMMUN MÊLE DEUX SECTIONS (3.5.111, Charles, UE 282 : « on dirait qu'ils sont dans les deux ») : chaque inscrit
+  /* LE TRONC COMMUN MÊLE DEUX SECTIONS : chaque inscrit
      porte SA section (la règle de la fiche, `sectionPropre`), pour la pastille et le filtre de l'écran. */
   if (tc) for (const e of etudiants) e.section = sectionPropre(e.id);
   res.json({ ue_num: ueNum, annee, cours, etudiants, non_admis, affectations, dispenses, tronc_commun: !!tc,
@@ -2020,8 +1998,7 @@ r.get('/repartition-cours/ue', authRequired, (req, res) => {
     sections: db.prepare('SELECT code FROM section ORDER BY code').all().map(x => x.code) });
 });
 
-/* LA COORDINATION QUI SUPERVISE UN GROUPE (3.5.109, Charles : « cocher quel groupe est sous la supervision de quelle
-   coordination pour le TC »). Posée sur le GROUPE d'une activité d'un cours (organisation + nom), elle s'écrit sur toutes
+/* LA COORDINATION QUI SUPERVISE UN GROUPE. Posée sur le GROUPE d'une activité d'un cours (organisation + nom), elle s'écrit sur toutes
    les lignes d'attribution de ce groupe. Une étiquette et des rappels (`lib/supervisionGroupes.js`), rien de plus. */
 r.put('/repartition-cours/supervision', authRequired, (req, res) => {
   if (!peutPoserSupervision(req.user)) return res.status(403).json({ error: 'La supervision d\'un groupe se pose par la direction ou le secrétariat.' });
@@ -2038,9 +2015,7 @@ r.put('/repartition-cours/supervision', authRequired, (req, res) => {
   res.json({ ok: true, lignes: n, section: sup });
 });
 
-/* RENOMMER UN GROUPE, ET L'ATTRIBUTION SUIT (3.1.23, Charles, 4 octobre 2026 :
-   « on devrait pouvoir changer les groupes ici, avec conséquences sur
-   l'attribution »). Le nom d'un groupe n'existe qu'à un endroit — le code de
+/* RENOMMER UN GROUPE, ET L'ATTRIBUTION SUIT. Le nom d'un groupe n'existe qu'à un endroit — le code de
    la ligne d'attribution — et les étudiants répartis y sont rattachés par ce
    nom (`etudiant_cours_groupe.groupe_code`). Les deux se renomment donc
    ENSEMBLE, dans une transaction : renommer l'un sans l'autre laisserait des
@@ -2055,7 +2030,7 @@ function groupesDuCours(ueNum, annee, cours, act) {
     /* PAS DE FILTRE SUR split_groupe : la répartition montre comme groupe toute
        ligne qui porte un nom (333.3, organisation 2 : « A » et « C » marqués
        split et nommés). L'écarter ici disait « ce groupe n'existe pas » pour un
-       groupe affiché à l'écran (Charles, 4 octobre 2026). */
+       groupe affiché à l'écran. */
     .all(ueNum, annee, cours, act);
 }
 function appliquerRenommages(req, ueNum, annee, cours, act, renommages) {
@@ -2144,7 +2119,7 @@ r.post('/repartition-cours/renumeroter', authRequired, (req, res) => {
   res.json({ ok: true, renommages, ...r2 });
 });
 
-/* LE CONTRÔLE DES PAE FACE AUX PRÉREQUIS (3.1.44) — Contrôler les dossiers →
+/* LE CONTRÔLE DES PAE FACE AUX PRÉREQUIS — Contrôler les dossiers →
    PAE hors règle. Même calcul que la pièce des Éditions (lib/controlePae.js),
    borné au périmètre de la personne connectée. */
 r.get('/controle-pae', authRequired,
@@ -2153,7 +2128,7 @@ r.get('/controle-pae', authRequired,
   res.json(controlePrerequisPae(annee, { sections: getUserSections(req.user) }));
 });
 
-/* LES GROUPES DE L'HORAIRE (3.5.717, lib/groupesHoraire.js) : importer un fichier Nom · Prénom · UE · Groupe (le document des groupes
+/* LES GROUPES DE L'HORAIRE : importer un fichier Nom · Prénom · UE · Groupe (le document des groupes
    de TIM). Simulation d'abord : qui est retrouvé, qui ne l'est pas. Les lettres de la répartition et des attributions ne bougent pas. */
 r.post('/repartition-cours/groupes-horaire/import', authRequired, roleRequired(...PEUT_INSTRUIRE), (req, res) => {
   const annee = String(req.body?.annee || anneeDeTravail(req));
@@ -2164,7 +2139,7 @@ r.post('/repartition-cours/groupes-horaire/import', authRequired, roleRequired(.
   for (const ue of [...new Set(lignes.map(l => l.ue_num).filter(Boolean))]) if (!unitePermise(req, res, ue)) return;
   res.json(importerGroupesHoraire({ annee, lignes, simulation: req.body?.simulation !== false, par: req.user?.nom || req.user?.email || null }));
 });
-/* RENOMMER LES GROUPES COMME L'HORAIRE (3.5.719, lib/renommerCommeHoraire.js) : lettres des attributions et de la répartition →
+/* RENOMMER LES GROUPES COMME L'HORAIRE : lettres des attributions et de la répartition →
    numéros de l'horaire, étudiants replacés d'après leur numéro. Simulation d'abord ; sans `ue_nums`, toutes les UE qui ont des groupes
    de l'horaire importés. */
 r.post('/repartition-cours/groupes-horaire/renommer', authRequired, (req, res) => {
@@ -2434,9 +2409,9 @@ r.post('/import-liste', authRequired, roleRequired('admin', 'editeur'), (req, re
     return res.status(400).json({ error: 'annee et etudiants requis' });
   }
 
-  /* UN ÉTUDIANT, UN DOSSIER (3.1.435) : on cherchait le seul matricule DE L'ANNÉE — un
+  /* UN ÉTUDIANT, UN DOSSIER : on cherchait le seul matricule DE L'ANNÉE — un
      étudiant revenu avec un nouveau matricule devenait un second dossier. La recherche est
-     celle de toutes les portes (`trouverOuCreerEtudiant`, sur `rapprocher()`), et la fiche
+     celle de toutes les portes (`trouverOuCreerEtudiant`, sur `rapprocher`), et la fiche
      se complète sans qu'aucune valeur soit remplacée par un vide. */
   const idDe = new Map();   // matricule de la liste → dossier
   const upInsc = db.prepare(`
@@ -2461,8 +2436,7 @@ r.post('/import-liste', authRequired, roleRequired('admin', 'editeur'), (req, re
     }
   })();
 
-  /* LES INSCRIPTIONS PASSENT PAR LA PORTE UNIQUE, EN MODE « SIGNALER »
-     (Charles, 28 septembre 2026 : choix B). eCampus est l'inscription
+  /* LES INSCRIPTIONS PASSENT PAR LA PORTE UNIQUE, EN MODE « SIGNALER ». eCampus est l'inscription
      administrative : ce qu'il dit entre, et ce qui contrevient aux règles du
      PAE se trace comme dérogation « à régulariser » au lieu de passer en
      silence. */
@@ -2652,9 +2626,7 @@ r.get('/rapport-pae', authRequired, (req, res) => {
 // la vue de délibération. C'est ce qui la garde lisible sur cinq ou six
 // colonnes là où une matrice complète en compterait cinquante.
 /**
- * CHERCHER UN ÉTUDIANT PENDANT QU'ON TAPE (Charles, 7 octobre 2026 : « si je
- * tape Cha, il doit proposer tous les noms ou prénoms avec CHA… le même
- * système partout »). Léger : nom, prénom, matricule, section — sans accents
+ * CHERCHER UN ÉTUDIANT PENDANT QU'ON TAPE. Léger : nom, prénom, matricule, section — sans accents
  * ni casse, chaque mot tapé doit se retrouver. Le périmètre de l'utilisateur
  * s'applique comme à la liste.
  */
@@ -2682,7 +2654,7 @@ r.get('/chercher', authRequired, (req, res) => {
 });
 
 /**
- * LA NOTIFICATION DES DÉCISIONS DE VA, PAR ÉTUDIANT (7 octobre 2026) —
+ * LA NOTIFICATION DES DÉCISIONS DE VA, PAR ÉTUDIANT —
  * lib/pieceNotificationVA.js. GET compose la pièce ; POST /notifier consigne
  * la notification APRÈS l'envoi par le centre d'envoi, dossier par dossier,
  * au nom de qui a envoyé. Seuls les dossiers validés (ou irrecevables) se
@@ -2721,8 +2693,7 @@ r.post('/:id/valorisations/notifier', authRequired, roleRequired('admin', 'edite
 });
 
 /**
- * RETIRER CE QUI EST DÉJÀ ACQUIS (Charles, 7 octobre 2026 : « si AQ et
- * retirer, alors prévoir le bouton pour le faire »). Le serveur ne croit pas
+ * RETIRER CE QUI EST DÉJÀ ACQUIS. Le serveur ne croit pas
  * l'écran : il revérifie, paire par paire, que l'unité a été réussie ou
  * valorisée en entier une année précédente, puis retire par la porte du PAE
  * (ecrireProgramme) — une inscription qui porte un résultat, des notes ou un
@@ -2764,11 +2735,7 @@ r.post('/inscrits-unites/retirer-acquises', authRequired, gesteRequis('etudiants
 });
 
 /**
- * LES INSCRITS PAR UNITÉ, À L'ÉCRAN (Charles, 7 octobre 2026 : « un tableau
- * par section, avec des filtres ; d'abord tous les inscrits de la section,
- * puis pour des UE sélectionnées ou une seule ; ensuite le détail avec des
- * colonnes cours, et des filtres sur les étudiants : nouveaux, qui
- * recommencent… »). Le serveur rend les faits, étudiant par étudiant et cours
+ * LES INSCRITS PAR UNITÉ, À L'ÉCRAN. Le serveur rend les faits, étudiant par étudiant et cours
  * par cours ; l'écran filtre et compte — un filtre ne refait pas la requête.
  *
  * Mêmes parties que la pièce « Listes par unité » : A à suivre en entier,
@@ -2839,8 +2806,7 @@ export function donneesInscritsUnites(annee, section) {
   for (const u of ues) {
     let l = inscrits.all(annee, u.ue_num).map(x => ({ ...x, inscrit: true }));
     l.push(...vaSeules.all(annee, u.ue_num).map(x => ({ id: x.id, dispense_complete: 0, inscrit: false })));
-    /* UNE UNITÉ PARTAGÉE GARDE LES SIENS (Charles, 7 octobre 2026 : « tu as mis
-       les orthoptistes avec les optos » — 187 inscrits en UE 282). Le tronc
+    /* UNE UNITÉ PARTAGÉE GARDE LES SIENS. Le tronc
        commun Optométrie/Orthoptie est un regroupement d'organisation : chaque
        étudiant reste dans SA section. Une unité hors cursus, ou rattachée à
        plus d'une section, ne retient que les étudiants de la section affichée. */
@@ -3327,11 +3293,11 @@ r.post('/rapport-pae/excel', authRequired, async (req, res) => {
   } catch (e) { console.error('[migration] sessions :', e.message); }
 })();
 
-// L'ORGANISATION DE L'ÉTUDIANT DANS L'UNITÉ (23 septembre 2026). Une unité
+// L'ORGANISATION DE L'ÉTUDIANT DANS L'UNITÉ. Une unité
 // comme la 333 AESI se donne en plusieurs organisations, et LA DÉLIBÉRATION
 // SE TIENT PAR ORGANISATION : chaque inscrit doit donc porter la sienne.
 // Rien ne se déduit — la répartition est un geste de la coordination.
-/* LE STATUT DE SORTIE — POSÉ, NON DÉDUIT (Jérôme, 1er octobre 2026).
+/* LE STATUT DE SORTIE — POSÉ, NON DÉDUIT.
  *
  * « Diplômé » se déduisait seul de l'épreuve intégrée réussie ; rien ne
  * permettait de dire qu'un étudiant était parti, ni de ranger à la cave ceux
@@ -3363,7 +3329,7 @@ r.post('/rapport-pae/excel', authRequired, async (req, res) => {
   } catch (e) { console.error('[migration] organisation :', e.message); }
 })();
 
-/* LE RATTACHEMENT S'ÉCRIT EN CODE DE SECTION (25 septembre 2026). Les
+/* LE RATTACHEMENT S'ÉCRIT EN CODE DE SECTION. Les
  * imports ont laissé des LIBELLÉS (« Optométrie », « AeSI ») là où tout le
  * reste de Lucie compare des CODES (OPTO, AESI) : matrices, listes et
  * contrôles de périmètre rataient ces étudiants en silence. À chaque
@@ -3379,7 +3345,7 @@ r.post('/rapport-pae/excel', authRequired, async (req, res) => {
       parNorm.set(norm(s.code), s.code);
       if (s.libelle) parNorm.set(norm(s.libelle), s.code);
     }
-    /* (3.6.066) UN CODE QUI EXISTE NE SE « RANGE » PAS (Charles : « en changeant les noms, il y a eu un bug ») : « Atnup » et
+    /* UN CODE QUI EXISTE NE SE « RANGE » PAS : « Atnup » et
        « ATNUP » se normalisent pareil ; les 69 étudiants rattachés à Atnup repartaient vers ATNUP à chaque démarrage. Seule une
        valeur qui n'est le code d'aucune section (un libellé laissé par un import) est ramenée à un code. */
     const codes = new Set(db.prepare('SELECT code FROM section').all().map(s => s.code));
@@ -3397,7 +3363,7 @@ r.post('/rapport-pae/excel', authRequired, async (req, res) => {
   } catch (e) { console.error('[migration] rattachements :', e.message); }
 })();
 
-// LE LIEN ATTRIBUTIONS × PAE (24 septembre 2026). Qui a cours où : pour
+// LE LIEN ATTRIBUTIONS × PAE. Qui a cours où : pour
 // chaque cours d'une unité, l'étudiant est placé dans un groupe tel que les
 // attributions le définissent (organisation + lettre). Une ligne par
 // étudiant × cours × année — un cours sans groupe ne s'écrit pas, tous les
@@ -3416,7 +3382,7 @@ r.post('/rapport-pae/excel', authRequired, async (req, res) => {
       maj_le TEXT, maj_par TEXT,
       UNIQUE(etudiant_id, annee_scolaire, cours_code, activite_id)
     )`);
-    /* L'ACTIVITÉ ENTRE DANS LA CLÉ (Jérôme, 2 octobre 2026). En TIM, ce ne
+    /* L'ACTIVITÉ ENTRE DANS LA CLÉ. En TIM, ce ne
      * sont pas les cours qui se coupent en groupes, ce sont leurs ACTIVITÉS :
      * la théorie du 250.1 réunit tout le monde, son laboratoire se fait en
      * huit groupes. Un étudiant n'avait qu'UN groupe par cours : on ne
@@ -3541,15 +3507,14 @@ export function sectionRattachement(etudId, annee = null) {
   for (const s of lignes) compte[s] = (compte[s] || 0) + 1;
   const tri = Object.entries(compte).sort((a, b) => b[1] - a[1]);
   const section = tri[0][0];
-  // Deux sections à égalité : la déduction choisit au hasard de l'ordre — un humain tranche (3.5.924).
+  // Deux sections à égalité : la déduction choisit au hasard de l'ordre — un humain tranche.
   return { section, deduite: true, comptes: compte, egalite: tri.length > 1 && tri[1][1] === tri[0][1] };
 }
 
 // ── Confirmer le programme d'un étudiant ───────────────────────────────────
 // Tant que le PAE n'est pas confirmé, il n'est qu'une PROPOSITION. La
 // confirmation le fige et fait passer l'étudiant en « inscrit ».
-/* LA COORDINATION COMPOSE, CONFIRME ET VALIDE LES PAE DE SES SECTIONS (Charles,
-   2 octobre 2026 : « la coordination doit être oui pour tous ces gestes »).
+/* LA COORDINATION COMPOSE, CONFIRME ET VALIDE LES PAE DE SES SECTIONS.
    Exception explicite à la règle « un coordinateur n'écrit jamais directement »,
    comme la valorisation — et le périmètre se pose sur chaque porte. */
 /* Les gestes « etudiants.pae_composer » et « etudiants.pae_valider » (lib/gestes.js). */
@@ -3944,7 +3909,7 @@ export function documentParcours(etudId, annee) {
   const graphe = donneesCapitalisation(etudId, annee, section);
   const esc2 = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
-  /* À SA TAILLE, PAS À LA LARGEUR DE LA PAGE (3.5.397, Charles : « beaucoup trop grand ») : un schéma de trois colonnes s'étirait
+  /* À SA TAILLE, PAS À LA LARGEUR DE LA PAGE : un schéma de trois colonnes s'étirait
      sur 27 cm. La même échelle que le bulletin (0,42 mm par unité de dessin), sans dépasser la page. */
   const schema = schemaSvg(graphe).replace(/^<svg viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/,
     (m, w, h) => `${m} style="width:min(100%, ${Math.min(270, Math.round(Number(w) * 0.42))}mm)"`);
@@ -4012,8 +3977,7 @@ export function documentParcours(etudId, annee) {
   </div>
 </div>`;
 
-  /* L'EN-TÊTE STANDARD, PAS UN TITRE VIDE (3.5.397, Charles : « c'est quoi le "." en première ligne ? » — le trait d'un cadre de
-     titre sans texte) : la pièce porte son titre, ce qui lui donne aussi son code (R-05). */
+  /* L'EN-TÊTE STANDARD, PAS UN TITRE VIDE : la pièce porte son titre, ce qui lui donne aussi son code (R-05). */
   const html = envelopperDocument({
     html: corps, titre: 'Parcours de formation', orientation: 'paysage',
     entete: { titre: 'Parcours de formation', nature: 'Parcours', compact: true,
@@ -4052,10 +4016,7 @@ table.acquises td.n{text-align:right;white-space:nowrap;font-weight:600}
 }
 
 /**
- * LE BULLETIN DE PARCOURS (Charles, 1er octobre 2026 : « toutes ses UE
- * inscrites, année après année, et les notes obtenues ; s'il est inscrit deux
- * années, la note de la première année, celle de la seconde ; avec le schéma de
- * capitalisation ; si la note est < 10, NA »). Maquette validée le même jour.
+ * LE BULLETIN DE PARCOURS. Maquette validée le même jour.
  *
  *   · une ligne par UE du cursus (rangée par bloc, épreuve intégrée au bout),
  *     une colonne par année suivie — la même UE porte ses cotes successives ;
@@ -4111,7 +4072,7 @@ export function documentBulletin(etudId, annee) {
     const s1 = sessions.get(`${ue}|${an}|1`), s2 = sessions.get(`${ue}|${an}|2`);
     // UNE LIGNE « SESSION 2 » NE PROUVE PAS UNE SECONDE SESSION : la clôture de
     // septembre écrit une ligne pour TOUS les inscrits de l'unité, y compris ceux
-    // qui avaient réussi en juin (2 169 cas en production au 1er octobre 2026).
+    // qui avaient réussi en juin.
     // Il n'y a eu seconde session que si la première a AJOURNÉ l'étudiant.
     const deux = !!(s1 && s2 && s1.resultat === 'ajourne');
     const mS = r => (r?.resultat === 'reussi' ? (noteLisible(r.points) === 'NA' ? '✓' : noteLisible(r.points) || '✓') : 'NA');
@@ -4198,8 +4159,7 @@ export function documentBulletin(etudId, annee) {
 
   const tuile = (v, l, p) => `<div class="tuile"><div class="v">${v}</div><div class="l">${l}</div>${p ? `<div class="p">${p}</div>` : ''}</div>`;
   const naissance = e.date_naissance ? String(e.date_naissance).replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1') : null;
-  /* À L'ÉCHELLE DU DESSIN, PAS DE LA PAGE (Charles, 9 octobre 2026 : « très
-     grand »). Étiré sur les 235 mm de la feuille, un cursus de quatre unités
+  /* À L'ÉCHELLE DU DESSIN, PAS DE LA PAGE. Étiré sur les 235 mm de la feuille, un cursus de quatre unités
      donnait des blocs géants. Une échelle naturelle (0,42 mm par unité de
      dessin), plafonnée à la page : un petit cursus reste petit, un grand se
      resserre pour tenir. */
@@ -4310,9 +4270,7 @@ table.ues td.ei{border-left:1mm solid #C9A227}
 }
 
 /**
- * LES PIÈCES DU DOSSIER, EN NOMBRE (Charles, 1er octobre 2026 : « TOUT doit
- * pouvoir sortir du centre d'impression, et en grand nombre avec envoi direct.
- * Les annexes 1 et 2, c'est pour les étudiants en SLE »).
+ * LES PIÈCES DU DOSSIER, EN NOMBRE.
  *
  * Le lot de délibération ne connaît que des pièces PAR UNITÉ. Celles-ci sont
  * PAR ÉTUDIANT : le bulletin de parcours, et les deux annexes de l'Office des
@@ -4384,10 +4342,7 @@ r.post('/pieces-dossier-lot', authRequired, async (req, res) => {
 });
 
 /**
- * LA REVUE DES PAE (Charles et Marie, 1er octobre 2026 : « passer chaque
- * étudiant l'un après l'autre, voir le parcours, et si une inscription porte
- * un report, que cela soit visible — en un coup d'œil ; et imprimer tous les
- * parcours »). Maquette validée le même jour : le PAE de l'année COURS PAR
+ * LA REVUE DES PAE. Maquette validée le même jour : le PAE de l'année COURS PAR
  * COURS — reporté d'office (etudiant_report_note), dispensé par une VA
  * partielle, ou à suivre —, une UE refusée l'an passé sans aucun report
  * signalée « à vérifier », et une case « PAE revu » qui garde qui l'a cochée.
@@ -4401,7 +4356,7 @@ try {
     PRIMARY KEY (etudiant_id, annee_scolaire)
   )`);
 } catch (e) { console.error('[pae_revue]', e.message); }
-/* PLUS DE 60 ECTS, EN CONNAISSANCE DE CAUSE (Charles, 3 octobre 2026). Un
+/* PLUS DE 60 ECTS, EN CONNAISSANCE DE CAUSE. Un
    programme qui dépasse une année à temps plein ne se refuse pas — il se
    valide après l'avoir vu : la validation exige une confirmation, et garde le
    nombre d'ECTS confirmé. Un an après, on sait que la charge a été regardée. */
@@ -4416,14 +4371,14 @@ function ectsDuPAE(etudId, annee) {
     WHERE i.etudiant_id = ? AND i.annee_scolaire = ?`).get(etudId, annee).n) || 0;
 }
 
-/* LA NATURE D'UNE DISPENSE DE COURS (2 octobre 2026) : un report de note, ou
+/* LA NATURE D'UNE DISPENSE DE COURS : un report de note, ou
    une VA / VAE / VAP / VAEP reprise sans dossier pour 2024-2025 et 2025-2026. */
 try {
   const cols = db.prepare('PRAGMA table_info(etudiant_report_note)').all().map(c => c.name);
   if (cols.length && !cols.includes('nature')) db.exec('ALTER TABLE etudiant_report_note ADD COLUMN nature TEXT');
 } catch (e) { console.error('[etudiant_report_note.nature]', e.message); }
 /* Sur un COURS : VAP, VAEP ou dispense ; sur l'UE ENTIÈRE : VA ou VAE, posée
-   cours par cours sur tous ses cours (Charles, 2 octobre 2026). */
+   cours par cours sur tous ses cours. */
 const NATURES_REPRISE = ['VA', 'VAE', 'VAP', 'VAEP', 'DISPENSE'];
 const DERNIERE_ANNEE_REPRISE = '2025-2026';
 
@@ -4449,7 +4404,7 @@ export function revuePAE(etudId, annee) {
       (r.statut === 'accorde' ? reports : refuses).set(`${r.ue_num}|${r.cours_code}`, r);
     }
   } catch { /* table ancienne */ }
-  /* LA NATURE DE LA DISPENSE SE NOMME (Charles, 2 octobre 2026) : VA ou VAE pour
+  /* LA NATURE DE LA DISPENSE SE NOMME : VA ou VAE pour
      une dispense totale, VAP ou VAEP pour une partielle, Report pour un cours
      reporté. */
   const vaCours = new Map(), vaComplete = new Map();
@@ -4462,9 +4417,7 @@ export function revuePAE(etudId, annee) {
       for (const c of String(v.cible_detail || '').split(',').map(x => x.trim()).filter(Boolean)) vaCours.set(`${v.ue_num}|${c}`, vae ? 'VAEP' : 'VAP');
     }
   }
-  /* UNE UNITÉ RÉUSSIE CETTE ANNÉE EST RÉUSSIE, faveur ou non (Charles,
-     9 octobre 2026 : « une fois que l'UE est réussie, tu dois ajuster le PAE ;
-     elle doit être indiquée comme réussie »). Le PAE ne lisait que les années
+  /* UNE UNITÉ RÉUSSIE CETTE ANNÉE EST RÉUSSIE, faveur ou non. Le PAE ne lisait que les années
      ANTÉRIEURES : l'UE 333 délibérée en juin restait « au programme », ses
      cours « à suivre », et ses ECTS hors du total réussi. */
   const reussiesAnnee = new Set(db.prepare(`SELECT DISTINCT ue_num FROM etudiant_inscription
@@ -4502,9 +4455,7 @@ export function revuePAE(etudId, annee) {
       : reussie ? (faveurs.has(n) ? 'faveur' : 'reussie')
       : nRep || nVa ? 'partielle'
         : tentees.has(n) ? 'reprendre' : 'programme';
-    /* LES PÉRIODES DE L'ÉTUDIANT, ET ELLES SEULES (Charles, 6 octobre 2026 :
-       « dans le PAE, il faut mettre les périodes étudiant ; sinon ils vont
-       dire qu'on a plus d'heures que prévu »). Le cours garde ses périodes ;
+    /* LES PÉRIODES DE L'ÉTUDIANT, ET ELLES SEULES. Le cours garde ses périodes ;
        l'autonomie a SA ligne ; un stage porte les périodes que l'étudiant y
        passe, non les vingt d'encadrement du professeur. Le total de l'unité
        est le plus grand de ce que dit le dossier et de cours + autonomie —
@@ -4529,11 +4480,11 @@ export function revuePAE(etudId, annee) {
   const acquises = db.prepare(`SELECT DISTINCT ue_num FROM etudiant_inscription WHERE etudiant_id = ? AND resultat = 'reussi'
       AND annee_scolaire <= ?`).all(etudId, annee).map(x => x.ue_num);
   for (const v of db.prepare(`SELECT DISTINCT ue_num FROM etudiant_valorisation WHERE etudiant_id = ? AND type = 'complete'
-      AND ${vaRetenue()} AND annee_scolaire <= ?`).all(etudId, annee)) acquises.push(v.ue_num);   // 3.5.407 : la VA de l'année est acquise aussi (Charles, HURET)
+      AND ${vaRetenue()} AND annee_scolaire <= ?`).all(etudId, annee)) acquises.push(v.ue_num);   // 3.5.407 : la VA de l'année est acquise aussi
   const dejaAcquises = new Map(db.prepare(`SELECT ue_num, MIN(annee_scolaire) a FROM etudiant_inscription WHERE etudiant_id = ?
       AND resultat = 'reussi' AND annee_scolaire < ? GROUP BY ue_num`).all(etudId, annee).map(x => [x.ue_num, x.a]));
   for (const u of ues) if (dejaAcquises.has(u.ue_num)) u.deja = dejaAcquises.get(u.ue_num);
-  /* LES ECTS DE LA SECTION, ET D'ELLE SEULE (3.5.777, Marie Lambert, GAROFALO : « 22 ECTS validés, mais pas en TIM ») : une
+  /* LES ECTS DE LA SECTION, ET D'ELLE SEULE : une
      unité réussie dans un autre cursus (le tronc commun d'optométrie suivi l'an dernier) ne compte pas dans les ECTS réussis
      de la section ; une unité rattachée à la section (ue_section) ou hors cursus, oui. */
   const deLaSection = db.prepare(`SELECT 1 FROM ue WHERE ue_num = ? AND (section = ? OR COALESCE(hors_cursus, 0) = 1)
@@ -4591,8 +4542,7 @@ export function revuePAE(etudId, annee) {
   };
 }
 
-/* LES REPORTS S'ENCODENT DANS LA REVUE (Charles, 1er octobre 2026 : « je veux
-   voir directement les reports, mais je veux surtout pouvoir les encoder »).
+/* LES REPORTS S'ENCODENT DANS LA REVUE.
    Même écriture que le report d'office : une ligne `etudiant_report_note`
    accordée, et la note de chaque acquis du cours recopiée dans l'année sous
    `origine = 'report:<année>'` — la délibération, Mes cours et les pièces la
@@ -4617,9 +4567,7 @@ r.put('/:id/revue-pae/report', authRequired, gesteRequis('etudiants.reports'), (
   if (!co) return res.status(404).json({ error: `Le cours ${code} n'appartient pas à l'UE ${ue} en ${annee}.` });
   let el = null;
   try { el = (coursValidesAnterieurs(id, ue, annee) || []).find(x => x.cours_code === code) || null; } catch { el = null; }
-  /* UNE VA REPRISE SANS DOSSIER (Charles, 2 octobre 2026 : « il en manque pour
-     24-25 et 25-26 ; sans encoder les dossiers, on doit pouvoir mettre
-     VA/VAE/VAP en regard du cours, et ça met la note à 10 »). Réservé aux
+  /* UNE VA REPRISE SANS DOSSIER. Réservé aux
      années antérieures à 2026-2027 : à partir de là, une valorisation passe
      par son dossier et son circuit. */
   const nature = req.body?.nature ? String(req.body.nature).toUpperCase() : null;
@@ -4773,8 +4721,7 @@ r.get('/:id/revue-pae', authRequired, (req, res) => {
   res.json(d);
 });
 
-/* LA VALIDATION DE LA REVUE, LUE PAR LA FICHE (2 octobre 2026 : « une fois
-   validé, le message sur la fiche est : ce PAE a été validé le … par … »). */
+/* LA VALIDATION DE LA REVUE, LUE PAR LA FICHE. */
 r.get('/:id/revue-pae/revu', authRequired, (req, res) => {
   const id = Number(req.params.id);
   if (!etudiantPermis(req, res, id)) return;
@@ -4804,12 +4751,10 @@ r.put('/:id/revue-pae/revu', authRequired, gesteRequis('etudiants.pae_revu'), (r
   res.json({ ok: true, revu: db.prepare('SELECT revu_le, revu_par, ects_confirme FROM pae_revue WHERE etudiant_id = ? AND annee_scolaire = ?').get(id, annee) });
 });
 
-/* L'IMPRESSION DES PARCOURS : une page par étudiant, sans le schéma (Charles :
-   « sans schéma pour commencer »). Un document pour la pile, ou un par
+/* L'IMPRESSION DES PARCOURS : une page par étudiant, sans le schéma. Un document pour la pile, ou un par
    étudiant pour l'envoi. */
 function pageRevue(d, esc) {
-  /* LA PIÈCE SUIT L'ÉCRAN (Charles, 2 octobre 2026 : « alignement mauvais,
-     mise en page peu jolie ») : l'identité sur une ligne, le train des
+  /* LA PIÈCE SUIT L'ÉCRAN : l'identité sur une ligne, le train des
      chiffres en tuiles, une bande par bloc qui porte sa couleur, et un tableau
      sans trait vertical — les filets séparent, l'alignement fait le reste. */
   const couleurBloc = { BA1: '#E8890C', BA2: '#7FB3D5', BA3: '#1B2B4B' };
@@ -4822,9 +4767,7 @@ function pageRevue(d, esc) {
     if (!g) groupes.push(g = { k, ei: u.ei, ues: [] });
     g.ues.push(u);
   }
-  /* DES COLONNES, PAS DES PHRASES (Charles, 3 octobre 2026 : « pas clair du
-     tout à la lecture ; si un cours est reporté, c'est une dispense ; il faut
-     des colonnes »). Chaque cours de chaque UE a sa ligne ; la colonne
+  /* DES COLONNES, PAS DES PHRASES. Chaque cours de chaque UE a sa ligne ; la colonne
      « Dispense » porte un code — RP report de note, VAP/VAEP valorisation
      partielle, D dispense, VA/VAE l'unité entière —, la colonne « Note » la
      note qui vaut (celle reportée, ou 10/20 pour une dispense), avec son
@@ -4992,7 +4935,7 @@ r.post('/parcours-lot', authRequired, (req, res) => {
   }
   const pages = [], manques = [];
   for (const id of etudiants.map(Number)) {
-    // UN DOSSIER QUI ÉCHOUE N'ARRÊTE PAS LE LOT (27 septembre 2026) : une
+    // UN DOSSIER QUI ÉCHOUE N'ARRÊTE PAS LE LOT : une
     // exception levée sur un seul étudiant rendait la page d'erreur d'Express
     // au lieu du JSON attendu, et l'écran n'affichait que « The string did not
     // match the expected pattern ». Il est nommé dans les manques, avec la raison.
@@ -5231,7 +5174,7 @@ r.get('/encodage-direct', authRequired, (req, res) => {
 // étudiants retenus, en une fois.
 /* ══ COMPOSER LES PAE — LA GRILLE ═══════════════════════════════════════════
  *
- * Demandé par Charles le 21 septembre 2026 : « un outil qui doit permettre de
+ * Demandé : « un outil qui doit permettre de
  * rapidement voir, revoir, changer, modifier et créer un PAE pour un, des…
  * étudiants » — automatique ou semi-automatique, un PAE de base en un coup,
  * une UE choisie dans une liste retirée à tous.
@@ -5318,7 +5261,7 @@ r.get('/pae-grille', authRequired, (req, res) => {
         points: i.points ?? null };
     } else l.autres_ue++;
   }
-  // INSCRIT, NON ADMIS (3.5.847) : la case le dit.
+  // INSCRIT, NON ADMIS : la case le dit.
   for (const u of nums) for (const [eid, na] of nonAdmisDe(annee, u)) {
     const l = parId.get(eid);
     if (l?.cases[u]) l.cases[u].non_admis = { prerequis_ue: na.prerequis_ue, motif: na.motif };
@@ -5330,8 +5273,7 @@ r.get('/pae-grille', authRequired, (req, res) => {
         va: v.decision === 'refusee' ? 'refusee' : v.type };
     }
   }
-  /* CE QUI EST DÉJÀ RÉUSSI SE VOIT (Charles, 26 septembre 2026, à propos de
-     Kenza : « toutes les cases ne sont pas cochées puisque déjà réussi »). La
+  /* CE QUI EST DÉJÀ RÉUSSI SE VOIT. La
      grille ne lisait que l'année composée : une UE réussie en 2024-2025 y
      paraissait en case vide, exactement comme une UE jamais prise — une
      étudiante qui a tout réussi sauf son épreuve intégrée ressemblait à une
@@ -5354,8 +5296,7 @@ r.get('/pae-grille', authRequired, (req, res) => {
       l.cases[a.ue_num] = { ...c, acquise: { annee: a.annee, note: a.note ?? null, va: !!a.va } };
     }
   }
-  /* L'ÉCHEC D'UNE ANNÉE ANTÉRIEURE SE VOIT AUSSI (Charles, 28 septembre 2026 :
-     le coin rouge de la case). La DERNIÈRE décision antérieure fait foi :
+  /* L'ÉCHEC D'UNE ANNÉE ANTÉRIEURE SE VOIT AUSSI. La DERNIÈRE décision antérieure fait foi :
      refusée ou ajournée, et pas réussie depuis. */
   for (const x of db.prepare(`SELECT i.etudiant_id, i.ue_num, i.annee_scolaire AS annee, i.resultat
       FROM etudiant_inscription i WHERE i.annee_scolaire < ? AND i.annee_scolaire = (
@@ -5370,7 +5311,7 @@ r.get('/pae-grille', authRequired, (req, res) => {
   }
   lignes.sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr') || (a.prenom || '').localeCompare(b.prenom || '', 'fr'));
 
-  // LA VALIDATION DU PAE (24 septembre 2026) : un programme composé n'est
+  // LA VALIDATION DU PAE : un programme composé n'est
   // qu'une proposition tant que personne ne l'a validé. La grille dit lequel.
   const valides = new Map(db.prepare(`SELECT etudiant_id, confirme_le, confirme_par FROM etudiant_pae
     WHERE annee_scolaire = ? AND confirme_le IS NOT NULL`).all(annee).map(x => [x.etudiant_id, x]));
@@ -5414,7 +5355,7 @@ r.get('/pae-grille', authRequired, (req, res) => {
 
 /* ══ VALIDER LES PAE D'UNE SECTION, EN LOT ════════════════════════════════
  *
- * « Tu les crées mais ils ne sont pas validés » (Jérôme, 24 septembre 2026).
+ * « Tu les crées mais ils ne sont pas validés ».
  * La promotion inscrit ; la validation se faisait dossier par dossier, depuis
  * la fiche. Ici, les étudiants cochés dans la grille. Valider ne change AUCUNE
  * inscription : cela signe le programme tel qu'il est. Un programme vide ne
@@ -5441,7 +5382,7 @@ r.post('/pae-valider-lot', authRequired,
     ON CONFLICT(etudiant_id, annee_scolaire) DO UPDATE SET
       confirme_le = datetime('now'), confirme_par = excluded.confirme_par`);
   const oter = db.prepare('DELETE FROM etudiant_pae WHERE etudiant_id = ? AND annee_scolaire = ?');
-  /* UNE SEULE NOTION DE « VALIDÉ » (Charles, 2 octobre 2026) : valider en
+  /* UNE SEULE NOTION DE « VALIDÉ » : valider en
      groupe des PAE standards écrit la MÊME trace que l'œil — la revue —, au
      nom de qui clique. Le crayon de la liste passe au vert pareil. */
   const revu = db.prepare(`INSERT INTO pae_revue (etudiant_id, annee_scolaire, revu_par, ects_confirme) VALUES (?, ?, ?, ?)
@@ -5470,7 +5411,7 @@ r.post('/pae-valider-lot', authRequired,
   db.transaction(() => {
     for (const id of [...new Set(etudiants.map(Number).filter(Number.isInteger))]) {
       // Le périmètre se vérifie par étudiant : la section annoncée ne suffit pas.
-      // Un rattachement DÉCLARÉ tranche (30 septembre 2026) : sans quoi la
+      // Un rattachement DÉCLARÉ tranche : sans quoi la
       // coordination d'Optométrie validait le PAE d'un orthoptiste inscrit au
       // tronc commun, déclaré en Optométrie.
       const declaree = db.prepare('SELECT section_rattachement s FROM etudiant WHERE id = ?').get(id)?.s || null;
@@ -5588,8 +5529,7 @@ r.post('/pae-nettoyer-reussies', authRequired,
  * résultat encore — retirer l'inscription les laisserait orphelines.
  * Le périmètre s'applique aux unités, comme au lot.
  */
-/* ── UN PROGRAMME, UNE SECTION (Charles, 27 septembre 2026 : « non, ce n'est
- * pas possible »). Le 25 septembre, 123 étudiants d'ATNUP ont reçu en plus le
+/* ── UN PROGRAMME, UNE SECTION., 123 étudiants d'ATNUP ont reçu en plus le
  * BA1 de psychomotricité, et 84 d'AeSI dix unités d'optométrie, chacun à la
  * seconde près : la route des programmes acceptait n'importe quelle unité pour
  * n'importe quel étudiant, sans regarder sa section. Deux aides, écrites une
@@ -5627,9 +5567,7 @@ function sectionDuDossier(etudId, annee) {
  * l'autre — jamais celles qui portent un résultat, une note ou un report. Un
  * dossier dont l'historique connaît les DEUX sections n'est pas tranché : il
  * est nommé, et se règle à la main. Écrire est un geste de direction. */
-/* ── LES PROGRAMMES AU-DELÀ DU BLOC ATTEINT (Charles, 28 septembre 2026 :
- * « tous les primos de psychomotricité ont toutes les UE de la section, pas
- * possible »). 45 primo-inscrits portaient leurs BA2 et BA3 — 441 inscriptions
+/* ── LES PROGRAMMES AU-DELÀ DU BLOC ATTEINT. 45 primo-inscrits portaient leurs BA2 et BA3 — 441 inscriptions
  * vides, posées avant que le plafond de bloc existe. L'outil nomme, pour chaque
  * étudiant, les unités d'un bloc qu'il n'a pas encore atteint (le moteur :
  * faitsPAE, `hors_bloc`) et propose de les retirer par la porte unique.
@@ -5640,9 +5578,7 @@ function sectionDuDossier(etudId, annee) {
  *     le bloc suivant, cela se regarde à la main.
  * Simulation d'abord ; l'écriture est un geste de direction. */
 /**
- * LES ORTHOPTISTES DE LA HELB (Charles, 30 septembre 2026 : « le tronc commun
- * regroupe en fait deux sections, Optométrie et Orthoptie. L'orthoptie est
- * gérée par la HELB, MAIS c'est moi qui organise les UE du tronc commun »).
+ * LES ORTHOPTISTES DE LA HELB.
  *
  * La HELB transmet sa liste d'inscrits (colonnes : matricule, nom, prenom,
  * sexe, naiss_date « jj/mm/aaaa », naiss_lieu, nat_lib, dom_rue, dom_cp,
@@ -5655,7 +5591,7 @@ function sectionDuDossier(etudId, annee) {
  *     (déclaré, signé, daté). Le matricule HELB est leur identifiant ; le
  *     doublon se cherche d'abord au registre national (`rapprocher`).
  *   · N'INSCRIT À AUCUNE UNITÉ : les programmes se composent un à un, dans le
- *     PAE (choix de Charles).
+ *     PAE.
  * Un dossier déjà rattaché à une AUTRE section n'est pas déplacé : il est
  * nommé, et c'est à la main qu'on tranche.
  * L'adresse d'école est celle de la HELB (@helb-prigogine.be) : elle n'est
@@ -5665,14 +5601,13 @@ const SECTION_HELB = 'Orthoptie';
 // Toutes les colonnes que l'import écrit, créées au démarrage : certaines ne
 // naissaient que dans la route qui s'en servait la première (rattachement_par
 // dans « Reprendre ce cursus ») — une base où cette route n'avait jamais servi
-// refusait l'import (dev, 30 septembre 2026).
+// refusait l'import.
 for (const c of ['matricule_helb', 'rattachement_par', 'rattachement_le', 'rn_norm', 'nationalite', 'lieu_naissance', 'section_rattachement']) {
   try { db.exec(`ALTER TABLE etudiant ADD COLUMN ${c} TEXT`); } catch { /* déjà là */ }
 }
 try { db.exec('CREATE INDEX IF NOT EXISTS idx_etudiant_mat_helb ON etudiant(matricule_helb)'); } catch { /* */ }
 
-/* INSCRIRE UNE LISTE À DES UNITÉS (Charles, 14 octobre 2026 : « ces étudiants suivent un double
- * cursus, Optométrie et Opticien »). On dépose une liste — nom, prénom, matricule, NISS, coordonnées —,
+/* INSCRIRE UNE LISTE À DES UNITÉS. On dépose une liste — nom, prénom, matricule, NISS, coordonnées —,
  * on choisit des unités ; Lucie retrouve chaque étudiant (registre national, matricule ou matricule
  * initial, puis nom + prénom + naissance : la règle commune), ouvre les absents s'il le faut (rattachés
  * à la section choisie, jamais sans section), et les inscrit PAR LA PORTE DU PAE (`ecrireProgramme`,
@@ -5728,8 +5663,7 @@ r.post('/inscrire-liste', authRequired, gesteRequis('etudiants.import'), (req, r
         rapport.retrouves++;
         // On complète sans écraser : la section si elle manque, le registre national s'il manque.
         const avant = db.prepare('SELECT section_rattachement, rn_norm FROM etudiant WHERE id = ?').get(id);
-        /* UNE SECTION DÉDUITE N'EST PAS UNE CASE VIDE (14 octobre 2026, ABDO Rama : étudiante de TIM sans
-           rattachement posé, passée en Optique parce qu'elle figurait sur la liste des opticiens). Sans
+        /* UNE SECTION DÉDUITE N'EST PAS UNE CASE VIDE. Sans
            rattachement posé, on ne pose la section choisie que si la déduction la donne déjà (ou ne donne
            rien) ; sinon l'étudiant est nommé « à trancher » et rien ne change. */
         const actuelle = avant?.section_rattachement || sectionRattachement(id, annee).section || null;
@@ -5780,7 +5714,7 @@ r.post('/import-helb', authRequired, roleRequired('admin', 'directeur', 'directe
   const capit = x => t(x).toLowerCase().replace(/(^|[-'’\s])([\p{L}])/gu, (_, a, c) => a + c.toLocaleUpperCase('fr'));
   const iso = d => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t(d)); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : t(d) || null; };
   const rnForme = d => { const x = t(d).replace(/\D/g, ''); return x.length === 11 ? `${x.slice(0, 6)} ${x.slice(6, 9)}-${x.slice(9)}` : (t(d) || null); };
-  // L'ADRESSE DE L'ÉCOLE, PAS LA PRIVÉE (14 octobre 2026) : l'export « cursus sans les cours » porte
+  // L'ADRESSE DE L'ÉCOLE, PAS LA PRIVÉE : l'export « cursus sans les cours » porte
   // « Courriel » ET « Mail privé » ; prendre la première colonne qui contient « mail » était un pari.
   const cleMail = l => ('email' in l ? 'email' : Object.keys(l).find(k => /mail/i.test(k) && !/priv|perso/i.test(k)));
   const cleMailPrive = l => Object.keys(l).find(k => /mail/i.test(k) && /priv|perso/i.test(k));
@@ -5820,8 +5754,7 @@ r.post('/import-helb', authRequired, roleRequired('admin', 'directeur', 'directe
       const rp = rapprocher({ num_national: donnees.num_national, nom, prenom, date_naissance: donnees.date_naissance });
       if (rp) { trouve = { id: rp.id }; methode = rp.methode === 'numero_national' ? 'registre national' : 'nom, prénom et naissance'; }
     }
-    /* L'EXPORTATION « CURSUS » NE PORTE NI NAISSANCE NI REGISTRE NATIONAL (8 octobre
-       2026) : sans ces deux clés, un étudiant déjà importé serait recréé. Deux
+    /* L'EXPORTATION « CURSUS » NE PORTE NI NAISSANCE NI REGISTRE NATIONAL : sans ces deux clés, un étudiant déjà importé serait recréé. Deux
        rapprochements de secours, du plus sûr au moins sûr : l'adresse HELB, puis
        le nom et le prénom exacts parmi les dossiers d'Orthoptie. */
     if (!trouve && email) {
@@ -5883,8 +5816,7 @@ r.post('/import-helb', authRequired, roleRequired('admin', 'directeur', 'directe
 });
 
 /**
- * LES DÉCISIONS SANS INSCRIPTION — la réparation (Charles, 30 septembre 2026 :
- * « ABDO R est notée comme primo. Pourquoi ? »).
+ * LES DÉCISIONS SANS INSCRIPTION — la réparation.
  *
  * Une décision du Conseil a été posée sur une inscription, puis l'inscription
  * a disparu (suppression d'une année sur la fiche, purge) : ces deux gestes
@@ -6088,8 +6020,8 @@ r.post('/doubles-programmes', authRequired,
 
   let retirees = 0;
   if (!simulation) {
-    /* PAR LA PORTE DU PAE (3.1.433) : un DELETE direct laissait au programme sa
-       confirmation alors qu'il venait de changer. `ecrireProgramme()` retire, garde ce
+    /* PAR LA PORTE DU PAE : un DELETE direct laissait au programme sa
+       confirmation alors qu'il venait de changer. `ecrireProgramme` retire, garde ce
        qui porte résultat, note ou report, et retire la confirmation. */
     const par = req.user?.email || req.user?.nom || null;
     for (const l of lignes) {
@@ -6138,7 +6070,7 @@ r.post('/pae-modifier', authRequired,
     if (!secDossier.has(e)) secDossier.set(e, sectionDuDossier(e, annee));
     const sd = secDossier.get(e);
     // Une unité RATTACHÉE à la section du dossier (ue_section) en fait partie :
-    // le tronc commun d'Optométrie, pour un orthoptiste (30 septembre 2026).
+    // le tronc commun d'Optométrie, pour un orthoptiste.
     if (sd && sd !== su.section && rattacheeA.get(u, sd, annee)) continue;
     if (sd && sd !== su.section) autreSection.push({ etudiant_id: e, etudiant: nom(e), ue_num: u, section_ue: su.section, section_dossier: sd });
   }
@@ -6149,7 +6081,7 @@ r.post('/pae-modifier', authRequired,
       autre_section: autreSection.slice(0, 200) });
   }
 
-  /* PAR LA PORTE UNIQUE, ÉTUDIANT PAR ÉTUDIANT (28 septembre 2026). Le « PAE de
+  /* PAR LA PORTE UNIQUE, ÉTUDIANT PAR ÉTUDIANT. Le « PAE de
      base » coche un bloc entier d'un clic : il reste, mais ses ajouts sont
      jugés comme les autres. Une simulation d'ensemble d'abord — tout ou rien :
      si une unité contrevient à une règle et qu'aucun motif n'est donné, rien
@@ -6248,8 +6180,8 @@ r.post('/pae-resultats', authRequired,
   res.json({ ok: true, ecrits, effaces, refus });
 });
 
-// POST /pae-lot : retiré le 28 septembre 2026 — aucun écran ne l'appelait,
-// et il écrivait le programme sans aucune règle. Porte unique : ecrireProgramme().
+// POST /pae-lot : retiré — aucun écran ne l'appelait,
+// et il écrivait le programme sans aucune règle. Porte unique : ecrireProgramme.
 
 r.post('/encodage-direct', authRequired,
        roleRequired('admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'), (req, res) => {
@@ -6399,7 +6331,7 @@ r.get('/purge/perimetre', authRequired, (req, res) => {
       WHERE section = ? AND annee_scolaire IN (?, ?)
       GROUP BY ue_num ORDER BY ue_num
     `).all(section, annee || anneeRef, anneeRef);
-    /* LES UNITÉS ORPHELINES (27 septembre 2026 : la 901, renumérotée 333) :
+    /* LES UNITÉS ORPHELINES :
        absentes du référentiel de l'année, elles portent encore des
        inscriptions — et c'est précisément ce qu'on vient vider. Elles
        s'affichent, marquées, sans quoi on ne peut pas les atteindre. */
@@ -6515,7 +6447,7 @@ r.post('/purge', authRequired, gesteRequis('etudiants.purge'), (req, res) => {
   };
 
   // Une purge des inscriptions laissait les décisions du Conseil sans
-  // inscription pour les porter (30 septembre 2026) : on ne purge pas ce qui a
+  // inscription pour les porter : on ne purge pas ce qui a
   // été délibéré.
   if (!simulation && !cc && portee === 'inscriptions' && compte.decisions > 0) {
     return res.status(409).json({
@@ -6562,7 +6494,7 @@ r.post('/purge', authRequired, gesteRequis('etudiants.purge'), (req, res) => {
 r.get('/listes/diplomes', authRequired, (req, res) => {
   res.json({ titres_acces: TITRES_ACCES, diplomes_max: DIPLOMES_MAX, situations_pro: SITUATIONS_PRO });
 });
-/** La situation professionnelle d'une année (3.5.287) : lue avec l'identité, écrite par qui modifie l'identité. */
+/** La situation professionnelle d'une année : lue avec l'identité, écrite par qui modifie l'identité. */
 r.get('/:id/situation-pro', authRequired, (req, res) => {
   const annee = String(req.query.annee || anneeDeTravail(req));
   res.json({ annee, ...(situationDe(req.params.id, annee) || { situation: null }) });
@@ -6597,12 +6529,12 @@ r.get('/:id', authRequired, (req, res) => {
   }
 
   /* LE COMMENTAIRE DU CONSEIL DES ÉTUDES, importé avec les résultats, ne se lisait nulle
-     part (audit du 28 octobre 2026) : il paraît désormais dans le parcours de la fiche. */
+     part : il paraît désormais dans le parcours de la fiche. */
   let commentaires_ce = [];
   try { commentaires_ce = db.prepare(`SELECT annee_scolaire, texte, maj_le FROM etudiant_commentaire_ce
     WHERE etudiant_id = ? AND TRIM(COALESCE(texte, '')) != '' ORDER BY annee_scolaire DESC`).all(etudiant.id); } catch { /* table absente */ }
   // Carte d'identité et compte bancaire : direction et secrétariat seulement (lib/compteEtudiant.js).
-  // LA SECTION DÉDUITE SE DIT (3.5.910, Charles : « Lucie ne dit pas la section déduite ») : sans section posée, celle que Lucie déduit de ses unités.
+  // LA SECTION DÉDUITE SE DIT : sans section posée, celle que Lucie déduit de ses unités.
   let section_deduite = null;
   if (!etudiant.section_rattachement) { try { section_deduite = sectionRattachement(etudiant.id, anneeAct)?.section || null; } catch { /* */ } }
   res.json({ ...masquerCompte(etudiant, req.user), inscriptions, niveau: niveauEtudiant(etudiant.id, anneeAct), commentaires_ce, section_deduite });
@@ -6692,7 +6624,7 @@ export function composerPAE(profId, annee, options = {}) {
   const { scores: sectionsScores } = sectionsDeLEtudiant(profId, options.section);
   const sectionsEtudiant = options.section ? [options.section] : cursusDe(profId, annee).actifs;
 
-  /* L'ÉTAT DE CHAQUE UNITÉ VIENT DU MOTEUR (lib/pae.js, 28 septembre 2026).
+  /* L'ÉTAT DE CHAQUE UNITÉ VIENT DU MOTEUR.
      Ce calcul-ci en était un des sept ; il n'en reste qu'un, que le schéma, la
      frise et le contrôle des écritures lisent aussi. Ici ne reste que la mise
      en forme de la liste. */
@@ -6848,7 +6780,7 @@ export function admissibilitePAE(etudId, annee, section = null) {
     const s1 = dec(1), s2 = dec(2);
 
     // Réussi dès juin : rien ne l'attend, même si d'autres repassent en
-    // septembre. C'est le cas que Jérôme nomme « admis dès la première ».
+    // septembre. C'est le cas qu'on nomme « admis dès la première ».
     if (s1 === 'reussi' || (!s1 && u.resultat === 'reussi')) continue;
 
     const aucuneSeance = !db.prepare(`SELECT 1 FROM deliberation_seance
@@ -6866,8 +6798,7 @@ export function admissibilitePAE(etudId, annee, section = null) {
     // La session qui le concerne : la seconde s'il a été ajourné en juin.
     const ajourneS1 = s1 === 'ajourne' || (!s1 && u.resultat === 'ajourne');
     const session = ajourneS1 ? 2 : 1;
-    /* UNE SESSION SANS SÉANCE SE JUGE AU DOSSIER, COMME UNE ANNÉE REPRISE
-       (Charles, 28 septembre 2026 : « toutes les autres sont terminées »). La
+    /* UNE SESSION SANS SÉANCE SE JUGE AU DOSSIER, COMME UNE ANNÉE REPRISE. La
        règle ne regardait le dossier que si l'unité n'avait AUCUNE séance : la
        246 en avait une en juin, et sa seconde session — importée avec ses 82
        refus et 51 réussites — n'en avait pas. Lucie attendait donc une séance
@@ -6915,7 +6846,7 @@ r.get('/:id/pae', authRequired, (req, res) => {
 // Reçoit la liste retenue par le secrétariat. Insère les manquantes, retire
 // celles décochées qui n'ont PAS de résultat encodé (jamais destructif).
 
-/* LE REPORT D'OFFICE SUIT LE PAE (27 septembre 2026) : dès que le programme
+/* LE REPORT D'OFFICE SUIT LE PAE : dès que le programme
    s'écrit, les cours dont tous les acquis ont été maîtrisés l'an passé sont
    reportés. Une erreur ici ne défait pas le PAE : elle se journalise, et le
    rattrapage (Délibération → Reports d'office) la reprendra. */
@@ -6939,8 +6870,7 @@ r.post('/:id/pae-valider', authRequired, gesteRequis('etudiants.pae_valider'), (
   const retenues = new Set(ue_nums.map(Number));
   const existantes = db.prepare('SELECT ue_num FROM etudiant_inscription WHERE etudiant_id = ? AND annee_scolaire = ?')
     .all(etudId, annee).map(x => x.ue_num);
-  /* UNE UNITÉ D'UNE AUTRE SECTION S'AJOUTE PAR LA DIRECTION OU LE SECRÉTARIAT (3.5.666, Charles : Rosephine DJEAGOU
-     TEUKEN, TIM, admise à l'UE 67 de psychomotricité avec l'accord de la direction adjointe et de la coordination). La
+  /* UNE UNITÉ D'UNE AUTRE SECTION S'AJOUTE PAR LA DIRECTION OU LE SECRÉTARIAT. La
      fiche le permet désormais, avec un motif (règle « hors cursus » de la porte unique) ; une coordination reste
      dans le périmètre de ses sections, comme dans « Composer les PAE ». */
   const perim = getUserSections(req.user);
@@ -7014,7 +6944,7 @@ r.post('/pae-promotion', authRequired,
     FROM etudiant e JOIN etudiant_inscription i ON i.etudiant_id = e.id
     WHERE i.annee_scolaire = ? AND i.ue_num IN (${uesSection.map(() => '?').join(',')})
       AND e.actif = 1
-      -- Un archivé, un diplômé, un sorti ne se promeut pas : il recevait un programme bleu (3.1.469).
+      -- Un archivé, un diplômé, un sorti ne se promeut pas : il recevait un programme bleu.
       AND COALESCE(e.sortie_statut, '') NOT IN ('archive', 'diplome', 'sorti')
     ORDER BY e.nom, e.prenom`).all(annee_source, ...uesSection);
 
@@ -7022,8 +6952,7 @@ r.post('/pae-promotion', authRequired,
   const retenus = Array.isArray(etudiants) && etudiants.length
     ? new Set(etudiants.map(Number)) : null;
 
-  /* SUIVRE UNE UE D'UNE SECTION N'EST PAS ÊTRE DE CETTE SECTION (21 septembre
-   * 2026). La promotion prenait tout inscrit à l'UNE des unités de la section,
+  /* SUIVRE UNE UE D'UNE SECTION N'EST PAS ÊTRE DE CETTE SECTION. La promotion prenait tout inscrit à l'UNE des unités de la section,
    * puis lui composait le programme COMPLET de cette section : un étudiant de
    * TIM qui suivait une unité partagée d'Optométrie recevait tout le PAE
    * d'Optométrie. Lancée pour les quatre sections, elle a inscrit en 2026-2027
@@ -7048,7 +6977,7 @@ r.post('/pae-promotion', authRequired,
     const aInscrire = propose.filter(u => !u.inscrite);
     const ligne = {
       ...e,
-      // LE NIVEAU EST UN OBJET, non une chaîne : niveauEtudiant() renvoie
+      // LE NIVEAU EST UN OBJET, non une chaîne : niveauEtudiant renvoie
       // { niveau, libelle, detail, annee }. L'écran le rendait tel quel et
       // React refusait d'afficher un objet — l'écran entier tombait au moment
       // même où l'on venait composer les programmes. On n'envoie que ce qui
@@ -7275,10 +7204,9 @@ r.post('/import-resultats', authRequired, gesteRequis('etudiants.import'), (req,
 // Le graphe (nœuds, arêtes, colonnes) est construit par le module
 // capitalisation, qui fait autorité sur l'année d'études de chaque UE.
 // On n'y superpose ici que l'état de l'étudiant.
-// L'état d'une UE pour un étudiant : lib/pae.js, seule règle (28 septembre 2026).
+// L'état d'une UE pour un étudiant : lib/pae.js, seule règle.
 /* LES ÉTATS DU SCHÉMA DE CAPITALISATION, pour l'écran ET pour la pièce
- * imprimée (2.12.220, Charles : « utiliser le même design que l'écran pour
- * l'impression du schéma »). Deux calculs donnaient deux schémas : la fiche
+ * imprimée. Deux calculs donnaient deux schémas : la fiche
  * imprimée ignorait la faveur, l'attente de seconde session et le « sous
  * réserve ». Une fonction, deux lecteurs. */
 export function donneesCapitalisation(etudId, annee, sectionForcee = null) {
@@ -7294,12 +7222,10 @@ export function donneesCapitalisation(etudId, annee, sectionForcee = null) {
   const inscrites = new Set(
     db.prepare('SELECT ue_num FROM etudiant_inscription WHERE etudiant_id = ? AND annee_scolaire = ?')
       .all(etudId, annee).map(r0 => r0.ue_num));
-  /* LA NOTE ET L'ANNÉE D'UNE UE ACQUISE (Charles, 25 septembre 2026 : « dans
-     l'UE réussie, la note et l'année »). La réussite la plus récente fait foi ;
+  /* LA NOTE ET L'ANNÉE D'UNE UE ACQUISE. La réussite la plus récente fait foi ;
      une valorisation se dit « VA », avec son année. */
   const reussite = {};
-  /* LA FAVEUR ET LA SECONDE SESSION SE VOIENT (Charles, 25 septembre 2026 :
-     « si faveur c'est violet », avec le cadeau de la délibération). La faveur
+  /* LA FAVEUR ET LA SECONDE SESSION SE VOIENT. La faveur
      se lit là où le Conseil la pose — un ajustement de délibération — ou là où
      l'import de l'historique l'a reprise, cours par cours. */
   const avecFaveur = new Set();
@@ -7324,7 +7250,7 @@ export function donneesCapitalisation(etudId, annee, sectionForcee = null) {
       WHERE etudiant_id = ? AND type = 'complete' AND ${vaRetenue()}
       ORDER BY annee_scolaire`).all(etudId)) {
     if (!reussite[v.ue_num]) reussite[v.ue_num] = { annee: v.annee_scolaire, note: null, va: true,
-      // VA ou VAE, noté (3.5.006) : la porte, à défaut la base (D, E = non formel).
+      // VA ou VAE, noté : la porte, à défaut la base (D, E = non formel).
       sigle: sigleVA(v) };
   }
   /* L'ÉTAT DE CHAQUE UNITÉ VIENT DU MOTEUR (lib/pae.js) — le même que la
@@ -7346,7 +7272,7 @@ export function donneesCapitalisation(etudId, annee, sectionForcee = null) {
     }),
   });
 
-  /* DEUX REPÈRES SUR LA TUILE (Charles, 2 octobre 2026) : l'unité a déjà été
+  /* DEUX REPÈRES SUR LA TUILE : l'unité a déjà été
      REFUSÉE une fois (cercle rouge, en haut à gauche), et elle est
      DÉTERMINANTE pour la mention (cercle marine, en haut à droite). */
   const refusees = new Set(db.prepare(`SELECT DISTINCT ue_num FROM etudiant_inscription
@@ -7354,12 +7280,11 @@ export function donneesCapitalisation(etudId, annee, sectionForcee = null) {
   const nums = (g.nodes || []).map(n => n.ue_num);
   const determinantes = new Set(nums.length ? db.prepare(`SELECT DISTINCT ue_num FROM ue
       WHERE ue_det = 'x' AND ue_num IN (${nums.map(() => '?').join(',')})`).all(...nums).map(r0 => r0.ue_num) : []);
-  /* ÉCHOUÉE DEUX FOIS : TOUTE LA TUILE EN ROUGE (3.5.215, Charles, 8 novembre 2026 : « quand une UE est échouée à deux reprises,
-     par exemple en 24-25 et 25-26, les profs veulent qu'elle soit rouge dans le schéma, partout où il y en a un »). Deux années
+  /* ÉCHOUÉE DEUX FOIS : TOUTE LA TUILE EN ROUGE. Deux années
      scolaires distinctes avec un refus (la décision finale de l'année), tant que l'unité n'est pas acquise depuis. */
   const refusAnnees = new Map(db.prepare(`SELECT ue_num, COUNT(DISTINCT annee_scolaire) n FROM etudiant_inscription
       WHERE etudiant_id = ? AND resultat = 'refuse' GROUP BY ue_num`).all(etudId).map(r0 => [r0.ue_num, r0.n]));
-  /* AJOURNÉE OU REFUSÉE CETTE ANNÉE (3.5.326, Charles, 11 novembre 2026 — proposition A retenue) : la décision de l'année de
+  /* AJOURNÉE OU REFUSÉE CETTE ANNÉE : la décision de l'année de
      l'unité au programme. Ajournée = orange plein (« 2e session ») ; refusée une première fois = contour fraise (« à reprendre ») ;
      la fraise pleine reste à « échouée deux fois ». */
   const decisionsAnnee = new Map(db.prepare(`SELECT ue_num, resultat FROM etudiant_inscription
@@ -7376,8 +7301,7 @@ export function donneesCapitalisation(etudId, annee, sectionForcee = null) {
   return { ...g, sections, annee, archives };
 }
 
-/* RETIRER LES INSCRIPTIONS D'UN CURSUS ARCHIVÉ (Charles, 28 septembre 2026 :
- * « comment faire pour retirer ? »). Le bandeau le demandait sans offrir la
+/* RETIRER LES INSCRIPTIONS D'UN CURSUS ARCHIVÉ. Le bandeau le demandait sans offrir la
  * porte : un constat sans porte est un constat qu'on relit chaque matin. Par
  * la porte unique : ce qui porte un résultat, une note ou un report reste, et
  * la réponse le nomme. Simulation d'abord. */
@@ -7398,15 +7322,13 @@ r.post('/:id/cursus-archive/retirer', authRequired, roleRequired('admin', 'edite
     confirmation_retiree: b.confirmation_retiree });
 });
 
-/* REPRENDRE UN CURSUS ARCHIVÉ (Charles, 30 septembre 2026 : « inscrit en opto,
- * parcours antérieur en TIM ; je veux le faire sortir d'opto et l'intégrer en
- * TIM »). Le cursus en cours se déduit des inscriptions de l'année — donc ici
+/* REPRENDRE UN CURSUS ARCHIVÉ. Le cursus en cours se déduit des inscriptions de l'année — donc ici
  * de l'erreur même. Le rattachement DÉCLARÉ prime (cursusDe) : on le pose sur
  * la section reprise, et celle d'aujourd'hui devient à son tour un cursus
  * archivé, dont les inscriptions de l'année se retirent par le geste qui
  * existe déjà (« Retirer ces inscriptions », simulation d'abord). Le geste est
  * signé et daté sur la fiche. */
-/* LES SECTIONS EN PLUS (3.5.734, lib/sectionsEtudiant.js) : fiche → Identité → « + Ajouter une section ». Lire : qui voit la fiche ;
+/* LES SECTIONS EN PLUS : fiche → Identité → « + Ajouter une section ». Lire : qui voit la fiche ;
    ajouter, retirer : direction et secrétariat, et la coordination pour une section de son périmètre. */
 r.get('/:id/sections-plus', authRequired, (req, res) => {
   const etudId = Number(req.params.id);
@@ -7500,8 +7422,7 @@ r.post('/statut', authRequired, roleRequired(...PEUT_INSTRUIRE), (req, res) => {
       faits++;
     }
   })();
-  /* ARCHIVÉ OU SORTI, IL EST PARTI (3.5.270, Charles : « s'ils n'ont pas de PAE, ils n'ont pas été là ; ce n'est pas les
-     cacher ; ils sont partis s'ils sont archivés ») : ses unités SANS résultat de l'année de travail et des suivantes se retirent
+  /* ARCHIVÉ OU SORTI, IL EST PARTI : ses unités SANS résultat de l'année de travail et des suivantes se retirent
      dans le même geste (porte du PAE, origine « archivage ») ; ce qui porte une note ou un report reste et se nomme. */
   let aRetirer = null;
   if (statut === 'archive' || statut === 'sorti') {
@@ -7510,8 +7431,7 @@ r.post('/statut', authRequired, roleRequired(...PEUT_INSTRUIRE), (req, res) => {
   res.json({ ok: true, faits, refuses, programme: aRetirer && { ues: aRetirer.ues, etudiants: aRetirer.etudiants, conservees: aRetirer.conservees } });
 });
 
-/* UN ARCHIVÉ N'A PAS DE PROGRAMME BLEU (3.1.469, Marie Lambert, 21 octobre 2026 : « certains étudiants
- * archivés ont un programme — UE en bleu ; je le découvre en voulant faire les listes de TP et d'examens »).
+/* UN ARCHIVÉ N'A PAS DE PROGRAMME BLEU.
  * La promotion d'année les reprenait avec les autres. Pour l'année de travail et les suivantes, leurs
  * inscriptions SANS résultat, note ni report se retirent par la porte unique ; ce qui porte une trace
  * reste, et se nomme. Simulation d'abord. */
@@ -7525,7 +7445,7 @@ function programmeDesArchives(ids, annee, req, simulation = true) {
     for (const a of annees) {
       const sans = db.prepare(`SELECT ue_num FROM etudiant_inscription WHERE etudiant_id = ? AND annee_scolaire = ?
         AND resultat IS NULL`).all(id, a).map(x => x.ue_num);
-      /* UN REPORT D'OFFICE N'EST PAS UNE TRACE DE L'ANNÉE (3.5.274, Charles : « ça n'a pas changé » — 21 unités restaient) :
+      /* UN REPORT D'OFFICE N'EST PAS UNE TRACE DE L'ANNÉE :
          Lucie pose les reports à la création de l'année et y RECOPIE les notes d'avant (origine « report:… »). Une unité qui
          n'a que cela — aucune note encodée cette année — part avec son report ; une note encodée cette année la garde. */
       const saisie = db.prepare(`SELECT 1 FROM etudiant_note_detail WHERE etudiant_id = ? AND annee_scolaire = ? AND ue_num = ?
@@ -7543,7 +7463,7 @@ function programmeDesArchives(ids, annee, req, simulation = true) {
   return { ues, etudiants: etudiants.size, conservees };
 }
 
-/* LE NETTOYAGE DE L'ANNÉE (3.5.270, Charles : « les deux » — cacher, et retirer) : tous les archivés et sortis qui gardent des
+/* LE NETTOYAGE DE L'ANNÉE : tous les archivés et sortis qui gardent des
    unités SANS résultat dans l'année de travail ou les suivantes. La direction ; simulation d'abord ; la porte du PAE
    (ecrireProgramme, origine « archivage ») garde ce qui porte une note ou un report et le nomme. */
 const ARCHIVES_INSCRITS = `SELECT DISTINCT e.id FROM etudiant e JOIN etudiant_inscription i ON i.etudiant_id = e.id
@@ -7554,7 +7474,7 @@ r.get('/statut/archives-inscrits', authRequired, (req, res) => {
   const ids = db.prepare(ARCHIVES_INSCRITS).all(annee).map(x => x.id);
   const n = ids.length ? db.prepare(`SELECT COUNT(*) n FROM etudiant_inscription WHERE annee_scolaire >= ? AND resultat IS NULL
     AND etudiant_id IN (${ids.map(() => '?').join(',')})`).get(annee, ...ids).n : 0;
-  // QUI (3.5.706, Charles : « je ne sais pas voir de suite quels étudiants ») : chacun, son statut et ses unités sans résultat.
+  // QUI : chacun, son statut et ses unités sans résultat.
   const qui = ids.length ? db.prepare(`SELECT e.id, e.nom, e.prenom, e.sortie_statut statut,
       (SELECT GROUP_CONCAT(i.ue_num, ', ') FROM etudiant_inscription i WHERE i.etudiant_id = e.id AND i.annee_scolaire >= ? AND i.resultat IS NULL) ues
     FROM etudiant e WHERE e.id IN (${ids.map(() => '?').join(',')}) ORDER BY e.nom, e.prenom`).all(annee, ...ids) : [];
@@ -7587,8 +7507,7 @@ r.post('/statut/retirer-programme', authRequired, roleRequired(...PEUT_INSTRUIRE
   res.json({ ok: true, simulation, ...b, hors_perimetre: ids.length - permis.length });
 });
 
-/* SUPPRIMER UN ÉTUDIANT — directement, mais jamais à l'aveugle (Jérôme,
- * 30 septembre 2026 : « je ne sais pas facilement supprimer les étudiants »).
+/* SUPPRIMER UN ÉTUDIANT — directement, mais jamais à l'aveugle.
  *
  * La suppression est DESTRUCTRICE : elle emporte inscriptions, notes,
  * décisions, valorisations, suivi. La route répond donc en deux temps :
@@ -7656,8 +7575,7 @@ r.delete('/:id/annee/:annee', authRequired, roleRequired('admin', 'editeur'), (r
     'SELECT COUNT(*) AS n FROM etudiant_inscription WHERE etudiant_id=? AND annee_scolaire=?'
   ).get(etudId, annee).n;
 
-  /* UNE DÉCISION DU CONSEIL NE S'EFFACE PAS PAR LA FICHE (30 septembre 2026,
-     ABDO R.). Cette route effaçait inscriptions et notes, jamais
+  /* UNE DÉCISION DU CONSEIL NE S'EFFACE PAS PAR LA FICHE. Cette route effaçait inscriptions et notes, jamais
      deliberation_resultat : la décision restait, sans inscription pour la
      porter — l'étudiante se lisait « primo », ses UE réussies ne comptaient
      plus. Une année délibérée se corrige en séance, elle ne se supprime pas. */
@@ -7710,12 +7628,11 @@ r.get('/:id/grille', authRequired, (req, res) => {
   // Année active pour le référentiel UE
   const anneeActive = anneeDeTravail(req);
 
-  /* LES SECTIONS DE LA GRILLE SONT CELLES DU CURSUS (5 octobre 2026, DUMOULIN
-     Xavier, optométriste : la grille affichait toute la section TIM). Elle
+  /* LES SECTIONS DE LA GRILLE SONT CELLES DU CURSUS. Elle
      retenait toute section qui pesait 60 % de la dominante — une règle que le
-     schéma et le PAE ont quittée le 27 septembre pour le cursus en cours, ses
+     schéma et le PAE ont quittée pour le cursus en cours, ses
      compatibles, et les autres ARCHIVÉS. Deux règles pour un même fait : la
-     grille ouvrait un cursus archivé en entier. Elle lit désormais cursusDe() ;
+     grille ouvrait un cursus archivé en entier. Elle lit désormais cursusDe ;
      une UE suivie dans un cursus archivé reste visible, marquée « autre
      section ». ?section= garde la main. */
   const { sections: dominantes, scores: sectionsScores } = sectionsDeLEtudiant(etudId, req.query.section);
@@ -7783,7 +7700,7 @@ r.get('/:id/grille', authRequired, (req, res) => {
   for (const v of vas) {
     (cellules[v.annee_scolaire] = cellules[v.annee_scolaire] || {})[v.ue_num] = {
       kind: 'va', points: vaSur20(v.pourcentage), derogation: false, vid: v.id,
-      // VA OU VAE, ÇA SE NOTE (Charles, 31 octobre 2026 : « c'est important ») : la porte du dossier, à défaut sa base
+      // VA OU VAE, ÇA SE NOTE : la porte du dossier, à défaut sa base
       // (D, E = acquis non formels ou informels).
       sigle: sigleVA(v),
     };
@@ -7860,13 +7777,13 @@ r.get('/:id/grille', authRequired, (req, res) => {
 // ── Écrire une cellule de la grille ──────────────────────────────────────────
 /* ── DÉPLACER DES CASES D'UNE ANNÉE À L'AUTRE, DANS LA FICHE ────────────────
  *
- * Demandé par Charles le 25-26 septembre 2026 : faire glisser, dans la grille
+ * Demandé le 25-26 septembre 2026 : faire glisser, dans la grille
  * du parcours, une case — et plusieurs à la fois — vers la bonne année. C'est
  * la réparation d'un historique rangé dans la mauvaise colonne : on déplace
  * l'INSCRIPTION et tout ce qui la suit (notes d'acquis, reports, résultats par
  * cours, faveurs et ajournements, décisions par session, motivations).
  *
- * Tranché le 26 septembre :
+ * Tranché :
  *   · ARRIVÉE OCCUPÉE — si l'inscription d'arrivée est vide (ni résultat, ni
  *     note, ni trace de délibération), la case déplacée la remplace ; sinon le
  *     lot est refusé, et l'écran nomme la case.
@@ -8044,11 +7961,9 @@ r.put('/:id/grille', authRequired, roleRequired('admin', 'editeur'), (req, res) 
 
   const ueN = Number(ue_num);
 
-  /* LES ANNÉES PASSÉES SE CORRIGENT DANS LA GRILLE (3.5.518, Charles, 17 novembre 2026 : « permettre de changer les notes des années
-     précédentes pour mettre des VA ; j'avais interdit, mais ils en ont besoin, les dossiers ne sont pas terminés » ; « ni moi ni le
-     secrétariat ne savons supprimer »). Les années reprises ont été clôturées (reprise d'archives) : leur séance close verrouillait toute
+  /* LES ANNÉES PASSÉES SE CORRIGENT DANS LA GRILLE. Les années reprises ont été clôturées (reprise d'archives) : leur séance close verrouillait toute
      la grille. Pour une année ANTÉRIEURE à l'année de travail, direction et secrétariat (la route est déjà réservée à eux) écrivent sans
-     rouvrir la séance — note_force, comme la correction de la direction (3.5.097) ; le journal des modifications garde chaque geste.
+     rouvrir la séance — note_force, comme la correction de la direction ; le journal des modifications garde chaque geste.
      L'année de travail garde la règle : une séance close se rouvre. */
   const courantePourGrille = anneeDeTravail(req);
   const passee = !!courantePourGrille && String(annee) < String(courantePourGrille);
@@ -8058,9 +7973,7 @@ r.put('/:id/grille', authRequired, roleRequired('admin', 'editeur'), (req, res) 
     res.on('finish', lever); res.on('close', lever);
   }
 
-  /* LA FAVEUR S'ENCODE AUSSI DANS LE PARCOURS (Charles, 5 octobre 2026 : « je
-     dois aussi pouvoir encoder une faveur dans cet écran — en 247 cet étudiant
-     a une faveur »). Elle s'écrit comme la délibération l'écrit : un
+  /* LA FAVEUR S'ENCODE AUSSI DANS LE PARCOURS. Elle s'écrit comme la délibération l'écrit : un
      ajustement de l'UNITÉ (portée 'ue', code '*', action 'faveur'), au nom de
      celui qui clique ; l'unité vaut alors 10, réussie. Tout autre choix posé
      sur la case la retire : une faveur ne survit pas à la décision qui la
@@ -8071,7 +7984,7 @@ r.put('/:id/grille', authRequired, roleRequired('admin', 'editeur'), (req, res) 
         AND portee = 'ue' AND action = 'faveur'`).run(etudId, annee, ueN);
     } catch { /* table absente */ }
   };
-  /* UNE VALORISATION DU CIRCUIT NE S'EFFACE PAS DEPUIS LE PARCOURS (3.1.428).
+  /* UNE VALORISATION DU CIRCUIT NE S'EFFACE PAS DEPUIS LE PARCOURS.
      Chaque choix posé sur la case — sauf « effacer le résultat » — supprimait
      la valorisation de l'unité, et son journal partait avec elle (ON DELETE
      CASCADE) : une décision validée, notifiée, disparaissait d'un clic, sans
@@ -8129,7 +8042,7 @@ r.put('/:id/grille', authRequired, roleRequired('admin', 'editeur'), (req, res) 
     'DELETE FROM etudiant_valorisation WHERE etudiant_id=? AND annee_scolaire=? AND ue_num=?'
   ).run(etudId, annee, ueN);
 
-  // Une séance close garde ses notes : ni « effacer le résultat », ni « effacer » (3.1.432).
+  // Une séance close garde ses notes : ni « effacer le résultat », ni « effacer ».
   if (!passee && (kind === 'effacer_resultat' || kind === 'effacer')) {
     const v = noteVerrouillee(etudId, annee, ueN, 's1|') || noteVerrouillee(etudId, annee, ueN, 's2|');
     if (v) return res.status(409).json({ error: MESSAGE_CLOSE(ueN, v.session), seance_close: true });
@@ -8192,8 +8105,7 @@ r.put('/:id/grille', authRequired, roleRequired('admin', 'editeur'), (req, res) 
   }
 
   /* UNE CASE « INSCRIT » POSÉE SUR L'ANNÉE EN COURS OU À VENIR CRÉE UNE LIGNE
-     DE PROGRAMME : elle passe par la porte unique, qui la juge (28 septembre
-     2026). La dérogation se motive et se trace dans pae_derogation — elle ne
+     DE PROGRAMME : elle passe par la porte unique, qui la juge. La dérogation se motive et se trace dans pae_derogation — elle ne
      pose plus `derogation = 1`, qui veut dire « réinscription forcée ».
      L'historique (années passées, résultats) reste un encodage de faits. */
   const existe = db.prepare('SELECT 1 FROM etudiant_inscription WHERE etudiant_id=? AND annee_scolaire=? AND ue_num=?')
@@ -8448,7 +8360,7 @@ export const NATURES_PREUVE = [
   /* LA COPIE DU TEST EST UNE PIÈCE DU DOSSIER, PAS UN BROUILLON.
    * « Les copies d'épreuves ou tests ayant servi à la décision suivent la même
    * règle » que les PV : conservation quatre ans, présentables à tout moment
-   * aux services d'inspection (AGCF du 13.12.2024, art. 5 al. 2). Sans une
+   * aux services d'inspection. Sans une
    * nature qui la nomme, elle se dépose en « Autre pièce » et on ne la
    * retrouve plus. */
   { cle: 'TEST', label: "Copie du test ou de l'épreuve d'admission" },
@@ -8701,7 +8613,7 @@ r.get('/:id/valorisations/unites', authRequired, (req, res) => {
 function verifierValorisation(b) {
   const { annee_scolaire, ue_num, type, cible } = b;
   // L'ADMISSION PORTE ue_num = 0 : « !ue_num » la déclarait sans unité et la
-  // refusait — toute admission décidée en série tombait là (29 septembre 2026).
+  // refusait — toute admission décidée en série tombait là.
   if (!annee_scolaire || ((ue_num == null || ue_num === '') && type !== 'admission') || !type) {
     return 'annee_scolaire, ue_num et type requis';
   }
@@ -8852,7 +8764,7 @@ r.get('/valorisations/matrice', authRequired, (req, res) => {
     WHERE v.annee_scolaire = ? AND v.ue_num IN ${marques}
   `).all(annee, ...nums) : [];
 
-  /* UN ÉTUDIANT SANS INSCRIPTION EXISTE AUSSI — leçon du 21 septembre,
+  /* UN ÉTUDIANT SANS INSCRIPTION EXISTE AUSSI — leçon,
    * jamais appliquée ici, où elle coûte double : la valorisation PRÉCÈDE
    * souvent l'inscription, et c'est précisément le public de cette matrice.
    * ET LA SECTION SE DÉDUIT AUSSI : un BA2 dont le PAE 2026-2027 n'est pas
@@ -9060,13 +8972,13 @@ r.get('/valorisations/referentiel', authRequired, (req, res) => {
              pourcentage_dispense: POURCENTAGE_DISPENSE, motifs: motifsVA(), constat_partiel: CONSTAT_PARTIEL });
 });
 
-/* LE CONSTAT PROPOSÉ D'UN ACCORD PARTIEL (3.5.190, Charles : « proposer le constat d'office »). Un accord partiel se motive ; la
+/* LE CONSTAT PROPOSÉ D'UN ACCORD PARTIEL. Un accord partiel se motive ; la
    phrase est proposée dans la séance, modifiable, et c'est en arrêtant la décision que le Conseil la fait sienne. {cours} = les cours
    ou acquis dispensés. Une seule source : l'écran la reçoit du référentiel. */
 const CONSTAT_PARTIEL = "Sur pièces et conformément à l'avis du chargé de cours, les acquis d'apprentissage de {cours} sont "
   + "reconnus équivalents à ceux acquis antérieurement ; les autres activités de l'unité restent à suivre et à évaluer.";
 
-/* LES MEMBRES DU CONSEIL POUR UNE SÉANCE DE VALORISATION (3.5.190, Charles : « une case présents dans la séance »). La séance
+/* LES MEMBRES DU CONSEIL POUR UNE SÉANCE DE VALORISATION. La séance
    réunit plusieurs unités d'une section : la liste est la réunion des membres de chacune ; cochée une fois, elle vaut pour toutes. */
 r.get('/valorisations/seance/membres', authRequired, gesteRequis('valorisation.instruire'), (req, res) => {
   const annee = String(req.query.annee || '');
@@ -9085,7 +8997,7 @@ r.get('/valorisations/seance/membres', authRequired, gesteRequis('valorisation.i
   res.json({ membres: [...vus.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')) });
 });
 
-/* OUVRIR LA SÉANCE DE VALORISATION DE CHAQUE UNITÉ DÉCIDÉE (3.5.190, Charles : « je ne fais que valider… ») : arrêter des
+/* OUVRIR LA SÉANCE DE VALORISATION DE CHAQUE UNITÉ DÉCIDÉE : arrêter des
    décisions en séance pose, pour chaque unité qui n'en a pas, la séance du PV d'annexe 4 — date de séance et de communication = la
    date de la séance, présidence = la personne connectée —, et les présences cochées dans la séance. Une séance déjà ouverte garde
    ce qu'on y a posé (seuls les blancs se remplissent) ; une séance clôturée n'est pas touchée. */
@@ -9203,7 +9115,7 @@ r.get('/valorisations/:vid/dossier', authRequired, (req, res) => {
                            date_demande: v.date_demande,
                            date_reception: v.date_reception }),
     manques: manquesDossier(v),
-    // LA DEMANDE DE L'ÉTUDIANT, ACQUIS PAR ACQUIS (3.5.006, circulaire 9447, annexes 6 et 7) : sa motivation et
+    // LA DEMANDE DE L'ÉTUDIANT, ACQUIS PAR ACQUIS : sa motivation et
     // les numéros des pièces qui la prouvent (rang de dépôt), telles qu'il les a écrites dans son espace.
     demande_etudiant: demandeEtudiant(v),
     // CE QUI PROTÈGE LA SIGNATURE : l'écran le montre AVANT qu'on demande la
@@ -9454,8 +9366,7 @@ r.put('/valorisations/:vid/decision', authRequired, gesteRequis('valorisation.in
  * ÉTAPE 5 — LE TEST OU L'ÉPREUVE COMPLÉMENTAIRE.
  *
  * Quand le Conseil ne peut pas se prononcer sur pièces — acquis non formels,
- * dossier jugé insuffisant —, il fixe un test (AGCF du 13.12.2024, art. 2 §3,
- * art. 4 §2 et art. 6). Pour une ADMISSION, ce test porte sur les capacités
+ * dossier jugé insuffisant —, il fixe un test. Pour une ADMISSION, ce test porte sur les capacités
  * préalables requises, et à l'IIP cela veut dire deux résultats qui se disent :
  * le FRANÇAIS et les MATHÉMATIQUES.
  *
@@ -9629,7 +9540,7 @@ r.get('/valorisations/ue/:ueNum/seance-dossiers', authRequired, (req, res) => {
  *
  * MAIS LE LOT NE DILUE PAS LA RESPONSABILITÉ : chaque dossier reçoit sa propre
  * ligne de journal, avec le nom de celui qui a posé le geste. On lit donc, un
- * an après, « validé par Untel le 20 septembre » sur CE dossier-là, et non un
+ * an après, « validé par Untel » sur CE dossier-là, et non un
  * geste collectif dont plus personne ne répond.
  *
  * TOUT OU RIEN, comme la création en lot : une écriture partielle laisserait
@@ -9669,7 +9580,7 @@ r.post('/valorisations/lot/validation', authRequired, (req, res) => {
       error: `${bloquants.length} dossier(s) ne peuvent pas être validés : rien n'a `
         + 'été enregistré.', bloquants });
   }
-  // La validation de la direction traverse les unités et les séances (3.5.389) : chaque dossier est déjà décidé, à sa date.
+  // La validation de la direction traverse les unités et les séances : chaque dossier est déjà décidé, à sa date.
 
   const maj = db.prepare(`UPDATE etudiant_valorisation
     SET valide_le = datetime('now'), valide_par = ?, valide_par_id = ?, valide_role = ?
@@ -9677,7 +9588,7 @@ r.post('/valorisations/lot/validation', authRequired, (req, res) => {
   const nom = req.user?.nom || req.user?.email || null;
   db.transaction(() => {
     for (const id of prets) maj.run(nom, req.user?.id ?? null, req.user?.role || null, id);
-    // VALIDER OUVRE AUSSI LA SÉANCE DU PV qui manquerait (3.5.190) : à la date de séance des décisions.
+    // VALIDER OUVRE AUSSI LA SÉANCE DU PV qui manquerait : à la date de séance des décisions.
     for (const d of dossiers.filter(x => prets.includes(x.id) && x.decision_ce_date)) {
       ouvrirSeancesValorisation([d.ue_num], d.annee_scolaire, String(d.decision_ce_date).slice(0, 10), req, null);
     }
@@ -9752,7 +9663,7 @@ r.post('/valorisations/lot/decision', authRequired, gesteRequis('valorisation.in
 /**
  * DÉCIDER PAR ÉTUDIANT — UNE DÉCISION PAR UNITÉ, ENREGISTRÉES ENSEMBLE.
  *
- * Demandé par Charles le 21 septembre 2026 : un dossier arrive pour UN
+ * Demandé : un dossier arrive pour UN
  * étudiant et PLUSIEURS unités, le Conseil les examine dans la même séance.
  * Le lot « même décision pour tous » ne convient pas : sur trois unités, l'une
  * est accordée entièrement, l'autre en partie — cours ou acquis propres à CETTE
@@ -9833,8 +9744,7 @@ r.post('/valorisations/lot/decisions', authRequired, gesteRequis('valorisation.i
                : `${corps.type} · base ${corps.base_code}`));
     rafraichirEtat(v.id);
   }
-  /* LA DIRECTION QUI ARRÊTE, VALIDE DANS LE MÊME GESTE (3.5.186, Charles : « j'en ai marre, je ne fais que valider alors que je
-     l'ai déjà fait ; j'ai déjà arrêté les décisions »). Quand c'est la direction (geste « valorisation.valider ») qui arrête la
+  /* LA DIRECTION QUI ARRÊTE, VALIDE DANS LE MÊME GESTE. Quand c'est la direction (geste « valorisation.valider ») qui arrête la
      décision en séance, la validation suit d'office, pour chaque dossier complet : deux lignes de journal, à son nom. Une
      coordination qui arrête ne valide toujours pas — la règle des deux mains reste pour elle. */
   let valides = 0;
@@ -10097,9 +10007,7 @@ r.get('/valorisations/analyse', authRequired, (req, res) => {
  * UNE DATE, PAS UNE UNITÉ.
  *
  * La règle disait « une séance par unité », et elle était fausse pour l'IIP.
- * Charles, le 21 septembre 2026 : « on reçoit parfois un dossier pour un
- * étudiant et plusieurs UE. On traite toutes les UE de tout le monde en même
- * temps. On sort le PV quand tout est fait. » Borner le lot à une unité
+ * Borner le lot à une unité
  * obligeait donc à découper en autant de lots une réunion unique — et rendait
  * impossible de décider, pour UN étudiant, toutes les unités de SON dossier.
  *
@@ -10110,7 +10018,7 @@ r.get('/valorisations/analyse', authRequired, (req, res) => {
  *
  * La section d'un dossier : celle de l'admission si c'en est une ; sinon celle
  * de l'unité — sauf une unité HORS CURSUS, qui se range dans la section de
- * l'étudiant (la leçon de l'UE 95 « Restart », 2.11.1).
+ * l'étudiant.
  *
  * `dateCommune` : la date que le lot pose (décision). Sans elle (validation),
  * on lit la date déjà encodée sur chaque dossier.
@@ -10260,7 +10168,7 @@ r.post('/valorisations/lot/recevabilite', authRequired,
  *
  * Trois gestes administratifs, trois traces. Celui d'eProm n'est pas une
  * commodité : « une décision non encodée est une décision non conforme »
- * (AGCF du 13.12.2024, art. 5 al. 3). Ce qui n'est pas pointé ici ressort dans
+ * Ce qui n'est pas pointé ici ressort dans
  * le tableau de ce qui reste à faire — c'est la seule façon qu'un retard se
  * voie avant la vérification.
  */
@@ -10278,7 +10186,7 @@ for (const [chemin, colonne, etape] of [
         return res.status(409).json({ error: "La décision du Conseil n'est pas "
           + 'enregistrée : il n’y a rien à notifier, encoder ni archiver.' });
       }
-      // ON NE NOTIFIE PAS CE QUE LA DIRECTION N'A PAS VALIDÉ (7 octobre 2026) :
+      // ON NE NOTIFIE PAS CE QUE LA DIRECTION N'A PAS VALIDÉ :
       // la pièce remise à l'étudiant engage la signature.
       if (colonne === 'notifie_le' && !v.valide_le) {
         return res.status(409).json({ error: 'Ce dossier n’est pas encore validé par la direction : '
@@ -10396,7 +10304,7 @@ r.get('/valorisations/ue/:ueNum/candidats', authRequired, (req, res) => {
       resultat: i.resultat || null, valorisation: null,
     });
   }
-  /* UN ÉTUDIANT SANS INSCRIPTION EXISTE AUSSI (leçon du 21 septembre) : une
+  /* UN ÉTUDIANT SANS INSCRIPTION EXISTE AUSSI : une
    * valorisation précède souvent l'inscription. Les rattachés aux sections
    * de l'unité sont donc candidats, même sans PAE composé. */
   // Rattachement posé OU DÉDUIT — même règle que la liste et la matrice.
@@ -10534,7 +10442,7 @@ r.post('/valorisations/lot', authRequired, gesteRequis('valorisation.instruire')
         decision_ce_date || null, commentaire || null,
         decision, refus ? String(req.body.motif_refus).trim() : null);
       if (equivalences.length) ecrireEquivalences(info.lastInsertRowid, equivalences);
-      // Chaque dossier du lot porte sa ligne de journal (3.1.428) : il naissait sans trace.
+      // Chaque dossier du lot porte sa ligne de journal : il naissait sans trace.
       journaliser(info.lastInsertRowid, 'introduction', req, `créé en série (UE ${ue_num}, ${ids.length} dossier(s))`);
       crees.push({ etudiant_id: id, valorisation_id: info.lastInsertRowid });
     }
@@ -10564,7 +10472,7 @@ r.post('/:id/valorisations', authRequired, gesteRequis('valorisation.instruire')
       error: `L'unité ${ue_num} n'existe pas dans le référentiel.` });
   }
   if (!unitePermise(req, res, Number(ue_num))) return;
-  /* UNE UNITÉ, UNE DÉCISION (3.1.428). Le lot refusait déjà le doublon ; cette
+  /* UNE UNITÉ, UNE DÉCISION. Le lot refusait déjà le doublon ; cette
      porte-ci, non : deux décisions sur une même unité bloquent ensuite
      l'impression du PV sans que personne sache pourquoi. */
   const deja = db.prepare(`SELECT id FROM etudiant_valorisation WHERE etudiant_id = ? AND annee_scolaire = ? AND ue_num = ? LIMIT 1`)
@@ -10832,8 +10740,7 @@ r.delete('/valorisations/:vid', authRequired, gesteRequis('valorisation.instruir
   res.json({ ok: true });
 });
 
-/* QUI REND L'AVIS SE LIT DES ATTRIBUTIONS (Charles, 2 octobre 2026 : « ce
- * doit être automatique en fonction des attributions »). Les chargés de cours
+/* QUI REND L'AVIS SE LIT DES ATTRIBUTIONS. Les chargés de cours
  * de l'UE pour l'année — à défaut, la dernière année attribuée —, ceux des
  * cours visés d'abord, puis par volume de périodes : le premier est proposé
  * d'office, la liste du personnel reste ouverte derrière. */
@@ -10870,8 +10777,7 @@ r.get('/ue/:ueNum/composantes', authRequired, (req, res) => {
     WHERE ue_num = ? ${annee ? 'AND annee_scolaire = ?' : ''}
     GROUP BY cours_code ORDER BY cours_code
   `).all(...(annee ? [ueNum, annee] : [ueNum]));
-  /* LES HEURES DE STAGE DE L'ÉTUDIANT, PAS LES PÉRIODES DU PROFESSEUR (Charles,
-     9 octobre 2026). Le cours de stage porte les périodes d'ENCADREMENT (20) ;
+  /* LES HEURES DE STAGE DE L'ÉTUDIANT, PAS LES PÉRIODES DU PROFESSEUR. Le cours de stage porte les périodes d'ENCADREMENT (20) ;
      l'étudiant, lui, passe en stage ce que l'unité lui demande, moins ses
      autres cours et son autonomie. Le total étudiant de l'unité est le plus
      haut connu, toutes années confondues : un réimport de 2026-2027 l'avait
@@ -10926,8 +10832,8 @@ r.put('/:id/pieces/:type', authRequired, roleRequired('admin', 'editeur'), (req,
   res.json({ ok: true });
 });
 
-// ── Attestation d'inscription (3.5.352 — lib/attestationInscription.js) ─────
-/* LA FENÊTRE DES 17 HEURES (3.5.357) : pour chaque étudiant, le calcul de Lucie, avant l'impression. */
+// ── Attestation d'inscription ─────
+/* LA FENÊTRE DES 17 HEURES : pour chaque étudiant, le calcul de Lucie, avant l'impression. */
 r.post('/attestation-inscription/heures', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
   const annee = String(req.body?.annee || '');
   const ids = (Array.isArray(req.body?.ids) ? req.body.ids : []).map(Number).filter(Boolean).slice(0, 800);
@@ -10939,13 +10845,13 @@ r.post('/attestation-inscription/heures', authRequired, roleRequired('admin', 'e
   });
   res.json({ lignes });
 });
-/* L'ATTESTATION DE FRÉQUENTATION SCOLAIRE DE LA STIB (3.5.524, lib/attestationStib.js) : le formulaire officiel rempli, en PDF.
+/* L'ATTESTATION DE FRÉQUENTATION SCOLAIRE DE LA STIB : le formulaire officiel rempli, en PDF.
    Direction et secrétariat ; `force=1` passe outre les seuils de la STIB (âge, heures et jours par semaine), le reste de Lucie non. */
 r.get('/:id/attestation-stib/eligibilite', authRequired, roleRequired('admin', 'editeur'), async (req, res) => {
   const { eligibiliteStib } = await import('../lib/attestationStib.js');
   res.json(eligibiliteStib(Number(req.params.id), String(req.query.annee || anneeDeTravail(req))));
 });
-/* EN LOT, POUR ÉDITIONS (3.5.527) : les attestations des étudiants choisis, réunies en UN PDF ; ceux qui ne remplissent pas les seuils
+/* EN LOT, POUR ÉDITIONS : les attestations des étudiants choisis, réunies en UN PDF ; ceux qui ne remplissent pas les seuils
    de la STIB sont nommés et laissés de côté (sauf `force`). Spécifique avant paramétrique. */
 r.post('/attestation-stib/lot', authRequired, roleRequired('admin', 'editeur'), async (req, res) => {
   try {
@@ -11153,7 +11059,7 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
     const annees = [...new Set(tout.map(x => x.annee))]
       .sort((a, b) => String(b).localeCompare(String(a)));
 
-    /* LA NOTE D'UNITÉ S'ARRONDIT À L'UNITÉ (3.5.385, Charles : « pas de virgules » — la fiche imprimait 12.76 / 20). */
+    /* LA NOTE D'UNITÉ S'ARRONDIT À L'UNITÉ. */
     return annees.map(an => {
       const lignes = tout.filter(x => x.annee === an)
         .sort((a, b) => a.ue_num - b.ue_num);
@@ -11192,7 +11098,7 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
   // que l'étudiant lit en premier. La légende reste écrite UNE fois en tête :
   // la répéter à chaque UE aurait triplé la hauteur du tableau pour une
   // information constante.
-  /* CE QUE LA CIRCULAIRE 9764 DEMANDE EN PLUS (3.5.238) : le code administratif de l'UE, le « H » d'une UE hybride, la date du
+  /* CE QUE LA CIRCULAIRE 9764 DEMANDE EN PLUS : le code administratif de l'UE, le « H » d'une UE hybride, la date du
      1/10, le niveau du DI, le motif d'exemption EN CLAIR, et le contrôle de la pièce d'exemption (valable pour les UE dont le 1/10
      tombe après la date à laquelle l'apprenant remplit la condition). */
   const frD = v => String(v || '').slice(0, 10).split('-').reverse().join('/');
@@ -11279,8 +11185,7 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
       <td style="text-align:right"><b>${eur(dis.montant_du)}</b></td><td></td></tr>` : ''}
   ` : '';
 
-  /* L'ENVELOPPE COMMUNE (Charles, 3 octobre 2026 : « c'est quoi cette moche
-     mise en page ? et le bas de page ? »). La fiche montait son propre HTML :
+  /* L'ENVELOPPE COMMUNE. La fiche montait son propre HTML :
      pas de cadre de titre, des tailles en pixels, et un pied qui flottait au
      milieu de la feuille. Elle passe désormais par envelopperDocument, comme
      toutes les pièces : en-tête de l'établissement, titre, pied en bas de
@@ -11482,7 +11387,7 @@ r.patch('/:id', authRequired, gesteRequis('etudiants.identite'), (req, res) => {
   if (!avant) return res.status(404).json({ error: 'étudiant introuvable' });
 
   const presents = CHAMPS_ETUDIANT.filter(k => k in (req.body || {}));
-  /* LA CARTE D'IDENTITÉ ET LE COMPTE BANCAIRE (24 novembre 2026) : direction et secrétariat
+  /* LA CARTE D'IDENTITÉ ET LE COMPTE BANCAIRE : direction et secrétariat
      seulement ; contrôlés avant toute écriture (IBAN au modulo 97, date valide). */
   const compte = CHAMPS_COMPTE.filter(k => k in (req.body || {}));
   let valeursCompte = {};
@@ -11491,7 +11396,7 @@ r.patch('/:id', authRequired, gesteRequis('etudiants.identite'), (req, res) => {
     const v = verifierCompte(req.body);
     if (v.erreur) return res.status(400).json({ error: v.erreur });
     valeursCompte = v.valeurs;
-    // La délivrance avant la fin de validité, en lisant aussi ce qui est déjà en fiche (3.5.906).
+    // La délivrance avant la fin de validité, en lisant aussi ce qui est déjà en fiche.
     if ('carte_identite_debut' in valeursCompte || 'carte_identite_fin' in valeursCompte) {
       let st = {}; try { st = db.prepare('SELECT carte_identite_debut d, carte_identite_fin f FROM etudiant WHERE id = ?').get(Number(req.params.id)) || {}; } catch { /* */ }
       const d = 'carte_identite_debut' in valeursCompte ? valeursCompte.carte_identite_debut : st.d;
@@ -11711,8 +11616,7 @@ r.post('/completer', authRequired, roleRequired('admin', 'directeur', 'directeur
 r.post('/', authRequired, gesteRequis('etudiants.creer'), (req, res) => {
   const { nom, prenom, annee, ue_nums, ...rest } = req.body;
   if (!nom || !prenom) return res.status(400).json({ error: 'nom et prenom requis' });
-  /* UNE SECTION OU UNE UE (Charles, 28 octobre 2026 : « quand on crée un étudiant, soit lui
-     attribuer une section, soit l'inscrire à au moins une UE »). Un dossier sans l'un ni
+  /* UNE SECTION OU UNE UE. Un dossier sans l'un ni
      l'autre n'apparaît dans aucune liste de section, aucun périmètre : il se perd. */
   const sectionDonnee = String(rest.section_rattachement || '').trim();
   const ues = Array.isArray(ue_nums) ? ue_nums.map(Number).filter(n => Number.isInteger(n) && n > 0) : [];
@@ -11763,13 +11667,12 @@ r.post('/', authRequired, gesteRequis('etudiants.creer'), (req, res) => {
          sectionDonnee || null);
 
   const id = Number(info.lastInsertRowid);
-  // Ce que la carte d'identité apporte en plus (3 octobre 2026).
+  // Ce que la carte d'identité apporte en plus.
   try {
     if (rest.nationalite || rest.lieu_naissance) db.prepare('UPDATE etudiant SET nationalite = COALESCE(?, nationalite), lieu_naissance = COALESCE(?, lieu_naissance) WHERE id = ?')
       .run(rest.nationalite || null, rest.lieu_naissance || null, id);
   } catch { /* colonnes absentes d'une base ancienne */ }
-  /* La carte lue par le lecteur eID apporte aussi son numéro et sa fin de validité (24 novembre
-     2026). Contrôlés comme à la fiche ; une valeur illisible est laissée de côté, jamais bloquante. */
+  /* La carte lue par le lecteur eID apporte aussi son numéro et sa fin de validité. Contrôlés comme à la fiche ; une valeur illisible est laissée de côté, jamais bloquante. */
   try {
     const carte = {};
     for (const k of ['carte_identite_fin', 'carte_identite_numero', 'carte_identite_type', 'carte_identite_debut', 'carte_identite_emise_par']) if (rest[k]) carte[k] = rest[k];
@@ -11796,7 +11699,7 @@ r.post('/', authRequired, gesteRequis('etudiants.creer'), (req, res) => {
 
 // ── IMPORTER DE NOUVEAUX ÉTUDIANTS — la signalétique eCampus ─────────────────
 //
-// Demandé par Charles le 21 septembre 2026, un fichier en main : l'export
+// Demandé, un fichier en main : l'export
 // eCampus « R_Etudiants_Excel » d'une promotion de BA1 — identités, pas
 // d'unités. Aucune porte ne le prenait : « Liste eCampus » exige Code_UE, et
 // l'importateur sur mesure « complète les dossiers existants » — la création y
@@ -11857,7 +11760,7 @@ function lireLigneSignaletique(brut) {
 r.post('/import-signaletique', authRequired,
   roleRequired('admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'), (req, res) => {
   /* LA SECTION SE CHOISIT PAR ÉTUDIANT. Un export eCampus mêle souvent
-   * plusieurs packs — le fichier BA1 du 21 septembre en portait cinq :
+   * plusieurs packs — le fichier BA1 en portait cinq :
    * Psychomotricité, AeSI (deux groupes), TIM, Opto-Ortho. Une section pour
    * tout le lot aurait rattaché 300 personnes à la mauvaise. `section` est le
    * défaut ; `sections_par_ligne` ({ indice: code | '' }) le remplace ligne
@@ -11974,7 +11877,7 @@ r.post('/import-signaletique', authRequired,
 
 // ── PLACER LES ÉTUDIANTS DANS LEUR SECTION — le rapport eCampus « Pack UF » ─
 //
-// Demandé par Charles le 21 septembre 2026 : « sais-tu te servir de mon
+// Demandé : « sais-tu te servir de mon
 // document Word pour placer les étudiants sans section dans une section ? ».
 // Le rapport dit, pour chaque matricule, de quel PACK il est ; un pack
 // appartient à une section. Trois temps, comme tout import :
@@ -12075,7 +11978,7 @@ r.post('/import-excel', authRequired, gesteRequis('etudiants.import'), async (re
   }
 
   try {
-    /* UN ÉTUDIANT, UN DOSSIER (3.1.435) : même recherche que toutes les portes, et un
+    /* UN ÉTUDIANT, UN DOSSIER : même recherche que toutes les portes, et un
        dossier existant se COMPLÈTE — l'import écrasait ses adresses par un vide. */
     const idDe = new Map();
     let etudiants_crees=0, inscriptions_creees=0;

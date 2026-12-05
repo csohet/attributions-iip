@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LES FINANCEMENTS PAR SECTION ET PAR DÉPARTEMENT DE L'ASBL (3.5.511, Charles, 17 novembre 2026 : « un tableau des financements de
-   chaque section et département de l'ASBL : salaires, financements, nombre d'étudiants »). Les chiffres viennent de
+/* LES FINANCEMENTS PAR SECTION ET PAR DÉPARTEMENT DE L'ASBL. Les chiffres viennent de
    GET /api/pilotage/financements (lib/financementsAsbl.js) : les comptes de l'ASBL, les étudiants et ETP de la HELB et de Lucie. */
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { IconChevronRight, IconRefresh } from '@tabler/icons-react';
@@ -12,7 +11,7 @@ const n0 = v => (v == null ? '—' : Math.round(v).toLocaleString('fr-BE'));
 const n1 = v => (v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('fr-BE'));
 const n2 = v => (v == null ? '—' : v.toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const par = (a, b) => (a != null && b ? a / b : null);
-// Le coût complet par étudiant, sauf quand le coût des enseignants de l'IIP manque pour l'année (3.5.520).
+// Le coût complet par étudiant, sauf quand le coût des enseignants de l'IIP manque pour l'année.
 const cpe = v => (v?.incomplet ? null : par(v?.cout_complet, v?.etudiants));
 
 const METRIQUES = [
@@ -175,7 +174,7 @@ export default function FinancementsAsbl() {
     </div>);
 }
 
-/* LA PONDÉRATION DU DÉCRET, CURSUS PAR CURSUS (3.5.512, Charles : « chaque cursus, son groupe »). Seule celle de TIM (1,5, paramédical)
+/* LA PONDÉRATION DU DÉCRET, CURSUS PAR CURSUS. Seule celle de TIM (1,5, paramédical)
    est connue d'office ; la direction règle les autres. Un cursus sans pondération n'est pas calculé. */
 function Ponderations({ d, onFait }) {
   const [ouvert, setOuvert] = useState(false);
@@ -211,7 +210,7 @@ function Ponderations({ d, onFait }) {
     </div>);
 }
 
-/* LES INSCRITS DE LA HELB, PAR DÉPARTEMENT ET PAR CURSUS (3.5.571, Charles : « pour avoir de vrais chiffres des départements ») : le
+/* LES INSCRITS DE LA HELB, PAR DÉPARTEMENT ET PAR CURSUS : le
    fichier des dossiers inscrits avec cohorte (Gestion → Les sources). Des DOSSIERS à une date, avec leur cohorte — débutants,
    intermédiaires, diplômants —, et à côté, pour repère, les étudiants comptés l'année d'avant (comparaison ETP de la HELB). */
 function InscritsHelb({ x }) {

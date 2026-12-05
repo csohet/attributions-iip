@@ -90,7 +90,7 @@ export function manquesCep(type, d) {
   return m;
 }
 
-/* LA SECONDE SESSION (annexe II de l'A.M. du 20 août 1985) : chaque unité où l'étudiant est AJOURNÉ en première session
+/* LA SECONDE SESSION : chaque unité où l'étudiant est AJOURNÉ en première session
    de l'année. Les dates viennent de la feuille de délibération (dates d'épreuve par cours, à défaut celle de la séance) ;
    une décision de seconde session prise vaut confirmation de la participation, avec la date du dernier examen. */
 function secondeSession(etudId, annee) {
@@ -112,9 +112,8 @@ function secondeSession(etudId, annee) {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   LE MODÈLE OFFICIEL, DANS LA CHARTE DE LUCIE (Charles, 1er novembre 2026 : « copie du modèle officiel, mais dans la police
-   de Lucie, avec la base de page de Lucie, ma signature et le QR, dans les couleurs de Lucie »).
-   Les rubriques, leur ordre et leurs intitulés sont ceux de l'annexe I bis de l'arrêté ministériel du 20 août 1985
+   LE MODÈLE OFFICIEL, DANS LA CHARTE DE LUCIE.
+   Les rubriques, leur ordre et leurs intitulés sont ceux de l'annexe I bis de l'arrêté ministériel 1985
    (« conforme au modèle ») — formation modulaire : des périodes de trois mois à compter du début de l'unité — et de son
    annexe II pour la seconde session. L'enveloppe (en-tête, pied « produit par »), la signature, le cachet et le QR
    d'authenticité sont ceux de toutes les pièces de Lucie.
@@ -211,7 +210,7 @@ function blocAbandon(e) {
   const date = e.sortie_statut === 'sorti' && e.sortie_le ? jour(e.sortie_le) : '—';
   return `<div style="font-size:8.5pt;margin:0.5mm 0 1mm">${lab("Date d'abandon de la formation (le cas échéant)")} &nbsp;${val(date)}</div>`;
 }
-/* LA PERSONNE DE LA PIÈCE (3.5.477) : le registre d'authenticité lit le DERNIER `.nom` avant le bloc de clôture ; sans celui-ci,
+/* LA PERSONNE DE LA PIÈCE : le registre d'authenticité lit le DERNIER `.nom` avant le bloc de clôture ; sans celui-ci,
    il lisait celui du directeur de la page précédente, ou rien — et le QR ne disait pas à qui la pièce appartient. Invisible. */
 export const nomPourRegistre = e => `<div style="display:none"><div class="nom">${esc(String(e?.nom || '').toUpperCase())} ${esc(e?.prenom || '')}</div></div>`;
 function blocSignature(ident, e) {

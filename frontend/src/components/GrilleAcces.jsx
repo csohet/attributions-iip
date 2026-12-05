@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — LES PIÈCES COMMUNES DES GRILLES D'ACCÈS
 //
-// « Les tableaux n'ont pas la même taille ni la même mise en page » (Charles,
+// « Les tableaux n'ont pas la même taille ni la même mise en page »
 // 3 octobre 2026). Rôles × modules et personnes × modules dessinaient chacun
 // leur en-tête, leurs largeurs et leurs cases — l'une en aplats pleins, l'autre
 // en fonds pâles, pour dire la même chose. Un même droit se dessine une fois :

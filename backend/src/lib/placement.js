@@ -1,11 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /*
  * LE PLACEMENT D'UNE UE : BLOC ET QUADRIMESTRE PRÉVU, PAR SECTION ET PAR ANNÉE
- * (Charles, 10 octobre 2026 : « une UE n'appartient pas à un bloc, sauf sur une
- * année ; un module peut être en B1 dans une section et en B2 dans une autre —
- * c'est le souci de la 95. C'est la SECTION et le schéma de capitalisation annuel
- * qui déterminent le bloc ET le Q prévu ; prévu : on peut choisir les dates »).
- *
+ * *
  * Une seule lecture pour le laboratoire, la simulation et l'organisation de base :
  *   · le bloc = `niveauxEffectifs` (schéma de capitalisation, sinon référentiel) ;
  *   · le quadrimestre = `ue_niveau_section.quadri` s'il est posé, sinon celui de
@@ -16,7 +12,7 @@ import db from '../db/index.js';
 import { niveauxEffectifs, schemaCohorte } from '../routes/capitalisation.js';
 
 export function placementsSection(section, annee, cohorte = 1) {
-  /* UNE AUTRE COHORTE (3.1.280) : ses seules UE de l'année, à ses niveaux et quadrimestres ;
+  /* UNE AUTRE COHORTE : ses seules UE de l'année, à ses niveaux et quadrimestres ;
      le quadrimestre du référentiel à défaut. */
   if (Number(cohorte) > 1) {
     const sc = schemaCohorte(section, cohorte, annee);
@@ -43,11 +39,11 @@ export function placementsSection(section, annee, cohorte = 1) {
 }
 
 /* LA CLASSE D'UNE ORGANISATION. Une organisation peut vivre dans une autre classe que
-   celle de son UE (UE 77 : org 1 en BA1, org 2 en BA2, Charles, 10 octobre 2026).
+   celle de son UE.
    `organisation_ue.bloc` vide : la classe de l'UE. */
 function blocsOrganisations(section, annee) {
   try {
-    /* La cohorte qu'elle sert d'abord (3.1.281) : sa classe est celle de l'UE dans le schéma
+    /* La cohorte qu'elle sert d'abord : sa classe est celle de l'UE dans le schéma
        de cette cohorte ; sinon une classe posée à la main ; sinon celle de l'UE. */
     const parCohorte = new Map();
     return db.prepare(`SELECT ue_num, COALESCE(num_organisation, 1) org, UPPER(COALESCE(bloc, '')) bloc, COALESCE(cohorte, 1) cohorte FROM organisation_ue

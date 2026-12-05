@@ -5,8 +5,7 @@ import { Fenetre, ListeEtats, LigneEtat, PastilleEtat, Encadre, Tableau, Th, Td,
 import { authHeaders } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 
-/* L'ABSENCE D'UN ENSEIGNANT (3.5.210, Charles, 7 novembre 2026 ; tranché : le professeur signale, le secrétariat décide séance
-   par séance, les étudiants sont prévenus ensuite). Deux écrans sur le même registre (`lib/absencesEnseignant.js`) :
+/* L'ABSENCE D'UN ENSEIGNANT. Deux écrans sur le même registre (`lib/absencesEnseignant.js`) :
    - `SignalerAbsence` : le professeur (Mes cours, et son espace par le relais) — ses dates, un motif, un mot ; ses absences et
      ce que le secrétariat en a décidé ;
    - `AbsencesEnseignants` (défaut) : Organisation → Absences des enseignants — une ligne par absence (ocre : à traiter), ses
@@ -153,7 +152,7 @@ export default function AbsencesEnseignants() {
     <div className="space-y-4">
       <div className="flex flex-nowrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          {/* 3.5.986 — La phrase permanente passe dans « ? » (Charles, 4 décembre 2026). */}
+          {/* La phrase permanente passe dans « ? ». */}
           <div className="flex items-center gap-2">
             <h1 className="titre-ecran !mb-0">Absences des enseignants</h1>
             <BulleAide titre="Absences des enseignants">{`Les absences signalées par les professeurs. ${d.decide ? 'Décidez chaque séance, puis prévenez les étudiants.' : 'Le secrétariat décide ; vous lisez celles de vos sections.'}`}</BulleAide>

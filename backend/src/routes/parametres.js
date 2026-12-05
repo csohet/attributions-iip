@@ -28,7 +28,7 @@ export function getParamNum(cle, fallback = 0) {
 // dans Configuration > Mise en page, à partir des champs de l'établissement.
 export function piedDocument() {
   let etab = {};
-  // L'établissement de la pièce en cours (3.1.443) — l'IIP à défaut.
+  // L'établissement de la pièce en cours — l'IIP à défaut.
   try { etab = db.prepare('SELECT * FROM etablissement WHERE id = ?').get(etablissementCourant())
     || db.prepare('SELECT * FROM etablissement WHERE id = 1').get() || {}; } catch {}
   const on = (cle) => getParam(cle, '1') === '1';
@@ -38,7 +38,7 @@ export function piedDocument() {
     on('miseenpage.pied_num_entreprise') && etab.num_entreprise ? 'N° entreprise ' + etab.num_entreprise : null,
   ].filter(Boolean).join(' • ');
   const ligne2 = [
-    // Le matricule quitte l'en-tête (3.5.339) : il se lit ici, avec le numéro FASE.
+    // Le matricule quitte l'en-tête : il se lit ici, avec le numéro FASE.
     etab.num_ecot ? 'Matricule ' + etab.num_ecot : null,
     on('miseenpage.pied_num_fase') && etab.num_fase ? 'Fase ' + etab.num_fase : null,
     on('miseenpage.pied_adresse')  ? etab.adresse : null,
@@ -59,16 +59,16 @@ export function piedDocument() {
    * qui l'a sortie. */
   const trace = getParam('miseenpage.pied_production', '1') === '1'
     ? mentionProduction() : null;
-  /* LE BAS DE PAGE, TROIS PLACES (Charles, 27 septembre 2026) :
+  /* LE BAS DE PAGE, TROIS PLACES :
    *   · « Produit par… » AU-DESSUS du filet doré, calé à droite sur lui ;
    *   · sous le filet, l'identité, puis l'adresse — et le NUMÉRO DE PAGE sur
    *     la même ligne que l'adresse, collé à droite ;
    *   · tout en gris anthracite, trace et numéro compris.
    * Le numéro n'existe que dans le PDF serveur (gabarit Chromium) : le HTML ne
    * sait pas compter ses pages. On lui réserve sa place, `pied-page`, que
-   * piedGabaritPdf() remplit. */
+   * piedGabaritPdf remplit. */
   const ANTHRACITE = '#3F4652';
-  /* « PRODUIT PAR… » À DROITE, SUR LA LIGNE DU PIED (3.5.339, Charles) : marqué `pied-trace`, l'enveloppe et le gabarit PDF le
+  /* « PRODUIT PAR… » À DROITE, SUR LA LIGNE DU PIED : marqué `pied-trace`, l'enveloppe et le gabarit PDF le
      posent dans la case de droite du pied, à côté du numéro de page. */
   const traceHtml = trace
     ? `<div class="pied-trace" style="text-align:right;font-size:5.5pt;color:${ANTHRACITE};line-height:1.3">${trace}</div>`

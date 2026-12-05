@@ -173,7 +173,7 @@ export default function Besoins({ annee: anneeProp }) {
   const besoins = data?.besoins || [];
   const sections = [...new Set(besoins.map(b => b.section).filter(Boolean))].sort();
 
-  /* SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026) : l'aperçu de chaque appel à candidature se produit depuis Éditions. */
+  /* SORTIR → ÉDITIONS : l'aperçu de chaque appel à candidature se produit depuis Éditions. */
   const enEditions = useEditionsEcran(offres.map(o => ({ cle: `offre-${o.id}`, label: `Appel à candidature — ${o.intitule}`, description: (STATUT_OFFRE[o.statut] || STATUT_OFFRE.brouillon).label, onClick: () => ouvrirApercu(o) })));
 
   return (
@@ -184,7 +184,7 @@ export default function Besoins({ annee: anneeProp }) {
           rapport aux cartes et au tableau juste en dessous. Un titre qui ne
           part pas de la même ligne que le contenu qu'il annonce se remarque
           avant ce qu'il annonce. */}
-      {/* 3.5.986 — la phrase dans le « ? », Actualiser dans Plus (Charles, 4 décembre 2026). */}
+      {/* la phrase dans le « ? », Actualiser dans Plus. */}
       <PageHeader titre={<span className="inline-flex items-center gap-2">Besoins en personnel<span className="text-sm font-normal"><BulleAide titre="Besoins en personnel">Un besoin naît d'un cours non pourvu ; seule la publication ouvre le recrutement.</BulleAide></span></span>}
         actions={<MenuPoints libelle="Plus" items={[{ label: 'Actualiser', onClick: charger }]} />} />
 
@@ -503,7 +503,7 @@ export default function Besoins({ annee: anneeProp }) {
   );
 }
 
-/* LES POINTS DE L'APPEL À CANDIDATURE (Modèle_appel_IIP, 5 octobre 2026) :
+/* LES POINTS DE L'APPEL À CANDIDATURE :
    ce que la direction doit écrire. La charge et les titres viennent du besoin
    et du référentiel ; le reste se saisit ici, dans le même ordre que la pièce. */
 function ChampsAppel({ valeur, poser }) {
@@ -592,7 +592,7 @@ function ChampsAppel({ valeur, poser }) {
   );
 }
 
-// LE STANDARD (3.1.249) : la tuile de la maison.
+// LE STANDARD : la tuile de la maison.
 function Kpi({ label, valeur, ton }) {
   return <TuileEtat etat={ton === 'alerte' ? 'corriger' : ton === 'bon' ? 'reussi' : 'neutre'} valeur={valeur} libelle={label} />;
 }

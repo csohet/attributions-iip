@@ -6,7 +6,7 @@ import { demander, saisir } from '../lib/dialogue.jsx';
 import { Encadre } from '../components/ui.jsx';
 
 /**
- * LE CATALOGUE COMMUN DES RÉPONSES TYPES (3.1.21) — tenu par la direction.
+ * LE CATALOGUE COMMUN DES RÉPONSES TYPES — tenu par la direction.
  * Un champ apparaît ici dès qu'une phrase lui a été donnée : depuis le champ
  * lui-même (bouton « Réponses types », « Enregistrer le texte du champ »), ou
  * ici. Les variables entre accolades se remplissent à l'insertion.

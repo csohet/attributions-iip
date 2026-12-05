@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* Banc d'essai de la carte d'identité et du compte bancaire de l'étudiant (24 novembre 2026) :
+/* Banc d'essai de la carte d'identité et du compte bancaire de l'étudiant :
    contrôle de l'IBAN (longueur du pays, modulo 97), du BIC, de la date, et retrait des champs pour
    la coordination et les professeurs. Fonctions pures, aucune base. */
 import { ibanValide } from '../src/lib/banque.js';

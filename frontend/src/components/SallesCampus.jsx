@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES SALLES DU CAMPUS (3.5.877) — Organisation → Le temps de l'école. On dépose l'export Hyperplanning des locaux (et, si on l'a,
+ * LES SALLES DU CAMPUS — Organisation → Le temps de l'école. On dépose l'export Hyperplanning des locaux (et, si on l'a,
  * les inscrits par UE de la HELB), Lucie compose une simulation ; on l'ouvre ici, et on crée un LIEN SECRET pour les collègues de
  * la HELB, qui n'ont pas de compte (`/salles/<jeton>`, sans connexion, en lecture seule ; « Nouveau lien » coupe l'ancien).
  * Direction et secrétariat. Serveur : `routes/simulateurSalles.js`.
@@ -36,11 +36,11 @@ export default function SallesCampus() {
   const [fExport, setFExport] = useState(null), [fHelb, setFHelb] = useState(null);
   const [envoi, setEnvoi] = useState(false);
   const [ouverte, setOuverte] = useState(null);       // { id, nom, donnees }
-  const [vue, setVue] = useState('simuler');          // L'ATTRIBUTION DES LOCAUX (3.5.928) : « simuler » ou « attribuer »
+  const [vue, setVue] = useState('simuler');          // L'ATTRIBUTION DES LOCAUX : « simuler » ou « attribuer »
   const [lien, setLien] = useState(null);             // { id, url } : ne s'affiche qu'à sa création
 
   const charger = () => api('').then(l => { setListe(l); return l; }).catch(e => setErreur(e.message));
-  // ON NE DÉPOSE QU'UNE FOIS (3.5.886) : la dernière simulation s'ouvre d'office ; Lucie la recompose seule quand il le faut.
+  // ON NE DÉPOSE QU'UNE FOIS : la dernière simulation s'ouvre d'office ; Lucie la recompose seule quand il le faut.
   useEffect(() => { charger().then(l => { if (l?.length) ouvrir(l[0].id); }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const importer = async e => {
@@ -60,7 +60,7 @@ export default function SallesCampus() {
       await charger(); if (ouverte?.id === s.id) ouvrir(s.id);
     } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
   };
-  // LE CALENDRIER DES STAGES (3.5.934) : déposé une fois sur la simulation ; il agit sur la projection du Q2.
+  // LE CALENDRIER DES STAGES : déposé une fois sur la simulation ; il agit sur la projection du Q2.
   const deposerStages = async (s, f) => {
     if (!f) return; setErreur(null); setAvis(null); setEnvoi(true);
     try {
@@ -69,7 +69,7 @@ export default function SallesCampus() {
       await charger(); if (ouverte?.id === s.id) ouvrir(s.id);
     } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
   };
-  // LA SESSION DE JANVIER (3.5.935) : l'horaire des examens du campus, hors Hyperplanning.
+  // LA SESSION DE JANVIER : l'horaire des examens du campus, hors Hyperplanning.
   const deposerExamens = async (s, f) => {
     if (!f) return; setErreur(null); setAvis(null); setEnvoi(true);
     try {
@@ -81,7 +81,7 @@ export default function SallesCampus() {
   const ouvrir = id => api(`/${id}`).then(d => setOuverte({ id, ...d })).catch(e => setErreur(e.message));
   const creerLien = async s => {
     if (s.lien && !(await demander(`Créer un nouveau lien pour « ${s.nom} » ? L’ancien cessera de fonctionner pour tous ceux qui l’ont reçu.`))) return;
-    // LE CODE D'ACCÈS (3.5.896) : facultatif ; laissé vide, le lien seul suffit.
+    // LE CODE D'ACCÈS : facultatif ; laissé vide, le lien seul suffit.
     const code = await saisir({ message: 'Code d’accès à demander en plus du lien (au moins 4 caractères ; vide = pas de code). Par exemple une date que vos collègues connaissent.', indice: 'par exemple 01/09/1995' });
     if (code === null) return;
     api(`/${s.id}/lien`, { method: 'POST', body: JSON.stringify({ code }) }).then(r => { setLien({ id: s.id, url: r.url, code: r.code ? code : '' }); charger(); }).catch(e => setErreur(e.message));
@@ -96,7 +96,7 @@ export default function SallesCampus() {
   };
   const copier = async url => { try { await navigator.clipboard.writeText(url); } catch { /* le lien reste affiché, à sélectionner */ } };
 
-  /* 3.5.986 — ENTRER → IMPORTER (Charles, 4 décembre 2026 : « les dépôts de fichiers vont dans Importer »). Une nouvelle simulation
+  /* ENTRER → IMPORTER. Une nouvelle simulation
      et les trois fichiers de la simulation ouverte (HELB, stages, examens de janvier) se déclarent à « Importer » ; les champs
      cachés restent ici. Hors axe, les boutons restent sur la ligne. */
   const [formOuvert, setFormOuvert] = useState(false);
@@ -153,7 +153,7 @@ export default function SallesCampus() {
               </div>
               <Resume r={s.resume} />
               <div className="flex flex-wrap items-center gap-2">
-                {/* 3.5.986 — « Ouvrir » est l'action forte ; le lien, les fichiers (hors axe) et « Retirer » vont dans « Plus ». */}
+                {/* « Ouvrir » est l'action forte ; le lien, les fichiers (hors axe) et « Retirer » vont dans « Plus ». */}
                 <button type="button" className="bouton bouton-fort" onClick={() => ouvrir(s.id)}>Ouvrir</button>
                 <MenuPoints libelle="Plus" items={[
                   { label: s.lien ? 'Nouveau lien pour la HELB' : 'Créer un lien pour la HELB', onClick: () => creerLien(s) },

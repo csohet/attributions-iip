@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * MON PARCOURS ET MES FRAIS, DANS L'ESPACE DE L'ÉTUDIANT (3.1.517, Charles, 30 octobre 2026 : « toutes les infos de son
- * ou ses inscriptions, le schéma de capitalisation… » ; maquettes du projet du portail, écrans 5 et 8).
+ * MON PARCOURS ET MES FRAIS, DANS L'ESPACE DE L'ÉTUDIANT.
  *
  * Rien n'est recalculé ailleurs : le parcours vient du moteur du PAE (`composerPAE` : l'état de chaque unité de ses
  * sections, l'année active), les frais de `calculerFrais` (la note de frais), le QR de paiement de `qrSvg` sur la charge
@@ -22,14 +21,14 @@ export function parcoursPortail(e, annee) {
   try { c = composerPAE(e.id, annee); } catch { return null; }
   if (!c || c.erreur) return null;
   const ects = db.prepare('SELECT ects FROM ue WHERE ue_num = ? ORDER BY (annee_scolaire = ?) DESC, annee_scolaire DESC LIMIT 1');
-  // VA OU VAE, JAMAIS L'UN POUR L'AUTRE (la règle de la fiche, 3.5.006).
+  // VA OU VAE, JAMAIS L'UN POUR L'AUTRE.
   const vaDe = db.prepare(`SELECT porte, base_code FROM etudiant_valorisation WHERE etudiant_id = ? AND ue_num = ? AND type = 'complete'
     ORDER BY id DESC LIMIT 1`);
   const sigle = n => sigleVA(vaDe.get(e.id, n) || {});
-  // LES COURS DE CHAQUE UNITÉ (3.5.194, Charles : « il faudrait que les cours apparaissent »).
+  // LES COURS DE CHAQUE UNITÉ.
   const coursDe = db.prepare(`SELECT cours_code AS code, MAX(cours_nom) AS nom, MAX(cours_per) AS per, MAX(ct_pp) AS ct_pp, MIN(cours_num) AS n
     FROM cours WHERE ue_num = ? AND annee_scolaire = ? GROUP BY cours_code ORDER BY n, cours_code`);
-  /* LES COURS DISPENSÉS (3.5.526, Charles, HURET Sophie : « je ne vois pas la VA partielle en physique ») : une VA accordée sur des
+  /* LES COURS DISPENSÉS : une VA accordée sur des
      cours, ou un report de notes, se lit cours par cours (`dispenses` de lib/cep.js) ; la VA vient d'une décision validée. */
   const vaCours = db.prepare(`SELECT cible_detail FROM etudiant_valorisation WHERE etudiant_id = ? AND ue_num = ? AND annee_scolaire = ?
     AND type = 'partielle' AND COALESCE(decision, 'accordee') = 'accordee' AND decision_le IS NOT NULL AND cible = 'cours'`);
@@ -46,17 +45,17 @@ export function parcoursPortail(e, annee) {
   });
   const total = unites.reduce((s, u) => s + u.ects, 0);
   const acquis = unites.filter(u => u.etat === 'acquise').reduce((s, u) => s + u.ects, 0);
-  // LE SCHÉMA DE CAPITALISATION (3.5.010, Charles : « sous la forme du schéma, et en dessous où il en est ») : le MÊME
+  // LE SCHÉMA DE CAPITALISATION : le MÊME
   // dessin que la fiche et la pièce imprimée (donneesCapitalisation + schemaSvg), en SVG sans script.
   let schema = null;
-  // LE DESSIN DE LUCIE, PAS UNE COPIE (3.5.026, Charles : « tu respectes le modèle de schéma actuel, avec les flèches qui
+  // LE DESSIN DE LUCIE, PAS UNE COPIE (« tu respectes le modèle de schéma actuel, avec les flèches qui
   // ne passent pas derrière, comme partout ailleurs ») : on dépose les DONNÉES du schéma de la fiche ; le site des étudiants
   // les dessine avec le même composant (SchemaCapitalisation, lib/schemaCouches.js). Le SVG du serveur ne sert plus ici.
   try { const g = donneesCapitalisation(e.id, annee); if (g.nodes?.length) schema = { nodes: g.nodes, edges: g.edges, groupes: g.groupes, colonnes: g.colonnes }; } catch (x) { console.error('[portail] schéma :', x.message); }
   return { annee, sections: c.sections || [], unites, ects_total: total, ects_acquis: acquis, schema, examens: examensDe(e, annee) };
 }
 
-/** SES EXAMENS (3.5.284, Charles : les passages visibles « dans l'espace de l'étudiant ») : pour chaque épreuve datée de ses
+/** SES EXAMENS : pour chaque épreuve datée de ses
  *  unités de l'année — 1re session s'il y est inscrit, 2e s'il représente CE cours —, le passage qui le concerne (date, heure,
  *  local, partie) ; sans passage, la date unique du calendrier. De la veille à la fin de l'année. */
 export function examensDe(e, annee) {
@@ -84,7 +83,7 @@ export function examensDe(e, annee) {
       let pl = { passages: [] };
       try { pl = placer([moi], annee, session, ep.ue_num, cours); } catch { pl = { passages: [] }; }
       if (pl.passages.length) {
-        // L'heure de SA plage quand l'épreuve a des plages calculées (3.5.936).
+        // L'heure de SA plage quand l'épreuve a des plages calculées.
         for (const p of pl.passages.filter(x => x.etudiants.length)) out.push({ session, ue_num: Number(ep.ue_num), cours, intitule, partie: p.partie || null, date: p.date, heure: p.etudiants[0].heure_de || p.heure || null, heure_fin: p.etudiants[0].heure_a || null, local: p.local || null });
       } else out.push({ session, ue_num: Number(ep.ue_num), cours, intitule, partie: null, date: String(ep.d).slice(0, 10), heure: ep.h || null, local: ep.lo || null });
     }
@@ -105,8 +104,7 @@ export async function fraisPortail(e, annee) {
     ['Analyse des demandes de valorisation', f.forfait_va?.du || 0],
   ].filter(([, m, n]) => Number(m) > 0 || n).map(([libelle, montant, note]) => ({ libelle, montant: Number(montant) || 0, note: note || null }));
   const v = f.virement || {};
-  /* UNE ANNÉE REPRISE (3.5.917, Charles : « on peut ouvrir Mes frais à tous ; cette année, il n'est pas fait mention des FI
-     calculés par Lucie ») : l'état seul — en ordre, ou reste à payer avec le QR. Aucun calcul. */
+  /* UNE ANNÉE REPRISE : l'état seul — en ordre, ou reste à payer avec le QR. Aucun calcul. */
   if (f.reprise) {
     const reste = f.reprise.restant, rembourser = f.reprise.rembourser_reste;
     return { annee, reprise: true, en_ordre: !(reste > 0.004) && !(rembourser > 0), restant: reste, a_rembourser: rembourser,
@@ -124,7 +122,7 @@ export async function fraisPortail(e, annee) {
 }
 
 
-/* LA DETTE QUI FERME « MES DOCUMENTS » (3.5.913, Charles) : ce qui reste à payer pour l'année, avec le virement et son QR — même si
+/* LA DETTE QUI FERME « MES DOCUMENTS » : ce qui reste à payer pour l'année, avec le virement et son QR — même si
    « Mes frais » n'est pas ouvert à l'étudiant : c'est la raison du refus, il doit la lire. Rien à payer : null. */
 export async function detteEtudiant(e, annee) {
   let f; try { f = calculerFrais(e.id, annee); } catch { return null; }
@@ -134,9 +132,8 @@ export async function detteEtudiant(e, annee) {
     qr: v.epc ? await qrSvg(v.epc, 180) : null };
 }
 
-/* LA DUE ET LE DOSSIER PÉDAGOGIQUE DE CHAQUE UNITÉ (3.5.194, Charles : « il faudrait en fait la DUE… et le dossier pédagogique de
-   chaque UE »). Un dépôt COMMUN au portail (pas un par étudiant) : l'empreinte dit ce qui a changé, seul le changé repart. La DUE
-   n'est montrée qu'une fois validée par la direction (tranché) ; le dossier pédagogique, toujours. */
+/* LA DUE ET LE DOSSIER PÉDAGOGIQUE DE CHAQUE UNITÉ. Un dépôt COMMUN au portail (pas un par étudiant) : l'empreinte dit ce qui a changé, seul le changé repart. La DUE
+   n'est montrée qu'une fois validée par la direction ; le dossier pédagogique, toujours. */
 export async function docsDesUnites(annee) {
   let documentDUE = null, dpHtml = null;
   try { documentDUE = (await import('../routes/due.js')).documentDUE; } catch { /* */ }

@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE DOSSIER « SÉJOUR LIMITÉ AUX ÉTUDES » D'UN ÉTUDIANT, PAR ANNÉE (3.1.60,
- * Charles, 5 octobre 2026 : « compléter les annexes une à une me semble
- * compliqué ; un onglet SLE dans la fiche, qui n'existe QUE si l'étudiant est
- * en SLE, et le motif proposé par Lucie »).
+ * LE DOSSIER « SÉJOUR LIMITÉ AUX ÉTUDES » D'UN ÉTUDIANT, PAR ANNÉE.
  *
  * Ce que les annexes 1 et 2 demandent et que Lucie ne peut pas déduire — la
  * situation quand elle n'est pas définitive, la mobilité, les raisons d'un
@@ -60,7 +57,7 @@ export function motifPropose(etudiantId, annee) {
     FROM etudiant_inscription i WHERE i.etudiant_id = ? AND i.annee_scolaire = ? ORDER BY i.ue_num`).all(annee, etudiantId, annee);
   if (!l.length) return null;
   const acquis = x => ['reussi', 'valorise', 'capitalise'].includes(x);
-  const va = uesValorisees(etudiantId);   // une UE dispensée en entier est acquise (3.1.438)
+  const va = uesValorisees(etudiantId);   // une UE dispensée en entier est acquise
   const non = l.filter(x => !acquis(x.resultat) && !va.parAnnee.has(`${annee}|${x.ue_num}`));
   if (!non.length) return 'Sans objet : tous les crédits inscrits ont été obtenus.';
   const sansDecision = non.filter(x => !x.resultat);

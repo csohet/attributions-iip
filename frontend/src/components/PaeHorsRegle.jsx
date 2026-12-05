@@ -7,9 +7,7 @@ import { ouvrirApercu } from '../lib/apercu.js';
 import { informer } from '../lib/dialogue.jsx';
 
 /**
- * LES PAE HORS RÈGLE DE PRÉREQUIS (3.1.44, Charles, 5 octobre 2026 : « est-ce
- * que Lucie calcule bien le PAE possible ? » puis « je devrais pouvoir sortir
- * cela de Lucie »). Les inscriptions de l'année dont le prérequis légal n'est
+ * LES PAE HORS RÈGLE DE PRÉREQUIS. Les inscriptions de l'année dont le prérequis légal n'est
  * pas acquis, hors des trois cas permis — même bloc la même année, cadenas,
  * dérogation —, avec pour chacune ce qu'on constate et ce qu'il faut faire.
  * Le calcul est celui de la pièce des Éditions (lib/controlePae.js, côté

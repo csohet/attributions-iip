@@ -8,9 +8,7 @@ import { DESIGN_MAISON, poserDesign } from '../lib/design.js';
 import { TuileEtat, PastilleEtat, Encadre } from './ui.jsx';
 
 /**
- * CONFIGURATION → FORMES ET COMPOSANTS (3.1.248, Charles, 10 octobre 2026 :
- * « Lucie devient mature, elle doit être paramétrable et non en dur ; c'est
- * l'administrateur qui règle »). Comme « Thèmes et couleurs » : le réglage
+ * CONFIGURATION → FORMES ET COMPOSANTS. Comme « Thèmes et couleurs » : le réglage
  * s'applique aussitôt à tout l'écran, et s'enregistre une demi-seconde après.
  * Des thèmes pour aller vite, puis chaque réglage à la main. L'aperçu emploie
  * les VRAIS composants : ce qu'on voit ici est ce que l'on verra partout.

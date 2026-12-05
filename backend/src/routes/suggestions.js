@@ -53,9 +53,7 @@ export function migrerSuggestions(dbx) {
     `);
   } catch (e) { console.error('[migration] suggestion :', e.message); }
 
-  /* UNE RÉPONSE APPELLE UNE RÉPONSE (Charles, 3 octobre 2026 : « quand je
-     réponds, il faut que sur le tableau de bord de la personne qui a écrit, ma
-     réponse y soit et qu'elle puisse répondre »). Un seul champ `reponse` ne
+  /* UNE RÉPONSE APPELLE UNE RÉPONSE. Un seul champ `reponse` ne
      fait pas une conversation : la seconde réponse écrasait la première, et
      l'auteur n'avait nulle part où répondre. D'où un fil, en AJOUT SEUL —
      aucune route ne modifie ni n'efface un message : on ne réécrit pas ce que
@@ -96,7 +94,7 @@ export function migrerSuggestions(dbx) {
     `);
   } catch (e) { console.error('[migration] suggestion_message :', e.message); }
 
-  /* LES PIÈCES D'UNE IDÉE (3.5.669, idée #31 de Thomas GUIOT : « joindre une capture d'écran du défaut »).
+  /* LES PIÈCES D'UNE IDÉE.
      Les fichiers vivent sur le DISQUE (DATA_DIR/suggestions/<idée>/…) — la base est déjà lourde ; la table
      ne garde que leur nom, leur type, leur taille et leur chemin. Pas de clé étrangère : une idée retirée
      garde ses pièces, rien ne s'efface. `message_id` nul = la pièce de l'idée elle-même. */
@@ -120,7 +118,7 @@ export function migrerSuggestions(dbx) {
 
 /* ── Les pièces jointes : trois au plus, 5 Mo chacune, images et PDF reconnus à leurs PREMIERS OCTETS
    (ni le nom ni le type annoncé par le navigateur ne prouvent rien). Envoyées en data URL dans le JSON,
-   comme la Communication (3.5.131). ── */
+   comme la Communication. ── */
 const DATA_DIR = () => process.env.DATA_DIR || '/app/data';
 export const MAX_PIECES = 3;
 export const MAX_PIECE = 5 * 1024 * 1024;
@@ -249,8 +247,7 @@ function voitTout(user) {
 }
 
 /**
- * LES IDÉES, LUES PAR L'ASSISTANT À CHAQUE SESSION (3.1.470, Charles : « que tu aies la possibilité, à
- * chaque connexion, de les lire »). L'assistant n'a pas de compte Lucie ni d'accès au serveur : il lit
+ * LES IDÉES, LUES PAR L'ASSISTANT À CHAQUE SESSION. L'assistant n'a pas de compte Lucie ni d'accès au serveur : il lit
  * cette adresse avec un JETON, posé dans l'environnement du serveur (`LUCIE_IDEES_JETON`) et dans les
  * secrets de l'environnement de l'assistant — jamais dans le dépôt ni dans une conversation. Sans jeton
  * réglé côté serveur, l'adresse n'existe pas (404). LECTURE SEULE, et elle ne marque rien comme vu : la

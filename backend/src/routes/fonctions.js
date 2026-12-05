@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/** Configuration → Fonctions (3.5.001) : lire et régler l'état de chaque fonction ; savoir ce qui vaut pour moi. */
+/** Configuration → Fonctions : lire et régler l'état de chaque fonction ; savoir ce qui vaut pour moi. */
 import { Router } from 'express';
 import { lireBascule, ecrireBascule, URL_ESPACE } from '../lib/bascule.js';
 import { authRequired } from '../middleware/auth.js';
@@ -10,20 +10,19 @@ import db from '../db/index.js';
 
 const r = Router();
 const DIRECTION = ['admin', 'directeur', 'directeur_adjoint'];
-// La lecture de la configuration (3.5.030) voit la Mise en service sans la changer.
+// La lecture de la configuration voit la Mise en service sans la changer.
 const direction = (req, res, next) => (DIRECTION.includes(req.user?.role) || (req.method === 'GET' && litLaConfiguration(req.user)) ? next()
   : res.status(403).json({ error: 'Réservé à la direction.' }));
 
 // Ce qui vaut pour le compte connecté (l'écran cache ce qui est éteint pour lui).
 r.get('/moi', authRequired, (req, res) => {
   const f = Object.fromEntries(CATALOGUE.filter(c => c.famille === 'personnel').map(c => [c.cle, fonctionPour(c.cle, { userId: req.user.id })]));
-  /* LE PONT VERS L'ESPACE ENSEIGNANT (3.5.078, Charles : « s'il détecte que c'est un prof, qu'il le redirige vers son espace
-     et explique ») : l'adresse n'est donnée que si l'espace lui est ouvert, que son compte est relié à une fiche de
+  /* LE PONT VERS L'ESPACE ENSEIGNANT : l'adresse n'est donnée que si l'espace lui est ouvert, que son compte est relié à une fiche de
      professeur et que le portail est installé — sinon, rien ne s'affiche. */
   const relie = !!db.prepare('SELECT professeur_id FROM utilisateur WHERE id = ?').get(req.user.id)?.professeur_id;
   if (f['enseignant.espace'] && relie && portailActif()) {
     f.espace_enseignant_url = (process.env.ENSEIGNANTS_URL_PUBLIQUE || 'https://enseignants.lucie-iip.be').replace(/\/$/, '');
-    // La date de la bascule (3.5.212), pour que la fenêtre d'annonce la dise (3.5.247).
+    // La date de la bascule, pour que la fenêtre d'annonce la dise.
     f.bascule_le = lireBascule()?.date || null;
   }
   res.json(f);
@@ -34,8 +33,8 @@ r.put('/', authRequired, direction, (req, res) => {
   deposerBientot();   // l'espace suit dans les dix secondes
   res.json(n);
 });
-// LES ANNÉES PASSÉES DANS LES ESPACES (3.5.027) : retirées en 3.5.384 — le centre de documents compose à la demande.
-// LA BASCULE DES PROFESSEURS (3.5.212) : la date à partir de laquelle le rôle « professeur » n'entre plus dans Lucie.
+// LES ANNÉES PASSÉES DANS LES ESPACES : retirées — le centre de documents compose à la demande.
+// LA BASCULE DES PROFESSEURS : la date à partir de laquelle le rôle « professeur » n'entre plus dans Lucie.
 r.get('/bascule', authRequired, direction, (req, res) => {
   const etat = reglagesFonctions().etats?.['enseignant.espace'] || 'eteinte';
   const n = db.prepare(`SELECT COUNT(*) n FROM utilisateur WHERE role = 'professeur' AND COALESCE(actif, 1) = 1`).get().n;

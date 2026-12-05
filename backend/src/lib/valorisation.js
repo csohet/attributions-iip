@@ -283,7 +283,7 @@ export function controleDelai({ ueNum, annee, date_demande, date_reception }) {
   }
 
   // À défaut, la règle des UE annuelles : le quinzième jour après le premier
-  // jour de l'année académique. On prend le 1er septembre du millésime — c'est
+  // jour de l'année académique. On prend du millésime — c'est
   // la date de référence de l'établissement, et elle est vérifiable.
   const debut = Number(String(annee).slice(0, 4));
   if (!debut) {
@@ -477,7 +477,7 @@ export function rafraichirEtat(vid) {
  * qui engage la signature, donc il appartient à qui signe. `admin` y figure
  * comme compte technique, non comme pouvoir.
  *
- * Choisi par Charles Sohet le 19 septembre 2026, contre deux autres options —
+ * Choisi, contre deux autres options —
  * « chacun valide son propre travail », écarté parce qu'il ne protège que de
  * l'oubli, et « quatre yeux » (valider oui, mais jamais son propre dossier),
  * écarté parce que moins lisible.
@@ -493,7 +493,7 @@ export function rafraichirEtat(vid) {
  * refusée parce que le dossier est incomplet. Aucune issue, dans aucun sens.
  *
  * C'est exactement la passe de rattrapage annoncée au secrétariat, et elle
- * était impossible. Constaté le 20 septembre 2026 sur les dix-sept dossiers
+ * était impossible. Constaté sur les dix-sept dossiers
  * ATNUP de l'UE 225, encodés en dispense globale par le secrétariat.
  *
  * LA RECONNAISSANCE SE DÉDUIT, ELLE NE SE DÉCLARE PAS — comme l'état. Une
@@ -534,7 +534,7 @@ export const PEUT_INSTRUIRE = ['admin', 'directeur', 'directeur_adjoint',
 export const POURCENTAGE_DISPENSE = 50;
 
 /**
- * UNE DEMANDE N'EST PAS UNE DÉCISION (Charles, 7 octobre 2026). Une VA ne
+ * UNE DEMANDE N'EST PAS UNE DÉCISION. Une VA ne
  * compte comme acquise qu'une fois décidée par le Conseil — sauf les années
  * reprises d'avant le circuit (2024-2025, 2025-2026), dont les dossiers n'ont
  * jamais porté de date de décision : les écarter effacerait des acquis réels.
@@ -545,8 +545,7 @@ export const vaRetenue = (a = '') =>
   `COALESCE(${a}decision, 'accordee') <> 'refusee' AND (${a}decision_le IS NOT NULL OR ${a}annee_scolaire < '${ANNEE_CIRCUIT_VA}')`;
 
 /**
- * LA VA SE LIT 10/20 DANS LUCIE, 50 % SUR LES PIÈCES (Charles, 7 octobre
- * 2026). La colonne `pourcentage` porte 50 (décision du Conseil) ou, pour les
+ * LA VA SE LIT 10/20 DANS LUCIE, 50 % SUR LES PIÈCES. La colonne `pourcentage` porte 50 (décision du Conseil) ou, pour les
  * reprises de la grille, 10 — c'est-à-dire déjà sur 20. Deux lectures, une
  * seule conversion.
  */
@@ -567,7 +566,7 @@ export function pourcentageDe({ decision, type }) {
 }
 
 /**
- * LES UNITÉS ACQUISES PAR VALORISATION, LUES DES DOSSIERS (3.1.438). Plusieurs calculs
+ * LES UNITÉS ACQUISES PAR VALORISATION, LUES DES DOSSIERS. Plusieurs calculs
  * (crédits de l'annexe 2, état du parcours, motif de l'annexe 2) attendaient un résultat
  * « valorise » sur l'inscription, qu'aucune route n'écrivait : une UE dispensée en entier
  * n'y comptait donc ni comme acquise ni comme valorisée. L'état se DÉDUIT : une
@@ -583,7 +582,7 @@ export function uesValorisees(etudId) {
   return { parAnnee: new Set(rows.map(r => `${r.annee_scolaire}|${r.ue_num}`)), ues: new Set(rows.map(r => Number(r.ue_num))) };
 }
 
-/** VA OU VAE (3.5.012, Charles : « l'étudiant a une VA et une VAE, tu as mis deux VAE ») : la PORTE par laquelle la demande
+/** VA OU VAE : la PORTE par laquelle la demande
  *  est entrée fait foi ; la base légale (D, E = acquis non formels ou informels) ne décide qu'à défaut de porte. */
 export function sigleVA(v) {
   const porte = String(v?.porte || '').toUpperCase();
@@ -592,8 +591,7 @@ export function sigleVA(v) {
 }
 
 
-/* LE RATTRAPAGE DES NOTIFICATIONS DÉJÀ ENVOYÉES (3.5.523, Charles : « je ne vois pas si les décisions VA ont été envoyées ; il me propose
-   35 étudiants TIM »). Les pièces de VA envoyées depuis Éditions → Valorisation → Par étudiant (registre : `valorisation_etudiant`) ne
+/* LE RATTRAPAGE DES NOTIFICATIONS DÉJÀ ENVOYÉES. Les pièces de VA envoyées depuis Éditions → Valorisation → Par étudiant (registre : `valorisation_etudiant`) ne
    posaient pas `notifie_le`. Une fois, au démarrage : chaque envoi parti vers un étudiant marque notifiées ses décisions de l'année du
    fichier (VA_NOM_Prénom_AAAAAAAA) validées avant l'envoi et pas encore notifiées — à la date et au nom de l'envoi, avec une ligne de
    journal qui dit d'où vient la date. */

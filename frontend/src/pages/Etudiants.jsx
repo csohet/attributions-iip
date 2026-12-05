@@ -18,7 +18,7 @@ import OngletSLE from '../components/OngletSLE.jsx';
 import { NoeudSortiesFiche } from '../lib/sortiesFiche.jsx';
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-// LA MÊME FENÊTRE DE SÉANCE QUE L'ÉCRAN VALORISATION (2 octobre 2026) : une porte de plus, une seule réponse.
+// LA MÊME FENÊTRE DE SÉANCE QUE L'ÉCRAN VALORISATION : une porte de plus, une seule réponse.
 const DeliberationVA = lazy(() => import('./Valorisations.jsx').then(m => ({ default: m.DeliberationVA })));
 import { nomPropre } from '../lib/nom.js';
 import { couleurBloc } from '../lib/blocs.js';
@@ -98,7 +98,7 @@ import { useLocation } from 'react-router-dom';
 
 // Niveau de l'étudiant : BA1/BA2 s'il ne suit qu'une année, « Diplômant »
 // s'il ne lui reste que la BA3, « Parcours » s'il en mélange plusieurs.
-/* LE BLOC EST UN REPÈRE DISCRET (simplification du 3 décembre 2026 : « la couleur dit un état, jamais une appartenance ») :
+/* LE BLOC EST UN REPÈRE DISCRET :
    un petit trait à la teinte du bloc, et le mot. Plus d'aplat plein. */
 export function RepereBloc({ niveau, libelle, className = '' }) {
   if (!libelle && !niveau) return <span className="text-xs text-slate-300">—</span>;
@@ -128,7 +128,7 @@ function ThTri({ champ, tri, onTri, className = '', children }) {
   );
 }
 
-/* LES CINQ ONGLETS DE LA FICHE (3 décembre 2026) et leurs faces. Une face nouvelle s'ajoute à son onglet. */
+/* LES CINQ ONGLETS DE LA FICHE et leurs faces. Une face nouvelle s'ajoute à son onglet. */
 const GROUPES_FICHE = [
   { k: 'parcours', l: 'Parcours', faces: [['parcours', 'Parcours et PAE'], ['va', 'Valorisation']] },
   { k: 'inscription', l: 'Inscription', faces: [['dossier', 'Dossier'], ['stages', 'Stages'], ['tfe', 'TFE'], ['cep', 'Congé-éducation'], ['sle', 'SLE']] },
@@ -138,10 +138,10 @@ const GROUPES_FICHE = [
 ];
 const groupeDe = onglet => (GROUPES_FICHE.find(g => g.faces.some(([k]) => k === onglet)) || GROUPES_FICHE[0]).k;
 
-/* Le mot court du niveau, en tête du train de la liste (3.6.013). */
+/* Le mot court du niveau, en tête du train de la liste. */
 const NIVEAU_COURT = { 'Parcours B1': 'Par. B1', 'Parcours B2': 'Par. B2', 'Parcours B3': 'Par. B3', 'Diplômant': 'Dipl.', 'Parcours': 'Par.' };
 const niveauCourt = l => (l ? (NIVEAU_COURT[l] || l) : '—');
-// (3.6.023) LE NIVEAU EN BADGE, À LA COULEUR DU BLOC (Charles, maquette D) : B1, B2, B3 prennent le repère de leur bloc
+// LE NIVEAU EN BADGE, À LA COULEUR DU BLOC : B1, B2, B3 prennent le repère de leur bloc
 // (Configuration → Thèmes et couleurs), le diplômant le principal ; « Par. » sans bloc reste gris. Une même largeur pour tous.
 const BADGE_NIVEAU = {
   'Parcours B1': { fond: 'var(--c-ba1, var(--c-attente))', texte: '#1E2A3B' },
@@ -156,10 +156,9 @@ function BadgeNiveau({ niveau, libelle, className = '' }) {
   return <RepereBloc niveau={niveau} libelle={libelle} className={className} />;
 }
 
-/* LA FRISE DU PARCOURS, SUR LA LIGNE DE LA LISTE (Charles, 26 septembre
-   2026) : les UE de la section dans l'ordre du cursus, groupées par bloc,
+/* LA FRISE DU PARCOURS, SUR LA LIGNE DE LA LISTE : les UE de la section dans l'ordre du cursus, groupées par bloc,
    l'épreuve intégrée au bout. Une lettre par UE (voir /api/etudiants/frises). */
-/* UNE DÉROGATION AU PAE SE MOTIVE (porte unique, 28 septembre 2026). Le
+/* UNE DÉROGATION AU PAE SE MOTIVE. Le
    serveur nomme chaque unité refusée et la règle qu'elle enfreint ; un motif,
    donné une fois, vaut pour chacune et se trace sur chacune. */
 /* Une date de SQLite (« AAAA-MM-JJ HH:MM:SS », en temps universel), lue à l'heure de Bruxelles. */
@@ -189,11 +188,10 @@ function FriseParcours({ ues, codes, ects = null }) {
     groupes[groupes.length - 1].l.push({ ...u, c: codes[i] || 'n' });
   });
   return (
-    /* UNE GÉLULE PAR BLOC (Charles, 27 septembre 2026), celle de la grille
+    /* UNE GÉLULE PAR BLOC, celle de la grille
        des attributions — elle remplace le « sans barres ni cadre » du 26 : le
        liseré porte la couleur du bloc, chaque unité sa teinte d'état ; le nom
-       du bloc ne s'écrit pas, la couleur le dit et on gagne la place (Charles,
-       27 septembre). L'épreuve intégrée a le liseré or, au bout. */
+       du bloc ne s'écrit pas, la couleur le dit et on gagne la place. L'épreuve intégrée a le liseré or, au bout. */
     <div className="flex items-center gap-1.5">
       {groupes.map((g, gi) => (
         <span key={gi} className="gelule" title={g.b === 'EI' ? 'Épreuve intégrée' : g.b}
@@ -209,7 +207,7 @@ function FriseParcours({ ues, codes, ects = null }) {
       {ects != null && (
         <span className="text-xs text-slate-500 whitespace-nowrap tabular-nums ml-1"
           title={ects > 60 ? "Au-delà de 60 ECTS : plus qu'une année à temps plein" : 'Crédits des unités inscrites cette année'}>
-          {/* Au-delà de 60, une pastille orange (3 octobre 2026). */}
+          {/* Au-delà de 60, une pastille orange. */}
           {ects > 60
             ? <b className="pastille-etat !text-xs" data-etat="surveiller">{ects}</b>
             : <b className="text-iip-texte">{ects}</b>} ECTS
@@ -226,23 +224,18 @@ const STATUTS_PIECE = [
 ];
 
 // ── Schéma de capitalisation de l'étudiant (vue partagée avec Organisation) ──
-/* `programme` : les UE COCHÉES dans le programme de l'année, sous le schéma
-   (Charles, 27 septembre 2026 : « les tuiles ne sont pas bleues quand elles
-   sont sélectionnées »). La sélection n'existe qu'à l'écran tant que le PAE
+/* `programme` : les UE COCHÉES dans le programme de l'année, sous le schéma. La sélection n'existe qu'à l'écran tant que le PAE
    n'est pas confirmé ; le schéma ne lisait que les inscriptions enregistrées,
    et une UE qu'on venait de cocher restait sans couleur. Il suit désormais la
    sélection en direct — c'est elle qui dit ce que sera le programme. */
 /**
- * LA REVUE DES PAE (Charles et Marie, 1er octobre 2026 ; maquette validée le
- * même jour). On passe les étudiants de la liste l'un après l'autre, dans
+ * LA REVUE DES PAE. On passe les étudiants de la liste l'un après l'autre, dans
  * l'ordre où la liste les montre : le PAE de l'année COURS PAR COURS — reporté,
  * dispensé, à suivre —, le parcours à droite, et une case « PAE revu » qui
  * garde qui l'a cochée et quand. Les UE sans report sont repliées.
  */
 export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
-  /* TOUT VOIR, FILTRER, ENCODER (Charles, 1er octobre 2026, après le premier
-     essai : « pas clair — il faut tout voir ; un filtre par section, par
-     année ; voir directement les reports, et surtout pouvoir les encoder »). */
+  /* TOUT VOIR, FILTRER, ENCODER. */
   const [annee, setAnnee] = useState(anneeDepart);
   const [annees, setAnnees] = useState([]);
   const [synthese, setSynthese] = useState(null);
@@ -259,15 +252,15 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
   const [saisieUE, setSaisieUE] = useState(null);
   const [editions, setEditions] = useState(false);  // { ue, nature, origine } — VA / VAE de l'UE entière
   const [ajout, setAjout] = useState('');
-  /* UNE UE D'UNE AUTRE SECTION (3.5.666) : direction et secrétariat ; le motif est demandé par la porte unique (« hors cursus »). */
+  /* UNE UE D'UNE AUTRE SECTION : direction et secrétariat ; le motif est demandé par la porte unique (« hors cursus »). */
   const [autreSection, setAutreSection] = useState(false);
   const [aller, setAller] = useState(null);       // l'étudiant à rejoindre une fois les filtres tombés
   const [versionSchema, setVersionSchema] = useState(0);
   const [ouverts, setOuverts] = useState(() => new Set());   // les volets d'UE ouverts
-  // Le verdict des gestes, réglages compris (3.1.20) — le secrétariat reporte aussi.
+  // Le verdict des gestes, réglages compris — le secrétariat reporte aussi.
   const droitsPAE = useDroits();
   const peutReporter = droitsPAE.peut('etudiants.reports');
-  // Lu APRÈS useDroits (3.5.711) : placé avant, il plantait l'onglet PAE de la fiche (« Cannot access before initialization »).
+  // Lu APRÈS useDroits : placé avant, il plantait l'onglet PAE de la fiche (« Cannot access before initialization »).
   const peutAutreSection = droitsPAE.passe('admin', 'editeur');
   // La porte du PAE (pae-valider → ecrireProgramme).
   const peutModifier = droitsPAE.peut('etudiants.pae_composer');
@@ -278,8 +271,7 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
   }, []);
   useEffect(() => {
     setSynthese(null);
-    /* LA SYNTHÈSE NE DOIT JAMAIS VIDER LA LISTE EN SILENCE (2 octobre 2026 :
-       « Marie ne voit aucun étudiant »). Un échec se DIT, et la liste reste
+    /* LA SYNTHÈSE NE DOIT JAMAIS VIDER LA LISTE EN SILENCE. Un échec se DIT, et la liste reste
        entière ; un étudiant sur qui la synthèse ne dit rien reste dedans. */
     fetch('/api/etudiants/revue-pae/synthese', { method: 'POST', headers: authHeaders(),
       body: JSON.stringify({ annee, ids: base.map(e => e.id).filter(Boolean) }) })
@@ -295,8 +287,7 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
     const sy = synthese?.[e.id];
     if (fSection && e.section !== fSection) return false;
     if (fNiveau && e.niveau !== fNiveau) return false;
-    /* UN ÉTUDIANT SANS PAE N'EST PAS « HORS SUJET » (Charles, 5 octobre 2026 :
-       « un sérieux bug pour 26-27 »). La revue l'écartait d'office : ouverte sur
+    /* UN ÉTUDIANT SANS PAE N'EST PAS « HORS SUJET ». La revue l'écartait d'office : ouverte sur
        ABARKAN Sara, sans inscription en 2026-2027, elle répondait « aucun
        étudiant ne correspond » au lieu de proposer de composer son programme.
        Il reste dans la liste ; « Sans PAE » les retrouve tous. */
@@ -325,7 +316,7 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
     } catch (e) { setErreur(e.message); }
   }, [cur, annee]);
   useEffect(() => { charger(); }, [charger]);
-  /* LES VOLETS S'OUVRENT SUR CE QUI DEMANDE UN REGARD (Charles, 2 octobre 2026) :
+  /* LES VOLETS S'OUVRENT SUR CE QUI DEMANDE UN REGARD :
      un report, une VA partielle, une alerte. Une UE en VA totale reste fermée,
      son badge suffit ; une UE sans rien de particulier aussi. */
   const idCharge = d?.etudiant?.id;
@@ -345,7 +336,7 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
     if (!cur) return;
     setEnCours('revu'); setErreur(null);
     try {
-      /* VALIDER CONFIRME LE PROGRAMME (Charles, 2 octobre 2026) : un seul geste,
+      /* VALIDER CONFIRME LE PROGRAMME : un seul geste,
          celui de la revue — l'étudiant est inscrit aux unités du PAE affiché,
          puis la validation est signée. Une dérogation demande son motif ; un
          refus du serveur arrête tout, rien n'est validé à moitié. */
@@ -451,7 +442,7 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
   const ch = d?.chiffres;
   const court = a => String(a || '').replace(/^20(\d\d)-20(\d\d)$/, '$1-$2');
   const anterieures = annees.filter(a => a < annee).sort().reverse();
-  // UNE VA SANS DOSSIER ne se pose que pour 2025-2026 et avant (Charles, 2 octobre 2026).
+  // UNE VA SANS DOSSIER ne se pose que pour 2025-2026 et avant.
   const anneesReprise = anterieures.filter(a => a <= '2025-2026');
   let blocCourant = null;
   const Tuile = ({ v, l, p, etat = 'fort' }) => (
@@ -461,12 +452,12 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
       {p && <div className="text-xs text-slate-500">{p}</div>}
     </div>
   );
-  // LES TROIS BOUTONS À HAUTEUR DU NOM, À DROITE (Charles, 2 octobre 2026) :
+  // LES TROIS BOUTONS À HAUTEUR DU NOM, À DROITE :
   // ils ne descendent plus au pied, et « Suivant » devient « Passer ».
   const etudiantPret = !!(d && cur && d.etudiant?.id === cur.id);
   const navBoutons = (
     <span className="ml-auto flex items-center gap-2">
-      {/* 3.5.986 — Précédent et Passer deviennent des flèches ; « Valider · suivant » reste l'action forte (Charles, 4 décembre 2026). */}
+      {/* Précédent et Passer deviennent des flèches ; « Valider · suivant » reste l'action forte. */}
       <button className="bouton controle !px-2" disabled={i === 0} onClick={() => setI(i - 1)} title="Étudiant précédent" aria-label="Étudiant précédent"><IconChevronLeft size={16} /></button>
       <button className="bouton controle !px-2" disabled={i >= liste.length - 1} onClick={() => setI(i + 1)} title="Passer à l’étudiant suivant sans valider" aria-label="Passer"><IconChevronRight size={16} /></button>
       {/* Le geste de la revue : l'action principale, au bouton de la maison. */}
@@ -484,7 +475,7 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
       outils={<OutilFenetre Icone={IconSend} titre="Imprimer ou envoyer le PAE de cet étudiant — centre d'édition"
         disabled={!liste.length} onClick={() => setEditions(true)} />}>
       {/* LES FILTRES : on choisit la liasse avant de la parcourir. */}
-      {/* 3.5.986 — UNE BARRE, UNE LIGNE (Charles, 4 décembre 2026) : année · section · bloc · un seul champ étudiant · filtre ▾. */}
+      {/* UNE BARRE, UNE LIGNE : année · section · bloc · un seul champ étudiant · filtre ▾. */}
       <div className="flex flex-nowrap items-center gap-2 mb-3 overflow-x-auto">
         <select className="controle text-sm" value={annee} onChange={e => setAnnee(e.target.value)} title="Année du PAE">
           {(annees.length ? annees : [annee]).map(a => <option key={a} value={a}>{a}</option>)}
@@ -500,12 +491,11 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
         </select>
 
         {/* ALLER DIRECTEMENT À UN ÉTUDIANT DE LA LISTE. */}
-        {/* ALLER À UN ÉTUDIANT EN TAPANT (7 octobre 2026) : la liste déroulante de
+        {/* ALLER À UN ÉTUDIANT EN TAPANT : la liste déroulante de
             plusieurs centaines de noms laisse place au champ qui propose. Un
             étudiant hors des filtres posés les fait tomber, plutôt que d'être
             introuvable. */}
-        {/* LA LISTE AUSSI (Charles, 7 octobre 2026 : « le menu déroulant avec les
-            noms, en plus de la zone de saisie ») : on parcourt ou on tape. */}
+        {/* LA LISTE AUSSI : on parcourt ou on tape. */}
         <ChampEtudiant className="w-[16rem] flex-none" options={base} placeholder="Aller à un étudiant…"
           detail={x => [synthese?.[x.id]?.revu ? '✓ validé' : '', synthese?.[x.id] && !synthese[x.id].pae ? 'sans PAE' : ''].filter(Boolean).join(' · ')}
           onChoisir={x => {
@@ -530,8 +520,7 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
       )}
       {/* L'ÉTUDIANT AFFICHÉ DOIT ÊTRE CELUI DE LA LISTE : validé sous le filtre
           « pas encore validés », il sort de la liste — le dernier validé la
-          vidait, et l'écran plantait sur un étudiant qui n'y était plus
-          (2 octobre 2026, « undefined … R.id »). */}
+          vidait, et l'écran plantait sur un étudiant qui n'y était plus. */}
       {d && cur && d.etudiant?.id === cur.id && (() => {
         const ch = d.chiffres;
         const e = d.etudiant;
@@ -543,10 +532,10 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
           g.ues.push(u);
         }
         const fmtMoy = ch.moyenne == null ? '—' : ch.moyenne.toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        // LE PETIT TRAIN (Charles, 2 octobre 2026) : sur le modèle du badge des
+        // LE PETIT TRAIN : sur le modèle du badge des
         // attributions — section, niveau, ECTS réussis (bande verte), ECTS en
         // cours, UE en cours et leurs périodes étudiant, moyenne du parcours.
-        /* LE TRAIN SE LIT EN DEUX TEMPS (Charles, 2 octobre 2026) : ce qui est EN
+        /* LE TRAIN SE LIT EN DEUX TEMPS : ce qui est EN
            COURS, souligné de bleu — niveau, ECTS, UE et périodes de l'année —,
            puis ce qui est ACQUIS, au bout — ECTS réussis (vert), moyenne. */
         const Wagon = ({ v, l, ligne = null, fort = false, titre }) => (
@@ -582,7 +571,7 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
                 style={{ borderLeftColor: couleurBloc(e.niveau) || 'rgb(var(--gris-200))' }}>
                 <Wagon v={e.section || '—'} l="section" fort />
                 <Wagon v={e.niveau_libelle || '—'} l="niveau" ligne="bleu" />
-                {/* AU-DELÀ DE 60 ECTS, ORANGE (Charles, 3 octobre 2026) : plus
+                {/* AU-DELÀ DE 60 ECTS, ORANGE : plus
                     qu'une année à temps plein. Une information, pas un refus. */}
                 {Number(ch.ects_pae) > 60
                   ? <Wagon v={ch.ects_pae} l="ECTS en cours · au-delà de 60" ligne="orange"
@@ -759,9 +748,7 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
         );
       })()}
       {editions && (
-        /* L'AVION DE LA REVUE OUVRE SUR L'ÉTUDIANT À L'ÉCRAN, le PAE coché
-           (Charles, 5 octobre 2026 : « depuis un dossier… en cochant déjà la
-           bonne chose liée ») ; « revenir » rend la liasse de la revue. */
+        /* L'AVION DE LA REVUE OUVRE SUR L'ÉTUDIANT À L'ÉCRAN, le PAE coché ; « revenir » rend la liasse de la revue. */
         <CentreImpressionCentral ongletInitial="etudiants" onClose={() => setEditions(false)}
           etudiant={cur ? { id: cur.id, nom: cur.nom, prenom: cur.prenom, section_rattachement: cur.section || null } : null}
           anneeEtudiant={annee}
@@ -772,15 +759,13 @@ export function RevuePAE({ liste: base, annee: anneeDepart, onClose }) {
   );
 }
 
-/* LA RANGÉE DES ONGLETS DE LA FICHE ACCUEILLE LES OUTILS DE L'ONGLET OUVERT
-   (Charles, 3 octobre 2026 : « gagner de la place, les boutons sur la même
-   ligne »). La fiche fournit le nœud ; un onglet y pose ses boutons. */
+/* LA RANGÉE DES ONGLETS DE LA FICHE ACCUEILLE LES OUTILS DE L'ONGLET OUVERT. La fiche fournit le nœud ; un onglet y pose ses boutons. */
 const OutilsFiche = createContext(null);
 
 function SchemaCapitalisation({ etudId, annee, onNoeud = null, programme = null, onModifie = null }) {
   const [data, setData] = useState(null);
   const [recharge, setRecharge] = useState(0);
-  /* RETIRER CE QUI RESTE D'UN CURSUS ARCHIVÉ (28 septembre 2026) : le bandeau
+  /* RETIRER CE QUI RESTE D'UN CURSUS ARCHIVÉ : le bandeau
      le demandait sans en donner le moyen. Simulation, confirmation qui nomme,
      puis retrait par la porte unique. */
   const retirerArchive = async section => {
@@ -812,13 +797,11 @@ function SchemaCapitalisation({ etudId, annee, onNoeud = null, programme = null,
   const vue = useMemo(() => (data?.nodes && programme)
     ? { ...data, nodes: data.nodes.map(n => ({ ...n, inscrite: programme.has(n.ue_num) })) }
     : data, [data, programme]);
-  /* LES CURSUS ARCHIVÉS SE VOIENT (Charles, 27 septembre 2026) : un changement
+  /* LES CURSUS ARCHIVÉS SE VOIENT : un changement
      de cursus archive le précédent — il ne se mêle plus au schéma, mais il se
      nomme, avec ses années et ce qui y a été réussi, et s'ouvre à la demande. */
   const [archiveVue, setArchiveVue] = useState(null);   // { section, data }
-  /* AJOUTER OU REMPLACER (3.5.740, Charles : « ce n'est pas clair ; un choix : 1) ajouter ATNUP comme cursus à cet étudiant ;
-     2) supprimer le ou les cursus actuels et remplacer par ATNUP »). Ajouter = une section EN PLUS (3.5.734, la principale ne
-     bouge pas) ; remplacer = le geste d'avant (`cursus/reprendre` : l'actuelle devient un cursus archivé). */
+  /* AJOUTER OU REMPLACER. Ajouter = une section EN PLUS ; remplacer = le geste d'avant (`cursus/reprendre` : l'actuelle devient un cursus archivé). */
   const cursusAjouterOuRemplacer = async section => {
     const actuelle = (data?.sections || [])[0] || null;
     const v = await choisir({ titre: `${section} pour cet étudiant`,
@@ -848,9 +831,7 @@ function SchemaCapitalisation({ etudId, annee, onNoeud = null, programme = null,
   };
   const archives = data?.archives || [];
   const court = a => String(a || '').replace(/^20(\d\d)-20(\d\d)$/, '$1-$2');
-  /* CHANGER DE SECTION, VERS UNE SECTION JAMAIS SUIVIE (2 octobre 2026 :
-     BOKAM, de Psychomotricité vers TIM — « je sais l'archiver ou la faire
-     sortir du cursus, mais pas lui donner un nouveau cursus »). « Reprendre ce
+  /* CHANGER DE SECTION, VERS UNE SECTION JAMAIS SUIVIE. « Reprendre ce
      cursus » ne valait que pour une section déjà suivie. Même geste, même
      route : le rattachement déclaré passe à la nouvelle section, l'ancienne
      devient un cursus archivé — ses réussites restent, ses inscriptions de
@@ -866,7 +847,7 @@ function SchemaCapitalisation({ etudId, annee, onNoeud = null, programme = null,
   const courante = (data?.sections || [])[0] || null;
   const changerSection = async () => {
     if (!nouvelle) return;
-    // LE « + » VERT AJOUTE UN CURSUS, SANS RIEN DEMANDER DE PLUS (3.5.740, Charles) ; « Changer de section… » propose le choix.
+    // LE « + » VERT AJOUTE UN CURSUS, SANS RIEN DEMANDER DE PLUS ; « Changer de section… » propose le choix.
     if (changer === 'ajouter' && courante) {
       const r = await fetch(`/api/etudiants/${etudId}/sections-plus`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ section: nouvelle }) });
       const j = await r.json().catch(() => ({}));
@@ -880,7 +861,7 @@ function SchemaCapitalisation({ etudId, annee, onNoeud = null, programme = null,
   const ligneChanger = (
     <div className="flex items-center gap-2 flex-wrap text-second">
       {!changer ? (<>
-        {/* 3.6.004 — UNE LIGNE (Charles : « ceci ne tient pas en une ligne ») : « + Cursus » et « Changer de section… » deviennent un menu. */}
+        {/* UNE LIGNE : « + Cursus » et « Changer de section… » deviennent un menu. */}
         <MenuPoints libelle="Section" items={[
           { label: 'Ajouter un cursus (sa section actuelle ne change pas)', onClick: () => setChanger('ajouter') },
           { label: 'Changer de section… (l’actuelle est archivée, rien n’est effacé)', onClick: () => setChanger('changer') },
@@ -937,12 +918,12 @@ function SchemaCapitalisation({ etudId, annee, onNoeud = null, programme = null,
 
 // ── Grille de parcours : UE × années ─────────────────────────────────────────
 const KINDS_CELLULE = [
-  // LES ÉTATS DE LUCIE (2.12.211) : bleu inscrite, vert réussie — la VA
+  // LES ÉTATS DE LUCIE : bleu inscrite, vert réussie — la VA
   // aussi, avec sa mention —, ocre ajournée, brique refusée. Le violet ne dit
   // que la faveur.
   { val: 'inscrit', label: 'Inscrit',  short: '·',  cls: 'bg-[color:var(--c-disponible)] border-[color:var(--c-disponible)] text-white' },
   { val: 'reussi',  label: 'Réussi',   short: '✓',  cls: 'bg-[color:var(--c-reussi)] border-[color:var(--c-reussi)] text-white' },
-  // LA FAVEUR DU CONSEIL (5 octobre 2026) : l'unité vaut 10, réussie ; violet
+  // LA FAVEUR DU CONSEIL : l'unité vaut 10, réussie ; violet
   // et cadeau, la seule couleur qui la dise.
   { val: 'faveur',  label: 'Réussi par faveur', short: '10', cls: 'bg-[color:var(--c-faveur)] border-[color:var(--c-faveur)] text-white' },
   { val: 'va',      label: 'VA',       short: 'VA', cls: 'bg-[color:var(--c-reussi)] border-[color:var(--c-reussi)] text-white' },
@@ -965,8 +946,7 @@ function GrilleParcours({ etudId, peutEcrire, annee, ueFocus = null }) {
   const [nbHistorique, setNbHistorique] = useState(0);   // nb d'années antérieures révélées
   const [detail, setDetail] = useState(null);       // composantes + notes de la cellule ouverte
   const [detailOuvert, setDetailOuvert] = useState(false);
-  /* GLISSER UNE CASE VERS UNE AUTRE ANNÉE (Charles, 26 septembre 2026 :
-     « c'est ici que je voulais faire glisser les notes, et en groupe aussi »).
+  /* GLISSER UNE CASE VERS UNE AUTRE ANNÉE.
      Ctrl/⌘-clic compose un groupe ; on glisse n'importe laquelle de ses cases,
      et toutes se décalent du même nombre d'années. Le serveur simule d'abord,
      la fenêtre montre ce qui sera écrit, un motif est exigé. */
@@ -1193,8 +1173,7 @@ function GrilleParcours({ etudId, peutEcrire, annee, ueFocus = null }) {
 
   return (
     <div>
-      {/* RÉDUITE (Charles, 26 septembre 2026 : « faut réduire… on ne voit plus le
-          schéma »). L'aide passe dans la bulle ; les deux outils deviennent de
+      {/* RÉDUITE. L'aide passe dans la bulle ; les deux outils deviennent de
           petits boutons dans le titre. */}
       <div className="mb-4">
       <div className="entete-plat">
@@ -1222,8 +1201,7 @@ function GrilleParcours({ etudId, peutEcrire, annee, ueFocus = null }) {
         </div>
       </div>
 
-      {/* DEUX COLONNES (Charles, 26 septembre 2026 : « le tiroir est trop haut ;
-          en deux colonnes »). Les UE se partagent entre deux tableaux, coupés
+      {/* DEUX COLONNES. Les UE se partagent entre deux tableaux, coupés
           entre deux BLOCS au plus près de la moitié ; chacun porte les mêmes
           années. Une seule colonne sur un écran étroit. */}
       <div className="grid gap-4 lg:grid-cols-2 items-start">
@@ -1700,7 +1678,7 @@ function Valorisations({ etudId, annee }) {
   const droitsVA = useDroits();
   const peutInstruireVA = droitsVA.peut('valorisation.instruire') && droitsVA.ecrit('etudiants');
   const [seance, setSeance] = useState(false);
-  // INTRODUIRE UNE DEMANDE, ici aussi (2 octobre 2026) : l'onglet ne décide
+  // INTRODUIRE UNE DEMANDE, ici aussi : l'onglet ne décide
   // plus — il ouvre un dossier vide, qui suit le circuit.
   const [demande, setDemande] = useState(null);   // { ue_num, porte } | null
   const [demandeErr, setDemandeErr] = useState(null);
@@ -1712,8 +1690,7 @@ function Valorisations({ etudId, annee }) {
   // Lucie ne peut pas deviner ce qu'un fichier contient. Un menu, une seconde,
   // et le nom se construit seul.
   const [natures, setNatures] = useState([]);
-  /* DÉPOSER UNE PIÈCE, EN DEUX TEMPS (3.1.430, Charles : « je ne comprends pas ce
-     que vient faire carte d'identité dans VA »). La liste des natures restait posée
+  /* DÉPOSER UNE PIÈCE, EN DEUX TEMPS. La liste des natures restait posée
      sur chaque carte, « Carte d'identité » présélectionnée : elle se lisait comme
      une donnée du dossier. On clique d'abord « Déposer une pièce », on dit laquelle,
      puis on choisit le fichier — la nature sert à nommer le fichier. */
@@ -1743,7 +1720,7 @@ function Valorisations({ etudId, annee }) {
   // Directeur, directeur adjoint et administrateur technique ont les mêmes
   // droits ici : comparer à la seule chaîne 'admin' en écartait la direction.
   // Renommer, supprimer, déposer une preuve : la route est admin/editeur, où le
-  // secrétariat passe aussi (3.1.20).
+  // secrétariat passe aussi.
   const [estAdmin] = useState(() => {
     try {
       return passeRole(['admin', 'editeur']) && ecritModule('etudiants');
@@ -1814,10 +1791,10 @@ function Valorisations({ etudId, annee }) {
   const noeudOutilsVA = useContext(OutilsFiche);
   if (!valos) return <div className="py-6 text-sm text-slate-400">Chargement…</div>;
 
-  /* 3.6.005 — PAS DE LIGNE EN PLUS (Charles : « trop de lignes ») : l'aide et les boutons rejoignent la barre de la fiche. */
+  /* PAS DE LIGNE EN PLUS : l'aide et les boutons rejoignent la barre de la fiche. */
   const outilsVA = (
     <div className="flex items-center gap-2 flex-nowrap">
-        {/* 3.5.986 — La référence réglementaire passe dans « ? » (Charles, 4 décembre 2026). */}
+        {/* La référence réglementaire passe dans « ? ». */}
         <BulleAide titre="La valorisation des acquis">AGCF du 13 décembre 2024 · les décisions sont celles du Conseil des études.</BulleAide>
                 {(valos || []).some(v => v.valide_le && v.annee_scolaire === annee) && passeRole(['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat']) && (
           <span><NotificationVA etudId={etudId} annee={annee} onFait={charger} /></span>)}
@@ -1827,7 +1804,7 @@ function Valorisations({ etudId, annee }) {
           title="Recevabilité, avis, décision et validation de toutes les UE de cet étudiant — la fenêtre « Instruire et décider par étudiant » de l'écran Valorisation">
           <IconCertificate size={14} /> Instruire et décider
         </button>
-        {/* L'ONGLET NE DÉCIDE PLUS (Charles, 2 octobre 2026) : il montre, il
+        {/* L'ONGLET NE DÉCIDE PLUS : il montre, il
             introduit une demande, et il ouvre la séance. L'ancien formulaire
             écrivait une décision à côté du circuit. */}
         <button onClick={() => { setDemande({ ue_num: '', porte: 'va' }); setDemandeErr(null); }}
@@ -1842,7 +1819,7 @@ function Valorisations({ etudId, annee }) {
 
       {demande && (
         <div className="carte p-3 mb-3 flex flex-wrap items-center gap-2 text-sm">
-          {/* LES TROIS PORTES DE LA MATRICE, ici aussi (3.1.429) : l'admission
+          {/* LES TROIS PORTES DE LA MATRICE, ici aussi : l'admission
               se demande pour une SECTION (ue_num = 0), pas pour une unité. */}
           {/* La section d'abord : elle borne les unités proposées et porte l'admission.
               Celle de l'étudiant est proposée d'office. */}
@@ -1905,7 +1882,7 @@ function Valorisations({ etudId, annee }) {
           {valos.map(v => (
             <div key={v.id} data-etat="neutre" className="bloc-etat flex items-center justify-between gap-3 px-4 py-2.5">
               <div className="min-w-0">
-                {/* LA MÊME LECTURE QUE L'ÉCRAN VALORISATION (3.1.429) : la porte,
+                {/* LA MÊME LECTURE QUE L'ÉCRAN VALORISATION : la porte,
                     la frise du circuit, et la décision SEULEMENT quand le Conseil
                     l'a posée. La carte lisait `type` — « partielle » par défaut à
                     l'introduction — et montrait une demande à peine reçue comme
@@ -2037,7 +2014,7 @@ function DossierApprenant({ etudId }) {
     <div>
       <p className="text-second text-slate-500 mb-3">
         Dossier individuel de l'apprenant — {recues}/{pieces.length} pièces traitées
-        {/* 3.5.986 — La référence passe dans « ? ». */}
+        {/* La référence passe dans « ? ». */}
         <span className="ml-1.5 align-middle"><BulleAide titre="Le dossier de l’apprenant">Circulaire n° 9764 du 13 juillet 2026.</BulleAide></span>
       </p>
       <ListeEtats>
@@ -2077,22 +2054,17 @@ function DossierApprenant({ etudId }) {
  * n'emmène pas ailleurs — on reste sur le dossier ouvert s'il en fait encore
  * partie, et sinon on prend le premier de la nouvelle liste.
  */
-/* LA NAVIGATION DANS LA RANGÉE D'ONGLETS (2.12.212, Charles : « moche »).
+/* LA NAVIGATION DANS LA RANGÉE D'ONGLETS.
  * Cinq bandes s'empilaient au-dessus du parcours ; la navigation 7 / 934 en
  * était une à elle seule. Elle se loge à gauche des onglets, et les filtres
  * « Parcourir » dans un menu, au bout de la rangée. */
-/* LES NOTES DANS UN TIROIR (2.12.217, Charles, 26 septembre 2026 : « ta
- * proposition 4 est excellente », « un tiroir qui s'ouvre de droite à
- * gauche »). Le schéma a toute la largeur ; la grille des notes glisse depuis
+/* LES NOTES DANS UN TIROIR. Le schéma a toute la largeur ; la grille des notes glisse depuis
  * le bord droit, PAR-DESSUS, et se referme sur une languette. Son état est
  * gardé d'une fiche à l'autre (préférence de ce navigateur seulement). La
  * zone prend la hauteur du tiroir quand il est plus haut que le schéma, pour
  * qu'il ne recouvre pas le programme dessous. */
 /**
- * LE SCHÉMA SE RETOURNE, ET LES NOTES SONT AU DOS (Charles, 26 septembre 2026 :
- * « le tiroir n'est pas une bonne idée ; comme les notes sont sur le schéma,
- * cliquer une tuile fait se retourner le schéma pour faire apparaître les
- * points »). Le tiroir couvrait le schéma qu'on regardait ; une carte
+ * LE SCHÉMA SE RETOURNE, ET LES NOTES SONT AU DOS. Le tiroir couvrait le schéma qu'on regardait ; une carte
  * retournée dit qu'il s'agit du MÊME objet, vu de l'autre côté. La ligne de
  * l'UE cliquée est mise en évidence au verso, et amenée sous les yeux.
  *
@@ -2201,7 +2173,7 @@ function MenuParcourir({ portee, onPortee, sections, ues, annees }) {
   );
 }
 
-/* INSCRIT, NON ADMIS (3.5.847) : en tête de la fiche, les unités où l'étudiant reste inscrit sans accès aux cours ni aux examens. */
+/* INSCRIT, NON ADMIS : en tête de la fiche, les unités où l'étudiant reste inscrit sans accès aux cours ni aux examens. */
 function BandeauNonAdmis({ etudId }) {
   const [l, setL] = useState([]);
   useEffect(() => {
@@ -2228,7 +2200,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
   // « grille » n'existe plus depuis la fusion avec le PAE : la fiche s'ouvrait
   // sur un onglet sans contenu, et paraissait vide jusqu'à ce qu'on clique.
   const [onglet, setOnglet] = useState(ongletInitial);
-  const [finRev, setFinRev] = useState(0);   // l'onglet Finances se relit quand un versement ou une exonération change (3.5.915)
+  const [finRev, setFinRev] = useState(0);   // l'onglet Finances se relit quand un versement ou une exonération change
   const [ficheInscription, setFicheInscription] = useState(null);
   const [selection, setSelection] = useState(null);      // Set des ue_num retenues
   const [catalogueOuvert, setCatalogueOuvert] = useState(false);
@@ -2237,7 +2209,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
   const [paeValide, setPaeValide] = useState(null);   // la validation de la revue des PAE
   const [revueFiche, setRevueFiche] = useState(false);
   const [noeudOutils, setNoeudOutils] = useState(null);
-  const [noeudSorties, setNoeudSorties] = useState(null);   // 3.5.986 — les pièces de l'onglet ouvert, au bandeau
+  const [noeudSorties, setNoeudSorties] = useState(null);   // les pièces de l'onglet ouvert, au bandeau
   const [sectionForcee, setSectionForcee] = useState('');
 
   // LES FLÈCHES DU CLAVIER, mais jamais pendant qu'on écrit : dans un champ de
@@ -2429,7 +2401,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
     setFicheInscription({ html: j.html, titre: 'Parcours de formation', nom: j.nom });
   }
 
-  /* UN PDF PAR ATTESTATION, dans une archive (29 septembre 2026) : chaque
+  /* UN PDF PAR ATTESTATION, dans une archive : chaque
      attestation est une pièce distincte, remise séparément. */
   async function telechargerAttestationsPdf() {
     const rep = await fetch(`/api/attestations/etudiant/${id}/pdfs?annee=toutes`, { headers: authHeaders() });
@@ -2485,8 +2457,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
         // Une inscription existante n'est reconduite que si elle TIENT :
         // ni déjà acquise, ni bloquée par des prérequis manquants. Sans quoi
         // un programme calculé par erreur se perpétuerait d'année en année.
-        /* UN PAE CONFIRMÉ SE MONTRE TEL QU'IL EST INSCRIT (Charles, 28 septembre
-           2026 : « les tuiles ne correspondent pas aux inscriptions »). La
+        /* UN PAE CONFIRMÉ SE MONTRE TEL QU'IL EST INSCRIT. La
            sélection repartait de la PROPOSITION à chaque ouverture : le schéma
            peignait en bleu ce que Lucie proposerait aujourd'hui, pas ce qui a
            été confirmé. Non confirmé, il reste une proposition — et l'écart
@@ -2516,14 +2487,14 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
       sous={[data.email_ecole || 'sans adresse d’école', data.id_ecampus || (data.matricule_helb ? `HELB ${data.matricule_helb}` : 'sans matricule')].join(' · ')
             + (data.niveau?.libelle ? ' · ' + data.niveau.libelle : '')}
       large="ecran" onFermer={onClose}
-      /* L'AVION, ET RIEN D'AUTRE (2 octobre 2026) : il ouvre le centre d'édition sur cet étudiant — dans le bandeau. */
+      /* L'AVION, ET RIEN D'AUTRE : il ouvre le centre d'édition sur cet étudiant — dans le bandeau. */
       outils={<>
-        {/* L'ŒIL (3.5.084) : la direction voit l'espace de l'étudiant, en lecture seule. */}
+        {/* L'ŒIL : la direction voit l'espace de l'étudiant, en lecture seule. */}
         {passeRole('admin') && <OutilFenetre Icone={IconEye} titre="Voir son espace étudiant (lecture seule)" onClick={() => voirEspaceEtudiant(id)} />}
-        {/* LES PIÈCES DE L'ONGLET FINANCES, AU BANDEAU (3 décembre 2026) : note de frais, fiche d'inscription / reçu. */}
+        {/* LES PIÈCES DE L'ONGLET FINANCES, AU BANDEAU : note de frais, fiche d'inscription / reçu. */}
         {onglet === 'finances' && <OutilFenetre Icone={IconFileText} titre="Note de frais" onClick={ouvrirFraisScolarite} />}
         {onglet === 'finances' && <OutilFenetre Icone={IconReceipt} titre="Fiche d’inscription / reçu — programme, droits et engagement signé" onClick={ouvrirFicheInscription} />}
-        {/* 3.5.986 — Les pièces de l'onglet ouvert (CEP, SLE, carte d'étudiant, plan à signer, aménagements) se posent ici. */}
+        {/* Les pièces de l'onglet ouvert (CEP, SLE, carte d'étudiant, plan à signer, aménagements) se posent ici. */}
         <span ref={setNoeudSorties} className="contents" />
         <OutilFenetre Icone={IconEyeCheck} titre="Parcourir et valider le PAE — la revue, sur cet étudiant" onClick={() => setRevueFiche(true)} />
         <OutilFenetre Icone={IconSend} titre="Imprimer ou envoyer — le centre d'édition, sur cet étudiant" onClick={() => setEdition(true)} />
@@ -2531,14 +2502,12 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
       <div className="-mx-5 -my-4">
 
 
-        {/* Onglets — et, au bout de la rangée, IMPRIMER OU ENVOYER (Charles, 26
-            septembre 2026 : « supprimer Documents et mettre le lien vers le
-            centre d'édition », « dans la rangée d'onglets »). Visible quel que
+        {/* Onglets — et, au bout de la rangée, IMPRIMER OU ENVOYER. Visible quel que
             soit l'onglet : les pièces d'un étudiant ne dépendent pas de la face
             qu'on regarde. */}
         <NoeudSortiesFiche.Provider value={noeudSorties}>
         <OutilsFiche.Provider value={noeudOutils}>
-        {/* 3.5.986 — ONGLETS ET SEGMENTS SUR UNE SEULE LIGNE (Charles, 4 décembre 2026 : « une barre, une ligne ») : les faces du
+        {/* ONGLETS ET SEGMENTS SUR UNE SEULE LIGNE : les faces du
             groupe ouvert suivent ses onglets, sur la même rangée. */}
         <div className="flex flex-nowrap items-center gap-3 border-b border-slate-200 px-5 overflow-x-auto">
           {(onPrec || onSuiv) && <NavFiche position={position} onPrec={onPrec} onSuiv={onSuiv} />}
@@ -2546,7 +2515,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
               façons : le schéma, l'acquis, et le programme proposé. Les
               VALORISATIONS et le DROIT D'INSCRIPTION se rejoignent aussi —
               l'un détermine l'autre. */}
-          {/* CINQ ONGLETS AU LIEU DE DOUZE (simplification du 3 décembre 2026) : chaque onglet réunit ses faces, choisies
+          {/* CINQ ONGLETS AU LIEU DE DOUZE : chaque onglet réunit ses faces, choisies
               ensuite en segments sous la rangée. Les faces et leurs écrans ne changent pas. */}
           {GROUPES_FICHE.map(g => (
             <button key={g.k}
@@ -2606,7 +2575,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
               du pédagogique, l'autre de l'administratif. */}
           {onglet === 'finances' && (
             <div className="p-5 space-y-5">
-              {/* L'ONGLET FINANCES EN DEUX COLONNES (3.5.915, projet B) : trois tuiles — dû, payé, reste — puis ce qui est dû à gauche
+              {/* L'ONGLET FINANCES EN DEUX COLONNES : trois tuiles — dû, payé, reste — puis ce qui est dû à gauche
                   (droit d'inscription, frais d'inscription) et ce qui est payé à droite (comment payer, versements, étalement). */}
               <SyntheseFinances etudId={id} annee={annee} recharge={finRev} />
               <div className="grid gap-5 lg:grid-cols-2 items-start">
@@ -2678,7 +2647,7 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
 
           {onglet === 'parcours' && (
             <div>
-              {/* LE COMMENTAIRE DU CONSEIL DES ÉTUDES (audit du 28 octobre 2026) : importé avec
+              {/* LE COMMENTAIRE DU CONSEIL DES ÉTUDES : importé avec
                   les résultats, il n'était lu nulle part. */}
               {data.commentaires_ce?.length > 0 && (
                 <div className="px-5 pt-3 space-y-1.5">
@@ -2696,13 +2665,12 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
                   cadre du schéma s'arrêtait donc avant elle. Les deux blocs
                   doivent avoir exactement la même largeur pour se lire comme
                   un seul écran. */}
-              {/* CÔTE À CÔTE SUR UN ÉCRAN LARGE (Charles, 26 septembre 2026) :
+              {/* CÔTE À CÔTE SUR UN ÉCRAN LARGE :
                   le schéma à gauche, les notes par année à droite — la vue
                   d'ensemble et le détail d'un seul regard, sans faire défiler.
                   Sur un écran étroit, l'un revient sous l'autre. */}
-              {/* 3.6.003 — la ligne du PAE passe AU-DESSUS du schéma : elle se lit sans faire défiler. */}
-              {/* LA FICHE EST LA VUE DU PARCOURS ET DES NOTES (Charles, 2 octobre
-                  2026) : le PAE se travaille dans la revue. Il se résume ici en
+              {/* la ligne du PAE passe AU-DESSUS du schéma : elle se lit sans faire défiler. */}
+              {/* LA FICHE EST LA VUE DU PARCOURS ET DES NOTES : le PAE se travaille dans la revue. Il se résume ici en
                   une ligne, et le programme détaillé se déplie au besoin. */}
               <div className="px-0 pt-3 flex flex-wrap items-center gap-2 text-sm">
                 <b>PAE {annee}</b>
@@ -2719,8 +2687,8 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
                 verso={ue => <GrilleParcours etudId={id} peutEcrire={passeRole(['admin', 'editeur']) && ecritModule('etudiants')} annee={annee} ueFocus={ue} />} />
 
 
-              {/* 3.5.986 — Le programme détaillé caché (`hidden`) est retiré : aucun état n’en dépendait — la ligne ci-dessus lit
-                  `paeValide` et `paeConfirme`, posés par `chargerPAE` ; le PAE se compose dans la revue (Charles, 4 décembre 2026). */}
+              {/* Le programme détaillé caché (`hidden`) est retiré : aucun état n’en dépendait — la ligne ci-dessus lit
+                  `paeValide` et `paeConfirme`, posés par `chargerPAE` ; le PAE se compose dans la revue. */}
               </div>
           )}
         </div>
@@ -2798,7 +2766,7 @@ export default function Etudiants() {
   const [etudiants, setEtudiants] = useState([]);
   const [recherche, setRecherche] = useState('');
   const [section, setSection] = useState('');
-  /* LES FILTRES DE LA LISTE — demandés par Charles le 21 septembre 2026 :
+  /* LES FILTRES DE LA LISTE — demandés :
      « section, BA1, sans section, sans UE… ». Ils portent sur la liste déjà
      chargée : le serveur rend pour chaque étudiant sa section (posée ou
      déduite), son niveau et son nombre d'UE — il n'y a rien à redemander. */
@@ -2806,12 +2774,12 @@ export default function Etudiants() {
   const [fUE, setFUE] = useState('');             // '' | sans | avec
   const [fRatt, setFRatt] = useState('');         // '' | posee | deduite | aucune
   // Les nouveaux inscrits : aucune trace avant l'année de travail.
-  // '' tous · 'primo' les primo-arrivés · 'anciens' les autres (2 octobre 2026).
+  // '' tous · 'primo' les primo-arrivés · 'anciens' les autres.
   const [fPrimo, setFPrimo] = useState('');
-  const [fPlus60, setFPlus60] = useState(false);   // plus de 60 ECTS au programme (3 octobre 2026)
-  // VISITE MÉDICALE MANQUANTE (3.5.283) : sans visite, ou visite échue — l'état vient de /api/sante/etats, lu à la demande.
+  const [fPlus60, setFPlus60] = useState(false);   // plus de 60 ECTS au programme
+  // VISITE MÉDICALE MANQUANTE : sans visite, ou visite échue — l'état vient de /api/sante/etats, lu à la demande.
   const [fSante, setFSante] = useState(false);
-  // LA PIÈCE D'IDENTITÉ EXPIRÉE (3.5.906) : expirée ou qui expire dans les deux mois — direction et secrétariat.
+  // LA PIÈCE D'IDENTITÉ EXPIRÉE : expirée ou qui expire dans les deux mois — direction et secrétariat.
   const [fPiece, setFPiece] = useState(false);
   const [etatsPiece, setEtatsPiece] = useState(null);
   useEffect(() => {
@@ -2823,14 +2791,14 @@ export default function Etudiants() {
     if (!fSante || etatsSante) return;
     fetch('/api/sante/etats', { headers: authHeaders() }).then(r => (r.ok ? r.json() : { etats: {} })).then(j => setEtatsSante(j.etats || {})).catch(() => setEtatsSante({}));
   }, [fSante, etatsSante]);
-  // CE QUI MANQUE AU DOSSIER (9 octobre 2026) : '' · 'tout' (au moins un champ) · une clé de MANQUES.
+  // CE QUI MANQUE AU DOSSIER : '' · 'tout' (au moins un champ) · une clé de MANQUES.
   const [fManque, setFManque] = useState('');
   // « Doublons » : ne garder que les étudiants dont le nom+prénom (accents et
   // casse ignorés) existe sur PLUSIEURS fiches — les dossiers coupés en deux.
   const [fDoublons, setFDoublons] = useState(false);
-  const [filtresOuverts, setFiltresOuverts] = useState(false);   // panneau « Filtres » (3.1.456)
+  const [filtresOuverts, setFiltresOuverts] = useState(false);   // panneau « Filtres »
   const [sections, setSections] = useState([]);
-  /* LE LIEN « /etudiants?id=… » OUVRE LA FICHE (3.5.714, Charles : « quand je clique, cela ne va pas dans le dossier ») : les
+  /* LE LIEN « /etudiants?id=… » OUVRE LA FICHE : les
      notifications (PAE contesté…) et le bandeau des partis y mènent ; rien ne lisait ce paramètre. À l'ouverture, et à chaque
      navigation dans l'application (Lien ou retour). */
   const idDeLAdresse = () => { try { const v = Number(new URLSearchParams(window.location.search).get('id')); return v > 0 ? v : null; } catch { return null; } };
@@ -2874,16 +2842,16 @@ export default function Etudiants() {
   const [importEtal, setImportEtal] = useState(false);
   const [rappelImp, setRappelImp] = useState(false);
   const [paeEnLigne, setPaeEnLigne] = useState(false);
-  // LES REFUS EN 2E SESSION (3.5.029) : ouverts aussi depuis la notification (/etudiants?outil=refus2).
+  // LES REFUS EN 2E SESSION : ouverts aussi depuis la notification (/etudiants?outil=refus2).
   const [refus2, setRefus2] = useState(() => { try { return new URLSearchParams(window.location.search).get('outil') === 'refus2'; } catch { return false; } });
-  // Le lien d'une notification « Message de… » (3.5.707) ouvre les messages aux étudiants, sur les envoyés et leurs réponses.
+  // Le lien d'une notification « Message de… » ouvre les messages aux étudiants, sur les envoyés et leurs réponses.
   const [messagesEtud, setMessagesEtud] = useState(() => { try { return new URLSearchParams(window.location.search).get('outil') === 'messages-etudiants'; } catch { return false; } });
-  // LES PHOTOS À VALIDER (3.5.606) : ouvertes aussi depuis la notification (/etudiants?outil=photos).
-  // ÉCRIRE AUX ÉTUDIANTS, COUPÉ POUR LE MOMENT POUR LA COORDINATION (3.5.650) : suit la fonction de Mise en service.
+  // LES PHOTOS À VALIDER : ouvertes aussi depuis la notification (/etudiants?outil=photos).
+  // ÉCRIRE AUX ÉTUDIANTS, COUPÉ POUR LE MOMENT POUR LA COORDINATION : suit la fonction de Mise en service.
   const ecrireCoord = useEcrireEtudiants(false);
   const [planningCesi, setPlanningCesi] = useState(false);
   const [photos, setPhotos] = useState(() => { try { return new URLSearchParams(window.location.search).get('outil') === 'photos'; } catch { return false; } });
-  // LES PIÈCES DEMANDÉES PAR LES ÉTUDIANTS (3.5.645) : ouvertes aussi depuis la notification (/etudiants?outil=demandes-pieces).
+  // LES PIÈCES DEMANDÉES PAR LES ÉTUDIANTS : ouvertes aussi depuis la notification (/etudiants?outil=demandes-pieces).
   const [demandesPieces, setDemandesPieces] = useState(() => { try { return new URLSearchParams(window.location.search).get('outil') === 'demandes-pieces'; } catch { return false; } });
   const [visitesStage, setVisitesStage] = useState(false);
   const [rapportPAE, setRapportPAE] = useState(false);
@@ -3113,8 +3081,7 @@ export default function Etudiants() {
       if (anneeCohorte) params.set('annee', anneeCohorte);
       if (statut) params.set('statut', statut);
       if (ueCohorte) params.set('ue_num', ueCohorte);
-      /* LA RECHERCHE NE PART PLUS AU SERVEUR (7 octobre 2026 : « si je vide la
-         cellule, il ne remet pas le filtre à zéro ») : un rechargement l'y
+      /* LA RECHERCHE NE PART PLUS AU SERVEUR : un rechargement l'y
          envoyait, la liste revenait réduite, et vider le champ ne la
          rechargeait pas. Elle filtre à l'écran, sur la cohorte entière. */
       const rep = await fetch(`/api/etudiants?${params}`, { headers: authHeaders() });
@@ -3144,17 +3111,17 @@ export default function Etudiants() {
   useEffect(() => { charger(); /* eslint-disable-next-line */ },
     [annee, section, anneeCohorte, ueCohorte, statut]);
   const [frises, setFrises] = useState(null);
-  // LA DÉSINSCRIPTION DEPUIS LA LISTE (3.5.395).
+  // LA DÉSINSCRIPTION DEPUIS LA LISTE.
   const [desinscrire, setDesinscrire] = useState(null);
   const peutDesinscrire = passeRole(['admin', 'editeur']);
   useEffect(() => {
-    // UNE FOIS LA LISTE ARRIVÉE (3.5.699) : avant, les frises se demandaient aussi pour la liste vide du premier rendu — deux calculs.
+    // UNE FOIS LA LISTE ARRIVÉE : avant, les frises se demandaient aussi pour la liste vide du premier rendu — deux calculs.
     if (!annee || !etudiants?.length) return;
     let vivant = true;
     fetch(`/api/etudiants/frises?annee=${encodeURIComponent(annee)}`, { headers: authHeaders() })
       .then(r => (r.ok ? r.json() : null)).then(j => { if (vivant) setFrises(j); }).catch(() => {});
     return () => { vivant = false; };
-    /* RELUES AVEC LA LISTE (14 octobre 2026) : après un import qui change des rattachements, la
+    /* RELUES AVEC LA LISTE : après un import qui change des rattachements, la
        liste se regroupait mais les frises restaient celles d'avant — une frise d'Optique sous
        Optométrie. Elles suivent désormais chaque rechargement de la liste. */
   }, [annee, etudiants]);
@@ -3264,8 +3231,7 @@ export default function Etudiants() {
      recherche qui trouve puis cache n'est pas une recherche. Le repli fait à
      la main pendant la recherche est respecté, et oublié à la suivante ; sans
      recherche, les volets restent fermés, comme avant. */
-  /* ET PENDANT N'IMPORTE QUEL FILTRE (Charles, 30 septembre 2026 : « quand je
-     fais un filtre, il mélange les volets par section et le filtre »). Seule
+  /* ET PENDANT N'IMPORTE QUEL FILTRE. Seule
      la recherche par nom ouvrait les volets : filtrer « BA1 » laissait trois
      volets fermés dont les comptes ne disaient pas qu'ils étaient filtrés —
      on ne savait plus si « 61 étudiants » était la section ou le filtre. Tout
@@ -3282,10 +3248,10 @@ export default function Etudiants() {
      La colonne et les volets lisaient la liste des sections de TOUTES ses
      unités : un étudiant de TIM inscrit à l'UE hors cursus (rangée sous
      Restart) et à une UE commune rangée sous Optique s'affichait
-     « RESTART, Optique, TIM » et paraissait dans trois volets. Charles l'a
-     lu, le 21 septembre, comme « Optique mis chez tout le monde » — la base
+     « RESTART, Optique, TIM » et paraissait dans trois volets. On l.a
+     lu, comme « Optique mis chez tout le monde » — la base
      n'avait rien : aucun étudiant rattaché à Optique. C'est la leçon de
-     l'UE 95 (2.11.1), repayée à l'écran : la section d'une UE n'est pas un
+     l'UE 95, repayée à l'écran : la section d'une UE n'est pas un
      rattachement. Le serveur calculait déjà la bonne réponse
      (`section_rattachement` : posée, sinon déduite sans les unités hors
      cursus) ; l'écran ne s'en servait pas. */
@@ -3295,7 +3261,7 @@ export default function Etudiants() {
       const s = e.section_rattachement || '(sans section)';
       if (!par.has(s)) par.set(s, []);
       par.get(s).push(e);
-      /* LE SECOND CURSUS (14 octobre 2026) : un cursus compatible actif — l'Optique d'un étudiant
+      /* LE SECOND CURSUS : un cursus compatible actif — l'Optique d'un étudiant
          d'Optométrie — le fait paraître aussi sous sa section, avec sa frise. Même fiche au clic. */
       for (const s2 of Object.keys(frises?.secondaires?.[e.id] || {})) {
         if (s2 === s) continue;
@@ -3382,7 +3348,7 @@ export default function Etudiants() {
     const j = await rep.json().catch(() => ({}));
     if (!rep.ok) { informer(j.error || `Refusé (${rep.status})`); return; }
     if (j.refuses?.length) informer(`${j.faits} traité(s). ${j.refuses.length} hors de votre périmètre, laissé(s) tels quels.`);
-    // Archivé ou sorti : ses unités sans résultat de l'année sont retirées dans le même geste (3.5.270).
+    // Archivé ou sorti : ses unités sans résultat de l'année sont retirées dans le même geste.
     if ((statutCible === 'archive' || statutCible === 'sorti') && j.programme) {
       const p = j.programme;
       if (p.ues || p.conservees?.length) informer(`${p.ues} unité(s) retirée(s) du programme de ${p.etudiants} étudiant(s).${p.conservees?.length ? ` ${p.conservees.length} unité(s) portant une note ou un report restent.` : ''}`);
@@ -3456,12 +3422,12 @@ export default function Etudiants() {
     { cle: 'rapport-pae', label: 'Rapport PAE', icon: IconTable,
       description: "Unités inscrites, par étudiant", onClick: () => setRapportPAE(true) },
   ];
-  /* 3.5.986 — SORTIR → ÉDITIONS (Charles, 4 décembre 2026 : « tout ce qui sort passe par Éditions »). Le rapport « Parcours des
+  /* SORTIR → ÉDITIONS. Le rapport « Parcours des
      étudiants », le PAE des cochés, leurs coordonnées et l'export Excel de la section quittent la barre de sélection et le
      centre d'échanges : ils paraissent en tête d'Éditions, « De cet écran ». */
   const [editionsPAE, setEditionsPAE] = useState(false);
   const cocheOuAvertir = fn => () => { if (!selEtudiants.size) { informer('Cochez d’abord des étudiants dans la liste.'); return; } fn(); };
-  /* 3.5.986 — ENTRER → IMPORTER (Charles, 4 décembre 2026) : les extraits de compte et le planning du CESI sont des imports ;
+  /* ENTRER → IMPORTER : les extraits de compte et le planning du CESI sont des imports ;
      ils paraissent dans la fenêtre « Importer » du rail (leurs entrées de tiroir restent). */
   const roleSecr = passeRole(['admin', 'editeur']);
   useImportsEcran([
@@ -3483,7 +3449,7 @@ export default function Etudiants() {
       onClick: () => exporterSection() },
   ]);
 
-  // Depuis 3.1.20, le verdict du serveur lui-même (Configuration → Accès compris).
+  // le verdict du serveur lui-même (Configuration → Accès compris).
   const droitsRail = useDroits();
   const peutImporter = droitsRail.peut('etudiants.import');
   const peutReprendre = droitsRail.passe('admin', 'directeur', 'directeur_adjoint');
@@ -3531,22 +3497,21 @@ export default function Etudiants() {
     { label: 'Inscrire', items: [
       ...(droitsRail.peut('etudiants.creer') ? [{ key: 'nouvel-etudiant', label: 'Créer un étudiant',
         icon: IconUserPlus, onClick: () => setNouvel(true) }] : []),
-      /* CE QUI RÉPARE LES DOSSIERS, À CÔTÉ DE CE QUI LES CRÉE (lot 4, 2 octobre
-         2026). Quatre outils, une seule entrée : une icône se mérite. */
+      /* CE QUI RÉPARE LES DOSSIERS, À CÔTÉ DE CE QUI LES CRÉE. Quatre outils, une seule entrée : une icône se mérite. */
       { key: 'controles-dossiers', label: 'Contrôler les dossiers', icon: IconListSearch,
         onClick: () => {
           let f = 'doublons';
           try { f = sessionStorage.getItem('lucie.outil.face') || f; sessionStorage.removeItem('lucie.outil.face'); } catch { /* */ }
           setControles(f);
         } },
-      /* LA PRÉSENCE PAR QR, CÔTÉ SECRÉTARIAT (lot 4, 28 octobre 2026) : les
+      /* LA PRÉSENCE PAR QR, CÔTÉ SECRÉTARIAT : les
          téléphones liés, le journal, les réglages. Direction et secrétariat ; la
-         coordination en lecture, sur ses sections (28 octobre 2026). */
+         coordination en lecture, sur ses sections. */
       ...(droitsRail.passe('admin', 'editeur', 'coordination') ? [{ key: 'presence-qr', label: 'Suivi des présences — par UE, régularité, absences',
         icon: IconQrcode, onClick: () => setSuiviQR(true) }] : []),
-      /* LES EXTRAITS DE COMPTE (3.1.444) : ce que la banque a reçu, rattaché aux étudiants
+      /* LES EXTRAITS DE COMPTE : ce que la banque a reçu, rattaché aux étudiants
          par leur communication structurée. Secrétariat et direction. */
-      /* LES MESSAGES AUX ÉTUDIANTS (3.1.516) : lus dans leur espace ; leurs réponses reviennent à l'auteur. */
+      /* LES MESSAGES AUX ÉTUDIANTS : lus dans leur espace ; leurs réponses reviennent à l'auteur. */
       ...(droitsRail.passe('admin', 'editeur') || (droitsRail.passe('coordination') && ecrireCoord) ? [{ key: 'messages-etudiants', label: 'Écrire aux étudiants — messages dans leur espace',
         icon: IconMessages, onClick: () => setMessagesEtud(true) }] : []),
       ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'planning-cesi', label: 'Planning du CESI — visites médicales (import)',
@@ -3555,7 +3520,7 @@ export default function Etudiants() {
         icon: IconCamera, onClick: () => setPhotos(true) }] : []),
       ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'demandes-pieces', label: 'Pièces demandées par les étudiants',
         icon: IconFileDescription, onClick: () => setDemandesPieces(true) }] : []),
-      /* LES VISITES DE STAGE ont quitté ce rail (3.5.075) : Organisation → Stages → Visites et trajets. */
+      /* LES VISITES DE STAGE ont quitté ce rail : Organisation → Stages → Visites et trajets. */
       ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'extraits-bancaires', label: 'Extraits de compte — versements des étudiants',
         icon: IconCash, onClick: () => setExtraits(true) }] : []),
       ...(droitsRail.passe('admin', 'editeur') ? [{ key: 'rappel-impayes', label: 'Rappel des impayés — courriel aux étudiants en dette',
@@ -3571,17 +3536,17 @@ export default function Etudiants() {
         /* PAS DEUX FOIS LE MÊME DESSIN DANS UN RAIL. « Passage de classe »
            portait l'icône de l'axe Étudiants : replié, on visait l'un pour
            l'autre. Un escalier dit ce que fait l'action — on monte d'un an. */
-        /* LE MÊME ESCALIER, UN OUTIL PLUS LARGE (21 septembre 2026) : la
+        /* LE MÊME ESCALIER, UN OUTIL PLUS LARGE : la
            grille de composition, dont le passage d'année n'est plus qu'un
-           des gestes. On garde l'icône — c'est celle que Charles cherche. */
+           des gestes. On garde l'icône — c.est celle qu.on cherche. */
         icon: IconTablePlus, onClick: () => setComposer('composer') }] : []),
-      // LES REPORTS D'OFFICE (27 septembre 2026) : se posent seuls à chaque PAE
+      // LES REPORTS D'OFFICE : se posent seuls à chaque PAE
       // enregistré ; cette entrée rattrape les PAE composés avant.
       ...(droitsRail.passe('admin', 'directeur', 'directeur_adjoint', 'editeur') ? [{ key: 'reports', label: 'Reports de notes', icon: IconArrowForwardUp,
         onClick: () => setReportsOffice(true) }] : []),
-      /* LA REVUE DES PAE (1er octobre 2026) : les étudiants cochés s'il y en a,
+      /* LA REVUE DES PAE : les étudiants cochés s'il y en a,
          sinon la liste telle qu'elle est filtrée, dans son ordre. */
-      /* LE PAE EN LIGNE (3.1.515) : ce que les étudiants ont coché dans leur espace ; la coordination reprend, corrige
+      /* LE PAE EN LIGNE : ce que les étudiants ont coché dans leur espace ; la coordination reprend, corrige
          ou refuse. La fenêtre s'y règle, par la direction. */
       ...(droitsRail.peut('etudiants.pae_composer') ? [{ key: 'pae-en-ligne', label: 'PAE en ligne — propositions des étudiants',
         icon: IconInbox, onClick: () => setPaeEnLigne(true) }] : []),
@@ -3594,10 +3559,10 @@ export default function Etudiants() {
             section: e.section_rattachement || null, niveau: e.niveau || null }));
           if (l.length) setRevuePAE(l);
         } },
-      // « Valider les PAE » n'a plus d'entrée à lui (Charles, 26 septembre
+      // « Valider les PAE » n'a plus d'entrée à lui (
       // 2026 : « il est dans la fenêtre PAE ») : Valider est un des modes de
       // la fenêtre Composer les PAE.
-      // « Diplômes et titres » a quitté le rail (Charles, 4 octobre 2026 :
+      // « Diplômes et titres » a quitté le rail ( :
       // « c'est dans Éditions ») : il s'ouvre par l'avion, face Diplômes et titres.
     ] },
     // TOUT CE QUI ENTRE ET TOUT CE QUI SORT, DERRIÈRE UNE PORTE.
@@ -3608,8 +3573,8 @@ export default function Etudiants() {
     // filet, à la même place que sur Personnel et Organisation. L'écran dit
     // seulement COMMENT l'ouvrir.
   ];
-  /* 3.5.986 — Un seul jeu d'entrées : les tiroirs de l'axe (Axes.jsx) les nomment et les rangent ; cet écran ne fait que
-     leur fournir le geste, en une seule liste sans groupes à lui (Charles, 4 décembre 2026 : « une chose, une seule place »). */
+  /* Un seul jeu d'entrées : les tiroirs de l'axe (Axes.jsx) les nomment et les rangent ; cet écran ne fait que
+     leur fournir le geste, en une seule liste sans groupes à lui. */
   const RAIL = [{ label: 'Outils', items: RAIL_GROUPES.flatMap(sec => sec.items || []) }];
 
   /* UN OUTIL DEMANDÉ DEPUIS LE SOUS-MENU « PARCOURS » D'UN AUTRE ÉCRAN : l'axe
@@ -3649,13 +3614,12 @@ export default function Etudiants() {
           nulle part laisse l'écran sans point d'entrée pour le regard. */}
       <h1 className="titre-ecran">
         Étudiants <span className="compte">· {filtres.length}</span>
-        {/* 3.5.986 — Un seul compte dans le titre (Charles, 4 décembre 2026) : les effectifs de l'année passent dans « ? ». */}
+        {/* Un seul compte dans le titre : les effectifs de l'année passent dans « ? ». */}
         <span className="ml-2 align-middle text-base font-normal"><EffectifsCourts /></span>
       </h1>
       <NettoyerArchives onFait={() => charger()} />
 
-      {/* UNE LIGNE, L'ESSENTIEL VISIBLE (3.1.456, maquette validée par Charles le 29 octobre 2026 :
-          « trop de boutons, cet écran est ancien »). Recherche, section, niveau et statut restent
+      {/* UNE LIGNE, L'ESSENTIEL VISIBLE. Recherche, section, niveau et statut restent
           sur la ligne ; le reste se range derrière « Filtres », et ce qui est actif se lit en
           pastilles sous la barre — un filtre caché dans un panneau ne passe jamais inaperçu. */}
       {(() => {
@@ -3674,7 +3638,7 @@ export default function Etudiants() {
           <label className="grid grid-cols-[110px_1fr] items-center gap-3 text-sm text-iip-texte">{libelle}{champ}</label>);
         return (
           <div className="space-y-2">
-            {/* UNE SEULE LIGNE, JAMAIS DEUX (3.1.468, Charles : « partout, une seule ligne de menu »). Sur un
+            {/* UNE SEULE LIGNE, JAMAIS DEUX. Sur un
                 écran étroit (iPad), les statuts passent d'une rangée de boutons à une liste. */}
             <div className="flex gap-2.5 flex-nowrap items-center">
               <div className="relative flex-1 min-w-[140px]">
@@ -3730,7 +3694,7 @@ export default function Etudiants() {
                         <option value="deduite">Section déduite seulement</option>
                         <option value="aucune">Aucune section</option>
                       </select>))}
-                    {/* LES DOSSIERS À COMPLÉTER (9 octobre 2026) : un champ à la fois. */}
+                    {/* LES DOSSIERS À COMPLÉTER : un champ à la fois. */}
                     {ligne('Dossier', (
                       <select value={fManque} onChange={e => setFManque(e.target.value)} className="controle w-full"
                         title="Ne montrer que les dossiers auxquels manque ce renseignement">
@@ -3804,17 +3768,17 @@ export default function Etudiants() {
       {/* La sélection doit se voir : sinon on l'oublie, et on s'étonne
           d'imprimer douze pièces au lieu de toute la liste. */}
       {selEtudiants.size > 0 && (
-        /* UN FOND PLEIN (Charles, 28 septembre 2026 : « souci de transparence »).
+        /* UN FOND PLEIN.
            La barre reste collée en haut quand la liste défile ; translucide, elle
            laissait passer les lignes et son texte devenait illisible. Marine
-           pâle et opaque, comme les bandeaux depuis 2.12.274. */
+           pâle et opaque, comme les bandeaux. */
         <div className="sticky top-2 z-20 flex items-center justify-between gap-3 flex-wrap
                         px-4 py-2 rounded-carte shadow-pose"
           style={{ background: 'var(--blanc)', border: '1px solid var(--c-filet, rgb(var(--gris-200)))' }}>
           {/* LE COMPTEUR DIT CE QU'ON VOIT, ET CE QU'ON NE VOIT PAS. La sélection
               survit aux filtres — c'est voulu —, mais « 204 sélectionnés » au
               milieu d'une liste filtrée à trente a été lu, à juste titre, comme
-              un nombre faux (Charles, 21 septembre). On dit combien sont
+              un nombre faux. On dit combien sont
               affichés parmi eux, et l'on permet de vider ou de ramener la
               sélection à ce qui est à l'écran : c'est sur la sélection entière
               qu'agissent Imprimer et Composer. */}
@@ -3836,7 +3800,7 @@ export default function Etudiants() {
             <button className="underline font-normal text-second text-slate-500"
               onClick={() => setSelEtudiants(new Set())}>Tout désélectionner</button>
           </span>
-          {/* 3.5.986 — UNE ACTION FORTE, LE RESTE DANS « PLUS » (Charles, 4 décembre 2026). Le PAE des cochés et leurs coordonnées
+          {/* UNE ACTION FORTE, LE RESTE DANS « PLUS ». Le PAE des cochés et leurs coordonnées
               sortent par Éditions ; « Vider » est le lien « Tout désélectionner » à côté du compte. */}
           <div className="flex gap-2 flex-nowrap items-center">
             <button onClick={() => setComposer('selection')}
@@ -3849,7 +3813,7 @@ export default function Etudiants() {
               return <MenuPoints libelle="Plus" titre="Les autres gestes sur les étudiants cochés" items={[
                 { label: 'Statut : marquer diplômé', cache: !statutOk, onClick: () => statuerSelection('diplome') },
                 { label: 'Statut : sortir du cursus (avec un motif)', cache: !statutOk, onClick: () => statuerSelection('sorti') },
-                /* LA RÉORIENTATION N'EST PAS UNE SORTIE (3.5.713) : changer de section rattache l'étudiant à la nouvelle. */
+                /* LA RÉORIENTATION N'EST PAS UNE SORTIE : changer de section rattache l'étudiant à la nouvelle. */
                 { label: 'Statut : changer de section (réorientation)', cache: !statutOk, onClick: () => reorienterSelection() },
                 { label: 'Statut : archiver', cache: !statutOk, onClick: () => statuerSelection('archive') },
                 { label: 'Statut : réintégrer (en cours)', cache: !statutOk, onClick: () => statuerSelection(null) },
@@ -3893,7 +3857,7 @@ export default function Etudiants() {
                    qui a coupé une coordination de ses propres étudiants. Le
                    volet n'a pas d'en-tête quand il est seul (il ne sépare
                    rien), donc pas de « + » pour l'ouvrir ; fermé par défaut,
-                   il ne s'ouvrait JAMAIS. Loubna Rougui, limitée à
+                   il ne s'ouvrait JAMAIS. Une coordination limitée à
                    Psychomotricité, voyait « Étudiants · 126 » au-dessus d'un
                    tableau vide. Invisible depuis un compte qui voit toutes
                    les sections : il y a alors toujours plusieurs volets. */
@@ -3912,7 +3876,7 @@ export default function Etudiants() {
                         ne rien dire de plus. */}
                     {parSection.length > 1 && (
                       <tr className="tab-repere">
-                        {/* TOUTE UNE SECTION EN UN CLIC (3.1.454, Charles) : la case coche ses étudiants
+                        {/* TOUTE UNE SECTION EN UN CLIC : la case coche ses étudiants
                             AFFICHÉS — filtres compris, section repliée ou non. */}
                         <td className="px-3 py-2 w-10">
                           {(() => {
@@ -3947,8 +3911,7 @@ export default function Etudiants() {
                     <input type="checkbox" checked={selEtudiants.has(e.id)}
                       onChange={() => basculerSelection(e.id)} />
                   </td>
-                  {/* UNE LIGNE DE 40 PX, COMME LES AUTRES TABLEAUX (Charles, 26
-                      septembre 2026) : nom et matricule sur une ligne, sans
+                  {/* UNE LIGNE DE 40 PX, COMME LES AUTRES TABLEAUX : nom et matricule sur une ligne, sans
                       pastille d'initiales ; l'icône du PAE dans sa colonne ;
                       l'e-mail reste dans la fiche et dans la recherche. */}
                   <td className="px-3 py-1 h-10 whitespace-nowrap">
@@ -3965,8 +3928,7 @@ export default function Etudiants() {
                         manque : {(e.manques || []).map(k => LIBELLE_MANQUE[k] || k).join(', ')}
                       </span>)}
                   </td>
-                  {/* LE NIVEAU EN TÊTE DU TRAIN (3.6.013, Charles, 4 décembre 2026 : « on simplifie… il faut que TOUT
-                      tienne en largeur avec le petit train » ; projet B, mots « Par. B1 · Par. B2 · Dipl. · Par. ») :
+                  {/* LE NIVEAU EN TÊTE DU TRAIN :
                       plus de colonne Niveau ni PAE ; le mot court ouvre le train, le diplôme est une coche (détail
                       au survol), les gestes (PAE, espace, désinscrire, fiche) sont regroupés au bout de la ligne. */}
                   <td className="px-3 py-1">
@@ -4003,7 +3965,7 @@ export default function Etudiants() {
                         : e.pae_confirme ? 'Programme confirmé, PAE pas encore validé — ouvrir la revue' : 'PAE pas encore validé — ouvrir la revue'}>
                       <IconWritingSign size={15} style={{ color: e.pae_valide ? 'var(--c-reussi)' : 'rgb(var(--gris-300))' }} />
                     </button>
-                    {/* L'ŒIL DANS LA LISTE (3.5.174, Charles : « plus rapide ») : voir son espace étudiant — la direction. */}
+                    {/* L'ŒIL DANS LA LISTE : voir son espace étudiant — la direction. */}
                     {passeRole('admin') && (
                       <button type="button" className="p-0.5 ml-1 rounded hover:bg-slate-100 text-iip-blue align-middle" onClick={() => voirEspaceEtudiant(e.id)}
                         title="Voir son espace étudiant (lecture seule)" aria-label="Voir son espace étudiant"><IconEye size={15} /></button>)}
@@ -4025,7 +3987,7 @@ export default function Etudiants() {
 
       {controles && (
         <OutilsAFaces icone={IconListSearch} titre="Contrôler les dossiers"
-          /* 3.5.986 — Le sous-titre qui récitait les sept onglets est retiré : les onglets le disent (Charles, 4 décembre 2026). */
+          /* Le sous-titre qui récitait les sept onglets est retiré : les onglets le disent. */
           faceInitiale={controles} onFermer={() => { setControles(null); charger(); }}
           faces={[
             { cle: 'sections', label: 'Sections à poser', rendu: <SectionsAPoser /> },
@@ -4114,17 +4076,17 @@ export default function Etudiants() {
       {echanges && (
         <CentreEchanges onClose={() => setEchanges(false)}
           sorties={[
-            /* 3.5.986 — « Export de la section » est passé dans Éditions (« De cet écran »). */
+            /* « Export de la section » est passé dans Éditions (« De cet écran »). */
           ]}
           entrees={[
             /* EN TÊTE : c'est l'import d'une rentrée, et il n'avait pas de
                porte — la création était une case cachée de l'importateur sur
-               mesure, qui annonce COMPLÉTER. Le nom est celui de Charles. */
+               mesure, qui annonce COMPLÉTER. Le nom est celui. */
             { cle: 'creer-externe', ok: peutImporter, titre: 'Créer des étudiants sur base d’une base de données externe',
               quoi: 'Ouvrir les dossiers d’une nouvelle promotion ; ceux qui existent déjà sont complétés, jamais dédoublés.',
               attend: 'l’export eCampus des étudiants (R_Etudiants_Excel, .xls)',
               onClick: () => setImportSignaletique(true) },
-            /* LES ORTHOPTISTES DE LA HELB (30 septembre 2026) : ils suivent le
+            /* LES ORTHOPTISTES DE LA HELB : ils suivent le
                tronc commun organisé par l'IIP, sans passer par eCampus. */
             { cle: 'creer-helb', ok: peutImporter, titre: 'Créer les étudiants d’orthoptie (HELB)',
               quoi: 'Ouvrir les dossiers de la section Orthoptie et y rattacher les unités du tronc commun ; ceux qui existent déjà sont complétés.',
@@ -4140,7 +4102,7 @@ export default function Etudiants() {
               quoi: 'Créer ou compléter les dossiers depuis la liste officielle.',
               attend: "l'export eCampus (.xlsx)",
               onClick: () => setImportListe(true) },
-            /* REPRENDRE UNE SECTION D'UNE ANNÉE PASSÉE (3.5.514, ATNUP 2025-2026) : la liste des inscrits et celle des diplômés. */
+            /* REPRENDRE UNE SECTION D'UNE ANNÉE PASSÉE : la liste des inscrits et celle des diplômés. */
             { cle: 'reprise', ok: peutImporter, titre: 'Reprendre une section d’une année passée',
               quoi: 'Créer ou compléter les dossiers, les inscrire aux unités de la section et poser le résultat global des diplômés (la même cote dans chaque unité).',
               attend: 'la liste des inscrits et la liste des diplômés (.xlsx)',
@@ -4158,8 +4120,7 @@ export default function Etudiants() {
               attend: 'plusieurs Suivi_etudiants_XXX.xlsm',
               onClick: () => setImportHisto(true) },
             /* LA REPRISE PAR TABLEAU PLAT vivait dans une barre de boutons de
-               la délibération (Charles, 3 octobre 2026 : « ce menu n'était que
-               pour moi, il peut partir si on a les liens dans Importer »). */
+               la délibération. */
             { cle: 'tableau-plat', ok: peutReprendre && !transfertsFermes.classeur_suivi, titre: 'Reprendre une année depuis un tableau plat',
               quoi: 'Une année déjà délibérée : une ligne par étudiant, unité et session, dates du jury comprises.',
               attend: 'un tableau plat, une ligne par décision',
@@ -4180,12 +4141,12 @@ export default function Etudiants() {
               quoi: 'Voir ce qui diffère entre un fichier et la base, sans rien écrire.',
               attend: "n'importe quel classeur d'étudiants",
               onClick: () => setComparaison(true) },
-            /* INSCRIRE UNE LISTE (14 octobre 2026, double cursus Optométrie + Opticien). */
+            /* INSCRIRE UNE LISTE. */
             { cle: 'inscrire-liste', ok: peutImporter, titre: 'Inscrire une liste à des unités',
               quoi: 'Une liste d’étudiants (nom, matricule, NISS…) : les retrouver, créer les absents, les inscrire aux unités cochées.',
               attend: 'une liste nominative (.xlsx)',
               onClick: () => setInscrireListe(true) },
-            /* LES TFE (15 octobre 2026) : listes, tableaux avec promoteur, plannings de défense en Word. */
+            /* LES TFE : listes, tableaux avec promoteur, plannings de défense en Word. */
             { cle: 'tfe', ok: peutImporter, titre: 'Importer des TFE',
               quoi: 'Titres, jurys et défenses : une liste (nom, titre), un tableau avec promoteur, ou le planning de défense en Word.',
               attend: 'un ou plusieurs fichiers (.xlsx, .ods, .docx)',
@@ -4203,8 +4164,7 @@ export default function Etudiants() {
       )}
 
       {diplomation && (
-        /* LES DIPLÔMES SORTENT PAR ÉDITIONS (Charles, 2 octobre 2026 : « c'est
-           dans Éditions ») : l'entrée du rail garde sa rosette, et ouvre le
+        /* LES DIPLÔMES SORTENT PAR ÉDITIONS : l'entrée du rail garde sa rosette, et ouvre le
            centre sur sa famille — la même fenêtre que partout. */
         <CentreImpressionCentral ongletInitial="etudiants" familleInitiale="diplomes"
           onClose={() => setDiplomation(false)} />
@@ -4284,7 +4244,7 @@ export default function Etudiants() {
 }
 
 
-/* LES EFFECTIFS À CÔTÉ DU TITRE (3.5.196, Charles : « 901 dans Gestion, 899 dans Étudiants ») : le nombre de la liste est ce qui est
+/* LES EFFECTIFS À CÔTÉ DU TITRE : le nombre de la liste est ce qui est
    affiché ; à côté, les chiffres de l'année, de la même source que Gestion (lib/effectifs.js). */
 function EffectifsCourts() {
   const [e, setE] = useState(null);
@@ -4300,8 +4260,7 @@ function EffectifsCourts() {
     </BulleAide>);
 }
 
-/* LE CHOIX D'UNE UE D'UNE AUTRE SECTION (3.5.666, Charles : Rosephine DJEAGOU TEUKEN, TIM, admise à l'UE 67 de
-   psychomotricité). La section, puis l'unité de l'année ; l'ajout passe par la même porte que le reste du PAE, qui
+/* LE CHOIX D'UNE UE D'UNE AUTRE SECTION. La section, puis l'unité de l'année ; l'ajout passe par la même porte que le reste du PAE, qui
    demande le motif de la dérogation (« hors cursus ») et le garde. */
 function AjoutAutreSection({ etudId, annee, dejaLa, onFermer, onChoisir }) {
   const [section, setSection] = useState('');

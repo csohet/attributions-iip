@@ -23,7 +23,7 @@ import { passeRole } from '../lib/droits.js';
  * convention signée — et signale ce qui manque avant que le stage puisse
  * commencer, plutôt que de l'interdire : c'est le professeur de stage qui juge.
  */
-/* L'ÉTAT SE DÉDUIT (3.5.586, routes/stages.js → etatDuStage) : à préparer, prêt, en cours, terminé ; seuls « rompu » et
+/* L'ÉTAT SE DÉDUIT : à préparer, prêt, en cours, terminé ; seuls « rompu » et
    « annulé » se posent, avec un motif. */
 const STATUTS = {
   a_preparer: { libelle: 'À préparer', ton: 'alerte' },
@@ -43,7 +43,7 @@ export default function Stages({ etudId, annee, peutEcrire = true }) {
   const [message, setMessage] = useState(null);
   const [nouveauLieu, setNouveauLieu] = useState(null);
   const [minimum, setMinimum] = useState({ section: null, heures: null });
-  /* LE PROFESSEUR DE STAGE ET LA VACCINATION SE POSENT AUSSI ICI (3.5.074) : Organisation → Stages les exigeait (pièces
+  /* LE PROFESSEUR DE STAGE ET LA VACCINATION SE POSENT AUSSI ICI : Organisation → Stages les exigeait (pièces
      manquantes) sans que la fiche permette de les écrire — seule l'affectation en lot le pouvait. */
   const [profs, setProfs] = useState([]);
   useEffect(() => {
@@ -142,17 +142,13 @@ export default function Stages({ etudId, annee, peutEcrire = true }) {
           Aucun stage enregistré.
         </div>
       ) : (
-        /* UN TABLEAU À VOLETS, PAS DES TUILES (Charles, 8 octobre 2026 : « fais une
-           liste ou un tableau à volets, moderne ; sur chaque ligne, en visible, le
-           nombre d'heures, le lieu et la note, puis on déroule ; et la somme totale
-           pour vérifier le minimum de 600 h en TIM »). */
+        /* UN TABLEAU À VOLETS, PAS DES TUILES. */
         <div className="border border-slate-200 rounded-carte overflow-hidden">
           <div className="grid grid-cols-[6.5rem_minmax(0,1.3fr)_minmax(0,1.2fr)_4.5rem_3.5rem_5.5rem_2rem] gap-2 px-3 py-1.5 tab-entete text-xs font-semibold uppercase tracking-wide text-slate-500">
             <span>Période</span><span>Stage</span><span>Lieu</span><span className="text-right">Heures</span>
             <span className="text-right">Note</span><span>Statut</span><span />
           </div>
-          {/* LE TOTAL EN PREMIER (Charles, 8 octobre 2026 : « les totaux doivent TOUJOURS être en
-              premier dans les tableaux, sinon on doit scroller »), face au minimum de la section. */}
+          {/* LE TOTAL EN PREMIER, face au minimum de la section. */}
           {(() => {
             const total = stages.filter(x => !['rompu', 'annule'].includes(x.etat))
               .reduce((t, x) => t + (Number(x.heures_effectuees ?? x.heures_prevues) || 0), 0);
@@ -237,8 +233,7 @@ export default function Stages({ etudId, annee, peutEcrire = true }) {
                         onChange={e => maj(s.id, { lieu_id: e.target.value || null })}
                         className="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 text-sm">
                         <option value="">— à préciser —</option>
-                        {/* LE RÉPERTOIRE DE LA SECTION D'ABORD (Charles, 3 octobre
-                            2026) : les lieux connus pour cette UE, puis ceux de la
+                        {/* LE RÉPERTOIRE DE LA SECTION D'ABORD : les lieux connus pour cette UE, puis ceux de la
                             section, puis les autres. */}
                         {(() => {
                           const ue = String(s.ue_num || '');
@@ -281,7 +276,7 @@ export default function Stages({ etudId, annee, peutEcrire = true }) {
                   </Champ>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    {/* L'UNITÉ SE CHOISIT, ELLE NE SE TAPE PAS (2.12.208). */}
+                    {/* L'UNITÉ SE CHOISIT, ELLE NE SE TAPE PAS. */}
                     <Champ libelle="UE">
                       <ChoixUnite value={s.ue_num} annee={s.annee_scolaire} disabled={!peutEcrire}
                         onChange={v => maj(s.id, { ue_num: v })} className="w-full" />
@@ -329,7 +324,7 @@ export default function Stages({ etudId, annee, peutEcrire = true }) {
                   <div className="grid grid-cols-1 md:grid-cols-5 gap-3 pt-2 border-t border-slate-100">
                     <ChampTexte libelle="Autorisation le" valeur={s.autorisation_le} type="date"
                       onValider={v => maj(s.id, { autorisation_le: v })} lecture={!peutEcrire} />
-                    {/* LA CONVENTION SE LIT DU REGISTRE (3.5.586) : déposée plus bas, signée par la direction ; la date s'en déduit. */}
+                    {/* LA CONVENTION SE LIT DU REGISTRE : déposée plus bas, signée par la direction ; la date s'en déduit. */}
                     <Champ libelle="Convention signée">
                       <div className="text-sm py-1.5">{s.convention_le
                         ? <span style={{ color: 'var(--c-reussi)' }}>{fr(s.convention_le)}{s.convention_ref ? ` · ${s.convention_ref}` : ''}</span>
@@ -337,7 +332,7 @@ export default function Stages({ etudId, annee, peutEcrire = true }) {
                     </Champ>
                     <ChampTexte libelle="Casier modèle 2" valeur={s.casier_le} type="date"
                       onValider={v => maj(s.id, { casier_le: v })} lecture={!peutEcrire} />
-                    {/* LA VISITE MÉDICALE SE LIT DANS LA FICHE (3.5.283) : encodée une fois, onglet « Santé ». */}
+                    {/* LA VISITE MÉDICALE SE LIT DANS LA FICHE : encodée une fois, onglet « Santé ». */}
                     <Champ libelle="Visite médicale (CESI)">
                       <div className="text-sm py-1.5">
                         {s.visite?.date

@@ -2,7 +2,7 @@
 /**
  * suiviEtudiant.js — LE DOSSIER DE SUIVI DE L'ÉTUDIANT.
  *
- * Demandé par Jérôme (29 septembre 2026) : « pouvoir prendre des notes et des
+ * Demandé : « pouvoir prendre des notes et des
  * informations dans le dossier de l'étudiant. Comme pour les enseignants.
  * Évidemment, c'est confidentiel […] Seuls ses enseignants, la coordination
  * et la direction sont au courant. Des notes de suivi, des rapports, des
@@ -56,8 +56,7 @@ export function migrerSuiviEtudiant(dbx) {
   } catch (e) { console.error('[migration] etudiant_suivi :', e.message); }
 }
 
-/* QUI VOIT LE DOSSIER — LA DIRECTION CHOISIT (3.5.662, Charles, 23 novembre 2026 : « restreint à la direction et la
- * coordination ; je dois choisir qui voit »). Réglage `lucie_config` « suivi_etudiant_roles » : une liste de rôles, plus
+/* QUI VOIT LE DOSSIER — LA DIRECTION CHOISIT. Réglage `lucie_config` « suivi_etudiant_roles » : une liste de rôles, plus
  * « enseignants » (les enseignants de l'étudiant, par attribution). La direction le voit toujours. La coordination ne voit
  * que les étudiants de ses sections ; un autre rôle coché voit tous les dossiers. Défaut : la coordination seule. */
 export const ENSEIGNANTS = 'enseignants';
@@ -81,7 +80,7 @@ function peutVoirSuivi(user, etudId) {
     if (perim === null) return true;
     const { section } = sectionRattachement(etudId) || {};
     if (section && perim.includes(section)) return true;
-    // UN RATTACHEMENT DÉCLARÉ TRANCHE (30 septembre 2026) : un orthoptiste
+    // UN RATTACHEMENT DÉCLARÉ TRANCHE : un orthoptiste
     // inscrit au tronc commun, déclaré en Optométrie, ouvrait son dossier
     // confidentiel à la coordination d'Optométrie par cette seconde porte.
     if (db.prepare('SELECT section_rattachement s FROM etudiant WHERE id = ?').get(etudId)?.s) return false;

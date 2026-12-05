@@ -12,8 +12,7 @@ function nodeText(node) {
   return node.querySelectorAll('w\\:t').map(n => n.text).join('').trim();
 }
 
-/* LES PUCES ET LEURS NIVEAUX (Charles, 14 octobre 2026 : « l'import est parcellaire et, pour les
- * points de programme, ne prend pas les sous-puces » — UE 333). Le texte d'un paragraphe ne dit pas
+/* LES PUCES ET LEURS NIVEAUX. Le texte d'un paragraphe ne dit pas
  * s'il est une puce, ni à quel niveau : c'est la numérotation de Word (numbering.xml) et le retrait
  * qui le disent. On lit les deux : le FORMAT du niveau (puce, ou numéro — un numéro est un titre :
  * « PROGRAMME », l'intitulé d'un cours) et le RETRAIT effectif (celui du paragraphe, sinon celui du
@@ -149,7 +148,7 @@ function parseDP(xmlStr, numXml = null) {
   };
   /* UN TITRE DE SECTION EST UNE LIGNE À LUI. Cherchés n'importe où dans la
      ligne, « PROGRAMME » refermait les acquis au premier acquis qui parlait
-     du « programme de soins » (AeSI, 6 octobre 2026) : la liste s'arrêtait
+     du « programme de soins » : la liste s'arrêtait
      là, sans rien dire. Un titre commence la ligne (après son numéro
      éventuel), est écrit en CAPITALES et reste court ; un acquis, jamais. */
   const titre = corps => {
@@ -160,7 +159,7 @@ function parseDP(xmlStr, numXml = null) {
   const detFinalites = extractSection(titre('FINALIT[EÉ]S DE L.UNIT[EÉ]( DE FORMATION)?'), titre('CAPACIT[EÉ]S PR[EÉ]ALABLES( REQUISES)?'));
   const detCapacites = extractSection(titre('CAPACIT[EÉ]S PR[EÉ]ALABLES( REQUISES)?'), titre('ACQUIS D.APPRENTISSAGE'));
   const detAcquis    = extractSection(titre('ACQUIS D.APPRENTISSAGE'), titre('PROGRAMME'));
-  /* TOUTES LES RUBRIQUES GARDENT LEUR STRUCTURE (14 octobre 2026). « - » pour une puce, deux espaces
+  /* TOUTES LES RUBRIQUES GARDENT LEUR STRUCTURE. « - » pour une puce, deux espaces
      de plus par sous-niveau (le niveau se lit aux retraits successifs) ; « ### » pour un intertitre :
      un paragraphe NUMÉROTÉ, court, sans ponctuation finale — l'intitulé d'un cours au programme,
      « Finalités générales », « Capacités ». Une ligne ordinaire remet la pile des puces à zéro. */
@@ -242,10 +241,9 @@ function parseDP(xmlStr, numXml = null) {
         if (/^[-•–]|^\d+[.)]\s/.test(l)) commence = true;
         else { amorce.push(l); continue; }
       }
-      /* LES SOUS-POINTS D'UN ACQUIS (3.5.094, Charles : « les sous-acquis donnent la note de l'acquis ; on ne va pas plus
-         en détail »). « réaliser et présenter un premier bilan de son projet professionnel : » est suivi de ses sous-points
+      /* LES SOUS-POINTS D'UN ACQUIS. « réaliser et présenter un premier bilan de son projet professionnel : » est suivi de ses sous-points
          (« comparer…, », « identifier… ; ») : ils appartiennent à CET acquis — une ligne « – … » de sa description —, jamais
-         un chapeau ni un acquis de plus. La liste se ferme sur le sous-point qui finit par « ; » ou « . ». */
+         un chapeau ni un acquis de plus. La liste se ferme sur le sous-point qui finit par « ; » ou «. ». */
       if (enSous && out.length) {
         const t = l.replace(/^(?:[-•–o]\s+|\d+[.)]\s*)/, '').trim();
         out[out.length - 1].description += `\n– ${t}`;
@@ -370,8 +368,7 @@ export function pdfEnTexte(buffer, { layout = true } = {}) {
   });
 }
 
-/* LE PDF SCANNÉ (12 octobre 2026 — dossier 823808U34S2, soins de plaies : « Lucie ne veut pas
- * l'importer »). Onze pages d'IMAGES, pas une lettre de texte : pdftotext rendait du vide, et
+/* LE PDF SCANNÉ. Onze pages d'IMAGES, pas une lettre de texte : pdftotext rendait du vide, et
  * l'import répondait « code introuvable » sur un dossier parfaitement lisible à l'œil. Quand
  * un PDF ne porte pas de texte, on le fait LIRE : pdftoppm le met en images (300 dpi), tesseract
  * (français, mise en page automatique — c'est elle qui garde les colonnes du tableau de
@@ -629,8 +626,7 @@ function parseDPTexte(brut) {
   };
 }
 
-/* LE DOCUMENT 8 BIS — LE DOSSIER D'UNE UNITÉ « SANS CRÉDITS ASSOCIÉS » (formation continuée,
- * 12 octobre 2026 : 823808U34S2, infirmier relais en soins de plaies). Un autre gabarit que le
+/* LE DOCUMENT 8 BIS — LE DOSSIER D'UNE UNITÉ « SANS CRÉDITS ASSOCIÉS ». Un autre gabarit que le
  * dossier de 2011 : trois pages de formulaire — code « CODE DE L'U.E. (2) », intitulé en
  * minuscules sous « UNITE D'ENSEIGNEMENT », horaire minimum au point 8 —, puis les textes en
  * ANNEXES : 1 finalités, 2 capacités préalables, 3 acquis, 4 programme. Pas d'ECTS : c'est ce que
@@ -750,8 +746,7 @@ function paragraphes8bis(bloc) {
   return out.map(l => l.replace(/\s+/g, ' ').trim()).join('\n');
 }
 
-/* UN INTERTITRE DU DOSSIER N'EST PAS UN INTITULÉ D'UNITÉ (3.5.260, Charles : « gros souci ! nom des UE » — vingt UE de 2026-2027
-   s'appelaient « 2. Capacités préalables requises ») : l'intitulé est la première ligne en capitales sous « DOSSIER PÉDAGOGIQUE » ;
+/* UN INTERTITRE DU DOSSIER N'EST PAS UN INTITULÉ D'UNITÉ : l'intitulé est la première ligne en capitales sous « DOSSIER PÉDAGOGIQUE » ;
    quand le vrai titre n'y est pas en capitales, l'import prenait l'intertitre numéroté suivant. Il est refusé, comme toute rubrique. */
 export function estIntertitreDP(t) {
   const x = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -759,7 +754,7 @@ export function estIntertitreDP(t) {
     || /^(\d+\s*[.)]?\s*)?(capacites?\s+prealables?|finalites?|acquis\s+d.apprentissage|programme|horaire|constitution\s+des\s+groupes|charges?\s+de\s+cours|degre\s+de\s+maitrise|titres?\s+(pouvant|requis)|chargee?s?\s+de\s+cours)/i.test(x);
 }
 export async function parseDossierPedagogique(buffer) {
-  // Un ancien .doc (en-tête D0 CF 11 E0) : converti en .docx par LibreOffice, puis lu comme un .docx (3.5.466).
+  // Un ancien.doc (en-tête D0 CF 11 E0) : converti en.docx par LibreOffice, puis lu comme un.docx.
   if (estDocAncien(buffer)) buffer = await docEnDocx(buffer);
   // %PDF en tête : dossier publié par la Fédération. PK : un .docx.
   // Un PDF sans texte (un scan) passe par la lecture optique ; la réponse le dit.

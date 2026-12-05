@@ -15,8 +15,7 @@ import { eidReadAll, eidToProf } from '../lib/eid.js';
  * moyen d'entrer dans Lucie. Une fonction sans porte est une fonction qui
  * n'existe pas.
  *
- * L'IDENTITÉ, ET UNE SECTION (Charles, 28 octobre 2026 : « soit lui attribuer une section,
- * soit l'inscrire à au moins une UE »). La première UE, facultative, passe par la porte
+ * L'IDENTITÉ, ET UNE SECTION. La première UE, facultative, passe par la porte
  * unique du programme (`ecrireProgramme`, côté serveur) : ce n'est pas un troisième
  * endroit où inscrire, c'est la même porte, appelée d'ici. Le reste du programme se
  * compose dans l'onglet Parcours.
@@ -26,9 +25,7 @@ import { eidReadAll, eidToProf } from '../lib/eid.js';
  * avons passé une journée à réparer pour TIM. Le serveur cherche donc avant
  * d'écrire, et rend la main plutôt que de créer en double.
  */
-/* LE PLUS COURT CHEMIN VERS LA FICHE (Charles, 3 octobre 2026 : « pour créer
- * un étudiant, il faut juste soit lire la carte d'identité, soit ajouter nom et
- * prénom ; ensuite ça va direct dans la fiche »). Le reste — adresse par code
+/* LE PLUS COURT CHEMIN VERS LA FICHE. Le reste — adresse par code
  * postal et rues, nationalité en liste, section — se complète dans la fiche,
  * où la saisie est faite pour cela. La carte, quand on la lit, apporte en plus
  * la date et le lieu de naissance, le registre national, l'adresse et la
@@ -40,7 +37,7 @@ export default function NouvelEtudiant({ onClose, onCree }) {
   const [doublons, setDoublons] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [enCours, setEnCours] = useState(false);
-  // UNE SECTION OU UNE UE (Charles, 28 octobre 2026) : sans l'un ni l'autre, le dossier se perd.
+  // UNE SECTION OU UNE UE : sans l'un ni l'autre, le dossier se perd.
   const [sections, setSections] = useState([]);
   const [ues, setUes] = useState([]);
   const [section, setSection] = useState('');
@@ -75,7 +72,7 @@ export default function NouvelEtudiant({ onClose, onCree }) {
       };
       setForm(f => ({ ...f, nom: c.nom || f.nom, prenom: c.prenom || f.prenom }));
       setCarte(c); setDoublons(null);
-      // LA PHOTO DE LA CARTE (3.5.606) : gardée à part, posée sur la fiche après la création.
+      // LA PHOTO DE LA CARTE : gardée à part, posée sur la fiche après la création.
       photoCarte.current = /^data:image\/(jpeg|png);base64,/.test(String(m.photo || '')) ? m.photo : null;
     } catch (e) { setErreur(e.message); } finally { setEnCours(false); }
   }
@@ -119,7 +116,7 @@ export default function NouvelEtudiant({ onClose, onCree }) {
         </button>
         <button onClick={onClose} className="bouton ml-auto">Annuler</button>
       </>}>
-      {/* UNE SEULE MARGE, CELLE DE LA FENÊTRE (3.1.459, Charles : « alignement à revoir ») : un p-5 en
+      {/* UNE SEULE MARGE, CELLE DE LA FENÊTRE : un p-5 en
           plus décalait le contenu de 20 px par rapport au titre et au pied. */}
       <div className="space-y-4">
         <button type="button" onClick={lireCarte} disabled={enCours}
@@ -180,7 +177,7 @@ export default function NouvelEtudiant({ onClose, onCree }) {
         )}
 
         {erreur && <div className="text-second" style={{ color: 'var(--c-refuse, #9D4A38)' }}>{erreur}</div>}
-        {/* 3.5.986 — L'explication passe dans « ? » (Charles, 4 décembre 2026 : « expliquer → ? »). */}
+        {/* L'explication passe dans « ? ». */}
         <div className="flex justify-end"><BulleAide titre="Créer un étudiant" droite>
           Carte d'identité, ou nom et prénom — le reste se complète dans la fiche.{'\n\n'}
           La section est obligatoire : sans elle, le dossier n’apparaîtrait dans aucune liste. La fiche s'ouvre aussitôt :

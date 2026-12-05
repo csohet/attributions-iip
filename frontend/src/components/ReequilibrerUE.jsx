@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * RÉÉQUILIBRER COURS ET AUTONOMIE D'UNE UE (3.5.875, Charles, UE 255 : « une aide qui va proposer de mettre XX en autonomie »).
+ * RÉÉQUILIBRER COURS ET AUTONOMIE D'UNE UE.
  * La fenêtre ne calcule rien : elle montre la proposition du serveur (`POST /api/attributions/reequilibrer`, lib/reequilibrerUE.js),
  * laisse choisir cours par cours « basculer en autonomie » ou « compléter », puis renvoie la même requête avec `simulation: false`.
  */

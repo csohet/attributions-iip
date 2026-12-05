@@ -12,8 +12,7 @@ import EditeurTexte from './EditeurTexte.jsx';
 import { frDate, nomEcran, ouvrirConvention } from './ConventionStage.jsx';
 
 /**
- * LE REGISTRE DES CONVENTIONS — troisième face de Documentation (Charles,
- * 3 octobre 2026).
+ * LE REGISTRE DES CONVENTIONS — troisième face de Documentation.
  *
  * Quatre familles. Trois se COMPOSENT dans Lucie, sur un modèle que la
  * direction corrige comme un texte du corpus (versions en ajout seul) :
@@ -146,7 +145,7 @@ export default function RegistreConventions({ action, onActionFin }) {
 
   return (
     <>
-      {/* 3.5.986 — UNE BARRE, UNE LIGNE (Charles, 4 décembre 2026 : « quatre listes de filtres ») : l'année et la recherche
+      {/* UNE BARRE, UNE LIGNE : l'année et la recherche
           restent ; famille, état et section passent derrière « Filtres » ; le sous-titre derrière « ? ». */}
       <PageHeader titre={<span className="inline-flex items-center gap-2">Conventions
         <BulleAide titre="Conventions">Le registre des conventions de l’Institut — préparées ici, signées par la direction, contresignées par le partenaire.</BulleAide></span>} />

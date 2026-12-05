@@ -4,12 +4,11 @@ import db from '../db/index.js';
 import { dispensesDeLUE } from './dispenses.js';
 import { sansNonAdmis } from './nonAdmis.js';
 
-/* LES ÉTUDIANTS PAR COURS ET PAR GROUPE (3.5.850, Charles, 1er décembre 2026 : « ajouter liste des étudiants par cours et par
-   groupes », Éditions → Listes et rapports → Qui est inscrit ?). Unité par unité, chaque cours ; pour chaque cours, ses groupes
+/* LES ÉTUDIANTS PAR COURS ET PAR GROUPE. Unité par unité, chaque cours ; pour chaque cours, ses groupes
    (la répartition : organisation, activité, groupe), les inscrits sans groupe, puis les dispensés de CE cours à part ; un cours sans
    répartition donne tous ses inscrits. Sortis, archivés et « inscrits, non admis » n'y sont pas. */
 export function donneesParCours(annee, sections = null, f = {}) {
-  /* LA SÉLECTION (3.5.859, Charles : « choisir l'UE, ensuite éventuellement le cours, l'activité, et le groupe »). */
+  /* LA SÉLECTION. */
   const fUe = Number(f.ue) || null, fCours = f.cours ? String(f.cours) : null, fAct = f.activite != null && f.activite !== '' ? Number(f.activite) : null,
     fGrp = f.groupe ? String(f.groupe) : null;
   const ues = db.prepare(`SELECT DISTINCT i.ue_num, (SELECT u.ue_nom FROM ue u WHERE u.ue_num = i.ue_num AND u.annee_scolaire = i.annee_scolaire LIMIT 1) ue_nom,

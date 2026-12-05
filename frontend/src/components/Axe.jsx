@@ -35,10 +35,7 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
                                  Voir plus bas : sans lui, on retombe sur les
                                  rubriques puis le tiroir. */
                               ordreRail = null,
-                              /* DES SOUS-MENUS QUI GLISSENT (Charles, 2 octobre
-                                 2026 : « l'escalier devient Parcours, on y place
-                                 report de notes, valorisation des acquis et revue
-                                 des PAE »). [{ key, label, icone, hote,
+                              /* DES SOUS-MENUS QUI GLISSENT. [{ key, label, icone, hote,
                                  enfants: [{ key, label, icone }] }] — un enfant
                                  qui est un outil d'un autre écran ouvre l'écran
                                  hôte, qui lance l'outil (sessionStorage
@@ -51,7 +48,7 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
   // et l'icône qui la portait parasitait le rail replié de ceux qui
   // travaillent. Les idées ont désormais leur porte — « Proposer une
   // amélioration », présente sur tous les écrans, au même endroit.
-  /* LE RAIL SUIT LES DROITS, COMME LE MENU PRINCIPAL (Charles, 3 octobre 2026).
+  /* LE RAIL SUIT LES DROITS, COMME LE MENU PRINCIPAL.
      Une rubrique déclare son `module` : si le rôle n'a « rien » sur ce module,
      elle n'apparaît pas — un professeur ne voyait pas Gestion dans la barre,
      mais retrouvait dans le rail des écrans qui ne lui répondaient que par un
@@ -96,8 +93,7 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
    * on importe quelques fois par an.
    */
   const [portesEchanges, setPortesEchanges] = useState(null);
-  /* « IMPORTER » REVIENT DANS LE RAIL, À CÔTÉ D'ÉDITIONS (4 décembre 2026, Charles : « importer doit être dans le rail, comme
-     Éditions ») : sortir et faire entrer, au même endroit, sous le filet. */
+  /* « IMPORTER » REVIENT DANS LE RAIL, À CÔTÉ D'ÉDITIONS : sortir et faire entrer, au même endroit, sous le filet. */
   /* Les pièces et les imports que l'écran ouvert DÉCLARE (useEditionsEcran, useImportsEcran) : l'axe les porte. */
   const editionsEcran = useRegistreDeclarations();
   const importsEcran = useRegistreDeclarations();
@@ -147,7 +143,7 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
    * leurs deux filets teintés. La parenté reste lisible par le filet et par le
    * mouvement ; ce qui change, c'est qu'elle ne coupe plus la liste.
    *
-   * Tranché par Charles le 19 septembre 2026, contre deux autres options :
+   * Tranché, contre deux autres options :
    * ne remonter que la valorisation, et laisser l'ordre en place en
    * descendant seulement les diplômes et la corbeille. */
   const entreeRubrique = o => ({
@@ -183,7 +179,7 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
   for (const o of visibles) parCle.set(o.key, entreeRubrique(o));
   for (const it of sousOutils) if (!parCle.has(it.key)) parCle.set(it.key, it);
 
-  /* LES OUTILS QUI VALENT POUR TOUT L'AXE (3.5.075, Charles : le rail Étudiants « par étape du parcours »). Un outil vit sur
+  /* LES OUTILS QUI VALENT POUR TOUT L'AXE. Un outil vit sur
      l'écran qui le monte (Suivi des présences, Écrire aux étudiants… sur la liste des étudiants) : ailleurs dans l'axe, il
      disparaissait du rail. Déclaré ici, il garde sa place partout ; absent de l'écran ouvert, un clic ouvre son écran hôte et
      le lance (`lucie.outil`). Le libellé et l'icône déclarés ici l'emportent sur ceux de l'écran. */
@@ -197,22 +193,22 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
   }
 
   const [sousOuvert, setSousOuvert] = useState(null);
-  /* UN SEUL TIROIR OUVERT À LA FOIS (3.5.154, Charles : « deux menus ne peuvent pas être ouverts en même temps ») : le
+  /* UN SEUL TIROIR OUVERT À LA FOIS : le
      groupe qu'on vient d'ouvrir à la main l'emporte sur celui qui contient l'écran ouvert ; changer d'écran rend la main
      au groupe de l'écran. */
   useEffect(() => { setSousOuvert(null); }, [actif]);
   const choisi = sousOuvert && !String(sousOuvert).startsWith('ferme:') ? sousOuvert : null;
   for (const sm of sousMenus) {
-    /* PAS DE DROIT, PAS DE TIROIR (3.5.073) : un sous-menu qui porte la clé d'une rubrique que le rôle ne voit pas ne la fait
+    /* PAS DE DROIT, PAS DE TIROIR : un sous-menu qui porte la clé d'une rubrique que le rôle ne voit pas ne la fait
        pas revenir par la bande — une coordination sans Organisation voyait le laboratoire, les horaires et l'unité. */
     if (onglets.some(o => o.key === sm.key) && !visibles.some(o => o.key === sm.key)) continue;
     const enfants = (sm.enfants || []).map(e => {
-      // PAS DE DROIT, PAS D'ICÔNE (3.1.20) : un outil que la porte refuserait
+      // PAS DE DROIT, PAS D'ICÔNE : un outil que la porte refuserait
       // ne revient pas par le tiroir, même quand l'écran hôte n'est pas ouvert.
       if (e.peut && !e.peut()) return null;
       const present = parCle.get(e.key);
       if (present) return { ...present, label: e.label || present.label, icon: e.icone || present.icon };
-      // LES ÉTAPES D'UN ÉCRAN (3.5.130) : dans le tiroir de leur groupe, seulement quand l'écran est ouvert.
+      // LES ÉTAPES D'UN ÉCRAN : dans le tiroir de leur groupe, seulement quand l'écran est ouvert.
       if (e.seulementPresent) return null;
       // Une RUBRIQUE que le rôle ne voit pas ne revient pas par le tiroir.
       if (onglets.some(o => o.key === e.key)) return null;
@@ -223,18 +219,17 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
     for (const e of sm.enfants || []) parCle.delete(e.key);
     // UN SOUS-MENU QUI PORTE LA CLÉ D'UNE RUBRIQUE EST CETTE RUBRIQUE : elle
     // garde son geste (ouvrir son écran) et déplie ses outils dessous dès
-    // qu'on est chez elle ou chez l'un d'eux (« Inscriptions & PAE », 4 octobre 2026).
+    // qu'on est chez elle ou chez l'un d'eux.
     const rubrique = parCle.get(sm.key);
     if (rubrique && rubrique.onClick) {
-      // FERMÉ PAR DÉFAUT (Charles, 4 octobre 2026) : on arrive sur la rubrique
+      // FERMÉ PAR DÉFAUT : on arrive sur la rubrique
       // sans le tiroir ; un clic sur elle, quand on y est déjà, l'ouvre ou le
       // referme. Il reste ouvert tant qu'on travaille dans l'un de ses outils.
-      /* OUVERT DÈS LE PREMIER CLIC (3.5.119, Charles, 4 novembre 2026 : l'outil « Corriger une UE » restait introuvable —
-         le tiroir n'apparaissait qu'au second clic, règle du 4 octobre levée). On arrive sur la rubrique, ses outils sont
+      /* OUVERT DÈS LE PREMIER CLIC. On arrive sur la rubrique, ses outils sont
          dessous ; un clic de plus le referme (le geste universel de `RailDessine`). Le tiroir ne suit pas la rubrique quand
          on en change. */
       // OUVERT DÈS QU'ON EST SUR LA RUBRIQUE, quelle que soit la façon d'y arriver (clic, rechargement, lien) — sauf si on
-      // l'a replié soi-même (3.5.121, Charles : « pourquoi je dois cliquer deux fois ? »).
+      // l'a replié soi-même.
       const ouvertR = !choisi && sousOuvert !== `ferme:${sm.key}` && (enfants.some(e => e.actif) || rubrique.actif);
       parCle.set(sm.key, { ...rubrique, sous: ouvertR ? enfants : undefined,
         onClick: () => {
@@ -249,7 +244,7 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
       sous: ouvert ? enfants : undefined });
   }
 
-  /* L'ORDRE DU RAIL SE RÈGLE EN GLISSANT (mode mise en page, 3.1.256) : ce que
+  /* L'ORDRE DU RAIL SE RÈGLE EN GLISSANT : ce que
      l'administrateur a rangé l'emporte sur l'ordre écrit dans le code. En mode
      mise en page, un rail sans ordre déclaré devient un groupe qu'on peut ranger. */
   const mep = useMiseEnPage();

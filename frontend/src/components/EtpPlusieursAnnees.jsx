@@ -4,8 +4,7 @@ import { sectionOuverture } from '../lib/sectionDefaut.js';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { Tableau, Th, Td, Tr, TrTotal, EnteteCarte, useEditionsEcran } from './ui.jsx';
 
-/* L'ETP SUR PLUSIEURS ANNÉES (3.5.427, Charles, 13 novembre 2026 : « un bilan comparatif des ETP par section sur plusieurs années à
-   cocher ; pour TIM, la répartition des charges sur les trois dernières années et celle-ci, avec la HELB »). Gestion → Dotation →
+/* L'ETP SUR PLUSIEURS ANNÉES. Gestion → Dotation →
    ETP sur plusieurs années. Les années se cochent ; une section ou toutes ; trois lectures : par section (ou par bloc pour une
    section), par nature de charge, par professeur. IIP et HELB côte à côte, total. Barème du Pilotage : CT/800 + PP/1000. */
 
@@ -125,7 +124,7 @@ export default function EtpPlusieursAnnees() {
     XLSX.writeFile(wb, `ETP_${section || 'toutes'}_${cols.map(court).join('_')}.xlsx`);
   }
 
-  /* SORTIR → ÉDITIONS (3.5.986) : l'Excel des ETP se produit depuis Éditions. */
+  /* SORTIR → ÉDITIONS : l'Excel des ETP se produit depuis Éditions. */
   const enEditions = useEditionsEcran([lignes.length > 0 && { cle: 'etp-annees', label: `ETP sur plusieurs années (Excel) — ${section || 'toutes les sections'}`, description: cols.join(' · '), onClick: exporter }]);
   return (
     <div className="space-y-3">

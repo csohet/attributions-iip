@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE SITE DES ÉTUDIANTS — UNE ENTRÉE À PART (3.1.477, le mur). Construit seul (`vite.portail.config.js`), il
+ * LE SITE DES ÉTUDIANTS — UNE ENTRÉE À PART. Construit seul (`vite.portail.config.js`), il
  * n'importe que ce dossier et la feuille de style : aucune ligne de l'application du personnel n'y entre, et
  * il ne parle qu'au portail (/api/portail), jamais à Lucie.
  */

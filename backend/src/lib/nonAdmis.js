@@ -4,9 +4,7 @@ import db from '../db/index.js';
 import { vaRetenue } from './valorisation.js';
 import { dispensesDeLUE } from './dispenses.js';
 
-/* INSCRIT, NON ADMIS (3.5.845, Charles, 1er décembre 2026 : « en AeSI, certains étudiants ne sont pas désinscrits — SLE, la loi
-   nous interdit de les désinscrire — mais ils n'ont pas accès aux UE dépendantes ; les mettre en rouge refus n'a pas de sens ;
-   ils restent inscrits MAIS ne peuvent pas présenter les cours et les examens ; ils doivent être sur une autre liste »).
+/* INSCRIT, NON ADMIS.
    Tranché : « Inscrit, non admis » (pas rouge : ce n'est pas un refus), posé depuis l'écran du refus en seconde session, avec
    motif ; l'étudiant sort des groupes, des listes d'examen, des feuilles de notes et de délibération, des présences et des stages
    de CETTE unité. L'inscription reste (frais, attestation d'inscription, titre de séjour). Une ligne se retire, jamais ne s'efface. */
@@ -52,7 +50,7 @@ export function retirerNonAdmis({ etudId, annee, ueNum, par, motif }) {
     .run(par || null, String(motif || '').trim() || null, Number(etudId), annee, Number(ueNum)).changes;
 }
 
-/* QUI SE DÉLIBÈRE (3.5.860, Charles, UE 258 : « plusieurs étudiants sont dans la liste mais ils ne devraient pas ») : ni un dossier
+/* QUI SE DÉLIBÈRE : ni un dossier
    inactif, ni un étudiant dont l'UE est valorisée en entier (VA complète retenue de l'année) — il n'a rien à délibérer. À poser, comme
    sansNonAdmis, derrière une jointure etudiant `e` et etudiant_inscription `i`. */
 export const aDeliberer = (e = 'e', i = 'i') => `${sansNonAdmis(`${i}.etudiant_id`, `${i}.annee_scolaire`, `${i}.ue_num`)}
@@ -70,7 +68,7 @@ export function valorisesDeLUE(annee, ueNum) {
 }
 
 /** Les étudiants dont TOUS les cours de l'UE sont couverts par une VA (complète ou par cours) ou un report de note : rien à
-    délibérer (3.5.860, Charles : « si c'est VA ou report, ils ne doivent pas apparaître dans la délibération »). */
+    délibérer. */
 export function toutDispenses(annee, ueNum) {
   const out = new Set();
   try {

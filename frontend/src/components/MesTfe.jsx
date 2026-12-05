@@ -5,8 +5,7 @@ import { ListeEtats, LigneEtat, PastilleEtat, Encadre, EnteteCarte } from './ui.
 import { authHeaders } from '../lib/api.js';
 import { informer } from '../lib/dialogue.jsx';
 
-/* MES TFE (3.5.210, Charles, 7 novembre 2026 : « avons-nous tout pensé ? » ; tranché : ses TFE et leur suivi, et les fiches de son
-   rôle). Une ligne par TFE (liseré : ocre s'il reste une fiche à remplir, vert si tout est rempli) ; déplié : la question de
+/* MES TFE. Une ligne par TFE (liseré : ocre s'il reste une fiche à remplir, vert si tout est rempli) ; déplié : la question de
    recherche, le jury, la défense, les remises du calendrier de la section, les fichiers déposés par l'étudiant, puis les fiches.
    Une fiche de son rôle se remplit critère par critère (points sur le maximum, ou PP · NP · CM) ; elle s'écrit dans le carnet du
    cours (`/api/mes-cours/tfe/:tfe/fiche/:fiche`). Lu dans Lucie comme dans l'espace enseignant (par le relais). */

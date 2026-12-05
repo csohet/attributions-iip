@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * PROGRAMMES AU-DELÀ DU BLOC ATTEINT — la réparation (Charles, 28 septembre
- * 2026 : « tous les primos de psychomotricité ont toutes les UE de la section,
- * pas possible »).
+ * PROGRAMMES AU-DELÀ DU BLOC ATTEINT — la réparation.
  *
  * Un étudiant ne s'inscrit d'office que jusqu'au bloc qui suit le plus haut
  * bloc déjà suivi ou acquis — BA1 pour un primo-inscrit. Des programmes posés

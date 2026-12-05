@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE CIRCUIT D'UNE VALORISATION, LU DES TRACES — une seule définition pour
- * l'écran Valorisation et l'onglet de la fiche étudiant (3.1.429). La fiche
+ * l'écran Valorisation et l'onglet de la fiche étudiant. La fiche
  * avait son propre résumé, qui lisait `type` — « partielle » par défaut à
  * l'introduction — et présentait une demande à peine reçue comme une dispense
  * partielle décidée. Deux lectures d'un même dossier finissent par se
@@ -31,14 +31,13 @@ export const ETAPES = [
   { cle: 'validation', label: 'Validation direction', court: 'Validation',
     aide: 'Réservée à la direction et à la direction adjointe',
     franchie: d => !!d.valide_le },
-  /* LA NOTIFICATION FERME LE CIRCUIT (Charles, 31 octobre 2026 : « j'ai terminé le circuit, pourtant dans l'espace
-     étudiant » — validé n'est pas notifié : la frise disait « circuit parcouru » et l'étudiant n'avait rien). */
+  /* LA NOTIFICATION FERME LE CIRCUIT. */
   { cle: 'notification', label: 'Notification à l’étudiant', court: 'Notification',
     aide: 'Fiche du dossier → « Notifier à l’étudiant » : c’est elle que l’étudiant voit',
     franchie: d => !!d.notifie_le },
 ];
 
-const VERT = 'var(--c-reussi)', BRIQUE = 'var(--c-refuse)', GRIS = 'rgb(var(--gris-300))';   // les couleurs des états (3.1.264)
+const VERT = 'var(--c-reussi)', BRIQUE = 'var(--c-refuse)', GRIS = 'rgb(var(--gris-300))';   // les couleurs des états
 
 function etatEtape(d, cle) {
   if (cle === 'recevabilite' && d.recevable === 0) return 'refus';

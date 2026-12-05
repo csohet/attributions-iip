@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-// (CS) LE QUESTIONNAIRE DE FIN D'UE (3.5.830) — Gestion → Qualité → Questionnaires. Le métier : lib/questionnaireUE.js.
+// (CS) LE QUESTIONNAIRE DE FIN D'UE — Gestion → Qualité → Questionnaires. Le métier : lib/questionnaireUE.js.
 //   · le modèle : lu par tous ceux qui lisent les résultats ; écrit par la direction et la conseillère qualité ;
 //   · les résultats : direction et qualité (toutes les UE), coordination (ses sections), enseignant (les UE où il a une attribution).
 import { Router } from 'express';

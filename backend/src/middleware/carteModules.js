@@ -69,11 +69,10 @@ export const SANS_MODULE = {
  * que le mode CONSTAT sert à vérifier avant de fermer quoi que ce soit.
  */
 export const CARTE = {
-  /* L'EA12 ET L'ANNEXE 2 AVAIENT UNE PORTE SANS CADENAS (27 septembre 2026) :
+  /* L'EA12 ET L'ANNEXE 2 AVAIENT UNE PORTE SANS CADENAS :
      absentes de cette carte, tout compte connecté y passait — un professeur
      pouvait télécharger l'EA12 d'un collègue, matricule compris. L'EA12 relève
-     du personnel, l'annexe 2 de l'étudiant (Charles : « elles vont dans
-     Éditions, EA12 pour Personnel, annexe 2 pour Étudiants »). */
+     du personnel, l'annexe 2 de l'étudiant. */
   ea12:                    'personnel',
   formulaires:             'personnel',   // les annexes Word de la circulaire 9760
   annexe2:                 'etudiants',
@@ -88,11 +87,11 @@ export const CARTE = {
   locaux:                  'planification',
   sequence:                'planification',
   calendrier:              'organisation',
-  // LA LISTE DES ANNÉES N'APPARTIENT À AUCUN MODULE (2.12.216). Elle servait
+  // LA LISTE DES ANNÉES N'APPARTIENT À AUCUN MODULE. Elle servait
   // de porte à « Organisation » : un compte dont la case Organisation est
   // décochée — une coordination qui ne fait qu'encoder — ne pouvait plus
-  // changer d'année, ni en haut de Lucie ni dans « Mes cours » (Véronique
-  // Moiny, 26 septembre 2026). Toutes les écritures de /api/annees restent
+  // changer d'année, ni en haut de Lucie ni dans « Mes cours ».
+  // Toutes les écritures de /api/annees restent
   // réservées par rôle (admin, éditeur), route par route.
   annees:                  null,
   annuel:                  'organisation',
@@ -107,7 +106,7 @@ export const CARTE = {
   diplomes:                'etudiants',
   attestations:            'etudiants',
   annexe2:                 'etudiants',
-  // Un module à part depuis 2.12.207 : l'écriture s'y accorde à la personne.
+  // Un module à part : l'écriture s'y accorde à la personne.
   amenagements:            'amenagements',
   stages:                  'etudiants',
   'droit-inscription':     'etudiants',
@@ -132,10 +131,10 @@ export const CARTE = {
   ea12:                    'personnel',
   dcpp:                    'personnel',
   // UN DOSSIER DISCIPLINAIRE EST UNE PROCÉDURE D'ÉTUDIANT, PAS UNE AFFAIRE
-  // DE PERSONNEL (21 septembre 2026). Rangé sous « personnel », il était
+  // DE PERSONNEL. Rangé sous « personnel », il était
   // fermé en écriture au secrétariat et ouvert en LECTURE aux enseignants.
   disciplinaire:           'procedures',
-  grille:                  'organisation',   // la grille d'organisation (laboratoire, Organisation) — rangée par erreur sous Personnel jusqu'en 3.5.570
+  grille:                  'organisation',   // la grille d'organisation (laboratoire, Organisation) — rangée par erreur sous Personnel
   assistants:              'personnel',
   'analyse-cv':            'recrutement',   // lecture d'un CV de candidat
 
@@ -153,8 +152,8 @@ export const CARTE = {
   besoins:                 'recrutement',    // les besoins ouvrent les postes
 
   // ── Le travail d'équipe ─────────────────────────────────────────────────
-  // L'échéancier et les réunions ont LEUR module depuis le 30 septembre 2026
-  // (Amélie Verkest, coordination qualité, ne pouvait pas créer une réunion) :
+  // L'échéancier et les réunions ont LEUR module
+  // (la conseillère qualité ne pouvait pas créer une réunion) :
   // rangés sous « procédures », les ouvrir à la coordination lui aurait aussi
   // ouvert les procédures disciplinaires.
   echeancier:              'reunions',
@@ -174,7 +173,7 @@ export const CARTE = {
 const LECTURES_EN_POST = [
   /^\/api\/impression\//,
   // TOUT /api/rapports ne fait que PRODUIRE (aperçu, document, tableur, mise en page, grilles) : aucune de ses routes
-  // n'écrit (3.5.544, Mati : « Inscrits par unité » refusé, « pas le droit de modifier ce module (pilotage) »).
+  // n'écrit.
   /^\/api\/rapports\//,
   /^\/api\/exports\//,
   /^\/api\/apercu\//,
@@ -210,20 +209,20 @@ const AFFINEMENTS = [
   // saisie d'adresse les propose, y compris « Ma fiche » d'un professeur,
   // qui n'a pas le module Organisation. Aucune porte de module.
   { motif: /^\/api\/ref\/rues(\/|\?|$)/, module: null },
-  /* L'ATELIER DE L'UNITÉ (3.5.267, Charles : « qu'Amélie et les coordinations puissent aussi modifier croiser, pondérer, DUE ») :
+  /* L'ATELIER DE L'UNITÉ :
      les pondérations vivent sous /api/acquis, gardé par le module Étudiants, que la conseillère qualité n'a pas. Ces routes jugent
      elles-mêmes (fixerPonderation → droitsSurLUE : enseignants de l'unité, coordination de la section, fonctions de coordination ;
      la direction seule fixe). */
-  /* IMPRIMER N'EST PAS PILOTER (3.5.577, Charles) : une pièce du catalogue se juge à la route, avec le module de son domaine
+  /* IMPRIMER N'EST PAS PILOTER : une pièce du catalogue se juge à la route, avec le module de son domaine
      (`rapportPermis`, routes/rapports.js) ; la mise en page d'une liste déjà composée à l'écran est une impression (Listes) ; les
      inscrits par unité sont une liste d'étudiants. Le reste de /api/rapports (coûts des formations) reste au Pilotage. */
   { motif: /^\/api\/rapports\/(catalogue|iip-helb\/reglages|[^/]+\/(apercu|document|xlsx))\/?$/, module: null },
   { motif: /^\/api\/rapports\/(mise-en-page|document-groupe)\/?$/, module: 'listes' },
   { motif: /^\/api\/rapports\/(inscrits-unites|inscrits-grille)\/?$/, module: 'etudiants' },
-  /* « À SIGNER » DU TABLEAU DE BORD (3.5.577 : 719 refus chez 46 professeurs) : la route juge elle-même — vide pour qui n'est pas le
+  /* « À SIGNER » DU TABLEAU DE BORD : la route juge elle-même — vide pour qui n'est pas le
      signataire des conventions. Le tableau de bord de chacun la demande ; elle n'a pas à passer par le module des stages. */
   { motif: /^\/api\/conventions\/a-signer\/?$/, module: null },
-  /* CE QUE LA GRILLE DES ATTRIBUTIONS LIT DES NOMINATIONS (3.5.570 : 233 refus chez huit coordinations en un mois) : quelles lignes
+  /* CE QUE LA GRILLE DES ATTRIBUTIONS LIT DES NOMINATIONS : quelles lignes
      sont verrouillées par une nomination, quels cours en alerte, quelles pertes de charge. C'est une lecture de la grille des
      attributions ; le détail des nominations reste au module Personnel. */
   { motif: /^\/api\/nominations\/(verrous|alertes-cours|pertes-charge)\/?$/, module: 'attributions' },

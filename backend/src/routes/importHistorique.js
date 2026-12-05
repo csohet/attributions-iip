@@ -329,7 +329,7 @@ r.post('/', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
 });
 
 // ── Fusion de deux dossiers d'un même étudiant ─────────────────────────────
-/* DEUX PORTES POUR UNE FUSION, C'EN ÉTAIT UNE DE TROP (3.1.428). Celle-ci ne
+/* DEUX PORTES POUR UNE FUSION, C'EN ÉTAIT UNE DE TROP. Celle-ci ne
    déplaçait que trois tables puis supprimait le dossier : présences, procédures,
    ajustements de délibération et le reste partaient par la cascade. Elle délègue
    désormais à la fusion des doublons, qui porte tout le dossier. */

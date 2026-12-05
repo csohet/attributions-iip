@@ -50,9 +50,7 @@ export const MODULES = [
   'recrutement', 'amenagements', 'reunions', 'configuration',
 ];
 
-/* LES DROITS PAR ÉCRAN, ACCORDÉS À UNE PERSONNE (2.12.207, Charles, 26
- * septembre 2026 : « j'ai besoin de définir parfois les rôles sur des écrans ;
- * par exemple, Audrey Perez doit pouvoir créer des aménagements raisonnables »).
+/* LES DROITS PAR ÉCRAN, ACCORDÉS À UNE PERSONNE.
  * Pour ces modules, le rôle ne suffit pas à écrire : il faut que la case
  * « écrire » soit COCHÉE sur la fiche de la personne (Accès Lucie). Le
  * plafond du rôle reste la borne ; l'octroi, lui, est nominatif — sans quoi
@@ -88,8 +86,7 @@ const PLAFOND_INITIAL = {
   consultation: m => (['dotation', 'repartition', 'budget'].includes(m) ? 'rien' : 'lit'),
 };
 
-/* CONFIGURATION DANS LA GRILLE (3.5.030, Charles, 1er novembre 2026 : « donner un accès en lecture à tout, sauf dotation,
-   finances-budget et recrutement, au service informatique »). Le module naît « écrit » pour la direction et « rien » pour
+/* CONFIGURATION DANS LA GRILLE. Le module naît « écrit » pour la direction et « rien » pour
    tous les autres : rien ne s'ouvre sans que la direction l'ouvre. « Lit » = les écrans de Configuration se lisent sans se
    modifier (auth.js : une route réservée à la direction laisse passer une LECTURE). */
 const initial = (role, m) => (m === 'configuration'
@@ -109,7 +106,7 @@ export function migrerPlafonds(dbx) {
       maj_le  TEXT DEFAULT (datetime('now')),
       PRIMARY KEY (role, module)
     );`);
-    /* RÉUNIONS ET ÉCHÉANCES, NOUVEAU MODULE (30 septembre 2026) : chaque rôle
+    /* RÉUNIONS ET ÉCHÉANCES, NOUVEAU MODULE : chaque rôle
        garde le niveau que « procédures » lui donnait sur ces écrans — la
        coordination seule passe à l'écriture. AVANT l'amorce, pour qu'un
        plafond réglé par la direction ne soit pas remplacé par la valeur du code. */
@@ -128,8 +125,8 @@ export function migrerPlafonds(dbx) {
 
     /* LES RÔLES DÉFINIS — la liste des rôles cesse d'être une constante du
      * code. La direction en crée depuis Configuration → Rôles ; chacun ne
-     * vaut que par ses plafonds. Les trois conseillers demandés par Jérôme
-     * (29 septembre 2026) sont amorcés ici, TOUT À « rien » : c'est la
+     * vaut que par ses plafonds. Les trois conseillers demandés
+     * sont amorcés ici, TOUT À « rien » : c'est la
      * direction qui ouvre, écran par écran — un rôle amorcé ouvert serait un
      * défaut permissif de plus. */
     dbx.exec(`
@@ -148,7 +145,7 @@ export function migrerPlafonds(dbx) {
       for (const m of MODULES) ins.run(code, m, 'rien');
     }
 
-    /* DOTATION, RÉPARTITION, BUDGET — tranché par Charles le 27 septembre 2026.
+    /* DOTATION, RÉPARTITION, BUDGET —.
      * « Dotation, répartition, ça ne regarde que la direction et la direction
      * adjointe. Le budget, en plus de la direction adjointe, les coordinations
      * en écriture avec validation — chaque coordination voit son budget, pas
@@ -174,8 +171,7 @@ export function migrerPlafonds(dbx) {
       })();
       console.log('[migration] plafonds : dotation, répartition et budget réservés (27/09/2026)');
     }
-    /* LA COORDINATION ÉCRIT LA PLANIFICATION (3.5.570, Charles, 18 novembre 2026 : « Écrire » — horaires, laboratoire, disponibilités
-       de leurs enseignants ; le plafond était « rien », et toute coordination était refusée sur l'horaire). Une fois, marquée. */
+    /* LA COORDINATION ÉCRIT LA PLANIFICATION. Une fois, marquée. */
     const marquePlanif = 'plafond_coordination_planification_2026_11_18';
     if (!dbx.prepare('SELECT 1 FROM migration_faite WHERE cle = ?').get(marquePlanif)) {
       dbx.transaction(() => {
@@ -185,8 +181,8 @@ export function migrerPlafonds(dbx) {
       })();
       console.log('[migration] plafonds : la coordination écrit la planification (18/11/2026)');
     }
-    /* LE RÔLE DÉCIDE (3.5.578, Charles, 18 novembre 2026, après le bilan de « Ce que le contrôle a vu ») : les cases personnelles des
-       coordinations et du secrétariat fermaient ce que leur rôle ouvre (Mati, Florian, Véronique Moiny, Audrey Perez…) — elles
+    /* LE RÔLE DÉCIDE : les cases personnelles des
+       coordinations et du secrétariat fermaient ce que leur rôle ouvre — elles
        s'effacent, sauf l'octroi nominatif (aménagements). La conseillère qualité LIT tout ce que son rôle ouvre et écrit la
        Configuration ; l'atelier de l'unité s'écrit par ses propres portes (droitsSurLUE). Une fois, marquée. */
     const marqueRole = 'acces_role_decide_2026_11_18';
@@ -219,8 +215,7 @@ let cacheRoles = null;
 export function invaliderPlafonds() { cachePlafonds = null; cacheRoles = null; }
 
 /** Rôles de la maison + rôles définis par la direction. */
-/* « ÉDITEUR » EST UN ANCIEN NOM (Charles, 3 octobre 2026 : « il faut
-   supprimer les anciens noms »). Les routes le gardent comme alias du
+/* « ÉDITEUR » EST UN ANCIEN NOM. Les routes le gardent comme alias du
    secrétariat ; les écrans ne le montrent plus dès qu'aucun compte ne le porte. */
 function sansAncienNom(rc) {
   let reste = 0;
@@ -360,9 +355,7 @@ export function litLaConfiguration(user) {
   try { return plafondDe(fraicheur(user).role, 'configuration') !== 'rien'; } catch { return false; }
 }
 
-/* ÉCRIRE DANS LA CONFIGURATION SANS ÊTRE LA DIRECTION (3.5.095, Charles : « je ne parviens pas à mettre les droits d'accès à
- * Configuration à Amélie Verkest » ; tranché : un rôle au plafond « Configuration » = « écrit » modifie tout, SAUF les accès et le
- * système). Les routes de Configuration sont gardées par `roleRequired('admin')` : la direction seule. Un rôle « écrit » y passe
+/* ÉCRIRE DANS LA CONFIGURATION SANS ÊTRE LA DIRECTION. Les routes de Configuration sont gardées par `roleRequired('admin')` : la direction seule. Un rôle « écrit » y passe
  * pour ÉCRIRE, mais seulement sur les portes de ces parties-là — établissement, années, coûts, enseignement (unités, cours,
  * prérequis, règles de délibération), procédures et délais, planification, modèles de pièces, DUE, réponses types, rappels et
  * récapitulatif. Jamais : comptes, rôles, plafonds, sécurité, mise en service, couleurs et formes, sauvegardes, serveur de courriel. */

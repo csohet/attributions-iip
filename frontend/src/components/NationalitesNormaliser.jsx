@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
 
 /**
- * LES NATIONALITÉS REMISES D'APLOMB (3 octobre 2026) — ce qui a été tapé
+ * LES NATIONALITÉS REMISES D'APLOMB — ce qui a été tapé
  * avant la liste des pays : « Camerounaise », « CAMEROUN », « BurkinaFaso »…
  * La simulation montre chaque correction et le nombre de dossiers ; rien ne
  * s'écrit avant le clic. Ce qui n'est pas reconnu reste nommé, à corriger

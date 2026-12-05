@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LE SUIVI DE SANTÉ — la porte de Lucie Admin (3.5.283). Le métier : `lib/suiviSante.js`.
+/* LE SUIVI DE SANTÉ — la porte de Lucie Admin. Le métier : `lib/suiviSante.js`.
  * Lire : direction, secrétariat, coordination (étudiants de ses sections). Encoder, joindre, retirer : direction, secrétariat.
  * Régler la durée de validité : la direction. */
 import { Router } from 'express';
@@ -48,7 +48,7 @@ r.put('/reglage', authRequired, garde(DIRECTION), (req, res) => {
 });
 
 /** Le filtre de la liste des étudiants : l'état de la visite de chacun (aucune entrée = aucune visite). */
-/* LE PLANNING DU CESI (3.5.949, lib/santeCesi.js) : l'export Excel déposé ; `ecrire` absent = simulation. Direction et secrétariat. */
+/* LE PLANNING DU CESI : l'export Excel déposé ; `ecrire` absent = simulation. Direction et secrétariat. */
 r.post('/cesi', authRequired, garde(ECRIT), multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } }).single('fichier'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'Déposez l’export Excel du planning du CESI.' });

@@ -39,16 +39,15 @@ const METHODES = [
   ['pratique', 'Pratique'], ['debats', 'Débats'], ['jeux_roles', 'Jeux de rôles'],
   ['simulation', 'Simulation'], ['hybridation', 'Hybridation'],
 ];
-/* TRAVAIL INDIVIDUEL OU DE GROUPE (Charles, 8 octobre 2026) : deux colonnes. L'ancienne
+/* TRAVAIL INDIVIDUEL OU DE GROUPE : deux colonnes. L'ancienne
    case « Travail » se lit comme un travail individuel. */
-// « ORAL DEVANT JURY » (3.5.378, réunion du 12/11 : préciser la présence d'un jury à l'oral).
+// « ORAL DEVANT JURY ».
 const EPREUVES = [['ecrit', 'Écrit'], ['oral', 'Oral'], ['oral_jury', 'Oral devant jury'], ['pratique', 'Pratique'],
   ['travail', 'Travail individuel'], ['travail_groupe', 'Travail de groupe'], ['continue', 'Év. continue']];
 
 // ── Briques d'écriture ───────────────────────────────────────────────────────
 
-/* UN INTERTITRE ET UN FILET (3.1.387, Charles, 15 octobre 2026 : « trop de cadres, je me perds » ; et le
-   bandeau marine cachait son titre — `.intertitre` impose sa couleur, marine sur marine). */
+/* UN INTERTITRE ET UN FILET. */
 function Bloc({ titre, aide, children }) {
   return (
     <section className="my-6">
@@ -207,7 +206,7 @@ function Responsable({ c, d, lecture, onChange }) {
 // nul ne cherche à le corriger ici.
 function Su({ label, valeur }) {
   return (
-    // UNE DONNÉE LUE N'EST PAS UNE CASE (3.5.190, Charles : « beaucoup de cases et de tableaux ») : l'étiquette et la valeur, sans cadre.
+    // UNE DONNÉE LUE N'EST PAS UNE CASE : l'étiquette et la valeur, sans cadre.
     <div className="py-1">
       <div className="intertitre">{label}</div>
       <div className="text-sm text-slate-700 font-medium">{valeur ?? '—'}</div>
@@ -215,8 +214,7 @@ function Su({ label, valeur }) {
   );
 }
 
-/* LA MISE EN PAGE POUR LES COORDINATIONS (Charles, 8 octobre 2026 : « gras, passer
-   à la ligne, tabulations, couleurs… »). L'éditeur de la Documentation, sans
+/* LA MISE EN PAGE POUR LES COORDINATIONS. L'éditeur de la Documentation, sans
    import de fichier ; un texte simple (repris du dossier) y entre en paragraphes.
    Le serveur filtre le HTML à l'enregistrement (liste fermée). */
 const echapper = t => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -235,17 +233,15 @@ function Riche({ valeur, onChange, lecture }) {
     </div>);
 }
 
-/* LE PROGRAMME, RANGÉ PAR ACTIVITÉ (Charles, 8 octobre 2026 : « cette partie pas
-   top »). Le dossier pédagogique écrit le programme d'un tenant : une introduction,
+/* LE PROGRAMME, RANGÉ PAR ACTIVITÉ. Le dossier pédagogique écrit le programme d'un tenant : une introduction,
    puis, cours par cours, des phrases de contexte (« Pour les systèmes …, ») et
    des points. On le lit ainsi : l'intitulé d'un cours ouvre son groupe, une ligne
-   qui finit par « , » ou « : » est un chapeau, le reste est un point. */
+   qui finit par «, » ou « : » est un chapeau, le reste est un point. */
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 export function lireProgramme(texte, cours) {
   const out = [];
   let courant = null;
-  /* L'INTITULÉ COLLÉ EN FIN DE LIGNE (Charles, 8 octobre 2026 : « pourquoi en
-     psychomot les cours n'ont pas de point de programme ? »). Les dossiers lus
+  /* L'INTITULÉ COLLÉ EN FIN DE LIGNE. Les dossiers lus
      d'un PDF collent l'intitulé du cours à la ligne précédente — « L'étudiant
      sera capable : Psychologie générale », « …situations concrètes ; Psychologie
      sociale » — et rien ne commençait de groupe. On le remet sur sa ligne. */
@@ -275,7 +271,7 @@ export function lireProgramme(texte, cours) {
     return (inter / a.length >= 0.8 && inter / b.size >= 0.5)
       || (b.size >= 2 && inter >= b.size && a.length <= b.size * 2);
   };
-  /* LA MÊME RECONNAISSANCE QUE LE DOSSIER (3.5.259, Charles : « compare le dossier pédagogique et l'étape 1 ») : un intitulé
+  /* LA MÊME RECONNAISSANCE QUE LE DOSSIER : un intitulé
      que le dossier rattache à un cours (memeCours de lib/texteDossier.js — « Anatomie et physiologie dans une perspective
      systémique » pour « Anatomie et physiologie ») ouvre ici le même cours ; sans quoi l'étape 1 rangeait ses points ailleurs. */
   const coursDe = t => cours.find(x => norm(x.cours_nom) && norm(t) === norm(x.cours_nom))
@@ -286,16 +282,16 @@ export function lireProgramme(texte, cours) {
   const lignesLues = brutTexte.split('\n')
     .flatMap(x => (x.length > 250 && (x.match(/;/g) || []).length >= 2 ? x.split(/(?<=;)\s+/) : [x]));
   for (const brut0 of lignesLues) {
-    /* L'INTERTITRE « ### » DE L'IMPORT (3.1.356) : l'intitulé d'un cours, ou un sous-titre du
+    /* L'INTERTITRE « ### » DE L'IMPORT : l'intitulé d'un cours, ou un sous-titre du
        dossier. On le lit comme une ligne sans marque — la recherche du cours fait le reste. */
     const brut = String(brut0).replace(/^###\s+/, '');
     let l = brut.replace(/^[\s•\-–*]+/, '').trim();
     if (l.length < 3) continue;
-    // Un numéro d'intertitre resté seul sur sa ligne (« 4.3. », détaché de son intitulé) n'est rien (3.5.171).
+    // Un numéro d'intertitre resté seul sur sa ligne (« 4.3. », détaché de son intitulé) n'est rien.
     if (/^\d+(\.\d+)*\.?$/.test(l)) continue;
-    /* UNE PUCE LUE DANS LE DOSSIER (14 octobre 2026, UE 333) : l'import écrit « - » et deux espaces
+    /* UNE PUCE LUE DANS LE DOSSIER : l'import écrit « - » et deux espaces
        par sous-niveau. Une puce est un POINT, à son niveau — jamais un chapeau, même si elle finit
-       par « , » ou « : » (« à l'égard du matériel, » est une sous-puce, pas une phrase de contexte). */
+       par «, » ou « : » (« à l'égard du matériel, » est une sous-puce, pas une phrase de contexte). */
     const puce = /^( *)- /.exec(brut);
     if (puce && courant) { out.push({ type: 'point', niveau: Math.floor(puce[1].length / 2), texte: l, cours: [courant] }); continue; }
     // Un intitulé collé après le dernier « : ; , . » de la ligne : la ligne s'arrête là.
@@ -303,7 +299,7 @@ export function lireProgramme(texte, cours) {
     const queue = m && coursDe(m[2]);
     if (queue) {
       const tete = m[1].trim();
-      // « 4.3.Médecine nucléaire » (3.5.171, UE 250) : la « tête » n'est qu'un numéro d'intertitre, pas un point du programme.
+      // « 4.3.Médecine nucléaire » : la « tête » n'est qu'un numéro d'intertitre, pas un point du programme.
       if (tete.length >= 3 && !/^\d+(\.\d+)*\.?$/.test(tete)) {
         if (!courant) out.push({ type: 'intro', texte: tete, cours: [] });
         else out.push({ type: /[,:]$/.test(tete) ? 'chapeau' : 'point', texte: tete, cours: [courant] });
@@ -324,9 +320,7 @@ export function lireProgramme(texte, cours) {
   }
   return out;
 }
-/* LE PROGRAMME, UN BLOC PAR COURS — ET RIEN DE PLUS (Charles, 8 octobre 2026 :
-   « ok de mettre par blocs de cours, mais pas plus… c'est trop complexe ; et prévoir
-   le même type de possibilité de mise en page »). Une introduction, puis, pour
+/* LE PROGRAMME, UN BLOC PAR COURS — ET RIEN DE PLUS. Une introduction, puis, pour
    chaque activité d'apprentissage, un texte mis en page avec le même éditeur que le
    reste de la DUE. Le premier affichage reprend ce que le dossier pédagogique (ou
    l'ancienne liste de points) disait déjà, rangé sous son cours. */
@@ -362,7 +356,7 @@ function ProgrammeParCours({ blocs, cours, lecture, onChange }) {
     if (lecture && !String(blocs[k] || '').replace(/<[^>]+>/g, '').trim()) return null;
     return (
       <div key={k || '_'}>
-        {/* Un titre de cours, pas un cadre de plus (3.1.387). Le seul cadre est celui du champ où l'on écrit. */}
+        {/* Un titre de cours, pas un cadre de plus. Le seul cadre est celui du champ où l'on écrit. */}
         <div className="text-sm font-semibold text-iip-blue mb-1">{titre}</div>
         <div>
           {lecture ? <div className="texte-due" dangerouslySetInnerHTML={{ __html: blocs[k] }} />
@@ -417,7 +411,7 @@ function Liste({ onOuvrir }) {
     );
   }
 
-  // LE NUMÉRO D'UE (Charles, 8 octobre 2026) : on tape quelques chiffres, la liste se
+  // LE NUMÉRO D'UE : on tape quelques chiffres, la liste se
   // réduit aux unités qui commencent par eux — nom et section à côté ; Entrée ouvre
   // l'unité quand une seule répond.
   const q = rechercheUE.trim();
@@ -453,7 +447,7 @@ function Liste({ onOuvrir }) {
           </label>
         )}
       </div>
-      {/* UNE LISTE À LISERÉ (standard 3.5.199) : une ligne par unité, l'état au liseré — validée, en cours, jamais complétée. */}
+      {/* UNE LISTE À LISERÉ : une ligne par unité, l'état au liseré — validée, en cours, jamais complétée. */}
       <ListeEtats>
         {visibles.map(u => (
           <LigneEtat key={u.ue_num} onClick={() => onOuvrir(u.ue_num)}
@@ -471,26 +465,24 @@ function Liste({ onOuvrir }) {
 }
 
 // ── Le tableau des critères d'évaluation ────────────────────────────────────
-/* (Charles, 30 septembre 2026 ; modèle : UE 333, « 4.1 Introduction à
-   l'anatomie ».) Pour chaque acquis, les points du programme qui le composent,
+/* Pour chaque acquis, les points du programme qui le composent,
    et pour chacun l'indicateur (seuil = 50 %), le signe de non-réussite et un
    exemple de question — la chaîne du Guide pour l'évaluation par acquis
    d'apprentissage (Documentation). DEUX FORMES, cochées par la coordination ou
    la direction : un tableau pour l'unité si elle est évaluée d'une seule
    épreuve, un par activité d'enseignement sinon. La case écrit le réglage
    « évaluation unique » que la délibération lit : un seul fait, une source. */
-/* LE MODÈLE DU 8 OCTOBRE 2026 (Charles) : Contexte = chapeau · AA · Critère · Indicateurs ·
+/* LE MODÈLE DU 8 OCTOBRE 2026 : Contexte = chapeau · AA · Critère · Indicateurs ·
    Signe de non-réussite · Exemples. « point » garde sa clé : les lignes déjà saisies restent. */
 const COLONNES_CRIT = [
   ['point', 'Critère', 'l’AA contextualisée par le point du programme : l’étudiant est capable concrètement de…'],
   ['indicateur', 'Indicateurs', 'l’échelle : quand j’observe que c’est réussi (seuil = 50 %) — composé des degrés de maîtrise du DP'],
   // Signe de non-réussite et exemples de question : le chargé de cours les donne en
-  // classe (Charles, 8 octobre 2026) — ils ne figurent pas dans la DUE.
+  // classe — ils ne figurent pas dans la DUE.
 ];
 // **gras** dans une case, comme sur le modèle.
 const avecGras = t => String(t || '').split(/(\*\*.+?\*\*)/g).map((m, i) => (/^\*\*.+\*\*$/.test(m) ? <b key={i}>{m.slice(2, -2)}</b> : m));
-/* LE TUTORIEL DES CRITÈRES (3.5.267, Charles : « une info tutoriel à cet endroit car c'est complexe » ; l'exemple : UE 333,
-   « 4.1 Introduction à l'anatomie », AA8). Replié par défaut, ouvert la première fois ; il dit la chaîne du Guide pour
+/* LE TUTORIEL DES CRITÈRES. Replié par défaut, ouvert la première fois ; il dit la chaîne du Guide pour
    l'évaluation par acquis d'apprentissage et la montre sur un vrai cas. */
 const EXEMPLE_CRITERES = [
   { critere: '**Localiser** sur un schéma corporel les différentes structures anatomiques',
@@ -581,7 +573,7 @@ function GrilleCriteres({ d, c, lecture, ueNum, onGrille, onMode }) {
       </div>
       {erreur && <p className="text-second" style={{ color: 'var(--c-refuse)' }}>{erreur}</p>}
       {!lecture && <TutorielCriteres />}
-      {/* LE CROISEMENT REMPLIT LES CRITÈRES (3.5.265) : chaque croix de l'étape 1 est une ligne ici, le point du programme pour
+      {/* LE CROISEMENT REMPLIT LES CRITÈRES : chaque croix de l'étape 1 est une ligne ici, le point du programme pour
           critère, modifiable ; ce qui reste à faire, c'est l'indicateur. */}
       {d.bilan_criteres?.reprises > 0 && (
         <p className="text-second text-slate-600 m-0">
@@ -606,8 +598,7 @@ function GrilleCriteres({ d, c, lecture, ueNum, onGrille, onMode }) {
         };
         return (
           <div key={t.cle} className="overflow-x-auto">
-            {/* L'ACQUIS SUR TOUTE LA LARGEUR (3.1.387, Charles : « mets l'AA sur la largeur totale au-dessus, sinon
-                pas clair ») : une ligne d'acquis — code, énoncé, contexte en petit —, ses critères dessous. */}
+            {/* L'ACQUIS SUR TOUTE LA LARGEUR : une ligne d'acquis — code, énoncé, contexte en petit —, ses critères dessous. */}
             <div className="text-sm font-semibold text-iip-blue mt-4 mb-1">{t.titre}</div>
             <Tableau dense>
               <TableauEntete>
@@ -642,7 +633,7 @@ function GrilleCriteres({ d, c, lecture, ueNum, onGrille, onMode }) {
                               title="Ce point n'est plus croisé avec cet acquis à l'étape 1. Retirez la ligne si elle n'a plus lieu d'être.">plus croisé à l’étape 1</span>)}
                           {lecture ? <span className="whitespace-pre-line">{avecGras(l[k])}</span>
                             : <>
-                              {/* UN TABLEAU, PAS DES CASES DANS DES CASES (3.5.266, Charles) : on écrit dans la cellule elle-même, sans
+                              {/* UN TABLEAU, PAS DES CASES DANS DES CASES : on écrit dans la cellule elle-même, sans
                                   cadre ; la hauteur suit le texte. Le menu des points ne paraît que sur une ligne encore vide. */}
                               <textarea rows={Math.max(1, Math.ceil(String(l[k] || '').length / 70), String(l[k] || '').split('\n').length)}
                                 className="block w-full p-0 text-sm leading-snug bg-transparent border-0 resize-none focus:outline-none focus:ring-0 placeholder:text-slate-300"
@@ -701,8 +692,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
   const [message, setMessage] = useState(null);
   const [sale, setSale] = useState(false);
   const [enCours, setEnCours] = useState(false);
-  /* L'APERÇU AVANT IMPRESSION (Charles, 8 octobre 2026 : « prévoir en haut un mode
-     aperçu pour voir ce que cela donne avant impression ») : le PDF même que sortira
+  /* L'APERÇU AVANT IMPRESSION : le PDF même que sortira
      l'impression — enveloppe, pages, pied —, composé par le serveur. Ce qui n'est
      pas encore enregistré l'est d'abord : l'aperçu montre ce qui sortira, pas un
      brouillon que la pièce ignorerait. */
@@ -716,7 +706,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
       .catch(e => setErreur(e.message));
   }, [ueNum]);
 
-  /* ÉTAPE 3 SEULEMENT (3.5.421) : l'enseignant d'une section réglée « étape 3 » écrit méthodes, contrat, supports, modalités et
+  /* ÉTAPE 3 SEULEMENT : l'enseignant d'une section réglée « étape 3 » écrit méthodes, contrat, supports, modalités et
      degré de maîtrise ; le reste se lit (lectureT). */
   const lectureT = !d?.droits?.ecrire;
   const lecture = lectureT && !d?.droits?.etape3;
@@ -828,7 +818,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
     return m;
   }, [c, d]);
 
-  /* 3.5.986 — L'APERÇU ET L'IMPRESSION VIVENT DANS ÉDITIONS (Charles, 4 décembre 2026 : « sortir, c'est Éditions »). Hors axe
+  /* L'APERÇU ET L'IMPRESSION VIVENT DANS ÉDITIONS. Hors axe
      (fenêtre seule), les onglets Rédiger/Aperçu et le bouton d'édition restent. */
   const enRail = useEditionsEcran([
     { cle: 'due-apercu', label: `Aperçu du DUE${ueNum ? ` — UE ${ueNum}` : ''}`, description: 'La pièce telle qu’elle sortira, à l’écran', onClick: () => voirApercu() },
@@ -848,8 +838,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
   if (erreur && !d) return <div className="p-6 text-sm text-red-700">{erreur}</div>;
   if (!d) return <div className="p-6 text-sm text-slate-400">Chargement…</div>;
   const u = d.ue;
-  /* 3.5.986 — UNE ACTION FORTE SELON L'ÉTAT : Enregistrer → Soumettre → Valider ; le reste dans « Plus » (Charles, 4 décembre
-     2026). */
+  /* UNE ACTION FORTE SELON L'ÉTAT : Enregistrer → Soumettre → Valider ; le reste dans « Plus ». */
   const peutEnregistrer = !lecture && sale;
   const peutSoumettre = d.droits.soumettre && !d.soumis_le && d.statut !== 'validee';
   const peutValider = d.droits.valider && d.statut !== 'validee';
@@ -857,7 +846,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
   const vieuxProgramme = /[¨♦§•]/.test(String(c.programme_blocs ? Object.values(c.programme_blocs).join(' ') : ''));
 
   return (
-    /* PLEINE PAGE (Charles, 8 octobre 2026 : « laisser en pleine page pour la mise en page »). */
+    /* PLEINE PAGE. */
     <div className={integree ? '' : 'p-4'}>
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="min-w-0">
@@ -870,7 +859,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
             UE {u.ue_num} — {u.ue_nom}
           </h2>
           </>}
-          {/* UNE SEULE FRISE (Charles, 15 octobre 2026 : « c'est en double ») : dans l'atelier de l'UE, son
+          {/* UNE SEULE FRISE : dans l'atelier de l'UE, son
               circuit (rédaction, pondérations, validation) se lit dans la frise de l'atelier. */}
           {d.etapes && !integree && <div className="my-2 max-w-xl"><FriseEtapes etapes={d.etapes} /></div>}
           <div className="flex items-center gap-2 mt-1">
@@ -899,7 +888,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
           <OuvrirEditions titre="Imprimer ou envoyer le DUE — centre d'édition"
             pieces={[{ cle: 'due', label: 'Document d’unité d’enseignement (DUE)', description: 'Tel qu’il est à l’écran', onClick: () => imprimer() }]} />
           </>}
-          {/* SOUMETTRE À LA DIRECTION : le rédacteur dit « c'est rédigé » (14 octobre 2026). */}
+          {/* SOUMETTRE À LA DIRECTION : le rédacteur dit « c'est rédigé ». */}
           {forte === 'enregistrer' && (
             <button onClick={() => enregistrer()} disabled={enCours}
               className="bouton bouton-fort flex items-center gap-1.5">
@@ -936,11 +925,10 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
           <b>Reste à compléter :</b> {manques.join(' · ')}.
         </div>
       )}
-      {/* METTRE À JOUR DEPUIS LE DOSSIER PÉDAGOGIQUE (3.1.387, Charles, 15 octobre 2026 : « mets à jour sur base
-          de ce qui est dans la nouvelle partie dossier pédagogique ») : finalités, degré de maîtrise et
+      {/* METTRE À JOUR DEPUIS LE DOSSIER PÉDAGOGIQUE : finalités, degré de maîtrise et
           programme repris de la fiche d'UE, tels qu'ils y sont mis en page. Un programme enregistré d'après
           l'ancienne lecture du Word (« ¨ », « ♦ ») se signale. */}
-      {/* 3.5.986 — la reprise du dossier pédagogique est dans « Plus » ; seul l'ÉTAT (programme de l'ancien import) reste visible. */}
+      {/* la reprise du dossier pédagogique est dans « Plus » ; seul l'ÉTAT (programme de l'ancien import) reste visible. */}
       {!lectureT && d.dp && vue !== 'apercu' && vieuxProgramme && (
         <div className="bloc-etat mb-3 px-3 py-2 text-second flex flex-wrap items-center gap-3" data-etat="surveiller">
           <span className="flex-1 min-w-0"><b>Le programme de cette DUE vient de l'ancien import Word.</b> Reprenez le dossier pédagogique tel que la fiche d'UE le met en page.</span>
@@ -1036,7 +1024,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
               <div className="mt-2 text-slate-600">
                 Le dossier pédagogique en énonce pourtant ; ils s'encodent dans le référentiel
                 des acquis, où ils serviront aussi à l'encodage et à la délibération :
-                {/* Mis en page comme dans la fiche d'UE (3.1.382). */}
+                {/* Mis en page comme dans la fiche d'UE. */}
                 {/<[a-z]/i.test(d.dp.acquis)
                   ? <div className="texte-dossier mt-1 pl-3 border-l-2 border-slate-200 text-second max-h-56 overflow-y-auto" dangerouslySetInnerHTML={{ __html: d.dp.acquis }} />
                   : <pre className="mt-1 pl-3 border-l-2 border-slate-200
@@ -1087,7 +1075,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
         <ProgrammeParCours cours={d.cours || []} lectureT={lectureT}
           blocs={c.programme_blocs ?? blocsDepuisPoints(c.points ?? lireProgramme(c.programme || d.dp?.programme || (d.points_programme || []).join('\n'), d.cours || []), d.cours || [])}
           onChange={v => maj('programme_blocs', v)} />
-        {/* REPRENDRE DU DOSSIER (14 octobre 2026, UE 333) : un programme composé d'après une lectureT
+        {/* REPRENDRE DU DOSSIER : un programme composé d'après une lectureT
             ancienne du dossier — puces à plat — ne se répare pas en réimportant le dossier, puisqu'il
             est enregistré. Le geste le remplace par ce que dit le dossier, après confirmation. */}
         {!lectureT && d.dp?.programme && (
@@ -1117,8 +1105,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
           <Champ label="Autre" valeur={c.methode_autre} lecture={lecture}
             onChange={v => maj('methode_autre', v)} />
         </div>
-        {/* LE CONTRAT PÉDAGOGIQUE (Charles, 8 octobre 2026 : « ceci doit passer dans
-            méthodes d'apprentissage, c'est le contrat pédagogique ») — le même champ
+        {/* LE CONTRAT PÉDAGOGIQUE — le même champ
             qu'avant (« criteres ») : ce qui y était écrit suit. */}
         <div className="mt-3">
           <span className="block text-xs font-semibold text-slate-500 mb-1">Contrat pédagogique</span>
@@ -1209,7 +1196,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
       </Bloc>
 
       <Bloc titre="Critères d'évaluation" aide="Acquis par acquis, sous son chapeau : le critère et ses indicateurs. Pour mettre un mot en gras dans une case : **mot**.">
-        {/* SANS CROISEMENT, PAS DE CRITÈRES (3.5.420) : la DUE imprimée s'arrête aux modalités d'évaluation. */}
+        {/* SANS CROISEMENT, PAS DE CRITÈRES : la DUE imprimée s'arrête aux modalités d'évaluation. */}
         {d.croise === false
           ? <Encadre etat="surveiller">Le croisement de l'étape 1 n'est pas réalisé : la DUE n'imprime pas de critères, seulement les modalités d'évaluation. Les critères paraîtront dès qu'un acquis sera croisé avec un point du programme.</Encadre>
           : <GrilleCriteres d={d} c={c} lectureT={lectureT} ueNum={ueNum}

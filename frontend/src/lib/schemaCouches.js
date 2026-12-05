@@ -1,9 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE SCHÉMA EN COUCHES (3.1.48, Charles, 5 octobre 2026 : « le tracé des
- * schémas, à reprendre avec une autre méthode : oui »).
+ * LE SCHÉMA EN COUCHES.
  *
- * Les couloirs à angles droits (3.1.34) ont été retirés : « quasi
+ * Les couloirs à angles droits ont été retirés : « quasi
  * incompréhensible ». La faute n'était pas dans le dessin des flèches mais
  * dans ce qu'on leur laissait : des cases empilées dans l'ordre du serveur, et
  * aucune place prévue pour passer. On fait donc ce que font les schémas en
@@ -164,8 +163,7 @@ export function placerCouches({ ordre, gauche, droite, taille, ecart, haut, tour
 }
 
 /**
- * UN SEUL CHANGEMENT DE HAUTEUR PAR FLÈCHE (Charles, 5 octobre 2026 : « éviter
- * les multiples changements ; un gauche-droite maximum »). Les places réservées
+ * UN SEUL CHANGEMENT DE HAUTEUR PAR FLÈCHE. Les places réservées
  * d'une même flèche se plaçaient chacune à la hauteur de ses voisines : la
  * flèche ondulait à chaque colonne. Toutes les places qui mènent à une même
  * case prennent UNE hauteur — celle de la case d'arrivée si la voie est libre

@@ -62,13 +62,13 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true, san
 
           <div className="p-4">
             <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
-              {/* LES NOMS DU CALCUL (3.5.914) : droit_inscription et frais_administratifs — la carte lisait « droit » et « frais_admin »,
+              {/* LES NOMS DU CALCUL : droit_inscription et frais_administratifs — la carte lisait « droit » et « frais_admin »,
                   qui n'existent pas, et affichait 0,00 €. */}
               {[['Droit d\u2019inscription', f.droit_inscription, di.exonere && 'exonéré'],
                 ['Droit spécifique', f.droit_specifique,
                   !dis.soumis && (dis.exempte ? 'exempté' : 'non soumis')],
                 ['Frais administratifs', f.frais_administratifs, null]]
-                // NON SOUMIS, PAS DE LIGNE (Charles, 4 octobre 2026) : un droit
+                // NON SOUMIS, PAS DE LIGNE : un droit
                 // qui ne s'applique pas n'a rien à dire. Exempté, il reste — c'est
                 // une décision, elle se montre.
                 .filter(([lib]) => !(lib === 'Droit spécifique' && !dis.soumis && !dis.exempte))
@@ -105,7 +105,7 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true, san
                   <span className="text-slate-500"> pour le {f.echeance_solde}</span>
                 )}
               </span>
-              {/* L'ANNÉE REPRISE (3.5.914) : payé et reste suivent le décompte de l'ancien logiciel (Finances). */}
+              {/* L'ANNÉE REPRISE : payé et reste suivent le décompte de l'ancien logiciel (Finances). */}
               {f.reprise?.decompte ? (
                 <span className={f.reprise.decompte.reste > 0 ? 'text-amber-700' : 'text-emerald-700'}>
                   <span className="text-slate-500">Payé :</span>{' '}<b>{eur(f.reprise.decompte.paye)}</b>
@@ -189,7 +189,7 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true, san
                   {motifs_di.map(m => <option key={m.code} value={m.code}>{m.libelle}</option>)}
                 </select>
               )}
-              {/* LA PIÈCE ET SA DATE (3.5.238, circulaire 9764) : l'exemption vaut pour l'année, et pour les UE dont le 1/10 tombe
+              {/* LA PIÈCE ET SA DATE : l'exemption vaut pour l'année, et pour les UE dont le 1/10 tombe
                   après la date de la pièce — la fiche d'inscription le contrôle. */}
               {di.exonere && (
                 <div className="flex flex-wrap items-end gap-2 text-sm">
@@ -203,8 +203,7 @@ export default function DroitInscription({ etudId, annee, peutEcrire = true, san
                 </div>
               )}
 
-              {/* PERÇU PAR UN TIERS (Charles, 7 octobre 2026 : Orthoptie, inscription
-                  HELB — « la vérification demandera d'où vient le DI »). La fiche
+              {/* PERÇU PAR UN TIERS. La fiche
                   l'emporte ; à défaut, le réglage de la section s'applique. */}
               <TiersPayeur di={di} peutEcrire={peutEcrire && !enregistrement}
                 onPoser={(payeur, motif) => enregistrer({ di_tiers: payeur, di_tiers_motif: motif })} />

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA PROPOSITION D'ATTRIBUTION DES LOCAUX (3.5.928) — calculée à l'écran avec le moteur du simulateur (`optimisationSalles.js`),
+ * LA PROPOSITION D'ATTRIBUTION DES LOCAUX — calculée à l'écran avec le moteur du simulateur (`optimisationSalles.js`),
  * gardée ensuite par le serveur (`backend/src/lib/attributionSalles.js`).
  *
  * Une LIGNE = un cours récurrent (nom + formation) à un créneau (jour, bloc) dont la salle change au moins une semaine. Elle porte,
@@ -19,7 +19,7 @@ export const libelleSalle = (D, nom) => { const x = D.salles.find(s => s[0] === 
 const plusFrequent = l => { const c = new Map(); l.forEach(x => c.set(x, (c.get(x) || 0) + 1)); return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''; };
 
 /** La proposition entière : { lignes, mesure: { avant, apres } } (places manquantes aux heures de tension). */
-/** LE STRICT NÉCESSAIRE (Charles, 2 décembre 2026) : un déplacement coûte cher (400 contre 1 000 par étudiant debout) ; la
+/** LE STRICT NÉCESSAIRE : un déplacement coûte cher (400 contre 1 000 par étudiant debout) ; la
  *  proposition ne bouge que les cours dont des étudiants sont debout et ceux qu'il faut déplacer pour leur faire de la place.
  *  Sur le Q1 2026-2027 : 79 cours au lieu de 464, pour le même nombre de places manquantes. */
 export const CHANGEMENT_STRICT = 400;
@@ -76,9 +76,7 @@ export function calculerProposition(D, { regle = 'creneau', presents = 80, chang
   return { lignes, mesure: { avant: manqueAvant, apres: manqueApres } };
 }
 
-/* ─── CE QUE CELA AURAIT CHANGÉ (3.5.930, Charles, 2 décembre 2026 : « une simulation qui montrerait ce que cela aurait changé au Q1 ;
- *  montrer les auditoires rendus disponibles » ; tranché : les deux répartitions côte à côte — le strict nécessaire et « libérer les
- *  auditoires » —, dans l'outil, sur le lien de la HELB et dans le bilan). ─── */
+/* ─── CE QUE CELA AURAIT CHANGÉ. ─── */
 export const MODES_IMPACT = [
   { cle: 'horaire', nom: 'Aujourd’hui', changement: null },
   { cle: 'strict', nom: 'Strict nécessaire', changement: CHANGEMENT_STRICT },

@@ -6,9 +6,7 @@ import { chargerCouleurs } from './couleurs.js';
 import { rechargerMiseEnPage } from './miseEnPage.js';
 
 /**
- * REVENIR EN ARRIÈRE SUR UN RÉGLAGE (3.1.267, Charles, 10 octobre 2026 : « je viens de
- * changer la taille des boutons, je n'aime pas, je ne sais pas revenir en arrière ;
- * il faut régler cela, les profs font souvent des erreurs »). Les réglages
+ * REVENIR EN ARRIÈRE SUR UN RÉGLAGE. Les réglages
  * s'enregistrent sans bouton ; le serveur garde l'état que chaque geste remplace
  * (`reglage_historique`, routes /api/config/historique et /annuler). Un seul bouton,
  * le même partout : Formes et composants, Thèmes et couleurs, la boîte de

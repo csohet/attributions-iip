@@ -5,14 +5,14 @@
 //
 // Art. 34 § 1er (texte vérifié dans le statut) : au sein d'un même PO, pour
 // chaque fonction, sont classés les temporaires et les définitifs à temps
-// partiel (ces derniers sur demande écrite avant le 15 avril), qu'ils soient
+// partiel, qu'ils soient
 // en service ou non. Groupes :
 //   · groupe 1 : à partir de 721 jours d'ancienneté ;
 //   · groupe 2 : de 360 à 720 jours, répartis sur deux années au moins au
 //     sein du pouvoir organisateur.
 //
 // Art. 34ter § 1er : les candidats à une priorité posent leur candidature pour
-// le 29 mai au plus tard, par recommandé ou par voie électronique, auprès du
+// au plus tard, par recommandé ou par voie électronique, auprès du
 // président du PO (copie à la Commission centrale de gestion des emplois),
 // en mentionnant fonction(s) et établissement(s).
 //

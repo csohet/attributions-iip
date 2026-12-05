@@ -44,8 +44,7 @@ import { Component, useCallback, useEffect, useRef, useState } from 'react';
 import { IconClipboardText, IconClockHour4, IconWriting, IconFileCheck, IconBulb, IconSchool, IconBriefcase, IconUserOff, IconSun, IconUserCheck, IconCalendarWeek, IconUserCircle, IconLogout, IconChevronLeft, IconChevronRight, IconCheck, IconDevices, IconTrash, IconLock, IconMapPin, IconUsers, IconChevronDown, IconBook, IconFileText, IconHelpCircle, IconPhone, IconTable, IconDownload, IconQrcode, IconPencil, IconChecklist, IconCalendar, IconBuilding, IconCar, IconCalendarShare, IconMessages, IconLayoutDashboard, IconSend, IconSearch, IconId, IconAccessible, IconPrinter, IconChalkboard, IconInbox, IconRoute } from '@tabler/icons-react';
 
 /**
- * L'ESPACE ENSEIGNANT (3.5.076, Charles, 2 novembre 2026 : « pour les profs, il faut penser les menus autrement… un module
- * à part » ; maquette validée). Site à part (enseignants.lucie-iip.be), derrière le mur : il ne parle qu'au portail
+ * L'ESPACE ENSEIGNANT. Site à part (enseignants.lucie-iip.be), derrière le mur : il ne parle qu'au portail
  * (/api/enseignant), qui n'a ni la base ni les clés de Lucie. Étape 1 : l'entrée (lien de première visite, mot de passe
  * propre, code sur un nouvel appareil), Ma journée, les présences, Mon horaire, Mon compte. Ni axes, ni gestion, rien au
  * survol. Serveur : portail/src/enseignants.js ; côté Lucie : backend/src/lib/portailEnseignants.js.
@@ -173,7 +172,7 @@ function ChoisirMotDePasse({ onFait, avecActuel }) {
 
 
 const Volet = props => <FenetreEspace {...props} />;
-/* LIRE ET CONFIRMER UN TEXTE DE L'ÉCOLE (3.5.088) : l'ouvrir le pose « présenté » ; « Je confirme avoir pris connaissance »
+/* LIRE ET CONFIRMER UN TEXTE DE L'ÉCOLE : l'ouvrir le pose « présenté » ; « Je confirme avoir pris connaissance »
    le pose « confirmé », dans le registre de lecture de Lucie. */
 function LireTexte({ vid, onFermer }) {
   const [t, setT] = useState(null);
@@ -219,7 +218,7 @@ function TextesEcole() {
     </div>);
 }
 
-/* MES DOCUMENTS (3.5.089) : les pièces que l'école lui a envoyées par Lucie — son contrat, sa fiche d'attributions… — telles
+/* MES DOCUMENTS : les pièces que l'école lui a envoyées par Lucie — son contrat, sa fiche d'attributions… — telles
    qu'elles sont parties. Les ouvrir les pose « présentées » ; il en accuse réception d'un bouton. */
 function OuvrirDocument({ d, onFermer }) {
   const [url, setUrl] = useState(null);
@@ -268,7 +267,7 @@ function MesDocuments() {
       {ouvert && <OuvrirDocument d={ouvert} onFermer={() => { setOuvert(null); charger(); }} />}
     </div>);
 }
-/* L'AIDE (3.5.089) : le mode d'emploi des enseignants, tel que Lucie le tient (guide en ligne, version Enseignants). */
+/* L'AIDE : le mode d'emploi des enseignants, tel que Lucie le tient (guide en ligne, version Enseignants). */
 function FicheEtudiant({ id, onFermer }) {
   const [f, setF] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -301,7 +300,7 @@ function TrainDeLUE({ u }) {
   return <TrainUE section={u.section} niveau={u.ue_niv} ects={u.ects} nbCours={u.cours.length}
     nbEtudiants={new Set(u.cours.flatMap(c => c.etudiants.map(e => e.id))).size} />;
 }
-/* LA LISTE PAR GROUPE (3.5.156, Charles : « je ne vois pas les listes par groupe ») : un intertitre par groupe (« Labo · Gr. A »),
+/* LA LISTE PAR GROUPE : un intertitre par groupe (« Labo · Gr. A »),
    ses étudiants numérotés ; un cours que tous suivent reste une seule liste. */
 function ListeParGroupe({ etudiants, onFiche }) {
   const groupes = new Map();
@@ -336,20 +335,20 @@ function MesUE() {
   const [fiche, setFiche] = useState(null);
   const [liste, setListe] = useState(null);
   const [ecrire, setEcrire] = useState(false);
-  // Écrire à mes étudiants, coupé pour le moment (3.5.650) : suit la fonction de Mise en service.
+  // Écrire à mes étudiants, coupé pour le moment : suit la fonction de Mise en service.
   const ecrireOuvert = useEcrireEtudiants(false);
   useEffect(() => { appel('GET', '/tableau').then(setT).catch(() => setT({ pret: false })); }, []);
   if (!t) return <ChargementLucie />;
   if (!t.pret || !t.ues?.length) return <p className="text-slate-500">Aucune unité attribuée cette année dans Lucie.</p>;
   return (
     <div className="space-y-5">
-      {/* UNE CHOSE, UNE PLACE (3.5.202, Charles : « une chose, une place ») : les dates et délibérations vivent dans Mon agenda, le
+      {/* UNE CHOSE, UNE PLACE : les dates et délibérations vivent dans Mon agenda, le
           dossier pédagogique et la DUE dans Mes unités ; ici, les étudiants — et leur écrire. */}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="titre-ecran !mb-0 flex-1">Mes étudiants{t.annee ? <span className="compte">{t.annee}</span> : null}</h1>
         {ecrireOuvert && <button type="button" className="bouton controle inline-flex items-center gap-1.5" onClick={() => setEcrire(true)}><IconMessages size={16} /> Écrire à mes étudiants</button>}
       </div>
-      {/* PAR BLOC (3.5.627, Charles : « tout ce qui est B1, une tuile avec parties ; B2 idem ») : les unités d'un bloc forment une pile
+      {/* PAR BLOC : les unités d'un bloc forment une pile
           à la couleur du bloc ; deux blocs, deux piles. */}
       {Object.values([...t.ues].sort((a, b) => rangBloc(a.ue_niv) - rangBloc(b.ue_niv) || a.ue_num - b.ue_num)
         .reduce((acc, u) => { const b = blocDe(u.ue_niv) || 'Autres'; (acc[b] = acc[b] || []).push(u); return acc; }, {})).map(ues => (
@@ -368,7 +367,7 @@ function MesUE() {
                     <span className="flex-1 min-w-0 truncate">{c.nom || c.code}</span>
                     <span className="text-second text-slate-500 whitespace-nowrap">{(c.groupes || []).length ? `${c.groupes.length > 1 ? 'groupes' : 'groupe'} ${c.groupes.join(', ')} · ` : ''}{c.etudiants.length} étudiant(s)</span>
                   </button>
-                  {/* LA LISTE SUR MESURE (3.5.160, Charles : « le petit avion pour exporter des listes sur mesure ») : colonnes au choix,
+                  {/* LA LISTE SUR MESURE : colonnes au choix,
                       aperçu, PDF ou Excel — une feuille par groupe. */}
                   <button type="button" className="bouton controle mr-3 shrink-0 inline-flex items-center gap-1.5"
                     title="Exporter une liste sur mesure (PDF ou Excel)" aria-label="Exporter une liste sur mesure" onClick={() => setListe(c.code)}><IconSend size={16} /><span className="hidden sm:inline">Liste</span></button>
@@ -383,7 +382,7 @@ function MesUE() {
     </div>);
 }
 
-/* LE QR PROJETÉ (3.5.136) : signé par l'espace, il change toutes les 15 s ; l'étudiant scanne vers Lucie. Le compteur suit les
+/* LE QR PROJETÉ : signé par l'espace, il change toutes les 15 s ; l'étudiant scanne vers Lucie. Le compteur suit les
    présences que Lucie renvoie (toutes les dix secondes environ). */
 
 const MOT_AGENDA = { ferie: 'Férié', ferme: 'École fermée', conge: 'Congé', formation: 'Formation', moment: '' };
@@ -402,7 +401,7 @@ function BoutonContact({ compact = false }) {
     </button>
     {ouvert && (
       <Volet titre="Qui est là ?" sous={ok ? 'Le secrétariat est ouvert' : 'Le secrétariat est fermé : la permanence'} onFermer={() => setOuvert(false)}>
-        {/* EN DIRECT DANS L'ESPACE (3.5.975, Charles : « En direct aussi dans l'espace enseignant ») : la vue de « Qui est là ? » de
+        {/* EN DIRECT DANS L'ESPACE : la vue de « Qui est là ? » de
             Lucie (piste B) — qui joindre, puis la ligne du temps de l'équipe, de la permanence et des cours, lue par le relais. */}
         <div className="space-y-3 text-sm">
           {(() => {
@@ -460,7 +459,7 @@ function MonCompte({ moi, onToken }) {
   );
 }
 
-/* LA GRILLE DES PRÉSENCES DE L'ANNÉE (3.5.135, Charles, 6 novembre 2026 : « les enseignants encoderont dans leur espace » ; lot 1).
+/* LA GRILLE DES PRÉSENCES DE L'ANNÉE.
    Par cours : ses étudiants en lignes, ses séances depuis la rentrée en colonnes. Un clic sur une case ouvre le choix (P, P*, A,
    J + motif, effacer) ; la case part par la porte de la séance, Lucie la juge au relevé (quelques secondes) et un refus se dit.
    Export Excel : la grille telle qu'elle est à l'écran. */
@@ -533,7 +532,7 @@ function MesDates({ moi }) {
         <label className="text-second text-slate-600 inline-flex items-center gap-1.5 ml-auto"><input type="checkbox" checked={passees} onChange={e => setPassees(e.target.checked)} /> Montrer les dates passées</label>
       </div>
       {!parMois.length && <p className="text-slate-500">Aucune date à venir{filtre !== 'tout' ? ' dans ce choix' : ''}.</p>}
-      {/* UNE LIGNE PAR DATE, TOUTES DE MÊME HAUTEUR (3.5.199) : le jour et sa pastille, puis l'intitulé sur une ligne (tronqué) ;
+      {/* UNE LIGNE PAR DATE, TOUTES DE MÊME HAUTEUR : le jour et sa pastille, puis l'intitulé sur une ligne (tronqué) ;
           un clic déplie l'intitulé entier et le lieu. */}
       {parMois.map(g => (
         <section key={g.k} className="carte overflow-hidden">
@@ -550,13 +549,12 @@ function MesDates({ moi }) {
                 </LigneEtat>); })}
           </ListeEtats>
         </section>))}
-      {/* 3.5.986 — Le rappel permanent passe derrière « ? ». */}
+      {/* Le rappel permanent passe derrière « ? ». */}
       <BulleAide titre="Dans le téléphone">Les examens et les délibérations partent aussi dans l’agenda de votre téléphone (Plus → « Dans l’agenda de mon téléphone »).</BulleAide>
     </div>);
 }
 
-/* LA LIGNE DU TEMPS DE L'ÉCOLE (3.5.182, Charles : « une vision sur l'agenda — timeline — de l'école ; important ; avec les
-   journées portes ouvertes, les événements, les inscriptions, les salons… »). L'année en largeur (de la mi-août à la mi-août), une
+/* LA LIGNE DU TEMPS DE L'ÉCOLE. L'année en largeur (de la mi-août à la mi-août), une
    rangée par sorte d'événement, chaque événement à sa place et à sa durée ; aujourd'hui en trait rouge ; au survol, le détail.
    Sous la ligne, la liste des événements à venir. Les mêmes données que « Mes dates » (les moments de l'agenda de l'école qui
    concernent les enseignants, les congés, les fériés, mes examens et délibérations). */
@@ -588,8 +586,7 @@ function TimelineEcole({ moi, annee }) {
   const pos = iso => Math.max(0, Math.min(100, ((new Date(`${String(iso).slice(0, 10)}T00:00:00Z`) - debut) / 864e5 / jours) * 100));
   const rangees = RANGEES_ECOLE.map(([l, f, c, etat]) => ({ l, f, c, etat, items: [] }));
   for (const x of d.items || []) { const r = rangees.find(z => z.f(x)); if (r) r.items.push(x); }
-  /* 3.5.986 — UNE TEINTE POUR LA FRISE (Charles, 4 décembre 2026 : « frise colorée par sorte » ; « la couleur dit un état,
-     jamais une appartenance ») : la sorte se lit dans la rangée ; la couleur ne dit que passé (gris) ou à venir. */
+  /* UNE TEINTE POUR LA FRISE : la sorte se lit dans la rangée ; la couleur ne dit que passé (gris) ou à venir. */
   const teinte = x => ((x.au || x.date) < moi.aujourdhui ? 'rgb(var(--gris-400))' : 'var(--c-principal)');
   const visibles = rangees.filter(r => r.items.length);
   const mois = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(a0, 8 + i, 1)));
@@ -649,9 +646,9 @@ function TimelineEcole({ moi, annee }) {
 /* MON AGENDA : la semaine (avec les journées de l'école), et deux portes — les visites de stage, l'horaire dans le téléphone. */
 function MonAgenda({ moi, onPresences }) {
   const [ouvert, setOuvert] = useState(null);
-  // L'ANNÉE DE L'ÉCOLE (3.5.140, Charles : « l'agenda de l'année, basé sur ce qu'on a créé ») : l'agenda de l'école de Lucie, en lecture.
+  // L'ANNÉE DE L'ÉCOLE : l'agenda de l'école de Lucie, en lecture.
   const [vue, setVue] = useState('dates');
-  // UNE ANNÉE LISIBLE OU CELLE DU JOUR (3.5.190 : « Invalid time value » — le navigateur gardait une année illisible, « null »).
+  // UNE ANNÉE LISIBLE OU CELLE DU JOUR.
   let annee = null; try { annee = localStorage.getItem('annee_active'); } catch { /* */ }
   if (!/^\d{4}-\d{4}$/.test(String(annee || ''))) {
     const [a, m, j] = String(moi.aujourdhui || new Date().toISOString()).slice(0, 10).split('-').map(Number);
@@ -660,7 +657,7 @@ function MonAgenda({ moi, onPresences }) {
   }
   return (
     <div className="space-y-4">
-      {/* 3.5.986 — UNE ACTION FORTE, LE RESTE DANS « PLUS » (Charles, 4 décembre 2026 : « trois boutons égaux »). */}
+      {/* UNE ACTION FORTE, LE RESTE DANS « PLUS ». */}
       <div className="flex flex-nowrap items-center gap-2">
         <h1 className="titre-ecran mb-0">Mon agenda</h1>
         <span className="flex-1" />
@@ -670,18 +667,18 @@ function MonAgenda({ moi, onPresences }) {
           { label: 'Dans l’agenda de mon téléphone', onClick: () => setOuvert('agenda') },
         ]} />
       </div>
-      {/* LES ONGLETS SOULIGNÉS (3.5.974, Charles : « généraliser les menus avec la ligne bleue qui souligne »). */}
+      {/* LES ONGLETS SOULIGNÉS. */}
       <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">{[['dates', 'Mes dates'], ['semaine', 'Ma semaine'], ['deliberations', 'Évaluations et délibérations'], ['annee', 'L’année de l’école'], ['dispos', 'Mes disponibilités']].map(([k, l]) => (
         <button key={k} type="button" onClick={() => setVue(k)} className={`onglet-page ${vue === k ? 'onglet-page-actif' : ''}`}>{l}</button>))}</div>
       {vue === 'dates' ? <MesDates moi={moi} />
-        // MA SEMAINE À L'ÉCHELLE DES HEURES (3.5.150, Charles : « une structure par heures, comme dans l'horaire normal ») : la
+        // MA SEMAINE À L'ÉCHELLE DES HEURES : la
         // semaine de Lucie, avec l'agenda de l'école au-dessus de chaque jour ; une séance ouvre ses présences.
-        // LES DÉLIBÉRATIONS DE MES UNITÉS (3.5.160, Charles : « ceci doit aller dans agenda ») : le tableau quitte Mes unités.
+        // LES DÉLIBÉRATIONS DE MES UNITÉS : le tableau quitte Mes unités.
         : vue === 'deliberations' ? <EvaluationsDeliberations annee={annee || undefined} />
-        // MES DISPONIBILITÉS (3.5.224) : l'agenda que le secrétariat tient pour moi ; je propose, il applique.
+        // MES DISPONIBILITÉS : l'agenda que le secrétariat tient pour moi ; je propose, il applique.
         : vue === 'dispos' ? <Suspense fallback={<ChargementLucie />}><MesDisponibilitesLucie /></Suspense>
         : vue === 'semaine' ? <Suspense fallback={<ChargementLucie />}><SemaineLucie enLigne avecAgenda onSeance={onPresences} /></Suspense>
-        // L'ANNÉE DE L'ÉCOLE, UNE FOIS (3.5.202) : la frise ; la vue semaine par semaine faisait doublon.
+        // L'ANNÉE DE L'ÉCOLE, UNE FOIS : la frise ; la vue semaine par semaine faisait doublon.
         : <TimelineEcole moi={moi} annee={annee} />}
       <Suspense fallback={null}>
         {ouvert === 'visites' && <VisitesStageLucie onFermer={() => setOuvert(null)} />}
@@ -701,12 +698,12 @@ function LEcole({ initiale = 'textes' }) {
         {[['textes', 'Textes à lire'], ['documents', 'Mes documents'], ['reunions', 'Mes réunions'], ['voyages', 'Voyages d’études']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => setF(k)} className={`onglet-page ${f === k ? 'onglet-page-actif' : ''}`}>{l}</button>))}
       </div>
-      {/* MES RÉUNIONS (3.5.224) : celles où je suis convoqué·e, en lecture — ordre du jour, ce qui a été dit et décidé. */}
+      {/* MES RÉUNIONS : celles où je suis convoqué·e, en lecture — ordre du jour, ce qui a été dit et décidé. */}
       {f === 'documents' ? <MesDocuments /> : f === 'voyages' ? <Suspense fallback={<ChargementLucie />}><VoyagesLucie /></Suspense> : f === 'reunions' ? <Suspense fallback={<ChargementLucie />}><MesReunionsLucie /></Suspense> : <TextesEcole />}
     </div>);
 }
 
-/* UNE PAGE QUI TOMBE NE BLANCHIT PLUS TOUT L'ESPACE (3.5.185, Charles : « espace enseignant vide, blanc ») : une erreur dans un
+/* UNE PAGE QUI TOMBE NE BLANCHIT PLUS TOUT L'ESPACE : une erreur dans un
    écran de Lucie (une réponse inattendue du relais) n'emporte que cet écran ; le reste de l'espace reste là, et le message le dit. */
 class Garde extends Component {
   constructor(p) { super(p); this.state = { erreur: null }; }
@@ -723,9 +720,9 @@ class Garde extends Component {
   }
 }
 
-/* LE BOUTON DU RAIL : commun aux deux espaces (3.5.184), dans components/RailEspace.jsx. */
+/* LE BOUTON DU RAIL : commun aux deux espaces, dans components/RailEspace.jsx. */
 
-/* PROPOSER UNE AMÉLIORATION ET ANNULER MES GESTES (3.5.224, Charles : ce qui manquait à l'espace) : les deux outils de la barre
+/* PROPOSER UNE AMÉLIORATION ET ANNULER MES GESTES : les deux outils de la barre
    du haut de Lucie, au même endroit que la loupe. Les écrans de Lucie, par le relais : même registre des idées, mêmes gestes. */
 const CLASSE_OUTIL = 'w-9 h-9 grid place-items-center rounded-carte border border-slate-200 bg-white hover:shadow-pose';
 // Un outil nommé à l'écran quand la barre a la place (grand écran) ; sur téléphone et tablette, l'icône et son nom pour les lecteurs.
@@ -740,7 +737,7 @@ function OutilsEspace({ ecran }) {
   </>);
 }
 
-/* LA LOUPE (3.5.161, Charles : « il n'y a pas la petite loupe, ni l'aide ») : « Où aller ? » de l'espace — les entrées, mes unités
+/* LA LOUPE : « Où aller ? » de l'espace — les entrées, mes unités
    et mes cours (un cours ouvre ses notes), mes étudiants (leur fiche), et la question posée au mode d'emploi. ⌘K / Ctrl+K partout. */
 const sansAccent = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function RechercheEspace({ faces, onFace, onCours, onAide }) {
@@ -809,10 +806,8 @@ function RechercheEspace({ faces, onFace, onCours, onAide }) {
     </>);
 }
 
-/* LES AMÉNAGEMENTS RAISONNABLES DE MES COURS (3.5.223, Charles, 8 novembre 2026 : « il manque les aménagements raisonnables dans
-   l'espace prof, non ? »). Ils n'étaient que dans la fiche d'un étudiant, au survol d'une pastille des notes, et dans « À rendre »
-   quand un avis est attendu. Ici, cours par cours : les étudiants qui ont un aménagement accordé et leurs MESURES — rien d'autre
-   (secret professionnel, décret du 30 juin 2016, art. 5 : ni la pièce, ni la situation, ni la motivation). Une mesure liée à une
+/* LES AMÉNAGEMENTS RAISONNABLES DE MES COURS. Ils n'étaient que dans la fiche d'un étudiant, au survol d'une pastille des notes, et dans « À rendre »
+   quand un avis est attendu. Ici, cours par cours : les étudiants qui ont un aménagement accordé et leurs MESURES — rien d'autre. Une mesure liée à une
    unité ne paraît que sous cette unité. Lu du tableau déposé par Lucie (`tableauDe`). Imprimable pour préparer un examen. */
 function MesAmenagements() {
   const [t, setT] = useState(null);
@@ -833,7 +828,7 @@ function MesAmenagements() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="titre-ecran !mb-0 flex-1 flex items-center gap-2">Aménagements raisonnables{t.annee ? <span className="compte">{t.annee}</span> : null}
-          {/* 3.5.986 — Le texte permanent passe derrière « ? » (Charles, 4 décembre 2026). */}
+          {/* Le texte permanent passe derrière « ? ». */}
           <BulleAide titre="Aménagements raisonnables">Les mesures accordées par la direction aux étudiants de vos cours. Elles s’appliquent à vos évaluations ; la situation de l’étudiant, elle, reste couverte par le secret professionnel et n’apparaît pas ici. Une question : le ou la référent·e des aménagements raisonnables.</BulleAide></h1>
         {blocs.length > 0 && <button type="button" className="bouton controle inline-flex items-center gap-1.5 print:hidden" onClick={() => window.print()}><IconPrinter size={16} /> Imprimer</button>}
       </div>
@@ -855,8 +850,7 @@ function MesAmenagements() {
     </div>);
 }
 
-/* LA STRUCTURE (3.5.138, Charles, 6 novembre 2026 : « c'est la structure que je veux changer » ; « mes notes, mes présences, mes
-   étudiants » ; Aujourd'hui garde la frise de Lucie). Les entrées de travail en haut ; l'école et le compte en bas. */
+/* LA STRUCTURE. Les entrées de travail en haut ; l'école et le compte en bas. */
 const FACES = [
   { k: 'aujourdhui', l: 'Aujourd’hui', I: IconSun },
   { k: 'notes', l: 'Mes notes', I: IconPencil },
@@ -865,7 +859,7 @@ const FACES = [
   { k: 'ue', l: 'Mes unités', I: IconFileText },
   { k: 'rendre', l: 'Les avis à rendre', I: IconChecklist },
   { k: 'examens', l: 'Mes examens', I: IconWriting },
-  // MES ÉDITIONS (3.5.340) : les pièces d'un de ses cours — examens, résultats, statistiques, étudiants et présences.
+  // MES ÉDITIONS : les pièces d'un de ses cours — examens, résultats, statistiques, étudiants et présences.
   { k: 'editions', l: 'Éditions', I: IconSend },
   { k: 'prestations', l: 'Mes prestations', I: IconClockHour4, expert: true },
   { k: 'amenagements', l: 'Aménagements', I: IconAccessible },
@@ -876,21 +870,20 @@ const FACES = [
 const FACES_BAS = [
   { k: 'fiche', l: 'Ma fiche', I: IconId },
   { k: 'candidature', l: 'Ma candidature', I: IconFileCheck },
-  // MON ÉVALUATION (3.5.605) : l'écran des évaluations de Lucie, par le relais — l'évalué y remplit sa grille et valide.
+  // MON ÉVALUATION : l'écran des évaluations de Lucie, par le relais — l'évalué y remplit sa grille et valide.
   { k: 'evaluation', l: 'Mon évaluation', I: IconChecklist },
   { k: 'aide', l: 'Aide', I: IconHelpCircle },
   { k: 'ecole', l: 'L’école', I: IconBuilding },
   { k: 'compte', l: 'Mon compte', I: IconLock },
 ];
 const VUES_LUCIE = new Set(['notes', 'presences', 'ue', 'rendre']);
-/* SIX ENTRÉES, CHACUNE SON TIROIR (3.5.245, Charles : « le menu devient bien trop long et peu clair » ; tranché : six entrées et des
-   tiroirs, les outils dans une barre en haut). Une entrée à tiroir ouvre sa première face (ou celle où l'on était) et déplie ses
+/* SIX ENTRÉES, CHACUNE SON TIROIR. Une entrée à tiroir ouvre sa première face (ou celle où l'on était) et déplie ses
    faces sous elle ; un second clic sur l'entrée ouverte la replie. */
 const GROUPES = [
-  // ÉDITIONS EN TÊTE DU RAIL, L'AVION COMME DANS LUCIE (3.5.343, Charles : « Éditions, le petit avion, en haut à gauche du rail, toujours visible »).
+  // ÉDITIONS EN TÊTE DU RAIL, L'AVION COMME DANS LUCIE.
   { k: 'editions', l: 'Éditions', I: IconSend },
   { k: 'aujourdhui', l: 'Aujourd’hui', I: IconSun },
-  // UNE ICÔNE N'APPARTIENT QU'À UNE ENTRÉE (3.5.267, Charles : « deux fois le crayon pour Mes notes ») : le groupe a la sienne.
+  // UNE ICÔNE N'APPARTIENT QU'À UNE ENTRÉE : le groupe a la sienne.
   { k: 'g-cours', l: 'Mes cours', I: IconChalkboard, enfants: ['etudiants', 'ue', 'presences', 'notes', 'examens'] },
   { k: 'g-rendre', l: 'À rendre', I: IconInbox, enfants: ['rendre', 'amenagements', 'prestations'] },
   { k: 'g-suivis', l: 'Mes suivis', I: IconRoute, enfants: ['tfe', 'stages'] },
@@ -908,7 +901,7 @@ export default function EspaceEnseignant() {
   const [tiroir, setTiroir] = useState(null);
   // Le tiroir suit la face ouverte, d'où qu'on y arrive (recherche, lien du tableau de bord…).
   useEffect(() => { const g = groupeDe(face); setTiroir(g?.enfants ? g.k : null); }, [face]);
-  // UN SEUL ÉCRAN DE PRÉSENCES (3.5.144, Charles : « les présences se font à plusieurs endroits ») : celui de Mes cours. La frise et
+  // UN SEUL ÉCRAN DE PRÉSENCES : celui de Mes cours. La frise et
   // la semaine y envoient une demande { action, s, n }.
   const [demande, setDemande] = useState(null);
   const ouvrirSeance = (action, s) => { setDemande({ action, s, n: Date.now() }); setFace(action === 'presences' ? 'presences' : 'notes'); };
@@ -925,7 +918,7 @@ export default function EspaceEnseignant() {
     window.history.replaceState(null, '', window.location.pathname);
     appel('POST', '/session', { jeton }).then(r => { poser(r.token); setToken(r.token); setDefinir(true); }).catch(e => setErreur(e.message));
   }, []);
-  // L'aperçu de la direction (3.5.084) : un lien d'une minute, depuis la fiche du professeur dans Lucie.
+  // L'aperçu de la direction : un lien d'une minute, depuis la fiche du professeur dans Lucie.
   useEffect(() => {
     const jeton = new URLSearchParams(window.location.search).get('apercu');
     if (!jeton) return;
@@ -937,15 +930,15 @@ export default function EspaceEnseignant() {
     appel('GET', '/moi').then(setMoi).catch(e => { if (e.session) setToken(null); else setErreur(e.message); });
   }, [token, definir]);
   useEffect(() => { if (moi) preparerLucie().finally(() => setLucie(true)); }, [moi]);
-  // « Mes prestations » ne paraît que pour un expert (3.5.241) : Lucie le sait par ses attributions.
+  // « Mes prestations » ne paraît que pour un expert : Lucie le sait par ses attributions.
   const [expert, setExpert] = useState(false);
   useEffect(() => { if (lucie) fetch('/api/prestations-experts/moi').then(r => r.json()).then(j => setExpert(!!j?.expert)).catch(() => {}); }, [lucie]);
-  // LA VISITE GUIDÉE (3.5.280, comme l'espace étudiant) : à la première entrée, une fois les écrans de Lucie prêts ; elle finit sur
+  // LA VISITE GUIDÉE : à la première entrée, une fois les écrans de Lucie prêts ; elle finit sur
   // Aujourd'hui. Relancée depuis Aide.
   const [visite, setVisite] = useState(false);
   const idVisite = moi ? (moi.email || moi.id) : null;
   useEffect(() => { if (lucie && idVisite && !visiteVue(idVisite, 'ens.')) { const t = setTimeout(() => setVisite(true), 600); return () => clearTimeout(t); } return undefined; }, [lucie, idVisite]);
-  // Le trousseau du navigateur ne reste pas accroché au champ d'identifiant de l'entrée (3.5.235).
+  // Le trousseau du navigateur ne reste pas accroché au champ d'identifiant de l'entrée.
   useEffect(() => { if (moi && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }, [!!moi]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!token) return <>{erreur && <div className="bloc-etat px-3 py-2 text-sm m-4" data-etat="corriger">{erreur}</div>}<Entree onEntre={entrer} /></>;
   if (definir) {
@@ -962,7 +955,7 @@ export default function EspaceEnseignant() {
   const quitter = () => { poser(null); setToken(null); setMoi(null); };
   const aller = k => { setFace(k); setSeance(null); setTic(x => x + 1); };
   // Étroit hors d'Aujourd'hui, sauf si on l'a déplié (ou replié) soi-même ; changer d'entrée rend la règle.
-  // TOUJOURS ÉTROIT (3.5.180, Charles : « je n'ai plus besoin de la largeur totale ; laisse juste l'icône et l'info-bulle »).
+  // TOUJOURS ÉTROIT.
   const etroit = true;
   const chercher = <RechercheEspace faces={[...FACES, ...FACES_BAS]} onFace={aller}
     onCours={code => { setDemande({ action: 'notes', s: { cours_code: code }, n: Date.now() }); setFace('notes'); }}
@@ -972,8 +965,7 @@ export default function EspaceEnseignant() {
     <div className="min-h-screen flex flex-col md:flex-row" style={{ background: 'var(--page-fond)' }}>
       {/* Sur téléphone, le logo et le nom au-dessus de la bande d'onglets. */}
       <div className="md:hidden bg-white px-4 pt-3 pb-1 flex items-center gap-3"><Logo /><span className="ml-auto flex items-center gap-2"><BoutonContact />{chercher}{outils}</span></div>
-      {/* UN RAIL ÉTROIT QUAND ON TRAVAILLE (3.5.166, Charles : « gagnons de la place ; réduis le menu à un rail étroit une fois
-          qu'on a choisi notes, ou autre ») : sur Aujourd'hui, le menu entier ; ailleurs, les icônes seules (le nom au survol),
+      {/* UN RAIL ÉTROIT QUAND ON TRAVAILLE : sur Aujourd'hui, le menu entier ; ailleurs, les icônes seules (le nom au survol),
           et le chevron le déplie. Sur téléphone, la bande d'onglets ne change pas. */}
       <nav aria-label="Espace enseignant" className={`hidden md:flex md:z-30 ${etroit ? 'md:w-14' : 'md:w-60'} md:shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 ${etroit ? 'md:px-1.5 md:py-4' : 'md:p-4'} md:flex-col gap-1 md:sticky md:top-0 md:h-screen transition-[width] duration-200`}>
         <div className={`hidden md:flex items-center gap-2.5 pb-4 ${etroit ? 'justify-center' : 'px-2'}`}>
@@ -1005,7 +997,7 @@ export default function EspaceEnseignant() {
             title="Se déconnecter"><IconLogout size={15} /><span className={etroit ? 'md:hidden' : ''}> Se déconnecter</span></button>
         </div>
       </nav>
-      {/* SUR TÉLÉPHONE, LA BARRE DU BAS (3.6.082) : Aujourd'hui, Mes cours, À rendre, Mon agenda ; une entrée à faces ouvre sa
+      {/* SUR TÉLÉPHONE, LA BARRE DU BAS : Aujourd'hui, Mes cours, À rendre, Mon agenda ; une entrée à faces ouvre sa
           feuille, « Plus » porte Éditions, les suivis, Moi et l'école. */}
       <BarreBasEspace label="Espace enseignant" onQuitter={quitter}
         entrees={['aujourdhui', 'g-cours', 'g-rendre', 'agenda', 'editions', 'g-suivis', 'g-moi'].map(k => GROUPES.find(g => g.k === k)).map(g => {
@@ -1016,7 +1008,7 @@ export default function EspaceEnseignant() {
             : { k: g.k, l: g.l, I: g.I, actif: dedans && !seance, onClick: () => aller(g.k) };
         })} />
       <main className="flex-1 min-w-0 p-4 pb-28 md:p-8 md:pt-4">
-        {/* LES OUTILS EN HAUT (3.5.245) : Contacter, chercher, proposer une idée, annuler — une barre, plus dans le rail. */}
+        {/* LES OUTILS EN HAUT : Contacter, chercher, proposer une idée, annuler — une barre, plus dans le rail. */}
         <div className="hidden md:flex items-center justify-end gap-2 mb-4"><BoutonContact />{chercher}{outils}</div>
         <div data-visite="contenu">
         {face === 'aide' && <div className="flex justify-end mb-2"><button type="button" className="bouton inline-flex items-center gap-1.5" onClick={() => setVisite(true)}>
@@ -1024,7 +1016,7 @@ export default function EspaceEnseignant() {
         <Garde cle={face}>
         {moi.apercu && <div className="bloc-etat px-3 py-2 text-sm mb-4" data-etat="surveiller"><b>Aperçu de la direction</b> — l’espace de {String(moi.nom || '').toUpperCase()} {moi.prenom} tel qu’il le voit.
           Lecture seule : rien ne s’enregistre. Ouvert par {moi.apercu.par}.</div>}
-        {/* LA COORDINATION QUI ENSEIGNE (3.5.773, Angela Dacier : « je n'ai plus de compte coordination mais professeur ») : son
+        {/* LA COORDINATION QUI ENSEIGNE : son
             compte est toujours celui de la coordination ; ici, c'est son espace de PROFESSEUR. Le travail de coordination se fait dans Lucie. */}
         {!moi.apercu && moi.role && moi.role !== 'professeur' && face === 'aujourdhui' && (
           <div className="bloc-etat px-3 py-2 text-sm mb-4 flex items-center gap-3 flex-wrap" data-etat="disponible">
@@ -1039,12 +1031,10 @@ export default function EspaceEnseignant() {
             <MesCoursEspace vue={face} tic={tic} allerA={k => setFace(k)} demande={demande} />
           </div>)}
         {!lucie && (VUES_LUCIE.has(face) || face === 'aujourdhui' || face === 'fiche') && <ChargementLucie texte="Ouverture de votre espace…" />}
-        {/* AUJOURD'HUI = LE TABLEAU DE BORD DE LUCIE, ET LA FRISE DE LA JOURNÉE SOUS LE « BONJOUR » (3.5.144, Charles : « tableau de bord
-            doit être fusionné avec aujourd'hui »). */}
+        {/* AUJOURD'HUI = LE TABLEAU DE BORD DE LUCIE, ET LA FRISE DE LA JOURNÉE SOUS LE « BONJOUR ». */}
         {lucie && face === 'aujourdhui' && <TableauDeBord allerA={k => aller(k)}
           apresEntete={<Suspense fallback={null}><MaJourneeLucie onAgir={ouvrirSeance} onSemaine={() => aller('agenda')} /></Suspense>} />}
-        {/* BIENTÔT DISPONIBLE (3.5.282, Charles : « Mes stages, Mes TFE et Mes présences encore en bientôt disponible, avec un badge
-            orange ») : l'entrée reste visible, l'écran dit qu'il arrive. */}
+        {/* BIENTÔT DISPONIBLE : l'entrée reste visible, l'écran dit qu'il arrive. */}
         {FACE[face]?.bientot ? (
           <div className="space-y-3">
             <h1 className="titre-ecran flex items-center gap-2">{FACE[face].l} <PastilleEtat etat="surveiller">bientôt disponible</PastilleEtat></h1>
@@ -1053,18 +1043,18 @@ export default function EspaceEnseignant() {
         : !seance && (face === 'etudiants' ? <MesUE />
           : face === 'amenagements' ? <MesAmenagements />
           : face === 'agenda' ? <MonAgenda moi={moi} onPresences={s => ouvrirSeance('presences', s)} />
-          // L'AIDE INTERACTIVE (3.5.161) : le mode d'emploi illustré de Lucie, celui des enseignants (le serveur filtre par rôle).
+          // L'AIDE INTERACTIVE : le mode d'emploi illustré de Lucie, celui des enseignants (le serveur filtre par rôle).
           : face === 'aide' ? (lucie ? <div className="-mx-4 md:-mx-8 -mt-4 md:-mt-8"><Suspense fallback={<ChargementLucie />}><AideLucie rechercheInitiale={questionAide} /></Suspense></div> : <ChargementLucie />)
-          // MA FICHE (3.5.208, Charles : « la fiche prof avec des données, comme dans Lucie ») : la fiche du personnel de Lucie, par
+          // MA FICHE : la fiche du personnel de Lucie, par
           // le relais — ses données, ses attributions ; « Modifier » envoie une demande que la direction valide. Fermer ramène ici.
           : face === 'fiche' ? (lucie ? <MemoryRouter initialEntries={['/professeurs']}><SuivreLiens allerA={k => aller(k)} retour={() => aller('aujourdhui')} />
               <Suspense fallback={<ChargementLucie />}><MaFicheLucie /></Suspense></MemoryRouter> : <ChargementLucie />)
-          // MES TFE (3.5.210) : ses TFE, leur suivi, les fiches de son rôle — l'écran de Lucie, par le relais.
+          // MES TFE : ses TFE, leur suivi, les fiches de son rôle — l'écran de Lucie, par le relais.
           : face === 'tfe' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MesTfeLucie /></Suspense> : <ChargementLucie />)
-          // MES STAGES (3.5.213) : superviseur — ses stages, ses fiches, le lien du maître de stage.
+          // MES STAGES : superviseur — ses stages, ses fiches, le lien du maître de stage.
           : face === 'stages' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MesStagesLucie /></Suspense> : <ChargementLucie />)
-          // MA CANDIDATURE (3.5.229) : les formulaires 013 et 014, dans la campagne ouverte par la direction.
-          // MES EXAMENS (3.5.234) : la page de garde de chaque épreuve, préremplie par Lucie.
+          // MA CANDIDATURE : les formulaires 013 et 014, dans la campagne ouverte par la direction.
+          // MES EXAMENS : la page de garde de chaque épreuve, préremplie par Lucie.
           : face === 'examens' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MesExamensLucie /></Suspense> : <ChargementLucie />)
           : face === 'editions' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MesEditionsLucie avecTitre /></Suspense> : <ChargementLucie />)
           : face === 'prestations' ? (lucie ? <Suspense fallback={<ChargementLucie />}><MesPrestationsLucie /></Suspense> : <ChargementLucie />)

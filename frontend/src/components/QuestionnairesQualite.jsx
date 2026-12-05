@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LES QUESTIONNAIRES DE FIN D'UE, CÔTÉ QUALITÉ (3.5.830, maquette validée par Charles le 30 novembre 2026). Gestion → Qualité →
+/* (CS) LES QUESTIONNAIRES DE FIN D'UE, CÔTÉ QUALITÉ. Gestion → Qualité →
    Questionnaires de fin d'UE : les résultats de l'année par UE (réponses / inscrits, moyenne, chaque question, les textes libres ;
    moins de 5 réponses, rien n'est montré) et le modèle des questions (direction et conseillère qualité). Métier :
    backend/src/lib/questionnaireUE.js ; l'étudiant répond dans son espace (fonction « Le questionnaire de fin d'UE », Mise en service). */
@@ -46,7 +46,7 @@ export default function QuestionnairesQualite({ annee }) {
       </div>
 
       <section className="carte">
-        {/* 3.5.986 — la phrase dans le « ? » ; « Le modèle des questions » dans Plus (Charles, 4 décembre 2026). */}
+        {/* la phrase dans le « ? » ; « Le modèle des questions » dans Plus. */}
         <EnteteCarte titre="Les UE">
           <BulleAide titre="Les UE" droite>{`Moins de ${d.seuil} réponses : seul le nombre se lit, pour garder l’anonymat. Un clic ouvre le détail.`}</BulleAide>
           {m && <MenuPoints libelle="Plus" items={[{ label: modeleOuvert ? 'Fermer le modèle des questions' : 'Le modèle des questions', onClick: () => setModeleOuvert(x => !x) }]} />}

@@ -8,15 +8,9 @@ import { Fenetre } from './ui.jsx';
 import { authHeaders, getUser } from '../lib/api.js';
 
 /**
- * LES NOUVEAUTÉS, SUR LE BUREAU (3.1.283, Charles, 11 octobre 2026 : « comme il y en a
- * beaucoup, une tuile New / info ; quand on clique dessus, les gens tombent sur ce que tu
- * as écrit »). Le guide vit dans Lucie (`backend/assets/nouveautes/<édition>.html`, servi par
- * `GET /api/documentation/nouveautes/<édition>` qui RETIRE ce qui ne concerne pas le rôle de la
- * personne — 3.1.460, « un prof ne doit pas savoir qu'une amélioration qui ne le concerne pas a
- * été faite »).
+ * LES NOUVEAUTÉS, SUR LE BUREAU. Le guide vit dans Lucie.
  *
- * UNE MISE EN PAGE, PAS UN TEXTE (3.1.461, Charles : « pas en mode texte mais vraiment en mode mise
- * en page, avec un sous-menu souligné »). Le fichier reste la source — on l'écrit comme avant, chaque
+ * UNE MISE EN PAGE, PAS UN TEXTE. Le fichier reste la source — on l'écrit comme avant, chaque
  * entrée avec son `data-pour` — mais l'écran le LIT en parties : « En bref », chaque public, « Ce qui
  * vient ensuite ». Une partie par onglet souligné ; chaque nouveauté est une carte (titre, chemin
  * « Où », texte, étiquette). « Nouveau » tant que la personne n'a pas ouvert cette révision.

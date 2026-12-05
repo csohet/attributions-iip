@@ -20,9 +20,7 @@ import ChargeParBloc from './ChargeParBloc.jsx';
 import { couleursGraphique } from '../lib/couleurs.js';
 import { EnteteCarte, Tableau, Th, Td, Tr, TrTotal, TuileEtat, PastilleEtat, MenuPoints, BulleAide } from './ui.jsx';
 
-/* LIRE ET COMPARER (3.5.447, Charles, 14 novembre 2026 — maquette validée : « choisir la manière de consulter : par établissement,
-   par section avec toutes les données combinées, ou juste les résultats, ou les finances — modulable » ; « des référentiels : HELB,
-   IIP, ASBL… positionner la section, voir ce qu'on peut améliorer ou non » ; « tout dans Lucie : on sélectionne, on présente »).
+/* LIRE ET COMPARER.
    Gestion → Vue d'ensemble. Une bande, trois choix — LIRE (l'établissement ou une section) · VOIR (tout, étudiants, réussite,
    finances) · COMPARER À (IIP, HELB, ASBL, l'année d'avant) — décide de tout ce que la page montre. Les chiffres : GET
    /api/pilotage/lecture (mêmes sources que les autres faces de Gestion). Couleurs des graphiques en hexadécimal (attributs SVG). */
@@ -31,8 +29,7 @@ const MEMO = 'lucie.gestionLecture';
 const lire = () => { try { return JSON.parse(localStorage.getItem(MEMO) || '{}'); } catch { return {}; } };
 const n0 = v => (v == null ? '—' : Math.round(v).toLocaleString('fr-BE'));
 const n1 = v => (v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('fr-BE'));
-/* LES COULEURS VIENNENT DE CONFIGURATION (3.5.454, Charles : « ce que tu as choisi ne correspond pas à ce qui se trouve dans
-   Config ») : séries et états de Thèmes et couleurs, lus au moment de dessiner (recharts pose des attributs SVG). */
+/* LES COULEURS VIENNENT DE CONFIGURATION : séries et états de Thèmes et couleurs, lus au moment de dessiner (recharts pose des attributs SVG). */
 const palette = () => { const G = couleursGraphique(); return { ...G, serie: i => G.series[i % G.series.length] }; };
 
 /* LES INDICATEURS : libellé, format, sens (1 = plus haut, mieux ; −1 = plus bas, mieux ; 0 = un profil, sans jugement), lentille. */
@@ -82,11 +79,11 @@ function Segments({ valeur, options, onChange, label }) {
 /* L'état d'un écart : la pastille du catalogue (réussi = mieux que la référence, surveiller = moins bien, neutre = un profil). */
 const Verdict = ({ etat, children }) => <PastilleEtat etat={etat}>{children}</PastilleEtat>;
 
-/* LA FICHE (3.5.474, Charles, maquette A retenue : « trop de sous-menus » ; « centraliser — aller chercher dans trois fenêtres »).
+/* LA FICHE.
    `perimFixe` : la page « L'école » (etab) ou « Une section » (section) de Gestion — plus de choix « Lire » dans la barre.
    `onOuvrirSection` : un clic sur une section de l'école ouvre sa fiche. En fiche de section, des ancres sautent aux parties, et la
    charge, les coûts, la balance IIP / HELB (la page IIP et HELB) suivent pour TOUTES les sections — direction seule. */
-// `sectionFixe`, `sansIipHelb` (3.5.485, dossier du COPIL) : la section imposée, et sans la page IIP et HELB (le dossier la montre ailleurs).
+// `sectionFixe`, `sansIipHelb` : la section imposée, et sans la page IIP et HELB (le dossier la montre ailleurs).
 export default function GestionLecture({ annee: anneeProp, onPresenter, onSources, perimFixe = null, onOuvrirSection = null, sectionFixe = null, sansIipHelb = false, lentilleFixe = null }) {
   const memo = useMemo(lire, []);
   const annee = anneeProp || getAnnee();
@@ -94,7 +91,7 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
   const perim = perimFixe || perimChoisi;
   const [sectionMemo, setSection] = useState(sectionOuverture(memo.section));
   const section = sectionFixe || sectionMemo;
-  // `lentilleFixe` (3.5.502) : le composeur de Gestion ouvre la lecture sur le thème choisi.
+  // `lentilleFixe` : le composeur de Gestion ouvre la lecture sur le thème choisi.
   const [lentille, setLentille] = useState(lentilleFixe || memo.lentille || 'tout');
   const [ref, setRef] = useState(memo.ref === 'HELB' ? 'ASBL' : memo.ref || 'IIP');
   const [etape, setEtape] = useState(Number(memo.etape) || 1);
@@ -117,7 +114,7 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
   const [tour, setTour] = useState(0);
   const [blocs, setBlocs] = useState(null);
   const racine = useRef(null);
-  /* LE PLEIN ÉCRAN EST PLUS LÉGER (3.5.456, Charles : « quand on met plein écran, cela doit être plus light ») : la barre de choix et
+  /* LE PLEIN ÉCRAN EST PLUS LÉGER : la barre de choix et
      la ligne d'explication s'effacent ; un titre dit ce qu'on regarde ; de l'air autour ; une croix discrète pour sortir. */
   const [plein, setPlein] = useState(false);
   useEffect(() => {
@@ -195,7 +192,7 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
     : 'L’ASBL n’a pas encore de source : déposez ses comptes dans Vue d’ensemble → Les sources.')
     : ref === 'N1' ? `Chaque section comparée à elle-même en ${d?.prec?.annee || 'l’année d’avant'}.` : 'L’ensemble de l’IIP, toutes sections.';
 
-  // La fiche « Une section » de Gestion se lit par étapes (3.5.550) ; le composeur et le dossier gardent leur lecture.
+  // La fiche « Une section » de Gestion se lit par étapes ; le composeur et le dossier gardent leur lecture.
   const enEtapes = perimFixe === 'section' && !sectionFixe && !lentilleFixe;
   const barre = (
     <div className="flex flex-nowrap items-center gap-x-4 overflow-x-auto pb-1 sans-impression">
@@ -210,8 +207,7 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
         <Segments label="Voir" valeur={lentille} onChange={setLentille} options={LENTILLES} /></div>}
       {!enEtapes && <div className="flex items-center gap-2 flex-none"><span className="text-mention font-bold uppercase tracking-wider text-slate-500">Comparer à</span>
         <Segments label="Comparer à" valeur={ref} onChange={setRef} options={REFS} /></div>}
-      {/* 3.5.986 — la note de la référence passe dans le « ? » ; Recalculer et Les sources dans « Plus » ; Présenter reste l'action forte
-          (Charles, 4 décembre 2026 : « une barre, une ligne »). */}
+      {/* la note de la référence passe dans le « ? » ; Recalculer et Les sources dans « Plus » ; Présenter reste l'action forte. */}
       {!enEtapes && d && <span className="flex-none"><BulleAide titre={`Comparé à ${nomRef}`}>{`Année ${d.annee} · résultats ${d.resultats_annee || '—'} · comparé à ${nomRef}. ${noteRef}`}</BulleAide></span>}
       <span className="ml-auto flex-none"><MenuPoints libelle="Plus" items={[
         { label: 'Recalculer avec les dernières données', onClick: () => setTour(t => t + 1) },
@@ -232,7 +228,7 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
           </div>
           <button type="button" className="bouton inline-flex items-center flex-none" onClick={presenter} aria-label="Quitter le plein écran" title="Quitter le plein écran"><IconMinimize size={15} /></button>
         </div>) : <>
-          {/* À L'IMPRESSION (3.5.483) : le nom de ce qu'on lit, au lieu des boutons. */}
+          {/* À L'IMPRESSION : le nom de ce qu'on lit, au lieu des boutons. */}
           <div className="seulement-impression">
             <div className="text-mention font-bold uppercase tracking-wider text-slate-500">{d?.annee} · {LENTILLES.find(l => l[0] === lentille)?.[1]} · comparé à {nomRef}</div>
             <h2 className="titre-ecran m-0 mt-1">{perim === 'etab' ? 'L’Institut, section par section' : section}</h2>
@@ -245,8 +241,7 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
           {barre}</>}
       {erreur && <div className="bloc-etat px-3 py-2 text-second" data-etat="corriger">{erreur}</div>}
       {!d ? <p className="text-second text-slate-400">Calcul des indicateurs de toutes les sections… (quelques secondes la première fois)</p> : (<>
-        {/* LES FINANCEMENTS DE L'ASBL, DÉPARTEMENT PAR DÉPARTEMENT ET SECTION PAR SECTION, SOUS « FINANCES » (3.5.516, Charles : « je ne
-            vois pas la partie finance ASBL et toutes les sections ») — direction seule (les comptes). */}
+        {/* LES FINANCEMENTS DE L'ASBL, DÉPARTEMENT PAR DÉPARTEMENT ET SECTION PAR SECTION, SOUS « FINANCES » — direction seule (les comptes). */}
         {perim === 'etab' && estDirection && (lentille === 'fin' || lentille === 'tout') && !sansIipHelb && (
           <section className="space-y-2"><div className="intertitre">Les financements de l’ASBL — chaque département de la HELB et chaque section de l’IIP</div><FinancementsAsbl /></section>)}
         {perim === 'etab' ? <Etablissement d={d} lentille={lentille} refDe={refDe} valDe={valDe} juger={juger} nomRef={nomRef}
@@ -257,7 +252,7 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
                 {!plein && <BarreEtapes etape={etape} onEtape={setEtape} />}
                 {etape === 1 && <div className="space-y-4">
                   <EtudiantsSection annee={annee} section={S.section} lec={d} />
-                  {/* OÙ HABITENT-ILS (3.5.559, Charles : « n'oublie pas la carte de Bruxelles, Belgique et monde ») : les trois cartes de
+                  {/* OÙ HABITENT-ILS : les trois cartes de
                       Population, pour la section, et Bruxelles sur trois ans. */}
                   <PopulationEcole annee={annee} initial={{ section: S.section }} partie="cartes" />
                   <PersonnelEcole annee={annee} initial={{ section: S.section }} seulCompare />
@@ -268,13 +263,13 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
                 </div>}
                 {etape === 3 && <div className="space-y-4">
                   {estDirection && <FinancementUCE section={S.section} refsEtp={{ IIP: d.iip?.etc_etp ?? null, ASBL: d.asbl?.etu_etp ?? d.asbl?.etc_etp ?? null }} />}
-                  {/* LES COMPTES DE L'ASBL QUITTENT LA FICHE (3.5.557, Charles : « de trop, fait double emploi ») : le calcul en UCE
+                  {/* LES COMPTES DE L'ASBL QUITTENT LA FICHE : le calcul en UCE
                       ci-dessus dit ce que la section rapporte et coûte ; les bilans restent dans Gestion → L'école. Et pas de cadre
                       dans le cadre : le budget se pose sous son intertitre. */}
                   {estDirection && <><div className="intertitre">Le budget prévu</div><BudgetSection section={S.section} focus resume /></>}
                 </div>}
                 {etape === 4 && <div className="space-y-4">
-                  {/* LA PYRAMIDE (3.5.958) : blocs, UE et cohortes, de trois ans en arrière à l'année qui se prépare. */}
+                  {/* LA PYRAMIDE : blocs, UE et cohortes, de trois ans en arrière à l'année qui se prépare. */}
                   <PyramideSection section={S.section} annee={anneeSuivante(getAnnee())} />
                   <ReussiteSection section={S.section} annee={d.resultats_annee || annee}
                     refs={{ IIP: { s1: d.iip?.reussite_s1 ?? null, final: d.iip?.reussite_finale ?? null }, ASBL: { s1: d.asbl?.reussite_s1 ?? null, final: d.asbl?.reussite_finale ?? null } }} />
@@ -284,7 +279,7 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
                     <div className="pt-3"><StatsDeliberation annee={d.resultats_annee || annee} initial={{ section: S.section }} /></div>
                   </details>
                 </div>}
-                {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
+                {/* « Étape suivante » est au bout du train, en haut. */}
               </>) : <>
               {perimFixe === 'section' && !plein && (
                 <nav aria-label="Parties de la fiche" className="flex gap-5 border-b border-slate-200 overflow-x-auto">
@@ -293,15 +288,14 @@ export default function GestionLecture({ annee: anneeProp, onPresenter, onSource
                     <button key={id} type="button" className="onglet-page whitespace-nowrap" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>))}
                 </nav>)}
               <Section S={S} d={d} compta={d.compta?.sections?.[S.section]} comptaSource={d.compta} lentille={lentille} refDe={refDe} valDe={valDe} juger={juger} nomRef={nomRef} blocs={blocs} pistes={pistes} />
-              {/* UNE CODIPLOMATION PORTE SES DONNÉES IIP / HELB (3.5.461, Charles : « dans le choix du TIM, ces données en plus ; si co-dip,
-                  alors données complémentaires ») : la page IIP et HELB, années au choix, pour la section lue — direction seule (la route l'est). */}
+              {/* UNE CODIPLOMATION PORTE SES DONNÉES IIP / HELB : la page IIP et HELB, années au choix, pour la section lue — direction seule (la route l'est). */}
               {estDirection && !sansIipHelb && (perimFixe === 'section' || (d.codiplomation || []).includes(String(S.section).toLowerCase()))
                 && (lentille === 'tout' || lentille === 'fin') && <>
                   <h2 id="fiche-iiphelb" className="titre-ecran !mt-6 !mb-0 scroll-mt-24 flex items-center gap-2">{(d.codiplomation || []).includes(String(S.section).toLowerCase()) ? 'Enseignants, coûts et financement — IIP et HELB, année par année' : 'Enseignants et coûts, année par année'}
                     <span className="text-sm font-normal"><BulleAide titre="Enseignants et coûts">{(d.codiplomation || []).includes(String(S.section).toLowerCase()) ? `${S.section} est organisée avec la HELB : charge, coût, part de chacun, financement, balance chargés de cours et experts, coordinations et enseignants.` : `Charge, coût, balance chargés de cours et experts, coordinations et enseignants de ${S.section}.`}</BulleAide></span></h2>
                   <IipHelbGestion sectionFixe={S.section} />
                 </>}
-              {/* LE BUDGET PRÉVU (3.5.500, Charles : « une partie budget qui va chercher dans nos budgets ce qui a été prévu ») : le module
+              {/* LE BUDGET PRÉVU : le module
                   Budget des sections, l'année civile en cours et la suivante. */}
               {estDirection && perimFixe === 'section' && !sansIipHelb && (lentille === 'tout' || lentille === 'fin') && <>
                 <h2 id="fiche-budget" className="titre-ecran !mt-6 !mb-0 scroll-mt-24 flex items-center gap-2">Budget prévu
@@ -433,7 +427,7 @@ function Section({ S, d, compta, comptaSource, lentille, refDe, valDe, juger, no
     </section>
 
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 items-stretch">
-      {/* LES FINANCES PRENNENT LA PLACE QUI RESTE (3.5.507, Charles : « pourquoi ne pas adapter en une ligne ? sois malin sur l'affichage ») :
+      {/* LES FINANCES PRENNENT LA PLACE QUI RESTE :
           seule sur sa rangée, la carte s'étend et ses quatre tuiles tiennent sur une ligne. */}
       {voir('etu') && (
         <section className="carte overflow-hidden h-full">
@@ -467,7 +461,7 @@ function Section({ S, d, compta, comptaSource, lentille, refDe, valDe, juger, no
               </BarChart>)}
           </div>
         </section>)}
-      {/* Plus de carte « Les finances » ni de comptabilité de l'ASBL sur la fiche d'une section (3.5.560, Charles : « enlève ça ») :
+      {/* Plus de carte « Les finances » ni de comptabilité de l'ASBL sur la fiche d'une section :
           le calcul en UCE de l'étape 3 les remplace ; les bilans restent dans Gestion → L'école. */}
       {false && voir('fin') && (
         <section className={`carte overflow-hidden h-full ${[voir('etu'), voir('res')].filter(Boolean).length === 2 ? 'md:col-span-2 xl:col-span-1' : [voir('etu'), voir('res')].filter(Boolean).length === 1 ? 'xl:col-span-2' : 'md:col-span-2 xl:col-span-3'}`}>
@@ -494,12 +488,12 @@ function Section({ S, d, compta, comptaSource, lentille, refDe, valDe, juger, no
                   {reel && <><Td align="droite">{v.estimation ? <span className="text-slate-400">compris</span> : v.non_impute != null ? <span title={`${n1(v.etp_helb)} ETP HELB (coordinations comprises), ${n0(v.enseignants_helb)} € au prix du titre ; déjà imputés à la section : ${v.deja_impute == null ? 'inconnu' : `${n0(v.deja_impute)} €`}`}>−{n0(v.non_impute)} €</span> : '—'}</Td>
                     <Td align="droite">{(() => {
                       const coul = r => (r >= 0 ? 'var(--c-reussi)' : 'var(--c-attente)'), f = r => `${r >= 0 ? '+' : ''}${n0(r)} €`;
-                      // Une estimation montre les deux lectures du financement de la HELB (3.5.469) : UCE et subsides réels.
+                      // Une estimation montre les deux lectures du financement de la HELB : UCE et subsides réels.
                       if (v.estimation && v.resultat_subsides != null) return (<span className="inline-flex flex-col items-end leading-tight">
                         <b style={{ color: coul(v.resultat_subsides) }} title={`Financement HELB au niveau des subsides réels : ${n0(v.par_inscrit)} € par inscrit, soit ${n0(v.allocation_subsides)} €`}>{f(v.resultat_subsides)} <span className="font-normal text-mention text-slate-500">subsides réels</span></b>
                         <b style={{ color: coul(v.resultat_reel) }} title={`Financement HELB aux UCE : ${n0(v.allocation)} €`}>{f(v.resultat_reel)} <span className="font-normal text-mention text-slate-500">UCE</span></b></span>);
                       const r = v.resultat_reel ?? v.resultat;
-                      /* Selon le décret (3.5.512) : la HELB répartit son allocation au même montant par étudiant ; le décret finance le cursus en
+                      /* Selon le décret : la HELB répartit son allocation au même montant par étudiant ; le décret finance le cursus en
                          UCE × MUCE × pondération, lissé sur trois ans. Les deux lectures, l'une sous l'autre. */
                       if (v.resultat_decret != null) return (<span className="inline-flex flex-col items-end leading-tight">
                         <b style={{ color: coul(r) }} title={`Subsides des comptes : ${n0(v.subsides_comptes)} € (la HELB répartit son allocation au même montant par étudiant)`}>{f(r)} <span className="font-normal text-mention text-slate-500">comptes</span></b>
@@ -514,14 +508,12 @@ function Section({ S, d, compta, comptaSource, lentille, refDe, valDe, juger, no
   </>);
 }
 
-/* LES ÉTAPES DE LA FICHE D'UNE SECTION (3.5.550, Charles, 18 novembre 2026 : « en étapes 1, 2, 3… sur une ligne : 1) population,
-   inscriptions et profs, avec où se situe la section face à l'IIP et à l'ASBL ; 2) les attributions sur 3 ans et la coordination de
-   cette année, avec les graphiques ETP, MA / MFP / experts ; 3) les frais et coûts ; 4) réussite et pédagogie »). */
+/* LES ÉTAPES DE LA FICHE D'UNE SECTION. */
 export const ETAPES_SECTION = [
   [1, 'Population et enseignants'], [2, 'Attributions et coordination'], [3, 'Frais et coûts'], [4, 'Réussite et pédagogie'],
 ];
 function BarreEtapes({ etape, onEtape }) {
-  /* 3.6.009 — le petit train commun, « Étape suivante » au bout, en haut. */
+  /* le petit train commun, « Étape suivante » au bout, en haut. */
   return (<nav aria-label="Étapes de la fiche" className="overflow-x-auto pb-1 sans-impression">
     <TrainEtapes choisie={etape} onChoisir={onEtape} etapes={ETAPES_SECTION.map(([n, l]) => ({ cle: n, numero: n, libelle: l, etat: n < etape ? 'fait' : 'avenir' }))} />
   </nav>);

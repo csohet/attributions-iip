@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LA BARRE DES SEMAINES (3.5.825, Charles, 30 novembre 2026 : « comme dans Hyperplanning, une ligne du temps des semaines
-   au-dessus de l'horaire ; 52 semaines, de la 1 à la 52, la 1 étant la semaine de la rentrée » ; maquette validée : « j'aime
-   beaucoup »). Les semaines viennent du calendrier de l'année (`annee_calendrier` : 1 = la rentrée, cours · congé · examens) ;
+/* (CS) LA BARRE DES SEMAINES. Les semaines viennent du calendrier de l'année (`annee_calendrier` : 1 = la rentrée, cours · congé · examens) ;
    au-delà de sa dernière semaine, l'été, jusqu'à 52. On ALLUME des semaines : un clic = une seule ; glisser ou Maj + clic = une
    suite ; Ctrl/Cmd + clic = en ajouter ou en retirer une ; un clic sur un mois = tout le mois. `marquees` : les semaines où le
    cours choisi a lieu (filet vert dessous). */
@@ -22,7 +20,7 @@ export function semainesDeLAnnee(calendrier) {
     const lundi = plus(lundi0, i * 7);
     const s = parLundi.get(lundi);
     const t = String(s?.type || '');
-    const type = !s ? (lundi > dernier ? 'ete' : 'conge') : t === 'cours' ? 'cours' : /exam|^ev\d/.test(t) ? 'examens' : 'conge';   // « ev1 », « ev2 » : les semaines d'examens du calendrier (3.5.840)
+    const type = !s ? (lundi > dernier ? 'ete' : 'conge') : t === 'cours' ? 'cours' : /exam|^ev\d/.test(t) ? 'examens' : 'conge';   // « ev1 », « ev2 » : les semaines d'examens du calendrier
     return { n: i + 1, lundi, type, label: s?.label || '' };
   });
 }
@@ -82,7 +80,7 @@ export default function BarreSemaines({ semaines, allumees, onAllumer, marquees,
         <div className="grid gap-[2px] min-w-[52rem]" style={{ gridTemplateColumns: COL }}>
           <span className="text-mention text-slate-500 self-center">Période active</span>
           {semaines.map(s => {
-            // Un cours choisi (3.5.831) : ses semaines — pleines aux mêmes heures, cerclées quand les heures divergent.
+            // Un cours choisi : ses semaines — pleines aux mêmes heures, cerclées quand les heures divergent.
             const sel = selection?.get(s.lundi);
             const on = selection ? sel === 'meme' : allumees.has(s.lundi);
             const ferme = s.type === 'ete' || s.type === 'conge';

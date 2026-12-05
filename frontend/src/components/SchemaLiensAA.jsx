@@ -34,7 +34,7 @@ const L = 200, H = 34, GY = 10, PAD = 12, TETE = 26;
 const X_AA = PAD, X_COURS = PAD + L + 200;
 const LARGEUR = X_COURS + L + PAD;
 
-/* UNE COULEUR PAR ACQUIS, ET LA FLÈCHE LA PORTE (Charles, 25 septembre 2026).
+/* UNE COULEUR PAR ACQUIS, ET LA FLÈCHE LA PORTE.
  * Tout en bleu, huit acquis et quinze liens ne se suivaient qu'au survol : on
  * perdait de vue d'où partait une courbe dès qu'elle en croisait une autre. La
  * teinte de l'acquis court jusqu'au cours, et le poids qu'elle porte aussi.
@@ -286,7 +286,7 @@ export default function SchemaLiensAA({ ueNum, annee, onClose, onEnregistre }) {
    * par acquis pour l'unité entière, et chaque cours reçoit la note de l'unité.
    * Les liens ci-dessous restent utiles — ils pèsent les acquis entre eux.
    */
-  /* L'ÉVALUATION UNIQUE (28 septembre 2026, UE 261) — ce n'est PAS l'épreuve
+  /* L'ÉVALUATION UNIQUE — ce n'est PAS l'épreuve
      intégrée : les cours restent, avec leurs acquis et leurs poids, mais chaque
      acquis n'est évalué qu'une fois pour l'unité, et sa note vaut pour tous les
      cours qui le portent. */

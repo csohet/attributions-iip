@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE PLAN D'ACTION QUALITÉ (3.1.442, Charles, 28 octobre 2026 : « plan d'action » d'abord).
+ * LE PLAN D'ACTION QUALITÉ.
  * La pièce maîtresse du dossier AEQES : action, responsable, priorité, échéance, indicateur — et
  * l'état de réalisation, action par action. L'avancement ne se tape pas dans une case : il se
  * pose par un POINT DE SUIVI (ce qui a été fait, qui, quand), gardé en ajout seul — c'est la
@@ -77,7 +77,7 @@ export default function PlanActionQualite() {
         <TuileEtat etat="disponible" valeur={n('en_cours')} libelle="En cours" />
         <TuileEtat etat="neutre" valeur={n('a_faire')} libelle="À faire" />
         <TuileEtat etat="reussi" valeur={n('fait')} libelle="Faites" />
-        {/* 3.5.986 — un retard est à corriger, pas à surveiller (Charles, 4 décembre 2026 : « En retard en brique »). */}
+        {/* un retard est à corriger, pas à surveiller. */}
         <TuileEtat etat={retard ? 'corriger' : 'reussi'} valeur={retard} libelle="En retard" precision="échéance passée, non faite" />
       </div>
 

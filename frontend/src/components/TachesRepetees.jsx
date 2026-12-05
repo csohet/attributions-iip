@@ -1,8 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
- * LES TÂCHES RÉPÉTÉES (3.5.977, Charles, 3 décembre 2026 : « des rappels automatiques à des moments réguliers — vérifier l'horaire ;
- * le membre du personnel DOIT cocher que c'est fait »). Suivi d'équipe → rail → Tâches répétées : chaque série, son rythme, qui en
+ * LES TÂCHES RÉPÉTÉES. Suivi d'équipe → rail → Tâches répétées : chaque série, son rythme, qui en
  * répond, la prochaine date, ses dernières occurrences (cochée en vert, en retard en rouge), et « Arrêter ». Une série se crée dans
  * « Confier une tâche » (Répéter). Données : GET /api/reunions/taches/series.
  */

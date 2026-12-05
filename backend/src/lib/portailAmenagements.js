@@ -1,10 +1,10 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LA DEMANDE D'AMÉNAGEMENT RAISONNABLE DEPUIS L'ESPACE DE L'ÉTUDIANT (3.5.235, Charles, 8 novembre 2026 : « qu'un étudiant puisse
-// compléter la demande d'aménagement raisonnable, annexe 1, depuis son espace si le délai est ok ; sinon noter : contacter Madame
-// Audrey Perez, et un champ d'envoi de message à Audrey »).
+// LA DEMANDE D'AMÉNAGEMENT RAISONNABLE DEPUIS L'ESPACE DE L'ÉTUDIANT (3.5.235: « qu'un étudiant puisse
+// compléter la demande d'aménagement raisonnable, annexe 1, depuis son espace si le délai est ok ; sinon noter : contacter la
+// référente, et un champ d'envoi de message »).
 //
-// LE DÉLAI (circulaire 9448 du 28/02/2025 ; AGCF du 5 juillet 2017, art. 4 § 1er ; décret du 30 juin 2016, art. 6) : la demande se
+// LE DÉLAI : la demande se
 // remet à la personne de référence AU MOINS 10 JOURS OUVRABLES AVANT L'OUVERTURE de l'unité visée (ouvrables : tous les jours sauf le
 // dimanche et les jours fériés légaux ; « le délai commence à courir à J-1 et expire à J-10 ») ; pour plusieurs unités, la première
 // qui ouvre. C'est un délai d'ORDRE, pas de rigueur : au-delà, la demande reste recevable sur circonstances exceptionnelles
@@ -121,7 +121,7 @@ export function demandeEnLigne(e, annee, x, fichier) {
     return dossierId;
   })();
   prevenir(ref, `Demande d'aménagement raisonnable en ligne — ${nomE}`, `Unités ${choisies.join(', ')} ; ${mesures.length + (autres ? 1 : 0)} aménagement(s) demandé(s) ; pièce jointe.`, par);
-  /* LA COORDINATION DE SA SECTION EST PRÉVENUE (3.5.393) — sans la nature de la difficulté (secret professionnel, art. 5). */
+  /* LA COORDINATION DE SA SECTION EST PRÉVENUE — sans la nature de la difficulté (secret professionnel, art. 5). */
   try {
     const section = db.prepare('SELECT section_rattachement s FROM etudiant WHERE id = ?').get(e.id)?.s || null;
     db.prepare(`INSERT INTO lucie_notification (type, titre, corps, lien, cible_role, section, cree_par) VALUES ('amenagement_en_ligne', ?, ?, '/', 'coordination', ?, ?)`)

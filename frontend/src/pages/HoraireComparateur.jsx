@@ -97,8 +97,7 @@ export default function HoraireComparateur({ annee }) {
 
   return (
     <div className="p-4 space-y-4">
-      {/* 3.5.986 — Le PDF d'Index Éducation est un import : il va à « Importer » ; les deux paragraphes passent dans « ? »
-          (Charles, 4 décembre 2026). Hors axe, le bouton reste. */}
+      {/* Le PDF d'Index Éducation est un import : il va à « Importer » ; les deux paragraphes passent dans « ? ». Hors axe, le bouton reste. */}
       <input ref={fichierRef} type="file" accept=".pdf" className="hidden"
         onChange={e => e.target.files?.[0] && envoyer(e.target.files[0], true)} />
       <div className="flex flex-nowrap items-center gap-2">

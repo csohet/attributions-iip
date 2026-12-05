@@ -21,10 +21,9 @@ export default function StructureSection({ annee, sectionInitiale = '' }) {
   const [section, setSection] = useState(sectionInitiale);
   const [data, setData] = useState(null);
   const [message, setMessage] = useState(null);
-  /* 3.5.986 — « Mise en route de la section » quitte le schéma : elle vit dans Préparer l'année (Charles, 4 décembre 2026 :
-     « une chose, une seule place »). L'ajout d'une UE à une cohorte s'ouvre depuis « Plus ». */
+  /* « Mise en route de la section » quitte le schéma : elle vit dans Préparer l'année. L'ajout d'une UE à une cohorte s'ouvre depuis « Plus ». */
   const [ajoutUE, setAjoutUE] = useState(false);
-  /* LES COHORTES (3.1.280) : une section peut faire vivre plusieurs cohortes ; chacune a
+  /* LES COHORTES : une section peut faire vivre plusieurs cohortes ; chacune a
      son schéma de l'année. La 1 est celle de toujours. */
   const [cohorte, setCohorte] = useState(1);
   const [uesSection, setUesSection] = useState([]);
@@ -137,7 +136,7 @@ export default function StructureSection({ annee, sectionInitiale = '' }) {
     await charger();
   }
 
-  /* 3.5.986 — Imprimer le schéma → Éditions (Charles, 4 décembre 2026 : « sortir, c'est Éditions »). Hors axe, le bouton reste. */
+  /* Imprimer le schéma → Éditions. Hors axe, le bouton reste. */
   const enRail = useEditionsEcran([{ cle: 'schema-capitalisation', label: 'Le schéma de capitalisation',
     description: section ? `${section} · ${annee} · PDF paysage` : 'PDF paysage', onClick: () => imprimerSchema() }]);
   const cohorteCourante = (data?.cohortes || []).find(c => c.numero === cohorte) || { numero: cohorte, nom: `Cohorte ${cohorte}` };
@@ -146,7 +145,7 @@ export default function StructureSection({ annee, sectionInitiale = '' }) {
     <div className="p-5 space-y-4 max-w-none">
       <div className="flex items-center gap-2">
         <h2 className="titre-ecran mb-0">Schéma de capitalisation</h2>
-        {/* 3.5.986 — sous-titre et note de bas de page → « ? » (Charles, 4 décembre 2026) */}
+        {/* sous-titre et note de bas de page → « ? » */}
         <BulleAide titre="Le schéma de capitalisation">
           Structure de la section : les prérequis et l'année d'études de chaque UE, pour {annee}.
           Les liens de prérequis relèvent du référentiel : ils se modifient dans Configuration → Prérequis UE, et valent pour
@@ -156,7 +155,7 @@ export default function StructureSection({ annee, sectionInitiale = '' }) {
         </BulleAide>
       </div>
 
-      {/* 3.5.986 — un message neutre, liseré d'état, plus d'aplat vert ou rouge (Charles, 4 décembre 2026) */}
+      {/* un message neutre, liseré d'état, plus d'aplat vert ou rouge */}
       {message && (
         <div className="bloc-etat px-4 py-2.5 text-sm flex items-center justify-between" data-etat={message.type === 'ok' ? 'neutre' : 'corriger'}>
           <span>{message.texte}</span>
@@ -164,7 +163,7 @@ export default function StructureSection({ annee, sectionInitiale = '' }) {
         </div>
       )}
 
-      {/* 3.5.986 — une barre, une ligne : section · cohorte | Reprendre l'an dernier · Plus (Charles, 4 décembre 2026) */}
+      {/* une barre, une ligne : section · cohorte | Reprendre l'an dernier · Plus */}
       <div className="flex gap-3 flex-nowrap items-center">
         <select value={section} onChange={e => setSection(e.target.value)} className="controle min-w-0">
           {sections.map(s => <option key={s.code} value={s.code}>{s.libelle || s.code}</option>)}
@@ -182,7 +181,7 @@ export default function StructureSection({ annee, sectionInitiale = '' }) {
         {cohorte === 1 && <button onClick={reprendreAnDernier} className="bouton bouton-fort controle inline-flex items-center gap-1.5 whitespace-nowrap">
           <IconCopy size={15} /> Reprendre l'an dernier
         </button>}
-        {/* LA PIÈCE IMPRIMÉE (3.1.35) : le dessin de l'écran, flèches en couloirs comprises, habillé de l'enveloppe commune
+        {/* LA PIÈCE IMPRIMÉE : le dessin de l'écran, flèches en couloirs comprises, habillé de l'enveloppe commune
             en A4 paysage. Dans l'axe, elle vit dans Éditions. */}
         {!enRail && <button onClick={imprimerSchema} disabled={!data?.nodes?.length}
           className="bouton bouton-sortir controle inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap">

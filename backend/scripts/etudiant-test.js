@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'ÉTUDIANT TEST, SUR LA DEV SEULEMENT (Charles, 28 octobre 2026 : « crée
- * l'étudiant test dans tous les cours en dev »).
+ * L'ÉTUDIANT TEST, SUR LA DEV SEULEMENT.
  *
  * Crée (ou retrouve) l'étudiant « TEST QR », lui donne l'adresse d'école
  * passée en argument — celle où l'on veut recevoir le code de la présence par

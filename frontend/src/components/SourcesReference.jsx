@@ -5,8 +5,7 @@ import { authHeaders } from '../lib/api.js';
 import { saisir } from '../lib/dialogue.jsx';
 import { EnteteCarte, Tableau, Th, Td, Tr, TrTotal, BulleAide, useImportsEcran } from './ui.jsx';
 
-/* LES SOURCES DES RÉFÉRENTIELS (3.5.450, Charles, 14 novembre 2026 : « j'essaie de te donner tout ce que je trouve comme données
-   pour que nous puissions croiser les données et avoir des bases solides » ; tranché : « oui, et j'y dépose les fichiers »).
+/* LES SOURCES DES RÉFÉRENTIELS.
    Gestion → Vue d'ensemble → Les sources (direction). On dépose un fichier ; Lucie le reconnaît à son contenu, MONTRE ce qu'elle en
    garderait — des totaux, jamais une personne —, et ne l'écrit qu'après « Garder ces totaux ». Le fichier lui-même n'est pas conservé.
    Chaque comparaison de « Lire et comparer » lit la source la plus récente de sa sorte. */
@@ -126,7 +125,7 @@ export default function SourcesReference() {
 
   const sources = d?.sources || [];
   const enVigueur = {}; for (const s of sources) if (!s.retire_le && !enVigueur[s.nature]) enVigueur[s.nature] = s;
-  /* ENTRER → IMPORTER (3.5.986, Charles, 4 décembre 2026 : « importer, c'est dans importation »). Le dépôt d'une source se lance
+  /* ENTRER → IMPORTER. Le dépôt d'une source se lance
      depuis Importer du rail ; l'écran garde la lecture (« Reconnu : … », garder ou non) et l'état des dépôts. */
   const enImports = useImportsEcran([{ cle: 'sources-reference', titre: 'Une source de référence (HELB, ASBL)', quoi: 'Lucie le lit, garde les totaux, et ne conserve ni le fichier ni aucune donnée de personne.', attend: 'Excel ou PDF', onClick: () => champ.current?.click() }]);
   return (

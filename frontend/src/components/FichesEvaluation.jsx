@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LES FICHES D'ÉVALUATION (3.5.079, Charles, 2 novembre 2026 : « cette fiche doit être paramétrable en ligne par la
- * coordination TFE ou cursus ou la personne en charge des TFE ; de même pour les stages » ; « une fiche pour le lieu de
- * stage, une pour le superviseur… »). Face « Fiches » d'Organisation → TFE et d'Organisation → Stages.
+/* LES FICHES D'ÉVALUATION. Face « Fiches » d'Organisation → TFE et d'Organisation → Stages.
  * Une fiche = son nom, qui la remplit, quand, et ses critères (un acquis, son poids, ce qu'on y regarde). Elle devient une
  * évaluation « acquis par acquis » du carnet du cours qui la porte : la note suit le chemin habituel vers la feuille de notes.
  * Qui règle : la direction, la coordination de la section, les responsables désignés (choisis ici). Serveur :

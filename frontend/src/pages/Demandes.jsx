@@ -19,7 +19,7 @@ const LIBELLE_TYPE = {
   cours_nom: 'Nom d’un cours',
 };
 
-/* UN TEXTE LONG SE LIT LIGNE À LIGNE (3.5.262, le dossier pédagogique proposé par la coordination) : les lignes retirées barrées,
+/* UN TEXTE LONG SE LIT LIGNE À LIGNE : les lignes retirées barrées,
    les lignes ajoutées en relief, le reste en gris — la direction voit ce qui change, pas deux pavés à comparer. */
 function diffLignes(a, b) {
   const A = String(a || '').split('\n'), B = String(b || '').split('\n');

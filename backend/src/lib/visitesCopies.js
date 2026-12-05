@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
-/* LA VISITE DES COPIES, SUR CRÉNEAUX (3.5.861, Charles, 1er décembre 2026 : « pouvoir mettre une plage horaire pour la visite des
-   copies, un message ; demander aux étudiants de s'inscrire ; des créneaux dans leur espace et celui du prof » ; tranché : créneaux
-   réguliers (plage + durée + places) ; priorité aux étudiants en échec, mais tout étudiant du cours y a droit ; posés par le
-   professeur et l'administration ; l'étudiant est prévenu par un message dans son espace).
+/* LA VISITE DES COPIES, SUR CRÉNEAUX.
    Une PLAGE (cours, session, date, de, à, durée, places, lieu, message) se découpe en créneaux ; une RÉSERVATION = un étudiant, une
    heure. Un étudiant, une réservation par plage. La première plage d'un cours écrit aussi la visite du calendrier des sessions
    (s1_visite_* / s2_visite_*), pour que les pièces et le calendrier la disent. */

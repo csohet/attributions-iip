@@ -18,14 +18,13 @@ function nbGroupesActuels(cours) {
   return Math.max(1, new Set(rows.map(r => r.code || 'Ts')).size);
 }
 
-/* LES LETTRES DES GROUPES SE CHANGENT ICI (12 octobre 2026, Charles : « j'aimerais pouvoir changer
-   les lettres ; si ça respecte l'ordre, je dois pouvoir »). Chaque attribution porte sa lettre
+/* LES LETTRES DES GROUPES SE CHANGENT ICI. Chaque attribution porte sa lettre
    (`attribution.code`) ; une même lettre peut revenir (deux profs sur un même groupe). La seule
    règle : les lettres d'un cours se SUIVENT depuis A — A, B, C, D, sans trou. */
 const LETTRES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 function lettresEnDefaut(codes) {
   const l = [...new Set(codes.filter(c => c && c !== 'Ts'))].sort();
-  // UNE SEULE LETTRE EST LIBRE (3.5.756, Charles : « je dois pouvoir changer Ts en C ») : un cours donné à un seul groupe peut
+  // UNE SEULE LETTRE EST LIBRE : un cours donné à un seul groupe peut
   // porter sa lettre réelle ; la suite depuis A ne s'impose qu'à partir de deux groupes.
   if (l.length < 2) return null;
   return l.some((c, i) => c !== LETTRES[i]) ? l : null;

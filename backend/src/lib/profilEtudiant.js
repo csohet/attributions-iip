@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — Le diplôme d'un étudiant : deux questions, deux listes fermées
 //
-// (Charles, 6 octobre 2026 — conseil d'entreprise et AEQES : « sexe, âge
+// ( — conseil d'entreprise et AEQES : « sexe, âge
 // moyen, diplôme… ».) Le TITRE D'ACCÈS dit ce qui a ouvert l'inscription ; le
 // PLUS HAUT DIPLÔME dit le niveau atteint, quel que soit le chemin. Listes
 // fermées : un texte libre ne se compte pas par section. Une seule source —
@@ -30,8 +30,7 @@ export const DIPLOMES_MAX = [
   ['autre', 'Autre'],
 ];
 
-/* LA SITUATION PROFESSIONNELLE (3.5.287, Charles : « et aussi si chômeur, travailleur, etc. » ; tranché : une liste fermée, une
-   par ANNÉE — les statistiques d'une année passée ne changent pas). Table `etudiant_situation_pro` (lib/situationPro.js). */
+/* LA SITUATION PROFESSIONNELLE. Table `etudiant_situation_pro` (lib/situationPro.js). */
 export const SITUATIONS_PRO = [
   ['salarie', 'Travailleur salarié'],
   ['independant', 'Travailleur indépendant'],

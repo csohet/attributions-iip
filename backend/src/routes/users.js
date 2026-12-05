@@ -60,8 +60,7 @@ r.get('/', authRequired, roleRequired('admin'), (req, res) => {
   res.json(users);
 });
 
-/* LE RÔLE DÉCIDE (3.5.100, Charles : « la gestion d'accès en deux temps : dans Config le paramétrage des rôles, dans la fiche le
- * rôle et les sections » ; tranché : resserrer d'abord les rôles, puis effacer les cases personnelles). Les cases par personne
+/* LE RÔLE DÉCIDE. Les cases par personne
  * (`permissions_json`) qui RÉDUISENT ce que le rôle permet, et ce que leur effacement ouvrirait — lu avant d'écrire. L'octroi
  * nominatif (`MODULES_SUR_OCTROI`, les aménagements) n'est jamais touché. */
 const NIV = { rien: 0, lit: 1, validation: 2, ecrit: 2 };
@@ -103,7 +102,7 @@ r.post('/cases-personnelles/effacer', authRequired, gesteRequis('configuration.c
 });
 
 /*
- * LE PÉRIMÈTRE DEMANDÉ À LA CRÉATION EST CELUI QUI S'ÉCRIT (27 septembre 2026).
+ * LE PÉRIMÈTRE DEMANDÉ À LA CRÉATION EST CELUI QUI S'ÉCRIT.
  * La fiche envoie `sections`, `perimetre_toutes` et `permissions_json` ; la
  * route n'en lisait que les sections, et une liste VIDE ouvrait TOUTES les
  * sections — on demandait « aucune », on obtenait l'Institut entier. Les cases
@@ -139,8 +138,7 @@ r.post('/', authRequired, gesteRequis('configuration.comptes'), (req, res) => {
     // Si un compte existe déjà avec cet email, le lier au prof plutôt que créer
     const existing = db.prepare('SELECT id FROM utilisateur WHERE email = ?').get(email);
     if (existing) {
-      /* RELIER N'EST PAS RÉGLER (3.1.466, Charles : son compte d'administration n'était relié à aucune fiche
-         de professeur — Mes cours ne trouvait ni horaire ni agenda). Relier un compte EXISTANT à la fiche ne
+      /* RELIER N'EST PAS RÉGLER. Relier un compte EXISTANT à la fiche ne
          touche plus à son rôle, son périmètre ni ses droits : le formulaire de la fiche proposait « Professeur »
          par défaut, et relier le compte de la direction l'aurait fait descendre au rang de professeur. */
       if (professeur_id) {
@@ -165,12 +163,12 @@ r.post('/', authRequired, gesteRequis('configuration.comptes'), (req, res) => {
 /*
  * LA DIRECTION ENVOIE UN LIEN, ELLE NE CHOISIT PLUS LE MOT DE PASSE.
  *
- * Le bouton « MDP » ouvrait un `prompt()` : on tapait un mot de passe pour
+ * Le bouton « MDP » ouvrait un `prompt` : on tapait un mot de passe pour
  * quelqu'un d'autre, en clair à l'écran, et on le lui communiquait ensuite —
  * donc on le connaissait. Un mot de passe qu'un tiers connaît n'en est plus
  * un, et c'est ce que la réinitialisation en libre-service corrige.
  *
- * Accessoirement, `prompt()` ne s'affiche pas toujours : le navigateur le
+ * Accessoirement, `prompt` ne s'affiche pas toujours : le navigateur le
  * supprime dès qu'une page en a montré plusieurs, et le bouton devenait
  * silencieux — un bouton qui ne fait rien, sans rien dire.
  *
@@ -226,16 +224,13 @@ r.post('/:id/lien-mot-de-passe', authRequired, gesteRequis('configuration.compte
   });
 });
 
-/* OUVRIR L'ACCÈS À LUCIE EN LOT (3.1.62, Charles, 5 octobre 2026 : « sélectionner
- * une liste de profs, leur attribuer un rôle prof, puis leur envoyer la
- * notification de lien »). Un compte se créait fiche par fiche, avec un mot de
+/* OUVRIR L'ACCÈS À LUCIE EN LOT. Un compte se créait fiche par fiche, avec un mot de
  * passe affiché à l'écran — donc connu de celui qui le créait.
  *
  * Ici : un compte « professeur » lié à la fiche, SANS mot de passe connu de
  * personne, et le lien d'invitation — le même que « envoyer le lien » des
  * Comptes : il fait choisir un mot de passe, il ne connecte pas, le second
- * facteur reste exigé. L'adresse : celle de l'école, sinon la privée (choix de
- * Charles). Un membre qui a déjà un compte n'est PAS touché — son rôle peut
+ * facteur reste exigé. L'adresse : celle de l'école, sinon la privée. Un membre qui a déjà un compte n'est PAS touché — son rôle peut
  * être autre chose que « professeur ». Simulation d'abord.
  */
 r.post('/acces-lot', authRequired, gesteRequis('configuration.comptes'), async (req, res) => {

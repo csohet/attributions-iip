@@ -25,7 +25,7 @@ try {
   db.function('lucie_auteur', { deterministic: false }, auteurNom);
   db.function('lucie_auteur_id', { deterministic: false }, auteurId);
   db.function('lucie_geste', { deterministic: false }, () => gesteCourant());
-  // « NOM Prénom » d'un compte, dans une requête (30 octobre 2026) : la règle de lib/nom.js, adresse comprise.
+  // « NOM Prénom » d'un compte, dans une requête : la règle de lib/nom.js, adresse comprise.
   db.function('lucie_nom_compte', { deterministic: true }, (nom, email) => nomEcranDuCompte(nom, email) || null);
 } catch {
   const { DatabaseSync } = await import('node:sqlite');

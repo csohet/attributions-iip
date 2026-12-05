@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES RAPPELS DU PERSONNEL (3.1.524, étape 3 — analyse : docs/contexte/analyse-rappels-2026-10-30.md, P5 à P7, S4 à S9,
+// LES RAPPELS DU PERSONNEL (étape 3 — analyse : docs/contexte/analyse-rappels-2026-10-30.md, P5 à P7, S4 à S9,
 // C2, C3, D1, D2). Mêmes règles que les étapes 1 et 2 : tout passe par la file de lib/rappels.js (ordinaire → le matin,
 // urgent → aussitôt), le doublon est empêché par `rappel_envoye` (canal 'email'), chaque rappel a son interrupteur.
 //
@@ -75,7 +75,7 @@ function presences(annee, auj) {
       if (deposerUneFois({ cibleType: 'presences_prof', cibleId: pid, jalon, utilisateurId: uid, cle: 'presences_a_completer',
         titre: `Présences à compléter — ${seances.length} séance(s)`, detail, lien: '/mes-cours' })) n++;
     }
-    // LA COORDINATION QUI SUPERVISE SES GROUPES (tronc commun, 3.5.109) en reçoit copie.
+    // LA COORDINATION QUI SUPERVISE SES GROUPES en reçoit copie.
     const sups = sectionsSupervisant({ annee, profId: pid, coursCodes: [...new Set(seances.map(s => s.cours_code))] });
     if (sups.length) {
       const p = db.prepare('SELECT nom, prenom FROM professeur WHERE id = ?').get(pid) || {};
@@ -277,7 +277,7 @@ function bilanLundi(annee, auj) {
   return n;
 }
 
-/* S7 — LE CONGÉ-ÉDUCATION : l'attestation d'inscription régulière part chez l'employeur au plus tard le 31 octobre. Un type
+/* S7 — LE CONGÉ-ÉDUCATION : l'attestation d'inscription régulière part chez l'employeur au plus tard. Un type
    d'échéance de l'échéancier (posé une fois), que l'étape 1 rappelle par courriel. */
 export function poserEcheancesCEP(dbx = db) {
   try {

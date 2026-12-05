@@ -1,11 +1,10 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * TOUTES LES ANNEXES DEVIENNENT DES FENÊTRES (3.5.083, Charles, 2 novembre 2026 : « tu dois intégrer TOUS les documents pour
- * qu'ils deviennent des fenêtres, et ensuite imprimer, comme l'EA12 » ; tranché : une seule mécanique pour toutes).
+ * TOUTES LES ANNEXES DEVIENNENT DES FENÊTRES.
  *
  * Lucie LIT le modèle Word officiel, une fois rempli de ce qu'elle sait (identité, établissement, contenu propre), et y
  * repère chaque blanc qui reste :
- *   · `texte`  — des pointillés (« ........ », « ____ », « _ _ /_ _ /20_ _ ») dans un paragraphe ;
+ *   · `texte`  — des pointillés («........ », « ____ », « _ _ /_ _ /20_ _ ») dans un paragraphe ;
  *   · `cellule` — une case de tableau vide, nommée par sa voisine de gauche ou par l'en-tête de sa colonne ;
  *   · `grille` — une rangée de cases d'un caractère (un numéro, une date) ;
  *   · `case`   — une case à cocher, nommée par le texte qui la suit.

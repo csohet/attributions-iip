@@ -1,8 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* QUI SUPERVISE UN GROUPE DU TRONC COMMUN (3.5.109, Charles, 4 novembre 2026 : « cocher dans les attributions quel groupe est
- * sous la supervision de quelle coordination pour le TC » ; tranché : une étiquette et des rappels, posée par la direction et le
- * secrétariat sur le groupe de la répartition et les attributions liées ; les rappels vont à cette coordination EN PLUS de
- * celle de la section). `attribution.coordination_section` porte la section dont la coordination supervise la ligne ; vide =
+/* QUI SUPERVISE UN GROUPE DU TRONC COMMUN. `attribution.coordination_section` porte la section dont la coordination supervise la ligne ; vide =
  * rien de plus que la section de la ligne. Ni droit d'accès, ni comptage : une étiquette, et ceux qu'elle prévient. */
 import db from '../db/index.js';
 

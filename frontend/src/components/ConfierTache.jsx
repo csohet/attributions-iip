@@ -33,14 +33,13 @@ export default function ConfierTache({ onClose, onCree, initial = {} }) {
   const [recherche, setRecherche] = useState('');
   const [section, setSection] = useState('');
   const [choisies, setChoisies] = useState(() => new Set());
-  // AU COURANT, SANS EN RÉPONDRE (21 septembre 2026). Une même personne ne
+  // AU COURANT, SANS EN RÉPONDRE. Une même personne ne
   // peut pas être les deux : cocher l'un retire l'autre.
   const [informes, setInformes] = useState(() => new Set());
   const [form, setForm] = useState({
     titre: initial.titre || '', detail: initial.detail || '', echeance: initial.echeance || '', priorite: initial.priorite ?? 1,
   });
-  /* LA RÉPÉTITION (3.5.977, Charles : « des rappels automatiques à des moments réguliers — vérifier l'horaire ; le membre du
-     personnel DOIT cocher que c'est fait »). Lucie fait naître une occurrence à la fois, quelques jours avant son échéance. */
+  /* LA RÉPÉTITION. Lucie fait naître une occurrence à la fois, quelques jours avant son échéance. */
   const aujourdhui = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Brussels' }).slice(0, 10);
   const [rep, setRep] = useState({ rythme: '', jour_semaine: 5, jour_mois: 1, rang: 1, debut: aujourdhui, fin: '' });
   const setRepK = (k, v) => setRep(x => ({ ...x, [k]: v }));

@@ -32,8 +32,7 @@ import { couleurs } from './couleurs.js';
 // BANDE_PIED_MM  hauteur totale réservée, du bord bas de la page
 // MARGE_SOUS_PIED_MM  ce qui sépare le pied du bord de la feuille
 
-/* LE LOGO SOUS LE FILET (3.1.398, Charles, 16 octobre 2026 : « si on mettait le logo en dessous de la ligne pour
-   gagner en place partout ? ») : il s'aligne à gauche de l'adresse au lieu de la surmonter — 6 mm de gagnés. */
+/* LE LOGO SOUS LE FILET : il s'aligne à gauche de l'adresse au lieu de la surmonter — 6 mm de gagnés. */
 export const BANDE_PIED_MM = 18;        // ~1,8 cm : filet, puis logo et lignes côte à côte
 export const MARGE_SOUS_PIED_MM = 8;    // le pied ne colle pas au bord
 
@@ -107,7 +106,7 @@ export function piedBalisage(logo = null) {
 }
 
 export function piedStyles(hauteur = HAUTEUR_PIED_MM, margeHaut = 18, orientation = 'portrait', bas = BANDE_PIED_MM) {
-  /* LA HAUTEUR DE LA FEUILLE SUIT L'ORIENTATION (3.1.35) : écrite « 297 mm »
+  /* LA HAUTEUR DE LA FEUILLE SUIT L'ORIENTATION : écrite « 297 mm »
      en dur, elle faisait d'une page paysage (210 mm) DEUX pages, la seconde
      vide — vu sur le schéma de capitalisation. */
   const hPage = orientation === 'paysage' ? 210 : 297;
@@ -257,7 +256,7 @@ export function stylesEntete() {
                  letter-spacing: -.4pt; line-height: 1.1; }
   .doc-cadre-s { font-size: 8.5pt; color: #6e6e73; margin-top: 1.2mm; }
   .doc-cadre-l { font-size: 8pt; color: #6e6e73; margin-top: 0.4mm; }
-  /* L'EN-TÊTE SUR UNE LIGNE (Charles, 5 octobre 2026, schéma de
+  /* L'EN-TÊTE SUR UNE LIGNE
      capitalisation : « tout cela sur une ligne ; la barre dorée entre
      Institut Ilya Prigogine et le titre »). Les mêmes pièces, côte à côte :
      l'identité à gauche, l'or qui porte le titre, les références à droite.
@@ -265,14 +264,14 @@ export function stylesEntete() {
   .doc-ligne { display: flex; align-items: center; gap: 6mm;
                padding-bottom: 3mm; border-bottom: 0.25mm solid #D8DCE4; }
   .doc-ligne .doc-cadre { margin-top: 0; flex: 1; min-width: 0; }
-  /* Le logo ouvre la ligne (Charles, même jour : « et le logo »). */
+  /* Le logo ouvre la ligne. */
   .doc-ligne-logo { height: 11mm; width: auto; flex: none; }
-  /* LES DEUX TITRES DE LA LIGNE À LA MÊME TAILLE (Charles, 5 octobre 2026 : « la
+  /* LES DEUX TITRES DE LA LIGNE À LA MÊME TAILLE (« la
      taille de la police pour les titres n'est pas la même ») : l'Institut à
      13 pt et la pièce à 15 se lisaient comme deux en-têtes différents. */
   .doc-ligne .doc-ident-n, .doc-ligne .doc-cadre-t { font-size: 14pt; line-height: 1.1; }
   .doc-ligne .doc-ident-a, .doc-ligne .doc-cadre-s { font-size: 8pt; margin-top: 1.2mm; }
-  /* L'EN-TÊTE ÉPURÉ (3.5.339, Charles, 11 novembre 2026 : « on laisse juste le logo ; on enlève le nom, il est dans le bas de page ;
+  /* L'EN-TÊTE ÉPURÉ (« on laisse juste le logo ; on enlève le nom, il est dans le bas de page ;
      on enlève la ligne ; Communauté française — Enseignement pour adultes à droite, centré verticalement avec le logo ; pas d'étiquette,
      une ligne verticale verte sur la hauteur des trois lignes qui suivent ; le numéro d'UE dans l'encadré »). Le trait vertical prend la
      couleur de ce que dit la pièce (vert réussite, orange ajournement, fraise refus, violet faveur, bleu nuit sinon). */
@@ -282,7 +281,7 @@ export function stylesEntete() {
   .doc-cadre { margin-top: 0; padding: 0.3mm 0 0.3mm 4mm; border-left: 1.2mm solid var(--doc-ton, #0E2A4F); }
   .doc-cadre-t { color: #0E2A4F; font-size: 16pt; }
   .doc-ligne .doc-cadre { border-left: 1.2mm solid var(--doc-ton, #0E2A4F); padding-left: 4mm; }
-  /* LE MODÈLE DU KIT FeLSI, COMMUN À TOUTES LES PIÈCES (3.5.348, Charles : « affine un peu les documents, on est encore loin du
+  /* LE MODÈLE DU KIT FeLSI, COMMUN À TOUTES LES PIÈCES (« affine un peu les documents, on est encore loin du
      modèle »). Posé ici parce que les deux enveloppes (lib/document.js et celle des attestations) appellent ces styles APRÈS leurs
      propres réglages (et « html » en tête de sélecteur l'emporte sur les leurs) : la police Inter (installée sur le serveur, repli Segoe UI / Arial à l'écran), la mention de la Communauté
      française lisible, les puces bleues, les intertitres portés par un trait bleu, les encadrés pâles sans bordure ni ombre. */
@@ -312,7 +311,7 @@ export function stylesEntete() {
  *   au-dessus, elle se lisait comme un en-tête de l'école, pas comme une
  *   mention de la pièce.
  */
-/** LA COULEUR DE CE QUE DIT LA PIÈCE (3.5.336) : lue sur sa nature, sauf `ton` explicite. */
+/** LA COULEUR DE CE QUE DIT LA PIÈCE : lue sur sa nature, sauf `ton` explicite. */
 export function tonDocument(titre = '', ton = null) {
   let C = {}; try { C = couleurs(); } catch { /* base minimale */ }
   const t = String(titre || '').toLowerCase();
@@ -329,7 +328,7 @@ export function enteteDocument({ titre, sous = null, mention = null,
   /* DEUX SOURCES POUR UNE MÊME IDENTITÉ, C'EST UNE SOURCE DE MOINS.
    *
    * L'en-tête lisait la table `etablissement` en direct, pendant que toutes les
-   * pièces nominatives passaient par `identiteEtablissement()`, qui superpose
+   * pièces nominatives passaient par `identiteEtablissement`, qui superpose
    * ce qui a été réglé dans Configuration → Établissement. Le nom corrigé à
    * l'écran ne changeait donc rien aux rapports, en silence — et le MATRICULE,
    * que tout contrôle cherche sur une pièce, n'y figurait pas du tout : on y
@@ -414,8 +413,7 @@ export function identiteDocument() {
 }
 
 
-/* LES LISTES À PUCES SE PONCTUENT (3.5.339, Charles : « avec une puce, chaque phrase commence par une majuscule et se termine par un
-   « ; », sauf la dernière, qui finit par un point »). Appliqué par les enveloppes à toute liste simple (<ul>/<ol> sans liste
+/* LES LISTES À PUCES SE PONCTUENT (sauf la dernière, qui finit par un point »). Appliqué par les enveloppes à toute liste simple (<ul>/<ol> sans liste
    imbriquée) ; un élément qui finit déjà par « ? » ou « ! » garde sa ponctuation. */
 export function ponctuerListes(html) {
   return String(html || '').replace(/<(ul|ol)(\b[^>]*)>([\s\S]*?)<\/\1>/g, (tout, tag, attrs, interieur) => {
@@ -450,9 +448,7 @@ export function envelopperDocument({ html, titre, orientation = 'portrait',
                                         qui n'en portent pas. */
                                      styles = '', logo = undefined, avecPied = true,
                                      margeHaut = 18, margeCote = 18,
-                                     /* LA MARGE BASSE, quand une pièce la veut plus courte
-                                        (5 octobre 2026, schéma de capitalisation : « 1 cm de
-                                        trop entre le bord et l'adresse »). Le pied vit DANS la
+                                     /* LA MARGE BASSE, quand une pièce la veut plus courte. Le pied vit DANS la
                                         table : la marge ne sert qu'à l'écarter du bord. Le PDF
                                         du serveur reçoit la même valeur (`marge_basse`). */
                                      margeBasse = BANDE_PIED_MM,
@@ -462,7 +458,7 @@ export function envelopperDocument({ html, titre, orientation = 'portrait',
 
   const marque = logo === undefined ? logoCourant() : logo;
   const piedHtml = avecPied && pied ? piedBalisage(marque || null) : '';
-  // LE CODE DE LA PIÈCE (3.5.376, lib/codesPieces.js) : reconnu au titre, en bas à droite de chaque page.
+  // LE CODE DE LA PIÈCE : reconnu au titre, en bas à droite de chaque page.
   const codeHtml = marqueCode(codeDuTitre(titre));
   // `entete` porte ce que la pièce veut annoncer ; passé à `false`, on n'en
   // met pas — le diplôme et le corps de courriel restent hors standard.
@@ -537,7 +533,7 @@ export function envelopperDocument({ html, titre, orientation = 'portrait',
      lui, reste. */
   table:not(.feuille) > * > tr > *:first-child { padding-left: 0; }
   table:not(.feuille) > * > tr > *:last-child { padding-right: 0; }
-  /* LES TABLEAUX DU KIT (3.5.348, Charles : « on est encore loin du modèle ») : des filets horizontaux seulement — la première
+  /* LES TABLEAUX DU KIT : des filets horizontaux seulement — la première
      colonne s'aligne sur la marge sans buter contre un trait vertical —, l'en-tête en bande bleu pâle, texte bleu nuit. */
   th, td { border: 0; border-bottom: 0.25mm solid #DCE3EC; padding: 1.2mm 2mm; vertical-align: top;
            font-size: 9pt; }
@@ -599,7 +595,7 @@ export default envelopperDocument;
  * @param {string}      texte pied de l'établissement, déjà mis en forme
  * @param {boolean}     numeroter  ajoute « n / total » sous le filet
  */
-/* LE PIED TOUJOURS AU BAS DE LA FEUILLE (3.5.349, Charles : « vérifie bien que le pied de page soit TOUJOURS bien collé en bas »).
+/* LE PIED TOUJOURS AU BAS DE LA FEUILLE.
    Une pièce qui porte le pied de Lucie se rend avec le gabarit répété du PDF : posé dans les marges par Chromium, il tombe au bas de
    CHAQUE feuille, quelle que soit la longueur du texte. Rendue sans lui (courriels, copies des envois, dépôts dans les espaces), la
    pièce des attestations laissait son pied DANS LE FLUX : collé sous la signature, à mi-page. Une pièce sans pied de Lucie (le
@@ -616,11 +612,11 @@ export function piedGabaritPdf(logo, texte, numeroter = false) {
   const T = String(texte || '').trim();
   return '<div style="width:100%;font-family:Arial,Helvetica,sans-serif;'
        + 'padding:0 15mm;margin:0;">'
-       // Le logo SOUS le filet, à gauche de l'adresse (3.1.398) ; une case vide à droite garde le texte centré.
+       // Le logo SOUS le filet, à gauche de l'adresse ; une case vide à droite garde le texte centré.
        + '<div style="border-top:0.5pt solid #C9A84C;padding-top:1.2mm;text-align:center;display:flex;align-items:flex-start">'
        + `<div style="width:24mm;flex:none;text-align:left">${logo ? `<img src="${logo}" style="height:6.5mm;display:block;opacity:.9">` : ''}</div>`
        + '<div style="flex:1;min-width:0">'
-       // LE NUMÉRO VA DANS LA CASE DE DROITE (3.5.015, Charles : « 1/12 » se posait sur l'adresse du site). Posé en
+       // LE NUMÉRO VA DANS LA CASE DE DROITE. Posé en
        // absolu sur la ligne de l'adresse, il recouvrait le texte dès que la ligne allait jusqu'au bord.
        + `<div style="font-size:6pt;color:#3F4652;line-height:1.3">${T.replace(/<span class="pied-page"[^>]*><\/span>/, '').replace(TRACE_RE, '')}</div>`
        + '</div><div style="width:38mm;flex:none;text-align:right;font-size:5.5pt;color:#3F4652;line-height:1.3">'

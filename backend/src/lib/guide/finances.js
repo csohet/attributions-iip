@@ -338,7 +338,7 @@ export const chapitres = [
 export const ajouts = {};
 
 export const remplacements = {
-  // Le point disait « Tableau de bord → Chiffres de l'école » : ces lectures ont rejoint Gestion (14 octobre 2026).
+  // Le point disait « Tableau de bord → Chiffres de l'école » : ces lectures ont rejoint Gestion.
   "accueil|Chiffres de l'école": {
     pour: 'sec coo dir', titre: "Chiffres de l'école",
     ou: "Gestion → rail → Données de l'établissement (si votre rôle y a accès).",

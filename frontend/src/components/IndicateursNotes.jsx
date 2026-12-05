@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES INDICATEURS D'UN COURS, POUR L'ENSEIGNANT (Charles, 8 octobre 2026 : « des
- * indicateurs pour les profs : le diagramme avec étendue, moyenne, médiane, écart
- * type… nombre de réussites, nombre d'échecs »).
+ * LES INDICATEURS D'UN COURS, POUR L'ENSEIGNANT.
  *
  * Calculés ICI, sur les notes de la feuille — celles qu'on vient de taper
  * comptent avant même d'être enregistrées : l'enseignant voit la forme de son
@@ -73,7 +71,7 @@ export default function IndicateursNotes({ etudiants, cols, nomCol, valeurDe, no
   const choix = [...(cols.length > 1 ? [['__cours', 'Note du cours (moyenne pondérée des acquis)']] : []), ...cols.map((k, i) => [k, nomCol(k, i)]),
     ...(coursCode ? [['__ue', `Note de l’unité${ueNum ? ` (UE ${ueNum})` : ''} — tous les inscrits`]] : [])];
   const [col, setCol] = useState(choix[0]?.[0]);
-  /* L'UNITÉ (8 octobre 2026) : la note d'unité calculée par la délibération, sur
+  /* L'UNITÉ : la note d'unité calculée par la délibération, sur
      l'encodage officiel, pour tous les inscrits — anonyme ; et chaque cours. */
   const [ue, setUe] = useState(null);
   useEffect(() => {
@@ -98,7 +96,7 @@ export default function IndicateursNotes({ etudiants, cols, nomCol, valeurDe, no
   const calc = liste => {
     const lus = liste.map(e => lire(e, col));
     const s = statistiques(lus.map(x => x.note).filter(x => x != null));
-    // LES MENTIONS COMPTÉES UNE À UNE (Charles, 8 octobre 2026 : « le nombre de PP,
+    // LES MENTIONS COMPTÉES UNE À UNE ( : « le nombre de PP,
     // NP, CM ») — sur la note du cours, l'étudiant qui en porte une sur un acquis.
     const mentions = Object.fromEntries(MENTIONS.map(m => [m, lus.filter(x => (x.mentionAA ?? x.mention) === m).length]));
     return { ...s, total: liste.length, manquantes: lus.filter(x => x.note == null && !x.mention).length, mentions };
@@ -110,8 +108,7 @@ export default function IndicateursNotes({ etudiants, cols, nomCol, valeurDe, no
   }, [etudiants, col, valeurDe, ue]);   // eslint-disable-line react-hooks/exhaustive-deps
   const parGroupe = useMemo(() => (col === '__ue' ? [] : groupesDispo).map(g => [g, calc(tous.filter(e => groupesDe(e).includes(g)))]), [groupesDispo, tous, col, valeurDe]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* 3.5.986 — TROIS TUILES CLÉS, LE RESTE EN CHIFFRES (Charles, 4 décembre 2026 : « sept à onze tuiles dans une carte » ;
-     « les tuiles restent pour les nombres importants »). Moyenne, réussites et échecs gardent leur tuile ; notes chiffrées,
+  /* TROIS TUILES CLÉS, LE RESTE EN CHIFFRES. Moyenne, réussites et échecs gardent leur tuile ; notes chiffrées,
      médiane, étendue, « à 8 ou 9 », acquis en défaut et mentions passent en `ChiffreEtat` (la précision au survol). */
   const Tuile = ({ valeur, libelle, precision, etat = 'neutre' }) => (
     <TuileEtat taille="compacte" etat={etat} valeur={valeur} libelle={libelle} precision={precision} />);

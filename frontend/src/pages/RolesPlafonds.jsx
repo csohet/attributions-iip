@@ -156,9 +156,7 @@ function Constat() {
 const nomRole = (data, code) => data?.libelles?.[code] || LIBELLE_ROLE[code] || code;
 
 /**
- * LES GESTES — qui peut faire quoi, au-delà du module (Charles, 3 octobre
- * 2026 : « il faut les gestes », puis « je ne sais pas changer les
- * autorisations de gestes alors que je suis le directeur »). Le serveur rend
+ * LES GESTES — qui peut faire quoi, au-delà du module. Le serveur rend
  * le catalogue (backend/src/lib/gestes.js) : pour chaque case, le défaut du
  * code, le réglage de la direction, ce qui s'applique, et le verrou. C'est ce
  * catalogue que lisent les portes des routes : régler une case ici change ce
@@ -174,9 +172,7 @@ const direVerdict = v => {
   return m ? `défaut (${MOT_VERDICT[m[1]] || m[1]})` : (MOT_VERDICT[v] || v);
 };
 
-/* LES ACCÈS RANGÉS COMME LUCIE (3.5.999, Charles, 4 décembre 2026 : « Accès ne correspond pas à Lucie ; tout devrait être rangé
-   dans Tableau de bord, Étudiants, Mes cours, Personnel… ; dans chaque catégorie, des gestes à poser » ; tranché : une page par
-   rubrique, plafonds et gestes réunis). Un module ou un groupe de gestes nouveau qui n'est rangé nulle part tombe dans « Autres ». */
+/* LES ACCÈS RANGÉS COMME LUCIE. Un module ou un groupe de gestes nouveau qui n'est rangé nulle part tombe dans « Autres ». */
 const RUBRIQUES = [
   { cle: 'etudiants', label: 'Étudiants', modules: ['etudiants', 'amenagements', 'procedures'],
     groupes: ['etudiants', 'valorisation', 'deliberation', 'diplomes', 'amenagements', 'procedures'] },
@@ -234,8 +230,7 @@ function Gestes({ plafonds, onMessage, onBasculer, enCoursPlafond }) {
   });
   const tousOuverts = ouverts.size === rubriquesDe(g).length;
 
-  /* UN CLIC OUVRE UN MENU QUI DIT LES CHOIX (Charles, 3 octobre 2026 : « je
-     dois pouvoir tout paramétrer dans cette fenêtre »). Le clic faisait
+  /* UN CLIC OUVRE UN MENU QUI DIT LES CHOIX. Le clic faisait
      tourner oui → non → par demande → défaut : on ne savait jamais ce que le
      clic suivant ferait, et une case se retrouvait « par demande » sans
      qu'on l'ait voulu. Le menu nomme chaque verdict, coche celui en vigueur,
@@ -494,7 +489,7 @@ function JournalGestes({ lignes, g }) {
   );
 }
 
-/* LE DOSSIER DE SUIVI CONFIDENTIEL (3.5.662, Charles : « je dois choisir qui voit »). L'onglet Suivi de la fiche de l'étudiant :
+/* LE DOSSIER DE SUIVI CONFIDENTIEL. L'onglet Suivi de la fiche de l'étudiant :
    ses notes, rapports et documents. La direction le voit toujours ; elle coche ici qui d'autre. Serveur : routes/suiviEtudiant.js. */
 function SuiviConfidentiel() {
   const [d, setD] = useState(null);

@@ -27,7 +27,7 @@ function QrOtpauth({ uri }) {
   useEffect(() => {
     if (!uri || !toile.current) return;
     QRCode.toCanvas(toile.current, uri, { width: 190, margin: 1,
-      color: { dark: '#16406A', light: '#FFFFFF' } })   // (3.6.059) la bibliothèque n'accepte qu'un hexadécimal : var(--c-…) la faisait échouer, toujours
+      color: { dark: '#16406A', light: '#FFFFFF' } })   // la bibliothèque n'accepte qu'un hexadécimal : var(--c-…) la faisait échouer, toujours
       .catch(() => setRate(true));
   }, [uri]);
   if (rate) {
@@ -419,7 +419,7 @@ export default function MonCompte({ onFermer }) {
         </GroupeFenetre>
       )}
 
-      {/* LES NOTIFICATIONS SUR LE TÉLÉPHONE (3.5.767) */}
+      {/* LES NOTIFICATIONS SUR LE TÉLÉPHONE */}
       {phase === 'repos' && <div className="mt-4"><NotifsTelephone base="/api/push" entetes={() => authHeaders()} /></div>}
     </Fenetre>
   );

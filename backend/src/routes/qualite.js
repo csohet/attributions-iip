@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — La démarche qualité : le PLAN D'ACTION (3.1.442, Charles, 28 octobre 2026 :
+// Lucie — La démarche qualité : le PLAN D'ACTION (3.1.442:
 // « plan d'action » d'abord).
 //
 // L'AEQES ne lit pas un document, elle lit deux ans de traces : « ce qui n'est pas consigné en

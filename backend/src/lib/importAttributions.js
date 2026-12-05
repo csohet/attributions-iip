@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES ATTRIBUTIONS DES ANNÉES PASSÉES (3.5.195, Charles, 7 novembre 2026 : « Import_Lucie_TIM_2023-2025.csv » ; tranché :
- * un import, simulation d'abord ; pour l'historique et l'ancienneté des professeurs, et le pilotage — ETP et coûts — des
- * années passées).
+ * LES ATTRIBUTIONS DES ANNÉES PASSÉES.
  *
  * Le fichier est celui que la direction prépare (séparateur « ; ») : Année · Section · Payroll · Bloc · N° UE · Code UE FWB ·
  * Nom de l'UE · Code cours · Activité · Quadrimestre · CT/PP · Groupe · Contrat · Cours/EPT · Encadrement · Professeur · Nom
@@ -34,8 +32,7 @@ const COLONNES = {
 };
 
 function lireCsv(texte) {
-  /* UN RETOUR À LA LIGNE DANS UNE CASE ENTRE GUILLEMETS NE COUPE PAS LA LIGNE (3.5.425 : l'intitulé « EPREUVE INTEGREE ⏎ DE LA
-     SECTION : AMBULANCIER… » de l'UE 224 bloquait tout 2023-2024) : on découpe en lignes en tenant compte des guillemets, et le
+  /* UN RETOUR À LA LIGNE DANS UNE CASE ENTRE GUILLEMETS NE COUPE PAS LA LIGNE : on découpe en lignes en tenant compte des guillemets, et le
      retour à la ligne d'une case devient une espace. */
   const lignes = [];
   { let cur = '', q = false; const t = String(texte || '').replace(/^﻿/, '');
@@ -134,10 +131,10 @@ export function importerAttributions(texte, { ecrire = false, parId = null } = {
     const deja = db.prepare('SELECT COUNT(*) n FROM attribution WHERE annee_scolaire = ? AND section = ?').get(annee, section).n;
     const connue = !!db.prepare('SELECT 1 FROM annee_scolaire WHERE code = ?').get(annee);
     const passee = active && annee < active;
-    // Une section inconnue de Lucie ne s'écrit pas (la base la refuserait, et tout l'import tomberait) : on la nomme (3.5.426).
+    // Une section inconnue de Lucie ne s'écrit pas (la base la refuserait, et tout l'import tomberait) : on la nomme.
     const sectionConnue = !!db.prepare('SELECT 1 FROM section WHERE code = ?').get(section);
     return { annee, section, lignes: lignes.filter(l => l.annee === annee && l.section === section).length, deja, connue, passee,
-      // Charles (13 novembre 2026, « Aides-soignants » : « pas grave, le principal c'est TIM ») : une section inconnue est LAISSÉE
+      // une section inconnue est LAISSÉE
       // DE CÔTÉ, nommée, sans bloquer les autres.
       ignoree: !sectionConnue ? `section « ${section} » inconnue de Lucie : lignes laissées de côté` : null,
       bloque: !passee ? `${annee} n'est pas une année passée` : !connue ? `l'année ${annee} n'existe pas dans Lucie`
@@ -153,7 +150,7 @@ export function importerAttributions(texte, { ecrire = false, parId = null } = {
       quadrimestre_attribue, code_cours, type_cours, code, nb_groupes, professeur_id, cours_ept_ad, coordination_encadrement, commentaire,
       periodes_attribuees, autonomie_attribuee, statut_exception, valide, valide_par, valide_le, created_by)
     VALUES (?,?,?,?,?,1,?,?,?,?,1,?,?,?,?,?,?,?,1,?,datetime('now'),?)`);
-  // Le total attribué au professeur est une colonne CALCULÉE par la base (périodes + autonomie) : on ne l'écrit pas (3.5.426).
+  // Le total attribué au professeur est une colonne CALCULÉE par la base (périodes + autonomie) : on ne l'écrit pas.
   const ignorees = new Set(paires.filter(x => x.ignoree).map(x => `${x.annee}|${x.section}`));
   const aEcrire = lignes.filter(l => !ignorees.has(`${l.annee}|${l.section}`));
   db.transaction(() => {

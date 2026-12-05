@@ -118,7 +118,7 @@ export default function Audit() {
         </select>
 
         {/* UN CHAMP DE DATE VIDE NE DOIT PAS SE LIRE COMME UNE DATE CHOISIE : Safari y montre le jour en gris pâle.
-            L'étiquette dit ce que c'est (3.5.037, Charles : « non respect du design »). */}
+            L'étiquette dit ce que c'est. */}
         <label className="flex items-center gap-1.5 text-second text-slate-500">Du
           <input type="date" value={depuis} onChange={e => setDepuis(e.target.value)}
             className="controle border border-slate-300 rounded-champ text-sm" /></label>

@@ -1,11 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES PRÉSENCES PAR UE — le module de l'administration (Charles, 28 octobre
- * 2026 : « un module admin qui permet de choisir une UE, de voir les données sous
- * forme de tableau, de savoir les changer ; après le premier dixième, une colonne
- * pour la régularité »). Monté sur `/api/presences-ue` ; direction et secrétariat.
+ * LES PRÉSENCES PAR UE — le module de l'administration. Monté sur `/api/presences-ue` ; direction et secrétariat.
  *
- * Les présences s'écrivent par la seule porte, `ecrirePresences()` (journal en
+ * Les présences s'écrivent par la seule porte, `ecrirePresences` (journal en
  * ajout seul, au nom de la personne connectée) ; la régularité, par
  * `lib/regularite.js`. Et pour Pilotage (axe Gestion), une ligne par UE : taux de
  * présence, réguliers au 1/10 et au 5/10, séances non encodées, alertes.
@@ -40,7 +37,7 @@ r.get('/ue/:ue', authRequired, EDITEUR, (req, res) => {
     res.json({ annee, ue_num: Number(req.params.ue), titre: x.opts.titre, sous: x.opts.sous, cours: x.opts.cours,
       jalons: x.jalons, choisis, libelles_jalons: Object.fromEntries(choisis.map(j => [j, NOM_DIXIEME(j)])), seuil: SEUIL_REGULARITE, dixieme: x.g.dixieme,
       motifs: MOTIFS_JUSTIFIES, statuts: STATUTS_PRESENCE, aujourdhui: new Date().toISOString().slice(0, 10),
-      // LES DATES DE L'UE FACE À L'HORAIRE PUBLIÉ (3.5.315, Charles : « proposer de changer la date du DOCA, donc l'ouverture de l'UE,
+      // LES DATES DE L'UE FACE À L'HORAIRE PUBLIÉ (« proposer de changer la date du DOCA, donc l'ouverture de l'UE,
       // si l'horaire finalement publié commence plus tard ou plus tôt que les dates de l'UE ») : les organisations en écart.
       dates_horaire: (() => { try { return comparerDatesUE(annee).filter(l => l.ue_num === Number(req.params.ue) && ['ecart', 'sans_dates', 'plusieurs_orgs'].includes(l.statut) && (l.statut !== 'plusieurs_orgs' || l.hors > 0)); } catch { return []; } })(),
       seances: x.g.seances.map(s => ({ id: s.id, date: s.date, heure_debut: s.heure_debut, heure_fin: s.heure_fin,
@@ -72,14 +69,14 @@ r.put('/ue/:ue/presences', authRequired, EDITEUR, (req, res) => {
   res.json({ ok: true, ...out });
 });
 
-/* REMPLIR LES CASES VIDES EN « PRÉSENT » (3.5.016, Charles : le secrétariat rattrape les séances d'avant Toussaint).
+/* REMPLIR LES CASES VIDES EN « PRÉSENT ».
    Deux portées : une séance (`seance_id`), ou toutes les séances tenues de l'UE jusqu'à une date (`jusquau`). On ne
    touche JAMAIS une case déjà encodée, ni une dispense, ni une séance annulée ou à venir, ni une séance d'avant
    l'inscription de l'étudiant. Ce que l'horaire ne permet pas de savoir ne se devine pas : une séance d'un
    sous-groupe (qui n'en est pas ?) et une UE donnée en plusieurs organisations (qui suit quelle séance ?) restent à
    la main. `simuler` rend ce qui serait écrit, sans rien écrire. */
 /** Ce que « Remplir » écrirait pour une UE : les cases vides des séances tenues (une séance, ou jusqu'à une date). Rend
-    { lignes, resume } ou { erreur, statut } — la règle de « Remplir », écrite une fois pour une UE et pour toutes (3.5.580). */
+    { lignes, resume } ou { erreur, statut } — la règle de « Remplir », écrite une fois pour une UE et pour toutes. */
 function aRemplir(ue, annee, { seanceId = null, jusquau = null } = {}) {
   const aujourdhui = new Date().toISOString().slice(0, 10);
   const orgs = db.prepare(`SELECT COUNT(DISTINCT COALESCE(num_organisation, 1)) n FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num = ?`).get(annee, ue).n;
@@ -90,7 +87,7 @@ function aRemplir(ue, annee, { seanceId = null, jusquau = null } = {}) {
   const borne = jusquau && jusquau < aujourdhui ? jusquau : aujourdhui;
   const lignes = [], seancesTouchees = new Set();
   let sousGroupes = 0;
-  /* LES SÉANCES EN SOUS-GROUPES (3.5.288, Charles : « quand je fais remplir, il ne corrige pas les NE ») : elles se remplissent
+  /* LES SÉANCES EN SOUS-GROUPES : elles se remplissent
      d'après la répartition des groupes (Organisation → Répartition des étudiants) quand elle existe pour le cours ; sans
      répartition, elles restent à encoder case par case. */
   const groupesDe = new Map();
@@ -103,14 +100,14 @@ function aRemplir(ue, annee, { seanceId = null, jusquau = null } = {}) {
     }
   } catch { /* pas de répartition */ }
   const coursAvecGroupes = new Set([...groupesDe.keys()].map(k => k.split('|')[0]));
-  // Les codes de la répartition, par cours : « 1B3 » de l'horaire se lit « B3 » (groupesDeLaSeance, 3.5.708).
+  // Les codes de la répartition, par cours : « 1B3 » de l'horaire se lit « B3 ».
   const codesDuCours = new Map();
   for (const [k, set] of groupesDe) { const c = k.split('|')[0]; if (!codesDuCours.has(c)) codesDuCours.set(c, new Set()); for (const g of set) codesDuCours.get(c).add(g); }
   x.g.seances.forEach((s0, i) => {
     if (seanceId ? s0.id !== seanceId : s0.date > borne) return;
     if (s0.annule || s0.date > aujourdhui) return;
     const sg = s0.sous_groupe != null && s0.sous_groupe !== '' ? String(s0.sous_groupe).trim().toUpperCase() : null;
-    const ghSeance = sg ? etudiantsDeLaSeance(annee, ue, sg) : null;   // groupes de l'horaire (3.5.717)
+    const ghSeance = sg ? etudiantsDeLaSeance(annee, ue, sg) : null;   // groupes de l'horaire
     const gsSeance = sg && !ghSeance ? groupesDeLaSeance(sg, codesDuCours.get(s0.cours_code)) : null;
     if (sg && !ghSeance && (!coursAvecGroupes.has(s0.cours_code) || !gsSeance)) { sousGroupes++; return; }
     for (const l of x.g.lignes) {
@@ -145,8 +142,7 @@ r.post('/ue/:ue/remplir', authRequired, EDITEUR, (req, res) => {
   res.json({ ok: true, ...out, ...a.resume });
 });
 
-/* TOUT LE MONDE PRÉSENT (3.5.580, Charles : « une option de la direction ou du secrétariat pour mettre tout le monde présent » ;
-   tranché : toutes les UE d'une section, ou de l'école ; les sous-groupes sans répartition restent vides). La règle de « Remplir »,
+/* TOUT LE MONDE PRÉSENT. La règle de « Remplir »,
    UE par UE, jusqu'à une date : jamais une case déjà encodée, ni une dispense, ni une séance d'un autre groupe ou d'avant l'inscription.
    Une UE en plusieurs organisations est nommée et laissée à la main. `simuler` rend le compte, sans rien écrire. */
 r.post('/remplir-tout', authRequired, EDITEUR, (req, res) => {
@@ -174,7 +170,7 @@ r.post('/remplir-tout', authRequired, EDITEUR, (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* L'ABANDON (3.5.237, circulaire 9764, p. 26) : sa date s'écrit sur l'inscription ; le registre la porte en observation et trace un
+/* L'ABANDON : sa date s'écrit sur l'inscription ; le registre la porte en observation et trace un
    trait continu à partir de là. Vide = l'étudiant n'est plus en abandon. Le journal des modifications garde le geste. */
 r.put('/ue/:ue/abandon', authRequired, EDITEUR, (req, res) => {
   const annee = req.body?.annee || anneeDeTravail(req);
@@ -198,7 +194,7 @@ r.get('/pilotage', authRequired, EDITEUR, (req, res) => {
     const aujourdhui = new Date().toISOString().slice(0, 10);
     const horsCursus = new Set();
     try { for (const u of db.prepare('SELECT DISTINCT ue_num FROM ue WHERE annee_scolaire = ? AND COALESCE(hors_cursus, 0) = 1').all(annee)) horsCursus.add(u.ue_num); } catch { /* colonne absente */ }
-    /* LA PEP ESTIMÉE (3.1.441, Charles : « à côté », la PEP officielle reste celle d'eProm) :
+    /* LA PEP ESTIMÉE :
        réguliers au 1er dixième × périodes de l'UE (périodes professeur du dossier, autonomie
        comprise, hors Z — celles du droit d'inscription). Une ESTIMATION, nommée comme telle. */
     const ueRef = db.prepare(`SELECT ue_tot_prf AS tot_prf, ue_per_cours AS per_cours, ue_aut AS aut FROM ue
@@ -229,7 +225,7 @@ r.get('/pilotage', authRequired, EDITEUR, (req, res) => {
       s.ues++; s.reguliers += u.au10.R; s.irreguliers += u.au10.IR; s.pep_estimee += u.pep_estimee || 0;
     }
     const alertes = [];
-    // Les dates de l'UE (DOCA) qui ne suivent pas l'horaire publié : à aligner (3.5.315).
+    // Les dates de l'UE (DOCA) qui ne suivent pas l'horaire publié : à aligner.
     try {
       const ecarts = new Map();
       for (const l of comparerDatesUE(annee)) if (l.alignable && l.statut === 'ecart') ecarts.set(l.ue_num, l);
@@ -241,7 +237,7 @@ r.get('/pilotage', authRequired, EDITEUR, (req, res) => {
     } catch { /* le comparatif n'empêche pas le reste */ }
     for (const u of ues) {
       if (u.non_encodees) alertes.push({ ue_num: u.ue_num, ue_nom: u.ue_nom, niveau: 'surveiller', texte: `${u.non_encodees} présence(s) non encodée(s) sur des séances tenues` });
-      // L'alerte des irréguliers est retirée (3.5.318) : la régularité est l'affaire de la vérificatrice.
+      // L'alerte des irréguliers est retirée : la régularité est l'affaire de la vérificatrice.
       if (!u.seances_tenues && u.jalons[10] && u.jalons[10] <= aujourdhui) alertes.push({ ue_num: u.ue_num, ue_nom: u.ue_nom, niveau: 'surveiller', texte: 'premier dixième passé sans séance tenue' });
     }
     res.json({ annee, seuil: SEUIL_REGULARITE, ues, sections: Object.values(parSection), alertes });

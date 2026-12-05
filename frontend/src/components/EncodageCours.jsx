@@ -55,7 +55,7 @@ export default function EncodageCours({ coursCode, annee, onClose, onEnregistre,
   const [importer, setImporter] = useState(false);
 
   // `garder` : après un refus, le rechargement ne doit pas effacer le message qui l'explique
-  // (il l'effaçait aussitôt : la note revenait, sans un mot — Charles, 29 octobre 2026).
+  // 
   async function charger(garder = false) {
     if (garder !== true) setErreur(null);
     try {
@@ -83,7 +83,7 @@ export default function EncodageCours({ coursCode, annee, onClose, onEnregistre,
       .catch(() => setPropositions([]));
   }, [coursCode, annee, session]);
 
-  /* REPRENDRE LES PROPOSITIONS (28 septembre 2026) : ce que le professeur a
+  /* REPRENDRE LES PROPOSITIONS : ce que le professeur a
      proposé dans « Mes cours » entre dans l'encodage officiel en un geste,
      après simulation. Une note qui diffère n'est remplacée que si on la coche. */
   const [reprise, setReprise] = useState(null);      // réponse de la simulation

@@ -1,10 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES FRAIS FACTURÉS PAR L'ANCIEN LOGICIEL (3.5.907, Charles, 2 décembre 2026 : « Lucie a été prévue pour calculer les frais. MAIS
- * cette année, c'est l'ancien logiciel qui a émis les factures. Les montants ne sont pas corrects. Comme ce sont ces montants qui
- * ont été demandés, il faut s'y coller. Tous les étudiants sont en ordre SAUF la liste suivante » ; tranché : la colonne « Champ33 »
- * de l'export des impayés est ce qui reste dû ; un « ZoneDû » négatif est un trop-perçu à rembourser ; un écran de reprise,
- * simulation d'abord).
+ * LES FRAIS FACTURÉS PAR L'ANCIEN LOGICIEL.
  *
  * Une année REPRISE ne suit plus le calcul de Lucie pour ce qui reste à payer : ce que l'ancien logiciel a facturé fait foi.
  * L'étudiant de la liste doit son montant, le trop-perçu se rembourse, et tout autre étudiant de l'année est en ordre. Les

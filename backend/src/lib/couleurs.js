@@ -18,7 +18,7 @@
 // Configuration, parce qu'une couleur qui signifie quelque chose pour l'école
 // n'a pas à être décidée dans le code.
 //
-// Depuis 2.12.194 (Configuration → Thèmes et couleurs), les repères de bloc et
+// (Configuration → Thèmes et couleurs), les repères de bloc et
 // les deux fonds s'y ajoutent. Les filets et les gris du texte, eux, relèvent
 // de la charte et ne se règlent pas.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -26,13 +26,13 @@
 import db from '../db/index.js';
 
 export const COULEURS_DEFAUT = {
-  // L'IDENTITÉ — relevée sur le logo (29 septembre 2026). Elle ne dit aucun
+  // L'IDENTITÉ — relevée sur le logo. Elle ne dit aucun
   // état : c'est la maison. Les pièces imprimées gardent la charte.
   iip_bleu: { groupe: 'identite', libelle: 'Bleu IIP (logo)', valeur: '#19537E' },
   iip_or:   { groupe: 'identite', libelle: 'Or IIP (logo)',   valeur: '#F9B619' },
   iip_cyan: { groupe: 'identite', libelle: 'Cyan IIP (logo)', valeur: '#05B7E6' },
   // L'ÉCRAN — tout ce qui n'est pas un état. Les défauts sont ceux de la Maison IIP
-  // depuis 3.0.2 (« Lucie d'origine » reste un thème qu'on peut rappeler).
+  // (« Lucie d'origine » reste un thème qu'on peut rappeler).
   principal:   { groupe: 'ecran', libelle: 'Principal — bouton fort, titres, rubrique ouverte', valeur: '#16406A' },
   accent:      { groupe: 'ecran', libelle: 'Accent — sortir une pièce, liens, focus', valeur: '#0A8FBF' },
   texte:       { groupe: 'ecran', libelle: 'Texte', valeur: '#16406A' },
@@ -43,7 +43,7 @@ export const COULEURS_DEFAUT = {
   helb: { groupe: 'sens', libelle: "Haute École (HELB)", valeur: '#D14F8A' },
   ct:   { groupe: 'sens', libelle: 'Cours théorique (CT)',  valeur: '#2F6FB0' },
   pp:   { groupe: 'sens', libelle: 'Pratique professionnelle (PP)', valeur: '#2E8F6E' },
-  // LES ÉTATS — une seule grammaire pour tout Lucie (étude du 25 septembre
+  // LES ÉTATS — une seule grammaire pour tout Lucie (étude
   // 2026). Chaque état n'a qu'UNE valeur réglée : le liseré. Le fond pâle et
   // le contour s'en DÉDUISENT, sans quoi trois réglages par état finiraient
   // par se contredire.
@@ -62,7 +62,7 @@ export const COULEURS_DEFAUT = {
   // seul sol) et le gris de ce qui n'est pas encore atteignable.
   fond_page:    { groupe: 'fonds', libelle: 'Fond de la page', valeur: '#FFFFFF' },
   fond_indispo: { groupe: 'fonds', libelle: 'Pas encore atteignable', valeur: '#F4F5F7' },
-  // LES SURFACES ET LES COMPOSANTS (3.1.250, Charles, 10 octobre 2026 : « il faut
+  // LES SURFACES ET LES COMPOSANTS (3.1.250: « il faut
   // pouvoir paramétrer le fond, le fond des tuiles… les fenêtres, les barres, les
   // boutons — tout doit être standardisé et paramétrable »). Une zone, un réglage.
   // `valeur: null` + `suit` : tant qu'on ne la règle pas, la zone SUIT une autre —
@@ -85,12 +85,12 @@ export const COULEURS_DEFAUT = {
   bouton_sortir:   { groupe: 'composants', libelle: 'Bouton « produire une pièce »', valeur: null, suit: 'principal' },
   bouton_detruire: { groupe: 'composants', libelle: 'Bouton « détruire »', valeur: null, suit: 'refuse' },
   segment_actif:   { groupe: 'composants', libelle: 'Segment choisi (choix exclusif)', valeur: null, suit: 'principal' },
-  // LES TITRES ET LES TABLEAUX (3.1.260, Charles : « les tableaux, les titres… tous les visuels »).
+  // LES TITRES ET LES TABLEAUX.
   titre:          { groupe: 'composants', libelle: 'Titres (écran, carte, section)', valeur: null, suit: 'principal' },
   intertitre:     { groupe: 'composants', libelle: 'Intertitres (petites majuscules)', valeur: null, suit: 'texte à 55 %' },
   fond_volet:     { groupe: 'composants', libelle: 'Tableau — détail d’une ligne dépliée', valeur: null, suit: 'gris le plus clair' },
   tableau_total:  { groupe: 'composants', libelle: 'Tableau — ligne de total', valeur: '#EDF2F8' },
-  // LES GRAPHIQUES (3.1.254, Charles : « penser aux graphiques, à tout ce qui est
+  // LES GRAPHIQUES (« penser aux graphiques, à tout ce qui est
   // visible »). Six séries dans l'ordre où elles se présentent, la part vide, la
   // grille, la ligne de référence. Défauts : les couleurs du logo, puis les états.
   serie_1:   { groupe: 'graphiques', libelle: 'Série 1', valeur: '#19537E' },
@@ -103,7 +103,7 @@ export const COULEURS_DEFAUT = {
   graphique_grille:    { groupe: 'graphiques', libelle: 'Grille et axes', valeur: '#E8ECF2' },
   graphique_piste:     { groupe: 'graphiques', libelle: 'Fond des jauges et des barres', valeur: '#EEF1F5' },
   graphique_reference: { groupe: 'graphiques', libelle: 'Ligne de référence (norme, seuil)', valeur: null, suit: 'refuse' },
-  // LA PRÉSENTATION D'UNE SECTION (3.5.459, Charles : « pouvoir changer les couleurs de la présentation — fond, police,
+  // LA PRÉSENTATION D'UNE SECTION (« pouvoir changer les couleurs de la présentation — fond, police,
   // couleur — dans Configuration »). Sans réglage, chaque zone suit l'écran : rien ne change pour qui ne touche à rien.
   // Les graphiques des diapositives suivent les séries ci-dessus ; la police se règle dans Formes et composants.
   pres_fond_titre: { groupe: 'presentation', libelle: 'Pages de titre (couverture, intercalaires, fin) — fond', valeur: null, suit: 'principal' },

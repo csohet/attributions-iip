@@ -1,8 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LES CORRECTIONS PRÉPARÉES DES TEXTES DE LA DOCUMENTATION (5 décembre 2026, Charles : « corrige les textes » — la relecture
-   des 13 textes publiés face à Lucie 3.6 ; tranché : présences, on reste vague cette année (60 %) ; le recours en ligne permet
-   d'instruire, une copie doit être envoyée dans les formes ; « portail » peut désigner Lucie ; DUE et dossiers pédagogiques sont
-   dans Lucie, sans détail).
+/* (CS) LES CORRECTIONS PRÉPARÉES DES TEXTES DE LA DOCUMENTATION.
 
    Une correction ne publie RIEN : Documentation → « Corrections préparées » montre, texte par texte, chaque passage avant et
    après ; la direction coche et publie la version suivante (résumé du changement, reconfirmation choisie ici). Une correction se
@@ -166,7 +163,7 @@ export function corrigerVersion(cle, v) {
   return { format: 'html', contenu: r.html, edits: r.edits };
 }
 
-/* LA MISE EN PAGE CAMPUS D'UN TEXTE DE LA DOCUMENTATION (5 décembre 2026, Charles : « de beaux PDF avec la mise en page campus »).
+/* LA MISE EN PAGE CAMPUS D'UN TEXTE DE LA DOCUMENTATION.
    Elle vit DANS l'enveloppe commune (pied, marges, code) : seuls l'en-tête et le corps changent — un bloc de titre pâle à angle,
    encadrés à angle, tableaux à bande d'en-tête. Le premier titre du texte, qui répète son intitulé, est retiré. */
 export const STYLES_CAMPUS = `

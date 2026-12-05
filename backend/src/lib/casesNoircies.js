@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* UNE CASE COCHÉE SE NOIRCIT, ELLE NE SE CROISE PAS (3.5.678, Charles, 24 novembre 2026 : « pour le formulaire carte
-   bancaire, tu mets des moches croix. Je préfère que tu complètes la case en la noircissant. D'ailleurs pour TOUS les
-   formulaires avec cases »). Une seule règle pour les trois façons dont Lucie coche :
+/* UNE CASE COCHÉE SE NOIRCIT, ELLE NE SE CROISE PAS. Une seule règle pour les trois façons dont Lucie coche :
    - les pièces composées (HTML, Word écrit par Lucie) emploient le glyphe CASE_NOIRE au lieu de ☒ / ☑ ;
    - les formulaires Word officiels (cases « FORMCHECKBOX » des modèles FWB, STIB…) : `noircirWord` remplace, à la
      dernière étape, chaque case cochée par un carré plein dans la police et la taille de la case ; une case vide reste

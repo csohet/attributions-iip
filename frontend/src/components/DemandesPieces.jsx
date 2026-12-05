@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LES PIÈCES DEMANDÉES PAR LES ÉTUDIANTS (3.5.645) : depuis leur espace (Mes documents), au secrétariat. On produit la pièce
+/* (CS) LES PIÈCES DEMANDÉES PAR LES ÉTUDIANTS : depuis leur espace (Mes documents), au secrétariat. On produit la pièce
    (Éditions, fiche de l'étudiant), puis on dit la demande traitée — ou refusée, avec un mot. L'étudiant lit l'état dans son espace. */
 import { useEffect, useState } from 'react';
 import { IconFileDescription, IconCheck, IconX } from '@tabler/icons-react';
@@ -33,7 +33,7 @@ export default function DemandesPieces({ onFermer }) {
   return (
     <Fenetre icone={IconFileDescription} titre="Pièces demandées par les étudiants" large="grande" onFermer={onFermer}>
       <div className="space-y-3">
-        {/* 3.5.986 — L'explication passe dans « ? » (Charles, 4 décembre 2026 : « expliquer → ? »). */}
+        {/* L'explication passe dans « ? ». */}
         <div className="flex items-center gap-2">
         <div className="segments" role="radiogroup" aria-label="Quelles demandes">
           {[[false, 'À traiter'], [true, 'Toutes']].map(([v, t]) => (

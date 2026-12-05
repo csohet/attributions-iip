@@ -1,15 +1,15 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — LE TEMPS DE TRAVAIL DU SECRÉTARIAT (3.5.039)
+// Lucie — LE TEMPS DE TRAVAIL DU SECRÉTARIAT
 //
-// Charles, 1er novembre 2026, courriel à Nicolas (direction adjointe) : « fixer l'organisation annuelle du
+// courriel à Nicolas (direction adjointe) : « fixer l'organisation annuelle du
 // secrétariat… souplesse dans l'organisation des semaines, mais pas sur le nombre d'heures : rien de plus, rien de
 // moins sur l'année » ; puis : « il faut prévoir un générateur annuel qui respecte le décret et calcule le temps de
 // travail ». Tranché le même jour (choix recommandés) : l'horaire PRÉVU fait foi, la personne n'encode que les ÉCARTS ;
 // le relevé se signe personne → direction adjointe → direction ; chacun lit son relevé et le planning de l'équipe
 // (présences et congés, pas les heures des autres) ; la direction DÉSIGNE les comptes concernés.
 //
-// LES RÈGLES (circulaire 9760 point 1.3.8 ; loi du 16 mars 1971, art. 20bis et 38quater ; loi du 14 décembre 2000) :
+// LES RÈGLES :
 //   · 36 h de travail effectif par semaine pour un temps plein (heures de 60 min), au prorata d'un temps partiel ;
 //   · une pause d'au moins 15 min dès que la journée dépasse 6 h, jamais plus de 6 h d'affilée ; la pause ne compte pas ;
 //   · 8 h par jour au plus ; 9 h dans une semaine de 4 jours, ou en horaire variable inscrit au règlement de travail ;
@@ -17,7 +17,7 @@
 //   · semaines flexibles (art. 20bis) : moyenne de 36 h sur l'année, 9 h/jour et 45 h/semaine au plus, 2 h d'écart par
 //     jour et 5 h par semaine au plus par rapport à l'horaire prévu, relevé signé chaque mois, solde nul en fin de période ;
 //   · congés : les congés scolaires fixés par l'école (Planification → calendrier, « vacances ») et cinq semaines
-//     consécutives d'été dans une fenêtre réglable (5 juillet – 15 août). 52 − 13 = 39 semaines, 1 404 h pour un temps plein.
+//     consécutives d'été dans une fenêtre réglable. 52 − 13 = 39 semaines, 1 404 h pour un temps plein.
 //     Un jour férié pendant une semaine de travail ne se récupère pas : ses heures prévues comptent comme prestées.
 // Les heures se comptent en MINUTES, entières ; les jours à Bruxelles (dates civiles, sans heure).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -31,7 +31,7 @@ export const REGLES = {
   hebdo: 36 * 60, pauseMin: 15, seuilPause: 6 * 60, continuMax: 6 * 60,
   jourMax: 8 * 60, jourMaxLong: 9 * 60, repos: 11 * 60, semaineMaxFlex: 45 * 60,
   ecartJour: 2 * 60, ecartSemaine: 5 * 60, semainesEte: 5,
-  // 13 SEMAINES DE CONGÉ AU TOTAL (Charles, 1er novembre 2026) : 39 semaines de travail, 36 × 39 = 1 404 h par temps plein.
+  // 13 SEMAINES DE CONGÉ AU TOTAL : 39 semaines de travail, 36 × 39 = 1 404 h par temps plein.
   // L'été est le complément : 13 − les semaines de congé scolaire réellement prises.
   congesAnnuels: 13,
 };
@@ -57,7 +57,7 @@ const lundiDe = s => { const d = s2d(s); const w = (d.getUTCDay() + 6) % 7; retu
 const min = h => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(h || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 export const hm = m => { const s = m < 0 ? '−' : ''; m = Math.abs(Math.round(m)); return `${s}${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 
-/* RECALER LES ANNÉES GÉNÉRÉES AVANT 3.5.063 (elles commençaient au lundi de la semaine du 1er septembre) : chaque semaine
+/* RECALER LES ANNÉES GÉNÉRÉES AVANT 3.5.063 : chaque semaine
    tombée hors de l'année prend la place d'une semaine qui lui manque, dans l'ordre, avec son statut et ses heures — le
    total ne change pas. Rien si les comptes ne se répondent pas. */
 export function recalerAnnees(base = db) {
@@ -135,13 +135,9 @@ export function ecrireReglage(annee, v) {
   return reglage(annee);
 }
 
-/* L'ANNÉE COMMENCE LE PREMIER LUNDI À PARTIR DU 15 AOÛT (3.5.063, Charles : « que l'année commence le 15 août ou la
-   semaine du 15 août dans la ligne du temps »). Le 15 août est le dernier jour de la fermeture d'été : l'année démarre
-   juste après, et 52 semaines la mènent au 15 août suivant. */
-/* L'ANNÉE DU TEMPS DE TRAVAIL (3.5.335, Charles, 11 novembre 2026 : « c'est quasi toujours la semaine qui COMPREND le 01/09 ; si le
-   01/09 tombe un lundi, c'est le lundi qui précède » ; et l'horaire annualisé commence UNE SEMAINE AVANT : 2026-2027 = du lundi 24/08/2026
-   au dimanche 22/08/2027, récupérations comprises). La rentrée R = le lundi de la semaine du 1er septembre (le lundi d'avant si le 1er
-   septembre est un lundi) ; l'année commence à R − 7 jours. Remplace « le premier lundi à partir du 15 août » (3.5.063). */
+/* L'ANNÉE COMMENCE LE PREMIER LUNDI À PARTIR DU 15 AOÛT. est le dernier jour de la fermeture d'été : l'année démarre
+   juste après, et 52 semaines la mènent suivant. */
+/* L'ANNÉE DU TEMPS DE TRAVAIL. La rentrée R = le lundi de la semaine ; l'année commence à R − 7 jours. Remplace « le premier lundi à partir ». */
 export function debutDAnnee(a1) {
   const d = `${a1}-09-01`; const w = (s2d(d).getUTCDay() + 6) % 7;   // 0 = lundi
   const rentree = w === 0 ? plusJours(d, -7) : plusJours(d, -w);
@@ -160,8 +156,7 @@ export function feriesDe(annee) {
   return new Map([...joursFeries(a1), ...joursFeries(a2)]);
 }
 
-/* LES CONGÉS DU PERSONNEL ADMINISTRATIF SE FIXENT ICI (3.5.055, Charles : « tu ne me permets pas de générer le calendrier
- * de l'année et de fixer les vacances ? »). La direction fixe, année par année, les périodes de congé (Toussaint, Noël,
+/* LES CONGÉS DU PERSONNEL ADMINISTRATIF SE FIXENT ICI. La direction fixe, année par année, les périodes de congé (Toussaint, Noël,
  * Carnaval, Pâques…) ; tant qu'elle n'en a fixé aucune, le module lit le calendrier de l'école (« vacances » de la
  * Planification). Les cinq semaines d'été se choisissent par personne, au générateur. */
 export function congesFixes(annee) {
@@ -190,7 +185,7 @@ export function fixerConges(annee, periodes, par) {
 
 /** Les semaines de congé : celles dont les cinq jours ouvrables tombent dans une période de congé. */
 export function semainesDeConge(annee) {
-  // L'AGENDA DE L'ÉCOLE FAIT FOI (3.5.058) : ses semaines fermées, totales ou partielles. À défaut, l'ancien chemin.
+  // L'AGENDA DE L'ÉCOLE FAIT FOI : ses semaines fermées, totales ou partielles. À défaut, l'ancien chemin.
   const ag = fermetures(annee);
   if (ag.size) return new Map([...ag].map(([l, f]) => [l, f.libelle || (f.fermeture === 'totale' ? 'Fermeture' : 'Fermeture partielle')]));
   const { periodes: vacances } = periodesDeConge(annee);
@@ -267,8 +262,7 @@ export function controleSemaine(jours, { formule, fraction = 1, modele = null, r
   if (formule === 'annualise') {
     if (!rtVariable) out.push('Horaire annualisé : il ne s’applique qu’une fois l’horaire variable inscrit au règlement de travail (Réglages).');
     if (t > REGLES.semaineMaxFlex) out.push(`${hm(t)} : 45 h par semaine au plus.`);
-    /* L'ART. 20BIS LIMITE LE DÉPASSEMENT (3.5.310, Charles, journée de Mati réduite de 9 h à 5 h 30 : « je ne sais pas
-       enregistrer ») : 2 h de plus par jour et 5 h de plus par semaine au plus ; une journée ou une semaine plus courte n'est pas
+    /* L'ART. 20BIS LIMITE LE DÉPASSEMENT : 2 h de plus par jour et 5 h de plus par semaine au plus ; une journée ou une semaine plus courte n'est pas
        bornée par lui — l'année garde ses heures (compensation ou solde). */
     if (t - cible > REGLES.ecartSemaine) out.push(`${hm(t)} : au plus 5 h de plus que les ${hm(cible)} prévues.`);
     if (modele) jours.forEach((j, i) => {
@@ -293,13 +287,12 @@ export function genererAnnee(uid, annee, opts = {}, { ecrire = false, par = null
   if (!FORMULES[formule]) throw Object.assign(new Error('Formule inconnue.'), { status: 400 });
   if (!(fraction > 0 && fraction <= 1)) throw Object.assign(new Error('La fraction de temps plein est entre 0 et 1.'), { status: 400 });
   const R = reglage(annee);
-  // LA SEMAINE TYPE DE LA PERSONNE (3.5.308) : dessinée par la direction, elle sert de modèle à toute l'année.
+  // LA SEMAINE TYPE DE LA PERSONNE : dessinée par la direction, elle sert de modèle à toute l'année.
   const type = (() => { try { const t = JSON.parse(personne(uid)?.semaine_type || 'null'); return Array.isArray(t) && t.length === 7 ? t : null; } catch { return null; } })();
   const modele = Array.isArray(opts.modele) && opts.modele.length === 7 ? opts.modele : (type || modeleSemaine(formule, fraction, Number(opts.jourLibre ?? 4)));
   const semaines = semainesDeLAnnee(annee), conges = semainesDeConge(annee), feries = feriesDe(annee);
   const erreurs = [], avertissements = [];
-  /* LES 13 SEMAINES (3.5.056, Charles : « je fixe les congés, c'est-à-dire 5 semaines en été et les semaines à Toussaint,
-     Carnaval, Noël et Pâques ; tu as donc 1 404, pas 1 584 »). La direction fixe TOUTES les semaines de congé, été compris,
+  /* LES 13 SEMAINES. La direction fixe TOUTES les semaines de congé, été compris,
      dans la face « Congés » ; le dû est TOUJOURS 36 h × 39 semaines par temps plein. Une semaine fixée en juillet-août est
      une semaine d'été. L'ÉCHANGE : une semaine de congé scolaire travaillée (Carnaval) ajoute une semaine à l'été, accolée à
      lui. Si aucun été n'est fixé (calendrier de l'école seul), on le place au générateur (`ete`). */
@@ -379,8 +372,7 @@ export function genererAnnee(uid, annee, opts = {}, { ecrire = false, par = null
   return { bilan, semaines: rows, modele };
 }
 
-/* L'ANNÉE SELON L'AGENDA DE L'ÉCOLE (3.5.058, Charles : « à Noël tout le monde a congé ; en été cinq semaines jusqu'au
-   15 août, tout est fermé ; Toussaint, Carnaval et Pâques en partie fermés — au choix de chacun »). Les semaines de
+/* L'ANNÉE SELON L'AGENDA DE L'ÉCOLE. Les semaines de
    fermeture TOTALE sont des congés pour tous ; les autres congés de la personne sont SES semaines (`opts.conges`), par
    défaut les semaines de fermeture partielle. 13 semaines de congé en tout, 39 de travail, 1 404 h par temps plein. */
 function genererSelonAgenda({ uid, annee, opts, formule, fraction, modele, semaines, feries, ag, ecrire, par, R }) {
@@ -474,7 +466,7 @@ export function verrouille(uid, jour) {
 export function releve(uid, annee, mois) {
   const sem = new Map(anneeDe(uid, annee).map(r => [r.lundi, r]));
   const feries = feriesDe(annee);
-  // Un jour fermé par l'école compte comme presté, et garde sa trace : qui l'a posé, quand (3.5.058).
+  // Un jour fermé par l'école compte comme presté, et garde sa trace : qui l'a posé, quand.
   const fermes = new Map(joursFermes(annee).map(x => [x.date, x]));
   const pers = personne(uid) || {};
   const long = pers.formule === '4j' || (pers.formule === 'annualise' && reglage(annee).rt_variable);
@@ -552,7 +544,7 @@ export function ficheConges(uid, annee) {
   return { annee, periodes, semaines_conge: sem.filter(s => s.statut !== 'travail').length, empreinte, signatures };
 }
 
-/* UNE SEULE APPROBATION (3.5.304, Charles : « la direction / direction adjointe approuve seule ») : la personne signe son relevé,
+/* UNE SEULE APPROBATION : la personne signe son relevé,
    puis la direction OU la direction adjointe l'approuve — l'étape « direction » ; le contrôle de la direction adjointe n'existe
    plus. Les signatures « adjoint » déjà posées restent au registre, sans effet. */
 const ORDRE = { releve: ['personne', 'direction'], conges: ['direction'] };
@@ -601,8 +593,7 @@ export function planningEquipe(annee, mois) {
 
 export { JOURS };
 
-/* L'ANNÉE DE L'ÉQUIPE, SEMAINE PAR SEMAINE (3.5.040, Charles : « la gestion de l'emploi du temps des administratifs doit
- * couvrir toute l'année ; une version en semaines, avec le temps de travail de chacun par semaine, et annuel »). Pour
+/* L'ANNÉE DE L'ÉQUIPE, SEMAINE PAR SEMAINE. Pour
  * chaque personne désignée et chaque semaine : le statut, le prévu, le presté (prévu corrigé des écarts encodés) ; puis
  * les totaux de l'année face au dû. `heures` faux : les statuts seuls (ce que voit une personne désignée des autres). */
 export function anneeEquipe(annee, { heures = true } = {}) {

@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* Les points du 1er et du 2 novembre 2026 (3.5.037 → 3.5.071 ; stages, TFE, qui fait quoi et rail en 3.5.066-071 ; temps de travail revu en 3.5.057, visites de stage en 3.5.058) : le temps de travail du secrétariat, le thème de chacun, la bande
+/* Les points du 1er et : le temps de travail du secrétariat, le thème de chacun, la bande
    des en-têtes. Même forme que les autres compléments. */
 export const chapitres = [];
 export const ajouts = {

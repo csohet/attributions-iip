@@ -1,8 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — L'IDENTITÉ DE L'ÉTABLISSEMENT SUR LES PIÈCES (3.1.253)
+// Lucie — L'IDENTITÉ DE L'ÉTABLISSEMENT SUR LES PIÈCES
 //
-// Charles, 10 octobre 2026 : « il faut pouvoir importer un logo ; celui de l'atelier
+// « il faut pouvoir importer un logo ; celui de l'atelier
 // n'est pas le bon ; il faut aussi la signature et le cachet ». Les images vivaient
 // dans des fichiers figés (services/assets/), importés par dix-sept modules. Plutôt
 // que de réécrire chacun, ces fichiers exportent désormais des liaisons vivantes :
@@ -39,7 +39,7 @@ export function appliquerIdentite() {
   if (i.cachet) poserCachet(i.cachet);
 }
 
-/* ── LES IMAGES DE LA PIÈCE EN COURS (3.1.443) ─────────────────────────────────────────────
+/* ── LES IMAGES DE LA PIÈCE EN COURS ─────────────────────────────────────────────
  * Les pièces lisaient les images de l'établissement 1 dans des variables de module. Une variable
  * ne change pas d'une requête à l'autre sans que deux pièces produites en même temps puissent
  * échanger leurs logos : on lit donc, à l'instant de composer, l'établissement de la pièce
@@ -67,7 +67,7 @@ export function poserEtablissementDe({ section = null, etudiantId = null } = {})
   return id;
 }
 
-/* LA DÉDUCTION (3.1.443) : section nommée, sinon étudiant (sa section de rattachement), sinon UE (sa
+/* LA DÉDUCTION : section nommée, sinon étudiant (sa section de rattachement), sinon UE (sa
    section). Tant qu'il n'existe qu'un établissement, rien n'est cherché : l'IIP. */
 let nbEtab = { n: 1, le: 0 };
 function combienEtablissements() {

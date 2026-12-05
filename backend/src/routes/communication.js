@@ -1,8 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — LA COMMUNICATION (3.1.278)
+// Lucie — LA COMMUNICATION
 //
-// Charles, 10 octobre 2026 : « d'ici lundi, tous les MDP auront un compte Lucie ;
+// « d'ici lundi, tous les MDP auront un compte Lucie ;
 // je souhaite pouvoir envoyer des notifications sur le tableau de bord de tous, d'une
 // partie, d'une section… selon les droits, avec copie par courriel éventuellement.
 // L'idée est, à terme, de supprimer les courriels pour les informations. » Et : « il
@@ -33,8 +33,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const r = Router();
-/* L'IMPORTANCE DIT LA COULEUR DE LA CARTE (3.1.286, Charles, 11 octobre 2026 : « des accusés
-   de lecture si besoin, une icône, choisir la couleur de la tuile, importance »). Quatre
+/* L'IMPORTANCE DIT LA COULEUR DE LA CARTE. Quatre
    niveaux, pris dans les états de Lucie — pas une couleur libre : un violet ou un rose
    choisis au hasard ne voudraient rien dire au lecteur. */
 export const IMPORTANCES = { info: 'Information', important: 'Important', urgent: 'Urgent', positif: 'Bonne nouvelle' };
@@ -164,8 +163,7 @@ r.get('/cibles', authRequired, (req, res) => {
   res.json({ ...c, personnes, annee, toutes_sections: getUserSections(req.user) === null });
 });
 
-/* LES PIÈCES JOINTES (3.5.131, Charles, 6 novembre 2026 : la lettre « Merci » aux enseignants, un PDF, « je ne sais
-   pas mettre de message et le document »). Un message porte jusqu'à cinq fichiers (PDF, image, Word, tableur ;
+/* LES PIÈCES JOINTES. Un message porte jusqu'à cinq fichiers (PDF, image, Word, tableur ;
    10 Mo chacun, 20 Mo en tout), reconnus à leurs premiers octets. Ils vivent sous DATA_DIR/communication/<message>/<n> ;
    le tableau de bord les ouvre, la copie par courriel les joint. Seuls l'auteur, la direction et les destinataires
    les lisent. */
@@ -224,8 +222,7 @@ r.post('/', authRequired, async (req, res) => {
   if (!peutEnvoyer(req.user)) return res.status(403).json({ error: 'Envoi réservé.' });
   const b = req.body || {};
   const titre = String(b.titre || '').trim().slice(0, 200);
-  /* LA MISE EN PAGE DE L'AUTEUR SE GARDE (Charles, 11 octobre 2026 : « le message ne respecte
-     pas ma mise en page ; des petits outils d'édition comme dans la DUE »). Le même éditeur,
+  /* LA MISE EN PAGE DE L'AUTEUR SE GARDE. Le même éditeur,
      le même filtre que la DUE : gras, italique, souligné, puces, cadre, ligne, couleurs de la
      maison — rien d'autre n'entre en base. Un texte simple reste accepté (paragraphes). */
   const corpsHtml = b.html ? assainirDUE(b.html) : enHtml(b.texte);
@@ -286,7 +283,7 @@ r.get('/envoyes', authRequired, (req, res) => {
   res.json(l);
 });
 
-/** Mes messages reçus (3.1.286) : le bloc « Messages » du tableau de bord. Ouvert à tous. */
+/** Mes messages reçus : le bloc « Messages » du tableau de bord. Ouvert à tous. */
 r.get('/recus', authRequired, (req, res) => {
   res.json(messagesRecus(req.user));
 });
@@ -340,9 +337,7 @@ r.post('/:id/lu', authRequired, (req, res) => {
   res.json({ ok: true });
 });
 
-/* LE MÉNAGE DES TABLEAUX DE BORD (3.1.279, Charles, 10 octobre 2026 : « vider leurs
-   notifications, sinon ils vont se dire : oh là là, j'ai plein de retard — par personne,
-   par groupe »). On ne supprime rien : on pose, pour chaque compte, un « vidé le ».
+/* LE MÉNAGE DES TABLEAUX DE BORD. On ne supprime rien : on pose, pour chaque compte, un « vidé le ».
    Les notifications d'avant disparaissent de son tableau de bord ; les messages de la
    Communication et les vœux restent — ils ont été écrits pour lui. Mêmes groupes, mêmes
    droits que l'envoi. */
@@ -379,7 +374,7 @@ r.post('/:id/accuse', authRequired, (req, res) => {
 export function messagesRecus(user) {
   const moi = professeurDe(user);
   return db.prepare(`SELECT c.id, c.titre, c.corps_html, c.cree_par, c.envoye_le, c.accuse_demande, c.importance, c.icone, c.jusquau,
-        -- Son propre message compte comme lu (12 octobre 2026, Charles : « je ne comprends pas la
+        -- Son propre message compte comme lu (12 octobre 2026, « je ne comprends pas la
         -- notif » — c'était son message à tous) : l'auteur le voit, il n'en est pas notifié.
         CASE WHEN c.cree_par_id = ? THEN COALESCE(MAX(d.lu_le), c.envoye_le) ELSE MAX(d.lu_le) END lu_le,
         CASE WHEN c.cree_par_id = ? THEN COALESCE(MAX(d.accuse_le), c.envoye_le) ELSE MAX(d.accuse_le) END accuse_le

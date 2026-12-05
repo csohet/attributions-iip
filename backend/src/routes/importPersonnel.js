@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — Compléter les fiches du personnel depuis les fichiers de l'école
 //
-// (Charles, 6 octobre 2026 : trois classeurs déposés — le fichier
+// ( : trois classeurs déposés — le fichier
 // « PROFESSEURS » de l'application de gestion (adresses, téléphones,
 // courriels, appellation, matricule) et la liste « matricule, diplômes,
 // statut ».) Les fiches de Lucie étaient presque vides de ce qu'ils portent :
@@ -111,9 +111,8 @@ r.post('/fwb', authRequired, gesteRequis('personnel.fiche'), (req, res) => {
       const nouveau = f[k]; if (!nouveau) continue;
       const actuel = t(p[k]);
       if (!actuel) { maj[k] = nouveau; rapport.champs[k] = (rapport.champs[k] || 0) + 1; continue; }
-      /* UN COURRIEL INVALIDE N'EST PAS UNE VALEUR (Charles, 6 octobre 2026 :
-         « pourquoi tu ne prends pas les adresses ? »). « françoise.klein@ »,
-         « .fontigny@ » : rien ne part à ces adresses. Quand le fichier en porte
+      /* UN COURRIEL INVALIDE N'EST PAS UNE VALEUR. « françoise.klein@ »,
+         «.fontigny@ » : rien ne part à ces adresses. Quand le fichier en porte
          une valide, elle remplace l'invalide — et c'est dit. */
       const remplacer = ((k === 'adresse_mail' || k === 'mail_prive') && !mailValide(actuel) && mailValide(nouveau))
         || (coordonneesFontFoi && COORDONNEES.includes(k) && nu(actuel) !== nu(nouveau)
@@ -163,7 +162,7 @@ r.post('/fwb', authRequired, gesteRequis('personnel.fiche'), (req, res) => {
         const cols = Object.keys(maj);
         const avantMail = maj.adresse_mail ? t(db.prepare('SELECT adresse_mail FROM professeur WHERE id = ?').get(id)?.adresse_mail).toLowerCase() : null;
         db.prepare(`UPDATE professeur SET ${cols.map(c => `${c} = ?`).join(', ')} WHERE id = ?`).run(...cols.map(c => maj[c]), id);
-        // Le compte Lucie qui portait l'ancienne adresse école la suit (3.1.83).
+        // Le compte Lucie qui portait l'ancienne adresse école la suit.
         if (avantMail && maj.adresse_mail !== avantMail && !db.prepare('SELECT 1 FROM utilisateur WHERE lower(email) = ?').get(maj.adresse_mail)) {
           db.prepare('UPDATE utilisateur SET email = ? WHERE professeur_id = ? AND lower(email) = ?').run(maj.adresse_mail, id, avantMail);
         }

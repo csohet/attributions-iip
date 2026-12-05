@@ -7,8 +7,7 @@ import { Fenetre, Encadre, OutilFenetre } from './ui.jsx';
 
 /**
  * Formulaire pour l'obtention d'un visa ou d'un titre de séjour étudiant —
- * annexe 1 de l'arrêté ministériel du 28 mars 2022 (article 99 de l'arrêté
- * royal du 8 octobre 1981). La sœur de l'annexe 2.
+ * annexe 1 de l'arrêté ministériel. La sœur de l'annexe 2.
  *
  * Lucie propose ce qu'elle sait — la situation (inscrit cette année ou non),
  * l'intitulé du grade et les crédits de la fiche de section, les crédits du
@@ -19,7 +18,7 @@ import { Fenetre, Encadre, OutilFenetre } from './ui.jsx';
 const aujourdHui = () => new Date().toISOString().slice(0, 10);
 
 export default function Annexe1({ etudId, annee: anneeInitiale, annees = [], onClose, enPdf = true }) {
-  /* L'ANNÉE SE CHOISIT (3.5.358, Charles : « c'est pour 25-26 ! ») : une étudiante diplômée en 2025-2026 n'a pas d'inscription
+  /* L'ANNÉE SE CHOISIT : une étudiante diplômée en 2025-2026 n'a pas d'inscription
      dans l'année de travail ; la fenêtre s'ouvre sur l'année reçue et propose toutes celles de son parcours. */
   const [annee, setAnnee] = useState(anneeInitiale);
   const [d, setD] = useState(null);

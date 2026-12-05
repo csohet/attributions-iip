@@ -4,7 +4,7 @@
 // diag-pae.js — Pourquoi CE programme, pour CET étudiant ?
 //
 // « Il a réussi tout son BA1, pourtant tu ne lui donnes pas un PAE avec les UE
-// auxquelles il a droit » (Jérôme, 24 septembre 2026). La réponse est dans la
+// auxquelles il a droit ». La réponse est dans la
 // base, mais éparpillée : résultats par année, décisions de délibération,
 // section déduite, UE organisées, prérequis. Ce script les met côte à côte,
 // et appelle LES MÊMES fonctions que l'écran (composerPAE, admissibilitePAE) :

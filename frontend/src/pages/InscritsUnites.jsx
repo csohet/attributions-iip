@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES INSCRITS PAR UNITÉ, SECTION PAR SECTION (Charles, 7 octobre 2026 :
- * « d'abord tous les inscrits de la section, puis pour des UE sélectionnées ou
- * une seule UE ; ensuite le détail avec des colonnes cours, et des filtres sur
- * les étudiants : nouveaux, qui recommencent… »).
+ * LES INSCRITS PAR UNITÉ, SECTION PAR SECTION.
  *
  * Deux niveaux sous une même barre : la section, une ligne par unité ; puis,
  * pour les unités cochées, l'étudiant × ses cours. Le serveur rend les faits
@@ -141,7 +138,7 @@ export default function InscritsUnites() {
     setImpression(false);
   }
 
-  /* 3.5.986 — SORTIR → ÉDITIONS (Charles, 4 décembre 2026) : « Imprimer la section / la sélection » paraît en tête d'Éditions ;
+  /* SORTIR → ÉDITIONS : « Imprimer la section / la sélection » paraît en tête d'Éditions ;
      hors de l'axe, le bouton reste. */
   const enRail = useEditionsEcran(data ? [{ cle: 'inscrits-unites', label: choisies.length ? `Inscrits par unité — la sélection (${choisies.length})` : `Inscrits par unité — ${section}`,
     description: choisies.length ? 'La synthèse des unités cochées, puis une page par unité avec ses cours' : 'La synthèse de toutes les unités de la section',
@@ -159,7 +156,7 @@ export default function InscritsUnites() {
 
   return (
     <div className="space-y-4">
-      {/* 3.5.986 — UNE BARRE, UNE LIGNE (Charles, 4 décembre 2026) : section | Grille · Par unité | Filtres. Les bascules d'étudiants
+      {/* UNE BARRE, UNE LIGNE : section | Grille · Par unité | Filtres. Les bascules d'étudiants
           passent derrière « Filtres » et se lisent en pastilles. */}
       <div className="flex items-center gap-2 flex-nowrap">
         <select className="controle" value={section} onChange={e => setSection(e.target.value)}>
@@ -242,7 +239,7 @@ export default function InscritsUnites() {
             </tfoot>
           </table>
         </div>
-        {/* 3.5.986 — Les explications passent dans « ? » (Charles, 4 décembre 2026). */}
+        {/* Les explications passent dans « ? ». */}
         <div className="flex justify-end"><BulleAide titre="Comment on compte" droite>Un étudiant inscrit dans plusieurs unités compte une fois dans les totaux « étudiants distincts ».
           Reprise : déjà inscrit à cette unité une année précédente, sans l'avoir réussie.</BulleAide></div>
 
@@ -285,8 +282,7 @@ export default function InscritsUnites() {
       </>)}
 
       {fiche && <FicheEtudiant id={fiche} annee={annee} onClose={() => setFiche(null)} />}
-      {/* LE REPORT DE NOTE MÈNE À LA REVUE DU PAE (7 octobre 2026 : « pour aller
-          voir et éventuellement corriger ») ; la grille se relit en sortant. */}
+      {/* LE REPORT DE NOTE MÈNE À LA REVUE DU PAE ; la grille se relit en sortant. */}
       {revue && data?.etudiants?.[revue] && (
         <RevuePAE liste={[{ id: revue, nom: data.etudiants[revue].nom_famille, prenom: data.etudiants[revue].prenom, section, niveau: null }]}
           annee={annee} onClose={() => { setRevue(null); setRecharge(x => x + 1); }} />)}

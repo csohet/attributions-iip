@@ -17,8 +17,7 @@ import { saisir, informer } from '../lib/dialogue.jsx';
  * LA BARRE D'ÉDITION — une seule, pour les trois éditeurs de Lucie (modèles
  * libres, modèles de la Galerie, textes de la Documentation).
  *
- * Refaite le 9 octobre 2026 (Charles : « très moche et pas du tout facile ;
- * trop vieux et pas assez performant »). Ce qui change :
+ * Refaite. Ce qui change :
  *   · des icônes et des groupes, une seule hauteur ; plus de caractères
  *     bricolés (↩, ⊞, 🖍) ;
  *   · « Insérer » rassemble ce qu'on ajoute (tableau, ligne, lien, saut de

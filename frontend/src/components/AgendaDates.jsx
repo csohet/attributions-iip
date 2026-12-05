@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES DATES D'UNE SEMAINE, POSÉES DEPUIS L'AGENDA (3.5.149, Charles : « continue l'agenda » — l'agenda de l'école, seule porte des
- * dates). Un clic sur une semaine des rangées « Unités » ou « Sessions » ouvre ici : les unités qui ouvrent ou ferment cette
+ * LES DATES D'UNE SEMAINE, POSÉES DEPUIS L'AGENDA. Un clic sur une semaine des rangées « Unités » ou « Sessions » ouvre ici : les unités qui ouvrent ou ferment cette
  * semaine, les épreuves et les délibérations, chacune modifiable sur place ; et l'ajout d'une délibération ou d'une épreuve. On
  * écrit par les portes de toujours — `PUT /api/annuel/dates-ue` (une coordination dépose une demande), `PUT /api/calendrier`
  * (une séance close exige un motif) — : aucune règle n'est doublée.
@@ -49,8 +48,7 @@ function LigneUnite({ it, annee, onFait }) {
     </div>);
 }
 
-/* L'INVITATION TEAMS (3.5.666, Charles : « générer une invitation Microsoft Teams, envoyée à tous les profs qui doivent y
-   être »). La clé est celle du serveur (lib/invitationsTeams.js) : une séance, un passage, ou une épreuve (année, session,
+/* L'INVITATION TEAMS. La clé est celle du serveur (lib/invitationsTeams.js) : une séance, un passage, ou une épreuve (année, session,
    unité, cours). Un clic : la simulation (qui est invité, qui n'a pas d'adresse), la confirmation, puis la réunion créée
    — ou mise à jour si la date l'était déjà. */
 const cleTeams = (it, annee) => (it.quoi === 'deliberation' ? `deliberation:${it.id}`
@@ -124,7 +122,7 @@ function LigneSession({ it, annee, onFait, teams }) {
       <span className="px-2 py-0.5 rounded-pastille text-mention text-white" style={{ background: it.quoi === 'deliberation' ? 'var(--c-principal)' : 'var(--c-attente)' }}>{quoi} S{it.session}</span>
       <span className="min-w-0 flex-1"><b>{it.cours_code || `UE ${it.ue_num}`}</b> <span className="text-slate-500">{it.ue_nom}</span>
         {it.org ? <span className="text-second text-slate-400"> · org. {it.org} (se règle dans la délibération)</span> : null}{it.close ? <span className="text-second text-slate-400"> · séance close</span> : null}
-        {/* UN PASSAGE (3.5.284) se règle dans sa fenêtre « Passages » du calendrier des sessions, avec sa liste. */}
+        {/* UN PASSAGE se règle dans sa fenêtre « Passages » du calendrier des sessions, avec sa liste. */}
         {it.passage ? <span className="text-second text-slate-400"> · {it.partie ? `${it.partie} · ` : ''}passage (se règle dans le calendrier des sessions → Passages)</span> : null}</span>
       <input type="date" className="controle !h-8" value={date} onChange={e => setDate(e.target.value)} disabled={!!it.org || !!it.passage} aria-label="Date" />
       <input type="time" className="controle !h-8" value={heure} onChange={e => setHeure(e.target.value)} disabled={!!it.org || !!it.passage} aria-label="Heure" />

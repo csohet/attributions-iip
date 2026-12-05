@@ -3,7 +3,7 @@
 // Lucie — LES MODÈLES DE CONVENTION : le texte vit dans Lucie, les données
 // viennent de Lucie.
 //
-// (Charles, 3 octobre 2026 : les conventions s'intègrent à Lucie, avec des
+// ( : les conventions s'intègrent à Lucie, avec des
 // textes modèles qui y vivent ; le registre est une face de Documentation.)
 //
 // TROIS FAMILLES SE COMPOSENT, UNE QUATRIÈME SE DÉPOSE :
@@ -14,7 +14,7 @@
 //   partenaire      Document du partenaire — un PDF reçu, qu'on dépose et
 //                   qu'on signe : aucun modèle, on n'écrit pas le texte d'autrui.
 // La mise à disposition de locaux n'est pas une affaire de Lucie : la HELB en
-// est le référent (Charles, 3 octobre 2026).
+// est le référent.
 //
 // LE TEXTE EST UN TEXTE DU CORPUS. Il s'écrit avec l'éditeur de Documentation,
 // passe par le même filtre (`assainir`, lib/texteCorpus.js) et se versionne
@@ -25,7 +25,7 @@
 // LES DONNÉES NE S'ÉCRIVENT PAS DANS LE TEXTE. Un champ s'y désigne par un
 // jeton « {{champ}} » ; la composition le remplace. Le bloc de l'Institut —
 // nom, adresse, représentant, qualité, téléphone, courriel, pouvoir
-// organisateur — vient d'`identiteEtablissement()` et de la table
+// organisateur — vient d'`identiteEtablissement` et de la table
 // `etablissement` : c'est ainsi que « Directeur a.i. » et l'adresse du campus
 // de la Plaine, que portaient les modèles Word, ne peuvent plus revenir.
 // ─────────────────────────────────────────────────────────────────────────────

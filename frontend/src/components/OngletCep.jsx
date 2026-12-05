@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE CONGÉ-ÉDUCATION PAYÉ SUR LA FICHE DE L'ÉTUDIANT (Charles, 29 septembre
- * 2026 : « il faut une case CEP dans la fiche étudiant »).
+ * LE CONGÉ-ÉDUCATION PAYÉ SUR LA FICHE DE L'ÉTUDIANT.
  *
  * La case (avec la RÉGION DU LIEU DE TRAVAIL — c'est elle qui décide du
  * régime, pas l'école), le bilan d'assiduité unité par unité, les deux pièces,
@@ -140,7 +139,7 @@ export default function OngletCep({ etudId, annee }) {
               Il manque {data.identite.join(', ')} — onglet Identité.
             </Encadre>
           )}
-          {/* 3.5.986 — Les trois attestations passent au bandeau de la fiche (Charles, 4 décembre 2026 : « les pièces au bandeau ») ;
+          {/* Les trois attestations passent au bandeau de la fiche ;
               hors de la fiche, les boutons restent. */}
           <SortiesFiche titre="Les attestations du congé-éducation" items={[
             { label: 'Attestation d’inscription — toutes les unités', onClick: () => piece('inscription') },

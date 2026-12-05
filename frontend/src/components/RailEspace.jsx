@@ -2,12 +2,11 @@
 import { useState } from 'react';
 import { IconDots, IconLogout, IconX } from '@tabler/icons-react';
 import { PastilleEtat } from './ui.jsx';
-/* LE RAIL DES ESPACES (3.5.173 → 3.5.184, Charles : « dans l'espace étudiant, tu n'as pas utilisé le même design que dans
-   l'espace prof ; TOUT doit être semblable, sinon les gens se perdent »). Un seul bouton pour l'espace enseignant et l'espace
+/* LE RAIL DES ESPACES. Un seul bouton pour l'espace enseignant et l'espace
    étudiant, aux mesures du rail de Lucie : case carrée de 36 px, icône 19 trait 1,8, grise ; l'entrée ouverte en pastille pâle
    cernée d'un filet, icône à l'accent ; au survol, la bulle marine du nom. Sur téléphone, une bande d'onglets nommés. */
 export function BoutonRail({ f, actif, onClick, etroit = false }) {   // data-visite = f.k : la visite guidée de l'espace pointe l'entrée
-  /* LES MESURES DU RAIL DE LUCIE (3.5.178, Charles : « taille des icônes un peu grande, fais comme dans Lucie, tout ») : rail
+  /* LES MESURES DU RAIL DE LUCIE : rail
      étroit = cases carrées de 36 px, icône 19 trait 1,8, grise ; l'entrée ouverte = pastille pâle cernée d'un filet, icône à
      l'accent ; survol = ombre légère. Déplié : la même icône, le libellé à côté. */
   const style = actif
@@ -20,7 +19,7 @@ export function BoutonRail({ f, actif, onClick, etroit = false }) {   // data-vi
       style={style}>
       <f.I size={19} stroke={1.8} className="flex-shrink-0" style={{ color: actif ? 'var(--menu-accent)' : 'var(--menu-icone)' }} />
       <span className={etroit ? 'md:hidden' : ''}>{f.l}</span>
-      {/* « BIENTÔT » (3.5.282) : une entrée annoncée mais pas encore ouverte porte une pastille orange — à côté du libellé, et en
+      {/* « BIENTÔT » : une entrée annoncée mais pas encore ouverte porte une pastille orange — à côté du libellé, et en
           point sur l'icône quand le rail est étroit. */}
       {f.bientot && <PastilleEtat etat="surveiller" className={`text-mention ${etroit ? 'md:hidden' : ''}`}>bientôt</PastilleEtat>}
       {f.bientot && etroit && <span aria-hidden="true" className="hidden md:block absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white" style={{ background: 'var(--c-attente)' }} />}
@@ -29,8 +28,7 @@ export function BoutonRail({ f, actif, onClick, etroit = false }) {   // data-vi
     </button>);
 }
 
-/* LA BARRE DU BAS SUR TÉLÉPHONE (3.6.082, Charles, 5 décembre 2026 : « le mode iPhone est toujours peu optimal : écran coupé, peu
-   de visibilité » ; tranché : « une barre en bas »). Sous 768 px, le rail des deux espaces devient une barre fixée en bas : cinq
+/* LA BARRE DU BAS SUR TÉLÉPHONE. Sous 768 px, le rail des deux espaces devient une barre fixée en bas : cinq
    cases au plus, icône au-dessus d'un nom court, à portée du pouce ; une entrée qui a des faces (ou « Plus ») ouvre une feuille qui
    monte du bas. Une entrée : { k, l, I, actif, onClick } ou { k, l, I, actif, feuille: [{ k, l, I, actif, onClick } | { titre }] }.
    data-visite = k : la visite guidée pointe la case visible. */

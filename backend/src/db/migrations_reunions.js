@@ -122,7 +122,7 @@ export function migrerReunions(db) {
 
     -- ON NE CONFIE PAS TOUJOURS UNE ACTION À UNE SEULE PERSONNE.
     --
-    -- « Florian et Natacha préparent les dossiers » se notait jusqu'ici en
+    -- « Paul et Léa préparent les dossiers » se notait jusqu'ici en
     -- choisissant l'un des deux — l'autre ne voyait rien sur son tableau de
     -- bord, et le jour du contrôle la tâche paraissait reposer sur une seule
     -- tête. Les colonnes responsable_* de la table tache restent : elles portent le
@@ -139,9 +139,9 @@ export function migrerReunions(db) {
     CREATE INDEX IF NOT EXISTS idx_tache_personne ON tache_personne(tache_id, rang);
   `);
 
-  // ÊTRE AU COURANT N'EST PAS EN RÉPONDRE (Charles, 21 septembre 2026).
-  // « Je confie à Florian, et Natacha doit savoir que c'est confié. » Poser
-  // Natacha dans l'équipage la rendrait responsable : la tâche paraîtrait
+  // ÊTRE AU COURANT N'EST PAS EN RÉPONDRE.
+  // « Je confie à Paul, et Léa doit savoir que c'est confié. » Poser
+  // Léa dans l'équipage la rendrait responsable : la tâche paraîtrait
   // chez elle comme SA tâche, et dans « les miennes » de l'échéancier. Une
   // table à part, donc — un informé voit la tâche, il n'en répond pas.
   db.exec(`
@@ -208,13 +208,13 @@ export function migrerReunions(db) {
     // toutes les décisions en bloc à la fin, et l'on ne sait plus laquelle
     // répondait à quelle discussion.
     ['tache', 'point_id', 'INTEGER REFERENCES reunion_point(id)'],
-    // CE QUI SE DIT À HUIS CLOS (Jérôme, 1er octobre 2026). Une séance porte
+    // CE QUI SE DIT À HUIS CLOS. Une séance porte
     // des notes générales confidentielles, et chaque point peut l'être aussi :
     // le serveur ne les rend qu'à la direction, à l'organisateur et aux
     // participants convoqués — et le PV ordinaire ne les reproduit jamais.
     ['reunion', 'notes_confidentielles', 'TEXT'],
     ['reunion_point', 'confidentiel', 'INTEGER NOT NULL DEFAULT 0'],
-    // « PAS ENCORE FAIT » N'EST PAS UN SILENCE (Jérôme, 30 septembre 2026).
+    // « PAS ENCORE FAIT » N'EST PAS UN SILENCE.
     // Quand l'échéance approche, le responsable peut le DIRE d'un clic : le
     // signal est daté et signé, et celui qui a confié le voit dans son suivi —
     // au lieu de découvrir le retard au point suivant.

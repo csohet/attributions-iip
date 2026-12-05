@@ -7,7 +7,7 @@
 //
 //   frais administratifs = 150 € fixes + 0,25 € par période de cours du PAE
 //   acompte              = droit d'inscription + les 150 € fixes
-//   solde                = 0,25 € × périodes, dû avant le 1er octobre ou, au
+//   solde                = 0,25 € × périodes, dû avant ou, au
 //                          plus tard, avant le premier dixième de la première
 //                          UE du programme
 //
@@ -77,16 +77,16 @@ export function migrerFraisScolarite(dbx) {
       ON frais_paiement(etudiant_id, annee_scolaire);
     `);
     console.log('[migration] frais de scolarité : barème et paiements');
-    /* UN VERSEMENT NE S'EFFACE PAS, IL S'ANNULE (3.1.437) : c'est de l'argent. La route
+    /* UN VERSEMENT NE S'EFFACE PAS, IL S'ANNULE : c'est de l'argent. La route
        supprimait la ligne sans trace ; elle garde désormais qui, quand et pourquoi. */
     for (const c of ['annule_le TEXT', 'annule_par TEXT', 'annule_motif TEXT']) {
       try { db.exec(`ALTER TABLE frais_paiement ADD COLUMN ${c}`); } catch { /* déjà là */ }
     }
-    /* UN VIREMENT NE S'IMPORTE QU'UNE FOIS (3.1.444) : la référence de la banque, unique. */
+    /* UN VIREMENT NE S'IMPORTE QU'UNE FOIS : la référence de la banque, unique. */
     try { db.exec('ALTER TABLE frais_paiement ADD COLUMN banque_ref TEXT'); } catch { /* déjà là */ }
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_frais_paiement_banque ON frais_paiement(banque_ref) WHERE banque_ref IS NOT NULL');
-    migrerEtalement(db);   // l'étalement des frais (3.5.905)
-    migrerRepriseFrais(db); // les frais facturés par l'ancien logiciel (3.5.907)
+    migrerEtalement(db);   // l'étalement des frais
+    migrerRepriseFrais(db); // les frais facturés par l'ancien logiciel
   } catch (e) { console.error('[migration] frais scolarité :', e.message); }
 }
 
@@ -102,9 +102,7 @@ const arrondi = n => Math.round((Number(n) || 0) * 100) / 100;
  * Les périodes retenues sont celles du droit d'inscription : mêmes UE, mêmes
  * dispenses, pour que les deux documents ne se contredisent pas.
  */
-/* LES SECTIONS SANS FRAIS D'INSCRIPTION COMPLÉMENTAIRES (Charles, 7 octobre
-   2026 : « en AeSI, il n'y a pas de frais complémentaires — section interdite
-   à cela »). Un réglage, pas une règle en dur : Configuration → Coût des
+/* LES SECTIONS SANS FRAIS D'INSCRIPTION COMPLÉMENTAIRES. Un réglage, pas une règle en dur : Configuration → Coût des
    périodes. Le droit d'inscription, lui, reste dû. */
 export function semerSectionsSansFrais(dbx = db) {
   try { migrerForfaitVA(dbx); } catch (e) { console.error('[migration] forfait VA :', e.message); }
@@ -123,14 +121,13 @@ export function calculerFrais(etudId, annee) {
 
   // Périodes du PAE, hors UE dispensées — le RDE parle des périodes « prévues
   // au PAE », et une UE valorisée n'est pas suivie.
-  // LES FRAIS SUR LES PÉRIODES DE L'ÉTUDIANT (Charles, 7 octobre 2026) — le
+  // LES FRAIS SUR LES PÉRIODES DE L'ÉTUDIANT — le
   // droit d'inscription, lui, sur les périodes professeur du dossier.
   const periodes = di.detail.filter(d => !d.dispensee)
     .reduce((s, d) => s + Number(d.periodes_etudiant ?? d.periodes ?? 0), 0);
 
   let sec = null; try { sec = sectionRattachement(etudId, annee).section || null; } catch { /* */ }
-  /* DROITS PERÇUS PAR UN TIERS : AUCUN FRAIS POUR L'ÉTABLISSEMENT (Charles, 8 octobre
-     2026 : « pour Orthoptie, PAS de frais — c'est la HELB qui gagne »). */
+  /* DROITS PERÇUS PAR UN TIERS : AUCUN FRAIS POUR L'ÉTABLISSEMENT. */
   const sansFrais = !!di.tiers || (!!sec && sectionsSansFrais().has(sec));
   const fixes = sansFrais ? 0 : b.frais_fixes;
   const fraisVariables = sansFrais ? 0 : arrondi(periodes * b.par_periode);
@@ -150,7 +147,7 @@ export function calculerFrais(etudId, annee) {
   const paiementsAnnules = tousPaiements.filter(p => p.annule_le);
   const verse = arrondi(paiements.reduce((s, p) => s + Number(p.montant || 0), 0));
 
-  // Échéance du solde : le 1er octobre, ou le premier dixième de la première
+  // Échéance du solde , ou le premier dixième de la première
   // UE si celui-ci tombe plus tôt (art. 17 §2).
   const a1 = Number(String(annee).slice(0, 4));
   const premierOctobre = `${a1}-10-01`;
@@ -165,12 +162,12 @@ export function calculerFrais(etudId, annee) {
 
   /* LE FORFAIT D'ANALYSE DES DEMANDES DE VALORISATION (lib/forfaitVA.js) : comparé aux
      frais d'inscription ci-dessus, puis ajouté au total. */
-  // Les frais d'inscription de CHAQUE unité (Charles : « UE par UE ») — hors partie fixe.
+  // Les frais d'inscription de CHAQUE unité — hors partie fixe.
   const fiParUE = new Map(di.detail.map(d => [Number(d.ue_num), arrondi(
     (di.exonere ? 0 : (d.dispensee ? (d.periodes_brutes || 0) * (d.tarif || 0) : (d.total || 0)))
     + (sansFrais ? 0 : (d.periodes_etudiant_brutes ?? d.periodes_etudiant ?? 0) * b.par_periode))]));
   const va = forfaitVA(etudId, annee, { fiParUE });
-  /* LA DÉSINSCRIPTION (3.5.392, RDE art. 19) : ce qu'elle a arrêté reste dû, quoi que fasse ensuite le retrait des unités
+  /* LA DÉSINSCRIPTION : ce qu'elle a arrêté reste dû, quoi que fasse ensuite le retrait des unités
      (le droit d'inscription se recalculerait). L'écart est gardé à la confirmation (lib/desinscription.js). */
   let ajustDesins = 0, desinscriptions = [];
   try {
@@ -179,10 +176,9 @@ export function calculerFrais(etudId, annee) {
     ajustDesins = desinscriptions.reduce((t, x) => t + (Number(x.ajustement) || 0), 0);
   } catch { /* table pas encore créée */ }
   const totalAvecVA = arrondi(total + va.du + ajustDesins);
-  /* UNE ANNÉE REPRISE (3.5.907) : ce que l'ancien logiciel a facturé fait foi pour ce qui reste à payer (lib/repriseFrais.js). */
+  /* UNE ANNÉE REPRISE : ce que l'ancien logiciel a facturé fait foi pour ce qui reste à payer (lib/repriseFrais.js). */
   const reprise = repriseEtudiant(etudId, annee, paiements);
-  /* LE DÉCOMPTE D'UNE ANNÉE REPRISE (3.5.912, Charles : « le listing de Lucie est bon ; seuls ceux de la liste ne sont pas en ordre ;
-     dans leur fiche, on doit voir le DI dû, qu'il est payé, et la somme qui reste à payer »). Le total est celui de Lucie ; ce qui
+  /* LE DÉCOMPTE D'UNE ANNÉE REPRISE. Le total est celui de Lucie ; ce qui
      reste dû vient de l'ancien logiciel ; le reste a été payé. Un paiement couvre le DI (et le DIS) d'abord, puis les FI. */
   if (reprise) {
     const di = arrondi(droit + droitSpecifique), tot = arrondi(totalAvecVA);
@@ -232,7 +228,7 @@ function aPayerMaintenant(etudId, annee, verse, acompte, total) {
   return arrondi(verse < acompte ? acompte - verse : total - verse);
 }
 
-/* COMMENT PAYER (3.1.444) : le compte de l'établissement de la section, et la communication
+/* COMMENT PAYER : le compte de l'établissement de la section, et la communication
    structurée de l'étudiant pour l'année — c'est elle qui rattache le virement sans deviner. */
 export function virementDe(etudId, annee, section, aPayer = 0) {
   let e = {};
@@ -254,7 +250,7 @@ r.get('/etudiant/:id', authRequired, (req, res) => {
   if (!annee) return res.status(400).json({ error: 'annee requise' });
   const f = calculerFrais(Number(req.params.id), annee);
   if (!f) return res.status(404).json({ error: 'étudiant introuvable' });
-  /* LE COMPTE DE L'ÉTUDIANT, À CÔTÉ DU REMBOURSEMENT (24 novembre 2026) : le secrétariat sait où
+  /* LE COMPTE DE L'ÉTUDIANT, À CÔTÉ DU REMBOURSEMENT : le secrétariat sait où
      virer. Lu seulement par la direction et le secrétariat (lib/compteEtudiant.js). */
   let compte_etudiant;
   if (voitCompte(req.user)) {
@@ -296,7 +292,7 @@ r.delete('/paiement/:id', authRequired, roleRequired('admin', 'editeur', 'secret
   res.json({ ok: true, annule: true });
 });
 
-// ── La reprise des frais facturés par l'ancien logiciel (3.5.907) : lire (simulation), puis écrire. ──────────────────────
+// ── La reprise des frais facturés par l'ancien logiciel : lire (simulation), puis écrire. ──────────────────────
 r.get('/reprise', authRequired, roleRequired('admin', 'editeur', 'secretariat'), (req, res) => {
   const annee = req.query.annee;
   if (!annee) return res.status(400).json({ error: 'annee requise' });
@@ -321,7 +317,7 @@ r.post('/reprise/ecrire', authRequired, roleRequired('admin', 'editeur', 'secret
   res.json(x);
 });
 
-// ── Les étalements accordés avec l'ancien logiciel (3.5.918) : lire (simulation), puis écrire. ───────────────────────────
+// ── Les étalements accordés avec l'ancien logiciel : lire (simulation), puis écrire. ───────────────────────────
 r.post('/etalements/lire', authRequired, roleRequired('admin', 'editeur', 'secretariat'), exportImpayes.single('fichier'), async (req, res) => {
   const annee = req.body?.annee;
   if (!annee || !req.file) return res.status(400).json({ error: 'annee et fichier requis' });
@@ -353,7 +349,7 @@ r.post('/etalements/ecrire', authRequired, roleRequired('admin', 'editeur', 'sec
   res.json({ ok: true, ecrits: faits.length, refus });
 });
 
-// ── Le rappel des impayés (3.5.923) : la liste des redevables, puis l'envoi. Chargé à la demande (lib/rappelImpayes.js importe ce
+// ── Le rappel des impayés : la liste des redevables, puis l'envoi. Chargé à la demande (lib/rappelImpayes.js importe ce
 //    fichier : une importation directe ferait un cercle). ───────────────────────────────────────────────────────────────
 r.get('/rappels', authRequired, roleRequired('admin', 'editeur', 'secretariat'), async (req, res) => {
   const annee = req.query.annee;
@@ -374,7 +370,7 @@ r.post('/rappels', authRequired, roleRequired('admin', 'editeur', 'secretariat')
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// ── L'étalement (3.5.905) : le secrétariat le pose, avec un motif ; il s'annule, il ne s'efface pas. ──────────────────
+// ── L'étalement : le secrétariat le pose, avec un motif ; il s'annule, il ne s'efface pas. ──────────────────
 r.get('/etalement/proposer', authRequired, (req, res) => {
   res.json(proposerEcheances(req.query.montant, req.query.n, req.query.premiere));
 });
@@ -430,7 +426,7 @@ r.put('/bareme', authRequired, roleRequired('admin'), (req, res) => {
   res.json({ ok: true, bareme: bareme(annee_scolaire) });
 });
 
-// ── Le plan de paiement, à signer (3.5.905) ─────────────────────────────────────────────────────────────────────────
+// ── Le plan de paiement, à signer ─────────────────────────────────────────────────────────────────────────
 r.get('/etudiant/:id/etalement/document', authRequired, async (req, res) => {
   const annee = req.query.annee;
   if (!annee) return res.status(400).json({ error: 'annee requise' });
@@ -498,7 +494,7 @@ r.get('/etudiant/:id/document', authRequired, async (req, res) => {
   const eur = n => (Number(n) || 0).toFixed(2).replace('.', ',') + ' €';
   const fr = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—';
 
-  /* UNE ANNÉE REPRISE N'IMPRIME QUE CE QUI EST SÛR (3.5.986, Charles, 4 décembre 2026 : « n'imprimer que le reste »). L'export
+  /* UNE ANNÉE REPRISE N'IMPRIME QUE CE QUI EST SÛR. L'export
      de l'ancien logiciel ne donne que le reste dû (ou le trop-perçu) : ni le total facturé, ni ce qui a été payé. Le total de
      Lucie et un « déjà payé » déduit pouvaient contredire la facture que l'étudiant a reçue. Le programme reste, sans montant. */
   const reprise = !!f.reprise;
@@ -515,7 +511,7 @@ r.get('/etudiant/:id/document', authRequired, async (req, res) => {
         <td>${esc(p.moyen || '')}</td>
         <td style="text-align:right">${eur(p.montant)}</td></tr>`).join('');
 
-  /* AU STANDARD DES PIÈCES (3.5.390, Charles : « mise en page pas conforme aux nouveaux standards ») : l'enveloppe commune — logo,
+  /* AU STANDARD DES PIÈCES : l'enveloppe commune — logo,
      bandeau, cadre de titre, pied —, le corps de la note inchangé. */
   const entete = ({ titre: 'Frais de scolarité', nature: 'Inscription',
     sous: `${e.titre || ''} ${String(e.nom || '').toUpperCase()} ${e.prenom || ''}${e.id_ecampus ? ' · ' + e.id_ecampus : ''}`.trim(),
@@ -629,7 +625,7 @@ ${f.paiements.length ? `
   res.json({ html, titre: `Frais de scolarité — ${e.nom} ${e.prenom}` });
 });
 
-// ── Extraits de compte (3.1.444) ────────────────────────────────────────────
+// ── Extraits de compte ────────────────────────────────────────────
 /* RIEN NE S'ÉCRIT SANS QU'ON AIT VU CE QUI SERA ÉCRIT : /banque/lire ne fait que lire l'extrait
    et proposer, ligne par ligne, l'étudiant que le virement paie ; /banque/verser n'enregistre
    que les lignes confirmées à l'écran, au nom de la personne connectée. */
@@ -720,7 +716,7 @@ r.post('/banque/lire', authRequired, roleRequired('admin', 'editeur', 'secretari
       if (!e) return { ...l, etat: 'inconnu', motif: `La communication ${c.communication} ne correspond à aucun dossier.` };
       const f = frais(e.id, c.annee);
       const reste = f ? f.restant : null;
-      // Avec un plan de paiement, le virement couvre la prochaine échéance (3.5.905) : l'écran le nomme.
+      // Avec un plan de paiement, le virement couvre la prochaine échéance : l'écran le nomme.
       const pr = f?.etalement?.prochaine;
       const echeance = pr ? `échéance ${pr.rang} du plan (${pr.reste.toFixed(2).replace('.', ',')} € pour le ${String(pr.date).split('-').reverse().join('/')})` : null;
       return { ...l, etudiant: e, annee: c.annee, communication: c.communication, reste, echeance,

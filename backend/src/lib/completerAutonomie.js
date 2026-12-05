@@ -1,15 +1,13 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * COMPLÉTER L'AUTONOMIE D'UNE UE (Charles, 24 novembre 2026 : « dans les attributions AeSI 2026-2027, l'autonomie
- * attribuée est inférieure à ce que le dossier pédagogique prévoit » — UE 333 : 34 périodes d'autonomie pour 136
- * périodes de cours, soit 25 %, quand les lignes n'en portent que 10 à 19 %). Tranché : « un outil Compléter
+ * COMPLÉTER L'AUTONOMIE D'UNE UE. Tranché : « un outil Compléter
  * l'autonomie, par UE ; Lucie propose pour chaque ligne l'autonomie au prorata de ses périodes, montre l'avant et
  * l'après ligne par ligne, et n'écrit qu'après confirmation. Les lignes en congé restent à 0. »
  *
  * LE TAUX VIENT DU DOSSIER : autonomie de l'UE (`cours.ue_autonomie` de l'année — la même valeur sur chaque cours ; le
  * MAX non vide —, à défaut `ue.ue_aut`) ÷ périodes de cours du dossier (Σ `cours.cours_per`, hors activités Z). Chaque
  * ligne de l'UE et de l'année, hors congé, hors Z, hors encadrement (EPT, codes 91-99), avec des périodes : proposé =
- * voir plus bas la règle, qui est celle du contrôle des attributions depuis 3.5.679 (elle peut aussi RETIRER).
+ * voir plus bas la règle, qui est celle du contrôle des attributions (elle peut aussi RETIRER).
  *
  * L'ARRONDI EST À LA PÉRIODE ENTIÈRE par défaut : la grille accepte une décimale, mais la charge, les contrats et le
  * document 2 se comptent en périodes ; `arrondi: 0.5` donne le demi. La fonction ne décide d'aucun droit : la route
@@ -36,8 +34,7 @@ export function dossierAutonomie(ueNum, annee) {
 const arrondir = (v, pas) => Math.round(v / pas) * pas;
 
 /**
- * LA RÈGLE EST CELLE DU CONTRÔLE DES ATTRIBUTIONS (3.5.679, Charles, UE 334 : « je ne comprends pas » — l'outil
- * proposait 25 % de chaque ligne, le contrôle disait « autonomie trop élevée »). Deux calculs pour une même grandeur
+ * LA RÈGLE EST CELLE DU CONTRÔLE DES ATTRIBUTIONS. Deux calculs pour une même grandeur
  * donnaient deux chiffres ; l'outil vise désormais EXACTEMENT ce que vérifie `analyseAutonomieUE`, organisation par
  * organisation :
  *  - tous les cours dédoublés ×N (périodes de cours ouvertes = N × périodes du dossier, N ≥ 2) : autonomie = ue_aut × N ;
@@ -97,8 +94,7 @@ export function proposerAutonomie({ annee, ueNum, section = null, sections = nul
     const perOuv = eligibles.reduce((t, l) => t + l.periodes, 0);
     const autTot = ls.filter(l => String(l.raison) !== 'en congé' && l.raison !== 'hors IIP').reduce((t, l) => t + l.avant, 0);
     if (!eligibles.length) continue;
-    /* LES BORNES (3.5.680, Charles : « autant de fois qu'il y a de multiples de TOUS les cours, au maximum autant de fois
-       qu'il y a de multiples du plus grand », par organisation) : celles du contrôle, passées par la route ; à défaut, le
+    /* LES BORNES : celles du contrôle, passées par la route ; à défaut, le
        même calcul ici, cours par cours. Une autonomie dans les bornes ne bouge pas. */
     let min, max;
     const b = bornes ? bornes(k.split('|')[0], Number(k.split('|')[1])) : null;

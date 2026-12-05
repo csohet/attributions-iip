@@ -1,12 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE CROISEMENT ACQUIS × PROGRAMME (Charles, 8 octobre 2026 : le classeur de
- * l'UE 335, « tableau AA et contenus programme par cours » — « je veux faire
- * cela pour toutes les UE »).
+ * LE CROISEMENT ACQUIS × PROGRAMME.
  *
- * L'ORDRE DU TRAVAIL (Charles, le même jour : « 1) croisement cours/AA, on
- * coche ; 2) cela complète le DUE et la matrice de pondération — la pondération
- * en dépend directement ») :
+ * L'ORDRE DU TRAVAIL :
  *   1. Pour chaque cours, la grille est remplie d'office : TOUS les acquis de
  *      l'unité en colonnes, TOUS les points du programme de ce cours en lignes
  *      (le descriptif s'il les a écrits, sinon le dossier pédagogique). On coche.
@@ -44,7 +40,7 @@ const echap = t => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 function pointsDuBloc(html) {
   if (!html) return [];
   const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
-  /* UN POINT, C'EST LA PUCE PRINCIPALE AVEC SES SOUS-PUCES (14 octobre 2026, UE 333) : « définir les
+  /* UN POINT, C'EST LA PUCE PRINCIPALE AVEC SES SOUS-PUCES : « définir les
      notions suivantes : » ne se comprend qu'avec ce qu'elle énumère. On ne prend que les puces de
      premier niveau, leur texte et celui de leurs sous-puces mis bout à bout ; une sous-puce n'est
      pas un point à croiser à part. */
@@ -56,8 +52,7 @@ function pointsDuBloc(html) {
   if (!el.length) el = [...doc.querySelectorAll('p')];
   return [...new Set(el.map(e => norm(texteDe(e))).filter(t => t.length > 3))];
 }
-/* LES PUCES TELLES QUE LE DOSSIER LES DONNE (3.1.383, Charles, 15 octobre 2026 : « que les puces soient
-   les bonnes ») : la clé d'un point reste son texte entier (les croix déjà posées tiennent), mais il
+/* LES PUCES TELLES QUE LE DOSSIER LES DONNE : la clé d'un point reste son texte entier (les croix déjà posées tiennent), mais il
    s'affiche comme dans le dossier — la puce principale, ses sous-puces dessous. */
 function structureDuBloc(html) {
   const m = {};
@@ -111,14 +106,12 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
   const [erreur, setErreur] = useState(null);
   const [message, setMessage] = useState(null);
   const [enCours, setEnCours] = useState(false);
-  /* MODIFIER ET SUPPRIMER UN POINT, PAS SEULEMENT EN AJOUTER (3.5.269, Charles : « on ne sait pas changer, on peut juste ajouter ;
-     on doit pouvoir supprimer, modifier ou ajouter »). Dès qu'on touche aux points d'un cours, sa liste devient la nôtre
+  /* MODIFIER ET SUPPRIMER UN POINT, PAS SEULEMENT EN AJOUTER. Dès qu'on touche aux points d'un cours, sa liste devient la nôtre
      (`contenu.points_croisement[cours]`, dans l'ordre) : le dossier pédagogique n'est pas modifié. Une croix suit son point
      renommé, et la ligne de critère qui en vient aussi (`renommes`). */
   const [liste, setListe] = useState({});
   const [renommes, setRenommes] = useState({});
-  /* LES CHAPEAUX (3.5.359, Charles, 12 novembre 2026 : « il manque la partie chapeau général ; pouvoir ajouter un chapeau entre
-     plusieurs AA ou cours »). Ceux du programme vivent dans la DUE de l'année (`contenu.chapeaux` : intro, cours, points) et partent
+  /* LES CHAPEAUX. Ceux du programme vivent dans la DUE de l'année (`contenu.chapeaux` : intro, cours, points) et partent
      avec le croisement ; ceux des acquis sont ceux de l'unité (phrase générale, chapeau d'un groupe d'acquis), écrits aussitôt. */
   const [chapeaux, setChapeaux] = useState({});
   const [dernierEnreg, setDernierEnreg] = useState(null);
@@ -143,13 +136,13 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
   const cours = (d?.cours || []).filter(x => String(x.ct_pp || '').toUpperCase() !== 'Z');
   const acquis = d?.acquis || [];
   const lecture = !d?.droits?.ecrire;
-  // LA DIRECTION FIXE, LA COORDINATION PROPOSE (14 octobre 2026) : seule la direction écrit les poids.
+  // LA DIRECTION FIXE, LA COORDINATION PROPOSE : seule la direction écrit les poids.
   const peutPonderer = ['admin', 'directeur', 'directeur_adjoint'].includes(getUser()?.role) && annee >= ANNEE_POINTS;
 
   // TOUS LES POINTS, D'OFFICE. Le descriptif d'abord ; un cours qu'il laisse vide
   // reprend ceux du dossier pédagogique ; une unité d'un seul cours prend tout le
   // programme, faute d'intitulé de cours pour le découper.
-  /* LE MÊME DÉCOUPAGE QUE LE DOSSIER PÉDAGOGIQUE (3.5.259, Charles : « compare le dossier pédagogique et l'étape 1 ») : l'étape 1
+  /* LE MÊME DÉCOUPAGE QUE LE DOSSIER PÉDAGOGIQUE : l'étape 1
      lisait le programme avec son propre lecteur (lireProgramme), qui ne rangeait pas toujours les points sous le même cours que
      l'étape 0 — 15 unités sur 38 différaient. Elle lit désormais le programme du dossier comme l'étape 0 : decouperProgramme,
      cours par cours (memeCours), mis en page par texteVersHtml. L'ancien lecteur ne sert plus qu'à défaut de dossier. */
@@ -173,7 +166,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
   const pointsDe = useMemo(() => {
     const m = {};
     for (const x of cours) {
-      /* LE DOSSIER PÉDAGOGIQUE D'ABORD (3.1.383) : le programme de la fiche d'UE, cours par cours, avec
+      /* LE DOSSIER PÉDAGOGIQUE D'ABORD : le programme de la fiche d'UE, cours par cours, avec
          ses puces. Le descriptif ne sert qu'au cours que le dossier ne détaille pas. */
       let p = pointsDuBloc(blocsDP[x.cours_code]);
       if (!p.length) p = pointsDuBloc(blocsDUE[x.cours_code]);
@@ -189,8 +182,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
   }, [cours, blocsDUE, blocsDP]);
   const pointsDOrigine = co => [...(pointsDe[co] || []), ...(ajouts[co] || []).filter(t => !(pointsDe[co] || []).includes(t))];
   const points = co => (Array.isArray(liste[co]) ? liste[co] : pointsDOrigine(co));
-  /* LES CROIX D'UNE SOUS-PUCE SUIVENT SON POINT (3.5.870, UE 67, coordination de psychomotricité : « impossible de cocher AA67.2
-     pour Premiers soins ») : posées quand chaque sous-puce était un point, elles devenaient orphelines depuis qu'un point porte ses
+  /* LES CROIX D'UNE SOUS-PUCE SUIVENT SON POINT : posées quand chaque sous-puce était un point, elles devenaient orphelines depuis qu'un point porte ses
      sous-puces — « 0 croix » à l'écran, croix retirées au prochain enregistrement. Une croix orpheline dont le texte se lit dans un
      point du cours rejoint ce point. */
   const recolle = useRef(null);
@@ -272,7 +264,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
       return { ...x, [co]: { ...(x[co] || {}), [pt]: n } };
     });
   };
-  /* PAS D'IA DANS LUCIE (3.6.063, Charles, 5 décembre 2026 : « pas d'IA du tout : retirer ») : l'aide au croisement de 3.5.415 est retirée. */
+  /* PAS D'IA DANS LUCIE : l'aide au croisement de 3.5.415 est retirée. */
   const proposeIA = () => null;
   const ajouterTexte = (co, texte) => {
     const t = norm(texte);
@@ -313,7 +305,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
         }
       }
 
-      /* 3. LE TABLEAU DES CRITÈRES SUIT LES CROIX — LE SERVEUR S'EN CHARGE (3.5.265, lib/grilleDuCroisement.js) : une ligne par
+      /* 3. LE TABLEAU DES CRITÈRES SUIT LES CROIX — LE SERVEUR S'EN CHARGE : une ligne par
          acquis et par point croisé, le critère reformulé gardé, une croix retirée qui part si rien n'y est écrit. */
       const reprises = g => Object.values(g || {}).flat().filter(l => l?.src_point && !l.plus_croisee).length;
       const avantN = reprises(c.grille_criteres);
@@ -322,7 +314,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
       for (const [co, m] of Object.entries(renommes)) for (const [ancien, neuf] of Object.entries(m)) for (const lignes of Object.values(grille))
         for (const l of lignes || []) if (l && l.src_point === ancien && (!l.src_cours || l.src_cours === co)) { if (norm(l.point) === ancien) l.point = neuf; l.src_point = neuf; }
       const points_croisement = Object.fromEntries(Object.entries(liste).filter(([, v]) => Array.isArray(v)));
-      // LA DATE DES CROIX, COURS PAR COURS (3.5.378) : l'étape 2 sait ainsi qu'une pondération enregistrée avant elles est une reprise.
+      // LA DATE DES CROIX, COURS PAR COURS : l'étape 2 sait ainsi qu'une pondération enregistrée avant elles est une reprise.
       const avant = c.croisement || {};
       const maintenant = new Date().toISOString().replace('T', ' ').slice(0, 19);
       const croisement_le = { ...(c.croisement_le || {}) };
@@ -332,7 +324,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
       const apresN = reprises(rep?.contenu?.grille_criteres);
       const ajoutees = Math.max(0, apresN - avantN); const retirees = Math.max(0, avantN - apresN);
 
-      /* 4. LA PONDÉRATION N'EST PLUS ÉCRITE ICI (3.5.254) : elle est PROPOSÉE à l'étape 2, en gris, d'après ces croix ; le référent,
+      /* 4. LA PONDÉRATION N'EST PLUS ÉCRITE ICI : elle est PROPOSÉE à l'étape 2, en gris, d'après ces croix ; le référent,
          la coordination ou la direction la valide ou la change. */
       let ponderes = 0;
       if (false) {
@@ -362,7 +354,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
     finally { setEnCours(false); }
   }
 
-  // AU CLIC (3.5.298) : une pause d'une seconde et demie après la dernière croix, et le croisement part seul.
+  // AU CLIC : une pause d'une seconde et demie après la dernière croix, et le croisement part seul.
   const traceAuto = useMemo(() => ({ croix, chapeaux }), [croix, chapeaux]);
   useEnregistrementAuto(traceAuto, { pret: sale && !!d && !lecture && !enCours, delai: 1500, enregistrer: () => enregistrer() });
 
@@ -371,8 +363,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
 
   return (
     <div className="space-y-3">
-      {/* 3.5.986 — la consigne passe dans le « ? », l'IA dans « Plus » (Charles, 4 décembre 2026 : « tout d'un coup, tout est bon,
-          on code »). */}
+      {/* la consigne passe dans le « ? », l'IA dans « Plus ». */}
       <div className="flex flex-nowrap items-center gap-2">
         <span className="mr-auto inline-flex items-center gap-1.5 text-second text-slate-600">
           Croiser les acquis et le programme
@@ -381,8 +372,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
             en tire la pondération (étape 2) et le tableau des critères du descriptif (étape 3).
           </BulleAide>
         </span>
-        {/* PLUS DE BOUTON GRIS QUI FAIT CROIRE À UNE PANNE (3.5.378, réunion du 12/11 : « le bouton Enregistrer du haut n'est pas
-            cliquable ») : l'étape s'enregistre seule ; on dit où on en est, et le bouton ne paraît que s'il reste quelque chose à envoyer. */}
+        {/* PLUS DE BOUTON GRIS QUI FAIT CROIRE À UNE PANNE : l'étape s'enregistre seule ; on dit où on en est, et le bouton ne paraît que s'il reste quelque chose à envoyer. */}
         {!lecture && (enCours ? <span className="text-second text-slate-500">Enregistrement…</span>
           : sale ? <button className="bouton bouton-fort" onClick={enregistrer}><IconDeviceFloppy size={14} /> Enregistrer maintenant</button>
             : <span className="text-second text-slate-500 inline-flex items-center gap-1"><IconCheck size={14} /> Enregistré automatiquement{dernierEnreg ? ` à ${dernierEnreg}` : ''}</span>)}
@@ -392,10 +382,9 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
       {message && (
         <p className="text-second text-slate-700 flex flex-wrap items-center gap-1.5 m-0"><IconCheck size={14} />{message}</p>)}
 
-      {/* LA LÉGENDE DES ACQUIS (Charles, 8 octobre 2026 : « il faut la légende des AA…
-          c'est important »). Les colonnes ne portent que le code : sans le texte, on
+      {/* LA LÉGENDE DES ACQUIS. Les colonnes ne portent que le code : sans le texte, on
           coche au jugé. */}
-      {/* UN ACQUIS QU'AUCUN POINT NE PORTE SE SIGNALE (3.5.414, Charles, UE 298 : « AA298.4 — nous devons compléter ce tableau ») :
+      {/* UN ACQUIS QU'AUCUN POINT NE PORTE SE SIGNALE :
           sans croix, il n'a aucun poids à l'étape 2 et ne s'évalue nulle part. Le remède est dans le cours où il s'enseigne :
           « Ajouter un point du programme à ce cours… », puis la croix. */}
       {acquis.length > 0 && cours.length > 0 && (() => {
@@ -421,7 +410,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
                 {aaChap?.parCode?.[a.aa_code] && <dd className="m-0 col-span-2 italic text-slate-700 pt-1 whitespace-pre-line">{aaChap.parCode[a.aa_code]}</dd>}
                 <dt className="font-semibold text-iip-blue">{a.aa_code}</dt>
                 <dd className="m-0 text-slate-700 flex items-start gap-2 group/aa">
-                  {/* LES SOUS-POINTS SUR LEURS LIGNES (3.5.360) : ils vivent dans la description, une ligne « – … » chacun. */}
+                  {/* LES SOUS-POINTS SUR LEURS LIGNES : ils vivent dans la description, une ligne « – … » chacun. */}
                   <span className="flex-1 min-w-0 whitespace-pre-line">{a.description || '—'}</span>
                   {!lecture && <BoutonChapeau titre={`Chapeau avant ${a.aa_code}`} discret onClick={() => chapeauAcquis(a.aa_code)} />}
                 </dd>
@@ -468,7 +457,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
                     <TableauVide colonnes={acquis.length + 2}>
                       Le programme ne nomme aucun point pour ce cours. Ajoutez-les ci-dessous : ils rejoindront le descriptif.
                     </TableauVide>)}
-                  {/* NUMÉROTÉS, ET UNE MAJUSCULE À CHAQUE POINT (3.5.165, Charles : « il faut que cela soit clair, numéroté ») : le
+                  {/* NUMÉROTÉS, ET UNE MAJUSCULE À CHAQUE POINT : le
                       numéro est celui du point dans le cours (250.1 · 3) ; le texte du dossier n'est pas modifié, seul l'affichage. */}
                   {pts.map((pt, ip) => (<Fragment key={pt}>
                     {chapeaux.points?.[co]?.[pt] && (
@@ -522,7 +511,7 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
                       </td>
                     </tr>)}
                 </tbody>
-                {/* LE PIED EN UNE LIGNE (3.5.235, Charles : « moche ») : trois bandes pleines, dont deux souvent vides, devenaient
+                {/* LE PIED EN UNE LIGNE : trois bandes pleines, dont deux souvent vides, devenaient
                     une seule ligne blanche ; chaque acquis porte ses trois valeurs empilées — les croix, la pondération qui en
                     découle (sur 10), celle enregistrée pour l'année. */}
                 <tfoot>

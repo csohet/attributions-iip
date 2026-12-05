@@ -5,7 +5,7 @@ import AgendaSemaine, { LegendeDispo, suivant } from './AgendaSemaine.jsx';
 import { Encadre, PastilleEtat } from './ui.jsx';
 import { demander } from '../lib/dialogue.jsx';
 
-/* MES DISPONIBILITÉS (3.5.224, Charles, 8 novembre 2026). L'agenda que le secrétariat tient pour l'enseignant, sur les blocs de
+/* MES DISPONIBILITÉS. L'agenda que le secrétariat tient pour l'enseignant, sur les blocs de
    l'école, commun à toutes ses sections. Le professeur le lit et PROPOSE un changement (une case tourne : vert, orange, rouge) ;
    rien ne change tant que le secrétariat ne l'a pas appliqué. Serveur : /api/mes-disponibilites. */
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');

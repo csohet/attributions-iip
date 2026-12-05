@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES REFUS EN SECONDE SESSION ET LE PAE (3.5.029, Charles, 1er novembre 2026). À la clôture d'une séance de seconde
+ * LES REFUS EN SECONDE SESSION ET LE PAE. À la clôture d'une séance de seconde
  * session, Lucie signale chaque refusé dont le PAE porte des unités qui ont l'unité refusée en prérequis (en cascade).
  * Ici, le secrétariat ouvre l'aperçu — unités à retirer, frais, dette, remboursement, texte qui partira — puis
  * « Retirer et prévenir » : retrait par la porte du PAE, remboursement noté dans Finances, message dans l'espace de
@@ -33,7 +33,7 @@ function Apercu({ d, peutAgir, onFait }) {
   const [ues, setUes] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [encours, setEncours] = useState(false);
-  const [etape, setEtape] = useState('unites');   // 3.5.986 — le dossier se lit en train : Unités → Frais → Message
+  const [etape, setEtape] = useState('unites');   // le dossier se lit en train : Unités → Frais → Message
   useEffect(() => {
     setErreur(null);
     appel('POST', `/${d.id}/apercu`, ues ? { ues } : {}).then(x => { setA(x); if (!ues) setUes(x.suites.map(s => s.ue_num)); })
@@ -52,7 +52,7 @@ function Apercu({ d, peutAgir, onFait }) {
     if (!motif) return;
     try { await appel('POST', `/${d.id}/sans-suite`, { motif }); onFait(); } catch (e) { setErreur(e.message); }
   };
-  /* INSCRIT, NON ADMIS (3.5.845, Charles : un SLE ne se désinscrit pas, mais ne suit ni les cours ni les examens). */
+  /* INSCRIT, NON ADMIS. */
   const nonAdmis = async () => {
     const motif = await saisir({ titre: 'Garder inscrit, non admis',
       message: `${a.etudiant.nom.toUpperCase()} ${a.etudiant.prenom} reste inscrit(e) à ${a.retirees.map(x => `l’UE ${x.ue_num}`).join(', ')}, mais n’en suit ni les cours ni les examens tant que l’UE ${a.refusee.ue_num} n’est pas acquise : hors des groupes, des listes d’examen, des feuilles de notes, des présences et des stages. Les frais ne changent pas ; rien n’est envoyé à l’étudiant.\n\nPourquoi ?`,
@@ -61,7 +61,7 @@ function Apercu({ d, peutAgir, onFait }) {
     setEncours(true);
     try { await appel('POST', `/${d.id}/non-admis`, { ues, motif }); onFait(); } catch (e) { setErreur(e.message); } finally { setEncours(false); }
   };
-  /* 3.5.986 — LE DOSSIER SE LIT EN PETIT TRAIN (Charles, 4 décembre 2026) : Unités → Frais → Message, un « Étape suivante » en
+  /* LE DOSSIER SE LIT EN PETIT TRAIN : Unités → Frais → Message, un « Étape suivante » en
      bas ; « Retirer et prévenir » à la dernière étape, « Sans suite » et « Garder inscrit, non admis » dans « Plus ». */
   const ordre = a.retirees.length ? ['unites', 'frais', 'message'] : ['unites', 'message'];
   const rang = ordre.indexOf(etape) < 0 ? 0 : ordre.indexOf(etape);
@@ -128,7 +128,7 @@ export default function RefusSeconde({ onFermer }) {
     <Fenetre icone={IconPlaylistX} titre="Refus en 2e session — unités à retirer du PAE" large="grande" onFermer={onFermer}>
       <div className="space-y-4">
         {erreur && <div className="bloc-etat px-3 py-2 text-sm" data-etat="corriger">{erreur}</div>}
-        {/* 3.5.986 — Une barre, une ligne : les dossiers à regarder, le sens de l'écran dans « ? », le geste SLE en lot dans « Plus ». */}
+        {/* Une barre, une ligne : les dossiers à regarder, le sens de l'écran dans « ? », le geste SLE en lot dans « Plus ». */}
         <div className="flex flex-nowrap items-center gap-2">
           <div className="segments">
             {[['a_traiter', `À traiter (${n})`], ['tout', 'Tous']].map(([k, t]) => (

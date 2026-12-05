@@ -3,12 +3,11 @@
  * ea12_fill_officiel.js — l'EA12 (Annexe 1 bis PS, SUPÉRIEUR) : LE MODÈLE
  * OFFICIEL DE LA FWB, REMPLI, ET RENDU EN WORD.
  *
- * Charles, 27 septembre 2026 : « il doit être la copie conforme, mais
- * éditable ». Ni une imitation HTML, ni un Word reconstruit : le document
+ * Ni une imitation HTML, ni un Word reconstruit : le document
  * `A1_bis_EA12_SUP.docx` lui-même, dans lequel Lucie écrit ce qu'elle sait —
  * il est conforme parce que c'est lui, et éditable parce que c'est du Word.
  *
- * LE MODÈLE A ÉTÉ LU, PAS SUPPOSÉ (relevé du 27 septembre 2026) :
+ * LE MODÈLE A ÉTÉ LU, PAS SUPPOSÉ :
  *   · 19 tableaux, repérés par leur rang dans le document (T0…T18) ;
  *   · 57 cases à cocher Word (FORMCHECKBOX) dont les NOMS SE RÉPÈTENT
  *     (CaseACocher77 sert neuf fois) : on ne peut les désigner que par leur
@@ -298,7 +297,7 @@ export async function remplirModeleOfficiel(d) {
 
   // Observations : dans le cadre qui porte le libellé (T10), sous celui-ci.
   // T11 est un cadre vide en tête de la page 2 — y écrire faisait passer
-  // l'observation sur l'autre page (constaté au rendu, 27 septembre 2026).
+  // l'observation sur l'autre page.
   if (d.observations) {
     const cel = cellule(x, 10, 0, 0);
     const ps = cel ? paragraphes(x, cel.s, cel.e) : [];

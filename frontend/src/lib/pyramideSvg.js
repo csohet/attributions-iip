@@ -1,10 +1,9 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
- * LA PYRAMIDE D'UNE SECTION, DESSINÉE (3.5.958, Charles : « façon pyramide des âges, mais par UE et bloc — qu'on voie la
- * déperdition » ; tranché : les blocs, les UE et les cohortes). Trois dessins en SVG, écrits UNE fois : l'écran, la présentation et le
+ * LA PYRAMIDE D'UNE SECTION, DESSINÉE. Trois dessins en SVG, écrits UNE fois : l'écran, la présentation et le
  * dossier du COPIL les lisent. Les couleurs viennent de `K` (variables CSS à l'écran, la palette de la présentation ailleurs) et
- * s'écrivent toujours dans `style` — `var()` ne s'évalue pas dans un attribut `fill=`.
+ * s'écrivent toujours dans `style` — `var` ne s'évalue pas dans un attribut `fill=`.
  *
  *   à droite de l'axe : les réussis ; à gauche : ce qui n'a pas réussi — ajournés (ocre), refusés et absents (brique), pas encore
  *   délibérés (gris). L'année projetée est pâlie, bordée de pointillés : ce sont des estimations.

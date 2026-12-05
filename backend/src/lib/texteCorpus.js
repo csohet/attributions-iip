@@ -3,13 +3,13 @@
 // Lucie — LE TEXTE D'UN DOCUMENT DU CORPUS : d'où il vient, et ce qu'il a le
 // droit de contenir.
 //
-// Demandé par Charles le 21 septembre 2026 : « faire comme avec l'import DP —
+// Demandé : « faire comme avec l'import DP —
 // je dépose, tu analyses et tu intègres à Lucie avec mise en page, mais DANS
 // Lucie. Après, je peux corriger année après année dans Lucie. »
 //
 // Le fichier Word ou PDF n'est donc qu'un POINT D'ENTRÉE : on l'analyse, on en
 // tire un texte mis en forme, et il ne sert plus. Le PDF n'est pas conservé —
-// tranché par Charles le même jour : un décret est publié en ligne, le garder
+// le même jour : un décret est publié en ligne, le garder
 // alourdirait la base pour rien. Le document porte à la place un lien vers sa
 // source officielle.
 //
@@ -98,7 +98,7 @@ const RE_PUCE = /^[•●▪◦–\-]\s+/;
 const RE_DEBUT = /^([A-ZÀ-ÖØ-Þ«§]|\d+°|[a-z]\)|\d+[.)]\s)/;
 
 function pdfEnHtml(texte) {
-  /* (3.6.071) LE PIED DE PAGE ET LES PICTOGRAMMES (Charles, guide de démarrage : « souci de mise en page ») : une ligne qui revient
+  /* LE PIED DE PAGE ET LES PICTOGRAMMES : une ligne qui revient
      sur la plupart des pages (en-tête, pied de l'établissement) n'est pas du texte, elle se retire ; les pictogrammes d'une police
      d'icônes (zone privée d'Unicode) et le caractère de remplacement deviennent des carrés vides, ils se retirent aussi. */
   const brut = String(texte).replace(/\u0002/g, '-').replace(/\r/g, '').replace(/[\uE000-\uF8FF\uFFFD]/g, '');
@@ -283,7 +283,7 @@ export async function analyserFichier(buffer, nomFichier = '') {
   if (estDocx) {
     const r = await mammoth.convertToHtml({ buffer }, {
       // Les images d'un .docx partiraient en base64 dans la base, à chaque
-      // version : c'est précisément ce que Charles a demandé d'éviter pour les
+      // version : c'est précisément ce qui est demandé d'éviter pour les
       // PDF. On les laisse de côté, et on le dit.
       convertImage: mammoth.images.imgElement(() => ({ src: '' })),
       styleMap: [

@@ -4,8 +4,7 @@ import { authHeaders } from '../lib/api.js';
 import { listePays } from '../lib/pays.js';
 
 /**
- * L'ADRESSE, PARTOUT LA MÊME (Charles, 6 octobre 2026 : « il faut que partout
- * ce soit pareil »). Le code postal d'abord : il propose la localité (liste
+ * L'ADRESSE, PARTOUT LA MÊME. Le code postal d'abord : il propose la localité (liste
  * bpost) et les rues (BeST Address, SPF BOSA). Une adresse à l'étranger reste
  * libre — rien n'est imposé. Écrit une fois, posé sur chaque fiche : la fiche
  * étudiant, la fiche du personnel, les lieux de stage.

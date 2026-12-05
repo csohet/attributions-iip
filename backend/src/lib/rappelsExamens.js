@@ -1,10 +1,10 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES RAPPELS DES EXAMENS (3.5.227, Charles, 8 novembre 2026 : « il faut des rappels aux enseignants et aux coordinations, mais en
+// LES RAPPELS DES EXAMENS (3.5.227: « il faut des rappels aux enseignants et aux coordinations, mais en
 // respectant la procédure »). La procédure est celle publiée dans Documentation : « Procédure pour l'organisation des examens
 // 2026-2027 » (et non l'ancien Word 006 de 2024-2025).
-//   · Le questionnaire au secrétariat (examens@…) un mois avant l'épreuve ; janvier : au plus tard le 1er décembre ; mai à
-//     septembre : au plus tard le 15 avril ; celui de la 2e session EN MÊME TEMPS. Délai non respecté → signalé à la coordination.
+//   · Le questionnaire au secrétariat (examens@…) un mois avant l'épreuve ; janvier : au plus tard ; mai à
+//     septembre : au plus tard ; celui de la 2e session EN MÊME TEMPS. Délai non respecté → signalé à la coordination.
 //     Le secrétariat coche « questionnaire reçu » dans Examens : préparer et imprimer ; tant qu'il ne l'a pas fait, Lucie rappelle.
 //   · La visite des copies : présence de l'enseignant indispensable → rappel la veille.
 //   · L'archivage : les copies reviennent avec la feuille d'archivage après la visite → rappel le lendemain.
@@ -117,8 +117,7 @@ export function genererRappelsExamens(annee, { jour = null } = {}) {
   return stats;
 }
 
-/* LE SECRÉTARIAT AVANT CHAQUE JOUR D'EXAMENS (3.5.723, Charles, 25 novembre 2026 : « que Lucie rappelle au secrétariat : examen tel
-   jour à telle heure ; vérifier, penser aux AR »). Un rappel par JOUR d'examens, pas par épreuve : une semaine avant (préparer), la
+/* LE SECRÉTARIAT AVANT CHAQUE JOUR D'EXAMENS. Un rappel par JOUR d'examens, pas par épreuve : une semaine avant (préparer), la
    veille (imprimer l'enveloppe). Par courriel (récapitulatif du matin, la veille : aussitôt) et au tableau de bord. */
 function rappelerSecretariat(parJour, auj) {
   let n = 0;

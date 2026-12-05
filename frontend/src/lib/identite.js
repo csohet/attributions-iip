@@ -3,8 +3,7 @@ import { useEffect, useState } from 'react';
 import { authHeaders } from './api.js';
 
 /**
- * L'IDENTITÉ DE L'ÉTABLISSEMENT À L'ÉCRAN (3.1.253, Charles, 10 octobre 2026 : « il
- * faut pouvoir importer un logo ; celui de l'atelier n'est pas le bon »). Le logo,
+ * L'IDENTITÉ DE L'ÉTABLISSEMENT À L'ÉCRAN. Le logo,
  * le logo blanc, la signature et le cachet viennent du serveur — ce qui a été
  * importé dans Configuration → Identité, ou à défaut les images d'origine. Quatre
  * écrans les embarquaient en dur, en texte : près d'un mégaoctet de code chargé

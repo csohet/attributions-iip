@@ -6,10 +6,10 @@ import { Fenetre } from './ui.jsx';
 
 /**
  * CRÉER DES ÉTUDIANTS SUR BASE D'UNE BASE DE DONNÉES EXTERNE — le nom est de
- * Charles (21 septembre 2026). Le fichier attendu : l'export eCampus
+ * Le fichier attendu : l'export eCampus
  * « R_Etudiants_Excel ».
  *
- * Demandé par Charles le 21 septembre 2026. L'importateur sur mesure
+ * Demandé. L'importateur sur mesure
  * « complète les dossiers existants » : c'est ce qu'il annonce, et la création
  * y était une case facultative qu'on ne pouvait pas deviner. Cette porte-ci
  * est faite pour UN fichier : ses colonnes s'associent d'elles-mêmes, on ne
@@ -27,7 +27,7 @@ export default function ImportSignaletique({ onClose, onTermine }) {
   const [simuleSur, setSimuleSur] = useState(null); // clé fichier+section simulée
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState(null);
-  /* LA SECTION PAR ÉTUDIANT — « on peut laisser le choix » (Charles).
+  /* LA SECTION PAR ÉTUDIANT — « on peut laisser le choix ».
      `parLigne` : { indice: code | '' } ; absent = la section du haut. */
   const [parLigne, setParLigne] = useState({});
   const [coches, setCoches] = useState(() => new Set());
@@ -103,9 +103,7 @@ export default function ImportSignaletique({ onClose, onTermine }) {
         catch { texte = new TextDecoder('windows-1252').decode(octets); }
       }
       const wb = estCsv ? XLSX.read(texte, { type: 'string' }) : XLSX.read(octets, { type: 'array' });
-      /* TOUS LES ONGLETS, UN PAR SECTION (Charles, 25 septembre 2026 : « les
-         nouveaux inscrits de cette année », un onglet TIM, Psychomot, Opto,
-         AeSI, ATNUP). Seul le premier était lu : les quatre autres sections
+      /* TOUS LES ONGLETS, UN PAR SECTION. Seul le premier était lu : les quatre autres sections
          restaient dehors sans que rien ne le dise. Chaque onglet qui porte
          Id_Etud est lu, et reçoit d'office la section dont il porte le nom —
          seulement si un seul nom correspond ; sinon, la section du haut. */

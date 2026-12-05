@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LES CERTIFICATS MÉDICAUX — la porte du secrétariat (3.5.125). Le métier : `lib/certificatMedical.js`.
+/* LES CERTIFICATS MÉDICAUX — la porte du secrétariat. Le métier : `lib/certificatMedical.js`.
  * Lire : direction, secrétariat, coordination (étudiants de ses sections). Encoder : direction, secrétariat.
  * Décider d'un certificat remis hors délai : la direction. */
 import { Router } from 'express';
@@ -56,7 +56,7 @@ r.post('/', authRequired, garde(ECRIT), televersement.single('fichier'), (req, r
   res.json(x);
 });
 
-/* Un certificat médical hors délai : la direction. Tout autre justificatif (grève, employeur…) : aussi le secrétariat (3.5.661). */
+/* Un certificat médical hors délai : la direction. Tout autre justificatif (grève, employeur…) : aussi le secrétariat. */
 r.put('/:id/decision', authRequired, garde(ECRIT), (req, res) => {
   migrerCertificats();
   const cm = db.prepare('SELECT motif FROM certificat_medical WHERE id = ?').get(Number(req.params.id));

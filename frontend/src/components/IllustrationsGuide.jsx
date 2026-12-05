@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE LOGO DU MODE D'EMPLOI : UNE CARTE DES CHAPITRES (3.1.487, Charles : « dans le mode d'emploi il se dessine aussi,
- * et chaque étoile devient un des thèmes du mode d'emploi »).
+ * LE LOGO DU MODE D'EMPLOI : UNE CARTE DES CHAPITRES.
  *
  * Le logo se DESSINE une fois, à la première ouverture du guide — les étoiles, Spica d'abord, puis les liens de la
  * Vierge, puis le L —, en aplat, dans les couleurs de Lucie (pas de néon : c'est l'état final de la page de

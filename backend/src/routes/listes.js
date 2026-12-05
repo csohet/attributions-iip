@@ -42,13 +42,13 @@ const FILTRES = {
  *   &cours=aucun|colonne|colonnes        (détail des cours donnés)
  *   &par_section=1                        (une ligne par section, sinon une par prof)
  *
- * Règle retenue avec Jérôme : un professeur qui donne plusieurs cours dans la
+ * Règle retenue : un professeur qui donne plusieurs cours dans la
  * même section n'apparaît qu'UNE fois. Le détail de ses cours peut être ajouté
  * soit dans une colonne unique, soit déplié en autant de colonnes que
  * nécessaire.
  */
 /**
- * GET /api/listes/etudiants — LE PRINCIPE DE JÉRÔME (25 septembre 2026) :
+ * GET /api/listes/etudiants — LE PRINCIPE DE JÉRÔME :
  * l'ENTITÉ fait les lignes (des étudiants), les CRITÈRES la réduisent —
  * section, UE, cours, primo, niveau. Et L'ANNÉE FAIT LA LISTE : les
  * étudiants d'une année sont ceux qui y sont inscrits (ou, pour une section
@@ -99,7 +99,7 @@ r.get('/etudiants', authRequired, (req, res) => {
     .toUpperCase().replace(/[^A-Z0-9]+/g, '');
 
   // ── La base : les étudiants DE L'ANNÉE ────────────────────────────────────
-  // UN ARCHIVÉ N'EST PAS SUR UNE LISTE DE TP OU D'EXAMEN (3.1.469, Marie Lambert) — pour l'année de
+  // UN ARCHIVÉ N'EST PAS SUR UNE LISTE DE TP OU D'EXAMEN — pour l'année de
   // travail et les suivantes ; une année passée garde ceux qui y étaient inscrits.
   const sansArchives = annee >= anneeDeTravail(req) ? "AND COALESCE(e.sortie_statut, '') <> 'archive'" : '';
   let base;
@@ -121,8 +121,7 @@ r.get('/etudiants', authRequired, (req, res) => {
       // Les rattachés de la section encore sans PAE cette année : ils sont
       // « de l'année » aussi — susceptibles d'en avoir un.
       const dedans = new Set(base.map(x => x.id));
-      /* UN DIPLÔMÉ N'EST PAS « SANS PAE » (3.5.770, Marie Lambert : « je continue à avoir les étudiants diplômés dans mes
-         listes » — les 25 lauréats TIM 2025-2026, épreuve intégrée réussie, sans section posée sur leur fiche). Qui a réussi une
+      /* UN DIPLÔMÉ N'EST PAS « SANS PAE ». Qui a réussi une
          épreuve intégrée AVANT l'année de la liste et n'y a pas de PAE a fini son cursus : il ne s'ajoute pas. */
       const diplomes = new Set();
       try {
@@ -154,22 +153,20 @@ r.get('/etudiants', authRequired, (req, res) => {
     ...db.prepare('SELECT DISTINCT etudiant_id FROM etudiant_valorisation WHERE annee_scolaire < ?')
       .all(annee).map(x => x.etudiant_id),
   ]);
-  /* TOUS LES CHAMPS DE LA FICHE (Charles, 2 octobre 2026) : la liste se
+  /* TOUS LES CHAMPS DE LA FICHE : la liste se
      compose à la carte, elle n'a pas à décider d'avance ce qu'on y lira. Le
      périmètre reste posé plus bas ; les colonnes sont choisies à l'écran. */
   const dateFr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
   const oui = v => (v === 1 || v === '1' || v === true ? 'Oui' : '');
   const fiches = new Map(db.prepare('SELECT * FROM etudiant').all().map(f => [f.id, f]));
-  /* LES DONNÉES PRIVÉES NE SORTENT QUE POUR QUI EN A L'USAGE (Charles,
-     2 octobre 2026) : n° national et adresse postale — administrateur et
+  /* LES DONNÉES PRIVÉES NE SORTENT QUE POUR QUI EN A L'USAGE : n° national et adresse postale — administrateur et
      direction ; e-mail privé — aussi le secrétariat et les coordinations. Le
      tri se fait ICI : une colonne cachée à l'écran partirait encore dans
      l'export. */
-  /* LA COORDINATION AUSSI (3.5.670, Charles, 24 novembre 2026 : « la coordination doit y avoir accès pour les suivis dans
-     les hôpitaux ; elle peut imprimer une liste avec ces données ») — pour les étudiants de ses sections, le périmètre de
+  /* LA COORDINATION AUSSI — pour les étudiants de ses sections, le périmètre de
      la liste restant celui de la coordination. */
   const role = req.user?.role;
-  // Le secrétariat aussi (3.5.671, Charles, 24 novembre 2026).
+  // Le secrétariat aussi.
   const voitPrive = ['admin', 'directeur', 'directeur_adjoint', 'coordination', 'secretariat', 'editeur'].includes(role);
   const voitMailPrive = voitPrive || ['secretariat', 'coordination', 'editeur'].includes(role);
   const champsFiche = id => {
@@ -190,12 +187,10 @@ r.get('/etudiants', authRequired, (req, res) => {
       cree_le: dateFr(f.cree_le), id_lucie: f.id ?? '',
     };
   };
-  /* LES UE DU PROGRAMME, EN REGARD DE CHAQUE ÉTUDIANT (Charles, 5 octobre
-     2026 : « une liste des 84 étudiants avec, sur chaque ligne, leurs UE »).
+  /* LES UE DU PROGRAMME, EN REGARD DE CHAQUE ÉTUDIANT.
      Les unités de l'année, dans l'ordre des numéros, et leur nombre. */
   const uesPar = new Map();
-  /* LES ECTS AU PROGRAMME (3.5.778, Marie Lambert, idée 70 : « trier des étudiants en indiquant le nombre d'ECTS à leur
-     programme ») : la somme des ECTS des unités de l'année, au référentiel de l'année. */
+  /* LES ECTS AU PROGRAMME : la somme des ECTS des unités de l'année, au référentiel de l'année. */
   const ectsUE = new Map(db.prepare(`SELECT ue_num, MAX(COALESCE(ects, 0)) e FROM ue WHERE annee_scolaire = ? GROUP BY ue_num`)
     .all(annee).map(x => [x.ue_num, Number(x.e) || 0]));
   for (const x of db.prepare(`SELECT etudiant_id, ue_num FROM etudiant_inscription
@@ -231,7 +226,7 @@ r.get('/etudiants', authRequired, (req, res) => {
     const nonDisp = [];
     const dispenses = [];
     // VA de l'année sur l'unité (décision non refusée) : 10/20 conventionnels.
-    /* LA DISPENSE SE LIT AU BON NIVEAU (Charles, 9 octobre 2026, cas Dethier) :
+    /* LA DISPENSE SE LIT AU BON NIVEAU :
        toute valorisation de l'unité rangeait l'étudiant parmi les dispensés,
        PARTIELLE comprise — dispensé du seul 250.3, il disparaissait de la liste
        de 250.1, qu'il doit suivre. Une liste par UNITÉ ne retire que la
@@ -243,7 +238,7 @@ r.get('/etudiants', authRequired, (req, res) => {
     const vas = new Set([...disp].filter(([, d]) => d.ue).map(([id]) => id));
     const dispCours = new Map();
     if (cours_code) for (const [id, d] of disp) if (!d.ue && d.cours.has(cours_code)) dispCours.set(id, d.cours.get(cours_code));
-    /* DÉJÀ RÉUSSIE N'EST PAS UN REPORT (3.5.271, Charles : « la liste qui sort me semble étrange »). La réussite de l'unité une
+    /* DÉJÀ RÉUSSIE N'EST PAS UN REPORT. La réussite de l'unité une
        année antérieure se lisait « Dispensé — report », et TOUT étudiant de l'année qui l'avait réussie un jour s'ajoutait en
        bas de la liste, inscrit ou non à l'unité. Désormais : un inscrit qui l'a déjà réussie est signalé « déjà réussie » (son
        inscription est à revoir) ; un non-inscrit n'entre dans la liste que par une VA de l'unité retenue cette année. Le report
@@ -268,7 +263,7 @@ r.get('/etudiants', authRequired, (req, res) => {
           resultat: '', points: null });
       } else {
         /* Une dispense partielle d'autres cours se dit sur la liste de l'UNITÉ ; sur la liste d'UN cours, elle ne dit rien de ce
-           cours et prêtait à confusion (3.5.846, Charles : « dispensé de 335.2, mais je sors la liste d'un autre cours »). */
+           cours et prêtait à confusion. */
         const autres = !cours_code && d && !d.ue ? [...d.cours] : [];
         nonDisp.push(autres.length ? { ...x, statut: `Inscrit — dispensé de ${autres.map(([c, l]) => `${c} (${l})`).join(', ')}` } : x);
       }
@@ -289,7 +284,7 @@ r.get('/etudiants', authRequired, (req, res) => {
     lignes = [...nonDisp, ...dispenses];
   }
 
-  /* LE COURS DE LA LISTE (3.5.846) : son code, son nom et ses professeurs, pour l'en-tête de la feuille. */
+  /* LE COURS DE LA LISTE : son code, son nom et ses professeurs, pour l'en-tête de la feuille. */
   let cours = null;
   if (cours_code) {
     const c = db.prepare('SELECT cours_code, cours_nom, ue_num FROM cours WHERE cours_code = ? AND annee_scolaire = ? LIMIT 1').get(cours_code, annee);

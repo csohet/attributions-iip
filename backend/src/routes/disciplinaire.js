@@ -18,7 +18,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS procedure_fichier (
 );
 CREATE INDEX IF NOT EXISTS idx_pf_proc ON procedure_fichier(procedure_id);`);
 
-/* LES MÊMES MAINS QUE LE RECOURS ET LA FRAUDE (21 septembre 2026).
+/* LES MÊMES MAINS QUE LE RECOURS ET LA FRAUDE.
  * L'écriture dépendait d'une case « Listes » : un directeur qui ne l'avait pas
  * était refusé, un compte qui l'avait écrivait quel que soit son rôle. Et la
  * lecture d'un dossier passait par exigerPerimetreProfesseur, qui lisait

@@ -7,11 +7,7 @@ import AgendaSemaine, { LegendeDispo, suivant } from '../components/AgendaSemain
 import { BulleAide, MenuPoints } from '../components/ui.jsx';
 
 /**
- * LE PLANNING DE L'ÉCOLE — face du laboratoire temporel (Charles, 10 octobre 2026 :
- * « un agenda des 7 jours de la semaine. On règle les blocs de cours, on définit
- * la base. Une fois la base définie, on peut aller placer pour les profs les
- * dispos, pour les cours aussi : dire que TIM c'est en soirée, ou 4 jours
- * semaine, mais on laisse la machine — ou pas — définir »).
+ * LE PLANNING DE L'ÉCOLE — face du laboratoire temporel.
  *
  * Deux gestes, un seul dessin (`AgendaSemaine`) :
  *   1. LA BASE de l'école — une pour tout l'IIP : les blocs de cours, jour par
@@ -203,7 +199,7 @@ export default function PlanningEcole({ section, annee, peutEcrire }) {
         {!enBase && <div className="segments flex h-9">
           {QUADRIS.map(([k, l]) => <button key={k} onClick={() => setQuadri(k)} className={`px-3 text-second ${quadri === k ? 'bg-iip-blue text-white' : 'bg-white text-slate-600'}`}>{l}</button>)}
         </div>}
-        {/* 3.5.986 — L'explication passe dans « ? » ; Annuler et Tout vert dans « Plus » (Charles, 4 décembre 2026). */}
+        {/* L'explication passe dans « ? » ; Annuler et Tout vert dans « Plus ». */}
         <BulleAide titre={enBase ? 'La base de l’école' : 'Peindre les contraintes'}>{enBase
           ? `La base de l’école : les blocs de cours, jour par jour, pour tout l’IIP. Un clic sur un bloc le retire, un clic sur un bloc en pointillé l’ajoute ce jour-là. Tout le reste — enseignants, sections, cours, locaux — se peint sur ces blocs.${!peutBase ? ' Seuls la direction et le secrétariat la modifient.' : ''}`
           : `Cliquez sur un bloc pour le changer : vert libre (la simulation choisit), orange éventuellement (évité tant qu’il y a mieux), rouge jamais. Ce qu’un niveau au-dessus impose déjà s’écrit dans le bloc.${quadri !== 'AN' ? ' Ce qui est peint pour toute l’année s’applique aussi.' : ''}`}</BulleAide>

@@ -1,8 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — LA LIGNE DU TEMPS DU SECRÉTARIAT (3.5.057)
+// Lucie — LA LIGNE DU TEMPS DU SECRÉTARIAT
 //
-// Charles, 2 novembre 2026 : « simplifier et revoir Temps de travail : un ordre chronologique logique ; décider de semaines
+// « simplifier et revoir Temps de travail : un ordre chronologique logique ; décider de semaines
 // avec plus d'heures, d'autres sans ; un zoom de l'horaire total à la semaine, puis dans chaque semaine, comme une ligne du
 // temps ; supprimer des jours et les reporter, donner une semaine puis ajouter ailleurs avec un assistant ; analyser les
 // moments chauds et creux de l'année ; placer les grands moments : remise des diplômes, inscriptions, examens… ».
@@ -17,7 +17,7 @@
 //     envoyées, demandes de VA) et de ce que l'année annonce (délibérations, ouvertures d'UE, échéances du secrétariat,
 //     grands moments) ; un quart des semaines de travail en « chaud », un quart en « creux » ; la direction force une semaine ;
 //   · la MODULATION : on donne un jour ou une semaine (récupération), on charge une semaine ; l'assistant remet la
-//     différence ailleurs dans les bornes de l'art. 20bis (loi du 16 mars 1971) — 2 h d'écart par jour, 5 h par semaine,
+//     différence ailleurs dans les bornes de l'art. 20bis — 2 h d'écart par jour, 5 h par semaine,
 //     9 h par jour, 45 h par semaine — et l'année garde ses 1 404 h par temps plein. UN JOUR DONNÉ EST UN REPOS
 //     COMPENSATOIRE : il ne compte pas dans l'écart de 2 h du jour ni dans les 5 h de la semaine (lecture à confirmer).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -55,9 +55,7 @@ export function migrerLigneTemps(base = db) {
 }
 
 // ── Les éléments de l'agenda : grands moments, réunions, échéances ──
-/* LE CLASSEMENT (3.5.062, Charles, d'après sa « Timeline Santé 2025-2026 » : documents, Collège, Coord, horaires, rentrée,
-   JPO, SIEP, remise des diplômes… ; tranché : domaine + nature ; les réunions qui reviennent en séries, « en fonction des
-   rôles »). Le TYPE dit la sorte (examens, réunion, échéance…), la NATURE s'en déduit (elle donne la couleur), le DOMAINE
+/* LE CLASSEMENT. Le TYPE dit la sorte (examens, réunion, échéance…), la NATURE s'en déduit (elle donne la couleur), le DOMAINE
    (administratif, pédagogique, ASBL, HE) se choisit, et POUR dit quels rôles l'élément concerne — vide : tout le monde. */
 export const TYPES_MOMENT = {
   inscriptions: 'Inscriptions', examens: 'Examens', deliberations: 'Délibérations', diplomes: 'Remise des diplômes',
@@ -209,8 +207,7 @@ export function exceptionSerie(id, date, nouvelle, par) {
 }
 
 // ── La chaleur des semaines ──
-/* Chaque source compte, semaine par semaine. Celles « de l'an dernier » se lisent à la même semaine de l'année précédente
-   (l'année du module court du lundi de la semaine du 1er septembre) — et sur l'année en cours pour les semaines passées,
+/* Chaque source compte, semaine par semaine. Celles « de l'an dernier » se lisent à la même semaine de l'année précédente — et sur l'année en cours pour les semaines passées,
    la plus forte des deux : l'histoire de Lucie est courte. Les dossiers se comptent en (étudiant, jour) touchés : un import
    de 20 000 notes ne fait pas une semaine chaude. Le score est logarithmique, pour qu'un pic n'écrase pas le reste. */
 const SOURCES = [
@@ -319,7 +316,7 @@ export function controleModule(jours, { fraction = 1, modele }) {
   if (t > REGLES.semaineMaxFlex) out.push(`${hm(t)} : 45 h par semaine au plus.`);
   // L'écart de la semaine se mesure sur les jours travaillés : un jour de récupération sort de la référence.
   const ref = Math.round(REGLES.hebdo * fraction) - jours.reduce((s, j, i) => s + (estRecup(j) ? dureeJour(modele[i]) : 0), 0);
-  if (t - ref > REGLES.ecartSemaine) out.push(`${hm(t)} : au plus 5 h de plus que les ${hm(ref)} de référence de la semaine.`);   // art. 20bis : le dépassement (3.5.310)
+  if (t - ref > REGLES.ecartSemaine) out.push(`${hm(t)} : au plus 5 h de plus que les ${hm(ref)} de référence de la semaine.`);   // art. 20bis : le dépassement
   jours.forEach((j, i) => {
     if (!j || estRecup(j) || !modele[i]) return;
     if (dureeJour(j) - dureeJour(modele[i]) > REGLES.ecartJour) out.push(`${JOURS[i]} : au plus 2 h de plus que l’horaire de référence (${hm(dureeJour(modele[i]))}).`);
@@ -372,7 +369,7 @@ export function assistant(uid, annee, v = {}) {
   const p = personne(uid); if (!p) throw err('Personne non désignée.', 404);
   const R = reglage(annee);
   // Échanger une semaine de congé contre une semaine de travail ne module pas les heures : l'horaire variable n'est exigé
-  // que pour donner des jours ou charger, alléger une semaine (3.5.301).
+  // que pour donner des jours ou charger, alléger une semaine.
   const moduleHeures = (v.recup || []).length || (v.rendre || []).length || Object.keys(v.cibles || {}).length;
   if (moduleHeures && !R.rt_variable) throw err('Faire plus ou moins d’heures une semaine suppose l’horaire variable inscrit au règlement de travail : la direction le règle dans Préparer l’année → Personnes et règles.');
   const sem = anneeDe(uid, annee);
@@ -408,7 +405,7 @@ export function assistant(uid, annee, v = {}) {
     touchees.add(l);
   }
 
-  /* ÉCHANGER UNE SEMAINE DE CONGÉ (3.5.058, « au choix de chacun » hors Noël et été) : prendre une semaine de travail en
+  /* ÉCHANGER UNE SEMAINE DE CONGÉ : prendre une semaine de travail en
      congé, rendre une semaine de congé au travail — autant de l'une que de l'autre, 13 semaines de congé toujours. Une
      semaine de fermeture TOTALE ne se travaille pas. */
   const prendre = [...new Set((v.prendre || []).map(lundiDe))], travailler = [...new Set((v.travailler || []).map(lundiDe))];
@@ -546,7 +543,7 @@ export function valider(id, etape, user, nomUser) {
   if (!['directeur', 'directeur_adjoint', 'admin'].includes(user.role)) throw err('Réservé à la direction et à la direction adjointe.', 403);
   const avant = JSON.parse(m.avant_json), ch = JSON.parse(m.changements_json);
   const actuel = new Map(anneeDe(m.utilisateur_id, m.annee).map(s => [s.lundi, { statut: s.statut, jours: s.jours }]));
-  // Les propositions d'avant 3.5.058 gardaient les seuls jours.
+  // Les propositions d' gardaient les seuls jours.
   for (const k of Object.keys(avant)) if (Array.isArray(avant[k])) avant[k] = { statut: actuel.get(k)?.statut, jours: avant[k] };
   for (const c of ch) {
     if (JSON.stringify(actuel.get(c.lundi)) !== JSON.stringify(avant[c.lundi])) throw err(`La semaine du ${c.lundi} a changé depuis la proposition : à refaire.`);

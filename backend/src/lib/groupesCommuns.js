@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES GROUPES COMMUNS — des « briques » pour que les groupes de tous les cours
-// d'un bloc s'emboîtent (Charles, 9 octobre 2026 : « dans l'UE 250 j'ai des TP
+// d'un bloc s'emboîtent ( : « dans l'UE 250 j'ai des TP
 // par groupes de 4, un autre cours de 6, et dans la 252 des groupes de 8 : je
 // dois trouver des groupes communs pour mes horaires »).
 //
@@ -56,7 +56,7 @@ function groupesAttribution(ueNum, annee, coursCode, act) {
 }
 
 /**
- * LE VERRE NOURRIT LES GROUPES (Charles, 10 octobre 2026 : « relie les données »).
+ * LE VERRE NOURRIT LES GROUPES.
  * Quand une UE n'a pas d'attributions pour l'année — 2027-2028, où l'horaire et
  * les groupes viennent avant les attributions —, ses activités, leurs groupes et
  * leurs périodes viennent du verre (la grille d'organisation). En 2026-2027, les
@@ -113,8 +113,7 @@ export function cohorte(section, bloc, annee) {
       const r = reglages.get(`${a.code_cours}#${a.activite_id}`);
       const q = String(a.quadris || '');
       const quadriAttr = /Q1/.test(q) && !/Q2/.test(q) ? 'Q1' : /Q2/.test(q) && !/Q1/.test(q) ? 'Q2' : 'AN';
-      /* L'ORDRE DES GROUPES FAIT LES LIENS (Charles, 9 octobre 2026 : « lier
-         certains en glissant ») : le groupe placé en position k couvre les
+      /* L'ORDRE DES GROUPES FAIT LES LIENS : le groupe placé en position k couvre les
          briques de la position k. Aligner 252.2 C sous 250.1 B, c'est leur
          donner les mêmes étudiants. Un ordre enregistré qui ne correspond plus
          aux attributions (groupe ajouté ou retiré) est complété, jamais perdu. */
@@ -126,8 +125,7 @@ export function cohorte(section, bloc, annee) {
         activite_id: a.activite_id, activite: a.libelle || null, groupes: ranges,
         // CETTE ANNÉE, LES ATTRIBUTIONS COMMANDENT : autant de groupes qu'attribués.
         nb_groupes: groupes.length, quadri: r?.quadri || quadriAttr,
-        /* LES BRIQUES SONT POUR LES TP (Charles, 9 octobre 2026 : « le stage ne
-           compte pas, c'est pour les TP ») : travaux pratiques et laboratoires
+        /* LES BRIQUES SONT POUR LES TP : travaux pratiques et laboratoires
            d'office ; stage, séminaires, évaluations hors d'office. Une case
            l'inverse, activité par activité. */
         inclus: r?.inclus != null ? !!r.inclus : (!a.stage && /\(TP\)|\bTP\b|travaux pratiques|laboratoire/i.test(a.libelle || '')) });

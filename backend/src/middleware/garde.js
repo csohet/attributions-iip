@@ -91,10 +91,9 @@ function noter(req, module, action, u) {
  * lesquelles, et pourquoi.
  */
 /*
- * CE QU'ON A À FAIRE, ON PEUT LE DIRE FAIT (Charles, 30 septembre 2026 : Mati
- * « ne sait pas cocher une tâche réalisée »). Cocher une tâche passait par la
+ * CE QU'ON A À FAIRE, ON PEUT LE DIRE FAIT. Cocher une tâche passait par la
  * porte des réunions : un secrétariat qui les LIT sans les écrire voyait son
- * clic refusé — 29 fois pour Mati, sans un mot, l'Accueil n'affichant pas la
+ * clic refusé — 29 fois en un jour, sans un mot, l'Accueil n'affichant pas la
  * réponse. Deux gestes échappent donc au module, et deux seulement, sur les
  * tâches dont on est RESPONSABLE : se marquer « vu », et dire « fait » ou
  * « pas encore fait » — et, en lecture, voir ses propres tâches. Rien d'autre du corps ne passe : modifier l'intitulé,
@@ -109,7 +108,7 @@ function gesteSurSaTache(req, user) {
     // et « confie » ne rendent que ce qui concerne la personne (routes/reunions.js).
     if (req.method === 'GET' && chemin === '/api/reunions/taches'
         && ['mien', 'informe', 'confie'].some(k => req.query?.[k] === '1')) return true;
-    // LIRE LES RÉUNIONS OÙ L'ON EST CONVOQUÉ (3.5.224, Charles : « Mes réunions » dans l'espace enseignant). La liste, le prochain
+    // LIRE LES RÉUNIONS OÙ L'ON EST CONVOQUÉ. La liste, le prochain
     // rendez-vous et une séance : les routes ne rendent que ce que `clauseReunion` / `reunionVisible` laissent voir (organisateur,
     // convoqué, section), et le confidentiel reste masqué (`peutConfidentiel`). Rien ne s'écrit par cette porte.
     if (req.method === 'GET' && (chemin === '/api/reunions' || chemin === '/api/reunions/' || chemin === '/api/reunions/prochaine'
@@ -127,8 +126,7 @@ function gesteSurSaTache(req, user) {
   } catch { return false; }
 }
 
-/* SA PROPRE FICHE NE DÉPEND D'AUCUN MODULE (5 octobre 2026, Loubna Sebbar :
- * « Vous n'avez pas accès à ce module (organisation) » en ouvrant « Ma fiche »).
+/* SA PROPRE FICHE NE DÉPEND D'AUCUN MODULE.
  * La fiche d'un membre se lit par /api/ref, rangé sous Organisation ; un compte
  * professeur dont la case Organisation est décochée ne pouvait plus se lire
  * lui-même. Deux gestes passent, et seulement sur SON numéro : LIRE ce qui porte
@@ -149,7 +147,7 @@ function surSaFiche(req, user) {
 }
 
 /** Le garde d'un module, sauf pour certains rôles qui passent toujours — la route pose alors elle-même ses rôles et son
- *  périmètre (Stages et TFE pour toute coordination, 3.5.073). */
+ *  périmètre. */
 export function garderModuleSauf(prefixe, roles) {
   const garde = garderModule(prefixe);
   return (req, res, next) => {

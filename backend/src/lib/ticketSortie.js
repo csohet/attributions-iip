@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE TICKET DE SORTIE (Charles, 28 octobre 2026 : « fais le ticket de sortie par le
- * QR »). En fin de séance, le professeur projette un QR ; l'étudiant, dont le
+ * LE TICKET DE SORTIE. En fin de séance, le professeur projette un QR ; l'étudiant, dont le
  * téléphone est déjà lié pour la présence, répond à deux ou trois questions — « j'ai
  * compris », « ce qui reste flou », un QCM. C'est l'évaluation formative la plus
  * simple qui soit : le professeur sait, avant la séance suivante, ce qui n'est pas

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// IMPORTER UN COMPTE RENDU DE RÉUNION (3.5.379, Charles, 12 novembre 2026 : « on sait importer ce document ou un document ? » ;
+// IMPORTER UN COMPTE RENDU DE RÉUNION (
 // tranché : Word, PDF et texte, avec relecture). Lucie LIT le fichier et PROPOSE une réunion — titre, date, lieu, genre, ordre du
 // jour, points et leurs notes, tâches (tableau « Quoi · Qui · Pour quand » ou liste sous « Tâches / Actions ») — que l'écran montre
 // pour relecture. RIEN NE S'ÉCRIT ICI : la réunion se crée ensuite par POST /api/reunions, les tâches par POST /api/reunions/taches,

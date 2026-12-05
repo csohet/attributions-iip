@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA SESSION DE JANVIER EN PDF À PRÉSENTER (3.5.937, Charles : « je veux un export de cela en PDF joli à présenter »). Au dessin du campus
+ * LA SESSION DE JANVIER EN PDF À PRÉSENTER. Au dessin du campus
  * (ni IIP ni HELB : le filet aux couleurs des deux logos, « Ilya Prigogine » dans l'orange commun). A4 paysage : une couverture (chiffres de
  * la session, profil jour par jour), puis un jour par page — la journée des locaux heure par heure, puis les activités et leurs locaux.
  * Composé ici, rendu par `POST /api/impression/pdf` (page_css, couverture_html).
@@ -70,7 +70,7 @@ function gantt(D, P, date, g = null) {
   const lignes = P.locaux.slice().reverse().map(lc => {
     const blocs = occ.get(lc.nom).map(({ l, n }) => {
       const r = P.parLigne.get(l.ri);
-      const autre = g && !g.tout && !g.ligne(l);   // « Pour qui ? » : les autres activités restent, en gris (3.5.946)
+      const autre = g && !g.tout && !g.ligne(l);   // « Pour qui ? » : les autres activités restent, en gris
       return `<div class="bloc${r?.manque && !autre ? ' manque' : ''}" style="left:${pc(l.h1)}%;width:${pc(l.h2) - pc(l.h1)}%;background:${autre ? '#D5DCE6' : TEINTE[l.nature]};${autre ? 'color:#6B7787;' : ''}${r?.deux && !autre ? 'opacity:.82;' : ''}">${esc(l.section)}${l.annee ? ` ${esc(l.annee)}` : ''}${l.gr && !/^tous$/i.test(l.gr) ? ` gr. ${esc(l.gr)}` : ''}${n != null ? ` · ${n}` : ''}</div>`;
     }).join('');
     return `<div class="ligne"><div class="nom">${esc(lc.nom)} <i>${lc.p1 ?? '?'} pl.</i></div><div class="piste">${heures.map(k => `<span class="heures" style="left:${(k * 60 / (H1 - H0)) * 100}%"></span>`).join('')}${blocs}</div></div>`;
@@ -122,10 +122,10 @@ function pageLocal(D, P, lc, jours) {
 
 const pc = x => (x == null ? '—' : `${Math.round(x * 100)} %`);
 const TEINTE_ETAB = { iip: C.orange, helb: C.bleu, sans: C.gris, inconnu: '#B8C2D0' };
-// Les niveaux d'occupation (3.6.012, l'étude des locaux) : orange sous 50 %, bleu de 50 à 70 %, vert au-delà.
+// Les niveaux d'occupation : orange sous 50 %, bleu de 50 à 70 %, vert au-delà.
 const NIVEAU = { bas: C.orange, moyen: C.bleu, haut: C.vert };
 const JOURS5 = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
-/** Les carrés jours × plages, puis le soir bâtiment par bâtiment (3.6.012). */
+/** Les carrés jours × plages, puis le soir bâtiment par bâtiment. */
 function carresPlages(S) {
   if (!S.parPlage) return '';
   const carre = t => { const h = Math.round((t || 0) * 100);
@@ -157,12 +157,11 @@ function pagesStats(D, periode, g, portee = '') {
 }
 
 /**
- * La pièce des salles du campus, au choix (3.5.942, Charles : « choisir ce que j'imprime — juste le visuel, ou les listes, le jour, les
- * jours ; et des statistiques d'utilisation »). `parties` : { couverture, journee, liste, parLocal, stats: ['q1', 'janvier', 'q2'] } ;
+ * La pièce des salles du campus, au choix. `parties` : { couverture, journee, liste, parLocal, stats: ['q1', 'janvier', 'q2'] } ;
  * `jours` : les dates de janvier retenues (toutes par défaut). Rend { html, couverture } (couverture null si non demandée).
  */
 export function documentSalles(D0, P, { nom = '', parties = { couverture: true, journee: true, liste: true }, jours: choix = null, garde: g = null, portee = '' } = {}) {
-  // « Pour qui ? » (3.5.946) : les listes, la couverture et les chiffres ne portent que les sections retenues ; le visuel garde le reste en gris.
+  // « Pour qui ? » : les listes, la couverture et les chiffres ne portent que les sections retenues ; le visuel garde le reste en gris.
   const filtre = g && !g.tout;
   const D = filtre && D0.examens ? { ...D0, examens: { ...D0.examens, lignes: D0.examens.lignes.filter(l => g.ligne(l)) } } : D0;
   const janv = !!(D.examens && P);

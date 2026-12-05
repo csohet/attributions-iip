@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * GESTION → POPULATION → LE PERSONNEL (3.1.376, Charles, 15 octobre 2026 : « dans Gestion je n'ai plus
- * les statistiques liées aux enseignants : sexe, âge… »). Les chiffres de la pièce « Statistiques du
+ * GESTION → POPULATION → LE PERSONNEL. Les chiffres de la pièce « Statistiques du
  * personnel », à l'écran, dessinés comme ceux des étudiants : toute l'école ou une section. Le personnel
  * = qui porte une attribution cette année, plus les fonctions d'établissement (direction, secrétariat) ;
  * chacun une fois. Chaque répartition dit sur combien de fiches renseignées elle porte.
@@ -27,8 +26,7 @@ function Carte({ titre, sous, children }) {
     </section>);
 }
 
-/* PAR SECTION, ET COMPARÉ (3.5.481, Charles, 16 novembre 2026 : « imprimer aussi le personnel par section ; jeudi je ne vais parler que
-   du TIM, et le comparer aux données de l'IIP ou de l'ASBL »). `initial` / `onChoix` : la section de l'écran, que l'impression suit
+/* PAR SECTION, ET COMPARÉ. `initial` / `onChoix` : la section de l'écran, que l'impression suit
    (comme Qui sont nos étudiants). Une section choisie porte la carte « Comparé à l'IIP et à l'ASBL » : le profil du personnel face à
    l'IIP (même source) ; l'ASBL seulement pour ce qui se compte en ETP (Lire et comparer : GET /api/pilotage/lecture) — Lucie ne garde
    pas de fiche nominative du personnel de la HELB. */
@@ -60,7 +58,7 @@ export default function PersonnelEcole({ annee: anneeProp, initial = null, onCho
   const domConnu = v.bruxelles + v.wallonie + v.flandre;
   const pays = Object.entries(v.pays || {}).filter(([p]) => p !== 'Belgique').sort((a, b) => b[1] - a[1]).slice(0, 10);
   const etpVue = section ? (v.etp_section ?? v.etp) : v.etp;
-  // La fiche d'une section (3.5.558) : la carte des enseignants seule, telle que la maquette validée.
+  // La fiche d'une section : la carte des enseignants seule, telle que la maquette validée.
   if (seulCompare && section) return <Compare v={v} iip={d.ensemble} section={section} etpVue={etpVue} lec={lec} />;
 
   return (
@@ -82,7 +80,7 @@ export default function PersonnelEcole({ annee: anneeProp, initial = null, onCho
         <div className="flex-1 min-w-[150px]"><TuileEtat valeur={k0(v.definitif)} libelle="définitifs" precision={`${k0(v.temporaire)} temporaire(s)`} /></div>
       </div>
 
-      {/* LE RATIO ÉTUDIANTS PAR ETP, ICI AUSSI (Charles, 16 octobre 2026 : « je ne le vois nulle part ») :
+      {/* LE RATIO ÉTUDIANTS PAR ETP, ICI AUSSI :
           profs, profs + coordination, tout le personnel ; secrétariat et direction pour l'école. */}
       {section && !seulCompare && <Compare v={v} iip={d.ensemble} section={section} etpVue={etpVue} lec={lec} />}
 
@@ -133,13 +131,12 @@ export default function PersonnelEcole({ annee: anneeProp, initial = null, onCho
     </div>);
 }
 
-/* LA SECTION FACE À L'IIP ET À L'ASBL (3.5.481). Parts calculées sur les fiches renseignées, comme les cartes de la page. */
-/* LES ENSEIGNANTS DE LA SECTION, EN DISQUES RANGÉS PAR TYPE (3.5.552, maquette validée : « des graphiques en disques plutôt que des
-   nombres, triés par type » ; « comparer à » réglé par partie). Quatre tuiles (les ratios, que l'ASBL connaît aussi), puis les profils.
+/* LA SECTION FACE À L'IIP ET À L'ASBL. Parts calculées sur les fiches renseignées, comme les cartes de la page. */
+/* LES ENSEIGNANTS DE LA SECTION, EN DISQUES RANGÉS PAR TYPE. Quatre tuiles (les ratios, que l'ASBL connaît aussi), puis les profils.
    L'ASBL : Lucie n'a pas les fiches du personnel de la HELB — ses disques disent « non disponible ». */
 function Compare({ v, iip, section, etpVue, lec }) {
   const [ref, setRef] = useState('IIP');
-  // La largeur de la carte décide des colonnes de disques (3.5.568-569) : quatre groupes sur une rangée seulement s'ils y tiennent.
+  // La largeur de la carte décide des colonnes de disques : quatre groupes sur une rangée seulement s'ils y tiennent.
   const boite = useRef(null);
   const [largeur, setLargeur] = useState(0);
   useEffect(() => {
@@ -168,9 +165,9 @@ function Compare({ v, iip, section, etpVue, lec }) {
   ];
   return (
     <Partie titre="Les enseignants" sous={`${k0(v.n)} membres · ${e2(etpVue)} ETP · rangés par type`} droite={<ComparerA valeur={ref} onChange={setRef} />}>
-      {/* SANS CADRE DANS LE CADRE (3.5.556) : les chiffres en ligne, puis les groupes séparés par un filet. */}
+      {/* SANS CADRE DANS LE CADRE : les chiffres en ligne, puis les groupes séparés par un filet. */}
       <Chiffres items={tuiles.map(([val, lib, r]) => [val, lib, `${ref} : ${r == null ? 'non disponible' : typeof r === 'number' ? f1(r) : r}`])} />
-      {/* DEUX COLONNES TANT QUE LA PLACE MANQUE (3.5.568, capture de Charles : « Origine » coupée) : neuf disques ne tiennent sur une
+      {/* DEUX COLONNES TANT QUE LA PLACE MANQUE : neuf disques ne tiennent sur une
           rangée qu'en très grand écran. */}
       <div ref={boite} className="grid border-t border-slate-100" style={{ gridTemplateColumns: largeur >= 1100 ? '1fr 1.5fr 1fr 1fr' : largeur >= 560 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }}>
         {GROUPES.map(([titre, ds]) => (
@@ -179,7 +176,7 @@ function Compare({ v, iip, section, etpVue, lec }) {
             <div className="flex justify-around gap-1.5">{ds.map(x => <Disque key={x.nom} {...x} nomRef={ref} taille={84} />)}</div>
           </div>))}
       </div>
-      {/* L'ÂGE EN BARRES, SOUS LES DISQUES (maquette validée, 3.5.558) — le sexe est déjà dans « Profil ». */}
+      {/* L'ÂGE EN BARRES, SOUS LES DISQUES — le sexe est déjà dans « Profil ». */}
       <div className="grid grid-cols-1 md:grid-cols-2 border-t border-slate-100 md:divide-x divide-slate-100">
         <div className="px-4 py-3 space-y-1.5">
           <div className="text-mention font-bold uppercase tracking-wider text-slate-500">Âge</div>

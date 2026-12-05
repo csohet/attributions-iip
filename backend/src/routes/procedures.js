@@ -10,8 +10,7 @@ import { anneeDeTravail, anneeActiveEnBase } from '../helpers/annee.js';
 import { authRequired, roleRequired } from '../middleware/auth.js';
 import { PEUT_INSTRUIRE, PEUT_VALIDER } from '../lib/valorisation.js';
 
-/* QUI INSTRUIT UNE PROCÉDURE (Charles, 21 septembre 2026 : « c'est un travail
- * d'équipe, la coordination coordonne les moyens »). Recours et fraude
+/* QUI INSTRUIT UNE PROCÉDURE. Recours et fraude
  * s'instruisent comme une valorisation : coordination, secrétariat, direction
  * — la même liste, écrite une fois dans lib/valorisation.js. Aucune de ces
  * routes ne contrôlait le rôle : tout compte connecté écrivait, et effaçait.

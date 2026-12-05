@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA CHARGE BLOC PAR BLOC, ET LES POSTES DE COORDINATION HELB (3.5.491, Charles, 16 novembre 2026 : « je veux intégrer la partie
- * bloc 1, 2 et 3, ainsi que la partie coordination — dans la gestion, important »). Les mêmes chiffres que le « Rapport de charge
+ * LA CHARGE BLOC PAR BLOC, ET LES POSTES DE COORDINATION HELB. Les mêmes chiffres que le « Rapport de charge
  * ETP » d'une section (Listes, Éditions → Charge en ETP) : GET /api/pilotage/etp (calculerEtp) — unités du bloc (ue_niv), contrat
  * (porté par la seule HELB = HELB), inscrits, périodes CT / PP, part du bloc, ETP (CT ÷ 800, PP ÷ 1 000) ; sous-totaux « dont IIP »,
  * « dont HELB » ; puis les coordinations financées par la HELB, hors dotation IIP. Rien n'est recalculé ici.
@@ -43,7 +42,7 @@ export default function ChargeParBloc({ annee, section, voir = { blocs: true, co
   const blocs = [...parBloc.keys()].sort((a, b) => ORDRE.indexOf(a) - ORDRE.indexOf(b));
   const coord = sec.coord_helb || [];
 
-  /* UN SEUL TABLEAU (3.5.558, maquette validée de la fiche d'une section : « un bloc se déplie pour ses UE ») : l'ensemble en tête,
+  /* UN SEUL TABLEAU : l'ensemble en tête,
      une ligne par bloc qu'on déplie, les coordinations en pied. */
   if (compact) {
     const etpC = (us, c) => us.reduce((t, u) => t + (c === 'IIP' ? (u.etp_iip || 0) : (u.etp_helb || 0)), 0);

@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LA DEV SANS PERSONNES RÉELLES (5 décembre 2026, Charles : « on met B en place » — aucune donnée réelle ne part plus
-   vers l'assistant : la dev est une copie PSEUDONYMISÉE de la production, la lecture de la production ne rend que des chiffres).
+/* (CS) LA DEV SANS PERSONNES RÉELLES.
 
    Usage (dans l'image du serveur, base ARRÊTÉE) :
      node scripts/pseudonymiser-dev.mjs /app/data/attributions.db [--garder adresse1,adresse2]
@@ -38,7 +37,7 @@ db.function('lucie_nom_compte', (n, e) => n || e || null);
 const h = (s, sel = '') => createHash('sha256').update(sel + '|' + String(s)).digest();
 const nombre = (s, sel) => h(s, sel).readUInt32BE(0);
 const chiffres = (s, n, sel) => { const b = h(s, sel); let o = ''; for (let i = 0; o.length < n; i++) o += String(b[i % 32] % 10); return o; };
-/* UN FAUX IBAN QUI PASSE LE CONTRÔLE (3.6.088, Charles : « pas de QR car version démo ? ») : 14 chiffres au hasard donnaient un
+/* UN FAUX IBAN QUI PASSE LE CONTRÔLE : 14 chiffres au hasard donnaient un
    IBAN au chiffre de contrôle faux ; Lucie refuse alors le QR de paiement (chargeEpc → ibanValide), et la dev ne le montrait jamais.
    Compte belge : 10 chiffres + leur reste modulo 97 (97 pour 0), puis la clé IBAN calculée. */
 const fauxIban = v => {
@@ -78,7 +77,7 @@ const fauxMatricule = v => String(v).replace(/\d+/g, d => chiffres(v, d.length, 
 
 function remplacerMots(texte) {
   if (typeof texte !== 'string' || texte.length === 0) return texte;
-  // Un numéro national écrit à la belge (99.03.14-123.45) se coupe en morceaux : on le remplace d'un bloc.
+  // Un numéro national écrit à la belge se coupe en morceaux : on le remplace d'un bloc.
   texte = texte.replace(/\b\d{2}\.\d{2}\.\d{2}-\d{3}\.\d{2}\b/g, m => { const f = chiffres(m.replace(/\D/g, ''), 11, 'rn'); return `${f.slice(0, 2)}.${f.slice(2, 4)}.${f.slice(4, 6)}-${f.slice(6, 9)}.${f.slice(9)}`; });
   return texte.replace(MOT, (mot, pos) => {
     const avant = texte[pos - 1] || '', apres = texte[pos + mot.length] || '';

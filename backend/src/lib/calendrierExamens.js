@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 // ─────────────────────────────────────────────────────────────────────────────
-// LE CALENDRIER DES EXAMENS, UN SEUL (3.5.812, Charles, 30 novembre 2026 : « il y a deux documents différents et j'en veux un commun
+// LE CALENDRIER DES EXAMENS, UN SEUL (3.5.812: « il y a deux documents différents et j'en veux un commun
 // et identique ; le modèle avec S1, D1, VC1, S2, D2, VC2, nb étudiants, copies… » ; tranché : A4 paysage, par section, bloc et UE,
 // une ligne par cours). Le calendrier des sessions (rapport « calendrier-sessions ») et Éditions → Examens (pièce « recap »)
 // composent CETTE table, avec les mêmes lignes.
@@ -59,7 +59,7 @@ export function lignesCalendrier({ annee, section = null, cles = null }) {
   const inscrits = db.prepare(`SELECT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ? AND ue_num = ?
     AND COALESCE(statut, '') NOT IN ('abandon', 'desinscrit')`);
   const mesures = essai(() => mesuresParEtudiant(annee), new Map());
-  /* UNE UE PARTAGÉE SE LIT SECTION PAR SECTION (3.5.856, Charles : « tu mélanges optométrie et orthoptie ») : le tronc commun
+  /* UNE UE PARTAGÉE SE LIT SECTION PAR SECTION : le tronc commun
      (ue_section) a une ligne par section, avec SES étudiants — la section de l'étudiant (rattachement, sinon la déduction de Lucie). */
   const autres = db.prepare('SELECT DISTINCT section_code s FROM ue_section WHERE annee_scolaire = ? AND ue_num = ?');
   const rat = db.prepare('SELECT section_rattachement s FROM etudiant WHERE id = ?');
@@ -115,7 +115,7 @@ export function tableCalendrier(lignes) {
   for (const l of lignes) {
     if (l.section !== sec) { sec = l.section; bloc = null; rows += `<tr class="cx-section"><td colspan="11">${esc(sec || 'Sans section')}</td></tr>`; }
     if (l.bloc !== bloc) { bloc = l.bloc; rows += `<tr class="cx-bloc"><td colspan="11">${esc(bloc || 'Sans bloc')}</td></tr>`; }
-    // L'UE ET SON TITRE SUR UNE LIGNE (3.5.819, Charles) : une ligne qui traverse le tableau ; ses cours dessous.
+    // L'UE ET SON TITRE SUR UNE LIGNE : une ligne qui traverse le tableau ; ses cours dessous.
     const nouvelleUE = l.ue_num !== ue; ue = l.ue_num;
     if (nouvelleUE) rows += `<tr class="cx-ue-titre"><td colspan="11"><b>UE ${l.ue_num}</b> ${esc(l.ue_nom)}</td></tr>`;
     rows += `<tr>
@@ -146,9 +146,7 @@ export const STYLES_CALENDRIER = `
   .cx-idem { color: #A0AAB8; } .cx-note { font-size: 7pt; color: #6B7686; margin-top: 2mm; }
 `;
 
-/* ── LE CALENDRIER EN GRAPHIQUES (3.6.010, Charles, 4 décembre 2026 : « le calendrier comme pour les locaux du campus, sous la
-   forme de graphiques horizontaux ; ça parle beaucoup aux gens » ; tranché : les deux — la frise de la période, puis une page par
-   jour). Mêmes lignes que la table (lignesCalendrier). La frise : une ligne par UE (par section et bloc), l'axe = les jours, et
+/* ── LE CALENDRIER EN GRAPHIQUES. Mêmes lignes que la table (lignesCalendrier). La frise : une ligne par UE (par section et bloc), l'axe = les jours, et
    S1 · D1 · VC1 · S2 · D2 · VC2 posés à leur date. La journée : l'axe = 8 h → 21 h, une ligne par local ; l'épreuve n'a pas
    d'heure de fin dans Lucie : la barre dure DUREE_EPREUVE (2 h), et la pièce le dit. ───────────────────────────────────── */
 export const DUREE_EPREUVE = 120;

@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* Banc du registre de présence selon la circulaire 9764 (3.5.237). node test/registre9764.mjs */
+/* Banc du registre de présence selon la circulaire 9764. node test/registre9764.mjs */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucie-reg-'));
 process.env.DB_PATH = path.join(dir, 'test.db');

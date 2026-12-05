@@ -189,7 +189,7 @@ r.post('/:profId/absences', authRequired, exigerPerimetreProfesseur, peutEcrire,
 
   const id = Number(info.lastInsertRowid);
 
-  // ÉCHÉANCES DÉCLENCHÉES SELON LE TYPE D'ABSENCE (3.5.225, circ. 9760) : la CAMMAT ne vaut que pour la maladie, la maternité et
+  // ÉCHÉANCES DÉCLENCHÉES SELON LE TYPE D'ABSENCE : la CAMMAT ne vaut que pour la maladie, la maternité et
   // l'accident du travail (IV.3) ; le remplacement se prépare dès 6 jours ouvrables (III.2.8), pas pour une grève ni une absence
   // d'un jour ; une grève appelle l'A15 dans les 5 jours ouvrables (V.14), un accident sa déclaration (V.12).
   const prof = db.prepare('SELECT nom, prenom FROM professeur WHERE id = ?').get(profId);

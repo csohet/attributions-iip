@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — LA GALERIE : un exemple de CHAQUE pièce que Lucie sait sortir
 //
-// (Charles, 7 octobre 2026 : « il me faut dans Configuration un exemple de TOUS
+// ( : « il me faut dans Configuration un exemple de TOUS
 // les documents que Lucie sait sortir. TOUS. Avec choix UE, étudiant, etc. »)
 //
 // L'aperçu de Configuration ne montrait que sept pièces, alors que Lucie en
@@ -89,7 +89,7 @@ function entrees() {
     appel: { methode: 'POST', chemin: '/api/etudiants/revue-pae/document', corps: { annee: '{annee}', ids: ['{etudiant}'] } } });
   E({ id: 'fiche_inscription', domaine: 'Étudiants', libelle: "Fiche d'inscription", params: ['annee', 'etudiant'], exemple: 'etudiant',
     appel: { methode: 'GET', chemin: '/api/etudiants/{etudiant}/fiche-inscription', query: { annee: '{annee}' } } });
-  /* LES ATTESTATIONS D'INSCRIPTION ET DE LA STIB (3.5.529, Charles : « ici pas référencé par pièce » — la galerie n'avait ni l'attestation
+  /* LES ATTESTATIONS D'INSCRIPTION ET DE LA STIB (— la galerie n'avait ni l'attestation
      d'inscription (I-02), ni celle des allocations familiales (I-03), ni la STIB (I-06)). */
   E({ id: 'attestation_inscription', domaine: 'Étudiants', libelle: 'Attestation d’inscription', params: ['annee', 'etudiant'], exemple: 'etudiant',
     appel: { methode: 'GET', chemin: '/api/etudiants/{etudiant}/attestation-inscription', query: { annee: '{annee}', dixsept: 'non' } } });

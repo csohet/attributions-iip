@@ -1,8 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LES DEMANDES DE PIÈCES DES ÉTUDIANTS (3.5.645, Charles, 22 novembre 2026 : « un étudiant peut-il faire une demande de document
-   qu'il n'aurait pas ? » ; tranché : au secrétariat). L'étudiant choisit une pièce dans une liste fermée (ou « autre », avec une phrase)
+/* (CS) LES DEMANDES DE PIÈCES DES ÉTUDIANTS. L'étudiant choisit une pièce dans une liste fermée (ou « autre », avec une phrase)
    depuis Mes documents ; le portail la note, Lucie la relève et la range ici ; le secrétariat en lit le compte dans le récapitulatif
-   du matin (3.5.666). Le secrétariat
+   du matin. Le secrétariat
    la produit (Éditions, fiche) puis la dit traitée, ou la refuse avec un mot ; l'étudiant lit l'état dans son espace. Rien ne sort sans
    un geste du secrétariat. */
 import db from '../db/index.js';
@@ -32,8 +31,7 @@ export function recevoirDemande(e, g) {
   if (g.type === 'autre' && !String(g.texte || '').trim()) return { erreur: 'Dites quel document vous demandez.' };
   db.prepare(`INSERT OR IGNORE INTO piece_demande (portail_id, etudiant_id, type, texte, demande_le) VALUES (?,?,?,?, COALESCE(?, datetime('now')))`)
     .run(Number(g.id), e.id, g.type, String(g.texte || '').trim().slice(0, 500) || null, g.cree_le || null);
-  /* PLUS DE NOTIFICATION PAR DEMANDE (3.5.666, Charles, 24 novembre 2026 : « il n'est pas nécessaire que nous recevions une
-     notif à chaque fois qu'un étudiant demande un document »). La demande reste dans l'outil des pièces demandées ; le secrétariat
+  /* PLUS DE NOTIFICATION PAR DEMANDE. La demande reste dans l'outil des pièces demandées ; le secrétariat
      en lit le compte, avec les autres mouvements des comptes étudiants, dans le récapitulatif du matin (lib/recapSecretariat.js). */
   return { resultat: 'Reçue : le secrétariat la traite.' };
 }

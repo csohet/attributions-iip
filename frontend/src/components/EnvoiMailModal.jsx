@@ -111,7 +111,7 @@ export default function EnvoiMailModal({ pieces, typeDoc, apercu = true, sujet: 
             destinataire_type: l.type, destinataire_id: l.id, nom: l.nom,
             email: l.email.trim(), html: pieces[l.idx].html, nom_fichier: l.nom_fichier,
             contenu: pieces[l.idx].contenu || undefined,
-            // Plusieurs pièces dans un même courriel, un PDF chacune (3.1.471).
+            // Plusieurs pièces dans un même courriel, un PDF chacune.
             documents: pieces[l.idx].documents || undefined,
           })),
         }),
@@ -259,8 +259,7 @@ export default function EnvoiMailModal({ pieces, typeDoc, apercu = true, sujet: 
                                     l.email ? 'border-slate-300' : 'border-amber-300'}`} />
                               </div>
                             </td>
-                            {/* L'APERÇU AVANT D'ENVOYER (Charles, 5 octobre 2026 : « le
-                                secrétariat souhaite un aperçu ») : le document tel
+                            {/* L'APERÇU AVANT D'ENVOYER : le document tel
                                 qu'il partira à CETTE personne, signature protégée. */}
                             {apercu && (
                               <td className="px-2 py-1 text-center">

@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA CARTE D'IDENTITÉ ET LE COMPTE BANCAIRE DE L'ÉTUDIANT (idées #50 de Mati AEVALIOTIS et #36
- * de Florian DAELEMAN, retenues par Charles le 24 novembre 2026 : « ajouter dans la fiche de
- * l'étudiant la date de validité de la carte d'identité, et un espace pour encoder le compte en
- * banque »). Le compte sert aux remboursements de frais (un versement négatif, Fiche → Finances) ;
+ * LA CARTE D'IDENTITÉ ET LE COMPTE BANCAIRE DE L'ÉTUDIANT. Le compte sert aux remboursements de frais (un versement négatif, Fiche → Finances) ;
  * la carte, à savoir quand redemander une pièce à jour.
  *
  * QUI LES VOIT : la direction et le secrétariat, et personne d'autre. Ce sont des données dont la
@@ -20,8 +17,7 @@ import { ibanValide } from './banque.js';
 export const CHAMPS_COMPTE = ['iban', 'bic', 'titulaire_compte', 'carte_identite_fin', 'carte_identite_numero',
   'carte_identite_type', 'carte_identite_debut', 'carte_identite_emise_par'];
 
-/* LE TYPE DE PIÈCE (3.5.906, Charles, 2 décembre 2026 : « choisir carte belge, française… ou autre, et noter la date de validité,
-   etc. »). Une liste fermée ; « autre » se précise dans « délivrée par ». */
+/* LE TYPE DE PIÈCE. Une liste fermée ; « autre » se précise dans « délivrée par ». */
 export const TYPES_PIECE = [
   ['be', "Carte d'identité belge (eID)"], ['be_etranger', 'Carte belge pour étranger (titre de séjour)'], ['fr', "Carte d'identité française"],
   ['ue', "Carte d'identité d'un autre pays de l'UE"], ['passeport', 'Passeport'], ['autre', 'Autre pièce'],

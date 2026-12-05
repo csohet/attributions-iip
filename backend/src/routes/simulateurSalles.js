@@ -50,7 +50,7 @@ r.get('/public/:jeton', async (req, res) => {
   const s = await simulationAJour(id);
   if (!s) return res.status(404).json({ error: 'Ce lien n’existe pas ou a été remplacé. Demandez le nouveau lien à l’Institut Ilya Prigogine.' });
   res.setHeader('Cache-Control', 'private, no-store');
-  // LA PROPOSITION DE SALLES (3.5.928) : la HELB la lit et la commente par le même lien.
+  // LA PROPOSITION DE SALLES : la HELB la lit et la commente par le même lien.
   res.json({ nom: s.nom, cree_le: s.cree_le, donnees: donneesServies(s), attribution: pourLaHelb(id) });
 });
 r.post('/public/:jeton/commentaire', (req, res) => {
@@ -72,7 +72,7 @@ r.post('/import', ...gerer, async (req, res) => {
   catch (e) { return res.status(400).json({ error: e.message }); }
   if (!exportBuf) return res.status(400).json({ error: 'Déposez l’export Hyperplanning des locaux.' });
   const annee = req.body?.annee || anneeActive();
-  // UN FICHIER DE LA HELB REFUSÉ N'EMPÊCHE PAS D'ENREGISTRER (3.5.899, Charles : « je dois importer à chaque fois, ce n'est pas
+  // UN FICHIER DE LA HELB REFUSÉ N'EMPÊCHE PAS D'ENREGISTRER (« je dois importer à chaque fois, ce n'est pas
   // possible » — chaque essai échouait sur le fichier de la HELB, et rien n'était gardé, pas même l'export). La simulation se compose
   // avec l'export seul, l'avertissement dit pourquoi, et le fichier de la HELB s'ajoute ensuite à la simulation (PUT /:id/helb).
   try {
@@ -109,7 +109,7 @@ r.put('/:id/helb', ...gerer, async (req, res) => {
   } catch (e) { res.status(400).json({ error: `${e.quoi || 'Le fichier'} ne se lit pas : ${e.message}` }); }
 });
 
-/** LE CALENDRIER DES STAGES (3.5.934) : déposé une fois sur la simulation, lu et gardé ; la composition n'en dépend pas. */
+/** LE CALENDRIER DES STAGES : déposé une fois sur la simulation, lu et gardé ; la composition n'en dépend pas. */
 r.put('/:id/stages', ...gerer, async (req, res) => {
   const s = db.prepare('SELECT id FROM salles_simulation WHERE id = ?').get(Number(req.params.id));
   if (!s) return res.status(404).json({ error: 'Simulation introuvable.' });
@@ -126,7 +126,7 @@ r.delete('/:id/stages', ...gerer, (req, res) => {
   res.json({ ok: true, retire: db.prepare('UPDATE salles_simulation SET fichier_stages = NULL, stages = NULL WHERE id = ?').run(Number(req.params.id)).changes });
 });
 
-/** LA SESSION DE JANVIER (3.5.935) : l'horaire des examens du campus, déposé une fois ; Lucie y met les effectifs et propose les locaux. */
+/** LA SESSION DE JANVIER : l'horaire des examens du campus, déposé une fois ; Lucie y met les effectifs et propose les locaux. */
 r.put('/:id/examens', ...gerer, async (req, res) => {
   const s = db.prepare('SELECT id, annee_scolaire, fichier_helb FROM salles_simulation WHERE id = ?').get(Number(req.params.id));
   if (!s) return res.status(404).json({ error: 'Simulation introuvable.' });
@@ -142,7 +142,7 @@ r.put('/:id/examens', ...gerer, async (req, res) => {
 r.delete('/:id/examens', ...gerer, (req, res) => {
   res.json({ ok: true, retire: db.prepare('UPDATE salles_simulation SET fichier_examens = NULL, examens = NULL WHERE id = ?').run(Number(req.params.id)).changes });
 });
-/** Retoucher, valider, rouvrir la session de janvier (3.5.941). Rouvrir : la direction. */
+/** Retoucher, valider, rouvrir la session de janvier. Rouvrir : la direction. */
 r.get('/:id/examens/retouches', ...gerer, essaye(id => retouchesJanvier(id)));
 r.put('/:id/examens/retouche', ...gerer, essaye((id, req) => retoucher(id, req.body || {}, qui(req))));
 r.post('/:id/examens/valider', ...gerer, essaye((id, req) => validerJanvier(id, qui(req))));
@@ -159,7 +159,7 @@ r.post('/:id/examens/fichier', ...gerer, async (req, res) => {
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
-/* ─── L'attribution des locaux (3.5.928) ─── */
+/* ─── L'attribution des locaux ─── */
 r.get('/:id/attribution', ...gerer, essaye(id => attributionDe(id)));
 r.post('/:id/attribution', ...gerer, essaye((id, req) => enregistrerProposition(id, req.body || {}, qui(req))));
 r.put('/:id/attribution/decisions', ...gerer, essaye((id, req) => decider(id, req.body?.decisions, qui(req))));

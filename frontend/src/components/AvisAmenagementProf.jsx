@@ -5,12 +5,12 @@ import { authHeaders } from '../lib/api.js';
 
 /**
  * LES AMÉNAGEMENTS RAISONNABLES QUI ATTENDENT L'AVIS DU CHARGÉ DE COURS, dans
- * Mes cours (Charles, 2 octobre 2026). Quand le rapport (volet B) est validé,
+ * Mes cours. Quand le rapport (volet B) est validé,
  * il voit les mesures demandées pour l'étudiant, dans ses unités, et dit pour
  * chacune : réalisable, avec adaptation, pas réalisable — motivé dès que ce
  * n'est pas « réalisable ». Il ne voit que les mesures (secret professionnel,
  * art. 5). Tant que le Conseil n'a pas décidé, il corrige ; ensuite il relit.
- * LA COORDINATION (3.5.590) y voit aussi les dossiers de ses sections dès la demande validée (volet A), toutes leurs mesures, et rend
+ * LA COORDINATION y voit aussi les dossiers de ses sections dès la demande validée (volet A), toutes leurs mesures, et rend
  * son avis de la même façon une fois le rapport (volet B) validé.
  */
 const SENS = [['realisable', 'Réalisable', 'var(--c-reussi, #3E7D5E)'], ['adaptation', 'Avec adaptation', 'var(--c-attente, #B45309)'],

@@ -1,13 +1,11 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA RÉPARTITION OPTIMALE DES SALLES (3.5.888, Charles, 1er décembre 2026 : « c'est un problème de maths de rhéto, de la
- * combinatoire : on dispose de groupes que l'on doit répartir de manière optimale »).
+ * LA RÉPARTITION OPTIMALE DES SALLES.
  *
  * C'est un PROBLÈME D'AFFECTATION : des groupes, des salles, un coût pour chaque couple. Essayer toutes les permutations est
  * impossible (34 salles : 34! ≈ 3 × 10³⁸ répartitions) ; l'ALGORITHME HONGROIS trouve la répartition de coût minimal exactement,
  * en temps polynomial (n³). Ce qui est « optimal » est dit par le COÛT, et c'est une décision de l'école, dans cet ordre
- * (tranché par Charles) :
- *   1. un étudiant sans place coûte très cher ;
+ * *   1. un étudiant sans place coûte très cher ;
  *   2. une chaise vide coûte, d'autant plus que la salle est grande (garder les grands auditoires aux grands groupes) ;
  *   3. un cours qui quitte sa salle de l'horaire coûte un peu (on ne bouscule que ce qui rapporte) ;
  *   4. au choix, chaque cours qui revient chaque semaine reçoit UNE salle pour tout le quadrimestre.
@@ -38,10 +36,10 @@ export function hongrois(cout) {
   return res;
 }
 
-/** Les labos et salles de pratique paraissent sur le plan, pas dans le simulateur (3.5.880) : troisième valeur de la salle. */
+/** Les labos et salles de pratique paraissent sur le plan, pas dans le simulateur : troisième valeur de la salle. */
 export const estSalleDeCours = x => x[2] !== 0;
 
-/** Qui occupe quoi à un créneau : Map(salle → { nom, form, eff, sans, ri }). `ri` = la ligne de l'export (3.5.928). */
+/** Qui occupe quoi à un créneau : Map(salle → { nom, form, eff, sans, ri }). `ri` = la ligne de l'export. */
 export function occupants(D, w, j, b) {
   const m = new Map();
   (D.slots[`${w}-${j}-${b}`] || []).forEach(x => m.set(x[0], { nom: D.noms[x[1]], form: D.noms[x[2]], eff: x[3], sans: !!x[4], ri: x[5] ?? null }));

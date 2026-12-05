@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — LA SIGNATURE NE SORT JAMAIS NUE
 //
-// (Charles, 1er octobre 2026 : « ma signature doit toujours être avec la
+// ( : « ma signature doit toujours être avec la
 // protection fac-similé ».) Le fac-similé (services/filigrane.js) — la
 // signature traversée par l'Institut, la pièce, le destinataire, la date et une
 // référence — ne s'appliquait qu'aux COURRIELS : une pièce imprimée en PDF ou
@@ -20,14 +20,13 @@ export const jourDuJour = () => new Date().toLocaleDateString('fr-BE', { day: '2
 /** Le document porte-t-il une signature à protéger ? */
 export function aSignature(html) {
   const h = String(html || '');
-  /* UNE PROTECTION, PAS DEUX (Charles, 2 octobre 2026 : « double fac-similé »).
+  /* UNE PROTECTION, PAS DEUX.
      Une pièce de l'enveloppe des attestations porte déjà les vagues de
      micro-texte (lib/filigraneDocument.js) qui traversent la signature et le
      sceau et portent la référence : on n'y superpose pas un second filigrane. */
   if (h.includes('class="filigrane-cloture"')) return false;
   /* LES ANNEXES 1 ET 2 (circulaire 9760) POSENT LEUR SIGNATURE DANS UN BLOC
-     « signature », et non dans la « cloture » des autres pièces (Charles,
-     5 octobre 2026 : « les annexes 1 et 2 sortent sans fac-similé »). La
+     « signature », et non dans la « cloture » des autres pièces. La
      détection ne regardait que la clôture : la signature des annexes passait
      nue. Tout bloc de signature compte désormais. */
   const bloc = /class="cloture(?![^"]*sans-paraphe)[^"]*"/.test(h) || /class="signature"/.test(h);

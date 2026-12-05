@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) « NOTIFICATIONS SUR CE TÉLÉPHONE » (3.5.767, Charles : « une app Lucie pour avoir les notifs sur iPhone » ; tranché : Lucie
-   installée, avec notifications, pour tous). Un seul composant, pour Lucie et pour les deux espaces : `base` est la porte du
+/* (CS) « NOTIFICATIONS SUR CE TÉLÉPHONE ». Un seul composant, pour Lucie et pour les deux espaces : `base` est la porte du
    serveur (Lucie : /api/push), `entetes` ses en-têtes. Sur iPhone, les notifications n'existent que pour Lucie ouverte DEPUIS
    SON ICÔNE (iOS 16.4 et plus) : l'écran le dit, avec le geste pour l'ajouter. */
 import { useEffect, useState } from 'react';

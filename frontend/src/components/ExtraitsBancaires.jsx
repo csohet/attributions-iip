@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LES EXTRAITS DE COMPTE (3.1.444, Charles, 29 octobre 2026 : « un système qui vérifie sur
- * le compte en banque ce qui a été payé »). On dépose l'extrait téléchargé de la banque en
+/* LES EXTRAITS DE COMPTE. On dépose l'extrait téléchargé de la banque en
  * ligne (CODA, CAMT.053 ou CSV) ; Lucie montre d'abord, ligne par ligne, quel étudiant chaque
  * virement paie — reconnu par sa communication structurée, ou à vérifier — et n'enregistre
  * que ce qui est coché, au nom de la personne connectée. Un virement déjà importé ne se
@@ -73,7 +72,7 @@ export default function ExtraitsBancaires({ onFermer }) {
         </div>
       )}>
       {!lu ? (
-        /* 3.5.986 — UN DÉPÔT, ET LE MODE D'EMPLOI DANS « ? » (Charles, 4 décembre 2026 : « c'est un import »). L'extrait se
+        /* UN DÉPÔT, ET LE MODE D'EMPLOI DANS « ? ». L'extrait se
            dépose aussi depuis « Importer » du rail. */
         <div className="flex items-center gap-3 text-sm text-slate-700">
           <label className="bouton bouton-fort inline-flex items-center gap-2 cursor-pointer">

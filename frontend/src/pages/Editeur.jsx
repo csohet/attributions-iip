@@ -4,7 +4,7 @@ import { BarreEdition, BulleSelection } from '../components/BarreEdition.jsx';
 import ChampEtudiant from '../components/ChampEtudiant.jsx';
 import { monterAtelier, lireStructure, ecrireContenu, poserLogoAtelier } from '../lib/atelier.js';
 import { chargerIdentite } from '../lib/identite.js';
-// Le logo de l'atelier est celui de l'établissement (3.1.253).
+// Le logo de l'atelier est celui de l'établissement.
 chargerIdentite().then(i => poserLogoAtelier(i.logo));
 import { nomPropre } from '../lib/nom.js';
 import { IconAlignLeft, IconAlignCenter, IconAlignRight, IconAlignJustified, IconX, IconDeviceFloppy, IconPrinter,
@@ -530,8 +530,7 @@ function Regle({ fmt = 'A4P', margins, onMarginChange }) {
  * toute façon d'un texte du corpus (police, taille, interligne, retrait,
  * cases à cocher, code) : un bouton dont l'effet disparaît à l'enregistrement
  * est un bouton qui ment. */
-/* LA BARRE D'ÉDITION VIT DÉSORMAIS DANS components/BarreEdition.jsx (refonte du
-   9 octobre 2026). Le nom `Toolbar` reste exporté : les autres éditeurs
+/* LA BARRE D'ÉDITION VIT DÉSORMAIS DANS components/BarreEdition.jsx. Le nom `Toolbar` reste exporté : les autres éditeurs
    l'importent d'ici. */
 export function Toolbar({ editor, sobre = false }) {
   return <><BarreEdition editor={editor} sobre={sobre} aplatirLogo={aplatirSurBlanc} /><BulleSelection editor={editor} /></>;
@@ -617,18 +616,17 @@ export default function Editeur() {
   // écrite à la main survit à l'enregistrement depuis le code, mais pas à un
   // aller-retour par le mode visuel. C'est dit à l'écran, pas caché.
   const [modeCode, setModeCode] = useState(false);
-  /* L'ATELIER (9 octobre 2026) : composer en glissant des éléments tout faits.
+  /* L'ATELIER : composer en glissant des éléments tout faits.
      Un modèle fait dans l'Atelier s'y rouvre ; les autres restent en Texte. */
   const [atelier, setAtelier] = useState(true);
   const [structure, setStructure] = useState(null);      // ce qu'on ouvre dans l'Atelier
   const [cleAtelier, setCleAtelier] = useState(0);        // remonte l'Atelier sur un autre modèle
   const sortieAtelier = useRef({ structure: null, html: '' });
   const conteneurAtelier = useRef(null);
-  /* L'ÉDITEUR TIENT DANS LA FENÊTRE (Charles, 9 octobre 2026 : « le menu doit
-     rester, à la façon Word ») : sa hauteur va de son bord haut au bas de
+  /* L'ÉDITEUR TIENT DANS LA FENÊTRE : sa hauteur va de son bord haut au bas de
      l'écran ; seule la feuille défile, le ruban reste en place. */
   const racine = useRef(null);
-  /* 3.5.986 — Importer un Word comme nouveau modèle : déclaré à la fenêtre Importer du rail (Charles, 4 décembre 2026). */
+  /* Importer un Word comme nouveau modèle : déclaré à la fenêtre Importer du rail. */
   const refWord = useRef(null);
   const wordAuRail = useImportsEcran([{ cle: 'modele-word', titre: 'Un modèle depuis Word', quoi: 'Charge le document dans l’éditeur comme nouveau modèle (à enregistrer).', attend: 'Document Word (.docx)', onClick: () => refWord.current?.click() }]);
   const [hauteur, setHauteur] = useState('calc(100vh - 220px)');
@@ -716,7 +714,7 @@ export default function Editeur() {
   async function sauvegarder() {
     if (!editor) return;
     setSaving(true);
-    // EN MODE CODE, C'EST LE CODE QUI FAIT FOI. Prendre editor.getHTML()
+    // EN MODE CODE, C'EST LE CODE QUI FAIT FOI. Prendre editor.getHTML
     // enregistrerait la version d'avant la frappe, sans rien dire.
     const contenu = atelier ? ecrireContenu(sortieAtelier.current.structure || [], sortieAtelier.current.html || '')
       : modeCode ? codeHtml : editor.getHTML();
@@ -841,8 +839,7 @@ export default function Editeur() {
         {/* UNE BARRE D'EN-TÊTE, TROIS GESTES : nommer, régler la page, produire.
             Les données d'exemple vont avec l'aperçu, la mise en page avec la page. */}
         <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-200 bg-white flex-shrink-0 flex-wrap">
-          {/* LES MODÈLES S'OUVRENT D'UN MENU (Charles, 9 octobre 2026 : « pas de liste
-              à gauche ») : la feuille prend toute la largeur. */}
+          {/* LES MODÈLES S'OUVRENT D'UN MENU : la feuille prend toute la largeur. */}
           <div className="relative">
             <button onClick={() => setShowModeles(v => !v)} className="bouton controle inline-flex items-center gap-1.5" title="Ouvrir un modèle enregistré">
               <IconFolder size={15} /> Modèles <IconChevronDown size={12} className="opacity-60" />
@@ -876,7 +873,7 @@ export default function Editeur() {
           <input value={nom} onChange={e => setNom(e.target.value)} data-reponses="non"
             className="flex-1 min-w-[12rem] h-9 px-2 rounded-champ border border-transparent hover:border-slate-200 focus:border-slate-300 text-base font-semibold text-iip-texte outline-none"
             placeholder="Nom du modèle" />
-          {/* 3.5.986 — L'import d'un Word comme modèle passe par Importer (rail) ; hors rail, le bouton reste. */}
+          {/* L'import d'un Word comme modèle passe par Importer (rail) ; hors rail, le bouton reste. */}
           <input ref={refWord} type="file" accept=".docx" className="hidden"
             onChange={e => { const f = e.target.files?.[0]; if (f) importerWord(f); e.target.value = ''; }} />
           {!wordAuRail && <button type="button" title="Importer un document Word (.docx) comme nouveau modèle" onClick={() => refWord.current?.click()}

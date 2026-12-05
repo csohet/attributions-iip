@@ -11,10 +11,10 @@ import { installerNumeros } from './lib/numeros.js';
 installerNumeros();
 import { installerNomsDemo } from './lib/nomsDemo.js';
 installerNomsDemo();
-// LA TAILLE DE L'ÉCRAN (3.5.582) : posée avant le premier rendu, pour ne pas sauter.
+// LA TAILLE DE L'ÉCRAN : posée avant le premier rendu, pour ne pas sauter.
 import { installerTaille } from './lib/tailleEcran.js';
 installerTaille();
-// UN PAE VALIDÉ NE SE MODIFIE PAS SANS LE DIRE (3.5.233) : la fenêtre commune qui demande avant de forcer.
+// UN PAE VALIDÉ NE SE MODIFIE PAS SANS LE DIRE : la fenêtre commune qui demande avant de forcer.
 import { installerGardePAE } from './lib/paeValide.js';
 installerGardePAE();
 // LES COULEURS DE SIGNIFICATION SE POSENT AVANT LE PREMIER RENDU : un badge
@@ -25,8 +25,7 @@ import { chargerCouleurs } from './lib/couleurs.js';
 chargerCouleurs();
 import('./lib/design.js').then(m => m.chargerDesign()).catch(() => {});
 
-/* UNE MISE À JOUR PENDANT QU'ON TRAVAILLE NE DOIT PAS FINIR EN ERREUR
-   (« Importing a module script failed », 3 octobre 2026). Chaque version
+/* UNE MISE À JOUR PENDANT QU'ON TRAVAILLE NE DOIT PAS FINIR EN ERREUR. Chaque version
    renomme les morceaux de l'application ; une page ouverte avant la mise à
    jour réclame alors un morceau qui n'existe plus. On recharge, une fois —
    la garde évite une boucle si le serveur était réellement injoignable. */
@@ -41,17 +40,14 @@ function rechargerApresMiseAJour(e) {
 }
 window.addEventListener('vite:preloadError', rechargerApresMiseAJour);
 
-/* PAS DE REMPLISSAGE AUTOMATIQUE DU NAVIGATEUR DANS LUCIE (Charles, 3 octobre
-   2026 : « j'ai cela partout dans les champs, c'est insupportable »). Safari et
+/* PAS DE REMPLISSAGE AUTOMATIQUE DU NAVIGATEUR DANS LUCIE. Safari et
    Chrome reconnaissent « nom », « prénom » dans un champ et y proposent les
    contacts et les saisies passées, par-dessus les listes de Lucie. Un champ
    qui DÉCLARE son remplissage (connexion : username, current-password,
    one-time-code) le garde ; tous les autres le perdent — aussi ceux qui
    naissent plus tard, d'où l'observateur. */
 let compteurChamps = 0;
-/* LE CORRECTEUR ET LES CHAMPS D'IDENTITÉ (12 octobre 2026, Charles : « un correcteur pour ce qu'on
-   écrit, pas dans les champs de saisie de nom » ; « j'insiste : enlève la complétion automatique
-   dans les champs de nom »). Un seul endroit, comme le remplissage : aucun écran n'a rien à faire.
+/* LE CORRECTEUR ET LES CHAMPS D'IDENTITÉ. Un seul endroit, comme le remplissage : aucun écran n'a rien à faire.
      · Ce qu'on ÉCRIT (zone de texte, éditeur, titre, motif) : correcteur du navigateur, en français.
      · Un champ d'IDENTITÉ (nom, prénom, matricule, NISS, adresse, téléphone, courriel, code,
        recherche…) : ni correcteur, ni majuscule automatique, ni complétion — même s'il en

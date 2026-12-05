@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LES NOTIFICATIONS SUR LE TÉLÉPHONE — CE QUI PART, ET À QUI (3.5.767, Charles : « une app Lucie pour avoir les notifs sur
-   iPhone » ; tranché : pour tous — personnel, professeurs, étudiants). Ici, le personnel de Lucie :
+/* (CS) LES NOTIFICATIONS SUR LE TÉLÉPHONE — CE QUI PART, ET À QUI. Ici, le personnel de Lucie :
    • un téléphone s'abonne depuis Mon compte (`push_abonnement`, un par appareil, au nom du compte) ;
    • toutes les 30 secondes, ce que la cloche de Lucie annonce (`lucie_notification`, la règle du fil : à sa personne, ou à son
      rôle et dans ses sections) et les messages de la Communication (`communication_destinataire`) partent vers ses téléphones ;
@@ -92,7 +91,7 @@ export async function passagePush() {
   } finally { enCours = false; }
 }
 
-/* LES ESPACES, DERRIÈRE LE MUR (3.5.768) : les téléphones des professeurs et des étudiants sont abonnés au PORTAIL. Lucie lui
+/* LES ESPACES, DERRIÈRE LE MUR : les téléphones des professeurs et des étudiants sont abonnés au PORTAIL. Lucie lui
    dépose quoi annoncer, et à qui : aux professeurs (compte de Lucie = identifiant de leur espace) ce que leur cloche annonce et les
    messages de la Communication ; aux étudiants les messages de l'école et les documents déposés dans leur espace. */
 let enCoursEspaces = false;

@@ -66,7 +66,7 @@ export default function DiagnosticAnnees({ annee, ueNum = null, onClose, onFini 
         </button>
       </> : null}>
         <div className="space-y-3">
-          {/* 3.5.986 — l'explication passe dans « ? » (Charles, 4 décembre 2026). */}
+          {/* l'explication passe dans « ? ». */}
           <p className="text-second text-slate-500">
             Année de travail : <b>{annee}</b>{' '}
             <BulleAide titre="Où sont les notes ?">Ce que chaque année contient. L'année de travail est celle que voient

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES TEXTES DE L'IIP, ÉCRITS PAR PARTIES DANS LUCIE (3.1.489, Charles, 30 octobre 2026 : « que les procédures soient
+// LES TEXTES DE L'IIP, ÉCRITS PAR PARTIES DANS LUCIE (3.1.489: « que les procédures soient
 // aussi sur ce modèle par partie ; cela rendrait les choses plus claires ; Lucie deviendrait l'endroit où on les crée,
 // pas où on les importe ; l'endroit aussi pour les imprimer »). Tranché : les textes que l'IIP rédige (procédures, RDE,
 // ROI, notes) ; une partie se compose comme le mode d'emploi ; l'existant se DÉCOUPE à ses titres ; tout de suite.
@@ -49,8 +49,7 @@ export function decouperEnParties(html, titreDocument = '') {
   const blocs = racine.childNodes.filter(n => n.nodeType === 1 || String(n.text || '').trim());
   const tagDe = b => b.tagName?.toLowerCase();
   const compte = h => blocs.filter(b => tagDe(b) === h).length;
-  /* LE NIVEAU DES PARTIES (3.1.493, Charles, circulaire de rentrée : « sois malin, tu ne mets pas de menu alors que tu
-     as des titres »). Un titre qui n'apparaît qu'UNE fois est le titre du document, pas une partie : on prend le plus
+  /* LE NIVEAU DES PARTIES. Un titre qui n'apparaît qu'UNE fois est le titre du document, pas une partie : on prend le plus
      haut niveau qui revient au moins deux fois ; le suivant donne les points. */
   const tous = ['h1', 'h2', 'h3', 'h4'].filter(h => compte(h) > 0);
   const repetes = tous.filter(h => compte(h) >= 2);

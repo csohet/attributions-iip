@@ -120,7 +120,7 @@ export default function PurgeResultats({ anneeCourante, onClose, onPurge }) {
     <Fenetre icone={IconTrash} titre="Vider des résultats ou des inscriptions"
       large="grande" ton="alerte" onFermer={onClose}>
       <div className="space-y-4">
-        {/* 3.5.986 — LE PETIT TRAIN « PÉRIMÈTRE → SIMULATION → EXÉCUTER » (Charles, 4 décembre 2026) ; la règle passe dans « ? ». */}
+        {/* LE PETIT TRAIN « PÉRIMÈTRE → SIMULATION → EXÉCUTER » ; la règle passe dans « ? ». */}
         <div className="flex items-center gap-3">
           <div className="flex-1 max-w-md">
             <FriseEtapes compacte etapes={[

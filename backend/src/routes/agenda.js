@@ -25,10 +25,10 @@ r.get('/flux/:fichier', (req, res) => {
   // Même réponse pour un jeton faux ou révoqué : rien ne se devine.
   if (!u) return res.status(404).type('text/plain').send('Lien inconnu ou remplacé.');
   const depuis = new Date(Date.now() - 60 * 86400e3).toISOString().slice(0, 10);
-  // Les séances, puis les visites de stage du professeur (3.5.057).
+  // Les séances, puis les visites de stage du professeur.
   let visites = [];
   try { visites = u.professeur_id ? evenementsDesVisites(visitesDuProf(u.professeur_id, depuis, '9999-12-31')) : []; } catch { /* table absente */ }
-  // Les examens et les délibérations de ses cours et unités (3.5.142), de l'année en cours et de la suivante.
+  // Les examens et les délibérations de ses cours et unités, de l'année en cours et de la suivante.
   let dates = [];
   try {
     const an = db.prepare("SELECT code FROM annee_scolaire WHERE active = 1").get()?.code;

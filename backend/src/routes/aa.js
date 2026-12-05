@@ -70,9 +70,7 @@ function inventaireAA(code) {
 }
 const estDirection = u => NIVEAU_DIRECTION.includes(u?.role);
 
-/* LA PHRASE QUI INTRODUIT LES ACQUIS (Charles, 25 septembre 2026 — « des
- * phrases introductives, pas seulement à l'AA mais globale, comme dans le
- * dossier pédagogique »). Le dossier énonce ses acquis sur trois niveaux :
+/* LA PHRASE QUI INTRODUIT LES ACQUIS. Le dossier énonce ses acquis sur trois niveaux :
  * une phrase pour toute l'unité (« Pour atteindre le seuil de réussite,
  * l'étudiant sera capable : »), des chapeaux qui ouvrent chacun un groupe
  * (« face à des situations appliquées à l'imagerie médicale, »), puis les
@@ -112,8 +110,7 @@ export function introductionAcquis(ueNum) {
   return { texte: introductionDuDP(Number(ueNum)) || PHRASE_USAGE_ACQUIS, proposee: true };
 }
 
-/* LES FAUX ACQUIS QUI NE SONT QU'UN SOUS-POINT (3.5.360, Charles, 12 novembre 2026, UE 337 : « tu le décodes bien dans les sous-points,
-   mais à l'étape 1 cela disparaît ; on ne sait pas pondérer »). La réparation des sous-points (3.5.094) a rangé les lignes « – … » dans
+/* LES FAUX ACQUIS QUI NE SONT QU'UN SOUS-POINT. La réparation des sous-points a rangé les lignes « – … » dans
    la description de leur acquis, mais deux copies restaient acquis à part entière (AA337.8, AA337.9) : deux colonnes de trop à l'étape 1,
    une pondération faussée. Au démarrage, un acquis dont le texte est exactement un sous-point d'un AUTRE acquis de la même unité, et
    qui ne porte AUCUNE trace (inventaireAA), est retiré ; un acquis noté ou pondéré n'est jamais touché. */
@@ -141,8 +138,7 @@ export function retirerSousPointsDoublons() {
   return retires;
 }
 
-/* RECALER LES ACQUIS SUR LE DOSSIER (3.5.794, Loubna ROUGUI, UE 66 et 79 : « l'étape 0 compte 3 acquis, l'étape 1 en reprend 5 » ;
-   Charles, 30 novembre 2026 : « recaler les textes »). L'import avait fait des sous-points du dossier des acquis à part entière, et
+/* RECALER LES ACQUIS SUR LE DOSSIER. L'import avait fait des sous-points du dossier des acquis à part entière, et
    décalé les textes : AA79.2 portait « les caractéristiques du public », sous-point de 79.1, alors que les notes AA79.2 du classeur
    portent sur le vrai deuxième acquis. LES CODES NE BOUGENT PAS : on lit les acquis du dossier (les « - » du premier niveau, leurs
    « - » en retrait devenant des lignes « – » de leur description), on remet le texte du i-ème vrai acquis sur AA<ue>.i, et l'on retire
@@ -306,7 +302,7 @@ r.get('/:code', (req, res) => {
 });
 
 // ── Créer un AA ──────────────────────────────────────────────────────────────
-// LA FICHE UE N'AVAIT AUCUN BOUTON POUR AJOUTER UN ACQUIS (Charles, 6 octobre
+// LA FICHE UE N'AVAIT AUCUN BOUTON POUR AJOUTER UN ACQUIS (
 // 2026 : « je ne sais pas encoder les AA directement dans la fiche UE ») — la
 // route existait, réservée au compte technique, et rien ne l'appelait. Même
 // main que pour corriger un libellé : la direction. Le code se déduit
@@ -426,12 +422,11 @@ r.post('/ue/:ueNum/renumeroter', (req, res) => {
     acquis: db.prepare('SELECT aa_code, aa_num, description FROM aa WHERE ue_num = ? ORDER BY aa_num').all(ueNum) });
 });
 
-/* RATTACHER À L'ACQUIS PRÉCÉDENT (3.5.094, Charles : « les sous-acquis donnent la note de l'acquis ; on ne va pas plus en
- * détail »). L'import du dossier pédagogique coupait les sous-points d'un acquis (« réaliser et présenter un premier bilan… : »
+/* RATTACHER À L'ACQUIS PRÉCÉDENT. L'import du dossier pédagogique coupait les sous-points d'un acquis (« réaliser et présenter un premier bilan… : »
  * suivi de « comparer…, », « identifier… ; ») en chapeau et en acquis de plus. Le geste rend le sous-point à son acquis — une
  * ligne « – … » de sa description, avec le chapeau qui le précédait quand c'était, lui aussi, un sous-point —, supprime le faux
  * acquis et renumérote les suivants (codes réécrits partout, `recoder`). Simulation d'abord. REFUSÉ dès que le faux acquis
- * ou un acquis à renuméroter porte une note, un poids, une motivation… (tranché : les UE déjà notées ne bougent pas). */
+ * ou un acquis à renuméroter porte une note, un poids, une motivation…. */
 r.post('/:code/sous-point', (req, res) => {
   if (!estDirection(req.user)) return res.status(403).json({ error: 'Réservé à la direction' });
   const x = db.prepare('SELECT * FROM aa WHERE aa_code = ?').get(req.params.code);

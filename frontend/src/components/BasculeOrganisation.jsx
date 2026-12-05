@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * RÉPARTIR LES LIGNES D'UNE UE ENTRE DEUX ORGANISATIONS (Charles, 30 septembre
- * 2026). Le tronc commun d'Optométrie est suivi aussi par les orthoptistes :
+ * RÉPARTIR LES LIGNES D'UNE UE ENTRE DEUX ORGANISATIONS. Le tronc commun d'Optométrie est suivi aussi par les orthoptistes :
  * Optométrie en organisation 1, Orthoptie en 2 (3 pour la 282).
  *
  * « Je ne veux pas effacer mes groupes (mais je peux mettre zéro période). Je
@@ -90,8 +89,7 @@ export default function BasculeOrganisation({ ueNum, onClose, onFait }) {
       const tenu = n => (j.organisations.find(o => o.num === n)?.sections || []).some(s => s !== autre);
       let n = 1; while (tenu(n)) n++;
       /* UNE SEULE SECTION (AeSI) : l'organisation cible ne peut pas être celle où sont déjà toutes les lignes — sinon
-         cocher « déplacer » ne déplace rien (3.5.683, Charles : « quand je veux déplacer de l'une à l'autre, il ne se passe
-         rien »). On propose alors l'organisation 2, ou la dernière qui existe. */
+         cocher « déplacer » ne déplace rien. On propose alors l'organisation 2, ou la dernière qui existe. */
       if (j.sections.length === 1) {
         const nums = [...new Set(j.lignes.map(l => Number(l.num_organisation) || 1))].sort((a, b) => a - b);
         n = nums.length > 1 ? nums[nums.length - 1] : (nums[0] === 1 ? 2 : 1);
@@ -141,7 +139,7 @@ export default function BasculeOrganisation({ ueNum, onClose, onFait }) {
     } catch (e) { setErreur(e.message); return null; } finally { setEnCours(false); }
   };
   const verifier = async () => { const j = await appeler(true); if (j) setVerif({ ...j, cle }); };
-  /* ENREGISTRER VÉRIFIE D'ABORD (3.5.683) : le bouton restait gris tant qu'on n'avait pas cliqué « Vérifier » — on
+  /* ENREGISTRER VÉRIFIE D'ABORD : le bouton restait gris tant qu'on n'avait pas cliqué « Vérifier » — on
      croyait que rien ne se passait. Il vérifie lui-même, montre ce qu'il signale, et demande avant d'écrire. */
   const enregistrer = async () => {
     if (!verifValide) {

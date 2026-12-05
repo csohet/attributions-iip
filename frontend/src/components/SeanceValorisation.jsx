@@ -32,7 +32,7 @@ import EnvoiMailModal from './EnvoiMailModal.jsx';
  * concerne l'unité entière, et l'écran le dit.
  */
 export default function SeanceValorisation({ ueNum, ueNom, annee, onClose }) {
-  /* L'ENVOI SE FAIT PAR ÉTUDIANT (Charles, 9 octobre 2026). Le procès-verbal
+  /* L'ENVOI SE FAIT PAR ÉTUDIANT. Le procès-verbal
      porte toute l'unité : il ne part pas aux étudiants. Chacun reçoit SON
      attestation, et elle seule — le serveur les rend déjà une par une. */
   const envoiMail = useEnvoiMail();

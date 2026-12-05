@@ -10,8 +10,7 @@ import { MenuPoints, BulleAide } from '../components/ui.jsx';
 import { FriseEtapes } from '../components/graphiques.jsx';
 import { IconSitemap, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconPuzzle, IconCalendarWeek, IconTimeline, IconTrash, IconHistory, IconUserCheck, IconCalendarCog, IconWand, IconEye, IconArrowLeft, IconArrowRight, IconTool, IconChevronDown, IconChevronLeft, IconChevronRight, IconGlass, IconX } from '@tabler/icons-react';
 
-/* LE LABORATOIRE SE FAIT PAR ÉTAPES (3.1.465, Charles, 29 octobre 2026 : « pas clair ; il faut que ça se fasse
-   par étape, avec en dernier la visualisation de l'horaire »). L'ordre est celui du travail : ce qu'on organise
+/* LE LABORATOIRE SE FAIT PAR ÉTAPES. L'ordre est celui du travail : ce qu'on organise
    (le schéma), quand (le temps), en combien de groupes, dans quelles plages, avec quels enseignants, puis la
    semaine se calcule et se verse ; l'horaire se regarde à la fin. Chaque étape dit ce qu'on y fait. */
 export const ETAPES_LABO = [
@@ -37,10 +36,7 @@ const CohortesBloc = lazy(() => import('../components/CohortesBloc.jsx'));
 const SimulationAnnee = lazy(() => import('./GroupesCommuns.jsx').then(m => ({ default: m.SimulationAnnee })));
 
 /**
- * LE LABORATOIRE TEMPOREL DE LUCIE (Charles, 10 octobre 2026 : « on zoome pour
- * voir le détail de l'unité, on dézoome pour avoir une vision méta » ; « le verre
- * ne se voit qu'au dernier zoom, sinon c'est illisible ; pour le reste ce sont
- * des tuiles »).
+ * LE LABORATOIRE TEMPOREL DE LUCIE.
  *
  * Trois niveaux, une seule source — la grille d'organisation (`/api/grille`) :
  *   · L'ANNÉE : chaque UE est une tuile posée sur ses semaines ; on la glisse
@@ -58,7 +54,7 @@ const SimulationAnnee = lazy(() => import('./GroupesCommuns.jsx').then(m => ({ d
 
 const NOMS_MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const parEtudiant = a => (Number(a.periodes) || 0) / Math.max(1, Number(a.groupes) || 1);
-/* HORS DU DOSSIER (3.5.971, Charles, UE 66 : « ME est en dehors ») : une activité d'un type marqué « hors du dossier » (réglage par type,
+/* HORS DU DOSSIER : une activité d'un type marqué « hors du dossier » (réglage par type,
    Référentiels → Activités ; International — ME d'office) reste dans la charge du professeur, mais ne remplit pas le cours et ne puise
    pas dans l'autonomie de l'UE. Elle se montre à part, sous le verre. */
 const estHors = a => a?.activite_role === 'hors';
@@ -67,7 +63,7 @@ const arrondi = n => Math.round(n * 10) / 10;
 const lettre = i => String.fromCharCode(65 + (i % 26));
 const estGroupes = lib => /\bTP\b|travaux pratiques|labo|séminaire|seminaire/i.test(lib || '');
 
-/* 3.5.986 — UN SEUL TRAIN DE CINQ ÉTAPES (Charles, 4 décembre 2026 : « les étapes en petit train ; une chose, une place »).
+/* UN SEUL TRAIN DE CINQ ÉTAPES.
    Le schéma et l'horaire ont leur écran unique (Organisation → Schéma de capitalisation, → L'horaire des cours) : le labo y
    renvoie par un lien (« Plus »), il ne les redessine plus. Les étapes ne sont plus dans le rail. */
 const TRAIN_LABO = ETAPES_LABO.filter(e => e.k !== 'schema' && e.k !== 'horaire');
@@ -77,7 +73,7 @@ export default function LaboratoireTemporel() {
   const peutEcrire = passeRole(['admin', 'editeur', 'coordination']);
   const [sections, setSections] = useState([]);
   const [section, setSection] = useState(() => { try { return localStorage.getItem('lucie.labo.section') || ''; } catch { return ''; } });
-  // Les cohortes de la section (3.1.281) : chaque organisation en sert une.
+  // Les cohortes de la section : chaque organisation en sert une.
   const [listeCohortes, setListeCohortes] = useState([]);
   useEffect(() => {
     if (!section) return;
@@ -89,12 +85,12 @@ export default function LaboratoireTemporel() {
   const [types, setTypes] = useState([]);
   const [erreur, setErreur] = useState(null);
   const [zoom, setZoom] = useState('annee');
-  const [outils, setOutils] = useState(false);   // le menu « Outils » de la barre (3.5.116)
-  /* UN SEUL LABORATOIRE (Charles, 10 octobre 2026 : « réunis tout dans le labo ») :
+  const [outils, setOutils] = useState(false);   // le menu « Outils » de la barre
+  /* UN SEUL LABORATOIRE :
      quatre faces sur la même section et le même bloc — le temps (l'année, les
      couches, le verre), les groupes (briques, plan des groupes), la semaine
      (simulation, plan enregistré) et le schéma de capitalisation. */
-  /* LES FACES SONT DANS LE RAIL (Charles, 10 octobre 2026 : « sous-menu rail »),
+  /* LES FACES SONT DANS LE RAIL,
      comme les étapes de l'unité : un clic sur l'une d'elles depuis un autre écran
      est noté par l'axe (`lucie.outil`) et ouvre la bonne face. */
   const [face, setFace] = useState(() => {
@@ -108,16 +104,15 @@ export default function LaboratoireTemporel() {
   const [choix, setChoix] = useState(null);           // n° de l'UE choisie
   const [glisse, setGlisse] = useState(null);         // { ue, de, a } pendant un geste
   const [rev, setRev] = useState(0);                  // chaque relecture renouvelle le verre ouvert
-  /* LES VERRES CÔTE À CÔTE (Charles, 10 octobre 2026 : « mettre des verres l'un à
-     côté de l'autre, en carrousel, les changer d'ordre, comparer des UE »). */
+  /* LES VERRES CÔTE À CÔTE. */
   const [rangee, setRangee] = useState([]);           // n° d'UE, dans l'ordre choisi
   const [debutRangee, setDebutRangee] = useState(0);
   const [cohortes, setCohortes] = useState(false);
 
-  /* REMPLIR LES VERRES DEPUIS LES ATTRIBUTIONS (Charles, 10 octobre 2026) : le
+  /* REMPLIR LES VERRES DEPUIS LES ATTRIBUTIONS : le
      travail dans l'autre sens — ce qui est déjà attribué remplit les verres.
      Compte rendu d'abord ; un cours déjà découpé n'est remplacé que sur demande. */
-  /* LE GRAND NETTOYAGE (Charles, 10 octobre 2026) : sauvegarder, vider, puis
+  /* LE GRAND NETTOYAGE : sauvegarder, vider, puis
      proposer de réimporter depuis les attributions. Une sauvegarde se restaure. */
   async function grandNettoyage() {
     const corps = { annee_scolaire: annee, section };
@@ -205,8 +200,7 @@ export default function LaboratoireTemporel() {
     const de = indexDe(u.sem_debut), a = indexDe(u.sem_fin);
     return de >= 0 && a >= 0 ? { de, a, posee: true } : { de: Math.max(0, premiereCours), a: Math.max(0, derniereCours), posee: false };
   };
-  /* LES PISTES NE BOUGENT PAS SOUS LA MAIN (Charles, 10 octobre 2026 : « quand je
-     change la taille d'une tuile, elle bascule en bas ; on dirait un bug »). Elles
+  /* LES PISTES NE BOUGENT PAS SOUS LA MAIN. Elles
      se rangeaient dans l'ordre des DATES : raccourcir une UE changeait son rang, et
      la tuile sautait de piste. Elles se rangent désormais dans l'ordre du NUMÉRO
      d'UE — chaque UE prend la première piste où elle ne chevauche personne —, et
@@ -240,12 +234,8 @@ export default function LaboratoireTemporel() {
     if (!r.ok) { const j = await r.json().catch(() => ({})); setErreur(j.error || `Erreur ${r.status}`); return; }
     await charger();
   }
-  /* DÉDOUBLER UNE UE (Charles, 10 octobre 2026 : AESI, une moitié en stage de
-     Toussaint à Noël, l'autre de Carnaval à Pâques ; pendant que l'une est en stage,
-     l'autre a des UE). L'organisation suivante paraît comme une tuile à part. */
-  /* L'ORGANISATION DE BASE (Charles, 10 octobre 2026 : « tu as le schéma de
-     capitalisation, tu sais ce qui dépend de quoi ; donc tu sais faire une
-     organisation de base »). Lucie propose, on lit le compte rendu, on retouche. */
+  /* DÉDOUBLER UNE UE. L'organisation suivante paraît comme une tuile à part. */
+  /* L'ORGANISATION DE BASE. Lucie propose, on lit le compte rendu, on retouche. */
   async function organisationDeBase() {
     const corps = { annee_scolaire: annee, section };
     const r0 = await fetch('/api/grille/organisation-de-base', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ ...corps, simulation: true }) });
@@ -336,9 +326,7 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
   // Un stage d'une organisation ne gêne que la même organisation des UE dédoublées ; une UE commune est gênée par tous.
   const pendantStage = u => !u.stage && etendue(u).posee && stagesBloquants.some(s => (!s.org || u.nb_organisations < 2 || s.org === u.num_organisation) && etendue(u).de <= s.a && etendue(u).a >= s.de);
 
-  /* LES COUCHES DANS LE TEMPS (Charles, 10 octobre 2026 : « le contenu de la tuile
-     est le reflet du verre, mais temporellement : l'évaluation à la fin, théorie
-     et exercices en suivant ou en parallèle »). Chaque cours est une petite ligne
+  /* LES COUCHES DANS LE TEMPS. Chaque cours est une petite ligne
      du temps de ses activités ; deux activités qui se chevauchent passent l'une
      sous l'autre. Une activité sans dates court sur toute l'unité — l'évaluation,
      elle, se place d'office sur sa dernière semaine de cours. */
@@ -382,13 +370,11 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
     if (!r.ok) { setErreur(j.error || `Erreur ${r.status}`); return; }
     await charger();
   }
-  /* À LA SUITE OU EN PARALLÈLE, D'UN CLIC (Charles, 10 octobre 2026 : « jouer sur
-     les juxtapositions et déterminer la temporalité »). À la suite : les activités
+  /* À LA SUITE OU EN PARALLÈLE, D'UN CLIC. À la suite : les activités
      s'enchaînent dans l'ordre du verre, chacune sur une durée proportionnelle à ses
      périodes, l'évaluation sur la dernière semaine. En parallèle : toutes sur toute
      l'unité. On ajuste ensuite barre par barre. */
-  /* LES MÉLANGES (Charles, 10 octobre 2026 : « je dois faire des mixes : pouvoir
-     cocher et dire ce qui est en parallèle ») : les activités cochées d'un cours
+  /* LES MÉLANGES : les activités cochées d'un cours
      forment UN bloc en parallèle ; « à la suite » enchaîne les autres avant et
      après, ce bloc prenant la place de la première activité cochée. */
   const [coches, setCoches] = useState({});              // `${ue}#${cours}` → [k…]
@@ -461,8 +447,7 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
 
   return (
     <div className="space-y-3">
-      {/* LA BARRE TIENT SUR UNE LIGNE (3.5.116, Charles : « le menu passe plus bas » — les boutons passaient sur deux lignes
-          et poussaient les étapes). Section, bloc, zoom ; les gestes vont dans « Outils » ; l'aide passe sous l'étape. */}
+      {/* LA BARRE TIENT SUR UNE LIGNE. Section, bloc, zoom ; les gestes vont dans « Outils » ; l'aide passe sous l'étape. */}
       <div className="flex flex-nowrap items-center gap-2 min-w-0">
         <IconeLaboratoire size={26} className="text-iip-blue flex-none" />
         <h1 className="titre-ecran m-0 mr-2 whitespace-nowrap">Le laboratoire temporel</h1>
@@ -478,7 +463,7 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
             <button key={k} disabled={k === 'ue' && !ueChoisie} onClick={() => setZoom(k)}
               className={`whitespace-nowrap ${zoom === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'} disabled:opacity-40`}>{l}</button>))}
         </div>}
-        {/* 3.5.986 — « Outils » devient « Plus » (MenuPoints) ; il porte aussi les liens vers le schéma et l'horaire. */}
+        {/* « Outils » devient « Plus » (MenuPoints) ; il porte aussi les liens vers le schéma et l'horaire. */}
         <div className="flex-1" />
         {(() => {
           const items = [];
@@ -499,7 +484,7 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
         })()}
       </div>
       {(() => {
-        /* LE PETIT TRAIN (3.5.986) : cinq étapes cliquables ; ce qu'on fait ici et l'aide du zoom passent dans « ? ». */
+        /* LE PETIT TRAIN : cinq étapes cliquables ; ce qu'on fait ici et l'aide du zoom passent dans « ? ». */
         const i = Math.max(0, TRAIN_LABO.findIndex(e => e.k === face));
         const e = TRAIN_LABO[i];
         return (
@@ -556,7 +541,7 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
                     coches={coches} onCocher={(c, k) => basculerCoche(u, c, k)}
                     onDeplacer={ev => geste(ev, u, 'deplacer')} onDebut={ev => geste(ev, u, 'debut')} onFin={ev => geste(ev, u, 'fin')}
                     onOuvrir={() => {
-                      /* LE DOUBLE-CLIC ZOOME (Charles, 10 octobre 2026) : l'année → les
+                      /* LE DOUBLE-CLIC ZOOME : l'année → les
                          couches → le verre ; dans le verre, il ramène à l'année. */
                       setChoix(u.cle);
                       setZoom(z => (z === 'annee' ? 'couches' : u.stage ? 'annee' : 'ue'));
@@ -598,17 +583,17 @@ Les étudiants se répartissent ensuite entre les organisations (répartition de
         <Verre key={`${ueChoisie.cle}-${rev}`} u={ueChoisie} types={types} annee={annee} section={section}
           peutEcrire={peutEcrire} onRetour={() => setZoom('couches')} onAnnee={() => setZoom('annee')} onEnregistre={charger} />)}
 
-      {/* UN SEUL « ÉTAPE SUIVANTE », EN BAS (3.5.986) ; à la dernière étape, le lien vers l'horaire des cours. */}
+      {/* UN SEUL « ÉTAPE SUIVANTE », EN BAS ; à la dernière étape, le lien vers l'horaire des cours. */}
       {(() => {
         const i = Math.max(0, TRAIN_LABO.findIndex(e => e.k === face)), ap = TRAIN_LABO[i + 1];
-        /* 3.6.009 — « Étape suivante » est au bout du train, en haut ; ici, à la dernière étape seulement, le lien vers l'horaire. */
+        /* « Étape suivante » est au bout du train, en haut ; ici, à la dernière étape seulement, le lien vers l'horaire. */
         return ap ? null : <div className="pt-1">{<button type="button" className="bouton inline-flex items-center gap-1.5" onClick={() => versEcran('horaire-semaine')}>Consulter l’horaire des cours <IconArrowRight size={15} /></button>}</div>;
       })()}
     </div>
   );
 }
 
-/* La légende de l'année (3.5.986 : passée dans « ? »). */
+/* La légende de l'année. */
 function LegendeTemps() {
   return (
     <span className="mt-2 flex flex-col gap-1 text-second text-slate-500">
@@ -619,9 +604,8 @@ function LegendeTemps() {
     </span>);
 }
 
-/* DE L'UNI COLORÉ, PAS DE HACHURES (Charles, 10 octobre 2026 : « pas de lignes
-   zébrées, je préfère de l'uni coloré »). */
-// Ce qui reste à remplir est VIDE : pas de couleur (Charles, 10 octobre 2026 : « quand le verre est vide, il n'y a pas de couleur dedans »).
+/* DE L'UNI COLORÉ, PAS DE HACHURES. */
+// Ce qui reste à remplir est VIDE : pas de couleur.
 const HACHURE = 'var(--blanc)';
 const FOND_STAGE = 'color-mix(in srgb, rgb(var(--gris-500)) 16%, var(--blanc))';
 const fondSemaine = t => (t === 'ev1' || t === 'ev2' ? 'color-mix(in srgb, var(--c-attente) 13%, transparent)'
@@ -645,7 +629,7 @@ function Entete({ semaines }) {
 /* UNE TUILE PAR UE — la tuile de Lucie : blanche, liseré de la couleur de l'UE,
    texte à l'encre. Le stage est hachuré ; une UE sans dates, en pointillé. */
 function TuileUE({ u, zoom, choisie, posee, pendantStage, style, onDeplacer, onDebut, onFin, onOuvrir, couches, span, semaines = [], peutEcrire, onActivite, onArranger, coches = {}, onCocher }) {
-  /* LA TUILE SE COUPE AUX VACANCES (Charles, 10 octobre 2026) : pas de cours ces
+  /* LA TUILE SE COUPE AUX VACANCES : pas de cours ces
      semaines-là, sauf si l'UE a décidé d'en donner (« faites sauter les congés »). */
   const n = span ? span.a - span.de + 1 : 1;
   const coupures = span && !u.cours_pendant_conges && !u.stage
@@ -657,7 +641,7 @@ function TuileUE({ u, zoom, choisie, posee, pendantStage, style, onDeplacer, onD
     <div className="absolute rounded-r-tuile overflow-hidden select-none cursor-grab"
       style={{ ...style, borderLeft: `4px solid ${u.stage ? 'rgb(var(--gris-500))' : teinte}`, border: `1px ${posee ? 'solid' : 'dashed'} ${choisie ? 'var(--c-principal)' : 'rgb(var(--gris-200))'}`,
         borderLeftWidth: 4, borderLeftStyle: 'solid', borderLeftColor: u.stage ? 'rgb(var(--gris-500))' : teinte,
-        // La tuile est COLORÉE de son UE, pour se lire (Charles, 10 octobre 2026).
+        // La tuile est COLORÉE de son UE, pour se lire.
         background: u.stage ? FOND_STAGE : `color-mix(in srgb, ${teinte} 16%, var(--blanc))`,
         boxShadow: choisie ? '0 0 0 2px color-mix(in srgb, var(--c-principal) 25%, transparent)' : undefined }}
       onPointerDown={onDeplacer} onDoubleClick={onOuvrir}
@@ -734,7 +718,7 @@ function ResumeUE({ u, semaines, peutEcrire, pendantStage, onStage, onConges, on
       <div className="flex flex-wrap items-center gap-2">
         <b className="titre-carte">{nomUE(u)} — {u.ue_nom}</b>
         <span className="flex-1" />
-        {/* LA COHORTE QU'ELLE SERT (3.1.281) : sa classe se déduit du schéma de cette cohorte. */}
+        {/* LA COHORTE QU'ELLE SERT : sa classe se déduit du schéma de cette cohorte. */}
         {(u.nb_organisations > 1 || cohortes.length > 1) && (peutEcrire
           ? <label className="text-second text-slate-600 flex items-center gap-1" title="La cohorte que cette organisation sert. Sa classe (bloc) se lit dans le schéma de capitalisation de cette cohorte.">
               Cohorte
@@ -843,10 +827,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   const [modifies, setModifies] = useState(() => new Set());
   const [enCours, setEnCours] = useState(false);
   const [cible, setCible] = useState(null);
-  /* LES DEUX VERRES (3.5.901, Charles, 2 décembre 2026 : « couper en deux : le choix pédagogique, puis le second verre à droite qui
-     fait le calcul du nombre de groupes » ; « on détermine d'abord les activités, en couches ; on répartit l'autonomie ; on détermine
-     ensuite les tailles de groupe et les locaux ; cela génère le nombre de groupes » ; tranché : l'effectif prévu, sinon les inscrits ;
-     forcer reste permis, le calcul écrit à côté). Le verre de gauche = ce que vit UN étudiant ; celui de droite = les groupes,
+  /* LES DEUX VERRES. Le verre de gauche = ce que vit UN étudiant ; celui de droite = les groupes,
      effectif ÷ la plus petite capacité (local, taille max de l'activité, plafond du cours), règle `groupesPour`. */
   const [simu, setSimu] = useState(null);           // { locaux: [{id, libelle, capacite}], effectif, selon }
   const [effSaisi, setEffSaisi] = useState('');
@@ -864,7 +845,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   }, [section, annee, u.ue_num]); // eslint-disable-line react-hooks/exhaustive-deps
   const effectif = Number(simu?.effectif) || 0;
   const capLocal = id => Number((simu?.locaux || []).find(t => Number(t.id) === Number(id))?.capacite) || 0;
-  // Un local précis (3.5.927) : ses places font la capacité ; sinon celle du type.
+  // Un local précis : ses places font la capacité ; sinon celle du type.
   const salleDe = a => (a.local_nom ? (simu?.salles || []).find(x => x.nom === a.local_nom) : null);
   const capDe = a => (a.local_nom ? Number(salleDe(a)?.places) || 0 : capLocal(a.type_local_id));
   const aCritere = (a, c) => capDe(a) > 0 || Number(a.max_groupe) > 0 || Number(c?.plafond_groupe) > 0;
@@ -899,7 +880,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   const barre = types.filter(t => (COURANTES.test(t.libelle || '') && !t.section) || ajoutees.includes(String(t.id)))
     .concat(types.filter(t => t.role === 'evaluation').slice(0, 1))
     .filter((t, i, l) => l.findIndex(x => x.id === t.id) === i);
-  /* LA BURETTE DE L'UE (Charles, 10 octobre 2026) : l'autonomie que le dossier
+  /* LA BURETTE DE L'UE : l'autonomie que le dossier
      donne à l'unité, pleine au départ, qui se vide quand un cours en prend pour
      contenir ce qui déborde. La capacité d'un cours, c'est ses périodes du
      dossier plus l'autonomie qu'il a prise (grille_cours.autonomie_placee). */
@@ -908,11 +889,9 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   const autonomieReste = arrondi(autonomieUE - autonomiePrise);
   const capacite = c => (Number(c.cours_per) || 0) + (Number(c.autonomie_placee) || 0);
   const total = cours.reduce((t, c) => t + Math.max(capacite(c), sommeEtudiant(c)), 0);
-  // Plus bas (3.5.925, Charles : « ça prend trop en hauteur ») : 380 px pour toute l'UE, entre 2,4 et 4 px par période.
+  // Plus bas : 380 px pour toute l'UE, entre 2,4 et 4 px par période.
   const PX = Math.max(2.4, Math.min(4, 380 / Math.max(1, total)));
-  /* LA BURETTE SE VIDE TOUTE SEULE (Charles, 10 octobre 2026 : « si on dépasse le
-     verre, il faut dire : attention, je dois prendre des heures d'autonomie ; et si
-     on augmente, automatiquement la burette se vide »). Après chaque geste, ce qui
+  /* LA BURETTE SE VIDE TOUTE SEULE. Après chaque geste, ce qui
      dépasse le dossier se prend dans l'autonomie de l'UE, autant qu'il en reste ;
      quand le cours redescend, la burette se remplit d'autant. */
   const [avis, setAvis] = useState(null);
@@ -921,7 +900,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     cours.forEach((c, ci) => {
       const besoin = Math.max(0, arrondi(sommeEtudiant(c) - (Number(c.cours_per) || 0)));
       if (besoin > (Number(c.autonomie_placee) || 0)) changer(ci, x => x);
-      // Une activité hors du dossier ne puise plus dans l'autonomie (3.5.971) : ce qu'elle avait pris revient à l'UE.
+      // Une activité hors du dossier ne puise plus dans l'autonomie : ce qu'elle avait pris revient à l'UE.
       else if (c.activites.some(estHors) && besoin < (Number(c.autonomie_placee) || 0)) changer(ci, x => x);
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -932,7 +911,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       const autres = next.reduce((t, x, i) => t + (i === ci ? 0 : Number(x.autonomie_placee) || 0), 0);
       const besoin = Math.max(0, arrondi(sommeEtudiant(c) - (Number(c.cours_per) || 0)));
       const prise = arrondi(Math.min(besoin, Math.max(0, autonomieUE - autres)));
-      /* QUAND IL N'Y EN A PLUS, IL N'Y EN A PLUS (Charles, 10 octobre 2026) : un
+      /* QUAND IL N'Y EN A PLUS, IL N'Y EN A PLUS : un
          geste qui ferait déborder le cours au-delà de la burette est refusé. Seul un
          cours qui déborde déjà (enregistré ainsi) reste tel quel, signalé. */
       const avantBesoin = Math.max(0, arrondi(sommeEtudiant(cs[ci]) - (Number(cs[ci].cours_per) || 0)));
@@ -952,7 +931,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   };
   const teinteCouche = (c, k) => { const base = teinteCours(c.cours_code); return k % 2 ? `color-mix(in srgb, ${base} 72%, var(--blanc))` : base; };
 
-  /* L'AUTONOMIE NE SE PERD PAS EN SILENCE (Charles, 10 octobre 2026). À
+  /* L'AUTONOMIE NE SE PERD PAS EN SILENCE. À
      l'enregistrement, s'il en reste dans la burette, on décide — dans l'UE, à qui
      elle appartient : la répartir sur ses activités, en faire une activité, ou la
      mettre de côté volontairement, avec un motif. Le laboratoire montre ce qui est
@@ -1033,8 +1012,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     } catch (e) { await informer(`❌ ${e.message}`); } finally { setEnCours(false); }
   }
 
-  /* GLISSER UNE ACTIVITÉ POSE LES QUESTIONS DANS L'ORDRE (Charles, 10 octobre
-     2026) : réduit-elle la précédente ? de combien ? sinon, quelle place prend-
+  /* GLISSER UNE ACTIVITÉ POSE LES QUESTIONS DANS L'ORDRE : réduit-elle la précédente ? de combien ? sinon, quelle place prend-
      elle ? et si le verre déborde, prend-on de l'autonomie dans l'UE ? combien ? */
   async function deposer(ci, typeId) {
     const t = types.find(x => String(x.id) === String(typeId));
@@ -1048,7 +1026,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       reduire = await demander({ titre, message: `Cette activité réduit-elle la place de la précédente (« ${prev.activite_nom || 'activité'} », ${pPrev} p.) ?`,
         confirmer: 'Oui, elle la réduit', annuler: 'Non, elle s’ajoute' });
     }
-    // L'ÉVALUATION VAUT 4 PÉRIODES PAR DÉFAUT (3.5.839, Charles : « pour les évaluations, c'est 4 périodes de base »).
+    // L'ÉVALUATION VAUT 4 PÉRIODES PAR DÉFAUT.
     const estEval = t.role === 'evaluation' || /valuation/i.test(t.libelle || '');
     const brut = await saisir({ titre, valeur: String(estEval ? 4 : reduire ? Math.max(1, Math.round(pPrev / 2)) : Math.max(1, libre > 0 ? libre : 4)),
       message: t.role === 'hors' ? 'Hors du dossier : elle compte pour le professeur, pas dans le cours ni dans l’autonomie de l’UE. Combien de périodes par étudiant ?'
@@ -1057,7 +1035,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     if (brut == null) return;
     const x = arrondi(Number(String(brut).replace(',', '.')));
     if (!(x > 0)) { await informer('Il faut un nombre de périodes plus grand que zéro.'); return; }
-    /* L'ÉVALUATION ENTRE DANS CHAQUE COURS (3.5.969, Charles : « tu n'acceptes pas de mettre de l'évaluation dans chaque cours ») :
+    /* L'ÉVALUATION ENTRE DANS CHAQUE COURS :
        quand la précédente est trop petite pour céder la place, on ne refuse plus — on propose de la remplacer, ou d'ajouter sans
        réduire (le cours dépasse, et le dépassement se lit comme d'habitude). */
     let remplacer = false;
@@ -1081,8 +1059,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     setChoix({ c: ci, k });
   }
   /* Les deux verres du projet A : des couches posées l'une sur l'autre, séparées par de l'air (GAP), sans trait. */
-  /* UN COURS, UN BLOC (3.5.947, Charles, 3 décembre 2026 : « il ne faut pas découper un cours ; si de l'autonomie en fait partie, il faut
-     que cela se voie, mais en un seul bloc ») : les couches d'un cours se touchent (GAP 0) dans un bloc aux coins arrondis ; l'autonomie
+  /* UN COURS, UN BLOC : les couches d'un cours se touchent (GAP 0) dans un bloc aux coins arrondis ; l'autonomie
      prise est la part haute du bloc, hachurée et nommée — plus de trait qui coupe le cours. Les groupes, eux, restent séparés. */
   const GAP = 0, GAP_COURS = 10, GAP_GROUPES = 3;
   const hauteurCours = c => Math.max(capacite(c), sommeEtudiant(c)) * PX + Math.max(0, c.activites.length - 1) * GAP;
@@ -1090,7 +1067,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     <div className="flex flex-col-reverse w-full" style={{ gap: GAP_COURS }}>
       {cours.map((c, ci) => {
         const s = sommeEtudiant(c), manque = arrondi(capacite(c) - s);
-        // (3.6.057) L'AUTONOMIE NE SE POSE PLUS SUR LE CHIFFRE DE L'ACTIVITÉ (Charles, capture : « autonomie · 40 p. » sur « 40 p. ») :
+        // L'AUTONOMIE NE SE POSE PLUS SUR LE CHIFFRE DE L'ACTIVITÉ :
         // son nom va en haut à gauche, celui de l'activité du haut descend au pied du bloc ; trop mince pour les deux, l'autonomie se lit au survol.
         const autC = Number(c.autonomie_placee) || 0;
         const iHaut = c.activites.reduce((m, a, k) => (estHors(a) ? m : k), -1);
@@ -1128,7 +1105,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
           </div>);
       })}
     </div>);
-  // Les colonnes d'étiquettes portent un en-tête invisible de la hauteur de « UN ÉTUDIANT » : tout se cale en haut (3.5.921).
+  // Les colonnes d'étiquettes portent un en-tête invisible de la hauteur de « UN ÉTUDIANT » : tout se cale en haut.
   const etiquettes = cote => (
     <div className={`flex flex-col gap-2 ${cote === 'g' ? 'w-[150px]' : 'w-[130px]'} flex-none`}><span className="text-mention uppercase tracking-wide font-semibold invisible" aria-hidden="true">·</span>
     <div className="flex flex-col-reverse" style={{ gap: GAP_COURS }}>
@@ -1187,7 +1164,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             {types.filter(t => !barre.some(x => x.id === t.id)).map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}
           </select>
         </div>)}
-      {/* TOUTE L'AUTONOMIE DOIT ÊTRE DÉPENSÉE DANS L'UE (Charles, 10 octobre 2026). */}
+      {/* TOUTE L'AUTONOMIE DOIT ÊTRE DÉPENSÉE DANS L'UE. */}
       {autonomieReste > 0 && (
         <div className="bloc-etat px-3 py-2 text-sm" data-etat="surveiller">
           Il reste <b>{autonomieReste} p.</b> d’autonomie à placer : toute l’autonomie de l’UE doit être dépensée — agrandissez une activité, ajoutez-en une, ou « Donner l’autonomie restante à cette activité ».
@@ -1201,8 +1178,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         <div className="bloc-etat px-3 py-2 text-sm flex items-center gap-2" data-etat={/^Attention/.test(avis) ? 'surveiller' : 'neutre'}>
           <span className="flex-1">{avis}</span><button className="text-slate-400 hover:text-slate-700" onClick={() => setAvis(null)} title="Fermer" aria-label="Fermer"><IconX size={14} /></button>
         </div>)}
-      {/* LE PROJET A (3.5.903, Charles, 2 décembre 2026 : « faire la part belle aux verres ; je n'aime pas les lignes dedans » ; projet
-          A retenu) : les deux verres prennent toute la largeur, les couches sont séparées par de l'air (un peu plus entre deux cours),
+      {/* LE PROJET A : les deux verres prennent toute la largeur, les couches sont séparées par de l'air (un peu plus entre deux cours),
           aucun trait dedans ; cliquer une couche ouvre son réglage dans une fenêtre. */}
       <div className="carte p-4 overflow-x-auto" onDoubleClick={onAnnee} title="Double-clic : revenir à l’année">
         <div className="flex gap-3 items-start min-w-[1100px]">
@@ -1224,7 +1200,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 return (
                   <div key={c.cours_code} className="relative flex flex-col justify-center gap-0.5 pr-2 border-r-[3px] text-second leading-tight"
                     style={{ height: hauteurCours(c), borderRightColor: 'rgb(var(--gris-200))' }}>
-                    {/* LA PART D'AUTONOMIE EN VERT (3.5.928, Charles) : le haut du filet, sur la hauteur des périodes d'autonomie prises. */}
+                    {/* LA PART D'AUTONOMIE EN VERT : le haut du filet, sur la hauteur des périodes d'autonomie prises. */}
                     {aut > 0 && <span className="absolute -right-[3px] w-[3px] rounded-full" title={`${aut} p. d’autonomie`}
                       style={{ top: Math.max(0, hauteurCours(c) - (dp + aut) * PX), height: aut * PX, background: 'var(--c-reussi)' }} />}
                     <span className="flex items-baseline gap-2"><b className="text-sm">{c.cours_code}</b><b className="text-sm tabular-nums" style={{ color: 'var(--c-principal)' }}>{dp} p.</b></span>
@@ -1239,7 +1215,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Un étudiant</span>
               {colonne('g')}
             </div>
-            {/* ENTRE LES DEUX VERRES, UNE FLÈCHE (3.5.926, Charles, projet B : le réglage passe en bandeau sous les verres). */}
+            {/* ENTRE LES DEUX VERRES, UNE FLÈCHE. */}
             <div className="w-[36px] flex-none flex justify-center pt-10"><IconArrowRight size={22} style={{ color: 'var(--c-principal)' }} /></div>
             <div className="flex flex-col gap-2 min-w-[260px]" style={{ flex: '1.35 1 0' }}>
               <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Les groupes · {effectif} étudiant{effectif === 1 ? '' : 's'}</span>
@@ -1247,7 +1223,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             </div>
             {etiquettes('d')}
           </div>
-          {/* HORS DU DOSSIER (3.5.971) : à part, sous les verres — comptées pour le professeur, ni dans le cours ni dans l'autonomie. */}
+          {/* HORS DU DOSSIER : à part, sous les verres — comptées pour le professeur, ni dans le cours ni dans l'autonomie. */}
           {cours.some(c => c.activites.some(estHors)) && (
             <div className="flex flex-wrap items-center gap-2 text-second">
               <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Hors du dossier</span>
@@ -1260,7 +1236,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 </button>) : null)))}
               <span className="text-mention text-slate-500">comptées pour le professeur, pas dans le cours ni dans l’autonomie de l’UE</span>
             </div>)}
-          {/* LE RÉGLAGE DE LA COUCHE, EN BANDEAU SOUS LES VERRES (3.5.926) : une ligne de champs, jamais coupé, jamais de défilement. */}
+          {/* LE RÉGLAGE DE LA COUCHE, EN BANDEAU SOUS LES VERRES : une ligne de champs, jamais coupé, jamais de défilement. */}
           {!act ? (
             <p className="mt-3 text-second text-slate-500">Cliquez une couche pour régler son activité, ses périodes, son local et la taille de ses groupes.
               {peutEcrire && <span className="text-slate-400"> Glissez une activité de la barre dans un cours pour en ajouter une.</span>}</p>
@@ -1278,13 +1254,13 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   <label className="grid gap-1 text-second text-slate-500">Périodes par étudiant
                     <input type="number" min="1" className="controle" disabled={!peutEcrire} value={arrondi(parEtudiant(act))}
                       onChange={e => { const p = Math.max(1, Number(e.target.value) || 1); regler(a => ({ ...a, periodes: p * a.groupes })); }} /></label>
-                  {/* 3 · LA TAILLE DES GROUPES ET LE LOCAL (3.5.901) : la plus petite capacité fait la taille ; le nombre de groupes se calcule. */}
+                  {/* 3 · LA TAILLE DES GROUPES ET LE LOCAL : la plus petite capacité fait la taille ; le nombre de groupes se calcule. */}
                   {(() => {
                     const c = cours[choix.c], calc = calculGroupes(act, c), crit = aCritere(act, c), force = Number(act.groupes_force) > 0;
                     const caps = [capDe(act), Number(act.max_groupe) || 0, Number(c.plafond_groupe) || 0].filter(x => x > 0);
                     return (<>
                       <label className="grid gap-1 text-second text-slate-500">Local
-                        {/* TOUS LES LOCAUX, RANGÉS PAR TYPE (3.5.927) : un type (n'importe quel local de ce type) ou une salle précise. */}
+                        {/* TOUS LES LOCAUX, RANGÉS PAR TYPE : un type (n'importe quel local de ce type) ou une salle précise. */}
                         <select className="controle w-full min-w-0" disabled={!peutEcrire}
                           value={act.local_nom ? `s:${act.local_nom}` : act.type_local_id ? `t:${act.type_local_id}` : ''}
                           onChange={e => { const v = e.target.value;

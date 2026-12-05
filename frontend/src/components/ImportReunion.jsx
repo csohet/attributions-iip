@@ -5,8 +5,7 @@ import { authHeaders } from '../lib/api.js';
 import { Fenetre, Encadre } from './ui.jsx';
 
 /**
- * IMPORTER UN COMPTE RENDU (3.5.379, Charles, 12 novembre 2026 : « on sait importer ce document ou un document ? » ; Word, PDF et
- * texte, avec relecture). Lucie lit le fichier et propose : fiche, ordre du jour, points et leurs notes, tâches. On relit, on corrige,
+ * IMPORTER UN COMPTE RENDU. Lucie lit le fichier et propose : fiche, ordre du jour, points et leurs notes, tâches. On relit, on corrige,
  * on rattache chaque tâche à une PERSONNE de la liste (le nom lu dans le fichier n'est qu'une indication) ; « Créer la réunion » écrit
  * par les routes habituelles. Rien ne s'enregistre avant.
  */

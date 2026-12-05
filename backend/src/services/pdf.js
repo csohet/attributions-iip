@@ -119,16 +119,16 @@ export async function rendrePdf(html, options = {}) {
     orientation = 'portrait',
     pagination = 'jamais',
     // Gabarit de pied de page, à répéter sur CHAQUE feuille. C'est ce que le
-    // HTML seul ne sait pas faire — voir piedGabaritPdf() dans lib/document.
+    // HTML seul ne sait pas faire — voir piedGabaritPdf dans lib/document.
     pied = null,
     // LA PAGE DU DOCUMENT FAIT FOI : le diplôme déclare son propre format
     // (A4 paysage, sans marge) dans son @page. Sans cela, on imposait A4
     // portrait et 12 mm de marge à une pièce faite pour du papier pré-imprimé.
     pageCss = false,
-    // UN DÉLAI IMPOSÉ (3.5.044) : le mode d'emploi rend des chapitres de vingt pages chargés de captures, sans « saut » à
+    // UN DÉLAI IMPOSÉ : le mode d'emploi rend des chapitres de vingt pages chargés de captures, sans « saut » à
     // compter — 61 s ne suffisaient pas sur le serveur, et l'écran retombait sur une mise en page de secours.
     delaiMs = null,
-    // DES PAGES NOMMÉES (3.5.569, dossier du COPIL : « certaines pages en paysage ») : le @page du document fait foi pour la taille
+    // DES PAGES NOMMÉES : le @page du document fait foi pour la taille
     // (une page « paysage » se pose en A4 paysage), les marges et le pied restent ceux du gabarit.
     pagesNommees = false,
   } = options;
@@ -141,8 +141,7 @@ export async function rendrePdf(html, options = {}) {
     const contenu = pied
       ? html.replace('</head>', '<style>.pied-lucie{display:none!important}</style></head>')
       : html;
-    /* LE CHARGEMENT, PAS LE SILENCE RÉSEAU (29 septembre 2026 : « terriblement
-       lent »). Les pièces de Lucie portent tout en ligne — logo, sceau,
+    /* LE CHARGEMENT, PAS LE SILENCE RÉSEAU. Les pièces de Lucie portent tout en ligne — logo, sceau,
        signature en data: — : attendre 500 ms sans requête (networkidle0) ne
        servait à rien, et se payait à chaque pièce. On attend le chargement,
        puis les polices. */
@@ -233,9 +232,9 @@ export async function fermerPdf() {
 }
 
 /**
- * PLUSIEURS PIÈCES, EN PARALLÈLE (29 septembre 2026). Rendues une à une,
+ * PLUSIEURS PIÈCES, EN PARALLÈLE. Rendues une à une,
  * soixante attestations prenaient des minutes ; Chromium sait tenir plusieurs
- * onglets à la fois. `pieces` : [{ html, ...options }] ; rend [Buffer] dans
+ * onglets à la fois. `pieces` : [{ html...options }] ; rend [Buffer] dans
  * l'ordre reçu.
  */
 export async function rendrePdfs(pieces, optionsCommunes = {}, parallele = 4) {

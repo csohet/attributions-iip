@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * UNE SIGNATURE QUI SE COPIE DOIT DIRE D'OÙ ELLE VIENT (Charles, 25 septembre
- * 2026 : « un filigrane gris clair dans la signature, à plusieurs endroits,
- * avec la date de la signature et le document lié, pour éviter qu'elle soit
- * copiée puis collée ailleurs »).
+ * UNE SIGNATURE QUI SE COPIE DOIT DIRE D'OÙ ELLE VIENT.
  *
  * Aucune technique n'empêche de copier une image qu'on affiche : ce qui
  * s'affiche chez le destinataire est chez lui. On rend donc la copie INUTILE

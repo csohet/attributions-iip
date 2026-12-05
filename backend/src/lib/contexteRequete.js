@@ -47,8 +47,8 @@ export function requeteCourante() {
   return stockage.getStore()?.req || null;
 }
 
-/** LE GESTE EN COURS (3.1.270, l'« Annuler » général) : un numéro par requête qui
- *  écrit, donné à la première écriture et lu par les déclencheurs (`lucie_geste()`).
+/** LE GESTE EN COURS : un numéro par requête qui
+ *  écrit, donné à la première écriture et lu par les déclencheurs (`lucie_geste`).
  *  Hors requête, ou pour une lecture, null : rien ne se trace. */
 let compteurGeste = 0;
 export function gesteCourant() {
@@ -66,7 +66,7 @@ export function utilisateurCourant() {
 /**
  * LA MENTION DE PRODUCTION, TELLE QU'ELLE S'IMPRIME.
  *
- * « Produit par Charles Sohet le 19/09/2026 à 11:42 ». Elle nomme la personne
+ * « Produit le 19/09/2026 à 11:42 ». Elle nomme la personne
  * connectée — pas un service, pas « le système » : c'est quelqu'un qui a
  * cliqué, et c'est ce quelqu'un qui répond de la pièce.
  *
@@ -87,8 +87,7 @@ export function mentionProduction() {
   return qui ? `Produit par ${qui} ${horo}` : `Produit ${horo}`;
 }
 
-/* L'ÉTABLISSEMENT DE LA PIÈCE EN COURS (3.1.443, Charles, 28 octobre 2026 : un second
- * établissement aura des sections dans Lucie cette année). Une pièce d'une section rattachée à
+/* L'ÉTABLISSEMENT DE LA PIÈCE EN COURS. Une pièce d'une section rattachée à
  * un autre établissement porte SON identité — nom, adresse, matricule, logo, signature, cachet.
  * La route qui sait de quelle section parle la pièce le pose ; tout le reste (en-tête, pied,
  * images) le lit. Hors requête, ou s'il n'est pas posé : l'établissement 1, l'IIP. */

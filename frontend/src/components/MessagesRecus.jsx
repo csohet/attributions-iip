@@ -8,24 +8,22 @@ import { PagesPdf } from './PreviewModal.jsx';
 import { ICONES_MESSAGE, IMPORTANCES_MESSAGE } from '../lib/messages.js';
 
 /**
- * LES MESSAGES, EN BLOCS (3.1.286, Charles, 11 octobre 2026 : « en un bloc, pas une demi-page,
- * comme ce que tu as fait pour les nouveautés — un liseré bleu et la petite icône porte-voix »).
+ * LES MESSAGES, EN BLOCS.
  * Une ligne par message, pleine largeur : le liseré dit l'importance, le titre et le début du
  * texte suffisent pour savoir de quoi il s'agit. Le clic ouvre le message entier, dans sa mise
  * en page, avec « Marquer comme lu » — ou « J'en ai pris connaissance » quand l'auteur demande
  * un accusé : le message reste alors signalé tant qu'il n'est pas confirmé.
  */
 const heure = s => { const d = new Date(String(s || '').replace(' ', 'T') + 'Z'); return isNaN(d) ? '' : d.toLocaleString('fr-BE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
-// Les entités se décodent (3.5.190 : « l&#39;univers » paraissait tel quel dans l'aperçu).
+// Les entités se décodent.
 const entites = t => { try { const x = document.createElement('textarea'); x.innerHTML = t; return x.value; } catch { return t; } };
 const apercu = html => entites(String(html || '').replace(/<\/(p|li)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ')).replace(/\s+/g, ' ').trim();
 
-/* LES PIÈCES JOINTES D'UN MESSAGE (3.5.131) : un bouton par fichier, ouvert dans un nouvel onglet (la route exige la
+/* LES PIÈCES JOINTES D'UN MESSAGE : un bouton par fichier, ouvert dans un nouvel onglet (la route exige la
    session, d'où le passage par un blob). */
 export const montrable = p => /^(application\/pdf|image\/)/.test(p?.mime || '');
 
-/* UN DOCUMENT JOINT S'OUVRE DIRECTEMENT (3.5.153, Charles : « quand c'est un document, j'aimerais qu'il s'ouvre
-   direct ») : un PDF ou une image se montre DANS le message, sous le texte — les pages du PDF dessinées comme dans
+/* UN DOCUMENT JOINT S'OUVRE DIRECTEMENT : un PDF ou une image se montre DANS le message, sous le texte — les pages du PDF dessinées comme dans
    l'aperçu des pièces. Les autres fichiers (Word, Excel…) gardent leur bouton. */
 function DocumentJoint({ message, piece }) {
   const [url, setUrl] = useState(null);
@@ -68,8 +66,7 @@ export function PiecesJointes({ message }) {
   );
 }
 
-/* LES MESSAGES LUS PARTENT AUX ARCHIVES (3.5.595, Charles, 19 novembre 2026 : « j'ai déjà vu ces messages, il faut les archiver
-   dans le bas, en option « ouvrir les archives » »). En haut de l'Accueil : ce qui reste à lire ou à confirmer. `archives` : les
+/* LES MESSAGES LUS PARTENT AUX ARCHIVES (»). En haut de l'Accueil : ce qui reste à lire ou à confirmer. `archives` : les
    messages lus ou confirmés, derrière « Ouvrir les archives » au bas de la page. */
 export default function MessagesRecus({ archives = false }) {
   const [tous, setListe] = useState([]);

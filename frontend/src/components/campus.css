@@ -1,16 +1,13 @@
 /* Lucie © 2025-2026 Charles Sohet — tous droits réservés. Protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT. */
 /*
- * L'HABILLAGE DU CAMPUS (3.5.893, Charles, 1er décembre 2026 : « ça DOIT être très différent de Lucie, sinon ils ne vont pas
- * prendre, c'est trop IIP » ; « la HE utilise des angles droits ; un fin liseré de couleur sur deux côtés d'un angle, qui dépasse
- * la zone pour donner un effet plus »).
+ * L'HABILLAGE DU CAMPUS.
  *
  * Tout ce qui vit sous `.campus` (le simulateur des salles, dans Lucie comme sur la page de la HELB) : angles droits partout, et les
  * zones marquées d'un ANGLE DROIT — deux traits fins qui partent du coin haut-gauche, l'un vers la droite, l'autre vers le bas, sans
- * dépasser le coin (Charles : « cela ne déborde pas en haut à gauche, cela reste un angle droit »). Les couleurs
+ * dépasser le coin. Les couleurs
  * sont celles des deux logos (Institut : orange, bleu ciel, marine ; HELB : vert, bleu, rouge, violet).
  */
-/* LA POLICE DES LOGOS (3.5.894, Charles : « on reste dans les polices du logo » ; choisie sur comparaison, 3.5.895 : Nunito, ronde aux
-   extrémités arrondies comme « institut », « helb » et « Ilya Prigogine »), servie par Lucie elle-même (licence libre SIL OFL,
+/* LA POLICE DES LOGOS, servie par Lucie elle-même (licence libre SIL OFL,
    `public/polices/nunito/LICENCE-OFL.txt`), sans appel à un service extérieur. */
 @font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-400-normal.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
 @font-face { font-family: "Nunito Campus"; src: url("/polices/nunito/nunito-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
@@ -26,8 +23,7 @@
 }
 .campus *, .campus *::before, .campus *::after { border-radius: 0 !important; }
 
-/* L'ANGLE : deux traits fins qui partent du coin haut-gauche, en angle droit ; aucune autre bordure (Charles : « tu ne mets pas de
-   bordure en plus du coin supérieur ; le reste, c'est le fond de la tuile »). */
+/* L'ANGLE : deux traits fins qui partent du coin haut-gauche, en angle droit ; aucune autre bordure. */
 .campus .carte, .campus .campus-barre, .campus .campus-q2, .campus .campus-angle {
   position: relative; background: var(--cp-fond); border: 0; box-shadow: none;   /* pas de cadre : le fond de la zone, et l'angle */
 }

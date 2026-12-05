@@ -2,15 +2,14 @@
 /**
  * LE NOM D'UNE PERSONNE S'ÉCRIT D'UNE SEULE FAÇON.
  *
- * Dans le même tableau se lisaient « Charles Sohet », « BOULENGIER Natacha » et
- * « Aevaliotis Malamati » : trois casses, deux ordres, trois personnes qu'on
+ * Dans le même tableau se lisaient « Jean Dupont », « DUPONT Jean » et
+ * « Dupont Jean » : trois casses, deux ordres, trois personnes qu'on
  * croit issues de trois fichiers différents. Rien de tout cela ne vient du
  * code — ce sont des chaînes tapées à la main, un jour, par quelqu'un.
  *
- * LA RÈGLE, ET ELLE EST ABSOLUE À L'ÉCRAN (Charles, 2 octobre 2026 :
- * « toujours le nom de famille en premier, partout dans les écrans ») :
+ * LA RÈGLE, ET ELLE EST ABSOLUE À L'ÉCRAN :
  *
- *      NOM Prénom       —  « BOULENGIER Natacha »
+ *      NOM Prénom       —  « DUPONT Jean »
  *
  * Le nom d'abord, tout en capitales ; le prénom ensuite, première lettre en
  * capitale. Elle remplace l'ancienne « Prénom NOM » : dans une liste, on
@@ -36,7 +35,7 @@ function capitaliser(mot) {
 }
 
 /** « NOM Prénom » à partir des deux champs — LE NOM DE FAMILLE D'ABORD,
- *  PARTOUT DANS LES ÉCRANS (Charles, 2 octobre 2026). */
+ *  PARTOUT DANS LES ÉCRANS. */
 export function nomPropre(nom, prenom) {
   const N = String(nom || '').trim().split(/\s+/).filter(Boolean)
     .map(m => m.toLocaleUpperCase('fr')).join(' ');
@@ -79,7 +78,7 @@ export function nomDepuisChaine(texte) {
  *
  * Dans une phrase, on écrit « Charles SOHET » ; dans une liste déroulante de
  * quarante personnes, on cherche un nom de famille. Le prénom d'abord, l'œil
- * balaie « Charles, Florian, Natacha… » sans jamais tomber sur ce qu'il
+ * balaie « Pierre, Paul, Jacques… » sans jamais tomber sur ce qu'il
  * cherche, et l'ordre alphabétique de la liste — qui est celui des noms —
  * paraît faux. Le nom passe donc devant, et la liste redevient lisible.
  *
@@ -103,9 +102,9 @@ export function parNom(a, b) {
 export default nomPropre;
 
 /**
- * « NOM Prénom » POUR UN COMPTE (30 octobre 2026, Charles : « Nicolas Vandecauter est aussi encodé étrangement »).
- * Un compte porte son identité telle qu'on l'a tapée — « Nicolas Vandecauter », sans capitales, devenait « NICOLAS
- * Vandecauter ». Sans capitales, le mot qui ouvre l'adresse d'école (« prénom.nom@… ») est le prénom : la règle du
+ * « NOM Prénom » POUR UN COMPTE.
+ * Un compte porte son identité telle qu'on l'a tapée — « Jean Dupont », sans capitales, devenait « JEAN
+ * Dupont ». Sans capitales, le mot qui ouvre l'adresse d'école (« prénom.nom@… ») est le prénom : la règle du
  * serveur (`nomEcranDuCompte`, lib/nom.js), ici pour l'écran. À défaut, `nomDepuisChaine`.
  */
 export function nomDuCompte(nomComplet, email) {

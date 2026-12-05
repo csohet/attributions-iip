@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* L'AGENDA DE L'ÉCOLE (3.5.058, Charles, 2 novembre 2026 : « on doit centraliser la gestion de l'agenda de l'école »).
+/* L'AGENDA DE L'ÉCOLE.
  * Organisation → Agenda de l'école : la ligne du temps de l'année, peinte au pinceau ou saisie au mini calendrier
  * (components/AgendaLigne.jsx). Le même agenda paraît en tête du Temps de travail ; l'horaire, la simulation, l'échéancier
  * et le congé-éducation lisent ses cours et ses jours fermés. */
@@ -19,9 +19,9 @@ export default function AgendaEcole({ annee, simple = false }) {
   const [ag, recharger] = useAgenda(annee);
   const [sel, setSel] = useState(null);
   const [vue, setVue] = useState('annee');
-  const [semaineDates, setSemaineDates] = useState(null);   // la semaine dont on pose les dates (3.5.149)
+  const [semaineDates, setSemaineDates] = useState(null);   // la semaine dont on pose les dates
   const k = ag?.semaines?.indexOf(sel) ?? -1;
-  /* LA FERMETURE FAIT FOI (3.5.148) : les semaines où le calendrier des cours contredit la fermeture se nomment, et s'alignent d'un
+  /* LA FERMETURE FAIT FOI : les semaines où le calendrier des cours contredit la fermeture se nomment, et s'alignent d'un
      geste — la liste d'abord, puis la confirmation. */
   const [alignement, setAlignement] = useState(null);   // Set des semaines cochées
   function aligner() { setAlignement(new Set((ag?.desaccords || []).map(x => x.id))); }
@@ -36,7 +36,7 @@ export default function AgendaEcole({ annee, simple = false }) {
   const plusEcran = !simple && ag?.peut?.etablissement && ag?.desaccords?.length > 0 ? [{ label: 'Aligner le calendrier des cours sur la fermeture', onClick: aligner }] : [];
   return (
     <div className="space-y-4">
-      {/* 3.5.986 — Le paragraphe d'explication passe dans « ? » ; l'agenda est la seule place des grands moments (Charles, 4 décembre 2026 : « une chose, une place »). */}
+      {/* Le paragraphe d'explication passe dans « ? » ; l'agenda est la seule place des grands moments. */}
       {!simple && <div className="flex items-center gap-2">
         <h1 className="titre-ecran">Agenda de l’école</h1>
         <BulleAide titre="L’agenda de l’école">{`L’année ${annee} en une ligne : les grands moments, la chaleur des semaines, les cours, la fermeture de l’école, les sections et ce qu’elles demandent de personnel. On peint (choisir un pinceau, toucher la première semaine puis la dernière, ou glisser sur des semaines), ou on saisit au calendrier (« Saisir »).\n\nC’est la seule place des grands moments de l’année : la rentrée et les horaires du personnel les lisent ici.`}</BulleAide>
@@ -45,7 +45,7 @@ export default function AgendaEcole({ annee, simple = false }) {
         <div className="bloc-etat px-3 py-2 text-sm flex flex-wrap items-center gap-2" data-etat="surveiller">
           <span className="min-w-0 flex-1"><b>{ag.desaccords.length} semaine(s)</b> où le calendrier des cours contredit la fermeture de l’école : {ag.desaccords.slice(0, 3).map(x => `${fmt(x.lundi)} (${x.raison})`).join(' ; ')}{ag.desaccords.length > 3 ? '…' : ''}{ag.peut?.etablissement ? ' — Plus → Aligner sur la fermeture.' : ''}</span>
         </div>)}
-      {/* LES SEMAINES À ALIGNER, UNE PAR UNE (3.5.225) : un congé où l'école reste en partie ouverte (carnaval, printemps) est proposé
+      {/* LES SEMAINES À ALIGNER, UNE PAR UNE : un congé où l'école reste en partie ouverte (carnaval, printemps) est proposé
           sans être imposé — on décoche si les cours continuent. */}
       {alignement && (
         <Fenetre titre="Aligner le calendrier des cours sur la fermeture" sous={`${annee} · ${alignement.size} semaine(s) cochée(s)`} onFermer={() => setAlignement(null)}
@@ -60,7 +60,7 @@ export default function AgendaEcole({ annee, simple = false }) {
         </Fenetre>)}
       {semaineDates && ag && <AgendaDates annee={annee} lundi={semaineDates} ag={ag} onFermer={() => setSemaineDates(null)} onFait={recharger} />}
       <div className="carte overflow-hidden">
-        {/* 3.5.986 — Une barre, une ligne : Année|Mois · pinceau ▾ | Saisir · Plus (Aligner, Annuler le dernier geste). */}
+        {/* Une barre, une ligne : Année|Mois · pinceau ▾ | Saisir · Plus (Aligner, Annuler le dernier geste). */}
         {vue === 'mois' && (
           <div className="px-3 pt-3 flex flex-nowrap items-center gap-2">
             {segmentsVue}

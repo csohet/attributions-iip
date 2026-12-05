@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LE CERTIFICAT D'AMBULANCIER DE TRANSPORT NON URGENT DE PATIENTS (3.5.514, Charles, 17 novembre 2026 : « créer un diplôme » ; tranché :
-   « dans Lucie, sur ton modèle »). Le dessin du diplôme de l'Institut (A4 paysage, logo, exergue, signatures réglées — 3.5.519, Charles : « une version Institut mais
-   avec toutes les données ») et toutes les données du modèle Word du secrétariat : code, 288 périodes, activités, pourcentage, mention. Il devient le modèle PROPRE de la section ATNUP (lucie_config « diplome_template_section ») ; les autres
+/* LE CERTIFICAT D'AMBULANCIER DE TRANSPORT NON URGENT DE PATIENTS. Le dessin du diplôme de l'Institut et toutes les données du modèle Word du secrétariat : code, 288 périodes, activités, pourcentage, mention. Il devient le modèle PROPRE de la section ATNUP (lucie_config « diplome_template_section ») ; les autres
    sections gardent le diplôme commun. Les variables {{…}} sont celles du centre de diplomation (routes/diplomes.js). */
 export function certificatAtnup() {
   return `<!DOCTYPE html>

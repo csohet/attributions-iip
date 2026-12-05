@@ -6,8 +6,7 @@ import { demander, informer, saisir } from '../lib/dialogue.jsx';
 import { Fenetre } from './ui.jsx';
 
 /**
- * L'« ANNULER » GÉNÉRAL (3.1.270, Charles, 10 octobre 2026 : « il faut pouvoir revenir en
- * arrière au moins sur 10 changements — les profs font souvent des erreurs »). Dans la
+ * L'« ANNULER » GÉNÉRAL. Dans la
  * barre du haut, pour tous : mes 10 derniers gestes, dits en mots ; on annule le plus
  * récent, ou l'on recule jusqu'à l'un d'eux. La direction voit aussi ceux de l'équipe
  * (annuler le geste d'un autre demande un motif). Le serveur refuse ce qui a changé
@@ -15,7 +14,7 @@ import { Fenetre } from './ui.jsx';
  */
 const heure = s => { const d = new Date(String(s || '').replace(' ', 'T') + 'Z'); return isNaN(d) ? s : d.toLocaleString('fr-BE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
 
-// `classeBouton`, `taille` : l'espace enseignant pose le bouton dans sa propre barre (3.5.224).
+// `classeBouton`, `taille` : l'espace enseignant pose le bouton dans sa propre barre.
 export default function AnnulerGestes({ classeBouton = 'objet-barre objet-barre-icone', taille = 16, style } = {}) {
   const [ouvert, setOuvert] = useState(false);
   const [d, setD] = useState(null);

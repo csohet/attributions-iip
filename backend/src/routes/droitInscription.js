@@ -84,7 +84,7 @@ export const MOTIFS_DI = [
   { code: 'obligation',    libelle: "Obligation imposée par une autorité publique" },
   { code: 'fle_a2',        libelle: 'Français langue étrangère, niveau A2 au plus' },
   { code: 'alpha',         libelle: 'Alphabétisation ou secondaire inférieur sans CEB requis' },
-  /* Les cas que la circulaire 9764 (dossier de l'apprenant) ajoute ou distingue (3.5.238) : chacun a sa pièce, et la
+  /* Les cas que la circulaire 9764 (dossier de l'apprenant) ajoute ou distingue : chacun a sa pièce, et la
      vérification lit le motif en clair sur la fiche d'inscription et au registre matricule. */
   { code: 'mutuelle',      libelle: 'Chômeur complet qui, au 1/10, émarge à la mutuelle' },
   { code: 'fedasil',       libelle: 'Hébergé dans un centre FEDASIL ou d\u2019un organisme agréé' },
@@ -96,9 +96,7 @@ export const MOTIFS_DI = [
   { code: 'alternative_7e', libelle: 'Alternatives 7e reprises par l\u2019EA (circulaire 9537)' },
 ];
 
-/* L'EXEMPTION EST PAR ANNÉE, ET SA PIÈCE A UNE DATE (3.5.238, circulaire 9764 : « les documents permettant d'obtenir une
-   exonération restent valables pour toute l'année académique, à condition que le 1/10e de l'UE se situe dans cette même année » ;
-   les pièces valent pour les UE dont le 1/10 est postérieur à la date à laquelle l'apprenant remplit la condition). L'exemption
+/* L'EXEMPTION EST PAR ANNÉE, ET SA PIÈCE A UNE DATE. L'exemption
    vivait sur la fiche de l'étudiant, sans année : celle de 2025-2026 valait encore en 2026-2027. Table `di_exemption`, une ligne par
    étudiant et par année ; à défaut, la fiche (les années d'avant). */
 export function exemptionDI(etudId, annee) {
@@ -148,7 +146,7 @@ export function migrerDroitInscription(dbx) {
     addCol('dis_soumis INTEGER NOT NULL DEFAULT 0');     // nationalité étrangère hors exemption
     addCol('dis_motif_exemption TEXT');
     addCol('dis_periodes_hebdo REAL');
-    // DROITS PERÇUS PAR UN TIERS (Charles, 7 octobre 2026 : « Orthoptie ne
+    // DROITS PERÇUS PAR UN TIERS ( : « Orthoptie ne
     // génère aucun revenu, inscription HELB ; la vérification demandera d'où
     // vient le DI ») : qui perçoit, et pourquoi.
     addCol('di_tiers TEXT');
@@ -223,7 +221,7 @@ export function calculerDI(etudId, annee) {
   const detail = lignes.map(l => {
     const r0 = recent.get(l.ue_num) || {};
     /* LE DROIT SE PAIE SUR LES PÉRIODES PROFESSEUR DU DOSSIER, AUTONOMIE
-       COMPRISE, HORS Z (Charles, 7 octobre 2026) — lib/periodesUE.js. */
+       COMPRISE, HORS Z — lib/periodesUE.js. */
     const periodes = l.existe_annee != null || l.tot_annee != null
       ? periodesDI({ tot_prf: l.tot_annee, per_cours: l.cours_annee, aut: l.aut_annee })
       : periodesDI(r0);
@@ -292,9 +290,7 @@ export function calculerDI(etudId, annee) {
     d.montant = Math.round(d.periodes_facturees * b.tarif_superieur * 100) / 100;
   }
 
-  /* LE CALCUL S'ÉCRIT, UNITÉ PAR UNITÉ (Charles, 7 octobre 2026 : « je veux le
-     détail du calcul ; n'oublie pas que les 34 de base sont à compter dans la
-     première UE, ou en secondaire »). Le forfait va à l'UE qui le porte, de
+  /* LE CALCUL S'ÉCRIT, UNITÉ PAR UNITÉ. Le forfait va à l'UE qui le porte, de
      quelque niveau qu'elle soit ; la ligne dit sa formule. */
   const e2 = n => (Math.round(Number(n) * 100) / 100).toFixed(2).replace('.', ',');
   for (const d of detail) {
@@ -388,7 +384,7 @@ r.get('/etudiant/:id', authRequired, async (req, res) => {
 // ── Situation de l'étudiant au regard des deux droits ──────────────────────
 r.put('/etudiant/:id', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
   const { di_exonere, di_motif, dis_soumis, dis_motif_exemption, dis_periodes_hebdo } = req.body;
-  /* Avec une année (3.5.238), l'exemption s'écrit pour CETTE année (di_exemption) ; la fiche suit, comme repère de la dernière. */
+  /* Avec une année, l'exemption s'écrit pour CETTE année (di_exemption) ; la fiche suit, comme repère de la dernière. */
   const annee = req.body.annee || req.query.annee || null;
   if (annee) {
     const u = req.user || {};

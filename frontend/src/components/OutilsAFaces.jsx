@@ -3,13 +3,12 @@ import { Suspense, useState } from 'react';
 import { Fenetre, MenuPoints } from './ui.jsx';
 
 /**
- * DES OUTILS QUI ONT QUITTÉ CONFIGURATION (lot 4 du plan du 26 septembre,
- * Charles, 2 octobre 2026). Ce ne sont pas des réglages : ils vivent là où
+ * DES OUTILS QUI ONT QUITTÉ CONFIGURATION. Ce ne sont pas des réglages : ils vivent là où
  * l'on s'en sert, dans une seule fenêtre à faces — une entrée de rail, pas
  * quatre icônes de plus.
  *
  * faces : [{ cle, label, rendu, plus? }] ; rendu est un élément (souvent paresseux).
- * 3.5.986 — UNE FACE SECONDAIRE PASSE DANS « PLUS » (Charles, 4 décembre 2026 : « Journal, Téléphones, Réglages → Plus ») :
+ * UNE FACE SECONDAIRE PASSE DANS « PLUS » :
  * `plus: true` la retire de la rangée d'onglets ; elle s'ouvre depuis le menu, et son nom s'ajoute à la rangée tant qu'elle
  * est ouverte.
  */

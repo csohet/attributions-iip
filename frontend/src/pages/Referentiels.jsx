@@ -50,7 +50,7 @@ function DPImportModal({ annee, sections, onClose, onSaved }) {
      chaque dossier visant une UE existante : la liste de ses cours et, cours
      du dossier par cours du dossier, la décision — rattacher ou créer. */
   const [mappes, setMappes] = useState({});   // fichier → { cours: [], choix: [code|''] }
-  // Le dossier révisé remplace les cours de l'unité (12 octobre 2026, UE 244) : fichier → vrai.
+  // Le dossier révisé remplace les cours de l'unité : fichier → vrai.
   const [remplace, setRemplace] = useState({});
   function basculerRemplacement(fichier, oui) {
     setRemplace(r => ({ ...r, [fichier]: oui }));
@@ -276,7 +276,7 @@ function DPImportModal({ annee, sections, onClose, onSaved }) {
                             n'a pas été lu dans la pièce : ça se dit au moment
                             de l'import, pas six mois plus tard devant une
                             unité dont personne ne sait d'où elle sort. */}
-                        {/* LU SUR UN SCAN (12 octobre 2026, 823808U34S2) : le texte vient d'une lecture
+                        {/* LU SUR UN SCAN : le texte vient d'une lecture
                             optique — un chiffre mal lu est possible, et il se vérifie ici, avant l'import. */}
                         {x.data.parsed?.ocr && (() => {
                           const duNom = (String(x.fichier).match(/\d{6}\s*U\s*\d+\s*[A-Z]\s*\d+/i) || [''])[0].replace(/\s+/g, '').toUpperCase();
@@ -489,10 +489,7 @@ function EffectifsImportModal({ annee, onClose, onSaved }) {
 }
 
 function SectionModal({ section, onClose, onSaved, annee, isAdmin }) {
-  /* LA FICHE D'UNE SECTION ET SA COMPOSITION, DANS UNE FENÊTRE (Charles, 30
-     septembre 2026 : « moche, fenêtre trop étroite et design ancien » ; « quand
-     je crée la section, je devrais pouvoir cocher dans la grille des UE celles
-     qui seront comprises »). La fenêtre commune, en pleine largeur : la fiche à
+  /* LA FICHE D'UNE SECTION ET SA COMPOSITION, DANS UNE FENÊTRE. La fenêtre commune, en pleine largeur : la fiche à
      gauche, la grille des UE à droite, un seul « Enregistrer » dans le pied.
      À la création, la fenêtre reste ouverte : on coche aussitôt ses UE. */
   const [code, setCode] = useState(section?._edit ? section.code : null);   // la section en base
@@ -593,7 +590,7 @@ function SectionModal({ section, onClose, onSaved, annee, isAdmin }) {
               <label className="block"><span className={lbl}>Code FWB</span>
                 <input value={form.code_fwb} onChange={e => set('code_fwb', e.target.value)} className="controle w-full" /></label>
             </div>
-            {/* LA NUMÉROTATION DES GROUPES (3 octobre 2026) : en AeSI, la classe A
+            {/* LA NUMÉROTATION DES GROUPES : en AeSI, la classe A
                 coupée en deux pour les TP donne A1 et A2, pas A et B. Elle vaut
                 pour les groupes formés ensuite ; les noms déjà posés restent. */}
             <label className="block mt-3"><span className={lbl}>Numérotation des groupes</span>
@@ -628,7 +625,7 @@ function SectionModal({ section, onClose, onSaved, annee, isAdmin }) {
               <input value={form.type_enseignement} onChange={e => set('type_enseignement', e.target.value)} placeholder="Enseignement supérieur de type court" className="controle w-full" /></label>
             <p className="text-xs text-slate-500 mt-1.5">Elles figurent sur l'attestation de réussite de chaque unité de la section ; une unité peut les redéfinir si elle fait exception.</p>
           </GroupeFenetre>
-          {/* LES DONNÉES DU DIPLÔME, SUR LA SECTION (Charles, 15 octobre 2026) : elles vivaient dans
+          {/* LES DONNÉES DU DIPLÔME, SUR LA SECTION : elles vivaient dans
               Configuration → Attestation → Sections & Diplômes, où personne ne les trouvait. */}
           {!form.titre_externe && (
           <GroupeFenetre titre="Diplôme et attestation de section">
@@ -651,7 +648,7 @@ function SectionModal({ section, onClose, onSaved, annee, isAdmin }) {
             <p className="text-xs text-slate-500 mt-1.5">Ce que portent le diplôme, l'attestation de section et l'attestation provisoire. Le total ECTS est le chiffre approuvé : il l'emporte sur la somme des unités.</p>
           </GroupeFenetre>)}
           <GroupeFenetre titre="Titre">
-            {/* LE TITRE DÉLIVRÉ AILLEURS (30 septembre 2026, Orthoptie). */}
+            {/* LE TITRE DÉLIVRÉ AILLEURS. */}
             <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
               <input type="checkbox" className="mt-0.5" checked={form.titre_externe} onChange={e => set('titre_externe', e.target.checked)} />
               <span>Le titre de cette section est délivré par un autre établissement
@@ -680,7 +677,7 @@ function SectionModal({ section, onClose, onSaved, annee, isAdmin }) {
 export function UEModal({ ue, sections, onClose, onSaved, navigation = null, ongletInitial = 'fiche', lecture = false }) {
   const isNew = !ue?._edit;
   const me = getUser?.();
-  /* EN LECTURE (3.5.106, Charles : « dans le DP depuis Organisation, on sait modifier ?! ») : ouverte depuis l'atelier de
+  /* EN LECTURE : ouverte depuis l'atelier de
      l'unité (Organisation, Mes cours), la fiche se CONSULTE — le dossier se modifie dans Configuration → Unités et cours. */
   const isAdmin = estDirection(me) && !lecture;
   const [form, setForm] = useState({
@@ -699,13 +696,12 @@ export function UEModal({ ue, sections, onClose, onSaved, navigation = null, ong
   const [saving, setSaving] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [newNum, setNewNum] = useState('');
-  // Toutes les années (la bibliothèque), ou à partir d'une année : un nouveau numéro officiel FWB (3.1.473).
+  // Toutes les années (la bibliothèque), ou à partir d'une année : un nouveau numéro officiel FWB.
   const [portee, setPortee] = useState('toutes');
   // Multi-sections : ensemble des codes de sections cochées
   const [selSections, setSelSections] = useState(new Set(ue?._sections ? [...ue._sections] : (ue?.section ? [ue.section] : [])));
   function set(k, v) { setForm(f => ({ ...f, [k]: v })); }
-  /* LA FICHE EN QUATRE ONGLETS (3.1.356, Charles : « la fenêtre UE comprend toutes les parties du
-     dossier pédagogique, éditables, déjà mises en page » — proposition B) : Fiche · Contenu ·
+  /* LA FICHE EN QUATRE ONGLETS : Fiche · Contenu ·
      Programme · Organisation. Le texte du dossier se charge à part ; seules les rubriques touchées
      partent à l'enregistrement. */
   const [onglet, setOnglet] = useState(ongletInitial);
@@ -717,7 +713,7 @@ export function UEModal({ ue, sections, onClose, onSaved, navigation = null, ong
     fetch(`/api/ref/ue/${ue.ue_num}?annee=${encodeURIComponent(ue.annee_scolaire)}`, { headers: authHeaders() })
       .then(r => (r.ok ? r.json() : null)).then(j => {
         setDossier(j);
-        // Un dossier importé à plat (avant 3.1.356) se structure à l'ouverture ; il ne s'enregistre ainsi
+        // Un dossier importé à plat se structure à l'ouverture ; il ne s'enregistre ainsi
         // que si on enregistre la fiche après l'avoir retouché.
         const intitules = (j?.cours || []).map(c => c.cours_nom);
         setRubriques(rubriquesDuDossier(j?.ue_dp || '', intitules));
@@ -806,7 +802,7 @@ export function UEModal({ ue, sections, onClose, onSaved, navigation = null, ong
     finally { setSaving(false); }
   }
 
-  /* LA FICHE D'UNE UE SE LIT D'UN COUP D'ŒIL (Charles, 25 septembre 2026).
+  /* LA FICHE D'UNE UE SE LIT D'UN COUP D'ŒIL.
      Elle vivait dans un cadre de 512 px dessiné à la main : les sections dans
      une boîte à ascenseur de trois lignes, les acquis sous deux écrans de
      défilement, et le bouton Enregistrer au bas d'un contenu qui défile. Elle
@@ -1016,8 +1012,7 @@ export function UEModal({ ue, sections, onClose, onSaved, navigation = null, ong
             {rub('Finalités', '1. Finalités de l’unité')}
             {rub('Capacités préalables', '2. Capacités préalables requises')}
           </div>)}
-          {/* LES ACQUIS ONT LEUR ONGLET (Charles, 14 octobre 2026 : « un onglet spécial pour les AA, entre
-              contenu et programme ») : le texte du dossier et le degré de maîtrise à gauche, les acquis
+          {/* LES ACQUIS ONT LEUR ONGLET : le texte du dossier et le degré de maîtrise à gauche, les acquis
               encodés dans Lucie (AA333.1…) à droite. */}
           {onglet === 'acquis' && (
             <div className="grid grid-cols-[3fr_2fr] gap-6 items-start">
@@ -1035,11 +1030,10 @@ export function UEModal({ ue, sections, onClose, onSaved, navigation = null, ong
               </div>
             </div>)}
           {onglet === 'programme' && (
-            /* LES ACQUIS N'ONT QU'UN ONGLET (Charles, 15 octobre 2026 : « je vois les AA dans AA et dans
-               programme, cela ne va pas ») : le Programme prend toute la largeur. */
+            /* LES ACQUIS N'ONT QU'UN ONGLET : le Programme prend toute la largeur. */
             <div>
               <div className="min-w-0">
-                {/* COURS PAR COURS (15 octobre 2026) : un éditeur par cours, que les DUE reprennent. */}
+                {/* COURS PAR COURS : un éditeur par cours, que les DUE reprennent. */}
                 {(() => {
                   const noms = cours.map(c => c.cours_nom).filter(Boolean);
                   const D = decouperProgramme(rubriques['Programme'] || '', noms);
@@ -1170,8 +1164,7 @@ export default function Referentiels({ embedded = false }) {
   }); // 'sections' (gestion) | 'section' (UE) | 'table' (global) | 'activites'
   const [activeUE, setActiveUE] = useState(null); // clé de la dernière UE cliquée (encadrée)
   const annee = getAnnee();
-  /* 3.5.986 — Les trois imports quittent la barre pour la fenêtre Importer du rail (Charles, 4 décembre 2026 : « importer,
-     c'est dans importation »). Hors axe, ils restent dans « Plus ». */
+  /* Les trois imports quittent la barre pour la fenêtre Importer du rail. Hors axe, ils restent dans « Plus ». */
   const autresAnnees = annees.filter(a => a.code !== annee).length > 0;
   const imports = [
     autresAnnees && { cle: 'ref-ue', titre: 'Importer des UE d’une autre année', quoi: 'Reprend des unités et leurs cours d’une année précédente.', attend: 'Choix dans Lucie', onClick: () => setImportOpen(true) },
@@ -1212,8 +1205,7 @@ export default function Referentiels({ embedded = false }) {
       <div className="flex items-center justify-between flex-wrap gap-2">
         {!embedded && <h1 className="titre-ecran">Référentiels <span className="compte">· {annee}</span></h1>}
         {embedded && <div className="text-sm text-gray-500">Structure académique · {annee}</div>}
-        {/* 3.5.986 — Une action forte (« + Nouvelle UE »), le reste dans « Plus » ; le texte permanent derrière « ? »
-            (Charles, 4 décembre 2026 : « une barre, une ligne »). */}
+        {/* Une action forte (« + Nouvelle UE »), le reste dans « Plus » ; le texte permanent derrière « ? ». */}
         <div className="flex flex-nowrap items-center gap-2">
           <BulleAide titre="Unités et cours">
             Gérez la structure académique de l'année {annee} : sections, UE et cours.
@@ -1228,7 +1220,7 @@ export default function Referentiels({ embedded = false }) {
         </div>
       </div>
 
-      {/* Sélecteur de vue — onglets soulignés (3.5.974). */}
+      {/* Sélecteur de vue — onglets soulignés. */}
       <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
         <button onClick={() => setViewMode('sections')}
           className={`onglet-page ${viewMode === 'sections' ? 'onglet-page-actif' : ''}`}>
@@ -1276,7 +1268,7 @@ export default function Referentiels({ embedded = false }) {
                 return (
                   <tr key={s.code} className="ligne-maison">
                     <td className="px-3 py-2 font-semibold text-iip-blue">{s.code}</td>
-                    {/* 3.6.002 — DEUX NOMS, DEUX USAGES (Charles : « ce qui apparaîtra sur le diplôme ou dans les menus ? C'est confus ») :
+                    {/* DEUX NOMS, DEUX USAGES :
                         le nom de Lucie (menus, listes) et, dessous, l'intitulé du diplôme (Diplômes et titres). */}
                     <td className="px-3 py-2 text-gray-700">
                       <div>{s.libelle && s.libelle !== s.code ? s.libelle : <span className="text-gray-300">—</span>}</div>
@@ -1780,7 +1772,7 @@ function GestionActivites({ sections = [] }) {
           </select>
         </td>
         <td className="px-3 py-2 whitespace-nowrap">
-          {/* HORS DU DOSSIER (3.5.971) : comptée pour le professeur, ni dans le cours ni dans l'autonomie de l'UE (le verre). */}
+          {/* HORS DU DOSSIER : comptée pour le professeur, ni dans le cours ni dans l'autonomie de l'UE (le verre). */}
           {a.role === 'evaluation' ? <span className="text-xs text-slate-400">évaluation</span>
             : <label className="inline-flex items-center gap-1 text-xs text-slate-500 cursor-pointer" title="Hors du dossier : comptée dans la charge du professeur, mais ni dans les périodes du cours ni dans l’autonomie de l’UE">
                 <input type="checkbox" checked={a.role === 'hors'} onChange={e => changerHors(a.id, e.target.checked)} /> hors du dossier
@@ -1879,7 +1871,7 @@ function GestionActivites({ sections = [] }) {
 
 // build final 2.23.0 frontend 1781716177
 
-/* LES INTITULÉS ABÎMÉS PAR L'IMPORT (3.5.260, Charles : « gros souci ! nom des UE ») : un bandeau quand des UE de l'année portent un
+/* LES INTITULÉS ABÎMÉS PAR L'IMPORT : un bandeau quand des UE de l'année portent un
    intertitre du dossier pour nom (« 2. Capacités préalables requises ») ou leur nom sans accents, et une fenêtre qui propose le nom
    de l'année d'avant — modifiable — puis rétablit le tout. */
 function NomsAbimes({ onFait }) {

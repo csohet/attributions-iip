@@ -185,7 +185,7 @@ export default function Ameliorations({ ecran, onClose }) {
               )}
               <PiecesIdee suggestionId={s.id} pieces={s.pieces} />
 
-              {/* LE FIL, ET NON PLUS UNE RÉPONSE UNIQUE (3 octobre 2026).
+              {/* LE FIL, ET NON PLUS UNE RÉPONSE UNIQUE.
                   La réponse se lit sous l'idée et à l'Accueil de l'auteur, qui
                   peut y répondre à son tour. « On n'a jamais eu de retour » est
                   le reproche que ce registre existe pour éteindre. */}

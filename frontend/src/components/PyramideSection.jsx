@@ -1,12 +1,9 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
- * LA PYRAMIDE D'UNE SECTION (3.5.958, Charles, 3 décembre 2026 : « façon pyramide des âges, mais par UE et bloc — qu'on puisse voir
- * le taux de déperdition » ; tranché : les blocs, les UE et les cohortes ; les trois années passées, l'année en cours et la projetée ;
- * Préparer l'année, Gestion → Une section, la présentation et le dossier du COPIL). Données : GET /api/grille/pyramide.
+ * LA PYRAMIDE D'UNE SECTION. Données : GET /api/grille/pyramide.
  *
- * À L'ÉCRAN, LES PIÈCES DE GESTION (3.5.961, Charles : « tu DOIS appliquer nos règles de mise en page comme dans Gestion ; tu démultiplies
- * les types de mise en forme ») : `Partie` (carte et en-tête), des lignes en `text-second` comme « Unité par unité » de la réussite, des
+ * À L'ÉCRAN, LES PIÈCES DE GESTION : `Partie` (carte et en-tête), des lignes en `text-second` comme « Unité par unité » de la réussite, des
  * barres en HTML aux couleurs d'état, la légende en carrés `text-mention`, les choix en `.segments`. Le SVG (lib/pyramideSvg.js) ne sert
  * qu'à ce qui sort de Lucie : la pièce d'Éditions et la diapositive.
  */
@@ -119,7 +116,7 @@ function FaceCohortes({ cohortes, imprime = false }) {
           <div key={c.annee} className="grid grid-cols-[88px_repeat(4,minmax(0,1fr))] items-end gap-3 text-second">
             <b>{c.annee}</b>{cellule(c.primo)}{cellule(d.ba2 ?? 0, c.primo)}{cellule(d.ba3 ?? 0, c.primo)}{cellule(d.diplomes ?? 0, c.primo)}
           </div>); })}
-      {/* 3.5.986 — à l'écran, l'explication passe dans le « ? » ; la pièce imprimée la garde (Charles, 4 décembre 2026) */}
+      {/* à l'écran, l'explication passe dans le « ? » ; la pièce imprimée la garde */}
       {imprime
         ? <p className="text-mention text-slate-500 m-0 pt-1">Les primo-inscrits de chaque année (aucune inscription ni valorisation avant), suivis jusqu’à l’année en cours ; diplômé = réussite de l’épreuve intégrée.</p>
         : <div className="flex justify-end"><BulleAide titre="Les cohortes" droite>Les primo-inscrits de chaque année (aucune inscription ni valorisation avant), suivis jusqu’à l’année en cours ; diplômé = réussite de l’épreuve intégrée.</BulleAide></div>}
@@ -127,8 +124,7 @@ function FaceCohortes({ cohortes, imprime = false }) {
 }
 
 /**
- * LA POPULATION DE LA SECTION, ANNÉE APRÈS ANNÉE (3.6.012, Charles, 4 décembre 2026 : « montrer TOUS les chiffres… c'est l'ensemble qui
- * fait la cohorte » ; « noter : on compte ici un étudiant qui a au moins une UE dans l'année »). Chaque bloc : les nouveaux, ceux venus
+ * LA POPULATION DE LA SECTION, ANNÉE APRÈS ANNÉE. Chaque bloc : les nouveaux, ceux venus
  * d'ailleurs (le bloc d'avant), ceux qui recommencent ; l'année projetée en pâle ; puis le taux d'abandon moyen des trois années passées.
  */
 function FacePopulation({ P, imprime = false }) {

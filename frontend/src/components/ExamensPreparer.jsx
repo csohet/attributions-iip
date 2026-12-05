@@ -4,8 +4,7 @@ import { authHeaders, api } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
 import { Encadre, EnteteCarte, PastilleEtat, OuvrirEditions } from './ui.jsx';
 
-/* EXAMENS : PRÉPARER ET IMPRIMER (3.5.226 ; refait en trois zones en 3.5.730, Charles, 26 novembre 2026 : « au lieu des boutons, il
-   faudrait revoir cet écran ; ce n'est pas clair et c'est lourd » ; maquette validée). Comme Éditions :
+/* EXAMENS : PRÉPARER ET IMPRIMER. Comme Éditions :
      1 · les épreuves de la période, JOUR PAR JOUR, chacune avec ce qui lui manque (questionnaire, surveillant, local) et ses AR ;
      2 · PRÉPARER l'épreuve choisie (surveillants, type, durée, matériel, questionnaire reçu, besoins des AR) ;
      3 · SORTIR : les pièces en cases à cocher, rangées par usage, et UN bouton « Produire ».
@@ -42,7 +41,7 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
   const [sections, setSections] = useState([]);
   const [section, setSection] = useState(initial?.section || '');
   const [session, setSession] = useState(Number(initial?.session) === 2 ? 2 : 1);
-  // Par défaut, d'aujourd'hui (essai du 26 novembre : 69 épreuves depuis le 23 octobre, le passé encombrait).
+  // Par défaut, d'aujourd'hui.
   const [du, setDu] = useState(initial ? (initial.du || '') : new Date().toLocaleDateString('sv-SE'));
   const [au, setAu] = useState(initial?.au || '');
   const [d, setD] = useState(null);
@@ -115,8 +114,8 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
 
   return (
     <div className="space-y-3">
-      {/* 3.5.986 — Dans Organisation, la préparation seule ; produire les pièces vit dans Éditions → Examens, où ce même écran est
-          monté avec `integre` (Charles, 4 décembre 2026 : « sortir → Éditions »). */}
+      {/* Dans Organisation, la préparation seule ; produire les pièces vit dans Éditions → Examens, où ce même écran est
+          monté avec `integre`. */}
       {!integre && <h1 className="titre-ecran">Examens : préparer</h1>}
       {/* 1 · LA PÉRIODE */}
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
@@ -213,7 +212,7 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
             </section>
           </div>
 
-          {/* 3 · SORTIR — seulement dans Éditions (3.5.986). */}
+          {/* 3 · SORTIR — seulement dans Éditions. */}
           {integre && <section className="carte overflow-hidden sticky bottom-2 z-10 shadow-flottant" style={{ background: 'var(--blanc)' }}>
             <div className="flex flex-wrap items-start gap-x-8 gap-y-3 px-4 py-3 text-sm">
               {familles.map(f => (

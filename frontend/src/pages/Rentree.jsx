@@ -24,8 +24,7 @@ export default function Rentree({ annee }) {
   const [evenements, setEvenements] = useState([]);
   const [message, setMessage] = useState(null);
   const [detailOuvert, setDetailOuvert] = useState(false);
-  /* 3.5.986 — UN TRAIN : 1 Veille réglementaire · 2 Checklist d'ouverture, et un « Étape suivante » en bas (Charles, 4 décembre
-     2026 : « tout d'un coup, tout est bon, on code »). */
+  /* UN TRAIN : 1 Veille réglementaire · 2 Checklist d'ouverture, et un « Étape suivante » en bas. */
   const [etape, setEtape] = useState('veille');
 
   const anneePrecedente = (() => {
@@ -105,7 +104,7 @@ export default function Rentree({ annee }) {
           l'établissement (portes ouvertes, sorties, exercice d'évacuation…) se placent dans l'Agenda de l'école.
         </BulleAide>
         <span className="flex-1" />
-        {/* 3.5.986 — LES MOMENTS DE L'ANNÉE ONT UNE PLACE : l'Agenda de l'école. Le report des événements de l'an dernier reste
+        {/* LES MOMENTS DE L'ANNÉE ONT UNE PLACE : l'Agenda de l'école. Le report des événements de l'an dernier reste
             possible, dans « Plus » (le report décale les dates de 52 semaines : un samedi reste un samedi ; à vérifier ensuite). */}
         <a href="/organisation?onglet=agenda" className="text-second text-iip-blue hover:underline whitespace-nowrap">
           {evenements.length} moment(s) dans l’Agenda de l’école →</a>
@@ -114,7 +113,7 @@ export default function Rentree({ annee }) {
         ]} />
       </div>
 
-      {/* 3.5.986 — un message neutre, liseré d'état (plus d'aplat vert, rouge ou bleu) */}
+      {/* un message neutre, liseré d'état (plus d'aplat vert, rouge ou bleu) */}
       {message && (
         <div className="bloc-etat px-4 py-2.5 text-sm flex items-center justify-between" data-etat={message.type === 'err' ? 'corriger' : 'neutre'}>
           <span>{message.texte}</span>
@@ -200,7 +199,7 @@ export default function Rentree({ annee }) {
       {/* ── Checklist d'ouverture ── */}
       {etape === 'checklist' && annee && <Assistant cle="annee" params={{ annee }} />}
 
-      {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
+      {/* « Étape suivante » est au bout du train, en haut. */}
     </div>
   );
 }

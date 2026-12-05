@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * MON HORAIRE DANS MON AGENDA (Charles, 28 octobre 2026 : après le carnet de
- * cotes, « l'horaire dans l'agenda »). Un lien d'abonnement iCalendar : l'agenda
+ * MON HORAIRE DANS MON AGENDA. Un lien d'abonnement iCalendar : l'agenda
  * du téléphone (iPhone, Google, Outlook) relit l'horaire de Lucie de lui-même —
  * une séance déplacée ou annulée suit, sans application à installer.
  *
@@ -129,7 +128,7 @@ export function icsDesSeances(seances, { nom = 'Lucie — mon horaire', domaine 
   return L.map(plier).join('\r\n') + '\r\n';
 }
 
-/** LES VISITES DE STAGE DANS L'AGENDA (3.5.058) : la même forme que les séances, le lieu et son adresse en LOCATION. */
+/** LES VISITES DE STAGE DANS L'AGENDA : la même forme que les séances, le lieu et son adresse en LOCATION. */
 export function evenementsDesVisites(liste) {
   return liste.map(v => ({
     uid: `visite-${v.id}`, date: v.date, heure_debut: v.heure_debut, heure_fin: v.heure_fin,

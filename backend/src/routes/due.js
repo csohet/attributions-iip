@@ -60,7 +60,7 @@ export function migrerDUE(dbx) {
         PRIMARY KEY (ue_num, annee_scolaire)
       );
     `);
-    /* LE CIRCUIT DE LA DUE EN TROIS ÉTAPES (Charles, 14 octobre 2026) : RÉDACTION (le rédacteur la
+    /* LE CIRCUIT DE LA DUE EN TROIS ÉTAPES : RÉDACTION (le rédacteur la
        soumet à la direction), PONDÉRATIONS (la coordination les propose par le croisement, la
        direction les fixe), VALIDATION (la direction, qui gèle la DUE et ses pondérations). Chaque
        étape garde qui et quand ; l'avancement se lit de ces traces. */
@@ -77,17 +77,14 @@ export function migrerDUE(dbx) {
 
 // Un professeur accède à la DUE des unités où il a une attribution. La
 // coordination et le secrétariat lisent tout ; seule la direction valide.
-/* POURQUOI EN LECTURE SEULE (3.5.256, Charles : « pourquoi coordination et coordination qualité ne savent pas pondérer ??? ») :
+/* POURQUOI EN LECTURE SEULE :
    l'écran le dit, au lieu d'une case grise muette. */
 function pourquoiLecture({ peutRediger, titulaire, coordination, section }) {
   if (!peutRediger) return 'Votre rôle n’a pas le geste « Rédiger et mettre en page la DUE » (Configuration → Accès → Les gestes).';
   if (!titulaire && !coordination) return `Vous ne donnez pas cours dans cette unité et vous n’en êtes pas la coordination${section ? ` (section ${section} : vérifiez les sections de votre compte)` : ''}.`;
   return null;
 }
-/* CE QUE LES ENSEIGNANTS RÉDIGENT, SECTION PAR SECTION (3.5.421, Charles, 13 novembre 2026 : « les coordinations souhaitent
- * choisir si on donne aux enseignants l'accès à la modification des DUE ; pour le moment, sauf en AeSI, garder la main sur les
- * étapes 0, 1 et 2, mais laisser les profs compléter certaines parties de l'étape 3 » ; tranché : réglé dans Organisation → Unité
- * par la direction et la coordination de la section). Deux modes : « tout » (la règle de 3.5.255) et « etape3 » — l'enseignant
+/* CE QUE LES ENSEIGNANTS RÉDIGENT, SECTION PAR SECTION. Deux modes : « tout » et « etape3 » — l'enseignant
  * ne pose que les champs de CHAMPS_ETAPE3 ; croisement, pondération, chapeaux, dossier, identité et critères restent à la
  * coordination. lucie_config « due_redaction » = { section: mode } ; sans réglage, l'AeSI est en « tout », les autres en « etape3 ». */
 export const CHAMPS_ETAPE3 = ['methodes', 'methode_autre', 'criteres', 'supports', 'evaluation', 'note_ue', 'degre_maitrise'];
@@ -121,13 +118,11 @@ export function droitsSurLUE(user, ueNum, annee) {
   }
   if (user?.role === 'professeur') {
     const coord = estCoordinationDe(user, ueNum, annee);
-    /* LE RÉFÉRENT DE L'UNITÉ ÉCRIT, LES AUTRES LISENT (3.5.144, Charles, 6 novembre 2026 : « si la personne est référent UE,
-       coordination ou rôle qui le permet, elle fait toutes les étapes ; sinon, elle voit toutes les étapes en lecture »). Le
+    /* LE RÉFÉRENT DE L'UNITÉ ÉCRIT, LES AUTRES LISENT. Le
        référent est le « responsable de l'unité » choisi dans la DUE ; tant qu'il n'est pas choisi, celui que Lucie propose
        (l'enseignant qui porte le plus de périodes). Un titulaire qui n'est ni l'un ni l'autre lit. */
     const referent = titulaire && u?.professeur_id && referentDe(ueNum, annee) === Number(u.professeur_id);
-    /* TOUS LES TITULAIRES DE L'UNITÉ ÉCRIVENT (3.5.255, Charles : « tous les professeurs qui donnent cours dans l'UE dont on gère
-       les croisements doivent pouvoir modifier les pondérations, etc., dans unité, croiser, DUE ») : la règle de 3.5.144 (le
+    /* TOUS LES TITULAIRES DE L'UNITÉ ÉCRIVENT : la règle de 3.5.144 (le
        référent seul) est levée. Le référent reste celui qui signe la DUE ; la direction valide et fixe. */
     const mode = coord ? 'tout' : modeRedaction(sectionDeLUE(ueNum, annee));
     const ecrireP = peutRediger && (coord || (titulaire && mode === 'tout'));
@@ -145,8 +140,7 @@ export function droitsSurLUE(user, ueNum, annee) {
     .get(ueNum, annee);
   const lire = titulaire || perim === null
     || (ueRow?.section ? perim.includes(ueRow.section) : false);
-  /* LA COORDINATION ÉCRIT LA DUE (Charles, 8 octobre 2026 : « la personne qui a
-   * un rôle de coordination doit pouvoir modifier tous les éléments du DUE ») —
+  /* LA COORDINATION ÉCRIT LA DUE —
    * la coordination de la section, et les fonctions de coordination de la fiche
    * du personnel (cursus pour sa section, pédagogique et qualité partout) :
    * la même règle que le mode d'évaluation. */
@@ -158,7 +152,7 @@ export function droitsSurLUE(user, ueNum, annee) {
 
 // ── L'évaluation de l'unité : globale ou par activité ────────────────────────
 //
-// (Charles, 30 septembre 2026.) Le tableau des critères d'évaluation prend
+// Le tableau des critères d'évaluation prend
 // l'une de deux formes : GLOBAL, si l'unité est évaluée d'une seule épreuve
 // — un tableau pour l'unité —, ou PAR ACTIVITÉ, un tableau par cours. Ce fait
 // existait déjà : c'est le réglage « évaluation unique » (ue_evaluation_unique),
@@ -183,15 +177,14 @@ function peutReglerMode(user, ueNum, annee) {
  *  de coordination sur la fiche (cursus pour sa section, pédagogique, qualité). */
 function estCoordinationDe(user, ueNum, annee) {
   if (NIVEAU_DIRECTION.includes(user?.role)) return true;
-  /* LA CONSEILLÈRE QUALITÉ ÉCRIT PARTOUT, QUELLE QUE SOIT L'ANNÉE (3.5.294, Charles : « Amélie ne sait toujours pas cocher dans
-     croisement AA et points programme »). Sa fonction « Conseiller qualité » n'était lue que dans les missions de l'année de
+  /* LA CONSEILLÈRE QUALITÉ ÉCRIT PARTOUT, QUELLE QUE SOIT L'ANNÉE. Sa fonction « Conseiller qualité » n'était lue que dans les missions de l'année de
      travail (personnel_mission) : sur une autre année, ou sans mission encodée, elle retombait en lecture. Le rôle suffit. */
   if (user?.role === 'conseiller_qualite') return true;
   const section = db.prepare('SELECT section FROM ue WHERE ue_num = ? AND annee_scolaire = ?').get(ueNum, annee)?.section || null;
   if (user?.role === 'coordination') {
     const perim = getUserSections(user);
     if (perim === null || (section && perim.includes(section))) return true;
-    /* LE TRONC COMMUN (3.5.256) : une UE vit dans sa section et se rattache aux autres par ue_section ; la coordination d'une
+    /* LE TRONC COMMUN : une UE vit dans sa section et se rattache aux autres par ue_section ; la coordination d'une
        section rattachée (Orthoptie pour le tronc commun d'Optométrie) en est aussi la coordination. */
     try {
       const rattachees = db.prepare('SELECT section_code FROM ue_section WHERE ue_num = ? AND annee_scolaire = ?').all(ueNum, annee).map(x => x.section_code);
@@ -223,7 +216,7 @@ function pointsDesBlocs(blocs) {
   const out = [];
   for (const [k, h] of Object.entries(blocs)) {
     if (k === '_intro') continue;
-    // Les puces de PREMIER niveau, avec le texte de leurs sous-puces (14 octobre 2026) : une
+    // Les puces de PREMIER niveau, avec le texte de leurs sous-puces : une
     // expression « <li>…</li> » s'arrêtait au premier « </li> » d'une sous-puce.
     const lis = [];
     { const src = String(h || ''); let prof = 0, debut = -1;
@@ -250,7 +243,7 @@ const enHeures = per => (per == null ? null : Math.round(Number(per) / 1.2));
  * Le modèle Word disait, à trois endroits, « copier le contenu du DP » — et
  * c'est exactement ce que chacun faisait, à la main, en recopiant un texte
  * officiel qui figure déjà dans Lucie. L'import du dossier pédagogique dépose
- * ses sections dans `ue.ue_dp` (jusqu'au 8 octobre 2026 : `ue_det`), sous des titres « ## ». On les redonne ici
+ * ses sections dans `ue.ue_dp`, sous des titres « ## ». On les redonne ici
  * telles quelles, à charge pour l'écran de les proposer d'un clic.
  *
  * Le degré de maîtrise n'est pas une section à lui seul : le dossier le loge à
@@ -259,8 +252,7 @@ const enHeures = per => (per == null ? null : Math.round(Number(per) / 1.2));
  */
 function sectionsDuDP(ueDetBrut, intitulesCours = []) {
   if (!ueDetBrut) return null;
-  /* LE LIEN AVEC LA FICHE D'UE (3.1.382, Charles, 15 octobre 2026 : « fais le lien avec l'onglet DUE et
-     ce que nous venons de créer ») : le dossier est d'abord structuré comme la fiche le montre — puces et
+  /* LE LIEN AVEC LA FICHE D'UE : le dossier est d'abord structuré comme la fiche le montre — puces et
      intertitres retrouvés dans un dossier importé à plat, degré de maîtrise rendu à sa rubrique. Un
      dossier corrigé dans la fiche passe tel quel. */
   const ueDet = /^##\s/m.test(String(ueDetBrut)) ? texteDesRubriques(rubriquesDuDossier(ueDetBrut, intitulesCours)) : ueDetBrut;
@@ -281,7 +273,7 @@ function sectionsDuDP(ueDetBrut, intitulesCours = []) {
   const coupe = parts['degré de maîtrise'] ? -1
     : acquisBrut.search(/pour (la d[ée]termination du|d[ée]terminer le) degr[ée] de ma[îi]trise/i);
   const fin = couperFinalites(parts['finalités']);
-  /* LES RUBRIQUES ARRIVENT MISES EN PAGE (3.1.350) : les puces et intertitres lus du dossier
+  /* LES RUBRIQUES ARRIVENT MISES EN PAGE : les puces et intertitres lus du dossier
      deviennent du HTML — la DUE les reprend tels quels, au lieu d'un texte à plat. Le programme
      reste en lignes marquées : la DUE le range elle-même par cours. */
   const mis = t => (t && /^( *)- |^###\s/m.test(t) ? texteVersHtml(t) : t);
@@ -298,9 +290,7 @@ function sectionsDuDP(ueDetBrut, intitulesCours = []) {
 }
 
 /**
- * L'UNITÉ DANS SA SECTION (Charles, 8 octobre 2026 : « indiquer où se trouve l'UE
- * dans la section : si elle est prérequise d'une autre et la suite d'une autre ;
- * un mini schéma de capitalisation »). Les prérequis du référentiel
+ * L'UNITÉ DANS SA SECTION. Les prérequis du référentiel
  * (ue_prerequis), et le schéma de la section — le même dessin que la fiche de
  * l'étudiant (construireGraphe, schemaSvg) — où l'unité est en bleu plein, ses
  * prérequis et ses suites en bleu clair, le reste en gris.
@@ -326,14 +316,11 @@ function situationDansLaSection(ue, annee) {
   } catch (e) { console.error('[due] situation :', e.message); return { prerequis: [], suites: [], schema: null }; }
 }
 
-/* LE MINI SCHÉMA (Charles, 8 octobre 2026 : « trop grand ; pas un énorme schéma,
-   juste le numéro de l'UE »). Les colonnes et l'ordre du schéma de capitalisation
+/* LE MINI SCHÉMA. Les colonnes et l'ordre du schéma de capitalisation
    (construireGraphe), en petites pastilles : l'unité en bleu IIP plein, ses
    prérequis et ses suites cerclés de bleu, le reste en gris ; les flèches du
    référentiel. Titres de colonne : le bloc (BA1, BE1…). */
-/* LE MINI SCHÉMA SUIT LE DESSIN DU PARCOURS (Charles, 8 octobre 2026 : « respecter
-   la nouvelle mise en forme du schéma de capitalisation, avec les flèches
-   visibles »). Mêmes repères que la fiche de l'étudiant : une bande de couleur
+/* LE MINI SCHÉMA SUIT LE DESSIN DU PARCOURS. Mêmes repères que la fiche de l'étudiant : une bande de couleur
    par bloc au-dessus des colonnes, une tuile à liseré gauche, la pastille des
    déterminantes, l'épreuve intégrée dans sa colonne dorée — mais le numéro seul
    dans la tuile, la DUE n'a besoin que de situer l'unité. Cette unité est en
@@ -385,8 +372,7 @@ function miniSchema(g, num, proches) {
     <defs>${marqueur('mf', bleu)}${marqueur('mg', '#9AA6B8')}</defs>${entetes}${fleches}${tuiles}</svg>`;
 }
 
-/* LE NIVEAU DU CADRE EUROPÉEN, DÉDUIT DE LA SECTION (Charles, 8 octobre 2026 : « ce
-   n'est pas niveau 6 mais 5 ici, BES ») : bachelier 6, BES 5, secondaire supérieur 4 ;
+/* LE NIVEAU DU CADRE EUROPÉEN, DÉDUIT DE LA SECTION : bachelier 6, BES 5, secondaire supérieur 4 ;
    une formation continue n'en porte pas. Une valeur saisie l'emporte. */
 function cecDe(section) {
   const n = String(db.prepare('SELECT niveau FROM section WHERE code = ?').get(section)?.niveau || '').toLowerCase();
@@ -397,11 +383,11 @@ function cecDe(section) {
   return null;
 }
 
-/** LES FINALITÉS EN DEUX (Charles, 8 octobre 2026) : le dossier pédagogique les
+/** LES FINALITÉS EN DEUX : le dossier pédagogique les
  *  écrit d'un tenant — générales, puis particulières. On coupe au titre
  *  « particulières » ; sans lui, tout reste aux particulières. */
 function couperFinalites(t) {
-  // Les intertitres « ### » de l'import (3.1.350) ne sont qu'une marque : la coupe se fait sur le texte.
+  // Les intertitres « ### » de l'import ne sont qu'une marque : la coupe se fait sur le texte.
   const txt = String(t || '').replace(/^###\s+/gm, '').trim();
   if (!txt) return { generales: null, particulieres: null };
   const i = txt.search(/finalit[ée]s?\s+particuli[èe]res?/i);
@@ -454,7 +440,7 @@ function partieAutomatique(ueNum, annee) {
     ORDER BY periodes DESC, nb_cours DESC, p.nom
   `).all(ueNum, annee);
 
-  /* DANS L'ORDRE DES NUMÉROS (Charles, 8 octobre 2026) : 333.2 avant 333.10, AA333.2
+  /* DANS L'ORDRE DES NUMÉROS : 333.2 avant 333.10, AA333.2
      avant AA333.10 — le tri alphabétique les mélangeait. */
   const naturel = (a, b) => String(a).localeCompare(String(b), 'fr', { numeric: true });
   cours.sort((a, b) => naturel(a.cours_code, b.cours_code));
@@ -513,9 +499,7 @@ function lireDUE(ueNum, annee) {
   };
 }
 
-/** LE CROISEMENT EST-IL RÉALISÉ ? Au moins une croix dans l'UE (3.5.420, Charles, 13 novembre 2026 : « si le croisement
- * n'est pas réalisé, la DUE n'affiche pas la partie critères mais juste les modalités d'évaluation » ; tranché : aucune croix
- * dans l'unité). Lu par les étapes, l'écran de la DUE et la DUE imprimée. */
+/** LE CROISEMENT EST-IL RÉALISÉ ? Au moins une croix dans l'UE. Lu par les étapes, l'écran de la DUE et la DUE imprimée. */
 export function croisementFait(c) {
   return !!(c?.croisement && Object.values(c.croisement).some(pts => Object.values(pts || {}).some(aa => Array.isArray(aa) && aa.length)));
 }
@@ -545,7 +529,7 @@ r.get('/', authRequired, (req, res) => {
   const direction = NIVEAU_DIRECTION.includes(req.user.role);
   const filtreSection = String(req.query.section || '').trim() || null;
 
-  /* CHACUN VOIT LES DUE QUI LE REGARDENT (Jérôme, 29 septembre 2026) : celles
+  /* CHACUN VOIT LES DUE QUI LE REGARDENT : celles
    * des sections dont il a la GESTION (le périmètre de sa fiche), et celles
    * des unités où il porte une ATTRIBUTION — quel que soit son rôle : une
    * coordination qui enseigne hors de sa section voit aussi cette DUE-là.
@@ -558,8 +542,7 @@ r.get('/', authRequired, (req, res) => {
       parSection.set(u.ue_num, u);
     }
   } else {
-    /* UN PROFESSEUR NE VOIT QUE SES UNITÉS (3.5.110, Charles, aperçu comme Laetitia Van Bogaert : l'UE 67 de Psychomotricité
-     * paraissait dans sa liste, puis le croisement répondait « ne figure pas dans vos attributions »). Les sections de sa fiche
+    /* UN PROFESSEUR NE VOIT QUE SES UNITÉS. Les sections de sa fiche
      * ne lui ouvrent rien : seules ses attributions comptent. */
     const perim = req.user.role === 'professeur' ? [] : getUserSections(req.user);   // null = toutes
     if (perim === null) {
@@ -612,8 +595,7 @@ r.get('/', authRequired, (req, res) => {
   });
 });
 
-/* LES DUE À VALIDER (3.5.657, Charles : « je veux valider » — Loubna ROUGUI avait soumis quatorze DUE de Psychomotricité, et rien
-   ne les rassemblait pour la direction). Les DUE soumises par leur rédacteur, pas encore validées, de l'année de travail. */
+/* LES DUE À VALIDER. Les DUE soumises par leur rédacteur, pas encore validées, de l'année de travail. */
 r.get('/a-valider', authRequired, (req, res) => {
   if (!NIVEAU_DIRECTION.includes(req.user.role)) return res.status(403).json({ error: 'Réservé à la direction.' });
   const annee = anneeDeTravail(req);
@@ -641,7 +623,7 @@ r.get('/:ueNum', authRequired, (req, res) => {
   if (!auto) return res.status(404).json({ error: `L'unité ${ueNum} n'existe pas en ${annee}` });
 
   const d = lireDUE(ueNum, annee);
-  /* LE CROISEMENT REMPLIT LES CRITÈRES (3.5.265) : toujours à jour — à la lecture aussi, pour les croix posées avant et après un
+  /* LE CROISEMENT REMPLIT LES CRITÈRES : toujours à jour — à la lecture aussi, pour les croix posées avant et après un
      changement de mode d'évaluation. Une DUE validée ne bouge plus. */
   if (d.statut !== 'validee' && d.contenu?.croisement) {
     const s = synchroniserGrille(d.contenu, { cours: (auto.cours || []).map(x => x.cours_code), unique: evaluationUnique(ueNum, annee),
@@ -686,11 +668,10 @@ r.get('/:ueNum', authRequired, (req, res) => {
   });
 });
 
-/* LES CHAPEAUX DES ACQUIS DEPUIS L'ÉTAPE 1 (3.5.359, Charles, 12 novembre 2026 : « il manque le chapeau général ; pouvoir ajouter
-   un chapeau entre plusieurs AA »). La phrase de l'unité (`ue_acquis_intro`) et le chapeau qui ouvre un groupe d'acquis (`aa.chapeau`)
+/* LES CHAPEAUX DES ACQUIS DEPUIS L'ÉTAPE 1. La phrase de l'unité (`ue_acquis_intro`) et le chapeau qui ouvre un groupe d'acquis (`aa.chapeau`)
    existaient — réglés par la direction dans la fiche de l'UE (PUT /api/aa/ue/:n/presentation), et la DUE imprimée les lit déjà.
    Ceux qui rédigent l'unité (droitsSurLUE.ecrire) les écrivent aussi d'ici ; l'ordre et les codes des acquis ne changent pas. */
-/* PAS D'IA DANS LUCIE (3.6.063, Charles : « pas d'IA du tout : retirer ») : la route de l'aide au croisement est retirée. */
+/* PAS D'IA DANS LUCIE : la route de l'aide au croisement est retirée. */
 r.put('/:ueNum/chapeaux-acquis', authRequired, (req, res) => {
   const annee = anneeDeTravail(req);
   const ueNum = Number(req.params.ueNum);
@@ -739,7 +720,7 @@ r.put('/:ueNum', authRequired, (req, res) => {
     return res.status(403).json({ error: "Vous n'êtes pas titulaire d'un cours de cette unité." });
   }
   const actuel = lireDUE(ueNum, annee);
-  // ÉTAPE 3 SEULEMENT (3.5.421) : l'enseignant ne pose que ses champs ; le reste du contenu enregistré ne bouge pas.
+  // ÉTAPE 3 SEULEMENT : l'enseignant ne pose que ses champs ; le reste du contenu enregistré ne bouge pas.
   if (!droits.ecrire && req.body?.contenu && typeof req.body.contenu === 'object') {
     const garde = { ...(actuel.contenu || {}) };
     for (const k of CHAMPS_ETAPE3) if (k in req.body.contenu) garde[k] = req.body.contenu[k];
@@ -773,7 +754,7 @@ r.put('/:ueNum', authRequired, (req, res) => {
         .filter(([, aa]) => aa.length)),
     ]));
   } else delete contenu.croisement;
-  // Les points de l'étape 1 retouchés (modifiés, supprimés, ajoutés) : une liste par cours, dans l'ordre (3.5.269).
+  // Les points de l'étape 1 retouchés (modifiés, supprimés, ajoutés) : une liste par cours, dans l'ordre.
   if (contenu.points_croisement && typeof contenu.points_croisement === 'object') {
     contenu.points_croisement = Object.fromEntries(Object.entries(contenu.points_croisement).slice(0, 60)
       .filter(([, l]) => Array.isArray(l))
@@ -785,7 +766,7 @@ r.put('/:ueNum', authRequired, (req, res) => {
         texte: String(p.texte || '').slice(0, 2000), cours: (Array.isArray(p.cours) ? p.cours : []).map(String).slice(0, 20) }));
   }
 
-  // Les critères suivent le croisement, quelle que soit l'étape qui enregistre (3.5.265).
+  // Les critères suivent le croisement, quelle que soit l'étape qui enregistre.
   if (contenu.croisement) {
     const auto = partieAutomatique(ueNum, annee);
     const s = synchroniserGrille(contenu, { cours: (auto?.cours || []).map(x => x.cours_code), unique: evaluationUnique(ueNum, annee),
@@ -824,9 +805,7 @@ r.put('/:ueNum/mode-evaluation', authRequired, (req, res) => {
   res.json({ ok: true, evaluation_unique: unique });
 });
 
-/* LE DOSSIER PÉDAGOGIQUE SE CORRIGE DEPUIS L'UNITÉ, LA DIRECTION ACCEPTE (3.5.262, Charles, 9 novembre 2026 : « parfois il est mal
-   importé ; depuis Programme → Unité on peut modifier ; cela n'ira PAS dans le référentiel SAUF si la direction accepte » ; tranché :
-   la coordination de la section propose, le texte des rubriques, par le registre des demandes). La proposition est une demande
+/* LE DOSSIER PÉDAGOGIQUE SE CORRIGE DEPUIS L'UNITÉ, LA DIRECTION ACCEPTE. La proposition est une demande
    `dossier_pedagogique` (routes/demandes.js) : avant et après, rubrique par rubrique ; la direction la valide (le texte entre au
    référentiel, ue_dp) ou la refuse avec un motif. La direction, elle, corrige directement (PUT /api/ref/ue/:num/dossier). */
 const ACTEURS_DP = ['admin', 'directeur', 'directeur_adjoint'];
@@ -838,7 +817,7 @@ r.get('/:ueNum/dossier/proposition', authRequired, (req, res) => {
   const annee = anneeDeTravail(req);
   const ueNum = Number(req.params.ueNum);
   const direction = ACTEURS_DP.includes(req.user?.role);
-  /* QUI PROPOSE (3.5.299, Charles : « Amélie n'a pas cela… ni les profs ») : quiconque rédige l'unité — ses enseignants, sa
+  /* QUI PROPOSE : quiconque rédige l'unité — ses enseignants, sa
      coordination, la conseillère qualité (droitsSurLUE) ; la direction corrige directement. */
   const peut = direction ? 'direct' : (peutProposerDP(req.user, ueNum, annee) ? 'proposer' : null);
   let en_attente = [];
@@ -879,7 +858,7 @@ r.post('/:ueNum/dossier/proposer', authRequired, (req, res) => {
   res.json(rep);
 });
 
-/* LE NOM DES COURS (3.5.297, lib/nomsCours.js). { annee, noms: { code: nom }, motif } — la direction écrit au référentiel (année et
+/* LE NOM DES COURS. { annee, noms: { code: nom }, motif } — la direction écrit au référentiel (année et
    suivantes) ; la coordination de la section (la conseillère qualité comprise) renomme pour l'année et propose à la direction. */
 r.post('/:ueNum/cours-noms', authRequired, (req, res) => {
   const annee = req.body?.annee || anneeDeTravail(req);
@@ -912,7 +891,7 @@ r.post('/:ueNum/cours-noms', authRequired, (req, res) => {
   res.json({ ok: true, n: changes.length, direct: direction });
 });
 
-// SOUMETTRE À LA DIRECTION (14 octobre 2026) : le rédacteur — titulaire ou coordination — dit que
+// SOUMETTRE À LA DIRECTION : le rédacteur — titulaire ou coordination — dit que
 // la DUE est rédigée. Elle reste modifiable jusqu'à la validation ; la soumission garde qui et quand.
 r.post('/:ueNum/soumettre', authRequired, (req, res) => {
   const annee = anneeDeTravail(req);
@@ -975,7 +954,7 @@ r.post('/:ueNum/valider', authRequired, (req, res) => {
   const rouvrir = !!req.body?.rouvrir;
   const qui = req.user.nom || req.user.email;
   /* ON NE VALIDE PAS CE QUI N'EST PAS FAIT : la DUE soumise par son rédacteur, et les pondérations
-     fixées. La validation gèle les deux (Charles, 14 octobre 2026). */
+     fixées. La validation gèle les deux. */
   if (!rouvrir) {
     const d = lireDUE(ueNum, annee);
     const manque = [!d.soumis_le && 'la DUE n’a pas été soumise par son rédacteur',
@@ -1007,8 +986,8 @@ const METHODES = [
   ['pratique', 'Pratique'], ['debats', 'Débats'], ['jeux_roles', 'Jeux de rôles'],
   ['simulation', 'Simulation'], ['hybridation', 'Hybridation'],
 ];
-// Travail individuel et travail de groupe (Charles, 8 octobre 2026) ; « travail » garde sa clé.
-// « ORAL DEVANT JURY » (3.5.378, réunion du 12/11 : préciser la présence d'un jury à l'oral).
+// Travail individuel et travail de groupe ; « travail » garde sa clé.
+// « ORAL DEVANT JURY ».
 export const EPREUVES = [['ecrit', 'Écrit'], ['oral', 'Oral'], ['oral_jury', 'Oral devant jury'], ['pratique', 'Pratique'],
   ['travail', 'Travail individuel'], ['travail_groupe', 'Travail de groupe'], ['continue', 'Évaluation continue']];
 
@@ -1018,9 +997,7 @@ const NOTE_UE_DEFAUT =
   + "Si une seule note est inférieure à 10/20, l'unité est considérée comme non acquise (NA) "
   + "et ne génère aucune moyenne, sauf décision de délibération du Conseil des études.";
 
-/* LA FEUILLE DUE SE PARAMÈTRE, ELLE NE SE RECOMPILE PLUS (Jérôme, 29 septembre
- * 2026 : « je voudrais pouvoir paramétrer la feuille DUE dans paramètres car
- * ici elle est codée en dur »). Les trois textes fixes du document vivent dans
+/* LA FEUILLE DUE SE PARAMÈTRE, ELLE NE SE RECOMPILE PLUS. Les trois textes fixes du document vivent dans
  * la table parametre (Configuration → Paramètres, groupe « due ») ; les
  * valeurs ci-dessous ne servent qu'à AMORCER et de repli. */
 const FINALITES_GENERALES_DEFAUT =
@@ -1030,7 +1007,7 @@ const FINALITES_GENERALES_DEFAUT =
   + "sociale, culturelle et scolaire, et répondre aux besoins et demandes en formation "
   + "émanant des entreprises, des administrations, de l'enseignement et, d'une manière "
   + "générale, des milieux socio-économiques et culturels.";
-/* (Charles, 8 octobre 2026.) La phrase sous les supports de cours. */
+/* La phrase sous les supports de cours. */
 const NOTE_SUPPORTS_ANCIENNE =
   "L'existence d'un support de cours obligatoire ne dispense pas l'étudiant de la prise "
   + "de notes.";
@@ -1062,7 +1039,7 @@ function bloc(titre, corps) {
 }
 const para = t => String(t || '').split(/\n+/).filter(Boolean)
   .map(l => `<p>${esc(l)}</p>`).join('') || '<p class="vide">à compléter</p>';
-/* LE FILTRE DE LA DUE (Charles, 8 octobre 2026 : « pas trop de choix ») : gras,
+/* LE FILTRE DE LA DUE : gras,
    italique, souligné, puces, cadre, ligne, et cinq couleurs — rien d'autre. */
 const COULEURS_DUE = ['#19537E', '#05B7E6', '#F9B619', '#3E7D5E', '#D2335C'];
 export function assainirDUE(html) {
@@ -1080,8 +1057,7 @@ const estHtml = t => /<\/?(p|br|b|strong|i|em|u|ul|ol|li|span|h[1-4]|table|mark|
 const riche = t => (estHtml(t) ? `<div class="riche">${assainirDUE(t)}</div>` : para(t));
 
 /**
- * LE TABLEAU DES CRITÈRES (Charles, 30 septembre 2026 ; le modèle : UE 333,
- * « 4.1 Introduction à l'anatomie »). Pour chaque acquis, les points du
+ * LE TABLEAU DES CRITÈRES. Pour chaque acquis, les points du
  * programme qui le composent, et pour chacun : l'indicateur (seuil = 50 %),
  * le signe de non-réussite, un exemple de question — la chaîne du Guide pour
  * l'évaluation par acquis d'apprentissage. Un tableau pour l'unité si elle est
@@ -1093,7 +1069,7 @@ function grillesCriteres(auto, c, unique) {
   const aaDe = Object.fromEntries((auto.acquis || []).map(a => [a.aa_code, a]));
   // **gras** dans une case : le seul balisage admis, comme sur le modèle de la direction.
   const cellule = t => esc(t || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
-  /* LE MODÈLE DU 8 OCTOBRE 2026 (Charles) : Contexte = chapeau · AA · Critère (l'AA
+  /* LE MODÈLE DU 8 OCTOBRE 2026 : Contexte = chapeau · AA · Critère (l'AA
      contextualisée par le point du programme) · Indicateurs (l'échelle, seuil 50 %,
      composée des degrés de maîtrise du DP) · Signe de non-réussite · Exemples. */
   const tableau = lignes => {
@@ -1102,7 +1078,7 @@ function grillesCriteres(auto, c, unique) {
     let html = '<table class="doc crit"><tr><th style="width:15%">Contexte (chapeau)</th><th style="width:17%">Acquis d’apprentissage</th>'
       + '<th>Critère<div class="def">l’AA contextualisée par le point du programme : l’étudiant est capable concrètement de…</div></th>'
       + '<th>Indicateurs<div class="def">l’échelle : quand j’observe que c’est réussi (seuil = 50 %) — composé des degrés de maîtrise du DP</div></th>'
-      + '</tr>';   // signe de non-réussite et exemples : donnés en classe, hors DUE (8 octobre 2026)
+      + '</tr>';   // signe de non-réussite et exemples : donnés en classe, hors DUE
     for (let i = 0; i < ls.length; i++) {
       const l = ls[i];
       let span = 1;
@@ -1136,13 +1112,13 @@ function situationHtml(auto) {
     <p class="fin">En bleu plein, cette unité ; cerclées de bleu, ses prérequis et ses suites ; en bleu, les flèches qui la touchent ; pastille marine : unité déterminante.</p>` : '');
 }
 
-/** LE PROGRAMME, POINT PAR POINT, AVEC LES CODES DE COURS (Charles, 8 octobre 2026). */
+/** LE PROGRAMME, POINT PAR POINT, AVEC LES CODES DE COURS. */
 function programmeHtml(c, texte, auto) {
-  // UN BLOC PAR COURS (Charles, 8 octobre 2026) : l'introduction, puis chaque cours
+  // UN BLOC PAR COURS : l'introduction, puis chaque cours
   // sous son intitulé, mis en page comme à l'écran.
   const B = c.programme_blocs;
   const plein = h => String(h || '').replace(/<[^>]+>/g, '').trim();
-  /* LES CHAPEAUX DU PROGRAMME (3.5.359) : posés à l'étape 1 (`contenu.chapeaux`) — l'introduction commune, une phrase au-dessus
+  /* LES CHAPEAUX DU PROGRAMME : posés à l'étape 1 (`contenu.chapeaux`) — l'introduction commune, une phrase au-dessus
      d'un cours, une phrase avant un point. Un chapeau de point s'insère avant le point qu'il introduit ; s'il ne le trouve plus
      (point reformulé), il se pose en tête du cours plutôt que de disparaître. */
   const CH = c.chapeaux && typeof c.chapeaux === 'object' ? c.chapeaux : {};
@@ -1218,7 +1194,7 @@ export function documentDUE(ueNum, annee) {
   const ident = [
     ['Section', u.section],
     ["Bloc d'études", c.bloc ? `Bloc ${c.bloc}` : null],
-    // Le niveau ET le quadrimestre (Charles, 8 octobre 2026 : « BE1 · Q1 »).
+    // Le niveau ET le quadrimestre.
     ['Situation dans la formation', [u.niv, u.quadrimestre].filter(Boolean).join(' · ') || null],
     ['Unité prérequise', u.prerequise || 'Aucune'],
     ['Tronc commun', u.tc ? 'Oui' : null],
@@ -1228,7 +1204,7 @@ export function documentDUE(ueNum, annee) {
     ["Langue d'évaluation", c.langue_eval || 'Français'],
     ['Niveau du cadre européen des certifications', c.niveau_cec || cecDe(u.section)],
     ["Responsable de l'unité", nomResp],
-    // Rien à dire quand il n'y en a pas (Charles, 8 octobre 2026).
+    // Rien à dire quand il n'y en a pas.
     ['Co-diplomation HELB', c.codiplomation ? 'Oui' : null],
   ].filter(([, v]) => v != null && v !== '')
     .map(([k, v]) => `<div class="id-c"><div class="id-l">${esc(k)}</div><div class="id-v">${esc(v)}</div></div>`).join('');
@@ -1272,7 +1248,7 @@ export function documentDUE(ueNum, annee) {
       <td class="n">${s.obligatoire ? 'Obligatoire' : '—'}</td></tr>`;
   }).join('');
 
-  /* DES CASES COCHÉES, PAS UN TABLEAU (Charles, 8 octobre 2026) : par session, une
+  /* DES CASES COCHÉES, PAS UN TABLEAU : par session, une
      ligne par activité, ses six modes d'évaluation en cases ☑ / ☐. */
   const evaluation = ['s1', 's2'].map(sess => `
     <div class="sous-t">${sess === 's1' ? 'Première session' : 'Seconde session'}</div>
@@ -1286,7 +1262,7 @@ export function documentDUE(ueNum, annee) {
   <div class="attestation">
     <div class="tete-due">
       <!-- La ligne « section · bloc · ECTS · périodes » répétait la grille juste en
-           dessous (Charles, 8 octobre 2026) : seul l'état de la pièce reste. -->
+           dessous : seul l'état de la pièce reste. -->
       <div class="reperes">
         <span class="etat ${statut === 'validee' ? 'ok' : 'brouillon'}">${statut === 'validee'
     ? 'Validée' : 'En préparation — non validée'}</span></div>
@@ -1330,8 +1306,7 @@ export function documentDUE(ueNum, annee) {
   // LA FEUILLE DANS LE <head>, PAS APRÈS </html> : ajoutée à la fin, elle
   // cassait le saut de page (catalogue des erreurs, CLAUDE.md). Elle vient
   // après celle de l'enveloppe, donc ses règles l'emportent toujours.
-  /* L'ENVELOPPE COMMUNE (Charles, 8 octobre 2026 : « dans le style des documents
-     envoyés aux étudiants, et bas de page ») : en-tête de la Fédération, identité de
+  /* L'ENVELOPPE COMMUNE : en-tête de la Fédération, identité de
      l'établissement, cadre de titre, pied sur chaque feuille — lib/document.js. */
   return envelopperDocument({
     html: corps, titre: `DUE ${ueNum} — ${annee}`,
@@ -1344,7 +1319,7 @@ export function documentDUE(ueNum, annee) {
 // ajoute ses propres blocs. La feuille est concaténée après coup pour que ces
 // règles l'emportent sur celles de l'enveloppe.
 const STYLE_DUE = `<style>
-  /* UNE MISE EN PAGE D'AUJOURD'HUI (Charles, 8 octobre 2026 : « un peu datée ») : la
+  /* UNE MISE EN PAGE D'AUJOURD'HUI : la
      hiérarchie par la graisse et par l'air — titres marine soulignés d'un filet or,
      plus de bandeaux pleins ni de cadres autour des blocs, tableaux légers. */
   .tete-due { margin: 0 0 4mm; }
@@ -1384,7 +1359,7 @@ const STYLE_DUE = `<style>
   .riche p { margin: 0 0 1.5mm; } .riche ul, .riche ol { margin: 0 0 1.5mm; padding-left: 5mm; list-style: disc; } .riche ul ul { margin: 0.5mm 0; list-style: circle; } .riche ul ul ul { list-style: square; }
   .riche blockquote { border: 0.25mm solid #C9D3E1; border-radius: 1.5mm; padding: 1.5mm 2.5mm; margin: 1.5mm 0; }
   .riche hr { border: 0; border-top: 0.3mm solid #C9A84C; margin: 2mm 0; }
-  /* PAS DE TABLEAU DANS UN TABLEAU (Charles, 8 octobre 2026) : un bloc qui porte un
+  /* PAS DE TABLEAU DANS UN TABLEAU : un bloc qui porte un
      tableau perd son propre cadre ; le tableau s'aligne sous le titre. */
 
   .riche table { border-collapse: collapse; width: 100%; } .riche td, .riche th { border: 0.25mm solid #d8dde6; padding: 1mm 1.5mm; }

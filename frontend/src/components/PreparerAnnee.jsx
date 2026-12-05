@@ -11,10 +11,7 @@ import ChargementLucie from './ChargementLucie.jsx';
 import ConceptionSection from './ConceptionSection.jsx';
 import { FriseEtapes } from './graphiques.jsx';
 
-/* L'ASSISTANT « PRÉPARER L'ANNÉE » (3.5.792, Charles, 29 novembre 2026 : « un vrai assistant en plusieurs étapes, comme pour le
-   croisement des AA et la DUE : préparer l'année suivante en déterminant les sections ; puis le programme prévu — couper les UE,
-   la taille des groupes ; enfin la simulation sur base 1. des chiffres de l'année passée, 2. des projections » ; tranché :
-   sections, blocs et nouveaux ; deux colonnes côte à côte ; l'école puis section par section).
+/* L'ASSISTANT « PRÉPARER L'ANNÉE ».
    1. L'année et ses sections · 2. Le programme (« Concevoir la section ») · 3. La simulation. */
 
 const appel = async (url, opts = {}) => {
@@ -36,15 +33,14 @@ export default function PreparerAnnee() {
   const [annee, setAnnee] = useState(() => getAnnee());
   const [etape, setEtape] = useState(() => { try { return localStorage.getItem('lucie.preparer.etape') || 'annee'; } catch { return 'annee'; } });
   const [section, setSection] = useState(() => { try { return localStorage.getItem('lucie.simu.section') || ''; } catch { return ''; } });
-  /* 3.5.986 — « Mise en route de la section » quitte le schéma et vit ici (Charles, 4 décembre 2026 : « une chose, une seule
-     place »). Elle s'ouvre depuis « Plus », pour la section en cours. */
+  /* « Mise en route de la section » quitte le schéma et vit ici. Elle s'ouvre depuis « Plus », pour la section en cours. */
   const [miseEnRoute, setMiseEnRoute] = useState(false);
 
   useEffect(() => { appel('/api/annees').then(l => setAnnees((Array.isArray(l) ? l : []).map(a => a.code))).catch(() => {}); }, []);
   useEffect(() => { try { localStorage.setItem('lucie.preparer.etape', etape); } catch { /* rien */ } }, [etape]);
   const choixAnnees = [...new Set([...(annees.length ? [suivante(annees[0])] : []), ...annees])];
   const i = ETAPES.findIndex(e => e[0] === etape);
-  /* 3.5.1000 — UN SEUL « PLUS » (Charles : « deux boutons Plus ») : la mise en route rejoint le menu de la barre de la section. */
+  /* 3.5.1000 — UN SEUL « PLUS » : la mise en route rejoint le menu de la barre de la section. */
   const plus = [{ label: section ? `Mise en route de la section ${section}` : 'Mise en route d’une section (choisissez-la d’abord)',
     onClick: () => setMiseEnRoute(true), disabled: !section || !annees.includes(annee) }];
 
@@ -55,7 +51,7 @@ export default function PreparerAnnee() {
         <select className="controle" value={annee} onChange={e => setAnnee(e.target.value)}>
           {choixAnnees.map(a => <option key={a} value={a}>{a}{annees.includes(a) ? '' : ' (à créer)'}</option>)}
         </select>
-        {/* 3.5.986 — l'explication de l'étape passe dans le « ? » (Charles, 4 décembre 2026) */}
+        {/* l'explication de l'étape passe dans le « ? » */}
         <BulleAide titre={ETAPES[i]?.[1] || 'Préparer l’année'}>{ETAPES[i]?.[2]}</BulleAide>
       </div>
       {miseEnRoute && section && annees.includes(annee) && (
@@ -71,12 +67,12 @@ export default function PreparerAnnee() {
         ? <ConceptionSection integre annee={annee} section={section} onSection={setSection} plus={plus} />
         : <Encadre etat="surveiller">L’année {annee} n’existe pas encore : créez-la à l’étape 1.</Encadre>)}
       {etape === 'simulation' && <>
-        {/* LES CHIFFRES SONT À L'ÉTAPE 3, ET SEULEMENT LÀ (3.5.824, projet D) : effectifs par bloc et par UE, estimations, groupes. */}
+        {/* LES CHIFFRES SONT À L'ÉTAPE 3, ET SEULEMENT LÀ : effectifs par bloc et par UE, estimations, groupes. */}
         {annees.includes(annee) && <ConceptionSection integre partie="chiffres" annee={annee} section={section} onSection={setSection} plus={plus} />}
         <EtapeSimulation annee={annee} section={section} onSection={setSection} />
       </>}
 
-      {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
+      {/* « Étape suivante » est au bout du train, en haut. */}
     </div>
   );
 }
@@ -190,7 +186,7 @@ function EtapeSimulation({ annee, section, onSection }) {
       {err && <Encadre etat="corriger">{err}</Encadre>}
       {!d && !err && <ChargementLucie texte="Lucie calcule les deux scénarios…" />}
       {d && total && <>
-        {/* 3.5.986 — deux tuiles clés (la projection, l'écart) ; le reste en chiffres de couleur (Charles, 4 décembre 2026) */}
+        {/* deux tuiles clés (la projection, l'écart) ; le reste en chiffres de couleur */}
         <div className="grid gap-3 grid-cols-2">
           <TuileEtat taille="grande" etat="disponible" valeur={nf(total.projete.periodes)} libelle={`périodes, projection ${annee}`} precision={`${dec(total.projete.etp, 2)} ETP`} />
           <TuileEtat taille="grande" etat={total.projete.periodes > total.passe.periodes ? 'surveiller' : 'reussi'} valeur={`${total.projete.periodes >= total.passe.periodes ? '+' : ''}${nf(total.projete.periodes - total.passe.periodes)}`} libelle="écart de périodes" />

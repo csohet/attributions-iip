@@ -21,8 +21,8 @@ function Champ({ label, value, onChange, placeholder, hint, className = '' }) {
 
 export default function ParametresEtablissement() {
   const [f, setF] = useState({});
-  const [etabId, setEtabId] = useState(1);   // plusieurs établissements (3.1.253)
-  /* LE SIGNATAIRE DES PIÈCES (3 octobre 2026) : il vivait dans le bloc
+  const [etabId, setEtabId] = useState(1);   // plusieurs établissements
+  /* LE SIGNATAIRE DES PIÈCES : il vivait dans le bloc
      « Établissement » de l'attestation, retiré parce qu'Identité fait foi.
      C'est la seule donnée qui n'avait pas d'équivalent ici. */
   const [signataire, setSignataire] = useState('');
@@ -87,7 +87,7 @@ export default function ParametresEtablissement() {
           l'identité de l'établissement — qui parle d'adresse et de matricule. */}
       {/* Les règles de délibération ne s'affichent plus ici : elles vivent dans
           Enseignement → Règles de délibération, et deux écrans pour un même
-          réglage en font un de trop (2.12.200). */}
+          réglage en font un de trop. */}
 
       <EtablissementsGestion etabId={etabId} setEtabId={id => { setLoading(true); setEtabId(id); }} />
 

@@ -3,13 +3,11 @@ import { useEffect, useState } from 'react';
 import { authHeaders } from './api.js';
 
 /**
- * LE MODE MISE EN PAGE (3.1.256, Charles, 10 octobre 2026 : « je veux pouvoir
- * paramétrer en glisser-déposer les pages principales — toutes les pages, mais
- * juste l'admin »). L'administrateur l'allume depuis la barre du haut ; les axes
+ * LE MODE MISE EN PAGE. L'administrateur l'allume depuis la barre du haut ; les axes
  * de la barre, les rubriques des rails et les blocs des pages se déplacent alors
  * à la souris, sur les pages elles-mêmes. Ce qu'il range vaut pour toute l'école
  * (`lucie_config` « mise_en_page »). Hors du mode, rien ne bouge.
- *   axes  : ['/accueil', '/etudiants', …]          l'ordre de la barre du haut
+ *   axes: ['/accueil', '/etudiants', …]          l'ordre de la barre du haut
  *   rails : { <titre de l'axe> : [[clé, …], …] }   les groupes du rail
  *   pages : { <page> : { ordre: [bloc…], masques: [bloc…], demis: [bloc…] } }
  */
@@ -24,7 +22,7 @@ export function chargerMiseEnPage() {
     .catch(() => {});
   return charge;
 }
-/** Relire après une annulation (3.1.267). */
+/** Relire après une annulation. */
 export function rechargerMiseEnPage() { charge = null; return chargerMiseEnPage(); }
 export function useMiseEnPage() {
   const [, setN] = useState(0);

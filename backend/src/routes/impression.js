@@ -143,8 +143,7 @@ r.get('/destinataires', authRequired, (req, res) => {
   res.status(400).json({ error: `portée « ${doc.portee} » non gérée` });
 });
 
-/* LES PIÈCES SÉPARÉES, EN UNE ARCHIVE (29 septembre 2026 : « l'impression par
-   unité est terriblement lente »). L'écran demandait les PDF un par un, puis
+/* LES PIÈCES SÉPARÉES, EN UNE ARCHIVE. L'écran demandait les PDF un par un, puis
    les téléchargeait un par un, une pause entre chaque : soixante attestations,
    des minutes, et un navigateur qui bloque les téléchargements en rafale. Une
    seule requête, les pièces rendues en parallèle, une seule archive. Les
@@ -166,8 +165,7 @@ r.post('/pdfs', authRequired, async (req, res) => {
   if (!docs.length) return res.status(400).json({ error: 'documents requis' });
   if (docs.length > 400) return res.status(413).json({ error: 'Plus de 400 pièces : scindez la sélection.' });
   try {
-    /* LE FAC-SIMILÉ DANS LA MÊME CHAÎNE QUE LE PDF (2 octobre 2026 : « la
-       production est très lente »). Depuis le 1er octobre, chaque pièce
+    /* LE FAC-SIMILÉ DANS LA MÊME CHAÎNE QUE LE PDF., chaque pièce
        signée demande une image de plus à Chromium — et ces images se
        faisaient UNE PAR UNE, avant que le rendu parallèle ne commence :
        soixante attestations, soixante photographies en file. Chaque ouvrier
@@ -210,7 +208,7 @@ r.post('/pdfs', authRequired, async (req, res) => {
 // Le centre ne compose pas : l'écran lui remet le HTML produit par la route
 // du document, et le centre le rend en PDF. C'est ce qui évite de dupliquer
 // la composition, source de nos régressions.
-/* L'APERÇU AUSSI (1er octobre 2026) : ce qu'on imprime depuis le navigateur
+/* L'APERÇU AUSSI : ce qu'on imprime depuis le navigateur
    porte la signature protégée, comme le PDF et le courriel. */
 r.post('/proteger', authRequired, async (req, res) => {
   const { html, piece, destinataire_nom } = req.body || {};
@@ -219,13 +217,13 @@ r.post('/proteger', authRequired, async (req, res) => {
   res.json({ html: htmlSigne, reference });
 });
 
-/* LA LISTE DE RÉFÉRENCE DES PIÈCES ÉTUDIANTES (3.5.376, Charles : « numéroter les types de documents ») : famille, code, nom, usage —
+/* LA LISTE DE RÉFÉRENCE DES PIÈCES ÉTUDIANTES : famille, code, nom, usage —
    à afficher au secrétariat. Une pièce par famille, filet de sa couleur. */
 r.get('/codes-pieces/document', authRequired, (req, res) => {
   const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const corps = `${enteteDocument({ titre: 'Les pièces de Lucie', sous: 'Codes de référence', ligne: 'Chaque pièce porte son code en bas à droite de ses pages' })}
   ${FAMILLES.map(f => {
-    /* LES LISTES D'ÉDITIONS AUSSI (3.5.693) : leur code se calcule, leur nom est celui du catalogue des rapports. */
+    /* LES LISTES D'ÉDITIONS AUSSI : leur code se calcule, leur nom est celui du catalogue des rapports. */
     const listes = RAPPORTS.map(d => ({ code: codeListe(d.id), nom: d.libelle, usage: String(d.aide || '').split(/(?<=\.)\s/)[0] || '' }))
       .filter(x => x.code && x.code[0] === f.k);
     const l = [...PIECES_CODEES.filter(p => p.code[0] === f.k), ...listes]
@@ -239,7 +237,7 @@ r.get('/codes-pieces/document', authRequired, (req, res) => {
   res.json({ html: envelopperDocument({ html: corps, titre: 'Codes des pièces de Lucie' }), nom: 'Codes_des_pieces' });
 });
 
-/* DES TABLEAUX DANS L'ENVELOPPE COMMUNE (3.5.412, Charles : la prévisualisation de la délibération « que l'on puisse la sortir »).
+/* DES TABLEAUX DANS L'ENVELOPPE COMMUNE.
    L'écran envoie ce qu'il montre — sections, colonnes, lignes, en texte — ; le serveur l'habille comme toute pièce (logo, cadre de
    titre, pied « produit par »). Rien n'est calculé ici : c'est une mise en page. */
 r.post('/tableaux', authRequired, express.json({ limit: '4mb' }), (req, res) => {
@@ -251,7 +249,7 @@ r.post('/tableaux', authRequired, express.json({ limit: '4mb' }), (req, res) => 
     const cols = Array.isArray(sx.colonnes) ? sx.colonnes : [];
     const droite = new Set(Array.isArray(sx.droite) ? sx.droite.map(Number) : []);
     const lignes = Array.isArray(sx.lignes) ? sx.lignes.slice(0, 2000) : [];
-    /* UN DESSIN (3.5.959, la pyramide d'une section) : un SVG composé par l'écran, filtré — ni script, ni gestionnaire, ni lien. */
+    /* UN DESSIN : un SVG composé par l'écran, filtré — ni script, ni gestionnaire, ni lien. */
     if (typeof sx.svg === 'string' && /^\s*<svg[\s>]/i.test(sx.svg)) {
       const svg = sx.svg.slice(0, 600000).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
         .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/(href|xlink:href)\s*=\s*("[^"]*"|'[^']*')/gi, '');
@@ -283,9 +281,7 @@ r.post('/pdf', authRequired, async (req, res) => {
     });
   }
   const { nom, pagination, pied = true, orientation, page_css, destinataire_nom } = req.body || {};
-  /* LA MARGE BASSE D'UNE PIÈCE QUI LE DEMANDE (5 octobre 2026, schéma de
-     capitalisation : « il y a 1 cm de trop entre le bord de la page et
-     l'adresse »). Le pied se pose en haut de la marge basse ; 24 mm en laissent
+  /* LA MARGE BASSE D'UNE PIÈCE QUI LE DEMANDE. Le pied se pose en haut de la marge basse ; 24 mm en laissent
      un de vide sous lui. Une pièce peut la ramener entre 14 et 24 mm — le pied
      descend, et la place va au contenu. */
   const margeBasse = Math.min(BANDE_PIED_MM, Math.max(14, Number(req.body?.marge_basse) || BANDE_PIED_MM));
@@ -314,7 +310,7 @@ r.post('/pdf', authRequired, async (req, res) => {
       ...(pied ? { marges: { top: '12mm', right: '15mm',
                              bottom: `${margeBasse}mm`, left: '15mm' } } : {}),
     });
-    /* UNE COUVERTURE PLEINE PAGE (3.5.489, dossier du COPIL — Charles : « la première page n'est pas pleine ») : rendue à part,
+    /* UNE COUVERTURE PLEINE PAGE : rendue à part,
        par son propre @page (sans marge ni pied), puis posée devant le document ; la pagination du corps ne la compte pas. */
     if (req.body?.couverture_html) {
       const couv = await rendrePdf(String(req.body.couverture_html), { pageCss: true, pagination: 'jamais' });

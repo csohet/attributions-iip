@@ -3,8 +3,7 @@ import { Fenetre } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
 
 /**
- * VOS DOCUMENTS SONT EN CHARGEMENT (3.5.387, Charles : « le temps de création est parfois long ; il faut un message… et un logo de
- * chargement »). Une seule attente pour toute composition de pièces : le logo de Lucie et ses étoiles, et la phrase de Charles.
+ * VOS DOCUMENTS SONT EN CHARGEMENT. Une seule attente pour toute composition de pièces : le logo de Lucie et ses étoiles, et la phrase.
  * `fenetre` : par-dessus l'écran, sans croix (on ne la ferme pas, on attend) ; sinon, à la place du contenu (un aperçu qui se compose).
  */
 export const MESSAGE_ATTENTE = 'Vos documents sont en chargement. Ceci peut prendre quelques secondes ou plusieurs minutes selon les demandes. Ne quittez pas cette fenêtre.';

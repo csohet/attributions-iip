@@ -4,8 +4,7 @@ import { IconChevronLeft, IconChevronRight, IconPlus, IconX } from '@tabler/icon
 import { Fenetre, Encadre, PastilleEtat } from './ui.jsx';
 import { demander } from '../lib/dialogue.jsx';
 
-/* LA SEMAINE DE L'ÉQUIPE, EN VERTICAL (3.5.305 ; 3.5.306, Charles : « des flèches gauche droite dans l'horaire, et plusieurs MDP l'un
-   à côté de l'autre avec des couleurs différentes pour bien voir la semaine »). Sept jours de 7 h à 20 h ; chaque jour se partage
+/* LA SEMAINE DE L'ÉQUIPE, EN VERTICAL. Sept jours de 7 h à 20 h ; chaque jour se partage
    entre les personnes affichées, chacune dans sa couleur. Une journée s'allonge ou se raccourcit en tirant le haut ou le bas de son
    bloc (au quart d'heure). Lucie simule à chaque geste, personne par personne : les règles et, si le total change, la compensation
    dans les semaines calmes (POST /semaine/:uid/:lundi, `retoucherSemaine` de lib/monTemps.js). « Enregistrer » applique pour chaque
@@ -121,8 +120,7 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
         <button type="button" className="text-white/90 hover:text-white disabled:opacity-40" disabled={k >= semaines.length - 1} onClick={() => aller(1)} aria-label="Semaine suivante" title="Semaine suivante"><IconChevronRight size={20} /></button>
       </>}
       pied={<div className="flex items-center gap-2 w-full">
-        {/* POURQUOI LE BOUTON EST GRIS SE DIT À CÔTÉ DE LUI (3.5.310, Charles : « je ne sais pas enregistrer » — la raison
-            restait sous la grille, hors de vue). */}
+        {/* POURQUOI LE BOUTON EST GRIS SE DIT À CÔTÉ DE LUI. */}
         <span className="text-second flex-1 min-w-0" style={{ color: raisonPied?.etat === 'corriger' ? 'var(--c-refuse)' : undefined }}>
           {raisonPied ? raisonPied.texte : 'Tirez le haut ou le bas d’une journée pour la changer, au quart d’heure. Rien n’est enregistré avant « Enregistrer ».'}</span>
         <button type="button" className="bouton" onClick={onFermer}>Fermer</button>

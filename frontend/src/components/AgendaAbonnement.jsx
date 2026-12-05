@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * MON HORAIRE DANS MON AGENDA (28 octobre 2026). Le lien d'abonnement que
+ * MON HORAIRE DANS MON AGENDA. Le lien d'abonnement que
  * l'agenda du téléphone relit de lui-même. Le lien est SECRET et ne se montre
  * qu'à sa création (la base n'en garde que l'empreinte) : perdu, il se remplace,
  * et l'ancien cesse aussitôt. Serveur : `routes/agenda.js`.

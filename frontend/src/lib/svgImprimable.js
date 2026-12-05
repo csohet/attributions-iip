@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * UN SVG D'ÉCRAN, PRÊT POUR LE PAPIER (3.1.35).
+ * UN SVG D'ÉCRAN, PRÊT POUR LE PAPIER.
  *
  * Le dessin d'écran lit ses couleurs dans des variables (`var(--c-…)`) et des
  * classes que la pièce imprimée ne connaît pas : copié tel quel, il sortirait

@@ -1,8 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LE CERTIFICAT MÉDICAL (3.5.125, Charles, 4 novembre 2026 : « l'étudiant doit pouvoir uploader un certificat médical et
- * compléter les dates de son absence ; cela doit aller dans les présences ; le prof doit le voir et le secrétariat aussi, avec
- * notification ; attention aux délais du RDE » ; tranché : deux portes — l'espace de l'étudiant et le secrétariat, qui l'encode
- * quand il le reçoit — et un délai de 3 jours ouvrables après le début de l'absence).
+/* LE CERTIFICAT MÉDICAL.
  *
  * Un certificat couvre une période (du … au …). Remis DANS LE DÉLAI, il est accepté d'office : les absences de l'étudiant aux
  * séances de la période deviennent « justifiées — certificat médical » (`ecrirePresences`, journal compris), et une absence
@@ -18,8 +15,7 @@ import { joursFeries } from '../routes/horaire.js';
 const DATA_DIR = () => process.env.DATA_DIR || '/app/data';
 export const DELAI_JOURS_OUVRABLES = 3;
 
-/* LE TYPE DE JUSTIFICATIF (3.5.661, Charles, 23 novembre 2026 — quatre « attestations de perturbation » d'un jour de grève déposées
- * comme certificats médicaux, acceptées sous motif médical : « ajouter un type »). Seul le certificat médical À SON NOM, remis dans
+/* LE TYPE DE JUSTIFICATIF. Seul le certificat médical À SON NOM, remis dans
  * le délai, est accepté d'office ; tout autre justificatif attend la décision du secrétariat (ou de la direction), et la présence
  * prend SON motif (grève, employeur…), jamais « médical ». Les clés sont celles de `MOTIFS_JUSTIFIES` (cep.js). */
 export const NATURES_JUSTIFICATIF = ['medical', 'medical_proche', 'greve', 'professionnel', 'petit_chomage', 'intemperies'];
@@ -41,7 +37,7 @@ export function migrerCertificats(base = db) {
   if (!base.prepare("SELECT 1 FROM pragma_table_info('certificat_medical') WHERE name = 'motif'").get()) {
     base.exec("ALTER TABLE certificat_medical ADD COLUMN motif TEXT NOT NULL DEFAULT 'medical'");
   }
-  /* Les attestations de perturbation (grève) déposées comme certificats médicaux avant 3.5.661 : rangées comme telles et rendues
+  /* Les attestations de perturbation (grève) déposées comme certificats médicaux : rangées comme telles et rendues
      à la décision du secrétariat — tant qu'aucune séance n'a été justifiée par elles. */
   try {
     base.prepare(`UPDATE certificat_medical SET motif = 'greve', statut = 'a_decider'

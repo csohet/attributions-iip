@@ -4,7 +4,7 @@ import { IconUsersGroup, IconCalendarEvent } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { Fenetre, ListeEtats, LigneEtat, Encadre, PastilleEtat, EnteteCarte } from './ui.jsx';
 
-/* MES RÉUNIONS (3.5.224, Charles, 8 novembre 2026 : ce qui manquait à l'espace enseignant). Les réunions où l'on est convoqué ou
+/* MES RÉUNIONS. Les réunions où l'on est convoqué ou
    qu'on organise, en LECTURE : date, lieu, ordre du jour, ce qui s'est dit (le confidentiel reste masqué par le serveur), les
    présents et les décisions confiées. Le serveur borne : `clauseReunion` (un professeur ne voit que ses convocations) et
    `reunionVisible` (404 sinon). Monté dans l'espace enseignant par le relais ; utilisable tel quel dans Lucie. */

@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LA FICHE DU COURS (3.5.129) — onglet « Le cours » de Mes cours. Ce que le professeur doit savoir de son cours : l'unité,
+/* LA FICHE DU COURS — onglet « Le cours » de Mes cours. Ce que le professeur doit savoir de son cours : l'unité,
  * les périodes, l'autonomie, l'évaluation (examens et remédiation), les acquis avec leur part dans le cours, et le passage du
  * programme du dossier pédagogique qui concerne ce cours. Serveur : `GET /api/mes-cours/:cours/fiche` ; le programme vient du
  * dossier de l'UE (`/api/ref/ue/:num`), découpé comme à l'étape 0 (`rubriquesDuDossier`, `decouperProgramme`). */
@@ -39,12 +39,12 @@ export default function FicheCours({ coursCode, annee, sansEntete = false }) {
   const evaluation = (Number(c.cours_ev1) || 0) + (Number(c.cours_vc1) || 0);
   return (
     <div className="space-y-3">
-      {/* Dans la tuile de l'espace, l'unité et le cours sont déjà en tête (3.5.169) : on ne les redit pas. */}
+      {/* Dans la tuile de l'espace, l'unité et le cours sont déjà en tête : on ne les redit pas. */}
       {!sansEntete && <div>
         <div className="text-second text-slate-500">UE {f.ue.ue_num} — {f.ue.ue_nom}{f.ue.section ? ` · ${f.ue.section}` : ''}{f.ue.ects ? ` · ${nb(f.ue.ects)} ECTS` : ''}</div>
         <div className="titre-carte">{c.cours_code} · {c.cours_nom}{c.ct_pp ? <span className="ml-2 text-second text-slate-400">{c.ct_pp}</span> : null}</div>
       </div>}
-      {/* 3.5.986 — Quatre chiffres de référence, sans état : une rangée de chiffres, pas quatre tuiles (Charles, 4 décembre 2026). */}
+      {/* Quatre chiffres de référence, sans état : une rangée de chiffres, pas quatre tuiles. */}
       <RangeeChiffres>
         <ChiffreEtat forme="trait" etat="fort" valeur={nb(c.cours_per)} libelle="périodes de cours" />
         <ChiffreEtat forme="trait" etat="neutre" valeur={nb(c.cours_autonomie)} libelle="périodes d’autonomie"

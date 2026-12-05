@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { IconAlertTriangle, IconInfoCircle, IconCircleCheck, IconHelpCircle } from '@tabler/icons-react';
 
 /**
- * LES BOÎTES DU NAVIGATEUR SORTENT DE LUCIE (audit V3, 3 octobre 2026).
+ * LES BOÎTES DU NAVIGATEUR SORTENT DE LUCIE.
  *
  * `alert`, `confirm` et `prompt` étaient appelés 370 fois : une boîte grise
  * du système, à l'adresse « dev.lucie-iip.be indique », hors de la charte,
@@ -61,14 +61,14 @@ function pousser(genre, entree) {
   });
 }
 
-/** Remplace `confirm()` : rend true (confirmé) ou false. */
+/** Remplace `confirm` : rend true (confirmé) ou false. */
 export const demander = entree => pousser('demander', entree);
-/** Remplace `alert()` : rend une promesse résolue à la fermeture. */
+/** Remplace `alert` : rend une promesse résolue à la fermeture. */
 export const informer = entree => pousser('informer', entree);
-/** Remplace `prompt()` : rend le texte saisi, ou null si l'on annule. */
+/** Remplace `prompt` : rend le texte saisi, ou null si l'on annule. */
 export const saisir = entree => pousser('saisir', entree);
 /** Une question à plusieurs réponses : { message, choix: [{ valeur, libelle, aide? }] }.
- *  Rend la valeur choisie, ou null si l'on annule (9 octobre 2026). */
+ *  Rend la valeur choisie, ou null si l'on annule. */
 export const choisir = entree => pousser('choisir', entree);
 
 function fermer(reponse) {
@@ -148,7 +148,7 @@ function Dialogue({ d }) {
               : <input ref={refChamp} value={valeur} onChange={e => setValeur(e.target.value)}
                   placeholder={d.indice || ''} type={d.type || 'text'}
                   className="controle mt-3 w-full" />)}
-            {/* DES CHOIX QUI S'EXPLIQUENT (3.5.740) : quand un choix porte son aide, elle se lit sous lui — au doigt, pas de survol. */}
+            {/* DES CHOIX QUI S'EXPLIQUENT : quand un choix porte son aide, elle se lit sous lui — au doigt, pas de survol. */}
             {d.genre === 'choisir' && (d.choix || []).some(c => c.aide) && (
               <div className="mt-3 space-y-2">
                 {d.choix.map((c, i) => (

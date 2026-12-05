@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
-/* LES PROCÉDURES ET LES DÉCISIONS DE LA FWB DANS LE DOSSIER DE L'ÉTUDIANT (3.5.857, Charles, 1er décembre 2026 : « un lien entre
-   les procédures et le dossier des étudiants ; dans son dossier, les procédures apparaissent avec les documents, et on doit pouvoir
-   déposer les décisions reçues de la FWB » ; tranché : dans l'onglet Dossier ; une décision se rattache à une procédure, sinon au
-   dossier ; direction et secrétariat déposent et ouvrent, la coordination de la section voit la liste et l'état sans ouvrir).
+/* LES PROCÉDURES ET LES DÉCISIONS DE LA FWB DANS LE DOSSIER DE L'ÉTUDIANT.
    Une pièce rattachée à une procédure va dans `proc_piece` (la procédure la montre aussi) ; sans procédure, dans
    `etudiant_document_externe`. Une pièce se retire (motif), elle ne s'efface pas. */
 import { Router } from 'express';

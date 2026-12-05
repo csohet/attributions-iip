@@ -8,7 +8,7 @@ import PreviewModal from '../components/PreviewModal.jsx';
 
 /* ─── Micro-composants Lucie ──────────────────────────────────────────────── */
 function Section({ titre, children }) {
-  // UN SEUL EN-TÊTE DE CARTE (3.5.032) : la couleur par section disparaît.
+  // UN SEUL EN-TÊTE DE CARTE : la couleur par section disparaît.
   return (
     <section className="carte overflow-hidden">
       <EnteteCarte titre={titre} />
@@ -150,7 +150,7 @@ export default function EA12Editor() {
     finally { setSaving(false); }
   }
 
-  /* LE WORD OFFICIEL, REMPLI (27 septembre 2026) : la copie conforme du
+  /* LE WORD OFFICIEL, REMPLI : la copie conforme du
      formulaire FWB, qu'on peut encore corriger dans Word avant de l'envoyer. */
   async function telechargerWord() {
     setSaving(true); setMsg('');
@@ -183,8 +183,7 @@ export default function EA12Editor() {
   const attrs   = d.attributions_override || [];
 
   return (
-    /* LES GESTES DANS LE RAIL (Charles, 27 septembre 2026 : « ceci doit être
-       dans le rail ; le rail n'est pas visible »). L'éditeur s'ouvrait en page
+    /* LES GESTES DANS LE RAIL. L'éditeur s'ouvrait en page
        nue, ses boutons en haut à droite — deux dessins de bouton côte à côte,
        et pas de rail. Il porte maintenant le rail commun : Retour,
        Enregistrer, Word officiel — l'ordre du travail. */

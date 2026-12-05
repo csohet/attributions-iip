@@ -67,7 +67,7 @@ const sign = (v) => (v > 0 ? '+' : '');
  * fait. C'est pourquoi il sort du podium plutôt que d'en occuper le dernier
  * rang.
  */
-/* LE PODIUM EST RETIRÉ (Charles, 29 septembre 2026 : « couleurs ! ») : or,
+/* LE PODIUM EST RETIRÉ : or,
    argent et bronze étaient trois teintes qu'aucun réglage ne porte — et l'or
    est celui de l'épreuve intégrée, il ne dit que cela. Le taux se lit dans
    les ÉTATS de la configuration, sur fond blanc, chiffre à l'encre :
@@ -88,7 +88,7 @@ function trafficColor(p) {
 }
 
 // ── KPI card ─────────────────────────────────────────────────────────────────
-// LE STANDARD (3.1.249) : la tuile de la maison ; la couleur devient un état.
+// LE STANDARD : la tuile de la maison ; la couleur devient un état.
 const etatDeCouleur = c => /emerald|green|reussi/.test(c || '') ? 'reussi' : /amber|orange|attente/.test(c || '') ? 'surveiller' : /red|danger|refuse/.test(c || '') ? 'corriger' : /violet|purple|faveur/.test(c || '') ? 'faveur' : 'neutre';
 function Kpi({ label, value, sub, color = '' }) {
   return <TuileEtat etat={etatDeCouleur(color)} valeur={value} libelle={label} precision={sub} />;
@@ -247,8 +247,7 @@ function DotSectionSelect({ value, onChange }) {
 }
 
 // ── Composant comparaison dotation ───────────────────────────────────────────
-/* TOUTES LES ANNÉES CIVILES, CÔTE À CÔTE (3.5.585, Charles : « un tableau qui me calcule la dotation civile et compare facilement
-   toutes les années »). Le calcul de la face Dotation, ligne par ligne : dotation, les deux moitiés de l'année civile (janvier-juin
+/* TOUTES LES ANNÉES CIVILES, CÔTE À CÔTE. Le calcul de la face Dotation, ligne par ligne : dotation, les deux moitiés de l'année civile (janvier-juin
    = Q2 de l'année scolaire d'avant, septembre-décembre = Q1 de la suivante), dépassements d'enveloppes, utilisées, FELSI (1 %,
    arrondi) + GIPS (40), solde réel, taux ; l'écart à l'année d'avant sur la dotation et sur les utilisées. */
 function DotationAnnees({ civil, selYear, onChoisir }) {
@@ -266,7 +265,7 @@ function DotationAnnees({ civil, selYear, onChoisir }) {
   return (
     <div className="space-y-4">
       <div className="carte overflow-hidden">
-        {/* 3.5.986 — la phrase passe dans le « ? » (Charles, 4 décembre 2026 : « expliquer, c'est un ? »). */}
+        {/* la phrase passe dans le « ? ». */}
         <EnteteCarte titre="La dotation civile, année par année">
           <BulleAide titre="Toutes les années" droite>Un clic sur une année ouvre son détail (onglet Dotation).</BulleAide>
         </EnteteCarte>
@@ -508,7 +507,7 @@ function DotationComparaison({ civil }) {
       {data && (
         <div className="carte overflow-x-auto">
           <table className="w-full text-sm border-collapse">
-            {/* 3.5.996 — Charles : « moche ». Plus de bande grise ni de traits verticaux : l'année se souligne d'un trait de couleur. */}
+            {/*. Plus de bande grise ni de traits verticaux : l'année se souligne d'un trait de couleur. */}
             <thead>
               <tr className="tab-entete">
                 <Th col="nom" align="left" rowSpan={2} style={{position:'sticky',left:0,background:'var(--c-fond_carte, #fff)',zIndex:10,verticalAlign:'bottom',paddingBottom:'0.5rem'}}>Section / UE</Th>
@@ -616,7 +615,7 @@ function DotationComparaison({ civil }) {
 import StatsDeliberation from '../components/StatsDeliberation.jsx';
 const MesFrais = lazy(() => import('../components/MesFrais.jsx'));
 
-/* EXPLIQUER → « ? » (3.5.986, Charles, 4 décembre 2026) : la phrase grise sous le titre d'une face de Gestion passe dans la
+/* EXPLIQUER → « ? » : la phrase grise sous le titre d'une face de Gestion passe dans la
    bulle d'aide, à côté du titre. */
 function EnteteGestion({ icon, titre, sous }) {
   return <PageHeader icon={icon} titre={sous
@@ -626,8 +625,7 @@ function EnteteGestion({ icon, titre, sous }) {
 
 export default function Pilotage({ vue = 'tout' }) {
   const [centreImpression, setCentreImpression] = useState(false);
-  /* L'ANNÉE SE CHOISIT SUR CHAQUE PAGE DE GESTION (Charles, 14 octobre 2026 : « je dois pouvoir
-     traiter les années une par une, dans un sélecteur, pour chaque page »). Un sélecteur, en tête de
+  /* L'ANNÉE SE CHOISIT SUR CHAQUE PAGE DE GESTION. Un sélecteur, en tête de
      page, que suivent toutes les faces à l'année scolaire ; la dotation et le budget gardent l'année
      civile, qui est la leur. L'année de travail de la barre du haut reste le point de départ. */
   const [anneeActive, setAnneeActive] = useState(getAnnee());
@@ -649,21 +647,21 @@ export default function Pilotage({ vue = 'tout' }) {
   const [dotOpen, setDotOpen]       = useState(new Set()); // volets fermés par défaut
   const anneePrec = (() => { const p = (anneeActive||'').split('-'); return p.length === 2 ? `${+p[0]-1}-${p[0]}` : ''; })();
   const [etpOpen, setEtpOpen]       = useState(new Set());
-  // IMPRIMER DES PARTIES DE LA GESTION (Charles, 14 octobre 2026) : le choix, puis l'aperçu composé.
+  // IMPRIMER DES PARTIES DE LA GESTION : le choix, puis l'aperçu composé.
   const [choixImpression, setChoixImpression] = useState(null);   // Set des faces cochées, fenêtre ouverte
   const [facesImprimees, setFacesImprimees] = useState(null);     // faces de l'aperçu
-  const [compoImprimee, setCompoImprimee] = useState(null);        // la composition du composeur à imprimer (3.5.503)
-  // QUI SONT NOS ÉTUDIANTS, PAR SECTION (3.5.480) : ce que l'écran montre, et les sections cochées pour l'impression ('' = l'école).
+  const [compoImprimee, setCompoImprimee] = useState(null);        // la composition du composeur à imprimer
+  // QUI SONT NOS ÉTUDIANTS, PAR SECTION : ce que l'écran montre, et les sections cochées pour l'impression ('' = l'école).
   const [choixPop, setChoixPop] = useState({ section: '', sle: 'compris', nouveaux: false, sections: [] });
   const [popSections, setPopSections] = useState(null);
   const [sectionsRef, setSectionsRef] = useState([]);
-  // NOTRE PERSONNEL, PAR SECTION (3.5.481) : même règle.
+  // NOTRE PERSONNEL, PAR SECTION : même règle.
   const [choixPers, setChoixPers] = useState({ section: '', sections: [] });
   const [persSections, setPersSections] = useState(null);
-  // LES RÉSULTATS PAR UE, PAR SECTION (3.5.484) : même règle.
+  // LES RÉSULTATS PAR UE, PAR SECTION : même règle.
   const [choixDelib, setChoixDelib] = useState({ section: '', sections: [] });
   const [delibSections, setDelibSections] = useState(null);
-  /* LE DOSSIER DU COMITÉ DE PILOTAGE (3.5.485) : une section, les parties cochées, les deux textes (gardés avec ceux de la présentation
+  /* LE DOSSIER DU COMITÉ DE PILOTAGE : une section, les parties cochées, les deux textes (gardés avec ceux de la présentation
      de la section). `?copil=1` l'ouvre (depuis Éditions → Gestion). */
   const [copilFenetre, setCopilFenetre] = useState(() => new URLSearchParams(window.location.search).get('copil') === '1');
   const [copil, setCopil] = useState(() => { let sec = sectionOuverture(null); try { sec = sectionOuverture(JSON.parse(localStorage.getItem('lucie.gestionLecture') || '{}').section); } catch { /* */ }
@@ -673,10 +671,10 @@ export default function Pilotage({ vue = 'tout' }) {
   useEffect(() => {
     if (!copilFenetre) return;
     import('../lib/api.js').then(({ api }) => api.sections().then(l => setCopilSections((l || []).map(s => s.code).filter(Boolean))).catch(() => {}));
-    // Les résultats : par défaut, l'année d'avant — celle dont les délibérations sont tenues (3.5.486).
+    // Les résultats : par défaut, l'année d'avant — celle dont les délibérations sont tenues.
     const prec = `${Number(String(anneeActive).slice(0, 4)) - 1}-${Number(String(anneeActive).slice(5, 9)) - 1}`;
     setCopil(c => (c.annees.reussite ? c : { ...c, annees: { ...c.annees, reussite: prec } }));
-    /* LA POPULATION : l'année scolaire EN COURS par défaut (3.5.569, Charles : « Inscriptions, c'est pas 25-26 mais 26-27 ») — et non
+    /* LA POPULATION : l'année scolaire EN COURS par défaut — et non
        l'année consultée dans la Gestion, souvent l'année d'avant pour lire les résultats. */
     const d = new Date(), y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
     setCopil(c => (c.annees.population ? c : { ...c, annees: { ...c.annees, population: `${y}-${y + 1}` } }));
@@ -686,14 +684,14 @@ export default function Pilotage({ vue = 'tout' }) {
     fetch(`/api/pilotage/presentation/${encodeURIComponent(copil.section)}`, { headers: authHeaders() })
       .then(r => (r.ok ? r.json() : { textes: {} })).then(j => setCopil(c => {
         let m = null; try { m = JSON.parse(j.textes?.['copil.modele'] || 'null'); } catch { /* */ }
-        /* Une partie ajoutée après l'enregistrement du modèle (3.5.500 : le budget) entre d'office : le modèle garde les parties qu'il
+        /* Une partie ajoutée après l'enregistrement du modèle entre d'office : le modèle garde les parties qu'il
            connaissait (`connues`), celles d'avant le budget sinon. */
         const connues = m?.connues || ['inscriptions', 'provenance', 'attributions', 'positionnement', 'reussite', 'dp', 'divers'];
         const parties = m?.parties?.length ? PARTIES_COPIL.map(p => p[0]).filter(k => m.parties.includes(k) || !connues.includes(k)) : null;
         return { ...c, textes: j.textes || {}, ...(parties ? { parties } : {}), ...(m?.annees ? { annees: { ...c.annees, ...m.annees } } : {}) };
       })).catch(() => {});
   }, [copilFenetre, copil.section]);   // eslint-disable-line react-hooks/exhaustive-deps
-  /* LE DOSSIER DU COPIL EN PORTRAIT (3.5.488) : l'aperçu se dessine à 760 px — la largeur utile d'une A4 portrait, ramenée par
+  /* LE DOSSIER DU COPIL EN PORTRAIT : l'aperçu se dessine à 760 px — la largeur utile d'une A4 portrait, ramenée par
      `zoom` à l'impression — pour que les graphiques s'y mesurent. Et LE MODÈLE (« peux-tu sauver ce modèle ? ») : parties, années
      et blocs retirés, gardés pour la section (`copil.modele`), reposés à la composition suivante. Un bloc se reconnaît à sa partie et
      à son titre, chiffres ôtés (une tuile « 353 inscrits » reste « inscrits » l'an prochain). */
@@ -886,7 +884,7 @@ export default function Pilotage({ vue = 'tout' }) {
     }).sort((a, b) => (b.periodes || 0) - (a.periodes || 0));
   }, [dotEffic, dotEfficPrev, dotNiv]);
 
-  // Rapport A4 imprimable : portrait ou paysage, deux pièces déclarées à Éditions (3.5.986).
+  // Rapport A4 imprimable : portrait ou paysage, deux pièces déclarées à Éditions.
   /**
    * LE RAPPORT PASSE PAR L'ENVELOPPE DE LA MAISON.
    *
@@ -949,7 +947,7 @@ export default function Pilotage({ vue = 'tout' }) {
                    astuceImpression: paysage ? "⊞ Choisir « Paysage » à l'impression" : 'A4 portrait' });
   }
 
-  /* 3.5.986 — l'ancien `renderDotationTable`, que rien n'appelait plus, est retiré (il portait un second Portrait/Paysage). */
+  /* l'ancien `renderDotationTable`, que rien n'appelait plus, est retiré (il portait un second Portrait/Paysage). */
 
   // ── Onglet synthèse ─────────────────────────────────────────────────────────
   const renderSynthese = () => {
@@ -963,14 +961,14 @@ export default function Pilotage({ vue = 'tout' }) {
     return (
       <div className="space-y-5">
 
-        {/* ── LA DOTATION À PLAT (3.5.986, Charles, 4 décembre 2026 : « plus de recto/verso ») : trois tuiles clés, les chiffres
+        {/* ── LA DOTATION À PLAT : trois tuiles clés, les chiffres
             secondaires en rangée colorée, les enveloppes en lignes, le détail, puis la comparaison pluriannuelle (l'ancien verso).
             Portrait et paysage se produisent depuis Éditions (« De cet écran »). ── */}
         <div className="carte overflow-hidden">
           <EnteteCarte titre={`Dotation organique · Civile ${d.annee_civile}`} />
 
           <div className="p-4 border-b border-gray-100 space-y-3">
-            {/* CINQ CHIFFRES EN LIGNE (3.5.991, proposition A : « plus de cadre ni de tuile ») ; la couleur ne dit que l'état. */}
+            {/* CINQ CHIFFRES EN LIGNE ; la couleur ne dit que l'état. */}
             <RangeeChiffres className="chiffres-grands">
               <ChiffreEtat forme="nombre" valeur={fmt(d.dotation_organique)} libelle="dotation (périodes B)"
                 aide="La dotation organique de l’année civile, en périodes B, telle que saisie dans la configuration de la dotation (Plus)." />
@@ -996,7 +994,7 @@ export default function Pilotage({ vue = 'tout' }) {
                   libelle={Math.abs(d.ecart_encodage || 0) < 1 ? 'Écart avec la base (la base rend compte de l’année)' : 'Écart avec la base (périodes non encodées)'} />
               </>}
             </RangeeChiffres>}
-            {/* L'ANNÉE CIVILE EN UNE BARRE (3.5.990, Charles : « le projet plus design, avec des lignes » — proposition A validée) :
+            {/* L'ANNÉE CIVILE EN UNE BARRE :
                 janvier-juin consommé, septembre-décembre engagé, ce qui reste de la dotation ; un dépassement se peint en brique. */}
             {(d.usage_jan_juin > 0 || d.usage_sep_dec > 0) && (() => {
               const jj = d.usage_jan_juin || 0, sd = d.usage_sep_dec || 0, dot = d.dotation_organique || 0;
@@ -1023,11 +1021,11 @@ export default function Pilotage({ vue = 'tout' }) {
               <div className="text-xs text-slate-700 italic">« {d.solde_constate_note} »</div>)}
           </div>
 
-          {/* Enveloppes extérieures — en lignes, pastille d'état (3.5.986). */}
+          {/* Enveloppes extérieures — en lignes, pastille d'état. */}
           {d.enveloppes.length > 0 && (
             <div className="px-4 py-3 border-b border-gray-100">
               <div className="intertitre mb-1">Enveloppes extérieures</div>
-              {/* UNE LIGNE PAR ENVELOPPE (3.5.991, proposition A) : usage / périodes, la jauge, le solde — en couleur s'il dépasse. */}
+              {/* UNE LIGNE PAR ENVELOPPE : usage / périodes, la jauge, le solde — en couleur s'il dépasse. */}
               <div>
                 {d.enveloppes.map(e => {
                   const dep = e.solde < 0, p = Math.min(100, Math.max(0, Number(e.pct) || 0));
@@ -1236,11 +1234,11 @@ export default function Pilotage({ vue = 'tout' }) {
     const toggle = (s) => setEtpOpen(prev => { const n = new Set(prev); n.has(s) ? n.delete(s) : n.add(s); return n; });
     const f = (x) => dec((x || 0), 2);
     const f3 = (x) => dec((x || 0), 3);
-    // LE RATIO ETP PAR ÉTUDIANT (14 octobre 2026) : cours, administratif (direction comprise), total.
+    // LE RATIO ETP PAR ÉTUDIANT : cours, administratif (direction comprise), total.
     const R = etpData.ratios || {};
     const nEtu = R.inscrits || 0;
     const etpCours = t.etp_total || 0, etpAdmin = R.etp_admin || 0;
-    // ÉTUDIANTS PAR ETP (Charles, 14 octobre 2026 : « c'est étudiant/ETP ! ») : combien d'étudiants pour un ETP.
+    // ÉTUDIANTS PAR ETP : combien d'étudiants pour un ETP.
     const ratio = e => (e ? (nEtu / e).toFixed(1).replace('.', ',') : '—');
     const pour = e => (e && nEtu ? `soit ${(e / nEtu).toFixed(3).replace('.', ',')} ETP par étudiant` : '');
     const parSec = s => R.inscrits_par_section?.[s] || 0;
@@ -1544,8 +1542,7 @@ export default function Pilotage({ vue = 'tout' }) {
     </div>
   );
 
-  /* GESTION : « DONNÉES DE L'ÉTABLISSEMENT » (Charles, 14 octobre 2026 : « centraliser les données
-     de pilotage » ; « tout mettre dans le rail dans un sous-menu Données de l'établissement »).
+  /* GESTION : « DONNÉES DE L'ÉTABLISSEMENT ».
      Une entrée de rail, qui se déplie en quatre rubriques — Population, Résultats, Dotation,
      Finances —, chacune son icône ; les faces d'une rubrique se choisissent en tête de l'écran.
      GESTION EST OUVERTE PAR RUBRIQUE : qui lit les statistiques y entre ; la dotation, la
@@ -1553,17 +1550,16 @@ export default function Pilotage({ vue = 'tout' }) {
   const u = getUser();
   const lit = m => droitEffectif(u, m) !== 'rien';
   const coord = u?.role === 'coordination';
-  /* LES SEPT ENTRÉES DE GESTION (3.5.447, Charles, 14 novembre 2026, maquette validée : rangées par la question qu'on se pose).
+  /* LES SEPT ENTRÉES DE GESTION.
      La Vue d'ensemble ouvre sur « Lire et comparer » : l'établissement ou une section, tout ou un axe, face à l'IIP, la HELB, l'ASBL
      ou l'année d'avant. Les autres entrées gardent leurs faces détaillées. */
   const direction = ['admin', 'directeur', 'directeur_adjoint'].includes(u?.role);
-  /* GESTION SANS SOUS-MENUS (3.5.474, Charles, maquette A retenue le 15 novembre 2026 : « trop de sous-menus » ; « centraliser —
-     aller chercher dans trois fenêtres »). Six entrées. « L'école » lit l'établissement et ouvre, en bas de page, les tableaux
+  /* GESTION SANS SOUS-MENUS. Six entrées. « L'école » lit l'établissement et ouvre, en bas de page, les tableaux
      détaillés (faces CACHÉES : on y entre par la page, on en revient par « ← L'école ») ; « Une section » rassemble tout sur une
      section — positionnement, comptes de l'ASBL, enseignants, coûts et financement IIP / HELB. Seule « Budget et frais » garde des
      onglets, trois pages de nature différente. Une face cachée porte un troisième élément : true. */
   const RUBRIQUES = [
-    /* COMPOSER (3.5.502, Charles : « penser à ce que l'on veut faire ») : la porte d'entrée de Gestion. */
+    /* COMPOSER : la porte d'entrée de Gestion. */
     { key: 'g-composer', label: 'Composer', icon: IconWand, faces: [['composer', 'Composer']] },
     { key: 'g-ecole', label: 'L’école', icon: IconChartInfographic, faces: [
       ['ecole', 'L’école'],
@@ -1572,8 +1568,7 @@ export default function Pilotage({ vue = 'tout' }) {
       !coord && ['personnel-ecole', 'Notre personnel', true], ['etp', 'ETP', true], ['etp-annees', 'ETP sur plusieurs années', true],
       direction && ['qui-fait-quoi', 'Qui fait quoi', true],
       direction && ['iip-helb', 'IIP et HELB', true], direction && ['financements', 'Financements de l’ASBL', true]] },
-    /* LA DOTATION A SA PORTE (3.5.583, Charles : « je ne vois plus ma gestion de dotation » — depuis 3.5.474, elle n'était plus
-       qu'une ligne du sommaire des tableaux détaillés de L'école). */
+    /* LA DOTATION A SA PORTE. */
     { key: 'g-dotation', label: 'Dotation', icon: IconHome, faces: [
       lit('dotation') && ['synthese', 'Dotation'], lit('dotation') && ['dotation-annees', 'Toutes les années'], ['dotation', 'Comparaison des années'],
       !coord && lit('repartition') && ['repartition', 'Répartition des périodes'],
@@ -1581,11 +1576,11 @@ export default function Pilotage({ vue = 'tout' }) {
     { key: 'g-section', label: 'Une section', icon: IconUsersGroup, faces: [['section', 'Une section']] },
     { key: 'g-presenter', label: 'Présentation', icon: IconPresentation, faces: [direction && ['presentation', 'Présentation d’une section']] },
     { key: 'g-finances', label: 'Budget et frais', icon: IconCoin, faces: [
-      // BUDGET D'ABORD (3.5.695) : la rubrique s'ouvre sur sa première face ; les coûts des formations demandent un long calcul.
+      // BUDGET D'ABORD : la rubrique s'ouvre sur sa première face ; les coûts des formations demandent un long calcul.
       lit('budget') && ['budget', 'Budget'], !coord && ['rapport', 'Coûts des formations'],
-      // MES FRAIS (3.5.197) : les notes de frais de la personne connectée, à elle seule.
+      // MES FRAIS : les notes de frais de la personne connectée, à elle seule.
       direction && ['mes-frais', 'Mes frais']] },
-    /* LA DÉMARCHE QUALITÉ (3.1.442) : le plan d'action AEQES. */
+    /* LA DÉMARCHE QUALITÉ : le plan d'action AEQES. */
     { key: 'g-qualite', label: 'Qualité', icon: IconRosette, faces: [['qualite', 'Plan d’action'], ['questionnaires', 'Questionnaires de fin d’UE']] },
     { key: 'g-sources', label: 'Les sources', icon: IconReportAnalytics, faces: [direction && ['sources', 'Les sources']] },
   ].map(r => ({ ...r, faces: r.faces.filter(Boolean) })).filter(r => r.faces.length);
@@ -1635,8 +1630,7 @@ export default function Pilotage({ vue = 'tout' }) {
           </div>))}
       </div>)
     : k === 'qui-fait-quoi' ? <QuiFaitQuoi annee={anneeActive} />
-    /* UNE SECTION, L'ÉCOLE, IIP ET HELB À L'IMPRESSION (3.5.482, Charles : « je veux pouvoir imprimer "une section", où se situe le
-       TIM, puis la charge ETP sans coordination, avec coordination, avec admin… à la carte ») : les pages telles qu'à l'écran (même
+    /* UNE SECTION, L'ÉCOLE, IIP ET HELB À L'IMPRESSION : les pages telles qu'à l'écran (même
        section, mêmes réglages, gardés par la page) ; « Choisir les blocs » de l'aperçu retire ce qu'on ne veut pas. */
     : k === 'composer' && compoImprimee ? <CompositionBlocs annee={anneeActive} compo={compoImprimee} direction={direction} />
     : k === 'copil' ? <DossierCopil annee={anneeActive} section={copil.section} parties={copil.parties} textes={copil.textes} annees={copil.annees} />
@@ -1647,7 +1641,7 @@ export default function Pilotage({ vue = 'tout' }) {
     : null);
   // Ce qui s'imprime : toutes les faces sauf la configuration, qui règle et ne rapporte rien.
   const IMPRIMABLES = RUBRIQUES.map(r => ({ ...r, faces: r.faces.filter(([k]) => k !== 'config' && k !== 'composer' && k !== 'mes-frais' && k !== 'etp-annees' && k !== 'presentation' && k !== 'lecture' && k !== 'sources') })).filter(r => r.faces.length);
-  // Le titre d'une partie imprimée : la rubrique, puis la face — une fois si elles portent le même nom ; « Une section » dit laquelle (3.5.483).
+  // Le titre d'une partie imprimée : la rubrique, puis la face — une fois si elles portent le même nom ; « Une section » dit laquelle.
   const libelleFace = k => {
     if (k === 'composer') return compoImprimee?.titre || 'Composition';
     if (k === 'copil') return `Dossier pour le comité de pilotage — ${String(copil.section).replace(/_/g, ' ')}`;
@@ -1655,22 +1649,20 @@ export default function Pilotage({ vue = 'tout' }) {
     for (const r of IMPRIMABLES) { const f = r.faces.find(([x]) => x === k); if (f) return r.label === f[1] ? f[1] : `${r.label} — ${f[1]}`; }
     return k;
   };
-  /* LE PDF DU SERVEUR (Charles, 15 octobre 2026 : « le bas de page ne se met pas ») : l'impression du
+  /* LE PDF DU SERVEUR : l'impression du
      navigateur ne pose pas de pied sur chaque feuille (Safari ignore les marges de page). On envoie au
      serveur la page TELLE QU'ELLE EST DESSINÉE — son HTML, les feuilles de style de Lucie et les réglages
      de couleurs posés sur la racine — et il la rend en A4 paysage avec le pied de la maison et le numéro
      de page, comme toutes les pièces. */
   const [pdfGestion, setPdfGestion] = useState(false);
-  /* CHOISIR LES BLOCS (3.1.388, Charles, 16 octobre 2026 : « je veux pouvoir retirer cela du PDF… être plus
-     précis sur ce que je choisis d'imprimer »). Mode allumé, un clic sur une carte ou une tuile de l'aperçu
+  /* CHOISIR LES BLOCS. Mode allumé, un clic sur une carte ou une tuile de l'aperçu
      la retire (grisée) ; un second clic la remet. Ce qui est retiré ne sort ni en PDF ni à l'impression. */
   const [choisirBlocs, setChoisirBlocs] = useState(false);
   const [nbRetires, setNbRetires] = useState(0);
-  /* LA LISTE DES ÉLÉMENTS, À COCHER (Charles, 16 octobre 2026 : « j'aimerais pouvoir cocher chaque item —
-     graphique sexe, graphique âge, tableau… »). Recensée dans l'aperçu une fois les parties dessinées :
+  /* LA LISTE DES ÉLÉMENTS, À COCHER. Recensée dans l'aperçu une fois les parties dessinées :
      chaque carte (par son titre) et chaque rangée de tuiles. Décocher retire l'élément de l'impression. */
   const [elements, setElements] = useState([]);
-  // LE PANNEAU DES ÉLÉMENTS SE REPLIE (3.5.490, Charles : « je ne sais pas l'enlever ») : il couvrait l'aperçu portrait.
+  // LE PANNEAU DES ÉLÉMENTS SE REPLIE : il couvrait l'aperçu portrait.
   const [panneauReplie, setPanneauReplie] = useState(false);
   function recenser() {
     const zone = document.querySelector('.zone-impression .page-impression');
@@ -1680,7 +1672,7 @@ export default function Pilotage({ vue = 'tout' }) {
       const nomPartie = partie.querySelector(':scope > .titre-carte')?.textContent?.trim() || '';
       const vus = new Set();
       const cartes = [...partie.querySelectorAll('.carte')].filter(c => !c.parentElement.closest('.carte'));
-      // CHAQUE TUILE SA CASE (Charles, 16 octobre 2026 : « tu ne me permets toujours pas de choisir les tuiles »).
+      // CHAQUE TUILE SA CASE.
       const tuiles = [...partie.querySelectorAll('.bloc-etat')].filter(t => !t.closest('.sans-impression'))
         .map(t => t.closest('.flex-1') && t.closest('.flex-1').querySelectorAll('.bloc-etat').length === 1 ? t.closest('.flex-1') : t)
         .filter(r => !vus.has(r) && vus.add(r));
@@ -1693,7 +1685,7 @@ export default function Pilotage({ vue = 'tout' }) {
           ? (el.querySelector('.titre-carte, .text-base.font-semibold')?.textContent || el.textContent).trim().slice(0, 70)
           : `Tuile · ${(nomTuile || el.textContent.trim()).slice(0, 60)}`;
         // Une tuile DANS une carte se range sous elle, en retrait.
-        // Dans le dossier du COPIL, chaque bloc se range sous SA partie (« 1.2 Provenance »), pas sous le titre du dossier (3.5.486).
+        // Dans le dossier du COPIL, chaque bloc se range sous SA partie (« 1.2 Provenance »), pas sous le titre du dossier.
         out.push({ id: el.dataset.bloc, partie: el.closest('[data-copil-partie]')?.dataset.copilPartie || nomPartie, titre, dans: !el.classList.contains('carte') && !!el.closest('.carte'), exclu: el.classList.contains('exclu-impression') });
       }
     }
@@ -1742,12 +1734,12 @@ export default function Pilotage({ vue = 'tout' }) {
         .map(l => `<link rel="stylesheet" href="${l.href}">`).join('');
       const racine = document.documentElement;
       const attrs = [...racine.attributes].filter(a => a.name !== 'class' || a.value).map(a => `${a.name}="${String(a.value).replace(/"/g, '&quot;')}"`).join(' ');
-      /* UNE CARTE PLUS HAUTE QU'UNE DEMI-PAGE PEUT SE COUPER (3.5.488, « pas de pages blanches ou peu remplies ») : gardée entière, elle
+      /* UNE CARTE PLUS HAUTE QU'UNE DEMI-PAGE PEUT SE COUPER : gardée entière, elle
          passe à la page suivante et laisse une demi-page vide ; ses lignes, elles, ne se coupent jamais. */
       const demiPage = copilPortrait ? 520 : 330;
       zone.querySelectorAll('.carte, section, table, .overflow-x-auto').forEach(c => c.classList.toggle('peut-couper', c.getBoundingClientRect().height > demiPage));
       const clone = zone.cloneNode(true);
-      /* LA MISE EN PAGE DE L'APERÇU, TELLE QUELLE (3.5.564, Charles : « trop de vide, des choses coupées ») : le PDF se rend dans une
+      /* LA MISE EN PAGE DE L'APERÇU, TELLE QUELLE : le PDF se rend dans une
          fenêtre plus étroite que l'écran, où les grilles « lg: » retombaient sur une colonne alors que les graphiques gardaient la
          largeur mesurée à l'écran — disques étalés sur toute la page, graphique tassé à gauche. On fige les colonnes et l'affichage
          calculés dans l'aperçu (même largeur de page des deux côtés). */
@@ -1766,8 +1758,7 @@ export default function Pilotage({ vue = 'tout' }) {
       }
       clone.querySelectorAll('.exclu-impression').forEach(n => n.remove());
       clone.querySelectorAll('.sans-impression, button, select').forEach(n => { if (n.tagName === 'SELECT') { const t = document.createElement('span'); t.textContent = n.options[n.selectedIndex]?.text || ''; n.replaceWith(t); } else if (n.classList.contains('sans-impression')) n.remove(); });
-      /* CE QUI SERT À MANIPULER L'ÉCRAN NE S'IMPRIME PAS (Charles, 16 octobre 2026 : « ça ne va pas, la première
-         page » — elle ne portait que « Recalculer », « Imprimer ou envoyer » et une rubrique repliée). Les
+      /* CE QUI SERT À MANIPULER L'ÉCRAN NE S'IMPRIME PAS. Les
          boutons d'action, les champs et les rubriques repliées sortent ; les sélecteurs à segments gardent le
          seul choix actif, qui dit ce que montre la page. */
       clone.querySelectorAll('.segments').forEach(g => {
@@ -1779,7 +1770,7 @@ export default function Pilotage({ vue = 'tout' }) {
       const parents = new Set();
       clone.querySelectorAll('button, input, textarea, details:not([open])').forEach(n => { if (n.parentElement) parents.add(n.parentElement); n.remove(); });
       for (let p of parents) { while (p && p !== clone && !p.textContent.trim() && !p.children.length) { const up = p.parentElement; p.remove(); p = up; } }
-      // La couverture du dossier du COPIL part à part, pour être rendue pleine page, sans marge ni pied (3.5.489).
+      // La couverture du dossier du COPIL part à part, pour être rendue pleine page, sans marge ni pied.
       let couverture_html = null;
       const couv = copilPortrait ? clone.querySelector('.kit-couverture') : null;
       if (couv) {
@@ -1795,7 +1786,7 @@ export default function Pilotage({ vue = 'tout' }) {
 .page-impression { width: 1000px !important; margin: 0 auto !important; padding: 0 !important; }
 .carte, .carte-plate, .bloc-etat, .recharts-wrapper, svg, tr, li, img, section section, [class*="rounded-carte"], .grid > * { break-inside: avoid; }
 table { width: 100% !important; font-size: 8.5pt !important; } th, td { white-space: normal !important; padding: 3px 4px !important; }
-/* UN TABLEAU QUI TIENT SUR UNE PAGE NE SE COUPE PAS (Charles, 16 octobre 2026 : « sois malin ») : s'il ne tient pas
+/* UN TABLEAU QUI TIENT SUR UNE PAGE NE SE COUPE PAS : s'il ne tient pas
    sous le graphique, il passe en entier à la page suivante ; seul un tableau plus long qu'une page se coupe. */
 table, .overflow-x-auto, .overflow-auto, .recharts-responsive-container { break-inside: avoid; page-break-inside: avoid; }
 /* La marge basse est celle du pied de la maison (le serveur la réserve) : la page nommée de l'aperçu n'en impose pas d'autre. */
@@ -1828,15 +1819,14 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
     return () => document.body.classList.remove('impression-gestion');
   }, [facesImprimees]);
 
-  /* SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026 : « imprimer, c'est dans Éditions »). « Imprimer des parties »,
+  /* SORTIR → ÉDITIONS. « Imprimer des parties »,
      « Dossier COPIL » et le rapport de dotation (portrait, paysage) quittent la barre : déclarés une fois ici, ils paraissent
      en tête d'Éditions (« De cet écran »). */
   const ouvrirParties = () => {
     setPopSections([choixPop.section]); setPersSections([choixPers.section]); setDelibSections([choixDelib.section]); setChoixImpression(new Set([tab].filter(k => k !== 'config')));
     if (!(choixPop.sections.length && choixPers.sections.length) && !sectionsRef.length) import('../lib/api.js').then(({ api }) => api.sections().then(l => setSectionsRef((l || []).map(s => s.code))).catch(() => {}));
   };
-  /* 3.5.986 — Budget porte son propre titre : pas de second en-tête ici. (3.6.044) Le titre se pose sur la ligne de la barre
-     (Charles : « pas aligné ! » — l'année seule sur une ligne, le titre dessous). */
+  /* Budget porte son propre titre : pas de second en-tête ici. Le titre se pose sur la ligne de la barre. */
   const titreGestion = (tab === 'budget' ? null : tab === 'personnel-ecole' ? (
           <EnteteGestion icon={IconUsersGroup} titre="Population"
             sous="Notre personnel : sections, sexe, âge, statut, charge, domicile, nationalité" />
@@ -1895,7 +1885,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
     tab === 'synthese' && { cle: 'dotation-portrait', label: 'Rapport de dotation (A4 portrait)', description: `Année ${anneeActive}`, onClick: () => imprimerDotation(false) },
     tab === 'synthese' && { cle: 'dotation-paysage', label: 'Rapport de dotation (A4 paysage)', description: `Année ${anneeActive}`, onClick: () => imprimerDotation(true) },
   ]);
-  /* Les tableaux détaillés de L'école, en menu de la barre (3.5.986 : le sommaire en carte est retiré). */
+  /* Les tableaux détaillés de L'école, en menu de la barre. */
   const tableauxDetailles = vue === 'gestion' && tab === 'ecole' ? [
     ['Les étudiants', ['population-ecole', 'population', 'presences-ue']], ['La réussite', ['deliberation', 'distributions']],
     ['Le personnel', ['personnel-ecole', 'etp', 'etp-annees', 'repartition', 'qui-fait-quoi']], ['La dotation', ['synthese', 'dotation-annees', 'dotation', 'iip-helb', 'config']], ['Les finances', ['financements']]]
@@ -1910,7 +1900,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
         icon={ICONE_AXE.gestion}
         titre={vue === 'gestion' ? 'Gestion' : 'Pilotage'}
         extra={vue === 'gestion' ? null : (
-          /* 3.5.986 — en Gestion, l'année se choisit dans la barre seulement (Charles, 4 décembre 2026 : « un seul sélecteur »).
+          /* en Gestion, l'année se choisit dans la barre seulement.
              BLANC SUR BLANC. Ce sélecteur était écrit pour le rail marine :
              texte blanc, fond blanc à 10 %, filet blanc. En mode clair il
              devenait illisible sur le gris pâle. Il lit désormais les jetons,
@@ -1929,8 +1919,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
            pas ouvrir l'un sans l'autre. « vue » le scinde : « reporting » ne
            montre que ce qui se consulte, « gestion » que ce qui engage. */
         sections={[{ items: vue === 'gestion' ? railGestion : [
-          /* LE RAPPORT STATISTIQUE, EN TÊTE (Charles, 8 octobre 2026 : « super
-             important ») — coûts, recettes et personnes, dans les deux vues. */
+          /* LE RAPPORT STATISTIQUE, EN TÊTE — coûts, recettes et personnes, dans les deux vues. */
           ...(getUser()?.role === 'coordination' ? [] : [
             { key: 'rapport', label: 'Rapport statistique', icon: IconReportMoney, actif: tab === 'rapport', onClick: () => setTab('rapport') },
           ]),
@@ -1958,7 +1947,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
                extrêmes » répondent à la même question, posée deux fois. */
             { key: 'distributions', label: 'Distributions', icon: IconChartBar,
               actif: tab === 'distributions', onClick: () => setTab('distributions') },
-            /* LA POPULATION RÉELLE (22 septembre 2026) : ce qu'on a devant soi
+            /* LA POPULATION RÉELLE : ce qu'on a devant soi
                après la rentrée, face à l'effectif prévu. */
             { key: 'population', label: 'Population réelle', icon: IconUsersGroup,
               actif: tab === 'population', onClick: () => setTab('population') },
@@ -1993,7 +1982,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
                   <span>{num} {titre}</span>
                 </label>))}
             </div>
-            {/* L'ANNÉE DE CHAQUE PARTIE (3.5.486) : les résultats d'une année close, la population de l'année en cours… */}
+            {/* L'ANNÉE DE CHAQUE PARTIE : les résultats d'une année close, la population de l'année en cours… */}
             <div>
               <div className="intertitre mb-1">Les années</div>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -2008,7 +1997,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
               </div>
               <p className="text-mention text-slate-500 m-0 mt-1">Les attributions (2.1) couvrent toujours toutes les années depuis l’ouverture.</p>
             </div>
-            {/* LES TEXTES (3.5.487) : un par partie cochée, plus l'ouverture et la conclusion ; la proposition de la section remplit ce qui
+            {/* LES TEXTES : un par partie cochée, plus l'ouverture et la conclusion ; la proposition de la section remplit ce qui
                 est vide, et l'on corrige. Ce qu'on vide reste vide. */}
             <div className="space-y-3">
               <div className="flex items-center gap-2">
@@ -2095,7 +2084,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
             <button type="button" className={`bouton inline-flex items-center gap-1.5 ${choisirBlocs ? 'bouton-fort' : ''}`} onClick={() => setChoisirBlocs(v => !v)}
               title="Un clic sur une carte ou une tuile la retire de l'impression ; un second clic la remet">
               {choisirBlocs ? 'Terminer le choix' : 'Choisir les blocs'}{nbRetires ? ` · ${nbRetires} retiré(s)` : ''}</button>
-            {/* Le panneau replié se rouvre depuis la barre (3.5.492 : posé en flottant, il couvrait PDF et Fermer). */}
+            {/* Le panneau replié se rouvre depuis la barre. */}
             {elements.length > 0 && panneauReplie && (
               <button type="button" className="bouton inline-flex items-center gap-1.5" onClick={() => setPanneauReplie(false)}>
                 Éléments à imprimer{nbRetires ? ` · ${nbRetires} retiré(s)` : ''}</button>)}
@@ -2150,7 +2139,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
 
       <div className="gouttiere-rail px-3 md:px-6 py-4 space-y-5">
         {vue === 'gestion' && rubriqueActive && (
-          /* UNE BARRE, UNE LIGNE (3.5.986) : où l'on va (onglets), puis Plus / tableaux détaillés, puis l'année. */
+          /* UNE BARRE, UNE LIGNE : où l'on va (onglets), puis Plus / tableaux détaillés, puis l'année. */
           <div className="flex items-center gap-3 flex-nowrap min-w-0">
             {titreGestion && <div className="flex-none [&>div]:!mb-0">{titreGestion}</div>}
             {rubriqueActive.faces.some(([k, , cache]) => cache && k === tab) && (
@@ -2165,14 +2154,14 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
               </div>)}
             <span className="flex-1" />
             {tableauxDetailles.length > 0 && <MenuPoints libelle="Les tableaux détaillés" titre="Les tableaux détaillés de l’école" items={tableauxDetailles} />}
-            {/* La configuration de la dotation quitte les onglets : Plus (3.5.986). */}
+            {/* La configuration de la dotation quitte les onglets : Plus. */}
             {rubriqueActive.key === 'g-dotation' && lit('dotation') && (
               <MenuPoints libelle="Plus" items={[{ label: 'Configuration de la dotation', onClick: () => setTab('config') }]} />)}
             {!enEditions && tab !== 'mes-frais' && <button type="button" className="bouton bouton-sortir controle inline-flex items-center gap-1.5" onClick={ouvrirParties}>
               <IconPrinter size={15} /> Imprimer des parties…</button>}
             {!enEditions && direction && <button type="button" className="bouton bouton-sortir controle inline-flex items-center gap-1.5" onClick={() => setCopilFenetre(true)}>
               <IconPrinter size={15} /> Dossier COPIL…</button>}
-            {/* L'ANNÉE CIVILE SE CHOISIT ICI (3.5.584, Charles : « je ne sais pas voir 25 » — le choix vivait dans le rail, qui ne le montre plus). */}
+            {/* L'ANNÉE CIVILE SE CHOISIT ICI. */}
             {(tab === 'synthese' || tab === 'config') && civil.length > 0 && (
               <label className="flex items-center gap-2 text-sm">
                 <span className="text-second text-slate-500">Année civile</span>
@@ -2235,7 +2224,7 @@ ${copilPortrait ? `.page-impression { width: ${LARGEUR_PORTRAIT}px !important; z
             {tab === 'iip-helb' && <IipHelbGestion />}
             {tab === 'financements' && <FinancementsAsbl />}
             {(tab === 'ecole' || tab === 'lecture') && <>
-              {/* LES TABLEAUX DÉTAILLÉS DE L'ÉCOLE : en menu de la barre depuis 3.5.986 (« Les tableaux détaillés »). */}
+              {/* LES TABLEAUX DÉTAILLÉS DE L'ÉCOLE : en menu de la barre (« Les tableaux détaillés »). */}
               <GestionLecture annee={anneeActive} perimFixe="etab" onOuvrirSection={() => setTab('section')} onSources={direction ? () => setTab('sources') : null} />
             </>}
             {tab === 'section' && <GestionLecture annee={anneeActive} perimFixe="section" onPresenter={sec => { try { localStorage.setItem('lucie.presentation', sec); } catch { /* */ } setTab('presentation'); }} onSources={direction ? () => setTab('sources') : null} />}

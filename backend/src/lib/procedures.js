@@ -2,12 +2,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — RECOURS ET DISCIPLINE, sur le RDE 2026-2027
 //
-// Refonte demandée par Charles le 3 octobre 2026 : « recours et disciplinaire
+// Refonte demandée : « recours et disciplinaire
 // n'ont plus du tout été vus depuis des mois. Pas de liens avec les étudiants,
 // ni les membres des UE… c'était du bricolage. Revoir sur base du RDE, avec la
 // section, le cours, le nom de l'étudiant, les liens avec les membres du jury. »
 //
-// DEUX CIRCUITS, ET PAS UN DE PLUS (choix de Charles le même jour) :
+// DEUX CIRCUITS, ET PAS UN DE PLUS :
 //   - le RECOURS académique (art. 87-91) contre un REFUS du CDE ;
 //   - la procédure DISCIPLINAIRE (art. 115-119), dont la FRAUDE (art. 72-75)
 //     est une nature : même frise, avec en plus les acquis visés et la
@@ -154,7 +154,7 @@ export function migrerProcedures(dbx = db) {
       par_nom    TEXT
     );
   `);
-  // RETIRER UN DOSSIER OUVERT PAR ERREUR (3.1.20, Charles, 4 octobre 2026 :
+  // RETIRER UN DOSSIER OUVERT PAR ERREUR (3.1.20:
   // « je ne sais pas supprimer un dossier »). On ne l'efface pas : il sort du
   // registre, et la ligne garde qui l'a retiré, quand et pourquoi.
   const cols = dbx.prepare('PRAGMA table_info(proc_dossier)').all().map(c => c.name);
@@ -166,7 +166,7 @@ export function migrerProcedures(dbx = db) {
 const pret = () => { if (!pretes) migrerProcedures(); };
 
 /** LE CDE RESTREINT SE PROPOSE, IL NE SE TAPE PAS : le président de la séance, puis les chargés de cours de l'UE — à cocher
- *  présents. Écrit une fois (3.5.658) : l'écran des procédures et le recours introduit en ligne le posent pareil. */
+ *  présents. Écrit une fois : l'écran des procédures et le recours introduit en ligne le posent pareil. */
 export function proposerMembresRecours(dossierId, ueNum, annee) {
   const s = db.prepare(`SELECT president_nom FROM deliberation_seance WHERE ue_num = ? AND annee_scolaire = ?
     ORDER BY session DESC LIMIT 1`).get(ueNum, annee);
@@ -197,7 +197,7 @@ export function lireDossier(id) {
   d.journal = lignes.map(l => ({ etape: l.etape, le: l.le, par: l.par_nom, retiree: !l.donnees }));
   d.membres = db.prepare('SELECT * FROM proc_membre WHERE dossier_id = ? ORDER BY id').all(d.id);
   d.acquis = db.prepare('SELECT cours_code, aa_code FROM proc_acquis WHERE dossier_id = ?').all(d.id);
-  // Une pièce retirée (motif, dossier de l'étudiant, 3.5.857) sort de la liste ; la colonne peut manquer sur une base ancienne.
+  // Une pièce retirée sort de la liste ; la colonne peut manquer sur une base ancienne.
   try { d.pieces = db.prepare('SELECT id, categorie, nom, taille, le, par_nom, titre, date_piece FROM proc_piece WHERE dossier_id = ? AND retire_le IS NULL ORDER BY id').all(d.id); }
   catch { d.pieces = db.prepare('SELECT id, categorie, nom, taille, le, par_nom FROM proc_piece WHERE dossier_id = ? ORDER BY id').all(d.id); }
   if (d.ue_num) {
@@ -340,7 +340,7 @@ export function verifierEtape(d, etape, v = {}) {
       if (!(d.membres || []).some(x => x.role === 'rapporteur')) m.push('la personne qui a constaté les faits');
     }
     if (etape === 'convocation') {
-      // PAR COURRIEL TOUJOURS, ET EN RECOMMANDÉ SI COCHÉ (3.5.763, Charles) : plus de « mode de remise » à choisir.
+      // PAR COURRIEL TOUJOURS, ET EN RECOMMANDÉ SI COCHÉ : plus de « mode de remise » à choisir.
       req('envoyee_le', "la date d'envoi"); req('audition_le', "la date de l'audition");
       req('lieu', "le lieu de l'audition");
       req('dossier_consultable_le', 'la date à partir de laquelle le dossier est consultable (art. 115 ter)');

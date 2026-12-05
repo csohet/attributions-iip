@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
-/* LA VISITE DES COPIES SUR CRÉNEAUX (3.5.861, Charles : « une plage horaire, un message ; les étudiants s'inscrivent »). Mes cours →
+/* LA VISITE DES COPIES SUR CRÉNEAUX. Mes cours →
    un cours → « Visite des copies » (aussi dans l'espace enseignant, par le relais). Poser une plage (date, de, à, durée, places, lieu,
    message), voir les créneaux et qui s'y est inscrit, ouvrir les inscriptions et prévenir les étudiants en échec (puis, au besoin, tous),
    inscrire un étudiant à sa place. Serveur : routes/visitesCopies.js. */

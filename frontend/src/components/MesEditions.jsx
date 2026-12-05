@@ -6,9 +6,7 @@ import { ouvrirApercu } from '../lib/apercu.js';
 import { EnteteCarte, ListeEtats, LigneEtat, Encadre } from './ui.jsx';
 
 /**
- * ÉDITIONS (3.5.340 ; 3.5.344 : la pièce d'abord, puis un, plusieurs ou tous ses cours — « on choisit ce qu'on veut et après on
- * filtre »). MES ÉDITIONS (3.5.340, Charles, 11 novembre 2026 : « un centre Éditions pour les profs : listes d'étudiants, résultats de leurs
- * cours, étudiants en seconde session, dispensés, présences, statistiques… »). L'enseignant choisit UN de ses cours, puis une
+ * ÉDITIONS. MES ÉDITIONS. L'enseignant choisit UN de ses cours, puis une
  * pièce : « Aperçu » l'ouvre dans l'aperçu commun ; « PDF » et « Excel » la téléchargent. Le catalogue et les pièces
  * viennent du serveur (`GET /api/mes-cours/editions/catalogue`, `GET /api/mes-cours/editions/:piece?cours=`), sous la règle
  * d'accès de Mes cours. Monté dans Mes cours (fenêtre) et dans l'espace enseignant (face « Mes éditions »), où les téléchargements
@@ -32,7 +30,7 @@ async function telecharger(url, nomParDefaut) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
-/* 3.5.986 — Les zones sans fond teinté : les intertitres numérotés suffisent (Charles, 4 décembre 2026). */
+/* Les zones sans fond teinté : les intertitres numérotés suffisent. */
 const ZONE = {};
 function Etape({ n, titre, fait, attend, children }) {
   return (
@@ -122,13 +120,12 @@ export default function MesEditions({ annee: anneeProp = null, avecTitre = false
 
   return (
     <div className="space-y-3">
-      {/* 3.5.986 — Dans l'espace enseignant, la face s'intitule « Éditions » (Charles, 4 décembre 2026). */}
+      {/* Dans l'espace enseignant, la face s'intitule « Éditions ». */}
       {avecTitre && <h1 className="titre-ecran">Éditions</h1>}
       {erreur && <Encadre etat="corriger" icone={IconAlertTriangle} titre={erreur} />}
       {!catalogue && <Encadre etat="surveiller" titre="Le catalogue des pièces ne se lit pas." />}
 
-      {/* TROIS VOLETS CÔTE À CÔTE (3.5.631, Charles : « cela ne respecte pas la règle des volets verticaux ; on ne comprend pas qu'on
-          doit aller plus bas ») : 1 quoi · 2 pour quels cours · 3 sortir, de gauche à droite, chacun défile seul ; empilés sur téléphone. */}
+      {/* TROIS VOLETS CÔTE À CÔTE : 1 quoi · 2 pour quels cours · 3 sortir, de gauche à droite, chacun défile seul ; empilés sur téléphone. */}
       <div className="grid gap-3 items-start lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,0.75fr)]">
       {/* 1 — QUELLE PIÈCE ? */}
       <section className="rounded-carte p-3 space-y-3 lg:max-h-[72vh] lg:overflow-y-auto" style={ZONE}>

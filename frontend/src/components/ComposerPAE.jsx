@@ -12,7 +12,7 @@ import { peutGeste, passeRole } from '../lib/droits.js';
 /**
  * COMPOSER LES PAE — voir, revoir, changer, créer, pour un ou pour cent.
  *
- * Demandé par Charles le 21 septembre 2026 : « c'est plus vaste que le passage
+ * Demandé : « c'est plus vaste que le passage
  * d'une année à l'autre. Un module qui permet de composer, de manière
  * automatique ou semi-automatique, les PAE ; de donner un PAE de base à des
  * étudiants en un coup ; de supprimer une UE choisie dans une liste. Un outil
@@ -30,8 +30,7 @@ import { peutGeste, passeRole } from '../lib/droits.js';
  * ce qui sera refusé (un résultat encodé, des notes déjà saisies) ;
  * « Enregistrer » écrit, tout ou rien.
  */
-/* LA CASE DE LA GRILLE — UN SEUL DESSIN POUR LES TROIS MODES (Charles,
-   28 septembre 2026). Ce qui est ou a été inscrit l'année composée se
+/* LA CASE DE LA GRILLE — UN SEUL DESSIN POUR LES TROIS MODES. Ce qui est ou a été inscrit l'année composée se
    distingue de ce qui vient d'avant :
      coche verte seule    réussie une année antérieure
      case verte cochée    inscrite et réussie cette année
@@ -62,7 +61,7 @@ export function CasePAE({ x = {}, resultat, attente = null, anneau = null, titre
         style={{ color: COUL.vert, lineHeight: 1, display: 'inline-grid', placeItems: 'center', width: T_CASE, verticalAlign: 'middle' }}><IconCheck size={15} stroke={3} /></span>
     );
   } else if (x.inscrit && x.non_admis && !res) {
-    // INSCRIT, NON ADMIS (3.5.847) : gris hachuré, un cercle barré — pas rouge, ce n'est pas un refus.
+    // INSCRIT, NON ADMIS : gris hachuré, un cercle barré — pas rouge, ce n'est pas un refus.
     style = { ...base, border: '1.5px solid rgb(var(--gris-400))', color: 'rgb(var(--gris-600))',
       background: 'repeating-linear-gradient(45deg, rgb(var(--gris-100)) 0 3px, #fff 3px 6px)' };
     glyphe = '⊘'; dit = `inscrite, non admis${x.non_admis.prerequis_ue ? ` — UE ${x.non_admis.prerequis_ue} non acquise` : ''}${x.non_admis.motif ? ` (${x.non_admis.motif})` : ''}`;
@@ -71,10 +70,10 @@ export function CasePAE({ x = {}, resultat, attente = null, anneau = null, titre
   } else if (x.inscrit && res === 'ajourne') {
     style = { ...base, background: COUL.orange, color: '#fff' }; glyphe = '…'; dit = 'ajournée cette année — seconde session en attente';
   } else if (x.inscrit && res === 'refuse') {
-    // LE MÊME CODE PARTOUT (3.5.328) : refusée cette année = blanc, contour fraise (la fraise pleine = échouée deux fois).
+    // LE MÊME CODE PARTOUT : refusée cette année = blanc, contour fraise (la fraise pleine = échouée deux fois).
     style = { ...base, background: '#fff', border: `2px solid ${COUL.brique}`, color: COUL.brique }; glyphe = <IconX size={11} stroke={3} />; dit = 'refusée cette année';
   } else if (x.inscrit) {
-    // Au programme = BLEU PLEIN, comme dans le schéma et la frise (3.5.328).
+    // Au programme = BLEU PLEIN, comme dans le schéma et la frise.
     style = { ...base, background: COUL.bleu, color: '#fff', fontFamily: 'Georgia, serif', fontStyle: 'italic', fontWeight: 700 };
     glyphe = 'i'; dit = res === 'absent' ? 'inscrite cette année — absent' : 'inscrite cette année';
   } else {
@@ -94,7 +93,7 @@ export function CasePAE({ x = {}, resultat, attente = null, anneau = null, titre
 
 export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial = 'composer', preselection = null, sectionInitiale = '' }) {
   const [sections, setSections] = useState([]);
-  // LA SECTION DES ÉTUDIANTS COCHÉS (3.1.457, Charles : « je coche la section, je fais Composer les PAE…
+  // LA SECTION DES ÉTUDIANTS COCHÉS (« je coche la section, je fais Composer les PAE…
   // et tu me demandes de choisir la section ») : elle vient avec eux quand ils en partagent une.
   const [section, setSection] = useState(sectionInitiale || '');
   const [annee, setAnnee] = useState(getAnnee() || '');
@@ -108,21 +107,20 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
   const [coches, setCoches] = useState(() => new Set());
   // Les étudiants cochés dans la liste arrivent cochés ici — une seule fois, au
   // premier chargement : la liste et la grille ne sont plus deux portes vers
-  // deux fenêtres différentes (Charles, 26 septembre 2026).
+  // deux fenêtres différentes.
   const preselRestante = useRef(preselection?.length ? new Set(preselection) : null);
   const [niveauBase, setNiveauBase] = useState('BA1');
   const [ueAjout, setUeAjout] = useState('');
   const [ueRetrait, setUeRetrait] = useState('');
   const [bilan, setBilan] = useState(null);                 // réponse de la simulation
   const [enCours, setEnCours] = useState(false);
-  /* L'HISTORIQUE S'ENCODE ICI AUSSI (25 septembre 2026). Deux modes : composer
+  /* L'HISTORIQUE S'ENCODE ICI AUSSI. Deux modes : composer
      le programme (les cases inscrit/retrait), ou encoder les résultats de
      l'année choisie — en COCHE (réussi vert / refusé rouge) ou en NOTE
      (>= 10 → réussi, sinon refusé). L'année du sélecteur fait foi : échoué en
      2024-2025 puis réussi en 2025-2026, c'est deux passages dans la grille. */
   const [mode, setMode] = useState(modeInitial);   // 'composer' | 'resultats' | 'valider'
-  /* VALIDER LES PAE (Jérôme, 24 septembre 2026 : « tu les crées mais ils ne
-     sont pas validés »). La promotion inscrit ; valider, c'est signer le
+  /* VALIDER LES PAE. La promotion inscrit ; valider, c'est signer le
      programme tel qu'il est — par section, pour les étudiants cochés. */
   const [fStatut, setFStatut] = useState('a_valider'); // 'a_valider' | 'valides' | 'tous'
   const [valide, setValide] = useState(null);           // compte rendu de la dernière validation
@@ -286,8 +284,7 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
   const alertes = e => e.controle?.hors_proposition?.length || 0;
   const possibles = e => e.controle?.manquantes?.length || 0;
   const vide = e => !Object.values(e.cases).some(c => c.inscrit);
-  /* UNE UE DÉJÀ RÉUSSIE, RÉINSCRITE SANS QUE PERSONNE L'AIT FORCÉ (Charles,
-     25 septembre 2026). Ce n'est pas une alerte qu'on lit et qu'on signe :
+  /* UNE UE DÉJÀ RÉUSSIE, RÉINSCRITE SANS QUE PERSONNE L'AIT FORCÉ. Ce n'est pas une alerte qu'on lit et qu'on signe :
      le serveur refuse la validation tant qu'elle reste. La direction ou la
      coordination peut la forcer (clic sur la case), sinon elle se retire. */
   const reprises = e => e.controle?.deja_reussies?.length || 0;
@@ -297,7 +294,7 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
      est une erreur : sa seconde session n'est pas délibérée. */
   const cadenasDe = (e, ue) => (e.controle?.cadenas || []).find(c => c.ue === ue)?.si || null;
   const enAttente = e => e.controle?.en_attente?.length || 0;
-  // Le verdict du geste, réglages compris (3.1.20) — le secrétariat y passe aussi.
+  // Le verdict du geste, réglages compris — le secrétariat y passe aussi.
   const peutForcer = peutGeste('etudiants.reinscription');
   const nbReprises = (grille?.etudiants || []).reduce((n, e) => n + reprises(e), 0);
 
@@ -386,7 +383,7 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
     finally { setEnCours(false); }
   }
 
-  /* LA LÉGENDE (Charles, 26 septembre 2026 : « il n'y a pas de légende, on ne sait pas ce qui est quoi »). Elle suit le
+  /* LA LÉGENDE. Elle suit le
      mode : chaque mode dit ce que ses cases veulent dire. */
   const legende = (() => {
           const L = ({ c, t }) => <span className="inline-flex items-center gap-1.5">{c}{t}</span>;
@@ -415,7 +412,7 @@ export default function ComposerPAE({ onClose, onTermine, onPassage, modeInitial
           );
         })();
 
-  /* 3.5.986 — LE PETIT TRAIN « 1 COMPOSER · 2 VALIDER » (Charles, 4 décembre 2026 : « les étapes en petit train »). Les trois
+  /* LE PETIT TRAIN « 1 COMPOSER · 2 VALIDER ». Les trois
      onglets deviennent deux étapes ; « Encoder l'historique » (années reprises) passe dans « Plus ». La légende et le sens de
      l'écran passent dans « ? ». */
   const train = (

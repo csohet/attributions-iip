@@ -3,9 +3,7 @@ import { useEffect, useState } from 'react';
 import { EnteteCarte, Encadre, ListeEtats, LigneEtat, PastilleEtat } from './ui.jsx';
 import { informer } from '../lib/dialogue.jsx';
 
-/* LES BESOINS DE L'ÉCOLE (3.5.309, Charles : « ce n'est pas un outil avancé : ça intègre l'horaire de l'équipe admin avec celui de
-   l'établissement, des étudiants et des examens ; un graphique des besoins, des moments à fort travail ; si examen, même un samedi, il
-   faut un MDP du staff admin de 7 h 00 à 21 h 30 »). Le graphique : la charge de chaque semaine (cours, examens, inscriptions, grands
+/* LES BESOINS DE L'ÉCOLE. Le graphique : la charge de chaque semaine (cours, examens, inscriptions, grands
    moments — la chaleur de la ligne du temps) face aux présents de l'équipe, les semaines d'examen marquées. Puis chaque jour d'examen
    et sa couverture, en relais ; un trou se signale, Lucie propose un relais (GET /relais) qui s'applique semaine par semaine
    (POST /semaine/:uid/:lundi). Serveur : lib/besoinsEcole.js. */

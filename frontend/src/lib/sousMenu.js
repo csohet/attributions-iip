@@ -2,8 +2,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 /**
- * LE SOUS-MENU GLISSÉ DE LA BARRE DU HAUT (Charles, 3 octobre 2026 : « comme
- * avec le rail… on ouvre un sous-menu glissé »). Un écran déclare ses faces —
+ * LE SOUS-MENU GLISSÉ DE LA BARRE DU HAUT. Un écran déclare ses faces —
  * ce qui était sa rangée d'onglets — et la barre les déplie à droite de la
  * rubrique ouverte. Un petit magasin de module : l'écran et la barre ne se
  * connaissent pas, comme le rail et ses outils.

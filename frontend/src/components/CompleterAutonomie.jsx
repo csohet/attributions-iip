@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * COMPLÉTER L'AUTONOMIE D'UNE UE (Charles, 24 novembre 2026 : « dans les attributions AeSI, l'autonomie attribuée est
- * inférieure à ce que le dossier pédagogique prévoit » ; tranché : « Lucie propose pour chaque ligne l'autonomie au
- * prorata de ses périodes, montre l'avant et l'après ligne par ligne, et n'écrit qu'après confirmation. Les lignes en
- * congé restent à 0. »). La fenêtre ne calcule rien : elle montre la simulation du serveur
+ * COMPLÉTER L'AUTONOMIE D'UNE UE. La fenêtre ne calcule rien : elle montre la simulation du serveur
  * (`POST /api/attributions/autonomie/completer`), puis la même requête avec `simulation: false`.
  */
 import { useEffect, useState } from 'react';

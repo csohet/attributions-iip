@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LE CONTRÔLE DE L'HORAIRE (3.5.746, Charles, 26 novembre 2026 : « la liste des erreurs de ce type pour les détecter » ; « un
-   contrôle de l'horaire » dans Lucie). Quatre familles, chacune avec son geste, sans quitter la liste :
+/* (CS) LE CONTRÔLE DE L'HORAIRE. Quatre familles, chacune avec son geste, sans quitter la liste :
    le professeur n'est pas celui des attributions (⇄ prend le professeur d'une attribution et relie) ; aucun professeur (même geste) ;
    aucun cours (Rattacher à un cours…) ; un nom inconnu (« c'est la même personne »). Serveur : `lib/controleHoraire.js`. */
 import { useEffect, useMemo, useState } from 'react';
@@ -77,7 +76,7 @@ export default function ControleHoraire({ annee }) {
             {d.sections.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
           {famille && <button className="bouton" onClick={() => setFamille('')}>Toutes les familles</button>}
-          {/* 3.5.986 — La remarque permanente passe dans « ? » (Charles, 4 décembre 2026). */}
+          {/* La remarque permanente passe dans « ? ». */}
           <BulleAide titre="Un doublon de fiche">Un doublon de fiche (même personne, deux fiches) apparaît en « autre professeur » : ⇄ met les séances sur la fiche qui porte les attributions.</BulleAide>
         </div>
         <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
@@ -138,9 +137,8 @@ export default function ControleHoraire({ annee }) {
   </div>);
 }
 
-/* AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT (3.5.780, Charles : « l'étudiant DOIT avoir à la grille horaire, au minimum, le nombre de
-   périodes par cours prévu au dossier pédagogique, toutes activités comprises »). Par cours : les inscrits sous le minimum, nommés,
-   avec la raison, et ceux dont les groupes se contredisent (l'horaire leur empile deux groupes). Serveur : minimumDossier(). */
+/* AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT. Par cours : les inscrits sous le minimum, nommés,
+   avec la raison, et ceux dont les groupes se contredisent (l'horaire leur empile deux groupes). Serveur : minimumDossier. */
 const nomE = x => `${String(x.nom || '').toUpperCase()} ${x.prenom || ''}`.trim();
 function MinimumDossier({ annee }) {
   const [d, setD] = useState(null);

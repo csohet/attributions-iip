@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Les pièces d'un dossier d'aménagements raisonnables (décret du 30 juin 2016).
+// Les pièces d'un dossier d'aménagements raisonnables.
 //
 // Quatre pièces, une seule enveloppe — celle des pièces nominatives
 // (`envelopper` d'attestations.js), la même que la motivation d'une décision :
@@ -31,7 +31,7 @@ import { getParam } from '../routes/parametres.js';
 import { sectionRattachement } from '../routes/etudiants.js';
 
 /* LA MENTION DES VOIES DE RECOURS, RÉGLABLE ET NON ÉCRITE EN DUR.
- * Rédigée d'après le décret du 30 juin 2016 et la circulaire qui l'applique,
+ * Rédigée d'après le décret et la circulaire qui l'applique,
  * sans que le texte consolidé ait pu être relu à la rédaction : elle se relit
  * et se corrige dans Configuration → Procédures (`amenagement_recours`), où
  * elle vit désormais. Un texte réglementaire qui coûte un déploiement ne se
@@ -67,7 +67,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const jour = d => (d ? frDate(d) : '……………');
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const multi = s => esc(s).replace(/\n/g, '<br>');
-/* LES MESURES COCHÉES, telles que la demande les porte (2 octobre 2026) : la
+/* LES MESURES COCHÉES, telles que la demande les porte : la
    liste remplace le texte libre des cadres A et B. */
 const listeMesures = (ms, vide = '……………') => (ms && ms.length
   ? ms.map(m => `• ${esc(m.libelle)}${m.precisions ? ` — ${esc(m.precisions)}` : ''}`).join('<br>') : vide);
@@ -333,8 +333,7 @@ function corpsNotification(d) {
 </div>`;
 }
 
-/* L'ACCUSÉ DE RÉCEPTION (3.1.471, Charles, à la demande d'Audrey Perez : « envoyer une copie de la
-   demande à l'étudiant avant la décision — cela le rassure d'avoir une preuve »). Il dit ce qui a été
+/* L'ACCUSÉ DE RÉCEPTION. Il dit ce qui a été
    reçu et quand, et ce qui suit ; il ne dit rien de la décision. Part avec le formulaire (cadres A et B),
    chacun dans son PDF. Pas de signature manuscrite : c'est un accusé, pas un acte. */
 function corpsAccuse(d) {
@@ -446,7 +445,7 @@ export function composerPiece(type, d) {
 
 /** Les chargés de cours des unités concernées, pour l'année du dossier. */
 export function chargesDeCours(d) {
-  /* LES PROFESSEURS DE SON ANNÉE (3.5.769) : l'avis porte sur la mise en œuvre des mesures dans les cours que l'étudiant suit
+  /* LES PROFESSEURS DE SON ANNÉE : l'avis porte sur la mise en œuvre des mesures dans les cours que l'étudiant suit
      cette année ; il se demande donc aux chargés de cours de ces unités-là. Une unité cochée au dossier ne compte que si elle est
      à son PROGRAMME de l'année ; et seuls les chargés de cours de SON organisation de l'UE (une organisation non posée : toutes). */
   const pae = db.prepare(`SELECT ue_num, num_organisation FROM etudiant_inscription

@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* Banc des pièces d'examen (3.5.226). node test/examens.mjs */
+/* Banc des pièces d'examen. node test/examens.mjs */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucie-exam-'));
 process.env.DB_PATH = path.join(dir, 'test.db');
@@ -51,7 +51,7 @@ t('pages de garde nominatives, avec les acquis', (g.match(/Examen — 1re sessio
 t('archivage : deux étiquettes', (X.composer(l, ['archivage']).match(/class="etiquette"/g) || []).length === 2);
 t('sélection par clé', X.epreuves({ annee: A, session: 1, cles: ['1|999|x'] }).length === 0 && X.epreuves({ annee: A, session: 1, cles: ['1|256|256.2'] }).length === 1);
 t('périmètre : section hors champ', X.epreuves({ annee: A, session: 1, sections: ['OPTO'] }).length === 0);
-// ── Le délai du questionnaire et les rappels (3.5.227) ──
+// ── Le délai du questionnaire et les rappels ──
 t('délai : un mois avant', X.delaiQuestionnaire('2026-10-23') === '2026-09-23');
 t('délai : janvier → 1er décembre', X.delaiQuestionnaire('2027-01-12') === '2026-12-01');
 t('délai : juin → 15 avril', X.delaiQuestionnaire('2027-06-10') === '2027-04-15');
@@ -83,11 +83,11 @@ R.genererRappelsExamens(A, { jour: '2026-11-04' });
 t('veille de la visite des copies', file().some(x => x.cle === 'examens_visite' && /Demain/.test(x.titre)));
 R.genererRappelsExamens(A, { jour: '2026-11-06' });
 t('lendemain : archivage', file().some(x => x.cle === 'examens_archivage'));
-// ── La page de garde de l'enseignant (3.5.234) ──
+// ── La page de garde de l'enseignant ──
 const pg = X.garde({ ...l[0], aa_choisis: [{ aa_code: 'AA256.1', description: 'Réaliser un examen scanner', questions: 'Q1, Q3', points: 25 }], etudiants: [], pages: 6 });
 t('page vierge : une seule page, questions, points et total', (pg.match(/Examen — 1re session/g) || []).length === 1 && pg.includes('Q1, Q3') && pg.includes('…… / 25') && pg.includes('6</b> page(s)'), pg.slice(0, 200));
 t('elle porte l’établissement', /class="etab"/.test(pg));
-// ── La grille de l'examen (3.5.240) ──
+// ── La grille de l'examen ──
 const gr = X.nettoyerGrille([{ num: 'Q1', libelle: 'Décrire', aa_code: 'AA256.1', points: '6.5' }, { libelle: 'Hors acquis', aa_code: 'AA999', points: 3 },
   { num: 'Q3', aa_code: 'AA256.1', points: 7.3 }, {}], new Set(['AA256.1']));
 t('grille nettoyée : vide écartée, acquis inconnu retiré, demi-points', gr.length === 3 && gr[1].aa_code === '' && gr[1].num === 'Q2' && gr[2].points === 7.5, gr);
@@ -95,7 +95,7 @@ X.ecrireGrille(l[0], gr.filter(q => q.aa_code), 'test');
 t('la grille se garde et se relit', X.lireGrille(l[0]).length === 2);
 const pg2 = X.garde({ ...l[0], etudiants: [] });
 t('la page de garde lit la grille : questions, sommes par acquis, total', pg2.includes('Grille de correction') && pg2.includes('Décrire') && pg2.includes('Q1, Q3') && pg2.includes('…… / 14') && pg2.includes('× 1,429'), pg2.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 900));
-// ── Le canevas horaire des examens (3.5.252) ──
+// ── Le canevas horaire des examens ──
 db.exec("CREATE TABLE IF NOT EXISTS horaire_seance (id INTEGER PRIMARY KEY, annee_scolaire TEXT, classe TEXT, section TEXT, date TEXT, heure_debut TEXT, heure_fin TEXT, minutes INTEGER, cours_code TEXT, ue_num INTEGER, matiere TEXT, professeur_texte TEXT, professeur_id INTEGER, local_texte TEXT, annule INTEGER DEFAULT 0, bloc TEXT, sous_groupe TEXT)");
 db.exec("CREATE TABLE IF NOT EXISTS ue_section (ue_num INTEGER, section_code TEXT, annee_scolaire TEXT)");
 try { db.exec("ALTER TABLE ue ADD COLUMN ue_tc TEXT"); } catch {}

@@ -10,10 +10,7 @@ import { ICONES_MESSAGE, IMPORTANCES_MESSAGE } from '../lib/messages.js';
 import { PiecesJointes } from '../components/MessagesRecus.jsx';
 
 /**
- * LA COMMUNICATION (3.1.278, Charles, 10 octobre 2026 : « envoyer des notifications sur le
- * tableau de bord de tous, d'une partie, d'une section… selon les droits, avec copie par
- * courriel éventuellement — à terme, supprimer les courriels pour les infos » ; « à des
- * groupes : les profs d'une UE, d'une section » ; « quand c'est lu, un petit v vert »).
+ * LA COMMUNICATION.
  * Écrire, choisir les groupes (ils s'additionnent), VOIR qui recevra, envoyer. Le
  * registre dit qui a lu (✓ vert) et permet de retirer un message envoyé par erreur.
  */
@@ -70,7 +67,7 @@ export default function Communication() {
   const optionsPers = useMemo(() => (c?.personnes || []).map(p => ({ valeur: p.professeur_id ? `p${p.professeur_id}` : `u${p.utilisateur_id}`, libelle: p.nom, detail: p.compte ? 'compte Lucie' : 'sans compte' })), [c]);
   const nomPers = v => (c?.personnes || []).find(p => (p.professeur_id ? `p${p.professeur_id}` : `u${p.utilisateur_id}`) === v)?.nom || v;
 
-  /* LES PIÈCES JOINTES (3.5.131) : lues dans le navigateur, envoyées avec le message ; le serveur les contrôle. */
+  /* LES PIÈCES JOINTES : lues dans le navigateur, envoyées avec le message ; le serveur les contrôle. */
   async function joindre(fichiers) {
     const lus = await Promise.all([...fichiers].map(f => new Promise(ok => {
       const fr = new FileReader(); fr.onload = () => ok({ nom: f.name, taille: f.size, contenu: fr.result }); fr.onerror = () => ok(null); fr.readAsDataURL(f);
@@ -93,7 +90,7 @@ export default function Communication() {
     setImportance('info'); setIcone('porte-voix'); setAccuse(false); setJusquau(''); setPieces([]);
     chargerEnvois();
   }
-  /* LE MÉNAGE (3.1.279) : mêmes groupes que l'envoi ; on dit combien de comptes, puis on vide. */
+  /* LE MÉNAGE : mêmes groupes que l'envoi ; on dit combien de comptes, puis on vide. */
   async function vider() {
     const corps = { critere: crit, annee };
     const sim = await fetch('/api/communication/vider', { method: 'POST', headers: authHeaders(), body: JSON.stringify(corps) }).then(r => r.json()).catch(() => ({}));
@@ -130,7 +127,7 @@ export default function Communication() {
         </label>
         <div>
           <span className="intertitre block mb-1">Message</span>
-          {/* L'éditeur de la DUE : votre mise en page arrive telle quelle (3.1.286). */}
+          {/* L'éditeur de la DUE : votre mise en page arrive telle quelle. */}
           <div className="cadre-editeur border border-slate-300 rounded-champ overflow-hidden" style={{ background: 'var(--blanc)' }}>
             <EditeurDUE valeur={texte} onChange={setTexte} />
           </div>

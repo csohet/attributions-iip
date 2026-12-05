@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* Banc du recours en ligne (3.5.658). node test/recoursEnLigne.mjs */
+/* Banc du recours en ligne. node test/recoursEnLigne.mjs */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucie-rc-'));
 process.env.DB_PATH = path.join(dir, 'test.db'); process.env.DATA_DIR = dir;

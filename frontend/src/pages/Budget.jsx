@@ -26,14 +26,14 @@ export default function Budget() {
   const [comptes, setComptes] = useState([]);
   const [data, setData] = useState(null);
   const [synthese, setSynthese] = useState(null);
-  // LE BUDGET DES SECTIONS (1er novembre 2026) : l'enveloppe d'abord ; les lignes, l'inventaire, l'arbitrage, les paramètres.
+  // LE BUDGET DES SECTIONS : l'enveloppe d'abord ; les lignes, l'inventaire, l'arbitrage, les paramètres.
   const [vue, setVue] = useState('enveloppes');     // enveloppes | section | investissements | inventaire | synthese | parametres
   const { passe } = useDroits();
   const direction = passe('admin', 'directeur', 'directeur_adjoint');
   const [categories, setCategories] = useState([]);
   const [detaille, setDetaille] = useState(() => { try { return localStorage.getItem('lucie.budgetDetaille') === '1'; } catch { return false; } });
   useEffect(() => { try { localStorage.setItem('lucie.budgetDetaille', detaille ? '1' : '0'); } catch { /* sans mémoire */ } }, [detaille]);
-  // MODIFIER DANS LA LISTE (3.5.623, Charles : « une liste complète de toutes les lignes, et pouvoir changer dans la liste »).
+  // MODIFIER DANS LA LISTE.
   const [grille, setGrille] = useState(() => { try { return localStorage.getItem('lucie.budgetGrille') === '1'; } catch { return false; } });
   useEffect(() => { try { localStorage.setItem('lucie.budgetGrille', grille ? '1' : '0'); } catch { /* sans mémoire */ } }, [grille]);
   const [form, setForm] = useState(null);           // ligne en cours d'édition
@@ -50,7 +50,7 @@ export default function Budget() {
         const services = ['Direction', 'Direction adjointe', 'Secrétariat', 'Coordination', 'MDP', 'IIP', 'Autres'];
         const codes = [...l.map(s => s.code), ...services];
         setSections(codes);
-        if (!section) setSection(TOUTES); // on ouvre sur toutes les lignes (3.5.424)
+        if (!section) setSection(TOUTES); // on ouvre sur toutes les lignes
       }).catch(() => {});
     fetch('/api/budget/categories', { headers: authHeaders() })
       .then(r => r.json()).then(l => { if (Array.isArray(l)) setCategories(l); }).catch(() => {});
@@ -69,7 +69,7 @@ export default function Budget() {
     }
     if (!section) return;
     if (!silencieux) setData(null);
-    // TOUTES LES LIGNES (3.5.422, Charles : « une version où on voit toutes les lignes des finances ») : sans section, le serveur
+    // TOUTES LES LIGNES : sans section, le serveur
     // rend toutes celles du périmètre.
     const rep = await fetch(`/api/budget?annee=${annee}${section === TOUTES ? '' : `&section=${encodeURIComponent(section)}`}`,
       { headers: authHeaders() });
@@ -78,7 +78,7 @@ export default function Budget() {
   useEffect(() => { charger(); /* eslint-disable-next-line */ }, [annee, section, vue]);
 
   async function enregistrerLigne() {
-    // La section de la FICHE : on peut corriger celle d'une ligne mal rangée (3.1.274).
+    // La section de la FICHE : on peut corriger celle d'une ligne mal rangée.
     const corps = { ...form, annee_civile: annee, section: form.section || (section === TOUTES ? '' : section) };
     if (!corps.section) { setMessage({ type: 'err', texte: 'Choisissez la section de la prévision.' }); return; }
     const url = form.id ? `/api/budget/ligne/${form.id}` : '/api/budget/ligne';
@@ -142,7 +142,7 @@ export default function Budget() {
             bilan: l['Bilan'] || null, type: l['Type'] || null,
             tva_defaut: l['TVA'] != null ? Number(l['TVA']) : null,
           }));
-        /* LA COLONNE A DIT PLUS QUE LA LISTE (Charles, 10 octobre 2026) : le canevas emploie
+        /* LA COLONNE A DIT PLUS QUE LA LISTE : le canevas emploie
            des comptes absents de sa propre liste déroulante. On les prend aussi — numéro et
            libellé tels qu'écrits ; charge pour les 6, produit pour les 7. */
         const ongletBud = wb.SheetNames.find(n => /budget/i.test(n));
@@ -164,7 +164,7 @@ export default function Budget() {
         }
       }
 
-      // LE TABLEAU EXPORTÉ PAR LUCIE (« Excel » de Tout le détail), repris et corrigé dans Excel (3.5.624) : en-têtes en ligne 1,
+      // LE TABLEAU EXPORTÉ PAR LUCIE (« Excel » de Tout le détail), repris et corrigé dans Excel : en-têtes en ligne 1,
       // « Section » et « Prévision ». Il remplace les lignes de l'année des sections qu'il porte, champ par champ.
       const premier = wb.Sheets[wb.SheetNames[0]];
       const tete = (XLSX.utils.sheet_to_json(premier, { header: 1, defval: null })[0] || []).map(v => String(v || '').trim());
@@ -287,7 +287,7 @@ export default function Budget() {
     return a;
   }, [anneeCivile]);
 
-  /* ENTRER → IMPORTER, SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026 : « on fait les choses à un seul endroit »). Le classeur
+  /* ENTRER → IMPORTER, SORTIR → ÉDITIONS. Le classeur
      se dépose depuis Importer du rail, l'Excel des lignes se produit depuis Éditions ; « Reprendre N-1 » passe dans Plus. */
   const refCanevas = useRef(null);
   const enImports = useImportsEcran([{ cle: 'budget-canevas', titre: `Budget des sections — ${annee}`, quoi: 'Les prévisions de l’année (et le référentiel des comptes).', attend: 'Classeur Excel (.xlsx, .xlsm)', onClick: () => refCanevas.current?.click() }]);
@@ -341,7 +341,7 @@ export default function Budget() {
             <option value={TOUTES}>Toutes les sections</option>
             {sections.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
-          {/* TOUT LE DÉTAIL DE CHAQUE LIGNE (3.5.424) : un grand tableau de toutes les colonnes ; son Excel se produit depuis Éditions. */}
+          {/* TOUT LE DÉTAIL DE CHAQUE LIGNE : un grand tableau de toutes les colonnes ; son Excel se produit depuis Éditions. */}
           <div className="segments" role="radiogroup" aria-label="Présentation des lignes">
             {[['resume', 'Résumé'], ['detail', 'Tout le détail'], ...(data?.peut_ecrire ? [['grille', 'Modifier dans la liste']] : [])].map(([v, l]) => {
               const actif = v === 'grille' ? grille : !grille && (v === 'detail') === detaille;
@@ -383,7 +383,7 @@ export default function Budget() {
             ))}
           </div>
 
-          {/* « + Ligne » est sur la barre (3.5.986). */}
+          {/* « + Ligne » est sur la barre. */}
 
           {form && (
             <LigneForm form={form} setForm={setForm} comptes={comptes} sections={sections} sectionCourante={section === TOUTES ? '' : section}
@@ -494,7 +494,7 @@ async function exporterLignes(lignes, categories, comptes, annee, nom) {
   XLSX.utils.book_append_sheet(wb, ws, `Budget ${annee}`);
   XLSX.writeFile(wb, `Budget_${annee}_${nom}.xlsx`);
 }
-/* LA GRILLE DU BUDGET (3.5.623) : toutes les lignes, chaque case se modifie sur place ; la ligne s'enregistre quand on quitte une
+/* LA GRILLE DU BUDGET : toutes les lignes, chaque case se modifie sur place ; la ligne s'enregistre quand on quitte une
    case (ou au choix d'une liste), par la même porte que la fiche (PUT /api/budget/ligne/:id). */
 function GrilleBudget({ lignes, comptes, sections, categories, onSauve, onSupprimer }) {
   const [rows, setRows] = useState(lignes);
@@ -585,7 +585,7 @@ function TableauDetaille({ lignes, categories, peutEcrire, onEditer }) {
   return (
     <div className="overflow-x-auto carte">
       <table className="text-second min-w-full">
-        {/* LE CRAYON EN TÊTE DE LIGNE, ET LA LIGNE ENTIÈRE CLIQUABLE (3.5.622, Charles : « je ne sais pas modifier mon budget ») : il
+        {/* LE CRAYON EN TÊTE DE LIGNE, ET LA LIGNE ENTIÈRE CLIQUABLE : il
             était dans la dernière colonne, hors de l'écran au bout d'un tableau très large. */}
         <thead><tr>{peutEcrire && <th className="w-8" />}{cles.map(k => <th key={k} className={`px-2 py-1.5 whitespace-nowrap ${MONTANTS.has(k) || k === 'Quantité' || k === 'TVA %' ? 'text-right' : 'text-left'}`}>{k}</th>)}</tr></thead>
         <tbody>
@@ -688,7 +688,7 @@ const GROUPES_INVEST = ['Équipements spécifiques', 'Matériel informatique et 
 function LigneForm({ form, setForm, comptes, sections = [], sectionCourante, categories = [], seuil = 500, onEnregistrer, onAnnuler }) {
   const total = Number(form.prix_unitaire || 0) * Number(form.quantite || 0);
   const maj = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  // LA NATURE SE CALCULE, jamais saisie (3.5.507 : la catégorie décide — recopie de `nature` de lib/budgetSections.js).
+  // LA NATURE SE CALCULE, jamais saisie.
   const groupeForm = categories.find(c => Number(c.id) === Number(form.categorie_id))?.groupe || null;
   const atteint = Math.round(Number(form.prix_unitaire || 0) * 100) >= Math.round(Number(seuil) * 100);
   const invest = groupeForm ? GROUPES_INVEST.includes(groupeForm) && atteint : atteint && Number(form.quantite || 1) > 1;
@@ -747,7 +747,7 @@ function LigneForm({ form, setForm, comptes, sections = [], sectionCourante, cat
         </label>
         <label className="text-xs md:col-span-2">
           <span className="intertitre block mb-1">Compte général</span>
-          {/* Une liste qui se cherche (3.1.275) : « peti », « matériel », un numéro. */}
+          {/* Une liste qui se cherche : « peti », « matériel », un numéro. */}
           <ChoixRecherche valeur={form.compte_ref || ''} placeholder="Chercher un compte : « matériel », « peti », « 6124 »…"
             options={comptes.map(c => ({ valeur: c.reference, libelle: c.libelle, detail: c.bilan || undefined }))}
             onChange={v => {

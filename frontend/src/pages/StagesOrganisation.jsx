@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { TrainEtapes } from '../components/graphiques.jsx';
-/* LES STAGES — UNE SEULE PORTE (3.5.586, Charles, 19 novembre 2026 : « que la gestion des stages soit bien claire » ; maquette
- * validée, « on garde tout, code par étapes »). Organisation → Stages porte toute la chaîne, en six étapes numérotées qu'on
+/* LES STAGES — UNE SEULE PORTE. Organisation → Stages porte toute la chaîne, en six étapes numérotées qu'on
  * parcourt dans l'ordre et qui restent toutes cliquables :
  *   1 Les lieux — le répertoire de la section, ce que chacun accueille cette année, sa convention-cadre ;
  *   2 Affecter — les stages proposés d'après les UE de stage, puis l'affectation en lot (lieu, dates, superviseur) ;
@@ -54,7 +53,7 @@ export default function StagesOrganisation({ annee }) {
   const [lieux, setLieux] = useState(null);
   const [section, setSection] = useState('');
   const [q, setQ] = useState('');
-  /* 3.5.986 — ENTRER, C'EST IMPORTER (Charles, 4 décembre 2026) : le répertoire des lieux s'importe depuis la fenêtre « Importer »
+  /* ENTRER, C'EST IMPORTER : le répertoire des lieux s'importe depuis la fenêtre « Importer »
      du rail ; hors axe, le bouton reste à l'étape 1. */
   const [importerLieux, setImporterLieux] = useState(false);
   const enRailImports = useImportsEcran([{ cle: 'lieux-stage', titre: 'Un répertoire de lieux de stage',
@@ -85,8 +84,7 @@ export default function StagesOrganisation({ annee }) {
     lieux: (lieux || []).filter(l => !section || l.section === section).length,
     places: (lieux || []).filter(l => !section || l.section === section).reduce((t, l) => t + (l.places || 0), 0),
   };
-  /* 3.5.986 — LA FRISE EST LE TRAIN, ET SES COMPTEURS PORTENT LA COULEUR (Charles, 4 décembre 2026 : « six tuiles ET une frise à
-     compteurs : double »). Les six tuiles sont retirées ; ce qu'elles disaient est ici, avec leur état. */
+  /* LA FRISE EST LE TRAIN, ET SES COMPTEURS PORTENT LA COULEUR. Les six tuiles sont retirées ; ce qu'elles disaient est ici, avec leur état. */
   const comptes = {
     1: `${n.lieux} lieu(x)${n.places ? ` · ${n.places} places` : ''}`, 2: n.sans ? `${n.sans} sans stage` : 'chacun a son stage',
     3: n.incomplets ? `${n.incomplets} incomplet(s)${n.rouges ? `, dont ${n.rouges} urgent(s)` : ''}` : 'rien ne manque',
@@ -124,8 +122,8 @@ export default function StagesOrganisation({ annee }) {
           {etape === 5 && <EtapeSuivi stages={stages} annee={annee} />}
           {etape === 6 && <EtapeHeures stages={stages} annee={annee} />}
         </div>}
-        {/* 3.5.986 — un seul « Étape suivante », en bas ; revenir en arrière se fait par la frise. */}
-        {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
+        {/* un seul « Étape suivante », en bas ; revenir en arrière se fait par la frise. */}
+        {/* « Étape suivante » est au bout du train, en haut. */}
       </>}
       {importerLieux && <ImportLieuxStage onClose={() => setImporterLieux(false)} onFini={() => { setImporterLieux(false); charger(); }} />}
     </div>
@@ -134,7 +132,7 @@ export default function StagesOrganisation({ annee }) {
 
 /* La frise des six étapes : numéro, titre, ce qui attend. L'étape ouverte en marine ; toutes restent cliquables. */
 function FriseStages({ etape, onEtape, comptes, etats = {} }) {
-  /* 3.5.992 — LE MÊME PETIT TRAIN QUE PARTOUT (Charles : « on met en évidence avec des choses identiques »), le compte de chaque
+  /* LE MÊME PETIT TRAIN QUE PARTOUT, le compte de chaque
      étape dans la couleur de son état. */
   return <TrainEtapes choisie={etape} onChoisir={onEtape}
     etapes={ETAPES.map(([k, l]) => ({ cle: k, numero: k, libelle: l, etat: 'avenir', compte: comptes[k], etatCompte: etats[k] }))} />;
@@ -322,8 +320,7 @@ function EtapeHeures({ stages, annee }) {
               <Td align="droite">{e.eff || '—'} / {e.prev || '—'}</Td>
               <Td align="droite">{e.minimum ? <PastilleEtat etat={sous ? (e.termines === e.n ? 'corriger' : 'neutre') : 'reussi'}>{e.cumul} / {e.minimum} h</PastilleEtat> : <span className="text-slate-400">{e.cumul} h · pas de minimum</span>}</Td>
               <Td ton="secondaire">{[e.manque ? `${e.manque} stage(s) terminé(s) sans heures effectuées` : '', e.aConfirmer ? `${e.aConfirmer} non confirmé(s) par le superviseur` : ''].filter(Boolean).join(' · ')}</Td>
-              {/* 3.5.986 — la pièce d'une ligne passe dans son menu « … » (Charles, 4 décembre 2026 : plus de bouton qui imprime sur
-                  l'écran) */}
+              {/* la pièce d'une ligne passe dans son menu « … » */}
               <Td align="droite">{e.termines > 0 && <MenuPoints items={[{ label: 'Attestation de stages (R-06)', onClick: () => attestationStages(e.id) }]} />}</Td>
             </Tr>);
         })}</tbody>

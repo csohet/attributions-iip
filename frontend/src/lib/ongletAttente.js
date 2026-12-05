@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* L'ONGLET QUI S'OUVRE PENDANT LA COMPOSITION (3.5.390, Charles : « c'est là que je veux un loading… quand tu crées les documents ») :
+/* L'ONGLET QUI S'OUVRE PENDANT LA COMPOSITION :
    le navigateur n'autorise un nouvel onglet qu'au moment du clic ; Lucie l'ouvre donc tout de suite, puis y verse le document quand il
    est prêt. Entre-temps l'onglet était BLANC. Il porte désormais les étoiles de Lucie qui scintillent et le message d'attente. */
 const MESSAGE = 'Vos documents sont en chargement. Ceci peut prendre quelques secondes ou plusieurs minutes selon les demandes. Ne quittez pas cette fenêtre.';

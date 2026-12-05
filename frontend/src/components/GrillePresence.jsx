@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA GRILLE DE PRÉSENCE, À SORTIR (28 octobre 2026 : « par cours puis par UE,
- * car la vérificatrice demande les présences dans l'UE »). Dans l'onglet
+ * LA GRILLE DE PRÉSENCE, À SORTIR. Dans l'onglet
  * Présences de Mes cours : la période (toute l'année si rien n'est choisi), la
  * grille du cours, et celle de l'UE pour qui en a le droit — le serveur le dit
  * (`grilleUE`), l'écran ne devine pas les rôles. PDF par l'aperçu commun, ou
@@ -44,8 +43,7 @@ export default function GrillePresence({ coursCode, ueNum, annee, grilleUE = fal
     } catch (e) { setErreur(e.message); } finally { setOccupe(null); }
   };
 
-  /* 3.5.986 — LA GRILLE DANS LA BARRE DE LA SÉANCE (Charles, 4 décembre 2026 : « carte Grille de présence à quatre
-     boutons de sortie au-dessus de la saisie »). Compacte, elle n'est plus qu'un menu « Grille de présence » ; la période
+  /* LA GRILLE DANS LA BARRE DE LA SÉANCE. Compacte, elle n'est plus qu'un menu « Grille de présence » ; la période
      se choisit dans une petite fenêtre. */
   const [periode, setPeriode] = useState(false);
   if (compact) {

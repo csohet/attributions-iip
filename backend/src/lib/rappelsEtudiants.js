@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES RAPPELS AUX ÉTUDIANTS (3.1.525, étape 4 — analyse : docs/contexte/analyse-rappels-2026-10-30.md, E1 à E7).
-// Tranché par Charles le 30 octobre 2026 : E1 à E7 partent tous d'office, AU PLUS UN AVIS PAR JOUR et par étudiant.
+// LES RAPPELS AUX ÉTUDIANTS.
+// Tranché : E1 à E7 partent tous d'office, AU PLUS UN AVIS PAR JOUR et par étudiant.
 //
 // Un rappel d'étudiant ne dit RIEN de ce qui l'attend au-delà d'un intitulé (« un document vous attend », « votre PAE
 // est à confirmer ») : ni note, ni montant, ni nom de pièce. Le contenu est dans l'espace, derrière le mur. Le courriel
@@ -72,7 +72,7 @@ export function genererRappelsEtudiants(annee, { jour = null, force = false } = 
   const qui = joignables();
   const deposer = (etudiantId, cle, objet, jalon, titre) => {
     if (!qui.has(etudiantId) || !rappelActif(cle)) return;
-    // La fonction de l'espace dont parle le rappel doit être ouverte pour cet étudiant (3.5.001, Configuration → Fonctions).
+    // La fonction de l'espace dont parle le rappel doit être ouverte pour cet étudiant.
     if (!fonctionPour(FONCTION_DU_RAPPEL[cle], { etudiantId })) return;
     const r = db.prepare(`INSERT OR IGNORE INTO rappel_etudiant (etudiant_id, cle, objet, jalon, titre) VALUES (?,?,?,?,?)`)
       .run(etudiantId, cle, String(objet), String(jalon), titre);
@@ -86,7 +86,7 @@ export function genererRappelsEtudiants(annee, { jour = null, force = false } = 
   if (depuis) {
     let docs = [];
     try {
-      // Les attestations des années passées (3.5.027) ne relancent personne : elles attendent qu'on vienne.
+      // Les attestations des années passées ne relancent personne : elles attendent qu'on vienne.
       docs = db.prepare(`SELECT m.id, m.destinataire_id AS etudiant_id, date(m.envoye_le) le FROM envoi_mail m
         WHERE m.destinataire_type = 'etudiant' AND m.statut <> 'echec' AND date(m.envoye_le) >= ?
           AND COALESCE(m.type_doc, '') NOT LIKE 'espace_hist_%' AND date(m.envoye_le) > date(?, '-90 days')
@@ -189,7 +189,7 @@ export function genererRappelsEtudiants(annee, { jour = null, force = false } = 
       let f = null;
       try { f = calculerFrais(id, annee); } catch { f = null; }
       if (!f || !(f.restant > 0)) continue;
-      /* UN ÉTALEMENT REMPLACE L'ÉCHÉANCE DU SOLDE (3.5.905) : la prochaine échéance non versée, à J-5 et à J+3. */
+      /* UN ÉTALEMENT REMPLACE L'ÉCHÉANCE DU SOLDE : la prochaine échéance non versée, à J-5 et à J+3. */
       const pr = f.etalement?.prochaine;
       if (pr) {
         const k2 = ecart(auj, pr.date), cle2 = `etalement:${annee}:${f.etalement.id}:${pr.rang}`;

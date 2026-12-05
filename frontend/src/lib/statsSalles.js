@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'UTILISATION DES LOCAUX DU CAMPUS (3.5.942, Charles : « des statistiques d'utilisation de locaux, par qui, pour quoi » ; tranché :
- * le Q1 de l'export, la session de janvier, le Q2 projeté ; par établissement, par section et bloc, par nature, par local).
+ * L'UTILISATION DES LOCAUX DU CAMPUS.
  *
  * Trois périodes, une même forme de réponse :
  *  - Q1 : les réservations de l'export Hyperplanning (`D.slots`, un bloc de deux heures par réservation) ;
@@ -21,7 +20,7 @@ import { locauxExamen, proposerSessionJanvier } from './sessionJanvier.js';
 // La durée de chaque plage de la simulation : quatre de deux heures (8 h → 10 h, 10 h 15 → 12 h 15…), puis le soir, 17 h 45 → 21 h 30.
 const DUREE_BLOC = [2, 2, 2, 2, 3.75];
 export const PLAGES = ['8 h – 10 h', '10 h 15 – 12 h 15', '13 h 15 – 15 h 15', '15 h 30 – 17 h 30', '17 h 45 – 21 h 30'];
-/** La couleur d'un taux d'occupation (l'étude des locaux, Charles : « orange sous 50 %, bleu jusque 70, vert au-dessus »). */
+/** La couleur d'un taux d'occupation. */
 export const SEUILS_OCCUPATION = [0.5, 0.7];
 export const niveauOccupation = t => (t == null ? null : t < SEUILS_OCCUPATION[0] ? 'bas' : t <= SEUILS_OCCUPATION[1] ? 'moyen' : 'haut');
 const IIP = /^(TIM|Psychomotricit|Optom|Orthopt|Tronc commun opto|ATNUP)/i;
@@ -65,7 +64,7 @@ function statsReservations(D, g = TOUT) {
       const [si, , fi, eff, sans] = x;
       const s = D.salles[si]; if (!s || s[3]) continue;
       const form = D.noms[fi] || '';
-      if (!g.tout && !g.formation(form)) continue;   // « Pour qui ? » (3.5.946)
+      if (!g.tout && !g.formation(form)) continue;   // « Pour qui ? »
       const e = sans ? 'sans' : etablissementDe(form);
       const nature = sans ? 'sans' : s[2] ? 'cours' : 'specialise';
       const eh = (eff || 0) * H_BLOC;
@@ -85,8 +84,7 @@ function statsReservations(D, g = TOUT) {
       l[e] = (l[e] || 0) + H_BLOC;
     }
   }
-  /* LES CARRÉS JOURS × PLAGES (3.6.012, Charles, 4 décembre 2026, d'après l'étude des locaux : « jours en horizontal, heures en
-     vertical ») : la part des salles de cours réservées dans chaque plage, en moyenne sur les semaines ; puis le soir, bâtiment par
+  /* LES CARRÉS JOURS × PLAGES : la part des salles de cours réservées dans chaque plage, en moyenne sur les semaines ; puis le soir, bâtiment par
      bâtiment (la première lettre du local : R, P ; le reste, le Nile). En semaine seulement, toutes formations confondues. */
   const cours = D.salles.map((x, i) => [x, i]).filter(([x]) => x[2] && !x[3]).map(([, i]) => i);
   const estCours = new Set(cours), bat = nom => (/^R/i.test(nom) ? 'R' : /^P/i.test(nom) ? 'P' : 'N');

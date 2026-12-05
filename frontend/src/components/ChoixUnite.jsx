@@ -7,8 +7,7 @@ import { authHeaders, getAnnee } from '../lib/api.js';
  *
  * La règle date de 2.11.8 (« une unité se choisit, elle ne se tape pas ») et
  * avait été appliquée écran par écran : une vingtaine de listes recodées à la
- * main, et deux champs restés libres (aperçu des pièces, stages). Charles, le
- * 26 septembre 2026 : « pour unité, prévoir un menu déroulant… partout ». Voici
+ * main, et deux champs restés libres (aperçu des pièces, stages).. Voici
  * le composant commun ; un nouvel écran n'a plus à refaire le sien.
  *
  * Les unités du millésime, restreintes à la section quand elle est connue,

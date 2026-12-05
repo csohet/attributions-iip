@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — La section d'un dossier : celle de l'étudiant, ou celle de l'unité
 //
-// (Charles, 30 septembre 2026, orthoptie.) Le tronc commun d'Optométrie est
+// Le tronc commun d'Optométrie est
 // suivi par les étudiants de deux sections, dans une seule organisation : les
 // UE y sont déclarées en Optométrie, mais un orthoptiste reste un orthoptiste.
 // Beaucoup d'endroits prenaient la section de l'UE — l'attestation d'un
@@ -10,7 +10,7 @@
 //
 // LA RÈGLE, UNE FOIS : la section d'un dossier est celle de l'ÉTUDIANT quand
 // l'unité lui est rattachée (ue_section) ou qu'elle est « hors cursus » ;
-// sinon, celle de l'unité. C'est le mécanisme du hors cursus (2.11.1),
+// sinon, celle de l'unité. C'est le mécanisme du hors cursus,
 // étendu aux unités rattachées.
 // ─────────────────────────────────────────────────────────────────────────────
 import db from '../db/index.js';

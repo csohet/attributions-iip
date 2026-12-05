@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — LES FORMES ET LES COMPOSANTS, RÉGLABLES PAR ÉCOLE
 //
-// Charles, 10 octobre 2026 : « Lucie devient mature, elle doit être paramétrable
+// « Lucie devient mature, elle doit être paramétrable
 // et non en dur ; il faut uniformiser ; c'est l'administrateur qui règle. »
 // Les couleurs se réglaient déjà (lib/couleurs.js) ; les formes — rayons,
 // hauteur des contrôles, liseré des tuiles, ombres, voile, police, échelle du
@@ -26,7 +26,7 @@ export const DESIGN_DEFAUT = {
   coins_panneau:  { groupe: 'rayons', libelle: '— coins arrondis', type: 'coins', valeur: 'hg,hd,bd,bg' },
   rayon_tuile:    { groupe: 'tuiles', libelle: 'Rayon de la tuile', type: 'px', min: 0, max: 20, valeur: 10 },
   tuile_lisere:   { groupe: 'tuiles', libelle: 'Épaisseur du liseré d’état', type: 'px', min: 0, max: 10, valeur: 4 },
-  // Les coins arrondis, un par un (12 octobre 2026, Charles : « choisir les coins à arrondir ») :
+  // Les coins arrondis, un par un :
   // hg haut gauche, hd haut droit, bd bas droit, bg bas gauche. « droits » / « arrondis » d'avant se relisent.
   tuile_coins:    { groupe: 'tuiles', libelle: 'Coins arrondis de la tuile', type: 'coins', valeur: 'hd,bd' },
   tuile_chiffre:  { groupe: 'tuiles', libelle: 'Grande tuile — taille du chiffre', type: 'px', min: 13, max: 32, valeur: 17 },

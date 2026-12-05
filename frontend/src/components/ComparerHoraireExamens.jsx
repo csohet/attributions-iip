@@ -5,8 +5,7 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { Fenetre, Tableau, Th, Td, Tr, Encadre, PastilleEtat, TuileEtat } from './ui.jsx';
 
 /**
- * COMPARER UN HORAIRE D'EXAMENS (EXCEL) AU CALENDRIER DES SESSIONS (3.5.361, Charles, 12 novembre 2026 : « puis-je envoyer ça dans
- * Lucie afin de comparer à ce que nous avons ? »). On dépose le classeur du campus ; Lucie garde les lignes de nos sections, les
+ * COMPARER UN HORAIRE D'EXAMENS (EXCEL) AU CALENDRIER DES SESSIONS. On dépose le classeur du campus ; Lucie garde les lignes de nos sections, les
  * rattache à un cours ou à une unité, et dit pour chacune : pareil, différent (date ou heure), absent de Lucie, non reconnu ; puis ce
  * que Lucie a dans la même période et que le classeur ne porte pas. LECTURE SEULE : rien ne s'écrit.
  */

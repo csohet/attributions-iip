@@ -11,7 +11,7 @@ import { api } from '../lib/api.js';
  * Props :
  *  - source : code année source (ex. '2025-2026')
  *  - cible  : code année cible (ex. '2026-2027')
- *  - onClose()
+ *  - onClose
  *  - onDone(result) : appelé après import réussi
  */
 export default function ImportUEAssistant({ source, cible, onClose, onDone }) {

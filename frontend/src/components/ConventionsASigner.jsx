@@ -7,8 +7,7 @@ import { frDate, nomEcran, ouvrirConvention } from './ConventionStage.jsx';
 
 /**
  * À SIGNER — les conventions que la coordination ou le secrétariat a
- * préparées, et qui n'attendent plus que la griffe (Charles, 3 octobre 2026 :
- * « un clic sur une case vaudrait mon accord »).
+ * préparées, et qui n'attendent plus que la griffe.
  *
  * Le bloc ne paraît QUE pour le signataire de l'établissement : le serveur
  * rend une liste vide à tout autre compte, direction adjointe comprise —

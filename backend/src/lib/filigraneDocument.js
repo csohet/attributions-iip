@@ -2,7 +2,7 @@
 /** (CS)
  * LE FILIGRANE DES PIÈCES SIGNÉES — « un peu genre billets de banque ».
  *
- * Demandé par Charles le 26 septembre 2026, motif C retenu (« les vagues et la
+ * Demandé, motif C retenu (« les vagues et la
  * bande ») : derrière le bloc de clôture ENTIER — cachet, lieu et date,
  * signature —, des vagues fines qui se croisent, et une bande de micro-texte
  * qui porte la pièce, la personne, la date et une référence. Et un petit
@@ -33,10 +33,7 @@ function graine(texte) {
   return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
 }
 
-/* QUATRE VAGUES, ET ELLES SONT LE CODE DU DOCUMENT (Charles, 27 septembre
- * 2026 : « la vague doit être le code du document, en plus clair ; quatre
- * vagues entrelacées qui passent pile au milieu de ma signature et du
- * tampon »). Chaque vague est une ligne de micro-texte — la référence, la
+/* QUATRE VAGUES, ET ELLES SONT LE CODE DU DOCUMENT. Chaque vague est une ligne de micro-texte — la référence, la
  * pièce, la personne, la date — qui épouse la courbe ; deux paires se
  * croisent à la hauteur du tampon et du paraphe. Le dessin dépend encore de
  * la référence : deux pièces ne portent jamais les mêmes vagues. La bande du
@@ -91,15 +88,14 @@ const STYLES = `<style>
  *   ref   : la référence (celle de l'envoi si la pièce part par courriel) ;
  *   texte : ce que dit la bande — la pièce, la personne, la date.
  */
-/* UN SPÉCIMEN N'EST PAS UNE PIÈCE (3.5.047). La galerie de Configuration et les annexes du mode d'emploi composent des
+/* UN SPÉCIMEN N'EST PAS UNE PIÈCE. La galerie de Configuration et les annexes du mode d'emploi composent des
    pièces sur des dossiers inventés : elles passaient par ici et entraient au REGISTRE des pièces authentiques — un QR
    « SPÉCIMEN Camille » se serait vérifié comme vrai. Pendant `enSpecimen(fn)` (composition synchrone), rien ne s'inscrit,
    et la ligne d'authenticité devient « Spécimen — sans valeur ». */
 let SPECIMEN = false;
 export function enSpecimen(fn) { const avant = SPECIMEN; SPECIMEN = true; try { return fn(); } finally { SPECIMEN = avant; } }
 
-/* LE SPÉCIMEN D'UNE PIÈCE RÉELLE (3.5.117, Charles : « dans l'envoi des diplômes, une case Spécimen, avec un filigrane
-   Spécimen »). « SPÉCIMEN » en grand, en travers, sur chaque page (élément fixe : il se répète à l'impression), et la marque
+/* LE SPÉCIMEN D'UNE PIÈCE RÉELLE. « SPÉCIMEN » en grand, en travers, sur chaque page (élément fixe : il se répète à l'impression), et la marque
    `data-specimen="1"` que `filigraner` lit : une pièce marquée n'entre jamais au registre des pièces authentiques, même si
    elle part par courriel. */
 export const MARQUE_SPECIMEN = 'data-specimen="1"';
@@ -108,7 +104,7 @@ export function poserSpecimen(html, texte = 'SPÉCIMEN') {
   if (!h || h.includes(MARQUE_SPECIMEN)) return h;
   const div = `<div ${MARQUE_SPECIMEN} aria-hidden="true" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;`
     + 'pointer-events:none;z-index:9999;"><div style="transform:rotate(-30deg);font:700 96pt/1 Helvetica,Arial,sans-serif;'
-    // Discret (3.5.122, Charles : « un peu flagrant et rouge ») : gris-bleu très pâle, sans cadre ; lisible, mais le texte passe devant.
+    // Discret : gris-bleu très pâle, sans cadre ; lisible, mais le texte passe devant.
     + `letter-spacing:10pt;color:rgba(27,43,75,0.08);white-space:nowrap">${texte}</div></div>`;
   const m = h.match(/<body[^>]*>/i);
   return m ? h.slice(0, m.index + m[0].length) + div + h.slice(m.index + m[0].length) : div + h;
@@ -133,8 +129,7 @@ export function filigraner(html, o = {}) {
     const d = dateBloc ? dateBloc.split('-').reverse().join('/') : date;
     return [o.texte || 'Institut Ilya Prigogine', nom, d].filter(Boolean).join(' · ');
   };
-  /* Chaque bloc de clôture reçoit son fond, avec la personne de SA page — ET SA RÉFÉRENCE (3.1.511, le QR
-     d'authenticité) : une pièce par bloc, inscrite au registre, et son QR juste au-dessus. La première garde la
+  /* Chaque bloc de clôture reçoit son fond, avec la personne de SA page — ET SA RÉFÉRENCE : une pièce par bloc, inscrite au registre, et son QR juste au-dessus. La première garde la
      référence demandée (celle d'un envoi) ; les suivantes d'un même lot en reçoivent une à elles. */
   let dernier = 0, sortie = '', k = 0;
   const re = /<div class="cloture[^"]*">/g;
@@ -142,9 +137,9 @@ export function filigraner(html, o = {}) {
   while ((m = re.exec(doc))) {
     const page = doc.slice(dernier, m.index);
     const refBloc = k++ === 0 ? ref : nouvelleReference();
-    // Une pièce d'essai, demandée par le centre de documents pour un étudiant d'essai (3.5.540, en-tête X-Lucie-Specimen).
+    // Une pièce d'essai, demandée par le centre de documents pour un étudiant d'essai.
     if (SPECIMEN || doc.includes(MARQUE_SPECIMEN) || requeteCourante()?.headers?.['x-lucie-specimen'] === '1') { sortie += page + '<div class="authenticite"><div class="authenticite-t"><b>SPÉCIMEN</b> — ' + (SPECIMEN ? 'données fictives, ' : '') + 'pièce sans valeur</div></div>' + m[0] + fondCloture({ ref: 'SPÉCIMEN', texte: 'Spécimen — sans valeur' }); dernier = re.lastIndex; continue; }
-    // La date du bloc : son « lieu » (« Fait à …, le 30 juin 2027 »), lu dans la suite du document après l'ouverture du bloc.
+    // La date du bloc : son « lieu » (« Fait à …, »), lu dans la suite du document après l'ouverture du bloc.
     const lieu = (doc.slice(re.lastIndex, re.lastIndex + 2000).match(/<div class="lieu">([\s\S]*?)<\/div>/) || [])[1] || '';
     enregistrerPiece({ reference: refBloc, nature: dernierTexte(page, 'doc-cadre-t') || o.texte,
       objet: [dernierTexte(page, 'doc-cadre-s'), dernierTexte(page, 'doc-cadre-l')].filter(Boolean).join(' — '),

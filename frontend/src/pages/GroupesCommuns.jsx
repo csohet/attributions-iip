@@ -9,8 +9,7 @@ import { ouvrirApercu } from '../lib/apercu.js';
 import { EnteteCarte, Encadre, TuileEtat, MenuPoints, BulleAide, ChiffreEtat, RangeeChiffres, useEditionsEcran } from '../components/ui.jsx';
 
 /**
- * LES GROUPES COMMUNS (Charles, 9 octobre 2026 : « des TP par 4, par 6, par 8
- * dans plusieurs UE : je dois trouver des groupes communs pour mes horaires »).
+ * LES GROUPES COMMUNS.
  *
  * Une cohorte (section + bloc) se coupe en BRIQUES ; chaque groupe de chaque
  * activité est un assemblage fixe de briques. On range les étudiants dans les
@@ -23,7 +22,7 @@ const cleG = g => `${g.num_organisation}|${g.groupe || ''}`;
 const pgcd = (a, b) => (b ? pgcd(b, a % b) : a);
 const ppcm = l => l.filter(n => n > 1).reduce((a, b) => a / pgcd(a, b) * b, 1);
 
-/* DANS LE LABORATOIRE (Charles, 10 octobre 2026 : « tout cela est le labo ») :
+/* DANS LE LABORATOIRE :
    le laboratoire temporel porte la section et le bloc ; cet écran devient sa face
    « Les groupes » et ne montre plus ses propres choix — ni la simulation, qui est
    la face « La semaine ». */
@@ -109,7 +108,7 @@ export default function GroupesCommuns({ sectionImposee = null, blocImpose = nul
 
   return (
     <div className={dansLeLabo ? 'space-y-4' : 'p-4 space-y-4'}>
-      {/* 3.5.986 — Une ligne : Enregistrer, Remplir (fort), « Proposer les briques » dans Plus. */}
+      {/* Une ligne : Enregistrer, Remplir (fort), « Proposer les briques » dans Plus. */}
       <div className="flex flex-nowrap items-center gap-2">
         {!dansLeLabo && <>
         <select value={section} onChange={e => setSection(e.target.value)} className="controle">
@@ -278,24 +277,20 @@ function PlanGroupes({ acts, B, peutEcrire, onEchanger }) {
  */
 const NOMS_JOURS = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 /**
- * LES LOCAUX POSSIBLES, ACTIVITÉ PAR ACTIVITÉ (Charles, 9 octobre 2026 : « fais
- * les locaux »). On choisit dans le référentiel, dans l'ordre de préférence ;
+ * LES LOCAUX POSSIBLES, ACTIVITÉ PAR ACTIVITÉ. On choisit dans le référentiel, dans l'ordre de préférence ;
  * la simulation garde le même local chaque semaine et ne met jamais deux
  * séances dans la même salle. Sans choix : la théorie prend d'office une classe
  * ou un auditoire assez grand ; un TP reste « à désigner » — un labo ne se
  * devine pas.
  */
 /**
- * LA LIGNE DU TEMPS DE L'ANNÉE (Charles, 10 octobre 2026 : « un diagramme
- * temporal avec des rectangles, qui montre sur l'année quand se déroulent les
- * cours ou activités »). Une ligne par activité et par groupe, les semaines de
+ * LA LIGNE DU TEMPS DE L'ANNÉE. Une ligne par activité et par groupe, les semaines de
  * cours en colonnes ; un rectangle couvre des semaines CONSÉCUTIVES où le groupe
  * a cours. Couleur de l'UE ; contour pointillé pour ce qui n'est que proposé.
  * Un clic sur un rectangle ouvre sa semaine dans la grille dessous.
  */
 function LigneDuTemps({ sim, filtre, semaine, onSemaine, peutEcrire, onRecharger }) {
-  /* TOUTE L'ANNÉE EN COLONNES (Charles, 10 octobre 2026 : « placer les stages,
-     les examens, etc. ») : les semaines de cours, d'évaluations et de vacances
+  /* TOUTE L'ANNÉE EN COLONNES : les semaines de cours, d'évaluations et de vacances
      du calendrier, une colonne chacune. Une semaine de cours garde son numéro. */
   const cal = sim.calendrier?.length ? sim.calendrier : (sim.semaines || []).map(w => ({ date_debut: w.lundi, type: 'cours' }));
   const nb = cal.length;
@@ -632,12 +627,12 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
       informer(`✓ ${j.a_poser} séance(s) posées dans l’horaire de ${section} ${bloc}. Elles sont visibles dans Organisation → Horaire de la semaine (classe ${section} · ${bloc}).`);
     } catch (e) { setErreur(e.message); } finally { setEnCours(false); }
   }
-  /* L'HORAIRE D'UN GROUPE, D'UN ÉTUDIANT (Charles, 9 octobre 2026). Un étudiant
+  /* L'HORAIRE D'UN GROUPE, D'UN ÉTUDIANT. Un étudiant
      appartient à une brique ; ses séances sont la théorie du bloc et les groupes
      qui contiennent sa brique. */
   const etuVue = qui.startsWith('e:') ? (sim?.etudiants || []).find(e => String(e.id) === qui.slice(2)) || null : null;
   const briqueVue = qui.startsWith('b:') ? Number(qui.slice(2)) : etuVue?.brique || null;
-  /* 3.5.986 — Sortir → Éditions : l'horaire simulé se déclare à Éditions (« De cet écran »). */
+  /* Sortir → Éditions : l'horaire simulé se déclare à Éditions (« De cet écran »). */
   const enRailEd = useEditionsEcran(sim ? [{ cle: 'labo-horaire', label: `L’horaire simulé — ${section} · ${bloc}`, description: 'La semaine type et les séances de l’année, pour la sélection (bloc, brique ou étudiant)', onClick: () => imprimerHoraire() }] : []);
   async function imprimerHoraire() {
     setErreur(null);
@@ -647,7 +642,7 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
     if (!r.ok) { setErreur(j.error || `L’horaire n’a pas pu être composé (erreur ${r.status}).`); return; }
     ouvrirApercu({ html: j.html, titre: `Horaire proposé — ${section} ${bloc}`, nomFichier: j.nom, envoiPossible: false, pdf: { orientation: 'paysage' } });
   }
-  /* Même règle que pourQui() du serveur (lib/simulationHoraire.js) : un groupe
+  /* Même règle que pourQui du serveur (lib/simulationHoraire.js) : un groupe
      hors briques (séminaire) se lit dans la répartition nominative de l'étudiant. */
   const pourQui = s => {
     if (!qui) return true;
@@ -664,8 +659,8 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
 
   return (
     <div className="carte p-3 space-y-3">
-      {/* 3.5.986 — Une action forte (« Adopter la proposition », sinon « Ouvrir le plan ») ; relire, recalculer, verser, rétablir
-          passent dans « Plus » ; l'explication dans « ? » (Charles, 4 décembre 2026 : « une barre, une ligne »). */}
+      {/* Une action forte (« Adopter la proposition », sinon « Ouvrir le plan ») ; relire, recalculer, verser, rétablir
+          passent dans « Plus » ; l'explication dans « ? ». */}
       <div className="flex flex-nowrap items-center gap-3">
         <b className="text-sm whitespace-nowrap">Simulation de l’année — {section} · {bloc}</b>
         <BulleAide titre="La simulation de l’année">Semaines de cours du calendrier, congés et fériés déduits ; périodes attribuées (50 min) ; une brique et un enseignant jamais à deux endroits à la fois. Rien ne s’écrit dans l’horaire tant qu’on ne verse pas le plan (Plus → Verser le plan dans l’horaire).</BulleAide>
@@ -683,8 +678,7 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
 
-      {/* LES PLAGES ET LES PRIORITÉS SE RÈGLENT DANS « LE PLANNING » (Charles, 10 octobre
-          2026) : la base de l'école, puis ce qu'on peint pour la section, le bloc, l'UE,
+      {/* LES PLAGES ET LES PRIORITÉS SE RÈGLENT DANS « LE PLANNING » : la base de l'école, puis ce qu'on peint pour la section, le bloc, l'UE,
           le cours, l'enseignant ou le local. Ici, on les lit. */}
       <div className="text-second text-slate-600 flex flex-wrap items-center gap-2">
         <span>{(plages || []).length} bloc(s) de cours par semaine pour {section} · un étudiant vient au plus {regles.jours_max} jours{regles.regrouper ? ' · regroupé' : ''}.</span>
@@ -692,8 +686,7 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
       </div>
 
       {sim && <>
-        {/* 3.5.986 — Trois chiffres clés en tuiles (présence, proposées, sans place) ; les autres en chiffres colorés (Charles :
-            « la couleur reste »). */}
+        {/* Trois chiffres clés en tuiles (présence, proposées, sans place) ; les autres en chiffres colorés. */}
         {(() => { const T = [[sim.nb_semaines, 'semaines de cours', 'neutre'], [`${sim.heures_disponibles} h`, 'disponibles par étudiant', 'neutre'],
             ...(sim.presence?.length ? [(() => { const p = briqueVue ? sim.presence.filter(x => x.brique === briqueVue) : sim.presence;
               const mx = Math.max(0, ...p.map(x => x.max)), my = p.length ? (p.reduce((t, x) => t + x.moyenne, 0) / p.length).toFixed(1).replace('.', ',') : '0';
@@ -827,8 +820,7 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
                     const large = act.length + ici.length <= 2;
                     return (
                       <td key={j} className={`px-1 py-1 border-l border-slate-100 ${existe ? '' : 'bg-slate-50'}`}>
-                        {/* UN BLOC = TOUTE LA HAUTEUR DE SA PLAGE (Charles, 9 octobre 2026 :
-                            « des blocs de hauteur fixe, quitte à en avoir trois côte à côte »).
+                        {/* UN BLOC = TOUTE LA HAUTEUR DE SA PLAGE.
                             Les séances en parallèle se partagent la LARGEUR, jamais la hauteur. */}
                         <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.min(3, act.length + ici.length))}, minmax(0,1fr))` }}>
                           {act.map((x, i) => (

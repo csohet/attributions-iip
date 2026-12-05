@@ -2,7 +2,7 @@
 /**
  * LES SEPT ÉTATS DE LUCIE — écrits une fois.
  *
- * Étude du 25 septembre 2026, validée par Charles : un même état se dessinait
+ * Étude, validée : un même état se dessinait
  * de quinze façons (liseré, fond, contour, texte coloré, aplat) et en cinq
  * verts. Il n'y a plus qu'une forme — le bloc d'état de `index.css` — et
  * qu'une liste d'états, celle-ci.
@@ -34,7 +34,7 @@ export const ETATS = {
 /**
  * Les trois teintes d'un état, en valeurs CSS — pour ce qui ne peut pas porter
  * la classe `.bloc-etat` : un SVG, un style calculé. Elles se lisent dans
- * `style={{ fill: … }}`, jamais dans un attribut `fill=` (où `var()` ne
+ * `style={{ fill: … }}`, jamais dans un attribut `fill=` (où `var` ne
  * s'évalue pas).
  */
 export function teintes(etat) {
@@ -44,7 +44,7 @@ export function teintes(etat) {
   const e = `var(${d.jeton})`;
   return {
     rail: e,
-    // Plus de fond pâle : blanc, et le gris des filets (29 septembre 2026).
+    // Plus de fond pâle : blanc, et le gris des filets.
     fond: '#FFFFFF',
     bord: 'rgb(var(--gris-200))',
     texte: 'var(--c-texte)',

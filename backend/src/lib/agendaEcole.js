@@ -1,12 +1,12 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — L'AGENDA DE L'ÉCOLE (3.5.058)
+// Lucie — L'AGENDA DE L'ÉCOLE
 //
-// Charles, 2 novembre 2026 : « les congés, plus simple de ne pas les encoder par dates mais dans la ligne du temps de
+// « les congés, plus simple de ne pas les encoder par dates mais dans la ligne du temps de
 // l'année ; j'encode pour l'établissement, puis chaque section est différente ; en fonction de ça on sait quand on a
 // besoin de personnel » ; « on doit centraliser la gestion de l'agenda de l'école » ; « à Noël tout le monde a congé ; en
-// été cinq semaines jusqu'au 15 août, tout est fermé — dates FWB ; on est en partie fermé à Toussaint, Carnaval et
-// Pâques ; les fériés légaux sont fermés, le mardi gras, le 2 novembre… » ; « compté comme presté, mais je veux une
+// été cinq semaines jusqu', tout est fermé — dates FWB ; on est en partie fermé à Toussaint, Carnaval et
+// Pâques ; les fériés légaux sont fermés, le mardi gras,… » ; « compté comme presté, mais je veux une
 // trace : c'est un geste de l'école » ; « je veux peindre les moments chauds et placer les choses importantes depuis la
 // ligne du temps, et un bouton pour saisir en manuel avec un mini calendrier ».
 // Tranché : un seul agenda, lu partout ; la direction peint l'établissement, la coordination ses sections ; le calendrier
@@ -17,8 +17,8 @@
 //   · les COURS : `annee_calendrier` (cours, vacances, ev1, ev2, stage) — la table que lisent déjà l'horaire, la
 //     simulation, l'échéancier, le congé-éducation : on la peint, on ne la double pas ;
 //   · la FERMETURE de l'école, semaine par semaine (`agenda_semaine` : totale | partielle) — 52 semaines, été compris ;
-//   · les JOURS FERMÉS isolés (`agenda_jour_ferme` : mardi gras, 2 novembre…), qui s'ajoutent aux fériés légaux dans
-//     `joursFeries()` (routes/horaire.js) et donc partout ; chacun garde qui l'a posé et quand ;
+//   · les JOURS FERMÉS isolés, qui s'ajoutent aux fériés légaux dans
+//     `joursFeries` (routes/horaire.js) et donc partout ; chacun garde qui l'a posé et quand ;
 //   · les SECTIONS : actives quand l'horaire leur donne des séances, ou forcées (`agenda_section`).
 // Chaque geste entre au journal (`agenda_journal`, en ajout seul).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -26,7 +26,7 @@ import db from '../db/index.js';
 import { tousLesPassages } from './passages.js';
 import { getUserSections } from '../middleware/auth.js';
 
-/* UNE DATE ILLISIBLE NE FAIT PLUS TOMBER L'AGENDA (3.5.193, « Invalid time value » partout : l'UE 90 portait « 23/08/2026 »).
+/* UNE DATE ILLISIBLE NE FAIT PLUS TOMBER L'AGENDA.
    jj/mm/aaaa est lu ; ce qui reste illisible rend null au lieu de lever. */
 const iso = s => { const t = String(s ?? '').trim(); const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t);
   return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : t.slice(0, 10); };
@@ -42,7 +42,7 @@ export const PEINT_ETABLISSEMENT = ['admin', 'directeur', 'directeur_adjoint'];
 export const TYPES_COURS = { cours: 'Cours', vacances: 'Vacances', ev1: 'Évaluations (1)', ev2: 'Évaluations (2)', stage: 'Stage' };
 
 export function migrerAgenda(base = db) {
-  // Les dates d'organisation écrites jj/mm/aaaa remises au format de Lucie (3.5.193).
+  // Les dates d'organisation écrites jj/mm/aaaa remises au format de Lucie.
   for (const c of ['date_debut', 'date_fin']) {
     try {
       base.exec(`UPDATE organisation_ue SET ${c} = substr(${c}, 7, 4) || '-' || substr(${c}, 4, 2) || '-' || substr(${c}, 1, 2)
@@ -64,8 +64,7 @@ export function migrerAgenda(base = db) {
       par TEXT, le TEXT DEFAULT (datetime('now')));
   `);
 }
-/* UN GESTE SE DÉFAIT (3.5.968, Charles : « j'ai posé un congé, il ne fallait pas, je ne sais pas corriger » ; maquette validée :
-   annuler le dernier geste, et les derniers gestes à défaire). Chaque appel qui peint porte un numéro de geste (`avecGeste`) ; toutes
+/* UN GESTE SE DÉFAIT. Chaque appel qui peint porte un numéro de geste (`avecGeste`) ; toutes
    les lignes du journal qu'il écrit le portent, et `defaireGeste` les remet dans l'ordre inverse. */
 let GESTE = null;
 function colonnesGeste() {
@@ -132,11 +131,8 @@ export function defaireGeste(annee, geste, par) {
   return { defaits: lignes.length };
 }
 
-/** Les 52 semaines de l'année : du lundi de la semaine du 1er septembre. */
-/* L'ANNÉE DU TEMPS DE TRAVAIL (3.5.335, Charles, 11 novembre 2026 : « c'est quasi toujours la semaine qui COMPREND le 01/09 ; si le
-   01/09 tombe un lundi, c'est le lundi qui précède » ; et l'horaire annualisé commence UNE SEMAINE AVANT : 2026-2027 = du lundi 24/08/2026
-   au dimanche 22/08/2027, récupérations comprises). La rentrée R = le lundi de la semaine du 1er septembre (le lundi d'avant si le 1er
-   septembre est un lundi) ; l'année commence à R − 7 jours. Remplace « le premier lundi à partir du 15 août » (3.5.063). */
+/** Les 52 semaines de l'année : du lundi de la semaine. */
+/* L'ANNÉE DU TEMPS DE TRAVAIL. La rentrée R = le lundi de la semaine ; l'année commence à R − 7 jours. Remplace « le premier lundi à partir ». */
 export function debutDAnnee(a1) {
   const d = `${a1}-09-01`; const w = (s2d(d).getUTCDay() + 6) % 7;   // 0 = lundi
   const rentree = w === 0 ? plus(d, -7) : plus(d, -w);
@@ -144,7 +140,7 @@ export function debutDAnnee(a1) {
 }
 export function semaines52(annee) {
   const a1 = Number(String(annee).split('-')[0]);
-  const l0 = debutDAnnee(a1);  // une semaine avant la rentrée (3.5.335)
+  const l0 = debutDAnnee(a1);  // une semaine avant la rentrée
   return Array.from({ length: 52 }, (_, i) => plus(l0, 7 * i));
 }
 const anneeDeDate = d => { const y = Number(d.slice(0, 4)); return d >= debutDAnnee(y) ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
@@ -177,7 +173,7 @@ function seancesParSection(annee, semaines) {
   return out;
 }
 
-/* LES STAGES (3.5.065, Charles : « et stages ? »). Par semaine : les étudiants en stage (table `stage`, hors annulés), ceux
+/* LES STAGES. Par semaine : les étudiants en stage (table `stage`, hors annulés), ceux
    dont le stage COMMENCE (la préparation — autorisation, convention, pièces des art. 51 et 55 — se fait les deux semaines
    d'avant), et les périodes des UE de stage (un cours `is_stage`) d'après les dates de leurs organisations, pour les sections
    dont les stages ne sont pas encore encodés un à un (AESI). */
@@ -253,7 +249,7 @@ const verifierLundis = (annee, lundis) => {
 };
 
 /** Fermeture de l'école : totale, partielle, ou rien (ouverte). */
-/* LES FERMETURES EN DIRECT DANS LE TEMPS DE TRAVAIL (3.5.970, Charles : « fermetures de l'agenda, en direct ») : fermer l'école en
+/* LES FERMETURES EN DIRECT DANS LE TEMPS DE TRAVAIL : fermer l'école en
    entier met la semaine en congé pour tout le personnel du module ; la rouvrir lui rend sa semaine type. Seules les semaines à venir. */
 function semainesPersonnel(lundi, totale, etaitTotale, par) {
   if (!!totale === !!etaitTotale) return;
@@ -279,7 +275,7 @@ export function peindreFermeture(annee, lundis, fermeture, libelle, par) {
     for (const x of l) {
       const a = avant.get(x);
       semainesPersonnel(x, fermeture === 'totale', a?.fermeture === 'totale', par);
-      /* ROUVRIR REND AUSSI LES COURS (3.5.967, Charles : « j'ai posé un congé, il ne fallait pas, je ne sais pas corriger ») : une
+      /* ROUVRIR REND AUSSI LES COURS : une
          fermeture totale avait passé la semaine en « vacances » dans le calendrier des cours ; la rouvrir remet ce que la semaine était
          avant, lu dans le journal. */
       if (!fermeture && a?.fermeture === 'totale') {
@@ -296,7 +292,7 @@ export function peindreFermeture(annee, lundis, fermeture, libelle, par) {
         ON CONFLICT(annee, lundi) DO UPDATE SET fermeture = excluded.fermeture, libelle = excluded.libelle, par = excluded.par, le = datetime('now')`)
         .run(annee, x, fermeture, String(libelle || '').trim() || (fermeture === 'totale' ? 'Fermeture' : 'Fermeture partielle'), par);
       journal(annee, 'fermeture', x, a ? `${a.fermeture} ${a.libelle || ''}` : null, `${fermeture} ${libelle || ''}`, par);
-      /* UNE ÉCOLE FERMÉE N'A PAS COURS (3.5.148, Charles : l'agenda, une seule porte). Une fermeture totale passe la semaine en
+      /* UNE ÉCOLE FERMÉE N'A PAS COURS. Une fermeture totale passe la semaine en
          « vacances » dans le calendrier des cours, d'office : les deux ne se contredisent plus. */
       if (fermeture === 'totale') {
         const c = essai(() => db.prepare('SELECT id, date_debut, type, label FROM annee_calendrier WHERE annee_scolaire = ?').all(annee), [])
@@ -310,12 +306,12 @@ export function peindreFermeture(annee, lundis, fermeture, libelle, par) {
   })();
 }
 
-/** LES DÉSACCORDS ENTRE LA FERMETURE ET LES COURS (3.5.148) : une semaine fermée en entier qui a cours, une semaine « vacances »
+/** LES DÉSACCORDS ENTRE LA FERMETURE ET LES COURS : une semaine fermée en entier qui a cours, une semaine « vacances »
  *  où l'école est ouverte. `aligner` les règle (simulation d'abord) : la fermeture fait foi. */
 export function desaccords(annee) {
   const ferm = fermetures(annee);
   const cal = essai(() => db.prepare('SELECT id, date_debut, type, label FROM annee_calendrier WHERE annee_scolaire = ? ORDER BY date_debut').all(annee), []);
-  // L'AGENDA EST-IL PEINT ? (3.5.225, circulaire 9760 : le calendrier des cours de 2026-2027 gardait l'ancienne graine — automne
+  // L'AGENDA EST-IL PEINT ? (circulaire 9760 : le calendrier des cours de 2026-2027 gardait l'ancienne graine — automne
   // au 2/11, carnaval au 15/2, Pâques au 29/3, « Pentecôte » le 17/5.) Quand la direction a peint au moins cinq semaines de
   // fermeture, une semaine « vacances » qu'aucune fermeture ne porte est un désaccord, où qu'elle tombe ; avant, seulement si une
   // fermeture était à une ou deux semaines (un congé décalé).
@@ -344,7 +340,7 @@ export function aligner(annee, par, ecrire = false, ids = null) {
   return { changements: l, ecrit: true };
 }
 
-/** LES UNITÉS ET LES SESSIONS DANS L'AGENDA (3.5.148) : par semaine, les ouvertures et fermetures d'unités, les épreuves et les
+/** LES UNITÉS ET LES SESSIONS DANS L'AGENDA : par semaine, les ouvertures et fermetures d'unités, les épreuves et les
  *  délibérations — lues de leurs tables (`organisation_ue`, `epreuve_session1`, `deliberation_session2`, `deliberation_seance`). */
 export function unitesEtSessions(annee, semaines) {
   const idx = d => semaines.indexOf(lundiDe(d));
@@ -360,7 +356,7 @@ export function unitesEtSessions(annee, semaines) {
     if (b >= 0) { unites[b].fermetures.push(nom); unites[b].items.push({ ...item, quoi: 'ferme' }); }
   }
   for (const [t, k, n] of [['epreuve_session1', 's1', 1], ['deliberation_session2', 's2', 2]]) {
-    // PLUSIEURS PASSAGES (3.5.284) : chaque passage d'un examen paraît à sa semaine ; la date unique cède la place.
+    // PLUSIEURS PASSAGES : chaque passage d'un examen paraît à sa semaine ; la date unique cède la place.
     const aP = essai(() => tousLesPassages(annee), []).filter(p => p.session === n);
     const avecP = new Set(aP.map(p => `${p.ue_num}|${p.cours_code || ''}`));
     for (const p of aP) {
@@ -439,7 +435,7 @@ export function journalAgenda(annee, limite = 100) {
   return essai(() => db.prepare('SELECT * FROM agenda_journal WHERE annee = ? ORDER BY id DESC LIMIT ?').all(annee, limite), []);
 }
 
-/* LA REPRISE DES CONGÉS DU MODULE (3.5.055-3.5.056 : `tt_conge`, des périodes datées). Une fois, si l'agenda de l'année est
+/* LA REPRISE DES CONGÉS DU MODULE. Une fois, si l'agenda de l'année est
    vide : une semaine dont les cinq jours tombent dans une période devient fermée — TOTALE pour Noël et l'été (juillet,
    août), PARTIELLE pour le reste (Toussaint, Carnaval, Pâques). */
 export function reprendreCongesModule(annee) {

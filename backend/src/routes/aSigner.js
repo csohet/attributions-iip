@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-// Lucie — CE QUI ATTEND LA DIRECTION (3.5.383, Charles, 12 novembre 2026 : « je ne vois pas les demandes de VA ou d'AR que je
+// Lucie — CE QUI ATTEND LA DIRECTION (3.5.383: « je ne vois pas les demandes de VA ou d'AR que je
 // devrais signer comme directeur »). Les dossiers existaient, chacun dans son écran, mais rien ne les portait au tableau de bord :
 // 38 VA décidées attendaient la validation de la direction et 21 AR, le rapport validé, attendaient la décision. Lecture seule ;
 // le geste se pose dans l'écran de la valorisation (« Instruire en série » → validation) ou des aménagements.
@@ -23,14 +23,13 @@ r.get('/', authRequired, (req, res) => {
   // AR : le rapport (volet B) est validé, le Conseil n'a pas encore décidé.
   const ar = essai(() => db.prepare(`SELECT COUNT(*) n FROM amenagement_dossier WHERE valide_b_le IS NOT NULL AND cde_date IS NULL
     AND COALESCE(statut, '') NOT IN (${DECIDE.map(() => '?').join(',')})`).get(...DECIDE).n, 0);
-  // DUE : soumises par leur rédacteur, pas encore validées (3.5.657).
+  // DUE : soumises par leur rédacteur, pas encore validées.
   const due = essai(() => db.prepare(`SELECT COUNT(*) n FROM due WHERE annee_scolaire = ? AND soumis_le IS NOT NULL AND statut <> 'validee'`)
     .get(anneeDeTravail(req)).n, 0);
   res.json({ direction: true, va, ar, due });
 });
 
-/* LES AMÉNAGEMENTS RAISONNABLES DE MES SECTIONS (3.5.393, Charles : « je ne vois pas les demandes d'AR sur les tableaux de bord des
-   coordinations concernées »). Le module est sur octroi nominatif (secret professionnel) : la coordination n'y entrait pas, et rien ne
+/* LES AMÉNAGEMENTS RAISONNABLES DE MES SECTIONS. Le module est sur octroi nominatif (secret professionnel) : la coordination n'y entrait pas, et rien ne
    lui parvenait. Ici, pour la coordination de la section de l'étudiant (et la direction) : le nom, ce qui reste à faire, les unités et
    les MESURES ACCORDÉES — jamais la nature de la difficulté, ni la pièce, ni la motivation (art. 5). Lecture seule. */
 r.get('/amenagements', authRequired, (req, res) => {
@@ -48,7 +47,7 @@ r.get('/amenagements', authRequired, (req, res) => {
     try { section = sectionRattachement(d.etudiant_id, annee).section || null; } catch { /* */ }
     if (perim && (!section || !perim.includes(section))) continue;
     const decide = DEC.includes(d.statut) || !!d.cde_date;
-    // LES DEMANDES, PAS LES PIÈCES (3.5.394, Charles) : les aménagements demandés se lisent dès la demande ; décidés, on dit lesquels
+    // LES DEMANDES, PAS LES PIÈCES : les aménagements demandés se lisent dès la demande ; décidés, on dit lesquels
     // sont accordés. La pièce, la nature de la difficulté et la motivation restent hors de vue.
     const mesuresD = essai(() => db.prepare(`SELECT libelle, TRIM(COALESCE(precisions, '') || CASE WHEN COALESCE(condition_accord, '') <> '' THEN (CASE WHEN COALESCE(precisions, '') <> '' THEN char(10) ELSE '' END) || 'Sous condition : ' || condition_accord ELSE '' END) AS precisions, accorde FROM amenagement_mesure WHERE dossier_id = ? ORDER BY libelle`).all(d.id), []);
     const accordees = mesuresD.filter(m => Number(m.accorde) === 1).map(m => m.libelle);

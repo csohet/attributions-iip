@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// DEPUIS LA BELGIQUE, ET PAS PAR UN VPN (Charles, 30 octobre 2026 : « peut-on interdire un accès en dehors de la
+// DEPUIS LA BELGIQUE, ET PAS PAR UN VPN ( : « peut-on interdire un accès en dehors de la
 // Belgique ? et même VPN ? » ; tranché : bloquer, exception accordée par le secrétariat pour une période).
 //
 // Deux listes d'adresses, posées sur disque par `scripts/vps/geo-portail.sh` (chaque semaine) :
@@ -9,7 +9,7 @@
 // Une adresse passe si elle est belge ET absente de la seconde liste. Une liste ne voit pas TOUS les VPN : elle en
 // arrête la plupart ; c'est un frein, pas une preuve. Le roaming passe (l'adresse reste celle de l'opérateur belge).
 //
-// LE RELAIS PRIVÉ D'APPLE (3.5.542, Charles sur son iPhone en 5G : refusé alors qu'il est en Belgique). Safari fait
+// LE RELAIS PRIVÉ D'APPLE. Safari fait
 // sortir la connexion par les serveurs d'Apple, enregistrés aux États-Unis : ni belge, ni hors de la liste des
 // hébergeurs. Apple publie ses sorties AVEC LEUR PAYS (mask-api.icloud.com/egress-ip-ranges.csv) : celles marquées
 // « BE » passent (relais.cidr), avant tout autre contrôle ; les autres restent refusées. Le portail retélécharge la
@@ -23,14 +23,14 @@ import net from 'net';
 import path from 'path';
 
 const DIR = process.env.PORTAIL_GEO_DIR || '/app/data/geo';
-// LE BLOCAGE EST LEVÉ (3.5.543, Charles : « enlève ce blocage, je sens que ça va nous faire des soucis ») : par défaut on NOTE
+// LE BLOCAGE EST LEVÉ : par défaut on NOTE
 // les accès hors de Belgique dans le journal, on ne les refuse plus. `PORTAIL_GEO=bloquer` le rétablit.
 export const MODE = ['bloquer', 'constat', 'non'].includes(process.env.PORTAIL_GEO) ? process.env.PORTAIL_GEO : 'constat';
 
 function v6EnBig(ip) {
   let [g, d = ''] = ip.split('::');
   const a = g ? g.split(':') : [], b = ip.includes('::') ? (d ? d.split(':') : []) : [];
-  // Une fin en IPv4 (::ffff:1.2.3.4) compte pour deux groupes.
+  // Une fin en IPv4 compte pour deux groupes.
   const fin = (b.length ? b : a);
   const dernier = fin[fin.length - 1] || '';
   if (dernier.includes('.')) {

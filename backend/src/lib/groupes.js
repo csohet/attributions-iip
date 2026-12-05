@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE NOM D'UN GROUPE — la même règle que frontend/src/lib/groupes.js
- * (3 octobre 2026). Chaque section choisit : lettres (A, B…), lettre_chiffre
+ * Chaque section choisit : lettres (A, B…), lettre_chiffre
  * (A1, A2… — la lettre est la classe, c'est-à-dire l'organisation) ou
  * chiffres (1, 2…).
  */

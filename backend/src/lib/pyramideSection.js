@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 // ───────────────────────────────────────────────────────────────────────────
-// LA PYRAMIDE D'UNE SECTION (3.5.958, Charles, 3 décembre 2026 : « un graphique de population façon pyramide des âges, mais par UE et
+// LA PYRAMIDE D'UNE SECTION (3.5.958: « un graphique de population façon pyramide des âges, mais par UE et
 // bloc — qu'on puisse voir le taux de déperdition » ; tranché : les trois formes — les blocs, les UE, les cohortes —, toutes les années
 // — les trois passées, l'année en cours, l'année projetée —, dans Préparer l'année, Gestion → Une section, la présentation et le COPIL).
 //
@@ -99,7 +99,7 @@ export function pyramideSection(section, cible) {
       for (const x of insUE.all(Number(num), a)) if (x.resultat === 'reussi' && deLaSection(x.etudiant_id, section)) dip.add(x.etudiant_id); }
     diplomesDe.set(a, dip);
   }
-  /* LA POPULATION DE LA SECTION (3.6.012, Charles, 4 décembre 2026 : « montrer TOUS les chiffres… c'est l'ensemble qui fait la cohorte ») :
+  /* LA POPULATION DE LA SECTION :
      chaque bloc d'une année se partage entre les nouveaux (aucune inscription ni valorisation avant), ceux qui y étaient déjà l'an
      dernier (ils recommencent des UE du bloc) et ceux venus d'ailleurs, le plus souvent du bloc d'avant. */
   for (const A of annees) {
@@ -112,7 +112,7 @@ export function pyramideSection(section, cible) {
       b.venus = ici.size - b.nouveaux - b.recommencent;
     }
   }
-  /* LES ABANDONS (3.6.012, Charles : « nous comptons un taux d'abandon moyen calculé sur base des 3 années précédentes ») : un étudiant
+  /* LES ABANDONS : un étudiant
      d'un bloc une année est parti quand il n'est inscrit à aucune UE de la section l'année suivante sans avoir été diplômé. Les trois
      années passées, chacune suivie de la suivante ; le constat, pas un calcul de la projection (celle-ci lit le doublement et la poursuite). */
   const parBlocAb = new Map(), parAnneeAb = [];
@@ -142,7 +142,7 @@ export function pyramideSection(section, cible) {
   const blocEntree = P.bloc_entree;
   annees.push({ annee: cible, statut: 'projetee', ues: uesP,
     blocs: [...parBlocP.entries()].sort((x, y) => ordreBloc(x[0]) - ordreBloc(y[0])).map(([bloc, n]) => {
-      /* LA MÊME MESURE QUE LES ANNÉES RÉELLES (3.5.965, Charles : « ça n'a aucun sens » — 37 % en 2025-2026, 72 % projeté) : un bloc
+      /* LA MÊME MESURE QUE LES ANNÉES RÉELLES : un bloc
          compte les étudiants qui ont TOUT réussi ; la moyenne des taux par UE n'est pas cela. Le taux projeté est celui du bloc la
          dernière année complète (tout réussi ÷ étudiants), l'année en cours à défaut. */
       // La plus récente dont le bloc est délibéré (au plus un dixième sans décision), l'année en cours comprise.

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * ea12_html.js — Génération du formulaire EA12 en HTML pur, prêt pour window.print().
+ * ea12_html.js — Génération du formulaire EA12 en HTML pur, prêt pour window.print.
  * Reproduit fidèlement la mise en page officielle FWB (Annexe 1 bis PS, 2 pages A4).
  */
 import { readFileSync } from 'fs';
@@ -97,7 +97,7 @@ export function buildEA12Html(data) {
   const css = `
     @page { size: A4 portrait; margin: 7mm; }
     * { box-sizing: border-box; }
-    /* LE BLEU EST OBLIGATOIRE (Charles, 27 septembre 2026) : le navigateur
+    /* LE BLEU EST OBLIGATOIRE : le navigateur
        retire les fonds à l'impression, et les bandeaux du formulaire FWB
        sortaient blancs. On lui demande de les garder. */
     *, *::before, *::after { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }

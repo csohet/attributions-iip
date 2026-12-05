@@ -20,9 +20,7 @@ import { IconUpload, IconAlertTriangle, IconDatabaseImport } from '@tabler/icons
  * reste — la cacher ailleurs ne l'aurait pas rendue moins dangereuse — mais
  * dans son propre bloc, à part, et de sa couleur.
  */
-/* UN CENTRE D'IMPORT, PAS D'EXPORT, ET DES CASES PLUTÔT QUE DES TUILES
-   (Charles, 3 octobre 2026 : « c'est un centre d'import… export c'est dans
-   Éditions ; on supprime les tuiles, on passe à des cases, trop grand »).
+/* UN CENTRE D'IMPORT, PAS D'EXPORT, ET DES CASES PLUTÔT QUE DES TUILES.
    `sorties` reste accepté pour ne rien casser chez les appelants, mais ne
    s'affiche plus : produire un fichier se fait dans Éditions (listes
    « Étudiants », « Étudiants par UE », en Excel). */

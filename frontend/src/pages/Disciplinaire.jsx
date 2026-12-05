@@ -48,7 +48,7 @@ const SANCTIONS = [
 const CATEGORIES = ['Courrier reçu', "Réponse de l'étudiant·e", 'Preuve', 'Autre'];
 const ETAB = { nom: 'INSTITUT ILYA PRIGOGINE', adresse: 'Campus Erasme · Bâtiment P · Route de Lennik 808, 1070 Bruxelles', matricule: '2.132.070', fase: '292', tel: '+32 (0)2 560 29 59', site: 'www.institut-prigogine.be', directeur: 'Charles Sohet' };
 
-let LOGO_IIP = ''; // l'image de l'établissement (lib/identite.js, 3.1.253)
+let LOGO_IIP = ''; // l'image de l'établissement
 chargerIdentite().then(i => { LOGO_IIP = i.logo || LOGO_IIP; });
 
 function docHTML(titreDoc, corps, pied) {

@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE SIMULATEUR DES SALLES DU CAMPUS (Charles, 1er décembre 2026 : « intégrer ce simulateur à Lucie, accessible pour les gens
- * de la HELB » ; tranché : un lien secret, sans compte ; les données viennent d'un import de l'export Hyperplanning).
+ * LE SIMULATEUR DES SALLES DU CAMPUS.
  *
  * On dépose l'export Hyperplanning des locaux (une ligne par cours et par créneau, sur plusieurs semaines) et, si on l'a, le
  * fichier des inscrits par UE de la HELB. Lucie en fait, pour chaque semaine, jour et bloc, la liste des cours des salles de cours
@@ -39,7 +38,7 @@ export function migrerSimulateurSalles() {
       cree_par TEXT, cree_le TEXT DEFAULT (datetime('now')),
       revoque_le TEXT, dernier_acces TEXT, acces INTEGER NOT NULL DEFAULT 0);
   `);
-  // ON NE DÉPOSE QU'UNE FOIS (3.5.886, Charles : « tu me demandes à chaque fois d'importer, c'est ennuyant ») : Lucie garde les
+  // ON NE DÉPOSE QU'UNE FOIS : Lucie garde les
   // deux fichiers et recompose seule quand le calcul change (`MOTEUR`) ou que les effectifs ont plus d'un jour.
   const cols = db.prepare('PRAGMA table_info(salles_simulation)').all().map(c => c.name);
   for (const [c, t] of [['fichier_export', 'BLOB'], ['fichier_helb', 'BLOB'], ['fichier_stages', 'BLOB'], ['stages', 'TEXT'], ['fichier_examens', 'BLOB'], ['examens', 'TEXT'], ['moteur', 'INTEGER'], ['compose_le', 'TEXT']])
@@ -62,21 +61,21 @@ export async function simulationAJour(id) {
     const { resume, donnees } = await composerSimulation({ exportBuf: s.fichier_export, helbBuf: s.fichier_helb || null, annee: s.annee_scolaire });
     db.prepare("UPDATE salles_simulation SET resume = ?, donnees = ?, moteur = ?, compose_le = datetime('now') WHERE id = ?")
       .run(JSON.stringify(resume), JSON.stringify(donnees), MOTEUR, id);
-    // La session de janvier suit les effectifs du jour (3.5.935).
+    // La session de janvier suit les effectifs du jour.
     if (s.fichier_examens) db.prepare('UPDATE salles_simulation SET examens = ? WHERE id = ?')
       .run(JSON.stringify(await composerExamens(s.fichier_examens, { helbBuf: s.fichier_helb, annee: s.annee_scolaire })), id);
   } catch (e) { console.error('[simulateur des salles] recomposition :', e.message); }
   return db.prepare('SELECT * FROM salles_simulation WHERE id = ?').get(id);
 }
 
-/** Les données à servir : la composition, et le calendrier des stages s'il a été déposé (lu une fois, gardé à part : 3.5.934). */
+/** Les données à servir : la composition, et le calendrier des stages s'il a été déposé. */
 export function donneesServies(s) {
   const d = JSON.parse(s.donnees);
   if (s.stages) { try { d.stages = JSON.parse(s.stages); } catch { /* illisible : sans stages */ } }
   if (s.examens) {
     try {
       d.examens = JSON.parse(s.examens);
-      // Les retouches et la validation (3.5.941) : ce que l'IIP a fixé, lu aussi par le lien de la HELB.
+      // Les retouches et la validation : ce que l'IIP a fixé, lu aussi par le lien de la HELB.
       const r = retouchesJanvier(s.id);
       d.examens.retouches = Object.fromEntries(Object.entries(r.retouches).map(([k, v]) => [k, v]));
       d.examens.statut = r.statut; d.examens.valide_par = r.valide_par || null; d.examens.valide_le = r.valide_le || null;
@@ -87,8 +86,7 @@ export function donneesServies(s) {
 
 /* ─── Le lien secret (même mécanique que « Mon horaire dans mon agenda ») : la base ne garde que l'empreinte. ─── */
 const empreinte = j => crypto.createHash('sha256').update(String(j)).digest('hex');
-/* LE CODE D'ACCÈS (3.5.896, Charles : « un code d'accès quand même, pour que ce ne soit pas super open — genre la date de création de
-   la HELB »). Facultatif, choisi à la création du lien. La base n'en garde que l'empreinte (scrypt salé) ; les essais se comptent par
+/* LE CODE D'ACCÈS. Facultatif, choisi à la création du lien. La base n'en garde que l'empreinte (scrypt salé) ; les essais se comptent par
    lien et par adresse : 8 ratés en 15 minutes ferment la porte un quart d'heure. Le code se compare sans espaces ni points ni
    barres, en minuscules : « 1/9/1995 », « 01.09.1995 » et « 1 9 1995 » ne font qu'un si on l'a écrit ainsi. */
 const normCode = c => String(c || '').toLowerCase().replace(/[\s./\-_]/g, '');
@@ -168,7 +166,7 @@ export async function lireExport(buf) {
 
 const JOURS = { lundi: 0, mardi: 1, mercredi: 2, jeudi: 3, vendredi: 4, samedi: 5, dimanche: 6 };
 const semainesDe = p => { const o = []; String(p).replace(/[[\]]/g, '').split(',').forEach(t => { if (!t.trim()) return; const m = t.split('..').map(Number); for (let w = m[0]; w <= (m[1] || m[0]); w++) if (Number.isFinite(w)) o.push(w); }); return o; };
-// L'auditoire Wybran de l'hôpital reste : il est au bâtiment Tc, sur le plan (3.5.883). Les autres lieux hors campus sortent.
+// L'auditoire Wybran de l'hôpital reste : il est au bâtiment Tc, sur le plan. Les autres lieux hors campus sortent.
 const physiques = s => s.split(',').map(x => x.trim()).filter(x => x && !x.startsWith('<') && (/Wybran/i.test(x) || !/ULB|Hôpital/i.test(x)));
 export const salleDeCours = s => !/Hôpital/i.test(s) && /Auditoire|Classe|^R\d/.test(s);
 export const sansCours = m => /Matière à préciser|Réservation|^\.+$|Réunion/i.test(m);
@@ -255,7 +253,7 @@ function effectifIIP(o, E) {
 export async function lireHelb(buf) {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buf);
-  // L'EN-TÊTE SE CHERCHE (3.5.887) : dans chaque feuille, sur les dix premières lignes, sans tenir compte des accents ni de la casse.
+  // L'EN-TÊTE SE CHERCHE : dans chaque feuille, sur les dix premières lignes, sans tenir compte des accents ni de la casse.
   const n0 = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   let ws = null, ligne = 0, ent = {}, vu = [];
   for (const f of wb.worksheets) {
@@ -273,7 +271,7 @@ export async function lireHelb(buf) {
   }
   if (!ws) {
     const locaux = vu.some(t => /^(PERIODE|NOM_SAL|LIBELLE_MAT)$/i.test(t));
-    // Le fichier des dossiers PAR COHORTE (3.5.896) : ses colonnes sont des cursus et des légendes « END = Diplômant ».
+    // Le fichier des dossiers PAR COHORTE : ses colonnes sont des cursus et des légendes « END = Diplômant ».
     const cohorte = vu.some(t => /dipl[oô]mant|d[ée]butant|interm[ée]diaire|^(STA|INT|END)\b/i.test(t));
     throw new Error(locaux
       ? 'ce fichier est l’export des locaux d’Hyperplanning ; ici, il faut le fichier des inscrits par UE de la HELB (« Nombre étudiants par UE »)'
@@ -391,8 +389,7 @@ export function formation(dip, helb) {
   return p.join(' + ') || '—';
 }
 
-/* ─── LES ABANDONS (3.5.893, Charles : « calculer une réduction des effectifs avec le temps ; les étudiants abandonnent ; les
-   conséquences sur le Q2 ») : Lucie ne marque pas les abandons, mais les présences de l'IIP les montrent. Taux de présence par
+/* ─── LES ABANDONS : Lucie ne marque pas les abandons, mais les présences de l'IIP les montrent. Taux de présence par
    semaine (présences encodées une à une : les remplissages d'office — un encodeur qui met « présent » à plus de 99 % sur au moins
    300 cases — sont écartés), droite ajustée pondérée par le nombre de cases ; la pente rapportée au départ donne la perte par
    mois. Un repère, que l'écran laisse ajuster au curseur. ─── */
@@ -417,7 +414,7 @@ export function courbeAbandons(lundis) {
 }
 
 /* ─── La simulation ─── */
-// La dernière plage est celle des horaires décalés : 17 h 45 → 21 h 30 (3.6.011, Charles : « c'est jusque 21.30 ») ; elle s'arrêtait à
+// La dernière plage est celle des horaires décalés : 17 h 45 → 21 h 30 ; elle s'arrêtait à
 // 19 h 45, et les cours du soir au bâtiment R après cette heure n'étaient pas comptés.
 const BLOCS = [[480, 600], [615, 735], [795, 915], [930, 1050], [1065, 1290]];
 
@@ -430,11 +427,11 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
   const cap = capacites();
   const E = effectifsIIP(annee);
   const helb = effectifsHelb(occ, H, E);
-  // TOUS LES LOCAUX POUR LE PLAN (3.5.880, Charles : « un carré est un local ; P1 = niveau 1 ») : les salles de cours servent au
+  // TOUS LES LOCAUX POUR LE PLAN : les salles de cours servent au
   // simulateur et aux chiffres ; les labos et salles de pratique paraissent sur le plan des bâtiments. Troisième valeur : salle de cours.
   const salles = [...new Set(occ.map(o => o.s))].map(s => ({ s, c: cap(s), cours: salleDeCours(s) }))
     .sort((a, b) => (b.cours - a.cours) || (b.c || 0) - (a.c || 0) || a.s.localeCompare(b.s));
-  // LE WYBRAN (3.5.883, Charles : « il manque le Wybran (Tc) ») : l'export « bât P-R » ne le couvre pas. Ses salles connues de Lucie
+  // LE WYBRAN : l'export « bât P-R » ne le couvre pas. Ses salles connues de Lucie
   // paraissent sur le plan, sans occupation, marquées « hors de l'export » ; ni le simulateur ni les chiffres ne les comptent.
   const connues = new Set(salles.map(x => x.s));
   essai(() => db.prepare("SELECT nom, places FROM local WHERE nom LIKE 'Tc%'").all(), []).forEach(l => {
@@ -457,7 +454,7 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
       if (Math.min(o.h2, z) - Math.max(o.h1, a) < 30) return;
       const l = (slots[o.w + '-' + o.j + '-' + b] ??= []);
       if (l.some(x => x[0] === idx[o.s])) return;   // une salle, un occupant par bloc
-      // sixième valeur : la ligne de l'export (3.5.928) ; septième : les minutes réellement réservées dans la plage (3.6.011)
+      // sixième valeur : la ligne de l'export ; septième : les minutes réellement réservées dans la plage
       l.push([idx[o.s], N(nom), N(form), eff ?? null, sans ? 1 : 0, o.ri, Math.min(o.h2, z) - Math.max(o.h1, a)]);
     });
   }
@@ -476,7 +473,7 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
   return { resume, donnees };
 }
 
-/** LA SESSION DE JANVIER (3.5.935) : lit l'horaire des examens et calcule les effectifs (HELB : fichier déposé ; IIP : Lucie). */
+/** LA SESSION DE JANVIER : lit l'horaire des examens et calcule les effectifs (HELB : fichier déposé ; IIP : Lucie). */
 export async function composerExamens(buf, { helbBuf, annee }) {
   const { lireHoraireExamens, effectifsExamens } = await import('./examensJanvier.js');
   const x = await lireHoraireExamens(buf);

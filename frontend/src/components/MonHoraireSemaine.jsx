@@ -6,7 +6,7 @@ import { Fenetre, Encadre } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 
 /**
- * MON HORAIRE DE LA SEMAINE (3.1.464, Charles, 29 octobre 2026 : « je veux voir l'horaire »). Mes cours
+ * MON HORAIRE DE LA SEMAINE. Mes cours
  * → rail. Les séances de la semaine, lundi → dimanche, À L'ÉCHELLE DU TEMPS : deux heures ont la même
  * hauteur partout. Mêmes séances que Ma journée et les présences (`GET /api/mes-cours/semaine`) — celles
  * qui nomment le professeur. Une séance annulée reste visible, barrée : on la cherchait.
@@ -22,7 +22,7 @@ function Seance({ s, style, onClick = null }) {
   return (
     <Balise type={Balise === 'button' ? 'button' : undefined} onClick={Balise === 'button' ? () => onClick(s) : undefined} className={`absolute left-1 right-1 rounded-r-champ px-2 py-1 overflow-hidden text-left
                      ${s.annule ? 'bg-white border border-dashed border-slate-300 text-slate-400 line-through' : ''}`}
-      /* Chaque cours sa couleur, bande plus foncée que le fond, sans filet (3.5.085) ; la visite garde l'accent. */
+      /* Chaque cours sa couleur, bande plus foncée que le fond, sans filet ; la visite garde l'accent. */
       style={{ ...style, ...(s.annule ? {} : s.visite ? { background: 'color-mix(in srgb, var(--c-accent) 16%, var(--blanc, #fff))', borderLeft: '4px solid var(--c-accent)' }
         : styleTuileCours(s.cours_code, { filet: false })) }}
       title={`${s.cours_nom} — ${hm(s.heure_debut)} à ${hm(s.heure_fin)}${s.local ? ` — ${s.local}` : ''}${s.annule ? ' — annulée' : ''}`}>
@@ -34,7 +34,7 @@ function Seance({ s, style, onClick = null }) {
   );
 }
 
-/* `enLigne` (3.5.150, l'espace enseignant : « une structure par heures, comme dans l'horaire normal ») : la même semaine, sans
+/* `enLigne` : la même semaine, sans
    fenêtre ; `onSeance(s)` ouvre les présences d'une séance ; `avecAgenda` pose au-dessus de chaque jour ce que dit l'agenda de
    l'école (congé, fermeture, férié, grand moment, examens et délibérations) et grise un jour fermé. */
 const TEINTE_JOUR = { ferme: '#64748B', conge: '#94A3B8', ferie: '#94A3B8', moment: 'var(--c-disponible, #2F6FB0)', formation: 'var(--c-reussi, #3E7D5E)',
@@ -101,7 +101,7 @@ export default function MonHoraireSemaine({ onFermer, enLigne = false, onSeance 
                 <div key={h} className="absolute right-1.5 text-mention text-slate-400 tabular-nums"
                   style={{ top: 28 + hautAgenda + (avecAgenda ? 1 : 0) + (h * 60 - debut) * ppm - 6 }}>{h} h</div>))}
             </div>
-            {/* Un seul cadre (3.5.085) : les jours sont des colonnes séparées par un filet, pas des cadres. */}
+            {/* Un seul cadre : les jours sont des colonnes séparées par un filet, pas des cadres. */}
             <div className="flex-1 grid min-w-0 border border-slate-200 rounded-champ overflow-hidden divide-x divide-slate-200 bg-white" style={{ gridTemplateColumns: `repeat(${visibles.length}, minmax(0, 1fr))` }}>
               {visibles.map(j => {
                 const i = jours.indexOf(j);

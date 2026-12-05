@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) L'ÉVALUATION DU PERSONNEL (3.5.605, Charles, 21 novembre 2026 — cahier des charges « Module Évaluation du personnel » v1.0 ;
-   tranché : construit et mis en production ; une clé PROPRE, posée sur la production seule ; Personnel → Évaluations, et visible dans
-   son espace pour le membre du personnel évalué ; code TOTP redemandé, valable 15 minutes).
+/* (CS) L'ÉVALUATION DU PERSONNEL.
 
    LES DROITS SE PORTENT PAR ÉVALUATION, JAMAIS PAR FONCTION : on y entre comme évalué, comme évaluateur, ou comme gestionnaire (la
    direction : admin, directeur — la direction adjointe n'est PAS gestionnaire, elle est la première évaluée). Être direction adjointe
@@ -105,7 +103,7 @@ export const ECHELLES = {
     { v: 4, l: 'Maîtrise autonome, capable de former d’autres personnes' }, { v: 'NO', l: 'Non observable' }] },
 };
 
-/* LE RÉFÉRENTIEL DE LA DIRECTION ADJOINTE — le formulaire « Auto-évaluation 2026 » (repris le 21 novembre 2026). */
+/* LE RÉFÉRENTIEL DE LA DIRECTION ADJOINTE — le formulaire « Auto-évaluation 2026 ». */
 const REFERENTIEL_DA = { sections: [
   { id: 'annee', titre: 'Votre année en bref', type: 'texte', champs: [
     { id: 'realisations', libelle: 'Trois réalisations significatives de l’année. Pour chacune : la situation, votre action et le résultat obtenu.' },
@@ -193,7 +191,7 @@ export async function envoyerCodeDeverrou(userId) {
   db.prepare(`INSERT INTO eval_deverrou (user_id, code_empreinte, code_expire, code_essais) VALUES (?,?,?,0)
     ON CONFLICT(user_id) DO UPDATE SET code_empreinte = excluded.code_empreinte, code_expire = excluded.code_expire, code_essais = 0`)
     .run(userId, crypto.createHash('sha256').update(code).digest('hex'), Date.now() + 10 * 60000);
-  // UN ENVOI QUI ÉCHOUE SE DIT (3.5.609, Charles : « je ne reçois pas le code ») : l'écran annonçait « code envoyé » quoi qu'il arrive.
+  // UN ENVOI QUI ÉCHOUE SE DIT : l'écran annonçait « code envoyé » quoi qu'il arrive.
   const r = await envoyerEmail({ to: u.email, subject: 'Lucie — votre code pour les évaluations',
     html: templateNotif({ titre: 'Votre code', corps: `<p>Votre code pour ouvrir les évaluations dans Lucie : <b style="font-size:20px;letter-spacing:3px">${code}</b></p><p>Il vaut dix minutes. Si vous ne l’avez pas demandé, ignorez ce message.</p>` }) })
     .catch(e => ({ ok: false, erreur: e.message }));
@@ -375,8 +373,7 @@ export function modifierBrouillon(ev, b, user) {
       chiffrer(nettoyerObjectifs(b.objectifs)), b.referentiel_id ? Number(b.referentiel_id) : null, ev.id);
 }
 
-/** (3.6.069) LA DATE DE REMISE SE POSE OU SE DÉPLACE APRÈS L'OUVERTURE (Charles : « comment je mets la date de remise ? » — elle ne
-    se réglait que sur le brouillon). Direction, jusqu'à la validation ; l'autre partie et l'évalué sont prévenus. */
+/** LA DATE DE REMISE SE POSE OU SE DÉPLACE APRÈS L'OUVERTURE. Direction, jusqu'à la validation ; l'autre partie et l'évalué sont prévenus. */
 export function changerRemise(ev, date, user) {
   if (!estGestionnaire(user)) throw erreur(403, 'Réservé à la direction.');
   if (['validee', 'archivee'].includes(ev.etat)) throw erreur(409, 'Une évaluation validée ne change plus.');
@@ -522,7 +519,7 @@ export function supprimerBrouillon(ev, user) {
 // ── Les référentiels ─────────────────────────────────────────────────────────
 export function referentiels() {
   return db.prepare('SELECT id, fonction, version, titre, en_vigueur_le, cree_par, structure FROM eval_referentiel ORDER BY fonction, version DESC').all()
-    .map(r => ({ ...r, structure: JSON.parse(r.structure), echelles: ECHELLES,   // (3.6.065) pour l'aperçu du référentiel
+    .map(r => ({ ...r, structure: JSON.parse(r.structure), echelles: ECHELLES,   // pour l'aperçu du référentiel
       utilise: db.prepare('SELECT COUNT(*) n FROM eval_evaluation WHERE referentiel_id = ?').get(r.id).n }));
 }
 /** Une nouvelle VERSION (jamais une réécriture : une évaluation garde la version de sa création). */

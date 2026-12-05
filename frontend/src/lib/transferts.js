@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-// LES TRANSFERTS FERMÉS (3.1.332) — Configuration → Transferts. Une porte fermée pour l'année ne
+// LES TRANSFERTS FERMÉS — Configuration → Transferts. Une porte fermée pour l'année ne
 // s'affiche plus ; le serveur la refuse de toute façon. Voir backend/src/lib/transferts.js.
 import { useEffect, useState } from 'react';
 import { authHeaders } from './api.js';

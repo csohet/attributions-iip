@@ -5,16 +5,13 @@ import { authHeaders } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
 import { Fenetre, OutilFenetre, ListeEtats, LigneEtat, Encadre, Tableau, TableauEntete, Th, Td, Tr, TrTotal, PastilleEtat, BulleAide } from './ui.jsx';
 
-/* MES EXAMENS — LA PAGE DE GARDE (3.5.234, Charles, 8 novembre 2026 : « depuis l'espace prof, l'enseignant doit pouvoir générer sa
-   page de garde, avec les données de Lucie : son nom, prénom, année, UE, cours, AA qui seront évalués » ; « pas dans Mes cours mais
-   dans l'espace prof »). Espace enseignant → Mes examens : ses cours de l'année et leurs épreuves datées ; pour chacun, la page de
+/* MES EXAMENS — LA PAGE DE GARDE. Espace enseignant → Mes examens : ses cours de l'année et leurs épreuves datées ; pour chacun, la page de
    garde réglementaire préremplie — l'année, la session, la section, l'unité, le cours, son nom, la date et l'horaire du calendrier
    des sessions (modifiables), les acquis qu'il coche, avec ses questions et ses points —, vierge ou une par étudiant.
    Serveur : /api/examens/mes-epreuves, /api/examens/cours/:cours. */
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 
-/* LA GRILLE DE L'EXAMEN (3.5.240, Charles : « créer la grille complète de l'examen : autant de lignes que de questions, attribuées à
-   un AA, avec somme automatique »). Une ligne par question — numéro, intitulé, acquis, points (au demi-point) ; les sommes par acquis
+/* LA GRILLE DE L'EXAMEN. Une ligne par question — numéro, intitulé, acquis, points (au demi-point) ; les sommes par acquis
    et le total se calculent à mesure ; la grille se garde d'elle-même et la page de garde l'imprime. */
 const num = n => String(Math.round(n * 100) / 100).replace('.', ',');
 const vierge = i => ({ num: `Q${i + 1}`, libelle: '', aa_code: '', points: '' });
@@ -141,7 +138,7 @@ export default function MesExamens() {
   const date = x => (x?.d ? `${fr(x.d)}${x.h ? ` à ${String(x.h).slice(0, 5)}` : ''}${x.l ? `, ${x.l}` : ''}` : null);
   return (
     <div className="space-y-4">
-      {/* 3.5.986 — Le texte permanent passe derrière « ? » (Charles, 4 décembre 2026). */}
+      {/* Le texte permanent passe derrière « ? ». */}
       <h1 className="titre-ecran flex items-center gap-2">Mes examens
         <BulleAide titre="Mes examens">Vos cours de {d.annee} et leurs épreuves. Pour chacun, la page de garde réglementaire, préremplie par Lucie : il ne vous reste qu’à composer la grille : une ligne par question, son acquis, ses points ; les sommes se font seules. Le questionnaire part ensuite au secrétariat (examens@institut-prigogine.be), un mois avant l’épreuve.</BulleAide></h1>
       {!d.cours.length ? <Encadre etat="neutre" titre="Aucun cours">Aucun cours attribué cette année.</Encadre>

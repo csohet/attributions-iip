@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const r = Router();
 
-/* LES ATTRIBUTIONS DES ANNÉES PASSÉES (3.5.195) : un fichier, une simulation, puis l'écriture — tout ou rien. Moteur :
+/* LES ATTRIBUTIONS DES ANNÉES PASSÉES : un fichier, une simulation, puis l'écriture — tout ou rien. Moteur :
    lib/importAttributions.js. Direction et secrétariat. */
 r.post('/import-historique', authRequired, roleRequired('admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'), (req, res) => {
   const texte = String(req.body?.texte || '');
@@ -32,7 +32,7 @@ r.post('/import-historique', authRequired, roleRequired('admin', 'directeur', 'd
 
 // ── Analyse de l'autonomie d'une UE (intervalle min/max) ─────────────────────
 // Borne MIN = ue_aut × le multiple que TOUS les cours atteignent ; borne MAX = ue_aut × le multiple du plus dédoublé
-// (règle de Charles, 3.5.680), par organisation ; pour l'UE entière, la somme des organisations.
+// par organisation ; pour l'UE entière, la somme des organisations.
 function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
   const ue = ueRow || db.prepare('SELECT ue_per_cours, ue_aut FROM ue WHERE ue_num = ? AND annee_scolaire = ?').get(ue_num, annee);
   if (!ue) return null;
@@ -44,9 +44,7 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
   const ueAut = ue.ue_aut || 0;
   const perCoursDP = ue.ue_per_cours || 0; // périodes de cours prévues au DP (hors autonomie)
 
-  /* UNE ORGANISATION OUVERTE POUR DE L'EPT SEULEMENT (3.5.877, Charles, UE 282 org. 2 : « une UE ouverte pour de l'EPT uniquement
-     n'est pas soumise à la règle de l'autonomie ni aux multiples ; par contre, si c'est une ligne 95, c'est minimum 40 périodes ;
-     sinon non »). Toutes ses lignes (hors congé) sont de l'encadrement (codes 91 à 99) ou marquées EPT. */
+  /* UNE ORGANISATION OUVERTE POUR DE L'EPT SEULEMENT. Toutes ses lignes (hors congé) sont de l'encadrement (codes 91 à 99) ou marquées EPT. */
   if (numOrg != null) {
     const ls = db.prepare(`SELECT coordination_encadrement ce, cours_ept_ad ept, COALESCE(periodes_attribuees, 0) p, COALESCE(autonomie_attribuee, 0) a
       FROM attribution WHERE ue_num = ? AND section = ? AND annee_scolaire = ? AND COALESCE(en_conge, 0) = 0
@@ -95,7 +93,7 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
     if (ratio >= 2 && Number.isInteger(ratio)) multipleObligatoire = ratio;
   }
 
-  let attendu = null;   // bornes et verdict : plus bas, après le détail par cours (règle de 3.5.680)
+  let attendu = null;   // bornes et verdict : plus bas, après le détail par cours
 
   // Détail par cours : multiple du DP atteint
   const attribParCours = db.prepare(
@@ -103,13 +101,10 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
   ).all(ue_num, section, annee, ...orgP);
   const perParCours = {};
   for (const a of attribParCours) perParCours[a.code_cours] = a.per || 0;
-  /* CE QUE REÇOIT UN ÉTUDIANT (3.5.853, Charles, 250.1 : « tu indiques que la grille n'est pas complète alors que dans les
-     attributions cela semble complet » ; tranché : l'étudiant doit recevoir les périodes du dossier). Un étudiant n'est que dans
+  /* CE QUE REÇOIT UN ÉTUDIANT. Un étudiant n'est que dans
      un groupe par activité : il reçoit, par activité, les périodes d'UN groupe — entre le plus petit et le plus grand groupe.
-     L'AUTONOMIE COMPTE (3.5.855, Charles : « tu ne comptes pas l'autonomie ») ; hors lignes remplacées, hors encadrement (91 à 99). */
-  /* LE RÉEL, PAS LES PAPIERS (3.5.898, Charles, UE 282 et 286 : « il faut que TOUS les étudiants aient la grille ; il y a une
-     différence entre ce qui est attribué dans les papiers et la réalité » ; tranché : deux couches, l'écart montré ; la grille =
-     les périodes du dossier COURS PAR COURS, plus l'autonomie de l'UE). Dans une activité à plusieurs groupes, chaque groupe vit
+     L'AUTONOMIE COMPTE ; hors lignes remplacées, hors encadrement (91 à 99). */
+  /* LE RÉEL, PAS LES PAPIERS. Dans une activité à plusieurs groupes, chaque groupe vit
      ce que vit le groupe le mieux servi (lib/reelAttributions.js) ; les papiers restent ce qu'ils sont (multiples, autonomie).
      Toutes les lignes, IIP et HELB : l'étudiant reçoit l'enseignement quel que soit le contrat. */
   const reel = reelParCours(db.prepare(`SELECT code_cours, activite_id, code, COALESCE(periodes_attribuees, 0) p, COALESCE(autonomie_attribuee, 0) au
@@ -148,15 +143,13 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
     const autEtu = Math.round(coursDetail.reduce((t, c) => t + (c.etudiant_aut || 0), 0) * 100) / 100;
     const coursCourts = coursDetail.filter(c => c.dp > 0 && (c.per > 0 || c.etudiant_per > 0) && !c.etudiant_ok);
     return { min, max, dossier, autonomie: autEtu, cours_courts: coursCourts.map(c => ({ code: c.code_cours, recu: c.etudiant_per, dp: c.dp })),
-      // CE QUI EST OBLIGATOIRE, CE SONT LES COURS (3.5.900, Charles : « l'étudiant doit avoir ce qui est dans cours ; le reste peut
+      // CE QUI EST OBLIGATOIRE, CE SONT LES COURS (« l'étudiant doit avoir ce qui est dans cours ; le reste peut
       // servir à de la remédiation, concerner certains étudiants ») : chaque cours, ses périodes du dossier ; l'autonomie n'entre
       // pas dans ce contrôle — elle a sa propre règle (plancher, plafond).
       ok: !actifs.length || !coursCourts.length };
   })();
 
-  /* LA RÈGLE DE CHARLES (3.5.680, 24 novembre 2026 : « autant de fois qu'il y a de multiples de TOUS les cours, avec au
-     maximum autant de fois qu'il y a de multiples du plus grand » ; « si deux organisations, le calcul se fait PAR
-     organisation »). Minimum = autonomie du dossier × le multiple que TOUS les cours atteignent (le cours le moins
+  /* LA RÈGLE DE CHARLES. Minimum = autonomie du dossier × le multiple que TOUS les cours atteignent (le cours le moins
      dédoublé) ; maximum = autonomie × le multiple du cours le plus dédoublé. Elle remplace « + 20 % des périodes
      ajoutées ». Pour l'UE entière (sans organisation désignée), les bornes sont la SOMME de celles de ses organisations. */
   const r2 = x => Math.round(x * 100) / 100;
@@ -176,8 +169,7 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
   if (multipleObligatoire) attendu = ueAut * multipleObligatoire;
   const ok = autAttribuee >= min - 0.5 && autAttribuee <= max + 0.5;
 
-  /* UN COURS NE PEUT JAMAIS MANQUER (3.5.680, Charles : « il ne peut JAMAIS manquer un cours ! Sauf si c'est une UE en
-     EPT, ligne 95, 96… »). Dans une organisation, chaque cours du dossier (hors Z) a au moins une ligne ; une UE dont
+  /* UN COURS NE PEUT JAMAIS MANQUER. Dans une organisation, chaque cours du dossier (hors Z) a au moins une ligne ; une UE dont
      l'organisation porte des lignes d'encadrement (codes 91 à 99) en est dispensée. */
   const enEPT = !!db.prepare(`SELECT 1 FROM attribution WHERE ue_num = ? AND section = ? AND annee_scolaire = ?
       AND coordination_encadrement IN ('91','92','93','94','95','96','97','98','99')` + orgClause + ' LIMIT 1').get(ue_num, section, annee, ...orgP);
@@ -192,8 +184,7 @@ function analyseAutonomieUE(ue_num, section, annee, ueRow, numOrg = null) {
     message = `${manquants.length > 1 ? 'Les cours' : 'Le cours'} ${manquants.join(', ')} n'${manquants.length > 1 ? 'ont' : 'a'} aucune ligne`
       + `${numOrg != null ? ` dans l'organisation ${numOrg}` : ''} : un cours ne peut jamais manquer (sauf une UE en EPT).`;
   } else if (!etudiantUE.ok) {
-    /* L'UE ENTIÈRE, AUTONOMIE COMPRISE (3.5.855, Charles : « si le DP prévoit cours 1 : 20, cours 2 : 60 et autonomie 20, l'étudiant
-       doit, pour l'UE, avoir 100 périodes — même si c'est déclaré autrement »). Les cours peuvent se répartir autrement ; le total
+    /* L'UE ENTIÈRE, AUTONOMIE COMPRISE. Les cours peuvent se répartir autrement ; le total
        d'un étudiant (un groupe par activité, cours + autonomie) doit atteindre le total du dossier. */
     etat = 'cours';
     // En RÉEL : chaque groupe d'une activité suit ce que suit le groupe le mieux servi.
@@ -274,8 +265,7 @@ function clausePerimetre(req, alias = 'a') {
 }
 
 /**
- * LA BASCULE D'ORGANISATION (Charles, 30 septembre 2026 : « je sélectionne les
- * lignes — cours ou activités — qui passent en orga 2 »). Le tronc commun
+ * LA BASCULE D'ORGANISATION. Le tronc commun
  * d'Optométrie est suivi aussi par les orthoptistes : une organisation par
  * section — Optométrie en 1, Orthoptie en 2 (3 pour la 282). Les lignes
  * cochées sont DÉPLACÉES, pas recopiées : elles prennent l'organisation et la
@@ -320,7 +310,7 @@ r.get('/basculer/:ueNum', authRequired, roleRequired(...ROLES_BASCULE), (req, re
   const organisations = [...occ.entries()].sort((a, b) => a[0] - b[0]).map(([n, secs]) => ({ num: n, sections: [...secs] }));
   const ue = db.prepare('SELECT ue_nom, ue_aut, ue_per_cours FROM ue WHERE ue_num = ? ORDER BY (annee_scolaire = ?) DESC LIMIT 1').get(ueNum, annee);
   // CE QUE PRÉVOIT LE DOSSIER PÉDAGOGIQUE, en regard de ce qui est attribué
-  // (Charles, 30 septembre 2026) : les périodes professeur de chaque cours, et
+  // les périodes professeur de chaque cours, et
   // l'autonomie de l'unité. Les activités Z ne comptent pas (per_etudiant).
   const cours = db.prepare(`SELECT cours_code, cours_nom, cours_per, ct_pp FROM cours
       WHERE ue_num = ? AND annee_scolaire = ? AND cours_code IS NOT NULL ORDER BY cours_num, cours_code`).all(ueNum, annee);
@@ -377,10 +367,7 @@ r.post('/basculer', authRequired, roleRequired(...ROLES_BASCULE), (req, res) => 
 });
 
 /**
- * RÉPARTIR ENTRE DEUX ORGANISATIONS SANS RIEN EFFACER (Charles, 30 septembre
- * 2026 : « je ne veux pas effacer mes groupes, mais je peux mettre zéro
- * période ; je dois rester dans les multiples ; je DOIS avoir dans mon orga 2
- * au moins un groupe de chaque cours et une part d'autonomie »). Trois gestes,
+ * RÉPARTIR ENTRE DEUX ORGANISATIONS SANS RIEN EFFACER. Trois gestes,
  * écrits d'un bloc après vérification :
  *   · copies  — une ligne recopiée dans l'organisation cible (même cours,
  *               activité, enseignant, contrat, groupe), avec ses périodes ;
@@ -981,9 +968,7 @@ r.get('/autonomie-ue', authRequired, withSectionScope, (req, res) => {
   res.json(map);
 });
 
-/* COMPLÉTER L'AUTONOMIE D'UNE UE (Charles, 24 novembre 2026 : « Lucie propose pour chaque ligne l'autonomie au prorata
-   de ses périodes, montre l'avant et l'après ligne par ligne, et n'écrit qu'après confirmation ; les lignes en congé
-   restent à 0 »). Calcul : lib/completerAutonomie.js. Simulation par défaut ; l'écriture suit EXACTEMENT le PATCH d'une
+/* COMPLÉTER L'AUTONOMIE D'UNE UE. Calcul : lib/completerAutonomie.js. Simulation par défaut ; l'écriture suit EXACTEMENT le PATCH d'une
    ligne — mêmes droits (geste attributions.modifier, section accessible), instantané avant, updated_by, journal
    modification_log, et une écriture par une coordination repasse la ligne « à valider ». Tout ou rien. */
 r.post('/autonomie/completer', authRequired, gesteRequis('attributions.modifier'), (req, res) => {
@@ -996,7 +981,7 @@ r.post('/autonomie/completer', authRequired, gesteRequis('attributions.modifier'
   if (section && (!sectionPermise(req, section) || !canAccessSection(req.user, section))) {
     return res.status(403).json({ error: 'Section hors de votre périmètre.' });
   }
-  // Les bornes sont celles du contrôle, organisation par organisation (3.5.680) : l'outil vise ce que le contrôle vérifie.
+  // Les bornes sont celles du contrôle, organisation par organisation : l'outil vise ce que le contrôle vérifie.
   const bornes = (sec, org) => { const a = analyseAutonomieUE(ueNum, sec, annee, null, org); return a ? { min: a.min, max: a.max } : null; };
   const p = proposerAutonomie({ annee, ueNum, section, sections: sectionsDe(req), arrondi: b.arrondi, bornes });
   if (p.erreur) return res.status(409).json({ error: p.erreur });
@@ -1023,7 +1008,7 @@ r.post('/autonomie/completer', authRequired, gesteRequis('attributions.modifier'
   res.json({ simulation: false, ecrites: aEcrire.length, ...p });
 });
 
-/* RÉÉQUILIBRER COURS ET AUTONOMIE (3.5.875, Charles, UE 255 : « une aide qui propose de mettre XX en autonomie »). Calcul :
+/* RÉÉQUILIBRER COURS ET AUTONOMIE. Calcul :
    lib/reequilibrerUE.js. Même porte et mêmes gardes que « Compléter l'autonomie » : simulation par défaut, tout ou rien,
    instantané avant chaque ligne, journal, une écriture par une coordination repasse la ligne « à valider ». */
 r.post('/reequilibrer', authRequired, gesteRequis('attributions.modifier'), (req, res) => {
@@ -1091,8 +1076,7 @@ r.get('/ue-mention', authRequired, withSectionScope, (req, res) => {
 // Permet de re-proposer les cours du référentiel qui n'ont aucune attribution (ex. ligne supprimée).
 r.get('/cours-manquants', authRequired, withSectionScope, (req, res) => {
   const { annee, ue_num, section } = req.query;
-  /* PAR ORGANISATION (3.5.681, Charles, UE 333 : « il ne veut pas ajouter le cours 333.2 quand je clique sur + » — 333.2 avait
-     une ligne en organisation 1, pas en 2, et la liste ne regardait que l'UE entière). Un cours ne peut jamais manquer
+  /* PAR ORGANISATION. Un cours ne peut jamais manquer
      dans une organisation : avec `num_organisation`, la liste est celle des cours sans ligne DANS cette organisation. */
   const numOrg = req.query.num_organisation ? Number(req.query.num_organisation) : null;
   if (!annee) return res.status(400).json({ error: 'annee requise' });
@@ -1374,7 +1358,7 @@ r.post('/', authRequired, gesteRequis('attributions.modifier'), (req, res) => {
   db.prepare(`INSERT INTO modification_log (attribution_id, utilisateur_id, action) VALUES (?,?,?)`).run(
     result.lastInsertRowid, req.user.id, 'create'
   );
-  // PAYÉE SUR FONDS PROPRES (3.1.385) : l'école paie, pas la FWB.
+  // PAYÉE SUR FONDS PROPRES : l'école paie, pas la FWB.
   if (a.fonds_propres) { try { db.prepare('UPDATE attribution SET fonds_propres = 1 WHERE id = ?').run(result.lastInsertRowid); } catch { /* colonne absente */ } }
   saveSnapshot(result.lastInsertRowid, 'create', req.user);
   res.status(201).json({ id: result.lastInsertRowid });
@@ -1400,9 +1384,9 @@ r.patch('/:id', authRequired, gesteRequis('attributions.modifier'), (req, res) =
     'professeur_id','cours_ept_ad','coordination_encadrement',
     'modification_attribution','commentaire','commentaire_2','statut_exception',
     'per_etudiant_total_dp','periodes_attribuees','autonomie_attribuee','helb_nature',
-    // PAYÉE SUR FONDS PROPRES (3.1.385, Charles, 15 octobre 2026) : sinon la FWB paie, et la ligne ne coûte rien à l'école.
+    // PAYÉE SUR FONDS PROPRES : sinon la FWB paie, et la ligne ne coûte rien à l'école.
     'fonds_propres',
-    // LA COORDINATION QUI SUPERVISE LE GROUPE (tronc commun, 3.5.109) : posée par la direction et le secrétariat seulement.
+    // LA COORDINATION QUI SUPERVISE LE GROUPE : posée par la direction et le secrétariat seulement.
     'coordination_section'
   ];
   if ('coordination_section' in req.body) {
@@ -1782,7 +1766,7 @@ r.post('/auto-fill-periodes', authRequired, roleRequired('admin', 'editeur', 'co
 // ─── POST /attributions/copier-section ───────────────────────────────────────
 // Copie toutes les attributions d'une section/année source vers une autre année.
 // - Si des attributions existent déjà en destination : bloque (sauf force=true admin)
-// DEUX ROUTES PORTAIENT CE NOM (3.1.428) : la première, réservée à l'admin et
+// DEUX ROUTES PORTAIENT CE NOM : la première, réservée à l'admin et
 // recopiant TOUTES les colonnes (validation de l'an passé comprise), masquait
 // celle-ci. Une seule désormais : colonnes de travail seulement, périmètre de
 // section, l'écrasement réservé à l'admin et fait dans la même transaction.
@@ -1867,7 +1851,7 @@ r.post('/creer-depuis-cours', authRequired, roleRequired('admin', 'editeur', 'co
   if (!annee || !cours_code || !ue_num || !section) {
     return res.status(400).json({ error: 'annee, cours_code, ue_num et section requis' });
   }
-  // Le périmètre se pose sur chaque porte (3.1.428) : une coordination ne crée que dans ses sections.
+  // Le périmètre se pose sur chaque porte : une coordination ne crée que dans ses sections.
   if (!sectionPermise(req, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
   // Le cours doit exister dans le DP
   const cours = db.prepare(`SELECT * FROM cours WHERE cours_code = ? AND annee_scolaire = ? AND section = ? AND ue_num = ?`)

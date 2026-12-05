@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LE BUDGET COMPARÉ (3.5.501, Charles, 16 novembre 2026 : « pour le budget, toujours un indicateur par rapport aux autres sections et
-   l'ASBL, sur base de données historiques mais aussi actualisées sur base des bilans et de la gestion interne dans Lucie — par exemple le
-   coût par étudiant du budget de la section » ; maquette validée : quatre indicateurs). Par section et par année civile :
+/* LE BUDGET COMPARÉ. Par section et par année civile :
    — PRÉVU PAR ÉTUDIANT : lignes du module Budget non refusées (HTVA) ÷ effectif du budget (figé au 01/11 de l'année précédente).
    — RÉALISÉ PAR ÉTUDIANT (bilans) : charges de la section dans la synthèse des budgets et comptes de l'ASBL, côté HELB et côté IIP, du
      dernier exercice réalisé complet ÷ effectif de cet exercice. L'exercice en cours n'a pas de réalisé : l'engagé de Lucie le dit.
@@ -48,7 +46,7 @@ export function budgetCompare(annee) {
   const groupeDe = new Map(db.prepare('SELECT id, groupe FROM budget_categorie').all().map(c => [c.id, c.groupe]));
   const lignes = db.prepare("SELECT section, prix_unitaire, quantite, statut, categorie_id FROM budget_ligne WHERE annee_civile = ? AND statut != 'refuse'").all(annee);
   const seuil = SB.parametres?.seuil_invest ?? 500;
-  // Sans aucune dépense encodée dans le module, l'exécution ne dit rien : « aucune dépense encodée » (3.5.507).
+  // Sans aucune dépense encodée dans le module, l'exécution ne dit rien : « aucune dépense encodée ».
   const aDesDepenses = !!db.prepare('SELECT 1 FROM budget_depense WHERE annee_civile = ? LIMIT 1').get(annee);
   const engageDe = new Map(db.prepare('SELECT section, SUM(montant_htva) t FROM budget_depense WHERE annee_civile = ? GROUP BY section').all(annee).map(x => [x.section, x.t || 0]));
   const sections = SB.sections.filter(x => x.effectif > 0 || lignes.some(l => l.section === x.section)).map(x => {
@@ -60,7 +58,7 @@ export function budgetCompare(annee) {
     const realise = exR ? R.par[x.section]?.[String(exR)] ?? null : null;
     const effR = realise != null ? effectifDe(x.section, exR) : null;
     return { section: x.section, effectif: eff, enveloppe: x.enveloppe, prevu: r0(prevu), fonctionnement: r0(fonct), investissements: r0(inv), engage: r0(engage),
-      // Le prévu TOTAL par étudiant (3.5.507, tranché : l'indicateur principal) ; le fonctionnement et les investissements à côté.
+      // Le prévu TOTAL par étudiant ; le fonctionnement et les investissements à côté.
       prevu_total_etudiant: eff ? r1(prevu / eff) : null, prevu_etudiant: eff ? r1(fonct / eff) : null, investissements_etudiant: eff ? r1(inv / eff) : null,
       execution: prevu && aDesDepenses ? Math.round((engage / prevu) * 100) : null,
       realise, effectif_realise: effR, realise_etudiant: realise != null && effR ? r0(realise / effR) : null,

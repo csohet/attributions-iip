@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * CHOISIR UN ÉTUDIANT EN TAPANT (Charles, 7 octobre 2026 : « si je tape Cha,
- * il doit proposer tous les noms ou prénoms avec CHA… le même système partout
- * dans les zones de saisie »).
+ * CHOISIR UN ÉTUDIANT EN TAPANT.
  *
  * On tape ; les étudiants dont le nom, le prénom ou le matricule contient ce
  * qu'on a tapé s'affichent — sans accents ni casse, chaque mot doit se

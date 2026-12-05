@@ -67,7 +67,7 @@ export function migrerBudget(dbx) {
     `);
     console.log('[migration] Tables budget créées');
   } catch (e) { console.error('[migration] budget :', e.message); }
-  /* LE RÉFÉRENTIEL CORRIGÉ, UNE FOIS (Charles, 10 octobre 2026). Le canevas 2026 emploie
+  /* LE RÉFÉRENTIEL CORRIGÉ, UNE FOIS. Le canevas 2026 emploie
      dans sa colonne A huit comptes absents de sa propre liste déroulante : ils entrent au
      référentiel. Et les treize comptes HELB sortent de la liste de choix — INACTIFS, pas
      effacés : une pièce ancienne qui les cite reste lisible. Aucune ligne ne les utilisait. */
@@ -225,15 +225,15 @@ r.get('/', authRequired, (req, res) => {
   });
 });
 
-// ── Le budget comparé : chaque section face aux autres et à l'ASBL (3.5.501) ─────────────────────────────
+// ── Le budget comparé : chaque section face aux autres et à l'ASBL ─────────────────────────────
 /* Des montants par étudiant, des taux : rien d'une ligne d'une autre section ne sort (« compter sans énumérer »). */
 r.get('/compare', authRequired, (req, res) => {
   const annee = Number(req.query.annee) || new Date().getFullYear();
   try { res.json(budgetCompare(annee)); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// ── Le budget prévu d'UNE section, pour sa fiche, le dossier COPIL et la présentation (3.5.500) ──────────
-/* Charles, 16 novembre 2026 : « une partie budget qui va chercher dans nos budgets ce qui a été prévu » ; tranché : le module Budget des
+// ── Le budget prévu d'UNE section, pour sa fiche, le dossier COPIL et la présentation ──────────
+/* ; tranché : le module Budget des
    sections, l'année civile en cours et la suivante. Par année : l'enveloppe disponible, le fonctionnement et les investissements prévus,
    l'engagé, la répartition par catégorie, puis les lignes (refusées comprises, marquées). Le coussin et l'enveloppe brute ne partent que
    vers la direction (la coordination ne voit que le disponible, règle du module). */
@@ -305,7 +305,7 @@ r.post('/ligne', authRequired, roleRequired('admin', 'directeur', 'directeur_adj
   if (!peutEcrire(req.user, l.section)) {
     return res.status(403).json({ error: 'Section hors de votre périmètre' });
   }
-  /* LA COORDINATION ÉCRIT, LA DIRECTION ARBITRE (Charles, 1er novembre 2026) : la ligne entre « prévue » ;
+  /* LA COORDINATION ÉCRIT, LA DIRECTION ARBITRE : la ligne entre « prévue » ;
      seul l'arbitrage (route /arbitrer, direction) la dit retenue ou refusée. */
   const c = champsLigne(l);
   const info = db.prepare(`
@@ -331,8 +331,7 @@ r.put('/ligne/:id', authRequired, roleRequired('admin', 'directeur', 'directeur_
   // L'arbitrage est à la direction : la coordination ne change pas le statut d'une ligne.
   const statut = estDirection(req.user) && ['prevu', 'arbitre', 'refuse'].includes(l.statut) ? l.statut : ligne.statut;
   const c = champsLigne(l);
-  /* LA SECTION SE CORRIGE (3.1.274, Charles, 10 octobre 2026 : « j'ai mis Restart et ce
-     n'est pas le cas ; c'est Psychologue, qui n'existe pas — donc Autres »). Une ligne
+  /* LA SECTION SE CORRIGE. Une ligne
      rangée dans la mauvaise section change de casier avec ses dépenses ; on doit
      pouvoir écrire dans les deux. */
   const nouvelle = String(l.section || ligne.section).trim();
@@ -408,7 +407,7 @@ r.post('/import', authRequired, roleRequired('admin', 'directeur', 'directeur_ad
   const autorisees = sectionsAutorisees(req.user);
   const refusees = new Set();
 
-  // LE TABLEAU DE LUCIE SE RÉIMPORTE ENTIER (3.5.624, Charles : « j'ai mis le document à jour ») : catégorie, priorité, mois,
+  // LE TABLEAU DE LUCIE SE RÉIMPORTE ENTIER : catégorie, priorité, mois,
   // justification, devis ; le statut (l'arbitrage) seulement par la direction.
   const ins = db.prepare(`
     INSERT INTO budget_ligne (annee_civile, section, compte_ref, details, a_charge,
@@ -488,7 +487,7 @@ r.get('/sections', authRequired, (req, res) => {
   if (!annee) return res.status(400).json({ error: 'annee requise' });
   try {
     const x = syntheseBudget(annee, estDirection(req.user) ? null : (sectionsAutorisees(req.user) || null));
-    // LA COORDINATION NE VOIT QUE SON DISPONIBLE (Charles) : ni le brut, ni le coussin, ni le barème, ni le résultat de l'IIP.
+    // LA COORDINATION NE VOIT QUE SON DISPONIBLE : ni le brut, ni le coussin, ni le barème, ni le résultat de l'IIP.
     if (!estDirection(req.user)) {
       x.parametres = { annee_civile: x.parametres.annee_civile, seuil_invest: x.parametres.seuil_invest, montant_etudiant: x.parametres.montant_etudiant };
       x.sections = x.sections.map(({ enveloppe_brute, coussin, socle, ponderation, ...reste }) => reste);

@@ -7,8 +7,7 @@ import { demander, informer } from '../lib/dialogue.jsx';
 import { useDroits } from '../lib/droits.js';
 import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, Encadre, BulleAide } from './ui.jsx';
 
-/* LES LOCAUX (3.5.302, Charles : « tout ce qui est lié à l'organisation au même endroit, avec l'horaire » ; étude « Le temps de
-   l'école »). La table `local` existait, lue par les sessions, les horaires et la configuration des cours, sans écran pour la
+/* LES LOCAUX. La table `local` existait, lue par les sessions, les horaires et la configuration des cours, sans écran pour la
    tenir. Ajouter, corriger (au départ du champ), retirer — un local retiré disparaît des listes, il n'est pas effacé.
    Serveur : /api/locaux (direction et secrétariat écrivent ; la direction retire). */
 const api = (url, o = {}) => fetch(`/api/locaux${url}`, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
@@ -45,7 +44,7 @@ export default function Locaux() {
   const [face, setFace] = useState('registre');
   return (
     <div className="space-y-4">
-      {/* 3.5.986 — La phrase permanente passe dans « ? » (Charles, 4 décembre 2026). */}
+      {/* La phrase permanente passe dans « ? ». */}
       <div className="flex items-center gap-2">
         <h1 className="titre-ecran">Locaux</h1>
         <BulleAide titre="Locaux">Les salles de l’école, et les lieux externes (hôpital, salle louée…) avec leur adresse : on les choisit pour les séances de l’horaire, les épreuves et les visites des copies. Les places d’un labo se saisissent ici. Un champ se corrige en le quittant.</BulleAide>
@@ -89,7 +88,7 @@ export default function Locaux() {
   );
 }
 
-/* PAR SECTION (4 décembre 2026, venu de « Concevoir et chiffrer la section ») : les types de local dont la section a besoin, leur
+/* PAR SECTION : les types de local dont la section a besoin, leur
    capacité, les locaux du registre qu'elle utilise, et son matériel. Même données qu'avant (/api/grille/simulateur/types et
    /materiels) : la conception de la section les lit pour proposer un local à chaque activité. */
 const appelG = async (url, opts = {}) => {

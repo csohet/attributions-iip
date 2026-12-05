@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE NOM D'UN GROUPE, ÉCRIT UNE FOIS (Charles, 3 octobre 2026).
+ * LE NOM D'UN GROUPE, ÉCRIT UNE FOIS.
  *
  * En AeSI, la classe A est coupée en deux pour les TP : avec des lettres seules,
  * ses deux moitiés s'appelaient A et B — et B se lit comme une autre classe.
@@ -42,13 +42,12 @@ export function rangCouleur(code) {
   const c = String(code || '').toUpperCase();
   const m = c.match(/^[A-Z]*(\d+)$/);
   if (m) return Number(m[1]) - 1;
-  const d = c.match(/^(\d+)/);   // « 1+2 », « 3+4 » : la couleur de leur premier numéro (3.5.759)
+  const d = c.match(/^(\d+)/);   // « 1+2 », « 3+4 » : la couleur de leur premier numéro
   if (d) return Number(d[1]) - 1;
   return ALPHA.indexOf(c[0]);
 }
 
-/* LES GROUPES D'UN COURS, LUS ET RANGÉS (3.5.166, Charles : « simplement le nom du cours, puis des badges A, B, C… ; si le cours
-   est coupé en activités, le nom de l'activité et ses groupes »). Les libellés viennent du serveur sous la forme
+/* LES GROUPES D'UN COURS, LUS ET RANGÉS. Les libellés viennent du serveur sous la forme
    « Activité · Org 1 · Gr. A », « Org 1 · Gr. B », « Activité · tous » : on les découpe une fois, ici. */
 export function lireGroupe(libelle) {
   const parts = String(libelle || '').split(' · ').map(x => x.trim()).filter(Boolean);
@@ -73,7 +72,7 @@ export function parActivite(libelles) {
   return out.filter(a => a.groupes.length);
 }
 
-/* LE NOMBRE DE GROUPES D'UNE ACTIVITÉ (3.5.789) : étudiants ÷ le plus petit des plafonds (capacité du local, maximum de
+/* LE NOMBRE DE GROUPES D'UNE ACTIVITÉ : étudiants ÷ le plus petit des plafonds (capacité du local, maximum de
    l'activité, plafond du cours), arrondi au-dessus ; sans plafond, un seul groupe. Recopie de `groupesPour`
    (backend/src/routes/grille.js) : qui change l'une change l'autre. */
 export function groupesPour(n, capacite, max, plafond) {

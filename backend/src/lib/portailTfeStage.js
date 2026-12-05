@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE TFE ET LE STAGE DANS L'ESPACE DE L'ÉTUDIANT (3.5.081, Charles, 2 novembre 2026 : « un onglet stage et un onglet TFE,
- * avec des infos ; pour le TFE il pourrait y entrer sa question de recherche » ; tranché : TFE = voir titre, jury, remises,
- * défense ; proposer sa question de recherche ; déposer ses remises ; lire les fiches d'évaluation — Stage = lieu, dates,
- * superviseur et maître de stage ; pièces qui manquent ; visites prévues ; fiches d'évaluation — deux fonctions nées éteintes).
+ * LE TFE ET LE STAGE DANS L'ESPACE DE L'ÉTUDIANT.
  *
  * Comme le reste de l'espace : Lucie DÉPOSE (tfePortail, stagePortail, avec le lot de l'étudiant) et RELÈVE les gestes
  * (question, remise) qu'elle juge ici. La question de recherche n'est qu'une PROPOSITION : le promoteur ou la coordination

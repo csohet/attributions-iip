@@ -23,8 +23,7 @@ const frDate = iso => iso
  * @param {string[]} acquis Acquis d'apprentissage du cours (facultatif)
  * @param {object} etab     { nom, adresse, mail } de l'établissement
  */
-/* L'APPEL À CANDIDATURE DE L'INSTITUT (5 octobre 2026, modèle
-   « Modèle_appel_IIP.docx ») : les points dans l'ordre du modèle, et la phrase
+/* L'APPEL À CANDIDATURE DE L'INSTITUT : les points dans l'ordre du modèle, et la phrase
    des candidatures telle quelle — lettre, CV, diplôme, à la direction, à
    l'adresse du service RH, dans les six jours ouvrables suivant la parution au
    Prigoginews. */

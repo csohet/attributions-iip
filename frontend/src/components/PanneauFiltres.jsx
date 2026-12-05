@@ -3,11 +3,10 @@ import { useState } from 'react';
 import { IconAdjustmentsHorizontal, IconX } from '@tabler/icons-react';
 
 /**
- * UNE SEULE LIGNE DE MENU, PARTOUT (3.1.468, Charles, 29 octobre 2026 : « je ne veux qu'une seule ligne de
- * menu… jamais plus »). La barre d'un écran garde l'essentiel — recherche, un ou deux choix majeurs — et range
+ * UNE SEULE LIGNE DE MENU, PARTOUT. La barre d'un écran garde l'essentiel — recherche, un ou deux choix majeurs — et range
  * le reste derrière un bouton « Filtres » qui dit combien sont actifs. Ce qui est actif se lit en pastilles
  * sous la barre (`PastillesFiltres`) : un filtre caché dans un panneau ne passe jamais inaperçu. C'est le
- * dessin de la liste des étudiants (3.1.456), écrit une fois pour tous les écrans.
+ * dessin de la liste des étudiants, écrit une fois pour tous les écrans.
  *
  *   filtres : [{ k, libelle, champ, actif, etiquette, off }]
  *     champ     — le contrôle (select, case…) ; pour une case, `libelle` peut rester vide

@@ -4,7 +4,7 @@
  * Même grammaire que Tabler (24 × 24, trait arrondi), mêmes props (size, stroke).
  */
 export function IconEtudiant({ size = 24, stroke = 2, className = '', ...rest }) {
-  // Un bonhomme coiffé du chapeau de diplômé (Charles, 3 octobre 2026).
+  // Un bonhomme coiffé du chapeau de diplômé.
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" className={className} {...rest}>

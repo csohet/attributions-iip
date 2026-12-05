@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE RAPPORT STATISTIQUE, EN OUTIL (Charles, 8 octobre 2026 : « ce ne doit PAS
- * être une feuille mise en page, mais un outil comme les statistiques de
- * résultats… avec par la suite un print ou un envoi mis en page »).
+ * LE RAPPORT STATISTIQUE, EN OUTIL.
  *
  * Les chiffres se lisent à l'écran — tuiles, anneau, barres, tableaux qu'on
  * déplie — et la pièce mise en page ne sort qu'au moment d'imprimer ou
@@ -30,7 +28,7 @@ function BadgeHelb({ libelle = 'HELB' }) {
   return <span className="pastille-etat ml-1.5 align-middle" style={{ '--e': HELB }}>{libelle}</span>;
 }
 
-// L'anneau et les barres sont ceux de la maison (components/graphiques.jsx, 3.1.261).
+// L'anneau et les barres sont ceux de la maison.
 const Barres = props => <BarresMaison format={eur} {...props} />;
 
 function Carte({ titre, sous, children, className = '' }) {
@@ -45,8 +43,7 @@ const Th = ({ children, n }) => <th className={`px-2 py-1.5 font-semibold ${n ? 
 const Td = ({ children, n, b, className = '', ...reste }) => <td {...reste} className={`px-2 py-1.5 ${n ? 'text-right tabular-nums' : ''} ${b ? 'font-semibold' : ''} ${className}`}>{children}</td>;
 
 
-/* LES PERSONNES — SEXE ET NATIONALITÉS (Charles, 8 octobre 2026 : « tu n'affiches
-   plus ou pas les données liées au sexe ni aux nationalités »). Des personnes
+/* LES PERSONNES — SEXE ET NATIONALITÉS. Des personnes
    présentes : étudiants inscrits (hors archivés), personnel qui porte une
    attribution ou une fonction ; l'ensemble compte chacun une fois. Les
    pourcentages portent sur ce qui est renseigné, et l'écran dit combien l'est. */
@@ -108,8 +105,7 @@ function Personnes({ d }) {
     </Carte>);
 }
 
-/* ÉTUDIANTS PAR ETP (Charles, 14 octobre 2026 : « cours, puis admin — direction comprise —, puis
-   total » ; « en barres, pour comparer chaque section » ; « c'est étudiant/ETP ! »). Les ETP de cours
+/* ÉTUDIANTS PAR ETP. Les ETP de cours
    sont ceux de cette carte ; les ETP administratifs, les fonctions d'établissement (emplois PNCC :
    direction, direction adjointe, secrétariat), répartis entre les sections au prorata des inscrits —
    c'est le nombre de dossiers qui fait le travail. Plus le chiffre est grand, plus un ETP porte
@@ -118,16 +114,15 @@ const inscritsDe = (sections, sec) => sections.find(S => S.section === sec)?.ins
 const totalInscrits = (d, sections) => d?.humains?.ensemble?.etudiants?.n || sections.reduce((t, S) => t + (S.inscrits || 0), 0);
 const r1 = n => (n == null || !Number.isFinite(n) ? '—' : n.toFixed(1).replace('.', ','));
 const parEtp = (etu, etp) => (etp ? etu / etp : null);
-/* À ARMES ÉGALES (Charles, 14 octobre 2026 : « Orthoptie et soins de plaies n'ont aucun sens ») : les
+/* À ARMES ÉGALES : les
    ETP d'une UE se partagent entre les sections de ses étudiants (le tronc commun), et l'étudiant compte
    au prorata des périodes qu'il suit — un ETE vaut un temps plein d'étudiant. Le calcul est au serveur
    (GET /api/pilotage/ratios). Quatre lectures, et le détail empilé — en ETP pour cent ETE, la seule
    grandeur qui s'additionne (« il manque la coordination, les admins… » ; « les deux »). */
-/* TROIS LECTURES CUMULÉES (Charles, 16 octobre 2026 : « profs, profs + coordination, et profs + coordination + admin, donc tout le personnel »). */
+/* TROIS LECTURES CUMULÉES. */
 const VUES_RATIO = [['cours', 'Profs'], ['coord', 'Profs + coordination'], ['tout', 'Tout le personnel'], ['groupe', 'Taille des groupes']];
 const etpVue = (o, v) => (v === 'cours' ? o.etp_cours : v === 'coord' ? o.etp_cours + o.etp_coord : o.etp_cours + o.etp_coord + o.etp_admin);
-/* QUELLE FORMATION COÛTE PEU, LAQUELLE COÛTE CHER EN ENCADREMENT (3.1.392, Charles, 16 octobre 2026 : « le
-   nombre d'étudiants de la formation ÷ ses ETP, puis BA1, BA2, BA3, puis UE par UE »). Un tableau qui se
+/* QUELLE FORMATION COÛTE PEU, LAQUELLE COÛTE CHER EN ENCADREMENT. Un tableau qui se
    déplie : la formation, ses blocs, ses UE — étudiants, ETP de cours, étudiants par ETP. À côté, la même
    chose en équivalents temps plein, qui corrige les formations courtes. */
 function DetailFormations({ L }) {
@@ -159,7 +154,7 @@ function DetailFormations({ L }) {
 export function RatiosEtp({ annee }) {
   const [R, setR] = useState(null);
   const [vue, setVue] = useState('cours');
-  // ÉTUDIANTS OU TEMPS PLEINS (3.1.395) : le ratio de Charles compte les étudiants ; les temps pleins corrigent les formations courtes.
+  // ÉTUDIANTS OU TEMPS PLEINS : le ratio compte les étudiants ; les temps pleins corrigent les formations courtes.
   const [unite, setUnite] = useState('etudiants');
   useEffect(() => {
     let vivant = true; setR(null);
@@ -168,8 +163,7 @@ export function RatiosEtp({ annee }) {
     return () => { vivant = false; };
   }, [annee]);
   if (!R) return <div className="text-second text-slate-500">Calcul des ratios…</div>;
-  /* « COURS EN COMMUN ORTHOPTIE / OPTOMÉTRIE » (Charles, 16 octobre 2026 : « on ne met pas Orthoptie, on met
-     les cours en commun ») : une section dont toutes les UE sont celles d'un tronc commun n'est pas une
+  /* « COURS EN COMMUN ORTHOPTIE / OPTOMÉTRIE » : une section dont toutes les UE sont celles d'un tronc commun n'est pas une
      formation à part ici — sa ligne devient celle des cours en commun (tous leurs étudiants, tous leurs ETP). */
   const L = (() => {
     const base = (R.sections || []).filter(o => o.ete > 0);
@@ -194,7 +188,7 @@ export function RatiosEtp({ annee }) {
   const reelles = (R.sections || []).filter(o => o.ete > 0);
   const n = reelles.reduce((t, o) => t + o.inscrits, 0);
   const detailAdmin = (R.admin || []).filter(a => a.etp).map(a => `${a.fonction} ${e2(a.etp)}`).join(', ');
-  /* DIRECTION ET SECRÉTARIAT NE SE LISENT PAS PAREIL (Charles, 16 octobre 2026) : le secrétariat gère les
+  /* DIRECTION ET SECRÉTARIAT NE SE LISENT PAS PAREIL : le secrétariat gère les
      dossiers — combien d'étudiants par secrétaire ; la direction, l'établissement. Pour l'école seulement :
      réparties au prorata, ces fonctions donneraient le même chiffre à chaque section. */
   const etpDe = re => (R.admin || []).filter(a => re.test(a.fonction || '')).reduce((t, a) => t + (a.etp || 0), 0);
@@ -240,7 +234,7 @@ export function RatiosEtp({ annee }) {
               <CartesianGrid strokeDasharray="3 3" stroke="var(--g-grille, #E5E7EB)" horizontal={false} />
               <XAxis type="number" tick={{ fontSize: 11 }} />
               <YAxis type="category" dataKey="section" width={130} tick={{ fontSize: 11 }} />
-              {/* UNE BULLE QUI DIT CE QU'ELLE CALCULE (Charles, 16 octobre 2026 : « ça veut dire quoi ? »). */}
+              {/* UNE BULLE QUI DIT CE QU'ELLE CALCULE. */}
               <Tooltip content={({ active, payload }) => {
                 const x = active && payload?.[0]?.payload; if (!x) return null;
                 return (
@@ -268,7 +262,7 @@ export function RatiosEtp({ annee }) {
     </div>);
 }
 
-/* CE QUE COÛTE ET RAPPORTE CHAQUE FORMATION (3.1.385, Charles, 15 octobre 2026) : le coût salarial (les
+/* CE QUE COÛTE ET RAPPORTE CHAQUE FORMATION : le coût salarial (les
    périodes au barème — payées par la FWB, la HELB, ou sur fonds propres), le coût VÉRITABLE pour l'école
    (fonds propres + budget : prévu, puis réalisé l'année civile suivante), et ce que la formation rapporte
    (DI et frais, produits du budget). Les lignes des services se partagent au prorata des inscrits. */
@@ -379,7 +373,7 @@ export default function RapportStatistique({ annee: anneeImposee = null } = {}) 
   const parEtu = useMemo(() => sections.filter(S => S.inscrits && S.cout_complet)
     .map(S => ({ nom: S.section, valeur: S.cout_complet / S.inscrits })).sort((a, b) => b.valeur - a.valeur), [d]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026) : la pièce mise en page se produit depuis Éditions (« De cet écran »). */
+  /* SORTIR → ÉDITIONS : la pièce mise en page se produit depuis Éditions (« De cet écran »). */
   const enEditions = useEditionsEcran([d && { cle: 'cout-formations', label: `Coûts des formations — ${annee}`, description: 'A4 paysage : imprimer, PDF ou envoyer', onClick: imprimer }]);
 
   return (
@@ -401,7 +395,7 @@ export default function RapportStatistique({ annee: anneeImposee = null } = {}) 
       </div>
       {erreur && <div className="bloc-etat px-3 py-2 text-sm" data-etat="corriger">{erreur}</div>}
       {!d ? <p className="text-sm text-slate-400">{enCours ? 'Calcul du rapport… (une vingtaine de secondes : toutes les attributions et les fonctions de l’année sont recomptées)' : ''}</p> : (<>
-        {/* 3.5.986 — la note du coût de convention est dans le « ? » de la barre. */}
+        {/* la note du coût de convention est dans le « ? » de la barre. */}
 
         <div className="flex flex-wrap gap-2">
           <Tuile valeur={eur(T.cout_complet)} libelle="Coût complet" precision={`${sections.length} section(s)`} ton="fort" />

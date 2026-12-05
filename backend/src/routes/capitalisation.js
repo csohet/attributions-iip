@@ -37,11 +37,11 @@ export function migrerCapitalisation(dbx) {
     CREATE INDEX IF NOT EXISTS idx_ue_niveau_section
       ON ue_niveau_section(section, annee_scolaire);
     `);
-    // Le quadrimestre PRÉVU de l'UE dans la section cette année (10 octobre 2026).
+    // Le quadrimestre PRÉVU de l'UE dans la section cette année.
     try { dbx.exec('ALTER TABLE ue_niveau_section ADD COLUMN quadri TEXT'); } catch { /* déjà là */ }
     console.log('[migration] ue_niveau_section créée');
   } catch (e) { console.error('[migration] ue_niveau_section :', e.message); }
-  /* LES COHORTES (3.1.280, Charles, 10 octobre 2026). Une section peut faire vivre
+  /* LES COHORTES. Une section peut faire vivre
      plusieurs cohortes la même année — « Cohorte 1, 2, 3 » : la rentrée de septembre,
      la transition (les BA2 de psychomotricité qui n'ont pas eu l'UE 77 en BA1), demain
      une rentrée de janvier dont une partie seulement s'organise cette année. Les
@@ -91,12 +91,12 @@ export function niveauxEffectifs(sections, annee) {
   const ph = sections.map(() => '?').join(',');
   const anneeRef = anneeActiveEnBase() || annee;
 
-  /* LE NIVEAU DE L'ANNÉE CONSULTÉE D'ABORD (28 septembre 2026). La base se
+  /* LE NIVEAU DE L'ANNÉE CONSULTÉE D'ABORD. La base se
      lisait dans l'année ACTIVE et la surcharge dans l'année consultée : deux
      années mêlées dans un même niveau. L'année active ne sert plus que de
      repli pour une unité que l'année consultée ne décrit pas. */
   // Une unité RATTACHÉE à la section (ue_section) garde le niveau de son
-  // référentiel : le tronc commun lu par les orthoptistes (30 septembre 2026).
+  // référentiel : le tronc commun lu par les orthoptistes.
   const lire = an => db.prepare(`
     SELECT ue_num, MIN(ue_niv) AS ue_niv FROM ue
     WHERE annee_scolaire = ? AND (section IN (${ph})
@@ -291,9 +291,7 @@ r.get('/structure', authRequired, (req, res) => {
     }
   }
 
-  /* LES ECTS ET LES PÉRIODES ÉTUDIANT DE CHAQUE UNITÉ (Charles, 5 octobre
-     2026 : « dans le schéma à imprimer, les ECTS et le nombre de périodes
-     étudiants »). Le millésime demandé d'abord, la section ensuite. */
+  /* LES ECTS ET LES PÉRIODES ÉTUDIANT DE CHAQUE UNITÉ. Le millésime demandé d'abord, la section ensuite. */
   const chiffres = db.prepare(`SELECT ects, ue_per_etudiants AS per FROM ue WHERE ue_num = ?
     ORDER BY (annee_scolaire = ?) DESC, (section = ?) DESC, annee_scolaire DESC LIMIT 1`);
   for (const n of g.nodes) {
@@ -303,7 +301,7 @@ r.get('/structure', authRequired, (req, res) => {
   res.json({ ...g, section, annee, cohorte, cohortes: cohortesDe(section), alertes });
 });
 
-// ── LA PIÈCE IMPRIMÉE DU SCHÉMA (3.1.35, Charles, 4 octobre 2026) ──────────
+// ── LA PIÈCE IMPRIMÉE DU SCHÉMA ──────────
 // « une impression des schémas de capitalisation, sans que les lignes ne
 // passent derrière les cases ». Le schéma est celui de l'ÉCRAN, flèches en
 // couloirs comprises (frontend/src/lib/routage.js) : l'écran envoie son dessin,
@@ -319,8 +317,7 @@ r.post('/document', authRequired, (req, res) => {
   svg = svg.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '')
     .replace(/(href|xlink:href)\s*=\s*("javascript:[^"]*"|'javascript:[^']*')/gi, '');
   const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  /* LA PIÈCE A4 PAYSAGE (Charles, 5 octobre 2026 : « une impression A4 paysage
-     avec mise en page, depuis Éditions »). Le schéma prend toute la largeur et
+  /* LA PIÈCE A4 PAYSAGE. Le schéma prend toute la largeur et
      la hauteur que laisse l'en-tête ; une légende le suit, dans les couleurs
      RÉGLÉES — celles que le schéma porte —, jamais dans des teintes écrites ici.
      L'architecture prend les couleurs du LOGO (or, bleu, marine), et non les
@@ -361,7 +358,7 @@ r.post('/document', authRequired, (req, res) => {
 });
 
 // ── Modifier l'année d'études d'une UE dans une section ─────────────────────
-// ── LES COHORTES (3.1.280) ─────────────────────────────────────────────────
+// ── LES COHORTES ─────────────────────────────────────────────────
 r.get('/cohortes', authRequired, (req, res) => {
   const section = String(req.query.section || '');
   if (!section) return res.status(400).json({ error: 'section requise' });
@@ -372,7 +369,7 @@ r.post('/cohortes', authRequired, roleRequired('admin', 'editeur'), (req, res) =
   const section = String(b.section || '').trim();
   if (!section) return res.status(400).json({ error: 'section requise' });
   const numero = Math.max(1, ...cohortesDe(section).map(c => c.numero)) + 1;
-  /* ELLE NAÎT COPIE DE LA COHORTE 1 (Charles, 11 octobre 2026) : on part du schéma complet
+  /* ELLE NAÎT COPIE DE LA COHORTE 1 : on part du schéma complet
      de l'année, puis on retire ou on décale. */
   const annee = String(b.annee || b.annee_entree || '').trim();
   const copie = annee ? Object.values(placementsSection(section, annee, 1)).filter(p => p.bloc) : [];

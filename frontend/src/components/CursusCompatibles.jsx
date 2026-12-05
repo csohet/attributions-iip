@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * CURSUS COMPATIBLES (Charles, 27 septembre 2026 : « si on passe d'un cursus à
- * l'autre, on archive le précédent, sauf si ce sont des cursus compatibles »).
+ * CURSUS COMPATIBLES.
  * Deux sections déclarées ici se suivent ensemble : aucune n'archive l'autre,
  * le schéma et le PAE les portent côte à côte. Aucune paire n'est déclarée
  * d'office — la compatibilité se décide, elle ne se devine pas.

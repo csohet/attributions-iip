@@ -127,7 +127,7 @@ r.get('/disponibilites/:prof_id', authRequired, (req, res) => {
 });
 
 // PUT /prerequis/disponibilites/:prof_id — remplace l'agenda d'un quadrimestre.
-// Saisi par le secrétariat, la coordination ou la direction (Charles, 10 octobre 2026) — pas par chacun.
+// Saisi par le secrétariat, la coordination ou la direction — pas par chacun.
 r.put('/disponibilites/:prof_id', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
   const { quadrimestre, cases } = req.body || {};
   if (!['AN', 'Q1', 'Q2'].includes(quadrimestre) || !Array.isArray(cases))

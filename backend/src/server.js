@@ -249,7 +249,7 @@ try {
      Cette colonne reste VIDE dans le cas normal, et vide veut dire « celui du
      MDP » : une valeur recopiée depuis la fiche cesserait de la suivre le jour
      où elle change, et l'on aurait deux sources pour un même fait.
-     Le statut n'entre PAS dans la dotation (confirmé par Charles) ; il porte
+     Le statut n'entre PAS dans la dotation ; il porte
      sur le contrat de travail et le calcul de l'ancienneté. Rien ne lit encore
      l'exception : l'y raccorder est une décision à prendre, pas un effet de
      bord de cette colonne. */
@@ -636,7 +636,7 @@ try {
       db.exec(`ALTER TABLE professeur ADD COLUMN statut_helb TEXT`); // MA / MFP / PI / COORD
       console.log('[migration] professeur.statut_helb ajouté');
     }
-  // LE BARÈME HELB D'UNE PERSONNE (3.5.508, Charles : « le 501 c'est pas le 502 ») : son barème (501, 502, 849…) et son échelon.
+  // LE BARÈME HELB D'UNE PERSONNE : son barème (501, 502, 849…) et son échelon.
   for (const c of ['bareme_helb TEXT', 'echelon_helb INTEGER']) { try { db.exec(`ALTER TABLE professeur ADD COLUMN ${c}`); } catch { /* déjà là */ } }
     const ac = db.prepare('PRAGMA table_info(activite_type)').all();
     if (ac.length && !ac.find(c => c.name === 'helb_nature')) {
@@ -779,8 +779,8 @@ try {
   // Seed calendrier 2026-2027 si absent
   const _cal2627 = db.prepare("SELECT COUNT(*) AS n FROM annee_calendrier WHERE annee_scolaire = '2026-2027'").get();
   if (_cal2627.n === 0) {
-    // Les congés 2026-2027 de la circulaire 9760 (II.3.2.2) : automne du 19/10 au 30/10, hiver du 21/12 au 01/01, détente du 22/02
-    // au 05/03, printemps du 26/04 au 07/05 (3.5.225 ; l'ancienne graine suivait le calendrier d'avant la réforme).
+    // Les congés 2026-2027 de la circulaire 9760 : automne du 19/10 au 30/10, hiver du 21/12 au 01/01, détente du 22/02
+    // au 05/03, printemps du 26/04 au 07/05.
     const VACANCES_2627 = [
       ['2026-10-19', 2, 'vacances', 'Congé d’automne'],
       ['2026-12-21', 2, 'vacances', 'Vacances d’hiver'],
@@ -901,8 +901,7 @@ try {
     ['session.delib1_vc1_cal',           '3',                               'Jours calendrier entre délib. EV1 et VC EV1',           null, 'session'],
     ['session.ev1_delib1_cal',           '5',                               'Jours calendrier entre EV1 et délib. EV1',              null, 'session'],
     ['session.cours_ev1_cal',            '7',                               'Jours calendrier entre dernier cours et EV1',           null, 'session'],
-    /* LES DÉLAIS DES PROCÉDURES DE L'IIP, PAR UE (3.5.338, Charles : « cela ne respecte pas nos procédures » ; tranché : remplacer la
-       chaîne rétroactive par les délais des procédures, comptés depuis la délibération de chaque UE). Lucie PROPOSE les dates à la
+    /* LES DÉLAIS DES PROCÉDURES DE L'IIP, PAR UE. Lucie PROPOSE les dates à la
        clôture et AVERTIT quand une date posée les enfreint (lib/delaisSessions.js). */
     ['session.p_visite_apres_delib',     '1',  'Visite des copies : jours après la délibération (Procédure examens : J+1)',                 null, 'session'],
     ['session.p_visite_max_publication', '3',  'Visite des copies : au plus tard, jours après la publication (Procédure examens : J+3)',   null, 'session'],
@@ -924,7 +923,7 @@ try {
   const _insertParam = db.prepare(`INSERT OR IGNORE INTO parametre (cle, valeur, label, section, groupe) VALUES (?,?,?,?,?)`);
   const _seedParams = db.transaction(() => { for (const p of _params) _insertParam.run(...p); });
   _seedParams();
-  // L'ANCIENNE CHAÎNE RÉTROACTIVE (dernier jour admin → EV1) QUITTE LE PANNEAU (3.5.338) : elle ne calculait rien (dernier jour vide)
+  // L'ANCIENNE CHAÎNE RÉTROACTIVE (dernier jour admin → EV1) QUITTE LE PANNEAU : elle ne calculait rien (dernier jour vide)
   // et contredisait l'organisation par UE. Les valeurs restent en base, sous un groupe que l'écran n'affiche pas.
   try {
     db.prepare(`UPDATE parametre SET groupe = 'session_ancien' WHERE groupe = 'session' AND cle IN ('session.dernier_jour_admin',
@@ -1257,7 +1256,7 @@ try {
   // 5d. Colonnes enrichies de la table section
   {
     const cols = db.prepare("PRAGMA table_info(section)").all().map(c => c.name);
-    // numerotation_groupes : lettres | lettre_chiffre | chiffres (3 octobre 2026)
+    // numerotation_groupes : lettres | lettre_chiffre | chiffres
     for (const [name, type] of [['niveau','TEXT'],['type_horaire','TEXT'],['responsable','TEXT'],['code_fwb','TEXT'],['numerotation_groupes',"TEXT DEFAULT 'lettres'"]]) {
       if (!cols.includes(name)) {
         db.exec(`ALTER TABLE section ADD COLUMN ${name} ${type};`);
@@ -1522,12 +1521,11 @@ try {
       const insert = db.prepare('INSERT OR IGNORE INTO section (code, libelle) VALUES (?, ?)');
       let created = 0;
 
-      // 1) Sections officielles garanties — SAUF dans une base de démonstration (3.6.041, Charles, 4 décembre
+      // 1) Sections officielles garanties — SAUF dans une base de démonstration (
       // 2026 : « je ne veux plus de traces du passé, ça doit être clean ») : `lucie_config` « base_demonstration » = '1'.
       let baseDemo = false;
       try { baseDemo = !!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'base_demonstration' AND valeur = '1'").get(); } catch { /* table absente */ }
-      /* (3.6.066) PLUS DE SECTIONS « OFFICIELLES » RECRÉÉES D'OFFICE (Charles, 5 décembre 2026 : « en changeant les noms, il y a eu
-         un bug ») : une section renommée ou fusionnée à l'écran (ATNUP → Atnup, Soins_plaies → Soins de plaies…) revenait à chaque
+      /* PLUS DE SECTIONS « OFFICIELLES » RECRÉÉES D'OFFICE : une section renommée ou fusionnée à l'écran (ATNUP → Atnup, Soins_plaies → Soins de plaies…) revenait à chaque
          démarrage sous son ancien nom, et le rangement des rattachements y renvoyait les étudiants. Les sections se gèrent à l'écran. */
       void baseDemo; void sectionsOfficielles;
 
@@ -1548,8 +1546,7 @@ try {
     }
   }
 
-  /* 5k bis. (3.6.066) LES DOUBLONS DE SECTIONS NÉS DE CETTE RECRÉATION, RÉUNIS UNE FOIS sur le nom que la direction a choisi
-     (Charles, 5 décembre 2026, ses gestes du matin) : ATNUP → Atnup, Soins_plaies → Soins de plaies, FID-Admin → FID Admin Felsi,
+  /* 5k bis. LES DOUBLONS DE SECTIONS NÉS DE CETTE RECRÉATION, RÉUNIS UNE FOIS sur le nom que la direction a choisi : ATNUP → Atnup, Soins_plaies → Soins de plaies, FID-Admin → FID Admin Felsi,
      FID-Péda → FID Péda Felsi. Toute colonne qui porte un code de section suit (la règle du renommage) ; l'ancienne fiche de section
      est retirée si plus rien ne la désigne. Seulement si les deux sections existent. */
   try {
@@ -1868,7 +1865,7 @@ try {
       console.log('[migration] Table ue : colonne hors_cursus ajoutée');
     }
 
-    /* LE DOSSIER PÉDAGOGIQUE A SA COLONNE (8 octobre 2026). `ue_det` portait deux
+    /* LE DOSSIER PÉDAGOGIQUE A SA COLONNE. `ue_det` portait deux
      * faits : la case « UE déterminante » ('x'), lue par la mention et la
      * capitalisation, ET le texte du dossier, que l'import y écrivait — si bien
      * qu'importer le dossier d'une UE déterminante effaçait sa case, en
@@ -1881,7 +1878,7 @@ try {
       db.prepare("UPDATE ue SET ue_det = NULL WHERE length(ue_det) > 5").run();
       console.log(`[migration] Table ue : colonne ue_dp ajoutée, ${n} dossier(s) pédagogique(s) déplacé(s) depuis ue_det`);
     }
-    /* LA VERSION DU DOSSIER RESTE À CÔTÉ DE CE QU'ON RETOUCHE (3.1.356, fiche d'UE en quatre onglets) :
+    /* LA VERSION DU DOSSIER RESTE À CÔTÉ DE CE QU'ON RETOUCHE :
      * `ue_dp` est le texte en vigueur, éditable ; `ue_dp_origine`, celui que l'import a lu. Une rubrique
      * dont le texte diffère de l'origine se dit « modifiée dans Lucie ». */
     for (const c of ['ue_dp_origine', 'ue_dp_maj_par', 'ue_dp_maj_le']) {
@@ -1967,7 +1964,7 @@ try {
         usage_historique_organique    = COALESCE(excluded.usage_historique_organique, dotation_civile.usage_historique_organique),
         notes                         = COALESCE(excluded.notes, dotation_civile.notes)
     `);
-    // Pas dans une base de démonstration (3.6.061) : ce sont les dotations de l'IIP.
+    // Pas dans une base de démonstration : ce sont les dotations de l'IIP.
     let demoHod = false;
     try { demoHod = !!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'base_demonstration' AND valeur = '1'").get(); } catch { /* */ }
     if (!demoHod) for (const [ac, di, du, pb, pr, pc, pau, uh, notes] of hodData)
@@ -2016,7 +2013,7 @@ try {
   // Enveloppe spéciale AeSI (hors dotation organique) — illimitée tant qu'aucun pot n'est défini
   try {
     const insAesi = db.prepare("INSERT OR IGNORE INTO enveloppe_externe (code, label, annee_civile, periodes_b, illimite, notes) VALUES (?,?,?,?,?,?)");
-    // Seulement si la section AeSI existe (3.6.044 : une base de démonstration n'en a pas).
+    // Seulement si la section AeSI existe.
     const aesiExiste = !!db.prepare("SELECT 1 FROM section WHERE code = 'AeSI'").get();
     if (aesiExiste) for (const ac of [2025, 2026, 2027]) {
       insAesi.run('AESI', 'AeSI', ac, 0, 1, 'Enveloppe spéciale hors dotation organique — illimitée (pas de pot défini)');
@@ -2044,8 +2041,7 @@ try {
   try {
     const aDesigner = db.prepare("SELECT id FROM professeur WHERE nom = 'À DÉSIGNER' LIMIT 1").get();
     if (aDesigner) {
-      /* LE NUMÉRO DE « À DÉSIGNER » PEUT CHANGER (3.5.426 : la fiche est passée de 661 à 794, le déclencheur pointait encore
-         vers 661 — toute attribution sans professeur était refusée). On repose les deux déclencheurs à chaque démarrage. */
+      /* LE NUMÉRO DE « À DÉSIGNER » PEUT CHANGER. On repose les deux déclencheurs à chaque démarrage. */
       db.exec('DROP TRIGGER IF EXISTS trg_attribution_prof_null_insert; DROP TRIGGER IF EXISTS trg_attribution_prof_null_update;');
       db.exec(`
         CREATE TRIGGER IF NOT EXISTS trg_attribution_prof_null_insert
@@ -2175,7 +2171,7 @@ try {
 // Hors du grand bloc de migrations : une erreur plus haut l'interromprait,
 // et la DUE, qui lit la colonne, tomberait avec lui.
 try {
-  /* LE CHAPEAU D'UN GROUPE D'ACQUIS (2.12.174). La phrase qui introduit les
+  /* LE CHAPEAU D'UN GROUPE D'ACQUIS. La phrase qui introduit les
    * acquis dans le dossier pédagogique — la situation, les moyens, les
    * conditions — est le contexte sans lequel l'acquis ne se lit pas. Elle est
    * portée par le PREMIER acquis du groupe qu'elle ouvre : un groupe n'existe
@@ -2187,7 +2183,7 @@ try {
   }
 } catch (e) { console.error('[migration] aa.chapeau :', e.message); }
 
-/* UNE ACTIVITÉ D'ENSEIGNEMENT PEUT NE PAS ÊTRE ÉVALUÉE (2.12.176, Charles).
+/* UNE ACTIVITÉ D'ENSEIGNEMENT PEUT NE PAS ÊTRE ÉVALUÉE.
  * Des périodes Z, un accompagnement : le cours existe au dossier, mais aucun
  * acquis ne s'y évalue. Sans le dire, il restait « non paramétré » à jamais et
  * bloquait l'état « prêt » de toute l'unité. Case explicite, par année :
@@ -2615,7 +2611,7 @@ try {
     cree_le   TEXT DEFAULT (datetime('now')),
     lue_par   TEXT DEFAULT '[]'
   );`);
-  /* PLUS D'ANNONCE SEMÉE AU DÉMARRAGE (2 octobre 2026). L'entrée « Module
+  /* PLUS D'ANNONCE SEMÉE AU DÉMARRAGE. L'entrée « Module
      Recrutement disponible — v3.4.0 », posée en juin sur une base vide,
      paraissait encore chez TOUT LE MONDE à l'accueil, enseignants compris,
      avec un numéro de version que Lucie n'a jamais porté. */
@@ -2909,15 +2905,14 @@ try {
   if (!cols.includes('cours_nom'))         db.exec("ALTER TABLE recrutement_poste ADD COLUMN cours_nom TEXT");
 } catch(e) { console.error('[migration] recrutement colonnes :', e.message); }
 
-// ── Étudiant : titre d'accès et plus haut diplôme (6 octobre 2026) ──
+// ── Étudiant : titre d'accès et plus haut diplôme ──
 // AVANT le journal des modifications : ses déclencheurs se posent sur les
 // colonnes présentes, et ces deux-là doivent être tracées comme les autres.
 try {
   const cols = db.prepare("PRAGMA table_info(etudiant)").all().map(c => c.name);
   if (!cols.includes('titre_acces')) db.exec("ALTER TABLE etudiant ADD COLUMN titre_acces TEXT");
   if (!cols.includes('diplome_max')) db.exec("ALTER TABLE etudiant ADD COLUMN diplome_max TEXT");
-  /* LE SEXE, F / M / X COMME SUR LA CARTE D'IDENTITÉ (Charles, 6 octobre
-     2026). Il ne vivait que dans la civilité (Madame / Monsieur), qui n'a pas
+  /* LE SEXE, F / M / X COMME SUR LA CARTE D'IDENTITÉ. Il ne vivait que dans la civilité (Madame / Monsieur), qui n'a pas
      de troisième valeur. La civilité reste pour les courriers ; le sexe a sa
      colonne, reprise d'office de la civilité quand il n'est pas donné — par
      un déclencheur, pour que tous les chemins d'entrée (imports, création,
@@ -2935,7 +2930,7 @@ try {
     BEGIN UPDATE etudiant SET sexe = ${depuisTitre} WHERE id = NEW.id; END`);
 } catch(e) { console.error('[migration] diplômes étudiant :', e.message); }
 
-// ── Étudiant : carte d'identité et compte bancaire (24 novembre 2026, idées #50 et #36) ──
+// ── Étudiant : carte d'identité et compte bancaire ──
 // Avant le journal des modifications, pour que leurs changements y soient tracés. Lus et écrits
 // par la direction et le secrétariat seulement (lib/compteEtudiant.js).
 try {
@@ -2945,10 +2940,8 @@ try {
   }
 } catch(e) { console.error('[migration] carte et compte étudiant :', e.message); }
 
-  /* LE COÛT D'UNE PÉRIODE DE COURS (Charles, 6 octobre 2026 : « intègre ces
-     données, pas en dur mais modifiables dans les paramètres, afin de pouvoir
-     calculer le coût réel de chaque formation »). Montants de la circulaire
-     n° 9789 du 31/08/2026 (point 5 de la PS 283/94), au 1er septembre 2026.
+  /* LE COÛT D'UNE PÉRIODE DE COURS. Montants de la circulaire
+     n° 9789 du 31/08/2026 (point 5 de la PS 283/94).
      Amorcés une fois ; ensuite, c'est Configuration → Coût des périodes. Un bloc
      à part : une migration qui échoue plus haut ne doit pas les emporter. */
 try {
@@ -2964,7 +2957,7 @@ try {
     ['cout.ds_pp', '69.85', 'Secondaire supérieur — cours techniques et de pratique professionnelle, pratique professionnelle (€ / période)', null, 'couts'],
     ['cout.di_gen', '80.45', 'Secondaire inférieur — cours généraux, spéciaux et techniques (€ / période)', null, 'couts'],
     ['cout.di_pp', '68.26', 'Secondaire inférieur — cours techniques et de pratique professionnelle, pratique professionnelle (€ / période)', null, 'couts'],
-    /* LE COÛT MOYEN BRUT PONDÉRÉ (Charles, 8 octobre 2026) : une valeur par
+    /* LE COÛT MOYEN BRUT PONDÉRÉ : une valeur par
        niveau, la lecture de la Haute École. 0 = à régler, jamais zéro euro. */
     ['cout.cmb_sup', '106', 'Coût moyen brut pondéré d\'une période — supérieur (€), lecture Haute École', null, 'couts'],
     ['cout.cmb_ds', '0', 'Coût moyen brut pondéré d\'une période — secondaire supérieur (€) — 0 : à régler', null, 'couts'],
@@ -2972,8 +2965,7 @@ try {
   ]) ins.run(...p);
 } catch (e) { console.error('[migration] coût des périodes :', e.message); }
 
-/* LE COÛT DES FONCTIONS (Charles, 6 octobre 2026 : « ajoute les admins
-   aussi » — coût annuel d'un temps plein par fonction × ETP de la personne).
+/* LE COÛT DES FONCTIONS.
    L'ETP se pose sur la mission de l'année (onglet Fonctions de la fiche) ; le
    coût annuel, par fonction, dans Configuration → Coût des périodes. */
 try {
@@ -3013,16 +3005,16 @@ try { migrerTentatives(db); } catch (e) { console.error('[migration] tentatives 
 import { planifierRetention, migrerRetention } from './lib/retention.js';
 try { migrerRetention(db); } catch (e) { console.error('[migration] retention :', e.message); }
 try { planifierRetention(); } catch (e) { console.error('[retention] planification :', e.message); }
-// Le récapitulatif quotidien par courriel (3.1.472) : le matin, seulement si quelque chose de nouveau attend.
+// Le récapitulatif quotidien par courriel : le matin, seulement si quelque chose de nouveau attend.
 import { planifierRecap, migrerRecap } from './lib/recapQuotidien.js';
 try { migrerRecap(db); planifierRecap(); } catch (e) { console.error('[recap] planification :', e.message); }
-// LE RÉCAPITULATIF DES COMPTES ÉTUDIANTS (3.5.666) : chaque matin après 7 h, une notification au secrétariat — dev comprise
+// LE RÉCAPITULATIF DES COMPTES ÉTUDIANTS : chaque matin après 7 h, une notification au secrétariat — dev comprise
 // (ce n'est pas un courriel), une fois par jour.
 import { planifierRecapSecretariat } from './lib/recapSecretariat.js';
 try { planifierRecapSecretariat(); } catch (e) { console.error('[récap secrétariat] planification :', e.message); }
 import { planifierRappels } from './lib/rappels.js';
 try { planifierRappels(); } catch (e) { console.error('[rappels] planification :', e.message); }
-// LES RAPPELS DE LA DÉLIBÉRATION (3.1.523) se calculent partout, toutes les heures (dev comprise) : ils ne font que
+// LES RAPPELS DE LA DÉLIBÉRATION se calculent partout, toutes les heures (dev comprise) : ils ne font que
 // remplir la file ; seul l'envoi est réservé à la production.
 import { genererRappelsDeliberation } from './lib/rappelsDeliberation.js';
 import { genererRappelsPersonnel, poserEcheancesCEP } from './lib/rappelsPersonnel.js';
@@ -3033,14 +3025,14 @@ import { anneeActive as anneeActiveRappels } from './services/echeancier.js';
   const tourDelib = () => { try { const r = genererRappelsDeliberation(anneeActiveRappels(db)); if (Object.values(r).some(Boolean)) console.log('[rappels délibération]', r); } catch (e) { console.error('[rappels délibération]', e.message); } };
   const tourPersonnel = () => { try { const r = genererRappelsPersonnel(anneeActiveRappels(db)); if (Object.values(r).some(x => x)) console.log('[rappels personnel]', r); } catch (e) { console.error('[rappels personnel]', e.message); } };
   setTimeout(() => travail('tourPersonnel', tourPersonnel), 75_000).unref?.();
-  // LES TÂCHES RÉPÉTÉES (3.5.977) : la prochaine occurrence, les rappels du jour et les copies du lendemain — toutes les heures.
+  // LES TÂCHES RÉPÉTÉES : la prochaine occurrence, les rappels du jour et les copies du lendemain — toutes les heures.
   const tourSeries = async () => { try { const { genererTachesRepetees } = await import('./routes/reunions.js'); const r = genererTachesRepetees(); if (Object.values(r).some(Boolean)) console.log('[tâches répétées]', r); } catch (e) { console.error('[tâches répétées]', e.message); } };
   setTimeout(() => travail('tourSeries', tourSeries), 90_000).unref?.();
   setInterval(() => travail('tourSeries', tourSeries), 60 * 60 * 1000).unref?.();
   setInterval(() => travail('tourPersonnel', tourPersonnel), 60 * 60 * 1000).unref?.();
-  // LES ÉCHÉANCES QUE LUCIE VOIT FAITES (3.5.066) : au démarrage, puis toutes les heures.
+  // LES ÉCHÉANCES QUE LUCIE VOIT FAITES : au démarrage, puis toutes les heures.
   const tourConstats = async () => { try { const { constaterEcheances } = await import('./lib/echeancesConstatees.js'); const r = constaterEcheances(anneeActiveRappels(db)); if (Object.keys(r).length) console.log('[échéances constatées]', r); } catch (e) { console.error('[échéances constatées]', e.message); } };
-  // LA FIN DE FONCTION DES TEMPORAIRES (3.5.231) : le C4 et l'attestation de services rendus, à la fin de leur dernière unité.
+  // LA FIN DE FONCTION DES TEMPORAIRES : le C4 et l'attestation de services rendus, à la fin de leur dernière unité.
   const tourFins = async () => { try { const { poserFinsDeFonction, renouvelerA18 } = await import('./services/echeancier.js'); const n = poserFinsDeFonction(db, anneeActiveRappels(db)); if (n) console.log('[fins de fonction]', n); const a18 = renouvelerA18(db, anneeActiveRappels(db)); if (a18) console.log('[A18 à renouveler]', a18); } catch (e) { console.error('[fins de fonction]', e.message); } };
   setTimeout(() => travail('tourFins', tourFins), 25 * 1000).unref?.();
   setInterval(() => travail('tourFins', tourFins), 6 * 60 * 60 * 1000).unref?.();
@@ -3048,21 +3040,21 @@ import { anneeActive as anneeActiveRappels } from './services/echeancier.js';
   setInterval(() => travail('tourConstats', tourConstats), 60 * 60 * 1000).unref?.();
   setTimeout(() => travail('tourDelib', tourDelib), 45_000).unref?.();
   setInterval(() => travail('tourDelib', tourDelib), 60 * 60 * 1000).unref?.();
-  // LES RAPPELS DES EXAMENS (3.5.227) : toutes les heures, la file seulement ; l'envoi suit les interrupteurs de Configuration.
+  // LES RAPPELS DES EXAMENS : toutes les heures, la file seulement ; l'envoi suit les interrupteurs de Configuration.
   const tourExamens = async () => { try { const { genererRappelsExamens } = await import('./lib/rappelsExamens.js'); const r = genererRappelsExamens(anneeActiveRappels(db)); if (Object.values(r).some(Boolean)) console.log('[rappels examens]', r); } catch (e) { console.error('[rappels examens]', e.message); } };
   setTimeout(() => travail('tourExamens', tourExamens), 55_000).unref?.();
   setInterval(() => travail('tourExamens', tourExamens), 60 * 60 * 1000).unref?.();
-  // LES PRESTATIONS DES EXPERTS (3.5.241) : trois jours ouvrables avant le délai du mois, puis le jour même.
+  // LES PRESTATIONS DES EXPERTS : trois jours ouvrables avant le délai du mois, puis le jour même.
   const tourExperts = async () => { try { const { genererRappelsExperts } = await import('./lib/prestationsExperts.js'); const r = genererRappelsExperts(anneeActiveRappels(db)); if (r.rappels) console.log('[rappels experts]', r); } catch (e) { console.error('[rappels experts]', e.message); } };
   setTimeout(() => travail('tourExperts', tourExperts), 65_000).unref?.();
   setInterval(() => travail('tourExperts', tourExperts), 60 * 60 * 1000).unref?.();
-  // LES RAPPELS AUX ÉTUDIANTS (3.1.525) : la file partout (si le portail existe), l'avis du jour en production.
+  // LES RAPPELS AUX ÉTUDIANTS : la file partout (si le portail existe), l'avis du jour en production.
   const tourEtudiants = () => { try { const r = genererRappelsEtudiants(anneeActiveRappels(db)); if (Object.values(r).some(x => x)) console.log('[rappels étudiants]', r); } catch (e) { console.error('[rappels étudiants]', e.message); } };
   setTimeout(() => travail('tourEtudiants', tourEtudiants), 105_000).unref?.();
   setInterval(() => travail('tourEtudiants', tourEtudiants), 60 * 60 * 1000).unref?.();
   try { planifierAvisEtudiants(); } catch (e) { console.error('[rappels étudiants] planification :', e.message); }
 }
-/* LES COÛTS PRÉPARÉS LA NUIT (3.5.695) : vers 3 h (Bruxelles), chaque année scolaire est calculée d'avance — le calcul fait attendre
+/* LES COÛTS PRÉPARÉS LA NUIT : vers 3 h (Bruxelles), chaque année scolaire est calculée d'avance — le calcul fait attendre
    le serveur, autant que ce soit quand personne ne travaille. Une fois par nuit. */
 {
   let fait = null;
@@ -3106,11 +3098,11 @@ try { (await import('./lib/portailTfeStage.js')).migrerTfeEspace(db); } catch (e
 try { (await import('./lib/supportsCours.js')).migrerSupports(db); } catch (e) { console.error('[migration] supports de cours :', e.message); }
 try { (await import('./lib/absencesEnseignant.js')).migrerAbsences(db); } catch (e) { console.error('[migration] absences des enseignants :', e.message); }
 try { db.exec('ALTER TABLE attribution ADD COLUMN fonds_propres INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
-// La coordination qui supervise un groupe du tronc commun (3.5.109) : `lib/supervisionGroupes.js`.
+// La coordination qui supervise un groupe du tronc commun : `lib/supervisionGroupes.js`.
 (await import('./lib/supervisionGroupes.js')).migrerSupervision();
 try { migrerSectionDiplome(db); } catch (e) { console.error('[migration] données du titre :', e.message); }
 poserModelesDeSection();
-// Les notifications de VA déjà envoyées depuis Éditions (3.5.523) : une fois, quand toutes les tables sont là.
+// Les notifications de VA déjà envoyées depuis Éditions : une fois, quand toutes les tables sont là.
 setTimeout(() => { import('./lib/valorisation.js').then(m => m.rattraperNotificationsVA()).catch(e => console.error('[valorisation] rattrapage :', e.message)); }, 8000);
 try { migrerConventions(db); } catch (e) { console.error('[migration] conventions :', e.message); }
 try { migrerAttestations(db); } catch (e) { console.error('[migration] attestations :', e.message); }
@@ -3170,22 +3162,22 @@ app.use(cors({ origin: ORIGINES.length ? ORIGINES : true, credentials: true }));
 // corps déjà lu n'est pas relu par le parseur suivant.
 app.use('/api/envois', express.json({ limit: '60mb' }));
 // Les lots de pièces séparées : soixante attestations, chacune avec logo, sceau
-// et signature en ligne, dépassent de loin la limite commune (29 septembre 2026).
+// et signature en ligne, dépassent de loin la limite commune.
 app.use('/api/impression', express.json({ limit: '120mb' }));
 app.use('/api/documentation/mode-emploi/pdf', express.json({ limit: '60mb' }));
 app.use('/api/calendrier/comparer-excel', express.json({ limit: '20mb' }));
-app.use('/api/pilotage/sources', express.json({ limit: '40mb' }));   // sources des référentiels (3.5.450)
-app.use('/api/photos', express.json({ limit: '8mb' }));   // la photo d'identité en data URL (3.5.606)
-app.use('/api/reunions/importer', express.json({ limit: '30mb' }));   // compte rendu à importer (3.5.379)   // horaire d'examens à comparer (3.5.361)
-app.use('/api/nominations/import', express.json({ limit: '20mb' }));   // Word des définitifs (3.5.567)
+app.use('/api/pilotage/sources', express.json({ limit: '40mb' }));   // sources des référentiels
+app.use('/api/photos', express.json({ limit: '8mb' }));   // la photo d'identité en data URL
+app.use('/api/reunions/importer', express.json({ limit: '30mb' }));   // compte rendu à importer   // horaire d'examens à comparer
+app.use('/api/nominations/import', express.json({ limit: '20mb' }));   // Word des définitifs
 app.use('/api/communication', express.json({ limit: '30mb' }));
-app.use('/api/simulateur-salles/import', express.json({ limit: '30mb' }));   // export Hyperplanning et inscrits HELB (3.5.877)
-app.use(/^\/api\/simulateur-salles\/\d+\/(helb|stages|examens|examens\/fichier)$/, express.json({ limit: '30mb' }));   // le fichier de la HELB ajouté à une simulation (3.5.899)
-app.use('/api/dossier-etudiant', express.json({ limit: '30mb' }));   // décisions de la FWB en data URL (3.5.857)
-app.use('/api/suggestions', express.json({ limit: '25mb' }));   // captures jointes aux idées : 3 × 5 Mo en base64 (3.5.668)
-app.use('/api/messages-etudiants', express.json({ limit: '30mb' }));   // documents joints aux messages des étudiants (3.5.607)   // pièces jointes des messages (3.5.131)
-app.use('/api/mes-frais', express.json({ limit: '16mb' }));        // justificatifs de Mes frais (3.5.197)
-app.use('/api/mes-cours/supports', express.json({ limit: '25mb' }));   // supports de cours (3.5.211) : 15 Mo en base64
+app.use('/api/simulateur-salles/import', express.json({ limit: '30mb' }));   // export Hyperplanning et inscrits HELB
+app.use(/^\/api\/simulateur-salles\/\d+\/(helb|stages|examens|examens\/fichier)$/, express.json({ limit: '30mb' }));   // le fichier de la HELB ajouté à une simulation
+app.use('/api/dossier-etudiant', express.json({ limit: '30mb' }));   // décisions de la FWB en data URL
+app.use('/api/suggestions', express.json({ limit: '25mb' }));   // captures jointes aux idées : 3 × 5 Mo en base64
+app.use('/api/messages-etudiants', express.json({ limit: '30mb' }));   // documents joints aux messages des étudiants   // pièces jointes des messages
+app.use('/api/mes-frais', express.json({ limit: '16mb' }));        // justificatifs de Mes frais
+app.use('/api/mes-cours/supports', express.json({ limit: '25mb' }));   // supports de cours : 15 Mo en base64
 lancerSonde();
 app.get('/api/diagnostic/lenteurs', compteRequis, async (req, res) => {
   if (!['admin', 'directeur'].includes(req.user?.role)) return res.status(404).json({ error: 'Introuvable.' });
@@ -3209,7 +3201,7 @@ app.use(express.json({ limit: '5mb' }));
  * plus loin. Le middleware relit donc l'utilisateur au moment où la mention
  * est fabriquée, pas ici. */
 app.use((req, res, next) => porterContexte(req, res, next));
-// L'« ANNULER » GÉNÉRAL (3.1.270) : à la fin de chaque requête qui a écrit, le geste
+// L'« ANNULER » GÉNÉRAL : à la fin de chaque requête qui a écrit, le geste
 // s'enregistre (lib/annulation.js) — ses traces, les déclencheurs les ont déjà posées.
 app.use((req, res, next) => { res.on('finish', () => { if (req._geste) cloreGeste(req, res); }); next(); });
 // TOUTE PIÈCE A UN MODÈLE (lib/habillagePieces.js) : le modèle commun se pose à
@@ -3245,7 +3237,7 @@ app.get('/api/version', (req, res) => res.json({
   sha: SHA_SERVEUR,
   environnement: process.env.NODE_ENV === 'development' ? 'dev' : 'prod',
   demarre_le: DEMARRE_LE,
-  // LES NOMS DE LA DÉMONSTRATION (3.6.051, Charles, 4 décembre 2026 : « HELB devient HEAF, l'établissement c'est EACS ») :
+  // LES NOMS DE LA DÉMONSTRATION :
   // une base de démonstration porte `demo_noms` ; l'écran remplace les mots à l'affichage (lib/nomsDemo.js).
   ...(() => { try {
     if (!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'base_demonstration' AND valeur = '1'").get()) return {};
@@ -3276,32 +3268,32 @@ app.use((req, res, next) => {
   next();
 });
 
-// LES MESSAGES AUX ÉTUDIANTS (3.1.516) : écrits ici, lus dans leur espace.
-// LES FONCTIONS QU'ON ALLUME UNE À UNE (3.5.001) : Configuration → Fonctions.
+// LES MESSAGES AUX ÉTUDIANTS : écrits ici, lus dans leur espace.
+// LES FONCTIONS QU'ON ALLUME UNE À UNE : Configuration → Fonctions.
 app.use('/api/fonctions', (await import('./routes/fonctions.js')).default);
-// LA CONSERVATION DES DONNÉES (3.6.073) : l'aperçu de ce qui dépasse les durées ; rien ne s'efface.
+// LA CONSERVATION DES DONNÉES : l'aperçu de ce qui dépasse les durées ; rien ne s'efface.
 app.use('/api/conservation', (await import('./routes/conservation.js')).default);
-// LES INVITATIONS TEAMS DES DÉLIBÉRATIONS ET DES EXAMENS (3.5.666) : rôles et fonction gardés par la route.
+// LES INVITATIONS TEAMS DES DÉLIBÉRATIONS ET DES EXAMENS : rôles et fonction gardés par la route.
 app.use('/api/teams', (await import('./routes/teams.js')).default);
 app.use('/api/messages-etudiants', (await import('./routes/messagesEtudiants.js')).default);
 app.use('/api/refus-seconde', (await import('./routes/refusSeconde.js')).default);
-// LE PAE EN LIGNE (3.1.515) : la fenêtre et les propositions des étudiants, côté école.
+// LE PAE EN LIGNE : la fenêtre et les propositions des étudiants, côté école.
 app.use('/api/pae-en-ligne', (await import('./routes/paeEnLigne.js')).default);
-// LA DEMANDE DE VA EN LIGNE (3 octobre 2026) A QUITTÉ LUCIE en 3.1.514 : elle vit dans le portail des étudiants,
+// LA DEMANDE DE VA EN LIGNE A QUITTÉ LUCIE : elle vit dans le portail des étudiants,
 // et Lucie relève les gestes (lib/portailValorisation.js). /api/portail-va n'existe plus.
-// L'ESPACE DE L'ÉTUDIANT N'EST PLUS ICI (3.1.477, le mur) : il vit dans le portail (dossier portail/,
+// L'ESPACE DE L'ÉTUDIANT N'EST PLUS ICI : il vit dans le portail (dossier portail/,
 // etudiants.lucie-iip.be), sa base et ses clés à lui. Lucie n'en sert qu'une lecture pour la fiche.
 {
   const { suiviPortail, planifierPortail, poserException, retirerException, deposerBientot, ouvrirApercu, ouvrirApercuEnseignant, portailActif } = await import('./lib/portailSync.js');
   const { authRequired: exigerCompte, roleRequired: exigerRole } = await import('./middleware/auth.js');
   const { nomEcranDuCompte } = await import('./lib/nom.js');
   const qui = req => nomEcranDuCompte(req.user?.nom, req.user?.email) || '?';
-  // L'INVITATION À L'ESPACE (3.5.536, lib/invitationEspace.js) : secrétariat et direction ; simulation d'abord.
+  // L'INVITATION À L'ESPACE : secrétariat et direction ; simulation d'abord.
   {
     const { inviter, etatInvitation, inscritsUE, suiviInvitations, etudiantsDuProf } = await import('./lib/invitationEspace.js');
     app.get('/api/portail-suivi/professeur/:id/etudiants', exigerCompte, exigerRole('admin', 'editeur'), (req, res) => res.json({ ids: etudiantsDuProf(Number(req.params.id), { ue: req.query.ue ? Number(req.query.ue) : null }) }));
     app.get('/api/portail-suivi/ue/:ue/inscrits', exigerCompte, exigerRole('admin', 'editeur'), (req, res) => res.json({ ids: inscritsUE(Number(req.params.ue)) }));
-    // Qui s'est connecté (3.5.576) : avant les routes paramétriques.
+    // Qui s'est connecté : avant les routes paramétriques.
     app.get('/api/portail-suivi/invitations', exigerCompte, exigerRole('admin', 'editeur'), async (req, res) => {
       try { res.json(await suiviInvitations({ section: req.query.section || null, ue: req.query.ue ? Number(req.query.ue) : null })); }
       catch (e) { res.status(500).json({ error: e.message }); }
@@ -3310,7 +3302,7 @@ app.use('/api/pae-en-ligne', (await import('./routes/paeEnLigne.js')).default);
       try { res.json(await inviter({ ids: req.body?.ids, section: req.body?.section || null, ue: req.body?.ue || null, prof: req.body?.prof ? Number(req.body.prof) : null, message: String(req.body?.message || '').slice(0, 3000), simulation: req.body?.simulation !== false, deja: !!req.body?.deja }, qui(req))); }
       catch (e) { res.status(500).json({ error: e.message }); }
     });
-    // L'INVITATION PROGRAMMÉE (3.5.604) : avant les routes paramétriques ; le tour passe chaque minute (production seulement).
+    // L'INVITATION PROGRAMMÉE : avant les routes paramétriques ; le tour passe chaque minute (production seulement).
     const { programmer, programmees, annulerProgrammee, executerProgrammees, MOT_ACCUEIL } = await import('./lib/invitationEspace.js');
     app.get('/api/portail-suivi/mot-accueil', exigerCompte, exigerRole('admin', 'editeur'), (req, res) => res.json({ texte: MOT_ACCUEIL }));
     app.get('/api/portail-suivi/programmees', exigerCompte, exigerRole('admin', 'editeur'), (req, res) => res.json(programmees()));
@@ -3332,19 +3324,19 @@ app.use('/api/pae-en-ligne', (await import('./routes/paeEnLigne.js')).default);
     const r = poserException(Number(req.params.id), req.body || {}, qui(req));
     res.status(r.erreur ? 400 : 200).json(r.erreur ? { error: r.erreur } : r);
   });
-  // Voir l'espace d'un étudiant comme lui, en lecture seule — la direction seule (3.1.518).
+  // Voir l'espace d'un étudiant comme lui, en lecture seule — la direction seule.
   app.post('/api/portail-suivi/:id/apercu', exigerCompte, (req, res, next) => (['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role)
     ? next() : res.status(403).json({ error: 'Réservé à la direction.' })), async (req, res) => {
     const r = await ouvrirApercu(Number(req.params.id), qui(req));
     res.status(r.erreur ? 409 : 200).json(r.erreur ? { error: r.erreur } : r);
   });
-  // L'état du compte d'un professeur dans son espace (3.5.807) — la direction seule.
+  // L'état du compte d'un professeur dans son espace — la direction seule.
   app.get('/api/espace-enseignant/:profId/etat', exigerCompte, (req, res, next) => (['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role)
     ? next() : res.status(403).json({ error: 'Réservé à la direction.' })), async (req, res) => {
     const { etatEspaceEnseignant } = await import('./lib/portailSync.js');
     res.json(await etatEspaceEnseignant(Number(req.params.profId)));
   });
-  // Voir l'espace enseignant d'un professeur, depuis sa fiche — la direction seule (3.5.084).
+  // Voir l'espace enseignant d'un professeur, depuis sa fiche — la direction seule.
   app.post('/api/espace-enseignant/:profId/apercu', exigerCompte, (req, res, next) => (['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role)
     ? next() : res.status(403).json({ error: 'Réservé à la direction.' })), async (req, res) => {
     const r = await ouvrirApercuEnseignant(Number(req.params.profId), qui(req));
@@ -3362,7 +3354,7 @@ app.use('/api/pae-en-ligne', (await import('./routes/paeEnLigne.js')).default);
   });
   app.delete('/api/portail-suivi/:id/exception', exigerCompte, exigerRole('admin', 'editeur'),
     (req, res) => res.json(retirerException(Number(req.params.id), qui(req))));
-  /* LE PORTAIL DANS UN SECOND FIL (3.5.704) : relevé et dépôts ne figent plus Lucie. LUCIE_PORTAIL_FIL=non les garde ici. */
+  /* LE PORTAIL DANS UN SECOND FIL : relevé et dépôts ne figent plus Lucie. LUCIE_PORTAIL_FIL=non les garde ici. */
   try {
     if (portailActif() && process.env.LUCIE_PORTAIL_FIL !== 'non') {
       const { demarrerFilPortail, versLeFil } = await import('./lib/portailFil.js');
@@ -3371,45 +3363,45 @@ app.use('/api/pae-en-ligne', (await import('./routes/paeEnLigne.js')).default);
     } else planifierPortail();
   } catch (e) { console.error('[portail] planification :', e.message); }
 }
-// LA PRÉSENCE PAR QR (28 octobre 2026) : publique, l'étudiant n'a pas de compte ;
+// LA PRÉSENCE PAR QR : publique, l'étudiant n'a pas de compte ;
 // son appareil appairé l'identifie (lib/presenceQr.js).
 app.use('/api/presence-qr', (await import('./routes/presenceQr.js')).default);
 // Mon horaire dans mon agenda : le flux .ics est public (le jeton fait foi), le reste demande la session.
 app.use('/api/agenda', (await import('./routes/agenda.js')).default);
-// LE SIMULATEUR DES SALLES DU CAMPUS (3.5.877) : la porte publique (`/public/:jeton`) sert les collègues de la HELB, sans compte ;
+// LE SIMULATEUR DES SALLES DU CAMPUS : la porte publique (`/public/:jeton`) sert les collègues de la HELB, sans compte ;
 // le reste est à la direction et au secrétariat (les routes posent leurs rôles).
 app.use('/api/simulateur-salles', (await import('./routes/simulateurSalles.js')).default);
 // Le suivi côté secrétariat : téléphones liés, journal, réglages (lot 4).
 app.use('/api/presence-qr-suivi', (await import('./routes/presenceQrSuivi.js')).default);
 app.use('/api/presences-ue', (await import('./routes/presencesUE.js')).default);
-// La démarche qualité : le plan d'action AEQES (3.1.442).
+// La démarche qualité : le plan d'action AEQES.
 app.use('/api/qualite', (await import('./routes/qualite.js')).default);
-// Le questionnaire de satisfaction de fin d'UE (3.5.830) : routes/questionnaires.js, métier lib/questionnaireUE.js.
+// Le questionnaire de satisfaction de fin d'UE : routes/questionnaires.js, métier lib/questionnaireUE.js.
 app.use('/api/questionnaires', (await import('./routes/questionnaires.js')).default);
-// Corriger une UE — années reprises (3.5.118, outil temporaire) : routes/correctionUE.js.
+// Corriger une UE — années reprises : routes/correctionUE.js.
 app.use('/api/correction-ue', (await import('./routes/correctionUE.js')).default);
-// Les certificats médicaux (3.5.125) : routes/certificats.js, métier lib/certificatMedical.js.
+// Les certificats médicaux : routes/certificats.js, métier lib/certificatMedical.js.
 app.use('/api/certificats-medicaux', (await import('./routes/certificats.js')).default);
-// LE SUIVI DE SANTÉ (3.5.283) : la visite médicale du CESI, au dossier de l'étudiant.
+// LE SUIVI DE SANTÉ : la visite médicale du CESI, au dossier de l'étudiant.
 app.use('/api/sante', (await import('./routes/sante.js')).default);
-// LES NOTIFICATIONS SUR LE TÉLÉPHONE (3.5.767) : abonnements de Mon compte, et le passage toutes les 30 s (production seulement).
+// LES NOTIFICATIONS SUR LE TÉLÉPHONE : abonnements de Mon compte, et le passage toutes les 30 s (production seulement).
 app.use('/api/push', (await import('./routes/push.js')).default);
 (await import('./lib/pushNotifs.js')).demarrerPush();
 try { (await import('./lib/certificatMedical.js')).migrerCertificats(); } catch (e) { console.error('[migration] certificats médicaux :', e.message); }
 app.use('/api/notes-doubles', (await import('./routes/notesDoubles.js')).default);
 app.use('/api/auth',         garderModule('auth'), authRoutes);
 app.use('/api/mfa',          garderModule('mfa'), mfaRoutes);
-// L'ÉVALUATION DU PERSONNEL (3.5.605) : sans module, chaque route juge le rôle sur l'évaluation ; la conservation se vérifie chaque jour.
+// L'ÉVALUATION DU PERSONNEL : sans module, chaque route juge le rôle sur l'évaluation ; la conservation se vérifie chaque jour.
 app.use('/api/evaluations', garderModule('evaluations'), evaluationsRoutes);
-// LA PHOTO D'IDENTITÉ (3.5.606) : sans module, chaque route juge qui voit (fiche, cours) ou décide (secrétariat, direction).
+// LA PHOTO D'IDENTITÉ : sans module, chaque route juge qui voit (fiche, cours) ou décide (secrétariat, direction).
 app.use('/api/photos', garderModule('photos'), photosRoutes);
-// LES DEMANDES DE PIÈCES DES ÉTUDIANTS (3.5.645) : sans module, la route juge le rôle (secrétariat, direction).
+// LES DEMANDES DE PIÈCES DES ÉTUDIANTS : sans module, la route juge le rôle (secrétariat, direction).
 try { (await import('./lib/demandesPieces.js')).migrerDemandesPieces(); } catch (e) { console.error('[migration] demandes de pièces :', e.message); }
 app.use('/api/demandes-pieces', garderModule('demandes-pieces'), (await import('./routes/demandesPieces.js')).default);
 { const tour = () => import('./lib/evaluationPersonnel.js').then(m => m.purgerEchues()).catch(e => console.error('[évaluations] conservation :', e.message));
   setTimeout(tour, 60 * 1000).unref?.(); setInterval(tour, 24 * 60 * 60 * 1000).unref?.(); }
 app.use('/api/attributions', garderModule('attributions'), attrRoutes);
-// LIRE LE DOSSIER PÉDAGOGIQUE D'UNE UE EST OUVERT À TOUT COMPTE (3.5.108, Charles : l'étape 0 de Mes cours disait « aucun
+// LIRE LE DOSSIER PÉDAGOGIQUE D'UNE UE EST OUVERT À TOUT COMPTE (l'étape 0 de Mes cours disait « aucun
 // dossier » à un professeur — le module Référentiels lui est fermé). C'est le référentiel approuvé par le Gouvernement ;
 // seule la LECTURE de la fiche d'une UE passe, tout le reste du module garde sa garde.
 const gardeRef = garderModule('ref');
@@ -3440,7 +3432,7 @@ app.use('/api/etudiants', garderModule('etudiants'), etudiantsRoutes);
 app.use('/api/capitalisation', garderModule('capitalisation'), capitalisationRoutes);
 app.use('/api/assistants', garderModule('assistants'), assistantsRoutes);
 app.use('/api/rentree', garderModule('rentree'), rentreeRoutes);
-// LIRE LES POIDS DE SON UNITÉ (3.5.144, Charles : « si pas référent, voir toutes les étapes en lecture ») : la structure et les liens
+// LIRE LES POIDS DE SON UNITÉ : la structure et les liens
 // d'une unité (acquis, cours, poids) se LISENT par tout compte — l'étape « Pondérer » de Mes unités. Écrire reste gardé.
 const gardeAcquis = garderModule('acquis');
 app.use('/api/acquis', (req, res, next) => (req.method === 'GET' && /^\/ue\/\d+\/(structure|liens)\/?$/.test(req.path) ? next() : gardeAcquis(req, res, next)), acquisRoutes);
@@ -3488,9 +3480,9 @@ app.use('/api/contrats',    garderModule('contrats'), contratsRoutes);
 // Les dossiers de recours et de discipline (RDE 2026-2027) — avant /api/procedures :
 // les routes spécifiques passent devant les génériques.
 app.use('/api/procedures/dossiers', garderModule('procedures'), dossiersRoutes);
-// Les procédures et les décisions de la FWB dans le dossier de l'étudiant (3.5.857) — la route juge les rôles.
+// Les procédures et les décisions de la FWB dans le dossier de l'étudiant — la route juge les rôles.
 app.use('/api/dossier-etudiant', (await import('./routes/dossierEtudiant.js')).default);
-// La visite des copies sur créneaux (3.5.861) — la route juge l'accès au cours.
+// La visite des copies sur créneaux — la route juge l'accès au cours.
 app.use('/api/visites-copies', (await import('./routes/visitesCopies.js')).default);
 app.use('/api/procedures',    garderModule('procedures'), proceduresRoutes);
 app.use('/api/disciplinaire', garderModule('disciplinaire'), disciplinaireRoutes);
@@ -3505,14 +3497,14 @@ app.use('/api/perimetre', garderModule('perimetre'), perimetreRoutes);
 // Le carnet de cotes, AVANT les routes paramétriques de Mes cours (« /:coursCode/… »).
 app.use('/api/mes-cours/carnet', garderModule('mes-cours'), (await import('./routes/carnet.js')).default);
 app.use('/api/mes-cours/ticket', garderModule('mes-cours'), (await import('./routes/ticketSortie.js')).default);
-app.use('/api/mes-cours/tfe', garderModule('mes-cours'), (await import('./routes/mesTfe.js')).default);   // Mes TFE (3.5.210)
-app.use('/api/mes-cours/stages', garderModule('mes-cours'), (await import('./routes/mesStages.js')).default);   // Mes stages, superviseur (3.5.213)
-app.use('/api/evaluation-stage', (await import('./routes/mesStages.js')).publique);   // le lien du maître de stage, sans compte (3.5.213)
-app.use('/api/mes-cours/supports', garderModule('mes-cours'), (await import('./routes/supports.js')).default);   // supports de cours (3.5.211)
-app.use('/api/mes-cours/absence', garderModule('mes-cours'), (await import('./routes/absencesProf.js')).prof);   // signaler une absence (3.5.210)
-app.use('/api/absences-enseignants', (await import('./routes/absencesProf.js')).admin);   // le secrétariat décide (3.5.210)
+app.use('/api/mes-cours/tfe', garderModule('mes-cours'), (await import('./routes/mesTfe.js')).default);   // Mes TFE
+app.use('/api/mes-cours/stages', garderModule('mes-cours'), (await import('./routes/mesStages.js')).default);   // Mes stages, superviseur
+app.use('/api/evaluation-stage', (await import('./routes/mesStages.js')).publique);   // le lien du maître de stage, sans compte
+app.use('/api/mes-cours/supports', garderModule('mes-cours'), (await import('./routes/supports.js')).default);   // supports de cours
+app.use('/api/mes-cours/absence', garderModule('mes-cours'), (await import('./routes/absencesProf.js')).prof);   // signaler une absence
+app.use('/api/absences-enseignants', (await import('./routes/absencesProf.js')).admin);   // le secrétariat décide
 app.use('/api/mes-cours', garderModule('mes-cours'), mesCoursRoutes);
-// LES PROPOSITIONS EN ATTENTE ENTRENT DANS L'ENCODAGE (reprise automatique, 8 octobre 2026) —
+// LES PROPOSITIONS EN ATTENTE ENTRENT DANS L'ENCODAGE —
 // celles d'avant ce choix, une fois au démarrage ; ensuite, à chaque enregistrement.
 setTimeout(() => { try { rattraperPropositions(); } catch (e) { console.error('[reprise auto]', e.message); } }, 5000);
 setTimeout(() => { try { rattraperNotificationsNotes(); } catch (e) { console.error('[notes]', e.message); } }, 7000);
@@ -3525,17 +3517,17 @@ app.use('/api/recrutement',     garderModule('recrutement'), recrutementRoutes);
 app.use('/api/aa',              garderModule('aa'), aaRoutes);
 app.use('/api/config',          garderModule('config'), (await import('./routes/config.js')).default);
 app.use('/api/annulation', (await import('./routes/annulation.js')).default);
-// MES DISPONIBILITÉS (3.5.224) : le professeur lit son agenda et propose ; la fiche de l'enseignant applique. Les routes posent leurs rôles.
+// MES DISPONIBILITÉS : le professeur lit son agenda et propose ; la fiche de l'enseignant applique. Les routes posent leurs rôles.
 app.use('/api/mes-disponibilites', (await import('./routes/mesDisponibilites.js')).default);
-// EXAMENS : PRÉPARER ET IMPRIMER (3.5.226) — les routes posent leurs rôles et le périmètre.
+// EXAMENS : PRÉPARER ET IMPRIMER — les routes posent leurs rôles et le périmètre.
 app.use('/api/examens', (await import('./routes/examens.js')).default);
-// LES CANDIDATURES DES ENSEIGNANTS (3.5.229) — les routes posent leurs rôles.
+// LES CANDIDATURES DES ENSEIGNANTS — les routes posent leurs rôles.
 app.use('/api/candidatures', (await import('./routes/candidatures.js')).default);
 app.use('/api/prestations-experts', (await import('./routes/prestationsExperts.js')).default);
-// LES VOYAGES D'ÉTUDES (3.5.230) — les routes posent leurs rôles.
+// LES VOYAGES D'ÉTUDES — les routes posent leurs rôles.
 app.use('/api/voyages', (await import('./routes/voyages.js')).default);
 app.use('/api/communication', (await import('./routes/communication.js')).default);
-app.use('/api/mes-frais', (await import('./routes/mesFrais.js')).default);   // confidentiel, à son titulaire (3.5.197)
+app.use('/api/mes-frais', (await import('./routes/mesFrais.js')).default);   // confidentiel, à son titulaire
 app.use('/api/equipe', (await import('./routes/equipe.js')).default);
 app.use('/api/temps-travail', (await import('./routes/tempsTravail.js')).default);
 app.use('/api/agenda-ecole', (await import('./routes/agendaEcole.js')).default);
@@ -3544,10 +3536,10 @@ app.use('/api/a-signer', (await import('./routes/aSigner.js')).default);
 app.use('/api/seances-a-dater', (await import('./routes/seancesADater.js')).default);
 app.use('/api/desinscription', (await import('./routes/desinscription.js')).default);
 app.use('/api/visites-stage', (await import('./routes/visitesStage.js')).default);
-// Le registre des pièces authentiques : créé, et débarrassé des spécimens inscrits par erreur (3.5.047), au démarrage.
+// Le registre des pièces authentiques : créé, et débarrassé des spécimens inscrits par erreur, au démarrage.
 try { (await import('./lib/authentique.js')).migrerAuthentique(); } catch (e) { console.error('[authentique]', e.message); }
 app.use('/api/transferts', (await import('./routes/transferts.js')).default);
-// (3.6.064) PAS D'IA DANS LUCIE (Charles, 5 décembre 2026) : la lecture des CV par l'IA est retirée ; aucun CV ne part plus vers un tiers.
+// PAS D'IA DANS LUCIE : la lecture des CV par l'IA est retirée ; aucun CV ne part plus vers un tiers.
 app.use('/api/analyse-cv', (req, res) => res.status(410).json({ error: 'La lecture des CV par une IA est retirée de Lucie.' }));
 app.use('/api/dossiers-rh',     garderModule('dossiers-rh'), (await import('./routes/dossiersRh.js')).default);
 // Route logo IIP
@@ -3556,7 +3548,7 @@ import { fileURLToPath as _fup } from 'url';
 import { dirname as _dn, join as _jn } from 'path';
 const _logoPath = _jn(_dn(_fup(import.meta.url)), 'src/services/assets/logo_iip.png');
 /* Le logo sur FOND BLANC, celui de toutes les pièces : le PNG d'origine est
-   opaque, sur fond noir (27 septembre 2026). */
+   opaque, sur fond noir. */
 app.get('/api/logo-iip', async (_req, res) => {
   res.setHeader('Content-Type', 'image/jpeg');
   res.setHeader('Cache-Control', 'public, max-age=86400');
@@ -3587,15 +3579,14 @@ try { demarrerPlanificateur(); } catch (e) { console.error('[sauvegarde] planifi
 // Le journal des modifications en DERNIER : ses déclencheurs lisent les colonnes
 // que les migrations précédentes viennent d'ajouter.
 try { migrerJournalModifications(db); } catch (e) { console.error('[migration] journal des modifications :', e.message); }
-// Une note d'une séance close ne s'écrit plus, par aucune porte (3.1.432).
+// Une note d'une séance close ne s'écrit plus, par aucune porte.
 try { (await import('./lib/gardeNotes.js')).poserGardeNotes(db); } catch (e) { console.error('[migration] garde des notes closes :', e.message); }
-// rn_norm se calcule à chaque écriture du numéro national, par toutes les portes (3.1.435).
+// rn_norm se calcule à chaque écriture du numéro national, par toutes les portes.
 try { (await import('./lib/etudiantUnique.js')).poserNormalisationRN(db); } catch (e) { console.error('[migration] rn_norm :', e.message); }
-// Les intitulés d'UE abîmés par l'import du dossier pédagogique, rétablis une fois (3.5.261).
+// Les intitulés d'UE abîmés par l'import du dossier pédagogique, rétablis une fois.
 try { reparerNomsAbimes(); } catch (e) { console.error('[ue] intitulés :', e.message); }
 try { retirerSousPointsDoublons(); } catch (e) { console.error('[acquis] sous-points :', e.message); }
-/* Les deux refus restés sans inscription après le retrait de 297 et 298 du PAE de Noelle YOUGUET, réorientée en AeSI
-   (3.5.665, Charles, 24/11/2026). Une fois, ces deux lignes seulement : ailleurs, le retrait forcé emporte désormais la décision. */
+/* Les deux refus restés sans inscription après le retrait de 297 et 298 du PAE de Noelle YOUGUET, réorientée en AeSI. Une fois, ces deux lignes seulement : ailleurs, le retrait forcé emporte désormais la décision. */
 try {
   if (!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'nettoyage_refus_youguet'").get()) {
     const n = db.prepare(`DELETE FROM deliberation_resultat WHERE etudiant_id = 1736 AND annee_scolaire = '2026-2027' AND ue_num IN (297, 298)
@@ -3605,7 +3596,7 @@ try {
     if (n) console.log(`[nettoyage] ${n} refus sans inscription retiré(s) (UE 297, 298)`);
   }
 } catch (e) { console.error('[nettoyage refus orphelins]', e.message); }
-/* LE NUMÉRO NATIONAL RANGÉ COMME NUMÉRO DE CARTE (3.5.854) : la lecture eID a écrit le registre national (11 chiffres) dans
+/* LE NUMÉRO NATIONAL RANGÉ COMME NUMÉRO DE CARTE : la lecture eID a écrit le registre national (11 chiffres) dans
    carte_identite_numero ; un numéro de carte eID en a 12. Retiré une fois ; le numéro national, lui, reste dans sa case. */
 try {
   if (!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'carte_numero_rn_nettoye'").get()) {
@@ -3617,7 +3608,7 @@ try {
 } catch (e) { console.error('[carte d’identité]', e.message); }
 try { const n = (await import('./lib/groupeUnique.js')).rangerGroupeUnique(); if (n) console.log(`[groupe unique] ${n} étudiant(s) rangé(s) dans le seul groupe de leur organisation`); } catch (e) { console.error('[groupe unique]', e.message); }
 try { (await import('./lib/purgeHistorique.js')).purgerDepotHistorique(); } catch (e) { console.error('[purge années passées]', e.message); }
-// Les images de l'établissement (logo, logo blanc, signature, cachet) remplacent les fichiers d'origine (3.1.253).
+// Les images de l'établissement (logo, logo blanc, signature, cachet) remplacent les fichiers d'origine.
 import('./routes/etablissement.js').then(m => m.migrerEtablissements())   // une base neuve crée la table après l'import des routes
   .then(() => import('./lib/identite.js')).then(m => m.appliquerIdentite()).catch(e => console.error('[identité]', e.message))
   // Les déclencheurs de l'« Annuler » en tout dernier : une table recréée par une migration perd les siens.

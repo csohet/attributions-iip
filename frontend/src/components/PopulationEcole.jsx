@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * GESTION → POPULATION (3.1.334, Charles, 14 octobre 2026 : « une page pour les données
- * qualitatives — sexe, région d'origine, nombre par section, nouveaux étudiants, inscrits en
- * année diplômante, avec de beaux graphes »). L'origine : le domicile (code postal) et la
+ * GESTION → POPULATION. L'origine : le domicile (code postal) et la
  * nationalité ; l'année diplômante : le bloc 3, niveau principal. Chaque répartition dit sur
  * combien de fiches renseignées elle porte. Les graphiques sont ceux de la maison
  * (components/graphiques.jsx) ; l'évolution sur cinq ans, recharts, comme la dotation.
@@ -27,33 +25,33 @@ function Carte({ titre, sous, children, className = '' }) {
     </section>);
 }
 
-/* IMPRIMER PAR SECTION (3.5.480, Charles : « je veux pouvoir imprimer par section »). `initial` pose la section, SLE et nouveaux
+/* IMPRIMER PAR SECTION. `initial` pose la section, SLE et nouveaux
    (l'aperçu d'impression en monte une par section choisie) ; `onChoix` dit à la Gestion ce que l'écran montre, pour que l'impression
    le suive. */
-/* `partie` (3.5.485, dossier du COPIL) : 'inscriptions' (chiffres, sexe, âge, blocs, évolution, titres d'accès) ou 'provenance'
+/* `partie` : 'inscriptions' (chiffres, sexe, âge, blocs, évolution, titres d'accès) ou 'provenance'
    (domicile, nationalité, cartes, Bruxelles sur trois ans) ; sans elle, toute la page. */
-/* `compact` (3.5.564, dossier du COPIL : « trop de vide, des choses coupées ») : ni la barre de choix, ni les tuiles, ni l'évolution
+/* `compact` : ni la barre de choix, ni les tuiles, ni l'évolution
    des inscrits — le dossier les porte déjà (EtudiantsSection) ; sexe, âge et blocs sur une rangée de trois. */
 export default function PopulationEcole({ annee: anneeProp, initial = null, onChoix = null, partie = null, compact = false }) {
   const ins = !partie || partie === 'inscriptions', prov = !partie || partie === 'provenance';
-  // `cartes` (3.5.559, fiche d'une section : « n'oublie pas la carte de Bruxelles, Belgique et monde ») : les trois cartes seules.
+  // `cartes` : les trois cartes seules.
   const cartes = partie === 'cartes';
   const annee = anneeProp || getAnnee();
   const [d, setD] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [section, setSection] = useState(initial?.section ?? '');   // '' = toute l'école
-  const [sle, setSle] = useState(initial?.sle ?? 'compris');      // SLE compris ou exclus (3.5.290)
-  const [nouveaux, setNouveaux] = useState(!!initial?.nouveaux); // tous ou nouveaux étudiants seulement (3.5.292)
+  const [sle, setSle] = useState(initial?.sle ?? 'compris');      // SLE compris ou exclus
+  const [nouveaux, setNouveaux] = useState(!!initial?.nouveaux); // tous ou nouveaux étudiants seulement
   useEffect(() => { if (onChoix) onChoix({ section, sle, nouveaux, sections: (d?.sections || []).map(s => s.section) }); }, [section, sle, nouveaux, d]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [tour, setTour] = useState(0);
-  // LES EFFECTIFS DE L'ANNÉE (3.5.196) : la même source que la liste des étudiants.
+  // LES EFFECTIFS DE L'ANNÉE : la même source que la liste des étudiants.
   const [eff, setEff] = useState(null);
   useEffect(() => {
     fetch(`/api/pilotage/effectifs?annee=${encodeURIComponent(annee)}`, { headers: authHeaders() })
       .then(r => (r.ok ? r.json() : null)).then(setEff).catch(() => setEff(null));
   }, [annee]);
 
-  /* CORRIGER UN CHIFFRE DE RÉFÉRENCE (14 octobre 2026) : la direction clique une case d'une année
+  /* CORRIGER UN CHIFFRE DE RÉFÉRENCE : la direction clique une case d'une année
      de référence ; la valeur d'origine reste en base, la case corrigée s'écrit en italique. */
   async function corriger(annee, sec, actuel, info) {
     const v = await saisir({ message: `${NOM_SECTION(sec)} · ${annee} — nombre d'inscrits`
@@ -102,13 +100,13 @@ export default function PopulationEcole({ annee: anneeProp, initial = null, onCh
             <button key={k || 'tout'} type="button" onClick={() => setSection(k)}
               className={section === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}>{l}</button>))}
         </div>
-        {/* TOUS OU NOUVEAUX (3.5.292) : les nouveaux = aucune inscription ni valorisation avant l'année. */}
+        {/* TOUS OU NOUVEAUX : les nouveaux = aucune inscription ni valorisation avant l'année. */}
         <div className="segments" title="Nouveaux : aucune inscription ni valorisation avant l'année">
           {[[false, 'Tous'], [true, 'Nouveaux']].map(([k, l]) => (
             <button key={l} type="button" onClick={() => setNouveaux(k)}
               className={nouveaux === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}>{l}</button>))}
         </div>
-        {/* SLE COMPRIS OU EXCLUS (3.5.290) : toute la page de l'année suit. */}
+        {/* SLE COMPRIS OU EXCLUS : toute la page de l'année suit. */}
         <div className="segments" title="Les étudiants en séjour limité aux études (SLE)">
           {[['compris', 'SLE compris'], ['exclus', 'SLE exclus']].map(([k, l]) => (
             <button key={k} type="button" onClick={() => setSle(k)}
@@ -169,15 +167,14 @@ export default function PopulationEcole({ annee: anneeProp, initial = null, onCh
         </Carte></>}
       </div>
 
-      {/* LA CARTE DES COMMUNES (3.5.289) : où habitent les étudiants — l'école ou la section choisie. */}
-      {/* LES CARTES EN TUILES (3.5.291, proposition A) : un clic ouvre la carte en grand. */}
+      {/* LA CARTE DES COMMUNES : où habitent les étudiants — l'école ou la section choisie. */}
+      {/* LES CARTES EN TUILES : un clic ouvre la carte en grand. */}
       {prov && <CarteCommunes parNis={dom.par_nis || {}} total={domConnu} pays={v.pays || {}} totalPays={natConnue} />}
-      {/* BRUXELLES SUR TROIS ANNÉES (3.5.292, d'après la page de la HELB). */}
+      {/* BRUXELLES SUR TROIS ANNÉES. */}
       {prov && <BruxellesTroisAns parAnnee={d.par_annee || []} titreFiltre={[nouveaux ? 'nouveaux étudiants' : '', section ? NOM_SECTION(section) : '', sle === 'exclus' ? 'SLE exclus' : ''].filter(Boolean).join(' · ')} />}
 
       {ins && <>
-      {/* LE TITRE D'ACCÈS ET LA SITUATION PROFESSIONNELLE (3.5.287, Charles : « le type de titre d'entrée par section — CESS,
-          etc. — et aussi si chômeur, travailleur… »). Le titre se lit sur la fiche (Identité) ; la situation, celle de l'année. */}
+      {/* LE TITRE D'ACCÈS ET LA SITUATION PROFESSIONNELLE. Le titre se lit sur la fiche (Identité) ; la situation, celle de l'année. */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Carte titre="Titre d'accès" sous={`Ce qui a ouvert l'inscription · sur ${k0(v.acces_connu || 0)} fiches renseignées${v.n - (v.acces_connu || 0) ? ` · ${k0(v.n - (v.acces_connu || 0))} non renseignées` : ''}`}>
           {(v.acces_connu || 0) > 0

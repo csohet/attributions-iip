@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES VOYAGES D'ÉTUDES (3.5.230, Charles, 8 novembre 2026 — « Procédure_voyages.docx », jusqu'ici un Word à cases). Une demande :
+// LES VOYAGES D'ÉTUDES. Une demande :
 // le projet (titre, référent, section, dates, destination, groupe cible, participants, programme), le devis en deux parties
 // (étudiants, accompagnateurs : transport, logement, activités, frais de bouche — montant × nombre), le financement (participation
 // des étudiants, Conseil social, haute école : oui / non et montant), puis la validation par la direction. La liste des participants

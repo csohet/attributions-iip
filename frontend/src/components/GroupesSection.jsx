@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LES GROUPES DE LA SECTION (3.5.759, Charles, 26 novembre 2026 : « une fenêtre qui me permet de voir, pour chaque UE, chaque
-   cours, chaque activité, les groupes… pour changer en un coup » ; tranché : un tableau à modifier sur place). Une ligne par
+/* (CS) LES GROUPES DE LA SECTION. Une ligne par
    attribution, rangée par UE puis cours et activité : professeur, périodes, groupe. Le groupe se change sur la ligne (Ts, A, B, C…,
    ou libre : « 1+2 ») ; cocher des lignes pose le même groupe sur toutes. Rien ne s'écrit avant l'aperçu des changements. */
 import { useMemo, useState } from 'react';
@@ -13,7 +12,7 @@ const net = c => (String(c || '').trim() === '' || String(c).trim().toUpperCase(
 const SUGGESTIONS = ['Ts', ...'ABCDEFGH'.split(''), '1', '2', '3', '4', '5', '6', '1+2', '3+4', '5+6'];
 
 export default function GroupesSection({ section: sectionInitiale, ues: uesInitiales, groupes = null, onClose, onApplied }) {
-  /* LA SECTION SE CHOISIT DANS LA FENÊTRE (3.5.760) : ouverte depuis le volet d'Attributions, elle reçoit toutes les sections
+  /* LA SECTION SE CHOISIT DANS LA FENÊTRE : ouverte depuis le volet d'Attributions, elle reçoit toutes les sections
      (`groupes` : [{ section, ues }]) ; depuis la ligne d'une section, cette section seule. */
   const [section, setSection] = useState(sectionInitiale || groupes?.[0]?.section || '');
   const ues = groupes ? (groupes.find(g => g.section === section)?.ues || []) : uesInitiales;

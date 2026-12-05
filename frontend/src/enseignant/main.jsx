@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'ESPACE ENSEIGNANT — UNE ENTRÉE À PART (3.5.076, derrière le mur, comme le site des étudiants). Construit avec lui
- * (`vite.portail.config.js`). Il ne parle qu'au portail (/api/enseignant) ; les écrans de Mes cours qu'il reprend (3.5.137) passent
+ * L'ESPACE ENSEIGNANT — UNE ENTRÉE À PART. Construit avec lui
+ * (`vite.portail.config.js`). Il ne parle qu'au portail (/api/enseignant) ; les écrans de Mes cours qu'il reprend passent
  * par le relais du portail, que Lucie relève — jamais Lucie en direct.
  */
 import React from 'react';
@@ -15,11 +15,11 @@ import EspaceEnseignant from './EspaceEnseignant.jsx';
 import { Dialogues } from '../lib/dialogue.jsx';
 import { ReponsesTypesHote } from '../lib/reponsesTypes.jsx';
 import { installerRelais } from './relais.js';
-// L'APERÇU DES PIÈCES (3.5.165, Charles : « le PDF ne marche pas pour la liste ») : monté une fois, comme dans Lucie (App.jsx) ;
+// L'APERÇU DES PIÈCES : monté une fois, comme dans Lucie (App.jsx) ;
 // sans lui, « Aperçu et PDF » de Ma liste ne montrait rien.
 import ApercuGlobal from '../components/ApercuGlobal.jsx';
 import FiletErreur from '../components/FiletErreur.jsx';
 
-// LES ÉCRANS DE MES COURS (3.5.137) parlent à Lucie par le relais de l'espace, jamais en direct.
+// LES ÉCRANS DE MES COURS parlent à Lucie par le relais de l'espace, jamais en direct.
 installerRelais();
 ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><FiletErreur><EspaceEnseignant /></FiletErreur><ApercuGlobal /><Dialogues /><ReponsesTypesHote /></React.StrictMode>);

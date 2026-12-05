@@ -30,8 +30,7 @@ const r = express.Router();
  * procès-verbal. On peut la corriger ici — une coquille se corrige —, mais
  * seulement en écrivant pourquoi, et la mention reste au dossier.
  */
-/* CE QUE POSE UNE COORDINATION, LE SECRÉTARIAT LE VÉRIFIE (3.5.798, Charles, 30 novembre 2026 : « si les coordinations font un
-   encodage, une notification pour vérification arrive au secrétariat » ; tranché : une notification groupée + « à vérifier »). Chaque
+/* CE QUE POSE UNE COORDINATION, LE SECRÉTARIAT LE VÉRIFIE. Chaque
    date posée par une coordination (épreuve ou séance, par session, unité et cours) entre ici ; le secrétariat la coche vérifiée. Une
    nouvelle saisie par une coordination la remet à vérifier. */
 try {
@@ -91,12 +90,12 @@ const VERIFIE = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretar
         try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} TEXT`); } catch { /* déjà là */ }
       }
     }
-    // LA VISITE SUR RENDEZ-VOUS (3.5.314, Charles, 11 novembre 2026 : « visite copie sur RDV, case à cocher, contacter le
+    // LA VISITE SUR RENDEZ-VOUS (3.5.314: « visite copie sur RDV, case à cocher, contacter le
     // professeur — alors la date ne doit pas être notée »). Cochée, la date du cours n'est ni demandée ni imprimée.
     for (const [t, c] of [['epreuve_session1', 's1_visite_rdv'], ['deliberation_session2', 's2_visite_rdv']]) {
       try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} INTEGER DEFAULT 0`); } catch { /* déjà là */ }
     }
-    // PAS DE SECONDE SESSION POUR CE COURS (3.5.367, Charles : « il n'y a pas de S2 dans ce cours car tout le monde a réussi ») :
+    // PAS DE SECONDE SESSION POUR CE COURS :
     // cochée, aucune date n'est demandée et le cours ne retient plus la délibération de seconde session.
     try { db.exec('ALTER TABLE deliberation_session2 ADD COLUMN s2_aucune INTEGER DEFAULT 0'); } catch { /* déjà là */ }
   } catch (e) { console.error('[migration] calendrier :', e.message); }
@@ -176,7 +175,7 @@ r.get('/', authRequired, (req, res) => {
     `).all(annee)) profs[l.code] = l.noms;
   } catch { /* le calendrier vaut sans les noms */ }
 
-  // Le nombre de passages de chaque épreuve (3.5.284) : l'écran l'annonce sous la date.
+  // Le nombre de passages de chaque épreuve : l'écran l'annonce sous la date.
   const nbPassages = {};
   for (const p of tousLesPassages(annee)) { const k = `${p.session}|${p.ue_num}|${p.cours_code || ''}`; nbPassages[k] = (nbPassages[k] || 0) + 1; }
   res.json({
@@ -207,8 +206,7 @@ r.get('/', authRequired, (req, res) => {
  * 409 en NOMMANT les unités concernées, pour qu'on sache exactement ce qu'on
  * s'apprête à corriger avant d'écrire pourquoi.
  */
-/* LA COORDINATION POSE LES DATES DE SES SECTIONS (3.5.772, Charles : « les coordinations doivent pouvoir accéder à l'encodage des
-   horaires des examens et délibérations »). Le périmètre (`horsPerimetre`) borne chaque unité ; une séance close exige toujours un motif. */
+/* LA COORDINATION POSE LES DATES DE SES SECTIONS. Le périmètre (`horsPerimetre`) borne chaque unité ; une séance close exige toujours un motif. */
 r.put('/', authRequired, roleRequired('admin', 'directeur', 'directeur_adjoint', 'editeur', 'coordination'),
       (req, res) => {
   const annee = req.body?.annee || anneeDeTravail(req);
@@ -366,13 +364,13 @@ r.post('/verifier', authRequired, roleRequired(...VERIFIE), (req, res) => {
   res.json({ ok: true, verifiees: n });
 });
 
-/* LES PASSAGES D'UN EXAMEN (3.5.284) : plusieurs dates pour un même cours (groupes, parties), chacune avec sa liste. Lire et
+/* LES PASSAGES D'UN EXAMEN : plusieurs dates pour un même cours (groupes, parties), chacune avec sa liste. Lire et
    écrire : direction, secrétariat, et la coordination pour les unités de ses sections. Le métier : `lib/passages.js`. */
 const POSE_PASSAGES = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'];
 const gardePassages = (req, res, next) => (POSE_PASSAGES.includes(req.user?.role) ? next() : res.status(403).json({ error: 'Accès refusé.' }));
 const sectionDeLUE = (ue, annee) => db.prepare(`SELECT section FROM ue WHERE ue_num = ?
   ORDER BY (annee_scolaire = ?) DESC, annee_scolaire DESC LIMIT 1`).get(Number(ue), annee)?.section;
-/* COMPARER UN HORAIRE D'EXAMENS EXCEL (3.5.361, lib/comparerExamens.js) : lecture seule, rien ne s'écrit. Le classeur arrive en
+/* COMPARER UN HORAIRE D'EXAMENS EXCEL : lecture seule, rien ne s'écrit. Le classeur arrive en
    base64 (data URL acceptée). */
 r.post('/comparer-excel', authRequired, async (req, res) => {
   const annee = req.body?.annee || anneeDeTravail(req);
@@ -406,7 +404,7 @@ r.put('/passages', authRequired, gardePassages, (req, res) => {
   res.json({ ok: true, ...x });
 });
 
-/* LES PLAGES D'EXAMEN (3.5.936, lib/plagesExamen.js) : les réglages (jours, heures, durée, battement, pauses, jurys, ordre), le
+/* LES PLAGES D'EXAMEN : les réglages (jours, heures, durée, battement, pauses, jurys, ordre), le
    calcul à chaque changement, puis « Fixer » qui remplace les passages de l'épreuve. Mêmes droits que les passages. */
 const cleEpreuve = q => ({ ue: Number(q.ue ?? q.ue_num), session: Number(q.session) === 2 ? 2 : 1, cours: String(q.cours ?? q.cours_code ?? '') });
 const nomNet = e => ({ id: e.id, nom: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim(), matricule: e.id_ecampus || '' });
@@ -428,7 +426,7 @@ r.post('/plages/calcul', authRequired, gardePassages, async (req, res) => { try 
   if (req.body?.garder) garderPlan(annee, session, ue, cours, x.reglages, req.user?.nom || req.user?.email || null);
   res.json({ ...x, etudiants: x.etudiants.map(nomNet) });
 } catch (e) { res.status(500).json({ error: e.message }); } });
-// Ouvrir aux étudiants (3.5.939) : ils classent leurs moments dans leur espace jusqu'à la date limite ; chacun reçoit un message.
+// Ouvrir aux étudiants : ils classent leurs moments dans leur espace jusqu'à la date limite ; chacun reçoit un message.
 r.post('/plages/ouvrir', authRequired, gardePassages, async (req, res) => { try {
   const annee = req.body?.annee || anneeDeTravail(req);
   const { ue, session, cours } = cleEpreuve(req.body || {});

@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE DOSSIER DU COMITÉ DE PILOTAGE (3.5.485, Charles, 16 novembre 2026 : « un document à imprimer qui comprend ce dont j'ai besoin pour
- * le COPIL ; je pourrais décocher des choses » ; tranché : composé des écrans, les deux dernières parties en texte libre gardé pour la
- * section). Le plan est celui de Charles :
+ * LE DOSSIER DU COMITÉ DE PILOTAGE. Le plan est celui :
  *   1. Statistiques annuelles de population — 1.1 Inscriptions · 1.2 Provenance
  *   2. Évolution des attributions depuis l'ouverture — 2.1 Attributions · 2.2 Positionnement de la section
  *   3. Statistiques de réussite
@@ -37,9 +35,8 @@ export const PARTIES_COPIL = [
   ['budget', '5', 'Budget prévu'],   // 3.5.500 : le module Budget des sections
   ['divers', '6', 'Divers'],
 ];
-/* LE TEXTE QUI ACCOMPAGNE CHAQUE PARTIE (3.5.487, Charles : « des propositions de textes, simples, directes, qui mettent la force de la
-   structure en avant » puis « intègre tout cela »). Un texte par partie, plus l'ouverture et la conclusion, gardés pour la section
-   (`copil.<partie>`). Les PROPOSITIONS ne valent que pour la section dont elles citent les chiffres (relevés le 16 novembre 2026) :
+/* LE TEXTE QUI ACCOMPAGNE CHAQUE PARTIE. Un texte par partie, plus l'ouverture et la conclusion, gardés pour la section
+   (`copil.<partie>`). Les PROPOSITIONS ne valent que pour la section dont elles citent les chiffres :
    elles remplissent les cases vides, se corrigent, et ce qui est enregistré l'emporte. */
 export const TEXTES_COPIL = [['intro', 'Ouverture'], ...PARTIES_COPIL.map(([k, num, titre]) => [k, `${num} ${titre}`]), ['conclusion', 'Conclusion']];
 export const PROPOSITIONS_COPIL = {
@@ -112,8 +109,7 @@ function Texte({ texte, fort = false }) {
   return <div className={`kit-texte ${fort ? 'kit-texte-fort' : ''}`} style={{ whiteSpace: 'pre-line' }}>{texte}</div>;
 }
 
-/* LE VISAGE DU TIM (3.5.572, Charles : « un demi-visage de face en étoiles liées, collé au bord droit ; Spica dans l'œil, au centre,
-   qui brille ; sans écrire son nom »). Moitié gauche d'un visage (axe x = 200, qui tombe sur le bord droit de la page) ; la pupille
+/* LE VISAGE DU TIM. Moitié gauche d'un visage (axe x = 200, qui tombe sur le bord droit de la page) ; la pupille
    est Spica, l'étoile du coin du L de Lucie. */
 const VISAGE_TIM = {
   crane: [200, 38], c1: [152, 46], c2: [112, 72], c3: [84, 116], tempe: [72, 172], t2: [74, 232], pommette: [86, 292], mach: [102, 352], m2: [128, 402], menton1: [166, 440], menton: [200, 452],
@@ -138,7 +134,7 @@ function svgVisageTim() {
 }
 const ILLUSTRATION_COUVERTURE = { TIM: svgVisageTim };
 
-/* LA COUVERTURE AU MODÈLE DU KIT (3.5.488, Charles : « modèle sur base de Micro certif ; format portrait ») : bleu nuit, logo blanc,
+/* LA COUVERTURE AU MODÈLE DU KIT : bleu nuit, logo blanc,
    le nom de la section en grand, le trait, l'ouverture, les parties au pied. Une page à elle. */
 export function CouvertureCopil({ section, annee, parties, textes }) {
   const id = useIdentite();
@@ -169,27 +165,26 @@ export function CouvertureCopil({ section, annee, parties, textes }) {
     </div>);
 }
 
-/* L'ANNÉE DE CHAQUE PARTIE (3.5.486, Charles : « pour les résultats, je dois pouvoir choisir quelle année ») : `annees.population`,
+/* L'ANNÉE DE CHAQUE PARTIE : `annees.population`,
    `annees.positionnement`, `annees.reussite` ; à défaut, l'année de la Gestion. */
 export default function DossierCopil({ annee, section, parties, textes = {}, annees = {} }) {
   const an = k => annees[k] || annee;
   const voir = new Set(parties?.length ? parties : PARTIES_COPIL.map(p => p[0]));
   const visibles = PARTIES_COPIL.filter(([k]) => voir.has(k));
   let chapitre = null;
-  /* PAS DE SAUT DE PAGE FORCÉ (3.5.488, Charles : « pas de pages blanches ou peu remplies ») : un chapitre ouvre par son bandeau, là
+  /* PAS DE SAUT DE PAGE FORCÉ : un chapitre ouvre par son bandeau, là
      où la page en est ; seule la couverture a sa page. */
   return (
     <div className="kit-copil space-y-4">
       {visibles.map(([k, num, titre]) => {
-        // UNE PARTIE VIDE NE S'IMPRIME PAS (3.5.564) : le dossier pédagogique et le divers n'ont que leur texte.
+        // UNE PARTIE VIDE NE S'IMPRIME PAS : le dossier pédagogique et le divers n'ont que leur texte.
         if (A_COMPLETER.includes(k) && !texteCopil(textes, section, k)?.trim()) return null;
         const ch = num.split('.')[0];
         const nouveauChapitre = ch !== chapitre;
         chapitre = ch;
         const titreCh = CHAPITRES[ch] || titre;
         return (
-          /* DES PAGES EN PAYSAGE (3.5.569, Charles : « cette partie importante si mal mise en page — certaines pages en paysage ? » ;
-             choisi : le positionnement et les finances, les enseignants) : `copil-paysage` se dessine à la largeur d'une A4 paysage et
+          /* DES PAGES EN PAYSAGE : `copil-paysage` se dessine à la largeur d'une A4 paysage et
              s'imprime sur sa page (`@page paysage`). */
           <div key={k} data-copil-partie={`${num} ${titre}`} className={`space-y-3 ${k === 'positionnement' ? 'copil-paysage' : ''}`}>
             {nouveauChapitre && (
@@ -202,15 +197,14 @@ export default function DossierCopil({ annee, section, parties, textes = {}, ann
             {CHAPITRES[ch] && <h3 className="kit-titre-partie">{num} {titre}
               {ANNEE_DE[k] && <span className="kit-annee"> · {an(ANNEE_DE[k])}</span>}</h3>}
             <Texte texte={texteCopil(textes, section, k)} />
-            {/* LES NOUVEAUX GRAPHIQUES ET TABLEAUX (3.5.562, Charles : « revois le dossier COPIL avec les nouveaux graphiques et tableaux,
-                tout en gardant la structure et mes notes ») : les parties, leur ordre et leurs textes ne changent pas ; leurs dessins sont ceux
+            {/* LES NOUVEAUX GRAPHIQUES ET TABLEAUX : les parties, leur ordre et leurs textes ne changent pas ; leurs dessins sont ceux
                 de la fiche d'une section (Gestion → Une section). */}
             {k === 'inscriptions' && <><EtudiantsSection annee={an('population')} section={section} /><PopulationEcole annee={an('population')} initial={{ section }} partie="inscriptions" compact /></>}
             {k === 'provenance' && <PopulationEcole annee={an('population')} initial={{ section }} partie="provenance" compact />}
             {k === 'attributions' && <><EnseignantsDepuis section={section} /><IipHelbGestion sectionFixe={section} dernieres={3} focus /><div className="copil-paysage"><PersonnelEcole annee={an('population')} initial={{ section }} seulCompare /></div></>}
             {k === 'positionnement' && <><GestionLecture annee={an('positionnement')} perimFixe="section" sectionFixe={section} sansIipHelb /><FinancementUCE section={section} /></>}
             {k === 'reussite' && <ReussiteSection section={section} annee={an('reussite')} />}
-            {/* LA PYRAMIDE (3.5.958) : les blocs et les cohortes, dans le dossier ; l'année en cours et la projetée. */}
+            {/* LA PYRAMIDE : les blocs et les cohortes, dans le dossier ; l'année en cours et la projetée. */}
             {k === 'reussite' && <PyramideSection section={section} annee={anneeSuivante(getAnnee())} face="blocs" />}
             {k === 'reussite' && <PyramideSection section={section} annee={anneeSuivante(getAnnee())} face="cohortes" />}
             {k === 'budget' && <BudgetSection section={section} focus />}

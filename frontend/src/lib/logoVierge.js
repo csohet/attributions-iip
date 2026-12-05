@@ -2,14 +2,13 @@
  *  mot « Lucie » forment une création originale de Charles Sohet, protégée par le droit d'auteur (Code de droit économique,
  *  livre XI). Toute reproduction, adaptation ou utilisation hors de Lucie est interdite sans son autorisation écrite. (CS) */
 /**
- * LA VIERGE DANS LE LOGO (3.1.476 ; refaite en 3.1.480, Charles : « les extrémités du L doivent être des étoiles
- * de la Vierge — tu peux changer l'orientation ; calcule et fais »). Un code secret : qui sait, reconnaît.
+ * LA VIERGE DANS LE LOGO. Un code secret : qui sait, reconnaît.
  *
  * LE CALCUL. Projection des étoiles (ascension droite, déclinaison J2000) sur le plan du ciel ; recherche, parmi
  * tous les triplets, de trois étoiles qui forment un angle droit dont les bras ont les proportions du L — sans
  * MIROIR (la figure garde son sens, seule l'orientation change). Retenu : τ Vir en HAUT du L, SPICA (α, la plus
  * brillante) au COIN, ZANIAH (η) au BOUT — angle 93°, ramené à 90° par un cisaillement de 3°, bras vertical de
- * 24,5 au lieu de 26 (le L est très légèrement plus bas). Depuis 3.1.485, TOUTE la figure des cartes du ciel est
+ * 24,5 au lieu de 26 (le L est très légèrement plus bas)., TOUTE la figure des cartes du ciel est
  * dessinée (douze étoiles, mêmes projection et cisaillement) : ν à droite, κ, ι, μ et 109 à gauche du L.
  *
  * Coordonnées dans l'espace du logo de la barre (viewBox 0 0 140 44). Un seul tracé pour les trois dessins :
@@ -24,8 +23,7 @@ export const ETOILES = {
 /** Les trois extrémités du L : des étoiles. */
 export const L = { haut: 'tau', coin: 'spica', bout: 'eta' };
 export const POINTS_L = [ETOILES.tau, ETOILES.spica, ETOILES.eta];
-/* LA VRAIE FIGURE DE LA VIERGE (3.1.485, Charles : « ce n'est pas la forme de la Vierge » ; choisi : « la vraie figure
-   + le L »). Les lignes sont celles des cartes du ciel modernes (Stellarium, culture « modern », CON Vir) :
+/* LA VRAIE FIGURE DE LA VIERGE. Les lignes sont celles des cartes du ciel modernes (Stellarium, culture « modern », CON Vir) :
    ν–η–γ–Spica–κ–ι–μ · Spica–ζ–τ–109 · ζ–δ–ε · δ–γ. Le L se trace PAR-DESSUS, sur τ, Spica et Zaniah. */
 export const TRAITS = [
   ['nu', 'eta'], ['eta', 'porrima'], ['porrima', 'spica'], ['spica', 'kappa'], ['kappa', 'iota'], ['iota', 'mu'],
@@ -35,8 +33,7 @@ export const TRAITS = [
 export const ECLAT = { spica: 1, porrima: .75, vindemiatrix: .7, delta: .6, eta: .55, zeta: .5, tau: .45, nu: .4,
   kappa: .4, iota: .45, mu: .45, v109: .45 };
 
-/* L'ORDRE D'APPARITION (3.1.478, Charles : « commence par rien ; la première étoile apparaît, puis les autres ;
-   puis les liens qui font apparaître le L de Lucie »). Spica d'abord ; puis on parcourt la figure. */
+/* L'ORDRE D'APPARITION. Spica d'abord ; puis on parcourt la figure. */
 export const ORDRE_APPARITION = ['spica', 'porrima', 'eta', 'nu', 'delta', 'vindemiatrix', 'zeta', 'tau', 'v109', 'kappa', 'iota', 'mu'];
 /** Les étoiles qui ne sont pas au L : après l'animation, elles s'effacent presque (« que le logo reste simple »). */
 export const DISCRETES = ORDRE_APPARITION.filter(k => !Object.values(L).includes(k));
@@ -55,7 +52,7 @@ export const CHRONO = (() => {
 /** Ce qui reste de la figure une fois le L posé. */
 export const RESTE = { etoile: 0.42, trait: 0.3 };   // 3.1.485 : la figure doit se reconnaître
 
-/* LES ÉTOILES DU MODE D'EMPLOI (3.1.487, Charles : « chaque étoile devient un des thèmes du mode d'emploi »). Dix-huit
+/* LES ÉTOILES DU MODE D'EMPLOI. Dix-huit
    chapitres pour douze étoiles dans la figure : six autres étoiles RÉELLES de la Vierge, hors des lignes des cartes du
    ciel (β, ο, θ, λ, ρ, φ), mêmes projection et cisaillement (scratchpad vierge3.py). Elles ne paraissent que dans le
    guide ; le logo de la barre et de la connexion garde la figure seule. */

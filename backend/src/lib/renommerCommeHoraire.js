@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) RENOMMER LES GROUPES COMME L'HORAIRE (3.5.719, Charles, 25 novembre 2026 : « d'abord, il faut renommer les groupes comme
-   Marie » ; tranché : « les numéros de Marie partout »). Les UE de TIM se donnent, dans l'horaire, à des groupes NUMÉROTÉS (« 3 »,
+/* (CS) RENOMMER LES GROUPES COMME L'HORAIRE. Les UE de TIM se donnent, dans l'horaire, à des groupes NUMÉROTÉS (« 3 »,
    « 3+4 », « 1+2+5+6 ») ; la répartition et les attributions les nommaient par des lettres. Pour chaque cours et chaque activité
    qui porte des groupes :
    • les UNITÉS : autant de groupes que de numéros (1, 2, … 8), ou deux numéros par groupe (« 1+2 »…), ou les regroupements que
@@ -34,7 +33,7 @@ export function planRenommage(annee, ues) {
   const cours = [];
   const ignores = [];
   for (const ue of ues) {
-    /* SANS FICHIER DE GROUPES (3.5.737, UE 257) : les numéros se lisent dans l'horaire même (« 1+2+3 », « 10+11+12 ») ; les étudiants
+    /* SANS FICHIER DE GROUPES : les numéros se lisent dans l'horaire même (« 1+2+3 », « 10+11+12 ») ; les étudiants
        suivent alors leur lettre renommée. */
     const numeros = numerosDeLUE(annee, ue) || new Map();
     let N = numeros.size ? Math.max(...[...numeros.values()].map(Number)) : 0;

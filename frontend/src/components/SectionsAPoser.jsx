@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LA RÉGULARISATION DES SECTIONS (3.5.924, Charles : « une régularisation générale, j'en ai marre que ce ne soit pas encodé »).
+/* LA RÉGULARISATION DES SECTIONS.
  * Les dossiers sans section posée : la section que Lucie déduit de leurs unités, posée en une fois. Rien ne s'écrit avant le clic ;
  * une égalité entre deux sections reste à trancher sur la fiche. */
 import { useEffect, useState } from 'react';

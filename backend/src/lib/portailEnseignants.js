@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LUCIE ET L'ESPACE ENSEIGNANT — LE MÊME PASSAGE À SENS UNIQUE (3.5.076, Charles, 2 novembre 2026 : un site à part
+// LUCIE ET L'ESPACE ENSEIGNANT — LE MÊME PASSAGE À SENS UNIQUE (3.5.076: un site à part
 // derrière le mur, dans le portail existant, enseignants.lucie-iip.be ; étape 1 = l'entrée, Ma journée, les
 // présences et l'horaire). Le portail n'a ni la base ni les clés de Lucie ; c'est elle qui vient, au même rythme que
 // pour les étudiants (`portailSync.js`) :
@@ -38,8 +38,7 @@ export function comptesEnseignants() {
     .filter(u => fonctionPour('enseignant.espace', { userId: u.id }));
 }
 
-/* L'APERÇU DE LA DIRECTION (3.5.084, Charles : « comme pour les étudiants, je dois pouvoir voir l'espace de chaque prof » ;
-   « depuis sa fiche »). Un professeur ouvert en aperçu ces 30 dernières minutes est déposé au portail même si la fonction
+/* L'APERÇU DE LA DIRECTION. Un professeur ouvert en aperçu ces 30 dernières minutes est déposé au portail même si la fonction
    est éteinte pour lui, et même s'il n'a pas de compte (identifiant négatif : -id de sa fiche) ; il l'est `apercu_seul` quand
    lui-même n'y a pas droit : aucune porte de l'espace ne l'admet, seul le lien d'aperçu l'ouvre, en lecture seule. */
 export function migrerApercuEnseignant() {
@@ -72,12 +71,9 @@ function aDeposer() {
 }
 const compte = id => comptesEnseignants().find(u => u.id === Number(id)) || null;
 
-/* LE TABLEAU DE BORD DU PROFESSEUR (3.5.086, Charles : « pour les profs, les notifications, ce qu'ils ont à faire… les
-   présences des leçons passées, les DUE des UE dans lesquelles ils sont, les listes d'étudiants, les fiches des étudiants » ;
-   tranché : dans l'espace enseignant, et une fiche PÉDAGOGIQUE — ni adresse, ni numéro national, ni frais). Composé ici,
+/* LE TABLEAU DE BORD DU PROFESSEUR. Composé ici,
    déposé avec le reste ; le portail ne fait que le montrer. */
-/* LES TEXTES DE L'ÉCOLE DANS L'ESPACE (3.5.088, Charles : « comment ils cliquent pour voir et signer ? » ; « le MDP ne sait
-   pas que je lui demande de consulter des documents qui étaient avant dans Documentation »). Les textes de Documentation que
+/* LES TEXTES DE L'ÉCOLE DANS L'ESPACE. Les textes de Documentation que
    la direction destine à son rôle : le texte servi par l'espace pose `ouvert_le`, « Je confirme » pose `confirme_le` — dans
    le registre de lecture de Lucie (`corpus_lecture`), relevés comme les présences. Même règle que Documentation : on ne
    confirme pas un texte qui n'a pas été présenté. */
@@ -108,11 +104,10 @@ let versionsTextes = new Map();
 
 const anneeActive = () => db.prepare('SELECT code FROM annee_scolaire WHERE active = 1').get()?.code
   || db.prepare('SELECT code FROM annee_scolaire ORDER BY code DESC LIMIT 1').get()?.code;
-/* LE DOSSIER PÉDAGOGIQUE DE L'UE (3.5.133, Charles : « je voudrais aussi le dossier pédagogique » dans l'espace enseignant).
+/* LE DOSSIER PÉDAGOGIQUE DE L'UE.
    Le texte officiel de `ue.ue_dp`, rangé par rubriques comme l'étape 0 de l'unité dans Lucie, en lecture. */
 const escHtml = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-/* LE DOSSIER PÉDAGOGIQUE, MIS EN PAGE (3.5.159, Charles : « un peu de mise en page ; le numéro de l'UE dans une tuile, avec le
-   repère couleur, le bloc, les périodes et les ECTS, comme dans Mes étudiants ») : en tête, la tuile de l'unité et son petit train ;
+/* LE DOSSIER PÉDAGOGIQUE, MIS EN PAGE : en tête, la tuile de l'unité et son petit train ;
    puis les rubriques ; le programme, cours par cours, chacun dans sa carte avec ses périodes. */
 const TEINTE_BLOC = { BA1: '#F9B619', BA2: '#05B7E6', BA3: '#19537E' };
 export function dossierPedagogiqueHtml(ueNum, annee, sectionAttr = null) {
@@ -161,7 +156,7 @@ export function dossierPedagogiqueHtml(ueNum, annee, sectionAttr = null) {
 
 /* Les documents d'unité d'un passage (vidé au début de chaque dépôt). */
 const DOCS_DU_PASSAGE = new Map();
-/* LAISSER PASSER LES CLICS (3.5.701, Charles : « certaines pages sont terriblement lentes ») : le dépôt figeait le serveur sept
+/* LAISSER PASSER LES CLICS : le dépôt figeait le serveur sept
    secondes toutes les deux minutes ; entre deux professeurs, il rend la main aux requêtes en attente. */
 const respirer = () => new Promise(r => setImmediate(r));
 
@@ -187,7 +182,7 @@ async function tableauDe(u, profId, annee, documentDUE) {
     if (!ues.has(a.ue_num)) {
       let statut = 'preparation';
       try { statut = statutDUE.get(a.ue_num, annee)?.statut || 'preparation'; } catch { /* */ }
-      // UNE FOIS PAR PASSAGE (3.5.701) : la DUE et le dossier d'une unité ne se recomposent plus pour chacun de ses professeurs.
+      // UNE FOIS PAR PASSAGE : la DUE et le dossier d'une unité ne se recomposent plus pour chacun de ses professeurs.
       const cleDoc = `${a.ue_num}|${annee}|${a.section || ''}`;
       if (!DOCS_DU_PASSAGE.has(cleDoc)) {
         let d1 = null; try { d1 = documentDUE ? documentDUE(a.ue_num, annee) : null; } catch { d1 = null; }
@@ -195,13 +190,13 @@ async function tableauDe(u, profId, annee, documentDUE) {
         DOCS_DU_PASSAGE.set(cleDoc, [d1, d2]);
       }
       const [due, dp] = DOCS_DU_PASSAGE.get(cleDoc);
-      /* LE PETIT TRAIN DE L'UNITÉ (3.5.156, Charles : « on ne comprend pas si c'est Bac 1, 2 ») : son bloc dans la section de
+      /* LE PETIT TRAIN DE L'UNITÉ : son bloc dans la section de
          l'attribution, ses ECTS. */
       let ects = null;
       try { ects = db.prepare(`SELECT ects FROM ue WHERE ue_num = ? AND ects IS NOT NULL AND (? IS NULL OR section = ?)
         ORDER BY (annee_scolaire = ?) DESC, annee_scolaire DESC LIMIT 1`).get(a.ue_num, a.section || null, a.section || null, annee)?.ects ?? null; } catch { /* */ }
-      /* UNE FOIS PAR UE, PAS UNE FOIS PAR PROFESSEUR (3.5.809) : la DUE et le dossier (images comprises) étaient recopiés dans le
-         tableau de chaque professeur de l'UE — 49 Mo par dépôt, que le portail ne recevait plus depuis le 24 novembre. Le tableau
+      /* UNE FOIS PAR UE, PAS UNE FOIS PAR PROFESSEUR : la DUE et le dossier (images comprises) étaient recopiés dans le
+         tableau de chaque professeur de l'UE — 49 Mo par dépôt, que le portail ne recevait plus. Le tableau
          ne porte que la clé ; les documents partent une fois (`documents_ue`). */
       ues.set(a.ue_num, { ue_num: a.ue_num, ue_nom: a.ue_nom, section: a.section, ue_niv: a.ue_niv || null, ects, due_statut: statut,
         doc: cleDoc, a_due: !!due, a_dp: !!dp, cours: [] });
@@ -231,9 +226,9 @@ async function tableauDe(u, profId, annee, documentDUE) {
         presences: { passees, present: p.present || 0, absent: p.absent || 0, justifie: p.justifie || 0 }, notes: notes.get(e.id) || [] });
     }
   }
-  // Les aménagements raisonnables : les MESURES accordées seulement (secret professionnel, décret du 30 juin 2016, art. 5).
+  // Les aménagements raisonnables : les MESURES accordées seulement.
   try {
-    /* La règle de Mes cours (3.5.223) : une mesure liée à une unité ne vaut que pour elle, et les unités cochées au dossier
+    /* La règle de Mes cours : une mesure liée à une unité ne vaut que pour elle, et les unités cochées au dossier
        (`amenagement_ue` ; aucune = toutes) bornent tout le dossier. */
     let unitesDossier = () => null;
     try {
@@ -258,7 +253,7 @@ async function tableauDe(u, profId, annee, documentDUE) {
 
 export async function deposerEnseignants(appel) {
   const jour = aujourdhuiBruxelles();
-  // TOUTE L'ANNÉE (3.5.135) : la grille des présences de l'espace porte chaque séance depuis la rentrée, pas trente jours.
+  // TOUTE L'ANNÉE : la grille des présences de l'espace porte chaque séance depuis la rentrée, pas trente jours.
   const an = anneeActive();
   const rentree = an ? `${an.slice(0, 4)}-08-15` : decaler(jour, -30);
   const du = rentree < decaler(jour, -30) ? rentree : decaler(jour, -30), au = decaler(jour, 21);
@@ -266,22 +261,21 @@ export async function deposerEnseignants(appel) {
   DOCS_DU_PASSAGE.clear();
   for (const u of aDeposer()) {
     await respirer();
-    /* LE MOT DE PASSE DE LUCIE OUVRE L'ESPACE (3.5.242, Charles : « tu demandes de choisir un nouveau mot de passe alors qu'ils
-       en avaient un » ; tranché : le mot de passe de Lucie). L'EMPREINTE bcrypt du compte part avec lui, jamais le mot de passe :
+    /* LE MOT DE PASSE DE LUCIE OUVRE L'ESPACE. L'EMPREINTE bcrypt du compte part avec lui, jamais le mot de passe :
        le portail la compare ; un changement dans Lucie suit au dépôt suivant (deux minutes). Pas pour un aperçu. */
     let mdpLucie = null;
     if (u.id > 0 && !u.apercu_seul) { try { mdpLucie = db.prepare('SELECT password_hash FROM utilisateur WHERE id = ?').get(u.id)?.password_hash || null; } catch { /* */ } }
-    // LE RÔLE DANS LUCIE (3.5.773, Angela Dacier : « je n'ai plus de compte coordination mais professeur ») : l'espace le dit à une
+    // LE RÔLE DANS LUCIE : l'espace le dit à une
     // coordination ou à la direction qui enseigne — leur travail de coordination reste dans Lucie.
     enseignants.push({ id: u.id, nom: u.nom, prenom: u.prenom, email: u.email, apercu_seul: !!u.apercu_seul, mdp_lucie: mdpLucie, role: u.role || 'professeur',
-      // LE QR DE PRÉSENCE (3.5.136) : la même fonction que dans Lucie (Mise en service → Présence par QR).
+      // LE QR DE PRÉSENCE : la même fonction que dans Lucie (Mise en service → Présence par QR).
       qr: u.id > 0 && fonctionPour('presence.qr', { userId: u.id }) });
     const x = seancesPourEspace(u, du, au);
     for (const s of x.seances) seances.push({ ...s, ens_id: u.id });
     for (const e of x.etudiants) etudiants.set(e.id, e);
     presences.push(...x.presences);
   }
-  // Le tableau de bord de chacun (3.5.086).
+  // Le tableau de bord de chacun.
   const tableaux = [];
   versionsTextes = new Map();
   const annee = anneeActive();
@@ -319,13 +313,12 @@ function lectureDepuisEspace(u, g) {
   return null;
 }
 
-/* MES DOCUMENTS (3.5.089, Charles : « l'espace enseignant est le meilleur endroit pour poster son contrat de travail » ;
-   tranché : celui que Lucie a envoyé). Toute pièce envoyée par Lucie à un professeur (contrat, fiche d'attributions, pièces de
+/* MES DOCUMENTS. Toute pièce envoyée par Lucie à un professeur (contrat, fiche d'attributions, pièces de
    délibération, mesures d'aménagement) part dans son espace, telle qu'elle est partie (`copieDeLEnvoi`) ; il l'ouvre, puis en
    accuse réception — relevé dans `envoi_accuse_personnel`, lu par le registre des envois. */
 function envoisPour(u, profId) {
   try {
-    // Une pièce partie avant le 1er octobre 2026 n'a pas de copie (3.5.093, Charles : « où est son contrat ? ») : elle se NOMME
+    // Une pièce partie avant n'a pas de copie : elle se NOMME
     // quand même — date, objet —, sans rien recomposer ; « copie non conservée ».
     return db.prepare(`SELECT m.id, m.sujet, m.nom_fichier, m.envoye_le, m.type_doc, m.reference,
         EXISTS (SELECT 1 FROM envoi_copie c WHERE c.envoi_id = m.id) AS copie FROM envoi_mail m
@@ -371,16 +364,15 @@ function accuseDepuisEspace(u, g) {
   return null;
 }
 
-/* L'AGENDA DE L'ÉCOLE DANS L'HORAIRE (3.5.089, Charles : « l'horaire de l'enseignant intègre l'agenda de l'école — ouverture,
-   fermeture —, les congés, les fériés, les journées de formation… »). Une liste de jours ou de plages, lue de l'agenda de
+/* L'AGENDA DE L'ÉCOLE DANS L'HORAIRE. Une liste de jours ou de plages, lue de l'agenda de
    l'école (une seule source) : semaines de congé du calendrier, fermetures de l'école, fériés et jours fermés, et les moments
    destinés aux enseignants (journées de formation, réunions, délibérations, rentrée…). */
 async function agendaEnseignant(annee) {
-  // L'agenda de l'école d'un enseignant : une seule lecture, `lib/datesEnseignant.js` (3.5.142).
+  // L'agenda de l'école d'un enseignant : une seule lecture, `lib/datesEnseignant.js`.
   const { agendaEcoleProf } = await import('./datesEnseignant.js');
   return agendaEcoleProf(annee);
 }
-/* CONTACTER / URGENCE (3.5.089) : qui est là au secrétariat, et la permanence du jour, avec leurs numéros — la même lecture
+/* CONTACTER / URGENCE : qui est là au secrétariat, et la permanence du jour, avec leurs numéros — la même lecture
    que le bouton de Lucie (`etatMaintenant`). Déposé toutes les deux minutes. */
 /** Les réglages du QR que l'espace doit connaître : rotation, fenêtre de scan, et l'adresse de Lucie où l'étudiant scanne. */
 function reglagesQrEspace() {
@@ -400,14 +392,14 @@ async function contactMaintenant() {
       presents: (e.presents || []).map(x => ({ ...p(x), jusqu: x.jusqu || null })),
       permanences: (e.permanences || []).map((x, i) => ({ ...p(x), id: `p${i}`, debut: x.debut, fin: x.fin, en_cours: !!x.en_cours, note: x.note || null,
         secours: (x.secours || []).map((y, k) => ({ ...p(y), id: `s${i}-${k}` })) })),
-      // LA JOURNÉE DE L'ÉQUIPE, COMME DANS LUCIE (3.5.134) : les plages, la pause, les pointages et l'état de chacun — la frise.
+      // LA JOURNÉE DE L'ÉQUIPE, COMME DANS LUCIE : les plages, la pause, les pointages et l'état de chacun — la frise.
       journee: (e.journee || []).map((x, i) => ({ ...p(x), id: `j${i}`, etat: x.etat,
         plages: (x.plages || []).map(h => ({ debut: h.debut, fin: h.fin, lieu: h.lieu || null, pause_debut: h.pause_debut || null, pause_fin: h.pause_fin || null })),
         pointages: (x.pointages || []).map(t => ({ etat: t.etat, heure: t.heure })) })) };
   } catch (e) { return null; }
 }
 
-/* LE MODE D'EMPLOI DE L'ESPACE (3.5.089) : les chapitres du guide destinés aux enseignants, en texte simple. */
+/* LE MODE D'EMPLOI DE L'ESPACE : les chapitres du guide destinés aux enseignants, en texte simple. */
 function guideEnseignant() {
   try {
     const m = modeEmploiPour('professeur', null);
@@ -470,7 +462,7 @@ export async function releverEnseignants(appel) {
 }
 
 
-/* LE RELAIS DE MES COURS (3.5.137, Charles : « TOUTES les fonctionnalités de Mes cours passent dans l'espace enseignant »).
+/* LE RELAIS DE MES COURS.
    Lucie relève les requêtes notées par l'espace, les exécute sur elle-même avec un jeton du compte de l'enseignant (ses droits,
    ni plus ni moins : les règles de Lucie restent les seules) et dépose les réponses. Un aperçu de la direction s'exécute en
    lecture seule (jeton « voir comme »). Quelques portes ne se relaient jamais : la connexion, les comptes, les sauvegardes. */
@@ -489,7 +481,7 @@ export async function relayerEnseignants(appel) {
       if (!chemin.startsWith('/api/') || chemin.includes('..') || RELAIS_INTERDIT.some(x => x.test(chemin.split('?')[0]))) return fin(403, { error: 'Cette fonction n’est pas disponible dans l’espace enseignant.' });
       const u = q.ens_id > 0 ? db.prepare('SELECT * FROM utilisateur WHERE id = ? AND COALESCE(actif, 1) = 1').get(q.ens_id) : null;
       if (!u) {
-        // UN APERÇU SANS COMPTE (3.5.281, Charles, aperçu de BARBIER Antoine : « Compte introuvable dans Lucie ») : la fiche n'a pas de
+        // UN APERÇU SANS COMPTE : la fiche n'a pas de
         // compte Lucie relié ; les écrans de Lucie s'ouvrent avec les droits d'un COMPTE — sans lui, ni l'aperçu ni le professeur
         // lui-même n'y ont accès. On le dit, avec le chemin pour le relier.
         const p = q.ens_id < 0 ? db.prepare('SELECT nom, prenom FROM professeur WHERE id = ?').get(-q.ens_id) : null;

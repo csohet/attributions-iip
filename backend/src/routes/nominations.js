@@ -56,7 +56,7 @@ r.delete('/:id', authRequired, exigerPerimetreProfesseur, roleRequired('admin'),
   res.json({ ok: true });
 });
 
-// POST /nominations/import — le Word « MDP définitifs » (3.5.567) : simulation d'abord, `ecrire` ensuite ; `remplacer` = fiches dont
+// POST /nominations/import — le Word « MDP définitifs » : simulation d'abord, `ecrire` ensuite ; `remplacer` = fiches dont
 // les nominations actives sont remplacées.
 r.post('/import', authRequired, roleRequired('admin', 'editeur'), async (req, res) => {
   try {

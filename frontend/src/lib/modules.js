@@ -49,12 +49,11 @@ export const MODULES_ACCES = [
   { key: 'repartition',  label: 'Répartition',   Icone: IconCalendarStats, desc: 'Périodes entre années civiles — document 2' },
   { key: 'budget',       label: 'Budget',        Icone: IconCoin,          desc: 'Prévisions et dépenses de la section' },
   { key: 'recrutement',  label: 'Recrutement',   Icone: IconBriefcase,     desc: 'Accès au module recrutement' },
-  // UN DROIT PAR ÉCRAN, ACCORDÉ À LA PERSONNE (2.12.207) : pour une
+  // UN DROIT PAR ÉCRAN, ACCORDÉ À LA PERSONNE : pour une
   // coordination, « écrire » ne vaut que si cette case est cochée sur sa fiche.
   { key: 'amenagements', label: 'Aménagements raisonnables', Icone: IconAccessible,
     desc: 'Créer et modifier les aménagements (besoins spécifiques) — sur octroi pour la coordination' },
-  /* CONFIGURATION (3.5.030, Charles : « un accès en lecture à tout, sauf dotation, budget et recrutement, pour le service
-     informatique »). « Lit » : les écrans de Configuration s'ouvrent sans rien modifier ; écrire reste à la direction. */
+  /* CONFIGURATION. « Lit » : les écrans de Configuration s'ouvrent sans rien modifier ; écrire reste à la direction. */
   { key: 'configuration', label: 'Configuration', Icone: IconSettings,
     desc: 'Réglages de Lucie — en lecture : tout se voit, rien ne se modifie ; écrire reste à la direction' },
 ];
@@ -107,7 +106,7 @@ const abonnes = new Set();
 export function plafondDe(role, module) {
   const n = cache?.[role]?.[module];
   if (n) return n;
-  // Configuration (3.5.030) : la direction seule, tant que le serveur n'a pas dit autre chose.
+  // Configuration : la direction seule, tant que le serveur n'a pas dit autre chose.
   if (module === 'configuration') return ['admin', 'directeur', 'directeur_adjoint'].includes(role) ? 'ecrit' : 'rien';
   return (AMORCE[role] || AMORCE.consultation)(module);
 }

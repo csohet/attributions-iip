@@ -38,7 +38,7 @@ const JOURS = /^(lun|mar|mer|jeu|ven|sam|dim)\./;
 
 /**
  * L'ANNÉE SCOLAIRE SE DÉDUIT DU MOIS. L'export ne date ses lignes que du jour
- * et du mois : « Le 14 septembre », « Le 12 janvier ». Septembre à décembre
+ * et du mois : « », « ». Septembre à décembre
  * appartiennent à la première année civile, janvier à août à la seconde.
  */
 function anneeDuMois(mois, annee) {

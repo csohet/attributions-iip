@@ -28,8 +28,7 @@ const AgendaEcole = lazy(() => import('./AgendaEcole.jsx'));
 const StagesOrganisation = lazy(() => import('./StagesOrganisation.jsx'));
 const TfeOrganisation = lazy(() => import('./TfeOrganisation.jsx'));
 const AbsencesEnseignants = lazy(() => import('../components/AbsencesEnseignants.jsx'));
-/* Stages et TFE : direction, secrétariat et TOUTE coordination (ses sections), quelles que soient les cases de sa fiche
-   (3.5.073, Charles). Le serveur fait la même règle (`garderModuleSauf`). */
+/* Stages et TFE : direction, secrétariat et TOUTE coordination (ses sections), quelles que soient les cases de sa fiche. Le serveur fait la même règle (`garderModuleSauf`). */
 const STAGES_TFE = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'];
 import { IconeLaboratoire } from '../components/IconeLaboratoire.jsx';
 const HoraireSemaine = lazy(() => import('./HoraireSemaine.jsx'));
@@ -53,14 +52,14 @@ export default function Organisation({ ongletInitial }) {
   const [params] = useSearchParams();
   const demande = params.get('onglet') || ongletInitial;
   const faceUnite = demande === 'ponderations' ? 'ponderation' : params.get('face') || (demande === 'due' ? 'descriptif' : 'croisement');
-  // Groupes communs est devenu une face du laboratoire temporel (10 octobre 2026) : l'ancienne adresse y mène.
+  // Groupes communs est devenu une face du laboratoire temporel : l'ancienne adresse y mène.
   const ongletDemande = ['ponderations', 'due'].includes(demande) ? 'unite' : demande === 'groupes-communs' ? 'laboratoire'
-    // La planification en trois entrées (3.5.146) : l'ancienne adresse « onglet=planifier&sous=… » mène à la bonne.
-    // Le croisement des locaux s'est fondu dans « Concevoir la section » (3.5.789).
+    // La planification en trois entrées : l'ancienne adresse « onglet=planifier&sous=… » mène à la bonne.
+    // Le croisement des locaux s'est fondu dans « Concevoir la section ».
     : demande === 'croisement-locaux' ? 'simulateur'
     : demande === 'planifier' ? ({ dates: 'planif-dates', sessions: 'planif-sessions' }[params.get('sous')] || 'planif-ue')
     : demande;
-  /* 3.5.986 — le centre d'impression des examens ouvert d'ici était du code mort (rien ne l'ouvrait) : retiré. */
+  /* le centre d'impression des examens ouvert d'ici était du code mort (rien ne l'ouvrait) : retiré. */
   const [annee, setAnnee] = useState('');
   useEffect(() => {
     fetch('/api/annees', { headers: authHeaders() })
@@ -82,34 +81,29 @@ export default function Organisation({ ongletInitial }) {
       titre="Organisation" icone={ICONE_AXE.organisation} impression="organisation" echanges
       question="« Qu'organise-t-on cette année ? »"
       ongletInitial={ongletDemande}
-      /* LES ÉTAPES DE L'UNITÉ SE DÉPLIENT SOUS ELLE (Charles, 8 octobre 2026 : « bug
-         ordre »). Sans ordre déclaré, le tiroir de l'écran ouvert se rangeait sous
+      /* LES ÉTAPES DE L'UNITÉ SE DÉPLIENT SOUS ELLE. Sans ordre déclaré, le tiroir de l'écran ouvert se rangeait sous
          la DERNIÈRE rubrique — après Horaires et Effectifs —, loin de l'icône
          cliquée. L'ordre est celui du rail tel qu'il était ; seule l'unité porte
          ses trois étapes dessous. */
-      /* QUATRE GROUPES, DANS L'ORDRE DU TRAVAIL (3.5.069, Charles, 2 novembre 2026 : « revoir les groupements du
-         menu ») : le programme, l'année, qui enseigne et quand, les étudiants. */
-      /* QUATRE GROUPES À TIROIR (3.5.130, Charles, 5 novembre 2026 : « le rail d'Organisation devient fort long » ; maquette
-         validée) : le programme, l'année, qui enseigne et quand, les étudiants. Les étapes de l'Unité, du Laboratoire et des
+      /* QUATRE GROUPES, DANS L'ORDRE DU TRAVAIL : le programme, l'année, qui enseigne et quand, les étudiants. */
+      /* QUATRE GROUPES À TIROIR : le programme, l'année, qui enseigne et quand, les étudiants. Les étapes de l'Unité, du Laboratoire et des
          Horaires se déplient dans le tiroir de leur groupe quand leur écran est ouvert (`seulementPresent`). */
       ordreRail={[['g-programme', 'g-temps', 'g-enseigne', 'g-etudiants']]}
       sousMenus={[
         { key: 'g-programme', label: 'Le programme', icone: IconBook2,
           enfants: [
-            /* 3.5.986 — les étapes de l'Unité quittent le rail : elles vivent dans le train de l'écran (Charles, 4 décembre 2026 :
-               « jamais les étapes AUSSI dans le rail »). Un seul nom pour la structure détaillée. */
+            /* les étapes de l'Unité quittent le rail : elles vivent dans le train de l'écran. Un seul nom pour la structure détaillée. */
             { key: 'structure' }, { key: 'unite' }, { key: 'simulateur' }, { key: 'planif-ue', label: 'Structure détaillée de l’année' },
           ] },
-        /* LE TEMPS DE L'ÉCOLE (3.5.302, Charles : « tout ce qui est lié à l'organisation doit être au même endroit avec horaire » ;
-           étude docs/maquettes/etude-organisation-temps.html) : tout ce qui se date, dans l'ordre du travail, numéroté. */
+        /* LE TEMPS DE L'ÉCOLE : tout ce qui se date, dans l'ordre du travail, numéroté. */
         { key: 'g-temps', label: 'Le temps de l’école', icone: IconCalendar,
           enfants: [
             { key: 'agenda', label: '1. Agenda de l’école' },
             { key: 'regles-calendrier', label: '2. Règles du calendrier' },
             { key: 'planif-dates', label: '3. Dates des UE' },
             { key: 'laboratoire', label: '4. Composer l’horaire' },
-            /* 3.5.986 — Les étapes du laboratoire et les faces de l'horaire quittent le rail : le laboratoire a son petit train,
-               l'horaire ses trois faces en segments (Charles, 4 décembre 2026 : « jamais les étapes aussi dans le rail »). */
+            /* Les étapes du laboratoire et les faces de l'horaire quittent le rail : le laboratoire a son petit train,
+               l'horaire ses trois faces en segments. */
             { key: 'horaire-semaine', label: '5. L’horaire des cours' },
             { key: 'temps-travail', label: '6. Horaires du personnel' },
             { key: 'planif-sessions', label: '7. Sessions : épreuves et délibérations' },
@@ -124,15 +118,14 @@ export default function Organisation({ ongletInitial }) {
           enfants: [{ key: 'rentree' }, { key: 'repartition' }, { key: 'stages' }, { key: 'tfe' }, { key: 'voyages' }] },
       ]}
       onglets={[
-        /* CONCEVOIR LA SECTION (3.5.789, Charles : « mélanger avec le labo et le verre ; simplifions ; couper les cours et placer
-           l'autonomie ») : « Concevoir et chiffrer » (3.5.782), le croisement des locaux (3.5.786) et le verre, en une grille. */
-        /* PRÉPARER L'ANNÉE (3.5.792) : l'assistant en trois étapes — l'année et ses sections, le programme (Concevoir la section),
+        /* CONCEVOIR LA SECTION : « Concevoir et chiffrer », le croisement des locaux et le verre, en une grille. */
+        /* PRÉPARER L'ANNÉE : l'assistant en trois étapes — l'année et ses sections, le programme (Concevoir la section),
            la simulation (chiffres de l'an passé et projections). */
         { key: 'simulateur', module: 'planification', label: 'Préparer l’année', icone: IconCalculator,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><PreparerAnnee /></Suspense> },
         { key: 'attributions', module: 'attributions', label: 'Attributions', icone: IconLayoutGrid, sansMarge: true,
           rendu: <Attributions /> },
-        /* L'AGENDA DE L'ÉCOLE (3.5.058) : un seul agenda, lu partout — cours, fermeture, jours fermés, sections, moments,
+        /* L'AGENDA DE L'ÉCOLE : un seul agenda, lu partout — cours, fermeture, jours fermés, sections, moments,
            chaleur, peints sur la ligne du temps de l'année. */
         { key: 'agenda', module: 'organisation', label: 'Agenda de l’école', icone: IconCalendarMonth,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}>
@@ -148,17 +141,16 @@ export default function Organisation({ ongletInitial }) {
          *
          * La planification suit immédiatement les attributions : elle se fait
          * AVANT d'attribuer, et c'est l'ordre du travail de rentrée. */
-        /* TROIS ENTRÉES, PAS UN SOUS-MENU DE SOUS-MENU (3.5.146, Charles, 6 novembre 2026 : « je ne trouve plus l'endroit avec les
-           dates des délibérations et sessions » ; « il ne faut pas de sous-menu de sous-menu »). La grille, les dates des UE et les
+        /* TROIS ENTRÉES, PAS UN SOUS-MENU DE SOUS-MENU. La grille, les dates des UE et les
            sessions (épreuves et délibérations) sont trois entrées du groupe « L'année » ; plus d'onglets dans la page. */
         ...[['planif-ue', 'ue', 'Structure détaillée de l’année', IconCalendarStats], ['planif-dates', 'dates', 'Dates des UE', IconCalendarTime],
           ['planif-sessions', 'sessions', 'Sessions : épreuves et délibérations', IconCalendarEvent]].map(([key, face, label, icone]) => ({
           key, module: 'planification', label, icone, sansMarge: true, railPropre: true,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}>
                    <CentrePlanification annee={annee} face={face} /></Suspense> })),
-        /* EXAMENS : PRÉPARER ET IMPRIMER a quitté Organisation (3.5.296) : Éditions → Étudiants → Examens. L'ancienne adresse
+        /* EXAMENS : PRÉPARER ET IMPRIMER a quitté Organisation : Éditions → Étudiants → Examens. L'ancienne adresse
            (onglet=examens, celle des rappels) ouvre le centre d'impression sur cet onglet. */
-        /* LE LABORATOIRE TEMPOREL DE LUCIE (10 octobre 2026) : les UE posées sur
+        /* LE LABORATOIRE TEMPOREL DE LUCIE : les UE posées sur
            l'année en tuiles, leurs couches, et le verre de chacune — sur la
            grille d'organisation et les dates des UE, sans rien doubler. */
         { key: 'laboratoire', module: 'organisation', label: 'Le laboratoire temporel', icone: IconeLaboratoire,
@@ -170,46 +162,41 @@ export default function Organisation({ ongletInitial }) {
             : <div className="text-sm text-slate-400 p-4">Chargement de l'année active…</div> },
         /* LE LIEN ATTRIBUTIONS × PAE. Après la rentrée, les étudiants sont là
            et les attributions posées : on les croise — pour chaque cours, qui
-           a cours dans quel groupe. Demandé par Charles (24 septembre 2026) :
-           « c'est le tableau qui va croiser les attributions et les PAE. » */
+           a cours dans quel groupe. Demandé par */
         { key: 'repartition', module: 'organisation', label: 'Répartition des étudiants', icone: IconUsersGroup,
           sansMarge: true,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}>
                    <RepartitionCours /></Suspense> },
-        /* LES STAGES (3.5.067) : la vue de l'année, les pièces manquantes, l'affectation en lot, les propositions. */
+        /* LES STAGES : la vue de l'année, les pièces manquantes, l'affectation en lot, les propositions. */
         { key: 'stages', roles: STAGES_TFE, label: 'Stages', icone: IconBriefcase,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}>
                    {annee ? <StagesOrganisation annee={annee} /> : <div className="text-sm text-slate-400 p-4">Chargement de l'année active…</div>}</Suspense> },
-        /* LES TFE (3.5.069) : sujets et promoteurs, remises, défenses et jurys, décision de l'épreuve intégrée. */
+        /* LES TFE : sujets et promoteurs, remises, défenses et jurys, décision de l'épreuve intégrée. */
         { key: 'tfe', roles: STAGES_TFE, label: 'Travaux de fin d’études', icone: IconFileCertificate,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}>
                    {annee ? <TfeOrganisation annee={annee} /> : <div className="text-sm text-slate-400 p-4">Chargement de l'année active…</div>}</Suspense> },
-        /* LES VOYAGES D'ÉTUDES (3.5.230) : la demande, le devis, le financement, la validation, les participants. */
+        /* LES VOYAGES D'ÉTUDES : la demande, le devis, le financement, la validation, les participants. */
         { key: 'voyages', roles: STAGES_TFE, label: 'Voyages d’études', icone: IconPlane,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}>
                    <div className="space-y-3"><h1 className="titre-ecran">Voyages d’études</h1>{annee ? <VoyagesEtudes annee={annee} /> : null}</div></Suspense> },
-        /* LES ABSENCES DES ENSEIGNANTS (3.5.210) : le professeur signale, le secrétariat décide séance par séance et prévient. */
+        /* LES ABSENCES DES ENSEIGNANTS : le professeur signale, le secrétariat décide séance par séance et prévient. */
         { key: 'absences-prof', roles: STAGES_TFE, label: 'Absences des enseignants', icone: IconUserOff,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><AbsencesEnseignants /></Suspense> },
-        /* LES GROUPES COMMUNS (9 octobre 2026) : les TP d'un bloc coupés en
+        /* LES GROUPES COMMUNS : les TP d'un bloc coupés en
            briques, pour que les groupes de tous les cours s'emboîtent à l'horaire. */
 
         { key: 'structure', module: 'organisation', label: 'Schéma de capitalisation', icone: IconSitemap, sansMarge: true,
           rendu: annee
             ? <StructureSection annee={annee} />
             : <div className="text-sm text-slate-400 p-4">Chargement de l'année active…</div> },
-        /* UNE UNITÉ, TROIS FACES (Charles, 8 octobre 2026 : « un onglet qui reprend
-           pondération, DUE et tableau de croisement »). Les pondérations (choix
-           annuel, 25 septembre 2026) et le descriptif d'unité avaient chacun leur
+        /* UNE UNITÉ, TROIS FACES. Les pondérations et le descriptif d'unité avaient chacun leur
            entrée ; le croisement acquis × programme les relie. L'unité se choisit
            une fois. Les anciennes adresses (?onglet=ponderations, ?onglet=due, /due)
            mènent ici, sur la bonne face. */
         { key: 'unite', module: 'organisation', label: 'Unité : croiser, pondérer, décrire', icone: IconListDetails, sansMarge: true,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}>
                    <AtelierUE faceInitiale={faceUnite} /></Suspense> },
-        /* UN SEUL CENTRE HORAIRE (Charles, 29 septembre 2026 : « les deux
-           premières icônes doivent devenir un seul centre horaire ; la
-           troisième est un ancien module, à cacher »). Deux faces d'un même
+        /* UN SEUL CENTRE HORAIRE. Deux faces d'un même
            objet : COMPOSER la semaine (tuiles, bac tiré des groupes, import
            Hyperplanning) et CONTRÔLER l'horaire contre les attributions — ce
            que l'horaire dépense doit être ce qui a été accordé, et par les
@@ -220,30 +207,28 @@ export default function Organisation({ ongletInitial }) {
         { key: 'planification', module: 'planification', label: 'Horaires & planification', icone: IconCalendarStats,
           sansMarge: true, masque: true,
           rendu: <Planification /> },
-        /* LES EFFECTIFS ET LES POSTES PNCC SONT DES DONNÉES DE L'ANNÉE (lot 4,
-           2 octobre 2026) : ils quittent Configuration pour l'axe de ce qu'on
+        /* LES EFFECTIFS ET LES POSTES PNCC SONT DES DONNÉES DE L'ANNÉE : ils quittent Configuration pour l'axe de ce qu'on
            organise. */
         { key: 'effectifs', module: 'organisation', label: 'Effectifs et postes PNCC', icone: IconChartBar,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}>
                    <Effectifs /></Suspense> },
-        /* LES HORAIRES DU PERSONNEL (3.5.307, Charles : « tout horaire doit aller dans Organisation ») : l'écran de la direction du
+        /* LES HORAIRES DU PERSONNEL : l'écran de la direction du
            temps de travail (l'équipe, le plan d'heures, les relevés, préparer l'année), venu de Personnel. */
         { key: 'temps-travail', label: 'Horaires du personnel', icone: IconClockHour4, roles: ['admin', 'directeur', 'directeur_adjoint'],
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><TempsTravail /></Suspense> },
         { key: 'locaux', module: 'planification', label: 'Locaux', icone: IconBuilding,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><Locaux /></Suspense> },
-        /* LES SALLES DU CAMPUS (3.5.877, Charles : « intégrer ce simulateur à Lucie, accessible pour les gens de la HELB ») : l'export
+        /* LES SALLES DU CAMPUS : l'export
            Hyperplanning des locaux, le remplissage salle par salle, une répartition proposée, et un lien secret pour la HELB. */
         { key: 'salles-campus', label: 'Les salles du campus', icone: IconBuildingCommunity, roles: ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'],
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><SallesCampus /></Suspense> },
-        /* LES RÈGLES DU CALENDRIER (3.5.302) quittent Configuration : les semaines et les délais des sessions se règlent à côté
+        /* LES RÈGLES DU CALENDRIER quittent Configuration : les semaines et les délais des sessions se règlent à côté
            de l'agenda qu'ils servent. */
         { key: 'regles-calendrier', module: 'planification', label: 'Règles du calendrier', icone: IconAdjustments,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><ReglesCalendrier /></Suspense> },
-        /* LES EXAMENS AUX DEUX ENDROITS (3.5.302, tranché) : ici, dans l'ordre du temps de l'école, et dans Éditions → Étudiants →
+        /* LES EXAMENS AUX DEUX ENDROITS : ici, dans l'ordre du temps de l'école, et dans Éditions → Étudiants →
            Examens — le même écran. */
-        /* 3.5.986 — Ici, la préparation seule ; produire les pièces vit dans Éditions → Examens (Charles, 4 décembre 2026 :
-           « sortir → Éditions »). */
+        /* Ici, la préparation seule ; produire les pièces vit dans Éditions → Examens. */
         { key: 'examens', module: 'planification', label: 'Examens : préparer', icone: IconWriting,
           rendu: <Suspense fallback={<div className="p-4 text-sm text-slate-400">Chargement…</div>}><ExamensPreparer annee={annee} /></Suspense> },
       ]}
@@ -252,7 +237,7 @@ export default function Organisation({ ongletInitial }) {
   );
 }
 
-/* LE CONTRÔLE SE VOIT (3.5.747, Charles : « je ne trouve pas Contrôler l'horaire ») : il n'était que dans le rail, sous l'horaire
+/* LE CONTRÔLE SE VOIT : il n'était que dans le rail, sous l'horaire
    déplié. Un bouton sur l'écran, avec le nombre de séances à vérifier. */
 function BoutonControle({ annee, onClick }) {
   const [n, setN] = useState(null);
@@ -271,24 +256,23 @@ function BoutonControle({ annee, onClick }) {
   );
 }
 
-/* LES DEUX FACES DE L'HORAIRE SONT DANS LE RAIL (Charles, 8 octobre 2026 : « sous
-   menu rail ») : comme les étapes de l'unité, elles se déplient sous la rubrique. */
+/* LES DEUX FACES DE L'HORAIRE SONT DANS LE RAIL : comme les étapes de l'unité, elles se déplient sous la rubrique. */
 function CentreHoraire({ annee }) {
   const [face, setFace] = useState(() => {
     try {
       const o = sessionStorage.getItem('lucie.outil');
       if (o === 'horaire-controler' || o === 'horaire-composer' || o === 'horaire-consulter') { sessionStorage.removeItem('lucie.outil'); return o.slice(8); }
     } catch { /* sans mémoire de session */ }
-    // UN LIEN DIRECT (3.5.749) : /organisation?onglet=horaire-semaine&controle=1 ouvre le contrôle (le document aux coordinations).
+    // UN LIEN DIRECT : /organisation?onglet=horaire-semaine&controle=1 ouvre le contrôle (le document aux coordinations).
     try { if (new URLSearchParams(window.location.search).get('controle')) return 'controler'; } catch { /* sans adresse */ }
-    // CONSULTER D'ABORD (3.1.465, Charles) : on vient voir l'horaire ; le créer se fait au laboratoire.
+    // CONSULTER D'ABORD : on vient voir l'horaire ; le créer se fait au laboratoire.
     return 'consulter';
   });
   return (
     <div>
-      {/* EN SERVICE LE 2 NOVEMBRE 2026 (3.1.463, Charles : « tout passe en service lundi ») : le grisé
-          « bientôt » du rail et le bandeau « Version temporaire » du 11 octobre sont retirés. */}
-      {/* 3.5.986 — Les trois faces de l'horaire en segments sur l'écran, plus dans le rail (Charles, 4 décembre 2026). */}
+      {/* EN SERVICE LE 2 NOVEMBRE 2026 : le grisé
+          « bientôt » du rail et le bandeau « Version temporaire » sont retirés. */}
+      {/* Les trois faces de l'horaire en segments sur l'écran, plus dans le rail. */}
       <div className="px-4 pt-4">
         <div className="segments">{[['consulter', 'Consulter'], ['composer', 'Composer la semaine'], ['controler', 'Contrôler']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => setFace(k)} className={face === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>

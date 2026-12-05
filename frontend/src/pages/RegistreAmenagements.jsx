@@ -1,14 +1,11 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE REGISTRE DES AMÉNAGEMENTS RAISONNABLES (Charles, 28 septembre 2026 :
- * « comme valorisation des acquis, un lien direct dans le rail, afin que cela
- * soit rapidement joint »).
+ * LE REGISTRE DES AMÉNAGEMENTS RAISONNABLES.
  *
  * Les dossiers ne se lisaient que fiche par fiche, donc ils ne se lisaient pas.
  * Une ligne par dossier de l'année : l'étudiant, l'état de la procédure, ce qui
  * reste à faire, et les MESURES retenues — seules celles-ci circulent, la
- * nature du handicap et la pièce médicale restent au dossier (secret
- * professionnel, décret du 30 juin 2016, art. 5). Un clic ouvre la fiche sur
+ * nature du handicap et la pièce médicale restent au dossier. Un clic ouvre la fiche sur
  * son onglet Aménagements.
  */
 import { peutAmenager } from '../lib/droits.js';
@@ -72,7 +69,7 @@ export default function RegistreAmenagements() {
         </div>
       )}
 
-      {/* 3.5.986 — une barre, une ligne ; le secret professionnel passe dans « ? » (Charles, 4 décembre 2026). */}
+      {/* une barre, une ligne ; le secret professionnel passe dans « ? ». */}
       <div className="flex items-center gap-2 flex-nowrap">
         <input className="controle w-64" placeholder="Nom, prénom ou matricule" value={q} onChange={e => setQ(e.target.value)} />
         <select className="controle" value={section} onChange={e => setSection(e.target.value)}>
@@ -166,8 +163,7 @@ export default function RegistreAmenagements() {
   );
 }
 
-/* CRÉER UN AMÉNAGEMENT DEPUIS LE REGISTRE (Charles, 29 septembre 2026 : « il
-   manque un bouton "créer un AR" quand on est sur la page »). On choisit
+/* CRÉER UN AMÉNAGEMENT DEPUIS LE REGISTRE. On choisit
    l'étudiant ; s'il a déjà un dossier cette année, on l'ouvre — un second
    dossier pour la même année ferait deux décisions pour une demande —, sinon
    il est créé, et la fiche s'ouvre sur l'onglet Aménagements pour le remplir. */
@@ -219,7 +215,7 @@ function CreerAmenagement({ annee, existants, onFermer, onOuvrir }) {
   );
 }
 
-/* SUPPRIMER UN DOSSIER (Charles, 29 septembre 2026). Un dossier sans décision
+/* SUPPRIMER UN DOSSIER. Un dossier sans décision
    — ouvert par erreur, en double — se supprime simplement ; un dossier décidé,
    notifié ou communiqué ne se supprime que par la direction, motif écrit : une
    décision a pu partir sur sa foi. Le serveur en garde un instantané complet. */

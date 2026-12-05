@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
- * LA PYRAMIDE À IMPRIMER (3.5.959, Charles : « je dois pouvoir imprimer ces données dans Éditions → Gestion »). Une section, les
+ * LA PYRAMIDE À IMPRIMER. Une section, les
  * lectures (blocs, UE, cohortes) et les années ; la pièce sort dans l'enveloppe commune (POST /api/impression/tableaux, sections
  * « svg »), par l'aperçu commun (imprimer, PDF). Le dessin est celui de l'écran (lib/pyramideSvg.js), en couleurs fixes : la pièce
  * quitte Lucie, ses variables CSS ne la suivent pas.
@@ -86,7 +86,7 @@ export default function ImpressionPyramide() {
           <p className="text-mention text-slate-500 m-0">Pour les blocs et les UE ; une page par année et par lecture.</p>
         </div>
       </div>
-      {/* LA SORTIE DANS LA BARRE BLEUE (3.5.962, Charles : « pourquoi ce n'est pas le petit avion dans la barre supérieure ? »). */}
+      {/* LA SORTIE DANS LA BARRE BLEUE. */}
       {placeOutils ? createPortal(<IconeBarre Icone={IconSend} titre={enCours ? 'Composition…' : 'Aperçu, imprimer, PDF'} onClick={sortir} disabled={rien || enCours} />, placeOutils)
         : <button type="button" className="bouton bouton-sortir" disabled={rien || enCours} onClick={sortir}>Aperçu, imprimer, PDF</button>}
       {enCours && <p className="text-second text-slate-500 m-0">Composition…</p>}

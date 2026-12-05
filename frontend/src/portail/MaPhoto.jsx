@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) MA PHOTO D'IDENTITÉ (3.5.606, demande du secrétariat) : l'étudiant dépose une photo de type identité, sur fond blanc ; le
+/* (CS) MA PHOTO D'IDENTITÉ : l'étudiant dépose une photo de type identité, sur fond blanc ; le
  * secrétariat la vérifie. Le dépôt attend le relevé de Lucie (quelques secondes). Serveur : portail/src/serveur.js
  * (/api/portail/photo) ; Lucie : backend/src/lib/photoEtudiant.js. La photo est réduite ici (1 000 px au plus, JPEG) avant l'envoi. */
 import { useCallback, useEffect, useRef, useState } from 'react';

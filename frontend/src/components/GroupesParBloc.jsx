@@ -4,9 +4,7 @@ import { COULEUR_BLOC, OR_EPREUVE, blocDe, rangBloc } from '../lib/blocs.js';
 import { EnteteCarte } from './ui.jsx';
 
 /**
- * LES UNITÉS RANGÉES PAR BLOC — BA1 d'abord, puis BA2, puis BA3 (Charles,
- * 25 septembre 2026 : « tu me les classes par année… un sous-tableau par
- * bloc », puis « tu me fais ça partout où il y a des années »).
+ * LES UNITÉS RANGÉES PAR BLOC — BA1 d'abord, puis BA2, puis BA3.
  *
  * Une rangée de TUILES filtre (le nombre d'unités, le bloc, le liseré de sa
  * couleur), puis un SOUS-TABLEAU par bloc, bordé de la même couleur.
@@ -23,7 +21,7 @@ import { EnteteCarte } from './ui.jsx';
  * @param children     (liste, groupe) => le contenu d'un sous-tableau
  */
 export default function GroupesParBloc({ items, blocDeItem, estEpreuve, children, libelle = 'unité(s)', aplat = false }) {
-  /* À PLAT (3.5.372, Charles : « supprimer la double ligne, revoir un peu le design ») : posé DANS une carte, un bloc n'est pas une
+  /* À PLAT : posé DANS une carte, un bloc n'est pas une
      seconde carte (bordure + liseré dans une bordure) ; c'est une bande de titre avec la pastille de sa couleur, puis ses lignes. */
   const [filtre, setFiltre] = useState('');
   const bloc = blocDeItem || (u => u.ue_niv);
@@ -71,7 +69,7 @@ export default function GroupesParBloc({ items, blocDeItem, estEpreuve, children
             {titre}<span className={`tabular-nums ${filtre === cle ? 'text-white/80' : 'text-slate-400'}`}>{n}</span>
           </button>))}
       </div>
-      {/* LE FILET DE COULEUR À GAUCHE (3.5.373, Charles : « j'aimais bien le filet de couleur, même léger ») : 3 px, sans cadre. */}
+      {/* LE FILET DE COULEUR À GAUCHE : 3 px, sans cadre. */}
       {visibles.map(g => (
         <section key={g.cle} style={{ borderLeft: `3px solid ${g.couleur}` }}>
           <div className="flex items-center gap-2 px-3 py-1.5 tab-repere border-b border-slate-100">
@@ -90,7 +88,7 @@ export default function GroupesParBloc({ items, blocDeItem, estEpreuve, children
         {groupes.map(g => tuile(g.cle, g.liste.length, g.titre, g.couleur))}
       </div>
       {visibles.map(g => (
-        /* UNE TUILE PAR BLOC (3.5.627) : sous Lucie V4, le bord de la tuile prend la couleur du bloc (--e-doc) et elle ne se colle pas
+        /* UNE TUILE PAR BLOC : sous Lucie V4, le bord de la tuile prend la couleur du bloc (--e-doc) et elle ne se colle pas
            à la suivante (data-tuile-seule). */
         <section key={g.cle} data-tuile-seule className="carte overflow-hidden"
           style={{ borderLeft: `4px solid ${g.couleur}`, borderRadius: '0 14px 14px 0', '--e-doc': g.couleur }}>

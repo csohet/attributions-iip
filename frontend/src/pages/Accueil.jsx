@@ -33,7 +33,7 @@ const LIBELLES_FILTRE = {
 const LIBELLES_PERIODE = { 7: '7 derniers jours', 90: '3 derniers mois' };
 
 // ── Config visuelle par type d'événement ──────────────────────────────────────
-/* LA RÈGLE DES COULEURS (29 septembre 2026) : une information d'état est une
+/* LA RÈGLE DES COULEURS : une information d'état est une
    PASTILLE PLEINE — la couleur du réglage, l'icône blanche ; aucun fond pâle.
    Le violet ne dit que la faveur : le recrutement prend le principal. */
 const BLANC = 'var(--blanc, #fff)';
@@ -43,28 +43,28 @@ const TYPE_CONFIG = {
     delete: { label: 'Attribution retirée',  color: BLANC, bg: 'var(--c-refuse)', icon: IconClipboardList },
     update: { label: 'Modification',         color: BLANC, bg: 'var(--c-disponible)', icon: IconClipboardList },
   },
-  // UN COURS DONT LES NOTES SONT COMPLÈTES (8 octobre 2026) : pour le secrétariat.
+  // UN COURS DONT LES NOTES SONT COMPLÈTES : pour le secrétariat.
   notes: {
     info: { label: 'Notes complètes', color: BLANC, bg: 'var(--c-reussi)', icon: IconClipboardCheck },
-    // NOTES ENCODÉES (8 octobre 2026) : un professeur a encodé, le cours n'est
+    // NOTES ENCODÉES : un professeur a encodé, le cours n'est
     // pas forcément complet — bleu « disponible », la plume de l'encodage.
     encodage: { label: 'Notes encodées', color: BLANC, bg: 'var(--c-disponible)', icon: IconWriting },
   },
   recrutement: {
     info: { label: 'Recrutement', color: BLANC, bg: 'var(--c-principal)', icon: IconUserPlus },
   },
-  // LA DÉLIBÉRATION QUI APPROCHE (3.5.710) : dix jours avant et la veille.
+  // LA DÉLIBÉRATION QUI APPROCHE : dix jours avant et la veille.
   deliberation: {
     info: { label: 'Délibération', color: BLANC, bg: 'var(--c-attente)', icon: IconCalendarEvent },
   },
-  // LES ÉTUDIANTS (3.5.707) : un message, un PAE contesté, un certificat, une photo — plus rangés sous « Recrutement ».
+  // LES ÉTUDIANTS : un message, un PAE contesté, un certificat, une photo — plus rangés sous « Recrutement ».
   etudiants: {
     info: { label: 'Étudiants', color: BLANC, bg: 'var(--c-disponible)', icon: IconSchool },
   },
   systeme: {
     info: { label: 'Lucie',       color: BLANC, bg: 'var(--c-disponible)', icon: IconSettings },
   },
-  // LES MESSAGES DE LA COMMUNICATION (3.1.278) : quelqu'un de l'école vous écrit.
+  // LES MESSAGES DE LA COMMUNICATION : quelqu'un de l'école vous écrit.
   communication: {
     message: { label: 'Message', color: BLANC, bg: 'var(--c-principal)', icon: IconSpeakerphone },
   },
@@ -80,10 +80,10 @@ function getConfig(type, action) {
   return TYPE_CONFIG[type]?.[action] || { label: 'Info', color: BLANC, bg: 'rgb(var(--gris-500))', icon: IconBell };
 }
 
-/* LE GENRE D'UNE LIGNE — demandé par Jérôme (29 septembre 2026) : la couleur
+/* LE GENRE D'UNE LIGNE : la couleur
    DIT le genre. Bleu : information. Ocre, avec une horloge : un délai approche.
    Brique, avec un point d'exclamation : urgent ou dépassé. Depuis la liste à
-   liseré (3.5.199), c'est le LISERÉ qui porte la couleur ; l'icône reste grise. */
+   liseré, c'est le LISERÉ qui porte la couleur ; l'icône reste grise. */
 const GENRES_NOTIF = {
   info:   { etat: 'disponible', Icone: IconInfoCircle },
   delai:  { etat: 'surveiller', Icone: IconClock },
@@ -110,17 +110,16 @@ function timeAgo(iso) {
  * LE PRÉNOM VIENT DU SERVEUR — ON NE LE DEVINE PLUS.
  *
  * Cette fonction prenait le PREMIER MOT de l'identité. Chez nous, elle s'écrit
- * « DAELEMAN Florian » : on saluait donc les gens par leur nom de famille.
+ * « DUPONT Jean » : on saluait donc les gens par leur nom de famille.
  * La règle juste existe depuis longtemps dans `lib/nom.js` côté serveur — ce
  * sont les CAPITALES qui désignent le patronyme, jamais la position — et
- * `profilPublic()` livre désormais `prenom` avec la session.
+ * `profilPublic` livre désormais `prenom` avec la session.
  *
  * On garde un repli, mais un repli HONNÊTE : si le serveur n'a pas su couper
  * (un compte dont le nom tient en un seul mot), on prend l'adresse plutôt que
  * de tutoyer quelqu'un par son patronyme.
  */
-/* « BONJOUR VÉRONIQUE ! » — LE PRÉNOM SEUL, CAPITALISÉ (Charles, 26 septembre
- * 2026). Le serveur le calcule ; à défaut, on le lit du nom complet — les mots
+/* « BONJOUR VÉRONIQUE ! » — LE PRÉNOM SEUL, CAPITALISÉ. Le serveur le calcule ; à défaut, on le lit du nom complet — les mots
  * qui ne sont pas en capitales —, jamais de l'adresse, qui donnait
  * « veronique.moiny ». */
 function salutation(u) {
@@ -177,7 +176,7 @@ function MesTaches({ signal = 0, partie = 'tout' }) {
     }).catch(() => {});
   }, [taches, informe]);
 
-  /* LE REFUS SE DIT (30 septembre 2026) : la réponse n'était pas lue, et un
+  /* LE REFUS SE DIT : la réponse n'était pas lue, et un
      clic refusé ressemblait à un clic qui n'avait rien fait. */
   async function envoyerTache(t, corps) {
     const r = await fetch(`/api/reunions/taches/${t.id}`, {
@@ -198,7 +197,7 @@ function MesTaches({ signal = 0, partie = 'tout' }) {
   async function pointer(t, valeur) { await envoyerTache(t, { pas_fait: valeur }); }
 
   const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : null);
-  // (3.6.020) DEUX VOLETS, PAS UN (Charles : « si j'ouvre Ce qui m'attend, ça ouvre les deux ») : l'Accueil pose ce bloc deux
+  // DEUX VOLETS, PAS UN : l'Accueil pose ce bloc deux
   // fois — `attend` (prochaine réunion, ce qui m'attend, pour information) et `confie` (ce que j'ai confié).
   const voitAttend = partie !== 'confie', voitConfie = partie !== 'attend';
   if (partie === 'confie' && !confiees.length) return null;
@@ -243,12 +242,12 @@ function MesTaches({ signal = 0, partie = 'tout' }) {
         ) : null;
       })()}
 
-      {/* CE QUI M'ATTEND — la liste à liseré (3.5.199) : une carte, une ligne
+      {/* CE QUI M'ATTEND — la liste à liseré : une carte, une ligne
           par tâche, le liseré de l'échéance à gauche. TROIS SEUILS, ET RIEN
           ENTRE EUX : le jugement vit dans lib/urgence.js. Le « nouveau » est
           dans la ligne, en pastille, jamais au-dessus. */}
       <section className="carte overflow-hidden">
-        {/* 3.5.986 — Le sous-titre explicatif passe derrière « ? » ; le nombre reste (Charles, 4 décembre 2026). */}
+        {/* Le sous-titre explicatif passe derrière « ? » ; le nombre reste. */}
         <EnteteCarte titre="Ce qui m’attend" sous={`${taches.length} tâche(s)`}>
           <BulleAide titre="Ce qui m’attend" droite>Les tâches décidées en réunion ou confiées à votre nom ou à votre rôle.</BulleAide>
         </EnteteCarte>
@@ -366,7 +365,7 @@ function MesTaches({ signal = 0, partie = 'tout' }) {
 
 /* LES TEXTES QUI M'ATTENDENT — la face « par personne » du corpus.
  *
- * La route existait depuis 2.12.70 et aucun écran ne l'appelait : un texte
+ * La route existait et aucun écran ne l'appelait : un texte
  * imposé à un rôle ne se découvrait qu'en pensant à ouvrir Documentation,
  * c'est-à-dire jamais. Une obligation dont personne n'est prévenu n'oblige
  * personne — et c'est au moment du contrôle qu'on s'en aperçoit.
@@ -381,14 +380,12 @@ function MesTaches({ signal = 0, partie = 'tout' }) {
  * le regarde. Un premier jet l'avait mis en marine, faute d'avoir regardé.
  */
 /**
- * À VALIDER — les demandes de modification des coordinations (lot 4, 2 octobre
- * 2026). C'était un onglet de Configuration qu'il fallait penser à ouvrir : une
+ * À VALIDER — les demandes de modification des coordinations. C'était un onglet de Configuration qu'il fallait penser à ouvrir : une
  * file de travail se présente là où l'on arrive, et seulement à qui tranche.
  */
 const Demandes = lazy(() => import('./Demandes.jsx'));
 const DueAValider = lazy(() => import('../components/DueAValider.jsx'));
-/* LES AMÉNAGEMENTS RAISONNABLES DE MES SECTIONS (3.5.393, Charles : « je ne vois pas les demandes d'AR sur les tableaux de bord des
-   coordinations concernées »). Coordination (ses sections) et direction : le nom, ce qui reste à faire, les unités et les mesures
+/* LES AMÉNAGEMENTS RAISONNABLES DE MES SECTIONS. Coordination (ses sections) et direction : le nom, ce qui reste à faire, les unités et les mesures
    accordées — jamais la nature de la difficulté (secret professionnel). */
 function AmenagementsSections() {
   const [l, setL] = useState([]);
@@ -402,7 +399,7 @@ function AmenagementsSections() {
     <section className="carte overflow-hidden mb-5">
       <EnteteCarte titre="Aménagements raisonnables" sous={`${l.length} étudiant${l.length > 1 ? 's' : ''} de vos sections${enCours ? ` · ${enCours} en cours` : ''}`}>
         <BulleAide titre="Aménagements raisonnables" droite>Les mesures seules, jamais la nature de la difficulté (secret professionnel).</BulleAide>
-        {/* L'AVIS DE LA COORDINATION (3.5.590) : rendu dans Mes cours, mesure par mesure, une fois le rapport (volet B) validé. */}
+        {/* L'AVIS DE LA COORDINATION : rendu dans Mes cours, mesure par mesure, une fois le rapport (volet B) validé. */}
         <a className="bouton" href="/mes-cours#avis-ar">Rendre mon avis</a>
       </EnteteCarte>
       <ListeEtats className="!border-0 !rounded-none !py-0">
@@ -412,7 +409,7 @@ function AmenagementsSections() {
             sous={`${x.a_faire || 'décidé'}${x.date_demande ? ` · demande du ${String(x.date_demande).slice(0, 10).split('-').reverse().join('/')}` : ''}`}
             onClick={() => setOuvert(o => (o === x.id ? null : x.id))} ouverte={ouvert === x.id}
             droite={<span className="text-second text-slate-500">{(x.demandees || []).length} demandé{(x.demandees || []).length > 1 ? 's' : ''}</span>}>
-            {/* LES DEMANDES, PAS LES PIÈCES (3.5.394) : ce que l'étudiant demande ; décidé, ce qui est accordé. */}
+            {/* LES DEMANDES, PAS LES PIÈCES : ce que l'étudiant demande ; décidé, ce qui est accordé. */}
             {ouvert === x.id && (x.demandees || []).length > 0 && (
               <ul className="m-0 mt-1 pl-4 text-second space-y-0.5">
                 {x.demandees.map((m, i) => <li key={i}>{m.libelle}{m.precisions ? ` — ${m.precisions}` : ''}
@@ -424,8 +421,7 @@ function AmenagementsSections() {
     </section>);
 }
 
-/* À VALIDER PAR LA DIRECTION (3.5.383, Charles, 12 novembre 2026 : « je ne vois pas les demandes de VA ou d'AR que je devrais signer
-   comme directeur »). Les VA décidées qui attendent la validation, par année, et les AR dont le rapport est validé et qui attendent
+/* À VALIDER PAR LA DIRECTION. Les VA décidées qui attendent la validation, par année, et les AR dont le rapport est validé et qui attendent
    la décision. Chaque ligne ouvre l'écran où le geste se pose. */
 function ASignerDirection() {
   const [d, setD] = useState(null);
@@ -547,7 +543,7 @@ function TextesAConfirmer() {
   );
 }
 
-/* `apresEntete` (3.5.144, l'espace enseignant) : ce qui se pose juste sous le « Bonjour » — la frise de la journée. */
+/* `apresEntete` : ce qui se pose juste sous le « Bonjour » — la frise de la journée. */
 export default function Accueil({ apresEntete = null }) {
   const [items, setItems]     = useState([]);
   const [nbNonLus, setNbNonLus] = useState(0);
@@ -632,7 +628,7 @@ export default function Accueil({ apresEntete = null }) {
            Restent deux entrées — ce qu'on FAIT, et ce qu'on filtre. */
         sections={[
           { items: [
-            /* CONFIER VIT DANS SUIVI D'ÉQUIPE (21 septembre 2026) — « une
+            /* CONFIER VIT DANS SUIVI D'ÉQUIPE — « une
                icône de trop » ici : la tâche se donne là où elle se suit. */
             { key: 'filtres', label: 'Filtrer', icon: IconFilter,
               // L'accent ne signale QUE ce qui n'est pas le réglage par
@@ -723,18 +719,17 @@ export default function Accueil({ apresEntete = null }) {
             procès-verbal, c'est-à-dire nulle part. Elle s'affiche ici, au-dessus
             du fil, et se coche d'ici — avec les tâches confiées à mon rôle, pas
             seulement à mon nom. */}
-        {/* LES BLOCS DE L'ACCUEIL SE RANGENT (mode mise en page, 3.1.256) : l'administrateur
+        {/* LES BLOCS DE L'ACCUEIL SE RANGENT : l'administrateur
             les glisse, les masque, les met en demi-largeur ; l'ordre par défaut reste
             « ce qui m'attend avant ce qui s'est passé ». */}
-        {/* LES MESSAGES TOUJOURS EN HAUT (Charles, 11 octobre 2026 : « c'est la priorité que l'info
-            passe ») : hors de la mise en page, ils ne se déplacent ni ne se masquent. */}
+        {/* LES MESSAGES TOUJOURS EN HAUT : hors de la mise en page, ils ne se déplacent ni ne se masquent. */}
         <div className="mb-4 pile-etats"><MessagesRecus />
-          {/* LES PRÉSENCES À COMPLÉTER APRÈS UN QR (28 octobre 2026) : une obligation, pas un
+          {/* LES PRÉSENCES À COMPLÉTER APRÈS UN QR : une obligation, pas un
               bloc qu'on range — elle ne se masque pas. */}
           <PresencesACompleter />
-          {/* (3.6.031) QUI EST LÀ ? QUITTE L'ACCUEIL (Charles : « il est déjà dans le menu supérieur ») : le bouton de la barre du
+          {/* QUI EST LÀ ? QUITTE L'ACCUEIL : le bouton de la barre du
               haut (BoutonUrgence) le porte pour tous, sur tous les écrans. */}
-          {/* QUOI DE NEUF REJOINT LA PILE (3.5.190) : un seul tableau, liseré à gauche. */}
+          {/* QUOI DE NEUF REJOINT LA PILE : un seul tableau, liseré à gauche. */}
           <TuileNouveautes /></div>
         <BlocsPage page="accueil" volets blocs={[
           { cle: 'conventions', titre: 'Conventions à signer', rendu: <ConventionsASigner /> },
@@ -798,10 +793,9 @@ export default function Accueil({ apresEntete = null }) {
                         item.lue ? 'opacity-75' : ''
                       }`}>
 
-                      {/* La fête, derrière la carte d'un anniversaire du jour (3.1.271). */}
+                      {/* La fête, derrière la carte d'un anniversaire du jour. */}
                       {item.type === 'anniversaire' && (item.action === 'aujourdhui' || item.action === 'voeux') && <FeteAnniversaire />}
-                      {/* 3.5.986 — LE FIL SANS COULEUR PAR TYPE (Charles, 4 décembre 2026 : « la couleur dit un état, jamais
-                          une appartenance ») : l'icône reste grise ; seuls le non-lu (point bleu) et la délibération qui
+                      {/* LE FIL SANS COULEUR PAR TYPE : l'icône reste grise ; seuls le non-lu (point bleu) et la délibération qui
                           approche (ocre, un délai) portent une couleur. */}
                       <div className="relative flex-shrink-0 w-8 h-8 rounded-champ flex items-center justify-center mt-0.5 bg-slate-100">
                         <Icon size={16} style={{ color: item.type === 'deliberation' ? 'var(--c-attente)' : 'rgb(var(--gris-500))' }} />
@@ -865,9 +859,7 @@ export default function Accueil({ apresEntete = null }) {
   );
 }
 
-/* LES NOTES ENCODÉES SE LISENT EN TABLEAU, PAS EN TUILES (Charles, 8 octobre
- * 2026 : « pas une grande tuile — une ligne, comme les tâches, dans un tableau ;
- * tu regroupes »). Six professeurs qui encodent le même cours faisaient six
+/* LES NOTES ENCODÉES SE LISENT EN TABLEAU, PAS EN TUILES. Six professeurs qui encodent le même cours faisaient six
  * grandes cartes : on les range par cours, une ligne par professeur, et
  * l'avancement se lit dans sa colonne. Le total vient en tête. */
 function TableauNotes({ items, marquerLu, navigate }) {

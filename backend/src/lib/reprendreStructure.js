@@ -2,7 +2,7 @@
 // (CS) Lucie — Charles Sohet
 // ─────────────────────────────────────────────────────────────────────────────
 // OUVRIR UNE ANNÉE EN REPRENANT LA STRUCTURE, SANS LES ATTRIBUTIONS
-// (Lucie 4, Charles, 29 novembre 2026 : « on lance 2027-2028 depuis zéro »).
+// 
 //
 // Préparer une année commence par la pédagogie, pas par les personnes : le
 // dossier, le schéma, la conception de chaque UE (le verre), ses dates. Les

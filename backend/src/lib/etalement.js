@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'ÉTALEMENT DES FRAIS D'UN ÉTUDIANT (3.5.905, Charles, 2 décembre 2026 : « prévoir dans finance l'étalement financier » ;
- * tranché : les frais d'un étudiant en plusieurs fois ; le secrétariat pose le plan, la direction le voit ; les échéances se
- * lisent dans Fiche → Finances, les virements les cochent, l'étudiant est rappelé, le plan s'imprime pour être signé).
+ * L'ÉTALEMENT DES FRAIS D'UN ÉTUDIANT.
  *
  * Un plan porte un MONTANT étalé (ce qui restait dû quand on l'a posé) et ses échéances (date, montant ; leur somme = le
  * montant). Il garde ce qui était DÉJÀ VERSÉ à sa pose : tout versement encodé ensuite — au guichet ou rattaché par les

@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES DATES DE L'UE ET L'HORAIRE RÉEL, ALIGNÉS (Charles, 28 octobre 2026 : « il
- * faut surtout que le premier dixième et le dernier dixième soient alignés aux
- * horaires réels, et vice versa »).
+ * LES DATES DE L'UE ET L'HORAIRE RÉEL, ALIGNÉS.
  *
  * Deux vérités se côtoyaient : les dates d'ouverture et de fermeture de l'UE
  * (`organisation_ue` — le RGE du supérieur, art. 1er 12°, y fonde le premier
@@ -77,7 +75,7 @@ const proche = (dates, cible) => {
 /**
  * UN JALON DE L'UE DANS L'HORAIRE RÉEL : `pct` % de l'écart entre la première et
  * la dernière séance, puis la séance la plus proche (la plus tôt à égalité) —
- * la méthode de la vérificatrice, celle de `premierDixieme()` de la grille.
+ * la méthode de la vérificatrice, celle de `premierDixieme` de la grille.
  */
 export function jalonDesSeances(dates, pct) {
   const d = [...new Set(dates.map(x => String(x).slice(0, 10)))].sort();
@@ -88,7 +86,7 @@ export function jalonDesSeances(dates, pct) {
 /**
  * LE PREMIER (ET LE CINQUIÈME) DIXIÈME D'UNE UE — UNE SEULE RÈGLE POUR TOUT LUCIE.
  *
- * LA CIRCULAIRE 9764 DU 13/07/2026 TRANCHE (3.5.237, Charles, 8 novembre 2026 : « les dates de l'UE » font foi) : les premier et
+ * LA CIRCULAIRE 9764 DU 13/07/2026 TRANCHE : les premier et
  * cinquième dixièmes se définissent par les dates d'OUVERTURE et de FERMETURE de l'UE (Documents A, jours calendaires) ; le registre
  * porte ces dixièmes « théoriques » ; quand aucune séance ne tombe ce jour-là, on prend la séance la plus proche. (Avant : la
  * méthode de la vérificatrice — 1/10 entre la première et la dernière séance de l'horaire.) Les dates doivent suivre la réalité de

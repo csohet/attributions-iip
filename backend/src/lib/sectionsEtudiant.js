@@ -1,8 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LES SECTIONS EN PLUS D'UN ÉTUDIANT (3.5.734, Charles, 26 novembre 2026 : « pouvoir facilement ajouter une section à un
-   étudiant ; ils doivent pouvoir avoir ATNUP et psychomot » ; tranché : une section principale — `section_rattachement`, la fiche
-   et les documents généraux — et des sections EN PLUS, qui comptent dans les listes, les filtres, les examens, les présences, le
-   périmètre des coordinations, la composition du PAE et les pièces de section). Fiche → Identité → « + Ajouter une section ». */
+/* (CS) LES SECTIONS EN PLUS D'UN ÉTUDIANT. Fiche → Identité → « + Ajouter une section ». */
 import db from '../db/index.js';
 
 export function migrerSectionsPlus(base = db) {

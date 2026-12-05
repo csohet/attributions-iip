@@ -1,12 +1,12 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — LES TRANSFERTS (3.1.332)
+// Lucie — LES TRANSFERTS
 //
-// Charles, 13-14 octobre 2026 : « pour éviter tout souci, ce qui a permis de transférer dans
+// « pour éviter tout souci, ce qui a permis de transférer dans
 // Lucie doit maintenant être caché ». Les portes qui ont fait entrer le PASSÉ — classeurs de
 // suivi, historique, décisions délibérées dans Excel — servent une fois, puis deviennent un
 // danger : « Reprendre l'encodage » réécrirait les décisions du classeur par-dessus celles que
-// le Conseil a prises dans Lucie. Tranché le 14 octobre :
+// le Conseil a prises dans Lucie. Tranché :
 //   · le module ne porte que les TRANSFERTS ; les imports courants (eCampus, signalétique,
 //     HELB, dossier pédagogique…) restent là où l'on s'en sert — de même l'import des notes
 //     d'une unité, qui est aussi le retour de la grille Excel envoyée aux professeurs ;

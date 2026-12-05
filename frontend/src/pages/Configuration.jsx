@@ -134,7 +134,7 @@ function RegenererDonneesDev() {
   const [err, setErr] = useState('');
 
   const [demo, setDemo] = useState(null);
-  /* LA SECTION DE DÉMONSTRATION (Lucie 4, présentation du 7 décembre 2026) : la simulation dit ce qui sera écrit, puis on écrit. */
+  /* LA SECTION DE DÉMONSTRATION : la simulation dit ce qui sera écrit, puis on écrit. */
   async function creerSectionDemo() {
     setErr(''); setDemo(null);
     try {
@@ -264,7 +264,7 @@ function cleanSubject(s) {
   return txt.charAt(0).toUpperCase() + txt.slice(1);
 }
 
-// Catégorise un commit par mot-clé. LA RÈGLE DES COULEURS (29 septembre 2026) : une information est une PASTILLE PLEINE.
+// Catégorise un commit par mot-clé. LA RÈGLE DES COULEURS : une information est une PASTILLE PLEINE.
 function commitTag(s) {
   const l = s.toLowerCase();
   if (/^fix|corrig|bug/.test(l)) return { label: 'Correctif', etat: 'surveiller' };
@@ -272,7 +272,7 @@ function commitTag(s) {
   return { label: 'Amélioration', etat: 'reussi' };
 }
 
-/* LES NOUVEAUTÉS AU STANDARD (3.5.037, Charles : « non respect du design ») : une carte par jour, son en-tête de carte,
+/* LES NOUVEAUTÉS AU STANDARD : une carte par jour, son en-tête de carte,
    une ligne par version (`.ligne-maison`), la nature en pastille pleine. Les fusions de branches ne sont pas des nouveautés. */
 function ChangelogView({ data }) {
   const days = Object.keys(data.byDay || {}).sort().reverse();
@@ -312,8 +312,7 @@ const GROUPE_LABELS = {
   etablissement: { icon: IconBuilding, label: 'Établissement', desc: 'Nom et informations de l\'établissement' },
   systeme:       { icon: IconHistory, label: 'Conservation des traces',
                    desc: 'L\'historique des attributions garde un instantané complet de chaque modification : c\'est 96 % du poids du registre. Passé ce délai, seule la trace du geste est conservée — qui, quand, quoi — et la restauration d\'une ligne aussi ancienne n\'est plus possible.' },
-  /* DEUX GROUPES QUI N'APPARAISSAIENT NULLE PART. Les textes de la DUE
-     (2.12.148) étaient en base, réglables… par personne : leur groupe
+  /* DEUX GROUPES QUI N'APPARAISSAIENT NULLE PART. Les textes de la DUE étaient en base, réglables… par personne : leur groupe
      n'était pas déclaré ici, l'écran ne les montrait pas. */
   due:           { icon: IconFileText, label: 'Descriptifs d\'UE (DUE)',
                    desc: 'Les textes fixes du descriptif : finalités générales du décret, mention sous les supports, règle d\'évaluation par défaut.' },
@@ -362,15 +361,15 @@ const PARAM_TYPES = {
   'etab.nom':                      { type: 'text' },
 };
 
-/* LES PARAMÈTRES SE POSENT DANS L'ÉCRAN DE LEUR SUJET (2.12.200). L'onglet
+/* LES PARAMÈTRES SE POSENT DANS L'ÉCRAN DE LEUR SUJET. L'onglet
  * « Paramètres » alignait neuf groupes sans rapport entre eux — délais de
  * procédure, texte des courriels, sécurité des connexions… — et chacun avait
  * AUSSI un écran à lui ailleurs : deux endroits pour un même sujet. Le même
  * composant, limité à `groupes`, se pose désormais dans chaque écran. */
-/** LES RÈGLES DU CALENDRIER (3.5.302) : affichées dans Organisation → Le temps de l'école → 2 ; elles ont quitté Configuration. */
+/** LES RÈGLES DU CALENDRIER : affichées dans Organisation → Le temps de l'école → 2 ; elles ont quitté Configuration. */
 export function ReglesCalendrier() {
-  /* 3.5.986 — La phrase permanente passe dans « ? » ; les deux groupes en sections sans cadre, « Enregistrer » dans la barre
-     (`sobre`, propre à cet écran : Configuration garde son dessin) — Charles, 4 décembre 2026. */
+  /* La phrase permanente passe dans « ? » ; les deux groupes en sections sans cadre, « Enregistrer » dans la barre
+     (`sobre`, propre à cet écran : Configuration garde son dessin) —. */
   return <GestionParametres groupes={['session', 'planification']} sobre
     titre={<div className="flex items-center gap-2">
       <h1 className="titre-ecran m-0">Règles du calendrier</h1>
@@ -420,8 +419,7 @@ function GestionParametres({ groupes = null, sobre = false, titre = null }) {
   const nbModifs = Object.keys(pending).length;
 
   return (
-    /* TOUTE LA LARGEUR (Charles, 26 septembre 2026 : « il faut utiliser toute
-       la largeur, ça permet de ne pas scroller »). La colonne unique de 42 rem
+    /* TOUTE LA LARGEUR. La colonne unique de 42 rem
        laissait la moitié droite de l'écran vide ; les groupes se rangent
        désormais en deux ou trois colonnes selon la place. */
     <div className="space-y-4">
@@ -448,8 +446,7 @@ function GestionParametres({ groupes = null, sobre = false, titre = null }) {
         </div>
       )}
 
-      {/* UN SEUL GROUPE PREND TOUTE LA LARGEUR (3.5.031, Charles : « vieille mise en page » — l'onglet des descriptifs
-          n'en montrait qu'un, rangé dans une demi-colonne). */}
+      {/* UN SEUL GROUPE PREND TOUTE LA LARGEUR. */}
       <div className={`grid gap-4 items-start ${Object.keys(GROUPE_LABELS).filter(g => (!groupes || groupes.includes(g)) && (grouped[g] || []).length).length > 1 ? 'xl:grid-cols-2 min-[1800px]:grid-cols-3' : ''}`}>
       {Object.entries(GROUPE_LABELS).filter(([g]) => !groupes || groupes.includes(g)).map(([groupe, meta]) => {
         const params = grouped[groupe] || [];
@@ -886,7 +883,7 @@ function ConfigAttestation() {
     setEtab({});
     af('/api/config/attestation_sections').then(d => { try { setSections(JSON.parse(d.valeur)); } catch { setSections([]); } });
     // La route vit sous /api/ref (referentiels.js) : /api/referentiels n'existe pas, et la
-    // liste restait vide sans un mot (relevé de l'audit du 28 octobre 2026).
+    // liste restait vide sans un mot.
     af('/api/ref/ue-sections').then(d => setUeSections(Array.isArray(d) ? d : [])).catch(() => {});
   }, []);
 
@@ -909,18 +906,18 @@ function ConfigAttestation() {
   return (
     <div className="max-w-none space-y-4">
       {/* UNE SECONDE RANGÉE D'ONGLETS SOUS CELLE DES DOCUMENTS, POUR DEUX
-          BLOCS (2.12.177). Ils tiennent l'un sous l'autre : on lit la page
+          BLOCS. Ils tiennent l'un sous l'autre : on lit la page
           d'un trait, et l'on ne se demande plus dans quel onglet on est. */}
       <h2 className="titre-carte">Configuration des attestations</h2>
 
-      {/* L'ÉTABLISSEMENT N'EST PLUS ICI (3 octobre 2026 : Identité fait foi).
+      {/* L'ÉTABLISSEMENT N'EST PLUS ICI.
           Nom, adresse, n° ECOT et FASE se règlent dans Établissement →
           Identité, le signataire aussi ; l'attestation les lit de là. */}
       <p className="text-second text-slate-500">Nom, adresse, n° ECOT, FASE et signataire : <b>Établissement → Identité</b>. L'attestation les lit de là.</p>
 
       {/* ── Sections & Diplômes ── */}
       <h3 className="titre-carte pt-2">{ONGLETS_LOC[1].label}</h3>
-      {/* PLUS ICI (3.1.374, Charles, 15 octobre 2026) : les données du titre vivent sur la section. Ce qui
+      {/* PLUS ICI : les données du titre vivent sur la section. Ce qui
           était encodé ici y a été recopié ; cette liste ne sert plus que de repli, et ne se modifie plus. */}
       <div className="bloc-etat px-3 py-2 text-sm" data-etat="disponible">
         Intitulé, titre, grade, date d'approbation du dossier, durée, ECTS et périodes se règlent désormais dans la
@@ -982,7 +979,7 @@ function ConfigAttestation() {
   );
 }
 
-/* (3.6.048) PAS D'ÉMOJI, DES ICÔNES À PLAT (Charles : « deux horribles icônes qui ne sont pas à plat ») : un message qui commence par
+/* PAS D'ÉMOJI, DES ICÔNES À PLAT : un message qui commence par
    ✅ ou ❌ prend l'icône de Lucie, à la couleur de son état. */
 function Statut({ texte }) {
   const t = String(texte || '');
@@ -1010,8 +1007,7 @@ export default function Configuration() {
   const [restoring, setRestoring] = useState(false);
   const [env, setEnv] = useState(null);
   const [anneeActive, setAnneeActive] = useState('');
-  /* 3.5.986 — La restauration d'une base (dev) se dépose par la fenêtre Importer du rail (Charles, 4 décembre 2026 :
-     « importer, c'est dans importation »). Le champ reste caché dans l'écran ; hors rail, un bouton l'ouvre. */
+  /* La restauration d'une base (dev) se dépose par la fenêtre Importer du rail. Le champ reste caché dans l'écran ; hors rail, un bouton l'ouvre. */
   const refRestore = useRef(null);
   const restoreAuRail = useImportsEcran(tab === 'systeme' && env === 'dev' ? [
     { cle: 'restaurer-db', titre: 'Restaurer une base (DEV)', quoi: 'Remplace toute la base de développement ; une sauvegarde est faite avant.', attend: 'Fichier .db', onClick: () => refRestore.current?.click() },
@@ -1141,8 +1137,7 @@ export default function Configuration() {
      * au plus technique : qui nous sommes, ce qu'on enseigne, comment on
      * délibère, ce qu'on produit, qui entre, et enfin la machine.
      */
-    /* RANGÉE LE 26 SEPTEMBRE 2026 (Charles : « tout est mélangé, trop de
-     * menus »). UNE RÈGLE : Configuration règle comment Lucie se comporte ;
+    /* RANGÉE LE 26 SEPTEMBRE 2026. UNE RÈGLE : Configuration règle comment Lucie se comporte ;
      * elle ne contient ni outils, ni registres, ni données de l'année. Chaque
      * réglage vit à un seul endroit, à côté de ceux du même sujet. Ce qui n'est
      * pas un réglage est regroupé sous « Outils », en attendant de rejoindre
@@ -1166,14 +1161,13 @@ export default function Configuration() {
     ]},
     // Les modèles de ce qui sort de Lucie — sur papier ou par courriel.
     { label: 'Documents et envois', icon: IconFileText, items: [
-      /* QUATRE ONGLETS, PAS HUIT (plan du 26 septembre 2026, rappelé par
-         Charles le 2 octobre : « tu n'as pas revu config »). L'aperçu est une
+      /* QUATRE ONGLETS, PAS HUIT. L'aperçu est une
          face de l'éditeur ; contrat, attestation, diplôme et recrutement sont
          les faces d'un même onglet — les modèles des pièces officielles. Les
          anciennes clés restent valables (?onglet=attestation y mène). */
-      // LA GALERIE EN PREMIER (Charles, 9 octobre 2026) : on part d'une pièce
+      // LA GALERIE EN PREMIER : on part d'une pièce
       // qui existe, on la corrige ; écrire un modèle vierge est l'exception.
-      // L'ATELIER D'ABORD (Charles, 14 octobre 2026 : « quand je clique dans Documents et envois, je veux
+      // L'ATELIER D'ABORD ( : « quand je clique dans Documents et envois, je veux
       // d'abord l'atelier ») ; la galerie reste la seconde face.
       { key: 'editeur', label: 'Modèles de pièces', icon: IconEdit,
         faces: [['editeur', 'L’atelier de Lucie'], ['apercu', 'Galerie des pièces']] },
@@ -1184,24 +1178,21 @@ export default function Configuration() {
       { key: 'reponses-types', label: 'Réponses types', icon: IconMessageDots },
     ]},
     { label: 'Accès', icon: IconUserShield, items: [
-      /* UN SEUL ÉCRAN POUR LES DROITS (Charles, 27 septembre 2026 : « on garde
-         la grille des rôles, et en dessous les noms des membres qui ont un
-         accès, et lequel »). Le maximum de chaque rôle en haut, le résultat
+      /* UN SEUL ÉCRAN POUR LES DROITS. Le maximum de chaque rôle en haut, le résultat
          pour chaque personne en dessous : deux écrans séparés faisaient croire
          à deux réglages qui se contredisent. */
-      /* EN QUATRE FACES (3.5.112, Charles : « cette fenêtre est très longue, qu'elle soit coupée en sous-parties, on ne s'en
-         sort pas ») : les plafonds des rôles, les gestes, les personnes, le constat des refus. */
+      /* EN QUATRE FACES : les plafonds des rôles, les gestes, les personnes, le constat des refus. */
       { key: 'roles', label: 'Rôles et personnes', icon: IconKey,
         faces: [['roles', 'Par rubrique'], ['users', 'Les personnes'], ['constat', 'Ce que le contrôle a vu']] },
-      /* « Fonctions » est retirée (3.1.32) : elles se règlent sur la fiche du
+      /* « Fonctions » est retirée : elles se règlent sur la fiche du
          membre, onglet Fonctions, et se lisent par le filtre « Fonction » de Personnel. */
       { key: 'securite', label: 'Sécurité', icon: IconShieldLock },
-      // LA MISE EN SERVICE (3.5.001) : chaque fonction éteinte, en essai ou allumée — l'espace des étudiants, la présence par QR.
+      // LA MISE EN SERVICE : chaque fonction éteinte, en essai ou allumée — l'espace des étudiants, la présence par QR.
       { key: 'mise-en-service', label: 'Mise en service', icon: IconPower },
-      // LA CONSERVATION DES DONNÉES (3.6.073) : les durées et ce qui les dépasse ; rien ne s'efface avant l'avis du DPO.
+      // LA CONSERVATION DES DONNÉES : les durées et ce qui les dépasse ; rien ne s'efface avant l'avis du DPO.
       { key: 'conservation', label: 'Conservation des données', icon: IconArchive },
     ]},
-    // L'APPARENCE ET LA MACHINE, DEUX FAMILLES (3.6.039, Charles, 4 décembre 2026 : « cela devrait être un autre
+    // L'APPARENCE ET LA MACHINE, DEUX FAMILLES (3.6.039: « cela devrait être un autre
     // menu que la palette, ça n'a rien à voir avec le design »). Elles avaient été réunies en septembre.
     { label: 'Apparence', icon: IconPalette, items: [
       { key: 'couleurs', label: 'Thèmes et couleurs', icon: IconPalette },
@@ -1210,9 +1201,9 @@ export default function Configuration() {
     ]},
     { label: 'Système', icon: IconDatabase, items: [
       { key: 'sauvegardes', label: 'Sauvegardes', icon: IconDatabase },
-      // Les portes qui ont fait entrer le passé (3.1.332) : fermées par année, par l'administrateur.
+      // Les portes qui ont fait entrer le passé : fermées par année, par l'administrateur.
       { key: 'transferts', label: 'Transferts', icon: IconArrowsExchange },
-      // LES REPRISES DE L'ANCIEN LOGICIEL (3.5.952, Charles : « des choses temporaires à revoir » ; tranché : hors du rail, ici) :
+      // LES REPRISES DE L'ANCIEN LOGICIEL :
       // outils temporaires, retirés quand la reprise sera finie.
       { key: 'reprises', label: 'Reprises de l’ancien logiciel', icon: IconArchive },
       { key: 'systeme', label: 'Traces et historique', icon: IconHistory },
@@ -1223,10 +1214,10 @@ export default function Configuration() {
     /* CE QUI N'EST PAS UN RÉGLAGE. Des outils, une file de travail, des
      * données de l'année : ils rejoindront l'écran où l'on s'en sert (lot 4
      * du plan). Regroupés ici d'ici là, pour qu'on sache où ils sont. */
-    /* ILS ONT DÉMÉNAGÉ (lot 4, 2 octobre 2026). L'entrée reste un mois,
+    /* ILS ONT DÉMÉNAGÉ. L'entrée reste un mois,
      * grisée, et dit où aller : le secrétariat change d'habitudes du jour au
      * lendemain, et l'on ne cherche pas ce qu'on croit perdu. */
-    // Retirée le 3 octobre 2026 (Charles : « plus nécessaire »).
+    // Retirée.
     ...(false ? [{ label: 'Outils', icon: IconTool, items: [
       { key: 'dates-ue', label: "Dates des UE", icon: IconCalendarEvent, demenage: DEMENAGES['dates-ue'] },
       { key: 'doublons', label: 'Dossiers dédoublés', icon: IconUsers, demenage: DEMENAGES.doublons },
@@ -1242,7 +1233,7 @@ export default function Configuration() {
   // « QUI A FAIT QUOI » N'APPARAÎT QUE POUR L'ADMINISTRATEUR, et le serveur le
   // refuse de toute façon : un onglet visible qui rend un 403 se lit « Lucie
   // est cassée », pas « ce n'est pas pour vous ».
-  // Un rôle « écrit » (3.5.095) modifie tout SAUF les accès et le système, qu'il lit (le serveur, `ecritLaConfiguration`, refuse).
+  // Un rôle « écrit » modifie tout SAUF les accès et le système, qu'il lit (le serveur, `ecritLaConfiguration`, refuse).
   const niveauConfig = estDirection(getUser()) ? 'direction' : droitEffectif(getUser(), 'configuration');
   const ongletsFermes = CONF_GROUPES.filter(g => ['Accès', 'Apparence', 'Système'].includes(g.label)).flatMap(g => g.items.flatMap(t => [t.key, ...(t.faces || []).map(([k]) => k)]));
   const lectureSeule = niveauConfig === 'lit' || (niveauConfig !== 'direction' && ongletsFermes.includes(tab));
@@ -1251,21 +1242,17 @@ export default function Configuration() {
   const porte = t => t.key === tab || (t.faces || []).some(([k]) => k === tab);
   const groupeActif = groupesVisibles.find(g => g.items.some(porte)) || groupesVisibles[0];
   const ongletActif = groupeActif.items.find(porte);
-  /* LES RUBRIQUES SE DÉPLIENT SOUS LEUR FAMILLE, DANS LE RAIL (3.1.27,
-     Charles, 4 octobre 2026 : « tout cela devrait être en sous-menu dans le
-     rail »). Elles glissaient dans la barre du haut, où leurs noms se
+  /* LES RUBRIQUES SE DÉPLIENT SOUS LEUR FAMILLE, DANS LE RAIL. Elles glissaient dans la barre du haut, où leurs noms se
      coupaient (« Registre des env… »). Le tiroir est celui d'« Inscriptions
      & PAE » : la famille ouverte se déplie entre deux filets, une icône par
      rubrique — jamais celle de la famille —, le nom entier en bulle. */
-  /* PAS DE DROIT, PAS D'ÉCRAN (3.5.045 — le robot : un professeur qui tape /configuration voyait la page planter sur le refus
-     du serveur). Configuration s'ouvre à la direction, et en lecture aux rôles dont la grille dit « lit ». */
+  /* PAS DE DROIT, PAS D'ÉCRAN. Configuration s'ouvre à la direction, et en lecture aux rôles dont la grille dit « lit ». */
   if (!estDirection(getUser()) && !['lit', 'ecrit'].includes(droitEffectif(getUser(), 'configuration'))) {
     return <div className="carte px-4 py-3 text-sm text-slate-600 m-4">Configuration est réservée à la direction.</div>;
   }
   return (
     <div className="relative" style={{ minHeight: 'calc(100vh - 64px)' }}>
-      {/* VINGT-DEUX ICÔNES, ET PLUS PERSONNE NE TROUVAIT RIEN (Charles, 21
-          septembre 2026). Le rail dit OÙ L'ON EST : six familles, une icône
+      {/* VINGT-DEUX ICÔNES, ET PLUS PERSONNE NE TROUVAIT RIEN. Le rail dit OÙ L'ON EST : six familles, une icône
           chacune. Ce qu'une famille contient se choisit dans ses FEUILLES,
           en tête de l'écran, avec des mots — comme en Planification. */}
       <RailLateral
@@ -1281,7 +1268,7 @@ export default function Configuration() {
             : undefined,
         })) }]}
       />
-      {/* LE TITRE DIT LA FAMILLE (2.12.201) : « Configuration » seul ne disait
+      {/* LE TITRE DIT LA FAMILLE : « Configuration » seul ne disait
           pas où l'on était, et le rangement nouveau ne se voyait pas. Un titre,
           une ligne ; l'explication générale disparaît — elle ne disait rien de
           l'écran ouvert, et prenait une rangée. */}
@@ -1294,7 +1281,7 @@ export default function Configuration() {
           <div className="flex justify-end -mt-2"><AnneeDuReferentiel onglet={tab} /></div>
         )}
         {ongletActif?.faces && (
-          /* Les faces d'un même écran : des onglets SOULIGNÉS, jamais des segments pleins (3.5.245, Charles : « moche »). */
+          /* Les faces d'un même écran : des onglets SOULIGNÉS, jamais des segments pleins. */
           <div className="flex flex-nowrap border-b border-slate-200 mb-3 overflow-x-auto">
             {ongletActif.faces.map(([k, l]) => (
               <button key={k} type="button" onClick={() => setTab(k)} className={`onglet-page whitespace-nowrap ${tab === k ? 'onglet-page-actif' : ''}`}>{l}</button>
@@ -1302,7 +1289,7 @@ export default function Configuration() {
           </div>
         )}
 
-      {/* LA CONFIGURATION EN LECTURE (3.5.030) : un rôle qui ne fait que lire voit chaque onglet, mais aucun champ ni bouton
+      {/* LA CONFIGURATION EN LECTURE : un rôle qui ne fait que lire voit chaque onglet, mais aucun champ ni bouton
           n'y répond (fieldset désactivé) — et le serveur refuserait de toute façon. */}
       {lectureSeule && <div className="bloc-etat px-3 py-2 text-second" data-etat="disponible">{niveauConfig === 'lit' ? 'Lecture seule : vous voyez les réglages, seule la direction les modifie.' : 'Lecture seule : les accès et le système se règlent par la direction.'}</div>}
       <fieldset disabled={lectureSeule} className="contents">
@@ -1311,7 +1298,7 @@ export default function Configuration() {
       {/* ── Le référentiel de l'année, ses quatre faces ── */}
       {tab === 'referentiel-annee' && <Referentiels embedded />}
       {tab === 'ref-prerequis' && <GestionPrerequis />}
-      {/* LES PONDÉRATIONS ONT DÉMÉNAGÉ (2.12.187) : elles sont annuelles, elles
+      {/* LES PONDÉRATIONS ONT DÉMÉNAGÉ : elles sont annuelles, elles
           vivent dans Organisation. L'entrée reste un temps, pour qui la cherche
           ici, et y renvoie. */}
       {tab === 'ref-ponderations' && (
@@ -1401,7 +1388,7 @@ export default function Configuration() {
       {/* ── Onglet Contrat ── */}
       {tab === 'contrat' && <ConfigContrat />}
 
-      {/* ── Réponses types (3.1.21) ── */}
+      {/* ── Réponses types ── */}
       {tab === 'reponses-types' && (
         <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}>
           <ReponsesTypesConfig />
@@ -1457,8 +1444,7 @@ export default function Configuration() {
         )}
       </section>
 
-      {/* ── Sauvegarde de la base ──
-          3.5.986 — Télécharger une copie passe dans « Plus » (Charles, 4 décembre 2026 : « sauvegarde → Plus »). */}
+      {/* ── Sauvegarde de la base ── Télécharger une copie passe dans « Plus ». */}
       <section className="carte overflow-hidden">
         <EnteteCarte icone={IconDatabase} titre="Sauvegarde de la base de données">
           <BulleAide titre="Sauvegarde" droite>Télécharge une copie complète de la base SQLite (attributions, professeurs, historique, planning…) sur votre ordinateur.</BulleAide>
@@ -1618,8 +1604,7 @@ function PnccSection({ annee }) {
           const totCat = liste.reduce((s, p) => s + (p.etp || 0), 0);
           return (
             <div key={cat.value} className="px-5 py-3">
-              {/* 3.5.986 — Une catégorie est une appartenance : un intertitre neutre, pas une pastille de couleur ; sa note dans « ? »
-                  (Charles, 4 décembre 2026 : « la couleur dit un état, jamais une appartenance »). */}
+              {/* Une catégorie est une appartenance : un intertitre neutre, pas une pastille de couleur ; sa note dans « ? ». */}
               <div className="flex items-center gap-2 mb-2">
                 <span className="intertitre">{cat.label}</span>
                 <span className="text-xs text-gray-400">{dec(totCat, 1)} ETP</span>
@@ -1714,8 +1699,7 @@ function OngletProcedures() {
   async function sauvegarder(newJustifs) {
     setSaving(true);
     try {
-      /* L'ENREGISTREMENT NE SE FAISAIT PAS, ET L'ÉCRAN DISAIT LE CONTRAIRE
-         (inventaire du 26 septembre 2026). Il appelait `PUT /parametres/:cle`,
+      /* L'ENREGISTREMENT NE SE FAISAIT PAS, ET L'ÉCRAN DISAIT LE CONTRAIRE. Il appelait `PUT /parametres/:cle`,
          que le serveur ne connaît pas — seuls `PATCH /:cle` (clé existante)
          et `PUT /bulk` (ajoute ou remplace) existent —, et affichait
          « Sauvegardé » sans lire la réponse. Aucune justification n'a jamais
@@ -1852,7 +1836,7 @@ function Demenage({ d }) {
 }
 
 export function OngletStatistiques() {
-  /* 3.5.986 — L'année est celle du sélecteur global (plus de liste locale qui la doublait) — Charles, 4 décembre 2026. */
+  /* L'année est celle du sélecteur global (plus de liste locale qui la doublait) —. */
   const [annee, setAnnee]         = useState(() => getAnnee() || '');
   const [sections, setSections]   = useState([]);
   const [section, setSection]     = useState('');
@@ -1943,8 +1927,7 @@ export function OngletStatistiques() {
 
   return (
     <div className="max-w-none space-y-4">
-      {/* 3.5.986 — Une barre, une ligne, hors carte : section · Par UE|Par section | Enregistrer ; la phrase dans « ? »
-          (Charles, 4 décembre 2026). */}
+      {/* Une barre, une ligne, hors carte : section · Par UE|Par section | Enregistrer ; la phrase dans « ? ». */}
       <div className="flex items-center gap-2">
         <h1 className="titre-ecran m-0">Effectifs et postes PNCC</h1>
         <BulleAide titre="Effectifs estimés">{`Saisissez les effectifs réels ou prévisionnels par UE pour le calcul du ratio étudiants/ETP dans les rapports. Ces données alimentent automatiquement le rapport ETP. Année : ${annee || '—'} (le sélecteur d’année de Lucie).\n\nPar section : Répartir = selon le poids des périodes de chaque UE ; Uniforme = le même nombre partout.`}</BulleAide>
@@ -2076,7 +2059,7 @@ function ConfigRecrutement() {
   const intro      = useConfigField('entretien_intro');
   const conclusion = useConfigField('entretien_conclusion');
 
-  /* APPELÉE, PAS MONTÉE (12 octobre 2026) : en composant défini ici, elle était recréée à chaque
+  /* APPELÉE, PAS MONTÉE : en composant défini ici, elle était recréée à chaque
      frappe et la zone de texte perdait le curseur à chaque lettre. */
   const Bloc = ({ label, desc, field }) => (
     <section className="carte overflow-hidden mb-8">
@@ -2125,8 +2108,8 @@ function ConfigRecrutement() {
  * papier. Une couleur qui signifie quelque chose pour l'école n'a pas à être
  * décidée dans le code.
  */
-/* ── THÈMES ET COULEURS (2.12.194) ──────────────────────────────────────────
- * Demandé par Charles le 25-26 septembre 2026 : « un menu pour changer à la
+/* ── THÈMES ET COULEURS ──────────────────────────────────────────
+ * Demandé le 25-26 septembre 2026 : « un menu pour changer à la
  * carte les couleurs de Lucie », « moins de nuances », « trop de bleu, j'avais
  * parlé de gris très clair », « les couleurs sont un peu tristes ».
  * Un THÈME pose tout d'un coup ; chaque couleur se retouche ensuite. Rien ne
@@ -2134,24 +2117,23 @@ function ConfigRecrutement() {
  * Le SENS des couleurs ne se règle pas — vert dit réussi, partout : on en
  * choisit la nuance, pas la signification.
  */
-/* (3.6.026) DEUX MODÈLES POUR L'ÉCOLE : Classic et Classic sombre. Campus se choisit pour soi (palette de la barre du haut) :
+/* DEUX MODÈLES POUR L'ÉCOLE : Classic et Classic sombre. Campus se choisit pour soi (palette de la barre du haut) :
    il change aussi les formes, qu'un modèle de couleurs ne porte pas. */
 const THEMES = [
-  /* LA MAISON IIP (Charles, 29 septembre 2026). Le MARINE ET LE BLANC restent
+  /* LA MAISON IIP. Le MARINE ET LE BLANC restent
      (« je veux le bleu marine, comme avant, et le blanc ») ; les repères
      prennent les couleurs du logo — BA1 son jaune, BA2 son cyan, BA3 le
      marine —, l'épreuve intégrée un OR franc, et les états s'avivent dans les
      tons de l'EPFC. UN THÈME NE PORTE QUE DES COULEURS : jamais une variable,
      il est enregistré tel quel. */
   { cle: 'maison', nom: 'Classic', texte: 'Marine et blanc, repères du logo, états vifs.', gris: 'ardoise',
-    // Le marine du logo, un cran plus sombre (#16406A, choix B de Charles).
+    // Le marine du logo, un cran plus sombre.
     valeurs: { principal: '#16406A', accent: '#0A8FBF', texte: '#16406A', donnees: '#0A8FBF', menu_sombre: '#0F2A47',
                iip: '#16406A', helb: '#D14F8A', ct: '#2F6FB0', pp: '#2E8F6E',
                reussi: '#4FA64A', faveur: '#8E4F9A', disponible: '#3F7FD0', attente: '#F0922E', refuse: '#E0564F',
                ba1: '#F9B619', ba2: '#05B7E6', ba3: '#16406A', epreuve: '#C9A227',
                fond_page: '#FFFFFF', fond_indispo: '#F4F5F7' } },
-  /* LE THÈME SOMBRE (3.1.266, Charles : « un thème sombre, dans les teintes de gris foncé
-     pour les fonds, les tuiles… »). Des gris de trois profondeurs — la page, les panneaux,
+  /* LE THÈME SOMBRE. Des gris de trois profondeurs — la page, les panneaux,
      ce qui se détache (tuiles, champs, fenêtres) —, un texte clair, le bleu de la maison
      éclairci pour rester lisible, des états qui gardent leur sens. Les pièces imprimées,
      elles, restent sur papier blanc. */
@@ -2177,8 +2159,7 @@ function ReglageCouleurs() {
   const [gris, setGris] = useState('ardoise');
   const [etat, setEtat] = useState('');
   const peutRegler = ['admin', 'directeur', 'directeur_adjoint'].includes(getUser()?.role);
-  /* CE QU'ON RÈGLE (3.6.075, Charles : « si je change les réglages couleur, quand tu mets à jour, tu remets les réglages de
-     base »). Sous un style (Campus, Campus bleuté, Campus perle, Campus sombre, Classic sombre), les couleurs du style se posent
+  /* CE QU'ON RÈGLE. Sous un style (Campus, Campus bleuté, Campus perle, Campus sombre, Classic sombre), les couleurs du style se posent
      par-dessus celles de l'école : régler l'école n'y changeait rien de visible. L'écran règle donc d'office le style qu'on a sous
      les yeux — ses retouches, gardées en base (`couleurs_styles`), jamais écrasées par une mise à jour — ou, au choix, l'école. */
   const themePerso = useTheme();
@@ -2199,7 +2180,7 @@ function ReglageCouleurs() {
   // Ce que l'écran montre : l'école, et sous un style, le style puis ses retouches.
   const carte = enStyle ? { ...valeurs, ...styleBase, ...retouches } : valeurs;
   const origineStyle = cle => resoudre({ ...valeurs, ...styleBase }, cle);
-  // UNE ZONE QUI SUIT (3.1.250) : sans valeur, elle prend celle qu'elle suit — on montre cette couleur-là.
+  // UNE ZONE QUI SUIT : sans valeur, elle prend celle qu'elle suit — on montre cette couleur-là.
   const v = cle => resoudre(carte, cle);
   function resoudre(valeurs, cle) {
     const v = k => resoudre(valeurs, k);
@@ -2224,8 +2205,7 @@ function ReglageCouleurs() {
   const themeActif = THEMES.find(t => t.gris === gris && Object.entries(catalogue)
     .every(([k, d]) => String(valeurs[k] || d.valeur || '').toUpperCase() === String(t.valeurs[k] || d.valeur || '').toUpperCase()))?.cle;
 
-  /* PAS DE BOUTON « ENREGISTRER » (Charles, 26 septembre 2026 : « si je
-     change, je dois voir tout de suite ce que cela donne, et c'est sauvé »).
+  /* PAS DE BOUTON « ENREGISTRER ».
      Chaque changement se pose aussitôt sur TOUT l'écran — pas seulement
      l'aperçu — et s'enregistre une demi-seconde après le dernier geste : un
      curseur de couleur qu'on fait glisser n'envoie pas cinquante requêtes.
@@ -2417,7 +2397,7 @@ function ReglageCouleurs() {
           </div>
           <div className="carte overflow-hidden">
             <div className="tab-entete px-3 py-1.5">Un tableau</div>
-            {['ABDELLAOUI Kenza', 'ABDO Rama'].map(n => (
+            {['DUPONT Jean', 'MARTIN Léa'].map(n => (
               <div key={n} className="px-3 py-2 border-t border-slate-100 text-sm flex justify-between bg-white">
                 <span className="text-slate-800">{n}</span><span className="text-slate-400">texte secondaire</span>
               </div>
@@ -2446,7 +2426,7 @@ function ReglageCouleurs() {
  * ce qu'on venait d'y régler — et surtout, rien ne disait qu'ils parlaient tous
  * de la MÊME ANNÉE.
  *
- * L'année se pose donc UNE FOIS et vaut pour les quatre faces. Depuis 2.12.177
+ * L'année se pose donc UNE FOIS et vaut pour les quatre faces.
  * les faces sont les feuilles mêmes de la famille « Référentiel » — une seule
  * rangée d'onglets —, et ce sélecteur se pose au bout de cette rangée.
  */
@@ -2662,7 +2642,7 @@ export function ClotureReprise() {
   );
 }
 
-/* LES REPRISES DE L'ANCIEN LOGICIEL (3.5.952) : trois outils temporaires, sortis du rail Étudiants et de la délibération. Leurs routes
+/* LES REPRISES DE L'ANCIEN LOGICIEL : trois outils temporaires, sortis du rail Étudiants et de la délibération. Leurs routes
    gardent leurs propres droits (direction, secrétariat). À retirer quand la reprise sera finie. */
 function Reprises() {
   const [ouvert, setOuvert] = useState(null);

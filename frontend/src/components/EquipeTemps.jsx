@@ -5,9 +5,7 @@ import { informer, saisir } from '../lib/dialogue.jsx';
 import SemaineTemps from './SemaineTemps.jsx';
 import { nomDuCompte } from '../lib/nom.js';
 
-/* L'ÉQUIPE — L'ÉCRAN DE LA DIRECTION (3.5.304, Charles : « je ne comprends pas Temps de travail » ; « trop d'outils, je ne sais pas
-   ce que je dois faire » ; « gérer l'année en entier, avec des moments avec plus d'heures pour certains et moins pour d'autres » ;
-   maquette validée docs/maquettes/temps-direction.html). En tête, ce qui attend la direction (demandes, relevés à approuver,
+/* L'ÉQUIPE — L'ÉCRAN DE LA DIRECTION. En tête, ce qui attend la direction (demandes, relevés à approuver,
    années à préparer) ; puis l'équipe semaine par semaine, où l'on coche des personnes et glisse sur des semaines pour leur donner
    plus ou moins d'heures — Lucie propose la compensation (POST /plan, lib/monTemps.js `planHeures`), la direction corrige, puis
    enregistre. La direction ou la direction adjointe approuve seule. */
@@ -25,7 +23,7 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
   const [eq, setEq] = useState(null);
   const [mods, setMods] = useState([]);
   const [suivi, setSuivi] = useState([]);
-  const [aCouvrir, setACouvrir] = useState([]);    // les jours d'examen à venir sans personne à un moment (3.5.309)
+  const [aCouvrir, setACouvrir] = useState([]);    // les jours d'examen à venir sans personne à un moment
   const [erreur, setErreur] = useState(null);
   const [choisis, setChoisis] = useState(new Set());
   const [zone, setZone] = useState(null);        // [i0, i1] des semaines glissées
@@ -36,7 +34,7 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
   const [enCours, setEnCours] = useState(false);
   const glisse = useRef(false);
   const depart = useRef(null);                  // { k, i } : la case où le geste a commencé ; un clic sans glisser ouvre la semaine
-  const [semaine, setSemaine] = useState(null); // { k, i } : la fenêtre de la semaine (3.5.305)
+  const [semaine, setSemaine] = useState(null); // { k, i } : la fenêtre de la semaine
   const eqRef = useRef(null);
   const mois = moisPrecedent();
 
@@ -233,8 +231,7 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
   );
 }
 
-/* L'HORAIRE DE L'ÉQUIPE, CETTE SEMAINE (3.6.006, Charles : « il manque un accès direct, une vue directe de l'horaire de l'équipe
-   admin »). Qui est là, quel jour, à quelles heures — prévu, ou réel quand un écart est encodé ; congé, absence, férié en clair.
+/* L'HORAIRE DE L'ÉQUIPE, CETTE SEMAINE. Qui est là, quel jour, à quelles heures — prévu, ou réel quand un écart est encodé ; congé, absence, férié en clair.
    Une case de travail ouvre la semaine de la personne. Serveur : GET /equipe-semaine/:lundi (lib/tempsTravail.js `semaineEquipe`). */
 const lundiDe = d => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
 const plusJours = (d, n) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };

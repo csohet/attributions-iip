@@ -57,7 +57,7 @@ export default function ImportSurMesure({ onClose, onTermine, annee = null }) {
   const reduire = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[^a-z]/g, '');
 
-  /* L'ONGLET SE CHOISIT (13 octobre 2026) : seul le premier était lu, en silence. Un
+  /* L'ONGLET SE CHOISIT : seul le premier était lu, en silence. Un
      classeur « AESI » rangé derrière l'export eCampus montrait 49 colonnes qui n'étaient
      pas celles qu'on avait préparées, sans rien qui dise d'où elles venaient. */
   const [classeur, setClasseur] = useState(null);
@@ -69,7 +69,7 @@ export default function ImportSurMesure({ onClose, onTermine, annee = null }) {
       const XLSX = await import('xlsx');
       const wb = XLSX.read(await fichier.arrayBuffer(), { type: 'array', cellDates: true });
       setClasseur(wb);
-      // PLUSIEURS ONGLETS : on demande lequel AVANT de lire (Charles, 13 octobre 2026 — l'export
+      // PLUSIEURS ONGLETS : on demande lequel AVANT de lire ( — l'export
       // eCampus rangé en premier imposait ses 49 colonnes). Un seul : on le lit.
       if (wb.SheetNames.length > 1) { setOnglet(''); setEntetes(null); setBrut(null); setCorresp({}); return; }
       lireOnglet(wb, wb.SheetNames[0], XLSX);

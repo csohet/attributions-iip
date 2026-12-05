@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* L'ATTESTATION DE FRÉQUENTATION SCOLAIRE DE LA STIB (3.5.524, Charles, 17 novembre 2026 : « je dois produire cela et cela doit être
-   disponible dans l'espace étudiant » ; tranché : pas de SNCB — son formulaire exclut « les étudiants de l'enseignement pour adultes » ;
-   la STIB si Lucie vérifie ses seuils ; le formulaire officiel rempli).
+/* L'ATTESTATION DE FRÉQUENTATION SCOLAIRE DE LA STIB.
    La STIB accorde le tarif scolaire aux moins de 25 ans inscrits en cours du jour (20 h sur 4 jours au moins par semaine) ou du soir
    (9 h sur 3 jours au moins par semaine). Lucie le vérifie sur l'horaire de l'année de l'étudiant :
    — heures par semaine : `calculDixSept` (la règle de l'attestation d'inscription : horaire, semaines où il a cours, congés retirés) ;
@@ -65,12 +63,11 @@ export function eligibiliteStib(etudId, annee, jour = new Date().toISOString().s
   else if (age > SEUILS_STIB.age_max) raisons.push(`la STIB réserve le tarif scolaire aux moins de 25 ans (${age} ans)`);
   const inscrit = essai(() => db.prepare('SELECT 1 FROM etudiant_inscription WHERE etudiant_id = ? AND annee_scolaire = ? LIMIT 1').get(e.id, annee), null);
   if (!inscrit) raisons.push(`aucune inscription en ${annee}`);
-  /* UN PAE À TEMPS PLEIN SUFFIT (3.5.530, Charles : « si le PAE est complet, les documents allocations et STIB, on donne » ;
-     tranché : 60 ECTS au moins ; sinon, le calcul de l'horaire). */
+  /* UN PAE À TEMPS PLEIN SUFFIT. */
   const ects = essai(() => db.prepare(`SELECT COALESCE(SUM((SELECT ects FROM ue x WHERE x.ue_num = i.ue_num AND x.ects IS NOT NULL
       ORDER BY (x.annee_scolaire = ?) DESC, x.annee_scolaire DESC LIMIT 1)), 0) n FROM etudiant_inscription i
       WHERE i.etudiant_id = ? AND i.annee_scolaire = ?`).get(annee, e.id, annee).n, 0);
-  // 40 ECTS AU MOINS (3.5.535, Charles : « sortir les documents pour tout étudiant qui a au moins 40 ECTS » ; c'était 60).
+  // 40 ECTS AU MOINS.
   const tempsPlein = ects >= ECTS_SUFFISANTS;
   const r = rythmeEtudiant(e.id, annee);
   const S = r.soir ? SEUILS_STIB.soir : SEUILS_STIB.jour;
@@ -112,7 +109,7 @@ export async function remplirStibDocx(modele, v) {
       + `<w:r><w:rPr><w:b/><w:color w:val="0E4660"/></w:rPr><w:t xml:space="preserve"> ${a1} - ${a2}</w:t></w:r></w:p>`;
     x = x.slice(0, pa.index) + neuf + x.slice(pa.index + pa[0].length);
   }
-  // Le numéro de carte MOBIB, s'il est donné (3.5.533) : par groupes de quatre, comme sur la carte.
+  // Le numéro de carte MOBIB, s'il est donné : par groupes de quatre, comme sur la carte.
   if (/^\d{19}$/.test(String(v.mobib || ''))) x = remplirCellule(x, /^Numéro de carte MOBIB/, String(v.mobib).replace(/(\d{4})(?=\d)/g, '$1 '));
   x = remplirCellule(x, /^Nom$/, v.nom);
   x = remplirCellule(x, /^Prénom$/, v.prenom);
@@ -122,11 +119,10 @@ export async function remplirStibDocx(modele, v) {
   const { insererImageSous } = await import('../services/formulairesFWB.js');
   if (v.cachet) x = await insererImageSous(zip, x, /^Sceau et signature de la direction/, v.cachet, 2.1, 'cachet');
   if (v.signature) x = await insererImageSous(zip, x, /^Sceau et signature de la direction/, v.signature, 2.8, 'signature');
-  /* CÔTE À CÔTE, SUR UNE SEULE PAGE (3.5.532, capture de Charles : l'un sous l'autre, ils repoussaient « Réservé au bénéficiaire »
-     sur une deuxième page) : les deux images se réunissent dans un même paragraphe, signature puis cachet. */
+  /* CÔTE À CÔTE, SUR UNE SEULE PAGE : les deux images se réunissent dans un même paragraphe, signature puis cachet. */
   x = x.replace(/<w:p><w:pPr><w:jc w:val="right"\/><\/w:pPr>(<w:r><w:drawing>[\s\S]*?<\/w:drawing><\/w:r>)<\/w:p><w:p><w:pPr><w:jc w:val="right"\/><\/w:pPr>(<w:r><w:drawing>[\s\S]*?<\/w:drawing><\/w:r>)<\/w:p>/,
     (m, r1, r2) => `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="right"/></w:pPr>${r1}<w:r><w:t xml:space="preserve">    </w:t></w:r>${r2}</w:p>`);
-  /* LES IMAGES PRENNENT LA PLACE DES LIGNES VIDES (3.5.534, Charles : « ne tient pas sur une page ») : le formulaire réserve cinq
+  /* LES IMAGES PRENNENT LA PLACE DES LIGNES VIDES : le formulaire réserve cinq
      paragraphes vides sous « Sceau et signature » ; posées EN PLUS, les images poussaient la suite sur une seconde page. On retire
      les paragraphes vides qui suivent immédiatement les images (cinq au plus). */
   { const k = x.indexOf('name="cachet"');
@@ -148,7 +144,7 @@ async function referencer(pdf, { nature, objet, personne, date, apercu = false, 
   const QR = (await import('qrcode')).default;
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const ref = nouvelleReference();
-  // UN APERÇU N'ENTRE PAS AU REGISTRE (la règle des spécimens, 3.5.047) : la référence se voit, mais ne se vérifierait pas.
+  // UN APERÇU N'ENTRE PAS AU REGISTRE : la référence se voit, mais ne se vérifierait pas.
   if (!apercu && !specimen) enregistrerPiece({ reference: ref, nature, objet, personne, date });
   const doc = await PDFDocument.load(pdf);
   const page = doc.getPages()[0];
@@ -159,7 +155,7 @@ async function referencer(pdf, { nature, objet, personne, date, apercu = false, 
   const f = await doc.embedFont(StandardFonts.Helvetica);
   const gris = rgb(0.39, 0.45, 0.55);
   const ligne1 = specimen ? 'SPÉCIMEN — ESSAI · pièce sans valeur' : apercu ? `APERÇU — non enregistrée · réf. ${ref}` : `Pièce authentifiable · réf. ${ref}`;
-  // « SPÉCIMEN — ESSAI » en travers de chaque page (3.5.540).
+  // « SPÉCIMEN — ESSAI » en travers de chaque page.
   if (specimen) {
     const fb = await doc.embedFont(StandardFonts.HelveticaBold);
     for (const pg of doc.getPages()) {
@@ -186,7 +182,7 @@ export async function composerStib(etudId, annee, { force = false, apercu = fals
     naissance: String(e.date_naissance || '').slice(0, 10).split('-').reverse().join('-'),
     date: jour.split('-').reverse().join('/'), cachet: cachetCourant(), signature: signatureCourante(), mobib });
   const { docxToPdf } = await import('../services/docx-to-pdf.js');
-  /* LE RÉFÉRENCEMENT (3.5.528, Charles : « il faut bien vérifier le référencement de toutes les pièces ») : comme toute pièce de
+  /* LE RÉFÉRENCEMENT : comme toute pièce de
      Lucie, l'attestation porte une référence inscrite au registre des pièces authentiques (le QR que la STIB peut scanner) et son
      code de pièce (I-06), posés en bas de la première page. */
   const pdf = await referencer(await docxToPdf(docx), {

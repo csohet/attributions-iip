@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES ABANDONS PAR BLOC, ET PAR UE EN EXCEPTION (3.5.933, Charles : « cela doit pouvoir être réglable par bloc et/ou par UE ; il y a plus
- * d'abandons en BA1… en BA2 c'est rare » ; tranché : un taux par bloc, une UE ou un cours peut recevoir le sien, qui l'emporte).
+ * LES ABANDONS PAR BLOC, ET PAR UE EN EXCEPTION.
  *
  * Le bloc se lit dans le nom de la formation de l'export (« Ergothérapie bloc 1 », « TIM bloc 2 ») ; « Spé. », « Master », « SIAMU » vont aux
  * spécialisations ; le reste (groupes à lettre, ATNUP…) prend le taux « sans bloc connu ». Une UE se reconnaît au numéro qui ouvre le nom du

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE SUIVI DE LA PRÉSENCE PAR QR, CÔTÉ SECRÉTARIAT (lot 4, 28 octobre 2026).
+ * LE SUIVI DE LA PRÉSENCE PAR QR, CÔTÉ SECRÉTARIAT.
  *
  * Les téléphones liés, le journal, les deux gestes du secrétariat — désactiver
  * un téléphone, autoriser un nouveau téléphone au-delà de la limite de la
@@ -8,7 +8,7 @@
  * agissent ; les réglages se changent à la direction. Tout geste se motive et
  * s'écrit au journal en ajout seul, au nom de la personne connectée.
  *
- * LA COORDINATION LIT, SUR SES SECTIONS (Charles, 28 octobre 2026) : les
+ * LA COORDINATION LIT, SUR SES SECTIONS : les
  * absences au-delà du seuil, le texte de l'avis, les téléphones et le journal
  * des étudiants de son périmètre. Les gestes — désactiver, autoriser, envoyer
  * l'avis — restent au secrétariat et à la direction.

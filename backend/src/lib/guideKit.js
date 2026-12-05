@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE MODE D'EMPLOI EN PDF, AU MODÈLE DU KIT FeLSI (3.1.521 ; refait en 3.5.032, Charles, 1er novembre 2026 : « je veux
- * que tu fasses évoluer le design vers le modèle microcertif de la FeLSI » — le kit « Microcertifications » qu'il a
- * dessiné pour le réseau ; le niveau de détail est celui du « Guide de l'enseignant » 3.1.219).
+ * LE MODE D'EMPLOI EN PDF, AU MODÈLE DU KIT FeLSI.
  *
  * Ce qui vient du kit : couverture pleine page bleu nuit ; sommaire groupé par parties, avec les PAGES ; tuiles de
  * chiffres et encadrés ; chaque chapitre ouvre une page par un bandeau PLEINE LARGEUR (partie en surtitre, icône dans
@@ -10,7 +8,7 @@
  * numéroté, « POINT n », titre, bande « Où ? », texte, captures encadrées, « À savoir ») ; un aide-mémoire « Je veux…
  * je vais… » ; un liseré sur le bord gauche de chaque page ; un pied logo · titre · page.
  * Ce qui vient de l'ancien guide : le mot de la direction, signé ; les captures annotées (repères numérotés, une carte
- * par repère). Pas de bleu clair en aplat, pas de liseré tricolore (3.5.034) : le bleu nuit du kit.
+ * par repère). Pas de bleu clair en aplat, pas de liseré tricolore : le bleu nuit du kit.
  *
  * Le CONTENU reste celui du guide en ligne (`modeEmploi.js`, filtré par public) : rien ne s'écrit ici.
  *
@@ -88,7 +86,7 @@ const STYLES = `
   .pub { border: .3mm solid rgba(255,255,255,.28); border-radius: 1.5mm; padding: .3mm 2mm; font-size: 7.2pt; color: #DCEAF6; }
 
   /* « Ce que vous trouverez ici » */
-  /* Plus de trait bleu à côté des blocs (3.5.035, Charles : « le bleu à côté de chaque rectangle, c'est trop ; je veux le texte ») :
+  /* Plus de trait bleu à côté des blocs :
      seule la ligne bleu nuit en marge de la page reste. */
   .trouver { border-bottom: .3mm solid ${C.filet}; padding: 0 0 3mm;
     margin: 0 0 6mm; break-inside: avoid; }
@@ -120,9 +118,9 @@ const STYLES = `
   .intro { margin: 0 0 4.5mm; }
 
   /* les captures, dans un cadre bleu pâle, légende centrée (ancien guide) */
-  /* Une capture se pose seule, sur un filet gris (3.5.034, Charles : « tu mets des bandes bleues claires »). */
+  /* Une capture se pose seule, sur un filet gris. */
   .cap { margin: 0 0 3mm; break-inside: avoid; }
-  /* La fenêtre seule, centrée (3.5.087) : ni cadre ni fond autour ; la capture est rognée au bord de la fenêtre. */
+  /* La fenêtre seule, centrée : ni cadre ni fond autour ; la capture est rognée au bord de la fenêtre. */
   .cap img { display: block; max-width: 100%; width: auto; height: auto; max-height: 72mm; object-fit: contain; margin: 0 auto; }
   .cap figcaption { font-size: 7.8pt; color: ${C.gris}; text-align: center; margin-top: 1.8mm; line-height: 1.4; }
   .annot { margin: 1mm 0 3.5mm; width: 100%; }
@@ -151,7 +149,7 @@ const STYLES = `
   .tuiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin: 6mm 0 5mm; break-inside: avoid; }
   .tuile { background: ${C.nuit}; color: #fff; border-radius: 3.5mm; padding: 4.5mm 5mm; break-inside: avoid; }
   .callout, .deux { break-inside: avoid; }
-  /* Un long sommaire (25 chapitres et les annexes) se resserre pour tenir sur sa page (3.5.050). */
+  /* Un long sommaire (25 chapitres et les annexes) se resserre pour tenir sur sa page. */
   .som-serre .somg div { padding: 1.3mm 0; font-size: 9.6pt; } .som-serre .somg { margin: 0 0 3mm; } .som-serre .tuiles { margin: 4mm 0 3.5mm; }
   .som-serre .titre { margin-bottom: 3mm; } .som-serre .deux, .som-serre .callout { display: none; } .som-note { display: none; } .som-serre .som-note { display: block; font-size: 8.5pt; color: #4A5568; line-height: 1.5; margin: 0; } .som-serre .callout { padding: 3mm 4mm; margin-bottom: 3mm; } .som-serre .callout p { margin: .6mm 0; }
   .tuile .n { font-size: 24pt; font-weight: 800; line-height: 1; } .tuile .n small { font-size: 11pt; font-weight: 650; color: ${C.ciel}; }
@@ -192,7 +190,7 @@ function chemin(ou) {
     `${i ? '<span class="sep">›</span>' : ''}<span class="pas">${enrichiP(x)}</span>`).join('')}${reste.length ? ` <span class="reste">· ${reste.map(enrichiP).join(' · ')}</span>` : ''}</div></div>`;
 }
 
-/* LES CAPTURES : une capture étroite se place à gauche du texte (« carré comme Word », 3.5.025) ; les autres, en
+/* LES CAPTURES : une capture étroite se place à gauche du texte ; les autres, en
    dessous, à leur taille (0,12 mm le pixel, hauteur plafonnée), jamais plus larges que la carte. */
 const COLONNE_MM = 160;
 function largeur(im, dims) {
@@ -206,8 +204,7 @@ function figure(i, w) {
   return `<figure class="cap"${w ? ` style="width:${w}mm"` : ''}><img src="${esc(i.src)}" alt="">${i.legende ? `<figcaption>${enrichiP(i.legende)}</figcaption>` : ''}</figure>`;
 }
 
-/* LA CAPTURE ANNOTÉE (3.5.034, Charles : « je n'ai pas comme dans le mode d'emploi initial ceci » — la barre du haut du
-   guide du secrétariat, numérotée). Les numéros se posent AU-DESSUS de la capture, sur autant de rangs qu'il faut pour
+/* LA CAPTURE ANNOTÉE. Les numéros se posent AU-DESSUS de la capture, sur autant de rangs qu'il faut pour
    ne pas se toucher (`rangsReperes`), chacun avec son trait jusqu'à l'objet ; puis une carte par numéro, en quatre
    colonnes. Une capture annotée prend toute la largeur : elle ne flotte jamais à côté du texte. */
 const PAS_RANG = 6.5;     // mm entre deux rangs de numéros
@@ -249,8 +246,7 @@ function point(p, n, dims) {
     if (w && cumul + w + (petites.length ? 3 : 0) < plafond) { petites.push([i, w]); cumul += w + (petites.length > 1 ? 3 : 0); }
     else grandes.push([i, w]);
   }
-  /* L'ERGONOMIE DE LECTURE (3.5.036, Charles : « des captures qui débutent à la page d'après sans contexte ; des titres en bas
-     de page ») : un point ne se coupe pas s'il tient sur une page (`.pt`, break-inside: avoid) ; s'il est plus long, son DÉBUT —
+  /* L'ERGONOMIE DE LECTURE : un point ne se coupe pas s'il tient sur une page (`.pt`, break-inside: avoid) ; s'il est plus long, son DÉBUT —
      titre, chemin, texte et première capture — reste d'un tenant (`.pt-debut`), et la suite vient après. */
   const dessiner = ([i, w]) => (i.reperes?.length ? captureAnnotee(i) : figure(i, w));
   const [premiere, ...suite] = grandes;
@@ -328,7 +324,7 @@ function couverture(m) {
     .couv .pied b { color: #fff; }`);
 }
 
-/* LE MOT DE LA DIRECTION — le texte du guide 3.1.219, signé par Charles Sohet. */
+/* LE MOT DE LA DIRECTION — le texte du guide 3.1.219, signé. */
 function motDeLaDirection() {
   return page(`<section class="mot"><div class="kick">Le mot de la direction</div>
     <h1>Lucie, une assistante pour chacun de nous</h1>
@@ -382,7 +378,7 @@ function aideMemoire(m) {
     <table class="aide">${lignes}</table>`);
 }
 
-/* LES ANNEXES (3.5.047, Charles : « le mode d'emploi de TOUT Lucie, avec les documents que cela peut sortir en annexe »).
+/* LES ANNEXES.
  * A — le catalogue : chaque pièce de la galerie de Configuration (126), par domaine, avec ce qu'on choisit pour la produire.
  * B — les spécimens : la pièce elle-même, composée par la VRAIE fonction de Lucie sur un dossier inventé (« SPÉCIMEN
  * Camille », UE 999) — jamais un vrai nom dans un document qui sort de l'école. Pas d'annexes dans la version enseignants. */
@@ -429,8 +425,7 @@ async function rendreSpecimens(annee) {
 }
 const anneeDuJour = () => { const d = new Date(), y = d.getFullYear(); return d.getMonth() >= 8 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
 
-/** Le pied de chaque page : logo au-dessus du filet, deux lignes centrées. L'AUTEUR D'ABORD (3.5.051, Charles : « qu'on
- *  comprenne bien que c'est moi l'auteur, ce n'est pas Prigogine ») : Lucie, conçue et développée par Charles Sohet,
+/** Le pied de chaque page : logo au-dessus du filet, deux lignes centrées. L'AUTEUR D'ABORD : Lucie, conçue et développée,
  *  version adaptée à l'Institut. Les pièces officielles, elles, gardent le pied de l'établissement. La page « n / N » est posée ensuite. */
 function pied() {
   return `<div style="width:100%;font-family:Inter,Arial,Helvetica,sans-serif;padding:0 18mm;margin:0">
@@ -468,7 +463,7 @@ export function imagesDuGuide(role, voir) {
   return [...l];
 }
 
-/* LE PDF SE GARDE (3.5.044) : composé une fois par public et par version, il ressort aussitôt au clic suivant. La clé
+/* LE PDF SE GARDE : composé une fois par public et par version, il ressort aussitôt au clic suivant. La clé
    porte le public réellement servi (les chapitres et points), la version décrite, et l'ensemble des captures jointes. */
 const CACHE = new Map();
 const cleCache = (m, images) => `${m.version}|${(m.publics || ['tous']).join(',')}|${m.rubriques.map(r => r.id + ':' + r.points.length).join(',')}|${Object.keys(images).length}`;
@@ -485,8 +480,7 @@ export async function rendreGuidePdf(role, voir, images = {}) {
   return CACHE.get(cle);
 }
 
-/* UN MINI GUIDE SUR MESURE (3.5.108, Charles : « un mini guide pour les coordinations, en mise en page comme le mode
- * d'emploi Lucie »). Même couverture, mêmes chapitres, même aide-mémoire, même liseré et même pied que le mode d'emploi —
+/* UN MINI GUIDE SUR MESURE. Même couverture, mêmes chapitres, même aide-mémoire, même liseré et même pied que le mode d'emploi —
  * jamais une mise en page à part. `m` : { version, titre, sous, publics, rubriques } au format de `modeEmploi.js` ;
  * `images` : { '/guide/x.png': data URL }. Ni mot de la direction, ni sommaire, ni annexes. */
 export async function rendreMiniGuidePdf(m, images = {}) {
@@ -520,7 +514,7 @@ async function composerGuidePdf(role, voir, images = {}) {
   const m = modeEmploiPour(role, voir);
   const dims = dimsDepuis(images);
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
-  // Dix minutes par morceau : un chapitre de vingt pages et trente captures prend son temps sur le serveur (3.5.044).
+  // Dix minutes par morceau : un chapitre de vingt pages et trente captures prend son temps sur le serveur.
   const corpsOpts = { pied, marges: MARGES, delaiMs: 10 * 60 * 1000 };
 
   // 1. Tout sauf le sommaire : couverture, mot, chapitres, aide-mémoire.
@@ -565,7 +559,7 @@ async function composerGuidePdf(role, voir, images = {}) {
   doc.getPages().forEach((pg, k) => {
     if (k === 0) return;
     const { width, height } = pg.getSize();
-    // Le liseré du kit : bleu nuit, d'un seul trait (3.5.034 : les trois couleurs du logo n'étaient pas celles du kit).
+    // Le liseré du kit : bleu nuit, d'un seul trait.
     pg.drawRectangle({ x: 0, y: 0, width: mm(2.2), height, color: hex(C.nuit) });
     if (k >= debutSpecimens) return;
     const t = `${k} / ${total}`;

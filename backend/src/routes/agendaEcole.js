@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-// Lucie — L'AGENDA DE L'ÉCOLE (3.5.058). Moteur : lib/agendaEcole.js.
+// Lucie — L'AGENDA DE L'ÉCOLE. Moteur : lib/agendaEcole.js.
 // Lire : tout compte. Peindre l'établissement (cours, fermeture, jours fermés) : direction et direction adjointe.
 // Forcer une section : la direction, et la coordination pour ses sections.
 import { Router } from 'express';
@@ -18,7 +18,7 @@ import { moments, chaleur, TYPES_MOMENT, NATURES, NATURE_DU_TYPE, DOMAINES, POUR
 try { migrerAgenda(); } catch (e) { console.error('[agenda] migration', e.message); }
 
 const r = Router();
-// Une année lisible, sinon celle de travail (3.5.190 : « null » venu d'un navigateur faisait tomber la route en « Invalid time value »).
+// Une année lisible, sinon celle de travail.
 const annee = req => { const a = String(req.query.annee || req.body?.annee || ''); return /^\d{4}-\d{4}$/.test(a) ? a : anneeDeTravail(req); };
 const nomDe = u => { const x = db.prepare('SELECT nom_complet, email FROM utilisateur WHERE id = ?').get(u.id); return nomEcranDuCompte(x?.nom_complet, x?.email) || u.email; };
 const faute = (res, e) => res.status(e.status || 500).json({ error: e.message });
@@ -40,7 +40,7 @@ r.put('/cours', authRequired, (req, res) => {
   if (!direction(req, res)) return;
   try { res.json(avecGeste(() => peindreCours(annee(req), req.body?.lundis, req.body?.type, req.body?.label, nomDe(req.user)))); } catch (e) { faute(res, e); }
 });
-// ALIGNER LES COURS SUR LA FERMETURE (3.5.148) : simulation d'abord (`ecrire: false`), la direction confirme.
+// ALIGNER LES COURS SUR LA FERMETURE : simulation d'abord (`ecrire: false`), la direction confirme.
 r.post('/aligner', authRequired, (req, res) => {
   if (!direction(req, res)) return;
   try { res.json(avecGeste(() => aligner(annee(req), nomDe(req.user), req.body?.ecrire === true, req.body?.ids ?? null))); } catch (e) { faute(res, e); }
@@ -56,7 +56,7 @@ r.delete('/jour-ferme/:date', authRequired, (req, res) => {
 r.put('/section', authRequired, (req, res) => {
   try { avecGeste(() => forcerSection(annee(req), String(req.body?.section || ''), req.body?.lundis, req.body?.etat || null, req.user, nomDe(req.user))); res.json({ ok: true }); } catch (e) { faute(res, e); }
 });
-// LES ÉLÉMENTS (3.5.062) : un moment daté, ou une série qui revient ; la direction les pose.
+// LES ÉLÉMENTS : un moment daté, ou une série qui revient ; la direction les pose.
 r.post('/moments', authRequired, (req, res) => {
   if (!direction(req, res)) return;
   try { res.json({ id: ecrireMoment(annee(req), req.body || {}, nomDe(req.user)) }); } catch (e) { faute(res, e); }
@@ -77,7 +77,7 @@ r.put('/series/:id/exception', authRequired, (req, res) => {
   if (!direction(req, res)) return;
   try { exceptionSerie(req.params.id, String(req.body?.date || ''), req.body?.nouvelle || null, nomDe(req.user)); res.json({ ok: true }); } catch (e) { faute(res, e); }
 });
-// DÉFAIRE UN GESTE (3.5.968) : les derniers gestes de l'agenda, et le retour de l'un d'eux. La direction (qui peint l'école).
+// DÉFAIRE UN GESTE : les derniers gestes de l'agenda, et le retour de l'un d'eux. La direction (qui peint l'école).
 r.get('/gestes', authRequired, (req, res) => {
   if (!direction(req, res)) return;
   res.json(gestesRecents(annee(req)));

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES STAGES DANS LE SIMULATEUR DES SALLES (3.5.934). Le calendrier déposé (`D.stages`, lu par `lib/stagesCalendrier.js` du serveur) dit,
+ * LES STAGES DANS LE SIMULATEUR DES SALLES. Le calendrier déposé (`D.stages`, lu par `lib/stagesCalendrier.js` du serveur) dit,
  * jour par jour, quelles classes sont en stage : `jours[date] = [[classe, part]]`, `classes[i] = [entête, formation de l'export]`.
  *
  * Au Q1, l'export Hyperplanning fait foi : on ne fait que dire qui est en stage (`enStageLe`). Au Q2, projeté sur l'horaire du Q1, la

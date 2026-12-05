@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES VISITES DE STAGE ET LA FICHE DE TRANSPORT (3.5.058, Charles, 2 novembre 2026 : « que les chargés de cours qui
- * suivent des étudiants en stage placent dans leur agenda leurs visites, avec le lieu de stage lié à l'étudiant ; et
- * que cela génère une fiche de transport, car pour certains nous payons les frais de déplacement depuis chez eux ou
- * l'école, en fonction »).
+ * LES VISITES DE STAGE ET LA FICHE DE TRANSPORT.
  *
  * Une VISITE appartient à un STAGE (`stage` : l'étudiant, le lieu, le professeur de stage) : le lieu et son adresse
  * ne se retapent jamais, ils viennent du stage. Elle se pose par le professeur de stage (ou par le secrétariat, la
@@ -80,7 +77,7 @@ export function migrerVisites(base = db) {
     CREATE TRIGGER IF NOT EXISTS stage_fiche_signature_fixe_d BEFORE DELETE ON stage_fiche_signature
       BEGIN SELECT RAISE(ABORT, 'Une signature ne s''efface pas.'); END;
   `);
-  // LA DISTANCE CALCULÉE (3.5.059) : à côté de celle que le professeur tape, jamais à sa place.
+  // LA DISTANCE CALCULÉE : à côté de celle que le professeur tape, jamais à sa place.
   try { base.exec('ALTER TABLE stage_visite ADD COLUMN km_calcule REAL'); } catch { /* déjà là */ }
   migrerDistances(base);
 }
@@ -213,7 +210,7 @@ function adresseReelle(profId, depart, texte) {
 const adresseLieuComplete = s => s && s.lieu_adresse && (s.lieu_cp || s.lieu_localite)
   ? `${s.lieu_adresse}, ${[s.lieu_cp, s.lieu_localite].filter(Boolean).join(' ')}` : null;
 
-/** LES KILOMÈTRES CALCULÉS (3.5.059) : la distance routière aller-retour entre le départ et le lieu du stage. */
+/** LES KILOMÈTRES CALCULÉS : la distance routière aller-retour entre le départ et le lieu du stage. */
 export async function kmCalcules(profId, stage, depart, texte) {
   const a = adresseReelle(profId, depart, texte);
   if (!a) return { km_ar: null, raison: depart === 'domicile' ? 'adresse du domicile absente de la fiche du professeur' : "adresse de départ absente" };

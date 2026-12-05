@@ -1,10 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA GRILLE DES INSCRITS D'UNE SECTION (Charles, 7 octobre 2026 : « nom,
- * prénom, matricule… puis des colonnes pour les UE avec VA / VAP / VAE / RP
- * (date)… puis ouvrir un volet avec les cours… afficher celles que je veux…
- * trier non pas par ordre alphabétique mais d'abord les I, puis les VA, puis
- * les RP… Ça doit être visuel. Et choisir surtout »).
+ * LA GRILLE DES INSCRITS D'UNE SECTION.
  *
  * Une ligne par étudiant, une colonne par unité ; une unité s'ouvre sur ses
  * cours. On choisit les colonnes d'identité, les unités affichées, celles qui
@@ -49,8 +45,7 @@ const fr = d => (!d ? '' : /^\d{4}-\d{2}-\d{2}/.test(d) ? `${d.slice(8, 10)}/${d
 const lire = (cle, defaut) => { try { const v = localStorage.getItem(cle); return v ? JSON.parse(v) : defaut; } catch { return defaut; } };
 const ecrire = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* */ } };
 
-/* UNE CASE, UNE LIGNE (Charles, 7 octobre 2026 : « ça ne va pas sur deux
-   lignes, il faut que ce soit joli ») : le code, puis la date ou la note en
+/* UNE CASE, UNE LIGNE : le code, puis la date ou la note en
    plus petit, à la même hauteur que le texte. */
 function Pastille({ k, sous, titre, petite, onClick, texte = null }) {
   const e = ETATS[k];
@@ -98,8 +93,7 @@ export default function GrilleInscrits({ data, passe, annee, section, onFiche, o
     for (const u of visibles) for (const l of u.lignes) if (passe(l)) ids.add(l.id);
     let l = [...ids];
     if (etats.size) l = l.filter(id => visibles.some(u => etats.has(ligneDe(id, u.ue_num)?.code)));
-    /* CLASSER SUR TOUTES LES UNITÉS (Charles, 7 octobre 2026 : « classer
-       d'abord, pour TOUTES les UE, les reports, etc. »). L'ordre suit les états
+    /* CLASSER SUR TOUTES LES UNITÉS. L'ordre suit les états
        choisis dans « Ne montrer que », sinon : reports, VA, VAE, VAP, D, AQ ;
        à égalité, celui qui en compte le plus passe devant. */
     const priorite = etats.size ? ORDRE_ETAT.filter(k => etats.has(k)) : ['RP', 'VA', 'VAE', 'VAP', 'D', 'AQ'];
@@ -126,18 +120,17 @@ export default function GrilleInscrits({ data, passe, annee, section, onFiche, o
   const basculer = (set, v) => { const s = new Set(set); s.has(v) ? s.delete(v) : s.add(v); return s; };
   const compte = (ue, k) => lignes.filter(id => ligneDe(id, ue)?.code === k).length;
   const avec = k => idCols.includes(k);
-  // LA NOTE REPORTÉE SANS DÉCIMALE (Charles, 7 octobre 2026) : arrondie à
+  // LA NOTE REPORTÉE SANS DÉCIMALE : arrondie à
   // l'unité, comme toute note qu'on lit dans Lucie (9,6 devient 10).
   const noteCourte = n => String(Math.round(Number(n)));
-  /* LE REPORT SE LIT À SA NOTE (Charles, 7 octobre 2026 : « il faut la note à
-     côté ; enlève le RP, on laisse le bleu ») : la ou les notes reportées des
+  /* LE REPORT SE LIT À SA NOTE : la ou les notes reportées des
      cours de l'unité, l'année d'origine en petit. */
   const notesRP = l => {
     const n = Object.values(l.cellules || {}).filter(c => c.k === 'RP' && c.note != null).map(c => noteCourte(c.note));
     return n.length ? n.join(' · ') : 'RP';
   };
 
-  /* RETIRER CE QUI EST DÉJÀ ACQUIS (Charles, 7 octobre 2026) : le serveur
+  /* RETIRER CE QUI EST DÉJÀ ACQUIS : le serveur
      revérifie, simule, et passe par la porte du PAE ; on voit avant d'écrire. */
   const peutRetirer = peutGeste('etudiants.pae_composer');
   const aqVisibles = lignes.flatMap(id => visibles.filter(u => ligneDe(id, u.ue_num)?.code === 'AQ' && ligneDe(id, u.ue_num)?.inscrit)
@@ -262,9 +255,7 @@ export default function GrilleInscrits({ data, passe, annee, section, onFiche, o
 
       <div className="overflow-auto max-h-[72vh] border border-slate-200 rounded-carte">
         <table className="text-second tabular-nums border-separate border-spacing-0">
-          {/* L'ENTÊTE EN TROIS ÉTAGES (Charles, 7 octobre 2026 : « plus joli —
-              l'UE sur un fond à la couleur de son bloc, le nom en dessous, puis
-              les cours »). Hauteurs fixes : l'entête reste collé en haut, étage
+          {/* L'ENTÊTE EN TROIS ÉTAGES. Hauteurs fixes : l'entête reste collé en haut, étage
               par étage, sans se chevaucher. */}
           <thead>
             <tr>
@@ -308,10 +299,9 @@ export default function GrilleInscrits({ data, passe, annee, section, onFiche, o
               ])}
             </tr>
           </thead>
-          {/* LES SOUS-TOTAUX EN HAUT (Charles, 7 octobre 2026 : « pour la lisibilité
-              et l'accès aux données ») : on lit la synthèse, puis les noms. */}
+          {/* LES SOUS-TOTAUX EN HAUT : on lit la synthèse, puis les noms. */}
           <tbody>
-            {/* LES SOUS-TOTAUX PAR CATÉGORIE (Charles, 7 octobre 2026) : I, I en
+            {/* LES SOUS-TOTAUX PAR CATÉGORIE : I, I en
                 reprise, VA… — sur les lignes affichées, donc filtres compris. */}
             {CATEGORIES.map(cat => {
               const nUE = u => lignes.filter(id => cat.f(ligneDe(id, u.ue_num))).length;
@@ -322,7 +312,7 @@ export default function GrilleInscrits({ data, passe, annee, section, onFiche, o
                 <tr key={cat.cle} className="tab-repere">
                   <td colSpan={nId} className="sticky left-0 z-10 tab-repere px-2 py-1 border-t border-slate-200 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5">{cat.k ? <Pastille k={cat.k} petite /> : null}<span className="text-second">{cat.lib}</span>
-                      {/* « SOUCI DE NOMBRES » (Charles, 8 octobre 2026) : ce nombre compte les
+                      {/* « SOUCI DE NOMBRES » : ce nombre compte les
                           étudiants qui ont AU MOINS UNE unité dans ce cas — un même étudiant
                           peut être nouveau dans une unité et en reprise dans une autre. Les
                           colonnes, elles, comptent par unité. On le dit. */}

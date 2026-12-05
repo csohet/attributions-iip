@@ -2,7 +2,7 @@
 /**
  * QUI SONT LES ÉTUDIANTS D'UN COURS, POUR UN PROFESSEUR.
  *
- * Sortis de `routes/mesCours.js` (28 octobre 2026) pour que Mes cours et la
+ * Sortis de `routes/mesCours.js` pour que Mes cours et la
  * prise de présence par QR lisent la MÊME liste : deux copies de cette règle
  * finiraient par ne plus nommer les mêmes étudiants.
  */
@@ -91,8 +91,7 @@ export function etudiantsDuCours(profId, coursCode, annee) {
   return { miennes, ueNum, etudiants, repartition, parSection };
 }
 
-/* LE TRONC COMMUN, EN DEUX PARTIES (3.5.858, Charles : « vérifie que ses listes séparent bien opto et ortho » ; « intègre bien la
-   notion d'opto, d'ortho et de tronc commun » ; tranché : une liste, deux parties). Une UE partagée entre sections (ue_section, ou
+/* LE TRONC COMMUN, EN DEUX PARTIES. Une UE partagée entre sections (ue_section, ou
    ue_tc) range ses étudiants par SECTION de l'étudiant — `premiere` (celle de l'attribution) d'abord, « Sans section » en dernier —,
    puis par nom ; chacun porte `section_partie`. Listes, grille de présence et carnet suivent cet ordre. Hors tronc commun : par nom. */
 export function estTroncCommun(ueNum, annee) {

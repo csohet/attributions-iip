@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 // ─────────────────────────────────────────────────────────────────────────────
-// ESTIMER LA POPULATION DE CHAQUE UE D'UNE ANNÉE À PRÉPARER (3.5.791, Charles, 29 novembre 2026 : « un outil qui calcule le
+// ESTIMER LA POPULATION DE CHAQUE UE D'UNE ANNÉE À PRÉPARER (3.5.791: « un outil qui calcule le
 // taux de réussite moyen par UE pour déterminer la population dans les UE dépendantes, sur base des données actuelles et du
 // doublement » ; tranché : moyenne des 3 dernières années ; doublement mesuré dans les données ; l'outil propose, on accepte).
 //
@@ -15,7 +15,7 @@
 //                plusieurs prérequis → le plus petit (il faut les avoir tous) ;
 //     doubleurs : inscrits actuels (N−1) × (1 − taux) × taux de doublement.
 //   taux de poursuite           = parmi les réussis d'une UE une année, ceux qui sont inscrits à une UE de la section l'année suivante
-//                                  (3.6.012, Charles, 4 décembre 2026 : « tenir compte du taux d'abandon dans la population à venir » ;
+//                                  (
 //                                  tranché : le doublement compte déjà les départs de ceux qui échouent, seuls les passants supposaient
 //                                  que tous continuent) — les entrants venus d'un prérequis d'un bloc antérieur en sont multipliés.
 // Rien ne s'écrit ici : la route propose, l'écran reprend sur demande.
@@ -92,8 +92,7 @@ export function projeterEffectifs(section, cible) {
       parAnnee.push({ annee: a, decides: d.length, reussis: r, echecs: ech.length, revenus: rev, poursuivis: pour });
       reussis += r; decides += d.length; echecs += ech.length; revenus += rev; passes += reu.length; poursuivis += pour;
     }
-    /* LA MOYENNE ET L'ANNÉE EN COURS (3.5.945, Charles, 3 décembre 2026 : « statistiques de réussite par UE, moyenne, nombre moyen
-       cette année d'étudiants dans les UE, nombre projeté d'échecs dans l'année ») : la note moyenne d'unité des décidés sur les trois
+    /* LA MOYENNE ET L'ANNÉE EN COURS : la note moyenne d'unité des décidés sur les trois
        ans (en lecture : elle ne change pas le calcul) ; une UE dont tous les décidés de cette année ont une décision FINALE (aucun
        ajourné qui attend la seconde session) prend son résultat réel de l'année à la place de la moyenne des trois ans. */
     const notes = annees.flatMap(a => ins(ue, a).filter(x => DECIDES.includes(x.resultat) && x.points != null && x.points !== '').map(x => Number(x.points)))
@@ -103,8 +102,7 @@ export function projeterEffectifs(section, cible) {
     const ajournes = dCette.filter(x => x.resultat === 'ajourne').length;
     const final = dCette.length > 0 && !ajournes;
     const rCette = dCette.filter(x => x.resultat === 'reussi').length;
-    /* L'AN DERNIER FAIT FOI (3.5.964, Charles, 3 décembre 2026 : « 77 % me paraît énorme en TIM… le taux de réussite de l'an dernier
-       est plus fiable ») : les années reprises d'avant Lucie ne gardent surtout que ceux qui ont continué (TIM 2023-2024 : 728
+    /* L'AN DERNIER FAIT FOI : les années reprises d'avant Lucie ne gardent surtout que ceux qui ont continué (TIM 2023-2024 : 728
        décisions, 88 % ; 2025-2026 : 1 758, 69 %). Le taux est celui de la dernière année complète ; à défaut, la moyenne des trois. */
     const der = parAnnee[parAnnee.length - 1];
     stats.set(ue, {
@@ -128,7 +126,7 @@ export function projeterEffectifs(section, cible) {
     (prerequis.get(p.ue_num) || prerequis.set(p.ue_num, []).get(p.ue_num)).push(p.prerequis_num);
   }
 
-  /* LES NOUVEAUX DU PREMIER BLOC (3.5.945) : les primo-inscrits de la section (aucune inscription ni valorisation avant), sur les
+  /* LES NOUVEAUX DU PREMIER BLOC : les primo-inscrits de la section (aucune inscription ni valorisation avant), sur les
      trois années complètes et l'année en cours ; la proposition est leur moyenne. Un effectif de bloc saisi l'emporte. */
   const blocEntree = [...new Set(nums.map(u => plac[u].bloc).filter(Boolean))].sort((a, b) => ordreBloc(a) - ordreBloc(b))[0] || null;
   const primoParAnnee = [...annees, actuelle].map(a => {
@@ -141,7 +139,7 @@ export function projeterEffectifs(section, cible) {
     ]);
     return { annee: a, n: ids.filter(id => !avant.has(id)).length };
   });
-  // Une année creuse (moins du quart de la plus haute : des inscriptions incomplètes dans la base) sort de la moyenne (3.5.951).
+  // Une année creuse (moins du quart de la plus haute : des inscriptions incomplètes dans la base) sort de la moyenne.
   const maxPrimo = Math.max(0, ...primoParAnnee.map(x => x.n));
   for (const x of primoParAnnee) x.ecartee = x.n > 0 && x.n < maxPrimo / 4;
   const avecPrimo = primoParAnnee.filter(x => x.n > 0 && !x.ecartee);
@@ -166,10 +164,9 @@ export function projeterEffectifs(section, cible) {
         detail.push(entrants == null ? `entrants : nouveaux à poser`
           : eff[bloc] != null ? `entrants : ${entrants} nouveaux (saisis)` : `entrants : ${entrants} nouveaux proposés (moyenne des primo-inscrits)`);
       } else {
-        /* 3.5.958 (Charles : « la 252 n'a pas de précédent : il y a autant d'inscrits en 252 qu'il y a en moyenne d'étudiants sur toutes
-           les UE de BA2 ») : au-delà du premier bloc, une UE sans prérequis reçoit la MOYENNE des estimés des UE du même bloc qui en ont un
+        /* 3.5.958 : au-delà du premier bloc, une UE sans prérequis reçoit la MOYENNE des estimés des UE du même bloc qui en ont un
            (doubleurs compris) — ses entrants sont ce qui reste une fois ses propres doubleurs retirés. */
-        /* 3.5.966 (Charles, UE 253 : « pourquoi ne parviens-tu pas à calculer ? ») : une voisine qui DÉPEND de cette UE (253 après 252)
+        /* 3.5.966 : une voisine qui DÉPEND de cette UE (253 après 252)
            ne peut pas entrer dans sa moyenne — l'estimer d'abord bouclait, et la boucle gardait « ? » pour la 253. */
         const depend = (v, vu = new Set()) => (prerequis.get(v) || []).some(p => p === ue || (!vu.has(p) && (vu.add(p), depend(p, vu))));
         const voisins = nums.filter(v => v !== ue && (plac[v]?.bloc || '') === bloc && (prerequis.get(v) || []).length && !depend(v))
@@ -183,7 +180,7 @@ export function projeterEffectifs(section, cible) {
       const sources = pres.map(p => {
         const sp = stats.get(p), memeBloc = (plac[p]?.bloc || '') === bloc, tp = sp.taux ?? 1;
         // Le prérequis d'un bloc antérieur déjà délibéré cette année : ses réussites RÉELLES, pas une estimation.
-        // Un passant d'un bloc antérieur ne continue pas toujours : × le taux de poursuite mesuré (3.6.012).
+        // Un passant d'un bloc antérieur ne continue pas toujours : × le taux de poursuite mesuré.
         const po = memeBloc ? 1 : (sp.poursuite ?? 1);
         const mPo = po < 1 ? ` × ${Math.round(po * 100)} % qui poursuivent` : '';
         if (!memeBloc && sp.cette_annee.final) {

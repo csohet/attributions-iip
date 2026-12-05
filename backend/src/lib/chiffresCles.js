@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — Les chiffres clés par section (conseil d'entreprise, AEQES)
 //
-// (Charles, 6 octobre 2026 : « je dois donner des infos au conseil
+// ( : « je dois donner des infos au conseil
 // d'entreprise sur les ETP, le nombre d'étudiants, les UE… par nationalité ».)
 // L'année en cours, au jour de l'impression. Chaque donnée PERSONNELLE dit son
 // taux de remplissage : une répartition calculée sur un cinquième des fiches
@@ -70,8 +70,7 @@ export function donneesChiffresCles(annee, ref = new Date()) {
              AND u.annee_scolaire = i.annee_scolaire AND COALESCE(u.hors_cursus, 0) = 0 LIMIT 1)) AS section
       FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
      WHERE i.annee_scolaire = ? AND COALESCE(e.sortie_statut, '') <> 'archive'`).all(annee);
-  /* LES ARCHIVÉS NE COMPTENT PAS (Charles, 7 octobre 2026 : « pas les
-     étudiants archivés ») — un PAE non confirmé, si : l'étudiant est inscrit. */
+  /* LES ARCHIVÉS NE COMPTENT PAS — un PAE non confirmé, si : l'étudiant est inscrit. */
   const fiches = new Map(db.prepare(`
     SELECT e.id, e.sexe, e.date_naissance, e.nationalite, e.titre_acces, e.diplome_max,
            COALESCE(e.sejour_limite_etudes, 0) AS sle, COALESCE(e.di_exonere, 0) AS di_exonere, e.di_motif
@@ -132,7 +131,7 @@ export function donneesChiffresCles(annee, ref = new Date()) {
     }
     return r;
   };
-  // LA SITUATION PROFESSIONNELLE DE L'ANNÉE (3.5.287).
+  // LA SITUATION PROFESSIONNELLE DE L'ANNÉE.
   const situations = situationsDeLAnnee(annee);
   const diplomes = list => {
     const r = { acces: {}, max: {}, acces_connu: 0, max_connu: 0, situation: {}, situation_connue: 0 };
@@ -180,8 +179,7 @@ export function donneesChiffresCles(annee, ref = new Date()) {
   };
 }
 
-/* ─── LE PERSONNEL (Charles, 6 octobre 2026 : « je veux les statistiques pour
-   les profs »). Une ligne par membre attribué cette année ; sa charge est la
+/* ─── LE PERSONNEL. Une ligne par membre attribué cette année ; sa charge est la
    somme de ses attributions, au barème de Pilotage (CT/800 + PP/1000), lue
    dans la même vue que la synthèse de charge. ─── */
 export const regionDuCp = cp => {
@@ -216,8 +214,7 @@ export function donneesPersonnel(annee, ref = new Date()) {
     if (l.contrat === 'HELB') x.helb = true; else x.iip = true;
     parPersonne.set(l.id, x);
   }
-  /* LES ADMINISTRATIFS FONT PARTIE DU PERSONNEL (Charles, 6 octobre 2026 :
-     « et manquent aux stats »). Ils n'ont pas d'attribution de cours : on les
+  /* LES ADMINISTRATIFS FONT PARTIE DU PERSONNEL. Ils n'ont pas d'attribution de cours : on les
      lit dans leurs fonctions d'établissement de l'année (direction,
      secrétariat), avec l'ETP posé sur la fonction. Un enseignant qui tient
      aussi une fonction d'établissement reste compté une fois. */
@@ -251,7 +248,7 @@ export function donneesPersonnel(annee, ref = new Date()) {
     r.enseignant = liste.filter(x => x.statut !== 'ADM').length;
     r.capaes = liste.filter(x => String(x.capaes || '').trim() && !/^(non|0|n)$/i.test(String(x.capaes).trim())).length;
     r.avec_titres = liste.filter(x => x.nb_titres > 0).length;
-    // L'ÂGE DU PERSONNEL, EN TRANCHES À LUI (15 octobre 2026) : « moins de 25 ans » ne dit rien d'une équipe.
+    // L'ÂGE DU PERSONNEL, EN TRANCHES À LUI : « moins de 25 ans » ne dit rien d'une équipe.
     r.a35 = 0; r.a45 = 0; r.a55 = 0; r.p55 = 0;
     for (const x of liste) { const a = age(x.date_naissance, ref); if (a == null) continue; r[a < 35 ? 'a35' : a < 45 ? 'a45' : a < 55 ? 'a55' : 'p55']++; }
     r.bruxelles = 0; r.wallonie = 0; r.flandre = 0; r.domicile_inconnu = 0;

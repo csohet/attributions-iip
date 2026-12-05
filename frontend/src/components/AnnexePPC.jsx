@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* L'ANNEXE DE LA CIRCULAIRE : LISTE DES DISPONIBILITÉS PAR DÉFAUT D'EMPLOI ET DES PERTES PARTIELLES DE CHARGE (3.5.563, Charles,
-   18 novembre 2026 : « sors-moi automatiquement cette annexe » ; tranché : Éditions → Personnel, fenêtre modifiable, Word et PDF).
+/* L'ANNEXE DE LA CIRCULAIRE : LISTE DES DISPONIBILITÉS PAR DÉFAUT D'EMPLOI ET DES PERTES PARTIELLES DE CHARGE.
    Lucie calcule (définitif − attribué, par fonction et niveau ; rappel = attributions hors des fonctions nommées — lib/annexePPC.js),
    chaque case se corrige, on enregistre, puis Word ou PDF signé et cacheté. Routes : GET/PUT /api/formulaires/ppc, …/ppc/document. */
 import { useEffect, useState } from 'react';
@@ -109,7 +108,7 @@ export default function FenetreAnnexePPC({ onFermer }) {
     </Fenetre>);
 }
 
-/* L'IMPORT DES NOMINATIONS (3.5.567, Charles : « prépare-moi un import des nominations pour me simplifier la vie ») : le Word
+/* L'IMPORT DES NOMINATIONS : le Word
    « MDP définitifs » de la coordination. Lucie lit et montre d'abord ; une personne déjà encodée ne change que si on coche
    « remplacer ». Route : POST /api/nominations/import. */
 const ETAT = { creer: ['reussi', 'à créer'], remplacer: ['surveiller', 'remplacée'], deja: ['neutre', 'déjà encodée'], absent: ['corriger', 'fiche introuvable'] };

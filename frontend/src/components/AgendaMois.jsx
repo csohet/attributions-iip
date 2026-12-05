@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LA VUE MOIS DE L'AGENDA (3.5.062, Charles, d'après sa « Timeline Santé 2025-2026 » : un mois par ligne, les jours en
- * colonnes, chaque élément à son jour). Douze lignes, de septembre à août. Couleur = la nature (événement, échéance, réunion,
+/* LA VUE MOIS DE L'AGENDA. Douze lignes, de septembre à août. Couleur = la nature (événement, échéance, réunion,
  * conseil, horaires) ; on filtre par domaine et par nature. On glisse sur des jours (ou on touche un jour) pour saisir un
  * élément à la date précise ; un élément touché se lit, se retire, et une date de série s'annule ou se déplace. Les éléments
  * « pour » d'autres rôles n'arrivent pas jusqu'ici (le serveur les retire). */

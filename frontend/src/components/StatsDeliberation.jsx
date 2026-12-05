@@ -89,7 +89,7 @@ function Tableau({ titre, sous, lignes, colonne = 'Groupe' }) {
   );
 }
 
-/* PAR SECTION À L'IMPRESSION (3.5.484, Charles : « et les résultats par UE et section ») : `initial` pose la section (l'aperçu
+/* PAR SECTION À L'IMPRESSION : `initial` pose la section (l'aperçu
    d'impression en monte une par section choisie), `onChoix` dit à la Gestion ce que l'écran montre. */
 export default function StatsDeliberation({ annee, initial = null, onChoix = null }) {
   const [data, setData] = useState(null);

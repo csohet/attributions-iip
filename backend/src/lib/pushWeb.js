@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LES NOTIFICATIONS SUR LE TÉLÉPHONE — L'ENVOI (3.5.767, Charles, 26 novembre 2026 : « une app Lucie pour avoir les notifs
-   sur iPhone » ; tranché : Lucie installée sur l'écran d'accueil, avec notifications, pour tous). Le Web Push des navigateurs
+/* (CS) LES NOTIFICATIONS SUR LE TÉLÉPHONE — L'ENVOI. Le Web Push des navigateurs
    (iPhone à partir d'iOS 16.4, une fois Lucie ajoutée à l'écran d'accueil ; Android ; ordinateur), écrit ici avec le seul module
    `crypto` de Node — aucune dépendance de plus dans l'image :
    • RFC 8292 (VAPID) : un jeton ES256 signé de la clé de Lucie, qui dit au service de notification QUI envoie ;

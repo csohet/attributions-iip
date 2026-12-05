@@ -32,7 +32,7 @@ export default function PassageAnnee({ annee, onClose, onTermine }) {
   const [sections, setSections] = useState([]);
   const [section, setSection] = useState('');
   const [cible, setCible] = useState(anneeSuivante(annee));
-  /* L'ANNÉE SE CHOISIT, ELLE NE SE TAPE PAS (Charles, 21 septembre 2026) : les
+  /* L'ANNÉE SE CHOISIT, ELLE NE SE TAPE PAS : les
      années connues, plus l'année suivante calculée — qui peut ne pas être
      encore créée au moment où l'on prépare la rentrée. */
   const [annees, setAnnees] = useState([]);
@@ -130,7 +130,7 @@ export default function PassageAnnee({ annee, onClose, onTermine }) {
       </>)}>
         {/* Les réglages collent au haut de la zone qui défile. */}
         <div className="sticky -top-4 z-10 bg-white -mx-5 -mt-4 mb-3">
-        {/* 3.5.986 — LE PETIT TRAIN « SIMULER → ÉCRIRE » (Charles, 4 décembre 2026) ; le sens de l'écran passe dans « ? ». */}
+        {/* LE PETIT TRAIN « SIMULER → ÉCRIRE » ; le sens de l'écran passe dans « ? ». */}
         <div className="px-5 pt-3 flex items-center gap-3">
           <div className="flex-1 max-w-sm">
             <FriseEtapes compacte etapes={[

@@ -7,9 +7,7 @@ import { Encadre, EnteteCarte } from './ui.jsx';
 import { SortiesFiche } from '../lib/sortiesFiche.jsx';
 
 /**
- * L'ONGLET « SLE » DE LA FICHE (3.1.60, Charles, 5 octobre 2026 : « compléter
- * les annexes une à une me semble compliqué ; un onglet SLE dans la fiche, qui
- * n'existe QUE si l'étudiant est en SLE ; le motif proposé par Lucie »).
+ * L'ONGLET « SLE » DE LA FICHE.
  *
  * Ce que les annexes 1 et 2 de l'Office des Étrangers demandent et que Lucie ne
  * peut pas déduire se saisit ici, une fois par année, et se garde
@@ -104,7 +102,7 @@ export default function OngletSLE({ etudId, annee: anneeDepart }) {
           {sle.enregistre ? `Enregistré${sle.enregistre.maj_par ? ` par ${sle.enregistre.maj_par}` : ''} le ${String(sle.enregistre.maj_le || '').slice(0, 10).split('-').reverse().join('/')}` : 'Rien d’enregistré pour cette année : Lucie propose, à vous de confirmer.'}
         </span>
         <span className="flex-1" />
-        {/* 3.5.986 — Les aperçus des annexes passent au bandeau de la fiche (Charles, 4 décembre 2026). */}
+        {/* Les aperçus des annexes passent au bandeau de la fiche. */}
         <SortiesFiche titre="Les annexes de l’Office des Étrangers" items={[
           { label: 'Aperçu de l’annexe 1', onClick: () => apercu(1) },
           { label: 'Aperçu de l’annexe 2', onClick: () => apercu(2) },
@@ -131,8 +129,7 @@ export default function OngletSLE({ etudId, annee: anneeDepart }) {
         {a2?.credits ? ` · ${a2.credits.acquisAnnee} crédits obtenus cette année, ${a2.credits.acquisTotal} au total` : ''}.
       </div>
 
-      {/* LES DEUX ANNEXES CÔTE À CÔTE sur un écran large (5 octobre 2026 :
-          « largeur… ») — l'une sous l'autre sur un écran étroit. */}
+      {/* LES DEUX ANNEXES CÔTE À CÔTE sur un écran large — l'une sous l'autre sur un écran étroit. */}
       <div className="grid gap-4 xl:grid-cols-2 items-start">
       <section className="carte overflow-hidden">
         <EnteteCarte titre="Annexe 1 — visa ou titre de séjour" />

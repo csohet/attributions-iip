@@ -8,7 +8,7 @@
 // aucun nom tapé à la main, plus aucune section devinée.
 //
 // Les anciennes routes (/api/procedures/pv-recours, /archives…) restent pour
-// relire les dossiers d'avant le 3 octobre 2026.
+// relire les dossiers d'avant.
 // ─────────────────────────────────────────────────────────────────────────────
 import { Router } from 'express';
 import multer from 'multer';
@@ -34,7 +34,7 @@ try { migrerProcedures(db); } catch (e) { console.error('[migration] procédures
 const qui = req => req.user?.nom || req.user?.email || null;
 
 /* LA SECTION D'UN DOSSIER : la règle commune (lib/sectionDossier.js), plus une
-   copie locale (3.1.428) — celle-ci ignorait les unités rattachées (ue_section) :
+   copie locale — celle-ci ignorait les unités rattachées (ue_section) :
    le dossier d'un orthoptiste se rangeait en Optométrie, hors du périmètre de sa coordination. */
 const sectionDe = (etudiantId, ueNum, annee) => sectionDuDossier(etudiantId, ueNum, annee);
 
@@ -217,7 +217,7 @@ r.put('/:id/acquis', authRequired, gesteRequis('procedures.instruire'), (req, re
 });
 
 // ── Poser une étape ──────────────────────────────────────────────────────────
-/* SUPPRIMER UN DOSSIER (3.1.20). Un dossier ouvert par erreur — mauvais
+/* SUPPRIMER UN DOSSIER. Un dossier ouvert par erreur — mauvais
    étudiant, mauvaise unité, doublon — doit pouvoir partir. Deux bornes :
    - le MOTIF est obligatoire, et la ligne reste en base avec qui, quand et
      pourquoi : elle sort du registre, elle ne disparaît pas ;
@@ -264,7 +264,7 @@ r.post('/:id/etape', authRequired, gesteRequis('procedures.instruire'), (req, re
     db.prepare('INSERT INTO proc_etape (dossier_id, etape, donnees, par_id, par_nom) VALUES (?,?,?,?,?)')
       .run(d.id, etape, JSON.stringify(v), req.user?.id || null, qui(req));
 
-    // UN RECOURS ACCUEILLI ROUVRE LA DÉLIBÉRATION (choix de Charles, 3 octobre
+    // UN RECOURS ACCUEILLI ROUVRE LA DÉLIBÉRATION (choix de
     // 2026) : la séance de l'UE se rouvre, motif écrit, lié au dossier — le
     // CDE re-délibère cet étudiant, et la correction laisse trace.
     if (d.type === 'recours' && etape === 'decision' && v.issue === 'accueilli') {

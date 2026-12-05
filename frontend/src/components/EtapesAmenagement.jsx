@@ -2,8 +2,7 @@
 import { IconCheck, IconChevronRight, IconLock } from '@tabler/icons-react';
 
 /**
- * LE CIRCUIT D'UN AMÉNAGEMENT RAISONNABLE, EN QUATRE ÉTAPES (Charles,
- * 2 octobre 2026) :
+ * LE CIRCUIT D'UN AMÉNAGEMENT RAISONNABLE, EN QUATRE ÉTAPES :
  *
  *   1 Demande   cadre A — se VALIDE (qui écrit les AR) ; elle passe au vert ;
  *   2 Rapport   cadre B et mesures demandées — s'ouvre quand A est validée,

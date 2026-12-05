@@ -11,8 +11,7 @@ import {
   IconBuildingBank, IconCoin, IconFileCertificate, IconCalendarCheck, IconUserCircle, IconUsersGroup,
 } from '@tabler/icons-react';
 
-/* LES BOUTONS DANS LE TEXTE (3.1.488, Charles : « des images des boutons… comment veux-tu que les profs comprennent ;
-   le mode d'emploi PDF ne doit plus être la base de la recherche »). Dans `modeEmploi.js`, un bouton s'écrit
+/* LES BOUTONS DANS LE TEXTE. Dans `modeEmploi.js`, un bouton s'écrit
    [[Libellé]], [[Libellé|IconNom]] ou [[Libellé|IconNom|fort]] (« fort » : l'action principale, marine plein ; « sortir » :
    ce qui produit une pièce). Il se dessine avec les classes de Lucie, comme à l'écran, en plus petit. */
 const ICONES_BOUTON = { IconPlus, IconDeviceFloppy, IconCheck, IconTrash, IconDownload, IconUpload, IconFilter, IconCalendar,
@@ -48,7 +47,7 @@ export const boutonsHtml = h => String(h || '').replace(/\[\[([^\]|]+)(?:\|([^\]
   const lib = l.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;');
   return `<span class="bouton ${sorte ? `bouton-${sorte} ` : ''}bouton-guide">${lib}</span>`;
 });
-/* LA CAPTURE ANNOTÉE (3.5.034, Charles : « comme dans le mode d'emploi initial ») : les numéros au-dessus de la capture,
+/* LA CAPTURE ANNOTÉE : les numéros au-dessus de la capture,
    chacun avec son trait jusqu'à l'objet (`reperes` : x, y en % de l'image), puis une carte par numéro. Même règle que le
    PDF (`captureAnnotee` de lib/guideKit.js) : rangs qui ne se touchent pas, toute la largeur, jamais à côté du texte. */
 const PAS_RANG = 26;
@@ -93,8 +92,7 @@ function CaptureAnnotee({ im, p, onAgrandir }) {
 }
 
 /** Les images d'un point : `image` + `legende`, ou `images` [{ src, legende, etroite }]. */
-/* LES IMAGES D'UN POINT (3.1.491, puis 3.5.024, Charles : « les captures dans le corps du texte, ou en dessous — on perd
-   beaucoup trop de place »). Elles suivent le texte, dans la largeur de la carte, côte à côte quand elles tiennent ; chacune
+/* LES IMAGES D'UN POINT. Elles suivent le texte, dans la largeur de la carte, côte à côte quand elles tiennent ; chacune
    garde sa largeur (le cadre s'arrête à l'image), jamais plus grande que sa taille réelle (une capture étroite agrandie
    devient floue), plafonnée en hauteur, et un toucher l'ouvre en grand. */
 const imagesDe = p => [...(p.image ? [{ src: p.image, legende: p.legende }] : []), ...(p.images || [])];
@@ -118,8 +116,7 @@ function ImageDuPoint({ im, p, onAgrandir, onTaille }) {
     setLargeur(l); onTaille?.(im.src, l);
   };
   return (
-    /* LA FENÊTRE SEULE, CENTRÉE (3.5.087, Charles : « un cadre, puis un fond gris, puis la fenêtre — je ne veux que la
-       fenêtre, et centrée ») : plus de cadre ni de fond autour de la capture ; les captures de fenêtres sont rognées au bord
+    /* LA FENÊTRE SEULE, CENTRÉE : plus de cadre ni de fond autour de la capture ; les captures de fenêtres sont rognées au bord
        de la fenêtre (coins arrondis transparents). */
     <figure className="m-0 mx-auto max-w-full" style={{ width: largeur ? `${largeur}px` : '18rem' }}>
       <button type="button" className="relative block w-full cursor-zoom-in" title="Agrandir"
@@ -141,8 +138,7 @@ import IllustrationGuide, { STYLE_GUIDE } from '../components/IllustrationsGuide
 /**
  * Mode d'emploi de Lucie — la face « Mode d'emploi de Lucie » de Documentation.
  *
- * UN VRAI GUIDE ILLUSTRÉ (3.1.467, Charles, 29 octobre 2026 : « un vrai guide illustré et joli, même avec
- * animations » ; « filtré par rôle »). Le CONTENU vit côté serveur (`backend/src/lib/modeEmploi.js`, servi par
+ * UN VRAI GUIDE ILLUSTRÉ. Le CONTENU vit côté serveur (`backend/src/lib/modeEmploi.js`, servi par
  * `GET /api/documentation/mode-emploi`) : chacun ne reçoit que les chapitres de son métier. L'écran le met en
  * page : un sommaire, une page par chapitre (en-tête, schéma animé, points en cartes, chemin « Où » en étapes,
  * « À savoir »), chapitre précédent et suivant. Chaque point explique le travail, pas l'informatique
@@ -221,7 +217,7 @@ export function BoutonAide({ page }) {
   );
 }
 
-/* LE MODE D'EMPLOI EN UN SEUL PDF (3.1.512, Charles : « un seul doc, puisque tout le monde a le guide en ligne »).
+/* LE MODE D'EMPLOI EN UN SEUL PDF.
  * Le serveur compose le même contenu, pour le même public ; l'écran y joint les captures (le serveur ne les a pas),
  * puis demande le PDF. L'onglet s'ouvre AVANT d'attendre : ouvert après, le navigateur le bloquerait en silence. */
 const enDataUrl = async src => {
@@ -229,8 +225,7 @@ const enDataUrl = async src => {
   const b = await r.blob();
   return new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(null); f.readAsDataURL(b); });
 };
-/* UNE SEULE MISE EN PAGE, CELLE DU KIT (3.5.044, Charles : « si on clique sur la version PDF, on a un mode d'emploi impeccable
- * dans cette mise en page. POINT ! »). L'ancien repli — la mise en page simple, imprimée par le navigateur — sortait dès que
+/* UNE SEULE MISE EN PAGE, CELLE DU KIT. L'ancien repli — la mise en page simple, imprimée par le navigateur — sortait dès que
  * le serveur tardait : c'est lui qu'on recevait. Il est retiré : si le serveur échoue, on le dit, on ne sort rien d'autre.
  * Pendant la composition (une à deux minutes la première fois, puis aussitôt), l'onglet ouvert dit ce qui se passe. */
 const ATTENTE = `<!doctype html><meta charset="utf-8"><title>Lucie — mode d'emploi</title>
@@ -285,7 +280,7 @@ export function Chemin({ ou }) {
   );
 }
 
-/* LE NUMÉRO D'UN POINT : un cercle, rien de plus (3.1.484, Charles : « pas d'étoiles pour les points »). */
+/* LE NUMÉRO D'UN POINT : un cercle, rien de plus. */
 export function NumeroPoint({ n }) {
   return (
     <span className="flex-none inline-grid place-items-center min-w-[1.5rem] h-6 px-1 rounded-full text-[11px] font-bold text-white tabular-nums"
@@ -293,8 +288,7 @@ export function NumeroPoint({ n }) {
   );
 }
 
-/* « CARRÉ COMME WORD » (3.5.025, Charles : « si la capture est plus petite que 3/4 de la largeur de la zone de texte, image
-   à gauche et texte à droite — sois malin »). Une capture affichée à moins des trois quarts de la colonne flotte à gauche, le
+/* « CARRÉ COMME WORD ». Une capture affichée à moins des trois quarts de la colonne flotte à gauche, le
    texte coule à sa droite puis reprend toute la largeur ; une capture plus large suit le texte. La largeur de la colonne se
    MESURE (elle change avec l'écran : sur téléphone, presque tout passe dessous) ; celle d'une capture, à son chargement —
    avant, une capture marquée `etroite` est tenue pour petite. */
@@ -345,7 +339,7 @@ export function Point({ p, n, delai = 0 }) {
               <span className="text-slate-500">Qui :</span><span className="text-iip-texte font-semibold">{p.qui}</span>
             </div>)}
           {p.texte && <p className="text-sm text-slate-700 leading-relaxed m-0"><Enrichi texte={p.texte} /></p>}
-          {/* Le texte d'une procédure (3.1.489) : du HTML que le serveur a filtré à l'écriture ; les boutons [[…]] s'y dessinent. */}
+          {/* Le texte d'une procédure : du HTML que le serveur a filtré à l'écriture ; les boutons [[…]] s'y dessinent. */}
           {p.contenu && <div className="texte-corpus text-sm" dangerouslySetInnerHTML={{ __html: boutonsHtml(p.contenu) }} />}
           <ImagesDuPoint liste={grandes} p={p} onAgrandir={setGrand} onTaille={noterTaille} />
           {p.savoir?.length > 0 && (
@@ -379,8 +373,7 @@ export default function Aide({ integre = false, rechercheInitiale = '' }) {
   const [erreurGuide, setErreurGuide] = useState(null);
   const [pdfEnCours, setPdfEnCours] = useState(false);
   const [cle, setCle] = useState(() => (window.location.hash || '').replace(/^#/, '') || null);
-  /* 3.5.986 — LES PDF DU MODE D'EMPLOI SONT DES PIÈCES D'ÉDITIONS (Charles, 4 décembre 2026 : « imprimer, c'est dans
-     Éditions »). La direction en déclare quatre ; chacun d'autre, le sien. Hors rail, les boutons restent ici. */
+  /* LES PDF DU MODE D'EMPLOI SONT DES PIÈCES D'ÉDITIONS. La direction en déclare quatre ; chacun d'autre, le sien. Hors rail, les boutons restent ici. */
   const versionsPdf = data?.filtrable ? [['tous', 'Complet (direction)'], ['sec', 'Secrétariat'], ['coo', 'Coordination'], ['ens', 'Enseignants']] : [[null, 'Mon mode d’emploi']];
   const produirePdf = k => { setErreurGuide(null); setPdfEnCours(k || 'moi'); ouvrirModeEmploiPdf(setErreurGuide, k).finally(() => setPdfEnCours(false)); };
   const pdfAuRail = useEditionsEcran(data ? versionsPdf.map(([k, l]) => ({ cle: `mode-emploi-${k || 'moi'}`, label: `Mode d’emploi — ${l}`, description: 'PDF, avec ses captures', onClick: () => produirePdf(k) })) : []);
@@ -429,8 +422,7 @@ export default function Aide({ integre = false, rechercheInitiale = '' }) {
             <button onClick={() => setRecherche('')} aria-label="Effacer"
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><IconX size={15} /></button>)}
         </div>
-        {/* LES VERSIONS DU PDF (3.5.047, Charles : « le mode d'emploi de TOUT Lucie… la version secrétariat (totale), la version
-            profs… et TOUT dans la version admin avec config »). La direction a les quatre ; chacun d'autre, la sienne. */}
+        {/* LES VERSIONS DU PDF. La direction a les quatre ; chacun d'autre, la sienne. */}
         {!pdfAuRail && versionsPdf.map(([k, l]) => (
           <button key={k || 'moi'} onClick={() => produirePdf(k)}
             disabled={!!pdfEnCours} className="bouton bouton-sortir controle">

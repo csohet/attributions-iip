@@ -1,9 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) LA PHOTO D'IDENTITÉ DE L'ÉTUDIANT (3.5.606, demande du secrétariat par Charles, 21 novembre 2026 : « qu'il soit demandé aux
-   étudiants de fournir une photo de type identité, sur fond blanc, pour leur dossier ; ils la chargent et c'est mis dans Lucie » ;
-   tranché : l'étudiant la dépose depuis son espace, le secrétariat valide (ou refuse avec un motif) ; demandée avec rappel, jamais
-   bloquante ; elle sert à la fiche, aux listes du professeur (trombinoscope), à la carte d'étudiant ; la lecture de la carte eID au
-   secrétariat la reprend aussi).
+/* (CS) LA PHOTO D'IDENTITÉ DE L'ÉTUDIANT.
 
    Une ligne par photo reçue (`etudiant_photo`), jamais effacée par un dépôt suivant : l'acceptée en vigueur est la plus récente
    « acceptee ». Le fichier vit sous DATA_DIR/photos/<étudiant>/<id>. Une photo déposée par le secrétariat (ou lue sur la carte eID)
@@ -89,7 +85,7 @@ export function photoPortail(etudId) {
     derniere: derniere ? { statut: derniere.statut, motif: derniere.motif, depose_le: derniere.depose_le, decide_le: derniere.decide_le } : null };
 }
 
-/* RETIRER LA PHOTO EN VIGUEUR (3.5.712, Charles : « pouvoir retirer une photo d'étudiant ») : elle n'est pas effacée — statut
+/* RETIRER LA PHOTO EN VIGUEUR : elle n'est pas effacée — statut
    « retiree », motif, qui et quand ; l'étudiant n'a plus de photo, et son espace le lui dit. */
 export function retirerPhoto(etudId, motif, par) {
   migrerPhotos();

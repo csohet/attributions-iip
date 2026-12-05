@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 /**
- * LA FICHE DU MAÎTRE DE STAGE (3.5.213, Charles, 8 novembre 2026 : une porte pour le maître de stage).
+ * LA FICHE DU MAÎTRE DE STAGE.
  *
  * Hors session : le maître de stage n'a pas de compte. Il arrive ici par le lien que le professeur de stage lui a envoyé
  * (/evaluation-stage/<jeton>, 60 jours, un stage et une fiche). Il voit l'étudiant, le lieu, la période et les critères ;

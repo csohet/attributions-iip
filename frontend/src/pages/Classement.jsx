@@ -163,7 +163,7 @@ export default function Classement({ annee: anneeProp }) {
 
   return (
     <div className="space-y-4">
-      {/* 3.5.986 — les rappels réglementaires dans le « ? » ; « Pré-remplir » dans Plus (Charles, 4 décembre 2026). */}
+      {/* les rappels réglementaires dans le « ? » ; « Pré-remplir » dans Plus. */}
       <h2 className="titre-ecran mb-0 flex items-center gap-2">Classement & prioritaires
         <span className="text-sm font-normal"><BulleAide titre="Classement & prioritaires">Art. 34 (classement au 15 avril) et 34ter (candidatures prioritaires au 29 mai) du statut du libre subventionné.</BulleAide></span></h2>
 

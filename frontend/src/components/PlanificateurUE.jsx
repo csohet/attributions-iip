@@ -8,7 +8,7 @@ import { EnteteCarte } from './ui.jsx';
  * Planificateur — vue ligne du temps des organisations d'UE.
  *
  * Chaque bloc EST une organisation : le déplacer ou l'étirer modifie
- * date_debut / date_fin via le même mécanisme `editer()` que le tableau.
+ * date_debut / date_fin via le même mécanisme `editer` que le tableau.
  * Deux vues, une seule donnée, un seul bouton Enregistrer.
  *
  * Les jalons affichés proviennent de l'API métier (jours ouvrables, congés
@@ -32,7 +32,7 @@ export default function PlanificateurUE({ items, annee, val, editer, modifs }) {
   const [jalons, setJalons] = useState(null);
   const pisteRef = useRef(null);
 
-  // Bornes de l'année académique : du 1er septembre au 10 juillet
+  // Bornes de l'année académique :
   const { debut, totalJours, moisSegments, elargie } = useMemo(() => {
     const a1 = Number(String(annee || '').slice(0, 4)) || new Date().getFullYear();
     let debut = new Date(Date.UTC(a1, 8, 1));              // 1er septembre

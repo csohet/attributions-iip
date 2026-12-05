@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* L'INVITATION À L'ESPACE DE L'ÉTUDIANT (3.5.536, Charles, 17 novembre 2026 : « comment savoir si elle a reçu l'invitation ? » ; « fais
-   l'invitation à l'espace étudiant »). Un courriel à l'adresse d'INSTITUT : l'adresse du site, la marche à suivre (son adresse d'institut,
+/* L'INVITATION À L'ESPACE DE L'ÉTUDIANT. Un courriel à l'adresse d'INSTITUT : l'adresse du site, la marche à suivre (son adresse d'institut,
    le lien reçu, son mot de passe), rien de personnel d'autre. Ne s'invite qu'un étudiant qui peut entrer : une adresse d'institut ET au
    moins une fonction de l'espace ouverte pour lui (Mise en service). Chaque invitation s'écrit au registre des envois (`invitation_espace`)
    et dans `portail_invitation` ; la fiche (Suivi) dit « invité le … » et si une connexion a suivi. Simulation d'abord, en lot comme seul. */
@@ -40,8 +39,8 @@ export async function inviter({ ids = [], section = null, ue = null, prof = null
   if (!liste.length && section) {
     liste = await etudiantsDeSection(section);
   }
-  // Les inscrits d'une UE pour l'année active (3.5.537, Charles : « sélectionner les étudiants de l'UE 250 pour un test »).
-  // LES ÉTUDIANTS D'UN PROFESSEUR (3.5.589, Charles : « je ne veux inviter QUE ceux dont Wael est prof » — UE 250) : ses groupes.
+  // Les inscrits d'une UE pour l'année active.
+  // LES ÉTUDIANTS D'UN PROFESSEUR : ses groupes.
   if (!liste.length && prof) liste = etudiantsDuProf(prof, { ue });
   else if (!liste.length && ue) liste = inscritsUE(ue);
   liste = [...new Set(liste)].slice(0, 2000);
@@ -60,14 +59,14 @@ export async function inviter({ ids = [], section = null, ue = null, prof = null
 
   const url = URL_ESPACE();
   const faits = [], echecs = [];
-  // LE QUOTA DU SERVEUR DE COURRIEL (3.5.649) : 200 messages par heure ; une invitation programmée part par tranches (`limite`), la suite
+  // LE QUOTA DU SERVEUR DE COURRIEL : 200 messages par heure ; une invitation programmée part par tranches (`limite`), la suite
   // à l'heure suivante.
   const aEnvoyer = limite == null ? prets : prets.slice(0, Math.max(0, limite));
   const restants = prets.length - aEnvoyer.length;
   for (const p of aEnvoyer) {
     const html = templateNotif({
       titre: 'Votre espace étudiant est ouvert',
-      /* UN MOT DE CELUI QUI INVITE (3.5.537, Charles : « je souhaite qu'ils reçoivent un mail de ma part ») : son texte en tête, signé de son
+      /* UN MOT DE CELUI QUI INVITE : son texte en tête, signé de son
          nom ; la marche à suivre suit. */
       corps: `<p>Bonjour ${p.prenom},</p>
         ${String(message || '').trim() ? `${String(message).trim().split(/\n{2,}/).map(x => `<p>${x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>`).join('')}<p style="color:#555">${signataire(par).replace(/</g, '&lt;')}</p><hr style="border:0;border-top:1px solid #ddd">` : ''}
@@ -99,7 +98,7 @@ export function signataire(par) {
   return nom.length && prenom.length ? `${prenom.join(' ')} ${nom.join(' ')}` : String(par || '');
 }
 
-/* LE MOT D'ACCUEIL PROPOSÉ (3.5.604, Charles : « mettre un mot d'accueil déjà rédigé »). Il se modifie avant l'envoi. */
+/* LE MOT D'ACCUEIL PROPOSÉ. Il se modifie avant l'envoi. */
 export const MOT_ACCUEIL = `Chères étudiantes, chers étudiants,
 
 C'est avec plaisir que nous ouvrons aujourd'hui votre espace étudiant. Vous y trouverez, au même endroit, votre programme de l'année, vos résultats, vos documents et les messages de l'école. Vous pourrez aussi y obtenir vous-mêmes certaines attestations, sans passer par le secrétariat.
@@ -110,8 +109,7 @@ Cet espace est neuf : si quelque chose ne fonctionne pas ou vous semble peu clai
 
 Bonne découverte !`;
 
-/* L'INVITATION PROGRAMMÉE (3.5.604, Charles, 21 novembre 2026 : « que les accès se fassent à minuit une, lundi, mardi… comme ça je
-   prépare le travail »). La cible, le mot et l'heure (Bruxelles) s'enregistrent ; à l'heure dite, l'invitation part comme si on avait
+/* L'INVITATION PROGRAMMÉE. La cible, le mot et l'heure (Bruxelles) s'enregistrent ; à l'heure dite, l'invitation part comme si on avait
    cliqué « Inviter », au nom de celui qui l'a programmée. Production seulement (la dev, copie de la prod, enverrait tout une seconde fois
    à sa boîte de redirection). Une invitation programmée s'annule tant qu'elle n'est pas partie. */
 export function migrerProgrammee() {
@@ -165,7 +163,7 @@ export async function executerProgrammees() {
       // Prise une seule fois : seul celui qui passe « prevue » → « en_cours » envoie.
       if (!db.prepare("UPDATE portail_invitation_programmee SET statut = 'en_cours' WHERE id = ? AND statut = 'prevue'").run(p.id).changes) continue;
       try {
-        /* PAR TRANCHES, SOUS LE QUOTA (3.5.649) : au plus ce que l'heure permet encore (150 invitations, moins ce qui est parti dans
+        /* PAR TRANCHES, SOUS LE QUOTA : au plus ce que l'heure permet encore (150 invitations, moins ce qui est parti dans
            l'heure : invitations et courriels aux étudiants) ; s'il en reste, la programmation reste « prévue » et reprend au passage
            suivant — les déjà invités sont alors sautés (deja remis à faux). */
         const places = placesInvitations();
@@ -214,7 +212,7 @@ export function etudiantsDuProf(profId, { ue = null, annee = null } = {}) {
   });
 }
 
-/* LES ÉTUDIANTS D'UNE SECTION (3.5.603, Charles : « Psychomotricité lundi, opto mardi, le reste mercredi ») : les inscrits de l'année
+/* LES ÉTUDIANTS D'UNE SECTION : les inscrits de l'année
    active dont la section — posée, ou déduite par Lucie à défaut (`sectionPropre`, la règle de la liste et du périmètre) — est celle-là.
    Ne lire que `section_rattachement` laissait de côté 343 étudiants de 2026-2027 sans section posée. */
 export async function etudiantsDeSection(section, annee = null) {
@@ -233,7 +231,7 @@ export function inscritsUE(ue, annee = null) {
     WHERE i.ue_num = ? AND i.annee_scolaire = ? AND COALESCE(e.sortie_statut, '') NOT IN ('archive', 'sorti')`).all(Number(ue), a).map(x => x.id);
 }
 
-/* QUI S'EST CONNECTÉ (3.5.576, Charles : « comment voir facilement qui s'est connecté, et envoyer un mail à ceux qui ne le sont pas ? »).
+/* QUI S'EST CONNECTÉ.
    Les étudiants d'une section, d'une UE, ou — sans choix — tous ceux déjà invités : dernière invitation, nombre d'invitations,
    première et dernière connexion à l'espace (`portail_connexion`, relevée du portail). La relance passe par `inviter` (deja = true). */
 export async function suiviInvitations({ section = null, ue = null } = {}) {
@@ -243,7 +241,7 @@ export async function suiviInvitations({ section = null, ue = null } = {}) {
   else if (section) ids = await etudiantsDeSection(section);
   else ids = db.prepare('SELECT DISTINCT etudiant_id id FROM portail_invitation').all().map(x => x.id);
   const lignes = [];
-  // LA SECTION LUE COMME PARTOUT (3.5.645, Charles : « on ne voit pas leur section ») : la règle de la fiche, posée ou déduite —
+  // LA SECTION LUE COMME PARTOUT : la règle de la fiche, posée ou déduite —
   // section_rattachement seule est vide pour la plupart.
   let sectionPropre = null; try { ({ sectionPropre } = await import('../routes/etudiants.js')); } catch { /* repli sur la colonne */ }
   for (const id of [...new Set(ids)]) {

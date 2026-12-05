@@ -7,14 +7,12 @@ import EnDirect from './EnDirect.jsx';
 import { demander, informer } from '../lib/dialogue.jsx';
 
 /**
- * QUI EST LÀ ? (3.1.287, Charles, 11 octobre 2026, d'après l'idée de Jérôme à l'EPFC : « en cas
- * de souci, on clique et on sait de suite qui est là ou qui est de permanence ; si on clique,
- * ça appelle »). La tuile dit en une ligne qui est là maintenant et qui est de permanence ; la
+ * QUI EST LÀ ?. La tuile dit en une ligne qui est là maintenant et qui est de permanence ; la
  * fenêtre donne les numéros — un clic appelle (téléphone, ou l'application d'appel de
  * l'ordinateur). Présent = « J'arrive » du jour s'il existe, sinon l'horaire de la semaine.
  */
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-// « Pas ocre… fraise » (Charles) : ce qui empêche de joindre quelqu'un prend le rouge du réglage « à corriger ».
+// « Pas ocre… fraise » : ce qui empêche de joindre quelqu'un prend le rouge du réglage « à corriger ».
 import { telLien, telDouteux, telAffiche, FriseJournee, LIEU_AGENDA, FRAISE } from './FriseJournee.jsx';
 export { telDouteux, telAffiche };
 
@@ -24,7 +22,7 @@ export default function TuileQuiEstLa() {
   const [face, setFace] = useState('maintenant');
   const charger = () => fetch('/api/equipe/maintenant', { headers: authHeaders() }).then(r => (r.ok ? r.json() : null)).then(setD).catch(() => {});
   useEffect(() => { charger(); const t = setInterval(charger, 60000); return () => clearInterval(t); }, []);
-  // Une réponse d'une autre forme (relais de l'espace enseignant, refus) ne fait pas tomber la page (3.5.185).
+  // Une réponse d'une autre forme (relais de l'espace enseignant, refus) ne fait pas tomber la page.
   if (!d || !Array.isArray(d.presents) || !Array.isArray(d.permanences)) return null;
 
   const permEnCours = d.permanences.filter(p => p.en_cours);
@@ -48,8 +46,7 @@ export default function TuileQuiEstLa() {
   </>);
 }
 
-/* LE BOUTON D'URGENCE (12 octobre 2026, Charles : « dans le menu principal, un bouton orange avec
-   téléphone d'urgence ; il mène vers les contacts d'urgence et la permanence »). Sur tous les écrans,
+/* LE BOUTON D'URGENCE. Sur tous les écrans,
    pour tout le monde : la fenêtre « Qui est là ? », ouverte sur « Maintenant ». */
 export function BoutonUrgence() {
   const [d, setD] = useState(null);
@@ -88,7 +85,7 @@ function FenetreQuiEstLa({ d, face, setFace, recharger, onFermer }) {
         <button className="bouton bouton-fort" onClick={onFermer}>Fermer</button>
       </>}>
       <div className="flex items-center gap-1 border-b border-slate-200 mb-3">
-        {/* Les autres faces : la direction et la direction adjointe seules (14 octobre 2026). */}
+        {/* Les autres faces : la direction et la direction adjointe seules. */}
         {/* 3.5.970 : chacun règle son numéro (« Mon numéro ») ; la direction garde les horaires et les permanences. */}
         {(d.peut_gerer ? [['maintenant', 'Maintenant'], ['moi', 'Mon horaire et mon numéro'], ['equipe', 'Horaires de l’équipe'], ['permanences', 'Permanences']]
           : d.moi?.equipe ? [['maintenant', 'Maintenant'], ['moi', 'Mon numéro']] : []).map(([k, l]) => (
@@ -101,8 +98,7 @@ function FenetreQuiEstLa({ d, face, setFace, recharger, onFermer }) {
     </Fenetre>);
 }
 
-/* CHAQUE JOUR DE LA SEMAINE (Charles, 14 octobre 2026 : « la même vue, mais pour chaque jour de la
-   semaine »). Aujourd'hui d'abord ; un clic sur un autre jour lit sa frise, les flèches changent de
+/* CHAQUE JOUR DE LA SEMAINE. Aujourd'hui d'abord ; un clic sur un autre jour lit sa frise, les flèches changent de
    semaine. Hors aujourd'hui, pas de trait « maintenant » : on lit le prévu. */
 const isoDe = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
 const dateDe = iso => { const [a, m, j] = iso.split('-').map(Number); return new Date(a, m - 1, j); };
@@ -122,7 +118,7 @@ function Maintenant({ d, modifier }) {
   const semaine = Array.from({ length: 7 }, (_, k) => { const x = new Date(lundi); x.setDate(lundi.getDate() + k); return isoDe(x); });
   const decaler = n => { const x = dateDe(jour); x.setDate(x.getDate() + n); setJour(isoDe(x)); };
   const libelleJour = iso => `${JOURS[(dateDe(iso).getDay() || 7) - 1].toLowerCase()} ${iso.split('-').reverse().slice(0, 2).join('/')}`;
-  /* PISTE B (3.5.973, Charles : « le design n'est pas le même que live ; revois toute la fenêtre ») : qui joindre, en trois tuiles,
+  /* PISTE B : qui joindre, en trois tuiles,
      puis UNE ligne du temps — l'équipe, la permanence, les cours — au dessin d'« En direct ». */
   const permNow = d.permanences.filter(p => p.en_cours);
   const Joindre = ({ p }) => (p.telephone
@@ -171,8 +167,7 @@ function Maintenant({ d, modifier }) {
     </div>);
 }
 
-/* L'HORAIRE DE L'ÉQUIPE (12 octobre 2026, Charles : « où est-ce que je définis cet horaire pour mon
-   équipe ? ») : la direction et le secrétariat règlent l'horaire de chacun. Le numéro, lui, reste
+/* L'HORAIRE DE L'ÉQUIPE : la direction et le secrétariat règlent l'horaire de chacun. Le numéro, lui, reste
    à chacun — on n'affiche pas le téléphone d'un autre à sa place. */
 function PauseMidiEquipe() {
   const [n, setN] = useState(null);
@@ -223,8 +218,7 @@ function HorairesEquipe({ d, recharger, quiInitial = '' }) {
     </div>);
 }
 
-/* LA SEMAINE DE L'ÉQUIPE (12 octobre 2026, Charles : « une fenêtre de paramètre pour la semaine, car
-   c'est mon équipe »). Une ligne par personne, une colonne par jour : début, fin, pause de midi. Le
+/* LA SEMAINE DE L'ÉQUIPE. Une ligne par personne, une colonne par jour : début, fin, pause de midi. Le
    lieu et le total en bout de ligne ; « lun → sem. » recopie le lundi sur mardi–vendredi. Un jour à
    plusieurs plages se règle dans la fiche de la personne (lien). Seules les lignes modifiées partent. */
 function SemaineEquipe({ recharger, ouvrir }) {
@@ -259,7 +253,7 @@ function SemaineEquipe({ recharger, ouvrir }) {
             <th className="text-left font-normal px-2 pb-1">Lieu</th><th className="text-right font-normal pl-2 pb-1">Semaine</th>
           </tr></thead>
           <tbody>{lignes.map(x => {
-            /* LE TEMPS DE TRAVAIL FAIT FOI (3.5.960) : pour une personne du module, la semaine se LIT (congé, modulation, écart,
+            /* LE TEMPS DE TRAVAIL FAIT FOI : pour une personne du module, la semaine se LIT (congé, modulation, écart,
                récupération) ; elle se règle dans Organisation → Horaires du personnel. Seul le lieu reste d'ici. */
             const tt = x.tt && x.tt.statut !== 'non_generee' ? x.tt : null;
             const total = tt ? tt.jours.reduce((t, d) => t + (d.debut ? duree(d) : 0), 0) : x.plages.reduce((t, p) => t + duree(p), 0);
@@ -313,7 +307,7 @@ function SemaineEquipe({ recharger, ouvrir }) {
     </div>);
 }
 
-/* Les lieux de la maison (Charles, 12 octobre 2026 : « pour le lieu, une liste déroulante »).
+/* Les lieux de la maison.
    Un lieu déjà enregistré hors de la liste reste affiché, pour ne rien perdre. */
 const LIEUX = [LIEU_AGENDA, 'Secrétariat', 'Direction', 'Accueil', 'Coordination', 'Bureau', 'Salle des professeurs', 'Télétravail', 'Extérieur'];
 const minutes = h => { const [a, b] = String(h || '').split(':').map(Number); return Number.isFinite(a) ? a * 60 + (b || 0) : null; };
@@ -324,11 +318,11 @@ const duree = p => {
   const pause = pa != null && pb != null && pb > pa ? Math.max(0, Math.min(b, pb) - Math.max(a, pa)) : 0;
   return b - a - pause;
 };
-// La pause de midi proposée (Charles : « de 12 h 00 à 12 h 30 ») quand la plage passe midi.
+// La pause de midi proposée quand la plage passe midi.
 const avecPauseMidi = p => (p.debut <= '12:00' && p.fin >= '12:30' ? { ...p, pause_debut: '12:00', pause_fin: '12:30' } : p);
 const enHeures = m => `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`;
 
-/* LE TEMPS DE TRAVAIL FAIT FOI (3.5.970, Charles : « Temps de travail pour tous ») : pour une personne du module, l'horaire ne se
+/* LE TEMPS DE TRAVAIL FAIT FOI : pour une personne du module, l'horaire ne se
    saisit plus ici — sa semaine se lit (Organisation → Horaires du personnel, ou Mon temps) ; seuls le numéro et le lieu restent. */
 function Moi({ d, recharger, utilisateur = null, apresEnregistrement = null, aTelephone = false, tt = null, numeroSeul = false }) {
   const [plages, setPlages] = useState(null);
@@ -399,7 +393,7 @@ function Moi({ d, recharger, utilisateur = null, apresEnregistrement = null, aTe
     </div>);
 }
 
-/* LES PERMANENCES (12 octobre 2026, Charles) : HABITUELLES, sans date — des jours de la semaine,
+/* LES PERMANENCES : HABITUELLES, sans date — des jours de la semaine,
    jusqu'à ce qu'on les retire (« je suis de permanence tous les jours de 9 h à 19 h 30 ») —, ou
    DATÉES, pour un remplacement ou une soirée ; une datée l'emporte ce jour-là. Chacune peut porter
    un secours 1 et un secours 2 : « au cas où je ne réponds pas ». */

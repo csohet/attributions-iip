@@ -5,7 +5,7 @@ import { demander, informer } from '../lib/dialogue.jsx';
 import { Fenetre, BadgePrimo } from './ui.jsx';
 
 /**
- * LES ÉTUDIANTS ET LEUR COHORTE (3.1.281 ; d'abord 3.1.246). Les cohortes sont celles de la
+ * LES ÉTUDIANTS ET LEUR COHORTE. Les cohortes sont celles de la
  * SECTION (schéma de capitalisation) ; chaque étudiant en a une par année, et peut en
  * changer l'année suivante. Dans chaque UE dédoublée, il passe dans l'organisation qui
  * sert sa cohorte (fiche de l'organisation, laboratoire). La répartition par groupes, cours

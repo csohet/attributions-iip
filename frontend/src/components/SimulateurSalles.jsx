@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE SIMULATEUR DES SALLES DU CAMPUS (3.5.877, Charles : « intégrer ce simulateur à Lucie, accessible pour les gens de la HELB »).
+ * LE SIMULATEUR DES SALLES DU CAMPUS.
  *
  * Un créneau (semaine, jour, bloc) : chaque salle de cours, rangée par taille, montre le cours qui l'occupe et son remplissage.
  * Un clic sur un cours, puis sur une autre salle : il y passe, ou les deux échangent. « Proposer une meilleure répartition » place
@@ -19,7 +19,7 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const BLOCS = ['8 h', '10 h 15', '13 h 15', '15 h 30', '17 h 45'];
 const TENDUS = [1, 2];
 const fmt = n => Number(n || 0).toLocaleString('fr-BE');
-/** UN DÉGRADÉ DE BLEU (3.5.929, Charles : « un dégradé de bleu sera plus parlant ») : du bleu très pâle (aucune salle prise) au marine du
+/** UN DÉGRADÉ DE BLEU : du bleu très pâle (aucune salle prise) au marine du
  *  campus (toutes prises), en continu ; remplace les quatre teintes calme · occupé · chargé · tension. */
 const BLEU_PALE = [234, 244, 251], BLEU_CIEL = [74, 168, 222], MARINE = [35, 64, 107];
 export function bleuDe(t) {
@@ -31,7 +31,7 @@ const bande = c => c == null ? 'Capacité inconnue (bâtiment R, auditoires R1)'
 const ORDRE = ['198 places et plus', '100 à 197 places', '50 à 99 places', 'Moins de 50 places', 'Capacité inconnue (bâtiment R, auditoires R1)'];
 const dateCourte = iso => { if (!iso) return ''; const [, m, d] = iso.split('-'); return `${+d}/${+m}`; };
 
-/** Les labos et salles de pratique paraissent sur le plan, pas dans le simulateur (3.5.880) : troisième valeur de la salle. */
+/** Les labos et salles de pratique paraissent sur le plan, pas dans le simulateur : troisième valeur de la salle. */
 export { estSalleDeCours, occupants } from '../lib/optimisationSalles.js';
 const besoin = (o, p) => (o.eff == null ? null : Math.round(o.eff * p));
 
@@ -61,9 +61,7 @@ function Segments({ valeurs, valeur, onChange, marques = [] }) {
   );
 }
 
-/** LE REMPLISSAGE DES AUDITOIRES, SEMAINE PAR SEMAINE (3.5.932, Charles : « par semaine, le pourcentage de remplissage des
- *  auditoires à la façon d'un carré rempli ou pas en hauteur, en fonction de l'heure » ; tranché : les PLACES occupées, une grille
- *  jours × créneaux). Auditoire = salle de cours de 100 places et plus, capacité connue. Chaque carré se remplit de bas en haut :
+/** LE REMPLISSAGE DES AUDITOIRES, SEMAINE PAR SEMAINE. Auditoire = salle de cours de 100 places et plus, capacité connue. Chaque carré se remplit de bas en haut :
  *  étudiants assis (au plus la capacité de chaque auditoire) ÷ places de tous les auditoires, avec les présents et les abandons des
  *  curseurs. Un cours d'effectif inconnu ou une réservation sans cours occupe l'auditoire sans y compter d'étudiants : il se dit au
  *  survol. Un clic choisit le jour et le créneau. */
@@ -121,7 +119,7 @@ function RemplissageAuditoires({ D, w, pe, j, b, onChoisir, semaine }) {
 }
 
 const pc = r => `${(r * 100).toLocaleString('fr-BE', { maximumFractionDigits: 1 })} %`;
-/** Le réglage des abandons (3.5.933) : un curseur par bloc, puis les UE qui ont leur propre taux (il l'emporte sur celui du bloc). */
+/** Le réglage des abandons : un curseur par bloc, puis les UE qui ont leur propre taux (il l'emporte sur celui du bloc). */
 function ReglageAbandons({ D, reglage, onChange, mois, mesuree }) {
   const ues = useMemo(() => uesDeLExport(D), [D]);
   const [choix, setChoix] = useState('');
@@ -167,14 +165,14 @@ export default function SimulateurSalles({ donnees: D0 }) {
   const [place, setPlace] = useState(null), [choix, setChoix] = useState(null);
   const [global, setGlobal] = useState(null);
   const [vue, setVue] = useState('coupe');
-  // LA RÉPARTITION OPTIMALE (3.5.888) : par semaine, ou une même salle pour un cours tout le quadrimestre (`propAnnee` garde la
+  // LA RÉPARTITION OPTIMALE : par semaine, ou une même salle pour un cours tout le quadrimestre (`propAnnee` garde la
   // proposition du jour et du créneau pour toutes les semaines : on passe d'une semaine à l'autre sans la perdre).
   const [mode, setMode] = useState('semaine');
   const [vu, setVu] = useState(null);
-  // LES ABANDONS (3.5.893) : perte par mois, mesurée sur les présences de l'IIP (`D.abandons`), ajustable au curseur. Les effectifs
+  // LES ABANDONS : perte par mois, mesurée sur les présences de l'IIP (`D.abandons`), ajustable au curseur. Les effectifs
   // baissent semaine après semaine depuis la première semaine du quadrimestre ; `pe` = présents × ce qui reste à la semaine choisie.
   const mesuree = D0.abandons?.perteParMois;
-  /* PAR BLOC, ET PAR UE EN EXCEPTION (3.5.933) : `reglage` = { bloc: { ba1… }, ue: { 'UE 250': taux } } ; les données `D` portent des
+  /* PAR BLOC, ET PAR UE EN EXCEPTION : `reglage` = { bloc: { ba1… }, ue: { 'UE 250': taux } } ; les données `D` portent des
      effectifs déjà réduits à leur semaine (`avecAbandons`), si bien que `pe` n'est plus que la part des présents. */
   const [reglage, setReglage] = useState(() => ({ bloc: { ...TAUX_DEFAUT, ...(mesuree != null ? { autre: mesuree } : {}) }, ue: {} }));
   const [voirAbandons, setVoirAbandons] = useState(false);
@@ -184,12 +182,12 @@ export default function SimulateurSalles({ donnees: D0 }) {
   const nCours = useMemo(() => D.salles.filter(estSalleDeCours).length, [D]);
   const heuresSem = useMemo(() => W.map(ww => Object.keys(D.slots).filter(k => k.startsWith(ww + '-')).reduce((t, k) => t + D.slots[k].length, 0)), [D, W]);
   const maxSem = Math.max(1, ...heuresSem);
-  /* LE DEUXIÈME QUADRIMESTRE (3.5.893, tranché : projection sur l'horaire du Q1 en attendant son export). Le milieu du Q2 tombe
+  /* LE DEUXIÈME QUADRIMESTRE. Le milieu du Q2 tombe
      environ cinq mois après le début du Q1 : les effectifs y valent (1 − perte)^5 de ceux du début. Calculé une fois par réglage. */
   const q2 = useMemo(() => {
     const Dab = avecAbandons(D0, reglage, { mois: 5 }), pQ2 = p;
     let i0 = 0, i5 = 0; for (const l of Object.values(D0.slots)) l.forEach(x => { if (x[3] != null) i0 += x[3]; }); for (const l of Object.values(Dab.slots)) l.forEach(x => { if (x[3] != null) i5 += x[3]; });
-    // LES STAGES (3.5.934) : la k-ième semaine de cours du Q2 répond à la k-ième du Q1 ; les classes en stage quittent leurs salles.
+    // LES STAGES : la k-ième semaine de cours du Q2 répond à la k-ième du Q1 ; les classes en stage quittent leurs salles.
     const st = sansLesStages(Dab, D0.stages), Dq2 = st.D;
     const fQ2 = i0 ? i5 / i0 : 1;
     const a = { e: 0, v: 0, g: 0 }, z = { e: 0, v: 0, g: 0 };
@@ -201,7 +199,7 @@ export default function SimulateurSalles({ donnees: D0 }) {
     }
     return { fQ2, a, z, st };
   }, [D, D0, W, p, reglage, libSans]);
-  const prises = (jj, bb) => (D.slots[`${w}-${jj}-${bb}`] || []).filter(x => estSalleDeCours(D.salles[x[0]])).length;   // QUI OCCUPE QUOI (3.5.892) : le dernier local cliqué
+  const prises = (jj, bb) => (D.slots[`${w}-${jj}-${bb}`] || []).filter(x => estSalleDeCours(D.salles[x[0]])).length;   // QUI OCCUPE QUOI : le dernier local cliqué
   const [propAnnee, setPropAnnee] = useState(null);
 
   const orig = useMemo(() => occupants(D, w, j, b), [D, w, j, b]);
@@ -250,7 +248,7 @@ export default function SimulateurSalles({ donnees: D0 }) {
 
   return (
     <div className="campus space-y-4">
-      {/* LA BARRE « CALENDRIER » (3.5.893, projet A retenu par Charles ; « jour en horizontal ») : à gauche les semaines en colonnes,
+      {/* LA BARRE « CALENDRIER » : à gauche les semaines en colonnes,
           hautes comme les cours de la semaine ; à droite la semaine choisie en grille créneaux × jours, colorée par le nombre de salles
           de cours prises ; un clic choisit jour et créneau. Dessous, les deux curseurs : présents et abandons. */}
       <div className="campus-barre">

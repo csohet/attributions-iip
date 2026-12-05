@@ -1,8 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — GESTION → POPULATION (3.1.334)
+// Lucie — GESTION → POPULATION
 //
-// Charles, 14 octobre 2026 : « centraliser les données de pilotage » — sexe, région d'origine,
+// — sexe, région d'origine,
 // nombre par section, nouveaux étudiants, inscrits en année diplômante, « avec de beaux graphes ».
 // Tranché le même jour : l'origine = le DOMICILE (code postal) et la NATIONALITÉ ; l'année
 // diplômante = le BLOC 3, niveau PRINCIPAL de l'étudiant (celui où il a le plus d'unités).
@@ -19,8 +19,7 @@ import { anciensAvant } from './primo.js';
 import { niveauEtudiant } from '../routes/etudiants.js';
 
 
-/* LES CHIFFRES DE RÉFÉRENCE DES ANNÉES PASSÉES (Charles, 14 octobre 2026 : « pour les années
- * antérieures, voici les données que j'ai — il faudrait les intégrer pour avoir des comparaisons »).
+/* LES CHIFFRES DE RÉFÉRENCE DES ANNÉES PASSÉES.
  * Lucie n'a qu'une partie de l'historique : compter ses inscriptions de 2023-2024 donnerait 79
  * étudiants là où l'école en avait 398. Pour une année qui a ses chiffres de référence, ce sont eux
  * qui font foi ; l'année que Lucie porte entière se compte dans Lucie. Repris UNE FOIS du classeur
@@ -78,7 +77,7 @@ try {
     annee_scolaire TEXT NOT NULL, section TEXT NOT NULL,
     ba1 INTEGER, suite INTEGER, total INTEGER NOT NULL, note TEXT, source TEXT,
     maj_le TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (annee_scolaire, section))`);
-  // Pas dans une base de démonstration (3.6.044) : ces chiffres sont ceux de l'IIP.
+  // Pas dans une base de démonstration : ces chiffres sont ceux de l'IIP.
   let baseDemo = false;
   try { baseDemo = !!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'base_demonstration' AND valeur = '1'").get(); } catch { /* */ }
   if (!baseDemo && !db.prepare('SELECT 1 FROM inscrits_reference LIMIT 1').get()) {
@@ -87,7 +86,7 @@ try {
     db.transaction(() => { for (const l of REPRISE_EVOLUTION) ins.run(...l); })();
     console.log(`[migration] inscrits_reference : ${REPRISE_EVOLUTION.length} lignes reprises`);
   }
-  // LE CHIFFRE SE CORRIGE, ET L'ORIGINAL RESTE (Charles, 14 octobre 2026 : « je veux pouvoir éditer
+  // LE CHIFFRE SE CORRIGE, ET L'ORIGINAL RESTE ( : « je veux pouvoir éditer
   // ces données ; si c'est le cas, on mettrait en italique, pour raison scientifique »). La valeur
   // de la source est gardée à côté ; tout changement s'écrit au journal, en ajout seul.
   const cols = db.prepare('PRAGMA table_info(inscrits_reference)').all().map(c => c.name);
@@ -136,8 +135,7 @@ function niveauPrincipal(n) {
 }
 
 /** Les inscrits d'une année, avec leur section (rattachement, sinon l'unité — hors cursus exclu). */
-/* LE SECOND CURSUS COMPTE AUSSI (3.1.390, Charles, 16 octobre 2026 : « tu ne les comptes pas » — Optique
-   « — » en 2026-2027 pour 59 opticiens). Une inscription compte dans la section de rattachement quand l'UE
+/* LE SECOND CURSUS COMPTE AUSSI. Une inscription compte dans la section de rattachement quand l'UE
    en fait partie (tronc commun compris, ou UE hors cursus) ; sinon dans la section de l'UE — l'opticien
    rattaché à Optométrie compte donc dans les deux. L'école le compte toujours une fois. */
 export function inscrits(annee) {
@@ -165,8 +163,7 @@ const premiereSection = lignes => {
 
 const casse = t => String(t || '').trim().toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase());
 
-/* LA CARTE DES COMMUNES (3.5.289, Charles : « une carte des communes concernées avec des couleurs en dégradé en fonction des
-   chiffres ») : chaque code postal belge se rattache à SA commune (code REFNIS de Statbel) par la liste des codes postaux de bpost
+/* LA CARTE DES COMMUNES : chaque code postal belge se rattache à SA commune (code REFNIS de Statbel) par la liste des codes postaux de bpost
    (donnees/cp-nis.json) ; l'écran dessine les communes (public/carte/communes-be.json, contours Statbel 2026). */
 let CP_NIS = null;
 function cpNis() {
@@ -194,13 +191,13 @@ function domicile(fiches) {
 
 export function donneesPopulation(annee, { sections: perim = null, ref = new Date(), sle = 'compris', nouveaux = false, section = null } = {}) {
   const voit = s => !perim || (s && perim.includes(s));
-  // SLE COMPRIS OU EXCLUS (3.5.290, Charles : « s'ils sont SLE, ils sont dedans ? il faudrait pouvoir faire SLE compris et
+  // SLE COMPRIS OU EXCLUS (« s'ils sont SLE, ils sont dedans ? il faudrait pouvoir faire SLE compris et
   // exclus ») : le choix vaut pour toute la page de l'année (pas pour l'évolution, faite de chiffres de référence).
   let sles = new Set();
   try { sles = new Set(db.prepare('SELECT id FROM etudiant WHERE COALESCE(sejour_limite_etudes, 0) = 1').all().map(x => x.id)); } catch { /* colonne absente */ }
   const tousLesInscrits = inscrits(annee).filter(l => voit(l.section));
   const nbSle = new Set(tousLesInscrits.filter(l => sles.has(l.id)).map(l => l.id)).size;
-  // TOUS OU NOUVEAUX (3.5.292, d'après la page de la HELB) : les nouveaux = aucune inscription ni valorisation avant l'année.
+  // TOUS OU NOUVEAUX : les nouveaux = aucune inscription ni valorisation avant l'année.
   const anciensAnnee = anciensAvant(annee);
   const garder = (l, anc) => (sle !== 'exclus' || !sles.has(l.id)) && (!nouveaux || !anc.has(l.id));
   const lignes = tousLesInscrits.filter(l => garder(l, anciensAnnee));
@@ -212,7 +209,7 @@ export function donneesPopulation(annee, { sections: perim = null, ref = new Dat
   const niveauDe = id => { try { return niveauPrincipal(niveauEtudiant(id, annee)) || 'sans niveau'; } catch { return 'sans niveau'; } };
   const niveaux = new Map(ids.map(id => [id, niveauDe(id)]));
 
-  // LE TITRE D'ACCÈS ET LA SITUATION PROFESSIONNELLE (3.5.287, Charles : « le type de titre d'entrée par section, et aussi si
+  // LE TITRE D'ACCÈS ET LA SITUATION PROFESSIONNELLE (« le type de titre d'entrée par section, et aussi si
   // chômeur, travailleur… ») : le titre se lit sur la fiche, la situation dans celle de L'ANNÉE.
   const situations = situationsDeLAnnee(annee);
   const repartir = (idsG, de) => { const r = {}; let connu = 0; for (const id of idsG) { const v = de(id); if (v) { r[v] = (r[v] || 0) + 1; connu++; } } return { r, connu }; };
@@ -270,7 +267,7 @@ export function donneesPopulation(annee, { sections: perim = null, ref = new Dat
       par_section: Object.fromEntries(Object.entries(parS).map(([s, set]) => [s, set.size])) };
   });
 
-  /* TROIS ANNÉES CÔTE À CÔTE (3.5.292, d'après la page de la HELB « Domicile à Bruxelles des nouveaux étudiants ») : le domicile par
+  /* TROIS ANNÉES CÔTE À CÔTE : le domicile par
      commune des inscrits de chacune des trois années — les mêmes filtres (section, SLE, nouveaux). L'adresse est celle de la fiche
      AUJOURD'HUI : Lucie ne garde pas l'adresse de chaque année. */
   const [a0] = String(annee).split('-').map(Number);

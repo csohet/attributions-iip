@@ -100,7 +100,7 @@ function OuiNon({ label, value, onChange }) {
   );
 }
 
-/* LA PROPOSITION DE L'ENSEIGNANT (3.5.224) : depuis son espace, il propose son agenda d'un quadrimestre ; rien n'est écrit tant
+/* LA PROPOSITION DE L'ENSEIGNANT : depuis son espace, il propose son agenda d'un quadrimestre ; rien n'est écrit tant
    qu'on ne l'applique pas ici. Appliquer remplace l'agenda de ce quadrimestre ; refuser demande un mot, qu'il reçoit. */
 function PropositionsDispo({ profId, onAppliquee }) {
   const [liste, setListe] = useState([]);
@@ -130,7 +130,7 @@ function PropositionsDispo({ profId, onAppliquee }) {
 }
 
 // ─── Grille de disponibilités ─────────────────────────────────────────────────
-// Le samedi aussi : des sections y donnent cours (Charles, 10 octobre 2026).
+// Le samedi aussi : des sections y donnent cours.
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 
 function DispoGrid({ base, dispoQ1, setDispoQ1, dispoQ2, setDispoQ2, profId }) {
@@ -184,21 +184,16 @@ function DispoGrid({ base, dispoQ1, setDispoQ1, dispoQ2, setDispoQ2, profId }) {
 }
 
 /* `restreint` : la fiche d'un professeur ouverte par lui-même (« Ma fiche ») —
-   il ne voit que son identité civile et ses coordonnées bancaires (Charles,
-   5 octobre 2026 : « QUE identité civile, coordonnées bancaires et
-   attributions ; PAS le reste »). */
+   il ne voit que son identité civile et ses coordonnées bancaires. */
 export default function ProfFicheModal({ prof, onClose, onSaved, restreint = false, onPrec = null, onSuiv = null, position = null,
-                                        /* ENREGISTRER SANS QUITTER (Charles, 7 octobre 2026 : « j'enregistre mais je
-                                           peux continuer », avec les flèches) : si l'écran le fournit, la fiche reste
+                                        /* ENREGISTRER SANS QUITTER : si l'écran le fournit, la fiche reste
                                            ouverte après l'enregistrement et la liste se rafraîchit derrière. */
                                         onEnregistre = null }) {
-  /* PASSER D'UNE FICHE À L'AUTRE EN SAISIE (Charles, 7 octobre 2026 :
-     « urgence, flèche gauche droite depuis la fiche prof »). Une saisie non
+  /* PASSER D'UNE FICHE À L'AUTRE EN SAISIE. Une saisie non
      enregistrée ne se perd pas sans qu'on l'ait dit. */
   const [touche, setTouche] = useState(false);
   const [enregistreA, setEnregistreA] = useState(null);
-  /* PASSER À LA FICHE VOISINE ENREGISTRE (Charles, 7 octobre 2026 : « passer
-     au suivant doit sauver »). La saisie part, puis on avance ; si
+  /* PASSER À LA FICHE VOISINE ENREGISTRE. La saisie part, puis on avance ; si
      l'enregistrement échoue, on reste sur la fiche, l'erreur sous les yeux.
      « Ma fiche » (une demande à valider) garde la question. */
   const apresSauvegarde = useRef(null);
@@ -430,7 +425,7 @@ export default function ProfFicheModal({ prof, onClose, onSaved, restreint = fal
     setGenPdf(true);
     try {
       const fn = `Fiche_signaletique_${form.nom || ''}_${form.prenom || ''}.pdf`.replace(/\s+/g, '_');
-      // L'APERÇU AVANT D'ENREGISTRER (7 octobre 2026) : la fiche se lit d'abord.
+      // L'APERÇU AVANT D'ENREGISTRER : la fiche se lit d'abord.
       const r = await fetch(`/api/ref/professeurs/${prof.id}/fiche-pdf`, { headers: authHeaders() });
       if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'Génération de la fiche échouée'); }
       ouvrirApercuPdf({ blob: await r.blob(), titre: `Fiche signalétique — ${String(form.nom || '').toUpperCase()} ${form.prenom || ''}`, nomFichier: fn });
@@ -468,13 +463,13 @@ export default function ProfFicheModal({ prof, onClose, onSaved, restreint = fal
       sous={isNew ? 'Identité, statut, coordonnées — rien n’est enregistré avant validation'
         : 'Identité, statut, charges et disponibilités'}
       large="grande" onFermer={onClose}
-      /* L'ŒIL (3.5.084) : la direction voit l'espace enseignant de ce professeur, en lecture seule. */
+      /* L'ŒIL : la direction voit l'espace enseignant de ce professeur, en lecture seule. */
       outils={!isNew && prof?.id && passeRole('admin') ? <OutilFenetre Icone={IconEye} titre="Voir son espace enseignant (lecture seule)" onClick={() => voirEspaceEnseignant(prof.id)} /> : null}
-      /* LES FLÈCHES EN HAUT, À CÔTÉ DU X (Charles, 7 octobre 2026), comme sur
+      /* LES FLÈCHES EN HAUT, À CÔTÉ DU X, comme sur
          la fiche de consultation et la fiche étudiant. */
       navigation={position && (onPrec || onSuiv) ? {
         position: position.i - 1, total: position.n,
-        // aller() enregistre d'abord, puis passe : la fiche ne perd rien.
+        // aller enregistre d'abord, puis passe : la fiche ne perd rien.
         onAller: i => aller(i < position.i - 1 ? onPrec : onSuiv),
       } : null}
       pied={<>
@@ -575,8 +570,7 @@ export default function ProfFicheModal({ prof, onClose, onSaved, restreint = fal
             <TextField label="Compte au nom de" placeholder="si différent du MDP" value={form.compte_titulaire} onChange={v => set('compte_titulaire', v)} />
           </Section>
 
-          {/* 3. Titres de capacité — visibles aussi dans « Ma fiche » (Charles,
-              6 octobre 2026) : le professeur les propose, la direction valide. */}
+          {/* 3. Titres de capacité — visibles aussi dans « Ma fiche » : le professeur les propose, la direction valide. */}
           <Section titre="3 · Titres de capacité" sous={`${titres.length} titre(s)`}
             ouvert={open.titres} onToggle={() => toggle('titres')}>
             <fieldset disabled={restreint} className={`m-0 p-0 border-0 min-w-0 space-y-2${restreint ? ' opacity-60' : ''}`}>
@@ -738,8 +732,7 @@ export default function ProfFicheModal({ prof, onClose, onSaved, restreint = fal
           <Section titre="6 ter · Fonctions — direction, secrétariat, coordinations"
             sous={missions.length ? `${missions.length} mission(s)` : 'Aucune mission'}
             ouvert={open.missions} onToggle={() => toggle('missions')}>
-            {/* LES FONCTIONS SE RÈGLENT ICI AUSSI (7 octobre 2026 : « je mets où
-                la fonction de direction ? ») — le renvoi visait un écran supprimé. */}
+            {/* LES FONCTIONS SE RÈGLENT ICI AUSSI — le renvoi visait un écran supprimé. */}
             {isNew ? <p className="text-sm text-slate-500">Les fonctions se posent une fois la fiche créée.</p>
               : <FonctionsPanel profId={prof.id} />}
           </Section>
@@ -796,7 +789,7 @@ export default function ProfFicheModal({ prof, onClose, onSaved, restreint = fal
                     <option value="COORD">Coordination</option>
                   </select>
                 </label>
-                {/* LE BARÈME HELB (3.5.508, Charles : « le 501 c'est pas le 502 ») : il fixe le prix réel de la personne dans IIP et HELB. */}
+                {/* LE BARÈME HELB : il fixe le prix réel de la personne dans IIP et HELB. */}
                 <label className="block">
                   <span className="text-xs text-slate-500">Barème HELB</span>
                   <select value={form.bareme_helb || ''} onChange={v => set('bareme_helb', v.target.value || null)} className="controle w-full max-w-xs">

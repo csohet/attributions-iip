@@ -1,8 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { ouvrirOngletAttente } from './ongletAttente.js';
 /**
- * VOIR L'ESPACE COMME LA PERSONNE (3.1.518 pour l'étudiant, 3.5.084 pour l'enseignant ; Charles : « dans la barre bleue,
- * le petit œil, si on a accès à son portail — la direction »). L'onglet s'ouvre AU CLIC (sinon l'iPad le bloque) ; le lien
+ * VOIR L'ESPACE COMME LA PERSONNE. L'onglet s'ouvre AU CLIC (sinon l'iPad le bloque) ; le lien
  * d'une minute, à usage unique, y arrive ensuite. Lecture seule, tracé au nom de qui l'ouvre.
  */
 import { authHeaders } from './api.js';

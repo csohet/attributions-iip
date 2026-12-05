@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * TOUTES LES PIÈCES D'UN ÉTUDIANT, EN UNE LISTE (Charles, 29 septembre 2026 :
- * « je dois pouvoir sortir TOUS les documents étudiants depuis Éditions —
- * c'est pour simplifier le travail de mon équipe »).
+ * TOUTES LES PIÈCES D'UN ÉTUDIANT, EN UNE LISTE.
  *
  * UNE SEULE LISTE, DEUX PORTES : Éditions (on choisit l'étudiant) et la fiche
  * de l'étudiant (« Imprimer ou envoyer »). Deux listes écrites à la main
@@ -36,14 +34,14 @@ export default function PiecesEtudiant({ etud, annee }) {
   const [cep, setCep] = useState(null);
   const [dossierAR, setDossierAR] = useState(null);
   const [modale, setModale] = useState(null);
-  /* LES SECTIONS DU PARCOURS (3.5.666) : passé par plusieurs sections, l'étudiant a ses attestations de chaque section à
+  /* LES SECTIONS DU PARCOURS : passé par plusieurs sections, l'étudiant a ses attestations de chaque section à
      part — « toutes les années » se demande alors section par section. */
   const [sectionsAtt, setSectionsAtt] = useState(null);    // 'motivation' | 'annexe1' | 'annexe2'
   const [erreur, setErreur] = useState(null);
   const [enCours, setEnCours] = useState(null);
   const [envoi, setEnvoi] = useState(null);       // la pièce à envoyer : attestations, une par unité
 
-  // Les années de son parcours, pour les annexes de l'Office des Étrangers (3.5.358) : la dernière où il est inscrit par défaut.
+  // Les années de son parcours, pour les annexes de l'Office des Étrangers : la dernière où il est inscrit par défaut.
   const [annees, setAnnees] = useState([]);
   useEffect(() => {
     if (!id) return;
@@ -61,13 +59,11 @@ export default function PiecesEtudiant({ etud, annee }) {
   }, [id, annee]);
 
   const destinataire = { type: 'etudiant', id, nom: nomDe(etud) };
-  /* LE PDF EST LA SORTIE, L'APERÇU L'EXCEPTION (Charles, 29 septembre 2026 :
-     « je veux que ça sorte avec bas de page, et pas en mode HTML »). Le PDF
+  /* LE PDF EST LA SORTIE, L'APERÇU L'EXCEPTION. Le PDF
      serveur pose le pied sur CHAQUE feuille, en A4 imposé ; l'aperçu du
      navigateur ne le garantit pas. L'aperçu reste pour envoyer par courriel. */
   const [sortie, setSortie] = useState('pdf');     // pdf | apercu
-  /* LE PDF S'OUVRE, ET IL RESTE À PORTÉE (1er octobre 2026 : « je ne sais pas
-     sortir son bulletin ») : un téléchargement silencieux ne se voit pas — on
+  /* LE PDF S'OUVRE, ET IL RESTE À PORTÉE : un téléchargement silencieux ne se voit pas — on
      croit que rien ne s'est passé. Il s'ouvre dans un onglet, et la pièce reste
      nommée ici, avec de quoi la rouvrir ou l'enregistrer. */
   const [produit, setProduit] = useState(null);       // { url, nom }
@@ -80,7 +76,7 @@ export default function PiecesEtudiant({ etud, annee }) {
   const apercu = async (cle, url, titre, typeDoc, { orientation = 'portrait' } = {}) => {
     setEnCours(cle); setErreur(null);
     try {
-      // LA QUESTION DES 17 HEURES (3.5.357) : la fenêtre avant l'attestation d'inscription.
+      // LA QUESTION DES 17 HEURES : la fenêtre avant l'attestation d'inscription.
       if (url.includes('/attestation-inscription')) {
         const ch = await demanderDixSept({ annee, ids: [id] });
         if (!ch) return;
@@ -109,8 +105,7 @@ export default function PiecesEtudiant({ etud, annee }) {
       telecharger(await rp.blob(), `${nomFichier}.pdf`);
     } catch (e) { setErreur(e.message); } finally { setEnCours(null); }
   };
-  /* TOUTES LES ATTESTATIONS EN UN ENVOI, UN PDF CHACUNE (3.1.471, Charles, à la demande de Mati
-     Aevaliotis : « un seul envoi, mais chaque document est indépendant »). */
+  /* TOUTES LES ATTESTATIONS EN UN ENVOI, UN PDF CHACUNE. */
   const envoyerToutes = async () => {
     setEnCours('envoi-att'); setErreur(null);
     try {
@@ -134,7 +129,7 @@ export default function PiecesEtudiant({ etud, annee }) {
     } catch (e) { setErreur(e.message); } finally { setEnCours(null); }
   };
 
-  /* L'ATTESTATION STIB (3.5.524) : le formulaire officiel rempli, déjà en PDF. Lucie vérifie les seuils de la STIB ; s'ils ne sont pas
+  /* L'ATTESTATION STIB : le formulaire officiel rempli, déjà en PDF. Lucie vérifie les seuils de la STIB ; s'ils ne sont pas
      atteints, elle dit pourquoi et le secrétariat peut la produire quand même (c'est l'école qui certifie). */
   const stib = async () => {
     setEnCours('stib'); setErreur(null);

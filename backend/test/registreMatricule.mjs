@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* Banc du registre matricule et de l'exemption par année (3.5.238). node test/registreMatricule.mjs */
+/* Banc du registre matricule et de l'exemption par année. node test/registreMatricule.mjs */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucie-rm-'));
 process.env.DB_PATH = path.join(dir, 'test.db');
@@ -38,7 +38,7 @@ const b = l.find(x => x.nom === 'BERNARD');
 t('date de naissance et matricule', b.date_naissance === '1999-05-06' && b.matricule === 'M2');
 const prec = R.registreMatricule({ annee: '2025-2026' });
 t('l’année précédente le porte', prec.length === 1 && prec[0].nom === 'ANCIEN', prec.map(x => x.nom));
-// Évaluations et dates des UE (3.5.239)
+// Évaluations et dates des UE
 db.exec("CREATE TABLE IF NOT EXISTS attribution (id INTEGER PRIMARY KEY, annee_scolaire TEXT, ue_num INTEGER, code_cours TEXT, professeur_id INTEGER)");
 db.exec("CREATE TABLE IF NOT EXISTS professeur (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT)");
 db.exec("CREATE TABLE IF NOT EXISTS epreuve_session1 (ue_num INTEGER, annee_scolaire TEXT, cours_code TEXT, s1_date TEXT, s1_heure TEXT, s1_local TEXT)");

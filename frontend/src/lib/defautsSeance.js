@@ -45,7 +45,7 @@ export const DEFAUTS = {
  * Ce qu'on propose pour une séance vide. `seance` est ce que la base porte
  * déjà : on ne remplace jamais une valeur enregistrée.
  */
-/* LES DÉLAIS DES PROCÉDURES (3.5.338) : `delais` vient du serveur (lib/delaisSessions.js) — visite J+1 après la délibération,
+/* LES DÉLAIS DES PROCÉDURES : `delais` vient du serveur (lib/delaisSessions.js) — visite J+1 après la délibération,
    seconde session au moins 7 jours après la visite. À défaut, les anciens défauts. */
 export function proposition(seance, now = new Date(), delais = null) {
   const dateS = seance?.date_seance || iso(now);
@@ -63,7 +63,7 @@ export function proposition(seance, now = new Date(), delais = null) {
   };
 }
 
-/** CE QUE LES PROCÉDURES DISENT D'UNE DATE POSÉE (3.5.338) : des avertissements, jamais un blocage. */
+/** CE QUE LES PROCÉDURES DISENT D'UNE DATE POSÉE : des avertissements, jamais un blocage. */
 export function avertissementsDates({ delib, visite, ev2, rdv = false }, delais) {
   if (!delais || !delib) return [];
   const j = d => new Date(`${d}T12:00:00`).getTime();

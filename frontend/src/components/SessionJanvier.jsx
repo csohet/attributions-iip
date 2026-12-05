@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA SESSION DE JANVIER (3.5.935, Charles : « il gère les horaires de la période de janvier, qui ne sont PAS gérés dans Hyperplanning » ;
- * tranché : janvier entre dans la simulation, effectifs calculés, places en examen, Lucie propose les locaux et rend le même Excel).
+ * LA SESSION DE JANVIER.
  * Onglet de la simulation (Lucie et lien de la HELB). La règle : `lib/sessionJanvier.js`.
  */
 import { useMemo, useRef, useState } from 'react';
@@ -20,7 +19,7 @@ const TEINTE = { ecrit: COUL.marine, cours: COUL.bleu, oral: COUL.orange };
 const NATURE = { ecrit: 'écrit', cours: 'cours, TP', oral: 'oral', aucune: 'sans local' };
 const H0 = 8 * 60, H1 = 21 * 60;
 
-/* LA RETOUCHE D'UNE ACTIVITÉ (3.5.941) : un à cinq locaux de la feuille des places, avec le nombre d'étudiants dans chacun ;
+/* LA RETOUCHE D'UNE ACTIVITÉ : un à cinq locaux de la feuille des places, avec le nombre d'étudiants dans chacun ;
    « occupé » dit ce qui est déjà posé à la même heure (on peut le prendre quand même : deux écrits à deux classes). */
 function Retouche({ l, r, P, L, onFixer, onRendre, onFermer }) {
   const [lignes, setLignes] = useState(() => (r?.locaux?.length ? r.locaux.map(([a, b]) => [a, b ?? '']) : [['', l.eff ?? '']]));
@@ -60,7 +59,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
   const [journal, setJournal] = useState(null);
   const [jour, setJour] = useState(null);
   const [erreur, setErreur] = useState(null);
-  /* 3.5.986 — Sortir → Éditions : l'horaire de janvier rempli (Excel) se déclare à Éditions (Charles, 4 décembre 2026). */
+  /* Sortir → Éditions : l'horaire de janvier rempli (Excel) se déclare à Éditions. */
   const enRailEd = useEditionsEcran(simulationId && D.examens ? [{ cle: 'salles-janvier-xlsx', label: 'L’horaire des examens de janvier, rempli (.xlsx)', description: 'Le classeur du campus, LOCAL et NBRE ETUDIANTS remplis', onClick: () => fichierRef.current?.() }] : []);
   const fichierRef = useRef(null);
   if (!D.examens) return (
@@ -109,7 +108,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
       <TeteCampus titre="La session de janvier"
         sous={`${fmt(L.length)} lignes de l’horaire du campus, du ${dateC(P.jours[0])} au ${dateC(P.jours[P.jours.length - 1])} — hors Hyperplanning. Effectifs calculés par Lucie, places en examen de la feuille des locaux.`}
         etapes={simulationId ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {/* L'IMPRESSION SE FAIT DANS ÉDITIONS (3.5.942) : Organisation → Les salles du campus, au choix (visuel, listes, jours, statistiques). */}
+          {/* L'IMPRESSION SE FAIT DANS ÉDITIONS : Organisation → Les salles du campus, au choix (visuel, listes, jours, statistiques). */}
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: COUL.marine }}>
             <OuvrirEditions titre="Imprimer — Éditions → Organisation → Les salles du campus" ongletInitial="organisation" perimetre={{ salles: { simulation: simulationId } }} />
             Imprimer (Éditions)</span>
@@ -130,8 +129,7 @@ export default function SessionJanvier({ donnees: D0, simulationId = null }) {
         </div>}
       </Bloc>
 
-      {/* 3.5.986 — Trois tuiles qui disent un état (écrits, sans place, hors liste) ; le reste en chiffres (Charles : « la couleur
-          reste, et elle dit un état »). */}
+      {/* Trois tuiles qui disent un état (écrits, sans place, hors liste) ; le reste en chiffres. */}
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
         <Tuile etat="fort" chiffre={fmt(tout.ecrits)} libelle={`écrits, ${fmt(tout.etudiants)} étudiants à asseoir`} />
         <Tuile etat={tout.sansPlace ? 'corriger' : 'reussi'} chiffre={fmt(tout.sansPlace)} libelle="activités sans assez de place" />

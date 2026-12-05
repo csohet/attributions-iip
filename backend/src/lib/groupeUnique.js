@@ -2,8 +2,8 @@
 // (CS) Lucie — Charles Sohet
 import db from '../db/index.js';
 
-/* UNE ORGANISATION À UN SEUL GROUPE (3.5.843, Charles, 1er décembre 2026 — UE 335 : « le groupe C ne compte aucun étudiant »).
-   La répartition du 3 novembre avait rangé les 26 étudiants de l'organisation 2 sous « Ts » (ou sans groupe), alors que ses
+/* UNE ORGANISATION À UN SEUL GROUPE.
+   La répartition avait rangé les 26 étudiants de l'organisation 2 sous « Ts » (ou sans groupe), alors que ses
    attributions nomment ce groupe « C ». Règle : quand les attributions d'un cours, pour une organisation (et une activité),
    ne portent qu'UN nom de groupe, « Ts » et « sans groupe » y valent ce groupe. Appliquée au démarrage et après chaque
    enregistrement de la répartition ; elle ne touche jamais un étudiant placé dans un groupe nommé. */
@@ -18,7 +18,7 @@ export function rangerGroupeUnique({ annee = null, cours = null } = {}) {
   const maj = db.prepare(`UPDATE etudiant_cours_groupe SET groupe_code = ?, maj_le = datetime('now'), maj_par = 'Lucie (groupe unique)'
     WHERE annee_scolaire = ? AND cours_code = ? AND activite_id = ? AND COALESCE(num_organisation, 1) = ?
       AND (groupe_code IS NULL OR TRIM(groupe_code) = '' OR UPPER(TRIM(groupe_code)) = 'TS')`);
-  /* LES PASSAGES D'EXAMEN SUIVENT (3.5.844) : un passage qui choisissait « Ts » choisit désormais le groupe où ces étudiants sont
+  /* LES PASSAGES D'EXAMEN SUIVENT : un passage qui choisissait « Ts » choisit désormais le groupe où ces étudiants sont
      rangés — sans quoi ils sortiraient des listes d'examen. Seulement quand plus aucun étudiant du cours n'est sous « Ts ». */
   const restants = db.prepare(`SELECT COUNT(*) n FROM etudiant_cours_groupe WHERE annee_scolaire = ? AND cours_code = ? AND UPPER(TRIM(groupe_code)) = 'TS'`);
   const passages = (() => { try { return db.prepare(`SELECT id, groupes FROM epreuve_passage WHERE annee_scolaire = ? AND cours_code = ?`); } catch { return null; } })();

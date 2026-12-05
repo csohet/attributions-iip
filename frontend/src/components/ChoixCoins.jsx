@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { COINS, coinsDe } from '../lib/design.js';
 
-/* LES COINS À ARRONDIR, UN PAR UN (12 octobre 2026, Charles). Une petite tuile et ses quatre coins :
+/* LES COINS À ARRONDIR, UN PAR UN. Une petite tuile et ses quatre coins :
    un clic sur un coin l'arrondit ou le redresse. La valeur est « hg,hd,bd,bg » (ceux qui sont arrondis). */
 const NOMS = { hg: 'haut gauche', hd: 'haut droit', bd: 'bas droit', bg: 'bas gauche' };
 export default function ChoixCoins({ valeur, onChange, disabled = false }) {

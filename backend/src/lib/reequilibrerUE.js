@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * RÉÉQUILIBRER LES COURS ET L'AUTONOMIE D'UNE UE (3.5.875, Charles, 1er décembre 2026, UE 255 : « un outil pour solutionner ce
- * problème de répartition ; une aide qui va proposer de mettre XX en autonomie » ; tranché : basculer le surplus vers l'autonomie
- * en restant dans la règle de l'autonomie, sinon compléter jusqu'au multiple supérieur ; appliqué ligne par ligne, simulation
- * d'abord).
+ * RÉÉQUILIBRER LES COURS ET L'AUTONOMIE D'UNE UE.
  *
  * Organisation par organisation (et section), pour chaque cours dont les périodes attribuées (lignes IIP et HELB, hors congé, hors Z,
  * hors encadrement 91-99) ne tombent pas sur un multiple du dossier :

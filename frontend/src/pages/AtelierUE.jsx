@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * UNE UNITÉ, TROIS FACES (Charles, 8 octobre 2026 : « il faut un onglet qui
- * reprend pondération, DUE et tableau de croisement »).
+ * UNE UNITÉ, TROIS FACES.
  *
  * Les trois parlent du même objet et se nourrissent l'une l'autre : le
  * descriptif écrit le programme par cours, le croisement relie ses points aux
@@ -25,12 +24,11 @@ import { BulleAide, Encadre, MenuPoints } from '../components/ui.jsx';
 import PonderationsUE from './PonderationsUE.jsx';
 import CroisementUE, { proposer } from '../components/CroisementUE.jsx';
 
-/* TROIS ÉTAPES, DANS L'ORDRE DU TRAVAIL (Charles, 8 octobre 2026 : « mets-le sous
-   forme d'étapes 1, 2 et 3 — pense la chose de manière globale »). On croise
+/* TROIS ÉTAPES, DANS L'ORDRE DU TRAVAIL. On croise
    d'abord les acquis et le programme ; la pondération en découle ; le descriptif
    s'écrit sur cette base et se valide. */
 const FACES = [
-  // L'ÉTAPE 0 (3.5.099, Charles : « le dossier pédagogique en étape 0, puis cliquable au besoin ») : lire avant de croiser.
+  // L'ÉTAPE 0 : lire avant de croiser.
   ['dossier', 'Lire le dossier pédagogique', IconBook, 0],
   ['croisement', 'Croiser les acquis et le programme', IconTable, 1],
   ['ponderation', 'Pondérer', IconPercentage, 2],
@@ -83,13 +81,10 @@ export function etats(due, liens) {
   return o;
 }
 
-/* LA LIGNE DE PROGRESSION, EN TROIS BOULES (3.1.383, Charles, 15 octobre 2026 : « la ligne de progression en
-   3 parties, comme prévu dans notre mise en page, avec les boules ; bloquer l'étape 2 tant que 1 n'est pas
-   faite »). Les pastilles et le trait de la maison (graphiques.jsx) ; une étape s'ouvre quand celle d'avant
+/* LA LIGNE DE PROGRESSION, EN TROIS BOULES. Les pastilles et le trait de la maison (graphiques.jsx) ; une étape s'ouvre quand celle d'avant
    est faite — « sans objet » (épreuve intégrée, aucun cours évalué) vaut faite. */
 export const etapeFaite = e => e === 'fait' || e === 'neutre';
-/* PLUS DE BLOCAGE (3.5.179, Charles, 7 novembre 2026 : « j'ai changé d'avis, on doit pouvoir accéder à toutes les étapes sans
-   blocage ») : chaque étape s'ouvre, à tout moment ; la frise dit seulement ce qui est fait. Les règles d'ordre restent écrites
+/* PLUS DE BLOCAGE : chaque étape s'ouvre, à tout moment ; la frise dit seulement ce qui est fait. Les règles d'ordre restent écrites
    dessous, inactives, au cas où l'on y reviendrait. */
 const ORDRE_IMPOSE = false;
 export function verrouDe(k, et) {
@@ -99,11 +94,10 @@ export function verrouDe(k, et) {
   if (k === 'descriptif' && et.ponderation && !etapeFaite(et.ponderation.etat)) return "Terminez d'abord l'étape 2 : la pondération conforme au croisement.";
   return null;
 }
-/* LA DIRECTION PASSE (Charles, 15 octobre 2026 : « en tant que directeur, je dois pouvoir sauter les étapes
-   sans pour autant les valider — sinon je ne sais pas voir ce qu'il y a partout »). Le cadenas reste
+/* LA DIRECTION PASSE. Le cadenas reste
    affiché, l'étape s'ouvre quand même ; rien n'est coché pour autant. */
 const passeLesVerrous = () => ['admin', 'directeur', 'directeur_adjoint'].includes(getUser()?.role);
-/* LE FILET ENTRE LES ÉTAPES RESTE VISIBLE (3.5.267, Charles : « il disparaît si on clique sur le nombre ») : le bouton d'une étape
+/* LE FILET ENTRE LES ÉTAPES RESTE VISIBLE : le bouton d'une étape
    couvrait toute la largeur et prenait un fond au survol et au clic, qui cachait le filet posé dessous. Plus de fond : le survol
    colore le libellé. */
 function Frise({ faces, ouvertes, face, onFace, et, passe = false }) {
@@ -138,8 +132,7 @@ const ecrireMemo = v => { try { localStorage.setItem(MEMO, JSON.stringify(v)); }
 
 /* `faces` : celles qu'on ouvre ici — Mes cours n'ouvre pas la pondération, que
    l'enseignant ne règle pas. */
-/* LES FACES SONT DANS LE RAIL (Charles, 8 octobre 2026 : « tu n'as pas mis le menu
-   dans le rail en glissant, comme normal »). Dans un axe, elles s'inscrivent dans
+/* LES FACES SONT DANS LE RAIL. Dans un axe, elles s'inscrivent dans
    le tiroir ; dans Mes cours, qui tient son propre rail, l'écran parent les y pose
    (`railPropre = false`, `face` et `onFace` fournis). `faces` : celles qu'on ouvre
    ici — Mes cours n'ouvre pas la pondération, que l'enseignant ne règle pas. */
@@ -151,7 +144,7 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
   const [erreur, setErreur] = useState(null);
   const [section, setSection] = useState(memo.section || '');
   const [ue, setUe] = useState(memo.ue || null);
-  const [dp, setDp] = useState(null);   // la fiche du dossier pédagogique ouverte (3.5.098)
+  const [dp, setDp] = useState(null);   // la fiche du dossier pédagogique ouverte
   const [faceLocale, setFaceLocale] = useState(ouvertes.some(f => f[0] === faceInitiale) ? faceInitiale : ouvertes[0][0]);
   // Un clic sur une étape du rail quand l'écran n'était pas encore ouvert : l'axe
   // l'a notée (`lucie.outil`), on l'ouvre directement.
@@ -166,8 +159,7 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
   const setFace = onFace || setFaceLocale;
   const [numero, setNumero] = useState('');
   const [suivi, setSuivi] = useState({});
-  /* QUI NE PEUT PAS ÉCRIRE LIT TOUTES LES ÉTAPES (3.5.144, Charles : « si pas référent ou coordination, elle doit voir toutes les
-     étapes en lecture pour avoir l'info ») : les verrous de l'ordre du travail ne gardent que ceux qui rédigent. */
+  /* QUI NE PEUT PAS ÉCRIRE LIT TOUTES LES ÉTAPES : les verrous de l'ordre du travail ne gardent que ceux qui rédigent. */
   const [lecture, setLecture] = useState(false);
   const [pourquoi, setPourquoi] = useState(null);
   const [etape3, setEtape3] = useState(false);
@@ -232,8 +224,7 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
 
   return (
     <div className="p-4 space-y-3">
-      {/* 3.5.986 — une barre, une ligne : UE (avec son n°) · section | Dossier pédagogique · Plus (Charles, 4 décembre 2026 :
-          « tout d'un coup, tout est bon, on code »). La lecture seule et le réglage « qui rédige » y vivent, en « ? » et en « Plus ». */}
+      {/* une barre, une ligne : UE (avec son n°) · section | Dossier pédagogique · Plus. La lecture seule et le réglage « qui rédige » y vivent, en « ? » et en « Plus ». */}
       <div className="flex flex-nowrap items-center gap-2">
         <h2 className="titre-carte mr-auto min-w-0 flex-1 truncate" title={u ? `UE ${u.ue_num} — ${u.ue_nom}` : ''}>
           {u ? <>UE {u.ue_num} — {u.ue_nom}</> : 'Unité'}
@@ -247,8 +238,7 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
         </select>
         <input className="controle w-24" inputMode="numeric" placeholder="n° d'UE" value={numero} aria-label="Aller à l'unité n°"
           onChange={e => setNumero(e.target.value.replace(/\D/g, ''))} onKeyDown={e => { if (e.key === 'Enter') allerA(numero); }} />
-        {/* LE DOSSIER PÉDAGOGIQUE AVANT DE CROISER (3.5.098, Charles : « il manque un aperçu du DP avant de faire cela ; il n'est
-            visible que dans Config ») : la même fiche que Configuration → Unités et cours, ouverte sur son contenu. */}
+        {/* LE DOSSIER PÉDAGOGIQUE AVANT DE CROISER : la même fiche que Configuration → Unités et cours, ouverte sur son contenu. */}
         {ue && <button type="button" className="bouton controle inline-flex items-center gap-1.5" onClick={ouvrirDP}>
           <IconBook size={15} /> Dossier pédagogique</button>}
         {ue && lecture && (
@@ -260,8 +250,8 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
                 : `Lecture seule${pourquoi ? ` — ${pourquoi}` : ''} Les enseignants qui donnent cours dans l’unité et la coordination rédigent ; vous voyez chaque étape.`}
             </BulleAide>
           </span>)}
-        {/* CE QUE LES ENSEIGNANTS RÉDIGENT (3.5.421) : réglé par section, par la direction ou la coordination de la section ; dans
-            « Plus » depuis 3.5.986. */}
+        {/* CE QUE LES ENSEIGNANTS RÉDIGENT : réglé par section, par la direction ou la coordination de la section ; dans
+            « Plus ». */}
         {ue && redaction?.peut_regler && (
           <MenuPoints libelle="Plus" items={[
             { label: `${redaction.mode === 'etape3' ? '✓ ' : ''}En ${redaction.section}, les enseignants rédigent l’étape 3 seulement`, onClick: () => reglerRedaction('etape3') },
@@ -270,8 +260,7 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
       </div>
       {dp && <UEModal ue={dp.ue} sections={dp.sections} ongletInitial="contenu" lecture onClose={() => setDp(null)} onSaved={() => setDp(null)} />}
 
-      {/* LE PETIT TRAIN, SUIVANT DANS LA MÊME LIGNE (3.5.991, proposition A validée : « fait en vert, l'étape en cours marquée,
-          chaque wagon cliquable ; un seul bouton fort, Suivant »). */}
+      {/* LE PETIT TRAIN, SUIVANT DANS LA MÊME LIGNE. */}
       {ue && (() => {
         const ids = ouvertes.map(f => f[0]);
         const i = ids.indexOf(face), suiv = i >= 0 && i < ouvertes.length - 1 ? ouvertes[i + 1] : null;
@@ -288,7 +277,7 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
               onClick={() => { setFace(suiv[0]); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Suivant <IconArrowRight size={15} /></button>}
           </div>);
       })()}
-      {/* 3.5.986 — UN SEUL TRAIN (Charles, 4 décembre 2026 : « les étapes affichées quatre fois ») : la frise ci-dessus, et un
+      {/* UN SEUL TRAIN : la frise ci-dessus, et un
           « Étape suivante » en bas. Les étapes ne sont plus dans le rail d'Organisation, ni en haut de l'écran. */}
 
       {ue && !lecture && verrouDe(face, suivi) && (
@@ -298,12 +287,11 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
             <button type="button" className="bouton ml-auto" onClick={() => setFace('croisement')}>Aller à l'étape 1</button>
           </div>
         </Encadre>)}
-      {/* PASSER D'UNE ÉTAPE À L'AUTRE SE VOIT (3.5.253, Charles : « on ne sait pas passer l'étape 2 ni 3… moi je sais, mais Amélie
-          ne sait pas, ni les coordinations ni les profs ») : les boules de la frise s'ouvrent au clic, mais rien ne le disait, et
+      {/* PASSER D'UNE ÉTAPE À L'AUTRE SE VOIT : les boules de la frise s'ouvrent au clic, mais rien ne le disait, et
           « Étape suivante » n'apparaissait qu'après un enregistrement. Une barre, en haut et au bas de chaque étape. */}
       {ue && face === 'dossier' && <ApercuDossier key={ue} ueNum={ue} />}
       {ue && face === 'croisement' && <CroisementUE key={ue} ueNum={ue} onEnregistre={() => lireSuivi(ue)} />}
-      {/* FIXER DES PONDÉRATIONS DÉJÀ JUSTES (3.5.657) : seule la direction les fixe, et elle n'avait aucun geste pour le faire sans
+      {/* FIXER DES PONDÉRATIONS DÉJÀ JUSTES : seule la direction les fixe, et elle n'avait aucun geste pour le faire sans
           les modifier — la DUE restait alors invalidable. */}
       {ue && face === 'ponderation' && ['admin', 'directeur', 'directeur_adjoint'].includes(getUser()?.role) && suivi.descriptif?.etat !== 'fait'
         && !suivi.ponderation_fixee && suivi.ponderation && (
@@ -322,7 +310,7 @@ export default function AtelierUE({ faceInitiale = 'croisement', faces = FACES.m
     </div>);
 }
 
-/* 3.5.986 — UN SEUL « ÉTAPE SUIVANTE », EN BAS (Charles, 4 décembre 2026) : revenir en arrière se fait par la frise. */
+/* UN SEUL « ÉTAPE SUIVANTE », EN BAS : revenir en arrière se fait par la frise. */
 function EtapeSuivante({ ouvertes, face, setFace }) {
   const i = ouvertes.findIndex(f => f[0] === face);
   const suiv = i >= 0 && i < ouvertes.length - 1 ? ouvertes[i + 1] : null;

@@ -2,8 +2,7 @@
 /**
  * LES FONCTIONS D'UNE PERSONNE (direction, secrétariat, coordinations…), pour
  * l'année de travail — dans la fiche de consultation ET dans la fiche de
- * saisie (Charles, 7 octobre 2026 : « je mets où la fonction de direction ? »
- * — la fiche de saisie renvoyait à un écran supprimé). Un seul chemin
+ * saisie. Un seul chemin
  * d'écriture : PUT /ref/personnel-mission.
  *
  * L'ETP fait le coût des fonctions (Rapport statistique) : en

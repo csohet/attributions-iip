@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
-/* LA SECTION DE DÉMONSTRATION (Charles, 4 décembre 2026 : le 7 décembre, Lucie 4 est présentée au cabinet de la ministre, sur la dev ;
-   il faut une section FICTIVE, prête dans Organisation → Préparer l'année, sans aucune personne réelle).
+/* LA SECTION DE DÉMONSTRATION.
    Réservée au développement (la route refuse ailleurs). Simulation d'abord : `sectionDemo({ ecrire: false })` rend ce qui serait
    écrit ; `ecrire: true` l'écrit dans une transaction. Idempotente : relancer remet la section à neuf (même UE, mêmes cours, même
    verre), sans rien doubler.
@@ -18,8 +17,7 @@
      · la DUE de l'année, validée (table due) — le champ `due` de croisement-locaux ;
      · les nouveaux attendus du BE1 (simu_effectif, clé du bloc) et l'effectif saisi des UE de BE2 (clé « ue:N ») : la projection
        et la simulation en tirent groupes, périodes et ETP ;
-     · (4 décembre 2026, Charles : « BE1 et BE2, des UE dépendantes, un stage, une épreuve intégrée ; un historique de réussite sur
-       5 ans ») un BES de 120 ECTS en huit UE, ses prérequis légaux (ue_prerequis, section DEMO), l'épreuve intégrée cochée
+     · un BES de 120 ECTS en huit UE, ses prérequis légaux (ue_prerequis, section DEMO), l'épreuve intégrée cochée
        (ue_epreuve_integree), le référentiel des cinq années passées et, sur ces années, des étudiants FICTIFS et leurs résultats
        (ecrireHistorique). Aucune personne réelle ; aucune adresse de courriel. */
 import db from '../db/index.js';
@@ -28,7 +26,7 @@ export const SECTION = 'DEMO';
 export const LIBELLE = 'Brevet de l’enseignement supérieur de démonstration (BES, 120 ECTS)';
 export const ANNEE_DEMO = '2027-2028';
 
-// Le dossier fictif : un BES de 120 ECTS en deux blocs (Charles, 4 décembre 2026 : « BE1 et BE2, des UE dépendantes, un stage, une
+// Le dossier fictif : un BES de 120 ECTS en deux blocs ( : « BE1 et BE2, des UE dépendantes, un stage, une
 // épreuve intégrée » ; « la 1 donne accès à la 2 en BE1, la 2 et la 3 donnent accès à la 4 »). per = périodes du cours (dossier) ;
 // type = activité d'enseignement ; local = type de local ; prerequis = UE à réussir avant (prérequis légaux de la section).
 const UES = [
@@ -150,7 +148,7 @@ function points(n) {
   return t;
 }
 
-/* L'HISTORIQUE DE LA SECTION (Charles, 4 décembre 2026 : « un historique de réussite, sur 5 ans par exemple »). Des étudiants FICTIFS
+/* L'HISTORIQUE DE LA SECTION. Des étudiants FICTIFS
    (section de rattachement DEMO, sans adresse de courriel : aucun envoi ne peut partir vers eux) et leurs inscriptions, année par année,
    tirées au sort avec une graine fixe — relancer redonne le même historique. Les règles suivies : une promotion entre chaque année en BE1 ;
    une UE ne se prend que si ses prérequis sont réussis à un quadrimestre antérieur ; le BE2 s'ouvre à partir de la deuxième année ; une UE
@@ -167,7 +165,7 @@ const PRENOMS_DEMO = { F: ['Marie', 'Julie', 'Sarah', 'Laura', 'Camille', 'Manon
 const COMMUNES_DEMO = [['1070', 'Anderlecht'], ['1000', 'Bruxelles'], ['1080', 'Molenbeek-Saint-Jean'], ['1190', 'Forest'], ['1030', 'Schaerbeek'],
   ['1060', 'Saint-Gilles'], ['1050', 'Ixelles'], ['1180', 'Uccle'], ['1700', 'Dilbeek'], ['1600', 'Sint-Pieters-Leeuw'], ['1420', "Braine-l'Alleud"],
   ['1480', 'Tubize'], ['1300', 'Wavre'], ['7000', 'Mons'], ['6000', 'Charleroi']];
-// L'UE délibérée EN DIRECT le 7 décembre : ses notes sont encodées pour l'année en cours, sa séance est ouverte, aucune décision.
+// L'UE délibérée EN DIRECT : ses notes sont encodées pour l'année en cours, sa séance est ouverte, aucune décision.
 export const UE_EN_DIRECT = 9001;
 const DATE_EN_DIRECT = '2026-12-07';
 const REUSSITE = { 9001: 0.72, 9002: 0.8, 9003: 0.86, 9004: 0.9, 9005: 0.76, 9006: 0.84, 9007: 0.9, 9008: 0.86 };

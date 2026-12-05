@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES TEXTES DE L'IIP PAR PARTIES — LIRE ET ÉCRIRE (3.1.489, Charles, 30 octobre 2026 : « que les procédures soient
- * aussi sur ce modèle par partie… Lucie deviendrait l'endroit où on les crée, pas où on les importe ; l'endroit aussi
- * pour les imprimer »). Même lecture que le mode d'emploi : un sommaire, une page par partie, des points numérotés
+ * LES TEXTES DE L'IIP PAR PARTIES — LIRE ET ÉCRIRE. Même lecture que le mode d'emploi : un sommaire, une page par partie, des points numérotés
  * (qui, où, le texte, « à savoir »). L'écriture se fait ici, partie par partie, sans fichier à importer.
  * Le format est celui du serveur (lib/textesParties.js) ; c'est lui qui filtre le HTML de chaque point.
  */

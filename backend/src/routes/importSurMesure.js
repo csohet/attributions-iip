@@ -36,7 +36,7 @@ export const CIBLES = [
       { champ: 'num_national', libelle: 'Numéro national', normaliser: 'chiffres' },
       { champ: 'email_ecole', libelle: 'Courriel école', normaliser: 'minuscules' },
       { champ: 'id_ecampus', libelle: 'Matricule eCampus', normaliser: 'texte' },
-      // Les listes de la HELB (orthoptie) portent leur matricule, pas celui d'eCampus (14 octobre 2026).
+      // Les listes de la HELB (orthoptie) portent leur matricule, pas celui d'eCampus.
       { champ: 'matricule_helb', libelle: 'Matricule HELB', normaliser: 'texte' },
     ],
     champs: [

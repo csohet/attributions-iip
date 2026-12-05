@@ -17,7 +17,7 @@ const authFetch = (url, opts = {}) =>
  *   cours    : { cours_code, cours_nom, cours_per, ue_num, section }
  *   annee    : année scolaire
  *   onGenerate(lignes) : callback avec les lignes générées
- *   onClose()
+ *   onClose
  *
  * Format d'une ligne générée :
  *   { type:'theorie'|'tp'|'cours', label, heures, groupe, local_id, sequence }

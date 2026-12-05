@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* L'ESPACE TFE (3.5.069, Charles, 2 novembre 2026 : « il faudra encore un espace TFE » ; tranché : sujets et promoteurs,
- * jalons et dépôts, défense et jury, lien avec l'épreuve intégrée). Organisation → TFE. Quatre faces :
+/* L'ESPACE TFE. Organisation → TFE. Quatre faces :
  *   Vue d'ensemble — tous les TFE de l'année, promoteur et jury, remises, défense, décision de l'épreuve intégrée ;
  *   Sans TFE — les inscrits d'une épreuve intégrée dont aucun TFE n'est encodé : on pose le titre ;
  *   Remises — le calendrier de chaque section (projet, version intermédiaire, version finale…), ce qui est reçu, « Relancer » ;
@@ -28,8 +27,7 @@ export default function TfeOrganisation({ annee }) {
   const [d, setD] = useState(null);
   const [profs, setProfs] = useState([]);
   const [jury, setJury] = useState(null);
-  /* 3.5.986 — LA SECTION ET LA RECHERCHE, UNE FOIS, DANS LA BARRE COMMUNE (Charles, 4 décembre 2026 : « section et recherche
-     refaites dans chaque onglet ») : toutes les faces les lisent. */
+  /* LA SECTION ET LA RECHERCHE, UNE FOIS, DANS LA BARRE COMMUNE : toutes les faces les lisent. */
   const [section, setSection] = useState('');
   const [q, setQ] = useState('');
   const charger = () => appel(`/api/tfe/annee?annee=${encodeURIComponent(annee)}`).then(setD).catch(e => setD({ erreur: e.message }));
@@ -84,7 +82,7 @@ function Ensemble({ d, ouvrirJury, section = '', q = '' }) {
   const sy = d.synthese;
   return (
     <div className="space-y-4">
-      {/* 3.5.986 — trois tuiles clés (ce qui attend) ; le reste en chiffres de couleur (Charles, 4 décembre 2026) */}
+      {/* trois tuiles clés (ce qui attend) ; le reste en chiffres de couleur */}
       <div className="grid grid-cols-3 gap-3">
         <TuileEtat etat={sy.sans_tfe ? 'surveiller' : 'reussi'} valeur={sy.sans_tfe} libelle="inscrits à l’EI sans TFE" />
         <TuileEtat etat={sy.sans_promoteur ? 'surveiller' : 'reussi'} valeur={sy.sans_promoteur} libelle="sans promoteur" />
@@ -277,7 +275,7 @@ function Defenses({ d, recharger, ouvrirJury, section = '', q = '' }) {
   );
 }
 
-/* LE TFE EN JANVIER OU EN JUIN (3.5.779, idée 68 de Marie Lambert ; tranché par Charles). Une ligne par inscrit de l'épreuve
+/* LE TFE EN JANVIER OU EN JUIN. Une ligne par inscrit de l'épreuve
    intégrée : doubleur ou non, ses stages (réussis, ou cette année), et son choix — l'organisation de l'étudiant dans l'UE :
    1 = juin, 2 = janvier. Choisir janvier dans une UE à une seule organisation : Lucie propose de la dédoubler. */
 const NOM_ORG = n => (n === 1 ? 'Juin' : n === 2 ? 'Janvier' : `Organisation ${n}`);

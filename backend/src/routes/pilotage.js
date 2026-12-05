@@ -26,8 +26,7 @@ const POT = `COALESCE(u.pot_code,
        WHEN u.ue_code_fwb LIKE '980303%' THEN 'INCL'
        ELSE 'organique' END)`;
 
-/* UNE LIGNE EN CONGÉ NE COÛTE RIEN (12 octobre 2026, Charles : « un prof en congé ne compte pas
- * dans la dotation ; il est remplacé — sinon on paierait deux fois »). La vue v_attribution_complete
+/* UNE LIGNE EN CONGÉ NE COÛTE RIEN. La vue v_attribution_complete
  * l'écartait déjà ; le Pilotage, qui recalcule sur la table brute, ne le faisait pas : le titulaire
  * en congé et son remplaçant étaient comptés tous deux. Toute formule de coût d'ici commence donc
  * par ce garde. */
@@ -98,10 +97,8 @@ function computeUsageDB(anneesCiviles) {
 // Usage d'une enveloppe externe pour une année civile :
 // L'enveloppe correspond à l'année scolaire YYYY-1 → YYYY (ex: civile 2026 = scolaire 2025-2026)
 // On prend la totalité des périodes B pondérées de cette année scolaire pour ce pot
-/* TOUTES LES ENVELOPPES SE LISENT EN ANNÉE CIVILE (3.5.690, Charles : « l'enveloppe, comme toutes les autres, est sur base
-   CIVILE ; pour toutes les enveloppes, tu dois décompter la partie de l'année civile »). Janvier-juin = le Q2 de l'année
-   scolaire qui finit, septembre-décembre = le Q1 de celle qui commence, en périodes pondérées — la règle de l'organique.
-   (3.5.673 ne l'appliquait qu'à l'AeSI ; les autres lisaient l'année scolaire qui finit en N.) */
+/* TOUTES LES ENVELOPPES SE LISENT EN ANNÉE CIVILE. Janvier-juin = le Q2 de l'année
+   scolaire qui finit, septembre-décembre = le Q1 de celle qui commence, en périodes pondérées — la règle de l'organique. */
 const POTS_CIVILS = { has: () => true };
 
 function usageEnveloppe(anneeCivile) {
@@ -234,8 +231,7 @@ r.get('/section-detail', authRequired, (req, res) => {
   `).all({ ...params, ...perim.params }));
 });
 
-/* L'ETP SUR PLUSIEURS ANNÉES (3.5.427, Charles, 13 novembre 2026 : « un bilan comparatif des ETP par section sur plusieurs années à
-   cocher — pour TIM, la répartition des charges sur les trois dernières années et celle-ci, avec la HELB »). Les attributions
+/* L'ETP SUR PLUSIEURS ANNÉES. Les attributions
    regroupées par année, section, bloc, contrat (IIP / HELB), CT/PP, nature et professeur ; l'écran fait les sommes. Même barème que
    le reste du Pilotage : CT/800 + PP/1000 (un type absent compte en CT). Périmètre de section posé. */
 r.get('/etp-annees', authRequired, (req, res) => {
@@ -258,29 +254,26 @@ r.get('/etp-annees', authRequired, (req, res) => {
   res.json({ annees, lignes: lignes.map(l => ({ ...l, etp: (l.periodes || 0) / (l.type === 'PP' ? 1000 : 800) })) });
 });
 
-// L'IIP ET LA HELB, LES DONNÉES DE LA PAGE (3.5.432) : direction seulement, comme la pièce.
+// L'IIP ET LA HELB, LES DONNÉES DE LA PAGE : direction seulement, comme la pièce.
 r.get('/iip-helb', authRequired, (req, res) => {
   if (!['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role)) return res.status(403).json({ error: 'Réservé à la direction.' });
   const annees = String(req.query.annees || '').split(',').map(a => a.trim()).filter(a => /^\d{4}-\d{4}$/.test(a)).slice(0, 10);
   if (req.query.recalculer) viderMemoCout();
   const unite = req.query.unite_helb === 'heures' ? 'heures' : 'periodes';
-  const mode = req.query.cout === 'reel' || req.query.cout === 'titres' ? 'reel' : 'convention';   // la bascule de la section (3.5.499)
+  const mode = req.query.cout === 'reel' || req.query.cout === 'titres' ? 'reel' : 'convention';   // la bascule de la section
   try { res.json({ ...donneesIipHelb(String(req.query.section || 'TIM'), annees, { unite, mode, cor: sourcesEnVigueur().helb_cor?.totaux || null }),
     codiplomation: sectionsCodiplomation() }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// LES ATTRIBUTIONS DEPUIS LA CRÉATION (3.5.479) : léger (les attributions seules), pour la présentation d'une section ; direction.
+// LES ATTRIBUTIONS DEPUIS LA CRÉATION : léger (les attributions seules), pour la présentation d'une section ; direction.
 r.get('/evolution-attributions', authRequired, (req, res) => {
   if (!['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role)) return res.status(403).json({ error: 'Réservé à la direction.' });
   try { res.json(evolutionAttributions(String(req.query.section || 'TIM'), 'periodes', req.query.cout === 'reel' ? 'reel' : 'convention')); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* LIRE ET COMPARER (3.5.447, Charles, 14 novembre 2026, maquette validée : « choisir la manière de consulter : par établissement,
-   par section avec toutes les données combinées, ou juste les résultats, ou les finances — modulable » ; « des référentiels : HELB,
-   IIP, ASBL… telle section coûte autant par étudiant en comparaison avec la moyenne ; positionner la section ; voir ce qu'on peut
-   améliorer »). UNE route rend, pour chaque section ET pour l'établissement, les mêmes indicateurs, lus aux sources de Gestion :
+/* LIRE ET COMPARER. UNE route rend, pour chaque section ET pour l'établissement, les mêmes indicateurs, lus aux sources de Gestion :
    population (donneesPopulation), décisions (reussiteParSection, comme Décisions et taux), coûts et ETP (donneesCout, gardé en
    mémoire comme IIP et HELB : CT ÷ 800 + PP ÷ 1000), inscrits de référence (l'évolution de Population). L'année d'avant pour
    « années passées » ; la HELB pour ce qu'elle publie (étudiants par ETP). La coordination ne voit que ses sections ; l'IIP, un
@@ -315,8 +308,7 @@ function indicateursLecture(annee) {
       etp: etp != null ? Math.round(etp * 100) / 100 : null, etu_etp: etp ? Math.round((nCout / etp) * 10) / 10 : null,
       cout_etudiant: coutTot != null && nCout ? Math.round(coutTot / nCout) : null, cout_total: coutTot, recettes_etudiant: rec != null && nCout ? Math.round(rec / nCout) : null };
   };
-  /* L'EFFICIENCE, MESURÉE SUR CE QUE CHACUN SUIT (3.5.448, Charles : « soins de plaies… ça n'a pas de sens » — 30 inscrits à un
-     module de 38 périodes donnaient 500 inscrits par ETP). Deux mesures, tranchées : la TAILLE MOYENNE DES GROUPES = Σ (inscriptions ×
+  /* L'EFFICIENCE, MESURÉE SUR CE QUE CHACUN SUIT. Deux mesures, tranchées : la TAILLE MOYENNE DES GROUPES = Σ (inscriptions ×
      périodes de cours de l'UE) ÷ périodes attribuées ; les ÉTUDIANTS ÉQUIVALENT TEMPS PLEIN (crédits ÷ 60) par ETP, la façon de
      compter de la HELB. L'UE se lit une fois par numéro (un numéro peut exister sous plusieurs sections). */
   const efficience = (() => {
@@ -343,7 +335,7 @@ function indicateursLecture(annee) {
     o.etc = E && E.ects ? Math.round((E.ects / 60) * 10) / 10 : null;
     o.etc_etp = E && E.ects && o.etp ? Math.round((E.ects / 60 / o.etp) * 10) / 10 : null;
     o.cout_etc = E && E.ects && o.cout_total ? Math.round(o.cout_total / (E.ects / 60)) : null;
-    // LE COÛT PAR CRÉDIT, ET PAR PÉRIODE DE LA GRILLE HORAIRE DE L'ÉTUDIANT (3.5.448, Charles : « une formation de 180 ECTS coûte
+    // LE COÛT PAR CRÉDIT, ET PAR PÉRIODE DE LA GRILLE HORAIRE DE L'ÉTUDIANT (« une formation de 180 ECTS coûte
     // autant… » ; « ramener à la grille horaire étudiants ») : la seconde vaut aussi pour les formations sans crédits.
     o.cout_credit = E && E.ects && o.cout_total ? Math.round((o.cout_total / E.ects) * 10) / 10 : null;
     o.cout_180 = o.cout_credit ? Math.round(o.cout_credit * 180) : null;
@@ -375,13 +367,13 @@ r.get('/lecture', authRequired, (req, res) => {
     const perim = getUserSections(req.user);
     const garde = l => (perim ? l.filter(x => perim.includes(x.section)) : l);
     const moy = COMPARAISON_HE.moyennes || {};
-    // LES CODIPLOMATIONS (3.5.461) : la section choisie dans Lire et comparer porte alors ses données IIP / HELB, année par année.
+    // LES CODIPLOMATIONS : la section choisie dans Lire et comparer porte alors ses données IIP / HELB, année par année.
     res.json({ ...d, codiplomation: sectionsCodiplomation(), sections: garde(d.sections), prec: d.prec ? { ...d.prec, sections: garde(d.prec.sections) } : null,
       helb: { source: COMPARAISON_HE.source, annee: COMPARAISON_HE.annee, etu_etp: moy['Moyenne HELB'] ?? null, etu_etp_sante: moy['Santé'] ?? null,
-        // LE COÛT PAR CRÉDIT DE LA HELB, ENCADREMENT COMPRIS (3.5.449) : les rémunérations de son COR ÷ ses étudiants comptés ÷ 60 —
+        // LE COÛT PAR CRÉDIT DE LA HELB, ENCADREMENT COMPRIS : les rémunérations de son COR ÷ ses étudiants comptés ÷ 60 —
         // comparable à notre coût complet ; à côté, l'enseignement seul, et les proportions qui l'expliquent.
         ...(() => {
-          // LES SOURCES DÉPOSÉES PRIMENT (3.5.450) ; à défaut, les totaux repris le 14 novembre 2026 (COR_HELB).
+          // LES SOURCES DÉPOSÉES PRIMENT ; à défaut, les totaux repris (COR_HELB).
           const V = sourcesEnVigueur(), cor = V.helb_cor?.totaux, att = V.helb_attributions?.totaux, ins = V.helb_inscrits?.totaux;
           const COR = { ...COR_HELB, ...(cor ? { total: cor.total, enseignement: cor.enseignement, encadrement: cor.encadrement, etp_enseignants: cor.etp_enseignants, invites: cor.invites } : {}),
             ...(att ? { etp_cursus: att.etp_cursus, fonctions_sur_enseignement: att.fonctions_sur_enseignement } : {}),
@@ -398,7 +390,7 @@ r.get('/lecture', authRequired, (req, res) => {
         cmbp: PARAM_HELB.cmbp,
         cursus: COMPARAISON_HE.cursus.map(c => ({ dept: c.dept, cursus: c.cursus, etu_etp: c.ratio ? Math.round(c.ratio * 10) / 10 : null })) },
       asbl: (() => {
-        /* L'ASBL (3.5.450, Charles : « tu as les données de l'ASBL puisque tu as les rapports financiers ») : le pouvoir organisateur
+        /* L'ASBL : le pouvoir organisateur
            entier — HELB et IIP. Son coût par étudiant = ses charges d'exploitation ÷ (inscrits de la HELB + inscrits de l'IIP) ; le
            fonctionnement (services et biens divers, amortissements, autres charges) à part. Les professeurs de l'IIP, payés par la
            Fédération, n'y sont pas : c'est le coût que porte l'ASBL. */
@@ -411,8 +403,7 @@ r.get('/lecture', authRequired, (req, res) => {
         const charges = tot?.charges || A?.totaux?.charges; if (!charges) return null;
         const de = (bloc, re) => { const p = S?.totaux?.postes?.find(x => x.bloc === bloc && re.test(x.poste)); return p && ex ? p.ex[`${ex}|realise`] : null; };
         const helbTot = de('HELB', /^HELB$/), iipTot = de('Institut Ilya Prigogine', /^Institut/), infra = de('ASBL Administration', /^ASBL Administration$/);
-        /* L'ASBL = LE CUMUL DES DEUX ÉTABLISSEMENTS (3.5.454, Charles : « pas de comparaison à la HELB mais à l'ASBL, donc les données
-           cumulées des deux, pour ne froisser personne ; comparer chaque section à l'IIP et à l'ASBL »). Coût = charges de l'ASBL
+        /* L'ASBL = LE CUMUL DES DEUX ÉTABLISSEMENTS. Coût = charges de l'ASBL
            (HELB, services communs, fonctionnement de l'IIP) + le coût complet de l'IIP calculé par Lucie (ses enseignants, payés par
            la Fédération, ne sont pas dans les comptes de l'ASBL). Étudiants et crédits = HELB (60 crédits par inscrit) + IIP (crédits
            réellement suivis). ETP = cursus de la HELB + enseignants de l'IIP. */
@@ -420,7 +411,7 @@ r.get('/lecture', authRequired, (req, res) => {
         const coutCumul = charges + (I.cout_total || 0);
         const credits = insH * 60 + (I.etc || 0) * 60, etc = insH + (I.etc || 0);
         const etpH = att?.etp_cursus || COR_HELB.etp_cursus || 0, etp = etpH + (I.etp || 0);
-        /* LA TAILLE DES GROUPES DE L'ASBL (3.5.457, Charles : « tu as les données pour le faire ») : périodes suivies ÷ périodes
+        /* LA TAILLE DES GROUPES DE L'ASBL : périodes suivies ÷ périodes
            données, les deux établissements réunis. L'IIP : ses chiffres. La HELB : ses heures données (attributions, converties en
            périodes de 50 minutes) ; ses périodes suivies ne sont pas dans ses fichiers — on suppose qu'un de ses étudiants suit autant
            de périodes qu'un étudiant temps plein de l'IIP. L'hypothèse est dite à l'écran. */
@@ -428,8 +419,7 @@ r.get('/lecture', authRequired, (req, res) => {
         const parEtc = I.etc ? (I.periodes_etudiants || 0) / I.etc : 0;
         const donnees = (I.periodes_donnees || 0) + heuresH * 1.2;
         const tailleGroupes = donnees && parEtc ? Math.round((((I.periodes_etudiants || 0) + insH * parEtc) / donnees) * 10) / 10 : null;
-        /* CE QUE L'ASBL PEUT ENCORE DIRE (3.5.460, Charles : « je ne comprends pas pourquoi tu ne parviens pas à comparer avec
-           l'ASBL ; tu as tous les nombres dans la comparaison ETP et les bilans comptables »).
+        /* CE QUE L'ASBL PEUT ENCORE DIRE.
            — Croissance : la HELB d'après ses étudiants comptés, d'une année à l'autre (comparaison ETP, mêmes cursus les deux années,
              hors TIM inscrit à l'IIP), appliquée à ses inscrits ; l'IIP, ses inscrits de l'année d'avant.
            — Primo-inscrits : les débutants de la HELB (cohorte START) + les primo-inscrits de l'IIP.
@@ -458,13 +448,13 @@ r.get('/lecture', authRequired, (req, res) => {
           cout_etudiant: Math.round(coutCumul / n), cout_credit: credits ? Math.round((coutCumul / credits) * 10) / 10 : null,
           cout_180: credits ? Math.round((coutCumul / credits) * 180) : null,
           etc_etp: etp ? Math.round((etc / etp) * 10) / 10 : null, etp: Math.round(etp * 10) / 10,
-          // Étudiants (inscrits des deux établissements) par ETP enseignant (3.5.497, Charles : « je veux la moyenne ASBL » à côté de celle de la HELB).
+          // Étudiants (inscrits des deux établissements) par ETP enseignant.
           etu_etp: etp ? Math.round((n / etp) * 10) / 10 : null,
           taille_groupes: tailleGroupes, periodes_par_etudiant: Math.round(parEtc), heures_helb: Math.round(heuresH),
           fonctionnement_etudiant: A?.totaux?.fonctionnement ? Math.round(A.totaux.fonctionnement / n) : null,
           helb: helbTot, iip: iipTot, administration: infra, fichier: (S || A).fichier };
       })(),
-      /* LA COMPTABILITÉ RÉELLE DES SECTIONS (3.5.450) : ce que la synthèse de l'ASBL porte pour une section, côté HELB et côté IIP,
+      /* LA COMPTABILITÉ RÉELLE DES SECTIONS : ce que la synthèse de l'ASBL porte pour une section, côté HELB et côté IIP,
          exercice par exercice (réalisé, à défaut budget). */
       compta: (() => {
         const S = syntheseAsbl(); if (!S) return null;
@@ -477,7 +467,7 @@ r.get('/lecture', authRequired, (req, res) => {
         for (const [code, re] of Object.entries(RE)) {
           if (perim && !perim.includes(code)) continue;
           const h = S.totaux.postes.find(p => p.bloc === 'HELB' && p.niveau === 2 && re.test(p.poste)), i = S.totaux.postes.find(p => p.bloc === 'Institut Ilya Prigogine' && re.test(p.poste));
-          /* LE RÉSULTAT RÉEL D'UNE CODIPLOMATION (3.5.467) : les comptes imputent à la section à peine une partie de ses enseignants
+          /* LE RÉSULTAT RÉEL D'UNE CODIPLOMATION : les comptes imputent à la section à peine une partie de ses enseignants
              HELB (TIM 2025 : 30 164 € de personnel pour 2 ETP environ). Lucie ajoute le coût des enseignants HELB que les comptes
              imputent ailleurs : coût (ETP de Lucie, coordinations comprises, au prix du titre) − personnel déjà imputé (salaires et
              professeurs invités du code analytique de la section). Sans code analytique connu, le personnel imputé reste inconnu. */
@@ -486,7 +476,7 @@ r.get('/lecture', authRequired, (req, res) => {
             if (!codip) return v;
             let ens = null; try { ens = enseignantsHelbCivil(code, v.annee); } catch { ens = null; }
             if (!ens) return v;
-            // Repli : le personnel de TIM relevé le 15 novembre 2026 dans les classeurs (code 111066), tant que le classeur déposé
+            // Repli : le personnel de TIM relevé dans les classeurs (code 111066), tant que le classeur déposé
             // n'a pas été relu par la version qui garde ce détail.
             const RELEVE = { TIM: { 2023: { code: '111066', salaires: 0, invites: 0 }, 2024: { code: '111066', salaires: 14173, invites: 3220 },
               2025: { code: '111066', salaires: 16873, invites: 13291 }, 2026: { code: '111066', salaires: 12039, invites: 14077 } } };
@@ -497,8 +487,7 @@ r.get('/lecture', authRequired, (req, res) => {
               non_impute: ajout, charges_reelles: v.charges + ajout, resultat_reel: v.resultat - ajout };
           });
           let helb = h ? reelle(serie(h)) : null, iip = i ? serie(i) : null;
-          /* LE FINANCEMENT SELON LE DÉCRET, À CÔTÉ DES SUBSIDES DES COMPTES (3.5.512, Charles : « à la HELB, un étudiant vaut un
-             étudiant […] mais un étudiant TIM est financé via les UCE avec le facteur 1,5 »). Pour un exercice réalisé : subsides des
+          /* LE FINANCEMENT SELON LE DÉCRET, À CÔTÉ DES SUBSIDES DES COMPTES. Pour un exercice réalisé : subsides des
              comptes = produits − quote-part des frais généraux (= charges hors personnel imputé, la paire neutre) ; financement selon le
              décret = étudiants comptés par la HELB, lissés sur trois ans × MUCE × pondération du cursus ; résultat selon le décret =
              résultat réel − subsides des comptes + financement selon le décret. Sans pondération réglée, rien n'est calculé. */
@@ -515,14 +504,13 @@ r.get('/lecture', authRequired, (req, res) => {
               return { ...v, subsides_comptes: subsides, allocation_decret: dec.montant, decret_detail: dec, resultat_decret: (v.resultat_reel ?? v.resultat) - subsides + dec.montant };
             });
           }
-          /* UN BUDGET NE DIT PAS LE RÉEL ; LUCIE ESTIME (3.5.468, Charles : « une estimation sur 2026 et 26-27 en fonction des inscrits ;
-             tu sais combien ils paient ; les attributions tu les as »). Pour une codiplomation, un exercice seulement budgété est remplacé
+          /* UN BUDGET NE DIT PAS LE RÉEL ; LUCIE ESTIME. Pour une codiplomation, un exercice seulement budgété est remplacé
              par l'estimation de Lucie, pour toute l'ASBL (côté HELB et côté IIP réunis) : une année civile = 8/12 de l'année scolaire qui
              finit + 4/12 de celle qui commence (`estimationAnnee`). S'y ajoutent les autres charges que les comptes imputent à la section
              (quote-part des frais généraux…), au niveau du dernier exercice réalisé, personnel déjà imputé retiré. L'année scolaire en
              cours suit, en ligne propre. */
           if (codip && helb) {
-            /* CE QUE DISENT LES COMPTES DE TIM CÔTÉ HELB (relu le 15 novembre 2026, classeur « 2023 à 2027 », compte analytique 111066) :
+            /* CE QUE DISENT LES COMPTES DE TIM CÔTÉ HELB :
                deux produits. (1) Une quote-part des frais généraux (compte 737000), du MÊME montant que la charge de frais généraux
                imputée à la section (626000) : 152 707 € en 2025, neutre. (2) Des subsides (737100) : 248 372 € en 2025 — la part de
                l'allocation de la HELB déjà attribuée à TIM. L'estimation laisse donc de côté la paire frais généraux / quote-part
@@ -532,7 +520,7 @@ r.get('/lecture', authRequired, (req, res) => {
             const dernier = real[real.length - 1];
             const fraisGeneraux = dernier ? Math.max(0, dernier.charges - dernier.deja_impute) : 0;
             const subsidesReels = dernier ? Math.max(0, dernier.produits - fraisGeneraux) : 0;
-            /* DEUX LECTURES DU FINANCEMENT DE LA HELB (3.5.469, Charles : « montre-moi les deux ») : (1) les UCE — 50 % des inscrits ×
+            /* DEUX LECTURES DU FINANCEMENT DE LA HELB : (1) les UCE — 50 % des inscrits ×
                MUCE × 1,5, lissé sur 3 ans (le calcul de la page IIP et HELB) ; (2) les subsides réels — ceux que les comptes attribuent à
                la section au dernier exercice réalisé (TIM 2025 : 248 372 €), ajustés au nombre d'inscrits. */
             const inscritsDe = a => { try { return estimationAnnee(code, a)?.inscrits || 0; } catch { return 0; } };
@@ -563,7 +551,7 @@ r.get('/lecture', authRequired, (req, res) => {
             const estimees = new Set(helb.filter(v => v.estimation).map(v => v.annee));
             if (iip) iip = iip.filter(v => !estimees.has(v.annee));
           }
-          // Les enseignants de l'IIP (Fédération), hors comptes de l'ASBL, année par année (3.5.498).
+          // Les enseignants de l'IIP (Fédération), hors comptes de l'ASBL, année par année.
           const mdp = {};
           for (const v of [...(helb || []), ...(iip || [])]) { if (mdp[v.annee] !== undefined) continue; try { mdp[v.annee] = enseignantsIipCivil(code, v.annee); } catch { mdp[v.annee] = null; } }
           if (h || i) par[code] = { helb, iip, mdp };
@@ -574,8 +562,8 @@ r.get('/lecture', authRequired, (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* LES FINANCEMENTS PAR SECTION ET DÉPARTEMENT DE L'ASBL (3.5.511) : lib/financementsAsbl.js. Direction seule (les comptes). */
-/* LA PONDÉRATION DU DÉCRET PAR CURSUS (3.5.512) : réglée par la direction, lue par les financements et la page d'une section. */
+/* LES FINANCEMENTS PAR SECTION ET DÉPARTEMENT DE L'ASBL : lib/financementsAsbl.js. Direction seule (les comptes). */
+/* LA PONDÉRATION DU DÉCRET PAR CURSUS : réglée par la direction, lue par les financements et la page d'une section. */
 r.put('/financements/ponderations', authRequired, (req, res) => {
   if (!['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role)) return res.status(403).json({ error: 'Réservé à la direction.' });
   try { const p = poserPonderations(req.body?.ponderations || {}); viderFinancements(); MEMO_LECTURE.clear(); res.json({ ok: true, ponderations: p }); }
@@ -595,7 +583,7 @@ r.get('/financements', authRequired, (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* LES SOURCES DES RÉFÉRENTIELS (3.5.450) : la direction dépose, Lucie lit et ne garde que les totaux (lib/sourcesReference.js). */
+/* LES SOURCES DES RÉFÉRENTIELS : la direction dépose, Lucie lit et ne garde que les totaux (lib/sourcesReference.js). */
 const estDirection = req => ['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role);
 const contenuDe = body => { const b = String(body?.contenu || '').replace(/^data:[^,]*,/, ''); return Buffer.from(b, 'base64'); };
 r.get('/sources', authRequired, (req, res) => {
@@ -628,15 +616,13 @@ r.delete('/sources/:id', authRequired, (req, res) => {
   res.json({ ok: n > 0 });
 });
 
-/* LA PRÉSENTATION D'UNE SECTION (3.5.446, Charles, 14 novembre 2026 : « jeudi je présente la section imagerie médicale au CA,
-   sous tous les axes… une présentation grandiose » ; « dans Lucie, avec un export en PowerPoint »). Les chiffres viennent des routes
+/* LA PRÉSENTATION D'UNE SECTION. Les chiffres viennent des routes
    existantes (population, délibérations, IIP et HELB) ; ici, seulement les TEXTES de la direction — forces, faiblesses, opportunités,
    menaces, ce qu'on demande au CA, titres retouchés —, gardés par section dans lucie_config « presentation:<section> ». Direction. */
 const DIRECTION = ['admin', 'directeur', 'directeur_adjoint'];
 const clePresentation = s => `presentation:${String(s || '').slice(0, 40)}`;
 
-/* LES DOSSIERS DE GESTION (3.5.503, Charles : « les deux » — composer par trois questions, et chaque composition s'enregistre comme un
-   dossier qu'on rouvre). Un dossier garde ses réponses et ses blocs retirés ; il se recalcule avec les données du jour. Chacun voit les
+/* LES DOSSIERS DE GESTION. Un dossier garde ses réponses et ses blocs retirés ; il se recalcule avec les données du jour. Chacun voit les
    siens ; la direction voit tous ceux de l'école. */
 db.exec(`CREATE TABLE IF NOT EXISTS gestion_dossier (
   id INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT NOT NULL, reglages TEXT NOT NULL,
@@ -725,15 +711,15 @@ r.get('/totaux', authRequired, (req, res) => {
 // ── Nouvelles routes : pilotage par ANNÉE CIVILE ──────────────────────────────
 
 // GET /civil — résumé de toutes les années civiles (organique + enveloppes)
-// GESTION → POPULATION (3.1.334) : qui sont nos étudiants — voir lib/populationEcole.js.
+// GESTION → POPULATION : qui sont nos étudiants — voir lib/populationEcole.js.
 // Le périmètre de section s'applique : une coordination ne lit que ses sections.
-// Corriger un chiffre de référence des années passées : la direction (3.1.340).
+// Corriger un chiffre de référence des années passées : la direction.
 r.put('/inscrits-reference', authRequired, roleRequired('admin', 'directeur', 'directeur_adjoint'), (req, res) => {
   try { corrigerReference(req.body || {}, req.user?.email || req.user?.nom || null); res.json({ ok: true }); }
   catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
 
-// LES EFFECTIFS DE L'ANNÉE (3.5.196) : au 15/10, réguliers au 1/10 et au 5/10, en parcours — la source de Gestion ET de la liste.
+// LES EFFECTIFS DE L'ANNÉE : au 15/10, réguliers au 1/10 et au 5/10, en parcours — la source de Gestion ET de la liste.
 r.get('/effectifs', authRequired, (req, res) => {
   try {
     const annee = req.query.annee || anneeDeTravail(req);
@@ -750,8 +736,7 @@ r.get('/population-ecole', authRequired, (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* GESTION → POPULATION → LE PERSONNEL (3.1.376, Charles, 15 octobre 2026 : « je n'ai plus les statistiques
-   liées aux enseignants : sexe, âge… »). Les chiffres de la pièce « Statistiques du personnel »
+/* GESTION → POPULATION → LE PERSONNEL. Les chiffres de la pièce « Statistiques du personnel »
    (donneesPersonnel), servis à l'écran. Des agrégats, mais sur le personnel de toute l'école : la
    coordination n'y entre pas. */
 r.get('/population-personnel', authRequired, (req, res) => {
@@ -778,13 +763,11 @@ export function syntheseCivile() {
   const result = years.map(yr => {
     const y = yr.annee_civile;
 
-    /* UNE ENVELOPPE N'EST ILLIMITÉE QUE SANS POT (3.5.672, Charles : « j'ai encodé la dotation AeSI pour 2026 et 2027 et
-       la jauge ne bouge pas »). AeSI était marquée « illimitée » tant que son pot n'était pas connu ; une fois des périodes
+    /* UNE ENVELOPPE N'EST ILLIMITÉE QUE SANS POT. AeSI était marquée « illimitée » tant que son pot n'était pas connu ; une fois des périodes
        encodées, elle a un plafond, donc une jauge, un solde et un dépassement. */
     const envYear = enveloppes.filter(e => e.annee_civile === y).map(e0 => {
       const e = { ...e0, illimite: e0.illimite && !(Number(e0.periodes_b) > 0) ? 1 : 0 };
-      /* L'AeSI SE LIT EN ANNÉE CIVILE (3.5.673, Charles : « 4 300 pour 2026 — la formation est neuve —, 3 560 pour
-         janvier-juin 2027, augmenté en septembre »). Comme l'organique : janvier-juin = le Q2 de l'année scolaire qui
+      /* L'AeSI SE LIT EN ANNÉE CIVILE. Comme l'organique : janvier-juin = le Q2 de l'année scolaire qui
          finit, septembre-décembre = le Q1 de celle qui commence. Les autres enveloppes gardent leur règle (l'année civile
          N = l'année scolaire qui finit en N). */
       const usage = e.usage_historique != null
@@ -1223,15 +1206,13 @@ export function calculerEtp(annee) {
     if (!effMap[e.section]) effMap[e.section] = 0;
     effMap[e.section] += (e.nb_etudiants || 0);
   }
-  /* LES ÉTUDIANTS RÉELLEMENT INSCRITS (Charles, 3 octobre 2026 : « tu ne
-     calcules pas les ETP/étudiants, pourtant tu as les données »). Le ratio
+  /* LES ÉTUDIANTS RÉELLEMENT INSCRITS. Le ratio
      lisait les effectifs ESTIMÉS par UE, additionnés : un étudiant inscrit à
      huit UE comptait huit fois, et une année sans estimation donnait zéro.
      Il compte désormais les personnes — inscrites cette année, dans leur
      section de rattachement. L'estimation par UE ne sert plus qu'à défaut. */
   const inscritsMap = {};
-  /* ET PAR UNITÉ (Charles, 3 octobre 2026 : « le nombre d'inscrits dans une
-     colonne — un rapport ETP à remettre à la HELB et au CA »). Les inscrits
+  /* ET PAR UNITÉ. Les inscrits
      d'une UE dans une section sont ceux qui y sont rattachés : une UE du tronc
      commun compte ses optométristes chez Optométrie et ses orthoptistes chez
      Orthoptie. */
@@ -1334,8 +1315,7 @@ r.get('/ratios', authRequired, (req, res) => {
   res.json(ratiosEtp(annee));
 });
 
-/* LE RATIO ETP PAR ÉTUDIANT (Charles, 14 octobre 2026 : « le ratio ETP/étudiant — cours, puis
- * admin, direction comprise, puis total, tout le monde compris »). Les ETP de cours sont ceux de ce
+/* LE RATIO ETP PAR ÉTUDIANT. Les ETP de cours sont ceux de ce
  * calcul ; les ETP administratifs, les fonctions d'ÉTABLISSEMENT de l'année (direction, direction
  * adjointe, secrétariat — personnel_mission) ; les coordinations sont des attributions, déjà
  * comptées dans les cours. L'étudiant est l'inscrit de Population (hors archivés) ; par section,
@@ -1365,9 +1345,7 @@ function ratiosEtp(annee) {
   };
 }
 
-/* LE RATIO PAR SECTION SE CALCULE À ARMES ÉGALES (Charles, 14 octobre 2026 : « Orthoptie et soins de
- * plaies n'ont aucun sens — soins de plaies, c'est 48 périodes pour 30 étudiants ; l'orthoptie utilise
- * proportionnellement, pour le tronc commun, les heures d'opto »). Deux corrections :
+/* LE RATIO PAR SECTION SE CALCULE À ARMES ÉGALES. Deux corrections :
  *  1. LES ETP D'UNE UE SE PARTAGENT entre les sections de ses étudiants, au prorata de leurs inscrits —
  *     le tronc commun optométrie / orthoptie, mais aussi toute UE suivie par plusieurs sections. Une UE
  *     sans inscrit garde ses ETP dans la section de ses attributions.
@@ -1383,8 +1361,7 @@ function periodesTempsPlein() {
   } catch { /* */ }
   return getParamNum('ratio.periodes_temps_plein', 750) || 750;
 }
-/* LE DÉTAIL D'UNE FORMATION (3.1.392, Charles, 16 octobre 2026 : « savoir quelle formation coûte peu et
-   laquelle coûte cher en encadrement — le nombre d'étudiants ÷ les ETP, puis BA1, BA2, BA3, puis UE par UE »).
+/* LE DÉTAIL D'UNE FORMATION.
    Le bloc d'une UE est celui du schéma de la section (lib/placement.js), jamais ue_niv en direct. Un
    étudiant compte dans chaque bloc où il suit une UE. */
 function detailSection(o, annee) {
@@ -1443,9 +1420,7 @@ function ratiosParSection(annee, etpAdmin) {
     c.etp += etpDe(l); c.secs.set(l.section, (c.secs.get(l.section) || 0) + etpDe(l));
     c.per += l.per || 0; c.persecs.set(l.section, (c.persecs.get(l.section) || 0) + (l.per || 0));
   }
-  /* LE TRONC COMMUN SE COMPTE ENSEMBLE, PUIS SE RÉPARTIT (3.1.395, Charles, 16 octobre 2026 : « tu dois faire
-     un calcul pour les étudiants du tronc commun — Orthoptie et Opto —, puis répartir proportionnellement au
-     nombre d'inscrits »). Les UE suivies par plusieurs sections forment un bloc par groupe de sections : ses
+  /* LE TRONC COMMUN SE COMPTE ENSEMBLE, PUIS SE RÉPARTIT. Les UE suivies par plusieurs sections forment un bloc par groupe de sections : ses
      ETP s'additionnent, ses étudiants se comptent une fois par section, et chaque section reçoit la part de
      ces ETP qui revient à SES étudiants du bloc. Orthoptie, qui ne suit que le tronc commun, a donc
      exactement le ratio du tronc commun. Une UE d'une seule section reste à sa section. */
@@ -1492,8 +1467,7 @@ function ratiosParSection(annee, etpAdmin) {
   const r3 = x => Math.round(x * 1000) / 1000;
   const liste = Object.values(S).map(o => ({ section: o.section, inscrits: o.ids.size, periodes: Math.round(o.periodes),
     ete: r3(o.periodes / ref), etp_cours: r3(o.etp_cours), etp_cours_attribue: r3(o.etp_cours_attribue), etp_coord: r3(o.etp_coord),
-    /* LA TAILLE MOYENNE DU GROUPE (3.1.385, Charles : « le nombre d'étudiants moyen que chaque prof a devant
-       lui ») : périodes suivies par les étudiants ÷ périodes données par les enseignants. Une heure devant
+    /* LA TAILLE MOYENNE DU GROUPE : périodes suivies par les étudiants ÷ périodes données par les enseignants. Une heure devant
        quarante pèse plus qu'une heure devant huit. */
     per_cours: Math.round(o.per_cours), groupe_moyen: o.per_cours ? Math.round(o.periodes / o.per_cours * 10) / 10 : null,
     ...detailSection(o, annee) }));
@@ -1767,7 +1741,7 @@ r.get('/ext-dot', authRequired, (req, res) => {
     if (env?.illimite && !(Number(env.periodes_b) > 0)) { illimite[pot] = true; plafonds[pot] = Infinity; }   // 3.5.672 : un pot encodé a un plafond
     else plafonds[pot] = env?.periodes_b ?? 0;
   }
-  /* L'AeSI EN ANNÉE CIVILE, AUSSI POUR LES BADGES (3.5.674, Charles : « aligne les badges »). L'année scolaire Y1-Y2 puise
+  /* L'AeSI EN ANNÉE CIVILE, AUSSI POUR LES BADGES. L'année scolaire Y1-Y2 puise
      dans DEUX enveloppes civiles : son Q1 dans celle de Y1 (dont janvier-juin a déjà servi au Q2 de l'année d'avant), son Q2
      dans celle de Y2 (dont septembre-décembre servira au Q1 de l'année d'après). Le plafond de l'année scolaire est donc
      ce qui reste de l'une et de l'autre, une fois ces deux moitiés voisines retirées. */

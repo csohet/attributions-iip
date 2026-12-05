@@ -150,8 +150,8 @@ async function obtenirJetonGraph(g) {
 }
 
 /**
- * LE JETON D'APPLICATION POUR UN AUTRE USAGE QUE LE COURRIEL (3.5.666 : les invitations Teams, lib/invitationsTeams.js).
- * Même application Entra, même cache : on ne recopie ni le tenant ni le secret. `configGraph()` rend null quand
+ * LE JETON D'APPLICATION POUR UN AUTRE USAGE QUE LE COURRIEL.
+ * Même application Entra, même cache : on ne recopie ni le tenant ni le secret. `configGraph` rend null quand
  * l'application n'est pas réglée (tenant, identifiant, secret) dans Configuration → Courriels.
  */
 export function configGraph() {
@@ -304,7 +304,7 @@ export function templateNotif({ titre, corps, lien, lienTexte = 'Voir dans Lucie
   // dizaines de destinataires : si `LUCIE_URL` manque, le lien doit tout de
   // même mener quelque part — un lien mort dans une notification officielle se
   // remarque, et ne se rattrape pas.
-  // `base` : une autre adresse (l'espace enseignant d'un professeur, 3.5.212).
+  // `base` : une autre adresse.
   const BASE_URL = base || process.env.LUCIE_URL || 'https://www.lucie-iip.be';
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"></head>

@@ -75,7 +75,7 @@ export default function EncodageUE({ ueNum, annee, onClose, onEnregistre, onPara
   }, [ueNum, annee]);
 
   // `garder` : après un refus, le rechargement ne doit pas effacer le message qui l'explique
-  // (il l'effaçait aussitôt : la note revenait, sans un mot — Charles, 29 octobre 2026).
+  // 
   async function charger(garder = false) {
     if (garder !== true) setErreur(null);
     try {
@@ -165,7 +165,7 @@ export default function EncodageUE({ ueNum, annee, onClose, onEnregistre, onPara
   const fermeDe = (e, coursCode) => !!data?.a_representer && !(data.a_representer[e.id] || []).includes(coursCode);
   const coursVus = (data?.cours || []).filter(c => c.acquis?.length);
 
-  /* LA MENTION SE TAPE DANS LA CASE (refonte du 8 octobre 2026) : deux boutons
+  /* LA MENTION SE TAPE DANS LA CASE : deux boutons
      NP / PP par cours et par étudiant faisaient l'essentiel du bruit. NP ou PP
      tapé dans n'importe quelle case d'un cours vaut pour TOUT le cours —
      c'est l'épreuve qui n'a pas été présentée, pas un acquis. Effacer la case,
@@ -186,7 +186,7 @@ export default function EncodageUE({ ueNum, annee, onClose, onEnregistre, onPara
     if (avant !== apres) await poser(e.id, c.cours_code, a.aa_code, texte);
   }
 
-  /* LA COULEUR D'UN ÉTAT EST UNE PASTILLE PLEINE (règle du 29 septembre 2026) :
+  /* LA COULEUR D'UN ÉTAT EST UNE PASTILLE PLEINE :
      12 et plus vert, 10 ou 11 ocre, sous 10 brique ; un ajournement en ocre. */
   const fond = n => (n >= 12 ? 'var(--c-reussi)' : n >= 10 ? 'var(--c-attente)' : 'var(--c-refuse)');
   const Pastille = ({ n, na, ajourne, titre, large = false }) => (n == null && !na
@@ -286,7 +286,7 @@ export default function EncodageUE({ ueNum, annee, onClose, onEnregistre, onPara
         <button onClick={onClose} className="bouton">Fermer</button>
       </>}>
       <div className="h-full -mx-5 flex flex-col">
-        {/* L'EN-TÊTE : où l'on en est, et les vues (refonte du 8 octobre 2026). */}
+        {/* L'EN-TÊTE : où l'on en est, et les vues. */}
         <div className="flex-none px-5 pb-3 space-y-3">
           <div className="flex items-end justify-between gap-4 flex-wrap">
             <p className="text-second text-slate-500 m-0">
@@ -354,7 +354,7 @@ export default function EncodageUE({ ueNum, annee, onClose, onEnregistre, onPara
               par cours — <b>chaque cours de l'unité reçoit la note de l'unité</b>.
             </div>
           )}
-          {/* PAR ORGANISATION (3.1.451) : une organisation close ouvre SA seconde session, les autres
+          {/* PAR ORGANISATION : une organisation close ouvre SA seconde session, les autres
               restent en première — l'écran le dit au lieu de rester muet. */}
           {data?.etat_session?.seconde_partielle && (
             <div className="mb-3 bloc-etat px-3 py-2 text-second" data-etat="disponible">
@@ -529,7 +529,7 @@ export default function EncodageUE({ ueNum, annee, onClose, onEnregistre, onPara
                             <td key={`${e.id}|${c.cours_code}|${a.aa_code}`}
                               title={justif ? `Justification de l’enseignant : ${justif}` : undefined}
                               className={`relative px-1 py-1 border-b border-slate-100 text-center ${j === 0 ? 'border-l border-l-slate-200' : ''}`}>
-                              {/* La justification de l'enseignant : un coin marqué, le texte au survol (3.5.860). */}
+                              {/* La justification de l'enseignant : un coin marqué, le texte au survol. */}
                               {justif && <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-0 h-0"
                                 style={{ borderTop: '6px solid var(--c-principal)', borderLeft: '6px solid transparent' }} />}
                               {/* LA CASE SE REMONTE QUAND LA DONNÉE CHANGE : la clé porte

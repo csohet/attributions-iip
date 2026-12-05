@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA PORTE DE L'ÉTUDIANT POUR LA PRÉSENCE PAR QR (28 octobre 2026).
+ * LA PORTE DE L'ÉTUDIANT POUR LA PRÉSENCE PAR QR.
  *
  * Publique : l'étudiant n'a pas de compte Lucie. Ce qui l'identifie, c'est son
  * appareil appairé (cookie httpOnly, dont la base ne garde que l'empreinte) ;

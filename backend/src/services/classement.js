@@ -49,7 +49,7 @@ export function calculerGroupe(jours, surDeuxAnnees) {
   return null;   // hors groupes
 }
 
-/** Recevabilité 34ter : reçue au plus tard le 29 mai précédant la rentrée. */
+/** Recevabilité 34ter : reçue au plus tard précédant la rentrée. */
 export function estRecevable(anneeScolaire, dateReception) {
   const a = Number(String(anneeScolaire).slice(0, 4));
   return !!dateReception && dateReception <= `${a}-05-29`;

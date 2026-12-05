@@ -1,9 +1,9 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LES CARTES DE LA POPULATION (3.5.289-292). Charles : « une carte des communes, couleurs en dégradé selon les chiffres » ; « carte du
+/* LES CARTES DE LA POPULATION. ; « carte du
  * monde en plus » ; « trois tuiles Bruxelles, Belgique, Monde, avec mini carte » (proposition A) ; « un zoom de la carte du monde sur la
- * largeur de la tuile » ; puis, d'après une page de la HELB (3.5.292) : le campus Erasme sur les cartes, des CLASSES de couleur au lieu
+ * largeur de la tuile » ; puis, d'après une page de la HELB : le campus Erasme sur les cartes, des CLASSES de couleur au lieu
  * du dégradé (moins de 3 %, 3-5, 5-8, 8-12, 12 % et plus), et Bruxelles sur trois années avec l'évolution et les 5 premières communes.
- * Contours des communes : secteurs statistiques Statbel au 1er janvier 2026, regroupés en 565 communes, avec leurs voisines et le
+ * Contours des communes : secteurs statistiques Statbel, regroupés en 565 communes, avec leurs voisines et le
  * campus (public/carte/communes-be.json) ; des pays : Natural Earth 1:110 M, domaine public (public/carte/monde.json). Chiffres :
  * `domicile.par_nis` (code postal → commune par la liste bpost) et `pays` (nationalité → code ISO par la liste des pays de Lucie).
  * Couleurs dans `style`, jamais en attribut SVG. */
@@ -17,7 +17,7 @@ export function useCartes() {
   const [be, setBe] = useState(null);
   const [monde, setMonde] = useState(null);
   const [europe, setEurope] = useState(null);
-  // L'EUROPE EN DÉTAIL (3.5.561, Charles : « la carte Europe est peu détaillée ») : Natural Earth au 1:50 M pour l'Europe
+  // L'EUROPE EN DÉTAIL : Natural Earth au 1:50 M pour l'Europe
   // (public/carte/europe.json), dans la projection de monde.json — elle se pose par-dessus, aux mêmes coordonnées.
   useEffect(() => { charger('communes-be.json').then(setBe); charger('monde.json').then(setMonde); charger('europe.json').then(setEurope); }, []);
   return { be, monde, europe };
@@ -84,7 +84,7 @@ export default function CarteCommunes({ parNis = {}, total = 0, pays = {}, total
   const [ouverte, setOuverte] = useState(null);   // 'bruxelles' | 'belgique' | 'monde'
   const [vu, setVu] = useState(null);
   const [avecBelgique, setAvecBelgique] = useState(false);
-  /* À L'IMPRESSION, LES CARTES EN GRAND (3.5.484, Charles : « j'aimerais les cartes de Belgique, d'Europe et du monde aussi ») : une
+  /* À L'IMPRESSION, LES CARTES EN GRAND : une
      tuile ne s'ouvre pas sur papier ; l'aperçu d'impression montre Bruxelles, la Belgique, l'Europe et le monde, chacune avec sa légende. */
   const racine = useRef(null);
   const [enImpression, setEnImpression] = useState(false);
@@ -197,7 +197,7 @@ export default function CarteCommunes({ parNis = {}, total = 0, pays = {}, total
     </>);
 }
 
-/* BRUXELLES SUR TROIS ANNÉES (3.5.292, d'après la page de la HELB) : la carte de chaque année, le tableau d'évolution et les cinq
+/* BRUXELLES SUR TROIS ANNÉES : la carte de chaque année, le tableau d'évolution et les cinq
    premières communes. L'adresse est celle de la fiche aujourd'hui (Lucie ne garde pas l'adresse de chaque année). */
 export const anneeCourte = a => String(a || '').replace(/^20(\d\d)-20(\d\d)$/, '$1-$2');
 

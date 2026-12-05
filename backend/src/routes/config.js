@@ -44,11 +44,11 @@ r.get('/couleurs', authRequired, async (req, res) => {
   res.json({ couleurs: couleurs(), catalogue: COULEURS_DEFAUT, gris: themeGris(), styles: stylesCouleurs() });
 });
 
-/* LE JEU DE GRIS (2.12.194) : « ardoise », le gris bleuté d'origine, ou
+/* LE JEU DE GRIS : « ardoise », le gris bleuté d'origine, ou
    « neutre ». Un choix fermé, pas une couleur libre. */
 const JEUX_GRIS = ['ardoise', 'neutre', 'apple', 'sombre'];
-// Depuis 2.12.198, une teinte libre aussi (#RRGGBB) : l'échelle des gris se
-// calcule à l'écran à partir d'elle (Charles : « pouvoir déterminer la couleur »).
+// une teinte libre aussi (#RRGGBB) : l'échelle des gris se
+// calcule à l'écran à partir d'elle.
 const grisValide = v => JEUX_GRIS.includes(v) || /^#[0-9a-fA-F]{6}$/.test(String(v || ''));
 function themeGris() {
   try {
@@ -57,8 +57,7 @@ function themeGris() {
   } catch { return 'ardoise'; }
 }
 
-/* ON REVIENT EN ARRIÈRE (3.1.267, Charles, 10 octobre 2026 : « je viens de changer la
-   taille des boutons, je n'aime pas, je ne sais pas revenir en arrière »). Les réglages
+/* ON REVIENT EN ARRIÈRE. Les réglages
    s'enregistrent sans bouton ; chaque écriture garde donc d'abord l'état qu'elle
    remplace (`reglage_historique`). Un curseur qu'on fait glisser écrit dix fois en
    deux secondes : les écritures d'une même personne à moins de 20 s font UN pas.
@@ -69,8 +68,7 @@ const ECRIRE_CONF = (cle, v) => v === null
   ? db.prepare('DELETE FROM lucie_config WHERE cle = ?').run(cle)
   : db.prepare(`INSERT INTO lucie_config (cle, valeur) VALUES (?, ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur`).run(cle, v);
 const PAQUETS = { design: ['design'], couleurs: ['couleurs', 'theme_gris', 'couleurs_styles'], mise_en_page: ['mise_en_page'] };
-/* LES RETOUCHES D'UN STYLE (3.6.075, Charles, 5 décembre 2026 : « si je change les réglages couleur dans config, quand tu mets à
-   jour, tu remets les réglages de base » ; tranché : par style, pour l'école). Un style (les Campus, Campus sombre,
+/* LES RETOUCHES D'UN STYLE. Un style (les Campus, Campus sombre,
    Classic sombre) porte ses couleurs dans le code de l'écran ; ce que la direction y retouche se garde ICI, en
    base, et se pose par-dessus : une mise à jour du code ne l'efface jamais. « Classic », lui, ce sont les couleurs de l'école. */
 const STYLES_RETOUCHABLES = ['sombre', 'campus', 'campus_bleu', 'campus_perle', 'campus_perle_bleu', 'campus_bleute', 'campus_sombre'];
@@ -161,9 +159,8 @@ r.put('/couleurs-style', authRequired,
     res.json({ styles: tous });
   });
 
-/* LES FORMES ET LES COMPOSANTS (3.1.248) : lecture ouverte à tous — l'écran les pose
-   dès l'ouverture ; écriture réservée à l'ADMINISTRATEUR (Charles, 10 octobre 2026 :
-   « c'est uniquement l'administrateur qui peut toucher »). */
+/* LES FORMES ET LES COMPOSANTS : lecture ouverte à tous — l'écran les pose
+   dès l'ouverture ; écriture réservée à l'ADMINISTRATEUR. */
 r.get('/design', authRequired, async (req, res) => {
   const { design, DESIGN_DEFAUT } = await import('../lib/design.js');
   let personnalise = null; try { personnalise = JSON.parse(LIRE_CONF('design_personnalise') || 'null'); } catch { personnalise = null; }
@@ -177,14 +174,13 @@ r.put('/design', authRequired, roleRequired('admin'), async (req, res) => {
   db.prepare(`INSERT INTO lucie_config (cle, valeur, description) VALUES (?,?,?)
               ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur`)
     .run('design', JSON.stringify(propre), 'Formes et composants : rayons, contrôles, tuiles, ombres, police');
-  /* LE THÈME « PERSONNALISÉ » (3.1.268, Charles : « dès que je modifie une chose, il
-     faut créer un thème : personnalisé »). Un geste à la main (et non le clic sur un
+  /* LE THÈME « PERSONNALISÉ ». Un geste à la main (et non le clic sur un
      thème) le réécrit : on peut alors essayer « Arrondi » et revenir à SES réglages. */
   if (req.body?.personnalise) ECRIRE_CONF('design_personnalise', JSON.stringify(propre));
   res.json({ design: design() });
 });
 
-/* LA MISE EN PAGE (3.1.256) : l'ordre des axes, des rails et des blocs des pages.
+/* LA MISE EN PAGE : l'ordre des axes, des rails et des blocs des pages.
    Lecture ouverte (chacun voit l'école rangée), écriture à l'administrateur. */
 r.get('/mise-en-page', authRequired, (req, res) => {
   let conf = {}; try { conf = JSON.parse(db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'mise_en_page'").get()?.valeur || '{}'); } catch { conf = {}; }
@@ -246,7 +242,7 @@ r.get('/attestation_etab_defaut', authRequired, roleRequired('admin'), (req, res
  * noms de propriétés : « etab.matricule » au lieu de num_ecot, « etab.fase » au
  * lieu de num_fase. Les champs sortaient donc vides alors que la donnée était là.
  */
-/* IDENTITÉ FAIT FOI (Charles, 3 octobre 2026 : « l'officiel »). L'attestation
+/* IDENTITÉ FAIT FOI. L'attestation
    avait sa propre copie de l'établissement, qui l'emportait sur les pièces :
    « 2.132.070 » au lieu du n° ECOT, le nom en capitales. La table
    `etablissement` (Configuration → Identité) passe devant ; l'ancienne copie
@@ -257,7 +253,7 @@ const villeDe = adresse => {
   return m ? m[1].trim() : null;
 };
 export function identiteEtablissement() {
-  /* LA PIÈCE D'UN AUTRE ÉTABLISSEMENT PORTE SON IDENTITÉ (3.1.443) : celui que la route a posé
+  /* LA PIÈCE D'UN AUTRE ÉTABLISSEMENT PORTE SON IDENTITÉ : celui que la route a posé
      dans le contexte (`poserEtablissementDe`). Sa fiche seule, sans les réglages de l'IIP —
      ni son adresse, ni son directeur ne valent pour un autre établissement. */
   const courant = etablissementCourant();
@@ -284,7 +280,7 @@ export function identiteEtablissement() {
     ville:     villeDe(etabDB.adresse) || saved.ville || 'Bruxelles',
     tel:       etabDB.gest_tel || saved.tel || null,
     site:      etabDB.site_web || saved.site || null,
-    /* JAMAIS LE GESTIONNAIRE À LA PLACE DU DIRECTEUR (29 septembre 2026) : le
+    /* JAMAIS LE GESTIONNAIRE À LA PLACE DU DIRECTEUR : le
        repli sur `gest_nom` posait la signature et le sceau du directeur sous le
        nom de la personne qui gère la fiche. À défaut de réglage, le nom par
        défaut du signataire, et lui seul. */
@@ -293,7 +289,7 @@ export function identiteEtablissement() {
 }
 
 r.get('/attestation_etab', authRequired, (req, res) => {
-  // La même identité que les pièces — une seule source (3 octobre 2026).
+  // La même identité que les pièces — une seule source.
   res.json({ valeur: JSON.stringify({ ...identiteEtablissement(), pied_page: piedDocument() }) });
 });
 
@@ -314,7 +310,7 @@ r.get('/:cle', authRequired, (req, res) => {
   const DEFAULTS = {
     envoi_mail_actif: '0', // l'envoi par courriel reste éteint tant qu'on ne l'allume pas
     contrat_template: null, // sera chargé depuis contrat_preview.js si absent
-    entretien_intro: `Bonjour et merci d'être venu·e. Je suis Jérôme Vanden Eynde, directeur de l'Institut Ilya Prigogine.\n\nL'Institut Ilya Prigogine est un établissement d'enseignement de promotion sociale situé à Bruxelles. Nous proposons des formations de niveau secondaire et supérieur à destination d'un public adulte — des personnes en reconversion, en reprise d'études, ou en perfectionnement professionnel. Nos sections couvrent les soins infirmiers, la santé, le paramédical et plusieurs autres filières.\n\nL'entretien que nous allons mener durera environ 30 minutes. Il n'y a pas de bonne ou de mauvaise réponse — ce qui m'intéresse, c'est votre façon de penser et de réfléchir.\n\nNous commencerons par une présentation de votre parcours en environ une minute. Avez-vous des questions avant de commencer ?`,
+    entretien_intro: `Bonjour et merci d'être venu·e. Je suis [nom], directeur de l'Institut Ilya Prigogine.\n\nL'Institut Ilya Prigogine est un établissement d'enseignement de promotion sociale situé à Bruxelles. Nous proposons des formations de niveau secondaire et supérieur à destination d'un public adulte — des personnes en reconversion, en reprise d'études, ou en perfectionnement professionnel. Nos sections couvrent les soins infirmiers, la santé, le paramédical et plusieurs autres filières.\n\nL'entretien que nous allons mener durera environ 30 minutes. Il n'y a pas de bonne ou de mauvaise réponse — ce qui m'intéresse, c'est votre façon de penser et de réfléchir.\n\nNous commencerons par une présentation de votre parcours en environ une minute. Avez-vous des questions avant de commencer ?`,
     entretien_conclusion: `Nous arrivons à la fin de notre entretien. Merci pour le temps que vous nous avez consacré et pour la qualité de vos réponses.\n\nVoici la suite de la procédure : nous allons examiner l'ensemble des candidatures reçues et délibérer en équipe de direction. Nous vous recontacterons dans un délai de deux à trois semaines.\n\nSi vous êtes retenu·e, nous vous proposerons un contrat et vous inviterons à une rencontre avec votre futur responsable pédagogique. Si votre candidature n'est pas retenue cette fois-ci, nous conservons votre dossier pour de futures opportunités.\n\nAvez-vous des questions sur la suite ou sur notre établissement ?`,
   };
   const row = db.prepare('SELECT valeur FROM lucie_config WHERE cle = ?').get(req.params.cle);

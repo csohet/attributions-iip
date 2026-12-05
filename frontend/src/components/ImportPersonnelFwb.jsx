@@ -4,7 +4,7 @@ import { Fenetre, Encadre } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 
 /**
- * COMPLÉTER LES FICHES DU PERSONNEL (6 octobre 2026) — depuis le fichier
+ * COMPLÉTER LES FICHES DU PERSONNEL — depuis le fichier
  * « PROFESSEURS » de l'application de gestion (adresses, téléphones,
  * courriels, appellation, matricule) et la liste « matricule, diplômes ».
  * Le classeur se lit ici ; le serveur rapproche, simule, puis complète — il

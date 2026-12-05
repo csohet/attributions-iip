@@ -1,9 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'AGENDA DES ENSEIGNANTS D'UNE SECTION — face « Les disponibilités » du
- * laboratoire (Charles, 10 octobre 2026 : « vert dispo, rouge pas dispo, orange
- * éventuellement » ; « cela doit couvrir toutes les sections — Berte donne cours
- * dans plusieurs sections »). L'agenda appartient à l'ENSEIGNANT, pas à la
+ * laboratoire. L'agenda appartient à l'ENSEIGNANT, pas à la
  * section : il se peint sur la BASE de l'école (face « Le planning »), le même
  * dans chaque section et dans sa fiche (planning_contrainte, type « prof »).
  * Tout est vert par défaut ; seuls l'orange et le rouge s'écrivent.
@@ -44,7 +42,7 @@ export default function DisponibilitesSection({ section, annee, peutEcrire }) {
     return { ...m, [pid]: base };
   });
 
-  /* 3.5.986 — UN SEUL « ENREGISTRER » POUR LA PAGE (Charles, 4 décembre 2026 : « une action forte ») : chaque agenda modifié
+  /* UN SEUL « ENREGISTRER » POUR LA PAGE : chaque agenda modifié
      part, l'un après l'autre, par la même route ; on relit une seule fois à la fin. */
   const nbModifies = Object.keys(modifs).length;
   async function enregistrerTout() {

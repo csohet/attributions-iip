@@ -3,8 +3,7 @@ import { useEffect, useState } from 'react';
 import { BulleAide, Fenetre, Tableau, TableauEntete, Th, Td, Tr, Encadre, PastilleEtat } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 
-/* LES SÉANCES DE VALORISATION EN LOT (3.5.219, Charles, 8 novembre 2026 : « impossible, il faut un patch pour le faire d'un
-   coup » — quinze unités de TIM bloquées par « la séance de valorisation n'a pas encore été ouverte »). Pour les unités cochées :
+/* LES SÉANCES DE VALORISATION EN LOT. Pour les unités cochées :
    la date de la séance reprise des décisions encodées (une seule date) ou tapée (plusieurs dates = plusieurs séances, Lucie ne
    choisit pas) ; la date de communication et la présidence, une fois pour toutes. Les présences ne sont pas touchées : la
    composition arrive présente, les absents se décochent dans la séance de l'unité (« PV et attestations »).
@@ -63,7 +62,7 @@ export default function SeancesValorisationLot({ annee, ues, onClose, onFait }) 
       {d && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-4">
-            {/* 3.5.986 — l'explication passe dans « ? » (Charles, 4 décembre 2026). */}
+            {/* l'explication passe dans « ? ». */}
             <span className="self-center"><BulleAide titre="Les séances en lot">La date de la séance est reprise des décisions encodées quand elles portent une seule date ; sinon, tapez-la. La communication et la présidence valent pour toutes les unités cochées. Les présences ne changent pas : la composition de chaque unité est notée présente, les absents se décochent dans « PV et attestations ».</BulleAide></span>
             <label className="text-sm"><span className="block text-slate-500">Communication des résultats</span>
               <input type="date" className="controle mt-1" value={comm} onChange={e => { setComm(e.target.value); setRetour(null); }} /></label>

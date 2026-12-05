@@ -1,9 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * PROGRAMMES SUR DEUX SECTIONS — la réparation (Charles, 27 septembre 2026 :
- * « non, ce n'est pas possible »).
+ * PROGRAMMES SUR DEUX SECTIONS — la réparation.
  *
- * Le 25 septembre, 123 étudiants d'ATNUP ont reçu en plus le BA1 de
+ * 123 étudiants d'ATNUP ont reçu en plus le BA1 de
  * psychomotricité, et 84 d'AeSI dix unités d'optométrie. Cet écran montre, un
  * par un, les étudiants inscrits cette année dans deux sections, la section
  * qu'on garde et pourquoi, les inscriptions qu'on retire — et celles qu'on ne

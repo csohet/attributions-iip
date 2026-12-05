@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES ÉTALEMENTS ACCORDÉS AVEC L'ANCIEN LOGICIEL (3.5.918, Charles, 2 décembre 2026 : « attention, nouvelle info » — le fichier
+ * LES ÉTALEMENTS ACCORDÉS AVEC L'ANCIEN LOGICIEL (— le fichier
  * « Étalements 26-27 » du secrétariat ; tranché : un écran d'import, simulation d'abord ; l'acompte est l'échéance 1, à la date du
  * document ; ce qui est déjà payé vient de l'ancien logiciel (total du plan − ce que la liste des impayés dit encore dû) ; Lucie
  * corrige l'évident et signale le reste).
@@ -46,8 +46,8 @@ export function lireDate(v) {
 }
 
 /**
- * LES DATES DE L'ANNÉE : une date avant la rentrée (1er août) est une faute de saisie. Le jour et le mois inversés d'abord
- * (« 2026-04-11 » pour le 4 novembre), sinon l'année suivante (« 20/01/2026 » pour janvier 2027). Puis LES VERSEMENTS QUI RECULENT
+ * LES DATES DE L'ANNÉE : une date avant la rentrée est une faute de saisie. Le jour et le mois inversés d'abord
+ * sinon l'année suivante (« 20/01/2026 » pour janvier 2027). Puis LES VERSEMENTS QUI RECULENT
  * (l'acompte n'entre pas dans cette comparaison : un document est parfois daté après le premier versement) : jour et mois inversés,
  * sinon l'année suivante. Chaque correction est notée ; ce qui ne se corrige pas est signalé.
  */

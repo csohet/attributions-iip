@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * NOTIFIER LES DÉCISIONS DE VA À L'ÉTUDIANT (Charles, 7 octobre 2026 : « quand
- * est-ce que l'étudiant est prévenu ? »). La pièce vient du serveur
+ * NOTIFIER LES DÉCISIONS DE VA À L'ÉTUDIANT. La pièce vient du serveur
  * (lib/pieceNotificationVA.js) : toutes les demandes de l'année dont la
  * décision est validée, avec la motivation du Conseil. Elle s'imprime, ou part
  * par le centre d'envoi à l'adresse de l'école — et c'est l'envoi qui pose la

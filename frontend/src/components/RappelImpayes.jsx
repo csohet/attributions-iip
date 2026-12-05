@@ -1,6 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LE RAPPEL DES IMPAYÉS (3.5.923, Charles : « envoyer depuis Finances un rappel aux étudiants en dette » ; tranché : en lot et fiche
- * par fiche ; courriel à l'adresse d'institut avec le montant et le QR ; texte proposé, modifiable). En lot (Étudiants → rail) : tous les
+/* LE RAPPEL DES IMPAYÉS. En lot (Étudiants → rail) : tous les
  * redevables, filtrables par section, cochés d'office. Depuis la fiche : `ids` = l'étudiant. Le serveur compose chaque courriel. */
 import { useEffect, useState } from 'react';
 import { IconMailDollar } from '@tabler/icons-react';
@@ -60,7 +59,7 @@ export default function RappelImpayes({ onFermer, ids = null, onFait }) {
         {d && (<>
           <label className="grid gap-1">
             <span className="intertitre flex items-center gap-2">Le texte (modifiable)
-              {/* 3.5.986 — L'explication passe dans « ? » (Charles, 4 décembre 2026 : « expliquer → ? »). */}
+              {/* L'explication passe dans « ? ». */}
               <BulleAide titre="Ce qui se remplace">{'{prenom}'}, {'{montant}'} et {'{annee}'} se remplacent pour chacun. Sous le texte viennent, pour chacun, le compte, le montant, la communication structurée, le QR de paiement et, s’il en a un, son plan d’étalement ; puis votre signature.</BulleAide></span>
             <textarea className="champ min-h-[11rem]" data-reponses="rappel_impayes" value={texte} onChange={e => setTexte(e.target.value)} />
           </label>

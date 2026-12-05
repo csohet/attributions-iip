@@ -19,7 +19,7 @@ import { demander } from '../lib/dialogue.jsx';
 /**
  * ÉCRIRE UN TEXTE DU CORPUS — dans Lucie, et non dans Word.
  *
- * Demandé par Charles le 21 septembre 2026 : « je dépose, tu analyses et tu
+ * Demandé : « je dépose, tu analyses et tu
  * intègres à Lucie avec mise en page, mais DANS Lucie. Après, je peux corriger
  * année après année dans Lucie. » Le fichier Word ou PDF n'est qu'un point
  * d'entrée : une fois analysé, c'est ce texte-ci qu'on corrige.
@@ -72,7 +72,7 @@ export default function EditeurTexte({ valeur, onChange, importer = true }) {
       const fd = new FormData();
       fd.append('fichier', f);
       /* SANS `Content-Type` : c'est le navigateur qui doit l'écrire, avec la
-       * frontière du multipart. authHeaders() impose `application/json` à
+       * frontière du multipart. authHeaders impose `application/json` à
        * toutes les requêtes — le serveur lisait donc le fichier comme du JSON
        * et répondait « Unexpected token ». Invisible en essayant la route à
        * la main : vu en passant par l'écran. */

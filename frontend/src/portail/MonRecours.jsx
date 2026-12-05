@@ -1,12 +1,9 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* (CS) MON RECOURS (3.5.658, Charles, 23 novembre 2026 : « la possibilité de faire un recours s'il reçoit des résultats en
- * deuxième session » ; « intégrer le module de recours dans l'espace étudiant »). Le RDE (art. 87-88) : un recours contre un
+/* (CS) MON RECOURS. Le RDE (art. 87-88) : un recours contre un
  * REFUS publié, jamais contre un ajournement ; la plainte écrite, avec les irrégularités invoquées, dans les quatre jours
  * calendrier qui suivent la publication. Le portail note la plainte ; Lucie la juge et ouvre le dossier (lib/recoursEnLigne.js).
  * L'étudiant suit ensuite la réception, la recevabilité et la décision — celle-ci une fois envoyée par recommandé.
- * LE PARCOURS GUIDÉ (Charles, même jour : « accessible seulement si l'étudiant est refusé pour l'UE ; un bouton apparaît à côté ;
- * guider l'étudiant pour que le dossier soit bien rempli ; rappeler le cadre légal ; pousser des documents en preuve, joindre des
- * documents ou des photos ; terminé, il est envoyé à la direction, la coordinatrice en copie ») : cinq étapes — la décision, le
+ * LE PARCOURS GUIDÉ : cinq étapes — la décision, le
  * cadre légal, les irrégularités, les preuves, relire et envoyer. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ChargementLucie from '../components/ChargementLucie.jsx';
@@ -42,9 +39,7 @@ function Suivi({ d }) {
     </ol>);
 }
 
-/* LA COPIE PAR RECOMMANDÉ (3.5.668, Charles : « avant et après, dans une tuile sur fond orange : une copie de la demande de
-   recours doit être envoyée par courrier recommandé pour être valide. Vous pouvez imprimer ce document et joindre vos
-   annexes »). L'avis paraît en tête du parcours, au moment d'envoyer, et sur chaque recours introduit ; le document se
+/* LA COPIE PAR RECOMMANDÉ. L'avis paraît en tête du parcours, au moment d'envoyer, et sur chaque recours introduit ; le document se
    compose ici, avec ce que l'étudiant a écrit, et s'imprime par le navigateur. */
 const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function imprimerDemande({ etudiant = {}, destinataire = null, refus = {}, griefs = '', pieces = [], introduit_le = null }) {

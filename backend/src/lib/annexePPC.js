@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LA LISTE DES DISPONIBILITÉS PAR DÉFAUT D'EMPLOI ET DES PERTES PARTIELLES DE CHARGE (3.5.563, Charles, 18 novembre 2026 : « sors-moi
-   automatiquement cette annexe à la circulaire » ; tranché : définitif − attribué, par fonction et par niveau ; les attributions hors
-   des fonctions nommées sont un rappel à l'activité ; Éditions → Personnel, fenêtre modifiable, Word et PDF).
+/* LA LISTE DES DISPONIBILITÉS PAR DÉFAUT D'EMPLOI ET DES PERTES PARTIELLES DE CHARGE.
 
    LE CALCUL, pour chaque membre du personnel nommé à titre définitif (`nomination_definitive`, actives) :
    · une ligne par FONCTION (CT, PP…) et NIVEAU (SU, SS, SI — le niveau de la section de l'unité nommée) ;
@@ -36,7 +34,7 @@ function niveauDe(section) {
   const n = String(db.prepare('SELECT niveau FROM section WHERE code = ?').get(section)?.niveau || '').toLowerCase();
   if (/secondaire\s*inf|^di$/.test(n)) return 'SI';
   if (/secondaire|^ds$/.test(n)) return 'SS';
-  // Le supérieur s'écrit « DS » (Charles, 18 novembre 2026 : « DS, c'est pour l'admin — étrange, je sais ; on suit la circulaire »).
+  // Le supérieur s'écrit « DS ».
   return 'DS';
 }
 const sectionDeUE = ue => db.prepare('SELECT section FROM ue WHERE ue_num = ? ORDER BY annee_scolaire DESC LIMIT 1').get(ue)?.section || null;
@@ -71,7 +69,7 @@ export function calculerPPC(annee) {
       const k = `${a.f === 'PP' ? 'PP' : 'CT'}|${niveauDe(a.section)}`;
       att.set(k, (att.get(k) || 0) + Number(a.per || 0));
     }
-    /* LA RÈGLE DE L'IIP (3.5.566, Charles : « toute la charge nommée ») : une ligne par fonction et niveau nommés ; la charge perdue
+    /* LA RÈGLE DE L'IIP : une ligne par fonction et niveau nommés ; la charge perdue
        est TOUTE la charge nommée ; le rappel à l'activité est ce qui lui est attribué cette année dans cette fonction et ce niveau ;
        ce qui est attribué hors des fonctions nommées s'ajoute au rappel de la première ligne. D quand rien n'est attribué dans la
        fonction, PPC sinon. Payées et non prestées = nommé − rappel, jamais sous zéro. */
@@ -117,7 +115,7 @@ const texteRun = v => String(v ?? '').split('\n').map((l, i) => `${i ? '</w:t><w
 export async function documentPPC(annee, donnees) {
   const zip = await JSZip.loadAsync(fs.readFileSync(MODELE));
   let x = await zip.file('word/document.xml').async('string');
-  /* DES RANGÉES QUI S'ALLONGENT (3.5.565, Charles : « la mise en page ne va pas ») : le modèle fixe la hauteur de ses rangées
+  /* DES RANGÉES QUI S'ALLONGENT : le modèle fixe la hauteur de ses rangées
      (« exact ») ; le titre y perdait sa troisième ligne et le cachet sortait de sa case. Au moins cette hauteur, plus si le contenu
      le demande. */
   x = x.replace(/w:hRule="exact"/g, 'w:hRule="atLeast"');

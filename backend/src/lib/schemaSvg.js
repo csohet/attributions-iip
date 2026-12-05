@@ -2,8 +2,7 @@
 /**
  * LE SCHÉMA DE CAPITALISATION IMPRIMÉ — LE MÊME DESSIN QU'À L'ÉCRAN.
  *
- * Charles, 26 septembre 2026 : « utiliser le même design que ce qui est à
- * l'écran pour l'impression du schéma ». La fiche imprimée avait gardé l'ancien
+ * La fiche imprimée avait gardé l'ancien
  * dessin — fonds pleins, cadre doré pour les UE inscrites, flèches grises,
  * épreuve intégrée dans une colonne à part — pendant que l'écran changeait.
  * Ce fichier reprend, en SVG serveur, la mise en page et les règles de
@@ -46,7 +45,7 @@ export function teintesSchema() {
     bloquee: { rail: '#C3CAD6', fond: C.fond_indispo || '#F4F5F7', bord: '#E3E6EB', texte: '#7A879E' },
     programme: { rail: fonce(C.disponible, 0.3), fond: C.disponible, bord: C.disponible, texte: '#FFFFFF' },
     echec_double: { rail: fonce(C.refuse || '#9D4A38', 0.3), fond: C.refuse || '#9D4A38', bord: C.refuse || '#9D4A38', texte: '#FFFFFF' },
-    // AJOURNÉE / REFUSÉE CETTE ANNÉE (3.5.326, proposition A) : orange plein ; contour fraise épais sur blanc.
+    // AJOURNÉE / REFUSÉE CETTE ANNÉE : orange plein ; contour fraise épais sur blanc.
     ajournee_annee: { rail: fonce(C.attente || '#B45309', 0.3), fond: C.attente || '#B45309', bord: C.attente || '#B45309', texte: '#FFFFFF' },
     refusee_annee: { rail: C.refuse || '#9D4A38', fond: '#FFFFFF', bord: C.refuse || '#9D4A38', texte: fonce(C.refuse || '#9D4A38', 0.25), epais: 2.5 },
     blocs: { BA1: C.ba1, BA2: C.ba2, BA3: C.ba3 },
@@ -58,7 +57,7 @@ export function teintesSchema() {
 const boite = (x, y, w, h, r) => `M${x},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} H${x} Z`;
 
 /**
- * @param {{nodes, edges, groupes, colonnes}} data  celle de donneesCapitalisation()
+ * @param {{nodes, edges, groupes, colonnes}} data  celle de donneesCapitalisation
  * @returns {string} le SVG
  */
 export function schemaSvg(data) {
@@ -130,7 +129,7 @@ export function schemaSvg(data) {
     const statut = n.statut === 'acquise' && n.reussite?.faveur ? 'faveur' : n.statut;
     const auProgramme = n.inscrite && statut !== 'acquise' && statut !== 'faveur';
     let co = n.echec_double ? T.echec_double : n.ajournee_annee ? T.ajournee_annee : n.refusee_annee ? T.refusee_annee
-      : auProgramme ? T.programme : (T[statut] || T.bloquee);   // deux refus : rouge plein (3.5.215)
+      : auProgramme ? T.programme : (T[statut] || T.bloquee);   // deux refus : rouge plein
     if (n.epreuve_integree && !auProgramme) co = { ...co, rail: T.or };
     const aNote = (statut === 'acquise' || statut === 'faveur') && n.reussite;
     const max = (aNote ? 11 : 17) - (n.epreuve_integree ? 2 : 0);

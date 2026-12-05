@@ -5,7 +5,7 @@ import { authHeaders } from '../lib/api.js';
 import { chargerEtatEnvoi } from '../lib/envoiMail.js';
 import { BulleAide } from './ui.jsx';
 
-/* 3.5.986 — LES COURRIELS EN SECTIONS SANS CADRE (Charles, 4 décembre 2026 : « courriels en sections ») : six cartes
+/* LES COURRIELS EN SECTIONS SANS CADRE : six cartes
    empilées deviennent des sections séparées par un filet ; le texte permanent de chaque en-tête passe derrière « ? ». */
 function EnteteCarte({ icone: Ic = null, titre, sous = null, children = null }) {
   return (
@@ -253,9 +253,7 @@ export default function ConfigCourriels() {
         </div>
       </section>
 
-      {/* ── Journal ──
-          3.5.986 — Le journal des envois est un doublon du Registre des envois : sa seule place est le registre (Charles,
-          4 décembre 2026 : « une chose, une place »). Ici, un lien y mène. */}
+      {/* ── Journal ── Le journal des envois est un doublon du Registre des envois : sa seule place est le registre. Ici, un lien y mène. */}
       <section className="pt-4 border-t border-slate-200">
         <p className="text-sm text-slate-600">Ce qui est parti, à qui et quand, se lit dans <a className="underline" href="/configuration?onglet=registre-envois">Système → Registre des envois</a>.</p>
       </section>
@@ -263,7 +261,7 @@ export default function ConfigCourriels() {
   );
 }
 
-/* LE RÉCAPITULATIF QUOTIDIEN (3.1.472) : chaque matin, à qui une chose nouvelle attend — tâches, textes à
+/* LE RÉCAPITULATIF QUOTIDIEN : chaque matin, à qui une chose nouvelle attend — tâches, textes à
    confirmer, messages, idées. L'interrupteur, ce que contiendrait le sien, et un essai. */
 function RecapQuotidien() {
   const [r, setR] = useState(null);
@@ -303,7 +301,7 @@ function RecapQuotidien() {
   );
 }
 
-/* LES RAPPELS (3.1.522, lib/rappels.js) : la direction seule règle — un interrupteur général et un par rappel ; personne
+/* LES RAPPELS : la direction seule règle — un interrupteur général et un par rappel ; personne
    ne se désabonne. Un rappel ordinaire part dans le récapitulatif du matin, un urgent aussitôt. Ce qui est parti se lit dessous. */
 function Interrupteur({ actif, onClick, titre }) {
   return (
@@ -401,8 +399,8 @@ function Rappels() {
   );
 }
 
-/* LES INVITATIONS TEAMS (3.5.666, lib/invitationsTeams.js) : la boîte organisatrice des réunions et leur durée, réglées par la
-   direction ; « Tester » crée puis efface un événement d'essai — Jérôme y voit si la permission Calendars.ReadWrite est posée
+/* LES INVITATIONS TEAMS : la boîte organisatrice des réunions et leur durée, réglées par la
+   direction ; « Tester » crée puis efface un événement d'essai — on y voit si la permission Calendars.ReadWrite est posée
    (scripts/vps/TEAMS.md). L'invitation se fait dans l'agenda de l'école (une semaine → Épreuves et délibérations). */
 function InvitationsTeams() {
   const [r, setR] = useState(null);

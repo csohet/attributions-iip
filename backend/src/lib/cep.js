@@ -1,18 +1,18 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LE CONGÉ-ÉDUCATION PAYÉ (Charles, 29 septembre 2026).
+// LE CONGÉ-ÉDUCATION PAYÉ.
 //
 // Deux pièces, que l'étudiant remet à son employeur et sur lesquelles celui-ci
 // se fait rembourser :
 //
-//   · l'ATTESTATION D'INSCRIPTION RÉGULIÈRE — au plus tard le 31 octobre, ou
+//   · l'ATTESTATION D'INSCRIPTION RÉGULIÈRE — au plus tard, ou
 //     dans les 15 jours d'une inscription tardive ;
 //   · l'ATTESTATION D'ASSIDUITÉ — par UE et par PÉRIODE DE TROIS MOIS à compter
 //     du début de l'UE (enseignement modulaire : c'est la règle de Bruxelles
 //     Économie et Emploi, pas le trimestre du calendrier).
 //
-// Cadre : loi de redressement du 22 janvier 1985 ; arrêté du Gouvernement de la
-// Région de Bruxelles-Capitale du 29 juin 2023. Plus de 10 % d'absences
+// Cadre : loi de redressement 1985 ; arrêté du Gouvernement de la
+// Région de Bruxelles-Capitale. Plus de 10 % d'absences
 // INJUSTIFIÉES sur une attestation suspend le droit six mois.
 //
 // LA RÉGION QUI COMPTE EST CELLE DU LIEU DE TRAVAIL, PAS CELLE DE L'ÉCOLE. La
@@ -45,7 +45,7 @@ export const STATUTS_PRESENCE = {
    par justifier ce que la réglementation ne justifie pas, et c'est l'employeur
    qui en paierait le prix au contrôle. */
 export const MOTIFS_JUSTIFIES = {
-  /* DEUX CERTIFICATS, DEUX SENS (3.5.237, circulaire 9764) : seul le certificat AU NOM DE L'APPRENANT (médecin INAMI, dates de début
+  /* DEUX CERTIFICATS, DEUX SENS : seul le certificat AU NOM DE L'APPRENANT (médecin INAMI, dates de début
      et de fin) s'écrit « CM » au registre et compte comme présence au comptage ; celui d'un membre de la famille justifie l'absence pour
      le congé-éducation, sans être un « CM ». */
   medical: "Certificat médical de l'apprenant",
@@ -89,7 +89,7 @@ export function migrerCep(base = db) {
       avant TEXT, apres TEXT, motif TEXT,
       par TEXT, le TEXT DEFAULT (datetime('now')));
   `);
-  /* LA SOURCE D'UNE PRÉSENCE (28 octobre 2026, prise par QR code) : « manuel »
+  /* LA SOURCE D'UNE PRÉSENCE : « manuel »
      quand quelqu'un la pose à l'écran, « qr » quand l'étudiant scanne. Une
      présence corrigée à la main redevient « manuel » : c'est celui qui corrige
      qui en répond. */
@@ -98,7 +98,7 @@ export function migrerCep(base = db) {
       base.exec(`ALTER TABLE ${t} ADD COLUMN source TEXT NOT NULL DEFAULT 'manuel'`);
     }
   }
-  /* UNE SÉANCE QUI PORTE DES PRÉSENCES NE SE SUPPRIME PAS (3.1.428). La présence
+  /* UNE SÉANCE QUI PORTE DES PRÉSENCES NE SE SUPPRIME PAS. La présence
      tombait avec elle (ON DELETE CASCADE) : un réimport d'horaire, un lot retiré,
      un plan versé effaçaient en silence des présences déjà encodées — et avec elles
      les attestations d'assiduité et la régularité. Les portes d'écriture épargnent
@@ -107,7 +107,7 @@ export function migrerCep(base = db) {
   try { base.exec(`CREATE TRIGGER IF NOT EXISTS garde_seance_presences BEFORE DELETE ON horaire_seance
     WHEN EXISTS (SELECT 1 FROM presence WHERE seance_id = OLD.id)
     BEGIN SELECT RAISE(ABORT, 'Cette séance porte des présences encodées : elle ne se supprime pas, elle s''annule.'); END`); } catch { /* horaire_seance pas encore créée : posé au démarrage suivant */ }
-  /* LE RETARD (Charles, 28 octobre 2026 : « on peut, avec un * ») : un présent
+  /* LE RETARD : un présent
      arrivé en retard reste PRÉSENT — ses heures comptent — et la grille l'écrit
      « P* ». Une marque sur la présence, pas un cinquième statut. */
   for (const t of ['presence', 'presence_journal']) {
@@ -115,9 +115,9 @@ export function migrerCep(base = db) {
       base.exec(`ALTER TABLE ${t} ADD COLUMN retard INTEGER NOT NULL DEFAULT 0`);
     }
   }
-  /* L'ABANDON (3.5.237, circulaire 9764, p. 26) : sa date s'écrit au registre (colonne observation, trait continu ensuite). */
+  /* L'ABANDON : sa date s'écrit au registre (colonne observation, trait continu ensuite). */
   try { if (!base.prepare('PRAGMA table_info(etudiant_inscription)').all().some(c => c.name === 'sortie_le')) base.exec('ALTER TABLE etudiant_inscription ADD COLUMN sortie_le TEXT'); } catch { /* table pas encore créée */ }
-  /* À DISTANCE (3.5.237, circulaire 9764) : dans une UE hybride, ou par décision du Conseil des études (aménagement), une présence à
+  /* À DISTANCE : dans une UE hybride, ou par décision du Conseil des études (aménagement), une présence à
      un cours à distance s'écrit « M ». Une PRÉSENCE avec une marque, comme le retard. */
   for (const t of ['presence', 'presence_journal']) {
     if (!base.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === 'distance')) {
@@ -171,8 +171,7 @@ function estEpreuveIntegree(ueNum, annee, caseRef) {
 /* LES HEURES DISPENSÉES : une valorisation accordée — l'unité entière si elle
    est complète, ses cours si elle est partielle par cours (une dispense par
    acquis ne se traduit pas en heures : le cours reste suivi) — et les cours
-   reportés d'office d'une année précédente. `origine` dit d'où vient chaque cours dispensé (« VA » ou « report »,
-   3.5.668, la case « D » de Mes cours → Présences) ; il ne change rien à la règle. */
+   reportés d'office d'une année précédente. `origine` dit d'où vient chaque cours dispensé ; il ne change rien à la règle. */
 export function dispenses(etudId, ueNum, annee) {
   const cours = new Set();
   const origine = new Map();
@@ -193,7 +192,7 @@ export function dispenses(etudId, ueNum, annee) {
   return { complete, cours, origine };
 }
 
-/** LES LISTES D'EXAMENS SANS LES DISPENSÉS (3.5.296, Charles : « tu ne me mets pas les reports de notes, les dispenses »). Une
+/** LES LISTES D'EXAMENS SANS LES DISPENSÉS. Une
  *  valorisation complète retire l'étudiant de toutes les épreuves de l'unité ; une dispense par cours ou un report de notes, des
  *  épreuves de ce cours. Une épreuve d'unité (sans cours) ne garde que ceux qui ne sont pas dispensés de l'unité entière. */
 export function sansDispenses(etudiants, annee, ueNum, coursCode = '') {
@@ -222,7 +221,7 @@ export function seancesEtudiant(etudId, ueNum, annee) {
       LEFT JOIN presence p ON p.seance_id = s.id AND p.etudiant_id = ?
       WHERE s.annee_scolaire = ? AND (s.ue_num = ?${codes.length ? ` OR s.cours_code IN (${ph})` : ''})
       ORDER BY s.date, s.heure_debut`).all(etudId, annee, ueNum, ...codes);
-  /* UN SEUL SOUS-GROUPE PAR COURS (2 octobre 2026). Les TP se donnent en
+  /* UN SEUL SOUS-GROUPE PAR COURS. Les TP se donnent en
      sous-groupes 1, 2, 3 à des moments différents : sans répartition encodée,
      l'étudiant se voyait compter les trois — trois fois ses heures. On garde,
      par cours, le sous-groupe où il a une présence ; à défaut, le premier :
@@ -365,10 +364,9 @@ export function congesDe(annee) {
   return { vacances, feries };
 }
 
-/* LES HEURES THÉORIQUES VIENNENT DU DOSSIER PÉDAGOGIQUE (3.5.015, Charles, 1er novembre 2026 : « les périodes suivies par
-   l'étudiant, hors stages et hors épreuve intégrée — les périodes professeur, autonomie comprise ») — et non de l'horaire
-   encodé, qui peut être incomplet (UE 333 : une séance de 2 h pour 170 périodes). Une période = 50 minutes (Charles).
-   periodesDI() = périodes professeur, autonomie comprise, hors Z ; on en retire les cours de stage. Les cours dispensés
+/* LES HEURES THÉORIQUES VIENNENT DU DOSSIER PÉDAGOGIQUE — et non de l'horaire
+   encodé, qui peut être incomplet (UE 333 : une séance de 2 h pour 170 périodes). Une période = 50 minutes.
+   periodesDI = périodes professeur, autonomie comprise, hors Z ; on en retire les cours de stage. Les cours dispensés
    [b] emportent leur part d'autonomie, au prorata de leurs périodes. */
 const MIN_PERIODE = 50;
 function periodesCep(ueNum, annee, coursDispenses) {
@@ -416,7 +414,7 @@ export function dossierCepUE(etudId, ueNum, annee, jusquau = new Date().toISOStr
   const suivi = total.theorique - total.dispense;
   const d = suivi > 0 ? Math.round(c * total.tardive / suivi) : 0;
   const dates = datesUE(etudId, ueNum, annee);
-  // PAS DE PAGE POUR UNE UNITÉ QUI NE DONNE AUCUNE HEURE (Charles) : dispense totale, ou rien que du stage.
+  // PAS DE PAGE POUR UNE UNITÉ QUI NE DONNE AUCUNE HEURE : dispense totale, ou rien que du stage.
   const exclue = dispense_complete ? 'dispensée en entier (valorisation) — aucune heure de congé'
     : a === 0 ? "stage — les heures de stage n'ouvrent pas le congé" : null;
   return {
@@ -475,7 +473,7 @@ export function ecrirePresences(lignes, par, source = 'manuel') {
   const effacer = db.prepare('DELETE FROM presence WHERE seance_id = ? AND etudiant_id = ?');
   const journal = db.prepare(`INSERT INTO presence_journal (seance_id, etudiant_id, avant, apres, motif, par, source, retard, distance)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  /* LE CERTIFICAT MÉDICAL COUVRE AUSSI LES ABSENCES ENCODÉES APRÈS LUI (3.5.125) : une absence posée sur une séance d'une
+  /* LE CERTIFICAT MÉDICAL COUVRE AUSSI LES ABSENCES ENCODÉES APRÈS LUI : une absence posée sur une séance d'une
      période couverte par un certificat accepté devient « justifiée — certificat médical ». */
   let couvre = null;
   try {

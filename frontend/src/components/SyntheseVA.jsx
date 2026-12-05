@@ -5,9 +5,7 @@ import { authHeaders } from '../lib/api.js';
 import { useDroits, peutGeste } from '../lib/droits.js';
 import { nomPropre } from '../lib/nom.js';
 
-/* LE TABLEAU DE SYNTHÈSE DES VALORISATIONS (3.5.222, Charles, 8 novembre 2026 : « un tableau de synthèse avec tous les champs
-   alignés, pour corriger en masse comme les notes dans délibération » ; tranché : décision et base, dates du circuit, motivation,
-   recevabilité et avis ; un dossier validé, la direction le corrige et il se revalide).
+/* LE TABLEAU DE SYNTHÈSE DES VALORISATIONS.
    Une ligne par demande (étudiant × unité), les champs du circuit en colonnes. Une case se corrige sur place ; cocher des lignes
    puis « Appliquer aux cochées » pose la même valeur sur toutes. Chaque écriture passe par la porte du dossier
    (PUT /valorisations/:vid/demande | recevabilite | avis | decision | notification | eprom) : mêmes contrôles, même journal —

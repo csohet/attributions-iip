@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * L'APERÇU EST LE PASSAGE OBLIGÉ DE TOUTE PIÈCE (Charles, 27 septembre 2026 :
- * « J'adore ce mode aperçu ! Ça tu peux généraliser »).
+ * L'APERÇU EST LE PASSAGE OBLIGÉ DE TOUTE PIÈCE.
  *
  * Vingt écrans ouvraient chacun leur propre fenêtre et lançaient l'impression
  * à l'aveugle : pas de relecture, pas d'envoi par courriel, et un navigateur
@@ -19,8 +18,7 @@ export function ouvrirApercu(opts) {
 }
 
 /**
- * UN PDF S'APERÇOIT AUSSI (Charles, 7 octobre 2026 : « pour TOUS les documents,
- * la possibilité d'avoir un aperçu »). Les formulaires officiels et la fiche
+ * UN PDF S'APERÇOIT AUSSI. Les formulaires officiels et la fiche
  * signalétique sortent du serveur en PDF : on les montre dans le même aperçu,
  * avant de les imprimer ou de les enregistrer.
  */

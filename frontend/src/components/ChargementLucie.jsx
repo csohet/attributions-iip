@@ -1,8 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import LogoLucie from './LogoLucie.jsx';
 
-/* LE CHARGEMENT SE VOIT (3.5.208, Charles : « quand l'espace prof ou étudiant charge, le logo de Lucie au centre avec des petites
-   étoiles bleues qui étincellent, sinon c'est long et on pense que ça plante »). Le logo au centre, des étoiles bleues autour qui
+/* LE CHARGEMENT SE VOIT. Le logo au centre, des étoiles bleues autour qui
    scintillent chacune à son rythme (comme la page de connexion), et un mot. `pleine` : toute la page (l'ouverture d'un espace) ;
    sinon, la place d'un écran. Les animations se coupent pour qui les refuse (prefers-reduced-motion). */
 const ETOILES = [

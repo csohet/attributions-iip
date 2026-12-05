@@ -315,8 +315,7 @@ const SELECT_TACHE = `
 `;
 
 /**
- * QUI VOIT QUOI DANS LE SUIVI D'ÉQUIPE (3.1.479, Charles, 30 octobre 2026, en aperçu « Natacha Boulengier,
- * coordination » : « elle voit des choses du secrétariat, ce n'est pas normal »). Aucune route des tâches ni des
+ * QUI VOIT QUOI DANS LE SUIVI D'ÉQUIPE. Aucune route des tâches ni des
  * réunions ne posait de périmètre : une coordination lisait les tâches du secrétariat et les réunions de direction.
  *
  * LA RÈGLE, ÉCRITE UNE FOIS. La direction, le secrétariat et l'administrateur voient tout. Les autres voient une
@@ -333,7 +332,7 @@ function clauseReunion(user, alias = 'r') {
   let sql = `(${alias}.organisateur_user_id = ?
     OR EXISTS (SELECT 1 FROM reunion_participant rp WHERE rp.reunion_id = ${alias}.id
       AND (rp.user_id = ? OR (rp.professeur_id IS NOT NULL AND rp.professeur_id = (SELECT professeur_id FROM utilisateur WHERE id = ?))))`;
-  // UN PROFESSEUR NE LIT QUE LES RÉUNIONS OÙ IL EST CONVOQUÉ (3.5.224) : la section de sa fiche ne lui ouvre pas les réunions de
+  // UN PROFESSEUR NE LIT QUE LES RÉUNIONS OÙ IL EST CONVOQUÉ : la section de sa fiche ne lui ouvre pas les réunions de
   // coordination de sa section.
   if (user.role !== 'professeur' && Array.isArray(secs) && secs.length) { sql +=` OR ${alias}.section IN (${secs.map(() => '?').join(',')})`; p.push(...secs); }
   return { sql: sql + ')', p };
@@ -507,10 +506,7 @@ r.post('/taches/vues', authRequired, (req, res) => {
 });
 
 /* ───────────────────────────────────────────────────────────────────────────
-   LES TÂCHES RÉPÉTÉES (3.5.977, Charles, 3 décembre 2026 : « mettre depuis Lucie des rappels automatiques à des moments réguliers —
-   par exemple vérifier l'horaire ; le membre du personnel DOIT cocher pour dire que c'est fait » ; tranché : une occurrence à la fois,
-   chaque semaine / toutes les deux semaines / chaque mois / chaque jour ouvrable ; rappel le jour même, puis copie le lendemain à qui
-   l'a confiée ; tableau de bord, récapitulatif du matin, courriel à l'échéance, espace enseignant).
+   LES TÂCHES RÉPÉTÉES.
    Une SÉRIE (`tache_serie`) porte le modèle ; chaque occurrence est une TÂCHE ordinaire (`tache.serie_id`), avec son équipage, que la
    personne coche comme toute tâche — le tableau de bord, le récapitulatif et l'espace enseignant la montrent déjà. Lucie fait naître
    la prochaine quelques jours avant son échéance (`avance`), jamais deux fois la même date ; un jour férié, un jour fermé ou une semaine
@@ -808,7 +804,7 @@ r.get('/', authRequired, (req, res) => {
     WHERE r.annee_scolaire = ? ${perim.sql}
     ORDER BY r.date_seance DESC, r.id DESC
   `).all(annee, ...perim.p);
-  // QUI ÉTAIT LÀ (Jérôme, 24 septembre 2026) : l'organisateur seul ne dit pas
+  // QUI ÉTAIT LÀ : l'organisateur seul ne dit pas
   // de quelle séance il s'agit — le nom des présents, si.
   const lirePresents = db.prepare(`SELECT nom, present, excuse FROM reunion_participant
     WHERE reunion_id = ? ORDER BY nom`);
@@ -895,7 +891,7 @@ r.get('/:id', authRequired, (req, res) => {
   res.json({ ...reunion, participants, taches, reste });
 });
 
-/* IMPORTER UN COMPTE RENDU (3.5.379, lib/importReunion.js) : Word, PDF ou texte, en base64 ; Lucie PROPOSE la réunion (fiche, ordre du
+/* IMPORTER UN COMPTE RENDU : Word, PDF ou texte, en base64 ; Lucie PROPOSE la réunion (fiche, ordre du
    jour, points, tâches), rien ne s'écrit — l'écran la fait relire puis la crée par les deux routes habituelles. */
 r.post('/importer', authRequired, async (req, res) => {
   const b64 = String(req.body?.fichier || '').replace(/^data:[^,]*,/, '');
@@ -1099,8 +1095,7 @@ r.post('/:id/document', authRequired, (req, res, next) => {
     ? t.responsables.map(x => x.nom || LIB_ROLE[x.role] || x.role).filter(Boolean).join(', ')
     : (t.responsable_nom || t.responsable_role)) || '—';
 
-  /* LE PV, REFAIT POUR SE LIRE (Jérôme, 24 septembre 2026 : « la mise en page
-   * ne va pas »). Le titre s'imprimait deux fois — l'enveloppe le pose déjà —,
+  /* LE PV, REFAIT POUR SE LIRE. Le titre s'imprimait deux fois — l'enveloppe le pose déjà —,
    * l'ordre du jour se lisait en liste avant de se relire en détail, et des
    * rubriques vides annonçaient « aucune autre décision ». Le PV tient
    * désormais en trois temps : un cartouche (quand, où, qui), les points
@@ -1234,8 +1229,8 @@ const LIB_STATUT = {
 
 // ─── LE RAPPORT DU MOIS ─────────────────────────────────────────────────────
 //
-// « Chaque mois, je veux un rapport de ce qui a été fait » (Jérôme, 24
-// septembre 2026) — et de TOUT Lucie, pas seulement des réunions. Le rapport
+// « Chaque mois, je veux un rapport de ce qui a été fait »
+// — et de TOUT Lucie, pas seulement des réunions. Le rapport
 // se lit en une minute : un « en bref » chiffré, puis chaque domaine où il
 // s'est passé quelque chose. Un domaine muet ne s'imprime pas.
 //

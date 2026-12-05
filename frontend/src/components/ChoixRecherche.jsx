@@ -3,8 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconSearch, IconX } from '@tabler/icons-react';
 
 /**
- * UNE LISTE QUI SE CHERCHE (3.1.275, Charles, 10 octobre 2026 : « il me faudrait un champ
- * de recherche… trouver "peti" ou "matériel" »). Remplace une liste déroulante trop
+ * UNE LISTE QUI SE CHERCHE. Remplace une liste déroulante trop
  * longue : on tape, la liste se réduit. Les mots se cherchent chacun, dans n'importe quel
  * ordre, sans tenir compte des accents ni des majuscules — « mat peti » trouve « Petit
  * matériel ». Clavier : ↑ ↓ pour choisir, Entrée pour valider, Échap pour refermer.

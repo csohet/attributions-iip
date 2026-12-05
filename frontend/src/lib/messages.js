@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { IconSpeakerphone, IconInfoCircle, IconCalendarEvent, IconSchool, IconFileText, IconAlertTriangle, IconConfetti, IconUsers, IconClock, IconSparkles } from '@tabler/icons-react';
 
-/* LES MESSAGES DE LA COMMUNICATION (3.1.286) : une icône au choix et une importance, qui
+/* LES MESSAGES DE LA COMMUNICATION : une icône au choix et une importance, qui
    donne sa couleur à la carte. Les mêmes listes que le serveur (routes/communication.js). */
 export const ICONES_MESSAGE = {
   'porte-voix': { Icone: IconSpeakerphone, libelle: 'Message (porte-voix)' },

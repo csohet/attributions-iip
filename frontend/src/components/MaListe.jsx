@@ -6,13 +6,12 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
 import { Trombinoscope } from './PhotoEtudiant.jsx';
 
-/* COMPOSER SA LISTE (3.5.147, Charles : « pouvoir composer des listes comme dans Éditions, avec mail, matricule… »). Les colonnes à
+/* COMPOSER SA LISTE. Les colonnes à
    garder, dans l'ordre ; des colonnes vides à remplir à la main ; un titre. Le N° est toujours là. Aperçu/PDF par le serveur (la
    feuille de Mes cours), Excel dans le navigateur. */
 const COLONNES = [['nom', 'Nom'], ['prenom', 'Prénom'], ['matricule', 'Matricule'], ['email', 'Adresse école'], ['groupe', 'Groupe'], ['section', 'Section']];
 const VIDES_PROPOSEES = ['Signature', 'Heure d’arrivée', 'Heure de sortie', 'Présent', 'Remarques', 'Note', 'Matériel'];
-/* DES LISTES TOUTES FAITES (3.5.613, proposition reçue par Charles : « une liste avec l'heure de sortie et la signature, pour les évaluations
-   continues ») : un clic pose les colonnes vides d'un usage courant. */
+/* DES LISTES TOUTES FAITES : un clic pose les colonnes vides d'un usage courant. */
 const MODELES_VIDES = [['Évaluation (sortie et signature)', ['Heure de sortie', 'Signature']], ['Appel', ['Présent', 'Signature']],
   ['Arrivée et sortie', ['Heure d’arrivée', 'Heure de sortie', 'Signature']]];
 function Composer({ etudiants, cours, groupe, onImprimer, onFermer }) {
@@ -20,7 +19,7 @@ function Composer({ etudiants, cours, groupe, onImprimer, onFermer }) {
   const [vides, setVides] = useState(['Signature']);
   const [autre, setAutre] = useState('');
   const [titre, setTitre] = useState('');
-  // LES GROUPES EN COLONNES (3.5.705, Charles) : « une feuille avec tous les étudiants et une colonne A, B, C cochée ».
+  // LES GROUPES EN COLONNES : « une feuille avec tous les étudiants et une colonne A, B, C cochée ».
   const [disposition, setDisposition] = useState('');
   const groupesDe = e => String(e.groupe || '').split(' + ').map(x => x.trim()).filter(Boolean);
   const groupesDuCours = [...new Set(etudiants.flatMap(groupesDe))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
@@ -68,19 +67,18 @@ function Composer({ etudiants, cours, groupe, onImprimer, onFermer }) {
             <span className="inline-flex items-center gap-1.5"><input className="controle !h-8 w-40" value={autre} onChange={e => setAutre(e.target.value)} placeholder="Autre colonne…" data-reponses="non" />
               <button type="button" className="bouton !h-8" disabled={!autre.trim()} onClick={() => { setVides(v => [...new Set([...v, autre.trim()])]); setAutre(''); }}>Ajouter</button></span>
           </div></div>
-        {/* 3.5.986 — Le rappel permanent passe derrière « ? ». */}
+        {/* Le rappel permanent passe derrière « ? ». */}
         <div><BulleAide titre="La liste composée">L’en-tête porte le cours, l’UE et l’enseignant. L’aperçu, le PDF et l’Excel sont dans la barre bleue, en haut de la fenêtre.</BulleAide></div>
       </div>
     </Fenetre>);
 }
 
 /**
- * MA LISTE (3.1.288, Charles, 11 octobre 2026 : « ce n'est pas clair pour les profs ; ça va dans
- * Éditions, mais ils ne savent rien faire, c'est bridé — et pouvoir faire des Excel »). Un bouton
+ * MA LISTE. Un bouton
  * nommé, là où l'on travaille, et trois gestes : imprimer la liste (PDF, colonne de signature),
  * la télécharger en Excel, copier les adresses de l'école. Le groupe affiché fait la liste.
  */
-/* LE NOM COURT D'UN GROUPE (3.5.736, Charles : « pas clair du tout ») : « Acquisition … (TP) · Org 1 · Gr. 3 » devient « 3 » ; un groupe
+/* LE NOM COURT D'UN GROUPE : « Acquisition … (TP) · Org 1 · Gr. 3 » devient « 3 » ; un groupe
    « … · tous » devient « Tous » ; si deux activités donnent le même nom court, on ajoute la leur (« 3 · TP », « Tous · TH »). */
 function nomsCourts(groupes) {
   const court = g => { const m = /Gr\.\s*(.+)$/.exec(g); return m ? m[1].trim() : /·\s*tous$/i.test(g) ? 'Tous' : g; };
@@ -92,7 +90,7 @@ function nomsCourts(groupes) {
 
 export default function MaListe({ etudiants, groupe, cours, onImprimer, occupe }) {
   const [ouvert, setOuvert] = useState(false);
-  // LE MENU S'OUVRE DU CÔTÉ OÙ IL Y A DE LA PLACE (3.5.163, Charles : « mise en page ») : aligné à droite du bouton quand
+  // LE MENU S'OUVRE DU CÔTÉ OÙ IL Y A DE LA PLACE : aligné à droite du bouton quand
   // celui-ci est à droite de l'écran, à gauche sinon (dans l'espace enseignant, le bouton est à gauche de la tuile).
   const [aGauche, setAGauche] = useState(false);
   const [composer, setComposer] = useState(false);
@@ -111,7 +109,7 @@ export default function MaListe({ etudiants, groupe, cours, onImprimer, occupe }
     const lignes = etudiants.map(e => ({
       Nom: String(e.nom || '').toUpperCase(), Prénom: e.prenom || '', Matricule: e.id_ecampus || '',
       Groupe: e.groupe || '', 'Adresse école': e.email_ecole || '',
-      // Le tronc commun : la section de l'étudiant (3.5.858).
+      // Le tronc commun : la section de l'étudiant.
       ...(e.section_partie ? { Section: e.section_partie } : {}),
     }));
     const ws = XLSX.utils.json_to_sheet(lignes);
@@ -153,7 +151,7 @@ export default function MaListe({ etudiants, groupe, cours, onImprimer, occupe }
     </div>);
 }
 
-/* UNE LISTE SUR MESURE, DEPUIS N'IMPORTE OÙ (3.5.160, Charles : « le petit avion pour exporter des listes sur mesure ») : la
+/* UNE LISTE SUR MESURE, DEPUIS N'IMPORTE OÙ : la
    fenêtre « Composer une liste » pour un cours, sans ouvrir sa feuille de notes. Les étudiants viennent de Mes cours, la feuille
    imprimée de la même route que « Ma liste ». */
 export function ListeSurMesure({ cours, groupe = '', annee = getAnnee(), onFermer }) {

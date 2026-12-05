@@ -7,9 +7,9 @@ import { authHeaders } from '../lib/api.js';
 import { useDroits } from '../lib/droits.js';
 
 /**
- * SON ESPACE ÉTUDIANT, VU DE LUCIE (3.1.475, sorti de PiecesEtudiant en 3.1.513) : la dernière connexion, les pièces
+ * SON ESPACE ÉTUDIANT, VU DE LUCIE : la dernière connexion, les pièces
  * ouvertes et les accusés signés, tels que Lucie les a relevés de l'autre côté du mur ; et l'accès hors de Belgique.
- * Montré dans la fiche (onglet Suivi) — depuis 3.1.503, « Une personne » d'Éditions n'ouvre plus ce panneau.
+ * Montré dans la fiche (onglet Suivi) —, « Une personne » d'Éditions n'ouvre plus ce panneau.
  */
 export default function SuiviEspace({ id }) {
   const [espace, setEspace] = useState(null);
@@ -19,7 +19,7 @@ export default function SuiviEspace({ id }) {
       .then(r => (r.ok ? r.json() : null)).then(setEspace).catch(() => {});
   }, [id]);
   useEffect(() => { charger(); }, [charger]);
-  /* VOIR COMME L'ÉTUDIANT (3.1.518) : la direction ouvre son espace en lecture seule, dans un nouvel onglet. L'onglet
+  /* VOIR COMME L'ÉTUDIANT : la direction ouvre son espace en lecture seule, dans un nouvel onglet. L'onglet
      s'ouvre au clic (sinon l'iPad le bloque), le lien d'une minute y arrive ensuite. */
   const { passe } = useDroits();
   const direction = passe('admin');   // la direction et l'administrateur, pas le secrétariat (même règle que le serveur)
@@ -34,7 +34,7 @@ export default function SuiviEspace({ id }) {
       if (w) w.location = j.url; else window.location.href = j.url;
     } catch (e) { w?.close(); setErreurApercu(e.message); }
   };
-  /* L'INVITATION (3.5.536) : « invité le … », et si une connexion a suivi ; inviter (secrétariat, direction) après une simulation. */
+  /* L'INVITATION : « invité le … », et si une connexion a suivi ; inviter (secrétariat, direction) après une simulation. */
   const [inv, setInv] = useState(null);
   const [msgInv, setMsgInv] = useState(null);
   const chargerInv = useCallback(() => { if (id) fetch(`/api/portail-suivi/${id}/invitation`, { headers: authHeaders() }).then(r => (r.ok ? r.json() : null)).then(setInv).catch(() => {}); }, [id]);
@@ -53,7 +53,7 @@ export default function SuiviEspace({ id }) {
   };
   if (!espace) return null;
   const jour = d => String(d || '').slice(0, 10).split('-').reverse().join('/');
-  /* UNE SECTION, DES FILETS (3.5.020, Charles : « trop de cadres, des erreurs d'alignement ») : l'espace, l'accès hors de
+  /* UNE SECTION, DES FILETS : l'espace, l'accès hors de
      Belgique et le code du candidat étaient trois bandeaux encadrés empilés, et « Voir son espace » flottait à droite avec
      son message dessous. Une section, une ligne par sujet, les boutons alignés à droite de leur ligne. */
   return (
@@ -93,8 +93,7 @@ export default function SuiviEspace({ id }) {
   );
 }
 
-/* L'ACCÈS HORS DE BELGIQUE (3.1.513, Charles : « bloquer, avec une exception accordée par le secrétariat pour une
-   période »). L'espace ne s'ouvre que depuis la Belgique ; le secrétariat et la direction l'ouvrent ici jusqu'à une
+/* L'ACCÈS HORS DE BELGIQUE. L'espace ne s'ouvre que depuis la Belgique ; le secrétariat et la direction l'ouvrent ici jusqu'à une
    date, avec un motif (stage, Erasmus). La coordination le lit. */
 function AccesHorsBelgique({ id, exception, onChange }) {
   const { passe } = useDroits();
@@ -137,8 +136,7 @@ function AccesHorsBelgique({ id, exception, onChange }) {
   );
 }
 
-/* LE CODE D'ACCÈS DU CANDIDAT (3.1.514, Charles : « dès qu'un étudiant est inscrit dans Lucie, il reçoit un code d'accès
-   temporaire à son dossier jusqu'à avoir une adresse officielle »). Envoyé d'office aux dossiers créés depuis la mise en
+/* LE CODE D'ACCÈS DU CANDIDAT. Envoyé d'office aux dossiers créés depuis la mise en
    service ; ici, l'envoyer ou le renouveler (adresse privée, 60 jours). */
 function CodeCandidat({ id, candidat, onChange }) {
   const { passe } = useDroits();

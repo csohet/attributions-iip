@@ -6,12 +6,10 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { Fenetre, TuileEtat } from './ui.jsx';
 
 /**
- * LES ORTHOPTISTES DE LA HELB (Charles, 30 septembre 2026 : « le tronc commun
- * regroupe deux sections, Optométrie et Orthoptie ; l'orthoptie est gérée par
- * la HELB, mais c'est moi qui organise les UE du tronc commun »).
+ * LES ORTHOPTISTES DE LA HELB.
  *
  * Le fichier : la liste d'inscrits que la HELB transmet (« new inscrit B1 »,
- * .xls). La simulation dit ce qui sera fait — section créée, unités de tronc
+ * xls). La simulation dit ce qui sera fait — section créée, unités de tronc
  * commun rattachées, dossiers ouverts ou complétés — et « Importer » reste gris
  * tant qu'elle n'a pas eu lieu sur CE fichier. Aucune inscription à une unité :
  * les programmes se composent un à un dans le PAE.
@@ -41,7 +39,7 @@ export default function ImportHELB({ onClose, onTermine }) {
     setR(null); setFait(null); setExclus(new Set());
     try {
       const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-      /* DEUX FORMATS DE LA HELB (8 octobre 2026). L'avis « new inscrit B1 » avait
+      /* DEUX FORMATS DE LA HELB. L'avis « new inscrit B1 » avait
          ses colonnes en minuscules sur la première feuille ; l'exportation
          « cursus sans les cours » met une feuille « Informations » devant les
          « Données », et écrit « Matricule · Nom · Prénom · Courriel ». On prend

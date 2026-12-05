@@ -60,9 +60,7 @@ export function attributions(profId, annee, { expert = null } = {}) {
   return l.filter(x => Number(x.periodes) > 0);
 }
 
-/* LA PÉRIODE D'OCCUPATION D'UN EXPERT (3.5.249, circ. 9760 : « les prestations "expert" sont des prestations mensuelles (mois
-   entier) quels que soient les jours prestés durant le mois, et reprises dans le contrat » ; PS 314/95 : regrouper le volume
-   prévisible sans interruptions fictives ; tranché par Charles : les mois entiers de l'UE). Du 1er jour du mois d'ouverture de
+/* LA PÉRIODE D'OCCUPATION D'UN EXPERT. Du 1er jour du mois d'ouverture de
    l'UE au dernier jour du mois de sa fermeture, au format jjmmaa-jjmmaa. Une UE sans dates : vide, à compléter. */
 function periodeOccupation(a, annee) {
   try {
@@ -77,7 +75,7 @@ function periodeOccupation(a, annee) {
   } catch { return ''; }
 }
 
-/** Une saisie enregistrée avant 3.5.249 garde sa période vide : on la complète de la proposition (même UE, même cours). */
+/** Une saisie enregistrée garde sa période vide : on la complète de la proposition (même UE, même cours). */
 function completerPeriodes(valeurs, propose) {
   for (const a of valeurs?.attributions || []) {
     if (String(a.periode_occ || '').trim()) continue;
@@ -117,7 +115,7 @@ function donnees(cle, profId, annee, mois) {
   const F = a => (a.section === 'AeSI' ? 'BAESI' : 'D');
   if (cle === 'A4') d.date_entree = m.date_engagement;
   if (cle === 'A1ter') {
-    // Les périodes d'EPT sur leur propre ligne, précédées de « EPT » (circ. 9760 V.1.3.9.1 ; 3.5.232).
+    // Les périodes d'EPT sur leur propre ligne, précédées de « EPT ».
     d.attributions = attrs.map(a => ({ ue: a.codification_unite || '', f: F(a), denomination: a.ept ? `EPT ${a.nom_cours || ''}`.trim() : (a.nom_cours || ''),
       cla: a.type_cours || '', sous_niveau: 'SU', periode_occ: periodeOccupation(a, annee), nb_periodes: String(Math.round(a.periodes)), di: '' }));
   }
@@ -161,9 +159,7 @@ function donnees(cle, profId, annee, mois) {
   return d;
 }
 
-/* ── COMPLÉTER DANS LUCIE (Charles, 27 septembre 2026 : « cela ne me sert à
-   rien d'avoir un document Word à compléter dans Word… il faut que Lucie s'en
-   charge ! »). Ce que Lucie sait se propose ; ce qu'elle ne sait pas — les
+/* ── COMPLÉTER DANS LUCIE. Ce que Lucie sait se propose ; ce qu'elle ne sait pas — les
    dates prestées du mois, le n° du Doc12, le cumul — se saisit À L'ÉCRAN, et
    s'enregistre : la pièce se reproduit à l'identique, et l'on retrouve un an
    après qui l'a complétée et quand. Le Word ne sort qu'une fois complet.
@@ -199,7 +195,7 @@ function signataire(annee) {
   return { nom: '', prenom: '', qualite: 'Directeur' };
 }
 /** Les séances de l'horaire d'un cours pour le mois — quand l'horaire est importé.
-    LE CODE DU COURS MANQUAIT (3.5.021, Charles : « pourquoi tu ne complètes pas sur base de l'horaire ? ») : la liste des
+    LE CODE DU COURS MANQUAIT : la liste des
     attributions ne l'emportait pas, la recherche ne trouvait donc jamais rien et l'A27 restait à remplir à la main. Une
     séance annulée ne compte pas. Une pièce de paiement ne compte que les séances qui NOMMENT l'expert ; celles qui ne nomment
     personne ne servent que si l'horaire de ce cours ne le nomme jamais (sinon elles peuvent être celles d'un autre). */
@@ -235,7 +231,7 @@ export function proposition(cle, profId, annee, mois) {
       ues: (d.ues || []).map(u => ({ ...u, cours: u.cours.map(c => {
         const a = Object.values(codes).find(z => z.nom_cours === c.denomination);
         const s = seancesDuMois(profId, annee, mois, a?.code_cours);
-        // Sans date déclarée, 0 période (3.5.248, Charles : « si pas de date déclarée, tu dois mettre 0 de base »).
+        // Sans date déclarée, 0 période.
         return { ...c, dates: s?.dates || '', periodes: s?.periodes ?? 0, depuis_horaire: !!s };
       }) })),
       date_signature: aujourdhui,
@@ -295,13 +291,13 @@ export function manques(cle, v) {
 /** Les données d'une annexe : ce que Lucie sait, puis ce qui a été saisi. */
 function donneesCompletes(cle, profId, annee, mois) {
   const d = donnees(cle, profId, annee, mois);
-  // Les autres annexes (3.5.083) : ce qui a été tapé dans leur fenêtre s'écrit dans leurs blancs.
+  // Les autres annexes : ce qui a été tapé dans leur fenêtre s'écrit dans leurs blancs.
   if (!SAISISSABLES.includes(cle)) { const s = d.membre ? saisieDe(cle, profId, annee, mois) : null; return { d: { ...d, libres: s?.donnees?.libres || {} }, manques: [] }; }
   if (!d.membre) return { d, manques: [] };
   const s = saisieDe(cle, profId, annee, mois);
   const valeurs = s ? { ...proposition(cle, profId, annee, mois), ...s.donnees } : proposition(cle, profId, annee, mois);
   if (cle === 'A1ter') completerPeriodes(valeurs, proposition(cle, profId, annee, mois));
-  // A27 : une période laissée vide vaut 0 sur la pièce (3.5.248).
+  // A27 : une période laissée vide vaut 0 sur la pièce.
   if (cle === 'A27') for (const u of valeurs.ues || []) for (const c of u.cours || []) if (c.periodes === '' || c.periodes == null) c.periodes = 0;
   return { d: { ...d, ...valeurs }, manques: s ? manques(cle, valeurs) : ['vérifiez ce que Lucie propose dans la fenêtre de la pièce, puis enregistrez'] };
 }
@@ -314,7 +310,7 @@ async function enPdf(buf) {
   return docxToPdf(buf);
 }
 
-/* LA LISTE DES DISPONIBILITÉS ET DES PERTES PARTIELLES DE CHARGE (3.5.563, lib/annexePPC.js) : le calcul et la saisie de l'année,
+/* LA LISTE DES DISPONIBILITÉS ET DES PERTES PARTIELLES DE CHARGE : le calcul et la saisie de l'année,
    puis le Word (ou le PDF) rempli. Avant les routes paramétriques. */
 r.get('/ppc', authRequired, PEUT, async (req, res) => {
   try { const { lirePPC } = await import('../lib/annexePPC.js'); res.json(lirePPC(String(req.query.annee || anneeActivePPC()))); }
@@ -371,8 +367,7 @@ r.put('/:cle/saisie', authRequired, PEUT, (req, res) => {
   res.json({ ok: true, manques: manques(cle, valeurs) });
 });
 
-/* TOUTES LES ANNEXES EN FENÊTRE (3.5.083, Charles : « intégrer TOUS les documents pour qu'ils deviennent des fenêtres, et
-   ensuite imprimer, comme l'EA12 » ; tranché : une seule mécanique). Lucie lit les blancs qui restent dans le modèle une fois
+/* TOUTES LES ANNEXES EN FENÊTRE. Lucie lit les blancs qui restent dans le modèle une fois
    rempli de ce qu'elle sait (services/annexesLibres.js) ; ce qu'on y tape s'enregistre (annexe_saisie, clé « libres ») au nom
    de la personne connectée, et la pièce le porte. L'A1 ter et l'A27 gardent leur fenêtre écrite à la main. */
 r.get('/:cle/libres', authRequired, PEUT, async (req, res) => {

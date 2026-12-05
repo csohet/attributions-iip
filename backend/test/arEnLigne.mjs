@@ -1,5 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* Banc de la demande d'aménagement en ligne (3.5.235). node test/arEnLigne.mjs */
+/* Banc de la demande d'aménagement en ligne. node test/arEnLigne.mjs */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucie-ar-'));
 process.env.DB_PATH = path.join(dir, 'test.db'); process.env.DATA_DIR = dir;

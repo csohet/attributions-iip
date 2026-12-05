@@ -1,8 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES ATTESTATIONS DES ANNÉES PASSÉES QUITTENT LES ESPACES (3.5.384, Charles, 12 novembre 2026 : « cette partie ne doit plus être
-// disponible, on va gagner de l'espace » ; tranché : tout supprimer). Le dépôt du 1er novembre (3.5.027 : 5 497 pièces, 561 étudiants,
-// 118 Mo de copies, aucune ouverte ni signée) est remplacé par le centre de documents (3.5.382), qui compose à la demande.
+// LES ATTESTATIONS DES ANNÉES PASSÉES QUITTENT LES ESPACES (3.5.384: « cette partie ne doit plus être
+// disponible, on va gagner de l'espace » ; tranché : tout supprimer). Le dépôt (3.5.027 : 5 497 pièces, 561 étudiants,
+// 118 Mo de copies, aucune ouverte ni signée) est remplacé par le centre de documents, qui compose à la demande.
 // Une seule fois (`lucie_config` « purge_hist_depot ») : copies, lignes du registre des envois, dépôts, références d'authenticité lues
 // dans les copies — puis la base est compactée. Une pièce déjà ouverte ou signée n'est jamais touchée. Le passage suivant du portail
 // retire les documents des espaces (ils n'ont plus de copie).

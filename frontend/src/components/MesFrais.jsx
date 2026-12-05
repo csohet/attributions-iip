@@ -6,8 +6,7 @@ import { authHeaders } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 import ChampsAdresse from './ChampsAdresse.jsx';
 
-/* MES FRAIS (3.5.197, Charles : « dans l'espace finances, je dois pouvoir compléter ce genre de documents pour moi — confidentiel
-   et à moi ! »). Trois pièces de l'ASBL : note de frais (et la note GSM du semestre), justificatif de dépense payée par la carte de
+/* MES FRAIS. Trois pièces de l'ASBL : note de frais (et la note GSM du semestre), justificatif de dépense payée par la carte de
    l'ASBL, relevé de frais de parcours (kilomètres aller-retour calculés). Chaque pièce sort en PDF au modèle de l'ASBL, signée,
    avec ses justificatifs à la suite. Personne d'autre ne voit vos pièces : le serveur ne les rend qu'à vous. */
 const NATURES = {
@@ -15,10 +14,10 @@ const NATURES = {
   carte: { l: 'Dépense Visa (carte de l’ASBL)', I: IconCreditCard },
   km: { l: 'Frais de parcours', I: IconCar },
 };
-// Les cases « À charge de » du formulaire Visa de l'ASBL (3.5.653), les mêmes que A_CHARGE_CARTE du serveur.
+// Les cases « À charge de » du formulaire Visa de l'ASBL, les mêmes que A_CHARGE_CARTE du serveur.
 const A_CHARGE_CARTE = ['Institut Ilya Prigogine — GDE', 'Institut Ilya Prigogine — Agence qualité', 'Institut Ilya Prigogine — Optique-optométrie',
   'Institut Ilya Prigogine — Psychomotricité', 'Institut Ilya Prigogine — TIM', 'ASBL — GDA', 'ASBL — GDI'];
-// Les cases « À charge de » de la note de frais de l'ASBL (3.5.696), les mêmes que A_CHARGE_NOTE du serveur : son modèle ne porte pas TIM.
+// Les cases « À charge de » de la note de frais de l'ASBL, les mêmes que A_CHARGE_NOTE du serveur : son modèle ne porte pas TIM.
 const A_CHARGE_NOTE = ['Institut Ilya Prigogine — GDE', 'Institut Ilya Prigogine — Agence qualité', 'Institut Ilya Prigogine — Optique-optométrie',
   'Institut Ilya Prigogine — Psychomotricité', 'ASBL — GDA', 'ASBL — GDI'];
 const eur = n => (n == null || n === '' ? '—' : `${Number(n).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`);
@@ -38,7 +37,7 @@ export default function MesFrais() {
   const [erreur, setErreur] = useState(null);
   const [ouverte, setOuverte] = useState(null);     // id de la pièce ouverte
   const [profil, setProfil] = useState(false);
-  /* ENVOYER À LA COMPTABILITÉ (3.5.694, Charles : « envoyer les pièces que je coche par mail à la comptabilité »). */
+  /* ENVOYER À LA COMPTABILITÉ. */
   const [coches, setCoches] = useState(() => new Set());
   const [envoi, setEnvoi] = useState(false);
   const basculer = id => setCoches(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -185,7 +184,7 @@ function FenetrePiece({ p, profil, lieux, onFermer, recharger }) {
     const r = await fetch(`/api/mes-frais/justificatif/${j.id}`, { headers: authHeaders() });
     if (r.ok) window.open(URL.createObjectURL(await r.blob()), '_blank');
   };
-  /* UN BOUTON ENREGISTRER (3.5.250, Charles : « pas de bouton sauver ! »). Les champs s'enregistraient déjà en les quittant ;
+  /* UN BOUTON ENREGISTRER. Les champs s'enregistraient déjà en les quittant ;
      le bouton écrit tout ce qui diffère encore de la pièce, puis ferme — et dit « enregistré » quand rien ne restait. */
   const [enreg, setEnreg] = useState(false);
   const enregistrer = async () => {
@@ -225,7 +224,7 @@ function FenetrePiece({ p, profil, lieux, onFermer, recharger }) {
     }
     catch (e) { setErr(e.message); }
   };
-  /* CORRIGER UN TRAJET DÉJÀ AJOUTÉ (3.5.263) : le crayon rend la ligne modifiable ; une adresse changée fait recalculer la carte. */
+  /* CORRIGER UN TRAJET DÉJÀ AJOUTÉ : le crayon rend la ligne modifiable ; une adresse changée fait recalculer la carte. */
   const [edite, setEdite] = useState(null);
   const corrigerTrajet = async () => {
     const x = p.trajets.find(y => y.id === edite.id); if (!x) return;
@@ -299,7 +298,7 @@ function FenetrePiece({ p, profil, lieux, onFermer, recharger }) {
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="intertitre">Arrivée</span>
-                {/* LES LIEUX FAVORIS (3.5.200) : un clic remplit l'adresse, l'entreprise et la raison, et calcule les km. */}
+                {/* LES LIEUX FAVORIS : un clic remplit l'adresse, l'entreprise et la raison, et calcule les km. */}
                 {lieux.length > 0 && (
                   <select className="controle" value="" onChange={e => {
                     const l = lieux.find(x => String(x.id) === e.target.value); if (!l) return;

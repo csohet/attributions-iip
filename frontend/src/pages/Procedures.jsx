@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — PROCÉDURES : RECOURS ET DISCIPLINE (RDE 2026-2027)
 //
-// Refonte du 3 octobre 2026, sur l'API /api/procedures/dossiers
+// Refonte, sur l'API /api/procedures/dossiers
 // (backend/src/routes/dossiers.js, lib/procedures.js) — c'est elle qui fait
 // foi pour les champs, l'ordre des étapes, les contrôles et les délais.
 //
@@ -12,7 +12,7 @@
 // aucune section, aucune UE tapés à la main. L'état se lit des traces ; chaque
 // étape porte le nom de celui qui l'a posée (la personne connectée).
 //
-// Les dossiers d'avant le 3 octobre se relisent sous « Anciens dossiers »
+// Les dossiers d'avant se relisent sous « Anciens dossiers »
 // (pages/ProceduresAnciennes.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
 import { useContexteReponses } from '../lib/reponsesTypes.jsx';
@@ -81,8 +81,7 @@ function genre(d) {
   if (d.type === 'recours') return 'recours';
   return 'disciplinaire';
 }
-/* DEUX TYPES, ET PAS UN DE PLUS (Charles, 3 et 4 octobre 2026 : « c'est soit
-   un recours, soit disciplinaire ; la fraude fait partie du disciplinaire »).
+/* DEUX TYPES, ET PAS UN DE PLUS.
    La fraude est une NATURE : elle s'écrit en mention grise, elle ne se colore pas. */
 const GENRES = {
   recours:       { label: 'Recours',       etat: 'disponible', icone: IconScale },
@@ -91,8 +90,7 @@ const GENRES = {
 function PastilleType({ dossier }) {
   const g = GENRES[genre(dossier)];
   return (
-    /* 3.5.986 — LE TYPE S'ÉCRIT, IL NE SE COLORE PAS (Charles, 4 décembre 2026 : recours / disciplinaire est une
-       appartenance, pas un état). */
+    /* LE TYPE S'ÉCRIT, IL NE SE COLORE PAS. */
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span className="text-second font-semibold text-slate-700">{g.label}</span>
       {dossier.type === 'disciplinaire' && (
@@ -198,7 +196,7 @@ function OuiNon({ valeur, onChange, oui = 'Oui', non = 'Non', desactive }) {
     valeur={valeur === true ? 'oui' : valeur === false ? 'non' : null}
     onChange={v => onChange(v === 'oui')} />;
 }
-/* 3.5.986 — LES BLOCS DU DOSSIER, REPLIABLES ET SANS CADRE (Charles, 4 décembre 2026 : « six blocs latéraux encadrés »).
+/* LES BLOCS DU DOSSIER, REPLIABLES ET SANS CADRE.
    Un intertitre qui se replie, un filet dessous ; plus de carte dans la colonne. */
 function Bloc({ titre, children, actions, ouvert: ouvertDepart = true }) {
   const [ouvert, setOuvert] = useState(ouvertDepart);
@@ -222,7 +220,7 @@ function Bloc({ titre, children, actions, ouvert: ouvertDepart = true }) {
 export default function Procedures() {
   const annee = getAnnee();
   const [vue, setVue] = useState('registre');          // registre | anciens
-  // Un lien de notification (recours introduit en ligne, 3.5.658) ouvre le dossier : /procedures?dossier=<id>.
+  // Un lien de notification ouvre le dossier : /procedures?dossier=<id>.
   const [dossierId, setDossierId] = useState(() => {
     try { return Number(new URLSearchParams(window.location.search).get('dossier')) || null; } catch { return null; }
   });
@@ -518,8 +516,7 @@ function OuvrirDossier({ annee, onFermer, onOuvert }) {
               </div>
             )}
           </Champ>
-          {/* DEUX TYPES, ET PAS UN DE PLUS (Charles, 3 octobre 2026 : « soit c'est
-              recours, soit disciplinaire ») ; la fraude est une NATURE de la
+          {/* DEUX TYPES, ET PAS UN DE PLUS ; la fraude est une NATURE de la
               procédure disciplinaire, qui se choisit ensuite. */}
           <Champ label="2. Type">
             <Segments valeur={genreChoisi === 'recours' ? 'recours' : 'disciplinaire'}
@@ -691,7 +688,7 @@ function Dossier({ id, ref_, onRetour }) {
   // hors de la frise : il a son entrée à côté.
   const ecartementPossible = d.type === 'disciplinaire';
 
-  /* SUPPRIMER UN DOSSIER OUVERT PAR ERREUR (3.1.20) : le motif est demandé, la
+  /* SUPPRIMER UN DOSSIER OUVERT PAR ERREUR : le motif est demandé, la
      ligne reste en base avec qui, quand et pourquoi. Un dossier déjà décidé ne
      part que par la direction, qui confirme savoir que les effets restent. */
   async function supprimer() {
@@ -782,7 +779,7 @@ function Dossier({ id, ref_, onRetour }) {
               personnel={personnel} onMaj={setD} />
           )}
           {/* 3.5.986 : un seul « Étape suivante », en bas. */}
-          {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
+          {/* « Étape suivante » est au bout du train, en haut. */}
         </div>
         <div className="space-y-1">
           <Echeances dossier={d} />
@@ -801,7 +798,7 @@ function Dossier({ id, ref_, onRetour }) {
 
 // ── La frise numérotée ───────────────────────────────────────────────────────
 function Frise({ etapes, courante, selection, onChoisir }) {
-  /* 3.5.986 — LE PETIT TRAIN DE LA MAISON (Charles, 4 décembre 2026 : « la frise du dossier est le train »). */
+  /* LE PETIT TRAIN DE LA MAISON. */
   return (
     <FriseEtapes choisie={selection} onChoisir={onChoisir}
       etapes={etapes.map(e => ({ cle: e.cle, libelle: e.label,
@@ -962,8 +959,7 @@ function FormulaireEtape({ dossier: d, cle, ref_, ue, peutInstruire, peutDecider
         <Champ label="Description des faits">
           <textarea data-reponses="proc.description" rows={5} className={CLS_TEXTE} value={v.description || ''} disabled={lecture} onChange={e => maj('description', e.target.value)} />
         </Champ>
-        {/* SUR LA PAGE MÊME (3.5.761, Charles : « Il manque : la personne qui a constaté les faits », alors qu'elle se choisissait
-            dans le panneau « Personnes », un rôle et un bouton plus loin). Le choix écrit le même membre (rôle « rapporteur »). */}
+        {/* SUR LA PAGE MÊME. Le choix écrit le même membre (rôle « rapporteur »). */}
         <ConstatePar dossier={d} ue={ue} personnel={personnel} desactive={lecture} onMaj={onMaj} />
         {d.nature === 'fraude' && <div className="text-second text-slate-500">Les acquis visés se choisissent dans « Acquis visés ».</div>}
       </div>
@@ -1277,7 +1273,7 @@ function AcquisVises({ dossier: d, ue, peut, onMaj }) {
 }
 
 // ── Envoyées ────────────────────────────────────────────────────────────────
-/* LA COPIE DE CE QUI EST PARTI (3.5.766, Charles : « je viens d'envoyer le courrier, mais je n'en trouve pas de copie PDF ») : les
+/* LA COPIE DE CE QUI EST PARTI : les
    pièces de la procédure déposées ou envoyées — à l'étudiant, puis aux personnes qui l'ont reçue en copie —, chacune avec sa copie
    refaite à l'identique (registre des envois). */
 function EnvoisDossier({ dossier: d }) {
@@ -1368,7 +1364,7 @@ function Pieces({ dossier: d, peut, onMaj }) {
       informer({ message: r.data?.error || `« ${o.label} » ne peut pas encore se produire.`, ton: 'alerte' });
       return;
     }
-    /* À QUI ELLE PART (3.5.764, Charles) : l'étudiant (envoi, dépôt dans son espace avec copie par courriel), et, proposés dans
+    /* À QUI ELLE PART : l'étudiant (envoi, dépôt dans son espace avec copie par courriel), et, proposés dans
        l'envoi, les chargés de cours de l'UE, la coordination de la section, le secrétariat et la direction adjointe. */
     let copies = [];
     try { const x = await appel(`/api/envois/destinataires?regle=procedure&dossier=${d.id}`); if (x.ok && Array.isArray(x.data)) copies = x.data; } catch { /* */ }
@@ -1381,7 +1377,7 @@ function Pieces({ dossier: d, peut, onMaj }) {
     });
   }
   const libCat = c => CATEGORIES_PIECE.find(x => x[0] === c)?.[1] || c;
-  /* 3.5.986 — SORTIR → ÉDITIONS (Charles, 4 décembre 2026 : « Produire ×n »). Les pièces prêtes du dossier se déclarent à
+  /* SORTIR → ÉDITIONS. Les pièces prêtes du dossier se déclarent à
      Éditions ; ici, la ligne dit seulement qu'elle est prête. Hors axe, le bouton reste. */
   const editionsAuRail = useEditionsEcran(officielles.filter(o => o.pret(d)).map(o => ({ cle: `proc-${d.id}-${o.piece}`,
     label: o.label, description: `${nomPropre(d.etudiant?.nom, d.etudiant?.prenom)} · dossier n° ${d.id}`, onClick: () => produire(o) })));

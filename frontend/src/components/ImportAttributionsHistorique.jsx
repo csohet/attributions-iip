@@ -4,8 +4,7 @@ import { IconFileImport, IconCheck } from '@tabler/icons-react';
 import { Fenetre } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 
-/* LES ATTRIBUTIONS DES ANNÉES PASSÉES (3.5.195, Charles : « Import_Lucie_TIM_2023-2025.csv » ; l'historique et l'ancienneté des
-   professeurs, le pilotage des années passées). On dépose le fichier ; Lucie montre ce qu'elle écrira — professeurs reconnus,
+/* LES ATTRIBUTIONS DES ANNÉES PASSÉES. On dépose le fichier ; Lucie montre ce qu'elle écrira — professeurs reconnus,
    rapprochés, introuvables — puis on confirme. Une année passée seulement, et une section-année encore vide : tout ou rien. */
 export default function ImportAttributionsHistorique({ onFermer, onFait }) {
   const [texte, setTexte] = useState('');

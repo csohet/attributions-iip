@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES ENDROITS DE LUCIE — ce que la recherche propose (Charles, 3 octobre
- * 2026 : « un champ rechercher qui propose les endroits où aller ; par exemple
- * PAE, et il me liste les liens… comme dans Word »).
+ * LES ENDROITS DE LUCIE — ce que la recherche propose.
  *
  * Une destination : { label, axe, chemin, outil?, mots }.
  *   chemin — l'adresse ; outil — la clé d'un outil du rail Étudiants, posée

@@ -7,7 +7,7 @@ import { Encadre, PastilleEtat, Tableau, TableauEntete, Th, Td, Tr, EnteteCarte,
 
 const SaisieAnnexe = lazy(() => import('./SaisieAnnexe.jsx'));
 
-/* LES PRESTATIONS DES EXPERTS, CÔTÉ SECRÉTARIAT (3.5.241). Personnel → Prestations des experts : chaque expert de l'année et son
+/* LES PRESTATIONS DES EXPERTS, CÔTÉ SECRÉTARIAT. Personnel → Prestations des experts : chaque expert de l'année et son
    mois — déclaré, validé, renvoyé, ou rien encore. Valider fait de la déclaration la saisie de l'A27 du mois, qui s'ouvre ensuite
    remplie (signature et cachet compris). Renvoyer demande un mot : l'expert le lit dans son espace et redéclare.
    Serveur : /api/prestations-experts (lib/prestationsExperts.js). */
@@ -35,7 +35,7 @@ export default function PrestationsExperts() {
     setErreur(null); charger();
     if (valider) setA27(x);
   };
-  /* SORTIR → ÉDITIONS (3.5.986, Charles, 4 décembre 2026) : l'A27 de chaque expert validé se produit depuis Éditions. */
+  /* SORTIR → ÉDITIONS : l'A27 de chaque expert validé se produit depuis Éditions. */
   const enEditions = useEditionsEcran((d?.experts || []).filter(x => x.declaration?.statut === 'validee')
     .map(x => ({ cle: `a27-${x.id}-${mois}`, label: `A27 — ${x.nom}`, description: d.libelle, onClick: () => setA27(x) })));
   if (!d) return erreur ? <Encadre etat="corriger" titre="Lecture impossible">{erreur}</Encadre> : <p className="text-second text-slate-500">Chargement…</p>;
@@ -44,7 +44,7 @@ export default function PrestationsExperts() {
     <div className="space-y-4">
       <div className="flex flex-nowrap items-center gap-3">
         <h1 className="titre-ecran m-0 flex items-center gap-2">Prestations des experts
-          {/* 3.5.986 — la règle dans le « ? ». */}
+          {/* la règle dans le « ? ». */}
           <span className="text-sm font-normal"><BulleAide titre="Prestations des experts">{`Chaque expert déclare son mois depuis son espace enseignant (Mes prestations), au plus tard le ${fr(d.delai)} — le 5e jour ouvrable avant la fin du mois. Valider fait de sa déclaration l’A27 du mois : elle s’ouvre remplie, signée et cachetée. Un mois validé ne se modifie plus.`}</BulleAide></span></h1>
         <select className="controle ml-auto" value={mois} onChange={e => { setMois(Number(e.target.value)); setOuvert(null); }}>
           {d.mois_liste.map(m => <option key={m.mois} value={m.mois}>{m.libelle}</option>)}

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES SUPPORTS DE COURS (3.5.211, Charles, 7 novembre 2026 : « supports de cours » ; tranché : PAR COURS, DANS L'ESPACE DE
+// LES SUPPORTS DE COURS (tranché : PAR COURS, DANS L'ESPACE DE
 // L'ÉTUDIANT — le professeur dépose des fichiers par cours, les inscrits les trouvent dans Mon parcours sous le cours, un
 // nouveau dépôt leur est signalé ; fonction de la Mise en service, née éteinte).
 //

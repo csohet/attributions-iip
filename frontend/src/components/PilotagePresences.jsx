@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES PRÉSENCES DANS PILOTAGE (Charles, 28 octobre 2026 : « il faudrait que dans
- * Pilotage-Gestion on ait les infos de présences pour les UE »). Trois lectures :
+ * LES PRÉSENCES DANS PILOTAGE. Trois lectures :
  * ce qui demande attention (alertes), le comptage des réguliers au premier dixième
  * par section, et une ligne par UE. Une ligne s'ouvre sur le module des présences
  * de l'UE — on lit, puis on corrige au même endroit. Serveur : `/api/presences-ue/pilotage`.
@@ -26,7 +25,7 @@ export default function PilotagePresences({ annee }) {
 
   if (erreur) return <Encadre etat="corriger">{erreur}</Encadre>;
   if (!d) return <p className="text-sm text-slate-400">Calcul des présences de toutes les unités…</p>;
-  /* PLUS DE RÉGULIERS NI DE PEP ESTIMÉE (3.5.319, Charles, 11 novembre 2026 : « c'est la vérificatrice qui doit le faire ») :
+  /* PLUS DE RÉGULIERS NI DE PEP ESTIMÉE :
      restent les UE, la présence moyenne, ce qui n'est pas encodé, et les dates des dixièmes. */
   const tauxMoyen = (() => { const v = d.ues.filter(u => u.taux_presence != null); return v.length ? Math.round(v.reduce((a, u) => a + u.taux_presence, 0) / v.length * 10) / 10 : null; })();
   const nonEnc = d.ues.reduce((a, u) => a + u.non_encodees, 0);

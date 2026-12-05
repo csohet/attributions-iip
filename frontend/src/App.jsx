@@ -102,9 +102,9 @@ const buildLabel = buildDate.toLocaleString('fr-BE', {
 /* LE NUMÉRO DE VERSION SE RÉDUIT D'UNE SEULE FAÇON — ET CE POINT A ÉTÉ LIVRÉ
  * FAUX, SUR LE SIGNAL MÊME QUI DEVAIT DIRE LA VÉRITÉ.
  *
- * L'écran gardait « 2.12.62-dev » (coupé au seul « + ») pendant que le serveur
+ * L'écran gardait « dev » (coupé au seul « + ») pendant que le serveur
  * était réduit à « 2.12.62 » (coupé au « + » ET au « - »). Deux traitements
- * pour une même grandeur : le badge annonçait « 2.12.62-dev ≠ 2.12.62 » sur
+ * pour une même grandeur : le badge annonçait « dev ≠ 2.12.62 » sur
  * deux moitiés parfaitement à jour.
  *
  * UNE FAUSSE ALERTE SUR UN SIGNAL D'ALERTE EST PIRE QUE PAS DE SIGNAL : on
@@ -171,8 +171,7 @@ function BuildBadge() {
   }, []);
   const timeStr = now.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const dateStr = now.toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  /* DANS LA BARRE, À CÔTÉ DE LA VERSION (Charles, 26 septembre 2026 : « ça
-     bloque parfois pour cliquer »). Posé en bas à droite, par-dessus tout, il
+  /* DANS LA BARRE, À CÔTÉ DE LA VERSION. Posé en bas à droite, par-dessus tout, il
      recouvrait le dernier bouton des tableaux et des fenêtres. L'heure sert aux
      captures d'écran ; le commit se lit au survol. */
   return (
@@ -214,8 +213,7 @@ function initialesDe(u) {
   return lettres.toLocaleUpperCase('fr');
 }
 
-/* LA BARRE SE REPLIE SUR UN ÉCRAN TACTILE OU ÉTROIT (Charles, 23 octobre 2026,
- * sur iPad : « menu sur iPhone iPad pas utilisable »). Les rubriques n'y étaient
+/* LA BARRE SE REPLIE SUR UN ÉCRAN TACTILE OU ÉTROIT. Les rubriques n'y étaient
  * que des icônes dont le nom ne paraissait qu'AU SURVOL — qui n'existe pas au
  * doigt —, et sous 1280 px la barre débordait : le badge DEV recouvrait les
  * icônes, la porte de sortie sortait de l'écran. Tactile ou étroit, on passe au
@@ -287,13 +285,13 @@ function ProtectedLayout({ children }) {
   // Les plafonds viennent du serveur : le rail se redessine quand ils arrivent,
   // sans quoi il resterait celui de l'amorce jusqu'au prochain clic.
   usePlafonds();
-  useDroits();   // les gestes de la personne connectée : pas de droit, pas de bouton (3.1.20)
+  useDroits();   // les gestes de la personne connectée : pas de droit, pas de bouton
   const [compteOuvert, setCompteOuvert] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const sousMenu = useSousMenu();          // les faces de l'écran ouvert, glissées dans la barre
   const [bulleNav, setBulleNav] = useState(null);   // { lbl, x, y } : le nom au survol d'une icône
   const location = useLocation();
-  useAlignerSurLeRail(location.pathname + location.search);   // le haut du contenu au haut du rail (3.1.468)
+  useAlignerSurLeRail(location.pathname + location.search);   // le haut du contenu au haut du rail
 
   /*
    * LA BARRE MESURE SA PROPRE HAUTEUR, ET LE RAIL LA LIT.
@@ -486,7 +484,7 @@ function ProtectedLayout({ children }) {
 
   // LE MODE D'AFFICHAGE EST UN RÉGLAGE DE L'APPLICATION : il vit dans la barre
   // du haut, seul point fixe de l'écran. Déclaré ici, AVANT tout retour
-  // conditionnel — un crochet placé après « if (!isAuthenticated()) return »
+  // conditionnel — un crochet placé après « if (!isAuthenticated) return »
   // change l'ordre des crochets d'un rendu à l'autre, ce que React refuse.
   const mode = useMode();
 
@@ -543,7 +541,7 @@ function ProtectedLayout({ children }) {
   const AXES = [
     ['/accueil',       'Tableau de bord', ICONE_AXE.accueil,  null],
     ['/etudiants',     'Étudiants',       ICONE_AXE.etudiants, 'etudiants'],
-    // LES COORDINATIONS LISENT LA FICHE DE LEURS ENSEIGNANTS (3.5.545) : l'axe s'ouvre aussi par le rôle ; le serveur ne leur rend
+    // LES COORDINATIONS LISENT LA FICHE DE LEURS ENSEIGNANTS : l'axe s'ouvre aussi par le rôle ; le serveur ne leur rend
     // que leurs enseignants et le professionnel.
     ['/professeurs',   'Personnel',       ICONE_AXE.personnel, 'personnel', ['coordination']],
     /* L'ICÔNE D'UN AXE EST LA MÊME DANS LA BARRE ET DANS SON RAIL, et elle
@@ -553,16 +551,15 @@ function ProtectedLayout({ children }) {
        Étudiants. Organisation est l'axe des unités, des cours et des
        référentiels — des livres —, ce qui rend le presse-papiers au PAE, qui
        est littéralement une liste à cocher. */
-    /* STAGES ET TFE POUR TOUTE COORDINATION (3.5.073, Charles : « toute coordination voit Stages et TFE ») : l'axe s'ouvre
+    /* STAGES ET TFE POUR TOUTE COORDINATION : l'axe s'ouvre
        aussi par le rôle, et n'y montre alors que ce que ses cases permettent — au moins Stages et TFE. */
     ['/organisation',  'Organisation',    ICONE_AXE.organisation, 'attributions', ['coordination']],
-    // GESTION OUVERTE, PAR RUBRIQUE (14 octobre 2026) : qui lit les statistiques y entre ; la dotation
+    // GESTION OUVERTE, PAR RUBRIQUE : qui lit les statistiques y entre ; la dotation
     // et les finances ne s'y montrent qu'à qui en a le droit.
     ['/gestion',       'Gestion',         ICONE_AXE.gestion,  ['pilotage', 'dotation']],
   ];
 
-  /* UN PROFESSEUR LIT LE NOM DE CHAQUE ENTRÉE (5 octobre 2026 : « je ne vois pas
-     Ma fiche »). La barre ne nommait que l'axe ouvert ; « Ma fiche » n'était
+  /* UN PROFESSEUR LIT LE NOM DE CHAQUE ENTRÉE. La barre ne nommait que l'axe ouvert ; « Ma fiche » n'était
      qu'une icône. Quatre ou cinq entrées tiennent avec leur nom — les autres
      rôles, qui en ont davantage, gardent les icônes et la bulle. */
   const nomsVisibles = u?.role === 'professeur';
@@ -571,13 +568,12 @@ function ProtectedLayout({ children }) {
   const mep = useMiseEnPage();
   const nav = AXES
     .filter(([, , , module, roles]) => !module || [].concat(module).some(m => droitEffectif(u, m) !== 'rien') || (roles || []).includes(u?.role))
-    /* « MA FICHE » POUR UN PROFESSEUR (5 octobre 2026 : « en mode prof, je ne
-       vois pas ma fiche »). Le serveur ne lui rend que sa propre fiche (soiSeul) ;
+    /* « MA FICHE » POUR UN PROFESSEUR. Le serveur ne lui rend que sa propre fiche (soiSeul) ;
        l'axe « Personnel » lui montrait une liste d'une ligne, sans dire que
        c'était lui. L'axe porte son nom et ouvre la fiche directement. */
     .map(([to, lbl, Icon]) => (to === '/professeurs' && u?.role === 'professeur'
       ? [to, 'Ma fiche', Icon] : [to, lbl, Icon]))
-    // L'ORDRE DE LA BARRE SE RÈGLE EN GLISSANT (mode mise en page, 3.1.256).
+    // L'ORDRE DE LA BARRE SE RÈGLE EN GLISSANT.
     .sort((a, b) => { const o = mep.conf.axes || []; const i = x => { const k = o.indexOf(x); return k < 0 ? 999 : k; }; return i(a[0]) - i(b[0]); });
 
   // LA PORTE DU PROFESSEUR : ses cours, ses étudiants, ses propositions de
@@ -586,12 +582,12 @@ function ProtectedLayout({ children }) {
   // (une direction qui enseigne, une coordination qui donne cours) : la porte
   // ne montre de toute façon que les attributions de la fiche liée.
   // Et pour la coordination, qui y trouve aussi tous les cours de sa section
-  // (Charles, 26 septembre 2026).
-  // Et pour la direction, qui y voit tous les cours (3 octobre 2026).
-  // (3.6.034, Charles, 4 décembre 2026 : « Mes cours a-t-il encore une utilité ? » ; tranché : la garder pour qui enseigne) : les
+  // 
+  // Et pour la direction, qui y voit tous les cours.
+  // les
   // professeurs vivent dans leur espace ; la porte ne reste qu'aux comptes dont la fiche porte des attributions de l'année.
   if (u?.role === 'professeur' || u?.enseigne) {
-    // Juste après le tableau de bord (Charles, 3 octobre 2026), avec son
+    // Juste après le tableau de bord, avec son
     // propre dessin : les livres sont à Organisation.
     const iAccueil = nav.findIndex(([to]) => to === '/accueil');
     nav.splice(iAccueil + 1, 0, ['/mes-cours', 'Mes cours', ICONE_AXE.mesCours]);
@@ -604,9 +600,7 @@ function ProtectedLayout({ children }) {
    * dans l'autre, sans pouvoir deviner laquelle. L'écran porte donc deux
    * faces — les TEXTES qui s'imposent, et le MODE D'EMPLOI de l'outil — et il
    * garde la place et l'icône que l'aide occupait déjà dans la barre. */
-  /* LE POINT D'INTERROGATION NE DISAIT PAS CE QU'IL OUVRE (Charles, 2 octobre
-     2026 : « changer cette icône et mettre Documentation à côté, ce sera plus
-     clair pour tout le monde »). Une bibliothèque, et son nom. */
+  /* LE POINT D'INTERROGATION NE DISAIT PAS CE QU'IL OUVRE. Une bibliothèque, et son nom. */
   nav.push(['/documentation', 'Documentation', ICONE_AXE.documentation]);
   if (estDirection(u) || droitEffectif(u, 'configuration') !== 'rien') nav.push(['/configuration', 'Config.', ICONE_AXE.configuration]);
 
@@ -633,7 +627,7 @@ function ProtectedLayout({ children }) {
               xmlns="http://www.w3.org/2000/svg">
               {/* LA VIERGE, CACHÉE DANS LE RÉSEAU (lib/logoVierge.js) : la figure à peine visible ; le L par-dessus,
                   dont les trois extrémités SONT des étoiles — τ en haut, Spica au coin, Zaniah au bout. En aplat, comme
-                  la fin de l'animation de la connexion (3.1.487) : liens presque invisibles, étoiles discrètes, L plat. */}
+                  la fin de l'animation de la connexion : liens presque invisibles, étoiles discrètes, L plat. */}
               <g stroke="#1B2B4B" strokeOpacity=".12" fill="none" strokeWidth="0.8" strokeLinecap="round">
                 {TRAITS.map(([a, b]) => <line key={a + b} x1={ETOILES[a][0]} y1={ETOILES[a][1]} x2={ETOILES[b][0]} y2={ETOILES[b][1]} />)}
               </g>
@@ -664,17 +658,14 @@ function ProtectedLayout({ children }) {
           {/* Nav desktop */}
           {compacte ? <span className="flex-1 min-w-0" /> : (
           <nav className="flex items-center gap-0.5 flex-1 min-w-0 ml-2 overflow-x-auto">
-            {/* DES ICÔNES, ET LE NOM DE LA RUBRIQUE OUVERTE (Charles, 3 octobre
-                2026 : « le menu du dessus devient trop large ; si on passe sur
-                l'icône, le nom apparaît en bulle en dessous »). */}
+            {/* DES ICÔNES, ET LE NOM DE LA RUBRIQUE OUVERTE. */}
             {nav.map(([to, lbl, Icon]) => (
               <Fragment key={to}>
               <NavLink to={to} end={to === '/'} aria-label={lbl}
                 {...poigneeGlisser(mep.actif, 'axes', to, (de, vers) => changerMiseEnPage(c => ({ ...c, axes: deplacer(nav.map(n => n[0]), de, vers) })))}
                 onMouseEnter={e => { const b = e.currentTarget.getBoundingClientRect(); setBulleNav({ lbl, x: b.left + b.width / 2, y: b.bottom + 6 }); }}
                 onMouseLeave={() => setBulleNav(null)} onClick={() => setBulleNav(null)}
-                /* LA MÊME CASE QUE LE RAIL (Charles, 3 octobre 2026 : « même taille
-                   d'icônes, même carré autour, même comportement ») : un carré de
+                /* LA MÊME CASE QUE LE RAIL : un carré de
                    quarante aux coins de carte, icône de 19 ; la rubrique ouverte
                    garde la pastille du rail, élargie à son nom. */
                 data-case-rail={undefined}
@@ -702,7 +693,7 @@ function ProtectedLayout({ children }) {
                 </>)}
               </NavLink>
               {/* LE TIROIR : les faces de l'écran ouvert, juste à droite de la
-                  rubrique (3 octobre 2026) — comme le tiroir du rail, derrière un filet. */}
+                  rubrique — comme le tiroir du rail, derrière un filet. */}
               {sousMenu?.items?.length > 1 && location.pathname.startsWith(to) && (
                 <span className="flex items-center gap-0 ml-1 pl-1.5 border-l-2 min-w-0 overflow-x-auto"
                   style={{ borderColor: '#16406A' }}>
@@ -751,10 +742,8 @@ function ProtectedLayout({ children }) {
                 DÉMO
               </span>
             )}
-            {/* LE BADGE SEUL, L'INFO AU CLIC (Charles, 27 septembre 2026 : « moche ;
-                on cache la date, et si je clique sur le badge, l'info apparaît »). */}
-            {/* LA DEV SE DIT À CÔTÉ DE LA VERSION, PAS EN BANDEAU (Charles, 3
-                octobre 2026) : le bandeau rayé prenait une ligne à chaque écran
+            {/* LE BADGE SEUL, L'INFO AU CLIC. */}
+            {/* LA DEV SE DIT À CÔTÉ DE LA VERSION, PAS EN BANDEAU : le bandeau rayé prenait une ligne à chaque écran
                 et poussait la barre. Orange plein, le mot et l'icône. */}
             {env === 'dev' && !compacte && (
               <span className="inline-flex objet-barre objet-barre-etat" style={{ '--e': 'var(--c-attente, #E8890C)' }}
@@ -829,7 +818,7 @@ function ProtectedLayout({ children }) {
           </nav>
         )}
       </header>
-      {/* LES ÉCRANS SE CHARGENT À L'OUVERTURE (3.5.703, Charles : « certaines pages sont terriblement lentes ») : tout Lucie tenait
+      {/* LES ÉCRANS SE CHARGENT À L'OUVERTURE : tout Lucie tenait
           dans un seul fichier de 5 Mo, lu en entier avant le premier écran, et à nouveau après chaque mise à jour. */}
       <main className="flex-1"><FournisseurDeclarations><Suspense fallback={<div className="p-8 text-sm text-slate-400">Chargement…</div>}>{children}</Suspense></FournisseurDeclarations></main>
       <PontEspaceEnseignant />
@@ -847,9 +836,9 @@ export default function App() {
       {/* HORS SESSION, ET C'EST TOUT LE PROPOS : on arrive ici parce qu'on ne
           peut PAS se connecter. La page ne reçoit aucun jeton de session. */}
       <Route path="/mot-de-passe" element={<MotDePasse />} />
-      {/* LA DEMANDE DE VA EN LIGNE A QUITTÉ LUCIE (3.1.514) : elle vit dans l'espace des étudiants, derrière le mur. */}
+      {/* LA DEMANDE DE VA EN LIGNE A QUITTÉ LUCIE : elle vit dans l'espace des étudiants, derrière le mur. */}
       <Route path="/demande-va" element={<DemandeVADeplacee />} />
-      {/* LA PRÉSENCE PAR QR : publique, l'étudiant n'a pas de compte (28 octobre 2026). */}
+      {/* LA PRÉSENCE PAR QR : publique, l'étudiant n'a pas de compte. */}
       <Route path="/presence/*" element={<PresenceQR />} />
       <Route path="/presence" element={<PresenceQR />} />
       <Route path="/evaluation-stage/:jeton" element={<EvaluationStage />} />
@@ -908,16 +897,16 @@ export default function App() {
       <Route path="/mes-cours"      element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><MesCours /></Suspense></ProtectedLayout>} />
       <Route path="/pilotage"       element={<Navigate to="/accueil" replace />} />
       <Route path="/planification"  element={<ProtectedLayout><Organisation ongletInitial="planification" /></ProtectedLayout>} />
-      {/* L'ÉVALUATION DU PERSONNEL (3.5.605) : une adresse à elle, ouverte à tout compte — le serveur ne rend que ses évaluations. */}
+      {/* L'ÉVALUATION DU PERSONNEL : une adresse à elle, ouverte à tout compte — le serveur ne rend que ses évaluations. */}
       <Route path="/evaluations" element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><div className="gouttiere-rail p-4 md:p-6"><Evaluations /></div></Suspense></ProtectedLayout>} />
       <Route path="/documentation"  element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><Documentation /></Suspense></ProtectedLayout>} />
       {/* L'ancienne adresse continue de mener quelque part : un lien noté dans
           un courriel ou un signet ne doit pas tomber dans le vide. */}
       <Route path="/aide"           element={<Navigate to="/documentation" replace />} />
-      {/* L'ANCIENNE ATTESTATION EST RETIRÉE (2 octobre 2026) : elle portait des
+      {/* L'ANCIENNE ATTESTATION EST RETIRÉE : elle portait des
           pondérations TIM écrites en dur ; les attestations sortent par Éditions. */}
       <Route path="/attestation"   element={<Navigate to="/" replace />} />
-      {/* LA DISCIPLINE VIT DANS LES PROCÉDURES (3 octobre 2026) : un seul
+      {/* LA DISCIPLINE VIT DANS LES PROCÉDURES : un seul
           registre pour le recours, la fraude et la discipline. L'adresse reste
           servie pour les liens notés, et mène au registre. */}
       <Route path="/disciplinaire" element={<Navigate to="/procedures" replace />} />

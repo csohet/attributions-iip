@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
 
 /**
- * LES NOTES EN DOUBLE (3 octobre 2026) — la grille d'unité contre la forme
+ * LES NOTES EN DOUBLE — la grille d'unité contre la forme
  * lue. Une ligne par étudiant et par unité ; on choisit la bonne valeur, un
  * motif, et Lucie aligne. La cote de décision se corrige ensuite dans
  * « Contrôle des notes de décision », qui montrera l'écart.

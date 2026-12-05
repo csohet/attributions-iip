@@ -20,7 +20,7 @@ import { tachesVisibles } from './reunions.js';
 import { anneeActive, instancier, recalculerStatuts, genererRappels }
   from '../services/echeancier.js';
 
-/* UNE PERSONNE PAR TYPE D'ÉCHÉANCE (3.5.066, Charles : « un responsable par type d'échéance »). Au lieu d'un rôle (« le
+/* UNE PERSONNE PAR TYPE D'ÉCHÉANCE. Au lieu d'un rôle (« le
    secrétariat »), un type porte une PERSONNE par défaut : ses échéances ouvertes et les suivantes vont à elle, et ses
    rappels aussi (genererRappels envoie au responsable nommé avant le rôle). */
 try { const c = db.prepare('PRAGMA table_info(echeance_type)').all().map(x => x.name); if (!c.includes('responsable_user_id')) db.exec('ALTER TABLE echeance_type ADD COLUMN responsable_user_id INTEGER'); } catch (e) { console.error('[échéancier] responsable par type', e.message); }
@@ -58,7 +58,7 @@ r.get('/', authRequired, (req, res) => {
     sql += ' AND (e.responsable_user_id = ? OR e.responsable_role = ?)';
     p.push(req.user.id, req.user.role);
   }
-  // LE PÉRIMÈTRE (3.1.481) : une coordination ne voit que les échéances de ses sections et celles de l'école.
+  // LE PÉRIMÈTRE : une coordination ne voit que les échéances de ses sections et celles de l'école.
   { const c = clauseEcheance(req.user, 'e'); sql += c.sql; p.push(...c.p); }
   if (depuis)  { sql += ' AND e.date_due >= ?'; p.push(depuis); }
   if (jusqu_a) { sql += ' AND e.date_due <= ?'; p.push(jusqu_a); }
@@ -140,7 +140,7 @@ r.get('/', authRequired, (req, res) => {
   } catch { /* module de suivi absent (base non migrée) : l'échéancier vit sans */ }
 
   const jour = new Date().toISOString().slice(0, 10);
-  // Les tâches suivent la règle du suivi d'équipe (routes/reunions.js, 3.1.479).
+  // Les tâches suivent la règle du suivi d'équipe.
   const visibles = tachesVisibles(req, annee);
   const lignesTaches = taches
     .filter(t => {
@@ -223,7 +223,7 @@ r.patch('/:id', authRequired, (req, res) => {
     ech.responsable_user_id === req.user.id ||
     (ech.responsable_role && ech.responsable_role === req.user.role);
   const estAdmin = req.user.role === 'admin';
-  // Une échéance d'une autre section n'existe pas pour une coordination (3.1.481).
+  // Une échéance d'une autre section n'existe pas pour une coordination.
   const secs = sectionsRestreintes(req.user);
   if (secs) {
     const sec = db.prepare(`SELECT ${sectionEcheanceSql('e')} s FROM echeance e WHERE e.id = ?`).get(id)?.s;
@@ -310,7 +310,7 @@ r.post('/instancier', authRequired, roleRequired('admin', 'editeur'), (req, res)
     try { constatees = constaterEcheances(annee); } catch (e) { console.error('[échéances constatées]', e.message); }
     const statuts = recalculerStatuts(db);
     const rappels = genererRappels(db);
-    // « Régénérer » relance aussi les rappels de la délibération (3.1.523).
+    // « Régénérer » relance aussi les rappels de la délibération.
     let delib = {};
     try { delib = genererRappelsDeliberation(annee); } catch (e) { console.error('[rappels délibération]', e.message); }
     let personnel = {};

@@ -22,7 +22,7 @@ const r = Router();
  * signée qui engage l'école sur une base qui n'est pas la sienne.
  *
  * Le statut effectif d'une ligne, c'est celui de son exception si elle en porte
- * une, sinon celui du membre du personnel — la règle posée en 2.12.3, et c'est
+ * une, sinon celui du membre du personnel — la règle posée, et c'est
  * précisément elle qui rend ce cas possible : CC ici, expert là.
  *
  * Lucie n'a qu'UN modèle, celui du contrat CC. On ne fabrique donc pas le
@@ -87,7 +87,7 @@ r.post('/apercu', authRequired, gesteRequis('personnel.contrats'), async (req, r
   }
 });
 
-/* ── LE CONTRAT D'UN EXPERT (27 septembre 2026) ─────────────────────────────
+/* ── LE CONTRAT D'UN EXPERT ─────────────────────────────
  * Les lignes que le contrat CC écarte sont précisément celles-ci : le même
  * chargement, l'autre moitié. Un contrat par niveau — supérieur, secondaire —,
  * parce que la période n'y est pas rétribuée au même taux. Il accompagne
@@ -123,7 +123,7 @@ r.get('/expert/:profId', authRequired, roleRequired('admin', 'editeur'), (req, r
     niveau, periodes: l.reduce((n, x) => n + Math.round(Number(x.periodes) || 0), 0), unites: new Set(l.map(x => x.ue_num)).size,
     taux: tauxExpert(niveau) })) });
 });
-/* LE STATUT D'UN MEMBRE, POUR L'ANNÉE (27 septembre 2026) : chargé de cours,
+/* LE STATUT D'UN MEMBRE, POUR L'ANNÉE : chargé de cours,
    expert, ou les deux. C'est lui qui dit quelles pièces lui reviennent — un
    contrat et un EA12 classiques pour ses périodes CC, un contrat et un EA12
    d'expert pour les autres — et il se lit sur ses LIGNES d'attribution (le
@@ -140,8 +140,7 @@ r.get('/statut/:profId', authRequired, roleRequired('admin', 'editeur'), (req, r
   res.json({ statut, cc: { periodes: Math.round(cc) }, expert: { periodes: exp, niveaux } });
 });
 
-/* LES CONTRATS EN SÉRIE (Charles, 27 septembre 2026 : « cocher plusieurs
-   MDP et sortir les documents en série »). Pour chaque membre, les contrats
+/* LES CONTRATS EN SÉRIE. Pour chaque membre, les contrats
    que son statut appelle — classique pour ses périodes CC, d'expert par
    niveau pour les autres —, chacun sur sa page, dans un seul document. */
 r.post('/lot', authRequired, gesteRequis('personnel.contrats'), (req, res) => {

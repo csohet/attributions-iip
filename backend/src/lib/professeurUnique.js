@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * UN PROFESSEUR, UNE FICHE (3.1.436). La contrainte `UNIQUE(nom, prenom)` et les
+ * UN PROFESSEUR, UNE FICHE. La contrainte `UNIQUE(nom, prenom)` et les
  * recherches du recrutement comparaient à l'identique : « Dupont Marie » et « DUPONT
  * Marie » faisaient deux fiches, et la charge, les contrats et les attributions se
  * partageaient entre elles en silence. Une seule recherche, casse, accents, espaces et

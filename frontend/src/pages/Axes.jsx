@@ -76,14 +76,13 @@ export function AxeAccueil() {
         { key: 'suivi', module: 'reunions', label: 'Suivi d\u2019équipe', icone: IconChecklist,
           sansMarge: true, railPropre: true,
           rendu: <Suspense fallback={<Attente />}><SuiviEquipe /></Suspense> },
-        /* LA COMMUNICATION (3.1.278) : écrire au tableau de bord des autres — la direction,
+        /* LA COMMUNICATION : écrire au tableau de bord des autres — la direction,
            le secrétariat et les coordinations (ces dernières, à leurs sections). */
         ...(['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination'].includes(getUser()?.role) ? [{
           key: 'communication', label: 'Communication', icone: IconSpeakerphone,
           rendu: <Suspense fallback={<Attente />}><Communication /></Suspense>,
         }] : []),
-        /* « CHIFFRES DE L'ÉCOLE » A REJOINT GESTION (14 octobre 2026, Charles : « il doit être
-           intégré ») : Population et Résultats pour tous ceux qui lisent les statistiques. */
+        /* « CHIFFRES DE L'ÉCOLE » A REJOINT GESTION : Population et Résultats pour tous ceux qui lisent les statistiques. */
       ]}
     />
   );
@@ -111,23 +110,22 @@ export function AxeEtudiants() {
        * Quatre groupes, séparés par un filet : on entre (créer, PAE, composer
        * le PAE suivant), on instruit (valorisation, délibération), on délivre
        * (diplômes) — puis l'exception (procédures), puis ce qui efface. */
-      /* LE RAIL PAR ÉTAPE DU PARCOURS (3.5.075, Charles, 2 novembre 2026 ; maquette validée). Cinq groupes dans l'ordre de
+      /* LE RAIL PAR ÉTAPE DU PARCOURS. Cinq groupes dans l'ordre de
          l'année : inscrire, accompagner, évaluer, recours, vider. Chaque outil vit sous la rubrique à laquelle il appartient,
          ou à son étape ; les visites de stage ont quitté ce rail (Organisation → Stages → Visites et trajets). Une icône par
          entrée, qui n'est qu'à elle. */
-      /* SIX RUBRIQUES À TIROIR (3.5.130, Charles, 5 novembre 2026 : « simplifier les menus » ; maquette validée). Inscrire
+      /* SIX RUBRIQUES À TIROIR. Inscrire
          (Inscriptions & PAE, avec créer, contrôler, les outils du PAE, les extraits), Valorisation, Accompagner (présences,
          aménagements, écrire), Délibération, Procédures — puis Vider, seul en bas. */
       ordreRail={[
-        /* LE RAIL RANGÉ (3.5.952, Charles : « trop de boutons, et des choses temporaires à revoir » ; maquette validée) : les outils
+        /* LE RAIL RANGÉ : les outils
            de l'écran qui pendaient sous les rubriques rentrent dans les tiroirs — photos et pièces demandées dans Inscriptions & PAE,
            le planning du CESI dans Accompagner, une rubrique Frais (extraits, rappel des impayés) ; les reprises de l'ancien logiciel
            vont dans Configuration → Système. */
         ['pae', 'valorisation', 'accompagner', 'g-frais', 'deliberation', 'procedures'],
         ['purge'],
       ]}
-      /* 3.5.986 — Plus d'« outils permanents » : ils doublaient, entrée pour entrée, les tiroirs ci-dessous (Charles, 4 décembre
-         2026 : « une chose, une seule place »). Un outil absent de l'écran ouvert s'ouvre par son tiroir (`hote`, `lucie.outil`). */
+      /* Plus d'« outils permanents » : ils doublaient, entrée pour entrée, les tiroirs ci-dessous. Un outil absent de l'écran ouvert s'ouvre par son tiroir (`hote`, `lucie.outil`). */
       sousMenus={[
         { key: 'pae', label: 'Inscriptions & PAE', icone: IconClipboardList, hote: 'pae',
           enfants: [
@@ -173,16 +171,14 @@ export function AxeEtudiants() {
         { key: 'pae', module: 'etudiants', label: 'Inscriptions & PAE', icone: IconClipboardList,
           sansMarge: true, railPropre: true,
           rendu: <Etudiants /> },
-        /* LES INSCRITS PAR UNITÉ (Charles, 7 octobre 2026) : la section, une
+        /* LES INSCRITS PAR UNITÉ : la section, une
            ligne par unité, puis l'étudiant × ses cours pour les unités cochées. */
         { key: 'inscrits-unites', module: 'etudiants', label: 'Inscrits par unité', icone: IconTable,
           rendu: <Suspense fallback={<Attente />}><InscritsUnites /></Suspense> },
         { key: 'valorisation', module: 'etudiants', label: 'Valorisation des acquis', icone: IconCertificate,
           sansMarge: true, railPropre: true,
           rendu: <Suspense fallback={<Attente />}><Valorisations /></Suspense> },
-        /* LES AMÉNAGEMENTS RAISONNABLES, EN DIRECT (Charles, 28 septembre 2026 :
-           « comme valorisation des acquis, afin que cela soit rapidement
-           joint »). Le registre de l'année ; chaque ligne ouvre la fiche sur
+        /* LES AMÉNAGEMENTS RAISONNABLES, EN DIRECT. Le registre de l'année ; chaque ligne ouvre la fiche sur
            son onglet Aménagements. */
         { key: 'amenagements', module: 'amenagements', label: 'Aménagements raisonnables', icone: IconAccessible,
           rendu: <Suspense fallback={<Attente />}><RegistreAmenagements /></Suspense> },
@@ -193,12 +189,11 @@ export function AxeEtudiants() {
            du travail, on y va quand quelque chose a dérapé. L'ocre le dit —
            c'est la seule rubrique de l'axe qui porte une couleur, et c'est
            pour cela qu'elle la porte. */
-        /* 3.5.986 — PLUS DE COULEUR D'APPARTENANCE (Charles, 4 décembre 2026 : « la couleur dit un état, jamais une
-           appartenance ») : l'ocre de la rubrique est retiré. */
+        /* PLUS DE COULEUR D'APPARTENANCE : l'ocre de la rubrique est retiré. */
         { key: 'procedures', module: 'procedures', label: 'Procédures', icone: IconShieldExclamation,
           sansMarge: true, railPropre: true,
           rendu: <Suspense fallback={<Attente />}><Procedures /></Suspense> },
-        /* 3.5.986 — La rubrique « Présences » à venir est retirée : le suivi des présences vit dans Accompagner. */
+        /* La rubrique « Présences » à venir est retirée : le suivi des présences vit dans Accompagner. */
       ]}
     />
   );

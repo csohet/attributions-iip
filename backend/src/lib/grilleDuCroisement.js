@@ -1,9 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE CROISEMENT REMPLIT LES CRITÈRES DE LA DUE (3.5.265, Charles, 9 novembre 2026 : « ce qui est décidé à l'étape d'avant doit
- * être appliqué après ; quand les liens entre AA et points de programme sont faits, ils sont placés dans les critères
- * d'évaluation en DUE ; le critère devient le point de programme ; chaque point de programme est une ligne » ; tranché : toujours
- * à jour, une ligne sous chaque acquis, le point tel quel mais modifiable, ce qui existe est gardé et l'on ajoute ce qui manque).
+ * LE CROISEMENT REMPLIT LES CRITÈRES DE LA DUE.
  *
  * `contenu.croisement` = { cours: { point: [acquis] } } ; `contenu.grille_criteres` = { cle: [ligne] }, cle = cours (évaluation
  * par activité) ou `__ue__` (évaluation globale). Une ligne née d'une croix garde son origine (`src_point`, `src_cours`) : on

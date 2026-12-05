@@ -12,15 +12,13 @@ import { FriseEtapes } from '../components/graphiques.jsx';
 import PreviewModal from '../components/PreviewModal.jsx';
 import LigneTempsTravail from '../components/LigneTempsTravail.jsx';
 
-/* LE TEMPS DE TRAVAIL DU SECRÉTARIAT (3.5.039, Charles, 1er novembre 2026 — courriel à Nicolas : « souplesse dans
- * l'organisation des semaines, pas sur le nombre d'heures » ; « un générateur annuel qui respecte le décret et calcule le
- * temps de travail »). Règles et calculs : backend/src/lib/tempsTravail.js — l'écran ne calcule rien, il montre.
- * Faces (3.5.057) : Ligne du temps (components/LigneTempsTravail.jsx) · Relevé et signatures · Préparer l'année (direction). */
+/* LE TEMPS DE TRAVAIL DU SECRÉTARIAT. Règles et calculs : backend/src/lib/tempsTravail.js — l'écran ne calcule rien, il montre.
+ * Faces : Ligne du temps (components/LigneTempsTravail.jsx) · Relevé et signatures · Préparer l'année (direction). */
 
 /* L'ANNÉE DU MODULE est la sienne : celle qui contient aujourd'hui (septembre → août), choisie en tête d'écran ; elle ne
    suit pas l'année de travail du reste de Lucie (on prépare 2026-2027 pendant qu'on encode encore 2025-2026). */
-// L'année commence le premier lundi à partir du 15 août (3.5.063) — la règle de lib/tempsTravail.js, recopiée ici.
-// La règle de lib/tempsTravail.js (3.5.335) : le lundi de la semaine du 1er septembre (le lundi d'avant si c'est un lundi), moins 7 jours.
+// L'année commence le premier lundi à partir — la règle de lib/tempsTravail.js, recopiée ici.
+// La règle de lib/tempsTravail.js : le lundi de la semaine (le lundi d'avant si c'est un lundi), moins 7 jours.
 const debutDAnnee = y => { const d = new Date(Date.UTC(y, 8, 1)); const w = (d.getUTCDay() + 6) % 7; return new Date(d.getTime() - ((w === 0 ? 7 : w) + 7) * 864e5).toISOString().slice(0, 10); };
 const anneeDuJour = () => { const j = new Date().toISOString().slice(0, 10); const y = Number(j.slice(0, 4)); return j >= debutDAnnee(y) ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
 const ANNEE = { v: anneeDuJour() };
@@ -29,7 +27,7 @@ const api = (url, o = {}) => fetch(`/api/temps-travail${url}${url.includes('?') 
 const hm = m => { if (m == null) return ''; const s = m < 0 ? '−' : ''; m = Math.abs(Math.round(m)); return `${s}${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 const JOURS_C = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
 const fmt = d => `${d.slice(8)}/${d.slice(5, 7)}`;
-const dateBe = d => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "");   // 3.6.007 — jj/mm/aaaa, à la belge (Charles)
+const dateBe = d => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "");   // jj/mm/aaaa, à la belge
 const moisCourant = () => new Date().toISOString().slice(0, 7);
 const ETAT_JOUR = { prevu: ['neutre', 'prévu'], recup: ['disponible', 'jour donné'], libre: [null, 'libre'], conge: ['disponible', 'congé'], ete: ['disponible', 'été'],
   ferie: ['disponible', 'férié'], reel: ['surveiller', 'réel'], absence: ['surveiller', 'absence'], hors: [null, ''] };
@@ -67,22 +65,21 @@ export default function TempsTravail() {
   if (!info) return <div className="text-sm text-slate-500">{erreur || 'Chargement…'}</div>;
   if (!info.gere && !info.designe) return <div className="carte px-4 py-3 text-sm text-slate-600">Le temps de travail ne concerne que les membres du personnel désignés par la direction.</div>;
 
-  /* TROIS FACES, DANS L'ORDRE DU TRAVAIL (3.5.057, Charles : « un ordre chronologique logique ») : la ligne du temps — l'année
+  /* TROIS FACES, DANS L'ORDRE DU TRAVAIL : la ligne du temps — l'année
      de l'équipe à zoom, les moments, la chaleur, l'assistant —, le relevé du mois et ses signatures, et pour la direction la
-     préparation de l'année, en étapes numérotées. Les onglets Équipe (année, semaine, mois), Suivi, Congés et Générer de
-     3.5.039-3.5.056 s'y sont fondus. */
-  /* MON TEMPS (3.5.301) : une personne désignée qui ne gère pas l'équipe n'a qu'un écran, le sien — la ligne du temps, la
+     préparation de l'année, en étapes numérotées. Les onglets Équipe (année, semaine, mois), Suivi, Congés et Générer de 3.5.056 s'y sont fondus. */
+  /* MON TEMPS : une personne désignée qui ne gère pas l'équipe n'a qu'un écran, le sien — la ligne du temps, la
      tension et les grands moments restent à la direction. */
   if (!info.gere) return (
     <div className="space-y-4">
-      {/* 3.5.986 — Le sous-titre passe dans « ? » (Charles, 4 décembre 2026 : « expliquer → ? »). */}
+      {/* Le sous-titre passe dans « ? ». */}
       <div className="flex items-center gap-2">
         <h1 className="titre-ecran">Mon temps</h1>
         <BulleAide titre="Mon temps">36 h de travail effectif par semaine pour un temps plein, 1 404 h sur l’année.</BulleAide>
       </div>
       <MonTemps key={an} api={api} />
     </div>);
-  /* QUATRE ONGLETS POUR LA DIRECTION (3.5.304, maquette validée docs/maquettes/temps-direction.html) : l'équipe (ce qui attend,
+  /* QUATRE ONGLETS POUR LA DIRECTION : l'équipe (ce qui attend,
      l'année de chacun, le plan d'heures), les relevés, la préparation de l'année, et les outils avancés (la ligne du temps). */
   // 3.5.309 : « Outils avancés » devient « Les besoins de l'école » (la charge de l'école, les jours d'examen et leur couverture) ;
   // la ligne du temps détaillée reste dessous, repliée.
@@ -92,9 +89,9 @@ export default function TempsTravail() {
 
   return (
     <div className="space-y-4">
-      {/* 3.5.986 — Un seul nom, celui du rail : « Horaires du personnel » ; le sous-titre passe dans « ? » ; l'année du module
+      {/* Un seul nom, celui du rail : « Horaires du personnel » ; le sous-titre passe dans « ? » ; l'année du module
           reste choisie ici, au bout de la barre des onglets — elle n'est PAS l'année de travail de Lucie : on prépare 2026-2027
-          pendant qu'on encode encore 2025-2026 (Charles, 4 décembre 2026 : « une barre, une ligne »). */}
+          pendant qu'on encode encore 2025-2026. */}
       <div className="flex items-center gap-2">
         <h1 className="titre-ecran">Horaires du personnel</h1>
         <BulleAide titre="Horaires du personnel">36 h de travail effectif par semaine pour un temps plein, 1 404 h sur l’année · on module les semaines, jamais le total.{'\n\n'}L’année choisie ici est celle du temps de travail (de la fin août à la fin août), indépendante de l’année de travail de Lucie.{'\n\n'}Le relevé du mois et la fiche de congés s’impriment depuis Éditions (« De cet écran »).</BulleAide>
@@ -129,9 +126,8 @@ export default function TempsTravail() {
   );
 }
 
-/* PRÉPARER L'ANNÉE : quatre étapes, dans l'ordre où elles se font.
-   3.5.986 — Les étapes en petit train (FriseEtapes) et un seul « Étape suivante » ; les grands moments ne se posent plus
-   ici : l'agenda de l'école est leur seule place, l'étape y mène (Charles, 4 décembre 2026 : « une chose, une place »). */
+/* PRÉPARER L'ANNÉE : quatre étapes, dans l'ordre où elles se font. Les étapes en petit train (FriseEtapes) et un seul « Étape suivante » ; les grands moments ne se posent plus
+   ici : l'agenda de l'école est leur seule place, l'étape y mène. */
 const ETAPES_PREP = [['personnes', 'Personnes et règles'], ['conges', 'Congés (agenda de l’école)'], ['moments', 'Grands moments'], ['generer', 'Générer les années']];
 function Preparer({ info, personnes, listePers, recharger }) {
   const [etape, setEtape] = useState('personnes');
@@ -144,12 +140,12 @@ function Preparer({ info, personnes, listePers, recharger }) {
       {etape === 'conges' && <CongesAgenda onSuivant={() => setEtape('moments')} />}
       {etape === 'moments' && <MomentsVersAgenda />}
       {etape === 'generer' && <Generer info={info} personnes={listePers} recharger={recharger} />}
-      {/* 3.6.009 — « Étape suivante » est au bout du train, en haut. */}
+      {/* « Étape suivante » est au bout du train, en haut. */}
     </div>
   );
 }
 
-/* LES GRANDS MOMENTS DE L'ANNÉE (3.5.057) se posaient aussi ici ; depuis 3.5.986 l'agenda de l'école est leur seule place
+/* LES GRANDS MOMENTS DE L'ANNÉE se posaient aussi ici ; l'agenda de l'école est leur seule place
    (inscriptions, examens, remise des diplômes… — les délibérations se lisent seules des séances). La ligne du temps les lit. */
 function MomentsVersAgenda() {
   return (
@@ -189,8 +185,8 @@ function FicheConges({ uid, info, ouvrir }) {
   );
 }
 
-/* 3.5.986 — Sortir → Éditions : la fiche de congés et le relevé du mois se déclarent à Éditions (« De cet écran ») ; hors axe,
-   le bouton reste (Charles, 4 décembre 2026 : « tout ce qui imprime va dans Éditions »). */
+/* Sortir → Éditions : la fiche de congés et le relevé du mois se déclarent à Éditions (« De cet écran ») ; hors axe,
+   le bouton reste. */
 function PieceFicheConges({ uid, ouvrir }) {
   const enRail = useEditionsEcran([{ cle: 'tt-conges', label: 'Fiche de congés', description: 'La personne choisie, l’année du temps de travail', onClick: () => ouvrir(`/conges/${uid}/document`) }]);
   return enRail ? null : <button className="bouton-sortir px-2.5 py-1 text-second inline-flex items-center gap-1.5" onClick={() => ouvrir(`/conges/${uid}/document`)}><IconPrinter size={14} /> Fiche de congés</button>;
@@ -333,9 +329,8 @@ function Suivi({ uid, onOuvrir }) {
   );
 }
 
-/* LES CONGÉS SE PEIGNENT DANS L'AGENDA DE L'ÉCOLE (3.5.058, Charles : « plus simple de ne pas les encoder par dates mais
-   dans la ligne du temps »). Fermée = congé pour tous (Noël, été) ; en partie fermée = au choix de chacun (Toussaint,
-   Carnaval, Pâques). L'ancienne saisie par dates (3.5.055) est reprise d'office dans l'agenda. */
+/* LES CONGÉS SE PEIGNENT DANS L'AGENDA DE L'ÉCOLE. Fermée = congé pour tous (Noël, été) ; en partie fermée = au choix de chacun (Toussaint,
+   Carnaval, Pâques). L'ancienne saisie par dates est reprise d'office dans l'agenda. */
 function CongesAgenda({ onSuivant }) {
   const [c, setC] = useState(null);
   useEffect(() => { api('/calendrier').then(setC).catch(() => setC({})); }, []);
@@ -455,7 +450,7 @@ function Reglages({ info, donnees, recharger }) {
   const sauver = async v => { try { setR(await api('/reglage', { method: 'PUT', body: JSON.stringify(v) })); recharger(); } catch (e) { informer({ message: e.message }); } };
   const majPers = async (p, v) => { try { await api(`/personnes/${p.utilisateur_id ?? p.id}`, { method: 'PUT', body: JSON.stringify({ fraction: p.fraction ?? 1, formule: p.formule ?? '5j', actif: p.actif !== 0, ...v }) }); recharger(); } catch (e) { informer({ message: e.message }); } };
   const deja = new Set((donnees.personnes || []).map(p => p.utilisateur_id));
-  const [type, setType] = useState(null);   // la personne dont on dessine la semaine type (3.5.308)
+  const [type, setType] = useState(null);   // la personne dont on dessine la semaine type
   return (
     <div className="space-y-4">
       <div className="carte overflow-hidden">

@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LE RELEVÉ DES BLOCAGES DU SERVEUR (3.5.700, Charles, 24 novembre 2026 : « certaines pages sont terriblement lentes — il faut
-   optimiser »). Lucie tourne sur un seul fil : un calcul de sept secondes fait attendre chaque clic de chacun pendant sept secondes.
-   Mesuré le 24 novembre : sept secondes figées toutes les deux minutes environ. Ce module dit QUI bloque :
+/* LE RELEVÉ DES BLOCAGES DU SERVEUR. Lucie tourne sur un seul fil : un calcul de sept secondes fait attendre chaque clic de chacun pendant sept secondes.
+   Mesuré : sept secondes figées toutes les deux minutes environ. Ce module dit QUI bloque :
    - `travail(nom, fn)` nomme ce qui tourne (dépôt vers le portail, rappels de l'heure, calcul des coûts…) et en garde la durée ;
    - une sonde (toutes les 200 ms) voit le retard du fil ; au-delà de 500 ms, elle note quand, combien et ce qui tournait.
    Lu par GET /api/diagnostic/lenteurs (direction). Rien n'est écrit en base : la mémoire du processus suffit. */

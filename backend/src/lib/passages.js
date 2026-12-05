@@ -1,11 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES PASSAGES D'UN EXAMEN (3.5.284, Charles, 10 novembre 2026 : « pour les dates d'examens, il peut y avoir plusieurs groupes et
- * donc plusieurs dates ; un même cours peut être coupé en parties, avec des listes d'étudiants » ; tranché : un examen a des
- * PASSAGES — partie, date, heure, local — chacun avec SA liste ; un étudiant y est placé par groupe de la répartition (ou
- * organisation), par tranche alphabétique, ou à la main ; une partie n'est qu'un moment d'examen, les notes restent par acquis ;
- * posés par le secrétariat, la direction et la coordination de la section ; lus par les listes à émarger, l'agenda du professeur,
- * l'agenda de l'école et l'espace de l'étudiant).
+ * LES PASSAGES D'UN EXAMEN.
  *
  * Une épreuve = (année, session, UE, cours) — la ligne du calendrier des sessions (`epreuve_session1` / `deliberation_session2`).
  * Sans passage, elle reste ce qu'elle était : UNE date pour tous ses étudiants. Avec des passages, ce sont eux qui font foi, et la
@@ -40,7 +35,7 @@ export function migrerPassages() {
   db.exec('CREATE INDEX IF NOT EXISTS idx_passage_epreuve ON epreuve_passage (annee_scolaire, session, ue_num, cours_code)');
   db.exec(`CREATE TABLE IF NOT EXISTS epreuve_passage_etudiant (
     passage_id INTEGER NOT NULL, etudiant_id INTEGER NOT NULL, PRIMARY KEY (passage_id, etudiant_id))`);
-  // L'HEURE DE CHACUN (3.5.936, les plages calculées — lib/plagesExamen.js) : un oral donne à chaque étudiant sa plage.
+  // L'HEURE DE CHACUN : un oral donne à chaque étudiant sa plage.
   db.exec(`CREATE TABLE IF NOT EXISTS epreuve_passage_heure (
     passage_id INTEGER NOT NULL, etudiant_id INTEGER NOT NULL, heure_de TEXT, heure_a TEXT, PRIMARY KEY (passage_id, etudiant_id))`);
   pret = true;
@@ -50,7 +45,7 @@ const sans = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpp
 
 /** Les étudiants de l'épreuve (la règle des listes d'examens). */
 export async function etudiantsDeLEpreuve(annee, session, ue, cours) {
-  // Les dispensés (valorisation, report de notes) ne passent pas l'épreuve (3.5.296, `sansDispenses`).
+  // Les dispensés (valorisation, report de notes) ne passent pas l'épreuve.
   const { sansDispenses } = await import('./cep.js');
   return sansDispenses(await etudiantsBruts(annee, session, ue, cours), annee, ue, cours || '');
 }
@@ -76,7 +71,7 @@ export function choixDeGroupes(annee, ue, cours) {
     groupes = db.prepare(`SELECT groupe_code code, COUNT(DISTINCT etudiant_id) n FROM etudiant_cours_groupe
       WHERE annee_scolaire = ? AND ${cours ? 'cours_code = ?' : "cours_code IN (SELECT cours_code FROM cours WHERE ue_num = ? AND annee_scolaire = ?)"}
         AND groupe_code IS NOT NULL AND groupe_code <> ''
-        -- Le nombre d'un groupe = ses étudiants ENCORE INSCRITS à l'UE (3.5.844, UE 335 : la répartition gardait 5 étudiants retirés).
+        -- Le nombre d'un groupe = ses étudiants ENCORE INSCRITS à l'UE (UE 335 : la répartition gardait 5 étudiants retirés).
         -- 3.6.015 : les colonnes de l'inscription se QUALIFIENT (ei.). Sans alias, dans le NOT EXISTS du filtre des non-admis,
         -- « etudiant_id » désignait la colonne de inscription_non_admise elle-même : un seul non-admis dans l'école vidait la liste
         -- des groupes de TOUTES les UE (UE 335, biochimie : le groupe C n'était plus proposable, 25 étudiants sans passage).

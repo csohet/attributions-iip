@@ -5,8 +5,8 @@
 // Trois opérations, exécutées au démarrage puis chaque nuit :
 //   1. instancier(annee)      : crée les échéances de l'année depuis le référentiel
 //                               et depuis les données existantes (UE, engagements…)
-//   2. recalculerStatuts()    : passe en 'en_retard' ce qui est dépassé
-//   3. genererRappels()       : écrit dans lucie_notification (sans doublon)
+//   2. recalculerStatuts    : passe en 'en_retard' ce qui est dépassé
+//   3. genererRappels       : écrit dans lucie_notification (sans doublon)
 //
 // Le moteur ne duplique aucune donnée : il LIT organisation_ue, professeur,
 // ea12, absence_personnel… et ÉCRIT uniquement dans echeance / lucie_notification.
@@ -25,7 +25,7 @@ const aujourdhui = () => iso(new Date());
 // 1. INSTANCIATION
 // ─────────────────────────────────────────────────────────────────────────────
 
-/* La personne par défaut d'un type (3.5.066) : la colonne peut manquer si l'échéancier tourne avant la route qui la crée. */
+/* La personne par défaut d'un type : la colonne peut manquer si l'échéancier tourne avant la route qui la crée. */
 function colonnePersonne(db) {
   try { const c = db.prepare('PRAGMA table_info(echeance_type)').all().map(x => x.name); if (!c.includes('responsable_user_id')) db.exec('ALTER TABLE echeance_type ADD COLUMN responsable_user_id INTEGER'); } catch { /* lecture seule */ }
 }
@@ -94,7 +94,7 @@ export function instancier(db, anneeScolaire, { verbose = false } = {}) {
                                AND u.is_epreuve_integree = 1)`;
         }
         const ues = db.prepare(sql).all(anneeScolaire);
-        // UN POURCENTAGE DE L'UE SE LIT DANS L'HORAIRE RÉEL (28 octobre 2026) : le
+        // UN POURCENTAGE DE L'UE SE LIT DANS L'HORAIRE RÉEL : le
         // comptage au 1/10 tombe sur la séance la plus proche du dixième des séances,
         // comme le compte la vérificatrice ; à défaut de séances, sur les dates.
         const pc = /^rel:ue_debut\+(\d+)pc$/.exec(regle);
@@ -149,8 +149,8 @@ export function instancier(db, anneeScolaire, { verbose = false } = {}) {
         continue;
       }
 
-      // LA DÉLIBÉRATION ET LA PUBLICATION SE LISENT DES SÉANCES (3.1.522). Ces deux ancres attendaient un
-      // `declencher()` que personne n'appelait : « publication des résultats » et les fenêtres de recours ne
+      // LA DÉLIBÉRATION ET LA PUBLICATION SE LISENT DES SÉANCES. Ces deux ancres attendaient un
+      // `declencher` que personne n'appelait : « publication des résultats » et les fenêtres de recours ne
       // naissaient jamais. Elles se lisent désormais de `deliberation_seance` — la date de séance posée, la date de
       // publication posée à la clôture —, quelle que soit la porte qui les a écrites. Comme pour les UE, un jalon
       // jamais touché suit la date quand elle change.
@@ -202,7 +202,7 @@ export function instancier(db, anneeScolaire, { verbose = false } = {}) {
  * Appelée depuis les routes (engagement d'un candidat, délibération encodée…).
  * @param ancre  'engagement' | 'publication' | 'deliberation' | 'contrat_fin' | 'evenement'
  */
-// `codes` (3.5.225) : ne créer que ces types-là — une grève ne déclare pas une CAMMAT.
+// `codes` : ne créer que ces types-là — une grève ne déclare pas une CAMMAT.
 export function declencher(db, { ancre, dateRef, anneeScolaire, sourceType, sourceId, libelle, codes = null }) {
   const anneeDebut = anneeDebutDe(anneeScolaire);
   const estEnConge = chargerPeriodesConges(db, anneeScolaire);
@@ -280,7 +280,7 @@ export function genererRappels(db, { verbose = false } = {}) {
     INSERT INTO rappel_envoye (cible_type, cible_id, jalon, user_id, canal)
     VALUES ('echeance', ?, ?, ?, 'inapp')
   `);
-  // LE RAPPEL PORTE LA SECTION DE SON UNITÉ (3.1.481) : adressé au rôle « coordination », il partait à toutes
+  // LE RAPPEL PORTE LA SECTION DE SON UNITÉ : adressé au rôle « coordination », il partait à toutes
   // les coordinations — celle de psychomotricité recevait les rappels de TIM. Le fil d'activité filtre dessus.
   marquerSectionNotifications(db);
   const notifier = db.prepare(`
@@ -292,7 +292,7 @@ export function genererRappels(db, { verbose = false } = {}) {
   const sectionSeance = db.prepare(`SELECT o.section FROM deliberation_seance s JOIN organisation_ue o
     ON o.ue_num = s.ue_num AND o.annee_scolaire = s.annee_scolaire AND (s.num_organisation = 0 OR o.num_organisation = s.num_organisation)
     WHERE s.id = ? ORDER BY o.num_organisation LIMIT 1`);
-  /* UN RAPPEL DE SÉANCE MÈNE À SA SÉANCE (3.6.050, Charles : « si je clique sur voir, il n'y a rien ») : la fenêtre de
+  /* UN RAPPEL DE SÉANCE MÈNE À SA SÉANCE : la fenêtre de
      plainte et la publication des résultats ouvrent la délibération de l'unité ; la clôture d'un recours reste aux procédures. */
   const ueSeance = db.prepare(`SELECT ue_num FROM deliberation_seance WHERE id = ?`);
   const lienDe = e => {
@@ -304,7 +304,7 @@ export function genererRappels(db, { verbose = false } = {}) {
   };
   const sectionDe = e => (e.source_type === 'organisation_ue' ? sectionOrg.get(e.source_id)?.section
     : e.source_type === 'deliberation_seance' ? sectionSeance.get(e.source_id)?.section : null) || null;
-  // LE COURRIEL (3.1.522) : chaque rappel de l'échéancier entre aussi dans la file des courriels — au responsable
+  // LE COURRIEL : chaque rappel de l'échéancier entre aussi dans la file des courriels — au responsable
   // nommé, sinon aux comptes de son rôle (une coordination : ses sections). Le jour J part aussitôt, le reste le matin.
   const dejaMail = db.prepare(`SELECT 1 FROM rappel_envoye WHERE cible_type='echeance' AND cible_id=? AND jalon=? AND canal='email'
       AND IFNULL(user_id,0)=IFNULL(?,0)`);
@@ -413,7 +413,7 @@ export function demarrerMoteur(db) {
 export default { instancier, declencher, recalculerStatuts, genererRappels,
                  cycleComplet, anneeActive, demarrerMoteur };
 
-/* LA COLONNE, ET LE RATTRAPAGE DES RAPPELS DÉJÀ ENVOYÉS (3.1.481). Un rappel ne garde pas l'identifiant de son
+/* LA COLONNE, ET LE RATTRAPAGE DES RAPPELS DÉJÀ ENVOYÉS. Un rappel ne garde pas l'identifiant de son
    échéance : on le retrouve à son intitulé, qui finit par celui de l'échéance (« … — <type> — <précision> »).
    Seuls les rappels encore sans section sont touchés ; une fois fait, rien ne se refait. */
 export function marquerSectionNotifications(db) {
@@ -442,10 +442,10 @@ export function marquerSectionNotifications(db) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LA FIN DE FONCTION DES TEMPORAIRES (3.5.231, circ. 9760 : C4, attestation de services rendus, rapport éventuel). L'ancre
+// LA FIN DE FONCTION DES TEMPORAIRES. L'ancre
 // `contrat_fin` n'était appelée nulle part : l'échéance « fin_fonction_docs » ne naissait jamais. Est temporaire ici un chargé de
 // cours (hors experts) dont les périodes de l'année dépassent ses nominations définitives ; sa fin de fonction est la fin de la
-// dernière organisation d'unité où il est attribué (à défaut, le 30 juin). Une échéance déjà posée et jamais touchée suit la date.
+// dernière organisation d'unité où il est attribué. Une échéance déjà posée et jamais touchée suit la date.
 // ─────────────────────────────────────────────────────────────────────────────
 export function poserFinsDeFonction(db, anneeScolaire) {
   const a1 = Number(String(anneeScolaire).slice(5, 9)) || (Number(String(anneeScolaire).slice(0, 4)) + 1);
@@ -485,11 +485,11 @@ export function poserFinsDeFonction(db, anneeScolaire) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// L'A18 SE RENOUVELLE CHAQUE ANNÉE (3.5.232, circ. 9760 V.18 : l'autorisation de cumul vaut pour l'année en cours, renouvelable ; la
+// L'A18 SE RENOUVELLE CHAQUE ANNÉE (circ. 9760 V.18 : l'autorisation de cumul vaut pour l'année en cours, renouvelable ; la
 // demande part dans les 30 jours de l'entrée OU DE LA RENTRÉE en fonction). Lucie ne la rappelait qu'à l'engagement. Un membre dont
 // l'A18 a été reçue ou transmise une année précédente, et qui a des attributions cette année, voit la pièce repasser « à demander »
 // (avec la date d'expiration et la raison en note) et l'échéance « A18 » naître 30 jours après sa rentrée en fonction — le début de
-// sa première unité de l'année, à défaut le 1er septembre.
+// sa première unité de l'année, à défaut.
 // ─────────────────────────────────────────────────────────────────────────────
 export function renouvelerA18(db, anneeScolaire) {
   const a0 = Number(String(anneeScolaire).slice(0, 4));

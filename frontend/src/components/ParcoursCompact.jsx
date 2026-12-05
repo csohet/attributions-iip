@@ -10,8 +10,7 @@ const BLEU = 'var(--c-disponible)', GRIS_FLECHE = 'rgb(var(--gris-300))', GRIS_L
 const FOND_INDISPO = 'var(--c-fond_indispo, rgb(var(--gris-100)))', ROUGE = 'var(--c-refuse)';
 
 /**
- * LE PARCOURS EN PETITES TUILES, AVEC SES FLÈCHES (Charles, 2 octobre 2026 :
- * « sans flèches on va être perdu — sois plus malin »). Maquette v3 validée.
+ * LE PARCOURS EN PETITES TUILES, AVEC SES FLÈCHES. Maquette v3 validée.
  *
  * Tout le parcours tient dans la colonne de la revue : une tuile par UE, son
  * seul numéro, une colonne par bloc (l'épreuve intégrée à part). Toutes les
@@ -50,7 +49,7 @@ export default function ParcoursCompact({ etudId, annee, programme = new Set(), 
     let hMax = 0;
     const cleDe = n => (n.epreuve_integree ? 'EI' : String(n.ue_niv || '—').toUpperCase());
     const tousEdges = data.edges || [];
-    // DEUX COLONNES QUAND UNE UE DÉPEND D'UNE AUTRE DU MÊME BLOC (Charles,
+    // DEUX COLONNES QUAND UNE UE DÉPEND D'UNE AUTRE DU MÊME BLOC
     // 2 octobre 2026 : « sinon pas lisible ») — la flèche ne remonte plus dans
     // sa propre colonne, elle avance d'une sous-colonne.
     let x = MARGE;
@@ -118,20 +117,20 @@ export default function ParcoursCompact({ etudId, annee, programme = new Set(), 
   const dansChaine = u => survol != null && (u === survol || amont.has(u) || aval.has(u));
   const auPAE = u => programme.has(u);
 
-  /* LE MODÈLE DE LA TUILE (Charles, 2 octobre 2026) : un liseré gauche qui
+  /* LE MODÈLE DE LA TUILE : un liseré gauche qui
      porte l'état, coins droits de ce côté et arrondis de l'autre. Réussie,
      faveur et UE de l'année sont PLEINES, liseré plus foncé, texte blanc ; le
      reste est blanc (gris pâle pour ce qui n'est pas atteint) sous un filet fin. */
   const fonce = c => `color-mix(in srgb, ${c} 62%, #000)`;
   const plein = c => ({ fond: c, bord: c, lisere: fonce(c), texte: '#fff' });
   const etatTuile = n => {
-    // ÉCHOUÉE DEUX FOIS (3.5.215) : rouge plein, devant tout le reste.
+    // ÉCHOUÉE DEUX FOIS : rouge plein, devant tout le reste.
     if (n.echec_double) return plein(ROUGE);
-    // AJOURNÉE / REFUSÉE CETTE ANNÉE (3.5.326) : orange plein ; contour fraise épais.
+    // AJOURNÉE / REFUSÉE CETTE ANNÉE : orange plein ; contour fraise épais.
     if (n.ajournee_annee) return plein('var(--c-attente)');
     if (n.refusee_annee) return { fond: BLANC, bord: ROUGE, lisere: ROUGE, texte: ENCRE, epais: 2.5 };
     if (n.epreuve_integree && !['acquise'].includes(n.statut)) return { fond: BLANC, bord: FILET, lisere: OR_EPREUVE, texte: ENCRE };
-    // ACQUISE PAR VALORISATION : CONTOUR VERT ET « VA » ÉCRIT (Charles, 7 octobre
+    // ACQUISE PAR VALORISATION : CONTOUR VERT ET « VA » ÉCRIT (
     // 2026) — le vert plein reste à l'unité réussie en délibération.
     if (n.statut === 'acquise' && n.reussite?.va && !n.reussite?.faveur) return { fond: BLANC, bord: 'var(--c-reussi)', lisere: 'var(--c-reussi)', texte: ENCRE, epais: 2, va: true };
     if (n.statut === 'acquise') return plein(n.reussite?.faveur ? 'var(--c-faveur)' : 'var(--c-reussi)');

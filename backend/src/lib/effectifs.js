@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES EFFECTIFS DE L'ANNÉE — UNE SOURCE, QUATRE CHIFFRES (3.5.196, Charles, 7 novembre 2026 : « 901 dans Gestion, 899 dans
- * Étudiants, cela ne va pas ! Il faut deux règles : le compte au 15/10 — la référence de l'année, qui reste fixe —, la règle au
- * 1er dixième et au 5e dixième ; puis les étudiants encore en parcours, ceux qui sont encore dans l'établissement »).
+ * LES EFFECTIFS DE L'ANNÉE — UNE SOURCE, QUATRE CHIFFRES.
  * Tranché : le 15/10 se GÈLE seul à partir de 2027-2028 (cette année il est reconstruit, indicatif) ; au 1/10 et au 5/10, on
  * ne compte QUE les réguliers ; « en parcours » = non archivé, non sorti, et au moins une UE de l'année encore ouverte (à suivre,
  * ou ajournée en attente de la seconde session) — celui dont toutes les UE sont retirées, réussies ou refusées n'y est plus.

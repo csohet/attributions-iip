@@ -185,11 +185,11 @@ export default function Recrutement() {
   const sections = [...new Set(postes.map(p => p.section).filter(Boolean))].sort();
   const postesFiltres = filtre ? postes.filter(p => p.section === filtre) : postes;
 
-  /* SORTIR → ÉDITIONS, ENTRER → IMPORTER (3.5.986, Charles, 4 décembre 2026). Le rapport d'entretiens se produit depuis Éditions ;
+  /* SORTIR → ÉDITIONS, ENTRER → IMPORTER. Le rapport d'entretiens se produit depuis Éditions ;
      la lecture d'un CV par Lucie (pré-remplir un nouveau candidat) se lance depuis Importer. */
   const [cvDabord, setCvDabord] = useState(false);
   const enEditions = useEditionsEcran([!poste && { cle: 'recrutement-rapport', label: 'Rapport d’entretiens (PDF)', description: `${candidats.length} candidat(s)`, onClick: () => { setVue('candidats'); setRapportPDF(true); } }]);
-  // (3.6.064) PAS D'IA DANS LUCIE (Charles) : « Un CV à lire par Lucie » est retiré des imports.
+  // PAS D'IA DANS LUCIE : « Un CV à lire par Lucie » est retiré des imports.
 
   // Vue détail
   if (poste) return (
@@ -333,7 +333,7 @@ function FichePoste({ poste, annee, onBack, grille }) {
 
   const ue = poste.ue || {};
   const aa = poste.aa || [];
-  /* SORTIR → ÉDITIONS (3.5.986) : le comparatif des candidats et la grille d'entretien du poste se produisent depuis Éditions. */
+  /* SORTIR → ÉDITIONS : le comparatif des candidats et la grille d'entretien du poste se produisent depuis Éditions. */
   const [grilleAImprimer, setGrilleAImprimer] = useState(false);
   const enEditions = useEditionsEcran([
     candidats.length > 0 && { cle: 'poste-comparatif', label: `Comparatif des candidats — ${poste.nom_cours || poste.ue_nom}`, description: `${candidats.length} candidat(s)`, onClick: () => genererComparatif(candidats, poste, grille) },
@@ -369,7 +369,7 @@ function FichePoste({ poste, annee, onBack, grille }) {
         </button>
       </div>
 
-      {/* Méta-données — en rangée de chiffres, plus en petites cartes (3.5.986, Charles, 4 décembre 2026). */}
+      {/* Méta-données — en rangée de chiffres, plus en petites cartes. */}
       <RangeeChiffres className="mb-4">
         {[
             ['Quadrimestre', poste.ue_quad || ue.ue_quad],
@@ -521,7 +521,7 @@ function FormulaireCandidatIA({ annee, ue_num, code_cours, section, onSaved, onC
         r.onerror = rej;
         r.readAsDataURL(file);
       });
-      // PAR LE SERVEUR DE LUCIE (audit du 28 octobre 2026) : l'appel partait du navigateur,
+      // PAR LE SERVEUR DE LUCIE : l'appel partait du navigateur,
       // sans clé, et échouait toujours — le CV ne quitte plus Lucie que par sa porte.
       const resp = await fetch('/api/analyse-cv', {
         method: 'POST',
@@ -879,7 +879,7 @@ function GrilleEntretien({ poste, annee, qIA, setQIA, grille, aImprimer = false,
     try {
       const ctx = await af(`/contexte?annee=${encodeURIComponent(annee)}&ue_num=${poste.ue_num}&section=${encodeURIComponent(poste.section)}`);
 
-      // PAR LE SERVEUR DE LUCIE (audit du 28 octobre 2026), qui compose la demande à partir de ces champs.
+      // PAR LE SERVEUR DE LUCIE, qui compose la demande à partir de ces champs.
       const resp = await fetch('/api/analyse-cv/questions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` },
@@ -914,7 +914,7 @@ function GrilleEntretien({ poste, annee, qIA, setQIA, grille, aImprimer = false,
                    nomFichier: `Grille_entretien_UE${poste.ue_num}`, envoiPossible: false,
                    astuceImpression: 'A4 portrait' });
   };
-  // 3.5.986 — demandée depuis Éditions : la grille affichée (axe 5 compris) s'imprime dès qu'elle est montée.
+  // demandée depuis Éditions : la grille affichée (axe 5 compris) s'imprime dès qu'elle est montée.
   useEffect(() => { if (aImprimer) { imprimer(); onImprime?.(); } }, [aImprimer]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -2741,7 +2741,7 @@ function ModalAnalyseCv({ onClose, onResultat, candidatExistant = null }) {
 function ModalNouveauCandidat({ onClose, onSaved, cvDabord = false }) {
   const [f, setF]       = useState({ nom: '', prenom: '', email: '', telephone: '', notes: '', fonction: '', qualifications: [] });
   const [busy, setBusy] = useState(false);
-  const [analyseCv, setAnalyseCv] = useState(false);   // (3.6.064) plus d'IA : la lecture du CV est retirée
+  const [analyseCv, setAnalyseCv] = useState(false);   // plus d'IA : la lecture du CV est retirée
   const [cvFile, setCvFile] = useState(null);
 
   const appliquerAnalyse = (apercu, fichier) => {
@@ -2789,7 +2789,7 @@ function ModalNouveauCandidat({ onClose, onSaved, cvDabord = false }) {
           </button>
       </>}>
         <div className="space-y-4">
-          {/* (3.6.064) PAS D'IA (Charles) : le CV se joint, il n'est plus lu par une IA ; la fiche se remplit à la main. */}
+          {/* PAS D'IA : le CV se joint, il n'est plus lu par une IA ; la fiche se remplit à la main. */}
           <label className="bouton inline-flex items-center gap-1.5 cursor-pointer">
             <input type="file" accept="application/pdf" className="hidden" onChange={e => setCvFile(e.target.files?.[0] || null)} />
             {cvFile ? <><IconCheck size={14} /> {cvFile.name}</> : 'Joindre le CV (PDF)'}

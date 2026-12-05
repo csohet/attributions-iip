@@ -6,7 +6,7 @@ import { ouvrirApercu } from '../lib/apercu.js';
 import { Encadre, PastilleEtat, EnteteCarte } from './ui.jsx';
 import { demander } from '../lib/dialogue.jsx';
 
-/* MA CANDIDATURE (3.5.229) — les formulaires 013 (définitif) et 014 (temporaire), dans l'espace enseignant. La situation de l'année
+/* MA CANDIDATURE — les formulaires 013 (définitif) et 014 (temporaire), dans l'espace enseignant. La situation de l'année
    en cours vient de Lucie ; on coche ce qu'on demande, on choisit les cours ou les unités, on confirme les conditions légales, on
    dépose : le dépôt vaut accusé de réception. Serveur : /api/candidatures/moi. */
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');

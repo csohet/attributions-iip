@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * MODIFIER PLUSIEURS SÉANCES D'UN COUP (3.5.822, Charles, 30 novembre 2026 : « sélectionner un cours ou toutes les occurrences
- * de ce cours et le changer — passer de 64.1 à 64.23, ou changer le local, ou le prof… tous les paramètres d'un ou de plusieurs
- * cours d'un coup »). Né le 24 novembre pour le seul cours (« Perez donne psychologie générale et non pédagogie générale »).
+ * MODIFIER PLUSIEURS SÉANCES D'UN COUP. Né pour le seul cours (« le professeur donne psychologie générale et non pédagogie générale »).
  * 1. Trouver les séances : un professeur, une période, le cours que l'horaire lui donne.
  * 2. Cocher : une séance, plusieurs, toutes.
  * 3. Ce qui change : le cours, le professeur, le local, les heures — ce qu'on laisse vide ne bouge pas.

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES CODES DES PIÈCES ÉTUDIANTES (3.5.376, Charles, 12 novembre 2026 : « numéroter les types de documents étudiants, ils deviennent
+// LES CODES DES PIÈCES ÉTUDIANTES (3.5.376: « numéroter les types de documents étudiants, ils deviennent
 // nombreux ; et peut-être des codes couleurs » ; tranché : par famille — R-01, I-01… — ; à l'écran, sur la pièce imprimée, et une
 // liste de référence ; un filet discret par famille, jamais une couleur d'état).
 // DEUX COPIES, UNE TABLE : celle-ci (pièces, liste imprimable) et frontend/src/lib/codesPieces.js (écrans). Qui change l'une change
@@ -13,8 +13,8 @@ export const FAMILLES = [
   { k: 'C', nom: 'Congé-éducation payé', couleur: '#64748B' },
   { k: 'V', nom: 'Valorisation des acquis', couleur: '#0F766E' },
   { k: 'M', nom: 'Aménagements raisonnables', couleur: '#7C6F5B' },
-  // 3.5.693 (Charles, 24 novembre 2026 : « toutes les pièces ne sont pas numérotées » ; tranché : tout numéroter). Les familles des
-  // listes d'Éditions (L, P, O, G — numérotées depuis 3.5.651) et la famille D portent aussi les pièces qui ne sont pas des listes.
+  // 3.5.693. Les familles des
+  // listes d'Éditions et la famille D portent aussi les pièces qui ne sont pas des listes.
   { k: 'D', nom: 'Délibération, recours et Conseil', couleur: '#8B5E3C' },
   { k: 'L', nom: 'Listes d’étudiants', couleur: '#3E9BD0' },
   { k: 'P', nom: 'Personnel', couleur: '#16406A' },
@@ -128,8 +128,8 @@ export const PIECES = [
 ];
 
 
-/* LES LISTES D'ÉDITIONS (3.5.651 → 3.5.654) : un code par liste, d'après le catalogue complet des familles — le même pour tous. Écrit
-   UNE fois ici (3.5.693) : Éditions et la galerie des pièces le lisent. Une liste nouvelle s'ajoute en fin de sa famille. */
+/* LES LISTES D'ÉDITIONS : un code par liste, d'après le catalogue complet des familles — le même pour tous. Écrit
+   UNE fois ici : Éditions et la galerie des pièces le lisent. Une liste nouvelle s'ajoute en fin de sa famille. */
 export const PREFIXE_LISTE = { etudiants: 'L', personnel: 'P', organisation: 'O', gestion: 'G' };
 export const FAMILLES_RAPPORTS = {
   etudiants: [
@@ -139,8 +139,8 @@ export const FAMILLES_RAPPORTS = {
     ['Quels résultats ?', ['resultats-section', 'seconde-session']],
     ['Qui a besoin de quoi ?', ['dossiers-incomplets']],
     ['Qui contacter ?', []],
-    ['Les visites des copies', ['visites-copies-reservations']],   // 3.5.908 — en dernier : les codes des autres listes ne bougent pas
-    ['Les frais', ['releve-impayes', 'synthese-finances']],        // 3.5.908 ; la synthèse en 3.5.920 (en fin de famille)
+    ['Les visites des copies', ['visites-copies-reservations']],   // en dernier : les codes des autres listes ne bougent pas
+    ['Les frais', ['releve-impayes', 'synthese-finances']],        // 3.5.908 ; la synthèse (en fin de famille)
   ],
   personnel: [
     ['Le personnel', ['personnel-liste', 'personnel-par-section', 'personnel-temporaires', 'statistiques-personnel']],
@@ -152,9 +152,9 @@ export const FAMILLES_RAPPORTS = {
     ['Qui enseigne', ['referentiel-profs-ue', 'referentiel-ue-sans-attribution']],
     ['L’année : examens et délibérations', ['canevas-examens', 'evaluations-manquantes', 'organisation-seances']],
     ['Les lieux', ['organisation-locaux']],
-    ['Les dates des UE', ['dates-ue']],   // 3.5.686 — famille propre, en dernier : les codes des autres listes ne bougent pas
-    ['Le calendrier des sessions', ['calendrier-sessions', 'calendrier-graphique']],   // 3.5.771 — famille propre, en dernier : les codes des autres listes ne bougent pas
-    ['L’agenda sur mesure', ['agenda-dates']],                  // 3.5.908 — en dernier
+    ['Les dates des UE', ['dates-ue']],   // famille propre, en dernier : les codes des autres listes ne bougent pas
+    ['Le calendrier des sessions', ['calendrier-sessions', 'calendrier-graphique']],   // famille propre, en dernier : les codes des autres listes ne bougent pas
+    ['L’agenda sur mesure', ['agenda-dates']],                  // en dernier
   ],
   gestion: [
     ['La charge et la dotation', ['dotation-felsi', 'etp', 'iip-helb-annees']],
@@ -162,8 +162,8 @@ export const FAMILLES_RAPPORTS = {
   ],
 };
 /** Les codes d'un domaine : les familles d'abord, puis ce que le catalogue porte en plus (`extras` : ids), le schéma, la liste sur mesure. */
-/* UN CODE FIXE pour une liste glissée au milieu d'une famille (3.5.850) : les codes des autres ne bougent pas. */
-export const CODES_FIXES = { 'etudiants-par-cours': 'L-13', 'calendrier-graphique': 'O-18' };   // 3.6.010 — fixe : les codes des autres ne bougent pas
+/* UN CODE FIXE pour une liste glissée au milieu d'une famille : les codes des autres ne bougent pas. */
+export const CODES_FIXES = { 'etudiants-par-cours': 'L-13', 'calendrier-graphique': 'O-18' };   // fixe : les codes des autres ne bougent pas
 export function codesListes(domaine, extras = []) {
   const m = {}; let n = 0; const px = PREFIXE_LISTE[domaine] || 'X';
   for (const [, ids] of FAMILLES_RAPPORTS[domaine] || []) for (const id of ids) m[id] = CODES_FIXES[id] || `${px}-${String(++n).padStart(2, '0')}`;
@@ -196,7 +196,7 @@ const PAR_TITRE = [
   [/annexe 2|progr[èe]s des [ée]tudes/i, 'A-02'], [/attestations? de r[ée]ussite/i, 'R-01'], [/ajournement/i, 'R-02'],
   [/refus/i, 'R-03'], [/bulletin/i, 'R-04'], [/parcours de formation/i, 'R-05'],
 ];
-/* LE TITRE EXACT D'ABORD (3.5.693) : une liste d'Éditions se reconnaît à son intitulé (rapports.js les déclare) — avant les règles
+/* LE TITRE EXACT D'ABORD : une liste d'Éditions se reconnaît à son intitulé (rapports.js les déclare) — avant les règles
    approchées, sans quoi « Les PAE à régulariser » prendrait le code du PAE. */
 const normTitre = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, "'").trim().toLowerCase();
 const TITRES = new Map();

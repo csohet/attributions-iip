@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA SESSION DE JANVIER SE RETOUCHE ET SE VALIDE (3.5.941, Charles : aider Vanessa, qui attribue les locaux de tout le campus ; tranché :
- * la proposition de janvier devient modifiable comme celle du Q1). Lucie propose ; une retouche FIXE les locaux d'une activité (un ou
+ * LA SESSION DE JANVIER SE RETOUCHE ET SE VALIDE. Lucie propose ; une retouche FIXE les locaux d'une activité (un ou
  * plusieurs, avec le nombre d'étudiants dans chacun) et Lucie replace les autres autour d'elle. Validée, la session est gelée ; la
  * rouvrir demande un motif. Chaque geste entre au journal, en ajout seul.
  *

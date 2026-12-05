@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — LES GESTES : qui peut faire quoi, au-delà du module
 //
-// Demandé par Charles le 3 octobre 2026 : « je veux pouvoir voir plus loin que
+// Demandé : « je veux pouvoir voir plus loin que
 // simplement organisation, horaire etc… il faut les gestes ». Puis, le même
 // jour : « je ne sais pas changer les autorisations de gestes alors que je
 // suis le directeur ». Le catalogue a d'abord DÉCRIT ; il DÉCIDE désormais.
@@ -26,7 +26,7 @@
 //     « par demande ») ;
 //   - `liste` : `LISTE.includes(req.user.role)`, sans aucune équivalence.
 //
-// LA DIRECTION NE SE RETIRE JAMAIS (Charles, 3 octobre 2026) : sur les gestes
+// LA DIRECTION NE SE RETIRE JAMAIS : sur les gestes
 // de Configuration et sur tout geste de validation ou de décision (`verrou`),
 // admin, directeur et directeur adjoint gardent le défaut — le serveur refuse
 // de les régler, et ignorerait un réglage qui se serait glissé en base.
@@ -44,8 +44,7 @@ import { NIVEAU_DIRECTION } from '../middleware/auth.js';
  * Déplacées ici depuis les routes (un import en sens inverse ferait une
  * boucle : la route lit le catalogue, le catalogue lisait la route). */
 
-/* LA COORDINATION COMPOSE, CONFIRME ET VALIDE LES PAE DE SES SECTIONS (Charles,
-   2 octobre 2026). Exception explicite à « un coordinateur n'écrit jamais
+/* LA COORDINATION COMPOSE, CONFIRME ET VALIDE LES PAE DE SES SECTIONS. Exception explicite à « un coordinateur n'écrit jamais
    directement » — le périmètre se pose sur chaque porte (routes/etudiants.js). */
 export const PEUT_COMPOSER_PAE = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'];
 /* Reports de notes de la revue (routes/etudiants.js). */
@@ -57,12 +56,12 @@ export const PEUT_FORCER_REINSCRIPTION = ['admin', 'directeur', 'directeur_adjoi
  * parti ne revient pas. */
 export const PEUT_ENVOYER = ['admin', 'directeur', 'directeur_adjoint', 'secretariat'];
 /* QUI DÉPOSE ET PUBLIE le corpus (routes/documentation.js) — la direction
- * (Charles, 20 septembre 2026). */
+ * */
 export const PEUT_PUBLIER = ['admin', 'directeur', 'directeur_adjoint'];
 /* QUI ÉCRIT UN AMÉNAGEMENT d'office (routes/amenagements.js) ; s'y ajoute la
  * case « Aménagements » cochée en écriture sur la fiche. */
 export const ROLES_AMENAGEMENT = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'];
-/* LES CONVENTIONS (routes/conventions.js) — Charles, 3 octobre 2026 : le
+/* LES CONVENTIONS (routes/conventions.js) — : le
  * registre se lit et se prépare par la direction, le secrétariat et la
  * coordination (dans ses sections) ; enseignants et étudiants n'y ont pas
  * accès, et c'est le serveur qui le refuse. Signer reste l'affaire d'une
@@ -98,7 +97,7 @@ const PROF_ATTRIBUE = "s'il est chargé du cours (attribution de l'année)";
  * lesquels la porte s'ouvre mais l'écriture repart « à valider ».
  */
 export const GESTES = [
-  // ── L'horaire des cours (3.5.997, Charles, 4 décembre 2026 : « que le secrétariat ait tous les accès pour l'horaire ; ce n'est
+  // ── L'horaire des cours (3.5.997: « que le secrétariat ait tous les accès pour l'horaire ; ce n'est
   //    ni prévu dans les gestes ni rien »). Le défaut reprend ce que les routes portaient, secrétariat compris. ──────────────
   { module: 'planification', cle: 'horaire_ecrire', label: 'Composer l’horaire : poser, déplacer, dupliquer, modifier, annuler une séance',
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'], mode: 'garde',
@@ -124,8 +123,7 @@ export const GESTES = [
     roles: PEUT_COMPOSER_PAE, mode: 'garde',
     conditions: { coordination: 'dans les sections de son périmètre' },
     source: 'routes/etudiants.js POST /:id/pae-valider, POST /pae-valider-lot' },
-  /* RÉGLABLE DEPUIS LE 3 OCTOBRE 2026 (Charles : « je dois pouvoir tout
-     paramétrer dans cette fenêtre »). La route n'avait aucune porte de rôle ;
+  /* RÉGLABLE DEPUIS LE 3 OCTOBRE 2026. La route n'avait aucune porte de rôle ;
      elle en a une, ouverte à tous par défaut — exactement ce qu'elle faisait. */
   { module: 'etudiants', cle: 'pae_revu', label: 'Marquer un PAE « revu »',
     roles: '*', mode: 'garde',
@@ -190,7 +188,7 @@ export const GESTES = [
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur'], mode: 'garde',
     source: 'routes/acquis.js PUT /deliberation/ajustement' },
   { module: 'deliberation', verrou: true, cle: 'rouvrir', label: 'Rouvrir une séance close (motif écrit)',
-    // LE SECRÉTARIAT AUSSI (3.5.368, Charles : « direction et secrétariat », la flèche des boutons S1 / S2).
+    // LE SECRÉTARIAT AUSSI.
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur'], mode: 'garde',
     source: 'routes/acquis.js POST /deliberation/ue/:ueNum/rouvrir' },
   { module: 'deliberation', verrou: true, cle: 'regles', label: 'Régler la délibération (base de seconde session…)',
@@ -203,8 +201,7 @@ export const GESTES = [
     source: 'routes/diplomes.js POST /pieces, /document, /pv-section' },
 
   // ── Descriptifs d'unité (DUE) ──────────────────────────────────────────────
-  /* LA DUE A SES GESTES (Charles, 8 octobre 2026 : « DUE n'a pas de rôle ; un
-     coordinateur ne sait donc pas le modifier »). Rédiger : la coordination de
+  /* LA DUE A SES GESTES. Rédiger : la coordination de
      la section (et les fonctions de coordination de la fiche), les titulaires
      d'un cours de l'unité ; valider : la direction. */
   { module: 'due', cle: 'rediger', label: 'Rédiger et mettre en page la DUE',

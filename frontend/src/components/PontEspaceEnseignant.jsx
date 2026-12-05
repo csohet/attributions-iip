@@ -1,20 +1,17 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE PONT VERS L'ESPACE ENSEIGNANT (3.5.078, Charles, 2 novembre 2026 : « pour le moment ils se connectent à Lucie
- * directement ; si Lucie détecte que c'est un prof, qu'elle le redirige vers son espace et explique »).
+ * LE PONT VERS L'ESPACE ENSEIGNANT.
  *
  * Un enseignant (rôle professeur) dont l'espace est ouvert (Mise en service → « L'espace enseignant », le portail
  * installé, son compte relié à une fiche) voit, à son arrivée dans Lucie, une fenêtre qui explique où vivre désormais
  * et l'y mène. Il peut rester dans Lucie pour la séance : la fenêtre ne revient qu'à la prochaine connexion. Une
  * coordination qui enseigne garde Lucie : rien ne s'affiche pour elle.
  *
- * LE DESSIN DES FENÊTRES D'ANNONCE (3.5.243, Charles : « pour les fenêtres pop-up nous avons un autre design, en forme de D,
- * avec une bande de couleur sur le côté — ici elle sera verte ; un signe "nouveau" ») : celui des boîtes de lib/dialogue.jsx —
+ * LE DESSIN DES FENÊTRES D'ANNONCE : celui des boîtes de lib/dialogue.jsx —
  * blanche, arrondie à droite, liseré de 4 px à gauche dans la couleur, icône dans la couleur, texte à l'encre. Et le mot de
- * passe est celui de Lucie (3.5.242) : plus de « Première visite ».
+ * passe est celui de Lucie : plus de « Première visite ».
  *
- * PLUS DE « RESTER DANS LUCIE » (3.5.247, Charles : « il faut les forcer à aller dans le nouvel espace ; votre accès précédent
- * disparaîtrait au profit de cet espace individuel et encore plus sécurisé » ; tranché : annonce, puis fermeture à une date).
+ * PLUS DE « RESTER DANS LUCIE ».
  * Un seul bouton : Ouvrir mon espace. La date est celle de la bascule (Mise en service, lib/bascule.js) ; passée, Lucie elle-même
  * refuse l'entrée. La fenêtre revient à chaque connexion d'ici là.
  */

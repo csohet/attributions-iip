@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE BUDGET PRÉVU D'UNE SECTION (3.5.500, Charles, 16 novembre 2026 : « une partie budget qui va chercher dans nos budgets ce qui a été
- * prévu » ; tranché : le module Budget des sections, l'année civile en cours et la suivante ; sur la fiche de la section, dans le dossier
- * COPIL et dans la présentation). GET /api/budget/section : l'enveloppe disponible, le fonctionnement et les investissements prévus
+ * LE BUDGET PRÉVU D'UNE SECTION. GET /api/budget/section : l'enveloppe disponible, le fonctionnement et les investissements prévus
  * (lignes refusées hors totaux), l'engagé, puis les lignes. Rien n'est recalculé ici : les chiffres du module (Gestion → Budget).
  */
 import { useEffect, useState } from 'react';
@@ -11,7 +9,7 @@ import { EnteteCarte, PastilleEtat, Tableau, TableauEntete, Th, Td, Tr, TrTotal,
 import { Chiffres } from './Disques.jsx';
 
 const eur = v => `${Math.round(v || 0).toLocaleString('fr-BE')} €`;
-// Un montant par étudiant : une décimale sous 100 € (3.5.507, Charles : « on ne peut pas être à zéro, il faut une décimale »).
+// Un montant par étudiant : une décimale sous 100 €.
 const eurEt = v => `${(v || 0).toLocaleString('fr-BE', { minimumFractionDigits: Math.abs(v || 0) < 100 ? 1 : 0, maximumFractionDigits: Math.abs(v || 0) < 100 ? 1 : 0 })} €`;
 const STATUT = { prevu: ['disponible', 'Prévu'], arbitre: ['reussi', 'Accordé'], refuse: ['corriger', 'Refusé'] };
 const PRIORITE = { indispensable: 'Indispensable', souhaitable: 'Souhaitable', si_possible: 'Si possible' };
@@ -28,8 +26,7 @@ export function useBudgetSection(section, annees = null) {
   return d;
 }
 
-/* LE BUDGET COMPARÉ (3.5.501, Charles : « toujours un indicateur par rapport aux autres sections et l'ASBL, sur base de données
-   historiques mais aussi actualisées sur base des bilans et de la gestion interne dans Lucie »). GET /api/budget/compare. */
+/* LE BUDGET COMPARÉ. GET /api/budget/compare. */
 export function useBudgetCompare(annees) {
   const [c, setC] = useState({});
   useEffect(() => {
@@ -39,8 +36,7 @@ export function useBudgetCompare(annees) {
   return c;
 }
 
-/* `focus` (3.5.551, Charles : « un focus détaillé section : on compare juste à l'IIP et à l'ASBL, on ne détaille pas les autres
-   sections ») : la ligne de la section, la moyenne de l'IIP et l'ASBL ; aucune autre section. */
+/* `focus` : la ligne de la section, la moyenne de l'IIP et l'ASBL ; aucune autre section. */
 export function Compare({ section, c, focus = false }) {
   const M = c.moyenne || {}, A = c.asbl;
   // Sans section (l'école) : les tuiles portent la moyenne des sections.
@@ -93,7 +89,7 @@ export function Compare({ section, c, focus = false }) {
   </>);
 }
 
-/* L'ANNÉE QUI SE PRÉPARE (3.5.573, Charles : « 2026 n'a pas d'intérêt, on va en 2027 ») : à partir de septembre, le budget qu'on
+/* L'ANNÉE QUI SE PRÉPARE : à partir de septembre, le budget qu'on
    présente est celui de l'année civile suivante ; avant, celui de l'année en cours. Une seule année, sauf si l'écran en demande d'autres. */
 export function anneeBudget(d = new Date()) { return d.getMonth() >= 8 ? d.getFullYear() + 1 : d.getFullYear(); }
 
@@ -102,7 +98,7 @@ export default function BudgetSection({ section, annees = null, focus = false, r
   const comp = useBudgetCompare(d?.annees?.map(a => a.annee));
   if (!d) return <p className="text-second text-slate-400">Lecture du budget…</p>;
   if (d.erreur) return <div className="bloc-etat px-3 py-2 text-second" data-etat="corriger">{d.erreur}</div>;
-  /* LE BUDGET EN UNE LIGNE (3.5.558, maquette validée de la fiche d'une section) : quatre chiffres de la section, chacun face à la
+  /* LE BUDGET EN UNE LIGNE : quatre chiffres de la section, chacun face à la
      moyenne de l'IIP (et à l'ASBL quand elle se compare) — une carte, sans tuiles encadrées dedans. */
   if (resume) {
     const a = [...d.annees].reverse().find(x => comp[x.annee]) || d.annees[d.annees.length - 1];
@@ -167,7 +163,7 @@ export default function BudgetSection({ section, annees = null, focus = false, r
     </div>);
 }
 
-/* LE BUDGET DE L'ÉCOLE (3.5.502) : le tableau comparé de toutes les sections, l'année civile en cours et la suivante. */
+/* LE BUDGET DE L'ÉCOLE : le tableau comparé de toutes les sections, l'année civile en cours et la suivante. */
 export function BudgetEcole() {
   const y0 = new Date().getFullYear();
   const c = useBudgetCompare([y0, y0 + 1]);

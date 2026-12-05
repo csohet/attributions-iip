@@ -8,7 +8,7 @@ import { authRequired, roleRequired } from '../middleware/auth.js';
 
 const r = Router();
 
-/* DEUX FORMES DE TABLE (3.5.302). La production porte l'ancienne `local` (schema.sql : nom en clé, type, places, micro,
+/* DEUX FORMES DE TABLE. La production porte l'ancienne `local` (schema.sql : nom en clé, type, places, micro,
    equipement, son, it, projection — ni `id` ni `actif`) ; server.js déclare la nouvelle. Cette route lisait `id` et `actif` :
    en production, la liste des locaux échouait (« no such column: actif »). On ajoute ce qui manque, sans rien effacer, et l'on
    désigne une ligne par son `rowid` (qui est l'`id` dans la nouvelle forme). */
@@ -19,12 +19,12 @@ try {
     db.exec('ALTER TABLE local ADD COLUMN equipements TEXT');
     if (cols.includes('equipement')) db.exec('UPDATE local SET equipements = equipement WHERE equipements IS NULL');
   }
-  /* LES LOCAUX EXTERNES (3.5.811, Charles : « on va aussi créer des locaux externes ») : un lieu hors du campus (hôpital, salle
+  /* LES LOCAUX EXTERNES : un lieu hors du campus (hôpital, salle
      louée…), avec son adresse. */
   const cols2 = db.prepare('PRAGMA table_info(local)').all().map(c => c.name);
   if (cols2.length && !cols2.includes('externe')) db.exec('ALTER TABLE local ADD COLUMN externe INTEGER NOT NULL DEFAULT 0');
   if (cols2.length && !cols2.includes('adresse')) db.exec('ALTER TABLE local ADD COLUMN adresse TEXT');
-  /* LE LIEN QUI BLOQUAIT TOUT (3.5.812, Charles en production : « foreign key mismatch — cours_local referencing local ») :
+  /* LE LIEN QUI BLOQUAIT TOUT :
      `cours_local` déclare REFERENCES local(id), et l'ancienne table `local` de la production n'a pas d'`id` (son rowid tient lieu
      d'identifiant). SQLite refusait alors TOUTE modification d'un local. On recrée `cours_local` sans ce lien, en gardant ses
      lignes. */

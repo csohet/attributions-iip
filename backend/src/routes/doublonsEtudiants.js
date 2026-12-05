@@ -118,8 +118,7 @@ r.get('/', authRequired, roleRequired('admin', 'directeur', 'directeur_adjoint',
     if (k.length < 3) continue;
     (par.get(k) || par.set(k, []).get(k)).push(e);
   }
-  /* LA MÊME ADRESSE D'INSTITUT (3.5.661, Abena BRANDON BUSSE : un dossier « Abena » en optométrie, un « Abena Pit-Kevin » en TIM,
-     son espace ouvrait le premier). Une adresse d'institut appartient à une seule personne : deux dossiers qui la partagent sont
+  /* LA MÊME ADRESSE D'INSTITUT. Une adresse d'institut appartient à une seule personne : deux dossiers qui la partagent sont
      pressentis, même quand les prénoms diffèrent. Un groupe déjà trouvé par le nom n'est pas répété. */
   const dejaVus = new Set([...par.values()].filter(l => l.length > 1).map(l => l.map(x => x.id).sort((a, b) => a - b).join(',')));
   const parMail = new Map();

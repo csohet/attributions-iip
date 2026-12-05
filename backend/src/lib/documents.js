@@ -140,8 +140,7 @@ export const DOCUMENTS = [
     destinataires: 'etudiant',
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
   },
-  /* LES DEUX PIÈCES CODÉES QUI MANQUAIENT AU CATALOGUE (3.5.528, Charles : « il faut bien vérifier le référencement de toutes les
-     pièces ») : le parcours de formation (R-05) et le PAE (I-05) avaient un code mais aucune déclaration. */
+  /* LES DEUX PIÈCES CODÉES QUI MANQUAIENT AU CATALOGUE : le parcours de formation (R-05) et le PAE (I-05) avaient un code mais aucune déclaration. */
   {
     cle: 'parcours',
     libelle: 'Parcours de formation',
@@ -213,7 +212,7 @@ export const DOCUMENTS = [
     destinataires: 'conseil',
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
   },
-  /* LA NOTIFICATION DES DÉCISIONS DE VA, PAR ÉTUDIANT (7 octobre 2026) :
+  /* LA NOTIFICATION DES DÉCISIONS DE VA, PAR ÉTUDIANT :
      toutes ses demandes de l'année dont la décision est validée, et la
      motivation DU CONSEIL. Composition : lib/pieceNotificationVA.js. */
   {
@@ -227,7 +226,7 @@ export const DOCUMENTS = [
     destinataires: 'etudiant',
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
   },
-  /* LE SCHÉMA DE CAPITALISATION D'UNE SECTION (5 octobre 2026), A4 paysage :
+  /* LE SCHÉMA DE CAPITALISATION D'UNE SECTION, A4 paysage :
      Éditions → Organisation → Schémas de capitalisation, ou Structure. Le
      dessin vient de l'écran, la mise en page de l'enveloppe commune. */
   {
@@ -241,7 +240,7 @@ export const DOCUMENTS = [
     destinataires: null,
     roles: null,
   },
-  /* L'HORAIRE PROPOSÉ D'UN BLOC, D'UN GROUPE OU D'UN ÉTUDIANT (9 octobre 2026),
+  /* L'HORAIRE PROPOSÉ D'UN BLOC, D'UN GROUPE OU D'UN ÉTUDIANT,
      A4 paysage : semaine type et séances de l'année, tirées de la simulation.
      Porte : Organisation → Groupes communs → Simulation de l'année. */
   {
@@ -255,8 +254,7 @@ export const DOCUMENTS = [
     destinataires: null,
     roles: null,
   },
-  /* LES PIÈCES D'UN DOSSIER D'AMÉNAGEMENTS RAISONNABLES (décret du 30 juin
-     2016). Elles se produisent depuis le dossier — fiche de l'étudiant, onglet
+  /* LES PIÈCES D'UN DOSSIER D'AMÉNAGEMENTS RAISONNABLES. Elles se produisent depuis le dossier — fiche de l'étudiant, onglet
      Aménagements —, qui est leur porte ; elles se déclarent ici pour que le
      catalogue reste la liste complète de ce qui sort de Lucie. Composition :
      lib/piecesAmenagement.js. Les rôles d'écriture du module ; une personne
@@ -305,7 +303,7 @@ export const DOCUMENTS = [
     destinataires: 'professeur',
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
   },
-  /* LE CONGÉ-ÉDUCATION PAYÉ (29 septembre 2026). Une page par unité, suivie de
+  /* LE CONGÉ-ÉDUCATION PAYÉ. Une page par unité, suivie de
      son horaire détaillé ; l'assiduité ne sort pas tant qu'une séance passée
      n'a pas ses présences. Composition : lib/piecesCep.js. Porte : la fiche de
      l'étudiant, bloc « Congé-éducation payé ». */
@@ -342,7 +340,7 @@ export const DOCUMENTS = [
     destinataires: 'etudiant',
     roles: ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'],
   },
-  /* MES ÉDITIONS (3.5.340) : les pièces de l'enseignant, pour UN de ses cours (portée 'cours'). Elles se produisent dans Mes cours
+  /* MES ÉDITIONS : les pièces de l'enseignant, pour UN de ses cours (portée 'cours'). Elles se produisent dans Mes cours
      et dans l'espace enseignant (`GET /api/mes-cours/editions/:piece?cours=`), sous la règle d'accès de Mes cours (`accesCours`) :
      aucun rôle à cocher ici — c'est l'appartenance du cours qui autorise. Elles ne s'envoient pas. */
   ...CATALOGUE_EDITIONS_PROF.map(p => ({

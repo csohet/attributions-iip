@@ -21,8 +21,7 @@ import { authHeaders } from './api.js';
  * réglées.
  */
 
-/* LE DÉFAUT EST LA MAISON IIP (3.0.2, Charles : « tu n'as pas mis Maison IIP
-   de base »). « Lucie d'origine » reste un thème qu'on peut rappeler. */
+/* LE DÉFAUT EST LA MAISON IIP. « Lucie d'origine » reste un thème qu'on peut rappeler. */
 export const ORIGINE = {
   principal: '#1B2B4B', accent: '#00AACC', texte: '#1B2B4B', donnees: '#00AACC', menu_sombre: '#0F1A2E',
   iip: '#1B2B4B', helb: '#DB2777', ct: '#1D4ED8', pp: '#047857',
@@ -39,7 +38,7 @@ export const DEFAUT = {
   fond_page: '#FFFFFF', fond_indispo: '#F4F5F7',
 };
 
-/* L'ÉCHELLE DES GRIS À PARTIR D'UNE TEINTE (2.12.198). La teinte choisie
+/* L'ÉCHELLE DES GRIS À PARTIR D'UNE TEINTE. La teinte choisie
  * fait le 500 ; les clairs se mélangent au blanc, les foncés au noir, dans les
  * proportions de l'échelle de Tailwind. Rendue en canaux RVB, comme les jeux
  * « ardoise » et « neutre » d'index.css, pour que les opacités fonctionnent. */
@@ -63,8 +62,7 @@ export function poserGris(jeu) {
   else delete racine.dataset.gris;
 }
 
-/* TOUT LUCIE LIT LES RÉGLAGES (29 septembre 2026, Charles : « TOUT doit être
- * paramétrable dans Config »). Deux mille sept cents classes Tailwind
+/* TOUT LUCIE LIT LES RÉGLAGES. Deux mille sept cents classes Tailwind
  * nommaient une couleur fixe — emerald, amber, red, violet… — que rien ne
  * pouvait atteindre. On ne les réécrit pas : chaque famille lit désormais
  * l'échelle d'un réglage (tailwind.config.js), calculée ici comme celle des
@@ -80,9 +78,7 @@ export function echelle(hex) {
     c.map(x => Math.round(vers === 'b' ? 255 - (255 - x) * k : x * (1 - k))).join(' ')]));
 }
 
-/* LES ÉTATS N'ONT QUE QUATRE VALEURS, ET AUCUNE AUTRE (Charles, 29 septembre
- * 2026 : « il n'y a pas ce ton dans le modèle ; reste à ce qui est dans la
- * configuration »). Une échelle de onze nuances calculées inventait des tons —
+/* LES ÉTATS N'ONT QUE QUATRE VALEURS, ET AUCUNE AUTRE. Une échelle de onze nuances calculées inventait des tons —
  * un brun sous l'ocre, un vert bouteille sous le vert — qu'aucun réglage ne
  * porte. Pour un état, les classes de Tailwind ne produisent donc que ce que
  * dit le modèle de la tuile : le FOND PÂLE (11 %), le CONTOUR (30 %), la
@@ -96,7 +92,7 @@ export function echelleEtat(hex) {
   const c = canaux(hex);
   if (!c) return null;
   const e = {};
-  // PLUS DE PÂLE (Charles, 29 septembre 2026 : « trop de teintes partout ») :
+  // PLUS DE PÂLE :
   // les fonds clairs d'un état sont BLANCS, ses contours ceux des filets.
   for (const n of [50, 100]) e[n] = '255 255 255';
   for (const n of [200, 300]) e[n] = 'var(--gris-200)';
@@ -108,7 +104,7 @@ const echelleDe = (cle, valeur) => (ETATS_REGLES.includes(cle) ? echelleEtat(val
 
 export function poser(jeu, racine = document.documentElement) {
   for (const [cle, valeur] of Object.entries(jeu || {})) {
-    // Une zone sans valeur SUIT une autre (3.1.250) : on retire sa variable, le repli du CSS reprend.
+    // Une zone sans valeur SUIT une autre : on retire sa variable, le repli du CSS reprend.
     if (valeur == null || valeur === '') { racine.style.removeProperty(`--c-${cle}`); racine.style.removeProperty(`--c-${cle}-rgb`); continue; }
     if (/^#[0-9a-fA-F]{6}$/.test(String(valeur))) {
       racine.style.setProperty(`--c-${cle}`, valeur);
@@ -132,9 +128,8 @@ export function variables(jeu) {
   return out;
 }
 
-/* LE THÈME SOMBRE (3.1.266) — ses valeurs vivent ici, une seule fois : Configuration les propose à
- * l'école, et le bouton lune de la barre du haut les pose POUR SOI (12 octobre 2026, Charles :
- * « quand je clique sur nuit, je veux le mode sombre »). Le choix est personnel, gardé dans ce
+/* LE THÈME SOMBRE — ses valeurs vivent ici, une seule fois : Configuration les propose à
+ * l'école, et le bouton lune de la barre du haut les pose POUR SOI. Le choix est personnel, gardé dans ce
  * navigateur (lib/theme.js) ; les couleurs de l'école ne changent pas. */
 export const COULEURS_SOMBRE = { principal: '#5B9BD5', accent: '#3FC1E8', texte: '#E4E8EE', donnees: '#5B9BD5', menu_sombre: '#17191C',
                iip: '#7FB3E6', helb: '#E07AA6', ct: '#6FA0DD', pp: '#4FB58E',
@@ -147,11 +142,10 @@ export const COULEURS_SOMBRE = { principal: '#5B9BD5', accent: '#3FC1E8', texte:
                serie_1: '#5B9BD5', serie_2: '#3FC1E8', serie_3: '#F9B619', serie_4: '#A879C9', serie_5: '#4FB06A', serie_6: '#E07AA6',
                graphique_vide: '#3A4048', graphique_grille: '#33383F', graphique_piste: '#2E333A' };
 
-/* LE FOND DE LA PAGE A TOUJOURS LA COULEUR DU RAIL ET DE LA BARRE DU HAUT (3.5.046, Charles : « j'insiste ») : dans chaque
- * thème, fond_menus = fond_page. (Métal, Pastel et Nouveau style ont été retirés en 3.6.026.) */
-/* LE STYLE CAMPUS (3 décembre 2026) : la palette des salles du campus — marine, orange des logos —, angles droits (index.css). */
-/* (3.6.075, Charles, 5 décembre 2026 : « Campus dans les tons gris et pas bleu — je parle du fond ; pour la police on garde les tons
-   de bleu » ; tranché : le gris neutre de base, l'ancien en « Campus bleuté », et un « Campus perle »). Seuls le fond, les filets,
+/* LE FOND DE LA PAGE A TOUJOURS LA COULEUR DU RAIL ET DE LA BARRE DU HAUT : dans chaque
+ * thème, fond_menus = fond_page. */
+/* LE STYLE CAMPUS : la palette des salles du campus — marine, orange des logos —, angles droits (index.css). */
+/*. Seuls le fond, les filets,
    le survol et les intertitres changent d'un fond à l'autre ; titres et texte restent marine. Puis la dominante, jaune ou bleue. */
 const FONDS_CAMPUS = {
   gris:  { fond_page: '#F3F3F4', fond_menus: '#F3F3F4', filet: '#E3E3E6', fond_survol: '#F3F3F4', intertitre: '#6B6E75' },
@@ -163,10 +157,10 @@ export const COULEURS_CAMPUS = { principal: '#23406B', accent: '#EEA83B', texte:
                fond_carte: '#FFFFFF', fond_entete: '#FFFFFF', fond_regroupement: '#FFFFFF',
                fond_ligne: '#FFFFFF', fond_tuile: '#FFFFFF', fond_champ: '#FFFFFF', ...FONDS_CAMPUS.gris,
                fenetre_bandeau: '#23406B', bouton_fort: '#23406B', segment_actif: '#23406B', titre: '#23406B',
-               /* (3.6.036) UNE SEULE NUANCE PAR COULEUR (Charles : « je ne voulais pas de nuances différentes ») : les blocs reprennent
+               /* UNE SEULE NUANCE PAR COULEUR : les blocs reprennent
                   l'orange, le bleu et le marine des états et de l'écran — plus d'or ni de cyan du thème Classic à côté. */
                ba1: '#EEA83B', ba2: '#3C93CE', ba3: '#23406B' };
-/* LA DOMINANTE (Charles : « la même chose à dominante bleue — les icônes etc. ») : la couleur des repères (icônes, rubrique
+/* LA DOMINANTE : la couleur des repères (icônes, rubrique
    ouverte, « Qui est là ? », angle des cartes) est l'accent ; jaune-orange des logos ou bleu. Les états ne changent pas :
    l'orange dit toujours « à surveiller ». */
 const DOMINANTE_BLEUE = { accent: '#3C93CE' };
@@ -174,7 +168,7 @@ export const COULEURS_CAMPUS_BLEU = { ...COULEURS_CAMPUS, ...DOMINANTE_BLEUE };
 export const COULEURS_CAMPUS_PERLE = { ...COULEURS_CAMPUS, ...FONDS_CAMPUS.perle };
 export const COULEURS_CAMPUS_PERLE_BLEU = { ...COULEURS_CAMPUS, ...FONDS_CAMPUS.perle, ...DOMINANTE_BLEUE };
 export const COULEURS_CAMPUS_BLEUTE = { ...COULEURS_CAMPUS, ...FONDS_CAMPUS.bleu, ...DOMINANTE_BLEUE };
-/* CAMPUS SOMBRE (3.6.026, Charles : « une version sombre de Campus ») : le dessin de Campus (angles droits, Nunito, l'angle orange)
+/* CAMPUS SOMBRE : le dessin de Campus (angles droits, Nunito, l'angle orange)
  * sur les gris foncés du Classic sombre, légèrement bleutés ; l'orange des logos reste l'accent, le marine éclairci pour rester lisible. */
 export const COULEURS_CAMPUS_SOMBRE = { principal: '#7FA8D8', accent: '#EEA83B', texte: '#E4E8EE', donnees: '#5AA8E0', menu_sombre: '#141A23',
                iip: '#7FA8D8', helb: '#5AA8E0', ct: '#6FA0DD', pp: '#7BBE55',
@@ -186,7 +180,7 @@ export const COULEURS_CAMPUS_SOMBRE = { principal: '#7FA8D8', accent: '#EEA83B',
                bouton_fort: '#3C6FAF', segment_actif: '#3C6FAF', titre: '#E9EDF2', intertitre: '#9AA6B6', tableau_total: '#24303F', fond_volet: '#1F2836',
                serie_1: '#7FA8D8', serie_2: '#EEA83B', serie_3: '#5AA8E0', serie_4: '#B06AB1', serie_5: '#7BBE55', serie_6: '#E5566A',
                graphique_vide: '#36424F', graphique_grille: '#2C3744', graphique_piste: '#28323F' };
-/** Le thème de chacun : ses couleurs et son jeu de gris. « ecole » : rien par-dessus les couleurs de l'école (3.6.026 : quatre thèmes). */
+/** Le thème de chacun : ses couleurs et son jeu de gris. « ecole » : rien par-dessus les couleurs de l'école. */
 export const THEMES_PERSONNELS = {
   ecole:  { nom: 'Classic', texte: "Les couleurs de l'école", couleurs: null, gris: null },
   sombre: { nom: 'Classic sombre', texte: 'Gris foncés, texte clair', couleurs: COULEURS_SOMBRE, gris: 'sombre' },
@@ -198,14 +192,13 @@ export const THEMES_PERSONNELS = {
   campus_sombre: { nom: 'Campus sombre', texte: 'Le dessin de Campus sur fond foncé', couleurs: COULEURS_CAMPUS_SOMBRE, gris: 'sombre' },
 };
 const CLES_PERSO = [...new Set([COULEURS_SOMBRE, COULEURS_CAMPUS, COULEURS_CAMPUS_BLEU, COULEURS_CAMPUS_PERLE, COULEURS_CAMPUS_PERLE_BLEU, COULEURS_CAMPUS_BLEUTE, COULEURS_CAMPUS_SOMBRE].flatMap(Object.keys))];
-/* LES RETOUCHES D'UN STYLE (3.6.075, Charles : « si je change les réglages couleur dans config, quand tu mets à jour, tu remets
- * les réglages de base » ; tranché : par style, pour l'école). Les couleurs d'un style sont écrites dans le code et se posaient
+/* LES RETOUCHES D'UN STYLE. Les couleurs d'un style sont écrites dans le code et se posaient
  * PAR-DESSUS celles de l'école : une retouche faite sous Campus ne se voyait pas. Elles vivent désormais en base
  * (`couleurs_styles` : { campus: { cle: '#RRGGBB' } }), posées après le style ; une mise à jour du code ne les touche pas. */
 let retouchesStyles = {};
 export function retouchesDuStyle(cle) { return retouchesStyles[cle] || {}; }
 function poserThemePerso() {
-  // (3.6.087) Un espace (étudiant, enseignant) impose son style : Campus, quel que soit le thème gardé dans le navigateur.
+  // Un espace (étudiant, enseignant) impose son style : Campus, quel que soit le thème gardé dans le navigateur.
   const cle = (typeof window !== 'undefined' && window.__lucieThemeImpose) || themeActuel();
   const t = THEMES_PERSONNELS[cle];
   if (t?.couleurs) { poser({ ...t.couleurs, ...retouchesDuStyle(cle) }); poserGris(t.gris); }
@@ -236,14 +229,14 @@ export async function chargerCouleurs() {
 
 export default chargerCouleurs;
 
-/** Les couleurs des graphiques, RÉSOLUES (3.1.254) : recharts les pose en attributs
+/** Les couleurs des graphiques, RÉSOLUES : recharts les pose en attributs
  *  SVG, où une variable CSS ne se lit pas. On lit donc la valeur calculée. */
 export function couleursGraphique() {
   const st = getComputedStyle(document.documentElement);
   const v = n => st.getPropertyValue(n).trim();
   return { series: [1, 2, 3, 4, 5, 6].map(i => v(`--g-${i}`)), vide: v('--g-vide'), grille: v('--g-grille'),
     reference: v('--g-ref'), principal: v('--c-principal'), helb: v('--c-helb'), iip: v('--c-iip'),
-    // Les états, pour un graphique qui en porte un (3.5.454) : mêmes réglages que les pastilles et les tuiles.
+    // Les états, pour un graphique qui en porte un : mêmes réglages que les pastilles et les tuiles.
     reussi: v('--c-reussi'), attente: v('--c-attente'), refuse: v('--c-refuse'), disponible: v('--c-disponible'), faveur: v('--c-faveur'),
     texte: v('--c-texte') || '#1B2B4B', second: '#64748B' };
 }

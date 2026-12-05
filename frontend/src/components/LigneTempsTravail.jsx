@@ -1,7 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* LA LIGNE DU TEMPS DU SECRÉTARIAT (3.5.057, Charles, 2 novembre 2026 : « un zoom qui passe de l'horaire total à une vue
- * des semaines, puis zoom dans chaque semaine, genre ligne du temps ; supprimer des jours et les reporter ; donner une
- * semaine puis ajouter ailleurs avec un assistant ; les moments chauds et creux ; les grands moments »).
+/* LA LIGNE DU TEMPS DU SECRÉTARIAT.
  * Trois zooms : l'ANNÉE (52 semaines, une barre par semaine et par personne, le trait des 36 h), les SEMAINES (huit
  * semaines, une barre par jour), la SEMAINE (l'horaire de chaque jour, de 7 h à 19 h). Au-dessus de chaque zoom : les
  * grands moments et la chaleur des semaines. L'assistant de modulation se tient à droite. Le serveur calcule tout
@@ -66,7 +64,7 @@ export default function LigneTempsTravail({ api, info, onReleve }) {
   const basculerJour = jour => { ouvrirAssistant(); setMod(m => { const x = m || { recup: [], cibles: {}, exclure: [], prendre: [], travailler: [] }; return { ...x, recup: x.recup.includes(jour) ? x.recup.filter(j => j !== jour) : [...x.recup, jour].sort() }; }); };
   const donnerSemaine = l => { ouvrirAssistant(); setMod(m => { const x = m || { recup: [], cibles: {}, exclure: [], prendre: [], travailler: [] }; const js = [0, 1, 2, 3, 4].map(i => plus(l, i)).filter(j => j >= aujourdhui()); const tous = js.every(j => x.recup.includes(j)); return { ...x, recup: tous ? x.recup.filter(j => !js.includes(j)) : [...new Set([...x.recup, ...js])].sort() }; }); };
   const fixerCible = (l, minutes) => { ouvrirAssistant(); setMod(m => { const x = m || { recup: [], cibles: {}, exclure: [], prendre: [], travailler: [] }; const c = { ...x.cibles }; if (minutes == null) delete c[l]; else c[l] = minutes; return { ...x, cibles: c }; }); };
-  // ÉCHANGER UNE SEMAINE DE CONGÉ (3.5.058) : on en prend une, on en rend une — l'assistant compte.
+  // ÉCHANGER UNE SEMAINE DE CONGÉ : on en prend une, on en rend une — l'assistant compte.
   const basculerListe = (cle, l) => { ouvrirAssistant(); setMod(m => { const x = m || { recup: [], cibles: {}, exclure: [], prendre: [], travailler: [] }; const t = x[cle] || []; return { ...x, [cle]: t.includes(l) ? t.filter(y => y !== l) : [...t, l].sort() }; }); };
   const fenetre = zoom === 'semaines' ? 8 : 1;
   const debut = zoom === 'annee' ? d.semaines[0] : centre;
@@ -458,7 +456,7 @@ function Propositions({ mods, gere, api, recharger }) {
             : <PastilleEtat etat={m.statut === 'controlee' ? 'disponible' : 'neutre'}>{'à accepter'}</PastilleEtat>}
           <span className="flex-1" />
           {m.statut === 'refusee' ? null : <>
-          {/* UNE DEMANDE DE « MON TEMPS » (3.5.301) s'accepte d'un clic, sans contrôle préalable. */}
+          {/* UNE DEMANDE DE « MON TEMPS » s'accepte d'un clic, sans contrôle préalable. */}
           {gere && ['proposee', 'controlee'].includes(m.statut) && <button className="bouton bouton-fort text-second" onClick={() => geste(m, 'direction')}>Accepter</button>}
           <button className="bouton text-second" onClick={() => refuser(m)}>{gere ? 'Refuser' : 'Retirer'}</button></>}
         </div>))}

@@ -19,7 +19,7 @@ import RegistreConventions, { LIRE_CONVENTIONS } from '../components/RegistreCon
 /**
  * DOCUMENTATION — le corpus, et la prise de connaissance qui l'oppose.
  *
- * Demandé par Charles le 20 septembre 2026 : « Une circulaire examens doit être
+ * Demandé : « Une circulaire examens doit être
  * consultée par les MDP en début d'année. Ce sont les règles du jeu, donc elles
  * doivent être maîtrisées. Le professeur DOIT cocher "je confirme avoir pris
  * connaissance du document". Ceci est tracé. »
@@ -28,7 +28,7 @@ import RegistreConventions, { LIRE_CONVENTIONS } from '../components/RegistreCon
  *
  * L'écran d'aide existait déjà, et son contenu vivait dans un TABLEAU
  * JAVASCRIPT compilé dans l'application : le modifier demandait un commit, une
- * construction et un déploiement. Au 20 septembre 2026 il ne disait donc pas un
+ * construction et un déploiement. il ne disait donc pas un
  * mot de la valorisation, de la délibération, des diplômes, de l'échéancier ni
  * du suivi d'équipe — dernière mise à jour le 14, la semaine où Lucie a le plus
  * changé. UN TEXTE QUI COÛTE UN DÉPLOIEMENT NE SE MET JAMAIS À JOUR.
@@ -38,7 +38,7 @@ import RegistreConventions, { LIRE_CONVENTIONS } from '../components/RegistreCon
  * dans l'autre, sans pouvoir deviner laquelle. Un seul endroit, donc, et deux
  * faces — LES TEXTES qui s'imposent, et LE MODE D'EMPLOI de l'outil.
  *
- * Une troisième face depuis le 3 octobre 2026 : LES CONVENTIONS — leur
+ * Une troisième face : LES CONVENTIONS — leur
  * registre, leurs modèles (des textes qui vivent dans Lucie, versionnés comme
  * le corpus) et ce qui s'y dépose. Elle ne paraît que pour la direction, le
  * secrétariat et la coordination ; le serveur refuse les autres.
@@ -52,7 +52,7 @@ const NATURES_ORDRE = ['decret', 'circulaire', 'reglement', 'procedure', 'note',
 const PEUT_PUBLIER = ['admin', 'directeur', 'directeur_adjoint'];
 
 /* LE TEXTE BRUT D'AVANT DEVIENT DES PARAGRAPHES quand on le reprend dans
- * l'éditeur : les versions publiées avant 2.12.91 étaient du texte brut, et
+ * l'éditeur : les versions publiées étaient du texte brut, et
  * c'est de là qu'on repart pour la suivante. */
 const echapper = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function texteEnHtml(t) {
@@ -70,7 +70,7 @@ const ROLES = [
   ['professeur', 'Enseignants'], ['secretariat', 'Secrétariat'],
   ['coordination', 'Coordinations'], ['directeur_adjoint', 'Direction adjointe'],
   ['editeur', 'Éditeurs'],
-  // Les étudiants le lisent et l'accusent dans leur espace (/espace, 3.1.475), un code à l'appui.
+  // Les étudiants le lisent et l'accusent dans leur espace, un code à l'appui.
   ['etudiant', 'Étudiants'],
 ];
 
@@ -160,8 +160,7 @@ export default function Documentation() {
     }), [docs, fNature]);
 
   const aLire = (docs || []).filter(d => d.a_confirmer).length;
-  /* 3.5.986 — Le document reçu d'un partenaire se dépose par la fenêtre Importer du rail (Charles, 4 décembre 2026 :
-     « dépôt → Importer »). L'exemplaire contresigné d'une convention reste sur sa ligne : c'est une pièce du dossier. */
+  /* Le document reçu d'un partenaire se dépose par la fenêtre Importer du rail. L'exemplaire contresigné d'une convention reste sur sa ligne : c'est une pièce du dossier. */
   const depotAuRail = useImportsEcran(vue === 'conventions' ? [
     { cle: 'convention-partenaire', titre: 'Un document du partenaire', quoi: 'Range dans le registre une convention reçue, déjà composée par le partenaire.', attend: 'PDF', onClick: () => setActionConv('deposer') },
   ] : []);
@@ -251,12 +250,11 @@ export default function Documentation() {
               </p>
             )}
 
-            {/* UNE LISTE, PAS DES TUILES (Charles, 30 octobre 2026 : « pas de tuiles différentes pour chaque
-                ligne ; cliquer dessus doit lire ou ouvrir le lien ; obligatoire rouge, lu vert, pour info bleu »).
+            {/* UNE LISTE, PAS DES TUILES.
                 Le liseré gauche porte l'état ; toute la ligne ouvre le texte (ou le texte officiel en ligne
                 quand aucune version n'est publiée). */}
             {vus.length > 0 && (
-              /* (3.5.619) Une liste à liseré : la pile du dessin des documents, comme partout ailleurs. */
+              /* Une liste à liseré : la pile du dessin des documents, comme partout ailleurs. */
               <div className="pile-etats">
                 {vus.map(d => {
                   const lu = !!d.confirme_le || (!d.a_confirmer && !!d.ouvert_le);
@@ -293,8 +291,7 @@ export default function Documentation() {
                           <IconUsersGroup size={16} />
                         </button>
                       )}
-                      {/* RETIRER SE VOIT SUR LA LIGNE (Charles, 27 septembre 2026 : « je ne sais toujours pas
-                          supprimer ») : il ouvre le texte sur la confirmation. */}
+                      {/* RETIRER SE VOIT SUR LA LIGNE : il ouvre le texte sur la confirmation. */}
                       {publie && !d.retire_le && (
                         <button className="p-1.5 rounded-champ text-slate-500 hover:bg-slate-100 flex-none"
                           title="Retirer ce texte" aria-label="Retirer ce texte"
@@ -336,7 +333,7 @@ export default function Documentation() {
  * contenu — jamais par un clic de l'écran, qui pourrait prétendre avoir
  * affiché ce qu'il n'a pas reçu.
  *
- * Cela ne prétend pas prouver la LECTURE, et Charles l'a dit lui-même : coché
+ * Cela ne prétend pas prouver la LECTURE : coché
  * sans lire, c'est le problème de celui qui a coché.
  */
 function LireTexte({ cle, publie, natures, parParties = [], onClose, onChange, retirer: retirerDemande = false }) {
@@ -371,8 +368,7 @@ function LireTexte({ cle, publie, natures, parParties = [], onClose, onChange, r
     finally { setEnCours(false); }
   }
 
-  /* RETIRER N'EST PAS SUPPRIMER (et la route existait sans bouton — Charles,
-     27 septembre 2026 : « je ne sais pas supprimer un document »). Le texte
+  /* RETIRER N'EST PAS SUPPRIMER. Le texte
      cesse de s'imposer et sort des listes ; il reste lisible, avec les
      confirmations posées dessus. */
   const [retrait, setRetrait] = useState(retirerDemande);
@@ -424,7 +420,7 @@ function LireTexte({ cle, publie, natures, parParties = [], onClose, onChange, r
     finally { setEnCours(false); }
   }
 
-  /* IMPRIMER (3.1.489, Charles : « Lucie, l'endroit aussi pour les imprimer »). La pièce vient du serveur, dans
+  /* IMPRIMER. La pièce vient du serveur, dans
      l'enveloppe commune ; le PDF serveur d'abord, l'impression du navigateur si le serveur ne sait pas en faire. */
   async function imprimer(style = null) {
     setEnCours(true); setErreur(null);
@@ -530,8 +526,7 @@ function LireTexte({ cle, publie, natures, parParties = [], onClose, onChange, r
       {/* LE TEXTE, TEL QU'IL A ÉTÉ PUBLIÉ.
           Mis en forme (format 'html') : il a été filtré PAR LE SERVEUR à
           l'écriture — seule une liste fermée de balises y est entrée —, on
-          peut donc l'afficher tel quel. Texte brut (les versions d'avant
-          2.12.91) : `pre-wrap`, on respecte les retours à la ligne. */}
+          peut donc l'afficher tel quel. Texte brut : `pre-wrap`, on respecte les retours à la ligne. */}
       {d?.version?.format === 'parties' ? (
         <LecteurParties parties={(() => { try { return JSON.parse(d.version.contenu).parties || []; } catch { return []; } })()} />
       ) : d?.version?.format === 'html' ? (
@@ -682,7 +677,7 @@ function LireTexte({ cle, publie, natures, parParties = [], onClose, onChange, r
                 onChange={e => setNouvelle(n => ({ ...n, source: e.target.value }))}
                 placeholder="Lien vers le texte officiel en ligne (facultatif) — https://…"
                 className="controle text-sm w-full" />
-              {/* LA CASE DE CHARLES (21 septembre 2026) : c'est celui qui
+              {/* LA CASE DE CHARLES : c'est celui qui
                   publie qui dit si le personnel doit relire. Décochée par
                   défaut — une date ou une adresse corrigée ne remet pas
                   quarante personnes au travail —, mais le serveur exige qu'on
@@ -717,7 +712,7 @@ function LireTexte({ cle, publie, natures, parParties = [], onClose, onChange, r
   );
 }
 
-/* ══ CONVERTIR LES TEXTES DE L'IIP PAR PARTIES, EN UN GESTE (3.1.492) ══════════
+/* ══ CONVERTIR LES TEXTES DE L'IIP PAR PARTIES, EN UN GESTE ══════════
    La liste de ce qui n'est pas encore par parties, le découpage proposé pour chacun (ouvrir pour voir les parties et
    leurs points), puis une seule publication : la version suivante de chaque texte coché, sans reconfirmation. */
 function ConvertirTextes({ onClose, onFait }) {
@@ -791,7 +786,7 @@ function DeposerTexte({ natures, parParties = [], onClose, onCree }) {
   const [nature, setNature] = useState('procedure');
   const [contenu, setContenu] = useState('');
   const [parties, setParties] = useState(nouvellesParties);
-  // UN TEXTE DE L'IIP S'ÉCRIT PAR PARTIES, DANS LUCIE (3.1.489) ; un décret, une circulaire se recopient tels quels.
+  // UN TEXTE DE L'IIP S'ÉCRIT PAR PARTIES, DANS LUCIE ; un décret, une circulaire se recopient tels quels.
   const enParties = parParties.includes(nature);
   const [source, setSource] = useState('');
   const [roles, setRoles] = useState(() => new Set());
@@ -965,7 +960,7 @@ function Registre({ cle, onClose }) {
 
 
 /* IMPRIMER UN TEXTE (commun à la fenêtre d'un texte et aux corrections préparées) : le PDF du serveur, l'impression du navigateur
-   à défaut. `style: 'campus'` (5 décembre 2026, Charles : « de beaux PDF avec la mise en page campus ») ; `corrige` : la version
+   à défaut. `style: 'campus'` ; `corrige` : la version
    suivante telle que la publieraient les corrections préparées, sans rien écrire. */
 async function imprimerTexte(cle, { version = null, style = null, corrige = false } = {}) {
   const q = new URLSearchParams();
@@ -990,7 +985,7 @@ async function imprimerTexte(cle, { version = null, style = null, corrige = fals
   }
 }
 
-/* LES CORRECTIONS PRÉPARÉES (5 décembre 2026, backend/src/lib/correctionsTextes.js) : texte par texte, chaque passage avant et
+/* LES CORRECTIONS PRÉPARÉES : texte par texte, chaque passage avant et
    après ; « PDF Campus » montre la version corrigée avant publication ; « Publier » écrit la version suivante des textes cochés. */
 function CorrectionsPreparees({ onClose, onFait }) {
   const [textes, setTextes] = useState(null);

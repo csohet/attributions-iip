@@ -39,7 +39,7 @@ export function ajouterMois(dateISO, n) {
   const jour = d.getUTCDate();
   d.setUTCDate(1);
   d.setUTCMonth(d.getUTCMonth() + n);
-  // Gérer les fins de mois (31 janvier + 1 mois = 28/29 février)
+  // Gérer les fins de mois
   const dernierJour = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
   d.setUTCDate(Math.min(jour, dernierJour));
   return iso(d);

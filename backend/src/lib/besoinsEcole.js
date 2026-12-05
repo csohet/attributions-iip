@@ -1,10 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES BESOINS DE L'ÉCOLE (3.5.309, Charles, 10 novembre 2026 : « ce n'est pas un outil avancé : ça intègre l'horaire de l'équipe
- * admin avec celui de l'établissement, des étudiants et des examens — un graphique des besoins, des moments à fort travail ; si
- * examen, même un samedi, il faut un MDP du staff admin, de 7 h 00 à 21 h 30 » ; tranché : en relais, au moins une personne à tout
- * moment ; les jours de cours ordinaires, non — on est joignable par téléphone et le campus a sa ligne d'urgence ; un trou se
- * signale et Lucie propose un relais).
+ * LES BESOINS DE L'ÉCOLE.
  *
  * `besoins(annee)` : la charge de chaque semaine (la chaleur de la ligne du temps) face aux présents de l'équipe, et chaque JOUR
  * D'EXAMEN (épreuves de 1re et 2e session, passages) avec sa couverture par le secrétariat entre 7 h 00 et 21 h 30 — les pauses

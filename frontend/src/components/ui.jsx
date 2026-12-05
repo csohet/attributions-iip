@@ -54,8 +54,7 @@ const ContextePanneau = createContext(null);
  * place partout sans qu'aucun écran n'ait à savoir où est le rail.
  */
 const ContexteEchanges = createContext(null);
-/* SORTIR ET FAIRE ENTRER, DEPUIS LE RAIL SEULEMENT (3.5.986, Charles, 4 décembre 2026 : « imprimer, c'est dans Éditions ;
-   importer, c'est dans importation » ; « on fait les choses à un seul endroit »). Un écran ne pose plus ses boutons
+/* SORTIR ET FAIRE ENTRER, DEPUIS LE RAIL SEULEMENT. Un écran ne pose plus ses boutons
    d'impression ni ses champs de fichier : il les DÉCLARE. Ses pièces paraissent en tête d'Éditions (« De cet écran »),
    ses imports dans la fenêtre Importer du rail. Hors d'un axe (écran ouvert seul, espace enseignant), le crochet rend
    `false` et l'écran garde son bouton : rien ne se perd. */
@@ -127,9 +126,7 @@ export function useRegistreDeclarations() {
 }
 
 /**
- * LE CHIFFRE SECONDAIRE, QUI GARDE SA COULEUR (3.5.986, Charles : « je ne veux pas que les couleurs disparaissent ; les
- * tuiles restent une bonne solution pour les nombres importants ; si pas une tuile, le nombre en couleur, ou une ligne en
- * dessous, ou un angle supérieur — carré pour Campus, arrondi pour Maison IIP »). La tuile (`TuileEtat`) reste pour le
+ * LE CHIFFRE SECONDAIRE, QUI GARDE SA COULEUR. La tuile (`TuileEtat`) reste pour le
  * chiffre clé ; celui-ci pour les autres. forme : 'nombre' (le chiffre dans la couleur de l'état), 'trait' (un trait de
  * couleur dessous), 'angle' (l'angle haut-gauche dessiné dans la couleur ; son rayon suit le thème).
  */
@@ -216,7 +213,7 @@ export function PageHeader({ icon: Icon, titre, sous, actions }) {
 
 // Barre d'onglets harmonisée. items = [{ key, label, icon }]. value = clé active.
 export function Tabs({ items, value, onChange }) {
-  // LE STANDARD (3.1.249) : le soulignement de la maison, `.onglet-page`, réglable.
+  // LE STANDARD : le soulignement de la maison, `.onglet-page`, réglable.
   return (
     <div className="flex gap-1 border-b border-slate-200 overflow-x-auto">
       {items.map(({ key, label, icon: Icon }) => (
@@ -231,7 +228,7 @@ export function Tabs({ items, value, onChange }) {
 
 // Bouton harmonisé. variant : 'primary' | 'secondary' | 'accent' | 'danger' | 'danger-soft' | 'ghost'
 export function Btn({ variant = 'secondary', icon: Icon, children, className = '', ...props }) {
-  // LE STANDARD (3.1.249) : `.bouton` et ses trois emplois — fort, détruire, neutre.
+  // LE STANDARD : `.bouton` et ses trois emplois — fort, détruire, neutre.
   const variants = {
     primary: 'bouton bouton-fort', accent: 'bouton bouton-fort', secondary: 'bouton',
     danger: 'bouton bouton-detruire', 'danger-soft': 'bouton', ghost: 'bouton',
@@ -246,7 +243,7 @@ export function Btn({ variant = 'secondary', icon: Icon, children, className = '
 
 // Carte KPI sobre. couleur : valeur affichée (sémantique). 'neutral'|'warn'|'good'|'bad'
 export function KpiCard({ label, valeur, sous, ton = 'neutral' }) {
-  // LE STANDARD (3.1.249) : c'est une tuile ; le ton devient l'état.
+  // LE STANDARD : c'est une tuile ; le ton devient l'état.
   const etat = { neutral: 'neutre', warn: 'surveiller', good: 'reussi', bad: 'corriger' }[ton] || 'neutre';
   return <TuileEtat etat={etat} valeur={valeur} libelle={label} precision={sous} />;
 }
@@ -310,8 +307,7 @@ function TiroirRail({ children }) {
      * au-dessus. */
     <div className="relative grid transition-[grid-template-rows] duration-300 ease-ios"
       style={{ gridTemplateRows: ouvert ? '1fr' : '0fr' }}>
-      {/* LE FILET VERTICAL EST RETIRÉ (3.1.28, Charles, 4 octobre 2026 :
-       * « enlève la barre le long du sous-menu »), et avec lui le retrait de
+      {/* LE FILET VERTICAL EST RETIRÉ, et avec lui le retrait de
        * six pixels qu'il imposait aux icônes. */}
       <div className="overflow-hidden">{children}</div>
     </div>
@@ -342,8 +338,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
    */
   const [centre, setCentre] = useState(false);
   const epingle = useRailEpingle();
-  /* LE VOLET SE REPLIE (3.5.114, Charles : « profiter d'un maximum de la largeur ; le menu du côté prend beaucoup de place —
-     si on laissait juste des icônes ? »). Replié — c'est le défaut —, le rail redevient une colonne d'icônes et l'icône
+  /* LE VOLET SE REPLIE. Replié — c'est le défaut —, le rail redevient une colonne d'icônes et l'icône
      « réglages » rouvre le volet. Son contenu reste monté (caché) : l'écran y garde son état. Mémorisé sur l'appareil. */
   const [voletReplie, setVoletReplie] = useState(() => { try { return localStorage.getItem('lucie.voletOuvert') !== '1'; } catch { return true; } });
   const replierVolet = v => { setVoletReplie(v); try { localStorage.setItem('lucie.voletOuvert', v ? '0' : '1'); } catch { /* sans mémoire */ } };
@@ -361,8 +356,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
    */
   const [survol, setSurvol] = useState(null);
   const [idees, setIdees] = useState(false);
-  /* TOUT TIROIR SE REFERME D'UN CLIC SUR SON ENTRÉE — geste universel (3.5.071, Charles : « geste universel, cela, de se
-     refermer »). Écrit ICI, une fois, pour tous les rails (axes, Gestion, Configuration…) : une entrée qui montre son
+  /* TOUT TIROIR SE REFERME D'UN CLIC SUR SON ENTRÉE — geste universel. Écrit ICI, une fois, pour tous les rails (axes, Gestion, Configuration…) : une entrée qui montre son
      tiroir le replie ; un second clic le rouvre. Le tiroir replié revient de lui-même quand on change d'entrée. */
   const [replies, setReplies] = useState(() => new Set());
   const basculerTiroir = cle => setReplies(r => { const n = new Set(r); n.has(cle) ? n.delete(cle) : n.add(cle); return n; });
@@ -569,7 +563,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
               L'avion plutôt que l'imprimante : ce qu'on ouvre là ne sort pas
               que du papier. Et le libellé suit le dessin — une enveloppe qui
               dirait « Imprimer » serait un libellé qui ment. */}
-          {/* UN SEUL AVION (3.5.632, Charles : « pourquoi deux fois Éditions ? ») : un écran qui a ses propres Éditions (une entrée
+          {/* UN SEUL AVION : un écran qui a ses propres Éditions (une entrée
               `editions`, Mes cours) les met à la place du centre général, au même endroit. */}
           {[...((sections || []).some(sec => (sec.items || []).some(i => i.key === 'editions' || (i.sous || []).some(x => x.key === 'editions'))) ? [] : [{ key: '__impression', label: 'Imprimer ou envoyer', icon: IconSend,
               couleur: 'var(--menu-accent)', onClick: () => setCentre(true) }]),
@@ -580,7 +574,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                n'est nulle part. Elle remplace les rubriques « à venir », qui
                promettaient des écrans inexistants dans le menu de ceux qui
                travaillent. */
-            /* « Proposer une amélioration » est dans la barre du haut (3.5.130). */
+            /* « Proposer une amélioration » est dans la barre du haut. */
             ...actions.filter(a2 => a2.destructif)].map(a2 => {
             const Ic = a2.icon;
             return (
@@ -646,16 +640,15 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
               </div>
             )}
             {sec.items.map(itBrut => {
-              /* LE VOLET REPLIÉ SE ROUVRE SOUS LA RUBRIQUE OUVERTE (3.5.115, Charles : « l'icône de paramètres sous l'icône
-                 Attributions, comme pour le reste ») : il prend la place d'un tiroir d'une entrée. */
+              /* LE VOLET REPLIÉ SE ROUVRE SOUS LA RUBRIQUE OUVERTE : il prend la place d'un tiroir d'une entrée. */
               const entreeVolet = { key: '__volet', label: `${volet?.titre || 'Volet'} — ouvrir`, icon: IconAdjustmentsHorizontal, onClick: () => replierVolet(false) };
               const enfantActif = (itBrut.sous || []).findIndex(x => x.actif);
               const it0 = !(volet && voletReplie) ? itBrut
                 : itBrut.actif && !(itBrut.sous?.length > 0) ? { ...itBrut, sous: [entreeVolet] }
-                // Rubrique rangée dans le tiroir d'un groupe (3.5.130) : les réglages se posent juste sous elle.
+                // Rubrique rangée dans le tiroir d'un groupe : les réglages se posent juste sous elle.
                 : enfantActif >= 0 ? { ...itBrut, sous: [...itBrut.sous.slice(0, enfantActif + 1), entreeVolet, ...itBrut.sous.slice(enfantActif + 1)] }
                 : itBrut;
-              /* SEULE L'ENTRÉE OÙ L'ON EST REPLIE SON TIROIR (3.5.131, Charles : « le porte-voix ne marche pas »). Le tiroir
+              /* SEULE L'ENTRÉE OÙ L'ON EST REPLIE SON TIROIR. Le tiroir
                  de l'écran ouvert se range sous la DERNIÈRE rubrique de l'axe ; sur le tableau de bord, c'était Communication,
                  dont le clic ne faisait plus que replier les outils d'Accueil. Une entrée qui n'est pas ouverte, et dont aucun
                  enfant ne l'est, garde son geste (ouvrir son écran, ou son groupe). */
@@ -671,7 +664,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                  * tiroir, pour en faire un bloc. Elle reposait sur une prémisse
                  * FAUSSE — le tiroir ne se rattache pas à l'icône qu'on a
                  * cliquée, mais à la DERNIÈRE rubrique de l'axe, parce que
-                 * l'axe se lit d'abord en entier (tranché le 19 septembre).
+                 * l'axe se lit d'abord en entier.
                  * Le repère désignait donc une icône qui ne possède rien, et,
                  * allongé, il balayait tout le rail. Tant qu'il faisait seize
                  * pixels, l'erreur ne se voyait pas ; c'est elle que
@@ -681,8 +674,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                  * eux, et c'est le tiroir qui le porte. L'icône qu'on a
                  * cliquée, elle, est la rubrique ACTIVE : elle a déjà sa
                  * pastille et son accent. */
-                /* LA FAMILLE ENTRE DANS SON PLATEAU (3.1.30, Charles, 4 octobre
-                   2026) : quand une entrée déplie ses rubriques, le plateau
+                /* LA FAMILLE ENTRE DANS SON PLATEAU : quand une entrée déplie ses rubriques, le plateau
                    commence à son icône et s'allonge vers le bas, comme un
                    tiroir qu'on tire. Dans le plateau, rien ne se pose
                    par-dessus — ni pastille blanche, ni ombre : seules les
@@ -694,7 +686,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                   style={it.sous?.length > 0 ? { background: 'var(--menu-plateau)' } : undefined}>
                 <button key={it.key} onClick={it.bloque ? undefined : it.onClick} aria-label={it.label}
                   disabled={it.bloque || undefined}
-                  /* « BIENTÔT » (Charles, 11 octobre 2026) : une fonction pas encore en service se
+                  /* « BIENTÔT » : une fonction pas encore en service se
                      voit grisée, badge « soon » ; bloquée, elle ne s'ouvre pas du tout. */
                   onMouseEnter={e => !epingle && surviser(e, it.bientot ? `${it.label} — bientôt${it.bloque ? ' (pas encore en service)' : ' (version temporaire)'}` : it.label)}
                   onMouseLeave={() => setSurvol(null)}
@@ -788,8 +780,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                     qui reste juste quand une entrée s'ajoute. */}
                 {it.sous?.length > 0 && (
                   <TiroirRail key={`sous-${it.key}`}>
-                    {/* LE PLATEAU (3.1.29, Charles, 4 octobre 2026 : « plateau,
-                        mais même largeur que les icônes ») : les rubriques
+                    {/* LE PLATEAU : les rubriques
                         dépliées posent sur un fond arrondi, exactement de la
                         largeur d'une case — ni filet, ni retrait. */}
                     <div className="pb-0.5">
@@ -810,8 +801,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                               : { color: 'var(--menu-texte-doux)' }}
                             data-case-rail={epingle ? undefined : '1'}>
                             {/* LA RUBRIQUE OUVERTE : son icône en bleu, et un
-                                petit trait bleu au bord du plateau, en face d'elle
-                                (proposition 2, Charles, 4 octobre 2026). */}
+                                petit trait bleu au bord du plateau, en face d'elle. */}
                             {sv.actif && (
                               <span aria-hidden="true" className="absolute left-0 top-1/2 -translate-y-1/2 w-[2.5px] h-3.5 rounded-full"
                                 style={{ background: 'var(--menu-accent)' }} />
@@ -876,8 +866,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
            et le libellé s'affichait deux cent trente pixels plus loin, posé
            sur le contenu de la page. Elle suit désormais la colonne d'icônes,
            qui est ce qu'on survole. */
-        /* LA MÊME BULLE QUE LA BARRE DU HAUT (Charles, 3 octobre 2026 : « une
-           uniformité entre rail et menu du haut ») : marine, texte blanc. */
+        /* LA MÊME BULLE QUE LA BARRE DU HAUT : marine, texte blanc. */
         <span style={{ top: survol.y, background: 'var(--c-principal, #16406A)',
                        left: voletVu ? 'calc(3.5rem + 10px)' : 'calc(100% + 10px)' }}
           className="pointer-events-none absolute -translate-y-1/2 z-50
@@ -891,8 +880,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
 
   return (
     <>
-      {/* LE RAIL SORT DE L'ÉCRAN, PAR UN PORTAIL (Charles, 2 octobre 2026 :
-          « le rail devrait rester statique quand je défile »). Un élément
+      {/* LE RAIL SORT DE L'ÉCRAN, PAR UN PORTAIL. Un élément
           « fixed » n'est fixe que si aucun ancêtre ne transforme, ne filtre ni
           n'anime : il suffisait qu'un écran pose une transition sur son cadre
           pour que le rail défile avec la page. Rendu sur le corps du
@@ -1015,7 +1003,7 @@ export function TableauVide({ colonnes, children }) {
   );
 }
 
-/** Badge de tableau — LE STANDARD (3.1.249) : la pastille d'état, pleine. Le ton devient l'état. */
+/** Badge de tableau — LE STANDARD : la pastille d'état, pleine. Le ton devient l'état. */
 const ETAT_BADGE = { neutre: 'neutre', info: 'disponible', succes: 'reussi', alerte: 'surveiller', danger: 'corriger', accent: 'faveur' };
 export function Badge({ children, ton = 'neutre', className = '', ...props }) {
   return (
@@ -1027,7 +1015,7 @@ export function Badge({ children, ton = 'neutre', className = '', ...props }) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // LE BLOC D'ÉTAT — tuile, encadré, pastille : un seul dessin (index.css,
-// `.bloc-etat`), sept états (lib/etats.js). Étude du 25 septembre 2026.
+// `.bloc-etat`), sept états (lib/etats.js). Étude.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Le cadeau de la faveur : violet, partout où une unité a été octroyée. */
@@ -1043,7 +1031,7 @@ export function IconeFaveur({ size = 13, className = '' }) {
  */
 export function TuileEtat({ etat = 'neutre', valeur, unite, libelle, precision, icone: Icone,
                             onClick, actif = false, sousReserve = false, className = '', title, taille = 'grande', aide }) {
-  // DEUX TAILLES, UN DESSIN (3.1.252, Charles : « deux types de tuiles — grande et
+  // DEUX TAILLES, UN DESSIN (« deux types de tuiles — grande et
   // compacte »). La grande pour un tableau de bord : chiffre, libellé dessous,
   // précision. La compacte pour une liste ou une frise : chiffre et libellé sur une
   // ligne, la précision au survol. Mesures réglables (Formes et composants).
@@ -1056,8 +1044,7 @@ export function TuileEtat({ etat = 'neutre', valeur, unite, libelle, precision, 
         ${onClick ? 'cursor-pointer hover:brightness-[.98] transition' : ''}
         ${actif ? 'ring-2 ring-offset-1 ring-iip-blue/30' : ''} ${className}`}>
       {Icone && !compacte && <Icone size={15} stroke={1.8} className={`absolute ${aide ? 'right-9' : 'right-2.5'} top-2.5`} style={{ color: 'var(--e)' }} />}
-      {/* LE CALCUL SE DIT (3.5.472, Charles : « pour chaque tuile de calcul, un (?) qui explique les calculs, par honnêteté
-          scientifique ») : `aide` = d'où vient le chiffre et comment il se calcule. */}
+      {/* LE CALCUL SE DIT : `aide` = d'où vient le chiffre et comment il se calcule. */}
       {aide && <span className={`absolute right-2 ${compacte ? 'top-1/2 -translate-y-1/2' : 'top-2'}`} onClick={e => e.stopPropagation()}>
         <BulleAide titre={typeof libelle === 'string' ? libelle : 'Le calcul'} droite>{aide}</BulleAide></span>}
       <div className={`tuile-chiffre font-bold tabular-nums leading-tight ${aide ? 'pr-6' : ''}`}>
@@ -1096,8 +1083,7 @@ export function PastilleEtat({ etat = 'neutre', children, className = '', title 
   );
 }
 
-/* LA LISTE À LISERÉ — UNE RECETTE POUR TOUT LUCIE (3.5.199, Charles, 7 novembre 2026 : « une carte, des lignes à liseré » ;
-   « TOUT doit être semblable, sinon les gens se perdent »). Documents, messages, textes à lire, ce qui m'attend, unités : une
+/* LA LISTE À LISERÉ — UNE RECETTE POUR TOUT LUCIE. Documents, messages, textes à lire, ce qui m'attend, unités : une
    carte au rayon réglé, une ligne par élément, le liseré de l'état à gauche (data-etat), un filet entre les lignes, un chevron
    quand la ligne s'ouvre. Le dessin vit dans index.css (`.pile-etats`) ; un écran n'écrit plus ses lignes à la main. */
 export function ListeEtats({ children, className = '' }) {
@@ -1111,7 +1097,7 @@ export function LigneEtat({ etat = 'neutre', icone: Ic = null, couleurIcone = nu
     <>
       {Ic && <Ic size={20} className="flex-none text-slate-500" style={couleurIcone ? { color: couleurIcone } : undefined} />}
       <span className="min-w-0 flex-1">
-        {/* UNE LIGNE, UNE HAUTEUR (3.5.331, Charles : « pas de lignes plus hautes que d'autres ») : le titre se coupe (« … »), il ne
+        {/* UNE LIGNE, UNE HAUTEUR : le titre se coupe (« … »), il ne
             passe plus à la ligne ; le détail se lit en ouvrant la ligne. */}
         <span className="flex items-center gap-2 min-w-0"><b className="text-sm text-iip-texte truncate min-w-0">{titre}</b>{meta && <span className="flex-none flex items-center gap-1">{meta}</span>}</span>
         {sous && <span className="block text-second text-slate-500 truncate">{sous}</span>}
@@ -1127,7 +1113,7 @@ export function LigneEtat({ etat = 'neutre', icone: Ic = null, couleurIcone = nu
     </div>);
 }
 
-/** LE PRIMO-INSCRIT (3.1.268) : aucune trace dans une année antérieure — le serveur
+/** LE PRIMO-INSCRIT : aucune trace dans une année antérieure — le serveur
  *  en décide (`lib/primo.js`), l'écran ne fait que le montrer, partout de la même façon. */
 export function BadgePrimo({ className = '' }) {
   return <PastilleEtat etat="disponible" className={`flex-none ${className}`} title="Primo-inscrit : aucune inscription ni valorisation dans une année antérieure">primo</PastilleEtat>;
@@ -1227,16 +1213,14 @@ export function BulleAide({ titre, children, droite = false }) {
 /** Les fenêtres ouvertes, de la plus ancienne à celle du dessus. */
 const PILE_FENETRES = [];
 
-/* LE BANDEAU PORTE LES FLÈCHES ET L'AVION — UNE FOIS, POUR TOUTES LES FENÊTRES
-   (Charles, 8 octobre 2026 : « généraliser dans le bandeau les flèches avant /
-   après et le bouton Éditions »). Trois écrans avaient leurs flèches, chacun à
+/* LE BANDEAU PORTE LES FLÈCHES ET L'AVION — UNE FOIS, POUR TOUTES LES FENÊTRES. Trois écrans avaient leurs flèches, chacun à
    sa façon ; une fenêtre les reçoit désormais par deux options :
      navigation = { position, total, onAller(i), sale }  — ouverte DEPUIS UNE
        LISTE : ◀ 3 / 17 ▶, et les touches ← → (hors d'un champ de saisie).
        `sale` : des modifications non enregistrées — la flèche demande avant
        de les abandonner. Sans liste, pas de flèches : une flèche grise
        promettrait un « suivant » qui n'existe pas.
-     editions = () => … | { …contexte d'Éditions }  — l'avion : les pièces de
+     editions =  => … | { …contexte d'Éditions }  — l'avion : les pièces de
        l'objet affiché ; un objet ouvre le centre d'Éditions sur ce contexte. */
 export function Fenetre({ icone: Ic, titre, sous, large = 'moyenne',
                          hauteurFixe = false, outils = null, navigation = null, editions = null,
@@ -1244,7 +1228,7 @@ export function Fenetre({ icone: Ic, titre, sous, large = 'moyenne',
   const largeurs = {
     petite: 'w-[440px]', moyenne: 'w-[720px]',
     grande: 'w-[1000px]', pleine: 'w-[1180px]',
-    // TOUTE LA LARGEUR (Charles, 26 septembre 2026 : « il faut utiliser toute
+    // TOUTE LA LARGEUR ( : « il faut utiliser toute
     // la largeur, ça permet de ne pas scroller ») — la fiche étudiant, dont le
     // parcours met le schéma et les notes côte à côte.
     ecran: 'w-[min(1800px,97vw)]',
@@ -1294,7 +1278,7 @@ export function Fenetre({ icone: Ic, titre, sous, large = 'moyenne',
     };
   }, []);
 
-  // UNE FENÊTRE SE POSE SUR LA PAGE, JAMAIS DANS SON PARENT (3.5.012, Charles : la fenêtre d'une case du parcours, ouverte
+  // UNE FENÊTRE SE POSE SUR LA PAGE, JAMAIS DANS SON PARENT (la fenêtre d'une case du parcours, ouverte
   // dans la fiche, était coupée au bas de la fiche). Un ancêtre qui porte un transform, un filtre ou un overflow devient le
   // cadre de son « fixed » : rendue dans document.body, elle n'a plus d'ancêtre que la page. Les événements suivent
   // toujours l'arbre de React.
@@ -1336,7 +1320,7 @@ export function Fenetre({ icone: Ic, titre, sous, large = 'moyenne',
                        ${largeurs[large] || largeurs.moyenne}`}>
         <div className="flex items-center gap-3 px-5 py-3 flex-shrink-0"
           style={{ background: ton === 'alerte' ? 'var(--c-refuse)' : 'var(--c-fenetre_bandeau, var(--c-principal))', color: 'var(--c-fenetre_titre, #fff)' }}>
-          {/* L'ICÔNE DU BANDEAU EST BLANCHE (3.5.375, Charles : « sur un fond coloré, le logo ne doit pas être coloré aussi ») : la couleur
+          {/* L'ICÔNE DU BANDEAU EST BLANCHE : la couleur
               du titre, partout — bandeau principal comme bandeau d'alerte. */}
           {Ic && <Ic size={18} className="flex-shrink-0" style={{ color: 'currentColor' }} />}
           <div className="min-w-0 flex-1">
@@ -1377,7 +1361,7 @@ export function Fenetre({ icone: Ic, titre, sous, large = 'moyenne',
           </button>}
         </div>
 
-        {/* LE CORPS PLEIN (3.1.255) : un document (aperçu de pièce) occupe toute la fenêtre, sans marge. */}
+        {/* LE CORPS PLEIN : un document (aperçu de pièce) occupe toute la fenêtre, sans marge. */}
         {pleinCorps ? <div className="flex-1 min-h-0 flex flex-col">{children}</div>
           : <div className="corps-fenetre min-h-0 overflow-y-auto px-5 py-4">{children}</div>}
 
@@ -1389,7 +1373,7 @@ export function Fenetre({ icone: Ic, titre, sous, large = 'moyenne',
            * contenu sans `min-w-0`. Sur une fenêtre étroite, le texte passait
            * donc SOUS le bouton. Les boutons ne se compriment jamais
            * (`.bouton` est en `nowrap`), c'est au texte de céder.
-           * UNE CALE VIDE NE RÉSERVE RIEN (29 septembre 2026) : le
+           * UNE CALE VIDE NE RÉSERVE RIEN : le
            * `<span className="flex-1" />` qui pousse « Fermer · Enregistrer » à
            * droite recevait aussi les 12 rem de la phrase, et dans une petite
            * fenêtre il envoyait les boutons à la ligne. */
@@ -1427,7 +1411,7 @@ export function GroupeFenetre({ titre, ton = 'neutre', children }) {
  * l'icône en gris, ce qu'on emporte à droite. Ce qui doit alerter le dit par
  * son ton, et il est alors le seul de la liste à le faire.
  */
-/* LE CODE D'UNE PIÈCE ÉTUDIANTE (3.5.376, lib/codesPieces.js) : « R-01 » sur la pastille discrète de sa famille. */
+/* LE CODE D'UNE PIÈCE ÉTUDIANTE : « R-01 » sur la pastille discrète de sa famille. */
 export function CodePiece({ cle, code: c0 = null, neutre = false }) {
   const p = c0 ? { code: c0 } : pieceDe(cle);
   const f = p && familleDe(p.code);
@@ -1463,7 +1447,7 @@ export function PieceFenetre({ icone: Ic, titre, sous, meta, ton = 'neutre', cod
 }
 
 /** Les boutons du pied : un seul principal, le reste en retrait. */
-/** L'EN-TÊTE DE CARTE (3.5.032) — le seul modèle : bande pâle, filet, icône, titre, phrase, actions à droite.
+/** L'EN-TÊTE DE CARTE — le seul modèle : bande pâle, filet, icône, titre, phrase, actions à droite.
  *  `<section className="carte overflow-hidden"><EnteteCarte icone={IconMail} titre="…" sous="…">{actions}</EnteteCarte>…` */
 export function EnteteCarte({ icone: Ic = null, titre, sous = null, children = null, className = '' }) {
   return (
@@ -1472,15 +1456,14 @@ export function EnteteCarte({ icone: Ic = null, titre, sous = null, children = n
         <h3 className="titre-carte">{Ic && <Ic size={17} className="flex-none" style={{ color: 'var(--c-accent, #0E7490)' }} />}{titre}</h3>
         {sous && <p className="entete-carte-sous">{sous}</p>}
       </div>
-      {/* (3.6.077) Les actions ne rétrécissent pas : un bouton ne passe jamais à la ligne, il débordait sur le texte (Accès →
-          « Qui peut quoi » : « part du défau… » sous « Tout déplier »). C'est au texte de céder. Sur téléphone (3.6.086), quand le titre n'a plus 12 rem, les actions passent dessous. */}
+      {/* Les actions ne rétrécissent pas : un bouton ne passe jamais à la ligne, il débordait sur le texte (Accès →
+          « Qui peut quoi » : « part du défau… » sous « Tout déplier »). C'est au texte de céder. Sur téléphone, quand le titre n'a plus 12 rem, les actions passent dessous. */}
       {children && <div className="flex flex-wrap items-center justify-end gap-2 flex-none max-w-full sm:max-w-[60%]">{children}</div>}
     </div>
   );
 }
 
-/** UN OUTIL DANS LE BANDEAU D'UNE FENÊTRE (3.5.032, Charles : « si on a un bouton IMPRIMER, ENVOYER ou APERÇU, il doit être
- *  dans le bandeau supérieur. Point. »). Une icône blanche, nommée au survol ET pour les lecteurs d'écran ; se pose dans
+/** UN OUTIL DANS LE BANDEAU D'UNE FENÊTRE. Une icône blanche, nommée au survol ET pour les lecteurs d'écran ; se pose dans
  *  `outils` de `Fenetre`. Même dessin qu'`IconeApercu` (PreviewModal). */
 export function OutilFenetre({ Icone, titre, onClick, disabled = false, href = null, download = null }) {
   const cls = 'flex-none w-8 h-8 grid place-items-center rounded-champ text-white hover:bg-white/15 disabled:opacity-35 disabled:hover:bg-transparent transition-colors duration-150 ease-ios';
@@ -1491,7 +1474,7 @@ export function OutilFenetre({ Icone, titre, onClick, disabled = false, href = n
 
 export function BoutonFenetre({ principal = false, ton = 'neutre', desactive = false,
                                 onClick, children }) {
-  // LE STANDARD (3.1.249) : `.bouton`, fort pour l'action principale, brique pour l'alerte.
+  // LE STANDARD : `.bouton`, fort pour l'action principale, brique pour l'alerte.
   const cls = principal ? (ton === 'alerte' ? 'bouton bouton-detruire' : 'bouton bouton-fort') : 'bouton';
   return <button onClick={onClick} disabled={desactive} className={cls}>{children}</button>;
 }
@@ -1499,8 +1482,7 @@ export function BoutonFenetre({ principal = false, ton = 'neutre', desactive = f
 
 /* ══ L'AVION — LA SEULE PORTE POUR IMPRIMER OU ENVOYER ═════════════════════
  *
- * Charles, 2 octobre 2026 : « le simple petit avion, dans un carré, en bleu
- * comme partout, et il renvoie vers le centre d'édition TOUJOURS ». Chaque
+ * Chaque
  * écran avait son bouton — « Imprimer ou envoyer », « Documents », une
  * imprimante — et la moitié ouvrait autre chose que le centre. Un seul dessin,
  * une seule destination : le centre, ouvert sur ce que l'écran regarde.
@@ -1534,14 +1516,14 @@ export function OuvrirEditions({ titre, taille, disabled, sombre, ...contexte })
   );
 }
 
-/* LE CHEVRON D'UN VOLET (3.1.263) : un seul dessin pour toute ligne ou section qui se
+/* LE CHEVRON D'UN VOLET : un seul dessin pour toute ligne ou section qui se
    déplie — il pivote d'un quart de tour à l'ouverture, gris fermé, principal ouvert. */
 export function Chevron({ ouvert = false, size = 14, className = '' }) {
   return <IconChevronRight size={size} className={`chevron-volet inline-block ${ouvert ? 'chevron-ouvert' : ''} ${className}`} aria-hidden="true" />;
 }
 
 
-/* LE MENU « … » (simplification du 3 décembre 2026 : « une ligne, un clic ouvre ; le reste dans … »). Une ligne de liste ne porte
+/* LE MENU « … ». Une ligne de liste ne porte
    plus cinq icônes : ses gestes secondaires vivent ici, nommés en mots. Les gestes destructifs viennent en dernier, en brique,
    après un filet. `items` : [{ label, onClick, destructif, disabled, cache }]. `libelle` donne un bouton à texte (« Actions »)
    au lieu des trois points. Le menu se pose sur le document (portail), pour ne jamais être rogné par un tableau qui défile. */

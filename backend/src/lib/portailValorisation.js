@@ -1,8 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA DEMANDE DE VALORISATION EN LIGNE, DERRIÈRE LE MUR (3.1.514, Charles, 30 octobre 2026 : « les demandes de VA et le
- * PAE doivent aussi se faire en ligne » ; tranché : la demande quitte Lucie pour le portail, aux règles actuelles,
- * avec un message qui annonce le prix ; l'admission reste au secrétariat).
+ * LA DEMANDE DE VALORISATION EN LIGNE, DERRIÈRE LE MUR.
  *
  * Elle vivait dans Lucie (`routes/portailVA.js`, page publique `/demande-va`) : une porte publique qui écrivait dans
  * la base de Lucie. Désormais l'étudiant agit dans le PORTAIL, qui ne fait que NOTER ses gestes (ouvrir une demande,
@@ -17,7 +15,7 @@
  *
  * LE CANDIDAT (pas encore d'adresse d'institut) : un code d'accès temporaire, envoyé à l'adresse PRIVÉE du dossier,
  * valable jusqu'à ce que l'adresse d'institut soit encodée et au plus 60 jours, renouvelable par le secrétariat ;
- * il ouvre la demande de VA et les documents (Charles, 30 octobre 2026).
+ * il ouvre la demande de VA et les documents.
  */
 import crypto from 'crypto';
 import fs from 'fs';
@@ -39,10 +37,9 @@ export const anneeActive = () => db.prepare('SELECT code FROM annee_scolaire WHE
 /** Ce que le journal de la valorisation inscrit comme auteur d'un geste venu du portail. */
 const auteur = e => ({ user: { id: null, nom: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''} (étudiant, en ligne)`.trim(), role: 'etudiant' } });
 
-// ── LA MOTIVATION, ACQUIS PAR ACQUIS (3.5.006) ─────────────────────────────
+// ── LA MOTIVATION, ACQUIS PAR ACQUIS ─────────────────────────────
 /* CIRCULAIRE 9447, ANNEXES 6 ET 7, ÉTAPE 3 : l'étudiant motive sa demande « au regard de TOUS les acquis
-   d'apprentissage du dossier pédagogique », en citant le numéro de ses pièces (Charles, 31 octobre 2026 :
-   obligatoire pour chaque acquis). Lue par le Conseil dans le dossier (routes/etudiants.js, /dossier). */
+   d'apprentissage du dossier pédagogique », en citant le numéro de ses pièces. Lue par le Conseil dans le dossier (routes/etudiants.js, /dossier). */
 export function migrerMotivation(dbx = db) {
   dbx.exec(`CREATE TABLE IF NOT EXISTS va_motivation (valorisation_id INTEGER NOT NULL, aa_code TEXT NOT NULL,
     texte TEXT NOT NULL, pieces TEXT, le TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (valorisation_id, aa_code))`);
@@ -65,9 +62,8 @@ export function motivationsDe(vid) {
   return m;
 }
 
-// ── L'ADMISSION : CE QUE L'ÉPREUVE VÉRIFIE (3.5.006) ───────────────────────
-/* Charles, 31 octobre 2026 : « vous pouvez passer une épreuve qui vous donne accès à la section ; les compétences
-   nécessaires sont dans les dossiers pédagogiques des premières UE ; maths et français ; donner des exemples ».
+// ── L'ADMISSION : CE QUE L'ÉPREUVE VÉRIFIE ───────────────────────
+/*.
    Les UE d'ENTRÉE : celles dont le titre qui tient lieu des capacités est le CESS (et non une autre UE). Leurs
    capacités préalables, lues dans le dossier pédagogique (`ue.ue_dp`), sans doublon. Les exemples : un texte par
    section, `admission.exemples.<section>` (Configuration → Procédures), écrit par l'école. */
@@ -129,7 +125,7 @@ export function offreVA(e, annee = anneeActive()) {
   const auPAE = new Set(db.prepare('SELECT ue_num FROM etudiant_inscription WHERE etudiant_id = ? AND annee_scolaire = ?')
     .all(e.id, annee).map(x => Number(x.ue_num)));
   const jour = aujourdHui();
-  // Pas de montant tant que « Frais » est fermée pour lui (3.5.548).
+  // Pas de montant tant que « Frais » est fermée pour lui.
   let argent = false; try { argent = fonctionPour('espace.frais', { etudiantId: e.id }); } catch { argent = false; }
   const unites = lignes.map(u => {
     const prix = argent ? prixDUneUE(fi[u.ue_num] ?? null) : { du: null, calcul: null };
@@ -174,8 +170,7 @@ export function etatVA(e, annee = anneeActive()) {
   });
 }
 
-/* CE QUE LA DÉCISION DISPENSE, EN CLAIR (3.5.862, Charles : « être plus clair dans les VA ; en stage, si l'étudiant est dispensé
-   des heures de stage, il faut mettre les conditions ; si la VA n'est pas totale, il faut être clair »). Totale : toute l'unité.
+/* CE QUE LA DÉCISION DISPENSE, EN CLAIR. Totale : toute l'unité.
    Partielle : les cours ou les acquis dispensés, ce qui reste à suivre et à présenter, les conditions du Conseil — et, pour un
    stage, que l'évaluation du stage reste due (la dispense ne s'applique jamais aux évaluations, tests, rapports ou épreuves de
    stage). */
@@ -371,7 +366,7 @@ export async function envoyerCodeCandidat(etudiantId, par, urlPortail) {
   return { ok: true, jusqu_au: jusqu, adresse: e.email_perso };
 }
 
-/** DÈS QU'UN ÉTUDIANT EST INSCRIT DANS LUCIE (Charles) — pour ceux créés depuis la mise en service seulement : sans quoi
+/** DÈS QU'UN ÉTUDIANT EST INSCRIT DANS LUCIE — pour ceux créés depuis la mise en service seulement : sans quoi
  *  la première nuit écrirait à tous les anciens dossiers sans adresse d'institut. */
 export async function codesDOffice(urlPortail) {
   migrerCandidat();

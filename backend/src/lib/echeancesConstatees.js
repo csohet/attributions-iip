@@ -1,8 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — LES ÉCHÉANCES QUE LUCIE VOIT FAITES (3.5.066)
+// Lucie — LES ÉCHÉANCES QUE LUCIE VOIT FAITES
 //
-// Charles, 2 novembre 2026, devant l'analyse « qui fait quoi » : 114 échéances passées non cochées, dont aucune par le
+// devant l'analyse « qui fait quoi » : 114 échéances passées non cochées, dont aucune par le
 // secrétariat — sans doute faites, mais personne ne coche, et Lucie ne fait pas la différence. Tranché : « des échéances
 // qui se cochent seules ». Quand Lucie VOIT le fait dans ses propres données, elle coche l'échéance, au nom de
 // « Lucie (constaté) », et écrit en commentaire ce qu'elle a vu. Elle ne décoche jamais : un constat ne se reprend pas

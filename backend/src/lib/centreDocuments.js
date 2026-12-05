@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LE CENTRE DE DOCUMENTS DE L'ÉTUDIANT (3.5.382, Charles, 12 novembre 2026 : « un centre de documents : une liste en fonction de la
+// LE CENTRE DE DOCUMENTS DE L'ÉTUDIANT (3.5.382: « un centre de documents : une liste en fonction de la
 // situation de l'étudiant ; il clique sur ce dont il a besoin ; Lucie génère avec signature et QR » ; tranché : tout ce qu'un étudiant
 // peut obtenir seul — réussites, inscription, allocations, bulletin, parcours, CEP, SLE… ; deux demandes par pièce et par année ; une
 // ligne au registre, sans copie gardée).
@@ -44,8 +44,7 @@ function catalogue(id, annee) {
   const parcours = !!essai(() => db.prepare('SELECT 1 FROM etudiant_inscription WHERE etudiant_id = ? LIMIT 1').get(id), null);
   const cep = essai(() => cepDe(id, annee), null);
   const l = [];
-  /* UNE PIÈCE PAR SECTION (3.5.666, Charles : un étudiant réorienté — optométrie puis AeSI — recevait ses deux parcours
-     dans une même pièce). Passé par plusieurs sections, il a ses attestations de chaque section à part. */
+  /* UNE PIÈCE PAR SECTION. Passé par plusieurs sections, il a ses attestations de chaque section à part. */
   const secsReussies = reussites ? essai(() => [...new Set(db.prepare("SELECT ue_num, annee_scolaire FROM etudiant_inscription WHERE etudiant_id = ? AND resultat = 'reussi'")
     .all(id).map(x => sectionDuDossier(id, x.ue_num, x.annee_scolaire) || ''))].filter(Boolean), []) : [];
   if (reussites && secsReussies.length > 1) {
@@ -59,12 +58,12 @@ function catalogue(id, annee) {
   if (inscrit(annee)) {
     l.push({ cle: 'attestation_inscription', chemin: `/api/etudiants/${id}/attestation-inscription?annee=${a}` });
     l.push({ cle: 'attestation_allocations', chemin: `/api/etudiants/${id}/attestation-inscription?annee=${a}&variante=allocations` });
-    // La fiche d'inscription (reçu, droits) et les frais portent de l'argent : seulement quand « Frais » est ouverte pour lui (3.5.548).
+    // La fiche d'inscription (reçu, droits) et les frais portent de l'argent : seulement quand « Frais » est ouverte pour lui.
     if (essai(() => fonctionPour('espace.frais', { etudiantId: id }), false)) {
       l.push({ cle: 'fiche_inscription', chemin: `/api/etudiants/${id}/fiche-inscription?annee=${a}` });
       l.push({ cle: 'frais_scolarite', chemin: `/api/frais-scolarite/etudiant/${id}/document?annee=${a}` });
     }
-    // L'attestation STIB (3.5.524) : seulement si Lucie vérifie les seuils de la STIB (moins de 25 ans, heures et jours par semaine).
+    // L'attestation STIB : seulement si Lucie vérifie les seuils de la STIB (moins de 25 ans, heures et jours par semaine).
     if (essai(() => eligibiliteStib(id, annee).ok, false)) l.push({ cle: 'attestation_stib', chemin: `/api/etudiants/${id}/attestation-stib?annee=${a}`, pdf: true });
   }
   if (parcours) {
@@ -81,7 +80,7 @@ function catalogue(id, annee) {
     const prec = inscrit(avant(annee)) ? avant(annee) : annee;
     l.push({ cle: 'annexe2', methode: 'POST', chemin: '/api/annexe2/document', corps: { etudiant_id: id, annee: prec }, annee_piece: prec });
   }
-  /* LES VALORISATIONS ET LES AMÉNAGEMENTS (3.5.396, Charles : « il manque les demandes de VA. AR aussi ? ») : ce qui a été
+  /* LES VALORISATIONS ET LES AMÉNAGEMENTS : ce qui a été
      décidé et notifié — jamais une décision avant sa notification. */
   const vaNotifiee = essai(() => db.prepare('SELECT 1 FROM etudiant_valorisation WHERE etudiant_id = ? AND annee_scolaire = ? AND notifie_le IS NOT NULL LIMIT 1').get(id, annee), null);
   if (vaNotifiee) l.push({ cle: 'valorisation_notification', chemin: `/api/etudiants/${id}/valorisations/notification?annee=${a}&toutes=1`, nom: 'Notification des décisions de valorisation' });
@@ -93,7 +92,7 @@ function catalogue(id, annee) {
     l.push({ cle: 'amenagement_formulaire', chemin: `/api/amenagements/dossier/${ar.id}/piece/formulaire`, nom: 'Aménagement raisonnable — ma demande' });
     if (ar.notifie_le) l.push({ cle: 'amenagement_notification', chemin: `/api/amenagements/dossier/${ar.id}/piece/notification`, nom: 'Aménagement raisonnable — notification de la décision' });
   }
-  /* LES MOTIVATIONS D'AJOURNEMENT ET DE REFUS (3.5.398, Charles : « ne devrait plus y être ; on génère ! ») : une par unité et
+  /* LES MOTIVATIONS D'AJOURNEMENT ET DE REFUS : une par unité et
      par session, dès que la séance de son organisation (ou de toute l'unité) est close. */
   const decisions = essai(() => db.prepare(`SELECT r.ue_num, r.session, r.resultat, (SELECT ue_nom FROM ue WHERE ue_num = r.ue_num ORDER BY (annee_scolaire = ?) DESC LIMIT 1) AS ue_nom
       FROM deliberation_resultat r JOIN etudiant_inscription i ON i.etudiant_id = r.etudiant_id AND i.ue_num = r.ue_num AND i.annee_scolaire = r.annee_scolaire
@@ -126,8 +125,8 @@ export async function composerCentre(id, code, { apercu = false, donnees = null 
   const annee = anneeActive();
   const x = catalogue(id, annee).find(p => p.code === code);
   if (!x) return { statut: 404, erreur: 'Cette pièce n’est pas disponible pour votre situation.' };
-  /* LES IMPAYÉS FERMENT LES PIÈCES (3.5.913, Charles : « les résultats oui, aucune attestation ») : refusé ici aussi, pas seulement à
-     l'écran du portail. L'aperçu de la direction voit la même chose que l'étudiant (3.5.916). */
+  /* LES IMPAYÉS FERMENT LES PIÈCES : refusé ici aussi, pas seulement à
+     l'écran du portail. L'aperçu de la direction voit la même chose que l'étudiant. */
   {
     let reste = 0;
     try { reste = Number((await import('../routes/fraisScolarite.js')).calculerFrais(id, annee)?.restant) || 0; } catch { reste = 0; }
@@ -139,13 +138,13 @@ export async function composerCentre(id, code, { apercu = false, donnees = null 
   const { signServiceToken } = await import('../middleware/auth.js');
   const port = process.env.PORT || 3001;
   const h = { Authorization: `Bearer ${signServiceToken()}` };
-  /* LES PIÈCES D'UN ÉTUDIANT D'ESSAI (3.5.540, Charles : « mettre sur chaque document produit pour ce test : Spécimen — Essai ») : la
+  /* LES PIÈCES D'UN ÉTUDIANT D'ESSAI : la
      route compose sans rien inscrire au registre des pièces authentiques (en-tête X-Lucie-Specimen), et la pièce porte « SPÉCIMEN — ESSAI »
      en travers de chaque page. */
   const pieceEssai = etudiantDEssai(id);
   if (pieceEssai) h['X-Lucie-Specimen'] = '1';
   if (x.methode === 'POST') h['Content-Type'] = 'application/json';
-  // Ce que l'étudiant a tapé pour la pièce (le numéro MOBIB de la STIB, 3.5.533).
+  // Ce que l'étudiant a tapé pour la pièce.
   let chemin = x.chemin;
   if (x.cle === 'attestation_stib' && /^\d{19}$/.test(String(donnees?.mobib || ''))) chemin += `&mobib=${donnees.mobib}`;
   if (pieceEssai && x.pdf) chemin += `${chemin.includes('?') ? '&' : '?'}specimen=1`;
@@ -153,7 +152,7 @@ export async function composerCentre(id, code, { apercu = false, donnees = null 
     body: x.methode === 'POST' ? JSON.stringify(x.corps) : undefined, signal: AbortSignal.timeout(40000) });
   const type = rep.headers.get('content-type') || '';
   let html = '';
-  // UNE PIÈCE QUI ARRIVE DÉJÀ EN PDF (un formulaire officiel rempli, 3.5.524) se délivre telle quelle.
+  // UNE PIÈCE QUI ARRIVE DÉJÀ EN PDF se délivre telle quelle.
   let pdfDirect = null;
   if (type.includes('application/pdf')) {
     if (!rep.ok) return { statut: rep.status, erreur: 'La pièce n’a pas pu être composée. Adressez-vous au secrétariat.' };
@@ -173,7 +172,7 @@ export async function composerCentre(id, code, { apercu = false, donnees = null 
   const nom = `${code}_${x.nom}`.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9-]+/g, '_').slice(0, 90) + '.pdf';
   if (!apercu) {
     db.prepare('INSERT INTO centre_delivrance (etudiant_id, code, annee_scolaire, reference) VALUES (?,?,?,?)').run(id, code, annee, reference);
-    // UNE LIGNE AU REGISTRE DES ENVOIS, SANS COPIE (tranché par Charles) : qui, quoi, quand, la référence du QR.
+    // UNE LIGNE AU REGISTRE DES ENVOIS, SANS COPIE : qui, quoi, quand, la référence du QR.
     essai(() => {
       const e = db.prepare('SELECT nom, prenom, email_ecole FROM etudiant WHERE id = ?').get(id) || {};
       const qui = `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim();
@@ -186,7 +185,7 @@ export async function composerCentre(id, code, { apercu = false, donnees = null 
   return { pdf, nom };
 }
 
-/* LA DÉSINSCRIPTION EN LIGNE (3.5.392) : l'état (le programme, le calcul du RDE, les demandes) ou la demande elle-même, datée par Lucie. */
+/* LA DÉSINSCRIPTION EN LIGNE : l'état (le programme, le calcul du RDE, les demandes) ou la demande elle-même, datée par Lucie. */
 async function desinscriptionEnLigne(q, json) {
   const { apercu, demander, desinscriptionsDe } = await import('./desinscription.js');
   const { fonctionPour } = await import('./fonctions.js');
@@ -198,7 +197,7 @@ async function desinscriptionEnLigne(q, json) {
   if (q.action === 'desins_etat') {
     const tout = apercu(id, annee);
     const choix = ues ? apercu(id, annee, { ues }) : tout;
-    // Pas de montant tant que « Frais » est fermée pour lui (3.5.548) : la règle, sans les sommes.
+    // Pas de montant tant que « Frais » est fermée pour lui : la règle, sans les sommes.
     if (!fonctionPour('espace.frais', { etudiantId: id })) {
       return json(q.id, 200, { annee, programme: tout.unites || [], apercu: choix.erreur ? null : { ...choix, frais: null }, erreur: choix.erreur || null,
         demandes: demandes.map(d => ({ ...d, rembourse: null, reste_du: null })), sans_montants: true });
@@ -214,7 +213,7 @@ async function desinscriptionEnLigne(q, json) {
 /** La boucle : les demandes du portail (liste ou pièce), jugées et rendues. */
 export async function relayerCentre(appel) {
   const r = await appel('GET', '/interne/centre/requetes');
-  // Le dernier retour vu par le portail (3.5.406), lisible dans portail_etape « centre:portail ».
+  // Le dernier retour vu par le portail, lisible dans portail_etape « centre:portail ».
   if (r?.traces?.length) { try {
     db.exec('CREATE TABLE IF NOT EXISTS portail_etape (etape TEXT PRIMARY KEY, ok_le TEXT, erreur TEXT, erreur_le TEXT, duree_ms INTEGER, n INTEGER)');
     db.prepare(`INSERT INTO portail_etape (etape, erreur, erreur_le) VALUES ('centre:portail', ?, datetime('now'))
@@ -224,7 +223,7 @@ export async function relayerCentre(appel) {
   if (!l.length) return 0;
   const json = (id, statut, corps) => ({ id, statut, type: 'application/json; charset=utf-8', corps: Buffer.from(JSON.stringify(corps)).toString('base64') });
   const reponses = [];
-  // LA TRACE (3.5.403, Charles : « il est bloqué sur un document ») : chaque demande note sa durée et son issue dans `portail_etape`
+  // LA TRACE : chaque demande note sa durée et son issue dans `portail_etape`
   // (étape « centre:<action> »), lisible sans les journaux du serveur.
   const tracer = (q, t0, erreur) => { try {
     db.exec('CREATE TABLE IF NOT EXISTS portail_etape (etape TEXT PRIMARY KEY, ok_le TEXT, erreur TEXT, erreur_le TEXT, duree_ms INTEGER, n INTEGER)');
@@ -249,7 +248,7 @@ export async function relayerCentre(appel) {
     } catch (e) { reponses.push(json(q.id, 502, { error: 'Lucie n’a pas pu composer la pièce : ' + e.message })); }
     const r = reponses[avant];
     tracer(q, t0, r && r.statut >= 400 ? `${r.statut} ${Buffer.from(r.corps || '', 'base64').toString('utf8').slice(0, 300)}` : null);
-    // Sa référence d'authenticité part AVANT la pièce (3.5.476) : le QR scanné dès réception doit la retrouver.
+    // Sa référence d'authenticité part AVANT la pièce : le QR scanné dès réception doit la retrouver.
     if (r?.type === 'application/pdf') {
       try { const { transmettreAuthentiques } = await import('./portailSync.js'); await transmettreAuthentiques(1); }
       catch (x) { tracer(q, t0, `registre d’authenticité : ${x.message}`); }

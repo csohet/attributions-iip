@@ -50,7 +50,7 @@ import { ROLES_GRILLE, grillePermise, grilleUE, grilleCours, pieceGrille, excelG
 const r = Router();
 
 /** Un ETP vaut 800 périodes en charge théorique ; le cours technique compte double. */
-/* Les lignes de la pièce « dates des UE » (3.5.686) : une par UE et organisation, dates au format jj/mm/aaaa. */
+/* Les lignes de la pièce « dates des UE » : une par UE et organisation, dates au format jj/mm/aaaa. */
 function lignesDatesUE(p) {
   const jour = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
   const secs = sectionsControle(p);
@@ -200,7 +200,7 @@ function barres({ donnees, unite = '' }) {
 }
 
 /**
- * LE CAMEMBERT (Charles, 6 octobre 2026 : « des camemberts pour sexe, pays… »).
+ * LE CAMEMBERT.
  * Un anneau SVG — le trou porte le total, la légende dit chaque part avec son
  * pourcentage. Couleurs en hexadécimal : c'est une pièce imprimée (les
  * attributs `fill` ne lisent pas les variables CSS). Une part « non
@@ -238,7 +238,7 @@ export function camembert(titre, parts, { total = null, note = '' } = {}) {
     ${note ? `<div class="fin">${note}</div>` : ''}</div>`;
 }
 /**
- * EN BREF (Charles, 6 octobre 2026 : « plus de phrases de synthèse »). Ce que
+ * EN BREF. Ce que
  * la pièce démontre, en phrases, en tête — calculées, jamais rédigées à la
  * main : une phrase écrite d'avance mentirait l'année suivante. Une donnée
  * trop peu remplie ne fait pas de conclusion : la phrase dit ce qui manque.
@@ -312,7 +312,7 @@ export const STYLE_REPORTING = `
 /**
  * ── LA GRILLE DE SECTION ──────────────────────────────────────────────────
  *
- * La pièce que Jérôme sortait tous les ans, et qui a disparu avec l'écran qui
+ * La pièce que la direction sortait tous les ans, et qui a disparu avec l'écran qui
  * la portait. Elle n'est ni un tableau ni un rapport de reporting : c'est la
  * STRUCTURE d'un cursus, et elle se lit en descendant — bloc, unité, cours —
  * avec les sous-totaux à chaque palier.
@@ -448,7 +448,7 @@ function documentGrilleSection(p) {
          deux façons de dire la même chose, dont aucune ne se voit en
          balayant la page. La bande le dit une fois, en couleur ; le rappel
          minuscule disparaît. */
-      /* DEUX TONS, UNE POLICE (Charles, 27 septembre 2026 : « pas beau :
+      /* DEUX TONS, UNE POLICE (« pas beau :
          plein de couleurs, pas les mêmes polices, le rectangle orange ; BA
          devrait être décalé à droite »). Le bloc se dit par un LISERÉ droit
          à sa couleur — orange, bleu clair, marine — sur un fond pâle de la
@@ -656,8 +656,7 @@ function lignesEtpCursus(p) {
     }));
 }
 
-/* LES GRAPHIQUES DES STATISTIQUES (Charles, 6 octobre 2026 : « des
-   graphiques pour que cela soit sexy »). Les couleurs du logo pour les
+/* LES GRAPHIQUES DES STATISTIQUES. Les couleurs du logo pour les
    catégories, le rose de la HELB pour son contrat, et un GRIS PÂLE pour ce qui
    n'est pas renseigné : la part inconnue se voit, elle ne disparaît pas. */
 const GRIS_INCONNU = '#94a3b8';
@@ -882,8 +881,7 @@ function documentCoutFormations(p) {
       <td class="n">${k0(tot.cout_complet)}</td><td class="n">${ins ? k0(tot.cout_complet / ins) : '—'}</td></tr></tfoot></table>
     <p class="fin">${ST.AUTRE.periodes ? `${n0(ST.AUTRE.periodes)} période(s) portées par un membre sans statut CC ou EXP sont comptées dans le coût, hors pourcentages CC / EXP. ` : ''}${d.type_defaut ? `${n0(d.type_defaut)} période(s) sans type de cours ont été comptées au tarif des cours généraux. ` : ''}${d.sans_tarif ? `<b>${n0(d.sans_tarif)} période(s) sans niveau ou sans tarif ne sont pas valorisées.</b> ` : ''}Un étudiant inscrit dans deux sections compte dans chacune.</p>`;
 
-  /* LES ETP PAR SECTION (Charles, 8 octobre 2026 : « avant les chiffres par section
-     en €, les ETP par section — le total, les CC, les EXP »). Comme Pilotage :
+  /* LES ETP PAR SECTION. Comme Pilotage :
      périodes CT ÷ 800 + périodes PP ÷ 1 000, sur les périodes du coût des cours
      (hors congé, hors Z ; une unité partagée au prorata des étudiants). */
   const e2 = n => (n ? n.toFixed(2).replace('.', ',') : '—');
@@ -897,8 +895,7 @@ function documentCoutFormations(p) {
     <p class="fin">ETP = périodes de cours généraux et techniques (CT) ÷ 800 + périodes de pratique professionnelle (PP) ÷ 1 000, comme dans Pilotage.
       Les périodes sont celles du coût des cours : lignes en congé et activités Z exclues ; une unité partagée (tronc commun) répartie entre ses sections
       au prorata de leurs étudiants. Les fonctions (direction, secrétariat, coordinations hors périodes) n'y sont pas.</p>`;
-  /* LE COÛT MOYEN BRUT PONDÉRÉ (Charles, 8 octobre 2026 : « la haute école
-     parle en coût moyen brut »). Une valeur par niveau × le total des périodes
+  /* LE COÛT MOYEN BRUT PONDÉRÉ. Une valeur par niveau × le total des périodes
      attribuées, à côté du coût détaillé de la circulaire. */
   const C = Y.cmb;
   const tCmb = !C.lignes.length ? '<p class="fin">Aucune période attribuée cette année.</p>' : `<table class="serre"><thead><tr><th>Niveau</th>${
@@ -919,13 +916,11 @@ function documentCoutFormations(p) {
       C.a_regler.length ? ` <b>Coût moyen brut à régler pour : ${C.a_regler.map(esc).join(', ')}</b> (Configuration → Coût des périodes) — ses périodes sont comptées, sans montant.` : ''}${
       C.sans_niveau ? ` ${n0(C.sans_niveau)} période(s) portées par une unité sans niveau déclaré ne sont pas réparties.` : ''}</p>`;
   const sexConnu = tot.periodes - SX.NR.periodes;
-  /* FEMMES ET HOMMES : DES PERSONNES, PAS DES PÉRIODES (Charles, 7 octobre
-     2026 : « pas de sens — on donne le sexe par humain présent ; en AeSI,
-     84 humains »). Les étudiants inscrits (hors archivés) et les membres du
+  /* FEMMES ET HOMMES : DES PERSONNES, PAS DES PÉRIODES. Les étudiants inscrits (hors archivés) et les membres du
      personnel de la section, comptés comme dans les chiffres clés ; l'ensemble
      compte chacun une fois. */
   const H = d.humains;
-  // LE SEXE ET LES NATIONALITÉS (Charles, 8 octobre 2026) : Belgique, Union
+  // LE SEXE ET LES NATIONALITÉS : Belgique, Union
   // européenne, hors Union — les pourcentages sur ce qui est renseigné.
   const ligneSexe = (lib, x) => { const c = (x?.n || 0) - (x?.sexe_inconnu || 0); const cn = (x?.n || 0) - (x?.nat_inconnue || 0); return `<tr><td>${lib}</td><td class="n">${n0(x?.n)}</td>
       <td class="n">${n0(x?.F)}</td><td class="n">${n0(x?.M)}</td><td class="n">${n0(x?.X)}</td><td class="n">${n0(x?.sexe_inconnu)}</td>
@@ -946,9 +941,7 @@ function documentCoutFormations(p) {
 
   // LES DROITS ET LES FRAIS : ce que paient les étudiants, et à qui cela revient.
   const R = d.recettes || {};
-  /* CE QUE DOIT UN TIERS (Charles, 7 octobre 2026 : « pour le total dû en DI à
-     la FWB, il faut mettre le total du DI, mais il sera négatif et dû par la
-     HE »). La section d'Orthoptie porte ses droits en négatif — ils ne sont pas
+  /* CE QUE DOIT UN TIERS. La section d'Orthoptie porte ses droits en négatif — ils ne sont pas
      perçus par l'établissement, la HELB les doit — et le total du DI les compte. */
   const tRecettes = `<table class="serre"><thead><tr><th>Section</th>${['DI (€)', 'DIS (€)', 'Frais adm. (€)', 'Total dû (€)',
       'Versé (€)', 'Frais / étudiant (€)'].map(c => `<th class="n">${c}</th>`).join('')}</tr></thead>
@@ -957,8 +950,7 @@ function documentCoutFormations(p) {
       const ligne = !(dû || x.verse) && t ? '' : `<tr><td>${esc(S.section)}</td>
       <td class="n">${k0(x.di)}</td><td class="n">${k0(x.dis)}</td><td class="n">${k0(x.frais)}</td><td class="n g">${k0(dû)}</td>
       <td class="n">${k0(x.verse)}</td><td class="n">${S.inscrits ? k0(dû / S.inscrits) : '—'}</td></tr>`;
-      /* PERÇU PAR LA HELB : 0 POUR L'ÉTABLISSEMENT, AVEC LE BADGE (Charles, 8 octobre
-         2026 : « le dû par la HELB va mal passer ; je mettrais 0 avec le badge HELB »). */
+      /* PERÇU PAR LA HELB : 0 POUR L'ÉTABLISSEMENT, AVEC LE BADGE. */
       const lt = !t ? '' : `<tr><td>${esc(S.section)}${pastilleHelb}<span class="fin"> perçu par ${esc(t.payeur)} · ${n0(t.etudiants)} étudiant(s)</span></td>
       <td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n g">0</td><td class="n">0</td><td class="n">0</td></tr>`;
       return ligne + lt; }).join('')}</tbody>
@@ -975,9 +967,7 @@ function documentCoutFormations(p) {
       ce que l'établissement perçoit (droit d'inscription et frais administratifs : ${eur((R.di || 0) + (R.frais || 0))})
       en couvre ${tot.cout_complet && ((R.di || 0) + (R.frais || 0)) ? pc((R.di || 0) + (R.frais || 0), tot.cout_complet) : '—'}.</p>`;
 
-  /* LES FONCTIONS, REGROUPÉES — SANS LES NOMS (Charles, 7 octobre 2026 : « on
-     enlève les noms, on regroupe par fonction, on met HELB si nécessaire ; les
-     comptes sont bons »). Une ligne par fonction et par formule ; la part HELB
+  /* LES FONCTIONS, REGROUPÉES — SANS LES NOMS. Une ligne par fonction et par formule ; la part HELB
      d'une fonction a sa propre ligne. */
   const groupesF = Y.fonctions;
   const coutEnPeriodes = Y.cout_en_periodes;
@@ -1000,9 +990,7 @@ function documentCoutFormations(p) {
       propre ligne. Réglages : Configuration → Coût des périodes ; ETP : onglet Fonctions de la fiche.</p>`
     : '<p class="fin">Aucune fonction encodée pour cette année (onglet Fonctions de la fiche du personnel).</p>';
 
-  /* LE COÛT COMPLET, POSTE PAR POSTE (Charles, 7 octobre 2026 : « cours /
-     fonctions, c'est trop peu clair ; il faut détailler cours, admin,
-     coordination… ça comprend la HE ? »). Oui : cours et fonctions HELB y
+  /* LE COÛT COMPLET, POSTE PAR POSTE. Oui : cours et fonctions HELB y
      sont, et se lisent à part. */
   const postesCouleurs = Y.postes.map(x => ({ ...x, nom: esc(x.nom) }));
 
@@ -1018,8 +1006,7 @@ function documentCoutFormations(p) {
         <td class="n">${calc(x.per_ct, x.tarif_ct ?? u.tarif_ct, x.cout_ct)}</td><td class="n">${calc(x.per_pp, x.tarif_pp ?? u.tarif_pp, x.cout_pp)}</td>
         <td class="n">${eur(x.cout)}</td></tr>`; }).join('')}`).join('')}`).join('');
 
-  /* LE DROIT ET LES FRAIS, UNITÉ PAR UNITÉ, AVEC LA FORMULE (Charles,
-     7 octobre 2026). Ce que paie UN étudiant pour cette unité, puis × les
+  /* LE DROIT ET LES FRAIS, UNITÉ PAR UNITÉ, AVEC LA FORMULE. Ce que paie UN étudiant pour cette unité, puis × les
      inscrits de la section ; les forfaits une fois par étudiant, à la section.
      Théorique : ni plafond de 800, ni exonération, ni dispense. */
   const bd = d.sections.find(S => (S.droits_ues || []).length)?.droits_ues[0]?.droits;
@@ -1149,7 +1136,7 @@ function documentCoutFormations(p) {
     nom: `Rapport-statistique-${p.annee}.html`,
     orientation: 'paysage',
     styles: STYLE_RAPPORT + STYLE_REPORTING + STYLE_STATS + `
-      /* PAS DE PARTIE COUPÉE (Charles, 7 octobre 2026) : un bloc court tient sur
+      /* PAS DE PARTIE COUPÉE : un bloc court tient sur
          sa page ou passe à la suivante ; une partie longue, ou qui doit se lire
          seule, ouvre une page. */
       section.bloc { break-inside: avoid; page-break-inside: avoid; }
@@ -1161,10 +1148,7 @@ function documentCoutFormations(p) {
 }
 
 /**
- * LES LISTES PAR UNITÉ, EN PARTIES (Charles, 7 octobre 2026 : « première partie
- * les étudiants inscrits dans TOUS les cours, sans aucune VA, ni dispense, ni
- * report de notes, et qui n'ont JAMAIS réussi l'UE ; puis la liste des étudiants
- * qui ont des dispenses »). Une page par unité :
+ * LES LISTES PAR UNITÉ, EN PARTIES. Une page par unité :
  *   A. à suivre en entier ;
  *   B. avec dispense — VA totale ou partielle, report de notes — et ce qui est
  *      dispensé, cours par cours ;
@@ -1194,7 +1178,7 @@ export function donneesListesUE(annee, section) {
         MAX(COALESCE(i.dispense_complete, 0)) AS dispense_complete
       FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
      WHERE i.annee_scolaire = ? AND i.ue_num = ?
-       -- Un archivé sans résultat n'est pas sur la liste (3.1.469).
+       -- Un archivé sans résultat n'est pas sur la liste.
        AND (COALESCE(e.sortie_statut, '') <> 'archive' OR i.resultat IS NOT NULL)
      GROUP BY e.id ORDER BY upper(e.nom), e.prenom`);
   const vas = db.prepare(`SELECT etudiant_id, annee_scolaire, type, cible, cible_detail, porte, decision_le
@@ -1228,7 +1212,7 @@ export function donneesListesUE(annee, section) {
         C.push({ ...ligne, detail: reussPar.has(e.id) ? `réussie en ${reussPar.get(e.id)}` : `${(totaleAvant.porte || 'va').toUpperCase()} totale en ${totaleAvant.annee_scolaire}` });
         continue;
       }
-      /* B. Ce qui est dispensé cette année, dit cours par cours — LA règle de lib/dispenses.js (3.5.271) : une VA totale
+      /* B. Ce qui est dispensé cette année, dit cours par cours — LA règle de lib/dispenses.js : une VA totale
          dispense de l'unité, une VAP par cours et un report de note dispensent d'un cours ; une VA partielle par ACQUIS ne
          dispense d'aucun cours (l'étudiant suit l'unité, la mention le dit). */
       const d = dispUE.get(e.id);
@@ -1248,12 +1232,11 @@ export function donneesListesUE(annee, section) {
   return out;
 }
 
-/* LES LISTES D'EXAMENS (3.5.123, Charles : « le secrétariat doit pouvoir sortir des listes pour les examens avec le prof, la
-   date, le local » — les dates sont celles du calendrier des sessions, Organisation → Calendrier des sessions). Une épreuve =
+/* LES LISTES D'EXAMENS. Une épreuve =
    un cours (ou l'unité) daté dans `epreuve_session1` (1re session) ou `deliberation_session2` (2e) ; ses étudiants : les
    inscrits de l'unité en 1re session, les ajournés qui représentent CE cours en 2e (`aRepresenterParCours`) ; ses
    professeurs : les attributions du cours. Triées par date et heure. */
-/* LES LISTES D'EXAMENS ont quitté ce catalogue (3.5.296) : elles sortent d'Éditions → Étudiants → Examens (lib/examens.js), avec
+/* LES LISTES D'EXAMENS ont quitté ce catalogue : elles sortent d'Éditions → Étudiants → Examens (lib/examens.js), avec
    les pièces de la procédure — une seule porte. */
 
 const MOTIFS_ABSENCE = { maladie_1j: "Maladie d'un jour", maladie: 'Maladie', maternite: 'Maternité', accident_travail: 'Accident du travail',
@@ -1296,7 +1279,7 @@ function registreAbsences(p) {
   } catch { /* table absente */ }
   return lignes.sort((x, y) => x.date.localeCompare(y.date) || x.nom.localeCompare(y.nom, 'fr'));
 }
-/* LE REGISTRE MATRICULE DES APPRENANTS ET DI (3.5.238, circulaire 9764, note 12) : « organisé par ordre alphabétique, il recense
+/* LE REGISTRE MATRICULE DES APPRENANTS ET DI : « organisé par ordre alphabétique, il recense
    tous les apprenants inscrits à tout moment de l'année académique et reprend, sous forme de colonnes, les informations de la fiche
    d'inscription : nom, prénom, date de naissance, codes des UE suivies, montant du DI ou motif d'exemption. Il regroupe l'ensemble des
    étudiants inscrits dans des UE dont la date du 1er/10e se situe au cours de cette année académique. » Édité à la fin de l'année,
@@ -1366,8 +1349,7 @@ function documentRegistreMatricule(p) {
   };
 }
 
-/* LE CANEVAS HORAIRE DES EXAMENS (3.5.252, Charles, 9 novembre 2026 : « nous devons sortir ce document, dans cette mise en page ;
-   mon secrétariat encode à la main » — le classeur « CANEVAS HORAIRE EXAMENS JANVIER 2027 OPTO ORTHO »). Une ligne par épreuve
+/* LE CANEVAS HORAIRE DES EXAMENS. Une ligne par épreuve
    (calendrier des sessions + détail d'Examens : préparer) ET par séance de cours de l'horaire sur la période, rangées par date et
    heure, dans les colonnes du classeur : section, année, date, début, fin, fin avec 1/3 de temps (si un étudiant de l'unité a
    l'aménagement « temps supplémentaire »), examen/cours/formation, titulaire(s), surveillances 1 à 6, type (COURS, EXAMEN ÉCRIT,
@@ -1473,8 +1455,7 @@ export function documentCanevas(p) {
   };
 }
 
-/* CE QUI MANQUE AUX ÉVALUATIONS ET AUX DATES DES UE (3.5.239, Charles, 8 novembre 2026 : « peut-on sortir la liste des
-   évaluations pour voir ce qui manque ? et les dates UE ? » ; « fais-en un rapport dans Éditions »). Pour chaque UE qui a des
+/* CE QUI MANQUE AUX ÉVALUATIONS ET AUX DATES DES UE. Pour chaque UE qui a des
    inscrits : chaque cours et son épreuve de 1re session (calendrier des sessions, `epreuve_session1` ; une épreuve d'unité
    entière, cours vide, couvre tous ses cours), date, heure, local, professeurs ; et chaque organisation, ses dates et sa
    délibération de 1re session. La seconde session n'y est pas : elle se pose après chaque délibération. */
@@ -1696,7 +1677,7 @@ function documentChiffresCles(p) {
   const repartition = (comptes, libs, connu) => (connu
     ? Object.entries(comptes).sort((a, b) => b[1] - a[1]).map(([k, c]) => `${esc(libs[k] || k)} : ${c}`).join(' · ')
     : 'non renseigné');
-  /* PAR SECTION (3.5.287, Charles : « le type de titre d'entrée par section — CESS, etc. — et si chômeur, travailleur… ») : une
+  /* PAR SECTION : une
      ligne par section, une colonne par valeur présente ; le nombre et sa part parmi les fiches renseignées de la section. */
   const parSection = (k, kc, liste, titre) => {
     const codes = liste.filter(([c]) => d.lignes.some(l => l.etudiants[k]?.[c]));
@@ -1823,8 +1804,7 @@ function documentChiffresCles(p) {
   };
 }
 
-/* LA DOTATION ORGANIQUE, AU TABLEAU DE LA FELSI (3.5.322, Charles, 11 novembre 2026 : « pouvoir sortir ce tableau de Gestion avec
- * une jolie mise en page »). L'année civile = la première de l'année académique choisie (2026-2027 → 2026). Les colonnes du modèle
+/* LA DOTATION ORGANIQUE, AU TABLEAU DE LA FELSI. L'année civile = la première de l'année académique choisie (2026-2027 → 2026). Les colonnes du modèle
  * FELSI : dotation, banque 1 %, utilisé janvier-juin (24 sem.), prévisions septembre-décembre (16 sem.), total (4 + 5 + 6),
  * disponible (3 − 4 − 5 − 6). Les dépassements d'enveloppes que Lucie impute à l'organique entrent dans les prévisions. */
 function donneesFelsi(annee) {
@@ -2301,7 +2281,7 @@ function documentEtpCursus(p) {
   };
 }
 
-/* ── LES LISTES DU SECRÉTARIAT (3.5.908, Charles, 2 décembre 2026) ─────────────────────────────────────────────────────────── */
+/* ── LES LISTES DU SECRÉTARIAT ─────────────────────────────────────────────────────────── */
 const escR = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const frR = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const hhR = h => (h ? String(h).slice(0, 5).replace(':', 'h') : '');
@@ -2320,7 +2300,7 @@ function agendaDates(p) {
   const voulus = new Set(p.elements?.length ? p.elements : ELEMENTS_DATES.filter(e => e.defaut).map(e => e.v));
   const out = [], vus = new Set();
   const lignes = lignesCalendrier({ annee: p.annee, section: p.section || null });
-  // Une délibération réunit les professeurs de TOUS les cours de l'unité (3.5.911, Charles : « pour l'examen il met les profs, pour la délibération pas »).
+  // Une délibération réunit les professeurs de TOUS les cours de l'unité.
   const profsUE = new Map();
   for (const l of lignes) {
     const k = `${l.section}|${l.ue_num}`, set = profsUE.get(k) || new Set();
@@ -2445,7 +2425,7 @@ function documentReservationsVisites(p) {
       : '<p class="fin">Aucune réservation pour cette sélection.</p>' };
 }
 
-/* 4. LA SYNTHÈSE DES FINANCES DE L'ANNÉE (3.5.920, Charles : « peut-on sortir un document de synthèse » — les finances 2026-2027) :
+/* 4. LA SYNTHÈSE DES FINANCES DE L'ANNÉE :
    inscrits, en ordre, en dette et pour combien, à rembourser, plans d'étalement et retards, par section ; puis les échéances en retard. */
 function syntheseFinances(p) {
   let ids = [];
@@ -2561,7 +2541,7 @@ export const RAPPORTS = [
     },
   },
   {
-    /* L'IIP ET LA HELB SUR PLUSIEURS ANNÉES (3.5.428, lib/rapportIipHelb.js) : la pièce que demande la Haute École — la charge,
+    /* L'IIP ET LA HELB SUR PLUSIEURS ANNÉES : la pièce que demande la Haute École — la charge,
        le coût, les coordinations et le cadre administratif d'une section, année par année, en graphiques. */
     id: 'iip-helb-annees', domaine: 'gestion', params: ['annees', 'section', 'reglages'],
     roles: ['admin', 'directeur', 'directeur_adjoint'],
@@ -2601,7 +2581,7 @@ export const RAPPORTS = [
   },
 
   // ── PERSONNEL ───────────────────────────────────────────────────────────
-  /* LE REGISTRE DES ABSENCES DU PERSONNEL (3.5.229, circ. 9760 V.15.1.1, AGCF du 28/02/1994). Par jour, les membres du personnel
+  /* LE REGISTRE DES ABSENCES DU PERSONNEL. Par jour, les membres du personnel
      absents ; pour un enseignant, seulement les jours où son horaire le met en service. Durée prévue, motif et fin effective pour une
      absence de plus d'un mois ; une colonne d'observations pour les justificatifs. Sources : les absences du dossier du personnel
      (`absence_personnel`) et celles que les enseignants signalent (`absence_prof`). Consultable par le membre du personnel et
@@ -2729,8 +2709,7 @@ export const RAPPORTS = [
   },
 
   {
-    /* LE COÛT RÉEL DES FORMATIONS (Charles, 6 octobre 2026 — circulaire des
-       conventions n° 9789 ; montants réglables dans Configuration). */
+    /* LE COÛT RÉEL DES FORMATIONS. */
     id: 'cout-formations', domaine: 'gestion', params: ['annee'],
     libelle: 'Rapport statistique',
     aide: "Coûts et recettes des formations : ce que coûtent les cours et les fonctions, et ce que rapportent droits et frais — par section et par unité, formules écrites.",
@@ -2749,9 +2728,7 @@ export const RAPPORTS = [
     document: (p) => documentCoutFormations(p),
   },
   {
-    /* LES CHIFFRES CLÉS PAR SECTION (Charles, 6 octobre 2026 — conseil
-       d'entreprise : ETP, étudiants, UE, nationalités ; « c'est pour l'année
-       en cours »). Chaque donnée personnelle dit combien de fiches la portent. */
+    /* LES CHIFFRES CLÉS PAR SECTION. Chaque donnée personnelle dit combien de fiches la portent. */
     id: 'chiffres-cles', domaine: 'gestion', params: ['annee'],
     libelle: 'Chiffres clés par section',
     aide: "Étudiants (sexe, âge, nationalités, diplômes), personnel, ETP et offre, section par section — avec le taux de remplissage de chaque donnée.",
@@ -2782,8 +2759,7 @@ export const RAPPORTS = [
    * un écran de plus. LE CATALOGUE EST LA SEULE PORTE.
    */
   {
-    /* LES STATISTIQUES DU PERSONNEL (Charles, 6 octobre 2026 — conseil
-       d'entreprise : « je veux les statistiques pour les profs »). */
+    /* LES STATISTIQUES DU PERSONNEL. */
     id: 'statistiques-personnel', domaine: 'personnel', params: ['annee'],
     libelle: 'Statistiques du personnel',
     aide: "Statut, nomination, employeur, charge individuelle, domicile, sexe, âge et nationalité — en graphiques, section par section, avec la part des fiches renseignées.",
@@ -2972,9 +2948,7 @@ export const RAPPORTS = [
   },
 
   {
-    /* LA RÉPARTITION DES ACQUIS PAR COURS ET PAR UNITÉ (Charles, 6 octobre
-       2026 : « je souhaiterais pouvoir imprimer la répartition des AA par
-       cours/UE »). Lue dans structureUE — la fonction même de la
+    /* LA RÉPARTITION DES ACQUIS PAR COURS ET PAR UNITÉ. Lue dans structureUE — la fonction même de la
        délibération : la pièce dit ce qui sera calculé, pas ce qu'on croit
        avoir paramétré. Une bande par unité ; le cours, ses périodes et son
        poids sur sa première ligne ; puis ses acquis et leurs points. */
@@ -3014,7 +2988,7 @@ export const RAPPORTS = [
   },
 
   {
-    /* LES LISTES PAR UNITÉ, EN PARTIES (Charles, 7 octobre 2026). */
+    /* LES LISTES PAR UNITÉ, EN PARTIES. */
     id: 'listes-par-ue', domaine: 'etudiants', params: ['annee', 'section'],
     libelle: 'Listes par unité — à suivre, dispenses, déjà acquises',
     aide: "Une page par unité : A. les étudiants qui suivent tout (ni VA, ni dispense, ni report, jamais réussie), B. ceux qui ont une dispense — et laquelle, C. ceux qui l'ont déjà acquise.",
@@ -3027,8 +3001,7 @@ export const RAPPORTS = [
     document: (p) => documentListesUE(p),
   },
   {
-    /* PAR UNITÉ, COMBIEN ET QUI (Charles, 7 octobre 2026 : « j'ai besoin de
-       savoir, par UE, combien d'étudiants et une liste de noms »). Le
+    /* PAR UNITÉ, COMBIEN ET QUI. Le
        générateur de listes ne sortait qu'une unité à la fois : ici, toutes les
        unités d'une section, une bande par unité — son effectif en tête — puis
        les noms. La mention dit ce qui distingue : reprise (déjà inscrit à
@@ -3063,7 +3036,7 @@ export const RAPPORTS = [
         const unite = `UE ${u.ue_num} — ${u.ue_nom || ''} · ${l.length} inscrit${l.length > 1 ? 's' : ''}`;
         l.forEach((e, i) => out.push({ unite, n: String(i + 1), etudiant: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim(),
           matricule: e.matricule || '',
-          /* DÉJÀ ACQUISE N'EST PAS DISPENSÉE (7 octobre 2026, 25-00003) : une VA ou une
+          /* DÉJÀ ACQUISE N'EST PAS DISPENSÉE : une VA ou une
              réussite d'une année antérieure veut dire que l'inscription de cette
              année est une erreur — à retirer du PAE, pas à suivre. */
           mention: e.reussie_en ? `déjà réussie en ${e.reussie_en} — à retirer`
@@ -3102,11 +3075,10 @@ export const RAPPORTS = [
     document: (p) => documentCanevas(p),
     xlsx: (p) => excelCanevas(p),
   },
-  /* LE CALENDRIER DES SESSIONS, TEL QU'ON LE DIFFUSE (3.5.771, Charles : « comment imprimer ou sortir ce listing de TIM ? » —
-     après l'avoir posé depuis le classeur de la section). Une ligne par cours : examen, délibération et visite des copies, en
+  /* LE CALENDRIER DES SESSIONS, TEL QU'ON LE DIFFUSE. Une ligne par cours : examen, délibération et visite des copies, en
      1re puis en 2e session ; les délibérations sont celles de l'unité (séance « toute l'unité »). Le tableur reprend les colonnes. */
   {
-    /* LE CALENDRIER DES EXAMENS, UN SEUL (3.5.812, lib/calendrierExamens.js) : la même pièce qu'Éditions → Examens. */
+    /* LE CALENDRIER DES EXAMENS, UN SEUL : la même pièce qu'Éditions → Examens. */
     id: 'calendrier-sessions', domaine: 'organisation', params: ['annee', 'section'],
     libelle: 'Calendrier des examens : S1, D1, VC1, S2, D2, VC2',
     aide: "Par section, bloc et UE, une ligne par cours : examen, délibération et visite des copies en première puis en seconde session, le nombre d'étudiants, les copies à imprimer et les aménagements raisonnables.",
@@ -3127,7 +3099,7 @@ export const RAPPORTS = [
     }),
   },
   {
-    /* LE CALENDRIER EN GRAPHIQUES (3.6.010, Charles : « comme pour les locaux du campus, en graphiques horizontaux ») : la frise de la
+    /* LE CALENDRIER EN GRAPHIQUES : la frise de la
        période (une ligne par UE), puis une page par jour d'examen (les locaux, de 8 h à 21 h). Mêmes lignes que le calendrier. */
     id: 'calendrier-graphique', domaine: 'organisation', params: ['annee', 'section'],
     libelle: 'Calendrier des examens en graphiques : la période, puis jour par jour',
@@ -3203,8 +3175,7 @@ export const RAPPORTS = [
     document: (p) => documentRegistreMatricule(p),
   },
   {
-    /* LES DATES DES UE (3.5.686, Charles, 24 novembre 2026 : « un document dans Éditions qui sort les dates d'ouverture et de
-       fermeture d'UE, et qui met un badge orange quand ça manque »). Une ligne par UE et par organisation (`organisation_ue`) ;
+    /* LES DATES DES UE. Une ligne par UE et par organisation (`organisation_ue`) ;
        une UE sans organisation encodée a sa ligne, ses deux dates manquantes. */
     id: 'dates-ue', domaine: 'organisation', params: ['annee', 'section'],
     libelle: 'Dates d’ouverture et de fermeture des UE',
@@ -3244,8 +3215,7 @@ export const RAPPORTS = [
       ORDER BY u.section, s.ue_num, s.session`).all(p.annee),
   },
   {
-    /* LES PAE HORS RÈGLE DE PRÉREQUIS (3.1.44, Charles, 5 octobre 2026 : « je
-       devrais pouvoir sortir cela de Lucie »). Le calcul est lib/controlePae.js,
+    /* LES PAE HORS RÈGLE DE PRÉREQUIS. Le calcul est lib/controlePae.js,
        le même que la face « PAE hors règle » de Contrôler les dossiers. La
        pièce écrit son propre corps (tuiles, constat et action par étudiant) ;
        les colonnes servent à l'export Excel. */
@@ -3272,9 +3242,9 @@ export const RAPPORTS = [
     },
   },
   {
-    /* LES ÉTUDIANTS PAR COURS ET PAR GROUPE (3.5.850, lib/etudiantsParCours.js). */
+    /* LES ÉTUDIANTS PAR COURS ET PAR GROUPE. */
     id: 'etudiants-par-cours', domaine: 'etudiants', params: ['annee', 'section', 'selection', 'presentation'],
-    // LES GROUPES, TROIS FAÇONS (3.5.851, Charles : « tous les étudiants du cours avec la lettre du groupe, ou en colonnes cochées,
+    // LES GROUPES, TROIS FAÇONS (« tous les étudiants du cours avec la lettre du groupe, ou en colonnes cochées,
     // ou une page par groupe »).
     presentations: [{ v: 'parties', l: 'Groupes à la suite' }, { v: 'lettre', l: 'Tous, avec la lettre du groupe' },
       { v: 'colonnes', l: 'Tous, groupes en colonnes cochées' }, { v: 'pages', l: 'Une page par groupe' }],
@@ -3287,7 +3257,7 @@ export const RAPPORTS = [
       entete: { titre: `Les étudiants par cours et par groupe — ${p.annee}`, sous: p.section ? `Section ${p.section}` : 'Toutes sections' },
       styles: STYLE_RAPPORT + STYLES_PAR_COURS, corps: corpsParCours(p.annee, sectionsControle(p), p.presentation, p.selection || {}) }),
   },
-  /* QUATRE LISTES QUI MANQUAIENT (3.5.652, lib/listesEtudiants.js). */
+  /* QUATRE LISTES QUI MANQUAIENT. */
   {
     id: 'mouvements-annee', domaine: 'etudiants', params: ['annee', 'section'],
     libelle: 'Les mouvements de l’année',
@@ -3352,8 +3322,7 @@ export const RAPPORTS = [
        WHERE u.annee_scolaire = ? AND (? IS NULL OR u.section = ?)
        ORDER BY u.section, u.ue_num`).all(p.annee, p.section, p.section),
   },
-  /* LA GRILLE DE PRÉSENCE, AU CENTRE D'IMPRESSION (Charles, 28 octobre 2026 :
-     le secrétariat répond à la vérificatrice et n'entre pas dans Mes cours).
+  /* LA GRILLE DE PRÉSENCE, AU CENTRE D'IMPRESSION.
      La même pièce que Mes cours — `lib/grillePresence.js` — par UE (toutes les
      séances de tous ses cours, le récapitulatif des heures, le premier dixième)
      ou par cours, sur l'année ou une période ; PDF paysage ou Excel. Une grille
@@ -3406,14 +3375,14 @@ export const RAPPORTS = [
     },
   },
 ];
-// LES CODES DES LISTES SUR LA PIÈCE IMPRIMÉE (3.5.693) : chaque rapport déclare son intitulé, reconnu par l'enveloppe.
+// LES CODES DES LISTES SUR LA PIÈCE IMPRIMÉE : chaque rapport déclare son intitulé, reconnu par l'enveloppe.
 for (const d of RAPPORTS) declarerTitre(d.libelle, codeListe(d.id));
 
 /** La grille demandée par la portée du centre : une unité, ou un cours d'une unité. */
 function grilleDePortee(p) {
   const refus = (m, status = 400) => Object.assign(new Error(m), { status });
   const po = p.portee || {};
-  /* LA SECTION CHOISIE (3.5.731, Mati : l'UE 286 du tronc commun mêlait optométrie et orthoptie) : seuls ses étudiants. */
+  /* LA SECTION CHOISIE : seuls ses étudiants. */
   const secs = new Map();
   const garder = p.section ? (id => { if (!secs.has(id)) { let v = null; try { v = sectionRattachement(id, p.annee).section || null; } catch { /* */ } secs.set(id, v); } return !secs.get(id) || secs.get(id) === p.section || aLaSectionEnPlus(id, p.section); }) : null;
   const periode = { du: p.du, au: p.au, garder };
@@ -3431,7 +3400,7 @@ function grilleDePortee(p) {
   return grilleUE(ues[0], p.annee, periode);
 }
 
-/* IMPRIMER N'EST PAS PILOTER (3.5.577, Charles : « pour moi imprimer ce n'est pas du pilotage ») : une pièce se lit avec le module
+/* IMPRIMER N'EST PAS PILOTER : une pièce se lit avec le module
    de ce qu'elle montre — une liste d'étudiants avec Étudiants, une pièce du personnel avec Personnel, un référentiel avec Organisation,
    un chiffre de l'école avec Pilotage (la dotation avec Dotation). Tout /api/rapports passait par Pilotage : le secrétariat et les
    professeurs étaient refusés pour imprimer une liste d'inscrits. */
@@ -3440,10 +3409,10 @@ export const moduleDuRapport = def => (/^dotation/.test(def.id) ? 'dotation' : M
 /** Un rapport réservé (`roles`) ne s'ouvre qu'à ces rôles, et à qui lit le module de son domaine : pas de droit, pas de pièce. */
 const rapportPermis = (def, user) => (!def.roles || def.roles.includes(user?.role)) && !!peut(user, moduleDuRapport(def), 'lire');
 
-// LES RÉGLAGES POSSIBLES DE « IIP ET HELB » (3.5.431) : la page de Gestion les lit ici — une seule liste, celle de la pièce.
+// LES RÉGLAGES POSSIBLES DE « IIP ET HELB » : la page de Gestion les lit ici — une seule liste, celle de la pièce.
 r.get('/iip-helb/reglages', authRequired, (req, res) => res.json({ parties: PARTIES_IIP_HELB, graphes: GRAPHES_IIP_HELB, mesures: MESURES_IIP_HELB }));
 
-/* LES CHOIX DE LA SÉLECTION DE L-13 (3.5.859), en cascade. Le périmètre de section s'applique. */
+/* LES CHOIX DE LA SÉLECTION DE L-13, en cascade. Le périmètre de section s'applique. */
 r.get('/etudiants-par-cours/choix', authRequired, (req, res) => {
   const perimetre = getUserSections(req.user);
   const sec = req.query.section ? String(req.query.section) : null;
@@ -3467,11 +3436,10 @@ r.get('/catalogue', authRequired, (req, res) => {
   });
 });
 
-/* LE RAPPORT STATISTIQUE, EN OUTIL (Charles, 8 octobre 2026 : « ce ne doit pas
-   être une feuille mise en page mais un outil… avec ensuite un print ou envoi »).
+/* LE RAPPORT STATISTIQUE, EN OUTIL.
    Les données de la pièce, en JSON, pour la feuille de Pilotage — sans les noms
    des membres du personnel (les fonctions se lisent regroupées). */
-// CE QUE COÛTE ET RAPPORTE CHAQUE FORMATION (3.1.385) : salarial, véritable (fonds propres + budget), recettes.
+// CE QUE COÛTE ET RAPPORTE CHAQUE FORMATION : salarial, véritable (fonds propres + budget), recettes.
 r.get('/cout-formations/finances', authRequired, (req, res) => {
   try {
     const annee = String(req.query.annee || anneeDeTravail(req));
@@ -3480,14 +3448,13 @@ r.get('/cout-formations/finances', authRequired, (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* LE CALCUL GARDÉ DIX MINUTES (3.5.341, Charles : « je ne trouve plus le coût financier des MDP » — l'écran restait près d'une
-   minute sur « Calcul du rapport… » : ~23 s de calcul, lancé deux fois de suite à l'ouverture). Le résultat se garde par année ;
+/* LE CALCUL GARDÉ DIX MINUTES. Le résultat se garde par année ;
    « Recalculer » (`recalculer=1`) le refait. */
 const CACHE_COUT = new Map();
 r.get('/cout-formations/donnees', authRequired, (req, res) => {
   try {
     const annee = String(req.query.annee || anneeDeTravail(req));
-    // LA MÊME MÉMOIRE QUE LE RESTE DE GESTION (3.5.695) : coutMemo, gardé tant que les données ne changent pas.
+    // LA MÊME MÉMOIRE QUE LE RESTE DE GESTION : coutMemo, gardé tant que les données ne changent pas.
     if (req.query.recalculer) { viderMemoCout(); CACHE_COUT.delete(annee); }
     const d = coutMemo(annee);
     const c = CACHE_COUT.get(annee);
@@ -3529,7 +3496,7 @@ r.post('/:id/apercu', authRequired, (req, res) => {
  * numéroté. On n'en écrit pas une dixième.
  */
 /**
- * LA GRILLE DES INSCRITS, TELLE QU'À L'ÉCRAN (Charles, 7 octobre 2026). Un
+ * LA GRILLE DES INSCRITS, TELLE QU'À L'ÉCRAN. Un
  * étudiant par ligne, une colonne par unité affichée, et ses cours pour les
  * unités ouvertes ; l'ordre des lignes est celui de l'écran (tri par nom ou
  * par état). Les ÉTATS sont relus ici : seul l'ordre vient du navigateur.
@@ -3555,7 +3522,7 @@ r.post('/inscrits-grille', authRequired, (req, res) => {
     RP: ['#0F766E', '#fff'], D: ['#64748B', '#fff'], AQ: ['#B45309', '#fff'] };
   const LIB = { I: 'inscrit, suit', VA: 'VA totale', VAE: 'VAE totale', VAP: 'valorisation partielle', RP: 'report de note', D: 'dispense complète', AQ: 'déjà acquise — à retirer' };
   const pastille = (k, sous, texte = null) => { const [f, t, bord] = TEINTE[k] || ['#fff', '#000']; return k ? `<span class="pa" style="background:${f};color:${t};border:0.3mm solid ${bord || f}">${texte != null ? esc(texte) : k}${sous ? `<i>${esc(sous)}</i>` : ''}</span>` : ''; };
-  // Le report se lit à sa note : le bleu reste, « RP » s'efface (7 octobre 2026).
+  // Le report se lit à sa note : le bleu reste, « RP » s'efface.
   const note1 = n => String(Math.round(Number(n)));   // sans décimale, comme à l'écran
   const notesRP = l => { const n = Object.values(l.cellules || {}).filter(c => c.k === 'RP' && c.note != null).map(c => note1(c.note)); return n.length ? n.join(' · ') : 'RP'; };
   const libCol = { matricule: 'Matricule', bloc: 'Bloc', profil: 'Profil', sle: 'SLE' };
@@ -3617,8 +3584,7 @@ r.post('/inscrits-grille', authRequired, (req, res) => {
 });
 
 /**
- * LES INSCRITS PAR UNITÉ — CE QUI EST SÉLECTIONNÉ À L'ÉCRAN (Charles,
- * 7 octobre 2026 : « et impression aussi de ce qui a été sélectionné »).
+ * LES INSCRITS PAR UNITÉ — CE QUI EST SÉLECTIONNÉ À L'ÉCRAN.
  * L'écran envoie les unités retenues et les étudiants que ses filtres
  * laissent passer ; le serveur relit les faits et compose — un chiffre
  * imprimé ne vient jamais d'un calcul fait dans le navigateur.
@@ -3714,14 +3680,13 @@ r.post('/mise-en-page', authRequired, (req, res) => {
     .map(c => (c && typeof c === 'object')
       ? { label: String(c.label ?? c.entete ?? c.cle ?? ''), cle: String(c.cle ?? '') }
       : { label: String(c ?? ''), cle: '' });
-  /* UNE PAGE PAR GROUPE (1er octobre 2026, UE 333 AESI : « il ne sait pas
-     imprimer les listes de groupes différents »). `pages: [{ titre, lignes }]`
+  /* UNE PAGE PAR GROUPE. `pages: [{ titre, lignes }]`
      sort chaque paquet sur sa feuille, sous son titre — un seul PDF, qu'on
      distribue groupe par groupe. Sans `pages`, rien ne change. */
   const pages = Array.isArray(b.pages) && b.pages.length
     ? b.pages.slice(0, 200).map(pg => ({ titre: String(pg?.titre || '').slice(0, 200), sous: pg?.sous ? String(pg.sous).slice(0, 300) : '',
         lignes: Array.isArray(pg?.lignes) ? pg.lignes.slice(0, 5000) : [],
-        // LES DISPENSÉS DE CE COURS, À PART (3.5.846) : une seconde partie, et le total « n étudiants + m dispensés ».
+        // LES DISPENSÉS DE CE COURS, À PART : une seconde partie, et le total « n étudiants + m dispensés ».
         dispenses: Array.isArray(pg?.dispenses) ? pg.dispenses.slice(0, 5000) : null,
         bilan: pg?.bilan ? String(pg.bilan).slice(0, 300) : '' }))
     : null;
@@ -3775,8 +3740,7 @@ r.post('/mise-en-page', authRequired, (req, res) => {
     && !LIBELLE_IDENTIFIANT.test(c.label || ''));
 
   const aDesNombres = sommable.some(Boolean);
-  /* UN NUMÉRO DEVANT CHAQUE ÉTUDIANT, PAR DÉFAUT (3.5.848, Charles : « dans les listes d'étudiants, une numérotation devant :
-     1, 2… »). Une liste qui porte un nom de personne est numérotée ; `numeroter: false` s'en passe. La numérotation repart
+  /* UN NUMÉRO DEVANT CHAQUE ÉTUDIANT, PAR DÉFAUT. Une liste qui porte un nom de personne est numérotée ; `numeroter: false` s'en passe. La numérotation repart
      à 1 dans chaque tableau (chaque groupe, chaque cours, les dispensés à part). */
   const numeroter = b.numeroter !== false && colonnes.some(c => /^(nom|nom_complet|etudiant|nom_prenom)$/i.test(c.cle || '')
     || (!c.cle && /^(nom|étudiant|etudiant)\b/i.test(c.label || '')));
@@ -4082,28 +4046,28 @@ function parametres(req, def) {
   const p = {};
   if (def.params.includes('annee')) p.annee = req.body?.annee || anneeDeTravail(req);
   if (def.params.includes('session')) p.session = Number(req.body?.session) === 2 ? 2 : 1;
-  // LES RÉGLAGES D'UNE PIÈCE PARAMÉTRABLE (3.5.431) : un objet, que la pièce nettoie elle-même (reglagesIipHelb).
+  // LES RÉGLAGES D'UNE PIÈCE PARAMÉTRABLE : un objet, que la pièce nettoie elle-même (reglagesIipHelb).
   if (def.params.includes('reglages')) p.reglages = req.body?.reglages && typeof req.body.reglages === 'object' ? req.body.reglages : {};
-  // PLUSIEURS ANNÉES (3.5.428) : une liste de codes « 2024-2025 », vérifiés un à un.
+  // PLUSIEURS ANNÉES : une liste de codes « 2024-2025 », vérifiés un à un.
   if (def.params.includes('annees')) p.annees = (Array.isArray(req.body?.annees) ? req.body.annees : [])
     .map(String).filter(a => /^\d{4}-\d{4}$/.test(a)).slice(0, 10);
   // LA SECTION EST UN FILTRE, PAS UNE OBLIGATION. Vide, le rapport porte sur
   // tout l'établissement — c'est le cas du Conseil et de la dotation ; choisie,
   // il ne parle que d'un cursus — c'est le cas d'une coordination.
   if (def.params.includes('section')) p.section = req.body?.section || null;
-  // LA SÉLECTION EN CASCADE (3.5.859) : UE, cours, activité, groupe — chacun facultatif, contrôlé.
+  // LA SÉLECTION EN CASCADE : UE, cours, activité, groupe — chacun facultatif, contrôlé.
   if (def.params.includes('selection')) {
     const s0 = req.body?.selection || {};
     p.selection = { ue: Number(s0.ue) || null, cours: /^[\w.-]{1,20}$/.test(String(s0.cours || '')) ? String(s0.cours) : null,
       activite: s0.activite !== '' && s0.activite != null && Number.isFinite(Number(s0.activite)) ? Number(s0.activite) : null,
       groupe: /^[\w+ -]{1,20}$/.test(String(s0.groupe || '')) ? String(s0.groupe) : null };
   }
-  // DES ÉLÉMENTS COCHÉS, DANS LA LISTE FERMÉE DU RAPPORT (3.5.908).
+  // DES ÉLÉMENTS COCHÉS, DANS LA LISTE FERMÉE DU RAPPORT.
   if (def.params.includes('elements')) {
     const ok = (def.elements || []).map(x => x.v), voulus = Array.isArray(req.body?.elements) ? req.body.elements.filter(v => ok.includes(v)) : [];
     p.elements = voulus.length ? voulus : (def.elements || []).filter(x => x.defaut).map(x => x.v);
   }
-  // UNE PRÉSENTATION, DANS LA LISTE FERMÉE DU RAPPORT (3.5.851).
+  // UNE PRÉSENTATION, DANS LA LISTE FERMÉE DU RAPPORT.
   if (def.params.includes('presentation')) {
     const ok = (def.presentations || []).map(x => x.v);
     p.presentation = ok.includes(req.body?.presentation) ? req.body.presentation : ok[0] || null;
@@ -4155,7 +4119,7 @@ function parametres(req, def) {
     p.du = date(req.body?.du); p.au = date(req.body?.au);
   }
   p.role = req.user?.role || null;
-  // L'ORIENTATION AU CHOIX (3.5.922, Charles : « je veux pouvoir mettre en paysage si je veux ») : vide = celle du rapport.
+  // L'ORIENTATION AU CHOIX : vide = celle du rapport.
   p.orientation = ['portrait', 'paysage'].includes(req.body?.orientation) ? req.body.orientation : null;
   p.perimetre = getUserSections(req.user);
   return p;

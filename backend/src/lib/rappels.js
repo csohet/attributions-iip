@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES RAPPELS PAR COURRIEL (3.1.522, étape 1 — Charles, 30 octobre 2026 : « points non encodés, documents non vus,
+// LES RAPPELS PAR COURRIEL (étape 1 — : « points non encodés, documents non vus,
 // délibération dans moins de 10 jours… avec courriel automatique » ; analyse : docs/contexte/analyse-rappels-2026-10-30.md).
 //
 // Un moteur, un catalogue. Chaque source de rappel (l'échéancier aujourd'hui ; la délibération, le personnel et les
@@ -9,7 +9,7 @@
 //   · urgent    → il part AUSSITÔT, groupé avec les autres urgents de la même personne (un courriel par passage).
 // Le doublon est empêché en amont par `rappel_envoye` (canal 'email'), à la source.
 //
-// La DIRECTION SEULE règle (tranché le 30 octobre) : un interrupteur général et un par rappel, dans
+// La DIRECTION SEULE règle : un interrupteur général et un par rappel, dans
 // Configuration → Courriels → Rappels. Personne ne se désabonne. Automatique en production seulement (la dev
 // redirige tout vers une boîte) ; l'essai « m'envoyer mes rappels » reste ouvert partout.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -70,7 +70,7 @@ export const CATALOGUE = [
     pour: "Le secrétariat et la direction.",
     quand: "Deux jours avant la prochaine échéance d'un dossier ouvert, et le jour même.",
     urgent: "Part aussitôt." },
-  // LES EXAMENS (3.5.227) : la procédure pour l'organisation des examens 2026-2027 (lib/rappelsExamens.js).
+  // LES EXAMENS : la procédure pour l'organisation des examens 2026-2027 (lib/rappelsExamens.js).
   { cle: 'examens_questionnaires', titre: 'Examens — le questionnaire au secrétariat',
     pour: "Les professeurs attribués au cours de l'épreuve.",
     quand: "Une semaine avant le délai (un mois avant l'épreuve ; janvier : 1er décembre ; mai à septembre : 15 avril), puis le jour du délai — tant que le secrétariat n'a pas coché « questionnaire reçu ».",
@@ -95,7 +95,7 @@ export const CATALOGUE = [
     pour: "Le secrétariat et la coordination de la section.",
     quand: "Quand une épreuve de 2e session tombe moins de 10 jours après la délibération de 1re session.",
     urgent: "Le matin, une fois par date." },
-  // LES PRESTATIONS DES EXPERTS (3.5.241) : la fiche mensuelle, au plus tard le 5e jour ouvrable avant la fin du mois.
+  // LES PRESTATIONS DES EXPERTS : la fiche mensuelle, au plus tard le 5e jour ouvrable avant la fin du mois.
   { cle: 'experts_prestations', titre: 'Experts — déclarer les prestations du mois',
     pour: "Les experts (attributions d'expert de l'année) qui ont un compte.",
     quand: "Trois jours ouvrables avant le délai (le 5e jour ouvrable avant la fin du mois), puis le jour du délai, tant que le mois n'est pas déclaré.",
@@ -104,7 +104,7 @@ export const CATALOGUE = [
     pour: "Le secrétariat et la direction (tout) ; la coordination (ses sections, sans les frais ni la validation des VA).",
     quand: "Chaque lundi : VA à instruire, à valider, à notifier, à encoder dans eProm ; absences au-delà du seuil non prévenues ; soldes de frais échus ; aménagements à décider, notifier, communiquer.",
     urgent: "Le matin." },
-  // LES ÉTUDIANTS (3.1.525) : par leur espace, derrière le mur ; un avis par jour au plus, sans contenu (lib/rappelsEtudiants.js).
+  // LES ÉTUDIANTS : par leur espace, derrière le mur ; un avis par jour au plus, sans contenu (lib/rappelsEtudiants.js).
   { cle: 'etudiants_documents', titre: 'Étudiants — documents et accusés de réception', etudiants: true,
     pour: "L'étudiant (adresse d'institut ; le candidat, son adresse privée tant que son code vaut).",
     quand: "Un document jamais ouvert : 7, 30 puis 80 jours après l'envoi (avant le code des 90 jours). Un accusé présenté et pas signé : 3 et 10 jours après.",
@@ -127,7 +127,7 @@ export const CATALOGUE = [
     urgent: "Dans l'avis du jour." },
 ];
 
-// ÉTEINTS À LA NAISSANCE (3.5.000, Charles, 30 octobre 2026 : « tout ce qui est rappel et notification nouvelle est désactivé »
+// ÉTEINTS À LA NAISSANCE (
 // pour la mise en production) : rien ne part tant que la direction n'a pas allumé l'interrupteur général dans Configuration.
 const DEFAUT = { actif: false, types: Object.fromEntries(CATALOGUE.map(c => [c.cle, { actif: true }])) };
 
@@ -227,7 +227,7 @@ export async function envoyerUrgents({ seul = null } = {}) {
   for (const [, rs] of parPersonne) {
     const u = rs[0];
     const prenom = prenomDuCompte({ nom_complet: u.nom_complet, email: u.email });
-    const espace = await lienPour({ id: u.utilisateur_id, role: u.role });   // un professeur : vers son espace (3.5.212)
+    const espace = await lienPour({ id: u.utilisateur_id, role: u.role });   // un professeur : vers son espace
     const html = templateNotif({ titre: rs.length > 1 ? 'Des rappels pour vous' : 'Un rappel pour vous',
       corps: `<p>Bonjour${prenom ? ` ${esc(prenom)}` : ''},</p><ul style="margin:0;padding-left:18px">${rs.map(ligne).join('')}</ul>
         <p style="color:#64748B;font-size:12px;margin-top:18px">Rappel automatique de Lucie. Le détail est dans Lucie.</p>`,

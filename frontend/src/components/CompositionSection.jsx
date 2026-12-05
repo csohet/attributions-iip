@@ -5,9 +5,7 @@ import { couleurBloc, rangBloc } from '../lib/blocs.js';
 import { EnteteCarte } from './ui.jsx';
 
 /**
- * LA COMPOSITION D'UNE SECTION, EN GRILLE À COCHER (Charles, 30 septembre
- * 2026 : « quand je crée la section, je devrais pouvoir cocher dans la grille
- * des UE les UE qui seront comprises — partagées ou non »).
+ * LA COMPOSITION D'UNE SECTION, EN GRILLE À COCHER.
  *
  * Remplace la double liste étroite d'avant. Les UE de l'année, rangées par
  * section principale puis par bloc — celles de la section en tête —, une case

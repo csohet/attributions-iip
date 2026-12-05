@@ -1,8 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — REVENIR EN ARRIÈRE : l'« Annuler » général (3.1.270)
+// Lucie — REVENIR EN ARRIÈRE : l'« Annuler » général
 //
-// Charles, 10 octobre 2026 : « il faut un bouton annuler GÉNÉRAL ; il faut pouvoir
+// « il faut un bouton annuler GÉNÉRAL ; il faut pouvoir
 // revenir en arrière au moins sur 10 changements — les profs font souvent des
 // erreurs ». Tranché le même jour :
 //   · chacun annule SES gestes ; la direction peut annuler celui d'un autre, avec motif ;
@@ -15,7 +15,7 @@
 // Des déclencheurs SQLite, posés au démarrage sur toutes les tables, recopient
 // dans `annulation_trace` la ligne d'avant et la ligne d'après, quel que soit
 // l'écran ou la route : une règle qui n'est juste que si chaque route y pense est
-// une règle fausse. Le numéro du geste vient de `lucie_geste()`, que la requête en
+// une règle fausse. Le numéro du geste vient de `lucie_geste`, que la requête en
 // cours fournit (contexteRequete) ; hors requête (migrations, tâches), rien ne se
 // trace.
 //
@@ -35,7 +35,7 @@ const NON_TRACEES = new Set(['annulation_trace', 'annulation_geste', 'journal_mo
   'mfa_journal', 'mfa_recuperation', 'connexion_blocage', 'mot_de_passe_jeton', 'migration_faite', 'lucie_changelog',
   'sauvegarde', 'labo_sauvegarde', 'reglage_historique', 'rappel_envoye', 'lucie_notification', 'document_archive',
   'attribution_snapshot', 'envoi_copie',
-  // MES FRAIS (3.5.197) : confidentiels, à leur titulaire seul — aucune copie dans les traces d'annulation.
+  // MES FRAIS : confidentiels, à leur titulaire seul — aucune copie dans les traces d'annulation.
   'frais_profil', 'frais_piece', 'frais_trajet', 'frais_justificatif', 'frais_lieu']);
 
 /* LES ACTES OFFICIELS : un geste qui en touche un ne s'annule pas par le bouton. */
@@ -132,8 +132,7 @@ const lireLigne = s => {
   return Array.isArray(v) ? Object.assign({}, ...v) : v;
 };
 const memeValeur = (a, b) => (a == null && b == null) || (a != null && b != null && String(a) === String(b));
-/* LES CHAMPS TECHNIQUES NE BLOQUENT PAS UNE ANNULATION (3.1.482, Charles, 30 octobre 2026 : « Impossible d'annuler :
-   utilisateur — la ligne a été modifiée depuis, par quelqu'un »). Se reconnecter écrit l'heure de connexion sur la
+/* LES CHAMPS TECHNIQUES NE BLOQUENT PAS UNE ANNULATION. Se reconnecter écrit l'heure de connexion sur la
    ligne du compte : l'annulation comparait la ligne ENTIÈRE et refusait, alors que rien de ce que le geste avait
    changé n'avait bougé. Ces champs se tiennent seuls ; ils ne disent rien du travail de quelqu'un. */
 const TECHNIQUES = new Set(['last_login_at', 'totp_dernier_pas', 'maj_le', 'updated_at', 'vu_le', 'lue_par']);

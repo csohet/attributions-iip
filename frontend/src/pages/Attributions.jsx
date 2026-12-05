@@ -304,7 +304,7 @@ function FenetreStatut({ etat, onFermer, onGeneral, onException }) {
   );
 }
 
-/* LA JAUGE DE L'AUTONOMIE (3.5.884, Charles : « une petite jauge horizontale qui montre l'autonomie »). La bande pâle va du
+/* LA JAUGE DE L'AUTONOMIE. La bande pâle va du
    plancher au plafond de la règle ; le trait est l'autonomie placée — vert dans la bande, ocre en dessous, brique au-dessus. */
 function JaugeAutonomie({ a }) {
   if (!a || a.ept || !(a.max > 0)) return <span className="w-16" />;
@@ -367,7 +367,7 @@ const DEFAULT_COLS = [
   { key: 'type_cours',            label: 'Type',       width: 56, rowClickable: true, flatOnly: true,
     render: v => { const cls = {CT:'badge-ct',CG:'badge-cc',PP:'badge-pp',Z:'badge-z',B:'badge-b',F:'badge-f',T:'badge-t',P:'badge-p',O:'badge-o'}[v]; return cls ? <span className={`badge ${cls}`}>{v}</span> : (v || '—'); } },
   { key: 'code',                  label: 'Gr.',        width: 92, edit: 'text' },
-  /* LA COORDINATION QUI SUPERVISE LE GROUPE (tronc commun, 3.5.109, Charles) : une étiquette ; sa coordination reçoit en
+  /* LA COORDINATION QUI SUPERVISE LE GROUPE : une étiquette ; sa coordination reçoit en
      plus les rappels du groupe. Posée par la direction et le secrétariat, ici ou dans la répartition des groupes. */
   { key: 'coordination_section',  label: 'Sup.',       width: 92, tcOnly: true },
   { key: 'professeur_id',         label: 'Professeur', width: 236, flex: true, edit: 'prof',
@@ -449,9 +449,9 @@ export default function Attributions() {
   const [bulkDeleteModal, setBulkDeleteModal] = useState(null);
   const [secDel, setSecDel] = useState(null); // { section, lignes, count } | null
   const [groupesUE, setGroupesUE] = useState(null); // { portee, section, ues } | null
-  const [groupesSection, setGroupesSection] = useState(null);   // la fenêtre « Groupes de la section » (3.5.759)
-  const [reequilibreUE, setReequilibreUE] = useState(null); // { ueNum, section } | null — Rééquilibrer cours et autonomie (3.5.875)
-  const [autonomieUE, setAutonomieUE] = useState(null); // { ueNum, section } | null — Compléter l'autonomie (3.5.676)
+  const [groupesSection, setGroupesSection] = useState(null);   // la fenêtre « Groupes de la section »
+  const [reequilibreUE, setReequilibreUE] = useState(null); // { ueNum, section } | null — Rééquilibrer cours et autonomie
+  const [autonomieUE, setAutonomieUE] = useState(null); // { ueNum, section } | null — Compléter l'autonomie
   const [rapportSectionChoix, setRapportSectionChoix] = useState(null); // section pour laquelle on demande le filtre TC
   // Le tronc commun se filtre aussi à l'ÉCRAN, pas seulement au rapport —
   // demandé pour l'Optométrie, utile partout où ue_tc est posé.
@@ -463,7 +463,7 @@ export default function Attributions() {
   const [editRow, setEditRow] = useState(null);
   const [addMenuUE, setAddMenuUE] = useState(null);   // {ue, sec} : menu + ouvert pour cette UE
   const [coursManquants, setCoursManquants] = useState([]); // cours du DP sans ligne (pour l'UE du menu ouvert)
-  const [menuPos, setMenuPos] = useState({ top: 0, right: 0 }); // position fixe du menu ; près du bas de l'écran, il s'ouvre vers le haut et défile (3.5.682, Charles : « le menu est caché »)
+  const [menuPos, setMenuPos] = useState({ top: 0, right: 0 }); // position fixe du menu ; près du bas de l'écran, il s'ouvre vers le haut et défile
   const [recrutMenu, setRecrutMenu] = useState(null); // { rowId } — menu pioche candidat recrutement
   const [noteMenu, setNoteMenu] = useState(null);     // { rowId, top, right, texte } — note d'une attribution
   const [statutFenetre, setStatutFenetre] = useState(null); // { rowId, profId, nom, isHelb, statutMdp, exception }
@@ -477,8 +477,7 @@ export default function Attributions() {
   const [orgMenu, setOrgMenu] = useState(null); // key de l'UE dont le menu de renumérotation d'organisation est ouvert
   const [orgMenuPos, setOrgMenuPos] = useState({ top: 0, left: 0 });
   const [activeUE, setActiveUE] = useState(null);     // key de la dernière UE cliquée (encadrée)
-  /* LE FOCUS (3.5.728, Charles, 26 novembre 2026 : « un focus en fonction de la zone cliquée : au départ on voit tout ; si je clique
-     sur opto, un voile sur le reste ; si je clique sur une UE, le focus y passe aussi » ; tranché : voile pâle + fil d'Ariane).
+  /* LE FOCUS.
      { section, ue (clé d'UE), cours (clé de cours) } ; Échap remonte d'un cran ; une zone voilée reste cliquable. */
   const [focus, setFocus] = useState({ section: null, ue: null, cours: null });
   useEffect(() => {
@@ -493,8 +492,7 @@ export default function Attributions() {
   const [newCoursForm, setNewCoursForm] = useState(null); // préremplissage AttributionForm pour nouveau cours
   const [viewMode, setViewMode] = useState('ue');
   const [openUEs, setOpenUEs] = useState(new Set());
-  /* UNE UE REFERMÉE NE GARDE NI SON CADRE NI LE VOILE SUR LES AUTRES (3.5.879, Charles : « je referme le volet et ça reste en gris
-     clair »). Le chevron de l'UE levait le voile (3.5.876), mais « Tout refermer » et les autres portes qui replient ne touchaient
+  /* UNE UE REFERMÉE NE GARDE NI SON CADRE NI LE VOILE SUR LES AUTRES. Le chevron de l'UE levait le voile, mais « Tout refermer » et les autres portes qui replient ne touchaient
      ni `activeUE` ni `focus` : l'UE restait encadrée, fermée, et ses voisines grisées. La règle se lit désormais de l'état, quelle
      que soit la porte : ce qui n'est plus ouvert n'est plus au centre. */
   useEffect(() => {
@@ -527,7 +525,7 @@ export default function Attributions() {
   const COLS_UE = useMemo(() => COLS.filter(c => !c.flatOnly && (!c.helbOnly || hasHelb) && (!c.tcOnly || hasTC)), [COLS, hasHelb, hasTC]);
   // Colonnes pour la vue accordéon niveau Cours (masque aussi code_cours/nom_cours)
   const COLS_COURS = useMemo(() => COLS.filter(c => !c.flatOnly && !c.coursOnly && (!c.helbOnly || hasHelb) && (!c.tcOnly || hasTC)), [COLS, hasHelb, hasTC]);
-  /* LA LARGEUR VA AU PROFESSEUR (3.5.113, Charles : « gagner en largeur, on ne voit pas le nom du prof ») : « HELB » et « Sup. »
+  /* LA LARGEUR VA AU PROFESSEUR : « HELB » et « Sup. »
      ne s'affichent que dans les UE qui en ont l'usage — une ligne HELB, une UE du tronc commun —, pas partout dès qu'une
      seule en a besoin. Les colonnes se décident par UE : tous ses cours s'alignent. */
   const colsDeLUE = rowsUE => COLS_COURS.filter(c => (!c.helbOnly || rowsUE.some(r => r.contrat_mdp === 'HELB'))
@@ -536,12 +534,12 @@ export default function Attributions() {
   const me = JSON.parse(localStorage.getItem('user') || 'null');
   const isAdmin = estDirection(me);
   const isValidateur = estDirection(me) || !!me?.peut_valider;
-  /* PAS DE DROIT, PAS DE BOUTON (3.1.20). Qui lit les attributions sans pouvoir
+  /* PAS DE DROIT, PAS DE BOUTON. Qui lit les attributions sans pouvoir
      les écrire voit la grille en lecture : lignes inertes, sans corbeille, sans
      congé, sans « Nouveau ». La porte reste le serveur. */
   const droits = useDroits();
   const peutEcrireAttr = droits.ecrit('attributions') && droits.peut('attributions.modifier');
-  // La supervision d'un groupe du tronc commun se pose par la direction et le secrétariat (3.5.109).
+  // La supervision d'un groupe du tronc commun se pose par la direction et le secrétariat.
   const peutSuperviser = peutEcrireAttr && droits.passe('admin', 'editeur');
   const peutSupprAttr = droits.ecrit('attributions') && droits.peut('attributions.supprimer');
   const peutAdminAttr = droits.ecrit('attributions') && droits.passe('admin');
@@ -912,8 +910,7 @@ export default function Attributions() {
   function toggle(key) { setOpenUEs(s=>{const x=new Set(s); x.has(key)?x.delete(key):x.add(key); return x;}); }
 
   // Couleurs du badge quadrimestre (3 états + neutre)
-  /* LES PASTILLES D'UNE UE SONT DES MENTIONS, PAS DES ÉTATS (Charles, 27
-     septembre 2026 : « c'est le bordel »). Le quadrimestre se peignait en
+  /* LES PASTILLES D'UNE UE SONT DES MENTIONS, PAS DES ÉTATS. Le quadrimestre se peignait en
      jaune, bleu ou mauve et le numéro d'organisation en ocre — la couleur de
      l'alerte — alors qu'aucun des deux ne signale rien : tout passe en gris,
      et le quadrimestre non défini, lui seul, se voit en pointillé. */
@@ -1064,7 +1061,7 @@ export default function Attributions() {
         payload.activite_nom = activitesList.find(a => a.id === Number(value))?.libelle || null;
       }
       await api.updateAttribution(id, payload);
-      /* LA CONFORMITÉ EST CELLE DU COURS (3.5.881, Charles, UE 287 : « pourquoi de l'orange alors que le calcul est bon ») :
+      /* LA CONFORMITÉ EST CELLE DU COURS :
          changer les périodes d'une ligne recalcule le total de TOUTES les lignes du même cours ; avant, seule la ligne
          modifiée bougeait et les autres gardaient leur ancien ✗. Même règle que v_cours_conformite. */
       setData(prev => {
@@ -1244,13 +1241,13 @@ export default function Attributions() {
   }
 
   /* --- Chargement --- */
-  /* LE CODE DE GROUPE SUIT LA SECTION (3 octobre 2026) : A, B… ; A1, A2… ;
+  /* LE CODE DE GROUPE SUIT LA SECTION : A, B… ; A1, A2… ;
      ou 1, 2… — `lib/groupes.js`. `ref` est la ligne d'attribution concernée :
      sa section donne la règle, son organisation la lettre de la classe. */
   const modeGroupes = sec => (sections || []).find(x => x.code === sec)?.numerotation_groupes || 'lettres';
   function groupCode(i, ref) { return codeGroupe(i, modeGroupes(ref?.section), ref?.num_organisation || 1); }
   function groupCodeSeq(n, ref) { return suiteGroupes(n, modeGroupes(ref?.section), ref?.num_organisation || 1); }
-  /* TOUT GROUPE A SA COULEUR (3.5.759, Marie : « les lettres ou numéros après G n'ont pas de couleur ») : douze teintes, puis elles
+  /* TOUT GROUPE A SA COULEUR : douze teintes, puis elles
      reviennent (M = A). */
   const badge = code => { const r = rangCouleur(code); return r < 0 ? undefined : BADGE_COLORS['ABCDEFGHIJKL'[r % 12]]; };
 
@@ -1456,11 +1453,11 @@ export default function Attributions() {
     return a;
   },{total:0,iip:0,helb:0}), [data]);
 
-  /* LA PASTILLE DU GROUPE, ÉCRITE UNE FOIS (24 novembre 2026, Charles : « l'arbre relié ») : elle se pose dans la colonne
+  /* LA PASTILLE DU GROUPE, ÉCRITE UNE FOIS : elle se pose dans la colonne
      « Gr. » de la vue à plat, et dans la colonne de l'arbre de l'UE ouverte. Mêmes couleurs, même menu de lettres,
      mêmes ciseaux. */
   /* LE BADGE D'ENVELOPPE (EXT, DOT) : dans l'arbre de l'UE ouverte, il se pose à côté de la pastille du groupe, pour laisser
-     la place au reste à droite (3.5.688, Charles) ; ailleurs, il reste devant le professeur. */
+     la place au reste à droite ; ailleurs, il reste devant le professeur. */
   const badgeEnveloppe = badge => (
     badge === 'EXT' ? <PastilleEtat etat="reussi" className="shrink-0" title="Couvert par l'enveloppe externe">EXT</PastilleEtat>
     : badge === 'DOT' ? <PastilleEtat etat="surveiller" className="shrink-0" title="Dépasse le plafond → dotation organique">DOT</PastilleEtat>
@@ -1468,7 +1465,7 @@ export default function Attributions() {
     : null);
 
   /* LE CHOIX DE L'ACTIVITÉ, écrit une fois : en colonne dans les vues à plat, à côté de la lettre du groupe dans l'arbre de
-     l'UE ouverte (3.5.689, Charles : « Activité va directement à côté de la lettre du groupe »). On propose les activités
+     l'UE ouverte. On propose les activités
      globales, celles de la section, celles de l'UE, et l'activité actuelle même hors liste. */
   const selectActivite = (row, compact = false) => {
     const actsLigne = activitesList.filter(a =>
@@ -1504,7 +1501,7 @@ export default function Attributions() {
     );
     const nbGroupes = freres.length + 1;
     // Toutes les lettres du groupe (A..Z selon le nombre total)
-    /* LE TS SE CHANGE AUSSI (3.5.751, Charles : « dans les attributions, pouvoir changer le Ts en autre chose ») : la pastille
+    /* LE TS SE CHANGE AUSSI : la pastille
        « Ts » s'ouvre comme les autres — une lettre ou un numéro de la suite, un code libre (« 1+2 », « 3 »), ou revenir à Ts. */
     const toutesLettres = groupCodeSeq(estGroupe ? nbGroupes : Math.max(nbGroupes, 4), row);
     // Map lettre → frère qui l'a
@@ -1584,7 +1581,7 @@ export default function Attributions() {
           }}>{lettre}</span>
 
         {/* Mini-menu de sélection de lettre — position fixed pour éviter le clipping du td */}
-        {/* DANS UN PORTAIL (3.5.758, Charles : « quand je clique sur Ts, il remonte en haut et rien ne se passe ») : posé dans la grille,
+        {/* DANS UN PORTAIL : posé dans la grille,
             le menu « fixed » se plaçait par rapport à un ancêtre transformé, hors de vue, et le champ libre, en prenant le focus,
             faisait défiler la page. Il vit désormais sur le corps du document, sans focus d'office. */}
         {menuOuvert && createPortal(
@@ -1893,8 +1890,6 @@ export default function Attributions() {
   }
 
   /* === L'UE OUVERTE EN ARBRE RELIÉ (niveaux 3 et 4) ===
-     (24 novembre 2026, Charles : « ces volets, ces désalignements, on ne comprend pas de suite les liens » ; maquette A,
-     « l'arbre relié », validée : « ok ! Ne supprime pas les couleurs des groupes »)
      Un en-tête répété sous chaque cours, une ligne « Sans activité · 40p sur 2 groupes » à déplier entre le cours et ses
      groupes, un bandeau encadré au-dessus : trois objets pour dire une seule chose, qui appartient à quoi. Désormais
      UN tableau par UE ouverte, UN en-tête, et un ARBRE dans la colonne de gauche — un trait descend de l'UE le long de
@@ -1933,7 +1928,7 @@ export default function Attributions() {
     );
   }
 
-  /* LA SÉLECTION TOUT À GAUCHE (Charles, 24 novembre 2026) : dans l'arbre, la case qui coche une ligne ou un groupe
+  /* LA SÉLECTION TOUT À GAUCHE : dans l'arbre, la case qui coche une ligne ou un groupe
      ouvre la ligne, avant l'arbre lui-même. */
   const LARGEUR_SEL = 32;
   const styleSel = { width: LARGEUR_SEL, minWidth: LARGEUR_SEL, maxWidth: LARGEUR_SEL };
@@ -2063,8 +2058,8 @@ export default function Attributions() {
               const cc = ctrlUE?.cours?.find(x => x.code_cours === cg.code_cours);
               if (!cc || !cc.dp) return null;
               // Ce que reçoit un étudiant (un groupe par activité), 3.5.853.
-              // L'UE entière fait foi (3.5.855) : un cours sous son dossier n'alerte que si l'UE n'atteint pas son total.
-              // Ce que vit un étudiant EN RÉEL (3.5.898) : ses périodes de cours, contre le dossier, cours par cours.
+              // L'UE entière fait foi : un cours sous son dossier n'alerte que si l'UE n'atteint pas son total.
+              // Ce que vit un étudiant EN RÉEL : ses périodes de cours, contre le dossier, cours par cours.
               const ecart = cc.ecart ? <span className="text-second text-slate-500 whitespace-nowrap"
                 title={`Papiers : ${cc.papier_per} p. + ${cc.papier_aut} aut. · Réel (chaque groupe suit le groupe le mieux servi) : ${cc.reel_per} p. + ${cc.reel_aut} aut.`}>
                 papiers {cc.papier_per} · réel {cc.reel_per} p.</span> : null;
@@ -2134,9 +2129,9 @@ export default function Attributions() {
 
   // L'UE ouverte : la phrase de l'autonomie, puis un seul tableau — en-tête, ligne de l'UE (ses totaux), et l'arbre.
   function arbreUE(ue, ueKey) {
-    /* L'ORDRE DE CHARLES (3.5.689) : groupe, ciseaux, personnages, enveloppe et activité dans l'arbre ; puis contrat, nom,
+    /* L'ORDRE DE CHARLES : groupe, ciseaux, personnages, enveloppe et activité dans l'arbre ; puis contrat, nom,
        statut, titre, périodes, autonomie, total, heures ; la validation à droite, avant la note et la corbeille. La sélection
-       ouvre la ligne, tout à gauche (24 novembre 2026). */
+       ouvre la ligne, tout à gauche. */
     const base = colsDeLUE(ue.rows).filter(c => !['code', 'activite_nom', '__select'].includes(c.key)); // groupe et activité vivent dans l'arbre
     const fin = ['__valide', '__note', '__actions'];
     const cols = [...base.filter(c => !fin.includes(c.key)), ...fin.map(k => base.find(c => c.key === k)).filter(Boolean)];
@@ -2144,8 +2139,8 @@ export default function Attributions() {
     const reelles = ue.rows.filter(r => !r.is_z);
     const toutes = reelles.length > 0 && reelles.every(r => selected.has(r.id));
     const ctrl = ctrlPourUE(ue.ue_num, ue.num_organisation);
-    /* QUAND TOUT VA BIEN, RIEN (Charles, 3 octobre 2026) : la pastille « ✓ aut. » de la ligne d'UE le dit. Pour un écart,
-       une PHRASE dans la couleur de l'état, sous la ligne d'UE — plus d'encadré posé sur l'arbre (24 novembre 2026). */
+    /* QUAND TOUT VA BIEN, RIEN : la pastille « ✓ aut. » de la ligne d'UE le dit. Pour un écart,
+       une PHRASE dans la couleur de l'état, sous la ligne d'UE — plus d'encadré posé sur l'arbre. */
     const phraseAut = (ctrl && ctrl.message && ctrl.etat !== 'ok' && ctrl.etat !== 'ept') ? (
       <p className="px-6 pt-2 pb-1 text-sm"
          style={{ color: ctrl.etat === 'dépassement' ? 'var(--c-refuse)' : 'var(--c-attente)' }}>
@@ -2208,29 +2203,27 @@ export default function Attributions() {
     const isHelb = ue.ue_et_ref === 'HELB';
     const isTC = ue.ue_tc === 'x';
     return (
-      /* L'UE OUVERTE SE DÉTACHE SANS CADRE (3.5.632, Charles : « moche, double cadre ; un effet… petit zoom direct avec animation ? ») :
+      /* L'UE OUVERTE SE DÉTACHE SANS CADRE :
          elle s'avance d'un rien (agrandie, ombre douce, au-dessus des autres), animée ; plus de bordure de 2 px dans le cadre du tableau. */
       <div key={key} className={`overflow-hidden ue-active-anim ${focus.ue && focus.ue !== key && !focus.cours ? 'focus-voile ' : ''}${focus.cours && focus.ue !== key ? 'focus-voile ' : ''}${
         activeUE === key
           ? (isTC ? 'ue-active border-l-2 border-l-[color:var(--c-accent)]' : 'ue-active')
           : (false
               ? ''
-              /* LE TRONC COMMUN SE MARQUE À GAUCHE, COMME LA HELB (Charles, 27
-                 septembre 2026 : « cette bordure au-dessus, c'est vieillot ») :
+              /* LE TRONC COMMUN SE MARQUE À GAUCHE, COMME LA HELB :
                  un liseré turquoise, et le filet marine du dessus disparaît. */
               : isTC ? 'border-b border-gray-100 border-l-2 border-l-[color:var(--c-accent)]'
               : 'border-b border-gray-100')
       }`}>
         <div className={`w-full flex items-center pl-6 pr-3 py-1.5 transition relative ${activeUE === key ? 'ligne-active' : 'ligne-maison !border-b-0'}`}>
-          {/* L'UE QUI S'OUVRE MONTRE SON ARBRE ENTIER : ses cours dépliés (24 novembre 2026) ; chaque chevron les replie. */}
-          <div onClick={()=>{ /* REFERMER UNE UE LÈVE LE VOILE (3.5.876, Charles : « si je n'ai plus d'UE sélectionnée, tout reste gris clair ») */
+          {/* L'UE QUI S'OUVRE MONTRE SON ARBRE ENTIER : ses cours dépliés ; chaque chevron les replie. */}
+          <div onClick={()=>{ /* REFERMER UNE UE LÈVE LE VOILE */
                     if (open) { setOpenUEs(s=>{ const x=new Set(s); x.delete(key); return x; }); setActiveUE(null); setFocus({ section: sec, ue: null, cours: null }); return; }
                     setOpenUEs(s=>{ const x=new Set(s); x.add(key); ue.cours.forEach(c=>x.add('cours:'+ueKey+'/'+c.code_cours)); return x; }); setActiveUE(key); setFocus({ section: sec, ue: key, cours: null });}} role="button" className="grid items-center gap-2 flex-1 min-w-0 text-left cursor-pointer"
                   style={{ gridTemplateColumns: '16px 70px 200px 1fr auto' }}>
             <Chevron ouvert={open} size={14} className="text-iip-gold" />
             <span className="font-semibold text-iip-gold text-sm whitespace-nowrap">UE {ue.ue_num}</span>
-            {/* UN SEUL BADGE, COMPOSÉ DE TOUT (Charles, 27 septembre 2026 : « les
-                badges doivent devenir un seul, composé de tous ») — bloc ·
+            {/* UN SEUL BADGE, COMPOSÉ DE TOUT — bloc ·
                 quadrimestre · organisation · TC · HELB, séparés par un filet, le
                 liseré du bloc à gauche. Toujours dans le même ordre ; le
                 quadrimestre et l'organisation restent cliquables. En gris : ce
@@ -2290,9 +2283,9 @@ export default function Attributions() {
               <span className="text-sm text-gray-600 truncate" title={ue.ue_nom}>{ue.ue_nom || 'UE sans nom'}</span>
               {ctrlPourUE(ue.ue_num, ue.num_organisation) && (() => {
                 const a = ctrlPourUE(ue.ue_num, ue.num_organisation);
-                // EPT seulement (3.5.877) : ni règle de l'autonomie ni multiples ; une ligne 95 compte au moins 40 périodes.
+                // EPT seulement : ni règle de l'autonomie ni multiples ; une ligne 95 compte au moins 40 périodes.
                 if (a.ept) return <PastilleEtat etat={a.ept_sous40 ? 'surveiller' : 'neutre'} className="flex-shrink-0" title={a.message}>{a.ept_sous40 ? 'EPT 95 < 40 p.' : 'EPT'}</PastilleEtat>;
-                /* LE FEU ORANGE DE L'UE (3.5.897, Charles : « il me faut un feu orange visible sur la ligne de l'UE, un carré orange ») :
+                /* LE FEU ORANGE DE L'UE :
                    un cours manque, l'étudiant ne reçoit pas le dossier, ou un cours n'est pas sur un multiple — même si l'autonomie
                    est dans sa règle, la ligne d'UE le montre, repliée comme dépliée. */
                 const feu = a.etat === 'cours' ? <span className="inline-block w-3 h-3 rounded-[2px] flex-shrink-0" style={{ background: 'var(--c-attente)' }}
@@ -2327,12 +2320,12 @@ export default function Attributions() {
                   className="bouton flex-shrink-0 ml-2 !h-7 !px-2 text-xs">
                   <IconUsersGroup size={14}/>Groupes
           </button>
-          {/* RÉÉQUILIBRER (3.5.875) : seulement quand un cours de l'UE n'est pas sur un multiple du dossier (✗). */}
+          {/* RÉÉQUILIBRER : seulement quand un cours de l'UE n'est pas sur un multiple du dossier (✗). */}
           {peutEcrireAttr && st.nBad > 0 && (
           <button onClick={(e)=>{e.stopPropagation(); setReequilibreUE({ ueNum: ue.ue_num, section: sec });}}
                   title="Rééquilibrer cours et autonomie : Lucie propose quoi basculer en autonomie ou compléter"
                   className="bouton bouton-icone flex-shrink-0 ml-2 !w-7 !h-7 !px-0 justify-center"><IconScale size={15}/></button>)}
-          {/* COMPLÉTER L'AUTONOMIE (3.5.676, Charles, 24 novembre 2026) : la part du dossier, au prorata des
+          {/* COMPLÉTER L'AUTONOMIE : la part du dossier, au prorata des
               périodes de chaque ligne — seulement si le dossier prévoit de l'autonomie. */}
           {peutEcrireAttr && ue.rows.some(r => Number(r.ue_autonomie_prevu) > 0) && (
           <button onClick={(e)=>{e.stopPropagation(); setAutonomieUE({ ueNum: ue.ue_num, section: sec });}}
@@ -2349,7 +2342,7 @@ export default function Attributions() {
           {peutEcrireAttr && <button onClick={(e)=>{e.stopPropagation(); if(addMenuUE?.key===key){setAddMenuUE(null);}else{const r=e.currentTarget.getBoundingClientRect();setMenuPos(r.bottom > window.innerHeight * 0.55 ? {bottom: window.innerHeight - r.top + 4, right: window.innerWidth - r.right, max: r.top - 12} : {top: r.bottom + 4, right: window.innerWidth - r.right, max: window.innerHeight - r.bottom - 12});setAddMenuUE({key,ue,sec,org});setCoursManquants([]);fetch(`/api/attributions/cours-manquants?annee=${encodeURIComponent(getAnnee())}&ue_num=${ue.ue_num}&section=${encodeURIComponent(sec)}${org ? `&num_organisation=${org}` : ''}`,{headers:{Authorization:`Bearer ${localStorage.getItem('token')}`}}).then(r=>r.json()).then(d=>setCoursManquants(Array.isArray(d)?d:[])).catch(()=>{});}}}
                   title="Ajouter une attribution"
                   className="bouton bouton-icone flex-shrink-0 ml-2 !w-7 !h-7 !px-0 justify-center font-bold">+</button>}
-          {/* LE MENU SORT DU CADRE DE L'UE (3.5.683, Charles : « le menu s'ouvre trop bas, il n'est pas au-dessus ») : l'UE ouverte est
+          {/* LE MENU SORT DU CADRE DE L'UE : l'UE ouverte est
               légèrement agrandie (transform) et rogne ce qui déborde ; un `fixed` posé dedans se calait sur elle et se faisait
               couper. Rendu dans le corps du document, il se place par rapport à l'écran. */}
           {addMenuUE?.key===key && createPortal(
@@ -2395,7 +2388,7 @@ export default function Attributions() {
                       className="ligne-maison !border-b-0 w-full text-left px-3 py-1.5 h-9 text-sm text-iip-texte border-t border-gray-100 flex items-center gap-2">
                 <IconCalendar size={15}/><span>Organisations (Doc A)</span>
               </button>
-              {/* LA BASCULE (30 septembre 2026) : les lignes cochées passent dans
+              {/* LA BASCULE : les lignes cochées passent dans
                   une autre organisation — l'Orthoptie pour le tronc commun. */}
               <button onClick={()=>{ setBasculeUE(ue.ue_num); setAddMenuUE(null); }}
                       className="ligne-maison !border-b-0 w-full text-left px-3 py-1.5 h-9 text-sm text-iip-texte border-t border-gray-100 flex items-center gap-2">
@@ -2443,11 +2436,11 @@ export default function Attributions() {
             {st.nBad===0 && st.nConf>0 && <span className="text-green-600 font-bold">✓</span>}
             {isAdmin && (
               <span className="flex items-center gap-1 flex-shrink-0" onClick={e=>e.stopPropagation()}>
-                {/* 3.5.986 — Deux gestes fréquents restent (remplir, groupes) ; le reste dans « Plus » ; le rapport et l'Excel
-                    sortent d'Éditions (Charles, 4 décembre 2026 : « sortir → Éditions »). */}
+                {/* Deux gestes fréquents restent (remplir, groupes) ; le reste dans « Plus » ; le rapport et l'Excel
+                    sortent d'Éditions. */}
                 <button onClick={()=>autoFillSection(sg.section)}
                   className="text-iip-gold hover:text-iip-amber" title="Remplir automatiquement les périodes prof"><IconWand size={16}/></button>
-                {/* SUR LA LIGNE DE CHAQUE SECTION, NOMMÉ (3.5.760, Charles : « à la hauteur de la ligne de la section ») */}
+                {/* SUR LA LIGNE DE CHAQUE SECTION, NOMMÉ */}
                 <button onClick={()=>setGroupesSection({ section: sg.section, ues: sg.ues.map(u => ({ ...u, section: sg.section })) })}
                   className="bouton !h-7 !px-2 text-xs inline-flex items-center gap-1" title="Chaque UE, cours, activité et son groupe, à changer en un coup">
                   <IconTable size={14}/>Groupes</button>
@@ -2473,7 +2466,7 @@ export default function Attributions() {
 
   /* LES GESTES DU RAIL : le rail garde les fonctions de sa première inscription ; elles passent par cette référence,
      tenue à jour à chaque rendu, pour ne jamais agir sur un état périmé. */
-  /* 3.5.986 — SORTIR → ÉDITIONS, ENTRER → IMPORTER (Charles, 4 décembre 2026). Le rapport et l'Excel d'une section, et l'Excel
+  /* SORTIR → ÉDITIONS, ENTRER → IMPORTER. Le rapport et l'Excel d'une section, et l'Excel
      de toutes les attributions, se déclarent à Éditions ; les années passées (CSV) et le réimport du classeur à « Importer ». */
   const choisirSection = async titre => {
     const l = sectionGroups.map(sg => sg.section);
@@ -2526,8 +2519,7 @@ export default function Attributions() {
           n'occupe la différence. Tous les autres écrans en ont un ; celui-ci,
           le plus consulté, n'en avait aucun. Il prend donc le format commun,
           dix-sept pixels, sous-titre sur la même ligne. */}
-      {/* LE VOLET A DISPARU (4 décembre 2026, Charles : « ce volet peut disparaître, remplacé par un sous-menu d'icônes dans le
-          rail » ; tranché : vues et outils dans le rail, filtres dans la barre de l'écran, chiffres en tête). */}
+      {/* LE VOLET A DISPARU. */}
       <RailLateral impression="personnel" sections={[
         { label: 'Vue', items: [
           { key: 'vue-ue', label: 'Par section', icon: IconFolder, actif: viewMode === 'ue', onClick: () => railRef.current.vue('ue') },
@@ -3028,7 +3020,7 @@ export default function Attributions() {
       {pertesCharge.length > 0 && (
         /* Un BANDEAU qui alerte : l'Encadre de la maison (liseré ocre, fond du thème), et
            non une couleur écrite en dur — #FBF1EE restait clair en thème sombre et le texte
-           y devenait illisible (Charles, 10 octobre 2026). */
+           y devenait illisible. */
         <Encadre etat="surveiller" className="mt-4" icone={IconAlertTriangle}
           titre={`${pertesCharge.length} engagement(s) à titre définitif en perte de charge`}>
           <p className="mb-2">

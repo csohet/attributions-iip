@@ -2,8 +2,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — Le coût réel d'une formation
 //
-// (Charles, 6 octobre 2026.) Chaque période attribuée, au montant de la
-// circulaire des conventions (n° 9789 au 1er septembre 2026), selon le NIVEAU
+// Chaque période attribuée, au montant de la
+// circulaire des conventions, selon le NIVEAU
 // de l'unité et le TYPE du cours. Les montants vivent dans les paramètres
 // (groupe « couts », Configuration → Coût des périodes) : quand la circulaire
 // change, on les corrige là, sans déploiement. Une ligne en congé ne coûte
@@ -20,8 +20,7 @@ import { indiceExpert } from './tauxExperts.js';
 
 /** Un coût annuel d'un temps plein par fonction (table fonction_type), amorcé
  *  à zéro : le montant est à régler, Lucie ne l'invente pas. */
-/* LES EMPLOIS PNCC EN PÉRIODES B (circulaire 7949 du 2 février 2021, § 1.1 —
-   Charles, 7 octobre 2026 : « pour les admins »). Un temps plein de directeur
+/* LES EMPLOIS PNCC EN PÉRIODES B. Un temps plein de directeur
    vaut 1 200 périodes B, de directeur adjoint 1 000, de secrétaire de direction,
    comptable ou éducateur-économe 900, de chef d'atelier 1 000, d'éducateur-
    secrétaire, rédacteur ou commis 800. « Secrétaire » est posé à 800
@@ -77,15 +76,14 @@ export function donneesCout(annee) {
            CASE WHEN v.statut_mdp IN ('CC', 'EXP') THEN v.statut_mdp ELSE 'AUTRE' END AS statut,
            COALESCE((SELECT CASE WHEN upper(p.sexe) IN ('F', 'M', 'X') THEN upper(p.sexe) END
              FROM professeur p WHERE p.id = v.professeur_id), 'NR') AS sexe,
-           -- PAYÉE SUR FONDS PROPRES (3.1.385) : l'école paie ; sinon la FWB.
+           -- PAYÉE SUR FONDS PROPRES : l'école paie ; sinon la FWB.
            COALESCE((SELECT a.fonds_propres FROM attribution a WHERE a.id = v.id), 0) AS fp,
            SUM(v.total_attribue_professeur) AS periodes
       FROM v_attribution_complete v
      WHERE v.annee_scolaire = ? AND COALESCE(v.en_conge, 0) = 0 AND COALESCE(v.total_attribue_professeur, 0) > 0
      GROUP BY v.section, v.ue_num, v.niveau, v.contrat_mdp, type, type_deduit, statut, sexe, fp`).all(annee);
   /* UNE UNITÉ PARTAGÉE SE RÉPARTIT ENTRE SES SECTIONS AU PRORATA DE LEURS
-     ÉTUDIANTS (Charles, 7 octobre 2026 : « comment distingues-tu opto d'ortho ?
-     par étudiant ? »). Les attributions du tronc commun portent toutes la
+     ÉTUDIANTS. Les attributions du tronc commun portent toutes la
      section Optométrie : sans cette répartition, Orthoptie et ses 115 étudiants
      n'auraient coûté aucun cours. Le coût de l'unité (toutes organisations
      confondues) se partage entre les sections qui la portent, selon le nombre
@@ -123,9 +121,7 @@ export function donneesCout(annee) {
   const nouveauxSexes = () => Object.fromEntries(['F', 'M', 'X', 'NR'].map(k => [k, { periodes: 0, cout: 0 }]));
   const totSexes = nouveauxSexes();
   const parSection = new Map();
-  /* LES PÉRIODES PAR NIVEAU, pour la lecture en coût moyen brut (Charles,
-     8 octobre 2026 : « la haute école parle en coût moyen brut » — 106 € la
-     période du supérieur, au total des heures). Les mêmes périodes que le coût
+  /* LES PÉRIODES PAR NIVEAU, pour la lecture en coût moyen brut. Les mêmes périodes que le coût
      détaillé : hors congé, hors Z, IIP et HELB séparés. */
   const parNiveau = {};
   for (const l of lignes) {
@@ -133,8 +129,7 @@ export function donneesCout(annee) {
     let type = String(l.type || '').toUpperCase();
     if (type === 'Z') continue;                                   // aucun enseignant
     if (type !== 'PP' && type !== 'CS') { if (type !== 'CT') typeDefaut += l.periodes; type = 'CT'; }
-    /* UN EXPERT EST PAYÉ EN PÉRIODES, COMME UN CHARGÉ DE COURS (Charles,
-       7 octobre 2026 : « 800 CT, c'est donc 800 × 106 € en supérieur ») : le
+    /* UN EXPERT EST PAYÉ EN PÉRIODES, COMME UN CHARGÉ DE COURS : le
        même montant de période ; les experts restent sur leurs propres lignes. */
     const estExpert = l.statut === 'EXP';
     const t = !niv ? 0 : T[niv][type];
@@ -155,7 +150,7 @@ export function donneesCout(annee) {
       per_ct: 0, per_pp: 0, cout_ct: 0, cout_pp: 0, tarif_ct: niv ? T[niv].CT : 0, tarif_pp: niv ? T[niv].PP : 0,
       statuts: nouveauxStatuts(), sexes: nouveauxSexes() };
     U.periodes += l.periodes; U.cout += cout; U['per_' + k] += l.periodes; U['cout_' + k] += cout; S.ues.set(l.ue_num, U);
-    // CHARGÉS DE COURS ET EXPERTS (Charles, 6 octobre 2026 : « des lignes
+    // CHARGÉS DE COURS ET EXPERTS ( : « des lignes
     // différentes, et des % CC et EXP par UE, section… ») — même calcul.
     for (const X of [U.statuts[l.statut], S.statuts[l.statut], totStatuts[l.statut]]) {
       X.periodes += l.periodes; X.cout += cout; X['per_' + k] += l.periodes; X['cout_' + k] += cout;
@@ -180,14 +175,12 @@ export function donneesCout(annee) {
   }
   const sections = [...parSection.values()].map(S => ({ ...S, ues: [...S.ues.values()].sort((a, b) => a.ue_num - b.ue_num),
     inscrits: inscrits[S.section] || 0 })).sort((a, b) => b.cout - a.cout);
-  /* LES INSCRITS PRÉVUS, LÀ OÙ L'ON N'EN COMPTE AUCUN (7 octobre 2026) —
+  /* LES INSCRITS PRÉVUS, LÀ OÙ L'ON N'EN COMPTE AUCUN —
      Configuration → Coût des périodes. Jamais à la place d'un inscrit réel. */
   for (const S of sections) {
     if (!S.inscrits && prevus.has(`${S.section}|0`)) { S.inscrits = prevus.get(`${S.section}|0`); S.inscrits_prevus = true; }
   }
-  /* LE DROIT ET LES FRAIS, UNITÉ PAR UNITÉ, AVEC LEUR FORMULE (Charles,
-     7 octobre 2026 : « pour chaque UE, le calcul du DI et des frais, avec la
-     formule appliquée »). Par étudiant : périodes professeur du dossier
+  /* LE DROIT ET LES FRAIS, UNITÉ PAR UNITÉ, AVEC LEUR FORMULE. Par étudiant : périodes professeur du dossier
      (autonomie comprise, hors Z) × tarif du niveau, et × le montant par
      période des frais. Les forfaits (DI, frais fixes) se paient une fois par
      étudiant : ils vont à la section, pas à l'unité. Ce calcul est THÉORIQUE —
@@ -247,8 +240,7 @@ export function donneesCout(annee) {
        WHERE pm.annee_scolaire = ?
        ORDER BY ft.ordre, pm.fonction, p.nom`).all(annee)
       .map(m => {
-        /* LES ADMINISTRATIFS SONT DES EMPLOIS PNCC ; LES COORDINATIONS, NON
-           (Charles, 6 octobre 2026 : « leur coût est mal calculé »). Direction
+        /* LES ADMINISTRATIFS SONT DES EMPLOIS PNCC ; LES COORDINATIONS, NON. Direction
            et secrétariat — fonctions d'établissement — sont des emplois de
            personnel non chargé de cours (circulaire 6992) : emploi × coût
            annuel. Une coordination est tenue par un enseignant déjà payé par
@@ -262,7 +254,7 @@ export function donneesCout(annee) {
           /* EN PÉRIODES B (circ. 7949) quand l'équivalence est réglée ; sinon le
              coût annuel saisi. ETP × périodes B × coût d'une période B. */
           const perB = m.type_id ? getParamNum(`pncc.periodes_b.${m.type_id}`, 0) : 0;
-          // UNE PÉRIODE B EST UNE PÉRIODE CT DU SECONDAIRE INFÉRIEUR (Charles,
+          // UNE PÉRIODE B EST UNE PÉRIODE CT DU SECONDAIRE INFÉRIEUR
           // 7 octobre 2026 : « tu les paies en périodes C ») : à défaut de réglage,
           // le montant de la circulaire des conventions pour le secondaire inférieur.
           const coutB = getParamNum('pncc.cout_periode_b', 0) || T.DI.CT;
@@ -270,12 +262,10 @@ export function donneesCout(annee) {
             calcul: `${etp} ETP × ${perB} pér. B × ${coutB.toFixed(2).replace('.', ',')} €`, cout: etp * perB * coutB };
           return { ...m, pncc, portee, etp, annuel, mode: 'annuel', calcul: `${etp} ETP × ${Math.round(annuel)} €`, cout: etp * annuel };
         }
-        /* UNE COORDINATION, OU UNE FONCTION HELB, SANS PÉRIODE ATTRIBUÉE (Charles,
-           7 octobre 2026) : « il faut alors compter les ETP en 800e » — ETP × 800 ×
+        /* UNE COORDINATION, OU UNE FONCTION HELB, SANS PÉRIODE ATTRIBUÉE : « il faut alors compter les ETP en 800e » — ETP × 800 ×
            le montant d'une période CT du niveau de la section (SUP si SUP, DS si
            DS). Avec des périodes attribuées, elle est déjà payée : rien de plus. */
-        /* LA PART HELB COMPTE TOUJOURS (Charles, 7 octobre 2026 : « tu ne comptes ni
-           Moiny, ni Carly, ni Delvosal ») : elle n'est pas payée par les périodes
+        /* LA PART HELB COMPTE TOUJOURS : elle n'est pas payée par les périodes
            de cours de la personne. La part IIP (ETP − HELB) ne compte que si la
            personne n'a aucune période attribuée — sinon ce sont elles qui la paient.
            « ETP » et « dont HELB » : la part HELB est comprise dans l'ETP. */
@@ -292,8 +282,7 @@ export function donneesCout(annee) {
             etp_helb_compte: etpHelb, etp_iip_compte: partIIP,
             calcul: `${quoi} × 800 × ${tCT.toFixed(2).replace('.', ',')} € (CT ${niv})${per && etpHelb ? ' — hors ses périodes' : ''}`, cout: etpCompte * 800 * tCT };
         }
-        /* PAYÉE PAR SES PÉRIODES, MAIS CHIFFRÉE (Charles, 8 octobre 2026 : « j'aimerais
-           quand même avoir les montants, même si payé en périodes — avec un * »). Les
+        /* PAYÉE PAR SES PÉRIODES, MAIS CHIFFRÉE. Les
            lignes d'attribution de la coordination (COCUR, COSTA, COTFE…) au montant de
            leur période ; déjà dans le coût des cours, elles ne s'ajoutent pas au total
            des fonctions. */
@@ -316,18 +305,18 @@ export function donneesCout(annee) {
       });
   } catch { missions = []; }
   const coutFonctions = missions.reduce((t, m) => t + m.cout, 0);
-  // Réparti au prorata des inscrits (Charles, 6 octobre 2026) : c'est le
+  // Réparti au prorata des inscrits : c'est le
   // nombre de dossiers qui fait le travail du secrétariat et de la direction.
   const baseInscrits = sections.reduce((t, S) => t + S.inscrits, 0);
   for (const S of sections) {
     S.part_fonctions = baseInscrits ? coutFonctions * S.inscrits / baseInscrits : 0;
     S.cout_complet = S.cout + S.part_fonctions;
   }
-  // ── LES DROITS ET LES FRAIS (Charles, 6 octobre 2026 : « ajoute les
+  // ── LES DROITS ET LES FRAIS ( : « ajoute les
   //    finances : DI et frais d'inscription »). Repris du calcul de la fiche
   //    de l'étudiant (calculerFrais : DI, DIS, frais administratifs, versé) —
   //    un second calcul donnerait un second chiffre. Le DI et les frais
-  //    administratifs RESTENT À L'ÉTABLISSEMENT (Charles, 6 octobre 2026 : à
+  //    administratifs RESTENT À L'ÉTABLISSEMENT ( : à
   //    l'IIP, le DI est conservé) ; le DIS revient à la Fédération. Un étudiant inscrit dans deux sections est réparti
   //    entre elles au prorata des périodes de ses UE.
   const recettes = { di: 0, dis: 0, frais: 0, verse: 0, etudiants: 0, exoneres: 0 };
@@ -345,8 +334,7 @@ export function donneesCout(annee) {
       /* PERÇU PAR UN TIERS (Orthoptie : HELB) : rien pour l'établissement ;
          compté à part, pour dire d'où vient le DI. */
       if (f.tiers) {
-        /* DÛ PAR LE TIERS (Charles, 7 octobre 2026 : « il faut mettre le total du
-           DI, mais il sera négatif et dû par la HE »). Le montant reste dans le
+        /* DÛ PAR LE TIERS. Le montant reste dans le
            total du DI, à la section de l'étudiant, et se lit comme dû par la HELB. */
         const cle = f.tiers.payeur;
         recettes.tiers = recettes.tiers || {};
@@ -402,9 +390,7 @@ export function donneesCout(annee) {
     experts: { indice, periodes: expertsBase } };
 }
 
-/* LA SYNTHÈSE, COMMUNE À L'OUTIL ET À LA PIÈCE (Charles, 8 octobre 2026 : « ce
- * ne doit pas être une feuille mise en page mais un outil, avec ensuite un print
- * ou un envoi »). Les fonctions regroupées sans les noms, les postes du coût
+/* LA SYNTHÈSE, COMMUNE À L'OUTIL ET À LA PIÈCE. Les fonctions regroupées sans les noms, les postes du coût
  * complet, les ETP par section : calculés UNE fois ici — l'écran de Pilotage et
  * la pièce imprimée les lisent tous deux, et ne peuvent donc pas différer. */
 export function syntheseCout(d) {
@@ -466,9 +452,7 @@ export function syntheseCout(d) {
     cout_helb_total: (tot.cout_helb || 0) + fonctions.filter(g => g.helb).reduce((a, g) => a + g.cout, 0) };
 }
 
-/* LE COÛT MOYEN BRUT PONDÉRÉ, PAR NIVEAU (Charles, 8 octobre 2026 : « une
- * période d'enseignement supérieur coûte 106 € ; la haute école parle en coût
- * moyen brut »). Une seule valeur par niveau, appliquée au total des périodes
+/* LE COÛT MOYEN BRUT PONDÉRÉ, PAR NIVEAU. Une seule valeur par niveau, appliquée au total des périodes
  * attribuées — la lecture de la Haute École, à côté du calcul détaillé de la
  * circulaire (CT, PP, cours spéciaux), qu'elle ne remplace pas. Les montants se
  * règlent dans Configuration → Coût des périodes ; un niveau sans montant
@@ -493,9 +477,7 @@ export function coutMoyenBrut(d) {
       montant_iip: somme('montant_iip'), montant_helb: somme('montant_helb'), cout_detaille: somme('cout_detaille') } };
 }
 
-/* CE QUE COÛTE ET RAPPORTE CHAQUE FORMATION (3.1.385, Charles, 15 octobre 2026 : « distinguer le coût
- * salarial et le coût véritable avec les budgets, et ce que la formation rapporte — les salaires, sauf
- * ceux payés sur fonds propres, sont payés par la FWB et ne nous coûtent pas »).
+/* CE QUE COÛTE ET RAPPORTE CHAQUE FORMATION.
  *  - COÛT SALARIAL : les périodes au barème (le coût des cours de donneesCout), dont FWB, HELB et fonds
  *    propres (case sur l'attribution).
  *  - COÛT VÉRITABLE : ce que l'école paie — les lignes sur fonds propres, plus le budget de la section :

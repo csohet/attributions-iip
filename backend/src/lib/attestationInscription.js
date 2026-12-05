@@ -1,14 +1,14 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// L'ATTESTATION D'INSCRIPTION (3.5.352, Charles, 12 novembre 2026 : « je veux ce document dans Éditions avec la nouvelle
+// L'ATTESTATION D'INSCRIPTION (3.5.352: « je veux ce document dans Éditions avec la nouvelle
 // mise en page » — la « Lettre 1 » du secrétariat, un Word rempli à la main : allocations familiales, mutuelle, CPAS…).
 // Une page par étudiant et par année : qui signe, qui est inscrit, dans quelle section, les dates de l'année, les congés,
 // le niveau d'enseignement, la question des 17 heures, le bloc et les crédits du programme, la signature et le cachet.
 //
 // Rien ne se tape : le directeur vient de l'identité de l'établissement ; l'étudiant de sa fiche ; la section de son
 // rattachement ; les dates de l'année du calendrier des cours ; les congés des FERMETURES DE L'AGENDA DE L'ÉCOLE (elles font
-// foi depuis 3.5.145), à défaut du calendrier ; le bloc de `niveauEtudiant` ; les crédits du programme de l'année.
-// LES 17 HEURES SE CALCULENT (Charles, 12 novembre 2026) : les séances de l'horaire qui concernent l'étudiant (`seancesEtudiant` :
+// foi), à défaut du calendrier ; le bloc de `niveauEtudiant` ; les crédits du programme de l'année.
+// LES 17 HEURES SE CALCULENT : les séances de l'horaire qui concernent l'étudiant (`seancesEtudiant` :
 // hors stages, épreuve intégrée, dispenses, séances annulées) ; sans horaire, les périodes de cours du PAE (50 min). Divisées par
 // les semaines de cours, CONGÉS RETIRÉS. La réponse peut être forcée à l'impression (fenêtre de l'écran, `?dixsept=oui|non`).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ function intituleSection(code) {
 const lundiDe = d => { const x = new Date(`${String(d).slice(0, 10)}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
 const HORS_COURS = /\bstages?\b|épreuve intégrée|epreuve integree|développement professionnel|developpement professionnel/i;
 
-/** Les semaines de cours de l'année : de la rentrée à la fin, MOINS LES SEMAINES DE CONGÉ (Charles, 12 novembre 2026). */
+/** Les semaines de cours de l'année : de la rentrée à la fin, MOINS LES SEMAINES DE CONGÉ. */
 export function semainesDeCours(annee, debut, fin, conges) {
   if (!debut || !fin) return 0;
   const enConge = l => conges.some(c => c.du <= plus(l, 4) && c.au >= l);   // une semaine dont un jour ouvrable est en congé
@@ -113,15 +113,13 @@ export function periodesDuPAE(etudId, annee) {
 
 /** LA QUESTION DES 17 HEURES : l'horaire de l'étudiant d'abord ; sans horaire, les périodes du PAE (une période = 50 min).
  *  Les deux se divisent par les semaines de cours, congés retirés. */
-/* LES SEMAINES OÙ L'ÉTUDIANT A COURS (3.5.390, Charles : « ton calcul n'est pas correct ; cette formation TIM est de plus de 20 h par
-   semaine »). Le total se divisait par les 35 semaines de l'année : une BA1 de TIM dont les unités tombent de septembre à décembre
+/* LES SEMAINES OÙ L'ÉTUDIANT A COURS. Le total se divisait par les 35 semaines de l'année : une BA1 de TIM dont les unités tombent de septembre à décembre
    (13 semaines, 20 à 40 h) sortait à 8,2 h. On divise désormais par les semaines de cours ENTRE sa première et sa dernière séance
    (horaire), ou entre l'ouverture et la fermeture de ses unités (PAE), congés retirés — jamais plus que l'année. */
 export function calculDixSept(etudId, annee, { debut, fin, conges }) {
   const semainesAnnee = semainesDeCours(annee, debut, fin, conges);
   let min = 0, premier = null, dernier = null;
-  /* LES SEMAINES RÉELLEMENT OCCUPÉES (3.5.400, Charles : « si le stage ne compte pas, le compte se fait sur les semaines de COURS ;
-     sinon les étudiants sont défavorisés ») : le diviseur est le nombre de semaines où l'étudiant a au moins une séance — ou un stage
+  /* LES SEMAINES RÉELLEMENT OCCUPÉES : le diviseur est le nombre de semaines où l'étudiant a au moins une séance — ou un stage
      encodé, dont les heures comptent alors —, congés retirés. Une semaine de stage non encodé, sans cours, n'entre pas au diviseur. */
   const semainesOccupees = new Set();
   const ues = essai(() => unitesInscrites(etudId, annee), []);
@@ -134,7 +132,7 @@ export function calculDixSept(etudId, annee, { debut, fin, conges }) {
       if (x.date) { semainesOccupees.add(lundiDe(x.date)); if (!premier || x.date < premier) premier = x.date; if (!dernier || x.date > dernier) dernier = x.date; }
     }
   }
-  /* LE STAGE COMPTE (3.5.399, Charles : « oui, le stage compte » — une dernière année de TIM a 6 h de cours et le reste en stage) :
+  /* LE STAGE COMPTE :
      les heures PRÉVUES des stages encodés de l'année (Organisation → Stages), leurs dates élargissant la période ; un stage au programme
      sans stage encodé se signale (le secrétariat force la case). */
   let minStage = 0, stageManquant = false;
@@ -216,7 +214,7 @@ export function composerAttestationInscription(d, variante = 'inscription') {
     .filter(Boolean).join(' ');
   const qui = f ? 'L’étudiante' : 'L’étudiant';
   const conges = d.conges.map(c => `<li>${esc(c.intitule)} : du ${jour(c.du)} au ${jour(c.au)}</li>`).join('');
-  const boite = coche => `<span style="display:inline-block;width:3.2mm;height:3.2mm;border:0.3mm solid #0E2A4F;border-radius:0.6mm;vertical-align:-0.4mm;margin:0 1mm 0 3mm;text-align:center;line-height:3.2mm;font-size:8pt;font-weight:700;color:#0E2A4F;${coche ? 'background:#0E2A4F;box-shadow:inset 0 0 0 0.5mm #fff' : ''}"></span>`;   // cochée = noircie (3.5.678)
+  const boite = coche => `<span style="display:inline-block;width:3.2mm;height:3.2mm;border:0.3mm solid #0E2A4F;border-radius:0.6mm;vertical-align:-0.4mm;margin:0 1mm 0 3mm;text-align:center;line-height:3.2mm;font-size:8pt;font-weight:700;color:#0E2A4F;${coche ? 'background:#0E2A4F;box-shadow:inset 0 0 0 0.5mm #fff' : ''}"></span>`;   // cochée = noircie
   const x = d.dixsept || {};
   const h = x.heures, oui = x.force ? x.force === 'oui' : x.oui;
   const virgule = v => String(v).replace('.', ',');
@@ -225,8 +223,7 @@ export function composerAttestationInscription(d, variante = 'inscription') {
     : x.source === 'pae' ? `Moyenne de ${virgule(h)} h de cours par semaine : ${x.periodes} périodes de 50 min au programme${x.stage_heures ? ` et ${virgule(x.stage_heures)} h de stage` : ''}, sur les ${x.semaines} semaines de ses unités${x.du && x.au ? ` (du ${jour(x.du)} au ${jour(x.au)})` : ''} — congés exclus ; hors épreuve intégrée.${x.stage_manquant ? ' Stage au programme non encodé : ses heures ne sont pas comptées.' : ''}`
     : 'À cocher par l’établissement.';
   const coche = oui != null;
-  /* RIEN NE SE COUPE (Charles, 12 novembre 2026 : « je ne veux pas que ma signature ou une partie d'un texte se trouve coupé et
-     placé sur la page suivante ») : chaque paragraphe, la liste des congés, l'encadré et le bloc de signature (avec la ligne
+  /* RIEN NE SE COUPE : chaque paragraphe, la liste des congés, l'encadré et le bloc de signature (avec la ligne
      d'authenticité que le filigrane pose juste au-dessus) se tiennent d'un bloc. */
   const tenue = `<style>.att-ins p, .att-ins ul, .att-ins .encadre-ins, .att-ins .tenir { break-inside: avoid; page-break-inside: avoid; }
     .att-ins .tenir { margin-top: 0; } .att-ins .tenir .cloture { margin-top: 4mm; }

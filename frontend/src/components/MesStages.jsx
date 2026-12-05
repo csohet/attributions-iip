@@ -6,8 +6,7 @@ import { Fiche } from './MesTfe.jsx';
 import { authHeaders } from '../lib/api.js';
 import { informer, saisir } from '../lib/dialogue.jsx';
 
-/* MES STAGES (3.5.213, Charles, 8 novembre 2026 : « il faut avancer » ; choisis : la fiche du superviseur et une porte pour le
-   maître de stage). Les stages dont le professeur est le superviseur (professeur de stage) : étudiant, lieu, maître de stage,
+/* MES STAGES. Les stages dont le professeur est le superviseur (professeur de stage) : étudiant, lieu, maître de stage,
    période, visites ; puis les fiches d'évaluation de l'UE. Il remplit la sienne ; celle du maître de stage, il l'encode à sa
    place OU lui envoie un lien (sans compte, 60 jours). La note va dans le carnet du cours. Lu dans Lucie comme dans l'espace
    enseignant (par le relais). */
@@ -45,7 +44,7 @@ function LienMaitre({ stage, fiche, onFait }) {
     </div>);
 }
 
-/* Les heures effectuées : le superviseur les confirme (3.5.588) ; elles comptent vers le minimum d'heures de la section. */
+/* Les heures effectuées : le superviseur les confirme ; elles comptent vers le minimum d'heures de la section. */
 function Heures({ stage: s, onFait }) {
   const h = s.heures || {};
   const confirmer = async () => {

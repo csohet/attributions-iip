@@ -1,9 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LA VISITE GUIDÉE DE L'ESPACE ENSEIGNANT (3.5.280, Charles, 10 novembre 2026 : « le même type de guide pour la partie prof » ;
- * tranché : elle finit sur Aujourd'hui). Le même moteur que l'espace étudiant (`portail/VisiteGuidee.jsx`) : chaque étape ouvre son
+ * LA VISITE GUIDÉE DE L'ESPACE ENSEIGNANT. Le même moteur que l'espace étudiant (`portail/VisiteGuidee.jsx`) : chaque étape ouvre son
  * écran (`face`) et le pointe (`contenu`), l'entrée du menu cerclée ; un écran que le professeur n'a pas (expert…) est sauté.
- * Texte proposé par l'assistant, à relire par Charles sur la dev. Une face nouvelle de l'espace ajoute ici son étape.
+ * Texte proposé par l'assistant, à relire sur la dev. Une face nouvelle de l'espace ajoute ici son étape.
  */
 export const ETAPES_ENSEIGNANT = [
   { cible: null, titre: 'Bienvenue dans votre espace enseignant',

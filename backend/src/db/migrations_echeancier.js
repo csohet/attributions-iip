@@ -411,8 +411,7 @@ const ECHEANCE_TYPES = [
     responsable_defaut:'secretariat', rappels_defaut:'[15,5,1]',
     base_legale:'Circ. 9760 V.18' },
 
-  /* LES PIÈCES DE LA CIRCULAIRE 9760 QUE L'ÉCHÉANCIER NE PORTAIT PAS (27
-     septembre 2026, relevé de la circulaire). */
+  /* LES PIÈCES DE LA CIRCULAIRE 9760 QUE L'ÉCHÉANCIER NE PORTAIT PAS. */
   { code:'a27_expert_mensuel', libelle:"A27 — prestations mensuelles des experts",
     description:"Le relevé des prestations de chaque expert (par UE : cours, classification, niveau, dates, périodes, source de financement), cacheté et signé par le chef d'établissement, parvient avant le 1er du mois ; un rectificatif suit le mois suivant si besoin.",
     zone:'personnel', categorie:'paie', regle_date:'mensuel_veille',
@@ -603,7 +602,7 @@ function seedEcheanceTypes(db) {
   } catch (e) { console.error('[migration] seed echeance_type :', e.message); }
 }
 
-/* LA CIRCULAIRE 9760 RELUE (3.5.225) : les graines ne réécrivent pas une ligne qui existe. Le remplacement d'un absent est
+/* LA CIRCULAIRE 9760 RELUE : les graines ne réécrivent pas une ligne qui existe. Le remplacement d'un absent est
    possible dès 6 jours ouvrables (III.2.8), pas 10 ; le casier se demande de moins de 6 mois (IV.2), pas 12. Corrigé seulement là
    où la direction n'a rien retouché. */
 export function corrigerSelonCirculaire9760(db) {

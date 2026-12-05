@@ -1,7 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// Lucie — Aménagements raisonnables (décret du 30 juin 2016, enseignement
-// pour adultes inclusif, mis à jour au 21 août 2025)
+// Lucie — Aménagements raisonnables (décret, enseignement
+// pour adultes inclusif, mis à jour)
 //
 // Un aménagement raisonnable est matériel ou pédagogique. Il « ne remet pas en
 // cause les acquis d'apprentissage définis dans les dossiers pédagogiques, mais
@@ -69,7 +69,7 @@ function dossierLisible(req, res) {
 
 const r = Router();
 
-/* LE CIRCUIT DU DOSSIER (Charles, 2 octobre 2026) : A validée → B s'ouvre ;
+/* LE CIRCUIT DU DOSSIER : A validée → B s'ouvre ;
    B validée par la personne de référence → les chargés de cours sont appelés,
    et le Conseil des études peut trancher. Voir lib/circuitAR.js. */
 function circuitDe(d, req = null) {
@@ -81,9 +81,9 @@ function circuitDe(d, req = null) {
     decide: DECIDE.includes(d.statut) || !!d.cde_date,
     a: { valide_le: d.valide_a_le || null, valide_par: d.valide_a_par || null, manques: manquesA(d, nbMesures) },
     b: { valide_le: d.valide_b_le || null, valide_par: d.valide_b_par || null, manques: manquesB(d, nbMesures),
-         // Qui peut valider le rapport : la direction (geste) ou la personne de référence (3.1.20).
+         // Qui peut valider le rapport : la direction (geste) ou la personne de référence.
          peut: !req || gesteAutorise(req, 'amenagements.valider_b') === 'oui' || estPersonneReference(req.user, d) },
-    /* LES AVIS DÉJÀ RENDUS PAR UN PROFESSEUR QUI N'EST PLUS SOLLICITÉ (3.5.769, Charles : « les garder visibles, marqués ») : une
+    /* LES AVIS DÉJÀ RENDUS PAR UN PROFESSEUR QUI N'EST PLUS SOLLICITÉ : une
        colonne de plus, mention « UE hors du programme de l'année » — le Conseil sait d'où ils viennent ; rien n'est effacé. */
     charges: (() => {
       const l = charges.map(p => ({ professeur_id: p.id, nom: `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim(), ues: p.ues }));
@@ -251,7 +251,7 @@ export function migrerAmenagements(dbx) {
 
 r.get('/catalogue', authRequired, (req, res) => res.json(catalogueAR()));
 
-// ── LE REGISTRE DE L'ANNÉE (Charles, 28 septembre 2026 : « un lien direct
+// ── LE REGISTRE DE L'ANNÉE ( : « un lien direct
 // dans le rail, comme la valorisation, afin que ce soit rapidement joint »).
 // Les dossiers ne se lisaient que fiche par fiche, donc ils ne se lisaient pas.
 // Une ligne par dossier : l'étudiant, l'état, les dates de la procédure, les
@@ -336,7 +336,7 @@ r.get('/etudiant/:id', authRequired, (req, res) => {
       .all(d.id).map(x => x.ue_num);
   }
 
-  // CE QUE L'ÉTUDIANT A DÉPOSÉ OU ÉCRIT DEPUIS SON ESPACE (3.5.235) : la pièce de sa demande en ligne, ses messages.
+  // CE QUE L'ÉTUDIANT A DÉPOSÉ OU ÉCRIT DEPUIS SON ESPACE : la pièce de sa demande en ligne, ses messages.
   let enLigne = { fichiers: [], messages: [] };
   try {
     enLigne = {
@@ -348,7 +348,7 @@ r.get('/etudiant/:id', authRequired, (req, res) => {
              catalogue: catalogueAR(), circuit: courant ? circuitDe(courant, req) : null });
 });
 
-// La pièce déposée en ligne (3.5.235) : secret professionnel — ceux qui instruisent les aménagements seulement.
+// La pièce déposée en ligne : secret professionnel — ceux qui instruisent les aménagements seulement.
 r.get('/fichier/:fid', authRequired, peutAmenager, async (req, res) => {
   const f = db.prepare('SELECT * FROM amenagement_fichier WHERE id = ?').get(Number(req.params.fid));
   if (!f) return res.status(404).json({ error: 'Pièce introuvable.' });
@@ -476,8 +476,7 @@ r.put('/dossier/:id', authRequired, peutAmenagerGeste('amenagements.instruire', 
 });
 
 // ── Mesures ─────────────────────────────────────────────────────────────────
-/* UNE MESURE ACCORDÉE SOUS CONDITION (3.5.797, Charles, 30 novembre 2026 : « accepter un AR avec condition ; exemple :
-   enregistrer un cours MAIS … »). Accordée avec une condition écrite : elle compte comme accordée, et la condition la suit partout
+/* UNE MESURE ACCORDÉE SOUS CONDITION. Accordée avec une condition écrite : elle compte comme accordée, et la condition la suit partout
    où la mesure s'affiche (décision, notification, fiche des chargés de cours, Mes cours, les deux espaces). Refusée, la condition
    s'efface. */
 try {
@@ -550,7 +549,7 @@ r.get('/dossier/:id/piece/:type', authRequired, (req, res) => {
              etudiant_id: d.etudiant_id });
 });
 
-/* LES PIÈCES DEPUIS ÉDITIONS (3.5.656, Charles : « toujours aller dans Éditions ») : par étudiant et par année, le dossier de
+/* LES PIÈCES DEPUIS ÉDITIONS : par étudiant et par année, le dossier de
    l'année — mêmes droits, même périmètre, mêmes refus que la pièce demandée depuis le registre. */
 r.get('/etudiant/:etudiantId/piece/:type', authRequired, (req, res) => {
   const annee = String(req.query.annee || '').trim();
@@ -593,7 +592,7 @@ r.post('/dossier/:id/communication', authRequired, peutAmenager, (req, res) => {
   res.json({ ok: true });
 });
 
-// ── L'accusé de réception à l'étudiant, consigné au dossier (3.1.471) ─────
+// ── L'accusé de réception à l'étudiant, consigné au dossier ─────
 r.post('/dossier/:id/accuse', authRequired, peutAmenager, (req, res) => {
   const d = dossierLisible(req, res);
   if (!d) return;
@@ -602,8 +601,7 @@ r.post('/dossier/:id/accuse', authRequired, peutAmenager, (req, res) => {
   res.json({ ok: true });
 });
 
-/* SUPPRIMER UN DOSSIER (Charles, 29 septembre 2026 : « je ne sais pas
-   supprimer un AR depuis la liste, enfin un dossier »). Un geste irréversible
+/* SUPPRIMER UN DOSSIER. Un geste irréversible
    se nomme, se motive et laisse une trace :
      · un dossier SANS décision (ouvert par erreur, en double) se supprime par
        qui peut écrire les aménagements ;
@@ -664,9 +662,7 @@ r.put('/dossier/:id/valider-a', authRequired, peutAmenagerGeste('amenagements.va
 r.delete('/dossier/:id/valider-a', authRequired, peutAmenagerGeste('amenagements.valider_a'), (req, res) => {
   const d = db.prepare('SELECT * FROM amenagement_dossier WHERE id = ?').get(Number(req.params.id));
   if (!d) return res.status(404).json({ error: 'dossier introuvable' });
-  /* RIEN NE SE ROUVRE APRÈS LE CONSEIL (Charles, 8 octobre 2026, à la demande
-     d'Audrey Perez : « rouvrir un dossier AR pour corriger des erreurs — sauf si
-     le CDE a donné un accord ou un refus »). Le volet B le vérifiait ; le A non. */
+  /* RIEN NE SE ROUVRE APRÈS LE CONSEIL. Le volet B le vérifiait ; le A non. */
   if (DECIDE.includes(d.statut) || d.cde_date) return res.status(409).json({ error: 'Le Conseil a décidé : la demande ne se rouvre plus.' });
   if (d.valide_b_le) return res.status(409).json({ error: 'Le rapport (volet B) est validé : rouvrez-le d’abord.' });
   db.prepare(`UPDATE amenagement_dossier SET valide_a_le = NULL, valide_a_par = NULL, maj_le = datetime('now') WHERE id = ?`).run(d.id);

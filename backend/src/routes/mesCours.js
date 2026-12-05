@@ -26,7 +26,7 @@ import { fonctionPour } from '../lib/fonctions.js';
 import { composerEditionProf, classeurEditionProf, CATALOGUE_EDITIONS_PROF, FAMILLES_EDITIONS_PROF } from '../lib/editionsProf.js';
 
 /**
- * MES COURS — la porte du professeur (25 septembre 2026).
+ * MES COURS — la porte du professeur.
  *
  * Un professeur qui se connecte trouve SES cours de l'année — tels que les
  * attributions les lui donnent — et, pour chacun, LA LISTE DE SES ÉTUDIANTS :
@@ -47,9 +47,7 @@ const r = Router();
 
 (function migrerNotesProposees() {
   try {
-    /* LA PROPOSITION SE FAIT PAR ACQUIS D'APPRENTISSAGE (Jérôme, 29 septembre
-     * 2026 : « tu n'as pas pris en compte les AA — tu fais encoder une note
-     * par cours »). C'est la règle de la maison : l'évaluation est par AA, la
+    /* LA PROPOSITION SE FAIT PAR ACQUIS D'APPRENTISSAGE. C'est la règle de la maison : l'évaluation est par AA, la
      * feuille officielle note par AA. aa_code entre donc dans la clé ;
      * '' (vide) reste la note de cours, pour les cours sans AA rattachés. */
     db.exec(`CREATE TABLE IF NOT EXISTS note_proposee (
@@ -65,7 +63,7 @@ const r = Router();
     )`);
     const cols = db.prepare('PRAGMA table_info(note_proposee)').all().map(c => c.name);
     if (!cols.includes('aa_code')) {
-      // Table d'avant la 2.12.150 : on la rebâtit, les notes de cours
+      // Table d' : on la rebâtit, les notes de cours
       // existantes deviennent des lignes aa_code '' — rien ne se perd.
       db.exec(`
         ALTER TABLE note_proposee RENAME TO note_proposee_v1;
@@ -88,13 +86,13 @@ const r = Router();
       `);
       console.log('[migration] note_proposee : passage par acquis (aa_code)');
     }
-    /* PP ET NP (Charles, 26 septembre 2026) : « pas présenté » et « note de
+    /* PP ET NP : « pas présenté » et « note de
      * présence ». Ce ne sont pas des notes : la note reste vide et la MENTION
      * dit pourquoi — une case vide, elle, veut dire « rien de proposé ». */
     if (!db.prepare('PRAGMA table_info(note_proposee)').all().some(c => c.name === 'mention')) {
       db.exec('ALTER TABLE note_proposee ADD COLUMN mention TEXT');
     }
-    // Le justificatif d'un acquis sous le seuil (27 septembre 2026).
+    // Le justificatif d'un acquis sous le seuil.
     if (!db.prepare('PRAGMA table_info(note_proposee)').all().some(c => c.name === 'justification')) {
       db.exec('ALTER TABLE note_proposee ADD COLUMN justification TEXT');
     }
@@ -102,9 +100,7 @@ const r = Router();
     for (const [c, t] of [['reprise_le', 'TEXT'], ['reprise_par', 'TEXT']]) {
       if (!db.prepare('PRAGMA table_info(note_proposee)').all().some(x => x.name === c)) db.exec(`ALTER TABLE note_proposee ADD COLUMN ${c} ${t}`);
     }
-    /* LA SESSION ENTRE DANS LA CLÉ (22 octobre 2026, Charles, UE 333 : « les
-     * professeurs ne savent pas encoder les points de la seconde session, ce
-     * n'est pas prévu »). Une seule case par étudiant et par acquis pour toute
+    /* LA SESSION ENTRE DANS LA CLÉ. Une seule case par étudiant et par acquis pour toute
      * l'année : pour noter la seconde session, il fallait écraser la première. La table se
      * rebâtit (une contrainte UNIQUE ne se modifie pas) ; tout ce qui existe
      * devient session 1, les identifiants sont gardés, et une colonne que ce
@@ -171,7 +167,7 @@ export function acquisDuCours(coursCode, ueNum, annee) {
 
 // Le dossier professeur du compte connecté — sans lui, pas de porte.
 function profDe(req) {
-  // L'aperçu de la direction (3.5.084) : la fiche d'un professeur sans compte se lit comme s'il en avait un.
+  // L'aperçu de la direction : la fiche d'un professeur sans compte se lit comme s'il en avait un.
   if (req.user?.apercuProfId) return req.user.apercuProfId;
   try {
     return db.prepare('SELECT professeur_id FROM utilisateur WHERE id = ?')
@@ -180,24 +176,19 @@ function profDe(req) {
 }
 
 
-/* LA COORDINATION VOIT TOUS LES COURS DE SA SECTION (Charles, 26 septembre
- * 2026 : « comme elle a un rôle de coordination, elle doit pouvoir encoder les
- * notes dans Mes cours de tous les cours de TIM ; idem pour les autres
- * coordinations dans leur section »). Ses propres attributions d'abord, puis
+/* LA COORDINATION VOIT TOUS LES COURS DE SA SECTION. Ses propres attributions d'abord, puis
  * les autres cours des sections de son périmètre — `getUserSections`, le même
  * que partout : `null` veut dire toutes. Pour un cours qui n'est pas le sien,
  * ses étudiants sont tous les inscrits de l'unité. Cela reste une PROPOSITION
  * de notes (`note_proposee`), reprise ensuite dans l'encodage officiel. */
 function sectionsCoordination(req) {
-  /* LA DIRECTION VOIT TOUT (Charles, 3 octobre 2026 : « la direction doit
-     avoir accès à Mes cours, et tout voir — ça semble logique »). */
+  /* LA DIRECTION VOIT TOUT. */
   if (['admin', 'directeur', 'directeur_adjoint'].includes(req.user?.role)) return null;
   if (req.user?.role !== 'coordination') return [];
   const s = getUserSections(req.user);
   return s === null ? null : s;        // null : toutes les sections
 }
-/* QUI DONNE CE COURS (Charles, 30 septembre 2026 : « il faudrait que le nom et
-   le prénom du MP apparaissent »). Les titulaires de l'année, d'après les
+/* QUI DONNE CE COURS. Les titulaires de l'année, d'après les
    attributions : Prénom NOM, dans l'ordre des périodes. */
 function enseignantsParCours(annee) {
   const m = new Map();
@@ -258,8 +249,7 @@ export function accesCours(req, coursCode, annee) {
   return { miennes: [], ueNum: c.ue_num, etudiants: rangs.etudiants, parSection: rangs.parSection, repartition: groupes.size > 0, portee: 'coordination' };
 }
 
-/* LA SÉANCE QUI COMPTE, ÉTUDIANT PAR ÉTUDIANT (23 octobre 2026, Charles, UE 333 :
- * « je ne vois pas où introduire la seconde session »). La première version
+/* LA SÉANCE QUI COMPTE, ÉTUDIANT PAR ÉTUDIANT. La première version
  * ouvrait la seconde session pour l'UNITÉ entière — toutes les décisions de première session
  * encodées, toutes les séances closes. Or l'UE 333 délibère PAR ORGANISATION :
  * tant qu'une organisation n'a pas tenu sa séance, aucune n'ouvrait la sienne,
@@ -279,7 +269,7 @@ function clotures(ueNum, annee) {
   } catch { /* colonne absente : l'unité entière */ }
   return (session, etudiantId) => {
     const s = seances.filter(x => x.session === session);
-    // Une séance « toute l'unité » CLOSE est un Conseil tenu : tout le monde est clos (3.1.452).
+    // Une séance « toute l'unité » CLOSE est un Conseil tenu : tout le monde est clos.
     if (s.some(x => !(x.org > 0) && x.cloturee)) return true;
     const parOrg = s.filter(x => x.org > 0);
     if (parOrg.length) {
@@ -342,7 +332,7 @@ function sessionsDuCours(d, coursCode, annee, acquis) {
 
 // ── Mes cours de l'année ─────────────────────────────────────────────────────
 /* ══ LES AVIS DE VALORISATION, DANS L'ESPACE DU CHARGÉ DE COURS ══════════════
- * (Charles, 2 octobre 2026.) Le chargé de cours attribué aux cours visés voit
+ * Le chargé de cours attribué aux cours visés voit
  * la demande dès qu'elle est recevable, ouvre les pièces déposées, et rend SON
  * avis — sens et motivation, obligatoires. Il le corrige tant que le Conseil
  * n'a pas décidé ; ensuite il le relit. Celui qui clique est celui qui signe :
@@ -354,10 +344,8 @@ function dossierVA(vid) {
       FROM etudiant_valorisation v JOIN etudiant e ON e.id = v.etudiant_id WHERE v.id = ?`).get(vid);
 }
 
-/* CE QUI A ÉTÉ SOUMIS AUX ENSEIGNANTS AVANT LEUR ARRIVÉE NE LES ATTEND PAS (Charles, 12 octobre 2026 :
-   « les aménagements raisonnables et les VA encodés avant ce jour ne doivent plus être visibles pour
-   les profs ; tout ce qui se fait à partir d'aujourd'hui et qui les concerne, si »). Une date de
-   départ (`lucie_config` « mes_cours_depuis », 12 octobre 2026 par défaut) : une demande d'avis
+/* CE QUI A ÉTÉ SOUMIS AUX ENSEIGNANTS AVANT LEUR ARRIVÉE NE LES ATTEND PAS. Une date de
+   départ : une demande d'avis
    posée avant elle ne paraît plus dans Mes cours. Rien n'est effacé ; le dossier reste entier. */
 function depuisMesCours() {
   try { return db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'mes_cours_depuis'").get()?.valeur || '2026-10-12'; }
@@ -375,7 +363,7 @@ r.get('/valorisations', authRequired, (req, res) => {
   for (const id of ids) {
     const v = dossierVA(id);
     if (!v || !profConcerne(v, pid)) continue;
-    // Soumis avant la date de départ : caché seulement s'il est déjà décidé (3.5.522, la règle des aménagements).
+    // Soumis avant la date de départ : caché seulement s'il est déjà décidé.
     if (avantDepart(v.recevabilite_le) && (v.decision_le || v.valide_le)) continue;
     const avis = db.prepare('SELECT professeur_id, auteur, sens, texte, rendu_le FROM valorisation_avis WHERE valorisation_id = ? ORDER BY rendu_le').all(id);
     const mien = avis.find(a => a.professeur_id === pid) || null;
@@ -421,7 +409,7 @@ r.put('/valorisations/:vid/avis', authRequired, (req, res) => {
 });
 
 /* ══ LES AMÉNAGEMENTS RAISONNABLES, DANS L'ESPACE DU CHARGÉ DE COURS ══════
- * (Charles, 2 octobre 2026.) Quand le rapport (volet B) est validé, les
+ * Quand le rapport (volet B) est validé, les
  * chargés de cours des unités concernées voient la demande et rendent leur
  * avis, MESURE PAR MESURE : réalisable, avec adaptation, pas réalisable — motivé
  * dès que ce n'est pas « réalisable ». SECRET PROFESSIONNEL (art. 5) : ils ne
@@ -438,9 +426,7 @@ function arDuProf(pid, annee) {
   }
   return out;
 }
-/* LA COORDINATION CONSULTE ET REND SON AVIS (3.5.590, Charles, 19 novembre 2026 — Aurore CARLY : « je veux qu'elle puisse consulter
- * et valider ; pas avoir accès aux documents » ; tranché : « valider » = rendre son avis, mesure par mesure, comme un chargé de cours ;
- * consulter = les mesures seulement). Les dossiers des sections de la coordination dont la demande (volet A) est validée ; l'avis
+/* LA COORDINATION CONSULTE ET REND SON AVIS. Les dossiers des sections de la coordination dont la demande (volet A) est validée ; l'avis
  * s'ouvre quand le rapport (volet B) l'est. Ni pièce, ni soins, ni motivation : la même lecture que le chargé de cours. */
 function arDeLaCoordination(req, annee) {
   if (req.user?.role !== 'coordination') return [];
@@ -459,9 +445,8 @@ r.get('/amenagements', authRequired, (req, res) => {
   const pid = profDe(req);
   if (!pid) return res.json({ dossiers: [] });
   const annee = req.query.annee || anneeDeTravail(req);
-  /* UN DOSSIER QUI ATTEND UN AVIS SE VOIT, QUELLE QUE SOIT SA DATE (3.5.522, Charles : « les dossiers d'AR sont bloqués, les profs ne
-     peuvent rendre d'avis »). La date de mise en service de Mes cours (12 octobre) cachait les dossiers appelés avant elle — 18 sur 21
-     en instruction, appelés du 3 au 9 octobre. Seul un dossier déjà DÉCIDÉ d'avant cette date reste hors de la liste. */
+  /* UN DOSSIER QUI ATTEND UN AVIS SE VOIT, QUELLE QUE SOIT SA DATE. La date de mise en service de Mes cours cachait les dossiers appelés avant elle — 18 sur 21
+     en instruction, appelés du 3. Seul un dossier déjà DÉCIDÉ d'avant cette date reste hors de la liste. */
   const vus = new Map();
   for (const x of arDuProf(pid, annee)) vus.set(x.d.id, x);
   for (const x of arDeLaCoordination(req, annee)) if (!vus.has(x.d.id)) vus.set(x.d.id, x); else vus.get(x.d.id).coordination = true;
@@ -505,15 +490,14 @@ r.put('/amenagements/:id/avis', authRequired, (req, res) => {
   res.json({ ok: true, ecrits: lignes.length });
 });
 
-/* ══ MES ÉDITIONS (3.5.340, Charles, 11 novembre 2026 : « un centre Éditions pour les profs : listes d'étudiants, résultats de
- * leurs cours, étudiants en seconde session, dispensés, présences, statistiques… »). L'enseignant choisit UN de ses cours, puis
+/* ══ MES ÉDITIONS. L'enseignant choisit UN de ses cours, puis
  * une pièce (`lib/editionsProfCatalogue.js`). Tout se lit par les règles de Mes cours, calculées ICI et passées au compositeur
  * (`lib/editionsProf.js`) : `accesCours` (404 sinon), ses étudiants, `seancesDuCours`, `clotures`. Placées AVANT les routes
  * paramétriques (`/:cours/...`). ?format=html : la pièce pour l'aperçu commun ; xlsx : le classeur ; sinon le PDF, archivé. */
 r.get('/editions/catalogue', authRequired, (req, res) => {
   res.json({ familles: FAMILLES_EDITIONS_PROF, pieces: CATALOGUE_EDITIONS_PROF });
 });
-/* UNE PIÈCE, POUR UN COURS (3.5.344) : la composition, sortie de la route pour servir aussi « plusieurs cours » d'un coup. */
+/* UNE PIÈCE, POUR UN COURS : la composition, sortie de la route pour servir aussi « plusieurs cours » d'un coup. */
 async function composerPourCours(req, def, code, annee, session) {
   const acc = code ? accesCours(req, code, annee) : null;
   if (!acc) return null;
@@ -548,8 +532,7 @@ async function composerPourCours(req, def, code, annee, session) {
   }
 }
 
-/* LA PIÈCE D'ABORD, LES COURS ENSUITE (3.5.344, Charles : « on choisit ce qu'on veut et après on filtre ; un enseignant peut
-   vouloir le même document pour TOUS ses étudiants »). ?cours= un code, ou plusieurs séparés par des virgules : une pièce par
+/* LA PIÈCE D'ABORD, LES COURS ENSUITE. ?cours= un code, ou plusieurs séparés par des virgules : une pièce par
    cours, chacune avec son en-tête, sur sa page (PDF, aperçu) ; un classeur, les feuilles de chaque cours (Excel). */
 r.get('/editions/:piece', authRequired, async (req, res) => {
   const def = CATALOGUE_EDITIONS_PROF.find(p => p.id === req.params.piece);
@@ -617,7 +600,7 @@ r.get('/', authRequired, (req, res) => {
     c.groupes.push(`${a.activite_libelle ? `${a.activite_libelle} · ` : ''}Org ${a.org}${a.groupe ? ` · Gr. ${a.groupe}` : ''}`);
     parCours.set(a.code_cours, c);
   }
-  // Les ECTS de l'unité, pour le petit train (3.5.157).
+  // Les ECTS de l'unité, pour le petit train.
   const ectsDe = db.prepare(`SELECT ects FROM ue WHERE ue_num = ? AND ects IS NOT NULL AND (? IS NULL OR section = ?)
     ORDER BY (annee_scolaire = ?) DESC, annee_scolaire DESC LIMIT 1`);
   const cours = [...parCours.values()].map(c => {
@@ -641,8 +624,7 @@ r.get('/', authRequired, (req, res) => {
     sections_coordination: coordination ? (secs === null ? 'toutes' : secs) : null });
 });
 
-/* LA FICHE DU COURS (3.5.129, Charles : « les professeurs voient leurs UE et les cours qu'ils ont, le dossier pédagogique lié,
-   les AA et les points de programme de chaque cours ; et les périodes d'autonomie et les heures prévues pour l'évaluation »).
+/* LA FICHE DU COURS.
    Ce que le professeur doit savoir de SON cours : son UE, ses périodes, l'autonomie (du dossier, et placée dans la grille de
    l'année), l'évaluation (examens et remédiation), ses acquis avec leur poids dans le cours ; le programme se lit côté écran
    dans le dossier pédagogique de l'UE (`rubriquesDuDossier`, la même lecture que l'étape 0). Accès : `accesCours`. */
@@ -666,8 +648,7 @@ r.get('/:cours/fiche', authRequired, (req, res) => {
     acquis: acquis.map(a => ({ ...a, part: somme ? Math.round((Number(a.poids) || 0) / somme * 1000) / 10 : null })) });
 });
 
-/* LES MOTIVATIONS APRÈS LA DÉLIBÉRATION (3.5.313, Charles, 11 novembre 2026 : « pouvoir revoir depuis l'espace profs les
- * commentaires après la délibération, car parfois il en manque » ; tranché : voir et compléter). Pour CE cours : les étudiants
+/* LES MOTIVATIONS APRÈS LA DÉLIBÉRATION. Pour CE cours : les étudiants
  * ajournés ou refusés dont la séance est close, et chacun de leurs acquis en échec que le cours évalue, avec la motivation
  * retenue au dossier (`decision_motivation`) et sa provenance — ou « manquante ». Le professeur complète ce qui manque ;
  * il ne remplace jamais un motif déjà au dossier (le Conseil, ou un collègue, l'a écrit). Accès : `accesCours`. */
@@ -742,7 +723,7 @@ r.post('/:cours/motivations', authRequired, (req, res) => {
   res.json({ ok: true });
 });
 
-// ── LA GRILLE DE PRÉSENCE (28 octobre 2026) ─────────────────────────────────
+// ── LA GRILLE DE PRÉSENCE ─────────────────────────────────
 /* Les étudiants en lignes, les séances en colonnes : par cours (le professeur,
  * depuis Mes cours) et par UE (la vérificatrice contrôle les présences dans
  * l'UE). Produite ICI, comme les listes par groupe : un professeur n'entre pas
@@ -800,7 +781,7 @@ r.get('/:coursCode/grille-presences', authRequired, async (req, res) => {
   const nom = db.prepare('SELECT cours_nom FROM cours WHERE cours_code = ? ORDER BY (annee_scolaire = ?) DESC LIMIT 1').get(code, annee)?.cours_nom || '';
   const p = periode(req.query);
   // Le premier dixième est celui de l'UE, pas du cours : il se calcule sur toutes ses séances.
-  // Le registre selon la circulaire 9764 (3.5.237) : dixièmes des dates de l'UE, inscription, abandon, dossier, en-tête, signatures.
+  // Le registre selon la circulaire 9764 : dixièmes des dates de l'UE, inscription, abandon, dossier, en-tête, signatures.
   const cx = contexteGrille(d.ueNum, annee, seancesDeLUE(d.ueNum, annee).seances, { coursCode: code });
   const g = donneesGrille({ seances: seancesDuCours(req, d, code, annee), etudiants: d.etudiants, du: p.du, au: p.au,
     dixieme: cx.dixieme, cinquieme: cx.cinquieme, infos: cx.infos, dispensesParEtudiant: dispensesUE(d.etudiants, d.ueNum, annee) });
@@ -810,8 +791,8 @@ r.get('/:coursCode/grille-presences', authRequired, async (req, res) => {
     nom: `Presences_${code}_${annee}`, annee, entete: cx.entete, signataires: cx.signataires });
 });
 
-// ── LA PRÉSENCE PAR QR, CÔTÉ ENSEIGNANT (28 octobre 2026) ──────────────────
-/* « LA CHOSE LA PLUS SIMPLE POSSIBLE POUR LE PROF » (Charles) : il n'a pas à
+// ── LA PRÉSENCE PAR QR, CÔTÉ ENSEIGNANT ──────────────────
+/* « LA CHOSE LA PLUS SIMPLE POSSIBLE POUR LE PROF » : il n'a pas à
  * chercher sa séance — Lucie lui propose celles du jour, celle dont la fenêtre
  * est ouverte en tête. Les droits sont ceux des présences manuelles : le
  * professeur pour SES séances, la coordination et la direction pour celles du cours. */
@@ -825,9 +806,7 @@ function seanceAccessible(req, coursCode, seanceId) {
   return seancesDuCours(req, d, coursCode, s.annee_scolaire).some(x => x.id === s.id) ? s : null;
 }
 
-/* MA JOURNÉE (Charles, 28 octobre 2026 : « un aperçu de ses cours du jour sous la
- * forme d'un mini calendrier ; s'il clique dessus, il peut prendre les présences,
- * encoder une note, avoir la liste des étudiants »). Les séances du professeur
+/* MA JOURNÉE. Les séances du professeur
  * pour une date (aujourd'hui par défaut), avec ce qu'il faut pour agir dessus :
  * la fenêtre du QR, et où en sont les présences. */
 r.get('/journee', authRequired, (req, res) => {
@@ -858,11 +837,10 @@ r.get('/journee', authRequired, (req, res) => {
   res.json({ jour, aujourdhui, seances: out, essai: modeEssai() });
 });
 
-/* MON HORAIRE DE LA SEMAINE (3.1.464, Charles, 29 octobre 2026 : « je veux voir l'horaire »). Les séances
+/* MON HORAIRE DE LA SEMAINE. Les séances
  * de la semaine qui contient `date` (lundi → dimanche), par la même règle que Ma journée et les présences
  * (`seancesDuCours` : celles qui nomment le professeur, ou toutes quand l'horaire ne nomme personne). */
-/* LES DATES DES DÉLIBÉRATIONS DE MES UNITÉS (3.5.141, Charles : « pour les UE, la liste des dates de délibération, date et heure,
-   S1 et S2 »). Les séances de `deliberation_seance` (une par session et par organisation) des unités où le compte a une attribution. */
+/* LES DATES DES DÉLIBÉRATIONS DE MES UNITÉS. Les séances de `deliberation_seance` (une par session et par organisation) des unités où le compte a une attribution. */
 r.get('/deliberations', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req);
   const profId = profDe(req);
@@ -884,8 +862,7 @@ r.get('/deliberations', authRequired, (req, res) => {
   res.json({ annee, seances });
 });
 
-/* TOUT CE QUI TOUCHE À L'ÉVALUATION DE MES UNITÉS (3.5.181, Charles : « compléter avec date d'évaluation(s), délibérations, visite
-   des copies, seconde session… toutes les données liées à l'évaluation »). Par unité : ses cours (les miens marqués), l'épreuve
+/* TOUT CE QUI TOUCHE À L'ÉVALUATION DE MES UNITÉS. Par unité : ses cours (les miens marqués), l'épreuve
    de chaque session (date, heure, local, adresse) et sa visite des copies — calendrier des sessions (`epreuve_session1`,
    `deliberation_session2`) ; les séances de délibération (par organisation), leur visite des copies, la seconde session annoncée
    (`session2_*`), la publication, la clôture ; et le dernier délai d'encodage des points (J-2 de la séance). Lecture seule. */
@@ -915,7 +892,7 @@ r.get('/evaluations', authRequired, (req, res) => {
   res.json({ annee, ues: out });
 });
 
-/* MES DATES (3.5.142) : examens et délibérations de mes cours et unités, et l'agenda de l'école, dans l'ordre du temps. */
+/* MES DATES : examens et délibérations de mes cours et unités, et l'agenda de l'école, dans l'ordre du temps. */
 r.get('/dates', authRequired, async (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req);
   const { examensEtDeliberations, agendaEcoleProf } = await import('../lib/datesEnseignant.js');
@@ -948,7 +925,7 @@ r.get('/semaine', authRequired, (req, res) => {
       }
     }
   }
-  // LES VISITES DE STAGE (3.5.058) : dans l'horaire de la semaine, à côté des séances.
+  // LES VISITES DE STAGE : dans l'horaire de la semaine, à côté des séances.
   if (profId) {
     try {
       for (const v of visitesDuProf(profId, jours[0], jours[6])) {
@@ -957,7 +934,7 @@ r.get('/semaine', authRequired, (req, res) => {
           sans_heure: !v.heure_debut, local: [v.lieu_nom, v.lieu_localite].filter(Boolean).join(', '), sous_groupe: null, annule: v.statut === 'annulee' });
       }
     } catch { /* table absente */ }
-    // LA VISITE DES COPIES (3.5.867) : ses plages, avec le nombre d'inscrits et leurs noms au survol.
+    // LA VISITE DES COPIES : ses plages, avec le nombre d'inscrits et leurs noms au survol.
     try {
       const anneeV = anneeDeTravail(req);
       const mesCours = new Set(attributionsDe(profId, anneeV).map(a => String(a.code_cours || '')));
@@ -975,22 +952,20 @@ r.get('/semaine', authRequired, (req, res) => {
   res.json({ jours, aujourdhui, relie: !!profId, seances: out });
 });
 
-/* LE TABLEAU DE BORD DEMANDE CE QU'IL EN EST DES ABSENTS (Charles : « une fenêtre
- * dans Lucie qui dit au prof : les étudiants suivants n'ont pas noté leur
- * présence — présents, absents ou autre »). Les séances qu'il a projetées, la
+/* LE TABLEAU DE BORD DEMANDE CE QU'IL EN EST DES ABSENTS. Les séances qu'il a projetées, la
  * fenêtre fermée ; il complète par la route des présences, une fois qu'il a vu. */
 r.get('/qr/a-completer', authRequired, (req, res) => {
   res.json({ seances: seancesACompleter(req.user?.id), statuts: STATUTS_PRESENCE, motifs: MOTIFS_JUSTIFIES });
 });
 
 r.get('/:coursCode/qr/:seanceId', authRequired, (req, res) => {
-  // LA FONCTION « PRÉSENCE PAR QR » (3.5.001, Configuration → Fonctions) : éteinte, la présence s'encode à la main.
+  // LA FONCTION « PRÉSENCE PAR QR » : éteinte, la présence s'encode à la main.
   if (!fonctionPour('presence.qr', { userId: req.user.id })) return res.status(403).json({ error: "La présence par QR n'est pas ouverte pour votre compte." });
   const s = seanceAccessible(req, req.params.coursCode, req.params.seanceId);
   if (!s) return res.status(404).json({ error: 'Séance introuvable dans vos séances de ce cours.' });
   const x = qrDeLaSeance(s, req.user);
   if (x.erreur) return res.status(409).json({ ...x, error: x.message });
-  // L'ADRESSE OÙ L'ÉTUDIANT SCANNE (3.5.209) : projeté depuis l'espace enseignant, le QR ne doit pas pointer vers le site des
+  // L'ADRESSE OÙ L'ÉTUDIANT SCANNE : projeté depuis l'espace enseignant, le QR ne doit pas pointer vers le site des
   // enseignants (la page /presence/ est celle de Lucie). Le serveur dit l'adresse publique de Lucie ; l'écran la préfère à la sienne.
   const lucie = process.env.LUCIE_URL ? String(process.env.LUCIE_URL).replace(/\/+$/, '') : null;
   res.json({ ...x, compteur: compteurSeance(s), lucie_url: lucie });
@@ -1029,7 +1004,7 @@ r.get('/:coursCode/etudiants', authRequired, (req, res) => {
     if (x.justification) (justifs[x.etudiant_id] ||= {})[x.aa_code || ''] = x.justification;
   }
 
-  /* LES COURS REPORTÉS SE VOIENT, ET NE SE NOTENT PAS (27 septembre 2026) :
+  /* LES COURS REPORTÉS SE VOIENT, ET NE SE NOTENT PAS :
      l'étudiant a maîtrisé tous les acquis de ce cours l'an passé ; ses notes
      sont reprises d'office. Le professeur les lit, il ne les propose pas. */
   const reportes = {};
@@ -1045,11 +1020,9 @@ r.get('/:coursCode/etudiants', authRequired, (req, res) => {
     }
   } catch { /* tables absentes */ }
 
-  /* LES AMÉNAGEMENTS RAISONNABLES SE VOIENT LÀ OÙ L'ON ENSEIGNE (Charles,
-     29 septembre 2026). Seules les MESURES accordées, pour une décision
+  /* LES AMÉNAGEMENTS RAISONNABLES SE VOIENT LÀ OÙ L'ON ENSEIGNE. Seules les MESURES accordées, pour une décision
      rendue, et pour cette unité — jamais la nature de la situation, la pièce
-     ni la motivation : le secret professionnel s'applique (décret du 30 juin
-     2016, art. 5). Aucune unité cochée au dossier veut dire toutes. */
+     ni la motivation : le secret professionnel s'applique. Aucune unité cochée au dossier veut dire toutes. */
   const amenagements = {};
   try {
     for (const x of db.prepare(`
@@ -1081,8 +1054,7 @@ r.get('/:coursCode/etudiants', authRequired, (req, res) => {
       ...(session === 2 ? { aa_ouverts: e.aa_ouverts, notes_s1: propsS1[e.id] || {} } : {}),
       justifications: justifs[e.id] || {},
       report: reportes[e.id] || null,
-      /* DISPENSÉ DE CE COURS PAR VALORISATION (Charles, 9 octobre 2026, cas
-         Dethier) : il ne se note pas ici — VAP, VAEP, ou l'unité entière. */
+      /* DISPENSÉ DE CE COURS PAR VALORISATION : il ne se note pas ici — VAP, VAEP, ou l'unité entière. */
       dispense: reportes[e.id] ? null : dispenseDuCours(dispensesCours, e.id, req.params.coursCode),
       amenagements: amenagements[e.id] || [] })),
   });
@@ -1090,8 +1062,7 @@ r.get('/:coursCode/etudiants', authRequired, (req, res) => {
 
 // ── Proposer ses notes — rien n'entre au dossier ─────────────────────────────
 /**
- * LES LISTES PAR GROUPE (1er octobre 2026, UE 333 AESI : « il ne sait pas
- * imprimer les listes de groupes différents »). Une feuille par groupe — ou
+ * LES LISTES PAR GROUPE. Une feuille par groupe — ou
  * celle du seul groupe demandé —, avec une colonne de signature : la liste
  * qu'on emporte en classe. Produite ICI et non par le centre d'impression : un
  * professeur n'a pas accès aux listes ni aux rapports, et c'est l'appartenance
@@ -1109,7 +1080,7 @@ r.get('/:coursCode/listes', authRequired, async (req, res) => {
   const nom = db.prepare('SELECT cours_nom FROM cours WHERE cours_code = ? ORDER BY (annee_scolaire = ?) DESC LIMIT 1')
     .get(code, annee)?.cours_nom || '';
   const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  /* COMPOSER SA LISTE (3.5.147, Charles : « pouvoir composer des listes comme dans Éditions, avec mail, matricule… »). `colonnes` :
+  /* COMPOSER SA LISTE. `colonnes` :
      les colonnes choisies, dans l'ordre (nom, prenom, matricule, email, groupe, section) ; `vides` : des colonnes vides à remplir
      à la main (« Signature », « Remarques »…) ; `titre` : le titre de la feuille. Sans rien, la feuille de toujours. */
   const DISPO = { nom: ['Nom', null], prenom: ['Prénom', null], matricule: ['Matricule', '26mm'], email: ['Adresse école', null],
@@ -1122,8 +1093,7 @@ r.get('/:coursCode/listes', authRequired, async (req, res) => {
   const valeur = (e, k) => ({ nom: `<b>${esc(String(e.nom || '').toUpperCase())}</b>`, prenom: esc(e.prenom), matricule: esc(e.id_ecampus || ''),
     email: esc(e.email_ecole || ''), groupe: esc(e.groupe || ''), section: esc(sectionDe(e.id)) }[k]);
   const nbCol = 1 + colonnes.length + vides.length;
-  /* TOUS SUR UNE FEUILLE, UNE COLONNE PAR GROUPE (3.5.705, Charles : « une feuille avec tous les étudiants et une colonne A, B, C
-     cochée »). `disposition=colonnes`, sans groupe demandé et avec plusieurs groupes. */
+  /* TOUS SUR UNE FEUILLE, UNE COLONNE PAR GROUPE. `disposition=colonnes`, sans groupe demandé et avec plusieurs groupes. */
   const enColonnes = req.query.disposition === 'colonnes' && !demande && tous.length > 1;
   const courts = nomsCourtsGroupes(tous);
   const colsSansGrp = colonnes.filter(k => k !== 'groupe');
@@ -1136,7 +1106,7 @@ r.get('/:coursCode/listes', authRequired, async (req, res) => {
     const entete = `<thead><tr><th style="width:8mm">N°</th>${colonnes.map(k => `<th${DISPO[k][1] ? ` style="width:${DISPO[k][1]}"` : ''}>${DISPO[k][0]}</th>`).join('')}${vides.map(v => `<th style="width:${vides.length > 2 ? 28 : 45}mm">${esc(v)}</th>`).join('')}</tr></thead>`;
     const table = l => `<table>${entete}<tbody>${l.map((e, k) => `<tr><td>${k + 1}</td>${colonnes.map(c => `<td>${valeur(e, c)}</td>`).join('')}${vides.map(() => '<td></td>').join('')}</tr>`).join('')
         || `<tr><td colspan="${nbCol}" style="text-align:center;color:#94a3b8">Aucun étudiant dans ce groupe.</td></tr>`}</tbody></table>`;
-    // TRONC COMMUN : une partie par section (3.5.858), dans l'ordre déjà rangé, et le total par section.
+    // TRONC COMMUN : une partie par section, dans l'ordre déjà rangé, et le total par section.
     const parties = d.parSection ? [...new Set(lot.map(e => e.section_partie))] : [];
     const corpsLot = parties.length > 1
       ? parties.map(sx => { const l = lot.filter(e => e.section_partie === sx); return `<div class="ts">${esc(sx)} <span>— ${l.length} étudiant(s)</span></div>${table(l)}`; }).join('')
@@ -1146,8 +1116,7 @@ r.get('/:coursCode/listes', authRequired, async (req, res) => {
       <div class="tg">${esc(titreListe || g || 'Tous les étudiants')}${titreListe && g ? ` · ${esc(g)}` : ''} <span>— ${lot.length} étudiant(s)</span></div>
       ${corpsLot}</div>`;
   }).join('');
-  /* L'EN-TÊTE DIT QUI, QUELLE UE, QUEL COURS (3.5.613, proposition reçue par Charles : « le nom de l'enseignant, l'UE concernée,
-     l'intitulé du cours, comme la liste des examens »). L'enseignant : celui qui imprime s'il donne ce cours, sinon ceux de l'attribution. */
+  /* L'EN-TÊTE DIT QUI, QUELLE UE, QUEL COURS. L'enseignant : celui qui imprime s'il donne ce cours, sinon ceux de l'attribution. */
   const ueNom = db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? ORDER BY (annee_scolaire = ?) DESC LIMIT 1').get(d.ueNum, annee)?.ue_nom || '';
   const profs = db.prepare(`SELECT DISTINCT p.id, p.prenom, p.nom FROM attribution a JOIN professeur p ON p.id = a.professeur_id
     WHERE a.annee_scolaire = ? AND a.code_cours = ?`).all(annee, code);
@@ -1205,7 +1174,7 @@ r.post('/:coursCode/notes', authRequired, (req, res) => {
   }
   const permis = new Set(d.etudiants.filter(e => !e.clos).map(e => e.id));
   const ouvertsDe = new Map(session === 2 ? d.etudiants.map(e => [e.id, new Set(e.aa_ouverts)]) : []);
-  // PP pas présenté · NP note de présence · CM certificat médical (2.12.215).
+  // PP pas présenté · NP note de présence · CM certificat médical.
   const MENTIONS = ['PP', 'NP', 'CM'];
   const notes = (Array.isArray(req.body?.notes) ? req.body.notes : [])
     .map(x => {
@@ -1217,7 +1186,7 @@ r.post('/:coursCode/notes', authRequired, (req, res) => {
     })
     .filter(x => permis.has(x.etudiant_id) && aaPermis.has(x.aa_code)
       && (session === 1 || ouvertsDe.get(x.etudiant_id)?.has(x.aa_code))
-      // DES ENTIERS, DE 0 À 20 (Charles, 26 septembre 2026) : ni décimale, ni
+      // DES ENTIERS, DE 0 À 20 : ni décimale, ni
       // valeur hors de l'échelle ; le serveur le refuse comme l'écran.
       && (x.mention || x.note === null || (Number.isInteger(x.note) && x.note >= 0 && x.note <= 20)));
   if (!notes.length) return res.status(400).json({ error: 'Aucune note valable.' });
@@ -1262,7 +1231,7 @@ r.post('/:coursCode/notes', authRequired, (req, res) => {
   res.json({ ok: true, session, proposees: n, complet, reprise });
 });
 
-/* CE QUI RESTE À ENCODER, POUR UN PROFESSEUR ET UN COURS (3.1.523, rappels de délibération). La règle de la
+/* CE QUI RESTE À ENCODER, POUR UN PROFESSEUR ET UN COURS. La règle de la
  * complétude (`signalerSiComplet`), écrite une fois pour l'écran et pour les rappels : ses étudiants (ses groupes),
  * hors cours reporté, dispense et séance close ; en seconde session, les ajournés sur leurs seuls acquis rouverts.
  * Rend [{ id, nom, prenom, manque }] — `manque` = le nombre d'acquis (ou la note de cours) sans note ni mention. */
@@ -1286,9 +1255,7 @@ export function resteAEncoder(profId, coursCode, annee, session = 1) {
     .filter(e => e.manque > 0);
 }
 
-/* LE SECRÉTARIAT EST PRÉVENU QUAND UN COURS EST COMPLET (Charles, 8 octobre 2026 :
- * « une notification sur l'écran d'accueil pour le secrétariat quand un prof a
- * complété les notes d'un cours »). Complet = chaque étudiant de l'enseignant
+/* LE SECRÉTARIAT EST PRÉVENU QUAND UN COURS EST COMPLET. Complet = chaque étudiant de l'enseignant
  * (hors cours reporté) a une note ou une mention (PP, NP, CM) pour chaque acquis
  * du cours — ou la note de cours, si le cours n'a pas d'acquis. Une fois par
  * enseignant, cours et année ; si le cours redevient incomplet, la marque tombe
@@ -1331,13 +1298,10 @@ function signalerSiComplet(req, d, coursCode, annee, aaPermis, session = 1) {
   return true;
 }
 
-/* QUI EST PRÉVENU DES NOTES : le secrétariat et la direction adjointe (Charles,
- * 8 octobre 2026 : « en mode Mati, Mélina, Florian ou Nicolas »). */
+/* QUI EST PRÉVENU DES NOTES : le secrétariat et la direction adjointe. */
 const ROLES_PREVENUS = ['secretariat', 'editeur', 'directeur_adjoint'];
 
-/* LES NOTES ENCODÉES SE VOIENT DÈS QU'ELLES ARRIVENT (Charles, 8 octobre 2026 :
- * « je ne vois pas la notification qui dit que les notes ont été encodées pour
- * certains cours en 333 »). La seule notification attendait qu'un cours soit
+/* LES NOTES ENCODÉES SE VOIENT DÈS QU'ELLES ARRIVENT. La seule notification attendait qu'un cours soit
  * COMPLET — or un cours de 84 inscrits dont 3 n'ont pas encore de note ne l'est
  * jamais : aucune n'était partie, sur aucun cours. Désormais, chaque
  * enregistrement prévient, avec l'avancement (« 81 / 84 étudiants ») ; une seule
@@ -1412,9 +1376,7 @@ r.get('/:coursCode/propositions', authRequired, roleRequired(...PEUT_INSTRUIRE),
   res.json({ annee, cours_code: req.params.coursCode, propositions: lignes });
 });
 
-/* ── REPRENDRE LES PROPOSITIONS DANS L'ENCODAGE OFFICIEL (Charles, 28
- * septembre 2026 : « Madame Moiny a encodé ses points, je les vois en voir
- * comme, mais ils ne sont pas dans Lucie »). Jusqu'ici, la coordination les
+/* ── REPRENDRE LES PROPOSITIONS DANS L'ENCODAGE OFFICIEL. Jusqu'ici, la coordination les
  * RETAPAIT, case par case — 130 notes pour un cours. Simulation d'abord :
  *   · une case officielle vide reçoit la proposition ;
  *   · une case identique est seulement pointée ;
@@ -1425,8 +1387,7 @@ r.get('/:coursCode/propositions', authRequired, roleRequired(...PEUT_INSTRUIRE),
  * proposition sa date de reprise et son auteur. */
 /** L'ANALYSE D'UNE REPRISE — une seule règle pour le bouton et pour la reprise
  *  automatique. `etudiantsPermis` (Set) restreint ; `session` choisit les
- *  propositions de CETTE session et dit où les écrire (22 octobre 2026 : une
- *  proposition de première session ne va jamais en seconde, ni l'inverse).
+ *  propositions de CETTE session et dit où les écrire.
  *  En enseignement pour adultes, la seconde session suit la délibération de
  *  CHAQUE unité, à n'importe quel moment de l'année : aucune date n'entre ici,
  *  seule la clôture de la séance compte. */
@@ -1484,13 +1445,12 @@ function appliquerReprise(an, annee, coursCode, qui, origine = null) {
   })();
 }
 
-/* LA REPRISE AUTOMATIQUE (Charles, 8 octobre 2026 : « les notes des carnets de
- * notes n'apparaissent pas en délibération » — choix : « reprise auto »). Ce que
+/* LA REPRISE AUTOMATIQUE. Ce que
  * l'enseignant enregistre dans Mes cours entre dans l'encodage officiel :
  *   · seulement dans une case officielle VIDE (ou identique, simplement pointée) ;
  *     une case qui DIFFÈRE attend la coordination (« Reprendre les propositions ») ;
  *   · jamais dans une séance close : chaque proposition va dans SA session
- *     (22 octobre 2026) — celles de première session tant que leur séance n'est pas close,
+ * — celles de première session tant que leur séance n'est pas close,
  *     celles de seconde session, pour les seuls ajournés, tant que la seconde ne l'est
  *     pas. Jusque-là, une note retapée après la clôture de la première séance partait
  *     en seconde session : la seule façon de noter la seconde était d'écraser la première ;
@@ -1532,8 +1492,7 @@ export function rattraperPropositions() {
   return total;
 }
 
-/* LES STATISTIQUES DE L'UNITÉ (Charles, 8 octobre 2026 : « il faut prévoir les
- * statistiques au niveau de l'UE aussi »). La note d'unité de chaque inscrit,
+/* LES STATISTIQUES DE L'UNITÉ. La note d'unité de chaque inscrit,
  * calculée par la délibération elle-même (delibererUE) sur l'encodage officiel —
  * ANONYME : l'enseignant voit la forme de l'unité, pas les notes des autres
  * cours étudiant par étudiant. Et la moyenne de chaque cours de l'unité. */
@@ -1562,7 +1521,7 @@ r.get('/:coursCode/stats-ue', authRequired, async (req, res) => {
     }
   }
   const moy = a => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : null);
-  /* PP, NP, CM COMPTÉS (Charles, 8 octobre 2026) : un étudiant par mention, par
+  /* PP, NP, CM COMPTÉS : un étudiant par mention, par
      cours et pour l'unité — tels que les enseignants les ont encodés. */
   const inscrits = new Set(etus.map(x => x.id));
   const lignesM = db.prepare(`SELECT p.etudiant_id, p.cours_code, p.mention FROM note_proposee p
@@ -1601,8 +1560,7 @@ r.post('/:coursCode/reprendre', authRequired, roleRequired(...PEUT_INSTRUIRE), (
     propositions: props.length, ...r0, a_poser: r0.a_poser.length, a_poser_liste: r0.a_poser.slice(0, 300) });
 });
 
-/* LES PRÉSENCES SE PRENNENT OÙ L'ON ENSEIGNE (Charles, 29 septembre 2026 :
- * « idéalement depuis Mes cours, encodé par le prof »). Séance par séance, sur
+/* LES PRÉSENCES SE PRENNENT OÙ L'ON ENSEIGNE. Séance par séance, sur
  * l'horaire de Lucie — c'est de là que partent les attestations d'assiduité du
  * congé-éducation payé, et un total tapé à la main ne se vérifie pas. Le
  * professeur voit les séances qu'il donne ; la coordination, toutes celles du
@@ -1626,8 +1584,7 @@ r.get('/:coursCode/presences', authRequired, (req, res) => {
   const d = accesCours(req, req.params.coursCode, annee);
   if (!d) return res.status(403).json({ error: "Ce cours n'est ni dans vos attributions, ni dans votre section." });
   const seances = seancesDuCours(req, d, req.params.coursCode, annee);
-  /* POURQUOI LA LISTE EST VIDE (3.1.462, Charles, compte d'essai « Charles Sohet » : « je ne vois pas mon
-     horaire »). « Aucune séance dans l'horaire » était faux quand le cours A des séances, mais qu'elles nomment
+  /* POURQUOI LA LISTE EST VIDE. « Aucune séance dans l'horaire » était faux quand le cours A des séances, mais qu'elles nomment
      un autre professeur : la règle de Mes cours ne montre que les séances qui vous nomment. On le dit, en
      nommant qui l'horaire désigne, et si le compte n'est relié à aucune fiche de professeur. */
   let vide = null;
@@ -1649,8 +1606,7 @@ r.get('/:coursCode/presences', authRequired, (req, res) => {
   let cep = new Set();
   try { cep = new Set(db.prepare('SELECT etudiant_id FROM etudiant_cep WHERE annee_scolaire = ?').all(annee).map(x => x.etudiant_id)); }
   catch { /* table absente */ }
-  /* LA CASE « D » (3.5.668, idée #45 d'Isabelle Bauwens, retenue par Charles le 24 novembre 2026 : « que les professeurs
-     sachent qui est dispensé de leur cours »). La règle est celle de la grille du secrétariat (`dispensesUE`, sur `dispenses()`
+  /* LA CASE « D ». La règle est celle de la grille du secrétariat (`dispensesUE`, sur `dispenses`
      de lib/cep.js) : valorisation complète de l'unité, valorisation partielle sur CE cours, report d'office. L'écran ne propose
      pas de présence pour un dispensé ; une écriture reste permise (rien n'est bloqué). */
   let disp = new Map();
@@ -1670,7 +1626,7 @@ r.get('/:coursCode/presences', authRequired, (req, res) => {
       encodees: Object.keys(pres[x.id] || {}).length })),
     etudiants: d.etudiants.map(e => ({ id: e.id, nom: e.nom, prenom: e.prenom, id_ecampus: e.id_ecampus,
       groupe: e.groupe || '', cep: cep.has(e.id), dispense: dispenseDe(e.id),
-      // Le numéro de son groupe dans l'horaire (3.5.717, lib/groupesHoraire.js) : une séance « 3+4 » ne montre que les siens.
+      // Le numéro de son groupe dans l'horaire : une séance « 3+4 » ne montre que les siens.
       gh: numerosGH?.get(e.id) || null })),
     presences: pres,
   });
@@ -1696,7 +1652,7 @@ r.post('/:coursCode/presences/:seanceId', authRequired, (req, res) => {
   res.json({ ok: true, ...out });
 });
 
-/* L'ESPACE ENSEIGNANT (3.5.076) : ce que Lucie dépose au portail pour un compte, par LES MÊMES RÈGLES que Mes cours
+/* L'ESPACE ENSEIGNANT : ce que Lucie dépose au portail pour un compte, par LES MÊMES RÈGLES que Mes cours
  * (attributions, `accesCours`, `seancesDuCours`) — ses séances de `du` à `au`, les inscrits de chacune et les présences
  * déjà prises ; et la reprise de ce qu'il y encode, par la seule porte des présences (`ecrirePresences`). */
 export function seancesPourEspace(user, du, au) {
@@ -1747,7 +1703,7 @@ export function presencesDepuisEspace(user, seanceId, lignes, par) {
 
 export default r;
 
-/* LE NOM COURT D'UN GROUPE (3.5.736, Charles : « pas clair du tout ») : « Acquisition … (TP) · Org 1 · Gr. 3 » devient « 3 » ; un groupe
+/* LE NOM COURT D'UN GROUPE : « Acquisition … (TP) · Org 1 · Gr. 3 » devient « 3 » ; un groupe
    « … · tous » devient « Tous » ; si deux activités donnent le même nom court, on ajoute la leur (« 3 · TP », « Tous · TH »). */
 export function nomsCourtsGroupes(groupes) {
   const court = g => { const m = /Gr\.\s*(.+)$/.exec(g); return m ? m[1].trim() : /·\s*tous$/i.test(g) ? 'Tous' : g; };

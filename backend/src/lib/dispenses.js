@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // QUI EST DISPENSÉ DE QUOI, DANS UNE UNITÉ — une seule réponse pour tout Lucie.
 //
-// Charles, 9 octobre 2026 : « Dethier a une VAP, mais il doit présenter le
+// « Dethier a une VAP, mais il doit présenter le
 // cours 250.1 ; quand je sors une liste il n'y est pas, et dans les groupes il
 // est cliquable dans le cours dont il est dispensé — tous les liens ne se font
 // pas ». Le générateur de listes rangeait TOUTE valorisation de l'unité parmi

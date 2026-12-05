@@ -6,7 +6,7 @@ import { ListeEtats, LigneEtat, Encadre } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 
-/* LES SUPPORTS DE COURS (3.5.211, Charles, 7 novembre 2026 ; tranché : par cours, dans l'espace de l'étudiant). Onglet
+/* LES SUPPORTS DE COURS. Onglet
    « Supports » d'un cours de Mes cours (et de l'espace enseignant, par le relais) : déposer un fichier (PDF, Word, Excel,
    PowerPoint, image ; 15 Mo), le titre proposé d'après le nom ; la liste, la plus récente en tête ; retirer (il sort de l'espace
    des étudiants). Tant que la fonction n'est pas ouverte (Mise en service), l'écran le dit : on peut déjà déposer. */

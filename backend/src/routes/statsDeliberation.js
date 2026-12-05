@@ -219,7 +219,7 @@ function agreger(lignes, clef) {
  * Quand deux valeurs sont également fréquentes, il n'y a pas UN mode : on les
  * rend toutes plutôt que d'en choisir une au hasard.
  */
-/** LA RÉUSSITE PAR SECTION, POUR LA LECTURE DE GESTION (3.5.447) : les mêmes décisions et les mêmes taux que cette page,
+/** LA RÉUSSITE PAR SECTION, POUR LA LECTURE DE GESTION : les mêmes décisions et les mêmes taux que cette page,
  *  regroupés par section de l'étudiant, plus le total de l'établissement. */
 export function reussiteParSection(annee) {
   const lignes = decisions(annee, null);
@@ -246,7 +246,7 @@ function distribution(valeurs) {
   const modes = maxi < 2 ? [] : [...freq.entries()].filter(([, n]) => n === maxi).map(([x]) => x);
 
   const r1 = x => Math.round(x * 10) / 10;
-  // Les quartiles (3.5.558, boîtes à moustaches de la fiche d'une section) : interpolation linéaire.
+  // Les quartiles : interpolation linéaire.
   const q = p => { const i = (v.length - 1) * p, b = Math.floor(i); return v[b] + (v[Math.min(b + 1, v.length - 1)] - v[b]) * (i - b); };
   return {
     n: v.length,
@@ -540,12 +540,12 @@ r.get('/', authRequired, (req, res) => {
 
 /* ══ LA POPULATION RÉELLE, CONSTATÉE APRÈS LA RENTRÉE ═════════════════════════
  *
- * Demandé par Charles le 22 septembre 2026. `ue.nb_etudiants` est un chiffre
+ * Demandé. `ue.nb_etudiants` est un chiffre
  * SAISI pour planifier : un effectif prévu. Ce qu'on a réellement devant soi
  * après la rentrée ne s'écrivait nulle part — or c'est lui qui décide d'un
  * dédoublement, et lui que l'AEQES redemande.
  *
- * QUI COMPTE (tranché le 22/09) : l'étudiant dont le PAE de l'année est
+ * QUI COMPTE : l'étudiant dont le PAE de l'année est
  * CONFIRMÉ. Un programme seulement proposé n'est pas une inscription ; on
  * compte à part les programmes en attente, pour que l'écart se voie.
  *

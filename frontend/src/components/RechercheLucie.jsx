@@ -7,7 +7,7 @@ import { chercherDestinations } from '../lib/destinations.js';
 
 /**
  * « OÙ ALLER ? » — la recherche des endroits de Lucie, comme le « Rechercher »
- * de Word (Charles, 3 octobre 2026). Une loupe dans la barre du haut, ou ⌘K /
+ * de Word. Une loupe dans la barre du haut, ou ⌘K /
  * Ctrl+K partout ; on tape « PAE » et Lucie liste les écrans et les outils qui
  * en parlent. Flèches et Entrée pour y aller. L'index : lib/destinations.js.
  */

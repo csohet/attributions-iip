@@ -6,8 +6,7 @@ import { authHeaders } from '../lib/api.js';
 import { Fenetre, Tableau, Th, Td, Tr, Encadre } from './ui.jsx';
 
 /**
- * LA QUESTION DES 17 HEURES, AVANT L'IMPRESSION (3.5.357, Charles, 12 novembre 2026 : « pouvoir changer la case dans Lucie lors de
- * l'impression, avec une fenêtre qui liste les noms, le calcul de Lucie, le nombre de périodes total annuel et les cases »).
+ * LA QUESTION DES 17 HEURES, AVANT L'IMPRESSION.
  * `demanderDixSept({ annee, ids })` ouvre la fenêtre et rend une Map id → 'oui' | 'non' pour les seules réponses posées à la main
  * (celles qui diffèrent du calcul, ou là où Lucie n'a pas de calcul) ; null si l'on annule. Le dernier choix est gardé pour la
  * session : une même liste ne redemande pas entre l'aperçu et la production.

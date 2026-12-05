@@ -3,7 +3,7 @@ import { createHash } from 'crypto';
 import { travail } from './charge.js';
 import { delibererUE, coteEtudiant, visitesParCours } from '../routes/acquis.js';
 // ─────────────────────────────────────────────────────────────────────────────
-// LUCIE ET LE PORTAIL DES ÉTUDIANTS — LE PASSAGE À SENS UNIQUE (3.1.477, Charles, 30 octobre 2026 : « un mur
+// LUCIE ET LE PORTAIL DES ÉTUDIANTS — LE PASSAGE À SENS UNIQUE (3.1.477: « un mur
 // de Berlin infranchissable entre la version de Lucie pour les MDP et la version accessible aux étudiants »).
 //
 // Le portail (dossier `portail/`, etudiants.lucie-iip.be) n'a ni la base de Lucie, ni ses clés, ni son courriel,
@@ -62,7 +62,7 @@ export function migrerPortail(dbx = db) {
       WHEN OLD.signe_le IS NOT NULL BEGIN SELECT RAISE(ABORT, 'Un accusé signé ne s''efface pas.'); END;
     CREATE TABLE IF NOT EXISTS portail_connexion (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL,
       le TEXT, ip TEXT, ref_portail INTEGER UNIQUE);
-    -- L'ACCÈS HORS DE BELGIQUE (3.1.513, Charles : « bloquer, avec une exception accordée par le secrétariat pour une
+    -- L'ACCÈS HORS DE BELGIQUE (« bloquer, avec une exception accordée par le secrétariat pour une
     -- période — stage, Erasmus »). Une ligne par ouverture, en ajout : on la retire, on ne l'efface pas.
     CREATE TABLE IF NOT EXISTS portail_exception (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL,
       jusqu_au TEXT NOT NULL, motif TEXT NOT NULL, par TEXT, le TEXT NOT NULL DEFAULT (datetime('now')),
@@ -81,14 +81,14 @@ async function appel(methode, chemin, corps) {
   if (chemin === '/interne/ens/depot' && texte) DERNIER_DEPOT.octets = texte.length;
   const r = await fetch(`${URL_INTERNE()}${chemin}`, {
     method: methode, headers: { 'X-Portail-Jeton': JETON(), ...(corps ? { 'Content-Type': 'application/json' } : {}) },
-    // Le dépôt de l'espace enseignant est gros (tableaux, DUE) : trois minutes, les autres appels une (3.5.808).
+    // Le dépôt de l'espace enseignant est gros (tableaux, DUE) : trois minutes, les autres appels une.
     body: texte, signal: AbortSignal.timeout(chemin === '/interne/ens/depot' ? 180_000 : 60_000),
   });
   if (!r.ok) throw new Error(`portail ${chemin} : ${r.status}`);
   return r.json();
 }
 
-/* LE DERNIER DÉPÔT DE L'ESPACE ENSEIGNANT (3.5.808) : réussi ou non, sa taille, sa durée, l'erreur — lu par le diagnostic. */
+/* LE DERNIER DÉPÔT DE L'ESPACE ENSEIGNANT : réussi ou non, sa taille, sa durée, l'erreur — lu par le diagnostic. */
 const DERNIER_DEPOT = { octets: null };
 function noterDepotEnseignants(r) {
   const v = { le: new Date().toISOString(), octets: DERNIER_DEPOT.octets, ...r };
@@ -101,14 +101,14 @@ async function deposerMotsDePasseEnseignants(appelPortail) {
   await appelPortail('POST', '/interne/ens/mdp', { comptes });
 }
 
-/** L'appel au port interne du portail, pour les autres modules (3.5.768 : les notifications sur le téléphone). */
+/** L'appel au port interne du portail, pour les autres modules. */
 export const appelPortail = (methode, chemin, corps) => appel(methode, chemin, corps);
 
 const colonnes = t => { try { return db.prepare(`PRAGMA table_info("${t}")`).all().map(c => c.name); } catch { return []; } };
 const anneeActive = () => db.prepare('SELECT code FROM annee_scolaire WHERE active = 1').get()?.code
   || db.prepare('SELECT code FROM annee_scolaire ORDER BY code DESC LIMIT 1').get()?.code;
 
-/** L'APERÇU DE LA DIRECTION VOIT TOUT (3.5.023, Charles : « je dois pouvoir tout voir sans aucun accès ») : un étudiant
+/** L'APERÇU DE LA DIRECTION VOIT TOUT : un étudiant
  *  ouvert en aperçu ces 30 dernières minutes reçoit au portail les données de TOUTES les fonctions, même éteintes pour lui,
  *  même sans adresse de l'institut. Ses `fonctions` restent les vraies : l'étudiant, lui, n'y gagne rien (le portail le
  *  marque `apercu_seul` quand il n'a aucune fonction, et refuse alors de le laisser entrer). */
@@ -119,8 +119,7 @@ function enApercu() {
   } catch { return new Set(); }
 }
 /** Les fonctions dont on DÉPOSE les données (les vraies, ou toutes pour un étudiant en aperçu) — jamais pour décider d'un envoi. */
-/* PAS D'ARGENT DANS L'ESPACE TANT QUE « FRAIS » EST ÉTEINTE (3.5.548, Charles : « pour le moment, pas de décompte ni de valeur
-   financière dans l'espace étudiant ; quand je fais des tests, on voit I-01, I-04 et l'onglet finance »). L'aperçu de la direction
+/* PAS D'ARGENT DANS L'ESPACE TANT QUE « FRAIS » EST ÉTEINTE. L'aperçu de la direction
    voit tout, SAUF les frais quand la fonction est éteinte pour tous. */
 const fraisEteints = () => { try { return !fonctionOuverte('espace.frais'); } catch { return true; } };
 const toutesVues = () => (fraisEteints() ? TOUTES_FONCTIONS.filter(f => f !== 'frais') : TOUTES_FONCTIONS);
@@ -129,7 +128,7 @@ const fonctionsDonnees = (id, apercus = enApercu()) => (apercus.has(Number(id)) 
 /** Les étudiants que le portail connaît : actifs, non archivés, avec une adresse d'école. */
 function etudiantsVisibles() {
   const apercus = enApercu();
-  // Les étudiants d'essai (3.5.540) : leur espace porte le bandeau « Version d'essai ».
+  // Les étudiants d'essai : leur espace porte le bandeau « Version d'essai ».
   let essais = new Set(); try { essais = new Set((JSON.parse(db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'fonctions'").get()?.valeur || '{}').etudiants_essai || []).map(Number)); } catch { /* */ }
   const l = db.prepare(`SELECT id, nom, prenom, email_ecole, id_ecampus FROM etudiant
     WHERE COALESCE(actif, 1) = 1 AND COALESCE(sortie_statut, '') <> 'archive'
@@ -138,13 +137,13 @@ function etudiantsVisibles() {
   try { autres = db.prepare('SELECT etudiant_id, id_ecampus FROM etudiant_matricule').all(); } catch { /* table absente */ }
   const parId = new Map();
   for (const a of autres) { if (!parId.has(a.etudiant_id)) parId.set(a.etudiant_id, []); parId.get(a.etudiant_id).push(a.id_ecampus); }
-  // LES FONCTIONS (3.5.001) : seul entre dans l'espace l'étudiant pour qui au moins une fonction est ouverte
+  // LES FONCTIONS : seul entre dans l'espace l'étudiant pour qui au moins une fonction est ouverte
   // (allumée, ou en essai et désigné) ; l'espace ne lui montre que celles-là.
   return l.map(e => {
     const fonctions = fonctionsEspace(e.id);
     const apercu = apercus.has(e.id);
     return { id: e.id, nom: e.nom, prenom: e.prenom, email_ecole: String(e.email_ecole || '').includes('@') ? e.email_ecole : '',
-      // « Aperçu seulement » aussi pour un étudiant SANS adresse d'institut (3.5.525, HURET Sophie, étudiante de test) : le portail
+      // « Aperçu seulement » aussi pour un étudiant SANS adresse d'institut : le portail
       // n'admet un étudiant sans adresse que sous cette marque — il la rejetait, et l'aperçu répondait « le portail n'a pas reçu ».
       fonctions, donnees: apercu ? toutesVues() : fonctions, apercu_seul: apercu && (!fonctions.length || !String(e.email_ecole || '').includes('@')),
       matricules: [...new Set([e.id_ecampus, ...(parId.get(e.id) || [])].filter(Boolean))], essai: essais.has(Number(e.id)) };
@@ -152,8 +151,7 @@ function etudiantsVisibles() {
 }
 
 /** Les résultats PUBLIÉS : séance close (de son organisation, ou « toute l'unité »), ou année antérieure. Jamais une note de travail. */
-/* LE DÉTAIL D'UNE NOTE, POUR L'ÉTUDIANT (3.5.316, Charles, 11 novembre 2026 : « en cliquant sur la ligne, il voit la note de
- * ses cours et AA ; si ajournement ou échec, NA comme toujours ; noter les examens et AA à représenter »). Calculé par
+/* LE DÉTAIL D'UNE NOTE, POUR L'ÉTUDIANT. Calculé par
  * `delibererUE` (la séance close de la dernière session), jamais une cote sous 10 (`coteEtudiant`), une faveur vaut 10 partout.
  * Mis en mémoire une heure : les notes d'une séance close ne bougent plus. */
 const CACHE_DETAIL = new Map();
@@ -163,8 +161,7 @@ function detailResultat(etudId, ueNum, annee, resultat) {
   if (c0 && Date.now() - c0.t < 3600e3) return c0.v;
   let v = null;
   try {
-    /* LA SECONDE SESSION EST CELLE DE L'ÉTUDIANT, PAS DE L'UNITÉ (3.5.748, Charles, capture d'un étudiant réussi en 1re session
-       avec deux colonnes identiques : « Avons-nous ?! ») : il faut qu'il ait été AJOURNÉ en première session — la règle des
+    /* LA SECONDE SESSION EST CELLE DE L'ÉTUDIANT, PAS DE L'UNITÉ : il faut qu'il ait été AJOURNÉ en première session — la règle des
        `sessions` de `resultatsPublies` —, et que la séance de seconde session soit close. */
     const ajourneS1 = db.prepare(`SELECT 1 FROM deliberation_resultat WHERE etudiant_id = ? AND ue_num = ? AND annee_scolaire = ? AND session = 1
       AND resultat = 'ajourne'`).get(etudId, ueNum, annee);
@@ -173,7 +170,7 @@ function detailResultat(etudId, ueNum, annee, resultat) {
     const d = delibererUE(etudId, ueNum, annee, session);
     const faveur = !!(d.ue?.faveur || d.ue?.faveur_ue);
     const cote = (n, na) => (faveur ? '10' : na ? 'NA' : n == null ? '—' : coteEtudiant(n));
-    /* LES DEUX SESSIONS CÔTE À CÔTE (3.5.370, Charles : « une colonne S1, une colonne S2, avec le détail ») : quand la seconde est
+    /* LES DEUX SESSIONS CÔTE À CÔTE : quand la seconde est
        close, chaque cours et chaque acquis portent aussi leur note de première session (`note_s1`). */
     const d1 = session === 2 ? delibererUE(etudId, ueNum, annee, 1) : null;
     const fav1 = !!(d1?.ue?.faveur || d1?.ue?.faveur_ue);
@@ -184,7 +181,7 @@ function detailResultat(etudId, ueNum, annee, resultat) {
     const s2 = Object.fromEntries(db.prepare('SELECT * FROM deliberation_session2 WHERE ue_num = ? AND annee_scolaire = ?').all(ueNum, annee).map(l => [l.cours_code, l]));
     const visites = visitesParCours(ueNum, annee, session);
     const representer = new Map((resultat === 'ajourne' ? (d.ue?.a_representer_detail || []) : []).map(x => [x.cours_code, x.aas || []]));
-    // LA MOTIVATION DE L'ÉCHEC, ACQUIS PAR ACQUIS (3.5.325, Charles : « le justificatif de l'échec par AA, en cliquant encore ») :
+    // LA MOTIVATION DE L'ÉCHEC, ACQUIS PAR ACQUIS :
     // celle qui est AU DOSSIER (`decision_motivation`, écrite à la clôture) — jamais une proposition de Lucie restée sans suite.
     const motifs = ['ajourne', 'refuse'].includes(resultat) ? Object.fromEntries(db.prepare(`SELECT aa_code, motif FROM decision_motivation
       WHERE etudiant_id = ? AND annee_scolaire = ? AND ue_num = ? AND motif IS NOT NULL AND trim(motif) <> ''`).all(etudId, annee, ueNum)
@@ -199,7 +196,7 @@ function detailResultat(etudId, ueNum, annee, resultat) {
           note_s1: d1 ? (() => { const x = c1(c.cours_code); return x ? cote1(x.note, x.na || (x.mention && !fav1)) : '—'; })() : null,
           acquis: (d.acquis || []).filter(a => (a.evaluations || []).some(x => x.cours_code === c.cours_code)).map(a => {
             const x = a.evaluations.find(y => y.cours_code === c.cours_code);
-            // Un cours en faveur du Conseil vaut 10 pour chacun de ses acquis (3.5.411) — comme dans la grille.
+            // Un cours en faveur du Conseil vaut 10 pour chacun de ses acquis — comme dans la grille.
             const note = c.faveur_directe && !x.ajourne ? '10' : cote(x.note, !!x.ajourne || !!a.ajourne_directement || !!x.mention);
             const x1 = d1 ? aa1(a.aa_code, c.cours_code) : null;
             return { code: a.aa_code, libelle: a.description || '', note, motif: note === 'NA' ? (motifs[a.aa_code] || null) : null,
@@ -216,7 +213,7 @@ function detailResultat(etudId, ueNum, annee, resultat) {
   return v;
 }
 
-/* ASYNCHRONE (3.5.702) : des milliers d'inscriptions parcourues d'un bloc figeaient le serveur 1,6 s toutes les deux minutes ; la
+/* ASYNCHRONE : des milliers d'inscriptions parcourues d'un bloc figeaient le serveur 1,6 s toutes les deux minutes ; la
    main est rendue toutes les 150 lignes retenues, et les requêtes de la boucle se préparent une fois. */
 export async function resultatsPublies(ids) {
   const annee = anneeActive();
@@ -240,15 +237,15 @@ export async function resultatsPublies(ids) {
     const reussi = l.resultat === 'reussi';
     // Le détail, pour l'année active (les années reprises n'ont pas toujours leurs notes par acquis).
     const detail = l.annee_scolaire === annee && l.close ? detailResultat(l.etudiant_id, l.ue_num, l.annee_scolaire, l.resultat) : null;
-    // LA FAVEUR EN VIOLET (3.5.331, audit) : une unité accordée par le Conseil se dit « Réussi par faveur », état « faveur ».
+    // LA FAVEUR EN VIOLET : une unité accordée par le Conseil se dit « Réussi par faveur », état « faveur ».
     const faveur = reussi && !!detail?.faveur;
-    // LES SESSIONS CLOSES DE L'UNITÉ, pour les colonnes S1 / S2 (3.5.370) : décision et note de chacune.
+    // LES SESSIONS CLOSES DE L'UNITÉ, pour les colonnes S1 / S2 : décision et note de chacune.
     const sessions = [];
     for (const n of [1, 2]) {
       const close = qClose.get(l.etudiant_id, l.ue_num, l.annee_scolaire, n);
       const r = qRes.get(l.etudiant_id, l.ue_num, l.annee_scolaire, n);
       if (!r?.resultat || !(close || l.annee_scolaire < annee)) continue;
-      // LA SECONDE SESSION N'EXISTE QUE POUR UN AJOURNÉ DE PREMIÈRE (3.5.380, Charles : « pas logique » — les années reprises portent
+      // LA SECONDE SESSION N'EXISTE QUE POUR UN AJOURNÉ DE PREMIÈRE (— les années reprises portent
       // parfois une décision dans les deux sessions pour une unité réussie dès la première).
       if (n === 2 && sessions.find(x => x.n === 1)?.decision !== 'Ajourné') continue;
       // Sans note sur la décision de la session, la note finale de l'unité (l'inscription) quand c'est elle qui fait foi.
@@ -285,7 +282,7 @@ function reglementsEtudiants() {
         if (!v) return null;
         const valables = db.prepare('SELECT id FROM corpus_version WHERE document_id = ? AND numero >= ?').all(d.id, ref?.numero || v.numero).map(x => x.id);
         return { version_id: v.id, cle: d.cle, titre: d.titre, numero: v.numero, publiee_le: v.publiee_le,
-          // LE TEXTE MIS EN PAGE, JAMAIS SA FORME BRUTE (3.5.203 : un texte « par parties » partait en JSON — « Ouille ! »).
+          // LE TEXTE MIS EN PAGE, JAMAIS SA FORME BRUTE.
           contenu: texteHtml(d, v),
           source_url: d.source_url || null, valables };
       }).filter(Boolean);
@@ -313,21 +310,21 @@ async function deposerVA(ids) {
         pae: !f.has('pae') ? null : offrePAE(e),
         parcours: !f.has('parcours') ? null : parcoursPortail(e, annee), frais: f.has('frais') ? await fraisPortail(e, annee) : null,
         tfe: f.has('tfe') ? tfePortail(e, anneeActive()) : null, stage: f.has('stage') ? stagePortail(e, anneeActive()) : null,
-        // L'AMÉNAGEMENT RAISONNABLE EN LIGNE (3.5.235) : les unités et leur délai, les mesures, la référente, le dossier.
+        // L'AMÉNAGEMENT RAISONNABLE EN LIGNE : les unités et leur délai, les mesures, la référente, le dossier.
         ar: f.has('amenagements') ? offreAR(e, anneeActive()) : null,
-        // MA SANTÉ (3.5.286) : la visite médicale du CESI, telle que la fiche la connaît.
+        // MA SANTÉ : la visite médicale du CESI, telle que la fiche la connaît.
         sante: f.has('sante') ? santePortail(e) : null,
-        // MA PHOTO (3.5.606) : l'état de sa photo d'identité (acceptée, à valider, refusée et pourquoi).
+        // MA PHOTO : l'état de sa photo d'identité (acceptée, à valider, refusée et pourquoi).
         photo: f.has('photo') ? photoPortail(e.id) : null,
-        // LE RECOURS EN LIGNE (3.5.658) : ses refus publiés, leur délai, l'état de son recours.
+        // LE RECOURS EN LIGNE : ses refus publiés, leur délai, l'état de son recours.
         recours: f.has('recours') ? offreRecours(e, anneeActive()) : null,
-        // LE QUESTIONNAIRE DE FIN D'UE (3.5.830) : ceux qui sont ouverts pour ses UE (anonyme : ses réponses ne reviennent pas).
+        // LE QUESTIONNAIRE DE FIN D'UE : ceux qui sont ouverts pour ses UE (anonyme : ses réponses ne reviennent pas).
         questionnaires: f.has('questionnaires') ? questionnairesPortail(e, anneeActive()) : null,
-        // LA VISITE DES COPIES (3.5.862) : les plages ouvertes de ses cours, ses créneaux.
+        // LA VISITE DES COPIES : les plages ouvertes de ses cours, ses créneaux.
         visites: f.has('resultats') ? visitesPourEtudiant(e.id, anneeActive()) : [],
-        // LES PRÉFÉRENCES D'EXAMEN (3.5.939) : les examens ouverts aux choix, leurs moments, ses choix.
+        // LES PRÉFÉRENCES D'EXAMEN : les examens ouverts aux choix, leurs moments, ses choix.
         choix_examens: f.has('resultats') ? choixPourEtudiant(e.id) : [],
-        // LES IMPAYÉS FERMENT « MES DOCUMENTS » (3.5.913) : la dette de l'année active, toujours déposée.
+        // LES IMPAYÉS FERMENT « MES DOCUMENTS » : la dette de l'année active, toujours déposée.
         dette: await detteEtudiant(e, anneeActive()) });
     }
     catch (x) { console.error(`[portail] VA de l'étudiant ${e.id} :`, x.message); }
@@ -339,7 +336,7 @@ async function deposerVA(ids) {
 async function relever() {
   const r = await appel('GET', '/interne/releve');
   const ok = { demandes: [], accuses: [], connexions: [], entrees: [], va: [], pae: [], pae_avis: [], ts: [], cm: [], ph: [], vv: [], ec: [], ar: [], pd: [], rc: [], messages_lus: [], messages_reponses: [], messages_accuses: [] };
-  // Le candidat reçoit ses codes à son adresse privée, tant que son accès vaut (3.5.008).
+  // Le candidat reçoit ses codes à son adresse privée, tant que son accès vaut.
   const etudiant = id => etudiantDuPortail(id);
   for (const d of r.demandes || []) {
     ok.demandes.push(d.id);   // relevée, même refusée : elle ne doit pas revenir à chaque passage
@@ -390,7 +387,7 @@ async function relever() {
   for (const c of r.connexions || []) { ok.connexions.push(c.id); cx.run(Number(c.etudiant_id), String(c.utilise_le || ''), String(c.ip || '').slice(0, 60), Number(c.id)); }
   // Les entrées depuis un appareil reconnu (sans lien) : des connexions aussi ; référence négative, pour ne jamais croiser celles des liens.
   for (const c of r.entrees || []) { ok.entrees.push(c.id); cx.run(Number(c.etudiant_id), String(c.utilise_le || ''), String(c.ip || '').slice(0, 60), -Number(c.id)); }
-  // LES GESTES DE VALORISATION (3.1.514) : jugés et écrits ici, avec les règles de Lucie ; un refus revient à l'étudiant.
+  // LES GESTES DE VALORISATION : jugés et écrits ici, avec les règles de Lucie ; un refus revient à l'étudiant.
   const touches = new Set([...(r.connexions || []), ...(r.entrees || [])].map(c => Number(c.etudiant_id)));
   for (const g of r.va || []) {
     const e = etudiantDuPortail(g.etudiant_id);
@@ -408,7 +405,7 @@ async function relever() {
     ok.va.push({ id: g.id, erreur });
     touches.add(Number(g.etudiant_id));
   }
-  // LE PAE EN LIGNE (3.1.515) : une proposition (jugée, jamais écrite au programme), ou la confirmation de l'étudiant.
+  // LE PAE EN LIGNE : une proposition (jugée, jamais écrite au programme), ou la confirmation de l'étudiant.
   for (const g of r.pae || []) {
     const e = etudiantDuPortail(g.etudiant_id);
     let erreur = null;
@@ -421,7 +418,7 @@ async function relever() {
     ok.pae.push({ id: g.id, erreur });
     touches.add(Number(g.etudiant_id));
   }
-  // LE TFE EN LIGNE (3.5.081) : la question de recherche (une proposition) et les remises déposées.
+  // LE TFE EN LIGNE : la question de recherche (une proposition) et les remises déposées.
   for (const g of r.ts || []) {
     const e = etudiantDuPortail(g.etudiant_id);
     let erreur = null;
@@ -436,7 +433,7 @@ async function relever() {
     ok.ts.push({ id: g.id, erreur });
     touches.add(Number(g.etudiant_id));
   }
-  // LE CERTIFICAT MÉDICAL DÉPOSÉ EN LIGNE (3.5.126) : jugé et écrit par `deposer`, comme celui que le secrétariat encode.
+  // LE CERTIFICAT MÉDICAL DÉPOSÉ EN LIGNE : jugé et écrit par `deposer`, comme celui que le secrétariat encode.
   for (const g of r.cm || []) {
     const e = etudiantDuPortail(g.etudiant_id);
     let erreur = null, resultat = null;
@@ -461,7 +458,7 @@ async function relever() {
     } catch (x) { console.error('[portail] certificat :', x.message); erreur = 'Le certificat n’a pas pu être enregistré : réessayez, ou remettez-le au secrétariat.'; }
     ok.cm.push({ id: g.id, erreur, resultat });
   }
-  // LA PHOTO D'IDENTITÉ DÉPOSÉE EN LIGNE (3.5.606) : contrôlée, rangée « à valider » ; le secrétariat décide.
+  // LA PHOTO D'IDENTITÉ DÉPOSÉE EN LIGNE : contrôlée, rangée « à valider » ; le secrétariat décide.
   for (const g of r.ph || []) {
     const e = etudiantDuPortail(g.etudiant_id);
     let erreur = null, resultat = null;
@@ -486,7 +483,7 @@ async function relever() {
     ok.ph.push({ id: g.id, erreur, resultat });
     touches.add(Number(g.etudiant_id));
   }
-  // LA VISITE DES COPIES (3.5.862) : réserver ou annuler un créneau, jugé ici (créneau libre, étudiant du cours).
+  // LA VISITE DES COPIES : réserver ou annuler un créneau, jugé ici (créneau libre, étudiant du cours).
   for (const g of r.vv || []) {
     const e = etudiantDuPortail(g.etudiant_id);
     let erreur = null, resultat = null;
@@ -506,7 +503,7 @@ async function relever() {
     ok.vv.push({ id: g.id, erreur, resultat });
     touches.add(Number(g.etudiant_id));
   }
-  // LES PRÉFÉRENCES D'EXAMEN (3.5.939) : les moments classés par l'étudiant, jugés ici (examen ouvert, date limite).
+  // LES PRÉFÉRENCES D'EXAMEN : les moments classés par l'étudiant, jugés ici (examen ouvert, date limite).
   for (const g of r.ec || []) {
     const e = etudiantDuPortail(g.etudiant_id);
     let erreur = null, resultat = null;
@@ -521,7 +518,7 @@ async function relever() {
     ok.ec.push({ id: g.id, erreur, resultat });
     touches.add(Number(g.etudiant_id));
   }
-  // L'AMÉNAGEMENT RAISONNABLE EN LIGNE (3.5.235) : la demande (cadre A + pièce) ou le message à la personne de référence.
+  // L'AMÉNAGEMENT RAISONNABLE EN LIGNE : la demande (cadre A + pièce) ou le message à la personne de référence.
   for (const g of r.ar || []) {
     const e = etudiantDuPortail(g.etudiant_id);
     let erreur = null, resultat = null;
@@ -543,7 +540,7 @@ async function relever() {
     ok.ar.push({ id: g.id, erreur, resultat });
     touches.add(Number(g.etudiant_id));
   }
-  // LE RECOURS EN LIGNE (3.5.658) : la plainte (griefs, pièces), jugée et écrite dans le circuit des procédures.
+  // LE RECOURS EN LIGNE : la plainte (griefs, pièces), jugée et écrite dans le circuit des procédures.
   for (const g of r.rc || []) {
     const e = etudiantDuPortail(g.etudiant_id);
     let erreur = null, resultat = null;
@@ -564,9 +561,9 @@ async function relever() {
     ok.rc.push({ id: g.id, erreur, resultat });
     touches.add(Number(g.etudiant_id));
   }
-  // LES RÉPONSES AUX QUESTIONNAIRES (3.5.830) : anonymes, écrites telles quelles, une fois.
+  // LES RÉPONSES AUX QUESTIONNAIRES : anonymes, écrites telles quelles, une fois.
   if ((r.qs || []).length) { try { ok.qs = recevoirReponses(r.qs); } catch (x) { console.error('[portail] questionnaires :', x.message); } }
-  // LES DEMANDES DE PIÈCES (3.5.645) : rangées, le secrétariat prévenu.
+  // LES DEMANDES DE PIÈCES : rangées, le secrétariat prévenu.
   for (const g of r.pd || []) {
     const e = etudiantDuPortail(g.etudiant_id);
     let erreur = null;
@@ -576,14 +573,14 @@ async function relever() {
     } catch (x) { console.error('[portail] demande de pièce :', x.message); erreur = 'Votre demande n’a pas pu être enregistrée : réessayez.'; }
     ok.pd.push({ id: g.id, erreur });
   }
-  // LES MESSAGES (3.1.516) : ✓ lu, et les réponses (au fil, l'auteur prévenu).
+  // LES MESSAGES : ✓ lu, et les réponses (au fil, l'auteur prévenu).
   if ((r.messages_lus || []).length || (r.messages_reponses || []).length || (r.messages_accuses || []).length) {
     const m = recevoirMessages({ lus: r.messages_lus || [], reponses: r.messages_reponses || [], accuses: r.messages_accuses || [] });
     ok.messages_lus = m.lus; ok.messages_reponses = m.reponses; ok.messages_accuses = m.accuses;
     for (const x of [...(r.messages_lus || []), ...(r.messages_reponses || []), ...(r.messages_accuses || [])]) touches.add(Number(x.etudiant_id));
     tours = 0;
   }
-  /* « MON PROGRAMME N'EST PAS JUSTE » (3.5.275) : l'étudiant le signale depuis la validation de son PAE ; la coordination de sa
+  /* « MON PROGRAMME N'EST PAS JUSTE » : l'étudiant le signale depuis la validation de son PAE ; la coordination de sa
      section et le secrétariat sont prévenus au tableau de bord, le message en clair. */
   for (const a of r.pae_avis || []) {
     try {
@@ -600,7 +597,7 @@ async function relever() {
   }
   if ((ok.qs || []).length || ok.demandes.length || ok.accuses.length || ok.connexions.length || ok.entrees.length || ok.va.length || ok.pae.length || ok.pae_avis.length || ok.ts.length || ok.cm.length || ok.ph.length || ok.vv.length || ok.ec.length || ok.ar.length || ok.pd.length || ok.rc.length
     || ok.messages_lus.length || ok.messages_reponses.length || ok.messages_accuses.length) await appel('POST', '/interne/acquitter', ok);
-  // L'ÉTAT DES DEMANDES DE PIÈCES (3.5.645) : ce que le secrétariat a décidé repart au portail.
+  // L'ÉTAT DES DEMANDES DE PIÈCES : ce que le secrétariat a décidé repart au portail.
   try {
     const DP = await import('./demandesPieces.js');
     const etats = DP.etatsAEnvoyer();
@@ -620,7 +617,7 @@ async function deposer() {
   }
   const candidats = candidatsValides().filter(c => fonctionPour('espace.candidats', { etudiantId: c.id }))
     .map(c => ({ id: c.id, nom: c.nom, prenom: c.prenom, email_prive: c.email_perso, code_hash: c.code_hash, jusqu_au: c.jusqu_au,
-      // UN CANDIDAT EST UN INSCRIT (3.5.008, Charles : « ce n'est pas parce qu'il n'a pas encore d'adresse qu'il n'est pas
+      // UN CANDIDAT EST UN INSCRIT (« ce n'est pas parce qu'il n'a pas encore d'adresse qu'il n'est pas
       // inscrit ») : il voit ce que voit un étudiant.
       fonctions: fonctionsEspace(c.id), donnees: fonctionsDonnees(c.id) }));
   // Les données se déposent d'après `donnees` (l'aperçu de la direction compris) ; les envois, d'après les vraies fonctions.
@@ -636,7 +633,7 @@ async function deposer() {
   await respirer();
   const lotMessages = messagesADeposer([...avec('messages', etudiants), ...avec('messages', candidats)]);
   await appel('POST', '/interne/messages', lotMessages);
-  // LES DOCUMENTS JOINTS (3.5.607) : déposés une fois chacun ; le portail dit ceux qu'il a déjà.
+  // LES DOCUMENTS JOINTS : déposés une fois chacun ; le portail dit ceux qu'il a déjà.
   try {
     const voulus = lotMessages.messages.flatMap(m => (m.pieces || []).map(p => ({ ...p, message_id: m.id })));
     if (voulus.length) {
@@ -650,13 +647,11 @@ async function deposer() {
   try { await aviserParCourriel(URL_PUBLIQUE()); } catch (e) { console.error('[messages] avis :', e.message); }
   await appel('POST', '/interne/exceptions', { exceptions: db.prepare(`SELECT etudiant_id, MAX(jusqu_au) AS jusqu_au FROM portail_exception
     WHERE retire_le IS NULL AND jusqu_au >= date('now') GROUP BY etudiant_id`).all() });
-  // LE REGISTRE D'AUTHENTICITÉ (3.1.511) : ce que le scan d'un QR doit retrouver. En ajout seul, par lots.
+  // LE REGISTRE D'AUTHENTICITÉ : ce que le scan d'un QR doit retrouver. En ajout seul, par lots.
   await transmettreAuthentiques(20);
 }
 
-/* LE QR SE VÉRIFIE DÈS QUE LA PIÈCE EST REMISE (3.5.476, Charles, 15 novembre 2026 : une attestation tirée du centre de documents
-   répondait « Référence inconnue » au scan — inscrite au registre, elle n'était partie au portail que douze minutes plus tard, avec
-   le dépôt de l'école). Le registre part désormais aussi par la boucle rapide (toutes les 3,5 s), et avant chaque pièce du centre. */
+/* LE QR SE VÉRIFIE DÈS QUE LA PIÈCE EST REMISE. Le registre part désormais aussi par la boucle rapide (toutes les 3,5 s), et avant chaque pièce du centre. */
 export async function transmettreAuthentiques(lots = 1) {
   for (let i = 0; i < lots; i++) {
     const l = piecesATransmettre(500);
@@ -667,7 +662,7 @@ export async function transmettreAuthentiques(lots = 1) {
 }
 
 async function deposerDocuments({ prioritaires = [] } = {}) {
-  // D'abord le dépôt d'office des pièces de délibération (3.1.510) : elles entrent au registre, puis partent ci-dessous.
+  // D'abord le dépôt d'office des pièces de délibération : elles entrent au registre, puis partent ci-dessous.
   const visibles = etudiantsVisibles();
   const office = visibles.filter(e => e.fonctions.includes('depot_office') && e.fonctions.includes('documents'));
   if (office.length) {
@@ -683,7 +678,7 @@ async function deposerDocuments({ prioritaires = [] } = {}) {
       JOIN envoi_copie c ON c.envoi_id = m.id WHERE m.destinataire_type = 'etudiant' AND m.statut IN ('envoye','simule','depose')
       ORDER BY m.id DESC`).all();
   } catch { return; }
-  /* UNE PIÈCE DE SECONDE SESSION POUR QUI N'Y ÉTAIT PAS SE RETIRE (3.5.193) : l'UE 333 avait envoyé une attestation « Session 2 » à
+  /* UNE PIÈCE DE SECONDE SESSION POUR QUI N'Y ÉTAIT PAS SE RETIRE : l'UE 333 avait envoyé une attestation « Session 2 » à
      des réussis de S1. Le registre la garde ; l'espace ne la montre plus. */
   const { decisionDeSession } = await import('../routes/acquis.js');
   envois = envois.filter(m => {
@@ -691,7 +686,7 @@ async function deposerDocuments({ prioritaires = [] } = {}) {
     if (!x || !a) return true;
     try { return !!decisionDeSession(m.destinataire_id, Number(x[1]), a[1], 2).resultat; } catch { return true; }
   });
-  /* UN TITRE QUI DIT LEQUEL (3.5.192, Charles : « pourquoi le document est deux fois ? ») : deux envois de délibération (S1 puis
+  /* UN TITRE QUI DIT LEQUEL : deux envois de délibération (S1 puis
      S2) portaient le même sujet générique ; le registre garde ce qu'ils contiennent (« Session 2 — UE 333 : motivation de refus »).
      Les documents déjà déposés sont renommés. */
   const titreDe = m => {
@@ -704,7 +699,7 @@ async function deposerDocuments({ prioritaires = [] } = {}) {
   }
   const aRetirer = [...connus].filter(id => !envois.some(m => m.id === id && ids.has(m.destinataire_id)));
   if (aRetirer.length) await appel('POST', '/interne/documents/retirer', { ids: aRetirer });
-  /* Les pièces d'un étudiant ouvert en aperçu passent devant (3.5.214) : avec les 5 497 attestations des années passées, celles
+  /* Les pièces d'un étudiant ouvert en aperçu passent devant : avec les 5 497 attestations des années passées, celles
      d'un étudiant pouvaient attendre plusieurs passages derrière celles des autres. */
   const devant = new Set(prioritaires.map(Number));
   if (devant.size) envois = [...envois.filter(m => devant.has(m.destinataire_id)), ...envois.filter(m => !devant.has(m.destinataire_id))];
@@ -725,8 +720,7 @@ async function deposerDocuments({ prioritaires = [] } = {}) {
 
 let tours = 0, enCours = false;
 
-/* CHAQUE ÉTAPE DU PASSAGE EST À PART, ET SON RÉSULTAT SE LIT (3.5.214, Charles, 8 novembre 2026 : « dans l'espace étudiant, il n'y a
-   plus les attestations »). Le relevé, le dépôt des données et celui des documents s'enchaînaient dans un seul `try` : une erreur
+/* CHAQUE ÉTAPE DU PASSAGE EST À PART, ET SON RÉSULTAT SE LIT. Le relevé, le dépôt des données et celui des documents s'enchaînaient dans un seul `try` : une erreur
    du relevé (ou du dépôt) arrêtait tout ce qui suivait, pour tout le monde, et ne s'écrivait au journal qu'un passage sur trente.
    Désormais chaque étape tourne seule, et `portail_etape` garde, par étape, le dernier succès, la dernière erreur et sa durée —
    lisible en base (`lecture`) sans les journaux du conteneur. */
@@ -746,7 +740,7 @@ async function etape(nom, fn) {
 }
 /** Le prochain passage (dans les dix secondes) dépose tout : après un geste de l'école que le portail doit voir vite. */
 export const deposerBientot = () => { if (versFil) { versFil('bientot').catch(() => { tours = 0; }); return; } tours = 0; };
-/* LE SECOND FIL (3.5.704, lib/portailFil.js) : dans Lucie, `versFil` transmet au fil du portail les gestes qui touchent au relevé et
+/* LE SECOND FIL : dans Lucie, `versFil` transmet au fil du portail les gestes qui touchent au relevé et
    aux dépôts ; dans le fil lui-même, il reste nul et le geste se fait sur place. */
 let versFil = null;
 export function brancherFil(f) { versFil = f; }
@@ -756,13 +750,12 @@ export async function passerPortail() {
   try {
     migrerPortail();
     await etape('releve', relever);
-    // L'ESPACE ENSEIGNANT (3.5.076) : relevé à chaque passage ; déposé toutes les deux minutes, et aussitôt après des
+    // L'ESPACE ENSEIGNANT : relevé à chaque passage ; déposé toutes les deux minutes, et aussitôt après des
     // présences reprises (pour qu'il voie ce que Lucie a gardé). Une panne ici n'arrête pas l'espace des étudiants.
-    // Le relevé de l'espace enseignant a sa propre boucle, rapide (3.5.135, `releverEnseignantsVite`).
+    // Le relevé de l'espace enseignant a sa propre boucle, rapide.
     const ensDepot = tours % 12 === 0;
     if (ensDepot) {
-      /* LES MOTS DE PASSE D'ABORD, À PART (3.5.808, Angelica TRINDADE : le gros dépôt échouait depuis le 24 novembre, et un mot de
-         passe changé dans Lucie n'arrivait plus dans l'espace) : un petit envoi, qui ne dépend pas du reste. */
+      /* LES MOTS DE PASSE D'ABORD, À PART : un petit envoi, qui ne dépend pas du reste. */
       try { await deposerMotsDePasseEnseignants(appel); } catch (e) { console.error('[espace enseignant] mots de passe :', e.message); }
       const t0 = Date.now();
       try {
@@ -781,7 +774,7 @@ export async function passerPortail() {
   } finally { enCours = false; }
 }
 
-/* LA DUE ET LE DOSSIER PÉDAGOGIQUE DES UNITÉS (3.5.194) : toutes les dix minutes, seul ce qui a changé (empreinte). */
+/* LA DUE ET LE DOSSIER PÉDAGOGIQUE DES UNITÉS : toutes les dix minutes, seul ce qui a changé (empreinte). */
 let toursDocsUE = 0;
 async function deposerDocsUE() {
   const annee = anneeActive();
@@ -792,7 +785,7 @@ async function deposerDocsUE() {
   for (let i = 0; i < changes.length; i += 20) await appel('POST', '/interne/ue-docs', { docs: changes.slice(i, i + 20) });
 }
 
-/* LES SUPPORTS DE COURS (3.5.211) : toutes les minutes. Seuls ceux que le portail n'a pas (ou plus à la même empreinte) partent,
+/* LES SUPPORTS DE COURS : toutes les minutes. Seuls ceux que le portail n'a pas (ou plus à la même empreinte) partent,
    un à un ; puis la liste des actifs — le portail efface les supports retirés. Rien ne part tant que la fonction est fermée
    pour tous (Configuration → Mise en service → « Les supports de cours »). */
 async function deposerSupports() {
@@ -818,7 +811,7 @@ export function planifierPortail() {
   setInterval(() => travail('portail : relais', relayerVite), 700).unref?.();
 }
 
-/* LE RELAIS DE MES COURS (3.5.137) : toutes les 0,7 s, les requêtes de l'espace enseignant (son propre verrou). */
+/* LE RELAIS DE MES COURS : toutes les 0,7 s, les requêtes de l'espace enseignant (son propre verrou). */
 let relaisEnCours = false, relaisTours = 0;
 async function relayerVite() {
   if (relaisEnCours) return;
@@ -826,7 +819,7 @@ async function relayerVite() {
   try {
     try { await relayerEnseignants(appel); }
     catch (e) { if (relaisTours % 300 === 0) console.error('[relais enseignant]', e.message); }
-    // Le centre de documents de l'étudiant (3.5.382) : la même boucle, un tour sur deux.
+    // Le centre de documents de l'étudiant : la même boucle, un tour sur deux.
     if (relaisTours % 2 === 0) {
       try { const { relayerCentre } = await import('./centreDocuments.js'); await relayerCentre(appel); }
       catch (e) { if (relaisTours % 300 === 0) console.error('[centre de documents]', e.message); }
@@ -838,7 +831,7 @@ async function relayerVite() {
   } finally { relaisTours++; relaisEnCours = false; }
 }
 
-/* LE RELEVÉ RAPIDE DE L'ESPACE ENSEIGNANT (3.5.135, Charles, 6 novembre 2026 : « les enseignants encoderont dans leur espace »).
+/* LE RELEVÉ RAPIDE DE L'ESPACE ENSEIGNANT.
    Toutes les trois secondes, Lucie relève les gestes des enseignants, les juge et rend « enregistré » ou le refus — sans
    attendre le dépôt de l'école, qui reste toutes les deux minutes. Son propre verrou : un dépôt long ne la retarde pas. */
 let ensEnCours = false, ensTours = 0;
@@ -848,7 +841,7 @@ export async function releverEnseignantsVite() {
   // Des gestes repris : le passage suivant (dix secondes au plus) redépose, pour que l'espace voie ce que Lucie a gardé.
   try {
     const x = await releverEnseignants(appel); if (x?.gestes) deposerBientot();
-    // Les présences du jour (les scans du QR) toutes les dix secondes environ : le compteur de l'écran projeté suit (3.5.136).
+    // Les présences du jour (les scans du QR) toutes les dix secondes environ : le compteur de l'écran projeté suit.
     if (ensTours % 3 === 0) {
       const jour = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Brussels' }).format(new Date());
       const presences = db.prepare(`SELECT p.seance_id, p.etudiant_id, p.statut, p.retard, p.motif FROM presence p
@@ -898,7 +891,7 @@ export function retirerException(etudiantId, par) {
   return { ok: true };
 }
 
-/** L'ÉTAT DU COMPTE D'UN PROFESSEUR DANS SON ESPACE (3.5.807) : pour comprendre un « mot de passe incorrect ». */
+/** L'ÉTAT DU COMPTE D'UN PROFESSEUR DANS SON ESPACE : pour comprendre un « mot de passe incorrect ». */
 export async function etatEspaceEnseignant(profId) {
   if (versFil) return versFil('etatEspaceEnseignant', [profId]);
   if (!portailActif()) return { erreur: 'Le portail n’est pas configuré sur ce serveur.' };
@@ -914,7 +907,7 @@ export async function etatEspaceEnseignant(profId) {
   catch (e) { return { lucie, erreur: `L’espace ne répond pas : ${e.message}` }; }
 }
 
-/** L'APERÇU DE L'ESPACE ENSEIGNANT (3.5.084) : comme celui de l'étudiant — tracé, déposé aussitôt, puis un lien d'une minute. */
+/** L'APERÇU DE L'ESPACE ENSEIGNANT : comme celui de l'étudiant — tracé, déposé aussitôt, puis un lien d'une minute. */
 export async function ouvrirApercuEnseignant(profId, par) {
   if (versFil) return versFil('ouvrirApercuEnseignant', [profId, par]);
   if (!portailActif()) return { erreur: 'Le portail n’est pas configuré sur ce serveur.' };
@@ -922,8 +915,7 @@ export async function ouvrirApercuEnseignant(profId, par) {
   migrerApercuEnseignant();
   if (!db.prepare('SELECT 1 FROM professeur WHERE id = ?').get(Number(profId))) return { erreur: 'Fiche introuvable.' };
   db.prepare('INSERT INTO ens_apercu (professeur_id, par) VALUES (?,?)').run(Number(profId), par);
-  /* LE LIEN D'ABORD (3.5.155, Charles en production : « L'espace enseignant ne répond pas ») : comme l'aperçu de l'étudiant
-     (3.5.128), on ne dépose tout avant le lien que si l'espace ne connaît pas encore ce professeur ; sinon le dépôt suit en
+  /* LE LIEN D'ABORD : comme l'aperçu de l'étudiant, on ne dépose tout avant le lien que si l'espace ne connaît pas encore ce professeur ; sinon le dépôt suit en
      arrière-plan. Et l'échec dit sa cause : « ne répond pas » ne permettait pas de chercher. */
   const lien = () => appel('POST', '/interne/ens/apercu', { ens_id: identifiantEspace(profId), par });
   const deposer = async () => { await deposerEnseignants(appel); try { await deposerDocumentsEnseignants(appel); } catch { /* */ } };
@@ -945,8 +937,7 @@ export async function ouvrirApercuEnseignant(profId, par) {
   }
 }
 
-/** L'APERÇU DE LA DIRECTION (3.1.518, Charles : « en tant que directeur, je dois avoir un mode voir comme un étudiant pour
- *  tester ou vérifier ») : le portail fabrique un lien d'une minute, à usage unique, qui ouvre l'espace en lecture seule.
+/** L'APERÇU DE LA DIRECTION : le portail fabrique un lien d'une minute, à usage unique, qui ouvre l'espace en lecture seule.
  *  Chaque aperçu se trace ici (qui, quel étudiant, quand). */
 export async function ouvrirApercu(etudiantId, par) {
   if (versFil) return versFil('ouvrirApercu', [etudiantId, par]);
@@ -956,7 +947,7 @@ export async function ouvrirApercu(etudiantId, par) {
   try {
     // Tracé d'abord : c'est la trace qui fait déposer TOUTES les données de cet étudiant (30 minutes).
     db.prepare('INSERT INTO portail_apercu (etudiant_id, par) VALUES (?,?)').run(Number(etudiantId), par);
-    /* LE LIEN D'ABORD, LES DONNÉES ENSUITE (3.5.128, Charles : « l'espace étudiant est vraiment lent » — à l'ouverture). Le dépôt
+    /* LE LIEN D'ABORD, LES DONNÉES ENSUITE. Le dépôt
        de TOUTE l'école se faisait avant de rendre le lien : plusieurs secondes d'attente. Si le portail connaît déjà l'étudiant,
        le lien part aussitôt et le dépôt suit en arrière-plan (les onglets se complètent en quelques secondes) ; sinon, on
        dépose d'abord, comme avant. */

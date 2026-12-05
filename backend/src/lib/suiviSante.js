@@ -1,10 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LE SUIVI DE SANTÉ DES ÉTUDIANTS (3.5.283, Charles, 10 novembre 2026, d'après la note du secrétariat : « l'étudiant reçoit sa
- * convocation du CESI ; après la visite médicale, le CESI nous envoie le formulaire de santé… organisme CESI, date de l'examen…
- * pas de visite médicale, pas de stage et pas de réussite en fin d'année » ; tranché : la FICHE de l'étudiant est la source et les
- * stages la lisent (la date « médecine du travail » du stage est reprise) ; une durée de validité réglable par la direction ;
- * Lucie SIGNALE sans bloquer ; le formulaire du CESI se dépose au dossier).
+ * LE SUIVI DE SANTÉ DES ÉTUDIANTS.
  *
  * Table `etudiant_visite_medicale` : une ligne par visite (organisme, date de l'examen, formulaire, qui l'a encodée). Une visite ne
  * s'efface pas : elle se RETIRE avec un motif (une erreur d'encodage), et reste lisible. La visite qui fait foi est la plus
@@ -150,7 +146,7 @@ export function etatsDeTous(aLaDate = new Date().toISOString().slice(0, 10)) {
   return out;
 }
 
-/** Ce que l'espace de l'étudiant montre (3.5.286, « Ma santé ») : l'état de sa visite, sans le formulaire. */
+/** Ce que l'espace de l'étudiant montre : l'état de sa visite, sans le formulaire. */
 export function santePortail(e) {
   const v = visiteAuJour(e.id);
   return { etat: v.etat, date: v.date, jusqu_au: v.jusqu_au, organisme: v.visite?.organisme || null, validite_mois: validiteMois() };

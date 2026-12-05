@@ -5,9 +5,7 @@ import { authHeaders } from '../lib/api.js';
 import { demander } from '../lib/dialogue.jsx';
 import { Fenetre, BoutonFenetre } from './ui.jsx';
 
-/* AJUSTER AU DÉTAIL (24 novembre 2026, Charles : « un bouton "Ajuster au détail" qui ouvrirait une jauge à curseur pour
-   adapter le réel de l'année 26/27 vers 26 ou vers 27 » ; tranché : un curseur par cours, plus un curseur général qui
-   déplace tous les cours d'un coup ; les DATES de l'UE restent la proposition, l'horaire n'est qu'un repère).
+/* AJUSTER AU DÉTAIL.
 
    Le curseur déplace des périodes d'une année civile à l'autre ; le total de chaque ligne ne bouge pas (le serveur le
    refuse sinon). Le prévu (colonnes 16-17) suit la même part tant que la case est cochée. La ligne enregistrée porte

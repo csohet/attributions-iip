@@ -1,8 +1,8 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { IconPhone, IconPencil } from '@tabler/icons-react';
 
-/* LA JOURNÉE DE L'ÉQUIPE EN FRISE — sortie de TuileQuiEstLa (3.5.134) pour servir aussi la fenêtre « Contacter » de
-   l'espace enseignant (Charles : « cela ne respecte pas la mise en page de Lucie, avec la ligne du temps de la journée »). */
+/* LA JOURNÉE DE L'ÉQUIPE EN FRISE — sortie de TuileQuiEstLa pour servir aussi la fenêtre « Contacter » de
+   l'espace enseignant. */
 export const LIEU_AGENDA = 'Selon l’agenda — joindre par téléphone';   // en réunion dehors : pas de lieu fixe, le téléphone fait foi
 export const FRAISE = 'var(--c-refuse)';
 export const telLien = t => `tel:${String(t || '').replace(/[^\d+]/g, '')}`;
@@ -31,14 +31,13 @@ export function Appeler({ p }) {
     </a>);
 }
 
-/* LA JOURNÉE EN FRISE (12 octobre 2026, Charles : « graphique horizontal avec ligne verte de dispo sur
-   la journée, et la pause de midi »). Une ligne par personne, à l'échelle de l'heure : le vert dit
+/* LA JOURNÉE EN FRISE. Une ligne par personne, à l'échelle de l'heure : le vert dit
    quand on peut la trouver, le gris hachuré sa pause, le trait marine l'heure qu'il est. Un « J'arrive »
    hors horaire se dessine aussi ; après « Je pars », le reste de la journée s'éteint. */
 export const enMin = h => { const [a, b] = String(h || '').split(':').map(Number); return a * 60 + (b || 0); };
 export function FriseJournee({ journee, permanences = [], heure, modifier = null, autreJour = false }) {
   // Le nom : un lien vers son horaire et son numéro, pour qui peut les régler.
-  // Un crayon VISIBLE à côté du nom (Charles : « je ne sais toujours pas changer les horaires ») :
+  // Un crayon VISIBLE à côté du nom :
   // un nom cliquable sans signe ne se devine pas.
   const Nom = ({ p, versFace }) => (modifier
     ? <span className="inline-flex items-center gap-1">
@@ -57,7 +56,7 @@ export function FriseJournee({ journee, permanences = [], heure, modifier = null
   const larg = (a, b) => `${((Math.min(fin, b) - Math.max(debut, a)) / (fin - debut)) * 100}%`;
   const heures = []; for (let h = debut; h <= fin; h += 60) heures.push(h);
   const VERT = 'var(--c-reussi)';
-  const OR = 'var(--c-iip_or, #F9B619)';   // la permanence : l'or du logo, sans pause (Charles)
+  const OR = 'var(--c-iip_or, #F9B619)';   // la permanence : l'or du logo, sans pause
   const etat = p => {
     // Un autre jour : ses plages, pas un état du moment.
     if (autreJour) return p.plages.map(h => `${h.debut}–${h.fin}${h.lieu ? ` · ${h.lieu === LIEU_AGENDA ? 'selon son agenda' : h.lieu}` : ''}`).join(' · ');
@@ -96,13 +95,13 @@ export function FriseJournee({ journee, permanences = [], heure, modifier = null
             </span>
             <div className={`relative flex-1 h-5 rounded bg-slate-100 overflow-hidden ${!autreJour && (p.etat === 'parti' || p.etat === 'fini') ? 'opacity-60' : ''}`}>
               {heures.slice(1, -1).map(h => <span key={h} className="absolute top-0 bottom-0 w-px bg-white/70" style={{ left: pct(h) }} />)}
-              {/* La pause est un TROU entre deux barres (Charles : « deux lignes, pas ce truc moche »). */}
+              {/* La pause est un TROU entre deux barres. */}
               {p.plages.flatMap((h, k) => (h.pause_debut && h.pause_fin
                 ? [[h.debut, h.pause_debut, `${h.debut}–${h.pause_debut}`], [h.pause_fin, h.fin, `${h.pause_fin}–${h.fin} (pause ${h.pause_debut}–${h.pause_fin})`]]
                 : [[h.debut, h.fin, `${h.debut}–${h.fin}`]]).map(([a, b, t], j) => (
                   <span key={`${k}-${j}`} className="absolute top-1 bottom-1 rounded-sm" style={{ left: pct(enMin(a)), width: larg(enMin(a), enMin(b)), background: VERT }}
                     title={`${t}${h.lieu ? ` · ${h.lieu}` : ''}`} />)))}
-              {/* LE VERT PÂLE NE DIT QUE LE HORS-HORAIRE (3.5.273, Charles : « pourquoi vert clair ? ») : la présence pointée,
+              {/* LE VERT PÂLE NE DIT QUE LE HORS-HORAIRE : la présence pointée,
                   moins les plages de l'horaire et leurs pauses — il couvrait toute la journée, pause comprise. */}
               {horsHoraire && (() => {
                 const plein = p.plages.flatMap(h => (h.pause_debut && h.pause_fin
@@ -124,8 +123,7 @@ export function FriseJournee({ journee, permanences = [], heure, modifier = null
             </span>
           </div>);
       })}
-      {/* LA PERMANENCE EN DERNIER (Charles : « en jaune or IIP, sans pause, après — que l'on voie que
-          c'est une permanence ») : sa ligne porte ses secours, chacun avec son numéro. */}
+      {/* LA PERMANENCE EN DERNIER : sa ligne porte ses secours, chacun avec son numéro. */}
       {permanences.map(p => (
         <div key={p.id} className="flex items-center gap-3 py-1.5 border-t border-slate-100">
           <span className="w-52 flex-none min-w-0">

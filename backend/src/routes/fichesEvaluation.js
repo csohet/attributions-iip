@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LES FICHES D'ÉVALUATION — TFE ET STAGES (3.5.079, Charles, 2 novembre 2026 : « cette fiche doit être paramétrable en
+// LES FICHES D'ÉVALUATION — TFE ET STAGES (3.5.079: « cette fiche doit être paramétrable en
 // ligne par la coordination TFE ou cursus ou la personne en charge des TFE ; de même pour les stages » ; tranché : la
 // coordination de la section ET un ou plusieurs responsables désignés ; dans Organisation → TFE / Stages, face « Fiches » ;
 // pour un stage, autant de fiches que le dispositif en demande — lieu de stage, superviseur…).

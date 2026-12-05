@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * LES INSCRITS PRÉVUS (Charles, 7 octobre 2026 : « opticien : s'il n'y a pas
- * d'inscrit, il faut pouvoir les mettre à la main, idem ailleurs »). Ils ne
+ * LES INSCRITS PRÉVUS. Ils ne
  * servent qu'aux « Rapport statistique », et seulement là où
  * aucun inscrit n'est encodé : un inscrit réel l'emporte toujours.
  */
@@ -17,8 +16,7 @@ export default function InscritsPrevus({ annee: anneeChoisie = null, onEnregistr
   const [d, setD] = useState(null);
   const [valeurs, setValeurs] = useState({});
   const [etat, setEtat] = useState(null);
-  /* 3.5.986 — Le dépôt des pré-inscriptions passe par la fenêtre Importer du rail (Charles, 4 décembre 2026 : « importer,
-     c'est dans importation ») ; le champ reste caché ici, un bouton le remplace hors rail. */
+  /* Le dépôt des pré-inscriptions passe par la fenêtre Importer du rail ; le champ reste caché ici, un bouton le remplace hors rail. */
   const refPreinscr = useRef(null);
   const importAuRail = useImportsEcran([{ cle: 'preinscriptions', titre: 'Pré-inscriptions', quoi: 'Propose les inscrits prévus par section ; rien n’est enregistré d’office.', attend: 'Classeur Excel (.xlsx)', onClick: () => refPreinscr.current?.click() }]);
 
@@ -35,8 +33,7 @@ export default function InscritsPrevus({ annee: anneeChoisie = null, onEnregistr
       }).catch(e => setEtat(e.message));
   }, [annee, section]);
 
-  /* LES PRÉ-INSCRIPTIONS PROPOSENT, ELLES N'ÉCRIVENT PAS (Charles, 8 octobre 2026 :
-     « tu peux proposer mais pas noter »). Le fichier du service informatique
+  /* LES PRÉ-INSCRIPTIONS PROPOSENT, ELLES N'ÉCRIVENT PAS. Le fichier du service informatique
      (« Dossier de pré-inscription ») se dépose ici ; Lucie compte, par section, les
      pré-inscriptions COMPLÈTES — ni listes d'attente, ni réinscriptions, qui ne
      sont pas de nouveaux étudiants — et les montre à côté du champ. On les reprend
@@ -83,9 +80,7 @@ export default function InscritsPrevus({ annee: anneeChoisie = null, onEnregistr
       className="controle w-20 text-right disabled:bg-slate-50 disabled:text-slate-400" />
   );
 
-  /* DANS ÉDITIONS, AVANT LE RAPPORT (Charles, 8 octobre 2026 : « avant de générer
-     le rapport, je devrais pouvoir entrer le nombre d'étudiants s'ils ne sont pas
-     encore inscrits »). Repliée par défaut ; enregistrer refait la pièce. */
+  /* DANS ÉDITIONS, AVANT LE RAPPORT. Repliée par défaut ; enregistrer refait la pièce. */
   if (replie) return (
     <details className="px-3 py-2 border-b border-slate-200">
       <summary className="cursor-pointer text-sm text-iip-blue">Inscrits prévus — une section ou une unité sans inscrit encodé</summary>

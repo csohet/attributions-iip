@@ -26,7 +26,7 @@ import { SortiesFiche } from '../lib/sortiesFiche.jsx';
  * d'inscription — mêmes UE, mêmes dispenses — pour que les deux documents ne
  * se contredisent jamais.
  */
-/* L'ONGLET FINANCES EN DEUX COLONNES (3.5.915, Charles, projet B : « dû à gauche, payé à droite ») : le même calcul, rendu en deux
+/* L'ONGLET FINANCES EN DEUX COLONNES : le même calcul, rendu en deux
    parties — `partie="du"` (frais d'inscription, décompte, analyse VA, barème) et `partie="paye"` (comment payer, versements, étalement,
    remboursements) ; sans `partie`, tout, comme avant. */
 export default function FraisScolarite({ etudId, annee, partie = null, recharge: rechargeExterne = 0, onChange }) {
@@ -37,7 +37,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
   const [recharge, setRecharge] = useState(0);
   const [desinscrire, setDesinscrire] = useState(false);
   const [qrPaiement, setQrPaiement] = useState(null);
-  // LES REMBOURSEMENTS À FAIRE (3.5.029) : unités retirées après un refus en seconde session ; la ligne s'efface quand le
+  // LES REMBOURSEMENTS À FAIRE : unités retirées après un refus en seconde session ; la ligne s'efface quand le
   // remboursement est encodé (un versement négatif, nature « remboursement »).
   const [aRembourser, setARembourser] = useState([]);
   useEffect(() => {
@@ -91,9 +91,9 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
     if (!rep.ok) { informer(`❌ ${j.error || 'Refusé'}`); return; }
     setSaisie(null); setRecharge(x => x + 1);
   }
-  /* L'ÉTALEMENT (3.5.905) : le secrétariat pose un plan d'échéances sur ce qui reste dû ; les versements s'y imputent seuls. */
+  /* L'ÉTALEMENT : le secrétariat pose un plan d'échéances sur ce qui reste dû ; les versements s'y imputent seuls. */
   const [plan, setPlan] = useState(null);      // { n, premiere, echeances: [{date, montant}], motif }
-  const [rappel, setRappel] = useState(false);  // le rappel des impayés, pour cet étudiant (3.5.923)
+  const [rappel, setRappel] = useState(false);  // le rappel des impayés, pour cet étudiant
   const [apercu, setApercu] = useState(null);
   const moisProchain = () => { const d = new Date(); d.setMonth(d.getMonth() + 1, 1); return d.toLocaleDateString('sv-SE'); };
   const proposer = (montant, n, premiere) => {
@@ -152,8 +152,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
     <section className="carte overflow-hidden">
       <EnteteCarte titre={partie === 'paye' ? 'Ce qui est payé' : partie === 'du' ? 'Frais d’inscription (IIP)' : 'Calcul des frais'}
         sous={partie === 'paye' ? `Versements, comment payer, étalement · ${annee}` : `RDE art. 16 à 20 · ${annee}${b.defaut ? ' · barème par défaut' : ''}`}>
-        {/* DÉSINSCRIRE AUSSI D'ICI (3.5.419, Charles : « je ne trouve pas l'outil pour désinscrire et calculer la somme à
-            rendre ») : la même fenêtre que l'icône de la liste — aperçu du remboursement (RDE art. 19), puis confirmation. */}
+        {/* DÉSINSCRIRE AUSSI D'ICI : la même fenêtre que l'icône de la liste — aperçu du remboursement (RDE art. 19), puis confirmation. */}
         {peutEncaisser && partie !== 'du' && f.restant > 0.004 && <button type="button" className="bouton" onClick={() => setRappel(true)}>Envoyer un rappel</button>}
         {peutEncaisser && partie !== 'du' && <button type="button" className="bouton" onClick={() => setDesinscrire(true)}>Désinscrire et calculer le remboursement</button>}
       </EnteteCarte>
@@ -190,7 +189,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
           </div>
         </div>
 
-        {/* LE DÉCOMPTE D'UNE ANNÉE REPRISE (3.5.912) : DI, FI, ce qui est payé, ce qui reste — l'ancien logiciel fait foi. */}
+        {/* LE DÉCOMPTE D'UNE ANNÉE REPRISE : DI, FI, ce qui est payé, ce qui reste — l'ancien logiciel fait foi. */}
         {f.reprise?.decompte && (() => { const d = f.reprise.decompte;
           const etat = (paye, reste) => reste > 0.004 ? <PastilleEtat etat="surveiller">reste {eur(reste)}</PastilleEtat> : <PastilleEtat etat="reussi">payé</PastilleEtat>;
           return (
@@ -252,7 +251,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
           </div>
         )}
 
-        {/* LE FORFAIT D'ANALYSE DES DEMANDES DE VALORISATION (28 octobre 2026). */}
+        {/* LE FORFAIT D'ANALYSE DES DEMANDES DE VALORISATION. */}
         {f.forfait_va?.demandes?.length > 0 && (
           <div className="border-t border-slate-200 pt-3 space-y-1.5">
             <div className="flex items-baseline justify-between gap-3">
@@ -280,7 +279,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
 
         </>)}
         {partie !== 'du' && (<>
-        {/* COMMENT PAYER (3.1.444) : la communication structurée rattache le virement à ce
+        {/* COMMENT PAYER : la communication structurée rattache le virement à ce
             dossier quand l'extrait de compte est importé — Étudiants → Extraits de compte. */}
         {f.virement?.communication && (
           <div className="border-t border-slate-200 pt-3 text-second text-slate-600 flex flex-wrap items-center gap-x-6 gap-y-1">
@@ -295,10 +294,10 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
           </div>
         )}
 
-        {/* LES VERSEMENTS (3.1.437) : la route existait, aucun écran ne l'appelait — les
+        {/* LES VERSEMENTS : la route existait, aucun écran ne l'appelait — les
             versements ne s'encodaient donc pas, et « reste à payer » était faux pour tous.
             Un versement s'ANNULE avec un motif, il ne s'efface pas. */}
-        {/* L'ANNÉE REPRISE (3.5.907) : l'ancien logiciel a facturé ; c'est son montant qui fait foi. */}
+        {/* L'ANNÉE REPRISE : l'ancien logiciel a facturé ; c'est son montant qui fait foi. */}
         {f.reprise && (
           <div className="bloc-etat px-3 py-2 text-second" data-etat={f.reprise.rembourser_reste > 0 || f.reprise.restant > 0 ? 'surveiller' : 'reussi'}>
             <b>{annee} : frais facturés par l’ancien logiciel — c’est ce montant qui fait foi.</b>{' '}
@@ -315,13 +314,13 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
             <b>Remboursement à faire : {eur(x.reste)}</b> — unités retirées après le refus en seconde session de l’UE {x.ue_num} {x.ue_nom}
             {' '}({x.annee_scolaire}, le {String(x.traite_le || '').slice(0, 10).split('-').reverse().join('/')}). Il s’encode comme un versement négatif, nature « Remboursement ».
           </div>))}
-        {/* L'ÉTALEMENT (3.5.905) */}
+        {/* L'ÉTALEMENT */}
         {(f.etalement || (peutEncaisser && f.restant > 0)) && (
         <div className="border-t border-slate-200 pt-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-iip-blue">Étalement du paiement</span>
             {f.etalement && <span className="flex gap-2">
-              {/* 3.5.986 — Le plan à signer passe au bandeau de la fiche (Charles, 4 décembre 2026). */}
+              {/* Le plan à signer passe au bandeau de la fiche. */}
               <SortiesFiche items={[{ label: 'Plan de paiement à signer', onClick: imprimerPlan }]}>
                 <button type="button" className="bouton h-8" onClick={imprimerPlan}>Plan à signer</button></SortiesFiche>
               {peutEncaisser && <button type="button" className="bouton h-8" onClick={ouvrirPlan}>Refaire le plan</button>}
@@ -382,7 +381,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
         <div className="border-t border-slate-200 pt-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-iip-blue">Versements</span>
-            {/* OÙ VIRER UN REMBOURSEMENT (24 novembre 2026) : le compte encodé dans Identité, en lecture.
+            {/* OÙ VIRER UN REMBOURSEMENT : le compte encodé dans Identité, en lecture.
                 Le serveur ne le rend qu'à la direction et au secrétariat. */}
             {'compte_etudiant' in f && (
               <span className="text-second text-slate-600 ml-auto mr-2" title="Compte de l’étudiant pour un remboursement (fiche → Identité)">
@@ -470,7 +469,7 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
 }
 
 
-/* LES TROIS TUILES EN TÊTE DE L'ONGLET FINANCES (3.5.915, projet B) : dû pour l'année, payé, reste — ou en ordre, ou à rembourser. Une
+/* LES TROIS TUILES EN TÊTE DE L'ONGLET FINANCES : dû pour l'année, payé, reste — ou en ordre, ou à rembourser. Une
    année reprise suit le décompte de l'ancien logiciel. */
 export function SyntheseFinances({ etudId, annee, recharge = 0 }) {
   const [f, setF] = useState(null);

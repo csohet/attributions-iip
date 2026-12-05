@@ -5,9 +5,9 @@
 // Ces fonctions vivaient dans `routes/acquis.js`, six mille lignes de
 // délibération, parce que c'est là qu'on en avait eu besoin en premier. Elles
 // n'y avaient rien à faire : ce sont des règles d'écriture pures, sans base de
-// données, et le jour où l'écran d'accueil a voulu dire « Bonjour, Florian »,
+// données, et le jour où l'écran d'accueil a voulu dire « Bonjour, Jean »,
 // il a réinventé la sienne — le premier mot de la chaîne — qui rend le NOM de
-// famille dès que l'identité s'écrit « DAELEMAN Florian », c'est-à-dire chez
+// famille dès que l'identité s'écrit « DUPONT Jean », c'est-à-dire chez
 // nous, toujours.
 //
 // DEUX SOURCES POUR UN MÊME FAIT, C'EST UNE SOURCE DE MOINS. Une seule règle,
@@ -125,8 +125,7 @@ export function prenomSeul(brut) {
 }
 
 /**
- * LE PRÉNOM D'UN COMPTE — UNE SEULE RÈGLE (Charles, 30 octobre 2026 : « des semaines que je veux "Bonjour Charles !" —
- * vérifie pour tout le monde »). La connexion la calculait juste, mais la relecture du profil (`/me`) et le
+ * LE PRÉNOM D'UN COMPTE — UNE SEULE RÈGLE. La connexion la calculait juste, mais la relecture du profil (`/me`) et le
  * récapitulatif quotidien en avaient chacun une autre : « Charles Sohet », écrit sans capitales, donnait « Sohet ».
  * Sans capitales, le mot qui ouvre l'adresse d'école (« prénom.nom@… ») est le prénom ; sinon la règle commune ;
  * sans identité du tout, le début de l'adresse.
@@ -148,9 +147,8 @@ export function prenomDuCompte(user) {
 }
 
 /**
- * « NOM Prénom » POUR UN COMPTE (12 octobre 2026, Charles, « Qui est là ? » : « pourquoi les noms
- * ne s'écrivent pas de la même manière ? »). Les comptes portent leur identité telle qu'on l'a
- * tapée : « AEVALIOTIS Mati », mais aussi « Nicolas Vandecauter ». Sans capitales, rien ne dit où
+ * « NOM Prénom » POUR UN COMPTE. Les comptes portent leur identité telle qu'on l'a
+ * tapée : « DUPONT Jean », mais aussi « Jean Dupont ». Sans capitales, rien ne dit où
  * est le nom — sauf l'adresse de l'école, « prénom.nom@… » : le mot qui l'ouvre est le prénom.
  * À défaut, la règle commune (`separerNomPrenom`).
  */

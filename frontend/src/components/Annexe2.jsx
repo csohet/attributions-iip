@@ -8,7 +8,7 @@ import { authHeaders } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
 
 /**
- * Attestation du progrès des études — annexe 2 de l'arrêté du 28 mars 2022.
+ * Attestation du progrès des études — annexe 2 de l'arrêté.
  *
  * Pièce destinée à l'Office des Étrangers : sa forme est imposée et son contenu
  * engage l'établissement. Lucie propose ce qu'elle sait, signale ce qu'elle
@@ -16,7 +16,7 @@ import { ouvrirApercu } from '../lib/apercu.js';
  * appréciation, non une donnée.
  */
 export default function Annexe2({ etudId, annee: anneeInitiale, annees = [], onClose }) {
-  /* L'ANNÉE SE CHOISIT (3.5.358, Charles : « c'est pour 25-26 ! ») : une étudiante diplômée en 2025-2026 n'a pas d'inscription
+  /* L'ANNÉE SE CHOISIT : une étudiante diplômée en 2025-2026 n'a pas d'inscription
      dans l'année de travail ; la fenêtre s'ouvre sur l'année reçue et propose toutes celles de son parcours. */
   const [annee, setAnnee] = useState(anneeInitiale);
   const [donnees, setDonnees] = useState(null);

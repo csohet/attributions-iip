@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// L'ESPACE ENSEIGNANT — DE L'AUTRE CÔTÉ DU MUR (3.5.076, Charles, 2 novembre 2026 : « pour les profs, il faut penser les
+// L'ESPACE ENSEIGNANT — DE L'AUTRE CÔTÉ DU MUR (3.5.076: « pour les profs, il faut penser les
 // menus autrement… ou leur prévoir comme pour étudiant un module à part » ; tranché : un site à part derrière le mur, dans
 // le portail existant, à son adresse — enseignants.lucie-iip.be ; mot de passe propre + code sur un nouvel appareil ;
 // étape 1 = l'entrée, Ma journée, les présences et l'horaire).
@@ -57,7 +57,7 @@ export function monterEnseignants(pub, int, o) {
       seance_id INTEGER, contenu TEXT, cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT);
   `);
 
-  // L'APERÇU DE LA DIRECTION (3.5.084) : un professeur déposé pour le seul aperçu n'existe pour aucune porte de l'espace.
+  // L'APERÇU DE LA DIRECTION : un professeur déposé pour le seul aperçu n'existe pour aucune porte de l'espace.
   try { db.exec('ALTER TABLE ens ADD COLUMN apercu_seul INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
   try { db.exec('ALTER TABLE ens ADD COLUMN qr INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
   try { db.exec('ALTER TABLE ens ADD COLUMN mdp_lucie TEXT'); } catch { /* déjà là */ }
@@ -113,7 +113,7 @@ export function monterEnseignants(pub, int, o) {
     } catch { res.status(401).json({ error: 'Session expirée. Reconnectez-vous.' }); }
   }
 
-  // Les notifications sur le téléphone (3.5.768) : les mêmes portes que l'espace étudiant.
+  // Les notifications sur le téléphone : les mêmes portes que l'espace étudiant.
   o.push?.routes(pub, '/api/enseignant', connecte, 'ens', req => req.ens.id);
 
   // ── L'ENTRÉE ──
@@ -151,7 +151,7 @@ export function monterEnseignants(pub, int, o) {
     const e = trouver(req.body?.identifiant);
     const c = e && db.prepare('SELECT * FROM ens_compte WHERE ens_id = ?').get(e.id);
     if (c?.bloque_jusqu_a && c.bloque_jusqu_a > maintenant()) return res.status(429).json({ error: 'Trop d’essais : réessayez dans un quart d’heure, ou demandez un lien.' });
-    /* Le mot de passe de Lucie d'abord (3.5.242 : son empreinte bcrypt, déposée par Lucie) ; celui qu'un enseignant aurait
+    /* Le mot de passe de Lucie d'abord ; celui qu'un enseignant aurait
        choisi pour l'espace avant reste accepté. Les échecs se comptent dans ens_compte (créé au besoin, sans mot de passe). */
     const mdp = String(req.body?.mot_de_passe || '');
     let bon = false;
@@ -255,7 +255,7 @@ export function monterEnseignants(pub, int, o) {
       seances: db.prepare('SELECT * FROM ens_seance WHERE ens_id = ? AND date BETWEEN ? AND ? ORDER BY date, heure_debut').all(req.ens.id, jours[0], jours[6])
         .map(s => ({ ...s, annule: !!s.annule, visite: !!s.visite })) });
   });
-  // ── MON TABLEAU DE BORD (3.5.086) : ce qui m'attend, mes UE et leur DUE, mes listes, la fiche de mes étudiants ──
+  // ── MON TABLEAU DE BORD : ce qui m'attend, mes UE et leur DUE, mes listes, la fiche de mes étudiants ──
   const tableau = id => { try { return JSON.parse(db.prepare('SELECT contenu FROM ens_tableau WHERE ens_id = ?').get(id)?.contenu || 'null'); } catch { return null; } };
   pub.get('/api/enseignant/tableau', connecte, (req, res) => {
     const t = tableau(req.ens.id);
@@ -265,7 +265,7 @@ export function monterEnseignants(pub, int, o) {
       ues: (t.ues || []).map(u => ({ ue_num: u.ue_num, ue_nom: u.ue_nom, section: u.section, ue_niv: u.ue_niv || null, ects: u.ects ?? null, due_statut: u.due_statut, a_due: !!(u.due_html || u.a_due), a_dp: !!(u.dp_html || u.a_dp),
         cours: u.cours.map(c => ({ code: c.code, nom: c.nom, groupes: c.groupes || [], etudiants: c.etudiants.map(e => ({ ...e, nom: noms.get(e.id)?.nom || '', prenom: noms.get(e.id)?.prenom || '' })) })) })) });
   });
-  // ── LES TEXTES DE L'ÉCOLE (3.5.088) : les lire ici pose « présenté », « Je confirme » pose « confirmé » — Lucie les relève. ──
+  // ── LES TEXTES DE L'ÉCOLE : les lire ici pose « présenté », « Je confirme » pose « confirmé » — Lucie les relève. ──
   const geste = (ens, type, contenu) => db.prepare('INSERT INTO ens_geste (ens_id, type, contenu) VALUES (?,?,?)').run(ens, type, JSON.stringify(contenu));
   const etatTexte = (ens, vid) => {
     const t = (tableau(ens)?.textes || []).find(x => Number(x.version_id) === Number(vid));
@@ -293,7 +293,7 @@ export function monterEnseignants(pub, int, o) {
     geste(req.ens.id, 'texte_confirme', { version_id: Number(req.params.vid), le: maintenant() });
     res.json({ ok: true, confirme_le: maintenant() });
   });
-  // ── MES DOCUMENTS (3.5.089) : les pièces que Lucie lui a envoyées — les ouvrir, en accuser réception ──
+  // ── MES DOCUMENTS : les pièces que Lucie lui a envoyées — les ouvrir, en accuser réception ──
   const etatDoc = (ens, envoi) => {
     const d = db.prepare('SELECT * FROM ens_document WHERE ens_id = ? AND envoi_id = ?').get(ens, Number(envoi));
     if (!d) return null;
@@ -324,7 +324,7 @@ export function monterEnseignants(pub, int, o) {
     res.json({ ok: true, accuse_le: maintenant() });
   });
   const reglage = cle => { try { return JSON.parse(db.prepare('SELECT valeur FROM ens_reglage WHERE cle = ?').get(cle)?.valeur || 'null'); } catch { return null; } };
-  // L'agenda de l'école (congés, fermetures, fériés, formations, moments) et le contact du moment (3.5.089).
+  // L'agenda de l'école (congés, fermetures, fériés, formations, moments) et le contact du moment.
   pub.get('/api/enseignant/agenda', connecte, (req, res) => {
     const du = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.du || '')) ? String(req.query.du) : '0000';
     const au = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.au || '')) ? String(req.query.au) : '9999';
@@ -386,7 +386,7 @@ export function monterEnseignants(pub, int, o) {
     res.json({ ok: true, n: lignes.length });
   });
 
-  /* LA GRILLE DES PRÉSENCES DE L'ANNÉE (3.5.135) : par cours, ses étudiants × ses séances depuis la rentrée. Une case se change
+  /* LA GRILLE DES PRÉSENCES DE L'ANNÉE : par cours, ses étudiants × ses séances depuis la rentrée. Une case se change
      d'un clic ; elle part par la même porte que la séance (geste « presences »), Lucie la juge au relevé. */
   pub.get('/api/enseignant/grille', connecte, (req, res) => {
     const cours = db.prepare(`SELECT cours_code code, MAX(cours_nom) nom, MAX(ue_num) ue_num, COUNT(*) n FROM ens_seance
@@ -408,7 +408,7 @@ export function monterEnseignants(pub, int, o) {
     res.json({ cours, code, seances, etudiants, inscrits, presences, refus, en_route: enRoute, aujourdhui: aujourdhui() });
   });
 
-  /* LE QR DE PRÉSENCE, SIGNÉ ICI (3.5.136, tranché : une clé à part pour l'espace). `PRESENCE_QR_ESPACE_SECRET` ne signe que des
+  /* LE QR DE PRÉSENCE, SIGNÉ ICI. `PRESENCE_QR_ESPACE_SECRET` ne signe que des
      jetons « q » ; l'étudiant scanne vers Lucie, qui les reconnaît. Le jour de la séance seulement ; jamais en aperçu. */
   const cleQr = () => { const k = process.env.PRESENCE_QR_ESPACE_SECRET; return k && k.length >= 32 ? k : null; };
   const reglageQr = () => { try { return JSON.parse(db.prepare("SELECT valeur FROM ens_reglage WHERE cle = 'qr'").get()?.valeur || 'null'); } catch { return null; } };
@@ -435,8 +435,7 @@ export function monterEnseignants(pub, int, o) {
       compteur: { presents, attendus } });
   });
 
-  /* LE RELAIS DE MES COURS (3.5.137, Charles, 6 novembre 2026 : « TOUTES les fonctionnalités de Mes cours passent dans l'espace
-     enseignant »). Les écrans de Mes cours tournent ici tels quels ; chacune de leurs requêtes vers Lucie est NOTÉE ici, Lucie vient
+  /* LE RELAIS DE MES COURS. Les écrans de Mes cours tournent ici tels quels ; chacune de leurs requêtes vers Lucie est NOTÉE ici, Lucie vient
      la chercher (toutes les secondes), l'exécute avec les droits du compte de l'enseignant et dépose la réponse — le mur reste à
      sens unique : Lucie n'est jamais appelée depuis l'espace. La réponse attend 25 s au plus. En aperçu : lecture seule. */
   const lireCorps = req => new Promise((ok, ko) => {
@@ -469,7 +468,7 @@ export function monterEnseignants(pub, int, o) {
 
   pub.post('/api/enseignant/apercu', (req, res) => {
     const j = db.prepare('SELECT * FROM ens_apercu_jeton WHERE jeton_hash = ?').get(empreinte(String(req.body?.jeton || '')));
-    // LA CAUSE SE DIT (3.5.333) : déjà utilisé (onglet rechargé, lien rouvert) ou expiré — les deux se rouvrent depuis Lucie.
+    // LA CAUSE SE DIT : déjà utilisé (onglet rechargé, lien rouvert) ou expiré — les deux se rouvrent depuis Lucie.
     if (!j) return res.status(400).json({ error: 'Lien d’aperçu inconnu : rouvrez-le depuis la fiche dans Lucie (l’œil de la barre bleue).' });
     if (j.utilise_le) return res.status(400).json({ error: 'Ce lien d’aperçu a déjà servi (un lien ne s’ouvre qu’une fois) : rouvrez-le depuis la fiche dans Lucie.' });
     if (j.expire_le < maintenant()) return res.status(400).json({ error: 'Lien d’aperçu expiré (5 minutes) : rouvrez-le depuis la fiche dans Lucie.' });
@@ -479,8 +478,7 @@ export function monterEnseignants(pub, int, o) {
   });
 
   // ══ LE PORT INTERNE : Lucie dépose et relève ══
-  /* L'ÉTAT DU COMPTE D'UN ENSEIGNANT (3.5.807, Charles, Angelica TRINDADE : « Adresse ou mot de passe incorrect » alors que Lucie
-     accepte son mot de passe) : ce que l'espace sait de lui, sans rien de secret — l'empreinte du mot de passe de Lucie ne sort pas,
+  /* L'ÉTAT DU COMPTE D'UN ENSEIGNANT : ce que l'espace sait de lui, sans rien de secret — l'empreinte du mot de passe de Lucie ne sort pas,
      seule sa concordance avec celle que Lucie envoie (`h`, SHA-256 de l'empreinte bcrypt). */
   int.get('/interne/ens/etat/:id', (req, res) => {
     const id = Number(req.params.id);
@@ -506,7 +504,7 @@ export function monterEnseignants(pub, int, o) {
       .run(empreinte(jeton), id, String(req.body?.par || '').slice(0, 120));
     res.json({ url: `${URL_ENS}/?apercu=${jeton}` });
   });
-  /* LES MOTS DE PASSE SEULS (3.5.808) : l'empreinte bcrypt du compte de Lucie, mise à jour sans attendre le gros dépôt. */
+  /* LES MOTS DE PASSE SEULS : l'empreinte bcrypt du compte de Lucie, mise à jour sans attendre le gros dépôt. */
   int.post('/interne/ens/mdp', (req, res) => {
     const up = db.prepare('UPDATE ens SET mdp_lucie = ? WHERE id = ? AND COALESCE(mdp_lucie, \'\') <> COALESCE(?, \'\')');
     let n = 0;
@@ -525,7 +523,7 @@ export function monterEnseignants(pub, int, o) {
       db.exec('DELETE FROM ens_texte');
       const itx = db.prepare('INSERT OR REPLACE INTO ens_texte (version_id, titre, numero, publiee_le, html, source_url) VALUES (?,?,?,?,?,?)');
       for (const t of b.textes || []) if (Number(t.version_id)) itx.run(Number(t.version_id), String(t.titre || ''), Number(t.numero) || null, t.publiee_le || null, String(t.html || ''), t.source_url || null);
-      // Les DUE et dossiers pédagogiques, une fois par UE (3.5.809).
+      // Les DUE et dossiers pédagogiques, une fois par UE.
       if (Array.isArray(b.documents_ue)) {
         db.exec('DELETE FROM ens_doc_ue');
         const idoc = db.prepare('INSERT OR REPLACE INTO ens_doc_ue (cle, due_html, dp_html) VALUES (?,?,?)');
@@ -578,7 +576,7 @@ export function monterEnseignants(pub, int, o) {
       entrees: db.prepare('SELECT id, ens_id, le, ip FROM ens_entree WHERE releve_le IS NULL LIMIT 500').all(),
     });
   });
-  /* LES PRÉSENCES DU JOUR, PLUS SOUVENT (3.5.136) : les scans du QR arrivent dans Lucie ; elle renvoie ici, toutes les dix secondes,
+  /* LES PRÉSENCES DU JOUR, PLUS SOUVENT : les scans du QR arrivent dans Lucie ; elle renvoie ici, toutes les dix secondes,
      les présences des séances du jour, pour que le compteur « X / Y » de l'écran projeté suive. Une séance qu'un geste non relevé
      vient de toucher garde ce que l'enseignant a posé. */
   int.post('/interne/ens/presences-jour', (req, res) => {

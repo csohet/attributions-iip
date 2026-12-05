@@ -34,8 +34,7 @@ import ComparerHoraireExamens from './ComparerHoraireExamens.jsx';
 function Case({ valeur, onPoser, type = 'date', classe = 'w-[118px]', titre, bloque }) {
   const [actif, setActif] = useState(false);
   const vide = valeur == null || valeur === '';
-  /* UN CHAMP VIDE DOIT SE VOIR VIDE (3.5.798, capture de Charles : Safari peint la date et l'heure du jour en gris dans un champ
-     vierge — « 30/11/2026 12:30 » partout, on ne voit plus ce qui est posé). Vide et sans le doigt dessus, le champ est un texte
+  /* UN CHAMP VIDE DOIT SE VOIR VIDE. Vide et sans le doigt dessus, le champ est un texte
      « date à poser » en pointillé ; au clic il devient le sélecteur de date ou d'heure. */
   return (
     <input
@@ -145,8 +144,7 @@ function BarrePose({ locaux, nbCoches, appliquerLot }) {
   );
 }
 
-/* ── LES DEUX VUES (3.5.248, Charles : « il faut revoir cette mise en page, c'est daté et peu clair » ; maquettes A et B,
-   tranché : « les deux, en bascule »). PAR UNITÉ — une ligne par unité, l'état de chaque session en pastilles (délibération,
+/* ── LES DEUX VUES. PAR UNITÉ — une ligne par unité, l'état de chaque session en pastilles (délibération,
    épreuves datées sur le nombre de cours), un clic ouvre le détail où l'on pose les dates ; PAR DATE — la frise des jours, ce
    qui s'y passe (épreuves, visites, délibérations), et en bas ce qui reste à dater. Plus de cases vides grisées : ce qui n'est
    pas posé se dit « à poser ». ── */
@@ -164,11 +162,10 @@ function Champ({ label, children }) {
   return <label className="block min-w-0"><span className="block text-mention text-slate-500 mb-0.5">{label}</span><div className="flex gap-1">{children}</div></label>;
 }
 
-/* 3.5.986 — `imprimerBrouillon` (code mort : la feuille de brouillon sort d'Éditions) est retiré. */
+/* `imprimerBrouillon` (code mort : la feuille de brouillon sort d'Éditions) est retiré. */
 const AVerifier = ({ v }) => (v ? <PastilleEtat etat="surveiller" title={`Posé par ${v.pose_par || 'une coordination'} — à vérifier par le secrétariat`}>à vérifier</PastilleEtat> : null);
 
-/* LE CALENDRIER EN TEXTE (simplification du 3 décembre 2026, Charles : « pas clair du tout, trop de cases, trop peu de
-   différences »). Une session à la fois ; une ligne par unité, puis, dépliée, une ligne par cours écrite en mots —
+/* LE CALENDRIER EN TEXTE. Une session à la fois ; une ligne par unité, puis, dépliée, une ligne par cours écrite en mots —
    « mar. 12/01 · 9 h · A.120 ». Ce qui manque se dit en ocre (« heure à poser »). Un clic sur la ligne ouvre ses champs ;
    passages, brouillon et liste sont dans « … ». */
 const MANQUE = 'text-[color:var(--c-attente)]';
@@ -344,7 +341,7 @@ function VueFrise({ ues, ses, onOuvrir }) {
 
 export default function CalendrierSessions({ sansTitre = false } = {}) {
   const [comparer, setComparer] = useState(false);
-  /* 3.5.986 — Comparer à un horaire Excel est un dépôt de fichier : il va à « Importer » (Charles, 4 décembre 2026). */
+  /* Comparer à un horaire Excel est un dépôt de fichier : il va à « Importer ». */
   const enRailImp = useImportsEcran([{ cle: 'sessions-excel', titre: 'Horaire d’examens (Excel)', quoi: 'Comparé au calendrier des sessions, sans rien écrire.', attend: 'Classeur Excel de l’horaire d’examens', onClick: () => setComparer(true) }]);
   const annee = getAnnee();
   const [sections, setSections] = useState([]);
@@ -363,7 +360,7 @@ export default function CalendrierSessions({ sansTitre = false } = {}) {
   // La demande de motif, quand une séance close est touchée : on ne l'invente
   // pas, et l'on ne l'impose pas non plus d'avance.
   const [aMotiver, setAMotiver] = useState(null);
-  const [passages, setPassages] = useState(null);   // { u, c, ses } — la fenêtre des passages d'un examen (3.5.284)
+  const [passages, setPassages] = useState(null);   // { u, c, ses } — la fenêtre des passages d'un examen
   const [motif, setMotif] = useState('');
 
   useEffect(() => {
@@ -401,7 +398,7 @@ export default function CalendrierSessions({ sansTitre = false } = {}) {
   }, [annee, section]);
   useEffect(() => { charger(); }, [charger]);
 
-  /* CE QUE LES COORDINATIONS ONT POSÉ, À VÉRIFIER PAR LE SECRÉTARIAT (3.5.798). */
+  /* CE QUE LES COORDINATIONS ONT POSÉ, À VÉRIFIER PAR LE SECRÉTARIAT. */
   const [verif, setVerif] = useState({ lignes: [], peut_verifier: false });
   const chargerVerif = useCallback(() => {
     fetch(`/api/calendrier/a-verifier?annee=${encodeURIComponent(annee)}`, { headers: authHeaders() })
@@ -517,7 +514,7 @@ export default function CalendrierSessions({ sansTitre = false } = {}) {
             <button type="button" aria-pressed={dispo === 'date'} onClick={() => choisirVue('date')}>Par date</button>
           </div>
           <span className="ml-auto" />
-          {/* IMPRIMER, C'EST DANS ÉDITIONS (4 décembre 2026, Charles) : le calendrier de la section et la feuille de brouillon y sont ;
+          {/* IMPRIMER, C'EST DANS ÉDITIONS : le calendrier de la section et la feuille de brouillon y sont ;
               l'avion de la barre du haut y mène. Ici, les gestes de la liste, dans un seul menu. */}
           <MenuPoints libelle="Plus" titre="Comparer, tout déplier" items={[
             { label: 'Comparer à un horaire Excel…', onClick: () => setComparer(true), cache: enRailImp },
@@ -599,7 +596,7 @@ export default function CalendrierSessions({ sansTitre = false } = {}) {
   );
 }
 
-/** LES CORRECTIONS APRÈS CLÔTURE, RELUES (audit du 28 octobre 2026) : elles s'écrivaient
+/** LES CORRECTIONS APRÈS CLÔTURE, RELUES : elles s'écrivaient
  *  « pour qu'elles se lisent », et aucun écran ne les lisait. Avant, après, motif, qui. */
 function CorrectionsApresCloture({ annee }) {
   const [l, setL] = useState([]);

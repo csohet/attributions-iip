@@ -1,7 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * MES ÉDITIONS — LES PIÈCES DE L'ENSEIGNANT (3.5.340, Charles, 11 novembre 2026 : « un centre Éditions pour les profs : listes
- * d'étudiants, résultats de leurs cours, étudiants en seconde session, dispensés, présences, statistiques… »).
+ * MES ÉDITIONS — LES PIÈCES DE L'ENSEIGNANT.
  *
  * L'enseignant choisit UN de ses cours, puis une pièce. Tout se lit par les règles de Mes cours : l'accès (`accesCours`), ses
  * étudiants (ceux de ses groupes), ses séances (`seancesDuCours`), la clôture étudiant par étudiant (`clotures`) — la route les
@@ -64,7 +63,7 @@ table.l.cases td.k{border-left:.2mm solid #E4E7EC}
 .intertitre{font-size:9.5pt;font-weight:700;color:${T.marine};margin:4mm 0 2mm}
 table.tuiles{width:100%;border-collapse:separate;border-spacing:2.5mm 0;margin:0 -2.5mm 5mm;table-layout:fixed}
 table.tuiles td{border:.3mm solid #D8DCE4;border-left:1.6mm solid ${T.marine};border-radius:0 1.5mm 1.5mm 0;padding:2.2mm 3mm;vertical-align:top;background:#fff}
-/* LA PREMIÈRE ET LA DERNIÈRE TUILE GARDENT LEUR MARGE INTÉRIEURE (3.5.347, Charles : « partout la même erreur sur la première tuile ») :
+/* LA PREMIÈRE ET LA DERNIÈRE TUILE GARDENT LEUR MARGE INTÉRIEURE :
    l'enveloppe retire le retrait de la première et de la dernière cellule de tout tableau ; une tuile n'est pas une colonne. */
 table.tuiles > * > tr > td:first-child,table.tuiles > * > tr > td:last-child{padding:2.2mm 3mm}
 .tv{font-size:15pt;font-weight:700;color:${T.marine};line-height:1.1}
@@ -181,12 +180,12 @@ const PIECES = {
       }
     }
     if (!pages.length) pages = [{ titre: 'Tous les étudiants', quand: phraseDate(dateEpreuve(ctx.annee, s, ctx.ue, ctx.code)), etudiants: tous }];
-    // Les AR (3.5.721) : une croix devant l'étudiant, ses mesures accordées en fin de liste.
+    // Les AR : une croix devant l'étudiant, ses mesures accordées en fin de liste.
     let mesures = new Map();
     try { mesures = mesuresParEtudiant(ctx.annee); } catch { /* */ }
     const arDe = e => (mesures.get(e.id) || []).filter(m => (!m.ue_num || Number(m.ue_num) === Number(ctx.ue)) && (!m.ues || m.ues.includes(Number(ctx.ue))));
     const corps = pages.map((p, i) => {
-      // Une plage calculée (3.5.936) : la liste suit l'ordre de passage, avec l'heure de chacun.
+      // Une plage calculée : la liste suit l'ordre de passage, avec l'heure de chacun.
       const aHeure = p.etudiants.some(e => e.heure_de);
       const tri = aHeure ? [...p.etudiants] : [...p.etudiants].sort(parNom);
       return `<div class="${i ? 'saut' : ''}">

@@ -1,6 +1,6 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
-// LA BASCULE DES PROFESSEURS VERS LEUR ESPACE (3.5.212, Charles, 7 novembre 2026 : « fixer la date de bascule » ; règle du
+// LA BASCULE DES PROFESSEURS VERS LEUR ESPACE (règle du
 // 6 novembre : « les enseignants ne pourront plus se connecter à Lucie — Lucie est coupée en 3 »).
 // La direction fixe une date (Configuration → Mise en service). À partir de ce jour (Bruxelles), un compte au rôle « professeur »
 // n'entre plus dans Lucie : la connexion le renvoie vers son espace, et une session ouverte s'arrête à la requête suivante.

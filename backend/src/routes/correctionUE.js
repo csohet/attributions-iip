@@ -1,9 +1,5 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-/* CORRIGER UNE UE — ANNÉES REPRISES (3.5.118, Charles, 4 novembre 2026 : « de manière temporaire, un moyen rapide de changer
- * la note de l'UE d'un étudiant, de mettre refus, la note réussite… On est toujours dans les corrections de l'import 22-23,
- * 23-24, 24-25 et 25-26, et mon secrétariat veut cela par UE avec année : tous les résultats dans une UE, par AA, cours et UE,
- * avec un simple clic pour changer la décision » ; tranché : secrétariat et direction, années reprises seulement ; les deux
- * sessions si elles existent, seule la décision finale compte).
+/* CORRIGER UNE UE — ANNÉES REPRISES.
  *
  * OUTIL TEMPORAIRE : à retirer quand les corrections des imports seront finies.
  *
@@ -20,7 +16,7 @@ import { avecNoteForcee } from '../lib/gardeNotes.js';
 import { ANNEE_CIRCUIT_VA } from '../lib/valorisation.js';
 
 const r = Router();
-/* Direction et secrétariat, PAR LE RÔLE : `roleRequired('admin')` laisse lire un rôle au plafond « Configuration » (3.5.030),
+/* Direction et secrétariat, PAR LE RÔLE : `roleRequired('admin')` laisse lire un rôle au plafond « Configuration »,
    ce qui n'a rien à voir ici. */
 const ROLES = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'];
 const PEUT = (req, res, next) => (ROLES.includes(req.user?.role) ? next()
@@ -118,8 +114,7 @@ r.get('/', authRequired, PEUT, (req, res) => {
   res.json(lireUE(ueNum, annee, req.query.session, Number(req.query.etudiant) || null));
 });
 
-/* PLUSIEURS UE D'UN COUP (3.5.317, le secrétariat : « choisir plusieurs UE ; alors plus le détail des AA ni des cours d'emblée — des
-   volets, comme dans Inscrits par unité »). Une lecture par unité ; l'écran replie chacune en trois colonnes et ouvre son volet. */
+/* PLUSIEURS UE D'UN COUP. Une lecture par unité ; l'écran replie chacune en trois colonnes et ouvre son volet. */
 r.get('/plusieurs', authRequired, PEUT, (req, res) => {
   const annee = String(req.query.annee || '');
   if (!anneeReprise(annee)) return res.status(400).json({ error: refusAnnee(annee) });
@@ -140,7 +135,7 @@ r.put('/note', authRequired, PEUT, (req, res) => {
   if (!mention && brut !== '' && !(Number.isFinite(n) && n >= 0 && n <= 20)) {
     return res.status(400).json({ error: 'Une note entre 0 et 20, NP, PP — ou vide pour effacer.' });
   }
-  // L'épreuve d'unité s'écrit SANS cours (« s1|AA… ») : la forme que le calcul lit (3.5.097, `/feuille/note`).
+  // L'épreuve d'unité s'écrit SANS cours (« s1|AA… ») : la forme que le calcul lit.
   const code = cours_code === CODE_EPREUVE_UE ? `s${session}|${aa_code}` : `s${session}|${cours_code}|${aa_code}`;
   avecNoteForcee(etudiant_id, annee, ue_num, () => {
     if (brut === '') {

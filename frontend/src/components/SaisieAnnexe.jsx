@@ -1,9 +1,7 @@
 // Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { ouvrirApercuPdf } from '../lib/apercu.js';
 /**
- * COMPLÉTER UNE ANNEXE DANS LUCIE (Charles, 27 septembre 2026 : « cela ne me
- * sert à rien d'avoir un document Word à compléter dans Word… il faut que
- * Lucie s'en charge ! »).
+ * COMPLÉTER UNE ANNEXE DANS LUCIE.
  *
  * Ce que Lucie sait arrive déjà écrit ; ce qu'elle ne sait pas se saisit ici,
  * s'enregistre, et la pièce sort COMPLÈTE — en Word pour GEDI, en PDF pour
@@ -50,8 +48,7 @@ export default function SaisieAnnexe({ annexe, membre, annee, moisInitial, onFer
     } catch (e) { setErreur(e.message); return false; } finally { setBusy(null); }
   };
   const produire = async format => {
-    /* PRODUIRE, C'EST VALIDER CE QU'ON VOIT (3.5.052, Charles devant l'A27 : « ? » — les dates étaient déjà reprises de
-       l'horaire, et la pièce répondait « pas encore complétée dans Lucie »). Une proposition jamais enregistrée l'est d'abord,
+    /* PRODUIRE, C'EST VALIDER CE QU'ON VOIT. Une proposition jamais enregistrée l'est d'abord,
        au nom de la personne qui clique ; la pièce sort ensuite. */
     if ((sale || !info?.enregistre) && !(await enregistrer())) return;
     setBusy(format); setErreur(null);
@@ -79,7 +76,7 @@ export default function SaisieAnnexe({ annexe, membre, annee, moisInitial, onFer
       <button type="button" className="bouton" disabled={!v || busy || !sale} onClick={enregistrer}>{busy === 'save' ? '…' : 'Enregistrer'}</button>
     </div>
   );
-  // Produire la pièce : dans le bandeau, en icônes (règle des fenêtres, 3.5.032).
+  // Produire la pièce : dans le bandeau, en icônes.
   const outils = (<>
     <OutilFenetre Icone={IconFileTypeDocx} titre={busy === 'docx' ? 'Word…' : 'Word'} disabled={!v || !!busy || (!sale && manque.length > 0)} onClick={() => produire('docx')} />
     <OutilFenetre Icone={IconFileTypePdf} titre={busy === 'pdf' ? 'Aperçu PDF…' : 'Aperçu PDF'} disabled={!v || !!busy || (!sale && manque.length > 0)} onClick={() => produire('pdf')} />
