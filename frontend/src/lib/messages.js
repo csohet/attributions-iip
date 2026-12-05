@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { IconSpeakerphone, IconInfoCircle, IconCalendarEvent, IconSchool, IconFileText, IconAlertTriangle, IconConfetti, IconUsers, IconClock, IconSparkles } from '@tabler/icons-react';
 
 /* LES MESSAGES DE LA COMMUNICATION : une icône au choix et une importance, qui

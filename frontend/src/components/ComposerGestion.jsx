@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * COMPOSER : GESTION PART DE CE QUE L'ON VEUT FAIRE. Étape 1 : trois questions — sur quoi, quel thème, pour qui —, Lucie propose les blocs,
  * on décoche ce qui ne sert pas, la composition se lit à l'écran. Étape 2 (à venir) : l'enregistrer en dossier, la sortir en dossier

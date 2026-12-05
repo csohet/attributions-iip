@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * INSCRIRE UNE LISTE À DES UNITÉS. Une liste déposée — nom, prénom, matricule, NISS, coordonnées —, des
  * unités cochées : Lucie retrouve chacun (registre national, matricule ou matricule initial, puis nom +

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) PRÉVENIR APRÈS UN CHANGEMENT ET LES HEURES DONNÉES. `PrevenirSeances` : les séances choisies — qui sera prévenu, le message proposé (modifiable), puis
    l'envoi (espace de l'étudiant, courriel, fil de l'enseignant). `HeuresDonnees` : par enseignant et par cours, sur une période,
    ce qui était prévu, ce qui a été donné, ce qui a été annulé et pourquoi, face aux périodes attribuées. */

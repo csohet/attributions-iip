@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LA REPRISE DES FRAIS FACTURÉS PAR L'ANCIEN LOGICIEL. On dépose l'export
  * des impayés ; Lucie rapproche chaque nom d'un étudiant inscrit, montre ce qu'elle a trouvé, puis écrit. Pour l'année, ce que l'ancien
  * logiciel a facturé fait foi (lib/repriseFrais.js du serveur). */

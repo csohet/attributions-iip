@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES VOYAGES D'ÉTUDES. Une demande :
 // le projet (titre, référent, section, dates, destination, groupe cible, participants, programme), le devis en deux parties

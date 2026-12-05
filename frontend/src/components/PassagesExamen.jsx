@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES PASSAGES D'UN EXAMEN. Fenêtre ouverte depuis le calendrier des sessions, sous chaque cours : un passage = une partie (facultatif :
  * écrit, oral, partie 1…), une date, une heure, un local, et SES étudiants — tous, des groupes de la répartition (ou une
  * organisation), une tranche alphabétique, ou choisis à la main. Lucie dit qui n'est placé nulle part et qui l'est deux fois pour

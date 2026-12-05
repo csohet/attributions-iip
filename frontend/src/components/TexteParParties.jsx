@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES TEXTES DE L'IIP PAR PARTIES — LIRE ET ÉCRIRE. Même lecture que le mode d'emploi : un sommaire, une page par partie, des points numérotés
  * (qui, où, le texte, « à savoir »). L'écriture se fait ici, partie par partie, sans fichier à importer.

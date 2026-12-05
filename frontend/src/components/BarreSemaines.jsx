@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LA BARRE DES SEMAINES. Les semaines viennent du calendrier de l'année (`annee_calendrier` : 1 = la rentrée, cours · congé · examens) ;
    au-delà de sa dernière semaine, l'été, jusqu'à 52. On ALLUME des semaines : un clic = une seule ; glisser ou Maj + clic = une
    suite ; Ctrl/Cmd + clic = en ajouter ou en retirer une ; un clic sur un mois = tout le mois. `marquees` : les semaines où le

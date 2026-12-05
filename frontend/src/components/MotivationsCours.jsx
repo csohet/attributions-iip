@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES MOTIVATIONS APRÈS LA DÉLIBÉRATION. Mes cours → un cours →
  * « Motivations » (et donc l'espace enseignant, qui monte Mes cours). Pour chaque étudiant ajourné ou refusé dont la séance
  * est close : ses acquis en échec dans ce cours, la motivation retenue au dossier et sa provenance, ou « manquante » avec un

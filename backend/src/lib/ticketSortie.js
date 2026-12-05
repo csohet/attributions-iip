@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE TICKET DE SORTIE. En fin de séance, le professeur projette un QR ; l'étudiant, dont le
  * téléphone est déjà lié pour la présence, répond à deux ou trois questions — « j'ai

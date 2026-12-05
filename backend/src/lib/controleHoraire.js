@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LE CONTRÔLE DE L'HORAIRE. Les séances que l'horaire et les attributions ne racontent pas de la
    même façon, en quatre familles — chacune avec son geste :
    1. le professeur de la séance n'a aucune attribution pour ce cours (doublon de fiche, remplaçant, erreur de l'horaire) ;

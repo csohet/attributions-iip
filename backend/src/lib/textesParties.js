@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES TEXTES DE L'IIP, ÉCRITS PAR PARTIES DANS LUCIE (3.1.489: « que les procédures soient
 // aussi sur ce modèle par partie ; cela rendrait les choses plus claires ; Lucie deviendrait l'endroit où on les crée,

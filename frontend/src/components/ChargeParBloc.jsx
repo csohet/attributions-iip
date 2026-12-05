@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA CHARGE BLOC PAR BLOC, ET LES POSTES DE COORDINATION HELB. Les mêmes chiffres que le « Rapport de charge
  * ETP » d'une section (Listes, Éditions → Charge en ETP) : GET /api/pilotage/etp (calculerEtp) — unités du bloc (ue_niv), contrat

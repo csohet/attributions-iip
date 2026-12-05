@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { TrainEtapes } from '../components/graphiques.jsx';
 /* LES STAGES — UNE SEULE PORTE. Organisation → Stages porte toute la chaîne, en six étapes numérotées qu'on
  * parcourt dans l'ordre et qui restent toutes cliquables :

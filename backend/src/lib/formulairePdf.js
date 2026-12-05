@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* REMPLIR UN FORMULAIRE PDF OFFICIEL, BIEN.
    Une seule boîte à outils pour les formulaires de l'ASBL (note de frais, dépense par carte) :
    - la POLICE du formulaire — Calibri — en GRAS pour ce que Lucie écrit : Carlito (mêmes largeurs, libre, installée dans l'image

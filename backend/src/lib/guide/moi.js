@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Mode d'emploi — « Mon espace » (chaque membre du personnel) et « Le travail d'équipe ».
 // Rédigé d'après le code (frontend/src/App.jsx, components/MonCompte.jsx, pages/Accueil.jsx, MessagesRecus,
 // TuileQuiEstLa, TuileNouveautes, MesPropositions, Ameliorations, AgendaAbonnement, Professeurs.jsx (MaFiche),

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'ICÔNE DE CHAQUE RUBRIQUE, ÉCRITE UNE FOIS. La barre du haut et le rail de chaque écran lisent ici : changer
  * un dessin le change partout, et deux dessins pour un même territoire ne

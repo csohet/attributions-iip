@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* Banc du récapitulatif des comptes étudiants au secrétariat. node test/recapSecretariat.mjs */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucie-recap-secr-'));

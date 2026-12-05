@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES PIÈCES D'UN ONGLET, AU BANDEAU DE LA FICHE. Un onglet de la fiche de l'étudiant (CEP,
    SLE, Finances, Identité, Aménagements…) ne pose plus ses boutons de pièce dans son contenu : il les DÉCLARE ici, et la fiche
    les dessine dans son bandeau bleu — une icône pour une pièce, un menu pour plusieurs. Hors de la fiche (un écran seul), rien

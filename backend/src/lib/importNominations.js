@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'IMPORT DES NOMINATIONS À TITRE DÉFINITIF. Une rangée du tableau = une personne : nom et prénom, puis,
    ligne par ligne dans les cases, chaque fonction ou cours (suffixe CT, PP… = la fonction), ses périodes et son niveau.
    On LIT d'abord (simulation) : la fiche retrouvée (`professeurExistant`), ce qui est déjà encodé, les écarts au total du fichier.

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES ÉTALEMENTS ACCORDÉS AVEC L'ANCIEN LOGICIEL. On dépose le fichier du secrétariat ; Lucie
  * retrouve chaque étudiant par son matricule, lit l'acompte et les versements, corrige l'évident (noté en gris) et signale le douteux
  * (en orange) : on le corrige sur place, ou on décoche la ligne. Rien ne s'écrit avant « Enregistrer les plans ». Ce qui est déjà payé

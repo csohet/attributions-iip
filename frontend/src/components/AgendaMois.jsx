@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LA VUE MOIS DE L'AGENDA. Douze lignes, de septembre à août. Couleur = la nature (événement, échéance, réunion,
  * conseil, horaires) ; on filtre par domaine et par nature. On glisse sur des jours (ou on touche un jour) pour saisir un
  * élément à la date précise ; un élément touché se lit, se retire, et une date de série s'annule ou se déplace. Les éléments

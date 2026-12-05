@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'AGENDA DE L'ÉCOLE.
  * Organisation → Agenda de l'école : la ligne du temps de l'année, peinte au pinceau ou saisie au mini calendrier
  * (components/AgendaLigne.jsx). Le même agenda paraît en tête du Temps de travail ; l'horaire, la simulation, l'échéancier

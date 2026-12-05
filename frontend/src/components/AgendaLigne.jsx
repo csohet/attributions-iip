@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'AGENDA DE L'ÉCOLE, PEINT SUR LA LIGNE DU TEMPS. L'année en 52 colonnes : les mois, les grands moments, la chaleur, le calendrier des
  * cours, la fermeture de l'école, les sections, le besoin de personnel. On choisit un PINCEAU, on touche la première
  * semaine puis la dernière : c'est posé. « Saisir » ouvre le même geste avec un mini calendrier. Serveur :

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES EXTRAITS DE COMPTE. On dépose l'extrait téléchargé de la banque en
  * ligne (CODA, CAMT.053 ou CSV) ; Lucie montre d'abord, ligne par ligne, quel étudiant chaque
  * virement paie — reconnu par sa communication structurée, ou à vérifier — et n'enregistre

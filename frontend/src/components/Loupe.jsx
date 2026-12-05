@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LA TAILLE DE L'ÉCRAN, POUR PROJETER. Un bouton de la barre du haut ouvre le choix : 100 % à 200 %.
  * Toute la page grandit et se remet en page ; on défile normalement. Raccourcis : Alt + « + », Alt + « − », Alt + 0 (100 %).
  * Le choix reste sur cet appareil. */

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LA CONSERVATION DES DONNÉES — L'APERÇU. Chaque catégorie a sa durée (réglée par la direction,
    vide = non fixée) et Lucie COMPTE ce qui la dépasse. RIEN NE S'EFFACE : la purge s'allumera, catégorie par catégorie, une fois
    les durées validées par le DPO. Une catégorie nouvelle s'ajoute à CATEGORIES avec sa requête de comptage. */

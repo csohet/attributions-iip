@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES INSCRITS PRÉVUS, QUAND IL N'Y A PAS D'INSCRIT ( :
 // « opticien : s'il n'y a pas d'inscrit, il faut pouvoir les mettre à la main,

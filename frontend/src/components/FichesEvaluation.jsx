@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES FICHES D'ÉVALUATION. Face « Fiches » d'Organisation → TFE et d'Organisation → Stages.
  * Une fiche = son nom, qui la remplit, quand, et ses critères (un acquis, son poids, ce qu'on y regarde). Elle devient une
  * évaluation « acquis par acquis » du carnet du cours qui la porte : la note suit le chemin habituel vers la feuille de notes.

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES DUE À VALIDER. Une seule fenêtre pour la direction : les DUE soumises par leur rédacteur, pas encore validées ; pour chacune,
    le croisement et des pondérations conformes ou non (la règle de l'atelier de l'unité, `etats`), un aperçu de la DUE, et
    « Fixer et valider » — les pondérations sont fixées par la direction, puis la DUE est validée et gelée. Les routes de toujours :

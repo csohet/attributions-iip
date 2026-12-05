@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES CORRECTIONS PRÉPARÉES DES TEXTES DE LA DOCUMENTATION.
 
    Une correction ne publie RIEN : Documentation → « Corrections préparées » montre, texte par texte, chaque passage avant et

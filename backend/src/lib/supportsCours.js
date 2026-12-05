@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES SUPPORTS DE COURS (tranché : PAR COURS, DANS L'ESPACE DE
 // L'ÉTUDIANT — le professeur dépose des fichiers par cours, les inscrits les trouvent dans Mon parcours sous le cours, un

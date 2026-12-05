@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES MESSAGES AUX ÉTUDIANTS. Écrire — à des sections, aux inscrits d'UE, à des
  * étudiants choisis, dans son périmètre — après avoir vu QUI recevra ; puis suivre : ✓ lu, et les réponses, qui

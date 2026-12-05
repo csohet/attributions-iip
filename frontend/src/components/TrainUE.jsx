@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { couleurBloc } from '../lib/blocs.js';
 
 /* LE PETIT TRAIN D'UNE UNITÉ : le dessin de la fiche de l'étudiant dans Lucie — section, bloc (liseré à la couleur du bloc),

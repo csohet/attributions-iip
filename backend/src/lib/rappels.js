@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES RAPPELS PAR COURRIEL (étape 1 — : « points non encodés, documents non vus,
 // délibération dans moins de 10 jours… avec courriel automatique » ; analyse : docs/contexte/analyse-rappels-2026-10-30.md).

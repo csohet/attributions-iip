@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LA TAILLE DE L'ÉCRAN. Toute la page de Lucie grandit et se remet en page à cette taille, comme le zoom du navigateur : `zoom` posé
  * sur la racine du document. Gardée sur cet appareil (`localStorage`), relue au démarrage avant le premier rendu. */
 export const TAILLES = [100, 115, 125, 150, 175, 200];

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES BROUILLONS PRÉPARÉS D'UN TEXTE DE LA DOCUMENTATION. Un brouillon ne publie RIEN : « Réécrire par parties » l'ouvre dans l'éditeur à la place du
    découpage automatique, la direction relit, corrige et publie la version suivante. Un brouillon publié tel quel n'est plus proposé. */
 

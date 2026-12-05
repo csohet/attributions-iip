@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'ATTRIBUTION DES LOCAUX DU CAMPUS. Trois écrans, ceux de la maquette :
  *   1. Proposer et retoucher — Lucie calcule (moteur du simulateur), on accepte, garde ou choisit une autre salle, cours par cours ;

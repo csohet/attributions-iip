@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* REPRENDRE UNE SECTION D'UNE ANNÉE PASSÉE.
    Deux fichiers lus par l'écran : la liste des inscrits (identité complète) et la liste des diplômés (résultat global sur 20 ou sur 100).
    Pour chacun : la fiche est retrouvée ou créée (`trouverOuCreerEtudiant` : numéro national, matricules, nom + prénom + naissance),

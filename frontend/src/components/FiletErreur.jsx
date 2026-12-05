@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LE FILET DES ESPACES. Un écran qui casse au rendu ne laisse plus une page blanche : l'espace se recharge seul une fois (les données d'un aperçu
    arrivent parfois juste après l'ouverture) ; s'il casse encore, il dit l'erreur et propose de recharger. */
 import React from 'react';

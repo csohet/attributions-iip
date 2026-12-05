@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES NOTIFICATIONS SUR LE TÉLÉPHONE — CE QUI PART, ET À QUI. Ici, le personnel de Lucie :
    • un téléphone s'abonne depuis Mon compte (`push_abonnement`, un par appareil, au nom du compte) ;
    • toutes les 30 secondes, ce que la cloche de Lucie annonce (`lucie_notification`, la règle du fil : à sa personne, ou à son

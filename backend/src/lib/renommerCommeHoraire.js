@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) RENOMMER LES GROUPES COMME L'HORAIRE. Les UE de TIM se donnent, dans l'horaire, à des groupes NUMÉROTÉS (« 3 »,
    « 3+4 », « 1+2+5+6 ») ; la répartition et les attributions les nommaient par des lettres. Pour chaque cours et chaque activité
    qui porte des groupes :

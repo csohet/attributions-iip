@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Lucie — Lire une date telle qu'elle arrive : ISO, « 31/01/1983 », ou
 // « 31 janvier 1983 » (les fiches reprises d'eCampus portent les deux).
 // Sortie de routes/importSurMesure.js pour servir aussi aux statistiques.

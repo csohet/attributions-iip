@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Usage: node /app/scripts/export-ues.js [ue_nums_comma_separated]
 // Exemple: node /app/scripts/export-ues.js 900,901,902,903,904,905
 import Database from 'better-sqlite3';

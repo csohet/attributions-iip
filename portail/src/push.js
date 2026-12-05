@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES NOTIFICATIONS SUR LE TÉLÉPHONE, DERRIÈRE LE MUR. Le portail garde les abonnements des téléphones des étudiants et des professeurs, ses
    propres clés (VAPID) et envoie ; Lucie ne fait que lui DÉPOSER quoi annoncer et à qui (POST /interne/push), comme le reste.
    L'envoi suit les RFC 8292 (VAPID) et 8291 (aes128gcm), écrit avec le seul `crypto` — le même que celui de Lucie. */

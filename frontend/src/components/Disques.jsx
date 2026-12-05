@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES DISQUES ET L'INTERRUPTEUR « COMPARER À ».
    Disque : l'anneau plein = la section ; le fin trait gris intérieur = la référence (IIP ou ASBL). Couleurs lues des réglages, posées en
    `style` (un attribut SVG ne lit pas var()). */

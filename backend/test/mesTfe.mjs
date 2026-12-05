@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* Banc de « Mes TFE » : le professeur lit ses TFE et remplit la fiche de SON rôle ; la note va dans le carnet.
    node test/mesTfe.mjs — code de sortie non nul au premier faux. */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';

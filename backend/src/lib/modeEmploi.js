@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE MODE D'EMPLOI DE LUCIE — son contenu, servi par le serveur. Il vivait dans `pages/Aide.jsx`, donc dans le paquet de l'écran :
  * tout le monde pouvait tout lire. `GET /api/documentation/mode-emploi` ne rend à chacun que ses chapitres

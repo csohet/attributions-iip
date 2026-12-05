@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* config.mjs — chapitre « Configuration (direction) » : ajouts et corrections.
  *
  * ORDRE PROPOSÉ des points du chapitre 'config', calqué sur les familles du rail de l'écran

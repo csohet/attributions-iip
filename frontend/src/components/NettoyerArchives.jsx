@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES ARCHIVÉS SONT PARTIS. Pour la direction : les archivés et sortis qui gardent des unités sans résultat dans l'année de travail ou les
    suivantes — d'avant l'archivage qui retire d'office. Simulation, puis retrait par la porte du PAE ; ce qui porte une note ou un
    report reste et se nomme. Serveur : /api/etudiants/statut/archives-inscrits|nettoyer-archives. */

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'ATTESTATION DE FRÉQUENTATION SCOLAIRE DE LA STIB.
    La STIB accorde le tarif scolaire aux moins de 25 ans inscrits en cours du jour (20 h sur 4 jours au moins par semaine) ou du soir
    (9 h sur 3 jours au moins par semaine). Lucie le vérifie sur l'horaire de l'année de l'étudiant :

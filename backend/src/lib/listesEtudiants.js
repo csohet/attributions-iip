@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) QUATRE LISTES QUI MANQUAIENT. Les mouvements de l'année, les PAE non confirmés ou contestés, la seconde session et les décisions, les dossiers
    incomplets. Chacune rend des lignes ; le catalogue des rapports (routes/rapports.js) les met en tableau et en Excel. `sections` :
    la section choisie ou le périmètre (null = toutes). La section d'un étudiant est toujours celle de la fiche (sectionPropre). */

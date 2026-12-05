@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LE LIEN RÉEL ENTRE UNE SÉANCE ET SON ATTRIBUTION.
    • Chaque séance de l'horaire porte son attribution (`horaire_seance.attribution_id`) ; « + Placer » la pose d'office.
    • Les séances déjà là se relient D'OFFICE quand il n'y a pas de doute : le professeur de la séance n'a qu'une attribution pour ce

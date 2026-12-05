@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LE CERTIFICAT MÉDICAL (l'espace de l'étudiant et le secrétariat, qui l'encode * quand il le reçoit ; et un délai de 3 jours ouvrables après le début de l'absence).
  *
  * Un certificat couvre une période (du … au …). Remis DANS LE DÉLAI, il est accepté d'office : les absences de l'étudiant aux

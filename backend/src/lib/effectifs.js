@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES EFFECTIFS DE L'ANNÉE — UNE SOURCE, QUATRE CHIFFRES.
  * Tranché : le 15/10 se GÈLE seul à partir de 2027-2028 (cette année il est reconstruit, indicatif) ; au 1/10 et au 5/10, on

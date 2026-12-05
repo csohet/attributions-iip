@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Lucie — LES SÉANCES CLOSES SANS DATE (tranché : la fin de l'UE en attendant, et une
 // liste à dater). L'attestation de réussite signe à la date de la séance qui a délibéré ; 75 séances closes des années reprises n'en
 // avaient pas. Ici on les liste et on pose la date, une fois — rien d'autre ne change (ni décision, ni clôture).

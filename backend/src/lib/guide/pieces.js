@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * Chapitre « Les documents qui sortent de Lucie » — le CATALOGUE de ce que l'école sait produire.
  * Le chapitre « editions » explique COMMENT on produit (Éditions, « Pour qui ? ») ; celui-ci dit CE QUI EXISTE :

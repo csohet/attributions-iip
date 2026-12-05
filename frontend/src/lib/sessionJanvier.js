@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA SESSION DE JANVIER : LES LOCAUX PROPOSÉS. `D.examens` (serveur, `lib/examensJanvier.js`) porte une ligne par épreuve ou
  * activité de l'horaire du campus — date, heures, intitulé, nature (écrit, oral, cours, aucune), effectif calculé — et les places de

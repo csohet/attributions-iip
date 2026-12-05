@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES NOTIFICATIONS SUR LE TÉLÉPHONE — LES PORTES. Mon compte → « Notifications sur ce téléphone » : la clé
    publique de Lucie, s'abonner, se désabonner, ses appareils, un essai (vers ses seuls téléphones). Chacun pour lui-même. */
 import { Router } from 'express';

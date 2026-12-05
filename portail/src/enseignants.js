@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // L'ESPACE ENSEIGNANT — DE L'AUTRE CÔTÉ DU MUR (3.5.076: « pour les profs, il faut penser les
 // menus autrement… ou leur prévoir comme pour étudiant un module à part » ; tranché : un site à part derrière le mur, dans

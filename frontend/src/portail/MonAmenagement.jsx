@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* MON AMÉNAGEMENT RAISONNABLE. Le délai : au moins 10 jours ouvrables avant l'ouverture de l'unité (AGCF du 5 juillet 2017, art. 4 § 1er ; circulaire
  * 9448). Dans le délai : la demande (cadre A) et sa pièce ; hors délai, ou pour une question : un message à la personne de référence.
  * Le portail note, Lucie juge et écrit (lib/portailAmenagements.js). */

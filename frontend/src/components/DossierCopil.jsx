@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE DOSSIER DU COMITÉ DE PILOTAGE. Le plan est celui :
  *   1. Statistiques annuelles de population — 1.1 Inscriptions · 1.2 Provenance

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LA RÉUSSITE D'UNE SECTION.
    Une carte « La réussite » (trois disques avec leur référence, l'évolution sur trois ans), les décisions par bloc et unité par unité en
    jauges empilées, la dispersion des notes d'unité en boîtes à moustaches (bloc par bloc, la section, l'IIP), la note moyenne cours par

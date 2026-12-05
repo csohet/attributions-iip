@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * UN NUMÉRO DEVANT CHAQUE ÉTUDIANT. Écrit une fois, pour tous les écrans : tout tableau dont un en-tête de colonne
  * commence par « Étudiant » (ou qui porte `data-numeros`) numérote ses lignes, par un compteur CSS (`index.css`). Les lignes de

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LE RELEVÉ DES BLOCAGES DU SERVEUR. Lucie tourne sur un seul fil : un calcul de sept secondes fait attendre chaque clic de chacun pendant sept secondes.
    Mesuré : sept secondes figées toutes les deux minutes environ. Ce module dit QUI bloque :
    - `travail(nom, fn)` nomme ce qui tourne (dépôt vers le portail, rappels de l'heure, calcul des coûts…) et en garde la durée ;

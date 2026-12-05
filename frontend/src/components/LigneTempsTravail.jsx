@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LA LIGNE DU TEMPS DU SECRÉTARIAT.
  * Trois zooms : l'ANNÉE (52 semaines, une barre par semaine et par personne, le trait des 36 h), les SEMAINES (huit
  * semaines, une barre par jour), la SEMAINE (l'horaire de chaque jour, de 7 h à 19 h). Au-dessus de chaque zoom : les

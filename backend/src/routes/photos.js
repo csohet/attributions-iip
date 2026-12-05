@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LA PHOTO D'IDENTITÉ — les routes (lib/photoEtudiant.js). Sans module : chaque route juge qui peut voir ou décider. */
 import { Router } from 'express';
 import express from 'express';

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * CONFIGURATION → MISE EN SERVICE. En essai, une fonction ne vaut que pour les étudiants
  * d'essai (espace des étudiants) ou les comptes d'essai (présence par QR) nommés plus bas. Serveur : lib/fonctions.js.

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA SÉLECTION D'ÉTUDIANTS DE L'ÉCRAN ÉTUDIANTS, CONNUE DES ÉDITIONS.
  * L'écran la publie ; le centre d'impression et le générateur de listes la

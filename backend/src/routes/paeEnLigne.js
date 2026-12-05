@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE PAE EN LIGNE, CÔTÉ ÉCOLE : la fenêtre (direction) et les propositions des étudiants (coordination,
  * secrétariat, direction — le geste « composer le PAE », sur leur périmètre). Le métier : lib/paeEnLigne.js.

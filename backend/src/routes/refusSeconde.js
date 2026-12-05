@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** Les refus en seconde session et le PAE : la liste, l'aperçu, « Retirer et prévenir », « Sans suite ». */
 import { Router } from 'express';
 import { authRequired, getUserSections } from '../middleware/auth.js';

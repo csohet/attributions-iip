@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* CAMPUS D'OFFICE DANS LES ESPACES. Les espaces étudiant et enseignant ne lisent ni les couleurs de l'école ni le thème de chacun (ils sont derrière
  * le mur) : ils posaient le Classic de la maison. Ils prennent désormais le dessin de Campus (data-theme="campus") et ses couleurs
  * (gris neutre, dominante jaune), avant le premier rendu. */

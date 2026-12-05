@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { effectifsAnnee, gelerSiTemps } from '../lib/effectifs.js';
 import { donneesPopulation, inscrits, corrigerReference } from '../lib/populationEcole.js';
 import { anneeDeTravail } from '../helpers/annee.js';

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'ÉTAPE 0 : LIRE LE DOSSIER PÉDAGOGIQUE AVANT DE CROISER. Le texte du dossier de l'unité, en lecture : finalités, capacités préalables, acquis et degré de
  * maîtrise, programme par activité. Les mêmes rubriques que la fiche de l'UE (Configuration → Unités et cours), découpées par
  * `rubriquesDuDossier` — une lecture, pas une seconde copie. La fiche complète s'ouvre par le bouton « Dossier pédagogique ».

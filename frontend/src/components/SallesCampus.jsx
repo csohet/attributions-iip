@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES SALLES DU CAMPUS — Organisation → Le temps de l'école. On dépose l'export Hyperplanning des locaux (et, si on l'a,
  * les inscrits par UE de la HELB), Lucie compose une simulation ; on l'ouvre ici, et on crée un LIEN SECRET pour les collègues de

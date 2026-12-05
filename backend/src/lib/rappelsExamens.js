@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES RAPPELS DES EXAMENS (3.5.227: « il faut des rappels aux enseignants et aux coordinations, mais en
 // respectant la procédure »). La procédure est celle publiée dans Documentation : « Procédure pour l'organisation des examens

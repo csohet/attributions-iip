@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS)
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
@@ -612,7 +612,7 @@ export default function Login() {
         </p>
         {/* L'AUTEUR. */}
         <p style={{ color:'rgba(255,255,255,.42)', fontSize:'11px', fontFamily:"'Segoe UI',sans-serif", textAlign:'center', marginTop:'6px' }}>
-          Lucie © {new Date().getFullYear()} Charles Sohet — tous droits réservés · version adaptée à l'Institut Ilya Prigogine
+          Lucie © {new Date().getFullYear() > 2026 ? `2026–${new Date().getFullYear()}` : 2026} Charles Sohet — tous droits réservés · version adaptée à l'Institut Ilya Prigogine
         </p>
       </div>
 

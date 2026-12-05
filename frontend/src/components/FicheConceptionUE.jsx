@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LA FICHE DE CONCEPTION D'UNE UE.
    3.5.824. Trois onglets : la structure (le verre du laboratoire), les activités, l'évaluation — lue de la DUE, modifiable dans
    la DUE. `integre` : le contenu du volet de l'étape 2, sans fenêtre. L'écriture passe par PUT /api/grille/cours. */

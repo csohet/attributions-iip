@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // MES TFE (tranché : le professeur voit ses TFE et leur
 // suivi, et remplit les fiches d'évaluation de son rôle). Monté sur /api/mes-cours/tfe AVANT les routes paramétriques de Mes

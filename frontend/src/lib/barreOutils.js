@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES OUTILS QUI QUITTENT LE RAIL POUR LA BARRE DU HAUT. « Importer » dépend de
  * l'axe ouvert : l'axe déclare ici sa porte d'import, la barre du haut la montre tant qu'elle existe.
  * La porte est une FONCTION : on la range dans un objet — passée telle quelle à `setState`, React l'exécuterait. */

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES PIÈCES D'EXAMEN (3.5.226: « le secrétariat souhaite sortir des documents pour les examens : liste
 // de présence avec la date de l'examen, le professeur, le surveillant, le nombre d'étudiants, etc. — pense à tout ce qu'il faut »).

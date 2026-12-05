@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE RAPPEL DES IMPAYÉS. Le montant, le virement et le plan viennent de calculerFrais — en 2026-2027, de l'ancien logiciel. Chaque envoi
  * entre au registre des envois (type `rappel_impayes`).

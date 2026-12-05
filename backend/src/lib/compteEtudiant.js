@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA CARTE D'IDENTITÉ ET LE COMPTE BANCAIRE DE L'ÉTUDIANT. Le compte sert aux remboursements de frais (un versement négatif, Fiche → Finances) ;
  * la carte, à savoir quand redemander une pièce à jour.

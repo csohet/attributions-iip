@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE TRAVAIL DE FIN D'ÉTUDES D'UN ÉTUDIANT. Une ligne par année : le
  * titre (seul obligatoire), l'unité, le promoteur choisi dans le personnel, les dates de dépôt et de

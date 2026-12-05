@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES PRÉSENCES PAR UE — le module de l'administration. On choisit une UE ; ses inscrits en lignes, toutes les séances de tous
  * ses cours en colonnes ; une case se change d'un clic (P, P*, A, J + motif, —).

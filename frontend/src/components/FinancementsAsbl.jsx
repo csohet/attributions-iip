@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES FINANCEMENTS PAR SECTION ET PAR DÉPARTEMENT DE L'ASBL. Les chiffres viennent de
    GET /api/pilotage/financements (lib/financementsAsbl.js) : les comptes de l'ASBL, les étudiants et ETP de la HELB et de Lucie. */
 import { Fragment, useEffect, useMemo, useState } from 'react';

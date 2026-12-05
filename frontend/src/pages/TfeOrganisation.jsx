@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'ESPACE TFE. Organisation → TFE. Quatre faces :
  *   Vue d'ensemble — tous les TFE de l'année, promoteur et jury, remises, défense, décision de l'épreuve intégrée ;
  *   Sans TFE — les inscrits d'une épreuve intégrée dont aucun TFE n'est encodé : on pose le titre ;

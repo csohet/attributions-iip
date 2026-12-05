@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LA PHOTO D'IDENTITÉ DE L'ÉTUDIANT — les écrans de Lucie (serveur : backend/src/lib/photoEtudiant.js, routes/photos.js).
    BlocPhoto : la fiche → Identité (voir, valider celle qui attend, déposer, reprendre de la carte eID, sortir la carte d'étudiant).
    PhotosAValider : Étudiants → rail → Photos à valider (secrétariat, direction). Trombinoscope : Mes cours → Ma liste. */

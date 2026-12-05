@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) L'ÉVALUATION DU PERSONNEL — les routes (lib/evaluationPersonnel.js). Montée SANS module : chaque route juge le rôle
    de l'utilisateur SUR L'ÉVALUATION demandée (évalué, évaluateur, gestionnaire). Toute route, hors le déverrouillage, exige le code
    redemandé (15 minutes glissantes). Le mode « voir comme » n'y entre jamais : il montrerait l'évaluation d'un autre. */

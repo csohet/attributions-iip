@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LE CONTRÔLE DE L'HORAIRE. Quatre familles, chacune avec son geste, sans quitter la liste :
    le professeur n'est pas celui des attributions (⇄ prend le professeur d'une attribution et relie) ; aucun professeur (même geste) ;
    aucun cours (Rattacher à un cours…) ; un nom inconnu (« c'est la même personne »). Serveur : `lib/controleHoraire.js`. */

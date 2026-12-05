@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA VISITE GUIDÉE DE L'ESPACE ENSEIGNANT. Le même moteur que l'espace étudiant (`portail/VisiteGuidee.jsx`) : chaque étape ouvre son
  * écran (`face`) et le pointe (`contenu`), l'entrée du menu cerclée ; un écran que le professeur n'a pas (expert…) est sauté.

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LE BUDGET COMPARÉ. Par section et par année civile :
    — PRÉVU PAR ÉTUDIANT : lignes du module Budget non refusées (HTVA) ÷ effectif du budget (figé au 01/11 de l'année précédente).
    — RÉALISÉ PAR ÉTUDIANT (bilans) : charges de la section dans la synthèse des budgets et comptes de l'ASBL, côté HELB et côté IIP, du

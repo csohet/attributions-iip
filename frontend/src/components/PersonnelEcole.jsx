@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * GESTION → POPULATION → LE PERSONNEL. Les chiffres de la pièce « Statistiques du
  * personnel », à l'écran, dessinés comme ceux des étudiants : toute l'école ou une section. Le personnel

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES ÉTUDIANTS D'UNE SECTION, EN DISQUES. Cinq disques (femmes, primo-inscrits, Bruxelles, hors UE,
    réussite en 1re session) avec l'IIP ou l'ASBL en cercle intérieur, et les inscrits année par année. Données : GET /api/pilotage/lecture
    (passées par `lec` quand l'écran les a déjà) et /api/pilotage/population-ecole (évolution). */

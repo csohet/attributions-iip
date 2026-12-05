@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE CARNET DE COTES — routes (`/api/mes-cours/carnet`). Le métier vit dans
  * `lib/carnet.js` ; l'accès est celui de Mes cours (`accesCours`) : le professeur

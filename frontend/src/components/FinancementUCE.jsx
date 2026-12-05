@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* CE QUE LA SECTION ENGAGE, COÛTE ET RAPPORTE. Tout se calcule EN UCE, aussi pour 2026-2027 et après.
    Les chiffres sont ceux de la page IIP et HELB (`chiffresIipHelb`, GET /api/pilotage/iip-helb), avec SES filtres (étape 2). */
 import { useEffect, useMemo, useRef, useState } from 'react';

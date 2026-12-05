@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * MON HORAIRE DANS MON AGENDA. Un lien d'abonnement iCalendar : l'agenda
  * du téléphone (iPhone, Google, Outlook) relit l'horaire de Lucie de lui-même —

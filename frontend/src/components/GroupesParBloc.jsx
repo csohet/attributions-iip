@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useMemo, useState } from 'react';
 import { COULEUR_BLOC, OR_EPREUVE, blocDe, rangBloc } from '../lib/blocs.js';
 import { EnteteCarte } from './ui.jsx';

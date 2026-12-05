@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'UTILISATION DES LOCAUX : onglet « Les statistiques » des salles du campus (et du lien de la HELB). Une période — Q1,
  * session de janvier, Q2 projeté —, puis qui occupe les locaux, pour quoi faire, quelle section et quel bloc, et chaque local. Le

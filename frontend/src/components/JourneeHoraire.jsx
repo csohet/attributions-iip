@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LA JOURNÉE EN TUILES. Un clic sur le jour de l'Horaire de la semaine : la journée à l'échelle des heures, une colonne par séance en
    parallèle, chaque tuile avec cours, activité, groupe, professeur, local, heures et ce qui cloche. Sur la tuile même : « ⇄ » prend
    le professeur d'une attribution du groupe et relie la séance ; un clic ailleurs sur la tuile ouvre la séance (tous les réglages). */

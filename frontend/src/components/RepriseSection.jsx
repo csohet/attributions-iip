@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* REPRENDRE UNE SECTION D'UNE ANNÉE PASSÉE. Deux fichiers : la liste des inscrits (Matricule, NOM, Prénom, Sexe, Date de naissance, Lieu de
    naissance, Nationalité, NISS, Adresse, CP, Localité, Mail perso, Mail école, Téléphone) et la liste des diplômés (NOM, Prénom,
    Points sur 20 ou Points sur 100, Mention). Les colonnes se reconnaissent à leur intitulé, où qu'elles soient. Simulation d'abord :

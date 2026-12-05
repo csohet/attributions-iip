@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /* LA VISITE DES COPIES, SUR CRÉNEAUX.
    Une PLAGE (cours, session, date, de, à, durée, places, lieu, message) se découpe en créneaux ; une RÉSERVATION = un étudiant, une

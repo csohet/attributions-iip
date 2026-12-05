@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES FINANCEMENTS PAR SECTION ET PAR DÉPARTEMENT DE L'ASBL.
    Une ligne par poste de la synthèse des budgets et comptes de l'ASBL (blocs, départements de la HELB et leurs cursus, sections de
    l'IIP), par exercice RÉALISÉ complet (année civile) :

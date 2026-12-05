@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES DATES D'UN ENSEIGNANT (3.5.142: « Mon agenda, avec les dates des examens, des délibérations,
 // etc., avec l'agenda de l'école » ; tranché : une face « Mes dates », et aussi dans l'agenda du téléphone).

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * UNE RUBRIQUE DU DOSSIER PÉDAGOGIQUE, ÉDITABLE ET DÉJÀ MISE EN PAGE (fiche d'UE en quatre
  * onglets — proposition B). Le texte vit en marques simples (lib/texteDossier.js) ; l'éditeur le

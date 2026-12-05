@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) MON RECOURS. Le RDE (art. 87-88) : un recours contre un
  * REFUS publié, jamais contre un ajournement ; la plainte écrite, avec les irrégularités invoquées, dans les quatre jours
  * calendrier qui suivent la publication. Le portail note la plainte ; Lucie la juge et ouvre le dossier (lib/recoursEnLigne.js).

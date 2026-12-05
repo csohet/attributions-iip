@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA SESSION DE JANVIER EN PDF À PRÉSENTER. Au dessin du campus
  * (ni IIP ni HELB : le filet aux couleurs des deux logos, « Ilya Prigogine » dans l'orange commun). A4 paysage : une couverture (chiffres de

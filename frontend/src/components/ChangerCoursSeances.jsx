@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * MODIFIER PLUSIEURS SÉANCES D'UN COUP. Né pour le seul cours (« le professeur donne psychologie générale et non pédagogie générale »).
  * 1. Trouver les séances : un professeur, une période, le cours que l'horaire lui donne.

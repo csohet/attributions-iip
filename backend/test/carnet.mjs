@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* Banc d'essai du carnet de cotes : le calcul (fonction pure) et la lecture des cases.
    node test/carnet.mjs — code de sortie non nul au premier faux. */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';

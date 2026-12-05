@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LE FINANCEMENT D'UN CURSUS SELON LE DÉCRET, À CÔTÉ DE CELUI DES COMPTES. Décret du 9 septembre 1996, art. 17 : l'allocation d'une année civile C se calcule sur la moyenne des étudiants comptés des
    trois années académiques (C−4)-(C−3), (C−3)-(C−2), (C−2)-(C−1). Financement = cette moyenne × MUCE × pondération du groupe du cursus.
    La pondération de chaque cursus se règle à l'écran (direction) : seule celle de TIM (1,5, paramédical) est connue avec certitude ;

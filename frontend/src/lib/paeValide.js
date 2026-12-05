@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES REFUS QUI SE CONFIRMENT. Deux refus du serveur se lèvent sur la parole de qui clique, et une seule fenêtre
    commune les intercepte ici, plutôt que chacun des écrans qui composent un programme (revue, fiche, grille du parcours, composition en
    lot, propositions en ligne…) :

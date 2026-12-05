@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LA DÉSINSCRIPTION (3.5.392: « un bouton désinscrire ; il vérifie si l'étudiant peut être désinscrit et
 // quels frais sont remboursés en fonction du RDE ; l'étudiant peut faire la demande depuis Lucie » ; tranché : toute l'année ou des

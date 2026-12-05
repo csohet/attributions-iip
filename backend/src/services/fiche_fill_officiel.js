@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * fiche_fill_officiel.js — Remplit le MODÈLE OFFICIEL de la fiche signalétique
  * (annexe 3 FWB : A3_Fiche_signaletique.docx). Même méthode que l'EA12.

@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES GROUPES DE LA SECTION. Une ligne par
    attribution, rangée par UE puis cours et activité : professeur, périodes, groupe. Le groupe se change sur la ligne (Ts, A, B, C…,
    ou libre : « 1+2 ») ; cocher des lignes pose le même groupe sur toutes. Rien ne s'écrit avant l'aperçu des changements. */

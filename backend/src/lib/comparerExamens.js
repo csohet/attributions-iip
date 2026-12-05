@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // COMPARER UN HORAIRE D'EXAMENS (EXCEL) AU CALENDRIER DES SESSIONS (3.5.361: « puis-je envoyer ça dans
 // Lucie afin de comparer à ce que nous avons ? » — l'horaire d'examens du campus, toutes écoles confondues, une ligne par épreuve).

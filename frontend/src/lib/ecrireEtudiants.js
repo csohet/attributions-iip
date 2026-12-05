@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) « Écrire aux étudiants » ouvert à ce compte ? Le secrétariat et la direction toujours ; les professeurs et les
    coordinations seulement si la fonction « Écrire aux étudiants — professeurs et coordinations » leur est ouverte (Mise en service).
    La porte reste le serveur (403) ; ceci ne fait que cacher le bouton. */

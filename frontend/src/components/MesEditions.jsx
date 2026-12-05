@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useEffect, useMemo, useState } from 'react';
 import { IconWriting, IconChartBar, IconChartHistogram, IconUsers, IconFileTypePdf, IconFileSpreadsheet, IconFileText, IconAlertTriangle, IconEye, IconCheck } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';

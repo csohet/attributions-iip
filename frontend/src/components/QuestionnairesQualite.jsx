@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES QUESTIONNAIRES DE FIN D'UE, CÔTÉ QUALITÉ. Gestion → Qualité →
    Questionnaires de fin d'UE : les résultats de l'année par UE (réponses / inscrits, moyenne, chaque question, les textes libres ;
    moins de 5 réponses, rien n'est montré) et le modèle des questions (direction et conseillère qualité). Métier :

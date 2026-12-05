@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES DÉLAIS DES PROCÉDURES DE L'IIP, PAR UE. Sources : Procédure pour l'organisation des examens 2026-2027 (visite J+1, au plus J+3 après publication ; seconde
  * session au moins 7 jours après la visite ; notes 48 h et motivations 24 h avant la délibération), Procédure du Conseil des études
  * (publication sous 2 jours ouvrables), Procédure de recours (4 jours calendrier après la publication : `procedures.delai_recours_jours`).

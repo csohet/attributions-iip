@@ -1,4 +1,4 @@
-// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'INVITATION À L'ESPACE DE L'ÉTUDIANT. Un courriel à l'adresse d'INSTITUT : l'adresse du site, la marche à suivre (son adresse d'institut,
    le lien reçu, son mot de passe), rien de personnel d'autre. Ne s'invite qu'un étudiant qui peut entrer : une adresse d'institut ET au
    moins une fonction de l'espace ouverte pour lui (Mise en service). Chaque invitation s'écrit au registre des envois (`invitation_espace`)
