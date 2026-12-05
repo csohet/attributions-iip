@@ -251,6 +251,30 @@ r.get('/:id/document', authRequired, roleRequired('admin', 'editeur'), async (re
   }
 });
 
+/* DÉPOSER L'EA12 DANS L'ESPACE ENSEIGNANT (le nuage) : le PDF du Word officiel, gardé tel quel au registre des envois. */
+r.post('/:id/espace', authRequired, roleRequired('admin', 'editeur'), async (req, res) => {
+  const row = db.prepare('SELECT * FROM ea12 WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ error: 'EA12 introuvable' });
+  const prof = db.prepare('SELECT * FROM professeur WHERE id = ?').get(row.professeur_id);
+  if (!prof) return res.status(404).json({ error: 'Membre du personnel introuvable.' });
+  try {
+    const data = construireData(row, JSON.parse(row.donnees_json || '{}'));
+    const { remplirModeleOfficiel } = await import('../services/ea12_fill_officiel.js');
+    const { docxToPdf } = await import('../services/docx-to-pdf.js');
+    const docx = await remplirModeleOfficiel(data);
+    const pdf = await docxToPdf(Buffer.isBuffer(docx) ? docx : Buffer.from(docx));
+    const { deposerPourLePersonnel, espaceDuProfesseur, messageDepot } = await import('./envois.js');
+    const nom = `EA12_${data.prof_nom}_${data.prof_prenom}_${row.annee_scolaire}_doc${row.num_doc || 1}.pdf`.replace(/\s+/g, '_');
+    const x = deposerPourLePersonnel({ professeur: prof, sujet: `EA12 — Doc12 n° ${row.num_doc || 1} (${row.annee_scolaire})`, nom_fichier: nom,
+      pdf: Buffer.isBuffer(pdf) ? pdf : Buffer.from(pdf), type_doc: 'ea12', par: req.user?.nom || req.user?.email || 'secrétariat' });
+    const e = await espaceDuProfesseur(prof.id);
+    res.json({ ok: true, reference: x.reference, ...e, message: messageDepot(prof, x.reference, e) });
+  } catch (e) {
+    console.error('[ea12] dépôt dans l’espace :', e);
+    res.status(500).json({ error: 'Dépôt impossible : ' + e.message });
+  }
+});
+
 // Générer le PDF d'un EA12 (Word officiel converti via LibreOffice — fidélité FWB)
 r.get('/:id/document-pdf', authRequired, roleRequired('admin', 'editeur'), async (req, res) => {
   const row = db.prepare('SELECT * FROM ea12 WHERE id = ?').get(req.params.id);

@@ -479,6 +479,33 @@ r.get('/', authRequired, PEUT, (_req, res) => {
   res.json(ANNEXES.map(({ cle, titre, usage, mois, ea12 }) => ({ cle, titre, usage, mois: !!mois, ea12: !!ea12, saisie: SAISISSABLES.includes(cle), fenetre: !ea12 && !SAISISSABLES.includes(cle) })));
 });
 
+/* DÉPOSER UNE ANNEXE DANS L'ESPACE ENSEIGNANT (le nuage) : le PDF rempli, gardé tel quel au registre des envois. */
+r.post('/:cle/espace', authRequired, PEUT, async (req, res) => {
+  const a = ANNEXES.find(z => z.cle === req.params.cle);
+  if (!a || a.usage !== 'membre') return res.status(404).json({ error: 'Annexe inconnue, ou qui ne nomme pas un membre.' });
+  const profId = Number(req.body?.professeur_id);
+  const annee = String(req.body?.annee || '');
+  if (a.mois && !req.body?.mois) return res.status(400).json({ error: 'Choisissez le mois.' });
+  try {
+    const { d, manques: m } = donneesCompletes(a.cle, profId, annee, req.body?.mois);
+    if (!d.membre) return res.status(404).json({ error: 'Membre du personnel introuvable.' });
+    if (m.length) return res.status(409).json({ error: `À compléter dans Lucie : ${m.join(' ; ')}.`, manques: m });
+    let pdf;
+    try { pdf = await enPdf(await remplirAnnexe(a.cle, d)); }
+    catch (e) { return res.status(501).json({ error: "Le PDF n'est pas disponible sur ce serveur (LibreOffice absent)." }); }
+    const prof = db.prepare('SELECT * FROM professeur WHERE id = ?').get(profId);
+    const { deposerPourLePersonnel, espaceDuProfesseur, messageDepot } = await import('./envois.js');
+    const nom = `${a.cle}_${d.membre.nom}_${d.membre.prenom}_${annee}${d.mois ? '_' + String(d.mois).padStart(2, '0') : ''}.pdf`.replace(/\s+/g, '_');
+    const x = deposerPourLePersonnel({ professeur: prof, sujet: `${a.titre} (${annee})`, nom_fichier: nom, pdf: Buffer.isBuffer(pdf) ? pdf : Buffer.from(pdf),
+      type_doc: `formulaire_${a.cle}`, par: req.user?.nom || req.user?.email || 'secrétariat' });
+    const e = await espaceDuProfesseur(prof.id);
+    res.json({ ok: true, reference: x.reference, ...e, message: messageDepot(prof, x.reference, e) });
+  } catch (e) {
+    console.error('[formulaires] dépôt', a.cle, e);
+    res.status(500).json({ error: `Dépôt impossible : ${e.message}` });
+  }
+});
+
 r.get('/:cle', authRequired, PEUT, async (req, res) => {
   const a = ANNEXES.find(z => z.cle === req.params.cle);
   if (!a) return res.status(404).json({ error: 'Annexe inconnue.' });

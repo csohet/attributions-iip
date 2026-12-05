@@ -1,6 +1,8 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useEffect, useState } from 'react';
-import { IconDeviceFloppy, IconPrinter, IconFileWord, IconX, IconArrowLeft, IconFileText, IconRefresh } from '@tabler/icons-react';
+import { IconDeviceFloppy, IconPrinter, IconFileWord, IconX, IconArrowLeft, IconFileText, IconRefresh, IconFileTypePdf, IconCloudUpload } from '@tabler/icons-react';
+import { authHeaders } from '../lib/api.js';
+import { demander, informer } from '../lib/dialogue.jsx';
 import { RailLateral, EnteteCarte } from '../components/ui.jsx';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
@@ -162,6 +164,31 @@ export default function EA12Editor() {
     finally { setSaving(false); }
   }
 
+  /* LE PDF : le même Word officiel, converti par le serveur (LibreOffice) — la pièce qu'on archive et qu'on envoie. */
+  async function telechargerPdf() {
+    setSaving(true); setMsg('');
+    try {
+      await api.ea12Update(id, { donnees: d });
+      const nom = `EA12_${apercu?.prof_nom || ''}_${apercu?.prof_prenom || ''}_${ea12?.annee_scolaire || ''}.pdf`.replace(/\s+/g, '_');
+      await api.ea12DocumentPdf(id, nom);
+    } catch (e) { setMsg('Erreur : ' + e.message); }
+    finally { setSaving(false); }
+  }
+  /* LE NUAGE : le PDF déposé dans l'espace enseignant du membre, rubrique « Documents ». */
+  async function deposer() {
+    if (!(await demander({ titre: 'Déposer l’EA12 dans son espace enseignant',
+      message: `Le PDF de ce Doc12 paraîtra dans l’espace de ${apercu?.prof_nom || ''} ${apercu?.prof_prenom || ''}, rubrique « Documents » ; il pourra l’ouvrir et en accuser réception.`,
+      confirmer: 'Déposer' }))) return;
+    setSaving(true); setMsg('');
+    try {
+      await api.ea12Update(id, { donnees: d });
+      const r = await fetch(`/api/ea12/${id}/espace`, { method: 'POST', headers: authHeaders() });
+      const j = await r.json().catch(() => ({}));
+      informer(r.ok ? `✓ ${j.message}` : `❌ ${j.error || 'Dépôt refusé.'}`);
+    } catch (e) { setMsg('Erreur : ' + e.message); }
+    finally { setSaving(false); }
+  }
+
   async function imprimer() {
     setSaving(true); setMsg('');
     try {
@@ -194,6 +221,8 @@ export default function EA12Editor() {
           { key: 'retour', label: 'Retour', icon: IconArrowLeft, onClick: () => navigate(-1) },
           { key: 'enregistrer', label: saving ? 'Enregistrement…' : 'Enregistrer', icon: IconDeviceFloppy, onClick: () => { if (!saving) save(); } },
           { key: 'word', label: 'Word officiel', icon: IconFileWord, onClick: () => { if (!saving) telechargerWord(); } },
+          { key: 'pdf', label: 'PDF', icon: IconFileTypePdf, onClick: () => { if (!saving) telechargerPdf(); } },
+          { key: 'espace', label: 'Déposer dans son espace enseignant', icon: IconCloudUpload, onClick: () => { if (!saving) deposer(); } },
         ] }]} />
     <div className="gouttiere-rail max-w-none mx-auto p-4 space-y-4 pb-12">
       <div>

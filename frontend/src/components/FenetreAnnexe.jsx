@@ -8,7 +8,8 @@
  * tableau du modèle se tapent en tableau. Rien n'est obligatoire : un blanc laissé vide reste vide sur la pièce.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { IconFileCheck, IconFileTypeDocx, IconFileTypePdf } from '@tabler/icons-react';
+import { IconCloudUpload, IconFileCheck, IconFileTypeDocx, IconFileTypePdf } from '@tabler/icons-react';
+import { deposerAnnexe } from '../lib/deposerEspace.js';
 import { Fenetre, OutilFenetre } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import { ouvrirApercuPdf } from '../lib/apercu.js';
@@ -107,6 +108,7 @@ export default function FenetreAnnexe({ annexe, membre, annee, moisInitial, onFe
   const outils = (<>
     <OutilFenetre Icone={IconFileTypeDocx} titre={busy === 'docx' ? 'Word…' : 'Word'} disabled={!d || !!busy} onClick={() => produire('docx')} />
     <OutilFenetre Icone={IconFileTypePdf} titre={busy === 'pdf' ? 'Aperçu PDF…' : 'Aperçu PDF'} disabled={!d || !!busy} onClick={() => produire('pdf')} />
+    <OutilFenetre Icone={IconCloudUpload} titre="Déposer dans son espace enseignant" disabled={!d || !!busy} onClick={() => deposerAnnexe(annexe, { professeur_id: membre.id, annee, mois }, membre.nom)} />
   </>);
 
   return (

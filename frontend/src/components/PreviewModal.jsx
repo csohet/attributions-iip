@@ -2,7 +2,7 @@
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { MessageAttente } from './AttenteDocuments.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { informer, choisir } from '../lib/dialogue.jsx';
+import { informer, choisir, demander } from '../lib/dialogue.jsx';
 import { peutGeste } from '../lib/droits.js';
 import { IconSend, IconX, IconDownload, IconMail, IconPrinter, IconFileTypePdf, IconCloudUpload } from '@tabler/icons-react';
 import EnvoiMailModal from './EnvoiMailModal.jsx';
@@ -144,6 +144,18 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
   }
   const envoiMail = useEnvoiMail();
   const [choixEtud, setChoixEtud] = useState(false);
+  async function deposerProf() {
+    if (!(await demander({ titre: `Déposer dans l’espace de ${destinataire.nom || 'ce membre du personnel'}`,
+      message: 'La pièce paraîtra dans son espace enseignant, rubrique « Documents » ; il pourra l’ouvrir et en accuser réception.',
+      confirmer: 'Déposer' }))) return;
+    setDepot(true);
+    try {
+      const r = await fetch('/api/envois/espace-professeur', { method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ professeur_id: destinataire.id, html, sujet: sujetMail || titre, nom_fichier: nomFichier, type_doc: typeDoc }) });
+      const j = await r.json().catch(() => ({}));
+      informer(r.ok ? `✓ ${j.message}` : `❌ ${j.error || 'Dépôt refusé.'}`);
+    } finally { setDepot(false); }
+  }
   async function deposer(etud) {
                   /* UNE COPIE PAR COURRIEL : le dépôt propose d'envoyer aussi la pièce à son adresse (l'institut d'abord), par le registre des envois. */
                   let email = null;
@@ -318,6 +330,12 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
             )}
             {/* DÉPOSER DANS UN ESPACE : sur toute
                 pièce qui ne nomme qu'une personne. L'étudiant de l'écran s'il est connu ; sinon Lucie le demande. */}
+            {/* LE NUAGE POUR UN MEMBRE DU PERSONNEL : contrat, fiche d'attributions… dans son espace enseignant (« Documents »). */}
+            {envoiPossible && peutGeste('envois.envoyer') && destinataire?.type === 'professeur' && destinataire?.id && (
+              <IconeApercu Icone={IconCloudUpload} disabled={!pret || depot}
+                titre="Déposer dans son espace enseignant — il la retrouve en ligne, dans « Documents », et en accuse réception"
+                onClick={deposerProf} />
+            )}
             {envoiPossible && peutGeste('envois.envoyer') && !(destinataire?.type && destinataire.type !== 'etudiant') && (
               <IconeApercu Icone={IconCloudUpload} disabled={!pret || depot}
                 titre={destinataire?.type === 'etudiant' && destinataire?.id

@@ -9,7 +9,8 @@ import { ouvrirApercuPdf } from '../lib/apercu.js';
  * le pied de la fenêtre dit quoi.
  */
 import { useEffect, useState } from 'react';
-import { IconFileCheck, IconFileTypeDocx, IconFileTypePdf } from '@tabler/icons-react';
+import { IconCloudUpload, IconFileCheck, IconFileTypeDocx, IconFileTypePdf } from '@tabler/icons-react';
+import { deposerAnnexe } from '../lib/deposerEspace.js';
 import { Fenetre, OutilFenetre } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 
@@ -80,6 +81,7 @@ export default function SaisieAnnexe({ annexe, membre, annee, moisInitial, onFer
   const outils = (<>
     <OutilFenetre Icone={IconFileTypeDocx} titre={busy === 'docx' ? 'Word…' : 'Word'} disabled={!v || !!busy || (!sale && manque.length > 0)} onClick={() => produire('docx')} />
     <OutilFenetre Icone={IconFileTypePdf} titre={busy === 'pdf' ? 'Aperçu PDF…' : 'Aperçu PDF'} disabled={!v || !!busy || (!sale && manque.length > 0)} onClick={() => produire('pdf')} />
+    <OutilFenetre Icone={IconCloudUpload} titre="Déposer dans son espace enseignant" disabled={!v || !!busy || (!sale && manque.length > 0)} onClick={() => deposerAnnexe(annexe, { professeur_id: membre.id, annee, mois }, membre.nom)} />
   </>);
 
   return (

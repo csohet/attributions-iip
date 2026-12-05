@@ -318,11 +318,12 @@ function lectureDepuisEspace(u, g) {
    accuse réception — relevé dans `envoi_accuse_personnel`, lu par le registre des envois. */
 function envoisPour(u, profId) {
   try {
+    db.exec('CREATE TABLE IF NOT EXISTS envoi_fichier (envoi_id INTEGER PRIMARY KEY REFERENCES envoi_mail(id), mime TEXT NOT NULL, contenu BLOB NOT NULL)');
     // Une pièce partie avant n'a pas de copie : elle se NOMME
     // quand même — date, objet —, sans rien recomposer ; « copie non conservée ».
     return db.prepare(`SELECT m.id, m.sujet, m.nom_fichier, m.envoye_le, m.type_doc, m.reference,
-        EXISTS (SELECT 1 FROM envoi_copie c WHERE c.envoi_id = m.id) AS copie FROM envoi_mail m
-      WHERE m.statut IN ('envoye','simule') AND ((m.destinataire_type = 'professeur' AND m.destinataire_id = ?) OR (m.destinataire_type = 'utilisateur' AND m.destinataire_id = ?))
+        (EXISTS (SELECT 1 FROM envoi_copie c WHERE c.envoi_id = m.id) OR EXISTS (SELECT 1 FROM envoi_fichier f WHERE f.envoi_id = m.id)) AS copie FROM envoi_mail m
+      WHERE m.statut IN ('envoye','simule','depose') AND ((m.destinataire_type = 'professeur' AND m.destinataire_id = ?) OR (m.destinataire_type = 'utilisateur' AND m.destinataire_id = ?))
       ORDER BY m.envoye_le DESC`).all(profId, u.id > 0 ? u.id : -1);
   } catch { return []; }
 }

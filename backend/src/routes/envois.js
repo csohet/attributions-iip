@@ -81,6 +81,12 @@ function ensureTable() {
       hash       TEXT PRIMARY KEY,
       contenu    TEXT NOT NULL
     );
+    -- Une pièce déjà en PDF (EA12, annexes Word de la circulaire) : gardée telle qu'elle est partie.
+    CREATE TABLE IF NOT EXISTS envoi_fichier (
+      envoi_id   INTEGER PRIMARY KEY REFERENCES envoi_mail(id),
+      mime       TEXT NOT NULL,
+      contenu    BLOB NOT NULL
+    );
   `);
 }
 
@@ -485,6 +491,57 @@ r.post('/espace', authRequired, gesteRequis('envois.envoyer'), async (req, res) 
       : `Déposé (réf. ${x.reference}). L’étudiant le verra quand « Mes documents » sera ouvert pour lui (Configuration → Accès → Mise en service).` });
 });
 
+
+/**
+ * DÉPOSER DANS L'ESPACE D'UN MEMBRE DU PERSONNEL (le nuage). Comme pour l'étudiant, un ENVOI du registre, statut « depose »,
+ * mode « espace », adressé au professeur : l'espace enseignant le reprend avec ses autres documents, et l'accusé de réception
+ * revient au registre. Une pièce HTML garde sa copie (signée à l'identique) ; une pièce déjà en PDF (EA12, annexes Word) est
+ * gardée telle quelle. Aucun courriel ne part d'ici.
+ */
+export function deposerPourLePersonnel({ professeur, sujet, nom_fichier, html = null, pdf = null, type_doc, par }) {
+  ensureTable();
+  const reference = nouvelleReference();
+  const jour = new Date().toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const taille = pdf ? pdf.length : Buffer.byteLength(String(html || ''));
+  const info = db.prepare(`INSERT INTO envoi_mail (lot, type_doc, destinataire_type, destinataire_id, destinataire_nom, email, sujet,
+      nom_fichier, taille, statut, erreur, envoye_par, reference, contenu, message, mode)
+    VALUES (?,?,'professeur',?,?,?,?,?,?,'depose',NULL,?,?,NULL,NULL,'espace')`)
+    .run(`espace-${new Date().toISOString().slice(0, 10)}`, type_doc, professeur.id,
+      `${professeur.prenom || ''} ${professeur.nom || ''}`.trim(), professeur.adresse_mail || '', sujet, nom_fichier, taille, par, reference);
+  const id = Number(info.lastInsertRowid);
+  if (pdf) db.prepare('INSERT INTO envoi_fichier (envoi_id, mime, contenu) VALUES (?,?,?)').run(id, 'application/pdf', pdf);
+  else db.prepare('INSERT OR IGNORE INTO envoi_copie (envoi_id, html_gz, jour, empreinte) VALUES (?,?,?,NULL)').run(id, compacter(html), jour);
+  return { id, reference };
+}
+
+/** L'état de l'espace enseignant d'un membre : a-t-il un compte relié, l'espace lui est-il ouvert ? */
+export async function espaceDuProfesseur(profId) {
+  const u = db.prepare("SELECT id FROM utilisateur WHERE professeur_id = ? AND COALESCE(actif, 1) = 1 ORDER BY id LIMIT 1").get(profId);
+  let ouvert = false;
+  try { const { fonctionPour } = await import('../lib/fonctions.js'); ouvert = !!u && fonctionPour('enseignant.espace', { userId: u.id }); } catch { /* */ }
+  return { compte: !!u, ouvert };
+}
+
+/* LE NUAGE DE L'APERÇU, POUR UN MEMBRE DU PERSONNEL : contrats, fiche d'attributions… — toute pièce HTML qui nomme UNE personne. */
+r.post('/espace-professeur', authRequired, gesteRequis('envois.envoyer'), async (req, res) => {
+  const b = req.body || {};
+  const p = db.prepare('SELECT * FROM professeur WHERE id = ?').get(Number(b.professeur_id));
+  if (!p) return res.status(404).json({ error: 'Membre du personnel introuvable.' });
+  const html = String(b.html || '');
+  if (html.length < 50) return res.status(400).json({ error: 'Pièce vide.' });
+  const par = req.user?.nom || req.user?.email || 'secrétariat';
+  const x = deposerPourLePersonnel({ professeur: p, sujet: String(b.sujet || b.nom_fichier || 'Document').slice(0, 200),
+    nom_fichier: String(b.nom_fichier || 'document.html').slice(0, 150), html, type_doc: String(b.type_doc || 'piece').slice(0, 60), par });
+  const e = await espaceDuProfesseur(p.id);
+  res.json({ ok: true, reference: x.reference, ...e, message: messageDepot(p, x.reference, e) });
+});
+export function messageDepot(p, reference, e) {
+  const qui = `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim();
+  if (!e.compte) return `Déposé (réf. ${reference}). ${qui} n’a pas encore de compte relié à sa fiche : la pièce paraîtra dans son espace quand ce sera fait.`;
+  if (!e.ouvert) return `Déposé (réf. ${reference}). ${qui} la verra quand son espace enseignant lui sera ouvert (Configuration → Accès → Mise en service).`;
+  return `Déposé dans l’espace enseignant de ${qui} (réf. ${reference}) : la pièce paraît dans « Documents » au prochain passage, d’ici deux minutes.`;
+}
+
 r.post('/', authRequired, gesteRequis('envois.envoyer'), actifRequis, async (req, res) => {
   const { sujet, message, type_doc, pieces, mode, contenu } = req.body || {};
   if (!sujet?.trim()) return res.status(400).json({ error: 'sujet requis' });
@@ -723,6 +780,8 @@ export async function copieDeLEnvoi(id, { format = 'pdf' } = {}) {
   ensureTable();
   const m = db.prepare('SELECT * FROM envoi_mail WHERE id = ?').get(Number(id));
   if (!m) return { code: 404, erreur: 'envoi introuvable' };
+  const f = db.prepare('SELECT mime, contenu FROM envoi_fichier WHERE envoi_id = ?').get(m.id);
+  if (f) return { type: f.mime, corps: f.contenu, nom: String(m.nom_fichier || 'piece.pdf').replace(/[^A-Za-z0-9_.-]/g, '_') };
   const c = db.prepare('SELECT * FROM envoi_copie WHERE envoi_id = ?').get(m.id);
   if (!c) {
     return { code: 404, erreur: "Cet envoi est antérieur à la conservation des copies (30 septembre 2026) : "

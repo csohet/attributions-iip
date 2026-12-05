@@ -17,7 +17,9 @@ import {
   IconPrinter, IconEye, IconUsers, IconSchool, IconChartBar, IconCalendarStats,
   IconBooks, IconAlertTriangle, IconChevronRight, IconChevronLeft, IconChevronDown, IconSearch,
   IconDownload, IconSend, IconFilePlus, IconMailForward, IconFileText, IconRoute, IconId, IconZoomIn, IconCheck,
+  IconFileTypePdf, IconCloudUpload,
 } from '@tabler/icons-react';
+import { deposerEa12, deposerAnnexe } from '../lib/deposerEspace.js';
 const RegistreEnvois = lazy(() => import('./RegistreEnvois.jsx'));
 const ExamensPreparer = lazy(() => import('./ExamensPreparer.jsx'));
 const ImpressionSalles = lazy(() => import('./ImpressionSalles.jsx'));
@@ -1558,6 +1560,16 @@ function Avion({ titre, onClick, disabled = false, occupe = false }) {
   );
 }
 
+/* PDF ET NUAGE : un carré blanc à icône, comme l'avion. */
+function Carre({ Icone, titre, onClick, disabled = false, occupe = false }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled || occupe} title={titre} aria-label={titre}
+      className="bouton bouton-icone flex-none text-iip-blue">
+      {occupe ? <span className="text-second">…</span> : <Icone size={17} stroke={1.8} />}
+    </button>
+  );
+}
+
 function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null }) {
   // Pas de droit, pas de pièce : contrats et EA12 relèvent du module personnel en écriture.
   const droitsPers = useDroits();
@@ -1679,6 +1691,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
       .then(r => (r.ok ? r.json() : null)).then(setStatut).catch(() => setStatut(null));
   }, [choisi, annee]);
   const expert = statut?.expert?.niveaux || [];
+  const nomCourt = choisi ? `${String(choisi.nom || '').toUpperCase()} ${choisi.prenom || ''}`.trim() : '';
   const destinataire = choisi ? { type: 'professeur', id: choisi.id, nom: choisi.nom_prenom || '' } : null;
   /* LE CONTRAT CLASSIQUE : ses lignes CC seulement — le serveur écarte les
      lignes d'expert, qui ont leur contrat. */
@@ -1862,7 +1875,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
                   </li>
                   <li className="py-1.5 text-sm space-y-1">
                     <div className="flex items-center justify-between gap-3">
-                      <span>EA12 — Doc12 supérieur <span className="text-slate-400 text-second">· le Word officiel, rempli par Lucie</span></span>
+                      <span>EA12 — Doc12 supérieur <span className="text-slate-400 text-second">· rempli par Lucie, en Word ou en PDF, à déposer dans son espace</span></span>
                       <button type="button" onClick={creer} title="Nouvel EA12" aria-label="Nouvel EA12" className="bouton bouton-icone flex-none"><IconFilePlus size={17} stroke={1.8} /></button>
                     </div>
                     {ea12 === null ? <p className="text-second text-slate-400">Chargement…</p>
@@ -1876,6 +1889,11 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
                             {!e.transmis_le
                               ? <button type="button" className="bouton bouton-compact" onClick={() => noterTransmis(e)}>Transmis à GEDI</button>
                               : <button type="button" className="bouton bouton-compact" onClick={() => rectifier(e)}>Rectificatif</button>}
+                            <Carre Icone={IconFileTypePdf} titre="Télécharger cet EA12 en PDF" occupe={enCours === `pdf${e.id}`}
+                              onClick={async () => { setEnCours(`pdf${e.id}`); setErreur(null);
+                                try { await api.ea12DocumentPdf(e.id, `EA12_${choisi.nom || ''}_${annee}_doc${e.num_doc ?? ''}.pdf`); }
+                                catch (x) { setErreur(x.message); } finally { setEnCours(null); } }} />
+                            <Carre Icone={IconCloudUpload} titre="Déposer cet EA12 (PDF) dans son espace enseignant" onClick={() => deposerEa12(e.id, nomCourt)} />
                             <Avion titre="Ouvrir, compléter et produire cet EA12" onClick={() => ouvrir(e.id)} />
                           </span>
                         </div>
@@ -1903,6 +1921,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
                         ? <Avion titre="Ouvrir la pièce dans Lucie, la compléter, puis produire en Word ou PDF" onClick={() => setACompleter(a)} />
                         : <span className="inline-flex items-center gap-1">
                             <button type="button" onClick={() => apercuAnnexe(a)} disabled={!!enCours} className="bouton text-second px-2 py-0.5" title="Voir le formulaire rempli, en PDF">{enCours === `v${a.cle}` ? '…' : 'Aperçu'}</button>
+                            <Carre Icone={IconCloudUpload} titre="Déposer le PDF dans son espace enseignant" onClick={() => deposerAnnexe(a, { professeur_id: choisi.id, annee, mois }, nomCourt)} />
                             <Avion titre="Produire le Word officiel" onClick={() => telecharger(a)} occupe={enCours === a.cle} /></span>}
                     </li>
                   ))}
@@ -1915,7 +1934,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div>
                     <div className="text-sm font-semibold">Autres annexes de la circulaire 9760</div>
-                    <div className="text-second text-slate-500">Le modèle Word officiel, établissement et identité remplis.</div>
+                    <div className="text-second text-slate-500">Le modèle officiel, établissement et identité remplis : en Word, ou en PDF déposé dans son espace.</div>
                   </div>
                   <label className="text-second text-slate-600 inline-flex items-center gap-1.5">Mois des relevés
                     <select value={mois} onChange={e => setMois(Number(e.target.value))} className="controle border border-slate-300 rounded-champ bg-white text-second">
@@ -1935,6 +1954,7 @@ function OngletPersonnel({ onClose, membreInitial = null, outilsMembre = null })
                         ? <Avion titre="Ouvrir la pièce dans Lucie, la compléter, puis produire en Word ou PDF" onClick={() => setACompleter(a)} />
                         : <span className="inline-flex items-center gap-1">
                             <button type="button" onClick={() => apercuAnnexe(a)} disabled={!!enCours} className="bouton text-second px-2 py-0.5" title="Voir le formulaire rempli, en PDF">{enCours === `v${a.cle}` ? '…' : 'Aperçu'}</button>
+                            <Carre Icone={IconCloudUpload} titre="Déposer le PDF dans son espace enseignant" onClick={() => deposerAnnexe(a, { professeur_id: choisi.id, annee, mois }, nomCourt)} />
                             <Avion titre="Produire le Word officiel" onClick={() => telecharger(a)} occupe={enCours === a.cle} /></span>}
                     </li>
                   ))}
