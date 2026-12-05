@@ -11254,7 +11254,7 @@ r.get('/:id/fiche-inscription', authRequired, (req, res) => {
   .nowrap, td.num { white-space: nowrap; }
 
   /* Un bloc de signature coupé en deux pages n'a aucune valeur. */
-  .engagement, .sig { break-inside: avoid; page-break-inside: avoid; }
+  .signer, .engagement, .sig { break-inside: avoid; page-break-inside: avoid; }
   .engagement { break-before: auto; }
 
   .footer { margin-top: 6mm; font-size: 7.5pt; color: #64748b; line-height: 1.4; }
@@ -11330,6 +11330,7 @@ ${(() => {
 <!-- Engagement de l'étudiant. L'article 39 du règlement des études n'admet
      comme signature qu'un tracé manuscrit ou un procédé électronique
      authentifié : le document doit être signé, non approuvé par courriel. -->
+<div class="signer">
 <div class="engagement">
   <p>
     Je soussigné(e) <b>${esc([e.titre, e.prenom, e.nom].filter(Boolean).join(' '))}</b>
@@ -11360,6 +11361,7 @@ ${(() => {
   </div>
   <div>Le chef d'établissement ou son représentant${identiteEtablissement()?.directeur ? `<span class="mention">${esc(identiteEtablissement().directeur)}</span>` : ''}</div>
   <div>Paraphe du vérificateur</div>
+</div>
 </div>
 <p class="footer">Fiche imprimée le ${new Date().toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' })} — à réimprimer et reclasser au dossier à chaque modification.</p>
 <div class="footer">
