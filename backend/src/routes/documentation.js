@@ -77,6 +77,7 @@ import { authRequired, roleRequired } from '../middleware/auth.js';
 import { gesteRequis, gesteAutorise } from '../lib/gestes.js';
 import { analyserFichier, assainir, estVide } from '../lib/texteCorpus.js';
 import { assainirParties, decouperEnParties, corpsImprimable, STYLES_IMPRESSION } from '../lib/textesParties.js';
+import { brouillonDe } from '../lib/brouillonsTextes.js';
 import { envelopperDocument } from '../lib/document.js';
 import { rendreGuidePdf, imagesDuGuide } from '../lib/guideKit.js';
 
@@ -448,6 +449,9 @@ r.get('/:cle/decouper', authRequired, gesteRequis('documentation.publier'), (req
   const d = db.prepare('SELECT * FROM corpus_document WHERE cle = ?').get(req.params.cle);
   if (!d) return res.status(404).json({ error: 'Document introuvable.' });
   const v = derniereVersion(d.id);
+  // (3.6.071) Un brouillon préparé l'emporte sur le découpage automatique, tant qu'il n'a pas été publié tel quel.
+  const b = brouillonDe(d.cle);
+  if (b && !(v?.format === 'parties' && v.resume_changement === b.resume)) return res.json({ ...assainirParties(b), brouillon: true, resume: b.resume });
   if (!v) return res.json({ parties: [] });
   if (v.format === 'parties') {
     const auto = aConvertir().find(x => x.d.id === d.id && x.refaire);

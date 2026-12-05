@@ -451,7 +451,7 @@ function LireTexte({ cle, publie, natures, parParties = [], onClose, onChange, r
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Découpage refusé.');
       setNouvelle({ parties: j.parties?.length ? j.parties : nouvellesParties(),
-        resume: 'Texte réécrit par parties dans Lucie.', reconfirmer: false, source: d?.source_url || '' });
+        resume: j.resume || 'Texte réécrit par parties dans Lucie.', reconfirmer: false, source: d?.source_url || '' });
     } catch (e) { setErreur(e.message); } finally { setEnCours(false); }
   }
 

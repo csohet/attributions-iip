@@ -97,10 +97,18 @@ const RE_PUCE = /^[•●▪◦–\-]\s+/;
 const RE_DEBUT = /^([A-ZÀ-ÖØ-Þ«§]|\d+°|[a-z]\)|\d+[.)]\s)/;
 
 function pdfEnHtml(texte) {
-  const lignes = String(texte)
-    .replace(/\u0002/g, '-').replace(/\r/g, '').replace(/\f/g, '\n')
+  /* (3.6.071) LE PIED DE PAGE ET LES PICTOGRAMMES (Charles, guide de démarrage : « souci de mise en page ») : une ligne qui revient
+     sur la plupart des pages (en-tête, pied de l'établissement) n'est pas du texte, elle se retire ; les pictogrammes d'une police
+     d'icônes (zone privée d'Unicode) et le caractère de remplacement deviennent des carrés vides, ils se retirent aussi. */
+  const brut = String(texte).replace(/\u0002/g, '-').replace(/\r/g, '').replace(/[\uE000-\uF8FF\uFFFD]/g, '');
+  const pages = brut.split('\f').filter(x => x.trim());
+  const surPages = new Map();
+  for (const pg of pages) for (const l of new Set(pg.split('\n').map(x => x.trim()).filter(x => x.length >= 12))) surPages.set(l, (surPages.get(l) || 0) + 1);
+  const repetee = l => pages.length >= 3 && (surPages.get(l) || 0) >= Math.max(3, Math.ceil(pages.length * 0.4));
+  const lignes = brut.replace(/\f/g, '\n')
     .split('\n').map(l => l.trim())
-    .filter(l => !/^(page\s*)?\d+(\s*(\/|sur)\s*\d+)?$/i.test(l));
+    .filter(l => !/^(page\s*)?\d+(\s*(\/|sur)\s*\d+)?$/i.test(l))
+    .filter(l => !repetee(l));
 
   const sortie = [];
   let para = null;          // texte du paragraphe en cours
