@@ -502,7 +502,7 @@ export function supprimerBrouillon(ev, user) {
 // ── Les référentiels ─────────────────────────────────────────────────────────
 export function referentiels() {
   return db.prepare('SELECT id, fonction, version, titre, en_vigueur_le, cree_par, structure FROM eval_referentiel ORDER BY fonction, version DESC').all()
-    .map(r => ({ ...r, structure: JSON.parse(r.structure),
+    .map(r => ({ ...r, structure: JSON.parse(r.structure), echelles: ECHELLES,   // (3.6.065) pour l'aperçu du référentiel
       utilise: db.prepare('SELECT COUNT(*) n FROM eval_evaluation WHERE referentiel_id = ?').get(r.id).n }));
 }
 /** Une nouvelle VERSION (jamais une réécriture : une évaluation garde la version de sa création). */

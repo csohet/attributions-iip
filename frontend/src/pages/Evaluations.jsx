@@ -3,10 +3,10 @@
    n'a pas d'application) est redemandé à l'entrée et vaut 15 minutes sans activité. L'aveugle est tenu par le serveur : l'écran ne
    reçoit pas la grille de l'autre partie avant la synthèse. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { IconLock, IconPlus, IconArrowLeft, IconFileTypePdf, IconCheck, IconTrash } from '@tabler/icons-react';
+import { IconEye, IconLock, IconPlus, IconArrowLeft, IconFileTypePdf, IconCheck, IconTrash } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
-import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, TuileEtat, Encadre, MenuPoints, BulleAide, useEditionsEcran } from '../components/ui.jsx';
+import { Fenetre, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, TuileEtat, Encadre, MenuPoints, BulleAide, useEditionsEcran } from '../components/ui.jsx';
 import { FriseEtapes } from '../components/graphiques.jsx';
 
 const API = '/api/evaluations';
@@ -75,7 +75,7 @@ function Choix({ echelle, valeur, onChange, lecture }) {
 }
 
 /* ── La grille ─────────────────────────────────────────────────────────── */
-function Grille({ ev, contenu: initial, lecture, onRecharger }) {
+function Grille({ ev, contenu: initial, lecture, onRecharger, essai = false }) {
   const [c, setC] = useState(initial || {});
   const [etat, setEtat] = useState('');
   const premier = useRef(true);
@@ -83,7 +83,7 @@ function Grille({ ev, contenu: initial, lecture, onRecharger }) {
   const maj = (id, champ, v) => setC(x => ({ ...x, [id]: { ...(x[id] || {}), [champ]: v } }));
   useEffect(() => {
     if (premier.current) { premier.current = false; return undefined; }
-    if (lecture) return undefined;
+    if (lecture || essai) return undefined;   // (3.6.065) l'aperçu se remplit pour voir, rien ne s'enregistre
     setEtat('à enregistrer');
     const t = setTimeout(() => appel(`/${ev.id}/grille`, { method: 'PUT', ...corps({ contenu: c }) })
       .then(() => setEtat('enregistré')).catch(e => setEtat(e.message)), 1200);
@@ -137,7 +137,7 @@ function Grille({ ev, contenu: initial, lecture, onRecharger }) {
               </div>
             </section>);
         })}
-        {!lecture && <div className="flex items-center gap-3">
+        {!lecture && !essai && <div className="flex items-center gap-3">
           <button type="button" className="bouton bouton-fort" onClick={soumettre}>Soumettre ma grille</button>
           <span className="text-second text-slate-500">{etat || 'Enregistrement automatique'}</span></div>}
       </div>
@@ -346,8 +346,22 @@ function Detail({ id, gestion, onRetour, onReauth }) {
 
 /* ── Les référentiels (direction) ──────────────────────────────────────── */
 const TYPES = { texte: 'Texte libre', missions: 'Missions (niveau 1 à 4 ou NO)', objectifs: 'Objectifs de la période', comportements: 'Comportements (fréquence 1 à 5)', techniques: 'Compétences techniques (maîtrise 1 à 4)' };
+/* L'APERÇU D'UN RÉFÉRENTIEL (3.6.065, Charles : « je voudrais un preview ») : la grille telle que la personne la remplira, avec un
+   objectif d'exemple ; on peut cliquer et écrire pour voir, rien ne s'enregistre. */
+function ApercuReferentiel({ r, echelles, onFermer }) {
+  const ev = { id: 0, referentiel: { structure: r.structure }, echelles: echelles || {},
+    objectifs: [{ id: 'exemple', libelle: 'Un objectif fixé pour la période (exemple)' }] };
+  return (
+    <Fenetre icone={IconEye} titre={`Aperçu — ${r.titre || r.fonction || 'référentiel'}`} sous="La grille telle que la personne la remplira. Rien ne s’enregistre ici."
+      large="grande" onFermer={onFermer} pied={<button type="button" className="bouton" onClick={onFermer}>Fermer</button>}>
+      <Grille ev={ev} contenu={{}} essai onRecharger={() => {}} />
+    </Fenetre>);
+}
+
 function Referentiels({ refs, onRecharger }) {
   const [edite, setEdite] = useState(null);
+  const [apercu, setApercu] = useState(null);
+  const echelles = refs[0]?.echelles;
   const [msg, setMsg] = useState(null);
   const lignes = s => (s.type === 'texte' ? s.champs : s.criteres) || [];
   const majSection = (i, f) => setEdite(x => ({ ...x, structure: { sections: x.structure.sections.map((s, j) => (j === i ? f(s) : s)) } }));
@@ -379,9 +393,11 @@ function Referentiels({ refs, onRecharger }) {
           <button type="button" className="bouton" onClick={() => setEdite(x => ({ ...x, structure: { sections: [...x.structure.sections, { id: `s${Date.now().toString(36)}`, titre: '', type: 'missions', criteres: [] }] } }))}><IconPlus size={15} /> Une section</button>
           <div className="flex gap-2 items-center">
             <button type="button" className="bouton bouton-fort" onClick={async () => { setMsg(null); try { const x = await appel('/gestion/referentiels', { method: 'POST', ...corps(edite) }); setEdite(null); setMsg(`Version ${x.version} publiée.`); onRecharger(); } catch (e) { setMsg(e.message); } }}>Publier cette version</button>
+            <button type="button" className="bouton" onClick={() => setApercu(edite)}><IconEye size={15} /> Aperçu</button>
             <button type="button" className="bouton" onClick={() => setEdite(null)}>Annuler</button>{msg && <span className="text-second text-slate-600">{msg}</span>}
           </div>
         </div>
+        {apercu && <ApercuReferentiel r={apercu} echelles={echelles} onFermer={() => setApercu(null)} />}
       </section>);
   }
   return (
@@ -389,7 +405,8 @@ function Referentiels({ refs, onRecharger }) {
       <EnteteCarte titre="Les référentiels" sous="Un modèle par fonction, versionné. Modifier = publier une nouvelle version." />
       <Tableau className="!border-0 !rounded-none"><TableauEntete><Th>Fonction</Th><Th>Titre</Th><Th align="centre">Version</Th><Th align="centre">Évaluations</Th><Th></Th></TableauEntete>
         <tbody>{refs.map(r => <Tr key={r.id}><Td>{r.fonction}</Td><Td>{r.titre}</Td><Td align="centre">{r.version}</Td><Td align="centre">{r.utilise}</Td>
-          <Td><button type="button" className="bouton" onClick={() => setEdite({ fonction: r.fonction, titre: r.titre, structure: JSON.parse(JSON.stringify(r.structure)) })}>Nouvelle version</button></Td></Tr>)}</tbody></Tableau>
+          <Td><span className="inline-flex gap-2"><button type="button" className="bouton" onClick={() => setApercu(r)}><IconEye size={15} /> Aperçu</button><button type="button" className="bouton" onClick={() => setEdite({ fonction: r.fonction, titre: r.titre, structure: JSON.parse(JSON.stringify(r.structure)) })}>Nouvelle version</button></span></Td></Tr>)}</tbody></Tableau>
+      {apercu && <ApercuReferentiel r={apercu} echelles={echelles} onFermer={() => setApercu(null)} />}
       <div className="px-4 py-3"><button type="button" className="bouton" onClick={() => setEdite({ fonction: '', titre: '', structure: { sections: [] } })}><IconPlus size={15} /> Nouveau référentiel</button>{msg && <span className="ml-2 text-second text-slate-600">{msg}</span>}</div>
     </section>);
 }
