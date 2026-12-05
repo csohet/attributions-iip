@@ -1930,7 +1930,7 @@ function Espace() {
   };
   const aller = (f, s2 = null) => { setFace(f); if (s2) setSous(x => ({ ...x, [f]: s2 })); };
   const Onglets = ({ f }) => (SOUS[f].length > 1 ? (
-    <div className="flex flex-nowrap gap-3 border-b border-slate-200 mb-4 overflow-x-auto whitespace-nowrap">
+    <div className="flex flex-nowrap gap-1 md:gap-3 border-b border-slate-200 mb-4 overflow-x-auto whitespace-nowrap">
       {SOUS[f].map(([k, l]) => (
         <button key={k} type="button" onClick={() => setSous(x => ({ ...x, [f]: k }))}
           className={sousActif === k ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}

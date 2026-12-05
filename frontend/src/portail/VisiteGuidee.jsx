@@ -105,7 +105,7 @@ export default function VisiteGuidee({ etudiantId, etapes: catalogue = ETAPES_VI
   const mesurer = useCallback(() => {
     setVue({ w: window.innerWidth, h: window.innerHeight });
     setRect(e?.cible ? rectDe(`[data-visite="${e.cible}"]`) : null);
-    setRail(e?.face ? rectDe(`nav [data-visite="${e.face}"]`) : null);
+    setRail(e?.face ? (rectDe(`nav [data-visite="${e.face}"]`) || rectDe(`nav [data-visite-contient~="${e.face}"]`)) : null);
   }, [e]);
 
   // L'écran de l'étape s'ouvre, la page remonte, l'entrée du rail se montre.
@@ -170,7 +170,7 @@ export default function VisiteGuidee({ etudiantId, etapes: catalogue = ETAPES_VI
         <div className="absolute pointer-events-none rounded-carte transition-all duration-300 ease-ios"
           style={{ top: rail.top - 4, left: rail.left - 4, width: rail.width + 8, height: rail.height + 8, boxShadow: '0 0 0 3px var(--c-accent)' }} />)}
       <div className="absolute bg-white rounded-r-fenetre border-l-4 shadow-dessus p-5 space-y-3 transition-all duration-300 ease-ios overflow-y-auto"
-        style={{ borderLeftColor: 'var(--c-principal)', ...pos, width: pos.right !== undefined && pos.left !== undefined ? undefined : larg, maxHeight: telephone ? '62vh' : '80vh' }}>
+        style={{ borderLeftColor: 'var(--c-principal)', ...pos, width: telephone ? 'calc(100vw - 24px)' : pos.right !== undefined && pos.left !== undefined ? undefined : larg, ...(telephone ? { right: undefined } : {}), maxHeight: telephone ? '62vh' : '80vh' }}>
         <div className="flex items-start gap-3">
           <div className="flex-1 min-w-0">
             <div className="text-xs text-slate-500 tabular-nums">Étape {i + 1} sur {etapes.length}</div>
@@ -189,9 +189,10 @@ export default function VisiteGuidee({ etudiantId, etapes: catalogue = ETAPES_VI
               </li>))}
           </ol>)}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <div className="flex gap-1 mr-auto" aria-hidden="true">
+          <div className="hidden sm:flex gap-1 mr-auto" aria-hidden="true">
             {etapes.map((_, n) => <span key={n} className="w-1.5 h-1.5 rounded-full" style={{ background: n === i ? 'var(--c-principal)' : 'rgb(var(--gris-300))' }} />)}
           </div>
+          <span className="flex-1 sm:hidden" />
           {!dernier && <button type="button" className="text-second text-slate-500 underline px-1" onClick={finir}>Passer</button>}
           {i > 0 && <button type="button" className="bouton" onClick={() => setI(i - 1)} aria-label="Étape précédente"><IconArrowLeft size={15} /></button>}
           <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" onClick={() => (dernier ? finir() : setI(i + 1))}>

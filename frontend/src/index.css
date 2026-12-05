@@ -816,6 +816,8 @@ main:not(:has(> .gouttiere-rail)) {
   white-space: nowrap;
 }
 .onglet-page:hover { color: var(--menu-texte); }
+/* SUR TÉLÉPHONE (3.6.082) : des onglets plus serrés, pour que trois faces tiennent sur la largeur d'un iPhone. */
+@media (max-width: 767px) { .onglet-page { padding-inline: .5rem; } }
 .onglet-page-actif {
   border-bottom-color: var(--menu-accent);
   color: var(--menu-texte); font-weight: 600;

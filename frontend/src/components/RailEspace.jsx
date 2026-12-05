@@ -48,7 +48,7 @@ export function BarreBasEspace({ entrees, plus = [], onQuitter, label = 'Menu' }
       <nav aria-label={label} className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 flex"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)', boxShadow: '0 -4px 16px rgb(15 23 42 / 0.06)' }}>
         {cases.map(e => (
-          <button key={e.k} type="button" data-visite={e.k} aria-current={e.actif ? 'page' : undefined}
+          <button key={e.k} type="button" data-visite={e.k} data-visite-contient={e.feuille ? e.feuille.filter(x => x.k).map(x => x.k).join(' ') : undefined} aria-current={e.actif ? 'page' : undefined}
             onClick={() => (e.feuille ? setFeuille({ titre: e.l, items: e.feuille, quitter: e.quitter }) : choisir(e))}
             className="relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-14"
             style={{ color: e.actif ? 'var(--menu-accent, var(--c-principal))' : 'var(--menu-texte-doux, rgb(var(--gris-500)))' }}>
