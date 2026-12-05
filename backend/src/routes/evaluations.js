@@ -99,6 +99,7 @@ const geste = (nom, fn) => (req, res) => {
 };
 r.put('/:id', geste('brouillon', (ev, req) => E.modifierBrouillon(ev, req.body || {}, req.user)));
 r.delete('/:id', geste('suppression_brouillon', (ev, req) => E.supprimerBrouillon(ev, req.user)));
+r.put('/:id/remise', geste('date_remise', (ev, req) => E.changerRemise(ev, req.body?.remise_le, req.user)));
 r.post('/:id/ouvrir', geste('ouverture', (ev, req) => E.ouvrir(ev, req.user)));
 r.put('/:id/grille', geste('enregistrement_grille', (ev, req) => E.enregistrerGrille(ev, req.user, req.body?.contenu)));
 r.post('/:id/soumettre', geste('soumission', (ev, req) => E.soumettre(ev, req.user)));

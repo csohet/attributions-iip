@@ -321,6 +321,12 @@ function Detail({ id, gestion, onRetour, onReauth }) {
         <h1 className="titre-ecran">{ev.evalue.nom} — {ev.periode}</h1>
         <PastilleEtat etat={ETAT_PASTILLE[ev.etat]}>{ev.etat_libelle}</PastilleEtat>
         <span className="text-second text-slate-500">Votre rôle : {ROLE[ev.role]} · évaluateur {ev.evaluateur.nom}{ev.remise_le ? ` · remise le ${dateFr(ev.remise_le)}` : ''}</span>
+        {/* (3.6.069) La date de remise se pose ou se déplace jusqu'à la validation ; l'évalué en est prévenu. */}
+        {gestion.gestionnaire && !['brouillon', 'validee', 'archivee'].includes(ev.etat) && (
+          <label className="inline-flex items-center gap-2 text-second text-slate-600">Date de remise
+            <input type="date" className="controle" key={ev.remise_le || 'vide'} defaultValue={ev.remise_le ? String(ev.remise_le).slice(0, 10) : ''}
+              onBlur={async e => { if ((e.target.value || null) === (ev.remise_le ? String(ev.remise_le).slice(0, 10) : null)) return; setMsg(null); try { await appel(`/${id}/remise`, { method: 'PUT', ...corps({ remise_le: e.target.value || null }) }); charger(); } catch (x) { setMsg(x.message); } }} />
+          </label>)}
         {!enEditions && ['validee', 'archivee'].includes(ev.etat) && <button type="button" className="bouton" onClick={pdf}><IconFileTypePdf size={15} /> Compte rendu PDF</button>}
         {/* 3.5.986 — Rouvrir et Archiver dans Plus ; l'action forte de l'étape reste dans sa face. */}
         {gestion.gestionnaire && <span className="ml-auto"><MenuPoints libelle="Plus" items={[

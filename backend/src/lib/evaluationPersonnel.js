@@ -374,6 +374,25 @@ export function modifierBrouillon(ev, b, user) {
       chiffrer(nettoyerObjectifs(b.objectifs)), b.referentiel_id ? Number(b.referentiel_id) : null, ev.id);
 }
 
+/** (3.6.069) LA DATE DE REMISE SE POSE OU SE DÉPLACE APRÈS L'OUVERTURE (Charles : « comment je mets la date de remise ? » — elle ne
+    se réglait que sur le brouillon). Direction, jusqu'à la validation ; l'autre partie et l'évalué sont prévenus. */
+export function changerRemise(ev, date, user) {
+  if (!estGestionnaire(user)) throw erreur(403, 'Réservé à la direction.');
+  if (['validee', 'archivee'].includes(ev.etat)) throw erreur(409, 'Une évaluation validée ne change plus.');
+  const d = date ? String(date).slice(0, 10) : null;
+  if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw erreur(400, 'Date invalide.');
+  db.prepare('UPDATE eval_evaluation SET remise_le = ? WHERE id = ?').run(d, ev.id);
+  if (ev.etat !== 'brouillon') {
+    const fr = d ? d.split('-').reverse().join('/') : null;
+    for (const uid of new Set([ev.evalue_user_id, ev.evaluateur_user_id])) {
+      if (Number(uid) === Number(user.id)) continue;
+      notifier(uid, `Évaluation ${ev.periode} : ${fr ? `grille à remettre pour le ${fr}` : 'date de remise retirée'}`,
+        fr ? `Votre grille est à soumettre au plus tard le ${fr}, dans Personnel → Évaluations (ou votre espace).` : 'La date de remise a été retirée.', user.nom);
+    }
+  }
+  return d ? `remise le ${d}` : 'remise retirée';
+}
+
 export function ouvrir(ev, user) {
   if (!estGestionnaire(user)) throw erreur(403, 'Réservé à la direction.');
   if (ev.etat !== 'brouillon') throw erreur(409, 'Déjà ouverte.');
