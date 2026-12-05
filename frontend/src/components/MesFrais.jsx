@@ -322,7 +322,7 @@ function FenetrePiece({ p, profil, lieux, onFermer, recharger }) {
                 <button className="bouton inline-flex items-center gap-1.5" onClick={ajouterTrajet}><IconPlus size={15} />Ajouter le trajet</button>
                 <button className="bouton" onClick={() => calculer()}>Calculer les km</button>
                 <label className="inline-flex items-center gap-1.5 text-second text-slate-600"><input type="checkbox" checked={t.favori} onChange={e => setT({ ...t, favori: e.target.checked })} />Garder ce lieu en favori</label>
-                <span className="text-second text-slate-500">{typeof calc === 'string' ? calc : 'Kilomètres calculés par Lucie (OpenStreetMap, trajet le plus court en voiture), aller-retour ; le chiffre tapé l’emporte.'}</span>
+                <span className="text-second text-slate-500">{typeof calc === 'string' ? calc : 'Kilomètres approchés par Lucie, de commune à commune (trajet en voiture, aller-retour) ; aucune adresse ne quitte Lucie. Le chiffre tapé l’emporte.'}</span>
               </div>
             </div>
           </section>)}

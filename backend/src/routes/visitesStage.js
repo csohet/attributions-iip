@@ -147,7 +147,7 @@ r.get('/fiche/:profId/:mois/document', authRequired, (req, res) => {
     <tbody>${lignes || '<tr><td colspan="6" class="m">Aucune visite faite ce mois-là.</td></tr>'}
     <tr class="tot"><td colspan="4">Total du mois · ${f.lignes.length} visite(s)</td><td class="n">${km(f.km)}</td><td class="n">${f.regle === 'aucun' ? '' : eur(f.total)}</td></tr></tbody></table>
     ${f.problemes.length ? `<p class="regle"><b>À compléter :</b> ${esc(f.problemes.join(' ; '))}.</p>` : ''}
-    <p class="regle">Visites de stage encodées dans Lucie et marquées « faites » par le professeur de stage. Les kilomètres sont ceux de l’aller-retour entre le départ indiqué et le lieu de stage ; « carte » donne la distance routière calculée (OpenStreetMap), en gras quand elle s’écarte de plus de 10 % de celle déclarée.</p>
+    <p class="regle">Visites de stage encodées dans Lucie et marquées « faites » par le professeur de stage. Les kilomètres sont ceux de l’aller-retour entre le départ indiqué et le lieu de stage ; « carte » donne la distance routière approchée de commune à commune, en gras quand elle s’écarte de plus de 10 % de celle déclarée.</p>
     <table class="sig"><tr>${sig('personne')}${sig('direction')}</tr></table></div>`;
   const mois = new Date(`${f.mois}-15T12:00:00Z`).toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' });
   res.json({ html: envelopperDocument({ html: corps, titre: `Fiche de transport — ${f.professeur} — ${f.mois}`, styles: STYLES,

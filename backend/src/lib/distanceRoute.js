@@ -1,16 +1,17 @@
 /**
- * LA DISTANCE ROUTIÈRE ENTRE DEUX ADRESSES (3.5.059, Charles, 2 novembre 2026 : « et tu calcules les kilomètres ? » ;
- * tranché : calculer, domicile compris ; la distance tapée par le professeur est gardée et l'écart signalé).
+ * LA DISTANCE ROUTIÈRE ENTRE DEUX ADRESSES (3.5.059 ; revue en 3.6.072, Charles, 5 décembre 2026 : « que Lucie soit en ordre à
+ * partir de maintenant » ; tranché : « plus d'envoi d'adresse »).
  *
- * Deux services d'OpenStreetMap, gratuits et sans compte : Nominatim (une adresse → des coordonnées ; Photon de Komoot
- * en repli) et OSRM (deux coordonnées → l'itinéraire en voiture le plus court en temps). LES ADRESSES QUITTENT LUCIE le temps
- * de la requête — dont le domicile d'un professeur : à porter dans la fiche RGPD. Rien d'autre ne part (ni nom, ni étudiant).
+ * AUCUNE ADRESSE NE QUITTE LUCIE. L'adresse (domicile d'un professeur compris) ne sert qu'à lire son CODE POSTAL belge ; Lucie
+ * en tire elle-même le centre de la commune (`donnees/cp-coord.json`, calculé une fois depuis les communes de Statbel de la carte
+ * de Gestion, projection Lambert 72 inversée, ±250 m). Seuls ces deux points de commune partent vers OSRM (OpenStreetMap), pour
+ * l'itinéraire en voiture : aucune adresse, aucun nom. Le calcul est donc approché (de commune à commune) : la distance tapée
+ * par le professeur reste possible, l'écart notable est signalé comme avant. Une adresse sans code postal belge ne se calcule pas.
  *
- * Tout se garde (`geo_adresse`, `distance_route`) : une même adresse ne se géocode qu'une fois, un même trajet ne se calcule
- * qu'une fois — la politique d'usage de Nominatim demande au plus une requête par seconde et un en-tête qui nomme l'appli.
- * Un échec (réseau, adresse introuvable) rend `null` avec la raison : la saisie à la main reste toujours possible.
+ * Tout se garde (`distance_route`) : un même trajet ne se calcule qu'une fois. Un échec rend `null` avec la raison.
  */
 import db from '../db/index.js';
+import { readFileSync } from 'fs';
 
 export function migrerDistances(base = db) {
   base.exec(`
@@ -34,70 +35,41 @@ export function migrerDistances(base = db) {
   if (!base.prepare('SELECT 1 FROM geo_version WHERE v = 1').get()) {
     base.exec('DELETE FROM geo_adresse; DELETE FROM distance_route; INSERT INTO geo_version (v) VALUES (1);');
   }
+  /* (3.6.072) PLUS D'ADRESSE ENVOYÉE NI GARDÉE : les points trouvés par Nominatim (adresses de domicile comprises) s'effacent,
+     les trajets se recalculent de commune à commune. */
+  if (!base.prepare('SELECT 1 FROM geo_version WHERE v = 2').get()) {
+    base.exec('DELETE FROM geo_adresse; DELETE FROM distance_route; INSERT INTO geo_version (v) VALUES (2);');
+  }
 }
 
-/* Une adresse se cherche en Belgique d'abord, puis chez nos voisins (un lieu de stage frontalier) ; jamais plus loin. */
-const PAYS = ['be', 'be,fr,nl,lu,de'];
-const PAYS_PHOTON = new Set(['BE', 'FR', 'NL', 'LU', 'DE']);
 /** Au-delà, une distance de visite de stage est une adresse mal comprise, pas un trajet. */
 const KM_ALLER_MAX = 400;
 
 const UA = 'Lucie-IIP/1.0 (gestion academique, Institut Ilya Prigogine)';
 const norm = a => String(a || '').replace(/\s+/g, ' ').trim().toLowerCase();
-let dernier = 0;
-async function attendre() {           // une requête par seconde au plus vers Nominatim
-  const d = Date.now() - dernier;
-  if (d < 1100) await new Promise(r => setTimeout(r, 1100 - d));
-  dernier = Date.now();
-}
 async function json(url, opts = {}) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 9000);
   try {
-    const r = await fetch(url, { ...opts, signal: ctl.signal, headers: { 'User-Agent': UA, 'Accept-Language': 'fr', ...(opts.headers || {}) } });
+    const r = await fetch(url, { ...opts, signal: ctl.signal, headers: { 'User-Agent': UA, ...(opts.headers || {}) } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return await r.json();
   } finally { clearTimeout(t); }
 }
 
-/** Les coordonnées d'une adresse ({ lat, lon } ou null). */
+let CP = null;
+const points = () => (CP ||= JSON.parse(readFileSync(new URL('../donnees/cp-coord.json', import.meta.url), 'utf-8')));
+/** Le code postal belge d'une adresse : le dernier nombre de quatre chiffres suivi d'un nom de localité. */
+export function codePostal(adresse) {
+  const m = [...String(adresse || '').matchAll(/(?:^|[\s,])(?:B-?\s?)?(\d{4})\s+[A-Za-zÀ-ÿ]/g)];
+  const cp = m.length ? m[m.length - 1][1] : null;
+  return cp && points()[cp] ? cp : null;
+}
+/** Le centre de la commune de l'adresse ({ lat, lon } ou null) — calculé dans Lucie, rien n'est envoyé. */
 export async function geocoder(adresse) {
-  const cle = norm(adresse);
-  if (!cle) return null;
-  const vu = db.prepare('SELECT lat, lon FROM geo_adresse WHERE adresse = ?').get(cle);
-  if (vu) return vu.lat == null ? null : vu;
-  let pt = null, source = null, repondu = false;
-  // L'adresse entière, puis sa forme courte (les deux derniers morceaux : rue et numéro, code postal et commune) —
-  // « Campus Erasme, Bât. P, route de Lennik 808, 1070 Bruxelles » ne se trouve qu'ainsi.
-  const morceaux = String(adresse).split(',').map(x => x.trim()).filter(Boolean);
-  const essais = [...new Set([String(adresse).trim(), morceaux.slice(-2).join(', ')])].filter(Boolean);
-  for (const q of essais) {
-    if (pt) break;
-    try {
-      await attendre();
-      for (const pays of PAYS) {
-        if (pt) break;
-        if (pays !== PAYS[0]) await attendre();
-        const j = await json(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=${pays}&q=${encodeURIComponent(q)}`);
-        repondu = true;
-        if (j?.[0]) { pt = { lat: Number(j[0].lat), lon: Number(j[0].lon) }; source = 'nominatim'; }
-      }
-    } catch { /* repli */ }
-    if (pt) break;
-    try {
-      const j = await json(`https://photon.komoot.io/api/?limit=5&lat=50.83&lon=4.35&q=${encodeURIComponent(q)}`);
-      repondu = true;
-      const c = (j?.features || []).find(f => PAYS_PHOTON.has(String(f?.properties?.countrycode || '').toUpperCase()))?.geometry?.coordinates;
-      if (c) { pt = { lat: Number(c[1]), lon: Number(c[0]) }; source = 'photon'; }
-    } catch { /* rien */ }
-  }
-  // Une adresse introuvable se garde aussi (lat nulle) quand un service a répondu : on ne la redemande pas à chaque
-  // visite. Une panne de réseau, elle, ne se garde pas.
-  if (repondu) {
-    db.prepare(`INSERT INTO geo_adresse (adresse, lat, lon, source) VALUES (?, ?, ?, ?)
-      ON CONFLICT(adresse) DO UPDATE SET lat = excluded.lat, lon = excluded.lon, source = excluded.source, trouve_le = datetime('now')`)
-      .run(cle, pt?.lat ?? null, pt?.lon ?? null, source);
-  }
-  return pt;
+  const cp = codePostal(adresse);
+  if (!cp) return null;
+  const [lat, lon] = points()[cp];
+  return { lat, lon };
 }
 
 /** Les kilomètres ALLER-RETOUR par la route, arrondis au kilomètre ({ km_ar } ou { km_ar: null, raison }). */
@@ -107,9 +79,14 @@ export async function kmAllerRetour(depart, arrivee) {
   const vu = db.prepare('SELECT km_aller FROM distance_route WHERE depart = ? AND arrivee = ?').get(a, b);
   if (vu) return { km_ar: Math.round(vu.km_aller * 2) };
   const p1 = await geocoder(depart);
-  if (!p1) return { km_ar: null, raison: `adresse de départ introuvable sur la carte (${depart})` };
+  if (!p1) return { km_ar: null, raison: `pas de code postal belge reconnu dans l'adresse de départ : tapez les kilomètres` };
   const p2 = await geocoder(arrivee);
-  if (!p2) return { km_ar: null, raison: `adresse du lieu de stage introuvable sur la carte (${arrivee})` };
+  if (!p2) return { km_ar: null, raison: `pas de code postal belge reconnu dans l'adresse du lieu de stage : tapez les kilomètres` };
+  if (p1.lat === p2.lat && p1.lon === p2.lon) {
+    db.prepare(`INSERT INTO distance_route (depart, arrivee, km_aller) VALUES (?, ?, 0)
+      ON CONFLICT(depart, arrivee) DO UPDATE SET km_aller = 0, calcule_le = datetime('now')`).run(a, b);
+    return { km_ar: 0, approche: true };
+  }
   try {
     const j = await json(`https://router.project-osrm.org/route/v1/driving/${p1.lon},${p1.lat};${p2.lon},${p2.lat}?overview=false`);
     const m = j?.routes?.[0]?.distance;
@@ -118,7 +95,7 @@ export async function kmAllerRetour(depart, arrivee) {
     if (aller > KM_ALLER_MAX) return { km_ar: null, raison: `itinéraire de ${Math.round(aller * 2)} km aller-retour : l'adresse a sans doute été mal comprise — précisez le code postal et la rue` };
     db.prepare(`INSERT INTO distance_route (depart, arrivee, km_aller) VALUES (?, ?, ?)
       ON CONFLICT(depart, arrivee) DO UPDATE SET km_aller = excluded.km_aller, calcule_le = datetime('now')`).run(a, b, aller);
-    return { km_ar: Math.round(aller * 2) };
+    return { km_ar: Math.round(aller * 2), approche: true };
   } catch (e) {
     return { km_ar: null, raison: `service d'itinéraire injoignable (${e.message})` };
   }
