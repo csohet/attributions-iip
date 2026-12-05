@@ -3753,12 +3753,18 @@ r.post('/mise-en-page', authRequired, (req, res) => {
     const num = () => (numeroter ? `<td class="n" style="color:#64748b;width:7mm">${++rang}</td>` : '');
     const thNum = numeroter ? '<th class="n" style="width:7mm">#</th>' : '';
     const tdVide = numeroter ? '<td></td>' : '';
-    const total = aDesNombres ? `<tfoot><tr class="repere">${tdVide}${colonnes.map((_, i) => {
-      if (i === 0) return `<td><b>Ensemble — ${lignes.length} ligne(s)</b></td>`;
-      if (!sommable[i]) return numerique[i] ? '<td class="n">—</td>' : '<td></td>';
-      const s2 = lignes.reduce((acc, l) => acc + (Number(Array.isArray(l) ? l[i] : 0) || 0), 0);
-      return `<td class="n"><b>${esc(Math.round(s2 * 100) / 100)}</b></td>`;
-    }).join('')}</tr></tfoot>` : '';
+    /* UNE LIGNE DE TOTAL : son libellé s'étend sur les colonnes qui n'additionnent rien, jusqu'au premier nombre — il ne se
+       coupe plus dans une colonne étroite. */
+    const premier = Math.max(1, sommable.findIndex(Boolean));
+    const ligneTotal = (lot, libelle, gras) => `${tdVide}<td colspan="${premier}">${gras ? `<b>${libelle}</b>` : libelle}</td>`
+      + colonnes.slice(premier).map((_, j) => {
+        const i = premier + j;
+        if (!sommable[i]) return numerique[i] ? '<td class="n"></td>' : '<td></td>';
+        const s2 = lot.reduce((acc, l) => acc + (Number(Array.isArray(l) ? l[i] : 0) || 0), 0);
+        const v = esc(Math.round(s2 * 100) / 100);
+        return `<td class="n">${gras ? `<b>${v}</b>` : v}</td>`;
+      }).join('');
+    const total = aDesNombres ? `<tfoot><tr class="repere">${ligneTotal(lignes, `Ensemble — ${lignes.length} ligne(s)`, true)}</tr></tfoot>` : '';
 
     /* GROUPER PAR LA PREMIÈRE COLONNE, comme le fait déjà le rendu des rapports.
        Une liste de deux cents lignes sans bande de regroupement se lit à la
@@ -3771,12 +3777,7 @@ r.post('/mise-en-page', authRequired, (req, res) => {
     const groupable = lignes.length >= 4 && distinctes.size > 1
       && distinctes.size <= Math.max(2, Math.floor(lignes.length / 2));
 
-    const sousTotal = (lot, titre) => `<tr class="repere">${tdVide}${colonnes.map((_, i) => {
-      if (i === 0) return `<td>${esc(titre)}</td>`;
-      if (!numerique[i]) return '<td></td>';
-      const s2 = lot.reduce((a, l) => a + (Number(Array.isArray(l) ? l[i] : 0) || 0), 0);
-      return `<td class="n">${esc(Math.round(s2 * 100) / 100)}</td>`;
-    }).join('')}</tr>`;
+    const sousTotal = (lot, titre) => `<tr class="repere">${ligneTotal(lot, esc(titre), false)}</tr>`;
 
     let corpsTable = '';
     if (groupable) {
