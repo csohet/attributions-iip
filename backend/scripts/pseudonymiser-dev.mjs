@@ -37,6 +37,15 @@ db.function('lucie_nom_compte', (n, e) => n || e || null);
 const h = (s, sel = '') => createHash('sha256').update(sel + '|' + String(s)).digest();
 const nombre = (s, sel) => h(s, sel).readUInt32BE(0);
 const chiffres = (s, n, sel) => { const b = h(s, sel); let o = ''; for (let i = 0; o.length < n; i++) o += String(b[i % 32] % 10); return o; };
+/* UN FAUX IBAN QUI PASSE LE CONTRÔLE (3.6.088, Charles : « pas de QR car version démo ? ») : 14 chiffres au hasard donnaient un
+   IBAN au chiffre de contrôle faux ; Lucie refuse alors le QR de paiement (chargeEpc → ibanValide), et la dev ne le montrait jamais.
+   Compte belge : 10 chiffres + leur reste modulo 97 (97 pour 0), puis la clé IBAN calculée. */
+const fauxIban = v => {
+  const base = chiffres(v, 10, 'iban'); const r = Number(BigInt(base) % 97n) || 97;
+  const bban = base + String(r).padStart(2, '0');
+  const cle = 98 - Number(BigInt(bban + '111400') % 97n);   // B=11, E=14, puis « 00 »
+  return 'BE' + String(cle).padStart(2, '0') + bban;
+};
 
 // ── Les pseudonymes ─────────────────────────────────────────────────────────────────────────────────────────────────
 const SYL = ['ba', 'de', 'li', 'mo', 'ru', 'sa', 'te', 'vi', 'no', 'ka', 'pe', 'lo', 'fu', 'ri', 'ga', 'zo', 'me', 'di', 'ta', 'ne', 'bo', 'su', 'ma', 'ke'];
@@ -155,7 +164,7 @@ function regle(table, col, type) {
   if (/registre|^rn(_norm)?$|^niss$|num(ero)?_national|^nn$/.test(n))
     return v => (v == null || v === '' ? v : chiffres(String(v).replace(/\D/g, ''), String(v).replace(/\D/g, '').length || 11, 'rn'));
   if (/(^|_)(iban|bic|compte_bancaire)($|_)/.test(n))
-    return v => (v == null || v === '' ? v : 'BE' + chiffres(v, 14, 'iban'));
+    return v => (v == null || v === '' ? v : /bic/.test(n) ? v : fauxIban(v));
   if (/^(ip|adresse_ip)$|_ip$/.test(n)) return v => (v == null ? v : '0.0.0.0');
   if (/date_naissance|naissance_le|^naissance$/.test(n))
     return v => (typeof v === 'string' && /^\d{4}/.test(v) ? `${v.slice(0, 4)}-${String(1 + nombre(v, 'mois') % 12).padStart(2, '0')}-${String(1 + nombre(v, 'jour') % 28).padStart(2, '0')}` : v);
