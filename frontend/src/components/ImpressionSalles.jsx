@@ -7,7 +7,7 @@
  *
  * UN SEUL MENU, EN TROIS ÉTAPES : 1 Pour qui ? (tout le campus, une entité — l'IIP, un département de la HELB —, puis ses sections) · 2 Quelle
  * période ? (Q1, session de janvier, Q2 projeté ; les jours pour janvier) · 3 Quoi ? (couverture, visuel, listes, statistiques). Le
- * filtre vaut pour tout le document ; le visuel garde les autres sections en gris.
+ * filtre vaut pour tout le document ; le visuel aussi : les autres sections ne paraissent pas.
  */
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';

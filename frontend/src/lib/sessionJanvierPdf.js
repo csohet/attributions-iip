@@ -64,20 +64,20 @@ const STYLE = `
 function gantt(D, P, date, g = null) {
   const L = D.examens.lignes.filter(l => l.date === date);
   const occ = new Map(P.locaux.map(l => [l.nom, []]));
-  for (const l of L) for (const [nom, n] of P.parLigne.get(l.ri)?.locaux || []) occ.get(nom)?.push({ l, n });
+  // « Pour qui ? » : seules les activités des sections choisies paraissent, les autres ne se dessinent pas.
+  for (const l of L) if (!g || g.tout || g.ligne(l)) for (const [nom, n] of P.parLigne.get(l.ri)?.locaux || []) occ.get(nom)?.push({ l, n });
   const pc = m => ((Math.min(H1, Math.max(H0, m)) - H0) / (H1 - H0)) * 100;
   const heures = Array.from({ length: (H1 - H0) / 60 + 1 }, (_, k) => k);
   const lignes = P.locaux.slice().reverse().map(lc => {
     const blocs = occ.get(lc.nom).map(({ l, n }) => {
       const r = P.parLigne.get(l.ri);
-      const autre = g && !g.tout && !g.ligne(l);   // « Pour qui ? » : les autres activités restent, en gris
-      return `<div class="bloc${r?.manque && !autre ? ' manque' : ''}" style="left:${pc(l.h1)}%;width:${pc(l.h2) - pc(l.h1)}%;background:${autre ? '#D5DCE6' : TEINTE[l.nature]};${autre ? 'color:#6B7787;' : ''}${r?.deux && !autre ? 'opacity:.82;' : ''}">${esc(l.section)}${l.annee ? ` ${esc(l.annee)}` : ''}${l.gr && !/^tous$/i.test(l.gr) ? ` gr. ${esc(l.gr)}` : ''}${n != null ? ` · ${n}` : ''}</div>`;
+      return `<div class="bloc${r?.manque ? ' manque' : ''}" style="left:${pc(l.h1)}%;width:${pc(l.h2) - pc(l.h1)}%;background:${TEINTE[l.nature]};${r?.deux ? 'opacity:.82;' : ''}">${esc(l.section)}${l.annee ? ` ${esc(l.annee)}` : ''}${l.gr && !/^tous$/i.test(l.gr) ? ` gr. ${esc(l.gr)}` : ''}${n != null ? ` · ${n}` : ''}</div>`;
     }).join('');
     return `<div class="ligne"><div class="nom">${esc(lc.nom)} <i>${lc.p1 ?? '?'} pl.</i></div><div class="piste">${heures.map(k => `<span class="heures" style="left:${(k * 60 / (H1 - H0)) * 100}%"></span>`).join('')}${blocs}</div></div>`;
   }).join('');
   return `<div class="gantt"><div class="axe">${heures.map(k => `<span style="left:${(k * 60 / (H1 - H0)) * 100}%">${8 + k} h</span>`).join('')}</div>${lignes}
     <div class="legende"><b style="background:${C.marine}"></b>écrit<b style="background:${C.bleu}"></b>cours, TP<b style="background:${C.orange}"></b>oral
-    <b style="background:#fff;outline:0.6mm solid ${C.rouge};outline-offset:-0.6mm"></b>pas assez de place${g && !g.tout ? '<b style="background:#D5DCE6"></b>les autres sections' : ''} · le chiffre = étudiants dans le local</div></div>`;
+    <b style="background:#fff;outline:0.6mm solid ${C.rouge};outline-offset:-0.6mm"></b>pas assez de place · le chiffre = étudiants dans le local</div></div>`;
 }
 
 function tableJour(D, P, date) {
@@ -146,7 +146,8 @@ function pagesStats(D, periode, g, portee = '') {
   const sect = t('Par section et bloc', [['Établ.'], ['Section'], ['Bloc'], ['Heures', 1], ['Étudiants × heures', 1], ['Locaux', 1]], S.parSection.map(o => `<tr><td class="gris">${o.etab === 'iip' ? 'IIP' : 'HELB'}</td><td>${esc(o.section)}</td><td>${esc(o.bloc || '—')}</td><td class="num">${fmt(o.heures)}</td><td class="num">${fmt(o.etuHeures)}</td><td class="num">${o.locaux}</td></tr>`));
   const barre = l => { const s = l.iip + l.helb + l.sans + l.inconnu; return s ? `<div style="display:flex;height:2.4mm;width:30mm;background:${C.pale}">${['iip', 'helb', 'sans', 'inconnu'].map(k => (l[k] ? `<span style="width:${(l[k] / s) * 100}%;background:${TEINTE_ETAB[k]}"></span>` : '')).join('')}</div>` : ''; };
   const loc = t('', [['Local'], ['Places', 1], ['Heures', 1], ['Occupation', 1], ['Remplissage', 1], ['Qui']], S.parLocal.filter(l => l.heures || l.cours).map(l => `<tr><td>${esc(l.nom)}${l.cours ? '' : ' <span class="gris">· spécialisé</span>'}</td><td class="num">${l.cap ?? '?'}</td><td class="num">${fmt(l.heures)}</td><td class="num"${l.occupation != null ? ` style="color:${NIVEAU[niveauOccupation(l.occupation)]};font-weight:700"` : ''}>${pc(l.occupation)}</td><td class="num">${pc(l.remplissage)}</td><td>${barre(l)}</td></tr>`));
-  const leg = `<div class="legende">${['iip', 'helb', 'sans', 'inconnu'].map(k => `<b style="background:${TEINTE_ETAB[k]}"></b>${ETABLISSEMENTS[k]}`).join('')} · occupation : part des heures ouvrables en semaine ; remplissage : étudiants ÷ places</div>`;
+  const presents = new Set(S.parEtab.filter(o => o.heures > 0).map(o => o.cle));
+  const leg = `<div class="legende">${['iip', 'helb', 'sans', 'inconnu'].filter(k => presents.has(k)).map(k => `<b style="background:${TEINTE_ETAB[k]}"></b>${ETABLISSEMENTS[k]}`).join('')} · occupation : part des heures ouvrables en semaine ; remplissage : étudiants ÷ places</div>`;
   return `<section class="page"><div class="tete"><div><div class="surtitre">Campus Erasme · l’utilisation des locaux${portee ? ` · ${esc(portee)}` : ''}</div><h2>${esc(nom)}</h2></div>
     <div class="chiffres"><div class="ch" style="background:${C.marine}"><b>${fmt(S.heures)}</b><span>heures sur ${S.duree} ${S.unite}</span></div>
     <div class="ch" style="background:${C.bleu}"><b>${fmt(S.etuHeures)}</b><span>étudiants × heures</span></div>
@@ -161,7 +162,7 @@ function pagesStats(D, periode, g, portee = '') {
  * `jours` : les dates de janvier retenues (toutes par défaut). Rend { html, couverture } (couverture null si non demandée).
  */
 export function documentSalles(D0, P, { nom = '', parties = { couverture: true, journee: true, liste: true }, jours: choix = null, garde: g = null, portee = '' } = {}) {
-  // « Pour qui ? » : les listes, la couverture et les chiffres ne portent que les sections retenues ; le visuel garde le reste en gris.
+  // « Pour qui ? » : les listes, la couverture et les chiffres ne portent que les sections retenues ; le visuel aussi.
   const filtre = g && !g.tout;
   const D = filtre && D0.examens ? { ...D0, examens: { ...D0.examens, lignes: D0.examens.lignes.filter(l => g.ligne(l)) } } : D0;
   const janv = !!(D.examens && P);
