@@ -11342,13 +11342,14 @@ ${(() => {
     dans les délais prévus.
   </p>
   <p class="rgpd">
-    <b>Protection des données.</b> Conformément au Règlement général sur la protection des
-    données, les informations recueillies servent uniquement à la gestion du dossier
-    administratif, à des fins pédagogiques et statistiques, et à leur transmission à la
-    Fédération Wallonie-Bruxelles dans le cadre du financement de l'enseignement. Elles ne
-    sont communiquées à aucun tiers, hormis la Fédération dans le cadre de ses missions
-    légales. Vous pouvez accéder aux données vous concernant et en demander la correction
-    auprès du secrétariat. <i>Règlement des études, article 108.</i>
+    <b>Protection des données.</b> Vos données sont traitées par le pouvoir organisateur pour
+    votre inscription, votre dossier, vos études et le financement de l'enseignement, en
+    application de ses obligations légales et de sa mission d'enseignement. Elles sont
+    communiquées, dans la mesure nécessaire, à la Fédération Wallonie-Bruxelles, aux lieux de
+    stage et à l'hébergeur de l'établissement, établi en France. Vous pouvez y accéder, les faire
+    corriger et exercer vos autres droits auprès du secrétariat ; la notice « Vos données à
+    l'Institut – étudiants », disponible au secrétariat et dans votre espace en ligne, en donne
+    le détail. <i>Règlement des études, article 108.</i>
   </p>
 </div>
 
