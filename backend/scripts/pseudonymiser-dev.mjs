@@ -184,7 +184,14 @@ db.transaction(() => {
   for (const t of tables) {
     // Les colonnes de codes (clés, types, états) ne portent pas de personnes, et les toucher casserait l'application.
     const CODES = /^(code|cle|.*_code|code_.*|type|.*_type|statut|etat|source|origine|nature|role|geste|module|categorie|unite|format|mime|cle_.*|.*_cle|slug|niveau|session)$/i;
-    const regles = Object.fromEntries(t.cols.map(c => [c.name, regle(t.name, c.name, (c.type || '').toUpperCase())]).filter(([, f]) => f));
+    // Une colonne qui référence une autre table (clé étrangère) suit EXACTEMENT le traitement de sa colonne parente :
+    // sinon l'enfant et le parent divergent et le lien se rompt (1 556 liens rompus au premier essai sur la vraie base).
+    const fk = {};
+    try { for (const f of db.prepare(`PRAGMA foreign_key_list(${q(t.name)})`).all()) if (f.to) fk[f.from] = { table: f.table, col: f.to }; } catch {}
+    const typeDe = (tb, col) => ((tables.find(x => x.name === tb)?.cols.find(x => x.name === col)?.type) || '').toUpperCase();
+    const cible = c => fk[c] ? [fk[c].table, fk[c].col] : [t.name, c];
+    const regles = Object.fromEntries(t.cols.map(c => { const [tb, col] = cible(c.name); return [c.name, regle(tb, col, typeDe(tb, col) || (c.type || '').toUpperCase())]; }).filter(([, f]) => f));
+    const exempte = c => { const [, col] = cible(c); return CODES.test(c) || CODES.test(col); };
     const pk = t.sansRowid ? t.cols.filter(c => c.pk).sort((a, b) => a.pk - b.pk).map(c => c.name) : null;
     const cle = pk ? pk.map(q).join(', ') : 'rowid AS __rid';
     // Par paquets de 2 000 lignes (la plus grosse table de la production dépasse 100 Mo) ; une requête préparée par forme.
@@ -197,7 +204,7 @@ db.transaction(() => {
         for (const c of t.cols) {
           const v = r[c.name];
           let w = regles[c.name] ? regles[c.name](v) : v;
-          if (typeof w === 'string' && !CODES.test(c.name)) w = remplacerMots(w);
+          if (typeof w === 'string' && !exempte(c.name)) w = remplacerMots(w);
           // Une colonne qui ne peut pas être vide (NOT NULL) reçoit un contenu vide, pas NULL.
           if (w === null && v !== null && c.notnull) w = Buffer.isBuffer(v) ? Buffer.alloc(0) : '';
           if (w !== v) nouv[c.name] = w;
@@ -236,7 +243,12 @@ db.transaction(() => {
 
 const apresFK = incoherences();
 console.log(`Clés étrangères incohérentes : ${avantFK} avant, ${apresFK} après.`);
-if (apresFK > avantFK) { console.error('✗ La pseudonymisation a rompu des liens entre tables.'); process.exit(1); }
+if (apresFK > avantFK) {
+  const parTable = {};
+  for (const x of db.prepare('PRAGMA foreign_key_check').all()) { const k = `${x.table} → ${x.parent}`; parTable[k] = (parTable[k] || 0) + 1; }
+  for (const [k, n] of Object.entries(parTable)) console.error(`  ${k} : ${n}`);
+  console.error('✗ La pseudonymisation a rompu des liens entre tables.'); process.exit(1);
+}
 console.log('Lignes pseudonymisées par table :');
 for (const [t, n] of compte.sort((a, b) => b[1] - a[1])) console.log(`  ${t} : ${n}`);
 db.exec('VACUUM');
