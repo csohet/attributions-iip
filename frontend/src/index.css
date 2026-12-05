@@ -1089,6 +1089,8 @@ select[multiple], select[size]:not([size="1"]) {
 .bloc-etat.sous-reserve { border-style: dashed; border-left-style: solid; }
 
 /* UNE PILE DE LIGNES SIGNALÉES = UN SEUL TABLEAU : les tuiles d'une même pile se touchent, chacune garde son liseré ; un filet les sépare, le cadre est commun. */
+/* Une pile sans rien à dire ne se dessine pas (sinon un cadre vide). */
+.pile-etats:empty { display: none; }
 .pile-etats { background: var(--c-fond_tuile, #fff); border: 1px solid var(--c-filet, rgb(var(--gris-200)));
   border-radius: var(--d-forme-carte, var(--d-rayon-carte, 14px)); padding-block: 4px; }
 .pile-etats > * + *, .pile-etats .space-y-2 > * + * { margin-top: 0 !important; }
