@@ -26,7 +26,7 @@ function QrOtpauth({ uri }) {
   useEffect(() => {
     if (!uri || !toile.current) return;
     QRCode.toCanvas(toile.current, uri, { width: 190, margin: 1,
-      color: { dark: 'var(--c-principal, #1B2B4B)', light: '#FFFFFF' } })
+      color: { dark: '#16406A', light: '#FFFFFF' } })   // (3.6.059) la bibliothèque n'accepte qu'un hexadécimal : var(--c-…) la faisait échouer, toujours
       .catch(() => setRate(true));
   }, [uri]);
   if (rate) {
