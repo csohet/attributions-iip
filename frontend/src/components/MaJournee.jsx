@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * MA JOURNÉE — EN TÊTE DE MES COURS (Charles, 28 octobre 2026 : « un aperçu de
  * ses cours du jour sous la forme d'un mini calendrier ; s'il clique dessus, il

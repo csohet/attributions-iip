@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * COMPOSER : GESTION PART DE CE QUE L'ON VEUT FAIRE (3.5.502, Charles, 16 novembre 2026 : « trop d'endroits avec trop de données ; il
  * faut penser à ce que l'on veut faire : des statistiques pour l'école ou une section ; visant les étudiants, les profs ou les finances ;

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LA LIGNE DU TEMPS DU SECRÉTARIAT (3.5.057, Charles, 2 novembre 2026 : « un zoom qui passe de l'horaire total à une vue
  * des semaines, puis zoom dans chaque semaine, genre ligne du temps ; supprimer des jours et les reporter ; donner une
  * semaine puis ajouter ailleurs avec un assistant ; les moments chauds et creux ; les grands moments »).

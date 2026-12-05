@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE RELAIS DE MES COURS, CÔTÉ ÉCRAN (3.5.137, Charles, 6 novembre 2026 : « TOUTES les fonctionnalités de Mes cours passent dans
  * l'espace enseignant »). Les écrans de Mes cours sont ceux de Lucie, repris tels quels : ils appellent « /api/… ». Ici, ces appels

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LA FICHE DU COURS (3.5.129) — onglet « Le cours » de Mes cours. Ce que le professeur doit savoir de son cours : l'unité,
  * les périodes, l'autonomie, l'évaluation (examens et remédiation), les acquis avec leur part dans le cours, et le passage du
  * programme du dossier pédagogique qui concerne ce cours. Serveur : `GET /api/mes-cours/:cours/fiche` ; le programme vient du

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES PAYS — une liste fermée (Charles, 3 octobre 2026). La nationalité se
  * tapait : « Cameroun », « Camerounais », « CAMEROUN », « BurkinaFaso »… pour un

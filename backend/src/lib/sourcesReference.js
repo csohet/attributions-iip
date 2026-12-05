@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES SOURCES DES RÉFÉRENTIELS (3.5.450, Charles, 14 novembre 2026 : « j'essaie de te donner tout ce que je trouve comme données
    pour que nous puissions croiser les données et avoir des bases solides » ; tranché : une page où la direction dépose les fichiers,
    Lucie en tire les TOTAUX et ne garde rien de personnel ; chaque comparaison renvoie à sa source).

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* Banc d'essai du budget des sections (docs/contexte/guide-budget-sections.md).
    node test/budget.mjs — code de sortie non nul au premier faux.
    Une base vide, les tables minimales, puis : les enveloppes du guide (126.437 €), la bascule

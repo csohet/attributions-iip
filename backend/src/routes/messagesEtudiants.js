@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES MESSAGES AUX ÉTUDIANTS, CÔTÉ ÉCOLE (3.1.516). Le métier et les droits : lib/messagesEtudiants.js.
  * Secrétariat et direction : à tous ; coordination : ses sections ; enseignants : les inscrits de leurs UE.

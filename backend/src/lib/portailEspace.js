@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * MON PARCOURS ET MES FRAIS, DANS L'ESPACE DE L'ÉTUDIANT (3.1.517, Charles, 30 octobre 2026 : « toutes les infos de son
  * ou ses inscriptions, le schéma de capitalisation… » ; maquettes du projet du portail, écrans 5 et 8).

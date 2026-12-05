@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * contrat_expert.js — LE CONTRAT D'EMPLOI D'UN EXPERT (Charles, 27 septembre
  * 2026 : « à mettre en page comme notre contrat de travail ; c'est le contrat

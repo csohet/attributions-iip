@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES VISITES DE STAGE ET LA FICHE DE TRANSPORT (3.5.058, Charles, 2 novembre 2026 : « que les chargés de cours qui
  * suivent des étudiants en stage placent dans leur agenda leurs visites, avec le lieu de stage lié à l'étudiant ; et

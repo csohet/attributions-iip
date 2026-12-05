@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* UNE CASE COCHÉE SE NOIRCIT, ELLE NE SE CROISE PAS (3.5.678, Charles, 24 novembre 2026 : « pour le formulaire carte
    bancaire, tu mets des moches croix. Je préfère que tu complètes la case en la noircissant. D'ailleurs pour TOUS les
    formulaires avec cases »). Une seule règle pour les trois façons dont Lucie coche :

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE MODE D'EMPLOI EN PDF, AU MODÈLE DU KIT FeLSI (3.1.521 ; refait en 3.5.032, Charles, 1er novembre 2026 : « je veux
  * que tu fasses évoluer le design vers le modèle microcertif de la FeLSI » — le kit « Microcertifications » qu'il a

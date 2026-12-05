@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES REFUS EN SECONDE SESSION ET LE PAE (3.5.029, Charles, 1er novembre 2026). À la clôture d'une séance de seconde
  * session, Lucie signale chaque refusé dont le PAE porte des unités qui ont l'unité refusée en prérequis (en cascade).

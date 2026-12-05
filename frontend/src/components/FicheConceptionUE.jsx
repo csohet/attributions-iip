@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LA FICHE DE CONCEPTION D'UNE UE (3.5.783, Charles, 28 novembre 2026 : « je pense d'abord au pédagogique… J'analyse chaque UE :
    est-ce un cours unique, un cours en plusieurs modules (activités différentes) ? L'évaluation : continue, des contrôles, un examen —
    en fin d'UE, pas forcément en session. Une remédiation ? Une seconde session ? C'est le fameux verre en étapes : cours = activités ;

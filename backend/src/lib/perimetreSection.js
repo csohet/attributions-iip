@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // QUI EST BORNÉ À SES SECTIONS (3.1.481, Charles, 30 octobre 2026, en aperçu comme Natacha Boulengier,
 // coordination : « elle voit des choses du TIM »). La direction, le secrétariat, l'administrateur et l'éditeur

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES FINANCEMENTS PAR SECTION ET PAR DÉPARTEMENT DE L'ASBL (3.5.511, Charles, 17 novembre 2026 : « un tableau des financements de
    chaque section et département de l'ASBL : salaires, financements, nombre d'étudiants »). Les chiffres viennent de
    GET /api/pilotage/financements (lib/financementsAsbl.js) : les comptes de l'ASBL, les étudiants et ETP de la HELB et de Lucie. */

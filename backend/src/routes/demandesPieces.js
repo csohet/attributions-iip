@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) Les demandes de pièces des étudiants (3.5.645) : la liste et le traitement, secrétariat et direction. */
 import { Router } from 'express';
 import { authRequired } from '../middleware/auth.js';

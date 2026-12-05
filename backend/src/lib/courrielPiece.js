@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * UNE PIÈCE DANS LE CORPS D'UN COURRIEL NE SE MET PAS EN PAGE COMME SUR PAPIER.
  *

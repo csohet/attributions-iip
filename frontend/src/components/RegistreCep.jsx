@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE REGISTRE DU CONGÉ-ÉDUCATION PAYÉ (audit du 28 octobre 2026 : la route
  * `/api/cep/registre` existait, aucun écran ne l'appelait — « le registre CEP dans le

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { ouvrirOngletAttente } from './ongletAttente.js';
 /**
  * VOIR L'ESPACE COMME LA PERSONNE (3.1.518 pour l'étudiant, 3.5.084 pour l'enseignant ; Charles : « dans la barre bleue,

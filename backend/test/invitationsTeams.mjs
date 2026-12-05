@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* Banc des invitations Teams (3.5.666). node test/invitationsTeams.mjs — Graph n'est jamais appelé pour de vrai : fetch simulé. */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucie-teams-'));

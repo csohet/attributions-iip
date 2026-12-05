@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Logo IIP — FOND BLANC (27 septembre 2026).
 // Ce fichier portait un PNG SANS TRANSPARENCE, sur fond noir : le diplôme et
 // les modèles de l'éditeur sortaient avec un pavé noir autour du logo. Il

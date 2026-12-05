@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LE RAPPEL DES IMPAYÉS (3.5.923, Charles : « envoyer depuis Finances un rappel aux étudiants en dette » ; tranché : en lot et fiche
  * par fiche ; courriel à l'adresse d'institut avec le montant et le QR ; texte proposé, modifiable). En lot (Étudiants → rail) : tous les
  * redevables, filtrables par section, cochés d'office. Depuis la fiche : `ids` = l'étudiant. Le serveur compose chaque courriel. */

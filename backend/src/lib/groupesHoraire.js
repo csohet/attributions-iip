@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES GROUPES DE L'HORAIRE (3.5.717, Charles, 25 novembre 2026 : le document « Groupes 250-255-259-252 » de TIM ; tranché :
    « groupes de l'horaire, à importer »). L'horaire importé d'Hyperplanning numérote les groupes d'une séance (« 3 », « 3+4 ») ; la
    répartition et les ATTRIBUTIONS de ces UE les nomment par des lettres, sur lesquelles repose la liste de chaque professeur. Plutôt

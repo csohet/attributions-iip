@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE PAE EN LIGNE, CÔTÉ ÉCOLE (3.1.515, Charles, 30 octobre 2026 : « l'étudiant choisit, la coordination valide ou
  * corrige » ; « une fenêtre fixée par la direction »). Les propositions envoyées par les étudiants depuis leur espace :

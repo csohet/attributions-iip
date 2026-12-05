@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * RÉPARTIR LES LIGNES D'UNE UE ENTRE DEUX ORGANISATIONS (Charles, 30 septembre
  * 2026). Le tronc commun d'Optométrie est suivi aussi par les orthoptistes :

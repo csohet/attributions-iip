@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES ABSENCES AU-DELÀ DU SEUIL (Charles, 28 octobre 2026 : « possibilité
  * d'alerte pour qui en a besoin — l'étudiant dépasse le seuil —, ou mail à

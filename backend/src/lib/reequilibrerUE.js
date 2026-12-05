@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * RÉÉQUILIBRER LES COURS ET L'AUTONOMIE D'UNE UE (3.5.875, Charles, 1er décembre 2026, UE 255 : « un outil pour solutionner ce
  * problème de répartition ; une aide qui va proposer de mettre XX en autonomie » ; tranché : basculer le surplus vers l'autonomie

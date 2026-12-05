@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
  * POUR QUI ? — LES ENTITÉS ET LES SECTIONS DU CAMPUS (3.5.946, Charles, 3 décembre 2026 : « je dois pouvoir choisir les sections, par

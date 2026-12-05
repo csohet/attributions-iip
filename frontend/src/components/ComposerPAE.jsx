@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useTransfertsFermes } from '../lib/transferts.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconLayoutGrid, IconAlertTriangle, IconChecks, IconLock, IconCheck, IconX } from '@tabler/icons-react';

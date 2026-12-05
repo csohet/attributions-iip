@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // L'ATTESTATION D'INSCRIPTION (3.5.352, Charles, 12 novembre 2026 : « je veux ce document dans Éditions avec la nouvelle
 // mise en page » — la « Lettre 1 » du secrétariat, un Word rempli à la main : allocations familiales, mutuelle, CPAS…).

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE SUIVI DE SANTÉ DES ÉTUDIANTS (3.5.283, Charles, 10 novembre 2026, d'après la note du secrétariat : « l'étudiant reçoit sa
  * convocation du CESI ; après la visite médicale, le CESI nous envoie le formulaire de santé… organisme CESI, date de l'examen…

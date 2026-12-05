@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 import { couleurBloc } from '../lib/blocs.js';
 import { dec } from '../lib/nombres.js';

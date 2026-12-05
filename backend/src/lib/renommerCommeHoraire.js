@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) RENOMMER LES GROUPES COMME L'HORAIRE (3.5.719, Charles, 25 novembre 2026 : « d'abord, il faut renommer les groupes comme
    Marie » ; tranché : « les numéros de Marie partout »). Les UE de TIM se donnent, dans l'horaire, à des groupes NUMÉROTÉS (« 3 »,
    « 3+4 », « 1+2+5+6 ») ; la répartition et les attributions les nommaient par des lettres. Pour chaque cours et chaque activité

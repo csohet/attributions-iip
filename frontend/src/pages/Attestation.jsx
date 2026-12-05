@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
 let LOGO_IIP = ''; // l'image de l'établissement (lib/identite.js, 3.1.253)

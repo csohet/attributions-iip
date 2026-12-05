@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA PORTE DE L'ÉTUDIANT POUR LA PRÉSENCE PAR QR (28 octobre 2026).
  *

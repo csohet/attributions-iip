@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /* LES PROCÉDURES ET LES DÉCISIONS DE LA FWB DANS LE DOSSIER DE L'ÉTUDIANT (3.5.857, Charles : « un lien entre les procédures et le
    dossier des étudiants ; on doit pouvoir déposer les décisions reçues de la FWB »). Fiche → Dossier. Direction et secrétariat

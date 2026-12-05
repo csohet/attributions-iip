@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) Les points du 21 et du 22 novembre 2026 (3.5.613 → 3.5.645) : la demande de pièce de l'étudiant, Mes cours par bloc, les Éditions
    des professeurs en volets, le budget modifiable dans la liste, les attributions, « Qui s'est connecté », le thème Lucie V4. Même forme
    que les autres compléments. */

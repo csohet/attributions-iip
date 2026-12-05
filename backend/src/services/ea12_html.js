@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * ea12_html.js — Génération du formulaire EA12 en HTML pur, prêt pour window.print().
  * Reproduit fidèlement la mise en page officielle FWB (Annexe 1 bis PS, 2 pages A4).

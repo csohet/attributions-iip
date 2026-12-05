@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Usage: node /app/scripts/import-ues.js
 // Lit /tmp/ues_export.json et fait un INSERT OR REPLACE dans la DB courante.
 import Database from 'better-sqlite3';

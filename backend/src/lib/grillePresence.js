@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
  * LA GRILLE DE PRÉSENCE (Charles, 28 octobre 2026 : « une liste de présence au
  * format tableau — les étudiants en lignes, les séances en colonnes ; par cours

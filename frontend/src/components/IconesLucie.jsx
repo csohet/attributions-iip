@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES ICÔNES DESSINÉES POUR LUCIE — quand la bibliothèque n'a pas le dessin.
  * Même grammaire que Tabler (24 × 24, trait arrondi), mêmes props (size, stroke).

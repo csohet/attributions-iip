@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /* LES NOMS DE LA DÉMONSTRATION (3.6.051, Charles, 4 décembre 2026 : « HELB devient HEAF, l'établissement c'est EACS »).
    Une base de démonstration (`base_demonstration`) porte `demo_noms` ({ "IIP": "EACS", "HELB": "HEAF" }), rendu par /api/version.

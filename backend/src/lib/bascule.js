@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LA BASCULE DES PROFESSEURS VERS LEUR ESPACE (3.5.212, Charles, 7 novembre 2026 : « fixer la date de bascule » ; règle du
 // 6 novembre : « les enseignants ne pourront plus se connecter à Lucie — Lucie est coupée en 3 »).

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) QUATRE LISTES QUI MANQUAIENT (3.5.652, Charles, 22 novembre 2026 : « avons-nous pensé à toutes les listes utiles pour les
    étudiants ? »). Les mouvements de l'année, les PAE non confirmés ou contestés, la seconde session et les décisions, les dossiers
    incomplets. Chacune rend des lignes ; le catalogue des rapports (routes/rapports.js) les met en tableau et en Excel. `sections` :

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE CONTRÔLE DES NOTES DE DÉCISION (Charles, 30 septembre 2026, après
  * KOANANG WANDJI, UE 261 : « réussi » enregistré à 0, PV à 13, attestation

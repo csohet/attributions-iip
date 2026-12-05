@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE SCHÉMA EN COUCHES (3.1.48, Charles, 5 octobre 2026 : « le tracé des
  * schémas, à reprendre avec une autre méthode : oui »).

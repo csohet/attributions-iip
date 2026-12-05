@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES PRÉSENCES D'UN COURS, SÉANCE PAR SÉANCE (Charles, 29 septembre 2026 :
  * « idéalement depuis Mes cours, encodé par le prof »).

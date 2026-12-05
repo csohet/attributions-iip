@@ -1,14 +1,59 @@
 Lucie — application de gestion académique
 Copyright © 2025-2026 Charles Sohet. Tous droits réservés.
 
-Lucie a été conçue et développée par Charles Sohet. La présente version est adaptée à l'Institut Ilya Prigogine
-(enseignement pour adultes, Fédération Wallonie-Bruxelles), qui en a l'usage.
+1. L'AUTEUR
 
-Aucune partie de ce logiciel — code source, schéma de données, interface, textes, mode d'emploi, illustrations, logo de
-Lucie — ne peut être reproduite, adaptée, distribuée ou exploitée hors de cet usage sans l'autorisation écrite de son
-auteur.
+Lucie a été conçue et développée par Charles Sohet, qui en est l'auteur au sens du Code de droit économique, livre XI
+(« Propriété intellectuelle »), titre 5 (droit d'auteur) et titre 6 (programmes d'ordinateur). Sa conception — l'analyse
+du métier, l'architecture, le modèle de données, les règles de calcul, l'organisation des écrans, les textes, le mode
+d'emploi et l'identité visuelle — résulte de ses choix libres et créatifs ; elle est une création intellectuelle propre
+à son auteur.
 
-LE LOGO DE LUCIE — la figure de la constellation de la Vierge, le L tracé sur trois de ses étoiles (τ, Spica, Zaniah) et
-le mot « Lucie » — est une création originale de Charles Sohet, protégée par le droit d'auteur (Code de droit économique,
-livre XI). Il ne peut être reproduit, modifié ni utilisé hors de Lucie, sous aucune forme, sans l'autorisation écrite
-de son auteur. Il n'appartient pas à l'établissement qui a l'usage de Lucie.
+La présente version est adaptée à l'Institut Ilya Prigogine (enseignement pour adultes, Fédération Wallonie-Bruxelles),
+qui en a l'usage. Cet usage ne vaut ni cession ni licence au-delà de ce qui est expressément convenu par écrit avec
+l'auteur.
+
+2. CE QUI EST PROTÉGÉ
+
+Le programme d'ordinateur est protégé par le droit d'auteur comme une œuvre littéraire (CDE, art. XI.294 et XI.295),
+y compris son matériel de conception préparatoire. La protection couvre toute forme d'expression : code source et code
+objet, schéma et structure de la base de données (CDE, art. XI.186 et s.), interfaces, textes, mode d'emploi, guides,
+modèles de documents, illustrations et logo.
+
+3. LES DROITS RÉSERVÉS
+
+Sont réservés à l'auteur, sauf autorisation écrite et préalable de sa part (CDE, art. XI.165 et XI.298) :
+  - la reproduction, permanente ou provisoire, de tout ou partie du programme, par quelque moyen que ce soit ;
+  - la traduction, l'adaptation, l'arrangement et toute autre transformation, ainsi que la reproduction du programme
+    qui en résulte ;
+  - la distribution, la location, la mise à disposition du public et la communication au public, sous quelque forme
+    que ce soit.
+
+Seuls sont permis, dans les limites et aux conditions de la loi, les actes que les articles XI.299 et XI.300 du CDE
+réservent à l'utilisateur légitime (usage conforme à la destination, correction d'erreurs, copie de sauvegarde,
+observation du fonctionnement, décompilation aux seules fins d'interopérabilité). Aucune autre exception n'est
+consentie.
+
+4. LES DROITS MORAUX
+
+L'auteur conserve ses droits moraux (CDE, art. XI.165, § 2, et XI.297) : le droit d'être reconnu comme l'auteur de
+Lucie et le droit de s'opposer à toute modification ou atteinte à l'œuvre qui porterait préjudice à son honneur ou à
+sa réputation. Les mentions d'auteur portées dans le programme, ses écrans, ses documents et ce fichier ne peuvent être
+ni retirées, ni modifiées, ni masquées.
+
+5. LE LOGO DE LUCIE
+
+La figure de la constellation de la Vierge, le L tracé sur trois de ses étoiles (τ, Spica, Zaniah) et le mot « Lucie »
+forment une création originale de Charles Sohet, protégée par le droit d'auteur. Le logo ne peut être reproduit,
+modifié ni utilisé hors de Lucie, sous aucune forme, sans l'autorisation écrite de son auteur. Il n'appartient pas à
+l'établissement qui a l'usage de Lucie.
+
+6. DURÉE ET SANCTIONS
+
+Le droit d'auteur dure toute la vie de l'auteur et soixante-dix ans après son décès (CDE, art. XI.166). Toute atteinte
+méchante ou frauduleuse constitue le délit de contrefaçon (CDE, art. XI.293 et XV.104) et peut faire l'objet d'une
+action en cessation, d'une saisie-description et d'une demande de dommages et intérêts.
+
+7. CONTACT
+
+Toute demande d'autorisation s'adresse par écrit à l'auteur, Charles Sohet.

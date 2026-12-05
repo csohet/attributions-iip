@@ -1,4 +1,4 @@
-# Le portail des étudiants — mise en place sur le VPS (Jérôme)
+# Le portail des étudiants — mise en place sur le VPS
 
 Version 3.1.477. **Pour la mise en production 3.5.001, suivre `MISE-EN-PRODUCTION-3.5.md`** (même installation, dans
 l'ordre qui évite les pièges — les secrets AVANT le nouveau docker-compose). Depuis 3.5.001, aucun étudiant n'entre tant
@@ -20,7 +20,7 @@ Seul **Caddy** est sur les deux réseaux. Lucie atteint le portail par `http://c
 mène qu'au port interne du portail, et avec le jeton `PORTAIL_JETON`. Le portail ne peut pas appeler Lucie : il
 n'envoie même pas de courriel — il inscrit une demande que Lucie relève, vérifie et compose.
 
-## Installation (une fois, sous `<compte-jerome>`, dans /opt/lucie)
+## Installation (une fois, sous `<compte-technicien>`, dans /opt/lucie)
 
 1. **DNS** : deux enregistrements A (ou CNAME) vers le VPS : `etudiants.lucie-iip.be` et `etudiants-dev.lucie-iip.be`.
 2. **Quatre secrets** dans `/opt/lucie/.env` (chacun fabriqué séparément, jamais réutilisé, jamais écrit ailleurs) :

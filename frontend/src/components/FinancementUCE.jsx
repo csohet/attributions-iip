@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* CE QUE LA SECTION ENGAGE, COÛTE ET RAPPORTE (3.5.549, Charles, 18 novembre 2026 : « composer n'est pas un bilan comptable ; montrer
    ce qui est engagé, ce que cela donne en salaire, ce que l'on rapporte » ; resserré en 3.5.552 sur la maquette validée : quatre tuiles,
    huit colonnes regroupées sous « ce qu'elle rapporte » et « ce qu'elle coûte », jamais un montant coupé, la ligne d'ensemble en tête,

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useEffect, useState } from 'react';
 import { IconBriefcase, IconSend, IconCheck, IconClock } from '@tabler/icons-react';
 import { ListeEtats, LigneEtat, PastilleEtat, Encadre } from './ui.jsx';

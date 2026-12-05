@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * (CS) LES PLAGES D'EXAMEN (3.5.936, Charles, 3 décembre 2026 : « pour les plages d'examens, je dois pouvoir choisir des jours
  * différents et prévoir des heures (de XX à XX), calibrer le temps de passage, prévoir des pauses et que Lucie fixe les plages » ;

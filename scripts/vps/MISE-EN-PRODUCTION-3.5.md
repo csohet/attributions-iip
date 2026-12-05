@@ -1,11 +1,11 @@
-# Mise en production 3.5.001 et installation de l'espace des étudiants — pas à pas (Jérôme)
+# Mise en production 3.5.001 et installation de l'espace des étudiants — pas à pas
 
 Rédigé le 30 octobre 2026 pour la version **3.5.001** (`main` = `develop`).
-Tout se fait sur le VPS, sous `<compte-jerome>`, dans `/opt/lucie`. **Une commande à la fois** : on lit la réponse
+Tout se fait sur le VPS, sous `<compte-technicien>`, dans `/opt/lucie`. **Une commande à la fois** : on lit la réponse
 avant de passer à la suivante.
 
 Les noms réels des comptes ne s'écrivent pas ici : `<compte-admin>` est le compte d'origine OVH (celui qui détient
-l'identifiant du registre des images), `<compte-jerome>` est le tien.
+l'identifiant du registre des images), `<compte-technicien>` est le tien.
 
 ---
 

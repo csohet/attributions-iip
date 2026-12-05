@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA CHARGE BLOC PAR BLOC, ET LES POSTES DE COORDINATION HELB (3.5.491, Charles, 16 novembre 2026 : « je veux intégrer la partie
  * bloc 1, 2 et 3, ainsi que la partie coordination — dans la gestion, important »). Les mêmes chiffres que le « Rapport de charge

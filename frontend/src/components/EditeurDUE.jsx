@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'ÉDITEUR DE LA DUE — PEU DE CHOIX, LE STYLE LUCIE (Charles, 8 octobre 2026 :
  * « il ne faut pas donner trop de choix au niveau mise en page »).

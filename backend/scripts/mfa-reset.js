@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // mfa-reset.js — Déblocage du second facteur en ligne de commande.
 //

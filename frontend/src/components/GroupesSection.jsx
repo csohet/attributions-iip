@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES GROUPES DE LA SECTION (3.5.759, Charles, 26 novembre 2026 : « une fenêtre qui me permet de voir, pour chaque UE, chaque
    cours, chaque activité, les groupes… pour changer en un coup » ; tranché : un tableau à modifier sur place). Une ligne par
    attribution, rangée par UE puis cours et activité : professeur, périodes, groupe. Le groupe se change sur la ligne (Ts, A, B, C…,

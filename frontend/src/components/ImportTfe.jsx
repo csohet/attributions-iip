@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * IMPORTER DES TFE (3.1.378, Charles, 15 octobre 2026 : « je souhaite importer des données de TFE »).
  * Trois formes de fichier, une seule porte : un tableur (xlsx, ods, csv — « Étudiant.e | Titre », ou

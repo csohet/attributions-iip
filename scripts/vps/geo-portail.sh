@@ -8,7 +8,7 @@
 # Le portail relit les fichiers d'eux-mêmes (dans la minute) : aucun redémarrage.
 # Une liste téléchargée vide ou trop courte N'EST PAS posée : l'ancienne reste.
 #
-# Une fois, sous <compte-jerome> :  sudo sh /opt/lucie/geo-portail.sh
+# Une fois, sous <compte-technicien> :  sudo sh /opt/lucie/geo-portail.sh
 # Chaque semaine (crontab de root) :  17 4 * * 1  sh /opt/lucie/geo-portail.sh >> /var/log/geo-portail.log 2>&1
 # ─────────────────────────────────────────────────────────────────────────────
 set -eu

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
  * LE RECOURS EN LIGNE (3.5.658, Charles, 23 novembre 2026 : « dans le module étudiant, ajouter la possibilité de faire un
  * recours s'il reçoit des résultats en deuxième session » ; « il faut intégrer le module de recours dans l'espace étudiant »).

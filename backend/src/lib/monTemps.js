@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * MON TEMPS — L'ÉCRAN DU PERSONNEL (3.5.301, Charles, 10 novembre 2026 : « mon personnel me dit que cette gestion du temps de
  * travail, de l'agenda de l'école, est un peu complexe » ; maquette validée : docs/maquettes/mon-temps.html).

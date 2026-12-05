@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES FRAIS ESTIMÉS À CÔTÉ DU PAE EN LIGNE (3.1.526, Charles, 30 octobre 2026). Pendant qu'il coche ses unités,
  * l'étudiant voit ce que son programme lui coûterait — une ESTIMATION : ce qui fait foi reste la note de frais.

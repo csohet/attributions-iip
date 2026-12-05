@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* IMPORTER ET PROPOSER UNE AMÉLIORATION, DANS LA BARRE DU HAUT (3.5.130, Charles : « simplifier les menus »). Ils étaient sur
  * chaque rail ; « Importer » ne paraît que sur un axe qui en a une porte (`lib/barreOutils.js`), « Proposer une amélioration »
  * partout. */

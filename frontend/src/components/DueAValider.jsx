@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES DUE À VALIDER (3.5.657, Charles, 22 novembre 2026 : « je veux valider » — Loubna ROUGUI avait soumis quatorze DUE de
    Psychomotricité). Une seule fenêtre pour la direction : les DUE soumises par leur rédacteur, pas encore validées ; pour chacune,
    le croisement et des pondérations conformes ou non (la règle de l'atelier de l'unité, `etats`), un aperçu de la DUE, et

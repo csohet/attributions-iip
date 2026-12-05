@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE PLAN DES BÂTIMENTS P ET R (3.5.880, Charles, 1er décembre 2026 : « un carré est un local ; P1 = niveau 1, P3 = niveau 3 ; des
  * rectangles du plus petit au plus grand par niveau, puis pour tout le bâtiment » ; retenus : les trois projets et les carrés en tête).

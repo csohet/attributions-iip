@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LA JOURNÉE EN TUILES (3.5.738, Charles, 26 novembre 2026 : « je ne trouve pas cette fenêtre jolie ; ce que je veux, c'est
    l'horaire en tuiles, mais de la journée, avec tous les détails, et la possibilité de faire des ajustements de profs ; il faut
    penser visuel »). Un clic sur le jour de l'Horaire de la semaine : la journée à l'échelle des heures, une colonne par séance en

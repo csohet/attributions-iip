@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * annexe1.js — Formulaire standard pour l'obtention d'un visa ou d'un titre de
  * séjour en tant qu'étudiant (ressortissant d'un pays tiers).

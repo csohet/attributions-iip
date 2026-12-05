@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE JOURNAL DES MODIFICATIONS — FICHES, PAE, RÉSULTATS ET NOTES (3.1.47,
  * Charles, 5 octobre 2026 : « je ne vois aucun geste de Florian ni de Mélina,

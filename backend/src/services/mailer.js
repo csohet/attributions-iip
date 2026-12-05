@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * mailer.js — Service d'envoi d'e-mail pour Lucie
  * Configuration en base (Configuration → Courriels), variables d'environnement

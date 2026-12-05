@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE CARNET DE COTES (Charles, 28 octobre 2026 : « encoder des notes — des tests
  * par exemple — pour gagner du temps »). Une face de Mes cours, à côté de la

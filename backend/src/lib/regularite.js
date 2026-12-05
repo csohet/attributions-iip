@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA RÉGULARITÉ AU PREMIER ET AU CINQUIÈME DIXIÈME (Charles, 28 octobre 2026 :
  * « une colonne pour la régularité ; présent de manière régulière (60 %) : R sur

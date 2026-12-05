@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES ENDROITS DE LUCIE — ce que la recherche propose (Charles, 3 octobre
  * 2026 : « un champ rechercher qui propose les endroits où aller ; par exemple

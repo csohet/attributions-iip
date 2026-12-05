@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { COINS, coinsDe } from '../lib/design.js';
 
 /* LES COINS À ARRONDIR, UN PAR UN (12 octobre 2026, Charles). Une petite tuile et ses quatre coins :

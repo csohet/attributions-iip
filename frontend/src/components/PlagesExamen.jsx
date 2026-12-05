@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES PLAGES D'EXAMEN (3.5.936, Charles : « choisir des jours différents, prévoir des heures (de XX à XX), calibrer le temps de
  * passage, prévoir des pauses, et que Lucie fixe les plages » ; maquette A validée : réglages à gauche, agenda calculé à droite).
  * Chaque changement est recalculé par le serveur (POST /api/calendrier/plages/calcul, réglages gardés) ; « Fixer les plages »

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* QUI FAIT QUOI (3.5.066, Charles, 2 novembre 2026 : « analyse qui fait quoi, ce qui n'est pas fait et la demande de charge…
  * et à qui »). Gestion → Équipe → Qui fait quoi, pour la direction : ce que chacun a fait dans Lucie sur la période, ce qui
  * attend (VA, présences, PAE, séances, échéances, tâches), par personne et par section, avec « Confier » sur chaque ligne —

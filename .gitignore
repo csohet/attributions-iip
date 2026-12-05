@@ -23,3 +23,9 @@ backend/data/*.xlsx
 # et les masquer d'avance les rendrait invisibles le jour où on en voudra.
 .claude/launch.json
 dist-portail/
+
+# Récit, décisions et historique : sur le Mac de l’auteur seulement (5 décembre 2026)
+CLAUDE.md
+CHANGELOG.md
+docs/
+GUIDE-INSTALLATION-SYNOLOGY.md

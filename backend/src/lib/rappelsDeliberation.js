@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES RAPPELS DE LA DÉLIBÉRATION (3.1.523, étape 2 — analyse : docs/contexte/analyse-rappels-2026-10-30.md, P1 à P4,
 // C1, C4, S1, S2, D3). Tranché par Charles le 30 octobre 2026 : la date est rappelée à J-10 et J-3, le DERNIER DÉLAI

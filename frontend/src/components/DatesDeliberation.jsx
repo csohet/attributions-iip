@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES DATES DES DÉLIBÉRATIONS DE MES UNITÉS (3.5.141, Charles, 6 novembre 2026 : « pour les UE, la liste des dates de délibération
    (date et heure), S1 et S2 »). Lues de `GET /api/mes-cours/deliberations` : une ligne par unité, la 1re et la 2e session côte à
    côte, une ligne par organisation quand l'unité se délibère par organisation. `ue` limite à une unité. */

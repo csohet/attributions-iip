@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * TOUTES LES PIÈCES D'UN ÉTUDIANT, EN UNE LISTE (Charles, 29 septembre 2026 :
  * « je dois pouvoir sortir TOUS les documents étudiants depuis Éditions —

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES PRESTATIONS MENSUELLES DES EXPERTS (3.5.241, Charles, 8 novembre 2026 — relevé des documents MDP ; circulaire de rentrée
 // IIP 2026-2027 : « pour les experts, la fiche de prestations est à envoyer à service.rh@institut-prigogine.be au plus tard le

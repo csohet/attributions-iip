@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useState, useEffect } from 'react';
 import { dec } from '../lib/nombres.js';
 import { selectionEtudiants } from '../lib/selectionEtudiants.js';

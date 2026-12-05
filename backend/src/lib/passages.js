@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES PASSAGES D'UN EXAMEN (3.5.284, Charles, 10 novembre 2026 : « pour les dates d'examens, il peut y avoir plusieurs groupes et
  * donc plusieurs dates ; un même cours peut être coupé en parties, avec des listes d'étudiants » ; tranché : un examen a des

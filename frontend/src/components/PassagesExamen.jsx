@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES PASSAGES D'UN EXAMEN (3.5.284, Charles : « plusieurs groupes et donc plusieurs dates ; un même cours coupé en parties, avec des
  * listes d'étudiants »). Fenêtre ouverte depuis le calendrier des sessions, sous chaque cours : un passage = une partie (facultatif :
  * écrit, oral, partie 1…), une date, une heure, un local, et SES étudiants — tous, des groupes de la répartition (ou une

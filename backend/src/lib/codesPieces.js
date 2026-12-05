@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES CODES DES PIÈCES ÉTUDIANTES (3.5.376, Charles, 12 novembre 2026 : « numéroter les types de documents étudiants, ils deviennent
 // nombreux ; et peut-être des codes couleurs » ; tranché : par famille — R-01, I-01… — ; à l'écran, sur la pièce imprimée, et une

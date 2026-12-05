@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES DEMANDES DE PIÈCES DES ÉTUDIANTS (3.5.645, Charles, 22 novembre 2026 : « un étudiant peut-il faire une demande de document
    qu'il n'aurait pas ? » ; tranché : au secrétariat). L'étudiant choisit une pièce dans une liste fermée (ou « autre », avec une phrase)
    depuis Mes documents ; le portail la note, Lucie la relève et la range ici ; le secrétariat en lit le compte dans le récapitulatif

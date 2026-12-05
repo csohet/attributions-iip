@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * fake-data.js — Génération de données fictives réalistes pour les professeurs.
  * Utilisé UNIQUEMENT en environnement de développement pour anonymiser la base

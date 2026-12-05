@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE LOGO DU MODE D'EMPLOI : UNE CARTE DES CHAPITRES (3.1.487, Charles : « dans le mode d'emploi il se dessine aussi,
  * et chaque étoile devient un des thèmes du mode d'emploi »).

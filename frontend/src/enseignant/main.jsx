@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'ESPACE ENSEIGNANT — UNE ENTRÉE À PART (3.5.076, derrière le mur, comme le site des étudiants). Construit avec lui
  * (`vite.portail.config.js`). Il ne parle qu'au portail (/api/enseignant) ; les écrans de Mes cours qu'il reprend (3.5.137) passent

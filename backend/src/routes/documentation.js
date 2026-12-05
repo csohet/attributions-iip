@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — DOCUMENTATION : le corpus, ses versions, et la prise de connaissance
 //
@@ -227,7 +228,7 @@ export function etatLecture(documentId, utilisateurId) {
 
 /** Le nom de celui qui publie ou retire — son NOM, pas son adresse. Le jeton
  *  porte `nom` ; `nom_complet` n'y a jamais été, si bien que les versions
- *  s'affichaient « publiée par jerome@… ». */
+ *  s'affichaient « publiée par » suivi d'une adresse. */
 const auteur = u => u?.nom || u?.nom_complet || u?.email || null;
 
 /** La dernière version publiée d'un document — celle qui fait foi. */

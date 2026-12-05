@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES BROUILLONS PRÉPARÉS D'UN TEXTE DE LA DOCUMENTATION (3.6.071, Charles, 5 décembre 2026 : le « Guide de démarrage pour les
    enseignants » importé d'un PDF est illisible — colonnes mêlées, pied de page répété, pictogrammes en carrés ; tranché : « le
    réécrire par parties dans Lucie »). Un brouillon ne publie RIEN : « Réécrire par parties » l'ouvre dans l'éditeur à la place du

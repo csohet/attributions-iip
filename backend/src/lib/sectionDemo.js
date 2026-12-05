@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /* LA SECTION DE DÉMONSTRATION (Charles, 4 décembre 2026 : le 7 décembre, Lucie 4 est présentée au cabinet de la ministre, sur la dev ;
    il faut une section FICTIVE, prête dans Organisation → Préparer l'année, sans aucune personne réelle).

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) L'ÉVALUATION DU PERSONNEL (3.5.605, Charles, 21 novembre 2026 — cahier des charges « Module Évaluation du personnel » v1.0 ;
    tranché : construit et mis en production ; une clé PROPRE, posée sur la production seule ; Personnel → Évaluations, et visible dans
    son espace pour le membre du personnel évalué ; code TOTP redemandé, valable 15 minutes).

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'ATTESTATION DE FRÉQUENTATION SCOLAIRE DE LA STIB (3.5.524, Charles, 17 novembre 2026 : « je dois produire cela et cela doit être
    disponible dans l'espace étudiant » ; tranché : pas de SNCB — son formulaire exclut « les étudiants de l'enseignement pour adultes » ;
    la STIB si Lucie vérifie ses seuils ; le formulaire officiel rempli).

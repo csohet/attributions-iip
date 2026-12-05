@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES BESOINS DE L'ÉCOLE (3.5.309, Charles, 10 novembre 2026 : « ce n'est pas un outil avancé : ça intègre l'horaire de l'équipe
  * admin avec celui de l'établissement, des étudiants et des examens — un graphique des besoins, des moments à fort travail ; si

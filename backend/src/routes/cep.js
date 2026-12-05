@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE CONGÉ-ÉDUCATION PAYÉ — la case sur la fiche, le bilan d'assiduité, les
  * pièces, la justification d'une absence par le secrétariat, le registre.

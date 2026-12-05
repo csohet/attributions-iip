@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import MonTemps from '../components/MonTemps.jsx';
 import EquipeTemps from '../components/EquipeTemps.jsx';
 import SemaineTypeTemps from '../components/SemaineTypeTemps.jsx';

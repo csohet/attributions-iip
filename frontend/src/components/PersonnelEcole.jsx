@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * GESTION → POPULATION → LE PERSONNEL (3.1.376, Charles, 15 octobre 2026 : « dans Gestion je n'ai plus
  * les statistiques liées aux enseignants : sexe, âge… »). Les chiffres de la pièce « Statistiques du

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE PONT VERS L'ESPACE ENSEIGNANT (3.5.078, Charles, 2 novembre 2026 : « pour le moment ils se connectent à Lucie
  * directement ; si Lucie détecte que c'est un prof, qu'elle le redirige vers son espace et explique »).

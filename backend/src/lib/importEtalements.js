@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES ÉTALEMENTS ACCORDÉS AVEC L'ANCIEN LOGICIEL (3.5.918, Charles, 2 décembre 2026 : « attention, nouvelle info » — le fichier
  * « Étalements 26-27 » du secrétariat ; tranché : un écran d'import, simulation d'abord ; l'acompte est l'échéance 1, à la date du

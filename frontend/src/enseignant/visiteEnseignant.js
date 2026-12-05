@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA VISITE GUIDÉE DE L'ESPACE ENSEIGNANT (3.5.280, Charles, 10 novembre 2026 : « le même type de guide pour la partie prof » ;
  * tranché : elle finit sur Aujourd'hui). Le même moteur que l'espace étudiant (`portail/VisiteGuidee.jsx`) : chaque étape ouvre son

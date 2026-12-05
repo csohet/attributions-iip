@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES CORRECTIONS PRÉPARÉES DES TEXTES DE LA DOCUMENTATION (5 décembre 2026, Charles : « corrige les textes » — la relecture
    des 13 textes publiés face à Lucie 3.6 ; tranché : présences, on reste vague cette année (60 %) ; le recours en ligne permet
    d'instruire, une copie doit être envoyée dans les formes ; « portail » peut désigner Lucie ; DUE et dossiers pédagogiques sont

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE TRAVAIL DE FIN D'ÉTUDES D'UN ÉTUDIANT (3.1.366, Charles, 15 octobre 2026 : « comme pour les
  * stages, prévoir une partie TFE ; il faut pouvoir encoder le titre »). Une ligne par année : le

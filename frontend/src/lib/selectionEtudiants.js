@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA SÉLECTION D'ÉTUDIANTS DE L'ÉCRAN ÉTUDIANTS, CONNUE DES ÉDITIONS (Charles,
  * 7 octobre 2026 : « quand je clique sur plusieurs étudiants et que je vais

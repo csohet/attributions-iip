@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE DOSSIER DU COMITÉ DE PILOTAGE (3.5.485, Charles, 16 novembre 2026 : « un document à imprimer qui comprend ce dont j'ai besoin pour
  * le COPIL ; je pourrais décocher des choses » ; tranché : composé des écrans, les deux dernières parties en texte libre gardé pour la

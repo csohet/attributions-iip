@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
  * LA PYRAMIDE D'UNE SECTION, DESSINÉE (3.5.958, Charles : « façon pyramide des âges, mais par UE et bloc — qu'on voie la

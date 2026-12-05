@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LA PHOTO D'IDENTITÉ DE L'ÉTUDIANT (3.5.606, demande du secrétariat par Charles, 21 novembre 2026 : « qu'il soit demandé aux
    étudiants de fournir une photo de type identité, sur fond blanc, pour leur dossier ; ils la chargent et c'est mis dans Lucie » ;
    tranché : l'étudiant la dépose depuis son espace, le secrétariat valide (ou refuse avec un motif) ; demandée avec rappel, jamais

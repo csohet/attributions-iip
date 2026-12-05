@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { peutGeste, passeRole, useDroits } from '../lib/droits.js';
 import { IconEtudiant } from '../components/IconesLucie.jsx';

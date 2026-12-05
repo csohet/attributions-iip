@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LA REPRISE DES FRAIS FACTURÉS PAR L'ANCIEN LOGICIEL (3.5.907, Charles, 2 décembre 2026 : « cette année, c'est l'ancien logiciel qui
  * a émis les factures… ce sont ces montants qui ont été demandés ; tous les étudiants sont en ordre SAUF la liste »). On dépose l'export
  * des impayés ; Lucie rapproche chaque nom d'un étudiant inscrit, montre ce qu'elle a trouvé, puis écrit. Pour l'année, ce que l'ancien

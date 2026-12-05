@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES PIÈCES D'UN ONGLET, AU BANDEAU DE LA FICHE (3.5.986, Charles, 4 décembre 2026 : « si on a un bouton IMPRIMER, ENVOYER ou
    APERÇU, il doit être dans le bandeau supérieur » ; « une chose, une seule place »). Un onglet de la fiche de l'étudiant (CEP,
    SLE, Finances, Identité, Aménagements…) ne pose plus ses boutons de pièce dans son contenu : il les DÉCLARE ici, et la fiche

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
 * procedures.js — Routes de génération des PV (Recours + Fraude)
 * Les templates sont stockés dans document_template avec slug='pv-recours' / 'pv-fraude'.

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LE SUIVI DE SANTÉ — la porte de Lucie Admin (3.5.283). Le métier : `lib/suiviSante.js`.
  * Lire : direction, secrétariat, coordination (étudiants de ses sections). Encoder, joindre, retirer : direction, secrétariat.
  * Régler la durée de validité : la direction. */

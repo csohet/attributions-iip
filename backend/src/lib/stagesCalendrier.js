@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE CALENDRIER DES STAGES DANS LE SIMULATEUR DES SALLES (3.5.934, Charles, 3 décembre 2026 : « on doit pouvoir importer les moments de
  * stage qui libèrent les auditoires ; j'ai un tableau Excel » ; tranché : déposé une fois avec la simulation ; une demi-classe en stage

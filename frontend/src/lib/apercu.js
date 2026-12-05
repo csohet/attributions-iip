@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'APERÇU EST LE PASSAGE OBLIGÉ DE TOUTE PIÈCE (Charles, 27 septembre 2026 :
  * « J'adore ce mode aperçu ! Ça tu peux généraliser »).

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { couleurBloc } from '../lib/blocs.js';
 
 /* LE PETIT TRAIN D'UNE UNITÉ (3.5.156-157, Charles : « on ne comprend pas si c'est Bac 1, 2… il faut le mini train » ; « je veux

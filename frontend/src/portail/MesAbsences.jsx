@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* MES ABSENCES — LE CERTIFICAT MÉDICAL (3.5.126). L'étudiant dépose son certificat (PDF ou photo) et les dates de son absence.
  * Le dépôt attend le relevé de Lucie (quelques secondes), qui le juge : remis dans les 3 jours ouvrables après le début de
  * l'absence, ses absences de la période sont justifiées ; au-delà, la direction décide. Serveur : portail/src/serveur.js

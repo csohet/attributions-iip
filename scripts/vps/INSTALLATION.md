@@ -1,13 +1,13 @@
 # Le compte de service — l'accès limité de Claude au VPS
 
 > **Les noms des comptes ne s'écrivent pas dans ce dépôt** (Charles, 30 octobre 2026). Ce document dit
-> `<compte-admin>` (le compte d'administration d'origine OVH), `<compte-jerome>` (celui de Jérôme) et
+> `<compte-admin>` (le compte d'administration d'origine OVH), `<compte-technicien>` (celui du technicien) et
 > `<compte-service>` (celui des interventions de Claude). Les commandes ci-dessous les lisent dans deux
-> variables, à poser au début de la session de terminal ; les vrais noms vivent sur le VPS et chez Jérôme.
+> variables, à poser au début de la session de terminal ; les vrais noms vivent sur le VPS et chez le technicien.
 
 Sur le serveur, deux sortes d'accès, et ce n'est pas un détail :
 
-- **`<compte-admin>`, `<compte-jerome>`** — accès complet, mot de passe ou clé personnelle.
+- **`<compte-admin>`, `<compte-technicien>`** — accès complet, mot de passe ou clé personnelle.
 - **`<compte-service>`** — les interventions de Claude. **Aucun shell** : sa clé SSH est liée au script
   `/usr/local/sbin/gestes-vps` (copie de référence : `scripts/vps/gestes-vps`), et sudo ne lui permet de
   lancer que ce fichier. Cinq verbes, rien d'autre :
@@ -24,14 +24,14 @@ Sur le serveur, deux sortes d'accès, et ce n'est pas un détail :
 Pourquoi pas le groupe `docker` : y être, c'est être root. Pourquoi une clé liée à une commande : si elle
 fuyait, elle ne pourrait rien faire d'autre.
 
-Toute écriture en base reste un geste de Jérôme.
+Toute écriture en base reste un geste du technicien.
 
 ## Installation (une fois, sous `<compte-admin>`)
 
 Dans chaque terminal (Mac puis VPS), poser d'abord les deux noms :
 
 ```bash
-SERVICE='<compte-service>'   # le nom réel, choisi par Jérôme
+SERVICE='<compte-service>'   # le nom réel, choisi par le technicien
 ADMIN='<compte-admin>'
 : "${SERVICE:?SERVICE est vide}" "${ADMIN:?ADMIN est vide}"; echo "service=[$SERVICE] admin=[$ADMIN]"
 ```
@@ -122,4 +122,4 @@ dans l'historique git. Pour qu'ils ne servent plus à rien : créer le compte de
 
 Une fois les clés en place, désactiver la connexion par mot de passe (`PasswordAuthentication no` dans
 `/etc/ssh/sshd_config.d/`) — **après** avoir vérifié que `<compte-admin>` entre par sa propre clé, sans quoi on
-s'enferme dehors. (Choix actuel de Jérôme : la connexion par mot de passe reste ouverte.)
+s'enferme dehors. (Choix actuel du technicien : la connexion par mot de passe reste ouverte.)

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * TOUTES LES ANNEXES DEVIENNENT DES FENÊTRES (3.5.083, Charles : « intégrer TOUS les documents pour qu'ils deviennent des
  * fenêtres, et ensuite imprimer, comme l'EA12 » ; tranché : une seule mécanique pour toutes).

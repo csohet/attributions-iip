@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // CHANGER LE NUMÉRO D'UNE UE À PARTIR D'UNE ANNÉE (3.1.473, Charles, 30 octobre 2026 — Florian Daeleman :
 // « l'UE de soins de plaies, en plus d'avoir changé de dossier pédagogique, a un nouveau numéro officiel

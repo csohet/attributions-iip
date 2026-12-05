@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LA DEV SANS PERSONNES RÉELLES (5 décembre 2026, Charles : « on met B en place » — aucune donnée réelle ne part plus
    vers l'assistant : la dev est une copie PSEUDONYMISÉE de la production, la lecture de la production ne rend que des chiffres).
 

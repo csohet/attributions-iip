@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'ÉTALEMENT DES FRAIS D'UN ÉTUDIANT (3.5.905, Charles, 2 décembre 2026 : « prévoir dans finance l'étalement financier » ;
  * tranché : les frais d'un étudiant en plusieurs fois ; le secrétariat pose le plan, la direction le voit ; les échéances se

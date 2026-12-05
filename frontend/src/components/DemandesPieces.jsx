@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES PIÈCES DEMANDÉES PAR LES ÉTUDIANTS (3.5.645) : depuis leur espace (Mes documents), au secrétariat. On produit la pièce
    (Éditions, fiche de l'étudiant), puis on dit la demande traitée — ou refusée, avec un mot. L'étudiant lit l'état dans son espace. */
 import { useEffect, useState } from 'react';

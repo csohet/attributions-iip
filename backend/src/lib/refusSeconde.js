@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE REFUS EN SECONDE SESSION ET LES UNITÉS QUI EN DÉPENDENT (3.5.029, Charles, 1er novembre 2026 : « après une
  * délibération de 2e session, une notification au secrétariat et à la coordination : l'étudiant a échoué en 2e session

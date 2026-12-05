@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* Banc d'essai du temps de travail du secrétariat (lib/tempsTravail.js).
    node test/tempsTravail.mjs — code de sortie non nul au premier faux.
    Une base vide, le calendrier 2026-2027 (deux semaines à Toussaint, Noël, Carnaval, Pâques), puis : 39 semaines,

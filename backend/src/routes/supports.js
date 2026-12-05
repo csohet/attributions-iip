@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // LES SUPPORTS DE COURS (3.5.211) — monté sur /api/mes-cours/supports AVANT les routes paramétriques de Mes cours. L'accès est
 // celui de Mes cours (`accesCours`) : le professeur attribué, la coordination de la section.
 import { Router } from 'express';

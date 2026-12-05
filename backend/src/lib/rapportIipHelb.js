@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'IIP ET LA HELB SUR PLUSIEURS ANNÉES (3.5.428, Charles, 13 novembre 2026 : « dans Éditions, un rapport graphique, visuel, qui montre
  * l'évolution sur les années entre les deux — la Haute École veut une comparaison car elle pense dépenser plus ; noter aussi le cadre

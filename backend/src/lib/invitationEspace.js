@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'INVITATION À L'ESPACE DE L'ÉTUDIANT (3.5.536, Charles, 17 novembre 2026 : « comment savoir si elle a reçu l'invitation ? » ; « fais
    l'invitation à l'espace étudiant »). Un courriel à l'adresse d'INSTITUT : l'adresse du site, la marche à suivre (son adresse d'institut,
    le lien reçu, son mot de passe), rien de personnel d'autre. Ne s'invite qu'un étudiant qui peut entrer : une adresse d'institut ET au

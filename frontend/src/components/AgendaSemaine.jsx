@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'AGENDA DE LA SEMAINE (Charles, 10 octobre 2026 : « un agenda des 7 jours de la
  * semaine ; on règle les blocs de cours, on définit la base ; puis on va placer

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — Travail de fin d'études (Charles, 15 octobre 2026 : « dans le dossier
 // étudiant, comme pour les stages, prévoir une partie TFE ; il faut pouvoir

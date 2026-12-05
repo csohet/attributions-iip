@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // essai-mfa.js — Contrôle de bout en bout du second facteur.
 //
@@ -38,8 +39,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS utilisateur (
   acces_recrutement INTEGER DEFAULT 0, permissions_json TEXT, professeur_id INTEGER)`);
 migrerMfa(db);
 
-const mdp = bcrypt.hashSync('secret-de-jerome', 10);
-db.prepare("INSERT OR IGNORE INTO utilisateur (id,email,password_hash,nom_complet,role) VALUES (1,'jerome@iip.be',?,'Jérôme','admin')").run(mdp);
+const mdp = bcrypt.hashSync('secret-d-essai', 10);
+db.prepare("INSERT OR IGNORE INTO utilisateur (id,email,password_hash,nom_complet,role) VALUES (1,'admin@essai.be',?,'Administrateur','admin')").run(mdp);
 db.prepare("INSERT OR IGNORE INTO utilisateur (id,email,password_hash,nom_complet,role) VALUES (2,'charles@iip.be',?,'Charles Sohet','directeur')").run(mdp);
 
 const app = express();
@@ -84,10 +85,10 @@ async function appel(p, { method = 'GET', body, token } = {}) {
 }
 
 console.log('\n── Sans second facteur : rien ne change ──');
-let r = await appel('/api/auth/login', { method: 'POST', body: { email: 'jerome@iip.be', password: 'secret-de-jerome' } });
+let r = await appel('/api/auth/login', { method: 'POST', body: { email: 'admin@essai.be', password: 'secret-d-essai' } });
 ok(r.statut === 200 && !!r.corps.token && !r.corps.mfa_requis, 'connexion ordinaire : jeton délivré');
 const jeton = r.corps.token;
-r = await appel('/api/auth/login', { method: 'POST', body: { email: 'jerome@iip.be', password: 'faux' } });
+r = await appel('/api/auth/login', { method: 'POST', body: { email: 'admin@essai.be', password: 'faux' } });
 ok(r.statut === 401, 'mot de passe faux : 401');
 
 console.log('\n── Enrôlement ──');
@@ -126,7 +127,7 @@ const hach = db.prepare('SELECT code_hash FROM mfa_recuperation WHERE utilisateu
 ok(hach.every(h => h.code_hash.startsWith('$2')), 'les codes de récupération sont hachés en bcrypt');
 
 console.log('\n── Connexion en deux temps ──');
-r = await appel('/api/auth/login', { method: 'POST', body: { email: 'jerome@iip.be', password: 'secret-de-jerome' } });
+r = await appel('/api/auth/login', { method: 'POST', body: { email: 'admin@essai.be', password: 'secret-d-essai' } });
 ok(r.statut === 200 && r.corps.mfa_requis === true && !r.corps.token, '/login : mfa_requis, AUCUN jeton de session');
 const intermediaire = r.corps.token_intermediaire;
 ok(!!intermediaire, 'jeton intermédiaire délivré');
@@ -164,7 +165,7 @@ r = await appel('/api/auth/login/mfa', { method: 'POST', body: { token_intermedi
 ok(r.statut === 401, 'REJEU du même code : refusé');
 
 console.log('\n── Plafond d\'essais par laissez-passer ──');
-r = await appel('/api/auth/login', { method: 'POST', body: { email: 'jerome@iip.be', password: 'secret-de-jerome' } });
+r = await appel('/api/auth/login', { method: 'POST', body: { email: 'admin@essai.be', password: 'secret-d-essai' } });
 const interEssais = r.corps.token_intermediaire;
 let statuts = [];
 for (let i = 0; i < 7; i++) {
@@ -176,37 +177,37 @@ ok(statuts[5] === 429 && statuts[6] === 429, 'au-delà : 429, il faut reprendre 
 // LE COMPTE N'EST PAS VERROUILLÉ : le mot de passe rouvre la porte, et le
 // compteur du nouveau laissez-passer repart à zéro — un mauvais code y reçoit
 // un 401 ordinaire, pas le 429 du précédent.
-r = await appel('/api/auth/login', { method: 'POST', body: { email: 'jerome@iip.be', password: 'secret-de-jerome' } });
+r = await appel('/api/auth/login', { method: 'POST', body: { email: 'admin@essai.be', password: 'secret-d-essai' } });
 const neuf = r.corps.token_intermediaire;
 ok(r.statut === 200 && !!neuf, "le compte n'est PAS verrouillé : un nouveau laissez-passer est délivré");
 r = await appel('/api/auth/login/mfa', { method: 'POST', body: { token_intermediaire: neuf, code: '000000' } });
 ok(r.statut === 401, 'et son compteur repart à zéro (401, non 429)');
 
 console.log('\n── Codes de récupération ──');
-r = await appel('/api/auth/login', { method: 'POST', body: { email: 'jerome@iip.be', password: 'secret-de-jerome' } });
+r = await appel('/api/auth/login', { method: 'POST', body: { email: 'admin@essai.be', password: 'secret-d-essai' } });
 const inter2 = r.corps.token_intermediaire;
 r = await appel('/api/auth/login/mfa', { method: 'POST', body: { token_intermediaire: inter2, code_recuperation: codesSecours[3].toLowerCase().replace('-',' ') } });
 ok(r.statut === 200 && !!r.corps.token, 'code de secours accepté (casse et tiret tolérés)');
-r = await appel('/api/auth/login', { method: 'POST', body: { email: 'jerome@iip.be', password: 'secret-de-jerome' } });
+r = await appel('/api/auth/login', { method: 'POST', body: { email: 'admin@essai.be', password: 'secret-d-essai' } });
 r = await appel('/api/auth/login/mfa', { method: 'POST', body: { token_intermediaire: r.corps.token_intermediaire, code_recuperation: codesSecours[3] } });
 ok(r.statut === 401, 'le même code de secours une seconde fois : refusé (usage unique)');
 
 console.log('\n── Réinitialisation par la direction ──');
 r = await appel('/api/mfa/1/reinitialiser', { method: 'POST', token: jetonMfa, body: { motif: 'essai' } });
 ok(r.statut === 403, 'sur SON PROPRE compte : interdite');
-const jetonCharles = (await appel('/api/auth/login', { method: 'POST', body: { email: 'charles@iip.be', password: 'secret-de-jerome' } })).corps.token;
+const jetonCharles = (await appel('/api/auth/login', { method: 'POST', body: { email: 'charles@iip.be', password: 'secret-d-essai' } })).corps.token;
 r = await appel('/api/mfa/1/reinitialiser', { method: 'POST', token: jetonCharles, body: { motif: 'téléphone perdu' } });
 ok(r.statut === 200, 'par un directeur (NIVEAU_DIRECTION, pas seulement admin) : acceptée');
 const apres = db.prepare('SELECT mfa_actif, totp_secret_chiffre FROM utilisateur WHERE id = 1').get();
 ok(apres.mfa_actif === 0 && !apres.totp_secret_chiffre, 'le secret et les codes sont effacés');
 const j = db.prepare("SELECT * FROM mfa_journal WHERE utilisateur_id = 1 AND evenement = 'reinitialise'").get();
 ok(!!j && j.acteur_nom === 'Charles Sohet' && j.detail === 'téléphone perdu', 'journalisée : qui, sur qui, pourquoi');
-r = await appel('/api/auth/login', { method: 'POST', body: { email: 'jerome@iip.be', password: 'secret-de-jerome' } });
+r = await appel('/api/auth/login', { method: 'POST', body: { email: 'admin@essai.be', password: 'secret-d-essai' } });
 ok(r.statut === 200 && !!r.corps.token, 'le compte se reconnecte au seul mot de passe');
 
 console.log('\n── methode_auth ──');
 db.prepare("UPDATE utilisateur SET methode_auth = 'sso' WHERE id = 2").run();
-r = await appel('/api/auth/login', { method: 'POST', body: { email: 'charles@iip.be', password: 'secret-de-jerome' } });
+r = await appel('/api/auth/login', { method: 'POST', body: { email: 'charles@iip.be', password: 'secret-d-essai' } });
 ok(r.statut === 403, "methode_auth ≠ 'local' : la porte du mot de passe est fermée");
 db.prepare("UPDATE utilisateur SET methode_auth = 'local' WHERE id = 2").run();
 

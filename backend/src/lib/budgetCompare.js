@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LE BUDGET COMPARÉ (3.5.501, Charles, 16 novembre 2026 : « pour le budget, toujours un indicateur par rapport aux autres sections et
    l'ASBL, sur base de données historiques mais aussi actualisées sur base des bilans et de la gestion interne dans Lucie — par exemple le
    coût par étudiant du budget de la section » ; maquette validée : quatre indicateurs). Par section et par année civile :

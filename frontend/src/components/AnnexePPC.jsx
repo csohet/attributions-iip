@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'ANNEXE DE LA CIRCULAIRE : LISTE DES DISPONIBILITÉS PAR DÉFAUT D'EMPLOI ET DES PERTES PARTIELLES DE CHARGE (3.5.563, Charles,
    18 novembre 2026 : « sors-moi automatiquement cette annexe » ; tranché : Éditions → Personnel, fenêtre modifiable, Word et PDF).
    Lucie calcule (définitif − attribué, par fonction et niveau ; rappel = attributions hors des fonctions nommées — lib/annexePPC.js),

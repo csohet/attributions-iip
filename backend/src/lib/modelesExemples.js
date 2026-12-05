@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Les modèles d'exemple de l'atelier de Lucie, créés au démarrage s'ils n'existent pas.
 // Composés dans l'atelier (structure + HTML à champs) : ils s'y rouvrent et se corrigent.
 export const MODELES_EXEMPLES = [

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LE LIEN RÉEL ENTRE UNE SÉANCE ET SON ATTRIBUTION (3.5.727, Charles, 26 novembre 2026 : « très important que les liens soient
    réels avec les attributions, car les heures sont calculées, ainsi que le CEP » ; tranché : les quatre points).
    • Chaque séance de l'horaire porte son attribution (`horaire_seance.attribution_id`) ; « + Placer » la pose d'office.

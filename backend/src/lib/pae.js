@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
  * LE MOTEUR DU PAE — UNE SEULE RÈGLE POUR DIRE CE QUI EST ACCESSIBLE
  * (Charles, 28 septembre 2026 : « tout le mécanisme PAE est multiple ; il n'y

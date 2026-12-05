@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * MES FRAIS (3.5.197, Charles, 7 novembre 2026 : « dans l'espace finances, je dois pouvoir compléter ce genre de documents pour
  * moi. Attention c'est confidentiel et à moi ! » ; tranché : vous seul ; le formulaire de l'ASBL rempli ; kilomètres calculés,

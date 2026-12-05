@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { dec } from '../lib/nombres.js';
 import FonctionsPanel from '../components/FonctionsPanel.jsx';
@@ -210,7 +211,7 @@ function AccesLuciePanel({ profId, detail }) {
   const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   /* L'ADRESSE DU COMPTE VIENT DE LA FICHE (Charles, 27 septembre 2026). Elle
      était FABRIQUÉE — prénom.nom@institut-prigogine.be — sans regarder la
-     fiche : pour Jérôme, « jerome.vanden-eynde@… », une boîte qui n'existe
+     fiche : pour un membre du personnel, « prenom.nom@… », une boîte qui n'existe
      pas, et l'invitation revenait refusée par Microsoft 365. La fiche fait
      foi ; la suggestion ne sert que si elle est vide, et le champ se corrige. */
   const emailSuggere = (detail.adresse_mail || '').trim().toLowerCase()

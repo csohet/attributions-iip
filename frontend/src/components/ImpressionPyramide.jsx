@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
  * LA PYRAMIDE À IMPRIMER (3.5.959, Charles : « je dois pouvoir imprimer ces données dans Éditions → Gestion »). Une section, les

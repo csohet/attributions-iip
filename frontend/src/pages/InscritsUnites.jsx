@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES INSCRITS PAR UNITÉ, SECTION PAR SECTION (Charles, 7 octobre 2026 :
  * « d'abord tous les inscrits de la section, puis pour des UE sélectionnées ou

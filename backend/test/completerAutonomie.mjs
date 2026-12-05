@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* Banc de « Compléter l'autonomie » (Charles, 24 novembre 2026). node test/completerAutonomie.mjs
    L'UE 333 du constat : 34 p. d'autonomie pour 136 p. de cours, soit 25 % de chaque ligne. */
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';

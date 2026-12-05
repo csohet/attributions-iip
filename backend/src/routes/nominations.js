@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * nominations.js — Engagement à titre définitif (ETD) et remise au travail (RT).
  * Le code FWB du dossier pédagogique est la clé métier unique de la nomination.

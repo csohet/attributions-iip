@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES EFFECTIFS DE L'ANNÉE — UNE SOURCE, QUATRE CHIFFRES (3.5.196, Charles, 7 novembre 2026 : « 901 dans Gestion, 899 dans
  * Étudiants, cela ne va pas ! Il faut deux règles : le compte au 15/10 — la référence de l'année, qui reste fixe —, la règle au

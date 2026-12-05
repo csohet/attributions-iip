@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* EA12 bis ultra-fidèle — corps du document + assemblage final. */
 import fs from 'fs';
 import * as P from './ea12_part1.js';

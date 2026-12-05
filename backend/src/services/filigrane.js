@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * UNE SIGNATURE QUI SE COPIE DOIT DIRE D'OÙ ELLE VIENT (Charles, 25 septembre
  * 2026 : « un filigrane gris clair dans la signature, à plusieurs endroits,

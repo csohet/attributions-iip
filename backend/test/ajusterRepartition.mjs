@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* Banc de « Ajuster au détail » (Charles, 24 novembre 2026). node test/ajusterRepartition.mjs
    Le repère de l'horaire (minutes par année civile, séances annulées exclues) et l'écriture ajustée
    (total conservé sinon 400, remarque posée sans écraser une remarque manuelle, chiffres gardés quand les dates tranchent). */

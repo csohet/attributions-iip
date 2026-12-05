@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA DISTANCE ROUTIÈRE ENTRE DEUX ADRESSES (3.5.059 ; revue en 3.6.072, Charles, 5 décembre 2026 : « que Lucie soit en ordre à
  * partir de maintenant » ; tranché : « plus d'envoi d'adresse »).

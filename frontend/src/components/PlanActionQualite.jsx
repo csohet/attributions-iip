@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE PLAN D'ACTION QUALITÉ (3.1.442, Charles, 28 octobre 2026 : « plan d'action » d'abord).
  * La pièce maîtresse du dossier AEQES : action, responsable, priorité, échéance, indicateur — et

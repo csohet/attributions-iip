@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA FÊTE (3.1.271, Charles, 10 octobre 2026 : « un petit fond animé avec des feux
  * d'artifice, des chapeaux d'anniversaire… un truc sympa »). Un calque derrière la

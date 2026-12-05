@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES DATES D'UNE SEMAINE, POSÉES DEPUIS L'AGENDA (3.5.149, Charles : « continue l'agenda » — l'agenda de l'école, seule porte des
  * dates). Un clic sur une semaine des rangées « Unités » ou « Sessions » ouvre ici : les unités qui ouvrent ou ferment cette

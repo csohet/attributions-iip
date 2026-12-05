@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // IMPORTER UN COMPTE RENDU DE RÉUNION (3.5.379, Charles, 12 novembre 2026 : « on sait importer ce document ou un document ? » ;
 // tranché : Word, PDF et texte, avec relecture). Lucie LIT le fichier et PROPOSE une réunion — titre, date, lieu, genre, ordre du

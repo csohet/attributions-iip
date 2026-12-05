@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconChevronDown } from '@tabler/icons-react';

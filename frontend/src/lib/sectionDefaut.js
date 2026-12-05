@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /* LA SECTION D'OUVERTURE (3.5.846, Charles : « dans Gestion, tu mets tout sur TIM de base ; les coordinations sont bloquées »).
    Une personne restreinte à ses sections ouvre sur la première d'entre elles ; une section retenue sur l'appareil n'est gardée

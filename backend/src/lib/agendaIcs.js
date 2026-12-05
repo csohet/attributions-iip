@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * MON HORAIRE DANS MON AGENDA (Charles, 28 octobre 2026 : après le carnet de
  * cotes, « l'horaire dans l'agenda »). Un lien d'abonnement iCalendar : l'agenda

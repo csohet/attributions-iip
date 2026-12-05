@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
  * PAS DE DROIT, PAS DE BOUTON (3.1.20, Charles, 4 octobre 2026 : « si pas
  * accès, pas d'icône — fais attention à cela pour tout le monde »).

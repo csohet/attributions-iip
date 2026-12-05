@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA SESSION DE JANVIER DANS LE SIMULATEUR DES SALLES (3.5.935, Charles, 3 décembre 2026 : « il gère les horaires de la période de
  * janvier, qui ne sont PAS gérés dans Hyperplanning » ; tranché : janvier entre dans la simulation, effectifs calculés, places en

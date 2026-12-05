@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LA BARRE DES SEMAINES (3.5.825, Charles, 30 novembre 2026 : « comme dans Hyperplanning, une ligne du temps des semaines
    au-dessus de l'horaire ; 52 semaines, de la 1 à la 52, la 1 étant la semaine de la rentrée » ; maquette validée : « j'aime
    beaucoup »). Les semaines viennent du calendrier de l'année (`annee_calendrier` : 1 = la rentrée, cours · congé · examens) ;

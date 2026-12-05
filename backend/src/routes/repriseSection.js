@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* REPRENDRE UNE SECTION D'UNE ANNÉE PASSÉE (3.5.514, Charles, 17 novembre 2026 : « importer en 25-26 les étudiants d'ATNUP, leurs
    notes, et créer un diplôme » ; tranché : les 39 inscrits de l'organisation 1 ; seul le résultat global du jury est connu — « on peut
    temporairement mettre la même note dans toutes les UE »).

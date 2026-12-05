@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA CARTE D'IDENTITÉ ET LE COMPTE BANCAIRE DE L'ÉTUDIANT (idées #50 de Mati AEVALIOTIS et #36
  * de Florian DAELEMAN, retenues par Charles le 24 novembre 2026 : « ajouter dans la fiche de

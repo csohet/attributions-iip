@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * MES ÉDITIONS — LES PIÈCES DE L'ENSEIGNANT (3.5.340, Charles, 11 novembre 2026 : « un centre Éditions pour les profs : listes
  * d'étudiants, résultats de leurs cours, étudiants en seconde session, dispensés, présences, statistiques… »).

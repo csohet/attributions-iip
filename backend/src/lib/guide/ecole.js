@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Domaine : PERSONNEL et ORGANISATION (clé `ecole`).
 // Écrit d'après le code (frontend/src/pages/Professeurs.jsx, ProfFicheModal.jsx, components/DossierPersonnel.jsx,
 // FonctionsPanel.jsx, NominationsPanel.jsx, ImportPersonnelFwb.jsx, pages/Demandes.jsx, Accueil.jsx ;

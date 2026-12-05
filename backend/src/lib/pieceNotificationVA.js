@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LA NOTIFICATION DES DÉCISIONS DE VALORISATION, PAR ÉTUDIANT (Charles,
 // 7 octobre 2026 : « quand est-ce que l'étudiant est prévenu ? peut-on sortir

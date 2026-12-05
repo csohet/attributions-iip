@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES MOTIVATIONS APRÈS LA DÉLIBÉRATION (3.5.313, Charles, 11 novembre 2026 : « pouvoir revoir depuis l'espace profs les
  * commentaires après la délibération, car parfois il en manque » ; tranché : voir et compléter). Mes cours → un cours →
  * « Motivations » (et donc l'espace enseignant, qui monte Mes cours). Pour chaque étudiant ajourné ou refusé dont la séance

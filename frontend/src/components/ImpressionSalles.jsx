@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES SALLES DU CAMPUS DANS ÉDITIONS (3.5.942, Charles : « que l'impression se gère dans Éditions, et pouvoir choisir ce que j'imprime :
  * juste le visuel, ou les listes, le jour, les jours ; et des statistiques d'utilisation des locaux »). Éditions → Organisation → « Les

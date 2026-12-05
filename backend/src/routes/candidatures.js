@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES CANDIDATURES DES ENSEIGNANTS (3.5.229, Charles, 8 novembre 2026 — formulaires 013 « candidature à titre définitif » et 014
 // « candidature à titre temporaire », jusqu'ici en Word). Une CAMPAGNE par année visée, ouverte par la direction (du … au …) ;

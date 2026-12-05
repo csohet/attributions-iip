@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LE RÉCAPITULATIF DES COMPTES ÉTUDIANTS, AU TABLEAU DE BORD DU SECRÉTARIAT (3.5.666, Charles, 24 novembre 2026 : « il n'est
 // pas nécessaire que nous recevions une notif à chaque fois qu'un étudiant demande un document ; mais une notif qui arrive sur le

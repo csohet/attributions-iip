@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA FEUILLE D'UN MODÈLE LIBRE (atelier de Lucie, éditeur de texte) — format,
  * marges, en-tête et pied répétés. Une seule fonction pour l'aperçu de

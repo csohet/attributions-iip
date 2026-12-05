@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Chevron as ChevronMaison, EnteteCarte } from './ui.jsx';
 import { IconBulb, IconChevronDown, IconChevronRight } from '@tabler/icons-react';

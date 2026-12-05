@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
  * LES FONCTIONS QU'ON ALLUME UNE À UNE (3.5.001, Charles, 30 octobre 2026 : « tout l'espace étudiant en ligne, mais pas
  * encore communiqué ; on activera petit à petit — d'abord la mise à disposition des documents, puis le reste ; tout comme

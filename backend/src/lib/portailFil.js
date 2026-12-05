@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LE PORTAIL DANS UN SECOND FIL (3.5.704, Charles, 25 novembre 2026 : « second fil pour les dépôts »). Lucie tourne sur un seul fil :
    le relevé et les dépôts vers les espaces des étudiants et des enseignants (toutes les dix secondes, et en entier toutes les deux
    minutes) le figeaient une à deux secondes chaque fois — chaque clic de chacun attendait. Ils tournent désormais dans un second fil

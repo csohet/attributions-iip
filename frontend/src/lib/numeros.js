@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * UN NUMÉRO DEVANT CHAQUE ÉTUDIANT (3.5.147, Charles, 6 novembre 2026 : « je voudrais un numéro (1, 2, 3…) toujours quand on a
  * des étudiants — plus simple pour compter »). Écrit une fois, pour tous les écrans : tout tableau dont un en-tête de colonne

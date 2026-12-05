@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES CERTIFICATS MÉDICAUX (3.5.125) — face du Suivi des présences. Le secrétariat encode un certificat reçu (étudiant, période
  * d'absence, date de réception, fichier) ; remis dans les 3 jours ouvrables après le début de l'absence, il est accepté d'office
  * et les absences de la période deviennent justifiées ; au-delà, la direction décide. Professeurs et secrétariat sont prévenus.

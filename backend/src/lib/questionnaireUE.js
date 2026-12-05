@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) LE QUESTIONNAIRE DE SATISFACTION DE FIN D'UE (3.5.830, idée tirée d'Hyperplanning, maquette validée par Charles le
 // 30 novembre 2026 : « l'étudiant répond dans son espace, la Qualité lit » ; preuve directe pour l'AEQES 2028-2029 — ce qui n'est pas
 // recueilli en 2026-2027 ne se rattrape pas).

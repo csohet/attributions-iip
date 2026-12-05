@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LA DEMANDE D'AMÉNAGEMENT RAISONNABLE DEPUIS L'ESPACE DE L'ÉTUDIANT (3.5.235, Charles, 8 novembre 2026 : « qu'un étudiant puisse
 // compléter la demande d'aménagement raisonnable, annexe 1, depuis son espace si le délai est ok ; sinon noter : contacter Madame

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA PROPOSITION D'ATTRIBUTION DES LOCAUX (3.5.928) — calculée à l'écran avec le moteur du simulateur (`optimisationSalles.js`),
  * gardée ensuite par le serveur (`backend/src/lib/attributionSalles.js`).

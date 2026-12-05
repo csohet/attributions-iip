@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
  * LE PLANNING DU CESI DANS LE SUIVI DE SANTÉ (3.5.949, Charles, 3 décembre 2026 : « Export Planning des examens médicaux » ; tranché :

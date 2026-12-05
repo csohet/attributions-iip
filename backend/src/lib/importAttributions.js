@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES ATTRIBUTIONS DES ANNÉES PASSÉES (3.5.195, Charles, 7 novembre 2026 : « Import_Lucie_TIM_2023-2025.csv » ; tranché :
  * un import, simulation d'abord ; pour l'historique et l'ancienneté des professeurs, et le pilotage — ETP et coûts — des

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA SITUATION PROFESSIONNELLE D'UN ÉTUDIANT, PAR ANNÉE (3.5.287, Charles : « le type de titre d'entrée par section dans les
  * statistiques, et aussi si chômeur, travailleur… » ; tranché : une situation par année). Liste fermée : SITUATIONS_PRO

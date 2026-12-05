@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * MODIFIER PLUSIEURS SÉANCES D'UN COUP (3.5.822, Charles, 30 novembre 2026 : « sélectionner un cours ou toutes les occurrences
  * de ce cours et le changer — passer de 64.1 à 64.23, ou changer le local, ou le prof… tous les paramètres d'un ou de plusieurs

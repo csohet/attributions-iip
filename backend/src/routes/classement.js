@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — Classement d'ancienneté (art. 34) et registre des prioritaires
 //         (art. 34ter) — Statut du libre subventionné, 01/02/1993

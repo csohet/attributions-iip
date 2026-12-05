@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA GRILLE DES INSCRITS D'UNE SECTION (Charles, 7 octobre 2026 : « nom,
  * prénom, matricule… puis des colonnes pour les UE avec VA / VAP / VAE / RP

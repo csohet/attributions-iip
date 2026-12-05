@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'AGENDA DE L'ÉCOLE, PEINT SUR LA LIGNE DU TEMPS (3.5.058, Charles, 2 novembre 2026 : « j'adore ta ligne du temps ; je
  * veux peindre les moments chauds et placer les choses importantes depuis cette ligne, et un bouton qui permet de saisir en
  * manuel avec un mini calendrier »). L'année en 52 colonnes : les mois, les grands moments, la chaleur, le calendrier des

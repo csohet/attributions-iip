@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES INDICATEURS D'UN COURS, POUR L'ENSEIGNANT (Charles, 8 octobre 2026 : « des
  * indicateurs pour les profs : le diagramme avec étendue, moyenne, médiane, écart

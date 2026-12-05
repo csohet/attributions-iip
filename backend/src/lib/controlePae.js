@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE CONTRÔLE DES PAE FACE AUX PRÉREQUIS LÉGAUX (3.1.44, Charles, 5 octobre
  * 2026 : « est-ce que Lucie calcule bien le PAE possible ? » puis « je devrais

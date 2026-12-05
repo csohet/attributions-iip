@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LA TAILLE DE L'ÉCRAN (3.5.582, Charles, 19 novembre 2026 : « ce que je veux, c'est que tu changes la taille de la mise en page »
  * — pour projeter). Toute la page de Lucie grandit et se remet en page à cette taille, comme le zoom du navigateur : `zoom` posé
  * sur la racine du document. Gardée sur cet appareil (`localStorage`), relue au démarrage avant le premier rendu. */

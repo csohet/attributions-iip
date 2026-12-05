@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE CROISEMENT REMPLIT LES CRITÈRES DE LA DUE (3.5.265, Charles, 9 novembre 2026 : « ce qui est décidé à l'étape d'avant doit
  * être appliqué après ; quand les liens entre AA et points de programme sont faits, ils sont placés dans les critères

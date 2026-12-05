@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LES NOTIFICATIONS SUR LE TÉLÉPHONE, DERRIÈRE LE MUR (3.5.768, Charles : « une app Lucie pour avoir les notifs sur
    iPhone » ; tranché : pour tous). Le portail garde les abonnements des téléphones des étudiants et des professeurs, ses
    propres clés (VAPID) et envoie ; Lucie ne fait que lui DÉPOSER quoi annoncer et à qui (POST /interne/push), comme le reste.

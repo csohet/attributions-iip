@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /* LA VISITE DES COPIES SUR CRÉNEAUX (3.5.861) — le professeur du cours et l'administration (accesCours : attributions, coordination
    de la section, direction, secrétariat). Métier : lib/visitesCopies.js. */

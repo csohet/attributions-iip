@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { TrainEtapes } from '../components/graphiques.jsx';
 /* LES STAGES — UNE SEULE PORTE (3.5.586, Charles, 19 novembre 2026 : « que la gestion des stages soit bien claire » ; maquette
  * validée, « on garde tout, code par étapes »). Organisation → Stages porte toute la chaîne, en six étapes numérotées qu'on

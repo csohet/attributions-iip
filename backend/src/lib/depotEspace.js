@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE DÉPÔT D'OFFICE DANS L'ESPACE DE L'ÉTUDIANT (Charles, 30 octobre 2026 : « attestations de réussite ou d'échec à
  * télécharger — tout doit être fidèle à ce qui est actuellement produit » ; « oui, d'office à la clôture » ; « à terme,

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * ea12_fill_officiel.js — l'EA12 (Annexe 1 bis PS, SUPÉRIEUR) : LE MODÈLE
  * OFFICIEL DE LA FWB, REMPLI, ET RENDU EN WORD.

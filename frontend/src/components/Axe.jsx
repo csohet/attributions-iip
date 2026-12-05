@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { declarerImport } from '../lib/barreOutils.js';
 import { IconDatabaseImport } from '@tabler/icons-react';

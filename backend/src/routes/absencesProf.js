@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // L'ABSENCE D'UN ENSEIGNANT (3.5.210) — deux portes sur le même registre (`lib/absencesEnseignant.js`).
 //   /api/mes-cours/absence     : le professeur signale, lit, retire (Mes cours, et son espace par le relais).
 //   /api/absences-enseignants  : le secrétariat et la direction décident séance par séance et préviennent les étudiants ;

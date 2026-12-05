@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* REMPLIR UN FORMULAIRE PDF OFFICIEL, BIEN (3.5.696, Charles, 24 novembre 2026 : « tu peux supprimer les …… ; les données que nous
    remplissons, tu les mets en gras ; veille à ce que toutes les polices soient identiques — j'aime les choses bien faites »).
    Une seule boîte à outils pour les formulaires de l'ASBL (note de frais, dépense par carte) :

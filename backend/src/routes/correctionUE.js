@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* CORRIGER UNE UE — ANNÉES REPRISES (3.5.118, Charles, 4 novembre 2026 : « de manière temporaire, un moyen rapide de changer
  * la note de l'UE d'un étudiant, de mettre refus, la note réussite… On est toujours dans les corrections de l'import 22-23,
  * 23-24, 24-25 et 25-26, et mon secrétariat veut cela par UE avec année : tous les résultats dans une UE, par AA, cours et UE,

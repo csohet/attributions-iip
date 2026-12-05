@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES PRÉSENCES DANS PILOTAGE (Charles, 28 octobre 2026 : « il faudrait que dans
  * Pilotage-Gestion on ait les infos de présences pour les UE »). Trois lectures :

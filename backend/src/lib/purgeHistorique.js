@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES ATTESTATIONS DES ANNÉES PASSÉES QUITTENT LES ESPACES (3.5.384, Charles, 12 novembre 2026 : « cette partie ne doit plus être
 // disponible, on va gagner de l'espace » ; tranché : tout supprimer). Le dépôt du 1er novembre (3.5.027 : 5 497 pièces, 561 étudiants,

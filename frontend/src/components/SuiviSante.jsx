@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 /* LE SUIVI DE SANTÉ DANS LA FICHE (3.5.283, Charles, 10 novembre 2026, d'après la note du secrétariat : « organisme CESI, date de
  * l'examen du formulaire de santé ; pas de visite médicale, pas de stage et pas de réussite »). Onglet « Santé » : l'état de la

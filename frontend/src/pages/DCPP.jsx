@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * DCPP.jsx — Module Développement des Compétences Professionnelles
  * Accessible depuis la fiche d'un membre du personnel (Professeurs.jsx).

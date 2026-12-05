@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* Générateur EA12 bis (SUPÉRIEUR) — reconstruction Word ultra-fidèle.
  * Reproduit la mise en page officielle (circulaire FWB 53089, annexe 1bis PS).
  * Tableaux natifs : largeurs de colonnes exactes, word-wrap et hauteur de ligne

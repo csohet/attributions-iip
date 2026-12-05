@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * GÉRER MON ÉVALUATION (3.5.189, Charles, 7 novembre 2026 : « un outil qui doit permettre, sur base de la DUE, de paramétrer les
  * évaluations — choisir si c'est une évaluation continue, si cela s'additionne, si chaque évaluation a un poids » ; tranché :

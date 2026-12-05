@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // DEPUIS LA BELGIQUE, ET PAS PAR UN VPN (Charles, 30 octobre 2026 : « peut-on interdire un accès en dehors de la
 // Belgique ? et même VPN ? » ; tranché : bloquer, exception accordée par le secrétariat pour une période).

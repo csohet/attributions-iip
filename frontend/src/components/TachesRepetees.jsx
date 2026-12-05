@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 /**
  * LES TÂCHES RÉPÉTÉES (3.5.977, Charles, 3 décembre 2026 : « des rappels automatiques à des moments réguliers — vérifier l'horaire ;

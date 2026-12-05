@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // (CS) Lucie — Charles Sohet
 // ─────────────────────────────────────────────────────────────────────────────
 // LE CALENDRIER DES EXAMENS, UN SEUL (3.5.812, Charles, 30 novembre 2026 : « il y a deux documents différents et j'en veux un commun

@@ -1,4 +1,4 @@
-# L'évaluation du personnel — la clé de chiffrement (Jérôme)
+# L'évaluation du personnel — la clé de chiffrement
 
 Version 3.5.605. Les grilles, comptes rendus et observations sont chiffrés en base par une clé **propre au module**, posée
 **sur la production seule**. Sans elle, le module de la production refuse d'écrire (message à l'écran : « Clé de chiffrement des

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CodePiece } from './ui.jsx';
 /* LE CODE DE CHAQUE PIÈCE DANS LA GALERIE (3.5.529, Charles : « ici pas référencé par pièce ») : l'identifiant de la galerie vers la clé

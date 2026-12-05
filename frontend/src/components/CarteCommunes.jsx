@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES CARTES DE LA POPULATION (3.5.289-292). Charles : « une carte des communes, couleurs en dégradé selon les chiffres » ; « carte du
  * monde en plus » ; « trois tuiles Bruxelles, Belgique, Monde, avec mini carte » (proposition A) ; « un zoom de la carte du monde sur la
  * largeur de la tuile » ; puis, d'après une page de la HELB (3.5.292) : le campus Erasme sur les cartes, des CLASSES de couleur au lieu

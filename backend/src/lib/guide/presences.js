@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // LES PRÉSENCES — chapitre de référence (rédaction pour le mode d'emploi, 1er novembre 2026).
 // Vérifié dans : frontend components/PresencesCours, MaJournee, PresencesACompleter, GrillePresence, PresenceQRSuivi,
 // PresencesUE, PilotagePresences, TicketSortie, RegistreCep ; pages MesCours, Etudiants, Pilotage, Accueil, PresenceQR ;

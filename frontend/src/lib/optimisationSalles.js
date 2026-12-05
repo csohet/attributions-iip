@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA RÉPARTITION OPTIMALE DES SALLES (3.5.888, Charles, 1er décembre 2026 : « c'est un problème de maths de rhéto, de la
  * combinatoire : on dispose de groupes que l'on doit répartir de manière optimale »).

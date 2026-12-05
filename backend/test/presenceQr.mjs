@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* Banc d'essai de la présence par QR code. Base temporaire, fonctions réelles.
    node test/presenceQr.mjs  — rend un code de sortie non nul au premier faux. */
 import fs from 'node:fs';

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LE FINANCEMENT D'UN CURSUS SELON LE DÉCRET, À CÔTÉ DE CELUI DES COMPTES (3.5.512, Charles, 17 novembre 2026 : « d'après la
    comptable, à la HELB un étudiant vaut un étudiant : on sait combien la HELB donne par étudiant. Mais cela s'éloigne de la réalité :
    un étudiant TIM est financé via les UCE (MUCE) avec le facteur 1,5 » ; tranché : chaque cursus avec sa pondération, lissé comme le

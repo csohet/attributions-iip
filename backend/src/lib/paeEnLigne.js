@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE PAE EN LIGNE (3.1.515, Charles, 30 octobre 2026 : « les demandes de VA et le PAE doivent aussi se faire en ligne » ;
  * tranché : l'étudiant choisit — Lucie coche ce qui lui est accessible, il coche ou décoche et envoie, la coordination

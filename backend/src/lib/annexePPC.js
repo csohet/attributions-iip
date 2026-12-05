@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LA LISTE DES DISPONIBILITÉS PAR DÉFAUT D'EMPLOI ET DES PERTES PARTIELLES DE CHARGE (3.5.563, Charles, 18 novembre 2026 : « sors-moi
    automatiquement cette annexe à la circulaire » ; tranché : définitif − attribué, par fonction et par niveau ; les attributions hors
    des fonctions nommées sont un rappel à l'activité ; Éditions → Personnel, fenêtre modifiable, Word et PDF).

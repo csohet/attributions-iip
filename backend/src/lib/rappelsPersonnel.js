@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES RAPPELS DU PERSONNEL (3.1.524, étape 3 — analyse : docs/contexte/analyse-rappels-2026-10-30.md, P5 à P7, S4 à S9,
 // C2, C3, D1, D2). Mêmes règles que les étapes 1 et 2 : tout passe par la file de lib/rappels.js (ordinaire → le matin,

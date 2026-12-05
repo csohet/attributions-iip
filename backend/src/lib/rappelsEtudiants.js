@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES RAPPELS AUX ÉTUDIANTS (3.1.525, étape 4 — analyse : docs/contexte/analyse-rappels-2026-10-30.md, E1 à E7).
 // Tranché par Charles le 30 octobre 2026 : E1 à E7 partent tous d'office, AU PLUS UN AVIS PAR JOUR et par étudiant.

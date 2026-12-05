@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES DATES DE L'UE ET L'HORAIRE RÉEL, ALIGNÉS (Charles, 28 octobre 2026 : « il
  * faut surtout que le premier dixième et le dernier dixième soient alignés aux

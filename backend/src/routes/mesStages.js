@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // MES STAGES ET LE LIEN DU MAÎTRE DE STAGE (3.5.213, Charles, 8 novembre 2026 : « il faut avancer » ; choisis : la fiche du
 // superviseur et une porte pour le maître de stage).

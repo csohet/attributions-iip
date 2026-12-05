@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Rédaction — clé `finances` : l'argent et les moyens de l'école.
 // Deux chapitres nouveaux (« dotation », « frais ») et deux remplacements de points devenus inexacts.
 

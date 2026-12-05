@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE BUDGET PRÉVU D'UNE SECTION (3.5.500, Charles, 16 novembre 2026 : « une partie budget qui va chercher dans nos budgets ce qui a été
  * prévu » ; tranché : le module Budget des sections, l'année civile en cours et la suivante ; sur la fiche de la section, dans le dossier

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES PRÉSENCES À COMPLÉTER, SUR LE TABLEAU DE BORD DU PROFESSEUR (Charles,
  * 28 octobre 2026 : « une fenêtre dans Lucie qui dit au prof : les étudiants

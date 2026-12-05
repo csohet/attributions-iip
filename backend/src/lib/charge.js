@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LE RELEVÉ DES BLOCAGES DU SERVEUR (3.5.700, Charles, 24 novembre 2026 : « certaines pages sont terriblement lentes — il faut
    optimiser »). Lucie tourne sur un seul fil : un calcul de sept secondes fait attendre chaque clic de chacun pendant sept secondes.
    Mesuré le 24 novembre : sept secondes figées toutes les deux minutes environ. Ce module dit QUI bloque :

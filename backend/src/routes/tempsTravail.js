@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Lucie — TEMPS DE TRAVAIL DU SECRÉTARIAT (3.5.039). Règles et générateur : lib/tempsTravail.js.
 // Qui : la direction et la direction adjointe gèrent tout (désigner, générer, contrôler, signer) ; une personne
 // désignée lit et complète SON année et SES relevés, et lit le planning de l'équipe (présences et congés).

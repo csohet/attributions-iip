@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Lucie — CE QUI ATTEND LA DIRECTION (3.5.383, Charles, 12 novembre 2026 : « je ne vois pas les demandes de VA ou d'AR que je
 // devrais signer comme directeur »). Les dossiers existaient, chacun dans son écran, mais rien ne les portait au tableau de bord :
 // 38 VA décidées attendaient la validation de la direction et 21 AR, le rapport validé, attendaient la décision. Lecture seule ;

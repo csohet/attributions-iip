@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * CONFIGURATION → MISE EN SERVICE (3.5.001, Charles, 30 octobre 2026 : « un onglet pour activer ou désactiver des
  * fonctions » ; tranché : trois états, Éteinte · Essai · Allumée). En essai, une fonction ne vaut que pour les étudiants

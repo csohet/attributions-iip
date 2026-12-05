@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA GRILLE DE PRÉSENCE, À SORTIR (28 octobre 2026 : « par cours puis par UE,
  * car la vérificatrice demande les présences dans l'UE »). Dans l'onglet

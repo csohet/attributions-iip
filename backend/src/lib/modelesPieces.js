@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LES MODÈLES DES PIÈCES SE CORRIGENT DANS LUCIE (Charles, 9 octobre 2026 :
 // « comme tu as un modèle de tous les documents dans Gestion, est-ce qu'il

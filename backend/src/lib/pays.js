@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES PAYS, CÔTÉ SERVEUR — même liste que frontend/src/lib/pays.js (ISO 3166,
  * noms français d'Intl.DisplayNames), et la reconnaissance de ce qui a été

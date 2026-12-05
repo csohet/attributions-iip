@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LE « + » DE L'HORAIRE (3.5.750, Charles, 26 novembre 2026 : « bouton + pour horaire »). Ajouter une séance depuis n'importe
    quelle vue (classe, professeur, local) et depuis la journée. La séance naît reliée à son ATTRIBUTION (POST /api/horaire/seance avec
    `attribution_id`) : professeur, groupe et lien sont ceux de l'attribution.

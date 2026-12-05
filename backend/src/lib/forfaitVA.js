@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE FORFAIT D'ANALYSE DES DEMANDES DE VALORISATION (Charles, 28 octobre 2026 :
  * « si demande de VA, prévoir un forfait financier par UE — cela prend bien deux

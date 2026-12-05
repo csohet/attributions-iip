@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
  * LES INVITATIONS TEAMS (3.5.667) — /api/teams. Réglage : la direction. Inviter : la direction et le secrétariat, quand la
  * fonction « teams.invitations » est ouverte pour leur compte (Configuration → Accès → Mise en service). Simulation d'abord.

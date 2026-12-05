@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { visitesDuProf } from '../lib/visitesStage.js';
 import { sansNonAdmis } from '../lib/nonAdmis.js';
 import { numerosDeLUE } from '../lib/groupesHoraire.js';

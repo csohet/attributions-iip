@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* MON TFE, MON STAGE (3.5.081, Charles, 2 novembre 2026 : « un onglet stage et un onglet TFE, avec des infos ; pour le TFE il
  * pourrait y entrer sa question de recherche »). Derrière le mur, comme le reste de l'espace : on lit ce que Lucie a déposé,
  * et les gestes (question de recherche, remise) attendent son relevé, qui les juge. Serveur : portail/src/serveur.js

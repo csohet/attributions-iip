@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE CONGÉ-ÉDUCATION PAYÉ SUR LA FICHE DE L'ÉTUDIANT (Charles, 29 septembre
  * 2026 : « il faut une case CEP dans la fiche étudiant »).

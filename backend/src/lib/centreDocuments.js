@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // LE CENTRE DE DOCUMENTS DE L'ÉTUDIANT (3.5.382, Charles, 12 novembre 2026 : « un centre de documents : une liste en fonction de la
 // situation de l'étudiant ; il clique sur ce dont il a besoin ; Lucie génère avec signature et QR » ; tranché : tout ce qu'un étudiant

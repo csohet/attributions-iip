@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * document-archive.js — Archivage des documents officiels générés (EA12, fiche).
  * Option B : chaque génération est conservée et horodatée (traçabilité FWB).

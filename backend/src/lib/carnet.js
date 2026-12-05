@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LE CARNET DE COTES DU PROFESSEUR (Charles, 28 octobre 2026 : « rendre Lucie
  * intéressante pour les profs : gagner du temps, encoder des notes — des tests

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** (CS)
  * L'AUTHENTICITÉ D'UNE PIÈCE — UN QR, UNE RÉFÉRENCE, UN REGISTRE (Charles, 30 octobre 2026 : « un petit QR qui
  * permet d'authentifier le document, pour éviter la fraude ; si quelqu'un scanne, il sait que c'est un vrai » ;

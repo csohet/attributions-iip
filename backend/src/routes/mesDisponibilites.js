@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // MES DISPONIBILITÉS (3.5.224, Charles, 8 novembre 2026 : ce qui manquait à l'espace enseignant — « voir son agenda de
 // disponibilités et proposer un changement, que le secrétariat valide »).

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'AGENDA DES ENSEIGNANTS D'UNE SECTION — face « Les disponibilités » du
  * laboratoire (Charles, 10 octobre 2026 : « vert dispo, rouge pas dispo, orange

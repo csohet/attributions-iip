@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /** L'icône du laboratoire temporel de Lucie : un erlenmeyer, et dans sa panse une horloge (Charles, 10 octobre 2026). Mêmes propriétés qu'une icône Tabler. */
 export function IconeLaboratoire({ size = 18, stroke = 1.8, className = '' }) {
   // Un erlenmeyer de laboratoire, et dans sa panse une horloge.

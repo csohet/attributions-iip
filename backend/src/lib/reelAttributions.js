@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES PAPIERS ET LE RÉEL (3.5.898, Charles, 1er décembre 2026, UE 282 et 286 : « il y a une différence entre ce qui est attribué
  * dans les papiers et la réalité » ; « ce qu'il faut, c'est que TOUS les étudiants aient la grille » ; tranché : deux couches, l'écart

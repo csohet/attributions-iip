@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // L'ATTESTATION DE STAGES (3.5.588, Charles, 19 novembre 2026 : la maquette « Stages — une seule porte », étape 6, « on garde
 // tout »). Code R-06. Une pièce par étudiant : les stages EFFECTUÉS (terminés, ou dont les heures sont encodées ; jamais un stage

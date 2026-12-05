@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * GESTION → POPULATION (3.1.334, Charles, 14 octobre 2026 : « une page pour les données
  * qualitatives — sexe, région d'origine, nombre par section, nouveaux étudiants, inscrits en

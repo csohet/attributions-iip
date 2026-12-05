@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * contrat_fill.js — Génère un contrat CDD complet (docx-js)
  * Données : professeur + établissement + attributions depuis la DB Lucie

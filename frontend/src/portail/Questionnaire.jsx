@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LE QUESTIONNAIRE DE FIN D'UE, CÔTÉ ÉTUDIANT (3.5.830, maquette validée) : quelques questions, des boutons de 1 à 5 assez
    grands pour le doigt, une réponse libre. Anonyme : le portail note que l'étudiant a répondu, Lucie ne reçoit que les réponses. */
 import { useState } from 'react';

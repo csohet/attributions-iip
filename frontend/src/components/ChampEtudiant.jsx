@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * CHOISIR UN ÉTUDIANT EN TAPANT (Charles, 7 octobre 2026 : « si je tape Cha,
  * il doit proposer tous les noms ou prénoms avec CHA… le même système partout

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // Modèle de diplôme (Institut Ilya Prigogine — co-diplomation HELB)
 // Mise en page A4 paysage, impression sur papier à diplôme pré-imprimé.
 // En-tête : bloc logo (gauche) et bloc Communauté française (droite) alignés sur

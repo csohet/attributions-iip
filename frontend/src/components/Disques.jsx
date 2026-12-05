@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* LES DISQUES ET L'INTERRUPTEUR « COMPARER À » (3.5.552, maquette « Une section » validée par Charles le 18 novembre 2026 : « des
    graphiques en disques plutôt que des nombres qui ne parlent pas, triés par type » ; « comparer avec se règle par partie, avec un
    bouton IIP / ASBL à la mode bouton coulissant Apple »).

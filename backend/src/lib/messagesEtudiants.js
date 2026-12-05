@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LES MESSAGES AUX ÉTUDIANTS (3.1.516, Charles, 30 octobre 2026 : « les messages qu'il reçoit des services
  * administratifs » ; tranché : secrétariat et direction écrivent à tous, la coordination à ses sections, les enseignants

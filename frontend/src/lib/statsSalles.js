@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * L'UTILISATION DES LOCAUX DU CAMPUS (3.5.942, Charles : « des statistiques d'utilisation de locaux, par qui, pour quoi » ; tranché :
  * le Q1 de l'export, la session de janvier, le Q2 projeté ; par établissement, par section et bloc, par nature, par local).

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* L'ESPACE TFE (3.5.069, Charles, 2 novembre 2026 : « il faudra encore un espace TFE » ; tranché : sujets et promoteurs,
  * jalons et dépôts, défense et jury, lien avec l'épreuve intégrée). Organisation → TFE. Quatre faces :
  *   Vue d'ensemble — tous les TFE de l'année, promoteur et jury, remises, défense, décision de l'épreuve intégrée ;

@@ -1,3 +1,4 @@
+// Lucie © 2025-2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /* (CS) LE CONTRÔLE DE L'HORAIRE (3.5.746, Charles, 26 novembre 2026 : « peux-tu faire la liste des erreurs de ce type pour les
    détecter ? » puis « oui, un contrôle de l'horaire » dans Lucie). Les séances que l'horaire et les attributions ne racontent pas de la
    même façon, en quatre familles — chacune avec son geste :
