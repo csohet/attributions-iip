@@ -240,8 +240,8 @@ export const RUBRIQUES = [
     points: [
       {
         titre: "Quoi de neuf dans Lucie ?",
-        ou: "Tableau de bord, la tuile en tête.",
-        texte: "Les nouveautés récentes, rangées par public : où les trouver, comment s'en servir. La tuile porte « Nouveau » tant que vous ne l'avez pas ouverte ; le guide s'ouvre sur votre public (enseignants, secrétariat, coordinations), les autres restent à un clic.",
+        ou: "Tableau de bord, rail : l'icône étincelles (l'espace enseignant : la tuile en tête).",
+        texte: "Les nouveautés récentes, rangées par public : où les trouver, comment s'en servir. L'icône est allumée tant que vous ne l'avez pas ouvert ; le guide s'ouvre sur votre public (enseignants, secrétariat, coordinations), les autres restent à un clic.",
         images: [
           { src: "/guide/accueil-nouveautes.png", legende: "« Quoi de neuf dans Lucie ? » vu par un enseignant : « En bref », ce que Lucie refuse désormais, puis les nouveautés de son public." },
         ],

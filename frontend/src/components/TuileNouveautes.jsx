@@ -1,5 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   IconSparkles, IconChevronRight, IconBan, IconUsers, IconScale, IconSchool, IconSitemap,
   IconBuildingCommunity, IconRoute, IconMapPin, IconBolt, IconArrowRight,
@@ -17,8 +17,7 @@ import { authHeaders, getUser } from '../lib/api.js';
  */
 const EDITION = '2026-11';
 // Le guide d'une édition s'enrichit : la révision rallume « Nouveau » sans changer de fichier.
-const REVISION = `${EDITION}.4474`;
-const DEPUIS = 'depuis le jeudi 8 octobre';
+const REVISION = `${EDITION}.4475`;
 const cleVu = () => `lucie.nouveautes.vu.${getUser()?.id || 'x'}`;
 
 const ICONES = [
@@ -162,24 +161,38 @@ function Guide({ g }) {
   );
 }
 
-export default function TuileNouveautes() {
-  const [vu, setVu] = useState(() => { try { return localStorage.getItem(cleVu()) === REVISION; } catch { return false; } });
-  const [ouvert, setOuvert] = useState(false);
+/** A-t-on déjà ouvert cette révision du guide ? (lu par le rail de l'accueil pour allumer son icône) */
+export function nouveautesVues() {
+  try { return localStorage.getItem(cleVu()) === REVISION; } catch { return false; }
+}
+
+/** LA FENÊTRE SEULE : l'ouvrir vaut lecture de la révision. */
+export function FenetreNouveautes({ onFermer }) {
   const [guide, setGuide] = useState(null);   // null : pas encore lu ; false : introuvable
-
-  async function ouvrir() {
-    setOuvert(true);
+  useEffect(() => {
     try { localStorage.setItem(cleVu(), REVISION); } catch { /* navigateur privé */ }
-    setVu(true);
-    if (guide == null) {
-      const t = await fetch(`/api/documentation/nouveautes/${EDITION}`, { headers: authHeaders() })
-        .then(r => (r.ok ? r.text() : '')).catch(() => '');
-      setGuide(lireGuide(t) || false);
-    }
-  }
+    window.dispatchEvent(new Event('lucie-nouveautes-vues'));
+    fetch(`/api/documentation/nouveautes/${EDITION}`, { headers: authHeaders() })
+      .then(r => (r.ok ? r.text() : '')).catch(() => '')
+      .then(t => setGuide(lireGuide(t) || false));
+  }, []);
+  return (
+    <Fenetre icone={IconSparkles} titre="Quoi de neuf dans Lucie ?" sous="Où trouver les nouveautés, comment s’en servir" large="grande"
+      onFermer={onFermer}
+      pied={<button className="bouton bouton-fort ml-auto" onClick={onFermer}>Fermer</button>}>
+      {guide == null ? <div className="text-sm text-slate-400">Chargement…</div>
+        : guide === false ? <div className="text-sm text-slate-500">Le guide n’a pas pu être chargé.</div>
+          : <Guide g={guide} />}
+    </Fenetre>
+  );
+}
 
+/** La tuile : là où il n'y a pas de rail (l'espace enseignant). */
+export default function TuileNouveautes() {
+  const [vu, setVu] = useState(nouveautesVues);
+  const [ouvert, setOuvert] = useState(false);
   return (<>
-    <button type="button" onClick={ouvrir} data-etat={vu ? 'neutre' : 'disponible'}
+    <button type="button" onClick={() => { setOuvert(true); setVu(true); }} data-etat={vu ? 'neutre' : 'disponible'}
       className="bloc-etat w-full text-left px-4 py-3 flex items-center gap-3 hover:brightness-[.98]">
       <IconSparkles size={22} style={{ color: 'var(--c-iip_or, #F9B619)' }} />
       <span className="min-w-0 flex-1">
@@ -187,17 +200,10 @@ export default function TuileNouveautes() {
           <b className="text-sm">Quoi de neuf dans Lucie ?</b>
           {!vu && <span className="pastille-etat" data-etat="disponible">Nouveau</span>}
         </span>
-        <span className="block text-second text-slate-500">Les nouveautés {DEPUIS} : où les trouver, comment s’en servir.</span>
+        <span className="block text-second text-slate-500">Où trouver les nouveautés, comment s’en servir.</span>
       </span>
       <IconChevronRight size={16} className="text-slate-400" />
     </button>
-    {ouvert && (
-      <Fenetre icone={IconSparkles} titre="Quoi de neuf dans Lucie ?" sous={`Les nouveautés ${DEPUIS}`} large="grande"
-        onFermer={() => setOuvert(false)}
-        pied={<button className="bouton bouton-fort ml-auto" onClick={() => setOuvert(false)}>Fermer</button>}>
-        {guide == null ? <div className="text-sm text-slate-400">Chargement…</div>
-          : guide === false ? <div className="text-sm text-slate-500">Le guide n’a pas pu être chargé.</div>
-            : <Guide g={guide} />}
-      </Fenetre>)}
+    {ouvert && <FenetreNouveautes onFermer={() => setOuvert(false)} />}
   </>);
 }

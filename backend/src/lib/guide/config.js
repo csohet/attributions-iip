@@ -313,7 +313,7 @@ export const ajouts = {
     {
       titre: "Nouveautés",
       ou: "Configuration → Système → Nouveautés.",
-      texte: "Le journal des versions de Lucie, jour par jour, du plus récent au plus ancien : chaque changement livré, marqué « Correctif », « Nouveauté » ou « Amélioration ». C'est la liste technique et complète ; le guide des nouveautés, rédigé par public, est la tuile « Quoi de neuf » du tableau de bord.",
+      texte: "Le journal des versions de Lucie, jour par jour, du plus récent au plus ancien : chaque changement livré, marqué « Correctif », « Nouveauté » ou « Amélioration ». C'est la liste technique et complète ; le guide des nouveautés, rédigé par public, est « Quoi de neuf » dans le rail du tableau de bord.",
     },
   ],
 };

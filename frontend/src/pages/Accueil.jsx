@@ -1,6 +1,6 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import MessagesRecus from '../components/MessagesRecus.jsx';
-import TuileNouveautes from '../components/TuileNouveautes.jsx';
+import TuileNouveautes, { FenetreNouveautes, nouveautesVues } from '../components/TuileNouveautes.jsx';
 import VoeuAnniversaire from '../components/VoeuAnniversaire.jsx';
 import FeteAnniversaire from '../components/FeteAnniversaire.jsx';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
@@ -14,7 +14,7 @@ import {
   // Les trois icônes de calendrier ont disparu avec les trois entrées de
   // période : un réglage n'est pas un territoire, il vit dans une fenêtre.
   IconUserPlus, IconClipboardList, IconSettings, IconRefresh, IconCake, IconSpeakerphone,
-  IconFilter, IconFileText, IconInfoCircle, IconClock, IconExclamationCircle, IconClipboardCheck, IconWriting, IconSignature, IconSchool, IconCalendarEvent } from '@tabler/icons-react';
+  IconFilter, IconFileText, IconInfoCircle, IconClock, IconExclamationCircle, IconClipboardCheck, IconWriting, IconSignature, IconSchool, IconCalendarEvent, IconSparkles } from '@tabler/icons-react';
 import { urgence } from '../lib/urgence.js';
 import { Fenetre, EnteteCarte, Encadre, PastilleEtat, ListeEtats, LigneEtat,
   Tableau, TableauEntete, Th, Td, Tr, TrTotal, BulleAide } from '../components/ui.jsx';
@@ -551,6 +551,15 @@ export default function Accueil({ apresEntete = null }) {
   const [filtre, setFiltre]   = useState('tout'); // 'tout' | 'attribution' | 'recrutement' | 'systeme'
   const [jours, setJours]     = useState(30);
   const [filtres, setFiltres] = useState(false);
+  // QUOI DE NEUF VIT DANS LE RAIL (l'espace enseignant, sans rail, garde la tuile).
+  const dansLEspace = apresEntete != null;
+  const [nouveautes, setNouveautes] = useState(false);
+  const [nouveautesVu, setNouveautesVu] = useState(nouveautesVues);
+  useEffect(() => {
+    const maj = () => setNouveautesVu(nouveautesVues());
+    window.addEventListener('lucie-nouveautes-vues', maj);
+    return () => window.removeEventListener('lucie-nouveautes-vues', maj);
+  }, []);
   // Confier une tâche doit se voir tout de suite dans « Ce que j'ai confié » :
   // une action qu'on ne retrouve pas donne l'impression de n'avoir rien fait.
   const [rafraichirTaches, setRafraichirTaches] = useState(0);
@@ -630,6 +639,9 @@ export default function Accueil({ apresEntete = null }) {
           { items: [
             /* CONFIER VIT DANS SUIVI D'ÉQUIPE — « une
                icône de trop » ici : la tâche se donne là où elle se suit. */
+            { key: 'nouveautes', label: nouveautesVu ? 'Quoi de neuf dans Lucie ?' : 'Quoi de neuf dans Lucie ? (nouveau)', icon: IconSparkles,
+              // Allumée tant que la dernière révision n'a pas été ouverte.
+              actif: !nouveautesVu, onClick: () => setNouveautes(true) },
             { key: 'filtres', label: 'Filtrer', icon: IconFilter,
               // L'accent ne signale QUE ce qui n'est pas le réglage par
               // défaut : une icône qui brille en permanence n'apprend rien.
@@ -638,6 +650,8 @@ export default function Accueil({ apresEntete = null }) {
           ]},
         ]}
       />
+
+      {nouveautes && <FenetreNouveautes onFermer={() => setNouveautes(false)} />}
 
       {filtres && (
         <Fenetre icone={IconFilter} large="petite" titre="Filtrer le journal"
@@ -729,8 +743,8 @@ export default function Accueil({ apresEntete = null }) {
           <PresencesACompleter />
           {/* QUI EST LÀ ? QUITTE L'ACCUEIL : le bouton de la barre du
               haut (BoutonUrgence) le porte pour tous, sur tous les écrans. */}
-          {/* QUOI DE NEUF REJOINT LA PILE : un seul tableau, liseré à gauche. */}
-          <TuileNouveautes /></div>
+          {/* QUOI DE NEUF : dans le rail ; la tuile ne reste que dans l'espace enseignant, qui n'a pas ce rail. */}
+          {dansLEspace && <TuileNouveautes />}</div>
         <BlocsPage page="accueil" volets blocs={[
           { cle: 'conventions', titre: 'Conventions à signer', rendu: <ConventionsASigner /> },
           { cle: 'textes', titre: 'Textes à confirmer', rendu: <TextesAConfirmer /> },

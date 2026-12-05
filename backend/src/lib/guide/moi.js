@@ -47,7 +47,7 @@ export const chapitres = [
       {
         titre: "Ce que j'ai sous les yeux en arrivant",
         ou: "Tableau de bord → Ce qui m'attend.",
-        texte: "Le tableau de bord commence par vous saluer, avec la date. Viennent d'abord, toujours en tête et sans qu'on puisse les déplacer, les messages de l'école, les présences à compléter après un QR (enseignants) et la tuile « Qui est là ? ». Puis les blocs, qui n'apparaissent que s'ils ont quelque chose à dire : Quoi de neuf dans Lucie, Conventions à signer, Textes à confirmer, Demandes à valider (direction), Mes propositions, Mes tâches, et le fil d'activité.",
+        texte: "Le tableau de bord commence par vous saluer, avec la date. Viennent d'abord, toujours en tête et sans qu'on puisse les déplacer, les messages de l'école, les présences à compléter après un QR (enseignants) et la tuile « Qui est là ? ». « Quoi de neuf dans Lucie ? » est dans le rail, sous l'icône étincelles. Puis les blocs, qui n'apparaissent que s'ils ont quelque chose à dire : Conventions à signer, Textes à confirmer, Demandes à valider (direction), Mes propositions, Mes tâches, et le fil d'activité.",
         savoir: [
           "L'ordre des blocs se règle pour toute l'école par l'administrateur (mode mise en page) ; les messages, les présences à compléter et « Qui est là ? » ne se masquent jamais.",
           "Un compte créé aujourd'hui arrive sur un tableau de bord propre : les notifications antérieures n'y paraissent pas, les messages et les vœux si.",
@@ -117,10 +117,10 @@ export const chapitres = [
       },
       {
         titre: "Quoi de neuf dans Lucie ?",
-        ou: "Tableau de bord, la tuile « Quoi de neuf dans Lucie ? ».",
+        ou: "Tableau de bord, rail : l'icône étincelles « Quoi de neuf dans Lucie ? » (l'espace enseignant : la tuile en tête).",
         texte: "Le guide des nouveautés, en onglets : « En bref », une partie par thème (chaque nouveauté en carte, avec son chemin « Où »), puis « Ensuite » — ce qui est en préparation et pas encore dans Lucie. Chacun ne reçoit que ce qui le concerne : un enseignant ne lit pas les nouveautés du secrétariat.",
         savoir: [
-          "La tuile porte « Nouveau » jusqu'à ce que vous l'ouvriez ; elle se rallume quand le guide s'enrichit. Ce « vu » est gardé par l'appareil : sur un autre ordinateur ou sur le téléphone, la tuile peut redire « Nouveau ».",
+          "L'icône reste allumée jusqu'à ce que vous l'ouvriez ; elle se rallume quand le guide s'enrichit. Ce « vu » est gardé par l'appareil : sur un autre ordinateur ou sur le téléphone, elle peut se rallumer.",
           "La direction choisit en tête de la fenêtre le public pour voir le guide tel que chacun le reçoit.",
         ],
       },
