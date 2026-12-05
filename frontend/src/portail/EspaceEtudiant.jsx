@@ -10,7 +10,7 @@ import MonAmenagement from './MonAmenagement.jsx';
 import MonRecours from './MonRecours.jsx';
 import Questionnaire from './Questionnaire.jsx';
 import VisiteGuidee, { visiteVue } from './VisiteGuidee.jsx';
-import { BoutonRail } from '../components/RailEspace.jsx';
+import { BoutonRail, BarreBasEspace } from '../components/RailEspace.jsx';
 import LogoLucie from '../components/LogoLucie.jsx';
 import FenetreEspace from '../components/FenetreEspace.jsx';
 import ChargementLucie from '../components/ChargementLucie.jsx';
@@ -1567,14 +1567,14 @@ function DecisionPAE({ programme, signale = null, onFait, onErreur }) {
   if (signale) return (
     <div className="space-y-2">
       <Encadre etat="disponible">Vous avez signalé ce programme le {jourFr(signale.le)} : « {signale.message} ». Votre coordination vous répondra dans « Messages ». Quand votre programme sera corrigé, il vous sera demandé de le confirmer ; pour ajouter quelque chose, écrivez-lui.</Encadre>
-      <button type="button" className="bouton inline-flex items-center gap-1.5" disabled={envoi} onClick={confirmer}><IconCheck size={15} /> Finalement, il est juste : je le confirme</button>
+      <button type="button" className="bouton inline-flex items-center gap-1.5 !whitespace-normal !h-auto py-2 text-left" disabled={envoi} onClick={confirmer}><IconCheck size={15} className="shrink-0" /> Finalement, il est juste : je le confirme</button>
     </div>);
   return (
     <div className="space-y-2">
       <div className="grid gap-2 sm:grid-cols-2">
-        <button type="button" className="bouton bouton-confirmer justify-center min-h-11" disabled={envoi} onClick={confirmer}>
+        <button type="button" className="bouton bouton-confirmer justify-center min-h-11 !whitespace-normal !h-auto py-2 text-center" disabled={envoi} onClick={confirmer}>
           <IconCheck size={16} /> Je confirme mon PAE</button>
-        <button type="button" className="bouton bouton-signaler justify-center min-h-11" disabled={envoi} onClick={() => setOuvert(true)}>
+        <button type="button" className="bouton bouton-signaler justify-center min-h-11 !whitespace-normal !h-auto py-2 text-center" disabled={envoi} onClick={() => setOuvert(true)}>
           <IconAlertTriangle size={16} /> Mon PAE n’est pas juste, j’en informe la coordination</button>
       </div>
       {ouvert && (
@@ -1940,7 +1940,7 @@ function Espace() {
     /* LE MÊME DESSIN QUE L'ESPACE ENSEIGNANT : le rail étroit à gauche (icônes, bulle au survol), une bande sur téléphone. */
     <div className="min-h-screen flex flex-col md:flex-row" style={{ background: 'var(--page-fond)' }}>
       <div className="md:hidden bg-white px-4 pt-3 pb-1 flex items-center gap-3"><LogoLucie hauteur={24} className="" /><span className="ml-auto text-second text-slate-500 truncate">{nom}{d?.etudiant?.matricule ? ` · ${d.etudiant.matricule}` : ''}</span></div>
-      <nav aria-label="Mon espace" className="md:z-30 md:w-14 md:shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-3 md:px-1.5 md:py-4 flex md:flex-col gap-1 overflow-x-auto md:overflow-x-visible md:sticky md:top-0 md:h-screen">
+      <nav aria-label="Mon espace" className="hidden md:flex md:z-30 md:w-14 md:shrink-0 bg-white md:border-r border-slate-200 md:px-1.5 md:py-4 md:flex-col gap-1 md:sticky md:top-0 md:h-screen">
         <div className="hidden md:flex justify-center pb-4"><LogoLucie hauteur={26} sansTexte className="" /></div>
         {FACES.filter(([k]) => !['aide', 'compte'].includes(k)).map(([k, l, I]) => (
           <BoutonRail key={k} etroit f={{ k, l: window.innerWidth < 768 ? (k === 'messages' ? l : COURT[k] || l) : l, I }} actif={face === k}
@@ -1959,7 +1959,13 @@ function Espace() {
             title="Se déconnecter"><IconLogout size={15} /><span className="md:hidden"> Se déconnecter</span></button>
         </div>
       </nav>
-      <main className="flex-1 min-w-0 p-4 md:p-8">
+      {/* SUR TÉLÉPHONE, LA BARRE DU BAS (3.6.082) : les faces à portée du pouce, « Plus » pour le reste. */}
+      <BarreBasEspace label="Mon espace" onQuitter={quitter}
+        entrees={FACES.filter(([k]) => !['aide', 'compte'].includes(k)).map(([k, l, I]) => ({ k, l: COURT[k] || l, I, actif: face === k,
+          badge: k === 'messages' && nonLus ? nonLus : 0,
+          onClick: () => { setFace(k); if (k === 'demarches') setSous(x => ({ ...x, demarches: null })); } }))}
+        plus={FACES.filter(([k]) => ['aide', 'compte'].includes(k)).map(([k, l, I]) => ({ k, l, I, actif: face === k, onClick: () => setFace(k) }))} />
+      <main className="flex-1 min-w-0 p-4 pb-28 md:p-8">
       {paeEnAttente && !visite && (
         <ValiderPAE annee={d.pae_a_valider.annee} onFait={quoi => {
           setPaeRemis(true); if (quoi === 'valide') setD(x => ({ ...x, pae_a_valider: null }));

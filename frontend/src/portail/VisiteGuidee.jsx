@@ -82,7 +82,8 @@ const marquerVue = (id, espace = '') => { try { localStorage.setItem(cleVue(id, 
 
 const MARGE = 6;
 const LARGEUR = 380;
-const rectDe = sel => { const el = sel && document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; };
+// L'ÉLÉMENT VISIBLE (3.6.082) : sur téléphone, l'entrée du rail est cachée et la même entrée vit dans la barre du bas.
+const rectDe = sel => { const el = sel && [...document.querySelectorAll(sel)].find(x => x.getBoundingClientRect().width > 0); if (!el) return null; const r = el.getBoundingClientRect(); return { top: r.top, left: r.left, width: r.width, height: r.height }; };
 
 /**
  * `dispo(etape)` dit si l'écran de l'étape existe pour cet étudiant ; `aller(face, sous)` l'ouvre. La visite finit TOUJOURS sur le
@@ -146,7 +147,13 @@ export default function VisiteGuidee({ etudiantId, etapes: catalogue = ETAPES_VI
     : rect);
   // La bulle : pour un écran, en bas à droite (en bas sur téléphone) ; pour une entrée, à côté ; sans cible, au centre.
   let pos;
-  if (!trou) pos = { left: (vue.w - larg) / 2, top: Math.max(16, vue.h * 0.2) };
+  // SUR TÉLÉPHONE (3.6.082) : la bulle prend toute la largeur ; au-dessus de la barre du bas, ou en haut quand ce qu'elle montre
+  // est dans la moitié basse de l'écran.
+  const basTel = 96;
+  if (telephone) {
+    const repere = trou || (rail ? { top: rail.top, height: rail.height } : null);
+    pos = repere && repere.top + repere.height / 2 > vue.h / 2 && !contenu ? { left: 12, right: 12, top: 16 } : { left: 12, right: 12, bottom: basTel };
+  } else if (!trou) pos = { left: (vue.w - larg) / 2, top: Math.max(16, vue.h * 0.2) };
   else if (contenu) pos = telephone ? { left: 16, right: 16, bottom: 16 } : { right: 24, bottom: 24 };
   else if (trou.left + trou.width + 16 + larg < vue.w && trou.left < vue.w / 3) pos = { left: trou.left + trou.width + 16, top: Math.max(16, Math.min(trou.top - 12, vue.h - 380)) };
   else pos = { left: Math.max(16, Math.min(trou.left, vue.w - larg - 16)), top: trou.top + trou.height + 14 };

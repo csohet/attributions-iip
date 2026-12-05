@@ -13,7 +13,7 @@ import { EvaluationsDeliberations } from '../components/DatesDeliberation.jsx';
 import { preparerLucie } from './relais.js';
 import { blocDe, couleurBloc, rangBloc } from '../lib/blocs.js';
 import TrainUE from '../components/TrainUE.jsx';
-import { BoutonRail as BoutonFace } from '../components/RailEspace.jsx';
+import { BoutonRail as BoutonFace, BarreBasEspace } from '../components/RailEspace.jsx';
 import VisiteGuidee, { visiteVue } from '../portail/VisiteGuidee.jsx';
 import { ETAPES_ENSEIGNANT } from './visiteEnseignant.js';
 const MesCoursLucie = lazy(() => import('../pages/MesCours.jsx'));
@@ -974,7 +974,7 @@ export default function EspaceEnseignant() {
       {/* UN RAIL ÉTROIT QUAND ON TRAVAILLE (3.5.166, Charles : « gagnons de la place ; réduis le menu à un rail étroit une fois
           qu'on a choisi notes, ou autre ») : sur Aujourd'hui, le menu entier ; ailleurs, les icônes seules (le nom au survol),
           et le chevron le déplie. Sur téléphone, la bande d'onglets ne change pas. */}
-      <nav aria-label="Espace enseignant" className={`md:z-30 ${etroit ? 'md:w-14' : 'md:w-60'} md:shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-3 ${etroit ? 'md:px-1.5 md:py-4' : 'md:p-4'} flex md:flex-col gap-1 overflow-x-auto md:overflow-x-visible md:sticky md:top-0 md:h-screen transition-[width] duration-200`}>
+      <nav aria-label="Espace enseignant" className={`hidden md:flex md:z-30 ${etroit ? 'md:w-14' : 'md:w-60'} md:shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 ${etroit ? 'md:px-1.5 md:py-4' : 'md:p-4'} md:flex-col gap-1 md:sticky md:top-0 md:h-screen transition-[width] duration-200`}>
         <div className={`hidden md:flex items-center gap-2.5 pb-4 ${etroit ? 'justify-center' : 'px-2'}`}>
           {etroit ? <LogoLucie hauteur={26} sansTexte className="" /> : <div className="leading-tight"><Logo /><div className="text-second text-slate-500 pl-1">espace enseignant</div></div>}
         </div>
@@ -1004,7 +1004,17 @@ export default function EspaceEnseignant() {
             title="Se déconnecter"><IconLogout size={15} /><span className={etroit ? 'md:hidden' : ''}> Se déconnecter</span></button>
         </div>
       </nav>
-      <main className="flex-1 min-w-0 p-4 md:p-8 md:pt-4">
+      {/* SUR TÉLÉPHONE, LA BARRE DU BAS (3.6.082) : Aujourd'hui, Mes cours, À rendre, Mon agenda ; une entrée à faces ouvre sa
+          feuille, « Plus » porte Éditions, les suivis, Moi et l'école. */}
+      <BarreBasEspace label="Espace enseignant" onQuitter={quitter}
+        entrees={['aujourdhui', 'g-cours', 'g-rendre', 'agenda', 'editions', 'g-suivis', 'g-moi'].map(k => GROUPES.find(g => g.k === k)).map(g => {
+          const enfants = (g.enfants || []).map(k => FACE[k]).filter(f => f && (!f.expert || expert));
+          const dedans = g.k === face || enfants.some(f => f.k === face);
+          return enfants.length
+            ? { k: g.k, l: g.l, I: g.I, actif: dedans && !seance, feuille: enfants.map(f => ({ ...f, actif: face === f.k && !seance, onClick: () => aller(f.k) })) }
+            : { k: g.k, l: g.l, I: g.I, actif: dedans && !seance, onClick: () => aller(g.k) };
+        })} />
+      <main className="flex-1 min-w-0 p-4 pb-28 md:p-8 md:pt-4">
         {/* LES OUTILS EN HAUT (3.5.245) : Contacter, chercher, proposer une idée, annuler — une barre, plus dans le rail. */}
         <div className="hidden md:flex items-center justify-end gap-2 mb-4"><BoutonContact />{chercher}{outils}</div>
         <div data-visite="contenu">
