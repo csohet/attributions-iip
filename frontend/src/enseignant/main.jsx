@@ -6,6 +6,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import '../index.css';
+import { poserCampus } from '../lib/campusEspace.js';
+poserCampus();
 import { installerNumeros } from '../lib/numeros.js';
 installerNumeros();
 import EspaceEnseignant from './EspaceEnseignant.jsx';

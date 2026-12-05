@@ -204,7 +204,8 @@ const CLES_PERSO = [...new Set([COULEURS_SOMBRE, COULEURS_CAMPUS, COULEURS_CAMPU
 let retouchesStyles = {};
 export function retouchesDuStyle(cle) { return retouchesStyles[cle] || {}; }
 function poserThemePerso() {
-  const cle = themeActuel();
+  // (3.6.087) Un espace (étudiant, enseignant) impose son style : Campus, quel que soit le thème gardé dans le navigateur.
+  const cle = (typeof window !== 'undefined' && window.__lucieThemeImpose) || themeActuel();
   const t = THEMES_PERSONNELS[cle];
   if (t?.couleurs) { poser({ ...t.couleurs, ...retouchesDuStyle(cle) }); poserGris(t.gris); }
   else if (Object.keys(retouchesDuStyle(cle)).length) poser(retouchesDuStyle(cle));
