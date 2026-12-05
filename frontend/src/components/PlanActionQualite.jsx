@@ -122,7 +122,7 @@ export default function PlanActionQualite() {
                   responsable_user_id: a.responsable_user_id ? String(a.responsable_user_id) : '' })}>Modifier</button>}</td>
             </tr>))}
             {!visibles.length && <tr><td colSpan={7} className="px-2 py-3 text-slate-500">
-              {actions.length ? 'Aucune action ne répond à ces filtres.' : 'Le plan est vide : commencer par celui de Psychomotricité, déjà évaluée, est le banc d’essai prévu.'}</td></tr>}
+              {actions.length ? 'Aucune action ne répond à ces filtres.' : 'Le plan est vide : « Nouvelle action » pose la première.'}</td></tr>}
           </tbody>
         </table>
       </div>

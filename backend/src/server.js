@@ -1929,7 +1929,10 @@ try {
         usage_historique_organique    = COALESCE(excluded.usage_historique_organique, dotation_civile.usage_historique_organique),
         notes                         = COALESCE(excluded.notes, dotation_civile.notes)
     `);
-    for (const [ac, di, du, pb, pr, pc, pau, uh, notes] of hodData)
+    // Pas dans une base de démonstration (3.6.061) : ce sont les dotations de l'IIP.
+    let demoHod = false;
+    try { demoHod = !!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'base_demonstration' AND valeur = '1'").get(); } catch { /* */ }
+    if (!demoHod) for (const [ac, di, du, pb, pr, pc, pau, uh, notes] of hodData)
       upsertHod.run(ac, di, du, pb, pr, pc, pau, uh, notes);
     console.log('[migration] HOD IIP 2018-2026 : dotations + PEP chargées (Menu 7 + Menu 5.5)');
 
