@@ -161,13 +161,13 @@ export default function VisiteGuidee({ etudiantId, etapes: catalogue = ETAPES_VI
   return (
     <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label="Visite guidée de votre espace">
       {trou ? (
-        <div className="absolute pointer-events-none rounded-carte transition-all duration-300 ease-ios"
+        <div className="hors-plein-ecran absolute pointer-events-none rounded-carte transition-all duration-300 ease-ios"
           style={{ top: trou.top - MARGE, left: trou.left - MARGE, width: trou.width + 2 * MARGE, height: trou.height + 2 * MARGE,
             boxShadow: '0 0 0 9999px color-mix(in srgb, var(--c-principal) 55%, transparent), 0 0 0 3px var(--c-accent)' }} />
       ) : <div className="absolute inset-0" style={{ background: 'color-mix(in srgb, var(--c-principal) 55%, transparent)' }} />}
       {/* L'entrée du rail de l'écran ouvert, cerclée : on voit où le retrouver. */}
       {contenu && rail && (
-        <div className="absolute pointer-events-none rounded-carte transition-all duration-300 ease-ios"
+        <div className="hors-plein-ecran absolute pointer-events-none rounded-carte transition-all duration-300 ease-ios"
           style={{ top: rail.top - 4, left: rail.left - 4, width: rail.width + 8, height: rail.height + 8, boxShadow: '0 0 0 3px var(--c-accent)' }} />)}
       <div className="hors-plein-ecran absolute bg-white rounded-r-fenetre border-l-4 shadow-dessus p-5 space-y-3 transition-all duration-300 ease-ios overflow-y-auto"
         style={{ borderLeftColor: 'var(--c-principal)', ...pos, width: telephone ? 'calc(100% - 24px)' : pos.right !== undefined && pos.left !== undefined ? undefined : larg, ...(telephone ? { right: undefined, maxWidth: 'calc(100% - 24px)' } : {}), maxHeight: telephone ? '62vh' : '80vh' }}>
