@@ -1237,7 +1237,7 @@ function VueParallele({ postes, candidats, fonctions, annee, onRecharger }) {
     <div className="h-full">
       {/* Barre de filtres */}
       <div className="flex items-center gap-3 mb-4 flex-nowrap">
-        <h1 className="titre-ecran mr-2">Vue parallèle</h1>
+        <h1 className="titre-ecran mb-0 mr-2">Vue parallèle</h1>
 
         <label className="flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer select-none">
           <input type="checkbox" checked={showTous} onChange={e => setShowTous(e.target.checked)}

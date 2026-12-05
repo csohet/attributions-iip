@@ -1390,6 +1390,9 @@ button.objet-barre:hover { color: var(--menu-texte); }
 /* (3.6.037) mb-0 SUR UN TITRE D'ÉCRAN VAUT ENFIN (Charles : « alignement vertical décalé » — Préparer l'année) : .titre-ecran déclare
    `margin` en raccourci et passe après les utilitaires ; posé dans une rangée centrée, le titre montait de sa marge basse. */
 .titre-ecran.mb-0 { margin-bottom: 0; }
+/* (3.6.059) LE DÉFAUT DOIT ÊTRE CORRECT (Charles : « alignement » — Recrutement, Vue parallèle) : un titre d'écran posé dans une rangée
+   centrée n'a jamais de marge basse ; sinon il monte au-dessus de ses voisins. */
+.items-center > .titre-ecran { margin-bottom: 0; }
 .titre-carte { font-size: calc(var(--d-titre-carte, 15px) * var(--d-texte, 1)); font-weight: var(--d-titre-graisse, 600);
                line-height: 1.3; color: var(--c-titre, var(--c-principal)); }
 .intertitre { font-size: calc(var(--d-intertitre-taille, 11px) * var(--d-texte, 1)); font-weight: var(--d-intertitre-graisse, 600);
