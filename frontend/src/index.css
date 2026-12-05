@@ -1774,9 +1774,11 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 /* LES SEGMENTS, RAIL GRIS ET CHOIX BLANC (3.5.978, Charles, 3 décembre 2026 : « je n'aime plus ce genre d'icône, ça ne va pas niveau
    design et taille » ; tranché : piste B, partout). Une seule règle pour les ~140 barres de choix de Lucie et des deux espaces : un
    rail gris pâle, sans filet, plus bas qu'un contrôle ; le choix ouvert est une pastille blanche à peine soulignée d'ombre, le texte
-   à l'encre ; les autres en gris. Le choix se reconnaît toujours à `.bg-iip-blue` (ou aria-pressed / aria-selected) posé par l'écran. */
+   à l'encre ; les autres en gris. Le choix se reconnaît toujours à `.bg-iip-blue` (ou aria-pressed / aria-selected) posé par l'écran.
+   (3.6.076, Charles : « petit défaut de hauteur différente » — AESI à côté de « Cohorte 1 ») : le rail prend la HAUTEUR D'UN CONTRÔLE ;
+   « plus bas » faisait deux hauteurs dans chaque barre où une liste et des segments se côtoient. */
 .segments {
-  height: 30px !important; padding: 2px !important; gap: 2px; border: 0 !important; border-radius: 9px !important;
+  height: var(--d-controle-h, 36px) !important; padding: 2px !important; gap: 2px; border: 0 !important; border-radius: 9px !important;
   background: color-mix(in srgb, var(--c-texte, #16263D) 7%, var(--c-fond_champ, #fff)) !important; overflow: visible !important;
 }
 .segments > * {
