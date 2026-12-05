@@ -2174,7 +2174,11 @@ function ProfesseursListe({ vue: vueInitiale = 'membres' }) {
           )}
         </td>
         {/* UNE LIGNE, UN CLIC : la ligne ouvre la fiche ; le reste dans « … », nommé en mots. */}
-        <td className="text-right" onClick={e => e.stopPropagation()}>
+        <td className="text-right whitespace-nowrap" onClick={e => e.stopPropagation()}>
+          {/* L'ŒIL DANS LA LISTE : voir son espace enseignant — la direction, comme pour les étudiants. */}
+          {passeRole('admin') && (
+            <button type="button" className="p-0.5 mr-1 rounded hover:bg-slate-100 text-iip-blue align-middle" onClick={() => voirEspaceEnseignant(p.id)}
+              title="Voir son espace enseignant (lecture seule)" aria-label={`Voir l’espace enseignant de ${p.nom_prenom}`}><IconEye size={15} /></button>)}
           <MenuPoints titre={`Actions — ${p.nom_prenom}`} items={[
             { label: 'Imprimer ou envoyer (fiches, contrats, EA12)', onClick: () => setEditionsMembre(p.id) },
             { label: 'Fiche d’attributions — IIP + HELB', onClick: () => genererFicheAttributions(p.id, null) },

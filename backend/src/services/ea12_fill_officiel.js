@@ -208,6 +208,71 @@ function cocher(x, k) {
 const DATE = /(_\s*_\s*\/\s*_\s*_\s*\/\s*20\s*_\s*_)/;
 const POINTS = /([….]{6,})/;
 
+
+/* LA MISE EN PAGE DU DOCUMENT REMPLI.
+ * 1. La première page tient en une page : le saut de page du modèle était un paragraphe vide portant un saut ; si la page 1
+ *    débordait d'une ligne, ce paragraphe passait en tête de la page 2 et poussait la suite à la page 3 — une page blanche.
+ *    Le saut devient « saut de page avant » sur ce paragraphe : déjà en tête de page, il n'en ajoute pas.
+ * 2. Le tableau des attributions ne garde que les lignes remplies (une au moins).
+ * 3. Ce qui suit le tableau (attributions actuelles, origine de l'événement, signatures) reste d'un seul tenant : il tient en
+ *    entier sous le tableau, sinon il passe en entier à la page suivante.
+ * 4. Les cellules des attributions actuelles perdent leurs paragraphes vides, qui allongeaient la ligne. */
+function avecProp(par, balise) {
+  if (par.includes(`<w:${balise}/>`)) return par;
+  const ouv = /^<w:p(?:\s[^>]*)?>/.exec(par)?.[0];
+  if (!ouv) return par;
+  const reste = par.slice(ouv.length);
+  if (reste.startsWith('<w:pPr>')) {
+    const st = /^<w:pPr><w:pStyle [^>]*\/>/.exec(reste);
+    const k = st ? st[0].length : '<w:pPr>'.length;
+    return ouv + reste.slice(0, k) + `<w:${balise}/>` + reste.slice(k);
+  }
+  return ouv + `<w:pPr><w:${balise}/></w:pPr>` + reste;
+}
+function mettreEnPage(x, nAttrs) {
+  // 1. Le saut de page devient « saut de page avant ».
+  const iBr = x.indexOf('<w:br w:type="page"/>');
+  if (iBr > 0) {
+    const debP = Math.max(x.lastIndexOf('<w:p>', iBr), x.lastIndexOf('<w:p ', iBr));
+    const finP = x.indexOf('</w:p>', iBr) + '</w:p>'.length;
+    if (debP >= 0 && finP > iBr) {
+      const par = x.slice(debP, finP).replace('<w:br w:type="page"/>', '');
+      x = x.slice(0, debP) + avecProp(par, 'pageBreakBefore') + x.slice(finP);
+    }
+  }
+  // 2. Les lignes vides du tableau des attributions.
+  let tb = tableaux(x)[16];
+  if (tb && tb.rows.length > 1 + Math.max(nAttrs, 1)) {
+    const premiere = tb.rows[1 + Math.max(nAttrs, 1)];
+    const derniere = tb.rows.at(-1);
+    const deb = debutLigne(x, premiere[0].s);
+    const fin = x.indexOf('</w:tr>', derniere.at(-1).e) + '</w:tr>'.length;
+    if (deb > 0 && fin > deb) x = x.slice(0, deb) + x.slice(fin);
+  }
+  // 4. Les paragraphes vides des cellules remplies des attributions actuelles.
+  const lig = tableaux(x)[17]?.rows[2] || [];
+  for (let c = lig.length - 1; c >= 0; c--) {
+    const cel = tableaux(x)[17].rows[2][c];
+    const ps = paragraphes(x, cel.s, cel.e);
+    if (ps.length < 2 || !ps.some(p => p.texte.trim())) continue;
+    for (const p of [...ps].reverse()) if (!p.texte.trim() && !/<w:br/.test(x.slice(p.s, p.e))) x = x.slice(0, p.s) + x.slice(p.e);
+  }
+  // 3. Le bloc qui suit le tableau, d'un seul tenant.
+  tb = tableaux(x)[16];
+  if (tb) {
+    const finTab = x.indexOf('</w:tbl>', tb.rows.at(-1).at(-1).e) + '</w:tbl>'.length;
+    const finCorps = x.lastIndexOf('<w:sectPr');
+    let bloc = x.slice(finTab, finCorps);
+    const pars = [...bloc.matchAll(/<w:p(?:\s[^>]*)?>[\s\S]*?<\/w:p>/g)];
+    // Le dernier paragraphe ne retient rien après lui.
+    for (const m of pars.slice(0, -1).reverse()) bloc = bloc.slice(0, m.index) + avecProp(m[0], 'keepNext') + bloc.slice(m.index + m[0].length);
+    bloc = bloc.replace(/<w:trPr>([\s\S]*?)<\/w:trPr>/g, (t, c) => (c.includes('<w:cantSplit') ? t : `<w:trPr><w:cantSplit/>${c}</w:trPr>`))
+      .replace(/(<w:tr(?:\s[^>]*)?>)(?!<w:trPr>|<w:tblPrEx>)/g, '$1<w:trPr><w:cantSplit/></w:trPr>');
+    x = x.slice(0, finTab) + bloc + x.slice(finCorps);
+  }
+  return x;
+}
+
 // ── Le remplissage ──────────────────────────────────────────────────────────
 export async function remplirModeleOfficiel(d) {
   const zip = await JSZip.loadAsync(fs.readFileSync(MODELE));
@@ -360,7 +425,8 @@ export async function remplirModeleOfficiel(d) {
     if (o.type === 'T') x = cocher(x, CASES.oe[i][1]);
   });
 
-  zip.file('word/document.xml', noircirWord(x));   // 3.5.678
+  x = mettreEnPage(x, attrs.length);
+  zip.file('word/document.xml', noircirWord(x));
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
