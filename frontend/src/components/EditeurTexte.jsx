@@ -72,7 +72,7 @@ export default function EditeurTexte({ valeur, onChange, importer = true }) {
       const fd = new FormData();
       fd.append('fichier', f);
       /* SANS `Content-Type` : c'est le navigateur qui doit l'écrire, avec la
-       * frontière du multipart. authHeaders impose `application/json` à
+       * frontière du multipart. authHeaders() impose `application/json` à
        * toutes les requêtes — le serveur lisait donc le fichier comme du JSON
        * et répondait « Unexpected token ». Invisible en essayant la route à
        * la main : vu en passant par l'écran. */

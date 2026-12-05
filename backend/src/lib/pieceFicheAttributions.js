@@ -48,7 +48,7 @@ const STYLE_FICHE = `
   .tuile-val { font-size:18pt; }`;
 
 /**
- * @param {object} d   ce que rend `donneesFicheAttributions`
+ * @param {object} d   ce que rend `donneesFicheAttributions()`
  * @param {object} [o]
  * @param {?string} [o.contrat]  'IIP', 'HELB'… ; null = toutes les lignes
  * @returns {{ html: string, nom: string, titre: string } | null}

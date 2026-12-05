@@ -1607,7 +1607,7 @@ r.get('/:coursCode/presences', authRequired, (req, res) => {
   let cep = new Set();
   try { cep = new Set(db.prepare('SELECT etudiant_id FROM etudiant_cep WHERE annee_scolaire = ?').all(annee).map(x => x.etudiant_id)); }
   catch { /* table absente */ }
-  /* LA CASE « D ». La règle est celle de la grille du secrétariat (`dispensesUE`, sur `dispenses`
+  /* LA CASE « D ». La règle est celle de la grille du secrétariat (`dispensesUE`, sur `dispenses()`
      de lib/cep.js) : valorisation complète de l'unité, valorisation partielle sur CE cours, report d'office. L'écran ne propose
      pas de présence pour un dispensé ; une écriture reste permise (rien n'est bloqué). */
   let disp = new Map();

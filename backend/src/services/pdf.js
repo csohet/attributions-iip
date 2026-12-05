@@ -119,7 +119,7 @@ export async function rendrePdf(html, options = {}) {
     orientation = 'portrait',
     pagination = 'jamais',
     // Gabarit de pied de page, à répéter sur CHAQUE feuille. C'est ce que le
-    // HTML seul ne sait pas faire — voir piedGabaritPdf dans lib/document.
+    // HTML seul ne sait pas faire — voir piedGabaritPdf() dans lib/document.
     pied = null,
     // LA PAGE DU DOCUMENT FAIT FOI : le diplôme déclare son propre format
     // (A4 paysage, sans marge) dans son @page. Sans cela, on imposait A4

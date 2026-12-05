@@ -163,12 +163,12 @@ r.post('/', authRequired, gesteRequis('configuration.comptes'), (req, res) => {
 /*
  * LA DIRECTION ENVOIE UN LIEN, ELLE NE CHOISIT PLUS LE MOT DE PASSE.
  *
- * Le bouton « MDP » ouvrait un `prompt` : on tapait un mot de passe pour
+ * Le bouton « MDP » ouvrait un `prompt()` : on tapait un mot de passe pour
  * quelqu'un d'autre, en clair à l'écran, et on le lui communiquait ensuite —
  * donc on le connaissait. Un mot de passe qu'un tiers connaît n'en est plus
  * un, et c'est ce que la réinitialisation en libre-service corrige.
  *
- * Accessoirement, `prompt` ne s'affiche pas toujours : le navigateur le
+ * Accessoirement, `prompt()` ne s'affiche pas toujours : le navigateur le
  * supprime dès qu'une page en a montré plusieurs, et le bouton devenait
  * silencieux — un bouton qui ne fait rien, sans rien dire.
  *

@@ -66,7 +66,7 @@ export function piedDocument() {
    *   · tout en gris anthracite, trace et numéro compris.
    * Le numéro n'existe que dans le PDF serveur (gabarit Chromium) : le HTML ne
    * sait pas compter ses pages. On lui réserve sa place, `pied-page`, que
-   * piedGabaritPdf remplit. */
+   * piedGabaritPdf() remplit. */
   const ANTHRACITE = '#3F4652';
   /* « PRODUIT PAR… » À DROITE, SUR LA LIGNE DU PIED : marqué `pied-trace`, l'enveloppe et le gabarit PDF le
      posent dans la case de droite du pied, à côté du numéro de page. */

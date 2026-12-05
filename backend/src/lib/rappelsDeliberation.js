@@ -7,7 +7,7 @@
 //
 // Tout part par la file de lib/rappels.js (ordinaire → le matin ; urgent → aussitôt). Le doublon est empêché par
 // `rappel_envoye` (canal 'email', une ligne par objet, jalon et personne). Ce qui reste à encoder vient de
-// `resteAEncoder` (routes/mesCours.js) : la règle même de l'écran Mes cours.
+// `resteAEncoder()` (routes/mesCours.js) : la règle même de l'écran Mes cours.
 // ─────────────────────────────────────────────────────────────────────────────
 import db from '../db/index.js';
 import { mettreEnFile, comptesDuRole } from './rappels.js';

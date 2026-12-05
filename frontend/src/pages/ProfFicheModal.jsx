@@ -469,7 +469,7 @@ export default function ProfFicheModal({ prof, onClose, onSaved, restreint = fal
          la fiche de consultation et la fiche étudiant. */
       navigation={position && (onPrec || onSuiv) ? {
         position: position.i - 1, total: position.n,
-        // aller enregistre d'abord, puis passe : la fiche ne perd rien.
+        // aller() enregistre d'abord, puis passe : la fiche ne perd rien.
         onAller: i => aller(i < position.i - 1 ? onPrec : onSuiv),
       } : null}
       pied={<>

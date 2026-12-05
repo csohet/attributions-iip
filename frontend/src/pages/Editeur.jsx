@@ -714,7 +714,7 @@ export default function Editeur() {
   async function sauvegarder() {
     if (!editor) return;
     setSaving(true);
-    // EN MODE CODE, C'EST LE CODE QUI FAIT FOI. Prendre editor.getHTML
+    // EN MODE CODE, C'EST LE CODE QUI FAIT FOI. Prendre editor.getHTML()
     // enregistrerait la version d'avant la frappe, sans rien dire.
     const contenu = atelier ? ecrireContenu(sortieAtelier.current.structure || [], sortieAtelier.current.html || '')
       : modeCode ? codeHtml : editor.getHTML();

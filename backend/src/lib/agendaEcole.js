@@ -18,7 +18,7 @@
 //     simulation, l'échéancier, le congé-éducation : on la peint, on ne la double pas ;
 //   · la FERMETURE de l'école, semaine par semaine (`agenda_semaine` : totale | partielle) — 52 semaines, été compris ;
 //   · les JOURS FERMÉS isolés, qui s'ajoutent aux fériés légaux dans
-//     `joursFeries` (routes/horaire.js) et donc partout ; chacun garde qui l'a posé et quand ;
+//     `joursFeries()` (routes/horaire.js) et donc partout ; chacun garde qui l'a posé et quand ;
 //   · les SECTIONS : actives quand l'horaire leur donne des séances, ou forcées (`agenda_section`).
 // Chaque geste entre au journal (`agenda_journal`, en ajout seul).
 // ─────────────────────────────────────────────────────────────────────────────

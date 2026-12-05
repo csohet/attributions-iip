@@ -173,7 +173,7 @@ export const CARTE = {
 const LECTURES_EN_POST = [
   /^\/api\/impression\//,
   // TOUT /api/rapports ne fait que PRODUIRE (aperçu, document, tableur, mise en page, grilles) : aucune de ses routes
-  // n'écrit (Mati : « Inscrits par unité » refusé, « pas le droit de modifier ce module (pilotage) »).
+  // n'écrit.
   /^\/api\/rapports\//,
   /^\/api\/exports\//,
   /^\/api\/apercu\//,

@@ -99,7 +99,7 @@ r.get('/etudiants', authRequired, (req, res) => {
     .toUpperCase().replace(/[^A-Z0-9]+/g, '');
 
   // ── La base : les étudiants DE L'ANNÉE ────────────────────────────────────
-  // UN ARCHIVÉ N'EST PAS SUR UNE LISTE DE TP OU D'EXAMEN (Marie Lambert) — pour l'année de
+  // UN ARCHIVÉ N'EST PAS SUR UNE LISTE DE TP OU D'EXAMEN — pour l'année de
   // travail et les suivantes ; une année passée garde ceux qui y étaient inscrits.
   const sansArchives = annee >= anneeDeTravail(req) ? "AND COALESCE(e.sortie_statut, '') <> 'archive'" : '';
   let base;
@@ -121,8 +121,7 @@ r.get('/etudiants', authRequired, (req, res) => {
       // Les rattachés de la section encore sans PAE cette année : ils sont
       // « de l'année » aussi — susceptibles d'en avoir un.
       const dedans = new Set(base.map(x => x.id));
-      /* UN DIPLÔMÉ N'EST PAS « SANS PAE » (Marie Lambert : « je continue à avoir les étudiants diplômés dans mes
-         listes » — les 25 lauréats TIM 2025-2026, épreuve intégrée réussie, sans section posée sur leur fiche). Qui a réussi une
+      /* UN DIPLÔMÉ N'EST PAS « SANS PAE ». Qui a réussi une
          épreuve intégrée AVANT l'année de la liste et n'y a pas de PAE a fini son cursus : il ne s'ajoute pas. */
       const diplomes = new Set();
       try {
@@ -191,8 +190,7 @@ r.get('/etudiants', authRequired, (req, res) => {
   /* LES UE DU PROGRAMME, EN REGARD DE CHAQUE ÉTUDIANT.
      Les unités de l'année, dans l'ordre des numéros, et leur nombre. */
   const uesPar = new Map();
-  /* LES ECTS AU PROGRAMME (Marie Lambert, idée 70 : « trier des étudiants en indiquant le nombre d'ECTS à leur
-     programme ») : la somme des ECTS des unités de l'année, au référentiel de l'année. */
+  /* LES ECTS AU PROGRAMME : la somme des ECTS des unités de l'année, au référentiel de l'année. */
   const ectsUE = new Map(db.prepare(`SELECT ue_num, MAX(COALESCE(ects, 0)) e FROM ue WHERE annee_scolaire = ? GROUP BY ue_num`)
     .all(annee).map(x => [x.ue_num, Number(x.e) || 0]));
   for (const x of db.prepare(`SELECT etudiant_id, ue_num FROM etudiant_inscription

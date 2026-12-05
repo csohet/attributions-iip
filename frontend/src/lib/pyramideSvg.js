@@ -3,7 +3,7 @@
 /**
  * LA PYRAMIDE D'UNE SECTION, DESSINÉE. Trois dessins en SVG, écrits UNE fois : l'écran, la présentation et le
  * dossier du COPIL les lisent. Les couleurs viennent de `K` (variables CSS à l'écran, la palette de la présentation ailleurs) et
- * s'écrivent toujours dans `style` — `var` ne s'évalue pas dans un attribut `fill=`.
+ * s'écrivent toujours dans `style` — `var()` ne s'évalue pas dans un attribut `fill=`.
  *
  *   à droite de l'axe : les réussis ; à gauche : ce qui n'a pas réussi — ajournés (ocre), refusés et absents (brique), pas encore
  *   délibérés (gris). L'année projetée est pâlie, bordée de pointillés : ce sont des estimations.

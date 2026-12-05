@@ -438,7 +438,7 @@ export default function SchemaCapitalisation({
                   </text>
                   {/* LA BANDE DU BLOC — un REPÈRE de colonne, comme dans
                       le parcours de la revue ; les cases n'en prennent pas la
-                      couleur. Lue dans `style` : var ne s'évalue pas dans fill=. */}
+                      couleur. Lue dans `style` : var() ne s'évalue pas dans fill=. */}
                   {mode === 'structure' && !e0.sousTitre && COULEUR_ARCHI[blocDe(e0.label)] && (
                     <rect x={e0.x} y={layout.PAD + 16} width={e0.largeur} height="3" rx="1.5"
                       style={{ fill: COULEUR_ARCHI[blocDe(e0.label)] }} />

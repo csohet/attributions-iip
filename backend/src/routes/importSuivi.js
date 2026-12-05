@@ -112,7 +112,7 @@ function chercheur(annee, ueNum) {
 /**
  * L'IMPORT.
  *
- * `unites` vient de lireClasseur : par unité, ses pondérations, ses cours et
+ * `unites` vient de lireClasseur() : par unité, ses pondérations, ses cours et
  * ses étudiants avec leurs notes des deux sessions.
  */
 r.post('/', authRequired, roleRequired('admin', 'directeur', 'directeur_adjoint'), garderTransfert('classeur_suivi'),

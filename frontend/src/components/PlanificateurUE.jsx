@@ -8,7 +8,7 @@ import { EnteteCarte } from './ui.jsx';
  * Planificateur — vue ligne du temps des organisations d'UE.
  *
  * Chaque bloc EST une organisation : le déplacer ou l'étirer modifie
- * date_debut / date_fin via le même mécanisme `editer` que le tableau.
+ * date_debut / date_fin via le même mécanisme `editer()` que le tableau.
  * Deux vues, une seule donnée, un seul bouton Enregistrer.
  *
  * Les jalons affichés proviennent de l'API métier (jours ouvrables, congés

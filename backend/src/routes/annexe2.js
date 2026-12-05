@@ -51,7 +51,7 @@ const MOIS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet
 
 /**
  * Une date au format du formulaire — jj-mm-aaaa —, quelle que soit la forme
- * où le dossier la range. `new Date` ne sait pas lire « 13/08/2004 » (il y
+ * où le dossier la range. `new Date()` ne sait pas lire « 13/08/2004 » (il y
  * voit une date américaine, ou rien) ni « 13 août 2004 » : le formulaire
  * sortait alors vide sans qu'on sache pourquoi.
  */

@@ -20,12 +20,12 @@ import { anneeBudget } from './BudgetSection.jsx';
 /* LA PRÉSENTATION D'UNE SECTION.
    Gestion → Présenter une section (direction).
 
-   UN MODÈLE, DEUX DESSINS. `composer` range chaque diapositive en BLOCS posés au pixel sur une scène de 1280 × 720 (= 13,33 × 7,5
+   UN MODÈLE, DEUX DESSINS. `composer()` range chaque diapositive en BLOCS posés au pixel sur une scène de 1280 × 720 (= 13,33 × 7,5
    pouces à 96 px par pouce) : l'écran les dessine en HTML et SVG, l'export les rend en PowerPoint (pptxgenjs, servi par Lucie dans
    /vendor comme pdf.js : pas de dépendance npm), avec des graphiques NATIFS, modifiables. Les chiffres viennent des routes de Gestion —
    population, délibérations, Lire et comparer (face à l'IIP et à l'ASBL) — ; les textes (phrases à retenir, forces, faiblesses,
    notes de l'orateur) sont PROPOSÉS d'après les chiffres et se corrigent : ils sont gardés par section sur le serveur. Couleurs en
-   hexadécimal : attributs SVG et fichier PowerPoint, où var ne s'évalue pas (CLAUDE.md §6). */
+   hexadécimal : attributs SVG et fichier PowerPoint, où var() ne s'évalue pas (CLAUDE.md §6). */
 
 const W = 1280, H = 720, M = 72, CW = W - 2 * M;
 const C = { nuit: '#001A70', nuit2: '#0B2A86', bleu: '#2A7DB8', ciel: '#3A97C9', clair: '#BCC6E8', gris: '#5B6B7C', encre: '#1B2B4B',

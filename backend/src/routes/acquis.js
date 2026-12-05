@@ -3378,7 +3378,7 @@ function aasQuiTombent(d, cours, mode) {
       // BEGIN/COMMIT écrits à la main dans un exec laissent la transaction
       // OUVERTE si une instruction échoue — et une vue invalide ailleurs dans
       // la base suffit à faire échouer n'importe quel DDL. On passe donc par
-      // db.transaction, qui annule proprement.
+      // db.transaction(), qui annule proprement.
       db.transaction(() => db.exec(`
         CREATE TABLE deliberation_ajustement_v2 (
           id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3593,17 +3593,29 @@ export function reglesDeliberation() {
  * enregistré est celui d'une personne : l'apposer sous le nom d'une autre
  * serait un faux. Il n'accompagne donc que le titulaire déclaré.
  */
-const PRESIDENCE_DEFAUT = {
-  titulaire: { nom: 'SOHET Charles', titre: 'Directeur', signature: true },
-  suppleant: { nom: 'VANDECAUTER Nicolas', titre: 'Directeur adjoint', signature: false },
-  autre_autorise: true,
-};
+/* La présidence par défaut se lit du personnel de l'établissement (fonctions « Directeur » et « Directeur adjoint »),
+   jamais d'un nom écrit dans le code. */
+function personneDeFonction(fonction) {
+  try {
+    const r = db.prepare(`SELECT p.nom, p.prenom FROM personnel_etablissement pe JOIN professeur p ON p.id = pe.professeur_id
+      WHERE pe.fonction = ? ORDER BY pe.ordre, pe.id LIMIT 1`).get(fonction);
+    return r ? `${String(r.nom || '').toUpperCase()} ${r.prenom || ''}`.trim() : '';
+  } catch { return ''; }
+}
+function presidenceDefaut() {
+  return {
+    titulaire: { nom: personneDeFonction('Directeur'), titre: 'Directeur', signature: true },
+    suppleant: { nom: personneDeFonction('Directeur adjoint'), titre: 'Directeur adjoint', signature: false },
+    autre_autorise: true,
+  };
+}
 
 export function presidenceConseil() {
   try {
     const row = db.prepare(
       "SELECT valeur FROM lucie_config WHERE cle = 'deliberation_presidence'").get();
-    if (!row) return JSON.parse(JSON.stringify(PRESIDENCE_DEFAUT));
+    const PRESIDENCE_DEFAUT = presidenceDefaut();
+    if (!row) return PRESIDENCE_DEFAUT;
     const v = JSON.parse(row.valeur) || {};
     const pers = (o, d) => ({
       nom: o?.nom ? nomPropreDepuisChaine(o.nom) : d.nom,
@@ -3617,7 +3629,7 @@ export function presidenceConseil() {
       suppleant: pers(v.suppleant, PRESIDENCE_DEFAUT.suppleant),
       autre_autorise: v.autre_autorise !== false,
     };
-  } catch { return JSON.parse(JSON.stringify(PRESIDENCE_DEFAUT)); }
+  } catch { return presidenceDefaut(); }
 }
 
 /**

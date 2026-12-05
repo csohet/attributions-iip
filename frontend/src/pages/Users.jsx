@@ -91,9 +91,9 @@ export default function Users({ embedded = false }) {
 
   /* ON ENVOIE UN LIEN, ON NE CHOISIT PLUS LE MOT DE PASSE DE QUELQU'UN.
    *
-   * Ce bouton ouvrait un `prompt` : on tapait un mot de passe pour un autre,
+   * Ce bouton ouvrait un `prompt()` : on tapait un mot de passe pour un autre,
    * en clair à l'écran, puis on le lui communiquait — donc on le connaissait.
-   * Et le navigateur SUPPRIME `prompt` dès qu'une page en a montré
+   * Et le navigateur SUPPRIME `prompt()` dès qu'une page en a montré
    * plusieurs : le bouton devenait muet, sans rien dire à personne. */
   const [lienMdp, setLienMdp] = useState(null);   // { u } puis le résultat
 
@@ -301,7 +301,7 @@ export default function Users({ embedded = false }) {
           } catch (e) { informer(e.message); }
         }} />
 
-      {/* LE RÉSULTAT SE LIT, il ne se devine pas : un `alert` disait
+      {/* LE RÉSULTAT SE LIT, il ne se devine pas : un `alert()` disait
           « mot de passe mis à jour » même quand rien n'était parti. */}
       {lienMdp && (
         <Fenetre icone={IconKey} titre="Réinitialiser le mot de passe"

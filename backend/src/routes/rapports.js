@@ -3382,7 +3382,7 @@ for (const d of RAPPORTS) declarerTitre(d.libelle, codeListe(d.id));
 function grilleDePortee(p) {
   const refus = (m, status = 400) => Object.assign(new Error(m), { status });
   const po = p.portee || {};
-  /* LA SECTION CHOISIE (Mati : l'UE 286 du tronc commun mêlait optométrie et orthoptie) : seuls ses étudiants. */
+  /* LA SECTION CHOISIE : seuls ses étudiants. */
   const secs = new Map();
   const garder = p.section ? (id => { if (!secs.has(id)) { let v = null; try { v = sectionRattachement(id, p.annee).section || null; } catch { /* */ } secs.set(id, v); } return !secs.get(id) || secs.get(id) === p.section || aLaSectionEnPlus(id, p.section); }) : null;
   const periode = { du: p.du, au: p.au, garder };

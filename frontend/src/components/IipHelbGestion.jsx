@@ -14,7 +14,7 @@ import { Tuile } from './statsUi.jsx';
 /* L'IIP ET LA HELB, UNE PAGE DE GESTION NATIVE. Gestion →
    Dotation → IIP et HELB. Les chiffres viennent de GET /api/pilotage/iip-helb (lib/rapportIipHelb.js, ceux de la pièce, calcul gardé
    dix minutes) ; l'écran les dessine. « Imprimer ou envoyer » compose la pièce avec les MÊMES réglages (gardés dans `lucie.iipHelb`).
-   Couleurs en hexadécimal : attributs SVG des graphiques, où var ne s'évalue pas (CLAUDE.md §6). */
+   Couleurs en hexadécimal : attributs SVG des graphiques, où var() ne s'évalue pas (CLAUDE.md §6). */
 
 /* Les couleurs de l'IIP, de la HELB et de « ce qui est perçu » sont celles de Configuration → Thèmes et couleurs : lues au
    moment de dessiner (`lireCouleurs`, appelé par la page), avec celles de la maison en repli tant que rien n'est chargé. */

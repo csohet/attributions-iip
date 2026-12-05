@@ -5,8 +5,8 @@
 // Trois opérations, exécutées au démarrage puis chaque nuit :
 //   1. instancier(annee)      : crée les échéances de l'année depuis le référentiel
 //                               et depuis les données existantes (UE, engagements…)
-//   2. recalculerStatuts    : passe en 'en_retard' ce qui est dépassé
-//   3. genererRappels       : écrit dans lucie_notification (sans doublon)
+//   2. recalculerStatuts()    : passe en 'en_retard' ce qui est dépassé
+//   3. genererRappels()       : écrit dans lucie_notification (sans doublon)
 //
 // Le moteur ne duplique aucune donnée : il LIT organisation_ue, professeur,
 // ea12, absence_personnel… et ÉCRIT uniquement dans echeance / lucie_notification.
@@ -150,7 +150,7 @@ export function instancier(db, anneeScolaire, { verbose = false } = {}) {
       }
 
       // LA DÉLIBÉRATION ET LA PUBLICATION SE LISENT DES SÉANCES. Ces deux ancres attendaient un
-      // `declencher` que personne n'appelait : « publication des résultats » et les fenêtres de recours ne
+      // `declencher()` que personne n'appelait : « publication des résultats » et les fenêtres de recours ne
       // naissaient jamais. Elles se lisent désormais de `deliberation_seance` — la date de séance posée, la date de
       // publication posée à la clôture —, quelle que soit la porte qui les a écrites. Comme pour les UE, un jalon
       // jamais touché suit la date quand elle change.

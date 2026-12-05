@@ -57,7 +57,7 @@ export function teintesSchema() {
 const boite = (x, y, w, h, r) => `M${x},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} H${x} Z`;
 
 /**
- * @param {{nodes, edges, groupes, colonnes}} data  celle de donneesCapitalisation
+ * @param {{nodes, edges, groupes, colonnes}} data  celle de donneesCapitalisation()
  * @returns {string} le SVG
  */
 export function schemaSvg(data) {

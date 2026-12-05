@@ -114,7 +114,7 @@ export function epreuves({ annee, session = 1, section = null, du = null, au = n
       etudiants = e.cours_code ? (par[e.cours_code] || []) : [...new Map(Object.values(par).flat().map(x => [x.id, x])).values()];
     } else etudiants = essai(() => inscrits.all(annee, e.ue_num), []);
     etudiants = essai(() => sansDispenses(etudiants, annee, e.ue_num, e.cours_code), etudiants);
-    /* LA SECTION CHOISIE GARDE LES SIENS (Mati : « en 286.1 tout le monde est mis alors que je choisis uniquement opto ») :
+    /* LA SECTION CHOISIE GARDE LES SIENS :
        une UE du tronc commun Optométrie/Orthoptie a les étudiants des deux sections ; la liste ne garde que ceux de la section
        choisie (section de rattachement, déduite à défaut — la règle du générateur de listes). */
     if (section) etudiants = etudiants.filter(x => { const r = sectionDe(x.id); return !r || r === section || aLaSectionEnPlus(x.id, section); });
@@ -188,7 +188,7 @@ export const PIECES = [
   { id: 'recap', libelle: 'Calendrier des examens (S1, D1, VC1, S2, D2, VC2)' },
   // QUI A BESOIN DE QUOI.
   { id: 'besoins', libelle: 'Aménagements raisonnables : qui a besoin de quoi', aide: 'Pour le secrétariat : toutes les épreuves choisies, par date, chaque étudiant avec ses mesures et ce qu’il faut préparer, et le total par besoin.' },
-  // AUX VALVES (AEVALIOTIS Mati : « le récapitulatif des horaires d'examens avec les locaux, à afficher pour les étudiants »).
+  // AUX VALVES.
   { id: 'valves', libelle: 'Affiche aux valves (pour les étudiants)', aide: 'Par section et par jour : l’heure, le bloc, l’UE et l’épreuve, le local. Ni noms, ni aménagements.' },
 ];
 const DANS_ENVELOPPE = ['fiche', 'ar', 'registre', 'plan', 'incident', 'brouillon'];

@@ -366,7 +366,7 @@ export function congesDe(annee) {
 
 /* LES HEURES THÉORIQUES VIENNENT DU DOSSIER PÉDAGOGIQUE — et non de l'horaire
    encodé, qui peut être incomplet (UE 333 : une séance de 2 h pour 170 périodes). Une période = 50 minutes.
-   periodesDI = périodes professeur, autonomie comprise, hors Z ; on en retire les cours de stage. Les cours dispensés
+   periodesDI() = périodes professeur, autonomie comprise, hors Z ; on en retire les cours de stage. Les cours dispensés
    [b] emportent leur part d'autonomie, au prorata de leurs périodes. */
 const MIN_PERIODE = 50;
 function periodesCep(ueNum, annee, coursDispenses) {

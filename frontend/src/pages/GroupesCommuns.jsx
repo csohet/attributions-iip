@@ -642,7 +642,7 @@ export function SimulationAnnee({ section, bloc, annee, peutEcrire, versPlanning
     if (!r.ok) { setErreur(j.error || `L’horaire n’a pas pu être composé (erreur ${r.status}).`); return; }
     ouvrirApercu({ html: j.html, titre: `Horaire proposé — ${section} ${bloc}`, nomFichier: j.nom, envoiPossible: false, pdf: { orientation: 'paysage' } });
   }
-  /* Même règle que pourQui du serveur (lib/simulationHoraire.js) : un groupe
+  /* Même règle que pourQui() du serveur (lib/simulationHoraire.js) : un groupe
      hors briques (séminaire) se lit dans la répartition nominative de l'étudiant. */
   const pourQui = s => {
     if (!qui) return true;

@@ -60,7 +60,7 @@ const ok = (cond, libelle, extra = '') => {
  * UN ESSAI QUI DÉPEND DE L'HORLOGE EST UN ESSAI QUI MENT UNE FOIS SUR TRENTE.
  *
  * La séquence « j'active, puis je vérifie que ce code ne resert pas » tenait
- * sur `pasCourant` appelé deux fois, à quelques requêtes d'intervalle. Quand
+ * sur `pasCourant()` appelé deux fois, à quelques requêtes d'intervalle. Quand
  * le pas de trente secondes changeait entre les deux, le second appel rendait
  * un code DIFFÉRENT — jamais employé, donc légitimement accepté —, et l'essai
  * criait à la régression. Un essai qui échoue au hasard apprend une seule

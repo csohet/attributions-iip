@@ -136,7 +136,7 @@ export default function ApercuDossier({ ueNum, onSuivante }) {
     </div>);
 }
 
-/* LES ACQUIS DE LUCIE NE CORRESPONDENT PAS AU DOSSIER (Loubna ROUGUI, UE 66 et 79) : des sous-points du dossier sont devenus
+/* LES ACQUIS DE LUCIE NE CORRESPONDENT PAS AU DOSSIER : des sous-points du dossier sont devenus
    des acquis à l'import. On le dit ici, à l'étape 0 ; la direction recale les textes (les codes et les notes ne bougent pas). */
 function RecalageAcquis({ ueNum }) {
   const [p, setP] = useState(null);

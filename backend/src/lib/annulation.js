@@ -15,7 +15,7 @@
 // Des déclencheurs SQLite, posés au démarrage sur toutes les tables, recopient
 // dans `annulation_trace` la ligne d'avant et la ligne d'après, quel que soit
 // l'écran ou la route : une règle qui n'est juste que si chaque route y pense est
-// une règle fausse. Le numéro du geste vient de `lucie_geste`, que la requête en
+// une règle fausse. Le numéro du geste vient de `lucie_geste()`, que la requête en
 // cours fournit (contexteRequete) ; hors requête (migrations, tâches), rien ne se
 // trace.
 //

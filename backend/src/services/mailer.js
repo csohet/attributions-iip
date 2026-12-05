@@ -151,7 +151,7 @@ async function obtenirJetonGraph(g) {
 
 /**
  * LE JETON D'APPLICATION POUR UN AUTRE USAGE QUE LE COURRIEL.
- * Même application Entra, même cache : on ne recopie ni le tenant ni le secret. `configGraph` rend null quand
+ * Même application Entra, même cache : on ne recopie ni le tenant ni le secret. `configGraph()` rend null quand
  * l'application n'est pas réglée (tenant, identifiant, secret) dans Configuration → Courriels.
  */
 export function configGraph() {

@@ -138,7 +138,7 @@ export default function ControleHoraire({ annee }) {
 }
 
 /* AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT. Par cours : les inscrits sous le minimum, nommés,
-   avec la raison, et ceux dont les groupes se contredisent (l'horaire leur empile deux groupes). Serveur : minimumDossier. */
+   avec la raison, et ceux dont les groupes se contredisent (l'horaire leur empile deux groupes). Serveur : minimumDossier(). */
 const nomE = x => `${String(x.nom || '').toUpperCase()} ${x.prenom || ''}`.trim();
 function MinimumDossier({ annee }) {
   const [d, setD] = useState(null);

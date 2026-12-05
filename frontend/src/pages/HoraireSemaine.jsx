@@ -876,7 +876,7 @@ export default function HoraireSemaine({ consultation = false }) {
             {roleEcrit && !String(sel.id).startsWith('m:') && (
               <button type="button" className="bouton bouton-compact" onClick={() => { setPrevenir([sel.id]); }}>
                 Prévenir de cette séance…{sel.prevenus_le ? ` (déjà le ${court(String(sel.prevenus_le).slice(0, 10))})` : ''}</button>)}
-            {/* L'EXAMEN (idée 67 de Marie Lambert) : la séance porte l'examen du cours ; sa date, son heure et son local vont
+            {/* L'EXAMEN : la séance porte l'examen du cours ; sa date, son heure et son local vont
                 au calendrier des sessions, et suivent la séance quand elle bouge. */}
             {sel.cours_code && (
               <label className="flex items-center gap-2 flex-wrap">

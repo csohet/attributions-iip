@@ -48,7 +48,7 @@ export function requeteCourante() {
 }
 
 /** LE GESTE EN COURS (l'« Annuler » général) : un numéro par requête qui
- *  écrit, donné à la première écriture et lu par les déclencheurs (`lucie_geste`).
+ *  écrit, donné à la première écriture et lu par les déclencheurs (`lucie_geste()`).
  *  Hors requête, ou pour une lecture, null : rien ne se trace. */
 let compteurGeste = 0;
 export function gesteCourant() {

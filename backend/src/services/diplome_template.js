@@ -86,7 +86,7 @@ export function genererTemplateDiplome() {
  * encore sa liste, pour que rien ne change sans qu'on l'ait décidé. */
 export const SIGNATAIRES_DEFAUT = [
   { qualite: "La Présidente du jury\nd'épreuve intégrée,", nom: '{{president_jury}}' },
-  { qualite: 'La Directrice du département\nsanté de la HELB,', nom: 'Catherine Romanus' },
-  { qualite: 'La Directrice-Présidente\nde la HELB,', nom: 'Annick Vandeuren' },
+  { qualite: 'La Directrice du département\nsanté de la HELB,', nom: '' },
+  { qualite: 'La Directrice-Présidente\nde la HELB,', nom: '' },
   { qualite: "Le Directeur\nde l'Institut Ilya Prigogine,", nom: '{{directeur}}' },
 ];

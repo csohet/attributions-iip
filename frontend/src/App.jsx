@@ -484,7 +484,7 @@ function ProtectedLayout({ children }) {
 
   // LE MODE D'AFFICHAGE EST UN RÉGLAGE DE L'APPLICATION : il vit dans la barre
   // du haut, seul point fixe de l'écran. Déclaré ici, AVANT tout retour
-  // conditionnel — un crochet placé après « if (!isAuthenticated) return »
+  // conditionnel — un crochet placé après « if (!isAuthenticated()) return »
   // change l'ordre des crochets d'un rendu à l'autre, ce que React refuse.
   const mode = useMode();
 

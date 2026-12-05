@@ -101,7 +101,7 @@ export default function PresencesUE({ ueInitiale = null }) {
   }
   // LES GESTES RAPIDES : une séance « tous présents », ou toute l'UE jusqu'à une date — les cases vides seules.
   const [jusquau, setJusquau] = useState(new Date().toISOString().slice(0, 10));
-  /* UN GESTE QUI CALCULE LE DIT (Florian : « quand je clique, rien ne se passe ») : le compte des cases vides
+  /* UN GESTE QUI CALCULE LE DIT : le compte des cases vides
      peut prendre de longues secondes (toutes les UE d'une section ou de l'école). Pendant ce temps, les boutons se grisent
      et une ligne dit ce que Lucie fait ; une réponse vide ou une erreur se dit aussi. */
   const [occupe, setOccupe] = useState(null);

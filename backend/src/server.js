@@ -430,15 +430,7 @@ try {
   // Seed : personnel de direction/secrétariat/coordination (si table vide)
   const nbPE = db.prepare('SELECT COUNT(*) AS n FROM personnel_etablissement').get().n;
   if (nbPE === 0) {
-    const seedPersonnel = [
-      ['SOHET',       'Charles',  'Directeur',           1],
-      ['VANDECAUTER', 'Nicolas',  'Directeur adjoint',   2],
-      ['AEVALIOTIS',  'Mati',     'Secrétaire',          3],
-      ['DAELEMEN',    'Florian',  'Secrétaire',          4],
-      ['LAMBERT',     'Marie',    'Coordinatrice',       5],
-      ['BOULENGIER',  'Natacha',  'Coordinatrice',       6],
-      ['ROUGUI',      'Loubna',   'Coordinatrice',       7],
-    ];
+    const seedPersonnel = [];   // le personnel de direction se saisit dans Lucie (Personnel), jamais dans le code
     for (const [nom, prenom, fonction, ordre] of seedPersonnel) {
       // Trouver ou créer la fiche prof
       let row = db.prepare('SELECT id FROM professeur WHERE nom = ? AND prenom = ?').get(nom, prenom);
@@ -1343,10 +1335,10 @@ try {
         num_fase: '292',
         email_ec: null,
         email_po: 'po001347@adm.cfwb.be',
-        gest_nom: 'DAELEMAN',
-        gest_prenom: 'Florian',
+        gest_nom: null,
+        gest_prenom: null,
         gest_qualite: 'Éducateur-secrétaire',
-        gest_tel: '+3225602959',
+        gest_tel: null,
         gest_email: null,
       });
       console.log('[migration] etablissement : pré-remplissage IIP initial');

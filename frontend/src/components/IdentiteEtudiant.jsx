@@ -160,7 +160,7 @@ function CarteEtCompte({ val, modifs, poser, peut }) {
     </div>);
 }
 
-/* LA SECTION SUR LA FICHE (AEVALIOTIS Mati : « ajouter la section dans la fiche signalétique de l'étudiant »). La section
+/* LA SECTION SUR LA FICHE. La section
    de rattachement se lit ici, et se change par la porte qui existait (le cursus repris, POST /:id/cursus/reprendre : signé et daté). */
 function SectionEtudiant({ e, etudId, onFait }) {
   const droits = useDroits();

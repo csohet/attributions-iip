@@ -328,7 +328,7 @@ export function enteteDocument({ titre, sous = null, mention = null,
   /* DEUX SOURCES POUR UNE MÊME IDENTITÉ, C'EST UNE SOURCE DE MOINS.
    *
    * L'en-tête lisait la table `etablissement` en direct, pendant que toutes les
-   * pièces nominatives passaient par `identiteEtablissement`, qui superpose
+   * pièces nominatives passaient par `identiteEtablissement()`, qui superpose
    * ce qui a été réglé dans Configuration → Établissement. Le nom corrigé à
    * l'écran ne changeait donc rien aux rapports, en silence — et le MATRICULE,
    * que tout contrôle cherche sur une pièce, n'y figurait pas du tout : on y

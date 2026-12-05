@@ -605,8 +605,7 @@ function PiecesDossier({ d, etudId, onChange, setMessage }) {
     } finally { setEnCours(false); }
   }
 
-  /* L'ACCUSÉ DE RÉCEPTION, AVEC LA COPIE DE LA DEMANDE (Audrey Perez : « cela les rassure
-     d'avoir une preuve ») — avant la décision. Un seul courriel à l'adresse d'école de l'étudiant,
+  /* L'ACCUSÉ DE RÉCEPTION, AVEC LA COPIE DE LA DEMANDE — avant la décision. Un seul courriel à l'adresse d'école de l'étudiant,
      l'accusé et le formulaire chacun dans son PDF ; le dossier garde quand et par qui. */
   async function accuser() {
     setEnCours(true);

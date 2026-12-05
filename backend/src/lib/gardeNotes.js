@@ -7,13 +7,13 @@
  * des notes et l'import du classeur écrivaient sans regarder : une note changée après
  * la délibération changeait en silence une décision déjà notifiée.
  *
- * LA RÈGLE — celle de `clotures` (routes/mesCours.js) : la séance de la SESSION de la
+ * LA RÈGLE — celle de `clotures()` (routes/mesCours.js) : la séance de la SESSION de la
  * note (« s2| » → 2, sinon 1) et de l'ORGANISATION de l'étudiant ; la ligne « unité
  * entière », close, verrouille toute l'unité. Une séance de
  * REPRISE d'archives (`reprise = 1`) ne verrouille pas : l'historique se réimporte.
  * Une note reportée (`origine = 'report:…'`) a sa propre garde.
  *
- * DEUX ÉTAGES. Les écrans demandent `noteVerrouillee` et refusent en le disant (409).
+ * DEUX ÉTAGES. Les écrans demandent `noteVerrouillee()` et refusent en le disant (409).
  * La base, elle, IGNORE l'écriture (comme pour les notes reportées) : un réimport du
  * classeur ne doit pas échouer en entier parce qu'une unité est close — il passe à côté
  * d'elle. Rouvrir la séance (direction, motif écrit) rend la main.
@@ -36,7 +36,7 @@ function close(x) {
             non répartis délibérés et clos sur « Toute l'unité », organisations vides) : elle verrouille
             tous les étudiants de l'unité. Une séance de planification n'est jamais close. */
          OR COALESCE(s.num_organisation, 0) = 0
-         /* L'ÉTUDIANT NON RÉPARTI : comme dans clotures, il est clos quand TOUTES les
+         /* L'ÉTUDIANT NON RÉPARTI : comme dans clotures(), il est clos quand TOUTES les
             séances d'organisation de la session le sont. Sans ce cas, il échappait au verrou. */
          OR (COALESCE(s.num_organisation, 0) > 0 AND COALESCE((
               SELECT i.num_organisation FROM etudiant_inscription i

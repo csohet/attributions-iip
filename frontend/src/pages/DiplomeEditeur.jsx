@@ -17,8 +17,8 @@ const af = (url, opts = {}) => fetch(url, {
  * d'une section nouvelle ; le serveur, lui, applique le sien. */
 const SIGNATAIRES_DEFAUT = [
   { qualite: "La Présidente du jury\nd'épreuve intégrée,", nom: '{{president_jury}}' },
-  { qualite: 'La Directrice du département\nsanté de la HELB,', nom: 'Catherine Romanus' },
-  { qualite: 'La Directrice-Présidente\nde la HELB,', nom: 'Annick Vandeuren' },
+  { qualite: 'La Directrice du département\nsanté de la HELB,', nom: '' },
+  { qualite: 'La Directrice-Présidente\nde la HELB,', nom: '' },
   { qualite: "Le Directeur\nde l'Institut Ilya Prigogine,", nom: '{{directeur}}' },
 ];
 // Titre propre de l'IIP : le jury et la direction, sans la HELB.
@@ -62,7 +62,7 @@ const VARS_DEMO = (etab, assets) => ({
   '{{registre_national}}': '98.03.12-123.45',
   '{{mention}}': 'Distinction',
   '{{date_deliberation}}': '23 juin 2026',
-  '{{president_jury}}': 'Marie Lambert',
+  '{{president_jury}}': 'DUPONT Marie',
   '{{directeur}}': etab.directeur || 'SOHET Charles',
   '{{nom_etab}}': etab.nom || 'INSTITUT ILYA PRIGOGINE',
   '{{adresse_etab}}': etab.adresse || '',

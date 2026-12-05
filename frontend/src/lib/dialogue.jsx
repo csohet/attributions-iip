@@ -61,11 +61,11 @@ function pousser(genre, entree) {
   });
 }
 
-/** Remplace `confirm` : rend true (confirmé) ou false. */
+/** Remplace `confirm()` : rend true (confirmé) ou false. */
 export const demander = entree => pousser('demander', entree);
-/** Remplace `alert` : rend une promesse résolue à la fermeture. */
+/** Remplace `alert()` : rend une promesse résolue à la fermeture. */
 export const informer = entree => pousser('informer', entree);
-/** Remplace `prompt` : rend le texte saisi, ou null si l'on annule. */
+/** Remplace `prompt()` : rend le texte saisi, ou null si l'on annule. */
 export const saisir = entree => pousser('saisir', entree);
 /** Une question à plusieurs réponses : { message, choix: [{ valeur, libelle, aide? }] }.
  *  Rend la valeur choisie, ou null si l'on annule. */

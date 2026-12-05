@@ -300,7 +300,7 @@ r.get('/:id/apercu', authRequired, roleRequired('admin', 'editeur'), (req, res) 
   res.json(construireData(row, donnees));
 });
 
-// Génère le formulaire EA12 en HTML prêt pour window.print
+// Génère le formulaire EA12 en HTML prêt pour window.print()
 r.get('/:id/imprimer', authRequired, roleRequired('admin', 'editeur'), async (req, res) => {
   const row = db.prepare('SELECT * FROM ea12 WHERE id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ error: 'EA12 introuvable' });

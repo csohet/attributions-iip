@@ -2,7 +2,7 @@
 /**
  * LES PRÉSENCES PAR UE — le module de l'administration. Monté sur `/api/presences-ue` ; direction et secrétariat.
  *
- * Les présences s'écrivent par la seule porte, `ecrirePresences` (journal en
+ * Les présences s'écrivent par la seule porte, `ecrirePresences()` (journal en
  * ajout seul, au nom de la personne connectée) ; la régularité, par
  * `lib/regularite.js`. Et pour Pilotage (axe Gestion), une ligne par UE : taux de
  * présence, réguliers au 1/10 et au 5/10, séances non encodées, alertes.

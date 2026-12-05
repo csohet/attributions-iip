@@ -25,7 +25,7 @@
 // LES DONNÉES NE S'ÉCRIVENT PAS DANS LE TEXTE. Un champ s'y désigne par un
 // jeton « {{champ}} » ; la composition le remplace. Le bloc de l'Institut —
 // nom, adresse, représentant, qualité, téléphone, courriel, pouvoir
-// organisateur — vient d'`identiteEtablissement` et de la table
+// organisateur — vient d'`identiteEtablissement()` et de la table
 // `etablissement` : c'est ainsi que « Directeur a.i. » et l'adresse du campus
 // de la Plaine, que portaient les modèles Word, ne peuvent plus revenir.
 // ─────────────────────────────────────────────────────────────────────────────

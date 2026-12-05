@@ -982,7 +982,7 @@ export function controlerAjouts(etudId, annee, ajouts, programmeFinal, faits = n
  * LES ROUTES DE RÉSULTATS NE COMPOSENT PAS ET NE REJUGENT PAS. La matrice,
  * l'encodage direct, les résultats du PAE et la grille du parcours consignent des FAITS
  * — c'est leur rôle pour les années reprises. Mais elles créaient l'inscription au
- * passage, hors de `ecrireProgramme`, et réécrivaient sans un mot le résultat d'une
+ * passage, hors de `ecrireProgramme()`, et réécrivaient sans un mot le résultat d'une
  * délibération close. Deux refus, nommés :
  *   - l'unité dont la séance est close (hors séance de reprise) : le résultat est celui
  *     du Conseil, il ne change qu'en rouvrant la séance ;
@@ -1411,7 +1411,7 @@ r.post('/nationalites/normaliser', authRequired, roleRequired('admin', 'editeur'
 });
 
 /* LES FRISES GARDÉES TANT QUE RIEN NE S'ÉCRIT : ~2 s de calcul
-   pour 700 étudiants (le moteur du PAE, étudiant par étudiant). Le serveur est seul à écrire dans la base : `total_changes` change
+   pour 700 étudiants (le moteur du PAE, étudiant par étudiant). Le serveur est seul à écrire dans la base : `total_changes()` change
    à chaque écriture, quelle qu'elle soit — la mémoire ne survit donc à aucune modification. Par année et par périmètre. */
 const MEMO_FRISES = new Map();
 /* LA PIÈCE D'IDENTITÉ, POUR LE FILTRE DE LA LISTE : expirée, ou qui expire dans les deux mois. Lu par la direction et le
@@ -2413,7 +2413,7 @@ r.post('/import-liste', authRequired, roleRequired('admin', 'editeur'), (req, re
 
   /* UN ÉTUDIANT, UN DOSSIER : on cherchait le seul matricule DE L'ANNÉE — un
      étudiant revenu avec un nouveau matricule devenait un second dossier. La recherche est
-     celle de toutes les portes (`trouverOuCreerEtudiant`, sur `rapprocher`), et la fiche
+     celle de toutes les portes (`trouverOuCreerEtudiant`, sur `rapprocher()`), et la fiche
      se complète sans qu'aucune valeur soit remplacée par un vide. */
   const idDe = new Map();   // matricule de la liste → dossier
   const upInsc = db.prepare(`
@@ -4486,7 +4486,7 @@ export function revuePAE(etudId, annee) {
   const dejaAcquises = new Map(db.prepare(`SELECT ue_num, MIN(annee_scolaire) a FROM etudiant_inscription WHERE etudiant_id = ?
       AND resultat = 'reussi' AND annee_scolaire < ? GROUP BY ue_num`).all(etudId, annee).map(x => [x.ue_num, x.a]));
   for (const u of ues) if (dejaAcquises.has(u.ue_num)) u.deja = dejaAcquises.get(u.ue_num);
-  /* LES ECTS DE LA SECTION, ET D'ELLE SEULE (Marie Lambert, GAROFALO : « 22 ECTS validés, mais pas en TIM ») : une
+  /* LES ECTS DE LA SECTION, ET D'ELLE SEULE : une
      unité réussie dans un autre cursus (le tronc commun d'optométrie suivi l'an dernier) ne compte pas dans les ECTS réussis
      de la section ; une unité rattachée à la section (ue_section) ou hors cursus, oui. */
   const deLaSection = db.prepare(`SELECT 1 FROM ue WHERE ue_num = ? AND (section = ? OR COALESCE(hors_cursus, 0) = 1)
@@ -6023,7 +6023,7 @@ r.post('/doubles-programmes', authRequired,
   let retirees = 0;
   if (!simulation) {
     /* PAR LA PORTE DU PAE : un DELETE direct laissait au programme sa
-       confirmation alors qu'il venait de changer. `ecrireProgramme` retire, garde ce
+       confirmation alors qu'il venait de changer. `ecrireProgramme()` retire, garde ce
        qui porte résultat, note ou report, et retire la confirmation. */
     const par = req.user?.email || req.user?.nom || null;
     for (const l of lignes) {
@@ -6183,7 +6183,7 @@ r.post('/pae-resultats', authRequired,
 });
 
 // POST /pae-lot : retiré — aucun écran ne l'appelait,
-// et il écrivait le programme sans aucune règle. Porte unique : ecrireProgramme.
+// et il écrivait le programme sans aucune règle. Porte unique : ecrireProgramme().
 
 r.post('/encodage-direct', authRequired,
        roleRequired('admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'), (req, res) => {
@@ -6979,7 +6979,7 @@ r.post('/pae-promotion', authRequired,
     const aInscrire = propose.filter(u => !u.inscrite);
     const ligne = {
       ...e,
-      // LE NIVEAU EST UN OBJET, non une chaîne : niveauEtudiant renvoie
+      // LE NIVEAU EST UN OBJET, non une chaîne : niveauEtudiant() renvoie
       // { niveau, libelle, detail, annee }. L'écran le rendait tel quel et
       // React refusait d'afficher un objet — l'écran entier tombait au moment
       // même où l'on venait composer les programmes. On n'envoie que ce qui
@@ -7634,7 +7634,7 @@ r.get('/:id/grille', authRequired, (req, res) => {
      retenait toute section qui pesait 60 % de la dominante — une règle que le
      schéma et le PAE ont quittée pour le cursus en cours, ses
      compatibles, et les autres ARCHIVÉS. Deux règles pour un même fait : la
-     grille ouvrait un cursus archivé en entier. Elle lit désormais cursusDe ;
+     grille ouvrait un cursus archivé en entier. Elle lit désormais cursusDe() ;
      une UE suivie dans un cursus archivé reste visible, marquée « autre
      section ». ?section= garde la main. */
   const { sections: dominantes, scores: sectionsScores } = sectionsDeLEtudiant(etudId, req.query.section);

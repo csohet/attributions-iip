@@ -49,7 +49,7 @@ function getBrowser() {
 }
 
 /**
- * @param {string} htmlContrat - HTML complet généré par genererApercu (contrat_preview.js),
+ * @param {string} htmlContrat - HTML complet généré par genererApercu() (contrat_preview.js),
  *   avec son <tfoot> intact (pied de page).
  * @returns {Promise<Buffer>} Buffer PDF.
  */

@@ -1449,7 +1449,7 @@ r.post('/pieces', authRequired,
         // Les variables des modèles propres d'une section.
         nom_majuscules: String(d.nom || '').toUpperCase(), ne_e: d.genre === 'F' ? 'née' : 'né',
         annee_slash: String(anneeDe(d)).replace('-', '/'), pourcent: d.mention?.pourcent != null ? String(d.mention.pourcent) : '',
-        // Posés par poserLogos ; ces jetons restent pour un modèle qui les
+        // Posés par poserLogos() ; ces jetons restent pour un modèle qui les
         // citerait ailleurs, et ne doivent jamais partir vides.
         logo_helb: ' ', logo_iip: ' ',
       });

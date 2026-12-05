@@ -165,7 +165,7 @@ export function genererTemplateAttestation() {
 
     <!-- Signatures : jury (sans signature) + directeur centré + sceau -->
     <div class="signatures">
-      <p class="sig-jury">Pour la Présidente du Jury, <strong>Marie Lambert</strong>, et pour la Directrice du département de la Santé de la HELB, <strong>Catherine Romanus</strong>.</p>
+      <p class="sig-jury">Pour la présidence du jury, <strong>{{president_jury}}</strong>, et pour la direction du département de la Santé de la HELB.</p>
       <div class="sig-final">
         <div class="sig-directeur">
           <div class="sig-role">Le Directeur de l'Institut Ilya Prigogine,</div>

@@ -34,7 +34,7 @@ export const ETATS = {
 /**
  * Les trois teintes d'un état, en valeurs CSS — pour ce qui ne peut pas porter
  * la classe `.bloc-etat` : un SVG, un style calculé. Elles se lisent dans
- * `style={{ fill: … }}`, jamais dans un attribut `fill=` (où `var` ne
+ * `style={{ fill: … }}`, jamais dans un attribut `fill=` (où `var()` ne
  * s'évalue pas).
  */
 export function teintes(etat) {

@@ -38,7 +38,7 @@ export default function RattacherPack({ onClose, onTermine }) {
   const simule = rapport?.etape === 'simulation' && simuleSur === cle;
   const fait = rapport?.etape === 'ecriture';
 
-  // Même règle que partout : l'en-tête JSON d'authHeaders ne doit pas
+  // Même règle que partout : l'en-tête JSON d'authHeaders() ne doit pas
   // partir avec un fichier — c'est le navigateur qui écrit le multipart.
   async function envoyer(f, extra) {
     const fd = new FormData();

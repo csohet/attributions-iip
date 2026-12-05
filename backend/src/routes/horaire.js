@@ -846,8 +846,7 @@ r.put('/seance/:id', authRequired, gesteRequis('planification.horaire_ecrire'), 
   } else if (('professeur_id' in req.body && profNouveau !== s.professeur_id) || groupeChange) {
     attrNouvelle = profNouveau ? attributionPour(s.annee_scolaire, { ...s, sous_groupe: sgNouveau }, profNouveau) : null;
   }
-  /* L'EXAMEN DANS L'HORAIRE (Marie Lambert, idée 67 : « une case à cocher sur le cours dans l'horaire pour stipuler que
-     c'est l'examen, et que la date aille dans le calendrier ; en cas de changement d'horaire, la date suit »). `examen` = 1 (première
+  /* L'EXAMEN DANS L'HORAIRE. `examen` = 1 (première
      session) ou 2 (seconde), vide sinon. Marquée, la séance écrit sa date, son heure et son local dans le calendrier des sessions
      (epreuve_session1 / deliberation_session2, la ligne de SON cours), et les réécrit à chaque déplacement. Retirer la marque ne
      touche pas au calendrier. */
@@ -925,7 +924,7 @@ r.get('/controle', authRequired, gesteRequis('planification.horaire_ecrire'), (r
   try { res.json(controleHoraire(req.query.annee || anneeDeTravail(req), { sections: getUserSections(req.user), section: req.query.section || null })); }
   catch (e) { console.error('[contrôle horaire]', e); res.status(500).json({ error: e.message }); }
 });
-// AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT : lib/controleHoraire.js, minimumDossier.
+// AU MOINS LE DOSSIER, POUR CHAQUE ÉTUDIANT : lib/controleHoraire.js, minimumDossier().
 r.get('/controle/minimum', authRequired, gesteRequis('planification.horaire_ecrire'), (req, res) => {
   try { res.json(minimumDossier(req.query.annee || anneeDeTravail(req), { sections: getUserSections(req.user), section: req.query.section || null })); }
   catch (e) { console.error('[minimum du dossier]', e); res.status(500).json({ error: e.message }); }

@@ -10,7 +10,7 @@
  * l'écran, l'import ou la route qui le pose, et ceux qu'on écrira demain.
  *
  * L'AUTEUR est la personne connectée, lue par deux fonctions que le serveur
- * déclare à la base (`lucie_auteur`, `lucie_auteur_id`, db/index.js). Hors
+ * déclare à la base (`lucie_auteur()`, `lucie_auteur_id()`, db/index.js). Hors
  * requête — migration, tâche planifiée —, elles rendent null : on n'invente pas
  * de nom. Un script qui écrit directement dans ces tables doit déclarer ces
  * deux fonctions, sans quoi SQLite refuse l'écriture (« no such function ») —

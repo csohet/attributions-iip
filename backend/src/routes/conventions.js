@@ -15,7 +15,7 @@
 // jamais nue : faute de fac-similé, on REFUSE de signer.
 //
 // CELUI QUI CLIQUE EST CELUI QUI SIGNE. Seul le signataire de l'établissement
-// (identiteEtablissement.directeur) peut signer, et il signe en son nom :
+// (identiteEtablissement().directeur) peut signer, et il signe en son nom :
 // un rôle de direction ne suffit pas — la direction adjointe ne pose pas la
 // griffe du directeur. Le compte connecté doit ÊTRE cette personne.
 //

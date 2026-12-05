@@ -75,7 +75,7 @@ const proche = (dates, cible) => {
 /**
  * UN JALON DE L'UE DANS L'HORAIRE RÉEL : `pct` % de l'écart entre la première et
  * la dernière séance, puis la séance la plus proche (la plus tôt à égalité) —
- * la méthode de la vérificatrice, celle de `premierDixieme` de la grille.
+ * la méthode de la vérificatrice, celle de `premierDixieme()` de la grille.
  */
 export function jalonDesSeances(dates, pct) {
   const d = [...new Set(dates.map(x => String(x).slice(0, 10)))].sort();

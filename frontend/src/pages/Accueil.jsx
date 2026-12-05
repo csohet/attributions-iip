@@ -113,7 +113,7 @@ function timeAgo(iso) {
  * « DUPONT Jean » : on saluait donc les gens par leur nom de famille.
  * La règle juste existe depuis longtemps dans `lib/nom.js` côté serveur — ce
  * sont les CAPITALES qui désignent le patronyme, jamais la position — et
- * `profilPublic` livre désormais `prenom` avec la session.
+ * `profilPublic()` livre désormais `prenom` avec la session.
  *
  * On garde un repli, mais un repli HONNÊTE : si le serveur n'a pas su couper
  * (un compte dont le nom tient en un seul mot), on prend l'adresse plutôt que
