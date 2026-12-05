@@ -1089,6 +1089,12 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     <div className="flex flex-col-reverse w-full" style={{ gap: GAP_COURS }}>
       {cours.map((c, ci) => {
         const s = sommeEtudiant(c), manque = arrondi(capacite(c) - s);
+        // (3.6.057) L'AUTONOMIE NE SE POSE PLUS SUR LE CHIFFRE DE L'ACTIVITÉ (Charles, capture : « autonomie · 40 p. » sur « 40 p. ») :
+        // son nom va en haut à gauche, celui de l'activité du haut descend au pied du bloc ; trop mince pour les deux, l'autonomie se lit au survol.
+        const autC = Number(c.autonomie_placee) || 0;
+        const iHaut = c.activites.reduce((m, a, k) => (estHors(a) ? m : k), -1);
+        const hHaut = iHaut >= 0 ? parEtudiant(c.activites[iHaut]) * PX : 0;
+        const autNomme = autC > 0 && hHaut >= 34;
         return (
           <div key={c.cours_code} className="relative flex flex-col-reverse rounded-[8px] overflow-hidden" style={{ gap: GAP, height: hauteurCours(c), outline: cible === ci ? '2px dashed var(--c-principal)' : undefined, outlineOffset: 3 }}
             onDragOver={e => { if (peutEcrire && cote === 'g') { e.preventDefault(); setCible(ci); } }} onDragLeave={() => setCible(null)}
@@ -1097,7 +1103,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               const p = parEtudiant(a), col = teinteCouche(c, k), on = choix && choix.c === ci && choix.k === k, h = p * PX;
               const ombre = on ? '0 0 0 2px var(--blanc), 0 0 0 4px var(--c-principal)' : undefined;
               return cote === 'g' ? (
-                <div key={k} className="relative flex-none flex items-center gap-2 px-3 cursor-pointer text-white text-xs font-semibold whitespace-nowrap overflow-hidden"
+                <div key={k} className={`relative flex-none flex ${autC > 0 && k === iHaut ? 'items-end pb-1' : 'items-center'} gap-2 px-3 cursor-pointer text-white text-xs font-semibold whitespace-nowrap overflow-hidden`}
                   style={{ height: h, background: col, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })} title={`${a.activite_nom || 'activité'} — ${arrondi(p)} p. par étudiant`}>
                   {h > 15 && <><span className="truncate">{a.activite_nom || 'activité'}</span><span className="flex-1" /><span className="tabular-nums">{arrondi(p)} p.</span></>}
                   {peutEcrire && <div className="absolute left-0 right-0 top-0 h-[6px] cursor-ns-resize z-10 hover:bg-white/30" onPointerDown={e => tirer(e, ci, k)} title="Tirer : les périodes" />}
@@ -1112,9 +1118,9 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             })}
             {Number(c.autonomie_placee) > 0 && (() => {
               const aut = Number(c.autonomie_placee) || 0, hAut = Math.min(hauteurCours(c), aut * PX);
-              return <div className="absolute inset-x-0 top-0 pointer-events-none z-10 flex items-start justify-end px-2 pt-0.5 text-white text-mention font-semibold"
+              return <div className="absolute inset-x-0 top-0 pointer-events-none z-10 flex items-start justify-start px-3 pt-0.5 text-white text-mention font-semibold"
                 style={{ height: hAut, background: 'repeating-linear-gradient(135deg, rgb(255 255 255 / 0.28) 0 4px, transparent 4px 9px)' }}
-                title={`dont ${arrondi(aut)} p. d’autonomie`}>{cote === 'g' && hAut > 14 ? `dont autonomie · ${arrondi(aut)} p.` : ''}</div>;
+                title={`dont ${arrondi(aut)} p. d’autonomie`}>{cote === 'g' && hAut > 14 && autNomme ? `dont autonomie · ${arrondi(aut)} p.` : ''}</div>;
             })()}
             {manque > 0 && <div className="flex-none flex items-center justify-center border-2 border-dashed text-xs font-semibold"
               style={{ height: Math.max(0, manque * PX - GAP), borderColor: 'var(--c-attente)', color: 'var(--c-attente)' }}>{cote === 'g' && manque * PX > 16 ? `à remplir · ${manque} p.` : ''}</div>}
