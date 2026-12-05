@@ -1511,7 +1511,7 @@ function fmtDate(s) {
   return d.toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-export function ArchivesProcedures({ onReprendreRecours, onReprendre }) {
+export function ArchivesProcedures({ onReprendreRecours, onReprendre, sansTitre = false }) {
   const [archives, setArchives]   = useState([]);
   const [loading, setLoading]     = useState(true);
   const [filtreType, setFiltreType]     = useState('');
@@ -1598,8 +1598,9 @@ export function ArchivesProcedures({ onReprendreRecours, onReprendre }) {
 
   return (
     <div className="space-y-4">
-      <PageHeader icon={IconFolder} titre="Archives des procédures"
-        sous="Toutes les procédures générées — recours et fraudes" />
+      {/* Un titre ne s'écrit qu'une fois (3.6.077) : sous « Anciens dossiers », l'écran qui l'accueille porte déjà le sien. */}
+      {!sansTitre && <PageHeader icon={IconFolder} titre="Archives des procédures"
+        sous="Toutes les procédures générées — recours et fraudes" />}
 
       {/* Filtres */}
       <div className="carte px-4 py-3 flex flex-wrap gap-3 items-end">

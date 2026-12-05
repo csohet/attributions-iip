@@ -117,6 +117,8 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
   const ch = new Map((ag.chaleur || []).map(c => [c.lundi, c]));
   const mois = [];
   ag.semaines.forEach((l, i) => { const m = Number(plus(l, 3).slice(5, 7)); if (!mois.length || mois[mois.length - 1].m !== m) mois.push({ m, i }); });
+  // (3.6.077) Un mois qui ne tient qu'une semaine au bord de la frise ne porte pas son nom : « août » se collait à « sept. ».
+  for (let k = mois.length - 2; k >= 0; k--) if (mois[k + 1].i - mois[k].i < 2) mois.splice(k, 1);
 
   const apresGeste = () => { recharger(); onChange?.(); if (peutEtab) lireGestes(); };
   const defaire = async g => {

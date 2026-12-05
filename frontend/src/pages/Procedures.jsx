@@ -257,7 +257,7 @@ export default function Procedures() {
           <>
             <PageHeader titre="Anciens dossiers" sous="Recours et fraudes enregistrés avant le 3 octobre 2026 — en lecture" />
             <Suspense fallback={<div className="text-sm text-slate-400 p-6">Chargement…</div>}>
-              <ArchivesProcedures />
+              <ArchivesProcedures sansTitre />
             </Suspense>
           </>
         )}
