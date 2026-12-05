@@ -271,31 +271,8 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
       return { ...x, [co]: { ...(x[co] || {}), [pt]: n } };
     });
   };
-  /* L'AIDE DE L'IA (3.5.415) : des propositions, jamais des croix. Elles se lisent en pointillé, avec leur raison au survol ;
-     l'équipe les coche une à une, ou toutes d'un geste. */
-  const [ia, setIa] = useState(null);          // { liens, manques } | null
-  const [iaEnCours, setIaEnCours] = useState(false);
-  const proposeIA = (co, pt, aa) => (ia?.liens || []).find(l => l.cours === co && l.point === pt && l.acquis.includes(aa)) || null;
-  const demanderIA = async () => {
-    setIaEnCours(true); setErreur(null);
-    try {
-      const r = await fetch(`/api/due/${ueNum}/croisement/proposer`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({
-        acquis: acquis.map(a => ({ code: a.aa_code, texte: a.description || '' })),
-        cours: cours.map(x => ({ code: x.cours_code, nom: x.cours_nom || '', points: points(x.cours_code) })) }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'L’IA n’a pas répondu.');
-      setIa(j);
-    } catch (e) { setErreur(e.message); } finally { setIaEnCours(false); }
-  };
-  const toutCocherIA = () => {
-    if (!ia || lecture) return;
-    setMessage(null); setSale(true);
-    setCroix(x => {
-      const n = { ...x };
-      for (const l of ia.liens) { const cur = n[l.cours]?.[l.point] || []; n[l.cours] = { ...(n[l.cours] || {}), [l.point]: [...new Set([...cur, ...l.acquis])] }; }
-      return n;
-    });
-  };
+  /* PAS D'IA DANS LUCIE (3.6.063, Charles, 5 décembre 2026 : « pas d'IA du tout : retirer ») : l'aide au croisement de 3.5.415 est retirée. */
+  const proposeIA = () => null;
   const ajouterTexte = (co, texte) => {
     const t = norm(texte);
     if (t.length < 4 || points(co).includes(t)) return;
@@ -400,22 +377,14 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
           Croiser les acquis et le programme
           <BulleAide titre="Croiser les acquis et le programme">
             Pour chaque cours, cochez les acquis que sert chaque point de son programme. L’enregistrement
-            en tire la pondération (étape 2) et le tableau des critères du descriptif (étape 3). « Plus » → « Proposer avec l’IA » :
-            l’IA lit les acquis et les points du programme et propose des croix, en pointillé ; rien n’est coché sans vous.
+            en tire la pondération (étape 2) et le tableau des critères du descriptif (étape 3).
           </BulleAide>
         </span>
         {/* PLUS DE BOUTON GRIS QUI FAIT CROIRE À UNE PANNE (3.5.378, réunion du 12/11 : « le bouton Enregistrer du haut n'est pas
             cliquable ») : l'étape s'enregistre seule ; on dit où on en est, et le bouton ne paraît que s'il reste quelque chose à envoyer. */}
-        {/* L'AIDE DE L'IA EST UN BOUTON (3.5.628, Charles : « dans cette zone, ou plutôt comme un bouton ? ») : dans la barre de
-            l'étape ; ses propositions ne paraissent qu'une fois demandées. */}
-        {iaEnCours && <span className="text-second text-slate-500 inline-flex items-center gap-1"><IconSparkles size={14} /> L’IA lit l’unité…</span>}
         {!lecture && (enCours ? <span className="text-second text-slate-500">Enregistrement…</span>
           : sale ? <button className="bouton bouton-fort" onClick={enregistrer}><IconDeviceFloppy size={14} /> Enregistrer maintenant</button>
             : <span className="text-second text-slate-500 inline-flex items-center gap-1"><IconCheck size={14} /> Enregistré automatiquement{dernierEnreg ? ` à ${dernierEnreg}` : ''}</span>)}
-        {!lecture && acquis.length > 0 && cours.length > 0 && (
-          <MenuPoints libelle="Plus" items={[
-            { label: ia ? 'Redemander à l’IA' : 'Proposer avec l’IA', onClick: demanderIA, disabled: iaEnCours },
-          ]} />)}
       </div>
       {lecture && <p className="text-second text-slate-500 m-0">Lecture seule{d.statut === 'validee' ? ' : le descriptif est validé' : ''}.</p>}
       {erreur && <p className="text-second flex items-start gap-1.5 m-0" style={{ color: 'var(--c-refuse)' }}><IconAlertTriangle size={14} className="mt-0.5 flex-none" />{erreur}</p>}
@@ -425,22 +394,6 @@ export default function CroisementUE({ ueNum, onEnregistre, suivante = null }) {
       {/* LA LÉGENDE DES ACQUIS (Charles, 8 octobre 2026 : « il faut la légende des AA…
           c'est important »). Les colonnes ne portent que le code : sans le texte, on
           coche au jugé. */}
-      {!lecture && ia && (
-        <section className="carte overflow-hidden">
-          <EnteteCarte titre="Les propositions de l’IA" sous="En pointillé bleu dans les tableaux, à relire : rien n’est coché sans vous.">
-            {ia.liens?.length > 0 && <button type="button" className="bouton" onClick={toutCocherIA}>Cocher toutes les propositions ({ia.liens.reduce((t, l) => t + l.acquis.length, 0)})</button>}
-            <button type="button" className="bouton" onClick={() => setIa(null)}>Effacer</button>
-          </EnteteCarte>
-          <div className="px-4 py-2 space-y-1 text-second">
-            <p className="m-0 text-slate-500">{ia.liens.length ? `${ia.liens.length} point(s) relié(s) : la raison s’affiche au survol de la case.` : 'Aucune proposition.'}</p>
-            {(ia.manques || []).map((m, i) => (
-              <div key={i} className="flex items-start gap-2">
-                <span className="flex-1 min-w-0"><b>{m.acquis}</b> n’est porté par aucun point{m.cours ? ` — à ajouter au cours ${m.cours}` : ''} : « {m.point_propose} »{m.raison ? <span className="text-slate-500"> · {m.raison}</span> : null}</span>
-                {m.cours && m.point_propose && cours.some(x => x.cours_code === m.cours) && (
-                  <button type="button" className="bouton flex-none" onClick={() => ajouterTexte(m.cours, m.point_propose)}>Ajouter ce point à {m.cours}</button>)}
-              </div>))}
-          </div>
-        </section>)}
       {/* UN ACQUIS QU'AUCUN POINT NE PORTE SE SIGNALE (3.5.414, Charles, UE 298 : « AA298.4 — nous devons compléter ce tableau ») :
           sans croix, il n'a aucun poids à l'étape 2 et ne s'évalue nulle part. Le remède est dans le cours où il s'enseigne :
           « Ajouter un point du programme à ce cours… », puis la croix. */}
