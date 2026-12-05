@@ -78,6 +78,7 @@ import { gesteRequis, gesteAutorise } from '../lib/gestes.js';
 import { analyserFichier, assainir, estVide } from '../lib/texteCorpus.js';
 import { assainirParties, decouperEnParties, corpsImprimable, STYLES_IMPRESSION } from '../lib/textesParties.js';
 import { brouillonDe } from '../lib/brouillonsTextes.js';
+import { CORRECTIONS, corrigerVersion, corpsCampus, STYLES_CAMPUS } from '../lib/correctionsTextes.js';
 import { envelopperDocument } from '../lib/document.js';
 import { rendreGuidePdf, imagesDuGuide } from '../lib/guideKit.js';
 
@@ -465,14 +466,76 @@ r.get('/:cle/decouper', authRequired, gesteRequis('documentation.publier'), (req
 /* IMPRIMER UN TEXTE DU CORPUS (3.1.489) : dans l'enveloppe commune des pièces (en-tête, filet, pied « produit par »).
  * Un texte par parties sort avec son sommaire et ses points numérotés ; un texte mis en forme, tel quel. La version
  * est dite sur la pièce : c'est sur CE texte-là qu'on s'est engagé. */
+/* LES CORRECTIONS PRÉPARÉES (5 décembre 2026, lib/correctionsTextes.js). La liste dit, texte par texte, chaque passage avant
+   et après, et ce qui n'a pas été retrouvé ; rien ne s'écrit par la lecture. La publication écrit la version suivante des textes
+   cochés, au nom de la personne connectée, tout ou rien. */
+function correctionsEnAttente() {
+  const sortie = [];
+  for (const [cle, c] of Object.entries(CORRECTIONS)) {
+    const d = db.prepare('SELECT * FROM corpus_document WHERE cle = ? AND retire_le IS NULL').get(cle);
+    const v = d && derniereVersion(d.id);
+    if (!v) continue;
+    const r = corrigerVersion(cle, v);
+    const aFaire = r.edits.filter(e => e.ok && !e.deja);
+    sortie.push({ cle, titre: d.titre, nature: d.nature, version: v.numero, resume: c.resume, reconfirmer: !!c.reconfirmer,
+      edits: r.edits, a_publier: aFaire.length > 0, introuvables: r.edits.filter(e => !e.ok).length, d, v, r });
+  }
+  return sortie;
+}
+r.get('/corrections', authRequired, gesteRequis('documentation.publier'), (req, res) => {
+  res.json({ textes: correctionsEnAttente().map(({ d, v, r: _r, ...t }) => t) });
+});
+r.post('/corrections', authRequired, gesteRequis('documentation.publier'), (req, res) => {
+  const voulues = new Set((Array.isArray(req.body?.cles) ? req.body.cles : []).map(String));
+  const lot = correctionsEnAttente().filter(t => voulues.has(t.cle) && t.a_publier);
+  if (!lot.length) return res.status(400).json({ error: 'Aucune correction à publier parmi les textes cochés.' });
+  const ins = db.prepare(`INSERT INTO corpus_version
+    (document_id, numero, contenu, format, reconfirmer, resume_changement, publiee_par, publiee_par_role)
+    VALUES (?,?,?,?,?,?,?,?)`);
+  const faits = [];
+  try { db.transaction(() => {
+    for (const t of lot) {
+      const contenu = t.r.format === 'parties' ? JSON.stringify(assainirParties(JSON.parse(t.r.contenu))) : assainir(t.r.contenu);
+      ins.run(t.d.id, t.v.numero + 1, contenu, t.r.format, t.reconfirmer ? 1 : 0, t.resume, auteur(req.user), req.user?.role || null);
+      faits.push({ cle: t.cle, titre: t.titre, version: t.v.numero + 1 });
+    }
+  })(); } catch (e) { return res.status(500).json({ error: e.message }); }
+  res.json({ ok: true, publies: faits });
+});
+
 r.get('/:cle/document', authRequired, (req, res) => {
   const d = db.prepare('SELECT * FROM corpus_document WHERE cle = ?').get(req.params.cle);
   if (!d) return res.status(404).json({ error: 'Document introuvable.' });
-  const v = req.query.version
+  let v = req.query.version
     ? db.prepare('SELECT * FROM corpus_version WHERE document_id = ? AND numero = ?').get(d.id, Number(req.query.version))
     : derniereVersion(d.id);
   if (!v) return res.status(404).json({ error: 'Aucune version publiée.' });
   const nature = NATURES.find(n => n.cle === d.nature)?.libelle || '';
+  /* L'APERÇU CORRIGÉ (direction) : la version suivante telle que la publierait « Corrections préparées », sans rien écrire. */
+  let numeroAffiche = v.numero;
+  if (req.query.corrige === '1' && CORRECTIONS[d.cle] && gesteAutorise(req, 'documentation.publier') === 'oui') {
+    const c = corrigerVersion(d.cle, v);
+    if (c) { v = { ...v, format: c.format, contenu: c.contenu }; numeroAffiche = `${v.numero + 1} (projet)`; }
+  }
+  /* LA MISE EN PAGE CAMPUS (5 décembre 2026) : dans l'enveloppe commune, sans son en-tête ; le texte HTML tel qu'il est. */
+  if (req.query.style === 'campus') {
+    let corps;
+    if (v.format === 'parties') corps = corpsImprimable({ titre: d.titre, version: v, parties: JSON.parse(v.contenu).parties || [] });
+    else if (v.format === 'html') corps = v.contenu;
+    else corps = String(v.contenu).split(/\n{2,}/).map(p => `<p>${String(p).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`).join('');
+    let lieu = null;
+    try {
+      const e = db.prepare('SELECT * FROM etablissement WHERE id = 1').get() || {};
+      const morceaux = String(e.adresse || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+      if (morceaux.length) lieu = morceaux;
+    } catch { /* sans adresse : pas de bloc de lieu */ }
+    const date = v.publiee_le ? new Date(String(v.publiee_le).replace(' ', 'T') + 'Z').toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
+    const html = envelopperDocument({
+      titre: d.titre, styles: (v.format === 'parties' ? STYLES_IMPRESSION : '') + STYLES_CAMPUS, entete: false,
+      html: corpsCampus({ titre: d.titre, nature, numero: numeroAffiche, date: req.query.corrige === '1' ? null : date, corps, lieu }),
+    });
+    return res.json({ html, nom: d.titre });
+  }
   const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   let corps;
   if (v.format === 'parties') corps = corpsImprimable({ titre: d.titre, version: v, parties: JSON.parse(v.contenu).parties || [] });

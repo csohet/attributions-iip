@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   IconBook, IconFileText, IconCheck, IconAlertTriangle, IconPlus,
   IconHistory, IconUsersGroup, IconHelpCircle, IconScale, IconExternalLink, IconTrash,
-  IconWritingSign, IconUpload, IconTemplate, IconListNumbers, IconPrinter,
+  IconWritingSign, IconUpload, IconTemplate, IconListNumbers, IconPrinter, IconFileTypePdf, IconPencilCheck,
 } from '@tabler/icons-react';
 import { LecteurParties, EditeurParties, manqueParties, pourPublier, nouvellesParties } from '../components/TexteParParties.jsx';
 import { useSearchParams } from 'react-router-dom';
@@ -123,6 +123,7 @@ export default function Documentation() {
   });
   const [depot, setDepot] = useState(false);
   const [conversion, setConversion] = useState(false);
+  const [corrections, setCorrections] = useState(false);
   const [registre, setRegistre] = useState(null);
   const [retirerOuvert, setRetirerOuvert] = useState(false);
 
@@ -190,6 +191,8 @@ export default function Documentation() {
               couleur: 'var(--menu-accent)', onClick: () => setDepot(true) },
             { key: 'convertir', label: 'Convertir les textes de l’IIP par parties', icon: IconListNumbers,
               onClick: () => setConversion(true) },
+            { key: 'corrections', label: 'Corrections préparées', icon: IconPencilCheck,
+              onClick: () => setCorrections(true) },
           ]}] : []),
         ]}
       />
@@ -315,6 +318,7 @@ export default function Documentation() {
         onClose={() => setDepot(false)} onCree={charger} />}
       {registre && <Registre cle={registre} onClose={() => setRegistre(null)} />}
       {conversion && <ConvertirTextes onClose={() => setConversion(false)} onFait={charger} />}
+      {corrections && <CorrectionsPreparees onClose={() => setCorrections(false)} onFait={charger} />}
     </div>
   );
 }
@@ -421,26 +425,10 @@ function LireTexte({ cle, publie, natures, parParties = [], onClose, onChange, r
 
   /* IMPRIMER (3.1.489, Charles : « Lucie, l'endroit aussi pour les imprimer »). La pièce vient du serveur, dans
      l'enveloppe commune ; le PDF serveur d'abord, l'impression du navigateur si le serveur ne sait pas en faire. */
-  async function imprimer() {
+  async function imprimer(style = null) {
     setEnCours(true); setErreur(null);
-    try {
-      const r = await fetch(`/api/documentation/${encodeURIComponent(cle)}/document${d?.version?.numero ? `?version=${d.version.numero}` : ''}`,
-        { headers: authHeaders() });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || 'La pièce n’a pas pu être composée.');
-      const rp = await fetch('/api/impression/pdf', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ html: j.html, nom: j.nom, pagination: 'auto' }) });
-      if (rp.ok) {
-        const url = URL.createObjectURL(await rp.blob());
-        const lien = document.createElement('a'); lien.href = url; lien.download = `${j.nom}.pdf`;
-        document.body.appendChild(lien); lien.click(); lien.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
-      } else {
-        const w = ouvrirOngletAttente();
-        if (!w) throw new Error('Le navigateur a bloqué la fenêtre d’impression.');
-        w.document.write(j.html); w.document.close(); w.focus(); setTimeout(() => w.print(), 400);
-      }
-    } catch (e) { setErreur(e.message); } finally { setEnCours(false); }
+    try { await imprimerTexte(cle, { version: d?.version?.numero, style }); }
+    catch (e) { setErreur(e.message); } finally { setEnCours(false); }
   }
 
   /* PASSER UN TEXTE EN PARTIES : le serveur le découpe à ses titres ; rien n'est publié avant relecture. */
@@ -479,7 +467,10 @@ function LireTexte({ cle, publie, natures, parParties = [], onClose, onChange, r
 
   return (
     <Fenetre icone={IconFileText} large="grande" onFermer={onClose}
-      outils={<OutilFenetre Icone={IconPrinter} titre="Imprimer" disabled={enCours || !d?.version} onClick={imprimer} />}
+      outils={<>
+        <OutilFenetre Icone={IconPrinter} titre="Imprimer" disabled={enCours || !d?.version} onClick={() => imprimer()} />
+        <OutilFenetre Icone={IconFileTypePdf} titre="PDF Campus" disabled={enCours || !d?.version} onClick={() => imprimer('campus')} />
+      </>}
       titre={d?.titre || 'Document'}
       sous={d?.version ? `Version ${d.version.numero} du ${frDate(d.version.publiee_le)}`
         + `${d.version.publiee_par ? ` · publiée par ${d.version.publiee_par}` : ''}`
@@ -967,6 +958,114 @@ function Registre({ cle, onClose }) {
           </div>
         ))}
       </div>
+    </Fenetre>
+  );
+}
+
+
+/* IMPRIMER UN TEXTE (commun à la fenêtre d'un texte et aux corrections préparées) : le PDF du serveur, l'impression du navigateur
+   à défaut. `style: 'campus'` (5 décembre 2026, Charles : « de beaux PDF avec la mise en page campus ») ; `corrige` : la version
+   suivante telle que la publieraient les corrections préparées, sans rien écrire. */
+async function imprimerTexte(cle, { version = null, style = null, corrige = false } = {}) {
+  const q = new URLSearchParams();
+  if (version && !corrige) q.set('version', version);
+  if (style) q.set('style', style);
+  if (corrige) q.set('corrige', '1');
+  const r = await fetch(`/api/documentation/${encodeURIComponent(cle)}/document${q.toString() ? `?${q}` : ''}`, { headers: authHeaders() });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'La pièce n’a pas pu être composée.');
+  const nom = `${j.nom}${corrige ? ' (projet corrigé)' : ''}`;
+  const rp = await fetch('/api/impression/pdf', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ html: j.html, nom, pagination: 'auto' }) });
+  if (rp.ok) {
+    const url = URL.createObjectURL(await rp.blob());
+    const lien = document.createElement('a'); lien.href = url; lien.download = `${nom}.pdf`;
+    document.body.appendChild(lien); lien.click(); lien.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } else {
+    const w = ouvrirOngletAttente();
+    if (!w) throw new Error('Le navigateur a bloqué la fenêtre d’impression.');
+    w.document.write(j.html); w.document.close(); w.focus(); setTimeout(() => w.print(), 400);
+  }
+}
+
+/* LES CORRECTIONS PRÉPARÉES (5 décembre 2026, backend/src/lib/correctionsTextes.js) : texte par texte, chaque passage avant et
+   après ; « PDF Campus » montre la version corrigée avant publication ; « Publier » écrit la version suivante des textes cochés. */
+function CorrectionsPreparees({ onClose, onFait }) {
+  const [textes, setTextes] = useState(null);
+  const [coches, setCoches] = useState(() => new Set());
+  const [ouvert, setOuvert] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  const [enCours, setEnCours] = useState(null);
+  const [fait, setFait] = useState(null);
+  useEffect(() => {
+    fetch('/api/documentation/corrections', { headers: authHeaders() })
+      .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Lecture refusée.'); return j; })
+      .then(j => { setTextes(j.textes || []); setCoches(new Set((j.textes || []).filter(t => t.a_publier).map(t => t.cle))); })
+      .catch(e => setErreur(e.message));
+  }, []);
+  async function publier() {
+    setEnCours('publier'); setErreur(null);
+    try {
+      const r = await fetch('/api/documentation/corrections', { method: 'POST',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ cles: [...coches] }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Publication refusée.');
+      setFait(j.publies || []); await onFait?.();
+    } catch (e) { setErreur(e.message); } finally { setEnCours(null); }
+  }
+  async function pdf(cle, corrige) {
+    setEnCours(cle); setErreur(null);
+    try { await imprimerTexte(cle, { style: 'campus', corrige }); } catch (e) { setErreur(e.message); } finally { setEnCours(null); }
+  }
+  const aPublier = (textes || []).filter(t => coches.has(t.cle) && t.a_publier).length;
+  return (
+    <Fenetre icone={IconPencilCheck} large="grande" onFermer={onClose} titre="Corrections préparées"
+      sous="Les textes de la Documentation mis à jour au regard de Lucie ; chaque texte coché est publié en version suivante"
+      pied={<>
+        {!fait && <button className="bouton bouton-fort disabled:opacity-40" disabled={!!enCours || !aPublier} onClick={publier}>
+          {enCours === 'publier' ? 'Publication…' : `Publier ${aPublier} texte${aPublier > 1 ? 's' : ''}`}</button>}
+        <span className="text-second text-slate-500 min-w-0">
+          {fait ? `${fait.length} texte(s) publiés.` : 'Ouvrez une ligne pour voir chaque passage avant et après. Personne ne doit reconfirmer.'}</span>
+        <button className="bouton ml-auto" onClick={onClose}>Fermer</button>
+      </>}>
+      {erreur && <div className="carte p-3 text-second text-rose-700 mb-3">{erreur}</div>}
+      {fait ? (
+        <div className="space-y-1 text-sm">{fait.map(f => (
+          <div key={f.cle} className="flex items-center gap-1.5"><IconCheck size={14} className="text-emerald-700" /> {f.titre} — version {f.version}</div>))}</div>
+      ) : !textes ? <div className="text-sm text-slate-500">Lecture…</div>
+        : !textes.length ? <div className="text-sm text-slate-500">Aucune correction préparée.</div> : (
+        <div className="carte overflow-hidden">
+          {textes.map(t => (
+            <div key={t.cle} className="border-b last:border-b-0 border-slate-200 px-3 py-2.5">
+              <div className="flex items-center gap-2">
+                <input type="checkbox" className="w-4 h-4" disabled={!t.a_publier} checked={coches.has(t.cle) && t.a_publier}
+                  onChange={() => setCoches(c => basculerDans(c, t.cle))} />
+                <button type="button" className="flex-1 min-w-0 text-left" onClick={() => setOuvert(o => (o === t.cle ? null : t.cle))}>
+                  <span className="text-sm font-semibold text-iip-texte">{t.titre}</span>
+                  <span className="text-second text-slate-500"> · version {t.version} → {t.version + 1} · {t.edits.filter(e => e.ok && !e.deja).length} passage(s)
+                    {t.introuvables ? <span style={{ color: 'var(--c-attente)' }}> · {t.introuvables} introuvable(s)</span> : null}
+                    {!t.a_publier ? ' · déjà à jour' : ''}</span>
+                </button>
+                <button type="button" className="bouton" disabled={!!enCours} onClick={() => pdf(t.cle, t.a_publier)}
+                  title={t.a_publier ? 'La version corrigée, en mise en page Campus, avant publication' : 'Le texte en mise en page Campus'}>
+                  <IconFileTypePdf size={15} /> {enCours === t.cle ? 'Composition…' : 'PDF Campus'}</button>
+              </div>
+              {ouvert === t.cle && (
+                <div className="mt-2 space-y-2">
+                  <div className="text-second text-slate-500">{t.resume}</div>
+                  {t.edits.map((e, i) => (
+                    <div key={i} className="text-second border-l-2 pl-3" style={{ borderColor: e.ok ? 'var(--c-disponible)' : 'var(--c-attente)' }}>
+                      {!e.ok ? <div style={{ color: 'var(--c-attente)' }}>Passage introuvable (« {e.trouver} ») : le texte a changé, cette correction ne s’applique pas.</div>
+                        : e.deja ? <div className="text-slate-500">Déjà dans le texte : {e.apres}</div>
+                        : <>
+                          {e.avant && <div className="text-slate-500 line-through">{e.avant}</div>}
+                          <div className="text-iip-texte">{e.mode === 'apres' ? 'Ajouté : ' : ''}{e.apres}</div>
+                        </>}
+                    </div>))}
+                </div>)}
+            </div>))}
+        </div>)}
     </Fenetre>
   );
 }
