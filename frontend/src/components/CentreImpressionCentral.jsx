@@ -3157,7 +3157,10 @@ export default function CentreImpressionCentral({ ongletInitial = 'etudiants',
                                                   perimetre = null, pieces = null, etudiant = null, anneeEtudiant = null,
                                                   membreInitial = null, outilsMembre = null,
                                                   familleInitiale = null, onClose }) {
-  const [onglet, setOnglet] = useState(ongletInitial);
+  /* LE DOMAINE D'OUVERTURE EST CELUI DE LA FENÊTRE D'OÙ L'ON VIENT (3.6.060, Charles : « il faut juste que le menu soit activé, mais
+     je peux ensuite faire un étudiant ») : Recrutement ouvre Personnel, Gestion ouvre Gestion ; on change de domaine librement. */
+  const domaineInitial = ({ pilotage: 'gestion', dotation: 'gestion' })[ongletInitial] || ongletInitial;
+  const [onglet, setOnglet] = useState(domaineInitial);
   /* CE QUI EST PARTI SE RETROUVE ICI (demande du secrétariat, 8 octobre 2026 :
      « voir l'historique des messages envoyés — pour ne pas faire de doublons et
      vérifier qu'un étudiant a bien reçu le document qu'il demande »). Le
@@ -3206,8 +3209,9 @@ export default function CentreImpressionCentral({ ongletInitial = 'etudiants',
       outils={<span ref={setPlaceOutils} className="flex items-center gap-1 pr-1 mr-1 border-r border-white/20 empty:hidden" />}
       large="pleine" onFermer={onClose}>
 
-      <PiecesDeLEcran pieces={pieces}
-        onChoisir={p => { onClose?.(); p.onClick?.(); }} />
+      {/* Les pièces de la fenêtre ne paraissent que dans SON domaine : on passe à Étudiants, elles s'effacent. */}
+      {onglet === domaineInitial && <PiecesDeLEcran pieces={pieces}
+        onChoisir={p => { onClose?.(); p.onClick?.(); }} />}
 
       {/* Les domaines : ce qu'on sort ici porte sur les étudiants, le
           personnel, l'établissement… Le domaine ouvert est le seul en marine. */}

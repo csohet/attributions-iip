@@ -2527,7 +2527,7 @@ export default function Attributions() {
           dix-sept pixels, sous-titre sur la même ligne. */}
       {/* LE VOLET A DISPARU (4 décembre 2026, Charles : « ce volet peut disparaître, remplacé par un sous-menu d'icônes dans le
           rail » ; tranché : vues et outils dans le rail, filtres dans la barre de l'écran, chiffres en tête). */}
-      <RailLateral sections={[
+      <RailLateral impression="personnel" sections={[
         { label: 'Vue', items: [
           { key: 'vue-ue', label: 'Par section', icon: IconFolder, actif: viewMode === 'ue', onClick: () => railRef.current.vue('ue') },
           { key: 'vue-flat', label: 'Vue complète', icon: IconClipboardText, actif: viewMode === 'flat', onClick: () => railRef.current.vue('flat') },

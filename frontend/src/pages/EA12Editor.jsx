@@ -188,7 +188,7 @@ export default function EA12Editor() {
        et pas de rail. Il porte maintenant le rail commun : Retour,
        Enregistrer, Word officiel — l'ordre du travail. */
     <div className="relative" style={{ minHeight: 'calc(100vh - 64px)' }}>
-      <RailLateral icon={IconFileText} titre="EA12"
+      <RailLateral impression="personnel" icon={IconFileText} titre="EA12"
         sousTitre={`${apercu.prof_nom || ''} ${apercu.prof_prenom || ''}`.trim()}
         sections={[{ label: 'EA12', items: [
           { key: 'retour', label: 'Retour', icon: IconArrowLeft, onClick: () => navigate(-1) },
