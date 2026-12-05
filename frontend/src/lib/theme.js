@@ -34,9 +34,9 @@ const CLE_THEME = 'lucie.theme';
 /* QUATRE THÈMES, PAS UN DE PLUS (3.6.026, Charles, 4 décembre 2026 : « supprime les autres modèles ; Maison IIP devient Classic,
  * Campus, puis une version sombre de Campus et de Classic »). Métal, Pastel, Nouveau style et Lucie V4 sont retirés ; qui les
  * avait choisis retombe sur Classic. « campus_sombre » pose le dessin de Campus (data-theme="campus") en mode sombre. */
-export const THEMES_PERSO = ['ecole', 'sombre', 'campus', 'campus_sombre'];
+export const THEMES_PERSO = ['ecole', 'sombre', 'campus', 'campus_bleu', 'campus_perle', 'campus_perle_bleu', 'campus_bleute', 'campus_sombre'];
 const SOMBRES = ['sombre', 'campus_sombre'];
-const dessinDe = t => (t === 'campus_sombre' ? 'campus' : t);
+const dessinDe = t => (String(t).startsWith('campus') ? 'campus' : t);   // Campus, bleuté, perle, sombre : un seul dessin
 const abonnes = new Set();
 
 function lireTheme() {
@@ -76,7 +76,7 @@ export function choisirTheme(t) {
 }
 
 export function basculerMode() {
-  const bascule = { ecole: 'sombre', sombre: 'ecole', campus: 'campus_sombre', campus_sombre: 'campus' };
+  const bascule = { ecole: 'sombre', sombre: 'ecole', campus: 'campus_sombre', campus_bleu: 'campus_sombre', campus_perle: 'campus_sombre', campus_perle_bleu: 'campus_sombre', campus_bleute: 'campus_sombre', campus_sombre: 'campus' };
   choisirTheme(bascule[theme] || 'ecole');
 }
 

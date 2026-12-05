@@ -40,7 +40,7 @@ r.get('/contrat_template', authRequired, async (req, res) => {
  */
 r.get('/couleurs', authRequired, async (req, res) => {
   const { couleurs, COULEURS_DEFAUT } = await import('../lib/couleurs.js');
-  res.json({ couleurs: couleurs(), catalogue: COULEURS_DEFAUT, gris: themeGris() });
+  res.json({ couleurs: couleurs(), catalogue: COULEURS_DEFAUT, gris: themeGris(), styles: stylesCouleurs() });
 });
 
 /* LE JEU DE GRIS (2.12.194) : « ardoise », le gris bleuté d'origine, ou
@@ -67,7 +67,15 @@ const LIRE_CONF = cle => db.prepare('SELECT valeur FROM lucie_config WHERE cle =
 const ECRIRE_CONF = (cle, v) => v === null
   ? db.prepare('DELETE FROM lucie_config WHERE cle = ?').run(cle)
   : db.prepare(`INSERT INTO lucie_config (cle, valeur) VALUES (?, ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur`).run(cle, v);
-const PAQUETS = { design: ['design'], couleurs: ['couleurs', 'theme_gris'], mise_en_page: ['mise_en_page'] };
+const PAQUETS = { design: ['design'], couleurs: ['couleurs', 'theme_gris', 'couleurs_styles'], mise_en_page: ['mise_en_page'] };
+/* LES RETOUCHES D'UN STYLE (3.6.075, Charles, 5 décembre 2026 : « si je change les réglages couleur dans config, quand tu mets à
+   jour, tu remets les réglages de base » ; tranché : par style, pour l'école). Un style (les Campus, Campus sombre,
+   Classic sombre) porte ses couleurs dans le code de l'écran ; ce que la direction y retouche se garde ICI, en
+   base, et se pose par-dessus : une mise à jour du code ne l'efface jamais. « Classic », lui, ce sont les couleurs de l'école. */
+const STYLES_RETOUCHABLES = ['sombre', 'campus', 'campus_bleu', 'campus_perle', 'campus_perle_bleu', 'campus_bleute', 'campus_sombre'];
+function stylesCouleurs() {
+  try { const j = JSON.parse(LIRE_CONF('couleurs_styles') || '{}'); return j && typeof j === 'object' ? j : {}; } catch { return {}; }
+}
 function tableHistorique() {
   db.exec(`CREATE TABLE IF NOT EXISTS reglage_historique (id INTEGER PRIMARY KEY AUTOINCREMENT,
     quoi TEXT NOT NULL, valeur TEXT NOT NULL, par TEXT, le TEXT NOT NULL DEFAULT (datetime('now')))`);
@@ -134,6 +142,22 @@ r.put('/couleurs', authRequired,
         .run('theme_gris', req.body.gris, 'Gris de l’interface : ardoise, neutre ou une teinte #RRGGBB');
     }
     res.json({ couleurs: couleurs(), gris: themeGris() });
+  });
+
+r.put('/couleurs-style', authRequired,
+  gesteRequis('configuration.couleurs'), async (req, res) => {
+    const { COULEURS_DEFAUT } = await import('../lib/couleurs.js');
+    const style = String(req.body?.style || '');
+    if (!STYLES_RETOUCHABLES.includes(style)) return res.status(400).json({ error: 'Style inconnu.' });
+    retenir('couleurs', req);
+    const propre = {};
+    for (const [cle, v] of Object.entries(req.body?.couleurs || {})) {
+      if (cle in COULEURS_DEFAUT && /^#[0-9a-fA-F]{6}$/.test(String(v))) propre[cle] = String(v).toUpperCase();
+    }
+    const tous = stylesCouleurs();
+    if (Object.keys(propre).length) tous[style] = propre; else delete tous[style];
+    ECRIRE_CONF('couleurs_styles', JSON.stringify(tous));
+    res.json({ styles: tous });
   });
 
 /* LES FORMES ET LES COMPOSANTS (3.1.248) : lecture ouverte à tous — l'écran les pose

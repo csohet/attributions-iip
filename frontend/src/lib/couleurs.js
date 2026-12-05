@@ -149,14 +149,30 @@ export const COULEURS_SOMBRE = { principal: '#5B9BD5', accent: '#3FC1E8', texte:
 /* LE FOND DE LA PAGE A TOUJOURS LA COULEUR DU RAIL ET DE LA BARRE DU HAUT (3.5.046, Charles : « j'insiste ») : dans chaque
  * thème, fond_menus = fond_page. (Métal, Pastel et Nouveau style ont été retirés en 3.6.026.) */
 /* LE STYLE CAMPUS (3 décembre 2026) : la palette des salles du campus — marine, orange des logos —, angles droits (index.css). */
+/* (3.6.075, Charles, 5 décembre 2026 : « Campus dans les tons gris et pas bleu — je parle du fond ; pour la police on garde les tons
+   de bleu » ; tranché : le gris neutre de base, l'ancien en « Campus bleuté », et un « Campus perle »). Seuls le fond, les filets,
+   le survol et les intertitres changent d'un fond à l'autre ; titres et texte restent marine. Puis la dominante, jaune ou bleue. */
+const FONDS_CAMPUS = {
+  gris:  { fond_page: '#F3F3F4', fond_menus: '#F3F3F4', filet: '#E3E3E6', fond_survol: '#F3F3F4', intertitre: '#6B6E75' },
+  bleu:  { fond_page: '#F2F5F9', fond_menus: '#F2F5F9', filet: '#DDE3EC', fond_survol: '#F2F5F9', intertitre: '#667385' },
+  perle: { fond_page: '#F5F5F7', fond_menus: '#F5F5F7', filet: '#E5E5EA', fond_survol: '#F5F5F7', intertitre: '#6E6E73' },
+};
 export const COULEURS_CAMPUS = { principal: '#23406B', accent: '#EEA83B', texte: '#1E2A3B', donnees: '#3C93CE', menu_sombre: '#23406B',
                iip: '#23406B', helb: '#3C93CE', reussi: '#6AA843', faveur: '#8E3A8F', disponible: '#3C93CE', attente: '#EEA83B', refuse: '#D2334A',
-               fond_page: '#F2F5F9', fond_menus: '#F2F5F9', fond_carte: '#FFFFFF', fond_entete: '#FFFFFF', fond_regroupement: '#FFFFFF',
-               fond_ligne: '#FFFFFF', fond_tuile: '#FFFFFF', fond_champ: '#FFFFFF', filet: '#DDE3EC', fond_survol: '#F2F5F9',
-               fenetre_bandeau: '#23406B', bouton_fort: '#23406B', segment_actif: '#23406B', titre: '#23406B', intertitre: '#667385',
+               fond_carte: '#FFFFFF', fond_entete: '#FFFFFF', fond_regroupement: '#FFFFFF',
+               fond_ligne: '#FFFFFF', fond_tuile: '#FFFFFF', fond_champ: '#FFFFFF', ...FONDS_CAMPUS.gris,
+               fenetre_bandeau: '#23406B', bouton_fort: '#23406B', segment_actif: '#23406B', titre: '#23406B',
                /* (3.6.036) UNE SEULE NUANCE PAR COULEUR (Charles : « je ne voulais pas de nuances différentes ») : les blocs reprennent
                   l'orange, le bleu et le marine des états et de l'écran — plus d'or ni de cyan du thème Classic à côté. */
                ba1: '#EEA83B', ba2: '#3C93CE', ba3: '#23406B' };
+/* LA DOMINANTE (Charles : « la même chose à dominante bleue — les icônes etc. ») : la couleur des repères (icônes, rubrique
+   ouverte, « Qui est là ? », angle des cartes) est l'accent ; jaune-orange des logos ou bleu. Les états ne changent pas :
+   l'orange dit toujours « à surveiller ». */
+const DOMINANTE_BLEUE = { accent: '#3C93CE' };
+export const COULEURS_CAMPUS_BLEU = { ...COULEURS_CAMPUS, ...DOMINANTE_BLEUE };
+export const COULEURS_CAMPUS_PERLE = { ...COULEURS_CAMPUS, ...FONDS_CAMPUS.perle };
+export const COULEURS_CAMPUS_PERLE_BLEU = { ...COULEURS_CAMPUS, ...FONDS_CAMPUS.perle, ...DOMINANTE_BLEUE };
+export const COULEURS_CAMPUS_BLEUTE = { ...COULEURS_CAMPUS, ...FONDS_CAMPUS.bleu, ...DOMINANTE_BLEUE };
 /* CAMPUS SOMBRE (3.6.026, Charles : « une version sombre de Campus ») : le dessin de Campus (angles droits, Nunito, l'angle orange)
  * sur les gris foncés du Classic sombre, légèrement bleutés ; l'orange des logos reste l'accent, le marine éclairci pour rester lisible. */
 export const COULEURS_CAMPUS_SOMBRE = { principal: '#7FA8D8', accent: '#EEA83B', texte: '#E4E8EE', donnees: '#5AA8E0', menu_sombre: '#141A23',
@@ -173,13 +189,25 @@ export const COULEURS_CAMPUS_SOMBRE = { principal: '#7FA8D8', accent: '#EEA83B',
 export const THEMES_PERSONNELS = {
   ecole:  { nom: 'Classic', texte: "Les couleurs de l'école", couleurs: null, gris: null },
   sombre: { nom: 'Classic sombre', texte: 'Gris foncés, texte clair', couleurs: COULEURS_SOMBRE, gris: 'sombre' },
-  campus: { nom: 'Campus', texte: 'Angles droits, l’orange et le marine des logos', couleurs: COULEURS_CAMPUS, gris: null },
+  campus: { nom: 'Campus', texte: 'Fond gris, dominante jaune', couleurs: COULEURS_CAMPUS, gris: null },
+  campus_bleu: { nom: 'Campus bleu', texte: 'Fond gris, dominante bleue', couleurs: COULEURS_CAMPUS_BLEU, gris: null },
+  campus_perle: { nom: 'Campus perle', texte: 'Gris perle très clair, dominante jaune', couleurs: COULEURS_CAMPUS_PERLE, gris: null },
+  campus_perle_bleu: { nom: 'Campus perle bleu', texte: 'Gris perle très clair, dominante bleue', couleurs: COULEURS_CAMPUS_PERLE_BLEU, gris: null },
+  campus_bleute: { nom: 'Campus bleuté', texte: 'Fond bleuté, dominante bleue', couleurs: COULEURS_CAMPUS_BLEUTE, gris: null },
   campus_sombre: { nom: 'Campus sombre', texte: 'Le dessin de Campus sur fond foncé', couleurs: COULEURS_CAMPUS_SOMBRE, gris: 'sombre' },
 };
-const CLES_PERSO = [...new Set([COULEURS_SOMBRE, COULEURS_CAMPUS, COULEURS_CAMPUS_SOMBRE].flatMap(Object.keys))];
+const CLES_PERSO = [...new Set([COULEURS_SOMBRE, COULEURS_CAMPUS, COULEURS_CAMPUS_BLEU, COULEURS_CAMPUS_PERLE, COULEURS_CAMPUS_PERLE_BLEU, COULEURS_CAMPUS_BLEUTE, COULEURS_CAMPUS_SOMBRE].flatMap(Object.keys))];
+/* LES RETOUCHES D'UN STYLE (3.6.075, Charles : « si je change les réglages couleur dans config, quand tu mets à jour, tu remets
+ * les réglages de base » ; tranché : par style, pour l'école). Les couleurs d'un style sont écrites dans le code et se posaient
+ * PAR-DESSUS celles de l'école : une retouche faite sous Campus ne se voyait pas. Elles vivent désormais en base
+ * (`couleurs_styles` : { campus: { cle: '#RRGGBB' } }), posées après le style ; une mise à jour du code ne les touche pas. */
+let retouchesStyles = {};
+export function retouchesDuStyle(cle) { return retouchesStyles[cle] || {}; }
 function poserThemePerso() {
-  const t = THEMES_PERSONNELS[themeActuel()];
-  if (t?.couleurs) { poser(t.couleurs); poserGris(t.gris); }
+  const cle = themeActuel();
+  const t = THEMES_PERSONNELS[cle];
+  if (t?.couleurs) { poser({ ...t.couleurs, ...retouchesDuStyle(cle) }); poserGris(t.gris); }
+  else if (Object.keys(retouchesDuStyle(cle)).length) poser(retouchesDuStyle(cle));
 }
 
 /** À l'ouverture de l'application, et après chaque réglage. */
@@ -192,6 +220,7 @@ export async function chargerCouleurs() {
     const rep = await fetch('/api/config/couleurs', { headers: authHeaders() });
     if (!rep.ok) return DEFAUT;
     const j = await rep.json();
+    retouchesStyles = j.styles || {};
     poser(j.couleurs);
     poserGris(j.gris);
     // Le thème de chacun, par-dessus les couleurs de l'école.

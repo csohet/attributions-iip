@@ -3,7 +3,7 @@ import { IconPalette, IconCheck } from '@tabler/icons-react';
 import { useTheme, choisirTheme, THEMES_PERSO } from '../lib/theme.js';
 import { THEMES_PERSONNELS, DEFAUT } from '../lib/couleurs.js';
 
-/* Quatre thèmes pour tous (3.6.026) : Classic, Classic sombre, Campus, Campus sombre. */
+/* Les thèmes pour tous (3.6.026, 3.6.075) : Classic, Classic sombre, Campus (gris), Campus bleuté, Campus perle, Campus sombre. */
 const themesVisibles = () => THEMES_PERSO;
 
 /* LE CHOIX DU THÈME, POUR CHACUN (3.5.037, Charles : « que TOUT le monde puisse, non pas gérer la mise en page, mais avoir

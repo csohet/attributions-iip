@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, getAnnee, setAnnee as setAnneeActive, getUser } from '../lib/api.js';
 import { BoutonAnnulerReglage, useRelireReglages } from '../lib/annulerReglage.jsx';
-import { COULEURS_SOMBRE, chargerCouleurs, echelleGris, poser as poserCouleurs, poserGris, variables as variablesCouleurs } from '../lib/couleurs.js';
+import { COULEURS_SOMBRE, THEMES_PERSONNELS, chargerCouleurs, echelleGris, poser as poserCouleurs, poserGris, variables as variablesCouleurs } from '../lib/couleurs.js';
+import { useTheme } from '../lib/theme.js';
 import Audit from './Audit.jsx';
 import { IconAdjustments, IconCircleCheck, IconAlertCircle, IconAward, IconBooks, IconBuilding, IconCalendar, IconCalendarEvent, IconChartBar, IconCheck, IconChevronRight, IconDownload, IconFileText, IconHistory, IconLink, IconScale, IconSettings, IconSparkles, IconUserShield, IconUsers, IconX, IconGavel, IconPlus, IconTrash, IconGripVertical, IconEdit, IconMail, IconPalette, IconArchive, IconAlertTriangle, IconShieldLock, IconDatabase, IconHierarchy, IconArrowsSplit, IconTool, IconSchool, IconStairsUp, IconCalculator, IconLinkOff, IconSend, IconMessageDots, IconId, IconFileDescription, IconKey, IconMailForward, IconUserSearch, IconCoin, IconShape, IconComponents, IconArrowsExchange, IconPower } from '@tabler/icons-react';
 import CatalogueVisuels from '../components/CatalogueVisuels.jsx';
@@ -2175,15 +2176,32 @@ function ReglageCouleurs() {
   const [gris, setGris] = useState('ardoise');
   const [etat, setEtat] = useState('');
   const peutRegler = ['admin', 'directeur', 'directeur_adjoint'].includes(getUser()?.role);
+  /* CE QU'ON RÈGLE (3.6.075, Charles : « si je change les réglages couleur, quand tu mets à jour, tu remets les réglages de
+     base »). Sous un style (Campus, Campus bleuté, Campus perle, Campus sombre, Classic sombre), les couleurs du style se posent
+     par-dessus celles de l'école : régler l'école n'y changeait rien de visible. L'écran règle donc d'office le style qu'on a sous
+     les yeux — ses retouches, gardées en base (`couleurs_styles`), jamais écrasées par une mise à jour — ou, au choix, l'école. */
+  const themePerso = useTheme();
+  const styleVu = THEMES_PERSONNELS[themePerso]?.couleurs ? themePerso : null;
+  const [cible, setCible] = useState(null);
+  const enStyle = !!styleVu && cible !== 'ecole';
+  const styleBase = enStyle ? THEMES_PERSONNELS[styleVu].couleurs : {};
+  const [styles, setStyles] = useState({});
+  const [retouches, setRetouches] = useState({});
+  useEffect(() => { setRetouches(styles[styleVu] || {}); }, [styles, styleVu]);
 
   const lire = () => fetch('/api/config/couleurs', { headers: authHeaders() })
       .then(r => r.json())
-      .then(j => { setCatalogue(j.catalogue || {}); setValeurs(j.couleurs || {}); setGris(j.gris || 'ardoise'); })
+      .then(j => { setCatalogue(j.catalogue || {}); setValeurs(j.couleurs || {}); setGris(j.gris || 'ardoise'); setStyles(j.styles || {}); })
       .catch(e => setEtat('Lecture impossible : ' + e.message));
   useEffect(() => { lire(); }, []);
 
+  // Ce que l'écran montre : l'école, et sous un style, le style puis ses retouches.
+  const carte = enStyle ? { ...valeurs, ...styleBase, ...retouches } : valeurs;
+  const origineStyle = cle => resoudre({ ...valeurs, ...styleBase }, cle);
   // UNE ZONE QUI SUIT (3.1.250) : sans valeur, elle prend celle qu'elle suit — on montre cette couleur-là.
-  const v = cle => {
+  const v = cle => resoudre(carte, cle);
+  function resoudre(valeurs, cle) {
+    const v = k => resoudre(valeurs, k);
     const d = catalogue[cle];
     if (valeurs[cle]) return valeurs[cle];
     if (d?.valeur) return d.valeur;
@@ -2196,7 +2214,8 @@ function ReglageCouleurs() {
     }
     return '#FFFFFF';
   };
-  const regle = cle => !!valeurs[cle] && valeurs[cle] !== catalogue[cle]?.valeur;
+  const regle = cle => enStyle ? (!!retouches[cle] && retouches[cle].toUpperCase() !== origineStyle(cle).toUpperCase())
+    : (!!valeurs[cle] && valeurs[cle] !== catalogue[cle]?.valeur);
   function appliquerTheme(t) {
     const base = Object.fromEntries(Object.entries(catalogue).map(([k, d]) => [k, d.valeur]));
     changer(() => { setValeurs({ ...base, ...t.valeurs }); setGris(t.gris); });
@@ -2213,7 +2232,27 @@ function ReglageCouleurs() {
      seul l'aperçu montre. */
   const [touche, setTouche] = useState(false);
   useEffect(() => {
-    if (!touche || !peutRegler) return;
+    if (!touche || !peutRegler || !enStyle) return;
+    poserCouleurs({ ...styleBase, ...retouches });
+    setEtat('Enregistrement…');
+    const t = setTimeout(async () => {
+      try {
+        const propres = Object.fromEntries(Object.entries(retouches).filter(([k, c]) => c && c.toUpperCase() !== origineStyle(k).toUpperCase()));
+        const rep = await fetch('/api/config/couleurs-style', {
+          method: 'PUT',
+          headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ style: styleVu, couleurs: propres }),
+        });
+        const j = await rep.json();
+        if (!rep.ok) throw new Error(j.error || 'refusé');
+        chargerCouleurs();
+        setEtat(`Enregistré pour le style ${THEMES_PERSONNELS[styleVu].nom} — une mise à jour de Lucie ne l'effacera pas.`);
+      } catch (e) { setEtat('Non enregistré : ' + e.message); }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [retouches, touche, peutRegler, enStyle]);
+  useEffect(() => {
+    if (!touche || !peutRegler || enStyle) return;
     poserCouleurs(valeurs); poserGris(gris);
     setEtat('Enregistrement…');
     const t = setTimeout(async () => {
@@ -2229,7 +2268,7 @@ function ReglageCouleurs() {
       } catch (e) { setEtat('Non enregistré : ' + e.message); }
     }, 500);
     return () => clearTimeout(t);
-  }, [valeurs, gris, touche, peutRegler]);
+  }, [valeurs, gris, touche, peutRegler, enStyle]);
   const changer = f => { setTouche(true); f(); };
   // Après « Annuler le dernier changement » : ce qu'on relit ne se réenregistre pas.
   useRelireReglages('couleurs', () => { setTouche(false); lire(); setEtat(''); }, () => setTouche(false));
@@ -2252,7 +2291,27 @@ function ReglageCouleurs() {
         {peutRegler && <div className="mt-2"><BoutonAnnulerReglage quoi="couleurs" /></div>}
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      {styleVu && (
+        <div className="carte px-3 py-2 flex flex-wrap items-center gap-3">
+          <span className="text-sm text-slate-800">Vous réglez</span>
+          <div className="segments">
+            {[[styleVu, `Le style ${THEMES_PERSONNELS[styleVu].nom}`], ['ecole', 'Les couleurs de l’école (Classic)']].map(([k, l]) => (
+              <button key={k} type="button" onClick={() => { setTouche(false); setCible(k); setEtat(''); }}
+                className={`px-3 text-second ${(k === 'ecole') !== enStyle ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600 hover:bg-slate-50'}`}>
+                {l}
+              </button>
+            ))}
+          </div>
+          {enStyle && <span className="text-second text-slate-500 flex-1 min-w-[16rem]">
+            Vos retouches de ce style sont gardées pour toute l’école ; une mise à jour de Lucie ne les efface pas.
+            {Object.keys(retouches).length > 0 && peutRegler && <button type="button" className="ml-2 underline hover:text-iip-blue"
+              onClick={() => changer(() => setRetouches({}))}>Revenir aux couleurs d’origine du style</button>}
+          </span>}
+          {!enStyle && <span className="text-second text-slate-500 flex-1 min-w-[16rem]">Sous votre style, ces couleurs ne se voient que là où le style n’en pose pas.</span>}
+        </div>
+      )}
+
+      {!enStyle && <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {THEMES.map(t => (
           <button key={t.cle} type="button" onClick={() => appliquerTheme(t)}
             data-etat={themeActif === t.cle ? 'fort' : 'neutre'}
@@ -2272,11 +2331,11 @@ function ReglageCouleurs() {
             </div>
           </button>
         ))}
-      </div>
+      </div>}
 
       <div className="grid gap-4 items-start xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-3">
-          <div className="carte px-3 py-2 flex items-center gap-3">
+          {!enStyle && <div className="carte px-3 py-2 flex items-center gap-3">
             <span className="flex-1 text-sm text-slate-800">
               Les gris de l’interface
               <span className="block text-xs text-slate-400">textes secondaires, filets, fonds de tableau — deux jeux prêts, ou votre teinte</span>
@@ -2298,7 +2357,7 @@ function ReglageCouleurs() {
               value={/^#/.test(gris) ? gris : (gris === 'neutre' ? '#6E727A' : '#64748B')}
               onChange={e => { const v = e.target.value; changer(() => setGris(v)); }}
               className={`w-10 h-8 rounded-champ border p-0.5 ${/^#/.test(gris) ? 'border-iip-blue' : 'border-slate-200'}`} />
-          </div>
+          </div>}
           {GROUPES_COULEURS.map(([g, titre, sous]) => {
             const cles = Object.entries(catalogue).filter(([, d]) => (d.groupe || 'sens') === g);
             if (!cles.length) return null;
@@ -2310,11 +2369,12 @@ function ReglageCouleurs() {
                     <span className="flex-1 text-sm text-slate-800">{d.libelle}</span>
                     <span className="text-xs tabular-nums text-slate-400 w-16 text-right">{v(cle).toUpperCase()}</span>
                     <input type="color" value={v(cle)}
-                      onChange={e => { const v = e.target.value; changer(() => setValeurs(x => ({ ...x, [cle]: v }))); }}
+                      onChange={e => { const v = e.target.value; changer(() => (enStyle ? setRetouches : setValeurs)(x => ({ ...x, [cle]: v }))); }}
                       className="w-10 h-7 rounded-champ border border-slate-200 p-0.5" title={d.libelle} />
-                    <button onClick={() => changer(() => setValeurs(x => ({ ...x, [cle]: d.valeur || null })))}
+                    <button onClick={() => changer(() => enStyle ? setRetouches(x => { const n = { ...x }; delete n[cle]; return n; })
+                      : setValeurs(x => ({ ...x, [cle]: d.valeur || null })))}
                       className={`text-xs w-16 text-left ${regle(cle) ? 'text-slate-400 hover:text-iip-blue' : d.suit ? 'text-slate-400' : 'invisible'}`}
-                      disabled={!regle(cle)} title={d.suit ? `Sans réglage, suit : ${catalogue[d.suit]?.libelle || d.suit}` : 'Revenir à la couleur d’origine'}>
+                      disabled={!regle(cle)} title={enStyle ? 'Revenir à la couleur d’origine du style' : d.suit ? `Sans réglage, suit : ${catalogue[d.suit]?.libelle || d.suit}` : 'Revenir à la couleur d’origine'}>
                       {regle(cle) ? 'défaut' : d.suit ? 'suit' : 'défaut'}
                     </button>
                   </div>
