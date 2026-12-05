@@ -28,6 +28,7 @@ const RegistreEnvois = lazy(() => import('../components/RegistreEnvois.jsx'));
 const ModeleDiplome = lazy(() => import('./Attestation.jsx').then(m => ({ default: m.ModeleDiplome })));
 const ConfigCourriels = lazy(() => import('../components/ConfigCourriels.jsx'));
 const MiseEnService = lazy(() => import('../components/MiseEnService.jsx'));
+const ConservationDonnees = lazy(() => import('../components/ConservationDonnees.jsx'));
 
 const TOKEN = () => localStorage.getItem('token');
 const authFetch = (url, opts = {}) => fetch(url, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN()}`, ...opts.headers } }).then(r => r.json());
@@ -1195,6 +1196,8 @@ export default function Configuration() {
       { key: 'securite', label: 'Sécurité', icon: IconShieldLock },
       // LA MISE EN SERVICE (3.5.001) : chaque fonction éteinte, en essai ou allumée — l'espace des étudiants, la présence par QR.
       { key: 'mise-en-service', label: 'Mise en service', icon: IconPower },
+      // LA CONSERVATION DES DONNÉES (3.6.073) : les durées et ce qui les dépasse ; rien ne s'efface avant l'avis du DPO.
+      { key: 'conservation', label: 'Conservation des données', icon: IconArchive },
     ]},
     // L'APPARENCE ET LA MACHINE, DEUX FAMILLES (3.6.039, Charles, 4 décembre 2026 : « cela devrait être un autre
     // menu que la palette, ça n'a rien à voir avec le design »). Elles avaient été réunies en septembre.
@@ -1401,6 +1404,10 @@ export default function Configuration() {
         <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}>
           <ReponsesTypesConfig />
         </Suspense>
+      )}
+
+      {tab === 'conservation' && (
+        <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}><ConservationDonnees /></Suspense>
       )}
 
       {tab === 'mise-en-service' && (

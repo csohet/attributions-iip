@@ -3278,6 +3278,8 @@ app.use((req, res, next) => {
 // LES MESSAGES AUX ÉTUDIANTS (3.1.516) : écrits ici, lus dans leur espace.
 // LES FONCTIONS QU'ON ALLUME UNE À UNE (3.5.001) : Configuration → Fonctions.
 app.use('/api/fonctions', (await import('./routes/fonctions.js')).default);
+// LA CONSERVATION DES DONNÉES (3.6.073) : l'aperçu de ce qui dépasse les durées ; rien ne s'efface.
+app.use('/api/conservation', (await import('./routes/conservation.js')).default);
 // LES INVITATIONS TEAMS DES DÉLIBÉRATIONS ET DES EXAMENS (3.5.666) : rôles et fonction gardés par la route.
 app.use('/api/teams', (await import('./routes/teams.js')).default);
 app.use('/api/messages-etudiants', (await import('./routes/messagesEtudiants.js')).default);
