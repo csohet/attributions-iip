@@ -198,10 +198,9 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
     try {
       await appel('/api/grille/cours', { method: 'PUT', body: JSON.stringify(corpsCours(c1)) });
       const x = await reprendreDansDUE(ueNum, annee, code, r);
-      setEvalPour(null);
       await charger(); onChange?.();
-      await informer(ditReprise(code, x));
-    } catch (e) { informer(`❌ ${e.message}`); } finally { setOccupe(false); }
+      return ditReprise(code, x);
+    } finally { setOccupe(false); }
   }
 
   async function enregistrer() {
@@ -242,6 +241,11 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
     </div>);
 
   const STATUT_DUE = { validee: ['reussi', 'DUE validée'], soumise: ['disponible', 'DUE soumise'], redaction: ['surveiller', 'DUE en rédaction'], absente: ['corriger', 'DUE à faire'] };
+  /* LES QUATRE QUESTIONS, SOUS LE COURS (pas en fenêtre). */
+  const panneauEval = c => (
+    <div className="px-1 pb-2"><EvaluationCours key={c.cours_code} code={c.cours_code} cours={c} occupe={occupe}
+      aRemediation={c.activites.some(a => natureDe(a, d.types_activite) === 'remediation')}
+      onFermer={() => setEvalPour(null)} onValider={r => reglerEvaluation(c.cours_code, r)} /></div>);
   const corps = erreur ? <div className="text-sm text-red-700">{erreur}</div> : !d ? <ChargementLucie texte="Lucie ouvre l’UE…" /> : (
     <div className="space-y-4">
       {onglets}
@@ -278,6 +282,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                         : <span className="text-slate-400">à préciser dans la DUE</span>;
                     })()}</span>
                     <span><span className="text-slate-500">2e session : </span>{e.s2?.length ? e.s2.join(', ') : <span className="text-slate-400">à préciser dans la DUE</span>}</span>
+                  {evalPour === c.cours_code && <div className="md:col-span-3">{panneauEval(c)}</div>}
                   </div>);
               })}
             </div>
@@ -369,6 +374,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                     <input className="champ-discret !w-16 tabular-nums" type="number" min="1" key={`pl${c.plafond}`} defaultValue={c.plafond || ''} placeholder="—"
                       aria-label="Plafond du cours" onBlur={e => poserPlafond(c, e.target.value)} />
                   </div>
+                  {evalPour === c.cours_code && panneauEval(c)}
                 </div>);
             })}
             <div className="flex items-center gap-3 pt-2">
@@ -379,13 +385,8 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
       })()}
     </div>);
 
-  const petitEcran = evalPour && d && (
-    <EvaluationCours code={evalPour} cours={cours.find(x => x.cours_code === evalPour)} occupe={occupe}
-      aRemediation={(cours.find(x => x.cours_code === evalPour)?.activites || []).some(a => natureDe(a, d.types_activite) === 'remediation')}
-      onFermer={() => setEvalPour(null)} onValider={r => reglerEvaluation(evalPour, r)} />);
-  if (integre) return <>{corps}{petitEcran}</>;
+  if (integre) return corps;
   return (<>
-    {petitEcran}
     <Fenetre large="pleine" titre={`Concevoir l’UE ${ueNum}${d ? ` — ${d.nom}` : ''}`}
       sous={d ? `${section} · ${d.bloc || 'sans bloc'}${d.quad ? ` · Q${String(d.quad).replace(/^Q/i, '')}` : ''} · ${annee}${d.ects ? ` · ${d.ects} ECTS` : ''}` : ''}
       onFermer={onFermer} pied={<><span className="flex-1" /><button className="bouton" onClick={onFermer}>Fermer</button></>}>
