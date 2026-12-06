@@ -1150,6 +1150,14 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   }
   /* UN NOMBRE TAPÉ NE VA PAS AU-DELÀ DE CE QUI EST PERMIS : les périodes du cours, plus l'autonomie que l'UE a encore.
      Au-delà, il est ramené au plafond et l'écran le dit ; le champ montre toujours ce qui est réellement posé. */
+  /* Le plus que peut porter une activité : l'évaluation et la remédiation prennent sur l'activité la plus longue (qui garde une
+     période) ; les autres, sur ce que le cours et l'autonomie restante de l'UE laissent. */
+  const plafondDe = (ci, k) => {
+    const c = cours[ci], a0 = c.activites[k], p0 = parEtudiant(a0);
+    if (estEvalA(a0) || estRemA(a0)) { const src = sourceDe(c.activites, k); if (src >= 0) return arrondi(p0 + parEtudiant(c.activites[src]) - 1); }
+    const autres = cours.reduce((t, x, i) => t + (i === ci ? 0 : Number(x.autonomie_placee) || 0), 0);
+    return arrondi(p0 + Math.max(0, (Number(c.cours_per) || 0) + Math.max(0, autonomieUE - autres) - sommeEtudiant(c)));
+  };
   const poserNombre = (ci, k, v, champ) => {
     const c = cours[ci], a0 = c.activites[k], p0 = parEtudiant(a0);
     let n = Math.max(0, Math.round(Number(String(v).replace(',', '.')) * 2) / 2);
@@ -1289,6 +1297,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 <div key={it.k} className="absolute left-[44px] right-0 flex items-center gap-2 text-second" style={{ top: it.ly - L_ETIQ / 2 + 2, height: L_ETIQ - 4 }}>
                   <span className="truncate flex-1 min-w-0 text-slate-600" title={it.a.activite_nom}>{it.a.activite_nom || 'activité'}{!(p > 0) && estEvalA(it.a) ? ' · continue' : ''}</span>
                   {peutEcrire ? <input key={`${ci}-${it.k}-${p}`} type="number" min={0} step={0.5} defaultValue={arrondi(p)} aria-label={`Périodes de ${it.a.activite_nom || 'l’activité'}`}
+                    max={plafondDe(ci, it.k)} title={`Au plus ${plafondDe(ci, it.k)} p.`}
+                    onInput={e => { const m = plafondDe(ci, it.k), v = Number(String(e.target.value).replace(',', '.')); if (v > m) e.target.value = m; }}
                     className="controle !h-7 !w-16 !px-1.5 text-right tabular-nums" onFocus={() => setChoix({ c: ci, k: it.k })}
                     onBlur={e => poserNombre(ci, it.k, e.target.value, e.target)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
                     : <b className="tabular-nums">{arrondi(p)}</b>}
