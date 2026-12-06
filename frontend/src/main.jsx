@@ -6,6 +6,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { Dialogues } from './lib/dialogue.jsx';
+import { MenuContextuel } from './lib/menuContextuel.jsx';
 import './index.css';
 import { installerNumeros } from './lib/numeros.js';
 import { installerTableauxTelephone } from './lib/tableauxTelephone.js';
@@ -124,6 +125,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <App />
       <Dialogues />
+      <MenuContextuel />
       <ReponsesTypesHote />
     </BrowserRouter>
   </React.StrictMode>

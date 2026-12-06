@@ -9,6 +9,7 @@ import { IconeLaboratoire } from '../components/IconeLaboratoire.jsx';
 import { MenuPoints, BulleAide } from '../components/ui.jsx';
 import { FriseEtapes } from '../components/graphiques.jsx';
 import EvaluationCours from '../components/EvaluationCours.jsx';
+import { menuContextuel } from '../lib/menuContextuel.jsx';
 import { IconSitemap, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconPuzzle, IconCalendarWeek, IconTimeline, IconTrash, IconHistory, IconUserCheck, IconCalendarCog, IconWand, IconEye, IconArrowLeft, IconArrowRight, IconTool, IconChevronDown, IconChevronLeft, IconChevronRight, IconGlass, IconX } from '@tabler/icons-react';
 
 /* LE LABORATOIRE SE FAIT PAR ÉTAPES. L'ordre est celui du travail : ce qu'on organise
@@ -1216,6 +1217,38 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
     setChoix({ c: ci, k });
   }
+  /* LE CLIC DROIT SUR UNE COUCHE : la régler, lui donner l'autonomie restante, la supprimer. */
+  async function supprimerCouche(ci, k) {
+    const c = cours[ci], a = c?.activites[k];
+    if (!peutEcrire || !a) return;
+    if (estEvalA(a) && c.activites.filter(estEvalA).length === 1) { setAvis(`${c.cours_code} : l’évaluation ne se supprime pas — chaque cours garde son évaluation (à 0, elle est continue).`); return; }
+    if (!(await demander({ titre: `${c.cours_code} — supprimer une activité`, message: `Supprimer « ${a.activite_nom || 'l’activité'} » (${arrondi(parEtudiant(a))} p.) du cours ${c.cours_code} ?`, confirmer: 'Supprimer' }))) return;
+    changer(ci, cc => ({ ...cc, activites: cc.activites.filter((_, i) => i !== k) }));
+    setChoix(null);
+  }
+  /* AU CLAVIER : une couche choisie se supprime avec Suppr (ou ⌫) ; Échap la quitte. Pas pendant qu'on écrit dans un champ. */
+  useEffect(() => {
+    if (!choix) return undefined;
+    const touche = e => {
+      const t = e.target, champ = t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
+      if (champ || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      if (e.key === 'Escape') { setChoix(null); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); supprimerCouche(choix.c, choix.k); }
+    };
+    window.addEventListener('keydown', touche);
+    return () => window.removeEventListener('keydown', touche);
+  }, [choix, cours]); // eslint-disable-line react-hooks/exhaustive-deps
+  function menuCouche(e, ci, k) {
+    const c = cours[ci], a = c.activites[k];
+    if (!peutEcrire || !a) return;
+    const derniereEval = estEvalA(a) && c.activites.filter(estEvalA).length === 1;
+    menuContextuel(e, [
+      { libelle: `Régler « ${a.activite_nom || 'l’activité'} »`, onClick: () => setChoix({ c: ci, k }) },
+      null,
+      { libelle: derniereEval ? 'Supprimer — chaque cours garde son évaluation' : `Supprimer « ${a.activite_nom || 'l’activité'} »`, destructif: true, desactive: derniereEval,
+        onClick: () => supprimerCouche(ci, k) },
+    ]);
+  }
   function tirer(ev, ci, k) {
     if (!peutEcrire) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -1254,7 +1287,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               const ombre = on ? '0 0 0 2px var(--blanc), 0 0 0 4px var(--c-principal)' : undefined;
               return cote === 'g' ? (
                 <div key={k} className={`relative flex-none flex ${autC > 0 && k === iHaut ? 'items-end pb-1' : 'items-center'} gap-2 px-3 cursor-pointer text-white text-xs font-semibold whitespace-nowrap overflow-hidden`}
-                  style={{ height: h, background: col, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })} title={`${a.activite_nom || 'activité'} — ${arrondi(p)} p. par étudiant`}>
+                  style={{ height: h, background: col, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })} onContextMenu={e => menuCouche(e, ci, k)} title={`${a.activite_nom || 'activité'} — ${arrondi(p)} p. par étudiant`}>
                   {h > 15 && <><span className="truncate">{a.activite_nom || 'activité'}</span><span className="flex-1" />
                     {etape === 1 || etape === 2 ? null
                       : <span className="tabular-nums">{p > 0 ? `${arrondi(p)} p.` : (estEvalA(a) ? '0 p. · continue' : 'sans temps')}</span>}</>}
@@ -1267,7 +1300,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                       : <div className="absolute left-0 right-0 top-0 h-[6px] cursor-ns-resize z-10 hover:bg-white/30" onPointerDown={e => (etape === 2 && (estEvalA(a) || estRemA(a)) ? tirerCompense(e, ci, k) : tirer(e, ci, k))} title={etape === 2 && (estEvalA(a) || estRemA(a)) ? 'Tirer : elle prend sur l’activité la plus longue du cours' : 'Tirer : les périodes'} />;
                   })()}
                 </div>) : (
-                <div key={k} className="flex-none flex cursor-pointer" style={{ height: h, gap: GAP_GROUPES, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })}>
+                <div key={k} className="flex-none flex cursor-pointer" style={{ height: h, gap: GAP_GROUPES, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })} onContextMenu={e => menuCouche(e, ci, k)}>
                   {Array.from({ length: Math.min(30, a.groupes || 1) }, (_, g) => (
                     <div key={g} className="flex-1 min-w-0 flex items-center justify-center rounded-[6px] text-white text-mention font-semibold overflow-hidden"
                       style={{ background: col }} title={`${a.activite_nom || 'activité'} — groupe ${lettre(g)} · ${arrondi(p)} p.`}>
@@ -1307,7 +1340,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             </svg>
             {items.map(it => { const p = parEtudiant(it.a);
               return (
-                <div key={it.k} className="absolute left-[44px] right-0 flex items-center gap-2 text-second" style={{ top: it.ly - L_ETIQ / 2 + 2, height: L_ETIQ - 4 }}>
+                <div key={it.k} className="absolute left-[44px] right-0 flex items-center gap-2 text-second" style={{ top: it.ly - L_ETIQ / 2 + 2, height: L_ETIQ - 4 }} onContextMenu={e => menuCouche(e, ci, it.k)}>
                   <span className="truncate flex-1 min-w-0 text-slate-600" title={it.a.activite_nom}>{it.a.activite_nom || 'activité'}{!(p > 0) && estEvalA(it.a) ? ' · continue' : ''}</span>
                   {peutEcrire ? <input key={`${ci}-${it.k}-${p}`} type="number" min={0} step={0.5} defaultValue={arrondi(p)} aria-label={`Périodes de ${it.a.activite_nom || 'l’activité'}`}
                     max={plafondDe(ci, it.k)} title={`Au plus ${plafondDe(ci, it.k)} p.`}
