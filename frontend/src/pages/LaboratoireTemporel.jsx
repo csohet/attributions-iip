@@ -931,14 +931,16 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     const dossier = avecDp.reduce((t, c) => t + Number(c.cours_per), 0) || 1;
     const parCours = avecDp.map(c => { const dp = Number(c.cours_per), r = coursProf(c) / baseEnseignee(c);
       const m = Math.max(1, Math.floor(r + 0.001));
-      return { code: c.cours_code, dp, m, entier: Math.abs(r - Math.round(r)) < 0.01, part: arrondi(autonomieUE * dp / dossier) }; });
+      /* LA PART D'UN COURS : l'autonomie qu'il porte réellement (tripler le cours triple ses heures, autonomie comprise),
+         à défaut sa part du dossier au prorata de ses périodes. */
+      return { code: c.cours_code, dp, m, entier: Math.abs(r - Math.round(r)) < 0.01, part: arrondi(Math.max(autonomieUE * dp / dossier, Number(c.autonomie_placee) || 0)) }; });
     const mMin = parCours.length ? Math.min(...parCours.map(x => x.m)) : 1;
     const v = arrondi(liste.reduce((t, c) => t + autProf(c), 0));
     const min = arrondi(autonomieUE * mMin);
     const max = arrondi(autonomieUE + parCours.reduce((t, x) => t + x.part * (x.m - 1), 0));
     return { mMin, v, min, max, porteuse, parCours };
   };
-  const changer = (ci, f) => {
+  const changer = (ci, f, opts = {}) => {
     setCours(cs => {
       const next = cs.map((c, i) => { if (i !== ci) return c; const x = f(c); return etape != null && x !== c ? { ...x, activites: evalEnHaut(x.activites) } : x; });
       const c = next[ci], avant = Number(cs[ci]?.autonomie_placee) || 0;
@@ -958,7 +960,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       next[ci] = { ...c, autonomie_placee: prise };
       /* L'AUTONOMIE DES PROFESSEURS NE DÉPASSE PAS SON MAXIMUM : un geste qui la ferait passer au-delà (plus de groupes sur l'activité
          qui porte l'autonomie, plus d'autonomie) est refusé ; une situation déjà au-delà se corrige en descendant. */
-      if (autonomieUE > 0) {
+      /* Multiplier les groupes multiplie les heures, autonomie comprise : ce geste-là n'est jamais refusé. */
+      if (autonomieUE > 0 && !opts.groupes) {
         const r0 = regleAutProf(cs), r1 = regleAutProf(next);
         if (r1.v > r1.max + 0.25 && r1.v > r0.v + 0.01) {
           setAvis(`Refusé : l’autonomie des professeurs passerait à ${r1.v} p., au-delà de son maximum de ${r1.max} p. (l’autonomie du dossier, plus la part de chaque cours multiplié). Réduisez les groupes de l’activité qui porte l’autonomie, ou l’autonomie elle-même.`);
@@ -1450,11 +1453,18 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     </div>
     </div>);
   const act = choix ? cours[choix.c]?.activites[choix.k] : null;
-  const regler = f => changer(choix.c, c => ({ ...c, activites: c.activites.map((a, i) => (i === choix.k ? poserGroupes(f(a), c) : a)) }));
+  /* Un réglage qui ne touche que le local ou les groupes n'est jamais refusé pour l'autonomie : il multiplie les heures, autonomie comprise. */
+  const CHAMPS_GROUPES = ['type_local_id', 'local_nom', 'local_choisi', 'max_groupe', 'groupes_force', 'groupes', 'periodes'];
+  const regler = f => {
+    const a0 = cours[choix.c]?.activites[choix.k], a1 = a0 && f(a0);
+    const seulGroupes = a0 && a1 && Object.keys({ ...a0, ...a1 }).every(k => a0[k] === a1[k] || CHAMPS_GROUPES.includes(k))
+      && parEtudiant(a1) === parEtudiant(a0);
+    changer(choix.c, c => ({ ...c, activites: c.activites.map((a, i) => (i === choix.k ? poserGroupes(f(a), c) : a)) }), { groupes: !!seulGroupes });
+  };
   const heures = p => { const m = Math.round((Number(p) || 0) * 50); return `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
   /* LA BULLE DES GROUPES : un clic sur un bloc du verre des groupes ouvre une bulle accrochée à lui — les groupes se font par
      le local (ses places), par une taille maximale, ou par un nombre ; Lucie calcule et le verre se redessine aussitôt. */
-  const reglerAct = (ci, k, f) => changer(ci, c => ({ ...c, activites: c.activites.map((a, i) => (i === k ? poserGroupes(f(a), c) : a)) }));
+  const reglerAct = (ci, k, f) => changer(ci, c => ({ ...c, activites: c.activites.map((a, i) => (i === k ? poserGroupes(f(a), c) : a)) }), { groupes: true });
   const bulleGroupes = () => {
     if (!bulle) return null;
     const c = cours[bulle.ci], a = c?.activites[bulle.k];
