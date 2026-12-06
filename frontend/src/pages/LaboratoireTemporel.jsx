@@ -1165,7 +1165,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
      prise est la part haute du bloc, hachurée et nommée — plus de trait qui coupe le cours. Les groupes, eux, restent séparés. */
   const GAP = 0, GAP_COURS = 10, GAP_GROUPES = 3;
   // UNE ACTIVITÉ SANS TEMPS (étape 1, ou évaluation continue à 0) reste visible : une bande mince.
-  const BANDE0 = 18;
+  const BANDE0 = 28;
   // ÉTAPE 1 : des bandes de même hauteur, le temps n'y est pas encore.
   const BANDE1 = 30;
   const hA = a => (etape === 1 ? BANDE1 : parEtudiant(a) > 0 ? parEtudiant(a) * PX : BANDE0);
