@@ -8,7 +8,7 @@ import { groupesPour } from '../lib/groupes.js';
 import { IconeLaboratoire } from '../components/IconeLaboratoire.jsx';
 import { MenuPoints, BulleAide } from '../components/ui.jsx';
 import { FriseEtapes } from '../components/graphiques.jsx';
-import EvaluationCours, { reprendreDansDUE, ditReprise } from '../components/EvaluationCours.jsx';
+import EvaluationCours from '../components/EvaluationCours.jsx';
 import { IconSitemap, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconPuzzle, IconCalendarWeek, IconTimeline, IconTrash, IconHistory, IconUserCheck, IconCalendarCog, IconWand, IconEye, IconArrowLeft, IconArrowRight, IconTool, IconChevronDown, IconChevronLeft, IconChevronRight, IconGlass, IconX } from '@tabler/icons-react';
 
 /* LE LABORATOIRE SE FAIT PAR ÉTAPES. L'ordre est celui du travail : ce qu'on organise
@@ -822,7 +822,7 @@ function VerreMini({ u, px }) {
 }
 
 /* LE VERRE — au dernier zoom seulement. On le remplit par glisser-déposer. */
-export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee, onEnregistre, sansRetour = false }) {
+export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee, onEnregistre, sansRetour = false, etape = null }) {
   const [cours, setCours] = useState(() => (u.cours || []).map(c => ({ ...c, activites: (c.activites || []).map(a => ({ ...a, groupes: Math.max(1, Number(a.groupes) || 1) })) })));
   const [choix, setChoix] = useState(null);           // { c, k }
   const [modifies, setModifies] = useState(() => new Set());
@@ -945,6 +945,18 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       return { ...c, autonomie_placee: prise };
     });
   };
+  /** Le corps envoyé à PUT /api/grille/cours pour un cours du verre. */
+  const corpsCours = c0 => { const c = modeDeduit(c0); return ({
+          annee_scolaire: annee, section, ue_num: u.ue_num, num_organisation: u.num_organisation || 1, cours_code: c.cours_code,
+          date_debut: c.date_debut || null, date_fin: c.date_fin || null, autonomie_placee: c.autonomie_placee || 0, evaluation_mode: c.evaluation_mode || 'examen',
+          activites: c.activites.map(a => ({ id: a.id || undefined, activite_id: a.activite_id, periodes: a.periodes, groupes: a.groupes, vu_etudiant: a.vu_etudiant !== 0,
+            date_debut: a.date_debut || null, date_fin: a.date_fin || null, nature: a.nature || null, type_local_id: a.type_local_id || null, local_nom: a.local_nom || null, max_groupe: a.max_groupe || null,
+            groupes_force: Number(a.groupes_force) > 0 ? Number(a.groupes_force) : null, local_choisi: !!a.local_choisi,
+            ...(a.autonomie !== undefined && a.autonomie !== null ? { autonomie: !!Number(a.autonomie) } : {}) })) }); };
+  /* UNE ÉVALUATION À 0 PÉRIODE EST CONTINUE, dans le temps du cours ; avec des périodes, elle ne l'est plus seule. */
+  const modeDeduit = c => { const ev = c.activites.find(estEvalA); if (!ev) return c;
+    if (!(parEtudiant(ev) > 0)) return { ...c, evaluation_mode: 'continue' };
+    return c.evaluation_mode === 'continue' ? { ...c, evaluation_mode: 'examen' } : c; };
   async function enregistrer() {
     let liste = cours, aEcrire = new Set(modifies), reserve = null;
     if (autonomieReste > 0) {
@@ -997,13 +1009,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       }
       for (const ci of aEcrire) {
         const c = liste[ci];
-        const r = await fetch('/api/grille/cours', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({
-          annee_scolaire: annee, section, ue_num: u.ue_num, num_organisation: u.num_organisation || 1, cours_code: c.cours_code,
-          date_debut: c.date_debut || null, date_fin: c.date_fin || null, autonomie_placee: c.autonomie_placee || 0, evaluation_mode: c.evaluation_mode || 'examen',
-          activites: c.activites.map(a => ({ id: a.id || undefined, activite_id: a.activite_id, periodes: a.periodes, groupes: a.groupes, vu_etudiant: a.vu_etudiant !== 0,
-            date_debut: a.date_debut || null, date_fin: a.date_fin || null, nature: a.nature || null, type_local_id: a.type_local_id || null, local_nom: a.local_nom || null, max_groupe: a.max_groupe || null,
-            groupes_force: Number(a.groupes_force) > 0 ? Number(a.groupes_force) : null, local_choisi: !!a.local_choisi,
-            ...(a.autonomie !== undefined && a.autonomie !== null ? { autonomie: !!Number(a.autonomie) } : {}) })) }) });
+        const r = await fetch('/api/grille/cours', { method: 'PUT', headers: authHeaders(), body: JSON.stringify(corpsCours(c)) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
         if (j.repli?.applique) await informer(`${c.cours_code} : un cours ne s’enregistre pas vide — il revient à son contenu du dossier, ${j.repli.periodes} périodes de matière.`);
@@ -1022,6 +1028,21 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     const cap = capacite(c), s = sommeEtudiant(c), libre = arrondi(cap - s);
     const prev = c.activites[c.activites.length - 1], pPrev = prev ? arrondi(parEtudiant(prev)) : 0;
     const titre = `${t.libelle} dans ${c.cours_code}`;
+    // ÉTAPE 1, LES ACTIVITÉS SANS TEMPS : rien n'est demandé, le temps se règle à l'étape 2.
+    if (etape === 1) {
+      changer(ci, cc => ({ ...cc, activites: [...cc.activites, { activite_id: t.id, activite_nom: t.libelle, activite_role: t.role || null, periodes: 0, groupes: g, vu_etudiant: 1,
+        ...((t.role === 'evaluation' || /valuation/i.test(t.libelle || '')) ? { nature: 'evaluation' } : /rem[ée]diation/i.test(t.libelle || '') ? { nature: 'remediation' } : {}) }] }));
+      setChoix({ c: ci, k: c.activites.length });
+      return;
+    }
+    /* L'ÉVALUATION NE POSE AUCUNE QUESTION AU DÉPÔT : elle entre à 4 périodes, prises sur l'activité la plus longue du cours,
+       et tout le reste se règle dessous, dans le cadre de l'évaluation. */
+    if (t.role === 'evaluation' || /valuation/i.test(t.libelle || '')) {
+      const nv = { activite_id: t.id, activite_nom: t.libelle, activite_role: t.role || null, periodes: 0, groupes: 1, vu_etudiant: 1, nature: 'evaluation' };
+      changer(ci, cc => ({ ...cc, activites: compenser([...cc.activites, nv], cc.activites.length, 4) }));
+      setChoix({ c: ci, k: c.activites.length });
+      return;
+    }
     let reduire = false;
     if (prev && t.role !== 'hors') {
       reduire = await demander({ titre, message: `Cette activité réduit-elle la place de la précédente (« ${prev.activite_nom || 'activité'} », ${pPrev} p.) ?`,
@@ -1050,17 +1071,65 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         poserGroupes({ activite_id: t.id, activite_nom: t.libelle, activite_role: t.role || null, periodes: x * g, groupes: g, vu_etudiant: 1, ...(estEval ? { nature: 'evaluation' } : {}) }, cc)] }));
     setChoix({ c: ci, k: remplacer ? c.activites.length - 1 : c.activites.length });
   }
-  /** Les réponses du petit écran : le mode et la remédiation entrent dans le verre (à enregistrer), les formes dans la DUE (là où elle est vide). */
-  async function reglerEvaluation(ci, r) {
-    const tRem = types.find(x => /^rem[ée]diation$/i.test(x.libelle || ''));
-    const c = cours[ci];
-    const aRem = c.activites.some(a => a.nature === 'remediation' || /rem[ée]diation/i.test(a.activite_nom || ''));
-    changer(ci, cc => ({ ...cc, evaluation_mode: r.mode,
-      activites: r.remediation && !aRem && tRem ? [...cc.activites, poserGroupes({ activite_id: tRem.id, activite_nom: tRem.libelle, activite_role: tRem.role || null,
-        periodes: Number(r.periodes_remediation) || 2, groupes: 1, vu_etudiant: 1, nature: 'remediation' }, cc)] : cc.activites }));
-    const x = await reprendreDansDUE(u.ue_num, annee, c.cours_code, r);
-    return `${ditReprise(c.cours_code, x)} Enregistrez la structure pour garder le mode et la remédiation.`;
+  /* LES PÉRIODES DE L'ÉVALUATION se prennent sur l'activité d'enseignement la plus longue du cours (qui
+     garde au moins une période) : le total du cours ne bouge pas. Sans place, le cours dépasse, et cela se lit comme d'habitude. */
+  const estEvalA = a => a.nature === 'evaluation' || a.activite_role === 'evaluation';
+  const estRemA = a => a.nature === 'remediation' || /rem[ée]diation/i.test(a.activite_nom || '');
+  function compenser(acts, k, n) {
+    const avant = parEtudiant(acts[k]), delta = arrondi(n - avant);
+    let l = acts.map((a, i) => (i === k ? { ...a, periodes: n * (a.groupes || 1) } : a));
+    if (delta > 0 || delta < 0) {
+      let src = -1;
+      l.forEach((a, i) => { if (i !== k && !estHors(a) && !estEvalA(a) && !estRemA(a) && (src < 0 || parEtudiant(a) > parEtudiant(l[src]))) src = i; });
+      if (src >= 0 && parEtudiant(l[src]) - delta >= 1) l = l.map((a, i) => (i === src ? { ...a, periodes: (parEtudiant(a) - delta) * (a.groupes || 1) } : a));
+    }
+    return l;
   }
+  function reglerMode(ci, m) { changer(ci, cc => ({ ...cc, evaluation_mode: m })); }
+  /* DANS LA CONCEPTION EN ÉTAPES, TOUT S'ENREGISTRE SEUL, cours par cours, une seconde après le dernier geste.
+     L'autonomie restante se décide à la synthèse. */
+  const [etatAuto, setEtatAuto] = useState('');
+  const aSauver = useRef(null);
+  const ecrireModifies = async (liste, ids) => {
+    for (const ci of ids) {
+      const r = await fetch('/api/grille/cours', { method: 'PUT', headers: authHeaders(), body: JSON.stringify(corpsCours(liste[ci])) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
+    }
+  };
+  useEffect(() => {
+    if (etape == null || !peutEcrire || !modifies.size) return;
+    setEtatAuto('à enregistrer…');
+    const ids = [...modifies], liste = cours;
+    aSauver.current = { ids, liste };
+    const t = setTimeout(async () => {
+      aSauver.current = null;
+      setEtatAuto('enregistrement…');
+      try {
+        await ecrireModifies(liste, ids);
+        setModifies(m => { const s2 = new Set(m); ids.forEach(x => s2.delete(x)); return s2; });
+        setEtatAuto('✓ enregistré');
+      } catch (e) { setEtatAuto(`❌ ${e.message}`); }
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [cours, modifies]); // eslint-disable-line react-hooks/exhaustive-deps
+  // On quitte l'écran avant la seconde : ce qui attend part quand même.
+  useEffect(() => () => { const x = aSauver.current; if (x) ecrireModifies(x.liste, x.ids).catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* L'ÉVALUATION EST OBLIGATOIRE DANS CHAQUE COURS : il en manque une, une fenêtre la place (sans temps). */
+  const demandeEval = useRef(false);
+  useEffect(() => {
+    if (etape == null || etape > 2 || !peutEcrire || demandeEval.current) return;
+    const sans = cours.map((c, ci) => (c.activites.some(estEvalA) ? null : ci)).filter(x => x != null);
+    const tEv = types.find(x => x.role === 'evaluation') || types.find(x => /valuation/i.test(x.libelle || ''));
+    if (!sans.length || !tEv) return;
+    demandeEval.current = true;
+    (async () => {
+      const noms = sans.map(ci => cours[ci].cours_code).join(', ');
+      if (!(await demander({ titre: 'Chaque cours a son évaluation', message: `${sans.length > 1 ? 'Ces cours n’ont' : 'Ce cours n’a'} pas encore d’évaluation : ${noms}. Lucie la place${etape === 2 ? ' à 0 période (évaluation continue) ; donnez-lui son temps si c’est un examen' : ' ; son temps se règle à l’étape 2'}.`,
+        confirmer: 'Placer l’évaluation', annuler: 'Plus tard' }))) return;
+      sans.forEach(ci => changer(ci, cc => ({ ...cc, activites: [...cc.activites, { activite_id: tEv.id, activite_nom: tEv.libelle, activite_role: tEv.role || null, periodes: 0, groupes: 1, vu_etudiant: 1, nature: 'evaluation' }] })));
+    })();
+  }, [etape]); // eslint-disable-line react-hooks/exhaustive-deps
   function tirer(ev, ci, k) {
     if (!peutEcrire) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -1074,7 +1143,10 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   /* UN COURS, UN BLOC : les couches d'un cours se touchent (GAP 0) dans un bloc aux coins arrondis ; l'autonomie
      prise est la part haute du bloc, hachurée et nommée — plus de trait qui coupe le cours. Les groupes, eux, restent séparés. */
   const GAP = 0, GAP_COURS = 10, GAP_GROUPES = 3;
-  const hauteurCours = c => Math.max(capacite(c), sommeEtudiant(c)) * PX + Math.max(0, c.activites.length - 1) * GAP;
+  // UNE ACTIVITÉ SANS TEMPS (étape 1, ou évaluation continue à 0) reste visible : une bande mince.
+  const BANDE0 = 18;
+  const hA = a => (parEtudiant(a) > 0 ? parEtudiant(a) * PX : BANDE0);
+  const hauteurCours = c => Math.max(capacite(c), sommeEtudiant(c)) * PX + Math.max(0, c.activites.length - 1) * GAP + c.activites.filter(a => !estHors(a) && !(parEtudiant(a) > 0)).length * BANDE0;
   const colonne = cote => (
     <div className="flex flex-col-reverse w-full" style={{ gap: GAP_COURS }}>
       {cours.map((c, ci) => {
@@ -1090,12 +1162,12 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             onDragOver={e => { if (peutEcrire && cote === 'g') { e.preventDefault(); setCible(ci); } }} onDragLeave={() => setCible(null)}
             onDrop={e => { e.preventDefault(); setCible(null); deposer(ci, e.dataTransfer.getData('text/plain')); }}>
             {c.activites.map((a, k) => { if (estHors(a)) return null;
-              const p = parEtudiant(a), col = teinteCouche(c, k), on = choix && choix.c === ci && choix.k === k, h = p * PX;
+              const p = parEtudiant(a), col = teinteCouche(c, k), on = choix && choix.c === ci && choix.k === k, h = hA(a);
               const ombre = on ? '0 0 0 2px var(--blanc), 0 0 0 4px var(--c-principal)' : undefined;
               return cote === 'g' ? (
                 <div key={k} className={`relative flex-none flex ${autC > 0 && k === iHaut ? 'items-end pb-1' : 'items-center'} gap-2 px-3 cursor-pointer text-white text-xs font-semibold whitespace-nowrap overflow-hidden`}
                   style={{ height: h, background: col, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })} title={`${a.activite_nom || 'activité'} — ${arrondi(p)} p. par étudiant`}>
-                  {h > 15 && <><span className="truncate">{a.activite_nom || 'activité'}</span><span className="flex-1" /><span className="tabular-nums">{arrondi(p)} p.</span></>}
+                  {h > 15 && <><span className="truncate">{a.activite_nom || 'activité'}</span><span className="flex-1" /><span className="tabular-nums">{p > 0 ? `${arrondi(p)} p.` : (estEvalA(a) && etape !== 1 ? '0 p. · continue' : 'sans temps')}</span></>}
                   {peutEcrire && <div className="absolute left-0 right-0 top-0 h-[6px] cursor-ns-resize z-10 hover:bg-white/30" onPointerDown={e => tirer(e, ci, k)} title="Tirer : les périodes" />}
                 </div>) : (
                 <div key={k} className="flex-none flex cursor-pointer" style={{ height: h, gap: GAP_GROUPES, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })}>
@@ -1126,7 +1198,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         return (
           <div key={c.cours_code} className="flex flex-col-reverse" style={{ gap: GAP, height: hauteurCours(c) }}>
             {c.activites.map((a, k) => { if (estHors(a)) return null;
-              const h = parEtudiant(a) * PX, loc = (simu?.locaux || []).find(t => Number(t.id) === Number(a.type_local_id));
+              const h = hA(a), loc = (simu?.locaux || []).find(t => Number(t.id) === Number(a.type_local_id));
               const force = Number(a.groupes_force) > 0, calc = calculGroupes(a, c), crit = aCritere(a, c);
               const taille = [Number(a.max_groupe) > 0 ? `${a.max_groupe} max` : null, a.local_nom || (loc ? loc.libelle : null)].filter(Boolean).join(' · ');
               return (
@@ -1146,6 +1218,65 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     </div>);
   const act = choix ? cours[choix.c]?.activites[choix.k] : null;
   const regler = f => changer(choix.c, c => ({ ...c, activites: c.activites.map((a, i) => (i === choix.k ? poserGroupes(f(a), c) : a)) }));
+  const heures = p => { const m = Math.round((Number(p) || 0) * 50); return `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
+  const etatSauve = etatAuto && <span className="text-second text-slate-500">{etatAuto}</span>;
+
+  /* ÉTAPE 3 — LES MODALITÉS D'ÉVALUATION, À PART : un cadre par cours. Le mode s'enregistre seul ; la DUE, après confirmation. */
+  if (etape === 3) return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2"><span className="text-second text-slate-500 flex-1">Pour chaque cours : comment il est évalué, sous quelle forme, et la seconde session.</span>{etatSauve}</div>
+      {cours.map((c, ci) => {
+        const ev = c.activites.find(estEvalA), continue0 = ev && !(parEtudiant(ev) > 0);
+        return <EvaluationCours key={c.cours_code} code={c.cours_code} cours={{ ...modeDeduit(c), nom: c.cours_nom || c.nom }} ueNum={u.ue_num} annee={annee}
+          peutEcrire={peutEcrire} etat={ev ? `évaluation ${continue0 ? 'continue, dans le temps du cours' : `${arrondi(parEtudiant(ev))} p. · ${heures(parEtudiant(ev))}`}` : 'pas d’évaluation : étape 1'}
+          modeFixe={continue0 ? 'continue' : null} onMode={m => reglerMode(ci, m)} />;
+      })}
+    </div>);
+
+  /* ÉTAPE 4 — LA SYNTHÈSE : ce que vit l'étudiant, activité par activité, dont l'évaluation ; le total de la grille par cours
+     et pour l'UE ; le contrôle du dossier et de l'autonomie. */
+  if (etape === 4) {
+    const lignes = cours.map(c => {
+      const acts = c.activites.filter(a => !estHors(a));
+      const total = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0;
+      const ev = acts.filter(estEvalA).reduce((t, a) => t + parEtudiant(a), 0);
+      const sansTemps = acts.filter(a => !(parEtudiant(a) > 0) && !estEvalA(a));
+      const pb = [!acts.some(estEvalA) && 'pas d’évaluation', sansTemps.length && `${sansTemps.length} activité(s) sans temps`,
+        arrondi(total - dp - aut) < 0 && `il manque ${arrondi(dp + aut - total)} p.`, arrondi(total - dp - aut) > 0 && `${arrondi(total - dp - aut)} p. de trop`].filter(Boolean);
+      return { c, acts, total, dp, aut, ev, pb };
+    });
+    const tot = lignes.reduce((t, l) => ({ total: t.total + l.total, dp: t.dp + l.dp, ev: t.ev + l.ev }), { total: 0, dp: 0, ev: 0 });
+    const okUE = lignes.every(l => !l.pb.length) && !(autonomieReste > 0);
+    return (
+      <div className="space-y-3">
+        <div className="carte overflow-hidden">
+          <table className="w-full text-sm">
+            <thead><tr><th className="text-left px-3 py-2">Cours et activités</th><th className="text-right px-3 py-2">Périodes</th><th className="text-right px-3 py-2">Heures de l’étudiant</th><th className="text-left px-3 py-2">Contrôle</th></tr></thead>
+            <tbody>
+              <tr className="ligne-total"><td className="px-3 py-2"><b>UE {u.ue_num}</b> — l’étudiant a <b>{heures(tot.total)}</b> de cours, dont <b>{heures(tot.ev)}</b> d’évaluation</td>
+                <td className="px-3 py-2 text-right tabular-nums"><b>{arrondi(tot.total)}</b> / {arrondi(tot.dp)}{autonomieUE ? ` + ${arrondi(autonomiePrise)} aut.` : ''}</td>
+                <td className="px-3 py-2 text-right tabular-nums"><b>{heures(tot.total)}</b></td>
+                <td className="px-3 py-2" style={{ color: okUE ? 'var(--c-reussi)' : 'var(--c-refuse)' }}>{okUE ? '✓ cours et autonomie en règle'
+                  : autonomieReste > 0 ? `${autonomieReste} p. d’autonomie à placer` : 'à revoir, voir les cours'}</td></tr>
+              {lignes.map(l => [
+                <tr key={l.c.cours_code} className="tab-repere"><td className="px-3 py-2"><b>{l.c.cours_code}</b> {l.c.cours_nom} — l’étudiant a <b>{heures(l.total)}</b>, dont <b>{l.ev > 0 ? heures(l.ev) : '0 h (continue)'}</b> d’évaluation</td>
+                  <td className="px-3 py-2 text-right tabular-nums"><b>{arrondi(l.total)}</b> / {l.dp}{l.aut ? ` + ${l.aut} aut.` : ''}</td>
+                  <td className="px-3 py-2 text-right tabular-nums"><b>{heures(l.total)}</b></td>
+                  <td className="px-3 py-2" style={{ color: l.pb.length ? 'var(--c-refuse)' : 'var(--c-reussi)' }}>{l.pb.length ? l.pb.join(' · ') : '✓'}</td></tr>,
+                ...l.acts.map((a, k) => (
+                  <tr key={`${l.c.cours_code}-${k}`}><td className="px-3 py-1.5 pl-8">{a.activite_nom || 'activité'}{estEvalA(a) ? ' · évaluation' : ''}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{arrondi(parEtudiant(a))}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{parEtudiant(a) > 0 ? heures(parEtudiant(a)) : estEvalA(a) ? 'dans le temps du cours' : 'sans temps'}</td><td /></tr>))])}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-second text-slate-500 flex-1">Une période vaut 50 minutes. Autonomie de l’UE : {arrondi(autonomiePrise)} prise(s) sur {autonomieUE}.</span>
+          {etatSauve}
+          {peutEcrire && autonomieReste > 0 && <button className="bouton bouton-fort" disabled={enCours} onClick={enregistrer}>Décider de l’autonomie restante</button>}
+        </div>
+      </div>);
+  }
 
   return (
     <div className="space-y-3">
@@ -1161,7 +1292,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             <button className="bouton !h-8" disabled={String(effSaisi).trim() === ''} onClick={poserEffectif} title="Poser l’effectif prévu de cette UE : les groupes se recalculent">Poser l’effectif</button>
           </span>)}
         <span className="flex-1" />
-        {peutEcrire && <button className="bouton bouton-fort" disabled={(!modifies.size && !(autonomieReste > 0 && !(Number(u.autonomie_reservee) >= autonomieReste))) || enCours} onClick={enregistrer}>
+        {etape != null && etatSauve}
+        {peutEcrire && etape == null && <button className="bouton bouton-fort" disabled={(!modifies.size && !(autonomieReste > 0 && !(Number(u.autonomie_reservee) >= autonomieReste))) || enCours} onClick={enregistrer}>
           {enCours ? 'Enregistrement…' : modifies.size ? `Enregistrer (${modifies.size} cours)` : autonomieReste > 0 && !(Number(u.autonomie_reservee) >= autonomieReste) ? 'Décider de l’autonomie restante' : 'Enregistré'}</button>}
       </div>
       {peutEcrire && (
@@ -1311,12 +1443,6 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   })()}
                   </div>
                   {/* L'ÉVALUATION SE RÈGLE ICI, SOUS LE SCHÉMA : continue ou examen, sa forme, la remédiation, la seconde session. */}
-                  {peutEcrire && (act.nature === 'evaluation' || act.activite_role === 'evaluation') && (() => {
-                    const c = cours[choix.c];
-                    return <EvaluationCours key={c.cours_code} code={c.cours_code} cours={{ ...c, nom: c.cours_nom || c.nom }}
-                      aRemediation={c.activites.some(a => a.nature === 'remediation' || /rem[ée]diation/i.test(a.activite_nom || ''))}
-                      onValider={r => reglerEvaluation(choix.c, r)} />;
-                  })()}
                   <div className="flex flex-wrap items-center gap-2">
                   <span className="text-second text-slate-500 mr-auto">Côté enseignant : {arrondi(Number(act.periodes) || 0)} période(s), tous groupes confondus.</span>
                   {(() => {

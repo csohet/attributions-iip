@@ -8,7 +8,8 @@ import { authHeaders, getAnnee } from '../lib/api.js';
 import { informer } from '../lib/dialogue.jsx';
 import { Fenetre, EnteteCarte } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
-import EvaluationCours, { MODES_EVAL, reprendreDansDUE, ditReprise } from './EvaluationCours.jsx';
+import EvaluationCours, { MODES_EVAL } from './EvaluationCours.jsx';
+import { TrainEtapes } from './graphiques.jsx';
 import { useDroits } from '../lib/droits.js';
 const Verre = lazy(() => import('../pages/LaboratoireTemporel.jsx').then(m => ({ default: m.Verre })));
 
@@ -90,7 +91,9 @@ function ouvrirDUE(section, ue) {
 }
 
 export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitiale = 'verre', integre = false, onChange, annee: anneeImposee }) {
-  const [vue, setVue] = useState(vueInitiale);
+  const ETAPE_DE = { activites: 1, temps: 2, modalites: 3, synthese: 4 };
+  const [vue, setVue] = useState(({ verre: 'activites', evaluation: 'modalites' })[vueInitiale] || vueInitiale);
+  const enVerre = !!ETAPE_DE[vue];
   const [labo, setLabo] = useState(null);
   const [revVerre, setRevVerre] = useState(0);
   const { passe } = useDroits();
@@ -169,13 +172,13 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
   const ajouter = (code, quoi) => {
     const types = d.types_activite;
     const auditoire = types.find(x => /auditoire/i.test(x.libelle)) || types[0];
+    // L'ÉVALUATION N'EST PAS UNE LIGNE DE PLUS : elle entre à 4 périodes, enregistrée, et son cadre s'ouvre sous le cours.
+    if (quoi === 'evaluation') { setEvalPour(code); if (!cours.find(x => x.cours_code === code)?.activites.some(estEvalF)) periodesEval(code, 'evaluation', 4); return; }
     const nature = quoi === 'autonomie' ? 'enseignement' : quoi;
     const t = nature === 'evaluation' ? types.find(x => x.role === 'evaluation') : nature === 'remediation' ? types.find(x => /^rem[ée]diation$/i.test(x.libelle)) : auditoire;
     changer(code, c => ({ ...c, activites: [...c.activites, { id: null, activite_id: t?.id || null, libelle: t?.libelle || '', nature,
       periodes_groupe: quoi === 'evaluation' ? 4 : quoi === 'enseignement' ? 0 : 2, groupes: 1, vu_etudiant: true, type_local_id: null, max_groupe: null,
       autonomie: quoi === 'autonomie' }] }));
-    // UNE ÉVALUATION AJOUTÉE POSE SES QUESTIONS : continue ou examen, sa forme, la remédiation, la seconde session.
-    if (quoi === 'evaluation') setEvalPour(code);
   };
   /** Le corps envoyé à PUT /api/grille/cours pour un cours. */
   const corpsCours = c => ({ annee_scolaire: annee, section, ue_num: ueNum, num_organisation: 1,
@@ -183,25 +186,38 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
     activites: c.activites.filter(a => a.activite_id).map(a => ({ id: a.id, activite_id: a.activite_id, periodes: Math.round((Number(a.periodes_groupe) || 0) * Math.max(1, Number(a.groupes) || 1) * 100) / 100,
       groupes: Math.max(1, Number(a.groupes) || 1), vu_etudiant: a.vu_etudiant !== false, nature: a.nature, type_local_id: a.type_local_id, max_groupe: a.max_groupe,
       autonomie: !!a.autonomie, date_debut: a.date_debut || null, date_fin: a.date_fin || null })) });
-  /** Les réponses du petit écran : le mode et la remédiation vont à la grille, les formes à la DUE (là où elle est vide). */
-  async function reglerEvaluation(code, r) {
-    const types = d.types_activite;
-    const tRem = types.find(x => /^rem[ée]diation$/i.test(x.libelle));
+  /* LE CADRE DE L'ÉVALUATION : périodes d'évaluation et de remédiation, mode — enregistrés tout de suite dans la grille. Les
+     périodes se prennent sur l'activité d'enseignement la plus longue du cours, qui garde au moins une période. */
+  const [etatEval, setEtatEval] = useState('');
+  const estEvalF = a => natureDe(a, d.types_activite) === 'evaluation';
+  const estRemF = a => natureDe(a, d.types_activite) === 'remediation';
+  async function sauverCours(c1) {
+    setEtatEval('enregistrement…');
+    try { await appel('/api/grille/cours', { method: 'PUT', body: JSON.stringify(corpsCours(c1)) }); await charger(); onChange?.(); setEtatEval('✓ enregistré'); }
+    catch (e) { setEtatEval(`❌ ${e.message}`); }
+  }
+  function periodesEval(code, kind, n) {
     const c0 = cours.find(x => x.cours_code === code);
     if (!c0) return;
-    let activites = c0.activites;
-    const aRem = activites.some(a => natureDe(a, types) === 'remediation');
-    if (r.remediation && !aRem) activites = [...activites, { id: null, activite_id: tRem?.id || null, libelle: tRem?.libelle || 'Remédiation', nature: 'remediation',
-      periodes_groupe: Number(r.periodes_remediation) || 2, groupes: 1, vu_etudiant: true, type_local_id: null, max_groupe: null, autonomie: false }];
-    const c1 = { ...c0, evaluation_mode: r.mode, activites };
-    setOccupe(true);
-    try {
-      await appel('/api/grille/cours', { method: 'PUT', body: JSON.stringify(corpsCours(c1)) });
-      const x = await reprendreDansDUE(ueNum, annee, code, r);
-      await charger(); onChange?.();
-      return ditReprise(code, x);
-    } finally { setOccupe(false); }
+    const types = d.types_activite, est = kind === 'evaluation' ? estEvalF : estRemF;
+    let acts = c0.activites.map(a => ({ ...a }));
+    let k = acts.findIndex(est);
+    if (k < 0) {
+      if (!n) return;
+      const t = types.find(x => (kind === 'evaluation' ? x.role === 'evaluation' || /valuation/i.test(x.libelle) : /^rem[ée]diation$/i.test(x.libelle)));
+      if (!t) return;
+      acts.push({ id: null, activite_id: t.id, libelle: t.libelle, nature: kind, periodes_groupe: 0, groupes: 1, vu_etudiant: true, type_local_id: null, max_groupe: null, autonomie: false });
+      k = acts.length - 1;
+    }
+    const delta = n - (Number(acts[k].periodes_groupe) || 0);
+    acts[k].periodes_groupe = n;
+    let src = -1;
+    acts.forEach((a, i) => { if (i !== k && !a.autonomie && !estEvalF(a) && !estRemF(a) && (src < 0 || Number(a.periodes_groupe) > Number(acts[src].periodes_groupe))) src = i; });
+    if (src >= 0 && Number(acts[src].periodes_groupe) - delta >= 1) acts[src].periodes_groupe = Number(acts[src].periodes_groupe) - delta;
+    if (!n) acts = acts.filter((_, i) => i !== k);
+    sauverCours({ ...c0, activites: acts });
   }
+  function modeEval(code, m) { const c0 = cours.find(x => x.cours_code === code); if (c0) sauverCours({ ...c0, evaluation_mode: m }); }
 
   async function enregistrer() {
     if (autoPlacee > (d.autonomie_ue || 0) + 0.01 && autoPlacee > autoInitiale + 0.01) { informer(`❌ L’UE porte ${nf(d.autonomie_ue)} p. d’autonomie : on ne peut pas en placer ${nf(autoPlacee)}.`); return; }
@@ -224,38 +240,40 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
       setLabo({ u: u || null, types: Array.isArray(t) ? t : [] }); setRevVerre(r => r + 1);
     } catch (e) { setLabo({ u: null, types: [], erreur: e.message }); }
   };
-  useEffect(() => { if (vue === 'verre') chargerLabo(); }, [section, ueNum, annee, vue]); // eslint-disable-line
+  useEffect(() => { if (enVerre) chargerLabo(); }, [section, ueNum, annee, enVerre]); // eslint-disable-line
 
-  const ONGLETS = [['verre', 'La structure'], ['detail', 'Les activités'], ['evaluation', 'L’évaluation']];
-  const onglets = integre ? (
-    <div className="flex items-center gap-1 border-b border-slate-200">
-      {ONGLETS.map(([k, l]) => (
-        <button key={k} type="button" onClick={() => { setVue(k); if (k !== 'verre') charger(); }}
-          className={`onglet-page ${vue === k ? 'onglet-page-actif' : ''}`}>{l.replace(/^(La |Les |L’)/, '')}</button>))}
-    </div>) : (
-    <div className="flex items-center gap-4 border-b" style={{ borderColor: 'var(--c-filet)' }}>
-      {ONGLETS.map(([k, l]) => (
-        <button key={k} type="button" onClick={() => { setVue(k); if (k !== 'verre') charger(); }}
-          className={vue === k ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
-      {d && <span className="ml-auto pb-1"><BadgeAutonomie placee={autoPlacee} porte={d.autonomie_ue} regle={regleAutonomie(cours, d.autonomie_ue)} /></span>}
+  /* L'UNITÉ SE CONÇOIT EN QUATRE ÉTAPES, ET L'ON ENTRE PAR LE VERRE : 1 les activités (sans temps) · 2 le temps, évaluation
+     comprise (0 = continue) · 3 les modalités d'évaluation · 4 la synthèse. */
+  const ETAPES = [['activites', 'Les activités'], ['temps', 'Le temps'], ['modalites', 'Les modalités'], ['synthese', 'La synthèse']];
+  const iVue = ETAPES.findIndex(([k]) => k === vue);
+  const onglets = (
+    <div className="flex items-center gap-3 flex-wrap">
+      <TrainEtapes choisie={vue} onChoisir={k => setVue(k)}
+        etapes={ETAPES.map(([k, l], i) => ({ cle: k, numero: i + 1, libelle: l, etat: iVue >= 0 && i < iVue ? 'fait' : 'avenir' }))} />
+      {d && !integre && <span className="ml-auto"><BadgeAutonomie placee={autoPlacee} porte={d.autonomie_ue} regle={regleAutonomie(cours, d.autonomie_ue)} /></span>}
     </div>);
 
   const STATUT_DUE = { validee: ['reussi', 'DUE validée'], soumise: ['disponible', 'DUE soumise'], redaction: ['surveiller', 'DUE en rédaction'], absente: ['corriger', 'DUE à faire'] };
   /* LES QUATRE QUESTIONS, SOUS LE COURS (pas en fenêtre). */
-  const panneauEval = c => (
-    <div className="px-1 pb-2"><EvaluationCours key={c.cours_code} code={c.cours_code} cours={c} occupe={occupe}
-      aRemediation={c.activites.some(a => natureDe(a, d.types_activite) === 'remediation')}
-      onFermer={() => setEvalPour(null)} onValider={r => reglerEvaluation(c.cours_code, r)} /></div>);
+  const panneauEval = c => {
+    const ev = c.activites.find(estEvalF), rem = c.activites.find(estRemF);
+    return (<div className="px-1 pb-2"><EvaluationCours key={c.cours_code} code={c.cours_code} cours={c} ueNum={ueNum} annee={annee} peutEcrire={peutEcrire}
+      perEval={ev ? Number(ev.periodes_groupe) || 0 : 0} perRem={rem ? Number(rem.periodes_groupe) || 0 : 0} etat={etatEval}
+      onPeriodes={(k, n) => periodesEval(c.cours_code, k, n)} onMode={m => modeEval(c.cours_code, m)} onDUE={() => charger()} /></div>);
+  };
   const corps = erreur ? <div className="text-sm text-red-700">{erreur}</div> : !d ? <ChargementLucie texte="Lucie ouvre l’UE…" /> : (
     <div className="space-y-4">
       {onglets}
-      {vue === 'verre' && (!labo ? <ChargementLucie texte="Lucie ouvre la structure de l’UE…" />
+      {enVerre && (!labo ? <ChargementLucie texte="Lucie ouvre la structure de l’UE…" />
         : !labo.u ? <div className="text-sm text-slate-500">{labo.erreur || `L’UE ${ueNum} n’a pas encore de structure en ${annee} pour ${section}.`}</div>
         : <Suspense fallback={<ChargementLucie />}>
-            <p className="text-second text-slate-500">Glisser une activité dans un cours ; tirer le haut d’une activité pour ses périodes.</p>
-            <Verre sansRetour key={`${labo.u.cle}-${revVerre}`} u={labo.u} types={labo.types} annee={annee} section={section} peutEcrire={peutEcrire}
+            {vue === 'activites' && <p className="text-second text-slate-500">Glissez dans chaque cours les activités qu’il comprend, sans vous soucier du temps. Chaque cours a son évaluation.</p>}
+            {vue === 'temps' && <p className="text-second text-slate-500">Donnez à chaque activité son temps : tirez le haut d’une activité, ou cliquez-la pour taper ses périodes. Une évaluation à 0 est continue, dans le temps du cours.</p>}
+            <Verre sansRetour etape={ETAPE_DE[vue]} key={`${labo.u.cle}-${revVerre}`} u={labo.u} types={labo.types} annee={annee} section={section} peutEcrire={peutEcrire}
               onRetour={() => { setVue('detail'); charger(); }} onAnnee={() => {}} onEnregistre={() => { chargerLabo(); charger(); onChange?.(); }} />
+            {vue === 'synthese' && <button type="button" className="bouton" onClick={() => { setVue('detail'); charger(); }}>Locaux et matériel des activités <IconArrowRight size={13} /></button>}
           </Suspense>)}
+      {vue === 'detail' && <button type="button" className="bouton" onClick={() => setVue('synthese')}>← Retour à la synthèse</button>}
 
       {vue === 'evaluation' && (() => {
         const [etat, mot] = STATUT_DUE[d.due?.statut || 'absente'];

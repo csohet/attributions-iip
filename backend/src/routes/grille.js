@@ -714,11 +714,12 @@ r.put('/cours', authRequired, roleRequired('admin', 'editeur', 'coordination'), 
        * réécrit, en une ligne de matière. On ne perd pas le cours, on perd
        * seulement le découpage qu'on venait d'effacer — et la réponse le dit,
        * pour que l'écran ne fasse pas semblant d'avoir enregistré autre chose. */
-      const utiles = b.activites.filter(a => a.activite_id && (Number(a.periodes) || 0) > 0);
-      const somme = utiles.reduce((t, a) => t + (Number(a.periodes) || 0), 0);
+      /* Une activité posée sans temps (première étape de la conception) ou une évaluation continue à 0 se garde : le contrôle
+         la signale. Le repli ne vaut que pour un cours sans aucune activité. */
+      const utiles = b.activites.filter(a => a.activite_id && (Number(a.periodes) || 0) >= 0);
 
       let lignes = utiles;
-      if (somme <= 0) {
+      if (!utiles.length) {
         const dp = Number(db.prepare(`SELECT cours_per FROM cours
           WHERE ue_num = ? AND cours_code = ? AND annee_scolaire = ?`)
           .get(ueNum, code, annee)?.cours_per) || 0;

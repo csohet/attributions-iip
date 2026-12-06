@@ -497,7 +497,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
                 </button>
                 {ouverte && (
                   <div className="px-4 pb-3 pl-11 space-y-2">
-                    <FicheConceptionUE integre annee={annee} section={section} ueNum={u.ue_num} vueInitiale="detail" onChange={charger} />
+                    <FicheConceptionUE integre annee={annee} section={section} ueNum={u.ue_num} vueInitiale="verre" onChange={charger} />
                   </div>)}
               </div>);
           })}
