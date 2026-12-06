@@ -1480,6 +1480,19 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 onClick={() => reglerAct(bulle.ci, bulle.k, x0 => ({ ...x0, type_local_id: t.id, local_nom: null, local_choisi: true, max_groupe: null, groupes_force: null }))}>{t.libelle} · {t.capacite} pl.</button>;
             })}
             {!(simu?.locaux || []).some(t => Number(t.capacite) > 0) && <span className="text-mention text-slate-500">Aucun type de local avec des places : réglez-les dans Organisation → Locaux.</span>}
+            {/* UNE SALLE PRÉCISE : tous les locaux, rangés par type, avec leurs places. */}
+            {(simu?.salles || []).length > 0 && (
+              <select className="controle !h-8 w-full mt-1" value={a.local_nom ? a.local_nom : ''}
+                onChange={e => { const nomS = e.target.value; if (!nomS) return;
+                  const sal = simu.salles.find(x => x.nom === nomS);
+                  const t = (simu?.locaux || []).find(x => String(x.libelle || '').toLowerCase() === String(sal?.type || '').toLowerCase());
+                  reglerAct(bulle.ci, bulle.k, x0 => ({ ...x0, local_nom: nomS, type_local_id: t ? t.id : x0.type_local_id, local_choisi: true, max_groupe: null, groupes_force: null })); }}>
+                <option value="">Une salle précise…</option>
+                {[...new Set(simu.salles.map(x => x.type))].map(ty => (
+                  <optgroup key={ty} label={ty || 'Autres'}>
+                    {simu.salles.filter(x => x.type === ty).map(x => <option key={x.nom} value={x.nom}>{x.nom}{Number(x.places) > 0 ? ` · ${x.places} places` : ''}</option>)}
+                  </optgroup>))}
+              </select>)}
           </div>)}
         {mode === 'taille' && (
           <label className="flex items-center gap-2">Au plus
