@@ -2028,3 +2028,7 @@ tr.repere-employeur > td:first-child::after { content: ""; position: absolute; l
   :is(div, nav):has(> .onglet-page) > .onglet-page { flex: none; white-space: nowrap; }
   .corps-fenetre :is(.overflow-x-auto) { max-width: 100%; }
 }
+
+/* Une unité ouverte : les autres passent sous un voile blanc flou ; le survol les rend lisibles. */
+.voile-autres { filter: blur(1.5px); opacity: 0.4; transition: filter .2s ease, opacity .2s ease; }
+.voile-autres:hover { filter: none; opacity: 1; }

@@ -478,10 +478,13 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
         <div className="divide-y" style={{ borderColor: 'var(--c-filet)' }}>
           {ues.map(u => {
             const { points, auto, regle } = etatUE(u), ouverte = ouvertes.has(u.ue_num);
+            // UNE UE OUVERTE, LES AUTRES SOUS UN VOILE BLANC (comme les attributions) : on voit ce qu'on fait.
+            const nbOuvertes = ues.filter(x => ouvertes.has(x.ue_num)).length;
+            const voilee = !ouverte && nbOuvertes > 0 && nbOuvertes < ues.length;
             const [eDue, mDue] = DUE[u.due || 'absente'];
             const pret = !points.length && u.due !== 'absente';
             return (
-              <div key={u.ue_num} style={ouverte ? { borderLeft: '4px solid var(--c-principal)' } : undefined}>
+              <div key={u.ue_num} className={voilee ? 'voile-autres' : undefined} style={ouverte ? { borderLeft: '4px solid var(--c-principal)' } : undefined}>
                 <button type="button" className="w-full text-left px-4 py-2 flex items-center gap-3 text-sm hover:bg-slate-50"
                   onClick={() => setOuvertes(o => { const n = new Set(o); n.has(u.ue_num) ? n.delete(u.ue_num) : n.add(u.ue_num); return n; })}>
                   {ouverte ? <IconChevronDown size={14} className="flex-none text-slate-500" /> : <IconChevronRight size={14} className="flex-none text-slate-400" />}
