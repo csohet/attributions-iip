@@ -2003,3 +2003,11 @@ body .carte .carte + .carte, body .corps-fenetre .carte + .carte { border-top: 1
   select, input:not([type="checkbox"]):not([type="radio"]), textarea { max-width: 100%; }
   .entete-carte > * { min-width: 0; }
 }
+
+/* L'EMPLOYEUR D'UN PAQUET DE LIGNES : un coin à sa couleur (bleu IIP, rose HELB) au haut de la ligne de regroupement, et son nom
+   dans la même couleur. Pose : class="repere-employeur" data-employeur="iip|helb" sur la ligne. */
+tr.repere-employeur[data-employeur="iip"] { --e-emp: var(--c-iip, #16406A); }
+tr.repere-employeur[data-employeur="helb"] { --e-emp: var(--c-helb, #D14F8A); }
+tr.repere-employeur > td:first-child { position: relative; color: var(--e-emp); }
+tr.repere-employeur > td:first-child::before { content: ""; position: absolute; left: 0; top: 0; width: 56px; height: 2px; background: var(--e-emp); pointer-events: none; }
+tr.repere-employeur > td:first-child::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 16px; background: var(--e-emp); pointer-events: none; }

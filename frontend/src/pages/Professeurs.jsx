@@ -894,7 +894,7 @@ function DetailModal({ profId, onClose, onEdit, onFiche, onEditions, restreint =
                                 <td />
                               </tr>)}
                             {paquets.map(([emp, liste]) => [
-                              <tr key={`g-${emp}`} className="tab-repere font-semibold">
+                              <tr key={`g-${emp}`} className="tab-repere font-semibold repere-employeur" data-employeur={emp === 'HELB' ? 'helb' : 'iip'}>
                                 <td className="px-3 py-2" colSpan={4}>{emp}{emp === 'HELB' && detail.statut_helb ? <span className="font-normal text-slate-500"> · {detail.statut_helb}</span> : null}</td>
                                 <td className="px-3 py-2 text-right tabular-nums">{somme(liste, a => a.periodes_total)}</td>
                                 <td className="px-3 py-2 text-right tabular-nums">{somme(liste, heuresDe)} h</td>
