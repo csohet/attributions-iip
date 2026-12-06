@@ -923,10 +923,13 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     const actsTemps = c => c.activites.filter(a => !estHors(a) && parEtudiant(a) > 0);
     const porteuse = c => { const l = c.activites.filter(a => !estHors(a)); return l[l.length - 1]; };
     const autProf = c => (Number(c.autonomie_placee) || 0) * Math.max(1, Number(porteuse(c)?.groupes) || 1);
-    const coursProf = c => actsTemps(c).reduce((x, a) => x + (Number(a.periodes) || 0), 0) - autProf(c);
+    /* L'ÉVALUATION ET LA REMÉDIATION NE SE DÉDOUBLENT PAS FORCÉMENT : le multiple se lit sur la part enseignée du cours. */
+    const fixe = a => estEvalM(a) || a.nature === 'remediation' || /rem[ée]diation/i.test(a.activite_nom || '');
+    const coursProf = c => actsTemps(c).filter(a => !fixe(a)).reduce((x, a) => x + (Number(a.periodes) || 0), 0) - autProf(c);
+    const baseEnseignee = c => Math.max(1, Number(c.cours_per) - actsTemps(c).filter(fixe).reduce((x, a) => x + parEtudiant(a), 0));
     const avecDp = liste.filter(c => Number(c.cours_per) > 0);
     const dossier = avecDp.reduce((t, c) => t + Number(c.cours_per), 0) || 1;
-    const parCours = avecDp.map(c => { const dp = Number(c.cours_per), r = coursProf(c) / dp;
+    const parCours = avecDp.map(c => { const dp = Number(c.cours_per), r = coursProf(c) / baseEnseignee(c);
       const m = Math.max(1, Math.floor(r + 0.001));
       return { code: c.cours_code, dp, m, entier: Math.abs(r - Math.round(r)) < 0.01, part: arrondi(autonomieUE * dp / dossier) }; });
     const mMin = parCours.length ? Math.min(...parCours.map(x => x.m)) : 1;
@@ -1363,7 +1366,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                       : <div className="absolute left-0 right-0 top-0 h-[6px] cursor-ns-resize z-10 hover:bg-white/30" onPointerDown={e => (etape === 2 && (estEvalA(a) || estRemA(a)) ? tirerCompense(e, ci, k) : tirer(e, ci, k))} title={etape === 2 && (estEvalA(a) || estRemA(a)) ? 'Tirer : elle prend sur l’activité la plus longue du cours' : 'Tirer : les périodes'} />;
                   })()}
                 </div>) : (
-                <div key={k} className="flex-none flex cursor-pointer" style={{ height: h, gap: GAP_GROUPES, boxShadow: ombre }} onClick={e => { setChoix({ c: ci, k }); if (peutEcrire) setBulle({ ci, k, x: e.clientX, y: e.clientY }); }} onContextMenu={e => menuCouche(e, ci, k)}>
+                <div key={k} className="flex-none flex cursor-pointer" style={{ height: h, gap: GAP_GROUPES, boxShadow: ombre }} onClick={e => { setChoix({ c: ci, k }); if (peutEcrire) { setAvis(null); setBulle({ ci, k, x: e.clientX, y: e.clientY }); } }} onContextMenu={e => menuCouche(e, ci, k)}>
                   {Array.from({ length: Math.min(30, a.groupes || 1) }, (_, g) => (
                     <div key={g} className="flex-1 min-w-0 flex items-center justify-center rounded-[6px] text-white text-mention font-semibold overflow-hidden"
                       style={{ background: col }} title={`${a.activite_nom || 'activité'} — groupe ${lettre(g)} · ${arrondi(p)} p.`}>
@@ -1491,6 +1494,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             <span className="text-second text-slate-500">groupe{a.groupes > 1 ? 's' : ''}</span>
             {Number(a.groupes_force) > 0 && <button type="button" className="text-second underline text-slate-500 ml-auto" onClick={() => reglerAct(bulle.ci, bulle.k, x0 => ({ ...x0, groupes_force: null }))}>revenir au calcul</button>}
           </div>)}
+        {avis && <div className="text-second" style={{ color: 'var(--c-refuse)' }}>{avis}</div>}
         <div className="pt-2 border-t text-second" style={{ borderColor: 'var(--c-filet)' }}>
           {Number(a.groupes_force) > 0 ? <>Nombre choisi : <b>{a.groupes} groupe{a.groupes > 1 ? 's' : ''}</b>{aCritere(a, c) && calc !== a.groupes ? <span className="text-slate-500"> (le calcul donne {calc})</span> : null}</>
             : aCritere(a, c) ? <>{effectif} ÷ {Math.min(...[cap, Number(a.max_groupe), Number(c.plafond_groupe)].filter(v => v > 0))} = <b>{calc} groupe{calc > 1 ? 's' : ''}</b></>
