@@ -1621,8 +1621,18 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 </div>);
             };
             const marge = arrondi(max - v);
+            // LE CALCUL EN CLAIR, sous les jauges : ce que vaut l'autonomie, et pourquoi.
+            const porteurs = cours.filter(c => Number(c.autonomie_placee) > 0).map(c => `${arrondi(Number(c.autonomie_placee))} p. × ${Math.max(1, Number(porteuse(c)?.groupes) || 1)} gr. (${porteuse(c)?.activite_nom || c.cours_code})`);
+            const calcul = autonomieUE > 0 && (
+              <div className="w-[176px] text-mention leading-snug text-slate-600 space-y-1 pt-1">
+                <div>{mMin > 1 ? <>Les cours sont donnés en <b>{mMin} groupes</b> au moins : l’autonomie aussi — </> : <>Pas de dédoublement commun : </>}
+                  minimum <b>{autonomieUE} × {mMin} = {min} p.</b></div>
+                <div>Maximum : 20 % du total organisé — ({organisees} p. de cours + l’autonomie) → <b>{max} p.</b></div>
+                <div>Placée : {porteurs.length ? porteurs.join(' + ') : 'rien'} = <b>{v} p.</b></div>
+              </div>);
             return (
-              <div className="flex-none flex gap-1 mr-2">
+              <div className="flex-none flex flex-col mr-2">
+              <div className="flex gap-1">
                 {(() => {
                   /* LA JAUGE DE BASE DE L'UE, EMPILÉE : en bas les cours du dossier, au-dessus l'autonomie du dossier ; ce qu'un étudiant
                      reçoit la remplit, le manque se voit en pointillés. */
@@ -1655,6 +1665,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   v < min - 0.5 ? `${arrondi(min - v)} p. pour le minimum` : marge > 0 ? `marge : ${marge} p.` : marge < 0 ? `${-marge} p. de trop` : 'maximum atteint',
                   `Autonomie des professeurs : ${v} p. placées · minimum ${min} (${autonomieUE} p. du dossier${mMin > 1 ? ` × ${mMin} groupes` : ''}) · maximum ${max} (20 % du total organisé : ${organisees} p. de cours + l’autonomie). Un étudiant : ${arrondi(autonomiePrise)} sur ${autonomieUE} p.`)
                   : <div className="w-[76px] text-mention text-slate-400 text-center pt-6">pas d’autonomie au dossier</div>}
+              </div>
+              {calcul}
               </div>);
           })()}
             {/* Les cours : code, nom, ce qui est posé face au dossier, l'autonomie prise. */}
