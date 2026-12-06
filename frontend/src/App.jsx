@@ -288,6 +288,7 @@ function ProtectedLayout({ children }) {
   useDroits();   // les gestes de la personne connectée : pas de droit, pas de bouton
   const [compteOuvert, setCompteOuvert] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [plusOuvert, setPlusOuvert] = useState(false);
   const sousMenu = useSousMenu();          // les faces de l'écran ouvert, glissées dans la barre
   const [bulleNav, setBulleNav] = useState(null);   // { lbl, x, y } : le nom au survol d'une icône
   const location = useLocation();
@@ -611,6 +612,19 @@ function ProtectedLayout({ children }) {
           détachés sur le même écran, c'est un panneau de trop — il faut un
           point fixe, et c'est elle. Elle suit en revanche le mode des menus,
           sans quoi l'on retomberait sur deux espaces qui ne se parlent pas. */}
+      {etroite ? (
+        /* SUR TÉLÉPHONE TENU DROIT, LA BARRE DU HAUT SE RÉDUIT À L'ESSENTIEL : le logo, « Qui est là ? » et la recherche.
+           Le reste (année, annuler, taille, thème, compte, déconnexion) passe dans « Plus », en bas. */
+        <header ref={refBarre} className="barre-haut px-3 py-2 sticky top-0 z-40">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-iip-texte" style={{ fontSize: 17 }}>Lucie</span>
+            <span className="text-second text-slate-500 truncate">{anneeActive}</span>
+            <span className="flex-1" />
+            <BoutonUrgence />
+            <RechercheLucie />
+          </div>
+        </header>
+      ) : (
       <header ref={refBarre} className="barre-haut px-3 md:px-6 py-3 sticky top-0 z-40">
         <div className={`flex items-center justify-between ${compacte ? 'gap-2' : 'gap-3'} ${etroite ? 'flex-wrap gap-y-2' : ''}`}>
           {/* Burger mobile */}
@@ -817,10 +831,61 @@ function ProtectedLayout({ children }) {
             ))}
           </nav>
         )}
-      </header>
+      </header>)}
       {/* LES ÉCRANS SE CHARGENT À L'OUVERTURE : tout Lucie tenait
           dans un seul fichier de 5 Mo, lu en entier avant le premier écran, et à nouveau après chaque mise à jour. */}
-      <main className="flex-1"><FournisseurDeclarations><Suspense fallback={<div className="p-8 text-sm text-slate-400">Chargement…</div>}>{children}</Suspense></FournisseurDeclarations></main>
+      <main className={`flex-1 ${etroite ? 'pb-20' : ''}`}>{etroite && <div id="rail-telephone" className="rail-telephone-place" />}<FournisseurDeclarations><Suspense fallback={<div className="p-8 text-sm text-slate-400">Chargement…</div>}>{children}</Suspense></FournisseurDeclarations></main>
+      {/* LA BARRE DU BAS, SUR TÉLÉPHONE : les métiers à portée du pouce, comme dans les espaces ; « Plus » pour le reste. */}
+      {etroite && (
+        <nav className="barre-bas fixed bottom-0 inset-x-0 z-40 flex justify-around border-t"
+          style={{ background: 'var(--menu-fond, #fff)', borderColor: 'var(--menu-bord, #E2E8F0)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+          {nav.slice(0, 4).map(([to, lbl, Icon]) => (
+            <NavLink key={to} to={to} onClick={() => setPlusOuvert(false)}
+              className="flex-1 flex flex-col items-center gap-0.5 pt-2 pb-1.5 text-mention relative"
+              style={({ isActive }) => ({ color: isActive ? 'var(--menu-accent)' : 'var(--menu-texte-doux)' })}>
+              {Icon && <Icon size={21} stroke={1.8} />}
+              <span className="truncate max-w-[72px]">{lbl === 'Tableau de bord' ? 'Accueil' : lbl}</span>
+              {to === '/accueil' && nbNotifs > 0 && (
+                <span className="absolute top-1 left-1/2 ml-2 min-w-4 h-4 px-1 bg-iip-turquoise rounded-full text-mention text-white grid place-items-center font-bold">{nbNotifs > 9 ? '9+' : nbNotifs}</span>)}
+            </NavLink>))}
+          <button type="button" onClick={() => setPlusOuvert(o => !o)} aria-expanded={plusOuvert}
+            className="flex-1 flex flex-col items-center gap-0.5 pt-2 pb-1.5 text-mention"
+            style={{ color: plusOuvert ? 'var(--menu-accent)' : 'var(--menu-texte-doux)' }}>
+            <IconMenu2 size={21} stroke={1.8} /><span>Plus</span>
+          </button>
+        </nav>)}
+      {etroite && plusOuvert && (
+        <div className="fixed inset-0 z-[39] flex flex-col justify-end" style={{ background: 'rgba(15,23,42,.45)' }} onClick={() => setPlusOuvert(false)}>
+          <div className="bg-white rounded-t-fenetre px-2 pt-3 pb-24 max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            {nav.slice(4).map(([to, lbl, Icon]) => (
+              <NavLink key={to} to={to} onClick={() => setPlusOuvert(false)}
+                className="flex items-center gap-3 px-3 py-3 text-sm rounded-champ"
+                style={({ isActive }) => ({ color: isActive ? 'var(--menu-accent)' : 'var(--c-texte)', fontWeight: isActive ? 600 : 400 })}>
+                {Icon && <Icon size={19} stroke={1.8} />}{lbl}
+              </NavLink>))}
+            <div className="border-t border-slate-100 mt-2 pt-3 px-3 space-y-3">
+              <label className="flex items-center gap-3 text-sm">Année
+                <select value={anneeActive} onChange={e => changeAnnee(e.target.value)} className="controle flex-1">
+                  {annees.map(a => <option key={a.code} value={a.code}>{a.code}</option>)}
+                  {annees.length === 0 && <option value={anneeActive}>{anneeActive}</option>}
+                </select>
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <AnnulerGestes />
+                <OutilsBarre />
+                <VoirCommePicker />
+                <BadgeVersion versionIsNew={versionIsNew} versionDecalee={versionDecalee} verServeurNum={verServeurNum} />
+                {env === 'dev' && <span className="objet-barre objet-barre-etat" style={{ '--e': 'var(--c-attente, #E8890C)' }}><IconFlask size={14} stroke={2} /> DEV</span>}
+              </div>
+              <ChoixTheme enLigne />
+              <div className="flex gap-2">
+                <button type="button" className="bouton flex-1" onClick={() => { setPlusOuvert(false); setCompteOuvert(true); }}><IconShieldLock size={16} /> Mon compte</button>
+                <button type="button" className="bouton flex-1" onClick={() => { oublierPlafonds(); api.logout(); navigate('/login'); }}><IconLogout size={16} /> Se déconnecter</button>
+              </div>
+              <div className="text-second text-slate-500">{u?.nom || u?.email} · {ROLE_COURT[u?.role] || u?.role}</div>
+            </div>
+          </div>
+        </div>)}
       <PontEspaceEnseignant />
       {compteOuvert && <MonCompte onFermer={() => setCompteOuvert(false)} />}
       <ApercuGlobal />

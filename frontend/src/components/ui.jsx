@@ -11,6 +11,7 @@ import CentreEchanges from './CentreEchanges.jsx';
 import { demander } from '../lib/dialogue.jsx';
 import { useRailEpingle, basculerEpingle, LARGEUR_RAIL } from '../lib/railEpingle.js';
 import { useMode, basculerMode } from '../lib/theme.js';
+import { useTelephone } from '../lib/telephone.js';
 
 /**
  * LE RAIL EST UN, ET IL APPARTIENT À L'AXE.
@@ -314,6 +315,59 @@ function TiroirRail({ children }) {
   );
 }
 
+/** LE RAIL SUR TÉLÉPHONE : les rubriques en pastilles qui défilent de côté, le tiroir de la rubrique ouverte en seconde
+    rangée, les outils de l'écran (imprimer, importer, réglages…) derrière « ⋯ ». Mêmes entrées, mêmes gestes. */
+function RailTelephone({ sections, actions, titre, surAccueil }) {
+  const [menu, setMenu] = useState(false);
+  const [groupe, setGroupe] = useState(null);
+  const items = (sections || []).flatMap(sec => sec?.items || []).filter(i => !i.cache);
+  const actifAvecTiroir = items.find(i => i.sous?.length && (i.actif || i.sous.some(x => x.actif)));
+  const ouvert = items.find(i => i.key === groupe) || actifAvecTiroir;
+  const pastille = (it, clic, actif) => (
+    <button key={it.key} type="button" onClick={clic} disabled={it.bloque || undefined}
+      className={`flex-none whitespace-nowrap px-3 h-8 rounded-champ text-second border ${actif
+        ? 'font-semibold text-iip-texte' : 'text-slate-600'}`}
+      style={actif ? { background: 'var(--menu-actif)', borderColor: 'var(--menu-actif-bord, var(--c-filet))' }
+        : { borderColor: 'var(--c-filet, rgb(var(--gris-200)))', background: 'var(--c-fond_champ, #fff)' }}>
+      {it.label}
+    </button>);
+  return (
+    <div className="rail-telephone">
+      <div className="flex items-center gap-1.5">
+        <div className="flex gap-1.5 overflow-x-auto flex-1 min-w-0 py-1">
+          {items.map(it => pastille(it,
+            it.sous?.length ? () => setGroupe(g => (g === it.key ? null : it.key)) : it.onClick,
+            !!(it.actif || (it.sous || []).some(x => x.actif))))}
+        </div>
+        {!!actions.length && (
+          <button type="button" onClick={() => setMenu(true)} aria-label={`Outils — ${titre || ''}`}
+            className="flex-none w-8 h-8 grid place-items-center rounded-champ border"
+            style={{ borderColor: 'var(--c-filet, rgb(var(--gris-200)))', background: 'var(--c-fond_champ, #fff)' }}>
+            <IconDots size={18} />
+          </button>)}
+      </div>
+      {ouvert?.sous?.length > 0 && (
+        <div className="flex gap-1.5 overflow-x-auto py-1">
+          {ouvert.sous.map(x => pastille(x, () => { x.onClick?.(); }, !!x.actif))}
+        </div>)}
+      {menu && createPortal(
+        <div className="fixed inset-0 z-[60] flex flex-col justify-end" style={{ background: 'rgba(15,23,42,.45)' }} onClick={() => setMenu(false)}>
+          <div className="bg-white rounded-t-fenetre p-2 pb-6 max-h-[70vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            {surAccueil && (
+              <button type="button" onClick={() => { setMenu(false); surAccueil(); }}
+                className="w-full flex items-center gap-3 px-3 py-3 text-sm text-left font-semibold">{titre} — écran de base</button>)}
+            {actions.map(a => { const Ic = a.icon; return (
+              <button key={a.key} type="button" onClick={() => { setMenu(false); a.onClick?.(); }}
+                className="w-full flex items-center gap-3 px-3 py-3 text-sm text-left border-t border-slate-100"
+                style={a.destructif ? { color: 'var(--c-refuse)' } : undefined}>
+                {Ic && <Ic size={18} stroke={1.8} />} {a.label}
+              </button>); })}
+          </div>
+        </div>, document.body)}
+    </div>
+  );
+}
+
 export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccueil,
                               sections = [], actions = [], volet = null,
                               surNoeudVolet = null, impression = 'etudiants',
@@ -343,6 +397,10 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
   const [voletReplie, setVoletReplie] = useState(() => { try { return localStorage.getItem('lucie.voletOuvert') !== '1'; } catch { return true; } });
   const replierVolet = v => { setVoletReplie(v); try { localStorage.setItem('lucie.voletOuvert', v ? '0' : '1'); } catch { /* sans mémoire */ } };
   const voletVu = volet && !voletReplie;
+  const telephone = useTelephone();
+  // La place des pastilles (posée par la mise en page, au-dessus du contenu) n'existe qu'une fois la page montée.
+  const [placeTel, setPlaceTel] = useState(null);
+  useEffect(() => { setPlaceTel(telephone ? document.getElementById('rail-telephone') : null); }, [telephone]);
   // On ne s'abonne au mode que pour savoir quelle icône proposer — soleil ou
   // lune : les couleurs, elles, viennent des jetons.
   const mode = useMode();
@@ -376,7 +434,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
   // suit quand on épingle, sans qu'aucun d'eux ait à le savoir.
   useEffect(() => {
     const r = document.documentElement;
-    r.style.setProperty('--rail', voletVu ? LARGEUR_RAIL.volet
+    r.style.setProperty('--rail', telephone ? '0px' : voletVu ? LARGEUR_RAIL.volet
       : epingle ? LARGEUR_RAIL.ouvert : LARGEUR_RAIL.replie);
     // LA LARGEUR RÉELLE DU PANNEAU, distincte de la gouttière : c'est là que
     // le filet du rail monte rejoindre celui de la barre du haut.
@@ -386,7 +444,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
       r.style.removeProperty('--rail');
       r.style.removeProperty('--rail-largeur');
     };
-  }, [epingle, voletVu]);
+  }, [epingle, voletVu, telephone]);
 
   /**
    * LE RAIL NE BOUGE PLUS.
@@ -423,6 +481,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
        *
        * La barre du haut demeure le seul point fixe, et le rail s'y raccroche.
        */
+      data-telephone-volet={telephone && voletVu ? '1' : undefined}
       className={`rail-lucie group/rail fixed left-0 z-10 flex py-0
         top-[calc(var(--barre-h,4rem)+1rem)] bottom-4
         rounded-r-carte border-l-0 border-r border-y
@@ -886,6 +945,14 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
           pour que le rail défile avec la page. Rendu sur le corps du
           document, il est fixe partout, quoi que fassent les écrans. */}
       {typeof document !== 'undefined' ? createPortal(rail, document.body) : rail}
+      {/* SUR TÉLÉPHONE, le rail se lit en pastilles sous la barre du haut ; ses outils passent derrière « ⋯ ». */}
+      {telephone && placeTel && createPortal(
+        <RailTelephone sections={sections} actions={[
+          ...((sections || []).some(sec => (sec.items || []).some(i => i.key === 'editions' || (i.sous || []).some(x => x.key === 'editions'))) ? []
+            : [{ key: '__impression', label: 'Imprimer ou envoyer', icon: IconSend, onClick: () => setCentre(true) }]),
+          ...(volet ? [{ key: '__volet', label: volet.titre || 'Réglages', icon: IconAdjustmentsHorizontal, onClick: () => replierVolet(false) }] : []),
+          ...actions.filter(a2 => !a2.destructif), ...actions.filter(a2 => a2.destructif)]}
+          titre={titre} surAccueil={surAccueil} />, placeTel)}
       {/* LA FENÊTRE SORT DU RAIL, PAR UN PORTAIL.
           Un élément « fixed » n'est fixe que si aucun de ses ancêtres ne
           transforme ni ne filtre : le rail floutait son fond, ce qui suffit à

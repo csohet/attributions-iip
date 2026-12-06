@@ -1937,3 +1937,13 @@ body .carte .carte + .carte, body .corps-fenetre .carte + .carte { border-top: 1
   main :is(.carte, .carte-plate, .overflow-hidden):has(> table, > div > table) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   main .gouttiere-rail { padding-left: .75rem !important; padding-right: .75rem !important; }
 }
+
+/* SUR TÉLÉPHONE, LE RAIL NE PREND PAS DE COLONNE : ses rubriques sont les pastilles posées sous la barre du haut
+   (RailTelephone). Il ne réapparaît que pour son volet de réglages, en plein écran. */
+@media (max-width: 639px) {
+  .rail-lucie:not([data-telephone-volet]) { display: none !important; }
+  .rail-lucie[data-telephone-volet] { inset: 0 !important; top: 0 !important; bottom: 0 !important; width: 100% !important; z-index: 60; border-radius: 0 !important; }
+  .rail-lucie[data-telephone-volet] > :first-child { display: none !important; }
+  .rail-telephone-place:not(:empty) { position: sticky; top: var(--barre-h, 3rem); z-index: 30; padding: .35rem .75rem;
+    background: var(--c-fond_page, var(--page-fond, #F3F4F7)); border-bottom: 1px solid var(--c-filet, rgb(var(--gris-200))); }
+}
