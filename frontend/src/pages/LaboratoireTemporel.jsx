@@ -1717,16 +1717,16 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
                 return (
                   <div key={c.cours_code} className="relative flex flex-col justify-center gap-0.5 pr-2 border-r-[4px] text-second leading-tight"
-                    title={`${c.cours_code} : ${arrondi(s)} p. pour ${dp} p. au dossier${aut ? ` + ${aut} p. d’autonomie` : ''}`}
-                    style={{ height: hauteurCours(c), borderRightColor: manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
+                    title={etape === 1 ? String(c.cours_nom || c.cours_code) : `${c.cours_code} : ${arrondi(s)} p. pour ${dp} p. au dossier${aut ? ` + ${aut} p. d’autonomie` : ''}`}
+                    style={{ height: hauteurCours(c), borderRightColor: etape === 1 ? 'rgb(var(--gris-200))' : manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
                     {/* LA PART D'AUTONOMIE EN VERT : le haut du filet, sur la hauteur des périodes d'autonomie prises. */}
-                    {aut > 0 && <span className="absolute -right-[3px] w-[3px] rounded-full" title={`${aut} p. d’autonomie`}
+                    {etape !== 1 && aut > 0 && <span className="absolute -right-[3px] w-[3px] rounded-full" title={`${aut} p. d’autonomie`}
                       style={{ top: Math.max(0, hauteurCours(c) - (dp + aut) * PX), height: aut * PX, background: 'var(--c-reussi)' }} />}
-                    <span className="flex items-baseline gap-2"><b className="text-sm">{c.cours_code}</b><b className="text-sm tabular-nums" style={{ color: 'var(--c-principal)' }}>{dp} p.</b></span>
+                    <span className="flex items-baseline gap-2"><b className="text-sm">{c.cours_code}</b>{etape !== 1 && <b className="text-sm tabular-nums" style={{ color: 'var(--c-principal)' }}>{dp} p.</b>}</span>
                     {hauteurCours(c) > 34 && <span className="text-slate-600 line-clamp-2">{String(c.cours_nom || '')}</span>}
-                    {hauteurCours(c) > 50 && <span className="font-semibold" style={{ color: manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
+                    {etape !== 1 && hauteurCours(c) > 50 && <span className="font-semibold" style={{ color: manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
                       {arrondi(s)} / {dp} p.{aut ? ` + ${aut} aut.` : ''}{manque > 0 ? ` · manque ${manque}` : manque < 0 ? ` · ${-manque} de trop` : ''}</span>}
-                    {hauteurCours(c) > 64 && <span className="text-mention text-slate-500 tabular-nums">{heures(s)} pour un étudiant</span>}
+                    {etape !== 1 && etape !== 4 && hauteurCours(c) > 64 && <span className="text-mention text-slate-500 tabular-nums">{heures(s)} pour un étudiant</span>}
                   </div>);
               })}
             </div>
@@ -1758,14 +1758,17 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   className="controle !h-8 inline-flex items-center gap-1.5 border-dashed"
                   style={choix && choix.c === ci && choix.k === k ? { borderColor: 'var(--c-principal)', color: 'var(--c-principal)' } : undefined}
                   title="Compte dans la charge du professeur ; n’entre ni dans les périodes du cours ni dans l’autonomie de l’UE">
-                  <b>{c.cours_code}</b> {a.activite_nom || 'activité'} · <span className="tabular-nums">{arrondi(parEtudiant(a))} p.</span>{a.groupes > 1 ? ` ×${a.groupes}` : ''}
+                  <b>{c.cours_code}</b> {a.activite_nom || 'activité'}{etape !== 1 && <> · <span className="tabular-nums">{arrondi(parEtudiant(a))} p.</span></>}{(etape == null || etape === 4) && a.groupes > 1 ? ` ×${a.groupes}` : ''}
                 </button>) : null)))}
-              <span className="text-mention text-slate-500">comptées pour le professeur, pas dans le cours ni dans l’autonomie de l’UE</span>
+              {etape !== 1 && <span className="text-mention text-slate-500">comptées pour le professeur, pas dans le cours ni dans l’autonomie de l’UE</span>}
             </div>)}
           {/* LE RÉGLAGE DE LA COUCHE, EN BANDEAU SOUS LES VERRES : une ligne de champs, jamais coupé, jamais de défilement. */}
           {!act ? (
-            <p className="mt-3 text-second text-slate-500">Cliquez une couche pour régler son activité, ses périodes, son local et la taille de ses groupes.
-              {peutEcrire && <span className="text-slate-400"> Glissez une activité de la barre dans un cours pour en ajouter une.</span>}</p>
+            <p className="mt-3 text-second text-slate-500">{etape === 1 ? 'Cliquez une couche pour changer son activité ou la retirer.'
+              : etape === 2 ? 'Cliquez une couche pour régler ses périodes, ou tirez ses limites dans le verre.'
+              : etape === 4 ? 'Cliquez une couche pour choisir son local et la taille de ses groupes.'
+              : 'Cliquez une couche pour régler son activité, ses périodes, son local et la taille de ses groupes.'}
+              {peutEcrire && (etape == null || etape === 1) && <span className="text-slate-400"> Glissez une activité de la barre dans un cours pour en ajouter une.</span>}</p>
           ) : (
                 <div className="mt-3 border-t pt-3 space-y-2 text-sm" style={{ borderColor: 'rgb(var(--gris-200))' }} onDoubleClick={e => e.stopPropagation()}>
                   <div className="flex items-start gap-2">
@@ -1773,15 +1776,15 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                     <button className="text-slate-400 hover:text-slate-700" onClick={() => setChoix(null)} title="Fermer" aria-label="Fermer"><IconX size={15} /></button>
                   </div>
                   <div className="grid gap-3 items-start" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
-                  <label className="grid gap-1 text-second text-slate-500">Activité
+                  {(etape == null || etape === 1) && <label className="grid gap-1 text-second text-slate-500">Activité
                     <select className="controle w-full min-w-0" disabled={!peutEcrire} value={act.activite_id || ''} onChange={e => { const t = types.find(x => String(x.id) === e.target.value); regler(a => ({ ...a, activite_id: t?.id, activite_nom: t?.libelle, activite_role: t?.role || null })); }}>
                       {types.map(t => <option key={t.id} value={t.id}>{t.libelle}</option>)}
-                    </select></label>
-                  <label className="grid gap-1 text-second text-slate-500">Périodes par étudiant
+                    </select></label>}
+                  {(etape == null || etape === 2) && <label className="grid gap-1 text-second text-slate-500">Périodes par étudiant
                     <input type="number" min="1" className="controle" disabled={!peutEcrire} value={arrondi(parEtudiant(act))}
-                      onChange={e => { const p = Math.max(1, Number(e.target.value) || 1); regler(a => ({ ...a, periodes: p * a.groupes })); }} /></label>
+                      onChange={e => { const p = Math.max(1, Number(e.target.value) || 1); regler(a => ({ ...a, periodes: p * a.groupes })); }} /></label>}
                   {/* 3 · LA TAILLE DES GROUPES ET LE LOCAL : la plus petite capacité fait la taille ; le nombre de groupes se calcule. */}
-                  {(() => {
+                  {(etape == null || etape === 4) && (() => {
                     const c = cours[choix.c], calc = calculGroupes(act, c), crit = aCritere(act, c), force = Number(act.groupes_force) > 0;
                     const caps = [capDe(act), Number(act.max_groupe) || 0, Number(c.plafond_groupe) || 0].filter(x => x > 0);
                     return (<>
@@ -1826,10 +1829,10 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   </div>
                   {/* L'ÉVALUATION SE RÈGLE ICI, SOUS LE SCHÉMA : continue ou examen, sa forme, la remédiation, la seconde session. */}
                   <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-second text-slate-500 mr-auto">Côté enseignant : {arrondi(Number(act.periodes) || 0)} période(s), tous groupes confondus.</span>
+                  <span className="text-second text-slate-500 mr-auto">{(etape == null || etape === 4) && <>Côté enseignant : {arrondi(Number(act.periodes) || 0)} période(s), tous groupes confondus.</>}</span>
                   {(() => {
                     const c = cours[choix.c], reste = arrondi(capacite(c) - sommeEtudiant(c));
-                    return peutEcrire && (<>
+                    return peutEcrire && (etape == null || etape === 2) && (<>
                       <button className="bouton" disabled={reste <= 0} title="L’activité prend toute la place restante du cours"
                         onClick={() => regler(a => ({ ...a, periodes: (parEtudiant(a) + reste) * (a.groupes || 1) }))}>Tout remplir{reste > 0 ? ` (+${reste} p.)` : ''}</button>
                       <button className="bouton" disabled={autonomieReste <= 0} title="L’activité prend toute l’autonomie de l’UE qui reste à placer"
@@ -1837,7 +1840,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                         Donner l’autonomie restante à cette activité{autonomieReste > 0 ? ` (+${autonomieReste} p.)` : ''}</button>
                     </>);
                   })()}
-                  {peutEcrire && <button className="bouton bouton-detruire" onClick={() => supprimerCouche(choix.c, choix.k)}>Retirer cette couche</button>}
+                  {peutEcrire && (etape == null || etape === 1) && <button className="bouton bouton-detruire" onClick={() => supprimerCouche(choix.c, choix.k)}>Retirer cette couche</button>}
                   </div>
                 </div>)}
       </div>
