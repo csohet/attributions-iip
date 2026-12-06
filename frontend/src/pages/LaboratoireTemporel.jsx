@@ -8,6 +8,7 @@ import { groupesPour } from '../lib/groupes.js';
 import { IconeLaboratoire } from '../components/IconeLaboratoire.jsx';
 import { MenuPoints, BulleAide } from '../components/ui.jsx';
 import { FriseEtapes } from '../components/graphiques.jsx';
+import EvaluationCours, { reprendreDansDUE, ditReprise } from '../components/EvaluationCours.jsx';
 import { IconSitemap, IconHierarchy2, IconCalendarTime, IconCalendarCheck, IconPuzzle, IconCalendarWeek, IconTimeline, IconTrash, IconHistory, IconUserCheck, IconCalendarCog, IconWand, IconEye, IconArrowLeft, IconArrowRight, IconTool, IconChevronDown, IconChevronLeft, IconChevronRight, IconGlass, IconX } from '@tabler/icons-react';
 
 /* LE LABORATOIRE SE FAIT PAR ÉTAPES. L'ordre est celui du travail : ce qu'on organise
@@ -824,6 +825,7 @@ function VerreMini({ u, px }) {
 export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee, onEnregistre, sansRetour = false }) {
   const [cours, setCours] = useState(() => (u.cours || []).map(c => ({ ...c, activites: (c.activites || []).map(a => ({ ...a, groupes: Math.max(1, Number(a.groupes) || 1) })) })));
   const [choix, setChoix] = useState(null);           // { c, k }
+  const [evalPour, setEvalPour] = useState(null);     // index du cours dont on règle l'évaluation
   const [modifies, setModifies] = useState(() => new Set());
   const [enCours, setEnCours] = useState(false);
   const [cible, setCible] = useState(null);
@@ -1048,6 +1050,22 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       activites: [...cc.activites.filter((a, i) => !(remplacer && i === cc.activites.length - 1)).map((a, i) => (reduire && i === cc.activites.length - 1 ? { ...a, periodes: (parEtudiant(a) - x) * (a.groupes || 1) } : a)),
         poserGroupes({ activite_id: t.id, activite_nom: t.libelle, activite_role: t.role || null, periodes: x * g, groupes: g, vu_etudiant: 1, ...(estEval ? { nature: 'evaluation' } : {}) }, cc)] }));
     setChoix({ c: ci, k: remplacer ? c.activites.length - 1 : c.activites.length });
+    // UNE ÉVALUATION POSÉE POSE SES QUESTIONS : continue ou examen, sa forme, la remédiation, la seconde session.
+    if (estEval && t.role !== 'hors') setEvalPour(ci);
+  }
+  /** Les réponses du petit écran : le mode et la remédiation entrent dans le verre (à enregistrer), les formes dans la DUE (là où elle est vide). */
+  async function reglerEvaluation(ci, r) {
+    const tRem = types.find(x => /^rem[ée]diation$/i.test(x.libelle || ''));
+    const c = cours[ci];
+    const aRem = c.activites.some(a => a.nature === 'remediation' || /rem[ée]diation/i.test(a.activite_nom || ''));
+    changer(ci, cc => ({ ...cc, evaluation_mode: r.mode,
+      activites: r.remediation && !aRem && tRem ? [...cc.activites, poserGroupes({ activite_id: tRem.id, activite_nom: tRem.libelle, activite_role: tRem.role || null,
+        periodes: Number(r.periodes_remediation) || 2, groupes: 1, vu_etudiant: 1, nature: 'remediation' }, cc)] : cc.activites }));
+    setEvalPour(null);
+    try {
+      const x = await reprendreDansDUE(u.ue_num, annee, c.cours_code, r);
+      await informer(`${ditReprise(c.cours_code, x)} Pensez à enregistrer la structure.`);
+    } catch (e) { informer(`❌ ${e.message}`); }
   }
   function tirer(ev, ci, k) {
     if (!peutEcrire) return;
@@ -1137,6 +1155,9 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
 
   return (
     <div className="space-y-3">
+      {evalPour != null && cours[evalPour] && <EvaluationCours code={cours[evalPour].cours_code} cours={{ ...cours[evalPour], nom: cours[evalPour].cours_nom || cours[evalPour].nom }}
+        aRemediation={cours[evalPour].activites.some(a => a.nature === 'remediation' || /rem[ée]diation/i.test(a.activite_nom || ''))}
+        onFermer={() => setEvalPour(null)} onValider={r => reglerEvaluation(evalPour, r)} />}
       <div className="flex flex-wrap items-center gap-2">
         {!sansRetour && <button className="bouton" onClick={onRetour}><IconArrowLeft size={15} /> Activités dans l’année</button>}
         <b className="text-sm text-iip-blue">{nomUE(u)}</b><span className="text-second text-slate-500 truncate">{u.ue_nom}</span>
