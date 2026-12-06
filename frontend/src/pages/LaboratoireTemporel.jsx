@@ -59,9 +59,9 @@ const parEtudiant = a => (Number(a.periodes) || 0) / Math.max(1, Number(a.groupe
    Référentiels → Activités ; International — ME d'office) reste dans la charge du professeur, mais ne remplit pas le cours et ne puise
    pas dans l'autonomie de l'UE. Elle se montre à part, sous le verre. */
 const estHors = a => a?.activite_role === 'hors';
-// DANS LA CONCEPTION EN ÉTAPES, L'ÉVALUATION EST TOUJOURS EN HAUT DU COURS (la dernière couche du verre).
+// DANS LA CONCEPTION EN ÉTAPES, L'ÉVALUATION EST TOUJOURS EN BAS DU COURS (la première couche du verre) : agrandir par le haut agrandit l'enseignement.
 const estEvalM = a => a?.nature === 'evaluation' || a?.activite_role === 'evaluation';
-const evalEnHaut = acts => [...acts.filter(a => !estEvalM(a)), ...acts.filter(estEvalM)];
+const evalEnHaut = acts => [...acts.filter(estEvalM), ...acts.filter(a => !estEvalM(a))];
 const sommeEtudiant = c => (c.activites || []).reduce((t, a) => t + (estHors(a) ? 0 : parEtudiant(a)), 0);
 const arrondi = n => Math.round(n * 10) / 10;
 const lettre = i => String.fromCharCode(65 + (i % 26));
