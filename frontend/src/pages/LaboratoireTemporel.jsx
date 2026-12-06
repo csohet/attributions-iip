@@ -1087,7 +1087,20 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     }
     return l;
   }
-  function reglerMode(ci, m) { changer(ci, cc => ({ ...cc, evaluation_mode: m })); }
+  /* LE MODE ET LE TEMPS DE L'ÉVALUATION VONT ENSEMBLE : « continue » rend ses périodes à l'activité la plus longue (elle a lieu
+     dans le temps du cours) ; revenir à un examen lui redonne 4 périodes, prises sur cette même activité. */
+  function reglerMode(ci, m) {
+    changer(ci, cc => {
+      const k = cc.activites.findIndex(estEvalA);
+      if (k < 0) return { ...cc, evaluation_mode: m };
+      const src = sourceDe(cc.activites, k), p0 = parEtudiant(cc.activites[k]);
+      if (src < 0) return { ...cc, evaluation_mode: m };
+      const q0 = parEtudiant(cc.activites[src]);
+      const d = m === 'continue' ? -p0 : p0 > 0 ? 0 : Math.max(0, Math.min(4, q0 - 1));
+      if (!d) return { ...cc, evaluation_mode: m };
+      return { ...cc, evaluation_mode: m, activites: cc.activites.map((a, i) => (i === k ? { ...a, periodes: (p0 + d) * (a.groupes || 1) } : i === src ? { ...a, periodes: (q0 - d) * (a.groupes || 1) } : a)) };
+    });
+  }
   /* DANS LA CONCEPTION EN ÉTAPES, TOUT S'ENREGISTRE SEUL, cours par cours, une seconde après le dernier geste.
      L'autonomie restante se décide à la synthèse. */
   const [etatAuto, setEtatAuto] = useState('');
@@ -1348,7 +1361,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         const ev = c.activites.find(estEvalA), continue0 = ev && !(parEtudiant(ev) > 0);
         return <EvaluationCours key={c.cours_code} code={c.cours_code} cours={{ ...modeDeduit(c), nom: c.cours_nom || c.nom }} ueNum={u.ue_num} annee={annee}
           peutEcrire={peutEcrire} etat={ev ? `évaluation ${continue0 ? 'continue, dans le temps du cours' : `${arrondi(parEtudiant(ev))} p. · ${heures(parEtudiant(ev))}`}` : 'pas d’évaluation : étape 1'}
-          modeFixe={continue0 ? 'continue' : null} onMode={m => reglerMode(ci, m)} />;
+          onMode={m => reglerMode(ci, m)} />;
       })}
     </div>);
 
