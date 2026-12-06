@@ -59,6 +59,9 @@ const parEtudiant = a => (Number(a.periodes) || 0) / Math.max(1, Number(a.groupe
    Référentiels → Activités ; International — ME d'office) reste dans la charge du professeur, mais ne remplit pas le cours et ne puise
    pas dans l'autonomie de l'UE. Elle se montre à part, sous le verre. */
 const estHors = a => a?.activite_role === 'hors';
+// DANS LA CONCEPTION EN ÉTAPES, L'ÉVALUATION EST TOUJOURS EN HAUT DU COURS (la dernière couche du verre).
+const estEvalM = a => a?.nature === 'evaluation' || a?.activite_role === 'evaluation';
+const evalEnHaut = acts => [...acts.filter(a => !estEvalM(a)), ...acts.filter(estEvalM)];
 const sommeEtudiant = c => (c.activites || []).reduce((t, a) => t + (estHors(a) ? 0 : parEtudiant(a)), 0);
 const arrondi = n => Math.round(n * 10) / 10;
 const lettre = i => String.fromCharCode(65 + (i % 26));
@@ -823,7 +826,7 @@ function VerreMini({ u, px }) {
 
 /* LE VERRE — au dernier zoom seulement. On le remplit par glisser-déposer. */
 export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee, onEnregistre, sansRetour = false, etape = null }) {
-  const [cours, setCours] = useState(() => (u.cours || []).map(c => ({ ...c, activites: (c.activites || []).map(a => ({ ...a, groupes: Math.max(1, Number(a.groupes) || 1) })) })));
+  const [cours, setCours] = useState(() => (u.cours || []).map(c => { const acts = (c.activites || []).map(a => ({ ...a, groupes: Math.max(1, Number(a.groupes) || 1) })); return { ...c, activites: etape != null ? evalEnHaut(acts) : acts }; }));
   const [choix, setChoix] = useState(null);           // { c, k }
   const [modifies, setModifies] = useState(() => new Set());
   const [enCours, setEnCours] = useState(false);
@@ -907,7 +910,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const changer = (ci, f) => {
     setCours(cs => {
-      const next = cs.map((c, i) => (i === ci ? f(c) : c));
+      const next = cs.map((c, i) => { if (i !== ci) return c; const x = f(c); return etape != null && x !== c ? { ...x, activites: evalEnHaut(x.activites) } : x; });
       const c = next[ci], avant = Number(cs[ci]?.autonomie_placee) || 0;
       const autres = next.reduce((t, x, i) => t + (i === ci ? 0 : Number(x.autonomie_placee) || 0), 0);
       const besoin = Math.max(0, arrondi(sommeEtudiant(c) - (Number(c.cours_per) || 0)));
@@ -1153,6 +1156,18 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     if (!Number.isFinite(n)) { if (champ) champ.value = arrondi(p0); return; }
     const autres = cours.reduce((t, x, i) => t + (i === ci ? 0 : Number(x.autonomie_placee) || 0), 0);
     const plafond = arrondi(p0 + Math.max(0, (Number(c.cours_per) || 0) + Math.max(0, autonomieUE - autres) - sommeEtudiant(c)));
+    // L'évaluation et la remédiation prennent sur l'activité la plus longue, qui garde au moins une période.
+    if (estEvalA(a0) || estRemA(a0)) {
+      const src = sourceDe(c.activites, k);
+      if (src >= 0) {
+        const q0 = parEtudiant(c.activites[src]), d = Math.min(n - p0, q0 - 1);
+        if (n - p0 > q0 - 1) setAvis(`${c.cours_code} : ${a0.activite_nom || 'l’activité'} ne peut pas dépasser ${arrondi(p0 + q0 - 1)} p. — « ${c.activites[src].activite_nom || 'l’autre activité'} » garde au moins une période.`);
+        if (champ) champ.value = arrondi(p0 + d);
+        if (d === 0) return;
+        changer(ci, cc => ({ ...cc, activites: cc.activites.map((a, i) => (i === k ? { ...a, periodes: (p0 + d) * (a.groupes || 1) } : i === src ? { ...a, periodes: (q0 - d) * (a.groupes || 1) } : a)) }));
+        return;
+      }
+    }
     if (!estHors(a0) && n > plafond) {
       setAvis(`${c.cours_code} : ${a0.activite_nom || 'cette activité'} ne peut pas dépasser ${plafond} p. — le cours a ${Number(c.cours_per) || 0} p. au dossier et l’autonomie de l’UE n’a plus que ${arrondi(Math.max(0, autonomieUE - autres))} p. Diminuez d’abord une autre activité.`);
       n = plafond;
@@ -1161,6 +1176,25 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     if (n === p0) return;
     changer(ci, cc => ({ ...cc, activites: cc.activites.map((a, i) => (i === k ? { ...a, periodes: n * (a.groupes || 1) } : a)) }));
   };
+  /* ÉTAPE 2 : L'ÉVALUATION (ou la remédiation) GRANDIT EN PRENANT SUR L'ACTIVITÉ D'ENSEIGNEMENT LA PLUS LONGUE ; le total du
+     cours ne bouge pas. Rend l'indice de cette activité, ou -1. */
+  const sourceDe = (acts, k) => { let src = -1;
+    acts.forEach((a, i) => { if (i !== k && !estHors(a) && !estEvalA(a) && !estRemA(a) && (src < 0 || parEtudiant(a) > parEtudiant(acts[src]))) src = i; });
+    return src; };
+  function tirerCompense(ev, ci, k) {
+    if (!peutEcrire) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const acts = cours[ci].activites, src = sourceDe(acts, k);
+    if (src < 0) return tirer(ev, ci, k);
+    const p0 = parEtudiant(acts[k]), q0 = parEtudiant(acts[src]), y0 = ev.clientY;
+    const mv = e => {
+      const d = Math.max(-p0, Math.min(q0 - 1, Math.round((y0 - e.clientY) / PX)));
+      changer(ci, c => ({ ...c, activites: c.activites.map((a, i) => (i === k ? { ...a, periodes: (p0 + d) * a.groupes } : i === src ? { ...a, periodes: (q0 - d) * a.groupes } : a)) }));
+    };
+    const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); };
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+    setChoix({ c: ci, k });
+  }
   function tirer(ev, ci, k) {
     if (!peutEcrire) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -1209,7 +1243,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                     return etape === 2 && k2 >= 0
                       ? <div className="absolute left-0 right-0 -top-[4px] h-[9px] cursor-row-resize z-20 flex items-center justify-center group" onPointerDown={e => tirerLimite(e, ci, k, k2)} title="Tirer la limite : ce que l’une gagne, l’autre le perd">
                           <span className="w-10 h-[3px] rounded-full bg-white/70 group-hover:bg-white" /></div>
-                      : <div className="absolute left-0 right-0 top-0 h-[6px] cursor-ns-resize z-10 hover:bg-white/30" onPointerDown={e => tirer(e, ci, k)} title="Tirer : les périodes" />;
+                      : <div className="absolute left-0 right-0 top-0 h-[6px] cursor-ns-resize z-10 hover:bg-white/30" onPointerDown={e => (etape === 2 && (estEvalA(a) || estRemA(a)) ? tirerCompense(e, ci, k) : tirer(e, ci, k))} title={etape === 2 && (estEvalA(a) || estRemA(a)) ? 'Tirer : elle prend sur l’activité la plus longue du cours' : 'Tirer : les périodes'} />;
                   })()}
                 </div>) : (
                 <div key={k} className="flex-none flex cursor-pointer" style={{ height: h, gap: GAP_GROUPES, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })}>
