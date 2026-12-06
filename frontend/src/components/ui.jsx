@@ -1295,6 +1295,8 @@ const PILE_FENETRES = [];
 export function Fenetre({ icone: Ic, titre, sous, large = 'moyenne',
                          hauteurFixe = false, outils = null, navigation = null, editions = null,
                           pied = null, ton = 'neutre', onFermer, children, pleinCorps = false }) {
+  // Sur iPhone, la fenêtre prend tout l'écran : « ‹ Retour » en haut à gauche la ferme, comme dans une app.
+  const telephone = useTelephone();
   const largeurs = {
     petite: 'w-[440px]', moyenne: 'w-[720px]',
     grande: 'w-[1000px]', pleine: 'w-[1180px]',
@@ -1392,7 +1394,12 @@ export function Fenetre({ icone: Ic, titre, sous, large = 'moyenne',
           style={{ background: ton === 'alerte' ? 'var(--c-refuse)' : 'var(--c-fenetre_bandeau, var(--c-principal))', color: 'var(--c-fenetre_titre, #fff)' }}>
           {/* L'ICÔNE DU BANDEAU EST BLANCHE : la couleur
               du titre, partout — bandeau principal comme bandeau d'alerte. */}
-          {Ic && <Ic size={18} className="flex-shrink-0" style={{ color: 'currentColor' }} />}
+          {telephone && onFermer && (
+            <button type="button" onClick={onFermer} aria-label="Retour"
+              className="flex-none -ml-2 pr-1 h-8 flex items-center gap-0.5 rounded-champ font-semibold">
+              <IconChevronLeft size={20} /> Retour
+            </button>)}
+          {Ic && !telephone && <Ic size={18} className="flex-shrink-0" style={{ color: 'currentColor' }} />}
           <div className="min-w-0 flex-1">
             <div className="text-base font-semibold truncate">{titre}</div>
             {sous && <div className="text-second text-white/70 truncate">{sous}</div>}
@@ -1424,7 +1431,7 @@ export function Fenetre({ icone: Ic, titre, sous, large = 'moyenne',
           {/* Les outils de la fenêtre, à côté de la croix. */}
           {outils}
           {/* Une fenêtre qui ne se ferme pas (un choix à faire d'abord) n'a pas de croix. */}
-          {onFermer && <button onClick={onFermer} aria-label="Fermer"
+          {onFermer && !telephone && <button onClick={onFermer} aria-label="Fermer"
             className="flex-none w-8 h-8 grid place-items-center rounded-champ
                        hover:bg-white/15 transition-colors duration-150 ease-ios">
             <IconX size={16} />
