@@ -105,7 +105,7 @@ C'est avec plaisir que nous ouvrons aujourd'hui votre espace étudiant. Vous y t
 
 À votre première visite, une courte visite guidée vous présentera l'espace, puis vous demandera de vérifier votre programme de l'année (PAE) : confirmez-le s'il est juste, ou signalez-le s'il ne l'est pas — votre coordination en sera prévenue.
 
-Cet espace est neuf : si quelque chose ne fonctionne pas ou vous semble peu clair, n'hésitez pas à me l'écrire, depuis l'espace lui-même (Messages → « Écrire à la direction »). Vos remarques nous aideront à l'améliorer.
+Cet espace est neuf : si quelque chose ne fonctionne pas ou vous semble peu clair, n'hésitez pas à me l'écrire, depuis l'espace lui-même (Messages → « Écrire à l’école »). Vos remarques nous aideront à l'améliorer.
 
 Bonne découverte !`;
 

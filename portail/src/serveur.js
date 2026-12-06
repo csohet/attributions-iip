@@ -1084,11 +1084,11 @@ pub.get('/api/portail/messages', connecte, exige('messages'), (req, res) => {
     AND NOT EXISTS (SELECT 1 FROM message_fil f WHERE f.message_id = r.message_id AND f.etudiant_id = r.etudiant_id AND f.de = 'etudiant' AND f.le = r.le AND f.corps = r.corps)
     ORDER BY r.id`);
   // Ses messages à la direction pas encore ouverts en fil par Lucie : montrés « en cours d'envoi ».
-  const nouveaux = db.prepare(`SELECT id, objet, corps, le FROM message_reponse WHERE message_id = 0 AND etudiant_id = ?
+  const nouveaux = db.prepare(`SELECT id, objet, corps, le, a FROM message_reponse WHERE message_id = 0 AND etudiant_id = ?
     AND (releve_le IS NULL OR releve_le > datetime('now', '-10 minutes')) ORDER BY id DESC`).all(id)
     .filter(r => !l.some(m => m.objet && r.objet && m.objet.endsWith(r.objet) && m.envoye_le >= r.le.slice(0, 10)));
   const accuseIci = db.prepare('SELECT accuse_le FROM message_accuse WHERE message_id = ? AND etudiant_id = ?');
-  res.json([...nouveaux.map(r => ({ id: `n${r.id}`, objet: r.objet, corps: r.corps, auteur: 'Vous → la direction', envoye_le: r.le, lu: true, fil: [], en_cours: true })),
+  res.json([...nouveaux.map(r => ({ id: `n${r.id}`, objet: r.objet, corps: r.corps, auteur: `Vous → ${A_QUI[r.a] || 'la direction'}`, envoye_le: r.le, lu: true, fil: [], en_cours: true })),
     ...l.map(m => ({ id: m.id, objet: m.objet, corps: m.corps, auteur: m.auteur, envoye_le: m.envoye_le, lu: !!(m.lu_lucie || m.lu_ici),
     importance: m.importance || 'info', icone: m.icone || 'porte-voix', accuse_demande: !!m.accuse_demande,
     accuse_le: m.accuse_le || accuseIci.get(m.id, id)?.accuse_le || null, pieces: m.pieces ? JSON.parse(m.pieces) : [],
@@ -1107,6 +1107,9 @@ pub.post('/api/portail/messages/:id/lu', connecte, exige('messages'), (req, res)
 /* ÉCRIRE À LA DIRECTION : un message de l'étudiant SANS message de
    départ. Noté ici (message_id = 0, avec son objet) ; Lucie le relève, l'ouvre comme un fil adressé à la direction, et le redépose. */
 try { db.exec('ALTER TABLE message_reponse ADD COLUMN objet TEXT'); } catch { /* déjà là */ }
+// À QUI écrit l'étudiant (coordination de sa section, secrétariat, direction adjointe) : Lucie trouve les personnes au relevé.
+try { db.exec('ALTER TABLE message_reponse ADD COLUMN a TEXT'); } catch { /* déjà là */ }
+const A_QUI = { coordination: 'la coordination', secretariat: 'le secrétariat', direction_adjointe: 'la direction adjointe' };
 /* COMME LA COMMUNICATION DU PERSONNEL : importance, pictogramme, accusé demandé, documents joints ; l'accusé de l'étudiant
    est noté ici (message_accuse) et relevé par Lucie. Les documents arrivent une fois chacun (message_piece). */
 for (const c of ["importance TEXT", "icone TEXT", "accuse_demande INTEGER", "pieces TEXT"]) { try { db.exec(`ALTER TABLE message ADD COLUMN ${c}`); } catch { /* */ } }
@@ -1137,7 +1140,9 @@ pub.post('/api/portail/messages/nouveau', connecte, exige('messages'), (req, res
   if (db.prepare(`SELECT COUNT(*) n FROM message_reponse WHERE etudiant_id = ? AND le > datetime('now', '-1 hour')`).get(req.etudiant.id).n >= 20) {
     return res.status(429).json({ error: 'Trop de messages en une heure. Réessayez plus tard.' });
   }
-  db.prepare('INSERT INTO message_reponse (message_id, etudiant_id, corps, objet) VALUES (0,?,?,?)').run(req.etudiant.id, corps, objet || 'Message à la direction');
+  const a = String(req.body?.a || '');
+  if (!A_QUI[a]) return res.status(400).json({ error: 'Choisissez à qui écrire.' });
+  db.prepare('INSERT INTO message_reponse (message_id, etudiant_id, corps, objet, a) VALUES (0,?,?,?,?)').run(req.etudiant.id, corps, objet || `Message à ${A_QUI[a]}`, a);
   res.json({ ok: true });
 });
 pub.post('/api/portail/messages/:id/repondre', connecte, exige('messages'), (req, res) => {
@@ -1567,7 +1572,7 @@ int.get('/interne/releve', (req, res) => {
       .map(g => ({ ...g, pieces: db.prepare('SELECT id, nom, taille FROM rc_piece WHERE geste_id = ? ORDER BY id').all(g.id) })),
     messages_lus: db.prepare('SELECT id, message_id, etudiant_id, lu_le FROM message_lu WHERE releve_le IS NULL LIMIT 500').all(),
     messages_accuses: db.prepare('SELECT id, message_id, etudiant_id, accuse_le FROM message_accuse WHERE releve_le IS NULL LIMIT 500').all(),
-    messages_reponses: db.prepare('SELECT id, message_id, etudiant_id, corps, le, objet FROM message_reponse WHERE releve_le IS NULL ORDER BY id LIMIT 200').all(),
+    messages_reponses: db.prepare('SELECT id, message_id, etudiant_id, corps, le, objet, a FROM message_reponse WHERE releve_le IS NULL ORDER BY id LIMIT 200').all(),
   });
 });
 int.post('/interne/acquitter', (req, res) => {

@@ -11,6 +11,7 @@ import { getUserSections, professeurDe } from '../middleware/auth.js';
 import { sectionPropre } from '../routes/etudiants.js';
 import { envoyerEmail, templateNotif } from '../services/mailer.js';
 import { fonctionPour } from './fonctions.js';
+import { comptesDuRole } from './rappels.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -51,7 +52,9 @@ export function migrerMessages(dbx = db) {
   /* COMME LA COMMUNICATION DU PERSONNEL : importance, pictogramme, accusé demandé, copie par courriel, documents joints. */
   for (const [t, c] of [['message_etudiant', "importance TEXT DEFAULT 'info'"], ['message_etudiant', "icone TEXT DEFAULT 'porte-voix'"],
     ['message_etudiant', 'accuse_demande INTEGER DEFAULT 0'], ['message_etudiant', 'canal_email INTEGER DEFAULT 0'],
-    ['message_etudiant_dest', 'accuse_le TEXT'], ['message_etudiant_dest', 'courriel_le TEXT']]) {
+    ['message_etudiant_dest', 'accuse_le TEXT'], ['message_etudiant_dest', 'courriel_le TEXT'],
+    // UN MESSAGE ÉCRIT PAR L'ÉTUDIANT est adressé à un RÔLE (coordination de sa section, secrétariat, direction adjointe), pas à une personne.
+    ['message_etudiant', 'pour_role TEXT'], ['message_etudiant', 'pour_section TEXT']]) {
     try { dbx.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch { /* déjà là */ }
   }
 }
@@ -194,8 +197,37 @@ async function envoyerCopies(id, nomAuteur) {
 }
 
 /** Ce que l'auteur peut voir : les siens (la direction : tous). */
+/** Un message écrit par un étudiant à un rôle : toutes les personnes de ce rôle le lisent (la coordination, pour sa section). */
+export function pourMoi(m, user) {
+  if (!m?.pour_role || m.pour_role !== user?.role) return false;
+  if (m.pour_role !== 'coordination') return true;
+  const secs = getUserSections(user);
+  return secs == null || secs.includes(m.pour_section);
+}
+
 export function messageVisible(m, user) {
-  return !!m && (litTout(user) || (m.auteur_id && m.auteur_id === user?.id));
+  return !!m && (litTout(user) || (m.auteur_id && m.auteur_id === user?.id) || pourMoi(m, user));
+}
+
+/** À QUI ÉCRIT L'ÉTUDIANT : le rôle, son libellé, et les comptes qui le reçoivent. Une section sans coordination renvoie au secrétariat. */
+export const DESTINATAIRES_ETUDIANT = {
+  coordination: { role: 'coordination', nom: s => `La coordination${s ? ` ${s}` : ''}` },
+  secretariat: { role: 'secretariat', nom: () => 'Le secrétariat' },
+  direction_adjointe: { role: 'directeur_adjoint', nom: () => 'La direction adjointe' },
+};
+function destinataireEtudiant(cle, etudiantId) {
+  const c = DESTINATAIRES_ETUDIANT[cle] || DESTINATAIRES_ETUDIANT.direction_adjointe;
+  const section = c.role === 'coordination' ? (sectionPropre(etudiantId) || null) : null;
+  let comptes = comptesDuRole(c.role, section);
+  if (c.role === 'coordination' && !comptes.length) {
+    const s2 = DESTINATAIRES_ETUDIANT.secretariat;
+    return { role: s2.role, section: null, nom: s2.nom(), comptes: comptesDuRole(s2.role) };
+  }
+  return { role: c.role, section, nom: c.nom(section), comptes };
+}
+function prevenir(ids, titre, corps) {
+  const ins = db.prepare(`INSERT INTO lucie_notification (type, titre, corps, lien, cible_user_id, cree_par) VALUES ('reponse_etudiant', ?, ?, NULL, ?, 'Lucie')`);
+  for (const id of new Set(ids.filter(Boolean))) { try { ins.run(titre, corps, id); } catch (x) { console.error('[messages] notification :', x.message); } }
 }
 
 export function envoyes(user) {
@@ -290,17 +322,18 @@ export function recevoir({ lus = [], reponses = [], accuses = [] }) {
       const e = db.prepare('SELECT id, nom, prenom FROM etudiant WHERE id = ?').get(Number(r.etudiant_id));
       if (!e || db.prepare('SELECT 1 FROM message_etudiant_fil WHERE ref_portail = ?').get(Number(r.id))) continue;
       const nom = `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim();
-      const dir = directionDestinataire();
+      // À qui : la coordination de SA section, le secrétariat ou la direction adjointe (un ancien message « à la direction » va à la direction adjointe).
+      const dest = destinataireEtudiant(r.a, e.id);
+      const objet = String(r.objet || `Message — ${dest.nom.toLowerCase()}`).slice(0, 150);
       const annee = db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'annee_active'").get()?.valeur || null;
       db.transaction(() => {
-        const m = db.prepare(`INSERT INTO message_etudiant (objet, corps, auteur_id, auteur_nom, auteur_role, annee_scolaire, resume)
-          VALUES (?,?,?,?,?,?,?)`).run(`${String(r.objet || 'Message à la direction').slice(0, 150)}`, `Message de ${nom} à la direction, écrit depuis son espace.`,
-            dir?.id || null, 'La direction', dir?.role || null, annee, `${nom} → la direction`);
+        const m = db.prepare(`INSERT INTO message_etudiant (objet, corps, auteur_id, auteur_nom, auteur_role, annee_scolaire, resume, pour_role, pour_section)
+          VALUES (?,?,?,?,?,?,?,?,?)`).run(objet, `Message de ${nom} — ${dest.nom.toLowerCase()}, écrit depuis son espace.`,
+            null, dest.nom, dest.role, annee, `${nom} → ${dest.nom.toLowerCase()}`, dest.role, dest.section);
         db.prepare('INSERT OR IGNORE INTO message_etudiant_dest (message_id, etudiant_id, lu_le) VALUES (?,?, datetime(\'now\'))').run(m.lastInsertRowid, e.id);
         db.prepare(`INSERT OR IGNORE INTO message_etudiant_fil (message_id, etudiant_id, de, auteur, corps, le, ref_portail)
           VALUES (?,?, 'etudiant', ?, ?, ?, ?)`).run(m.lastInsertRowid, e.id, nom, String(r.corps || '').slice(0, 10000), String(r.le || ''), Number(r.id));
-        if (dir?.id) db.prepare(`INSERT INTO lucie_notification (type, titre, corps, lien, cible_user_id, cree_par)
-          VALUES ('reponse_etudiant', ?, ?, NULL, ?, 'Lucie')`).run(`Message de ${nom}`, `« ${String(r.objet || 'Message à la direction').slice(0, 100)} » — écrit depuis son espace étudiant : ${String(r.corps || r.texte || '').replace(/\s+/g, ' ').trim().slice(0, 400)}`, dir.id);
+        prevenir(dest.comptes, `Message de ${nom}`, `« ${objet.slice(0, 100)} » — à ${dest.nom.toLowerCase()}, depuis son espace étudiant : ${String(r.corps || r.texte || '').replace(/\s+/g, ' ').trim().slice(0, 400)}`);
       })();
       continue;
     }
@@ -310,11 +343,9 @@ export function recevoir({ lus = [], reponses = [], accuses = [] }) {
     const nom = `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim();
     const n = db.prepare(`INSERT OR IGNORE INTO message_etudiant_fil (message_id, etudiant_id, de, auteur, corps, le, ref_portail)
       VALUES (?,?, 'etudiant', ?, ?, ?, ?)`).run(m.id, Number(r.etudiant_id), nom, String(r.corps || '').slice(0, 10000), String(r.le || ''), Number(r.id));
-    if (n.changes && m.auteur_id) {
-      try {
-        db.prepare(`INSERT INTO lucie_notification (type, titre, corps, lien, cible_user_id, cree_par)
-          VALUES ('reponse_etudiant', ?, ?, NULL, ?, 'Lucie')`).run(`Réponse de ${nom}`, `À votre message « ${m.objet} » — Messages aux étudiants.`, m.auteur_id);
-      } catch (x) { console.error('[messages] notification :', x.message); }
+    if (n.changes) {
+      const ids = m.pour_role ? comptesDuRole(m.pour_role, m.pour_role === 'coordination' ? m.pour_section : null) : [m.auteur_id];
+      prevenir(ids, `Réponse de ${nom}`, `Au message « ${m.objet} » — Messages aux étudiants.`);
     }
   }
   return ok;

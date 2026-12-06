@@ -1330,35 +1330,47 @@ function MesMessages({ onErreur, onLus, signature = '' }) {
   </div>);
 }
 
-/* ÉCRIRE À LA DIRECTION : un message de l'étudiant sans message de départ ;
-   il arrive à la direction, pas à la coordination, et la réponse revient dans ses messages. */
+/** ÉCRIRE À L'ÉCOLE : la coordination de sa section, le secrétariat ou la direction adjointe. Dans Lucie, tout le rôle le reçoit et peut répondre. */
+const A_QUI = [
+  ['coordination', 'La coordination', 'de votre section — pour vos cours, votre programme, vos stages'],
+  ['secretariat', 'Le secrétariat', 'pour l’inscription, les documents, les frais'],
+  ['direction_adjointe', 'La direction adjointe', 'pour ce que la coordination et le secrétariat ne règlent pas'],
+];
 function EcrireDirection({ onEnvoye, onErreur, signature = '' }) {
   const [ouvert, setOuvert] = useState(false);
+  const [a, setA] = useState('');
   const [objet, setObjet] = useState('');
   const [corps, setCorps] = useState('');
   const [enCours, setEnCours] = useState(false);
   const [fait, setFait] = useState(false);
+  const choix = A_QUI.find(x => x[0] === a);
   const envoyer = async () => {
     setEnCours(true);
-    try { await appel('POST', '/messages/nouveau', { objet, corps }); setFait(true); setObjet(''); setCorps(''); setOuvert(false); onEnvoye?.(); }
+    try { await appel('POST', '/messages/nouveau', { a, objet, corps }); setFait(true); setObjet(''); setCorps(''); setA(''); setOuvert(false); onEnvoye?.(); }
     catch (e) { onErreur(e); } finally { setEnCours(false); }
   };
   return (<>
-    <div className="flex items-center gap-3">
-      <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" onClick={() => { setFait(false); setOuvert(true); }}><IconMessages size={15} /> Écrire à la direction</button>
+    <div className="flex items-center gap-3 flex-wrap">
+      <button type="button" className="bouton bouton-fort inline-flex items-center gap-1.5" onClick={() => { setFait(false); setOuvert(true); }}><IconMessages size={15} /> Écrire à l’école</button>
       {fait && <span className="text-second text-slate-500">Message envoyé : la réponse paraîtra dans vos messages.</span>}
     </div>
     {ouvert && (
-      <FenetreEspace titre="Écrire à la direction" sous="Votre message arrive directement à la direction de l’Institut" onFermer={() => setOuvert(false)}
+      <FenetreEspace titre="Écrire à l’école" sous={choix ? `À ${choix[1].toLowerCase()}` : 'Choisissez à qui vous écrivez'} onFermer={() => setOuvert(false)}
         pied={<div className="flex gap-2 justify-end w-full">
           <button type="button" className="bouton" onClick={() => setOuvert(false)}>Annuler</button>
-          <button type="button" className="bouton bouton-fort" disabled={!corps.trim() || enCours} onClick={envoyer}>Envoyer</button></div>}>
-        <div className="space-y-2">
+          <button type="button" className="bouton bouton-fort" disabled={!a || !corps.trim() || enCours} onClick={envoyer}>Envoyer</button></div>}>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            {A_QUI.map(([k, nom, aide]) => (
+              <label key={k} className={`flex items-start gap-2.5 px-3 py-2 border rounded-champ cursor-pointer ${a === k ? 'border-iip-blue' : 'border-slate-200'}`}>
+                <input type="radio" name="a-qui" className="mt-1" checked={a === k} onChange={() => setA(k)} />
+                <span><b className="text-sm text-iip-texte">{nom}</b> <span className="text-second text-slate-500">{aide}</span></span>
+              </label>))}
+          </div>
           <input className="controle w-full" placeholder="Objet (facultatif)" value={objet} maxLength={150} onChange={e => setObjet(e.target.value)} />
-          {/* Le brouillon en gris clair :
-              il disparaît dès que l'étudiant écrit. */}
-          <textarea className="controle w-full !h-auto py-2" rows={10} value={corps} maxLength={5000} onChange={e => setCorps(e.target.value)}
-            placeholder={`Cher Monsieur le Directeur,\n\n…\n\nVeuillez agréer, Monsieur le Directeur, l’expression de mes salutations distinguées.\n\n${signature || 'Prénom NOM'}`} />
+          {/* Le brouillon en gris clair : il disparaît dès que l'étudiant écrit. */}
+          <textarea className="controle w-full !h-auto py-2" rows={9} value={corps} maxLength={5000} onChange={e => setCorps(e.target.value)}
+            placeholder={`Madame, Monsieur,\n\n…\n\nVeuillez agréer, Madame, Monsieur, l’expression de mes salutations distinguées.\n\n${signature || 'Prénom NOM'}`} />
         </div>
       </FenetreEspace>)}
   </>);
@@ -1955,7 +1967,7 @@ function Espace() {
         {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
         {/* LA VERSION D'ESSAI : un étudiant d'essai le lit sur
             chaque page ; ses documents portent « SPÉCIMEN — ESSAI ». */}
-        {d?.essai && <Encadre etat="surveiller"><b>Version d’essai</b> — vous testez l’espace étudiant en avant-première. Les documents que vous obtenez ici portent la mention « SPÉCIMEN — ESSAI » et n’ont pas de valeur officielle. Vos remarques : Messages → Écrire à la direction.</Encadre>}
+        {d?.essai && <Encadre etat="surveiller"><b>Version d’essai</b> — vous testez l’espace étudiant en avant-première. Les documents que vous obtenez ici portent la mention « SPÉCIMEN — ESSAI » et n’ont pas de valeur officielle. Vos remarques : Messages → Écrire à l’école.</Encadre>}
         {d?.apercu && <Encadre etat="surveiller"><b>Aperçu de la direction</b> — l’espace de {nom} tel qu’il le voit.
           Lecture seule : rien ne s’enregistre, rien ne compte comme lu ni signé. Ouvert par {d.apercu.par}.</Encadre>}
         {d?.candidat && <Encadre etat="disponible">Accès par code, jusqu’au {jourFr(d.candidat.jusqu_au)} ou jusqu’à votre adresse de l’institut.</Encadre>}

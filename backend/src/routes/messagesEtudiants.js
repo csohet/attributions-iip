@@ -10,7 +10,7 @@ import { authRequired } from '../middleware/auth.js';
 import { anneeDeTravail } from '../helpers/annee.js';
 import { nomEcranDuCompte } from '../lib/nom.js';
 import { deposerBientot } from '../lib/portailSync.js';
-import { migrerMessages, peutEcrire, peutEnvoyer, perimetre, resoudre, resume, envoyer, envoyes, detail, messageVisible,
+import { pourMoi, migrerMessages, peutEcrire, peutEnvoyer, perimetre, resoudre, resume, envoyer, envoyes, detail, messageVisible,
   marquerReponsesLues, repondre, retirer, piecesDe, lirePiece } from '../lib/messagesEtudiants.js';
 
 const r = Router();
@@ -59,7 +59,7 @@ const visible = (req, res) => {
 r.get('/:id', authRequired, (req, res) => {
   const m = visible(req, res); if (!m) return;
   const d = detail(m.id);
-  if (m.auteur_id === req.user?.id) marquerReponsesLues(m.id);   // l'auteur a lu les réponses
+  if (m.auteur_id === req.user?.id || pourMoi(m, req.user)) marquerReponsesLues(m.id);   // l'auteur (ou le rôle destinataire) a lu les réponses
   res.json(d);
 });
 /* Un document joint, pour l'auteur (et la direction). */
