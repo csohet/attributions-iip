@@ -1369,7 +1369,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                     className="controle !h-7 !w-16 !px-1.5 text-right tabular-nums" onFocus={() => setChoix({ c: ci, k: it.k })}
                     onBlur={e => poserNombre(ci, it.k, e.target.value, e.target)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
                     : <b className="tabular-nums">{arrondi(p)}</b>}
-                  <span className="text-slate-400 w-3">p.</span>
+                  <span className="text-slate-400 w-14 whitespace-nowrap">p. <span className="tabular-nums">{heures(p)}</span></span>
                 </div>);
             })}
           </div>);
@@ -1551,6 +1551,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                     </span>
                   </div>
                   <b className="text-second tabular-nums" style={{ color: et }}>{val} p.</b>
+                  <span className="text-mention tabular-nums text-slate-500">{heures(val)}</span>
                   <span className="text-mention text-center leading-tight" style={{ color: et }}>{note}</span>
                 </div>);
             };
@@ -1582,6 +1583,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                     {hauteurCours(c) > 34 && <span className="text-slate-600 line-clamp-2">{String(c.cours_nom || '')}</span>}
                     {hauteurCours(c) > 50 && <span className="font-semibold" style={{ color: manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
                       {arrondi(s)} / {dp} p.{aut ? ` + ${aut} aut.` : ''}{manque > 0 ? ` · manque ${manque}` : manque < 0 ? ` · ${-manque} de trop` : ''}</span>}
+                    {hauteurCours(c) > 64 && <span className="text-mention text-slate-500 tabular-nums">{heures(s)} pour un étudiant</span>}
                   </div>);
               })}
             </div>
@@ -1591,8 +1593,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               {colonne('g')}
             </div>
             {etape === 2 && (
-              <div className="flex flex-col gap-2 w-[230px] flex-none">
-                <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Périodes par étudiant</span>
+              <div className="flex flex-col gap-2 w-[280px] flex-none">
+                <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Périodes par étudiant · heures</span>
                 {colonneNombres()}
               </div>)}
             {/* ENTRE LES DEUX VERRES, UNE FLÈCHE. */}
