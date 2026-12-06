@@ -446,7 +446,8 @@ function LigneEtudiant({ etudiant, annee, ouvert, onBasculer, onAjouterUE,
   const Fleche = props => <ChevronMaison ouvert={ouvert} {...props} />;
   return (
     <div className="border-b border-slate-200 last:border-0">
-      <div className="flex items-center gap-2 px-3 py-2">
+      {/* Sur téléphone, les boutons passent sous les unités : côte à côte, ils écrasaient le nom et la frise. */}
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 px-3 py-2">
         <button onClick={onBasculer} className="text-slate-400 hover:text-iip-blue">
           <Fleche size={17} />
         </button>
@@ -456,7 +457,7 @@ function LigneEtudiant({ etudiant, annee, ouvert, onBasculer, onAjouterUE,
             ouvrir l'unité, pour apprendre qu'un dossier attendait un avis
             depuis six semaines — autant dire qu'on ne l'apprenait pas. Chaque
             unité demandée se nomme donc ici, avec sa frise de circuit. */}
-        <span className="flex-1 min-w-0">
+        <span className="flex-1 min-w-0 basis-[calc(100%-2rem)] sm:basis-auto">
           <span className="font-semibold text-iip-blue text-sm">
             {(etudiant.nom || '').toUpperCase()} {etudiant.prenom}
           </span>
@@ -486,6 +487,7 @@ function LigneEtudiant({ etudiant, annee, ouvert, onBasculer, onAjouterUE,
           )}
         </span>
         {/* DÉLIBÉRER CET ÉTUDIANT, d'un clic depuis sa ligne : toutes ses unités, du contrôle à la validation. */}
+        <span className="flex items-center gap-2 ml-auto pl-7 sm:pl-0">
         {onDeliberer && (
           <button onClick={onDeliberer} className="bouton text-second px-2.5 py-1"
             title="Instruire, décider et valider toutes les unités de cet étudiant">
@@ -506,6 +508,7 @@ function LigneEtudiant({ etudiant, annee, ouvert, onBasculer, onAjouterUE,
           className="text-slate-300 hover:text-iip-texte">
           <IconTrash size={16} />
         </button>
+        </span>
       </div>
 
       {ouvert && (
