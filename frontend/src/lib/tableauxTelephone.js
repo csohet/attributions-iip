@@ -23,7 +23,9 @@ function preparer(t) {
   if (t.closest('.hors-maison, .texte-corpus, .texte-due, .texte-dossier, [data-telephone-ignore]')) return;
   const voulu = t.getAttribute('data-telephone');
   const libs = intitules(t);
-  const grille = t.classList.contains('grille') || t.classList.contains('feuille');
+  // Une cellule fusionnée sur plusieurs lignes (rowspan) ne se range pas en cartes : le tableau défile de côté.
+  const grille = t.classList.contains('grille') || t.classList.contains('feuille')
+    || !!t.querySelector('td[rowspan]:not([rowspan="1"]), th[rowspan]:not([rowspan="1"])');
   const cartes = voulu === 'cartes' || (voulu !== 'defiler' && !grille && libs && libs.length >= 2 && libs.length <= 8);
   if (!cartes) { if (!voulu) t.setAttribute('data-telephone', 'defiler'); return; }
   t.setAttribute('data-telephone', 'cartes');
