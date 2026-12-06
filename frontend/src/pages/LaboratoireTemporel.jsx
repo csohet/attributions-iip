@@ -1576,16 +1576,21 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 des attributions permet aux professeurs (autonomie du dossier × le multiple que tous les cours atteignent, × celui du
                 cours le plus dédoublé) ; le trait dit où l'on en est. Ce qui reste entre le trait et le maximum est la marge à dépenser. */}
           {(() => {
-            const multDe = c => { if (!(Number(c.cours_per) > 0)) return null;
-              const r = c.activites.filter(a => !estHors(a)).reduce((t, a) => t + (Number(a.periodes) || 0), 0) / Number(c.cours_per);
-              return Math.abs(r - Math.round(r)) < 0.01 && Math.round(r) >= 1 ? Math.round(r) : Math.max(1, Math.floor(r)); };
-            const parCours = cours.map(multDe), mults = parCours.filter(x => x != null);
-            const mMin = Math.max(1, mults.length ? Math.min(...mults) : 1), mMax = Math.max(mMin, mults.length ? Math.max(...mults) : 1);
-            /* LA RÈGLE : au minimum l'autonomie du dossier — multipliée quand TOUS les cours sont dédoublés (ou plus) —, au maximum
-               20 % des heures de cours organisées (périodes du dossier × groupes de chaque cours). */
-            const organisees = cours.reduce((t, c, ci) => t + (Number(c.cours_per) || 0) * (parCours[ci] ?? 1), 0);
-            const min = autonomieUE * mMin, max = arrondi(Math.max(min, organisees * 0.2));
-            const v = arrondi(cours.reduce((t, c, ci) => t + (Number(c.autonomie_placee) || 0) * (parCours[ci] ?? 1), 0));
+            /* LA RÈGLE DE L'AUTONOMIE (Charles) : une UE de 100 p. dont 20 d'autonomie — dédoubler le cours de 80 p. (A/B), c'est
+               DOUBLER l'autonomie (40 p. sur 200, toujours 20 %).
+               — dédoublement d'un cours = le plus petit nombre de groupes de ses activités (qui ont du temps) ; de l'UE = le plus petit de ses cours ;
+               — minimum = autonomie du dossier × ce dédoublement ;
+               — maximum = 20 % du total organisé, autonomie comprise (= un quart des périodes de cours organisées) ;
+               — placée = l'autonomie de chaque cours × les groupes de l'activité qui la porte (la couche du haut). */
+            const actsTemps = c => c.activites.filter(a => !estHors(a) && parEtudiant(a) > 0);
+            const porteuse = c => { const l = c.activites.filter(a => !estHors(a)); return l[l.length - 1]; };
+            const dedoubl = c => { const l = actsTemps(c); return l.length ? Math.max(1, Math.min(...l.map(a => Math.max(1, Number(a.groupes) || 1)))) : 1; };
+            const avecDp = cours.filter(c => Number(c.cours_per) > 0);
+            const mMin = avecDp.length ? Math.min(...avecDp.map(dedoubl)) : 1;
+            const autProf = c => (Number(c.autonomie_placee) || 0) * Math.max(1, Number(porteuse(c)?.groupes) || 1);
+            const v = arrondi(cours.reduce((t, c) => t + autProf(c), 0));
+            const organisees = arrondi(cours.reduce((t, c) => t + actsTemps(c).reduce((x, a) => x + (Number(a.periodes) || 0), 0), 0) - v);
+            const min = arrondi(autonomieUE * mMin), max = arrondi(Math.max(min, organisees * 0.25));
             const H = Math.max(140, Math.min(260, autonomieUE * PX * 1.4));
             /* LA DOUBLE JAUGE : l'autonomie des professeurs (minimum → maximum) et le total de l'UE pour un étudiant (le dossier,
                plus toute l'autonomie à dépenser). Verte quand c'est juste, orange quand il en manque, brique au-delà. */
@@ -1623,7 +1628,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   `Un étudiant reçoit ${recu} p. : ${dossier} p. de cours au dossier et ${autonomieUE} p. d’autonomie à dépenser (${cible} p.).`)}
                 {autonomieUE > 0 ? jauge(v, min, max, <>autonomie<br />(professeurs)</>,
                   v < min - 0.5 ? `${arrondi(min - v)} p. pour le minimum` : marge > 0 ? `marge : ${marge} p.` : marge < 0 ? `${-marge} p. de trop` : 'maximum atteint',
-                  `Autonomie des professeurs : ${v} p. placées · minimum ${min} (dossier${mMin > 1 ? ` × ${mMin}` : ''}) · maximum ${max} (20 % des heures de cours organisées). Un étudiant : ${arrondi(autonomiePrise)} sur ${autonomieUE} p.`)
+                  `Autonomie des professeurs : ${v} p. placées · minimum ${min} (${autonomieUE} p. du dossier${mMin > 1 ? ` × ${mMin} groupes` : ''}) · maximum ${max} (20 % du total organisé : ${organisees} p. de cours + l’autonomie). Un étudiant : ${arrondi(autonomiePrise)} sur ${autonomieUE} p.`)
                   : <div className="w-[76px] text-mention text-slate-400 text-center pt-6">pas d’autonomie au dossier</div>}
               </div>);
           })()}
