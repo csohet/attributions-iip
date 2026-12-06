@@ -424,8 +424,8 @@ function EvaluationCours({ code, cours, aRemediation, occupe, onFermer, onValide
           Enregistrer</button></>}>
       <div className="space-y-4">
         <Q n={1} titre="Comment le cours est-il évalué ?">
-          <div className="segments flex-wrap">{MODES_EVAL.map(([k, l]) => (
-            <button key={k} type="button" onClick={() => setMode(k)} className={mode === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>
+          <div className="flex flex-col gap-1.5 text-sm">{MODES_EVAL.map(([k, l]) => (
+            <label key={k} className="flex items-center gap-1.5"><input type="radio" checked={mode === k} onChange={() => setMode(k)} />{l}</label>))}</div>
         </Q>
         <Q n={2} titre="Sous quelle forme ?"><Cases l={formes} set={setFormes} /></Q>
         <Q n={3} titre="Une remédiation est-elle prévue ?">
