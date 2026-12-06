@@ -911,6 +911,23 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       else if (c.activites.some(estHors) && besoin < (Number(c.autonomie_placee) || 0)) changer(ci, x => x);
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* LA RÈGLE DE L'AUTONOMIE DES PROFESSEURS, écrite une fois (jauge, refus) : une UE de 100 p. dont 20 d'autonomie — dédoubler le
+     cours de 80 p. (A/B), c'est DOUBLER l'autonomie (40 p. sur 200, toujours 20 %).
+     — dédoublement d'un cours = le plus petit nombre de groupes de ses activités qui ont du temps ; de l'UE = le plus petit de ses cours ;
+     — minimum = autonomie du dossier × ce dédoublement ; maximum = 20 % du total organisé, autonomie comprise ;
+     — placée = l'autonomie de chaque cours × les groupes de l'activité qui la porte (la couche du haut). */
+  const regleAutProf = liste => {
+    const actsTemps = c => c.activites.filter(a => !estHors(a) && parEtudiant(a) > 0);
+    const porteuse = c => { const l = c.activites.filter(a => !estHors(a)); return l[l.length - 1]; };
+    const dedoubl = c => { const l = actsTemps(c); return l.length ? Math.max(1, Math.min(...l.map(a => Math.max(1, Number(a.groupes) || 1)))) : 1; };
+    const avecDp = liste.filter(c => Number(c.cours_per) > 0);
+    const mMin = avecDp.length ? Math.min(...avecDp.map(dedoubl)) : 1;
+    const autProf = c => (Number(c.autonomie_placee) || 0) * Math.max(1, Number(porteuse(c)?.groupes) || 1);
+    const v = arrondi(liste.reduce((t, c) => t + autProf(c), 0));
+    const organisees = arrondi(liste.reduce((t, c) => t + actsTemps(c).reduce((x, a) => x + (Number(a.periodes) || 0), 0), 0) - v);
+    const min = arrondi(autonomieUE * mMin), max = arrondi(Math.max(min, organisees * 0.25));
+    return { mMin, v, organisees, min, max, porteuse };
+  };
   const changer = (ci, f) => {
     setCours(cs => {
       const next = cs.map((c, i) => { if (i !== ci) return c; const x = f(c); return etape != null && x !== c ? { ...x, activites: evalEnHaut(x.activites) } : x; });
@@ -929,6 +946,15 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         return cs;
       }
       next[ci] = { ...c, autonomie_placee: prise };
+      /* L'AUTONOMIE DES PROFESSEURS NE DÉPASSE PAS SON MAXIMUM : un geste qui la ferait passer au-delà (plus de groupes sur l'activité
+         qui porte l'autonomie, plus d'autonomie) est refusé ; une situation déjà au-delà se corrige en descendant. */
+      if (autonomieUE > 0) {
+        const r0 = regleAutProf(cs), r1 = regleAutProf(next);
+        if (r1.v > r1.max + 0.25 && r1.v > r0.v + 0.01) {
+          setAvis(`Refusé : l’autonomie des professeurs passerait à ${r1.v} p., au-delà de son maximum de ${r1.max} p. (20 % du total organisé). Réduisez les groupes de l’activité qui porte l’autonomie, ou l’autonomie elle-même.`);
+          return cs;
+        }
+      }
       if (prise > avant) setAvis(`Attention : ${c.cours_code} dépasse son dossier — je prends ${prise} p. dans l’autonomie de l’UE.${besoin > prise ? ` Il en manque encore ${arrondi(besoin - prise)} : l’autonomie de l’UE est épuisée.` : ''}`);
       else if (prise < avant) setAvis(`${c.cours_code} redescend : ${arrondi(avant - prise)} p. d’autonomie reviennent à l’UE.`);
       else if (besoin > prise) setAvis(`Attention : ${c.cours_code} dépasse son dossier de ${arrondi(besoin - prise)} p. et l’autonomie de l’UE est épuisée.`);
@@ -1359,10 +1385,12 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         let bas = 0;
         const items = c.activites.map((a, k) => { if (estHors(a)) return null; const h = hA(a); const y = H - (bas + h / 2); bas += h + GAP; return { a, k, y }; }).filter(Boolean)
           .sort((x, z) => x.y - z.y);
+        // Les étiquettes tiennent dans la hauteur de leur cours : elles se resserrent plutôt que de déborder sur le cours voisin.
+        const L = Math.max(22, Math.min(L_ETIQ, H / Math.max(1, items.length)));
         let prec = -Infinity;
-        items.forEach(it => { it.ly = Math.max(it.y, prec + L_ETIQ); prec = it.ly; });
-        let suiv = Math.max(H - L_ETIQ / 2, (items[items.length - 1]?.ly ?? 0));
-        for (let i = items.length - 1; i >= 0; i--) { items[i].ly = Math.min(items[i].ly, suiv); suiv = items[i].ly - L_ETIQ; }
+        items.forEach(it => { it.ly = Math.max(it.y, prec + L, L / 2); prec = it.ly; });
+        let suiv = H - L / 2;
+        for (let i = items.length - 1; i >= 0; i--) { items[i].ly = Math.min(items[i].ly, suiv); suiv = items[i].ly - L; }
         return (
           <div key={c.cours_code} className="relative" style={{ height: H }}>
             <svg className="absolute left-0 top-0 overflow-visible pointer-events-none" width="40" height={H} aria-hidden>
@@ -1370,12 +1398,12 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             </svg>
             {items.map(it => { const p = parEtudiant(it.a);
               return (
-                <div key={it.k} className="absolute left-[44px] right-0 flex items-center gap-2 text-second" style={{ top: it.ly - L_ETIQ / 2 + 2, height: L_ETIQ - 4 }} onContextMenu={e => menuCouche(e, ci, it.k)}>
+                <div key={it.k} className="absolute left-[44px] right-0 flex items-center gap-2 text-second" style={{ top: it.ly - L / 2 + 1, height: L - 2 }} onContextMenu={e => menuCouche(e, ci, it.k)}>
                   <span className="truncate flex-1 min-w-0 text-slate-600" title={it.a.activite_nom}>{it.a.activite_nom || 'activité'}{!(p > 0) && estEvalA(it.a) ? ' · continue' : ''}</span>
                   {peutEcrire ? <input key={`${ci}-${it.k}-${p}`} type="number" min={0} step={0.5} defaultValue={arrondi(p)} aria-label={`Périodes de ${it.a.activite_nom || 'l’activité'}`}
                     max={plafondDe(ci, it.k)} title={`Au plus ${plafondDe(ci, it.k)} p.`}
                     onInput={e => { const m = plafondDe(ci, it.k), v = Number(String(e.target.value).replace(',', '.')); if (v > m) e.target.value = m; }}
-                    className="controle !h-7 !w-16 !px-1.5 text-right tabular-nums" onFocus={() => setChoix({ c: ci, k: it.k })}
+                    className={`controle ${L < 28 ? '!h-5 text-xs' : '!h-7'} !w-16 !px-1.5 text-right tabular-nums`} onFocus={() => setChoix({ c: ci, k: it.k })}
                     onBlur={e => poserNombre(ci, it.k, e.target.value, e.target)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
                     : <b className="tabular-nums">{arrondi(p)}</b>}
                   <span className="text-slate-400 w-14 whitespace-nowrap">p. <span className="tabular-nums">{heures(p)}</span></span>
@@ -1582,15 +1610,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                — minimum = autonomie du dossier × ce dédoublement ;
                — maximum = 20 % du total organisé, autonomie comprise (= un quart des périodes de cours organisées) ;
                — placée = l'autonomie de chaque cours × les groupes de l'activité qui la porte (la couche du haut). */
-            const actsTemps = c => c.activites.filter(a => !estHors(a) && parEtudiant(a) > 0);
-            const porteuse = c => { const l = c.activites.filter(a => !estHors(a)); return l[l.length - 1]; };
-            const dedoubl = c => { const l = actsTemps(c); return l.length ? Math.max(1, Math.min(...l.map(a => Math.max(1, Number(a.groupes) || 1)))) : 1; };
-            const avecDp = cours.filter(c => Number(c.cours_per) > 0);
-            const mMin = avecDp.length ? Math.min(...avecDp.map(dedoubl)) : 1;
-            const autProf = c => (Number(c.autonomie_placee) || 0) * Math.max(1, Number(porteuse(c)?.groupes) || 1);
-            const v = arrondi(cours.reduce((t, c) => t + autProf(c), 0));
-            const organisees = arrondi(cours.reduce((t, c) => t + actsTemps(c).reduce((x, a) => x + (Number(a.periodes) || 0), 0), 0) - v);
-            const min = arrondi(autonomieUE * mMin), max = arrondi(Math.max(min, organisees * 0.25));
+            const { mMin, v, organisees, min, max, porteuse } = regleAutProf(cours);
             const H = Math.max(140, Math.min(260, autonomieUE * PX * 1.4));
             /* LA DOUBLE JAUGE : l'autonomie des professeurs (minimum → maximum) et le total de l'UE pour un étudiant (le dossier,
                plus toute l'autonomie à dépenser). Verte quand c'est juste, orange quand il en manque, brique au-delà. */
@@ -1606,6 +1626,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                     <span className="relative w-2.5 h-full rounded-full" style={{ background: 'rgb(var(--gris-200, 226 232 240))' }}>
                       <span className="absolute left-0 right-0 rounded-full" style={{ bottom: y(a), height: `calc(${y(b)} - ${y(a)})`, minHeight: 3, background: 'color-mix(in srgb, var(--c-reussi) 30%, transparent)' }} />
                       <span className="absolute left-0 right-0 bottom-0 rounded-full" style={{ height: y(val), background: `color-mix(in srgb, ${et} 55%, transparent)` }} />
+                      {val > b + 0.25 && <span className="absolute -left-[4px] -right-[4px] rounded-[3px]" title={`${arrondi(val - b)} p. de trop`}
+                        style={{ bottom: y(b), height: `calc(${y(val)} - ${y(b)})`, background: 'repeating-linear-gradient(135deg, var(--c-refuse) 0 4px, color-mix(in srgb, var(--c-refuse) 45%, white) 4px 8px)' }} />}
                       {val < a - 0.25 && <span className="absolute -left-[3px] -right-[3px] rounded-[3px] border-2 border-dashed" title={`il manque ${arrondi(a - val)} p.`}
                         style={{ bottom: y(val), height: `calc(${y(a)} - ${y(val)})`, borderColor: 'var(--c-attente)' }} />}
                       <span className="absolute -left-1 -right-1 h-[3px] rounded-full" style={{ bottom: `calc(${y(val)} - 1.5px)`, background: et }} />
