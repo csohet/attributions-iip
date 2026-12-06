@@ -955,8 +955,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             ...(a.autonomie !== undefined && a.autonomie !== null ? { autonomie: !!Number(a.autonomie) } : {}) })) }); };
   /* UNE ÉVALUATION À 0 PÉRIODE EST CONTINUE, dans le temps du cours ; avec des périodes, elle ne l'est plus seule. */
   const modeDeduit = c => { const ev = c.activites.find(estEvalA); if (!ev) return c;
-    if (!(parEtudiant(ev) > 0)) return { ...c, evaluation_mode: 'continue' };
-    return c.evaluation_mode === 'continue' ? { ...c, evaluation_mode: 'examen' } : c; };
+    return !(parEtudiant(ev) > 0) ? { ...c, evaluation_mode: 'continue' } : c; };
   async function enregistrer() {
     let liste = cours, aEcrire = new Set(modifies), reserve = null;
     if (autonomieReste > 0) {
@@ -1191,12 +1190,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 <div key={k} className={`relative flex-none flex ${autC > 0 && k === iHaut ? 'items-end pb-1' : 'items-center'} gap-2 px-3 cursor-pointer text-white text-xs font-semibold whitespace-nowrap overflow-hidden`}
                   style={{ height: h, background: col, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })} title={`${a.activite_nom || 'activité'} — ${arrondi(p)} p. par étudiant`}>
                   {h > 15 && <><span className="truncate">{a.activite_nom || 'activité'}</span><span className="flex-1" />
-                    {etape === 1 ? null : etape === 2 && peutEcrire ? (
-                      <span className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
-                        <input key={`${ci}-${k}-${p}`} type="number" min={0} step={0.5} defaultValue={arrondi(p)} aria-label={`Périodes de ${a.activite_nom || 'l’activité'}`}
-                          className="w-14 h-6 rounded-[5px] px-1 text-right tabular-nums text-xs font-semibold text-iip-texte bg-white/90 border-0"
-                          onBlur={e => poserNombre(ci, k, e.target.value)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
-                        <span>p.{!(p > 0) && estEvalA(a) ? ' · continue' : ''}</span></span>)
+                    {etape === 1 || etape === 2 ? null
                       : <span className="tabular-nums">{p > 0 ? `${arrondi(p)} p.` : (estEvalA(a) ? '0 p. · continue' : 'sans temps')}</span>}</>}
                   {peutEcrire && etape !== 1 && (() => {
                     // La limite avec l'activité du dessus se tire ; la plus haute garde sa poignée qui change le total.
@@ -1223,6 +1217,39 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             })()}
             {etape !== 1 && manque > 0 && <div className="flex-none flex items-center justify-center border-2 border-dashed text-xs font-semibold"
               style={{ height: Math.max(0, manque * PX - GAP), borderColor: 'var(--c-attente)', color: 'var(--c-attente)' }}>{cote === 'g' && manque * PX > 16 ? `à remplir · ${manque} p.` : ''}</div>}
+          </div>);
+      })}
+    </div>);
+  /* ÉTAPE 2 : LES NOMBRES À CÔTÉ DU VERRE. Une étiquette par activité (son nom, son champ), reliée à son module par un fil
+     fin coudé ; les étiquettes s'écartent pour ne jamais se toucher, même pour une activité à 0. */
+  const L_ETIQ = 30;
+  const colonneNombres = () => (
+    <div className="flex flex-col-reverse w-full" style={{ gap: GAP_COURS }}>
+      {cours.map((c, ci) => {
+        const H = hauteurCours(c);
+        let bas = 0;
+        const items = c.activites.map((a, k) => { if (estHors(a)) return null; const h = hA(a); const y = H - (bas + h / 2); bas += h + GAP; return { a, k, y }; }).filter(Boolean)
+          .sort((x, z) => x.y - z.y);
+        let prec = -Infinity;
+        items.forEach(it => { it.ly = Math.max(it.y, prec + L_ETIQ); prec = it.ly; });
+        let suiv = Math.max(H - L_ETIQ / 2, (items[items.length - 1]?.ly ?? 0));
+        for (let i = items.length - 1; i >= 0; i--) { items[i].ly = Math.min(items[i].ly, suiv); suiv = items[i].ly - L_ETIQ; }
+        return (
+          <div key={c.cours_code} className="relative" style={{ height: H }}>
+            <svg className="absolute left-0 top-0 overflow-visible pointer-events-none" width="40" height={H} aria-hidden>
+              {items.map(it => <path key={it.k} d={`M0 ${it.y} H12 L28 ${it.ly} H40`} fill="none" stroke="rgb(var(--gris-400, 148 163 184))" strokeWidth="1" />)}
+            </svg>
+            {items.map(it => { const p = parEtudiant(it.a);
+              return (
+                <div key={it.k} className="absolute left-[44px] right-0 flex items-center gap-2 text-second" style={{ top: it.ly - L_ETIQ / 2 + 2, height: L_ETIQ - 4 }}>
+                  <span className="truncate flex-1 min-w-0 text-slate-600" title={it.a.activite_nom}>{it.a.activite_nom || 'activité'}{!(p > 0) && estEvalA(it.a) ? ' · continue' : ''}</span>
+                  {peutEcrire ? <input key={`${ci}-${it.k}-${p}`} type="number" min={0} step={0.5} defaultValue={arrondi(p)} aria-label={`Périodes de ${it.a.activite_nom || 'l’activité'}`}
+                    className="controle !h-7 !w-16 !px-1.5 text-right tabular-nums" onFocus={() => setChoix({ c: ci, k: it.k })}
+                    onBlur={e => poserNombre(ci, it.k, e.target.value)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
+                    : <b className="tabular-nums">{arrondi(p)}</b>}
+                  <span className="text-slate-400 w-3">p.</span>
+                </div>);
+            })}
           </div>);
       })}
     </div>);
@@ -1372,7 +1399,10 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               return Math.abs(r - Math.round(r)) < 0.01 && Math.round(r) >= 1 ? Math.round(r) : Math.max(1, Math.floor(r)); };
             const parCours = cours.map(multDe), mults = parCours.filter(x => x != null);
             const mMin = Math.max(1, mults.length ? Math.min(...mults) : 1), mMax = Math.max(mMin, mults.length ? Math.max(...mults) : 1);
-            const min = autonomieUE * mMin, max = autonomieUE * mMax;
+            /* LA RÈGLE : au minimum l'autonomie du dossier — multipliée quand TOUS les cours sont dédoublés (ou plus) —, au maximum
+               20 % des heures de cours organisées (périodes du dossier × groupes de chaque cours). */
+            const organisees = cours.reduce((t, c, ci) => t + (Number(c.cours_per) || 0) * (parCours[ci] ?? 1), 0);
+            const min = autonomieUE * mMin, max = arrondi(Math.max(min, organisees * 0.2));
             const v = arrondi(cours.reduce((t, c, ci) => t + (Number(c.autonomie_placee) || 0) * (parCours[ci] ?? 1), 0));
             const fin = Math.max(max * 1.15, v * 1.05, 1), H = Math.max(120, Math.min(260, autonomieUE * PX * 1.4));
             const y = x => `${Math.max(0, Math.min(100, (x / fin) * 100))}%`;
@@ -1422,6 +1452,11 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Un étudiant</span>
               {colonne('g')}
             </div>
+            {etape === 2 && (
+              <div className="flex flex-col gap-2 w-[230px] flex-none">
+                <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Périodes par étudiant</span>
+                {colonneNombres()}
+              </div>)}
             {/* ENTRE LES DEUX VERRES, UNE FLÈCHE. */}
             {etape !== 1 && <>
             <div className="w-[36px] flex-none flex justify-center pt-10"><IconArrowRight size={22} style={{ color: 'var(--c-principal)' }} /></div>
