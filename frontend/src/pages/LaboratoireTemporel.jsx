@@ -1526,29 +1526,44 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             const organisees = cours.reduce((t, c, ci) => t + (Number(c.cours_per) || 0) * (parCours[ci] ?? 1), 0);
             const min = autonomieUE * mMin, max = arrondi(Math.max(min, organisees * 0.2));
             const v = arrondi(cours.reduce((t, c, ci) => t + (Number(c.autonomie_placee) || 0) * (parCours[ci] ?? 1), 0));
-            const fin = Math.max(max * 1.15, v * 1.05, 1), H = Math.max(120, Math.min(260, autonomieUE * PX * 1.4));
-            const y = x => `${Math.max(0, Math.min(100, (x / fin) * 100))}%`;
-            const etat = v < min - 0.5 ? 'var(--c-attente)' : v > max + 0.5 ? 'var(--c-refuse)' : 'var(--c-reussi)';
+            const H = Math.max(140, Math.min(260, autonomieUE * PX * 1.4));
+            /* LA DOUBLE JAUGE : l'autonomie des professeurs (minimum → maximum) et le total de l'UE pour un étudiant (le dossier,
+               plus toute l'autonomie à dépenser). Verte quand c'est juste, orange quand il en manque, brique au-delà. */
+            const dossier = arrondi(cours.reduce((t, c) => t + (Number(c.cours_per) || 0), 0));
+            const recu = arrondi(cours.reduce((t, c) => t + sommeEtudiant(c), 0)), cible = arrondi(dossier + autonomieUE);
+            const etatDe = (x, a, b) => (x < a - 0.25 ? 'var(--c-attente)' : x > b + 0.25 ? 'var(--c-refuse)' : 'var(--c-reussi)');
+            const jauge = (val, a, b, libelle, note, titre) => {
+              const fin = Math.max(b * 1.12, val * 1.05, 1), y = x => `${Math.max(0, Math.min(100, (x / fin) * 100))}%`, et = etatDe(val, a, b);
+              return (
+                <div className="flex flex-col items-center gap-1 w-[76px]" title={titre}>
+                  <span className="text-mention text-slate-500 text-center leading-tight">{libelle}</span>
+                  <div className="relative flex gap-1" style={{ height: H }}>
+                    <span className="relative w-2.5 h-full rounded-full" style={{ background: 'rgb(var(--gris-200, 226 232 240))' }}>
+                      <span className="absolute left-0 right-0 rounded-full" style={{ bottom: y(a), height: `calc(${y(b)} - ${y(a)})`, minHeight: 3, background: 'color-mix(in srgb, var(--c-reussi) 30%, transparent)' }} />
+                      <span className="absolute left-0 right-0 bottom-0 rounded-full" style={{ height: y(val), background: `color-mix(in srgb, ${et} 55%, transparent)` }} />
+                      {val < a - 0.25 && <span className="absolute -left-[3px] -right-[3px] rounded-[3px] border-2 border-dashed" title={`il manque ${arrondi(a - val)} p.`}
+                        style={{ bottom: y(val), height: `calc(${y(a)} - ${y(val)})`, borderColor: 'var(--c-attente)' }} />}
+                      <span className="absolute -left-1 -right-1 h-[3px] rounded-full" style={{ bottom: `calc(${y(val)} - 1.5px)`, background: et }} />
+                    </span>
+                    <span className="relative w-10 h-full text-mention tabular-nums text-slate-500">
+                      <span className="absolute left-0 leading-none" style={{ bottom: `calc(${y(b)} - 5px)` }}>{b > a ? 'max' : ''} {b}</span>
+                      {b > a && <span className="absolute left-0 leading-none" style={{ bottom: `calc(${y(a)} - 5px)` }}>min {a}</span>}
+                    </span>
+                  </div>
+                  <b className="text-second tabular-nums" style={{ color: et }}>{val} p.</b>
+                  <span className="text-mention text-center leading-tight" style={{ color: et }}>{note}</span>
+                </div>);
+            };
             const marge = arrondi(max - v);
             return (
-              <div className="flex-none flex flex-col items-center gap-1 mr-2 w-[84px]"
-                title={`Autonomie des professeurs : ${v} p. placées · minimum ${min} · maximum ${max}. Un étudiant : ${arrondi(autonomiePrise)} sur ${autonomieUE} p. du dossier.`}>
-                <span className="text-mention text-slate-500 text-center leading-tight">autonomie<br />de l’UE</span>
-                {autonomieUE > 0 ? (
-                  <div className="relative flex gap-1.5" style={{ height: H }}>
-                    <span className="relative w-2.5 h-full rounded-full" style={{ background: 'rgb(var(--gris-200, 226 232 240))' }}>
-                      <span className="absolute left-0 right-0 rounded-full" style={{ bottom: y(min), height: `calc(${y(max)} - ${y(min)})`, minHeight: 3, background: 'color-mix(in srgb, var(--c-reussi) 30%, transparent)' }} />
-                      <span className="absolute -left-1 -right-1 h-[3px] rounded-full" style={{ bottom: `calc(${y(v)} - 1.5px)`, background: etat }} />
-                    </span>
-                    <span className="relative w-12 h-full text-mention tabular-nums text-slate-500">
-                      <span className="absolute left-0 leading-none" style={{ bottom: `calc(${y(max)} - 5px)` }}>max {max}</span>
-                      {max > min && <span className="absolute left-0 leading-none" style={{ bottom: `calc(${y(min)} - 5px)` }}>min {min}</span>}
-                    </span>
-                  </div>) : <span className="text-mention text-slate-400 text-center">aucune au dossier</span>}
-                {autonomieUE > 0 && <b className="text-second tabular-nums" style={{ color: etat }}>{v} p.</b>}
-                {autonomieUE > 0 && <span className="text-mention text-center leading-tight" style={{ color: marge > 0 ? 'var(--c-attente)' : 'rgb(var(--gris-500, 100 116 139))' }}>
-                  {v < min - 0.5 ? `${arrondi(min - v)} p. pour le minimum` : marge > 0 ? `marge : ${marge} p.` : marge < 0 ? `${-marge} p. de trop` : 'maximum atteint'}</span>}
-                {autonomieUE > 0 && <span className="text-mention text-slate-400 text-center leading-tight">étudiant {arrondi(autonomiePrise)} / {autonomieUE}</span>}
+              <div className="flex-none flex gap-1 mr-2">
+                {jauge(recu, cible, cible, <>l’UE<br />(un étudiant)</>,
+                  recu < cible - 0.25 ? `il manque ${arrondi(cible - recu)} p.` : recu > cible + 0.25 ? `${arrondi(recu - cible)} p. de trop` : 'complète',
+                  `Un étudiant reçoit ${recu} p. : ${dossier} p. de cours au dossier et ${autonomieUE} p. d’autonomie à dépenser (${cible} p.).`)}
+                {autonomieUE > 0 ? jauge(v, min, max, <>autonomie<br />(professeurs)</>,
+                  v < min - 0.5 ? `${arrondi(min - v)} p. pour le minimum` : marge > 0 ? `marge : ${marge} p.` : marge < 0 ? `${-marge} p. de trop` : 'maximum atteint',
+                  `Autonomie des professeurs : ${v} p. placées · minimum ${min} (dossier${mMin > 1 ? ` × ${mMin}` : ''}) · maximum ${max} (20 % des heures de cours organisées). Un étudiant : ${arrondi(autonomiePrise)} sur ${autonomieUE} p.`)
+                  : <div className="w-[76px] text-mention text-slate-400 text-center pt-6">pas d’autonomie au dossier</div>}
               </div>);
           })()}
             {/* Les cours : code, nom, ce qui est posé face au dossier, l'autonomie prise. */}
@@ -1557,8 +1572,9 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               {cours.map(c => {
                 const s = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0, manque = arrondi(dp + aut - s);
                 return (
-                  <div key={c.cours_code} className="relative flex flex-col justify-center gap-0.5 pr-2 border-r-[3px] text-second leading-tight"
-                    style={{ height: hauteurCours(c), borderRightColor: 'rgb(var(--gris-200))' }}>
+                  <div key={c.cours_code} className="relative flex flex-col justify-center gap-0.5 pr-2 border-r-[4px] text-second leading-tight"
+                    title={`${c.cours_code} : ${arrondi(s)} p. pour ${dp} p. au dossier${aut ? ` + ${aut} p. d’autonomie` : ''}`}
+                    style={{ height: hauteurCours(c), borderRightColor: manque === 0 ? 'var(--c-reussi)' : manque > 0 ? 'var(--c-attente)' : 'var(--c-refuse)' }}>
                     {/* LA PART D'AUTONOMIE EN VERT : le haut du filet, sur la hauteur des périodes d'autonomie prises. */}
                     {aut > 0 && <span className="absolute -right-[3px] w-[3px] rounded-full" title={`${aut} p. d’autonomie`}
                       style={{ top: Math.max(0, hauteurCours(c) - (dp + aut) * PX), height: aut * PX, background: 'var(--c-reussi)' }} />}
