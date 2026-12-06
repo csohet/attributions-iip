@@ -1084,7 +1084,11 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     if (delta > 0 || delta < 0) {
       let src = -1;
       l.forEach((a, i) => { if (i !== k && !estHors(a) && !estEvalA(a) && !estRemA(a) && (src < 0 || parEtudiant(a) > parEtudiant(l[src]))) src = i; });
-      if (src >= 0 && parEtudiant(l[src]) - delta >= 1) l = l.map((a, i) => (i === src ? { ...a, periodes: (parEtudiant(a) - delta) * (a.groupes || 1) } : a));
+      /* L'ÉVALUATION EST UNE PART DU COURS, JAMAIS DE L'AUTONOMIE : sans place sur l'activité la plus longue (qui garde une période),
+         elle prend ce qu'il y a, au besoin 0 (continue). */
+      if (src < 0) return delta > 0 ? acts.map((a, i) => (i === k ? { ...a, periodes: avant * (a.groupes || 1) } : a)) : l;
+      const d = delta > 0 ? Math.min(delta, Math.max(0, parEtudiant(l[src]) - 1)) : delta;
+      l = l.map((a, i) => (i === k ? { ...a, periodes: (avant + d) * (a.groupes || 1) } : i === src ? { ...a, periodes: (parEtudiant(a) - d) * (a.groupes || 1) } : a));
     }
     return l;
   }
