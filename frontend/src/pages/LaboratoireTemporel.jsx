@@ -1,5 +1,6 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api, authHeaders, getAnnee } from '../lib/api.js';
 import { choisir, demander, informer, saisir } from '../lib/dialogue.jsx';
 import { passeRole } from '../lib/droits.js';
@@ -829,6 +830,7 @@ function VerreMini({ u, px }) {
 export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee, onEnregistre, sansRetour = false, etape = null }) {
   const [cours, setCours] = useState(() => (u.cours || []).map(c => { const acts = (c.activites || []).map(a => ({ ...a, groupes: Math.max(1, Number(a.groupes) || 1) })); return { ...c, activites: etape != null ? evalEnHaut(acts) : acts }; }));
   const [choix, setChoix] = useState(null);           // { c, k }
+  const [bulle, setBulle] = useState(null);           // { ci, k, x, y, mode } — la bulle des groupes
   const [modifies, setModifies] = useState(() => new Set());
   const [enCours, setEnCours] = useState(false);
   const [cible, setCible] = useState(null);
@@ -1245,6 +1247,13 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     changer(ci, cc => ({ ...cc, activites: cc.activites.map((x, i) => (!estHors(a) && i === src ? { ...x, periodes: (parEtudiant(x) + p) * (x.groupes || 1) } : x)).filter((_, i) => i !== k) }));
     setChoix(null);
   }
+  useEffect(() => {
+    if (!bulle) return undefined;
+    const fermer = () => setBulle(null);
+    const touche = e => { if (e.key === 'Escape') fermer(); };
+    window.addEventListener('pointerdown', fermer); window.addEventListener('keydown', touche);
+    return () => { window.removeEventListener('pointerdown', fermer); window.removeEventListener('keydown', touche); };
+  }, [!!bulle]); // eslint-disable-line react-hooks/exhaustive-deps
   /* AU CLAVIER : une couche choisie se supprime avec Suppr (ou ⌫) ; Échap la quitte. Pas pendant qu'on écrit dans un champ. */
   useEffect(() => {
     if (!choix) return undefined;
@@ -1321,7 +1330,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                       : <div className="absolute left-0 right-0 top-0 h-[6px] cursor-ns-resize z-10 hover:bg-white/30" onPointerDown={e => (etape === 2 && (estEvalA(a) || estRemA(a)) ? tirerCompense(e, ci, k) : tirer(e, ci, k))} title={etape === 2 && (estEvalA(a) || estRemA(a)) ? 'Tirer : elle prend sur l’activité la plus longue du cours' : 'Tirer : les périodes'} />;
                   })()}
                 </div>) : (
-                <div key={k} className="flex-none flex cursor-pointer" style={{ height: h, gap: GAP_GROUPES, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })} onContextMenu={e => menuCouche(e, ci, k)}>
+                <div key={k} className="flex-none flex cursor-pointer" style={{ height: h, gap: GAP_GROUPES, boxShadow: ombre }} onClick={e => { setChoix({ c: ci, k }); if (peutEcrire) setBulle({ ci, k, x: e.clientX, y: e.clientY }); }} onContextMenu={e => menuCouche(e, ci, k)}>
                   {Array.from({ length: Math.min(30, a.groupes || 1) }, (_, g) => (
                     <div key={g} className="flex-1 min-w-0 flex items-center justify-center rounded-[6px] text-white text-mention font-semibold overflow-hidden"
                       style={{ background: col }} title={`${a.activite_nom || 'activité'} — groupe ${lettre(g)} · ${arrondi(p)} p.`}>
@@ -1405,6 +1414,56 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   const act = choix ? cours[choix.c]?.activites[choix.k] : null;
   const regler = f => changer(choix.c, c => ({ ...c, activites: c.activites.map((a, i) => (i === choix.k ? poserGroupes(f(a), c) : a)) }));
   const heures = p => { const m = Math.round((Number(p) || 0) * 50); return `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
+  /* LA BULLE DES GROUPES : un clic sur un bloc du verre des groupes ouvre une bulle accrochée à lui — les groupes se font par
+     le local (ses places), par une taille maximale, ou par un nombre ; Lucie calcule et le verre se redessine aussitôt. */
+  const reglerAct = (ci, k, f) => changer(ci, c => ({ ...c, activites: c.activites.map((a, i) => (i === k ? poserGroupes(f(a), c) : a)) }));
+  const bulleGroupes = () => {
+    if (!bulle) return null;
+    const c = cours[bulle.ci], a = c?.activites[bulle.k];
+    if (!a) return null;
+    const mode = bulle.mode || (Number(a.groupes_force) > 0 ? 'nombre' : Number(a.max_groupe) > 0 && !a.type_local_id ? 'taille' : 'local');
+    const p = parEtudiant(a), cap = capDe(a), calc = calculGroupes(a, c);
+    const W = 320, x = Math.min(bulle.x + 12, window.innerWidth - W - 12), y = Math.min(bulle.y - 20, window.innerHeight - 330);
+    const segment = (m, l) => (
+      <button type="button" className={`px-3 h-8 text-second ${mode === m ? 'text-white' : ''}`} style={mode === m ? { background: 'var(--c-principal)' } : undefined}
+        onClick={() => setBulle(b => ({ ...b, mode: m }))}>{l}</button>);
+    return createPortal(
+      <div className="fixed z-[900] bg-white rounded-carte border shadow-flottant p-3 space-y-2 text-sm" style={{ left: x, top: Math.max(12, y), width: W, borderColor: 'var(--c-filet)' }}
+        onPointerDown={e => e.stopPropagation()}>
+        <div className="flex items-start gap-2"><b className="flex-1 min-w-0">{c.cours_code} · {a.activite_nom || 'activité'}<span className="block text-mention font-normal text-slate-500">{arrondi(p)} p. ({heures(p)}) par étudiant · {effectif} étudiant{effectif === 1 ? '' : 's'}</span></b>
+          <button type="button" className="text-slate-400 hover:text-slate-700" aria-label="Fermer" onClick={() => setBulle(null)}><IconX size={15} /></button></div>
+        <div className="text-mention text-slate-500">Comment fait-on les groupes ?</div>
+        <div className="inline-flex border rounded-champ overflow-hidden" style={{ borderColor: 'var(--c-filet)' }}>{segment('local', 'Par le local')}{segment('taille', 'Par une taille')}{segment('nombre', 'Un nombre')}</div>
+        {mode === 'local' && (
+          <div className="flex flex-wrap gap-1.5">
+            {(simu?.locaux || []).filter(t => Number(t.capacite) > 0).map(t => {
+              const on = Number(a.type_local_id) === Number(t.id) && !a.local_nom;
+              return <button key={t.id} type="button" className="px-2 h-7 rounded-full border text-second" style={on ? { borderColor: 'var(--c-principal)', color: 'var(--c-principal)', fontWeight: 600 } : { borderColor: 'var(--c-filet)' }}
+                onClick={() => reglerAct(bulle.ci, bulle.k, x0 => ({ ...x0, type_local_id: t.id, local_nom: null, local_choisi: true, max_groupe: null, groupes_force: null }))}>{t.libelle} · {t.capacite} pl.</button>;
+            })}
+            {!(simu?.locaux || []).some(t => Number(t.capacite) > 0) && <span className="text-mention text-slate-500">Aucun type de local avec des places : réglez-les dans Organisation → Locaux.</span>}
+          </div>)}
+        {mode === 'taille' && (
+          <label className="flex items-center gap-2">Au plus
+            <input type="number" min="1" className="controle !h-8 !w-20 text-right" defaultValue={a.max_groupe || ''} key={`t${bulle.k}`}
+              onBlur={e => { const n = Math.round(Number(e.target.value)); reglerAct(bulle.ci, bulle.k, x0 => ({ ...x0, max_groupe: n > 0 ? n : null, groupes_force: null })); }}
+              onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} /> étudiants par groupe</label>)}
+        {mode === 'nombre' && (
+          <div className="flex items-center gap-2">
+            <button type="button" className="bouton !h-8 !px-3" onClick={() => reglerAct(bulle.ci, bulle.k, x0 => ({ ...x0, groupes_force: Math.max(1, (Number(x0.groupes_force) || x0.groupes || 1) - 1) }))}>−</button>
+            <b className="tabular-nums w-8 text-center">{a.groupes}</b>
+            <button type="button" className="bouton !h-8 !px-3" onClick={() => reglerAct(bulle.ci, bulle.k, x0 => ({ ...x0, groupes_force: Math.min(30, (Number(x0.groupes_force) || x0.groupes || 1) + 1) }))}>+</button>
+            <span className="text-second text-slate-500">groupe{a.groupes > 1 ? 's' : ''}</span>
+            {Number(a.groupes_force) > 0 && <button type="button" className="text-second underline text-slate-500 ml-auto" onClick={() => reglerAct(bulle.ci, bulle.k, x0 => ({ ...x0, groupes_force: null }))}>revenir au calcul</button>}
+          </div>)}
+        <div className="pt-2 border-t text-second" style={{ borderColor: 'var(--c-filet)' }}>
+          {Number(a.groupes_force) > 0 ? <>Nombre choisi : <b>{a.groupes} groupe{a.groupes > 1 ? 's' : ''}</b>{aCritere(a, c) && calc !== a.groupes ? <span className="text-slate-500"> (le calcul donne {calc})</span> : null}</>
+            : aCritere(a, c) ? <>{effectif} ÷ {Math.min(...[cap, Number(a.max_groupe), Number(c.plafond_groupe)].filter(v => v > 0))} = <b>{calc} groupe{calc > 1 ? 's' : ''}</b></>
+            : <span style={{ color: 'var(--c-attente)' }}>Choisissez un local ou une taille : sans eux, Lucie ne calcule rien.</span>}
+          <span className="block text-slate-500">Professeurs : {arrondi(Number(a.periodes) || 0)} p. ({heures(Number(a.periodes) || 0)}), tous groupes.</span>
+        </div>
+      </div>, document.body);
+  };
   const etatSauve = etatAuto && <span className="text-second text-slate-500">{etatAuto}</span>;
 
   /* ÉTAPE 3 — LES MODALITÉS D'ÉVALUATION, À PART : un cadre par cours. Le mode s'enregistre seul ; la DUE, après confirmation. */
@@ -1479,6 +1538,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
           </span>)}
         <span className="flex-1" />
         {etape != null && etatSauve}
+        {bulleGroupes()}
         {peutEcrire && etape == null && <button className="bouton bouton-fort" disabled={(!modifies.size && !(autonomieReste > 0 && !(Number(u.autonomie_reservee) >= autonomieReste))) || enCours} onClick={enregistrer}>
           {enCours ? 'Enregistrement…' : modifies.size ? `Enregistrer (${modifies.size} cours)` : autonomieReste > 0 && !(Number(u.autonomie_reservee) >= autonomieReste) ? 'Décider de l’autonomie restante' : 'Enregistré'}</button>}
       </div>
