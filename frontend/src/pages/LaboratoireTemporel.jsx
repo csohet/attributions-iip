@@ -1515,7 +1515,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
 
   /* ÉTAPE 4 — LA SYNTHÈSE : ce que vit l'étudiant, activité par activité, dont l'évaluation ; le total de la grille par cours
      et pour l'UE ; le contrôle du dossier et de l'autonomie. */
-  if (etape === 4) {
+  if (etape === 5) {
     const lignes = cours.map(c => {
       const acts = c.activites.filter(a => !estHors(a));
       const total = sommeEtudiant(c), dp = Number(c.cours_per) || 0, aut = Number(c.autonomie_placee) || 0;
@@ -1562,6 +1562,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {!sansRetour && <button className="bouton" onClick={onRetour}><IconArrowLeft size={15} /> Activités dans l’année</button>}
+        {(etape == null || etape === 4) && <>
         <b className="text-sm text-iip-blue">{nomUE(u)}</b><span className="text-second text-slate-500 truncate">{u.ue_nom}</span>
         <span className="text-second text-slate-600 flex-none" title="L’effectif qui fait le calcul des groupes : l’effectif prévu de l’UE (Préparer l’année), sinon les inscrits">
           <b>{simu ? effectif : (u.nb_etudiants ?? '—')}</b> étudiant{effectif === 1 ? '' : 's'}{simu ? ` (${simu.selon})` : ''}</span>
@@ -1571,13 +1572,24 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               onChange={e => setEffSaisi(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') poserEffectif(); }} />
             <button className="bouton !h-8" disabled={String(effSaisi).trim() === ''} onClick={poserEffectif} title="Poser l’effectif prévu de cette UE : les groupes se recalculent">Poser l’effectif</button>
           </span>)}
+        {etape === 4 && (() => {
+          // LES LOCAUX, D'UN COUP D'ŒIL : chaque activité, son local et ses places (un clic sur son bloc les règle).
+          const locs = cours.flatMap(c => c.activites.filter(a => !estHors(a) && parEtudiant(a) > 0).map(a => {
+            const t = (simu?.locaux || []).find(x => Number(x.id) === Number(a.type_local_id));
+            const lib = a.local_nom || t?.libelle, pl = capDe(a);
+            return { cle: `${c.cours_code}-${a.activite_nom}`, txt: `${a.activite_nom || 'activité'} → ${lib ? `${lib}${pl ? ` · ${pl} pl.` : ''}` : Number(a.max_groupe) > 0 ? `groupes de ${a.max_groupe}` : 'à choisir'}`, manque: !lib && !(Number(a.max_groupe) > 0) };
+          }));
+          return <span className="flex flex-wrap items-center gap-1.5 basis-full text-second"><span className="text-slate-500">Locaux :</span>
+            {locs.map(l => <span key={l.cle} className="px-2 py-0.5 rounded-full border" style={{ borderColor: 'var(--c-filet)', color: l.manque ? 'var(--c-attente)' : undefined }}>{l.txt}</span>)}</span>;
+        })()}
+        </>}
         <span className="flex-1" />
         {etape != null && etatSauve}
         {bulleGroupes()}
         {peutEcrire && etape == null && <button className="bouton bouton-fort" disabled={(!modifies.size && !(autonomieReste > 0 && !(Number(u.autonomie_reservee) >= autonomieReste))) || enCours} onClick={enregistrer}>
           {enCours ? 'Enregistrement…' : modifies.size ? `Enregistrer (${modifies.size} cours)` : autonomieReste > 0 && !(Number(u.autonomie_reservee) >= autonomieReste) ? 'Décider de l’autonomie restante' : 'Enregistré'}</button>}
       </div>
-      {peutEcrire && (
+      {peutEcrire && (etape == null || etape === 1) && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-second text-slate-500 font-semibold">Glisser dans un cours :</span>
           {barre.map(t => (
@@ -1651,7 +1663,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             // LE CALCUL EN CLAIR, sous les jauges : ce que vaut l'autonomie, et pourquoi.
             const porteurs = cours.filter(c => Number(c.autonomie_placee) > 0).map(c => `${arrondi(Number(c.autonomie_placee))} p. × ${Math.max(1, Number(porteuse(c)?.groupes) || 1)} gr. (${porteuse(c)?.activite_nom || c.cours_code})`);
             // Le calcul ne se lit qu'à l'étape du temps (et dans le laboratoire) : ailleurs, il surchargerait.
-            const calcul = autonomieUE > 0 && (etape == null || etape === 2) && (
+            const calcul = autonomieUE > 0 && (etape == null || etape === 4) && (
               <div className="w-[176px] text-mention leading-snug text-slate-600 space-y-1 pt-1">
                 <div className="text-slate-500">Dossier : {parCours.map(x => `${x.code} ${x.dp} p.`).join(' · ')} · autonomie {autonomieUE} p.</div>
                 <div>Multiples : {parCours.map(x => `${x.code} ×${x.m}${x.entier ? '' : ' (pas entier)'}`).join(' · ')}</div>
@@ -1662,7 +1674,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             return (
               <div className="flex-none flex flex-col mr-2">
               <div className="flex gap-1">
-                {(() => {
+                {(etape == null || etape === 2) && (() => {
                   /* LA JAUGE DE BASE DE L'UE, EMPILÉE : en bas les cours du dossier, au-dessus l'autonomie du dossier ; ce qu'un étudiant
                      reçoit la remplit, le manque se voit en pointillés. */
                   const fin = Math.max(cible * 1.12, recu * 1.05, 1), y = x => `${Math.max(0, Math.min(100, (x / fin) * 100))}%`;
@@ -1690,10 +1702,10 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                       <span className="text-mention text-center leading-tight" style={{ color: et }}>{recu < cible - 0.25 ? `il manque ${arrondi(cible - recu)} p.` : recu > cible + 0.25 ? `${arrondi(recu - cible)} p. de trop` : 'complète'}</span>
                     </div>);
                 })()}
-                {autonomieUE > 0 ? jauge(v, min, max, <>autonomie<br />(professeurs)</>,
+                {(etape == null || etape === 4) && (autonomieUE > 0 ? jauge(v, min, max, <>autonomie<br />(professeurs)</>,
                   v < min - 0.5 ? `${arrondi(min - v)} p. pour le minimum` : marge > 0 ? `marge : ${marge} p.` : marge < 0 ? `${-marge} p. de trop` : 'maximum atteint',
                   `Autonomie des professeurs : ${v} p. placées · minimum ${min} · maximum ${max}. Un étudiant : ${arrondi(autonomiePrise)} sur ${autonomieUE} p.`)
-                  : <div className="w-[76px] text-mention text-slate-400 text-center pt-6">pas d’autonomie au dossier</div>}
+                  : <div className="w-[76px] text-mention text-slate-400 text-center pt-6">pas d’autonomie au dossier</div>)}
               </div>
               {calcul}
               </div>);
@@ -1729,7 +1741,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 {colonneNombres()}
               </div>)}
             {/* ENTRE LES DEUX VERRES, UNE FLÈCHE. */}
-            {etape !== 1 && <>
+            {(etape == null || etape === 4) && <>
             <div className="w-[36px] flex-none flex justify-center pt-10"><IconArrowRight size={22} style={{ color: 'var(--c-principal)' }} /></div>
             <div className="flex flex-col gap-2 min-w-[260px]" style={{ flex: '1.35 1 0' }}>
               <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Les groupes · {effectif} étudiant{effectif === 1 ? '' : 's'}</span>

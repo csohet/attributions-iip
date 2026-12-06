@@ -91,7 +91,7 @@ function ouvrirDUE(section, ue) {
 }
 
 export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitiale = 'verre', integre = false, onChange, annee: anneeImposee }) {
-  const ETAPE_DE = { activites: 1, temps: 2, modalites: 3, synthese: 4 };
+  const ETAPE_DE = { activites: 1, temps: 2, modalites: 3, groupes: 4, synthese: 5 };
   const [vue, setVue] = useState(({ verre: 'activites', evaluation: 'modalites' })[vueInitiale] || vueInitiale);
   const enVerre = !!ETAPE_DE[vue];
   const [labo, setLabo] = useState(null);
@@ -242,9 +242,9 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
   };
   useEffect(() => { if (enVerre) chargerLabo(); }, [section, ueNum, annee, enVerre]); // eslint-disable-line
 
-  /* L'UNITÉ SE CONÇOIT EN QUATRE ÉTAPES, ET L'ON ENTRE PAR LE VERRE : 1 les activités (sans temps) · 2 le temps, évaluation
-     comprise (0 = continue) · 3 les modalités d'évaluation · 4 la synthèse. */
-  const ETAPES = [['activites', 'Les activités'], ['temps', 'Le temps'], ['modalites', 'Les modalités'], ['synthese', 'La synthèse']];
+  /* L'UNITÉ SE CONÇOIT EN CINQ ÉTAPES, ET L'ON ENTRE PAR LE VERRE : 1 les types d'activités (sans calcul) · 2 la répartition du
+     temps, évaluation comprise (0 = continue) · 3 l'évaluation · 4 les groupes et les prévisions · 5 la synthèse. */
+  const ETAPES = [['activites', 'Les activités'], ['temps', 'Le temps'], ['modalites', 'L’évaluation'], ['groupes', 'Les groupes'], ['synthese', 'La synthèse']];
   const iVue = ETAPES.findIndex(([k]) => k === vue);
   const onglets = (
     <div className="flex items-center gap-3 flex-wrap">
@@ -267,8 +267,9 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
       {enVerre && (!labo ? <ChargementLucie texte="Lucie ouvre la structure de l’UE…" />
         : !labo.u ? <div className="text-sm text-slate-500">{labo.erreur || `L’UE ${ueNum} n’a pas encore de structure en ${annee} pour ${section}.`}</div>
         : <Suspense fallback={<ChargementLucie />}>
-            {vue === 'activites' && <p className="text-second text-slate-500">Glissez dans chaque cours les activités qu’il comprend, sans vous soucier du temps. Chaque cours a son évaluation.</p>}
-            {vue === 'temps' && <p className="text-second text-slate-500">Donnez à chaque activité son temps : tirez le haut d’une activité, ou cliquez-la pour taper ses périodes. Une évaluation à 0 est continue, dans le temps du cours.</p>}
+            {vue === 'activites' && <p className="text-second text-slate-500">Glissez dans chaque cours les types d’activités qu’il comprend — rien ne se calcule ici.</p>}
+            {vue === 'temps' && <p className="text-second text-slate-500">Répartissez les périodes du dossier entre les activités ; une évaluation à 0 est continue.</p>}
+            {vue === 'groupes' && <p className="text-second text-slate-500">Les étudiants prévus, les locaux et les groupes : cliquez un bloc du verre de droite pour le régler.</p>}
             <Verre sansRetour etape={ETAPE_DE[vue]} key={`${labo.u.cle}-${revVerre}`} u={labo.u} types={labo.types} annee={annee} section={section} peutEcrire={peutEcrire}
               onRetour={() => { setVue('detail'); charger(); }} onAnnee={() => {}} onEnregistre={() => { chargerLabo(); charger(); onChange?.(); }} />
             {vue === 'synthese' && <button type="button" className="bouton" onClick={() => { setVue('detail'); charger(); }}>Locaux et matériel des activités <IconArrowRight size={13} /></button>}
