@@ -1232,6 +1232,13 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     /* LE COURS GARDE AU MOINS SES PÉRIODES DU DOSSIER : les périodes de l'activité supprimée vont à l'activité de cours la plus
        longue ; la dernière activité de cours ne se supprime pas. */
     const src = sourceDe(c.activites, k), p = parEtudiant(a);
+    // L'ÉVALUATION NE SE SUPPRIME PAS : elle passe à 0 (continue), ses périodes reviennent au cours.
+    if (estEvalA(a)) {
+      if (!(p > 0)) { setAvis(`${c.cours_code} : l’évaluation est déjà à 0 (continue). Elle ne se supprime pas.`); return; }
+      if (!(await demander({ titre: `${c.cours_code} — l’évaluation`, message: `L’évaluation ne se supprime pas : elle passe à 0 (continue, dans le temps du cours) et ses ${arrondi(p)} p. reviennent à « ${src >= 0 ? c.activites[src].activite_nom || 'l’activité de cours' : 'l’activité de cours'} ».`, confirmer: 'Mettre à 0' }))) return;
+      reglerMode(ci, 'continue');
+      return;
+    }
     if (!estHors(a) && src < 0 && !estEvalA(a) && !estRemA(a)) { setAvis(`${c.cours_code} : c’est la dernière activité de cours — un cours garde au moins ses ${Number(c.cours_per) || 0} p. du dossier.`); return; }
     if (!(await demander({ titre: `${c.cours_code} — supprimer une activité`,
       message: `Supprimer « ${a.activite_nom || 'l’activité'} » (${arrondi(p)} p.) du cours ${c.cours_code} ?${!estHors(a) && src >= 0 && p > 0 ? ` Ses ${arrondi(p)} p. vont à « ${c.activites[src].activite_nom || 'l’activité de cours'} ».` : ''}`, confirmer: 'Supprimer' }))) return;
@@ -1257,7 +1264,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     menuContextuel(e, [
       { libelle: `Régler « ${a.activite_nom || 'l’activité'} »`, onClick: () => setChoix({ c: ci, k }) },
       null,
-      { libelle: derniereEval ? 'Supprimer — c’est la dernière activité de cours' : `Supprimer « ${a.activite_nom || 'l’activité'} »`, destructif: true, desactive: derniereEval,
+      { libelle: estEvalA(a) ? 'Mettre l’évaluation à 0 (continue)' : derniereEval ? 'Supprimer — c’est la dernière activité de cours' : `Supprimer « ${a.activite_nom || 'l’activité'} »`, destructif: !estEvalA(a), desactive: derniereEval || (estEvalA(a) && !(parEtudiant(a) > 0)),
         onClick: () => supprimerCouche(ci, k) },
     ]);
   }
