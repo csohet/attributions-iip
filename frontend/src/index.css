@@ -1962,15 +1962,21 @@ body .carte .carte + .carte, body .corps-fenetre .carte + .carte { border-top: 1
 
   main table[data-telephone="cartes"], main table[data-telephone="cartes"] > tbody { display: block; width: 100%; }
   main table[data-telephone="cartes"] > thead { display: none; }
-  main table[data-telephone="cartes"] > tbody > tr { display: block; padding: .55rem .75rem; border-bottom: 1px solid var(--c-filet, rgb(var(--gris-200))); }
-  main table[data-telephone="cartes"] > tbody > tr > td { display: flex; gap: .75rem; justify-content: space-between; align-items: baseline;
+  main table[data-telephone="cartes"] > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; padding: .55rem .75rem; border-bottom: 1px solid var(--c-filet, rgb(var(--gris-200))); }
+  main table[data-telephone="cartes"] > tbody > tr > td { flex: 1 1 100%; display: flex; gap: .75rem; justify-content: space-between; align-items: baseline;
     padding: .15rem 0 !important; border: 0 !important; text-align: right; min-width: 0; white-space: normal !important; }
-  main table[data-telephone="cartes"] > tbody > tr > td:first-child { font-weight: 600; text-align: left; justify-content: flex-start; }
+  /* La case à cocher se pose devant le nom, sur la même ligne. */
+  main table[data-telephone="cartes"] > tbody > tr > td:has(> input[type="checkbox"]:only-child),
+  main table[data-telephone="cartes"] > tbody > tr > td:has(> label:only-child > input[type="checkbox"]) { flex: 0 0 auto; margin-right: .6rem; }
+  main table[data-telephone="cartes"] > tbody > tr > td:first-child,
+  main table[data-telephone="cartes"] > tbody > tr > td:has(> input[type="checkbox"]:only-child) + td { font-weight: 600; text-align: left; justify-content: flex-start; flex: 1 1 0; }
+  main table[data-telephone="cartes"] > tbody > tr > td:has(> input[type="checkbox"]:only-child) + td::before { content: none !important; }
+  main table[data-telephone="cartes"] > tbody > tr[data-telephone-titre] > td::before { content: none !important; }
   main table[data-telephone="cartes"] > tbody > tr > td[data-label]:not(:first-child)::before { content: attr(data-label); color: var(--c-intertitre, rgb(var(--gris-500)));
     font-size: 12px; font-weight: 500; text-align: left; flex: none; max-width: 45%; }
   main table[data-telephone="cartes"] > tbody > tr > td:empty { display: none; }
   main table[data-telephone="cartes"] > tbody > tr[data-telephone-titre] { background: var(--c-fond_entete, rgb(var(--gris-100))); font-weight: 600; }
-  main table[data-telephone="cartes"] > tbody > tr[data-telephone-titre] > td { justify-content: flex-start; text-align: left; }
+  main table[data-telephone="cartes"] > tbody > tr[data-telephone-titre] > td { justify-content: flex-start; text-align: left; flex: 0 1 auto; }
   main table[data-telephone="cartes"] > tfoot { display: block; }
   main table[data-telephone="cartes"] > tfoot > tr { display: flex; flex-wrap: wrap; gap: .25rem .75rem; padding: .55rem .75rem; }
   main table[data-telephone="cartes"] > tfoot > tr > td { padding: 0 !important; border: 0 !important; }

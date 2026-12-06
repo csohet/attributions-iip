@@ -13,7 +13,7 @@ function intitules(t) {
   if (rangs.length !== 1) return null;
   const libs = [];
   for (const th of rangs[0].cells) {
-    const txt = (th.textContent || '').replace(/\s+/g, ' ').trim();
+    const txt = (th.textContent || '').replace(/[▲▼↑↓⇅]/g, '').replace(/\s+/g, ' ').trim();
     for (let k = 0; k < (th.colSpan || 1); k++) libs.push(txt);
   }
   return libs;
@@ -29,7 +29,9 @@ function preparer(t) {
   t.setAttribute('data-telephone', 'cartes');
   for (const tb of t.tBodies) {
     for (const tr of tb.rows) {
-      if (tr.cells.length === 1) { tr.setAttribute('data-telephone-titre', '1'); continue; }
+      // Une ligne de regroupement ou de total se lit comme un titre de section, sans intitulés.
+      if (tr.cells.length === 1 || /\b(tab-repere|groupe|repere|ligne-total)\b/.test(tr.className)
+        || [...tr.cells].some(c => (c.colSpan || 1) >= libs.length - 1)) { tr.setAttribute('data-telephone-titre', '1'); continue; }
       let col = 0;
       for (const td of tr.cells) {
         const lib = libs[col] || '';

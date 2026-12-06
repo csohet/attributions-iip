@@ -30,8 +30,7 @@ import {
   IconChecks, IconLock, IconGift,
   IconQrcode,
   IconCash, IconFileInvoice, IconCalendarDollar, IconMailDollar, IconAdjustmentsHorizontal,
-  IconUserMinus, IconFileDescription,
-} from '@tabler/icons-react';
+  IconUserMinus, IconFileDescription, IconPhone, IconMail } from '@tabler/icons-react';
 import { authHeaders, getAnnee, getUser } from '../lib/api.js';
 import PreviewModal from '../components/PreviewModal.jsx';
 import SchemaCapitalisationVue from '../components/SchemaCapitalisation.jsx';
@@ -2490,6 +2489,9 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
       large="ecran" onFermer={onClose}
       /* L'AVION, ET RIEN D'AUTRE : il ouvre le centre d'édition sur cet étudiant — dans le bandeau. */
       outils={<>
+        {/* JOINDRE L'ÉTUDIANT EN UN TOUCHER : appeler son GSM, écrire à son adresse d'école (sur téléphone, c'est le premier geste). */}
+        {data.gsm && <OutilFenetre Icone={IconPhone} titre={`Appeler ${data.gsm}`} href={`tel:${String(data.gsm).replace(/[^\d+]/g, '')}`} />}
+        {data.email_ecole && <OutilFenetre Icone={IconMail} titre={`Écrire à ${data.email_ecole}`} href={`mailto:${data.email_ecole}`} />}
         {/* L'ŒIL : la direction voit l'espace de l'étudiant, en lecture seule. */}
         {passeRole('admin') && <OutilFenetre Icone={IconEye} titre="Voir son espace étudiant (lecture seule)" onClick={() => voirEspaceEtudiant(id)} />}
         {/* LES PIÈCES DE L'ONGLET FINANCES, AU BANDEAU : note de frais, fiche d'inscription / reçu. */}
