@@ -1198,9 +1198,13 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       setAvis(`${c.cours_code} : ${a0.activite_nom || 'cette activité'} ne peut pas dépasser ${plafond} p. — le cours a ${Number(c.cours_per) || 0} p. au dossier et l’autonomie de l’UE n’a plus que ${arrondi(Math.max(0, autonomieUE - autres))} p. Diminuez d’abord une autre activité.`);
       n = plafond;
     }
+    // Plus bas : le cours ne descend pas sous son dossier — ce qui manquerait va à l'autre activité de cours la plus longue.
+    const dp = Number(c.cours_per) || 0, manque = !estHors(a0) && n < p0 ? Math.max(0, dp - (sommeEtudiant(c) - (p0 - n))) : 0;
+    const src = manque > 0 ? sourceDe(c.activites, k) : -1;
+    if (manque > 0 && src < 0) { n = arrondi(p0 - Math.max(0, sommeEtudiant(c) - dp)); setAvis(`${c.cours_code} : le cours garde au moins ses ${dp} p. du dossier.`); }
     if (champ) champ.value = arrondi(n);
     if (n === p0) return;
-    changer(ci, cc => ({ ...cc, activites: cc.activites.map((a, i) => (i === k ? { ...a, periodes: n * (a.groupes || 1) } : a)) }));
+    changer(ci, cc => ({ ...cc, activites: cc.activites.map((a, i) => (i === k ? { ...a, periodes: n * (a.groupes || 1) } : i === src ? { ...a, periodes: (parEtudiant(a) + manque) * (a.groupes || 1) } : a)) }));
   };
   /* ÉTAPE 2 : L'ÉVALUATION (ou la remédiation) GRANDIT EN PRENANT SUR L'ACTIVITÉ D'ENSEIGNEMENT LA PLUS LONGUE ; le total du
      cours ne bouge pas. Rend l'indice de cette activité, ou -1. */
@@ -1225,9 +1229,13 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   async function supprimerCouche(ci, k) {
     const c = cours[ci], a = c?.activites[k];
     if (!peutEcrire || !a) return;
-    if (estEvalA(a) && c.activites.filter(estEvalA).length === 1) { setAvis(`${c.cours_code} : l’évaluation ne se supprime pas — chaque cours garde son évaluation (à 0, elle est continue).`); return; }
-    if (!(await demander({ titre: `${c.cours_code} — supprimer une activité`, message: `Supprimer « ${a.activite_nom || 'l’activité'} » (${arrondi(parEtudiant(a))} p.) du cours ${c.cours_code} ?`, confirmer: 'Supprimer' }))) return;
-    changer(ci, cc => ({ ...cc, activites: cc.activites.filter((_, i) => i !== k) }));
+    /* LE COURS GARDE AU MOINS SES PÉRIODES DU DOSSIER : les périodes de l'activité supprimée vont à l'activité de cours la plus
+       longue ; la dernière activité de cours ne se supprime pas. */
+    const src = sourceDe(c.activites, k), p = parEtudiant(a);
+    if (!estHors(a) && src < 0 && !estEvalA(a) && !estRemA(a)) { setAvis(`${c.cours_code} : c’est la dernière activité de cours — un cours garde au moins ses ${Number(c.cours_per) || 0} p. du dossier.`); return; }
+    if (!(await demander({ titre: `${c.cours_code} — supprimer une activité`,
+      message: `Supprimer « ${a.activite_nom || 'l’activité'} » (${arrondi(p)} p.) du cours ${c.cours_code} ?${!estHors(a) && src >= 0 && p > 0 ? ` Ses ${arrondi(p)} p. vont à « ${c.activites[src].activite_nom || 'l’activité de cours'} ».` : ''}`, confirmer: 'Supprimer' }))) return;
+    changer(ci, cc => ({ ...cc, activites: cc.activites.map((x, i) => (!estHors(a) && i === src ? { ...x, periodes: (parEtudiant(x) + p) * (x.groupes || 1) } : x)).filter((_, i) => i !== k) }));
     setChoix(null);
   }
   /* AU CLAVIER : une couche choisie se supprime avec Suppr (ou ⌫) ; Échap la quitte. Pas pendant qu'on écrit dans un champ. */
@@ -1245,11 +1253,11 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   function menuCouche(e, ci, k) {
     const c = cours[ci], a = c.activites[k];
     if (!peutEcrire || !a) return;
-    const derniereEval = estEvalA(a) && c.activites.filter(estEvalA).length === 1;
+    const derniereEval = !estHors(a) && !estEvalA(a) && !estRemA(a) && sourceDe(c.activites, k) < 0;
     menuContextuel(e, [
       { libelle: `Régler « ${a.activite_nom || 'l’activité'} »`, onClick: () => setChoix({ c: ci, k }) },
       null,
-      { libelle: derniereEval ? 'Supprimer — chaque cours garde son évaluation' : `Supprimer « ${a.activite_nom || 'l’activité'} »`, destructif: true, desactive: derniereEval,
+      { libelle: derniereEval ? 'Supprimer — c’est la dernière activité de cours' : `Supprimer « ${a.activite_nom || 'l’activité'} »`, destructif: true, desactive: derniereEval,
         onClick: () => supprimerCouche(ci, k) },
     ]);
   }
@@ -1257,7 +1265,9 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     if (!peutEcrire) return;
     ev.preventDefault(); ev.stopPropagation();
     const a0 = cours[ci].activites[k], y0 = ev.clientY, p0 = parEtudiant(a0);
-    const mv = e => { const p = Math.max(1, Math.round(p0 + (y0 - e.clientY) / PX)); changer(ci, c => ({ ...c, activites: c.activites.map((a, i) => (i === k ? { ...a, periodes: p * a.groupes } : a)) })); };
+    // Le cours ne descend pas sous ses périodes du dossier.
+    const plancher = estHors(a0) ? 1 : Math.max(1, p0 - Math.max(0, sommeEtudiant(cours[ci]) - (Number(cours[ci].cours_per) || 0)));
+    const mv = e => { const p = Math.max(plancher, Math.round(p0 + (y0 - e.clientY) / PX)); changer(ci, c => ({ ...c, activites: c.activites.map((a, i) => (i === k ? { ...a, periodes: p * a.groupes } : a)) })); };
     const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); };
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
     setChoix({ c: ci, k });
@@ -1659,7 +1669,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                         Donner l’autonomie restante à cette activité{autonomieReste > 0 ? ` (+${autonomieReste} p.)` : ''}</button>
                     </>);
                   })()}
-                  {peutEcrire && <button className="bouton bouton-detruire" onClick={() => { changer(choix.c, c => ({ ...c, activites: c.activites.filter((_, i) => i !== choix.k) })); setChoix(null); }}>Retirer cette couche</button>}
+                  {peutEcrire && <button className="bouton bouton-detruire" onClick={() => supprimerCouche(choix.c, choix.k)}>Retirer cette couche</button>}
                   </div>
                 </div>)}
       </div>
