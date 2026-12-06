@@ -149,15 +149,18 @@ function Maintenant({ d, modifier }) {
         <div className="flex items-center gap-2 flex-wrap mb-2">
           <div className="intertitre">{jour === d.date ? 'La journée' : `La journée du ${libelleJour(jour)}`}</div>
           <span className="flex-1" />
-          <button type="button" className="bouton bouton-compact" onClick={() => decaler(-7)} title="Semaine précédente" aria-label="Semaine précédente">‹</button>
-          <div className="segments">
+          {/* Flèches et jours tiennent ensemble sur une ligne ; sur téléphone, les jours défilent entre les flèches. */}
+          <div className="flex flex-nowrap items-center gap-2 min-w-0 max-w-full">
+          <button type="button" className="bouton bouton-compact flex-none" onClick={() => decaler(-7)} title="Semaine précédente" aria-label="Semaine précédente">‹</button>
+          <div className="segments min-w-0 overflow-x-auto">
             {semaine.map((iso, k) => (
               <button key={iso} type="button" onClick={() => setJour(iso)} title={libelleJour(iso) + (iso === d.date ? ' — aujourd’hui' : '')}
                 className={jour === iso ? 'bg-iip-blue text-white font-semibold' : iso === d.date ? 'text-iip-blue font-semibold hover:bg-slate-50' : 'text-slate-600 hover:bg-slate-50'}>
                 {JOURS_COURTS[k]} {Number(iso.slice(8))}
               </button>))}
           </div>
-          <button type="button" className="bouton bouton-compact" onClick={() => decaler(7)} title="Semaine suivante" aria-label="Semaine suivante">›</button>
+          <button type="button" className="bouton bouton-compact flex-none" onClick={() => decaler(7)} title="Semaine suivante" aria-label="Semaine suivante">›</button>
+          </div>
           {jour !== d.date && <button type="button" className="bouton bouton-compact" onClick={() => setJour(d.date)}>Aujourd’hui</button>}
         </div>
         {!v ? <p className="text-sm text-slate-500">Chargement…</p>
