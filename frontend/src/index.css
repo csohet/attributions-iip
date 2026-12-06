@@ -1925,3 +1925,15 @@ body .carte .carte + .carte, body .corps-fenetre .carte + .carte { border-top: 1
 /* LA COCHE RONDE : un état en un point plein — le diplôme dans la liste des étudiants. */
 .pastille-rond { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; flex: none; color: #fff; background: rgb(var(--gris-400)); }
 .pastille-rond[data-etat="reussi"] { background: var(--c-reussi); }
+
+/* SUR TÉLÉPHONE, LUCIE SE RÉARRANGE D'ELLE-MÊME. La règle « une barre sur une seule ligne » vaut pour l'ordinateur et
+   l'iPad ; sous la largeur d'un téléphone, la barre passe sur plusieurs lignes (la recherche en pleine largeur, les choix
+   dessous), un tableau défile dans son cadre au lieu de pousser la page, et le contenu reprend la place des marges. */
+@media (max-width: 639px) {
+  main .flex-nowrap { flex-wrap: wrap !important; row-gap: .5rem; }
+  main .flex-nowrap > * { min-width: 0; max-width: 100%; }
+  main .flex-nowrap > .flex-1 { flex-basis: 100%; }
+  main .flex-nowrap > select, main .flex-nowrap > .segments { flex: 1 1 auto; }
+  main :is(.carte, .carte-plate, .overflow-hidden):has(> table, > div > table) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  main .gouttiere-rail { padding-left: .75rem !important; padding-right: .75rem !important; }
+}
