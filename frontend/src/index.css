@@ -1967,12 +1967,14 @@ body .carte .carte + .carte, body .corps-fenetre .carte + .carte { border-top: 1
   table[data-telephone="cartes"] > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; padding: .55rem .75rem; border-bottom: 1px solid var(--c-filet, rgb(var(--gris-200))); }
   table[data-telephone="cartes"] > tbody > tr > td { flex: 1 1 100%; display: flex; gap: .75rem; justify-content: space-between; align-items: baseline;
     padding: .15rem 0 !important; border: 0 !important; text-align: right; min-width: 0; white-space: normal !important; }
+  /* Une case cochée dans une carte garde une hauteur de ligne (le tableau la met à zéro) : sinon son intitulé chevauche la ligne d'au-dessus. */
+  table[data-telephone="cartes"] > tbody > tr > td:has(> input[type="checkbox"]:only-child) { line-height: 1.35; align-items: center; }
   /* La case à cocher se pose devant le nom, sur la même ligne. */
-  table[data-telephone="cartes"] > tbody > tr > td:has(> input[type="checkbox"]:only-child),
-  table[data-telephone="cartes"] > tbody > tr > td:has(> label:only-child > input[type="checkbox"]) { flex: 0 0 auto; margin-right: .6rem; }
+  table[data-telephone="cartes"] > tbody > tr > td:first-child:has(> input[type="checkbox"]:only-child),
+  table[data-telephone="cartes"] > tbody > tr > td:first-child:has(> label:only-child > input[type="checkbox"]) { flex: 0 0 auto; margin-right: .6rem; }
   table[data-telephone="cartes"] > tbody > tr > td:first-child,
-  table[data-telephone="cartes"] > tbody > tr > td:has(> input[type="checkbox"]:only-child) + td { font-weight: 600; text-align: left; justify-content: flex-start; flex: 1 1 0; }
-  table[data-telephone="cartes"] > tbody > tr > td:has(> input[type="checkbox"]:only-child) + td::before { content: none !important; }
+  table[data-telephone="cartes"] > tbody > tr > td:first-child:has(> input[type="checkbox"]:only-child) + td { font-weight: 600; text-align: left; justify-content: flex-start; flex: 1 1 0; }
+  table[data-telephone="cartes"] > tbody > tr > td:first-child:has(> input[type="checkbox"]:only-child) + td::before { content: none !important; }
   table[data-telephone="cartes"] > tbody > tr[data-telephone-titre] > td::before { content: none !important; }
   table[data-telephone="cartes"] > tbody > tr > td[data-label]:not(:first-child)::before { content: attr(data-label); color: var(--c-intertitre, rgb(var(--gris-500)));
     font-size: 12px; font-weight: 500; text-align: left; flex: none; max-width: 45%; }
