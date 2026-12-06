@@ -1356,9 +1356,11 @@ function EcrireDirection({ onEnvoye, onErreur, signature = '' }) {
     </div>
     {ouvert && (
       <FenetreEspace titre="Écrire à l’école" sous={choix ? `À ${choix[1].toLowerCase()}` : 'Choisissez à qui vous écrivez'} onFermer={() => setOuvert(false)}
-        pied={<div className="flex gap-2 justify-end w-full">
+        pied={<div className="flex gap-2 justify-end items-center w-full">
+          {(!a || !objet.trim() || !corps.trim()) && <span className="text-second text-slate-500 mr-auto min-w-0">
+            {!a ? 'Choisissez à qui vous écrivez.' : !objet.trim() ? 'Donnez un objet à votre message.' : 'Écrivez votre message.'}</span>}
           <button type="button" className="bouton" onClick={() => setOuvert(false)}>Annuler</button>
-          <button type="button" className="bouton bouton-fort" disabled={!a || !corps.trim() || enCours} onClick={envoyer}>Envoyer</button></div>}>
+          <button type="button" className="bouton bouton-fort" disabled={!a || !objet.trim() || !corps.trim() || enCours} onClick={envoyer}>Envoyer</button></div>}>
         <div className="space-y-3">
           <div className="space-y-1.5">
             {A_QUI.map(([k, nom, aide]) => (
@@ -1367,7 +1369,7 @@ function EcrireDirection({ onEnvoye, onErreur, signature = '' }) {
                 <span><b className="text-sm text-iip-texte">{nom}</b> <span className="text-second text-slate-500">{aide}</span></span>
               </label>))}
           </div>
-          <input className="controle w-full" placeholder="Objet (facultatif)" value={objet} maxLength={150} onChange={e => setObjet(e.target.value)} />
+          <input className="controle w-full" placeholder="Objet du message (obligatoire)" value={objet} maxLength={150} onChange={e => setObjet(e.target.value)} />
           {/* Le brouillon en gris clair : il disparaît dès que l'étudiant écrit. */}
           <textarea className="controle w-full !h-auto py-2" rows={9} value={corps} maxLength={5000} onChange={e => setCorps(e.target.value)}
             placeholder={`Madame, Monsieur,\n\n…\n\nVeuillez agréer, Madame, Monsieur, l’expression de mes salutations distinguées.\n\n${signature || 'Prénom NOM'}`} />

@@ -1142,6 +1142,7 @@ pub.post('/api/portail/messages/nouveau', connecte, exige('messages'), (req, res
   }
   const a = String(req.body?.a || '');
   if (!A_QUI[a]) return res.status(400).json({ error: 'Choisissez à qui écrire.' });
+  if (!objet) return res.status(400).json({ error: 'Donnez un objet à votre message.' });
   db.prepare('INSERT INTO message_reponse (message_id, etudiant_id, corps, objet, a) VALUES (0,?,?,?,?)').run(req.etudiant.id, corps, objet || `Message à ${A_QUI[a]}`, a);
   res.json({ ok: true });
 });
