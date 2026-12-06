@@ -8,7 +8,9 @@ import App from './App.jsx';
 import { Dialogues } from './lib/dialogue.jsx';
 import './index.css';
 import { installerNumeros } from './lib/numeros.js';
+import { installerTableauxTelephone } from './lib/tableauxTelephone.js';
 installerNumeros();
+installerTableauxTelephone();
 import { installerNomsDemo } from './lib/nomsDemo.js';
 installerNomsDemo();
 // LA TAILLE DE L'ÉCRAN : posée avant le premier rendu, pour ne pas sauter.

@@ -1947,3 +1947,42 @@ body .carte .carte + .carte, body .corps-fenetre .carte + .carte { border-top: 1
   .rail-telephone-place:not(:empty) { position: sticky; top: var(--barre-h, 3rem); z-index: 30; padding: .35rem .75rem;
     background: var(--c-fond_page, var(--page-fond, #F3F4F7)); border-bottom: 1px solid var(--c-filet, rgb(var(--gris-200))); }
 }
+
+/* LE MODE TÉLÉPHONE — tout Lucie utilisable sur un iPhone tenu droit, par des règles communes.
+   1. Les tuiles et les grilles passent l'une sous l'autre (une vraie grille de données, classe `grille-fixe`, garde ses colonnes).
+   2. Un tableau ordinaire devient une pile de cartes (lib/tableauxTelephone.js pose `data-label`) ; une grande grille défile de côté.
+   3. Les fenêtres prennent tout l'écran ; les champs passent à 16 px (sinon l'iPhone zoome à chaque saisie) ; les cibles
+      se touchent au doigt. */
+@media (max-width: 639px) {
+  main .grid:not(.grille-fixe) { grid-template-columns: minmax(0, 1fr) !important; }
+  main .grid:not(.grille-fixe) > * { grid-column: auto !important; }
+  main [class*="columns-2"], main [class*="columns-3"] { columns: 1 !important; }
+  main .flex:has(> .bloc-etat + .bloc-etat):not(.flex-col) { flex-wrap: wrap; }
+  main .flex:has(> .bloc-etat + .bloc-etat):not(.flex-col) > .bloc-etat { flex: 1 1 100%; }
+
+  main table[data-telephone="cartes"], main table[data-telephone="cartes"] > tbody { display: block; width: 100%; }
+  main table[data-telephone="cartes"] > thead { display: none; }
+  main table[data-telephone="cartes"] > tbody > tr { display: block; padding: .55rem .75rem; border-bottom: 1px solid var(--c-filet, rgb(var(--gris-200))); }
+  main table[data-telephone="cartes"] > tbody > tr > td { display: flex; gap: .75rem; justify-content: space-between; align-items: baseline;
+    padding: .15rem 0 !important; border: 0 !important; text-align: right; min-width: 0; white-space: normal !important; }
+  main table[data-telephone="cartes"] > tbody > tr > td:first-child { font-weight: 600; text-align: left; justify-content: flex-start; }
+  main table[data-telephone="cartes"] > tbody > tr > td[data-label]:not(:first-child)::before { content: attr(data-label); color: var(--c-intertitre, rgb(var(--gris-500)));
+    font-size: 12px; font-weight: 500; text-align: left; flex: none; max-width: 45%; }
+  main table[data-telephone="cartes"] > tbody > tr > td:empty { display: none; }
+  main table[data-telephone="cartes"] > tbody > tr[data-telephone-titre] { background: var(--c-fond_entete, rgb(var(--gris-100))); font-weight: 600; }
+  main table[data-telephone="cartes"] > tbody > tr[data-telephone-titre] > td { justify-content: flex-start; text-align: left; }
+  main table[data-telephone="cartes"] > tfoot { display: block; }
+  main table[data-telephone="cartes"] > tfoot > tr { display: flex; flex-wrap: wrap; gap: .25rem .75rem; padding: .55rem .75rem; }
+  main table[data-telephone="cartes"] > tfoot > tr > td { padding: 0 !important; border: 0 !important; }
+  main table[data-telephone="defiler"] { min-width: max-content; }
+  main :is(div, section):has(> table[data-telephone="defiler"]) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+  main button, main .bouton, main .controle { min-height: 40px; }
+  main input[type="checkbox"], main input[type="radio"] { width: 20px; height: 20px; }
+
+  [role="dialog"]:has(> .fenetre-lucie) { padding: 0 !important; }
+  .fenetre-lucie { width: 100vw !important; max-width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important;
+    border-radius: 0 !important; }
+  .titre-ecran { font-size: 20px !important; }
+}
