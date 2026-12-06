@@ -1623,9 +1623,34 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             const marge = arrondi(max - v);
             return (
               <div className="flex-none flex gap-1 mr-2">
-                {jauge(recu, cible, cible, <>l’UE<br />(un étudiant)</>,
-                  recu < cible - 0.25 ? `il manque ${arrondi(cible - recu)} p.` : recu > cible + 0.25 ? `${arrondi(recu - cible)} p. de trop` : 'complète',
-                  `Un étudiant reçoit ${recu} p. : ${dossier} p. de cours au dossier et ${autonomieUE} p. d’autonomie à dépenser (${cible} p.).`)}
+                {(() => {
+                  /* LA JAUGE DE BASE DE L'UE, EMPILÉE : en bas les cours du dossier, au-dessus l'autonomie du dossier ; ce qu'un étudiant
+                     reçoit la remplit, le manque se voit en pointillés. */
+                  const fin = Math.max(cible * 1.12, recu * 1.05, 1), y = x => `${Math.max(0, Math.min(100, (x / fin) * 100))}%`;
+                  const et = etatDe(recu, cible, cible), cRecu = Math.min(recu, dossier), aRecu = Math.max(0, Math.min(recu, cible) - dossier);
+                  return (
+                    <div className="flex flex-col items-center gap-1 w-[84px]" title={`Le dossier : ${dossier} p. de cours + ${autonomieUE} p. d’autonomie = ${cible} p. Un étudiant en reçoit ${recu}.`}>
+                      <span className="text-mention text-slate-500 text-center leading-tight">l’UE<br />(un étudiant)</span>
+                      <div className="relative flex gap-1" style={{ height: H }}>
+                        <span className="relative w-3 h-full rounded-full overflow-visible" style={{ background: 'rgb(var(--gris-200, 226 232 240))' }}>
+                          <span className="absolute left-0 right-0 bottom-0 rounded-b-full" style={{ height: y(dossier), background: 'color-mix(in srgb, var(--c-principal) 18%, transparent)' }} />
+                          {autonomieUE > 0 && <span className="absolute left-0 right-0" style={{ bottom: y(dossier), height: `calc(${y(cible)} - ${y(dossier)})`, background: 'color-mix(in srgb, var(--c-reussi) 22%, transparent)' }} />}
+                          <span className="absolute left-0 right-0 bottom-0 rounded-b-full" style={{ height: y(cRecu), background: 'var(--c-principal)' }} />
+                          {aRecu > 0 && <span className="absolute left-0 right-0" style={{ bottom: y(dossier), height: `calc(${y(dossier + aRecu)} - ${y(dossier)})`, background: 'var(--c-reussi)' }} />}
+                          {recu > cible + 0.25 && <span className="absolute left-0 right-0" style={{ bottom: y(cible), height: `calc(${y(recu)} - ${y(cible)})`, background: 'var(--c-refuse)' }} />}
+                          {recu < cible - 0.25 && <span className="absolute -left-[3px] -right-[3px] rounded-[3px] border-2 border-dashed" title={`il manque ${arrondi(cible - recu)} p.`}
+                            style={{ bottom: y(recu), height: `calc(${y(cible)} - ${y(recu)})`, borderColor: 'var(--c-attente)' }} />}
+                        </span>
+                        <span className="relative w-14 h-full text-mention tabular-nums text-slate-500">
+                          <span className="absolute left-0 leading-tight" style={{ bottom: `calc(${y(dossier / 2)} - 7px)` }}>cours<br />{dossier}</span>
+                          {autonomieUE > 0 && <span className="absolute left-0 leading-tight" style={{ bottom: `calc(${y(dossier + autonomieUE / 2)} - 7px)`, color: 'var(--c-reussi)' }}>aut. {autonomieUE}</span>}
+                        </span>
+                      </div>
+                      <b className="text-second tabular-nums" style={{ color: et }}>{recu} / {cible} p.</b>
+                      <span className="text-mention tabular-nums text-slate-500">{heures(recu)}</span>
+                      <span className="text-mention text-center leading-tight" style={{ color: et }}>{recu < cible - 0.25 ? `il manque ${arrondi(cible - recu)} p.` : recu > cible + 0.25 ? `${arrondi(recu - cible)} p. de trop` : 'complète'}</span>
+                    </div>);
+                })()}
                 {autonomieUE > 0 ? jauge(v, min, max, <>autonomie<br />(professeurs)</>,
                   v < min - 0.5 ? `${arrondi(min - v)} p. pour le minimum` : marge > 0 ? `marge : ${marge} p.` : marge < 0 ? `${-marge} p. de trop` : 'maximum atteint',
                   `Autonomie des professeurs : ${v} p. placées · minimum ${min} (${autonomieUE} p. du dossier${mMin > 1 ? ` × ${mMin} groupes` : ''}) · maximum ${max} (20 % du total organisé : ${organisees} p. de cours + l’autonomie). Un étudiant : ${arrondi(autonomiePrise)} sur ${autonomieUE} p.`)
