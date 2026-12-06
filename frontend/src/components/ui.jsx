@@ -321,8 +321,11 @@ function RailTelephone({ sections, actions, titre, surAccueil }) {
   const [menu, setMenu] = useState(false);
   const [groupe, setGroupe] = useState(null);
   const items = (sections || []).flatMap(sec => sec?.items || []).filter(i => !i.cache);
-  const actifAvecTiroir = items.find(i => i.sous?.length && (i.actif || i.sous.some(x => x.actif)));
-  const ouvert = items.find(i => i.key === groupe) || actifAvecTiroir;
+  // Le tiroir des outils de l'écran (tiroirEcran) n'est pas une rubrique à déplier : il a sa ligne à lui.
+  const groupeActif = it => !!(it.actif || (!it.tiroirEcran && (it.sous || []).some(x => x.actif)));
+  const actifAvecTiroir = items.find(i => i.sous?.length && !i.tiroirEcran && groupeActif(i));
+  const ouvert = items.find(i => i.key === groupe && !i.tiroirEcran) || actifAvecTiroir
+    || items.find(i => i.tiroirEcran && i.sous?.length);
   const pastille = (it, clic, actif) => (
     <button key={it.key} type="button" onClick={clic} disabled={it.bloque || undefined}
       className={`flex-none whitespace-nowrap px-3 h-8 rounded-champ text-second border ${actif
@@ -336,8 +339,8 @@ function RailTelephone({ sections, actions, titre, surAccueil }) {
       <div className="flex items-center gap-1.5">
         <div className="flex gap-1.5 overflow-x-auto flex-1 min-w-0 py-1">
           {items.map(it => pastille(it,
-            it.sous?.length ? () => setGroupe(g => (g === it.key ? null : it.key)) : it.onClick,
-            !!(it.actif || (it.sous || []).some(x => x.actif))))}
+            it.sous?.length && !it.tiroirEcran ? () => setGroupe(g => (g === it.key ? null : it.key)) : it.onClick,
+            groupeActif(it)))}
         </div>
         {!!actions.length && (
           <button type="button" onClick={() => setMenu(true)} aria-label={`Outils — ${titre || ''}`}

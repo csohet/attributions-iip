@@ -45,7 +45,7 @@ function preparer(t) {
 export function installerTableauxTelephone() {
   if (typeof document === 'undefined' || !window.MutationObserver || !window.matchMedia) return;
   const m = window.matchMedia(REQUETE_TELEPHONE);
-  const tout = () => { if (m.matches) document.querySelectorAll('main table').forEach(preparer); };
+  const tout = () => { if (m.matches) document.querySelectorAll('main table, .fenetre-lucie table').forEach(preparer); };
   let attente = null;
   new MutationObserver(() => { if (attente) return; attente = requestAnimationFrame(() => { attente = null; tout(); }); })
     .observe(document.body, { childList: true, subtree: true });

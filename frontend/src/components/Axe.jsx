@@ -276,6 +276,8 @@ export default function Axe({ titre, question, icone, onglets, ongletInitial,
         items: visibles.map((o, i) => ({
           ...entreeRubrique(o),
           sous: (i === visibles.length - 1 && sousOutils.length) ? sousOutils : undefined,
+          // Ce tiroir porte les outils de l'écran ouvert, pas les étapes de la rubrique : le téléphone les range à part.
+          tiroirEcran: (i === visibles.length - 1 && sousOutils.length) ? true : undefined,
         })),
       };
 
