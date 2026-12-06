@@ -3934,7 +3934,8 @@ export default function Etudiants() {
                   {/* LE NIVEAU EN TÊTE DU TRAIN :
                       plus de colonne Niveau ni PAE ; le mot court ouvre le train, le diplôme est une coche (détail
                       au survol), les gestes (PAE, espace, désinscrire, fiche) sont regroupés au bout de la ligne. */}
-                  <td className="px-3 py-1">
+                  {/* Sur téléphone : le train sur toute la largeur, sans intitulé, et il défile de côté. */}
+                  <td className="px-3 py-1 cellule-train" data-label="">
                     <div className="flex items-center gap-1.5">
                       {e.niveau_libelle ? (
                         <span className="text-xs font-bold whitespace-nowrap rounded-full h-5 px-2 min-w-[3.6rem] inline-flex items-center justify-center flex-none"
@@ -3960,7 +3961,8 @@ export default function Etudiants() {
                         : <FriseParcours ues={frises?.sections?.[frises?.etats?.[e.id]?.s]} codes={frises?.etats?.[e.id]?.c} ects={frises?.etats?.[e.id]?.ects ?? null} />}
                     </div>
                   </td>
-                  <td className="px-1 py-1 whitespace-nowrap text-right" onClick={ev => ev.stopPropagation()}>
+                  {/* Sur téléphone, ces gestes vivent dans la fiche (barre bleue) : toucher la ligne l'ouvre. */}
+                  <td className="px-1 py-1 whitespace-nowrap text-right sans-telephone" onClick={ev => ev.stopPropagation()}>
                     <button type="button" className="p-0.5 rounded hover:bg-slate-100 align-middle"
                       onClick={() => setRevuePAE([{ id: e.id, nom: e.nom, prenom: e.prenom,
                         section: e.section_rattachement || null, niveau: e.niveau || null }])}

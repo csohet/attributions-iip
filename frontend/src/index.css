@@ -2011,3 +2011,16 @@ tr.repere-employeur[data-employeur="helb"] { --e-emp: var(--c-helb, #D14F8A); }
 tr.repere-employeur > td:first-child { position: relative; color: var(--e-emp); }
 tr.repere-employeur > td:first-child::before { content: ""; position: absolute; left: 0; top: 0; width: 56px; height: 2px; background: var(--e-emp); pointer-events: none; }
 tr.repere-employeur > td:first-child::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 16px; background: var(--e-emp); pointer-events: none; }
+
+/* SUR TÉLÉPHONE : une cellule sans intitulé (data-label=""), un train de parcours qui défile, des gestes qui restent dans la fiche,
+   et une rangée d'onglets qui défile seule — jamais la fenêtre entière de côté. */
+@media (max-width: 639px) {
+  table[data-telephone="cartes"] > tbody > tr > td[data-label=""]::before { content: none !important; }
+  td.cellule-train { min-width: 0; }
+  td.cellule-train > div { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .sans-telephone { display: none !important; }
+  .corps-fenetre { overflow-x: hidden; }
+  :is(div, nav):has(> .onglet-page) { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; max-width: 100%; }
+  :is(div, nav):has(> .onglet-page) > .onglet-page { flex: none; white-space: nowrap; }
+  .corps-fenetre :is(.overflow-x-auto) { max-width: 100%; }
+}
