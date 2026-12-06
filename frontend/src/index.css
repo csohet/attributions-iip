@@ -1610,6 +1610,8 @@ table[data-numeros="oui"] thead tr > th:first-child { white-space: nowrap; }
 
 /* L'ENTRÉE DES ESPACES : une seule carte ; les formulaires posés dedans n'ont pas de cadre à eux. */
 .entree-espace .carte { border: 0; background: transparent; padding: 0; }
+/* Une carte aplatie dans la carte d'entrée n'est plus une carte : pas d'angle (thème Campus), qui se posait sur le texte. */
+.entree-espace .carte::before, .entree-espace .carte::after { content: none !important; }
 
 /* LA LISTE À LISERÉ GARDE SON DESSIN. La règle « un bloc
    neutre perd son cadre et sa marge » ne vaut pas pour une ligne de liste : même marge pour toutes, pas de liseré gris pour ce
