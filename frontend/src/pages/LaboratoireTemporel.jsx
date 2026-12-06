@@ -1130,6 +1130,27 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       sans.forEach(ci => changer(ci, cc => ({ ...cc, activites: [...cc.activites, { activite_id: tEv.id, activite_nom: tEv.libelle, activite_role: tEv.role || null, periodes: 0, groupes: 1, vu_etudiant: 1, nature: 'evaluation' }] })));
     })();
   }, [etape]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* ÉTAPE 2 : LA LIMITE ENTRE DEUX MODULES SE TIRE. Ce que l'activité du dessous gagne, celle du dessus le perd ;
+     le total du cours ne bouge pas (une évaluation peut descendre à 0, elle devient continue). */
+  function tirerLimite(ev, ci, k, k2) {
+    if (!peutEcrire) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const a0 = cours[ci].activites[k], b0 = cours[ci].activites[k2], y0 = ev.clientY, p0 = parEtudiant(a0), q0 = parEtudiant(b0);
+    const bas = a => (estEvalA(a) ? 0 : 1);
+    const mv = e => {
+      let d = Math.round((y0 - e.clientY) / PX);
+      d = Math.max(bas(a0) - p0, Math.min(q0 - bas(b0), d));
+      changer(ci, c => ({ ...c, activites: c.activites.map((a, i) => (i === k ? { ...a, periodes: (p0 + d) * a.groupes } : i === k2 ? { ...a, periodes: (q0 - d) * a.groupes } : a)) }));
+    };
+    const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); };
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+    setChoix({ c: ci, k });
+  }
+  const poserNombre = (ci, k, v) => {
+    const n = Math.max(0, Math.round(Number(String(v).replace(',', '.')) * 2) / 2);
+    if (!Number.isFinite(n)) return;
+    changer(ci, c => ({ ...c, activites: c.activites.map((a, i) => (i === k ? { ...a, periodes: n * (a.groupes || 1) } : a)) }));
+  };
   function tirer(ev, ci, k) {
     if (!peutEcrire) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -1145,8 +1166,10 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   const GAP = 0, GAP_COURS = 10, GAP_GROUPES = 3;
   // UNE ACTIVITÉ SANS TEMPS (étape 1, ou évaluation continue à 0) reste visible : une bande mince.
   const BANDE0 = 18;
-  const hA = a => (parEtudiant(a) > 0 ? parEtudiant(a) * PX : BANDE0);
-  const hauteurCours = c => Math.max(capacite(c), sommeEtudiant(c)) * PX + Math.max(0, c.activites.length - 1) * GAP + c.activites.filter(a => !estHors(a) && !(parEtudiant(a) > 0)).length * BANDE0;
+  // ÉTAPE 1 : des bandes de même hauteur, le temps n'y est pas encore.
+  const BANDE1 = 30;
+  const hA = a => (etape === 1 ? BANDE1 : parEtudiant(a) > 0 ? parEtudiant(a) * PX : BANDE0);
+  const hauteurCours = c => etape === 1 ? Math.max(1, c.activites.filter(a => !estHors(a)).length) * BANDE1 : Math.max(capacite(c), sommeEtudiant(c)) * PX + Math.max(0, c.activites.length - 1) * GAP + c.activites.filter(a => !estHors(a) && !(parEtudiant(a) > 0)).length * BANDE0;
   const colonne = cote => (
     <div className="flex flex-col-reverse w-full" style={{ gap: GAP_COURS }}>
       {cours.map((c, ci) => {
@@ -1167,8 +1190,22 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               return cote === 'g' ? (
                 <div key={k} className={`relative flex-none flex ${autC > 0 && k === iHaut ? 'items-end pb-1' : 'items-center'} gap-2 px-3 cursor-pointer text-white text-xs font-semibold whitespace-nowrap overflow-hidden`}
                   style={{ height: h, background: col, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })} title={`${a.activite_nom || 'activité'} — ${arrondi(p)} p. par étudiant`}>
-                  {h > 15 && <><span className="truncate">{a.activite_nom || 'activité'}</span><span className="flex-1" /><span className="tabular-nums">{p > 0 ? `${arrondi(p)} p.` : (estEvalA(a) && etape !== 1 ? '0 p. · continue' : 'sans temps')}</span></>}
-                  {peutEcrire && <div className="absolute left-0 right-0 top-0 h-[6px] cursor-ns-resize z-10 hover:bg-white/30" onPointerDown={e => tirer(e, ci, k)} title="Tirer : les périodes" />}
+                  {h > 15 && <><span className="truncate">{a.activite_nom || 'activité'}</span><span className="flex-1" />
+                    {etape === 1 ? null : etape === 2 && peutEcrire ? (
+                      <span className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+                        <input key={`${ci}-${k}-${p}`} type="number" min={0} step={0.5} defaultValue={arrondi(p)} aria-label={`Périodes de ${a.activite_nom || 'l’activité'}`}
+                          className="w-14 h-6 rounded-[5px] px-1 text-right tabular-nums text-xs font-semibold text-iip-texte bg-white/90 border-0"
+                          onBlur={e => poserNombre(ci, k, e.target.value)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
+                        <span>p.{!(p > 0) && estEvalA(a) ? ' · continue' : ''}</span></span>)
+                      : <span className="tabular-nums">{p > 0 ? `${arrondi(p)} p.` : (estEvalA(a) ? '0 p. · continue' : 'sans temps')}</span>}</>}
+                  {peutEcrire && etape !== 1 && (() => {
+                    // La limite avec l'activité du dessus se tire ; la plus haute garde sa poignée qui change le total.
+                    const k2 = c.activites.findIndex((x, i) => i > k && !estHors(x));
+                    return etape === 2 && k2 >= 0
+                      ? <div className="absolute left-0 right-0 -top-[4px] h-[9px] cursor-row-resize z-20 flex items-center justify-center group" onPointerDown={e => tirerLimite(e, ci, k, k2)} title="Tirer la limite : ce que l’une gagne, l’autre le perd">
+                          <span className="w-10 h-[3px] rounded-full bg-white/70 group-hover:bg-white" /></div>
+                      : <div className="absolute left-0 right-0 top-0 h-[6px] cursor-ns-resize z-10 hover:bg-white/30" onPointerDown={e => tirer(e, ci, k)} title="Tirer : les périodes" />;
+                  })()}
                 </div>) : (
                 <div key={k} className="flex-none flex cursor-pointer" style={{ height: h, gap: GAP_GROUPES, boxShadow: ombre }} onClick={() => setChoix({ c: ci, k })}>
                   {Array.from({ length: Math.min(30, a.groupes || 1) }, (_, g) => (
@@ -1178,13 +1215,13 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                     </div>))}
                 </div>);
             })}
-            {Number(c.autonomie_placee) > 0 && (() => {
+            {etape !== 1 && Number(c.autonomie_placee) > 0 && (() => {
               const aut = Number(c.autonomie_placee) || 0, hAut = Math.min(hauteurCours(c), aut * PX);
               return <div className="absolute inset-x-0 top-0 pointer-events-none z-10 flex items-start justify-start px-3 pt-0.5 text-white text-mention font-semibold"
                 style={{ height: hAut, background: 'repeating-linear-gradient(135deg, rgb(255 255 255 / 0.28) 0 4px, transparent 4px 9px)' }}
                 title={`dont ${arrondi(aut)} p. d’autonomie`}>{cote === 'g' && hAut > 14 && autNomme ? `dont autonomie · ${arrondi(aut)} p.` : ''}</div>;
             })()}
-            {manque > 0 && <div className="flex-none flex items-center justify-center border-2 border-dashed text-xs font-semibold"
+            {etape !== 1 && manque > 0 && <div className="flex-none flex items-center justify-center border-2 border-dashed text-xs font-semibold"
               style={{ height: Math.max(0, manque * PX - GAP), borderColor: 'var(--c-attente)', color: 'var(--c-attente)' }}>{cote === 'g' && manque * PX > 16 ? `à remplir · ${manque} p.` : ''}</div>}
           </div>);
       })}
@@ -1386,12 +1423,13 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
               {colonne('g')}
             </div>
             {/* ENTRE LES DEUX VERRES, UNE FLÈCHE. */}
+            {etape !== 1 && <>
             <div className="w-[36px] flex-none flex justify-center pt-10"><IconArrowRight size={22} style={{ color: 'var(--c-principal)' }} /></div>
             <div className="flex flex-col gap-2 min-w-[260px]" style={{ flex: '1.35 1 0' }}>
               <span className="text-mention text-slate-500 uppercase tracking-wide font-semibold">Les groupes · {effectif} étudiant{effectif === 1 ? '' : 's'}</span>
               {colonne('d')}
             </div>
-            {etiquettes('d')}
+            {etiquettes('d')}</>}
           </div>
           {/* HORS DU DOSSIER : à part, sous les verres — comptées pour le professeur, ni dans le cours ni dans l'autonomie. */}
           {cours.some(c => c.activites.some(estHors)) && (
