@@ -1607,10 +1607,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
           aucun trait dedans ; cliquer une couche ouvre son réglage dans une fenêtre. */}
       <div className="carte p-4 overflow-x-auto" onDoubleClick={onAnnee} title="Double-clic : revenir à l’année">
         <div className="flex gap-3 items-start min-w-[1100px]">
-            {/* LA JAUGE DE L'AUTONOMIE, DEBOUT (le dessin des attributions) : la bande verte va du minimum au maximum que la règle
-                des attributions permet aux professeurs (autonomie du dossier × le multiple que tous les cours atteignent, × celui du
-                cours le plus dédoublé) ; le trait dit où l'on en est. Ce qui reste entre le trait et le maximum est la marge à dépenser. */}
-          {(() => {
+            {/* LES JAUGES DE L'UE ET DE L'AUTONOMIE, DEBOUT ; pas à l'étape 1, où le temps n'est pas encore posé. */}
+          {etape !== 1 && (() => {
             /* LA RÈGLE DE L'AUTONOMIE (Charles) : une UE de 100 p. dont 20 d'autonomie — dédoubler le cours de 80 p. (A/B), c'est
                DOUBLER l'autonomie (40 p. sur 200, toujours 20 %).
                — dédoublement d'un cours = le plus petit nombre de groupes de ses activités (qui ont du temps) ; de l'UE = le plus petit de ses cours ;
@@ -1652,8 +1650,10 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
             const marge = arrondi(max - v);
             // LE CALCUL EN CLAIR, sous les jauges : ce que vaut l'autonomie, et pourquoi.
             const porteurs = cours.filter(c => Number(c.autonomie_placee) > 0).map(c => `${arrondi(Number(c.autonomie_placee))} p. × ${Math.max(1, Number(porteuse(c)?.groupes) || 1)} gr. (${porteuse(c)?.activite_nom || c.cours_code})`);
-            const calcul = autonomieUE > 0 && (
+            // Le calcul ne se lit qu'à l'étape du temps (et dans le laboratoire) : ailleurs, il surchargerait.
+            const calcul = autonomieUE > 0 && (etape == null || etape === 2) && (
               <div className="w-[176px] text-mention leading-snug text-slate-600 space-y-1 pt-1">
+                <div className="text-slate-500">Dossier : {parCours.map(x => `${x.code} ${x.dp} p.`).join(' · ')} · autonomie {autonomieUE} p.</div>
                 <div>Multiples : {parCours.map(x => `${x.code} ×${x.m}${x.entier ? '' : ' (pas entier)'}`).join(' · ')}</div>
                 <div>Minimum : {mMin > 1 ? <>tous les cours sont au moins ×{mMin}, l’autonomie aussi — </> : <>un cours au moins reste simple — </>}<b>{autonomieUE} × {mMin} = {min} p.</b></div>
                 <div>Maximum : {autonomieUE} p.{parCours.filter(x => x.m > 1).map(x => ` + ${x.part} × ${x.m - 1} (${x.code})`).join('')} = <b>{max} p.</b></div>
