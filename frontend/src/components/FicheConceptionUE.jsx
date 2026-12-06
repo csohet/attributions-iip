@@ -100,6 +100,7 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
   const [cours, setCours] = useState([]);
   const [modifies, setModifies] = useState(new Set());
   const [occupe, setOccupe] = useState(false);
+  const [evalPour, setEvalPour] = useState(null);   // le cours dont on règle l'évaluation (petit écran)
 
   const charger = () => appel(`/api/grille/conception?section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}&ue_num=${ueNum}`)
     .then(x => { setD(x); setModifies(new Set());
@@ -172,18 +173,45 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
     changer(code, c => ({ ...c, activites: [...c.activites, { id: null, activite_id: t?.id || null, libelle: t?.libelle || '', nature,
       periodes_groupe: quoi === 'evaluation' ? 4 : quoi === 'enseignement' ? 0 : 2, groupes: 1, vu_etudiant: true, type_local_id: null, max_groupe: null,
       autonomie: quoi === 'autonomie' }] }));
+    // UNE ÉVALUATION AJOUTÉE POSE SES QUESTIONS : continue ou examen, sa forme, la remédiation, la seconde session.
+    if (quoi === 'evaluation') setEvalPour(code);
   };
+  /** Le corps envoyé à PUT /api/grille/cours pour un cours. */
+  const corpsCours = c => ({ annee_scolaire: annee, section, ue_num: ueNum, num_organisation: 1,
+    cours_code: c.cours_code, autonomie_placee: autonomieMarquee(c) || Number(c.autonomie_placee) || 0, evaluation_mode: c.evaluation_mode,
+    activites: c.activites.filter(a => a.activite_id).map(a => ({ id: a.id, activite_id: a.activite_id, periodes: Math.round((Number(a.periodes_groupe) || 0) * Math.max(1, Number(a.groupes) || 1) * 100) / 100,
+      groupes: Math.max(1, Number(a.groupes) || 1), vu_etudiant: a.vu_etudiant !== false, nature: a.nature, type_local_id: a.type_local_id, max_groupe: a.max_groupe,
+      autonomie: !!a.autonomie, date_debut: a.date_debut || null, date_fin: a.date_fin || null })) });
+  /** Les réponses du petit écran : le mode et la remédiation vont à la grille, les formes à la DUE (là où elle est vide). */
+  async function reglerEvaluation(code, r) {
+    const types = d.types_activite;
+    const tRem = types.find(x => /^rem[ée]diation$/i.test(x.libelle));
+    const c0 = cours.find(x => x.cours_code === code);
+    if (!c0) return;
+    let activites = c0.activites;
+    const aRem = activites.some(a => natureDe(a, types) === 'remediation');
+    if (r.remediation && !aRem) activites = [...activites, { id: null, activite_id: tRem?.id || null, libelle: tRem?.libelle || 'Remédiation', nature: 'remediation',
+      periodes_groupe: Number(r.periodes_remediation) || 2, groupes: 1, vu_etudiant: true, type_local_id: null, max_groupe: null, autonomie: false }];
+    const c1 = { ...c0, evaluation_mode: r.mode, activites };
+    setOccupe(true);
+    try {
+      await appel('/api/grille/cours', { method: 'PUT', body: JSON.stringify(corpsCours(c1)) });
+      const s1 = [...r.formes, ...(r.mode !== 'examen' ? ['continue'] : [])];
+      const s2 = r.s2_meme ? r.formes : r.formes_s2;
+      const x = await appel(`/api/due/${ueNum}/evaluation-cours?annee=${encodeURIComponent(annee)}`, { method: 'PUT', body: JSON.stringify({ cours_code: code, s1, s2 }) });
+      setEvalPour(null);
+      await charger(); onChange?.();
+      await informer(x.rempli?.length ? `${code} : évaluation réglée, et reprise dans la DUE (${x.rempli.map(k => (k === 's1' ? '1re session' : '2e session')).join(' et ')}). La DUE reste à relire.`
+        : `${code} : évaluation réglée. ${x.raison || ''}`);
+    } catch (e) { informer(`❌ ${e.message}`); } finally { setOccupe(false); }
+  }
 
   async function enregistrer() {
     if (autoPlacee > (d.autonomie_ue || 0) + 0.01 && autoPlacee > autoInitiale + 0.01) { informer(`❌ L’UE porte ${nf(d.autonomie_ue)} p. d’autonomie : on ne peut pas en placer ${nf(autoPlacee)}.`); return; }
     setOccupe(true);
     try {
       for (const c of cours.filter(x => modifies.has(x.cours_code))) {
-        const r = await appel('/api/grille/cours', { method: 'PUT', body: JSON.stringify({ annee_scolaire: annee, section, ue_num: ueNum, num_organisation: 1,
-          cours_code: c.cours_code, autonomie_placee: autonomieMarquee(c) || Number(c.autonomie_placee) || 0, evaluation_mode: c.evaluation_mode,
-          activites: c.activites.filter(a => a.activite_id).map(a => ({ id: a.id, activite_id: a.activite_id, periodes: Math.round((Number(a.periodes_groupe) || 0) * Math.max(1, Number(a.groupes) || 1) * 100) / 100,
-            groupes: Math.max(1, Number(a.groupes) || 1), vu_etudiant: a.vu_etudiant !== false, nature: a.nature, type_local_id: a.type_local_id, max_groupe: a.max_groupe,
-            autonomie: !!a.autonomie, date_debut: a.date_debut || null, date_fin: a.date_fin || null })) }) });
+        const r = await appel('/api/grille/cours', { method: 'PUT', body: JSON.stringify(corpsCours(c)) });
         if (r.repli?.applique) await informer(`${c.cours_code} : plus aucune activité — le cours reprend son contenu du dossier (${r.repli.periodes} p.).`);
       }
       await charger(); onChange?.();
@@ -241,7 +269,9 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
                 const e = d.due?.evaluation?.[c.cours_code] || {};
                 return (
                   <div key={c.cours_code} className="py-2 grid gap-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                    <span><b>{c.cours_code}</b> {c.nom}</span>
+                    <span><b>{c.cours_code}</b> {c.nom}
+                      {peutEcrire && <button type="button" className="bouton bouton-compact ml-2" onClick={() => setEvalPour(c.cours_code)}>Régler</button>}
+                      <span className="block text-second text-slate-500">{MODES_EVAL.find(m => m[0] === (c.evaluation_mode || 'examen'))?.[1]}</span></span>
                     <span><span className="text-slate-500">1re session : </span>{e.s1?.length ? e.s1.join(', ') : (() => {
                       // SANS DUE, CE QUI EST PRÉVU : les activités d'évaluation du cours, et leur durée en heures.
                       const ev = c.activites.filter(a => a.nature === 'evaluation');
@@ -351,12 +381,70 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
       })()}
     </div>);
 
-  if (integre) return corps;
-  return (
+  const petitEcran = evalPour && d && (
+    <EvaluationCours code={evalPour} cours={cours.find(x => x.cours_code === evalPour)} occupe={occupe}
+      aRemediation={(cours.find(x => x.cours_code === evalPour)?.activites || []).some(a => natureDe(a, d.types_activite) === 'remediation')}
+      onFermer={() => setEvalPour(null)} onValider={r => reglerEvaluation(evalPour, r)} />);
+  if (integre) return <>{corps}{petitEcran}</>;
+  return (<>
+    {petitEcran}
     <Fenetre large="pleine" titre={`Concevoir l’UE ${ueNum}${d ? ` — ${d.nom}` : ''}`}
       sous={d ? `${section} · ${d.bloc || 'sans bloc'}${d.quad ? ` · Q${String(d.quad).replace(/^Q/i, '')}` : ''} · ${annee}${d.ects ? ` · ${d.ects} ECTS` : ''}` : ''}
       onFermer={onFermer} pied={<><span className="flex-1" /><button className="bouton" onClick={onFermer}>Fermer</button></>}>
       {corps}
     </Fenetre>
-  );
+  </>);
+}
+
+/* LE PETIT ÉCRAN DE L'ÉVALUATION D'UN COURS : quatre questions, posées quand on ajoute une évaluation (ou par « Régler »). */
+const MODES_EVAL = [['examen', 'Examen de fin d’UE'], ['continue', 'Évaluation continue'], ['controles', 'Les deux : contrôles en cours et examen']];
+const FORMES = [['ecrit', 'Écrit'], ['oral', 'Oral'], ['oral_jury', 'Oral devant jury'], ['pratique', 'Pratique'],
+  ['travail', 'Travail individuel'], ['travail_groupe', 'Travail de groupe']];
+function EvaluationCours({ code, cours, aRemediation, occupe, onFermer, onValider }) {
+  const [mode, setMode] = useState(cours?.evaluation_mode || 'examen');
+  const [formes, setFormes] = useState([]);
+  const [remediation, setRemediation] = useState(aRemediation ? 'oui' : '');
+  const [periodes, setPeriodes] = useState(2);
+  const [s2Meme, setS2Meme] = useState('');
+  const [formesS2, setFormesS2] = useState([]);
+  const bascule = (l, set, k) => set(l.includes(k) ? l.filter(x => x !== k) : [...l, k]);
+  const manque = !formes.length ? 'Choisissez au moins une forme d’épreuve.' : !remediation ? 'Dites s’il y a une remédiation.'
+    : !s2Meme ? 'Dites comment se passe la seconde session.' : s2Meme === 'autre' && !formesS2.length ? 'Choisissez la forme de la seconde session.' : null;
+  const Cases = ({ l, set }) => (
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5">{FORMES.map(([k, lib]) => (
+      <label key={k} className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={l.includes(k)} onChange={() => bascule(l, set, k)} />{lib}</label>))}</div>);
+  const Q = ({ n, titre, children }) => (
+    <div className="space-y-1.5"><div className="intertitre">{n}. {titre}</div>{children}</div>);
+  return (
+    <Fenetre titre={`L’évaluation du cours ${code}`} sous={cours?.nom || ''} onFermer={onFermer}
+      pied={<>{manque && <span className="text-second text-slate-500 flex-1 min-w-0">{manque}</span>}{!manque && <span className="flex-1" />}
+        <button className="bouton" onClick={onFermer}>Plus tard</button>
+        <button className="bouton bouton-fort" disabled={!!manque || occupe}
+          onClick={() => onValider({ mode, formes, remediation: remediation === 'oui', periodes_remediation: periodes, s2_meme: s2Meme === 'meme', formes_s2: formesS2 })}>
+          Enregistrer</button></>}>
+      <div className="space-y-4">
+        <Q n={1} titre="Comment le cours est-il évalué ?">
+          <div className="segments flex-wrap">{MODES_EVAL.map(([k, l]) => (
+            <button key={k} type="button" onClick={() => setMode(k)} className={mode === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>
+        </Q>
+        <Q n={2} titre="Sous quelle forme ?"><Cases l={formes} set={setFormes} /></Q>
+        <Q n={3} titre="Une remédiation est-elle prévue ?">
+          <div className="flex items-center gap-4 flex-wrap text-sm">
+            <label className="flex items-center gap-1.5"><input type="radio" checked={remediation === 'oui'} onChange={() => setRemediation('oui')} />Oui</label>
+            <label className="flex items-center gap-1.5"><input type="radio" checked={remediation === 'non'} onChange={() => setRemediation('non')} />Non</label>
+            {remediation === 'oui' && !aRemediation && <label className="flex items-center gap-1.5">périodes
+              <input type="number" min={1} step={1} className="controle w-20" value={periodes} onChange={e => setPeriodes(e.target.value)} /></label>}
+            {remediation === 'oui' && aRemediation && <span className="text-second text-slate-500">déjà prévue dans les activités du cours</span>}
+          </div>
+        </Q>
+        <Q n={4} titre="La seconde session">
+          <div className="flex items-center gap-4 flex-wrap text-sm">
+            <label className="flex items-center gap-1.5"><input type="radio" checked={s2Meme === 'meme'} onChange={() => setS2Meme('meme')} />Même forme qu’en première session</label>
+            <label className="flex items-center gap-1.5"><input type="radio" checked={s2Meme === 'autre'} onChange={() => setS2Meme('autre')} />Une autre forme</label>
+          </div>
+          {s2Meme === 'autre' && <Cases l={formesS2} set={setFormesS2} />}
+        </Q>
+        <p className="text-second text-slate-500">Le mode et la remédiation vont à l’organisation du cours. Les formes entrent dans la DUE seulement là où elle est encore vide : ce qui y est déjà écrit ne change pas.</p>
+      </div>
+    </Fenetre>);
 }

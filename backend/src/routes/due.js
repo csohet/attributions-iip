@@ -805,6 +805,37 @@ r.put('/:ueNum/mode-evaluation', authRequired, (req, res) => {
   res.json({ ok: true, evaluation_unique: unique });
 });
 
+/* L'ÉVALUATION D'UN COURS, RÉGLÉE DEPUIS LA CONCEPTION DE L'UE : les formes de la 1re et de la 2e session entrent dans la DUE, mais SEULEMENT
+   là où elle est encore vide (une DUE écrite à la main n'est jamais écrasée) ; une DUE validée ne bouge pas. Remédiation et mode vivent
+   dans la grille (PUT /api/grille/cours) ; ici, la remédiation n'est qu'une phrase proposée si le champ est vide. */
+r.put('/:ueNum/evaluation-cours', authRequired, (req, res) => {
+  const annee = anneeDeTravail(req);
+  const ueNum = Number(req.params.ueNum);
+  const droits = droitsSurLUE(req.user, ueNum, annee);
+  if (!droits.ecrire) return res.status(403).json({ error: "Seuls ceux qui rédigent l'unité règlent son évaluation." });
+  const cours = String(req.body?.cours_code || '').slice(0, 30);
+  if (!cours) return res.status(400).json({ error: 'cours_code requis' });
+  const actuel = lireDUE(ueNum, annee);
+  if (actuel.statut === 'validee') return res.json({ ok: true, rempli: [], raison: 'DUE validée : rien n’a été changé.' });
+  const connues = new Set(EPREUVES.map(([k]) => k));
+  const formes = l => Object.fromEntries((Array.isArray(l) ? l : []).map(String).filter(k => connues.has(k)).map(k => [k, true]));
+  const contenu = { ...(actuel.contenu || {}) };
+  const ev = { ...(contenu.evaluation || {}) };
+  const parCours = { ...(ev[cours] || {}) };
+  const rempli = [];
+  for (const sess of ['s1', 's2']) {
+    const vide = !Object.values(parCours[sess] || {}).some(Boolean);
+    const voulu = formes(req.body?.[sess]);
+    if (vide && Object.keys(voulu).length) { parCours[sess] = voulu; rempli.push(sess); }
+  }
+  ev[cours] = parCours; contenu.evaluation = ev;
+  if (!rempli.length) return res.json({ ok: true, rempli, raison: 'La DUE portait déjà l’évaluation de ce cours : elle n’a pas été changée.' });
+  db.prepare(`INSERT INTO due (ue_num, annee_scolaire, contenu, statut, maj_le, maj_par) VALUES (?,?,?,?,datetime('now'),?)
+    ON CONFLICT(ue_num, annee_scolaire) DO UPDATE SET contenu = excluded.contenu, maj_le = excluded.maj_le, maj_par = excluded.maj_par`)
+    .run(ueNum, annee, JSON.stringify(contenu), actuel.statut, req.user.nom || req.user.email);
+  res.json({ ok: true, rempli });
+});
+
 /* LE DOSSIER PÉDAGOGIQUE SE CORRIGE DEPUIS L'UNITÉ, LA DIRECTION ACCEPTE. La proposition est une demande
    `dossier_pedagogique` (routes/demandes.js) : avant et après, rubrique par rubrique ; la direction la valide (le texte entre au
    référentiel, ue_dp) ou la refuse avec un motif. La direction, elle, corrige directement (PUT /api/ref/ue/:num/dossier). */
