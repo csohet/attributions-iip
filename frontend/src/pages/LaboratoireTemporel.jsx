@@ -1145,10 +1145,21 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
     setChoix({ c: ci, k });
   }
-  const poserNombre = (ci, k, v) => {
-    const n = Math.max(0, Math.round(Number(String(v).replace(',', '.')) * 2) / 2);
-    if (!Number.isFinite(n)) return;
-    changer(ci, c => ({ ...c, activites: c.activites.map((a, i) => (i === k ? { ...a, periodes: n * (a.groupes || 1) } : a)) }));
+  /* UN NOMBRE TAPÉ NE VA PAS AU-DELÀ DE CE QUI EST PERMIS : les périodes du cours, plus l'autonomie que l'UE a encore.
+     Au-delà, il est ramené au plafond et l'écran le dit ; le champ montre toujours ce qui est réellement posé. */
+  const poserNombre = (ci, k, v, champ) => {
+    const c = cours[ci], a0 = c.activites[k], p0 = parEtudiant(a0);
+    let n = Math.max(0, Math.round(Number(String(v).replace(',', '.')) * 2) / 2);
+    if (!Number.isFinite(n)) { if (champ) champ.value = arrondi(p0); return; }
+    const autres = cours.reduce((t, x, i) => t + (i === ci ? 0 : Number(x.autonomie_placee) || 0), 0);
+    const plafond = arrondi(p0 + Math.max(0, (Number(c.cours_per) || 0) + Math.max(0, autonomieUE - autres) - sommeEtudiant(c)));
+    if (!estHors(a0) && n > plafond) {
+      setAvis(`${c.cours_code} : ${a0.activite_nom || 'cette activité'} ne peut pas dépasser ${plafond} p. — le cours a ${Number(c.cours_per) || 0} p. au dossier et l’autonomie de l’UE n’a plus que ${arrondi(Math.max(0, autonomieUE - autres))} p. Diminuez d’abord une autre activité.`);
+      n = plafond;
+    }
+    if (champ) champ.value = arrondi(n);
+    if (n === p0) return;
+    changer(ci, cc => ({ ...cc, activites: cc.activites.map((a, i) => (i === k ? { ...a, periodes: n * (a.groupes || 1) } : a)) }));
   };
   function tirer(ev, ci, k) {
     if (!peutEcrire) return;
@@ -1245,7 +1256,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   <span className="truncate flex-1 min-w-0 text-slate-600" title={it.a.activite_nom}>{it.a.activite_nom || 'activité'}{!(p > 0) && estEvalA(it.a) ? ' · continue' : ''}</span>
                   {peutEcrire ? <input key={`${ci}-${it.k}-${p}`} type="number" min={0} step={0.5} defaultValue={arrondi(p)} aria-label={`Périodes de ${it.a.activite_nom || 'l’activité'}`}
                     className="controle !h-7 !w-16 !px-1.5 text-right tabular-nums" onFocus={() => setChoix({ c: ci, k: it.k })}
-                    onBlur={e => poserNombre(ci, it.k, e.target.value)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
+                    onBlur={e => poserNombre(ci, it.k, e.target.value, e.target)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} />
                     : <b className="tabular-nums">{arrondi(p)}</b>}
                   <span className="text-slate-400 w-3">p.</span>
                 </div>);
