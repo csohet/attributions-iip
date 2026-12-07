@@ -96,24 +96,36 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
   const [rappel, setRappel] = useState(false);  // le rappel des impayés, pour cet étudiant
   const [apercu, setApercu] = useState(null);
   const moisProchain = () => { const d = new Date(); d.setMonth(d.getMonth() + 1, 1); return d.toLocaleDateString('sv-SE'); };
-  const proposer = (montant, n, premiere) => {
-    const nb = Math.max(2, Math.min(12, Number(n) || 2)), total = Math.round(montant * 100), part = Math.floor(total / nb);
-    const [a, m, j] = premiere.split('-').map(Number);
-    return Array.from({ length: nb }, (_, i) => {
-      const mo = m - 1 + i, an = a + Math.floor(mo / 12), mm = (mo % 12) + 1, der = new Date(an, mm, 0).getDate();
-      return { date: `${an}-${String(mm).padStart(2, '0')}-${String(Math.min(j, der)).padStart(2, '0')}`,
-        montant: ((i === nb - 1 ? total - part * (nb - 1) : part) / 100).toFixed(2).replace('.', ',') };
-    });
-  };
-  /* LE DROIT D'INSCRIPTION D'ABORD : ce qui en reste dû se paie aujourd'hui (première échéance), le reste s'étale ensuite. */
-  const resteDI = Math.max(0, Math.round(((Number(f.droit_inscription) || 0) + (Number(f.droit_specifique) || 0) - (Number(f.verse) || 0)) * 100) / 100);
+
+  /* L'ÉTALEMENT SUR MESURE : l'établissement fixe ce qui se paie AUJOURD'HUI (rien, le droit d'inscription, l'acompte, ou un
+     montant), puis le reste s'étale en N fois égales ou à « X € par mois » ; chaque échéance reste modifiable, et l'on en
+     ajoute ou retire. */
+  const r2 = x => Math.round((Number(x) || 0) * 100) / 100;
+  const vers = x => r2(x).toFixed(2).replace('.', ',');
+  const lu = x => Number(String(x ?? '').replace(',', '.')) || 0;
+  const resteDI = Math.max(0, r2((Number(f.droit_inscription) || 0) + (Number(f.droit_specifique) || 0) - (Number(f.verse) || 0)));
+  const resteAcompte = Math.max(0, r2((Number(f.acompte) || 0) - (Number(f.verse) || 0)));
   const auj = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
-  const composer = (n, premiere, diDabord) => {
-    if (!diDabord || !(resteDI > 0) || resteDI >= f.restant - 0.005) return proposer(f.restant, n, premiere);
-    const suite = proposer(Math.round((f.restant - resteDI) * 100) / 100, Math.max(2, n - 1), premiere);
-    return [{ date: auj(), montant: resteDI.toFixed(2).replace('.', ',') }, ...(n - 1 >= 2 ? suite : suite.slice(0, 1).map(x => ({ ...x, montant: (f.restant - resteDI).toFixed(2).replace('.', ',') })))];
+  const moisApres = (d0, i) => { const [a, m, j] = d0.split('-').map(Number); const mo = m - 1 + i, an = a + Math.floor(mo / 12), mm = (mo % 12) + 1, der = new Date(an, mm, 0).getDate();
+    return `${an}-${String(mm).padStart(2, '0')}-${String(Math.min(j, der)).padStart(2, '0')}`; };
+  const maintenantDe = p => Math.min(f.restant, p.maintenant === 'di' ? resteDI : p.maintenant === 'acompte' ? resteAcompte : p.maintenant === 'montant' ? lu(p.montantMaintenant) : 0);
+  const composer = p => {
+    const tout = r2(f.restant), now = r2(maintenantDe(p)), reste = r2(tout - now);
+    const lignes = now > 0 ? [{ date: auj(), montant: vers(now) }] : [];
+    if (reste > 0.005) {
+      if (p.mode === 'mensuel' && lu(p.parMois) > 0) {
+        const pm = r2(lu(p.parMois)), n = Math.min(24, Math.ceil(reste / pm - 0.0001));
+        for (let i = 0; i < n; i++) lignes.push({ date: moisApres(p.premiere, i), montant: vers(i === n - 1 ? reste - pm * (n - 1) : pm) });
+      } else {
+        const nb = Math.max(1, Math.min(12, Number(p.n) || 1)), tot = Math.round(reste * 100), part = Math.floor(tot / nb);
+        for (let i = 0; i < nb; i++) lignes.push({ date: moisApres(p.premiere, i), montant: vers((i === nb - 1 ? tot - part * (nb - 1) : part) / 100) });
+      }
+    }
+    return lignes;
   };
-  const ouvrirPlan = () => { const premiere = moisProchain(), diDabord = resteDI > 0; setPlan({ n: 3, premiere, diDabord, motif: '', echeances: composer(3, premiere, diDabord) }); };
+  const regler = maj => setPlan(p => { const q = { ...p, ...maj }; return { ...q, echeances: composer(q) }; });
+  const ouvrirPlan = () => { const q = { n: 3, mode: 'fois', parMois: '', premiere: moisProchain(), maintenant: resteDI > 0 ? 'di' : 'rien', montantMaintenant: '', motif: '' };
+    setPlan({ ...q, echeances: composer(q) }); };
   async function poserPlan() {
     const rep = await fetch('/api/frais-scolarite/etalement', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ etudiant_id: etudId, annee_scolaire: annee, motif: plan.motif,
@@ -358,17 +370,30 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
           </>)}
           {plan && (
             <div className="space-y-2 text-second">
-              <div className="flex flex-wrap items-end gap-2">
-                <label className="flex flex-col gap-0.5">Nombre d’échéances
-                  <select className="controle" value={plan.n} onChange={e => setPlan(p => ({ ...p, n: Number(e.target.value), echeances: composer(Number(e.target.value), p.premiere, p.diDabord) }))}>
-                    {[2, 3, 4, 5, 6, 8, 10, 12].map(n => <option key={n} value={n}>{n} fois</option>)}</select></label>
-                <label className="flex flex-col gap-0.5">Première échéance
-                  <input type="date" className="controle" value={plan.premiere} onChange={e => setPlan(p => ({ ...p, premiere: e.target.value, echeances: composer(p.n, e.target.value, p.diDabord) }))} /></label>
-                <span className="text-slate-500 pb-2">sur {eur(f.restant)} restant dus · puis de mois en mois</span>
-                {resteDI > 0 && resteDI < f.restant - 0.005 && (
-                  <label className="inline-flex items-center gap-2 pb-2" title="Le droit d'inscription restant dû est la première échéance, aujourd'hui ; le reste s'étale sur les échéances suivantes">
-                    <input type="checkbox" checked={!!plan.diDabord} onChange={e => setPlan(p => ({ ...p, diDabord: e.target.checked, echeances: composer(p.n, p.premiere, e.target.checked) }))} />
-                    Le droit d’inscription d’abord, aujourd’hui ({eur(resteDI)})</label>)}
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-0.5">À payer aujourd’hui
+                  <select className="controle" value={plan.maintenant} onChange={e => regler({ maintenant: e.target.value })}>
+                    <option value="rien">rien</option>
+                    {resteDI > 0 && <option value="di">le droit d’inscription ({eur(resteDI)})</option>}
+                    {resteAcompte > 0 && <option value="acompte">l’acompte : droit + frais fixes ({eur(resteAcompte)})</option>}
+                    <option value="montant">un montant…</option>
+                  </select></label>
+                {plan.maintenant === 'montant' && <label className="flex flex-col gap-0.5">Montant
+                  <input className="controle w-28 text-right" inputMode="decimal" value={plan.montantMaintenant} onChange={e => regler({ montantMaintenant: e.target.value })} /></label>}
+                <label className="flex flex-col gap-0.5">Le reste
+                  <select className="controle" value={plan.mode} onChange={e => regler({ mode: e.target.value })}>
+                    <option value="fois">en plusieurs fois égales</option>
+                    <option value="mensuel">un montant par mois</option>
+                  </select></label>
+                {plan.mode === 'fois'
+                  ? <label className="flex flex-col gap-0.5">Nombre
+                      <select className="controle" value={plan.n} onChange={e => regler({ n: Number(e.target.value) })}>
+                        {[1, 2, 3, 4, 5, 6, 8, 10, 12].map(n => <option key={n} value={n}>{n} fois</option>)}</select></label>
+                  : <label className="flex flex-col gap-0.5">Par mois
+                      <input className="controle w-28 text-right" inputMode="decimal" placeholder="ex. 50" value={plan.parMois} onChange={e => regler({ parMois: e.target.value })} /></label>}
+                <label className="flex flex-col gap-0.5">À partir du
+                  <input type="date" className="controle" value={plan.premiere} onChange={e => regler({ premiere: e.target.value })} /></label>
+                <span className="text-slate-500 pb-2">sur {eur(f.restant)} restant dus</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {plan.echeances.map((x, i) => (
@@ -376,7 +401,15 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
                     <b>{i + 1}</b>
                     <input type="date" className="controle !h-8" value={x.date} onChange={e => setPlan(p => ({ ...p, echeances: p.echeances.map((y, k) => (k === i ? { ...y, date: e.target.value } : y)) }))} />
                     <input className="controle !h-8 w-24 text-right" inputMode="decimal" value={x.montant} onChange={e => setPlan(p => ({ ...p, echeances: p.echeances.map((y, k) => (k === i ? { ...y, montant: e.target.value } : y)) }))} /> €
+                    <button type="button" className="text-slate-400 hover:text-slate-700 px-1" title="Retirer cette échéance" aria-label="Retirer cette échéance"
+                      onClick={() => setPlan(p => ({ ...p, echeances: p.echeances.filter((_, k) => k !== i) }))}>×</button>
                   </span>))}
+                <button type="button" className="bouton !h-9" onClick={() => setPlan(p => { const der = p.echeances[p.echeances.length - 1];
+                  const t = p.echeances.reduce((s2, y) => s2 + lu(y.montant), 0);
+                  return { ...p, echeances: [...p.echeances, { date: der ? moisApres(der.date, 1) : p.premiere, montant: vers(Math.max(0, f.restant - t)) }] }; })}>+ une échéance</button>
+                <button type="button" className="bouton !h-9" title="La dernière échéance prend ce qui manque (ou rend le trop)" onClick={() => setPlan(p => {
+                  if (!p.echeances.length) return p; const avant = p.echeances.slice(0, -1).reduce((s2, y) => s2 + lu(y.montant), 0);
+                  return { ...p, echeances: p.echeances.map((y, k) => (k === p.echeances.length - 1 ? { ...y, montant: vers(f.restant - avant) } : y)) }; })}>Ajuster la dernière</button>
               </div>
               {(() => { const t = plan.echeances.reduce((s, x) => s + (Number(String(x.montant).replace(',', '.')) || 0), 0);
                 return Math.abs(t - f.restant) > 0.005 && <p className="m-0" style={{ color: 'var(--c-attente)' }}>Les échéances font {eur(t)} pour {eur(f.restant)} restant dus{t < f.restant ? ' : le reste suivra l’échéance ordinaire.' : '.'}</p>; })()}
