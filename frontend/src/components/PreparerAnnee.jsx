@@ -12,7 +12,7 @@ import ConceptionSection from './ConceptionSection.jsx';
 import { FriseEtapes } from './graphiques.jsx';
 
 /* L'ASSISTANT « PRÉPARER L'ANNÉE ».
-   1. L'année et ses sections · 2. Le programme (« Concevoir la section ») · 3. La simulation. */
+   1. L'année et ses sections · 2. La simulation (les effectifs font les groupes) · 3. Le programme (« Concevoir la section »). */
 
 const appel = async (url, opts = {}) => {
   const r = await fetch(url, { ...opts, headers: { ...authHeaders(), ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
@@ -24,8 +24,8 @@ const nf = v => Number(v || 0).toLocaleString('fr-BE', { maximumFractionDigits: 
 const suivante = a => { const d = Number(String(a).slice(0, 4)) + 1; return `${d}-${d + 1}`; };
 const ETAPES = [
   ['annee', '1. L’année et ses sections', 'Quelles sections ouvrent, quels blocs, combien de nouveaux.'],
-  ['programme', '2. Le programme de chaque section', 'Une UE par volet : sa structure, ses activités (autonomie, locaux, taille des groupes) et son évaluation, lue de la DUE. Aucun chiffre ici.'],
-  ['simulation', '3. La simulation : les chiffres', 'Les effectifs, les groupes et ce que coûte l’année : avec les chiffres de l’an passé, puis avec les projections.'],
+  ['simulation', '2. La simulation : les effectifs', 'Les effectifs par UE — nouveaux prévus, reprises et doubleurs — qui font le nombre de groupes, et ce que coûte l’année : avec les chiffres de l’an passé, puis avec les projections.'],
+  ['programme', '3. Le programme de chaque section', 'Une UE par volet : sa structure, ses activités (autonomie, locaux, taille des groupes) et son évaluation, lue de la DUE. Les groupes suivent les effectifs de l’étape 2.'],
 ];
 
 export default function PreparerAnnee() {
@@ -62,12 +62,12 @@ export default function PreparerAnnee() {
       </div>
 
       {etape === 'annee' && <EtapeAnnee annee={annee} existe={annees.includes(annee)} onCree={() => appel('/api/annees').then(l => setAnnees(l.map(a => a.code)))}
-        onSection={s => { setSection(s); setEtape('programme'); }} />}
+        onSection={s => { setSection(s); setEtape('simulation'); }} />}
       {etape === 'programme' && (annees.includes(annee)
         ? <ConceptionSection integre annee={annee} section={section} onSection={setSection} plus={plus} />
         : <Encadre etat="surveiller">L’année {annee} n’existe pas encore : créez-la à l’étape 1.</Encadre>)}
       {etape === 'simulation' && <>
-        {/* LES CHIFFRES SONT À L'ÉTAPE 3, ET SEULEMENT LÀ (projet D) : effectifs par bloc et par UE, estimations, groupes. */}
+        {/* LES CHIFFRES SONT À L'ÉTAPE 2, AVANT LE PROGRAMME : les effectifs par bloc et par UE font les groupes. */}
         {annees.includes(annee) && <ConceptionSection integre partie="chiffres" annee={annee} section={section} onSection={setSection} plus={plus} />}
         <EtapeSimulation annee={annee} section={section} onSection={setSection} />
       </>}
@@ -140,7 +140,7 @@ function EtapeAnnee({ annee, existe, onCree, onSection }) {
                     <Td align="droite" ton="secondaire">{b ? b.inscrits_passe : ''}</Td>
                     <Td align="droite">{b && b.organise && <input className="controle !h-7 w-20 text-right" type="number" min="0" defaultValue={b.nouveaux ?? ''}
                       placeholder="—" onBlur={e => nouveaux(s, b, e.target.value)} />}</Td>
-                    <Td>{j === 0 && s.ouverte && s.nb_ue > 0 && <button className="bouton bouton-compact" onClick={() => onSection(s.code)}>Le programme <IconArrowRight size={13} /></button>}</Td>
+                    <Td>{j === 0 && s.ouverte && s.nb_ue > 0 && <button className="bouton bouton-compact" onClick={() => onSection(s.code)}>Les effectifs <IconArrowRight size={13} /></button>}</Td>
                   </Tr>));
               })}
             </tbody>
@@ -150,7 +150,7 @@ function EtapeAnnee({ annee, existe, onCree, onSection }) {
   );
 }
 
-/* ── Étape 3 ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── Étape 2 ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 function Colonnes({ v }) {
   return <><Td align="droite">{nf(v.n)}</Td><Td align="droite">{nf(v.groupes)}</Td><Td align="droite">{nf(v.periodes)}</Td><Td align="droite">{dec(v.etp, 2)}</Td></>;
 }
