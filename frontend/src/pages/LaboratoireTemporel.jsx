@@ -961,13 +961,14 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       /* L'AUTONOMIE DES PROFESSEURS NE DÉPASSE PAS SON MAXIMUM : un geste qui la ferait passer au-delà (plus de groupes sur l'activité
          qui porte l'autonomie, plus d'autonomie) est refusé ; une situation déjà au-delà se corrige en descendant. */
       /* Multiplier les groupes multiplie les heures, autonomie comprise : ce geste-là n'est jamais refusé. */
+      /* Placer l'autonomie de l'UE n'est jamais refusé : un dépassement du maximum des professeurs se signale (jauge en rouge). */
+      let alerteMax = null;
       if (autonomieUE > 0 && !opts.groupes) {
         const r0 = regleAutProf(cs), r1 = regleAutProf(next);
-        if (r1.v > r1.max + 0.25 && r1.v > r0.v + 0.01) {
-          setAvis(`Refusé : l’autonomie des professeurs passerait à ${r1.v} p., au-delà de son maximum de ${r1.max} p. (l’autonomie du dossier, plus la part de chaque cours multiplié). Réduisez les groupes de l’activité qui porte l’autonomie, ou l’autonomie elle-même.`);
-          return cs;
-        }
+        if (r1.v > r1.max + 0.25 && r1.v > r0.v + 0.01)
+          alerteMax = `Attention : l’autonomie des professeurs passe à ${r1.v} p., au-delà de son maximum de ${r1.max} p. (l’autonomie du dossier, plus la part de chaque cours multiplié). Réduisez les groupes de l’activité qui porte l’autonomie si ce n’est pas voulu.`;
       }
+      if (alerteMax) { setAvis(alerteMax); return next; }
       if (prise > avant) setAvis(`Attention : ${c.cours_code} dépasse son dossier — je prends ${prise} p. dans l’autonomie de l’UE.${besoin > prise ? ` Il en manque encore ${arrondi(besoin - prise)} : l’autonomie de l’UE est épuisée.` : ''}`);
       else if (prise < avant) setAvis(`${c.cours_code} redescend : ${arrondi(avant - prise)} p. d’autonomie reviennent à l’UE.`);
       else if (besoin > prise) setAvis(`Attention : ${c.cours_code} dépasse son dossier de ${arrondi(besoin - prise)} p. et l’autonomie de l’UE est épuisée.`);
