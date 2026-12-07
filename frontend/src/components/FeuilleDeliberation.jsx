@@ -20,6 +20,7 @@ import { Fenetre, EnteteCarte, Encadre, PastilleEtat, TuileEtat, Tableau, Tablea
 import { FriseEtapes } from './graphiques.jsx';
 import VisitesCopies from './VisitesCopies.jsx';
 import TableauBordEtudiant from './TableauBordEtudiant.jsx';
+import { ImageAuth } from './PhotoEtudiant.jsx';
 import RepartitionOrganisation from './RepartitionOrganisation.jsx';
 import { MOTIFS_ECHEC, composerMotif, decomposerMotif, texteDuMotif } from './motifsEchec.js';
 // Le centre commun, ouvert sur l'unité et la session qu'on vient de délibérer.
@@ -1031,6 +1032,8 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
                   className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-300 disabled:opacity-30">
                   <IconChevronLeft size={18} />
                 </button>
+                <ImageAuth key={etud.id} src={`/api/photos/etudiant/${etud.id}`} alt={nomPropre(etud.nom, etud.prenom)}
+                  className="h-12 w-9 shrink-0 object-cover rounded-champ border border-slate-200" />
                 <div className="flex-1 min-w-0 px-1 flex items-baseline gap-2 truncate">
                   <span className="text-base font-bold text-iip-blue truncate">{nomPropre(etud.nom, etud.prenom)}</span>
                   <span className="text-xs text-slate-500 whitespace-nowrap">{etud.id_ecampus || '—'} · {idx + 1} / {liste.length}</span>
