@@ -134,6 +134,29 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
       {!d && !erreur ? <p className="text-second text-slate-500">Chargement…</p>
         : !liste.length ? <Encadre etat="neutre" titre="Aucune épreuve datée">Les épreuves se datent dans Organisation → Sessions : épreuves et délibérations (date, heure, local).</Encadre>
         : <>
+          {/* SORTIR — seulement dans Éditions, EN TÊTE : la farde ou les pièces se choisissent avant la liste, jamais sous elle. */}
+          {integre && <section className="carte overflow-hidden">
+            <div className="flex flex-wrap items-start gap-x-8 gap-y-3 px-4 py-3 text-sm">
+              {familles.map(f => (
+                <div key={f.k} className="space-y-1">
+                  <div className="text-second text-slate-500">{f.titre}</div>
+                  {f.ids.filter(id => f.k !== 'enveloppe' || id === 'enveloppe' || detail).map(id => (
+                    <label key={id} className="flex items-center gap-2" title={catalogue.find(p => p.id === id)?.aide || ''}>
+                      <input type="checkbox" checked={pieces.has(id)} onChange={() => basculerPiece(id)} /> {libelle(id)}
+                    </label>
+                  ))}
+                  {f.k === 'enveloppe' && <button type="button" className="text-second text-iip-blue underline" onClick={() => setDetail(v => !v)}>
+                    {detail ? 'masquer les pièces une à une' : 'ou une pièce de l’enveloppe…'}</button>}
+                </div>
+              ))}
+              <span className="flex-1" />
+              <div className="flex flex-col items-end gap-1">
+                <button type="button" className="bouton bouton-fort" disabled={!pieces.size || !coches.size || enCours} onClick={produire}>
+                  {enCours ? 'Composition…' : `Produire (${coches.size} épreuve${coches.size > 1 ? 's' : ''})`}</button>
+                <span className="text-mention text-slate-500">{!coches.size ? 'Cochez au moins une épreuve.' : !pieces.size ? 'Cochez au moins une pièce.' : `${pieces.size} pièce${pieces.size > 1 ? 's' : ''}`}</span>
+              </div>
+            </div>
+          </section>}
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start">
             {/* LES ÉPREUVES, JOUR PAR JOUR */}
             <section className="carte overflow-hidden">
@@ -212,29 +235,6 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
             </section>
           </div>
 
-          {/* 3 · SORTIR — seulement dans Éditions. */}
-          {integre && <section className="carte overflow-hidden sticky bottom-2 z-10 shadow-flottant" style={{ background: 'var(--blanc)' }}>
-            <div className="flex flex-wrap items-start gap-x-8 gap-y-3 px-4 py-3 text-sm">
-              {familles.map(f => (
-                <div key={f.k} className="space-y-1">
-                  <div className="text-second text-slate-500">{f.titre}</div>
-                  {f.ids.filter(id => f.k !== 'enveloppe' || id === 'enveloppe' || detail).map(id => (
-                    <label key={id} className="flex items-center gap-2" title={catalogue.find(p => p.id === id)?.aide || ''}>
-                      <input type="checkbox" checked={pieces.has(id)} onChange={() => basculerPiece(id)} /> {libelle(id)}
-                    </label>
-                  ))}
-                  {f.k === 'enveloppe' && <button type="button" className="text-second text-iip-blue underline" onClick={() => setDetail(v => !v)}>
-                    {detail ? 'masquer les pièces une à une' : 'ou une pièce de l’enveloppe…'}</button>}
-                </div>
-              ))}
-              <span className="flex-1" />
-              <div className="flex flex-col items-end gap-1">
-                <button type="button" className="bouton bouton-fort" disabled={!pieces.size || !coches.size || enCours} onClick={produire}>
-                  {enCours ? 'Composition…' : `Produire (${coches.size} épreuve${coches.size > 1 ? 's' : ''})`}</button>
-                <span className="text-mention text-slate-500">{!coches.size ? 'Cochez au moins une épreuve.' : !pieces.size ? 'Cochez au moins une pièce.' : `${pieces.size} pièce${pieces.size > 1 ? 's' : ''}`}</span>
-              </div>
-            </div>
-          </section>}
         </>}
     </div>);
 }
