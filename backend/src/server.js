@@ -3376,6 +3376,8 @@ app.use('/api/correction-ue', (await import('./routes/correctionUE.js')).default
 app.use('/api/certificats-medicaux', (await import('./routes/certificats.js')).default);
 // LE SUIVI DE SANTÉ : la visite médicale du CESI, au dossier de l'étudiant.
 app.use('/api/sante', (await import('./routes/sante.js')).default);
+// LES TABLES ETNIC : traductions de codes et numéros de l'ETNIC (Configuration → ETNIC).
+app.use('/api/etnic', (await import('./routes/etnic.js')).default);
 // LES NOTIFICATIONS SUR LE TÉLÉPHONE : abonnements de Mon compte, et le passage toutes les 30 s (production seulement).
 app.use('/api/push', (await import('./routes/push.js')).default);
 (await import('./lib/pushNotifs.js')).demarrerPush();

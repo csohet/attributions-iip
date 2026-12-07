@@ -47,6 +47,7 @@ export const SANS_MODULE = {
   'profils-acces': 'administration de l’outil — c’est l’écran des droits lui-même',
   parametres:      'administration de l’outil',
   config:          'administration de l’outil',
+  etnic:           'administration de l’outil — roleRequired(admin) : les tables de l’ETNIC',
   etablissement:   'administration de l’outil',
   templates:       'administration de l’outil',
   documentation:   'les textes qui s’imposent à tous',

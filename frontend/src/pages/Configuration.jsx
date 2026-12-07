@@ -10,7 +10,7 @@ import { BoutonAnnulerReglage, useRelireReglages } from '../lib/annulerReglage.j
 import { COULEURS_SOMBRE, THEMES_PERSONNELS, chargerCouleurs, echelleGris, poser as poserCouleurs, poserGris, variables as variablesCouleurs } from '../lib/couleurs.js';
 import { useTheme } from '../lib/theme.js';
 import Audit from './Audit.jsx';
-import { IconAdjustments, IconCircleCheck, IconAlertCircle, IconAward, IconBooks, IconBuilding, IconCalendar, IconCalendarEvent, IconChartBar, IconCheck, IconChevronRight, IconDownload, IconFileText, IconHistory, IconLink, IconScale, IconSettings, IconSparkles, IconUserShield, IconUsers, IconX, IconGavel, IconPlus, IconTrash, IconGripVertical, IconEdit, IconMail, IconPalette, IconArchive, IconAlertTriangle, IconShieldLock, IconDatabase, IconHierarchy, IconArrowsSplit, IconTool, IconSchool, IconStairsUp, IconCalculator, IconLinkOff, IconSend, IconMessageDots, IconId, IconFileDescription, IconKey, IconMailForward, IconUserSearch, IconCoin, IconShape, IconComponents, IconArrowsExchange, IconPower } from '@tabler/icons-react';
+import { IconAdjustments, IconCircleCheck, IconAlertCircle, IconAward, IconBooks, IconBuilding, IconCalendar, IconCalendarEvent, IconChartBar, IconCheck, IconChevronRight, IconDownload, IconFileText, IconHistory, IconLink, IconScale, IconSettings, IconSparkles, IconUserShield, IconUsers, IconX, IconGavel, IconPlus, IconTrash, IconGripVertical, IconEdit, IconMail, IconPalette, IconArchive, IconAlertTriangle, IconShieldLock, IconDatabase, IconHierarchy, IconArrowsSplit, IconTool, IconSchool, IconStairsUp, IconCalculator, IconLinkOff, IconSend, IconMessageDots, IconId, IconFileDescription, IconKey, IconMailForward, IconUserSearch, IconCoin, IconShape, IconComponents, IconArrowsExchange, IconPower, IconPlugConnected } from '@tabler/icons-react';
 import CatalogueVisuels from '../components/CatalogueVisuels.jsx';
 import ReglageDesign from '../components/ReglageDesign.jsx';
 import { PageHeader, RailLateral, TuileEtat, PastilleEtat, Encadre, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TrTotal, BulleAide, MenuPoints, useImportsEcran } from '../components/ui.jsx';
@@ -30,6 +30,7 @@ const RegistreEnvois = lazy(() => import('../components/RegistreEnvois.jsx'));
 const ModeleDiplome = lazy(() => import('./Attestation.jsx').then(m => ({ default: m.ModeleDiplome })));
 const ConfigCourriels = lazy(() => import('../components/ConfigCourriels.jsx'));
 const MiseEnService = lazy(() => import('../components/MiseEnService.jsx'));
+const TablesEtnic = lazy(() => import('../components/TablesEtnic.jsx'));
 const ConservationDonnees = lazy(() => import('../components/ConservationDonnees.jsx'));
 
 const TOKEN = () => localStorage.getItem('token');
@@ -1194,6 +1195,10 @@ export default function Configuration() {
     ]},
     // L'APPARENCE ET LA MACHINE, DEUX FAMILLES (3.6.039: « cela devrait être un autre
     // menu que la palette, ça n'a rien à voir avec le design »). Elles avaient été réunies en septembre.
+    // LES ÉCHANGES AVEC L'ADMINISTRATION : les tables de l'ETNIC (eProm, SEPS), avant la passerelle.
+    { label: 'Échanges', icon: IconPlugConnected, items: [
+      { key: 'etnic', label: 'ETNIC (eProm, SEPS)', icon: IconPlugConnected },
+    ]},
     { label: 'Apparence', icon: IconPalette, items: [
       { key: 'couleurs', label: 'Thèmes et couleurs', icon: IconPalette },
       { key: 'design', label: 'Formes et composants', icon: IconShape },
@@ -1235,7 +1240,7 @@ export default function Configuration() {
   // est cassée », pas « ce n'est pas pour vous ».
   // Un rôle « écrit » modifie tout SAUF les accès et le système, qu'il lit (le serveur, `ecritLaConfiguration`, refuse).
   const niveauConfig = estDirection(getUser()) ? 'direction' : droitEffectif(getUser(), 'configuration');
-  const ongletsFermes = CONF_GROUPES.filter(g => ['Accès', 'Apparence', 'Système'].includes(g.label)).flatMap(g => g.items.flatMap(t => [t.key, ...(t.faces || []).map(([k]) => k)]));
+  const ongletsFermes = CONF_GROUPES.filter(g => ['Accès', 'Échanges', 'Apparence', 'Système'].includes(g.label)).flatMap(g => g.items.flatMap(t => [t.key, ...(t.faces || []).map(([k]) => k)]));
   const lectureSeule = niveauConfig === 'lit' || (niveauConfig !== 'direction' && ongletsFermes.includes(tab));
   const groupesVisibles = CONF_GROUPES.map(g => ({ ...g,
     items: g.items.filter(t => !['audit', 'transferts'].includes(t.key) || getUser()?.role === 'admin') }));
@@ -1399,6 +1404,9 @@ export default function Configuration() {
         <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}><ConservationDonnees /></Suspense>
       )}
 
+      {tab === 'etnic' && (
+        <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}><TablesEtnic /></Suspense>
+      )}
       {tab === 'mise-en-service' && (
         <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}><MiseEnService /></Suspense>
       )}
