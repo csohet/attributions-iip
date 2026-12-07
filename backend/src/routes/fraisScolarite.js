@@ -447,7 +447,7 @@ le paiement en plusieurs fois de ses frais de l'année académique ${esc(String(
 <table>
   <tbody>
     <tr><td>Total des frais de l'année</td><td style="text-align:right">${eur(f.total)}</td></tr>
-    <tr><td>Déjà versé au moment de l'accord</td><td style="text-align:right">${eur(et.deja_verse)}</td></tr>
+    <tr><td>Déjà payé au moment de l'accord${f.reprise?.decompte ? ' (ancien logiciel compris)' : ''}</td><td style="text-align:right">${eur(f.reprise?.decompte ? f.reprise.decompte.paye : et.deja_verse)}</td></tr>
     <tr class="tot"><td>Montant étalé</td><td style="text-align:right">${eur(et.montant)}</td></tr>
   </tbody>
 </table>

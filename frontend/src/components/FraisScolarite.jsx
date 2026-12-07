@@ -346,8 +346,8 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
             <span className="text-sm font-semibold text-iip-blue">Étalement du paiement</span>
             {f.etalement && <span className="flex gap-2">
               {/* Le plan à signer passe au bandeau de la fiche. */}
-              <SortiesFiche items={[{ label: 'Plan de paiement à signer', onClick: imprimerPlan }]}>
-                <button type="button" className="bouton h-8" onClick={imprimerPlan}>Plan à signer</button></SortiesFiche>
+              <SortiesFiche items={[{ label: 'Plan de paiement à signer', onClick: imprimerPlan }]} />
+              <button type="button" className="bouton-sortir bouton h-8" onClick={imprimerPlan}>Le plan à signer</button>
               {peutEncaisser && <button type="button" className="bouton h-8" onClick={ouvrirPlan}>Refaire le plan</button>}
               {peutEncaisser && <button type="button" className="bouton bouton-detruire h-8" onClick={annulerPlan}>Annuler</button>}
             </span>}
