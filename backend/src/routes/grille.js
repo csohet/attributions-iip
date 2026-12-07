@@ -1351,7 +1351,7 @@ function dueDeLUE(ue, annee) {
   const statut = d.statut === 'validee' ? 'validee' : d.soumis_le ? 'soumise' : 'redaction';
   return { statut, valide_le: d.valide_le || null, evaluation };
 }
-function donneesConception(annee, section, ue) {
+export function donneesConception(annee, section, ue) {
   const sim = lireSimulateur(annee, section);
   const u = sim.ues.find(x => x.ue_num === ue);
   if (!u) return null;
@@ -1409,7 +1409,7 @@ r.get('/conception/document', authRequired, (req, res) => {
     html: envelopperDocument({ html: corps, titre, styles: STYLES_CONCEPTION,
       entete: { titre: fiches.length === 1 ? `Conception de l’UE ${fiches[0].ue_num}` : 'Conception des unités', sous: fiches.length === 1 ? `${fiches[0].nom} · ${section} · ${annee}` : `${section} · ${annee}` } }) });
 });
-const STYLES_CONCEPTION = `
+export const STYLES_CONCEPTION = `
   .fc h2 { font-size: 11pt; margin: 4mm 0 1.5mm; color: #16406A; }
   .fc h3 { font-size: 9.5pt; margin: 3mm 0 1mm; }
   .fc table { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin-bottom: 2mm; }
@@ -1464,7 +1464,7 @@ function verreSvg(d, lignes, h) {
   });
   return `<svg viewBox="0 0 ${W} ${y}" width="100%" style="max-height:150mm;margin:1mm 0 3mm" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif">${parts.join('')}</svg>`;
 }
-function ficheConceptionHtml(d) {
+export function ficheConceptionHtml(d) {
   const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const nf = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
   const h = p => { const m = Math.round((Number(p) || 0) * 50); return `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };

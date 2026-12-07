@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { IconPlus, IconX, IconTrash, IconRefresh, IconCheck, IconBuilding, IconScissors, IconAlertTriangle, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { choisir, demander, informer } from '../lib/dialogue.jsx';
-import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, BulleAide, ChiffreEtat, MenuPoints, RangeeChiffres } from './ui.jsx';
+import { Fenetre, EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, BulleAide, ChiffreEtat, MenuPoints, RangeeChiffres } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
 import PyramideSection from './PyramideSection.jsx';
 import FicheConceptionUE, { imprimerConception, BadgeAutonomie, autonomieDe, regleAutonomie, recuDossier, bilanUE } from './FicheConceptionUE.jsx';
@@ -71,6 +71,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   useEffect(() => { appel('/api/ref/sections').then(l => { const t = Array.isArray(l) ? l : []; setSections(t); if (!section && t[0]) setSection(t[0].code); }).catch(() => {}); }, []); // eslint-disable-line
   /* ROUVRIR LES DUE VALIDÉES DE LA SECTION : la direction, après confirmation. */
   const [controle, setControle] = useState(false);
+  const [aImprimer, setAImprimer] = useState(null);   // les UE cochées pour l'impression des fiches
   const rouvrirDUE = async liste => {
     if (!(await demander(`Rouvrir les ${liste.length} DUE validée${liste.length > 1 ? 's' : ''} de ${section} ? Elles repassent en préparation : leurs titulaires pourront les modifier, et il faudra les valider à nouveau.`))) return;
     try {
@@ -482,12 +483,29 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       {/* LES LOCAUX DE LA SECTION SE RÈGLENT DANS LOCAUX : Organisation → Locaux, face « Par section ». Ici, on ne fait que choisir un type de local par activité. */}
       <p className="text-second text-slate-500 m-0">Les types de local et le matériel de {section || 'la section'} — et le local de chaque activité — se règlent dans <a href="/organisation?onglet=locaux" className="text-iip-blue hover:underline">Organisation → Locaux → <b>Par section</b></a>.</p>
 
+      {aImprimer && (
+        <Fenetre titre="Imprimer des fiches de conception" sous={`${section} · ${annee}`} large="petite" onFermer={() => setAImprimer(null)}
+          pied={<>
+            <button className="bouton mr-auto" onClick={() => setAImprimer(aImprimer.size === ues.length ? new Set() : new Set(ues.map(u => u.ue_num)))}>{aImprimer.size === ues.length ? 'Aucune' : 'Toutes'}</button>
+            <button className="bouton bouton-fort" disabled={!aImprimer.size}
+              onClick={() => { imprimerConception(section, ues.filter(u => aImprimer.has(u.ue_num)).map(u => u.ue_num), annee); setAImprimer(null); }}>
+              Imprimer ({aImprimer.size})</button>
+          </>}>
+          <div className="space-y-1">
+            {ues.map(u => (
+              <label key={u.ue_num} className="flex items-center gap-2 text-sm py-0.5">
+                <input type="checkbox" checked={aImprimer.has(u.ue_num)}
+                  onChange={() => setAImprimer(sel => { const n = new Set(sel); n.has(u.ue_num) ? n.delete(u.ue_num) : n.add(u.ue_num); return n; })} />
+                <b>UE {u.ue_num}</b> <span className="text-slate-500 truncate">{u.ue_nom || u.nom || ''}</span>
+              </label>))}
+          </div>
+        </Fenetre>)}
       {controle && <ControleVerreAttributions section={section} annee={annee} onFermer={() => setControle(false)} onRepris={charger} />}
       <section className="carte">
         <EnteteCarte titre="Les unités" sous={`${ues.length} UE · ${ues.filter(u => !etatUE(u).points.length && u.due !== 'absente').length} prêtes`}>
           <BulleAide titre="Les unités" droite>Un clic ouvre l’UE : sa structure, ses activités, son évaluation.</BulleAide>
           <button className="bouton-sortir bouton bouton-compact" title="Les fiches de conception de toutes les UE de la section, une page par UE"
-            onClick={() => imprimerConception(section, ues.map(u => u.ue_num), annee)}>Imprimer les fiches</button>
+            onClick={() => setAImprimer(new Set())}>Imprimer des fiches</button>
           {passeRole(['admin', 'editeur', 'coordination']) && (
             <button className="bouton bouton-compact" title="Ce que porte le verre de chaque UE face aux attributions de l’année ; reprendre ce qui ne colle pas"
               onClick={() => setControle(true)}>Comparer aux attributions</button>)}
