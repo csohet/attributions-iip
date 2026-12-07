@@ -1421,6 +1421,42 @@ const STYLES_CONCEPTION = `
   .fc .cadre { break-inside: avoid; }
   .fc .ue-titre { font-size: 12pt; font-weight: 700; margin: 0 0 1mm; }
   .fc .meta { color: #555; margin: 0 0 2mm; }`;
+/* LE VERRE, DESSINÉ : un étudiant, cours par cours (le premier en haut), couches proportionnelles aux périodes, l'évaluation en
+   bas, l'autonomie hachurée en haut ; à gauche le cours et son dossier, à droite chaque activité, ses périodes et ses heures. */
+function verreSvg(d, lignes, h) {
+  const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const nf = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
+  const estEval = a => a.nature === 'evaluation' || a.nature_base === 'evaluation';
+  const total = lignes.reduce((t, l) => t + Math.max(l.etud, Number(l.c.dp) || 0), 0) || 1;
+  const GAP = 10, MIN = 16, W = 680, X0 = 150, LV = 300, XR = X0 + LV + 14;
+  const px = Math.max(1.2, Math.min(4, 520 / total));
+  const TEINTES = ['#9C7B4C', '#B98E4E', '#7E6A4F', '#A88B62', '#8D7348'];
+  let y = 4; const parts = [];
+  parts.push(`<defs><pattern id="hach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="none"/><line x1="0" y1="0" x2="0" y2="7" stroke="#5B3E14" stroke-width="3" opacity="0.55"/></pattern></defs>`);
+  lignes.forEach((l, ci) => {
+    const acts = [...l.acts.filter(a => !estEval(a)).reverse(), ...l.acts.filter(estEval)];
+    const hs = acts.map(a => Math.max(Number(a.periodes_groupe) > 0 ? MIN : 6, (Number(a.periodes_groupe) || 0) * px));
+    const H = hs.reduce((t, v) => t + v, 0) || MIN;
+    const base = TEINTES[ci % TEINTES.length];
+    parts.push(`<text x="0" y="${y + 13}" font-size="11" font-weight="700" fill="#16406A">${esc(l.c.cours_code)} · ${nf(l.c.dp)} p.</text>`);
+    parts.push(`<text x="0" y="${y + 27}" font-size="9" fill="#555">${esc(String(l.c.nom || '').slice(0, 30))}</text>`);
+    parts.push(`<text x="0" y="${y + 40}" font-size="9" fill="#555">${nf(l.etud)} p. · ${h(l.etud)}</text>`);
+    parts.push(`<rect x="${X0 - 8}" y="${y}" width="3" height="${H}" fill="${Math.abs(l.etud - (Number(l.c.dp) || 0) - (Number(l.c.autonomie_placee) || 0)) < 0.26 ? '#3E7D5E' : '#B45309'}"/>`);
+    let yy = y;
+    acts.forEach((a, k) => {
+      const fond = estEval(a) ? '#6B4A16' : base;
+      parts.push(`<rect x="${X0}" y="${yy}" width="${LV}" height="${hs[k]}" fill="${fond}" stroke="#fff" stroke-width="1"/>`);
+      if (a.autonomie) parts.push(`<rect x="${X0}" y="${yy}" width="${LV}" height="${hs[k]}" fill="url(#hach)"/>`);
+      if (hs[k] >= 12) parts.push(`<text x="${X0 + 8}" y="${yy + Math.min(hs[k] / 2 + 4, 15)}" font-size="9.5" fill="#fff">${esc(a.libelle)}${a.autonomie ? ' (autonomie)' : ''}</text>`);
+      const ym = yy + hs[k] / 2;
+      parts.push(`<line x1="${X0 + LV}" y1="${ym}" x2="${XR - 2}" y2="${ym}" stroke="#999" stroke-width="0.6"/>`);
+      parts.push(`<text x="${XR}" y="${ym + 3.5}" font-size="9.5" fill="#222">${esc(a.libelle)} · <tspan font-weight="700">${nf(a.periodes_groupe)} p.</tspan> · ${h(a.periodes_groupe)}${Math.max(1, Number(a.groupes) || 1) > 1 ? ` · ${a.groupes} gr.` : ''}</text>`);
+      yy += hs[k];
+    });
+    y += Math.max(H, 44) + GAP;
+  });
+  return `<svg viewBox="0 0 ${W} ${y}" width="100%" style="max-height:150mm;margin:1mm 0 3mm" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif">${parts.join('')}</svg>`;
+}
 function ficheConceptionHtml(d) {
   const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const nf = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
@@ -1449,6 +1485,7 @@ function ficheConceptionHtml(d) {
   ${lignes.map(l => `<tr><td><b>${esc(l.c.cours_code)}</b> ${esc(l.c.nom || '')}</td><td>${l.acts.map(a => esc(a.libelle)).join(' · ') || '—'}</td></tr>`).join('')}
   </table></div>
   <div class="cadre"><h2>2. Le temps</h2>
+  ${verreSvg(d, lignes, h)}
   <table><tr><th>Cours · activité</th><th class="n">Un étudiant</th><th class="n">Heures</th><th class="n">Professeurs (tous groupes)</th></tr>
   ${lignes.map(l => `<tr><td><b>${esc(l.c.cours_code)}</b> · dossier ${nf(l.c.dp)} p.</td><td class="n"><b>${nf(l.etud)} p.</b></td><td class="n">${h(l.etud)}</td><td class="n">${nf(l.prof)} p.</td></tr>`
     + l.acts.map(a => `<tr><td style="padding-left:5mm">${esc(a.libelle)}${a.autonomie ? ' (autonomie)' : ''}</td><td class="n">${nf(a.periodes_groupe)} p.</td><td class="n">${h(a.periodes_groupe)}</td><td class="n">${nf((Number(a.periodes_groupe) || 0) * Math.max(1, Number(a.groupes) || 1))} p.</td></tr>`).join('')).join('')}
