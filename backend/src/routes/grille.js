@@ -1453,6 +1453,13 @@ function verreSvg(d, lignes, h) {
       parts.push(`<text x="${XR}" y="${ym + 3.5}" font-size="9.5" fill="#222">${esc(a.libelle)} · <tspan font-weight="700">${nf(a.periodes_groupe)} p.</tspan> · ${h(a.periodes_groupe)}${Math.max(1, Number(a.groupes) || 1) > 1 ? ` · ${a.groupes} gr.` : ''}</text>`);
       yy += hs[k];
     });
+    // L'AUTONOMIE PRISE PAR LE COURS, HACHURÉE EN HAUT, comme à l'écran (« dont autonomie »).
+    const aut = Number(l.c.autonomie_placee) || 0;
+    if (aut > 0 && !acts.some(a => a.autonomie) && l.etud > 0) {
+      const ha = Math.min(H, H * aut / l.etud);
+      parts.push(`<rect x="${X0}" y="${y}" width="${LV}" height="${ha}" fill="url(#hach)"/>`);
+      parts.push(`<text x="${X0 + LV - 6}" y="${y + 11}" font-size="9" fill="#fff" text-anchor="end">dont autonomie · ${nf(aut)} p.</text>`);
+    }
     y += Math.max(H, 44) + GAP;
   });
   return `<svg viewBox="0 0 ${W} ${y}" width="100%" style="max-height:150mm;margin:1mm 0 3mm" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif">${parts.join('')}</svg>`;
