@@ -5,6 +5,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { IconTrash, IconDeviceFloppy, IconCheck, IconAlertTriangle, IconArrowRight, IconPrinter } from '@tabler/icons-react';
 import { ouvrirApercu } from '../lib/apercu.js';
+const Doc23Modal = lazy(() => import('./Doc23Modal.jsx'));
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { informer } from '../lib/dialogue.jsx';
 import { Fenetre, EnteteCarte } from './ui.jsx';
@@ -102,6 +103,7 @@ export async function imprimerConception(section, ues, annee) {
 }
 export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitiale = 'verre', integre = false, onChange, annee: anneeImposee }) {
   const ETAPE_DE = { activites: 1, temps: 2, modalites: 3, groupes: 4, synthese: 5 };
+  const [doc23, setDoc23] = useState(false);
   const [vue, setVue] = useState(({ verre: 'activites', evaluation: 'modalites' })[vueInitiale] || vueInitiale);
   const enVerre = !!ETAPE_DE[vue];
   const [labo, setLabo] = useState(null);
@@ -262,6 +264,8 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
         etapes={ETAPES.map(([k, l], i) => ({ cle: k, numero: i + 1, libelle: l, etat: iVue >= 0 && i < iVue ? 'fait' : 'avenir' }))} />
       <button type="button" className="bouton-sortir bouton !h-8 inline-flex items-center gap-1" title="La fiche de conception de l’UE : les cinq étapes, à imprimer"
         onClick={() => imprimerConception(section, [ueNum], annee)}><IconPrinter size={15} /> Imprimer</button>
+      <button type="button" className="bouton-sortir bouton !h-8 inline-flex items-center gap-1" title="Document 2 (populations) et document 3 (attributions) de l’UE, pour la FWB"
+        onClick={() => setDoc23(true)}><IconPrinter size={15} /> DOC2 / DOC3</button>
       {d && !integre && <span className="ml-auto"><BadgeAutonomie placee={autoPlacee} porte={d.autonomie_ue} regle={regleAutonomie(cours, d.autonomie_ue)} /></span>}
     </div>);
 
@@ -416,8 +420,10 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
       })()}
     </div>);
 
-  if (integre) return corps;
+  const fenetreDoc23 = doc23 && <Suspense fallback={null}><Doc23Modal ue_num={ueNum} section={section} ue_nom={d?.nom || ''} annee={annee} onClose={() => setDoc23(false)} /></Suspense>;
+  if (integre) return <>{fenetreDoc23}{corps}</>;
   return (<>
+    {fenetreDoc23}
     <Fenetre large="pleine" titre={`Concevoir l’UE ${ueNum}${d ? ` — ${d.nom}` : ''}`}
       sous={d ? `${section} · ${d.bloc || 'sans bloc'}${d.quad ? ` · Q${String(d.quad).replace(/^Q/i, '')}` : ''} · ${annee}${d.ects ? ` · ${d.ects} ECTS` : ''}` : ''}
       onFermer={onFermer} pied={<><span className="flex-1" /><button className="bouton" onClick={onFermer}>Fermer</button></>}>
