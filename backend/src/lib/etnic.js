@@ -281,9 +281,9 @@ export function lireIdentifiants(objet, { annee, section = null, q = '', limite 
       .map(u => avec(u.ue_num, { libelle: `UE ${u.ue_num} — ${u.ue_nom || ''}`, detail: [u.code, u.sections].filter(Boolean).join(' · ') }));
   } else if (objet === 'organisation') {
     lignes = db.prepare(`SELECT o.ue_num, o.num_organisation, o.section, o.date_debut, o.date_fin,
-        (SELECT ue_nom FROM ue WHERE ue_num = o.ue_num ORDER BY (annee_scolaire = o.annee_scolaire) DESC LIMIT 1) ue_nom
+        (SELECT ue_nom FROM ue WHERE ue_num = o.ue_num ORDER BY (annee_scolaire = ?) DESC LIMIT 1) ue_nom
         FROM organisation_ue o WHERE o.annee_scolaire = ? ${section ? 'AND o.section = ?' : ''} ORDER BY o.ue_num, o.num_organisation`)
-      .all(...[annee, section].filter(x => x != null))
+      .all(...[annee, annee, section].filter(x => x != null))
       .map(o => avec(`${o.ue_num}#${o.num_organisation}`, { libelle: `UE ${o.ue_num} · org ${o.num_organisation} — ${o.ue_nom || ''}`,
         detail: [o.section, o.date_debut && o.date_fin ? `${o.date_debut} → ${o.date_fin}` : null].filter(Boolean).join(' · ') }));
   } else if (objet === 'cours') {

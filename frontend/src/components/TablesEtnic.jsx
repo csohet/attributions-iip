@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { IconPlugConnected, IconLanguage, IconHash, IconSearch, IconCheck } from '@tabler/icons-react';
-import { authHeaders } from '../lib/api.js';
+import { authHeaders, getAnnee } from '../lib/api.js';
 import { passeRole } from '../lib/droits.js';
 import { informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat } from './ui.jsx';
@@ -109,12 +109,12 @@ function Numeros({ ecrit }) {
     appel('/api/ref/sections').then(l => setSections(Array.isArray(l) ? l : [])).catch(() => {});
   }, []);
   const charger = () => {
-    const p = new URLSearchParams({ ...(section ? { section } : {}), ...(q ? { q } : {}) });
+    const p = new URLSearchParams({ annee: getAnnee(), ...(section ? { section } : {}), ...(q ? { q } : {}) });
     return appel(`/api/etnic/numeros/${objet}?${p}`).then(x => { setD(x); setErreur(null); }).catch(e => setErreur(e.message));
   };
   useEffect(() => { const t = setTimeout(charger, q ? 300 : 0); return () => clearTimeout(t); }, [objet, section, q]); // eslint-disable-line
   const enregistrer = async (cle, valeur) => {
-    try { await envoyer(`/api/etnic/numeros/${objet}`, 'PUT', { cle, valeur }); await charger(); }
+    try { await envoyer(`/api/etnic/numeros/${objet}`, 'PUT', { cle, valeur, annee: getAnnee() }); await charger(); }
     catch (e) { informer(`❌ ${e.message}`); }
   };
   const avecSection = ['ue', 'organisation', 'cours', 'etudiant'].includes(objet);
@@ -165,7 +165,7 @@ export default function TablesEtnic() {
   const ecrit = passeRole(['admin']);
   const [face, setFace] = useState('traductions');
   const [bilan, setBilan] = useState(null);
-  useEffect(() => { appel('/api/etnic/bilan').then(setBilan).catch(() => {}); }, [face]);
+  useEffect(() => { appel(`/api/etnic/bilan?annee=${getAnnee()}`).then(setBilan).catch(() => {}); }, [face]);
   const chiffres = useMemo(() => {
     if (!bilan) return null;
     const n = bilan.numeros.filter(x => x.total > 0);
