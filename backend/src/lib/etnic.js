@@ -18,6 +18,19 @@ import { MOTIFS_DI, MOTIFS_DIS } from '../routes/droitInscription.js';
 import { BASES } from './valorisation.js';
 import { TITRES_ACCES } from './profilEtudiant.js';
 import { paysDe } from './pays.js';
+import { readFileSync } from 'node:fs';
+
+/* Les codes INS des pays : nomenclature GEOBEL de Statbel (donnees/pays-ins.json), par code ISO.
+   Un pays apparu après la nomenclature (Kosovo, Soudan du Sud) n'y est pas : il reste « à traduire ». */
+let PAYS_INS = {};
+try { PAYS_INS = JSON.parse(readFileSync(new URL('../donnees/pays-ins.json', import.meta.url), 'utf-8')).pays || {}; }
+catch (e) { console.error('[etnic] codes INS des pays :', e.message); }
+const CODES_PAYS = (() => {
+  const vus = new Map();
+  for (const { ins, nom } of Object.values(PAYS_INS)) vus.set(ins, vus.has(ins) ? `${vus.get(ins)} · ${nom}` : nom);
+  return [...vus].sort((a, b) => a[0].localeCompare(b[0]));
+})();
+const PROPOSE_PAYS = Object.fromEntries(Object.entries(PAYS_INS).map(([iso, p]) => [iso, p.ins]));
 
 export function migrerEtnic(dbx = db) {
   dbx.exec(`CREATE TABLE IF NOT EXISTS etnic_traduction (
@@ -152,16 +165,16 @@ export const FAMILLES = [
     propose: { D: 'D' } },
 
   { cle: 'pays', titre: 'Pays → code INS', service: 'SEPS — étudiants (codePays)', champ: 'codePays',
-    aide: 'Le pays de naissance et de l’adresse se donnent par le code INS du pays (5 chiffres, Statbel). La nationalité, elle, part en code ISO, que Lucie connaît déjà. Seule la Belgique (00150) figure dans les manuels : la table des codes est à demander à l’ETNIC.',
+    aide: 'Le pays de naissance et de l’adresse se donnent par le code INS du pays (5 chiffres). La nationalité, elle, part en code ISO, que Lucie connaît déjà. Lucie propose le code de la nomenclature des pays de Statbel (GEOBEL) ; un pays qu’elle ne contient pas (Kosovo, Soudan du Sud) reste à traduire.',
     libre: true, motif: /^\d{5}$/,
     valeurs: () => {
       const n = lire(`SELECT nationalite v, COUNT(*) c FROM etudiant WHERE COALESCE(TRIM(nationalite),'') <> '' GROUP BY nationalite ORDER BY c DESC`);
       const vus = new Map([['BE', 'Belgique']]);
-      for (const r of n) { const iso = paysDe(r.v); if (iso && !vus.has(iso)) vus.set(iso, r.v); }
+      for (const r of n) { const iso = paysDe(r.v)?.code; if (iso && !vus.has(iso)) vus.set(iso, paysDe(r.v).nom || r.v); }
       return [...vus].map(([iso, nom]) => [iso, `${nom} (${iso})`]);
     },
-    codes: [['00150', 'Belgique']],
-    propose: { BE: '00150' } },
+    codes: CODES_PAYS.length ? CODES_PAYS : [['00150', 'Belgique']],
+    propose: { BE: '00150', ...PROPOSE_PAYS } },
 
   { cle: 'motif_abandon', titre: 'Motif d’abandon', service: SOURCE_INSCRIPTIONS, champ: 'MotifAbandon',
     aide: 'Lucie garde le motif d’une désinscription en texte libre : il n’y a rien à traduire tant qu’il n’a pas de liste. À l’envoi, Lucie proposera « INC — Inconnu ».',

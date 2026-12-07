@@ -1,0 +1,949 @@
+{
+ "source": "Statbel, nomenclature des pays GEOBEL (3e édition, 2007) — code INS du pays sur 3 chiffres, écrit sur 5 pour l’ETNIC",
+ "pays": {
+  "AL": {
+   "ins": "00101",
+   "nom": "Albanie"
+  },
+  "DD": {
+   "ins": "00170",
+   "nom": "Allemagne (Rép. dém.)"
+  },
+  "DE": {
+   "ins": "00103",
+   "nom": "Allemagne (Rép. fédérale)"
+  },
+  "AD": {
+   "ins": "00102",
+   "nom": "Andorre (Principauté)"
+  },
+  "AT": {
+   "ins": "00105",
+   "nom": "Autriche"
+  },
+  "BY": {
+   "ins": "00142",
+   "nom": "Bélarus"
+  },
+  "BE": {
+   "ins": "00150",
+   "nom": "Belgique"
+  },
+  "BA": {
+   "ins": "00149",
+   "nom": "Bosnie-Herzégovine (Rép.)"
+  },
+  "BG": {
+   "ins": "00106",
+   "nom": "Bulgarie"
+  },
+  "CY": {
+   "ins": "00107",
+   "nom": "Chypre"
+  },
+  "HR": {
+   "ins": "00146",
+   "nom": "Croatie (Rép.)"
+  },
+  "DK": {
+   "ins": "00108",
+   "nom": "Danemark"
+  },
+  "ES": {
+   "ins": "00109",
+   "nom": "Espagne"
+  },
+  "EE": {
+   "ins": "00136",
+   "nom": "Estonie (Rép.)"
+  },
+  "FO": {
+   "ins": "00108",
+   "nom": "Féroé"
+  },
+  "FI": {
+   "ins": "00110",
+   "nom": "Finlande"
+  },
+  "FR": {
+   "ins": "00111",
+   "nom": "France"
+  },
+  "GI": {
+   "ins": "00180",
+   "nom": "Gibraltar"
+  },
+  "GR": {
+   "ins": "00114",
+   "nom": "Grèce"
+  },
+  "HU": {
+   "ins": "00115",
+   "nom": "Hongrie (Rép.)"
+  },
+  "IE": {
+   "ins": "00116",
+   "nom": "Irlande"
+  },
+  "IS": {
+   "ins": "00117",
+   "nom": "Islande"
+  },
+  "IT": {
+   "ins": "00128",
+   "nom": "Italie"
+  },
+  "LV": {
+   "ins": "00135",
+   "nom": "Lettonie (Rép.)"
+  },
+  "LI": {
+   "ins": "00118",
+   "nom": "Liechtenstein"
+  },
+  "LT": {
+   "ins": "00137",
+   "nom": "Lituanie (Rép.)"
+  },
+  "LU": {
+   "ins": "00113",
+   "nom": "Luxembourg (Grand-Duché)"
+  },
+  "MK": {
+   "ins": "00148",
+   "nom": "Macédoine (Ex-Rép. yougoslave)"
+  },
+  "MT": {
+   "ins": "00119",
+   "nom": "Malte"
+  },
+  "MD": {
+   "ins": "00144",
+   "nom": "Moldavie (Rép.)"
+  },
+  "MC": {
+   "ins": "00120",
+   "nom": "Monaco (Principauté)"
+  },
+  "ME": {
+   "ins": "00151",
+   "nom": "Monténégro (Rép.)"
+  },
+  "NO": {
+   "ins": "00121",
+   "nom": "Norvège"
+  },
+  "NL": {
+   "ins": "00129",
+   "nom": "Pays-Bas"
+  },
+  "PL": {
+   "ins": "00139",
+   "nom": "Pologne (Rép.)"
+  },
+  "PT": {
+   "ins": "00123",
+   "nom": "Portugal"
+  },
+  "RO": {
+   "ins": "00124",
+   "nom": "Roumanie"
+  },
+  "GB": {
+   "ins": "00112",
+   "nom": "Royaume-Uni"
+  },
+  "RU": {
+   "ins": "00145",
+   "nom": "Russie (Fédération)"
+  },
+  "SM": {
+   "ins": "00125",
+   "nom": "Saint-Marin (Rép.)"
+  },
+  "VA": {
+   "ins": "00133",
+   "nom": "Saint-Siège"
+  },
+  "RS": {
+   "ins": "00152",
+   "nom": "Serbie (Rép.)"
+  },
+  "SI": {
+   "ins": "00147",
+   "nom": "Slovénie (Rép.)"
+  },
+  "SK": {
+   "ins": "00141",
+   "nom": "Slovaquie (Rép. slovaque)"
+  },
+  "SE": {
+   "ins": "00126",
+   "nom": "Suède"
+  },
+  "CH": {
+   "ins": "00127",
+   "nom": "Suisse"
+  },
+  "CZ": {
+   "ins": "00140",
+   "nom": "Tchéquie (Rép. tchèque)"
+  },
+  "UA": {
+   "ins": "00143",
+   "nom": "Ukraine (Rép.)"
+  },
+  "AF": {
+   "ins": "00251",
+   "nom": "Afghanistan"
+  },
+  "SA": {
+   "ins": "00252",
+   "nom": "Arabie Saoudite"
+  },
+  "AM": {
+   "ins": "00249",
+   "nom": "Arménie (Rép.)"
+  },
+  "AZ": {
+   "ins": "00250",
+   "nom": "Azerbaidjan (Rép.)"
+  },
+  "BH": {
+   "ins": "00268",
+   "nom": "Bahrein"
+  },
+  "BD": {
+   "ins": "00237",
+   "nom": "Bangladesh"
+  },
+  "BT": {
+   "ins": "00223",
+   "nom": "Bhoutan"
+  },
+  "BN": {
+   "ins": "00224",
+   "nom": "Brunei"
+  },
+  "KH": {
+   "ins": "00211",
+   "nom": "Cambodge (Royaume)"
+  },
+  "CN": {
+   "ins": "00218",
+   "nom": "Chine (Rép. populaire)"
+  },
+  "KP": {
+   "ins": "00219",
+   "nom": "Corée du Nord (Rép. populaire démocratique)"
+  },
+  "KR": {
+   "ins": "00206",
+   "nom": "Corée du Sud (Rép.)"
+  },
+  "AE": {
+   "ins": "00260",
+   "nom": "Émirats arabes unis"
+  },
+  "GE": {
+   "ins": "00253",
+   "nom": "Géorgie (Rép.)"
+  },
+  "HK": {
+   "ins": "00234",
+   "nom": "Hongkong"
+  },
+  "IN": {
+   "ins": "00207",
+   "nom": "Inde"
+  },
+  "ID": {
+   "ins": "00208",
+   "nom": "Indonésie"
+  },
+  "IQ": {
+   "ins": "00254",
+   "nom": "Irak"
+  },
+  "IR": {
+   "ins": "00255",
+   "nom": "Iran"
+  },
+  "IL": {
+   "ins": "00256",
+   "nom": "Israël"
+  },
+  "JP": {
+   "ins": "00209",
+   "nom": "Japon"
+  },
+  "JO": {
+   "ins": "00257",
+   "nom": "Jordanie"
+  },
+  "KZ": {
+   "ins": "00225",
+   "nom": "Kazakhstan (Rép.)"
+  },
+  "KG": {
+   "ins": "00226",
+   "nom": "Kirghistan (Rép.)"
+  },
+  "KW": {
+   "ins": "00264",
+   "nom": "Koweit"
+  },
+  "LA": {
+   "ins": "00210",
+   "nom": "Laos"
+  },
+  "LB": {
+   "ins": "00258",
+   "nom": "Liban"
+  },
+  "MO": {
+   "ins": "00281",
+   "nom": "Macao"
+  },
+  "MY": {
+   "ins": "00212",
+   "nom": "Malaisie"
+  },
+  "MV": {
+   "ins": "00222",
+   "nom": "Maldives"
+  },
+  "MN": {
+   "ins": "00221",
+   "nom": "Mongolie (Rép. pop.)"
+  },
+  "MM": {
+   "ins": "00201",
+   "nom": "Myanmar (Union)"
+  },
+  "NP": {
+   "ins": "00213",
+   "nom": "Népal"
+  },
+  "OM": {
+   "ins": "00266",
+   "nom": "Oman (Sultanat)"
+  },
+  "UZ": {
+   "ins": "00227",
+   "nom": "Ouzbékistan (Rép.)"
+  },
+  "PK": {
+   "ins": "00259",
+   "nom": "Pakistan"
+  },
+  "PS": {
+   "ins": "00283",
+   "nom": "Palestine"
+  },
+  "PH": {
+   "ins": "00214",
+   "nom": "Philippines"
+  },
+  "QA": {
+   "ins": "00267",
+   "nom": "Qatar"
+  },
+  "SG": {
+   "ins": "00205",
+   "nom": "Singapour"
+  },
+  "LK": {
+   "ins": "00203",
+   "nom": "Sri Lanka"
+  },
+  "SY": {
+   "ins": "00261",
+   "nom": "Syrie (Rép. arabe)"
+  },
+  "TJ": {
+   "ins": "00228",
+   "nom": "Tadjikistan (Rép.)"
+  },
+  "TW": {
+   "ins": "00204",
+   "nom": "Taïwan"
+  },
+  "TH": {
+   "ins": "00235",
+   "nom": "Thaïlande"
+  },
+  "TL": {
+   "ins": "00282",
+   "nom": "Timor Leste"
+  },
+  "TM": {
+   "ins": "00229",
+   "nom": "Turkménistan (Rép.)"
+  },
+  "TR": {
+   "ins": "00262",
+   "nom": "Turquie"
+  },
+  "VN": {
+   "ins": "00220",
+   "nom": "Vietnam (Rép. socialiste)"
+  },
+  "YE": {
+   "ins": "00270",
+   "nom": "Yémen (Rép.)"
+  },
+  "ZA": {
+   "ins": "00325",
+   "nom": "Afrique du Sud (Rép.)"
+  },
+  "DZ": {
+   "ins": "00351",
+   "nom": "Algérie"
+  },
+  "AO": {
+   "ins": "00341",
+   "nom": "Angola"
+  },
+  "BJ": {
+   "ins": "00310",
+   "nom": "Bénin (Rép.)"
+  },
+  "BW": {
+   "ins": "00302",
+   "nom": "Botswana"
+  },
+  "BF": {
+   "ins": "00308",
+   "nom": "Burkina Faso"
+  },
+  "BI": {
+   "ins": "00303",
+   "nom": "Burundi"
+  },
+  "CM": {
+   "ins": "00304",
+   "nom": "Cameroun"
+  },
+  "CV": {
+   "ins": "00339",
+   "nom": "Cap-Vert (Rép.)"
+  },
+  "CF": {
+   "ins": "00305",
+   "nom": "Centrafricaine (Rép.)"
+  },
+  "KM": {
+   "ins": "00343",
+   "nom": "Comores (Rép. Fédérale Islamitique)"
+  },
+  "CD": {
+   "ins": "00306",
+   "nom": "Congo (Rép. démocratique)"
+  },
+  "CG": {
+   "ins": "00307",
+   "nom": "Congo (Rép. populaire)"
+  },
+  "CI": {
+   "ins": "00309",
+   "nom": "Côte d'Ivoire"
+  },
+  "DJ": {
+   "ins": "00345",
+   "nom": "Djibouti (Rép.)"
+  },
+  "EG": {
+   "ins": "00352",
+   "nom": "Égypte (Rép. arabe)"
+  },
+  "ER": {
+   "ins": "00349",
+   "nom": "Érythrée"
+  },
+  "ET": {
+   "ins": "00311",
+   "nom": "Éthiopie"
+  },
+  "GA": {
+   "ins": "00312",
+   "nom": "Gabon"
+  },
+  "GM": {
+   "ins": "00313",
+   "nom": "Gambie"
+  },
+  "GH": {
+   "ins": "00314",
+   "nom": "Ghana"
+  },
+  "GN": {
+   "ins": "00315",
+   "nom": "Guinée"
+  },
+  "GW": {
+   "ins": "00338",
+   "nom": "Guinée-Bissau"
+  },
+  "GQ": {
+   "ins": "00337",
+   "nom": "Guinée équatoriale"
+  },
+  "KE": {
+   "ins": "00336",
+   "nom": "Kenya"
+  },
+  "LS": {
+   "ins": "00301",
+   "nom": "Lesotho"
+  },
+  "LR": {
+   "ins": "00318",
+   "nom": "Libéria"
+  },
+  "LY": {
+   "ins": "00353",
+   "nom": "Libye"
+  },
+  "MG": {
+   "ins": "00324",
+   "nom": "Madagascar (Rép. démocratique)"
+  },
+  "MW": {
+   "ins": "00358",
+   "nom": "Malawi"
+  },
+  "ML": {
+   "ins": "00319",
+   "nom": "Mali"
+  },
+  "MA": {
+   "ins": "00354",
+   "nom": "Maroc"
+  },
+  "MU": {
+   "ins": "00317",
+   "nom": "Maurice"
+  },
+  "MR": {
+   "ins": "00355",
+   "nom": "Mauritanie (Rép. islamique)"
+  },
+  "YT": {
+   "ins": "00350",
+   "nom": "Mayotte"
+  },
+  "MZ": {
+   "ins": "00340",
+   "nom": "Mozambique"
+  },
+  "NA": {
+   "ins": "00384",
+   "nom": "Namibie"
+  },
+  "NE": {
+   "ins": "00321",
+   "nom": "Niger"
+  },
+  "NG": {
+   "ins": "00322",
+   "nom": "Nigéria (Rép. fédérale)"
+  },
+  "IO": {
+   "ins": "00342",
+   "nom": "Océan Indien Britannique"
+  },
+  "UG": {
+   "ins": "00323",
+   "nom": "Ouganda"
+  },
+  "RE": {
+   "ins": "00387",
+   "nom": "Réunion"
+  },
+  "RW": {
+   "ins": "00327",
+   "nom": "Rwanda (Rép.)"
+  },
+  "EH": {
+   "ins": "00388",
+   "nom": "Sahara occidental"
+  },
+  "SH": {
+   "ins": "00389",
+   "nom": "Sainte-Hélène"
+  },
+  "ST": {
+   "ins": "00346",
+   "nom": "São Tomé et Príncipe (Rép. démocratique)"
+  },
+  "SN": {
+   "ins": "00320",
+   "nom": "Sénégal"
+  },
+  "SC": {
+   "ins": "00342",
+   "nom": "Seychelles (Rép.)"
+  },
+  "SL": {
+   "ins": "00328",
+   "nom": "Sierra Leone"
+  },
+  "SO": {
+   "ins": "00329",
+   "nom": "Somalie (Rép.)"
+  },
+  "SD": {
+   "ins": "00356",
+   "nom": "Soudan"
+  },
+  "SZ": {
+   "ins": "00331",
+   "nom": "Ngwane (Royaume du Swaziland)"
+  },
+  "TZ": {
+   "ins": "00332",
+   "nom": "Tanzanie (Rép. unie)"
+  },
+  "TD": {
+   "ins": "00333",
+   "nom": "Tchad"
+  },
+  "TG": {
+   "ins": "00334",
+   "nom": "Togo"
+  },
+  "TN": {
+   "ins": "00357",
+   "nom": "Tunisie"
+  },
+  "ZM": {
+   "ins": "00335",
+   "nom": "Zambie"
+  },
+  "ZW": {
+   "ins": "00344",
+   "nom": "Zimbabwe"
+  },
+  "AI": {
+   "ins": "00490",
+   "nom": "Anguilla"
+  },
+  "AG": {
+   "ins": "00491",
+   "nom": "Antigua et Barbuda"
+  },
+  "AN": {
+   "ins": "00482",
+   "nom": "Antilles néerlandaises"
+  },
+  "AR": {
+   "ins": "00511",
+   "nom": "Argentine"
+  },
+  "AW": {
+   "ins": "00482",
+   "nom": "Aruba"
+  },
+  "BS": {
+   "ins": "00425",
+   "nom": "Bahamas"
+  },
+  "BB": {
+   "ins": "00423",
+   "nom": "Barbade"
+  },
+  "BZ": {
+   "ins": "00430",
+   "nom": "Belize"
+  },
+  "BM": {
+   "ins": "00485",
+   "nom": "Bermudes"
+  },
+  "BO": {
+   "ins": "00512",
+   "nom": "Bolivie"
+  },
+  "BR": {
+   "ins": "00513",
+   "nom": "Brésil"
+  },
+  "KY": {
+   "ins": "00492",
+   "nom": "Caïmanes"
+  },
+  "CA": {
+   "ins": "00401",
+   "nom": "Canada"
+  },
+  "CL": {
+   "ins": "00514",
+   "nom": "Chili"
+  },
+  "CO": {
+   "ins": "00515",
+   "nom": "Colombie"
+  },
+  "CR": {
+   "ins": "00411",
+   "nom": "Costa Rica"
+  },
+  "CU": {
+   "ins": "00412",
+   "nom": "Cuba"
+  },
+  "DO": {
+   "ins": "00420",
+   "nom": "Dominicaine (Rép.)"
+  },
+  "DM": {
+   "ins": "00427",
+   "nom": "Dominique (Rép.)"
+  },
+  "SV": {
+   "ins": "00421",
+   "nom": "El Salvador"
+  },
+  "EC": {
+   "ins": "00516",
+   "nom": "Équateur"
+  },
+  "US": {
+   "ins": "00402",
+   "nom": "États-Unis d'Amérique"
+  },
+  "FK": {
+   "ins": "00580",
+   "nom": "Falkland"
+  },
+  "GD": {
+   "ins": "00426",
+   "nom": "Grenade"
+  },
+  "GL": {
+   "ins": "00498",
+   "nom": "Groenland"
+  },
+  "GP": {
+   "ins": "00496",
+   "nom": "Guadeloupe"
+  },
+  "GT": {
+   "ins": "00413",
+   "nom": "Guatemala"
+  },
+  "GY": {
+   "ins": "00521",
+   "nom": "Guyana"
+  },
+  "GF": {
+   "ins": "00581",
+   "nom": "Guyane française"
+  },
+  "HT": {
+   "ins": "00419",
+   "nom": "Haïti"
+  },
+  "HN": {
+   "ins": "00414",
+   "nom": "Honduras"
+  },
+  "VI": {
+   "ins": "00483",
+   "nom": "Îles Vierges américaines"
+  },
+  "VG": {
+   "ins": "00486",
+   "nom": "Îles Vierges britanniques"
+  },
+  "JM": {
+   "ins": "00415",
+   "nom": "Jamaïque"
+  },
+  "MQ": {
+   "ins": "00497",
+   "nom": "Martinique"
+  },
+  "MX": {
+   "ins": "00416",
+   "nom": "Mexique"
+  },
+  "MS": {
+   "ins": "00493",
+   "nom": "Montserrat"
+  },
+  "NI": {
+   "ins": "00417",
+   "nom": "Nicaragua"
+  },
+  "PA": {
+   "ins": "00418",
+   "nom": "Panama"
+  },
+  "PY": {
+   "ins": "00517",
+   "nom": "Paraguay"
+  },
+  "PE": {
+   "ins": "00518",
+   "nom": "Pérou"
+  },
+  "PR": {
+   "ins": "00487",
+   "nom": "Porto Rico"
+  },
+  "LC": {
+   "ins": "00428",
+   "nom": "Sainte-Lucie"
+  },
+  "KN": {
+   "ins": "00431",
+   "nom": "Saint-Kitts et Nevis (Fédération)"
+  },
+  "PM": {
+   "ins": "00495",
+   "nom": "Saint-Pierre et Miquelon"
+  },
+  "VC": {
+   "ins": "00429",
+   "nom": "Saint-Vincent et les Grenadines"
+  },
+  "SR": {
+   "ins": "00522",
+   "nom": "Suriname"
+  },
+  "TT": {
+   "ins": "00422",
+   "nom": "Trinidad et Tobago"
+  },
+  "TC": {
+   "ins": "00488",
+   "nom": "Turks et Caicos"
+  },
+  "UY": {
+   "ins": "00519",
+   "nom": "Uruguay"
+  },
+  "VE": {
+   "ins": "00520",
+   "nom": "Venezuela"
+  },
+  "AU": {
+   "ins": "00611",
+   "nom": "Australie"
+  },
+  "CX": {
+   "ins": "00693",
+   "nom": "Christmas"
+  },
+  "CC": {
+   "ins": "00693",
+   "nom": "Cocos"
+  },
+  "CK": {
+   "ins": "00687",
+   "nom": "Cook"
+  },
+  "FJ": {
+   "ins": "00617",
+   "nom": "Fidji"
+  },
+  "GU": {
+   "ins": "00681",
+   "nom": "Guam"
+  },
+  "HM": {
+   "ins": "00693",
+   "nom": "Heard et McDonald"
+  },
+  "UM": {
+   "ins": "00691",
+   "nom": "Îles mineures éloignées des États-Unis"
+  },
+  "KI": {
+   "ins": "00622",
+   "nom": "Kiribati (Rép.)"
+  },
+  "MP": {
+   "ins": "00697",
+   "nom": "Mariannes du Nord"
+  },
+  "MH": {
+   "ins": "00691",
+   "nom": "Marshall (Rép.)"
+  },
+  "FM": {
+   "ins": "00691",
+   "nom": "Micronésie (États fédérés)"
+  },
+  "NR": {
+   "ins": "00615",
+   "nom": "Nauru"
+  },
+  "NU": {
+   "ins": "00685",
+   "nom": "Niué"
+  },
+  "NF": {
+   "ins": "00693",
+   "nom": "Norfolk"
+  },
+  "NC": {
+   "ins": "00683",
+   "nom": "Nouvelle-Calédonie"
+  },
+  "NZ": {
+   "ins": "00613",
+   "nom": "Nouvelle-Zélande"
+  },
+  "PW": {
+   "ins": "00679",
+   "nom": "Palau"
+  },
+  "PG": {
+   "ins": "00619",
+   "nom": "Papouasie-Nouvelle-Guinée"
+  },
+  "PN": {
+   "ins": "00692",
+   "nom": "Pitcairn"
+  },
+  "PF": {
+   "ins": "00684",
+   "nom": "Polynésie française"
+  },
+  "SB": {
+   "ins": "00623",
+   "nom": "Salomon"
+  },
+  "WS": {
+   "ins": "00614",
+   "nom": "Samoa"
+  },
+  "AS": {
+   "ins": "00690",
+   "nom": "Samoa américaine"
+  },
+  "TK": {
+   "ins": "00686",
+   "nom": "Tokelau"
+  },
+  "TO": {
+   "ins": "00616",
+   "nom": "Tonga"
+  },
+  "TV": {
+   "ins": "00621",
+   "nom": "Tuvalu"
+  },
+  "VU": {
+   "ins": "00624",
+   "nom": "Vanuatu (Rép.)"
+  },
+  "WF": {
+   "ins": "00689",
+   "nom": "Wallis et Futuna"
+  }
+ }
+}
