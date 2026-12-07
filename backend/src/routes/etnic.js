@@ -7,6 +7,7 @@ import { Router } from 'express';
 import { authRequired, roleRequired } from '../middleware/auth.js';
 import { anneeActive } from '../lib/portailValorisation.js';
 import { lireTraductions, ecrireTraduction, confirmerPropositions, lireIdentifiants, ecrireIdentifiant, bilanEtnic, OBJETS } from '../lib/etnic.js';
+import { comparerEprom, dernierImport } from '../lib/etnicEprom.js';
 
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
@@ -47,6 +48,18 @@ r.put('/numeros/:objet', ...garde, (req, res) => {
     const { cle, valeur, annee } = req.body || {};
     ecrireIdentifiant(req.params.objet, String(cle ?? ''), valeur, { annee: annee || anneeActive(), par: auteur(req) });
     res.json({ ok: true });
+  } catch (e) { erreur(res, e); }
+});
+
+/* L'export « formations organisables » d'eProm, lu par l'écran (lignes du classeur) : comparer, puis poser les
+   numéros et les codes FWB vides (`ecrire`). */
+r.get('/eprom', ...garde, (req, res) => res.json({ dernier: dernierImport() }));
+
+r.post('/eprom', ...garde, (req, res) => {
+  try {
+    const { lignes, annee, ecrire, fichier } = req.body || {};
+    res.json(comparerEprom(lignes, { annee: annee || anneeActive(), ecrire: !!ecrire, par: auteur(req),
+      fichier: fichier ? String(fichier).slice(0, 120) : null }));
   } catch (e) { erreur(res, e); }
 });
 

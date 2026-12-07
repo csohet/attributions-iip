@@ -4,12 +4,12 @@
  * (l'identifiant que l'ETNIC donne à nos unités, organisations, cours, étudiants, enseignants). Rien ne part
  * encore vers l'ETNIC : ces tables préparent la passerelle. La direction écrit, les autres lisent.
  */
-import { useEffect, useMemo, useState } from 'react';
-import { IconPlugConnected, IconLanguage, IconHash, IconSearch, IconCheck } from '@tabler/icons-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { IconPlugConnected, IconLanguage, IconHash, IconSearch, IconCheck, IconFileSpreadsheet } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { passeRole } from '../lib/droits.js';
 import { informer } from '../lib/dialogue.jsx';
-import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat } from './ui.jsx';
+import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, Encadre } from './ui.jsx';
 
 const appel = async (url, opts = {}) => {
   const r = await fetch(url, { ...opts, headers: { ...authHeaders(), ...(opts.headers || {}) } });
@@ -161,6 +161,137 @@ function Numeros({ ecrit }) {
     </div>);
 }
 
+const jour = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—');
+const periode = (a, b) => `${jour(a)} → ${jour(b)}`;
+
+/* Une carte d'écarts : un titre, une phrase, un tableau ; rien quand la liste est vide. */
+function Ecarts({ titre, sous, lignes, colonnes, rendre }) {
+  if (!lignes?.length) return null;
+  return (
+    <section className="carte overflow-hidden">
+      <EnteteCarte titre={`${titre} (${lignes.length})`} sous={sous} />
+      <Tableau dense className="!border-0 !rounded-none">
+        <TableauEntete>{colonnes.map(c => <Th key={c}>{c}</Th>)}</TableauEntete>
+        <tbody>{lignes.map((l, i) => <Tr key={l.cle || l.num || i}>{rendre(l)}</Tr>)}</tbody>
+      </Tableau>
+    </section>);
+}
+
+/* L'export « formations organisables » d'eProm : déposé, comparé à Lucie ; les numéros et les codes FWB vides
+   se posent d'un geste, le reste se lit. */
+function DepuisEprom({ ecrit, onEcrit }) {
+  const entree = useRef(null);
+  const [dernier, setDernier] = useState(null);
+  const [fichier, setFichier] = useState(null);
+  const [lignes, setLignes] = useState(null);
+  const [r, setR] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  const [enCours, setEnCours] = useState(false);
+  const lireDernier = () => appel('/api/etnic/eprom').then(x => setDernier(x.dernier)).catch(() => {});
+  useEffect(() => { lireDernier(); }, []);
+
+  const comparer = async (ls, nom, ecrire = false) => {
+    setEnCours(true); setErreur(null);
+    try {
+      const x = await envoyer('/api/etnic/eprom', 'POST', { lignes: ls, annee: getAnnee(), fichier: nom, ecrire });
+      setR(x);
+      if (ecrire) {
+        informer(`✓ ${x.ecrit.ue} numéros d’UE, ${x.ecrit.organisation} numéros d’organisation et ${x.ecrit.codes} codes FWB posés.`);
+        lireDernier(); onEcrit?.();
+      }
+    } catch (e) { setErreur(e.message); }
+    finally { setEnCours(false); }
+  };
+  const choisir = async e => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setErreur(null); setR(null);
+    try {
+      const XLSX = await import('xlsx');
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      const ls = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+      setFichier(f.name); setLignes(ls);
+      await comparer(ls, f.name);
+    } catch (err) { setErreur(`Le fichier ne se lit pas : ${err.message}`); }
+  };
+  const aPoser = r ? r.a_poser.ue + r.a_poser.organisation + r.a_poser.codes.length : 0;
+  const e = r?.ecarts;
+  return (
+    <div className="space-y-4">
+      <section className="carte overflow-hidden">
+        <EnteteCarte icone={IconFileSpreadsheet} titre="L’export d’eProm"
+          sous="Dans eProm : la liste des formations et organisations, bouton Excel. Le fichier « FormationsOrganisables… .XLS » se dépose ici.">
+          {ecrit && (
+            <button type="button" className="bouton" disabled={enCours} onClick={() => entree.current?.click()}>
+              <IconFileSpreadsheet size={15} /> {fichier ? 'Un autre fichier' : 'Déposer l’export'}</button>)}
+        </EnteteCarte>
+        <input ref={entree} type="file" accept=".xls,.xlsx" className="hidden" onChange={choisir} />
+        <div className="px-4 py-3 text-second text-slate-600 space-y-1">
+          <p>Le numéro administratif d’eProm est notre numéro d’UE, et son numéro d’organisation est le nôtre : Lucie les pose comme
+            numéros de l’ETNIC et complète les codes FWB que le référentiel de l’année n’a pas. Tout autre écart se lit ici ; rien d’autre ne change.</p>
+          {dernier && <p className="text-slate-500">Dernier export pris en compte : {jour(dernier.le)}{dernier.par ? `, par ${dernier.par}` : ''}
+            {dernier.fichier ? ` (${dernier.fichier})` : ''} — {dernier.formations} formations, {dernier.organisations} organisations, année {dernier.annee}.</p>}
+          {!ecrit && <p>Lecture seule : la direction dépose l’export.</p>}
+        </div>
+      </section>
+
+      {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+      {enCours && <p className="text-sm text-slate-400">Comparaison…</p>}
+
+      {r && (<>
+        <section className="carte overflow-hidden">
+          <EnteteCarte titre={`${fichier || 'Export'} — comparé à Lucie, ${r.annee}`}
+            sous={`${r.formations} formations organisables dans eProm, dont ${r.formations - r.organisables_sans_organisation} avec une organisation ; ${r.organisations_eprom} organisations.`}>
+            {ecrit && aPoser > 0 && (
+              <button type="button" className="bouton-fort" disabled={enCours} onClick={() => comparer(lignes, fichier, true)}>
+                <IconCheck size={15} /> Poser {r.a_poser.ue + r.a_poser.organisation} numéros et {r.a_poser.codes.length} codes FWB</button>)}
+          </EnteteCarte>
+          <div className="px-4 py-3 flex flex-wrap gap-x-8 gap-y-1 text-sm">
+            <span><b className="tabular-nums">{r.a_poser.ue}</b> numéros d’UE à poser</span>
+            <span><b className="tabular-nums">{r.a_poser.organisation}</b> numéros d’organisation à poser</span>
+            <span><b className="tabular-nums">{r.a_poser.codes.length}</b> codes FWB à compléter</span>
+            {aPoser === 0 && <span className="text-slate-500">Tout est déjà posé.</span>}
+          </div>
+          {r.a_poser.codes.length > 0 && (
+            <p className="px-4 pb-3 text-second text-slate-600">Codes FWB repris d’eProm : {r.a_poser.codes.map(c => `UE ${c.num} → ${c.code}`).join(' · ')}.</p>)}
+          {r.hors_annee.length > 0 && (
+            <div className="px-4 pb-3"><Encadre etat="surveiller">{r.hors_annee.length} organisations commencent hors de l’année {r.annee} : l’export est-il celui de cette année ? Choisir l’année dans la barre du haut.</Encadre></div>)}
+          {r.illisibles.length > 0 && (
+            <div className="px-4 pb-3"><Encadre etat="surveiller">Lignes non lues : {r.illisibles.join(' · ')}</Encadre></div>)}
+        </section>
+
+        <Ecarts titre="Des dates qui diffèrent" sous="Ouverture et fermeture de l’organisation dans eProm et dans Lucie (Organisation → Dates des UE)."
+          lignes={e.dates} colonnes={['UE · organisation', 'Section', 'eProm', 'Lucie']}
+          rendre={l => (<><Td className="text-iip-texte">UE {l.ue} · org {l.n} — {l.nom}</Td><Td ton="secondaire">{l.section}</Td>
+            <Td className="tabular-nums">{periode(...l.eprom)}</Td><Td className="tabular-nums">{periode(...l.lucie)}</Td></>)} />
+        <Ecarts titre="Organisations de Lucie absentes d’eProm" sous="L’unité est dans eProm, mais pas cette organisation : à encoder dans eProm, ou à retirer de Lucie."
+          lignes={e.orgs_absentes_eprom} colonnes={['UE · organisation', 'Section', 'Dans Lucie']}
+          rendre={l => (<><Td className="text-iip-texte">UE {l.ue} · org {l.n} — {l.nom}</Td><Td ton="secondaire">{l.section}</Td>
+            <Td className="tabular-nums">{periode(l.debut, l.fin)}</Td></>)} />
+        <Ecarts titre="Organisations d’eProm absentes de Lucie" sous="L’unité est dans Lucie, pas cette organisation."
+          lignes={e.orgs_absentes_lucie} colonnes={['UE · organisation', 'Dans eProm']}
+          rendre={l => (<><Td className="text-iip-texte">UE {l.ue} · org {l.n} — {l.nom}</Td><Td className="tabular-nums">{periode(l.debut, l.fin)}</Td></>)} />
+        <Ecarts titre="Unités organisées dans eProm, absentes de Lucie" sous={`Pour ${r.annee}. Une unité renumérotée se règle dans Référentiels → fiche de l’UE → Forcer le numéro.`}
+          lignes={e.ue_absentes_lucie} colonnes={['UE', 'Code FWB', 'Organisations dans eProm']}
+          rendre={l => (<><Td className="text-iip-texte">UE {l.num} — {l.nom}</Td><Td ton="secondaire">{l.code}</Td>
+            <Td className="tabular-nums">{l.organisations.map(o => `org ${o.n} : ${periode(o.debut, o.fin)}`).join(' · ')}</Td></>)} />
+        <Ecarts titre="Unités de Lucie absentes d’eProm" sous={`Au référentiel de Lucie pour ${r.annee}, mais pas parmi les formations organisables d’eProm.`}
+          lignes={e.ue_absentes_eprom} colonnes={['UE', 'Sections']}
+          rendre={l => (<><Td className="text-iip-texte">UE {l.num} — {l.nom}</Td><Td ton="secondaire">{l.sections}</Td></>)} />
+        <Ecarts titre="Codes FWB qui diffèrent" sous="Lucie ne remplace pas un code qu’elle a déjà : à vérifier dans le dossier pédagogique."
+          lignes={e.codes} colonnes={['UE', 'Lucie', 'eProm']}
+          rendre={l => (<><Td className="text-iip-texte">UE {l.num} — {l.nom}</Td><Td className="tabular-nums">{l.lucie}</Td><Td className="tabular-nums">{l.eprom}</Td></>)} />
+
+        <Ecarts titre="Où en sont les documents dans eProm" sous="Statut de chaque organisation et de ses documents 2, 1D et 3, tel que l’export le donne."
+          lignes={r.organisations} colonnes={['UE · organisation', 'Organisation', 'Doc 2', 'Doc 1D', 'Doc 3']}
+          rendre={l => (<><Td className="text-iip-texte">UE {l.ue} · org {l.n} — {l.nom}</Td>
+            <Td>{l.statut?.organisation ? <PastilleEtat etat={l.statut.organisation === 'approuvée' ? 'reussi' : l.statut.organisation === 'refusée' ? 'corriger' : 'surveiller'}>{l.statut.organisation}</PastilleEtat> : '—'}</Td>
+            {['doc2', 'doc1d', 'doc3'].map(k => <Td key={k} ton={l.statut?.[k] === 'non encodé' ? 'secondaire' : undefined}>{l.statut?.[k] || '—'}</Td>)}</>)} />
+      </>)}
+    </div>);
+}
+
 export default function TablesEtnic() {
   const ecrit = passeRole(['admin']);
   const [face, setFace] = useState('traductions');
@@ -186,10 +317,12 @@ export default function TablesEtnic() {
           <span><b className="tabular-nums">{chiffres.num}</b> numéros sur <b className="tabular-nums">{chiffres.tot}</b> renseignés</span>
         </div>)}
       <div className="flex gap-5 border-b border-slate-200">
-        {[['traductions', 'Traductions de codes', IconLanguage], ['numeros', 'Numéros de l’ETNIC', IconHash]].map(([k, l, Ic]) => (
+        {[['traductions', 'Traductions de codes', IconLanguage], ['numeros', 'Numéros de l’ETNIC', IconHash], ['eprom', 'Comparer à eProm', IconFileSpreadsheet]].map(([k, l, Ic]) => (
           <button key={k} type="button" onClick={() => setFace(k)} className={`onglet-page flex items-center gap-1.5 ${face === k ? 'onglet-page-actif' : ''}`}>
             <Ic size={15} /> {l}</button>))}
       </div>
-      {face === 'traductions' ? <Traductions ecrit={ecrit} /> : <Numeros ecrit={ecrit} />}
+      {face === 'traductions' && <Traductions ecrit={ecrit} />}
+      {face === 'numeros' && <Numeros ecrit={ecrit} />}
+      {face === 'eprom' && <DepuisEprom ecrit={ecrit} onEcrit={() => appel(`/api/etnic/bilan?annee=${getAnnee()}`).then(setBilan).catch(() => {})} />}
     </div>);
 }
