@@ -135,7 +135,7 @@ export default function ExamensPreparer({ annee, initial = null, integre = false
         : !liste.length ? <Encadre etat="neutre" titre="Aucune épreuve datée">Les épreuves se datent dans Organisation → Sessions : épreuves et délibérations (date, heure, local).</Encadre>
         : <>
           {/* SORTIR — seulement dans Éditions, EN TÊTE : la farde ou les pièces se choisissent avant la liste, jamais sous elle. */}
-          {integre && <section className="carte sticky top-0 z-10 shadow-flottant" style={{ background: 'var(--blanc)' }}>
+          {integre && <section className="carte z-10 shadow-flottant" style={{ background: 'var(--blanc)', position: 'sticky', top: 0 }}>
             <div className="flex flex-wrap items-start gap-x-8 gap-y-3 px-4 py-3 text-sm">
               {familles.map(f => (
                 <div key={f.k} className="space-y-1">
