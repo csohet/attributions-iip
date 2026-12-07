@@ -1262,8 +1262,13 @@ r.get('/', authRequired, (req, res) => {
    * ne revient dans aucune liste de travail, diplômé ou non. Puis le
    * diplôme — déduit de l'épreuve intégrée OU posé à la main —, puis la
    * sortie. « En cours », c'est ce qui reste. */
+  /* L'INSCRIPTION EN COURS L'EMPORTE : diplômé ou sorti d'une section mais inscrit cette année dans une autre (des UE sans
+     résultat dans l'année de travail), l'étudiant reste « en cours ». Son diplôme se lit toujours dans sa fiche. */
+  const inscritsEnCours = new Set(db.prepare(
+    'SELECT DISTINCT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ? AND resultat IS NULL').all(anneeActive).map(x => x.etudiant_id));
   const segment = r0 => {
-    if (r0.sortie_statut === 'archive') return 'archives';
+    if (r0.sortie_statut === 'archive') return inscritsEnCours.has(r0.id) && diplomes.has(r0.id) ? 'en_cours' : 'archives';
+    if (inscritsEnCours.has(r0.id)) return 'en_cours';
     if (diplomes.has(r0.id) || r0.sortie_statut === 'diplome') return 'diplomes';
     if (r0.sortie_statut === 'sorti') return 'sortis';
     return 'en_cours';
@@ -7346,7 +7351,13 @@ r.post('/:id/sections-plus', authRequired,
   const permises = perimetre(req);
   if (permises && !permises.includes(section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
   if (!db.prepare('SELECT 1 FROM etudiant WHERE id = ?').get(etudId)) return res.status(404).json({ error: 'Étudiant inconnu.' });
-  if (sectionPropre(etudId) === section) return res.status(409).json({ error: 'C’est déjà sa section principale.' });
+  /* LA PRINCIPALE EST CELLE QUE MONTRE LA FICHE (le cursus en cours). Sans rattachement posé, elle se devinait de deux façons
+     qui pouvaient se contredire (« sa section est Atnup », puis « c'est déjà sa section principale » pour une autre) : on la
+     pose d'abord, puis on ajoute l'autre. */
+  const rat = db.prepare('SELECT section_rattachement s FROM etudiant WHERE id = ?').get(etudId)?.s || null;
+  const courant = rat || cursusDe(etudId, anneeDeTravail(req)).courant || sectionPropre(etudId);
+  if (courant === section) return res.status(409).json({ error: 'C’est déjà sa section principale.' });
+  if (!rat && courant) db.prepare('UPDATE etudiant SET section_rattachement = ? WHERE id = ?').run(courant, etudId);
   ajouterSection(etudId, section, { depuis: req.body?.depuis || anneeDeTravail(req), par: req.user?.nom || req.user?.email || null });
   res.json({ ok: true, principale: sectionPropre(etudId), plus: listeSectionsPlus(etudId) });
 });
