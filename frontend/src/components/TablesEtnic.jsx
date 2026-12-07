@@ -264,7 +264,7 @@ function DepuisEprom({ ecrit, onEcrit }) {
         <Ecarts titre="Des intitulés qui diffèrent" sous="Le même numéro ne semble pas désigner la même unité dans Lucie et dans eProm : ni numéro ni code n’est posé sur ces unités, et leurs organisations ne sont pas comparées. À corriger d’abord, dans Lucie ou dans eProm."
           lignes={e.intitules} colonnes={['UE', 'Dans Lucie', 'Dans eProm']}
           rendre={l => (<><Td className="text-iip-texte tabular-nums">UE {l.num}</Td>
-            <Td>{l.lucie}{l.code_lucie && <div className="text-mention text-slate-400">{l.code_lucie}</div>}</Td>
+            <Td>{l.lucie}<div className="text-mention text-slate-400">{[l.code_lucie, l.autre ? `l’intitulé d’eProm correspond à l’UE ${l.autre} de Lucie` : null].filter(Boolean).join(' · ')}</div></Td>
             <Td>{l.eprom}<div className="text-mention text-slate-400">{[l.code_eprom, ...l.organisations.map(o => `org ${o.n} : ${periode(o.debut, o.fin)}`)].filter(Boolean).join(' · ')}</div></Td></>)} />
         <Ecarts titre="Des dates qui diffèrent" sous="Ouverture et fermeture de l’organisation dans eProm et dans Lucie (Organisation → Dates des UE)."
           lignes={e.dates} colonnes={['UE · organisation', 'Section', 'eProm', 'Lucie']}

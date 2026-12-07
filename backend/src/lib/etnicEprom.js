@@ -51,6 +51,20 @@ export function ressemblance(a, b) {
   return retrouves / court.length;
 }
 const SEUIL_INTITULE = 0.5;
+/* Une unité est douteuse quand son intitulé n'a rien de commun avec celui d'eProm, ou quand l'intitulé d'eProm
+   ressemble nettement mieux à celui d'une AUTRE unité de Lucie (deux numéros inversés). Les abréviations d'eProm
+   (« FIO DIR-MOD ADM… ») donnent des ressemblances faibles mais jamais nulles, et ne désignent pas une autre unité. */
+function douteuse(num, nomLucie, nomEprom, ues) {
+  const score = ressemblance(nomLucie, nomEprom);
+  if (score >= SEUIL_INTITULE) return null;
+  let autre = null;
+  for (const [n, u] of ues) {
+    if (n === num) continue;
+    const s = ressemblance(u.nom, nomEprom);
+    if (s >= 0.75 && s > score) { autre = n; break; }
+  }
+  return score === 0 || autre ? { score, autre } : null;
+}
 const iso = (j, m, a) => `${a}-${m}-${j}`;
 
 /** Les lignes brutes du classeur (tableau de tableaux) → les formations et leurs organisations. */
@@ -123,9 +137,9 @@ export function comparerEprom(lignes, { annee, ecrire = false, par = null, fichi
     }
     /* Un intitulé qui ne ressemble pas à celui d'eProm : le même numéro ne désigne peut-être pas la même unité.
        Rien ne se pose sur cette UE ; ses organisations ne se comparent pas. */
-    const score = ressemblance(u.nom, f.nom);
-    if (f.nom && score < SEUIL_INTITULE) {
-      ecarts.intitules.push({ num: f.num, lucie: u.nom, eprom: f.nom, code_eprom: f.code, code_lucie: u.code || null,
+    const doute = f.nom ? douteuse(f.num, u.nom, f.nom, ues) : null;
+    if (doute) {
+      ecarts.intitules.push({ num: f.num, lucie: u.nom, eprom: f.nom, code_eprom: f.code, code_lucie: u.code || null, autre: doute.autre,
         organisations: f.organisations.map(o => ({ n: o.n, debut: o.debut, fin: o.fin })) });
       for (const o of f.organisations) vuesEprom.add(`${f.num}#${o.n}`);
       continue;
