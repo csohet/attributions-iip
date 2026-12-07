@@ -840,14 +840,21 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   const [effSaisi, setEffSaisi] = useState('');
   useEffect(() => {
     let vivant = true;
-    fetch(`/api/grille/simulateur?section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}`, { headers: authHeaders() })
-      .then(r => (r.ok ? r.json() : null)).then(j => {
+    const q = `section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}`;
+    const lire = url => fetch(url, { headers: authHeaders() }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    /* L'EFFECTIF DU VERRE EST CELUI DE LA SIMULATION (étape 3) : un nombre posé pour l'UE, sinon l'estimé de la projection
+       — nouveaux prévus (ou venus du bloc d'avant) + reprises et doubleurs —, sinon les nouveaux du bloc, sinon les inscrits. */
+    Promise.all([lire(`/api/grille/simulateur?${q}`), lire(`/api/grille/projection?${q}`)]).then(([j, pj]) => {
         if (!vivant) return;
         const eff = j?.effectifs || {};
-        const prevu = eff[`ue:${u.ue_num}`] ?? eff[u.ue_niv];
+        const pu = (pj?.ues || []).find(x => Number(x.ue_num) === Number(u.ue_num));
+        const pose = eff[`ue:${u.ue_num}`], estime = pu?.estimation ?? null, blocN = eff[u.ue_niv];
+        const prevu = pose ?? estime ?? blocN;
+        const parts = pu && pu.estimation != null ? { entrants: pu.entrants, doubleurs: pu.doubleurs, entree: pu.bloc === pj?.bloc_entree } : null;
         setSimu({ locaux: Array.isArray(j?.types) ? j.types : [], salles: Array.isArray(j?.salles) ? j.salles : [], effectif: prevu ?? u.nb_etudiants ?? 0,
-          selon: prevu != null ? 'prévu' : u.etudiants_selon === 'groupes' ? 'répartis dans les groupes' : 'inscrits' });
-      }).catch(() => vivant && setSimu({ locaux: [], effectif: u.nb_etudiants ?? 0, selon: 'inscrits' }));
+          selon: pose != null ? 'posé pour l’UE' : estime != null ? 'estimé' : blocN != null ? 'nouveaux du bloc' : u.etudiants_selon === 'groupes' ? 'répartis dans les groupes' : 'inscrits',
+          parts: pose == null ? parts : null, estime });
+      });
     return () => { vivant = false; };
   }, [section, annee, u.ue_num]); // eslint-disable-line react-hooks/exhaustive-deps
   const effectif = Number(simu?.effectif) || 0;
@@ -876,7 +883,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         body: JSON.stringify({ annee, section, effectifs: { [`ue:${u.ue_num}`]: Math.round(Number(v)) } }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
-      setSimu(x => ({ ...x, effectif: Math.round(Number(v)), selon: 'prévu' })); setEffSaisi('');
+      setSimu(x => ({ ...x, effectif: Math.round(Number(v)), selon: 'posé pour l’UE', parts: null })); setEffSaisi('');
     } catch (e) { await informer(`❌ ${e.message}`); }
   }
   /* LA BARRE NE PORTE QUE LES ACTIVITÉS COURANTES : la liste de la maison en
@@ -1593,7 +1600,9 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         {(etape == null || etape === 4) && <>
         <b className="text-sm text-iip-blue">{nomUE(u)}</b><span className="text-second text-slate-500 truncate">{u.ue_nom}</span>
         <span className="text-second text-slate-600 flex-none" title="L’effectif qui fait le calcul des groupes : l’effectif prévu de l’UE (Préparer l’année), sinon les inscrits">
-          <b>{simu ? effectif : (u.nb_etudiants ?? '—')}</b> étudiant{effectif === 1 ? '' : 's'}{simu ? ` (${simu.selon})` : ''}</span>
+          <b>{simu ? effectif : (u.nb_etudiants ?? '—')}</b> étudiant{effectif === 1 ? '' : 's'}{simu ? ` (${simu.selon})` : ''}
+          {simu?.parts && <> : {simu.parts.entrants ?? 0} {simu.parts.entree ? 'nouveaux prévus' : 'venus du bloc d’avant'} + {simu.parts.doubleurs ?? 0} reprises et doubleurs</>}
+          {simu && simu.selon === 'posé pour l’UE' && simu.estime != null && simu.estime !== effectif && <span className="text-slate-400"> · estimé {simu.estime}</span>}</span>
         {peutEcrire && simu && (
           <span className="flex items-center gap-1 flex-none">
             <input type="number" min="0" className="controle !h-8 !w-20" value={effSaisi} placeholder={String(effectif)} aria-label="Effectif prévu de l’UE"
