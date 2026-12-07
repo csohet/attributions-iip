@@ -1034,8 +1034,9 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
                 </button>
                 <ImageAuth key={etud.id} src={`/api/photos/etudiant/${etud.id}`} alt={nomPropre(etud.nom, etud.prenom)}
                   className="h-12 w-9 shrink-0 object-cover rounded-champ border border-slate-200" />
-                <div className="flex-1 min-w-0 px-1 flex items-baseline gap-2 truncate">
-                  <span className="text-base font-bold text-iip-blue truncate">{nomPropre(etud.nom, etud.prenom)}</span>
+                <div className="flex-1 min-w-[7rem] px-1 flex flex-col justify-center">
+                  <span className="text-base font-bold text-iip-blue truncate leading-tight" title={nomPropre(etud.nom, etud.prenom)}>{nomPropre(etud.nom, etud.prenom)}</span>
+                  <span className="flex items-center gap-2 min-w-0">
                   <span className="text-xs text-slate-500 whitespace-nowrap">{etud.id_ecampus || '—'} · {idx + 1} / {liste.length}</span>
                   {(() => {
                     // Le paquet où l'on se trouve : les faveurs envisageables passent d'abord.
@@ -1044,6 +1045,7 @@ export default function FeuilleDeliberation({ ueNum, annee, onClose, enPage = fa
                     return k >= 0 ? <span className="text-xs font-semibold px-2 rounded-full text-white whitespace-nowrap"
                       style={{ background: 'var(--c-faveur)' }}>faveur envisageable · {k + 1} sur {fav.length}</span> : null;
                   })()}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   {tuile}
