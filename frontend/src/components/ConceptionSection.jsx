@@ -12,6 +12,7 @@ import PyramideSection from './PyramideSection.jsx';
 import FicheConceptionUE, { BadgeAutonomie, autonomieDe, regleAutonomie, recuDossier, bilanUE } from './FicheConceptionUE.jsx';
 import { groupesPour } from '../lib/groupes.js';
 import { versAttributions } from '../pages/GrilleOrganisation.jsx';
+import { passeRole } from '../lib/droits.js';
 
 /* CONCEVOIR LA SECTION.
    Une grille pour toute la section, l'année de travail : unité → cours → activités. Sur le cours : ce que le dossier porte, ce que
@@ -67,6 +68,15 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
   const [projMeta, setProjMeta] = useState(null);
 
   useEffect(() => { appel('/api/ref/sections').then(l => { const t = Array.isArray(l) ? l : []; setSections(t); if (!section && t[0]) setSection(t[0].code); }).catch(() => {}); }, []); // eslint-disable-line
+  /* ROUVRIR LES DUE VALIDÉES DE LA SECTION : la direction, après confirmation. */
+  const rouvrirDUE = async liste => {
+    if (!(await demander(`Rouvrir les ${liste.length} DUE validée${liste.length > 1 ? 's' : ''} de ${section} ? Elles repassent en préparation : leurs titulaires pourront les modifier, et il faudra les valider à nouveau.`))) return;
+    try {
+      const r = await fetch('/api/due/rouvrir-lot', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ ues: liste }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Refusé.');
+      await informer(`✓ ${j.rouvertes} DUE rouverte${j.rouvertes > 1 ? 's' : ''}.`); charger();
+    } catch (x) { informer(`❌ ${x.message}`); }
+  };
   const charger = () => {
     if (!section) return;
     setErreur(null);
@@ -473,6 +483,9 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       <section className="carte">
         <EnteteCarte titre="Les unités" sous={`${ues.length} UE · ${ues.filter(u => !etatUE(u).points.length && u.due !== 'absente').length} prêtes`}>
           <BulleAide titre="Les unités" droite>Un clic ouvre l’UE : sa structure, ses activités, son évaluation.</BulleAide>
+          {passeRole(['admin']) && ues.some(u => u.due === 'validee') && (
+            <button className="bouton bouton-compact" title="Les DUE validées de la section repassent en préparation : leurs titulaires peuvent les modifier"
+              onClick={() => rouvrirDUE(ues.filter(u => u.due === 'validee').map(u => u.ue_num))}>Rouvrir les DUE ({ues.filter(u => u.due === 'validee').length})</button>)}
           <button className="bouton bouton-compact" onClick={() => setOuvertes(o => o.size ? new Set() : new Set(ues.map(u => u.ue_num)))}>{ouvertes.size ? 'Tout refermer' : 'Tout ouvrir'}</button>
         </EnteteCarte>
         <div className="divide-y" style={{ borderColor: 'var(--c-filet)' }}>

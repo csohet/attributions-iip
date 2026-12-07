@@ -974,6 +974,21 @@ export function dueValidee(ueNum, annee) {
   catch { return false; }
 }
 
+/* ROUVRIR TOUTES LES DUE D'UNE SECTION, d'un geste : la direction seule. Les DUE validées des unités nommées repassent en
+   préparation — comme « Rouvrir la DUE validée », unité par unité. Rien d'autre ne change : contenu, soumission, pondérations. */
+r.post('/rouvrir-lot', authRequired, (req, res) => {
+  const annee = anneeDeTravail(req);
+  const ues = [...new Set((Array.isArray(req.body?.ues) ? req.body.ues : []).map(Number).filter(n => n > 0))];
+  if (!ues.length) return res.status(400).json({ error: 'Aucune unité.' });
+  const refusees = ues.filter(n => !droitsSurLUE(req.user, n, annee).valider);
+  if (refusees.length) return res.status(403).json({ error: 'Seule la direction rouvre une DUE.' });
+  const maj = db.prepare(`UPDATE due SET statut = 'preparation', valide_le = NULL, valide_par = NULL
+    WHERE ue_num = ? AND annee_scolaire = ? AND statut = 'validee'`);
+  let rouvertes = 0;
+  db.transaction(() => { for (const n of ues) rouvertes += maj.run(n, annee).changes; })();
+  res.json({ ok: true, rouvertes });
+});
+
 // La validation fige. La réouverture la défait — les deux sont réservées à la
 // direction, et l'une comme l'autre laissent la trace de qui a agi.
 r.post('/:ueNum/valider', authRequired, (req, res) => {

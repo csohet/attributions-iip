@@ -1,7 +1,7 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { memeCours } from '../lib/texteDossier.js';
 import { FriseEtapes } from '../components/graphiques.jsx';
-import { demander } from '../lib/dialogue.jsx';
+import { demander, informer } from '../lib/dialogue.jsx';
 import { useEnregistrementAuto, heureCourte } from '../lib/enregistrementAuto.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { OuvrirEditions, Tableau, TableauEntete, Th, Td, Tr, TableauVide, PastilleEtat, ListeEtats, LigneEtat, Encadre, MenuPoints, useEditionsEcran } from '../components/ui.jsx';
@@ -446,6 +446,19 @@ function Liste({ onOuvrir }) {
             </select>
           </label>
         )}
+        {/* ROUVRIR TOUTES LES DUE VALIDÉES DE LA SECTION CHOISIE : la direction, après confirmation. */}
+        {etat.peut_valider && fSection && etat.ues.some(u => u.section === fSection && u.statut === 'validee') && (() => {
+          const liste = etat.ues.filter(u => u.section === fSection && u.statut === 'validee').map(u => u.ue_num);
+          return <button className="bouton" title="Les DUE validées de la section repassent en préparation : leurs titulaires peuvent les modifier"
+            onClick={async () => {
+              if (!(await demander(`Rouvrir les ${liste.length} DUE validée${liste.length > 1 ? 's' : ''} de ${fSection} ? Elles repassent en préparation : leurs titulaires pourront les modifier, et il faudra les valider à nouveau.`))) return;
+              try {
+                const r = await fetch('/api/due/rouvrir-lot', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ ues: liste }) });
+                const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Refusé.');
+                await informer(`✓ ${j.rouvertes} DUE rouverte${j.rouvertes > 1 ? 's' : ''}.`); window.location.reload();
+              } catch (x) { informer(`❌ ${x.message}`); }
+            }}>Rouvrir les DUE de {fSection} ({liste.length})</button>;
+        })()}
       </div>
       {/* UNE LISTE À LISERÉ : une ligne par unité, l'état au liseré — validée, en cours, jamais complétée. */}
       <ListeEtats>
