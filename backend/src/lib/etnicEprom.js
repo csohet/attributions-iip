@@ -36,6 +36,21 @@ export function lireStatut(brut) {
 }
 
 const norme = t => String(t ?? '').replace(/\s+/g, '').toUpperCase();
+
+/* Deux intitulés désignent-ils la même unité ? eProm abrège (« ACT PROF DE FORMATION », « BACH ») : un mot de trois lettres
+   ou plus en vaut un autre quand l'un commence par l'autre. La part des mots de l'intitulé le plus court retrouvés dans
+   l'autre ; sous la moitié, les deux ne parlent pas de la même chose. */
+const VIDES = new Set(['les', 'des', 'aux', 'une', 'pour', 'dans', 'sur', 'avec', 'par', 'est']);
+const mots = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .split(/[^a-z0-9]+/).filter(m => m.length >= 3 && !VIDES.has(m));
+export function ressemblance(a, b) {
+  const A = mots(a), B = mots(b);
+  if (!A.length || !B.length) return 1;
+  const [court, long] = A.length <= B.length ? [A, B] : [B, A];
+  const retrouves = court.filter(m => long.some(n => n.startsWith(m) || m.startsWith(n))).length;
+  return retrouves / court.length;
+}
+const SEUIL_INTITULE = 0.5;
 const iso = (j, m, a) => `${a}-${m}-${j}`;
 
 /** Les lignes brutes du classeur (tableau de tableaux) → les formations et leurs organisations. */
@@ -92,7 +107,7 @@ export function comparerEprom(lignes, { annee, ecrire = false, par = null, fichi
   const dejaOrg = new Map(db.prepare(`SELECT cle, valeur FROM etnic_identifiant WHERE objet = 'organisation' AND annee_scolaire = ?`).all(annee)
     .map(r => [r.cle, r.valeur]));
 
-  const ecarts = { ue_absentes_lucie: [], ue_absentes_eprom: [], codes: [], dates: [], orgs_absentes_lucie: [], orgs_absentes_eprom: [] };
+  const ecarts = { intitules: [], ue_absentes_lucie: [], ue_absentes_eprom: [], codes: [], dates: [], orgs_absentes_lucie: [], orgs_absentes_eprom: [] };
   const aPoser = { ue: [], organisation: [], codes: [] };
   const organisations = [];
   let organisablesSansOrg = 0;
@@ -104,6 +119,15 @@ export function comparerEprom(lignes, { annee, ecrire = false, par = null, fichi
     if (!u) {
       if (f.organisations.length) ecarts.ue_absentes_lucie.push({ num: f.num, nom: f.nom, code: f.code, organisations: f.organisations });
       else organisablesSansOrg++;
+      continue;
+    }
+    /* Un intitulé qui ne ressemble pas à celui d'eProm : le même numéro ne désigne peut-être pas la même unité.
+       Rien ne se pose sur cette UE ; ses organisations ne se comparent pas. */
+    const score = ressemblance(u.nom, f.nom);
+    if (f.nom && score < SEUIL_INTITULE) {
+      ecarts.intitules.push({ num: f.num, lucie: u.nom, eprom: f.nom, code_eprom: f.code, code_lucie: u.code || null,
+        organisations: f.organisations.map(o => ({ n: o.n, debut: o.debut, fin: o.fin })) });
+      for (const o of f.organisations) vuesEprom.add(`${f.num}#${o.n}`);
       continue;
     }
     if (dejaUE.get(String(f.num)) !== String(f.num)) aPoser.ue.push(f.num);
@@ -124,9 +148,10 @@ export function comparerEprom(lignes, { annee, ecrire = false, par = null, fichi
     }
   }
   const numsEprom = new Set(formations.map(f => f.num));
+  const douteuses = new Set(ecarts.intitules.map(i => i.num));
   for (const [num, u] of ues) if (!numsEprom.has(num)) ecarts.ue_absentes_eprom.push({ num, nom: u.nom, sections: u.sections });
   for (const [cle, o] of orgs) {
-    if (vuesEprom.has(cle) || !numsEprom.has(Number(o.ue_num))) continue;
+    if (vuesEprom.has(cle) || !numsEprom.has(Number(o.ue_num)) || douteuses.has(Number(o.ue_num))) continue;
     ecarts.orgs_absentes_eprom.push({ cle, ue: Number(o.ue_num), n: o.n, nom: ues.get(Number(o.ue_num))?.nom || '',
       section: o.section, debut: o.date_debut, fin: o.date_fin });
   }
