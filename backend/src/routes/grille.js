@@ -19,6 +19,7 @@
  * demandera « ajouter selon la planification ? », et la réponse appartient à
  * celui qui attribue.
  */
+import { envelopperDocument } from '../lib/document.js';
 import { reelParCours } from '../lib/reelAttributions.js';
 import { Router } from 'express';
 import db from '../db/index.js';
@@ -1350,12 +1351,10 @@ function dueDeLUE(ue, annee) {
   const statut = d.statut === 'validee' ? 'validee' : d.soumis_le ? 'soumise' : 'redaction';
   return { statut, valide_le: d.valide_le || null, evaluation };
 }
-r.get('/conception', authRequired, (req, res) => {
-  const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim(), ue = Number(req.query.ue_num);
-  if (!section || !ue) return res.status(400).json({ error: 'section et UE requises' });
+function donneesConception(annee, section, ue) {
   const sim = lireSimulateur(annee, section);
   const u = sim.ues.find(x => x.ue_num === ue);
-  if (!u) return res.status(404).json({ error: `L’UE ${ue} n’est pas au schéma de ${section} en ${annee}.` });
+  if (!u) return null;
   const o = organisationDe(annee, section, ue);
   const ueRow = db.prepare('SELECT ue_nom, ue_aut, ue_per_etudiants, ects FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(ue, annee) || {};
   // LES PAPIERS À CÔTÉ : ce que disent les attributions de l'année, et ce qu'elles donnent en réel, cours par cours.
@@ -1383,11 +1382,93 @@ r.get('/conception', authRequired, (req, res) => {
     WHERE (section IS NULL AND ue_num IS NULL) OR (section = ? AND ue_num IS NULL) OR ue_num = ? ORDER BY ordre, id`).all(section, ue);
   const materiels = db.prepare('SELECT id, libelle FROM simu_materiel WHERE section = ? ORDER BY ordre, id').all(section);
   const due = dueDeLUE(ue, annee);
-  res.json({ annee, section, ue_num: ue, nom: ueRow.ue_nom || u.nom, bloc: u.bloc, quad: u.quad, ects: ueRow.ects,
+  return { annee, section, ue_num: ue, nom: ueRow.ue_nom || u.nom, bloc: u.bloc, quad: u.quad, ects: ueRow.ects,
     autonomie_ue: Number(ueRow.ue_aut) || 0, periodes_etudiant: Number(ueRow.ue_per_etudiants) || 0,
     effectif: sim.effectifs[`ue:${ue}`] ?? sim.effectifs[u.bloc] ?? null, types_local: sim.types, registre: sim.registre, materiels, due, types_activite: typesActivite,
-    organisation: o ? { num: o.num_organisation || 1, date_debut: o.date_debut, date_fin: o.date_fin } : null, cours });
+    organisation: o ? { num: o.num_organisation || 1, date_debut: o.date_debut, date_fin: o.date_fin } : null, cours };
+}
+r.get('/conception', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim(), ue = Number(req.query.ue_num);
+  if (!section || !ue) return res.status(400).json({ error: 'section et UE requises' });
+  const d = donneesConception(annee, section, ue);
+  if (!d) return res.status(404).json({ error: `L’UE ${ue} n’est pas au schéma de ${section} en ${annee}.` });
+  res.json(d);
 });
+
+/* LA FICHE DE CONCEPTION D'UNE UE, À IMPRIMER : les cinq étapes en tableaux — 1 les activités, 2 le temps (périodes et heures par
+   étudiant, et des professeurs), 3 l'évaluation, 4 les groupes et les locaux, 5 la synthèse face au dossier. */
+r.get('/conception/document', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
+  const nums = String(req.query.ue_num || '').split(',').map(Number).filter(Boolean);
+  if (!section || !nums.length) return res.status(400).json({ error: 'section et UE requises' });
+  const fiches = nums.map(n => donneesConception(annee, section, n)).filter(Boolean);
+  if (!fiches.length) return res.status(404).json({ error: 'Aucune de ces UE n’est au schéma de la section.' });
+  const corps = fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d)).join('');
+  const titre = fiches.length === 1 ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${section}`;
+  res.json({ titre, sous: `${section} · ${annee}`, nom: `Conception_${fiches.length === 1 ? `UE${fiches[0].ue_num}` : section}_${annee}`,
+    html: envelopperDocument({ html: corps, titre, styles: STYLES_CONCEPTION,
+      entete: { titre: fiches.length === 1 ? `Conception de l’UE ${fiches[0].ue_num}` : 'Conception des unités', sous: fiches.length === 1 ? `${fiches[0].nom} · ${section} · ${annee}` : `${section} · ${annee}` } }) });
+});
+const STYLES_CONCEPTION = `
+  .fc h2 { font-size: 11pt; margin: 4mm 0 1.5mm; color: #16406A; }
+  .fc h3 { font-size: 9.5pt; margin: 3mm 0 1mm; }
+  .fc table { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin-bottom: 2mm; }
+  .fc th, .fc td { border-bottom: 0.2mm solid #D8DCE4; padding: 1mm 1.5mm; text-align: left; vertical-align: top; }
+  .fc th { background: #EEF2F7; font-weight: 600; }
+  .fc td.n, .fc th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fc tr.tot td { font-weight: 700; border-top: 0.3mm solid #16406A; }
+  .fc .ok { color: #3E7D5E; font-weight: 600; } .fc .ko { color: #9D4A38; font-weight: 600; }
+  .fc .cadre { break-inside: avoid; }
+  .fc .ue-titre { font-size: 12pt; font-weight: 700; margin: 0 0 1mm; }
+  .fc .meta { color: #555; margin: 0 0 2mm; }`;
+function ficheConceptionHtml(d) {
+  const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const nf = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
+  const h = p => { const m = Math.round((Number(p) || 0) * 50); return `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
+  const estEval = a => a.nature === 'evaluation' || a.nature_base === 'evaluation';
+  const local = a => (d.types_local || []).find(t => Number(t.id) === Number(a.type_local_id))?.libelle || '—';
+  const lignes = d.cours.map(c => {
+    const acts = c.activites.filter(a => a.vu_etudiant !== false);
+    const parEt = a => Number(a.periodes_groupe) || 0;
+    const etud = acts.reduce((t, a) => t + parEt(a), 0);
+    const ev = acts.filter(estEval).reduce((t, a) => t + parEt(a), 0);
+    const prof = acts.reduce((t, a) => t + parEt(a) * Math.max(1, Number(a.groupes) || 1), 0);
+    return { c, acts, etud, ev, prof };
+  });
+  const totEt = lignes.reduce((t, l) => t + l.etud, 0), totDp = d.cours.reduce((t, c) => t + (Number(c.dp) || 0), 0);
+  const totProf = lignes.reduce((t, l) => t + l.prof, 0), aut = d.autonomie_ue || 0;
+  const cible = totDp + aut;
+  const etat = Math.abs(totEt - cible) < 0.26 ? '<span class="ok">complète</span>'
+    : totEt < cible ? `<span class="ko">il manque ${nf(cible - totEt)} p.</span>` : `<span class="ko">${nf(totEt - cible)} p. de trop</span>`;
+  const evalTxt = (d.due?.evaluation || {});
+  return `<div class="fc">
+  <p class="ue-titre">UE ${d.ue_num} — ${esc(d.nom)}</p>
+  <p class="meta">${esc(d.section)} · ${esc(d.bloc || '')}${d.quad ? ` · ${esc(d.quad)}` : ''}${d.ects ? ` · ${nf(d.ects)} ECTS` : ''} · dossier : ${nf(totDp)} p. de cours + ${nf(aut)} p. d’autonomie${d.effectif != null ? ` · ${d.effectif} étudiants prévus` : ''}</p>
+  <div class="cadre"><h2>1. Les activités</h2>
+  <table><tr><th>Cours</th><th>Activités</th></tr>
+  ${lignes.map(l => `<tr><td><b>${esc(l.c.cours_code)}</b> ${esc(l.c.nom || '')}</td><td>${l.acts.map(a => esc(a.libelle)).join(' · ') || '—'}</td></tr>`).join('')}
+  </table></div>
+  <div class="cadre"><h2>2. Le temps</h2>
+  <table><tr><th>Cours · activité</th><th class="n">Un étudiant</th><th class="n">Heures</th><th class="n">Professeurs (tous groupes)</th></tr>
+  ${lignes.map(l => `<tr><td><b>${esc(l.c.cours_code)}</b> · dossier ${nf(l.c.dp)} p.</td><td class="n"><b>${nf(l.etud)} p.</b></td><td class="n">${h(l.etud)}</td><td class="n">${nf(l.prof)} p.</td></tr>`
+    + l.acts.map(a => `<tr><td style="padding-left:5mm">${esc(a.libelle)}${a.autonomie ? ' (autonomie)' : ''}</td><td class="n">${nf(a.periodes_groupe)} p.</td><td class="n">${h(a.periodes_groupe)}</td><td class="n">${nf((Number(a.periodes_groupe) || 0) * Math.max(1, Number(a.groupes) || 1))} p.</td></tr>`).join('')).join('')}
+  <tr class="tot"><td>L’UE</td><td class="n">${nf(totEt)} / ${nf(cible)} p.</td><td class="n">${h(totEt)}</td><td class="n">${nf(totProf)} p.</td></tr>
+  </table></div>
+  <div class="cadre"><h2>3. L’évaluation</h2>
+  <table><tr><th>Cours</th><th>Mode</th><th class="n">Périodes</th><th>1re session</th><th>2e session</th></tr>
+  ${lignes.map(l => `<tr><td><b>${esc(l.c.cours_code)}</b></td><td>${l.ev > 0 ? 'examen' : 'continue'}</td><td class="n">${nf(l.ev)} p.</td><td>${esc((evalTxt[l.c.cours_code]?.s1 || []).join(', ') || '—')}</td><td>${esc((evalTxt[l.c.cours_code]?.s2 || []).join(', ') || '—')}</td></tr>`).join('')}
+  </table></div>
+  <div class="cadre"><h2>4. Les groupes et les locaux</h2>
+  <table><tr><th>Cours · activité</th><th>Local</th><th class="n">Taille max.</th><th class="n">Groupes</th></tr>
+  ${lignes.map(l => l.acts.map(a => `<tr><td><b>${esc(l.c.cours_code)}</b> · ${esc(a.libelle)}</td><td>${esc(local(a))}</td><td class="n">${a.max_groupe || '—'}</td><td class="n">${Math.max(1, Number(a.groupes) || 1)}</td></tr>`).join('')).join('')}
+  </table></div>
+  <div class="cadre"><h2>5. La synthèse</h2>
+  <table><tr><th>Cours</th><th class="n">Un étudiant</th><th class="n">dont évaluation</th><th class="n">Dossier</th><th class="n">Autonomie prise</th></tr>
+  ${lignes.map(l => `<tr><td><b>${esc(l.c.cours_code)}</b> ${esc(l.c.nom || '')}</td><td class="n">${nf(l.etud)} p. · ${h(l.etud)}</td><td class="n">${nf(l.ev)} p.</td><td class="n">${nf(l.c.dp)} p.</td><td class="n">${nf(l.c.autonomie_placee)} p.</td></tr>`).join('')}
+  <tr class="tot"><td>L’UE</td><td class="n">${nf(totEt)} p. · ${h(totEt)}</td><td class="n">${nf(lignes.reduce((t, l) => t + l.ev, 0))} p.</td><td class="n">${nf(totDp)} + ${nf(aut)} aut.</td><td class="n">${etat}</td></tr>
+  </table></div>
+</div>`;
+}
 
 r.get('/simulateur', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();

@@ -9,7 +9,7 @@ import { choisir, demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Encadre, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, BulleAide, ChiffreEtat, MenuPoints, RangeeChiffres } from './ui.jsx';
 import ChargementLucie from './ChargementLucie.jsx';
 import PyramideSection from './PyramideSection.jsx';
-import FicheConceptionUE, { BadgeAutonomie, autonomieDe, regleAutonomie, recuDossier, bilanUE } from './FicheConceptionUE.jsx';
+import FicheConceptionUE, { imprimerConception, BadgeAutonomie, autonomieDe, regleAutonomie, recuDossier, bilanUE } from './FicheConceptionUE.jsx';
 import { groupesPour } from '../lib/groupes.js';
 import { versAttributions } from '../pages/GrilleOrganisation.jsx';
 import { passeRole } from '../lib/droits.js';
@@ -486,6 +486,8 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       <section className="carte">
         <EnteteCarte titre="Les unités" sous={`${ues.length} UE · ${ues.filter(u => !etatUE(u).points.length && u.due !== 'absente').length} prêtes`}>
           <BulleAide titre="Les unités" droite>Un clic ouvre l’UE : sa structure, ses activités, son évaluation.</BulleAide>
+          <button className="bouton-sortir bouton bouton-compact" title="Les fiches de conception de toutes les UE de la section, une page par UE"
+            onClick={() => imprimerConception(section, ues.map(u => u.ue_num), annee)}>Imprimer les fiches</button>
           {passeRole(['admin', 'editeur', 'coordination']) && (
             <button className="bouton bouton-compact" title="Ce que porte le verre de chaque UE face aux attributions de l’année ; reprendre ce qui ne colle pas"
               onClick={() => setControle(true)}>Comparer aux attributions</button>)}

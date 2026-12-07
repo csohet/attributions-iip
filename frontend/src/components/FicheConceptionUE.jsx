@@ -3,7 +3,8 @@
    3.5.824. Trois onglets : la structure (le verre du laboratoire), les activités, l'évaluation — lue de la DUE, modifiable dans
    la DUE. `integre` : le contenu du volet de l'étape 2, sans fenêtre. L'écriture passe par PUT /api/grille/cours. */
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { IconTrash, IconDeviceFloppy, IconCheck, IconAlertTriangle, IconArrowRight } from '@tabler/icons-react';
+import { IconTrash, IconDeviceFloppy, IconCheck, IconAlertTriangle, IconArrowRight, IconPrinter } from '@tabler/icons-react';
+import { ouvrirApercu } from '../lib/apercu.js';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { informer } from '../lib/dialogue.jsx';
 import { Fenetre, EnteteCarte } from './ui.jsx';
@@ -90,6 +91,15 @@ function ouvrirDUE(section, ue) {
   window.location.href = '/organisation?onglet=unite&face=descriptif';
 }
 
+/* LA FICHE DE CONCEPTION À IMPRIMER : une UE, ou toutes celles d'une section (une page chacune). */
+export async function imprimerConception(section, ues, annee) {
+  try {
+    const r = await fetch(`/api/grille/conception/document?section=${encodeURIComponent(section)}&ue_num=${ues.join(',')}&annee=${encodeURIComponent(annee)}`, { headers: authHeaders() });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'La fiche n’a pas pu être composée.');
+    ouvrirApercu({ html: j.html, titre: j.titre, sousTitre: j.sous, nomFichier: j.nom, envoiPossible: false, astuceImpression: 'A4 portrait' });
+  } catch (x) { informer(`❌ ${x.message}`); }
+}
 export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitiale = 'verre', integre = false, onChange, annee: anneeImposee }) {
   const ETAPE_DE = { activites: 1, temps: 2, modalites: 3, groupes: 4, synthese: 5 };
   const [vue, setVue] = useState(({ verre: 'activites', evaluation: 'modalites' })[vueInitiale] || vueInitiale);
@@ -250,6 +260,8 @@ export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitial
     <div className="flex items-center gap-3 flex-wrap">
       <TrainEtapes choisie={vue} onChoisir={k => setVue(k)}
         etapes={ETAPES.map(([k, l], i) => ({ cle: k, numero: i + 1, libelle: l, etat: iVue >= 0 && i < iVue ? 'fait' : 'avenir' }))} />
+      <button type="button" className="bouton-sortir bouton !h-8 inline-flex items-center gap-1" title="La fiche de conception de l’UE : les cinq étapes, à imprimer"
+        onClick={() => imprimerConception(section, [ueNum], annee)}><IconPrinter size={15} /> Imprimer</button>
       {d && !integre && <span className="ml-auto"><BadgeAutonomie placee={autoPlacee} porte={d.autonomie_ue} regle={regleAutonomie(cours, d.autonomie_ue)} /></span>}
     </div>);
 
