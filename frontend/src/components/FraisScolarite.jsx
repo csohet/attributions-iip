@@ -105,7 +105,15 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
         montant: ((i === nb - 1 ? total - part * (nb - 1) : part) / 100).toFixed(2).replace('.', ',') };
     });
   };
-  const ouvrirPlan = () => { const premiere = moisProchain(); setPlan({ n: 3, premiere, motif: '', echeances: proposer(f.restant, 3, premiere) }); };
+  /* LE DROIT D'INSCRIPTION D'ABORD : ce qui en reste dû se paie aujourd'hui (première échéance), le reste s'étale ensuite. */
+  const resteDI = Math.max(0, Math.round(((Number(f.droit_inscription) || 0) + (Number(f.droit_specifique) || 0) - (Number(f.verse) || 0)) * 100) / 100);
+  const auj = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
+  const composer = (n, premiere, diDabord) => {
+    if (!diDabord || !(resteDI > 0) || resteDI >= f.restant - 0.005) return proposer(f.restant, n, premiere);
+    const suite = proposer(Math.round((f.restant - resteDI) * 100) / 100, Math.max(2, n - 1), premiere);
+    return [{ date: auj(), montant: resteDI.toFixed(2).replace('.', ',') }, ...(n - 1 >= 2 ? suite : suite.slice(0, 1).map(x => ({ ...x, montant: (f.restant - resteDI).toFixed(2).replace('.', ',') })))];
+  };
+  const ouvrirPlan = () => { const premiere = moisProchain(), diDabord = resteDI > 0; setPlan({ n: 3, premiere, diDabord, motif: '', echeances: composer(3, premiere, diDabord) }); };
   async function poserPlan() {
     const rep = await fetch('/api/frais-scolarite/etalement', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ etudiant_id: etudId, annee_scolaire: annee, motif: plan.motif,
@@ -352,11 +360,15 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
             <div className="space-y-2 text-second">
               <div className="flex flex-wrap items-end gap-2">
                 <label className="flex flex-col gap-0.5">Nombre d’échéances
-                  <select className="controle" value={plan.n} onChange={e => setPlan(p => ({ ...p, n: Number(e.target.value), echeances: proposer(f.restant, Number(e.target.value), p.premiere) }))}>
+                  <select className="controle" value={plan.n} onChange={e => setPlan(p => ({ ...p, n: Number(e.target.value), echeances: composer(Number(e.target.value), p.premiere, p.diDabord) }))}>
                     {[2, 3, 4, 5, 6, 8, 10, 12].map(n => <option key={n} value={n}>{n} fois</option>)}</select></label>
                 <label className="flex flex-col gap-0.5">Première échéance
-                  <input type="date" className="controle" value={plan.premiere} onChange={e => setPlan(p => ({ ...p, premiere: e.target.value, echeances: proposer(f.restant, p.n, e.target.value) }))} /></label>
+                  <input type="date" className="controle" value={plan.premiere} onChange={e => setPlan(p => ({ ...p, premiere: e.target.value, echeances: composer(p.n, e.target.value, p.diDabord) }))} /></label>
                 <span className="text-slate-500 pb-2">sur {eur(f.restant)} restant dus · puis de mois en mois</span>
+                {resteDI > 0 && resteDI < f.restant - 0.005 && (
+                  <label className="inline-flex items-center gap-2 pb-2" title="Le droit d'inscription restant dû est la première échéance, aujourd'hui ; le reste s'étale sur les échéances suivantes">
+                    <input type="checkbox" checked={!!plan.diDabord} onChange={e => setPlan(p => ({ ...p, diDabord: e.target.checked, echeances: composer(p.n, p.premiere, e.target.checked) }))} />
+                    Le droit d’inscription d’abord, aujourd’hui ({eur(resteDI)})</label>)}
               </div>
               <div className="flex flex-wrap gap-2">
                 {plan.echeances.map((x, i) => (
