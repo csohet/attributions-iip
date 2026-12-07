@@ -19,13 +19,13 @@ export async function versAttributions(section, annee) {
   };
   try {
     const sim = await appel(true);
-    if (!sim.lignes) {
+    if (!sim.lignes && !sim.retraits) {
       await informer(`Rien à créer pour ${section}.${sim.deja.length ? `\n${sim.deja.length} activité(s) ont déjà leurs attributions.` : ''}${sim.sans_verre.length ? `\nUE sans découpage : ${sim.sans_verre.join(', ')}.` : ''}`);
       return;
     }
     const parUE = {};
     for (const l of sim.a_creer) parUE[l.ue_num] = (parUE[l.ue_num] || 0) + l.codes.length;
-    const ok = await demander(`${sim.lignes} ligne(s) d’attribution à créer pour ${section}, « à désigner », une par activité et par groupe :\n`
+    const ok = await demander(`${sim.lignes} ligne(s) d’attribution à créer pour ${section}, « à désigner », une par activité et par groupe${sim.retraits ? ` ; ${sim.retraits} groupe(s) « à désigner » en trop à retirer` : ''} :\n`
       + Object.entries(parUE).map(([u, n]) => `UE ${u} : ${n}`).join(' · ')
       + (sim.deja.length ? `\n\n${sim.deja.length} activité(s) ont déjà des attributions : elles ne sont pas touchées.` : '')
       + (sim.sans_verre.length ? `\nUE sans découpage : ${sim.sans_verre.join(', ')}.` : ''));

@@ -1759,7 +1759,7 @@ r.post('/vers-attributions', authRequired, roleRequired('admin', 'editeur', 'coo
   const ctpp = db.prepare('SELECT ct_pp FROM cours WHERE cours_code = ? ORDER BY (annee_scolaire = ?) DESC LIMIT 1');
   const existe = db.prepare(`SELECT COUNT(*) n FROM attribution WHERE annee_scolaire = ? AND ue_num = ? AND COALESCE(num_organisation, 1) = ?
     AND code_cours = ? AND COALESCE(activite_id, 0) = COALESCE(?, 0) AND (section = ? OR section IS NULL)`);
-  const rapport = { a_creer: [], deja: [], sans_verre: [] };
+  const rapport = { a_creer: [], a_retirer: [], renommer: [], deja: [], sans_verre: [] };
   for (const ue of ues) {
     let vide = true;
     for (const org of organisationsDe(section, ue, annee)) {
@@ -1774,7 +1774,25 @@ r.post('/vers-attributions', authRequired, roleRequired('admin', 'editeur', 'coo
           const n = Math.max(1, Number(a.groupes) || 1);
           const ligne = { ue_num: ue, num_organisation: org, cours_code: gc.cours_code, activite_id: a.activite_id || null,
             activite: a.libelle || 'Matière', groupes: n, periodes_par_groupe: Math.round(Number(a.periodes) / n * 100) / 100 };
-          if (existe.get(annee, ue, org, gc.cours_code, a.activite_id || null, section).n) { rapport.deja.push(ligne); continue; }
+          if (existe.get(annee, ue, org, gc.cours_code, a.activite_id || null, section).n) {
+            /* LES GROUPES SUIVENT LA PRÉPARATION : une activité qui a déjà ses lignes reçoit une ligne « à désigner » par groupe
+               nouveau ; un groupe en trop n'est retiré que s'il est encore « à désigner » (un professeur nommé ne disparaît pas). */
+            const lignesEx = db.prepare(`SELECT id, code, professeur_id FROM attribution WHERE annee_scolaire = ? AND ue_num = ?
+              AND COALESCE(num_organisation, 1) = ? AND code_cours = ? AND COALESCE(activite_id, 0) = COALESCE(?, 0)
+              AND (section = ? OR section IS NULL) ORDER BY COALESCE(num_groupe, 0), id`).all(annee, ue, org, gc.cours_code, a.activite_id || null, section);
+            if (n > lignesEx.length) {
+              // Une ligne « Ts » qui devient un groupe parmi d'autres prend le premier code de groupe.
+              if (lignesEx.length === 1 && String(lignesEx[0].code) === 'Ts') { const c0 = codeGroupe(0, mode, org); rapport.renommer.push({ id: lignesEx[0].id, code: c0 }); lignesEx[0].code = c0; }
+              const pris = new Set(lignesEx.map(x => String(x.code)));
+              const tous = Array.from({ length: n + lignesEx.length + 2 }, (_, i) => codeGroupe(i, mode, org)).filter(c => !pris.has(String(c)) && c !== 'Ts');
+              ligne.codes = tous.slice(0, n - lignesEx.length); ligne.autonomie = 0; ligne.ajout = true;
+              rapport.a_creer.push(ligne);
+            } else if (n < lignesEx.length) {
+              const libres = lignesEx.filter(x => aDes != null && Number(x.professeur_id) === Number(aDes)).reverse().slice(0, lignesEx.length - n);
+              rapport.a_retirer.push({ ...ligne, ids: libres.map(x => x.id), codes: libres.map(x => x.code), nommes: lignesEx.length - n - libres.length });
+            } else rapport.deja.push(ligne);
+            continue;
+          }
           ligne.codes = n === 1 ? ['Ts'] : Array.from({ length: n }, (_, i) => codeGroupe(i, mode, org));
           ligne.autonomie = autonomie; autonomie = 0;
           rapport.a_creer.push(ligne);
@@ -1784,6 +1802,7 @@ r.post('/vers-attributions', authRequired, roleRequired('admin', 'editeur', 'coo
     if (vide) rapport.sans_verre.push(ue);
   }
   rapport.lignes = rapport.a_creer.reduce((t, l) => t + l.codes.length, 0);
+  rapport.retraits = rapport.a_retirer.reduce((t, l) => t + l.ids.length, 0);
   if (simulation) return res.json(rapport);
   const ins = db.prepare(`INSERT INTO attribution (section, etablissement_referent, contrat_mdp, organisation, annee_scolaire, ue_num,
       num_organisation, code_cours, type_cours, code, nb_groupes, split_groupe, num_groupe, activite_id, professeur_id,
@@ -1793,8 +1812,10 @@ r.post('/vers-attributions', authRequired, roleRequired('admin', 'editeur', 'coo
     for (const l of rapport.a_creer) l.codes.forEach((code, i) => ins.run(section, annee, l.ue_num, l.num_organisation, l.cours_code,
       ctpp.get(l.cours_code, annee)?.ct_pp || null, code, l.groupes, i + 1, l.activite_id, aDes, l.periodes_par_groupe,
       i === 0 ? l.autonomie : 0, req.user?.email || null));
+    for (const l of rapport.a_retirer) for (const id of l.ids) db.prepare('DELETE FROM attribution WHERE id = ?').run(id);
+    for (const x of rapport.renommer) db.prepare('UPDATE attribution SET code = ? WHERE id = ?').run(x.code, x.id);
   })();
-  res.json({ ...rapport, ecrit: rapport.lignes });
+  res.json({ ...rapport, ecrit: rapport.lignes, retire: rapport.retraits });
 });
 
 /**

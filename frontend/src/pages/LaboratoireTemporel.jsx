@@ -1159,6 +1159,24 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
      L'autonomie restante se décide à la synthèse. */
   const [etatAuto, setEtatAuto] = useState('');
   const aSauver = useRef(null);
+  /* LUCIE 4 — LA PRÉPARATION MODIFIE LES ATTRIBUTIONS (2027-2028 et après) : après chaque enregistrement, les lignes de l'UE
+     suivent le verre — un groupe nouveau reçoit sa ligne « à désigner », un groupe en trop encore « à désigner » est retiré.
+     Seules la direction et le secrétariat écrivent les attributions. */
+  const suivreAttributions = async () => {
+    if (!(Number(String(annee).slice(0, 4)) >= 2027) || !passeRole(['admin', 'editeur'])) return '';
+    try {
+      const r = await fetch('/api/grille/vers-attributions', { method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ section, annee_scolaire: annee, ue_num: u.ue_num, simulation: false }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return '';
+      const morceaux = [];
+      if (j.ecrit) morceaux.push(`${j.ecrit} ligne${j.ecrit > 1 ? 's' : ''} « à désigner » ajoutée${j.ecrit > 1 ? 's' : ''}`);
+      if (j.retire) morceaux.push(`${j.retire} groupe${j.retire > 1 ? 's' : ''} « à désigner » retiré${j.retire > 1 ? 's' : ''}`);
+      const nommes = (j.a_retirer || []).reduce((t, l) => t + (l.nommes || 0), 0);
+      if (nommes) morceaux.push(`${nommes} groupe${nommes > 1 ? 's' : ''} en trop déjà nommé${nommes > 1 ? 's' : ''} : à revoir dans Attributions`);
+      return morceaux.length ? ` · attributions : ${morceaux.join(', ')}` : '';
+    } catch { return ''; }
+  };
   const ecrireModifies = async (liste, ids) => {
     for (const ci of ids) {
       const r = await fetch('/api/grille/cours', { method: 'PUT', headers: authHeaders(), body: JSON.stringify(corpsCours(liste[ci])) });
@@ -1177,7 +1195,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
       try {
         await ecrireModifies(liste, ids);
         setModifies(m => { const s2 = new Set(m); ids.forEach(x => s2.delete(x)); return s2; });
-        setEtatAuto('✓ enregistré');
+        setEtatAuto(`✓ enregistré${await suivreAttributions()}`);
       } catch (e) { setEtatAuto(`❌ ${e.message}`); }
     }, 1000);
     return () => clearTimeout(t);
