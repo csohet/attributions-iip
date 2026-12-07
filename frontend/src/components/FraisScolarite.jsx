@@ -103,8 +103,8 @@ export default function FraisScolarite({ etudId, annee, partie = null, recharge:
   const r2 = x => Math.round((Number(x) || 0) * 100) / 100;
   const vers = x => r2(x).toFixed(2).replace('.', ',');
   const lu = x => Number(String(x ?? '').replace(',', '.')) || 0;
-  const resteDI = Math.max(0, r2((Number(f.droit_inscription) || 0) + (Number(f.droit_specifique) || 0) - (Number(f.verse) || 0)));
-  const resteAcompte = Math.max(0, r2((Number(f.acompte) || 0) - (Number(f.verse) || 0)));
+  const resteDI = Math.max(0, r2((Number(f?.droit_inscription) || 0) + (Number(f?.droit_specifique) || 0) - (Number(f?.verse) || 0)));
+  const resteAcompte = Math.max(0, r2((Number(f?.acompte) || 0) - (Number(f?.verse) || 0)));
   const auj = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
   const moisApres = (d0, i) => { const [a, m, j] = d0.split('-').map(Number); const mo = m - 1 + i, an = a + Math.floor(mo / 12), mm = (mo % 12) + 1, der = new Date(an, mm, 0).getDate();
     return `${an}-${String(mm).padStart(2, '0')}-${String(Math.min(j, der)).padStart(2, '0')}`; };
