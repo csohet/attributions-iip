@@ -852,8 +852,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
         const prevu = pose ?? estime ?? blocN;
         const parts = pu && pu.estimation != null ? { entrants: pu.entrants, doubleurs: pu.doubleurs, entree: pu.bloc === pj?.bloc_entree } : null;
         setSimu({ locaux: Array.isArray(j?.types) ? j.types : [], salles: Array.isArray(j?.salles) ? j.salles : [], effectif: prevu ?? u.nb_etudiants ?? 0,
-          selon: pose != null ? 'posé pour l’UE' : estime != null ? 'estimé' : blocN != null ? 'nouveaux du bloc' : u.etudiants_selon === 'groupes' ? 'répartis dans les groupes' : 'inscrits',
-          parts: pose == null ? parts : null, estime });
+          selon: pose != null && Number(pose) !== Number(estime) ? 'posé pour l’UE' : estime != null ? 'estimé' : blocN != null ? 'nouveaux du bloc' : u.etudiants_selon === 'groupes' ? 'répartis dans les groupes' : 'inscrits',
+          parts: pose == null || Number(pose) === Number(estime) ? parts : null, estime });
       });
     return () => { vivant = false; };
   }, [section, annee, u.ue_num]); // eslint-disable-line react-hooks/exhaustive-deps
