@@ -1135,6 +1135,46 @@ r.put('/cohortes', authRequired, roleRequired('admin', 'editeur', 'coordination'
   res.json({ ok: true, ...rapport });
 });
 
+/* LE VERRE FACE AUX ATTRIBUTIONS : pour chaque UE de la section et chaque cours, ce que porte le verre (périodes des professeurs,
+   autonomie des professeurs, groupes) face à ce que donnent les attributions de l'année. Lecture seule ; la reprise passe par
+   POST /depuis-attributions (remplacer). */
+r.get('/controle-attributions', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
+  if (!section) return res.status(400).json({ error: 'section requise' });
+  const r2 = x => Math.round((Number(x) || 0) * 100) / 100;
+  const nums = Object.keys(placementsSection(section, annee)).map(Number).sort((a, b) => a - b);
+  const ues = [];
+  for (const ueNum of nums) {
+    const nom = db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(ueNum, annee)?.ue_nom || '';
+    for (const org of organisationsDe(section, ueNum, annee)) {
+      const prop = propositionDepuisAttributions(annee, section, ueNum, org);
+      const o = organisationDe(annee, section, ueNum, false, org);
+      const codes = new Set(prop.map(c => c.cours_code));
+      const verre = new Map();
+      if (o) for (const gc of db.prepare('SELECT id, cours_code FROM grille_cours WHERE organisation_id = ?').all(o.id)) {
+        const acts = db.prepare('SELECT periodes, groupes, autonomie FROM grille_activite WHERE grille_cours_id = ?').all(gc.id);
+        if (!acts.length) continue;
+        codes.add(gc.cours_code);
+        verre.set(gc.cours_code, { per: r2(acts.filter(a => a.autonomie !== 1).reduce((t, a) => t + (Number(a.periodes) || 0), 0)),
+          aut: r2(acts.filter(a => a.autonomie === 1).reduce((t, a) => t + (Number(a.periodes) || 0), 0)),
+          groupes: Math.max(1, ...acts.map(a => Number(a.groupes) || 1)) });
+      }
+      const cours = [...codes].sort().map(code => {
+        const p = prop.find(c => c.cours_code === code);
+        const at = p ? { per: r2(p.activites.filter(a => !a.autonomie).reduce((t, a) => t + a.periodes, 0)),
+          aut: r2(p.activites.filter(a => a.autonomie).reduce((t, a) => t + a.periodes, 0)),
+          groupes: Math.max(1, ...p.activites.map(a => a.groupes || 1)) } : null;
+        const v = verre.get(code) || null;
+        const ecart = !at || !v || Math.abs(at.per - v.per) > 0.01 || Math.abs(at.aut - v.aut) > 0.01 || at.groupes !== v.groupes;
+        return { cours_code: code, verre: v, attributions: at, ecart };
+      });
+      if (!cours.length) continue;
+      ues.push({ ue_num: ueNum, nom, num_organisation: org, cours, ecart: cours.some(c => c.ecart), sans_attribution: !prop.length });
+    }
+  }
+  res.json({ annee, section, ues });
+});
+
 r.post('/depuis-attributions', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
   const b = req.body || {};
   const annee = b.annee_scolaire || anneeDeTravail(req);

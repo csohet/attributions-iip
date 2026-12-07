@@ -13,6 +13,7 @@ import FicheConceptionUE, { BadgeAutonomie, autonomieDe, regleAutonomie, recuDos
 import { groupesPour } from '../lib/groupes.js';
 import { versAttributions } from '../pages/GrilleOrganisation.jsx';
 import { passeRole } from '../lib/droits.js';
+import ControleVerreAttributions from './ControleVerreAttributions.jsx';
 
 /* CONCEVOIR LA SECTION.
    Une grille pour toute la section, l'année de travail : unité → cours → activités. Sur le cours : ce que le dossier porte, ce que
@@ -69,6 +70,7 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
 
   useEffect(() => { appel('/api/ref/sections').then(l => { const t = Array.isArray(l) ? l : []; setSections(t); if (!section && t[0]) setSection(t[0].code); }).catch(() => {}); }, []); // eslint-disable-line
   /* ROUVRIR LES DUE VALIDÉES DE LA SECTION : la direction, après confirmation. */
+  const [controle, setControle] = useState(false);
   const rouvrirDUE = async liste => {
     if (!(await demander(`Rouvrir les ${liste.length} DUE validée${liste.length > 1 ? 's' : ''} de ${section} ? Elles repassent en préparation : leurs titulaires pourront les modifier, et il faudra les valider à nouveau.`))) return;
     try {
@@ -480,9 +482,13 @@ export default function ConceptionSection({ annee: anneeImposee, section: sectio
       {/* LES LOCAUX DE LA SECTION SE RÈGLENT DANS LOCAUX : Organisation → Locaux, face « Par section ». Ici, on ne fait que choisir un type de local par activité. */}
       <p className="text-second text-slate-500 m-0">Les types de local et le matériel de {section || 'la section'} — et le local de chaque activité — se règlent dans <a href="/organisation?onglet=locaux" className="text-iip-blue hover:underline">Organisation → Locaux → <b>Par section</b></a>.</p>
 
+      {controle && <ControleVerreAttributions section={section} annee={annee} onFermer={() => setControle(false)} onRepris={charger} />}
       <section className="carte">
         <EnteteCarte titre="Les unités" sous={`${ues.length} UE · ${ues.filter(u => !etatUE(u).points.length && u.due !== 'absente').length} prêtes`}>
           <BulleAide titre="Les unités" droite>Un clic ouvre l’UE : sa structure, ses activités, son évaluation.</BulleAide>
+          {passeRole(['admin', 'editeur', 'coordination']) && (
+            <button className="bouton bouton-compact" title="Ce que porte le verre de chaque UE face aux attributions de l’année ; reprendre ce qui ne colle pas"
+              onClick={() => setControle(true)}>Comparer aux attributions</button>)}
           {passeRole(['admin']) && ues.some(u => u.due === 'validee') && (
             <button className="bouton bouton-compact" title="Les DUE validées de la section repassent en préparation : leurs titulaires peuvent les modifier"
               onClick={() => rouvrirDUE(ues.filter(u => u.due === 'validee').map(u => u.ue_num))}>Rouvrir les DUE ({ues.filter(u => u.due === 'validee').length})</button>)}
