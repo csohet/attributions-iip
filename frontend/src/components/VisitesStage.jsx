@@ -32,7 +32,7 @@ const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 function FormVisite({ info, stages, visite, onFini, onAnnuler }) {
   const [v, setV] = useState(() => visite ? { ...visite, km_ar: visite.km_ar ?? '' }
-    : { stage_id: stages[0]?.id || '', date: aujourdhui(), heure_debut: '', heure_fin: '', depart: info.regle === 'domicile' ? 'domicile' : 'ecole',
+    : { stage_id: stages[0]?.id || '', date: aujourdhui(), heure_debut: '', heure_fin: '', depart: 'ecole',
         depart_texte: '', km_ar: '', statut: 'prevue', remarques: '' });
   const [erreur, setErreur] = useState('');
   const maj = (k, x) => setV(p => ({ ...p, [k]: x }));
@@ -112,8 +112,8 @@ function FormVisite({ info, stages, visite, onFini, onAnnuler }) {
           </select></label>
         <label className="md:col-span-2 text-second text-slate-600">Remarque<input className={champ} value={v.remarques || ''} onChange={e => maj('remarques', e.target.value)} /></label>
       </div>
-      {info.regle && info.regle !== 'aucun' && v.depart !== info.regle && v.statut === 'faite' && (
-        <div className="px-3"><Encadre etat="surveiller">Vos déplacements sont remboursés {info.regles[info.regle].replace('remboursé ', '')} : un trajet encodé depuis un autre départ ne se rembourse pas tel quel.</Encadre></div>)}
+      {info.regle && info.regle !== 'aucun' && v.depart === 'domicile' && (
+        <div className="px-3"><Encadre etat="surveiller">Règle de l'ASBL : le départ du domicile ne se rembourse que vers un lieu de stage hors de la région bruxelloise ; à Bruxelles, le trajet compte depuis l'école.</Encadre></div>)}
       {erreur && <div className="px-3"><Encadre etat="corriger">{erreur}</Encadre></div>}
       <div className="p-3 flex gap-2 justify-end">
         <button className="bouton" onClick={onAnnuler}>Annuler</button>
@@ -195,7 +195,7 @@ function FaceVisites({ info, prof }) {
               <li key={s.id} className="px-3 py-2 flex items-center gap-2 text-sm">
                 <span className="flex-1 min-w-0">{nomEtud(s)} <span className="text-slate-500">— {s.lieu_nom || 'lieu non désigné'}{s.lieu_localite ? `, ${s.lieu_localite}` : ''}{s.date_debut ? ` · du ${jma(s.date_debut)} au ${jma(s.date_fin)}` : ''}</span></span>
                 <button className="bouton px-2 py-1 text-second inline-flex items-center gap-1" onClick={() => setEdition({ stage_id: s.id, date: aujourdhui(), heure_debut: '', heure_fin: '',
-                  depart: info.regle === 'domicile' ? 'domicile' : 'ecole', depart_texte: '', km_ar: null, statut: 'prevue', remarques: '', nouvelle: true })}>
+                  depart: 'ecole', depart_texte: '', km_ar: null, statut: 'prevue', remarques: '', nouvelle: true })}>
                   <IconPlus size={14} /> Visite</button>
               </li>))}
           </ul>
@@ -318,7 +318,7 @@ export function VisitesTrajets({ onOutil = null }) {
   const faces = [['visites', 'Les visites'], ['fiche', 'Fiche de transport'], ...(info?.gestion ? [['reglages', 'Frais de déplacement']] : [])];
   // En fenêtre, la sortie va au bandeau (la règle des fenêtres) ; en page, elle reste dans la barre des faces.
   const cible = face === 'fiche' && info && (prof || info.professeur_id) ? `/fiche/${prof || info.professeur_id}/${moisFiche}/document` : null;
-  useEffect(() => { if (onOutil) onOutil(cible ? <OutilFenetre Icone={IconPrinter} titre="Fiche de transport du mois" onClick={() => ouvrir(cible)} /> : null); }, [cible]);
+  useEffect(() => { if (onOutil) onOutil(cible ? <OutilFenetre Icone={IconPrinter} titre="Relevé de frais de parcours du mois (formulaire de l’ASBL)" onClick={() => ouvrir(cible)} /> : null); }, [cible]);
   if (!info) return <div className="text-second text-slate-500">{erreur || 'Chargement…'}</div>;
   return (
     <div className="space-y-3">

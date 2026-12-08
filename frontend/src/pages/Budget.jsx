@@ -711,6 +711,13 @@ function LigneForm({ form, setForm, comptes, sections = [], sectionCourante, cat
             <option value="">— Choisir —</option>
             {groupes.map(g => <optgroup key={g} label={g}>{categories.filter(c => c.groupe === g).map(c => <option key={c.id} value={c.id}>{c.libelle}</option>)}</optgroup>)}
           </select>
+          {/cadeau/i.test(categories.find(c => Number(c.id) === Number(form.categorie_id))?.libelle || '') && (
+            <div className="mt-1.5 text-mention text-slate-600 leading-snug">
+              Montants de référence (procédure « cadeaux, attentions et remerciements ») : décès d'un membre du personnel, d'un conjoint ou d'un enfant — fleurs, environ 50 € ;
+              départ à la retraite — environ 50 € ; départ pour un autre emploi — 30 à 50 €, à l'appréciation de la direction ;
+              remerciement d'une conférence ou d'un événement sans défraiement — 20 à 50 €. Naissance et mariage : à charge des collègues.
+              Toute dérogation demande l'accord préalable de la direction.
+            </div>)}
         </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="text-xs">

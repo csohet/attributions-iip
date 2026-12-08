@@ -62,11 +62,16 @@ let f = V.fiche(10, '2026-10');
 t('règle « aucun » : pas de montant, mais la fiche se tient', f.regle === 'aucun' && f.lignes[0].montant == null && f.km === 12 && !f.problemes.length, f);
 V.ecrireRegle(10, 'domicile', null, 'banc');
 f = V.fiche(10, '2026-10');
-t('règle domicile, visite depuis l’école : hors règle signalé', !f.lignes[0].conforme && f.problemes.some(p => p.includes('départ')), f.problemes);
+t('l’ancienne règle « domicile » se lit comme la règle de l’ASBL', f.regle === 'ecole', f.regle);
+t('depuis l’école : conforme', f.lignes[0].conforme, f.lignes[0]);
 t('taux à régler signalé', f.problemes.some(p => p.includes('taux')));
 x = V.ecrireVisite(prof, v1, { depart: 'domicile', km_ar: 40 });
+f = V.fiche(10, '2026-10');
+t('domicile vers un lieu à Bruxelles : signalé (règle de l’ASBL)', !f.lignes[0].conforme && f.problemes.some(p => p.includes('Bruxelles')), f.problemes);
+db.prepare("UPDATE stage_lieu SET cp = '1300', localite = 'Wavre' WHERE id = 7").run();
 V.ecrireTaux('0,4326');
 f = V.fiche(10, '2026-10');
+t('domicile vers un lieu hors de Bruxelles : admis', f.lignes[0].conforme, f.lignes[0]);
 t('montant = km × taux', f.lignes[0].montant === Math.round(40 * 0.4326 * 100) / 100 && f.total === f.lignes[0].montant, f.lignes[0]);
 t('adresse de départ = domicile de la fiche', f.lignes[0].depart_adresse.includes('Wavre'), f.lignes[0].depart_adresse);
 t('aucun problème', !f.problemes.length, f.problemes);
@@ -90,6 +95,7 @@ x = V.ecrireVisite(prof, null, { stage_id: 50, date: '2026-11-03' });
 t('une visite prévue se supprime', V.supprimerVisite(prof, x.id).ok);
 t('une visite faite ne se supprime pas', V.supprimerVisite(prof, v1).code === 409);
 
+db.prepare("UPDATE stage_lieu SET cp = '1070', localite = 'Anderlecht' WHERE id = 7").run();
 console.log('\nLes kilomètres calculés (service de carte simulé)');
 let appels = [];
 globalThis.fetch = async url => {

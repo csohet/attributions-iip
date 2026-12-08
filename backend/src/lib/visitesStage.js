@@ -25,7 +25,10 @@ import { migrerDistances, kmAllerRetour, ecartNotable } from './distanceRoute.js
 export const GESTION = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat', 'coordination'];
 export const REGLENT = ['admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'];
 export const DEPARTS = { ecole: "depuis l'école", domicile: 'depuis le domicile', autre: 'autre départ' };
-export const REGLES = { aucun: 'pas de remboursement', ecole: "remboursé depuis l'école", domicile: 'remboursé depuis le domicile' };
+export const REGLES = { aucun: 'pas de remboursement', ecole: "remboursé selon la règle de l'ASBL" };
+/** La règle de l'ASBL : départ du lieu de travail ; du domicile seulement vers un lieu hors de la région bruxelloise. */
+export const horsBruxelles = cp => { const n = Number(String(cp || '').trim()); return n >= 1000 && !(n <= 1299); };
+export const departAdmis = v => v.depart !== 'domicile' || horsBruxelles(v.lieu_cp);
 export const STATUTS = { prevue: 'prévue', faite: 'faite', annulee: 'annulée' };
 
 export function migrerVisites(base = db) {
@@ -158,7 +161,8 @@ export function visites(user, { du, au, profId } = {}) {
 }
 
 // ── La règle de remboursement et le taux ────────────────────────────────────
-export const regleDe = profId => db.prepare('SELECT regle FROM stage_trajet WHERE professeur_id = ?').get(profId)?.regle || 'aucun';
+export const regleDe = profId => { const r = db.prepare('SELECT regle FROM stage_trajet WHERE professeur_id = ?').get(profId)?.regle || 'aucun';
+  return r === 'aucun' ? 'aucun' : 'ecole'; };
 export function taux() {
   const t = Number(String(getParam('stages_km_taux', '') || '').replace(',', '.'));
   return Number.isFinite(t) && t > 0 ? t : null;
@@ -170,6 +174,7 @@ export function ecrireTaux(v) {
   return taux();
 }
 export function ecrireRegle(profId, regle, remarque, par) {
+  if (regle === 'domicile') regle = 'ecole';
   if (!REGLES[regle]) throw new Error('Règle inconnue.');
   db.prepare(`INSERT INTO stage_trajet (professeur_id, regle, remarque, maj_par, maj_le) VALUES (?, ?, ?, ?, datetime('now'))
     ON CONFLICT(professeur_id) DO UPDATE SET regle = excluded.regle, remarque = excluded.remarque, maj_par = excluded.maj_par, maj_le = excluded.maj_le`)
@@ -184,7 +189,7 @@ export function personnesDeStage(user, annee) {
     if (!p) return null;
     const t = db.prepare('SELECT * FROM stage_trajet WHERE professeur_id = ?').get(id);
     return { id, nom: nomProf(id), domicile: [p.adresse_rue, [p.code_postal, p.commune].filter(Boolean).join(' ')].filter(Boolean).join(', '),
-      regle: t?.regle || 'aucun', remarque: t?.remarque || '', maj_par: t?.maj_par || null, maj_le: t?.maj_le || null };
+      regle: (t?.regle || 'aucun') === 'aucun' ? 'aucun' : 'ecole', remarque: t?.remarque || '', maj_par: t?.maj_par || null, maj_le: t?.maj_le || null };
   }).filter(Boolean).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 }
 
@@ -261,7 +266,7 @@ export function ecrireVisite(user, id, body) {
   if (!profId) return { code: 409, error: "Ce stage n'a pas de professeur de stage : il se désigne dans la fiche du stage." };
   const x = {
     date: body.date ?? avant?.date, heure_debut: (body.heure_debut ?? avant?.heure_debut) || null, heure_fin: (body.heure_fin ?? avant?.heure_fin) || null,
-    depart: body.depart ?? avant?.depart ?? (regleDe(profId) === 'domicile' ? 'domicile' : 'ecole'),
+    depart: body.depart ?? avant?.depart ?? 'ecole',
     depart_texte: (body.depart_texte ?? avant?.depart_texte) || null,
     km_ar: 'km_ar' in body ? (body.km_ar === '' || body.km_ar == null ? null : Number(String(body.km_ar).replace(',', '.'))) : avant?.km_ar ?? null,
     statut: body.statut ?? avant?.statut ?? 'prevue', remarques: ('remarques' in body ? body.remarques : avant?.remarques) || null,
@@ -303,17 +308,17 @@ export function fiche(profId, mois) {
   const regle = regleDe(profId), t = taux();
   const lignes = visitesDuProf(profId, du, au).filter(v => v.statut === 'faite').map(v => {
     const rembourse = regle !== 'aucun';
-    // Ce qui est remboursé part du départ de la RÈGLE : un trajet encodé depuis un autre départ se signale.
-    const conforme = !rembourse || v.depart === regle;
+    const conforme = !rembourse || departAdmis(v);
     const montant = rembourse && conforme && v.km_ar != null && t ? Math.round(v.km_ar * t * 100) / 100 : null;
     return { id: v.id, date: v.date, heure_debut: v.heure_debut, heure_fin: v.heure_fin,
       etudiant: `${String(v.etud_nom || '').toUpperCase()} ${v.etud_prenom || ''}`.trim(), lieu: v.lieu_nom || '', adresse: adresseLieu(v),
+      section: v.section || '', ue_num: v.ue_num || null, intitule: v.intitule || '',
       depart: v.depart, depart_adresse: adresseDepart(profId, v.depart, v.depart_texte), km_ar: v.km_ar, montant, conforme, remarques: v.remarques,
       km_calcule: v.km_calcule ?? null, ecart: ecartNotable(v.km_ar, v.km_calcule) };
   });
   const problemes = [];
   if (lignes.some(l => l.km_ar == null)) problemes.push('une visite faite sans kilomètres');
-  if (regle !== 'aucun' && lignes.some(l => !l.conforme)) problemes.push(`une visite dont le départ n'est pas celui de la règle (${REGLES[regle]})`);
+  if (regle !== 'aucun' && lignes.some(l => !l.conforme)) problemes.push("une visite au départ du domicile vers un lieu de stage à Bruxelles (l'ASBL ne rembourse alors que depuis l'école)");
   if (regle !== 'aucun' && !t) problemes.push('le taux au kilomètre est à régler');
   const km = lignes.reduce((s, l) => s + (l.km_ar || 0), 0);
   const total = lignes.reduce((s, l) => s + (l.montant || 0), 0);

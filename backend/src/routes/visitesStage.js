@@ -124,36 +124,69 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const eur = n => n == null ? '' : n.toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const km = n => n == null ? '—' : n.toLocaleString('fr-BE', { maximumFractionDigits: 1 });
 const jma = d => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
-const STYLES = `.ft{font-size:9.5pt}.ft table{width:100%;border-collapse:collapse}.ft th{font-size:8pt;text-transform:uppercase;letter-spacing:.04em;color:#475569;text-align:left;border-bottom:.3mm solid #1B2B4B;padding:1.2mm}
-.ft td{padding:1.2mm;border-bottom:.2mm solid #D8DCE4;vertical-align:top}.ft .n{text-align:right;white-space:nowrap}.ft .m{color:#64748B;font-size:8pt}
-.ft tr.tot td{font-weight:700;border-top:.3mm solid #1B2B4B}.ft .sig{margin-top:8mm}.ft .sig td{width:50%;vertical-align:top;border:.2mm solid #D8DCE4;padding:3mm;height:18mm}
-.ft p{margin:2mm 0}.ft p.regle{font-size:8pt;color:#475569}`;
+const STYLES = `
+.asbl{font-family:Calibri,Carlito,Arial,sans-serif;font-size:8.2pt;color:#111;line-height:1.25}
+.asbl .tete{border:.3mm solid #111;padding:1mm 2mm;font-size:7.6pt}.asbl .tete b{font-size:10pt;letter-spacing:.08em;margin-right:2mm}
+.asbl .tete .bleu{color:#1F5FA8}
+.asbl h1{text-align:center;font-size:12pt;margin:1.5mm 0 2mm;letter-spacing:.04em}.asbl h1 small{font-size:9pt;font-weight:400}
+.asbl .lb{color:#1F5FA8;font-weight:700}.asbl .ligne{margin:1mm 0}
+.asbl .case{display:inline-block;width:2.6mm;height:2.6mm;border:.2mm solid #111;margin:0 .8mm 0 2mm;vertical-align:-.4mm;text-align:center;line-height:2.4mm;font-size:7pt;font-weight:700}
+.asbl .concerne{margin:1.5mm 0 0 0;display:flex;gap:2mm}.asbl .concerne .pt{margin:.2mm 0 0 12mm;color:#1F5FA8}.asbl .concerne .pt:before{content:'⇒ ';}
+.asbl table.rel{width:100%;border-collapse:collapse;margin-top:2mm}
+.asbl table.rel th{border:.25mm solid #111;padding:.8mm;font-size:8pt;text-align:center;vertical-align:middle;background:#fff!important;color:#111!important;text-transform:none!important;letter-spacing:0!important;font-weight:700}
+.asbl table.rel td{border:.25mm solid #111;padding:.5mm 1mm;vertical-align:top;font-size:7.8pt}
+.asbl table.rel td.n{text-align:right;white-space:nowrap}
+.asbl .sous{display:flex;justify-content:flex-end;align-items:center;gap:3mm;margin-top:0}.asbl .sous .tk{border:.25mm solid #111;border-top:0;padding:.8mm 2mm;min-width:40mm}
+.asbl .sous .note{color:#1F5FA8;font-size:7.6pt}
+.asbl .bas{display:flex;gap:4mm;margin-top:1.5mm}.asbl .cadre{flex:1;border:.3mm solid #111;padding:1.5mm 2mm}
+.asbl .cadre .t{text-align:center;font-style:italic;font-weight:700;margin-bottom:1.5mm}
+.asbl .sig{width:62mm;display:flex;gap:2mm}.asbl .sig div{flex:1;text-align:center}.asbl .sig .m{font-size:7pt;color:#475569}
+.asbl .iban{margin-top:1.2mm;display:flex;align-items:center;gap:2mm}.asbl .iban span.v{border:.25mm solid #111;padding:.8mm 2mm;letter-spacing:.12em;font-family:monospace}
+.asbl .fin{margin-top:1.2mm;font-weight:700;font-size:8pt}.asbl .fin u{color:#B91C1C}
+.asbl .lucie{margin-top:1mm;font-size:7pt;color:#475569}.asbl .ref{text-align:right;font-size:6.5pt;color:#475569}`;
 
+/** LE RELEVÉ DE FRAIS DE PARCOURS DE L'ASBL, rempli des visites faites du mois. */
 r.get('/fiche/:profId/:mois/document', authRequired, (req, res) => {
   if (!MOIS.test(req.params.mois)) return res.status(400).json({ error: 'Mois attendu : AAAA-MM.' });
   const pid = cible(req, res); if (pid == null) return;
   const f = fiche(pid, req.params.mois);
-  const ETAPES = { personne: 'La personne — certifie les déplacements', direction: 'La direction — approuve' };
+  const p = db.prepare('SELECT nom, prenom, iban, compte_titulaire FROM professeur WHERE id = ?').get(pid) || {};
   const sig = e => { const s = f.signatures.find(x => x.etape === e && x.valable);
-    return `<td><b>${ETAPES[e]}</b><br>${s ? `${esc(s.par_nom)}<br><span class="m">signé dans Lucie le ${esc(String(s.le).slice(0, 16))}</span>` : '<span class="m">à signer</span>'}</td>`; };
-  const lignes = f.lignes.map(l => `<tr>
-    <td>${jma(l.date)}${l.heure_debut ? `<br><span class="m">${esc(l.heure_debut)}${l.heure_fin ? `–${esc(l.heure_fin)}` : ''}</span>` : ''}</td>
-    <td>${esc(l.etudiant)}</td>
-    <td>${esc(l.lieu)}<br><span class="m">${esc(l.adresse)}</span></td>
-    <td>${esc(DEPARTS[l.depart])}<br><span class="m">${esc(l.depart_adresse)}</span></td>
-    <td class="n">${km(l.km_ar)}${l.km_calcule != null ? `<br><span class="m">${l.ecart ? '<b>' : ''}carte : ${km(l.km_calcule)}${l.ecart ? '</b>' : ''}</span>` : ''}</td><td class="n">${f.regle === 'aucun' ? '' : eur(l.montant)}</td></tr>`).join('');
-  const corps = `<div class="ft">
-    <p>Remboursement : <b>${esc(f.regle_libelle)}</b>${f.regle !== 'aucun' ? ` · taux : <b>${f.taux ? f.taux.toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + ' € / km' : 'à régler'}</b>` : ''}.</p>
-    <table><thead><tr><th>Date</th><th>Étudiant</th><th>Lieu de stage</th><th>Départ</th><th class="n">km A/R</th><th class="n">Montant</th></tr></thead>
-    <tbody>${lignes || '<tr><td colspan="6" class="m">Aucune visite faite ce mois-là.</td></tr>'}
-    <tr class="tot"><td colspan="4">Total du mois · ${f.lignes.length} visite(s)</td><td class="n">${km(f.km)}</td><td class="n">${f.regle === 'aucun' ? '' : eur(f.total)}</td></tr></tbody></table>
-    ${f.problemes.length ? `<p class="regle"><b>À compléter :</b> ${esc(f.problemes.join(' ; '))}.</p>` : ''}
-    <p class="regle">Visites de stage encodées dans Lucie et marquées « faites » par le professeur de stage. Les kilomètres sont ceux de l’aller-retour entre le départ indiqué et le lieu de stage ; « carte » donne la distance routière approchée de commune à commune, en gras quand elle s’écarte de plus de 10 % de celle déclarée.</p>
-    <table class="sig"><tr>${sig('personne')}${sig('direction')}</tr></table></div>`;
+    return s ? `${esc(s.par_nom)}<br><span class="m">signé dans Lucie le ${esc(String(s.le).slice(0, 10).split('-').reverse().join('/'))}</span>` : '<br><br>'; };
+  const raison = l => ['Visite de stage', l.ue_num ? `UE ${l.ue_num}` : '', l.intitule || ''].filter(Boolean).join(' — ');
+  const lignes = f.lignes.map(l => `<tr><td>${jma(l.date)}</td><td>${esc(l.depart_adresse)}</td><td>${esc(l.adresse)}</td>
+    <td>${esc(l.lieu)}</td><td>${esc(raison(l))}<br><span style="color:#475569">aller-retour</span></td><td>${esc(l.section)}</td><td class="n">${km(l.km_ar)}</td></tr>`);
+  while (lignes.length < 6) lignes.push('<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>');
+  const fonctions = ['Directeur(rice)', 'Directeur(rice) adjoint(e)', 'Responsable', 'Administratif(ve)', 'Enseignant(e)', 'Etudiant(e)', 'Logisticien(ne)', 'Ouvrier(ère)', 'Externe']
+    .map(x => `<span class="case">${x === 'Enseignant(e)' ? '×' : ''}</span>${x}`).join(' ');
+  const iban = String(p.iban || '').replace(/\s+/g, '').toUpperCase().replace(/(.{4})/g, '$1 ').trim();
+  const titulaire = p.compte_titulaire && p.compte_titulaire.trim() ? esc(p.compte_titulaire) : '';
   const mois = new Date(`${f.mois}-15T12:00:00Z`).toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' });
-  res.json({ html: envelopperDocument({ html: corps, titre: `Fiche de transport — ${f.professeur} — ${f.mois}`, styles: STYLES,
-    entete: { titre: 'Fiche de transport — visites de stage', sous: f.professeur, ligne: mois } }),
-    titre: `Fiche de transport — ${f.professeur}`, nom_fichier: `Fiche_transport_${f.professeur.replace(/\W+/g, '_')}_${f.mois}.pdf` });
+  const corps = `<div class="asbl">
+    <div class="tete"><b>ILYA PRIGOGINE ASBL</b> NE 0458 339 252 - <span class="bleu">compta.asbl@helb-prigogine.be</span> - +32 2 349 68 11 / Campus de la Plaine – Bât. HA - bd du Triomphe Accès 2 - CP 220/01 - 1050 BXL</div>
+    <h1>Relevé de FRAIS DE PARCOURS - HELB et de l'IIP <small>(PO Ilya Prigogine ASBL)</small></h1>
+    <div class="ligne"><span class="lb">Le demandeur : Prénom</span> ${esc(p.prenom || '')} &nbsp; <span class="lb">Nom</span> ${esc(String(p.nom || '').toUpperCase())} &nbsp; <span class="lb">Fonction :</span>${fonctions}</div>
+    <div class="concerne"><b>Concerne&nbsp;:</b><div>Indemnité kilométrique couvrant les frais de parcours résultant de déplacements dans le cadre de missions effectués pour les besoins du service. Tout déplacement est préalablement subordonné à l'autorisation de l'Autorité dudit service. Cette autorisation peut être générale notamment dans les cas où le demandeur est appelé à se déplacer régulièrement.<br>L'intervention patronale est limitée :
+      <div class="pt">Pour les déplacements aller/retour du lieu de travail vers un lieu de mission et/ou d'un lieu de mission vers un lieu de mission (par ex. : entre 2 lieux de stages ou suite à une prestation au sein de la HE vers un lieu de mission).</div>
+      <div class="pt">Pour les déplacements hors de la région bruxelloise le départ/retour peut se faire du domicile.</div>
+      <div class="pt">Pour les missions qui sont réalisées en plus de la journée de travail et sur un autre site que ceux de la HELB.</div></div></div>
+    <div class="ligne"><b>Moyen de transport :</b> Véhicule motorisé personnel ou bicyclette (est assimilé à la bicyclette un fauteuil roulant ou tout autre moyen de transport léger ou non motorisé). (Site de référence : Via Michelin.be, trajet le plus court)</div>
+    <table class="rel"><thead><tr><th style="width:15mm">Date</th><th>Adresse du lieu de départ</th><th>Adresse du lieu d'arrivée</th><th style="width:38mm">Nom de l'entreprise ou autre</th><th style="width:44mm">Raison du déplacement</th><th style="width:30mm">A charge de :<br><span style="font-weight:400;font-size:7pt">le département, le cursus ou l'entité</span></th><th style="width:14mm">Km</th></tr></thead>
+    <tbody>${lignes.join('')}</tbody></table>
+    <div class="sous"><span class="note">Le montant de l'indemnité kilométrique est revu régulièrement.</span><span class="tk">Total Km &nbsp; <b>${km(f.km)}</b></span></div>
+    <div class="bas"><div class="cadre"><div class="t">Cadre réservé au Service Finances &amp; Comptabilité</div>
+      Calcul de l'intervention patronale : ................................ Km à ........................ EUR/Km = ................................ EUR</div>
+      <div class="sig"><div><span class="lb">Pour accord de l'Autorité,</span><br><span class="m">Date et signature</span><br>${sig('direction')}</div>
+        <div><span class="lb">Le demandeur,</span><br><span class="m">Date et signature</span><br>${sig('personne')}</div></div></div>
+    <div class="iban"><b>Coordonnées bancaires du <span class="lb">demandeur</span> :</b> <span class="v">${esc(iban) || 'BE'}</span></div>
+    <div class="ligne">Nom du titulaire du compte si différent du demandeur : ${titulaire || '....................................................................'}</div>
+    ${f.problemes.length ? `<div class="lucie"><b>À compléter :</b> ${esc(f.problemes.join(' ; '))}.</div>` : ''}
+    <div class="fin">Relevé recevable si dûment complété, daté et conjointement signé par l'Autorité et le demandeur. Celui-ci porte sur l'année civile et doit être introduit pour le 31 janvier de l'année n+1 <u>au plus tard</u>.</div>
+    <div class="lucie">Relevé ${/^[aeiouo]/i.test(mois) ? "d'" : 'de '}${esc(mois)} — visites de stage marquées « faites » dans Lucie ; kilomètres de l'aller-retour.</div>
+    <div class="ref">SFC_na_2026-11-27</div></div>`;
+  res.json({ html: envelopperDocument({ html: corps, titre: `Relevé de frais de parcours — ${f.professeur} — ${f.mois}`, styles: STYLES,
+    orientation: 'paysage', avecPied: false, entete: false }),
+    titre: `Relevé de frais de parcours — ${f.professeur}`, nom_fichier: `Releve_frais_parcours_${f.professeur.replace(/\W+/g, '_')}_${f.mois}.pdf` });
 });
 
 export default r;
