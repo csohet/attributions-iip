@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { urlNommee } from '../lib/pdfNommes.js';
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 /* LE SUIVI DE SANTÉ DANS LA FICHE. Onglet « Santé » : l'état de la
  * visite (valable jusqu'au…, échue, aucune), encoder une visite (organisme CESI par défaut, date du formulaire, formulaire du CESI
@@ -68,7 +69,7 @@ export default function SuiviSante({ etudId }) {
     const w = ouvrirOngletAttente();
     fetch(`/api/sante/${v.id}/formulaire`, { headers: authHeaders() })
       .then(r => (r.ok ? r.blob() : Promise.reject(new Error('Formulaire introuvable.'))))
-      .then(b => { const u = URL.createObjectURL(b); if (w) w.location = u; else window.open(u, '_blank'); })
+      .then(b => { const u = URL.createObjectURL(b); if (w) w.location = urlNommee(u); else window.open(u, '_blank'); })
       .catch(e => { w?.close(); setErreur(e.message); });
   };
 

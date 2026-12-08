@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { urlNommee } from '../lib/pdfNommes.js';
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -59,7 +60,7 @@ async function ouvrirApercu(corps) {
   const j = await rep.json().catch(() => ({}));
   if (!rep.ok) { if (w) w.close(); return j.error || 'Aperçu refusé.'; }
   const url = URL.createObjectURL(new Blob([j.html], { type: 'text/html' }));
-  if (w) w.location.href = url; else window.location.href = url;
+  if (w) w.location.href = urlNommee(url); else window.location.href = url;
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   return null;
 }

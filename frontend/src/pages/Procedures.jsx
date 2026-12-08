@@ -15,6 +15,7 @@
 // Les dossiers d'avant se relisent sous « Anciens dossiers »
 // (pages/ProceduresAnciennes.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
+import { urlNommee } from '../lib/pdfNommes.js';
 import { useContexteReponses } from '../lib/reponsesTypes.jsx';
 import { PastilleEtape, LienEtape, FriseEtapes } from '../components/graphiques.jsx';
 import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
@@ -1304,7 +1305,7 @@ function EnvoisDossier({ dossier: d }) {
       const r = await fetch(`/api/envois/${m.id}/copie`, { headers: authHeaders() });
       if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || `Erreur ${r.status}`); }
       const url = URL.createObjectURL(await r.blob());
-      if (fen) fen.location.href = url; else window.location.href = url;
+      if (fen) fen.location.href = urlNommee(url); else window.location.href = url;
     } catch (e) { if (fen) fen.close(); setErreur(e.message); }
   };
   const QUOI = { depose: 'déposée dans son espace', envoye: 'envoyée par courriel', delivre: 'délivrée' };

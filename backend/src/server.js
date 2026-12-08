@@ -5,6 +5,7 @@ import { authRequired as compteRequis } from './middleware/auth.js';
 const DEMARRE_CHARGE = new Date().toISOString();
 import 'dotenv/config';
 import { porterContexte } from './lib/contexteRequete.js';
+import { pdfNommes, servirPdfNomme } from './lib/pdfNommes.js';
 import { cloreGeste, poserDeclencheurs } from './lib/annulation.js';
 import { demoWriteGuard } from './middleware/demo.js';
 import express from 'express';
@@ -3149,6 +3150,9 @@ app.use((req, res, next) => demoWriteGuard(req, res, next));
 const ORIGINES = String(process.env.CORS_ORIGIN || '')
   .split(',').map(o => o.trim()).filter(Boolean);
 app.use(cors({ origin: ORIGINES.length ? ORIGINES : true, credentials: true }));
+// Un PDF a un nom : lib/pdfNommes.js (« Unknown.pdf » sur Safari sinon).
+app.use(pdfNommes);
+app.get('/api/pdf/:jeton/:nom', servirPdfNomme);
 // L'envoi par courriel transporte jusqu'à deux cents documents HTML en un
 // appel : il lui faut plus que la limite commune. Déclaré AVANT, car un
 // corps déjà lu n'est pas relu par le parseur suivant.

@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { urlNommee } from '../lib/pdfNommes.js';
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { MessageAttente } from './AttenteDocuments.jsx';
 import { useEffect, useRef, useState } from 'react';
@@ -238,7 +239,7 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
           ...(pdf?.pied === false ? { pied: false, pagination: 'jamais', ...(pdf?.page_css ? { page_css: true } : {}) } : {}) }) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
       const url = URL.createObjectURL(await r.blob());
-      if (w) w.location.href = url; else window.open(url, '_blank');
+      if (w) w.location.href = urlNommee(url); else window.open(url, '_blank');
       setTimeout(() => URL.revokeObjectURL(url), 120000);
     } catch (e) {
       // Pas de PDF (serveur sans moteur) : on retombe sur le navigateur, en le disant.

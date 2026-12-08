@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { urlNommee } from '../lib/pdfNommes.js';
 import { TrainEtapes } from '../components/graphiques.jsx';
 /* LES STAGES — UNE SEULE PORTE. Organisation → Stages porte toute la chaîne, en six étapes numérotées qu'on
  * parcourt dans l'ordre et qui restent toutes cliquables :
@@ -287,7 +288,7 @@ async function attestationStages(etudId) {
       body: JSON.stringify({ html: j.html, nom: j.nom, pagination: 'si-plusieurs' }) });
     if (!rp.ok) { const e = await rp.json().catch(() => ({})); throw new Error(e.error || 'Le PDF n’a pas pu être produit.'); }
     const url = URL.createObjectURL(await rp.blob());
-    if (w) w.location.href = url; else window.open(url, '_blank');
+    if (w) w.location.href = urlNommee(url); else window.open(url, '_blank');
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (e) { if (w) w.close(); informer({ message: e.message }); }
 }

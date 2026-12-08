@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { urlNommee } from '../lib/pdfNommes.js';
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 /**
  * LE REGISTRE DES ENVOIS.
@@ -81,7 +82,7 @@ export default function RegistreEnvois() {
       const r = await fetch(`/api/envois/${l.id}/copie`, { headers: authHeaders() });
       if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || `Erreur ${r.status}`); }
       const url = URL.createObjectURL(await r.blob());
-      if (fen) fen.location.href = url; else window.location.href = url;
+      if (fen) fen.location.href = urlNommee(url); else window.location.href = url;
     } catch (e) { if (fen) fen.close(); setErreur(e.message); } finally { setCopieEnCours(null); }
   };
 

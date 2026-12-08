@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { urlNommee } from '../lib/pdfNommes.js';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconCamera, IconFileTypePdf, IconPhoto, IconX } from '@tabler/icons-react';
@@ -123,7 +124,7 @@ export function PiecesIdee({ suggestionId, pieces }) {
     const r = await fetch(`/api/suggestions/${suggestionId}/piece/${p.id}`, { headers: authHeaders() }).catch(() => null);
     if (!r?.ok) { fen?.close(); return; }
     const url = URL.createObjectURL(new Blob([await r.blob()], { type: p.type }));
-    if (fen) fen.location = url;
+    if (fen) fen.location = urlNommee(url);
     else { const a = document.createElement('a'); a.href = url; a.download = p.nom; a.click(); }
   }
   return (

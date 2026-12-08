@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { urlNommee } from '../lib/pdfNommes.js';
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -249,7 +250,7 @@ async function ouvrirModeEmploiPdf(setErreur, voir) {
       throw new Error(j.error || `Le PDF n'a pas pu être composé (erreur ${rp.status}). Réessayez dans un instant.`);
     }
     const url = URL.createObjectURL(await rp.blob());
-    if (onglet && !onglet.closed) onglet.location = url; else window.location = url;
+    if (onglet && !onglet.closed) onglet.location = urlNommee(url); else window.location = url;
   } catch (e) {
     try { onglet?.close(); } catch { /* */ }
     setErreur(e.message);

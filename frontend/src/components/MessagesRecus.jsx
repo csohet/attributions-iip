@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { urlNommee } from '../lib/pdfNommes.js';
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { useEffect, useState } from 'react';
 import { IconSpeakerphone, IconChevronRight, IconCheck, IconChecks, IconPaperclip } from '@tabler/icons-react';
@@ -49,7 +50,7 @@ export function PiecesJointes({ message }) {
     const r = await fetch(`/api/communication/${message.id}/piece/${p.id}`, { headers: authHeaders() });
     if (!r.ok) { fen?.close(); return; }
     const url = URL.createObjectURL(new Blob([await r.blob()], { type: p.mime }));
-    if (fen && montrable(p)) fen.location = url;
+    if (fen && montrable(p)) fen.location = urlNommee(url);
     else { fen?.close(); const a = document.createElement('a'); a.href = url; a.download = p.nom; a.click(); }
   }
   return (

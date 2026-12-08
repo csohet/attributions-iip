@@ -20,6 +20,8 @@ installerTaille();
 // UN PAE VALIDÉ NE SE MODIFIE PAS SANS LE DIRE : la fenêtre commune qui demande avant de forcer.
 import { installerGardePAE } from './lib/paeValide.js';
 installerGardePAE();
+import { installerPdfNommes } from "./lib/pdfNommes.js";
+installerPdfNommes();
 // LES COULEURS DE SIGNIFICATION SE POSENT AVANT LE PREMIER RENDU : un badge
 // HELB qui change de couleur une seconde après l'affichage se remarque plus
 // qu'une couleur fausse.

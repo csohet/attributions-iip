@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { urlNommee } from '../lib/pdfNommes.js';
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { useEffect, useRef, useState } from 'react';
 import { IconUpload, IconFileText, IconSignature, IconTrash } from '@tabler/icons-react';
@@ -25,7 +26,7 @@ export async function ouvrirConvention(id, version = 'original') {
     return j.error || 'Fichier introuvable.';
   }
   const url = URL.createObjectURL(await rep.blob());
-  if (w) w.location.href = url; else window.location.href = url;
+  if (w) w.location.href = urlNommee(url); else window.location.href = url;
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   return null;
 }

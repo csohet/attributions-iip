@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { urlNommee } from '../lib/pdfNommes.js';
 import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { useEffect, useRef, useState } from 'react';
 import { IconUpload, IconFileText, IconTrash, IconDownload } from '@tabler/icons-react';
@@ -48,7 +49,7 @@ export default function SupportsCours({ coursCode, annee }) {
       const r = await fetch(`${base}/fichier/${s.id}`, { headers: authHeaders() });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Fichier introuvable.');
       const url = URL.createObjectURL(await r.blob());
-      if (w) w.location = url; else window.location.href = url;
+      if (w) w.location = urlNommee(url); else window.location.href = url;
     } catch (e) { if (w) w.close(); informer(e.message); }
   };
   const retirer = async s => {
