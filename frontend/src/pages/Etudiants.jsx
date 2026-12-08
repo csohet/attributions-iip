@@ -2503,6 +2503,18 @@ export function FicheEtudiant({ id, annee, onClose, position, onPrec, onSuiv,
         <OutilFenetre Icone={IconSend} titre="Imprimer ou envoyer — le centre d'édition, sur cet étudiant" onClick={() => setEdition(true)} />
       </>}>
       <div className="-mx-5 -my-4">
+        {(data.actif === 0 || data.actif === false) && (
+          <div className="px-5 pt-3">
+            <Encadre etat="corriger" titre="Ce dossier est inactif">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="flex-1 min-w-[14rem]">Il n’apparaît dans aucune liste ni dans la recherche. S’il s’agit d’un étudiant de l’école, réactivez-le.</span>
+                <button type="button" className="bouton" onClick={async () => {
+                  const r = await fetch(`/api/etudiants/${id}`, { method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ actif: 1 }) });
+                  if (r.ok) { await charger(); onModifie?.(); } else informer(`❌ ${(await r.json().catch(() => ({}))).error || 'Réactivation refusée.'}`);
+                }}>Réactiver le dossier</button>
+              </div>
+            </Encadre>
+          </div>)}
 
 
         {/* Onglets — et, au bout de la rangée, IMPRIMER OU ENVOYER. Visible quel que
@@ -2806,6 +2818,7 @@ export default function Etudiants() {
      navigation dans l'application (Lien ou retour). */
   const idDeLAdresse = () => { try { const v = Number(new URLSearchParams(window.location.search).get('id')); return v > 0 ? v : null; } catch { return null; } };
   const [selId, setSelId] = useState(idDeLAdresse);
+  const horsListe = useRef(null);
   const emplacement = useLocation();
   useEffect(() => { const v = idDeLAdresse(); if (v) setSelId(v); }, [emplacement.search]);   // eslint-disable-line react-hooks/exhaustive-deps
   // LA COHORTE QU'ON PARCOURT. La section existait déjà comme filtre de la
@@ -3155,6 +3168,8 @@ export default function Etudiants() {
   // de laisser une fenêtre sur un étudiant qui n'y est plus.
   useEffect(() => {
     if (!selId || !etudiants.length) return;
+    // Un dossier ouvert hors de la liste (« Ouvrir ce dossier » d'un doublon, dossier inactif) reste ouvert.
+    if (selId === horsListe.current) return;
     if (!etudiants.some(x => x.id === selId)) setSelId(etudiants[0].id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [etudiants]);
@@ -4029,7 +4044,7 @@ export default function Etudiants() {
 
       {nouvel && (
         <NouvelEtudiant onClose={() => setNouvel(false)}
-          onCree={id => { setNouvel(false); charger(); setSelId(id); }} />
+          onCree={id => { setNouvel(false); horsListe.current = id; charger(); setSelId(id); }} />
       )}
 
       {selId && (

@@ -162,6 +162,7 @@ export default function NouvelEtudiant({ onClose, onCree }) {
                     <b>{(d.nom || '').toUpperCase()} {d.prenom}</b>
                     <span className="block text-xs text-slate-500">
                       {d.date_naissance || 'date de naissance inconnue'}{d.email_ecole ? ` · ${d.email_ecole}` : ''}
+                      {d.actif === 0 && <span className="block font-semibold" style={{ color: 'var(--c-refuse)' }}>Dossier inactif : il n’apparaît dans aucune liste. Ouvrez-le pour le réactiver.</span>}
                     </span>
                   </span>
                   <button onClick={() => { onCree?.(d.id); onClose?.(); }} className="bouton text-second px-2.5 py-1">Ouvrir ce dossier</button>

@@ -11653,12 +11653,12 @@ r.post('/', authRequired, gesteRequis('etudiants.creer'), (req, res) => {
     const nn = String(rest.num_national || '').replace(/\D/g, '');
     let candidats = [];
     if (nn.length >= 11) {
-      candidats = db.prepare(`SELECT id, nom, prenom, date_naissance, email_ecole
+      candidats = db.prepare(`SELECT id, nom, prenom, date_naissance, email_ecole, actif
         FROM etudiant WHERE REPLACE(REPLACE(REPLACE(num_national,'.',''),'-',''),' ','') = ?`)
         .all(nn);
     }
     if (!candidats.length) {
-      candidats = db.prepare(`SELECT id, nom, prenom, date_naissance, email_ecole
+      candidats = db.prepare(`SELECT id, nom, prenom, date_naissance, email_ecole, actif
         FROM etudiant
         WHERE LOWER(TRIM(nom)) = LOWER(TRIM(?)) AND LOWER(TRIM(prenom)) = LOWER(TRIM(?))
           ${rest.date_naissance ? 'AND date_naissance = ?' : ''}`)
