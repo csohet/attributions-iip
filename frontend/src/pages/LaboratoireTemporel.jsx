@@ -909,6 +909,11 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
      dépasse le dossier se prend dans l'autonomie de l'UE, autant qu'il en reste ;
      quand le cours redescend, la burette se remplit d'autant. */
   const [avis, setAvis] = useState(null);
+  // Le suivi pédagogique (encadrement 96) déjà posé pour l'UE : il comble ce que le plafond de l'autonomie retire.
+  const [suivi, setSuivi] = useState({ periodes: 0, organisation: null });
+  const lireSuivi = () => fetch(`/api/grille/suivi-pedagogique?section=${encodeURIComponent(section)}&annee=${encodeURIComponent(annee)}&ue_num=${u.ue_num}`, { headers: authHeaders() })
+    .then(r => (r.ok ? r.json() : null)).then(j => j && setSuivi(j)).catch(() => {});
+  useEffect(() => { lireSuivi(); }, [u.ue_num, section, annee]); // eslint-disable-line react-hooks/exhaustive-deps
   // À l'ouverture, un cours qui déborde déjà puise aussitôt dans la burette (et le dit).
   useEffect(() => {
     cours.forEach((c, ci) => {
@@ -921,8 +926,8 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
   /* LA RÈGLE DE L'AUTONOMIE DES PROFESSEURS (Charles), écrite une fois — jauge, calcul affiché, refus.
      Le dossier : des cours A, B, C (leurs périodes) et l'autonomie X. Le multiple d'un cours = ses périodes organisées (professeurs,
      tous groupes, hors autonomie) ÷ ses périodes du dossier, un entier.
-     — maximum = X + pour chaque cours multiplié, sa part de X (au prorata de ses périodes) × (multiple − 1) : doubler A seul ajoute la
-       part de A ; doubler A, B et C double X ;
+     — maximum = X + pour chaque cours multiplié, 20 % de ce qu'il ajoute, autonomie comprise (un quart de ses périodes) × (multiple − 1) ;
+       au-delà, le manque se comble par du suivi pédagogique (encadrement 96, dans l'organisation d'encadrement) ;
      — minimum = X × le plus petit multiple : tant qu'un cours reste simple, on peut rester à X ; dès que TOUS les cours sont
        multipliés, l'autonomie DOIT l'être ;
      — placée = l'autonomie de chaque cours × les groupes de l'activité qui la porte (la couche du haut). */
@@ -938,9 +943,9 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
     const dossier = avecDp.reduce((t, c) => t + Number(c.cours_per), 0) || 1;
     const parCours = avecDp.map(c => { const dp = Number(c.cours_per), r = coursProf(c) / baseEnseignee(c);
       const m = Math.max(1, Math.floor(r + 0.001));
-      /* LA PART D'UN COURS : l'autonomie qu'il porte réellement (tripler le cours triple ses heures, autonomie comprise),
-         à défaut sa part du dossier au prorata de ses périodes. */
-      return { code: c.cours_code, dp, m, entier: Math.abs(r - Math.round(r)) < 0.01, part: arrondi(Math.max(autonomieUE * dp / dossier, Number(c.autonomie_placee) || 0)) }; });
+      /* LA PART D'UN COURS : 20 % de ce qu'on ajoute, autonomie comprise — un quart des périodes du cours, par multiple en plus.
+         Ce que l'autonomie posée dépasse se comble par du suivi pédagogique (encadrement 96). */
+      return { code: c.cours_code, dp, m, entier: Math.abs(r - Math.round(r)) < 0.01, part: arrondi(dp / 4) }; });
     const mMin = parCours.length ? Math.min(...parCours.map(x => x.m)) : 1;
     const v = arrondi(liste.reduce((t, c) => t + autProf(c), 0));
     const min = arrondi(autonomieUE * mMin);
@@ -1714,7 +1719,29 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                   <span className="text-mention text-center leading-tight" style={{ color: et }}>{note}</span>
                 </div>);
             };
-            const marge = arrondi(max - v);
+            const suiviP = Number(suivi.periodes) || 0, maxSuivi = arrondi(max + suiviP);
+            const manqueSuivi = arrondi(v - maxSuivi);
+            const marge = arrondi(maxSuivi - v);
+            const poserSuivi = async total => {
+              const corps = { section, annee, ue_num: u.ue_num, periodes: total };
+              const sim = await fetch('/api/grille/suivi-pedagogique', { method: 'POST', headers: authHeaders(), body: JSON.stringify(corps) }).then(r => r.json());
+              if (sim.error) { informer(`❌ ${sim.error}`); return; }
+              const ok = await demander({ titre: 'Suivi pédagogique (encadrement 96)', message: sim.geste === 'creer'
+                ? `Lucie pose une ligne 96 de ${total} p., « À DÉSIGNER », dans l’organisation ${sim.organisation} de l’UE ${u.ue_num}. Le professeur se choisit ensuite dans Attributions.`
+                : `La ligne 96 de l’organisation ${sim.organisation} passe de ${sim.avant} à ${total} p.`, confirmer: 'Poser', annuler: 'Annuler' });
+              if (!ok) return;
+              const r = await fetch('/api/grille/suivi-pedagogique', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ ...corps, simulation: false }) }).then(x => x.json());
+              if (r.error) informer(`❌ ${r.error}`); else { setAvis(`Suivi pédagogique : ${total} p. en ligne 96, organisation ${r.organisation}.`); lireSuivi(); }
+            };
+            const blocSuivi = autonomieUE > 0 && (etape == null || etape === 4) && (manqueSuivi > 0.25 || suiviP > 0) && (
+              <div className="w-[176px] text-mention leading-snug pt-2 space-y-1" style={{ color: manqueSuivi > 0.25 ? 'var(--c-attente)' : 'var(--c-reussi)' }}>
+                {suiviP > 0 && <div>Suivi pédagogique (96, org. {suivi.organisation}) : <b>{suiviP} p.</b></div>}
+                {manqueSuivi > 0.25 && <>
+                  <div>Le plafond (20 % de ce qu’on ajoute) laisse <b>{manqueSuivi} p.</b> aux professeurs sans autonomie.</div>
+                  {peutEcrire && <button type="button" className="bouton !h-7 !text-mention" onClick={() => poserSuivi(arrondi(suiviP + manqueSuivi))}>
+                    Combler par du suivi pédagogique (ligne 96)</button>}
+                </>}
+              </div>);
             // LE CALCUL EN CLAIR, sous les jauges : ce que vaut l'autonomie, et pourquoi.
             const porteurs = cours.filter(c => Number(c.autonomie_placee) > 0).map(c => `${arrondi(Number(c.autonomie_placee))} p. × ${Math.max(1, Number(porteuse(c)?.groupes) || 1)} gr. (${porteuse(c)?.activite_nom || c.cours_code})`);
             // Le calcul ne se lit qu'à l'étape du temps (et dans le laboratoire) : ailleurs, il surchargerait.
@@ -1723,7 +1750,7 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                 <div className="text-slate-500">Dossier : {parCours.map(x => `${x.code} ${x.dp} p.`).join(' · ')} · autonomie {autonomieUE} p.</div>
                 <div>Multiples : {parCours.map(x => `${x.code} ×${x.m}${x.entier ? '' : ' (pas entier)'}`).join(' · ')}</div>
                 <div>Minimum : {mMin > 1 ? <>tous les cours sont au moins ×{mMin}, l’autonomie aussi — </> : <>un cours au moins reste simple — </>}<b>{autonomieUE} × {mMin} = {min} p.</b></div>
-                <div>Maximum : {autonomieUE} p.{parCours.filter(x => x.m > 1).map(x => ` + ${x.part} × ${x.m - 1} (${x.code})`).join('')} = <b>{max} p.</b></div>
+                <div>Maximum : {autonomieUE} p.{parCours.filter(x => x.m > 1).map(x => ` + ${x.part} × ${x.m - 1} (${x.code})`).join('')}{suiviP > 0 ? ` + ${suiviP} suivi 96` : ''} = <b>{maxSuivi} p.</b></div>
                 <div>Placée : {porteurs.length ? porteurs.join(' + ') : 'rien'} = <b>{v} p.</b></div>
               </div>);
             return (
@@ -1757,12 +1784,13 @@ export function Verre({ u, types, annee, section, peutEcrire, onRetour, onAnnee,
                       <span className="text-mention text-center leading-tight" style={{ color: et }}>{recu < cible - 0.25 ? `il manque ${arrondi(cible - recu)} p.` : recu > cible + 0.25 ? `${arrondi(recu - cible)} p. de trop` : 'complète'}</span>
                     </div>);
                 })()}
-                {(etape == null || etape === 4) && (autonomieUE > 0 ? jauge(v, min, max, <>autonomie<br />(professeurs)</>,
+                {(etape == null || etape === 4) && (autonomieUE > 0 ? jauge(v, min, maxSuivi, <>autonomie<br />(professeurs)</>,
                   v < min - 0.5 ? `${arrondi(min - v)} p. pour le minimum` : marge > 0 ? `marge : ${marge} p.` : marge < 0 ? `${-marge} p. de trop` : 'maximum atteint',
                   `Autonomie des professeurs : ${v} p. placées · minimum ${min} · maximum ${max}. Un étudiant : ${arrondi(autonomiePrise)} sur ${autonomieUE} p.`)
                   : <div className="w-[76px] text-mention text-slate-400 text-center pt-6">pas d’autonomie au dossier</div>)}
               </div>
               {calcul}
+              {blocSuivi}
               </div>);
           })()}
             {/* Les cours : code, nom, ce qui est posé face au dossier, l'autonomie prise. */}

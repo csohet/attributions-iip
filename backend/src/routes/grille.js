@@ -1140,6 +1140,57 @@ r.put('/cohortes', authRequired, roleRequired('admin', 'editeur', 'coordination'
 /* LE VERRE FACE AUX ATTRIBUTIONS : pour chaque UE de la section et chaque cours, ce que porte le verre (périodes des professeurs,
    autonomie des professeurs, groupes) face à ce que donnent les attributions de l'année. Lecture seule ; la reprise passe par
    POST /depuis-attributions (remplacer). */
+/* LE SUIVI PÉDAGOGIQUE QUI COMBLE LE PLAFOND DE L'AUTONOMIE. Dédoubler un cours n'ajoute aux professeurs que 20 % de ce qu'on
+   ajoute en autonomie ; ce qui manque se comble par du suivi pédagogique (encadrement 96). Une ligne d'encadrement vit dans une
+   organisation à elle : celle qui ne porte déjà que de l'encadrement, sinon l'organisation 2 si elle est libre, sinon la suivante. */
+const CODES_ENCADREMENT = ['91', '92', '93', '94', '95', '96', '97', '98', '99'];
+function orgEncadrement(section, ue, annee) {
+  const lignes = db.prepare(`SELECT COALESCE(NULLIF(num_organisation, 0), 1) n, coordination_encadrement ce FROM attribution
+    WHERE section = ? AND ue_num = ? AND annee_scolaire = ?`).all(section, ue, annee);
+  const parOrg = new Map();
+  for (const l of lignes) (parOrg.get(l.n) || parOrg.set(l.n, []).get(l.n)).push(l);
+  for (const [n, ls] of [...parOrg].sort((a, b) => a[0] - b[0])) if (n > 1 && ls.every(l => CODES_ENCADREMENT.includes(String(l.ce || '')))) return n;
+  const prises = new Set([...parOrg.keys()]);
+  try { for (const x of db.prepare('SELECT num_organisation n FROM organisation_ue WHERE section = ? AND ue_num = ? AND annee_scolaire = ?').all(section, ue, annee)) prises.add(Number(x.n) || 1); } catch { /* */ }
+  try { for (const x of db.prepare('SELECT DISTINCT COALESCE(NULLIF(num_organisation, 0), 1) n FROM etudiant_inscription WHERE ue_num = ? AND annee_scolaire = ?').all(ue, annee)) prises.add(x.n); } catch { /* */ }
+  let n = 2; while (prises.has(n)) n++;
+  return n;
+}
+const lignes96 = (section, ue, annee) => db.prepare(`SELECT id, COALESCE(NULLIF(num_organisation, 0), 1) num_organisation, COALESCE(periodes_attribuees, 0) periodes, professeur_id
+  FROM attribution WHERE section = ? AND ue_num = ? AND annee_scolaire = ? AND coordination_encadrement = '96' ORDER BY num_organisation, id`).all(section, ue, annee);
+r.get('/suivi-pedagogique', authRequired, (req, res) => {
+  const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim(), ue = Number(req.query.ue_num);
+  if (!section || !ue) return res.status(400).json({ error: 'section et UE requises' });
+  const l = lignes96(section, ue, annee);
+  res.json({ periodes: l.reduce((t, x) => t + Number(x.periodes), 0), lignes: l, organisation: l[0]?.num_organisation || orgEncadrement(section, ue, annee) });
+});
+/* Poser (ou ajuster) le suivi pédagogique : `periodes` = le total voulu. Simulation d'abord ; une ligne 96 existante est mise au
+   total, sinon une ligne naît « À DÉSIGNER » dans l'organisation d'encadrement. */
+r.post('/suivi-pedagogique', authRequired, roleRequired('admin', 'editeur', 'coordination'), (req, res) => {
+  const annee = req.body?.annee || anneeDeTravail(req), section = String(req.body?.section || '').trim(), ue = Number(req.body?.ue_num);
+  const periodes = Math.round((Number(req.body?.periodes) || 0) * 100) / 100, simulation = req.body?.simulation !== false;
+  if (!section || !ue || !(periodes > 0)) return res.status(400).json({ error: 'section, UE et périodes requises' });
+  if (!sectionAutorisee(req.user, section)) return res.status(403).json({ error: 'Section hors de votre périmètre.' });
+  const l = lignes96(section, ue, annee);
+  const org = l[0]?.num_organisation || orgEncadrement(section, ue, annee);
+  const plan = l.length ? { geste: 'ajuster', organisation: org, avant: l.reduce((t, x) => t + Number(x.periodes), 0), periodes }
+    : { geste: 'creer', organisation: org, avant: 0, periodes };
+  if (simulation) return res.json({ simulation: true, ...plan });
+  if (l.length) {
+    db.transaction(() => {
+      db.prepare('UPDATE attribution SET periodes_attribuees = ? WHERE id = ?').run(periodes, l[0].id);
+      for (const x of l.slice(1)) db.prepare('UPDATE attribution SET periodes_attribuees = 0 WHERE id = ?').run(x.id);
+    })();
+  } else {
+    const aDesigner = db.prepare("SELECT id FROM professeur WHERE nom = 'À DÉSIGNER' LIMIT 1").get();
+    if (!aDesigner) return res.status(500).json({ error: 'Le professeur « À DÉSIGNER » est introuvable.' });
+    db.prepare(`INSERT INTO attribution (section, ue_num, annee_scolaire, coordination_encadrement, professeur_id, periodes_attribuees, autonomie_attribuee,
+        num_organisation, organisation, contrat_mdp, etablissement_referent, type_cours, code_cours, nb_groupes, split_groupe, code, num_groupe)
+      VALUES (?, ?, ?, '96', ?, ?, 0, ?, 'x', 'IIP', 'IIP', NULL, NULL, 1, 'N', 'A', 1)`).run(section, ue, annee, aDesigner.id, periodes, org);
+  }
+  res.json({ ok: true, ...plan });
+});
+
 r.get('/controle-attributions', authRequired, (req, res) => {
   const annee = req.query.annee || anneeDeTravail(req), section = String(req.query.section || '').trim();
   if (!section) return res.status(400).json({ error: 'section requise' });
