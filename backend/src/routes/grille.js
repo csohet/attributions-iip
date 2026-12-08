@@ -19,6 +19,7 @@
  * demandera « ajouter selon la planification ? », et la réponse appartient à
  * celui qui attribue.
  */
+import { donneesDoc23 } from './referentiels.js';
 import { envelopperDocument } from '../lib/document.js';
 import { reelParCours } from '../lib/reelAttributions.js';
 import { Router } from 'express';
@@ -1403,12 +1404,52 @@ r.get('/conception/document', authRequired, (req, res) => {
   if (!section || !nums.length) return res.status(400).json({ error: 'section et UE requises' });
   const fiches = nums.map(n => donneesConception(annee, section, n)).filter(Boolean);
   if (!fiches.length) return res.status(404).json({ error: 'Aucune de ces UE n’est au schéma de la section.' });
-  const corps = fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d)).join('');
+  const corps = fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(annee, section, d.ue_num)).join('');
   const titre = fiches.length === 1 ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${section}`;
   res.json({ titre, sous: `${section} · ${annee}`, nom: `Conception_${fiches.length === 1 ? `UE${fiches[0].ue_num}` : section}_${annee}`,
     html: envelopperDocument({ html: corps, titre, styles: STYLES_CONCEPTION,
       entete: { titre: fiches.length === 1 ? `Conception de l’UE ${fiches[0].ue_num}` : 'Conception des unités', sous: fiches.length === 1 ? `${fiches[0].nom} · ${section} · ${annee}` : `${section} · ${annee}` } }) });
 });
+/* LES DOCUMENTS 2 ET 3, DANS LA FICHE : par organisation, les activités et leurs périodes (prévues au dossier, attribuées), les
+   lignes d'encadrement 91-99, puis qui donne quoi. Mêmes données que l'écran DOC2 / DOC3 (donneesDoc23), en tableaux simples. */
+function organisationsHtml(annee, section, ue) {
+  const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const nf = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
+  const dt = x => (x ? String(x).slice(0, 10).split('-').reverse().join('/') : '—');
+  let orgs = [];
+  try { orgs = db.prepare('SELECT num_organisation n FROM organisation_ue WHERE ue_num = ? AND section = ? AND annee_scolaire = ? ORDER BY num_organisation').all(ue, section, annee).map(x => x.n); } catch { /* */ }
+  if (!orgs.length) orgs = [1];
+  const cat = c => (/AUTONOMIE/i.test(c.cours_nom || '') ? 'Autonomie' : c.ct_pp === 'CT' ? 'CT' : c.ct_pp === 'PP' ? 'PP' : (c.ct_pp || '—'));
+  const parties = orgs.map(n => {
+    const d = donneesDoc23({ section, ue_num: ue, annee, num_organisation: n });
+    if (!d) return '';
+    let inscrits = null;
+    try { inscrits = db.prepare('SELECT COUNT(DISTINCT etudiant_id) c FROM etudiant_inscription WHERE ue_num = ? AND annee_scolaire = ? AND COALESCE(NULLIF(num_organisation, 0), 1) = ?').get(ue, annee, n).c; } catch { /* */ }
+    const titreOrg = orgs.length > 1 ? `<h3>Organisation ${n}</h3>` : '';
+    const meta = `<p class="meta">Du ${dt(d.org?.date_debut)} au ${dt(d.org?.date_fin)}${inscrits != null ? ` · ${inscrits} étudiant${inscrits > 1 ? 's' : ''} inscrit${inscrits > 1 ? 's' : ''}` : ''}${d.ue?.ue_code_fwb ? ` · code ${esc(d.ue.ue_code_fwb)}` : ''}</p>`;
+    const autPrevu = d.tot_prevu_aut || (d.cours.find(c => c.ue_autonomie > 0)?.ue_autonomie || 0);
+    const acts = d.cours.map((c, i) => {
+      const ecart = (c.per_reelles || 0) - (c.cours_per || 0);
+      return `<tr><td class="n">${i + 1}</td><td><b>${esc(c.cours_code)}</b> ${esc(c.cours_nom || '')}</td><td>${cat(c)}</td><td class="n">${nf(c.cours_per)} p.</td><td class="n">${nf(c.per_reelles)} p.</td><td class="n">${ecart ? `<span class="ko">${ecart > 0 ? '+' : ''}${nf(ecart)}</span>` : '<span class="ok">=</span>'}</td></tr>`;
+    }).join('');
+    const autL = autPrevu || d.tot_aut ? `<tr><td class="n">${d.cours.length + 1}</td><td>Autonomie</td><td>Autonomie</td><td class="n">${nf(autPrevu)} p.</td><td class="n">${nf(d.tot_aut)} p.</td><td class="n">${(d.tot_aut || 0) - autPrevu ? `<span class="ko">${nf((d.tot_aut || 0) - autPrevu)}</span>` : '<span class="ok">=</span>'}</td></tr>` : '';
+    const ept = (d.lignes_ept || []).length ? `<table><tr><th>Encadrement</th><th>Libellé</th><th class="n">Périodes</th></tr>
+      ${d.lignes_ept.filter(l => !l.num_organisation || Number(l.num_organisation) === Number(n)).map(l => `<tr><td>${esc(l.code_ept)}</td><td>${esc(l.libelle_ept || '')}</td><td class="n">${nf(l.periodes)} p.</td></tr>`).join('')}</table>` : '';
+    const nom = a => [a.prof_prenom, String(a.prof_nom || '').toUpperCase()].filter(Boolean).join(' ') || '<span class="ko">à attribuer</span>';
+    const attr = d.attrs.length ? d.attrs.map(a => `<tr><td><b>${esc(a.code_cours)}</b></td><td>${esc(a.groupe_code || (a.num_groupe ? `groupe ${a.num_groupe}` : '—'))}</td><td>${nom(a)}</td><td>${esc(a.matricule || '—')}</td><td>${esc(a.contrat_mdp || '—')}</td><td class="n">${nf(a.periodes)} p.</td><td class="n">${a.autonomie ? `${nf(a.autonomie)} p.` : '—'}</td></tr>`).join('')
+      : '<tr><td colspan="7">Aucune attribution pour cette unité.</td></tr>';
+    return `${titreOrg}${meta}
+      <table><tr><th class="n">N°</th><th>Activité d’enseignement</th><th>Catégorie</th><th class="n">Prévu (dossier)</th><th class="n">Attribué</th><th class="n">Écart</th></tr>
+      ${acts}${autL}
+      <tr class="tot"><td></td><td>L’UE</td><td></td><td class="n">${nf((d.tot_prevu || 0) + autPrevu)} p.</td><td class="n">${nf((d.tot_reel || 0) + (d.tot_aut || 0))} p.</td><td></td></tr></table>
+      ${ept}
+      <h3>Qui donne quoi</h3>
+      <table><tr><th>Cours</th><th>Groupe</th><th>Enseignant</th><th>Matricule</th><th>Contrat</th><th class="n">Périodes</th><th class="n">Autonomie</th></tr>${attr}</table>`;
+  }).filter(Boolean);
+  if (!parties.length) return '';
+  return `<div class="fc"><div class="cadre-libre"><h2>6. Les organisations et les attributions (DOC 2 et DOC 3)</h2>${parties.join('')}</div></div>`;
+}
+
 export const STYLES_CONCEPTION = `
   .fc h2 { font-size: 11pt; margin: 4mm 0 1.5mm; color: #16406A; }
   .fc h3 { font-size: 9.5pt; margin: 3mm 0 1mm; }

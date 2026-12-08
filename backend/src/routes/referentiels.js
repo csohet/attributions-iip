@@ -2284,16 +2284,15 @@ r.delete('/organisations-ue/:id', authRequired, roleRequired('admin', 'editeur')
 
 // GET /doc23?section=&ue_num=&annee=&num_organisation=
 // Données pour génération DOC2 et DOC3
-r.get('/doc23', authRequired, (req, res) => {
-  const { section, ue_num, annee, num_organisation = 1 } = req.query;
-  if (!section || !ue_num || !annee) return res.status(400).json({ error: 'section, ue_num, annee requis' });
+/** Les données des documents 2 et 3 d'eProm pour une organisation d'UE (écran DOC2/DOC3 et fiche de conception). */
+export function donneesDoc23({ section, ue_num, annee, num_organisation = 1 }) {
 
   // Établissement
   const etab = db.prepare('SELECT * FROM etablissement WHERE id=1').get() || {};
 
   // UE
   const ue = db.prepare('SELECT * FROM ue WHERE ue_num=? AND section=? AND annee_scolaire=?').get(ue_num, section, annee);
-  if (!ue) return res.status(404).json({ error: 'UE introuvable' });
+  if (!ue) return null;
 
   // Organisation
   const org = db.prepare('SELECT * FROM organisation_ue WHERE ue_num=? AND section=? AND annee_scolaire=? AND num_organisation=?')
@@ -2354,7 +2353,7 @@ r.get('/doc23', authRequired, (req, res) => {
   const tot_prevu = cours.reduce((s, c) => s + (c.cours_per||0), 0);
   const tot_prevu_aut = cours.reduce((s, c) => s + (c.ue_autonomie||0), 0);
 
-  res.json({
+  return {
     etab, ue, org: org || null, num_organisation: parseInt(num_organisation),
     cours: cours.map(c => ({
       ...c,
@@ -2364,7 +2363,14 @@ r.get('/doc23', authRequired, (req, res) => {
     lignes_ept: lignesEpt,
     attrs,
     tot_prevu, tot_prevu_aut, tot_reel, tot_aut,
-  });
+  };
+}
+r.get('/doc23', authRequired, (req, res) => {
+  const { section, ue_num, annee, num_organisation = 1 } = req.query;
+  if (!section || !ue_num || !annee) return res.status(400).json({ error: 'section, ue_num, annee requis' });
+  const d = donneesDoc23({ section, ue_num, annee, num_organisation });
+  if (!d) return res.status(404).json({ error: 'UE introuvable' });
+  res.json(d);
 });
 
 // ── Import dossier pédagogique FWB (.docx) ─────────────────────────────────
