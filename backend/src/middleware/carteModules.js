@@ -48,6 +48,7 @@ export const SANS_MODULE = {
   parametres:      'administration de l’outil',
   config:          'administration de l’outil',
   etnic:           'administration de l’outil — roleRequired(admin) : les tables de l’ETNIC',
+  'dossiers-fwb':  'administration de l’outil — roleRequired(admin) : la base des dossiers pédagogiques relevée au CPEONS',
   etablissement:   'administration de l’outil',
   templates:       'administration de l’outil',
   documentation:   'les textes qui s’imposent à tous',

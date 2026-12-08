@@ -3382,6 +3382,11 @@ app.use('/api/certificats-medicaux', (await import('./routes/certificats.js')).d
 app.use('/api/sante', (await import('./routes/sante.js')).default);
 // LES TABLES ETNIC : traductions de codes et numéros de l'ETNIC (Configuration → ETNIC).
 app.use('/api/etnic', (await import('./routes/etnic.js')).default);
+// LA BASE DES DOSSIERS PÉDAGOGIQUES DU SUPÉRIEUR, relevée sur le site du CPEONS (Configuration → Échanges).
+{ const fwb = await import('./lib/dossiersFwb.js');
+  try { fwb.migrerDossiersFwb(); } catch (e) { console.error('[migration] dossiers FWB :', e.message); }
+  fwb.planifierDossiersFwb(travail); }
+app.use('/api/dossiers-fwb', (await import('./routes/dossiersFwb.js')).default);
 // LES NOTIFICATIONS SUR LE TÉLÉPHONE : abonnements de Mon compte, et le passage toutes les 30 s (production seulement).
 app.use('/api/push', (await import('./routes/push.js')).default);
 (await import('./lib/pushNotifs.js')).demarrerPush();

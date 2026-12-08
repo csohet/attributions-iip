@@ -29,8 +29,9 @@ const normNomCours = (s) => String(s || '').normalize('NFD')
 // L'analyse reste séparée de l'écriture : rien n'est écrit tant que la liste
 // complète n'a pas été montrée, dossier par dossier, avec ce qui sera créé et ce
 // qui sera mis à jour.
-function DPImportModal({ annee, sections, onClose, onSaved }) {
-  const [fichiers, setFichiers] = useState([]);
+// Exportée : la base des dossiers de la FWB (Configuration → Échanges) l'ouvre avec le Word du dossier déjà posé.
+export function DPImportModal({ annee, sections, onClose, onSaved, fichiersInitiaux = [] }) {
+  const [fichiers, setFichiers] = useState(fichiersInitiaux);
   const [section, setSection]   = useState('');
   const [loading, setLoading]   = useState(false);
   const [encours, setEncours]   = useState('');      // nom du dossier en traitement

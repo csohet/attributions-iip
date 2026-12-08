@@ -10,7 +10,7 @@ import { BoutonAnnulerReglage, useRelireReglages } from '../lib/annulerReglage.j
 import { COULEURS_SOMBRE, THEMES_PERSONNELS, chargerCouleurs, echelleGris, poser as poserCouleurs, poserGris, variables as variablesCouleurs } from '../lib/couleurs.js';
 import { useTheme } from '../lib/theme.js';
 import Audit from './Audit.jsx';
-import { IconAdjustments, IconCircleCheck, IconAlertCircle, IconAward, IconBooks, IconBuilding, IconCalendar, IconCalendarEvent, IconChartBar, IconCheck, IconChevronRight, IconDownload, IconFileText, IconHistory, IconLink, IconScale, IconSettings, IconSparkles, IconUserShield, IconUsers, IconX, IconGavel, IconPlus, IconTrash, IconGripVertical, IconEdit, IconMail, IconPalette, IconArchive, IconAlertTriangle, IconShieldLock, IconDatabase, IconHierarchy, IconArrowsSplit, IconTool, IconSchool, IconStairsUp, IconCalculator, IconLinkOff, IconSend, IconMessageDots, IconId, IconFileDescription, IconKey, IconMailForward, IconUserSearch, IconCoin, IconShape, IconComponents, IconArrowsExchange, IconPower, IconPlugConnected } from '@tabler/icons-react';
+import { IconAdjustments, IconCircleCheck, IconAlertCircle, IconAward, IconBooks, IconBuilding, IconCalendar, IconCalendarEvent, IconChartBar, IconCheck, IconChevronRight, IconDownload, IconFileText, IconHistory, IconLink, IconScale, IconSettings, IconSparkles, IconUserShield, IconUsers, IconX, IconGavel, IconPlus, IconTrash, IconGripVertical, IconEdit, IconMail, IconPalette, IconArchive, IconAlertTriangle, IconShieldLock, IconDatabase, IconHierarchy, IconArrowsSplit, IconTool, IconSchool, IconStairsUp, IconCalculator, IconLinkOff, IconSend, IconMessageDots, IconId, IconFileDescription, IconKey, IconMailForward, IconUserSearch, IconCoin, IconShape, IconComponents, IconArrowsExchange, IconPower, IconPlugConnected, IconLibrary } from '@tabler/icons-react';
 import CatalogueVisuels from '../components/CatalogueVisuels.jsx';
 import ReglageDesign from '../components/ReglageDesign.jsx';
 import { PageHeader, RailLateral, TuileEtat, PastilleEtat, Encadre, EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TrTotal, BulleAide, MenuPoints, useImportsEcran } from '../components/ui.jsx';
@@ -31,6 +31,7 @@ const ModeleDiplome = lazy(() => import('./Attestation.jsx').then(m => ({ defaul
 const ConfigCourriels = lazy(() => import('../components/ConfigCourriels.jsx'));
 const MiseEnService = lazy(() => import('../components/MiseEnService.jsx'));
 const TablesEtnic = lazy(() => import('../components/TablesEtnic.jsx'));
+const DossiersFwb = lazy(() => import('../components/DossiersFwb.jsx'));
 const ConservationDonnees = lazy(() => import('../components/ConservationDonnees.jsx'));
 
 const TOKEN = () => localStorage.getItem('token');
@@ -1198,6 +1199,8 @@ export default function Configuration() {
     // LES ÉCHANGES AVEC L'ADMINISTRATION : les tables de l'ETNIC (eProm, SEPS), avant la passerelle.
     { label: 'Échanges', icon: IconPlugConnected, items: [
       { key: 'etnic', label: 'ETNIC (eProm, SEPS)', icon: IconPlugConnected },
+      // LA BASE DES DOSSIERS PÉDAGOGIQUES DU SUPÉRIEUR, relevée chaque semaine sur le site du CPEONS.
+      { key: 'dossiers-fwb', label: 'Dossiers pédagogiques (CPEONS)', icon: IconLibrary },
     ]},
     { label: 'Apparence', icon: IconPalette, items: [
       { key: 'couleurs', label: 'Thèmes et couleurs', icon: IconPalette },
@@ -1404,6 +1407,9 @@ export default function Configuration() {
         <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}><ConservationDonnees /></Suspense>
       )}
 
+      {tab === 'dossiers-fwb' && (
+        <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}><DossiersFwb /></Suspense>
+      )}
       {tab === 'etnic' && (
         <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}><TablesEtnic /></Suspense>
       )}

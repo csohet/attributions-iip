@@ -1,0 +1,254 @@
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+/**
+ * Configuration → Échanges → Dossiers pédagogiques (FWB) : la base des dossiers du supérieur relevée sur le site du
+ * CPEONS — nos codes face au catalogue, la recherche (code, intitulé, texte du Word), la fiche d'un dossier et
+ * « Importer dans Lucie », qui ouvre l'import des dossiers avec le Word déjà posé.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { IconLibrary, IconSearch, IconRefresh, IconDownload, IconExternalLink, IconFileImport, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { authHeaders, getAnnee, api } from '../lib/api.js';
+import { passeRole } from '../lib/droits.js';
+import { informer } from '../lib/dialogue.jsx';
+import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, Encadre, TuileEtat, Fenetre, OutilFenetre } from './ui.jsx';
+import { DPImportModal } from '../pages/Referentiels.jsx';
+
+const appel = async (url, opts = {}) => {
+  const r = await fetch(url, { ...opts, headers: { ...authHeaders(), ...(opts.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
+  return j;
+};
+const date = d => (d && d < '2100' ? d.slice(0, 10).split('-').reverse().join('/') : '—');
+const nombre = n => (n == null ? '—' : Number(n).toLocaleString('fr-BE'));
+
+async function telechargerWord(id) {
+  const r = await fetch(`/api/dossiers-fwb/${id}/fichier`, { headers: authHeaders() });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
+  const nom = decodeURIComponent((/filename\*=UTF-8''([^;]+)/.exec(r.headers.get('Content-Disposition') || '') || [])[1] || `dossier-${id}.docx`);
+  return new File([await r.blob()], nom, { type: r.headers.get('Content-Type') || 'application/octet-stream' });
+}
+
+function Mention({ d }) {
+  if (d.disparu_le) return <PastilleEtat etat="corriger" title={`Plus sur le site depuis le ${date(d.disparu_le)}`}>retiré du site</PastilleEtat>;
+  if (d.archive_source) return <PastilleEtat etat="indisponible" title="Mention du CPEONS — elle ne dit pas que le dossier n'est plus organisé">archivé au CPEONS</PastilleEtat>;
+  return null;
+}
+
+/* ── LA FICHE D'UN DOSSIER ─────────────────────────────────────────────── */
+function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
+  const [d, setD] = useState(null);
+  const [erreur, setErreur] = useState('');
+  useEffect(() => { setD(null); appel(`/api/dossiers-fwb/${id}`).then(setD).catch(e => setErreur(e.message)); }, [id]);
+  const telecharger = async () => {
+    try {
+      const f = await telechargerWord(id);
+      const url = URL.createObjectURL(f);
+      const a = Object.assign(document.createElement('a'), { href: url, download: f.name });
+      a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) { informer(`❌ ${e.message}`); }
+  };
+  const cours = d?.analyse?.cours || [];
+  const acquis = d?.analyse?.acquis || [];
+  return (
+    <Fenetre icone={IconLibrary} large="grande" onFermer={onFermer}
+      titre={d ? `${d.code} — ${d.libelle || ''}` : 'Dossier pédagogique'}
+      sous={d ? `${d.type === 'section' ? 'Section' : 'Unité d’enseignement'} · niveau ${d.niveau || '—'} · relevé au CPEONS` : null}
+      outils={d && <>
+        {d.fichier_nom && <OutilFenetre Icone={IconDownload} titre={`Télécharger ${d.fichier_nom}`} onClick={telecharger} />}
+        {d.fichier_nom && d.type === 'ue' && passeRole('admin', 'editeur') &&
+          <OutilFenetre Icone={IconFileImport} titre="Importer dans Lucie (import des dossiers pédagogiques)" onClick={() => onImporter(id)} />}
+        <OutilFenetre Icone={IconExternalLink} titre="Ouvrir la fiche sur le site du CPEONS" href={d.lien_site} />
+      </>}>
+      {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+      {!d && !erreur && <div className="p-6 text-center text-slate-400">Chargement…</div>}
+      {d && <div className="space-y-5">
+        <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          <span><span className="text-slate-500">Approuvé le</span> {date(d.date_approbation)}</span>
+          <span><span className="text-slate-500">Clôturé le</span> {date(d.date_cloture)}</span>
+          <span><span className="text-slate-500">Périodes élèves</span> {nombre(d.per_eleves)}</span>
+          <span><span className="text-slate-500">Périodes professeur</span> {nombre(d.per_prof)}</span>
+          <Mention d={d} />
+        </div>
+        {d.erreur && <Encadre etat="surveiller" titre="Le Word n’a pas pu être lu entièrement">{d.erreur}</Encadre>}
+        {!d.detail_le && <Encadre etat="disponible">La fiche et le Word de ce dossier ne sont pas encore relevés : ils le seront au prochain lot (toutes les heures).</Encadre>}
+
+        {d.chez_nous?.length > 0 && <div>
+          <h3 className="intertitre">Chez nous</h3>
+          <ul className="text-sm space-y-1">{d.chez_nous.map(c => (
+            <li key={`${c.type}${c.code}${c.ue_num || ''}`}>
+              {c.type === 'section' ? `Section ${c.section}` : `UE ${c.ue_num} — ${c.libelle || ''} (${c.section || '—'})`}
+              {' · '}<span className={c.code === d.code_norm ? '' : 'text-[var(--c-attente)]'}>{c.code}{c.code === d.code_norm ? '' : ' : une autre version'}</span>
+            </li>))}</ul>
+        </div>}
+
+        {d.versions?.length > 0 && <div>
+          <h3 className="intertitre">Autres versions</h3>
+          <div className="flex flex-wrap gap-2">{d.versions.map(v => (
+            <button key={v.id} className="bouton" onClick={() => onOuvrir(v.id)}>{v.code} · {date(v.date_approbation)}</button>))}</div>
+        </div>}
+
+        {d.liens?.length > 0 && <div>
+          <h3 className="intertitre">{d.type === 'section' ? `Ses unités d’enseignement (${d.liens.length})` : 'Les sections qui la portent'}</h3>
+          <Tableau dense><TableauEntete><tr><Th>Code</Th><Th>Intitulé</Th></tr></TableauEntete>
+            <tbody>{d.liens.map(l => (
+              <Tr key={l.code} className={l.id ? 'cursor-pointer' : ''} onClick={() => l.id && onOuvrir(l.id)}>
+                <Td className="whitespace-nowrap">{l.code}</Td><Td>{l.libelle || <span className="text-slate-400">pas dans la base</span>}</Td>
+              </Tr>))}</tbody>
+          </Tableau>
+        </div>}
+
+        {cours.length > 0 && <div>
+          <h3 className="intertitre">Les cours du dossier</h3>
+          <Tableau dense><TableauEntete><tr><Th>Cours</Th><Th>Classement</Th><Th>Code U</Th><Th align="droite">Périodes</Th></tr></TableauEntete>
+            <tbody>{cours.map((c, i) => (
+              <Tr key={i}><Td>{c.nom}</Td><Td>{c.classement}</Td><Td>{c.codeU}</Td><Td align="droite">{nombre(c.periodes)}</Td></Tr>))}</tbody>
+          </Tableau>
+        </div>}
+
+        {acquis.length > 0 && <div>
+          <h3 className="intertitre">Les acquis d’apprentissage</h3>
+          <ol className="list-decimal pl-5 text-sm space-y-1 whitespace-pre-line">{acquis.map((a, i) => <li key={i}>{a.description}</li>)}</ol>
+        </div>}
+
+        {d.analyse?.ue?.ue_det && <details>
+          <summary className="intertitre cursor-pointer">Le dossier, rubrique par rubrique</summary>
+          <div className="text-sm whitespace-pre-line mt-2">{d.analyse.ue.ue_det.replace(/^## /gm, '')}</div>
+        </details>}
+      </div>}
+    </Fenetre>
+  );
+}
+
+/* ── L'ÉCRAN ───────────────────────────────────────────────────────────── */
+export default function DossiersFwb() {
+  const [bilan, setBilan] = useState(null);
+  const [liste, setListe] = useState({ total: 0, lignes: [] });
+  const [filtre, setFiltre] = useState({ q: '', type: '', plein: false, nos: false, page: 0 });
+  const [ouvert, setOuvert] = useState(null);
+  const [importer, setImporter] = useState(null);   // { fichiers, sections }
+  const [erreur, setErreur] = useState('');
+  const direction = passeRole('admin');
+  const minuterie = useRef(null);
+
+  const lireBilan = useCallback(() => appel('/api/dossiers-fwb/bilan').then(setBilan).catch(e => setErreur(e.message)), []);
+  useEffect(() => { lireBilan(); }, [lireBilan]);
+  // Pendant un relevé, le bilan se relit toutes les 10 s.
+  useEffect(() => {
+    clearInterval(minuterie.current);
+    if (bilan?.en_cours) minuterie.current = setInterval(lireBilan, 10_000);
+    return () => clearInterval(minuterie.current);
+  }, [bilan?.en_cours, lireBilan]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const p = new URLSearchParams({ q: filtre.q, type: filtre.type, page: filtre.page, plein: filtre.plein ? 1 : 0, nos: filtre.nos ? 1 : 0 });
+      appel(`/api/dossiers-fwb?${p}`).then(setListe).catch(e => setErreur(e.message));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [filtre]);
+
+  const relever = async () => {
+    try { await appel('/api/dossiers-fwb/relever', { method: 'POST' }); await lireBilan(); informer('Le relevé est lancé : la liste prend quelques minutes, les fiches et les Word se lisent ensuite par lots, toutes les heures.'); }
+    catch (e) { informer(`❌ ${e.message}`); }
+  };
+  const lancerImport = async id => {
+    try {
+      const [f, sections] = await Promise.all([telechargerWord(id), api.sections()]);
+      setOuvert(null); setImporter({ fichiers: [f], sections: Array.isArray(sections) ? sections : [] });
+    } catch (e) { informer(`❌ ${e.message}`); }
+  };
+  const regler = (k, v) => setFiltre(f => ({ ...f, [k]: v, page: k === 'page' ? v : 0 }));
+  const pages = Math.max(1, Math.ceil(liste.total / 50));
+  const der = bilan?.releves?.find(r => r.nature === 'liste');
+
+  return (
+    <div className="space-y-5">
+      {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
+
+      <div className="carte">
+        <EnteteCarte icone={IconLibrary} titre="Les dossiers pédagogiques du supérieur"
+          sous={der ? `Relevés sur le site du CPEONS — liste relue le ${date(der.debut)}` : 'Relevés sur le site du CPEONS — pas encore relevés'}>
+          {direction && <button className="bouton" onClick={relever} disabled={bilan?.en_cours}>
+            <IconRefresh size={15} /> {bilan?.en_cours ? 'Relevé en cours…' : 'Relever maintenant'}
+          </button>}
+        </EnteteCarte>
+        {bilan && <div className="p-4 space-y-4">
+          <div className="flex flex-wrap gap-3">
+            <TuileEtat taille="compacte" valeur={nombre(bilan.total)} libelle="dossiers"
+              precision={`${nombre(bilan.sections)} sections, ${nombre(bilan.ues)} unités`} />
+            <TuileEtat taille="compacte" valeur={nombre(bilan.analyses)} libelle="Word lus"
+              precision={`${nombre(bilan.avec_fichier)} fichiers relevés`} />
+            <TuileEtat taille="compacte" etat={bilan.a_relire ? 'disponible' : 'reussi'} valeur={nombre(bilan.a_relire)} libelle="fiches à relire"
+              precision="300 par heure, la nuit comme le jour" />
+            <TuileEtat taille="compacte" etat={bilan.erreurs ? 'surveiller' : 'neutre'} valeur={nombre(bilan.erreurs)} libelle="Word illisibles" />
+          </div>
+          {bilan.plus_recent && <Encadre etat="surveiller" titre={`Le dossier le plus récent du site date du ${date(bilan.plus_recent)}`}>
+            Le CPEONS ne publie plus de nouveau dossier depuis : un dossier approuvé après cette date n’est pas dans la base.
+            « Archivé » est la mention du CPEONS, pas une règle — il marque archivés des dossiers que nous organisons.
+          </Encadre>}
+          {bilan.releves?.[0]?.statut === 'echec' && <Encadre etat="corriger" titre="Le dernier relevé s’est arrêté">{bilan.releves[0].message}</Encadre>}
+        </div>}
+      </div>
+
+      {bilan?.nos?.length > 0 && <div className="carte">
+        <EnteteCarte titre="Nos codes face au catalogue"
+          sous={`${bilan.nos.filter(c => c.trouve).length} sur ${bilan.nos.length} trouvés tels quels — codes FWB de nos sections et de nos unités de l’année`} />
+        <Tableau dense className="!border-0 !rounded-none">
+          <TableauEntete><tr><Th>Code</Th><Th>Chez nous</Th><Th>Au CPEONS</Th><Th>Approuvé le</Th><Th>Autres versions</Th></tr></TableauEntete>
+          <tbody>{[...bilan.nos].sort((a, b) => (!!a.trouve - !!b.trouve) || a.code.localeCompare(b.code)).map(c => (
+            <Tr key={`${c.type}${c.code}${c.ue_num || ''}`} className={c.trouve ? 'cursor-pointer' : ''} onClick={() => c.trouve && setOuvert(c.trouve.id)}>
+              <Td className="whitespace-nowrap">{c.code}</Td>
+              <Td>{c.type === 'section' ? `Section ${c.section}` : `UE ${c.ue_num} — ${c.libelle || ''}`}</Td>
+              <Td>{c.trouve
+                ? <span className="flex items-center gap-2"><PastilleEtat etat="reussi">trouvé</PastilleEtat><Mention d={c.trouve} /></span>
+                : <PastilleEtat etat="corriger">absent</PastilleEtat>}</Td>
+              <Td>{date(c.trouve?.date_approbation)}</Td>
+              <Td>{c.autres_versions.length ? c.autres_versions.map(v => (
+                <button key={v.id} className="underline decoration-dotted mr-2" onClick={e => { e.stopPropagation(); setOuvert(v.id); }}>{v.code}</button>)) : '—'}</Td>
+            </Tr>))}</tbody>
+        </Tableau>
+      </div>}
+
+      <div className="carte">
+        <EnteteCarte icone={IconSearch} titre="Chercher un dossier" sous={`${nombre(liste.total)} dossier(s)`} />
+        <div className="p-4 space-y-3">
+          <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
+            <div className="relative flex-1 min-w-[14rem]">
+              <IconSearch size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input className="controle controle-icone w-full" placeholder="Code ou intitulé" value={filtre.q} onChange={e => regler('q', e.target.value)} />
+            </div>
+            <div className="segments flex-none">
+              {[['', 'Tout'], ['section', 'Sections'], ['ue', 'Unités']].map(([v, l]) => (
+                <button key={v} type="button" onClick={() => regler('type', v)}
+                  className={`px-3 py-1 text-second ${filtre.type === v ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>))}
+            </div>
+            <label className="flex-none flex items-center gap-1.5 text-sm whitespace-nowrap"><input type="checkbox" checked={filtre.plein} onChange={e => regler('plein', e.target.checked)} /> dans le texte du Word</label>
+            <label className="flex-none flex items-center gap-1.5 text-sm whitespace-nowrap"><input type="checkbox" checked={filtre.nos} onChange={e => regler('nos', e.target.checked)} /> nos dossiers</label>
+          </div>
+          <Tableau dense>
+            <TableauEntete><tr><Th>Code</Th><Th>Intitulé</Th><Th>Approuvé le</Th><Th align="droite">Pér. élèves</Th><Th align="droite">Pér. prof.</Th><Th>Word</Th><Th /></tr></TableauEntete>
+            <tbody>{liste.lignes.map(l => (
+              <Tr key={l.id} className="cursor-pointer" onClick={() => setOuvert(l.id)}>
+                <Td className="whitespace-nowrap">{l.code}</Td>
+                <Td>{l.type === 'section' && <span className="text-slate-500">Section · </span>}{l.libelle}</Td>
+                <Td className="whitespace-nowrap">{date(l.date_approbation)}</Td>
+                <Td align="droite">{nombre(l.per_eleves)}</Td>
+                <Td align="droite">{nombre(l.per_prof)}</Td>
+                <Td>{l.analyse ? <PastilleEtat etat="reussi">lu</PastilleEtat> : l.erreur ? <PastilleEtat etat="surveiller" title={l.erreur}>illisible</PastilleEtat> : <span className="text-slate-400">—</span>}</Td>
+                <Td><Mention d={l} /></Td>
+              </Tr>))}</tbody>
+          </Tableau>
+          {pages > 1 && <div className="flex items-center justify-end gap-2 text-sm">
+            <button className="bouton" disabled={filtre.page === 0} onClick={() => regler('page', filtre.page - 1)} aria-label="Page précédente"><IconChevronLeft size={15} /></button>
+            <span>{filtre.page + 1} / {pages}</span>
+            <button className="bouton" disabled={filtre.page + 1 >= pages} onClick={() => regler('page', filtre.page + 1)} aria-label="Page suivante"><IconChevronRight size={15} /></button>
+          </div>}
+        </div>
+      </div>
+
+      {ouvert && <FicheDossier id={ouvert} onOuvrir={setOuvert} onFermer={() => setOuvert(null)} onImporter={lancerImport} />}
+      {importer && <DPImportModal annee={getAnnee()} sections={importer.sections} fichiersInitiaux={importer.fichiers}
+        onClose={() => setImporter(null)} onSaved={() => setImporter(null)} />}
+    </div>
+  );
+}
