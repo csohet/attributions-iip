@@ -14,6 +14,7 @@
  *  3. le FICHIER : téléchargé, gardé sous DATA_DIR/dossiers-fwb, lu par le parseur de l'import des dossiers
  *     (`parseDossierPedagogique`) — acquis, cours, programme, et le texte pour la recherche.
  * La liste se relit chaque semaine (production seulement) ; fiches et fichiers par lots, toutes les heures.
+ * Seconde source, lue en direct : les dossiers déjà importés dans Lucie (`dossiersLucie`).
  * Ce qui touche nos codes (nouveau, modifié) prévient la direction.
  */
 import db from '../db/index.js';
@@ -340,6 +341,46 @@ function prevenir(touches) {
   } catch (e) { console.error('[dossiers FWB] notification :', e.message); }
 }
 
+/* ── LUCIE, SECONDE SOURCE ─────────────────────────────────────────────────
+   Les dossiers déjà importés dans Lucie (le texte d'une UE, `ue.ue_dp`) sont lus en direct, jamais recopiés :
+   ce sont eux qui portent les versions que le CPEONS n'a pas. Par code FWB, la dernière année qui a un dossier
+   (à défaut, la dernière année tout court). Les sections n'ont qu'un code : elles paraissent sans texte. */
+function aDp() { try { db.prepare('SELECT ue_dp FROM ue LIMIT 1').get(); return true; } catch { return false; } }
+export function dossiersLucie() {
+  const dp = aDp() ? `TRIM(COALESCE(ue_dp, '')) <> ''` : '0';
+  const parCode = new Map();
+  for (const u of db.prepare(`SELECT ue_num, annee_scolaire annee, ue_nom, ue_code_fwb, section, ue_niveau, ue_per_etudiants, ${dp} a_dp
+      FROM ue WHERE TRIM(COALESCE(ue_code_fwb, '')) <> '' ORDER BY ${dp} DESC, annee_scolaire DESC`).all()) {
+    const code = normCode(u.ue_code_fwb);
+    if (!parCode.has(code)) parCode.set(code, { source: 'lucie', id: `lucie:${u.ue_num}:${u.annee}`, type: 'ue', code, code_base: baseCode(code),
+      libelle: u.ue_nom, niveau: u.ue_niveau, annee: u.annee, ue_num: u.ue_num, section: u.section, per_eleves: u.ue_per_etudiants, a_dp: !!u.a_dp });
+  }
+  let secs = [];
+  try { secs = db.prepare(`SELECT code section, libelle, code_fwb FROM section WHERE TRIM(COALESCE(code_fwb, '')) <> ''`).all(); } catch { /* colonne absente */ }
+  for (const x of secs) {
+    const code = normCode(x.code_fwb);
+    if (!parCode.has(code)) parCode.set(code, { source: 'lucie', id: `lucie-section:${x.section}`, type: 'section', code, code_base: baseCode(code),
+      libelle: x.libelle || x.section, section: x.section, a_dp: false });
+  }
+  return [...parCode.values()];
+}
+
+export function ficheLucie(ueNum, annee) {
+  const u = db.prepare(`SELECT ue_num, annee_scolaire annee, ue_nom, ue_code_fwb, section, ue_niveau, ue_per_etudiants, ects${aDp() ? ', ue_dp' : ''}
+    FROM ue WHERE ue_num = ? AND annee_scolaire = ?`).get(ueNum, annee);
+  if (!u) return null;
+  const code = normCode(u.ue_code_fwb);
+  const cours = db.prepare(`SELECT cours_nom nom, ct_pp classement, cours_per periodes FROM cours WHERE ue_num = ? AND annee_scolaire = ? ORDER BY cours_code`)
+    .all(ueNum, annee).map(c => ({ ...c, codeU: '' }));
+  let acquis = [];
+  try { acquis = db.prepare(`SELECT description FROM aa WHERE ue_num = ? ORDER BY aa_num, aa_code`).all(ueNum); } catch { /* table absente */ }
+  const versions = db.prepare(`SELECT id, code, date_approbation, archive_source FROM fwb_dossier WHERE code_base = ? ORDER BY date_approbation DESC`)
+    .all(baseCode(code));
+  return { source: 'lucie', type: 'ue', code: u.ue_code_fwb, code_norm: code, libelle: u.ue_nom, niveau: u.ue_niveau, annee: u.annee,
+    ue_num: u.ue_num, section: u.section, per_eleves: u.ue_per_etudiants, ects: u.ects, texte_lucie: u.ue_dp || null,
+    analyse: { cours, acquis }, versions, liens: [], chez_nous: [], detail_le: true };
+}
+
 /* ── LECTURE ───────────────────────────────────────────────────────────── */
 export function bilanDossiers() {
   const n = db.prepare(`SELECT COUNT(*) total, SUM(type = 'section') sections, SUM(type = 'ue') ues,
@@ -352,12 +393,24 @@ export function bilanDossiers() {
   for (const d of db.prepare(`SELECT id, code_norm, code_base, code, libelle, date_approbation, archive_source, disparu_le FROM fwb_dossier`).all()) {
     (index.get(d.code_base) || index.set(d.code_base, []).get(d.code_base)).push(d);
   }
+  const lucie = new Map(dossiersLucie().map(d => [d.code, d]));
   const nos = nosCodes().map(c => {
     const memeBase = index.get(baseCode(c.code)) || [];
     const exact = memeBase.find(d => d.code_norm === c.code) || null;
-    return { ...c, trouve: exact, autres_versions: memeBase.filter(d => d !== exact).map(d => ({ id: d.id, code: d.code, date_approbation: d.date_approbation })) };
+    return { ...c, trouve: exact, autres_versions: memeBase.filter(d => d !== exact).map(d => ({ id: d.id, code: d.code, date_approbation: d.date_approbation })),
+      lucie: lucie.get(c.code) || null };
   });
   return { ...n, releves, en_cours: !!enCours, nos };
+}
+
+function chercherLucie({ q, type, nos, plein }) {
+  const mots = String(q || '').trim().toLowerCase(), code = normCode(q);
+  const bases = nos ? new Set(nosBases()) : null;
+  let textes = null;
+  if (mots && plein && aDp()) textes = new Set(db.prepare(`SELECT DISTINCT ue_code_fwb c FROM ue WHERE ue_dp LIKE ?`).all(`%${q}%`).map(r => normCode(r.c)));
+  return dossiersLucie().filter(d => (!type || d.type === type) && (!bases || bases.has(d.code_base))
+    && (!mots || d.code.includes(code) || String(d.libelle || '').toLowerCase().includes(mots) || textes?.has(d.code)))
+    .sort((a, b) => a.code.localeCompare(b.code));
 }
 
 export function chercherDossiers({ q = '', type = '', archive = '', nos = false, plein = false, page = 0, parPage = 50 } = {}) {
@@ -378,7 +431,7 @@ export function chercherDossiers({ q = '', type = '', archive = '', nos = false,
       archive_source, fichier_nom, analyse_le IS NOT NULL analyse, erreur, disparu_le, modifie_le, premier_vu_le
     FROM fwb_dossier WHERE ${where} ORDER BY COALESCE(date_approbation, '') DESC, code LIMIT ? OFFSET ?`)
     .all(...p, parPage, page * parPage);
-  return { total, lignes };
+  return { total, lignes, lucie: chercherLucie({ q, type, nos, plein }) };
 }
 
 export function ficheDossier(id) {

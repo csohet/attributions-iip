@@ -1,7 +1,7 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * Configuration → Échanges → Dossiers pédagogiques (FWB) : la base des dossiers du supérieur relevée sur le site du
- * CPEONS — nos codes face au catalogue, la recherche (code, intitulé, texte du Word), la fiche d'un dossier et
+ * CPEONS, et en seconde source les dossiers déjà importés dans Lucie — nos codes face aux deux, la recherche (code, intitulé, texte du Word), la fiche d'un dossier et
  * « Importer dans Lucie », qui ouvre l'import des dossiers avec le Word déjà posé.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -38,7 +38,13 @@ function Mention({ d }) {
 function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
   const [d, setD] = useState(null);
   const [erreur, setErreur] = useState('');
-  useEffect(() => { setD(null); appel(`/api/dossiers-fwb/${id}`).then(setD).catch(e => setErreur(e.message)); }, [id]);
+  // Un dossier de Lucie (seconde source) s'ouvre par « lucie:<ue>:<année> ».
+  const deLucie = String(id).startsWith('lucie:');
+  useEffect(() => {
+    setD(null);
+    const url = deLucie ? `/api/dossiers-fwb/lucie/${String(id).split(':').slice(1).join('/')}` : `/api/dossiers-fwb/${id}`;
+    appel(url).then(setD).catch(e => setErreur(e.message));
+  }, [id, deLucie]);
   const telecharger = async () => {
     try {
       const f = await telechargerWord(id);
@@ -52,8 +58,9 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
   return (
     <Fenetre icone={IconLibrary} large="grande" onFermer={onFermer}
       titre={d ? `${d.code} — ${d.libelle || ''}` : 'Dossier pédagogique'}
-      sous={d ? `${d.type === 'section' ? 'Section' : 'Unité d’enseignement'} · niveau ${d.niveau || '—'} · relevé au CPEONS` : null}
-      outils={d && <>
+      sous={d ? (deLucie ? `Dans Lucie — UE ${d.ue_num}, ${d.annee}${d.section ? ` · ${d.section}` : ''}`
+        : `${d.type === 'section' ? 'Section' : 'Unité d’enseignement'} · niveau ${d.niveau || '—'} · relevé au CPEONS`) : null}
+      outils={d && !deLucie && <>
         {d.fichier_nom && <OutilFenetre Icone={IconDownload} titre={`Télécharger ${d.fichier_nom}`} onClick={telecharger} />}
         {d.fichier_nom && d.type === 'ue' && passeRole('admin', 'editeur') &&
           <OutilFenetre Icone={IconFileImport} titre="Importer dans Lucie (import des dossiers pédagogiques)" onClick={() => onImporter(id)} />}
@@ -62,13 +69,17 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
       {!d && !erreur && <div className="p-6 text-center text-slate-400">Chargement…</div>}
       {d && <div className="space-y-5">
-        <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+        {deLucie ? <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          <span><span className="text-slate-500">Périodes étudiant</span> {nombre(d.per_eleves)}</span>
+          <span><span className="text-slate-500">ECTS</span> {nombre(d.ects)}</span>
+          {!d.texte_lucie && <PastilleEtat etat="surveiller">pas de dossier importé</PastilleEtat>}
+        </div> : <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <span><span className="text-slate-500">Approuvé le</span> {date(d.date_approbation)}</span>
           <span><span className="text-slate-500">Clôturé le</span> {date(d.date_cloture)}</span>
           <span><span className="text-slate-500">Périodes élèves</span> {nombre(d.per_eleves)}</span>
           <span><span className="text-slate-500">Périodes professeur</span> {nombre(d.per_prof)}</span>
           <Mention d={d} />
-        </div>
+        </div>}
         {d.erreur && <Encadre etat="surveiller" titre="Le Word n’a pas pu être lu entièrement">{d.erreur}</Encadre>}
         {!d.detail_le && <Encadre etat="disponible">La fiche et le Word de ce dossier ne sont pas encore relevés : ils le seront au prochain lot (toutes les heures).</Encadre>}
 
@@ -82,7 +93,7 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
         </div>}
 
         {d.versions?.length > 0 && <div>
-          <h3 className="intertitre">Autres versions</h3>
+          <h3 className="intertitre">{deLucie ? 'Au CPEONS' : 'Autres versions'}</h3>
           <div className="flex flex-wrap gap-2">{d.versions.map(v => (
             <button key={v.id} className="bouton" onClick={() => onOuvrir(v.id)}>{v.code} · {date(v.date_approbation)}</button>))}</div>
         </div>}
@@ -110,6 +121,10 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
           <ol className="list-decimal pl-5 text-sm space-y-1 whitespace-pre-line">{acquis.map((a, i) => <li key={i}>{a.description}</li>)}</ol>
         </div>}
 
+        {d.texte_lucie && <details open>
+          <summary className="intertitre cursor-pointer">Le dossier importé dans Lucie</summary>
+          <div className="text-sm whitespace-pre-line mt-2">{d.texte_lucie.replace(/^## /gm, '')}</div>
+        </details>}
         {d.analyse?.ue?.ue_det && <details>
           <summary className="intertitre cursor-pointer">Le dossier, rubrique par rubrique</summary>
           <div className="text-sm whitespace-pre-line mt-2">{d.analyse.ue.ue_det.replace(/^## /gm, '')}</div>
@@ -192,19 +207,22 @@ export default function DossiersFwb() {
 
       {bilan?.nos?.length > 0 && <div className="carte">
         <EnteteCarte titre="Nos codes face au catalogue"
-          sous={`${bilan.nos.filter(c => c.trouve).length} sur ${bilan.nos.length} trouvés tels quels — codes FWB de nos sections et de nos unités de l’année`} />
+          sous={`${bilan.nos.filter(c => c.trouve).length} sur ${bilan.nos.length} au CPEONS tels quels, ${bilan.nos.filter(c => c.lucie?.a_dp).length} avec leur dossier importé dans Lucie`} />
         <Tableau dense className="!border-0 !rounded-none">
-          <TableauEntete><tr><Th>Code</Th><Th>Chez nous</Th><Th>Au CPEONS</Th><Th>Approuvé le</Th><Th>Autres versions</Th></tr></TableauEntete>
-          <tbody>{[...bilan.nos].sort((a, b) => (!!a.trouve - !!b.trouve) || a.code.localeCompare(b.code)).map(c => (
+          <TableauEntete><tr><Th>Code</Th><Th>Chez nous</Th><Th>Au CPEONS</Th><Th>Approuvé le</Th><Th>Autres versions</Th><Th>Dans Lucie</Th></tr></TableauEntete>
+          <tbody>{[...bilan.nos].sort((a, b) => ((!!a.trouve || !!a.lucie?.a_dp) - (!!b.trouve || !!b.lucie?.a_dp)) || a.code.localeCompare(b.code)).map(c => (
             <Tr key={`${c.type}${c.code}${c.ue_num || ''}`} className={c.trouve ? 'cursor-pointer' : ''} onClick={() => c.trouve && setOuvert(c.trouve.id)}>
               <Td className="whitespace-nowrap">{c.code}</Td>
               <Td>{c.type === 'section' ? `Section ${c.section}` : `UE ${c.ue_num} — ${c.libelle || ''}`}</Td>
               <Td>{c.trouve
                 ? <span className="flex items-center gap-2"><PastilleEtat etat="reussi">trouvé</PastilleEtat><Mention d={c.trouve} /></span>
-                : <PastilleEtat etat="corriger">absent</PastilleEtat>}</Td>
+                : <PastilleEtat etat={c.lucie?.a_dp ? 'indisponible' : 'corriger'}>absent</PastilleEtat>}</Td>
               <Td>{date(c.trouve?.date_approbation)}</Td>
               <Td>{c.autres_versions.length ? c.autres_versions.map(v => (
                 <button key={v.id} className="underline decoration-dotted mr-2" onClick={e => { e.stopPropagation(); setOuvert(v.id); }}>{v.code}</button>)) : '—'}</Td>
+              <Td>{c.lucie?.a_dp
+                ? <button onClick={e => { e.stopPropagation(); setOuvert(c.lucie.id); }}><PastilleEtat etat="reussi">dossier importé</PastilleEtat></button>
+                : <span className="text-slate-400">{c.type === 'section' ? 'code seul' : 'sans dossier'}</span>}</Td>
             </Tr>))}</tbody>
         </Tableau>
       </div>}
@@ -225,6 +243,22 @@ export default function DossiersFwb() {
             <label className="flex-none flex items-center gap-1.5 text-sm whitespace-nowrap"><input type="checkbox" checked={filtre.plein} onChange={e => regler('plein', e.target.checked)} /> dans le texte du Word</label>
             <label className="flex-none flex items-center gap-1.5 text-sm whitespace-nowrap"><input type="checkbox" checked={filtre.nos} onChange={e => regler('nos', e.target.checked)} /> nos dossiers</label>
           </div>
+          {liste.lucie?.length > 0 && (filtre.q || filtre.nos) && <div>
+            <h3 className="intertitre">Dans Lucie ({liste.lucie.length})</h3>
+            <Tableau dense>
+              <TableauEntete><tr><Th>Code</Th><Th>Intitulé</Th><Th>Section</Th><Th>Dernière année</Th><Th>Dossier</Th></tr></TableauEntete>
+              <tbody>{liste.lucie.slice(0, 30).map(l => (
+                <Tr key={l.id} className={l.type === 'ue' ? 'cursor-pointer' : ''} onClick={() => l.type === 'ue' && setOuvert(l.id)}>
+                  <Td className="whitespace-nowrap">{l.code}</Td>
+                  <Td>{l.type === 'section' && <span className="text-slate-500">Section · </span>}{l.libelle}</Td>
+                  <Td>{l.section || '—'}</Td>
+                  <Td>{l.annee || '—'}</Td>
+                  <Td>{l.a_dp ? <PastilleEtat etat="reussi">importé</PastilleEtat> : <span className="text-slate-400">—</span>}</Td>
+                </Tr>))}</tbody>
+            </Tableau>
+            {liste.lucie.length > 30 && <p className="text-second text-slate-500 mt-1">… et {liste.lucie.length - 30} autres : précisez la recherche.</p>}
+            <h3 className="intertitre mt-4">Au CPEONS ({nombre(liste.total)})</h3>
+          </div>}
           <Tableau dense>
             <TableauEntete><tr><Th>Code</Th><Th>Intitulé</Th><Th>Approuvé le</Th><Th align="droite">Pér. élèves</Th><Th align="droite">Pér. prof.</Th><Th>Word</Th><Th /></tr></TableauEntete>
             <tbody>{liste.lignes.map(l => (

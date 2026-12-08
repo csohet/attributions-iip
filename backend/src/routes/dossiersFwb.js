@@ -5,7 +5,7 @@
  */
 import { Router } from 'express';
 import { authRequired, roleRequired } from '../middleware/auth.js';
-import { bilanDossiers, chercherDossiers, ficheDossier, fichierDossier, releverDossiers, releveEnCours } from '../lib/dossiersFwb.js';
+import { bilanDossiers, chercherDossiers, ficheDossier, ficheLucie, fichierDossier, releverDossiers, releveEnCours } from '../lib/dossiersFwb.js';
 
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
@@ -26,6 +26,13 @@ r.post('/relever', ...garde, (req, res) => {
   releverDossiers({ par: req.user?.nom_complet || req.user?.email, liste: true })
     .catch(e => console.error('[dossiers FWB] relevé demandé :', e.message));
   res.json({ ok: true });
+});
+
+// Un dossier déjà dans Lucie (seconde source), lu en direct.
+r.get('/lucie/:ue/:annee', ...garde, (req, res) => {
+  const d = ficheLucie(Number(req.params.ue), req.params.annee);
+  if (!d) return res.status(404).json({ error: 'Unité inconnue.' });
+  res.json(d);
 });
 
 r.get('/:id/fichier', ...garde, (req, res) => {
