@@ -1158,7 +1158,7 @@ r.get('/', authRequired, (req, res) => {
     FROM etudiant e
     LEFT JOIN etudiant_inscription i ON i.etudiant_id = e.id
     LEFT JOIN ${UE_REF} u ON u.ue_num = i.ue_num
-    WHERE e.actif = 1
+    WHERE e.actif = ${statut === 'inactifs' ? 0 : 1}
   `;
   const params = [];
 
@@ -1274,7 +1274,7 @@ r.get('/', authRequired, (req, res) => {
     return 'en_cours';
   };
   const vus = rows.filter(r0 => {
-    if (!statut || statut === 'tous') return true;
+    if (!statut || statut === 'tous' || statut === 'inactifs') return true;
     return segment(r0) === statut;
   });
 

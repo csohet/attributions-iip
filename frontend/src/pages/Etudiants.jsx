@@ -3748,6 +3748,7 @@ export default function Etudiants() {
                 <option value="sortis">Sortis</option>
                 <option value="archives">Archivés</option>
                 <option value="tous">Tous</option>
+                <option value="inactifs">Dossiers inactifs</option>
               </select>
               {/* `.segments` déclare son `display` : `hidden` posé dessus ne ferait rien. On masque l'enveloppe. */}
               <div className="hidden xl:block flex-none"><div className="segments">
@@ -3757,6 +3758,7 @@ export default function Etudiants() {
                   { k: 'sortis', l: 'Sortis', t: 'Ont quitté le cursus : abandon, réorientation, exclusion' },
                   { k: 'archives', l: 'Archivés', t: 'Rangés à la cave : hors des listes de travail, rien n’est effacé' },
                   { k: 'tous', l: 'Tous', t: 'Tout le monde, quel que soit son statut' },
+                  { k: 'inactifs', l: 'Inactifs', t: 'Les dossiers dont la case « Dossier actif » est décochée : hors de toutes les listes, à réactiver depuis la fiche' },
                 ].map(x => (
                   <button key={x.k} onClick={() => setStatut(x.k)} title={x.t}
                     className={`px-3 py-2 text-sm ${statut === x.k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>
