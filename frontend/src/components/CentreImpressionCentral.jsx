@@ -1263,9 +1263,10 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
               <option key={a} value={a}>{a}</option>)}
           </select>)}
 
-          {choisi?.portees?.length > 1 && (
+          {/* UNE SEULE PORTÉE (la fiche de conception : des unités) : pas de menu de niveau, mais la section et les unités se choisissent. */}
+          {(choisi?.portees?.length > 1 || (choisi?.portees?.length === 1 && choisi.portees[0] !== 'etablissement')) && (
             <>
-              <select value={portee.niveau}
+              {choisi.portees.length > 1 && <select value={portee.niveau}
                 onChange={e => setPortee(p => ({ ...p, niveau: e.target.value }))}
                 className="px-2 py-1 text-second border border-slate-300 rounded"
                 title="Jusqu'où descendre">
@@ -1275,8 +1276,8 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
                     ue: 'Une unité', cours: 'Un cours',
                   }[n] || n}</option>
                 ))}
-              </select>
-              {portee.niveau !== 'etablissement' && (
+              </select>}
+              {portee.niveau !== 'etablissement' && !choisi.params?.includes('section') && (
                 <select value={section} onChange={e => setSection(e.target.value)}
                   className="px-2 py-1 text-second border border-slate-300 rounded">
                   <option value="">Toutes les sections</option>
