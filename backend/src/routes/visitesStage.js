@@ -9,6 +9,9 @@ import { Router } from 'express';
 import db from '../db/index.js';
 import { authRequired, NIVEAU_DIRECTION } from '../middleware/auth.js';
 import { envelopperDocument } from '../lib/document.js';
+import { enregistrerPiece, blocAuthenticite, STYLE_AUTHENTICITE } from '../lib/authentique.js';
+import { nouvelleReference } from '../services/filigrane.js';
+import { mentionProduction } from '../lib/contexteRequete.js';
 import { nomEcranDuCompte } from '../lib/nom.js';
 import { anneeDeTravail } from '../helpers/annee.js';
 import {
@@ -143,7 +146,9 @@ const STYLES = `
 .asbl .sig{width:62mm;display:flex;gap:2mm}.asbl .sig div{flex:1;text-align:center}.asbl .sig .m{font-size:7pt;color:#475569}
 .asbl .iban{margin-top:1.2mm;display:flex;align-items:center;gap:2mm}.asbl .iban span.v{border:.25mm solid #111;padding:.8mm 2mm;letter-spacing:.12em;font-family:monospace}
 .asbl .fin{margin-top:1.2mm;font-weight:700;font-size:8pt}.asbl .fin u{color:#B91C1C}
-.asbl .lucie{margin-top:1mm;font-size:7pt;color:#475569}.asbl .ref{text-align:right;font-size:6.5pt;color:#475569}`;
+.asbl .lucie{margin-top:1mm;font-size:7pt;color:#475569}.asbl .ref{text-align:right;font-size:6.5pt;color:#475569}
+.asbl .pied-rel{display:flex;justify-content:space-between;align-items:flex-end;gap:4mm;margin-top:1mm;padding-right:16mm}.asbl .pied-rel .authenticite{margin:0}
+${STYLE_AUTHENTICITE}`;
 
 /** LE RELEVÉ DE FRAIS DE PARCOURS DE L'ASBL, rempli des visites faites du mois. */
 r.get('/fiche/:profId/:mois/document', authRequired, (req, res) => {
@@ -156,12 +161,15 @@ r.get('/fiche/:profId/:mois/document', authRequired, (req, res) => {
   const raison = l => ['Visite de stage', l.ue_num ? `UE ${l.ue_num}` : '', l.intitule || ''].filter(Boolean).join(' — ');
   const lignes = f.lignes.map(l => `<tr><td>${jma(l.date)}</td><td>${esc(l.depart_adresse)}</td><td>${esc(l.adresse)}</td>
     <td>${esc(l.lieu)}</td><td>${esc(raison(l))}<br><span style="color:#475569">aller-retour</span></td><td>${esc(l.section)}</td><td class="n">${km(l.km_ar)}</td></tr>`);
-  while (lignes.length < 6) lignes.push('<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>');
+  while (lignes.length < 4) lignes.push('<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>');
   const fonctions = ['Directeur(rice)', 'Directeur(rice) adjoint(e)', 'Responsable', 'Administratif(ve)', 'Enseignant(e)', 'Etudiant(e)', 'Logisticien(ne)', 'Ouvrier(ère)', 'Externe']
     .map(x => `<span class="case">${x === 'Enseignant(e)' ? '×' : ''}</span>${x}`).join(' ');
   const iban = String(p.iban || '').replace(/\s+/g, '').toUpperCase().replace(/(.{4})/g, '$1 ').trim();
   const titulaire = p.compte_titulaire && p.compte_titulaire.trim() ? esc(p.compte_titulaire) : '';
   const mois = new Date(`${f.mois}-15T12:00:00Z`).toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' });
+  // LA RÉFÉRENCE ET LE NOM DE CELUI QUI PRODUIT : la pièce part à l'ASBL, hors de Lucie.
+  const ref = nouvelleReference();
+  enregistrerPiece({ reference: ref, nature: 'Relevé de frais de parcours', objet: `Visites de stage — ${mois}`, personne: f.professeur });
   const corps = `<div class="asbl">
     <div class="tete"><b>ILYA PRIGOGINE ASBL</b> NE 0458 339 252 - <span class="bleu">compta.asbl@helb-prigogine.be</span> - +32 2 349 68 11 / Campus de la Plaine – Bât. HA - bd du Triomphe Accès 2 - CP 220/01 - 1050 BXL</div>
     <h1>Relevé de FRAIS DE PARCOURS - HELB et de l'IIP <small>(PO Ilya Prigogine ASBL)</small></h1>
@@ -182,11 +190,11 @@ r.get('/fiche/:profId/:mois/document', authRequired, (req, res) => {
     <div class="ligne">Nom du titulaire du compte si différent du demandeur : ${titulaire || '....................................................................'}</div>
     ${f.problemes.length ? `<div class="lucie"><b>À compléter :</b> ${esc(f.problemes.join(' ; '))}.</div>` : ''}
     <div class="fin">Relevé recevable si dûment complété, daté et conjointement signé par l'Autorité et le demandeur. Celui-ci porte sur l'année civile et doit être introduit pour le 31 janvier de l'année n+1 <u>au plus tard</u>.</div>
-    <div class="lucie">Relevé ${/^[aeiouo]/i.test(mois) ? "d'" : 'de '}${esc(mois)} — visites de stage marquées « faites » dans Lucie ; kilomètres de l'aller-retour.</div>
-    <div class="ref">SFC_na_2026-11-27</div></div>`;
+    <div class="pied-rel"><div class="lucie">Relevé ${/^[aeiouo]/i.test(mois) ? "d'" : 'de '}${esc(mois)} — visites de stage marquées « faites » dans Lucie ; kilomètres de l'aller-retour.<br>
+      ${esc(mentionProduction())} · réf. ${esc(ref)} · <b>P-30</b> · modèle SFC_na_2026-11-27</div>${blocAuthenticite(ref)}</div></div>`;
   res.json({ html: envelopperDocument({ html: corps, titre: `Relevé de frais de parcours — ${f.professeur} — ${f.mois}`, styles: STYLES,
     orientation: 'paysage', avecPied: false, entete: false }),
-    titre: `Relevé de frais de parcours — ${f.professeur}`, nom_fichier: `Releve_frais_parcours_${f.professeur.replace(/\W+/g, '_')}_${f.mois}.pdf` });
+    titre: `Relevé de frais de parcours — ${f.professeur}`, nom_fichier: `P-30_Releve_frais_parcours_${f.professeur.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\W+/g, '_')}_${f.mois}.pdf` });
 });
 
 export default r;

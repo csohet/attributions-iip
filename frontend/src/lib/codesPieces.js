@@ -79,6 +79,7 @@ export const PIECES = [
   { code: 'P-27', cle: 'coordonnees_personnel', nom: 'Coordonnées du personnel', usage: 'Adresses, téléphones, courriels.', alias: [] },
   { code: 'P-28', cle: 'offre', nom: 'Offre d’emploi', usage: 'L’appel à candidatures.', alias: [] },
   { code: 'P-29', cle: 'annexe_ppc', nom: 'Disponibilités et pertes partielles de charge', usage: 'L’annexe de la circulaire.', alias: ['ppc'] },
+  { code: 'P-30', cle: 'releve_frais_parcours', nom: 'Relevé de frais de parcours (visites de stage)', usage: 'Le formulaire de l’ASBL, rempli des visites faites du mois.', alias: ['fiche_transport'] },
   { code: 'O-31', cle: 'due', nom: 'Descriptif d’unité (DUE)', usage: 'L’unité de l’année : acquis, évaluation, programme.', alias: [] },
   { code: 'O-32', cle: 'listes_cours', nom: 'Listes d’un cours', usage: 'Une feuille par groupe.', alias: [] },
   { code: 'O-33', cle: 'convention_cadre_stage', nom: 'Convention-cadre de stage', usage: 'Avec un lieu de stage.', alias: [] },

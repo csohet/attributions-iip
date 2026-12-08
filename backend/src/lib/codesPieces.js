@@ -79,6 +79,7 @@ export const PIECES = [
   { code: 'P-27', cle: 'coordonnees_personnel', nom: 'Coordonnées du personnel', usage: 'Adresses, téléphones, courriels.', alias: [] },
   { code: 'P-28', cle: 'offre', nom: 'Offre d’emploi', usage: 'L’appel à candidatures.', alias: [] },
   { code: 'P-29', cle: 'annexe_ppc', nom: 'Disponibilités et pertes partielles de charge', usage: 'L’annexe de la circulaire.', alias: ['ppc'] },
+  { code: 'P-30', cle: 'releve_frais_parcours', nom: 'Relevé de frais de parcours (visites de stage)', usage: 'Le formulaire de l’ASBL, rempli des visites faites du mois.', alias: ['fiche_transport'] },
   { code: 'O-31', cle: 'due', nom: 'Descriptif d’unité (DUE)', usage: 'L’unité de l’année : acquis, évaluation, programme.', alias: [] },
   { code: 'O-32', cle: 'listes_cours', nom: 'Listes d’un cours', usage: 'Une feuille par groupe.', alias: [] },
   { code: 'O-33', cle: 'convention_cadre_stage', nom: 'Convention-cadre de stage', usage: 'Avec un lieu de stage.', alias: [] },
@@ -185,6 +186,7 @@ export const familleDe = code => FAMILLES.find(f => f.k === String(code || '')[0
 
 /* LE CODE SUR LA PIÈCE IMPRIMÉE : reconnu au titre de l'enveloppe (envelopper / envelopperDocument), sans toucher chaque route. */
 const PAR_TITRE = [
+  [/relev[ée] de frais de parcours/i, 'P-30'],
   // 3.5.693 : les pièces du Conseil, du personnel et de l'organisation — les plus précises d'abord.
   [/proc[èe]s-verbal de d[ée]lib[ée]ration de valorisation/i, 'V-02'], [/d[ée]lib[ée]ration de section|proc[èe]s-verbal de section/i, 'D-08'],
   [/proc[èe]s-verbal de d[ée]lib[ée]ration/i, 'D-01'], [/proc[èe]s-verbal d[’']audition/i, 'D-13'], [/composition du conseil/i, 'D-02'],
