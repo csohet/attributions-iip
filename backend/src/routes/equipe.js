@@ -279,10 +279,25 @@ export function enDirect(date) {
   }
   return { evenements: ev.filter(e => e.fin > e.debut), journee };
 }
-r.get('/direct', authRequired, (req, res) => {
+/* PAR DÉFAUT, CE QU'ORGANISE L'IIP : nos sections et la vie de l'école. « Tout le campus » ajoute les autres réservations des
+   locaux (export d'Hyperplanning déposé dans le simulateur des salles) : un cours, une formation, une heure, un local. */
+r.get('/direct', authRequired, async (req, res) => {
   const m = maintenant();
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || '')) ? req.query.date : m.date;
-  res.json({ date, heure: m.heure, ...enDirect(date) });
+  const d = enDirect(date);
+  let nos = new Set(); try { nos = new Set(db.prepare('SELECT code FROM section').all().map(x => x.code)); } catch { /* */ }
+  d.evenements = d.evenements.filter(e => !e.section || e.section === 'École' || nos.has(e.section));
+  let campus = false;
+  if (String(req.query.campus || '') === '1') {
+    try {
+      const { campusDuJour } = await import('../lib/simulateurSalles.js');
+      const l = await campusDuJour(date);
+      campus = l.length > 0;
+      l.forEach((x, i) => { if (x.fin > x.debut) d.evenements.push({ id: `c${i}`, nature: 'campus', debut: x.debut, fin: x.fin, titre: x.titre,
+        prof: '', local: x.local, section: x.formation || 'Campus', bloc: '', commentaire: 'hors IIP (Hyperplanning)' }); });
+    } catch (e) { console.error('[en direct] campus :', e.message); }
+  }
+  res.json({ date, heure: m.heure, ...d, campus });
 });
 
 /** J'arrive / Je pars — pour le jour même. */

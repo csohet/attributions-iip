@@ -473,6 +473,32 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
   return { resume, donnees };
 }
 
+/** LE CAMPUS D'UN JOUR, pour « En direct » : les réservations de l'export d'Hyperplanning qui ne sont pas des cours de l'IIP
+    (ceux-là viennent de l'horaire de Lucie). Lu dans la simulation la plus récente qui couvre la semaine ; gardé en mémoire. */
+const memoCampus = new Map();
+export async function campusDuJour(date) {
+  const d = new Date(`${date}T00:00:00Z`); if (Number.isNaN(d.getTime())) return [];
+  const j = (d.getUTCDay() + 6) % 7; const lundi = new Date(d); lundi.setUTCDate(d.getUTCDate() - j);
+  const l = lundi.toISOString().slice(0, 10);
+  const sims = essai(() => db.prepare('SELECT id, compose_le, cree_le FROM salles_simulation WHERE fichier_export IS NOT NULL ORDER BY id DESC LIMIT 4').all(), []);
+  for (const sim of sims) {
+    const cle = `${sim.id}|${sim.compose_le || sim.cree_le}`;
+    let o = memoCampus.get(cle);
+    if (!o) {
+      const buf = essai(() => db.prepare('SELECT fichier_export FROM salles_simulation WHERE id = ?').get(sim.id)?.fichier_export, null);
+      if (!buf) continue;
+      try { o = occurrences(await lireExport(buf)); } catch { continue; }
+      memoCampus.set(cle, o);
+    }
+    const w = Object.keys(o.lundis).find(k => o.lundis[k] === l);
+    if (w == null) continue;
+    const hh = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    return o.occ.filter(x => String(x.w) === String(w) && x.j === j && !IIP.test(x.dip) && !sansCours(x.mat))
+      .map(x => ({ local: x.s, debut: hh(x.h1), fin: hh(x.h2), titre: x.mat.split(',')[0].trim(), formation: formation(x.dip, null) || x.dip }));
+  }
+  return [];
+}
+
 /** LA SESSION DE JANVIER : lit l'horaire des examens et calcule les effectifs (HELB : fichier déposé ; IIP : Lucie). */
 export async function composerExamens(buf, { helbBuf, annee }) {
   const { lireHoraireExamens, effectifsExamens } = await import('./examensJanvier.js');

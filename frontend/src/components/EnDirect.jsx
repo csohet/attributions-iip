@@ -11,8 +11,8 @@ import { authHeaders } from '../lib/api.js';
 
 const AVANT = 120, APRES = 120;
 const COULEUR = { cours: 'var(--c-serie_1, #2F6FB0)', examen: 'var(--c-serie_2, #B45309)', deliberation: 'var(--c-serie_3, #16406A)',
-  reunion: 'var(--c-serie_4, #3E7D5E)', moment: 'var(--c-serie_5, #05B7E6)', equipe: 'var(--c-reussi, #3E7D5E)', permanence: 'var(--c-iip_or, #F9B619)' };
-const NATURE = { cours: 'cours', examen: 'examen', deliberation: 'délibération', reunion: 'réunion', moment: 'moment de l’école', equipe: 'équipe', permanence: 'permanence' };
+  reunion: 'var(--c-serie_4, #3E7D5E)', moment: 'var(--c-serie_5, #05B7E6)', campus: 'rgb(var(--gris-500))', equipe: 'var(--c-reussi, #3E7D5E)', permanence: 'var(--c-iip_or, #F9B619)' };
+const NATURE = { cours: 'cours', examen: 'examen', deliberation: 'délibération', reunion: 'réunion', moment: 'moment de l’école', campus: 'réservation hors IIP', equipe: 'équipe', permanence: 'permanence' };
 const RANGER = [['local', 'Local'], ['section', 'Section'], ['annee', 'Année'], ['prof', 'Professeur']];
 const min = h => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const hh = t => { const v = ((Math.round(t) % 1440) + 1440) % 1440; return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
@@ -43,15 +43,18 @@ export default function EnDirect({ journee = [], permanences = [], date = null, 
   const [tic, setTic] = useState(Date.now());
   const [ranger, setRanger] = useState(() => { try { return localStorage.getItem('lucie.direct.ranger') || 'local'; } catch { return 'local'; } });
   const [bulle, setBulle] = useState(null);
+  const [campus, setCampus] = useState(() => { try { return localStorage.getItem('lucie.direct.campus') === '1'; } catch { return false; } });
+  const choisirCampus = v => { setCampus(v); setBulle(null); try { localStorage.setItem('lucie.direct.campus', v ? '1' : '0'); } catch { /* */ } };
   useEffect(() => {
     setD(null);
-    const charger = () => fetch(`/api/equipe/direct${date ? `?date=${date}` : ''}`, { headers: authHeaders() })
+    const q = new URLSearchParams({ ...(date ? { date } : {}), ...(campus ? { campus: '1' } : {}) });
+    const charger = () => fetch(`/api/equipe/direct?${q}`, { headers: authHeaders() })
       .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); setD(j); setRecu(Date.now()); setErreur(null); })
       .catch(e => setErreur(e.message));
     charger();
     const t = setInterval(charger, 60000), u = setInterval(() => setTic(Date.now()), 15000);
     return () => { clearInterval(t); clearInterval(u); };
-  }, [date]);
+  }, [date, campus]);
   const choisir = r => { setRanger(r); setBulle(null); try { localStorage.setItem('lucie.direct.ranger', r); } catch { /* */ } };
 
   // Maintenant = l'heure du serveur (Bruxelles) + le temps écoulé depuis la réponse.
@@ -135,6 +138,9 @@ export default function EnDirect({ journee = [], permanences = [], date = null, 
           <span className="inline-block w-2 h-2 rounded-full animate-pulse" style={{ background: 'var(--c-refuse)' }} />EN DIRECT <span className="tabular-nums font-semibold">{hh(now)}</span></span>}
         {!autreJour && <div className="segments flex-none">{[['direct', '−2 h / +2 h'], ['journee', 'Toute la journée']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => changerFenetre(k)} className={fenetre === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>}
+        <div className="segments flex-none">{[[false, 'L’IIP'], [true, 'Tout le campus']].map(([k, l]) => (
+          <button key={l} type="button" onClick={() => choisirCampus(k)} title={k ? 'Ajoute les autres réservations des locaux du campus (export d’Hyperplanning du simulateur des salles)' : 'Nos sections et la vie de l’école'}
+            className={campus === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>
         <span className="text-second text-slate-500 flex-none">Les cours par</span>
         <div className="segments flex-none">{RANGER.map(([k, l]) => (
           <button key={k} type="button" onClick={() => choisir(k)} className={ranger === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{l}</button>))}</div>
@@ -153,7 +159,8 @@ export default function EnDirect({ journee = [], permanences = [], date = null, 
           {equipe.map(p => <Ligne key={p.id} nom={p.nom} l={p.l} n={p.n} onNom={onNom ? () => onNom(p.id) : null} />)}
           {perm && <Ligne {...perm} fort />}
         </>}
-        <div className="intertitre !mt-3 !mb-0">Les cours, examens et réunions</div>
+        <div className="intertitre !mt-3 !mb-0">Les cours, examens et réunions{campus ? ' — tout le campus' : ' de l’IIP'}</div>
+        {campus && D.campus === false && <p className="text-mention text-slate-500 m-0">Le campus n’a pas d’horaire pour ce jour : l’export d’Hyperplanning déposé dans le simulateur des salles ne couvre pas cette semaine.</p>}
         {lignes.length ? lignes.map(g => <Ligne key={g.nom} {...g} />)
           : <p className="text-second text-slate-500 m-0 py-3 border-t border-slate-200">Rien à l’horaire, en examen ou en réunion entre {hh(t0)} et {hh(t1)}.</p>}
         {/* Le trait du direct, sur toute la hauteur. */}
