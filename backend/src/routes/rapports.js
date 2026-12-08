@@ -1,5 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-import { donneesConception, ficheConceptionHtml, STYLES_CONCEPTION } from './grille.js';
+import { donneesConception, ficheConceptionHtml, organisationsHtml, STYLES_CONCEPTION } from './grille.js';
 import { dispensesDeLUE } from '../lib/dispenses.js';
 import { declarerTitre, codeListe } from '../lib/codesPieces.js';
 import { coutMemo, viderMemoCout } from '../lib/rapportIipHelb.js';
@@ -2917,7 +2917,30 @@ export const RAPPORTS = [
       const fiches = unitesVisees(p).map(n => donneesConception(p.annee, sec, n)).filter(Boolean);
       if (!fiches.length) return { corps: '<p>Choisissez une ou plusieurs unités de la section.</p>', titre: 'Fiche de conception' };
       const un = fiches.length === 1;
-      return { corps: fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d)).join(''),
+      return { corps: fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(p.annee, sec, d.ue_num)).join(''),
+        titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${sec}`, styles: STYLES_CONCEPTION,
+        entete: { titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : 'Conception des unités', sous: un ? `${fiches[0].nom} · ${sec} · ${p.annee}` : `${sec} · ${p.annee}` },
+        nom: `Conception_${un ? `UE${fiches[0].ue_num}` : sec}_${p.annee}` };
+    },
+  },
+  {
+    /* LE DOSSIER D'UNE UE, CÔTÉ GESTION : la même pièce que la fiche de conception d'Organisation (conception, puis DOC 2 et DOC 3). */
+    id: 'dossier-ue', domaine: 'gestion', params: ['annee', 'section', 'portee'],
+    libelle: 'Dossier d’une UE : conception, DOC 2 et DOC 3',
+    aide: "Les cinq étapes de Préparer l'année — activités, temps (le verre dessiné), évaluation, groupes et locaux, synthèse — pour une ou plusieurs unités de la section.",
+    portees: ['ue'],
+    colonnes: COLS([['ue_num', 'UE', 8], ['nom', 'Unité', 60]]),
+    lignes: (p) => {
+      const sec = p.portee?.section || p.section;
+      return sec ? unitesVisees(p).map(n => ({ ue_num: n, nom: db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(n, p.annee)?.ue_nom || '' })) : [];
+    },
+    document: (p) => {
+      const sec = p.portee?.section || p.section;
+      if (!sec) return { corps: '<p>Choisissez une section, puis ses unités.</p>', titre: 'Fiche de conception' };
+      const fiches = unitesVisees(p).map(n => donneesConception(p.annee, sec, n)).filter(Boolean);
+      if (!fiches.length) return { corps: '<p>Choisissez une ou plusieurs unités de la section.</p>', titre: 'Fiche de conception' };
+      const un = fiches.length === 1;
+      return { corps: fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(p.annee, sec, d.ue_num)).join(''),
         titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${sec}`, styles: STYLES_CONCEPTION,
         entete: { titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : 'Conception des unités', sous: un ? `${fiches[0].nom} · ${sec} · ${p.annee}` : `${sec} · ${p.annee}` },
         nom: `Conception_${un ? `UE${fiches[0].ue_num}` : sec}_${p.annee}` };

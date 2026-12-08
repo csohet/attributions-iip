@@ -159,11 +159,12 @@ export const FAMILLES_RAPPORTS = {
   gestion: [
     ['La charge et la dotation', ['dotation-felsi', 'etp', 'iip-helb-annees']],
     ['Les chiffres', ['chiffres-cles', 'cout-formations']],
+    ['Les unités', ['dossier-ue']],   // en dernier : les codes des autres listes ne bougent pas
   ],
 };
 /** Les codes d'un domaine : les familles d'abord, puis ce que le catalogue porte en plus (`extras` : ids), le schéma, la liste sur mesure. */
 /* UN CODE FIXE pour une liste glissée au milieu d'une famille : les codes des autres ne bougent pas. */
-export const CODES_FIXES = { 'etudiants-par-cours': 'L-13', 'calendrier-graphique': 'O-18', 'conception-ue': 'O-19' };   // fixe : les codes des autres ne bougent pas
+export const CODES_FIXES = { 'etudiants-par-cours': 'L-13', 'calendrier-graphique': 'O-18', 'conception-ue': 'O-19', 'dossier-ue': 'G-07' };   // fixe : les codes des autres ne bougent pas
 export function codesListes(domaine, extras = []) {
   const m = {}; let n = 0; const px = PREFIXE_LISTE[domaine] || 'X';
   for (const [, ids] of FAMILLES_RAPPORTS[domaine] || []) for (const id of ids) m[id] = CODES_FIXES[id] || `${px}-${String(++n).padStart(2, '0')}`;

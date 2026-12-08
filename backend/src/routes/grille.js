@@ -1412,7 +1412,7 @@ r.get('/conception/document', authRequired, (req, res) => {
 });
 /* LES DOCUMENTS 2 ET 3, DANS LA FICHE : par organisation, les activités et leurs périodes (prévues au dossier, attribuées), les
    lignes d'encadrement 91-99, puis qui donne quoi. Mêmes données que l'écran DOC2 / DOC3 (donneesDoc23), en tableaux simples. */
-function organisationsHtml(annee, section, ue) {
+export function organisationsHtml(annee, section, ue) {
   const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const nf = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
   const dt = x => (x ? String(x).slice(0, 10).split('-').reverse().join('/') : '—');
@@ -1427,7 +1427,7 @@ function organisationsHtml(annee, section, ue) {
     try { inscrits = db.prepare('SELECT COUNT(DISTINCT etudiant_id) c FROM etudiant_inscription WHERE ue_num = ? AND annee_scolaire = ? AND COALESCE(NULLIF(num_organisation, 0), 1) = ?').get(ue, annee, n).c; } catch { /* */ }
     const titreOrg = orgs.length > 1 ? `<h3>Organisation ${n}</h3>` : '';
     const meta = `<p class="meta">Du ${dt(d.org?.date_debut)} au ${dt(d.org?.date_fin)}${inscrits != null ? ` · ${inscrits} étudiant${inscrits > 1 ? 's' : ''} inscrit${inscrits > 1 ? 's' : ''}` : ''}${d.ue?.ue_code_fwb ? ` · code ${esc(d.ue.ue_code_fwb)}` : ''}</p>`;
-    const autPrevu = d.tot_prevu_aut || (d.cours.find(c => c.ue_autonomie > 0)?.ue_autonomie || 0);
+    const autPrevu = d.cours.find(c => c.ue_autonomie > 0)?.ue_autonomie || 0;   // portée par chaque cours : une fois pour l'UE
     const acts = d.cours.map((c, i) => {
       const ecart = (c.per_reelles || 0) - (c.cours_per || 0);
       return `<tr><td class="n">${i + 1}</td><td><b>${esc(c.cours_code)}</b> ${esc(c.cours_nom || '')}</td><td>${cat(c)}</td><td class="n">${nf(c.cours_per)} p.</td><td class="n">${nf(c.per_reelles)} p.</td><td class="n">${ecart ? `<span class="ko">${ecart > 0 ? '+' : ''}${nf(ecart)}</span>` : '<span class="ok">=</span>'}</td></tr>`;
