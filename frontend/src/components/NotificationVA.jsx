@@ -7,10 +7,11 @@
  * date de notification sur chaque dossier, au nom de qui a envoyé.
  */
 import { useState } from 'react';
-import { IconSend, IconPrinter } from '@tabler/icons-react';
+import { IconSend, IconPrinter, IconCloudUpload } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { ouvrirApercu } from '../lib/apercu.js';
 import { Fenetre, OutilFenetre } from './ui.jsx';
+import { demander, informer } from '../lib/dialogue.jsx';
 import EnvoiMailModal from './EnvoiMailModal.jsx';
 
 export default function NotificationVA({ etudId, annee, nom, onFait, compact = false }) {
@@ -26,6 +27,25 @@ export default function NotificationVA({ etudId, annee, nom, onFait, compact = f
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { setErreur(j.error || `Erreur ${r.status}`); setPiece({ vide: true }); return; }
       setPiece(j);
+    } finally { setEnCours(false); }
+  }
+
+  /* LE NUAGE : la notification se dépose dans l'espace de l'étudiant (registre des envois, copie signée et référence), puis la date
+     de notification se pose sur chaque dossier. Le courriel se propose ensuite, en plus. */
+  async function deposer() {
+    setEnCours(true);
+    try {
+      const r = await fetch('/api/envois/espace', { method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ etudiant_id: etudId, html: piece.html, nom_fichier: piece.nom, sujet: 'Valorisation des acquis — notification des décisions',
+          type_doc: 'valorisation_notification', annee }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { informer(`❌ ${j.error || 'Dépôt refusé.'}`); return; }
+      await fetch(`/api/etudiants/${etudId}/valorisations/notifier`, { method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ ids: piece.ids, detail: `notification déposée dans son espace (réf. ${j.reference})` }) });
+      onFait?.();
+      if (piece.email_ecole && await demander({ titre: 'Déposée dans son espace', message: `${j.message} L’envoyer aussi par courriel à son adresse d’école ?`,
+        confirmer: 'Envoyer aussi par courriel', annuler: 'Non, c’est suffisant' })) setEnvoi(true);
+      else setPiece(null);
     } finally { setEnCours(false); }
   }
 
@@ -51,10 +71,13 @@ export default function NotificationVA({ etudId, annee, nom, onFait, compact = f
             <OutilFenetre Icone={IconPrinter} titre="Aperçu, imprimer"
               onClick={() => ouvrirApercu({ html: piece.html, titre: piece.titre, nomFichier: piece.nom, typeDoc: 'valorisation_notification',
                 astuceImpression: 'A4 portrait', destinataire: { type: 'etudiant', id: etudId } })} />
-            <OutilFenetre Icone={IconSend} titre="Envoyer à l’étudiant" onClick={() => setEnvoi(true)} />
+            {piece.espace_ouvert && <OutilFenetre Icone={IconCloudUpload} titre="Déposer dans son espace étudiant" onClick={deposer} />}
+            <OutilFenetre Icone={IconSend} titre="Envoyer par courriel" onClick={() => setEnvoi(true)} />
           </>}
           pied={!piece.vide && <>
-            <span className="text-second text-slate-500 min-w-0">L’envoi enregistre la date de notification sur chaque dossier.</span>
+            <span className="text-second text-slate-500 min-w-0">{piece.espace_ouvert
+              ? 'Le nuage, dans le bandeau, la dépose dans son espace (puis propose le courriel en plus) ; le dépôt ou l’envoi enregistre la date de notification.'
+              : 'Son espace n’est pas ouvert : la notification part par courriel (l’avion). L’envoi enregistre la date de notification.'}</span>
           </>}>
           {erreur ? <div data-etat="corriger" className="bloc-etat px-3 py-2 text-sm">{erreur}</div> : (
             <div className="text-sm space-y-2">

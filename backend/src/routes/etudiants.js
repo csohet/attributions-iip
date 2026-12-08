@@ -2668,14 +2668,22 @@ r.get('/chercher', authRequired, (req, res) => {
  * notifient.
  */
 r.get('/:id/valorisations/notification', authRequired,
-  roleRequired('admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'), (req, res) => {
+  roleRequired('admin', 'directeur', 'directeur_adjoint', 'editeur', 'secretariat'), async (req, res) => {
     const etudId = Number(req.params.id);
     if (!etudiantPermis(req, res, etudId)) return;
     const annee = String(req.query.annee || anneeDeTravail(req) || '');
     const p = composerNotificationVA(etudId, annee, { toutes: req.query.toutes === '1' });
     if (p.erreur) return res.status(p.code || 400).json({ error: p.erreur, manques: p.manques || [] });
+    // L'ESPACE DE L'ÉTUDIANT : la notification s'y dépose quand « Mes documents » lui est ouvert ; sinon elle part par courriel.
+    let espace = false;
+    try {
+      const { fonctionPour } = await import('../lib/fonctions.js');
+      const { portailActif } = await import('../lib/portailSync.js');
+      espace = !!portailActif() && fonctionPour('espace.documents', { etudiantId: etudId });
+    } catch { /* */ }
+    const e = db.prepare('SELECT email_ecole FROM etudiant WHERE id = ?').get(etudId) || {};
     res.json({ html: p.html, nom: p.nom, titre: 'Notification des décisions de valorisation',
-               ids: p.ids, en_cours: p.en_cours, etudiant_id: etudId });
+               ids: p.ids, en_cours: p.en_cours, etudiant_id: etudId, espace_ouvert: espace, email_ecole: !!e.email_ecole });
   });
 
 r.post('/:id/valorisations/notifier', authRequired, roleRequired('admin', 'editeur'), (req, res) => {
