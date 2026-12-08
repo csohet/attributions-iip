@@ -1545,7 +1545,7 @@ export function organisationsHtml(annee, section, ue) {
         <div class="org-g">
           <div><span>Du</span><b>${dt(o.date_debut)}</b></div><div><span>Au</span><b>${dt(o.date_fin)}</b></div>
           <div><span>Code FWB</span><b>${esc(u.ue_code_fwb || '—')}</b></div><div><span>Niveau</span><b>${esc(u.ue_niv || '—')}</b></div>
-          <div><span>Inscrits</span><b>${pop ? pop.n : '—'}</b></div><div><span>Femmes · hommes</span><b>${pop ? `${pop.f} · ${pop.h}` : '—'}</b></div>
+          <div><span>Inscrits</span><b>${pop ? pop.n : '—'}</b></div><div><span>Femmes</span><b>${pop ? pop.f : '—'}</b></div><div><span>Hommes</span><b>${pop ? pop.h : '—'}</b></div>
         </div></div>
       ${encadrementSeul ? `<h3>L’encadrement</h3>
       <table class="t2"><thead><tr><th>Code</th><th>Encadrement</th><th class="n">Périodes</th></tr></thead>
@@ -1581,7 +1581,8 @@ export const STYLES_CONCEPTION = `
   .organisations .org + .org { break-before: page; }
   .organisations .org-tete { border: 0.3mm solid #16406A; border-radius: 1.5mm; padding: 2mm 3mm; break-inside: avoid; margin-bottom: 2mm; }
   .organisations .org-t { font-weight: 700; font-size: 10.5pt; color: #16406A; margin-bottom: 1.2mm; }
-  .organisations .org-g { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2mm; }
+  .organisations .org-g { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 4mm; }
+  .organisations .org-g > div { white-space: nowrap; }
   .organisations .org-g span { display: block; font-size: 7.5pt; color: #64748B; } .organisations .org-g b { font-size: 9.5pt; }
   .organisations h3 { break-after: avoid; color: #16406A; }
   .organisations thead { display: table-header-group; }
