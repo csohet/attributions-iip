@@ -19,7 +19,6 @@
  * demandera « ajouter selon la planification ? », et la réponse appartient à
  * celui qui attribue.
  */
-import { donneesDoc23 } from './referentiels.js';
 import { envelopperDocument } from '../lib/document.js';
 import { reelParCours } from '../lib/reelAttributions.js';
 import { Router } from 'express';
@@ -1461,44 +1460,107 @@ r.get('/conception/document', authRequired, (req, res) => {
     html: envelopperDocument({ html: corps, titre, styles: STYLES_CONCEPTION,
       entete: { titre: fiches.length === 1 ? `Conception de l’UE ${fiches[0].ue_num}` : 'Conception des unités', sous: fiches.length === 1 ? `${fiches[0].nom} · ${section} · ${annee}` : `${section} · ${annee}` } }) });
 });
-/* LES DOCUMENTS 2 ET 3, DANS LA FICHE : par organisation, les activités et leurs périodes (prévues au dossier, attribuées), les
-   lignes d'encadrement 91-99, puis qui donne quoi. Mêmes données que l'écran DOC2 / DOC3 (donneesDoc23), en tableaux simples. */
+/* LES ORGANISATIONS ET LES ATTRIBUTIONS, CE QUE PORTENT LE DOC 2 ET LE DOC 3, mis en page pour être lu. Le DOC 2 et le DOC 3 sont
+   des documents de la Fédération : seules les attributions IIP hors congé y entrent (les lignes HELB se nomment à part).
+   Une organisation à la fois : ses dates, sa population, ses activités (cours, autonomie, encadrement), puis qui donne quoi,
+   activité par activité. */
 export function organisationsHtml(annee, section, ue) {
   const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const nf = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
   const dt = x => (x ? String(x).slice(0, 10).split('-').reverse().join('/') : '—');
-  let orgs = [];
-  try { orgs = db.prepare('SELECT num_organisation n FROM organisation_ue WHERE ue_num = ? AND section = ? AND annee_scolaire = ? ORDER BY num_organisation').all(ue, section, annee).map(x => x.n); } catch { /* */ }
-  if (!orgs.length) orgs = [1];
-  const cat = c => (/AUTONOMIE/i.test(c.cours_nom || '') ? 'Autonomie' : c.ct_pp === 'CT' ? 'CT' : c.ct_pp === 'PP' ? 'PP' : (c.ct_pp || '—'));
-  const parties = orgs.map(n => {
-    const d = donneesDoc23({ section, ue_num: ue, annee, num_organisation: n });
-    if (!d) return '';
-    let inscrits = null;
-    try { inscrits = db.prepare('SELECT COUNT(DISTINCT etudiant_id) c FROM etudiant_inscription WHERE ue_num = ? AND annee_scolaire = ? AND COALESCE(NULLIF(num_organisation, 0), 1) = ?').get(ue, annee, n).c; } catch { /* */ }
-    const titreOrg = orgs.length > 1 ? `<h3>Organisation ${n}</h3>` : '';
-    const meta = `<p class="meta">Du ${dt(d.org?.date_debut)} au ${dt(d.org?.date_fin)}${inscrits != null ? ` · ${inscrits} étudiant${inscrits > 1 ? 's' : ''} inscrit${inscrits > 1 ? 's' : ''}` : ''}${d.ue?.ue_code_fwb ? ` · code ${esc(d.ue.ue_code_fwb)}` : ''}</p>`;
-    const autPrevu = d.cours.find(c => c.ue_autonomie > 0)?.ue_autonomie || 0;   // portée par chaque cours : une fois pour l'UE
-    const acts = d.cours.map((c, i) => {
-      const ecart = (c.per_reelles || 0) - (c.cours_per || 0);
-      return `<tr><td class="n">${i + 1}</td><td><b>${esc(c.cours_code)}</b> ${esc(c.cours_nom || '')}</td><td>${cat(c)}</td><td class="n">${nf(c.cours_per)} p.</td><td class="n">${nf(c.per_reelles)} p.</td><td class="n">${ecart ? `<span class="ko">${ecart > 0 ? '+' : ''}${nf(ecart)}</span>` : '<span class="ok">=</span>'}</td></tr>`;
-    }).join('');
-    const autL = autPrevu || d.tot_aut ? `<tr><td class="n">${d.cours.length + 1}</td><td>Autonomie</td><td>Autonomie</td><td class="n">${nf(autPrevu)} p.</td><td class="n">${nf(d.tot_aut)} p.</td><td class="n">${(d.tot_aut || 0) - autPrevu ? `<span class="ko">${nf((d.tot_aut || 0) - autPrevu)}</span>` : '<span class="ok">=</span>'}</td></tr>` : '';
-    const ept = (d.lignes_ept || []).length ? `<table><tr><th>Encadrement</th><th>Libellé</th><th class="n">Périodes</th></tr>
-      ${d.lignes_ept.filter(l => !l.num_organisation || Number(l.num_organisation) === Number(n)).map(l => `<tr><td>${esc(l.code_ept)}</td><td>${esc(l.libelle_ept || '')}</td><td class="n">${nf(l.periodes)} p.</td></tr>`).join('')}</table>` : '';
-    const nom = a => [a.prof_prenom, String(a.prof_nom || '').toUpperCase()].filter(Boolean).join(' ') || '<span class="ko">à attribuer</span>';
-    const attr = d.attrs.length ? d.attrs.map(a => `<tr><td><b>${esc(a.code_cours)}</b></td><td>${esc(a.groupe_code || (a.num_groupe ? `groupe ${a.num_groupe}` : '—'))}</td><td>${nom(a)}</td><td>${esc(a.matricule || '—')}</td><td>${esc(a.contrat_mdp || '—')}</td><td class="n">${nf(a.periodes)} p.</td><td class="n">${a.autonomie ? `${nf(a.autonomie)} p.` : '—'}</td></tr>`).join('')
-      : '<tr><td colspan="7">Aucune attribution pour cette unité.</td></tr>';
-    return `${titreOrg}${meta}
-      <table><tr><th class="n">N°</th><th>Activité d’enseignement</th><th>Catégorie</th><th class="n">Prévu (dossier)</th><th class="n">Attribué</th><th class="n">Écart</th></tr>
-      ${acts}${autL}
-      <tr class="tot"><td></td><td>L’UE</td><td></td><td class="n">${nf((d.tot_prevu || 0) + autPrevu)} p.</td><td class="n">${nf((d.tot_reel || 0) + (d.tot_aut || 0))} p.</td><td></td></tr></table>
-      ${ept}
-      <h3>Qui donne quoi</h3>
-      <table><tr><th>Cours</th><th>Groupe</th><th>Enseignant</th><th>Matricule</th><th>Contrat</th><th class="n">Périodes</th><th class="n">Autonomie</th></tr>${attr}</table>`;
-  }).filter(Boolean);
-  if (!parties.length) return '';
-  return `<div class="fc"><div class="cadre-libre"><h2>6. Les organisations et les attributions (DOC 2 et DOC 3)</h2>${parties.join('')}</div></div>`;
+  const essai = (f, d) => { try { return f(); } catch { return d; } };
+  const u = essai(() => db.prepare('SELECT * FROM ue WHERE ue_num = ? AND section = ? AND annee_scolaire = ?').get(ue, section, annee), null);
+  if (!u) return '';
+  let orgs = essai(() => db.prepare('SELECT * FROM organisation_ue WHERE ue_num = ? AND section = ? AND annee_scolaire = ? ORDER BY num_organisation').all(ue, section, annee), []);
+  if (!orgs.length) orgs = [{ num_organisation: 1 }];
+  const cours = essai(() => db.prepare(`SELECT cours_code, cours_nom, ct_pp, cours_per, ue_autonomie FROM cours
+    WHERE ue_num = ? AND section = ? AND annee_scolaire = ? AND COALESCE(ct_pp, '') != 'Z' ORDER BY cours_code`).all(ue, section, annee), []);
+  const autPrevu = Number(cours.find(c => Number(c.ue_autonomie) > 0)?.ue_autonomie) || 0;   // portée par chaque cours : une fois pour l'UE
+  const toutes = essai(() => db.prepare(`SELECT a.*, p.nom AS prof_nom, p.prenom AS prof_prenom, p.matricule, te.libelle AS libelle_ept
+    FROM attribution a LEFT JOIN professeur p ON p.id = a.professeur_id LEFT JOIN type_encadrement te ON te.code = a.coordination_encadrement
+    WHERE a.ue_num = ? AND a.section = ? AND a.annee_scolaire = ? AND COALESCE(a.type_cours, '') != 'Z'
+    ORDER BY a.code_cours, a.num_groupe, a.id`).all(ue, section, annee), []);
+  const definitif = (profId, coursCode) => !!profId && essai(() => db.prepare(`SELECT 1 FROM nomination_definitive WHERE professeur_id = ? AND actif = 1
+    AND (ue_num = ? OR code_fwb = ?) AND (cours_code IS NULL OR cours_code = '' OR cours_code = ?) LIMIT 1`).get(profId, ue, u.ue_code_fwb || '#', coursCode), null);
+  const EPT = /^9[1-9]$/;
+  const cat = c => (c.ct_pp === 'CT' || c.ct_pp === 'PP' ? c.ct_pp : (c.ct_pp || '—'));
+  const nomProf = a => (a.prof_nom ? `${esc(a.prof_prenom || '')} ${esc(String(a.prof_nom).toUpperCase())}` : '<span class="ko">À DÉSIGNER</span>');
+
+  const parties = orgs.map(o => {
+    const n = Number(o.num_organisation) || 1;
+    const dsOrg = a => (Number(a.num_organisation) || 1) === n;
+    const lignes = toutes.filter(dsOrg);
+    const fwb = lignes.filter(a => (a.contrat_mdp || 'IIP') === 'IIP' && !Number(a.en_conge));
+    const helb = lignes.filter(a => a.contrat_mdp === 'HELB');
+    const conges = lignes.filter(a => Number(a.en_conge));
+    const ens = fwb.filter(a => !EPT.test(String(a.coordination_encadrement || '')));
+    const ept = fwb.filter(a => EPT.test(String(a.coordination_encadrement || '')));
+    const pop = essai(() => db.prepare(`SELECT COUNT(DISTINCT i.etudiant_id) n, COUNT(DISTINCT CASE WHEN e.sexe = 'F' THEN i.etudiant_id END) f,
+      COUNT(DISTINCT CASE WHEN e.sexe = 'M' THEN i.etudiant_id END) h
+      FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
+      WHERE i.ue_num = ? AND i.annee_scolaire = ? AND COALESCE(NULLIF(i.num_organisation, 0), 1) = ?`).get(ue, annee, n), null);
+
+    // DOC 2 — les activités.
+    let numero = 0, totPrevu = 0, totAttr = 0;
+    const ligneAct = (cat_, nom, prevu, attr) => {
+      numero++; totPrevu += prevu; totAttr += attr;
+      const ecart = attr - prevu;
+      return `<tr><td class="n">${numero}</td><td>${cat_}</td><td>${nom}</td><td class="n">${nf(prevu)}</td><td class="n">${nf(attr)}</td>
+        <td class="n">${Math.abs(ecart) < 0.01 ? '<span class="ok">=</span>' : `<span class="ko">${ecart > 0 ? '+' : ''}${nf(ecart)}</span>`}</td></tr>`;
+    };
+    const parCours = c => ens.filter(a => a.code_cours === c.cours_code);
+    let doc2 = cours.map(c => ligneAct(cat(c), `<b>${esc(c.cours_code)}</b> ${esc(c.cours_nom || '')}`, Number(c.cours_per) || 0,
+      parCours(c).reduce((t, a) => t + (Number(a.periodes_attribuees) || 0), 0))).join('');
+    const autAttr = ens.reduce((t, a) => t + (Number(a.autonomie_attribuee) || 0), 0);
+    if (autPrevu || autAttr) doc2 += ligneAct('Auto', 'Autonomie', autPrevu, autAttr);
+    const eptPar = new Map();
+    for (const a of ept) { const k = a.coordination_encadrement; const v = eptPar.get(k) || { lib: a.libelle_ept || '', per: 0 }; v.per += Number(a.periodes_attribuees) || 0; eptPar.set(k, v); }
+    const doc2ept = [...eptPar].map(([k, v]) => `<tr><td class="n"></td><td>EPT ${esc(k)}</td><td>${esc(v.lib)}</td><td class="n">—</td><td class="n">${nf(v.per)}</td><td></td></tr>`).join('');
+
+    // DOC 3 — qui donne quoi, activité par activité.
+    let k = 0;
+    const blocAct = (titre, prevu, as, autonomie = false) => {
+      const rows = as.map(a => `<tr><td class="n">${++k}</td><td>${nomProf(a)}</td><td>${esc(a.matricule || '—')}</td>
+        <td>${definitif(a.professeur_id, a.code_cours) ? 'Définitif' : 'Temporaire'}</td><td>${esc(a.code || (a.num_groupe ? `groupe ${a.num_groupe}` : '—'))}</td>
+        <td class="n">${nf(autonomie ? a.autonomie_attribuee : a.periodes_attribuees)}</td></tr>`).join('');
+      return `<tbody class="act"><tr class="sous"><td colspan="6">${titre}${prevu != null ? ` <span class="m">· prévu ${nf(prevu)} p.</span>` : ''}</td></tr>
+        ${rows || '<tr><td></td><td colspan="5"><span class="ko">aucune attribution</span></td></tr>'}</tbody>`;
+    };
+    let a3 = 0;
+    const doc3 = [
+      ...cours.map(c => blocAct(`${++a3}. ${cat(c)} — <b>${esc(c.cours_code)}</b> ${esc(c.cours_nom || '')}`, Number(c.cours_per) || 0, parCours(c))),
+      ...(autPrevu || autAttr ? [blocAct(`${++a3}. Autonomie`, autPrevu, ens.filter(a => Number(a.autonomie_attribuee) > 0), true)] : []),
+      ...(ept.length ? [blocAct('Encadrement (EPT)', null, ept)] : []),
+    ].join('');
+
+    const horsDoc = [
+      helb.length ? `${helb.length} ligne${helb.length > 1 ? 's' : ''} HELB (${nf(helb.reduce((t, a) => t + (Number(a.periodes_attribuees) || 0), 0))} p.), hors DOC 3` : '',
+      conges.length ? `${conges.length} ligne${conges.length > 1 ? 's' : ''} en congé, hors DOC 3` : '',
+    ].filter(Boolean).join(' · ');
+
+    // UNE ORGANISATION D'ENCADREMENT (seulement des lignes 91-99) : ni cours ni écart, ses lignes seules.
+    const encadrementSeul = !ens.length && ept.length > 0;
+    return `<div class="org">
+      <div class="org-tete"><div class="org-t">${orgs.length > 1 ? `Organisation ${n}` : 'L’organisation'}${encadrementSeul ? ' — encadrement' : ''}</div>
+        <div class="org-g">
+          <div><span>Du</span><b>${dt(o.date_debut)}</b></div><div><span>Au</span><b>${dt(o.date_fin)}</b></div>
+          <div><span>Code FWB</span><b>${esc(u.ue_code_fwb || '—')}</b></div><div><span>Niveau</span><b>${esc(u.ue_niv || '—')}</b></div>
+          <div><span>Inscrits</span><b>${pop ? pop.n : '—'}</b></div><div><span>Femmes · hommes</span><b>${pop ? `${pop.f} · ${pop.h}` : '—'}</b></div>
+        </div></div>
+      ${encadrementSeul ? `<h3>L’encadrement</h3>
+      <table class="t2"><thead><tr><th>Code</th><th>Encadrement</th><th class="n">Périodes</th></tr></thead>
+      <tbody>${[...eptPar].map(([k2, v]) => `<tr><td>EPT ${esc(k2)}</td><td>${esc(v.lib)}</td><td class="n">${nf(v.per)}</td></tr>`).join('')}</tbody></table>
+      <h3>DOC 3 — les attributions</h3>
+      <table class="t3"><thead><tr><th class="n">N°</th><th>Enseignant</th><th>Matricule</th><th>Statut</th><th>Groupe</th><th class="n">Périodes</th></tr></thead>${(k = 0, blocAct('Encadrement (EPT)', null, ept))}</table>` : `<h3>DOC 2 — les activités d’enseignement</h3>
+      <table class="t2"><thead><tr><th class="n">N°</th><th>Catégorie</th><th>Activité d’enseignement</th><th class="n">Prévu (dossier)</th><th class="n">Attribué</th><th class="n">Écart</th></tr></thead>
+      <tbody>${doc2}${doc2ept}<tr class="tot"><td></td><td></td><td>Total de l’unité</td><td class="n">${nf(totPrevu)}</td><td class="n">${nf(totAttr)}</td><td class="n">${Math.abs(totAttr - totPrevu) < 0.01 ? '<span class="ok">=</span>' : `<span class="ko">${totAttr > totPrevu ? '+' : ''}${nf(totAttr - totPrevu)}</span>`}</td></tr></tbody></table>
+      <h3>DOC 3 — les attributions</h3>
+      <table class="t3"><thead><tr><th class="n">N°</th><th>Enseignant</th><th>Matricule</th><th>Statut</th><th>Groupe</th><th class="n">Périodes</th></tr></thead>${doc3}</table>`}
+      ${horsDoc ? `<p class="m">${horsDoc}.</p>` : ''}</div>`;
+  });
+  return `<div class="fc organisations"><h2>6. Les organisations et les attributions (DOC 2 et DOC 3)</h2>
+    <p class="m">Attributions IIP hors congé (ce que portent le DOC 2 et le DOC 3 de la Fédération) ; périodes. Statut « définitif » : une nomination encodée pour cette unité.</p>
+    ${parties.join('')}</div>`;
 }
 
 export const STYLES_CONCEPTION = `
@@ -1512,7 +1574,20 @@ export const STYLES_CONCEPTION = `
   .fc .ok { color: #3E7D5E; font-weight: 600; } .fc .ko { color: #9D4A38; font-weight: 600; }
   .fc .cadre { break-inside: avoid; }
   .fc .ue-titre { font-size: 12pt; font-weight: 700; margin: 0 0 1mm; }
-  .fc .meta { color: #555; margin: 0 0 2mm; }`;
+  .fc .meta { color: #555; margin: 0 0 2mm; }
+  .fc .m { color: #64748B; font-size: 8pt; font-weight: 400; }
+  .organisations { break-before: page; }
+  .organisations .org { margin-top: 3mm; }
+  .organisations .org + .org { break-before: page; }
+  .organisations .org-tete { border: 0.3mm solid #16406A; border-radius: 1.5mm; padding: 2mm 3mm; break-inside: avoid; margin-bottom: 2mm; }
+  .organisations .org-t { font-weight: 700; font-size: 10.5pt; color: #16406A; margin-bottom: 1.2mm; }
+  .organisations .org-g { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2mm; }
+  .organisations .org-g span { display: block; font-size: 7.5pt; color: #64748B; } .organisations .org-g b { font-size: 9.5pt; }
+  .organisations h3 { break-after: avoid; color: #16406A; }
+  .organisations thead { display: table-header-group; }
+  .organisations tbody.act { break-inside: avoid; }
+  .organisations tr.sous td { background: #F5F7FA; font-weight: 600; border-top: 0.2mm solid #C9D2DE; }
+  .organisations .t3 td:first-child, .organisations .t2 td:first-child { white-space: nowrap; width: 1%; }`;
 /* LE VERRE, DESSINÉ : un étudiant, cours par cours (le premier en haut), couches proportionnelles aux périodes, l'évaluation en
    bas, l'autonomie hachurée en haut ; à gauche le cours et son dossier, à droite chaque activité, ses périodes et ses heures. */
 function verreSvg(d, lignes, h) {
