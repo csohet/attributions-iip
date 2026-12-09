@@ -13,6 +13,7 @@ import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, Encadre,
 import { DPImportModal } from '../pages/Referentiels.jsx';
 import EditeurRubrique from './EditeurRubrique.jsx';
 import './campus.css';
+import { MoteurProjet, MesProjets } from './MoteurDossiers.jsx';
 import { rubriquesDuDossier, decouperProgramme } from '../lib/texteDossier.js';
 
 const appel = async (url, opts = {}) => {
@@ -267,6 +268,9 @@ export default function DossiersFwb() {
   const [ouvert, setOuvert] = useState(null);
   const [importer, setImporter] = useState(null);   // { fichiers, sections }
   const [erreur, setErreur] = useState('');
+  const [face, setFace] = useState('catalogue');      // catalogue | projet | projets
+  const [projet, setProjet] = useState(null);         // le projet ouvert dans « Mes projets »
+  const [depart, setDepart] = useState(null);         // une recherche relancée depuis un projet
   const direction = passeRole('admin');
   const minuterie = useRef(null);
 
@@ -288,7 +292,7 @@ export default function DossiersFwb() {
   }, [filtre]);
 
   const relever = async () => {
-    try { await appel('/api/dossiers-fwb/relever', { method: 'POST' }); await lireBilan(); informer('Le relevé est lancé : la liste prend quelques minutes, les fiches et les Word se lisent ensuite par lots, toutes les heures.'); }
+    try { await appel('/api/dossiers-fwb/relever', { method: 'POST' }); await lireBilan(); informer('Le relevé est lancé : la liste prend quelques minutes, puis toutes les fiches et leurs Word, une par seconde.'); }
     catch (e) { informer(`❌ ${e.message}`); }
   };
   const lancerImport = async id => {
@@ -301,8 +305,30 @@ export default function DossiersFwb() {
   const pages = Math.max(1, Math.ceil(liste.total / 50));
   const der = bilan?.releves?.find(r => r.nature === 'liste');
 
+  const fiche = <>
+    {ouvert && <FicheDossier id={ouvert} onOuvrir={setOuvert} onFermer={() => setOuvert(null)} onImporter={lancerImport} />}
+    {importer && <DPImportModal annee={getAnnee()} sections={importer.sections} fichiersInitiaux={importer.fichiers}
+      onClose={() => setImporter(null)} onSaved={() => setImporter(null)} />}
+  </>;
+  const onglets = (
+    <div className="flex gap-1 border-b border-slate-200">
+      {[['catalogue', 'Le catalogue'], ['projet', 'Chercher pour un projet'], ['projets', 'Mes projets']].map(([k, l]) => (
+        <button key={k} type="button" className={`onglet-page ${face === k ? 'onglet-page-actif' : ''}`} onClick={() => setFace(k)}>{l}</button>))}
+    </div>);
+  if (face !== 'catalogue') return (
+    <div className="space-y-5">
+      {onglets}
+      <div className={face === 'projet' ? '' : 'hidden'}>
+        <MoteurProjet onOuvrir={setOuvert} depart={depart} onProjetGarde={id => setProjet(id)} />
+      </div>
+      {face === 'projets' && <MesProjets onOuvrir={setOuvert} choisi={projet} onChoisir={setProjet}
+        onRelancer={p => { setDepart({ description: p.description, mots_cles: p.mots_cles, t: Date.now() }); setFace('projet'); }} />}
+      {fiche}
+    </div>);
+
   return (
     <div className="space-y-5">
+      {onglets}
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
 
       <div className="carte">
@@ -410,9 +436,7 @@ export default function DossiersFwb() {
         </div>
       </div>
 
-      {ouvert && <FicheDossier id={ouvert} onOuvrir={setOuvert} onFermer={() => setOuvert(null)} onImporter={lancerImport} />}
-      {importer && <DPImportModal annee={getAnnee()} sections={importer.sections} fichiersInitiaux={importer.fichiers}
-        onClose={() => setImporter(null)} onSaved={() => setImporter(null)} />}
+      {fiche}
     </div>
   );
 }

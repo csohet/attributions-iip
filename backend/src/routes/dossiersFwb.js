@@ -7,9 +7,63 @@ import { Router } from 'express';
 import { authRequired, roleRequired } from '../middleware/auth.js';
 import { relireSiBesoin, bilanDossiers, chercherDossiers, ficheDossier, ficheLucie, fichierDossier, releverDossiers, releveEnCours } from '../lib/dossiersFwb.js';
 
+import { chercherProjet, listeProjets, lireProjet, creerProjet, modifierProjet, supprimerProjet, garderDossiers, noterDossier,
+  retirerDossier, documentProjet } from '../lib/moteurDossiers.js';
+
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
 const erreur = (res, e) => res.status(e.status || 500).json({ error: e.message });
+
+/* LE MOTEUR POUR UN PROJET DE CERTIFICATION, ET LES PROJETS (le panier). Lire : comme la base ; écrire : la direction. */
+const qui = req => req.user?.nom_complet || req.user?.email || null;
+const nombreOuNul = v => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+r.post('/moteur', ...garde, (req, res) => {
+  try {
+    const b = req.body || {};
+    res.json(chercherProjet({ description: String(b.description || '').slice(0, 5000), motsCles: String(b.mots_cles || '').slice(0, 500),
+      type: ['ue', 'section'].includes(b.type) ? b.type : '', perMin: nombreOuNul(b.per_min), perMax: nombreOuNul(b.per_max),
+      depuis: /^\d{4}-\d{2}-\d{2}$/.test(b.depuis || '') ? b.depuis : '', archives: b.archives !== false, nonLus: !!b.non_lus }));
+  } catch (e) { erreur(res, e); }
+});
+r.get('/projets', ...garde, (req, res) => { try { res.json(listeProjets()); } catch (e) { erreur(res, e); } });
+r.post('/projets', ...garde, (req, res) => {
+  try {
+    const id = creerProjet(req.body || {}, qui(req));
+    if (Array.isArray(req.body?.refs) && req.body.refs.length) garderDossiers(id, req.body.refs.slice(0, 200), qui(req));
+    res.json(lireProjet(id));
+  } catch (e) { erreur(res, e); }
+});
+r.get('/projets/:id/document', ...garde, async (req, res) => {
+  try { const html = await documentProjet(Number(req.params.id)); if (!html) return res.status(404).json({ error: 'Projet inconnu.' }); res.json({ html }); }
+  catch (e) { erreur(res, e); }
+});
+r.get('/projets/:id', ...garde, (req, res) => {
+  try { const p = lireProjet(Number(req.params.id)); if (!p) return res.status(404).json({ error: 'Projet inconnu.' }); res.json(p); }
+  catch (e) { erreur(res, e); }
+});
+r.put('/projets/:id', ...garde, (req, res) => {
+  try { if (!modifierProjet(Number(req.params.id), req.body || {})) return res.status(404).json({ error: 'Projet inconnu.' }); res.json(lireProjet(Number(req.params.id))); }
+  catch (e) { erreur(res, e); }
+});
+r.delete('/projets/:id', ...garde, (req, res) => {
+  try { if (!supprimerProjet(Number(req.params.id))) return res.status(404).json({ error: 'Projet inconnu.' }); res.json({ ok: true }); }
+  catch (e) { erreur(res, e); }
+});
+r.post('/projets/:id/dossiers', ...garde, (req, res) => {
+  try {
+    const refs = Array.isArray(req.body?.refs) ? req.body.refs.slice(0, 200) : [];
+    if (!garderDossiers(Number(req.params.id), refs, qui(req))) return res.status(404).json({ error: 'Projet inconnu.' });
+    res.json(lireProjet(Number(req.params.id)));
+  } catch (e) { erreur(res, e); }
+});
+r.put('/projets/:id/dossiers/:ref', ...garde, (req, res) => {
+  try { noterDossier(Number(req.params.id), req.params.ref, String(req.body?.note || '').slice(0, 2000)); res.json(lireProjet(Number(req.params.id))); }
+  catch (e) { erreur(res, e); }
+});
+r.delete('/projets/:id/dossiers/:ref', ...garde, (req, res) => {
+  try { retirerDossier(Number(req.params.id), req.params.ref); res.json(lireProjet(Number(req.params.id))); }
+  catch (e) { erreur(res, e); }
+});
 
 r.get('/bilan', ...garde, (req, res) => { try { res.json(bilanDossiers()); } catch (e) { erreur(res, e); } });
 
