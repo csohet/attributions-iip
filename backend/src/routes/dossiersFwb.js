@@ -5,7 +5,7 @@
  */
 import { Router } from 'express';
 import { authRequired, roleRequired } from '../middleware/auth.js';
-import { relireSiBesoin, bilanDossiers, chercherDossiers, ficheDossier, ficheLucie, fichierDossier, releverDossiers, releveEnCours } from '../lib/dossiersFwb.js';
+import { exporterNosDossiers, relireSiBesoin, bilanDossiers, chercherDossiers, ficheDossier, ficheLucie, fichierDossier, releverDossiers, releveEnCours } from '../lib/dossiersFwb.js';
 
 import { chercherProjet, listeProjets, lireProjet, creerProjet, modifierProjet, supprimerProjet, garderDossiers, noterDossier,
   retirerDossier, documentProjet } from '../lib/moteurDossiers.js';
@@ -63,6 +63,14 @@ r.put('/projets/:id/dossiers/:ref', ...garde, (req, res) => {
 r.delete('/projets/:id/dossiers/:ref', ...garde, (req, res) => {
   try { retirerDossier(Number(req.params.id), req.params.ref); res.json(lireProjet(Number(req.params.id))); }
   catch (e) { erreur(res, e); }
+});
+
+// Nos dossiers en un fichier (texte des dossiers, sans donnée personnelle), pour en écrire les mots-clés hors de Lucie.
+r.get('/export-lucie', ...garde, (req, res) => {
+  try {
+    res.setHeader('Content-Disposition', `attachment; filename="dossiers-pedagogiques-iip-${new Date().toISOString().slice(0, 10)}.json"`);
+    res.json(exporterNosDossiers());
+  } catch (e) { erreur(res, e); }
 });
 
 r.get('/bilan', ...garde, (req, res) => { try { res.json(bilanDossiers()); } catch (e) { erreur(res, e); } });

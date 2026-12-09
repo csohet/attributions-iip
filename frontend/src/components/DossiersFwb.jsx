@@ -309,6 +309,15 @@ export default function DossiersFwb() {
     try { await appel('/api/dossiers-fwb/relever', { method: 'POST' }); await lireBilan(); informer('Le relevé est lancé : la liste prend quelques minutes, puis toutes les fiches et leurs Word, une par seconde.'); }
     catch (e) { informer(`❌ ${e.message}`); }
   };
+  const exporterNos = async () => {
+    try {
+      const r = await fetch('/api/dossiers-fwb/export-lucie', { headers: authHeaders() });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
+      const url = URL.createObjectURL(await r.blob());
+      const a = Object.assign(document.createElement('a'), { href: url, download: `dossiers-pedagogiques-iip-${new Date().toISOString().slice(0, 10)}.json` });
+      a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) { informer(`❌ ${e.message}`); }
+  };
   const lancerImport = async id => {
     try {
       const [f, sections] = await Promise.all([telechargerWord(id), api.sections()]);
@@ -350,6 +359,8 @@ export default function DossiersFwb() {
       <div className="carte">
         <EnteteCarte icone={IconLibrary} titre="Les dossiers pédagogiques du supérieur"
           sous={der ? `Relevés sur le site du CPEONS — liste relue le ${date(der.debut)}` : 'Relevés sur le site du CPEONS — pas encore relevés'}>
+          {direction && <button className="bouton" onClick={exporterNos} title="Nos dossiers pédagogiques en un fichier, pour en écrire les mots-clés">
+            <IconDownload size={15} /> Exporter nos dossiers</button>}
           {direction && <button className="bouton" onClick={relever} disabled={bilan?.en_cours}>
             <IconRefresh size={15} /> {bilan?.en_cours ? 'Relevé en cours…' : 'Relever maintenant'}
           </button>}

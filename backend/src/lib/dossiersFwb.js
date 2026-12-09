@@ -381,6 +381,31 @@ export function dossiersLucie() {
   return [...parCode.values()];
 }
 
+/** NOS DOSSIERS, À EXPORTER : pour chaque code FWB de nos unités, la dernière année qui a un dossier importé — code, intitulé,
+ *  section, niveau et le texte du dossier ; pour chaque section, son code et ses unités. Aucune donnée personnelle. Sert à écrire
+ *  hors de Lucie les mots-clés de nos dossiers (`donnees/mots-cles-dp.json`). */
+export function exporterNosDossiers() {
+  const unites = [];
+  if (aDp()) {
+    const vus = new Set();
+    for (const u of db.prepare(`SELECT ue_num, annee_scolaire annee, ue_nom, ue_code_fwb, section, ue_niveau, ue_per_etudiants, ects, ue_dp FROM ue
+        WHERE TRIM(COALESCE(ue_code_fwb, '')) <> '' AND TRIM(COALESCE(ue_dp, '')) <> '' ORDER BY annee_scolaire DESC, ue_num`).all()) {
+      const code = normCode(u.ue_code_fwb);
+      if (vus.has(code)) continue;
+      vus.add(code);
+      unites.push({ code, ue_num: u.ue_num, annee: u.annee, intitule: u.ue_nom, section: u.section, niveau: u.ue_niveau,
+        periodes: u.ue_per_etudiants, ects: u.ects, texte: u.ue_dp });
+    }
+  }
+  let sections = [];
+  try {
+    sections = db.prepare(`SELECT code, libelle, code_fwb FROM section WHERE TRIM(COALESCE(code_fwb, '')) <> ''`).all()
+      .map(x => ({ code: normCode(x.code_fwb), section: x.code, intitule: x.libelle,
+        unites: unites.filter(u => u.section === x.code).map(u => ({ code: u.code, intitule: u.intitule })) }));
+  } catch { /* colonne absente */ }
+  return { produit_le: maintenant(), unites, sections };
+}
+
 export function ficheLucie(ueNum, annee) {
   const u = db.prepare(`SELECT ue_num, annee_scolaire annee, ue_nom, ue_code_fwb, section, ue_niveau, ue_per_etudiants, ects${aDp() ? ', ue_dp' : ''}
     FROM ue WHERE ue_num = ? AND annee_scolaire = ?`).get(ueNum, annee);
