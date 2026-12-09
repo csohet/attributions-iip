@@ -370,6 +370,7 @@ function Verification({ reference }) {
               {r.decision_le && <Ligne l="Date de la décision (Conseil des études)" v={jourFr(r.decision_le)} />}
               {r.note && <Ligne l="Note portée par la pièce" v={r.note} />}
               <Ligne l="Pièce émise le" v={jourFr(r.emise_le)} />
+              <Ligne l="Signée par" v={r.signataire} />
               <Ligne l="Par" v={r.etablissement} />
             </div>
           </div>

@@ -25,6 +25,7 @@ export function migrerAuthentique(dbx = db) {
   try { dbx.exec('ALTER TABLE piece_authentique ADD COLUMN decision_le TEXT'); } catch { /* déjà là */ }
   // 3.5.339 : la note que porte la pièce (attestation de réussite ou d'échec), lue par la vérification.
   try { dbx.exec('ALTER TABLE piece_authentique ADD COLUMN note TEXT'); } catch { /* déjà là */ }
+  try { dbx.exec('ALTER TABLE piece_authentique ADD COLUMN signataire TEXT'); } catch { /* déjà là */ }
   // 3.5.047 : les spécimens de la galerie s'y inscrivaient (« SPÉCIMEN Camille ») — ce ne sont pas des pièces. Retirés une fois.
   try { dbx.prepare("DELETE FROM piece_authentique WHERE personne LIKE '%SPÉCIMEN%' OR personne LIKE '%SPECIMEN%'").run(); } catch { /* déclencheurs absents hors requête */ }
   if (dbx === db) migre = true;
@@ -50,15 +51,15 @@ export function dateDeLaPiece(texte) {
 export const marqueDecision = d => (/^\d{4}-\d{2}-\d{2}/.test(String(d || '')) ? `<span class="date-decision" data-date="${String(d).slice(0, 10)}" hidden></span>` : '');
 /** La note que la pièce porte (« 14/20 », « 70 % », « NA ») ; `filigraner` la lit, la vérification l'affiche. */
 export const marqueNote = n => (n != null && String(n).trim() ? `<span class="note-piece" data-note="${esc(String(n).trim().slice(0, 20))}" hidden></span>` : '');
-export function enregistrerPiece({ reference, nature, objet, personne, date = null, decision = null, note = null }) {
+export function enregistrerPiece({ reference, nature, objet, personne, date = null, decision = null, note = null, signataire = null }) {
   try {
     migrerAuthentique();
     const u = utilisateurCourant();
-    db.prepare(`INSERT OR IGNORE INTO piece_authentique (reference, nature, objet, personne, emise_par, emise_le, decision_le, note)
-      VALUES (?,?,?,?,?, COALESCE(?, datetime('now')), ?, ?)`)
+    db.prepare(`INSERT OR IGNORE INTO piece_authentique (reference, nature, objet, personne, emise_par, emise_le, decision_le, note, signataire)
+      VALUES (?,?,?,?,?, COALESCE(?, datetime('now')), ?, ?, ?)`)
       .run(reference, net(nature) || 'Pièce de l’Institut', net(objet) || null, net(personne) || null, u?.nom || u?.email || null,
         /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : null, /^\d{4}-\d{2}-\d{2}$/.test(decision || '') ? decision : null,
-        note ? String(note).slice(0, 20) : null);
+        note ? String(note).slice(0, 20) : null, net(signataire) || null);
   } catch (e) { console.error('[authentique] registre :', e.message); }
 }
 
@@ -94,7 +95,7 @@ export const STYLE_AUTHENTICITE = `
 /** Ce que le portail doit connaître : les pièces pas encore transmises. */
 export function piecesATransmettre(limite = 500) {
   migrerAuthentique();
-  return db.prepare(`SELECT reference, nature, objet, personne, emise_le, decision_le, note FROM piece_authentique WHERE transmise_le IS NULL
+  return db.prepare(`SELECT reference, nature, objet, personne, emise_le, decision_le, note, signataire FROM piece_authentique WHERE transmise_le IS NULL
     ORDER BY emise_le LIMIT ?`).all(limite);
 }
 export function marquerTransmises(refs) {

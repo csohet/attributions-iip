@@ -14,6 +14,7 @@ import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../lib/api.js';
 import { TuileEtat } from './ui.jsx';
+import SignerPdf from './SignerPdf.jsx';
 
 const quand = d => {
   if (!d) return '—';
@@ -88,6 +89,7 @@ export default function RegistreEnvois() {
 
   return (
     <div className="space-y-3 text-sm">
+      <SignerPdf />
       <div>
         <div className="text-base font-semibold text-iip-blue">Registre des envois</div>
         <p className="text-slate-500 text-second">

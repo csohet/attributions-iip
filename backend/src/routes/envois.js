@@ -860,4 +860,34 @@ function corpsAvecDocument(message, signataire, htmlDoc) {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${mot}${doc}</body></html>`;
 }
 
+/* SIGNER ET AUTHENTIFIER UN PDF fait hors de Lucie : signature du directeur sous fac-similé, QR de vérification,
+   inscription au registre des pièces. Le directeur seul, puisque c'est sa signature. */
+r.post('/authentifier-pdf', authRequired, async (req, res) => {
+  if (!['admin', 'directeur'].includes(req.user?.role)) return res.status(403).json({ error: 'Réservé à la direction : la pièce porte la signature du directeur.' });
+  const objet = String(req.body?.objet || '').trim().slice(0, 300) || null;
+  let buffer;
+  try { buffer = Buffer.from(String(req.body?.pdf || ''), 'base64'); } catch { buffer = null; }
+  if (!buffer?.length) return res.status(400).json({ error: 'Aucun PDF reçu.' });
+  try {
+    let nature = String(req.body?.nature || '').trim().slice(0, 200);
+    if (!nature) {
+      const { PDFDocument } = await import('pdf-lib');
+      nature = String((await PDFDocument.load(buffer)).getTitle() || '').trim().slice(0, 200);
+    }
+    if (!nature) return res.status(400).json({ error: 'Ce PDF n’a pas de titre : indiquez la nature du document.' });
+    const { signerPdf } = await import('../lib/signerPdf.js');
+    const { identiteEtablissement } = await import('./config.js');
+    const signataire = `${identiteEtablissement().directeur}, directeur`;
+    const { pdf, reference } = await signerPdf(buffer, { nature, objet, signataire });
+    const nom = String(req.body?.nom || 'document.pdf').replace(/\.pdf$/i, '').replace(/[^\w.-]+/g, '_').slice(0, 80);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nom}_signe_${reference}.pdf"`);
+    res.setHeader('X-Reference', reference);
+    res.setHeader('Access-Control-Expose-Headers', 'X-Reference, Content-Disposition');
+    res.send(pdf);
+  } catch (e) {
+    res.status(422).json({ error: e.message });
+  }
+});
+
 export default r;

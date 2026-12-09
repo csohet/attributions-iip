@@ -145,6 +145,7 @@ for (const c of ['tfe TEXT', 'stage TEXT']) { try { db.exec(`ALTER TABLE espace_
 // 3.5.300 : la date de la décision que la pièce constate (Conseil des études), à côté de sa date d'émission.
 try { db.exec('ALTER TABLE authentique ADD COLUMN decision_le TEXT'); } catch { /* déjà là */ }
 try { db.exec('ALTER TABLE authentique ADD COLUMN note TEXT'); } catch { /* déjà là */ }
+try { db.exec('ALTER TABLE authentique ADD COLUMN signataire TEXT'); } catch { /* déjà là */ }
 db.exec(`CREATE TABLE IF NOT EXISTS ts_geste (id INTEGER PRIMARY KEY AUTOINCREMENT, etudiant_id INTEGER NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('question','remise')), tfe_id INTEGER, jalon_id INTEGER, nom TEXT, taille INTEGER, contenu BLOB,
   texte TEXT, cree_le TEXT NOT NULL DEFAULT (datetime('now')), releve_le TEXT, erreur TEXT, vu_le TEXT)`);
@@ -1258,7 +1259,7 @@ pub.get('/api/portail/verifier/:ref', (req, res) => {
   if (tropDEssais(ipDe(req), 120, res)) return res.status(429).json({ error: 'Trop de vérifications. Réessayez dans une heure.' });
   const ref = String(req.params.ref || '').trim().toUpperCase();
   if (!/^[A-Z0-9-]{6,40}$/.test(ref)) return res.json({ trouve: false });
-  const p = db.prepare('SELECT reference, nature, objet, personne, emise_le, decision_le, note FROM authentique WHERE reference = ?').get(ref);
+  const p = db.prepare('SELECT reference, nature, objet, personne, emise_le, decision_le, note, signataire FROM authentique WHERE reference = ?').get(ref);
   res.json(p ? { trouve: true, ...p, etablissement: 'Institut Ilya Prigogine' } : { trouve: false, reference: ref });
 });
 
@@ -1327,11 +1328,11 @@ int.post('/interne/reglements', (req, res) => {
 
 int.post('/interne/authentiques', (req, res) => {
   const l = Array.isArray(req.body?.pieces) ? req.body.pieces : [];
-  const i = db.prepare('INSERT OR IGNORE INTO authentique (reference, nature, objet, personne, emise_le, decision_le, note) VALUES (?,?,?,?,?,?,?)');
+  const i = db.prepare('INSERT OR IGNORE INTO authentique (reference, nature, objet, personne, emise_le, decision_le, note, signataire) VALUES (?,?,?,?,?,?,?,?)');
   db.transaction(() => { for (const x of l) if (x?.reference) i.run(String(x.reference).toUpperCase(), String(x.nature || ''),
     x.objet ? String(x.objet) : null, x.personne ? String(x.personne) : null, String(x.emise_le || ''),
     /^\d{4}-\d{2}-\d{2}/.test(String(x.decision_le || '')) ? String(x.decision_le).slice(0, 10) : null,
-    x.note ? String(x.note).slice(0, 20) : null); })();
+    x.note ? String(x.note).slice(0, 20) : null, x.signataire ? String(x.signataire).slice(0, 120) : null); })();
   res.json({ ok: true, n: l.length });
 });
 
