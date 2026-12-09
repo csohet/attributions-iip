@@ -76,7 +76,8 @@ r.post('/projets/:id/delivrer', ...garde, (req, res) => micro(req, res, async (i
 r.get('/projets/:id/attestations', ...garde, (req, res) => micro(req, res, async (id, p) => {
   const ids = String(req.query.apprenants || '').split(',').map(Number).filter(Boolean);
   const liste = ids.length ? listeApprenants(id).filter(a => ids.includes(a.id) && a.attestation) : null;
-  res.json({ html: await documentDelivrance(id, p, { apprenants: liste, supplement: req.query.supplement !== '0', specimen: req.query.specimen === '1' }) });
+  const pdf = await documentDelivrance(id, p, { apprenants: liste, supplement: req.query.supplement !== '0', specimen: req.query.specimen === '1' });
+  res.setHeader('Content-Disposition', 'inline; filename="Microcertification.pdf"'); res.type('application/pdf').send(pdf);
 }));
 r.post('/projets/:id/envoyer', ...garde, (req, res) => micro(req, res, async (id, p) => res.json({ ...(await envoyerAttestations(id, p, qui(req))), ...etatDelivrance(id) })));
 
@@ -99,7 +100,8 @@ r.get('/public/:jeton/micro/cahier', publique(async (id, p, req, res) => res.jso
 r.get('/public/:jeton/attestations', publique(async (id, p, req, res) => {
   const ids = String(req.query.apprenants || '').split(',').map(Number).filter(Boolean);
   const liste = ids.length ? listeApprenants(id).filter(a => ids.includes(a.id) && a.attestation) : null;
-  res.json({ html: await documentDelivrance(id, p, { apprenants: liste }) });
+  const pdf = await documentDelivrance(id, p, { apprenants: liste });
+  res.setHeader('Content-Disposition', 'inline; filename="Microcertification.pdf"'); res.type('application/pdf').send(pdf);
 }));
 r.get('/projets/:id/micro/esco', ...garde, (req, res) => micro(req, res, async () => res.json(await chercherEsco(req.query.q, req.query.type))));
 r.put('/projets/:id/micro/esco', ...garde, (req, res) => micro(req, res, (id, p) => { enregistrerEsco(id, req.body || {}, qui(req)); res.json(lireMicro(id, p)); }));

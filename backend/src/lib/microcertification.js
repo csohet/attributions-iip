@@ -445,95 +445,40 @@ export async function documentDelivrance(id, projet, { apprenants = null, supple
   const p = db.prepare(`SELECT * FROM fwb_projet WHERE id = ?`).get(id);
   if (!p) return null;
   const d = lireDonnees(p), A = d.volet_a || {}, C = d.volet_c || {}, E = d.europe || {};
-  const { envelopperDocument } = await import('./document.js');
   const { identiteEtablissement } = await import('../routes/config.js');
   const { logoCourant, signatureCourante, cachetCourant } = await import('./identite.js');
   const { qrSvg, urlVerification } = await import('./authentique.js');
   const { anneeDeTravail } = await import('../helpers/annee.js');
+  const { htmlAttestation, htmlSupplement } = await import('./microPieces.js');
+  const { poserSpecimen } = await import('./filigraneDocument.js');
+  const { rendrePdf } = await import('../services/pdf.js');
+  const { PDFDocument } = await import('pdf-lib');
   let etab = {}; try { etab = identiteEtablissement() || {}; } catch { /* */ }
   let annee = ''; try { annee = anneeDeTravail(); } catch { /* */ }
-  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const fr = x => (x ? String(x).slice(0, 10).split('-').reverse().join('/') : '……');
   const ues = (projet?.dossiers || []).filter(x => x.type === 'ue');
-  const codes = ues.map(u => u.code || (/^lucie:(\d+)/.exec(u.ref || '')?.[1] ? `UE ${/^lucie:(\d+)/.exec(u.ref)[1]}` : '')).filter(Boolean).join(', ') || '……';
-  const aa = acquisDe(d), ch = charge(d, projet?.totaux?.periodes || null);
-  const MODE = { presentiel: 'présentiel', distanciel: 'à distance', hybride: 'hybride' }[C.mode] || '……';
-  const intitule = E.intitule || p.nom;
-  const ville = etab.ville || 'Anderlecht';
-  const liste = (apprenants || listeApprenants(id).filter(a => a.attestation || specimen));
-  const pages = liste.map(a => {
-    const att = a.attestation || { numero: `${E.code_mc || 'MC/…'}/0000`, reference: 'SPÉCIMEN', delivree_le: aujourdhui() };
-    const ne = a.sexe === 'F' ? 'née' : a.sexe === 'M' ? 'né' : 'né·e';
-    const spec = /^SP[ÉE]CIMEN/.test(att.reference);
-    const qr = spec ? '' : qrSvg(urlVerification(att.reference));
-    const attestation = `<section class="mc-att">
-      <div class="mc-bandeau"><img class="mc-logo" src="${logoCourant()}" alt=""><div class="mc-cf">Communauté française de Belgique<br><b>${esc(etab.nom || 'Établissement d’enseignement pour adultes')}</b></div></div>
-      <div class="mc-titre"><div class="k">Enseignement ${ch.superieur ? 'supérieur' : 'secondaire'} pour adultes</div><h1>Attestation de microcertification</h1></div>
-      <p class="mc-vu">Vu le décret du 16 avril 1991 organisant l’Enseignement pour Adultes ;<br>Vu la Recommandation du Conseil de l’Union européenne du 16 juin 2022 relative à une approche européenne des microcertifications (2022/C 243/02) ;</p>
-      <p>Nous, Président·e et Membres du jury chargé de l’évaluation, déclarons que</p>
-      <p class="mc-nom">${esc(String(a.nom || '').toUpperCase())} ${esc(a.prenom || '')}${a.sexe ? ` (${esc(a.sexe)})` : ''}</p>
-      <p>${ne} à ${esc(a.lieu_naissance || '……')}${a.pays_naissance ? ` (${esc(a.pays_naissance)})` : ''}, le ${fr(a.naissance)},</p>
-      <p>a suivi les activités d’apprentissage du ou des dossiers pédagogiques ${esc(codes)}, domaine « ${esc(A.domaine_formation || '……')} », organisées par ${esc(etab.nom || '……')}, a satisfait à l’évaluation de l’ensemble des acquis d’apprentissage et obtient, en l’année ${esc(annee)}, la microcertification <b>${esc(att.numero)}</b> :</p>
-      <p class="mc-intitule">${esc(intitule)}</p>
-      <p>Épreuve réussie.</p>
-      <p class="mc-foi">En foi de quoi, nous lui avons délivré la présente attestation. Les acquis d’apprentissage, le niveau, la charge de travail, la forme de participation, le type d’évaluation et l’assurance qualité sont détaillés dans le Supplément Europass qui l’accompagne. Cette attestation n’atteste d’aucun grade académique.</p>
-      <p class="mc-fait">Fait à ${esc(ville)}, le ${fr(att.delivree_le)}.</p>
-      <div class="mc-sig">
-        <div><b>Le / La Président·e du jury,</b><div class="mc-sig-l"></div>${esc(C.president || '')}</div>
-        <div><b>Le Directeur / La Directrice,</b><div class="mc-sig-l"><img src="${signatureCourante()}" alt="" class="mc-signature"></div>${esc(etab.directeur || '')}</div>
-        <div><b>Cachet de l’établissement</b><div class="mc-sig-l"><img src="${cachetCourant()}" alt="" class="mc-cachet"></div></div>
-        <div><b>Le / La titulaire,</b><div class="mc-sig-l"></div>${esc(a.prenom || '')} ${esc(String(a.nom || '').toUpperCase())}</div>
-      </div>
-      <div class="mc-auth">${qr ? `<div class="mc-qr">${qr}</div>` : ''}<div><b>Identifiant ${esc(att.numero)}</b><br>${spec ? 'SPÉCIMEN — pièce sans valeur : à la délivrance réelle, un QR mène ici à la vérification, sans aucun nom.' : `Pièce vérifiable · réf. ${esc(att.reference)}<br><span>${esc(urlVerification(att.reference))}</span>`}</div></div>
-    </section>`;
-    const trans = (a.transversales || []).length ? `<p><b>Compétences transversales attestées :</b> ${a.transversales.map(esc).join(' · ')}.</p>` : '';
-    const sup = !supplement ? '' : `<section class="mc-sup">
-      <div class="mc-sup-tete"><div>BELGIQUE · FÉDÉRATION WALLONIE-BRUXELLES · ENSEIGNEMENT POUR ADULTES</div>
-        <h2>Supplément descriptif de la microcertification (*)</h2><div class="s">Microcertification ${esc(att.numero)} — accompagne l’attestation réf. ${esc(att.reference)}</div></div>
-      <h3>1. Intitulé de la microcertification</h3><p>${esc(intitule)}</p>
-      <h3>2. Traduction de l’intitulé</h3><p>${esc(E.intitule_en || '—')} <i>(cette traduction n’a pas de valeur légale)</i></p>
-      <h3>3. Profil des aptitudes et compétences</h3><p>À l’issue de la microcertification, le ou la titulaire est capable de :</p>
-      <ul>${aa.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${trans}
-      ${(d.esco?.competences || []).length ? `<p><b>Correspondance avec la classification européenne ESCO :</b> ${d.esco.competences.map(x => esc(x.titre)).join(' · ')}.</p>` : ''}
-      <h3>4. Éventail des professions accessibles</h3><p>${esc(E.professions || '—')}</p>
-      ${(d.esco?.metiers || []).length ? `<p><b>Métiers ESCO :</b> ${d.esco.metiers.map(x => esc(x.titre)).join(' · ')}.</p>` : ''}
-      <h3>5. Base officielle de la microcertification</h3>
-      <table class="kv">
-        <tr><th>Organisme délivrant</th><td>${esc(etab.nom || '')}, établissement d’enseignement pour adultes subventionné par la Fédération Wallonie-Bruxelles</td></tr>
-        <tr><th>Autorité chargée de la reconnaissance</th><td>Fédération Wallonie-Bruxelles — Direction de l’Enseignement pour adultes</td></tr>
-        <tr><th>Niveau</th><td>${esc([E.niveau_cec && `CEC ${E.niveau_cec}`, E.niveau_cfc && `CFC ${E.niveau_cfc}`].filter(Boolean).join(' · ') || 'non positionné')}</td></tr>
-        <tr><th>Conditions d’octroi</th><td>${esc(C.conditions_reussite || 'Réussite de l’épreuve finale portant sur tous les acquis d’apprentissage.')}</td></tr>
-        <tr><th>Accès au niveau suivant</th><td>${esc(E.empilabilite || '—')}</td></tr>
-        <tr><th>Accords internationaux</th><td>${esc(E.accords || 'néant')}</td></tr>
-        <tr><th>Base légale</th><td>Décret du 16 avril 1991 organisant l’Enseignement pour Adultes ; Recommandation du Conseil de l’UE du 16 juin 2022 (2022/C 243/02) ; dossiers pédagogiques ${esc(codes)}</td></tr>
-      </table>
-      <h3>6. Modes d’obtention</h3>
-      <table class="lst"><thead><tr><th>Enseignement et formation</th><th class="r">Durée</th></tr></thead><tbody>
-        <tr><td>Enseignement et formation dispensés dans l’établissement</td><td class="r">${ch.contact != null ? `${String(ch.contact).replace('.', ',')} h · ${ch.periodes} périodes` : '—'}</td></tr>
-        <tr><td>Travail personnel, étude comprise</td><td class="r">${ch.autonome != null ? `${String(ch.autonome).replace('.', ',')} h` : '—'}</td></tr>
-        <tr class="t"><td>Durée totale</td><td class="r">${ch.total != null ? `${String(ch.total).replace('.', ',')} h` : '—'}</td></tr>
-      </tbody></table>
-      <table class="kv">
-        <tr><th>Crédits ECTS</th><td>${ch.superieur && ch.ects != null ? String(ch.ects).replace('.', ',') : 'non applicable (enseignement secondaire)'}</td></tr>
-        <tr><th>Forme de participation</th><td>${esc(MODE)}</td></tr>
-        <tr><th>Type d’évaluation</th><td>${esc(C.type_evaluation || '—')}</td></tr>
-        <tr><th>Assurance qualité</th><td>${esc(C.assurance_qualite || '—')}</td></tr>
-        <tr><th>Conditions d’admission</th><td>${esc(C.prerequis || '—')}</td></tr>
-      </table>
-      <h3>7. Informations complémentaires</h3>
-      <p>${A.partenaire ? `Formation organisée en partenariat avec ${esc(A.partenaire)}. ` : ''}Langue d’enseignement : ${esc(E.langue || 'français')}. Dossiers pédagogiques de référence : ${esc(codes)} — disponibles sur demande auprès de l’établissement.${E.informations ? ` ${esc(E.informations)}` : ''}</p>
-      <p class="mc-fait">Fait à ${esc(ville)}, le ${fr(att.delivree_le)}. — ${esc(etab.directeur || '')}, directeur / directrice</p>
-      <p class="mc-note">(*) Ce document fournit des informations complémentaires sur le certificat ; il n’a en lui-même aucune valeur légale. Le format de la description est basé sur la Résolution du Conseil 93/C 49/01 du 3 décembre 1992 relative à la transparence des qualifications et sur la Décision (UE) 2018/646 relative à Europass. Plus d’informations : europass.europa.eu</p>
-    </section>`;
-    return attestation + sup;
-  });
-  const html = pages.join('<div class="saut"></div>') || '<p>Aucune attestation délivrée.</p>';
-  const doc = envelopperDocument({ html, titre: `Microcertification — ${intitule}`, styles: STYLES_KIT + STYLES_DELIVRANCE, entete: false });
-  const essai = liste.length > 0 && liste.every(a => a.essai);
-  if (essai && !p.modele) { const { poserSpecimen } = await import('./filigraneDocument.js'); return poserSpecimen(await doc, 'SPÉCIMEN — ESSAI'); }
-  if (!p.modele && !specimen) return doc;
-  const { poserSpecimen } = await import('./filigraneDocument.js');
-  return poserSpecimen(await doc, p.modele ? 'SPÉCIMEN — MODÈLE' : 'SPÉCIMEN');
+  const codeDe = u => u.code || (/^lucie:(\d+)/.exec(u.ref || '')?.[1] ? `UE ${/^lucie:(\d+)/.exec(u.ref)[1]}` : '');
+  const codes = ues.map(codeDe).filter(Boolean).join(', ') || '……';
+  const aa = acquisDe(d), ch = charge(d, projet?.totaux?.periodes || periodesDuProjet(id));
+  const c = { etab, logo: logoCourant(), signature: signatureCourante(), cachet: cachetCourant(), annee, codes, domaine: A.domaine_formation || '……',
+    intitule: E.intitule || p.nom, superieur: ch.superieur, president: C.president || '', d, ch,
+    ues: ues.length ? [{ code: ues.map(codeDe).filter(Boolean).join(', '), libelle: ues.map(u => u.libelle).join(' · '), acquis: aa }] : [] };
+  let liste = apprenants || listeApprenants(id).filter(a => a.attestation || specimen);
+  liste = liste.map(a => (a.attestation ? a : { ...a, attestation: { numero: `${E.code_mc || 'MC/…'}/SPÉCIMEN`, reference: 'SPECIMEN', delivree_le: aujourdhui() } }));
+  if (!liste.length) throw Object.assign(new Error('Aucune attestation à imprimer.'), { status: 404 });
+  const final = await PDFDocument.create();
+  for (const a of liste) {
+    const spec = /^SPECIMEN/.test(a.attestation.reference);
+    const qr = spec ? '' : qrSvg(urlVerification(a.attestation.reference));
+    const marque = p.modele ? 'SPÉCIMEN — MODÈLE' : a.essai ? 'SPÉCIMEN — ESSAI' : spec ? 'SPÉCIMEN' : null;
+    const pieces = [htmlAttestation({ ...c, qr }, a)];
+    if (supplement) pieces.push(htmlSupplement({ ...c, qr }, a));
+    for (const h of pieces) {
+      const buf = await rendrePdf(marque ? poserSpecimen(h, marque) : h, { pageCss: true });
+      const doc = await PDFDocument.load(buf);
+      for (const pg of await final.copyPages(doc, doc.getPageIndices())) final.addPage(pg);
+    }
+  }
+  return Buffer.from(await final.save());
 }
 
 export const STYLES_DELIVRANCE = `
@@ -568,8 +513,7 @@ export async function envoyerAttestations(id, projet, par) {
   const fait = [], echecs = [];
   for (const a of aEnvoyer) {
     try {
-      const html = await documentDelivrance(id, projet, { apprenants: [a] });
-      const pdf = await rendrePdf(html);
+      const pdf = await documentDelivrance(id, projet, { apprenants: [a] });
       const corps = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #D9E3EC">
         <div style="background:#0D2B4E;color:#fff;padding:16px 22px"><div style="font-size:11px;letter-spacing:.14em;color:#9CC9EC;font-weight:bold">ENSEIGNEMENT POUR ADULTES</div>
           <div style="font-size:18px;font-weight:bold;margin-top:4px">${esc(etab.nom || '')}</div></div>
