@@ -19,6 +19,7 @@
  */
 import db from '../db/index.js';
 import { normCode } from './dossiersFwb.js';
+import { motsClesDe } from './motsClesDossiers.js';
 
 /* ── LES MOTS ──────────────────────────────────────────────────────────── */
 const VIDES = new Set(`a au aux avec ce ces cet cette dans de des du elle en et eux il ils je la le les leur leurs lui ma mais me
@@ -77,7 +78,7 @@ export function mots(texte) {
 }
 
 /* ── L'INDEX ───────────────────────────────────────────────────────────── */
-const POIDS = { titre: 6, acquis: 3, programme: 2, finalites: 2, reste: 1 };
+const POIDS = { titre: 6, cles: 5, acquis: 3, programme: 2, finalites: 2, reste: 1 };
 
 // Les rubriques d'un texte à marques « ## » (analyse de l'import, dossier de Lucie).
 function rubriques(texte) {
@@ -91,14 +92,14 @@ function rubriques(texte) {
   return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.join('\n')]));
 }
 
-function champsDe(titre, det, texte, acquisListe = []) {
+function champsDe(titre, det, texte, acquisListe = [], cles = []) {
   const R = rubriques(det);
   const acquis = R["Acquis d'apprentissage"] || acquisListe.join('\n');
   const programme = R.Programme || '';
   const finalites = R['Finalités'] || '';
   // Le reste : le texte entier, moins ce qui est déjà compté dans un champ plus lourd.
   const deja = acquis.length + programme.length + finalites.length;
-  return { titre, acquis, programme, finalites, reste: deja ? (texte && texte.length > deja * 1.5 ? texte : '') : (texte || '') };
+  return { titre, cles: cles.join('\n'), acquis, programme, finalites, reste: deja ? (texte && texte.length > deja * 1.5 ? texte : '') : (texte || '') };
 }
 
 let INDEX = null;
@@ -121,7 +122,7 @@ function construire() {
     docs.push({ ref: String(d.id), source: 'cpeons', type: d.type, code: d.code, code_norm: d.code_norm, libelle: d.libelle,
       niveau: d.niveau, per_eleves: d.per_eleves, per_prof: d.per_prof, ects: a?.ue?.ects ?? null, date_approbation: d.date_approbation,
       archive: !!d.archive_source, disparu: !!d.disparu_le, lu: !!d.texte,
-      champs: champsDe(titre, a?.ue?.ue_det, d.texte, (a?.acquis || []).map(x => x.description)) });
+      mots_cles: motsClesDe(d.code), champs: champsDe(titre, a?.ue?.ue_det, d.texte, (a?.acquis || []).map(x => x.description), motsClesDe(d.code)) });
   }
   // Les dossiers de Lucie dont le CPEONS n'a pas le texte : la dernière année qui a un dossier importé.
   try {
@@ -134,7 +135,7 @@ function construire() {
       docs.push({ ref: `lucie:${u.ue_num}:${u.annee}`, source: 'lucie', type: 'ue', code: u.ue_code_fwb, code_norm: code, libelle: u.ue_nom,
         niveau: u.ue_niveau, per_eleves: u.ue_per_etudiants, per_prof: null, ects: u.ects ?? null, date_approbation: null,
         archive: false, disparu: false, lu: true, ue_num: u.ue_num, annee: u.annee,
-        champs: champsDe(u.ue_nom, u.ue_dp, u.ue_dp.replace(/^#+\s*/gm, '')) });
+        mots_cles: motsClesDe(u.ue_code_fwb), champs: champsDe(u.ue_nom, u.ue_dp, u.ue_dp.replace(/^#+\s*/gm, ''), [], motsClesDe(u.ue_code_fwb)) });
     }
   } catch { /* colonne absente */ }
 
@@ -186,7 +187,7 @@ function termes(texte) {
   return out;
 }
 
-const NOM_CHAMP = { titre: 'intitulé', acquis: 'acquis', programme: 'programme', finalites: 'finalités', reste: 'texte' };
+const NOM_CHAMP = { titre: 'intitulé', cles: 'mots-clés', acquis: 'acquis', programme: 'programme', finalites: 'finalités', reste: 'texte' };
 
 // Les lignes qui portent le plus de mots du projet : acquis et programme d'abord.
 function extraits(d, T) {
@@ -236,7 +237,7 @@ export function chercherProjet({ description = '', motsCles = '', type = '', per
   const directs = [...T].filter(([, t]) => !t.famille).map(([r]) => r);
   const resultats = candidats.slice(0, limite).map(({ d, score, portes }) => ({
     ref: d.ref, source: d.source, type: d.type, code: d.code, libelle: d.libelle, niveau: d.niveau, per_eleves: d.per_eleves,
-    per_prof: d.per_prof, ects: d.ects, date_approbation: d.date_approbation, archive: d.archive, lu: d.lu,
+    per_prof: d.per_prof, ects: d.ects, date_approbation: d.date_approbation, archive: d.archive, lu: d.lu, mots_cles: d.mots_cles,
     pertinence: Math.round(100 * score / max),
     mots: [...new Set(portes.map(r => T.get(r).mot))],
     couverture: directs.length ? Math.round(100 * directs.filter(r => d.tf.has(r)).length / directs.length) : 0,

@@ -69,8 +69,8 @@ r.get('/bilan', ...garde, (req, res) => { try { res.json(bilanDossiers()); } cat
 
 r.get('/', ...garde, (req, res) => {
   try {
-    const { q, type, archive, nos, plein, page } = req.query;
-    res.json(chercherDossiers({ q, type, archive, nos: nos === '1', plein: plein === '1', page: Math.max(0, Number(page) || 0) }));
+    const { q, type, archive, nos, plein, cle, page } = req.query;
+    res.json(chercherDossiers({ q, type, archive, nos: nos === '1', plein: plein === '1', cle: String(cle || '').slice(0, 120), page: Math.max(0, Number(page) || 0) }));
   } catch (e) { erreur(res, e); }
 });
 

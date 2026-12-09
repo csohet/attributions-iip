@@ -157,8 +157,20 @@ function DossierEnRubriques({ d }) {
   </div>;
 }
 
+/* LES MOTS-CLÉS D'UN DOSSIER : des pastilles ; un clic cherche les dossiers qui portent le même mot-clé. */
+export function MotsCles({ mots = [], max = 99, onCle, className = '' }) {
+  if (!mots?.length) return null;
+  return (
+    <span className={`inline-flex flex-wrap gap-1 ${className}`}>
+      {mots.slice(0, max).map(m => (
+        <button key={m} type="button" title={`Les dossiers qui portent « ${m} »`} onClick={e => { e.stopPropagation(); onCle?.(m); }}
+          className="text-mention px-1.5 py-px border border-slate-300 text-slate-600 hover:border-iip-blue hover:text-iip-blue">{m}</button>))}
+      {mots.length > max && <span className="text-mention text-slate-400">+{mots.length - max}</span>}
+    </span>);
+}
+
 /* ── LA FICHE D'UN DOSSIER ─────────────────────────────────────────────── */
-function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
+function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
   const [d, setD] = useState(null);
   const [erreur, setErreur] = useState('');
   // Un dossier de Lucie (seconde source) s'ouvre par « lucie:<ue>:<année> ».
@@ -203,6 +215,8 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
           <span><span className="text-slate-500">Périodes professeur</span> {nombre(d.per_prof)}</span>
           <Mention d={d} />
         </div>}
+        {d.mots_cles?.length > 0 && <div className="flex items-baseline gap-2"><span className="text-second text-slate-500 flex-none">Mots-clés</span>
+          <MotsCles mots={d.mots_cles} onCle={onCle} /></div>}
         {d.erreur && <Encadre etat="surveiller" titre="Le Word n’a pas pu être lu entièrement">{d.erreur}</Encadre>}
         {!d.detail_le && <Encadre etat="disponible">Le site du CPEONS n’a pas répondu : la fiche et le Word de ce dossier seront lus au prochain passage.</Encadre>}
 
@@ -264,7 +278,7 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
 export default function DossiersFwb() {
   const [bilan, setBilan] = useState(null);
   const [liste, setListe] = useState({ total: 0, lignes: [] });
-  const [filtre, setFiltre] = useState({ q: '', type: '', plein: false, nos: false, page: 0 });
+  const [filtre, setFiltre] = useState({ q: '', type: '', plein: false, nos: false, cle: '', page: 0 });
   const [ouvert, setOuvert] = useState(null);
   const [importer, setImporter] = useState(null);   // { fichiers, sections }
   const [erreur, setErreur] = useState('');
@@ -285,7 +299,7 @@ export default function DossiersFwb() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      const p = new URLSearchParams({ q: filtre.q, type: filtre.type, page: filtre.page, plein: filtre.plein ? 1 : 0, nos: filtre.nos ? 1 : 0 });
+      const p = new URLSearchParams({ q: filtre.q, type: filtre.type, page: filtre.page, plein: filtre.plein ? 1 : 0, nos: filtre.nos ? 1 : 0, cle: filtre.cle });
       appel(`/api/dossiers-fwb?${p}`).then(setListe).catch(e => setErreur(e.message));
     }, 250);
     return () => clearTimeout(t);
@@ -302,11 +316,13 @@ export default function DossiersFwb() {
     } catch (e) { informer(`❌ ${e.message}`); }
   };
   const regler = (k, v) => setFiltre(f => ({ ...f, [k]: v, page: k === 'page' ? v : 0 }));
+  // Un mot-clé cliqué, où qu'il soit : le catalogue, filtré sur les dossiers qui le portent.
+  const chercherCle = m => { setOuvert(null); setFace('catalogue'); setFiltre(f => ({ ...f, cle: m, q: '', page: 0 })); };
   const pages = Math.max(1, Math.ceil(liste.total / 50));
   const der = bilan?.releves?.find(r => r.nature === 'liste');
 
   const fiche = <>
-    {ouvert && <FicheDossier id={ouvert} onOuvrir={setOuvert} onFermer={() => setOuvert(null)} onImporter={lancerImport} />}
+    {ouvert && <FicheDossier id={ouvert} onOuvrir={setOuvert} onFermer={() => setOuvert(null)} onImporter={lancerImport} onCle={chercherCle} />}
     {importer && <DPImportModal annee={getAnnee()} sections={importer.sections} fichiersInitiaux={importer.fichiers}
       onClose={() => setImporter(null)} onSaved={() => setImporter(null)} />}
   </>;
@@ -319,7 +335,7 @@ export default function DossiersFwb() {
     <div className="space-y-5">
       {onglets}
       <div className={face === 'projet' ? '' : 'hidden'}>
-        <MoteurProjet onOuvrir={setOuvert} depart={depart} onProjetGarde={id => setProjet(id)} />
+        <MoteurProjet onOuvrir={setOuvert} depart={depart} onProjetGarde={id => setProjet(id)} MotsCles={MotsCles} />
       </div>
       {face === 'projets' && <MesProjets onOuvrir={setOuvert} choisi={projet} onChoisir={setProjet}
         onRelancer={p => { setDepart({ description: p.description, mots_cles: p.mots_cles, t: Date.now() }); setFace('projet'); }} />}
@@ -399,6 +415,12 @@ export default function DossiersFwb() {
             <label className="flex-none flex items-center gap-1.5 text-sm whitespace-nowrap"><input type="checkbox" checked={filtre.plein} onChange={e => regler('plein', e.target.checked)} /> dans le texte du Word</label>
             <label className="flex-none flex items-center gap-1.5 text-sm whitespace-nowrap"><input type="checkbox" checked={filtre.nos} onChange={e => regler('nos', e.target.checked)} /> nos dossiers</label>
           </div>
+          {filtre.cle && <div className="flex items-center gap-2 text-second text-slate-600">
+            <span>Mot-clé :</span>
+            <span className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-0.5 rounded-full bg-white border border-slate-300 text-iip-texte">
+              {filtre.cle}<button type="button" onClick={() => regler('cle', '')} title="Retirer le mot-clé" className="text-slate-400 hover:text-slate-700">×</button></span>
+            <span>— {nombre(liste.total)} dossier{liste.total > 1 ? 's' : ''}</span>
+          </div>}
           {liste.lucie?.length > 0 && (filtre.q || filtre.nos) && <div>
             <h3 className="intertitre">Dans Lucie ({liste.lucie.length})</h3>
             <Tableau dense>
@@ -420,7 +442,8 @@ export default function DossiersFwb() {
             <tbody>{liste.lignes.map(l => (
               <Tr key={l.id} className="cursor-pointer" onClick={() => setOuvert(l.id)}>
                 <Td className="whitespace-nowrap">{l.code}</Td>
-                <Td>{l.type === 'section' && <span className="text-slate-500">Section · </span>}{l.libelle}</Td>
+                <Td>{l.type === 'section' && <span className="text-slate-500">Section · </span>}{l.libelle}
+                  <MotsCles mots={l.mots_cles} max={6} onCle={chercherCle} className="mt-0.5 flex" /></Td>
                 <Td className="whitespace-nowrap">{date(l.date_approbation)}</Td>
                 <Td align="droite">{nombre(l.per_eleves)}</Td>
                 <Td align="droite">{nombre(l.per_prof)}</Td>

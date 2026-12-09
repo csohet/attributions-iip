@@ -26,6 +26,7 @@ import JSZip from 'jszip';
 import { parseDossierPedagogique, pdfEnTexte } from '../parseDossierPedagogique.js';
 import { estDocAncien, docEnDocx } from '../services/docx-to-pdf.js';
 import { analyserFichier } from './texteCorpus.js';
+import { motsClesDe, codesDuMotCle, nombreMotsCles } from './motsClesDossiers.js';
 
 const SITE = 'https://www.cpeons.be';
 const NIVEAU = 'SU';
@@ -415,7 +416,7 @@ export function bilanDossiers() {
     return { ...c, trouve: exact, autres_versions: memeBase.filter(d => d !== exact).map(d => ({ id: d.id, code: d.code, date_approbation: d.date_approbation })),
       lucie: lucie.get(c.code) || null };
   });
-  return { ...n, releves, en_cours: !!enCours, nos };
+  return { ...n, releves, en_cours: !!enCours, nos, mots_cles: nombreMotsCles() };
 }
 
 function chercherLucie({ q, type, nos, plein }) {
@@ -428,8 +429,10 @@ function chercherLucie({ q, type, nos, plein }) {
     .sort((a, b) => a.code.localeCompare(b.code));
 }
 
-export function chercherDossiers({ q = '', type = '', archive = '', nos = false, plein = false, page = 0, parPage = 50 } = {}) {
+export function chercherDossiers({ q = '', type = '', archive = '', nos = false, plein = false, cle = '', page = 0, parPage = 50 } = {}) {
   const ou = [`source = 'cpeons'`], p = [];
+  // Un mot-clé cliqué : les dossiers qui le portent.
+  if (cle) { const c = codesDuMotCle(cle); ou.push(c.length ? `code_norm IN (${c.map(() => '?').join(', ')})` : '0'); p.push(...c); }
   const mots = String(q).trim();
   if (mots) {
     const code = normCode(mots);
@@ -445,8 +448,9 @@ export function chercherDossiers({ q = '', type = '', archive = '', nos = false,
   const lignes = db.prepare(`SELECT id, type, code, libelle, niveau, date_approbation, date_cloture, per_eleves, per_prof,
       archive_source, fichier_nom, analyse_le IS NOT NULL analyse, erreur, disparu_le, modifie_le, premier_vu_le
     FROM fwb_dossier WHERE ${where} ORDER BY COALESCE(date_approbation, '') DESC, code LIMIT ? OFFSET ?`)
-    .all(...p, parPage, page * parPage);
-  return { total, lignes, lucie: chercherLucie({ q, type, nos, plein }) };
+    .all(...p, parPage, page * parPage).map(l => ({ ...l, mots_cles: motsClesDe(l.code) }));
+  const lucie = cle ? [] : chercherLucie({ q, type, nos, plein }).map(l => ({ ...l, mots_cles: motsClesDe(l.code) }));
+  return { total, lignes, lucie };
 }
 
 /** Une fiche ouverte avant son tour se relit tout de suite (sa page et son Word), puis elle sort du lot. */
@@ -482,7 +486,7 @@ export function ficheDossier(id) {
     .all(d.code_base, d.id);
   const chezNous = nosCodes().filter(c => baseCode(c.code) === d.code_base);
   const { analyse_json, signature, ...reste } = d;
-  return { ...reste, analyse, liens, versions, chez_nous: chezNous, lien_site: `${SITE}/dossiers-pedagogiques/${d.type === 'section' ? 'section' : 'unite-enseignement'}/${d.source_id}` };
+  return { ...reste, analyse, liens, versions, chez_nous: chezNous, mots_cles: motsClesDe(d.code), lien_site: `${SITE}/dossiers-pedagogiques/${d.type === 'section' ? 'section' : 'unite-enseignement'}/${d.source_id}` };
 }
 
 export function fichierDossier(id) {

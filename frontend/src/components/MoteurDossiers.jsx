@@ -58,7 +58,7 @@ function FenetreGarder({ refs, projet, onFermer, onGarde }) {
 }
 
 /* ── LE MOTEUR ─────────────────────────────────────────────────────────── */
-export function MoteurProjet({ onOuvrir, depart, onProjetGarde }) {
+export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles }) {
   const [q, setQ] = useState({ description: '', mots_cles: '', type: '', per_min: '', per_max: '', depuis: '', archives: true, non_lus: false });
   const [res, setRes] = useState(null);
   const [cherche, setCherche] = useState(false);
@@ -145,7 +145,14 @@ export function MoteurProjet({ onOuvrir, depart, onProjetGarde }) {
                   </span>
                   {direction && <input type="checkbox" aria-label="Cocher pour le garder" checked={coches.has(d.ref)} onChange={() => basculer(d.ref)} />}
                 </span>}>
-                <div className="flex flex-wrap gap-1.5 mb-1.5">{d.mots.map(m => <span key={m} className="text-mention px-1.5 py-0.5 border border-slate-300 text-slate-600">{m}</span>)}</div>
+                <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                  <span className="text-mention text-slate-400 uppercase tracking-wide">porte</span>
+                  {d.mots.map(m => <span key={m} className="text-mention px-1.5 py-0.5 text-white" style={{ background: 'var(--c-principal)' }}>{m}</span>)}
+                </div>
+                {d.mots_cles?.length > 0 && MotsCles && <div className="flex items-baseline gap-1.5 mb-1.5">
+                  <span className="text-mention text-slate-400 uppercase tracking-wide flex-none">mots-clés</span>
+                  <MotsCles mots={d.mots_cles} max={8} onCle={m => regler('mots_cles', `${q.mots_cles} ${m}`.trim())} />
+                </div>}
                 {d.extraits.map((x, i) => (
                   <p key={i} className="text-second text-slate-600 leading-snug mb-1"><span className="text-slate-400 uppercase text-mention tracking-wide mr-2">{x.champ}</span>{x.texte}</p>))}
               </LigneEtat>))}
