@@ -313,14 +313,15 @@ export default function DossiersFwb() {
           </button>}
         </EnteteCarte>
         {bilan && <div className="p-4 space-y-4">
-          <div className="flex flex-wrap gap-3">
-            <TuileEtat taille="compacte" valeur={nombre(bilan.total)} libelle="dossiers"
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <TuileEtat etat="fort" valeur={nombre(bilan.total)} libelle="dossiers au catalogue"
               precision={`${nombre(bilan.sections)} sections, ${nombre(bilan.ues)} unités`} />
-            <TuileEtat taille="compacte" valeur={nombre(bilan.analyses)} libelle="Word lus"
+            <TuileEtat etat="reussi" valeur={nombre(bilan.analyses)} libelle="Word lus"
               precision={`${nombre(bilan.avec_fichier)} fichiers relevés`} />
-            <TuileEtat taille="compacte" etat={bilan.a_relire ? 'disponible' : 'reussi'} valeur={nombre(bilan.a_relire)} libelle="fiches à relire"
-              precision={bilan.en_cours ? 'une par seconde, avec son Word' : 'relues par « Relever maintenant », sinon 300 par heure en production'} />
-            <TuileEtat taille="compacte" etat={bilan.erreurs ? 'surveiller' : 'neutre'} valeur={nombre(bilan.erreurs)} libelle="Word illisibles" />
+            <TuileEtat etat={bilan.a_relire ? 'disponible' : 'reussi'} valeur={nombre(bilan.a_relire)} libelle="fiches à relire"
+              precision={bilan.en_cours ? 'une par seconde, avec son Word' : 'lues par « Relever maintenant », ou à l’ouverture'} />
+            <TuileEtat etat={bilan.erreurs ? 'surveiller' : 'neutre'} valeur={nombre(bilan.erreurs)} libelle="Word illisibles"
+              precision="à télécharger depuis leur fiche" />
           </div>
           {bilan.plus_recent && <Encadre etat="surveiller" titre={`Le dossier le plus récent du site date du ${date(bilan.plus_recent)}`}>
             Le CPEONS ne publie plus de nouveau dossier depuis : un dossier approuvé après cette date n’est pas dans la base.
