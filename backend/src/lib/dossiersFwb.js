@@ -104,6 +104,8 @@ export function migrerDossiersFwb() {
   `);
   // Le dossier mis en page (titres et tableaux du Word), pour le lire comme dans Lucie.
   if (!db.prepare(`PRAGMA table_info(fwb_dossier)`).all().some(c => c.name === 'html')) db.exec(`ALTER TABLE fwb_dossier ADD COLUMN html TEXT`);
+  // Le réseau d'origine du dossier (CPEONS, FeLSI, WBE, SeGEC…) : montré dans les listes, jamais dans les titres.
+  if (!db.prepare(`PRAGMA table_info(fwb_dossier)`).all().some(c => c.name === 'reseau')) db.exec(`ALTER TABLE fwb_dossier ADD COLUMN reseau TEXT NOT NULL DEFAULT 'CPEONS'`);
 }
 
 async function lire(url, { binaire = false } = {}) {
@@ -352,7 +354,7 @@ function prevenir(touches) {
   const lignes = les.slice(0, 20).map(t => `<li>${t.code} — ${t.libelle || ''} (${t.quoi})</li>`).join('');
   try {
     db.prepare(`INSERT INTO lucie_notification (type, titre, corps, lien, cible_role, cree_par) VALUES ('dp_fwb', ?, ?, ?, 'admin', 'Lucie')`)
-      .run(`${les.length} dossier(s) pédagogique(s) de nos sections ${les.length > 1 ? 'ont' : 'a'} changé au CPEONS`,
+      .run(`${les.length} dossier(s) pédagogique(s) de nos sections ${les.length > 1 ? 'ont' : 'a'} changé dans la base des dossiers`,
         `<ul>${lignes}</ul>`, '/configuration?onglet=dossiers-fwb');
   } catch (e) { console.error('[dossiers FWB] notification :', e.message); }
 }
@@ -470,11 +472,11 @@ export function chercherDossiers({ q = '', type = '', archive = '', nos = false,
   if (nos) { const b = nosBases(); ou.push(b.length ? `code_base IN (${b.map(() => '?').join(', ')})` : '0'); p.push(...b); }
   const where = ou.join(' AND ');
   const total = db.prepare(`SELECT COUNT(*) n FROM fwb_dossier WHERE ${where}`).get(...p).n;
-  const lignes = db.prepare(`SELECT id, type, code, libelle, niveau, date_approbation, date_cloture, per_eleves, per_prof,
+  const lignes = db.prepare(`SELECT id, reseau, type, code, libelle, niveau, date_approbation, date_cloture, per_eleves, per_prof,
       archive_source, fichier_nom, analyse_le IS NOT NULL analyse, erreur, disparu_le, modifie_le, premier_vu_le
     FROM fwb_dossier WHERE ${where} ORDER BY COALESCE(date_approbation, '') DESC, code LIMIT ? OFFSET ?`)
     .all(...p, parPage, page * parPage).map(l => ({ ...l, mots_cles: motsClesDe(l.code) }));
-  const lucie = cle ? [] : chercherLucie({ q, type, nos, plein }).map(l => ({ ...l, mots_cles: motsClesDe(l.code) }));
+  const lucie = cle ? [] : chercherLucie({ q, type, nos, plein }).map(l => ({ ...l, reseau: 'Lucie', mots_cles: motsClesDe(l.code) }));
   return { total, lignes, lucie };
 }
 

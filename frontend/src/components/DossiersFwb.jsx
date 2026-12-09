@@ -13,7 +13,7 @@ import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, Encadre,
 import { DPImportModal } from '../pages/Referentiels.jsx';
 import EditeurRubrique from './EditeurRubrique.jsx';
 import './campus.css';
-import { MoteurProjet, MesProjets } from './MoteurDossiers.jsx';
+import { MoteurProjet, MesProjets, Reseau } from './MoteurDossiers.jsx';
 import { rubriquesDuDossier, decouperProgramme } from '../lib/texteDossier.js';
 
 const appel = async (url, opts = {}) => {
@@ -34,9 +34,10 @@ async function telechargerWord(id) {
 
 function Mention({ d }) {
   if (d.disparu_le) return <PastilleEtat etat="corriger" title={`Plus sur le site depuis le ${date(d.disparu_le)}`}>retiré du site</PastilleEtat>;
-  if (d.archive_source) return <PastilleEtat etat="indisponible" title="Mention du CPEONS — elle ne dit pas que le dossier n'est plus organisé">archivé au CPEONS</PastilleEtat>;
+  if (d.archive_source) return <PastilleEtat etat="indisponible" title="Mention de la source — elle ne dit pas que le dossier n'est plus organisé">archivé</PastilleEtat>;
   return null;
 }
+
 
 /* LE DOSSIER LU COMME DANS LUCIE. Un dossier d'unité passe par l'analyseur de l'import (ses rubriques « ## ») : il se lit
  * dans les mêmes blocs que l'étape 0 d'une unité — finalités, capacités préalables, acquis, degré de maîtrise, puis le
@@ -194,15 +195,15 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
     <Fenetre icone={IconLibrary} large="grande" onFermer={onFermer}
       titre={d ? `${d.code} — ${d.libelle || ''}` : 'Dossier pédagogique'}
       sous={d ? (deLucie ? `Dans Lucie — UE ${d.ue_num}, ${d.annee}${d.section ? ` · ${d.section}` : ''}`
-        : `${d.type === 'section' ? 'Section' : 'Unité d’enseignement'} · niveau ${d.niveau || '—'} · relevé au CPEONS`) : null}
+        : `${d.type === 'section' ? 'Section' : 'Unité d’enseignement'} · niveau ${d.niveau || '—'}${d.reseau ? ` · ${d.reseau}` : ''}`) : null}
       outils={d && !deLucie && <>
         {d.fichier_nom && <OutilFenetre Icone={IconDownload} titre={`Télécharger ${d.fichier_nom}`} onClick={telecharger} />}
         {d.fichier_nom && d.type === 'ue' && passeRole('admin', 'editeur') &&
           <OutilFenetre Icone={IconFileImport} titre="Importer dans Lucie (import des dossiers pédagogiques)" onClick={() => onImporter(id)} />}
-        <OutilFenetre Icone={IconExternalLink} titre="Ouvrir la fiche sur le site du CPEONS" href={d.lien_site} />
+        <OutilFenetre Icone={IconExternalLink} titre="Ouvrir la fiche d’origine" href={d.lien_site} />
       </>}>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
-      {!d && !erreur && <div className="p-6 text-center text-slate-400">Lecture du dossier sur le site du CPEONS…</div>}
+      {!d && !erreur && <div className="p-6 text-center text-slate-400">Lecture du dossier…</div>}
       {d && <div className="space-y-5">
         {deLucie ? <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <span><span className="text-slate-500">Périodes étudiant</span> {nombre(d.per_eleves)}</span>
@@ -218,7 +219,7 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
         {d.mots_cles?.length > 0 && <div className="flex items-baseline gap-2"><span className="text-second text-slate-500 flex-none">Mots-clés</span>
           <MotsCles mots={d.mots_cles} onCle={onCle} /></div>}
         {d.erreur && <Encadre etat="surveiller" titre="Le Word n’a pas pu être lu entièrement">{d.erreur}</Encadre>}
-        {!d.detail_le && <Encadre etat="disponible">Le site du CPEONS n’a pas répondu : la fiche et le Word de ce dossier seront lus au prochain passage.</Encadre>}
+        {!d.detail_le && <Encadre etat="disponible">Le site d’origine n’a pas répondu : la fiche et le Word de ce dossier seront lus au prochain passage.</Encadre>}
 
         {d.chez_nous?.length > 0 && <div>
           <h3 className="intertitre">Chez nous</h3>
@@ -230,7 +231,7 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
         </div>}
 
         {d.versions?.length > 0 && <div>
-          <h3 className="intertitre">{deLucie ? 'Au CPEONS' : 'Autres versions'}</h3>
+          <h3 className="intertitre">{deLucie ? 'Dans la base des dossiers' : 'Autres versions'}</h3>
           <div className="flex flex-wrap gap-2">{d.versions.map(v => (
             <button key={v.id} className="bouton" onClick={() => onOuvrir(v.id)}>{v.code} · {date(v.date_approbation)}</button>))}</div>
         </div>}
@@ -267,7 +268,7 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
           <DossierEnRubriques d={d} />
         </div>}
         {!deLucie && d.detail_le && !d.texte && <Encadre etat="surveiller">
-          {d.fichier_nom ? 'Le Word de ce dossier n’a pas pu être lu : téléchargez-le depuis la barre de la fenêtre.' : 'Le CPEONS ne publie pas de Word pour ce dossier.'}
+          {d.fichier_nom ? 'Le Word de ce dossier n’a pas pu être lu : téléchargez-le depuis la barre de la fenêtre.' : 'La source ne publie pas de Word pour ce dossier.'}
         </Encadre>}
       </div>}
     </Fenetre>
@@ -358,7 +359,7 @@ export default function DossiersFwb() {
 
       <div className="carte">
         <EnteteCarte icone={IconLibrary} titre="Les dossiers pédagogiques du supérieur"
-          sous={der ? `Relevés sur le site du CPEONS — liste relue le ${date(der.debut)}` : 'Relevés sur le site du CPEONS — pas encore relevés'}>
+          sous={der ? `Relevés chaque semaine — liste relue le ${date(der.debut)}` : 'Pas encore relevés'}>
           {direction && <button className="bouton" onClick={exporterNos} title="Nos dossiers pédagogiques en un fichier, pour en écrire les mots-clés">
             <IconDownload size={15} /> Exporter nos dossiers</button>}
           {direction && <button className="bouton" onClick={relever} disabled={bilan?.en_cours}>
@@ -377,8 +378,8 @@ export default function DossiersFwb() {
               precision="à télécharger depuis leur fiche" />
           </div>
           {bilan.plus_recent && <Encadre etat="surveiller" titre={`Le dossier le plus récent du site date du ${date(bilan.plus_recent)}`}>
-            Le CPEONS ne publie plus de nouveau dossier depuis : un dossier approuvé après cette date n’est pas dans la base.
-            « Archivé » est la mention du CPEONS, pas une règle — il marque archivés des dossiers que nous organisons.
+            La source ne publie plus de nouveau dossier depuis : un dossier approuvé après cette date n’est pas dans la base.
+            « Archivé » est une mention de la source, pas une règle : des dossiers que nous organisons y sont marqués archivés.
           </Encadre>}
           {bilan.en_cours && <Encadre etat="disponible" titre="Le relevé tourne">
             Une fiche par seconde, avec son Word : compter trois à quatre heures pour tout le supérieur. On peut quitter l’écran ;
@@ -390,9 +391,9 @@ export default function DossiersFwb() {
 
       {bilan?.nos?.length > 0 && <div className="carte">
         <EnteteCarte titre="Nos codes face au catalogue"
-          sous={`${bilan.nos.filter(c => c.trouve).length} sur ${bilan.nos.length} au CPEONS tels quels, ${bilan.nos.filter(c => c.lucie?.a_dp).length} avec leur dossier importé dans Lucie`} />
+          sous={`${bilan.nos.filter(c => c.trouve).length} sur ${bilan.nos.length} dans la base tels quels, ${bilan.nos.filter(c => c.lucie?.a_dp).length} avec leur dossier importé dans Lucie`} />
         <Tableau dense className="!border-0 !rounded-none">
-          <TableauEntete><tr><Th>Code</Th><Th>Chez nous</Th><Th>Au CPEONS</Th><Th>Approuvé le</Th><Th>Autres versions</Th><Th>Dans Lucie</Th></tr></TableauEntete>
+          <TableauEntete><tr><Th>Code</Th><Th>Chez nous</Th><Th>Dans la base</Th><Th>Approuvé le</Th><Th>Autres versions</Th><Th>Dans Lucie</Th></tr></TableauEntete>
           <tbody>{[...bilan.nos].sort((a, b) => ((!!a.trouve || !!a.lucie?.a_dp) - (!!b.trouve || !!b.lucie?.a_dp)) || a.code.localeCompare(b.code)).map(c => (
             <Tr key={`${c.type}${c.code}${c.ue_num || ''}`} className={c.trouve ? 'cursor-pointer' : ''} onClick={() => c.trouve && setOuvert(c.trouve.id)}>
               <Td className="whitespace-nowrap">{c.code}</Td>
@@ -446,13 +447,14 @@ export default function DossiersFwb() {
                 </Tr>))}</tbody>
             </Tableau>
             {liste.lucie.length > 30 && <p className="text-second text-slate-500 mt-1">… et {liste.lucie.length - 30} autres : précisez la recherche.</p>}
-            <h3 className="intertitre mt-4">Au CPEONS ({nombre(liste.total)})</h3>
+            <h3 className="intertitre mt-4">Dans la base des dossiers ({nombre(liste.total)})</h3>
           </div>}
           <Tableau dense>
-            <TableauEntete><tr><Th>Code</Th><Th>Intitulé</Th><Th>Approuvé le</Th><Th align="droite">Pér. élèves</Th><Th align="droite">Pér. prof.</Th><Th>Word</Th><Th /></tr></TableauEntete>
+            <TableauEntete><tr><Th>Code</Th><Th>Réseau</Th><Th>Intitulé</Th><Th>Approuvé le</Th><Th align="droite">Pér. élèves</Th><Th align="droite">Pér. prof.</Th><Th>Word</Th><Th /></tr></TableauEntete>
             <tbody>{liste.lignes.map(l => (
               <Tr key={l.id} className="cursor-pointer" onClick={() => setOuvert(l.id)}>
                 <Td className="whitespace-nowrap">{l.code}</Td>
+                <Td><Reseau r={l.reseau} /></Td>
                 <Td>{l.type === 'section' && <span className="text-slate-500">Section · </span>}{l.libelle}
                   <MotsCles mots={l.mots_cles} max={6} onCle={chercherCle} className="mt-0.5 flex" /></Td>
                 <Td className="whitespace-nowrap">{date(l.date_approbation)}</Td>

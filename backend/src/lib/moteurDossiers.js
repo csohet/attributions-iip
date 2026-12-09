@@ -112,14 +112,14 @@ function signature() {
 
 function construire() {
   const docs = [];
-  const cpeons = db.prepare(`SELECT id, type, code, code_norm, libelle, niveau, per_eleves, per_prof, date_approbation, archive_source,
+  const cpeons = db.prepare(`SELECT id, reseau, type, code, code_norm, libelle, niveau, per_eleves, per_prof, date_approbation, archive_source,
       disparu_le, analyse_json, texte FROM fwb_dossier WHERE source = 'cpeons'`).all();
   const avecTexte = new Set();
   for (const d of cpeons) {
     let a = null; try { a = d.analyse_json ? JSON.parse(d.analyse_json) : null; } catch { /* analyse illisible */ }
     const titre = [d.libelle, a?.ue?.ue_nom].filter(Boolean).join(' · ');
     if (d.texte) avecTexte.add(d.code_norm);
-    docs.push({ ref: String(d.id), source: 'cpeons', type: d.type, code: d.code, code_norm: d.code_norm, libelle: d.libelle,
+    docs.push({ ref: String(d.id), source: 'cpeons', reseau: d.reseau || 'CPEONS', type: d.type, code: d.code, code_norm: d.code_norm, libelle: d.libelle,
       niveau: d.niveau, per_eleves: d.per_eleves, per_prof: d.per_prof, ects: a?.ue?.ects ?? null, date_approbation: d.date_approbation,
       archive: !!d.archive_source, disparu: !!d.disparu_le, lu: !!d.texte,
       mots_cles: motsClesDe(d.code), champs: champsDe(titre, a?.ue?.ue_det, d.texte, (a?.acquis || []).map(x => x.description), motsClesDe(d.code)) });
@@ -132,7 +132,7 @@ function construire() {
       const code = normCode(u.ue_code_fwb);
       if (vus.has(code) || avecTexte.has(code)) continue;
       vus.add(code);
-      docs.push({ ref: `lucie:${u.ue_num}:${u.annee}`, source: 'lucie', type: 'ue', code: u.ue_code_fwb, code_norm: code, libelle: u.ue_nom,
+      docs.push({ ref: `lucie:${u.ue_num}:${u.annee}`, source: 'lucie', reseau: 'Lucie', type: 'ue', code: u.ue_code_fwb, code_norm: code, libelle: u.ue_nom,
         niveau: u.ue_niveau, per_eleves: u.ue_per_etudiants, per_prof: null, ects: u.ects ?? null, date_approbation: null,
         archive: false, disparu: false, lu: true, ue_num: u.ue_num, annee: u.annee,
         mots_cles: motsClesDe(u.ue_code_fwb), champs: champsDe(u.ue_nom, u.ue_dp, u.ue_dp.replace(/^#+\s*/gm, ''), [], motsClesDe(u.ue_code_fwb)) });
@@ -236,7 +236,7 @@ export function chercherProjet({ description = '', motsCles = '', type = '', per
   const max = candidats[0]?.score || 1;
   const directs = [...T].filter(([, t]) => !t.famille).map(([r]) => r);
   const resultats = candidats.slice(0, limite).map(({ d, score, portes }) => ({
-    ref: d.ref, source: d.source, type: d.type, code: d.code, libelle: d.libelle, niveau: d.niveau, per_eleves: d.per_eleves,
+    ref: d.ref, source: d.source, reseau: d.reseau, type: d.type, code: d.code, libelle: d.libelle, niveau: d.niveau, per_eleves: d.per_eleves,
     per_prof: d.per_prof, ects: d.ects, date_approbation: d.date_approbation, archive: d.archive, lu: d.lu, mots_cles: d.mots_cles,
     pertinence: Math.round(100 * score / max),
     mots: [...new Set(portes.map(r => T.get(r).mot))],
@@ -286,7 +286,7 @@ function proposerParcours(I, T, candidats) {
         WHERE l.ue_code IN (${codes.map(() => '?').join(',')}) GROUP BY l.section_code HAVING n >= 2 ORDER BY n DESC LIMIT 5`).all(...codes);
   } catch { /* liens absents */ }
   return {
-    unites: choisis.map(c => ({ ref: c.d.ref, source: c.d.source, code: c.d.code, libelle: c.d.libelle, per_eleves: c.d.per_eleves,
+    unites: choisis.map(c => ({ ref: c.d.ref, source: c.d.source, reseau: c.d.reseau, code: c.d.code, libelle: c.d.libelle, per_eleves: c.d.per_eleves,
       ects: c.d.ects, apporte: c.apporte.map(r => T.get(r).mot) })),
     periodes: choisis.reduce((s, c) => s + (c.d.per_eleves || 0), 0),
     ects: choisis.every(c => c.d.ects != null) ? choisis.reduce((s, c) => s + c.d.ects, 0) : null,
@@ -324,7 +324,7 @@ export function migrerProjets() {
 function decrire(ref) {
   const d = index().docs.find(x => x.ref === String(ref));
   if (!d) return { ref, code: '—', libelle: 'dossier introuvable', manquant: true };
-  return { ref: d.ref, source: d.source, type: d.type, code: d.code, libelle: d.libelle, niveau: d.niveau, per_eleves: d.per_eleves,
+  return { ref: d.ref, source: d.source, reseau: d.reseau, type: d.type, code: d.code, libelle: d.libelle, niveau: d.niveau, per_eleves: d.per_eleves,
     per_prof: d.per_prof, ects: d.ects, date_approbation: d.date_approbation, archive: d.archive };
 }
 
@@ -382,17 +382,17 @@ export async function documentProjet(id) {
   const { envelopperDocument } = await import('./document.js');
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const n = v => (v == null ? '—' : String(v));
-  const ligne = (l, i) => `<tr><td class="c">${i + 1}</td><td class="nw">${esc(l.code)}</td><td>${esc(l.libelle)}${l.type === 'section' ? ' <em>(section)</em>' : ''}${
-    l.source === 'lucie' ? ' <em>(dossier de Lucie)</em>' : ''}${l.note ? `<div class="note">${esc(l.note)}</div>` : ''}</td>
+  const ligne = (l, i) => `<tr><td class="c">${i + 1}</td><td class="nw">${esc(l.code)}</td><td class="nw">${esc(l.reseau || '—')}</td><td>${esc(l.libelle)}${l.type === 'section' ? ' <em>(section)</em>' : ''}${
+    ''}${l.note ? `<div class="note">${esc(l.note)}</div>` : ''}</td>
     <td class="r">${n(l.per_eleves)}</td><td class="r">${n(l.ects)}</td><td class="nw">${l.date_approbation ? esc(l.date_approbation.split('-').reverse().join('/')) : '—'}</td></tr>`;
   const corps = `
     ${p.description ? `<h3>Le projet</h3><p>${esc(p.description).replace(/\n/g, '<br>')}</p>` : ''}
     ${p.mots_cles ? `<p><strong>Mots-clés :</strong> ${esc(p.mots_cles)}</p>` : ''}
     <h3>Les dossiers retenus</h3>
-    <table><thead><tr><th>N°</th><th>Code</th><th>Intitulé</th><th class="r">Périodes</th><th class="r">ECTS</th><th>Approuvé le</th></tr></thead>
-      <tbody><tr class="t"><td></td><td colspan="2">Total des unités (${p.totaux.unites})</td><td class="r">${p.totaux.periodes}</td>
+    <table><thead><tr><th>N°</th><th>Code</th><th>Réseau</th><th>Intitulé</th><th class="r">Périodes</th><th class="r">ECTS</th><th>Approuvé le</th></tr></thead>
+      <tbody><tr class="t"><td></td><td colspan="3">Total des unités (${p.totaux.unites})</td><td class="r">${p.totaux.periodes}</td>
         <td class="r">${n(p.totaux.ects)}</td><td></td></tr>${p.dossiers.map(ligne).join('')}</tbody></table>
-    <p class="m">Dossiers relevés sur le site du CPEONS (dossiers pédagogiques de l’enseignement pour adultes) et dans Lucie.</p>`;
+    <p class="m">Dossiers pédagogiques de l’enseignement pour adultes ; la colonne « Réseau » dit d’où vient chaque dossier.</p>`;
   return envelopperDocument({
     titre: `Projet de certification — ${p.nom}`,
     entete: { titre: 'Projet de certification', sous: p.nom },

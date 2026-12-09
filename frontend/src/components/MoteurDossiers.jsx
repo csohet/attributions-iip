@@ -14,6 +14,12 @@ import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrTotal, PastilleEtat,
 import { BoutonFiltres, PastillesFiltres } from './PanneauFiltres.jsx';
 import PreviewModal from './PreviewModal.jsx';
 
+// LE RÉSEAU D'ORIGINE D'UN DOSSIER : CPEONS, FeLSI, WBE, SeGEC… ou Lucie (nos dossiers). Il se dit dans les listes, jamais dans un titre.
+export function Reseau({ r }) {
+  if (!r) return null;
+  return <span className="inline-block px-1.5 py-px text-[10px] font-bold tracking-wide border border-slate-300 text-slate-600 bg-white whitespace-nowrap" title="Réseau d'origine du dossier">{r}</span>;
+}
+
 const appel = async (url, opts = {}) => {
   const r = await fetch(url, { ...opts, headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(opts.headers || {}) } });
   const j = await r.json().catch(() => ({}));
@@ -84,7 +90,7 @@ export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles }) {
     { k: 'depuis', libelle: 'Approuvé depuis', actif: !!q.depuis, etiquette: `approuvé depuis le ${date(q.depuis)}`, off: () => regler('depuis', ''),
       champ: <input className="controle" type="date" value={q.depuis} onChange={e => regler('depuis', e.target.value)} /> },
     { k: 'arch', libelle: '', actif: !q.archives, etiquette: 'sans les dossiers archivés', off: () => regler('archives', true),
-      champ: <label className="flex items-center gap-2"><input type="checkbox" checked={!q.archives} onChange={e => regler('archives', !e.target.checked)} /> Écarter les dossiers « archivés » au CPEONS</label> },
+      champ: <label className="flex items-center gap-2"><input type="checkbox" checked={!q.archives} onChange={e => regler('archives', !e.target.checked)} /> Écarter les dossiers « archivés » par leur source</label> },
     { k: 'nonlus', libelle: '', actif: q.non_lus, etiquette: 'avec les dossiers pas encore lus', off: () => regler('non_lus', false),
       champ: <label className="flex items-center gap-2"><input type="checkbox" checked={q.non_lus} onChange={e => regler('non_lus', e.target.checked)} /> Inclure les dossiers dont le Word n’est pas encore lu (intitulé seul)</label> },
   ];
@@ -133,9 +139,9 @@ export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles }) {
               <LigneEtat key={d.ref} etat={d.source === 'lucie' ? 'reussi' : 'neutre'}
                 titre={<button type="button" className="truncate hover:underline text-left" onClick={() => onOuvrir(d.ref)}>{d.code} — {d.libelle}</button>}
                 meta={<>
+                  <Reseau r={d.reseau} />
                   {d.type === 'section' && <PastilleEtat etat="fort">section</PastilleEtat>}
-                  {d.source === 'lucie' && <PastilleEtat etat="reussi">dans Lucie</PastilleEtat>}
-                  {d.archive && <PastilleEtat etat="indisponible">archivé au CPEONS</PastilleEtat>}
+                  {d.archive && <PastilleEtat etat="indisponible">archivé</PastilleEtat>}
                   {!d.lu && <PastilleEtat etat="indisponible">Word pas encore lu</PastilleEtat>}
                 </>}
                 sous={`${nombre(d.per_eleves)} périodes${d.ects != null ? ` · ${d.ects} ECTS` : ''} · approuvé le ${date(d.date_approbation)} · ${d.couverture} % des mots du projet, dans : ${d.champs.join(', ')}`}
@@ -214,7 +220,7 @@ export function MesProjets({ onOuvrir, choisi, onChoisir, onRelancer }) {
   const imprimer = async () => { try { setApercu((await appel(`/api/dossiers-fwb/projets/${p.id}/document`)).html); } catch (e) { informer(`❌ ${e.message}`); } };
   const excel = () => {
     const lignes = p.dossiers.map((d, i) => ({ 'N°': i + 1, Code: d.code, Intitulé: d.libelle, Nature: d.type === 'section' ? 'section' : 'unité',
-      Source: d.source === 'lucie' ? 'Lucie' : 'CPEONS', Périodes: d.per_eleves ?? '', ECTS: d.ects ?? '', 'Approuvé le': date(d.date_approbation), Note: d.note || '' }));
+      Réseau: d.reseau || '', Périodes: d.per_eleves ?? '', ECTS: d.ects ?? '', 'Approuvé le': date(d.date_approbation), Note: d.note || '' }));
     const ws = XLSX.utils.json_to_sheet(lignes);
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Projet');
     XLSX.writeFile(wb, `Projet de certification — ${p.nom}.xlsx`);
@@ -245,13 +251,14 @@ export function MesProjets({ onOuvrir, choisi, onChoisir, onRelancer }) {
               onBlur={e => e.target.value !== (p.description || '') && maj(`/api/dossiers-fwb/projets/${p.id}`, { method: 'PUT', body: JSON.stringify({ description: e.target.value }) })} />
           </label>
           <Tableau dense>
-            <TableauEntete><tr><Th>Code</Th><Th>Intitulé</Th><Th align="droite">Périodes</Th><Th align="droite">ECTS</Th><Th>Note</Th><Th /></tr></TableauEntete>
+            <TableauEntete><tr><Th>Code</Th><Th>Réseau</Th><Th>Intitulé</Th><Th align="droite">Périodes</Th><Th align="droite">ECTS</Th><Th>Note</Th><Th /></tr></TableauEntete>
             <tbody>
-              <TrTotal><Td colSpan={2}>Total des unités ({p.totaux.unites})</Td><Td align="droite">{nombre(p.totaux.periodes)}</Td><Td align="droite">{nombre(p.totaux.ects)}</Td><Td /><Td /></TrTotal>
+              <TrTotal><Td colSpan={3}>Total des unités ({p.totaux.unites})</Td><Td align="droite">{nombre(p.totaux.periodes)}</Td><Td align="droite">{nombre(p.totaux.ects)}</Td><Td /><Td /></TrTotal>
               {p.dossiers.map(d => (
                 <Tr key={d.ref}>
                   <Td className="whitespace-nowrap"><button type="button" className="hover:underline" onClick={() => onOuvrir(d.ref)}>{d.code}</button></Td>
-                  <Td>{d.libelle} {d.type === 'section' && <PastilleEtat etat="fort">section</PastilleEtat>} {d.source === 'lucie' && <PastilleEtat etat="reussi">dans Lucie</PastilleEtat>}</Td>
+                  <Td><Reseau r={d.reseau} /></Td>
+                  <Td>{d.libelle} {d.type === 'section' && <PastilleEtat etat="fort">section</PastilleEtat>}</Td>
                   <Td align="droite">{nombre(d.per_eleves)}</Td><Td align="droite">{nombre(d.ects)}</Td>
                   <Td className="min-w-[14rem]"><input className="controle w-full" key={`${p.id}${d.ref}`} defaultValue={d.note || ''} disabled={!direction} data-reponses="non"
                     placeholder="une remarque…" onBlur={e => e.target.value !== (d.note || '') && maj(`/api/dossiers-fwb/projets/${p.id}/dossiers/${encodeURIComponent(d.ref)}`, { method: 'PUT', body: JSON.stringify({ note: e.target.value }) })} /></Td>

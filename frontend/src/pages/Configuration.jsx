@@ -1200,7 +1200,7 @@ export default function Configuration() {
     { label: 'Échanges', icon: IconPlugConnected, items: [
       { key: 'etnic', label: 'ETNIC (eProm, SEPS)', icon: IconPlugConnected },
       // LA BASE DES DOSSIERS PÉDAGOGIQUES DU SUPÉRIEUR, relevée chaque semaine sur le site du CPEONS.
-      { key: 'dossiers-fwb', label: 'Dossiers pédagogiques (CPEONS)', icon: IconLibrary },
+      { key: 'dossiers-fwb', label: 'Dossiers pédagogiques', icon: IconLibrary },
     ]},
     { label: 'Apparence', icon: IconPalette, items: [
       { key: 'couleurs', label: 'Thèmes et couleurs', icon: IconPalette },
