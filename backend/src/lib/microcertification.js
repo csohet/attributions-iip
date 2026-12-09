@@ -563,3 +563,36 @@ export async function envoyerAttestations(id, projet, par) {
   db.prepare(`INSERT INTO micro_journal (projet_id, geste, detail, par) VALUES (?, 'envoi', ?, ?)`).run(id, `${fait.length} envoyée(s)`, par);
   return { envoyes: fait.length, echecs, sans_adresse: listeApprenants(id).filter(a => a.attestation && !a.email).length };
 }
+
+/* LE MODÈLE : une microcertification préremplie à partir de l'UE « soins de plaies » de Lucie (48 périodes, environ
+   2,7 ECTS — dans la cible du kit). Rien n'est inventé : l'unité, ses acquis et ses périodes viennent de son dossier
+   pédagogique ; le volet A n'est qu'un exemple à réécrire avec le vrai partenaire. */
+export async function creerModele(par) {
+  let ref = null, nomUE = 'Soins de plaies';
+  try {
+    const u = db.prepare(`SELECT ue_num, annee_scolaire, ue_nom FROM ue WHERE TRIM(COALESCE(ue_dp, '')) <> ''
+        AND (ue_num = 331 OR ue_nom LIKE '%plaie%') ORDER BY (ue_num = 331) DESC, annee_scolaire DESC LIMIT 1`).get();
+    if (u) { ref = `lucie:${u.ue_num}:${u.annee_scolaire}`; nomUE = u.ue_nom || nomUE; }
+  } catch { /* colonne absente */ }
+  if (!ref) {
+    const f = db.prepare(`SELECT id, libelle FROM fwb_dossier WHERE type = 'ue' AND libelle LIKE '%plaie%' AND per_eleves <= 162 ORDER BY date_approbation DESC LIMIT 1`).get();
+    if (f) { ref = String(f.id); nomUE = f.libelle; }
+  }
+  if (!ref) throw Object.assign(new Error('L’UE de soins de plaies n’est pas dans Lucie : le modèle ne peut pas se composer.'), { status: 404 });
+  const { creerProjet, garderDossiers, lireProjet } = await import('./moteurDossiers.js');
+  const id = creerProjet({ nom: 'Soins de plaies (modèle)', nature: 'micro', description: 'Microcertification modèle, composée à partir de l’UE de soins de plaies de Lucie.' }, par);
+  garderDossiers(id, [ref], par);
+  const acquis = acquisDesUE(lireProjet(id)).flatMap(u => u.acquis);
+  enregistrerMicro(id, {
+    volet_a: { partenaire: 'Partenaire hospitalier (exemple — à remplacer)', domaine_services: 'Soins de santé',
+      domaine_formation: 'Soins de plaies', competences: `Les compétences de l’UE « ${nomUE} » : évaluer une plaie, choisir et poser le pansement adapté, suivre la cicatrisation, éduquer le patient.`,
+      temps: '48 périodes, en soirée ou en journée selon le service', conditions: 'Dans les locaux du partenaire ou de l’établissement ; mode hybride possible.' },
+    volet_b: { finalites: `Celles du dossier pédagogique de l’UE « ${nomUE} ».`, activites: 'Cours théoriques, laboratoires de soins, étude de cas.' },
+    volet_c: { acquis, mode: 'hybride', type_evaluation: 'Épreuve pratique devant jury', conditions_reussite: 'Chaque acquis d’apprentissage doit être atteint.',
+      assurance_qualite: 'Inspection de la Fédération Wallonie-Bruxelles · Conseil des études', public: 'Infirmiers et infirmières en fonction' },
+    charge: { coefficient: '1', niveau: 'sup' },
+    europe: { intitule: 'Soins de plaies', intitule_en: 'Wound care', langue: 'Français', empilabilite: `Capitalisable : l’UE « ${nomUE} » fait partie de nos cursus.` },
+  }, par);
+  cocher(id, '4.sans_objet', true, par);
+  return id;
+}

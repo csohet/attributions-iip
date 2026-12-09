@@ -77,6 +77,9 @@ export default function Microcertifications() {
     try { const p = await appel('/api/dossiers-fwb/projets', { method: 'POST', body: JSON.stringify({ nom: nom.trim(), nature: 'micro' }) }); await lire(); setChoisi(p.id); }
     catch (e) { informer(`❌ ${e.message}`); }
   };
+  const modele = async () => {
+    try { const r = await appel('/api/dossiers-fwb/micro/modele', { method: 'POST' }); await lire(); setChoisi(r.id); } catch (e) { informer(`❌ ${e.message}`); }
+  };
   const supprimer = async () => {
     if (!(await demander(`Supprimer la microcertification « ${projet.nom} » ? Ses saisies et ses coches disparaissent ; le journal reste.`))) return;
     try { await appel(`/api/dossiers-fwb/projets/${projet.id}`, { method: 'DELETE' }); setChoisi(null); lire(); } catch (e) { informer(`❌ ${e.message}`); }
@@ -117,6 +120,7 @@ export default function Microcertifications() {
       {face === 'mc' && <div className="space-y-4">
         <div className="flex items-center gap-3">
           <div className="flex-1 text-sm text-slate-600">Chaque microcertification se conduit pas à pas : le besoin du partenaire, la recherche des UE, la convention, la validation, jusqu’à l’attestation.</div>
+          {direction && <button className="f-btn" onClick={modele} title="Une microcertification préremplie à partir de l’UE de soins de plaies de Lucie">Partir du modèle : soins de plaies</button>}
           {direction && <button className="f-btn fort" onClick={nouvelle}><IconPlus size={15} /> Nouvelle microcertification</button>}
         </div>
         {!donnees ? <p className="text-sm text-slate-400">Chargement…</p>
