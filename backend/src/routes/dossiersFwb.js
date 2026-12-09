@@ -12,7 +12,7 @@ import { chercherProjet, listeProjets, lireProjet, creerProjet, modifierProjet, 
 
 import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, documentCahier, listeMicro, ETAPES_KIT,
   listeApprenants, ajouterApprenant, apprenantsDeLucie, modifierApprenant, retirerApprenant, evaluer, manquesDelivrance, delivrer, documentDelivrance,
-  envoyerAttestations, TRANSVERSALES, estModele, nouveauLienMicro, revoquerLienMicro, lienActifMicro, projetDuLien, chercherEsco, enregistrerEsco, edcDeLAttestation } from '../lib/microcertification.js';
+  envoyerAttestations, TRANSVERSALES, estModele, nouveauLienMicro, revoquerLienMicro, lienActifMicro, projetDuLien, chercherEsco, enregistrerEsco, edcDeLAttestation, ajouterEssais, retirerEssais } from '../lib/microcertification.js';
 
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
@@ -61,6 +61,8 @@ r.get('/projets/:id/micro/cahier', ...garde, (req, res) => micro(req, res, async
 /* LA DÉLIVRANCE : apprenants, grille du jury, attestations, Supplément Europass, envoi. */
 const etatDelivrance = id => ({ apprenants: listeApprenants(id), manques: manquesDelivrance(id), transversales: TRANSVERSALES });
 r.get('/projets/:id/apprenants', ...garde, (req, res) => micro(req, res, id => res.json(etatDelivrance(id))));
+r.post('/projets/:id/apprenants/essai', ...garde, (req, res) => micro(req, res, id => { ajouterEssais(id, req.user?.email || '', qui(req)); res.json(etatDelivrance(id)); }));
+r.delete('/projets/:id/apprenants/essai', ...garde, (req, res) => micro(req, res, id => { retirerEssais(id, qui(req)); res.json(etatDelivrance(id)); }));
 r.post('/projets/:id/apprenants', ...garde, (req, res) => micro(req, res, id => {
   if (Array.isArray(req.body?.etudiants)) apprenantsDeLucie(id, req.body.etudiants.slice(0, 500)); else ajouterApprenant(id, req.body || {});
   res.json(etatDelivrance(id));

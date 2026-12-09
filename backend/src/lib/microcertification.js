@@ -318,8 +318,12 @@ export function migrerDelivrance() {
       numero TEXT NOT NULL, reference TEXT NOT NULL UNIQUE, delivree_le TEXT NOT NULL, delivree_par TEXT,
       envoyee_le TEXT, envoyee_a TEXT
     );
-    CREATE TRIGGER IF NOT EXISTS micro_attestation_fige_d BEFORE DELETE ON micro_attestation BEGIN SELECT RAISE(ABORT, 'Une attestation délivrée ne s''efface pas.'); END;
   `);
+  // Une attestation délivrée ne s'efface pas — sauf un spécimen (modèle, apprenant d'essai), qui n'a jamais eu de valeur.
+  db.exec(`DROP TRIGGER IF EXISTS micro_attestation_fige_d;
+    CREATE TRIGGER micro_attestation_fige_d BEFORE DELETE ON micro_attestation WHEN OLD.reference NOT LIKE 'SPECIMEN%'
+    BEGIN SELECT RAISE(ABORT, 'Une attestation délivrée ne s''efface pas.'); END;`);
+  if (!db.prepare(`PRAGMA table_info(micro_apprenant)`).all().some(c => c.name === 'essai')) db.exec(`ALTER TABLE micro_apprenant ADD COLUMN essai INTEGER NOT NULL DEFAULT 0`);
 }
 
 export const TRANSVERSALES = ['Délégué·e des apprenants', 'Référent·e', 'Tuteur·rice', 'Travail en équipe', 'Communication', 'Autonomie', 'Esprit critique', 'Organisation'];
@@ -371,6 +375,12 @@ export function modifierApprenant(aid, x) {
 }
 export function retirerApprenant(aid) {
   const a = apprenant(aid); if (!a) return null;
+  if (a.essai) {
+    db.prepare(`DELETE FROM micro_attestation WHERE apprenant_id = ?`).run(aid);
+    db.prepare(`DELETE FROM micro_eval WHERE apprenant_id = ?`).run(aid);
+    db.prepare(`DELETE FROM micro_apprenant WHERE id = ?`).run(aid);
+    return a.projet_id;
+  }
   if (db.prepare(`SELECT 1 FROM micro_attestation WHERE apprenant_id = ?`).get(aid)) throw Object.assign(new Error('Une attestation a été délivrée : l’apprenant ne se retire plus.'), { status: 409 });
   db.prepare(`DELETE FROM micro_apprenant WHERE id = ?`).run(aid);
   return a.projet_id;
@@ -414,12 +424,14 @@ export async function delivrer(id, par, projet) {
   const { enregistrerPiece } = await import('./authentique.js');
   const base = String(d.europe?.code_mc || '').trim() || `MC/${(projet?.dossiers || []).filter(x => x.type === 'ue').map(x => String(x.code || '').replace(/\s+/g, '').slice(0, 6)).join('-') || id}-V1`;
   const prets = listeApprenants(id).filter(a => a.decision === 'reussi' && !a.attestation);
-  let rang = db.prepare(`SELECT COUNT(*) n FROM micro_attestation WHERE projet_id = ?`).get(id).n;
+  let rang = db.prepare(`SELECT COUNT(*) n FROM micro_attestation WHERE projet_id = ? AND reference NOT LIKE 'SPECIMEN%'`).get(id).n;
   const crypto = await import('crypto');
   const ins = db.prepare(`INSERT INTO micro_attestation (projet_id, apprenant_id, numero, reference, delivree_le, delivree_par) VALUES (?,?,?,?,?,?)`);
   const jour = aujourdhui();
   for (const a of prets) {
     rang += 1;
+    // Un apprenant d'essai reçoit un SPÉCIMEN : numéro et référence d'essai, rien au registre des pièces authentiques.
+    if (a.essai) { ins.run(id, a.id, `${base}/ESSAI-${a.id}`, `SPECIMEN-ESSAI-${crypto.randomBytes(4).toString('hex').toUpperCase()}`, jour, par); rang -= 1; continue; }
     const reference = `MC-${jour.slice(0, 4)}-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
     ins.run(id, a.id, `${base}/${String(rang).padStart(4, '0')}`, reference, jour, par);
     enregistrerPiece({ reference, nature: 'Attestation de microcertification', objet: d.europe?.intitule || p.nom, personne: null, date: jour });
@@ -517,6 +529,8 @@ export async function documentDelivrance(id, projet, { apprenants = null, supple
   });
   const html = pages.join('<div class="saut"></div>') || '<p>Aucune attestation délivrée.</p>';
   const doc = envelopperDocument({ html, titre: `Microcertification — ${intitule}`, styles: STYLES_KIT + STYLES_DELIVRANCE, entete: false });
+  const essai = liste.length > 0 && liste.every(a => a.essai);
+  if (essai && !p.modele) { const { poserSpecimen } = await import('./filigraneDocument.js'); return poserSpecimen(await doc, 'SPÉCIMEN — ESSAI'); }
   if (!p.modele && !specimen) return doc;
   const { poserSpecimen } = await import('./filigraneDocument.js');
   return poserSpecimen(await doc, p.modele ? 'SPÉCIMEN — MODÈLE' : 'SPÉCIMEN');
@@ -564,7 +578,7 @@ export async function envoyerAttestations(id, projet, par) {
           <p>Félicitations : vous obtenez la microcertification <b>${esc(intitule)}</b>.</p>
           <p>Vous trouverez en pièce jointe votre attestation et son Supplément Europass. Son authenticité se vérifie par le QR imprimé sur l’attestation (référence ${esc(a.attestation.reference)}) ; la vérification ne montre aucune donnée personnelle.</p>
           <p style="color:#5E6B7A;font-size:12px">Conservez ce document : il est la preuve de vos acquis d’apprentissage, lisible partout en Europe.</p></div></div>`;
-      await envoyerEmail({ to: a.email, subject: `Votre microcertification — ${intitule}`, html: corps,
+      await envoyerEmail({ to: a.email, subject: `${a.essai ? '[ESSAI] ' : ''}Votre microcertification — ${intitule}`, html: corps,
         attachments: [{ filename: `Microcertification_${String(a.nom).toUpperCase()}_${a.prenom || ''}.pdf`.replace(/\s+/g, '_'), content: pdf }] });
       db.prepare(`UPDATE micro_attestation SET envoyee_le = datetime('now'), envoyee_a = ? WHERE apprenant_id = ?`).run(a.email, a.id);
       fait.push(a.id);
@@ -864,4 +878,29 @@ export async function edcDeLAttestation(id, apprenantId, projet) {
     },
     evidence: [{ id: urn('ev', a.attestation.reference), type: 'Evidence', evidenceTarget: { id: urn('evt', 1), type: 'Note', noteLiteral: fr(`Attestation réf. ${a.attestation.reference}${A.partenaire ? ` — formation organisée en partenariat avec ${A.partenaire}` : ''}.`) } }],
   };
+}
+
+/* LES APPRENANTS D'ESSAI : cinq personnes fictives, marquées ESSAI, pour essayer la délivrance de bout en bout. Leur adresse est
+   celle de la personne connectée (le courriel lui revient) ; leurs attestations sont des spécimens, hors registre ; ils se retirent
+   d'un geste, attestations comprises. */
+const ESSAIS = [
+  ['ESSAI', 'Léa', 'F', '1990-02-11', 'Bruxelles', ['Délégué·e des apprenants']],
+  ['ESSAI', 'Yanis', 'M', '1984-07-23', 'Liège', ['Tuteur·rice', 'Travail en équipe']],
+  ['ESSAI', 'Chloé', 'F', '1995-10-05', 'Namur', ['Communication']],
+  ['ESSAI', 'Mehdi', 'M', '1979-12-30', 'Charleroi', []],
+  ['ESSAI', 'Sarah', 'F', '1988-05-17', 'Mons', ['Référent·e']],
+];
+export function ajouterEssais(id, email, par) {
+  if (!db.prepare(`SELECT 1 FROM fwb_projet WHERE id = ?`).get(id)) return null;
+  const ins = db.prepare(`INSERT INTO micro_apprenant (projet_id, nom, prenom, sexe, naissance, lieu_naissance, pays_naissance, email, identifiant, transversales, essai)
+    VALUES (?,?,?,?,?,?, 'Belgique', ?, 'ESSAI', ?, 1)`);
+  db.transaction(() => { for (const [nom, prenom, sexe, naissance, lieu, trans] of ESSAIS) ins.run(id, nom, prenom, sexe, naissance, lieu, email || null, JSON.stringify(trans)); })();
+  db.prepare(`INSERT INTO micro_journal (projet_id, geste, detail, par) VALUES (?, 'essai', '5 apprenants d’essai', ?)`).run(id, par);
+  return ESSAIS.length;
+}
+export function retirerEssais(id, par) {
+  const ids = db.prepare(`SELECT id FROM micro_apprenant WHERE projet_id = ? AND essai = 1`).all(id).map(r => r.id);
+  for (const aid of ids) retirerApprenant(aid);
+  if (ids.length) db.prepare(`INSERT INTO micro_journal (projet_id, geste, detail, par) VALUES (?, 'essai', ?, ?)`).run(id, `${ids.length} apprenant(s) d’essai retiré(s)`, par);
+  return ids.length;
 }

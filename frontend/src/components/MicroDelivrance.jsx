@@ -54,6 +54,8 @@ export function Apprenants({ projet, lecture }) {
   const ajouterLucie = id => faire(base, { method: 'POST', body: JSON.stringify({ etudiants: [id] }) });
   const ajouter = async () => { if (await faire(base, { method: 'POST', body: JSON.stringify(neuf) })) setNeuf({ nom: '', prenom: '', sexe: '', naissance: '', lieu_naissance: '', pays_naissance: '', email: '' }); };
   const basculer = (a, t) => faire(`/api/dossiers-fwb/apprenants/${a.id}`, { method: 'PUT', body: JSON.stringify({ transversales: a.transversales.includes(t) ? a.transversales.filter(x => x !== t) : [...a.transversales, t] }) });
+  const essais = () => faire(`${base}/essai`, { method: 'POST' });
+  const retirerEssais = async () => { if (await demander('Retirer les apprenants d’essai, leurs évaluations et leurs attestations d’essai ?')) faire(`${base}/essai`, { method: 'DELETE' }); };
   const retirer = async a => { if (await demander(`Retirer ${nomDe(a)} de la microcertification ?`)) faire(`/api/dossiers-fwb/apprenants/${a.id}`, { method: 'DELETE' }); };
   const champ = (k, lib, type = 'text') => <label className="f-champ"><span>{lib}</span><input type={type} value={neuf[k]} disabled={lecture} data-reponses="non" onChange={e => setNeuf(n => ({ ...n, [k]: e.target.value }))} /></label>;
 
@@ -75,11 +77,14 @@ export function Apprenants({ projet, lecture }) {
         </div>
       </Bloc>
     </div>}
-    <Bloc titre={`Les apprenants (${etat.apprenants.length})`} sous="Les compétences transversales sont facultatives : elles s’ajoutent au Supplément Europass">
+    <Bloc titre={`Les apprenants (${etat.apprenants.length})`} sous="Les compétences transversales sont facultatives : elles s’ajoutent au Supplément Europass"
+      actions={!lecture && <div className="flex gap-2">
+        <button className="f-btn" title="Cinq personnes fictives, marquées ESSAI, à votre adresse : pour essayer l’évaluation, la délivrance et l’envoi. Leurs attestations sont des spécimens." onClick={essais}>Ajouter des apprenants d’essai</button>
+        {etat.apprenants.some(a => a.essai) && <button className="f-btn" onClick={retirerEssais}>Retirer les essais</button>}</div>}>
       {!etat.apprenants.length ? <p className="text-sm text-slate-500">Aucun apprenant encore.</p> :
         <table className="f-table"><thead><tr><th>Apprenant</th><th>Né·e le</th><th>Adresse</th><th>Compétences transversales et rôles</th><th /></tr></thead>
           <tbody>{etat.apprenants.map(a => <tr key={a.id}>
-            <td className="whitespace-nowrap"><b>{nomDe(a)}</b>{a.etudiant_id && <div className="text-xs text-slate-500">étudiant de Lucie</div>}</td>
+            <td className="whitespace-nowrap"><b>{nomDe(a)}</b>{a.essai ? <span className="f-pastille o ml-2">essai</span> : null}{a.etudiant_id && <div className="text-xs text-slate-500">étudiant de Lucie</div>}</td>
             <td className="whitespace-nowrap">{fr(a.naissance)}{a.lieu_naissance ? ` · ${a.lieu_naissance}` : ''}</td>
             <td className="text-xs">{a.email || <span style={{ color: 'var(--f-ocre)' }}>pas d’adresse</span>}</td>
             <td><div className="flex flex-wrap gap-1">{etat.transversales.map(t => {
@@ -87,7 +92,7 @@ export function Apprenants({ projet, lecture }) {
               return <button key={t} type="button" disabled={lecture} onClick={() => basculer(a, t)} className="text-xs px-2 py-0.5"
                 style={on ? { background: 'var(--f-bleu)', color: '#fff', border: '1px solid var(--f-bleu)' } : { border: '1px solid #C9D6E3', color: '#5E6B7A', background: '#fff' }}>{t}</button>;
             })}</div></td>
-            <td>{!lecture && !a.attestation && <button className="text-slate-400 hover:text-[var(--c-refuse)]" aria-label="Retirer" onClick={() => retirer(a)}><IconTrash size={15} /></button>}</td>
+            <td>{!lecture && (!a.attestation || a.essai) && <button className="text-slate-400 hover:text-[var(--c-refuse)]" aria-label="Retirer" onClick={() => retirer(a)}><IconTrash size={15} /></button>}</td>
           </tr>)}</tbody></table>}
     </Bloc>
   </div>;
@@ -138,7 +143,7 @@ export function Delivrance({ projet, acquis, lecture, modele = false }) {
         : <div className="overflow-x-auto"><table className="f-table">
           <thead><tr><th>Apprenant</th>{acquis.map((x, i) => <th key={i} title={x} style={{ textAlign: 'center' }}>A{i + 1}</th>)}<th>Décision</th><th /></tr></thead>
           <tbody>{etat.apprenants.map(a => <tr key={a.id}>
-            <td className="whitespace-nowrap"><b>{nomDe(a)}</b></td>
+            <td className="whitespace-nowrap"><b>{nomDe(a)}</b>{a.essai ? <span className="f-pastille o ml-2">essai</span> : null}</td>
             {acquis.map((_, i) => <td key={i} style={{ textAlign: 'center' }}><Case v={a.evaluation[i]} onClick={a.attestation ? null : () => noter(a, i)} /></td>)}
             <td>{a.attestation ? <span className="f-pastille v">délivrée</span> : a.decision === 'reussi' ? <span className="f-pastille v">réussite</span>
               : a.decision === 'echec' ? <span className="f-pastille o">échec</span> : <span className="f-pastille g">à évaluer</span>}</td>
@@ -156,7 +161,7 @@ export function Delivrance({ projet, acquis, lecture, modele = false }) {
         {!lecture && !modele && <button className="f-btn" disabled={!delivres.length} onClick={envoyer}><IconSend size={15} /> Envoyer par courriel</button>}
       </div>
       {delivres.length > 0 && <table className="f-table"><thead><tr><th>Apprenant</th><th>Numéro</th><th>Référence (QR)</th><th>Délivrée le</th><th>Envoyée</th><th /></tr></thead>
-        <tbody>{delivres.map(a => <tr key={a.id}><td><b>{nomDe(a)}</b></td><td className="whitespace-nowrap">{a.attestation.numero}</td><td className="whitespace-nowrap text-xs">{a.attestation.reference}</td>
+        <tbody>{delivres.map(a => <tr key={a.id}><td><b>{nomDe(a)}</b>{a.essai ? <span className="f-pastille o ml-2">essai</span> : null}</td><td className="whitespace-nowrap">{a.attestation.numero}</td><td className="whitespace-nowrap text-xs">{a.attestation.reference}</td>
           <td>{fr(a.attestation.delivree_le)}</td><td className="text-xs">{a.attestation.envoyee_le ? `le ${fr(a.attestation.envoyee_le)} à ${a.attestation.envoyee_a}` : a.email ? 'pas encore' : 'pas d’adresse'}</td>
           <td className="whitespace-nowrap"><button className="f-btn" style={{ padding: '3px 9px' }} title="Imprimer son attestation" onClick={() => imprimer(`?apprenants=${a.id}`)}><IconPrinter size={14} /></button>{' '}
             <button className="f-btn" style={{ padding: '3px 9px' }} title="Le fichier EDC (diplôme numérique européen), à sceller dans l’outil de la Commission" onClick={() => edc(a)}>EDC</button></td></tr>)}</tbody></table>}
