@@ -125,7 +125,7 @@ export function lireMicro(id, projet) {
   });
   const courante = etapes.find(e => !e.complete)?.n || null;
   const journal = db.prepare(`SELECT geste, detail, par, le FROM micro_journal WHERE projet_id = ? ORDER BY id DESC LIMIT 40`).all(id);
-  return { nature: p.nature, donnees: d, coches, etapes, courante, charge: ch, europeens: elementsEuropeens(p, d, ch), journal, phases: PHASES };
+  return { nature: p.nature, modele: !!p.modele, donnees: d, coches, etapes, courante, charge: ch, europeens: elementsEuropeens(p, d, ch), journal, phases: PHASES };
 }
 
 const CHAMPS = {
@@ -137,6 +137,7 @@ const CHAMPS = {
 };
 
 export function enregistrerMicro(id, entree, par) {
+  refuserModele(id);
   const p = db.prepare(`SELECT * FROM fwb_projet WHERE id = ?`).get(id);
   if (!p) return false;
   const d = lireDonnees(p);
@@ -154,6 +155,7 @@ export function enregistrerMicro(id, entree, par) {
 }
 
 export function cocher(id, cle, fait, par) {
+  refuserModele(id);
   if (!db.prepare(`SELECT 1 FROM fwb_projet WHERE id = ?`).get(id)) return false;
   if (!CLES.has(cle) && cle !== '4.sans_objet') throw Object.assign(new Error('Élément inconnu.'), { status: 400 });
   if (fait) db.prepare(`INSERT INTO micro_coche (projet_id, cle, par) VALUES (?, ?, ?) ON CONFLICT(projet_id, cle) DO NOTHING`).run(id, cle, par);
@@ -285,12 +287,12 @@ export const STYLES_KIT = `
 
 // La liste des microcertifications, avec leur avancement (étape courante, étapes franchies).
 export function listeMicro() {
-  return db.prepare(`SELECT p.id, p.nom, p.donnees, p.cree_par, p.cree_le, p.maj_le,
-      (SELECT COUNT(*) FROM fwb_projet_dossier x WHERE x.projet_id = p.id) dossiers FROM fwb_projet p WHERE p.nature = 'micro' ORDER BY p.maj_le DESC`).all()
+  return db.prepare(`SELECT p.id, p.nom, p.donnees, p.modele, p.cree_par, p.cree_le, p.maj_le,
+      (SELECT COUNT(*) FROM fwb_projet_dossier x WHERE x.projet_id = p.id) dossiers FROM fwb_projet p WHERE p.nature = 'micro' ORDER BY p.modele DESC, p.maj_le DESC`).all()
     .map(p => {
       const m = lireMicro(p.id, null);
       const d = lireDonnees(p);
-      return { id: p.id, nom: p.nom, partenaire: d.volet_a?.partenaire || '', dossiers: p.dossiers, cree_par: p.cree_par, maj_le: p.maj_le,
+      return { id: p.id, nom: p.nom, modele: !!p.modele, partenaire: d.volet_a?.partenaire || '', dossiers: p.dossiers, cree_par: p.cree_par, maj_le: p.maj_le,
         courante: m.courante, franchies: m.etapes.filter(e => e.complete).map(e => e.n) };
     });
 }
@@ -301,6 +303,7 @@ export const ETAPES_KIT = () => ETAPES.map(({ n, phase, titre, qui, quoi, condit
    acquis atteint ou non ; la réussite exige que TOUS le soient. Délivrer donne un numéro et une référence : le QR mène à
    la vérification, qui ne montre AUCUN nom (le registre ne garde ni nom ni naissance : la preuve survit à l'effacement). */
 export function migrerDelivrance() {
+  if (!db.prepare(`PRAGMA table_info(fwb_projet)`).all().some(c => c.name === 'modele')) db.exec(`ALTER TABLE fwb_projet ADD COLUMN modele INTEGER NOT NULL DEFAULT 0`);
   db.exec(`
     CREATE TABLE IF NOT EXISTS micro_apprenant (
       id INTEGER PRIMARY KEY AUTOINCREMENT, projet_id INTEGER NOT NULL REFERENCES fwb_projet(id) ON DELETE CASCADE,
@@ -340,12 +343,14 @@ export function listeApprenants(id) {
 
 const PERSO = ['nom', 'prenom', 'sexe', 'naissance', 'lieu_naissance', 'pays_naissance', 'email', 'identifiant'];
 export function ajouterApprenant(id, x) {
+  refuserModele(id);
   if (!db.prepare(`SELECT 1 FROM fwb_projet WHERE id = ?`).get(id)) return null;
   if (!String(x?.nom || '').trim()) throw Object.assign(new Error('Le nom est obligatoire.'), { status: 400 });
   const v = PERSO.map(k => (String(x[k] ?? '').trim().slice(0, 300) || null));
   return db.prepare(`INSERT INTO micro_apprenant (projet_id, ${PERSO.join(', ')}) VALUES (?, ${PERSO.map(() => '?').join(', ')})`).run(id, ...v).lastInsertRowid;
 }
 export function apprenantsDeLucie(id, etudiantIds) {
+  refuserModele(id);
   const s = db.prepare(`SELECT id, nom, prenom, sexe, date_naissance, lieu_naissance, nationalite, email_ecole, email_perso FROM etudiant WHERE id = ?`);
   const deja = new Set(db.prepare(`SELECT etudiant_id FROM micro_apprenant WHERE projet_id = ? AND etudiant_id IS NOT NULL`).all(id).map(r => r.etudiant_id));
   const ins = db.prepare(`INSERT INTO micro_apprenant (projet_id, etudiant_id, nom, prenom, sexe, naissance, lieu_naissance, email, identifiant) VALUES (?,?,?,?,?,?,?,?,?)`);
@@ -359,6 +364,7 @@ export function apprenantsDeLucie(id, etudiantIds) {
 function apprenant(aid) { return db.prepare(`SELECT * FROM micro_apprenant WHERE id = ?`).get(aid); }
 export function modifierApprenant(aid, x) {
   const a = apprenant(aid); if (!a) return false;
+  refuserModele(a.projet_id);
   if (db.prepare(`SELECT 1 FROM micro_attestation WHERE apprenant_id = ?`).get(aid) && PERSO.some(k => k in (x || {})))
     throw Object.assign(new Error('L’attestation est délivrée : l’identité ne se modifie plus.'), { status: 409 });
   const sets = [], vals = [];
@@ -369,12 +375,14 @@ export function modifierApprenant(aid, x) {
 }
 export function retirerApprenant(aid) {
   const a = apprenant(aid); if (!a) return null;
+  refuserModele(a.projet_id);
   if (db.prepare(`SELECT 1 FROM micro_attestation WHERE apprenant_id = ?`).get(aid)) throw Object.assign(new Error('Une attestation a été délivrée : l’apprenant ne se retire plus.'), { status: 409 });
   db.prepare(`DELETE FROM micro_apprenant WHERE id = ?`).run(aid);
   return a.projet_id;
 }
 export function evaluer(aid, rang, atteint, par) {
   const a = apprenant(aid); if (!a) return null;
+  refuserModele(a.projet_id);
   if (db.prepare(`SELECT 1 FROM micro_attestation WHERE apprenant_id = ?`).get(aid)) throw Object.assign(new Error('L’attestation est délivrée : la grille est close.'), { status: 409 });
   if (atteint === null) db.prepare(`DELETE FROM micro_eval WHERE apprenant_id = ? AND rang = ?`).run(aid, rang);
   else db.prepare(`INSERT INTO micro_eval (apprenant_id, rang, atteint, par) VALUES (?,?,?,?) ON CONFLICT(apprenant_id, rang) DO UPDATE SET atteint = excluded.atteint, par = excluded.par, le = datetime('now')`)
@@ -405,6 +413,7 @@ export function manquesDelivrance(id, projet = null) {
 
 const aujourdhui = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10);
 export async function delivrer(id, par, projet) {
+  refuserModele(id);
   const manques = manquesDelivrance(id, projet);
   if (manques.length) throw Object.assign(new Error(`Il manque, avant de délivrer : ${manques.join(' ; ')}.`), { status: 409 });
   const p = db.prepare(`SELECT * FROM fwb_projet WHERE id = ?`).get(id), d = lireDonnees(p);
@@ -449,7 +458,8 @@ export async function documentDelivrance(id, projet, { apprenants = null, supple
   const pages = liste.map(a => {
     const att = a.attestation || { numero: `${E.code_mc || 'MC/…'}/0000`, reference: 'SPÉCIMEN', delivree_le: aujourdhui() };
     const ne = a.sexe === 'F' ? 'née' : a.sexe === 'M' ? 'né' : 'né·e';
-    const qr = att.reference === 'SPÉCIMEN' ? '' : qrSvg(urlVerification(att.reference));
+    const spec = /^SP[ÉE]CIMEN/.test(att.reference);
+    const qr = spec ? '' : qrSvg(urlVerification(att.reference));
     const attestation = `<section class="mc-att">
       <div class="mc-bandeau"><img class="mc-logo" src="${logoCourant()}" alt=""><div class="mc-cf">Communauté française de Belgique<br><b>${esc(etab.nom || 'Établissement d’enseignement pour adultes')}</b></div></div>
       <div class="mc-titre"><div class="k">Enseignement ${ch.superieur ? 'supérieur' : 'secondaire'} pour adultes</div><h1>Attestation de microcertification</h1></div>
@@ -468,7 +478,7 @@ export async function documentDelivrance(id, projet, { apprenants = null, supple
         <div><b>Cachet de l’établissement</b><div class="mc-sig-l"><img src="${cachetCourant()}" alt="" class="mc-cachet"></div></div>
         <div><b>Le / La titulaire,</b><div class="mc-sig-l"></div>${esc(a.prenom || '')} ${esc(String(a.nom || '').toUpperCase())}</div>
       </div>
-      <div class="mc-auth">${qr ? `<div class="mc-qr">${qr}</div>` : ''}<div><b>Identifiant ${esc(att.numero)}</b><br>Pièce vérifiable · réf. ${esc(att.reference)}<br><span>${esc(urlVerification(att.reference))}</span></div></div>
+      <div class="mc-auth">${qr ? `<div class="mc-qr">${qr}</div>` : ''}<div><b>Identifiant ${esc(att.numero)}</b><br>${spec ? 'SPÉCIMEN — pièce sans valeur : à la délivrance réelle, un QR mène ici à la vérification, sans aucun nom.' : `Pièce vérifiable · réf. ${esc(att.reference)}<br><span>${esc(urlVerification(att.reference))}</span>`}</div></div>
     </section>`;
     const trans = (a.transversales || []).length ? `<p><b>Compétences transversales attestées :</b> ${a.transversales.map(esc).join(' · ')}.</p>` : '';
     const sup = !supplement ? '' : `<section class="mc-sup">
@@ -510,7 +520,10 @@ export async function documentDelivrance(id, projet, { apprenants = null, supple
     return attestation + sup;
   });
   const html = pages.join('<div class="saut"></div>') || '<p>Aucune attestation délivrée.</p>';
-  return envelopperDocument({ html, titre: `Microcertification — ${intitule}`, styles: STYLES_KIT + STYLES_DELIVRANCE, entete: false });
+  const doc = envelopperDocument({ html, titre: `Microcertification — ${intitule}`, styles: STYLES_KIT + STYLES_DELIVRANCE, entete: false });
+  if (!p.modele && !specimen) return doc;
+  const { poserSpecimen } = await import('./filigraneDocument.js');
+  return poserSpecimen(await doc, p.modele ? 'SPÉCIMEN — MODÈLE' : 'SPÉCIMEN');
 }
 
 export const STYLES_DELIVRANCE = `
@@ -534,6 +547,7 @@ export const STYLES_DELIVRANCE = `
   .mc-note { font-size: 7.5pt; color: #5E6B7A; margin-top: 4mm; }`;
 
 export async function envoyerAttestations(id, projet, par) {
+  refuserModele(id);
   const { envoyerEmail } = await import('../services/mailer.js');
   const { rendrePdf } = await import('../services/pdf.js');
   let etab = {}; try { etab = (await import('../routes/config.js')).identiteEtablissement() || {}; } catch { /* */ }
@@ -564,35 +578,121 @@ export async function envoyerAttestations(id, projet, par) {
   return { envoyes: fait.length, echecs, sans_adresse: listeApprenants(id).filter(a => a.attestation && !a.email).length };
 }
 
-/* LE MODÈLE : une microcertification préremplie à partir de l'UE « soins de plaies » de Lucie (48 périodes, environ
-   2,7 ECTS — dans la cible du kit). Rien n'est inventé : l'unité, ses acquis et ses périodes viennent de son dossier
-   pédagogique ; le volet A n'est qu'un exemple à réécrire avec le vrai partenaire. */
-export async function creerModele(par) {
-  let ref = null, nomUE = 'Soins de plaies';
+/* ── LE MODÈLE : « SOINS DE PLAIES », DE BOUT EN BOUT ──────────────────────────────────────────────────────────
+   Une microcertification exemplaire, composée à partir de l'UE de soins de plaies de Lucie (UE 331, 48 périodes) et
+   parcourue jusqu'au bout : les neuf étapes franchies, les volets écrits, des apprenants FICTIFS évalués et leurs
+   attestations — toutes SPÉCIMEN : rien n'entre au registre des pièces authentiques, rien ne part par courriel, et
+   personne ne la modifie. Elle se recompose au démarrage quand sa version change. */
+const VERSION_MODELE = '3';
+export const estModele = id => !!db.prepare(`SELECT modele FROM fwb_projet WHERE id = ?`).get(id)?.modele;
+let enComposition = false;
+export function refuserModele(id) {
+  if (estModele(id) && !enComposition) throw Object.assign(new Error('Le modèle se consulte, il ne se modifie pas.'), { status: 409 });
+}
+
+const APPRENANTS_MODELE = [
+  { nom: 'Exemple', prenom: 'Camille', sexe: 'F', naissance: '1988-03-14', lieu_naissance: 'Liège', pays_naissance: 'Belgique', trans: ['Délégué·e des apprenants', 'Communication'] },
+  { nom: 'Modèle', prenom: 'Sam', sexe: 'M', naissance: '1979-11-02', lieu_naissance: 'Namur', pays_naissance: 'Belgique', trans: ['Tuteur·rice', 'Travail en équipe'] },
+  { nom: 'Fictif', prenom: 'Inès', sexe: 'F', naissance: '1992-06-21', lieu_naissance: 'Charleroi', pays_naissance: 'Belgique', trans: ['Référent·e', 'Esprit critique'] },
+  { nom: 'Spécimen', prenom: 'Noah', sexe: 'M', naissance: '1985-09-30', lieu_naissance: 'Mons', pays_naissance: 'Belgique', trans: ['Autonomie'], echec: 1 },
+];
+
+export async function poserModele() {
+  const fait = db.prepare(`SELECT valeur FROM lucie_config WHERE cle = 'micro_modele_version'`).get()?.valeur;
+  const existant = db.prepare(`SELECT id FROM fwb_projet WHERE modele = 1`).get();
+  if (existant && fait === VERSION_MODELE) return existant.id;
+  // L'UE de Lucie, sinon (base sans elle) le meilleur dossier de soins de plaies de la base, son texte lu.
+  let ref = null, nomUE = 'Soins de plaies', annee = '';
   try {
     const u = db.prepare(`SELECT ue_num, annee_scolaire, ue_nom FROM ue WHERE TRIM(COALESCE(ue_dp, '')) <> ''
         AND (ue_num = 331 OR ue_nom LIKE '%plaie%') ORDER BY (ue_num = 331) DESC, annee_scolaire DESC LIMIT 1`).get();
-    if (u) { ref = `lucie:${u.ue_num}:${u.annee_scolaire}`; nomUE = u.ue_nom || nomUE; }
-  } catch { /* colonne absente */ }
+    if (u) { ref = `lucie:${u.ue_num}:${u.annee_scolaire}`; nomUE = u.ue_nom || nomUE; annee = u.annee_scolaire; }
+  } catch { /* */ }
   if (!ref) {
-    const f = db.prepare(`SELECT id, libelle FROM fwb_dossier WHERE type = 'ue' AND libelle LIKE '%plaie%' AND per_eleves <= 162 ORDER BY date_approbation DESC LIMIT 1`).get();
+    const f = db.prepare(`SELECT id, libelle FROM fwb_dossier WHERE type = 'ue' AND libelle LIKE '%plaie%' AND per_eleves <= 162
+        ORDER BY (texte IS NOT NULL) DESC, date_approbation DESC LIMIT 1`).get();
     if (f) { ref = String(f.id); nomUE = f.libelle; }
   }
-  if (!ref) throw Object.assign(new Error('L’UE de soins de plaies n’est pas dans Lucie : le modèle ne peut pas se composer.'), { status: 404 });
+  if (!ref) return null;
   const { creerProjet, garderDossiers, lireProjet } = await import('./moteurDossiers.js');
-  const id = creerProjet({ nom: 'Soins de plaies (modèle)', nature: 'micro', description: 'Microcertification modèle, composée à partir de l’UE de soins de plaies de Lucie.' }, par);
+  const par = 'Lucie (modèle)';
+  let id;
+  if (existant) {
+    // Le modèle se recompose : ses attestations (spécimens) partent avec lui — le déclencheur protège les vraies.
+    db.exec(`DROP TRIGGER IF EXISTS micro_attestation_fige_d`);
+    db.prepare(`DELETE FROM micro_attestation WHERE projet_id = ?`).run(existant.id);
+    migrerDelivrance();
+    db.prepare(`DELETE FROM micro_eval WHERE apprenant_id IN (SELECT id FROM micro_apprenant WHERE projet_id = ?)`).run(existant.id);
+    for (const t of ['micro_apprenant', 'micro_coche', 'fwb_projet_dossier']) db.prepare(`DELETE FROM ${t} WHERE projet_id = ?`).run(existant.id);
+    db.prepare(`DELETE FROM fwb_projet WHERE id = ?`).run(existant.id);
+  }
+  id = creerProjet({ nom: 'Soins de plaies', nature: 'micro',
+    description: 'Le modèle : une microcertification parcourue de bout en bout, à partir de l’UE de soins de plaies de Lucie.' }, par);
+  db.prepare(`UPDATE fwb_projet SET modele = 1 WHERE id = ?`).run(id);
+  enComposition = true;
+  try {
   garderDossiers(id, [ref], par);
-  const acquis = acquisDesUE(lireProjet(id)).flatMap(u => u.acquis);
+  const projet = lireProjet(id);
+  let acquis = acquisDesUE(projet).flatMap(u => u.acquis);
+  const mu = /^lucie:(\d+):/.exec(ref);
+  if (!acquis.length && mu) acquis = acquisDesUE({ dossiers: [{ type: 'ue', ref, code: '', libelle: nomUE }] }).flatMap(u => u.acquis);
+  const per = periodesDuProjet(id) || 48;
   enregistrerMicro(id, {
-    volet_a: { partenaire: 'Partenaire hospitalier (exemple — à remplacer)', domaine_services: 'Soins de santé',
-      domaine_formation: 'Soins de plaies', competences: `Les compétences de l’UE « ${nomUE} » : évaluer une plaie, choisir et poser le pansement adapté, suivre la cicatrisation, éduquer le patient.`,
-      temps: '48 périodes, en soirée ou en journée selon le service', conditions: 'Dans les locaux du partenaire ou de l’établissement ; mode hybride possible.' },
-    volet_b: { finalites: `Celles du dossier pédagogique de l’UE « ${nomUE} ».`, activites: 'Cours théoriques, laboratoires de soins, étude de cas.' },
-    volet_c: { acquis, mode: 'hybride', type_evaluation: 'Épreuve pratique devant jury', conditions_reussite: 'Chaque acquis d’apprentissage doit être atteint.',
-      assurance_qualite: 'Inspection de la Fédération Wallonie-Bruxelles · Conseil des études', public: 'Infirmiers et infirmières en fonction' },
-    charge: { coefficient: '1', niveau: 'sup' },
-    europe: { intitule: 'Soins de plaies', intitule_en: 'Wound care', langue: 'Français', empilabilite: `Capitalisable : l’UE « ${nomUE} » fait partie de nos cursus.` },
+    volet_a: {
+      partenaire: 'Un réseau hospitalier partenaire (exemple)',
+      domaine_services: 'Soins de santé — soins infirmiers',
+      domaine_formation: 'Soins de plaies',
+      competences: 'Évaluer une plaie aiguë ou chronique ; choisir et poser le pansement adapté selon le stade de cicatrisation ; prévenir et dépister l’infection ; tracer les soins dans le dossier du patient ; éduquer le patient et son entourage.',
+      temps: `${per} périodes, réparties sur huit semaines, en soirée, compatibles avec le travail en service.`,
+      dates: 'De février à avril, avec une épreuve en mai.',
+      conditions: 'Cours et laboratoires dans les locaux de l’établissement ; mises en situation dans un service du partenaire.',
+    },
+    volet_b: {
+      finalites: `Celles du dossier pédagogique de l’UE « ${nomUE} » : permettre à l’infirmier ou à l’infirmière en fonction d’approfondir la prise en charge des plaies, dans le respect des recommandations de bonnes pratiques.`,
+      activites: 'Cours théoriques ; laboratoires de soins sur mannequin ; étude de cas cliniques ; mise en situation en service.',
+      cout: 'Droit d’inscription de l’enseignement pour adultes ; matériel de laboratoire mis à disposition par le partenaire.',
+    },
+    volet_c: {
+      acquis,
+      public: 'Infirmiers et infirmières en fonction, titulaires du titre requis pour exercer.',
+      niveau_entree: 'Bachelier infirmier responsable de soins généraux ou brevet d’infirmier hospitalier.',
+      prerequis: 'Être titulaire du titre d’infirmier ou d’infirmière reconnu en Belgique.',
+      places: '16',
+      mode: 'hybride',
+      type_evaluation: 'Épreuve pratique devant jury : prise en charge d’une plaie sur cas simulé, avec justification orale des choix.',
+      criteres: 'La pertinence de l’évaluation de la plaie ; l’adéquation du pansement au stade de cicatrisation ; le respect de l’hygiène ; la qualité de la traçabilité et de l’éducation du patient.',
+      jury: 'Le chargé ou la chargée de cours, un membre de la direction et un infirmier ou une infirmière référent·e plaies du partenaire.',
+      president: 'Charles SOHET',
+      conditions_reussite: 'Chaque acquis d’apprentissage doit être atteint : il n’y a pas de compensation entre acquis.',
+      financement: 'Organisée dans la dotation de l’établissement ; aucun frais supplémentaire pour l’apprenant hors droit d’inscription.',
+      assurance_qualite: 'Inspection de la Fédération Wallonie-Bruxelles ; Conseil des études ; évaluation de la formation par les apprenants et le partenaire ; démarche qualité AEQES de l’établissement.',
+    },
+    charge: { periodes: String(per), coefficient: '1', niveau: 'sup' },
+    europe: {
+      intitule: 'Soins de plaies', intitule_en: 'Wound care', code_mc: 'MC/331-IIP-V1', niveau_cec: '6', niveau_cfc: '6',
+      langue: 'Français',
+      professions: 'Infirmier ou infirmière référent·e en soins de plaies ; infirmier ou infirmière de soins à domicile ; infirmier ou infirmière en service hospitalier.',
+      empilabilite: `Capitalisable : l’UE « ${nomUE} » s’intègre aux cursus de l’établissement et se valorise vers une spécialisation.`,
+      accords: 'Néant.',
+      informations: 'Microcertification conçue selon le kit opérationnel du réseau FeLSI et la Recommandation du Conseil de l’UE du 16 juin 2022.',
+    },
   }, par);
+  for (const e of ETAPES) for (const [k] of e.elements) cocher(id, `${e.n}.${k}`, true, par);
   cocher(id, '4.sans_objet', true, par);
+  // Des apprenants fictifs, évalués : trois réussites délivrées en spécimen, un échec (un acquis non atteint).
+  const jour = aujourdhui();
+  let rang = 0;
+  for (const a of APPRENANTS_MODELE) {
+    const aid = ajouterApprenant(id, { ...a, email: '', identifiant: 'MODÈLE' });
+    modifierApprenant(aid, { transversales: a.trans });
+    acquis.forEach((_, i) => evaluer(aid, i, !(a.echec != null && i === a.echec % Math.max(acquis.length, 1)), par));
+    if (a.echec == null) {
+      rang += 1;
+      db.prepare(`INSERT INTO micro_attestation (projet_id, apprenant_id, numero, reference, delivree_le, delivree_par) VALUES (?,?,?,?,?,?)`)
+        .run(id, aid, `MC/331-IIP-V1/${String(rang).padStart(4, '0')}`, `SPECIMEN-${id}-${rang}`, jour, par);
+    }
+  }
+  } finally { enComposition = false; }
+  db.prepare(`INSERT INTO lucie_config (cle, valeur) VALUES ('micro_modele_version', ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur`).run(VERSION_MODELE);
   return id;
 }

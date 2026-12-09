@@ -68,3 +68,9 @@
 .felsi table.f-table td { padding: 8px 10px; border-bottom: 1px solid #EEF2F6; vertical-align: top; }
 .felsi table.f-table tr.tot td { font-weight: 800; background: var(--f-pale2); }
 .felsi .f-grille-aa td.c { text-align: center; color: #9FB3C8; }
+
+.felsi .f-carte-mc.modele { background: linear-gradient(135deg, var(--f-nuit) 0%, #164A7E 100%); color: #fff; }
+.felsi .f-carte-mc.modele .f-kicker { color: var(--f-or); }
+.felsi .f-carte-mc.modele .text-lg { color: #fff !important; }
+.felsi .f-carte-mc.modele .text-slate-500 { color: #C9DAEA; }
+.felsi .f-carte-mc.modele .f-barre i { background: rgba(255,255,255,.18); } .felsi .f-carte-mc.modele .f-barre i.p3 { background: var(--f-or); } .felsi .f-carte-mc.modele .f-barre i.p2 { background: #7FC0EC; }

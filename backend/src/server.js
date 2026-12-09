@@ -3384,7 +3384,7 @@ app.use('/api/sante', (await import('./routes/sante.js')).default);
 app.use('/api/etnic', (await import('./routes/etnic.js')).default);
 // LA BASE DES DOSSIERS PÉDAGOGIQUES DU SUPÉRIEUR, relevée sur le site du CPEONS (Configuration → Échanges).
 { const fwb = await import('./lib/dossiersFwb.js');
-  try { fwb.migrerDossiersFwb(); (await import('./lib/moteurDossiers.js')).migrerProjets(); { const mc = await import('./lib/microcertification.js'); mc.migrerMicro(); mc.migrerDelivrance(); } } catch (e) { console.error('[migration] dossiers FWB :', e.message); }
+  try { fwb.migrerDossiersFwb(); (await import('./lib/moteurDossiers.js')).migrerProjets(); { const mc = await import('./lib/microcertification.js'); mc.migrerMicro(); mc.migrerDelivrance(); await mc.poserModele().catch(e => console.error('[migration] modèle de microcertification :', e.message)); } } catch (e) { console.error('[migration] dossiers FWB :', e.message); }
   fwb.planifierDossiersFwb(travail); }
 app.use('/api/dossiers-fwb', (await import('./routes/dossiersFwb.js')).default);
 // LES NOTIFICATIONS SUR LE TÉLÉPHONE : abonnements de Mon compte, et le passage toutes les 30 s (production seulement).

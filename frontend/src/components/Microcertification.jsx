@@ -197,8 +197,8 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
             <div className="f-kit"><div className="f-kicker" style={{ color: 'var(--f-bleu)' }}>Ce que dit le kit</div>
               <div className="mt-1"><b>Qui ?</b> {e.qui}</div>
               <ul>{(e.quoi || []).map((q, i) => <li key={i}>{q}</li>)}</ul></div>
-            <Bloc titre="À cocher" sous="Chaque coche garde qui et quand">{coches}
-              <div className="f-condition mt-3"><IconInfoCircle size={16} className="flex-none mt-0.5" /><span><b>Condition de passage</b> — {e.condition}</span></div></Bloc>
+            <Bloc titre="Avant de passer à l’étape suivante" sous="Cochez chaque point quand il est fait. Lucie note qui l’a coché et quand : on sait plus tard qui a vérifié quoi.">{coches}
+              <div className="f-condition mt-3"><IconInfoCircle size={16} className="flex-none mt-0.5" /><span><b>L’étape est terminée quand</b> {e.condition.charAt(0).toLowerCase() + e.condition.slice(1)}</span></div></Bloc>
           </div>
           {action}
         </div>

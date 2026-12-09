@@ -77,9 +77,6 @@ export default function Microcertifications() {
     try { const p = await appel('/api/dossiers-fwb/projets', { method: 'POST', body: JSON.stringify({ nom: nom.trim(), nature: 'micro' }) }); await lire(); setChoisi(p.id); }
     catch (e) { informer(`❌ ${e.message}`); }
   };
-  const modele = async () => {
-    try { const r = await appel('/api/dossiers-fwb/micro/modele', { method: 'POST' }); await lire(); setChoisi(r.id); } catch (e) { informer(`❌ ${e.message}`); }
-  };
   const supprimer = async () => {
     if (!(await demander(`Supprimer la microcertification « ${projet.nom} » ? Ses saisies et ses coches disparaissent ; le journal reste.`))) return;
     try { await appel(`/api/dossiers-fwb/projets/${projet.id}`, { method: 'DELETE' }); setChoisi(null); lire(); } catch (e) { informer(`❌ ${e.message}`); }
@@ -92,20 +89,22 @@ export default function Microcertifications() {
 
   const fiche = ouvert && <FicheDossier id={ouvert} onOuvrir={setOuvert} onFermer={() => setOuvert(null)} onImporter={() => {}} onCle={() => {}} />;
 
+  const estModele = !!donnees?.liste?.find(x => x.id === choisi)?.modele;
   if (choisi && projet) return (
     <div className="felsi space-y-5">
       <div className="f-hero" style={{ padding: '18px 26px' }}>
         <img src="/felsi/logo-blanc.png" alt="FeLSI" style={{ height: 48 }} />
-        <div className="relative flex-1 min-w-0"><div className="k">Microcertification · Réseau FeLSI</div>
+        <div className="relative flex-1 min-w-0"><div className="k">{estModele ? 'Le modèle · une microcertification de bout en bout' : 'Microcertification · Réseau FeLSI'}</div>
           <div className="t" style={{ fontSize: 24 }}>{projet.nom}</div>
-          <div className="s">créée par {projet.cree_par || '—'} le {date(projet.cree_le)}</div></div>
+          <div className="s">{estModele ? 'Les neuf étapes du kit franchies, des apprenants fictifs évalués, leurs attestations et Suppléments Europass en spécimen' : `créée par ${projet.cree_par || '—'} le ${date(projet.cree_le)}`}</div></div>
         <div className="relative flex gap-2">
           <button className="f-btn" onClick={() => { setChoisi(null); lire(); }}><IconArrowLeft size={15} /> Mes microcertifications</button>
-          {direction && <button className="f-btn" onClick={renommer}>Renommer</button>}
-          {direction && <button className="f-btn" onClick={supprimer} aria-label="Supprimer"><IconTrash size={15} /></button>}
+          {direction && !estModele && <button className="f-btn" onClick={renommer}>Renommer</button>}
+          {direction && !estModele && <button className="f-btn" onClick={supprimer} aria-label="Supprimer"><IconTrash size={15} /></button>}
         </div>
       </div>
-      <Microcertification projet={projet} onProjet={setProjet} lecture={!direction} onOuvrir={setOuvert} MotsCles={MotsCles} />
+      {estModele && <div className="f-condition"><span><b>Le modèle se consulte de bout en bout</b> : chaque étape montre ce qui a été écrit, coché et produit. Les apprenants sont fictifs ; leurs attestations sont des spécimens, sans valeur et absentes du registre des pièces authentiques. Il ne se modifie pas.</span></div>}
+      <Microcertification projet={projet} onProjet={setProjet} lecture={!direction || estModele} onOuvrir={setOuvert} MotsCles={MotsCles} />
       {fiche}
     </div>);
 
@@ -120,16 +119,15 @@ export default function Microcertifications() {
       {face === 'mc' && <div className="space-y-4">
         <div className="flex items-center gap-3">
           <div className="flex-1 text-sm text-slate-600">Chaque microcertification se conduit pas à pas : le besoin du partenaire, la recherche des UE, la convention, la validation, jusqu’à l’attestation.</div>
-          {direction && <button className="f-btn" onClick={modele} title="Une microcertification préremplie à partir de l’UE de soins de plaies de Lucie">Partir du modèle : soins de plaies</button>}
           {direction && <button className="f-btn fort" onClick={nouvelle}><IconPlus size={15} /> Nouvelle microcertification</button>}
         </div>
         {!donnees ? <p className="text-sm text-slate-400">Chargement…</p>
           : !donnees.liste.length ? <div className="f-kit">Aucune microcertification encore. « Nouvelle microcertification » ouvre l’étape 1 : la demande du partenaire.</div>
           : <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3">{donnees.liste.map(x => (
-            <button key={x.id} type="button" className="f-carte-mc" onClick={() => setChoisi(x.id)}>
-              <div className="f-kicker">{x.courante ? `Étape ${x.courante} · phase ${PHASE(x.courante)}` : 'Toutes les étapes franchies'}</div>
+            <button key={x.id} type="button" className={`f-carte-mc${x.modele ? ' modele' : ''}`} onClick={() => setChoisi(x.id)}>
+              <div className="f-kicker">{x.modele ? 'Le modèle · à voir de bout en bout' : x.courante ? `Étape ${x.courante} · phase ${PHASE(x.courante)}` : 'Toutes les étapes franchies'}</div>
               <div className="text-lg font-extrabold" style={{ color: 'var(--f-nuit)' }}>{x.nom}</div>
-              <div className="text-sm text-slate-500">{x.partenaire || 'partenaire à préciser'} · {x.dossiers} UE · modifiée le {date(x.maj_le)}</div>
+              <div className="text-sm text-slate-500">{x.modele ? 'De la demande du partenaire aux attestations et au Supplément Europass' : `${x.partenaire || 'partenaire à préciser'} · ${x.dossiers} UE · modifiée le ${date(x.maj_le)}`}</div>
               <div className="f-barre">{Array.from({ length: 9 }, (_, i) => <i key={i} className={x.franchies.includes(i + 1) ? `p${PHASE(i + 1)}` : ''} />)}</div>
             </button>))}</div>}
       </div>}

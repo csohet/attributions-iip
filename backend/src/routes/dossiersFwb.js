@@ -12,7 +12,7 @@ import { chercherProjet, listeProjets, lireProjet, creerProjet, modifierProjet, 
 
 import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, documentCahier, listeMicro, ETAPES_KIT,
   listeApprenants, ajouterApprenant, apprenantsDeLucie, modifierApprenant, retirerApprenant, evaluer, manquesDelivrance, delivrer, documentDelivrance,
-  envoyerAttestations, TRANSVERSALES, creerModele } from '../lib/microcertification.js';
+  envoyerAttestations, TRANSVERSALES, estModele } from '../lib/microcertification.js';
 
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
@@ -43,6 +43,7 @@ r.get('/projets/:id/document', ...garde, async (req, res) => {
   catch (e) { erreur(res, e); }
 });
 /* LA MICROCERTIFICATION D'UN PROJET (kit de la FeLSI) : étapes, cahier des charges, charge de travail, pièces. */
+const pasLeModele = (req, res, next) => (estModele(Number(req.params.id)) ? res.status(409).json({ error: 'Le modèle se consulte, il ne se modifie pas.' }) : next());
 const micro = (req, res, fn) => {
   try {
     const id = Number(req.params.id), p = lireProjet(id);
@@ -50,12 +51,11 @@ const micro = (req, res, fn) => {
     return fn(id, p);
   } catch (e) { erreur(res, e); }
 };
-r.post('/micro/modele', ...garde, async (req, res) => { try { res.json({ id: await creerModele(qui(req)) }); } catch (e) { erreur(res, e); } });
 r.get('/micro', ...garde, (req, res) => { try { res.json({ liste: listeMicro(), etapes: ETAPES_KIT() }); } catch (e) { erreur(res, e); } });
 r.get('/projets/:id/micro', ...garde, (req, res) => micro(req, res, (id, p) => res.json(lireMicro(id, p))));
 r.put('/projets/:id/micro', ...garde, (req, res) => micro(req, res, (id, p) => { enregistrerMicro(id, req.body || {}, qui(req)); res.json(lireMicro(id, p)); }));
 r.post('/projets/:id/micro/coche', ...garde, (req, res) => micro(req, res, (id, p) => { cocher(id, String(req.body?.cle || ''), !!req.body?.fait, qui(req)); res.json(lireMicro(id, p)); }));
-r.put('/projets/:id/nature', ...garde, (req, res) => micro(req, res, (id) => { changerNature(id, String(req.body?.nature || ''), qui(req)); res.json(lireProjet(id)); }));
+r.put('/projets/:id/nature', ...garde, pasLeModele, (req, res) => micro(req, res, (id) => { changerNature(id, String(req.body?.nature || ''), qui(req)); res.json(lireProjet(id)); }));
 r.get('/projets/:id/micro/acquis', ...garde, (req, res) => micro(req, res, (id, p) => res.json(acquisDesUE(p))));
 r.get('/projets/:id/micro/cahier', ...garde, (req, res) => micro(req, res, async (id, p) => res.json({ html: await documentCahier(id, p) })));
 /* LA DÉLIVRANCE : apprenants, grille du jury, attestations, Supplément Europass, envoi. */
@@ -81,15 +81,15 @@ r.get('/projets/:id', ...garde, (req, res) => {
   try { const p = lireProjet(Number(req.params.id)); if (!p) return res.status(404).json({ error: 'Projet inconnu.' }); res.json(p); }
   catch (e) { erreur(res, e); }
 });
-r.put('/projets/:id', ...garde, (req, res) => {
+r.put('/projets/:id', ...garde, pasLeModele, (req, res) => {
   try { if (!modifierProjet(Number(req.params.id), req.body || {})) return res.status(404).json({ error: 'Projet inconnu.' }); res.json(lireProjet(Number(req.params.id))); }
   catch (e) { erreur(res, e); }
 });
-r.delete('/projets/:id', ...garde, (req, res) => {
+r.delete('/projets/:id', ...garde, pasLeModele, (req, res) => {
   try { if (!supprimerProjet(Number(req.params.id))) return res.status(404).json({ error: 'Projet inconnu.' }); res.json({ ok: true }); }
   catch (e) { erreur(res, e); }
 });
-r.post('/projets/:id/dossiers', ...garde, (req, res) => {
+r.post('/projets/:id/dossiers', ...garde, pasLeModele, (req, res) => {
   try {
     const refs = Array.isArray(req.body?.refs) ? req.body.refs.slice(0, 200) : [];
     if (!garderDossiers(Number(req.params.id), refs, qui(req))) return res.status(404).json({ error: 'Projet inconnu.' });
@@ -100,7 +100,7 @@ r.put('/projets/:id/dossiers/:ref', ...garde, (req, res) => {
   try { noterDossier(Number(req.params.id), req.params.ref, String(req.body?.note || '').slice(0, 2000)); res.json(lireProjet(Number(req.params.id))); }
   catch (e) { erreur(res, e); }
 });
-r.delete('/projets/:id/dossiers/:ref', ...garde, (req, res) => {
+r.delete('/projets/:id/dossiers/:ref', ...garde, pasLeModele, (req, res) => {
   try { retirerDossier(Number(req.params.id), req.params.ref); res.json(lireProjet(Number(req.params.id))); }
   catch (e) { erreur(res, e); }
 });
