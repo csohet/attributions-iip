@@ -1246,10 +1246,12 @@ function SyntheseSeance({ data, seance, session, onOuvrir, onPieces, enCours }) 
   const sansVisite = visites.filter(c => !c.rdv && !c.date);
   const s2Manquant = s2.filter(c => !c.aucune && c.a_representer !== 0 && !c.date);
   const sansDecision = tous.filter(e => !e.resultat).length;
+  const sansNote = tous.filter(e => (e.ue?.notes_manquantes || []).length);
   const verifs = [
     [q?.atteint !== false, q ? `Quorum : ${q.presents} présent(s) sur ${q.membres}${q.atteint === false ? ` — il en faut ${q.requis}` : ''}` : 'Présences : à prendre (étape 1)'],
     [!!s.date_seance, s.date_seance ? `Séance du ${String(s.date_seance).split('-').reverse().join('/')}` : 'Date de la séance : à poser'],
     [!sansDecision, sansDecision ? (session >= 2 ? `${sansDecision} ajourné(s) de 1re session sans décision de 2e session` : `${sansDecision} étudiant(s) sans décision`) : `Toutes les décisions posées (${tous.length})`],
+    [!sansNote.length, sansNote.length ? `Notes manquantes : ${sansNote.length} étudiant(s) — ${sansNote.map(e => `${nomPropre(e.nom, e.prenom)} (${e.ue.notes_manquantes.join(', ')})`).join(' · ')}` : 'Aucune note manquante'],
     [!sansVisite.length, sansVisite.length ? `Consultation des copies : ${sansVisite.map(c => c.cours_code).join(', ')} sans date ni rendez-vous` : 'Consultation des copies : chaque cours a sa date ou son rendez-vous'],
     ...(session >= 2 ? [] : [[!s2Manquant.length, s2Manquant.length ? `Seconde session : ${s2Manquant.map(c => c.cours_code).join(', ')} sans date` : 'Seconde session : dates posées (ou sans objet)']]),
   ];
@@ -1285,7 +1287,7 @@ function SyntheseSeance({ data, seance, session, onOuvrir, onPieces, enCours }) 
                 <Tr key={e.id} className="cursor-pointer" onClick={() => onOuvrir(e)} title="Revenir sur cet étudiant">
                   <Td className="font-medium whitespace-nowrap">{nomPropre(e.nom, e.prenom)}</Td>
                   <Td className="tabular-nums text-slate-500">{e.id_ecampus || '—'}</Td>
-                  <Td className="text-second">{detail(cle, e)}</Td>
+                  <Td className="text-second">{detail(cle, e)}{(e.ue?.notes_manquantes || []).length ? <span className="ml-1 font-semibold" style={{ color: 'var(--c-refuse)' }}>· note manquante : {e.ue.notes_manquantes.join(', ')}</span> : null}</Td>
                 </Tr>))}</tbody>
             </Tableau>)}
         </section>))}
@@ -3654,6 +3656,12 @@ function Decision({ e, ue, onBord, acquis, cours, decision, onDecision, enCours,
           {!!manquants.length && decision !== 'reussi' && partie !== 'boutons' && (
             <span data-etat="corriger" className="bloc-etat px-2 py-0.5">
               À justifier avant de passer au suivant : {manquants.join(', ')}
+            </span>
+          )}
+
+          {!!(ue.notes_manquantes || []).length && (
+            <span data-etat="corriger" className="bloc-etat px-2 py-0.5">
+              Note manquante : {ue.notes_manquantes.join(', ')} — l’acquis sort du calcul ; vérifier avec le chargé de cours avant de décider
             </span>
           )}
 

@@ -4709,6 +4709,9 @@ export function delibererUE(etudId, ueNum, annee, session = 1) {
       a_representer: regles.portee === 'cours'
         ? cours.filter(c => c.na).map(c => c.cours_code)
         : acquis.filter(a => a.na).map(a => a.aa_code),
+      // LES NOTES QUI MANQUENT : un acquis qu'un cours évalue sans note ni mention sort du calcul ; la décision se propose quand même
+      // (choix de Charles), mais l'écran le signale, cours par cours.
+      notes_manquantes: [...new Set(acquis.flatMap(a => (a.evaluations || []).filter(x => x.note == null && !x.mention && !x.ajourne).map(x => x.cours_code)))],
       // Ce qu'il faut représenter, cours par cours et acquis par acquis :
       // c'est ce que l'annexe 8 doit énoncer à l'étudiant.
       a_representer_detail: cours.filter(c => c.na).map(c => ({
