@@ -10,6 +10,7 @@
  * QR en face, contre la marge droite. Sinon, sous le dernier texte de la dernière page ; à défaut de place, sur une
  * page ajoutée.
  */
+import { chargerPdfjs } from './pdfjs.js';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import QRCode from 'qrcode';
 import { nouvelleReference, signatureFiligranee } from '../services/filigrane.js';
@@ -25,7 +26,7 @@ const QR = 18 * MM;
 const BLOC_H = Math.max(SIG_H, QR + 8 * MM);
 
 async function lirePositions(buffer) {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const pdfjs = await chargerPdfjs();
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer), useSystemFonts: true, isEvalSupported: false, disableFontFace: true }).promise;
   const pages = [];
   let marque = null;

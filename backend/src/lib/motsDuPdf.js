@@ -1,3 +1,4 @@
+import { chargerPdfjs } from './pdfjs.js';
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 // ─────────────────────────────────────────────────────────────────────────────
 // Lucie — LES MOTS D'UN PDF, AVEC LEUR PLACE
@@ -13,7 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function motsDuPdf(buffer) {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const pdfjs = await chargerPdfjs();
   const doc = await pdfjs.getDocument({
     data: new Uint8Array(buffer),
     // Un emploi du temps n'a ni police exotique ni formulaire : on coupe tout

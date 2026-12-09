@@ -112,6 +112,14 @@ export function Delivrance({ projet, acquis, lecture }) {
     if (r) informer(`✓ ${r.delivrees} attestation${r.delivrees > 1 ? 's' : ''} délivrée${r.delivrees > 1 ? 's' : ''}.`);
   };
   const imprimer = async (qs = '') => { try { setApercu((await appel(`/api/dossiers-fwb/projets/${projet.id}/attestations${qs}`)).html); } catch (e) { informer(`❌ ${e.message}`); } };
+  const edc = async a => {
+    try {
+      const j = await appel(`/api/dossiers-fwb/projets/${projet.id}/edc/${a.id}`);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(j, null, 2)], { type: 'application/ld+json' }));
+      const l = document.createElement('a'); l.href = url; l.download = `EDC_${String(a.nom || '').toUpperCase()}_${a.prenom || ''}.jsonld`.replace(/\s+/g, '_'); l.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (e) { informer(`❌ ${e.message}`); }
+  };
   const envoyer = async () => {
     const n = delivres.filter(a => !a.attestation.envoyee_le && a.email).length;
     if (!n) return informer('Rien à envoyer : chaque attestation délivrée est déjà partie, ou l’apprenant n’a pas d’adresse.');
@@ -150,8 +158,53 @@ export function Delivrance({ projet, acquis, lecture }) {
       {delivres.length > 0 && <table className="f-table"><thead><tr><th>Apprenant</th><th>Numéro</th><th>Référence (QR)</th><th>Délivrée le</th><th>Envoyée</th><th /></tr></thead>
         <tbody>{delivres.map(a => <tr key={a.id}><td><b>{nomDe(a)}</b></td><td className="whitespace-nowrap">{a.attestation.numero}</td><td className="whitespace-nowrap text-xs">{a.attestation.reference}</td>
           <td>{fr(a.attestation.delivree_le)}</td><td className="text-xs">{a.attestation.envoyee_le ? `le ${fr(a.attestation.envoyee_le)} à ${a.attestation.envoyee_a}` : a.email ? 'pas encore' : 'pas d’adresse'}</td>
-          <td><button className="f-btn" style={{ padding: '3px 9px' }} onClick={() => imprimer(`?apprenants=${a.id}`)}><IconPrinter size={14} /></button></td></tr>)}</tbody></table>}
+          <td className="whitespace-nowrap"><button className="f-btn" style={{ padding: '3px 9px' }} title="Imprimer son attestation" onClick={() => imprimer(`?apprenants=${a.id}`)}><IconPrinter size={14} /></button>{' '}
+            <button className="f-btn" style={{ padding: '3px 9px' }} title="Le fichier EDC (diplôme numérique européen), à sceller dans l’outil de la Commission" onClick={() => edc(a)}>EDC</button></td></tr>)}</tbody></table>}
+      {delivres.length > 0 && <p className="text-xs text-slate-500 mt-2"><b>EDC</b> : le diplôme numérique européen de l’apprenant (Europass). Lucie compose le fichier ; on le scelle dans l’outil gratuit de la Commission européenne (European Digital Credentials Issuer), qui l’envoie dans le portefeuille Europass de l’apprenant — partageable, par exemple, sur LinkedIn.</p>}
     </Bloc>
     {apercu && <ApercuPiece html={apercu} titre={`Attestations — ${projet.nom}`} nomFichier={`Microcertification — ${projet.nom}.pdf`} onClose={() => setApercu(null)} />}
   </div>;
+}
+
+/* ── ESCO : les compétences et les métiers de la classification européenne, cochés à la main ─────────────────── */
+export function Esco({ projet, m, lecture, onM }) {
+  const choisis = m.donnees?.esco || { competences: [], metiers: [] };
+  const C = m.donnees?.volet_c || {};
+  const [type, setType] = useState('skill');
+  const [q, setQ] = useState('');
+  const [res, setRes] = useState(null);
+  const [cherche, setCherche] = useState(false);
+  const cleListe = type === 'skill' ? 'competences' : 'metiers';
+  const chercher = async (texte = q) => {
+    if (texte.trim().length < 3) return;
+    setCherche(true);
+    try { setRes(await appel(`/api/dossiers-fwb/projets/${projet.id}/micro/esco?type=${type}&q=${encodeURIComponent(texte.trim())}`)); }
+    catch (e) { informer(`❌ ${e.message}`); } finally { setCherche(false); }
+  };
+  const enregistrer = async (liste, cle) => { try { onM(await appel(`/api/dossiers-fwb/projets/${projet.id}/micro/esco`, { method: 'PUT', body: JSON.stringify({ [cle]: liste }) })); } catch (e) { informer(`❌ ${e.message}`); } };
+  const ajouter = x => { const l = choisis[cleListe] || []; if (!l.some(y => y.uri === x.uri)) enregistrer([...l, x], cleListe); };
+  const retirer = (x, cle) => enregistrer((choisis[cle] || []).filter(y => y.uri !== x.uri), cle);
+  const Liste = ({ cle, titre }) => <div><div className="f-h">{titre}</div>
+    {!(choisis[cle] || []).length ? <p className="text-sm text-slate-500">Aucune encore.</p>
+      : <div className="flex flex-wrap gap-1.5">{choisis[cle].map(x => <span key={x.uri} className="inline-flex items-center gap-1 text-sm px-2 py-0.5" style={{ background: 'var(--f-pale)', border: '1px solid #C9D6E3' }}>
+        <a href={x.uri} target="_blank" rel="noreferrer" style={{ color: 'var(--f-nuit)' }}>{x.titre}</a>
+        {!lecture && <button type="button" aria-label="Retirer" className="text-slate-400 hover:text-[#9D4A38]" onClick={() => retirer(x, cle)}>×</button>}</span>)}</div>}</div>;
+  return <Bloc titre="Compétences et métiers ESCO" sous="La classification européenne des aptitudes, compétences et professions : elle rend la microcertification lisible partout en Europe. Lucie cherche, vous cochez à la main.">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-3"><Liste cle="competences" titre="Compétences ESCO" /><Liste cle="metiers" titre="Métiers ESCO" /></div>
+    {!lecture && <div className="border-t pt-3" style={{ borderColor: '#E4EEF7' }}>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="f-seg">{[['skill', 'Compétences'], ['occupation', 'Métiers']].map(([k, l]) => <button key={k} type="button" className={type === k ? 'on' : ''} onClick={() => { setType(k); setRes(null); }}>{l}</button>)}</div>
+        <label className="f-champ flex-1 min-w-[16rem]"><span>Chercher dans ESCO</span>
+          <input value={q} data-reponses="non" placeholder={type === 'skill' ? 'ex. soigner une plaie' : 'ex. infirmier'} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') chercher(); }} /></label>
+        <button className="f-btn fort" disabled={cherche || q.trim().length < 3} onClick={() => chercher()}><IconSearch size={15} /> {cherche ? 'Recherche…' : 'Chercher'}</button>
+      </div>
+      {type === 'skill' && (C.acquis || []).filter(Boolean).length > 0 && <div className="text-xs text-slate-500 mt-2">Partir d’un acquis : {(C.acquis || []).filter(x => String(x).trim()).map((x, i) =>
+        <button key={i} type="button" className="underline mr-2" title={x} onClick={() => { const t = String(x).split(/\s+/).slice(0, 8).join(' '); setQ(t); chercher(t); }}>A{i + 1}</button>)}</div>}
+      {res && <div className="mt-3">{!res.length ? <p className="text-sm text-slate-500">ESCO ne propose rien pour cette recherche.</p>
+        : res.map(x => { const deja = (choisis[cleListe] || []).some(y => y.uri === x.uri);
+          return <div key={x.uri} className="flex items-start gap-2 py-1.5 border-b border-slate-100 text-sm">
+            <div className="flex-1"><b>{x.titre}</b>{x.note && x.note !== x.titre && <div className="text-xs text-slate-500">{x.note}</div>}</div>
+            <button className="f-btn" style={{ padding: '3px 10px' }} disabled={deja} onClick={() => ajouter(x)}>{deja ? 'retenue' : <><IconPlus size={14} /> Retenir</>}</button></div>; })}</div>}
+    </div>}
+  </Bloc>;
 }

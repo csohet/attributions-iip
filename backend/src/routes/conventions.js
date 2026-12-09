@@ -41,6 +41,7 @@
 // qui aurait été déposé, il ne se dépose plus.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { chargerPdfjs } from '../lib/pdfjs.js';
 import { Router } from 'express';
 import multer from 'multer';
 import { createHash } from 'crypto';
@@ -614,7 +615,7 @@ const OPTIONS_PDF = () => ({
  */
 async function trouverCase(buf) {
   try {
-    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const pdfjs = await chargerPdfjs();
     const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), useSystemFonts: true,
       isEvalSupported: false, disableFontFace: true }).promise;
     for (let p = doc.numPages; p >= 1; p--) {
