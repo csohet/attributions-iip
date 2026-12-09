@@ -11,6 +11,8 @@ import { passeRole } from '../lib/droits.js';
 import { informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, Encadre, TuileEtat, Fenetre, OutilFenetre } from './ui.jsx';
 import { DPImportModal } from '../pages/Referentiels.jsx';
+import EditeurRubrique from './EditeurRubrique.jsx';
+import { rubriquesDuDossier, decouperProgramme } from '../lib/texteDossier.js';
 
 const appel = async (url, opts = {}) => {
   const r = await fetch(url, { ...opts, headers: { ...authHeaders(), ...(opts.headers || {}) } });
@@ -34,21 +36,50 @@ function Mention({ d }) {
   return null;
 }
 
-/* Le texte du Word, lu ligne à ligne : une ligne numérotée (« 1. », « 2.1. ») est un titre, le reste un paragraphe. */
-function TexteDossier({ texte }) {
-  const lignes = String(texte || '').split('\n');
-  return (
-    <div className="text-sm leading-relaxed space-y-1.5 max-w-[80ch]">
-      {lignes.map((l, i) => {
-        const m = l.match(/^(\d+(?:\.\d+)*)\.?\s+\S/);
-        if (m && l.length < 160) {
-          const niveau = m[1].split('.').length;
-          return <p key={i} className={niveau === 1 ? 'font-semibold text-[15px] pt-3' : 'font-semibold pt-1.5'}>{l}</p>;
-        }
-        return <p key={i}>{l}</p>;
-      })}
-    </div>
-  );
+/* LE DOSSIER LU COMME DANS LUCIE. Un dossier d'unité passe par l'analyseur de l'import (ses rubriques « ## ») : il se lit
+ * dans les mêmes blocs que l'étape 0 d'une unité — finalités, capacités préalables, acquis, degré de maîtrise, puis le
+ * programme cours par cours. Un dossier que l'analyseur ne range pas (une section, un vieux modèle) se coupe aux titres
+ * numérotés de premier niveau de son Word (« 1. Finalités de la section ») ; les sous-titres (« 1.1. ») y deviennent des
+ * intertitres. */
+function partiesDuTexte(texte) {
+  const parties = []; let cur = null; const avant = [];
+  for (const l of String(texte || '').split('\n')) {
+    // Un titre commence par une lettre, et un titre de partie suit le précédent (1, 2, 3…) : « 16 p – 1 ECTS » n'en est pas un.
+    const m = l.length < 160 && l.match(/^(\d+(?:\.\d+)*)\.?\s+(\p{L}.*)$/u);
+    if (m && m[1].split('.').length === 1 && Number(m[1]) === parties.length + 1) {
+      cur = { titre: `${m[1]}. ${m[2]}`, lignes: [] }; parties.push(cur); continue;
+    }
+    const ligne = m ? `### ${l}` : l;
+    (cur ? cur.lignes : avant).push(ligne);
+  }
+  return { avant: avant.join('\n'), parties: parties.map(p => ({ titre: p.titre, texte: p.lignes.join('\n') })) };
+}
+
+function DossierEnRubriques({ d }) {
+  const det = String(d.analyse?.ue?.ue_det || '').trim();
+  const noms = (d.analyse?.cours || []).map(c => c.nom).filter(Boolean);
+  if (d.type === 'ue' && det) {
+    const R = rubriquesDuDossier(det, noms);
+    const P = decouperProgramme(R['Programme'] || '', noms);
+    const bloc = (k, titre) => (R[k] ? <EditeurRubrique key={k} titre={titre} texte={R[k]} lecture /> : null);
+    return <div>
+      {bloc('Finalités', '1. Finalités de l’unité')}
+      {bloc('Capacités préalables', '2. Capacités préalables requises')}
+      {bloc("Acquis d'apprentissage", '3. Acquis d’apprentissage')}
+      {bloc('Degré de maîtrise', 'Degré de maîtrise')}
+      {(P.preambule || P.cours.some(c => c.texte)) && <div className="intertitre mt-3">4. Programme — par activité d’enseignement</div>}
+      {P.preambule && <EditeurRubrique titre="Introduction commune à tous les cours" texte={P.preambule} lecture />}
+      {P.cours.filter(c => c.texte).map(c => <EditeurRubrique key={c.nom} titre={c.nom} texte={c.texte} lecture />)}
+      {bloc('Constitution des groupes', 'Constitution des groupes')}
+      {bloc('Chargés de cours', 'Chargés de cours')}
+    </div>;
+  }
+  const { avant, parties } = partiesDuTexte(d.texte);
+  if (!parties.length) return <EditeurRubrique titre="Le dossier" texte={d.texte} lecture />;
+  return <div>
+    {avant.trim() && <EditeurRubrique titre="En-tête du dossier" texte={avant} lecture />}
+    {parties.map((p, i) => <EditeurRubrique key={i} titre={p.titre} texte={p.texte} lecture />)}
+  </div>;
 }
 
 /* ── LA FICHE D'UN DOSSIER ─────────────────────────────────────────────── */
@@ -144,7 +175,7 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
         </details>}
         {!deLucie && d.texte && <div>
           <h3 className="intertitre">Le dossier pédagogique</h3>
-          <TexteDossier texte={d.texte} />
+          <DossierEnRubriques d={d} />
         </div>}
         {!deLucie && d.detail_le && !d.texte && <Encadre etat="surveiller">
           {d.fichier_nom ? 'Le Word de ce dossier n’a pas pu être lu : téléchargez-le depuis la barre de la fenêtre.' : 'Le CPEONS ne publie pas de Word pour ce dossier.'}
