@@ -290,8 +290,9 @@ async function releverLot(par, max = LOT_HEURE) {
   return cpt;
 }
 
-/** Un tour : la liste si elle a plus d'une semaine (ou `liste`), puis un lot de fiches. Un seul tour à la fois. */
-export function releverDossiers({ par = null, liste = false, max = LOT_HEURE } = {}) {
+/** Un tour : la liste si elle a plus d'une semaine (ou `liste`), puis un lot de fiches — ou toutes (`tout`), lot après lot,
+ *  jusqu'à la dernière ou jusqu'à ce que le site ne réponde plus. Un seul tour à la fois. */
+export function releverDossiers({ par = null, liste = false, max = LOT_HEURE, tout = false } = {}) {
   if (enCours) return enCours;
   enCours = (async () => {
     const der = db.prepare(`SELECT MAX(debut) d FROM fwb_releve WHERE nature = 'liste' AND statut = 'fini'`).get()?.d;
@@ -299,6 +300,11 @@ export function releverDossiers({ par = null, liste = false, max = LOT_HEURE } =
     const r = {};
     if (liste || vieille) r.liste = await releverListe(par);
     r.lot = await releverLot(par, max);
+    while (tout && r.lot.lus === max && r.lot.erreurs < max) {
+      const suite = await releverLot(par, max);
+      r.lot = { lus: r.lot.lus + suite.lus, analyses: r.lot.analyses + (suite.analyses || 0), erreurs: r.lot.erreurs + (suite.erreurs || 0) };
+      if (suite.lus < max) break;
+    }
     return r;
   })().finally(() => { enCours = null; });
   return enCours;

@@ -194,12 +194,16 @@ export default function DossiersFwb() {
             <TuileEtat taille="compacte" valeur={nombre(bilan.analyses)} libelle="Word lus"
               precision={`${nombre(bilan.avec_fichier)} fichiers relevés`} />
             <TuileEtat taille="compacte" etat={bilan.a_relire ? 'disponible' : 'reussi'} valeur={nombre(bilan.a_relire)} libelle="fiches à relire"
-              precision="300 par heure, la nuit comme le jour" />
+              precision={bilan.en_cours ? 'une par seconde, avec son Word' : 'relues par « Relever maintenant », sinon 300 par heure en production'} />
             <TuileEtat taille="compacte" etat={bilan.erreurs ? 'surveiller' : 'neutre'} valeur={nombre(bilan.erreurs)} libelle="Word illisibles" />
           </div>
           {bilan.plus_recent && <Encadre etat="surveiller" titre={`Le dossier le plus récent du site date du ${date(bilan.plus_recent)}`}>
             Le CPEONS ne publie plus de nouveau dossier depuis : un dossier approuvé après cette date n’est pas dans la base.
             « Archivé » est la mention du CPEONS, pas une règle — il marque archivés des dossiers que nous organisons.
+          </Encadre>}
+          {bilan.en_cours && <Encadre etat="disponible" titre="Le relevé tourne">
+            Une fiche par seconde, avec son Word : compter trois à quatre heures pour tout le supérieur. On peut quitter l’écran ;
+            s’il s’arrête (mise à jour de Lucie), « Relever maintenant » reprend où il en était.
           </Encadre>}
           {bilan.releves?.[0]?.statut === 'echec' && <Encadre etat="corriger" titre="Le dernier relevé s’est arrêté">{bilan.releves[0].message}</Encadre>}
         </div>}

@@ -20,10 +20,10 @@ r.get('/', ...garde, (req, res) => {
   } catch (e) { erreur(res, e); }
 });
 
-/* Relever maintenant : la liste entière, puis un lot de fiches. Le relevé tourne en arrière-plan ; l'écran relit le bilan. */
+/* Relever maintenant : la liste entière, puis toutes les fiches à relire et leurs Word. Le relevé tourne en arrière-plan ; l'écran relit le bilan. */
 r.post('/relever', ...garde, (req, res) => {
   if (releveEnCours()) return res.json({ ok: true, deja: true });
-  releverDossiers({ par: req.user?.nom_complet || req.user?.email, liste: true })
+  releverDossiers({ par: req.user?.nom_complet || req.user?.email, liste: true, tout: true })
     .catch(e => console.error('[dossiers FWB] relevé demandé :', e.message));
   res.json({ ok: true });
 });
