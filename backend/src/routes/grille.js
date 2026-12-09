@@ -20,6 +20,7 @@
  * celui qui attribue.
  */
 import { envelopperDocument } from '../lib/document.js';
+import { STYLES_CAMPUS } from '../lib/correctionsTextes.js';
 import { reelParCours } from '../lib/reelAttributions.js';
 import { Router } from 'express';
 import db from '../db/index.js';
@@ -1457,8 +1458,7 @@ r.get('/conception/document', authRequired, (req, res) => {
   const corps = fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(annee, section, d.ue_num)).join('');
   const titre = fiches.length === 1 ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${section}`;
   res.json({ titre, sous: `${section} · ${annee}`, nom: `Conception_${fiches.length === 1 ? `UE${fiches[0].ue_num}` : section}_${annee}`,
-    html: envelopperDocument({ html: corps, titre, styles: STYLES_CONCEPTION,
-      entete: { titre: fiches.length === 1 ? `Conception de l’UE ${fiches[0].ue_num}` : 'Conception des unités', sous: fiches.length === 1 ? `${fiches[0].nom} · ${section} · ${annee}` : `${section} · ${annee}` } }) });
+    html: envelopperDocument({ html: pieceConception(fiches, annee, section, corps), titre, styles: STYLES_CONCEPTION_CAMPUS, entete: false }) });
 });
 /* LES ORGANISATIONS ET LES ATTRIBUTIONS, CE QUE PORTENT LE DOC 2 ET LE DOC 3, mis en page pour être lu. Le DOC 2 et le DOC 3 sont
    des documents de la Fédération : seules les attributions IIP hors congé y entrent (les lignes HELB se nomment à part).
@@ -1589,6 +1589,37 @@ export const STYLES_CONCEPTION = `
   .organisations tbody.act { break-inside: avoid; }
   .organisations tr.sous td { background: #F5F7FA; font-weight: 600; border-top: 0.2mm solid #C9D2DE; }
   .organisations .t3 td:first-child, .organisations .t2 td:first-child { white-space: nowrap; width: 1%; }`;
+/* LA PIÈCE DE L'UNITÉ AU MODÈLE CAMPUS : le bloc de titre pâle à angle, des intertitres à angle, des tableaux à bande d'en-tête,
+   l'en-tête de l'organisation en bloc pâle — dans l'enveloppe commune (pied, marges, code). Une seule fonction pour ses trois portes
+   (Organisation, Éditions → Organisation, Éditions → Gestion). */
+export function pieceConception(fiches, annee, section, corps) {
+  const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const un = fiches.length === 1;
+  const titre = un ? `UE ${fiches[0].ue_num} — ${fiches[0].nom}` : `Les unités de ${section}`;
+  return `<div class="cp"><div class="cp-entete"><div style="flex:1"><div class="k">Conception de l’unité · DOC 2 et DOC 3</div>
+<div class="t">${esc(titre)}</div><div class="s">${esc(section)} · ${esc(annee)}</div></div>
+<div class="lieu"><b>Institut Ilya Prigogine</b>Route de Lennik 808<br>1070 Anderlecht</div></div>
+<div class="cp-corps cp-unite">${corps}</div></div>`;
+}
+export const STYLES_CONCEPTION_CAMPUS = STYLES_CAMPUS + STYLES_CONCEPTION + `
+  .cp-unite .fc .ue-titre { display: none; }
+  .cp-unite .fc .meta { color: #5E6B7A; font-size: 9pt; margin: 0 0 4mm; }
+  .cp-unite .fc h2 { position: relative; font-size: 12.5pt; color: #002855; margin: 7mm 0 3mm; padding: 2.4mm 0 1.6mm 3.2mm; border-bottom: .6pt solid #D9E3EC; }
+  .cp-unite .fc h2::before { content: ""; position: absolute; left: 0; top: 0; width: 22mm; height: 6mm; border-top: 1.4pt solid #3AA3E6; border-left: 1.4pt solid #3AA3E6; }
+  .cp-unite .fc h3 { font-size: 10pt; color: #0E7EC8; margin: 5mm 0 2mm; }
+  .cp-unite .fc table { font-size: 8.8pt; margin: 2mm 0 3mm; }
+  .cp-unite .fc th { background: #EEF4FA; color: #5B7FA6; font-size: 7.2pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border-bottom: 1.4pt solid #002855; padding: 2mm 2.5mm; }
+  .cp-unite .fc td { border-bottom: .6pt solid #E4EFF8; padding: 1.8mm 2.5mm; }
+  .cp-unite .fc tr:first-child td { background: none; color: inherit; font-size: inherit; letter-spacing: 0; text-transform: none; border-bottom: .6pt solid #E4EFF8; }
+  .cp-unite .fc tr.tot td { background: #F4F8FC; border-top: 1.2pt solid #002855; color: #002855; }
+  .cp-unite .organisations tr.sous td { background: #EEF4FA; color: #002855; border-top: .6pt solid #C9D9EA; }
+  .cp-unite .organisations .org-tete { position: relative; border: 0; border-radius: 0; border-left: 1.2pt solid #002855; background: #EEF4FA; padding: 4mm 5mm 3.5mm 6mm; margin-bottom: 3mm; }
+  .cp-unite .organisations .org-tete::before { content: ""; position: absolute; left: -1.2pt; top: 0; width: 26mm; border-top: 1.2pt solid #002855; }
+  .cp-unite .organisations .org-t { color: #002855; font-size: 11pt; margin-bottom: 2mm; }
+  .cp-unite .organisations .org-g span { color: #5B7FA6; font-size: 6.8pt; letter-spacing: .1em; text-transform: uppercase; }
+  .cp-unite .organisations .org-g b { color: #002855; font-size: 10pt; }
+  .cp-unite .fc .ok { color: #2E7D5B; } .cp-unite .fc .ko { color: #C0392B; }`;
+
 /* LE VERRE, DESSINÉ : un étudiant, cours par cours (le premier en haut), couches proportionnelles aux périodes, l'évaluation en
    bas, l'autonomie hachurée en haut ; à gauche le cours et son dossier, à droite chaque activité, ses périodes et ses heures. */
 function verreSvg(d, lignes, h) {

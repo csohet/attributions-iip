@@ -1,5 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
-import { donneesConception, ficheConceptionHtml, organisationsHtml, STYLES_CONCEPTION } from './grille.js';
+import { donneesConception, ficheConceptionHtml, organisationsHtml, pieceConception, STYLES_CONCEPTION_CAMPUS } from './grille.js';
 import { dispensesDeLUE } from '../lib/dispenses.js';
 import { declarerTitre, codeListe } from '../lib/codesPieces.js';
 import { coutMemo, viderMemoCout } from '../lib/rapportIipHelb.js';
@@ -2917,9 +2917,8 @@ export const RAPPORTS = [
       const fiches = unitesVisees(p).map(n => donneesConception(p.annee, sec, n)).filter(Boolean);
       if (!fiches.length) return { corps: '<p>Choisissez une ou plusieurs unités de la section.</p>', titre: 'Fiche de conception' };
       const un = fiches.length === 1;
-      return { corps: fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(p.annee, sec, d.ue_num)).join(''),
-        titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${sec}`, styles: STYLES_CONCEPTION,
-        entete: { titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : 'Conception des unités', sous: un ? `${fiches[0].nom} · ${sec} · ${p.annee}` : `${sec} · ${p.annee}` },
+      return { corps: pieceConception(fiches, p.annee, sec, fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(p.annee, sec, d.ue_num)).join('')),
+        titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${sec}`, styles: STYLES_CONCEPTION_CAMPUS, entete: false,
         nom: `Conception_${un ? `UE${fiches[0].ue_num}` : sec}_${p.annee}` };
     },
   },
@@ -2940,9 +2939,8 @@ export const RAPPORTS = [
       const fiches = unitesVisees(p).map(n => donneesConception(p.annee, sec, n)).filter(Boolean);
       if (!fiches.length) return { corps: '<p>Choisissez une ou plusieurs unités de la section.</p>', titre: 'Fiche de conception' };
       const un = fiches.length === 1;
-      return { corps: fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(p.annee, sec, d.ue_num)).join(''),
-        titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${sec}`, styles: STYLES_CONCEPTION,
-        entete: { titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : 'Conception des unités', sous: un ? `${fiches[0].nom} · ${sec} · ${p.annee}` : `${sec} · ${p.annee}` },
+      return { corps: pieceConception(fiches, p.annee, sec, fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(p.annee, sec, d.ue_num)).join('')),
+        titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${sec}`, styles: STYLES_CONCEPTION_CAMPUS, entete: false,
         nom: `Conception_${un ? `UE${fiches[0].ue_num}` : sec}_${p.annee}` };
     },
   },
@@ -3909,7 +3907,7 @@ r.post('/:id/document', authRequired, (req, res) => {
           html: d.corps, titre: d.titre,
           orientation: p.orientation || d.orientation || 'portrait',
           styles: d.styles || STYLE_RAPPORT,
-          entete: d.entete || { titre: d.titre },
+          entete: d.entete === false ? false : (d.entete || { titre: d.titre }),
           ...(d.margeCote ? { margeCote: d.margeCote } : {}),
           ...(d.margeHaut ? { margeHaut: d.margeHaut } : {}),
         }),
