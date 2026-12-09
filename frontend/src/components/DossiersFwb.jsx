@@ -12,6 +12,7 @@ import { informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat, Encadre, TuileEtat, Fenetre, OutilFenetre } from './ui.jsx';
 import { DPImportModal } from '../pages/Referentiels.jsx';
 import EditeurRubrique from './EditeurRubrique.jsx';
+import './campus.css';
 import { rubriquesDuDossier, decouperProgramme } from '../lib/texteDossier.js';
 
 const appel = async (url, opts = {}) => {
@@ -55,44 +56,78 @@ function partiesDuTexte(texte) {
   return { avant: avant.join('\n'), parties: parties.map(p => ({ titre: p.titre, texte: p.lignes.join('\n') })) };
 }
 
-/* Le Word mis en page (titres, listes, tableaux), coupé à ses grandes parties : un titre ou un paragraphe court qui porte le
- * numéro suivant (« 1. Finalités », puis « 2. … ») — certains Word écrivent leurs parties en simple paragraphe. Une carte par
- * partie, comme nos rubriques ; ce qui précède la première est l'en-tête du dossier. */
+/* LE WORD MIS EN PAGE, COUPÉ À SES PARTIES. Une partie s'ouvre sur l'intitulé réglementaire d'un dossier, en capitales
+ * (« FINALITÉS DE L'UNITÉ », « CAPACITÉS PRÉALABLES REQUISES », « HORAIRE MINIMUM »…), ou sur le numéro qui suit la partie
+ * précédente (« 2. … ») — qu'il soit un titre, un simple paragraphe ou un élément de liste numérotée de Word (dont la conversion
+ * perd le numéro). Les sous-titres en liste numérotée deviennent des intertitres. Ce qui précède la première partie est
+ * l'en-tête du ministère. */
+const INTITULES_DP = /^(FINALIT|CAPACIT[ÉE]S?\s+PR[ÉE]ALABLE|ACQUIS\s+D|PROGRAMME\b|CHARG[ÉE]S?\s+DE\s+COURS|CONSTITUTION\s+DES\s+GROUPES|HORAIRE\s+MINIMUM|UNIT[ÉE]S\s+D.ENSEIGNEMENT\s+CONSTITUTIVES|MODALIT[ÉE]S\s+DE\s+CAPITALISATION|TITRE\s+D[ÉE]LIVR|STRUCTURE\s+DE\s+LA\s+SECTION|[ÉE]PREUVE\s+INT[ÉE]GR)/;
+const texteDe = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+const enCapitales = t => /\p{L}/u.test(t) && t === t.toUpperCase();
+
+// Une liste numérotée qui ne porte que des titres (éléments courts, en capitales ou en gras) se déplie en titres.
+function deplierListes(doc, racine, profondeur = 0) {
+  for (const el of [...racine.children]) {
+    if (!/^(OL|UL)$/.test(el.tagName)) continue;
+    const items = [...el.children].filter(li => li.tagName === 'LI');
+    const propre = li => texteDe([...li.childNodes].filter(n => !/^(OL|UL)$/.test(n.tagName || '')).reduce((d, n) => (d.append(n.cloneNode(true)), d), doc.createElement('div')));
+    const titres = items.length && items.every(li => {
+      const t = propre(li);
+      return !t || (t.length < 120 && (enCapitales(t) || li.querySelector(':scope > strong, :scope > b, :scope > p > strong')));
+    });
+    if (!titres) continue;
+    const frag = doc.createDocumentFragment();
+    for (const li of items) {
+      const t = propre(li);
+      if (t) { const h = doc.createElement(profondeur ? 'h4' : 'h3'); h.textContent = t; frag.append(h); }
+      const sous = doc.createElement('div');
+      for (const n of [...li.childNodes]) if (/^(OL|UL)$/.test(n.tagName || '')) sous.append(n);
+      deplierListes(doc, sous, profondeur + 1);
+      frag.append(...sous.childNodes);
+    }
+    el.replaceWith(frag);
+  }
+}
+
 function partiesDuHtml(html) {
   const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
+  const racine = doc.body.firstChild;
+  deplierListes(doc, racine);
   const entete = []; const parties = []; let cur = null;
-  for (const el of [...doc.body.firstChild.children]) {
-    const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
-    const m = /^(\d+)\.?\s+\p{L}/u.exec(t);
-    if (m && /^(H[1-4]|P)$/.test(el.tagName) && t.length < 120 && Number(m[1]) === parties.length + 1) {
-      cur = { titre: t, corps: [] }; parties.push(cur); continue;
-    }
+  for (const el of [...racine.children]) {
+    const t = texteDe(el);
+    const num = /^(\d+)\.?\s+(\p{L}.*)$/u.exec(t);
+    const sansNum = num ? num[2] : t;
+    const court = /^(H[1-4]|P)$/.test(el.tagName) && t.length < 120;
+    const titre = court && ((num && Number(num[1]) === parties.length + 1)
+      || (enCapitales(sansNum) && INTITULES_DP.test(sansNum.normalize('NFC')) && !(cur && INTITULES_DP.exec(cur.nom)?.[0] === INTITULES_DP.exec(sansNum)?.[0])));
+    if (titre) { cur = { nom: sansNum, titre: `${parties.length + 1}. ${sansNum}`, corps: [] }; parties.push(cur); continue; }
     (cur ? cur.corps : entete).push(el.outerHTML);
   }
   if (!parties.length) return { entete: '', parties: [{ titre: 'Le dossier', html }] };
   return { entete: entete.join(''), parties: parties.map(p => ({ titre: p.titre, html: p.corps.join('') })) };
 }
 
-function PartieHtml({ titre, html }) {
+const ANGLES = ['--cp-orange', '--cp-vert', '--cp-bleu', '--cp-violet', '--cp-ciel', '--cp-rouge'];
+function PartieHtml({ titre, html, rang = 0 }) {
+  const vide = !String(html).replace(/<[^>]+>/g, '').trim();
   return (
-    <div className="carte border border-slate-200 rounded-carte overflow-hidden mb-3 bg-white">
-      <div className="entete-carte px-3 py-1.5 bg-slate-50 border-b border-slate-200 font-semibold text-iip-texte">{titre}</div>
-      {String(html).replace(/<[^>]+>/g, '').trim()
-        ? <div className="texte-corpus px-4 py-3" dangerouslySetInnerHTML={{ __html: html }} />
-        : <div className="px-4 py-3 text-sm text-slate-400">—</div>}
-    </div>
+    <section className="carte dossier-cpeons-partie" style={{ '--cp-angle': `var(${ANGLES[rang % ANGLES.length]})` }}>
+      <h3 className="dossier-cpeons-titre">{titre}</h3>
+      {vide ? <p className="campus-note">—</p> : <div className="texte-corpus dossier-cpeons-corps" dangerouslySetInnerHTML={{ __html: html }} />}
+    </section>
   );
 }
 
 function DossierEnRubriques({ d }) {
   if (d.html) {
     const { entete, parties } = partiesDuHtml(d.html);
-    return <div>
-      {entete.replace(/<[^>]+>/g, '').trim() && <details className="mb-3">
-        <summary className="cursor-pointer text-sm text-slate-500">En-tête du dossier (ministère, intitulé, approbation)</summary>
-        <div className="texte-corpus px-4 py-3" dangerouslySetInnerHTML={{ __html: entete }} />
+    return <div className="campus campus-police dossier-cpeons">
+      {entete.replace(/<[^>]+>/g, '').trim() && <details className="dossier-cpeons-entete">
+        <summary className="campus-etq cursor-pointer">En-tête du dossier — ministère, intitulé, approbation</summary>
+        <div className="texte-corpus dossier-cpeons-corps" dangerouslySetInnerHTML={{ __html: entete }} />
       </details>}
-      {parties.map((p, i) => <PartieHtml key={i} titre={p.titre} html={p.html} />)}
+      {parties.map((p, i) => <PartieHtml key={i} rang={i} titre={p.titre} html={p.html} />)}
     </div>;
   }
   const det = String(d.analyse?.ue?.ue_det || '').trim();

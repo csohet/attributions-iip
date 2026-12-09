@@ -96,3 +96,23 @@
 .campus-q2-chiffres b { font-size: 20px; color: var(--cp-marine); font-variant-numeric: tabular-nums; }
 .campus-q2-chiffres span { font-size: 12px; color: var(--cp-gris); }
 .campus .segments .bg-iip-blue { color: #fff !important; }
+
+/* UN DOSSIER PÉDAGOGIQUE LU (base des dossiers du CPEONS) : une zone par partie, l'angle à la couleur de la partie. */
+.dossier-cpeons { display: flex; flex-direction: column; gap: 14px; }
+.dossier-cpeons-partie { padding: 16px 22px 18px; background: var(--cp-fond); }
+.dossier-cpeons-titre { margin: 0 0 10px; font-size: 15px; font-weight: 800; letter-spacing: .02em; color: var(--cp-marine); }
+.dossier-cpeons-entete { background: var(--cp-pale); padding: 10px 22px; }
+.dossier-cpeons-entete[open] summary { margin-bottom: 8px; }
+.dossier-cpeons .dossier-cpeons-corps { font-size: 13.5px; line-height: 1.6; color: var(--cp-encre); }
+.dossier-cpeons .dossier-cpeons-corps h1, .dossier-cpeons .dossier-cpeons-corps h2, .dossier-cpeons .dossier-cpeons-corps h3 {
+  font-size: 13.5px; font-weight: 800; color: var(--cp-marine); margin: 14px 0 4px; text-transform: none; }
+.dossier-cpeons .dossier-cpeons-corps h4 { font-size: 13px; font-weight: 700; color: var(--cp-bleu); margin: 12px 0 2px; }
+.dossier-cpeons .dossier-cpeons-corps h4::before { content: ""; display: inline-block; width: 7px; height: 7px; background: var(--cp-orange); margin-right: 8px; vertical-align: 2px; }
+.dossier-cpeons .dossier-cpeons-corps ul { list-style: none; padding-left: 18px; }
+.dossier-cpeons .dossier-cpeons-corps ul > li { position: relative; }
+.dossier-cpeons .dossier-cpeons-corps ul > li::before { content: ""; position: absolute; left: -14px; top: .62em; width: 6px; height: 2px; background: var(--cp-marine); }
+.dossier-cpeons .dossier-cpeons-corps table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12.5px; }
+.dossier-cpeons .dossier-cpeons-corps td, .dossier-cpeons .dossier-cpeons-corps th { border: 0; border-bottom: 1px solid var(--cp-filet); padding: 6px 10px; vertical-align: top; text-align: left; }
+.dossier-cpeons .dossier-cpeons-corps tr:first-child td, .dossier-cpeons .dossier-cpeons-corps th { background: var(--cp-pale); color: var(--cp-marine); font-weight: 700; }
+.dossier-cpeons .dossier-cpeons-corps td p { margin: 0; }
+.dossier-cpeons .dossier-cpeons-corps blockquote { border-left: 2px solid var(--cp-marine); background: var(--cp-pale); margin: 8px 0; padding: 8px 14px; }
