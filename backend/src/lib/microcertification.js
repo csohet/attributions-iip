@@ -12,30 +12,39 @@ import db from '../db/index.js';
 export const ETAPES = [
   { n: 1, phase: 1, titre: 'Transmettre un besoin', qui: 'Le partenaire et/ou la direction',
     condition: 'Le besoin est en lien avec la mission de l’établissement et un public réaliste est identifié.',
+    quoi: ['Identifier un besoin de formation non couvert.', 'Vérifier l’adéquation avec la mission de l’établissement.', 'Estimer le public potentiel.'],
     elements: [['besoin', 'Besoin de formation non couvert identifié'], ['mission', 'Adéquation avec la mission de l’établissement vérifiée'], ['public', 'Public potentiel estimé']] },
   { n: 2, phase: 1, titre: 'Analyse de faisabilité', qui: 'La direction et la coordination de la section',
     condition: 'La ou les UE capitalisables existent ou peuvent être créées ; le financement est couvert.',
+    quoi: ['Vérifier l’existence — ou la création possible — d’une ou plusieurs UE capitalisables : c’est le moteur de recherche.', 'Analyser les ressources humaines disponibles.', 'Explorer le financement : FIFO, fonds sectoriel, frais d’inscription, conventions…'],
     elements: [['ue', 'UE capitalisables existantes (ou à créer) retenues'], ['rh', 'Ressources humaines disponibles'], ['financement', 'Financement couvert (FIFO, fonds sectoriel, inscriptions, convention…)']] },
   { n: 3, phase: 1, titre: 'Convention de partenariat', qui: 'La direction et le représentant du partenaire',
     condition: 'La convention est signée avant tout engagement financier ou pédagogique.',
+    quoi: ['Remettre au partenaire un plan de formation : un ou plusieurs dossiers pédagogiques aux compétences homogènes, un calendrier, le type de certification.', 'Négocier et signer la convention (neuf articles, annexe B du kit).', 'Définir les rôles : l’établissement certifie, le partenaire co-organise et met à disposition son personnel, et le cas échéant son expertise.'],
     elements: [['plan', 'Plan de formation remis au partenaire'], ['convention', 'Convention de partenariat signée'], ['roles', 'Rôles définis : l’établissement certifie, le partenaire co-organise']] },
   { n: 4, phase: 1, titre: 'Rédaction du dossier pédagogique', qui: 'Coordination, enseignant référent, expert du partenaire', optionnelle: true,
     condition: 'Seulement si aucun dossier pédagogique n’existe.',
+    quoi: ['Rédiger les UE et leurs acquis, formulés « être capable de [verbe observable] ».', 'Élaborer la grille d’évaluation critériée (annexe A).', 'Calculer la charge de travail et, dans le supérieur, l’équivalence ECTS (annexe C).'],
     elements: [['ue_aa', 'UE et acquis rédigés (« être capable de [verbe observable] »)'], ['grille_dp', 'Grille d’évaluation critériée élaborée'], ['charge_dp', 'Charge de travail et ECTS calculés']] },
   { n: 5, phase: 2, titre: 'Validation interne', qui: 'La direction et le groupe de travail interne',
     condition: 'La validation par le groupe de travail interne est obligatoire.',
+    quoi: ['Valider la grille d’évaluation.', 'Désigner le jury et les chargés de cours.', 'Approuver la convention de partenariat.'],
     elements: [['grille', 'Grille d’évaluation validée'], ['jury', 'Jury et chargés de cours désignés'], ['approbation', 'Convention approuvée']] },
   { n: 6, phase: 2, titre: 'Cellule de pilotage', qui: 'La direction et la cellule (réseaux, administration, Inspection)',
     condition: 'L’avis favorable de la cellule de pilotage.',
+    quoi: ['Transmettre le projet à la cellule de pilotage, que le dossier existe ou soit nouveau.', 'Régulation de l’offre : la cellule vérifie la cohérence avec l’offre existante et les besoins du territoire.', 'Avis rendu dans un délai bref, de l’ordre de 30 jours.'],
     elements: [['transmis', 'Projet transmis à la cellule de pilotage'], ['avis', 'Avis favorable reçu']] },
   { n: 7, phase: 3, titre: 'Mise en œuvre de la formation', qui: 'Le secrétariat',
     condition: 'Les apprenants sont inscrits et la formation suivie.',
+    quoi: ['Inscrire les apprenants dans Lucie.', 'Organiser et suivre les séances ; tenir les présences.', 'Organiser le jury d’évaluation final selon la grille critériée.'],
     elements: [['inscriptions', 'Apprenants inscrits'], ['seances', 'Séances organisées et présences tenues'], ['jury_final', 'Jury d’évaluation final organisé']] },
   { n: 8, phase: 3, titre: 'Délivrance de l’attestation', qui: 'La direction et le secrétariat',
     condition: 'L’évaluation porte sur tous les acquis ; l’attestation est signée et le Supplément Europass généré.',
+    quoi: ['Évaluation de fin de formation (test, travail écrit ou oral devant jury) sur TOUS les acquis.', 'Signature de l’attestation par le directeur ou la directrice.', 'Génération du Supplément Europass.', 'Archivage dans le dossier de l’apprenant ; résultats communiqués au partenaire.'],
     elements: [['evaluation', 'Évaluation de fin de formation sur tous les acquis'], ['attestations', 'Attestations signées par la direction'], ['europass', 'Suppléments Europass générés'], ['archive', 'Archivé ; résultats communiqués au partenaire']] },
   { n: 9, phase: 3, titre: 'Évaluation de la formation', qui: 'Le partenaire, les apprenants',
     condition: 'La formation est évaluée par les apprenants et par le partenaire.',
+    quoi: ['Évaluation des enseignements par les apprenants.', 'Formulaire au partenaire : la formation a-t-elle répondu au besoin ? Les compétences sont-elles solides ?', 'L’ensemble nourrit l’amélioration continue.'],
     elements: [['eval_apprenants', 'Évaluation des enseignements par les apprenants'], ['eval_partenaire', 'Formulaire du partenaire']] },
 ];
 export const PHASES = { 1: 'Conception', 2: 'Validation', 3: 'Mise en œuvre et délivrance' };
@@ -270,3 +279,16 @@ export const STYLES_KIT = `
   .sig { display: flex; gap: 6mm; font-size: 9pt; break-inside: avoid; }
   .sig > div { flex: 1; border: .4pt solid #C9D6E3; padding: 4mm; line-height: 1.7; }
   .sig .ligne { margin-top: 12mm; border-top: .4pt dotted #9FB3C8; color: #8A97A8; font-size: 8pt; }`;
+
+// La liste des microcertifications, avec leur avancement (étape courante, étapes franchies).
+export function listeMicro() {
+  return db.prepare(`SELECT p.id, p.nom, p.donnees, p.cree_par, p.cree_le, p.maj_le,
+      (SELECT COUNT(*) FROM fwb_projet_dossier x WHERE x.projet_id = p.id) dossiers FROM fwb_projet p WHERE p.nature = 'micro' ORDER BY p.maj_le DESC`).all()
+    .map(p => {
+      const m = lireMicro(p.id, null);
+      const d = lireDonnees(p);
+      return { id: p.id, nom: p.nom, partenaire: d.volet_a?.partenaire || '', dossiers: p.dossiers, cree_par: p.cree_par, maj_le: p.maj_le,
+        courante: m.courante, franchies: m.etapes.filter(e => e.complete).map(e => e.n) };
+    });
+}
+export const ETAPES_KIT = () => ETAPES.map(({ n, phase, titre, qui, quoi, condition, optionnelle }) => ({ n, phase, titre, qui, quoi, condition, optionnelle: !!optionnelle }));

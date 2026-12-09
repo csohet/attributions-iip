@@ -13,7 +13,6 @@ import { demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrTotal, PastilleEtat, Encadre, Fenetre, ListeEtats, LigneEtat } from './ui.jsx';
 import { BoutonFiltres, PastillesFiltres } from './PanneauFiltres.jsx';
 import PreviewModal from './PreviewModal.jsx';
-import Microcertification from './Microcertification.jsx';
 
 // LE RÉSEAU D'ORIGINE D'UN DOSSIER : CPEONS, FeLSI, WBE, SeGEC… ou Lucie (nos dossiers). Il se dit dans les listes, jamais dans un titre.
 export function Reseau({ r }) {
@@ -65,7 +64,7 @@ function FenetreGarder({ refs, projet, onFermer, onGarde }) {
 }
 
 /* ── LE MOTEUR ─────────────────────────────────────────────────────────── */
-export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles }) {
+export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles, cible }) {
   const [q, setQ] = useState({ description: '', mots_cles: '', type: '', per_min: '', per_max: '', depuis: '', archives: true, non_lus: false });
   const [res, setRes] = useState(null);
   const [cherche, setCherche] = useState(false);
@@ -74,6 +73,12 @@ export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles }) {
   const direction = passeRole('admin');
   const regler = (k, v) => setQ(x => ({ ...x, [k]: v }));
   useEffect(() => { if (depart) setQ(x => ({ ...x, description: depart.description || '', mots_cles: depart.mots_cles || '' })); }, [depart]);
+  // Dans une microcertification, ce qu'on coche entre directement dans SON projet (cible) : pas de fenêtre pour choisir.
+  const garderRefs = async refs => {
+    if (!cible) return setGarder(refs);
+    try { const p = await appel(`/api/dossiers-fwb/projets/${cible.id}/dossiers`, { method: 'POST', body: JSON.stringify({ refs }) });
+      setCoches(new Set()); onProjetGarde?.(p); } catch (e) { informer(`❌ ${e.message}`); }
+  };
 
   const chercher = async () => {
     if (!q.description.trim() && !q.mots_cles.trim()) return informer('Décrivez le projet ou posez au moins un mot-clé.');
@@ -132,7 +137,7 @@ export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles }) {
           <div className="space-y-2">
             {coches.size > 0 && direction && <div className="flex items-center gap-3 text-sm">
               <span>{coches.size} coché{coches.size > 1 ? 's' : ''}</span>
-              <button className="bouton" onClick={() => setGarder([...coches])}><IconBookmark size={15} /> Garder dans un projet</button>
+              <button className="bouton" onClick={() => garderRefs([...coches])}><IconBookmark size={15} /> {cible ? 'Retenir dans la microcertification' : 'Garder dans un projet'}</button>
               <button className="text-iip-blue underline text-second" onClick={() => setCoches(new Set())}>Tout décocher</button>
             </div>}
             {!res.resultats.length && <Encadre etat="surveiller">Aucun dossier ne répond. Retirez un mot-clé obligatoire ou un filtre, ou décrivez le projet autrement.</Encadre>}
@@ -188,8 +193,8 @@ export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles }) {
                     {s.code} — {s.libelle || 'section'} ({s.unites} des unités)</button>))}
               </div>}
               {P.manquants.length > 0 && <Encadre etat="surveiller" titre="Ce que le parcours ne couvre pas encore">{P.manquants.join(', ')}</Encadre>}
-              {direction && <button className="bouton w-full justify-center" onClick={() => setGarder(P.unites.map(u => u.ref))}>
-                <IconBookmark size={15} /> Garder ce parcours dans un projet</button>}
+              {direction && <button className="bouton w-full justify-center" onClick={() => garderRefs(P.unites.map(u => u.ref))}>
+                <IconBookmark size={15} /> {cible ? 'Retenir ce parcours' : 'Garder ce parcours dans un projet'}</button>}
             </div>
           </div>}
         </div>
@@ -207,7 +212,7 @@ export function MesProjets({ onOuvrir, choisi, onChoisir, onRelancer }) {
   const [p, setP] = useState(null);
   const [apercu, setApercu] = useState(null);
   const direction = passeRole('admin');
-  const lireListe = useCallback(() => appel('/api/dossiers-fwb/projets').then(setProjets).catch(e => informer(`❌ ${e.message}`)), []);
+  const lireListe = useCallback(() => appel('/api/dossiers-fwb/projets').then(l => setProjets(l.filter(x => x.nature !== 'micro'))).catch(e => informer(`❌ ${e.message}`)), []);
   useEffect(() => { lireListe(); }, [lireListe]);
   useEffect(() => {
     if (!choisi) { setP(null); return; }
@@ -240,10 +245,7 @@ export function MesProjets({ onOuvrir, choisi, onChoisir, onRelancer }) {
       </div>
 
       {p ? <div className="carte">
-        <EnteteCarte icone={IconBookmark} titre={p.nom} sous={`${p.nature === 'micro' ? 'Microcertification' : 'Titre'} · créé par ${p.cree_par || '—'} le ${date(p.cree_le)}`}>
-          <div className="segments flex-none">{[['titre', 'Titre'], ['micro', 'Microcertification']].map(([v, l]) => (
-            <button key={v} type="button" disabled={!direction} className={SEGMENT((p.nature || 'titre') === v)}
-              onClick={() => (p.nature || 'titre') !== v && maj(`/api/dossiers-fwb/projets/${p.id}/nature`, { method: 'PUT', body: JSON.stringify({ nature: v }) })}>{l}</button>))}</div>
+        <EnteteCarte icone={IconBookmark} titre={p.nom} sous={`Créé par ${p.cree_par || '—'} le ${date(p.cree_le)}`}>
           <button className="bouton" onClick={() => onRelancer(p)} title="Rouvrir la recherche avec la description de ce projet"><IconSearch size={15} /> Chercher encore</button>
           <button className="bouton" onClick={imprimer}><IconPrinter size={15} /> Imprimer</button>
           <button className="bouton" onClick={excel}><IconFileSpreadsheet size={15} /> Excel</button>
@@ -272,8 +274,6 @@ export function MesProjets({ onOuvrir, choisi, onChoisir, onRelancer }) {
             </tbody>
           </Tableau>
           {!p.dossiers.length && <p className="text-sm text-slate-500">Le projet est vide : « Chercher encore » et cochez des dossiers.</p>}
-          {p.nature === 'micro' && <div className="pt-2"><h3 className="intertitre">La microcertification — la démarche du kit en 9 étapes</h3>
-            <Microcertification projet={p} lecture={!direction} /></div>}
         </div>
       </div> : <div className="text-sm text-slate-500 p-4">{projets.length ? 'Choisissez un projet à gauche.' : ''}</div>}
 

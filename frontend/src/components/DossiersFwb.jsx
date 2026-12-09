@@ -171,7 +171,7 @@ export function MotsCles({ mots = [], max = 99, onCle, className = '' }) {
 }
 
 /* ── LA FICHE D'UN DOSSIER ─────────────────────────────────────────────── */
-function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
+export function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
   const [d, setD] = useState(null);
   const [erreur, setErreur] = useState('');
   // Un dossier de Lucie (seconde source) s'ouvre par « lucie:<ue>:<année> ».

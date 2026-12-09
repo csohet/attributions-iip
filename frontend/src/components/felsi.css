@@ -1,0 +1,70 @@
+/* Lucie © 2026 Charles Sohet — tous droits réservés.
+   LE MODULE DES MICROCERTIFICATIONS : le modèle Campus (coins droits, angle, Inter) aux bleus du kit FeLSI.
+   Tout est sous .felsi : rien ne déborde sur le reste de Lucie. */
+.felsi {
+  --f-nuit: #0D2B4E; --f-bleu: #1C7CC4; --f-ciel: #3DA0DC; --f-pale: #EEF5FB; --f-pale2: #F6FAFD;
+  --f-filet: #D9E3EC; --f-gris: #5E6B7A; --f-or: #F9B619; --f-vert: #2E7D5B; --f-ocre: #B45309;
+  font-family: Inter, 'Helvetica Neue', Arial, sans-serif; color: #12233D;
+}
+.felsi .f-hero { position: relative; background: var(--f-nuit); color: #fff; padding: 26px 30px 24px; display: flex; gap: 28px; align-items: center; overflow: hidden; }
+.felsi .f-hero img { height: 64px; flex: none; }
+.felsi .f-hero .k { font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--f-ciel); }
+.felsi .f-hero .t { font-size: 30px; font-weight: 800; line-height: 1.1; margin: 4px 0 6px; }
+.felsi .f-hero .s { color: #C9DAEA; font-size: 14px; max-width: 46rem; }
+.felsi .f-hero .trait { width: 70px; height: 3px; background: var(--f-ciel); margin: 8px 0 10px; }
+.felsi .f-onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--f-filet); margin: 18px 0 18px; }
+.felsi .f-onglets button { border: 0; background: none; padding: 9px 14px; font-weight: 700; color: var(--f-gris); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.felsi .f-onglets button.on { color: var(--f-nuit); border-bottom-color: var(--f-bleu); }
+.felsi .f-bloc { position: relative; background: #fff; border: 1px solid var(--f-filet); }
+.felsi .f-bloc.angle { border-left: 1.5px solid var(--f-nuit); }
+.felsi .f-bloc.angle::before { content: ""; position: absolute; left: -1.5px; top: -1px; width: 70px; border-top: 1.5px solid var(--f-nuit); }
+.felsi .f-tete { background: var(--f-pale); padding: 11px 16px; border-bottom: 1px solid var(--f-filet); display: flex; align-items: center; gap: 10px; }
+.felsi .f-tete .tt { font-weight: 800; color: var(--f-nuit); font-size: 15px; }
+.felsi .f-tete .ss { color: var(--f-gris); font-size: 12px; }
+.felsi .f-corps { padding: 14px 16px; }
+.felsi .f-h { position: relative; font-size: 17px; font-weight: 800; color: var(--f-nuit); margin: 4px 0 12px; padding: 7px 0 6px 12px; border-bottom: 1px solid var(--f-filet); }
+.felsi .f-h::before { content: ""; position: absolute; left: 0; top: 0; width: 64px; height: 20px; border-top: 2px solid var(--f-ciel); border-left: 2px solid var(--f-ciel); }
+.felsi .f-kicker { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--f-bleu); }
+.felsi .f-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-weight: 700; font-size: 13px; border: 1.5px solid var(--f-nuit); color: var(--f-nuit); background: #fff; white-space: nowrap; }
+.felsi .f-btn:hover { background: var(--f-pale); }
+.felsi .f-btn.fort { background: var(--f-nuit); color: #fff; }
+.felsi .f-btn.fort:hover { background: #163e6c; }
+.felsi .f-btn:disabled { opacity: .45; cursor: default; }
+/* La frise des 9 étapes, en trois phases */
+.felsi .f-frise { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
+.felsi .f-etape { text-align: left; padding: 8px 8px 7px; min-height: 64px; color: #fff; font-size: 11.5px; font-weight: 700; line-height: 1.2; border: 0; position: relative; }
+.felsi .f-etape .n { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 10px; background: rgba(255,255,255,.22); font-size: 11px; margin-bottom: 4px; }
+.felsi .f-etape small { display: block; font-weight: 600; opacity: .85; font-size: 10px; margin-top: 2px; }
+.felsi .f-etape.p1 { background: var(--f-ciel); } .felsi .f-etape.p2 { background: var(--f-bleu); } .felsi .f-etape.p3 { background: var(--f-nuit); }
+.felsi .f-etape.opt { background: #fff; color: var(--f-ciel); border: 1.5px dashed var(--f-ciel); }
+.felsi .f-etape.opt .n { background: var(--f-pale); }
+.felsi .f-etape.fait { opacity: .55; }
+.felsi .f-etape.ici { outline: 3px solid var(--f-or); outline-offset: 1px; opacity: 1; }
+.felsi .f-phases { display: grid; grid-template-columns: 4fr 2fr 3fr; gap: 4px; margin-bottom: 4px; }
+.felsi .f-phases div { font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--f-gris); padding-left: 2px; }
+/* Le kit dit */
+.felsi .f-kit { background: var(--f-pale2); border-left: 3px solid var(--f-ciel); padding: 12px 14px; font-size: 13px; }
+.felsi .f-kit ul, .felsi ul.list-disc { margin: 6px 0 0; padding-left: 18px; list-style: disc; } .felsi .f-kit li { margin: 3px 0; }
+.felsi .f-condition { background: var(--f-pale); padding: 9px 12px; font-size: 12.5px; color: var(--f-nuit); display: flex; gap: 8px; }
+.felsi .f-coche { display: flex; gap: 10px; align-items: flex-start; padding: 9px 2px; border-bottom: 1px solid #EEF2F6; font-size: 13.5px; }
+.felsi .f-coche input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--f-bleu); }
+.felsi .f-coche small { display: block; color: var(--f-gris); font-size: 11.5px; }
+.felsi .f-champ { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.felsi .f-champ > span { font-weight: 700; color: var(--f-nuit); font-size: 12px; }
+.felsi .f-champ input, .felsi .f-champ textarea, .felsi .f-champ select { border: 1px solid #C9D6E3; padding: 8px 10px; font: inherit; background: #fff; border-radius: 0; }
+.felsi .f-champ textarea { min-height: 62px; resize: vertical; }
+.felsi .f-champ input:focus, .felsi .f-champ textarea:focus { outline: 2px solid var(--f-ciel); outline-offset: -1px; }
+.felsi .f-seg { display: inline-flex; border: 1px solid #C9D6E3; } .felsi .f-seg button { border: 0; padding: 7px 12px; font-weight: 700; font-size: 12.5px; background: #fff; color: var(--f-gris); }
+.felsi .f-seg button.on { background: var(--f-nuit); color: #fff; }
+.felsi .f-carte-mc { text-align: left; background: #fff; border: 1px solid var(--f-filet); border-left: 4px solid var(--f-ciel); padding: 14px 16px; width: 100%; }
+.felsi .f-carte-mc:hover { background: var(--f-pale2); }
+.felsi .f-barre { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; margin-top: 8px; } .felsi .f-barre i { height: 6px; background: #E4EEF7; }
+.felsi .f-barre i.p1 { background: var(--f-ciel); } .felsi .f-barre i.p2 { background: var(--f-bleu); } .felsi .f-barre i.p3 { background: var(--f-nuit); }
+.felsi .f-chiffre { font-size: 26px; font-weight: 800; color: var(--f-nuit); line-height: 1; }
+.felsi .f-pastille { display: inline-block; padding: 2px 8px; font-size: 11px; font-weight: 700; color: #fff; background: var(--f-bleu); }
+.felsi .f-pastille.v { background: var(--f-vert); } .felsi .f-pastille.o { background: var(--f-ocre); } .felsi .f-pastille.g { background: #8A97A8; }
+.felsi table.f-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.felsi table.f-table th { background: var(--f-pale); color: #5B7FA6; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--f-nuit); }
+.felsi table.f-table td { padding: 8px 10px; border-bottom: 1px solid #EEF2F6; vertical-align: top; }
+.felsi table.f-table tr.tot td { font-weight: 800; background: var(--f-pale2); }
+.felsi .f-grille-aa td.c { text-align: center; color: #9FB3C8; }

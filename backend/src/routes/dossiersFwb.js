@@ -10,7 +10,7 @@ import { exporterNosDossiers, relireSiBesoin, bilanDossiers, chercherDossiers, f
 import { chercherProjet, listeProjets, lireProjet, creerProjet, modifierProjet, supprimerProjet, garderDossiers, noterDossier,
   retirerDossier, documentProjet } from '../lib/moteurDossiers.js';
 
-import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, documentCahier } from '../lib/microcertification.js';
+import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, documentCahier, listeMicro, ETAPES_KIT } from '../lib/microcertification.js';
 
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
@@ -47,6 +47,7 @@ const micro = (req, res, fn) => {
     return fn(id, p);
   } catch (e) { erreur(res, e); }
 };
+r.get('/micro', ...garde, (req, res) => { try { res.json({ liste: listeMicro(), etapes: ETAPES_KIT() }); } catch (e) { erreur(res, e); } });
 r.get('/projets/:id/micro', ...garde, (req, res) => micro(req, res, (id, p) => res.json(lireMicro(id, p))));
 r.put('/projets/:id/micro', ...garde, (req, res) => micro(req, res, (id, p) => { enregistrerMicro(id, req.body || {}, qui(req)); res.json(lireMicro(id, p)); }));
 r.post('/projets/:id/micro/coche', ...garde, (req, res) => micro(req, res, (id, p) => { cocher(id, String(req.body?.cle || ''), !!req.body?.fait, qui(req)); res.json(lireMicro(id, p)); }));

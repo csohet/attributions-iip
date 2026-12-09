@@ -5,7 +5,7 @@
  * peuvent plus exister.
  */
 import { IconHome, IconChalkboard, IconChalkboardTeacher, IconBooks, IconReportAnalytics,
-  IconLibrary, IconSettings } from '@tabler/icons-react';
+  IconLibrary, IconSettings, IconCertificate } from '@tabler/icons-react';
 import { IconEtudiant } from '../components/IconesLucie.jsx';
 
 export const ICONE_AXE = {
@@ -17,4 +17,5 @@ export const ICONE_AXE = {
   gestion: IconReportAnalytics,
   documentation: IconLibrary,
   configuration: IconSettings,
+  microcertifications: IconCertificate,
 };

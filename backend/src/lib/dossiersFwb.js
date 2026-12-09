@@ -355,7 +355,7 @@ function prevenir(touches) {
   try {
     db.prepare(`INSERT INTO lucie_notification (type, titre, corps, lien, cible_role, cree_par) VALUES ('dp_fwb', ?, ?, ?, 'admin', 'Lucie')`)
       .run(`${les.length} dossier(s) pédagogique(s) de nos sections ${les.length > 1 ? 'ont' : 'a'} changé dans la base des dossiers`,
-        `<ul>${lignes}</ul>`, '/configuration?onglet=dossiers-fwb');
+        `<ul>${lignes}</ul>`, '/microcertifications?face=catalogue');
   } catch (e) { console.error('[dossiers FWB] notification :', e.message); }
 }
 

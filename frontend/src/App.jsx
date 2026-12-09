@@ -78,6 +78,7 @@ const EA12Editor = lazy(() => import('./pages/EA12Editor.jsx'));
 const Pilotage = lazy(() => import('./pages/Pilotage.jsx'));
 const Planification = lazy(() => import('./pages/Planification.jsx'));
 const Documentation = lazy(() => import('./pages/Documentation.jsx'));
+const Microcertifications = lazy(() => import('./pages/Microcertifications.jsx'));
 const MesCours = lazy(() => import('./pages/MesCours.jsx'));
 const Evaluations = lazy(() => import('./pages/Evaluations.jsx'));
 const Echeancier = lazy(() => import('./pages/Echeancier.jsx'));
@@ -602,6 +603,8 @@ function ProtectedLayout({ children }) {
    * faces — les TEXTES qui s'imposent, et le MODE D'EMPLOI de l'outil — et il
    * garde la place et l'icône que l'aide occupait déjà dans la barre. */
   /* LE POINT D'INTERROGATION NE DISAIT PAS CE QU'IL OUVRE. Une bibliothèque, et son nom. */
+  // LES MICROCERTIFICATIONS (kit de la FeLSI) : un module à part, pour la direction.
+  if (estDirection(u)) nav.push(['/microcertifications', 'Microcertifications', ICONE_AXE.microcertifications]);
   nav.push(['/documentation', 'Documentation', ICONE_AXE.documentation]);
   if (estDirection(u) || droitEffectif(u, 'configuration') !== 'rien') nav.push(['/configuration', 'Config.', ICONE_AXE.configuration]);
 
@@ -964,6 +967,7 @@ export default function App() {
       <Route path="/planification"  element={<ProtectedLayout><Organisation ongletInitial="planification" /></ProtectedLayout>} />
       {/* L'ÉVALUATION DU PERSONNEL : une adresse à elle, ouverte à tout compte — le serveur ne rend que ses évaluations. */}
       <Route path="/evaluations" element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><div className="gouttiere-rail p-4 md:p-6"><Evaluations /></div></Suspense></ProtectedLayout>} />
+      <Route path="/microcertifications" element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><Microcertifications /></Suspense></ProtectedLayout>} />
       <Route path="/documentation"  element={<ProtectedLayout><Suspense fallback={<div className="p-6 text-sm text-slate-400">Chargement…</div>}><Documentation /></Suspense></ProtectedLayout>} />
       {/* L'ancienne adresse continue de mener quelque part : un lien noté dans
           un courriel ou un signet ne doit pas tomber dans le vide. */}

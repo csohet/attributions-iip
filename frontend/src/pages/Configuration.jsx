@@ -31,7 +31,6 @@ const ModeleDiplome = lazy(() => import('./Attestation.jsx').then(m => ({ defaul
 const ConfigCourriels = lazy(() => import('../components/ConfigCourriels.jsx'));
 const MiseEnService = lazy(() => import('../components/MiseEnService.jsx'));
 const TablesEtnic = lazy(() => import('../components/TablesEtnic.jsx'));
-const DossiersFwb = lazy(() => import('../components/DossiersFwb.jsx'));
 const ConservationDonnees = lazy(() => import('../components/ConservationDonnees.jsx'));
 
 const TOKEN = () => localStorage.getItem('token');
@@ -1199,8 +1198,6 @@ export default function Configuration() {
     // LES ÉCHANGES AVEC L'ADMINISTRATION : les tables de l'ETNIC (eProm, SEPS), avant la passerelle.
     { label: 'Échanges', icon: IconPlugConnected, items: [
       { key: 'etnic', label: 'ETNIC (eProm, SEPS)', icon: IconPlugConnected },
-      // LA BASE DES DOSSIERS PÉDAGOGIQUES DU SUPÉRIEUR, relevée chaque semaine sur le site du CPEONS.
-      { key: 'dossiers-fwb', label: 'Dossiers pédagogiques', icon: IconLibrary },
     ]},
     { label: 'Apparence', icon: IconPalette, items: [
       { key: 'couleurs', label: 'Thèmes et couleurs', icon: IconPalette },
@@ -1407,9 +1404,6 @@ export default function Configuration() {
         <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}><ConservationDonnees /></Suspense>
       )}
 
-      {tab === 'dossiers-fwb' && (
-        <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}><DossiersFwb /></Suspense>
-      )}
       {tab === 'etnic' && (
         <Suspense fallback={<div className="p-8 text-center text-gray-400">Chargement…</div>}><TablesEtnic /></Suspense>
       )}
