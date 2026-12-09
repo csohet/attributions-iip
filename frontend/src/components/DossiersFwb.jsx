@@ -84,7 +84,7 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
         <OutilFenetre Icone={IconExternalLink} titre="Ouvrir la fiche sur le site du CPEONS" href={d.lien_site} />
       </>}>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
-      {!d && !erreur && <div className="p-6 text-center text-slate-400">Chargement…</div>}
+      {!d && !erreur && <div className="p-6 text-center text-slate-400">Lecture du dossier sur le site du CPEONS…</div>}
       {d && <div className="space-y-5">
         {deLucie ? <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <span><span className="text-slate-500">Périodes étudiant</span> {nombre(d.per_eleves)}</span>
@@ -98,7 +98,7 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
           <Mention d={d} />
         </div>}
         {d.erreur && <Encadre etat="surveiller" titre="Le Word n’a pas pu être lu entièrement">{d.erreur}</Encadre>}
-        {!d.detail_le && <Encadre etat="disponible">La fiche et le Word de ce dossier ne sont pas encore relevés : « Relever maintenant » les lit, sinon le prochain lot horaire.</Encadre>}
+        {!d.detail_le && <Encadre etat="disponible">Le site du CPEONS n’a pas répondu : la fiche et le Word de ce dossier seront lus au prochain passage.</Encadre>}
 
         {d.chez_nous?.length > 0 && <div>
           <h3 className="intertitre">Chez nous</h3>

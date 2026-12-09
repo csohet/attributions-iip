@@ -5,7 +5,7 @@
  */
 import { Router } from 'express';
 import { authRequired, roleRequired } from '../middleware/auth.js';
-import { bilanDossiers, chercherDossiers, ficheDossier, ficheLucie, fichierDossier, releverDossiers, releveEnCours } from '../lib/dossiersFwb.js';
+import { relireSiBesoin, bilanDossiers, chercherDossiers, ficheDossier, ficheLucie, fichierDossier, releverDossiers, releveEnCours } from '../lib/dossiersFwb.js';
 
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
@@ -45,7 +45,8 @@ r.get('/:id/fichier', ...garde, (req, res) => {
   res.send(f.contenu);
 });
 
-r.get('/:id', ...garde, (req, res) => {
+r.get('/:id', ...garde, async (req, res) => {
+  await relireSiBesoin(Number(req.params.id));
   const d = ficheDossier(Number(req.params.id));
   if (!d) return res.status(404).json({ error: 'Dossier inconnu.' });
   res.json(d);

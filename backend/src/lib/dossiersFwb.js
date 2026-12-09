@@ -440,6 +440,14 @@ export function chercherDossiers({ q = '', type = '', archive = '', nos = false,
   return { total, lignes, lucie: chercherLucie({ q, type, nos, plein }) };
 }
 
+/** Une fiche ouverte avant son tour se relit tout de suite (sa page et son Word), puis elle sort du lot. */
+export async function relireSiBesoin(id) {
+  const d = db.prepare(`SELECT * FROM fwb_dossier WHERE id = ? AND source = 'cpeons' AND detail_le IS NULL AND disparu_le IS NULL`).get(id);
+  if (!d) return;
+  try { await relireDossier(d); }
+  catch (e) { db.prepare(`UPDATE fwb_dossier SET erreur = ?, detail_le = ? WHERE id = ?`).run(e.message, e.status === 404 ? maintenant() : null, d.id); }
+}
+
 export function ficheDossier(id) {
   const d = db.prepare(`SELECT * FROM fwb_dossier WHERE id = ?`).get(id);
   if (!d) return null;
