@@ -25,6 +25,7 @@ import { parse as parseHtml } from 'node-html-parser';
 import JSZip from 'jszip';
 import { parseDossierPedagogique, pdfEnTexte } from '../parseDossierPedagogique.js';
 import { estDocAncien, docEnDocx } from '../services/docx-to-pdf.js';
+import { analyserFichier } from './texteCorpus.js';
 
 const SITE = 'https://www.cpeons.be';
 const NIVEAU = 'SU';
@@ -100,6 +101,8 @@ export function migrerDossiersFwb() {
       message     TEXT
     );
   `);
+  // Le dossier mis en page (titres et tableaux du Word), pour le lire comme dans Lucie.
+  if (!db.prepare(`PRAGMA table_info(fwb_dossier)`).all().some(c => c.name === 'html')) db.exec(`ALTER TABLE fwb_dossier ADD COLUMN html TEXT`);
 }
 
 async function lire(url, { binaire = false } = {}) {
@@ -186,6 +189,12 @@ async function texteEntier(buf) {
     .split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
 }
 
+/** Le Word mis en page par la conversion des textes de Documentation : titres, listes et vrais tableaux. */
+async function miseEnPage(docx) {
+  if (docx.slice(0, 4).toString('latin1') === '%PDF') return null;
+  try { return (await analyserFichier(docx, 'dossier.docx')).html || null; } catch { return null; }
+}
+
 async function relireDossier(d) {
   const { fichier, liens } = lireFiche(await lire(`/dossiers-pedagogiques/${d.type === 'section' ? 'section' : 'unite-enseignement'}/${d.source_id}`));
   const ins = db.prepare(`INSERT INTO fwb_dossier_lien (section_code, ue_code, ue_libelle) VALUES (?, ?, ?)
@@ -208,8 +217,8 @@ async function relireDossier(d) {
         const texte = await texteEntier(docx);
         let a = null;
         try { a = await parseDossierPedagogique(docx); } catch (e) { erreur = `Analyse du dossier : ${e.message}`; }
-        db.prepare(`UPDATE fwb_dossier SET analyse_json = ?, texte = ?, analyse_le = ? WHERE id = ?`)
-          .run(a ? JSON.stringify(a) : null, texte || null, maintenant(), d.id);
+        db.prepare(`UPDATE fwb_dossier SET analyse_json = ?, texte = ?, html = ?, analyse_le = ? WHERE id = ?`)
+          .run(a ? JSON.stringify(a) : null, texte || null, await miseEnPage(docx), maintenant(), d.id);
         analyse = 1;
       } catch (e) { erreur = `Lecture du Word : ${e.message}`; }
     }
@@ -442,6 +451,18 @@ export function chercherDossiers({ q = '', type = '', archive = '', nos = false,
 
 /** Une fiche ouverte avant son tour se relit tout de suite (sa page et son Word), puis elle sort du lot. */
 export async function relireSiBesoin(id) {
+  // Un dossier lu avant la mise en page : son Word est sur le disque, on le met en page sans revisiter le site.
+  const lu = db.prepare(`SELECT id, fichier_nom FROM fwb_dossier WHERE id = ? AND analyse_le IS NOT NULL AND html IS NULL`).get(id);
+  if (lu?.fichier_nom) {
+    const chemin = path.join(DATA_DIR(), 'dossiers-fwb', `${lu.id}${path.extname(lu.fichier_nom).toLowerCase() || '.bin'}`);
+    if (existsSync(chemin)) {
+      try {
+        const buf = readFileSync(chemin);
+        const html = await miseEnPage(estDocAncien(buf) ? await docEnDocx(buf) : buf);
+        if (html) db.prepare(`UPDATE fwb_dossier SET html = ? WHERE id = ?`).run(html, lu.id);
+      } catch { /* le texte brut reste */ }
+    }
+  }
   const d = db.prepare(`SELECT * FROM fwb_dossier WHERE id = ? AND source = 'cpeons' AND detail_le IS NULL AND disparu_le IS NULL`).get(id);
   if (!d) return;
   try { await relireDossier(d); }

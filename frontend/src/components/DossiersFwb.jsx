@@ -55,7 +55,46 @@ function partiesDuTexte(texte) {
   return { avant: avant.join('\n'), parties: parties.map(p => ({ titre: p.titre, texte: p.lignes.join('\n') })) };
 }
 
+/* Le Word mis en page (titres, listes, tableaux), coupé à ses grandes parties : un titre ou un paragraphe court qui porte le
+ * numéro suivant (« 1. Finalités », puis « 2. … ») — certains Word écrivent leurs parties en simple paragraphe. Une carte par
+ * partie, comme nos rubriques ; ce qui précède la première est l'en-tête du dossier. */
+function partiesDuHtml(html) {
+  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
+  const entete = []; const parties = []; let cur = null;
+  for (const el of [...doc.body.firstChild.children]) {
+    const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    const m = /^(\d+)\.?\s+\p{L}/u.exec(t);
+    if (m && /^(H[1-4]|P)$/.test(el.tagName) && t.length < 120 && Number(m[1]) === parties.length + 1) {
+      cur = { titre: t, corps: [] }; parties.push(cur); continue;
+    }
+    (cur ? cur.corps : entete).push(el.outerHTML);
+  }
+  if (!parties.length) return { entete: '', parties: [{ titre: 'Le dossier', html }] };
+  return { entete: entete.join(''), parties: parties.map(p => ({ titre: p.titre, html: p.corps.join('') })) };
+}
+
+function PartieHtml({ titre, html }) {
+  return (
+    <div className="carte border border-slate-200 rounded-carte overflow-hidden mb-3 bg-white">
+      <div className="entete-carte px-3 py-1.5 bg-slate-50 border-b border-slate-200 font-semibold text-iip-texte">{titre}</div>
+      {String(html).replace(/<[^>]+>/g, '').trim()
+        ? <div className="texte-corpus px-4 py-3" dangerouslySetInnerHTML={{ __html: html }} />
+        : <div className="px-4 py-3 text-sm text-slate-400">—</div>}
+    </div>
+  );
+}
+
 function DossierEnRubriques({ d }) {
+  if (d.html) {
+    const { entete, parties } = partiesDuHtml(d.html);
+    return <div>
+      {entete.replace(/<[^>]+>/g, '').trim() && <details className="mb-3">
+        <summary className="cursor-pointer text-sm text-slate-500">En-tête du dossier (ministère, intitulé, approbation)</summary>
+        <div className="texte-corpus px-4 py-3" dangerouslySetInnerHTML={{ __html: entete }} />
+      </details>}
+      {parties.map((p, i) => <PartieHtml key={i} titre={p.titre} html={p.html} />)}
+    </div>;
+  }
   const det = String(d.analyse?.ue?.ue_det || '').trim();
   const noms = (d.analyse?.cours || []).map(c => c.nom).filter(Boolean);
   if (d.type === 'ue' && det) {
