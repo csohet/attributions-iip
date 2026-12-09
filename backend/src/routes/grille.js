@@ -1599,7 +1599,8 @@ export const STYLES_CONCEPTION = `
   .fc td.n, .fc th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .fc tr.tot td { font-weight: 700; border-top: 0.3mm solid #16406A; }
   .fc .ok { color: #3E7D5E; font-weight: 600; } .fc .ko { color: #9D4A38; font-weight: 600; }
-  .fc .cadre { break-inside: avoid; }
+  .fc h2, .fc h3 { break-after: avoid; }
+  .fc tr { break-inside: avoid; }
   .fc .ue-titre { font-size: 12pt; font-weight: 700; margin: 0 0 1mm; }
   .fc .meta { color: #555; margin: 0 0 2mm; }
   .fc .m { color: #64748B; font-size: 8pt; font-weight: 400; }
@@ -1607,10 +1608,9 @@ export const STYLES_CONCEPTION = `
   .fc .deux > .cadre { min-width: 0; }
   .cp-unite .fc .deux h2 { margin-top: 2mm; }
   .fc .temps-t { break-after: avoid; }
-  .organisations { break-before: page; }
   .organisations .org { margin-top: 3mm; }
-  .organisations .org + .org { break-before: page; }
-  .organisations .org-tete { border: 0.3mm solid #16406A; border-radius: 1.5mm; padding: 2mm 3mm; break-inside: avoid; margin-bottom: 2mm; }
+  .organisations .org + .org { margin-top: 8mm; }
+  .organisations .org-tete { border: 0.3mm solid #16406A; border-radius: 1.5mm; padding: 2mm 3mm; break-inside: avoid; break-after: avoid; margin-bottom: 2mm; }
   .organisations .org-t { font-weight: 700; font-size: 10.5pt; color: #16406A; margin-bottom: 1.2mm; }
   .organisations .org-g { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 4mm; }
   .organisations .org-g > div { white-space: nowrap; }
@@ -1703,7 +1703,7 @@ function verreSvg(d, lignes, h) {
     }
     y += Math.max(H, 44) + GAP;
   });
-  return `<svg viewBox="0 0 ${W} ${y}" width="100%" style="max-height:80mm;margin:1mm 0 2mm" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif">${parts.join('')}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${y}" width="100%" style="max-height:70mm;margin:1mm 0 1mm" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif">${parts.join('')}</svg>`;
 }
 export function ficheConceptionHtml(d) {
   const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');

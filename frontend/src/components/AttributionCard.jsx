@@ -72,7 +72,7 @@ export default function AttributionCard({ row, selected, onToggleSelect, onChang
   return (
     <>
       <div className={`carte p-3 transition-all ${selected ? 'ring-2 ring-iip-blue/30' : ''}`}
-        style={undefined}>
+        style={cardHelb ? { borderLeft: '3px solid var(--c-helb)' } : undefined}>
         <div className="flex items-start gap-2">
           {isAdmin && (
             <input type="checkbox" checked={selected || false}

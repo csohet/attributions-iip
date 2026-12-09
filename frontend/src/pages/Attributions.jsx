@@ -1815,7 +1815,7 @@ export default function Attributions() {
                 title={`Payroll : ${v || '—'} (cliquer pour passer à ${next})`}
                 className={`badge-interactive text-xs font-bold px-2 py-0.5 rounded border bg-transparent ${
                   isHelbContrat
-                    ? 'border-slate-300 text-slate-700'
+                    ? 'border-[color:var(--c-helb)] text-[color:var(--c-helb)]'
                     : 'border-slate-300 text-slate-700'
                 }`}>
                 {v || '—'}
@@ -2202,19 +2202,16 @@ export default function Attributions() {
     const st = groupStats(ue.rows);
     const isHelb = ue.ue_et_ref === 'HELB';
     const isTC = ue.ue_tc === 'x';
+    /* LA BANDE DE L'UE À GAUCHE : rose pour une UE de la HELB, gris ardoise pour une UE d'un autre établissement, turquoise pour le
+       tronc commun ; rien pour une UE de l'IIP. */
+    const autreEtab = !isHelb && ue.ue_et_ref && !/^IIP$/i.test(String(ue.ue_et_ref).trim());
+    const bandeUE = isHelb ? 'var(--c-helb)' : autreEtab ? 'rgb(var(--gris-500))' : isTC ? 'var(--c-accent)' : null;
     return (
       /* L'UE OUVERTE SE DÉTACHE SANS CADRE :
          elle s'avance d'un rien (agrandie, ombre douce, au-dessus des autres), animée ; plus de bordure de 2 px dans le cadre du tableau. */
       <div key={key} className={`overflow-hidden ue-active-anim ${focus.ue && focus.ue !== key && !focus.cours ? 'focus-voile ' : ''}${focus.cours && focus.ue !== key ? 'focus-voile ' : ''}${
-        activeUE === key
-          ? (isTC ? 'ue-active border-l-2 border-l-[color:var(--c-accent)]' : 'ue-active')
-          : (false
-              ? ''
-              /* LE TRONC COMMUN SE MARQUE À GAUCHE, COMME LA HELB :
-                 un liseré turquoise, et le filet marine du dessus disparaît. */
-              : isTC ? 'border-b border-gray-100 border-l-2 border-l-[color:var(--c-accent)]'
-              : 'border-b border-gray-100')
-      }`}>
+        activeUE === key ? 'ue-active' : 'border-b border-gray-100'
+      }`} style={bandeUE ? { borderLeft: `3px solid ${bandeUE}` } : undefined}>
         <div className={`w-full flex items-center pl-6 pr-3 py-1.5 transition relative ${activeUE === key ? 'ligne-active' : 'ligne-maison !border-b-0'}`}>
           {/* L'UE QUI S'OUVRE MONTRE SON ARBRE ENTIER : ses cours dépliés ; chaque chevron les replie. */}
           <div onClick={()=>{ /* REFERMER UNE UE LÈVE LE VOILE */
@@ -2256,7 +2253,7 @@ export default function Attributions() {
                   </button>
                 )}
                 {isTC && <span className="px-1.5 py-0.5 font-semibold text-iip-blue" title="Unité du tronc commun">TC</span>}
-                {isHelb && <span className="px-1.5 py-0.5 font-semibold">HELB</span>}
+                {isHelb && <span className="px-1.5 py-0.5 font-semibold" style={{ color: 'var(--c-helb)' }}>HELB</span>}{autreEtab && <span className="px-1.5 py-0.5 font-semibold text-slate-600">{ue.ue_et_ref}</span>}
               </span>
                 {quadriMenu===key && createPortal(
                   <div style={{ position:'fixed', top: quadriMenuPos.top, left: quadriMenuPos.left, transform:'translateY(-100%)' }}
