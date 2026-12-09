@@ -1235,9 +1235,10 @@ function SyntheseSeance({ data, seance, session, onOuvrir, onPieces, enCours }) 
     ...(session >= 2 ? [] : [['ajourne', 'Ajournés', 'surveiller', tous.filter(e => e.resultat === 'ajourne' && !faveurDe(e))]]),
     ['refuse', 'Refusés', 'corriger', tous.filter(e => e.resultat === 'refuse')],
     ['absent', 'Absents', 'neutre', tous.filter(e => e.resultat === 'absent')],
-    ['sans', 'Sans décision', 'surveiller', tous.filter(e => !e.resultat)],
+    // EN SECONDE SESSION, CEUX QUI ATTENDENT SONT LES AJOURNÉS DE LA PREMIÈRE : ils se disent ainsi, pas « sans décision ».
+    ['sans', session >= 2 ? 'Ajournés en 1re session, à délibérer' : 'Sans décision', 'surveiller', tous.filter(e => !e.resultat)],
   ].filter(g => g[0] !== 'sans' || g[3].length);
-  const [ouvert, setOuvert] = useState(session >= 2 ? 'refuse' : 'ajourne');
+  const [ouvert, setOuvert] = useState(session >= 2 ? (tous.some(e => !e.resultat) ? 'sans' : 'refuse') : 'ajourne');
   const q = seance?.quorum;
   const s = seance?.seance || {};
   const visites = seance?.cours_visite || [];
@@ -1248,7 +1249,7 @@ function SyntheseSeance({ data, seance, session, onOuvrir, onPieces, enCours }) 
   const verifs = [
     [q?.atteint !== false, q ? `Quorum : ${q.presents} présent(s) sur ${q.membres}${q.atteint === false ? ` — il en faut ${q.requis}` : ''}` : 'Présences : à prendre (étape 1)'],
     [!!s.date_seance, s.date_seance ? `Séance du ${String(s.date_seance).split('-').reverse().join('/')}` : 'Date de la séance : à poser'],
-    [!sansDecision, sansDecision ? `${sansDecision} étudiant(s) sans décision` : `Toutes les décisions posées (${tous.length})`],
+    [!sansDecision, sansDecision ? (session >= 2 ? `${sansDecision} ajourné(s) de 1re session sans décision de 2e session` : `${sansDecision} étudiant(s) sans décision`) : `Toutes les décisions posées (${tous.length})`],
     [!sansVisite.length, sansVisite.length ? `Consultation des copies : ${sansVisite.map(c => c.cours_code).join(', ')} sans date ni rendez-vous` : 'Consultation des copies : chaque cours a sa date ou son rendez-vous'],
     ...(session >= 2 ? [] : [[!s2Manquant.length, s2Manquant.length ? `Seconde session : ${s2Manquant.map(c => c.cours_code).join(', ')} sans date` : 'Seconde session : dates posées (ou sans objet)']]),
   ];
@@ -1256,6 +1257,7 @@ function SyntheseSeance({ data, seance, session, onOuvrir, onPieces, enCours }) 
     ? ((e.ue?.faveur || e.ue?.faveur_ue) ? 'sur l’unité' : (e.cours || []).filter(c => c.faveur_directe).map(c => c.cours_code).join(', ') || 'sur des acquis')
       + (e.resultat === 'ajourne' ? ` · ajourné : ${(e.ue?.a_representer || []).join(', ')}` : '')
     : cle === 'ajourne' ? `à représenter : ${(e.ue?.a_representer || []).join(', ') || '—'}`
+    : cle === 'sans' && session >= 2 ? `ajourné en 1re session${e.points_s1 != null ? ` (${String(e.points_s1).replace('.', ',')} / 20)` : ''}${(e.ue?.a_representer || []).length ? ` · à représenter : ${e.ue.a_representer.join(', ')}` : ''}`
     : cle === 'refuse' || cle === 'absent' ? ((e.ue?.mentions || []).map(m => `${m.mention} (${m.cours_code})`).join(' · ') || '')
     : e.ue?.na ? '' : e.ue?.note != null ? `${String(e.ue.note).replace('.', ',')} / 20` : '';
   return (
