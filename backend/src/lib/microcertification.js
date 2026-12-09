@@ -131,7 +131,7 @@ export function lireMicro(id, projet) {
 const CHAMPS = {
   volet_a: ['partenaire', 'domaine_services', 'domaine_formation', 'competences', 'temps', 'dates', 'conditions'],
   volet_b: ['finalites', 'activites', 'cout'],
-  volet_c: ['public', 'niveau_entree', 'prerequis', 'places', 'mode', 'type_evaluation', 'criteres', 'jury', 'conditions_reussite', 'financement', 'assurance_qualite'],
+  volet_c: ['public', 'niveau_entree', 'prerequis', 'places', 'mode', 'type_evaluation', 'criteres', 'jury', 'president', 'conditions_reussite', 'financement', 'assurance_qualite'],
   charge: ['periodes', 'coefficient', 'niveau'],
   europe: ['intitule', 'intitule_en', 'code_mc', 'niveau_cec', 'niveau_cfc', 'langue', 'professions', 'empilabilite', 'accords', 'informations'],
 };
@@ -292,3 +292,271 @@ export function listeMicro() {
     });
 }
 export const ETAPES_KIT = () => ETAPES.map(({ n, phase, titre, qui, quoi, condition, optionnelle }) => ({ n, phase, titre, qui, quoi, condition, optionnelle: !!optionnelle }));
+
+/* ── LA DÉLIVRANCE : APPRENANTS, GRILLE DU JURY, ATTESTATION, SUPPLÉMENT, QR, ENVOI ─────────────────────────────
+   Un apprenant est une personne de la formation (étudiant de Lucie ou personnel du partenaire). Le jury coche chaque
+   acquis atteint ou non ; la réussite exige que TOUS le soient. Délivrer donne un numéro et une référence : le QR mène à
+   la vérification, qui ne montre AUCUN nom (le registre ne garde ni nom ni naissance : la preuve survit à l'effacement). */
+export function migrerDelivrance() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS micro_apprenant (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, projet_id INTEGER NOT NULL REFERENCES fwb_projet(id) ON DELETE CASCADE,
+      etudiant_id INTEGER, nom TEXT NOT NULL, prenom TEXT, sexe TEXT, naissance TEXT, lieu_naissance TEXT, pays_naissance TEXT,
+      email TEXT, identifiant TEXT, transversales TEXT, cree_le TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS micro_eval (
+      apprenant_id INTEGER NOT NULL REFERENCES micro_apprenant(id) ON DELETE CASCADE, rang INTEGER NOT NULL, atteint INTEGER NOT NULL,
+      par TEXT, le TEXT DEFAULT (datetime('now')), PRIMARY KEY (apprenant_id, rang)
+    );
+    CREATE TABLE IF NOT EXISTS micro_attestation (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, projet_id INTEGER NOT NULL, apprenant_id INTEGER NOT NULL UNIQUE,
+      numero TEXT NOT NULL, reference TEXT NOT NULL UNIQUE, delivree_le TEXT NOT NULL, delivree_par TEXT,
+      envoyee_le TEXT, envoyee_a TEXT
+    );
+    CREATE TRIGGER IF NOT EXISTS micro_attestation_fige_d BEFORE DELETE ON micro_attestation BEGIN SELECT RAISE(ABORT, 'Une attestation délivrée ne s''efface pas.'); END;
+  `);
+}
+
+export const TRANSVERSALES = ['Délégué·e des apprenants', 'Référent·e', 'Tuteur·rice', 'Travail en équipe', 'Communication', 'Autonomie', 'Esprit critique', 'Organisation'];
+const acquisDe = d => (d.volet_c?.acquis || []).map(a => String(a || '').trim()).filter(Boolean);
+
+export function listeApprenants(id) {
+  const p = db.prepare(`SELECT * FROM fwb_projet WHERE id = ?`).get(id);
+  if (!p) return null;
+  const aa = acquisDe(lireDonnees(p));
+  const evals = db.prepare(`SELECT e.* FROM micro_eval e JOIN micro_apprenant a ON a.id = e.apprenant_id WHERE a.projet_id = ?`).all(id);
+  const atts = Object.fromEntries(db.prepare(`SELECT * FROM micro_attestation WHERE projet_id = ?`).all(id).map(a => [a.apprenant_id, a]));
+  return db.prepare(`SELECT * FROM micro_apprenant WHERE projet_id = ? ORDER BY nom COLLATE NOCASE, prenom`).all(id).map(a => {
+    const ev = Object.fromEntries(evals.filter(e => e.apprenant_id === a.id).map(e => [e.rang, !!e.atteint]));
+    const notes = aa.map((_, i) => (i in ev ? ev[i] : null));
+    const complet = aa.length > 0 && notes.every(v => v !== null);
+    let trans = []; try { trans = JSON.parse(a.transversales || '[]'); } catch { /* */ }
+    return { ...a, transversales: trans, evaluation: notes, decision: !complet ? null : notes.every(Boolean) ? 'reussi' : 'echec', attestation: atts[a.id] || null };
+  });
+}
+
+const PERSO = ['nom', 'prenom', 'sexe', 'naissance', 'lieu_naissance', 'pays_naissance', 'email', 'identifiant'];
+export function ajouterApprenant(id, x) {
+  if (!db.prepare(`SELECT 1 FROM fwb_projet WHERE id = ?`).get(id)) return null;
+  if (!String(x?.nom || '').trim()) throw Object.assign(new Error('Le nom est obligatoire.'), { status: 400 });
+  const v = PERSO.map(k => (String(x[k] ?? '').trim().slice(0, 300) || null));
+  return db.prepare(`INSERT INTO micro_apprenant (projet_id, ${PERSO.join(', ')}) VALUES (?, ${PERSO.map(() => '?').join(', ')})`).run(id, ...v).lastInsertRowid;
+}
+export function apprenantsDeLucie(id, etudiantIds) {
+  const s = db.prepare(`SELECT id, nom, prenom, sexe, date_naissance, lieu_naissance, nationalite, email_ecole, email_perso FROM etudiant WHERE id = ?`);
+  const deja = new Set(db.prepare(`SELECT etudiant_id FROM micro_apprenant WHERE projet_id = ? AND etudiant_id IS NOT NULL`).all(id).map(r => r.etudiant_id));
+  const ins = db.prepare(`INSERT INTO micro_apprenant (projet_id, etudiant_id, nom, prenom, sexe, naissance, lieu_naissance, email, identifiant) VALUES (?,?,?,?,?,?,?,?,?)`);
+  let n = 0;
+  db.transaction(() => { for (const eid of etudiantIds) {
+    const e = s.get(Number(eid)); if (!e || deja.has(e.id)) continue;
+    ins.run(id, e.id, e.nom, e.prenom, e.sexe, e.date_naissance, e.lieu_naissance, e.email_ecole || e.email_perso, `LUCIE-${e.id}`); n++;
+  } })();
+  return n;
+}
+function apprenant(aid) { return db.prepare(`SELECT * FROM micro_apprenant WHERE id = ?`).get(aid); }
+export function modifierApprenant(aid, x) {
+  const a = apprenant(aid); if (!a) return false;
+  if (db.prepare(`SELECT 1 FROM micro_attestation WHERE apprenant_id = ?`).get(aid) && PERSO.some(k => k in (x || {})))
+    throw Object.assign(new Error('L’attestation est délivrée : l’identité ne se modifie plus.'), { status: 409 });
+  const sets = [], vals = [];
+  for (const k of PERSO) if (k in (x || {})) { sets.push(`${k} = ?`); vals.push(String(x[k] ?? '').trim().slice(0, 300) || null); }
+  if (Array.isArray(x?.transversales)) { sets.push('transversales = ?'); vals.push(JSON.stringify(x.transversales.slice(0, 20).map(t => String(t).slice(0, 80)))); }
+  if (sets.length) db.prepare(`UPDATE micro_apprenant SET ${sets.join(', ')} WHERE id = ?`).run(...vals, aid);
+  return a.projet_id;
+}
+export function retirerApprenant(aid) {
+  const a = apprenant(aid); if (!a) return null;
+  if (db.prepare(`SELECT 1 FROM micro_attestation WHERE apprenant_id = ?`).get(aid)) throw Object.assign(new Error('Une attestation a été délivrée : l’apprenant ne se retire plus.'), { status: 409 });
+  db.prepare(`DELETE FROM micro_apprenant WHERE id = ?`).run(aid);
+  return a.projet_id;
+}
+export function evaluer(aid, rang, atteint, par) {
+  const a = apprenant(aid); if (!a) return null;
+  if (db.prepare(`SELECT 1 FROM micro_attestation WHERE apprenant_id = ?`).get(aid)) throw Object.assign(new Error('L’attestation est délivrée : la grille est close.'), { status: 409 });
+  if (atteint === null) db.prepare(`DELETE FROM micro_eval WHERE apprenant_id = ? AND rang = ?`).run(aid, rang);
+  else db.prepare(`INSERT INTO micro_eval (apprenant_id, rang, atteint, par) VALUES (?,?,?,?) ON CONFLICT(apprenant_id, rang) DO UPDATE SET atteint = excluded.atteint, par = excluded.par, le = datetime('now')`)
+    .run(aid, rang, atteint ? 1 : 0, par);
+  return a.projet_id;
+}
+
+// Les périodes des UE retenues (dossiers de la base ou de Lucie), sans passer par l'index du moteur.
+function periodesDuProjet(id) {
+  let t = 0;
+  for (const { ref } of db.prepare(`SELECT ref FROM fwb_projet_dossier WHERE projet_id = ?`).all(id)) {
+    const m = /^lucie:(\d+):(.+)$/.exec(ref);
+    const r = m ? db.prepare(`SELECT ue_per_etudiants p FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1`).get(Number(m[1]), m[2])
+      : db.prepare(`SELECT per_eleves p FROM fwb_dossier WHERE id = ? AND type = 'ue'`).get(Number(ref));
+    t += Number(r?.p) || 0;
+  }
+  return t || null;
+}
+// Ce qui manque encore pour délivrer : les éléments européens et ce que la pièce imprime.
+export function manquesDelivrance(id, projet = null) {
+  const p = db.prepare(`SELECT * FROM fwb_projet WHERE id = ?`).get(id);
+  const m = lireMicro(id, projet || { totaux: { periodes: periodesDuProjet(id) } }), d = lireDonnees(p);
+  const manques = m.europeens.filter(e => !e.ok).map(e => e.nom);
+  if (!acquisDe(d).length) manques.push('les acquis d’apprentissage (volet C)');
+  if (!String(d.volet_c?.president || '').trim()) manques.push('le président ou la présidente du jury (étape 8)');
+  return manques;
+}
+
+const aujourdhui = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10);
+export async function delivrer(id, par, projet) {
+  const manques = manquesDelivrance(id, projet);
+  if (manques.length) throw Object.assign(new Error(`Il manque, avant de délivrer : ${manques.join(' ; ')}.`), { status: 409 });
+  const p = db.prepare(`SELECT * FROM fwb_projet WHERE id = ?`).get(id), d = lireDonnees(p);
+  const { enregistrerPiece } = await import('./authentique.js');
+  const base = String(d.europe?.code_mc || '').trim() || `MC/${(projet?.dossiers || []).filter(x => x.type === 'ue').map(x => String(x.code || '').replace(/\s+/g, '').slice(0, 6)).join('-') || id}-V1`;
+  const prets = listeApprenants(id).filter(a => a.decision === 'reussi' && !a.attestation);
+  let rang = db.prepare(`SELECT COUNT(*) n FROM micro_attestation WHERE projet_id = ?`).get(id).n;
+  const crypto = await import('crypto');
+  const ins = db.prepare(`INSERT INTO micro_attestation (projet_id, apprenant_id, numero, reference, delivree_le, delivree_par) VALUES (?,?,?,?,?,?)`);
+  const jour = aujourdhui();
+  for (const a of prets) {
+    rang += 1;
+    const reference = `MC-${jour.slice(0, 4)}-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+    ins.run(id, a.id, `${base}/${String(rang).padStart(4, '0')}`, reference, jour, par);
+    enregistrerPiece({ reference, nature: 'Attestation de microcertification', objet: d.europe?.intitule || p.nom, personne: null, date: jour });
+  }
+  db.prepare(`INSERT INTO micro_journal (projet_id, geste, detail, par) VALUES (?, 'delivrance', ?, ?)`).run(id, `${prets.length} attestation(s)`, par);
+  return prets.length;
+}
+
+/* ── LES DEUX PIÈCES PAR APPRENANT : L'ATTESTATION (modèle de Charles) ET LE SUPPLÉMENT EUROPASS ────────────── */
+export async function documentDelivrance(id, projet, { apprenants = null, supplement = true, specimen = false } = {}) {
+  const p = db.prepare(`SELECT * FROM fwb_projet WHERE id = ?`).get(id);
+  if (!p) return null;
+  const d = lireDonnees(p), A = d.volet_a || {}, C = d.volet_c || {}, E = d.europe || {};
+  const { envelopperDocument } = await import('./document.js');
+  const { identiteEtablissement } = await import('../routes/config.js');
+  const { logoCourant, signatureCourante, cachetCourant } = await import('./identite.js');
+  const { qrSvg, urlVerification } = await import('./authentique.js');
+  const { anneeDeTravail } = await import('../helpers/annee.js');
+  let etab = {}; try { etab = identiteEtablissement() || {}; } catch { /* */ }
+  let annee = ''; try { annee = anneeDeTravail(); } catch { /* */ }
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const fr = x => (x ? String(x).slice(0, 10).split('-').reverse().join('/') : '……');
+  const ues = (projet?.dossiers || []).filter(x => x.type === 'ue');
+  const codes = ues.map(u => u.code).join(', ') || '……';
+  const aa = acquisDe(d), ch = charge(d, projet?.totaux?.periodes || null);
+  const MODE = { presentiel: 'présentiel', distanciel: 'à distance', hybride: 'hybride' }[C.mode] || '……';
+  const intitule = E.intitule || p.nom;
+  const ville = etab.ville || 'Anderlecht';
+  const liste = (apprenants || listeApprenants(id).filter(a => a.attestation || specimen));
+  const pages = liste.map(a => {
+    const att = a.attestation || { numero: `${E.code_mc || 'MC/…'}/0000`, reference: 'SPÉCIMEN', delivree_le: aujourdhui() };
+    const ne = a.sexe === 'F' ? 'née' : a.sexe === 'M' ? 'né' : 'né·e';
+    const qr = att.reference === 'SPÉCIMEN' ? '' : qrSvg(urlVerification(att.reference));
+    const attestation = `<section class="mc-att">
+      <div class="mc-bandeau"><img class="mc-logo" src="${logoCourant()}" alt=""><div class="mc-cf">Communauté française de Belgique<br><b>${esc(etab.nom || 'Établissement d’enseignement pour adultes')}</b></div></div>
+      <div class="mc-titre"><div class="k">Enseignement ${ch.superieur ? 'supérieur' : 'secondaire'} pour adultes</div><h1>Attestation de microcertification</h1></div>
+      <p class="mc-vu">Vu le décret du 16 avril 1991 organisant l’Enseignement pour Adultes ;<br>Vu la Recommandation du Conseil de l’Union européenne du 16 juin 2022 relative à une approche européenne des microcertifications (2022/C 243/02) ;</p>
+      <p>Nous, Président·e et Membres du jury chargé de l’évaluation, déclarons que</p>
+      <p class="mc-nom">${esc(String(a.nom || '').toUpperCase())} ${esc(a.prenom || '')}${a.sexe ? ` (${esc(a.sexe)})` : ''}</p>
+      <p>${ne} à ${esc(a.lieu_naissance || '……')}${a.pays_naissance ? ` (${esc(a.pays_naissance)})` : ''}, le ${fr(a.naissance)},</p>
+      <p>a suivi les activités d’apprentissage du ou des dossiers pédagogiques ${esc(codes)}, domaine « ${esc(A.domaine_formation || '……')} », organisées par ${esc(etab.nom || '……')}, a satisfait à l’évaluation de l’ensemble des acquis d’apprentissage et obtient, en l’année ${esc(annee)}, la microcertification <b>${esc(att.numero)}</b> :</p>
+      <p class="mc-intitule">${esc(intitule)}</p>
+      <p>Épreuve réussie.</p>
+      <p class="mc-foi">En foi de quoi, nous lui avons délivré la présente attestation. Les acquis d’apprentissage, le niveau, la charge de travail, la forme de participation, le type d’évaluation et l’assurance qualité sont détaillés dans le Supplément Europass qui l’accompagne. Cette attestation n’atteste d’aucun grade académique.</p>
+      <p class="mc-fait">Fait à ${esc(ville)}, le ${fr(att.delivree_le)}.</p>
+      <div class="mc-sig">
+        <div><b>Le / La Président·e du jury,</b><div class="mc-sig-l"></div>${esc(C.president || '')}</div>
+        <div><b>Le Directeur / La Directrice,</b><div class="mc-sig-l"><img src="${signatureCourante()}" alt="" class="mc-signature"></div>${esc(etab.directeur || '')}</div>
+        <div><b>Cachet de l’établissement</b><div class="mc-sig-l"><img src="${cachetCourant()}" alt="" class="mc-cachet"></div></div>
+        <div><b>Le / La titulaire,</b><div class="mc-sig-l"></div>${esc(a.prenom || '')} ${esc(String(a.nom || '').toUpperCase())}</div>
+      </div>
+      <div class="mc-auth">${qr ? `<div class="mc-qr">${qr}</div>` : ''}<div><b>Identifiant ${esc(att.numero)}</b><br>Pièce vérifiable · réf. ${esc(att.reference)}<br><span>${esc(urlVerification(att.reference))}</span></div></div>
+    </section>`;
+    const trans = (a.transversales || []).length ? `<p><b>Compétences transversales attestées :</b> ${a.transversales.map(esc).join(' · ')}.</p>` : '';
+    const sup = !supplement ? '' : `<section class="mc-sup">
+      <div class="mc-sup-tete"><div>BELGIQUE · FÉDÉRATION WALLONIE-BRUXELLES · ENSEIGNEMENT POUR ADULTES</div>
+        <h2>Supplément descriptif de la microcertification (*)</h2><div class="s">Microcertification ${esc(att.numero)} — accompagne l’attestation réf. ${esc(att.reference)}</div></div>
+      <h3>1. Intitulé de la microcertification</h3><p>${esc(intitule)}</p>
+      <h3>2. Traduction de l’intitulé</h3><p>${esc(E.intitule_en || '—')} <i>(cette traduction n’a pas de valeur légale)</i></p>
+      <h3>3. Profil des aptitudes et compétences</h3><p>À l’issue de la microcertification, le ou la titulaire est capable de :</p>
+      <ul>${aa.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${trans}
+      <h3>4. Éventail des professions accessibles</h3><p>${esc(E.professions || '—')}</p>
+      <h3>5. Base officielle de la microcertification</h3>
+      <table class="kv">
+        <tr><th>Organisme délivrant</th><td>${esc(etab.nom || '')}, établissement d’enseignement pour adultes subventionné par la Fédération Wallonie-Bruxelles</td></tr>
+        <tr><th>Autorité chargée de la reconnaissance</th><td>Fédération Wallonie-Bruxelles — Direction de l’Enseignement pour adultes</td></tr>
+        <tr><th>Niveau</th><td>${esc([E.niveau_cec && `CEC ${E.niveau_cec}`, E.niveau_cfc && `CFC ${E.niveau_cfc}`].filter(Boolean).join(' · ') || 'non positionné')}</td></tr>
+        <tr><th>Conditions d’octroi</th><td>${esc(C.conditions_reussite || 'Réussite de l’épreuve finale portant sur tous les acquis d’apprentissage.')}</td></tr>
+        <tr><th>Accès au niveau suivant</th><td>${esc(E.empilabilite || '—')}</td></tr>
+        <tr><th>Accords internationaux</th><td>${esc(E.accords || 'néant')}</td></tr>
+        <tr><th>Base légale</th><td>Décret du 16 avril 1991 organisant l’Enseignement pour Adultes ; Recommandation du Conseil de l’UE du 16 juin 2022 (2022/C 243/02) ; dossiers pédagogiques ${esc(codes)}</td></tr>
+      </table>
+      <h3>6. Modes d’obtention</h3>
+      <table class="lst"><thead><tr><th>Enseignement et formation</th><th class="r">Durée</th></tr></thead><tbody>
+        <tr><td>Enseignement et formation dispensés dans l’établissement</td><td class="r">${ch.contact != null ? `${String(ch.contact).replace('.', ',')} h · ${ch.periodes} périodes` : '—'}</td></tr>
+        <tr><td>Travail personnel, étude comprise</td><td class="r">${ch.autonome != null ? `${String(ch.autonome).replace('.', ',')} h` : '—'}</td></tr>
+        <tr class="t"><td>Durée totale</td><td class="r">${ch.total != null ? `${String(ch.total).replace('.', ',')} h` : '—'}</td></tr>
+      </tbody></table>
+      <table class="kv">
+        <tr><th>Crédits ECTS</th><td>${ch.superieur && ch.ects != null ? String(ch.ects).replace('.', ',') : 'non applicable (enseignement secondaire)'}</td></tr>
+        <tr><th>Forme de participation</th><td>${esc(MODE)}</td></tr>
+        <tr><th>Type d’évaluation</th><td>${esc(C.type_evaluation || '—')}</td></tr>
+        <tr><th>Assurance qualité</th><td>${esc(C.assurance_qualite || '—')}</td></tr>
+        <tr><th>Conditions d’admission</th><td>${esc(C.prerequis || '—')}</td></tr>
+      </table>
+      <h3>7. Informations complémentaires</h3>
+      <p>${A.partenaire ? `Formation organisée en partenariat avec ${esc(A.partenaire)}. ` : ''}Langue d’enseignement : ${esc(E.langue || 'français')}. Dossiers pédagogiques de référence : ${esc(codes)} — disponibles sur demande auprès de l’établissement.${E.informations ? ` ${esc(E.informations)}` : ''}</p>
+      <p class="mc-fait">Fait à ${esc(ville)}, le ${fr(att.delivree_le)}. — ${esc(etab.directeur || '')}, directeur / directrice</p>
+      <p class="mc-note">(*) Ce document fournit des informations complémentaires sur le certificat ; il n’a en lui-même aucune valeur légale. Le format de la description est basé sur la Résolution du Conseil 93/C 49/01 du 3 décembre 1992 relative à la transparence des qualifications et sur la Décision (UE) 2018/646 relative à Europass. Plus d’informations : europass.europa.eu</p>
+    </section>`;
+    return attestation + sup;
+  });
+  const html = pages.join('<div class="saut"></div>') || '<p>Aucune attestation délivrée.</p>';
+  return envelopperDocument({ html, titre: `Microcertification — ${intitule}`, styles: STYLES_KIT + STYLES_DELIVRANCE, entete: false });
+}
+
+export const STYLES_DELIVRANCE = `
+  .mc-att { border: .5mm solid #0D2B4E; outline: .3mm solid #0D2B4E; outline-offset: 1.2mm; padding: 8mm 10mm 7mm; font-size: 10pt; line-height: 1.45; break-inside: avoid; }
+  .mc-bandeau { display: flex; align-items: center; justify-content: space-between; border-bottom: 1.2pt solid #0D2B4E; padding-bottom: 3mm; margin-bottom: 4mm; }
+  .mc-logo { height: 15mm; } .mc-cf { text-align: right; font-size: 8.5pt; color: #5E6B7A; } .mc-cf b { color: #0D2B4E; font-size: 9.5pt; }
+  .mc-titre { text-align: center; margin-bottom: 4mm; } .mc-titre .k { font-size: 7.5pt; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #1C7CC4; }
+  .mc-titre h1 { font-size: 17pt; color: #0D2B4E; margin: 1mm 0 0; text-transform: uppercase; letter-spacing: .04em; }
+  .mc-vu { font-size: 8.5pt; color: #3A4A5E; }
+  .mc-nom { font-size: 14pt; font-weight: 800; color: #0D2B4E; text-align: center; margin: 2mm 0; }
+  .mc-intitule { font-size: 15pt; font-weight: 800; color: #0D2B4E; text-align: center; text-transform: uppercase; margin: 3mm 0; padding: 3mm; background: #EEF5FB; border-left: 1.2pt solid #0D2B4E; }
+  .mc-foi { font-size: 9pt; } .mc-fait { margin-top: 3mm; }
+  .mc-sig { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; font-size: 8.5pt; margin-top: 4mm; }
+  .mc-sig-l { height: 17mm; display: flex; align-items: center; } .mc-signature { max-height: 15mm; max-width: 100%; } .mc-cachet { max-height: 17mm; }
+  .mc-auth { display: flex; gap: 4mm; align-items: center; border-top: .4pt solid #C9D6E3; margin-top: 4mm; padding-top: 3mm; font-size: 8pt; color: #3A4A5E; }
+  .mc-auth span { color: #8A97A8; word-break: break-all; } .mc-qr svg { width: 19mm; height: 19mm; display: block; }
+  .mc-sup { font-size: 9pt; break-before: page; }
+  .mc-sup-tete { background: #0D2B4E; color: #fff; padding: 5mm 6mm; margin-bottom: 4mm; } .mc-sup-tete > div:first-child { font-size: 7pt; letter-spacing: .14em; color: #9CC9EC; font-weight: 800; }
+  .mc-sup-tete h2 { font-size: 13pt; margin: 1.5mm 0 1mm; color: #fff; border: 0; padding: 0; } .mc-sup-tete h2::before { display: none; } .mc-sup-tete .s { font-size: 8.5pt; color: #C9DAEA; }
+  .mc-sup h3 { margin-top: 4mm; } .mc-sup ul { margin: 1mm 0 2mm; padding-left: 5mm; } .mc-sup li { margin: .8mm 0; }
+  .mc-note { font-size: 7.5pt; color: #5E6B7A; margin-top: 4mm; }`;
+
+export async function envoyerAttestations(id, projet, par) {
+  const { envoyerEmail } = await import('../services/mailer.js');
+  const { rendrePdf } = await import('../services/pdf.js');
+  let etab = {}; try { etab = (await import('../routes/config.js')).identiteEtablissement() || {}; } catch { /* */ }
+  const p = db.prepare(`SELECT * FROM fwb_projet WHERE id = ?`).get(id), d = lireDonnees(p);
+  const intitule = d.europe?.intitule || p.nom;
+  const aEnvoyer = listeApprenants(id).filter(a => a.attestation && !a.attestation.envoyee_le && a.email);
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const fait = [], echecs = [];
+  for (const a of aEnvoyer) {
+    try {
+      const html = await documentDelivrance(id, projet, { apprenants: [a] });
+      const pdf = await rendrePdf(html);
+      const corps = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #D9E3EC">
+        <div style="background:#0D2B4E;color:#fff;padding:16px 22px"><div style="font-size:11px;letter-spacing:.14em;color:#9CC9EC;font-weight:bold">ENSEIGNEMENT POUR ADULTES</div>
+          <div style="font-size:18px;font-weight:bold;margin-top:4px">${esc(etab.nom || '')}</div></div>
+        <div style="padding:20px 22px;color:#12233D;font-size:14px;line-height:1.5">
+          <p>Bonjour ${esc(a.prenom || '')},</p>
+          <p>Félicitations : vous obtenez la microcertification <b>${esc(intitule)}</b>.</p>
+          <p>Vous trouverez en pièce jointe votre attestation et son Supplément Europass. Son authenticité se vérifie par le QR imprimé sur l’attestation (référence ${esc(a.attestation.reference)}) ; la vérification ne montre aucune donnée personnelle.</p>
+          <p style="color:#5E6B7A;font-size:12px">Conservez ce document : il est la preuve de vos acquis d’apprentissage, lisible partout en Europe.</p></div></div>`;
+      await envoyerEmail({ to: a.email, subject: `Votre microcertification — ${intitule}`, html: corps,
+        attachments: [{ filename: `Microcertification_${String(a.nom).toUpperCase()}_${a.prenom || ''}.pdf`.replace(/\s+/g, '_'), content: pdf }] });
+      db.prepare(`UPDATE micro_attestation SET envoyee_le = datetime('now'), envoyee_a = ? WHERE apprenant_id = ?`).run(a.email, a.id);
+      fait.push(a.id);
+    } catch (e) { echecs.push(`${a.nom} ${a.prenom || ''} : ${e.message}`); }
+  }
+  db.prepare(`INSERT INTO micro_journal (projet_id, geste, detail, par) VALUES (?, 'envoi', ?, ?)`).run(id, `${fait.length} envoyée(s)`, par);
+  return { envoyes: fait.length, echecs, sans_adresse: listeApprenants(id).filter(a => a.attestation && !a.email).length };
+}

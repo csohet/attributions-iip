@@ -11,6 +11,7 @@ import { authHeaders } from '../lib/api.js';
 import { informer, demander } from '../lib/dialogue.jsx';
 import PreviewModal from './PreviewModal.jsx';
 import { MoteurProjet, Reseau } from './MoteurDossiers.jsx';
+import { Apprenants, Delivrance } from './MicroDelivrance.jsx';
 
 async function appel(url, opts = {}) {
   const r = await fetch(url, { ...opts, headers: { ...authHeaders(), ...(opts.headers || {}) } });
@@ -153,8 +154,10 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
       </Bloc>
       <Bloc titre="Le jury"><Champ libelle="Jury d’évaluation" valeur={C.jury} lecture={L} placeholder="Président, membres, expert du partenaire" onSauver={v => sauver('volet_c', 'jury', v)} /></Bloc>
     </div>,
-    8: <Bloc titre="Ce que portera l’attestation et le Supplément Europass" sous="L’attestation de chaque apprenant, son QR, l’envoi et l’impression viennent avec la délivrance (lot suivant)">
+    7: <Apprenants projet={projet} lecture={L} />,
+    8: <div className="space-y-4"><Bloc titre="Ce que portera l’attestation et le Supplément Europass" sous="Repris tels quels sur chaque attestation">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <Champ libelle="Président ou présidente du jury" valeur={C.president} lecture={L} placeholder="Prénom NOM" onSauver={v => sauver('volet_c', 'president', v)} />
         <Champ libelle="Intitulé officiel de la microcertification" valeur={E.intitule || projet.nom} lecture={L} onSauver={v => sauver('europe', 'intitule', v)} />
         <Champ libelle="Traduction de l’intitulé (Supplément)" valeur={E.intitule_en} lecture={L} onSauver={v => sauver('europe', 'intitule_en', v)} />
         <Champ libelle="Numéro de la microcertification" valeur={E.code_mc} lecture={L} placeholder="MC/XXX-XXX-V1" onSauver={v => sauver('europe', 'code_mc', v)} />
@@ -163,7 +166,8 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
         <Champ libelle="Niveau CFC" valeur={E.niveau_cfc} lecture={L} onSauver={v => sauver('europe', 'niveau_cfc', v)} />
         <Champ libelle="Professions accessibles" long valeur={E.professions} lecture={L} onSauver={v => sauver('europe', 'professions', v)} />
         <Champ libelle="Accès au niveau suivant (empilabilité)" long valeur={E.empilabilite} lecture={L} placeholder="Autonome · intégrée à un parcours · capitalisable en vue de…" onSauver={v => sauver('europe', 'empilabilite', v)} />
-      </div></Bloc>,
+      </div></Bloc>
+      <Delivrance projet={projet} acquis={(C.acquis || []).map(a => String(a || '').trim()).filter(Boolean)} lecture={L} /></div>,
   }[e.n];
 
   return (
@@ -228,7 +232,7 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
           <Bloc titre="Les pièces" sous="Au modèle du kit">
             <div className="flex flex-col gap-2 text-sm">
               <button className="f-btn" onClick={cahier}><IconFileText size={15} /> Cahier des charges</button>
-              <span className="text-slate-500 flex items-center gap-2"><IconCertificate size={15} /> Attestation et Supplément Europass : à la délivrance</span>
+              <button className="f-btn" onClick={() => setVue(8)}><IconCertificate size={15} /> Attestations et Supplément Europass</button>
             </div>
           </Bloc>
         </div>

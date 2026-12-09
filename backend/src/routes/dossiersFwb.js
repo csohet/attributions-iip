@@ -10,7 +10,9 @@ import { exporterNosDossiers, relireSiBesoin, bilanDossiers, chercherDossiers, f
 import { chercherProjet, listeProjets, lireProjet, creerProjet, modifierProjet, supprimerProjet, garderDossiers, noterDossier,
   retirerDossier, documentProjet } from '../lib/moteurDossiers.js';
 
-import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, documentCahier, listeMicro, ETAPES_KIT } from '../lib/microcertification.js';
+import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, documentCahier, listeMicro, ETAPES_KIT,
+  listeApprenants, ajouterApprenant, apprenantsDeLucie, modifierApprenant, retirerApprenant, evaluer, manquesDelivrance, delivrer, documentDelivrance,
+  envoyerAttestations, TRANSVERSALES } from '../lib/microcertification.js';
 
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
@@ -54,6 +56,25 @@ r.post('/projets/:id/micro/coche', ...garde, (req, res) => micro(req, res, (id, 
 r.put('/projets/:id/nature', ...garde, (req, res) => micro(req, res, (id) => { changerNature(id, String(req.body?.nature || ''), qui(req)); res.json(lireProjet(id)); }));
 r.get('/projets/:id/micro/acquis', ...garde, (req, res) => micro(req, res, (id, p) => res.json(acquisDesUE(p))));
 r.get('/projets/:id/micro/cahier', ...garde, (req, res) => micro(req, res, async (id, p) => res.json({ html: await documentCahier(id, p) })));
+/* LA DÉLIVRANCE : apprenants, grille du jury, attestations, Supplément Europass, envoi. */
+const etatDelivrance = id => ({ apprenants: listeApprenants(id), manques: manquesDelivrance(id), transversales: TRANSVERSALES });
+r.get('/projets/:id/apprenants', ...garde, (req, res) => micro(req, res, id => res.json(etatDelivrance(id))));
+r.post('/projets/:id/apprenants', ...garde, (req, res) => micro(req, res, id => {
+  if (Array.isArray(req.body?.etudiants)) apprenantsDeLucie(id, req.body.etudiants.slice(0, 500)); else ajouterApprenant(id, req.body || {});
+  res.json(etatDelivrance(id));
+}));
+const parApprenant = (req, res, fn) => { try { const pid = fn(Number(req.params.aid)); if (!pid) return res.status(404).json({ error: 'Apprenant inconnu.' }); res.json(etatDelivrance(pid)); } catch (e) { erreur(res, e); } };
+r.put('/apprenants/:aid', ...garde, (req, res) => parApprenant(req, res, aid => modifierApprenant(aid, req.body || {})));
+r.delete('/apprenants/:aid', ...garde, (req, res) => parApprenant(req, res, aid => retirerApprenant(aid)));
+r.put('/apprenants/:aid/eval/:rang', ...garde, (req, res) => parApprenant(req, res, aid =>
+  evaluer(aid, Number(req.params.rang), req.body?.atteint === null ? null : !!req.body?.atteint, qui(req))));
+r.post('/projets/:id/delivrer', ...garde, (req, res) => micro(req, res, async (id, p) => { const n = await delivrer(id, qui(req), p); res.json({ delivrees: n, ...etatDelivrance(id) }); }));
+r.get('/projets/:id/attestations', ...garde, (req, res) => micro(req, res, async (id, p) => {
+  const ids = String(req.query.apprenants || '').split(',').map(Number).filter(Boolean);
+  const liste = ids.length ? listeApprenants(id).filter(a => ids.includes(a.id) && a.attestation) : null;
+  res.json({ html: await documentDelivrance(id, p, { apprenants: liste, supplement: req.query.supplement !== '0', specimen: req.query.specimen === '1' }) });
+}));
+r.post('/projets/:id/envoyer', ...garde, (req, res) => micro(req, res, async (id, p) => res.json({ ...(await envoyerAttestations(id, p, qui(req))), ...etatDelivrance(id) })));
 r.get('/projets/:id', ...garde, (req, res) => {
   try { const p = lireProjet(Number(req.params.id)); if (!p) return res.status(404).json({ error: 'Projet inconnu.' }); res.json(p); }
   catch (e) { erreur(res, e); }
