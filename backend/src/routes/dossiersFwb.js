@@ -10,6 +10,8 @@ import { exporterNosDossiers, relireSiBesoin, bilanDossiers, chercherDossiers, f
 import { chercherProjet, listeProjets, lireProjet, creerProjet, modifierProjet, supprimerProjet, garderDossiers, noterDossier,
   retirerDossier, documentProjet } from '../lib/moteurDossiers.js';
 
+import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, documentCahier } from '../lib/microcertification.js';
+
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
 const erreur = (res, e) => res.status(e.status || 500).json({ error: e.message });
@@ -37,6 +39,20 @@ r.get('/projets/:id/document', ...garde, async (req, res) => {
   try { const html = await documentProjet(Number(req.params.id)); if (!html) return res.status(404).json({ error: 'Projet inconnu.' }); res.json({ html }); }
   catch (e) { erreur(res, e); }
 });
+/* LA MICROCERTIFICATION D'UN PROJET (kit de la FeLSI) : étapes, cahier des charges, charge de travail, pièces. */
+const micro = (req, res, fn) => {
+  try {
+    const id = Number(req.params.id), p = lireProjet(id);
+    if (!p) return res.status(404).json({ error: 'Projet inconnu.' });
+    return fn(id, p);
+  } catch (e) { erreur(res, e); }
+};
+r.get('/projets/:id/micro', ...garde, (req, res) => micro(req, res, (id, p) => res.json(lireMicro(id, p))));
+r.put('/projets/:id/micro', ...garde, (req, res) => micro(req, res, (id, p) => { enregistrerMicro(id, req.body || {}, qui(req)); res.json(lireMicro(id, p)); }));
+r.post('/projets/:id/micro/coche', ...garde, (req, res) => micro(req, res, (id, p) => { cocher(id, String(req.body?.cle || ''), !!req.body?.fait, qui(req)); res.json(lireMicro(id, p)); }));
+r.put('/projets/:id/nature', ...garde, (req, res) => micro(req, res, (id) => { changerNature(id, String(req.body?.nature || ''), qui(req)); res.json(lireProjet(id)); }));
+r.get('/projets/:id/micro/acquis', ...garde, (req, res) => micro(req, res, (id, p) => res.json(acquisDesUE(p))));
+r.get('/projets/:id/micro/cahier', ...garde, (req, res) => micro(req, res, async (id, p) => res.json({ html: await documentCahier(id, p) })));
 r.get('/projets/:id', ...garde, (req, res) => {
   try { const p = lireProjet(Number(req.params.id)); if (!p) return res.status(404).json({ error: 'Projet inconnu.' }); res.json(p); }
   catch (e) { erreur(res, e); }

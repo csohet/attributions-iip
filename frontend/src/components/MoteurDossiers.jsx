@@ -13,6 +13,7 @@ import { demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrTotal, PastilleEtat, Encadre, Fenetre, ListeEtats, LigneEtat } from './ui.jsx';
 import { BoutonFiltres, PastillesFiltres } from './PanneauFiltres.jsx';
 import PreviewModal from './PreviewModal.jsx';
+import Microcertification from './Microcertification.jsx';
 
 // LE RÉSEAU D'ORIGINE D'UN DOSSIER : CPEONS, FeLSI, WBE, SeGEC… ou Lucie (nos dossiers). Il se dit dans les listes, jamais dans un titre.
 export function Reseau({ r }) {
@@ -239,7 +240,10 @@ export function MesProjets({ onOuvrir, choisi, onChoisir, onRelancer }) {
       </div>
 
       {p ? <div className="carte">
-        <EnteteCarte icone={IconBookmark} titre={p.nom} sous={`Créé par ${p.cree_par || '—'} le ${date(p.cree_le)}`}>
+        <EnteteCarte icone={IconBookmark} titre={p.nom} sous={`${p.nature === 'micro' ? 'Microcertification' : 'Titre'} · créé par ${p.cree_par || '—'} le ${date(p.cree_le)}`}>
+          <div className="segments flex-none">{[['titre', 'Titre'], ['micro', 'Microcertification']].map(([v, l]) => (
+            <button key={v} type="button" disabled={!direction} className={SEGMENT((p.nature || 'titre') === v)}
+              onClick={() => (p.nature || 'titre') !== v && maj(`/api/dossiers-fwb/projets/${p.id}/nature`, { method: 'PUT', body: JSON.stringify({ nature: v }) })}>{l}</button>))}</div>
           <button className="bouton" onClick={() => onRelancer(p)} title="Rouvrir la recherche avec la description de ce projet"><IconSearch size={15} /> Chercher encore</button>
           <button className="bouton" onClick={imprimer}><IconPrinter size={15} /> Imprimer</button>
           <button className="bouton" onClick={excel}><IconFileSpreadsheet size={15} /> Excel</button>
@@ -268,6 +272,8 @@ export function MesProjets({ onOuvrir, choisi, onChoisir, onRelancer }) {
             </tbody>
           </Tableau>
           {!p.dossiers.length && <p className="text-sm text-slate-500">Le projet est vide : « Chercher encore » et cochez des dossiers.</p>}
+          {p.nature === 'micro' && <div className="pt-2"><h3 className="intertitre">La microcertification — la démarche du kit en 9 étapes</h3>
+            <Microcertification projet={p} lecture={!direction} /></div>}
         </div>
       </div> : <div className="text-sm text-slate-500 p-4">{projets.length ? 'Choisissez un projet à gauche.' : ''}</div>}
 

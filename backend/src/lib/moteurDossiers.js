@@ -341,10 +341,10 @@ export function lireProjet(id) {
     totaux: { unites: ues.length, periodes: ues.reduce((s, l) => s + (l.per_eleves || 0), 0),
       ects: ues.length && ues.every(l => l.ects != null) ? ues.reduce((s, l) => s + l.ects, 0) : null } };
 }
-export function creerProjet({ nom, description = '', mots_cles = '' }, par) {
+export function creerProjet({ nom, description = '', mots_cles = '', nature = 'titre' }, par) {
   if (!String(nom || '').trim()) throw Object.assign(new Error('Donnez un nom au projet.'), { status: 400 });
-  return db.prepare(`INSERT INTO fwb_projet (nom, description, mots_cles, cree_par) VALUES (?, ?, ?, ?)`)
-    .run(String(nom).trim(), description, mots_cles, par).lastInsertRowid;
+  return db.prepare(`INSERT INTO fwb_projet (nom, description, mots_cles, cree_par, nature) VALUES (?, ?, ?, ?, ?)`)
+    .run(String(nom).trim(), description, mots_cles, par, nature === 'micro' ? 'micro' : 'titre').lastInsertRowid;
 }
 export function modifierProjet(id, { nom, description, mots_cles }) {
   const p = db.prepare(`SELECT * FROM fwb_projet WHERE id = ?`).get(id);
