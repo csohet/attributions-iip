@@ -60,6 +60,9 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
 
   const e = m.etapes.find(x => x.n === vue) || m.etapes[0];
   const iE = m.etapes.indexOf(e);
+  /* LE BOUTON DES PIÈCES MÈNE À LA DÉLIVRANCE : l'étape 8 s'ouvre et la page descend jusqu'à la grille du jury et aux attestations. */
+  const allerADelivrance = () => { let n = 0; const t = setInterval(() => { const el = document.getElementById('micro-delivrance');
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); clearInterval(t); } else if (++n > 20) clearInterval(t); }, 100); };
   const ues = (projet.dossiers || []).filter(d => d.type === 'ue');
   const manquants = m.europeens.filter(x => !x.ok);
 
@@ -163,7 +166,7 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
         <Champ libelle="Accès au niveau suivant (empilabilité)" long valeur={E.empilabilite} lecture={L} placeholder="Autonome · intégrée à un parcours · capitalisable en vue de…" onSauver={v => sauver('europe', 'empilabilite', v)} />
       </div></Bloc>
       <Esco projet={projet} m={m} lecture={L} onM={setM} />
-      <Delivrance projet={projet} modele={!!m.modele} acquis={(C.acquis || []).map(a => String(a || '').trim()).filter(Boolean)} lecture={L} /></div>,
+      <div id="micro-delivrance"><Delivrance projet={projet} modele={!!m.modele} acquis={(C.acquis || []).map(a => String(a || '').trim()).filter(Boolean)} lecture={L} /></div></div>,
   }[e.n];
 
   return (
@@ -228,7 +231,7 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
           <Bloc titre="Les pièces" sous="Au modèle du kit">
             <div className="flex flex-col gap-2 text-sm">
               <button className="f-btn" onClick={cahier}><IconFileText size={15} /> Cahier des charges</button>
-              <button className="f-btn" onClick={() => setVue(8)}><IconCertificate size={15} /> Attestations et Supplément Europass</button>
+              <button className="f-btn" onClick={() => { setVue(8); allerADelivrance(); }}><IconCertificate size={15} /> Attestations et Supplément Europass</button>
             </div>
           </Bloc>
         </div>
