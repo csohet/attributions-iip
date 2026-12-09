@@ -43,7 +43,7 @@ r.get('/projets/:id/document', ...garde, async (req, res) => {
   catch (e) { erreur(res, e); }
 });
 /* LA MICROCERTIFICATION D'UN PROJET (kit de la FeLSI) : étapes, cahier des charges, charge de travail, pièces. */
-const pasLeModele = (req, res, next) => (estModele(Number(req.params.id)) ? res.status(409).json({ error: 'Le modèle se consulte, il ne se modifie pas.' }) : next());
+const pasLeModele = (req, res, next) => (estModele(Number(req.params.id)) ? res.status(409).json({ error: 'Le modèle ne se supprime pas.' }) : next());
 const micro = (req, res, fn) => {
   try {
     const id = Number(req.params.id), p = lireProjet(id);
@@ -114,7 +114,7 @@ r.get('/projets/:id', ...garde, (req, res) => {
   try { const p = lireProjet(Number(req.params.id)); if (!p) return res.status(404).json({ error: 'Projet inconnu.' }); res.json(p); }
   catch (e) { erreur(res, e); }
 });
-r.put('/projets/:id', ...garde, pasLeModele, (req, res) => {
+r.put('/projets/:id', ...garde, (req, res) => {
   try { if (!modifierProjet(Number(req.params.id), req.body || {})) return res.status(404).json({ error: 'Projet inconnu.' }); res.json(lireProjet(Number(req.params.id))); }
   catch (e) { erreur(res, e); }
 });
@@ -122,7 +122,7 @@ r.delete('/projets/:id', ...garde, pasLeModele, (req, res) => {
   try { if (!supprimerProjet(Number(req.params.id))) return res.status(404).json({ error: 'Projet inconnu.' }); res.json({ ok: true }); }
   catch (e) { erreur(res, e); }
 });
-r.post('/projets/:id/dossiers', ...garde, pasLeModele, (req, res) => {
+r.post('/projets/:id/dossiers', ...garde, (req, res) => {
   try {
     const refs = Array.isArray(req.body?.refs) ? req.body.refs.slice(0, 200) : [];
     if (!garderDossiers(Number(req.params.id), refs, qui(req))) return res.status(404).json({ error: 'Projet inconnu.' });
@@ -133,7 +133,7 @@ r.put('/projets/:id/dossiers/:ref', ...garde, (req, res) => {
   try { noterDossier(Number(req.params.id), req.params.ref, String(req.body?.note || '').slice(0, 2000)); res.json(lireProjet(Number(req.params.id))); }
   catch (e) { erreur(res, e); }
 });
-r.delete('/projets/:id/dossiers/:ref', ...garde, pasLeModele, (req, res) => {
+r.delete('/projets/:id/dossiers/:ref', ...garde, (req, res) => {
   try { retirerDossier(Number(req.params.id), req.params.ref); res.json(lireProjet(Number(req.params.id))); }
   catch (e) { erreur(res, e); }
 });

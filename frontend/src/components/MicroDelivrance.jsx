@@ -94,7 +94,7 @@ export function Apprenants({ projet, lecture }) {
 }
 
 /* ── ÉTAPE 8 : LE JURY ET LA DÉLIVRANCE ───────────────────────────────── */
-export function Delivrance({ projet, acquis, lecture }) {
+export function Delivrance({ projet, acquis, lecture, modele = false }) {
   const { etat, faire } = useDelivrance(projet.id);
   const [apercu, setApercu] = useState(null);
   if (!etat) return <p className="text-sm text-slate-400">Chargement…</p>;
@@ -148,12 +148,12 @@ export function Delivrance({ projet, acquis, lecture }) {
     </Bloc>
 
     <Bloc titre="Délivrer" sous="Chaque attestation reçoit un numéro et un QR : la vérification dit « authentique » sans montrer aucun nom"
-      actions={!lecture && <button className="f-btn fort" disabled={!prets.length || etat.manques.length > 0} onClick={delivrer}><IconCertificate size={15} /> Délivrer ({prets.length})</button>}>
+      actions={!lecture && !modele && <button className="f-btn fort" disabled={!prets.length || etat.manques.length > 0} onClick={delivrer}><IconCertificate size={15} /> Délivrer ({prets.length})</button>}>
       {etat.manques.length > 0 && <div className="f-condition mb-3"><span><b>Avant de délivrer, il manque :</b> {etat.manques.join(' ; ')}.</span></div>}
       <div className="flex flex-wrap gap-2 mb-3">
         {!lecture && <button className="f-btn" onClick={() => imprimer('?specimen=1')}><IconPrinter size={15} /> Spécimen (sans valeur)</button>}
         <button className="f-btn" disabled={!delivres.length} onClick={() => imprimer()}><IconPrinter size={15} /> Imprimer les attestations ({delivres.length})</button>
-        {!lecture && <button className="f-btn" disabled={!delivres.length} onClick={envoyer}><IconSend size={15} /> Envoyer par courriel</button>}
+        {!lecture && !modele && <button className="f-btn" disabled={!delivres.length} onClick={envoyer}><IconSend size={15} /> Envoyer par courriel</button>}
       </div>
       {delivres.length > 0 && <table className="f-table"><thead><tr><th>Apprenant</th><th>Numéro</th><th>Référence (QR)</th><th>Délivrée le</th><th>Envoyée</th><th /></tr></thead>
         <tbody>{delivres.map(a => <tr key={a.id}><td><b>{nomDe(a)}</b></td><td className="whitespace-nowrap">{a.attestation.numero}</td><td className="whitespace-nowrap text-xs">{a.attestation.reference}</td>

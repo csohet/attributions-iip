@@ -163,7 +163,7 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
         <Champ libelle="Accès au niveau suivant (empilabilité)" long valeur={E.empilabilite} lecture={L} placeholder="Autonome · intégrée à un parcours · capitalisable en vue de…" onSauver={v => sauver('europe', 'empilabilite', v)} />
       </div></Bloc>
       <Esco projet={projet} m={m} lecture={L} onM={setM} />
-      <Delivrance projet={projet} acquis={(C.acquis || []).map(a => String(a || '').trim()).filter(Boolean)} lecture={L} /></div>,
+      <Delivrance projet={projet} modele={!!m.modele} acquis={(C.acquis || []).map(a => String(a || '').trim()).filter(Boolean)} lecture={L} /></div>,
   }[e.n];
 
   return (

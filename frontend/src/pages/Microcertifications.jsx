@@ -134,13 +134,13 @@ export default function Microcertifications() {
           <div className="s">{estModele ? 'Les neuf étapes du kit franchies, des apprenants fictifs évalués, leurs attestations et Suppléments Europass en spécimen' : `créée par ${projet.cree_par || '—'} le ${date(projet.cree_le)}`}</div></div>
         <div className="relative flex gap-2">
           <button className="f-btn" onClick={() => { setChoisi(null); lire(); }}><IconArrowLeft size={15} /> Mes microcertifications</button>
-          {direction && !estModele && <button className="f-btn" onClick={renommer}>Renommer</button>}
+          {direction && <button className="f-btn" onClick={renommer}>Renommer</button>}
           {direction && !estModele && <button className="f-btn" onClick={supprimer} aria-label="Supprimer"><IconTrash size={15} /></button>}
         </div>
       </div>
       {estModele && direction && <LienFelsi projetId={projet.id} />}
-      {estModele && <div className="f-condition"><span><b>Le modèle se consulte de bout en bout</b> : chaque étape montre ce qui a été écrit, coché et produit. Les apprenants sont fictifs ; leurs attestations sont des spécimens, sans valeur et absentes du registre des pièces authentiques. Il ne se modifie pas.</span></div>}
-      <Microcertification projet={projet} onProjet={setProjet} lecture={!direction || estModele} onOuvrir={setOuvert} MotsCles={MotsCles} />
+      {estModele && <div className="f-condition"><span><b>Le modèle se parcourt de bout en bout</b> : chaque étape montre ce qui a été écrit, coché et produit. La direction le corrige ici, comme toute microcertification ; la FeLSI le lit par son lien, en lecture. Les apprenants sont fictifs ; leurs attestations restent des spécimens, sans valeur et absentes du registre des pièces authentiques.</span></div>}
+      <Microcertification projet={projet} onProjet={setProjet} lecture={!direction} onOuvrir={setOuvert} MotsCles={MotsCles} />
       {fiche}
     </div>);
 
