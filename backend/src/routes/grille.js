@@ -1458,7 +1458,7 @@ r.get('/conception/document', authRequired, (req, res) => {
   const corps = fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(annee, section, d.ue_num)).join('');
   const titre = fiches.length === 1 ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${section}`;
   res.json({ titre, sous: `${section} · ${annee}`, nom: `Conception_${fiches.length === 1 ? `UE${fiches[0].ue_num}` : section}_${annee}`,
-    html: envelopperDocument({ html: pieceConception(fiches, annee, section, corps), titre, styles: STYLES_CONCEPTION_CAMPUS, entete: false }) });
+    html: envelopperDocument({ html: pieceConception(fiches, annee, section, corps), titre, orientation: 'paysage', styles: STYLES_CONCEPTION_CAMPUS, entete: false }) });
 });
 /* LES ORGANISATIONS ET LES ATTRIBUTIONS, AU DESSIN DES ÉCRANS D'eProm : ce que le secrétariat recopie. Le DOC 2 et le DOC 3 sont
    des documents de la Fédération : seules les attributions IIP hors congé y entrent (les lignes HELB se nomment à part).
@@ -1603,6 +1603,10 @@ export const STYLES_CONCEPTION = `
   .fc .ue-titre { font-size: 12pt; font-weight: 700; margin: 0 0 1mm; }
   .fc .meta { color: #555; margin: 0 0 2mm; }
   .fc .m { color: #64748B; font-size: 8pt; font-weight: 400; }
+  .fc .deux { display: grid; grid-template-columns: 40% 1fr; gap: 7mm; align-items: start; }
+  .fc .deux > .cadre { min-width: 0; }
+  .cp-unite .fc .deux h2 { margin-top: 2mm; }
+  .fc .temps-t { break-after: avoid; }
   .organisations { break-before: page; }
   .organisations .org { margin-top: 3mm; }
   .organisations .org + .org { break-before: page; }
@@ -1699,7 +1703,7 @@ function verreSvg(d, lignes, h) {
     }
     y += Math.max(H, 44) + GAP;
   });
-  return `<svg viewBox="0 0 ${W} ${y}" width="100%" style="max-height:150mm;margin:1mm 0 3mm" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif">${parts.join('')}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${y}" width="100%" style="max-height:80mm;margin:1mm 0 2mm" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif">${parts.join('')}</svg>`;
 }
 export function ficheConceptionHtml(d) {
   const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -1724,12 +1728,13 @@ export function ficheConceptionHtml(d) {
   return `<div class="fc">
   <p class="ue-titre">UE ${d.ue_num} — ${esc(d.nom)}</p>
   <p class="meta">${esc(d.section)} · ${esc(d.bloc || '')}${d.quad ? ` · ${esc(d.quad)}` : ''}${d.ects ? ` · ${nf(d.ects)} ECTS` : ''} · dossier : ${nf(totDp)} p. de cours + ${nf(aut)} p. d’autonomie${d.effectif != null ? ` · ${d.effectif} étudiants prévus` : ''}</p>
-  <div class="cadre"><h2>1. Les activités</h2>
+  <div class="deux"><div class="cadre"><h2>1. Les activités</h2>
   <table><tr><th>Cours</th><th>Activités</th></tr>
   ${lignes.map(l => `<tr><td><b>${esc(l.c.cours_code)}</b> ${esc(l.c.nom || '')}</td><td>${l.acts.map(a => esc(a.libelle)).join(' · ') || '—'}</td></tr>`).join('')}
   </table></div>
   <div class="cadre"><h2>2. Le temps</h2>
-  ${verreSvg(d, lignes, h)}
+  ${verreSvg(d, lignes, h)}</div></div>
+  <h3 class="temps-t">Le temps, en périodes et en heures</h3>
   <table><tr><th>Cours · activité</th><th class="n">Un étudiant</th><th class="n">Heures</th><th class="n">Professeurs (tous groupes)</th></tr>
   ${lignes.map(l => `<tr><td><b>${esc(l.c.cours_code)}</b> · dossier ${nf(l.c.dp)} p.</td><td class="n"><b>${nf(l.etud)} p.</b></td><td class="n">${h(l.etud)}</td><td class="n">${nf(l.prof)} p.</td></tr>`
     + l.acts.map(a => `<tr><td style="padding-left:5mm">${esc(a.libelle)}${a.autonomie ? ' (autonomie)' : ''}</td><td class="n">${nf(a.periodes_groupe)} p.</td><td class="n">${h(a.periodes_groupe)}</td><td class="n">${nf((Number(a.periodes_groupe) || 0) * Math.max(1, Number(a.groupes) || 1))} p.</td></tr>`).join('')).join('')}

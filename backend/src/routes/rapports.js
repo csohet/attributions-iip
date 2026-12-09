@@ -2918,7 +2918,7 @@ export const RAPPORTS = [
       if (!fiches.length) return { corps: '<p>Choisissez une ou plusieurs unités de la section.</p>', titre: 'Fiche de conception' };
       const un = fiches.length === 1;
       return { corps: pieceConception(fiches, p.annee, sec, fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(p.annee, sec, d.ue_num)).join('')),
-        titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${sec}`, styles: STYLES_CONCEPTION_CAMPUS, entete: false,
+        titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${sec}`, orientation: 'paysage', styles: STYLES_CONCEPTION_CAMPUS, entete: false,
         nom: `Conception_${un ? `UE${fiches[0].ue_num}` : sec}_${p.annee}` };
     },
   },
@@ -2940,7 +2940,7 @@ export const RAPPORTS = [
       if (!fiches.length) return { corps: '<p>Choisissez une ou plusieurs unités de la section.</p>', titre: 'Fiche de conception' };
       const un = fiches.length === 1;
       return { corps: pieceConception(fiches, p.annee, sec, fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(p.annee, sec, d.ue_num)).join('')),
-        titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${sec}`, styles: STYLES_CONCEPTION_CAMPUS, entete: false,
+        titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${sec}`, orientation: 'paysage', styles: STYLES_CONCEPTION_CAMPUS, entete: false,
         nom: `Conception_${un ? `UE${fiches[0].ue_num}` : sec}_${p.annee}` };
     },
   },

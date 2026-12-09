@@ -97,7 +97,7 @@ export async function imprimerConception(section, ues, annee) {
     const r = await fetch(`/api/grille/conception/document?section=${encodeURIComponent(section)}&ue_num=${ues.join(',')}&annee=${encodeURIComponent(annee)}`, { headers: authHeaders() });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'La fiche n’a pas pu être composée.');
-    ouvrirApercu({ html: j.html, titre: j.titre, sousTitre: j.sous, nomFichier: j.nom, envoiPossible: false, astuceImpression: 'A4 portrait' });
+    ouvrirApercu({ html: j.html, titre: j.titre, sousTitre: j.sous, nomFichier: j.nom, envoiPossible: false, astuceImpression: 'A4 paysage', pdf: { orientation: 'paysage' } });
   } catch (x) { informer(`❌ ${x.message}`); }
 }
 export default function FicheConceptionUE({ section, ueNum, onFermer, vueInitiale = 'verre', integre = false, onChange, annee: anneeImposee }) {
