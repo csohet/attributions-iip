@@ -3611,6 +3611,7 @@ try {
 } catch (e) { console.error('[carte d’identité]', e.message); }
 try { const n = (await import('./lib/groupeUnique.js')).rangerGroupeUnique(); if (n) console.log(`[groupe unique] ${n} étudiant(s) rangé(s) dans le seul groupe de leur organisation`); } catch (e) { console.error('[groupe unique]', e.message); }
 try { (await import('./lib/purgeHistorique.js')).purgerDepotHistorique(); } catch (e) { console.error('[purge années passées]', e.message); }
+try { (await import('./lib/restes901.js')).retirerRestes901(); } catch (e) { console.error('[restes 901]', e.message); }
 // Les images de l'établissement (logo, logo blanc, signature, cachet) remplacent les fichiers d'origine.
 import('./routes/etablissement.js').then(m => m.migrerEtablissements())   // une base neuve crée la table après l'import des routes
   .then(() => import('./lib/identite.js')).then(m => m.appliquerIdentite()).catch(e => console.error('[identité]', e.message))
