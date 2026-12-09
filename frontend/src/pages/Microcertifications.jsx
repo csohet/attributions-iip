@@ -11,6 +11,41 @@ import { passeRole } from '../lib/droits.js';
 import { informer, demander, saisir } from '../lib/dialogue.jsx';
 import { FicheDossier, MotsCles } from '../components/DossiersFwb.jsx';
 import Microcertification from '../components/Microcertification.jsx';
+
+/** LE LIEN POUR LA FeLSI : un lien secret et un code ouvrent le modèle en lecture, sans compte Lucie. Le lien ne se montre qu'à sa
+ *  création (la base n'en garde que l'empreinte) ; un nouveau lien remplace l'ancien. */
+function LienFelsi({ projetId }) {
+  const [etat, setEtat] = useState(undefined);
+  const [cree, setCree] = useState(null);
+  const base = `/api/dossiers-fwb/projets/${projetId}/lien`;
+  const lire = () => fetch(base, { headers: authHeaders() }).then(r => r.json()).then(setEtat).catch(() => setEtat(null));
+  useEffect(() => { lire(); }, [projetId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const creer = async () => {
+    const code = await saisir({ titre: 'Le code d’accès', message: 'Choisissez le code qui accompagnera le lien (six caractères au moins). Communiquez-le à part, par téléphone ou dans un autre message.', obligatoire: true, confirmer: 'Créer le lien' });
+    if (!code) return;
+    const r = await fetch(base, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return informer(`❌ ${j.error || 'Le lien n’a pas été créé.'}`);
+    setCree(`${window.location.origin}/microcertification/${j.jeton}`); lire();
+  };
+  const revoquer = async () => {
+    if (!(await demander('Révoquer le lien ? Il cessera aussitôt de fonctionner.'))) return;
+    await fetch(base, { method: 'DELETE', headers: authHeaders() }); setCree(null); lire();
+  };
+  if (etat === undefined) return null;
+  return <div className="f-bloc angle">
+    <div className="f-tete"><div className="flex-1"><div className="tt">Le lien pour la FeLSI</div>
+      <div className="ss">Un lien secret et un code ouvrent ce modèle en lecture, sans compte Lucie — pour le Président et l’équipe de la FeLSI.</div></div>
+      <button className="f-btn fort" onClick={creer}>{etat ? 'Nouveau lien' : 'Créer le lien'}</button>
+      {etat && <button className="f-btn" onClick={revoquer}>Révoquer</button>}</div>
+    <div className="f-corps text-sm space-y-2">
+      {cree && <div className="f-condition"><span><b>Le lien</b> (il ne s’affichera plus) : <code className="select-all break-all">{cree}</code>{' '}
+        <button className="f-btn" style={{ padding: '2px 8px' }} onClick={() => navigator.clipboard?.writeText(cree).then(() => informer('✓ Lien copié.'))}>Copier</button></span></div>}
+      {etat ? <p>Lien actif, créé le {String(etat.cree_le || '').slice(0, 10).split('-').reverse().join('/')} par {etat.cree_par || '—'} · ouvert {etat.acces} fois{etat.dernier_acces ? `, la dernière le ${String(etat.dernier_acces).slice(0, 10).split('-').reverse().join('/')}` : ''}.</p>
+        : <p className="text-slate-500">Aucun lien actif.</p>}
+    </div>
+  </div>;
+}
 import '../components/felsi.css';
 import '../components/campus.css';
 
@@ -103,6 +138,7 @@ export default function Microcertifications() {
           {direction && !estModele && <button className="f-btn" onClick={supprimer} aria-label="Supprimer"><IconTrash size={15} /></button>}
         </div>
       </div>
+      {estModele && direction && <LienFelsi projetId={projet.id} />}
       {estModele && <div className="f-condition"><span><b>Le modèle se consulte de bout en bout</b> : chaque étape montre ce qui a été écrit, coché et produit. Les apprenants sont fictifs ; leurs attestations sont des spécimens, sans valeur et absentes du registre des pièces authentiques. Il ne se modifie pas.</span></div>}
       <Microcertification projet={projet} onProjet={setProjet} lecture={!direction || estModele} onOuvrir={setOuvert} MotsCles={MotsCles} />
       {fiche}

@@ -6,16 +6,22 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { IconPlus, IconTrash, IconPrinter, IconSend, IconCertificate, IconSearch } from '@tabler/icons-react';
-import { authHeaders } from '../lib/api.js';
+import { appelMicro, estPublic } from '../lib/microAppel.js';
 import { informer, demander } from '../lib/dialogue.jsx';
 import PreviewModal from './PreviewModal.jsx';
+import { Fenetre, OutilFenetre } from './ui.jsx';
 
-async function appel(url, opts = {}) {
-  const r = await fetch(url, { ...opts, headers: { ...authHeaders(), ...(opts.headers || {}) } });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
-  return j;
+/** L'aperçu d'une pièce : dans Lucie, l'aperçu habituel (PDF serveur) ; sur la page publique du modèle, la pièce elle-même, imprimable. */
+export function ApercuPiece({ html, titre, nomFichier, onClose }) {
+  if (!estPublic()) return <PreviewModal html={html} titre={titre} nomFichier={nomFichier} envoiPossible={false} onClose={onClose} />;
+  let cadre = null;
+  return <Fenetre titre={titre} onFermer={onClose} large="grande" hauteurFixe
+    outils={<OutilFenetre Icone={IconPrinter} titre="Imprimer" onClick={() => cadre?.contentWindow?.print()} />}>
+    <iframe ref={el => { cadre = el; }} title={titre} srcDoc={html} className="w-full border-0 bg-white" style={{ height: '78vh' }} />
+  </Fenetre>;
 }
+
+const appel = appelMicro;
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const nomDe = a => `${String(a.nom || '').toUpperCase()} ${a.prenom || ''}`.trim();
 
@@ -146,6 +152,6 @@ export function Delivrance({ projet, acquis, lecture }) {
           <td>{fr(a.attestation.delivree_le)}</td><td className="text-xs">{a.attestation.envoyee_le ? `le ${fr(a.attestation.envoyee_le)} à ${a.attestation.envoyee_a}` : a.email ? 'pas encore' : 'pas d’adresse'}</td>
           <td><button className="f-btn" style={{ padding: '3px 9px' }} onClick={() => imprimer(`?apprenants=${a.id}`)}><IconPrinter size={14} /></button></td></tr>)}</tbody></table>}
     </Bloc>
-    {apercu && <PreviewModal html={apercu} titre={`Attestations — ${projet.nom}`} nomFichier={`Microcertification — ${projet.nom}.pdf`} envoiPossible={false} onClose={() => setApercu(null)} />}
+    {apercu && <ApercuPiece html={apercu} titre={`Attestations — ${projet.nom}`} nomFichier={`Microcertification — ${projet.nom}.pdf`} onClose={() => setApercu(null)} />}
   </div>;
 }

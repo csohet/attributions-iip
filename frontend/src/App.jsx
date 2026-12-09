@@ -57,6 +57,7 @@ import { ETOILES, TRAITS, ECLAT, DISCRETES, POINTS_L } from './lib/logoVierge.js
 import PresenceQR from './pages/PresenceQR.jsx';
 import EvaluationStage from './pages/EvaluationStage.jsx';
 import SallesPubliques from './pages/SallesPubliques.jsx';
+const MicroPublique = lazy(() => import('./pages/MicroPublique.jsx'));
 import RechercheLucie from './components/RechercheLucie.jsx';
 import AnnulerGestes from './components/AnnulerGestes.jsx';
 import { BoutonUrgence } from './components/TuileQuiEstLa.jsx';
@@ -911,6 +912,7 @@ export default function App() {
       <Route path="/presence" element={<PresenceQR />} />
       <Route path="/evaluation-stage/:jeton" element={<EvaluationStage />} />
       <Route path="/salles/:jeton" element={<SallesPubliques />} />
+      <Route path="/microcertification/:jeton" element={<Suspense fallback={null}><MicroPublique /></Suspense>} />
       <Route path="/"             element={<Navigate to="/accueil" replace />} />
       <Route path="/attributions" element={<Navigate to="/organisation" replace />} />
       <Route path="/professeurs"  element={<ProtectedLayout><Professeurs /></ProtectedLayout>} />

@@ -7,18 +7,12 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { IconArrowRight, IconArrowLeft, IconFileText, IconTrash, IconInfoCircle, IconCertificate } from '@tabler/icons-react';
-import { authHeaders } from '../lib/api.js';
+import { appelMicro, estPublic } from '../lib/microAppel.js';
 import { informer, demander } from '../lib/dialogue.jsx';
-import PreviewModal from './PreviewModal.jsx';
 import { MoteurProjet, Reseau } from './MoteurDossiers.jsx';
-import { Apprenants, Delivrance } from './MicroDelivrance.jsx';
+import { Apprenants, Delivrance, ApercuPiece } from './MicroDelivrance.jsx';
 
-async function appel(url, opts = {}) {
-  const r = await fetch(url, { ...opts, headers: { ...authHeaders(), ...(opts.headers || {}) } });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
-  return j;
-}
+const appel = appelMicro;
 const date = d => (d ? new Date(d.replace(' ', 'T') + (d.length <= 19 ? 'Z' : '')).toLocaleDateString('fr-BE') : '');
 const virgule = v => (v == null ? '—' : String(v).replace('.', ','));
 const MODES = [['presentiel', 'Présentiel'], ['distanciel', 'Distanciel'], ['hybride', 'Hybride']];
@@ -103,10 +97,10 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
       </div></Bloc>,
     2: <div className="space-y-4">
       <Bloc titre="Les UE retenues" sous="Leurs périodes nourrissent la charge de travail ; leurs acquis, le cadre commun">{tableUE}</Bloc>
-      <Bloc titre="Chercher les UE capitalisables" sous="La description vient du volet A ; cochez les dossiers qui conviennent et retenez-les">
+      {!L && <Bloc titre="Chercher les UE capitalisables" sous="La description vient du volet A ; cochez les dossiers qui conviennent et retenez-les">
         <MoteurProjet onOuvrir={onOuvrir} depart={depart} MotsCles={MotsCles} cible={projet} onProjetGarde={p => onProjet(p)}
           plafond={Math.floor(270 / ((50 / 60) * (1 + (ch.coefficient || 1))))} />
-      </Bloc>
+      </Bloc>}
       <Bloc titre="Volet B — la réponse de l’établissement">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
           <Champ libelle="Finalités particulières de l’UE retenue" long valeur={B.finalites} lecture={L} onSauver={v => sauver('volet_b', 'finalites', v)} />
@@ -239,7 +233,7 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
         </div>
       </div>
 
-      {apercu && <PreviewModal html={apercu} titre={`Cahier des charges — ${projet.nom}`} nomFichier={`Cahier des charges — ${projet.nom}.pdf`} envoiPossible={false} onClose={() => setApercu(null)} />}
+      {apercu && <ApercuPiece html={apercu} titre={`Cahier des charges — ${projet.nom}`} nomFichier={`Cahier des charges — ${projet.nom}.pdf`} onClose={() => setApercu(null)} />}
     </div>
   );
 }

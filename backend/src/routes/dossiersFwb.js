@@ -12,7 +12,7 @@ import { chercherProjet, listeProjets, lireProjet, creerProjet, modifierProjet, 
 
 import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, documentCahier, listeMicro, ETAPES_KIT,
   listeApprenants, ajouterApprenant, apprenantsDeLucie, modifierApprenant, retirerApprenant, evaluer, manquesDelivrance, delivrer, documentDelivrance,
-  envoyerAttestations, TRANSVERSALES, estModele } from '../lib/microcertification.js';
+  envoyerAttestations, TRANSVERSALES, estModele, nouveauLienMicro, revoquerLienMicro, lienActifMicro, projetDuLien } from '../lib/microcertification.js';
 
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
@@ -77,6 +77,31 @@ r.get('/projets/:id/attestations', ...garde, (req, res) => micro(req, res, async
   res.json({ html: await documentDelivrance(id, p, { apprenants: liste, supplement: req.query.supplement !== '0', specimen: req.query.specimen === '1' }) });
 }));
 r.post('/projets/:id/envoyer', ...garde, (req, res) => micro(req, res, async (id, p) => res.json({ ...(await envoyerAttestations(id, p, qui(req))), ...etatDelivrance(id) })));
+
+/* LE LIEN SECRET DU MODÈLE — la porte publique (sans compte), AVANT tout le reste : jeton + code, lecture seule. */
+const ipDe = req => String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+function parLeLien(req, res) {
+  const v = projetDuLien(req.params.jeton, { code: req.get('X-Code-Acces') || '', ip: ipDe(req) });
+  if (v.refus === 'code') { res.status(401).json({ code_requis: true }); return null; }
+  if (v.refus === 'code_faux') { res.status(401).json({ code_requis: true, error: 'Ce code n’est pas le bon.' }); return null; }
+  if (v.refus === 'trop') { res.status(429).json({ code_requis: true, error: 'Trop d’essais. Réessayez dans un quart d’heure.' }); return null; }
+  if (!v.id) { res.status(404).json({ error: 'Ce lien n’existe pas ou a été remplacé. Demandez le nouveau lien à l’Institut Ilya Prigogine.' }); return null; }
+  res.setHeader('Cache-Control', 'private, no-store');
+  return v.id;
+}
+const publique = fn => async (req, res) => { const id = parLeLien(req, res); if (id == null) return; try { await fn(id, lireProjet(id), req, res); } catch (e) { erreur(res, e); } };
+r.get('/public/:jeton', publique((id, p, req, res) => res.json(p)));
+r.get('/public/:jeton/micro', publique((id, p, req, res) => res.json(lireMicro(id, p))));
+r.get('/public/:jeton/apprenants', publique((id, p, req, res) => res.json(etatDelivrance(id))));
+r.get('/public/:jeton/micro/cahier', publique(async (id, p, req, res) => res.json({ html: await documentCahier(id, p) })));
+r.get('/public/:jeton/attestations', publique(async (id, p, req, res) => {
+  const ids = String(req.query.apprenants || '').split(',').map(Number).filter(Boolean);
+  const liste = ids.length ? listeApprenants(id).filter(a => ids.includes(a.id) && a.attestation) : null;
+  res.json({ html: await documentDelivrance(id, p, { apprenants: liste }) });
+}));
+r.get('/projets/:id/lien', ...garde, (req, res) => res.json(lienActifMicro(Number(req.params.id))));
+r.post('/projets/:id/lien', ...garde, (req, res) => { try { res.json({ jeton: nouveauLienMicro(Number(req.params.id), String(req.body?.code || ''), qui(req)), ...lienActifMicro(Number(req.params.id)) }); } catch (e) { erreur(res, e); } });
+r.delete('/projets/:id/lien', ...garde, (req, res) => res.json({ revoques: revoquerLienMicro(Number(req.params.id)) }));
 r.get('/projets/:id', ...garde, (req, res) => {
   try { const p = lireProjet(Number(req.params.id)); if (!p) return res.status(404).json({ error: 'Projet inconnu.' }); res.json(p); }
   catch (e) { erreur(res, e); }

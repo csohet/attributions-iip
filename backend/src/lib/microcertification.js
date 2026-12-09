@@ -7,6 +7,7 @@
  * et les onze éléments européens que porte l'attestation (Recommandation du Conseil de l'UE, 16 juin 2022).
  * Chaque coche garde qui et quand ; le journal est en ajout seul.
  */
+import crypto from 'crypto';
 import db from '../db/index.js';
 
 export const ETAPES = [
@@ -449,7 +450,7 @@ export async function documentDelivrance(id, projet, { apprenants = null, supple
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const fr = x => (x ? String(x).slice(0, 10).split('-').reverse().join('/') : '……');
   const ues = (projet?.dossiers || []).filter(x => x.type === 'ue');
-  const codes = ues.map(u => u.code).join(', ') || '……';
+  const codes = ues.map(u => u.code || (/^lucie:(\d+)/.exec(u.ref || '')?.[1] ? `UE ${/^lucie:(\d+)/.exec(u.ref)[1]}` : '')).filter(Boolean).join(', ') || '……';
   const aa = acquisDe(d), ch = charge(d, projet?.totaux?.periodes || null);
   const MODE = { presentiel: 'présentiel', distanciel: 'à distance', hybride: 'hybride' }[C.mode] || '……';
   const intitule = E.intitule || p.nom;
@@ -695,4 +696,51 @@ export async function poserModele() {
   } finally { enComposition = false; }
   db.prepare(`INSERT INTO lucie_config (cle, valeur) VALUES ('micro_modele_version', ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur`).run(VERSION_MODELE);
   return id;
+}
+
+/* ── LE LIEN SECRET DU MODÈLE (pour le Président de la FeLSI, sans compte Lucie) ────────────────────────────────
+   Même mécanique que le lien des salles du campus : la base ne garde que l'empreinte du jeton et celle du code
+   (scrypt salé) ; 8 codes faux en 15 minutes par lien et par adresse ferment la porte un quart d'heure. Un nouveau lien
+   révoque l'ancien. Le lien n'ouvre QUE le modèle, en lecture. */
+const empreinteJeton = j => crypto.createHash('sha256').update(String(j)).digest('hex');
+const normCodeLien = c => String(c || '').toLowerCase().replace(/[\s./\-_]/g, '');
+const empreinteCodeLien = (code, sel = crypto.randomBytes(16).toString('hex')) => `${sel}:${crypto.scryptSync(normCodeLien(code), sel, 32).toString('hex')}`;
+const codeJusteLien = (code, stocke) => {
+  const [sel, h] = String(stocke || '').split(':'); if (!sel || !h) return false;
+  const x = crypto.scryptSync(normCodeLien(code), sel, 32), y = Buffer.from(h, 'hex');
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+};
+export function migrerLienMicro() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS micro_lien (id INTEGER PRIMARY KEY AUTOINCREMENT, projet_id INTEGER NOT NULL, empreinte TEXT NOT NULL UNIQUE,
+      code_empreinte TEXT NOT NULL, cree_par TEXT, cree_le TEXT DEFAULT (datetime('now')), revoque_le TEXT, acces INTEGER NOT NULL DEFAULT 0, dernier_acces TEXT);
+    CREATE TABLE IF NOT EXISTS micro_lien_essai (lien_id INTEGER NOT NULL, ip TEXT, le TEXT DEFAULT (datetime('now')));`);
+}
+export function nouveauLienMicro(projetId, code, par) {
+  if (!estModele(projetId)) throw Object.assign(new Error('Seul le modèle se partage par un lien.'), { status: 409 });
+  if (normCodeLien(code).length < 6) throw Object.assign(new Error('Le code d’accès compte au moins six caractères.'), { status: 400 });
+  const jeton = crypto.randomBytes(24).toString('base64url');
+  db.transaction(() => {
+    db.prepare(`UPDATE micro_lien SET revoque_le = datetime('now') WHERE projet_id = ? AND revoque_le IS NULL`).run(projetId);
+    db.prepare(`INSERT INTO micro_lien (projet_id, empreinte, code_empreinte, cree_par) VALUES (?,?,?,?)`).run(projetId, empreinteJeton(jeton), empreinteCodeLien(code), par);
+  })();
+  return jeton;
+}
+export function revoquerLienMicro(projetId) {
+  return db.prepare(`UPDATE micro_lien SET revoque_le = datetime('now') WHERE projet_id = ? AND revoque_le IS NULL`).run(projetId).changes;
+}
+export function lienActifMicro(projetId) {
+  return db.prepare(`SELECT cree_le, cree_par, acces, dernier_acces FROM micro_lien WHERE projet_id = ? AND revoque_le IS NULL`).get(projetId) || null;
+}
+/** `{ id }` du projet ouvert par le lien, ou `{ refus: 'inconnu' | 'code' | 'code_faux' | 'trop' }`. */
+export function projetDuLien(jeton, { code = '', ip = '' } = {}) {
+  if (!jeton || String(jeton).length < 20) return { refus: 'inconnu' };
+  const l = db.prepare(`SELECT * FROM micro_lien WHERE empreinte = ? AND revoque_le IS NULL`).get(empreinteJeton(jeton));
+  if (!l || !estModele(l.projet_id)) return { refus: 'inconnu' };
+  const rates = db.prepare(`SELECT COUNT(*) n FROM micro_lien_essai WHERE lien_id = ? AND ip = ? AND le > datetime('now', '-15 minutes')`).get(l.id, ip).n;
+  if (rates >= 8) return { refus: 'trop' };
+  if (!normCodeLien(code)) return { refus: 'code' };
+  if (!codeJusteLien(code, l.code_empreinte)) { db.prepare(`INSERT INTO micro_lien_essai (lien_id, ip) VALUES (?,?)`).run(l.id, ip); return { refus: 'code_faux' }; }
+  db.prepare(`UPDATE micro_lien SET acces = acces + 1, dernier_acces = datetime('now') WHERE id = ?`).run(l.id);
+  return { id: l.projet_id };
 }
