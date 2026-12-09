@@ -34,6 +34,23 @@ function Mention({ d }) {
   return null;
 }
 
+/* Le texte du Word, lu ligne à ligne : une ligne numérotée (« 1. », « 2.1. ») est un titre, le reste un paragraphe. */
+function TexteDossier({ texte }) {
+  const lignes = String(texte || '').split('\n');
+  return (
+    <div className="text-sm leading-relaxed space-y-1.5 max-w-[80ch]">
+      {lignes.map((l, i) => {
+        const m = l.match(/^(\d+(?:\.\d+)*)\.?\s+\S/);
+        if (m && l.length < 160) {
+          const niveau = m[1].split('.').length;
+          return <p key={i} className={niveau === 1 ? 'font-semibold text-[15px] pt-3' : 'font-semibold pt-1.5'}>{l}</p>;
+        }
+        return <p key={i}>{l}</p>;
+      })}
+    </div>
+  );
+}
+
 /* ── LA FICHE D'UN DOSSIER ─────────────────────────────────────────────── */
 function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
   const [d, setD] = useState(null);
@@ -81,7 +98,7 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
           <Mention d={d} />
         </div>}
         {d.erreur && <Encadre etat="surveiller" titre="Le Word n’a pas pu être lu entièrement">{d.erreur}</Encadre>}
-        {!d.detail_le && <Encadre etat="disponible">La fiche et le Word de ce dossier ne sont pas encore relevés : ils le seront au prochain lot (toutes les heures).</Encadre>}
+        {!d.detail_le && <Encadre etat="disponible">La fiche et le Word de ce dossier ne sont pas encore relevés : « Relever maintenant » les lit, sinon le prochain lot horaire.</Encadre>}
 
         {d.chez_nous?.length > 0 && <div>
           <h3 className="intertitre">Chez nous</h3>
@@ -125,10 +142,13 @@ function FicheDossier({ id, onOuvrir, onFermer, onImporter }) {
           <summary className="intertitre cursor-pointer">Le dossier importé dans Lucie</summary>
           <div className="text-sm whitespace-pre-line mt-2">{d.texte_lucie.replace(/^## /gm, '')}</div>
         </details>}
-        {d.analyse?.ue?.ue_det && <details>
-          <summary className="intertitre cursor-pointer">Le dossier, rubrique par rubrique</summary>
-          <div className="text-sm whitespace-pre-line mt-2">{d.analyse.ue.ue_det.replace(/^## /gm, '')}</div>
-        </details>}
+        {!deLucie && d.texte && <div>
+          <h3 className="intertitre">Le dossier pédagogique</h3>
+          <TexteDossier texte={d.texte} />
+        </div>}
+        {!deLucie && d.detail_le && !d.texte && <Encadre etat="surveiller">
+          {d.fichier_nom ? 'Le Word de ce dossier n’a pas pu être lu : téléchargez-le depuis la barre de la fenêtre.' : 'Le CPEONS ne publie pas de Word pour ce dossier.'}
+        </Encadre>}
       </div>}
     </Fenetre>
   );

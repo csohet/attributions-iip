@@ -452,7 +452,7 @@ export function ficheDossier(id) {
   const versions = db.prepare(`SELECT id, code, date_approbation, archive_source FROM fwb_dossier WHERE code_base = ? AND id <> ? ORDER BY date_approbation DESC`)
     .all(d.code_base, d.id);
   const chezNous = nosCodes().filter(c => baseCode(c.code) === d.code_base);
-  const { analyse_json, texte, signature, ...reste } = d;
+  const { analyse_json, signature, ...reste } = d;
   return { ...reste, analyse, liens, versions, chez_nous: chezNous, lien_site: `${SITE}/dossiers-pedagogiques/${d.type === 'section' ? 'section' : 'unite-enseignement'}/${d.source_id}` };
 }
 
