@@ -276,6 +276,9 @@ export const STYLES_KIT = `
   table.lst td { padding: 2mm 3mm; border-bottom: .4pt solid #E4EFF8; }
   table.lst tr.t td { font-weight: 700; background: #F4F8FC; border-top: 1.2pt solid #0D2B4E; }
   .r { text-align: right; } .nw { white-space: nowrap; } .vide { color: #9FB3C8; }
+  table.kv tr, table.lst tr, .kit-tete, .intro { break-inside: avoid; page-break-inside: avoid; }
+  table.kv th, table.kv td { font-size: 9pt; line-height: 1.35; }
+  h2 + table, h3 + table, h3 + p { break-before: avoid; }
   .sig { display: flex; gap: 6mm; font-size: 9pt; break-inside: avoid; }
   .sig > div { flex: 1; border: .4pt solid #C9D6E3; padding: 4mm; line-height: 1.7; }
   .sig .ligne { margin-top: 12mm; border-top: .4pt dotted #9FB3C8; color: #8A97A8; font-size: 8pt; }`;

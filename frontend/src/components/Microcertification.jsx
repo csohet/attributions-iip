@@ -104,7 +104,8 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
     2: <div className="space-y-4">
       <Bloc titre="Les UE retenues" sous="Leurs périodes nourrissent la charge de travail ; leurs acquis, le cadre commun">{tableUE}</Bloc>
       <Bloc titre="Chercher les UE capitalisables" sous="La description vient du volet A ; cochez les dossiers qui conviennent et retenez-les">
-        <MoteurProjet onOuvrir={onOuvrir} depart={depart} MotsCles={MotsCles} cible={projet} onProjetGarde={p => onProjet(p)} />
+        <MoteurProjet onOuvrir={onOuvrir} depart={depart} MotsCles={MotsCles} cible={projet} onProjetGarde={p => onProjet(p)}
+          plafond={Math.floor(270 / ((50 / 60) * (1 + (ch.coefficient || 1))))} />
       </Bloc>
       <Bloc titre="Volet B — la réponse de l’établissement">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">

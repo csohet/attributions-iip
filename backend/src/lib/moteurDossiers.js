@@ -208,7 +208,7 @@ function extraits(d, T) {
 }
 
 export function chercherProjet({ description = '', motsCles = '', type = '', perMin = null, perMax = null, depuis = '',
-  archives = true, nonLus = false, limite = 60 } = {}) {
+  archives = true, nonLus = false, limite = 60, plafond = null } = {}) {
   const I = index();
   const T = termes(`${description} ${motsCles}`);
   const exiges = [...new Set(mots(motsCles).map(racine).filter(r => r.length >= 2))];
@@ -247,7 +247,7 @@ export function chercherProjet({ description = '', motsCles = '', type = '', per
   return {
     termes: [...T].filter(([, t]) => !t.famille).map(([r, t]) => ({ racine: r, mot: t.mot, exige: exiges.includes(r), dossiers: I.df.get(r) || 0 })),
     total: candidats.length, resultats,
-    parcours: proposerParcours(I, T, candidats),
+    parcours: proposerParcours(I, T, candidats, plafond),
   };
 }
 
@@ -255,7 +255,8 @@ export function chercherProjet({ description = '', motsCles = '', type = '', per
 // Parmi les unités les mieux classées, celles qui ensemble couvrent le plus de mots du projet : à chaque tour, l'unité
 // qui ajoute le plus de mots encore non couverts (un mot rare vaut plus qu'un mot courant). On s'arrête quand plus rien
 // ne s'ajoute, ou à huit unités.
-function proposerParcours(I, T, candidats) {
+// Avec un plafond (une microcertification : 9 ECTS au plus), le parcours n'ajoute jamais une unité qui le ferait dépasser.
+function proposerParcours(I, T, candidats, plafond = null) {
   // Les mots qui comptent : ni familles, ni mots portés par plus d'un tiers des dossiers (ils ne distinguent rien).
   const directs = [...T].filter(([r, t]) => !t.famille && (I.df.get(r) || 0) < I.N / 3).map(([r]) => r);
   if (!directs.length) return null;
@@ -266,8 +267,10 @@ function proposerParcours(I, T, candidats) {
   const couvert = new Set(); const choisis = [];
   while (choisis.length < 8) {
     let best = null;
+    const deja = choisis.reduce((s, c) => s + (c.d.per_eleves || 0), 0);
     for (const c of ues) {
       if (choisis.includes(c)) continue;
+      if (plafond && deja + (c.d.per_eleves || 0) > plafond) continue;
       const neufs = directs.filter(r => !couvert.has(r) && c.d.tf.has(r));
       // Ce qu'elle ajoute, pondéré par sa pertinence : une unité à peine liée n'entre pas pour un seul mot.
       const gain = neufs.reduce((s, r) => s + idf(I, r), 0) * Math.sqrt(c.score / max);
@@ -293,6 +296,7 @@ function proposerParcours(I, T, candidats) {
     couverts: directs.filter(r => couvert.has(r)).map(r => T.get(r).mot),
     manquants: directs.filter(r => !couvert.has(r)).map(r => T.get(r).mot),
     sections: sections.map(s => ({ code: s.code, libelle: s.libelle, id: s.id, unites: s.n })),
+    plafond,
   };
 }
 

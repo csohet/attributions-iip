@@ -64,7 +64,7 @@ function FenetreGarder({ refs, projet, onFermer, onGarde }) {
 }
 
 /* ── LE MOTEUR ─────────────────────────────────────────────────────────── */
-export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles, cible }) {
+export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles, cible, plafond = null }) {
   const [q, setQ] = useState({ description: '', mots_cles: '', type: '', per_min: '', per_max: '', depuis: '', archives: true, non_lus: false });
   const [res, setRes] = useState(null);
   const [cherche, setCherche] = useState(false);
@@ -83,7 +83,7 @@ export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles, cible 
   const chercher = async () => {
     if (!q.description.trim() && !q.mots_cles.trim()) return informer('Décrivez le projet ou posez au moins un mot-clé.');
     setCherche(true);
-    try { setRes(await appel('/api/dossiers-fwb/moteur', { method: 'POST', body: JSON.stringify(q) })); setCoches(new Set()); }
+    try { setRes(await appel('/api/dossiers-fwb/moteur', { method: 'POST', body: JSON.stringify({ ...q, plafond }) })); setCoches(new Set()); }
     catch (e) { informer(`❌ ${e.message}`); } finally { setCherche(false); }
   };
   const basculer = ref => setCoches(s => { const n = new Set(s); n.has(ref) ? n.delete(ref) : n.add(ref); return n; });
@@ -149,6 +149,7 @@ export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles, cible 
                   {d.type === 'section' && <PastilleEtat etat="fort">section</PastilleEtat>}
                   {d.archive && <PastilleEtat etat="indisponible">archivé</PastilleEtat>}
                   {!d.lu && <PastilleEtat etat="indisponible">Word pas encore lu</PastilleEtat>}
+                  {plafond && d.type === 'ue' && (d.per_eleves || 0) > plafond && <PastilleEtat etat="surveiller" title={`Au-delà de ${plafond} périodes, l'unité seule dépasse 9 ECTS`}>dépasse 9 ECTS à elle seule</PastilleEtat>}
                 </>}
                 sous={`${nombre(d.per_eleves)} périodes${d.ects != null ? ` · ${d.ects} ECTS` : ''} · approuvé le ${date(d.date_approbation)} · ${d.couverture} % des mots du projet, dans : ${d.champs.join(', ')}`}
                 droite={<span className="flex items-center gap-3 flex-none">
@@ -173,7 +174,8 @@ export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles, cible 
 
           {P && <div className="carte xl:sticky xl:top-4">
             <EnteteCarte icone={IconRoute} titre="Un parcours proposé"
-              sous="Les unités qui, ensemble, couvrent le plus de mots du projet — une base de travail, à corriger." />
+              sous={plafond ? `Les unités qui couvrent le plus de mots du projet sans dépasser 9 ECTS (${plafond} périodes au plus) — une base de travail, à corriger.`
+                : 'Les unités qui, ensemble, couvrent le plus de mots du projet — une base de travail, à corriger.'} />
             <div className="p-4 space-y-3 text-sm">
               <div className="flex gap-6">
                 <span><b className="text-[17px] tabular-nums">{P.unites.length}</b> unités</span>

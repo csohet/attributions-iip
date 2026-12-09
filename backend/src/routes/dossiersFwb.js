@@ -26,7 +26,8 @@ r.post('/moteur', ...garde, (req, res) => {
     const b = req.body || {};
     res.json(chercherProjet({ description: String(b.description || '').slice(0, 5000), motsCles: String(b.mots_cles || '').slice(0, 500),
       type: ['ue', 'section'].includes(b.type) ? b.type : '', perMin: nombreOuNul(b.per_min), perMax: nombreOuNul(b.per_max),
-      depuis: /^\d{4}-\d{2}-\d{2}$/.test(b.depuis || '') ? b.depuis : '', archives: b.archives !== false, nonLus: !!b.non_lus }));
+      depuis: /^\d{4}-\d{2}-\d{2}$/.test(b.depuis || '') ? b.depuis : '', archives: b.archives !== false, nonLus: !!b.non_lus,
+      plafond: nombreOuNul(b.plafond) }));
   } catch (e) { erreur(res, e); }
 });
 r.get('/projets', ...garde, (req, res) => { try { res.json(listeProjets()); } catch (e) { erreur(res, e); } });
