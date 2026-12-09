@@ -489,7 +489,9 @@ export async function documentDelivrance(id, projet, { apprenants = null, supple
       <h3>2. Traduction de l’intitulé</h3><p>${esc(E.intitule_en || '—')} <i>(cette traduction n’a pas de valeur légale)</i></p>
       <h3>3. Profil des aptitudes et compétences</h3><p>À l’issue de la microcertification, le ou la titulaire est capable de :</p>
       <ul>${aa.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${trans}
+      ${(d.esco?.competences || []).length ? `<p><b>Correspondance avec la classification européenne ESCO :</b> ${d.esco.competences.map(x => esc(x.titre)).join(' · ')}.</p>` : ''}
       <h3>4. Éventail des professions accessibles</h3><p>${esc(E.professions || '—')}</p>
+      ${(d.esco?.metiers || []).length ? `<p><b>Métiers ESCO :</b> ${d.esco.metiers.map(x => esc(x.titre)).join(' · ')}.</p>` : ''}
       <h3>5. Base officielle de la microcertification</h3>
       <table class="kv">
         <tr><th>Organisme délivrant</th><td>${esc(etab.nom || '')}, établissement d’enseignement pour adultes subventionné par la Fédération Wallonie-Bruxelles</td></tr>
@@ -584,7 +586,7 @@ export async function envoyerAttestations(id, projet, par) {
    parcourue jusqu'au bout : les neuf étapes franchies, les volets écrits, des apprenants FICTIFS évalués et leurs
    attestations — toutes SPÉCIMEN : rien n'entre au registre des pièces authentiques, rien ne part par courriel, et
    personne ne la modifie. Elle se recompose au démarrage quand sa version change. */
-const VERSION_MODELE = '3';
+const VERSION_MODELE = '4';
 export const estModele = id => !!db.prepare(`SELECT modele FROM fwb_projet WHERE id = ?`).get(id)?.modele;
 let enComposition = false;
 export function refuserModele(id) {
@@ -625,10 +627,13 @@ export async function poserModele() {
     migrerDelivrance();
     db.prepare(`DELETE FROM micro_eval WHERE apprenant_id IN (SELECT id FROM micro_apprenant WHERE projet_id = ?)`).run(existant.id);
     for (const t of ['micro_apprenant', 'micro_coche', 'fwb_projet_dossier']) db.prepare(`DELETE FROM ${t} WHERE projet_id = ?`).run(existant.id);
-    db.prepare(`DELETE FROM fwb_projet WHERE id = ?`).run(existant.id);
+    // Recomposé EN PLACE : même identifiant, si bien que le lien partagé avec la FeLSI reste valable.
+    db.prepare(`UPDATE fwb_projet SET donnees = NULL, maj_le = datetime('now') WHERE id = ?`).run(existant.id);
+    id = existant.id;
+  } else {
+    id = creerProjet({ nom: 'Soins de plaies', nature: 'micro',
+      description: 'Le modèle : une microcertification parcourue de bout en bout, à partir de l’UE de soins de plaies de Lucie.' }, par);
   }
-  id = creerProjet({ nom: 'Soins de plaies', nature: 'micro',
-    description: 'Le modèle : une microcertification parcourue de bout en bout, à partir de l’UE de soins de plaies de Lucie.' }, par);
   db.prepare(`UPDATE fwb_projet SET modele = 1 WHERE id = ?`).run(id);
   enComposition = true;
   try {
@@ -678,6 +683,21 @@ export async function poserModele() {
       informations: 'Microcertification conçue selon le kit opérationnel du réseau FeLSI et la Recommandation du Conseil de l’UE du 16 juin 2022.',
     },
   }, par);
+  // Les correspondances ESCO du modèle, choisies à la main parmi les réponses de l'API ESCO (décembre 2026).
+  { const pd = lireDonnees(db.prepare(`SELECT donnees FROM fwb_projet WHERE id = ?`).get(id));
+    pd.esco = {
+      competences: [
+        { uri: 'http://data.europa.eu/esco/skill/1c6736c2-77de-419c-9b84-8932e15abc21', titre: 'soigner une plaie', titre_en: 'carry out wound care' },
+        { uri: 'http://data.europa.eu/esco/skill/fa845322-85c4-42cb-b230-c1d43d308f02', titre: 'poser des pansements', titre_en: '' },
+        { uri: 'http://data.europa.eu/esco/skill/6d13053b-ee35-492c-8976-8178420df398', titre: 'contrôle des infections', titre_en: '' },
+        { uri: 'http://data.europa.eu/esco/skill/cde53fc6-f5e9-4439-8b91-a53da0c01d34', titre: 'donner des consignes de soins', titre_en: '' },
+      ],
+      metiers: [
+        { uri: 'http://data.europa.eu/esco/occupation/8d3e8aaa-791b-4c75-a465-f3f827028f50', titre: 'infirmier de soins généraux/infirmière de soins généraux', titre_en: '' },
+        { uri: 'http://data.europa.eu/esco/occupation/18e14e61-495b-44cc-a7c6-df4c625934ba', titre: 'infirmier spécialiste/infirmière spécialiste', titre_en: '' },
+      ],
+    };
+    db.prepare(`UPDATE fwb_projet SET donnees = ? WHERE id = ?`).run(JSON.stringify(pd), id); }
   for (const e of ETAPES) for (const [k] of e.elements) cocher(id, `${e.n}.${k}`, true, par);
   cocher(id, '4.sans_objet', true, par);
   // Des apprenants fictifs, évalués : trois réussites délivrées en spécimen, un échec (un acquis non atteint).
@@ -743,4 +763,93 @@ export function projetDuLien(jeton, { code = '', ip = '' } = {}) {
   if (!codeJusteLien(code, l.code_empreinte)) { db.prepare(`INSERT INTO micro_lien_essai (lien_id, ip) VALUES (?,?)`).run(l.id, ip); return { refus: 'code_faux' }; }
   db.prepare(`UPDATE micro_lien SET acces = acces + 1, dernier_acces = datetime('now') WHERE id = ?`).run(l.id);
   return { id: l.projet_id };
+}
+
+/* ── ESCO : LA CORRESPONDANCE AVEC LA CLASSIFICATION EUROPÉENNE (compétences et métiers) ─────────────────────────
+   Lucie interroge l'API publique d'ESCO (Commission européenne) avec un texte pédagogique — jamais une donnée personnelle —
+   et propose ; la direction coche à la main ce qui correspond. Aucune IA : une recherche lexicale, gardée 30 jours. Les choix
+   vont au Supplément Europass (rubriques 3 et 4) et à l'EDC. */
+export function migrerEsco() {
+  db.exec(`CREATE TABLE IF NOT EXISTS esco_cache (requete TEXT PRIMARY KEY, reponse TEXT NOT NULL, le TEXT DEFAULT (datetime('now')))`);
+}
+export async function chercherEsco(texte, type = 'skill') {
+  const q = String(texte || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (q.length < 3) return [];
+  const t = type === 'occupation' ? 'occupation' : 'skill';
+  const cle = `${t}|${q.toLowerCase()}`;
+  const c = db.prepare(`SELECT reponse FROM esco_cache WHERE requete = ? AND le > datetime('now', '-30 days')`).get(cle);
+  if (c) return JSON.parse(c.reponse);
+  const url = `https://ec.europa.eu/esco/api/search?text=${encodeURIComponent(q)}&language=fr&type=${t}&limit=10&full=false`;
+  const ctl = new AbortController(); const minuterie = setTimeout(() => ctl.abort(), 15000);
+  let j;
+  try { const r = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } }); if (!r.ok) throw new Error(`ESCO répond ${r.status}`); j = await r.json(); }
+  catch (e) { throw Object.assign(new Error(`ESCO ne répond pas (${e.name === 'AbortError' ? 'délai dépassé' : e.message}).`), { status: 502 }); }
+  finally { clearTimeout(minuterie); }
+  const res = (j?._embedded?.results || []).map(x => ({ uri: x.uri, titre: x.title || x.preferredLabel?.fr || '', titre_en: x.preferredLabel?.en || '', note: x.searchHit || '' }))
+    .filter(x => /^http:\/\/data\.europa\.eu\/esco\//.test(x.uri));
+  db.prepare(`INSERT INTO esco_cache (requete, reponse) VALUES (?, ?) ON CONFLICT(requete) DO UPDATE SET reponse = excluded.reponse, le = datetime('now')`).run(cle, JSON.stringify(res));
+  return res;
+}
+const nettoyerEsco = liste => (Array.isArray(liste) ? liste : []).filter(x => /^http:\/\/data\.europa\.eu\/esco\/(skill|occupation)\//.test(x?.uri || ''))
+  .slice(0, 30).map(x => ({ uri: String(x.uri).slice(0, 200), titre: String(x.titre || '').slice(0, 300), titre_en: String(x.titre_en || '').slice(0, 300) }));
+export function enregistrerEsco(id, { competences, metiers } = {}, par) {
+  refuserModele(id);
+  const p = db.prepare(`SELECT * FROM fwb_projet WHERE id = ?`).get(id); if (!p) return false;
+  const d = lireDonnees(p);
+  d.esco = { competences: competences ? nettoyerEsco(competences) : (d.esco?.competences || []), metiers: metiers ? nettoyerEsco(metiers) : (d.esco?.metiers || []) };
+  db.prepare(`UPDATE fwb_projet SET donnees = ?, maj_le = datetime('now') WHERE id = ?`).run(JSON.stringify(d), id);
+  db.prepare(`INSERT INTO micro_journal (projet_id, geste, detail, par) VALUES (?, 'esco', ?, ?)`).run(id, `${d.esco.competences.length} compétence(s), ${d.esco.metiers.length} métier(s)`, par);
+  return true;
+}
+
+/* ── L'EDC : LE DIPLÔME NUMÉRIQUE EUROPÉEN (European Digital Credentials, modèle européen d'apprentissage ELM 3) ──
+   Lucie compose le fichier JSON-LD de chaque attestation délivrée ; le cachet électronique qualifié (eSeal) se pose dans
+   l'outil gratuit de la Commission (European Digital Credentials Issuer), qui l'envoie au portefeuille Europass de
+   l'apprenant. Le fichier ne porte que ce que porte l'attestation. */
+export async function edcDeLAttestation(id, apprenantId, projet) {
+  const p = db.prepare(`SELECT * FROM fwb_projet WHERE id = ?`).get(id);
+  const a = listeApprenants(id).find(x => x.id === Number(apprenantId));
+  if (!p || !a?.attestation) throw Object.assign(new Error('Aucune attestation délivrée pour cet apprenant.'), { status: 404 });
+  const d = lireDonnees(p), C = d.volet_c || {}, E = d.europe || {}, A = d.volet_a || {};
+  let etab = {}; try { etab = (await import('../routes/config.js')).identiteEtablissement() || {}; } catch { /* */ }
+  const ch = charge(d, projet?.totaux?.periodes || periodesDuProjet(id));
+  const fr = t => ({ fr: String(t || '') });
+  const urn = (k, v) => `urn:epass:${k}:${crypto.createHash('sha256').update(`${p.id}|${k}|${v}`).digest('hex').slice(0, 32)}`;
+  const org = { id: urn('org', etab.nom || 'etablissement'), type: 'Organisation', legalName: fr(etab.nom),
+    registration: { id: urn('reg', etab.matricule || ''), type: 'LegalIdentifier', notation: String(etab.matricule || ''), spatial: { id: 'http://publications.europa.eu/resource/authority/country/BEL', type: 'Concept' } },
+    location: [{ id: urn('loc', etab.adresse || ''), type: 'Location', address: [{ id: urn('adr', etab.adresse || ''), type: 'Address', fullAddress: { id: urn('nadr', etab.adresse || ''), type: 'Note', noteLiteral: fr(etab.adresse) }, countryCode: { id: 'http://publications.europa.eu/resource/authority/country/BEL', type: 'Concept' } }] }] };
+  const qualification = {
+    id: urn('qual', E.code_mc || p.nom), type: 'Qualification', title: { fr: E.intitule || p.nom, ...(E.intitule_en ? { en: E.intitule_en } : {}) },
+    isPartialQualification: true,
+    learningOutcome: (C.acquis || []).filter(x => String(x).trim()).map((x, i) => ({ id: urn('lo', i), type: 'LearningOutcome', title: fr(x) })),
+    ...(d.esco?.competences?.length ? { relatedESCOSkill: d.esco.competences.map(s => ({ id: s.uri, type: 'Concept', prefLabel: { fr: s.titre, ...(s.titre_en ? { en: s.titre_en } : {}) } })) } : {}),
+    ...(ch.superieur && ch.ects ? { creditPoint: [{ id: urn('ects', ch.ects), type: 'CreditPoint', framework: { id: 'http://data.europa.eu/snb/education-credit/6fcec5c5af', type: 'Concept' }, point: String(ch.ects) }] } : {}),
+    ...(ch.total ? { volumeOfLearning: `PT${Math.round(ch.total)}H` } : {}),
+    ...(E.niveau_cec ? { eqfLevel: { id: `http://data.europa.eu/snb/eqf/${String(E.niveau_cec).replace(/\D/g, '')}`, type: 'Concept' } } : {}),
+    ...(C.mode ? { mode: [{ id: `http://data.europa.eu/snb/learning-setting/${C.mode === 'distanciel' ? 'online' : C.mode === 'hybride' ? 'blended' : 'face-to-face'}`, type: 'Concept' }] } : {}),
+    ...(E.langue ? { language: [{ id: 'http://publications.europa.eu/resource/authority/language/FRA', type: 'Concept' }] } : {}),
+    ...(C.prerequis ? { entryRequirement: { id: urn('ent', 1), type: 'Note', noteLiteral: fr(C.prerequis) } } : {}),
+    ...(d.esco?.metiers?.length ? { relatedOccupation: d.esco.metiers.map(m => ({ id: m.uri, type: 'Concept', prefLabel: { fr: m.titre } })) } : {}),
+  };
+  return {
+    '@context': ['https://www.w3.org/2018/credentials/v1', 'http://data.europa.eu/snb/model/context/edc-ap'],
+    id: `urn:credential:${crypto.createHash('sha256').update(a.attestation.reference).digest('hex').slice(0, 32)}`,
+    type: ['VerifiableCredential', 'EuropeanDigitalCredential'],
+    credentialSchema: [{ id: 'http://data.europa.eu/snb/model/ap/edc-generic-full', type: 'ShaclValidator2017' }],
+    issuer: org,
+    issuanceDate: `${a.attestation.delivree_le}T00:00:00Z`, validFrom: `${a.attestation.delivree_le}T00:00:00Z`,
+    credentialSubject: {
+      id: urn('person', a.id), type: 'Person', givenName: fr(a.prenom), familyName: fr(a.nom), fullName: fr(`${a.prenom || ''} ${a.nom || ''}`.trim()),
+      ...(a.naissance ? { dateOfBirth: `${String(a.naissance).slice(0, 10)}T00:00:00Z` } : {}),
+      hasClaim: [{
+        id: urn('ach', a.attestation.numero), type: 'LearningAchievement', title: { fr: E.intitule || p.nom },
+        identifier: [{ id: urn('ident', a.attestation.numero), type: 'Identifier', notation: a.attestation.numero, schemeName: 'Numéro de microcertification' }],
+        awardedBy: { id: urn('aw', a.attestation.numero), type: 'AwardingProcess', awardingBody: [org], awardingDate: `${a.attestation.delivree_le}T00:00:00Z` },
+        wasDerivedFrom: [{ id: urn('ass', a.id), type: 'LearningAssessment', title: fr(C.type_evaluation || 'Épreuve finale'), grade: { id: urn('gr', a.id), type: 'Note', noteLiteral: fr('Réussite : tous les acquis d’apprentissage atteints') } }],
+        ...(a.transversales?.length ? { additionalNote: [{ id: urn('tr', a.id), type: 'Note', noteLiteral: fr(`Compétences transversales attestées : ${a.transversales.join(' · ')}.`) }] } : {}),
+        specifiedBy: qualification,
+      }],
+    },
+    evidence: [{ id: urn('ev', a.attestation.reference), type: 'Evidence', evidenceTarget: { id: urn('evt', 1), type: 'Note', noteLiteral: fr(`Attestation réf. ${a.attestation.reference}${A.partenaire ? ` — formation organisée en partenariat avec ${A.partenaire}` : ''}.`) } }],
+  };
 }

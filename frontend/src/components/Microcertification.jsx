@@ -10,7 +10,7 @@ import { IconArrowRight, IconArrowLeft, IconFileText, IconTrash, IconInfoCircle,
 import { appelMicro, estPublic } from '../lib/microAppel.js';
 import { informer, demander } from '../lib/dialogue.jsx';
 import { MoteurProjet, Reseau } from './MoteurDossiers.jsx';
-import { Apprenants, Delivrance, ApercuPiece } from './MicroDelivrance.jsx';
+import { Apprenants, Delivrance, ApercuPiece, Esco } from './MicroDelivrance.jsx';
 
 const appel = appelMicro;
 const date = d => (d ? new Date(d.replace(' ', 'T') + (d.length <= 19 ? 'Z' : '')).toLocaleDateString('fr-BE') : '');
@@ -162,6 +162,7 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
         <Champ libelle="Professions accessibles" long valeur={E.professions} lecture={L} onSauver={v => sauver('europe', 'professions', v)} />
         <Champ libelle="Accès au niveau suivant (empilabilité)" long valeur={E.empilabilite} lecture={L} placeholder="Autonome · intégrée à un parcours · capitalisable en vue de…" onSauver={v => sauver('europe', 'empilabilite', v)} />
       </div></Bloc>
+      <Esco projet={projet} m={m} lecture={L} onM={setM} />
       <Delivrance projet={projet} acquis={(C.acquis || []).map(a => String(a || '').trim()).filter(Boolean)} lecture={L} /></div>,
   }[e.n];
 

@@ -12,7 +12,7 @@ import { chercherProjet, listeProjets, lireProjet, creerProjet, modifierProjet, 
 
 import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, documentCahier, listeMicro, ETAPES_KIT,
   listeApprenants, ajouterApprenant, apprenantsDeLucie, modifierApprenant, retirerApprenant, evaluer, manquesDelivrance, delivrer, documentDelivrance,
-  envoyerAttestations, TRANSVERSALES, estModele, nouveauLienMicro, revoquerLienMicro, lienActifMicro, projetDuLien } from '../lib/microcertification.js';
+  envoyerAttestations, TRANSVERSALES, estModele, nouveauLienMicro, revoquerLienMicro, lienActifMicro, projetDuLien, chercherEsco, enregistrerEsco, edcDeLAttestation } from '../lib/microcertification.js';
 
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
@@ -99,6 +99,14 @@ r.get('/public/:jeton/attestations', publique(async (id, p, req, res) => {
   const liste = ids.length ? listeApprenants(id).filter(a => ids.includes(a.id) && a.attestation) : null;
   res.json({ html: await documentDelivrance(id, p, { apprenants: liste }) });
 }));
+r.get('/projets/:id/micro/esco', ...garde, (req, res) => micro(req, res, async () => res.json(await chercherEsco(req.query.q, req.query.type))));
+r.put('/projets/:id/micro/esco', ...garde, (req, res) => micro(req, res, (id, p) => { enregistrerEsco(id, req.body || {}, qui(req)); res.json(lireMicro(id, p)); }));
+r.get('/projets/:id/edc/:aid', ...garde, (req, res) => micro(req, res, async (id, p) => {
+  const edc = await edcDeLAttestation(id, req.params.aid, p);
+  res.setHeader('Content-Disposition', `attachment; filename="EDC_${edc.credentialSubject.familyName.fr.replace(/[^\w-]+/g, '_')}.jsonld"`);
+  res.type('application/ld+json').send(JSON.stringify(edc, null, 2));
+}));
+r.get('/public/:jeton/edc/:aid', publique(async (id, p, req, res) => res.type('application/ld+json').send(JSON.stringify(await edcDeLAttestation(id, req.params.aid, p), null, 2))));
 r.get('/projets/:id/lien', ...garde, (req, res) => res.json(lienActifMicro(Number(req.params.id))));
 r.post('/projets/:id/lien', ...garde, (req, res) => { try { res.json({ jeton: nouveauLienMicro(Number(req.params.id), String(req.body?.code || ''), qui(req)), ...lienActifMicro(Number(req.params.id)) }); } catch (e) { erreur(res, e); } });
 r.delete('/projets/:id/lien', ...garde, (req, res) => res.json({ revoques: revoquerLienMicro(Number(req.params.id)) }));
