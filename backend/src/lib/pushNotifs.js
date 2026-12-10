@@ -73,7 +73,7 @@ export async function passagePush() {
     for (const n of notifs) {
       for (const u of abonnes) {
         const pour = n.cible_user_id ? n.cible_user_id === u.id : (!n.cible_role || n.cible_role === u.role);
-        if (!pour || !notificationVisible(u, n.section)) continue;
+        if (!pour || !notificationVisible(u, n.section, !!n.cible_user_id, n.type)) continue;
         await pousserAuCompte(u.id, { titre: n.titre, corps: texte(n.corps), lien: n.lien || '/', tag: `notif-${n.id}` });
       }
       poserCurseur('push_curseur_notif', n.id);

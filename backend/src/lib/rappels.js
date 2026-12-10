@@ -178,6 +178,8 @@ export function comptesDuRole(role, section = null) {
     WHERE role = ? AND COALESCE(actif, 1) = 1 AND email LIKE '%@%'`).all(role);
   if (!section || VOIT_TOUT.includes(role)) return l.map(u => u.id);
   const sec = db.prepare('SELECT 1 FROM utilisateur_section WHERE utilisateur_id = ? AND section_code = ?');
+  // La coordination transversale (« toutes », la personne référente pour l'inclusion) ne reçoit pas les rappels d'une section.
+  if (role === 'coordination') return l.filter(u => !u.toutes && sec.get(u.id, section)).map(u => u.id);
   return l.filter(u => u.toutes || sec.get(u.id, section)).map(u => u.id);
 }
 

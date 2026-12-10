@@ -38,8 +38,17 @@ export function clauseEcheance(user, alias = 'e') {
     : { sql: ` AND ${expr} IS NULL`, p: [] };
 }
 
-/** Une notification portant une section est-elle pour cet utilisateur ? */
-export function notificationVisible(user, section) {
+/** UNE COORDINATION TRANSVERSALE (périmètre « toutes les sections », la personne référente pour l'inclusion) LIT TOUTES LES SECTIONS,
+    MAIS NE REÇOIT PAS LEURS RAPPELS : ils vont à la coordination qui nomme la section. Seuls les aménagements raisonnables restent les siens. */
+export function coordinationTransversale(user) {
+  return user?.role === 'coordination' && sectionsRestreintes(user) === null;
+}
+
+/** Une notification portant une section est-elle pour cet utilisateur ? `nominative` : adressée à sa personne ; `type` : celui de la notification. */
+export function notificationVisible(user, section, nominative = false, type = '') {
+  if (nominative || !section) return true;
+  // Les aménagements raisonnables restent les siens, dans toutes les sections.
+  if (coordinationTransversale(user)) return String(type || '').startsWith('amenagement');
   const secs = sectionsRestreintes(user);
-  return !secs || !section || secs.includes(section);
+  return !secs || secs.includes(section);
 }

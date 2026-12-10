@@ -516,7 +516,7 @@ r.get('/feed', authRequired, (req, res) => {
 
     for (const n of notifs) {
       // Un rappel d'une autre section ne paraît pas chez une coordination.
-      if (!notificationVisible(u, n.section)) continue;
+      if (!notificationVisible(u, n.section, n.cible_user_id === u.id, n.type)) continue;
       let lue = false;
       try { lue = JSON.parse(n.lue_par || '[]').includes(u.id); } catch {}
       items.push({
