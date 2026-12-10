@@ -8,8 +8,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { IconPlus, IconTrash, IconPrinter, IconSend, IconCertificate, IconSearch } from '@tabler/icons-react';
 import { appelMicro, estPublic, pdfMicro } from '../lib/microAppel.js';
 import { informer, demander } from '../lib/dialogue.jsx';
-import PreviewModal from './PreviewModal.jsx';
+import PreviewModal, { PagesPdf } from './PreviewModal.jsx';
 import { Fenetre, OutilFenetre } from './ui.jsx';
+import AttenteDocuments from './AttenteDocuments.jsx';
 
 /** L'aperçu d'une pièce : dans Lucie, l'aperçu habituel (PDF serveur) ; sur la page publique du modèle, la pièce elle-même, imprimable. */
 export function ApercuPiece({ html, titre, nomFichier, onClose }) {
@@ -118,6 +119,7 @@ export function Delivrance({ projet, acquis, lecture, modele = false }) {
     if (r) informer(`✓ ${r.delivrees} attestation${r.delivrees > 1 ? 's' : ''} délivrée${r.delivrees > 1 ? 's' : ''}.`);
   };
   const imprimer = async (qs = '') => {
+    if (compose) return;
     setCompose(true);
     try { setApercu(await pdfMicro(`/api/dossiers-fwb/projets/${projet.id}/attestations${qs}`)); } catch (e) { informer(`❌ ${e.message}`); } finally { setCompose(false); }
   };
@@ -171,10 +173,10 @@ export function Delivrance({ projet, acquis, lecture, modele = false }) {
             <button className="f-btn" style={{ padding: '3px 9px' }} title="Le fichier EDC (diplôme numérique européen), à sceller dans l’outil de la Commission" onClick={() => edc(a)}>EDC</button></td></tr>)}</tbody></table>}
       {delivres.length > 0 && <p className="text-xs text-slate-500 mt-2"><b>EDC</b> : le diplôme numérique européen de l’apprenant (Europass). Lucie compose le fichier ; on le scelle dans l’outil gratuit de la Commission européenne (European Digital Credentials Issuer), qui l’envoie dans le portefeuille Europass de l’apprenant — partageable, par exemple, sur LinkedIn.</p>}
     </Bloc>
-    {compose && <p className="text-sm text-slate-500">Composition des attestations et des Suppléments Europass…</p>}
+    <AttenteDocuments actif={compose} titre="Composition des attestations et des Suppléments Europass" />
     {apercu && <Fenetre titre={`Attestations et Suppléments Europass — ${projet.nom}`} large="grande" hauteurFixe onFermer={() => { URL.revokeObjectURL(apercu); setApercu(null); }}
       outils={<OutilFenetre Icone={IconPrinter} titre="Télécharger le PDF" href={apercu} download={`Microcertification — ${projet.nom}.pdf`} />}>
-      <iframe title="Attestations" src={apercu} className="w-full border-0 bg-white" style={{ height: '78vh' }} /></Fenetre>}
+      <PagesPdf url={apercu} titre="Attestations et Suppléments Europass" /></Fenetre>}
   </div>;
 }
 

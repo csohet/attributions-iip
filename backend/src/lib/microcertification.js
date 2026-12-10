@@ -465,21 +465,36 @@ export async function documentDelivrance(id, projet, { apprenants = null, supple
   let liste = apprenants || listeApprenants(id).filter(a => a.attestation || specimen);
   liste = liste.map(a => (a.attestation ? a : { ...a, attestation: { numero: `${E.code_mc || 'MC/…'}/SPÉCIMEN`, reference: 'SPECIMEN', delivree_le: aujourdhui() } }));
   if (!liste.length) throw Object.assign(new Error('Aucune attestation à imprimer.'), { status: 404 });
-  const final = await PDFDocument.create();
+  // LA MÊME DEMANDE NE SE RECOMPOSE PAS : gardée dix minutes (le modèle, un aperçu rouvert, l'envoi qui suit l'aperçu).
+  const cle = crypto.createHash('sha256').update(JSON.stringify([id, p.maj_le, supplement, specimen, liste.map(a => [a.id, a.attestation.reference, a.attestation.numero, a.transversales])])).digest('hex');
+  const garde = CACHE_PDF.get(cle);
+  if (garde && garde.le > Date.now() - 10 * 60e3) return garde.pdf;
+  // Toutes les pièces se rendent EN PARALLÈLE (quatre à la fois), puis se réunissent dans l'ordre : attestation, Supplément.
+  const travaux = [];
   for (const a of liste) {
     const spec = /^SPECIMEN/.test(a.attestation.reference);
     const qr = spec ? '' : qrSvg(urlVerification(a.attestation.reference));
     const marque = p.modele ? 'SPÉCIMEN — MODÈLE' : a.essai ? 'SPÉCIMEN — ESSAI' : spec ? 'SPÉCIMEN' : null;
-    const pieces = [htmlAttestation({ ...c, qr }, a)];
-    if (supplement) pieces.push(htmlSupplement({ ...c, qr }, a));
-    for (const h of pieces) {
-      const buf = await rendrePdf(marque ? poserSpecimen(h, marque) : h, { pageCss: true });
-      const doc = await PDFDocument.load(buf);
-      for (const pg of await final.copyPages(doc, doc.getPageIndices())) final.addPage(pg);
-    }
+    travaux.push(htmlAttestation({ ...c, qr }, a));
+    if (supplement) travaux.push(htmlSupplement({ ...c, qr }, a));
+    if (marque) for (let k = travaux.length - (supplement ? 2 : 1); k < travaux.length; k++) travaux[k] = poserSpecimen(travaux[k], marque);
   }
-  return Buffer.from(await final.save());
+  const rendus = new Array(travaux.length);
+  let suivant = 0;
+  await Promise.all(Array.from({ length: Math.min(4, travaux.length) }, async () => {
+    while (suivant < travaux.length) { const k = suivant++; rendus[k] = await rendrePdf(travaux[k], { pageCss: true }); }
+  }));
+  const final = await PDFDocument.create();
+  for (const buf of rendus) {
+    const doc = await PDFDocument.load(buf);
+    for (const pg of await final.copyPages(doc, doc.getPageIndices())) final.addPage(pg);
+  }
+  const pdf = Buffer.from(await final.save());
+  CACHE_PDF.set(cle, { pdf, le: Date.now() });
+  for (const [k, v] of CACHE_PDF) if (v.le < Date.now() - 10 * 60e3) CACHE_PDF.delete(k);
+  return pdf;
 }
+const CACHE_PDF = new Map();
 
 export const STYLES_DELIVRANCE = `
   .mc-att { border: .5mm solid #0D2B4E; outline: .3mm solid #0D2B4E; outline-offset: 1.2mm; padding: 8mm 10mm 7mm; font-size: 10pt; line-height: 1.45; break-inside: avoid; }
