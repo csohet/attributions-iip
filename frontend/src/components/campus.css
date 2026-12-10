@@ -105,7 +105,8 @@
 .dossier-cpeons-entete[open] summary { margin-bottom: 8px; }
 .dossier-cpeons .dossier-cpeons-corps { font-size: 13.5px; line-height: 1.6; color: var(--cp-encre); }
 .dossier-cpeons .dossier-cpeons-corps h1, .dossier-cpeons .dossier-cpeons-corps h2, .dossier-cpeons .dossier-cpeons-corps h3 {
-  font-size: 13.5px; font-weight: 800; color: var(--cp-marine); margin: 14px 0 4px; text-transform: none; }
+  font-size: 13.5px; font-weight: 800; color: var(--cp-marine); margin: 14px 0 4px; text-transform: none; border: 0; padding: 0; }
+.dossier-cpeons-garde { font-size: 12px; line-height: 1.5; color: var(--cp-marine); font-weight: 600; }
 .dossier-cpeons .dossier-cpeons-corps h4 { font-size: 13px; font-weight: 700; color: var(--cp-bleu); margin: 12px 0 2px; }
 .dossier-cpeons .dossier-cpeons-corps h4::before { content: ""; display: inline-block; width: 7px; height: 7px; background: var(--cp-orange); margin-right: 8px; vertical-align: 2px; }
 .dossier-cpeons .dossier-cpeons-corps ul { list-style: none; padding-left: 18px; }
