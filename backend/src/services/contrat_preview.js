@@ -31,21 +31,26 @@ export function genererTemplate() {
   .page-table > tfoot { display: table-footer-group; }
   .page-table > tbody { display: table-row-group; }
   .page { max-width: 178mm; margin: 0 auto; padding: 0; }
-  /* L'EN-TÊTE CAMPUS : bloc pâle, filet marine à gauche et en angle en haut, surtitre bleu, grand titre marine ; à droite le logo et l'établissement. */
-  .cp-entete { position: relative; display: flex; gap: 8mm; align-items: flex-start; background: #EEF4FA; border-left: 1.2pt solid #002855; padding: 7mm 7mm 6mm 8mm; margin: 0 0 6mm; }
-  .cp-entete::before { content: ""; position: absolute; left: -1.2pt; top: 0; width: 30mm; border-top: 1.2pt solid #002855; }
-  .cp-entete .k { font-size: 6.8pt; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; color: #0E7EC8; margin-bottom: 1.5mm; }
-  .cp-entete .t { font-size: 18pt; font-weight: 700; color: #002855; line-height: 1.15; margin-bottom: 2.5mm; }
-  .cp-entete .s { font-size: 9.5pt; color: #5E6B7A; }
-  .cp-entete .lieu { flex: none; text-align: right; font-size: 6.6pt; color: #5E6B7A; line-height: 1.45; }
-  .cp-entete .lieu img { height: 12mm; width: auto; display: block; margin: 0 0 2mm auto; }
-  .cp-entete .lieu b { display: block; color: #002855; font-size: 8pt; }
-  .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-bottom: 5mm; }
-  .partie-box { position: relative; padding: 3.5mm 4mm; background: #F5FAFE; border-left: 0.8pt solid #002855; }
-  .partie-box::before { content: ""; position: absolute; left: -0.8pt; top: 0; width: 14mm; border-top: 0.8pt solid #002855; }
-  .partie-box .partie-label { font-size: 6.8pt; font-weight: 700; color: #0E7EC8; text-transform: uppercase; letter-spacing: .18em; margin-bottom: 1.5mm; }
-  .partie-box .partie-nom { font-weight: 700; font-size: 10pt; color: #002855; }
-  .partie-box .partie-detail { font-size: 8pt; color: #3F4652; margin-top: 0.5mm; line-height: 1.45; }
+  /* UNE SEULE BANDE CAMPUS : bloc pâle, filet marine à gauche et en angle en haut ; elle porte le titre et les deux parties. */
+  .bande { position: relative; background: #EEF4FA; border-left: 1.2pt solid #002855; padding: 6mm 7mm 5mm 8mm; margin: 0 0 5mm; }
+  .bande::before { content: ""; position: absolute; left: -1.2pt; top: 0; width: 30mm; border-top: 1.2pt solid #002855; }
+  .bande .haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; margin-bottom: 5mm; }
+  .bande .k { font-size: 6.8pt; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; color: #0E7EC8; margin-bottom: 1.5mm; }
+  .bande .t { font-size: 17pt; font-weight: 700; color: #002855; line-height: 1.15; margin-bottom: 2mm; }
+  .bande .s { font-size: 9pt; color: #5E6B7A; }
+  .bande .haut img { height: 13mm; width: auto; flex: none; }
+  .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; border-top: 0.6pt solid #C9D6E3; padding-top: 4mm; }
+  .partie-label { font-size: 6.8pt; font-weight: 700; color: #0E7EC8; text-transform: uppercase; letter-spacing: .18em; margin-bottom: 1.2mm; }
+  .partie-nom { font-weight: 700; font-size: 10pt; color: #002855; }
+  .partie-detail { font-size: 8pt; color: #3F4652; margin-top: 0.5mm; line-height: 1.5; }
+  /* LA CHARGE : un cours par ligne, son dénominateur, son ETP sur l'année et sur sa période ; le total ; la charge de chaque période. */
+  table.charge { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 8.4pt; }
+  table.charge th { text-align: left; font-size: 6.8pt; letter-spacing: .08em; text-transform: uppercase; color: #5B7FA6; padding: 1.5mm 2mm; border-bottom: 1.2pt solid #002855; }
+  table.charge td { padding: 1.6mm 2mm; border-bottom: 0.6pt solid #E4EFF8; vertical-align: top; text-align: left; }
+  table.charge td.n, table.charge th.n { text-align: right; white-space: nowrap; }
+  table.charge tr.tot td { font-weight: 700; color: #002855; border-top: 1pt solid #002855; border-bottom: 0; }
+  table.charge tr { break-inside: avoid; }
+  .calc { font-size: 7.8pt; color: #5E6B7A; line-height: 1.5; }
   .article { margin-bottom: 4mm; break-inside: avoid; }
   .article-titre { font-weight: 700; font-size: 10pt; color: #002855; margin-bottom: 1.8mm; padding-bottom: 1.2mm; border-bottom: 0.6pt solid #D9E3EC; }
   .article-corps { padding-left: 0; text-align: justify; }
@@ -83,35 +88,36 @@ export function genererTemplate() {
 </style>
 </head><body><table class="page-table"><tbody><tr><td><div class="page">
 
-  <div class="cp-entete">
-    <div style="flex:1">
-      <div class="k">Contrat de travail · Enseignement pour adultes</div>
-      <div class="t">Contrat de travail à durée déterminée</div>
-      <div class="s">Personnel enseignant · Année académique {{annee}} · établi le {{date_contrat}}</div>
-    </div>
-    <div class="lieu"><img src="{{logo_iip}}" alt=""><b>{{nom_etab}}</b>{{adresse_etab}}<br>FeLSI · Enseignement pour adultes</div>
-  </div>
-
-  <div class="parties">
-    <div class="partie-box">
-      <div class="partie-label">Le Pouvoir organisateur</div>
-      <div class="partie-nom">{{po_nom}}</div>
-      <div class="partie-detail">
-        pour l'{{nom_etab}} (en abrégé {{etab_abrev}})<br>
-        Siège social : {{adresse_etab}}<br>
-        Matricule FASE : {{num_fase}} · Matricule ETNIC : {{num_ecot}}<br>
-        Représenté par <b>{{representant}}</b>
+  <div class="bande">
+    <div class="haut">
+      <div>
+        <div class="k">Contrat de travail · Enseignement pour adultes</div>
+        <div class="t">Contrat de travail à durée déterminée</div>
+        <div class="s">Personnel enseignant · Année académique {{annee}} · établi le {{date_contrat}}</div>
       </div>
+      <img src="{{logo_iip}}" alt="">
     </div>
-    <div class="partie-box">
-      <div class="partie-label">Le membre du personnel</div>
-      <div class="partie-nom">{{nom_prof}}</div>
-      <div class="partie-detail">
-        {{date_naissance}}<br>
-        Nationalité : {{nationalite}}<br>
-        {{niss}}<br>
-        {{matricule}}<br>
-        Domicilié·e : {{adresse_prof}}
+    <div class="parties">
+      <div>
+        <div class="partie-label">Le Pouvoir organisateur</div>
+        <div class="partie-nom">{{po_nom}}</div>
+        <div class="partie-detail">
+          pour l'{{nom_etab}} (en abrégé {{etab_abrev}})<br>
+          Siège social : {{adresse_etab}}<br>
+          Matricule FASE : {{num_fase}} · Matricule ETNIC : {{num_ecot}}<br>
+          Représenté par <b>{{representant}}</b>
+        </div>
+      </div>
+      <div>
+        <div class="partie-label">Le membre du personnel</div>
+        <div class="partie-nom">{{nom_prof}}</div>
+        <div class="partie-detail">
+          {{date_naissance}}<br>
+          Nationalité : {{nationalite}}<br>
+          {{niss}}<br>
+          {{matricule}}<br>
+          Domicilié·e : {{adresse_prof}}
+        </div>
       </div>
     </div>
   </div>
@@ -120,8 +126,7 @@ export function genererTemplate() {
     <div class="article-titre">Article 1 — Emploi(s)</div>
     <div class="article-corps">
       <p>{{texte_art1}}</p>
-      <div style="margin: 2mm 0 2mm 4mm;">{{cours_liste}}<div class="cours-total">Total : {{total_periodes}} périodes</div></div>
-      <p>{{phrase_etp}}</p>
+      {{tableau_charge}}
     </div>
   </div>
 
@@ -218,16 +223,17 @@ export function genererTemplate() {
 
   <div class="page-break"></div>
   <div class="annexes-titre">Annexes : 12</div>
+  <p style="font-size:8.5pt;margin-bottom:2mm">Ces documents sont disponibles sur le portail, à la disposition des membres du personnel.</p>
   <ol class="annexes">
-    <li>un exemplaire du Statut (Décret du 1er février 1993) disponible sur le drive</li>
+    <li>un exemplaire du Statut (Décret du 1er février 1993)</li>
     <li>un exemplaire du règlement de travail tel qu'approuvé conformément à la loi du 08-04-65</li>
-    <li>un exemplaire du projet éducatif du pouvoir organisateur (disponible sur le site)</li>
-    <li>un exemplaire du projet pédagogique et du projet d'établissement (disponible sur le site)</li>
+    <li>un exemplaire du projet éducatif du pouvoir organisateur</li>
+    <li>un exemplaire du projet pédagogique et du projet d'établissement</li>
     <li>le document administratif précisant les fonctions actuelles du membre du personnel signataire du contrat de travail (document EA12)</li>
-    <li>l'horaire de travail applicable au membre du personnel (disponible en ligne via hyperplanning)</li>
-    <li>un règlement d'ordre intérieur (disponible en ligne)</li>
-    <li>un règlement des études (disponible en ligne)</li>
-    <li>un exemplaire des programmes et/ou des référentiels à utiliser (disponible sur le drive)</li>
+    <li>l'horaire de travail applicable au membre du personnel</li>
+    <li>un règlement d'ordre intérieur</li>
+    <li>un règlement des études</li>
+    <li>un exemplaire des programmes et/ou des référentiels à utiliser</li>
     <li>un document précisant l'endroit où le membre du personnel peut consulter les textes importants régissant l'enseignement en Communauté française (p. ex. décret « mission »)</li>
     <li>un exemplaire des décisions éventuelles de la ou des commissions paritaires compétentes</li>
     <li>Le document intitulé « contenu des prestations ».</li>
@@ -236,7 +242,7 @@ export function genererTemplate() {
   </div></td></tr></tbody>
   <tfoot><tr><td>
   <div class="page">
-  <div class="footer-iip">
+  <div class="footer-iip pied-lucie">
     <img class="logo" src="{{logo_iip}}" alt="Institut Ilya Prigogine">
     <div class="txt">{{pied_page}}</div>
   </div>
@@ -280,31 +286,39 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
   // Emploi non vacant = il remplace un titulaire en congé (titulaire_en_conge != null)
   const estRemplacement = attributions.some(a => a.titulaire_en_conge);
 
-  const partielles = [];
-  const coursListeHtml = attributions.map(a => {
+  /* LA CHARGE, CALCULÉE : chaque cours avec son dénominateur (800e pour un cours, 1 000e pour la pratique professionnelle),
+     son ETP sur l'année et, s'il ne couvre qu'une partie de l'année, sur sa période (année de référence de 40 semaines). */
+  const f2 = x => (Math.round(x * 100) / 100).toFixed(2).replace('.', ',');
+  const court = d => { const x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return `${x.getDate()} ${MOIS_FR[x.getMonth()]} ${x.getFullYear()}`; };
+  const lignesCharge = attributions.map(a => {
     const per = (a.periodes_attribuees||0) + (a.autonomie_attribuee||0);
-    const vacant = a.titulaire_en_conge ? ` <span style="font-size:8pt;color:#888;font-style:italic">(titulaire en congé : ${a.titulaire_en_conge.trim()})</span>` : '';
-    const court = d => { const x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return `${x.getDate()} ${MOIS_FR[x.getMonth()]} ${x.getFullYear()}`; };
-    const sem = semainesDeReference(a.org_debut, a.org_fin, annee);
     const denom = (a.ct_pp || a.type_cours || '') === 'PP' ? 1000 : 800;
-    const etpPeriode = sem && sem < 40 ? Math.round(per / denom * 40 / sem * 100) / 100 : null;
-    if (etpPeriode != null) partielles.push(1);
-    const periode = a.org_debut && a.org_fin ? `<span class="cours-periode"> — du ${court(a.org_debut)} au ${court(a.org_fin)}${etpPeriode != null
-      ? `, soit ${sem} semaines selon la législation EA (${sem === 24 ? '60' : '40'} % de 40) ou ${etpPeriode.toFixed(2).replace('.', ',')} ETP (${denom === 1000 ? 'PP/1000e' : 'CC/800e'})` : ''}</span>` : '';
-    return `<div class="cours-ligne">
-      <span class="cours-sc">${a.section||''} <span class="code">${a.code_cours||''}</span></span>
-      <span class="cours-nom">${a.cours_nom||a.ue_nom||''}${periode}${vacant}</span>
-      <span class="cours-per">${per} période${per>1?'s':''}</span>
-    </div>`;
+    const sem = semainesDeReference(a.org_debut, a.org_fin, annee) || 40;
+    const etpAn = per / denom;
+    return { a, per, denom, sem, etpAn, etpPer: etpAn * 40 / sem };
+  });
+  const partielles = lignesCharge.filter(l => l.sem < 40);
+  const coursListeHtml = lignesCharge.map(({ a, per, denom, sem, etpAn, etpPer }) => {
+    const vacant = a.titulaire_en_conge ? `<br><span class="calc">titulaire en congé : ${a.titulaire_en_conge.trim()}</span>` : '';
+    const periode = a.org_debut && a.org_fin ? `du ${court(a.org_debut)} au ${court(a.org_fin)}` : `année ${annee || ''}`;
+    const semaines = sem < 40 ? `${sem} semaines sur 40 (${sem === 24 ? 60 : 40} %) selon la législation EA` : '40 semaines';
+    return `<tr><td><b>${a.section||''} ${a.code_cours||''}</b><br>${a.cours_nom||a.ue_nom||''}${vacant}</td>
+      <td>${periode}<br><span class="calc">${semaines}</span></td>
+      <td class="n">${per}</td>
+      <td class="n">${per}/${denom === 1000 ? '1000' : '800'} = ${f2(etpAn)} ETP${sem < 40 ? `<br><span class="calc">sur la période : ${f2(etpAn)} × 40 ÷ ${sem} = <b>${f2(etpPer)} ETP</b> (${denom === 1000 ? 'PP/1000e' : 'CC/800e'})</span>` : ''}</td></tr>`;
   }).join('');
+  // La charge de chaque période : une ligne de l'année y compte pour son ETP, une ligne d'une seule période pour son ETP de période.
+  const chargeDe = q => lignesCharge.filter(l => l.sem === 40 || l.sem === q).map(l => l.sem === 40 ? l.etpAn : l.etpPer);
+  const dire = parts => parts.length > 1 ? `${parts.map(f2).join(' + ')} = <b>${f2(parts.reduce((x, y) => x + y, 0))} ETP</b>` : `<b>${f2(parts[0] || 0)} ETP</b>`;
+  const parPeriode = partielles.length
+    ? `<p><b>Charge période par période :</b> septembre à décembre (16 semaines) ${dire(chargeDe(16))} · janvier à juin (24 semaines) ${dire(chargeDe(24))}.</p>` : '';
+  const denoms = [...new Set(lignesCharge.map(l => l.denom))];
+  const calcul = `<p class="calc">Calcul : ${denoms.includes(800) ? 'une période de cours vaut 1/800e d’une charge complète' : ''}${denoms.length > 1 ? ', ' : ''}${denoms.includes(1000) ? 'une période de pratique professionnelle 1/1000e' : ''} (circulaire de rentrée 2026-2027, Enseignement pour adultes, p. 128).${partielles.length ? ' L’année de référence compte 40 semaines (document 12, p. 180) : septembre à décembre = 16 semaines (40 %), janvier à juin = 24 semaines (60 %) ; la charge d’une période = la charge annuelle × 40 ÷ ses semaines.' : ''}</p>`;
 
   // Pied de page identique à celui de l'attestation (logo + filet doré + coordonnées)
   const piedPage = piedDocument();
   const signatureRep = /sohet/i.test(rep) ? `<img src="${signatureCourante()}" alt="signature">` : '';
 
-  /* UNE CHARGE SUR UNE PARTIE DE L'ANNÉE se calcule sur l'année de référence de 40 semaines. */
-  const mentionPeriode = partielles.length
-    ? ` <span style="font-size:8.5pt">Une charge confiée pour une partie de l'année seulement se lit sur l'année de référence de 40 semaines : septembre à décembre = 40 % (16 semaines), janvier à juin = 60 % (24 semaines) ; ETP de la période = périodes ÷ 800 (cours) ou 1 000 (pratique professionnelle) × 40 ÷ semaines de la période. Base : circulaire de rentrée 2026-2027, Enseignement pour adultes — charge complète de 800 périodes par an (p. 128) ; année de fonctionnement de 40 semaines (document 12, p. 180).</span>` : '';
   const phraseETP0 = estETP
     ? `Ces emplois constituent un <strong>temps plein</strong> pour l'année académique <strong>${annee||''}</strong>.`
     : `Ces emplois constituent des <strong>prestations incomplètes (${String(etp).replace('.', ',')} ETP)</strong> pour l'année académique <strong>${annee||''}</strong>.`;
@@ -334,7 +348,10 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
     '{{pied_page}}':      piedPage,
     '{{total_periodes}}': String(total),
     '{{etp}}':            String(etp),
-    '{{phrase_etp}}':     phraseETP0 + mentionPeriode,
+    '{{phrase_etp}}':     phraseETP0,
+    '{{tableau_charge}}': `<table class="charge"><tr><th>Cours</th><th>Période</th><th class="n">Périodes</th><th class="n">Charge</th></tr>${coursListeHtml}
+      <tr class="tot"><td colspan="2">Total pour l'année académique ${annee || ''}</td><td class="n">${total}</td><td class="n">${f2(totalCT / 800 + totalPP / 1000)} ETP</td></tr></table>
+      ${parPeriode}<p>${phraseETP0}</p>${calcul}`,
     '{{texte_art1}}':     estRemplacement
       ? "Le membre du personnel est engagé dans un emploi / des emplois <strong>non vacant(s)</strong> au sens de l'article 3 §1er bis et §1er ter du Décret du 1er février 1993, en remplacement d'un titulaire en congé, comportant :"
       : "Le membre du personnel est engagé dans un emploi / des emplois <strong>vacant(s)</strong> au sens de l'article 3 §1er du Décret du 1er février 1993 comportant :",

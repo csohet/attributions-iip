@@ -118,7 +118,16 @@ function partiesDuHtml(html) {
     if (titre) { cur = { nom: sansNum, titre: `${parties.length + 1}. ${sansNum}`, corps: [] }; parties.push(cur); continue; }
     (cur ? cur.corps : entete).push(el.outerHTML);
   }
-  if (!parties.length) return { entete: '', parties: [{ titre: 'Le dossier', html }] };
+  if (!parties.length) {
+    // Aucune rubrique reconnue : la page de garde (ministère, intitulé, code, approbation) va quand même dans l'en-tête replié ;
+    // elle se termine à la dernière de ses mentions types parmi les premières lignes.
+    const els = [...racine.children];
+    let fin = -1;
+    els.slice(0, 30).forEach((el, i) => { if (/approbation|avis conforme|document de r[ée]f[ée]rence|^code\b|enseignement (sup[ée]rieur|secondaire)/i.test(texteDe(el))) fin = i; });
+    const vus = new Set(els.slice(0, fin + 1).map(el => texteDe(el).toUpperCase()));
+    while (fin + 1 < els.length && vus.has(texteDe(els[fin + 1]).toUpperCase())) fin++;
+    return { entete: els.slice(0, fin + 1).map(el => el.outerHTML).join(''), parties: [{ titre: 'Le dossier', html: els.slice(fin + 1).map(el => el.outerHTML).join('') }] };
+  }
   return { entete: entete.join(''), parties: parties.map(p => ({ titre: p.titre, html: p.corps.join('') })) };
 }
 
@@ -139,7 +148,7 @@ function DossierEnRubriques({ d }) {
     return <div className="campus campus-police dossier-cpeons">
       {entete.replace(/<[^>]+>/g, '').trim() && <details className="dossier-cpeons-entete">
         <summary className="campus-etq cursor-pointer">En-tête du dossier — ministère, intitulé, approbation</summary>
-        <div className="texte-corpus dossier-cpeons-corps" dangerouslySetInnerHTML={{ __html: entete }} />
+        <div className="dossier-cpeons-garde">{[...new Set(entete.replace(/<\/(h\d|p|li|div|td)>/gi, '\n').replace(/<[^>]+>/g, '').split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean))].map((l, i) => <div key={i}>{l}</div>)}</div>
       </details>}
       {parties.map((p, i) => <PartieHtml key={i} rang={i} titre={p.titre} html={p.html} />)}
     </div>;

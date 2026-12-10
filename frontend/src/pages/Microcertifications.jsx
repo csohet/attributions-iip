@@ -69,6 +69,16 @@ export function Hero({ titre, sous, kicker = 'Réseau FeLSI · kit opérationnel
   </div>;
 }
 
+const PHASE_NOM = { 1: 'Conception', 2: 'Validation', 3: 'Mise en œuvre et délivrance' };
+function CarteEtape({ e }) {
+  return <div className="f-bloc flex flex-col h-full" style={e.optionnelle ? { borderStyle: 'dashed' } : null}>
+    <div className="f-tete"><span className="f-pastille" style={{ background: e.phase === 1 ? 'var(--f-ciel)' : e.phase === 2 ? 'var(--f-bleu)' : 'var(--f-nuit)' }}>{e.n}</span>
+      <div className="tt">{e.titre}{e.optionnelle && <span className="ss"> — seulement si aucun dossier n’existe</span>}</div></div>
+    <div className="f-corps text-sm flex-1"><div><b>Qui ?</b> {e.qui}</div><ul className="list-disc pl-5 my-1">{e.quoi.map((q, i) => <li key={i}>{q}</li>)}</ul></div>
+    <div className="f-condition" style={{ padding: '10px 16px' }}><span><b>Condition</b> — {e.condition}</span></div>
+  </div>;
+}
+
 export function LeKit({ etapes }) {
   return <div className="space-y-5">
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -78,16 +88,19 @@ export function LeKit({ etapes }) {
         .map(([t, x]) => <div key={t} className="f-bloc angle"><div className="f-corps"><div className="font-extrabold mb-1" style={{ color: 'var(--f-nuit)' }}>{t}</div><div className="text-sm text-slate-600">{x}</div></div></div>)}
     </div>
     <div className="f-h">La démarche en neuf étapes</div>
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      {[1, 2, 3].map(ph => <div key={ph} className="space-y-3">
-        <div className="f-kicker">Phase {ph} · {ph === 1 ? 'Conception' : ph === 2 ? 'Validation' : 'Mise en œuvre et délivrance'}</div>
-        {etapes.filter(e => e.phase === ph).map(e => <div key={e.n} className="f-bloc" style={e.optionnelle ? { borderStyle: 'dashed' } : null}>
-          <div className="f-tete"><span className="f-pastille" style={{ background: ph === 1 ? 'var(--f-ciel)' : ph === 2 ? 'var(--f-bleu)' : 'var(--f-nuit)' }}>{e.n}</span>
-            <div className="tt">{e.titre}{e.optionnelle && <span className="ss"> — seulement si aucun dossier n’existe</span>}</div></div>
-          <div className="f-corps text-sm"><div><b>Qui ?</b> {e.qui}</div><ul className="list-disc pl-5 my-1">{e.quoi.map((q, i) => <li key={i}>{q}</li>)}</ul>
-            <div className="f-condition mt-2"><span><b>Condition</b> — {e.condition}</span></div></div>
-        </div>)}
-      </div>)}
+    {/* Les cartes se rangent en grille, ligne par ligne : toutes de la même taille ; la condition fait une bande au bas de chacune. */}
+    <div className="hidden lg:grid grid-cols-3 gap-x-4 gap-y-3" style={{ gridAutoRows: 'auto' }}>
+      {[1, 2, 3].map(ph => <div key={ph} className="f-kicker self-end">Phase {ph} · {PHASE_NOM[ph]}</div>)}
+    </div>
+    <div className="hidden lg:grid grid-cols-3 gap-4" style={{ gridAutoRows: '1fr' }}>
+      {Array.from({ length: Math.max(...[1, 2, 3].map(ph => etapes.filter(e => e.phase === ph).length)) }, (_, r) => [1, 2, 3].map(ph => {
+        const e = etapes.filter(x => x.phase === ph)[r];
+        return e ? <CarteEtape key={e.n} e={e} /> : <div key={`v${ph}-${r}`} />;
+      }))}
+    </div>
+    <div className="lg:hidden space-y-3">
+      {[1, 2, 3].map(ph => <div key={ph} className="space-y-3"><div className="f-kicker">Phase {ph} · {PHASE_NOM[ph]}</div>
+        {etapes.filter(e => e.phase === ph).map(e => <CarteEtape key={e.n} e={e} />)}</div>)}
     </div>
     <div className="f-h">Trois réflexes</div>
     <div className="f-kit text-sm">1. L’établissement certifie, le partenaire co-organise. &nbsp; 2. La convention est signée avant tout engagement. &nbsp; 3. Chaque attestation porte les onze éléments européens.</div>

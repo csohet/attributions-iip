@@ -66,14 +66,15 @@ export default function Dispositif({ onFace }) {
     <div className="f-condition"><span><b>Une conceptualisation de travail, pas une solution arrêtée</b> (groupe de travail du 10 décembre 2026). Trois blocs, deux scénarios et les
       questions à trancher avant d’établir un cahier des charges technique. Pour chaque bloc : ce que cet outil montre déjà, et ce qui reste à décider.</span></div>
 
-    <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">{TROIS.map(b => (
-      <div key={b.n} className="f-bloc angle"><div className="f-tete"><div className="flex-1"><div className="f-kicker">Bloc {b.n}</div><div className="tt">{b.titre}</div></div></div>
-        <div className="f-corps space-y-3 text-sm">
-          <div><div className="f-kicker" style={{ color: 'var(--f-gris)' }}>Ce que l’outil montre déjà</div>
-            <ul className="list-disc pl-5 space-y-1 mt-1">{b.montre.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
-          <div><div className="f-kicker" style={{ color: 'var(--f-ocre)' }}>Ce qui reste à décider</div><p className="mt-1">{b.decider}</p></div>
-          {onFace && <button className="f-btn" onClick={() => onFace(b.face)}>Voir : {b.lien}</button>}
-        </div></div>))}</div>
+    {/* Les trois blocs se rangent sur une grille commune (subgrid) : la partie orange et le bouton tombent à la même hauteur partout. */}
+    <div className="grid grid-cols-1 xl:grid-cols-3 gap-x-4 gap-y-4 xl:gap-y-0">{TROIS.map(b => (
+      <div key={b.n} className="f-bloc angle grid" style={{ gridRow: 'span 4', gridTemplateRows: 'subgrid' }}>
+        <div className="f-tete"><div className="flex-1"><div className="f-kicker">Bloc {b.n}</div><div className="tt">{b.titre}</div></div></div>
+        <div className="text-sm px-4 pt-3"><div className="f-kicker" style={{ color: 'var(--f-gris)' }}>Ce que l’outil montre déjà</div>
+          <ul className="list-disc pl-5 space-y-1 mt-1">{b.montre.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
+        <div className="text-sm px-4 pt-3"><div className="f-kicker" style={{ color: 'var(--f-ocre)' }}>Ce qui reste à décider</div><p className="mt-1">{b.decider}</p></div>
+        <div className="px-4 pt-3 pb-4 self-end">{onFace && <button className="f-btn" onClick={() => onFace(b.face)}>Voir : {b.lien}</button>}</div>
+      </div>))}</div>
 
     <div className="f-bloc"><div className="f-tete"><div className="flex-1"><div className="tt">Deux scénarios de centralisation</div>
       <div className="ss">À comparer avant la décision ; dans les deux cas, les trois blocs restent les mêmes</div></div></div>

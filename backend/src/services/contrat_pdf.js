@@ -54,21 +54,15 @@ function getBrowser() {
  * @returns {Promise<Buffer>} Buffer PDF.
  */
 export async function genererContratPdf(htmlContrat) {
-  const browser = await getBrowser();
-  const page = await browser.newPage();
-  try {
-    await page.setContent(htmlContrat, { waitUntil: 'networkidle0' });
-
-    const pdfData = await page.pdf({
-      format: 'A4',
-      printBackground: true,
-      margin: { top: '12mm', right: '16mm', bottom: '12mm', left: '16mm' },
-      displayHeaderFooter: false,
-    });
-    // Puppeteer récent renvoie parfois un Uint8Array plutôt qu'un vrai Buffer Node —
-    // sans cette conversion explicite, Express peut mal sérialiser le binaire (fichier corrompu).
-    return Buffer.from(pdfData);
-  } finally {
-    await page.close();
-  }
+  /* LE PIED OFFICIEL SUR CHAQUE FEUILLE, au bas de la page : le même gabarit que le centre d'impression ; le pied du HTML (.pied-lucie) est retiré. */
+  const { rendrePdf } = await import('./pdf.js');
+  const { piedGabaritPdf, BANDE_PIED_MM } = await import('../lib/document.js');
+  const { logoCourant } = await import('../lib/identite.js');
+  const { piedDocument } = await import('../routes/parametres.js');
+  const pdf = await rendrePdf(htmlContrat, {
+    pagination: 'si-plusieurs',
+    pied: avecNum => piedGabaritPdf(logoCourant(), piedDocument(), avecNum),
+    marges: { top: '12mm', right: '15mm', bottom: `${BANDE_PIED_MM}mm`, left: '15mm' },
+  });
+  return Buffer.from(pdf);
 }
