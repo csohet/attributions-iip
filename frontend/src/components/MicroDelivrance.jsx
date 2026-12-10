@@ -102,6 +102,7 @@ export function Apprenants({ projet, lecture }) {
 export function Delivrance({ projet, acquis, lecture, modele = false }) {
   const { etat, faire } = useDelivrance(projet.id);
   const [apercu, setApercu] = useState(null);
+  const [compose, setCompose] = useState(false);
   if (!etat) return <p className="text-sm text-slate-400">Chargement…</p>;
   const noter = (a, i) => {
     const v = a.evaluation[i];
@@ -116,7 +117,6 @@ export function Delivrance({ projet, acquis, lecture, modele = false }) {
     const r = await faire(`/api/dossiers-fwb/projets/${projet.id}/delivrer`, { method: 'POST' });
     if (r) informer(`✓ ${r.delivrees} attestation${r.delivrees > 1 ? 's' : ''} délivrée${r.delivrees > 1 ? 's' : ''}.`);
   };
-  const [compose, setCompose] = useState(false);
   const imprimer = async (qs = '') => {
     setCompose(true);
     try { setApercu(await pdfMicro(`/api/dossiers-fwb/projets/${projet.id}/attestations${qs}`)); } catch (e) { informer(`❌ ${e.message}`); } finally { setCompose(false); }
