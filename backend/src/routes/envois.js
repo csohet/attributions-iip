@@ -874,7 +874,7 @@ r.post('/authentifier-pdf', authRequired, async (req, res) => {
       const { PDFDocument } = await import('pdf-lib');
       nature = String((await PDFDocument.load(buffer)).getTitle() || '').trim().slice(0, 200);
     }
-    if (!nature) return res.status(400).json({ error: 'Ce PDF n’a pas de titre : indiquez la nature du document.' });
+    if (!nature) return res.status(400).json({ error: 'Ce PDF n’a pas de titre : signez-le seul, en écrivant sa nature.' });
     const { signerPdf } = await import('../lib/signerPdf.js');
     const { identiteEtablissement } = await import('./config.js');
     const signataire = `${identiteEtablissement().directeur}, directeur`;

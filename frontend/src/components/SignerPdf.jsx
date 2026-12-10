@@ -33,18 +33,33 @@ export default function SignerPdf() {
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
       const reference = r.headers.get('X-Reference');
       const nom = (r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || `signe_${reference}.pdf`;
-      const url = URL.createObjectURL(await r.blob());
-      const a = document.createElement('a');
-      a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      return { reference, nom };
+      return { reference, nom, blob: await r.blob() };
+  };
+  const telecharger = (blob, nom) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
   const signer = async () => {
     setEnCours(true); setErreur(null); setFaits([]);
-    try {
-      for (const f of fichiers) {
+    const signes = [];
+    for (const f of fichiers) {
+      try {
         const r = await signerUn(f);
-        setFaits(l => [...l, r]);
+        signes.push(r);
+        setFaits(l => [...l, { reference: r.reference, nom: r.nom }]);
+      } catch (e) {
+        setFaits(l => [...l, { echec: e.message, nom: f.name }]);
+      }
+    }
+    try {
+      if (signes.length === 1) telecharger(signes[0].blob, signes[0].nom);
+      else if (signes.length > 1) {
+        const { default: JSZip } = await import('jszip');
+        const zip = new JSZip();
+        signes.forEach(x => zip.file(x.nom, x.blob));
+        telecharger(await zip.generateAsync({ type: 'blob' }), `PDF_signes_${new Date().toISOString().slice(0, 10)}.zip`);
       }
     } catch (e) { setErreur(e.message); } finally { setEnCours(false); }
   };
@@ -63,9 +78,11 @@ export default function SignerPdf() {
       </div>
       <div className="flex items-center gap-3">
         <Btn variant="primary" icon={IconSignature} disabled={!fichiers.length || enCours} onClick={signer}>
-          {enCours ? `Signature… ${faits.length}/${fichiers.length}` : fichiers.length > 1 ? `Signer les ${fichiers.length} PDF et télécharger` : 'Signer et télécharger'}</Btn>
+          {enCours ? `Signature… ${faits.length}/${fichiers.length}` : fichiers.length > 1 ? `Signer les ${fichiers.length} PDF (un seul zip)` : 'Signer et télécharger'}</Btn>
       </div>
-      {faits.length > 0 && <ul className="text-second text-slate-600 space-y-0.5">{faits.map(f => <li key={f.reference}>Réf. <b>{f.reference}</b> — {f.nom}</li>)}</ul>}
+      {faits.length > 0 && <ul className="text-second text-slate-600 space-y-0.5">{faits.map(f => f.echec
+        ? <li key={f.nom} data-etat="corriger" className="bloc-etat px-2 py-1">Non signé — {f.nom} : {f.echec}</li>
+        : <li key={f.reference}>Réf. <b>{f.reference}</b> — {f.nom}</li>)}</ul>}
       {erreur && <div data-etat="corriger" className="bloc-etat px-3 py-2">{erreur}</div>}
     </div>
   );
