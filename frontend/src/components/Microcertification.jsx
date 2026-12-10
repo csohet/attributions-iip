@@ -6,9 +6,10 @@
  * l'attestation. Chaque coche garde qui et quand.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { IconArrowRight, IconArrowLeft, IconFileText, IconTrash, IconInfoCircle, IconCertificate } from '@tabler/icons-react';
-import { appelMicro, estPublic } from '../lib/microAppel.js';
+import { IconArrowRight, IconArrowLeft, IconFileText, IconTrash, IconInfoCircle, IconCertificate, IconPrinter } from '@tabler/icons-react';
+import { appelMicro, estPublic, pdfMicro } from '../lib/microAppel.js';
 import { informer, demander } from '../lib/dialogue.jsx';
+import { Fenetre, OutilFenetre } from './ui.jsx';
 import { MoteurProjet, Reseau } from './MoteurDossiers.jsx';
 import { Apprenants, Delivrance, ApercuPiece, Esco } from './MicroDelivrance.jsx';
 
@@ -32,6 +33,7 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
   const [m, setM] = useState(null);
   const [vue, setVue] = useState(null);
   const [apercu, setApercu] = useState(null);
+  const [pdfAtt, setPdfAtt] = useState(null);
   const base = `/api/dossiers-fwb/projets/${projet.id}`;
   const lire = useCallback(() => appel(`${base}/micro`).then(x => { setM(x); setVue(v => v ?? (x.courante || 1)); }).catch(e => informer(`❌ ${e.message}`)), [base]);
   useEffect(() => { lire(); }, [lire, projet.dossiers?.length]);
@@ -60,9 +62,6 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
 
   const e = m.etapes.find(x => x.n === vue) || m.etapes[0];
   const iE = m.etapes.indexOf(e);
-  /* LE BOUTON DES PIÈCES MÈNE À LA DÉLIVRANCE : l'étape 8 s'ouvre et la page descend jusqu'à la grille du jury et aux attestations. */
-  const allerADelivrance = () => { let n = 0; const t = setInterval(() => { const el = document.getElementById('micro-delivrance');
-    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); clearInterval(t); } else if (++n > 20) clearInterval(t); }, 100); };
   const ues = (projet.dossiers || []).filter(d => d.type === 'ue');
   const manquants = m.europeens.filter(x => !x.ok);
 
@@ -231,12 +230,15 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
           <Bloc titre="Les pièces" sous="Au modèle du kit">
             <div className="flex flex-col gap-2 text-sm">
               <button className="f-btn" onClick={cahier}><IconFileText size={15} /> Cahier des charges</button>
-              <button className="f-btn" onClick={() => { setVue(8); allerADelivrance(); }}><IconCertificate size={15} /> Attestations et Supplément Europass</button>
+              <button className="f-btn" onClick={pieces}><IconCertificate size={15} /> Attestations et Supplément Europass</button>
             </div>
           </Bloc>
         </div>
       </div>
 
+      {pdfAtt && <Fenetre titre={`Attestations et Suppléments Europass — ${projet.nom}`} large="grande" hauteurFixe onFermer={() => { URL.revokeObjectURL(pdfAtt); setPdfAtt(null); }}
+        outils={<OutilFenetre Icone={IconPrinter} titre="Télécharger le PDF" href={pdfAtt} download={`Microcertification — ${projet.nom}.pdf`} />}>
+        <iframe title="Attestations" src={pdfAtt} className="w-full border-0 bg-white" style={{ height: '78vh' }} /></Fenetre>}
       {apercu && <ApercuPiece html={apercu} titre={`Cahier des charges — ${projet.nom}`} nomFichier={`Cahier des charges — ${projet.nom}.pdf`} onClose={() => setApercu(null)} />}
     </div>
   );
