@@ -1,5 +1,5 @@
 # LE SITE DES ÉTUDIANTS — une image à part (3.1.477, le mur) : elle ne contient que dist-portail.
-FROM node:20-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
 COPY package.json ./
 RUN npm install --no-audit --no-fund

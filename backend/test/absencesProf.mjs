@@ -11,7 +11,7 @@ const t = (nom, c, d = '') => { if (c) { ok++; console.log('  ok   ' + nom); } e
 for (const s of ['CREATE TABLE IF NOT EXISTS professeur (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT)',
   'CREATE TABLE IF NOT EXISTS utilisateur (id INTEGER PRIMARY KEY, email TEXT, role TEXT, professeur_id INTEGER)',
   `CREATE TABLE IF NOT EXISTS horaire_seance (id INTEGER PRIMARY KEY, annee_scolaire TEXT, section TEXT, date TEXT, heure_debut TEXT, heure_fin TEXT, minutes INTEGER,
-    cours_code TEXT, ue_num INTEGER, matiere TEXT, professeur_id INTEGER, local_texte TEXT, annule INTEGER DEFAULT 0, commentaire TEXT,
+    cours_code TEXT, ue_num INTEGER, matiere TEXT, professeur_id INTEGER, local_texte TEXT, annule INTEGER DEFAULT 0, annule_motif TEXT, commentaire TEXT,
     modifie_lucie INTEGER DEFAULT 0, modifie_par TEXT, modifie_le TEXT)`,
   'CREATE TABLE IF NOT EXISTS lucie_notification (id INTEGER PRIMARY KEY, type TEXT, titre TEXT, corps TEXT, lien TEXT, cible_role TEXT, cible_user_id INTEGER, cree_par TEXT, section TEXT)']) { try { db.exec(s); } catch { /* */ } }
 migrerAbsences(db);
