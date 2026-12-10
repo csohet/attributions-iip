@@ -19,7 +19,7 @@
  */
 import db from '../db/index.js';
 import { normCode } from './dossiersFwb.js';
-import { motsClesDe } from './motsClesDossiers.js';
+import { motsClesDe, analyseDe } from './motsClesDossiers.js';
 
 /* ── LES MOTS ──────────────────────────────────────────────────────────── */
 const VIDES = new Set(`a au aux avec ce ces cet cette dans de des du elle en et eux il ils je la le les leur leurs lui ma mais me
@@ -92,14 +92,16 @@ function rubriques(texte) {
   return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.join('\n')]));
 }
 
-function champsDe(titre, det, texte, acquisListe = [], cles = []) {
+// Les mots-clés et, quand l'analyse existe, ses métiers et compétences ESCO : ils pèsent comme des mots-clés.
+const clesFond = code => { const A = analyseDe(code); return [...motsClesDe(code), ...(A ? [...A.metiers, ...A.competences].map(x => x.libelle) : [])]; };
+function champsDe(titre, det, texte, acquisListe = [], cles = [], synthese = '') {
   const R = rubriques(det);
   const acquis = R["Acquis d'apprentissage"] || acquisListe.join('\n');
   const programme = R.Programme || '';
   const finalites = R['Finalités'] || '';
   // Le reste : le texte entier, moins ce qui est déjà compté dans un champ plus lourd.
   const deja = acquis.length + programme.length + finalites.length;
-  return { titre, cles: cles.join('\n'), acquis, programme, finalites, reste: deja ? (texte && texte.length > deja * 1.5 ? texte : '') : (texte || '') };
+  return { titre, cles: cles.join('\n'), acquis, programme, finalites: [finalites, synthese].filter(Boolean).join('\n'), reste: deja ? (texte && texte.length > deja * 1.5 ? texte : '') : (texte || '') };
 }
 
 let INDEX = null;
@@ -122,7 +124,7 @@ function construire() {
     docs.push({ ref: String(d.id), source: 'cpeons', reseau: d.reseau || 'CPEONS', type: d.type, code: d.code, code_norm: d.code_norm, libelle: d.libelle,
       niveau: d.niveau, per_eleves: d.per_eleves, per_prof: d.per_prof, ects: a?.ue?.ects ?? null, date_approbation: d.date_approbation,
       archive: !!d.archive_source, disparu: !!d.disparu_le, lu: !!d.texte,
-      mots_cles: motsClesDe(d.code), champs: champsDe(titre, a?.ue?.ue_det, d.texte, (a?.acquis || []).map(x => x.description), motsClesDe(d.code)) });
+      mots_cles: motsClesDe(d.code), champs: champsDe(titre, a?.ue?.ue_det, d.texte, (a?.acquis || []).map(x => x.description), clesFond(d.code), analyseDe(d.code)?.synthese || '') });
   }
   // Les dossiers de Lucie dont le CPEONS n'a pas le texte : la dernière année qui a un dossier importé.
   try {
@@ -135,7 +137,7 @@ function construire() {
       docs.push({ ref: `lucie:${u.ue_num}:${u.annee}`, source: 'lucie', reseau: 'Lucie', type: 'ue', code: u.ue_code_fwb, code_norm: code, libelle: u.ue_nom,
         niveau: u.ue_niveau, per_eleves: u.ue_per_etudiants, per_prof: null, ects: u.ects ?? null, date_approbation: null,
         archive: false, disparu: false, lu: true, ue_num: u.ue_num, annee: u.annee,
-        mots_cles: motsClesDe(u.ue_code_fwb), champs: champsDe(u.ue_nom, u.ue_dp, u.ue_dp.replace(/^#+\s*/gm, ''), [], motsClesDe(u.ue_code_fwb)) });
+        mots_cles: motsClesDe(u.ue_code_fwb), champs: champsDe(u.ue_nom, u.ue_dp, u.ue_dp.replace(/^#+\s*/gm, ''), [], clesFond(u.ue_code_fwb), analyseDe(u.ue_code_fwb)?.synthese || '') });
     }
   } catch { /* colonne absente */ }
 
@@ -237,7 +239,7 @@ export function chercherProjet({ description = '', motsCles = '', type = '', per
   const directs = [...T].filter(([, t]) => !t.famille).map(([r]) => r);
   const resultats = candidats.slice(0, limite).map(({ d, score, portes }) => ({
     ref: d.ref, source: d.source, reseau: d.reseau, type: d.type, code: d.code, libelle: d.libelle, niveau: d.niveau, per_eleves: d.per_eleves,
-    per_prof: d.per_prof, ects: d.ects, date_approbation: d.date_approbation, archive: d.archive, lu: d.lu, mots_cles: d.mots_cles,
+    per_prof: d.per_prof, ects: d.ects, date_approbation: d.date_approbation, archive: d.archive, lu: d.lu, mots_cles: d.mots_cles, synthese: analyseDe(d.code)?.synthese || '',
     pertinence: Math.round(100 * score / max),
     mots: [...new Set(portes.map(r => T.get(r).mot))],
     couverture: directs.length ? Math.round(100 * directs.filter(r => d.tf.has(r)).length / directs.length) : 0,

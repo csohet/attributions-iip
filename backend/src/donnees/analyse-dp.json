@@ -1,0 +1,3832 @@
+{
+ "221216U41D2": {
+  "synthese": "Placé en entreprise industrielle, en centre de recherche ou en bureau d’études sous la direction d’un ingénieur, l’étudiant conçoit et défend un projet de stage en électronique. Il analyse des problèmes de production ou de maintenance et propose des solutions qui tiennent compte des contraintes techniques, économiques et humaines. Il lit la documentation technique en anglais, applique les règles de sécurité et s’intègre dans une équipe. Niveau master d’ingénieur industriel.",
+  "mots_cles": [
+   "électronique",
+   "ingénieur industriel",
+   "maintenance électronique",
+   "production industrielle",
+   "projet de stage",
+   "règles de sécurité",
+   "documentation technique en anglais",
+   "bureau d’études",
+   "centre de recherche",
+   "stage en entreprise"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4d34a9ee-2653-4da0-bef7-f59294577224",
+    "libelle": "ingénieur électronicien/ingénieure électronicienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/14832d87-2f2f-4895-b290-e4760ebae42a",
+    "libelle": "résoudre des problèmes techniques"
+   }
+  ],
+  "proches": [
+   "224207U41D2"
+  ]
+ },
+ "981201S36D2": {
+  "synthese": "La section prépare les enseignants à donner le cours de philosophie et de citoyenneté dans le fondamental ou le secondaire, conformément au décret « titres et fonctions » de 2014. Elle combine une formation pédagogique et didactique, une formation disciplinaire et épistémologique adaptée au niveau visé, et des activités professionnelles en classe. Elle mène au Certificat en didactique du cours de philosophie et de citoyenneté. Niveau supérieur de type court.",
+  "mots_cles": [
+   "philosophie",
+   "citoyenneté",
+   "didactique",
+   "enseignement fondamental",
+   "enseignement secondaire",
+   "épistémologie",
+   "éthique",
+   "décret titres et fonctions",
+   "pratique en classe",
+   "titre pédagogique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/e8b93ce7-e39b-4261-a25a-9b84764eb724",
+    "libelle": "professeur de philosophie/professeure de philosophie"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/5bd0ae67-9614-4498-9e08-e3f7914279dd",
+    "libelle": "enseigner la philosophie"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/f0699875-51da-48d2-bc92-54b0749baef1",
+    "libelle": "élaborer un plan de cours"
+   }
+  ],
+  "proches": [
+   "981202U36D2"
+  ]
+ },
+ "981202U36D2": {
+  "synthese": "Destinée aux enseignants qui donnent le cours de philosophie et de citoyenneté au secondaire inférieur, l’UE travaille les notions et les fondements de la philosophie, de l’éthique et du processus démocratique. Sur deux situations de classe, l’enseignant identifie les concepts et les présupposés idéologiques d’un discours, construit un raisonnement critique et argumenté et en reconnaît les limites. Elle développe le questionnement philosophique, le pluralisme des convictions et la décentration. Niveau supérieur de type court.",
+  "mots_cles": [
+   "philosophie",
+   "éthique",
+   "citoyenneté",
+   "processus démocratique",
+   "épistémologie",
+   "argumentation",
+   "pensée critique",
+   "pluralisme des convictions",
+   "secondaire inférieur",
+   "questionnement philosophique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/e8b93ce7-e39b-4261-a25a-9b84764eb724",
+    "libelle": "professeur de philosophie/professeure de philosophie"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/5bd0ae67-9614-4498-9e08-e3f7914279dd",
+    "libelle": "enseigner la philosophie"
+   }
+  ],
+  "proches": [
+   "981201S36D2"
+  ]
+ },
+ "980400S36D1": {
+  "synthese": "La section forme le coordinateur qualité d’un établissement d’enseignement de la Fédération Wallonie-Bruxelles, qui pilote avec la direction une démarche d’amélioration continue. Il apprend à exploiter des données, à conduire des projets, à bâtir un plan de communication qualité et à coordonner les évaluations interne et externe. Il mobilise les équipes, accompagne le changement et assure une veille des bonnes pratiques. Certificat de niveau supérieur de type court (13 ECTS).",
+  "mots_cles": [
+   "coordination qualité",
+   "démarche qualité",
+   "amélioration continue",
+   "établissement scolaire",
+   "analyse de données",
+   "gestion de projets",
+   "plan de communication",
+   "évaluation interne",
+   "évaluation externe",
+   "conduite du changement",
+   "veille des bonnes pratiques"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/72b5b695-fe1c-4b21-97e4-fa3a680cab2e",
+    "libelle": "mettre en œuvre des systèmes de gestion de la qualité"
+   }
+  ],
+  "proches": []
+ },
+ "980500S36D1": {
+  "synthese": "Le conseiller technopédagogique accompagne enseignants, formateurs et directions dans l’intégration du numérique à l’enseignement. Il conçoit des scénarios pédagogiques utilisant les technologies, soutient la production de contenus plurimédias (webinaires, vidéos, visioconférence) et traduit les besoins des enseignants en solutions de formation en ligne. Il assure une veille technopédagogique et aide la direction à planifier les projets. Certificat de niveau 6, avec des options (ludification, vidéo pédagogique, comodal, robotique…).",
+  "mots_cles": [
+   "technopédagogie",
+   "numérique éducatif",
+   "formation en ligne",
+   "scénarios pédagogiques",
+   "production plurimédia",
+   "webinaires",
+   "vidéo pédagogique",
+   "enseignement comodal",
+   "accompagnement des enseignants",
+   "veille technopédagogique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/a9c30651-ccbc-4a80-900c-7880615cdf6e",
+    "libelle": "concepteur pédagogique/conceptrice pédagogique"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "980514S36D1"
+  ]
+ },
+ "980514S36D1": {
+  "synthese": "Destiné aux enseignants, chargés de cours et formateurs en fonction, ce certificat leur apprend à choisir et exploiter des outils numériques au service de l’enseignement, de l’apprentissage et de l’évaluation. Ils conçoivent, mettent en œuvre et évaluent des dispositifs pédagogiques numériques, différencient leur approche pour des groupes hétérogènes et partagent leurs pratiques avec leur équipe. Des options couvrent la vidéo pédagogique, l’enseignement à distance, les écrans interactifs ou la robotique. Niveau 6.",
+  "mots_cles": [
+   "numérique éducatif",
+   "outils numériques",
+   "technopédagogie",
+   "évaluation numérique",
+   "différenciation",
+   "enseignement à distance",
+   "écrans interactifs",
+   "programmation et robotique",
+   "dispositifs pédagogiques",
+   "enseignants en fonction"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/573d3f91-c81c-407e-a56d-0f3a63272b43",
+    "libelle": "adapter l’enseignement aux capacités des élèves"
+   }
+  ],
+  "proches": [
+   "980500S36D1"
+  ]
+ },
+ "753420S32D3": {
+  "synthese": "Le webdeveloper conçoit et réalise des applications web dynamiques, du HTML et des feuilles de style aux scripts côté client et côté serveur, en passant par les frameworks et les CMS. Il conçoit et exploite des bases de données, veille à la sécurité, à l’accessibilité, à la compatibilité des navigateurs et au référencement. Il utilise le versioning, les tests et le débogage, met les applications en production et en assure la maintenance. Brevet d’enseignement supérieur de 120 ECTS, avec stage et langue étrangère.",
+  "mots_cles": [
+   "développement web",
+   "HTML et CSS",
+   "JavaScript",
+   "scripts serveur",
+   "frameworks",
+   "CMS",
+   "bases de données SQL",
+   "accessibilité web",
+   "référencement",
+   "sécurité web",
+   "versioning",
+   "mise en production"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/c40a2919-48a9-40ea-b506-1f34f693496d",
+    "libelle": "développeur web/développeuse web"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/3cd569a2-4f88-4c1e-9995-8dce8c5e51a7",
+    "libelle": "JavaScript"
+   }
+  ],
+  "proches": [
+   "753460S32D1",
+   "753467U32D1",
+   "753400S32D2",
+   "753400U32D1"
+  ]
+ },
+ "753460S32D1": {
+  "synthese": "Le webdesigner UI/UX conçoit l’interface et l’expérience utilisateur d’applications web : analyse des besoins, maquettes graphiques, prototypes interactifs et navigation claire. Il intègre ses maquettes en pages statiques, adapte un thème de CMS, veille à l’accessibilité, à la compatibilité et au référencement, et participe aux tests utilisateurs. Il connaît les bases du développement frontend et backend et le droit du web. Brevet d’enseignement supérieur de 120 ECTS, avec stage et langue étrangère.",
+  "mots_cles": [
+   "design UX",
+   "design UI",
+   "prototypage interactif",
+   "maquettes graphiques",
+   "tests utilisateurs",
+   "accessibilité web",
+   "CMS",
+   "intégration HTML et CSS",
+   "développement frontend",
+   "droit du web",
+   "gestion de projet web"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/96e20037-0a25-4bf6-a25e-808d1605d890",
+    "libelle": "concepteur d’interface utilisateur/conceptrice d’interface utilisatrice"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/fd33c66c-70c4-40e6-b87c-5495bd3bf26e",
+    "libelle": "concevoir une interface utilisateur"
+   }
+  ],
+  "proches": [
+   "753420S32D3",
+   "753400S32D2",
+   "753467U32D1",
+   "753400U32D1"
+  ]
+ },
+ "753421U32D2": {
+  "synthese": "À partir d’un cahier des charges, l’étudiant modélise une base de données relationnelle, la crée dans un SGBD (tables, types de champs, clés primaires et étrangères, relations) et l’exploite par des requêtes SQL de sélection, d’ajout, de modification et de suppression. Il justifie ses choix de schéma et optimise ses requêtes. Cette UE sert de socle aux formations de développeur web. Niveau supérieur de type court.",
+  "mots_cles": [
+   "bases de données relationnelles",
+   "SGBD",
+   "SQL",
+   "modélisation de données",
+   "schéma relationnel",
+   "clés primaires et étrangères",
+   "requêtes",
+   "cahier des charges",
+   "développement web"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/c40a2919-48a9-40ea-b506-1f34f693496d",
+    "libelle": "développeur web/développeuse web"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/8d9ec84d-cf2d-4179-87bc-335cda54a427",
+    "libelle": "concepteur de bases de données /conceptrice de bases de données"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/598de5b0-5b58-4ea7-8058-a4bc4d18c742",
+    "libelle": "SQL"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/fbafa41f-cd05-4109-a649-8b44d306d779",
+    "libelle": "créer des modèles de données"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/29fb0fb5-dfc4-4098-ac9b-3a712000f48f",
+    "libelle": "gérer une base de données"
+   }
+  ],
+  "proches": [
+   "753422U32D1",
+   "753467U32D1"
+  ]
+ },
+ "753467U32D1": {
+  "synthese": "En stage dans les conditions réelles du métier de webdesigner, l’étudiant participe aux tâches de conception d’interfaces et de sites, sous convention de stage. Il développe son autonomie et sa capacité d’auto-évaluation, puis rédige un rapport d’activités décrivant le contexte professionnel. Le stage nourrit son épreuve intégrée. Il suppose de maîtriser déjà la création de sites statiques, un CMS et le développement frontend.",
+  "mots_cles": [
+   "stage",
+   "webdesign",
+   "design UI/UX",
+   "milieu professionnel",
+   "rapport de stage",
+   "convention de stage",
+   "CMS",
+   "développement frontend",
+   "auto-évaluation"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/96e20037-0a25-4bf6-a25e-808d1605d890",
+    "libelle": "concepteur d’interface utilisateur/conceptrice d’interface utilisatrice"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/fd33c66c-70c4-40e6-b87c-5495bd3bf26e",
+    "libelle": "concevoir une interface utilisateur"
+   }
+  ],
+  "proches": [
+   "753460S32D1",
+   "753422U32D1",
+   "753420S32D3",
+   "753400S32D2",
+   "753400U32D1"
+  ]
+ },
+ "713100S32D3": {
+  "synthese": "Le bachelier en droit constitue, tient et suit des dossiers juridiques standards pour des particuliers, des entreprises, des services publics ou des associations. Il recherche et vérifie la législation belge, européenne et internationale, la doctrine et la jurisprudence, analyse des situations concrètes et rédige rapports et correspondance juridique. La formation couvre le droit civil, administratif, fiscal, pénal, judiciaire, social, économique et des sociétés, avec la déontologie et deux langues. Niveau bachelier, dans le respect des mandats confiés.",
+  "mots_cles": [
+   "droit civil",
+   "droit administratif",
+   "droit fiscal",
+   "droit du travail et de la sécurité sociale",
+   "droit des sociétés",
+   "droit pénal",
+   "procédure judiciaire",
+   "recherche juridique",
+   "jurisprudence",
+   "correspondance juridique",
+   "déontologie juridique"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "713100S32D2",
+   "721500S32D2",
+   "721500S32D3",
+   "711101S32D4",
+   "711101S32D3"
+  ]
+ },
+ "713002U32D2": {
+  "synthese": "Face à des situations juridiques courantes, l’étudiant identifie les principes et règles déontologiques des professions juridiques exercées en entreprise, en profession libérale ou dans les services publics. Il les applique aux missions qui lui sont confiées et sait où vérifier et approfondir une question déontologique. Courte UE (20 périodes) du bachelier en droit, qui suppose les bases du droit constitutionnel et civil.",
+  "mots_cles": [
+   "déontologie",
+   "professions juridiques",
+   "secret professionnel",
+   "règles professionnelles",
+   "éthique professionnelle",
+   "sources du droit",
+   "services publics",
+   "professions libérales"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "713302U32D1",
+   "713100S32D3",
+   "718510U32D1",
+   "719301U32D1",
+   "713100S32D2"
+  ]
+ },
+ "914301U34D2": {
+  "synthese": "L’étudiant en optométrie analyse une situation de soin sous l’angle de la communication : contenu et relation, contexte culturel et social, état de santé du patient. Il adopte des attitudes qui installent une relation de confiance et adapte son intervention au bénéficiaire. Il relie des notions de psychologie générale, développementale, de la santé et de neuropsychologie à la pratique de l’optométrie. Niveau bachelier paramédical.",
+  "mots_cles": [
+   "communication soignant-patient",
+   "relation de confiance",
+   "psychologie de la santé",
+   "neuropsychologie",
+   "psychologie du développement",
+   "optométrie",
+   "écoute",
+   "contexte culturel"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/77b636e8-fab3-41a8-8022-1e0a354059dc",
+    "libelle": "faire preuve d’empathie"
+   }
+  ],
+  "proches": [
+   "914301U34D1"
+  ]
+ },
+ "714600U32D2": {
+  "synthese": "Épreuve finale du bachelier Sales Account Manager : l’étudiant rédige et défend oralement un travail de fin d’études portant sur le développement commercial d’un produit ou d’un service. Il analyse le marché et la distribution, justifie le positionnement stratégique et les techniques commerciales, établit le plan d’action et son budget et définit l’approche de la clientèle cible. Il mène devant le jury une négociation type à partir d’un dossier préparatoire et évalue ses propres forces en argumentation.",
+  "mots_cles": [
+   "vente",
+   "négociation commerciale",
+   "développement commercial",
+   "positionnement stratégique",
+   "analyse de marché",
+   "réseau de distribution",
+   "budget commercial",
+   "argumentaire de vente",
+   "clientèle cible",
+   "travail de fin d’études"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/71152876-b629-4a99-b9ea-0f25a0d07e4e",
+    "libelle": "négocier des contrats de vente"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/b011c8b4-76e1-4bbc-8bb9-1d205e7b618a",
+    "libelle": "analyse de marché"
+   }
+  ],
+  "proches": [
+   "771110U35D3",
+   "718222U32D1",
+   "961610U35D1",
+   "298230U31D2",
+   "714619U32D1"
+  ]
+ },
+ "711704S32D2": {
+  "synthese": "Ce bachelier de spécialisation prépare aux métiers du chiffre, selon les exigences des instituts professionnels comptables et fiscaux. Il approfondit la comptabilité (matières spéciales, consolidation, normes internationales), l’audit et le contrôle, l’évaluation d’entreprise et la fiscalité directe des sociétés, internationale, régionale et locale, ainsi que la TVA. Il couvre le droit des affaires, les normes professionnelles et la déontologie, avec une terminologie en langue étrangère. 60 ECTS.",
+  "mots_cles": [
+   "expertise comptable",
+   "fiscalité des sociétés",
+   "consolidation des comptes",
+   "normes IFRS",
+   "audit",
+   "évaluation d’entreprise",
+   "TVA",
+   "fiscalité internationale",
+   "fiscalité régionale et locale",
+   "droit des affaires",
+   "déontologie professionnelle"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/caafca69-9faa-4850-8930-a3fa07fea4e6",
+    "libelle": "expert-comptable/experte-comptable"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/4a460161-eaea-4fe2-bd0e-164ccc635be1",
+    "libelle": "états financiers"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/89ff28d6-342c-435d-83aa-83e71dbbbc96",
+    "libelle": "réaliser des audits financiers"
+   }
+  ],
+  "proches": [
+   "711705S32D2",
+   "715702S32D2",
+   "713100S32D2",
+   "715715S32D2"
+  ]
+ },
+ "711705S32D2": {
+  "synthese": "Ce bachelier de spécialisation développe une expertise en fiscalité, conformément aux exigences des instituts professionnels du chiffre. Il approfondit l’impôt des sociétés et des personnes physiques, la TVA, la fiscalité internationale, régionale et locale, et la planification fiscale internationale. Il apporte les principes juridiques de la fiscalité, le droit des affaires, les normes professionnelles et la déontologie, avec une terminologie en langue étrangère. 60 ECTS.",
+  "mots_cles": [
+   "fiscalité directe",
+   "impôt des sociétés",
+   "impôt des personnes physiques",
+   "TVA",
+   "fiscalité internationale",
+   "planification fiscale",
+   "fiscalité régionale et locale",
+   "droit fiscal",
+   "droit des affaires",
+   "déontologie professionnelle"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/59c22779-4d89-4bc9-ba8b-d64bea236723",
+    "libelle": "fiscaliste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d669af41-756c-48d9-a286-1443253f54b1",
+    "libelle": "législation fiscale"
+   }
+  ],
+  "proches": [
+   "711704S32D2",
+   "715702S32D2",
+   "713100S32D2",
+   "711101S32D3",
+   "711101S32D4"
+  ]
+ },
+ "715702S32D2": {
+  "synthese": "Le diplômé participe activement à la gestion d’une entreprise d’économie sociale (coopérative, entreprise d’insertion, association) en en défendant les valeurs propres. Il en définit les orientations stratégiques, conduit ses projets et gère ses aspects comptables, financiers, fiscaux et juridiques. Il pilote les ressources humaines, le marketing social et la communication interne et externe, avec un stage en entreprise. Bachelier de spécialisation, 60 ECTS.",
+  "mots_cles": [
+   "économie sociale",
+   "gestion stratégique",
+   "conduite de projet",
+   "marketing social",
+   "gestion des ressources humaines",
+   "gestion comptable et financière",
+   "cadre juridique",
+   "communication interne et externe",
+   "entreprise d’insertion",
+   "éthique"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ba2c6181-b036-40b4-8f6d-51499463ccbb",
+    "libelle": "élaborer des stratégies d’entreprise"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/21c5790c-0930-4d74-b3b0-84caf5af12ea",
+    "libelle": "gérer des budgets"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/279a4b1d-21df-4d78-9f4d-324c73fd7536",
+    "libelle": "gérer les ressources humaines"
+   }
+  ],
+  "proches": [
+   "715715S32D2",
+   "711704S32D2",
+   "711705S32D2",
+   "823000S34D2",
+   "951020S36D1"
+  ]
+ },
+ "715715S32D2": {
+  "synthese": "La section prépare aux fonctions d’encadrement du secteur non-marchand : chef éducateur, sous-directeur ou directeur d’un service d’hébergement, d’accueil de jour ou d’aide en milieu de vie (handicap, aide à la jeunesse, insertion). Le cadre y apprend le management et la gestion des ressources humaines, y compris l’évaluation, les outils comptables et budgétaires et les réglementations du secteur social. Il conçoit et conduit des projets et leur financement, dans un questionnement éthique. Bachelier de spécialisation.",
+  "mots_cles": [
+   "secteur non-marchand",
+   "management",
+   "gestion des ressources humaines",
+   "gestion budgétaire",
+   "législation sociale",
+   "conduite de projet",
+   "financement de projets",
+   "aide à la jeunesse",
+   "handicap",
+   "direction d’institution"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/cb668e89-6ef5-4ff3-ab4a-506010e7e70b",
+    "libelle": "gérer une équipe"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/21c5790c-0930-4d74-b3b0-84caf5af12ea",
+    "libelle": "gérer des budgets"
+   }
+  ],
+  "proches": [
+   "715702S32D2",
+   "715721U35D1",
+   "823000S34D2",
+   "951020S36D1",
+   "711704S32D2"
+  ]
+ },
+ "823000S34D2": {
+  "synthese": "Réservée aux infirmiers bacheliers et aux sages-femmes, la section prépare à la fonction d’infirmier en chef. Le cadre de santé organise l’activité d’une unité de soins en coordonnant le personnel et le matériel selon la politique de l’institution et les besoins des patients. Il gère les ressources humaines du secteur de la santé, coordonne les soins et accompagne le changement. Bachelier de spécialisation de 75 ECTS, avec stage.",
+  "mots_cles": [
+   "cadre de santé",
+   "infirmier en chef",
+   "unité de soins",
+   "gestion des ressources humaines",
+   "gestion des ressources matérielles",
+   "coordination des soins",
+   "politique de santé",
+   "conduite du changement",
+   "institution hospitalière",
+   "management infirmier"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/339ac029-066a-4985-9f9d-b3d7c8fea0bb",
+    "libelle": "gérer le personnel"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/71480db1-a706-47f9-952f-bdc5036e3df3",
+    "libelle": "coordonner des soins"
+   }
+  ],
+  "proches": [
+   "949000S34D2",
+   "823200S34D1",
+   "715715S32D2",
+   "823005U34D1",
+   "715702S32D2"
+  ]
+ },
+ "823200S34D1": {
+  "synthese": "Pour le personnel qui accompagne des personnes âgées à domicile, en maison de repos, en hôpital ou en psychogériatrie, la section apprend à poser un diagnostic gérontologique et à bâtir une intervention au service du projet de vie de la personne. Elle mobilise la psychologie et la psychogériatrie, le droit et les politiques du vieillissement, les réseaux de soins, la qualité de vie et l’intergénérationnel. Elle développe une réflexion éthique sur l’accompagnement et le travail en équipe. Bachelier de spécialisation, 75 ECTS.",
+  "mots_cles": [
+   "gérontologie",
+   "personnes âgées",
+   "vieillissement",
+   "psychogériatrie",
+   "maison de repos",
+   "qualité de vie",
+   "projet de vie",
+   "réseaux de soins",
+   "législation du vieillissement",
+   "intergénérationnel",
+   "éthique de l’accompagnement"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "986202U35D1",
+   "949000S34D2",
+   "823000S34D2",
+   "951020S36D1"
+  ]
+ },
+ "949000S34D2": {
+  "synthese": "Pour les professionnels de l’éducatif, du social, du pédagogique ou de la santé confrontés à la santé mentale, la section approfondit la psychopathologie et les approches thérapeutiques. Elle apprend à accueillir et analyser en équipe les demandes des bénéficiaires, à mener un entretien, à gérer les conflits de groupe et à travailler en interdisciplinarité dans les limites de son champ. Elle couvre le droit et les institutions de santé mentale et l’éthique, avec deux stages. Bachelier de spécialisation, 90 ECTS.",
+  "mots_cles": [
+   "psychopathologie",
+   "santé mentale",
+   "entretien",
+   "approches thérapeutiques",
+   "interdisciplinarité",
+   "gestion des conflits",
+   "éthique en santé mentale",
+   "institutions psychiatriques",
+   "travail en équipe"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/96de2e86-e287-41f2-88ab-15a2343afc6f",
+    "libelle": "gérer les conflits"
+   }
+  ],
+  "proches": [
+   "949008U34D1",
+   "823000S34D2",
+   "823200S34D1",
+   "951020S36D1",
+   "715702S32D2"
+  ]
+ },
+ "951010S36D1": {
+  "synthese": "La section forme à l’intervention en thérapie familiale systémique. L’intervenant décode les interactions et les problématiques relationnelles d’une famille, formule des hypothèses interactionnelles et construit une intervention avec ses indicateurs d’évaluation. Il utilise la crise comme levier de changement, mobilise la famille et le réseau, y compris en contexte psychomédical, social ou d’aide contrainte. Bachelier de spécialisation, avec stages.",
+  "mots_cles": [
+   "thérapie familiale",
+   "approche systémique",
+   "théorie des systèmes",
+   "interactions familiales",
+   "crise et changement",
+   "aide contrainte",
+   "travail en réseau",
+   "contexte psycho-médical",
+   "hypothèses interactionnelles"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/9cda1c7c-ba07-4381-b831-1bb346ff865f",
+    "libelle": "conseiller conjugal/conseillère conjugale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "951020S36D1"
+  ]
+ },
+ "993000S35D1": {
+  "synthese": "Réservée aux titulaires d’un bachelier ou d’un master, la section prépare à la fonction de médiateur, selon les critères d’agrément de la Commission fédérale de médiation (familial, social, civil et commercial). Le médiateur crée un espace tiers impartial et confidentiel, pratique l’écoute active, identifie les besoins des parties et les aide à construire elles-mêmes des solutions. Il rédige les protocoles d’accord et entretient une pratique réflexive par la supervision et l’intervision. Bachelier de spécialisation.",
+  "mots_cles": [
+   "médiation",
+   "gestion des conflits",
+   "écoute active",
+   "impartialité",
+   "confidentialité",
+   "protocole d’accord",
+   "médiation familiale",
+   "médiation civile et commerciale",
+   "Commission fédérale de médiation",
+   "supervision"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/96de2e86-e287-41f2-88ab-15a2343afc6f",
+    "libelle": "gérer les conflits"
+   }
+  ],
+  "proches": [
+   "954300U35D1"
+  ]
+ },
+ "156205U31D1": {
+  "synthese": "À partir de cas environnementaux réels (pollution, biodiversité, transport, aménagement du territoire), l’étudiant présente une problématique sous ses angles technique, réglementaire et socio-économique. Il identifie les objectifs et les stratégies de chaque acteur, anime un débat, argumente indépendamment de ses propres valeurs et propose éventuellement un consensus. L’UE prépare l’épreuve intégrée et aboutit à un rapport critique.",
+  "mots_cles": [
+   "environnement",
+   "étude de cas",
+   "pollution",
+   "biodiversité",
+   "aménagement du territoire",
+   "transport",
+   "acteurs environnementaux",
+   "animation de débat",
+   "argumentation",
+   "consensus"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/689ab3c4-aa1d-4fc6-9725-499326c9780d",
+    "libelle": "animer un débat"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/87de6e49-ca1c-42a4-8751-5ff0b991966b",
+    "libelle": "négocier avec des parties prenantes"
+   }
+  ],
+  "proches": [
+   "286113U31D1"
+  ]
+ },
+ "951020S36D1": {
+  "synthese": "La section apprend aux travailleurs sociaux à intervenir selon l’approche systémique dans des situations professionnelles complexes, y compris sous mandat et au sein d’organisations. Ils maîtrisent le cadre théorique et méthodologique de la systémique pour proposer, justifier et évaluer des interventions qui produisent un changement. Ils développent une réflexion critique et éthique et une prise de recul sur leur place dans les systèmes. Bachelier de spécialisation, 90 ECTS, avec stages.",
+  "mots_cles": [
+   "approche systémique",
+   "travail social",
+   "intervention sous mandat",
+   "systèmes complexes",
+   "organisations",
+   "méthodologie de l’intervention",
+   "théorie des systèmes",
+   "éthique",
+   "pratique réflexive"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "951010S36D1",
+   "949000S34D2",
+   "823200S34D1",
+   "715702S32D2",
+   "715715S32D2"
+  ]
+ },
+ "721500S32D4": {
+  "synthese": "L’assistant de direction gère les aspects administratifs d’une organisation à l’aide des outils bureautiques et de communication, organise des événements et participe à la gestion des ressources humaines et à la communication commerciale. Il connaît le contexte économique, le management, la comptabilité, la fiscalité et le droit appliqué. Il communique dans au moins deux langues étrangères, avec confidentialité, fiabilité et pro-activité. Bachelier.",
+  "mots_cles": [
+   "assistanat de direction",
+   "organisation administrative",
+   "traitement de texte",
+   "bureautique",
+   "organisation d’événements",
+   "communication écrite et orale",
+   "langues étrangères",
+   "ressources humaines",
+   "comptabilité et fiscalité",
+   "droit appliqué",
+   "confidentialité"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2a04a1df-a3b9-403e-a245-e7f93fdddd44",
+    "libelle": "assistant de direction/assistante de direction"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ab986bc4-df92-4351-9ac1-aa75af943cf7",
+    "libelle": "effectuer des tâches administratives"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/81633a44-f1db-4a01-a940-804c6905e330",
+    "libelle": "utiliser un logiciel de traitement de texte"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/7ec3c77b-1955-4397-9bd3-7b7b9d0b8531",
+    "libelle": "gérer des agendas"
+   }
+  ],
+  "proches": [
+   "721500S32D2",
+   "721500S32D3",
+   "721400S32D2",
+   "713100S32D2",
+   "718400S32D2"
+  ]
+ },
+ "713008U32D3": {
+  "synthese": "L’étudiant distingue les responsabilités morale, pénale, contractuelle, extracontractuelle et sans faute, et applique les principes de la responsabilité civile extracontractuelle. Face à des cas d’indemnisation de victimes d’accidents, il identifie les éléments constitutifs de la responsabilité, utilise le tableau indicatif des indemnités et applique législation et jurisprudence en justifiant ses choix. Niveau supérieur de type court.",
+  "mots_cles": [
+   "responsabilité civile",
+   "responsabilité extracontractuelle",
+   "responsabilité contractuelle",
+   "indemnisation",
+   "tableau indicatif",
+   "victimes d’accidents",
+   "jurisprudence",
+   "droit des assurances"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": []
+ },
+ "716422U32D2": {
+  "synthese": "À partir des états financiers (bilan, compte de résultat, cash-flow, consolidation), l’étudiant détecte les risques de rentabilité, de liquidité et de solvabilité d’une entreprise par les ratios et la comparaison sectorielle. Il repère les risques de surévaluation d’actifs, hors bilan, fiscaux, de taux, de change et sociaux, nationaux comme internationaux. Il vérifie le contrôle interne et évalue les risques liés aux investissements. Niveau supérieur de type court.",
+  "mots_cles": [
+   "risques financiers",
+   "analyse financière",
+   "états financiers",
+   "ratios",
+   "rentabilité",
+   "liquidité",
+   "solvabilité",
+   "risque de change",
+   "risque de taux",
+   "contrôle interne",
+   "investissements"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/8d586ee9-0ab1-4155-a3b0-2ca786c8e48c",
+    "libelle": "analyste financier/analyste financière"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/eb8babfb-ab91-4937-a032-6a79f82e9b7f",
+    "libelle": "analyser le risque financier"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/4a460161-eaea-4fe2-bd0e-164ccc635be1",
+    "libelle": "états financiers"
+   }
+  ],
+  "proches": [
+   "716440U32D1"
+  ]
+ },
+ "716440U32D1": {
+  "synthese": "L’étudiant approfondit les assurances techniques (tous risques chantier, RC décennale, bris de machine, tous risques électroniques, cyberrisques), l’incendie risques spéciaux et les pertes d’exploitation. Il analyse les besoins d’un client, propose une couverture et sa tarification, explique l’étendue et les limites des garanties et règle un sinistre en justifiant ses options. Formation de l’intermédiaire ou du gestionnaire en assurances, niveau supérieur de type court.",
+  "mots_cles": [
+   "assurance incendie",
+   "risques spéciaux",
+   "pertes d’exploitation",
+   "assurances techniques",
+   "tous risques chantier",
+   "RC décennale",
+   "bris de machine",
+   "cyberrisques",
+   "tarification",
+   "règlement de sinistres"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/a198de8c-24b1-4002-982f-a57ae6d6c19c",
+    "libelle": "courtier en assurances/courtière en assurances"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/e937449a-d9e0-4ab7-9ea5-4d3ac673be6d",
+    "libelle": "souscripteur en assurances/souscriptrice en assurances"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/3dde5918-f4c6-4d46-9d6f-c7b2865f594f",
+    "libelle": "analyser des besoins en assurance"
+   }
+  ],
+  "proches": [
+   "716426U32D1",
+   "716422U32D2"
+  ]
+ },
+ "200614U41D2": {
+  "synthese": "L’ingénieur étudie les incidences environnementales des techniques de production à partir d’écobilans, d’études d’incidences et d’audits environnementaux. Il applique des méthodes pour réduire nuisances et consommations de matières et d’énergie, suit les procédés de récupération, de recyclage et de valorisation et choisit des technologies plus douces. Il présente et défend ses conclusions avec un regard critique sur les enjeux globaux. Niveau master d’ingénieur industriel.",
+  "mots_cles": [
+   "environnement industriel",
+   "écobilan",
+   "analyse du cycle de vie",
+   "audit environnemental",
+   "étude d’incidences",
+   "recyclage",
+   "valorisation des déchets",
+   "efficacité énergétique",
+   "réduction des nuisances",
+   "techniques de production"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/a7358961-46d4-4715-ac1e-6148fd042510",
+    "libelle": "ingénieur environnement/ingénieure environnement"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "224207U41D2",
+   "260009U41D2"
+  ]
+ },
+ "224207U41D2": {
+  "synthese": "L’étudiant analyse des chaînes de transmission analogiques et numériques : fonctions de base, systèmes et protocoles de transmission. Il justifie le choix des composants, en déduit les performances électriques et protocolaires et dimensionne la chaîne. Il suit l’évolution technologique du domaine des télécommunications. Niveau master d’ingénieur industriel en électronique.",
+  "mots_cles": [
+   "télématique",
+   "télétransmissions",
+   "transmission numérique",
+   "transmission analogique",
+   "protocoles de transmission",
+   "chaîne de transmission",
+   "télécommunications",
+   "dimensionnement",
+   "électronique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/02eb0ae6-ecdd-4602-9c8e-60ffe6dbe1e2",
+    "libelle": "ingénieur de télécommunications/ingénieure de télécommunications"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "224213U41D1",
+   "200614U41D2",
+   "260009U41D2",
+   "221216U41D2"
+  ]
+ },
+ "260009U41D2": {
+  "synthese": "À partir de plans, d’installations industrielles et de mesures, l’étudiant applique la mécanique des fluides et la thermodynamique aux machines à fluides : machines volumétriques, turbomachines, machines frigorifiques, pompes à chaleur et centrales thermiques. Il calcule leurs paramètres géométriques et de fonctionnement, modélise et simule leur comportement et vise une utilisation rationnelle de l’énergie. Niveau master d’ingénieur industriel.",
+  "mots_cles": [
+   "mécanique des fluides",
+   "thermodynamique",
+   "machines à fluides",
+   "turbomachines",
+   "pompes à chaleur",
+   "machines frigorifiques",
+   "centrales thermiques",
+   "modélisation",
+   "simulation",
+   "utilisation rationnelle de l’énergie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/579254cf-6d69-4889-9000-9c79dc568644",
+    "libelle": "ingénieur mécanicien/ingénieure mécanicienne"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/b2cede50-82bb-4684-9f11-1930e12ad672",
+    "libelle": "ingénieur en énergie/ingénieure en énergie"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/69bece91-c806-42ad-bde4-db28c7f8fc4b",
+    "libelle": "systèmes mécaniques"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/29bfe2cd-f011-4f94-a3aa-f77768e60460",
+    "libelle": "analyser des consommations d’énergie"
+   }
+  ],
+  "proches": [
+   "224207U41D2",
+   "200614U41D2",
+   "286108U31D1",
+   "268007U31D1"
+  ]
+ },
+ "824600S34D1": {
+  "synthese": "L’orthoptiste effectue de façon autonome les examens orthoptiques, en interprète les résultats et en fait rapport au médecin prescripteur. Il conçoit et mène un traitement orthoptique individuel, réalise les actes paramédicaux confiés en pratique ophtalmologique et accompagne patients et parents dans une prise en charge pluridisciplinaire. La formation part des sciences biomédicales (anatomie et physiologie du système visuel) et prépare aussi à la pratique indépendante. Bachelier paramédical.",
+  "mots_cles": [
+   "orthoptie",
+   "examen orthoptique",
+   "rééducation visuelle",
+   "vision binoculaire",
+   "système visuel",
+   "ophtalmologie",
+   "anatomie et physiologie",
+   "projet thérapeutique",
+   "prise en charge pluridisciplinaire",
+   "pratique indépendante"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/fd02e17b-05ea-4449-963d-95273199159d",
+    "libelle": "élaborer un plan de traitement"
+   }
+  ],
+  "proches": [
+   "824621U34D1"
+  ]
+ },
+ "756906U32D1": {
+  "synthese": "Dans une entreprise riche en données, l’étudiant recense les bases alimentées par l’activité, traduit les demandes d’analyse des clients internes en structures de données historiques et de résultats, et met au point des procédures ETL d’extraction, de transformation et de chargement. Il conçoit un entrepôt de données (datawarehouse), en garantit la continuité, la documentation et la révision, et chiffre les ressources à mobiliser. Niveau supérieur de type court, en informatique de gestion ou analyse de données.",
+  "mots_cles": [
+   "ETL",
+   "datawarehouse",
+   "entrepôt de données",
+   "intégration de données",
+   "data analysis",
+   "bases de données",
+   "valorisation des données",
+   "informatique décisionnelle",
+   "documentation technique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/d3edb8f8-3a06-47a0-8fb9-9b212c006aa2",
+    "libelle": "analyste de données"
+   }
+  ],
+  "competences": [],
+  "proches": []
+ },
+ "824607U34D1": {
+  "synthese": "L’étudiant décrit l’anatomie et le fonctionnement des grands systèmes du corps (nerveux, circulatoire, respiratoire, digestif, rénal, locomoteur, musculaire, immunitaire, endocrinien), avec un approfondissement de la tête, du cou, du globe oculaire et du lien entre oreille et œil. Il maîtrise les bases des tissus, de la biologie moléculaire et de la génétique et explique un problème d’embryologie ou d’hérédité. Cours de base du bachelier en orthoptie, avec un vocabulaire scientifique précis.",
+  "mots_cles": [
+   "anatomie",
+   "physiologie",
+   "biologie moléculaire",
+   "génétique",
+   "embryologie",
+   "système nerveux",
+   "histologie",
+   "globe oculaire",
+   "terminologie médicale"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/2806260f-6399-4add-8f11-070141423f9d",
+    "libelle": "terminologie médicale"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/9ec4252d-cbe8-4134-88fa-549dee1883f3",
+    "libelle": "anatomie humaine"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/51e53aff-6f8a-42ca-9cb9-47335130f4d7",
+    "libelle": "physiologie humaine"
+   }
+  ],
+  "proches": [
+   "914347U31D1"
+  ]
+ },
+ "824621U34D1": {
+  "synthese": "Assiste, en stage, un orthoptiste ou un ophtalmologiste dans trois domaines : la réfraction, l'assistance technique en ophtalmologie et la strabologie. L'étudiant accueille les patients, réalise les mesures préliminaires et des tests spécifiques, puis passe de l'observation guidée à une pratique de plus en plus autonome. Il présente des cas cliniques complets (anamnèse, bilan orthoptique, examens complémentaires, hypothèses, prise en charge) dans un rapport réflexif. Niveau bachelier, en milieu clinique.",
+  "mots_cles": [
+   "orthoptie",
+   "réfraction",
+   "strabologie",
+   "assistance technique en ophtalmologie",
+   "bilan orthoptique",
+   "cas clinique",
+   "anamnèse",
+   "examens complémentaires",
+   "accueil des patients",
+   "maître de stage"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/08591546-e9bc-47fc-97b3-8663b3713a5f",
+    "libelle": "rapports cliniques"
+   }
+  ],
+  "proches": [
+   "824600S34D1"
+  ]
+ },
+ "325300S31D3": {
+  "synthese": "Forme un bachelier capable de travailler en bureau d'études ou sur chantier, en génie civil ou en bâtiment, à un poste technique ou technico-commercial. Il analyse un projet sous ses aspects techniques, administratifs et budgétaires, prépare métrés, devis, cahiers des charges et plans, et assure le suivi d'un chantier jusqu'à la réception (planification, états d'avancement, coûts). Il fait le lien entre la direction, les sous-traitants, les fournisseurs et les équipes d'exécution, participe aux relevés topographiques et applique la réglementation. Il peut prendre des responsabilités d'encadrement.",
+  "mots_cles": [
+   "construction",
+   "génie civil",
+   "bâtiment",
+   "bureau d'études",
+   "conduite de chantier",
+   "métré",
+   "devis",
+   "cahier des charges",
+   "planification de chantier",
+   "topographie",
+   "voirie",
+   "marchés publics"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/12938d1a-eeb2-4b1e-a22b-f0bebeadfb73",
+    "libelle": "conducteur/conductrice d’installations de production d’hydroélectricité"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/fc1a75bb-70e3-4005-881f-7709bf7b0ed4",
+    "libelle": "superviser un chantier de construction"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/3d64b8fd-bb09-4d13-a3cf-300ed8909088",
+    "libelle": "rédiger un cahier des charges"
+   }
+  ],
+  "proches": [
+   "323107U31D1",
+   "326105U31D1"
+  ]
+ },
+ "326105U31D1": {
+  "synthese": "Explique la fonction et la mise en œuvre des éléments de construction dans le bâtiment, les ouvrages d'art et la voirie. L'étudiant emploie la terminologie technique du secteur, détaille les procédés de construction et exploite une documentation spécifique (fiches techniques, normes). C'est un socle technique de niveau bachelier pour les futurs techniciens de la construction, qui suppose déjà la connaissance des matériaux et des sols.",
+  "mots_cles": [
+   "technologie de la construction",
+   "bâtiment",
+   "génie civil",
+   "ouvrages d'art",
+   "voirie",
+   "éléments de construction",
+   "mise en œuvre",
+   "terminologie technique",
+   "documentation technique"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "325303U31D1",
+   "715809U32D1",
+   "323112U31D1",
+   "325300S31D3"
+  ]
+ },
+ "711505U32D1": {
+  "synthese": "Analyse de façon critique la situation comptable d'entités juridiques particulières, comme les ASBL ou les communes. L'étudiant repère les opérations propres à ces entités et les dispositions légales qui les régissent, à partir de la documentation usuelle. Il prolonge une comptabilité générale déjà maîtrisée (PCMN, exercice complet). Niveau bachelier en comptabilité.",
+  "mots_cles": [
+   "comptabilité",
+   "ASBL",
+   "comptabilité communale",
+   "entités juridiques particulières",
+   "droit comptable",
+   "PCMN",
+   "analyse critique des comptes",
+   "dispositions légales"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/eda0d957-3c3c-4139-b89a-a18bc9e18897",
+    "libelle": "comptable"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "983152U35D1"
+  ]
+ },
+ "914301U34D1": {
+  "synthese": "Prépare l'opticien ou l'optométriste à la relation avec la personne qui sollicite ses services et aux règles de sa profession. L'étudiant analyse une situation de communication pour établir la confiance, adapter son comportement à la psychologie du client et répondre à ses besoins dans le respect de la déontologie. Il apprend aussi à gérer son propre stress dans les situations difficiles et réfléchit aux relations avec les confrères et les autres professionnels. Niveau bachelier, sciences de la vision.",
+  "mots_cles": [
+   "déontologie",
+   "psychologie",
+   "communication",
+   "relation de confiance",
+   "gestion du stress",
+   "relation client",
+   "optométrie",
+   "optique",
+   "éthique professionnelle"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/0da516ee-e70e-4384-be13-f5ff80be8127",
+    "libelle": "communiquer avec des clients"
+   }
+  ],
+  "proches": [
+   "914301U34D2",
+   "914347U31D1"
+  ]
+ },
+ "914307U34D1": {
+  "synthese": "Résout des problèmes d'optique physique et d'optique instrumentale, en choisissant la méthode adaptée et en validant les résultats. L'étudiant décrit un instrument d'optique et en calcule les grandeurs (images, champ, pouvoir séparateur, clarté). Il applique l'optique ondulatoire aux couches antireflets, aux filtres polarisants, aux mesures interférentielles, à la diffraction et aux réseaux. Base scientifique de niveau bachelier pour l'optique-optométrie.",
+  "mots_cles": [
+   "optique physique",
+   "optique instrumentale",
+   "instruments d'optique",
+   "polarisation",
+   "interférences",
+   "diffraction",
+   "couches antireflets",
+   "pouvoir séparateur",
+   "lumière",
+   "optométrie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/f8bd915e-8424-469f-bab8-e64fc2e4c2dd",
+    "libelle": "instruments optiques"
+   }
+  ],
+  "proches": [
+   "914347U31D1"
+  ]
+ },
+ "730144U32D3": {
+  "synthese": "Comprend et utilise le néerlandais standard, à l'oral et à l'écrit, dans des situations professionnelles liées à la recherche documentaire. L'étudiant mène en néerlandais des recherches sur des ressources générales, économiques, professionnelles ou multimédias, et les commente en français. Il lit des messages techniques, notamment dans le domaine informatique, rédige des écrits cohérents et prend part à un entretien professionnel. Niveau supérieur de type court.",
+  "mots_cles": [
+   "néerlandais",
+   "langue étrangère",
+   "recherche documentaire",
+   "compréhension de l'écrit",
+   "production écrite",
+   "compréhension de l'oral",
+   "expression orale",
+   "communication professionnelle"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/96ab25a3-c89b-43ea-833b-26b637c3b6ed",
+    "libelle": "comprendre le néerlandais écrit"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/cad4f44b-28a8-4448-86e5-7389e5ebf3eb",
+    "libelle": "néerlandais"
+   }
+  ],
+  "proches": [
+   "730291U31D1"
+  ]
+ },
+ "323112U31D1": {
+  "synthese": "Caractérise un type de construction et en nomme les éléments constitutifs, identifie les matériaux qui composent un bâtiment et décrit les voies de communication. L'étudiant distingue pierres naturelles, matériaux cuits et non cuits, liants, mortiers, bétons, bois, verre, métaux, matières synthétiques et composites. Il s'exprime avec la terminologie technique adéquate. Socle de connaissances générales en construction, de niveau supérieur de type court.",
+  "mots_cles": [
+   "matériaux de construction",
+   "technologie de la construction",
+   "béton",
+   "mortier",
+   "liants",
+   "bois",
+   "métaux",
+   "matériaux composites",
+   "voies de communication",
+   "terminologie technique"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "715809U32D1",
+   "326105U31D1"
+  ]
+ },
+ "714520S32D1": {
+  "synthese": "Conduit un projet de tourisme numérique et de marketing digital au service d'un territoire. L'étudiant définit une stratégie numérique de territoire, conçoit et produit des contenus de promotion, accompagne les acteurs touristiques, choisit les outils technologiques, pilote des prestataires externes et assure une veille du numérique. Le certificat (186 périodes) s'achève par un projet intégré, avec propositions stratégiques argumentées.",
+  "mots_cles": [
+   "e-tourisme",
+   "marketing digital",
+   "stratégie numérique de territoire",
+   "promotion touristique",
+   "production de contenus",
+   "veille numérique",
+   "acteurs touristiques",
+   "outils numériques",
+   "web-marketing"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6fcf4638-e7c7-4978-9302-9a7b63a3d57c",
+    "libelle": "responsable du marketing"
+   }
+  ],
+  "competences": [],
+  "proches": []
+ },
+ "741200S32D2": {
+  "synthese": "Forme des guides qui font découvrir à un groupe le patrimoine d'une région, d'une ville ou d'un site : histoire, art, gastronomie, folklore et richesses naturelles. Le guide prépare ses visites par une recherche documentaire, présente l'information de façon claire et vivante, gère le groupe, le temps et les imprévus, et collabore avec le chauffeur et les prestataires. Il conçoit aussi des itinéraires touristiques et évalue la qualité de ses prestations, en mobilisant des langues étrangères. Brevet d'enseignement supérieur.",
+  "mots_cles": [
+   "guidage touristique",
+   "guide régional",
+   "patrimoine",
+   "histoire de l'art",
+   "itinéraire touristique",
+   "animation de groupe",
+   "communication orale",
+   "accueil des publics",
+   "langues étrangères",
+   "tourisme"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/b476f45f-2c79-44d5-a4d7-fa357aa83074",
+    "libelle": "guide"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "743140S32D2",
+   "721500S32D2",
+   "743150S32D1",
+   "721500S32D3",
+   "714200S32D2"
+  ]
+ },
+ "660100S38D3": {
+  "synthese": "Forme des professionnels de la publicité qui conçoivent des stratégies de communication et des campagnes en fonction du marketing, du public cible et des médias. L'étudiant réalise les outils visuels et rédactionnels : rédactionnel publicitaire, logotype, graphisme et typographie, dessin et croquis, photographie, infographie et impression graphique. Il intègre le comportement du consommateur, l'analyse des médias, les droits d'auteur et la déontologie de la publicité. Bachelier artistique et technique, avec stages en agence.",
+  "mots_cles": [
+   "publicité",
+   "communication publicitaire",
+   "stratégie de communication",
+   "graphisme",
+   "typographie",
+   "logotype",
+   "infographie",
+   "rédaction publicitaire",
+   "photographie",
+   "analyse des médias",
+   "droit d'auteur",
+   "comportement du consommateur"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/b1ab3572-fa2f-4624-8eac-3c3d986d237b",
+    "libelle": "concepteur - rédacteur publicitaire/conceptrice - rédactrice publicitaire"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/69bcbb0a-8d80-4ecd-b0a4-9adea2a40de2",
+    "libelle": "graphiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "660106U38D1"
+  ]
+ },
+ "711101S32D4": {
+  "synthese": "Forme des comptables capables de tenir une comptabilité générale et analytique, d'informatiser les systèmes comptables et de contrôler les comptes annuels. Le bachelier traite la fiscalité des personnes physiques et des sociétés (IPP, TVA), participe à la politique de gestion, au contrôle interne et à la gestion budgétaire, et suit des dossiers d'opérations financières. Il s'appuie sur le droit civil, commercial, social et des sociétés, ainsi que sur des outils informatiques (tableur, bases de données, logiciels comptables).",
+  "mots_cles": [
+   "comptabilité générale",
+   "comptabilité analytique",
+   "TVA",
+   "impôt des personnes physiques",
+   "droit des sociétés",
+   "comptes annuels",
+   "contrôle interne",
+   "gestion budgétaire",
+   "stratégie financière",
+   "logiciels comptables",
+   "fiscalité"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/eda0d957-3c3c-4139-b89a-a18bc9e18897",
+    "libelle": "comptable"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/2ecf90f1-c511-464b-b26f-598d69182c70",
+    "libelle": "calculer un impôt"
+   }
+  ],
+  "proches": [
+   "711101S32D3",
+   "721500S32D2",
+   "721500S32D3",
+   "713100S32D2",
+   "718400S32D2"
+  ]
+ },
+ "713100S32D2": {
+  "synthese": "Forme des assistants juridiques qui constituent, tiennent et suivent des dossiers sur des problèmes juridiques courants rencontrés par les particuliers, les entreprises, les services publics et les associations. Le bachelier recherche et vérifie l'information dans les sources du droit belge, européen et international, la doctrine et la jurisprudence, analyse des situations concrètes et prépare des éléments de solution dans le cadre de son mandat. Il assume aussi des tâches administratives, fiscales et sociales, et gère la communication, dans le respect de la déontologie des professions juridiques.",
+  "mots_cles": [
+   "droit",
+   "assistant juridique",
+   "recherche juridique",
+   "jurisprudence",
+   "doctrine",
+   "sources du droit",
+   "gestion de dossiers",
+   "droit européen",
+   "déontologie",
+   "fiscalité",
+   "droit social"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "713100S32D3",
+   "721500S32D3",
+   "721500S32D2",
+   "711101S32D4",
+   "721500S32D4"
+  ]
+ },
+ "714200S32D2": {
+  "synthese": "Forme des responsables d'unité commerciale (magasin, agence, rayon) qui gèrent leur point de vente dans les limites fixées par l'entreprise. Ils suivent la relation client de la prospection au service après-vente, animent l'équipe de vente, gèrent l'offre de produits et la logistique, lancent des actions commerciales et rendent compte de leurs résultats (reporting). Ils mobilisent le comportement du consommateur, la gestion comptable, la législation commerciale et l'informatique. Brevet d'enseignement supérieur.",
+  "mots_cles": [
+   "gestion commerciale",
+   "unité commerciale",
+   "point de vente",
+   "relation client",
+   "animation d'équipe",
+   "merchandising",
+   "logistique",
+   "reporting",
+   "comportement du consommateur",
+   "prospection",
+   "service après-vente"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/544cd9cf-e2ee-4ac0-8a02-7147af6b97d7",
+    "libelle": "responsable commercial/responsable commerciale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "714205U32D1",
+   "721500S32D2",
+   "721500S32D3",
+   "718400S32D2",
+   "711101S32D4"
+  ]
+ },
+ "718400S32D2": {
+  "synthese": "Forme des conseillers en administration et gestion du personnel qui appliquent le droit du travail et la sécurité sociale dans l'entreprise. Ils participent à la rédaction des contrats de travail, gèrent la rémunération et les avantages légaux et extra-légaux, collectent les données du bilan social et utilisent des logiciels de paie. Ils collaborent à la politique du personnel, au développement des ressources humaines et à la communication interne. Brevet d'enseignement supérieur.",
+  "mots_cles": [
+   "gestion du personnel",
+   "administration du personnel",
+   "paie",
+   "droit du travail",
+   "sécurité sociale",
+   "contrat de travail",
+   "bilan social",
+   "ressources humaines",
+   "rémunération",
+   "avantages extra-légaux",
+   "logiciel de paie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/d8ed1703-9c03-4ea0-83cc-b6169bc54ffd",
+    "libelle": "assistant ressources humaines/assistante ressources humaines"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/08fe5910-8c4c-4679-a988-eb2ded3c4909",
+    "libelle": "législation sociale"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/9df34bc3-25d4-4452-a896-4d19b94ef896",
+    "libelle": "gérer l’administration du personnel"
+   }
+  ],
+  "proches": [
+   "721500S32D3",
+   "721500S32D2",
+   "711101S32D4",
+   "711101S32D3",
+   "713100S32D2"
+  ]
+ },
+ "721500S32D3": {
+  "synthese": "Forme des assistants de direction qui organisent le travail administratif d'un dirigeant à l'aide des outils de l'information et de la communication. Ils organisent les événements de l'entreprise, participent à la gestion des ressources humaines et à la politique de communication, et communiquent dans au moins deux langues étrangères. Ils relient leurs pratiques au contexte économique, à la gestion des organisations et à leurs fondements juridiques (droit civil, commercial, social, comptabilité et fiscalité). Niveau bachelier.",
+  "mots_cles": [
+   "assistant de direction",
+   "secrétariat",
+   "bureautique",
+   "organisation d'événements",
+   "communication d'entreprise",
+   "langues étrangères",
+   "ressources humaines",
+   "droit des affaires",
+   "comptabilité",
+   "gestion administrative"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2a04a1df-a3b9-403e-a245-e7f93fdddd44",
+    "libelle": "assistant de direction/assistante de direction"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/7ec3c77b-1955-4397-9bd3-7b7b9d0b8531",
+    "libelle": "gérer des agendas"
+   }
+  ],
+  "proches": [
+   "721500S32D2",
+   "721500S32D4",
+   "721400S32D2",
+   "718400S32D2",
+   "711101S32D4"
+  ]
+ },
+ "753400S32D2": {
+  "synthese": "Forme des webdesigners qui créent l'identité visuelle, l'interface et la charte graphique d'un site web en concertation avec l'équipe éditoriale. Ils réalisent des éléments graphiques fixes ou animés, en deux ou trois dimensions, en respectant le schéma de navigation, et cherchent l'équilibre entre esthétique et contraintes techniques. Ils dialoguent avec les chefs de projet et les informaticiens sur l'ergonomie, l'interactivité, l'animation et la législation, se tiennent à jour des standards du web et communiquent aussi dans une autre langue. Brevet d'enseignement supérieur.",
+  "mots_cles": [
+   "webdesign",
+   "charte graphique",
+   "interface utilisateur",
+   "ergonomie",
+   "animation",
+   "infographie",
+   "3D",
+   "identité visuelle",
+   "standards du web",
+   "multimédia",
+   "retouche d'images"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/69bcbb0a-8d80-4ecd-b0a4-9adea2a40de2",
+    "libelle": "graphiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/fd33c66c-70c4-40e6-b87c-5495bd3bf26e",
+    "libelle": "concevoir une interface utilisateur"
+   }
+  ],
+  "proches": [
+   "753400U32D1",
+   "753460S32D1",
+   "753467U32D1",
+   "753420S32D3",
+   "753422U32D1"
+  ]
+ },
+ "987000S35D2": {
+  "synthese": "Forme des animateurs en éducation permanente qui accompagnent des groupes dans des projets d'action collective, en vue d'une société plus égalitaire et plus solidaire. L'animateur favorise l'accueil et l'échange entre groupes différents, analyse avec eux une situation insatisfaisante à l'aide de la philosophie, de l'économie, de la sociologie, du droit et de l'analyse politique, puis les aide à construire méthodes, stratégies et plans d'action. Il identifie les acteurs et partenaires d'un enjeu et joue un rôle de vecteur de changement. Brevet d'enseignement supérieur.",
+  "mots_cles": [
+   "éducation permanente",
+   "action collective",
+   "animation de groupes",
+   "citoyenneté",
+   "analyse critique",
+   "sociologie",
+   "analyse politique",
+   "secteur associatif",
+   "travail en réseau",
+   "changement social"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/09a9a956-db70-436f-8398-d85a17f6cdfe",
+    "libelle": "animateur/animatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "715704U35D2",
+   "987003U35D1",
+   "715701U32D1"
+  ]
+ },
+ "715704U35D2": {
+  "synthese": "Analyse de façon critique une situation économique complexe pour s'y positionner comme acteur de changement dans l'action collective. Destinée aux animateurs en éducation permanente déjà formés au travail en réseau et passés par le stage, l'unité approfondit les sciences économiques au service d'une lecture critique des enjeux de société. Le texte disponible détaille surtout les prérequis : la synthèse reste donc générale.",
+  "mots_cles": [
+   "sciences économiques",
+   "analyse économique",
+   "éducation permanente",
+   "action collective",
+   "analyse critique",
+   "changement social"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/09a9a956-db70-436f-8398-d85a17f6cdfe",
+    "libelle": "animateur/animatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "987000S35D2",
+   "987003U35D1",
+   "715701U32D1"
+  ]
+ },
+ "718508U32D2": {
+  "synthese": "Tient les registres de population, d'état civil et des étrangers d'une administration communale, dans le respect de la législation. L'étudiant rédige les documents du registre de population, délivre documents d'identité et copies d'actes, établit des actes d'état civil, gère les dossiers des étrangers et apatrides et applique le code électoral lors d'un scrutin. Il exploite aussi statistiquement les données des registres pour analyser une situation. Niveau supérieur de type court, pour les agents des services communaux.",
+  "mots_cles": [
+   "état civil",
+   "registre de population",
+   "registre des étrangers",
+   "documents d'identité",
+   "actes d'état civil",
+   "code électoral",
+   "administration communale",
+   "droit des étrangers",
+   "statistiques de population"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "718510U32D1"
+  ]
+ },
+ "715603U33D2": {
+  "synthese": "Établit le diagnostic technico-économique d'une exploitation agricole et en assure la gestion. L'étudiant calcule prix de revient, marges brutes, résultats, revenus et seuils de rentabilité, établit un budget partiel et un budget de trésorerie, et compare les résultats à ceux d'exploitations similaires. Il connaît les formes de sociétés, les démarches d'installation comme indépendant ou de reprise d'une exploitation, les crédits agricoles et les aides à l'investissement. Niveau bachelier, secteur agronomique.",
+  "mots_cles": [
+   "gestion agricole",
+   "exploitation agricole",
+   "comptabilité de gestion",
+   "prix de revient",
+   "marge brute",
+   "seuil de rentabilité",
+   "budget de trésorerie",
+   "crédit agricole",
+   "aides à l'investissement",
+   "reprise d'exploitation"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "110102U33D1",
+   "110200U33D1",
+   "743147U32D1"
+  ]
+ },
+ "955132U35D1": {
+  "synthese": "Analyse une situation de violence conjugale : les formes de violence (verbale, physique, psychologique, sexuelle, économique, sociale), le rôle des protagonistes et les conséquences pour les enfants exposés. L'étudiant distingue la violence du conflit et de l'agressivité, connaît la prévalence, le cadre légal et les politiques menées, et lit le phénomène dans ses dimensions individuelles, sociales, culturelles et légales. Formation de base destinée aux professionnels de la santé, de l'enfance, de l'aide à la jeunesse, de la justice, du social et de l'enseignement.",
+  "mots_cles": [
+   "violences conjugales",
+   "enfants exposés",
+   "violence intrafamiliale",
+   "protection de l'enfance",
+   "aide à la jeunesse",
+   "dynamique relationnelle",
+   "cadre légal",
+   "prévention"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": []
+ },
+ "743150S32D1": {
+  "synthese": "Forme des professionnels du tourisme et des loisirs qui conçoivent et réalisent des projets, produits et services touristiques en respectant l'environnement naturel, culturel et social. Ils gèrent de façon autonome réservations, voyages, hébergements, activités et réclamations, établissent les budgets et le coût des activités, accueillent et conseillent la clientèle et créent des événements. Ils s'appuient sur l'économie, l'organisation des entreprises, la créativité, deux langues étrangères et l'informatique. Niveau bachelier.",
+  "mots_cles": [
+   "management du tourisme",
+   "loisirs",
+   "produits touristiques",
+   "réservations",
+   "hébergement",
+   "budget de projet",
+   "événementiel",
+   "accueil de la clientèle",
+   "tourisme durable",
+   "langues étrangères"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "743140S32D2",
+   "741200S32D2",
+   "721500S32D2",
+   "721500S32D3"
+  ]
+ },
+ "711101S32D3": {
+  "synthese": "Prépare au métier de comptable : tenue de la comptabilité générale et analytique, informatisation des systèmes comptables, contrôle et analyse des comptes annuels. Le bachelier traite la TVA, l'impôt des personnes physiques et la fiscalité des sociétés, participe à la gestion budgétaire, au contrôle interne et à la stratégie financière, et gère des dossiers d'opérations financières. Il s'appuie sur le droit (civil, commercial, social, des sociétés), les mathématiques financières, la statistique et les logiciels de gestion.",
+  "mots_cles": [
+   "comptabilité générale",
+   "comptabilité analytique",
+   "fiscalité",
+   "TVA",
+   "impôt des personnes physiques",
+   "comptes annuels",
+   "droit des sociétés",
+   "mathématiques financières",
+   "contrôle interne",
+   "logiciels comptables"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/eda0d957-3c3c-4139-b89a-a18bc9e18897",
+    "libelle": "comptable"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "711101S32D4",
+   "721500S32D2",
+   "721500S32D3",
+   "718400S32D2",
+   "713100S32D2"
+  ]
+ },
+ "721500S32D2": {
+  "synthese": "Prépare à seconder un dirigeant dans la gestion administrative, l'organisation d'événements, les ressources humaines et la communication de l'entreprise. L'assistant de direction maîtrise les outils bureautiques et de communication, s'exprime en français écrit et oral et dans au moins deux langues étrangères. Il situe son action dans l'économie, l'organisation des entreprises, le droit (civil, commercial, social), la comptabilité et la fiscalité. Niveau bachelier.",
+  "mots_cles": [
+   "assistant de direction",
+   "gestion administrative",
+   "bureautique",
+   "organisation d'événements",
+   "communication écrite et orale",
+   "langues étrangères",
+   "ressources humaines",
+   "droit social",
+   "comptabilité"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2a04a1df-a3b9-403e-a245-e7f93fdddd44",
+    "libelle": "assistant de direction/assistante de direction"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "721500S32D3",
+   "721500S32D4",
+   "721400S32D2",
+   "718400S32D2",
+   "711101S32D4"
+  ]
+ },
+ "992000S35D1": {
+  "synthese": "Forme des assistants sociaux qui agissent auprès des personnes, des familles, des groupes et des collectivités, dans le respect de la déontologie et de la législation. Ils informent et préviennent, assurent médiation et aide sociale, créent du lien (reliance), mènent des actions sociales, culturelles et citoyennes et communiquent professionnellement. La formation s'appuie sur les sciences humaines et sociales, le droit et les institutions, la psychologie, l'histoire et la philosophie sociales et la méthodologie du service social. Titre protégé par la loi du 12 juin 1945, niveau bachelier.",
+  "mots_cles": [
+   "service social",
+   "travail social",
+   "aide sociale",
+   "médiation",
+   "prévention",
+   "méthodologie du service social",
+   "sciences humaines",
+   "droit social",
+   "déontologie",
+   "action collective"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ab89ad86-1098-44bb-9465-05af5624557c",
+    "libelle": "accompagner des personnes"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/08fe5910-8c4c-4679-a988-eb2ded3c4909",
+    "libelle": "législation sociale"
+   }
+  ],
+  "proches": []
+ },
+ "743140S32D2": {
+  "synthese": "Forme des professionnels du tourisme qui gèrent de façon autonome des dossiers de réservation, de voyage, d'hébergement, de loisirs et de plaintes. Ils accueillent et accompagnent la clientèle, établissent les budgets et le coût des produits touristiques, travaillent en partenariat avec les opérateurs publics, privés et associatifs et participent à la création d'événements qui font vivre un territoire. La géographie touristique et les aspects humains et culturels du secteur font partie du programme. Niveau bachelier.",
+  "mots_cles": [
+   "tourisme",
+   "réservations",
+   "voyages",
+   "hébergement",
+   "accueil de la clientèle",
+   "géographie touristique",
+   "budget",
+   "partenariat",
+   "événementiel",
+   "développement touristique local"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/79f8f68c-5509-4119-9373-8bef1c364d31",
+    "libelle": "agent de voyage/agente de voyage"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "743150S32D1",
+   "741200S32D2",
+   "721500S32D2",
+   "721500S32D3",
+   "711101S32D3"
+  ]
+ },
+ "298230U31D2": {
+  "synthese": "Mène et défend un travail de fin d'études en réseaux informatiques et télécommunications, fondé sur les stages. L'étudiant analyse un réseau ou un système de communication et propose des modifications qui en améliorent la sécurité et les performances, en tenant compte des contraintes du projet, de l'environnement et du coût. Il rédige un rapport critique et le défend oralement. Épreuve intégrée du bachelier en informatique et systèmes.",
+  "mots_cles": [
+   "réseaux informatiques",
+   "télécommunications",
+   "sécurité réseau",
+   "performance réseau",
+   "travail de fin d'études",
+   "analyse de projet",
+   "évaluation financière",
+   "défense orale"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/d84bf1d7-ef99-40c4-a407-3791d6531b44",
+    "libelle": "technicien en télécommunications/technicienne en télécommunications"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/2164e860-7f20-48bc-b98c-5d9f8a561550",
+    "libelle": "concevoir un réseau informatique"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/941364b9-1375-4add-9889-d67bae99bc8c",
+    "libelle": "rédiger des rapports techniques"
+   }
+  ],
+  "proches": [
+   "961610U35D1",
+   "718222U32D1",
+   "771110U35D3",
+   "753400U32D1",
+   "714600U32D2"
+  ]
+ },
+ "913111U31D2": {
+  "synthese": "Participe, en entreprise ou en laboratoire, aux travaux d'un bachelier en chimie orienté biochimie. L'étudiant présente et justifie un projet de stage, utilise le matériel et les appareils avec rigueur, applique les règles de sécurité et de déontologie, comprend et analyse les manipulations qui lui sont confiées. Il rend compte de son stage dans un rapport écrit ou oral qui relie sa formation à son activité, et prépare ainsi son travail de fin d'études. Niveau bachelier.",
+  "mots_cles": [
+   "biochimie",
+   "chimie",
+   "laboratoire",
+   "manipulations",
+   "sécurité de laboratoire",
+   "appareillage",
+   "rapport de stage",
+   "déontologie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/95324a4a-a5ea-4d89-8ede-4422ccb46a28",
+    "libelle": "technicien/technicienne biochimiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/70bc4cfe-16c8-4433-a873-15ea8620453e",
+    "libelle": "utiliser du matériel de laboratoire"
+   }
+  ],
+  "proches": [
+   "615306U38D1",
+   "718408U32D1",
+   "110102U33D1",
+   "756703U31D1",
+   "298230U31D2"
+  ]
+ },
+ "821504U34D1": {
+  "synthese": "Construit une démarche en soins infirmiers fondée sur la démarche scientifique et le raisonnement clinique. L'étudiant consulte les documents professionnels et une bibliographie scientifique, rédige un projet de soins individualisé en référence à un modèle conceptuel, organise et coordonne les soins, et transmet les informations utiles à leur continuité. Il l'applique à des patients de médecine et de chirurgie générales. Niveau bachelier infirmier.",
+  "mots_cles": [
+   "démarche en soins infirmiers",
+   "raisonnement clinique",
+   "projet de soins",
+   "modèle conceptuel",
+   "continuité des soins",
+   "transmissions",
+   "médecine",
+   "chirurgie",
+   "evidence-based nursing"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/71480db1-a706-47f9-952f-bdc5036e3df3",
+    "libelle": "coordonner des soins"
+   }
+  ],
+  "proches": [
+   "821516U34D1",
+   "823005U34D1"
+  ]
+ },
+ "821516U34D1": {
+  "synthese": "Décrit les pathologies les plus fréquentes des systèmes respiratoire, cardio-vasculaire, endocrinien, nerveux, digestif, uro-génital et musculo-squelettique : symptômes, causes, physiopathologie, investigations diagnostiques et traitements, y compris chirurgicaux. L'étudiant précise les mesures de surveillance, les complications et leur prévention, ainsi que la collaboration aux actes pré et postopératoires. Savoirs de base de niveau bachelier pour l'exercice infirmier.",
+  "mots_cles": [
+   "pathologie",
+   "physiopathologie",
+   "sémiologie",
+   "diagnostic",
+   "traitements",
+   "chirurgie",
+   "soins périopératoires",
+   "complications",
+   "système cardio-vasculaire",
+   "système respiratoire",
+   "système nerveux"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/e99ddf41-6085-4b91-9de8-8bf251af9ced",
+    "libelle": "surveiller l’état de santé d’un patient"
+   }
+  ],
+  "proches": [
+   "821504U34D1"
+  ]
+ },
+ "981018U36D3": {
+  "synthese": "Prépare, sur le terrain, au métier d'enseignant dans l'enseignement obligatoire ou pour adultes, hors supérieur. Le futur enseignant observe des classes, s'intègre dans une école, prépare et donne des séquences d'apprentissage dans sa discipline (objectifs, déroulement, évaluations et grilles, documents pour l'élève) et justifie ses choix didactiques. Il réfléchit à sa pratique et à son identité professionnelle, dans le respect de la déontologie. Partie pratique du certificat d'aptitudes pédagogiques (CAP).",
+  "mots_cles": [
+   "pédagogie",
+   "didactique",
+   "séquence d'apprentissage",
+   "évaluation des apprentissages",
+   "gestion de classe",
+   "pratique réflexive",
+   "CAP",
+   "enseignement secondaire",
+   "enseignement pour adultes"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/cedd0710-62ae-4ff4-89ae-ac52375f86ec",
+    "libelle": "gérer une classe"
+   }
+  ],
+  "proches": []
+ },
+ "771110U35D3": {
+  "synthese": "Réalise et défend un travail de fin d'études dans le domaine des bibliothèques, des archives ou de la documentation. L'étudiant mène une recherche cohérente sur un sujet validé, rédige un écrit critique qui montre sa maîtrise des techniques et méthodes des métiers de l'information et de la documentation, et le présente oralement. Épreuve intégrée du bachelier bibliothécaire-documentaliste.",
+  "mots_cles": [
+   "bibliothéconomie",
+   "documentation",
+   "archives",
+   "sciences de l'information",
+   "travail de fin d'études",
+   "recherche documentaire",
+   "défense orale",
+   "déontologie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/60f7eb23-a7ea-4cbe-98a5-1248291f62d5",
+    "libelle": "bibliothécaire"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/0d282d6e-8cb9-4339-8e7d-cfafed96b5ed",
+    "libelle": "mener des recherches documentaires"
+   }
+  ],
+  "proches": [
+   "718222U32D1",
+   "714600U32D2",
+   "961610U35D1",
+   "298230U31D2",
+   "983111U35D1"
+  ]
+ },
+ "771128U35D1": {
+  "synthese": "Situe la bibliothèque dans l'offre socioculturelle et dans les missions de l'éducation permanente. À partir d'une enquête ou d'un sondage sur un milieu local, l'étudiant identifie les besoins d'un public, définit un objectif et des actions, repère des partenaires et les éléments d'une convention de partenariat. Il apprend les bases de la méthodologie d'enquête (objectifs, outils de récolte, fiabilité des résultats) et les valeurs de pluralisme et de multiculturalité. Niveau bachelier bibliothécaire-documentaliste.",
+  "mots_cles": [
+   "bibliothèque publique",
+   "éducation permanente",
+   "action culturelle",
+   "enquête",
+   "sondage",
+   "publics cibles",
+   "partenariats",
+   "convention",
+   "multiculturalité",
+   "lecture publique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/60f7eb23-a7ea-4cbe-98a5-1248291f62d5",
+    "libelle": "bibliothécaire"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "771110U35D3"
+  ]
+ },
+ "714004U32D1": {
+  "synthese": "Choisit et applique des techniques de créativité pour faire émerger des idées nouvelles face à un problème professionnel. L'étudiant analyse des méthodes comme les six chapeaux de la réflexion, la pause créative, la provocation ou l'entrée aléatoire, en pèse les avantages et inconvénients, puis les met en œuvre seul ou en groupe. Unité courte (20 périodes) de niveau supérieur de type court, du domaine économique et commercial.",
+  "mots_cles": [
+   "créativité",
+   "techniques de créativité",
+   "six chapeaux de la réflexion",
+   "pensée latérale",
+   "innovation",
+   "production d'idées",
+   "travail de groupe"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": []
+ },
+ "714619U32D1": {
+  "synthese": "Identifier la politique de relation client (CRM) d'une entreprise et les ressorts de fidélisation et de satisfaction de la clientèle. Distinguer les spécificités du marketing B2B et B2G (types d'achats, rôles des acheteurs). Préparer un dossier de négociation avec argumentaire, variantes et réponses aux objections, puis mener un entretien de vente face à un client simulé. Concevoir aussi une action de promotion des ventes ; niveau bachelier, filière commerciale.",
+  "mots_cles": [
+   "CRM",
+   "marketing relationnel",
+   "fidélisation client",
+   "marketing B2B",
+   "marchés publics B2G",
+   "négociation commerciale",
+   "argumentaire de vente",
+   "traitement des objections",
+   "promotion des ventes",
+   "jeux de rôle"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/0c0488b3-fca5-4deb-865b-8dc605c3d909",
+    "libelle": "argumentaire de vente"
+   }
+  ],
+  "proches": [
+   "714205U32D1",
+   "715103U32D1",
+   "714600U32D2",
+   "714603U32D1"
+  ]
+ },
+ "031301U35D1": {
+  "synthese": "Repérer, dans un discours ou une situation de formation, les représentations sociales et culturelles qui le fondent. Interroger ses propres valeurs et identités pour se décentrer et adopter le point de vue de l'apprenant. Identifier les facteurs culturels qui pèsent sur l'apprentissage en alphabétisation et proposer des pistes d'action adaptées. Destiné aux formateurs d'adultes en alphabétisation, niveau supérieur de type court.",
+  "mots_cles": [
+   "alphabétisation",
+   "relations interculturelles",
+   "représentations sociales",
+   "concept de culture",
+   "décentration",
+   "systèmes de valeurs",
+   "identité culturelle",
+   "formation d'adultes",
+   "jeux de rôles"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "031313U35D1"
+  ]
+ },
+ "031313U35D1": {
+  "synthese": "Concevoir, en stage et avec l'équipe du lieu d'accueil, des activités de formation en alphabétisation. Animer des séquences d'apprentissage, construire des épreuves d'évaluation continue critériées et organiser l'accompagnement et la remédiation des apprenants. Tenir un portfolio et porter un regard réflexif sur sa pratique, présenté dans une synthèse écrite et orale.",
+  "mots_cles": [
+   "alphabétisation",
+   "séquence d'apprentissage",
+   "évaluation continue",
+   "remédiation",
+   "portfolio",
+   "pratique réflexive",
+   "autonomie des apprenants",
+   "formation d'adultes",
+   "stage"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "031301U35D1"
+  ]
+ },
+ "718222U32D1": {
+  "synthese": "Mener une recherche sur un problème concret de coordination des services généraux d'une organisation et le présenter dans un travail de fin d'études. Le travail croise analyse technique et économique, cadre légal et institutionnel, et processus de communication, et débouche sur des solutions argumentées. L'étudiant défend oralement son travail devant le jury ; épreuve intégrée d'une spécialisation accessible aux bacheliers.",
+  "mots_cles": [
+   "services généraux",
+   "facility management",
+   "travail de fin d'études",
+   "analyse technico-économique",
+   "cadre légal",
+   "communication interne",
+   "recherche bibliographique",
+   "défense orale",
+   "épreuve intégrée"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "961610U35D1",
+   "771110U35D3",
+   "714600U32D2",
+   "954300U35D1",
+   "298230U31D2"
+  ]
+ },
+ "615102U38D1": {
+  "synthese": "Analyser un texte littéraire ou une autre source pour en dégager le propos, la narration et les éléments générateurs de sens dramaturgique. Situer l'œuvre dans son contexte historique, esthétique et littéraire et lire sa forme (répliques, didascalies, ponctuation, espaces et temps). En tirer et argumenter des intentions scénographiques personnelles ; niveau supérieur des arts appliqués de type court.",
+  "mots_cles": [
+   "dramaturgie",
+   "analyse de texte",
+   "théâtre",
+   "didascalies",
+   "scénographie",
+   "intentions artistiques",
+   "espace et temps",
+   "contexte esthétique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/874a2080-a9b6-46a9-8662-c9b7d4208f73",
+    "libelle": "scénographe"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/97db841c-31bf-4aa0-85b9-0ddd0a77b7a5",
+    "libelle": "analyser un scénario"
+   }
+  ],
+  "proches": [
+   "050305U38D1",
+   "615309U38D2"
+  ]
+ },
+ "615309U38D2": {
+  "synthese": "Mener une recherche documentaire critique sur des problématiques d'aménagement d'intérieur ou de décoration (seuils, passages, décors muraux, habillage des baies). Analyser et comparer ces aménagements dans leurs contextes artistique, historique et sociologique, entre cultures occidentales et non occidentales et à travers le temps. Présenter une analyse argumentée avec le vocabulaire adéquat ; destiné aux futurs créateurs d'intérieurs.",
+  "mots_cles": [
+   "histoire de l'art",
+   "architecture d'intérieur",
+   "éléments décoratifs",
+   "aménagement d'espaces",
+   "analyse diachronique",
+   "cultures non occidentales",
+   "recherche documentaire",
+   "esprit critique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/efa81635-9125-4276-8902-9deb12170ea7",
+    "libelle": "architecte d’intérieur"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/73e776fb-4d99-4031-bad4-7716f121155d",
+    "libelle": "décorateur d’intérieur/décoratrice d’intérieur"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "050305U38D1",
+   "615102U38D1",
+   "615306U38D1"
+  ]
+ },
+ "713510U32D1": {
+  "synthese": "Expliquer les principes des droits de l'homme et du droit humanitaire et les grands textes qui les portent : Conventions de Genève, Déclaration universelle, Pacte international, Statut de Rome, Convention européenne des droits de l'homme. Distinguer droit de faire la guerre et droit dans la guerre, analyser des résolutions du Conseil de sécurité et des arrêts de la CIJ, des tribunaux pénaux internationaux ou de la CEDH. Rédiger un avis argumenté utile aux acteurs de terrain de la coopération et de l'aide d'urgence.",
+  "mots_cles": [
+   "droits de l'homme",
+   "droit international humanitaire",
+   "Conventions de Genève",
+   "Cour pénale internationale",
+   "Cour européenne des droits de l'homme",
+   "Cour internationale de Justice",
+   "Conseil de sécurité de l'ONU",
+   "jurisprudence internationale",
+   "coopération internationale",
+   "aide d'urgence"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/3fa31588-2e4d-49c3-b839-4b615cc62742",
+    "libelle": "conseiller humanitaire/conseillère humanitaire"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "719301U32D1"
+  ]
+ },
+ "714603U32D1": {
+  "synthese": "Situer la prospection dans la stratégie commerciale et en organiser la méthode : collecte d'informations, bases de données, objectifs, préparation et tournée de visites. Mettre en œuvre la prospection par internet, par mailing, par salons et événements, et par téléphone pour obtenir des rendez-vous. Rédiger un plan de prospection argumenté, mesurer son efficacité et mener un entretien téléphonique avec un prospect ; niveau bachelier commercial.",
+  "mots_cles": [
+   "prospection commerciale",
+   "plan de prospection",
+   "téléprospection",
+   "mailing",
+   "salons et foires",
+   "bases de données clients",
+   "prise de rendez-vous",
+   "découverte des besoins",
+   "argumentaire",
+   "rentabilité commerciale"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/6d97bf55-6fb6-4795-8282-3ef915ae0bb8",
+    "libelle": "prospecter de nouveaux clients"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/68698869-c13c-4563-adc7-118b7644f45d",
+    "libelle": "identifier les besoins des clients"
+   }
+  ],
+  "proches": [
+   "714619U32D1"
+  ]
+ },
+ "719301U32D1": {
+  "synthese": "S'intégrer dans une institution ou une organisation de coopération internationale et participer aux tâches d'une mission : recherche documentaire, mise à jour de bases de données, notes de synthèse. Comprendre l'organisation, ses processus de décision et la planification des intervenants, en respectant la déontologie du secteur. Rédiger un rapport de stage décrivant le contexte, les tâches et les améliorations proposées ; niveau bachelier en coopération internationale.",
+  "mots_cles": [
+   "coopération internationale",
+   "mission de coopération",
+   "ONG",
+   "intégration professionnelle",
+   "rapport de stage",
+   "notes de synthèse",
+   "déontologie",
+   "organisation institutionnelle"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/6c06c0f6-3510-4ef3-ab51-b0bec7f209ba",
+    "libelle": "rédiger des synthèses"
+   }
+  ],
+  "proches": [
+   "718408U32D1",
+   "713510U32D1",
+   "615306U38D1",
+   "713002U32D2"
+  ]
+ },
+ "752500U32D1": {
+  "synthese": "Comprendre l'architecture matérielle et logicielle d'un réseau et ses notions de base : topologies, modèle OSI, TCP/IP, adressage IP et masques, LAN, WAN, VPN. Mettre en place l'interconnexion des services d'une organisation et la gestion d'un intranet, se connecter à internet et utiliser ses services (courriel, web, FTP, forums). Créer une page HTML simple avec liens, image et tableau, et juger la qualité d'un site ; niveau supérieur de type court, initiation.",
+  "mots_cles": [
+   "réseaux informatiques",
+   "intranet",
+   "internet",
+   "TCP/IP",
+   "modèle OSI",
+   "adressage IP",
+   "VPN",
+   "HTML",
+   "navigateurs",
+   "sécurité de l'information"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "298233U31D1",
+   "754303U32D1"
+  ]
+ },
+ "751210U32D1": {
+  "synthese": "Définir le système d'information d'une organisation à partir d'études de cas, en tenant compte des coûts, délais, qualité et réutilisation. Choisir et construire des modèles de données, de traitements et de comportements avec une notation adaptée (Entités/Relations, UML) et en respecter le formalisme. Comprendre le métier de l'utilisateur pour rédiger des spécifications utiles à un projet informatique ; niveau d'initiation à l'analyse.",
+  "mots_cles": [
+   "analyse informatique",
+   "système d'information",
+   "modélisation des données",
+   "UML",
+   "modèle entités-relations",
+   "spécifications",
+   "dossier d'analyse",
+   "projet informatique"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d9e5349e-8791-49c2-8ba4-839fdd1606c2",
+    "libelle": "définir des exigences techniques"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/ed5bbc64-7017-4e2e-b44e-65df88013a84",
+    "libelle": "analyser des systèmes d'information"
+   }
+  ],
+  "proches": []
+ },
+ "718510U32D1": {
+  "synthese": "Maîtriser les notions clés de l'aménagement du territoire, de l'urbanisme, de l'environnement, de la voirie et du logement et savoir quel niveau de pouvoir est compétent. Appliquer les procédures administratives : certificat d'urbanisme, permis de bâtir et de lotir, sanctions environnementales (déchets, bruit, eau, air), police et occupation de la voirie, logements inoccupés, salubrité, permis de location. Porter un regard critique sur les politiques publiques et orienter les particuliers vers les aides au logement.",
+  "mots_cles": [
+   "aménagement du territoire",
+   "urbanisme",
+   "permis d'urbanisme",
+   "droit de l'environnement",
+   "voirie",
+   "politique du logement",
+   "salubrité",
+   "pouvoirs locaux",
+   "procédures administratives"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/fab474ea-a4a9-4c11-9548-1d50ad594a34",
+    "libelle": "conseiller en environnement/conseillère en environnement"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "718508U32D2",
+   "713002U32D2",
+   "286113U31D1"
+  ]
+ },
+ "983111S35D1": {
+  "synthese": "Accompagner des demandeurs d'emploi dans la construction de leur projet professionnel : entretiens, suivi individuel, constitution de dossiers. Concevoir, organiser, animer et évaluer des actions de formation ou des projets d'insertion, et développer des partenariats avec les institutions et les employeurs. Mobiliser la législation spécifique, l'analyse du marché de l'emploi et les dispositifs d'insertion, la dynamique de groupe et l'interculturel. Brevet d'enseignement supérieur social de type court (120 ECTS).",
+  "mots_cles": [
+   "insertion socioprofessionnelle",
+   "demandeurs d'emploi",
+   "projet professionnel",
+   "orientation professionnelle",
+   "marché de l'emploi",
+   "dispositifs d'insertion",
+   "ingénierie de formation",
+   "partenariats",
+   "dynamique de groupe",
+   "relations interculturelles",
+   "législation sociale"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/c60ede09-b67b-4173-8991-b9b694149488",
+    "libelle": "conseiller en insertion professionnelle/conseillère en insertion professionnelle"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/42a96d07-1e1d-49ae-9399-c1f4be27ddea",
+    "libelle": "conseiller à l’emploi/conseillère à l’emploi"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ab89ad86-1098-44bb-9465-05af5624557c",
+    "libelle": "accompagner des personnes"
+   }
+  ],
+  "proches": [
+   "983111U35D1"
+  ]
+ },
+ "983111U35D1": {
+  "synthese": "Formuler une question à partir de situations réelles de l'insertion socioprofessionnelle, choisir une méthode et un cadre théorique et mener une recherche documentaire. Proposer et justifier des pistes d'action concrètes reliées aux apports théoriques et méthodologiques de la formation, avec une réflexion critique sur la profession. Présenter ce travail écrit et le défendre oralement ; épreuve intégrée du BES de conseiller en insertion socioprofessionnelle.",
+  "mots_cles": [
+   "insertion socioprofessionnelle",
+   "travail de fin d'études",
+   "pistes d'action",
+   "recherche documentaire",
+   "cadre théorique",
+   "posture professionnelle",
+   "défense orale",
+   "épreuve intégrée"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/c60ede09-b67b-4173-8991-b9b694149488",
+    "libelle": "conseiller en insertion professionnelle/conseillère en insertion professionnelle"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/0d282d6e-8cb9-4339-8e7d-cfafed96b5ed",
+    "libelle": "mener des recherches documentaires"
+   }
+  ],
+  "proches": [
+   "954300U35D1",
+   "771110U35D3",
+   "718222U32D1",
+   "961610U35D1",
+   "714600U32D2"
+  ]
+ },
+ "715809U32D1": {
+  "synthese": "Décrire les techniques de base de mise en œuvre d'un bâtiment : fondations, murs, planchers, escaliers, charpente et toiture, chauffage et isolation thermique, électricité, sanitaires, isolation acoustique, menuiseries et parachèvements. Comprendre la construction à ossature et les problèmes de démolition, de rénovation ou de transformation. Identifier les matériaux (pierres, liants, mortiers et bétons, bois, verre, métaux, synthétiques) ; niveau d'initiation pour non-spécialistes.",
+  "mots_cles": [
+   "technologie de la construction",
+   "matériaux de construction",
+   "gros œuvre",
+   "isolation thermique",
+   "isolation acoustique",
+   "techniques spéciales du bâtiment",
+   "construction à ossature",
+   "rénovation",
+   "bétons et mortiers"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "323112U31D1",
+   "326105U31D1"
+  ]
+ },
+ "715721U35D1": {
+  "synthese": "Découvrir de l'intérieur le fonctionnement d'une institution du secteur non marchand et la fonction de cadre, en accompagnant des responsables dans leurs activités. Observer les pratiques managériales, la gestion du personnel, la gestion budgétaire et les processus de décision, et y prendre part. Rédiger un rapport qui analyse l'institution et propose des pistes d'amélioration ; spécialisation de cadre accessible aux bacheliers.",
+  "mots_cles": [
+   "secteur non marchand",
+   "management associatif",
+   "fonction de cadre",
+   "gestion des ressources humaines",
+   "gestion budgétaire",
+   "processus de décision",
+   "rapport de stage",
+   "amélioration organisationnelle"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/c18fddf5-cfc4-4f9c-94d6-86608faaa1dd",
+    "libelle": "responsable de service social"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/6d25ef0c-9f6c-4e46-acf3-b2ae022f85f6",
+    "libelle": "gérer du personnel"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/21c5790c-0930-4d74-b3b0-84caf5af12ea",
+    "libelle": "gérer des budgets"
+   }
+  ],
+  "proches": [
+   "715715S32D2",
+   "718408U32D1"
+  ]
+ },
+ "251012U31D1": {
+  "synthese": "Appliquer la trigonométrie, le calcul vectoriel, la cinématique et la dynamique aux mouvements d'un véhicule automobile (énergie, puissance, quantité de mouvement, chocs). Expliquer le fonctionnement des organes de la chaîne cinématique : embrayage, différentiel, arbres et joints, convertisseur de couple, train épicycloïdal, boîtes automatiques, à variation continue, séquentielles et robotisées. Calculer rapports de transmission, couples et régimes ; niveau supérieur technique de type court.",
+  "mots_cles": [
+   "mécanique automobile",
+   "transmission",
+   "boîte de vitesses",
+   "embrayage",
+   "différentiel",
+   "train épicycloïdal",
+   "cinématique",
+   "dynamique",
+   "calcul vectoriel",
+   "couple et puissance"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/0d66a12e-eefc-419a-8027-e6ce01046e13",
+    "libelle": "calculer un rapport de transmission"
+   }
+  ],
+  "proches": [
+   "231107U31D2"
+  ]
+ },
+ "252519U31D1": {
+  "synthese": "Expertiser un moteur thermique essence, diesel ou LPG : mesures métrologiques, compression, circuits de lubrification, de refroidissement et d'alimentation. Comprendre l'injection électronique (capteurs, actionneurs, calculateur), la suralimentation, les rendements et la dépollution, et régler le moteur selon les normes en vigueur. Poser, déposer et remplacer des composants, diagnostiquer une panne et rédiger un rapport ; niveau supérieur technique, en laboratoire.",
+  "mots_cles": [
+   "moteurs thermiques",
+   "injection électronique",
+   "diesel",
+   "LPG",
+   "suralimentation",
+   "turbocompresseur",
+   "dépollution",
+   "normes d'émissions",
+   "diagnostic de panne",
+   "métrologie"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": []
+ },
+ "269006U31D1": {
+  "synthese": "Calculer les charges et sollicitations d'une construction métallique et dimensionner ses éléments selon les normes ISO et les Eurocodes, y compris en calcul plastique et pour des structures hyperstatiques ou en treillis. Concevoir et vérifier les assemblages soudés, brasés, collés ou boulonnés, ainsi que des éléments de tuyauterie et de chaudronnerie. Choisir les procédés de découpage (oxycoupage, plasma, laser, jet d'eau) et en estimer le coût ; niveau supérieur technique de type court.",
+  "mots_cles": [
+   "construction métallique",
+   "charpente métallique",
+   "Eurocode",
+   "dimensionnement",
+   "assemblages boulonnés",
+   "soudage",
+   "découpage laser et plasma",
+   "chaudronnerie",
+   "tuyauterie",
+   "calcul de structures"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": []
+ },
+ "286108U31D1": {
+  "synthese": "Appliquer la thermodynamique au froid : changements d'état, fluides frigorigènes, tables de vapeur, diagrammes log p-h et t-s, cycles frigorifiques simples et multi-étagés, coefficient de performance. Décrire et analyser compresseurs, détendeurs, évaporateurs, condenseurs et machines à sorption. En laboratoire, réaliser tirage au vide, détection de fuites, charge et récupération de fluide dans le respect de la sécurité et de l'environnement ; niveau supérieur technique.",
+  "mots_cles": [
+   "installations frigorifiques",
+   "thermodynamique",
+   "fluides frigorigènes",
+   "cycle frigorifique",
+   "diagramme enthalpique",
+   "compresseurs",
+   "détendeurs",
+   "évaporateurs et condenseurs",
+   "détection de fuites",
+   "climatisation"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/0b95eb5d-f3eb-4387-a0bb-094a394196c7",
+    "libelle": "fluides frigorigènes"
+   }
+  ],
+  "proches": [
+   "260009U41D2"
+  ]
+ },
+ "322206U41D1": {
+  "synthese": "Réaliser en atelier un projet d'urbanisme complet sur un territoire réel : analyse pluridisciplinaire, diagnostic, projet stratégique pour le futur et plan de détail de type réglementaire. Faire dialoguer les disciplines de l'urbanisme, travailler en équipe et défendre oralement son projet. Rédiger aussi la note d'intention de son mémoire (sujet, objectifs, sources, méthode) ; niveau supérieur de type long.",
+  "mots_cles": [
+   "urbanisme",
+   "projet urbain",
+   "urbanisme stratégique",
+   "diagnostic territorial",
+   "plan de détail",
+   "interdisciplinarité",
+   "atelier d'urbanisme",
+   "mémoire",
+   "acteurs de l'urbanisme"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/e14548c8-c2b9-4ef8-8670-d5967d7ad804",
+    "libelle": "urbaniste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": []
+ },
+ "753400U32D1": {
+  "synthese": "Réaliser un projet personnel d'application web multimédia, interactive et animée, à partir d'un sujet validé ou d'un projet né en stage. Concevoir des navigations claires, garantir la compatibilité avec les navigateurs et les médias, le référencement et l'ergonomie, dans le respect de la législation et des standards du web. Rédiger un rapport critique et le défendre oralement ; épreuve intégrée du BES de webdesigner.",
+  "mots_cles": [
+   "webdesign",
+   "application multimédia",
+   "interactivité",
+   "ergonomie",
+   "charte graphique",
+   "navigation",
+   "référencement",
+   "veille technologique",
+   "épreuve intégrée"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/69bcbb0a-8d80-4ecd-b0a4-9adea2a40de2",
+    "libelle": "graphiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/fd33c66c-70c4-40e6-b87c-5495bd3bf26e",
+    "libelle": "concevoir une interface utilisateur"
+   }
+  ],
+  "proches": [
+   "753400S32D2",
+   "753460S32D1",
+   "298230U31D2",
+   "753467U32D1",
+   "753420S32D3"
+  ]
+ },
+ "753422U32D1": {
+  "synthese": "Distinguer images bitmap et vectorielles et les formats du web, retoucher et optimiser des images (calques, couleurs, masques, filtres) et découper des éléments graphiques pour la publication. Analyser l'ergonomie et le public cible de sites existants et repérer les questions juridiques liées aux ressources utilisées. Produire plan de site, logique de navigation, wireframe et interface graphique cohérente selon un cahier des charges ; niveau supérieur de type court.",
+  "mots_cles": [
+   "webdesign",
+   "retouche d'image",
+   "image bitmap et vectorielle",
+   "optimisation web",
+   "wireframe",
+   "interface graphique",
+   "ergonomie web",
+   "navigation",
+   "droit d'auteur"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/69bcbb0a-8d80-4ecd-b0a4-9adea2a40de2",
+    "libelle": "graphiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/f0f5bb34-71df-4715-9c9e-03567b76ec8f",
+    "libelle": "créer la maquette fonctionnelle d’un site web"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/fd33c66c-70c4-40e6-b87c-5495bd3bf26e",
+    "libelle": "concevoir une interface utilisateur"
+   }
+  ],
+  "proches": [
+   "753467U32D1",
+   "753421U32D2",
+   "753400S32D2",
+   "753400U32D1",
+   "650314U38D1"
+  ]
+ },
+ "823005U34D1": {
+  "synthese": "Prendre une position éthique et déontologique argumentée dans la fonction de cadre de santé, en connaissant droits, devoirs et responsabilités des professionnels de soins. Évaluer la qualité des soins avec des outils adaptés et piloter une démarche qualité participative dans une équipe. Coordonner la continuité des soins et négocier avec les différents acteurs une offre de prise en charge globale du patient. Destiné aux bacheliers infirmiers, sages-femmes ou paramédicaux.",
+  "mots_cles": [
+   "coordination des soins",
+   "cadre de santé",
+   "démarche qualité",
+   "évaluation de la qualité des soins",
+   "éthique des soins",
+   "bioéthique",
+   "déontologie",
+   "continuité des soins",
+   "modèles de soins",
+   "négociation"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/71480db1-a706-47f9-952f-bdc5036e3df3",
+    "libelle": "coordonner des soins"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/87de6e49-ca1c-42a4-8751-5ff0b991966b",
+    "libelle": "négocier avec des parties prenantes"
+   }
+  ],
+  "proches": [
+   "949008U34D1",
+   "823000S34D2",
+   "821504U34D1"
+  ]
+ },
+ "949008U34D1": {
+  "synthese": "Analyser des situations professionnelles en santé mentale et en psychopathologie avec une méthode de questionnement éthique et déontologique. Identifier les questions sensibles (droits du patient, euthanasie, sexualité, travail sous contrainte, mandat, mise sous protection, secret professionnel) et leurs enjeux pour le patient, l'entourage et l'équipe. Se positionner comme professionnel en tenant compte de ses propres valeurs ; pour bacheliers paramédicaux, sociaux ou pédagogiques.",
+  "mots_cles": [
+   "santé mentale",
+   "éthique",
+   "déontologie",
+   "secret professionnel",
+   "droits du patient",
+   "psychopathologie",
+   "travail sous contrainte",
+   "mesures de protection",
+   "équipe pluridisciplinaire"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "949000S34D2",
+   "823005U34D1"
+  ]
+ },
+ "954300U35D1": {
+  "synthese": "Analyser une ou plusieurs situations de médiation vécues en les reliant aux apports théoriques et méthodologiques de la formation. Justifier ses interventions au regard de la déontologie, des techniques employées et de la recherche de solutions satisfaisantes pour les parties, puis évaluer le processus mené. Expliciter son propre modèle de médiation et ses valeurs dans un travail écrit défendu oralement ; épreuve intégrée d'une spécialisation accessible aux bacheliers.",
+  "mots_cles": [
+   "médiation",
+   "gestion des conflits",
+   "posture du médiateur",
+   "déontologie",
+   "analyse de pratique",
+   "communication",
+   "questionnement éthique",
+   "travail de fin d'études",
+   "épreuve intégrée"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "983111U35D1",
+   "718222U32D1",
+   "993000S35D1",
+   "771110U35D3",
+   "961610U35D1"
+  ]
+ },
+ "986202U35D1": {
+  "synthese": "Comprendre les changements psychologiques, cognitifs et affectifs du vieillissement, les phénomènes de crise, de perte et de deuil. Adapter sa communication à la personne âgée et utiliser des approches relationnelles spécifiques (récit de vie, musicothérapie, toucher relationnel, validation). Distinguer confusion, démence, désorientation et dépression, adopter une attitude adaptée aux troubles psychogériatriques et soutenir la famille ; pour professionnels du secteur social et des soins.",
+  "mots_cles": [
+   "gérontologie",
+   "psychogériatrie",
+   "vieillissement",
+   "démence",
+   "relation d'aide",
+   "récit de vie",
+   "méthode de validation",
+   "accompagnement des familles",
+   "deuil"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/87d0795a-d41f-47ee-979f-0ab7d73836e7",
+    "libelle": "aide-soignant/aide-soignante"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "823200S34D1"
+  ]
+ },
+ "286113U31D1": {
+  "synthese": "Constituer une bibliothèque de textes législatifs belges et européens en environnement (lois, décrets, arrêtés, directives) et connaître les institutions compétentes. Repérer les organismes publics et privés qui financent des projets environnementaux et leurs procédures de subsidiation. Établir le coût et la rentabilité d'un projet (déchets, eau, air, bruit) et l'analyser sous ses angles législatif, administratif et économique ; niveau supérieur technique de type court.",
+  "mots_cles": [
+   "droit de l'environnement",
+   "législation européenne",
+   "politiques environnementales",
+   "subsides",
+   "financement de projets",
+   "coût et rentabilité",
+   "gestion des déchets",
+   "marchés publics",
+   "veille réglementaire"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/fab474ea-a4a9-4c11-9548-1d50ad594a34",
+    "libelle": "conseiller en environnement/conseillère en environnement"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "156205U31D1",
+   "718510U32D1"
+  ]
+ },
+ "050305U38D1": {
+  "synthese": "Situer les grands courants artistiques de l'Antiquité à nos jours (architecture, peinture, sculpture) dans leur contexte et décrire les œuvres avec le vocabulaire adéquat. Décrire et analyser l'espace scénique à travers l'histoire : rapport scène-public, jeu des acteurs, décors, machineries, éclairages, costumes. Rattacher un espace scénique à son courant artistique et en interpréter la signification ; cours général du supérieur des arts appliqués.",
+  "mots_cles": [
+   "histoire de l'art",
+   "espace scénique",
+   "histoire du théâtre",
+   "courants artistiques",
+   "scénographie",
+   "décors et machineries",
+   "costumes",
+   "analyse d'œuvres"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/874a2080-a9b6-46a9-8662-c9b7d4208f73",
+    "libelle": "scénographe"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "615309U38D2",
+   "615102U38D1"
+  ]
+ },
+ "946203U34D1": {
+  "synthese": "Rédiger des écrits professionnels en psychomotricité (observations, carnets de bord, rapports de synthèse) adaptés à leur destinataire et au respect de la personne. Bâtir une méthodologie de recherche appliquée : objectif, hypothèse, données à recueillir, instruments (anamnèse, tests, statistiques), conventions des écrits scientifiques. Analyser une situation de travail en équipe pluridisciplinaire et en réseau, et participer à la supervision collective ; niveau bachelier paramédical.",
+  "mots_cles": [
+   "psychomotricité",
+   "écrits professionnels",
+   "méthodologie de recherche",
+   "anamnèse",
+   "tests",
+   "équipe pluridisciplinaire",
+   "travail en réseau",
+   "supervision",
+   "analyse organisationnelle"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/eba85523-6ad2-4cd9-9b27-a0b6a39b8cfa",
+    "libelle": "travailler au sein d’équipes médicales pluridisciplinaires"
+   }
+  ],
+  "proches": []
+ },
+ "650314U38D1": {
+  "synthese": "Réaliser des croquis et compositions à la main en exploitant crayon, encre, marqueurs ou peinture, et rendre volumes, ombres et lumière. Numériser une image, la retoucher avec un logiciel de traitement d'image et travailler en vectoriel (courbes de Bézier, dégradés, couleurs CMJN et Pantone). Produire un document graphique de qualité professionnelle en justifiant ses choix ; niveau supérieur des arts appliqués de type court.",
+  "mots_cles": [
+   "dessin",
+   "croquis",
+   "techniques graphiques",
+   "retouche d'image",
+   "image bitmap",
+   "dessin vectoriel",
+   "courbes de Bézier",
+   "CMJN et Pantone",
+   "infographie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/69bcbb0a-8d80-4ecd-b0a4-9adea2a40de2",
+    "libelle": "graphiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "753422U32D1"
+  ]
+ },
+ "715701U32D1": {
+  "synthese": "Repérer le circuit économique, ses acteurs et les aspects économiques de situations de la vie quotidienne, professionnelle et associative. Lire et commenter chiffres, pourcentages, tableaux, graphiques et indices, et utiliser moyenne et mesures de dispersion. Interroger les représentations sociales de l'économie ; initiation pour les futurs animateurs en éducation permanente.",
+  "mots_cles": [
+   "économie",
+   "circuit économique",
+   "indices statistiques",
+   "lecture de graphiques",
+   "représentations sociales",
+   "éducation permanente",
+   "action collective",
+   "secteur associatif"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/09a9a956-db70-436f-8398-d85a17f6cdfe",
+    "libelle": "animateur/animatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "987000S35D2",
+   "715704U35D2",
+   "987003U35D1"
+  ]
+ },
+ "987003U35D1": {
+  "synthese": "Situer l'éducation permanente par rapport à la formation professionnelle et à l'enseignement, et retracer l'évolution des formes d'action collective. Analyser les acteurs, les demandes sociales, le mandat et le rôle de porte-parole dans un groupe. Mobiliser un groupe de référence autour d'un projet fédérateur, en travaillant la confiance, le conflit et les objectifs d'action ; pour futurs animateurs en action collective politique, culturelle et sociale.",
+  "mots_cles": [
+   "action collective",
+   "éducation permanente",
+   "porte-parole",
+   "mandat",
+   "mobilisation",
+   "groupe de référence",
+   "leadership",
+   "secteur associatif",
+   "projet fédérateur"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/09a9a956-db70-436f-8398-d85a17f6cdfe",
+    "libelle": "animateur/animatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "987000S35D2",
+   "715704U35D2",
+   "715701U32D1"
+  ]
+ },
+ "231107U31D2": {
+  "synthese": "Appliquer la statique, la cinématique et la dynamique du solide à des mécanismes (frottement, bielle-manivelle, énergie, moment cinétique). Choisir un matériau et ses traitements (trempe, cémentation, nitruration, revêtements) et calculer des pièces en traction, flexion, torsion, cisaillement, flambage et fatigue. Dimensionner et choisir des organes de machines : assemblages, transmissions par courroies, chaînes et engrenages, paliers, accouplements, cames, organes de levage ; niveau supérieur technique de type court.",
+  "mots_cles": [
+   "construction mécanique",
+   "résistance des matériaux",
+   "mécanique du solide",
+   "organes de machines",
+   "engrenages",
+   "roulements",
+   "traitements thermiques",
+   "science des matériaux",
+   "dimensionnement",
+   "vibrations"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "251012U31D1",
+   "268007U31D1"
+  ]
+ },
+ "714205U32D1": {
+  "synthese": "Exercer, en stage dans une unité commerciale, les tâches de gestion : adaptation de l'offre, prospection, promotion et fidélisation, offres commerciales et tarification, merchandising. Gérer la relation avec les fournisseurs et les clients, le service après-vente, et contribuer à l'animation du personnel et à l'organisation administrative. Rédiger un rapport qui évalue son activité au regard de la gestion d'une unité commerciale ; BES de gestionnaire d'unités commerciales.",
+  "mots_cles": [
+   "gestion d'unité commerciale",
+   "merchandising",
+   "tarification",
+   "fidélisation client",
+   "relation fournisseurs",
+   "service après-vente",
+   "animation d'équipe",
+   "distribution",
+   "rapport de stage"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bdfb48e0-79dc-4b63-8470-db2e03b37326",
+    "libelle": "responsable de magasin"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/51317990-9672-4635-bd76-7882718af136",
+    "libelle": "techniques de merchandising"
+   }
+  ],
+  "proches": [
+   "714200S32D2",
+   "718408U32D1",
+   "714619U32D1",
+   "714600U32D2"
+  ]
+ },
+ "615306U38D1": {
+  "synthese": "Travaille en conditions réelles dans une entreprise ou un organisme de création d'intérieurs, sur des tâches définies avec le maître de stage. L'étudiant y utilise le matériel avec soin, applique les règles de sécurité, réalise des travaux ponctuels ou réguliers et s'intègre dans une équipe. Il rédige ensuite un rapport d'activités qui décrit le lieu de stage et montre ce qu'il a appris. Niveau bachelier en arts appliqués, en fin de parcours.",
+  "mots_cles": [
+   "création d'intérieurs",
+   "architecture d'intérieur",
+   "aménagement d'espaces",
+   "arts appliqués",
+   "rapport de stage",
+   "intégration professionnelle",
+   "travail en équipe",
+   "déontologie professionnelle",
+   "convention de stage"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/efa81635-9125-4276-8902-9deb12170ea7",
+    "libelle": "architecte d’intérieur"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/73e776fb-4d99-4031-bad4-7716f121155d",
+    "libelle": "décorateur d’intérieur/décoratrice d’intérieur"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/918f5211-b99f-4b29-9a34-6e475583ef55",
+    "libelle": "rédiger des rapports sur le travail"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/a23659b1-a8bc-4331-a58d-eef263ca6a14",
+    "libelle": "respecter des procédures de travail"
+   }
+  ],
+  "proches": [
+   "718408U32D1",
+   "913111U31D2",
+   "110102U33D1",
+   "615309U38D2",
+   "719301U32D1"
+  ]
+ },
+ "715904U32D1": {
+  "synthese": "Analyse les objectifs et les contraintes d'une chaîne logistique globale (supply chain), de l'approvisionnement à la distribution. L'étudiant compare les flux poussés, tirés, mixtes, verts et de retour, et situe la logistique dans les fonctions de l'entreprise. Face à un cas industriel, il propose et justifie un processus de planification et d'ordonnancement des approvisionnements, de la production et de la distribution, en tenant compte des normes environnementales et de sécurité. Niveau bachelier, sciences économiques et de gestion.",
+  "mots_cles": [
+   "supply chain",
+   "logistique industrielle",
+   "approvisionnement",
+   "planification de la production",
+   "ordonnancement",
+   "flux poussés",
+   "flux tirés",
+   "logistique inverse",
+   "recherche opérationnelle",
+   "distribution"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/2a778aeb-f246-4f03-9a96-c60183001037",
+    "libelle": "planifier une production"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/96d549bb-3e62-4c45-92a7-f114df089581",
+    "libelle": "analyser des stratégies de chaîne d’approvisionnement"
+   }
+  ],
+  "proches": []
+ },
+ "718408U32D1": {
+  "synthese": "Exerce en entreprise ou dans un organisme des tâches d'administration et de gestion du personnel : classement et suivi des dossiers, traçabilité des documents officiels, mise à jour des bases de données, accueil, préparation de la planification des activités. L'étudiant observe et analyse les méthodes de travail du service du personnel et respecte la déontologie de l'organisation. Il rend compte dans un rapport écrit des résultats obtenus et des compétences mobilisées. Niveau brevet d'enseignement supérieur.",
+  "mots_cles": [
+   "gestion du personnel",
+   "administration du personnel",
+   "dossiers du personnel",
+   "suivi administratif",
+   "bases de données",
+   "accueil",
+   "rapport d'activités",
+   "déontologie",
+   "ressources humaines"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/d8ed1703-9c03-4ea0-83cc-b6169bc54ffd",
+    "libelle": "assistant ressources humaines/assistante ressources humaines"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/918f5211-b99f-4b29-9a34-6e475583ef55",
+    "libelle": "rédiger des rapports sur le travail"
+   }
+  ],
+  "proches": [
+   "615306U38D1",
+   "913111U31D2",
+   "714205U32D1",
+   "719301U32D1",
+   "961610U35D1"
+  ]
+ },
+ "754303U32D1": {
+  "synthese": "Saisit, met en forme et met en page des documents professionnels avec un traitement de texte, y compris des documents longs avec tableaux, images, en-têtes, notes et table des matières. L'étudiant crée un diaporama soigné et le présente oralement devant un public. Il recherche aussi des informations sur Internet ou un intranet et gère son courrier électronique. Niveau d'entrée du supérieur économique, usage bureautique courant.",
+  "mots_cles": [
+   "traitement de texte",
+   "mise en page",
+   "diaporama",
+   "présentation orale",
+   "bureautique",
+   "courrier électronique",
+   "recherche sur Internet",
+   "documents professionnels",
+   "orthographe"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/81633a44-f1db-4a01-a940-804c6905e330",
+    "libelle": "utiliser un logiciel de traitement de texte"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/698be2d3-8768-422d-a2d3-1cb701816089",
+    "libelle": "rechercher des informations en ligne"
+   }
+  ],
+  "proches": [
+   "752500U32D1"
+  ]
+ },
+ "961610U35D1": {
+  "synthese": "Mène une recherche personnelle sur un sujet de gestion des ressources humaines tiré de l'expérience de terrain : structure et culture de l'entreprise, définition des postes, recrutement et intégration, formation, évaluation, carrière, bilan social. L'étudiant en tire un travail de fin d'études écrit qui montre la maîtrise des méthodes RH et formule des recommandations. Il le défend oralement devant un jury. C'est l'épreuve finale du bachelier en gestion des ressources humaines.",
+  "mots_cles": [
+   "travail de fin d'études",
+   "gestion des ressources humaines",
+   "recrutement",
+   "sélection",
+   "évaluation du personnel",
+   "politique de formation",
+   "gestion de carrière",
+   "bilan social",
+   "défense orale"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/918f5211-b99f-4b29-9a34-6e475583ef55",
+    "libelle": "rédiger des rapports sur le travail"
+   }
+  ],
+  "proches": [
+   "718222U32D1",
+   "771110U35D3",
+   "714600U32D2",
+   "298230U31D2",
+   "954300U35D1"
+  ]
+ },
+ "715103U32D1": {
+  "synthese": "Conduit une négociation commerciale en choisissant une stratégie (concertation ou opposition) et des techniques adaptées, puis justifie ses choix. L'étudiant applique les étapes de l'entretien de vente, hiérarchise ses arguments, utilise des méthodes comme AIDA ou DIPADA et analyse après coup une négociation pour l'améliorer. Il tient compte des différences culturelles entre les parties : rapport au temps, à la hiérarchie, au risque, communication verbale et non verbale. Niveau bachelier, sciences économiques et de gestion.",
+  "mots_cles": [
+   "négociation commerciale",
+   "entretien de vente",
+   "argumentation",
+   "AIDA",
+   "DIPADA",
+   "multiculturalité",
+   "stratégie de négociation",
+   "communication non verbale",
+   "relation commerciale"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/29fa406d-de89-4515-be8d-0fe7bda993f1",
+    "libelle": "acheteur/acheteuse"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "714619U32D1"
+  ]
+ },
+ "983152U35D1": {
+  "synthese": "Applique la législation des ASBL, de leur création à leur dissolution (assemblée générale, conseil d'administration), et situe les grands principes des services publics de l'action sociale comme les CPAS. L'étudiant dresse l'organigramme d'une ASBL ou d'un service public et trouve les sources fiables en droit du travail. En comptabilité, il lit les comptes annuels, utilise le plan comptable minimum normalisé, établit un budget prévisionnel et distingue comptabilité générale et analytique. Spécialisation post-bachelier pour travailleurs du secteur social.",
+  "mots_cles": [
+   "ASBL",
+   "législation des ASBL",
+   "CPAS",
+   "services publics",
+   "comptabilité générale",
+   "plan comptable minimum normalisé",
+   "budget prévisionnel",
+   "comptabilité analytique",
+   "action sociale",
+   "organigramme"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/5f1d1319-7954-4a9b-90c7-57668e3a0d4b",
+    "libelle": "interpréter des états financiers"
+   }
+  ],
+  "proches": [
+   "711505U32D1"
+  ]
+ },
+ "110102U33D1": {
+  "synthese": "Travaille en entreprise ou dans un organisme du secteur agronomique sur des tâches confiées par l'encadrement : travaux ponctuels ou réguliers, utilisation du matériel, respect des règles de sécurité. L'étudiant s'intègre dans l'équipe, se conforme à la déontologie et décrit l'organisation du lieu de stage. Il rédige un rapport de stage qui montre ce qu'il a acquis. Niveau bachelier en agronomie, après des bases en machines agricoles et protection des cultures.",
+  "mots_cles": [
+   "agronomie",
+   "exploitation agricole",
+   "machines agricoles",
+   "protection des cultures",
+   "rapport de stage",
+   "sécurité au travail",
+   "intégration professionnelle",
+   "travail en équipe"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/1f8314c2-01bd-4af4-babc-04d7034591b8",
+    "libelle": "technicien agricole/technicienne agricole"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/918f5211-b99f-4b29-9a34-6e475583ef55",
+    "libelle": "rédiger des rapports sur le travail"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/a23659b1-a8bc-4331-a58d-eef263ca6a14",
+    "libelle": "respecter des procédures de travail"
+   }
+  ],
+  "proches": [
+   "715603U33D2",
+   "110200U33D1",
+   "615306U38D1",
+   "913111U31D2",
+   "718408U32D1"
+  ]
+ },
+ "268007U31D1": {
+  "synthese": "Lit et établit les schémas de circuits hydrauliques et pneumatiques industriels, explique le rôle de chaque composant (pompes, vérins, distributeurs, valves, clapets) et calcule un réseau hydraulique. L'étudiant s'appuie sur la mécanique des fluides : pression, débit, principe de Bernoulli, pertes de charge, nombre de Reynolds. À partir d'un cahier des charges, il justifie la technologie choisie, réalise ou simule un montage, détecte et corrige les dysfonctionnements et rédige un rapport technique. Niveau bachelier technique.",
+  "mots_cles": [
+   "hydraulique industrielle",
+   "pneumatique",
+   "mécanique des fluides",
+   "pertes de charge",
+   "pompe centrifuge",
+   "vérins",
+   "distributeurs",
+   "schémas hydrauliques",
+   "air comprimé",
+   "maintenance"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/8eebf05f-4495-4fd5-b1f0-cb85750295be",
+    "libelle": "entretenir des systèmes hydrauliques"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/941364b9-1375-4add-9889-d67bae99bc8c",
+    "libelle": "rédiger des rapports techniques"
+   }
+  ],
+  "proches": [
+   "260009U41D2",
+   "231107U31D2"
+  ]
+ },
+ "298233U31D1": {
+  "synthese": "Administre un réseau local client-serveur sous système propriétaire : adressage IP du serveur, droits d'accès des utilisateurs et des groupes, files d'impression, sauvegardes et restaurations planifiées, surveillance de la sécurité et des performances. L'étudiant installe des utilitaires et des applications, configure l'accès distant et les services courants (messagerie SMTP/POP, FTP, serveur web IIS) et résout les problèmes courants du serveur. Il justifie les procédures qu'il choisit. Niveau bachelier technique en informatique.",
+  "mots_cles": [
+   "administration réseau",
+   "serveur",
+   "client-serveur",
+   "adressage IP",
+   "droits d'accès",
+   "sauvegarde",
+   "sécurité réseau",
+   "SMTP",
+   "FTP",
+   "IIS"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "752500U32D1"
+  ]
+ },
+ "660106U38D1": {
+  "synthese": "Conçoit un packaging adapté à un produit et à sa stratégie de communication, en tenant compte de critères esthétiques, culturels et techniques. L'étudiant dessine les volumes en plans et en perspective avec cotation, connaît les matériaux d'emballage et leurs propriétés, et identifie les mentions obligatoires : normes européennes, recyclage, code-barres, sécurité, contenu. Il analyse de manière critique la fiche technique et le cahier des charges. Niveau bachelier en arts appliqués.",
+  "mots_cles": [
+   "packaging",
+   "emballage",
+   "dessin technique",
+   "matériaux d'emballage",
+   "cahier des charges",
+   "fiche technique",
+   "normes européennes",
+   "recyclage",
+   "communication publicitaire",
+   "design graphique"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/0b16ebec-1fd8-41c8-a1b9-bbe91a1cc1b8",
+    "libelle": "concevoir un emballage"
+   }
+  ],
+  "proches": [
+   "660100S38D3"
+  ]
+ },
+ "756025U31D1": {
+  "synthese": "Utilise des moteurs de recherche et des logiciels de bioinformatique pour rapatrier et exploiter des séquences d'acides nucléiques et de protéines. L'étudiant recherche des sites de restriction, des peptides immunogènes ou conçoit une sonde nucléique, et visualise les structures secondaire et tertiaire d'une macromolécule avec un logiciel de modélisation. Il mesure aussi les limites de l'outil informatique dans ces applications. Niveau bachelier, laboratoire de biologie moléculaire.",
+  "mots_cles": [
+   "bioinformatique",
+   "séquences nucléiques",
+   "séquences protéiques",
+   "biologie moléculaire",
+   "modélisation moléculaire",
+   "structure des protéines",
+   "sites de restriction",
+   "sonde nucléique",
+   "bases de données biologiques"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/43ae58b9-5e56-4524-b45a-b422777a0576",
+    "libelle": "base de données"
+   }
+  ],
+  "proches": [
+   "913132U31D1"
+  ]
+ },
+ "913132U31D1": {
+  "synthese": "Choisit et met en œuvre au laboratoire des méthodes d'analyse biochimique : extraction, purification et dosage de glucides, protides, lipides et acides nucléiques, gradients de densité, dialyse d'équilibre. L'étudiant connaît le métabolisme des bases puriques et pyrimidiques, de l'azote et des acides aminés, ainsi que les techniques d'analyse du génome (séquençage, PCR). Il explique l'action des antimicrobiens et les mécanismes de résistance aux antibiotiques, en respectant les règles de sécurité. Niveau bachelier en biochimie ou biotechnologie.",
+  "mots_cles": [
+   "biochimie",
+   "purification des protéines",
+   "extraction d'ADN",
+   "PCR",
+   "séquençage",
+   "métabolisme",
+   "antibiotiques",
+   "résistance antimicrobienne",
+   "dosages biochimiques",
+   "sécurité au laboratoire"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/6f571969-3640-4774-a9bc-fd2ef583fdec",
+    "libelle": "appliquer des procédures de sécurité en laboratoire"
+   }
+  ],
+  "proches": [
+   "756025U31D1"
+  ]
+ },
+ "955027U35D2": {
+  "synthese": "Décrit le développement de la sexualité de l'homme et de la femme aux différentes étapes de la vie, les phases de la réponse sexuelle et l'évolution de la notion de normalité en sexologie. L'étudiant repère les liens entre sexualité et états de vie comme le handicap, l'alcoolisme, la dépression ou la démence. En psychologie du couple, il analyse les phases de la vie à deux, du choix du partenaire au désir d'enfant, et des notions comme la collusion ou le mythe fondateur. Premier niveau du bachelier conseiller conjugal et familial.",
+  "mots_cles": [
+   "sexologie",
+   "psychologie du couple",
+   "sexualité",
+   "réponse sexuelle",
+   "conseil conjugal",
+   "vie de couple",
+   "désir d'enfant",
+   "homosexualité",
+   "handicap et sexualité"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/9cda1c7c-ba07-4381-b831-1bb346ff865f",
+    "libelle": "conseiller conjugal/conseillère conjugale"
+   }
+  ],
+  "competences": [],
+  "proches": []
+ },
+ "110200U33D1": {
+  "synthese": "Applique la réglementation sur l'hygiène de production, l'autocontrôle et la traçabilité des productions animales et végétales. L'étudiant identifie les référentiels du secteur (bonnes pratiques d'hygiène, qualité filière lait, Sanitel, bonnes pratiques agricoles et phytosanitaires, guides d'autocontrôle, GIQF) et distingue les niveaux de qualité. Il explique les schémas de transformation agroalimentaire (sucrerie, brasserie, laiterie) et les exigences d'infrastructure pour transformer et vendre à la ferme. Niveau bachelier en agronomie.",
+  "mots_cles": [
+   "sécurité alimentaire",
+   "autocontrôle",
+   "traçabilité",
+   "bonnes pratiques d'hygiène",
+   "transformation à la ferme",
+   "agroalimentaire",
+   "Sanitel",
+   "bonnes pratiques agricoles",
+   "gestion de la qualité"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/1f8314c2-01bd-4af4-babc-04d7034591b8",
+    "libelle": "technicien agricole/technicienne agricole"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/791fa659-3382-49f8-a8dd-505226d0da48",
+    "libelle": "règles d'hygiène alimentaire"
+   }
+  ],
+  "proches": [
+   "110102U33D1",
+   "715603U33D2"
+  ]
+ },
+ "713302U32D1": {
+  "synthese": "Applique les principes du droit commercial belge : qualité et obligations du commerçant, actes de commerce, fonds de commerce, moyens de paiement comme le chèque, la lettre de change et le billet à ordre. L'étudiant analyse et résout un litige relevant des pratiques du commerce et de la protection du consommateur (concurrence déloyale, publicité trompeuse, clauses abusives). Il explique les clauses des contrats commerciaux usuels (bail commercial, transport, intermédiaires) et les procédures de concordat et de faillite. Niveau bachelier, sciences économiques et de gestion.",
+  "mots_cles": [
+   "droit commercial",
+   "commerçant",
+   "fonds de commerce",
+   "lettre de change",
+   "protection du consommateur",
+   "pratiques du commerce",
+   "contrats commerciaux",
+   "bail commercial",
+   "faillite",
+   "concordat judiciaire"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d63c2bad-817d-4116-b4d8-b927cb01212d",
+    "libelle": "droit commercial"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/7ae62140-fe02-4ee3-a0c5-fb5668a2870d",
+    "libelle": "protection des consommateurs"
+   }
+  ],
+  "proches": [
+   "713002U32D2"
+  ]
+ },
+ "743147U32D1": {
+  "synthese": "Calcule l'impôt des personnes physiques dans des cas simples et compare la pression fiscale entre l'IPP et l'impôt des sociétés, selon le Code des impôts sur les revenus. L'étudiant applique la TVA propre aux agences de voyage (régime de la marge, forfaits, commissions, transport). Il tient aussi une comptabilité analytique d'exploitation dans une entreprise touristique. Niveau bachelier, secteur du tourisme.",
+  "mots_cles": [
+   "fiscalité directe",
+   "impôt des personnes physiques",
+   "impôt des sociétés",
+   "TVA",
+   "agences de voyage",
+   "comptabilité analytique",
+   "secteur touristique",
+   "Code des impôts sur les revenus"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/79f8f68c-5509-4119-9373-8bef1c364d31",
+    "libelle": "agent de voyage/agente de voyage"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/2ecf90f1-c511-464b-b26f-598d69182c70",
+    "libelle": "calculer un impôt"
+   }
+  ],
+  "proches": [
+   "715603U33D2",
+   "712302U32D1"
+  ]
+ },
+ "298316U31D1": {
+  "synthese": "Installe, configure et sécurise un réseau sans fil (WLAN) : point d'accès, pont, routeur sans fil, topologie avec routage de VLAN et au moins deux méthodes d'authentification. L'étudiant connaît la physique des ondes radio, les antennes (omnidirectionnelles, directionnelles, MIMO) et les grandeurs comme dBm, EIRP, SNR ou bilan de liaison. Il mène une étude de site (site survey) et rédige une offre technique d'installation selon un cahier des charges. Niveau bachelier technique en informatique et réseaux.",
+  "mots_cles": [
+   "WLAN",
+   "réseau sans fil",
+   "Wi-Fi",
+   "point d'accès",
+   "antennes",
+   "ondes radio",
+   "VLAN",
+   "authentification",
+   "site survey",
+   "sécurité réseau"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": []
+ },
+ "323107U31D1": {
+  "synthese": "Établit le métré d'un projet de construction à partir des plans et du cahier des charges, selon les codes de mesurage. L'étudiant ordonne les activités du chantier et en évalue la durée pour dessiner un réseau PERT et un planning de Gantt. Il calcule le prix de revient, les prix unitaires et le devis d'éléments de bâtiment ou de génie civil, à l'aide d'un logiciel spécialisé. Niveau bachelier en construction.",
+  "mots_cles": [
+   "métré",
+   "devis",
+   "planning de chantier",
+   "PERT",
+   "Gantt",
+   "prix de revient",
+   "cahier des charges",
+   "génie civil",
+   "bâtiment",
+   "lecture de plans"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/12938d1a-eeb2-4b1e-a22b-f0bebeadfb73",
+    "libelle": "conducteur/conductrice d’installations de production d’hydroélectricité"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "325300S31D3"
+  ]
+ },
+ "325303U31D1": {
+  "synthese": "Propose les techniques spéciales de terrassement adaptées à un ouvrage de génie civil : fonçage, forage, fouilles spéciales, remplacement de collecteurs urbains. L'étudiant choisit les équipements électromécaniques des ponts, tunnels et ouvrages hydrauliques (ventilation, éclairage, signalisation) et compare les techniques de drainage. Il diagnostique les pathologies d'un ouvrage d'art et élabore un projet de réparation. Niveau bachelier en construction.",
+  "mots_cles": [
+   "génie civil",
+   "terrassement",
+   "fonçage",
+   "forage",
+   "ouvrages d'art",
+   "tunnels",
+   "drainage",
+   "pathologies des ouvrages",
+   "réparation d'ouvrages",
+   "collecteurs urbains"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/12938d1a-eeb2-4b1e-a22b-f0bebeadfb73",
+    "libelle": "conducteur/conductrice d’installations de production d’hydroélectricité"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "326105U31D1"
+  ]
+ },
+ "756709U31D1": {
+  "synthese": "Réalise une animation 2D complète : écriture du scénario, story-board intégrant des techniques cinématographiques, création ou collecte des éléments, séquences de mouvement. L'étudiant s'appuie sur la physique du mouvement (trajectoires, vitesse, accélération) pour rendre le mouvement réaliste. Il utilise un logiciel d'animation, contrôle sa production et justifie ses choix techniques et esthétiques. Niveau bachelier en techniques infographiques.",
+  "mots_cles": [
+   "animation 2D",
+   "infographie",
+   "story-board",
+   "scénario",
+   "physique du mouvement",
+   "logiciel d'animation",
+   "montage",
+   "techniques cinématographiques"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/48c8eccb-4bd0-487e-a187-4953cbbe956e",
+    "libelle": "animateur 2D et 3D/animatrice 2D et 3D"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "756703U31D1"
+  ]
+ },
+ "756703U31D1": {
+  "synthese": "Travaille dans une entreprise ou un organisme sur des tâches d'infographie définies dans un projet de stage : participation à un cahier des charges, adaptation de produits existants, conception en animation, multimédia ou image numérique selon le secteur. L'étudiant utilise les systèmes et logiciels infographiques courants et respecte la politique de sécurité de l'entreprise. Le stage prépare aussi la documentation de son travail de fin d'études. Niveau bachelier en techniques graphiques, finalité techniques infographiques.",
+  "mots_cles": [
+   "infographie",
+   "techniques graphiques",
+   "animation",
+   "multimédia",
+   "image numérique",
+   "cahier des charges",
+   "intégration professionnelle",
+   "travail de fin d'études"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "756709U31D1",
+   "913111U31D2"
+  ]
+ },
+ "983003U36D1": {
+  "synthese": "Acquiert les bases théoriques du travail socio-éducatif : théorie de la communication et écoute active, philosophie appliquée aux finalités éducatives, courants de la psychologie et leurs usages dans le champ éducatif. L'étudiant apprend à remettre en question ses croyances et préjugés et à relier ces théories à des situations professionnelles. Il s'initie à une approche pluridisciplinaire et critique. Premier niveau du bachelier éducateur spécialisé en accompagnement psycho-éducatif.",
+  "mots_cles": [
+   "éducation spécialisée",
+   "communication interpersonnelle",
+   "écoute active",
+   "philosophie",
+   "psychologie",
+   "travail socio-éducatif",
+   "approche pluridisciplinaire",
+   "pensée critique"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": []
+ },
+ "721400S32D2": {
+  "synthese": "Forme un assistant de direction capable de prendre des notes rapidement et de rendre compte de messages, de gérer le courrier et les dossiers, d'organiser des événements et d'assurer le secrétariat de plusieurs services. La section couvre la communication en français et dans deux langues étrangères (néerlandais, anglais ou allemand), le droit civil, commercial, social et public, la comptabilité, la fiscalité, l'économie et l'organisation des entreprises. Elle comprend des stages d'insertion. Bachelier de type court, option entreprise ou administration.",
+  "mots_cles": [
+   "secrétariat de direction",
+   "assistant de direction",
+   "gestion du courrier",
+   "organisation d'événements",
+   "communication écrite",
+   "langues étrangères",
+   "droit social",
+   "comptabilité",
+   "administration publique",
+   "prise de notes"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2a04a1df-a3b9-403e-a245-e7f93fdddd44",
+    "libelle": "assistant de direction/assistante de direction"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "721500S32D3",
+   "721500S32D2",
+   "721500S32D4",
+   "718400S32D2"
+  ]
+ },
+ "712302U32D1": {
+  "synthese": "Établit la déclaration TVA d'une entreprise qui traite avec des clients et fournisseurs intra- et extracommunautaires, y compris pour des opérations internationales complexes. L'étudiant détermine le type d'assujettissement, les opérations imposables (livraisons, acquisitions, localisation des services) et applique le Code de la TVA. Il réagit aux contrôles et contestations de l'administration et suit un litige jusqu'à son terme. Niveau bachelier en comptabilité.",
+  "mots_cles": [
+   "TVA",
+   "Code de la TVA",
+   "déclaration TVA",
+   "opérations intracommunautaires",
+   "assujettissement",
+   "localisation des services",
+   "contrôle fiscal",
+   "litige fiscal",
+   "comptabilité"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/eda0d957-3c3c-4139-b89a-a18bc9e18897",
+    "libelle": "comptable"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "743147U32D1"
+  ]
+ },
+ "981103U36D1": {
+  "synthese": "S'adresse aux enseignants de Haute École (maîtres de formation pratique, maîtres-assistants, chargés de cours) sans titre pédagogique, dans le cadre du CAPAES. Accompagné par des formateurs, l'enseignant organise, réalise et évalue des activités d'enseignement pour adultes, s'insère dans une équipe pluridisciplinaire et se situe dans le projet pédagogique de son institution. Il analyse ses pratiques pour développer ses compétences professionnelles. Le texte décrit surtout l'encadrement, peu les acquis visés.",
+  "mots_cles": [
+   "CAPAES",
+   "Haute École",
+   "pédagogie de l'enseignement supérieur",
+   "analyse des pratiques",
+   "évaluation des apprentissages",
+   "équipe pluridisciplinaire",
+   "développement professionnel",
+   "accompagnement"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": []
+ },
+ "730291U31D1": {
+  "synthese": "Comprend des messages oraux et écrits simples en anglais liés à l'optique et à l'optométrie : instructions, catalogues, modes d'emploi, articles scientifiques, avec un dictionnaire au besoin. L'étudiant utilise les expressions courantes nécessaires au travail et à la communication sociale, prend note de termes techniques et reproduit un message écrit simple. Niveau débutant d'anglais technique, en bachelier optique-optométrie.",
+  "mots_cles": [
+   "anglais technique",
+   "optique",
+   "optométrie",
+   "compréhension écrite",
+   "compréhension orale",
+   "vocabulaire professionnel",
+   "langue étrangère"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/7ee20fe2-facd-4cc5-837b-927429e0e7ac",
+    "libelle": "comprendre l’anglais écrit"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/64ff8d5f-58a8-4efb-af5a-e161854b3e9a",
+    "libelle": "comprendre l'anglais parlé"
+   }
+  ],
+  "proches": [
+   "730144U32D3",
+   "914347U31D1"
+  ]
+ },
+ "012404U31D1": {
+  "synthese": "Calcule des dérivées et des intégrales, résout des triangles, manipule logarithmes et exponentielles et classe les coniques, en appliquant ces outils à des problèmes d'optique (réflexion, loi de Fermat) et de physique. L'étudiant acquiert aussi des bases de physique et de statistique et le vocabulaire scientifique pour communiquer avec rigueur. C'est le socle mathématique et scientifique d'un bachelier technique, notamment en optique.",
+  "mots_cles": [
+   "mathématiques",
+   "analyse",
+   "intégrales",
+   "dérivées",
+   "trigonométrie",
+   "géométrie analytique",
+   "physique",
+   "statistique",
+   "optique géométrique"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": []
+ },
+ "914347U31D1": {
+  "synthese": "Conduit un examen optométrique de base auprès d'un client, en prenant soin de son confort et en communiquant clairement. L'étudiant règle, entretient et utilise l'instrumentation optométrique en respectant les règles d'hygiène, de sécurité et de fiabilité des mesures, et organise le poste de travail. Il réfléchit de manière critique aux étapes de l'examen et situe la pratique optométrique dans l'évaluation des problèmes visuels. Premier niveau de la formation d'optométriste.",
+  "mots_cles": [
+   "optométrie",
+   "examen de la vue",
+   "instruments optométriques",
+   "vision",
+   "hygiène",
+   "relation client",
+   "problèmes visuels"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/72b90d26-b881-4984-a542-9c47bd42e549",
+    "libelle": "entretenir des équipements optiques"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/0da516ee-e70e-4384-be13-f5ff80be8127",
+    "libelle": "communiquer avec des clients"
+   }
+  ],
+  "proches": [
+   "824607U34D1",
+   "914307U34D1",
+   "730291U31D1",
+   "914301U34D1"
+  ]
+ },
+ "716426U32D1": {
+  "synthese": "Analyse un sinistre ou un besoin de couverture en responsabilité civile à partir des conditions générales d'une police et propose des solutions, y compris de prévention, pour une clientèle donnée. L'étudiant connaît les principales assurances RC : vie privée, chasse, exploitation, professionnelle, cas particuliers (bâtiments, manifestations, associations, sport) et responsabilité objective incendie-explosion. Il se constitue une documentation juridique à jour. Niveau bachelier, secteur des assurances.",
+  "mots_cles": [
+   "assurance responsabilité civile",
+   "RC vie privée",
+   "RC exploitation",
+   "RC professionnelle",
+   "police d'assurance",
+   "conditions générales",
+   "prévention",
+   "intermédiaire d'assurances",
+   "sinistres"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/a198de8c-24b1-4002-982f-a57ae6d6c19c",
+    "libelle": "courtier en assurances/courtière en assurances"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "716440U32D1"
+  ]
+ },
+ "200206U41D1": {
+  "synthese": "Explique les mécanismes des réactions organiques et choisit les conditions opératoires pour orienter une synthèse. L'étudiant pratique l'analyse rétrosynthétique : repérage des fonctions de la molécule cible, déconnexions, synthons, comparaison des voies d'accès. Au laboratoire de chimie organique, il monte l'appareillage, manipule réactifs et solvants et applique les règles de sécurité. Niveau master en chimie (enseignement supérieur de type long).",
+  "mots_cles": [
+   "chimie organique",
+   "mécanismes réactionnels",
+   "synthèse organique",
+   "analyse rétrosynthétique",
+   "synthons",
+   "laboratoire de chimie",
+   "sécurité au laboratoire",
+   "molécule cible"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/0d93706d-32fd-4de3-aa08-be1003e325da",
+    "libelle": "chimiste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/87775d69-ae88-449e-ad71-6f9875711816",
+    "libelle": "technicien en chimie/technicienne en chimie"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/6f571969-3640-4774-a9bc-fd2ef583fdec",
+    "libelle": "appliquer des procédures de sécurité en laboratoire"
+   }
+  ],
+  "proches": []
+ },
+ "211002U31D1": {
+  "synthese": "Interprète les phénomènes électriques de base : électrostatique, loi de Coulomb, condensateurs, loi d'Ohm généralisée, associations de résistances et de condensateurs, charge et décharge. L'étudiant définit les grandeurs du courant alternatif sinusoïdal monophasé (valeurs efficaces, déphasage, puissances active, réactive et apparente). Il utilise les appareils de mesure dans le respect des normes de sécurité et identifie les composants électroniques passifs et actifs (diodes, transistors, amplificateurs). Socle d'un bachelier technique en électricité ou électronique.",
+  "mots_cles": [
+   "électricité",
+   "électronique",
+   "loi d'Ohm",
+   "condensateurs",
+   "courant alternatif",
+   "électrostatique",
+   "mesures électriques",
+   "diodes",
+   "transistors",
+   "puissance électrique"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": []
+ },
+ "224213U41D1": {
+  "synthese": "Explique le fonctionnement d'un système de transmission numérique et en évalue les caractéristiques : transmission série et point à point, circuits spécialisés (USART, modem), réseaux téléphoniques, RNIS, réseaux locaux, Internet. L'étudiant connaît le modèle OSI, le codage, les protocoles et la détection des erreurs. Au laboratoire, il met en œuvre des transmissions et mesure les trames et les taux d'erreur. Niveau master en sciences de l'ingénieur (type long).",
+  "mots_cles": [
+   "télématique",
+   "transmission numérique",
+   "modèle OSI",
+   "protocoles de communication",
+   "réseaux locaux",
+   "RNIS",
+   "modem",
+   "détection d'erreurs",
+   "taux d'erreur"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/02eb0ae6-ecdd-4602-9c8e-60ffe6dbe1e2",
+    "libelle": "ingénieur de télécommunications/ingénieure de télécommunications"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "224207U41D2"
+  ]
+ },
+ "236108U41D1": {
+  "synthese": "Choisit le mode de mise en forme et d'assemblage d'une pièce mécanique d'après ses sollicitations, sa géométrie et ses tolérances. L'étudiant connaît les procédés pour les métaux (moulage, forgeage, laminage, emboutissage, usinage, électroérosion) et pour les polymères et composites (extrusion, injection, thermoformage, rotomoulage, enroulement filamentaire). Il justifie sa solution sur les plans technique, économique, de la maintenance et de la gestion de production. Niveau master en sciences de l'ingénieur (type long).",
+  "mots_cles": [
+   "procédés de fabrication",
+   "fonderie",
+   "forgeage",
+   "usinage",
+   "injection plastique",
+   "composites",
+   "assemblage",
+   "mise en forme des métaux",
+   "tolérances",
+   "gestion de production"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/d7380260-1386-4e36-98b5-8115ca4a3536",
+    "libelle": "ingénieur de production/ingénieure de production"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/3786b61f-f22e-48d1-af8d-ad4c354534db",
+    "libelle": "procédés de fabrication"
+   }
+  ],
+  "proches": []
+ },
+ "715810S32D1": {
+  "synthese": "Le texte disponible n'est qu'un tableau de concordance des unités de la section, sans finalités ni acquis. On y lit que la formation porte sur les levés et le dessin topographiques, les mathématiques et la physique appliquées à la topographie, la DAO, la technologie et les métrés, le droit immobilier, le cadastre et l'aménagement du territoire, la gestion foncière et l'expertise immobilière. Elle mène au graduat de géomètre-expert immobilier.",
+  "mots_cles": [
+   "géomètre",
+   "topographie",
+   "expertise immobilière",
+   "droit immobilier",
+   "cadastre",
+   "aménagement du territoire",
+   "gestion foncière"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": []
+ }
+}

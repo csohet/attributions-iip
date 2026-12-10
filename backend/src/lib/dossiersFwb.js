@@ -26,7 +26,7 @@ import JSZip from 'jszip';
 import { parseDossierPedagogique, pdfEnTexte } from '../parseDossierPedagogique.js';
 import { estDocAncien, docEnDocx } from '../services/docx-to-pdf.js';
 import { analyserFichier } from './texteCorpus.js';
-import { motsClesDe, codesDuMotCle, nombreMotsCles } from './motsClesDossiers.js';
+import { motsClesDe, codesDuMotCle, nombreMotsCles, analyseDe, nombreAnalyses } from './motsClesDossiers.js';
 
 const SITE = 'https://www.cpeons.be';
 const NIVEAU = 'SU';
@@ -443,7 +443,7 @@ export function bilanDossiers() {
     return { ...c, trouve: exact, autres_versions: memeBase.filter(d => d !== exact).map(d => ({ id: d.id, code: d.code, date_approbation: d.date_approbation })),
       lucie: lucie.get(c.code) || null };
   });
-  return { ...n, releves, en_cours: !!enCours, nos, mots_cles: nombreMotsCles() };
+  return { ...n, releves, en_cours: !!enCours, nos, mots_cles: nombreMotsCles(), analyses: nombreAnalyses() };
 }
 
 function chercherLucie({ q, type, nos, plein }) {
@@ -475,7 +475,7 @@ export function chercherDossiers({ q = '', type = '', archive = '', nos = false,
   const lignes = db.prepare(`SELECT id, reseau, type, code, libelle, niveau, date_approbation, date_cloture, per_eleves, per_prof,
       archive_source, fichier_nom, analyse_le IS NOT NULL analyse, erreur, disparu_le, modifie_le, premier_vu_le
     FROM fwb_dossier WHERE ${where} ORDER BY COALESCE(date_approbation, '') DESC, code LIMIT ? OFFSET ?`)
-    .all(...p, parPage, page * parPage).map(l => ({ ...l, mots_cles: motsClesDe(l.code) }));
+    .all(...p, parPage, page * parPage).map(l => ({ ...l, mots_cles: motsClesDe(l.code), synthese: analyseDe(l.code)?.synthese || '' }));
   const lucie = cle ? [] : chercherLucie({ q, type, nos, plein }).map(l => ({ ...l, reseau: 'Lucie', mots_cles: motsClesDe(l.code) }));
   return { total, lignes, lucie };
 }
@@ -513,7 +513,10 @@ export function ficheDossier(id) {
     .all(d.code_base, d.id);
   const chezNous = nosCodes().filter(c => baseCode(c.code) === d.code_base);
   const { analyse_json, signature, ...reste } = d;
-  return { ...reste, analyse, liens, versions, chez_nous: chezNous, mots_cles: motsClesDe(d.code), lien_site: `${SITE}/dossiers-pedagogiques/${d.type === 'section' ? 'section' : 'unite-enseignement'}/${d.source_id}` };
+  const A = analyseDe(d.code);
+  const fond = A && { synthese: A.synthese, metiers: A.metiers, competences: A.competences,
+    proches: A.proches.map(c => db.prepare(`SELECT id, code, libelle FROM fwb_dossier WHERE code_norm = ? ORDER BY date_approbation DESC LIMIT 1`).get(c)).filter(Boolean) };
+  return { ...reste, analyse, liens, versions, chez_nous: chezNous, mots_cles: motsClesDe(d.code), fond, lien_site: `${SITE}/dossiers-pedagogiques/${d.type === 'section' ? 'section' : 'unite-enseignement'}/${d.source_id}` };
 }
 
 export function fichierDossier(id) {

@@ -162,6 +162,7 @@ export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles, cible,
                   <span className="text-mention text-slate-400 uppercase tracking-wide">porte</span>
                   {d.mots.map(m => <span key={m} className="text-mention px-1.5 py-0.5 text-white" style={{ background: 'var(--c-principal)' }}>{m}</span>)}
                 </div>
+                {d.synthese && <p className="text-second text-slate-600 mb-1.5">{d.synthese}</p>}
                 {d.mots_cles?.length > 0 && MotsCles && <div className="flex items-baseline gap-1.5 mb-1.5">
                   <span className="text-mention text-slate-400 uppercase tracking-wide flex-none">mots-clés</span>
                   <MotsCles mots={d.mots_cles} max={8} onCle={m => regler('mots_cles', `${q.mots_cles} ${m}`.trim())} />

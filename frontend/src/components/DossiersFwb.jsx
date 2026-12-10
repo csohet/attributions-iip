@@ -248,8 +248,18 @@ export function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
           <span><span className="text-slate-500">Périodes professeur</span> {nombre(d.per_prof)}</span>
           <Mention d={d} />
         </div>}
-        {d.mots_cles?.length > 0 && <div className="flex items-baseline gap-2"><span className="text-second text-slate-500 flex-none">Mots-clés</span>
+        {d.fond?.synthese && <div className="carte-plate border-l-4 pl-4 py-3 pr-3" style={{ borderLeftColor: 'var(--c-disponible)' }}>
+          <div className="text-second text-slate-500 mb-1">En bref — ce que l’on sait faire au terme de ce dossier</div>
+          <p className="text-sm leading-relaxed">{d.fond.synthese}</p></div>}
+        {d.mots_cles?.length > 0 && <div className="flex items-baseline gap-2"><span className="text-second text-slate-500 flex-none w-28">Mots-clés</span>
           <MotsCles mots={d.mots_cles} onCle={onCle} /></div>}
+        {d.fond?.metiers?.length > 0 && <div className="flex items-baseline gap-2"><span className="text-second text-slate-500 flex-none w-28">Métiers (ESCO)</span>
+          <MotsCles mots={d.fond.metiers.map(x => x.libelle)} onCle={onCle} /></div>}
+        {d.fond?.competences?.length > 0 && <div className="flex items-baseline gap-2"><span className="text-second text-slate-500 flex-none w-28">Compétences (ESCO)</span>
+          <MotsCles mots={d.fond.competences.map(x => x.libelle)} onCle={onCle} /></div>}
+        {d.fond?.proches?.length > 0 && <div className="flex items-baseline gap-2"><span className="text-second text-slate-500 flex-none w-28">Dossiers proches</span>
+          <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm">{d.fond.proches.map(x => (
+            <button key={x.id} type="button" className="text-left hover:underline text-iip-blue" onClick={() => onOuvrir?.(x.id)}>{x.code} — {x.libelle}</button>))}</span></div>}
         {d.erreur && <Encadre etat="surveiller" titre="Le Word n’a pas pu être lu entièrement">{d.erreur}</Encadre>}
         {!d.detail_le && <Encadre etat="disponible">Le site d’origine n’a pas répondu : la fiche et le Word de ce dossier seront lus au prochain passage.</Encadre>}
 
@@ -488,6 +498,7 @@ export default function DossiersFwb() {
                 <Td className="whitespace-nowrap">{l.code}</Td>
                 <Td><Reseau r={l.reseau} /></Td>
                 <Td>{l.type === 'section' && <span className="text-slate-500">Section · </span>}{l.libelle}
+                  {l.synthese && <div className="text-second text-slate-500 line-clamp-2 max-w-3xl">{l.synthese}</div>}
                   <MotsCles mots={l.mots_cles} max={6} onCle={chercherCle} className="mt-0.5 flex" /></Td>
                 <Td className="whitespace-nowrap">{date(l.date_approbation)}</Td>
                 <Td align="droite">{nombre(l.per_eleves)}</Td>
