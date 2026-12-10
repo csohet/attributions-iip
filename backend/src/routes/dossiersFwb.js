@@ -205,6 +205,16 @@ r.get('/lucie/:ue/:annee', ...LIRE, (req, res) => {
   res.json(d);
 });
 
+// LA FICHE CAMPUS : le dossier au modèle Campus, logos IIP et Enseignement pour adultes, avec notre analyse (PDF).
+r.get('/:id/fiche', ...LIRE, async (req, res) => {
+  try {
+    const { pdfFicheCampus } = await import('../lib/ficheCampusDossier.js');
+    const f = await pdfFicheCampus(Number(req.params.id));
+    if (!f) return res.status(404).json({ error: 'Dossier inconnu.' });
+    res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(f.nom)}.pdf`);
+    res.type('application/pdf').send(f.pdf);
+  } catch (e) { erreur(res, e); }
+});
 r.get('/:id/fichier', ...LIRE, (req, res) => {
   const f = fichierDossier(Number(req.params.id));
   if (!f) return res.status(404).json({ error: 'Le fichier de ce dossier n’a pas encore été relevé.' });

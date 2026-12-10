@@ -5,7 +5,8 @@
  * « Importer dans Lucie », qui ouvre l'import des dossiers avec le Word déjà posé.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { IconLibrary, IconSearch, IconRefresh, IconDownload, IconExternalLink, IconFileImport, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { IconLibrary, IconSearch, IconRefresh, IconDownload, IconExternalLink, IconFileImport, IconChevronLeft, IconChevronRight, IconFileDescription } from '@tabler/icons-react';
+import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
 import { authHeaders, getAnnee, api } from '../lib/api.js';
 import { passeRole } from '../lib/droits.js';
 import { informer } from '../lib/dialogue.jsx';
@@ -30,6 +31,17 @@ async function telechargerWord(id) {
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
   const nom = decodeURIComponent((/filename\*=UTF-8''([^;]+)/.exec(r.headers.get('Content-Disposition') || '') || [])[1] || `dossier-${id}.docx`);
   return new File([await r.blob()], nom, { type: r.headers.get('Content-Type') || 'application/octet-stream' });
+}
+
+/** La fiche Campus d'un dossier (PDF du serveur), ouverte dans un onglet préparé d'avance (sinon Safari bloque la fenêtre). */
+async function ficheCampus(id) {
+  const onglet = ouvrirOngletAttente('La fiche du dossier se compose…');
+  try {
+    const r = await fetch(`/api/dossiers-fwb/${id}/fiche`, { headers: authHeaders() });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
+    const url = URL.createObjectURL(await r.blob());
+    if (onglet) onglet.location.href = url; else window.open(url, '_blank');
+  } catch (e) { onglet?.close(); informer(`❌ ${e.message}`); }
 }
 
 function Mention({ d }) {
@@ -232,6 +244,7 @@ export function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
         {d.fichier_nom && <OutilFenetre Icone={IconDownload} titre={`Télécharger ${d.fichier_nom}`} onClick={telecharger} />}
         {d.fichier_nom && d.type === 'ue' && passeRole('admin', 'editeur') &&
           <OutilFenetre Icone={IconFileImport} titre="Importer dans Lucie (import des dossiers pédagogiques)" onClick={() => onImporter(id)} />}
+        <OutilFenetre Icone={IconFileDescription} titre="La fiche Campus (PDF) : le dossier avec notre analyse" onClick={() => ficheCampus(id)} />
         <OutilFenetre Icone={IconExternalLink} titre="Ouvrir la fiche d’origine" href={d.lien_site} />
       </>}>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}

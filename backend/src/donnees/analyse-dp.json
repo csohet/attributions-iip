@@ -60,7 +60,11 @@
    }
   ],
   "proches": [
-   "981202U36D2"
+   "981204U36D2",
+   "981202U36D2",
+   "981201U36D2",
+   "981203U36D2",
+   "981205U36D1"
   ]
  },
  "981202U36D2": {
@@ -90,6 +94,10 @@
    }
   ],
   "proches": [
+   "981203U36D2",
+   "981205U36D1",
+   "981201U36D2",
+   "981204U36D2",
    "981201S36D2"
   ]
  },
@@ -115,7 +123,11 @@
     "libelle": "mettre en œuvre des systèmes de gestion de la qualité"
    }
   ],
-  "proches": []
+  "proches": [
+   "980408U36D1",
+   "980407U36D1",
+   "714520S32D1"
+  ]
  },
  "980500S36D1": {
   "synthese": "Le conseiller technopédagogique accompagne enseignants, formateurs et directions dans l’intégration du numérique à l’enseignement. Il conçoit des scénarios pédagogiques utilisant les technologies, soutient la production de contenus plurimédias (webinaires, vidéos, visioconférence) et traduit les besoins des enseignants en solutions de formation en ligne. Il assure une veille technopédagogique et aide la direction à planifier les projets. Certificat de niveau 6, avec des options (ludification, vidéo pédagogique, comodal, robotique…).",
@@ -197,6 +209,7 @@
   ],
   "proches": [
    "753460S32D1",
+   "753465U32D1",
    "753467U32D1",
    "753400S32D2",
    "753400U32D1"
@@ -230,10 +243,11 @@
    }
   ],
   "proches": [
-   "753420S32D3",
    "753400S32D2",
+   "753420S32D3",
    "753467U32D1",
-   "753400U32D1"
+   "753400U32D1",
+   "753465U32D1"
   ]
  },
  "753421U32D2": {
@@ -275,7 +289,7 @@
   ],
   "proches": [
    "753422U32D1",
-   "753467U32D1"
+   "753465U32D1"
   ]
  },
  "753467U32D1": {
@@ -305,10 +319,10 @@
   ],
   "proches": [
    "753460S32D1",
-   "753422U32D1",
+   "753465U32D1",
    "753420S32D3",
    "753400S32D2",
-   "753400U32D1"
+   "753422U32D1"
   ]
  },
  "713100S32D3": {
@@ -333,7 +347,7 @@
    "721500S32D2",
    "721500S32D3",
    "711101S32D4",
-   "711101S32D3"
+   "718400S32D2"
   ]
  },
  "713002U32D2": {
@@ -351,11 +365,11 @@
   "metiers": [],
   "competences": [],
   "proches": [
-   "713302U32D1",
-   "713100S32D3",
-   "718510U32D1",
-   "719301U32D1",
-   "713100S32D2"
+   "713302U32D2",
+   "713703U32D1",
+   "713706U32D1",
+   "713303U32D2",
+   "713001U32D2"
   ]
  },
  "914301U34D2": {
@@ -412,11 +426,11 @@
    }
   ],
   "proches": [
+   "715702U32D2",
    "771110U35D3",
    "718222U32D1",
    "961610U35D1",
-   "298230U31D2",
-   "714619U32D1"
+   "711705U32D2"
   ]
  },
  "711704S32D2": {
@@ -452,9 +466,10 @@
   ],
   "proches": [
    "711705S32D2",
-   "715702S32D2",
-   "713100S32D2",
-   "715715S32D2"
+   "711704U32D2",
+   "711706U32D2",
+   "711701U32D2",
+   "711703U32D2"
   ]
  },
  "711705S32D2": {
@@ -485,10 +500,10 @@
   ],
   "proches": [
    "711704S32D2",
-   "715702S32D2",
-   "713100S32D2",
-   "711101S32D3",
-   "711101S32D4"
+   "711705U32D2",
+   "711704U32D2",
+   "711701U32D2",
+   "712206U32D2"
   ]
  },
  "715702S32D2": {
@@ -521,11 +536,11 @@
    }
   ],
   "proches": [
+   "715702U32D2",
    "715715S32D2",
-   "711704S32D2",
-   "711705S32D2",
-   "823000S34D2",
-   "951020S36D1"
+   "715711U32D2",
+   "715709U32D2",
+   "713100S32D2"
   ]
  },
  "715715S32D2": {
@@ -555,10 +570,10 @@
   ],
   "proches": [
    "715702S32D2",
+   "715721U32D2",
    "715721U35D1",
-   "823000S34D2",
-   "951020S36D1",
-   "711704S32D2"
+   "715716U32D2",
+   "715718U32D2"
   ]
  },
  "823000S34D2": {
@@ -588,10 +603,10 @@
   ],
   "proches": [
    "949000S34D2",
+   "823006U34D2",
    "823200S34D1",
-   "715715S32D2",
    "823005U34D1",
-   "715702S32D2"
+   "823003U34D2"
   ]
  },
  "823200S34D1": {
@@ -612,10 +627,11 @@
   "metiers": [],
   "competences": [],
   "proches": [
-   "986202U35D1",
-   "949000S34D2",
-   "823000S34D2",
-   "951020S36D1"
+   "823205U34D1",
+   "823200U34D1",
+   "823202U34D1",
+   "823203U34D1",
+   "986202U35D1"
   ]
  },
  "949000S34D2": {
@@ -639,11 +655,11 @@
    }
   ],
   "proches": [
-   "949008U34D1",
-   "823000S34D2",
-   "823200S34D1",
-   "951020S36D1",
-   "715702S32D2"
+   "949007U34D2",
+   "949002U34D2",
+   "949000U34D2",
+   "949005U34D2",
+   "823000S34D2"
   ]
  },
  "951010S36D1": {
@@ -667,7 +683,11 @@
   ],
   "competences": [],
   "proches": [
-   "951020S36D1"
+   "951016U36D1",
+   "951020S36D1",
+   "951015U36D1",
+   "951018U36D1",
+   "951010U36D1"
   ]
  },
  "993000S35D1": {
@@ -697,6 +717,10 @@
    }
   ],
   "proches": [
+   "993007U35D1",
+   "993000U35D1",
+   "993009U35D1",
+   "993002U35D1",
    "954300U35D1"
   ]
  },
@@ -726,7 +750,8 @@
    }
   ],
   "proches": [
-   "286113U31D1"
+   "286113U31D1",
+   "713110U32D1"
   ]
  },
  "951020S36D1": {
@@ -751,10 +776,10 @@
   "competences": [],
   "proches": [
    "951010S36D1",
-   "949000S34D2",
-   "823200S34D1",
-   "715702S32D2",
-   "715715S32D2"
+   "951020U36D1",
+   "951010U36D1",
+   "951021U36D1",
+   "951023U36D1"
   ]
  },
  "721500S32D4": {
@@ -795,9 +820,9 @@
   "proches": [
    "721500S32D2",
    "721500S32D3",
-   "721400S32D2",
    "713100S32D2",
-   "718400S32D2"
+   "718400S32D2",
+   "721400S32D2"
   ]
  },
  "713008U32D3": {
@@ -814,7 +839,12 @@
   ],
   "metiers": [],
   "competences": [],
-  "proches": []
+  "proches": [
+   "716426U32D2",
+   "716427U32D2",
+   "713705U32D1",
+   "716432U32D3"
+  ]
  },
  "716422U32D2": {
   "synthese": "À partir des états financiers (bilan, compte de résultat, cash-flow, consolidation), l’étudiant détecte les risques de rentabilité, de liquidité et de solvabilité d’une entreprise par les ratios et la comparaison sectorielle. Il repère les risques de surévaluation d’actifs, hors bilan, fiscaux, de taux, de change et sociaux, nationaux comme internationaux. Il vérifie le contrôle interne et évalue les risques liés aux investissements. Niveau supérieur de type court.",
@@ -848,7 +878,8 @@
    }
   ],
   "proches": [
-   "716440U32D1"
+   "715710U32D2",
+   "711804U32D1"
   ]
  },
  "716440U32D1": {
@@ -882,8 +913,11 @@
    }
   ],
   "proches": [
+   "716423U32D2",
+   "716426U32D2",
+   "716427U32D2",
    "716426U32D1",
-   "716422U32D2"
+   "716434U32D3"
   ]
  },
  "200614U41D2": {
@@ -908,7 +942,10 @@
   ],
   "competences": [],
   "proches": [
-   "224207U41D2",
+   "231300U41D1",
+   "200808U41D2",
+   "200201U41D2",
+   "200303U41D2",
    "260009U41D2"
   ]
  },
@@ -934,9 +971,10 @@
   "competences": [],
   "proches": [
    "224213U41D1",
-   "200614U41D2",
-   "260009U41D2",
-   "221216U41D2"
+   "200808U41D2",
+   "236111U41D2",
+   "200303U41D2",
+   "715504U42D2"
   ]
  },
  "260009U41D2": {
@@ -974,10 +1012,11 @@
    }
   ],
   "proches": [
-   "224207U41D2",
-   "200614U41D2",
+   "200808U41D2",
+   "200201U41D2",
+   "200303U41D2",
    "286108U31D1",
-   "268007U31D1"
+   "200614U41D2"
   ]
  },
  "824600S34D1": {
@@ -1133,7 +1172,8 @@
   ],
   "proches": [
    "323107U31D1",
-   "326105U31D1"
+   "326105U31D1",
+   "721500S32D4"
   ]
  },
  "326105U31D1": {
@@ -1178,6 +1218,9 @@
   ],
   "competences": [],
   "proches": [
+   "711000U32D1",
+   "711230U32D3",
+   "711703U32D2",
    "983152U35D1"
   ]
  },
@@ -1317,7 +1360,10 @@
    }
   ],
   "competences": [],
-  "proches": []
+  "proches": [
+   "743150S32D1",
+   "980400S36D1"
+  ]
  },
  "741200S32D2": {
   "synthese": "Forme des guides qui font découvrir à un groupe le patrimoine d'une région, d'une ville ou d'un site : histoire, art, gastronomie, folklore et richesses naturelles. Le guide prépare ses visites par une recherche documentaire, présente l'information de façon claire et vivante, gère le groupe, le temps et les imprévus, et collabore avec le chauffeur et les prestataires. Il conçoit aussi des itinéraires touristiques et évalue la qualité de ses prestations, en mobilisant des langues étrangères. Brevet d'enseignement supérieur.",
@@ -1343,8 +1389,8 @@
   "proches": [
    "743140S32D2",
    "721500S32D2",
-   "743150S32D1",
    "721500S32D3",
+   "743150S32D1",
    "714200S32D2"
   ]
  },
@@ -1410,8 +1456,8 @@
    "711101S32D3",
    "721500S32D2",
    "721500S32D3",
-   "713100S32D2",
-   "718400S32D2"
+   "718400S32D2",
+   "713100S32D2"
   ]
  },
  "713100S32D2": {
@@ -1537,8 +1583,8 @@
   "proches": [
    "721500S32D2",
    "721500S32D4",
-   "721400S32D2",
    "718400S32D2",
+   "721400S32D2",
    "711101S32D4"
   ]
  },
@@ -1643,7 +1689,9 @@
   "metiers": [],
   "competences": [],
   "proches": [
-   "718510U32D1"
+   "718510U32D1",
+   "713803U32D2",
+   "713110U32D1"
   ]
  },
  "715603U33D2": {
@@ -1665,6 +1713,7 @@
   "proches": [
    "110102U33D1",
    "110200U33D1",
+   "715710U32D2",
    "743147U32D1"
   ]
  },
@@ -1682,7 +1731,9 @@
   ],
   "metiers": [],
   "competences": [],
-  "proches": []
+  "proches": [
+   "941204U35D2"
+  ]
  },
  "743150S32D1": {
   "synthese": "Forme des professionnels du tourisme et des loisirs qui conçoivent et réalisent des projets, produits et services touristiques en respectant l'environnement naturel, culturel et social. Ils gèrent de façon autonome réservations, voyages, hébergements, activités et réclamations, établissent les budgets et le coût des activités, accueillent et conseillent la clientèle et créent des événements. Ils s'appuient sur l'économie, l'organisation des entreprises, la créativité, deux langues étrangères et l'informatique. Niveau bachelier.",
@@ -1704,7 +1755,8 @@
    "743140S32D2",
    "741200S32D2",
    "721500S32D2",
-   "721500S32D3"
+   "721500S32D3",
+   "718400S32D2"
   ]
  },
  "711101S32D3": {
@@ -1759,9 +1811,9 @@
   "proches": [
    "721500S32D3",
    "721500S32D4",
-   "721400S32D2",
    "718400S32D2",
-   "711101S32D4"
+   "711101S32D4",
+   "711101S32D3"
   ]
  },
  "992000S35D1": {
@@ -1789,7 +1841,9 @@
     "libelle": "législation sociale"
    }
   ],
-  "proches": []
+  "proches": [
+   "951020S36D1"
+  ]
  },
  "743140S32D2": {
   "synthese": "Forme des professionnels du tourisme qui gèrent de façon autonome des dossiers de réservation, de voyage, d'hébergement, de loisirs et de plaintes. Ils accueillent et accompagnent la clientèle, établissent les budgets et le coût des produits touristiques, travaillent en partenariat avec les opérateurs publics, privés et associatifs et participent à la création d'événements qui font vivre un territoire. La géographie touristique et les aspects humains et culturels du secteur font partie du programme. Niveau bachelier.",
@@ -1814,9 +1868,9 @@
   "competences": [],
   "proches": [
    "743150S32D1",
-   "741200S32D2",
    "721500S32D2",
    "721500S32D3",
+   "741200S32D2",
    "711101S32D3"
   ]
  },
@@ -1849,11 +1903,11 @@
    }
   ],
   "proches": [
-   "961610U35D1",
+   "715702U32D2",
    "718222U32D1",
-   "771110U35D3",
-   "753400U32D1",
-   "714600U32D2"
+   "961610U35D1",
+   "711705U32D2",
+   "711704U32D2"
   ]
  },
  "913111U31D2": {
@@ -1883,9 +1937,9 @@
   "proches": [
    "615306U38D1",
    "718408U32D1",
-   "110102U33D1",
    "756703U31D1",
-   "298230U31D2"
+   "716441U32D1",
+   "110102U33D1"
   ]
  },
  "821504U34D1": {
@@ -1910,7 +1964,8 @@
   ],
   "proches": [
    "821516U34D1",
-   "823005U34D1"
+   "823005U34D1",
+   "823001U34D2"
   ]
  },
  "821516U34D1": {
@@ -1959,7 +2014,11 @@
     "libelle": "gérer une classe"
    }
   ],
-  "proches": []
+  "proches": [
+   "982306U36D1",
+   "981204U36D2",
+   "981201S36D2"
+  ]
  },
  "771110U35D3": {
   "synthese": "Réalise et défend un travail de fin d'études dans le domaine des bibliothèques, des archives ou de la documentation. L'étudiant mène une recherche cohérente sur un sujet validé, rédige un écrit critique qui montre sa maîtrise des techniques et méthodes des métiers de l'information et de la documentation, et le présente oralement. Épreuve intégrée du bachelier bibliothécaire-documentaliste.",
@@ -1986,11 +2045,11 @@
    }
   ],
   "proches": [
+   "715702U32D2",
+   "711705U32D2",
+   "711704U32D2",
    "718222U32D1",
-   "714600U32D2",
-   "961610U35D1",
-   "298230U31D2",
-   "983111U35D1"
+   "961610U35D1"
   ]
  },
  "771128U35D1": {
@@ -2055,10 +2114,10 @@
    }
   ],
   "proches": [
+   "718230U32D1",
    "714205U32D1",
    "715103U32D1",
-   "714600U32D2",
-   "714603U32D1"
+   "714600U32D2"
   ]
  },
  "031301U35D1": {
@@ -2115,11 +2174,11 @@
   "metiers": [],
   "competences": [],
   "proches": [
+   "711705U32D2",
+   "711704U32D2",
    "961610U35D1",
-   "771110U35D3",
-   "714600U32D2",
-   "954300U35D1",
-   "298230U31D2"
+   "715702U32D2",
+   "771110U35D3"
   ]
  },
  "615102U38D1": {
@@ -2147,8 +2206,7 @@
    }
   ],
   "proches": [
-   "050305U38D1",
-   "615309U38D2"
+   "050305U38D1"
   ]
  },
  "615309U38D2": {
@@ -2176,7 +2234,6 @@
   "competences": [],
   "proches": [
    "050305U38D1",
-   "615102U38D1",
    "615306U38D1"
   ]
  },
@@ -2202,6 +2259,7 @@
   ],
   "competences": [],
   "proches": [
+   "713706U32D1",
    "719301U32D1"
   ]
  },
@@ -2230,9 +2288,7 @@
     "libelle": "identifier les besoins des clients"
    }
   ],
-  "proches": [
-   "714619U32D1"
-  ]
+  "proches": []
  },
  "719301U32D1": {
   "synthese": "S'intégrer dans une institution ou une organisation de coopération internationale et participer aux tâches d'une mission : recherche documentaire, mise à jour de bases de données, notes de synthèse. Comprendre l'organisation, ses processus de décision et la planification des intervenants, en respectant la déontologie du secteur. Rédiger un rapport de stage décrivant le contexte, les tâches et les améliorations proposées ; niveau bachelier en coopération internationale.",
@@ -2255,9 +2311,10 @@
   ],
   "proches": [
    "718408U32D1",
-   "713510U32D1",
    "615306U38D1",
-   "713002U32D2"
+   "716441U32D1",
+   "714205U32D1",
+   "713510U32D1"
   ]
  },
  "752500U32D1": {
@@ -2277,8 +2334,8 @@
   "metiers": [],
   "competences": [],
   "proches": [
-   "298233U31D1",
-   "754303U32D1"
+   "754303U32D1",
+   "298233U31D1"
   ]
  },
  "751210U32D1": {
@@ -2327,9 +2384,10 @@
   ],
   "competences": [],
   "proches": [
+   "713110U32D1",
+   "713803U32D2",
    "718508U32D2",
-   "713002U32D2",
-   "286113U31D1"
+   "713302U32D2"
   ]
  },
  "983111S35D1": {
@@ -2393,10 +2451,10 @@
   ],
   "proches": [
    "954300U35D1",
-   "771110U35D3",
-   "718222U32D1",
-   "961610U35D1",
-   "714600U32D2"
+   "951020U36D1",
+   "949000U34D2",
+   "993000U35D1",
+   "715702U32D2"
   ]
  },
  "715809U32D1": {
@@ -2448,8 +2506,11 @@
    }
   ],
   "proches": [
-   "715715S32D2",
-   "718408U32D1"
+   "715721U32D2",
+   "715716U32D2",
+   "715720U32D2",
+   "715709U32D2",
+   "715719U32D2"
   ]
  },
  "251012U31D1": {
@@ -2511,7 +2572,9 @@
   ],
   "metiers": [],
   "competences": [],
-  "proches": []
+  "proches": [
+   "236108U41D2"
+  ]
  },
  "286108U31D1": {
   "synthese": "Appliquer la thermodynamique au froid : changements d'état, fluides frigorigènes, tables de vapeur, diagrammes log p-h et t-s, cycles frigorifiques simples et multi-étagés, coefficient de performance. Décrire et analyser compresseurs, détendeurs, évaporateurs, condenseurs et machines à sorption. En laboratoire, réaliser tirage au vide, détection de fuites, charge et récupération de fluide dans le respect de la sécurité et de l'environnement ; niveau supérieur technique.",
@@ -2593,8 +2656,8 @@
   "proches": [
    "753400S32D2",
    "753460S32D1",
-   "298230U31D2",
    "753467U32D1",
+   "298230U31D2",
    "753420S32D3"
   ]
  },
@@ -2629,10 +2692,10 @@
   ],
   "proches": [
    "753467U32D1",
-   "753421U32D2",
-   "753400S32D2",
+   "753465U32D1",
+   "721512U32D1",
    "753400U32D1",
-   "650314U38D1"
+   "753400S32D2"
   ]
  },
  "823005U34D1": {
@@ -2661,9 +2724,11 @@
    }
   ],
   "proches": [
+   "823005U34D2",
+   "823007U34D2",
    "949008U34D1",
-   "823000S34D2",
-   "821504U34D1"
+   "823001U34D2",
+   "823004U34D2"
   ]
  },
  "949008U34D1": {
@@ -2682,8 +2747,11 @@
   "metiers": [],
   "competences": [],
   "proches": [
-   "949000S34D2",
-   "823005U34D1"
+   "949008U34D2",
+   "949005U34D2",
+   "949002U34D2",
+   "941203U35D2",
+   "941204U35D2"
   ]
  },
  "954300U35D1": {
@@ -2707,11 +2775,11 @@
   ],
   "competences": [],
   "proches": [
+   "993000U35D1",
+   "949000U34D2",
+   "951020U36D1",
    "983111U35D1",
-   "718222U32D1",
-   "993000S35D1",
-   "771110U35D3",
-   "961610U35D1"
+   "718222U32D1"
   ]
  },
  "986202U35D1": {
@@ -2735,7 +2803,11 @@
   ],
   "competences": [],
   "proches": [
-   "823200S34D1"
+   "823201U34D1",
+   "823200S34D1",
+   "823203U34D1",
+   "823202U34D1",
+   "986209U35D1"
   ]
  },
  "286113U31D1": {
@@ -2759,8 +2831,7 @@
   ],
   "competences": [],
   "proches": [
-   "156205U31D1",
-   "718510U32D1"
+   "156205U31D1"
   ]
  },
  "050305U38D1": {
@@ -2933,6 +3004,7 @@
   "proches": [
    "714200S32D2",
    "718408U32D1",
+   "718230U32D1",
    "714619U32D1",
    "714600U32D2"
   ]
@@ -3003,7 +3075,9 @@
     "libelle": "analyser des stratégies de chaîne d’approvisionnement"
    }
   ],
-  "proches": []
+  "proches": [
+   "231300U41D1"
+  ]
  },
  "718408U32D1": {
   "synthese": "Exerce en entreprise ou dans un organisme des tâches d'administration et de gestion du personnel : classement et suivi des dossiers, traçabilité des documents officiels, mise à jour des bases de données, accueil, préparation de la planification des activités. L'étudiant observe et analyse les méthodes de travail du service du personnel et respecte la déontologie de l'organisation. Il rend compte dans un rapport écrit des résultats obtenus et des compétences mobilisées. Niveau brevet d'enseignement supérieur.",
@@ -3035,7 +3109,7 @@
    "913111U31D2",
    "714205U32D1",
    "719301U32D1",
-   "961610U35D1"
+   "715709U32D2"
   ]
  },
  "754303U32D1": {
@@ -3063,6 +3137,10 @@
    }
   ],
   "proches": [
+   "754130U31D2",
+   "721512U32D1",
+   "711250U32D1",
+   "721502U32D2",
    "752500U32D1"
   ]
  },
@@ -3088,10 +3166,10 @@
   ],
   "proches": [
    "718222U32D1",
-   "771110U35D3",
-   "714600U32D2",
-   "298230U31D2",
-   "954300U35D1"
+   "711705U32D2",
+   "711704U32D2",
+   "715702U32D2",
+   "771110U35D3"
   ]
  },
  "715103U32D1": {
@@ -3140,7 +3218,9 @@
    }
   ],
   "proches": [
-   "711505U32D1"
+   "823003U34D2",
+   "711505U32D1",
+   "715718U32D2"
   ]
  },
  "110102U33D1": {
@@ -3381,7 +3461,11 @@
    }
   ],
   "proches": [
-   "713002U32D2"
+   "713302U32D2",
+   "713107U32D1",
+   "713706U32D1",
+   "713307U32D1",
+   "713303U32D2"
   ]
  },
  "743147U32D1": {
@@ -3409,8 +3493,11 @@
    }
   ],
   "proches": [
-   "715603U33D2",
-   "712302U32D1"
+   "712204U32D2",
+   "715710U32D2",
+   "712206U32D2",
+   "711804U32D1",
+   "711230U32D3"
   ]
  },
  "298316U31D1": {
@@ -3537,7 +3624,10 @@
   ],
   "metiers": [],
   "competences": [],
-  "proches": []
+  "proches": [
+   "962201U35D2",
+   "951011U36D1"
+  ]
  },
  "721400S32D2": {
   "synthese": "Forme un assistant de direction capable de prendre des notes rapidement et de rendre compte de messages, de gérer le courrier et les dossiers, d'organiser des événements et d'assurer le secrétariat de plusieurs services. La section couvre la communication en français et dans deux langues étrangères (néerlandais, anglais ou allemand), le droit civil, commercial, social et public, la comptabilité, la fiscalité, l'économie et l'organisation des entreprises. Elle comprend des stages d'insertion. Bachelier de type court, option entreprise ou administration.",
@@ -3564,7 +3654,8 @@
    "721500S32D3",
    "721500S32D2",
    "721500S32D4",
-   "718400S32D2"
+   "718400S32D2",
+   "711101S32D4"
   ]
  },
  "712302U32D1": {
@@ -3588,6 +3679,8 @@
   ],
   "competences": [],
   "proches": [
+   "712204U32D2",
+   "712307U32D2",
    "743147U32D1"
   ]
  },
@@ -3711,7 +3804,11 @@
   ],
   "competences": [],
   "proches": [
-   "716440U32D1"
+   "716426U32D2",
+   "716423U32D2",
+   "716440U32D1",
+   "716418U32D1",
+   "716434U32D3"
   ]
  },
  "200206U41D1": {
@@ -3742,7 +3839,11 @@
     "libelle": "appliquer des procédures de sécurité en laboratoire"
    }
   ],
-  "proches": []
+  "proches": [
+   "200206U41D2",
+   "200710U41D2",
+   "200201U41D2"
+  ]
  },
  "211002U31D1": {
   "synthese": "Interprète les phénomènes électriques de base : électrostatique, loi de Coulomb, condensateurs, loi d'Ohm généralisée, associations de résistances et de condensateurs, charge et décharge. L'étudiant définit les grandeurs du courant alternatif sinusoïdal monophasé (valeurs efficaces, déphasage, puissances active, réactive et apparente). Il utilise les appareils de mesure dans le respect des normes de sécurité et identifie les composants électroniques passifs et actifs (diodes, transistors, amplificateurs). Socle d'un bachelier technique en électricité ou électronique.",
@@ -3812,7 +3913,9 @@
     "libelle": "procédés de fabrication"
    }
   ],
-  "proches": []
+  "proches": [
+   "236108U41D2"
+  ]
  },
  "715810S32D1": {
   "synthese": "Le texte disponible n'est qu'un tableau de concordance des unités de la section, sans finalités ni acquis. On y lit que la formation porte sur les levés et le dessin topographiques, les mathématiques et la physique appliquées à la topographie, la DAO, la technologie et les métrés, le droit immobilier, le cadastre et l'aménagement du territoire, la gestion foncière et l'expertise immobilière. Elle mène au graduat de géomètre-expert immobilier.",
@@ -3828,5 +3931,4301 @@
   "metiers": [],
   "competences": [],
   "proches": []
+ },
+ "981201U36D2": {
+  "synthese": "Construire, conduire puis analyser une séquence de cours de philosophie et de citoyenneté adaptée au niveau d'enseignement visé, évaluation comprise. L'enseignant s'appuie sur le décret du 9 décembre 2015, le référentiel et les programmes du cours pour choisir des approches didactiques variées et des ressources pertinentes. Il sait justifier ses choix et porter un regard réflexif sur ses pratiques. Niveau de formation pédagogique pour enseignants déjà en fonction ou en voie de l'être.",
+  "mots_cles": [
+   "didactique de la philosophie",
+   "cours de philosophie et de citoyenneté",
+   "séquence d'apprentissage",
+   "évaluation des apprentissages",
+   "questionnement philosophique",
+   "éducation à la citoyenneté",
+   "référentiel et programme",
+   "ressources didactiques",
+   "pratique réflexive",
+   "enseignant"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/e8b93ce7-e39b-4261-a25a-9b84764eb724",
+    "libelle": "professeur de philosophie/professeure de philosophie"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/f0699875-51da-48d2-bc92-54b0749baef1",
+    "libelle": "élaborer un plan de cours"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/5bd0ae67-9614-4498-9e08-e3f7914279dd",
+    "libelle": "enseigner la philosophie"
+   }
+  ],
+  "proches": [
+   "981204U36D2",
+   "981202U36D2",
+   "981203U36D2",
+   "981205U36D1",
+   "981201S36D2"
+  ]
+ },
+ "981203U36D2": {
+  "synthese": "Analyser des situations de classe de l'enseignement fondamental sous l'angle philosophique, éthique et démocratique, en définissant les notions et les fondements idéologiques des discours en jeu. L'enseignant construit un raisonnement critique et argumenté, ouvert au pluralisme des idées et des convictions, et en reconnaît les limites. La formation fournit les bases disciplinaires et épistémologiques nécessaires pour donner le cours de philosophie et de citoyenneté aux enfants.",
+  "mots_cles": [
+   "philosophie",
+   "éthique",
+   "citoyenneté",
+   "processus démocratique",
+   "épistémologie",
+   "argumentation",
+   "pensée critique",
+   "pluralisme des convictions",
+   "enseignement fondamental",
+   "philosophie pour enfants"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/5bd0ae67-9614-4498-9e08-e3f7914279dd",
+    "libelle": "enseigner la philosophie"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/646d871b-4503-4dc8-a076-06d7085e4cde",
+    "libelle": "Promouvoir les droits de l’homme"
+   }
+  ],
+  "proches": [
+   "981202U36D2",
+   "981205U36D1",
+   "981201U36D2",
+   "981204U36D2",
+   "981201S36D2"
+  ]
+ },
+ "981204U36D2": {
+  "synthese": "Concevoir, conduire, évaluer et ajuster des activités de classe du cours de philosophie et de citoyenneté, au contact de situations d'enseignement réelles. L'étudiant met en pratique les acquis disciplinaires, épistémologiques et didactiques, argumente les dispositifs qu'il a menés et réfléchit à son identité professionnelle d'enseignant. Il s'agit des activités professionnelles de formation, sur le terrain, dans le respect de la déontologie.",
+  "mots_cles": [
+   "activités professionnelles de formation",
+   "cours de philosophie et de citoyenneté",
+   "dispositif d'enseignement",
+   "conduite de classe",
+   "évaluation et régulation",
+   "identité professionnelle",
+   "pratique réflexive",
+   "déontologie enseignante",
+   "programme du cours"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/e8b93ce7-e39b-4261-a25a-9b84764eb724",
+    "libelle": "professeur de philosophie/professeure de philosophie"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/5bd0ae67-9614-4498-9e08-e3f7914279dd",
+    "libelle": "enseigner la philosophie"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/f0699875-51da-48d2-bc92-54b0749baef1",
+    "libelle": "élaborer un plan de cours"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/cedd0710-62ae-4ff4-89ae-ac52375f86ec",
+    "libelle": "gérer une classe"
+   }
+  ],
+  "proches": [
+   "981201U36D2",
+   "981203U36D2",
+   "981201S36D2",
+   "981202U36D2",
+   "981205U36D1"
+  ]
+ },
+ "981205U36D1": {
+  "synthese": "Maîtriser les fondements disciplinaires du cours de philosophie et de citoyenneté pour le secondaire inférieur : histoire des philosophies et religions, critères de vérité, distinction entre science et croyance, philosophie morale et politique. L'enseignant analyse des situations sur les plans éthique et démocratique, repère les sophismes et discours manipulateurs ou complotistes, et construit un raisonnement critique et pluraliste. Il en tire les ressources pour enseigner au premier degré du secondaire.",
+  "mots_cles": [
+   "philosophie",
+   "épistémologie",
+   "histoire des religions",
+   "philosophie morale et politique",
+   "droits de l'Homme",
+   "esprit critique",
+   "sophismes",
+   "complotisme",
+   "citoyenneté démocratique",
+   "secondaire inférieur"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/e8b93ce7-e39b-4261-a25a-9b84764eb724",
+    "libelle": "professeur de philosophie/professeure de philosophie"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/5bd0ae67-9614-4498-9e08-e3f7914279dd",
+    "libelle": "enseigner la philosophie"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/646d871b-4503-4dc8-a076-06d7085e4cde",
+    "libelle": "Promouvoir les droits de l’homme"
+   }
+  ],
+  "proches": [
+   "981202U36D2",
+   "981203U36D2",
+   "981201U36D2",
+   "981204U36D2",
+   "981201S36D2"
+  ]
+ },
+ "753465U32D1": {
+  "synthese": "Réaliser, à partir d'un cahier des charges, un site web statique responsive en HTML et CSS, compatible avec les principaux navigateurs, puis le transférer et le tester sur un serveur. Le code respecte la sémantique, les normes du W3C, l'accessibilité et le référencement naturel ; il est minifié et réutilisable. L'étudiant utilise aussi XML, les préprocesseurs CSS (SASS, LESS) et des outils d'assemblage comme webpack. Niveau bachelier en informatique.",
+  "mots_cles": [
+   "HTML",
+   "CSS",
+   "responsive design",
+   "XML",
+   "SASS",
+   "webpack",
+   "accessibilité web",
+   "référencement naturel",
+   "W3C",
+   "minification",
+   "intégration web",
+   "serveur web"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/c40a2919-48a9-40ea-b506-1f34f693496d",
+    "libelle": "développeur web/développeuse web"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/0af062de-eb43-41e9-9b96-249e2cd22d26",
+    "libelle": "utiliser des langages de balisage"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/fd33c66c-70c4-40e6-b87c-5495bd3bf26e",
+    "libelle": "concevoir une interface utilisateur"
+   }
+  ],
+  "proches": [
+   "753467U32D1",
+   "753420S32D3",
+   "753422U32D1",
+   "753460S32D1",
+   "753421U32D2"
+  ]
+ },
+ "980403U36D1": {
+  "synthese": "Construire et exploiter un tableau de bord qui sert un objectif du plan stratégique d'un établissement scolaire. Le coordinateur qualité sélectionne les données utiles, formule des hypothèses, fixe des seuils d'alerte et s'en sert pour objectiver des choix d'actions ou en évaluer la pertinence. Formation continuée courte destinée aux personnels de l'enseignement engagés dans la démarche qualité.",
+  "mots_cles": [
+   "tableau de bord",
+   "indicateurs",
+   "seuils d'alerte",
+   "plan stratégique",
+   "démarche qualité",
+   "coordination qualité",
+   "pilotage d'établissement",
+   "données chiffrées",
+   "établissement scolaire"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "980406U36D1",
+   "980408U36D1",
+   "980407U36D1",
+   "980404U36D1"
+  ]
+ },
+ "980404U36D1": {
+  "synthese": "Réaliser un questionnaire d'enquête pertinent au service d'un objectif d'amélioration continue dans un établissement scolaire. Le coordinateur qualité maîtrise les notions de population, d'échantillonnage, de représentativité, de validité, de fidélité, d'échelles de mesure et de biais, et suit les étapes de construction d'un questionnaire. Formation continuée courte pour les personnels de l'enseignement.",
+  "mots_cles": [
+   "questionnaire",
+   "enquête",
+   "échantillonnage",
+   "représentativité",
+   "validité et fidélité",
+   "échelles de mesure",
+   "biais",
+   "démarche qualité",
+   "amélioration continue",
+   "établissement scolaire"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/f73ed9e8-65c6-450d-9f19-8f3f8266689c",
+    "libelle": "concevoir des questionnaires"
+   }
+  ],
+  "proches": [
+   "980408U36D1",
+   "980406U36D1",
+   "980407U36D1",
+   "980403U36D1"
+  ]
+ },
+ "980406U36D1": {
+  "synthese": "Animer un groupe de travail dans un projet qualité d'un établissement scolaire en adoptant une posture adaptée au groupe, à ses membres et au contexte. La personne expérimente des techniques d'animation, repère les mécanismes qui influencent les interactions et interroge ses propres pratiques. Formation continuée courte destinée aux personnels de l'enseignement.",
+  "mots_cles": [
+   "dynamique de groupe",
+   "animation de groupe",
+   "gestion de projet",
+   "démarche qualité",
+   "interactions",
+   "posture d'animateur",
+   "coordination qualité",
+   "établissement scolaire"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "980408U36D1",
+   "980407U36D1",
+   "980403U36D1",
+   "980404U36D1"
+  ]
+ },
+ "980407U36D1": {
+  "synthese": "Choisir le type de réunion adapté à chaque étape d'un projet qualité en établissement scolaire, la préparer, la mener et en assurer le suivi. La personne conçoit procédures et supports (ordre du jour, documents), maîtrise styles et techniques de conduite, distribution de la parole et logistique, et justifie ses choix. Formation continuée courte pour les personnels de l'enseignement.",
+  "mots_cles": [
+   "conduite de réunion",
+   "gestion de projet",
+   "démarche qualité",
+   "plan d'action",
+   "parties prenantes",
+   "techniques d'animation",
+   "suivi de réunion",
+   "coordination qualité",
+   "établissement scolaire"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "980408U36D1",
+   "980406U36D1",
+   "980403U36D1",
+   "980404U36D1",
+   "980400S36D1"
+  ]
+ },
+ "980408U36D1": {
+  "synthese": "Choisir et justifier les outils de support qui conviennent à chaque étape d'un projet qualité en établissement scolaire : inventaire des parties prenantes, état des lieux, estimation des ressources, gestion des risques, plan d'action priorisé, suivi et bilan. Formation continuée courte destinée aux personnels de l'enseignement chargés de la coordination qualité.",
+  "mots_cles": [
+   "outils de gestion de projet",
+   "démarche qualité",
+   "parties prenantes",
+   "gestion des risques",
+   "plan d'action",
+   "état des lieux",
+   "bilan de projet",
+   "coordination qualité",
+   "établissement scolaire"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bea99fea-0383-4c63-b944-70d4799de2c5",
+    "libelle": "chef de projet"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "980407U36D1",
+   "980406U36D1",
+   "980403U36D1",
+   "980404U36D1",
+   "980400S36D1"
+  ]
+ },
+ "711000U32D1": {
+  "synthese": "Lire et expliquer le bilan et le compte de résultats d'une entreprise ou d'un service public, et passer quelques écritures de base en partie double selon le PCMN, y compris TVA, impôts et salaires. L'étudiant mesure l'effet de ces écritures sur les comptes annuels, connaît les règles d'évaluation et les opérations de clôture, et présente les comptes sous forme synthétique. Niveau d'initiation, dans l'enseignement supérieur.",
+  "mots_cles": [
+   "comptabilité générale",
+   "partie double",
+   "PCMN",
+   "comptes annuels",
+   "bilan",
+   "compte de résultats",
+   "TVA",
+   "ISOC",
+   "écritures comptables",
+   "règles d'évaluation"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/eda0d957-3c3c-4139-b89a-a18bc9e18897",
+    "libelle": "comptable"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ecc18804-a466-40d9-98b4-fba5cd67dd4b",
+    "libelle": "comptabilité"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/4a460161-eaea-4fe2-bd0e-164ccc635be1",
+    "libelle": "états financiers"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/60f51172-37c0-4933-a27a-cbf55dcd7580",
+    "libelle": "préparer des états financiers"
+   }
+  ],
+  "proches": [
+   "711804U32D1",
+   "712204U32D2",
+   "711230U32D3",
+   "715710U32D2",
+   "711505U32D1"
+  ]
+ },
+ "712204U32D2": {
+  "synthese": "Établir des déclarations fiscales belges et calculer l'impôt dans des cas simples : impôt des personnes physiques, impôt des sociétés pour une PME et TVA. L'étudiant détermine les personnes et revenus imposables, la base taxable et l'impôt dû, en appliquant le Code des impôts sur les revenus et le code TVA, avec un logiciel adapté. Il connaît le fonctionnement de l'administration fiscale et le lien entre comptabilité et fiscalité. Niveau bachelier.",
+  "mots_cles": [
+   "fiscalité belge",
+   "IPP",
+   "impôt des sociétés",
+   "TVA",
+   "Code des impôts sur les revenus",
+   "déclaration fiscale",
+   "base imposable",
+   "PME",
+   "administration fiscale",
+   "logiciel fiscal"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/eda0d957-3c3c-4139-b89a-a18bc9e18897",
+    "libelle": "comptable"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/2ecf90f1-c511-464b-b26f-598d69182c70",
+    "libelle": "calculer un impôt"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/d669af41-756c-48d9-a286-1443253f54b1",
+    "libelle": "législation fiscale"
+   }
+  ],
+  "proches": [
+   "711000U32D1",
+   "743147U32D1",
+   "711804U32D1",
+   "712302U32D1",
+   "711230U32D3"
+  ]
+ },
+ "713001U32D2": {
+  "synthese": "Identifier les sources du droit belge applicables à un problème juridique courant et la juridiction compétente. L'étudiant mène une recherche dans la législation, la doctrine et la jurisprudence, trie et synthétise l'information, et tient à jour un fonds documentaire juridique. Il connaît la hiérarchie des normes, les branches du droit et l'organisation judiciaire. Niveau d'initiation, pour des fonctions d'assistance juridique.",
+  "mots_cles": [
+   "sources du droit",
+   "organisation judiciaire belge",
+   "hiérarchie des normes",
+   "recherche juridique",
+   "jurisprudence",
+   "doctrine",
+   "législation",
+   "documentation juridique",
+   "droit public et privé"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/303a54a3-ff8a-4f29-b598-e54ce54c2b48",
+    "libelle": "analyser des preuves juridiques"
+   }
+  ],
+  "proches": [
+   "713002U32D2",
+   "713706U32D1",
+   "713703U32D1",
+   "713302U32D2",
+   "713307U32D1"
+  ]
+ },
+ "713110U32D1": {
+  "synthese": "Analyser des situations courantes en droit de l'environnement, de l'urbanisme et de l'aménagement du territoire et proposer une démarche juridique qui prévient les litiges. L'étudiant connaît la législation régionale et communale (Code de l'environnement, Code du développement territorial, gestion des sols), les permis, plans et schémas, les infractions et les procédures de réparation du dommage environnemental. Niveau bachelier.",
+  "mots_cles": [
+   "droit de l'environnement",
+   "urbanisme",
+   "aménagement du territoire",
+   "Code du développement territorial",
+   "permis d'urbanisme",
+   "infractions urbanistiques",
+   "dommage environnemental",
+   "assainissement des sols",
+   "législation régionale"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/fab474ea-a4a9-4c11-9548-1d50ad594a34",
+    "libelle": "conseiller en environnement/conseillère en environnement"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "718510U32D1",
+   "713803U32D2",
+   "713705U32D1",
+   "156205U31D1",
+   "718508U32D2"
+  ]
+ },
+ "713302U32D2": {
+  "synthese": "Analyser et résoudre des litiges de droit économique : obligations des entreprises du Code de droit économique, droit de la concurrence, pratiques du marché et protection du consommateur. L'étudiant explique les clauses de contrats commerciaux et leur conformité, connaît les moyens de paiement et applique les procédures relatives aux entreprises en difficulté. Niveau bachelier, pour des fonctions juridiques en entreprise.",
+  "mots_cles": [
+   "droit économique",
+   "Code de droit économique",
+   "droit de la concurrence",
+   "protection du consommateur",
+   "pratiques du marché",
+   "contrats commerciaux",
+   "entreprises en difficulté",
+   "Banque-Carrefour des Entreprises",
+   "tribunal de l'entreprise"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ce5598ec-5ca4-4f3e-92a2-c55c90ce6038",
+    "libelle": "droit de la concurrence"
+   }
+  ],
+  "proches": [
+   "713706U32D1",
+   "713303U32D2",
+   "713307U32D1",
+   "713302U32D1",
+   "713703U32D1"
+  ]
+ },
+ "713303U32D2": {
+  "synthese": "Conseiller la forme de société ou d'association la plus adaptée et commenter statuts et responsabilités des organes, selon le Code des sociétés et des associations. L'étudiant choisit des produits de placement et de crédit en appliquant la législation, décrit les procédures de lutte contre le blanchiment et commente les contrats d'assurance indemnitaire et d'assurance-vie. Niveau bachelier.",
+  "mots_cles": [
+   "droit des sociétés",
+   "Code des sociétés et des associations",
+   "droit bancaire",
+   "marchés financiers",
+   "produits de crédit",
+   "produits de placement",
+   "lutte contre le blanchiment",
+   "droit des assurances",
+   "assurance-vie"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "713302U32D2",
+   "713706U32D1",
+   "713703U32D1",
+   "713307U32D1",
+   "713704U32D1"
+  ]
+ },
+ "713307U32D1": {
+  "synthese": "Analyser en droit et en fait une situation liée aux outils numériques : protection des données selon le RGPD, propriété intellectuelle des logiciels et bases de données, contrats électroniques et cloud, responsabilité des hébergeurs, cybercriminalité, réseaux sociaux. L'étudiant recherche les réponses de la législation et les confronte de façon critique à la réalité. Niveau bachelier.",
+  "mots_cles": [
+   "RGPD",
+   "protection des données",
+   "privacy by design",
+   "droit d'auteur",
+   "propriété intellectuelle",
+   "cybercriminalité",
+   "contrat électronique",
+   "cloud computing",
+   "réseaux sociaux",
+   "commerce électronique"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/a4346013-a967-4a58-a533-6b32ad1364c5",
+    "libelle": "protection des données"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/2ad081e6-0a3f-4612-ac15-7ace75d39e26",
+    "libelle": "droit de la propriété intellectuelle"
+   }
+  ],
+  "proches": [
+   "713302U32D2",
+   "713703U32D1",
+   "713706U32D1",
+   "713303U32D2",
+   "713704U32D1"
+  ]
+ },
+ "713703U32D1": {
+  "synthese": "Dégager, à partir d'un cas concret, les principes et les régimes de protection des droits intellectuels applicables, en droit belge et international : droit d'auteur, droits voisins et autres régimes. L'étudiant identifie les titulaires de droits, évalue les risques, connaît les démarches pour protéger ses propres productions et discute les enjeux de société comme la liberté d'expression ou Internet. Niveau bachelier.",
+  "mots_cles": [
+   "droits intellectuels",
+   "droit d'auteur",
+   "droits voisins",
+   "propriété intellectuelle",
+   "régimes de protection",
+   "titulaires de droits",
+   "liberté d'expression",
+   "Internet",
+   "droit comparé"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/2ad081e6-0a3f-4612-ac15-7ace75d39e26",
+    "libelle": "droit de la propriété intellectuelle"
+   }
+  ],
+  "proches": [
+   "713307U32D1",
+   "713302U32D2",
+   "713706U32D1",
+   "713303U32D2",
+   "713704U32D1"
+  ]
+ },
+ "713704U32D1": {
+  "synthese": "Analyser la situation juridique d'une personne étrangère et proposer des pistes de solution à l'appui de la loi, de la jurisprudence et de la doctrine. L'étudiant distingue citoyens de l'Union et ressortissants de pays tiers (accès au territoire, séjour, éloignement), connaît le droit de la nationalité, la procédure d'asile et de protection, l'accueil, l'aide sociale, la situation des MENA et le regroupement familial. Niveau bachelier, pour l'assistance juridique ou sociale.",
+  "mots_cles": [
+   "droit des étrangers",
+   "droit de séjour",
+   "procédure d'asile",
+   "statut de réfugié",
+   "protection subsidiaire",
+   "nationalité",
+   "regroupement familial",
+   "MENA",
+   "aide sociale",
+   "citoyens de l'Union européenne"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "713706U32D1",
+   "713302U32D2",
+   "713307U32D1",
+   "713303U32D2",
+   "713703U32D1"
+  ]
+ },
+ "713706U32D1": {
+  "synthese": "Analyser une situation relevant du droit de la jeunesse et proposer des pistes de solution, à partir de la législation, de la jurisprudence et de la doctrine. L'étudiant distingue aide à la jeunesse et protection judiciaire, connaît les acteurs, les procédures d'aide consentie ou contrainte, les compétences fédérales et communautaires, le tribunal de la famille et les règles déontologiques comme le secret professionnel. Niveau bachelier.",
+  "mots_cles": [
+   "droit de la jeunesse",
+   "aide à la jeunesse",
+   "protection de la jeunesse",
+   "tribunal de la famille",
+   "aide contrainte",
+   "mineurs",
+   "secret professionnel",
+   "compétences communautaires",
+   "droits de l'enfant"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/8d202e22-85e9-47b1-a1e0-3296d17244cd",
+    "libelle": "respecter la confidentialité"
+   }
+  ],
+  "proches": [
+   "713302U32D2",
+   "713704U32D1",
+   "713703U32D1",
+   "713307U32D1",
+   "713303U32D2"
+  ]
+ },
+ "713803U32D2": {
+  "synthese": "Résoudre des situations courantes de droit administratif en identifiant les actes administratifs nécessaires, et commenter de façon argumentée un arrêt simple du Conseil d'État. L'étudiant connaît les prérogatives et contraintes de l'administration (marchés publics, motivation, publicité), sa responsabilité, les contrôles, les recours administratifs et juridictionnels, et le rôle des communes, provinces, Régions et Communautés. Niveau bachelier.",
+  "mots_cles": [
+   "droit administratif",
+   "acte administratif",
+   "Conseil d'État",
+   "recours administratifs",
+   "responsabilité de l'administration",
+   "marchés publics",
+   "pouvoirs locaux",
+   "Régions et Communautés",
+   "fédéralisme belge"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "718510U32D1",
+   "713110U32D1",
+   "718508U32D2",
+   "715646U32D1",
+   "715645U32D1"
+  ]
+ },
+ "754130U31D2": {
+  "synthese": "Utiliser les logiciels de bureautique courants pour des tâches professionnelles : traitement de texte avec mise en page, notes, tables et publipostage, tableur avec formules, références et graphiques, logiciel de présentation et messagerie électronique. L'étudiant gère ses fichiers et dossiers et mène une recherche d'information sur Internet. Niveau d'initiation, en appui des études supérieures.",
+  "mots_cles": [
+   "bureautique",
+   "traitement de texte",
+   "tableur",
+   "logiciel de présentation",
+   "messagerie électronique",
+   "recherche sur Internet",
+   "publipostage",
+   "graphiques",
+   "gestion de fichiers"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/81633a44-f1db-4a01-a940-804c6905e330",
+    "libelle": "utiliser un logiciel de traitement de texte"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/234aeb8d-56c3-4531-9193-1c5e6a8d16cb",
+    "libelle": "utiliser un logiciel de présentation"
+   }
+  ],
+  "proches": [
+   "754303U32D1",
+   "721512U32D1",
+   "711250U32D1",
+   "721502U32D2"
+  ]
+ },
+ "962201U35D2": {
+  "synthese": "Analyser une situation concrète touchant à l'éthique, à la justice sociale ou à une question sociale actuelle, avec les outils de la philosophie, de la sociologie, de la psychologie et de la criminologie, et construire une réflexion personnelle argumentée. L'étudiant distingue éthique et morale, mobilise des notions comme justice, raisonnement, socialisation, reproduction sociale ou exclusion, et les relie au droit. Initiation de niveau supérieur, dans un cursus juridique.",
+  "mots_cles": [
+   "philosophie",
+   "éthique et morale",
+   "sociologie",
+   "psychologie",
+   "criminologie",
+   "justice sociale",
+   "reproduction sociale",
+   "philosophie politique",
+   "citoyenneté",
+   "questions sociales"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/f4cb64be-4215-4dbf-8649-70ae33228802",
+    "libelle": "analyser des questions"
+   }
+  ],
+  "proches": [
+   "983003U36D1",
+   "981203U36D2",
+   "981202U36D2",
+   "981205U36D1"
+  ]
+ },
+ "982306U36D1": {
+  "synthese": "Adapter sa pédagogie aux publics hétérogènes de l'enseignement secondaire artistique à horaire réduit (ESAHR) : enfants, adolescents et adultes d'âges, de cultures et de motivations différents. L'enseignant construit des séquences d'apprentissage et d'évaluation différenciées, intergénérationnelles, cohérentes avec les programmes de sa discipline artistique. Il tient un portfolio réflexif qu'il analyse et défend oralement. Complément de formation pédagogique pour enseignants des arts.",
+  "mots_cles": [
+   "ESAHR",
+   "enseignement artistique",
+   "andragogie",
+   "hétérogénéité des classes",
+   "pédagogie différenciée",
+   "portfolio réflexif",
+   "séquence d'apprentissage",
+   "évaluation",
+   "public adulte",
+   "identité professionnelle"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/573d3f91-c81c-407e-a56d-0f3a63272b43",
+    "libelle": "adapter l’enseignement aux capacités des élèves"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/f0699875-51da-48d2-bc92-54b0749baef1",
+    "libelle": "élaborer un plan de cours"
+   }
+  ],
+  "proches": [
+   "980042U36D1",
+   "981018U36D3"
+  ]
+ },
+ "914318U34D2": {
+  "synthese": "Classer les lentilles de contact (rigides, souples, hydrogel, silicone hydrogel) selon leur géométrie, leurs matériaux et leurs tolérances, et réaliser les mesures préliminaires à une adaptation avec kératomètre, topographe ou biomicroscope. L'étudiant constitue un dossier d'adaptation transmissible : anamnèse, besoins visuels, facteurs anatomiques, film lacrymal, règles d'hygiène. Niveau d'introduction, en formation d'optométrie.",
+  "mots_cles": [
+   "contactologie",
+   "lentilles de contact",
+   "adaptation",
+   "anamnèse",
+   "kératométrie",
+   "biomicroscope",
+   "film lacrymal",
+   "géométrie des lentilles",
+   "hygiène",
+   "optique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [],
+  "proches": []
+ },
+ "980040U36D1": {
+  "synthese": "Présenter une vision de l'action pédagogique d'une direction d'école fondamentale, fondée sur une lecture systémique du système éducatif, les bases légales et la recherche. Le candidat directeur intègre les notions d'équité, d'efficacité et d'efficience, le continuum pédagogique, le soutien aux élèves à risque, l'enseignement inclusif, la transition numérique et l'éducation à la citoyenneté, en lien avec le Pacte pour un enseignement d'excellence. Formation initiale obligatoire des directions, évaluée en admis ou refusé.",
+  "mots_cles": [
+   "direction d'école",
+   "enseignement fondamental",
+   "pilotage pédagogique",
+   "Pacte pour un enseignement d'excellence",
+   "équité",
+   "enseignement inclusif",
+   "continuum pédagogique",
+   "soutien à la réussite",
+   "transition numérique",
+   "IFC"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/c9d89e09-d57f-4980-9164-880e60711e97",
+    "libelle": "directeur d'école primaire/directrice d'école primaire"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/bcd2ce08-ba12-4d66-865f-f4ba36419707",
+    "libelle": "promouvoir l’inclusion"
+   }
+  ],
+  "proches": [
+   "980041U36D1",
+   "980042U36D1",
+   "980047U36D1",
+   "715646U32D1",
+   "980049U36D1"
+  ]
+ },
+ "980041U36D1": {
+  "synthese": "Présenter une vision de l'action pédagogique d'une direction d'école secondaire, fondée sur une lecture systémique du système éducatif, les bases légales et la recherche. Le candidat directeur intègre l'équité, l'efficacité, l'efficience, le parcours et l'orientation des élèves, le soutien aux élèves à risque, l'enseignement inclusif, la transition numérique et l'éducation à la citoyenneté, en lien avec le Pacte pour un enseignement d'excellence. Formation initiale obligatoire des directions, évaluée en admis ou refusé.",
+  "mots_cles": [
+   "direction d'école",
+   "enseignement secondaire",
+   "pilotage pédagogique",
+   "Pacte pour un enseignement d'excellence",
+   "équité",
+   "orientation des élèves",
+   "enseignement inclusif",
+   "soutien à la réussite",
+   "transition numérique",
+   "IFC"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2c1ed9dd-9799-4882-8bfa-40b841f7d4a1",
+    "libelle": "directeur d'établissement d'enseignement post-secondaire/directrice d'établissement d'enseignement post-secondaire"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/bcd2ce08-ba12-4d66-865f-f4ba36419707",
+    "libelle": "promouvoir l’inclusion"
+   }
+  ],
+  "proches": [
+   "980040U36D1",
+   "980042U36D1",
+   "980047U36D1",
+   "980049U36D1",
+   "715646U32D1"
+  ]
+ },
+ "980042U36D1": {
+  "synthese": "Présenter une vision de l'action pédagogique d'une direction d'académie de l'enseignement secondaire artistique à horaire réduit (ESAHR). Le candidat directeur s'appuie sur le décret du 2 juin 1998 et ses quatre domaines, les socles de compétences, les pratiques d'évaluation, le rôle des conseils des études et les pédagogies adaptées à des publics de tous âges (cours individuels et collectifs, projet d'élève, créativité). Formation initiale obligatoire des directions, évaluée en admis ou refusé.",
+  "mots_cles": [
+   "direction d'école",
+   "ESAHR",
+   "enseignement artistique",
+   "pilotage pédagogique",
+   "décret du 2 juin 1998",
+   "socles de compétences",
+   "conseil des études",
+   "équité",
+   "évaluation",
+   "IFC"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "980041U36D1",
+   "980040U36D1",
+   "715648U32D1",
+   "980047U36D1",
+   "980049U36D1"
+  ]
+ },
+ "980047U36D1": {
+  "synthese": "Expliquer ce que recouvre le pilotage d'un établissement d'enseignement de promotion sociale et proposer une stratégie conforme aux exigences décrétales. Le candidat directeur connaît les acteurs de la qualité (inspection, AEQES, diagnostic croisé, outils du Conseil général, conseillers pédagogiques), exploite les bases de données inter-réseaux et met en œuvre un leadership partagé et une dynamique participative. Formation initiale obligatoire des directions, sans épreuve spécifique, sur portfolio.",
+  "mots_cles": [
+   "direction d'établissement",
+   "enseignement de promotion sociale",
+   "pilotage",
+   "leadership partagé",
+   "amélioration continue",
+   "AEQES",
+   "gestion de la qualité",
+   "inspection",
+   "travail collaboratif",
+   "IFC"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/35ebe444-9ece-4fbc-a55d-e99ea37267ae",
+    "libelle": "gérer la qualité"
+   }
+  ],
+  "proches": [
+   "980049U36D1",
+   "980048U36D1",
+   "980041U36D1",
+   "980042U36D1",
+   "980040U36D1"
+  ]
+ },
+ "980048U36D1": {
+  "synthese": "Analyser son changement de posture en devenant directeur d'école et identifier les compétences relationnelles nécessaires pour diriger une équipe éducative, en particulier le leadership partagé. Le candidat directeur analyse une situation de conflit et justifie des modes de prévention et de gestion, repère ses forces et faiblesses par l'auto-évaluation et choisit une compétence à développer en priorité. Il aborde la culture organisationnelle, le climat et l'organisation apprenante. Formation initiale obligatoire des directions.",
+  "mots_cles": [
+   "direction d'école",
+   "leadership partagé",
+   "gestion des ressources humaines",
+   "identité professionnelle",
+   "auto-évaluation",
+   "gestion des conflits",
+   "culture organisationnelle",
+   "organisation apprenante",
+   "équipe éducative",
+   "IFC"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/96de2e86-e287-41f2-88ab-15a2343afc6f",
+    "libelle": "gérer les conflits"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/1f1d2ff8-c4c1-45cc-9812-6a7ee84a73cb",
+    "libelle": "diriger une équipe"
+   }
+  ],
+  "proches": [
+   "980049U36D1",
+   "980050U36D1",
+   "980047U36D1",
+   "980041U36D1",
+   "715646U32D1"
+  ]
+ },
+ "980049U36D1": {
+  "synthese": "Appliquer, à partir de son auto-évaluation, les compétences relationnelles et de leadership nécessaires pour diriger une équipe éducative et co-construire le pilotage de l'école. Le candidat directeur travaille par exemple le plan de formation, la prise de décision collégiale, la délégation, la gestion de projets et l'accompagnement du changement. Approfondissement court de la formation initiale obligatoire des directions, sans épreuve spécifique, sur portfolio.",
+  "mots_cles": [
+   "direction d'école",
+   "leadership",
+   "gestion des ressources humaines",
+   "délégation",
+   "prise de décision collégiale",
+   "plan de formation",
+   "accompagnement du changement",
+   "organisation apprenante",
+   "IFC"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/b00e948c-19be-4951-8cff-60f88f1046e9",
+    "libelle": "déléguer des tâches"
+   }
+  ],
+  "proches": [
+   "980050U36D1",
+   "980048U36D1",
+   "980047U36D1",
+   "980041U36D1",
+   "980040U36D1"
+  ]
+ },
+ "980050U36D1": {
+  "synthese": "Appliquer et justifier, à partir de son auto-évaluation, des techniques de communication et des modes de prévention et de gestion des conflits dans une école : écoute active, communication non violente, assertivité, négociation, médiation, gestion des émotions et du climat scolaire. Le candidat directeur analyse un conflit sur les plans relationnel, groupal et institutionnel. Approfondissement court de la formation initiale obligatoire des directions, sans épreuve spécifique, sur portfolio.",
+  "mots_cles": [
+   "gestion des conflits",
+   "communication non violente",
+   "écoute active",
+   "assertivité",
+   "médiation",
+   "négociation",
+   "climat scolaire",
+   "gestion des émotions",
+   "direction d'école",
+   "IFC"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/96de2e86-e287-41f2-88ab-15a2343afc6f",
+    "libelle": "gérer les conflits"
+   }
+  ],
+  "proches": [
+   "980049U36D1",
+   "980048U36D1",
+   "980047U36D1",
+   "980041U36D1",
+   "980040U36D1"
+  ]
+ },
+ "711701U32D2": {
+  "synthese": "Identifier et analyser les normes juridiques, professionnelles et déontologiques qui s'appliquent aux experts-comptables, conseils fiscaux, comptables-fiscalistes et réviseurs d'entreprises. L'étudiant connaît l'accès et l'organisation de ces professions, leurs responsabilités civile, pénale et disciplinaire, le secret professionnel et la prévention du blanchiment, et relie la jurisprudence à la théorie. Niveau bachelier de spécialisation.",
+  "mots_cles": [
+   "déontologie",
+   "expert-comptable",
+   "conseil fiscal",
+   "réviseur d'entreprises",
+   "instituts professionnels",
+   "secret professionnel",
+   "prévention du blanchiment",
+   "responsabilité professionnelle",
+   "professions du chiffre"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/caafca69-9faa-4850-8930-a3fa07fea4e6",
+    "libelle": "expert-comptable/experte-comptable"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/8d202e22-85e9-47b1-a1e0-3296d17244cd",
+    "libelle": "respecter la confidentialité"
+   }
+  ],
+  "proches": [
+   "713002U32D2",
+   "711706U32D2",
+   "713303U32D2",
+   "711704S32D2",
+   "711705S32D2"
+  ]
+ },
+ "711703U32D2": {
+  "synthese": "Traiter des opérations comptables complexes : entités à comptabilité particulière, créations, fusions, scissions et liquidations de sociétés, consolidation des comptes jusqu'aux états consolidés. L'étudiant commente des états financiers établis selon les normes anglo-saxonnes et IFRS et transpose des écritures belges dans ces référentiels, en s'appuyant sur les avis de la Commission des normes comptables. Niveau bachelier de spécialisation.",
+  "mots_cles": [
+   "comptabilité approfondie",
+   "consolidation des comptes",
+   "fusions et scissions",
+   "liquidation de société",
+   "IFRS",
+   "normes anglo-saxonnes",
+   "Commission des normes comptables",
+   "mise en équivalence",
+   "conversion des devises"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/caafca69-9faa-4850-8930-a3fa07fea4e6",
+    "libelle": "expert-comptable/experte-comptable"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/eda0d957-3c3c-4139-b89a-a18bc9e18897",
+    "libelle": "comptable"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/4a460161-eaea-4fe2-bd0e-164ccc635be1",
+    "libelle": "états financiers"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/60f51172-37c0-4933-a27a-cbf55dcd7580",
+    "libelle": "préparer des états financiers"
+   }
+  ],
+  "proches": [
+   "712206U32D2",
+   "711706U32D2",
+   "711704S32D2",
+   "713106U32D2",
+   "711505U32D1"
+  ]
+ },
+ "711704U32D2": {
+  "synthese": "Mener une recherche personnelle sur un sujet d'expertise comptable et fiscale, la rédiger dans un travail de fin d'études et la défendre oralement. Le sujet porte par exemple sur les normes nationales et internationales, l'audit, la restructuration ou la transformation d'entreprise, ou la fiscalité internationale. L'étudiant montre sa maîtrise technique et réfléchit à l'éthique de la profession. Épreuve intégrée du bachelier de spécialisation.",
+  "mots_cles": [
+   "épreuve intégrée",
+   "travail de fin d'études",
+   "expertise comptable",
+   "audit",
+   "restructuration d'entreprise",
+   "normes comptables internationales",
+   "fiscalité internationale",
+   "déontologie",
+   "défense orale"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/caafca69-9faa-4850-8930-a3fa07fea4e6",
+    "libelle": "expert-comptable/experte-comptable"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "711705U32D2",
+   "715702U32D2",
+   "718222U32D1",
+   "961610U35D1",
+   "771110U35D3"
+  ]
+ },
+ "711705U32D2": {
+  "synthese": "Mener une recherche personnelle sur un sujet de sciences fiscales, la rédiger dans un travail de fin d'études et la défendre oralement. Le sujet porte par exemple sur la fiscalité des personnes physiques ou des entreprises, la planification fiscale, la fiscalité internationale, la fraude ou les opérations complexes de TVA, avec référence à la jurisprudence. L'étudiant montre sa maîtrise technique et réfléchit à l'éthique de la profession. Épreuve intégrée du bachelier de spécialisation.",
+  "mots_cles": [
+   "épreuve intégrée",
+   "travail de fin d'études",
+   "sciences fiscales",
+   "planification fiscale",
+   "fiscalité internationale",
+   "fraude fiscale",
+   "TVA",
+   "fiscalité des entreprises",
+   "défense orale"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d669af41-756c-48d9-a286-1443253f54b1",
+    "libelle": "législation fiscale"
+   }
+  ],
+  "proches": [
+   "711704U32D2",
+   "715702U32D2",
+   "718222U32D1",
+   "961610U35D1",
+   "771110U35D3"
+  ]
+ },
+ "711706U32D2": {
+  "synthese": "L'étudiant évalue une entreprise à partir de ses comptes annuels avec les méthodes usuelles, dont celles exigées par le Code des sociétés. Il organise une mission de contrôle externe, apprécie une procédure de contrôle interne et contrôle des postes comptables selon les normes de révision. Il connaît les missions légales du réviseur et de l'expert-comptable (fusion, scission, transformation) et commente les conclusions d'un rapport d'audit. Niveau bachelier, pour les métiers de la comptabilité et de l'audit.",
+  "mots_cles": [
+   "audit",
+   "révision comptable",
+   "contrôle interne",
+   "contrôle externe",
+   "évaluation d'entreprise",
+   "réviseur d'entreprises",
+   "expert-comptable",
+   "comptes annuels",
+   "Code des sociétés",
+   "rapport d'audit",
+   "plan financier"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/caafca69-9faa-4850-8930-a3fa07fea4e6",
+    "libelle": "expert-comptable/experte-comptable"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/eda0d957-3c3c-4139-b89a-a18bc9e18897",
+    "libelle": "comptable"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/89ff28d6-342c-435d-83aa-83e71dbbbc96",
+    "libelle": "réaliser des audits financiers"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/4a460161-eaea-4fe2-bd0e-164ccc635be1",
+    "libelle": "états financiers"
+   }
+  ],
+  "proches": [
+   "711701U32D2",
+   "711703U32D2",
+   "711704U32D2",
+   "711704S32D2",
+   "712206U32D2"
+  ]
+ },
+ "712206U32D2": {
+  "synthese": "L'étudiant traite des dossiers d'impôt des sociétés complexes : fusions, scissions, apports de branche, liquidations, flux entre sociétés liées (dividendes, intérêts, prix de transfert). Il relie droit comptable et droit fiscal, prépare la comptabilité en vue de la déclaration, évalue la fiscalité d'une association et cherche la voie la moins imposée. Il sait aussi construire une démarche de recours dans un litige avec l'administration fiscale. Niveau bachelier de spécialisation en fiscalité.",
+  "mots_cles": [
+   "impôt des sociétés",
+   "Code des impôts sur les revenus",
+   "restructuration d'entreprises",
+   "fusion",
+   "scission",
+   "sociétés liées",
+   "fiscalité des associations",
+   "optimisation fiscale",
+   "droit comptable",
+   "contentieux fiscal",
+   "ASBL"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/59c22779-4d89-4bc9-ba8b-d64bea236723",
+    "libelle": "fiscaliste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/eda0d957-3c3c-4139-b89a-a18bc9e18897",
+    "libelle": "comptable"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/2ecf90f1-c511-464b-b26f-598d69182c70",
+    "libelle": "calculer un impôt"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/d669af41-756c-48d9-a286-1443253f54b1",
+    "libelle": "législation fiscale"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/4a460161-eaea-4fe2-bd0e-164ccc635be1",
+    "libelle": "états financiers"
+   }
+  ],
+  "proches": [
+   "712204U32D2",
+   "713106U32D2",
+   "713050U32D2",
+   "712401U32D2",
+   "712207U32D2"
+  ]
+ },
+ "712207U32D2": {
+  "synthese": "L'étudiant analyse et critique des situations fiscales complexes de personnes physiques au regard du Code des impôts sur les revenus. Il traite la fiscalité immobilière et mobilière (placements, assurances, épargne-pension), la rémunération des cadres et dirigeants (salary split, société de management, détachement) et celle des professions libérales. Il propose des stratégies de planification patrimoniale et de transmission d'entreprise. Niveau bachelier de spécialisation en fiscalité.",
+  "mots_cles": [
+   "impôt des personnes physiques",
+   "fiscalité patrimoniale",
+   "fiscalité immobilière",
+   "fiscalité mobilière",
+   "rémunération des dirigeants",
+   "salary split",
+   "professions libérales",
+   "transmission d'entreprise",
+   "planification fiscale",
+   "C.I.R."
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/59c22779-4d89-4bc9-ba8b-d64bea236723",
+    "libelle": "fiscaliste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/21de0f3b-a71a-4263-a9ba-90c5f3721b4d",
+    "libelle": "planificateur financier/planificatrice financière"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d669af41-756c-48d9-a286-1443253f54b1",
+    "libelle": "législation fiscale"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/2ecf90f1-c511-464b-b26f-598d69182c70",
+    "libelle": "calculer un impôt"
+   }
+  ],
+  "proches": [
+   "712206U32D2",
+   "712401U32D2",
+   "712002U32D2",
+   "711705U32D2",
+   "712701U32D2"
+  ]
+ },
+ "712307U32D2": {
+  "synthese": "L'étudiant résout des cas de TVA dans des secteurs particuliers : immobilier (livraison et location d'immeubles), automobile (vente, location, déduction, avantages de toute nature), secteur public et non marchand. Il analyse les opérations internationales complexes (ventes en chaîne, régimes douaniers), les régimes particuliers belges et l'unité TVA, à la lumière de la jurisprudence de la Cour de justice européenne. Il argumente une solution en termes d'assujettissement, de facturation, de paiement et de déduction.",
+  "mots_cles": [
+   "TVA",
+   "Code TVA",
+   "assujettissement",
+   "déduction de TVA",
+   "facturation",
+   "TVA immobilière",
+   "secteur automobile",
+   "trafic international de biens",
+   "unité TVA",
+   "Cour de justice européenne"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/59c22779-4d89-4bc9-ba8b-d64bea236723",
+    "libelle": "fiscaliste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/eda0d957-3c3c-4139-b89a-a18bc9e18897",
+    "libelle": "comptable"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d669af41-756c-48d9-a286-1443253f54b1",
+    "libelle": "législation fiscale"
+   }
+  ],
+  "proches": [
+   "712302U32D1",
+   "712401U32D2"
+  ]
+ },
+ "712401U32D2": {
+  "synthese": "L'étudiant traite les situations fiscales qui comportent un élément étranger, pour des personnes physiques et des entreprises résidentes ou non résidentes. Il applique les conventions préventives de double imposition (modèle OCDE), les directives européennes et les dispositions internationales du C.I.R., qualifie le statut fiscal et établit une déclaration INR. Il analyse des pratiques d'ingénierie fiscale internationale : holdings, trusts, prix de transfert, paradis fiscaux. Niveau bachelier de spécialisation en fiscalité.",
+  "mots_cles": [
+   "fiscalité internationale",
+   "double imposition",
+   "convention fiscale bilatérale",
+   "modèle OCDE",
+   "directive mère-fille",
+   "non-résidents",
+   "impôt des non-résidents",
+   "prix de transfert",
+   "ingénierie fiscale",
+   "paradis fiscaux"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/59c22779-4d89-4bc9-ba8b-d64bea236723",
+    "libelle": "fiscaliste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d669af41-756c-48d9-a286-1443253f54b1",
+    "libelle": "législation fiscale"
+   }
+  ],
+  "proches": [
+   "712206U32D2",
+   "712207U32D2",
+   "713050U32D2",
+   "712204U32D2",
+   "712002U32D2"
+  ]
+ },
+ "712701U32D2": {
+  "synthese": "L'étudiant explique comment se financent les Régions, provinces et communes et ce que recouvre leur autonomie fiscale, de la création d'une taxe au recours et au recouvrement. Il applique, dans des cas simples, le Code des droits d'enregistrement, d'hypothèque et de greffe et le Code des successions : opérations taxées, calcul des droits, planification d'une transmission de patrimoine. Il identifie les aides fiscales régionales à l'expansion économique.",
+  "mots_cles": [
+   "fiscalité régionale",
+   "fiscalité locale",
+   "droits d'enregistrement",
+   "droits de succession",
+   "Code des successions",
+   "autonomie fiscale",
+   "taxes communales",
+   "recours fiscal",
+   "transmission de patrimoine",
+   "aides à l'expansion économique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/59c22779-4d89-4bc9-ba8b-d64bea236723",
+    "libelle": "fiscaliste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d669af41-756c-48d9-a286-1443253f54b1",
+    "libelle": "législation fiscale"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/2ecf90f1-c511-464b-b26f-598d69182c70",
+    "libelle": "calculer un impôt"
+   }
+  ],
+  "proches": [
+   "712206U32D2",
+   "713050U32D2",
+   "712207U32D2",
+   "712204U32D2",
+   "711705S32D2"
+  ]
+ },
+ "713050U32D2": {
+  "synthese": "Malgré son intitulé, le contenu porte sur le droit fiscal et la procédure : cadre constitutionnel et international de l'impôt, hiérarchie des normes fiscales, pouvoirs d'investigation du fisc et droits du contribuable. L'étudiant distingue l'évitement licite de l'évasion et de la fraude, applique les règles de preuve et conçoit une démarche de contentieux administratif ou judiciaire. Niveau bachelier de spécialisation, pour le conseil fiscal.",
+  "mots_cles": [
+   "droit fiscal",
+   "procédure fiscale",
+   "contentieux fiscal",
+   "pouvoir taxateur",
+   "droits du contribuable",
+   "fraude fiscale",
+   "évasion fiscale",
+   "preuve en droit fiscal",
+   "administration fiscale",
+   "jurisprudence"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/59c22779-4d89-4bc9-ba8b-d64bea236723",
+    "libelle": "fiscaliste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d669af41-756c-48d9-a286-1443253f54b1",
+    "libelle": "législation fiscale"
+   }
+  ],
+  "proches": [
+   "712206U32D2",
+   "712401U32D2",
+   "712701U32D2",
+   "712207U32D2",
+   "713106U32D2"
+  ]
+ },
+ "713106U32D2": {
+  "synthese": "L'étudiant résout des cas courants de droit des sociétés : fusion, scission, transformation, coopération entre entreprises, formes européennes (GIE, société européenne), constitution et gestion d'une ASBL. Il appuie son raisonnement sur la jurisprudence. En droit pénal des affaires, il identifie les éléments constitutifs d'une infraction, décrit la procédure pénale et ses conséquences pour l'auteur.",
+  "mots_cles": [
+   "droit des sociétés",
+   "fusion",
+   "scission",
+   "transformation de sociétés",
+   "ASBL",
+   "droit européen des sociétés",
+   "groupement d'intérêt économique",
+   "droit pénal des affaires",
+   "infraction",
+   "jurisprudence"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d77d7685-04fb-43a4-a1ac-09a10811f646",
+    "libelle": "droit des sociétés"
+   }
+  ],
+  "proches": [
+   "712206U32D2",
+   "713303U32D2",
+   "711706U32D2",
+   "711701U32D2",
+   "713050U32D2"
+  ]
+ },
+ "715702U32D2": {
+  "synthese": "Par un travail de fin d'études défendu oralement, l'étudiant montre qu'il sait analyser une entreprise d'économie sociale sous ses angles stratégique, financier, commercial, juridique et comptable. Il mène une recherche personnelle validée, rédige un rapport critique et propose des pistes pour améliorer la gestion, dans l'esprit de la charte de l'économie sociale. Épreuve finale du bachelier de spécialisation en gestion d'entreprise d'économie sociale.",
+  "mots_cles": [
+   "économie sociale",
+   "travail de fin d'études",
+   "épreuve intégrée",
+   "gestion d'entreprise",
+   "diagnostic stratégique",
+   "analyse financière",
+   "charte de l'économie sociale",
+   "défense orale"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d0f2f8a7-d935-4a6d-8e54-dcc3e5e2cbeb",
+    "libelle": "présenter des rapports"
+   }
+  ],
+  "proches": [
+   "711704U32D2",
+   "711705U32D2",
+   "718222U32D1",
+   "771110U35D3",
+   "949000U34D2"
+  ]
+ },
+ "715705U32D2": {
+  "synthese": "L'étudiant situe l'économie sociale dans son histoire et ses principes, la distingue de l'économie traditionnelle et en montre les apports propres. Il cartographie ses réseaux, ses outils et ses acteurs, et analyse les politiques économiques et sociales qui la touchent, du développement local à l'intégration européenne. Il identifie les rapports sociaux au sein de l'entreprise d'économie sociale. Socle conceptuel du bachelier de spécialisation.",
+  "mots_cles": [
+   "économie sociale",
+   "charte de l'économie sociale",
+   "politiques économiques",
+   "politiques sociales",
+   "développement local",
+   "réseaux d'économie sociale",
+   "rapports sociaux",
+   "économie solidaire"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "715709U32D2",
+   "715722U32D2",
+   "715707U32D2",
+   "715702U32D2",
+   "715708U32D2"
+  ]
+ },
+ "715707U32D2": {
+  "synthese": "L'étudiant applique le marketing à une entreprise d'économie sociale : marketing mix, segmentation, analyse du public cible et de ses besoins non rencontrés. Il élabore un plan de marketing social, l'intègre dans la planification globale, en évalue les résultats et l'ajuste. Il tient compte des contraintes de l'organisation et de son environnement.",
+  "mots_cles": [
+   "marketing social",
+   "marketing mix",
+   "segmentation de marché",
+   "plan marketing",
+   "public cible",
+   "économie sociale",
+   "positionnement concurrentiel",
+   "évaluation des actions"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4791e217-d607-40d5-9f84-df1d0a071cbc",
+    "libelle": "chargé du marketing/chargée du marketing"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "715709U32D2",
+   "715705U32D2",
+   "718230U32D1"
+  ]
+ },
+ "715708U32D2": {
+  "synthese": "L'étudiant analyse la politique de communication interne et externe d'une entreprise d'économie sociale et conçoit un projet de communication qui recourt aux technologies de l'information. Il en rédige le cahier des charges, choisit les supports et les moyens techniques et humains, puis le présente avec les médias adéquats. Il garde un regard critique et déontologique sur l'information traitée.",
+  "mots_cles": [
+   "communication interne",
+   "communication externe",
+   "plan de communication",
+   "TIC",
+   "cahier des charges",
+   "supports de communication",
+   "déontologie de l'information",
+   "économie sociale"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/3c834f6e-523a-49ee-8ed1-e073e28ae6fe",
+    "libelle": "élaborer des stratégies de communication"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/3d64b8fd-bb09-4d13-a3cf-300ed8909088",
+    "libelle": "rédiger un cahier des charges"
+   }
+  ],
+  "proches": [
+   "715702U32D2",
+   "715709U32D2",
+   "715705U32D2"
+  ]
+ },
+ "715709U32D2": {
+  "synthese": "Le contenu est celui d'un stage, malgré l'intitulé : l'étudiant s'intègre à une entreprise d'économie sociale et y exerce des activités de marketing social, de management participatif, de communication et de gestion économique. Il en tire un rapport qui décrit l'entreprise (finalité, ressources, stratégies, résultats), analyse les compétences mobilisées et propose des pistes d'amélioration. Niveau bachelier de spécialisation.",
+  "mots_cles": [
+   "économie sociale",
+   "activités professionnelles",
+   "rapport de stage",
+   "management participatif",
+   "marketing social",
+   "gestion économique",
+   "intégration en entreprise",
+   "pistes d'amélioration"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "715707U32D2",
+   "715721U32D2",
+   "715721U35D1",
+   "715705U32D2",
+   "715702U32D2"
+  ]
+ },
+ "715710U32D2": {
+  "synthese": "L'étudiant lit les comptes d'une entreprise d'économie sociale ou d'une ASBL : partie double, PCMN, comptes annuels, classement des charges, marge et seuil de rentabilité. Il calcule le fonds de roulement et les ratios de liquidité, de solvabilité et de rentabilité, et en tire un diagnostic financier simple. Il repère aussi les principes de la fiscalité directe, de la TVA et les dispositions juridiques qui pèsent sur la gestion. Niveau d'initiation, pour gestionnaires non comptables.",
+  "mots_cles": [
+   "comptabilité générale",
+   "PCMN",
+   "comptes annuels",
+   "analyse financière",
+   "ratios",
+   "fonds de roulement",
+   "seuil de rentabilité",
+   "TVA",
+   "gestion de trésorerie",
+   "ASBL",
+   "économie sociale"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/4a460161-eaea-4fe2-bd0e-164ccc635be1",
+    "libelle": "états financiers"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/3f0ff149-7726-4205-be63-3c48c5c7cac8",
+    "libelle": "gérer la trésorerie"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/d669af41-756c-48d9-a286-1443253f54b1",
+    "libelle": "législation fiscale"
+   }
+  ],
+  "proches": [
+   "711804U32D1",
+   "711000U32D1",
+   "743147U32D1",
+   "711230U32D3",
+   "715718U32D2"
+  ]
+ },
+ "715711U32D2": {
+  "synthese": "Sur des cas réels d'entreprises d'économie sociale, l'étudiant explicite la mission et les objectifs, pose un diagnostic forces-faiblesses-opportunités-menaces et bâtit une stratégie cohérente. Il traduit cette stratégie en projets associant les acteurs internes et externes, planifie les actions et leur financement (subsides, dons, ventes) et adapte les outils de suivi financier et le plan marketing.",
+  "mots_cles": [
+   "conduite de projet",
+   "gestion stratégique",
+   "analyse SWOT",
+   "économie sociale",
+   "subventionnement",
+   "plan d'action",
+   "suivi financier",
+   "études de cas"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "715702S32D2",
+   "715717U32D2",
+   "715702U32D2",
+   "715710U32D2",
+   "715718U32D2"
+  ]
+ },
+ "715716U32D2": {
+  "synthese": "L'étudiant analyse le fonctionnement d'un service ou d'une institution du secteur non marchand : place de ce secteur dans l'économie et l'emploi, modèles d'organisation du travail, outils de gestion des ressources. Il modélise l'organisation d'un service, interroge les valeurs qui fondent l'action sociale et construit une réflexion critique sur son identité de cadre. Il en rend compte par écrit et en débat.",
+  "mots_cles": [
+   "secteur non marchand",
+   "organisation du travail",
+   "management",
+   "éthique",
+   "valeurs de l'action sociale",
+   "identité professionnelle",
+   "cadre",
+   "gestion des ressources"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "715721U32D2",
+   "715721U35D1",
+   "715719U32D2",
+   "715720U32D2",
+   "715717U32D2"
+  ]
+ },
+ "715717U32D2": {
+  "synthese": "À partir d'une organisation non marchande concrète, l'étudiant la situe dans son environnement et dans la cartographie du secteur, en dresse les atouts, faiblesses, menaces et opportunités. Il analyse ses partenariats et réseaux, conçoit des projets en synergie avec des partenaires et applique des éléments de marketing de service (communication externe, promotion, écoute des besoins), avec une réflexion éthique.",
+  "mots_cles": [
+   "secteur non marchand",
+   "analyse SWOT",
+   "travail en réseau",
+   "partenariats",
+   "cartographie du secteur",
+   "communication externe",
+   "marketing des services",
+   "analyse prospective"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "715716U32D2",
+   "715721U32D2",
+   "715721U35D1",
+   "715724U32D2",
+   "715719U32D2"
+  ]
+ },
+ "715718U32D2": {
+  "synthese": "L'étudiant assure la gestion financière et budgétaire d'une institution non marchande avec les outils informatiques : lecture des comptes annuels, ratios, plan de trésorerie, plan d'investissement et de financement, fonds de roulement. Il élabore un budget d'exploitation et en organise le contrôle. Il connaît les règles de subventionnement du secteur et monte un dossier de réponse à un appel à projets.",
+  "mots_cles": [
+   "gestion budgétaire",
+   "budget d'exploitation",
+   "comptabilité",
+   "plan de trésorerie",
+   "plan de financement",
+   "ratios",
+   "subventions",
+   "appel à projets",
+   "secteur non marchand",
+   "tableur"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/21c5790c-0930-4d74-b3b0-84caf5af12ea",
+    "libelle": "gérer des budgets"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/4a460161-eaea-4fe2-bd0e-164ccc635be1",
+    "libelle": "états financiers"
+   }
+  ],
+  "proches": [
+   "715721U32D2",
+   "715721U35D1",
+   "715716U32D2",
+   "715710U32D2",
+   "715719U32D2"
+  ]
+ },
+ "715719U32D2": {
+  "synthese": "L'étudiant applique à la gestion quotidienne d'un service public ou privé du secteur non marchand les bases du droit civil et du droit social : durée du travail, travail de nuit et du dimanche, rémunération, médecine du travail, responsabilité de l'employeur. Il sait retrouver la législation et la réglementation sectorielle, analyser un contrat de travail et proposer une stratégie d'action respectueuse des droits de la personne.",
+  "mots_cles": [
+   "droit social",
+   "droit du travail",
+   "contrat de travail",
+   "droit civil",
+   "réglementation sectorielle",
+   "secteur non marchand",
+   "documentation juridique",
+   "responsabilité de l'employeur"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/97b713f0-b9e8-4903-8dee-7e0b4019a1c0",
+    "libelle": "droit du travail"
+   }
+  ],
+  "proches": [
+   "715716U32D2",
+   "715721U32D2",
+   "715721U35D1",
+   "715717U32D2",
+   "715720U32D2"
+  ]
+ },
+ "715720U32D2": {
+  "synthese": "L'étudiant analyse une organisation du secteur non marchand avec les outils de la sociologie des organisations : objectifs réels et officiels, postes, jeux d'acteurs, pouvoir, zones d'incertitude. Il diagnostique les problèmes de gestion d'équipe et les conflits, et précise le rôle et la marge d'action du chef d'équipe. Il propose des interventions pour faire évoluer l'équipe et superviser ses projets.",
+  "mots_cles": [
+   "analyse organisationnelle",
+   "sociologie des organisations",
+   "gestion d'équipe",
+   "chef d'équipe",
+   "jeux d'acteurs",
+   "gestion des conflits",
+   "changement organisationnel",
+   "secteur non marchand"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/1f1d2ff8-c4c1-45cc-9812-6a7ee84a73cb",
+    "libelle": "diriger une équipe"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/96de2e86-e287-41f2-88ab-15a2343afc6f",
+    "libelle": "gérer les conflits"
+   }
+  ],
+  "proches": [
+   "715721U32D2",
+   "715721U35D1",
+   "715724U32D2",
+   "715716U32D2",
+   "715719U32D2"
+  ]
+ },
+ "715721U32D2": {
+  "synthese": "Stage dans une institution non marchande, au côté des cadres : l'étudiant y observe les pratiques managériales, la gestion du personnel et du budget, les processus de décision et participe à des activités d'encadrement. Son rapport décrit l'organisme, illustre ces fonctions par des exemples et propose des pistes d'amélioration. Bachelier de spécialisation de cadre du secteur non marchand.",
+  "mots_cles": [
+   "stage",
+   "secteur non marchand",
+   "fonction de cadre",
+   "pratiques managériales",
+   "gestion du personnel",
+   "gestion budgétaire",
+   "rapport de stage",
+   "processus de décision"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "715721U35D1",
+   "715716U32D2",
+   "715720U32D2",
+   "715709U32D2",
+   "715718U32D2"
+  ]
+ },
+ "715722U32D2": {
+  "synthese": "Face à une activité d'économie sociale, l'étudiant choisit et justifie la forme d'entreprise qui convient et en déduit les droits et obligations. Il connaît les règles des obligations et de la responsabilité civile, commerciale et pénale, ainsi que le droit du travail et de l'emploi propre au secteur. Il se constitue une base documentaire législative à jour et sait s'en servir.",
+  "mots_cles": [
+   "droit des entreprises",
+   "formes d'entreprise",
+   "économie sociale",
+   "droit civil",
+   "droit commercial",
+   "responsabilité civile",
+   "droit du travail",
+   "documentation juridique"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/97b713f0-b9e8-4903-8dee-7e0b4019a1c0",
+    "libelle": "droit du travail"
+   }
+  ],
+  "proches": [
+   "715705U32D2",
+   "715710U32D2",
+   "715709U32D2",
+   "715702U32D2",
+   "993001U35D1"
+  ]
+ },
+ "715724U32D2": {
+  "synthese": "L'étudiant élabore des stratégies de développement d'une organisation du secteur non marchand en accord avec les autorités de tutelle, et la représente en interne comme en externe. Il met en œuvre la gestion du personnel (description de fonction, recrutement, évaluation, formation continue), la concertation sociale, la délégation et les règles de bien-être au travail. Il porte les démarches qualité et la conception de projets pédagogiques ou sociaux avec les équipes.",
+  "mots_cles": [
+   "gestion du personnel",
+   "recrutement",
+   "évaluation du personnel",
+   "démarche qualité",
+   "changement organisationnel",
+   "concertation sociale",
+   "bien-être au travail",
+   "délégation",
+   "secteur non marchand"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/6d25ef0c-9f6c-4e46-acf3-b2ae022f85f6",
+    "libelle": "gérer du personnel"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/65715f7a-c791-416b-b88a-2933a1c81647",
+    "libelle": "recruter du personnel"
+   }
+  ],
+  "proches": [
+   "715720U32D2",
+   "715717U32D2",
+   "715721U32D2",
+   "715716U32D2",
+   "715721U35D1"
+  ]
+ },
+ "823001U34D2": {
+  "synthese": "En entrée du bachelier de cadre de santé, l'étudiant analyse la fonction de cadre en soins de santé, hospitaliers et extra-hospitaliers, à partir de témoignages, de descriptions de fonction et d'articles. Il identifie les compétences clés, analyse une situation de soins avec un modèle conceptuel et ébauche son projet personnel de formation au regard de sa situation institutionnelle.",
+  "mots_cles": [
+   "cadre de santé",
+   "fonction de cadre",
+   "projet de formation",
+   "soins de santé",
+   "compétences clés",
+   "modèle conceptuel de soins",
+   "équipe pluridisciplinaire",
+   "projet professionnel"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "823004U34D2",
+   "823003U34D2",
+   "823005U34D2",
+   "823006U34D2",
+   "823002U34D2"
+  ]
+ },
+ "823002U34D2": {
+  "synthese": "L'étudiant gère l'équipe d'une unité de soins : il analyse la communication en groupe, anime des réunions, communique de façon assertive et lit les relations avec l'approche systémique. Il traite les questions de management (leadership, délégation, motivation, évaluation), repère les besoins de formation et gère les conflits. Il identifie aussi les notions de droit du travail utiles au cadre de santé.",
+  "mots_cles": [
+   "gestion des ressources humaines",
+   "cadre de santé",
+   "management d'équipe",
+   "leadership",
+   "délégation",
+   "gestion des conflits",
+   "communication assertive",
+   "animation de réunion",
+   "droit du travail",
+   "besoins de formation"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/1f1d2ff8-c4c1-45cc-9812-6a7ee84a73cb",
+    "libelle": "diriger une équipe"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/96de2e86-e287-41f2-88ab-15a2343afc6f",
+    "libelle": "gérer les conflits"
+   }
+  ],
+  "proches": [
+   "823007U34D2",
+   "823004U34D2",
+   "823003U34D2",
+   "823001U34D2",
+   "715512U42D2"
+  ]
+ },
+ "823003U34D2": {
+  "synthese": "L'étudiant gère les ressources matérielles et financières d'une unité de soins : il confronte son organisation aux normes du secteur, lit les documents comptables et l'analyse financière d'une institution de santé. Il établit une proposition de budget fondée sur des indicateurs et en prévoit l'évaluation. Il juge l'usage de l'outil informatique dans l'unité et sait exposer clairement un problème informatique pour le faire résoudre.",
+  "mots_cles": [
+   "gestion des ressources matérielles",
+   "budget d'unité de soins",
+   "comptabilité hospitalière",
+   "analyse financière",
+   "indicateurs de gestion",
+   "normes hospitalières",
+   "informatique de santé",
+   "institution de santé"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/21c5790c-0930-4d74-b3b0-84caf5af12ea",
+    "libelle": "gérer des budgets"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/4a460161-eaea-4fe2-bd0e-164ccc635be1",
+    "libelle": "états financiers"
+   }
+  ],
+  "proches": [
+   "823007U34D2",
+   "823004U34D2",
+   "823006U34D2",
+   "823001U34D2",
+   "823005U34D2"
+  ]
+ },
+ "823004U34D2": {
+  "synthese": "L'étudiant situe une institution de santé dans le système de santé belge : niveaux de pouvoir, sécurité sociale, normes des secteurs de soins, enjeux économiques. À partir d'une problématique de son service, il formule une question de recherche, mène une recherche bibliographique et mobilise les données probantes et les statistiques. Il propose un plan de recherche et le présente par écrit et oralement.",
+  "mots_cles": [
+   "système de santé belge",
+   "politique de santé",
+   "sécurité sociale",
+   "recherche bibliographique",
+   "données probantes",
+   "question de recherche",
+   "statistiques",
+   "cadre de santé",
+   "communication"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/0d282d6e-8cb9-4339-8e7d-cfafed96b5ed",
+    "libelle": "mener des recherches documentaires"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/d0f2f8a7-d935-4a6d-8e54-dcc3e5e2cbeb",
+    "libelle": "présenter des rapports"
+   }
+  ],
+  "proches": [
+   "823003U34D2",
+   "823001U34D2",
+   "823006U34D2",
+   "823007U34D2",
+   "823005U34D2"
+  ]
+ },
+ "823005U34D2": {
+  "synthese": "L'étudiant coordonne les soins d'un service : il identifie un problème de qualité à l'aide d'outils d'évaluation et propose des pistes d'amélioration concertées avec les parties prenantes, dans une démarche qualité. Il justifie ses positions éthiques et déontologiques (droits et responsabilités des soignants, bioéthique, cas cliniques). Il organise une offre de soins négociée et coordonnée autour du patient.",
+  "mots_cles": [
+   "coordination des soins",
+   "qualité des soins",
+   "démarche qualité",
+   "évaluation de la qualité",
+   "éthique des soins",
+   "déontologie",
+   "bioéthique",
+   "prise en charge du patient",
+   "cadre de santé"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/71480db1-a706-47f9-952f-bdc5036e3df3",
+    "libelle": "coordonner des soins"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/236526e2-d5a8-436b-91d1-47e5d431e7ea",
+    "libelle": "appliquer des normes de qualité"
+   }
+  ],
+  "proches": [
+   "823005U34D1",
+   "823007U34D2",
+   "823004U34D2",
+   "823001U34D2",
+   "823003U34D2"
+  ]
+ },
+ "823006U34D2": {
+  "synthese": "Inséré dans un service hospitalier ou de soins, l'étudiant négocie avec sa personne de référence un contrat de stage centré sur une problématique qu'il exploitera dans son épreuve intégrée. Il observe le contexte humain, organisationnel, matériel, financier et normatif, recueille des informations auprès de personnes ressources et confronte théorie et pratique dans un rapport écrit.",
+  "mots_cles": [
+   "stage",
+   "cadre de santé",
+   "service hospitalier",
+   "observation de terrain",
+   "contrat de stage",
+   "problématique",
+   "épreuve intégrée",
+   "confrontation théorie-pratique"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "823004U34D2",
+   "823003U34D2",
+   "823001U34D2",
+   "823005U34D2",
+   "823002U34D2"
+  ]
+ },
+ "823007U34D2": {
+  "synthese": "L'étudiant réunit les quatre dimensions de la fonction de cadre de santé — ressources humaines, ressources matérielles, interface et coordination des soins — dans un projet d'amélioration de la gestion d'une unité de soins. Il rédige son projet de recherche, prépare ses outils, analyse et interprète les données, puis le présente et le défend devant ses pairs. Il analyse un projet d'équipe pluridisciplinaire et les compétences qu'il demande au cadre.",
+  "mots_cles": [
+   "méthodologie de la recherche",
+   "cadre de santé",
+   "projet de recherche",
+   "analyse de données",
+   "projet d'équipe",
+   "équipe pluridisciplinaire",
+   "présentation orale",
+   "gestion d'unité de soins"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d0f2f8a7-d935-4a6d-8e54-dcc3e5e2cbeb",
+    "libelle": "présenter des rapports"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/1f1d2ff8-c4c1-45cc-9812-6a7ee84a73cb",
+    "libelle": "diriger une équipe"
+   }
+  ],
+  "proches": [
+   "823003U34D2",
+   "823005U34D2",
+   "823004U34D2",
+   "823005U34D1",
+   "823002U34D2"
+  ]
+ },
+ "823200U34D1": {
+  "synthese": "Par un travail de fin d'études défendu oralement, l'étudiant conçoit et évalue un projet d'intervention réaliste pour accompagner une ou plusieurs personnes âgées. Il y mobilise les dimensions psychologiques, sociales, juridiques et éthiques du vieillissement, le travail en réseau et en équipe pluridisciplinaire, en respectant les choix de la personne. Épreuve finale du bachelier de spécialisation en gérontologie.",
+  "mots_cles": [
+   "gérontologie",
+   "personnes âgées",
+   "projet d'accompagnement",
+   "travail de fin d'études",
+   "épreuve intégrée",
+   "éthique",
+   "travail en réseau",
+   "qualité de vie",
+   "défense orale"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ab89ad86-1098-44bb-9465-05af5624557c",
+    "libelle": "accompagner des personnes"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/d0f2f8a7-d935-4a6d-8e54-dcc3e5e2cbeb",
+    "libelle": "présenter des rapports"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "949000U34D2",
+   "715702U32D2",
+   "993000U35D1",
+   "823200S34D1",
+   "951010U36D1"
+  ]
+ },
+ "823201U34D1": {
+  "synthese": "L'étudiant comprend le vieillissement comme une étape du cycle de vie : changements cognitifs et affectifs, image de soi, pertes, deuil et crises. Il adapte sa communication et sa relation à la personne âgée et à son entourage, en mesurant l'effet du vieillissement sur la famille et les intervenants. Il repère les signes d'une évolution pathologique et pose les bases d'une approche psychogériatrique.",
+  "mots_cles": [
+   "vieillissement",
+   "psychogériatrie",
+   "personnes âgées",
+   "relation d'aide",
+   "communication",
+   "deuil",
+   "troubles cognitifs",
+   "entourage familial",
+   "cycle de vie"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ab89ad86-1098-44bb-9465-05af5624557c",
+    "libelle": "accompagner des personnes"
+   }
+  ],
+  "proches": [
+   "986202U35D1",
+   "823200S34D1",
+   "823203U34D1",
+   "823202U34D1",
+   "986209U35D1"
+  ]
+ },
+ "823202U34D1": {
+  "synthese": "L'étudiant analyse les politiques belges et européennes à l'égard des personnes âgées, leur histoire et leurs enjeux éthiques (retraite, temps libéré, intégration ou marginalisation). Il décrit les structures d'accueil et leur législation, compare leurs modes de subventionnement et connaît les droits des personnes âgées, dont le revenu garanti et la protection des personnes incapables. Il prend une position nuancée sur ces droits.",
+  "mots_cles": [
+   "politique du vieillissement",
+   "droits des personnes âgées",
+   "législation",
+   "structures d'accueil",
+   "subventionnement",
+   "revenu garanti",
+   "protection des incapables",
+   "éthique",
+   "gérontologie"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/08fe5910-8c4c-4679-a988-eb2ded3c4909",
+    "libelle": "législation sociale"
+   }
+  ],
+  "proches": [
+   "823205U34D1",
+   "823203U34D1",
+   "823200S34D1",
+   "823200U34D1",
+   "986202U35D1"
+  ]
+ },
+ "823203U34D1": {
+  "synthese": "L'étudiant compare les lieux de vie des personnes âgées (hébergement temporaire, définitif, collectif, formules alternatives) et les conditions d'un passage harmonieux de l'un à l'autre. Il maîtrise le travail en réseau et la coordination entre intervenants, familles et personne âgée, en gardant son désir au centre. Il élabore la méthode d'une coordination à partir d'un cas concret.",
+  "mots_cles": [
+   "lieux de vie",
+   "hébergement des personnes âgées",
+   "maison de repos",
+   "travail en réseau",
+   "coordination",
+   "intervenants",
+   "gérontologie",
+   "famille"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ab89ad86-1098-44bb-9465-05af5624557c",
+    "libelle": "accompagner des personnes"
+   }
+  ],
+  "proches": [
+   "823205U34D1",
+   "823202U34D1",
+   "823200S34D1",
+   "986209U35D1",
+   "986202U35D1"
+  ]
+ },
+ "823205U34D1": {
+  "synthese": "L'étudiant connaît plusieurs modèles d'intervention en gérontologie (Cantou, Abbeyfield, Sun City…), leur histoire, leur intérêt et leurs limites, et en analyse un en profondeur. Il les applique à des situations particulières : vieillissement et handicap, intergénération en milieu défavorisé, personnes âgées d'origine immigrée en maison de repos. Il propose des pistes de travail et les améliore par l'examen en groupe.",
+  "mots_cles": [
+   "modèles gérontologiques",
+   "Cantou",
+   "Abbeyfield",
+   "vieillissement et handicap",
+   "intergénérationnel",
+   "personnes âgées immigrées",
+   "maison de repos",
+   "gérontologie"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ab89ad86-1098-44bb-9465-05af5624557c",
+    "libelle": "accompagner des personnes"
+   }
+  ],
+  "proches": [
+   "823202U34D1",
+   "823203U34D1",
+   "823200S34D1",
+   "823200U34D1",
+   "986209U35D1"
+  ]
+ },
+ "941203U35D2": {
+  "synthese": "Destinée au personnel des secteurs éducatif, social, pédagogique et de la santé, l'unité initie à la conduite d'un entretien en contexte de psychopathologie. L'apprenant distingue les formes d'entretien et la relation d'aide, travaille l'écoute, l'observation, la reformulation et les silences, et repère l'origine des demandes. Il situe son rôle et ses limites dans l'équipe. Premier niveau, par mises en situation.",
+  "mots_cles": [
+   "entretien",
+   "écoute active",
+   "relation d'aide",
+   "reformulation",
+   "observation",
+   "psychopathologie",
+   "analyse de la demande",
+   "travail en équipe"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "941209U35D2",
+   "949008U34D2",
+   "949005U34D2",
+   "949008U34D1",
+   "949002U34D2"
+  ]
+ },
+ "941204U35D2": {
+  "synthese": "Analyse le fonctionnement d'un groupe restreint (normes, valeurs, relations internes et entre groupes) à partir de situations professionnelles en santé mentale. Distingue conflit, agressivité et violence, repère leurs déclencheurs et ses propres réactions émotionnelles. Propose et justifie des pistes pour améliorer la dynamique d'une équipe ou désamorcer un conflit, en tenant compte de l'éthique. Niveau bachelier de spécialisation, pour des professionnels du psycho-social et de la santé.",
+  "mots_cles": [
+   "dynamique de groupe",
+   "gestion des conflits",
+   "agressivité",
+   "violence",
+   "groupes restreints",
+   "émotions collectives",
+   "psychopathologie",
+   "réflexion critique",
+   "éthique",
+   "travail en institution"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/96de2e86-e287-41f2-88ab-15a2343afc6f",
+    "libelle": "gérer les conflits"
+   }
+  ],
+  "proches": [
+   "949008U34D2",
+   "949005U34D2",
+   "941203U35D2",
+   "949002U34D2",
+   "955132U35D1"
+  ]
+ },
+ "941209U35D2": {
+  "synthese": "Conduit des entretiens d'écoute dans le secteur éducatif, social ou de la santé en s'appuyant sur plusieurs modèles théoriques. Expérimente et différencie divers types d'écoute, observe ses propres attitudes et en mesure l'effet sur l'échange. Tient compte des enjeux de contexte (culture, contrainte, pouvoir) et adapte la conduite de l'entretien à la personne. Deuxième niveau d'une initiation, dans le domaine de la psychopathologie.",
+  "mots_cles": [
+   "entretien",
+   "écoute active",
+   "techniques d'entretien",
+   "attitudes relationnelles",
+   "observation",
+   "relation d'aide",
+   "contexte institutionnel",
+   "psychopathologie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/a17286c5-238d-4f0b-bc24-29e9121345de",
+    "libelle": "écouter activement"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/77b636e8-fab3-41a8-8022-1e0a354059dc",
+    "libelle": "faire preuve d’empathie"
+   }
+  ],
+  "proches": [
+   "941203U35D2",
+   "949007U34D2",
+   "949000S34D2",
+   "949008U34D1",
+   "949008U34D2"
+  ]
+ },
+ "949000U34D2": {
+  "synthese": "Rédige et défend oralement un travail de fin d'études sur une étude de cas ou une problématique de psychopathologie. Relie la situation aux apports de la psychologie, de la psychopathologie, du droit, de la dynamique de groupe, de l'éthique et des approches thérapeutiques. Pose une réflexion critique sur les pratiques du secteur et sur sa propre fonction, et propose des pistes d'amélioration. Épreuve finale du bachelier de spécialisation en psychopathologie.",
+  "mots_cles": [
+   "épreuve intégrée",
+   "travail de fin d'études",
+   "étude de cas",
+   "psychopathologie",
+   "santé mentale",
+   "déontologie",
+   "éthique",
+   "approches thérapeutiques",
+   "défense orale"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "993000U35D1",
+   "715702U32D2",
+   "954300U35D1",
+   "951020U36D1",
+   "823200U34D1"
+  ]
+ },
+ "949001U34D2": {
+  "synthese": "Décrit les grands courants de la psychologie et de la psychopathologie et les situe dans leur contexte historique et culturel. Mobilise les théories du développement (Freud, Piaget, Wallon, Bowlby, Lacan…) et les concepts de structure de la personnalité. Repère dans des situations cliniques les notions essentielles, dont le double diagnostic, en gardant un regard critique. Base théorique du bachelier de spécialisation, pour des professionnels de l'éducatif, du social et de la santé.",
+  "mots_cles": [
+   "psychologie du développement",
+   "psychopathologie",
+   "structure de la personnalité",
+   "psychanalyse",
+   "Freud",
+   "Lacan",
+   "Piaget",
+   "double diagnostic",
+   "courants psychologiques",
+   "situations cliniques"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "949008U34D2",
+   "941203U35D2",
+   "949005U34D2",
+   "949002U34D2",
+   "949008U34D1"
+  ]
+ },
+ "949002U34D2": {
+  "synthese": "Observe et analyse, en institution, la situation de personnes souffrant de troubles psychopathologiques en les plaçant au centre de son action. Rédige une synthèse professionnelle (projet de la personne, projet thérapeutique ou pédagogique, contexte institutionnel, intervenants) et pose des hypothèses de travail étayées par la théorie. Situe ces hypothèses par rapport à celles de l'équipe pluridisciplinaire, dans le respect du cadre légal et de la déontologie. Premier stage du bachelier de spécialisation en psychopathologie.",
+  "mots_cles": [
+   "stage",
+   "santé mentale",
+   "institution",
+   "équipe pluridisciplinaire",
+   "interdisciplinarité",
+   "synthèse professionnelle",
+   "projet thérapeutique",
+   "observation",
+   "psychopathologie",
+   "déontologie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "949007U34D2",
+   "949008U34D2",
+   "949005U34D2",
+   "949008U34D1",
+   "941203U35D2"
+  ]
+ },
+ "949005U34D2": {
+  "synthese": "Situe la prise en charge des patients en santé mentale dans son cadre juridique et institutionnel belge. Utilise les notions de droit utiles : compétences des tribunaux, incapacités, régimes de protection des biens et des personnes, droit de la jeunesse, droits du patient. Décrit l'offre et l'organisation des structures de soins en santé mentale et leurs limites, y compris le travail en réseau. Niveau bachelier de spécialisation, pour des intervenants psycho-sociaux et de la santé.",
+  "mots_cles": [
+   "droit de la santé mentale",
+   "droits du patient",
+   "régimes de protection",
+   "administration de biens",
+   "droit de la jeunesse",
+   "structures de santé mentale",
+   "réseau de soins",
+   "Belgique",
+   "législation"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "949008U34D2",
+   "949008U34D1",
+   "949002U34D2",
+   "941203U35D2",
+   "941204U35D2"
+  ]
+ },
+ "949006U34D2": {
+  "synthese": "Approfondit les classifications psychiatriques sous l'angle du diagnostic, du pronostic et de la thérapeutique, et décrit les principales symptomatologies. Interprète l'évolution du suivi d'un bénéficiaire en croisant ses données individuelles, familiales et sociales, les interventions de l'équipe et sa propre position. Aborde l'ethnopsychiatrie pour intervenir en milieu interculturel. Niveau bachelier de spécialisation en psychopathologie.",
+  "mots_cles": [
+   "psychopathologie",
+   "classifications psychiatriques",
+   "symptômes",
+   "diagnostic",
+   "lien social",
+   "ethnopsychiatrie",
+   "interculturalité",
+   "suivi du bénéficiaire",
+   "étude de cas"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "949007U34D2",
+   "949002U34D2",
+   "949000U34D2",
+   "949000S34D2",
+   "949001U34D2"
+  ]
+ },
+ "949007U34D2": {
+  "synthese": "Met en œuvre en institution les acquis de la formation auprès de personnes en difficulté psychopathologique, en s'intégrant à l'équipe et au réseau de partenaires. Analyse, dans une synthèse professionnelle, les actions menées et les logiques d'intervention au regard du projet de la personne et du projet institutionnel. Évalue sa propre évolution professionnelle et son positionnement. Second stage du bachelier de spécialisation en psychopathologie.",
+  "mots_cles": [
+   "stage",
+   "santé mentale",
+   "synthèse professionnelle",
+   "réseau",
+   "partenariat",
+   "équipe pluridisciplinaire",
+   "autoévaluation",
+   "positionnement professionnel",
+   "psychopathologie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "949002U34D2",
+   "949006U34D2",
+   "949000S34D2",
+   "941209U35D2",
+   "941203U35D2"
+  ]
+ },
+ "949008U34D2": {
+  "synthese": "Analyse une situation de prise en charge en santé mentale sous l'angle éthique et déontologique, à l'aide d'une méthode de questionnement. Traite des questions comme les droits du patient, l'euthanasie, la sexualité, le travail sous contrainte ou la mise sous protection, en respectant le secret professionnel. Met en évidence les enjeux et les conséquences des choix posés pour le patient, son entourage et l'équipe. Niveau bachelier de spécialisation.",
+  "mots_cles": [
+   "éthique",
+   "déontologie",
+   "secret professionnel",
+   "santé mentale",
+   "droits du patient",
+   "euthanasie",
+   "travail sous contrainte",
+   "mise sous protection",
+   "questionnement éthique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/8d202e22-85e9-47b1-a1e0-3296d17244cd",
+    "libelle": "respecter la confidentialité"
+   }
+  ],
+  "proches": [
+   "949008U34D1",
+   "949005U34D2",
+   "949002U34D2",
+   "941203U35D2",
+   "941204U35D2"
+  ]
+ },
+ "951010U36D1": {
+  "synthese": "Présente et défend un travail de fin d'études portant sur une intervention systémique en thérapie familiale vécue sur le terrain. Analyse la situation à la lumière de la théorie systémique et conçoit un plan d'intervention : étapes, cadre de sécurité, place de la famille, de l'institution et du réseau, limites du mandat. Évalue le processus et réajuste ses stratégies de manière autonome. Épreuve finale du bachelier de spécialisation en thérapie familiale systémique.",
+  "mots_cles": [
+   "épreuve intégrée",
+   "travail de fin d'études",
+   "thérapie familiale",
+   "approche systémique",
+   "plan d'intervention",
+   "réseau",
+   "mandat",
+   "défense orale",
+   "déontologie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/af69484e-b43f-4685-b22d-f3418df45c4d",
+    "libelle": "psychothérapeute"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/675d8bf3-6daa-46fa-9762-7238ab38c65d",
+    "libelle": "thérapie familiale"
+   }
+  ],
+  "proches": [
+   "951020U36D1",
+   "993000U35D1",
+   "951020S36D1",
+   "823200U34D1",
+   "951018U36D1"
+  ]
+ },
+ "951011U36D1": {
+  "synthese": "Maîtrise les fondements de la pensée systémique : système, sous-système, rétroaction, homéostasie, épistémologie circulaire. Applique ces concepts à des situations de la vie quotidienne et professionnelle pour lire autrement les interactions humaines. Émet des hypothèses interactionnelles sur le fonctionnement d'un système. Base théorique des bacheliers de spécialisation en intervention systémique, pour des professionnels du social, de l'éducatif ou du soin.",
+  "mots_cles": [
+   "pensée systémique",
+   "théorie générale des systèmes",
+   "épistémologie",
+   "rétroaction",
+   "homéostasie",
+   "causalité circulaire",
+   "hypothèses interactionnelles",
+   "interactions humaines"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "951013U36D1",
+   "951012U36D1",
+   "951021U36D1",
+   "951015U36D1",
+   "951023U36D1"
+  ]
+ },
+ "951012U36D1": {
+  "synthese": "Repère, dans une situation concrète, les éléments utiles à une lecture systémique : crise, résistance au changement, événement déclenchant, symptôme, règles du système. Utilise des outils de décodage comme le questionnement circulaire ou en entonnoir pour préciser la position du bénéficiaire. Construit une hypothèse circulaire sur le fonctionnement du système. Niveau bachelier de spécialisation en intervention systémique.",
+  "mots_cles": [
+   "décodage systémique",
+   "crise",
+   "résistance au changement",
+   "changement",
+   "symptôme",
+   "questionnement circulaire",
+   "hypothèse circulaire",
+   "frontières du système"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "951011U36D1",
+   "951013U36D1",
+   "951021U36D1",
+   "951023U36D1",
+   "951018U36D1"
+  ]
+ },
+ "951013U36D1": {
+  "synthese": "Observe, au sein d'une organisation, les systèmes qui interagissent dans une activité de service à laquelle il participe. Identifie le projet institutionnel, les référents théoriques, les rôles et fonctions de chacun, lui compris. Confronte la théorie systémique à cette pratique de terrain et en dégage les apports et les limites. Premier stage des spécialisations en intervention systémique.",
+  "mots_cles": [
+   "stage",
+   "intervention systémique",
+   "organisation",
+   "projet institutionnel",
+   "rôles et fonctions",
+   "observation de terrain",
+   "pensée systémique",
+   "déontologie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "951011U36D1",
+   "951012U36D1",
+   "951021U36D1",
+   "993005U35D1",
+   "949002U34D2"
+  ]
+ },
+ "951014U36D1": {
+  "synthese": "Choisit et justifie, face à une situation professionnelle, un modèle d'intervention systémique adapté (thérapie brève, stratégique, structurale ; écoles de Palo Alto, Milwaukee, Milan). Élabore une piste d'intervention assortie d'indicateurs d'évaluation, en tenant compte du cadre (placement, mandat…). Propose des techniques et outils d'intervention et analyse les effets de son propre positionnement, notions de transfert et contre-transfert comprises. Niveau bachelier de spécialisation.",
+  "mots_cles": [
+   "intervention systémique",
+   "thérapie brève",
+   "Palo Alto",
+   "école de Milan",
+   "modèle structural",
+   "transfert",
+   "contre-transfert",
+   "indicateurs d'évaluation",
+   "positionnement de l'intervenant"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/af69484e-b43f-4685-b22d-f3418df45c4d",
+    "libelle": "psychothérapeute"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "951023U36D1",
+   "951018U36D1",
+   "951021U36D1",
+   "951015U36D1",
+   "951019U36D1"
+  ]
+ },
+ "951015U36D1": {
+  "synthese": "Décode le fonctionnement d'une famille comme système : processus d'équilibration, place de chacun, évolution des formes familiales. Utilise la crise, naturelle ou induite, comme levier de changement et choisit un média de thérapie familiale adapté. Clarifie sa position de thérapeute à partir de sa propre histoire familiale et des résonances qu'elle suscite. Spécialisation en thérapie familiale systémique.",
+  "mots_cles": [
+   "thérapie familiale systémique",
+   "système familial",
+   "crise",
+   "intervention de crise",
+   "homéostasie familiale",
+   "médias thérapeutiques",
+   "résonance",
+   "histoire familiale",
+   "génogramme"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/af69484e-b43f-4685-b22d-f3418df45c4d",
+    "libelle": "psychothérapeute"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/675d8bf3-6daa-46fa-9762-7238ab38c65d",
+    "libelle": "thérapie familiale"
+   }
+  ],
+  "proches": [
+   "951018U36D1",
+   "951016U36D1",
+   "951017U36D1",
+   "951010S36D1",
+   "951023U36D1"
+  ]
+ },
+ "951016U36D1": {
+  "synthese": "Lit la maladie mentale et les troubles du comportement ou du développement selon la pensée systémique, en décodant les fonctions relationnelles du symptôme dans la famille. Analyse les demandes et positions des partenaires, y compris en aide contrainte, et dresse un plan d'intervention avec ses critères d'évaluation. Met en place un cadre sécurisant et une pratique de réseau autour de la famille. Spécialisation en thérapie familiale systémique, en contexte psycho-médical et social.",
+  "mots_cles": [
+   "thérapie familiale",
+   "maladie mentale",
+   "troubles du comportement",
+   "symptôme",
+   "aide contrainte",
+   "pratique de réseau",
+   "plan d'intervention",
+   "contexte psycho-médical",
+   "approche systémique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/af69484e-b43f-4685-b22d-f3418df45c4d",
+    "libelle": "psychothérapeute"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/675d8bf3-6daa-46fa-9762-7238ab38c65d",
+    "libelle": "thérapie familiale"
+   }
+  ],
+  "proches": [
+   "951018U36D1",
+   "951010S36D1",
+   "951015U36D1",
+   "951021U36D1",
+   "951023U36D1"
+  ]
+ },
+ "951017U36D1": {
+  "synthese": "Applique différents modèles de thérapie familiale systémique (structural, stratégique, expérientiel, constructiviste, contextuel) à des problématiques comme le décrochage scolaire, les assuétudes ou la maltraitance. Évalue ce que chaque modèle ouvre pour la famille et articule ses propositions avec les autres services qui interviennent. Situe ces modèles par rapport à son propre style de thérapeute. Spécialisation en thérapie familiale systémique.",
+  "mots_cles": [
+   "thérapie familiale",
+   "modèles systémiques",
+   "modèle structural",
+   "modèle stratégique",
+   "constructivisme",
+   "décrochage scolaire",
+   "assuétudes",
+   "maltraitance",
+   "style thérapeutique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/af69484e-b43f-4685-b22d-f3418df45c4d",
+    "libelle": "psychothérapeute"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/675d8bf3-6daa-46fa-9762-7238ab38c65d",
+    "libelle": "thérapie familiale"
+   }
+  ],
+  "proches": [
+   "951015U36D1",
+   "951018U36D1",
+   "951016U36D1",
+   "951010S36D1",
+   "951010U36D1"
+  ]
+ },
+ "951018U36D1": {
+  "synthese": "Conçoit, mène et évalue une intervention de thérapie familiale systémique en situation professionnelle encadrée et supervisée. Rédige l'analyse d'une situation clinique : demande et contexte, hypothèses systémiques, repères autoréférentiels, pistes de travail. Interroge sa pratique en supervision et mesure l'impact de l'expérience sur son identité professionnelle. Stage du bachelier de spécialisation en thérapie familiale systémique.",
+  "mots_cles": [
+   "stage",
+   "thérapie familiale",
+   "supervision",
+   "situation clinique",
+   "hypothèses systémiques",
+   "analyse de la demande",
+   "identité professionnelle",
+   "déontologie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/af69484e-b43f-4685-b22d-f3418df45c4d",
+    "libelle": "psychothérapeute"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/675d8bf3-6daa-46fa-9762-7238ab38c65d",
+    "libelle": "thérapie familiale"
+   }
+  ],
+  "proches": [
+   "951023U36D1",
+   "951015U36D1",
+   "951016U36D1",
+   "951021U36D1",
+   "951019U36D1"
+  ]
+ },
+ "951019U36D1": {
+  "synthese": "Analyse une intervention sociale menée sous mandat en distinguant système mandant, système intervenant et système client. Repère les demandes, les positions et les contraintes de chacun, ou l'absence de demande, et cherche à faire émerger une demande. Propose une piste d'intervention qui tient compte des enjeux éthiques et de ses propres préjugés, avec une méthode d'évaluation. Spécialisation en intervention systémique et travail social.",
+  "mots_cles": [
+   "travail sous mandat",
+   "aide contrainte",
+   "système mandant",
+   "analyse de la demande",
+   "intervention systémique",
+   "travail social",
+   "éthique",
+   "évaluation de l'intervention"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "951023U36D1",
+   "951021U36D1",
+   "951018U36D1",
+   "951015U36D1",
+   "951016U36D1"
+  ]
+ },
+ "986209U35D1": {
+  "synthese": "Explique le concept de génération sous ses aspects historique, démographique et sociocognitif, et les enjeux de l'intergénération face au vieillissement de la société. Distingue occupation, animation et projet de vie, et les types d'actions intergénérationnelles. Conçoit, à partir de la demande des personnes âgées et de leur contexte, un projet intergénérationnel avec ses étapes, ses acteurs et ses outils d'évaluation. Niveau bachelier de spécialisation, pour l'animation auprès des aînés.",
+  "mots_cles": [
+   "intergénération",
+   "personnes âgées",
+   "vieillissement",
+   "solidarité",
+   "animation",
+   "projet intergénérationnel",
+   "méthodologie de projet",
+   "projet de vie",
+   "évaluation"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/09a9a956-db70-436f-8398-d85a17f6cdfe",
+    "libelle": "animateur/animatrice"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/eee58e6d-4587-42f0-b9a0-fe055cfe2044",
+    "libelle": "élaborer des animations"
+   }
+  ],
+  "proches": [
+   "823200S34D1",
+   "823203U34D1",
+   "823201U34D1",
+   "823202U34D1",
+   "823205U34D1"
+  ]
+ },
+ "993000U35D1": {
+  "synthese": "Rédige et défend un travail de fin d'études fondé sur une démarche de médiation vécue sur le terrain. Analyse cette démarche à la lumière des apports psychologiques, sociologiques, juridiques et méthodologiques de la formation. Justifie et évalue ses interventions, propose des améliorations et défend son travail face à la contradiction. Épreuve finale du bachelier de spécialisation de médiateur.",
+  "mots_cles": [
+   "épreuve intégrée",
+   "travail de fin d'études",
+   "médiation",
+   "approche multidisciplinaire",
+   "déontologie",
+   "éthique",
+   "défense orale",
+   "évaluation de sa pratique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "954300U35D1",
+   "951020U36D1",
+   "949000U34D2",
+   "951010U36D1",
+   "823200U34D1"
+  ]
+ },
+ "993001U35D1": {
+  "synthese": "Découvre les principaux champs d'application de la médiation et les disciplines qui s'y rattachent. Distingue le rôle du médiateur de ceux de l'arbitre, de l'ombudsman, de l'avocat ou du thérapeute. Présente et justifie son projet de formation en lien avec son expérience personnelle et professionnelle. Unité d'entrée, courte, du bachelier de spécialisation de médiateur.",
+  "mots_cles": [
+   "médiation",
+   "champs de la médiation",
+   "rôle du médiateur",
+   "arbitrage",
+   "ombudsman",
+   "projet de formation",
+   "multidisciplinarité",
+   "avocat"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "993000U35D1",
+   "993002U35D1",
+   "993005U35D1",
+   "993004U35D1",
+   "715722U32D2"
+  ]
+ },
+ "993002U35D1": {
+  "synthese": "Interroge son projet de formation en médiation dans un cadre de supervision et identifie ses ressources et ses difficultés face à une situation concrète. Repère les facteurs relationnels et groupaux qui influencent le processus de médiation. Analyse ses propres réactions au sein du groupe en formation. Spécialisation de médiateur, volet de formation relationnelle.",
+  "mots_cles": [
+   "médiation",
+   "supervision",
+   "formation relationnelle",
+   "dynamique de groupe",
+   "interactions",
+   "projet professionnel",
+   "réflexivité",
+   "processus de médiation"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "993006U35D1",
+   "993005U35D1",
+   "993009U35D1",
+   "993001U35D1",
+   "993000S35D1"
+  ]
+ },
+ "993003U35D1": {
+  "synthese": "Analyse une situation de médiation en croisant psychologie, sociologie et droit. Mobilise des notions de psychologie dynamique (attachement, mécanismes de défense, troubles psychiques) et de psychologie sociale (influence, normes, représentations, préjugés, discriminations). Situe la démarche de médiation dans son contexte social et juridique avec un regard critique. Bachelier de spécialisation de médiateur.",
+  "mots_cles": [
+   "médiation",
+   "psychologie dynamique",
+   "psychologie sociale",
+   "sociologie",
+   "droit",
+   "attachement",
+   "préjugés",
+   "stéréotypes",
+   "discriminations",
+   "représentations sociales"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "993007U35D1",
+   "993004U35D1",
+   "993000U35D1",
+   "993006U35D1"
+  ]
+ },
+ "993004U35D1": {
+  "synthese": "Construit et justifie une stratégie d'intervention de médiation en s'appuyant sur l'approche interactionnelle et la pragmatique de la communication. Décode la demande, détermine si elle relève de la médiation ou d'une réorientation (thérapeute, juriste, travailleur social) et pose le cadre. Identifie les sources d'un conflit et met en place un processus de gestion ou de résolution alternative, en clarifiant ses propres ressources, limites et valeurs. Bachelier de spécialisation de médiateur.",
+  "mots_cles": [
+   "médiation",
+   "communication",
+   "approche interactionnelle",
+   "pragmatique de la communication",
+   "analyse de la demande",
+   "gestion des conflits",
+   "modes alternatifs de résolution des conflits",
+   "réorientation",
+   "rôle du médiateur"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/96de2e86-e287-41f2-88ab-15a2343afc6f",
+    "libelle": "gérer les conflits"
+   }
+  ],
+  "proches": [
+   "993008U35D1",
+   "993009U35D1",
+   "993001U35D1",
+   "993002U35D1",
+   "993005U35D1"
+  ]
+ },
+ "993005U35D1": {
+  "synthese": "Observe des situations de médiation dans au moins deux secteurs différents et en rédige une synthèse écrite objective. Identifie le contexte institutionnel, les spécificités du rôle du médiateur observé et la part de subjectivité de son regard. Confronte la théorie et la méthode à la pratique de terrain. Premier stage du bachelier de spécialisation de médiateur.",
+  "mots_cles": [
+   "stage",
+   "médiation",
+   "observation",
+   "secteurs de médiation",
+   "contexte institutionnel",
+   "rôle du médiateur",
+   "synthèse écrite",
+   "déontologie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "993009U35D1",
+   "951013U36D1",
+   "993002U35D1",
+   "993000U35D1",
+   "954300U35D1"
+  ]
+ },
+ "993006U35D1": {
+  "synthese": "Situe l'apparition des pratiques de médiation dans leur contexte social et les questionne sous l'angle sociologique, économique, juridique et philosophique. Identifie les valeurs et les croyances qui sous-tendent sa manière d'intervenir. Construit son propre modèle de médiation et évalue l'évolution de son projet professionnel dans un séminaire de supervision. Spécialisation de médiateur.",
+  "mots_cles": [
+   "médiation",
+   "contexte sociétal",
+   "valeurs",
+   "projet professionnel",
+   "modèle de médiation",
+   "supervision",
+   "philosophie",
+   "sociologie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "993002U35D1",
+   "951022U36D1",
+   "993009U35D1",
+   "993005U35D1",
+   "993008U35D1"
+  ]
+ },
+ "993007U35D1": {
+  "synthese": "Analyse une situation de médiation dans un domaine de son choix (familial, scolaire, entreprise, civil et commercial, auteur-victime, consommateurs…) sous l'angle éthique, déontologique et légal. Identifie les éléments d'un protocole d'accord entre les parties et les obligations contractuelles en jeu. Prépare, organise et conduit une réunion de médiation en utilisant des techniques d'analyse et d'intervention. Bachelier de spécialisation de médiateur.",
+  "mots_cles": [
+   "médiation",
+   "déontologie du médiateur",
+   "législation",
+   "protocole d'accord",
+   "contrats",
+   "réunion de médiation",
+   "médiation familiale",
+   "médiation scolaire",
+   "médiation commerciale",
+   "médiation auteur-victime"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "993008U35D1",
+   "993000S35D1",
+   "993009U35D1",
+   "993005U35D1",
+   "993006U35D1"
+  ]
+ },
+ "993008U35D1": {
+  "synthese": "Analyse une demande de médiation sous ses aspects social, psychologique, économique et culturel, et choisit une méthode adaptée au contexte : familial, auteur-victime, commercial, scolaire, voisinage, droit social. Utilise des techniques d'intervention qui font appel à la créativité, à l'interculturel et aux émotions des parties et des siennes. Adapte le processus aux situations de violence, d'assuétude ou de travail sous mandat. Bachelier de spécialisation de médiateur.",
+  "mots_cles": [
+   "médiation",
+   "méthodologies de médiation",
+   "techniques d'intervention",
+   "interculturalité",
+   "émotions",
+   "violence",
+   "médiation de voisinage",
+   "médiation familiale",
+   "créativité"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "993007U35D1",
+   "993009U35D1",
+   "993004U35D1",
+   "993006U35D1",
+   "993000U35D1"
+  ]
+ },
+ "993009U35D1": {
+  "synthese": "Conçoit, réalise et évalue des interventions de médiation en situation professionnelle encadrée et supervisée. Analyse la demande et le contexte, justifie ses choix méthodologiques, observe les processus relationnels et fixe des indicateurs d'évaluation. Dresse le bilan de son expérience en intervision et en supervision et en mesure l'effet sur son identité de médiateur. Second stage du bachelier de spécialisation de médiateur.",
+  "mots_cles": [
+   "stage",
+   "médiation",
+   "supervision",
+   "intervision",
+   "processus relationnels",
+   "indicateurs d'évaluation",
+   "identité professionnelle",
+   "rapport d'activités"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/666846b2-01ce-43f6-8cb7-f3be09fac4a2",
+    "libelle": "médiateur/médiatrice"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "993005U35D1",
+   "951023U36D1",
+   "951018U36D1",
+   "993006U35D1",
+   "993000U35D1"
+  ]
+ },
+ "951020U36D1": {
+  "synthese": "Présente et défend un travail de fin d'études sur une intervention systémique en travail social, issue d'une situation professionnelle complexe. Analyse cette situation avec le cadre théorique systémique pour proposer des solutions nouvelles et les justifier. Évalue sa démarche, pose une réflexion éthique et répond aux questions du jury de façon argumentée. Épreuve finale du bachelier de spécialisation en intervention systémique et travail social.",
+  "mots_cles": [
+   "épreuve intégrée",
+   "travail de fin d'études",
+   "intervention systémique",
+   "travail social",
+   "approche systémique",
+   "situation complexe",
+   "éthique",
+   "défense orale"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "951010U36D1",
+   "993000U35D1",
+   "949000U34D2",
+   "954300U35D1",
+   "951020S36D1"
+  ]
+ },
+ "951021U36D1": {
+  "synthese": "Analyse une situation organisationnelle selon ses niveaux de complexité : individuel, interindividuel, groupal, organisationnel, institutionnel et sociétal. Utilise des outils d'analyse des organisations pour repérer les acteurs et les enjeux. Élabore une stratégie d'intervention systémique adaptée à l'organisation, avec son mode d'évaluation. Spécialisation en intervention systémique et travail social, pour le secteur psycho-socio-éducatif et la santé.",
+  "mots_cles": [
+   "approche systémique des organisations",
+   "complexité",
+   "analyse organisationnelle",
+   "acteurs",
+   "enjeux",
+   "stratégie d'intervention",
+   "travail social",
+   "institution"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "951023U36D1",
+   "951018U36D1",
+   "951019U36D1",
+   "951015U36D1",
+   "951016U36D1"
+  ]
+ },
+ "951022U36D1": {
+  "synthese": "Élabore, réalise et évalue une intervention systémique qui mobilise vers le changement les acteurs d'une situation. Maîtrise les étapes du processus d'intervention (démarrage, création de l'espace de travail, prescription, clôture) et choisit des techniques qui favorisent le changement. Analyse sa méthodologie en supervision, propose des alternatives et explicite ses modes d'intervention préférés. Spécialisation en intervention systémique et travail social.",
+  "mots_cles": [
+   "intervention systémique",
+   "méthodologie d'intervention",
+   "processus d'intervention",
+   "prescription",
+   "changement",
+   "supervision",
+   "travail social",
+   "techniques d'intervention"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "993006U35D1",
+   "951019U36D1",
+   "951023U36D1",
+   "951018U36D1",
+   "951017U36D1"
+  ]
+ },
+ "951023U36D1": {
+  "synthese": "Construit et mène une intervention systémique en travail social en situation professionnelle encadrée. Rédige la synthèse d'une situation vécue (contexte institutionnel, action menée, hypothèses de compréhension et d'action) et l'étaye théoriquement. Conçoit et évalue des interventions qui intègrent décodage systémique, niveaux de complexité, indicateurs d'évaluation et collaboration avec les collègues. Stage du bachelier de spécialisation en intervention systémique et travail social.",
+  "mots_cles": [
+   "stage",
+   "intervention systémique",
+   "travail social",
+   "supervision",
+   "synthèse professionnelle",
+   "décodage systémique",
+   "indicateurs d'évaluation",
+   "identité professionnelle"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/4b05bef2-ded4-4b09-ab94-f4c6a555a775",
+    "libelle": "travailleur social/travailleuse sociale"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "951018U36D1",
+   "951021U36D1",
+   "951019U36D1",
+   "951015U36D1",
+   "951014U36D1"
+  ]
+ },
+ "711230U32D3": {
+  "synthese": "Prépare un dossier comptable et fiscal périodique d'une petite ou moyenne entreprise à l'aide d'un logiciel comptable. Classe les documents courants, enregistre les opérations en partie double selon le PCMN et repère les éléments clés des comptes annuels. Applique les bases de la fiscalité belge (TVA, IPP, ISoc), distingue résultat comptable et fiscal, et présente des données financières en tableaux et graphiques. Niveau d'initiation, en enseignement supérieur.",
+  "mots_cles": [
+   "comptabilité",
+   "partie double",
+   "PCMN",
+   "comptes annuels",
+   "fiscalité belge",
+   "TVA",
+   "IPP",
+   "ISoc",
+   "logiciel comptable",
+   "PME"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ecc18804-a466-40d9-98b4-fba5cd67dd4b",
+    "libelle": "comptabilité"
+   }
+  ],
+  "proches": [
+   "711000U32D1",
+   "711804U32D1",
+   "712204U32D2",
+   "715710U32D2",
+   "743147U32D1"
+  ]
+ },
+ "711250U32D1": {
+  "synthese": "Traite l'information écrite ou orale d'un message professionnel : prise de notes, repérage de l'argumentation, du but et de l'objectivité, reformulation pour un destinataire. Produit un document écrit synthétique et argumenté avec un traitement de texte, selon un modèle de présentation professionnelle. Élabore et présente un exposé oral adapté au public. Niveau initial, pour toute fonction administrative ou de bureau.",
+  "mots_cles": [
+   "communication professionnelle",
+   "prise de notes",
+   "synthèse",
+   "argumentation",
+   "rédaction",
+   "exposé oral",
+   "traitement de texte",
+   "communication interne",
+   "communication externe"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/5ac377d2-e1d0-4911-a299-b4ef2782a0ba",
+    "libelle": "secrétaire"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/81633a44-f1db-4a01-a940-804c6905e330",
+    "libelle": "utiliser un logiciel de traitement de texte"
+   }
+  ],
+  "proches": [
+   "754303U32D1",
+   "721512U32D1",
+   "754130U31D2"
+  ]
+ },
+ "711804U32D1": {
+  "synthese": "Lire et expliquer les rubriques du bilan et du compte de résultats d'une entreprise ou d'un service public, et les règles d'évaluation qui s'y appliquent. Passer des écritures de base en partie double selon le PCMN, y compris la TVA, l'impôt et les salaires, et en mesurer l'effet sur les comptes. Situer les principes d'une comptabilité analytique et réaliser une première analyse financière (fonds de roulement, ratios, tableau de bord). Niveau d'initiation, en bachelier dans le domaine de la gestion.",
+  "mots_cles": [
+   "comptabilité générale",
+   "partie double",
+   "PCMN",
+   "comptes annuels",
+   "bilan",
+   "compte de résultats",
+   "comptabilité analytique",
+   "analyse financière",
+   "ratios",
+   "fonds de roulement",
+   "TVA",
+   "ISOC"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ecc18804-a466-40d9-98b4-fba5cd67dd4b",
+    "libelle": "comptabilité"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/4a460161-eaea-4fe2-bd0e-164ccc635be1",
+    "libelle": "états financiers"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/99b163e8-7815-43e2-83f3-a47f3076354c",
+    "libelle": "écritures comptables"
+   }
+  ],
+  "proches": [
+   "711000U32D1",
+   "715710U32D2",
+   "712204U32D2",
+   "711230U32D3",
+   "743147U32D1"
+  ]
+ },
+ "712002U32D2": {
+  "synthese": "Expliquer un avertissement-extrait de rôle à l'impôt des personnes physiques, en particulier les revenus et déductions liés aux assurances (assurance-vie, épargne-pension, prêts hypothécaires). Appliquer le Code des impôts sur les revenus pour déterminer le régime d'imposition des capitaux, rentes et indemnités d'assurance. Décrire les mécanismes fiscaux et parafiscaux propres au secteur : imposition de l'assureur et de l'intermédiaire, taxes sur les contrats, droits de succession sur l'assurance-vie. Destiné au bachelier en assurances.",
+  "mots_cles": [
+   "impôt des personnes physiques",
+   "IPP",
+   "avertissement-extrait de rôle",
+   "Code des impôts sur les revenus",
+   "fiscalité de l'assurance",
+   "assurance-vie",
+   "épargne-pension",
+   "déductions fiscales",
+   "taxes sur contrats d'assurance",
+   "droits de succession",
+   "parafiscalité"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/a198de8c-24b1-4002-982f-a57ae6d6c19c",
+    "libelle": "courtier en assurances/courtière en assurances"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d669af41-756c-48d9-a286-1443253f54b1",
+    "libelle": "législation fiscale"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/2ecf90f1-c511-464b-b26f-598d69182c70",
+    "libelle": "calculer un impôt"
+   }
+  ],
+  "proches": [
+   "716418U32D1",
+   "712207U32D2",
+   "712204U32D2",
+   "712401U32D2",
+   "711230U32D3"
+  ]
+ },
+ "713107U32D1": {
+  "synthese": "Identifier le cadre juridique d'une situation courante et la résoudre en appliquant le droit civil et le droit économique belges. Analyser les contrats civils et commerciaux (vente, prêt, commission, franchising, factoring), leurs conditions de validité et les obligations des parties. Appliquer la législation sur les pratiques du marché, la protection du consommateur, l'e-commerce et le droit des TIC, et situer les procédures de faillite et de réorganisation judiciaire. Niveau bachelier, notions appliquées à la vie de l'entreprise.",
+  "mots_cles": [
+   "droit civil",
+   "droit économique",
+   "théorie générale des contrats",
+   "contrats commerciaux",
+   "pratiques du marché",
+   "protection du consommateur",
+   "e-commerce",
+   "droit des TIC",
+   "faillite",
+   "réorganisation judiciaire"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "713302U32D2",
+   "713302U32D1",
+   "713307U32D1",
+   "713705U32D1",
+   "716432U32D3"
+  ]
+ },
+ "713705U32D1": {
+  "synthese": "Repérer les juridictions belges compétentes en matière civile et pénale, selon la matière et le territoire. Décrire le déroulement des procédures judiciaires civiles et pénales à partir des textes de loi. Connaissance générale, de niveau bachelier, utile aux métiers de l'assurance et de la gestion des litiges.",
+  "mots_cles": [
+   "procédure civile",
+   "procédure pénale",
+   "juridictions",
+   "compétence matérielle",
+   "compétence territoriale",
+   "organisation judiciaire",
+   "litiges"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "716432U32D3",
+   "713706U32D1",
+   "713302U32D2",
+   "713303U32D2",
+   "713110U32D1"
+  ]
+ },
+ "716418U32D1": {
+  "synthese": "Proposer et justifier un contrat d'assurance-vie individuelle ou collective adapté au profil et aux besoins d'un client, en tenant compte de la fiscalité. Interpréter les clauses bénéficiaires, comparer produits et primes, et proposer des solutions de planification successorale liées à l'assurance. Accompagner le client tout au long d'un contrat de prêt hypothécaire et de ses assurances. Situer les piliers de la pension en Belgique ; niveau bachelier en assurances.",
+  "mots_cles": [
+   "assurance-vie",
+   "assurance de groupe",
+   "piliers de la pension",
+   "clause bénéficiaire",
+   "planification successorale",
+   "prêt hypothécaire",
+   "branches 21 et 23",
+   "conseil client",
+   "fiscalité de l'assurance-vie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/a198de8c-24b1-4002-982f-a57ae6d6c19c",
+    "libelle": "courtier en assurances/courtière en assurances"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/3dde5918-f4c6-4d46-9d6f-c7b2865f594f",
+    "libelle": "analyser des besoins en assurance"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/d6e800ae-bbbb-453f-8ac6-19973a8ecea9",
+    "libelle": "vendre des produits d’assurance"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/c65c58d0-bcb9-4b90-b20e-a4490178e42c",
+    "libelle": "comparer des produits d’assurance"
+   }
+  ],
+  "proches": [
+   "716441U32D1",
+   "712002U32D2",
+   "716426U32D1",
+   "716432U32D3",
+   "716434U32D3"
+  ]
+ },
+ "716423U32D2": {
+  "synthese": "Distinguer et analyser les contrats d'assurance incendie, risques simples et risques spéciaux, privés et professionnels. Expliquer valeurs à assurer, garanties, extensions, exclusions, franchises et tarification, ainsi que les mesures de prévention obligatoires ou conseillées. En cas de sinistre, appliquer les conditions du contrat et les conventions entre assureurs en justifiant ses choix. Niveau bachelier, pour la gestion de contrats et de sinistres en assurance de dommages.",
+  "mots_cles": [
+   "assurance incendie",
+   "risques simples",
+   "risques spéciaux",
+   "valeurs assurées",
+   "garanties",
+   "franchises",
+   "tarification",
+   "prévention incendie",
+   "gestion de sinistres",
+   "conditions générales"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "716426U32D2",
+   "716440U32D1",
+   "716427U32D2",
+   "716426U32D1",
+   "716432U32D3"
+  ]
+ },
+ "716426U32D2": {
+  "synthese": "Distinguer les contrats d'assurance de responsabilité civile, obligatoires ou non, privés ou professionnels. Expliquer leur couverture, extensions de garantie, exclusions, montants de garantie et franchises. Appliquer les conditions d'un contrat RC lors d'un sinistre en justifiant les options retenues, au regard du droit des assurances. Niveau bachelier en assurances.",
+  "mots_cles": [
+   "responsabilité civile",
+   "assurance RC",
+   "RC obligatoire",
+   "RC professionnelle",
+   "droit des assurances",
+   "garanties",
+   "exclusions",
+   "franchises",
+   "gestion de sinistres"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/15d6d4e9-9b4b-4a93-aea5-a29a67b6d9e7",
+    "libelle": "droit des assurances"
+   }
+  ],
+  "proches": [
+   "716423U32D2",
+   "716427U32D2",
+   "713008U32D3",
+   "716440U32D1",
+   "716426U32D1"
+  ]
+ },
+ "716427U32D2": {
+  "synthese": "Analyser un contrat d'assurance accidents du travail : champ d'application, couverture, exclusions, règlement et tarification. Adapter le contrat aux besoins d'un client employeur et situer le rôle du Fonds des accidents du travail. Gérer un sinistre de bout en bout en justifiant les choix opérés au regard de la loi. Niveau bachelier en assurances.",
+  "mots_cles": [
+   "accidents du travail",
+   "assurance AT",
+   "Fonds des accidents du travail",
+   "FAT",
+   "tarification",
+   "indemnisation",
+   "gestion de sinistres",
+   "législation sociale"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "716426U32D2",
+   "716423U32D2",
+   "713008U32D3",
+   "716440U32D1",
+   "716432U32D3"
+  ]
+ },
+ "716432U32D3": {
+  "synthese": "Interpréter un contrat d'assurance protection juridique et en proposer un adapté à la situation d'une personne ou d'une entreprise. Choisir le mode de résolution d'un litige le plus approprié (médiation, conciliation, arbitrage, procédure) et justifier ce choix. Connaissance générale, niveau bachelier en assurances.",
+  "mots_cles": [
+   "protection juridique",
+   "assurance protection juridique",
+   "médiation",
+   "arbitrage",
+   "conciliation",
+   "résolution des litiges",
+   "conditions générales"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "713705U32D1",
+   "716426U32D2",
+   "713302U32D2",
+   "713706U32D1",
+   "716427U32D2"
+  ]
+ },
+ "716434U32D3": {
+  "synthese": "Décrire les acteurs du secteur de l'assurance (compagnies, intermédiaires, prestataires) et les modes de distribution des produits, avec leurs forces et faiblesses. Analyser les besoins et le profil d'un client (fiches MiFID) pour lui proposer les produits et le processus de vente adaptés, dans le respect de la compliance et des règles de conduite. Connaître les bases de la gestion et de l'organisation d'un bureau d'intermédiaire, y compris sa gestion comptable. Niveau bachelier en assurances.",
+  "mots_cles": [
+   "distribution d'assurances",
+   "intermédiaires d'assurance",
+   "courtage",
+   "compliance",
+   "règles de conduite",
+   "MiFID",
+   "profil client",
+   "techniques de vente",
+   "marketing de l'assurance",
+   "bureau d'intermédiaire"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/a198de8c-24b1-4002-982f-a57ae6d6c19c",
+    "libelle": "courtier en assurances/courtière en assurances"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d6e800ae-bbbb-453f-8ac6-19973a8ecea9",
+    "libelle": "vendre des produits d’assurance"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/3dde5918-f4c6-4d46-9d6f-c7b2865f594f",
+    "libelle": "analyser des besoins en assurance"
+   }
+  ],
+  "proches": [
+   "716441U32D1",
+   "716426U32D1",
+   "716440U32D1",
+   "718230U32D1",
+   "716418U32D1"
+  ]
+ },
+ "716441U32D1": {
+  "synthese": "Exercer en entreprise, de façon autonome, des tâches du bachelier en assurance et gestion du risque, en respectant la convention de stage et les règles de l'entreprise. S'intégrer à une équipe, communiquer avec la personne ressource et participer à l'évaluation continue. Rédiger un rapport circonstancié et critique décrivant le contexte, les tâches réalisées, les problèmes rencontrés et les solutions apportées.",
+  "mots_cles": [
+   "stage en entreprise",
+   "assurance",
+   "gestion du risque",
+   "rapport de stage",
+   "convention de stage",
+   "intégration professionnelle",
+   "compliance",
+   "auto-évaluation"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/409a0245-0e6c-4aac-ba16-0920ecb76a8d",
+    "libelle": "s’auto-évaluer"
+   }
+  ],
+  "proches": [
+   "716418U32D1",
+   "716434U32D3",
+   "753467U32D1",
+   "913111U31D2",
+   "719301U32D1"
+  ]
+ },
+ "718230U32D1": {
+  "synthese": "Analyser la politique marketing d'une PME : produit, prix, distribution, communication, études de marché et image de marque. Caractériser sa politique de relation client (marketing relationnel, satisfaction, fidélisation, outils CRM). Repérer les techniques d'exportation et les problèmes logistiques et financiers propres à l'entreprise exportatrice, puis présenter le tout dans un dossier. Niveau d'initiation, en bachelier dans le domaine de la gestion.",
+  "mots_cles": [
+   "marketing mix",
+   "politique de prix",
+   "distribution",
+   "communication commerciale",
+   "études de marché",
+   "CRM",
+   "fidélisation client",
+   "marketing relationnel",
+   "commerce extérieur",
+   "exportation",
+   "PME"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "714619U32D1",
+   "714205U32D1",
+   "715707U32D2",
+   "716434U32D3"
+  ]
+ },
+ "721502U32D2": {
+  "synthese": "Dactylographier à l'aveugle un texte simple avec au plus 1 % d'erreurs et utiliser le pavé numérique. Saisir et disposer un courrier selon les conventions (française, américaine, mixte) et la charte graphique de l'entreprise. Mettre en forme et en page des documents simples (courrier, rapport, CV) dans un traitement de textes, y insérer tableaux et images, puis les enregistrer et les imprimer. Niveau de base, en secrétariat et bureautique.",
+  "mots_cles": [
+   "dactylographie",
+   "frappe à l'aveugle",
+   "traitement de textes",
+   "mise en page",
+   "courrier",
+   "normes de présentation",
+   "charte graphique",
+   "tableaux",
+   "orthographe"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/5ac377d2-e1d0-4911-a299-b4ef2782a0ba",
+    "libelle": "secrétaire"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/81633a44-f1db-4a01-a940-804c6905e330",
+    "libelle": "utiliser un logiciel de traitement de texte"
+   }
+  ],
+  "proches": [
+   "721503U32D2",
+   "754303U32D1",
+   "721512U32D1",
+   "721504U32D2",
+   "754130U31D2"
+  ]
+ },
+ "721503U32D2": {
+  "synthese": "Dactylographier à 20 mots par minute pendant cinq minutes avec au plus 0,5 % d'erreurs, à partir d'un écrit ou d'un enregistrement. Exploiter un traitement de textes de façon avancée pour produire des documents professionnels normalisés : lettres administratives, circulaires, documents-modèles, formulaires. Réaliser tables des matières, index, et publipostages en respectant normes et charte graphique. Niveau professionnel, pour le secrétariat et l'assistanat de direction.",
+  "mots_cles": [
+   "dactylographie professionnelle",
+   "vitesse de frappe",
+   "traitement de textes avancé",
+   "documents-modèles",
+   "publipostage",
+   "formulaires",
+   "table des matières",
+   "lettre administrative",
+   "charte graphique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/5ac377d2-e1d0-4911-a299-b4ef2782a0ba",
+    "libelle": "secrétaire"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2a04a1df-a3b9-403e-a245-e7f93fdddd44",
+    "libelle": "assistant de direction/assistante de direction"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/81633a44-f1db-4a01-a940-804c6905e330",
+    "libelle": "utiliser un logiciel de traitement de texte"
+   }
+  ],
+  "proches": [
+   "721502U32D2",
+   "721512U32D1",
+   "721504U32D2"
+  ]
+ },
+ "721504U32D2": {
+  "synthese": "Saisir ou récupérer des contenus (dactylographiés, dictés, manuscrits, numérisés) et les intégrer dans des documents-types par fusion avec des bases de données ou des tableurs. Utiliser des logiciels et applications web de publication pour réaliser catalogues, flyers, bulletins d'information et documents de présentation. Préparer chaque document selon sa destination : impression, multimédia ou web. Niveau professionnel en bureautique, pour l'assistanat et le secrétariat.",
+  "mots_cles": [
+   "bureautique",
+   "publication assistée par ordinateur",
+   "fusion de données",
+   "publipostage",
+   "prépresse",
+   "documents promotionnels",
+   "bulletin d'information",
+   "applications web",
+   "numérisation"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2a04a1df-a3b9-403e-a245-e7f93fdddd44",
+    "libelle": "assistant de direction/assistante de direction"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/cf310cff-0d28-4dbc-9dbb-cc500a3196c2",
+    "libelle": "logiciels de bureautique"
+   }
+  ],
+  "proches": [
+   "721512U32D1",
+   "721503U32D2",
+   "721502U32D2",
+   "753422U32D1"
+  ]
+ },
+ "721507U32D2": {
+  "synthese": "Prendre des notes rapidement lors de réunions, conférences ou débats, à l'aide de mots-clés, abréviations, signes, arborescences et cartes mentales, avec un ou plusieurs logiciels. Restituer fidèlement une intervention ou son sens, schématiser les échanges entre intervenants et en rédiger une synthèse structurée dans un délai fixé. Évaluer et argumenter le choix des outils selon la finalité de la communication. Niveau bachelier, pour l'assistanat de direction.",
+  "mots_cles": [
+   "prise de notes",
+   "abréviations",
+   "cartes mentales",
+   "compte rendu",
+   "synthèse",
+   "réunions",
+   "outils numériques",
+   "restitution"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2a04a1df-a3b9-403e-a245-e7f93fdddd44",
+    "libelle": "assistant de direction/assistante de direction"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/5fa6cd2f-9bab-4afa-a184-2d2f1401b770",
+    "libelle": "rédiger des comptes rendus de réunion"
+   }
+  ],
+  "proches": [
+   "721508U32D2"
+  ]
+ },
+ "721508U32D2": {
+  "synthese": "Analyser une situation de communication professionnelle, interne ou externe. Rédiger des écrits d'entreprise structurés et adaptés au public, numériques ou postaux : notes de service, comptes rendus, rapports, communiqués de presse, appels d'offres, réclamations, convocations. Utiliser les ressources communicationnelles d'Internet (sites web, réseaux sociaux) en respectant la langue des affaires. Niveau bachelier, pour l'assistanat de direction.",
+  "mots_cles": [
+   "communication écrite",
+   "correspondance commerciale",
+   "notes de service",
+   "comptes rendus",
+   "communiqué de presse",
+   "langue des affaires",
+   "réseaux sociaux",
+   "communication interne",
+   "communication externe"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2a04a1df-a3b9-403e-a245-e7f93fdddd44",
+    "libelle": "assistant de direction/assistante de direction"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "721509U32D1",
+   "721507U32D2"
+  ]
+ },
+ "721509U32D1": {
+  "synthese": "Analyser une situation de communication professionnelle et en faire un commentaire critique motivé, dans le cadre de la fonction d'assistant de direction. Organiser l'accueil, y compris téléphonique, et utiliser les techniques de communication interne, externe et interpersonnelle pour informer, argumenter ou convaincre. Appliquer des outils de relations humaines (assertivité, écoute active, négociation), de gestion du stress et de gestion des conflits, dans le respect de la déontologie et du RGPD. Niveau bachelier.",
+  "mots_cles": [
+   "communication professionnelle",
+   "accueil",
+   "accueil téléphonique",
+   "assertivité",
+   "écoute active",
+   "négociation",
+   "gestion des conflits",
+   "gestion du stress",
+   "déontologie",
+   "RGPD"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2a04a1df-a3b9-403e-a245-e7f93fdddd44",
+    "libelle": "assistant de direction/assistante de direction"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/96de2e86-e287-41f2-88ab-15a2343afc6f",
+    "libelle": "gérer les conflits"
+   }
+  ],
+  "proches": [
+   "721508U32D2",
+   "980050U36D1",
+   "721511U32D1"
+  ]
+ },
+ "721511U32D1": {
+  "synthese": "Organiser efficacement le travail d'un secrétariat de direction : agenda, carnet d'adresses, réunions, déplacements et séjours. Classer, archiver et faire circuler les documents selon leur support, leur confidentialité et leur traçabilité, notamment par une gestion électronique des documents et des plateformes partagées. Planifier et répartir les tâches, gérer son temps et respecter le RGPD et les contraintes de coût et de délai. Niveau bachelier, pour l'assistanat de direction.",
+  "mots_cles": [
+   "organisation du secrétariat",
+   "gestion d'agenda",
+   "organisation de réunions",
+   "organisation de déplacements",
+   "archivage",
+   "GED",
+   "gestion électronique des documents",
+   "travail collaboratif",
+   "gestion du temps",
+   "RGPD"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2a04a1df-a3b9-403e-a245-e7f93fdddd44",
+    "libelle": "assistant de direction/assistante de direction"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/5ac377d2-e1d0-4911-a299-b4ef2782a0ba",
+    "libelle": "secrétaire"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/7ec3c77b-1955-4397-9bd3-7b7b9d0b8531",
+    "libelle": "gérer des agendas"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/d9013e0e-e937-43d5-ab71-0e917ee882b8",
+    "libelle": "gérer le temps"
+   }
+  ],
+  "proches": [
+   "721509U32D1"
+  ]
+ },
+ "721512U32D1": {
+  "synthese": "Créer un diaporama clair et soigné en hiérarchisant l'information selon le public et l'objectif, puis l'animer devant un auditoire. Intégrer textes, images et objets en respectant la charte graphique. Comprendre le fonctionnement d'un site internet (nom de domaine, hébergement, gestionnaire de contenu) et en mettre à jour les pages. Niveau bachelier en bureautique, pour l'assistanat de direction.",
+  "mots_cles": [
+   "présentation assistée par ordinateur",
+   "diaporama",
+   "charte graphique",
+   "prise de parole",
+   "site internet",
+   "gestionnaire de contenu",
+   "CMS",
+   "hébergement web",
+   "mise à jour de site"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/2a04a1df-a3b9-403e-a245-e7f93fdddd44",
+    "libelle": "assistant de direction/assistante de direction"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "721504U32D2",
+   "754303U32D1",
+   "721503U32D2",
+   "711250U32D1",
+   "753422U32D1"
+  ]
+ },
+ "715645U32D1": {
+  "synthese": "Résoudre des cas pratiques de la vie courante d'un établissement d'enseignement de promotion sociale (pour adultes) en s'appuyant sur la législation et la réglementation communes à tous les réseaux, et en expliquant leur sens et leur portée. Situer l'enseignement dans l'État fédéral belge et dans la Fédération Wallonie-Bruxelles : niveaux de pouvoir, administration générale, pouvoirs organisateurs, fédérations et syndicats. Distinguer loi, décret, arrêté et circulaire, la hiérarchie des normes et les principes du droit administratif, et rechercher dans les bases légales. Formation initiale obligatoire des directions, volet inter-réseaux de l'axe administratif, évaluée en admis ou refusé.",
+  "mots_cles": [
+   "direction d'école",
+   "formation initiale des directeurs",
+   "législation scolaire",
+   "hiérarchie des normes",
+   "droit administratif",
+   "Fédération Wallonie-Bruxelles",
+   "pouvoirs organisateurs",
+   "organisation de l'enseignement",
+   "bases légales",
+   "IFC",
+   "enseignement de promotion sociale"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "715646U32D1",
+   "715648U32D1",
+   "980041U36D1",
+   "980040U36D1",
+   "980042U36D1"
+  ]
+ },
+ "715646U32D1": {
+  "synthese": "Résoudre des cas pratiques de la vie courante d'un établissement d'enseignement fondamental en s'appuyant sur la législation et la réglementation communes à tous les réseaux, et en expliquant leur sens et leur portée. Situer l'enseignement dans l'État fédéral belge et dans la Fédération Wallonie-Bruxelles : niveaux de pouvoir, administration générale, pouvoirs organisateurs, fédérations et syndicats. Distinguer loi, décret, arrêté et circulaire, la hiérarchie des normes et les principes du droit administratif, et rechercher dans les bases légales. Formation initiale obligatoire des directions, volet inter-réseaux de l'axe administratif, évaluée en admis ou refusé.",
+  "mots_cles": [
+   "direction d'école",
+   "formation initiale des directeurs",
+   "législation scolaire",
+   "hiérarchie des normes",
+   "droit administratif",
+   "Fédération Wallonie-Bruxelles",
+   "pouvoirs organisateurs",
+   "organisation de l'enseignement",
+   "bases légales",
+   "IFC",
+   "enseignement fondamental"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/c9d89e09-d57f-4980-9164-880e60711e97",
+    "libelle": "directeur d'école primaire/directrice d'école primaire"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "715645U32D1",
+   "715648U32D1",
+   "980040U36D1",
+   "980041U36D1",
+   "980042U36D1"
+  ]
+ },
+ "715648U32D1": {
+  "synthese": "Résoudre des cas pratiques de la vie courante d'un établissement d'enseignement secondaire artistique à horaire réduit en s'appuyant sur la législation et la réglementation communes à tous les réseaux, et en expliquant leur sens et leur portée. Situer l'enseignement dans l'État fédéral belge et dans la Fédération Wallonie-Bruxelles : niveaux de pouvoir, administration générale, pouvoirs organisateurs, fédérations et syndicats. Distinguer loi, décret, arrêté et circulaire, la hiérarchie des normes et les principes du droit administratif, et rechercher dans les bases légales. Formation initiale obligatoire des directions, volet inter-réseaux de l'axe administratif, évaluée en admis ou refusé.",
+  "mots_cles": [
+   "direction d'école",
+   "formation initiale des directeurs",
+   "législation scolaire",
+   "hiérarchie des normes",
+   "droit administratif",
+   "Fédération Wallonie-Bruxelles",
+   "pouvoirs organisateurs",
+   "organisation de l'enseignement",
+   "bases légales",
+   "IFC",
+   "enseignement artistique à horaire réduit"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "715646U32D1",
+   "715645U32D1",
+   "980042U36D1",
+   "980041U36D1",
+   "980040U36D1"
+  ]
+ },
+ "200201U41D2": {
+  "synthese": "Calculer les conditions théoriques optimales (pression, température, concentration) de fonctionnement d'un système physico-chimique et prévoir les déplacements d'équilibre et les effets thermiques. Observer, décrire et modéliser le fonctionnement d'une unité chimique, puis extrapoler les résultats du laboratoire au pilote et à l'échelle industrielle. Intégrer les aspects sociaux, économiques et environnementaux dans les choix de production. Niveau master, dans la formation d'ingénieur industriel en chimie.",
+  "mots_cles": [
+   "chimie physique",
+   "thermodynamique chimique",
+   "équilibre chimique",
+   "effets thermiques",
+   "modélisation",
+   "optimisation de procédés",
+   "extrapolation industrielle",
+   "laboratoire de chimie physique",
+   "unité de production"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/ec21ce88-ce14-49b6-be0a-cc53cf5a3a67",
+    "libelle": "ingénieur chimiste/ingénieure chimiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/798d427e-51b3-4cd4-8b24-1357015e9ae7",
+    "libelle": "optimiser une production"
+   }
+  ],
+  "proches": [
+   "200303U41D2",
+   "236111U41D2",
+   "200202U41D2",
+   "298201U41D2",
+   "715504U42D2"
+  ]
+ },
+ "200202U41D2": {
+  "synthese": "Choisir et justifier une méthode d'analyse chimique, qualitative ou quantitative, adaptée à un problème industriel. Mettre en œuvre en laboratoire des techniques instrumentales : spectrophotométrie UV-visible et infrarouge, absorption atomique, émission de flamme et plasma, chromatographie, électrochimie. Analyser, croiser et interpréter les résultats obtenus, dans le respect des règles de sécurité et des processus qualité. Niveau master, formation d'ingénieur industriel en chimie.",
+  "mots_cles": [
+   "chimie analytique instrumentale",
+   "spectroscopie",
+   "spectrophotométrie",
+   "chromatographie",
+   "absorption atomique",
+   "électrochimie",
+   "analyse qualitative",
+   "analyse quantitative",
+   "interprétation de résultats"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/ec21ce88-ce14-49b6-be0a-cc53cf5a3a67",
+    "libelle": "ingénieur chimiste/ingénieure chimiste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/0d93706d-32fd-4de3-aa08-be1003e325da",
+    "libelle": "chimiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "200201U41D2",
+   "715504U42D2",
+   "200710U41D2",
+   "298201U41D2",
+   "231300U41D1"
+  ]
+ },
+ "200206U41D2": {
+  "synthese": "Concevoir le schéma de synthèse d'une molécule cible par analyse rétrosynthétique : identifier les disconnexions utiles, choisir les synthons et le mécanisme réactionnel le plus approprié. Fixer les conditions structurales, fonctionnelles et opératoires qui mènent au composé souhaité. Monter un appareillage de laboratoire pour réaliser une synthèse, une purification ou une quantification. Niveau master, en chimie organique appliquée.",
+  "mots_cles": [
+   "chimie organique",
+   "rétrosynthèse",
+   "synthons",
+   "disconnexions",
+   "mécanismes réactionnels",
+   "synthèse organique",
+   "molécule cible",
+   "purification",
+   "montage de laboratoire"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/0d93706d-32fd-4de3-aa08-be1003e325da",
+    "libelle": "chimiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "200206U41D1",
+   "200710U41D2",
+   "200303U41D2",
+   "200808U41D2",
+   "200201U41D2"
+  ]
+ },
+ "200303U41D2": {
+  "synthese": "Mener, en équipe, l'étude de conception d'une unité de production de la chimie minérale ou organique, à partir d'un cahier des charges. Établir le flow-sheet qualitatif et quantitatif, choisir les opérations unitaires et les réacteurs, et calculer équilibres, effets thermiques et conditions de travail par la thermodynamique et la cinétique. Définir à chaque étape les problèmes techniques et économiques et leurs solutions, puis rédiger, présenter et défendre l'étude. Niveau master, bureau d'études en chimie industrielle.",
+  "mots_cles": [
+   "chimie industrielle",
+   "bureau d'études",
+   "conception d'unité de production",
+   "flow-sheet",
+   "opérations unitaires",
+   "réacteurs chimiques",
+   "cinétique chimique",
+   "thermodynamique",
+   "cahier des charges",
+   "dimensionnement"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/ec21ce88-ce14-49b6-be0a-cc53cf5a3a67",
+    "libelle": "ingénieur chimiste/ingénieure chimiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/3d64b8fd-bb09-4d13-a3cf-300ed8909088",
+    "libelle": "rédiger un cahier des charges"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "200808U41D2",
+   "200201U41D2",
+   "260009U41D2",
+   "200206U41D2",
+   "200710U41D2"
+  ]
+ },
+ "200710U41D2": {
+  "synthese": "Identifier la structure de composés organiques par infrarouge, spectrométrie de masse et résonance magnétique nucléaire. Expliquer et comparer les mécanismes réactionnels des composés aromatiques et hétéroaromatiques, et en proposer des synthèses. Décrire les monomères, polymères et matériaux composites à matrice organique, leurs procédés de mise en œuvre, leurs relations structure-propriétés et leurs filières de recyclage. Niveau master, formation d'ingénieur industriel en chimie.",
+  "mots_cles": [
+   "chimie organique",
+   "spectroscopie infrarouge",
+   "spectrométrie de masse",
+   "RMN",
+   "composés aromatiques",
+   "polymères",
+   "matériaux composites",
+   "polymérisation",
+   "recyclage",
+   "identification structurale"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/ec21ce88-ce14-49b6-be0a-cc53cf5a3a67",
+    "libelle": "ingénieur chimiste/ingénieure chimiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "200206U41D2",
+   "200201U41D2",
+   "236111U41D2",
+   "200206U41D1",
+   "200202U41D2"
+  ]
+ },
+ "200808U41D2": {
+  "synthese": "Concevoir ou transformer une installation chimique pour en améliorer le rendement et le coût de production, à partir d'un cahier des charges et en équipe. Exploiter les opérations unitaires (distillation, absorption, extraction, évaporation, séchage, cristallisation) et dimensionner les appareils à partir de bilans et d'équations cinétiques. Analyser le fonctionnement des machines à fluides (pompes, compresseurs, machines frigorifiques, centrales thermiques) et justifier les calculs mécaniques d'un appareillage. Niveau master, bureau d'études en génie chimique.",
+  "mots_cles": [
+   "génie chimique",
+   "bureau d'études",
+   "opérations unitaires",
+   "distillation",
+   "extraction",
+   "dimensionnement",
+   "machines à fluides",
+   "bilans matière et énergie",
+   "rendement énergétique",
+   "cahier des charges"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/ec21ce88-ce14-49b6-be0a-cc53cf5a3a67",
+    "libelle": "ingénieur chimiste/ingénieure chimiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/10026df1-670d-4c75-b3d5-ee0037f9d59b",
+    "libelle": "Optimiser les processus"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "260009U41D2",
+   "200303U41D2",
+   "200201U41D2",
+   "200614U41D2",
+   "224207U41D2"
+  ]
+ },
+ "231300U41D1": {
+  "synthese": "Poser un diagnostic sur un processus d'exploitation : flux, temps, goulots d'étranglement, organisation, approvisionnements, changements d'outils et maintenance. Formaliser un plan d'amélioration continue à l'aide des outils de la démarche qualité (roue de Deming, diagramme d'Ishikawa) et du management de la qualité. Présenter oralement son analyse en tenant compte des réalités économiques de l'entreprise. Niveau master, formation d'ingénieur industriel.",
+  "mots_cles": [
+   "amélioration continue",
+   "processus de production",
+   "analyse des flux",
+   "goulots d'étranglement",
+   "étude des temps",
+   "management de la qualité",
+   "roue de Deming",
+   "Ishikawa",
+   "maintenance",
+   "diagnostic industriel"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/d7380260-1386-4e36-98b5-8115ca4a3536",
+    "libelle": "ingénieur de production/ingénieure de production"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/30c0943c-caa1-411d-b273-26f475971273",
+    "libelle": "ingénieur qualité/ingénieure qualité"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "298201U41D2",
+   "715504U42D2",
+   "200201U41D2",
+   "200614U41D2",
+   "236111U41D2"
+  ]
+ },
+ "236108U41D2": {
+  "synthese": "Choisir et justifier un mode de mise en forme (métaux, polymères, composites) et d'assemblage (soudage, brasage, collage) pour une pièce mécanique, selon ses contraintes techniques, économiques et de résistance. Établir la séquence des opérations d'usinage et la traduire en programme. Organiser le contrôle métrologique d'une pièce ou d'une série selon les normes ISO, belges et européennes. Niveau master, en électromécanique.",
+  "mots_cles": [
+   "techniques de fabrication",
+   "usinage",
+   "programmation commande numérique",
+   "soudage",
+   "assemblage",
+   "métrologie",
+   "contrôle dimensionnel",
+   "normes ISO",
+   "tolérances",
+   "électromécanique"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/3786b61f-f22e-48d1-af8d-ad4c354534db",
+    "libelle": "procédés de fabrication"
+   }
+  ],
+  "proches": [
+   "236108U41D1",
+   "236111U41D2",
+   "200303U41D2",
+   "224207U41D2",
+   "200808U41D2"
+  ]
+ },
+ "236111U41D2": {
+  "synthese": "Justifier et optimiser le choix des matériaux d'une application électronique : isolants, conducteurs, semi-conducteurs, matériaux des composants actifs et passifs et des circuits imprimés. Repérer les phénomènes qui perturbent les circuits (corrosion, température, humidité, champ magnétique) et choisir des matériaux pour y remédier. Expliquer les procédés de fabrication des composants, de la microélectronique à l'électronique de puissance. Niveau master, formation d'ingénieur industriel.",
+  "mots_cles": [
+   "matériaux pour l'électronique",
+   "semi-conducteurs",
+   "isolants",
+   "conducteurs",
+   "composants électroniques",
+   "circuits imprimés",
+   "microélectronique",
+   "électronique de puissance",
+   "corrosion",
+   "choix des matériaux"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "200201U41D2",
+   "715504U42D2",
+   "200710U41D2",
+   "298201U41D2",
+   "231300U41D1"
+  ]
+ },
+ "298201U41D2": {
+  "synthese": "Analyser une application technique ou industrielle et en écrire le programme dans un langage évolué, puis l'exécuter, le tester et le mettre en service. Mobiliser structures de contrôle, tableaux, pointeurs, structures, fonctions et entrées-sorties matérielles dans un environnement de développement. Lire des algorithmes de base de l'intelligence artificielle. Niveau master, formation d'ingénieur industriel.",
+  "mots_cles": [
+   "programmation",
+   "langage évolué",
+   "algorithmique",
+   "pointeurs",
+   "structures de données",
+   "environnement de développement",
+   "tests",
+   "entrées-sorties",
+   "applications industrielles",
+   "intelligence artificielle"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "200201U41D2",
+   "231300U41D1",
+   "715504U42D2",
+   "236111U41D2",
+   "200202U41D2"
+  ]
+ },
+ "715504U42D2": {
+  "synthese": "Analyser l'organisation et la gestion d'une entreprise : type, structures, culture, comptabilité analytique et analyse financière. Évaluer sa rentabilité, établir un budget d'investissement et construire une démarche de création d'entreprise (forme juridique, marché, concurrence, plan financier). Identifier les responsabilités de la ligne hiérarchique en sécurité et déterminer les mesures à prendre et à communiquer aux travailleurs. Niveau master, formation d'ingénieur industriel.",
+  "mots_cles": [
+   "entrepreneuriat",
+   "création d'entreprise",
+   "gestion d'entreprise",
+   "analyse financière",
+   "comptabilité analytique",
+   "plan financier",
+   "budget d'investissement",
+   "rentabilité",
+   "sécurité au travail",
+   "ligne hiérarchique"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "200201U41D2",
+   "231300U41D1",
+   "298201U41D2",
+   "715512U42D2",
+   "236111U41D2"
+  ]
+ },
+ "715512U42D2": {
+  "synthese": "Repérer les styles de leadership et les facteurs de motivation adaptés à un contexte professionnel, et proposer une amélioration du processus de management. Communiquer une consigne, conduire un entretien à l'aide de grilles, préparer et animer une réunion, gérer une équipe. Détecter les signes d'un conflit et proposer une stratégie d'intervention et de concertation sociale (délégation syndicale, médiation, médecine du travail). Niveau master, pour le futur cadre technique.",
+  "mots_cles": [
+   "gestion des ressources humaines",
+   "leadership",
+   "motivation",
+   "management d'équipe",
+   "animation de réunion",
+   "entretien",
+   "gestion des conflits",
+   "concertation sociale",
+   "dynamique de groupe",
+   "communication"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/cb668e89-6ef5-4ff3-ab4a-506010e7e70b",
+    "libelle": "gérer une équipe"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/96de2e86-e287-41f2-88ab-15a2343afc6f",
+    "libelle": "gérer les conflits"
+   }
+  ],
+  "proches": [
+   "715504U42D2",
+   "200201U41D2",
+   "231300U41D1",
+   "823002U34D2",
+   "298201U41D2"
+  ]
  }
 }
