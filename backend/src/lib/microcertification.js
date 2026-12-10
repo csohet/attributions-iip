@@ -743,6 +743,16 @@ export function lienActifMicro(projetId) {
 }
 /** `{ id }` du projet ouvert par le lien, ou `{ refus: 'inconnu' | 'code' | 'code_faux' | 'trop' }`. */
 export function projetDuLien(jeton, { code = '', ip = '' } = {}) {
+  // LA PAGE /microcertification (sans jeton) : le CODE seul ouvre le modèle. Mêmes 8 essais faux en 15 minutes par adresse.
+  if (jeton === 'code') {
+    const rates = db.prepare(`SELECT COUNT(*) n FROM micro_lien_essai WHERE lien_id = 0 AND ip = ? AND le > datetime('now', '-15 minutes')`).get(ip).n;
+    if (rates >= 8) return { refus: 'trop' };
+    if (!normCodeLien(code)) return { refus: 'code' };
+    const l = db.prepare(`SELECT * FROM micro_lien WHERE revoque_le IS NULL ORDER BY id DESC`).all().find(x => estModele(x.projet_id) && codeJusteLien(code, x.code_empreinte));
+    if (!l) { db.prepare(`INSERT INTO micro_lien_essai (lien_id, ip) VALUES (0,?)`).run(ip); return { refus: 'code_faux' }; }
+    db.prepare(`UPDATE micro_lien SET acces = acces + 1, dernier_acces = datetime('now') WHERE id = ?`).run(l.id);
+    return { id: l.projet_id };
+  }
   if (!jeton || String(jeton).length < 20) return { refus: 'inconnu' };
   const l = db.prepare(`SELECT * FROM micro_lien WHERE empreinte = ? AND revoque_le IS NULL`).get(empreinteJeton(jeton));
   if (!l || !estModele(l.projet_id)) return { refus: 'inconnu' };

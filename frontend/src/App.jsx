@@ -914,6 +914,7 @@ export default function App() {
       <Route path="/presence" element={<PresenceQR />} />
       <Route path="/evaluation-stage/:jeton" element={<EvaluationStage />} />
       <Route path="/salles/:jeton" element={<SallesPubliques />} />
+      <Route path="/microcertification" element={<Suspense fallback={null}><MicroPublique /></Suspense>} />
       <Route path="/microcertification/:jeton" element={<Suspense fallback={null}><MicroPublique /></Suspense>} />
       <Route path="/"             element={<Navigate to="/accueil" replace />} />
       <Route path="/attributions" element={<Navigate to="/organisation" replace />} />

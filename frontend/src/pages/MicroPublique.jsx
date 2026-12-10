@@ -11,7 +11,8 @@ import '../components/campus.css';
 import '../components/felsi.css';
 
 export default function MicroPublique() {
-  const { jeton } = useParams();
+  const { jeton: j } = useParams();
+  const jeton = j || 'code';   // /microcertification : le code seul ouvre le modèle
   const cle = `micro.code.${jeton}`;
   const [projet, setProjet] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -42,7 +43,7 @@ export default function MicroPublique() {
         </div>
         {erreur && <div className="f-condition"><span>{erreur}</span></div>}
         {demande && <form className="f-bloc max-w-md mx-auto" onSubmit={e => { e.preventDefault(); charger(code.trim()); }}>
-          <div className="f-tete"><div className="flex-1"><div className="tt">Code d’accès</div><div className="ss">Il vous a été communiqué avec le lien.</div></div></div>
+          <div className="f-tete"><div className="flex-1"><div className="tt">Code d’accès</div><div className="ss">Il vous a été communiqué par l’Institut Ilya Prigogine.</div></div></div>
           <div className="f-corps space-y-3">
             <label className="f-champ"><span>Code</span><input autoFocus autoComplete="off" value={code} onChange={e => setCode(e.target.value)} /></label>
             {demande.message && <p className="text-sm" style={{ color: '#9D4A38' }}>{demande.message}</p>}

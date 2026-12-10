@@ -21,28 +21,27 @@ function LienFelsi({ projetId }) {
   const lire = () => fetch(base, { headers: authHeaders() }).then(r => r.json()).then(setEtat).catch(() => setEtat(null));
   useEffect(() => { lire(); }, [projetId]);   // eslint-disable-line react-hooks/exhaustive-deps
   const creer = async () => {
-    const code = await saisir({ titre: 'Le code d’accès', message: 'Choisissez le code qui accompagnera le lien (six caractères au moins). Communiquez-le à part, par téléphone ou dans un autre message.', obligatoire: true, confirmer: 'Créer le lien' });
+    const code = await saisir({ titre: 'Le code d’accès', message: `Choisissez le code qui ouvrira le modèle sur la page ${window.location.origin}/microcertification (six caractères au moins). Communiquez-le à part, par téléphone ou dans un autre message. Un nouveau code remplace l’ancien.`, obligatoire: true, confirmer: 'Poser le code' });
     if (!code) return;
     const r = await fetch(base, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) return informer(`❌ ${j.error || 'Le lien n’a pas été créé.'}`);
-    setCree(`${window.location.origin}/microcertification/${j.jeton}`); lire();
+    if (!r.ok) return informer(`❌ ${j.error || 'Le code n’a pas été posé.'}`);
+    setCree(code); lire();
   };
   const revoquer = async () => {
-    if (!(await demander('Révoquer le lien ? Il cessera aussitôt de fonctionner.'))) return;
+    if (!(await demander('Révoquer le code ? Il cessera aussitôt d’ouvrir le modèle.'))) return;
     await fetch(base, { method: 'DELETE', headers: authHeaders() }); setCree(null); lire();
   };
   if (etat === undefined) return null;
   return <div className="f-bloc angle">
-    <div className="f-tete"><div className="flex-1"><div className="tt">Le lien pour la FeLSI</div>
-      <div className="ss">Un lien secret et un code ouvrent ce modèle en lecture, sans compte Lucie — pour le Président et l’équipe de la FeLSI.</div></div>
-      <button className="f-btn fort" onClick={creer}>{etat ? 'Nouveau lien' : 'Créer le lien'}</button>
+    <div className="f-tete"><div className="flex-1"><div className="tt">L’accès pour la FeLSI</div>
+      <div className="ss">La page <b>{window.location.origin}/microcertification</b> et un code ouvrent ce modèle en lecture, sans compte Lucie — pour le Président et l’équipe de la FeLSI.</div></div>
+      <button className="f-btn fort" onClick={creer}>{etat ? 'Nouveau code' : 'Poser le code'}</button>
       {etat && <button className="f-btn" onClick={revoquer}>Révoquer</button>}</div>
     <div className="f-corps text-sm space-y-2">
-      {cree && <div className="f-condition"><span><b>Le lien</b> (il ne s’affichera plus) : <code className="select-all break-all">{cree}</code>{' '}
-        <button className="f-btn" style={{ padding: '2px 8px' }} onClick={() => navigator.clipboard?.writeText(cree).then(() => informer('✓ Lien copié.'))}>Copier</button></span></div>}
-      {etat ? <p>Lien actif, créé le {String(etat.cree_le || '').slice(0, 10).split('-').reverse().join('/')} par {etat.cree_par || '—'} · ouvert {etat.acces} fois{etat.dernier_acces ? `, la dernière le ${String(etat.dernier_acces).slice(0, 10).split('-').reverse().join('/')}` : ''}.</p>
-        : <p className="text-slate-500">Aucun lien actif.</p>}
+      {cree && <div className="f-condition"><span><b>À communiquer</b> : la page <code className="select-all">{window.location.origin}/microcertification</code> et le code <code className="select-all">{cree}</code> (il ne s’affichera plus).</span></div>}
+      {etat ? <p>Code actif, posé le {String(etat.cree_le || '').slice(0, 10).split('-').reverse().join('/')} par {etat.cree_par || '—'} · ouvert {etat.acces} fois{etat.dernier_acces ? `, la dernière le ${String(etat.dernier_acces).slice(0, 10).split('-').reverse().join('/')}` : ''}.</p>
+        : <p className="text-slate-500">Aucun code actif : la page ne s’ouvre pas.</p>}
     </div>
   </div>;
 }
