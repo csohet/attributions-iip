@@ -27,8 +27,8 @@
     "mammoth": "^1.8.0",
     "morgan": "^1.10.0",
     "multer": "^2.2.0",
-    "node-html-parser": "^7.1.0",
-    "nodemailer": "^9.0.1",
+    "node-html-parser": "^9.0.17",
+    "nodemailer": "^10.6.6",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.3.289",
     "qrcode": "^1.5.4",
@@ -39,5 +39,11 @@
   },
   "optionalDependencies": {
     "puppeteer": "^26.1.0"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "css-select": "^7.0.0",
+    "unzipper": "^0.12.5",
+    "uuid": "^11.1.0"
   }
 }
