@@ -251,6 +251,17 @@ export function genererTemplate() {
 }
 
 /** Remplace les {{variables}} dans le template avec les données réelles */
+/** Les semaines de référence (sur 40) d'une période d'organisation : septembre-décembre = 16, janvier-juin (ou août) = 24, à cheval = 40. */
+export function semainesDeReference(debut, fin, annee) {
+  if (!debut || !fin) return null;
+  const a1 = Number(String(annee || '').slice(0, 4)) || Number(String(debut).slice(0, 4));
+  const d = String(debut).slice(0, 10), f = String(fin).slice(0, 10);
+  const q1Debut = `${a1}-08-01`, q1Fin = `${a1}-12-31`, q2Debut = `${a1 + 1}-01-01`, q2Fin = `${a1 + 1}-08-31`;
+  if (d >= q1Debut && f <= q1Fin) return 16;
+  if (d >= q2Debut && f <= q2Fin) return 24;
+  return 40;
+}
+
 export function genererApercu({ etab, prof, attributions, annee, date_contrat, representant, templateHtml }) {
   let totalCT = 0, totalPP = 0;
   for (const a of attributions) {
@@ -274,11 +285,17 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
   // Emploi non vacant = il remplace un titulaire en congé (titulaire_en_conge != null)
   const estRemplacement = attributions.some(a => a.titulaire_en_conge);
 
+  const partielles = [];
   const coursListeHtml = attributions.map(a => {
     const per = (a.periodes_attribuees||0) + (a.autonomie_attribuee||0);
     const vacant = a.titulaire_en_conge ? ` <span style="font-size:8pt;color:#888;font-style:italic">(titulaire en congé : ${a.titulaire_en_conge.trim()})</span>` : '';
     const court = d => { const x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return `${x.getDate()} ${MOIS_FR[x.getMonth()]} ${x.getFullYear()}`; };
-    const periode = a.org_debut && a.org_fin ? `<span class="cours-periode"> — du ${court(a.org_debut)} au ${court(a.org_fin)}</span>` : '';
+    const sem = semainesDeReference(a.org_debut, a.org_fin, annee);
+    const denom = (a.ct_pp || a.type_cours || '') === 'PP' ? 1000 : 800;
+    const etpPeriode = sem && sem < 40 ? Math.round(per / denom * 40 / sem * 100) / 100 : null;
+    if (etpPeriode != null) partielles.push(1);
+    const periode = a.org_debut && a.org_fin ? `<span class="cours-periode"> — du ${court(a.org_debut)} au ${court(a.org_fin)}${etpPeriode != null
+      ? `, ${sem} semaines sur 40 : ${etpPeriode.toFixed(2).replace('.', ',')} ETP sur cette période` : ''}</span>` : '';
     return `<div class="cours-ligne">
       <span class="cours-sc">${a.section||''} <span class="code">${a.code_cours||''}</span></span>
       <span class="cours-nom">${a.cours_nom||a.ue_nom||''}${periode}${vacant}</span>
@@ -290,9 +307,12 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
   const piedPage = piedDocument();
   const signatureRep = /sohet/i.test(rep) ? `<img src="${signatureCourante()}" alt="signature">` : '';
 
-  const phraseETP = estETP
+  /* UNE CHARGE SUR UNE PARTIE DE L'ANNÉE se calcule sur l'année de référence de 40 semaines. */
+  const mentionPeriode = partielles.length
+    ? ` <span style="font-size:8.5pt">Une charge confiée pour une partie de l'année seulement se lit sur l'année de référence de 40 semaines : septembre à décembre = 40 % (16 semaines), janvier à juin = 60 % (24 semaines) ; ETP de la période = périodes ÷ 800 (cours) ou 1 000 (pratique professionnelle) × 40 ÷ semaines de la période. Base : circulaire de rentrée 2026-2027, Enseignement pour adultes — charge complète de 800 périodes par an (p. 128) ; année de fonctionnement de 40 semaines (document 12, p. 180).</span>` : '';
+  const phraseETP0 = estETP
     ? `Ces emplois constituent un <strong>temps plein</strong> pour l'année académique <strong>${annee||''}</strong>.`
-    : `Ces emplois constituent des <strong>prestations incomplètes (${etp} ETP)</strong> pour l'année académique <strong>${annee||''}</strong>.`;
+    : `Ces emplois constituent des <strong>prestations incomplètes (${String(etp).replace('.', ',')} ETP)</strong> pour l'année académique <strong>${annee||''}</strong>.`;
 
   const vars = {
     '{{nom_prof}}':       nomProf,
@@ -319,7 +339,7 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
     '{{pied_page}}':      piedPage,
     '{{total_periodes}}': String(total),
     '{{etp}}':            String(etp),
-    '{{phrase_etp}}':     phraseETP,
+    '{{phrase_etp}}':     phraseETP0 + mentionPeriode,
     '{{texte_art1}}':     estRemplacement
       ? "Le membre du personnel est engagé dans un emploi / des emplois <strong>non vacant(s)</strong> au sens de l'article 3 §1er bis et §1er ter du Décret du 1er février 1993, en remplacement d'un titulaire en congé, comportant :"
       : "Le membre du personnel est engagé dans un emploi / des emplois <strong>vacant(s)</strong> au sens de l'article 3 §1er du Décret du 1er février 1993 comportant :",
