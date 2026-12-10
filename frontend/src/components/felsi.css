@@ -54,7 +54,7 @@
 .felsi .f-champ input, .felsi .f-champ textarea, .felsi .f-champ select { border: 1px solid #C9D6E3; padding: 8px 10px; font: inherit; background: #fff; border-radius: 0; }
 .felsi .f-champ textarea { min-height: 62px; resize: vertical; }
 .felsi .f-champ input:focus, .felsi .f-champ textarea:focus { outline: 2px solid var(--f-ciel); outline-offset: -1px; }
-.felsi .f-seg { display: inline-flex; border: 1px solid #C9D6E3; } .felsi .f-seg button { border: 0; padding: 7px 12px; font-weight: 700; font-size: 12.5px; background: #fff; color: var(--f-gris); }
+.felsi .f-seg { display: inline-flex; border: 1px solid #C9D6E3; } .felsi .f-seg button { border: 0; padding: 7px 12px; white-space: nowrap; font-weight: 700; font-size: 12.5px; background: #fff; color: var(--f-gris); }
 .felsi .f-seg button.on { background: var(--f-nuit); color: #fff; }
 .felsi .f-carte-mc { text-align: left; background: #fff; border: 1px solid var(--f-filet); border-left: 4px solid var(--f-ciel); padding: 14px 16px; width: 100%; }
 .felsi .f-carte-mc:hover { background: var(--f-pale2); }

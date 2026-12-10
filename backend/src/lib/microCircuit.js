@@ -127,7 +127,7 @@ export function poserGeste(id, { geste, sens, texte }, par, { projet, m } = {}) 
   if (!attendu.includes(c.etat)) throw erreur(`Ce geste n’est pas possible quand la microcertification est « ${c.libelle.toLowerCase()} ».`);
   if (geste === 'soumettre') {
     const k = controlerRegles(projet, m);
-    if (k.bloquants.length) throw erreur(`Une règle bloque encore : ${k.bloquants.map(r => r.titre).join(' ; ')}.`);
+    if (k.bloquants.length) throw erreur(`Une règle empêche encore la validation : ${k.bloquants.map(r => r.titre).join(' ; ')}.`);
   }
   if (geste === 'avis' && !['favorable', 'reserve', 'defavorable'].includes(sens)) throw erreur('Dites si l’avis est favorable, réservé ou défavorable.', 400);
   if (geste === 'avis' && sens !== 'favorable' && !t) throw erreur('Un avis réservé ou défavorable se motive.', 400);
