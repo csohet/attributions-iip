@@ -135,8 +135,8 @@ export function Delivrance({ projet, acquis, lecture, modele = false }) {
     try {
       const j = await appel(`/api/dossiers-fwb/projets/${projet.id}/edc/${a.id}`);
       const url = URL.createObjectURL(new Blob([JSON.stringify(j, null, 2)], { type: 'application/ld+json' }));
-      const l = document.createElement('a'); l.href = url; l.download = `EDC_${String(a.nom || '').toUpperCase()}_${a.prenom || ''}.jsonld`.replace(/\s+/g, '_'); l.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      const l = document.createElement('a'); l.href = url; l.download = `EDC_${String(a.nom || '').toUpperCase()}_${a.prenom || ''}.jsonld`.replace(/\s+/g, '_'); document.body.appendChild(l); l.click(); l.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (e) { informer(`❌ ${e.message}`); }
   };
   const envoyer = async () => {

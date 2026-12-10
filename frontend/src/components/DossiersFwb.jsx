@@ -158,6 +158,38 @@ function DossierEnRubriques({ d }) {
   </div>;
 }
 
+/* LE DOSSIER IMPORTÉ DANS LUCIE, MIS EN PAGE COMME CEUX DE LA BASE : une partie numérotée par rubrique (habillage Campus),
+   les « ### » en intertitres, les lignes « - » en listes, le reste en paragraphes. */
+const echapper = t => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function texteEnHtml(texte) {
+  const out = []; let liste = null;
+  const fermer = () => { if (liste) { out.push(`<ul>${liste.join('')}</ul>`); liste = null; } };
+  for (const brute of String(texte || '').split('\n')) {
+    const l = brute.trim();
+    if (!l) { fermer(); continue; }
+    const h = /^#{3,4}\s+(.*)$/.exec(l);
+    if (h) { fermer(); out.push(`<h4>${echapper(h[1])}</h4>`); continue; }
+    const li = /^[-–—•*]\s+(.*)$/.exec(l);
+    if (li) { (liste ||= []).push(`<li>${echapper(li[1])}</li>`); continue; }
+    fermer(); out.push(`<p>${echapper(l)}</p>`);
+  }
+  fermer();
+  return out.join('');
+}
+const ORDRE_RUBRIQUES = [['Finalités', 'Finalités de l’unité d’enseignement'], ['Capacités préalables', 'Capacités préalables requises'],
+  ["Acquis d'apprentissage", 'Acquis d’apprentissage'], ['Degré de maîtrise', 'Degré de maîtrise'], ['Programme', 'Programme'],
+  ['Constitution des groupes', 'Constitution des groupes ou regroupement'], ['Chargés de cours', 'Chargé(s) de cours']];
+function DossierLucie({ texte }) {
+  const R = rubriquesDuDossier(texte, []);
+  const connues = ORDRE_RUBRIQUES.filter(([k]) => String(R[k] || '').trim());
+  const autres = Object.keys(R).filter(k => !ORDRE_RUBRIQUES.some(([c]) => c === k) && String(R[k] || '').trim());
+  const parties = [...connues.map(([k, t]) => ({ titre: t, texte: R[k] })), ...autres.map(k => ({ titre: k, texte: R[k] }))];
+  if (!parties.length) parties.push({ titre: 'Le dossier', texte });
+  return <div className="campus campus-police dossier-cpeons">
+    {parties.map((p, i) => <PartieHtml key={i} rang={i} titre={`${i + 1}. ${p.titre}`} html={texteEnHtml(p.texte)} />)}
+  </div>;
+}
+
 /* LES MOTS-CLÉS D'UN DOSSIER : des pastilles ; un clic cherche les dossiers qui portent le même mot-clé. */
 export function MotsCles({ mots = [], max = 99, onCle, className = '' }) {
   if (!mots?.length) return null;
@@ -259,10 +291,10 @@ export function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
           <ol className="list-decimal pl-5 text-sm space-y-1 whitespace-pre-line">{acquis.map((a, i) => <li key={i}>{a.description}</li>)}</ol>
         </div>}
 
-        {d.texte_lucie && <details open>
-          <summary className="intertitre cursor-pointer">Le dossier importé dans Lucie</summary>
-          <div className="text-sm whitespace-pre-line mt-2">{d.texte_lucie.replace(/^## /gm, '')}</div>
-        </details>}
+        {d.texte_lucie && <div>
+          <h3 className="intertitre">Le dossier pédagogique{deLucie ? '' : ' importé dans Lucie'}</h3>
+          <DossierLucie texte={d.texte_lucie} />
+        </div>}
         {!deLucie && d.texte && <div>
           <h3 className="intertitre">Le dossier pédagogique</h3>
           <DossierEnRubriques d={d} />
