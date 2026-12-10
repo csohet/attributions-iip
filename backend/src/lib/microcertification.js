@@ -81,7 +81,7 @@ const lireDonnees = p => { try { return p?.donnees ? JSON.parse(p.donnees) : {};
 const nombre = v => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
 const arrondi = (v, d = 2) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
 
-// L'annexe C du kit : périodes × 50/60 = heures de contact ; × coefficient = travail autonome ; total ÷ 30 = ECTS (supérieur).
+// L'annexe C du kit : périodes × 50/60 = heures de contact ; × coefficient = travail autonome ; total ÷ 30 = ECTS (supérieur), arrondi à l'unité.
 export function charge(d, periodesProjet) {
   const c = d.charge || {};
   const periodes = nombre(c.periodes) ?? periodesProjet ?? null;
@@ -91,7 +91,7 @@ export function charge(d, periodesProjet) {
   const contact = periodes * 50 / 60, autonome = contact * coef, total = contact + autonome;
   const ects = sup ? total / 30 : null;
   return { periodes, coefficient: coef, superieur: sup, contact: arrondi(contact, 1), autonome: arrondi(autonome, 1), total: arrondi(total, 1),
-    ects: arrondi(ects), dans_cible: ects == null ? null : ects <= 9, frequent: ects == null ? null : ects >= 2 && ects <= 4 };
+    ects: arrondi(ects, 0), dans_cible: ects == null ? null : ects <= 9, frequent: ects == null ? null : ects >= 2 && ects <= 4 };
 }
 
 // Les onze éléments européens, tels que le projet peut déjà les dire (la date et le bénéficiaire viennent à la délivrance).
