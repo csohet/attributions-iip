@@ -972,7 +972,7 @@ async function imprimerTexte(cle, { version = null, style = null, corrige = fals
   if (!r.ok) throw new Error(j.error || 'La pièce n’a pas pu être composée.');
   const nom = `${j.nom}${corrige ? ' (projet corrigé)' : ''}`;
   const rp = await fetch('/api/impression/pdf', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ html: j.html, nom, pagination: 'auto' }) });
+    body: JSON.stringify({ html: j.html, nom, pagination: 'auto', mention_ia: !!j.mention_ia }) });
   if (rp.ok) {
     const url = URL.createObjectURL(await rp.blob());
     const lien = document.createElement('a'); lien.href = url; lien.download = `${nom}.pdf`;

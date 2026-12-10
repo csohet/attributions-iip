@@ -304,7 +304,7 @@ r.get('/mode-emploi/document', authRequired, (req, res) => {
   const html = envelopperDocument({ titre: "Lucie — mode d'emploi", styles: STYLES_MODE_EMPLOI,
     entete: { titre: "Mode d'emploi de Lucie", sous: `Version ${version}` }, html: corps });
   res.setHeader('Cache-Control', 'no-store');
-  res.json({ html, images, nom: `Lucie_mode_emploi_${version}` });
+  res.json({ html, images, nom: `Lucie_mode_emploi_${version}`, mention_ia: true });
 });
 /* LE MODE D'EMPLOI EN PDF, AU MODÈLE DU KIT : couverture, sommaire, un chapitre par page (lib/guideKit.js).
    GET dit quelles captures joindre ; POST les reçoit (data URL) et rend le PDF. Même public que le guide en ligne. */
@@ -532,7 +532,7 @@ r.get('/:cle/document', authRequired, (req, res) => {
       titre: d.titre, styles: (v.format === 'parties' ? STYLES_IMPRESSION : '') + STYLES_CAMPUS, entete: false,
       html: corpsCampus({ titre: d.titre, nature, numero: numeroAffiche, date: req.query.corrige === '1' ? null : date, corps, lieu }),
     });
-    return res.json({ html, nom: d.titre });
+    return res.json({ html, nom: d.titre, mention_ia: !NATURES.find(n => n.cle === d.nature)?.externe });
   }
   const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
   let corps;
@@ -542,7 +542,7 @@ r.get('/:cle/document', authRequired, (req, res) => {
   const html = envelopperDocument({
     titre: d.titre, styles: STYLES_IMPRESSION, entete: { titre: d.titre, sous: nature }, html: corps,
   });
-  res.json({ html, nom: d.titre });
+  res.json({ html, nom: d.titre, mention_ia: !NATURES.find(n => n.cle === d.nature)?.externe });
 });
 
 r.get('/:cle', authRequired, (req, res) => {
