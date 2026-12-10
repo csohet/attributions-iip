@@ -114,3 +114,14 @@ export function annulerEtalement(id, motif, par) {
     WHERE id = ? AND annule_le IS NULL`).run(par, m, Number(id)).changes;
   return n ? { ok: true } : { erreur: 'Plan introuvable ou déjà annulé.' };
 }
+
+/** CE QUI EST EXIGIBLE AUJOURD'HUI. Sans plan : tout le reste dû. Avec un plan de paiement accordé, l'étudiant est en ordre tant
+    qu'il le suit : seules ses échéances en retard comptent, plus ce que le plan ne couvre pas. `f` : le résultat de calculerFrais. */
+export function montantExigible(f) {
+  const restant = Math.max(0, Number(f?.restant) || 0);
+  const p = f?.etalement;
+  if (!p) return arrondi(restant);
+  const enRetard = (p.echeances || []).filter(e => e.en_retard).reduce((s, e) => s + (Number(e.reste) || 0), 0);
+  const horsPlan = Math.max(0, restant - (Number(p.solde_plan) || 0));
+  return arrondi(Math.min(restant, enRetard + horsPlan));
+}
