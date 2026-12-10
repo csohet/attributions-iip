@@ -4,7 +4,7 @@ import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucie-rm-'));
 process.env.DB_PATH = path.join(dir, 'test.db');
 const db = (await import('../src/db/index.js')).default;
-for (const s of ['CREATE TABLE IF NOT EXISTS etudiant (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, date_naissance TEXT, matricule TEXT, actif INTEGER DEFAULT 1, di_exonere INTEGER DEFAULT 0, di_motif TEXT, dis_soumis INTEGER DEFAULT 0, dis_motif_exemption TEXT, dis_periodes_hebdo REAL, di_tiers TEXT, di_tiers_motif TEXT)',
+for (const s of ['CREATE TABLE IF NOT EXISTS etudiant (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, date_naissance TEXT, matricule TEXT, id_ecampus TEXT, matricule_helb TEXT, actif INTEGER DEFAULT 1, di_exonere INTEGER DEFAULT 0, di_motif TEXT, dis_soumis INTEGER DEFAULT 0, dis_motif_exemption TEXT, dis_periodes_hebdo REAL, di_tiers TEXT, di_tiers_motif TEXT)',
   'CREATE TABLE IF NOT EXISTS etudiant_inscription (etudiant_id INTEGER, annee_scolaire TEXT, ue_num INTEGER, date_inscription TEXT, num_organisation INTEGER, resultat TEXT, dispense_complete INTEGER DEFAULT 0, codiplomation_ch INTEGER DEFAULT 0, admission_type TEXT)',
   'CREATE TABLE IF NOT EXISTS ue (ue_num INTEGER, annee_scolaire TEXT, ue_nom TEXT, ue_code_fwb TEXT, section TEXT, ue_niveau TEXT, ue_tot_prf REAL, ue_per_etudiants REAL, ue_per_cours REAL, ue_aut REAL, ects REAL, ue_niv TEXT)',
   'CREATE TABLE IF NOT EXISTS cours (cours_code TEXT, annee_scolaire TEXT, cours_nom TEXT, ue_num INTEGER)',
@@ -15,7 +15,7 @@ DI.migrerDroitInscription(db);
 const A = '2026-2027';
 db.prepare("INSERT INTO ue (ue_num, annee_scolaire, ue_nom, ue_code_fwb, section) VALUES (300, ?, 'Anatomie', '7531U32D1', 'TIM'), (301, ?, 'Physique', '7531U32D2', 'TIM'), (299, '2025-2026', 'Ancienne', 'X', 'TIM')").run(A, A);
 db.prepare("INSERT INTO organisation_ue VALUES (300, ?, 1, '2026-09-01', '2026-12-10', 0, 'TIM'), (301, ?, 1, '2027-02-01', '2027-06-10', 0, 'TIM'), (299, '2025-2026', 1, '2025-09-01', '2025-12-10', 0, 'TIM')").run(A, A);
-db.prepare("INSERT INTO etudiant (id, nom, prenom, date_naissance, matricule, di_exonere, di_motif) VALUES (1,'Zeller','Ana','2000-01-02','M1',1,'ris'),(2,'Bernard','Léa','1999-05-06','M2',0,null),(3,'Ancien','Paul','1990-01-01','M3',0,null)").run();
+db.prepare("INSERT INTO etudiant (id, nom, prenom, date_naissance, id_ecampus, di_exonere, di_motif) VALUES (1,'Zeller','Ana','2000-01-02','M1',1,'ris'),(2,'Bernard','Léa','1999-05-06','M2',0,null),(3,'Ancien','Paul','1990-01-01','M3',0,null)").run();
 db.prepare("INSERT INTO etudiant_inscription (etudiant_id, annee_scolaire, ue_num, num_organisation) VALUES (1,?,300,1),(1,?,301,1),(2,?,300,1),(3,'2025-2026',299,1)").run(A, A, A);
 let ok = 0, ko = 0;
 const t = (nom, c, d = '') => { if (c) { ok++; console.log('  ok   ' + nom); } else { ko++; console.log('  FAUX ' + nom + (d ? '  → ' + JSON.stringify(d).slice(0, 300) : '')); } };
