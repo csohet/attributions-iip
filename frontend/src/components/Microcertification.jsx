@@ -62,6 +62,11 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
 
   const e = m.etapes.find(x => x.n === vue) || m.etapes[0];
   const iE = m.etapes.indexOf(e);
+  /* LES ATTESTATIONS ET LE SUPPLÉMENT EUROPASS, EN PIÈCE : celles qui sont délivrées ; à défaut, un spécimen sans valeur. */
+  const pieces = async () => {
+    try { const n = (await appel(`${base}/apprenants`)).apprenants?.filter(a => a.attestation).length || 0;
+      setPdfAtt(await pdfMicro(`${base}/attestations${n ? '' : '?specimen=1'}`)); } catch (x) { informer(`❌ ${x.message}`); }
+  };
   const ues = (projet.dossiers || []).filter(d => d.type === 'ue');
   const manquants = m.europeens.filter(x => !x.ok);
 

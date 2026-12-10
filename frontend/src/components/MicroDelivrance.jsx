@@ -23,6 +23,14 @@ export function ApercuPiece({ html, titre, nomFichier, onClose }) {
 }
 
 const appel = appelMicro;
+/* LE DIPLÔME NUMÉRIQUE EUROPÉEN : un nuage aux douze étoiles du drapeau européen. */
+function NuageEurope({ taille = 22 }) {
+  const etoiles = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return [12 + 4.2 * Math.cos(a), 14.2 + 4.2 * Math.sin(a)]; });
+  return <svg width={taille} height={taille * 0.8} viewBox="0 0 24 19.2" aria-hidden="true">
+    <path d="M6.5 18.6h11.2a4.6 4.6 0 0 0 .5-9.2 6.2 6.2 0 0 0-11.9-.9A4.9 4.9 0 0 0 6.5 18.6z" fill="#003399" transform="translate(0 -0.4)" />
+    {etoiles.map(([x, y], i) => <circle key={i} cx={x} cy={y - 2.4} r="0.62" fill="#FFCC00" />)}
+  </svg>;
+}
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const nomDe = a => `${String(a.nom || '').toUpperCase()} ${a.prenom || ''}`.trim();
 
@@ -170,8 +178,8 @@ export function Delivrance({ projet, acquis, lecture, modele = false }) {
         <tbody>{delivres.map(a => <tr key={a.id}><td><b>{nomDe(a)}</b>{a.essai ? <span className="f-pastille o ml-2">essai</span> : null}</td><td className="whitespace-nowrap">{a.attestation.numero}</td><td className="whitespace-nowrap text-xs">{a.attestation.reference}</td>
           <td>{fr(a.attestation.delivree_le)}</td><td className="text-xs">{a.attestation.envoyee_le ? `le ${fr(a.attestation.envoyee_le)} à ${a.attestation.envoyee_a}` : a.email ? 'pas encore' : 'pas d’adresse'}</td>
           <td className="whitespace-nowrap"><button className="f-btn" style={{ padding: '3px 9px' }} title="Imprimer son attestation" onClick={() => imprimer(`?apprenants=${a.id}`)}><IconPrinter size={14} /></button>{' '}
-            <button className="f-btn" style={{ padding: '3px 9px' }} title="Le fichier EDC (diplôme numérique européen), à sceller dans l’outil de la Commission" onClick={() => edc(a)}>EDC</button></td></tr>)}</tbody></table>}
-      {delivres.length > 0 && <p className="text-xs text-slate-500 mt-2"><b>EDC</b> : le diplôme numérique européen de l’apprenant (Europass). Lucie compose le fichier ; on le scelle dans l’outil gratuit de la Commission européenne (European Digital Credentials Issuer), qui l’envoie dans le portefeuille Europass de l’apprenant — partageable, par exemple, sur LinkedIn.</p>}
+            <button className="f-btn" style={{ padding: '3px 9px' }} title="Son diplôme numérique européen (Europass) : télécharger le fichier, à sceller dans l’outil de la Commission européenne" aria-label="Diplôme numérique européen" onClick={() => edc(a)}><NuageEurope /></button></td></tr>)}</tbody></table>}
+      {delivres.length > 0 && <p className="text-xs text-slate-500 mt-2"><span className="inline-flex align-middle mr-1"><NuageEurope /></span><b>Le diplôme numérique européen</b> : en plus du PDF, chaque apprenant peut recevoir son attestation en version numérique, dans son espace Europass (le « portefeuille » européen gratuit), d’où il la montre à un employeur ou sur LinkedIn ; n’importe qui peut en vérifier l’authenticité. Le nuage télécharge le fichier de l’apprenant ; on le dépose dans l’outil gratuit de la Commission européenne (« European Digital Credentials Issuer »), qui y appose le sceau de l’Institut et l’envoie à l’apprenant.</p>}
     </Bloc>
     <AttenteDocuments actif={compose} titre="Composition des attestations et des Suppléments Europass" />
     {apercu && <Fenetre titre={`Attestations et Suppléments Europass — ${projet.nom}`} large="grande" hauteurFixe onFermer={() => { URL.revokeObjectURL(apercu); setApercu(null); }}
