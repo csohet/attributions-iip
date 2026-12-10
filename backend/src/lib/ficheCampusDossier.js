@@ -11,10 +11,12 @@ import { ficheDossier } from './dossiersFwb.js';
 import { envelopperDocument, piedGabaritPdf, BANDE_PIED_MM } from './document.js';
 import { STYLES_CAMPUS } from './correctionsTextes.js';
 import { logoCourant } from './identite.js';
+import db from '../db/index.js';
 import { piedDocument } from '../routes/parametres.js';
 import { rendrePdf } from '../services/pdf.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const demonstration = () => { try { return !!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'base_demonstration' AND valeur = '1'").get(); } catch { return false; } };
 const imageEA = (() => { const f = path.join(RACINE, 'assets', 'microcertification', 'enseignement-adultes.png');
   return existsSync(f) ? `data:image/png;base64,${readFileSync(f).toString('base64')}` : null; })();
 const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -54,7 +56,9 @@ export function htmlFicheCampus(id) {
   const F = d.fond || {};
   const ligne = (l, contenu) => (contenu ? `<div class="fc-ligne"><div class="l">${esc(l)}</div><div style="flex:1">${contenu}</div></div>` : '');
   const pastilles = (liste, classe = '') => (liste?.length ? `<div class="fc-pastilles">${liste.map(x => `<span class="${classe}">${esc(x)}</span>`).join('')}</div>` : '');
-  const logos = [logoCourant(), imageEA].filter(Boolean).map(src => `<img src="${src}" alt="">`).join('');
+  // Le logo de l'établissement, puis celui de l'Enseignement pour adultes — une seule fois : la base de démonstration (la dev)
+  // remplace le logo de l'établissement par celui de l'Enseignement pour adultes, et la fiche le montrait deux fois.
+  const logos = [...new Set([demonstration() ? null : logoCourant(), imageEA].filter(Boolean))].map(src => `<img src="${src}" alt="">`).join('');
   const entete = `<div class="cp-entete"><div style="flex:1"><div class="k">Dossier pédagogique · ${d.type === 'section' ? 'section' : 'unité d’enseignement'} · fiche d’analyse</div>
 <div class="t">${esc(d.libelle)}</div><div class="s">${esc(d.code)}</div></div>
 <div class="logos">${logos}</div></div>`;
