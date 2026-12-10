@@ -183,7 +183,7 @@ export default function ApercuDocuments({ onClose }) {
   useEffect(() => {
     setFeuille(null);
     const h = rendu?.html;
-    if (!h || edition || !/class="pied-lucie"/.test(h)) return undefined;
+    if (!h || edition || !/class="[^"]*\bpied-lucie\b/.test(h)) return undefined;
     let vivant = true; let url = null;
     fetch('/api/impression/pdf', { method: 'POST', headers: authHeaders(),
       body: JSON.stringify({ html: h, nom: rendu.nom || choisi?.libelle || 'piece',
@@ -194,7 +194,7 @@ export default function ApercuDocuments({ onClose }) {
     return () => { vivant = false; if (url) URL.revokeObjectURL(url); };
   }, [rendu, edition]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pdfVoulu = !!rendu?.html && !edition && /class="pied-lucie"/.test(rendu.html);
+  const pdfVoulu = !!rendu?.html && !edition && /class="[^"]*\bpied-lucie\b/.test(rendu.html);
 
   const groupes = useMemo(() => {
     const m = new Map();
