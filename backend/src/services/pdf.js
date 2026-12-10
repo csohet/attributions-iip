@@ -48,16 +48,23 @@ async function obtenirNavigateur() {
     if (navigateur.connected !== false) return navigateur;
     navigateur = null;
   }
-  const p = await chargerPuppeteer();
-  if (!p) throw new Error("Le module de rendu PDF n'est pas installé sur ce serveur.");
-  // protocolTimeout : c'est LUI qui plafonnait le rendu à 30 s par défaut.
-  // Un lot de plusieurs centaines de pages dépasse largement ce délai.
-  navigateur = await p.launch({
-    headless: true, timeout: 120000, protocolTimeout: 15 * 60 * 1000, args: ARGS,
-  });
-  navigateur.on('disconnected', () => { navigateur = null; });
-  return navigateur;
+  // UN SEUL LANCEMENT À LA FOIS : des rendus simultanés au premier appel lançaient chacun leur Chromium, et le serveur tombait.
+  if (lancement) return lancement;
+  lancement = (async () => {
+    const p = await chargerPuppeteer();
+    if (!p) throw new Error("Le module de rendu PDF n'est pas installé sur ce serveur.");
+    // protocolTimeout : c'est LUI qui plafonnait le rendu à 30 s par défaut.
+    // Un lot de plusieurs centaines de pages dépasse largement ce délai.
+    const n = await p.launch({
+      headless: true, timeout: 120000, protocolTimeout: 15 * 60 * 1000, args: ARGS,
+    });
+    n.on('disconnected', () => { if (navigateur === n) navigateur = null; });
+    navigateur = n;
+    return n;
+  })();
+  try { return await lancement; } finally { lancement = null; }
 }
+let lancement = null;
 
 /**
  * Le PDF est-il possible ici ? La réponse est mise en cache : inutile de
