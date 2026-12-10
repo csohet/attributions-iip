@@ -7,6 +7,7 @@ process.env.DB_PATH = path.join(dir, 'test.db');
 const { default: db, runSchema } = await import('../src/db/index.js');
 runSchema();
 for (const s of ['ALTER TABLE attribution ADD COLUMN en_conge INTEGER DEFAULT 0', 'ALTER TABLE utilisateur ADD COLUMN perimetre_toutes INTEGER',
+  'ALTER TABLE attribution ADD COLUMN remplace_attribution_id INTEGER',
   'CREATE TABLE IF NOT EXISTS utilisateur_section (utilisateur_id INTEGER, section_code TEXT)']) { try { db.exec(s); } catch { /* déjà là */ } }
 try { db.exec("INSERT INTO section (code) VALUES ('AESI'), ('TIM')"); } catch { /* */ }
 try { db.exec("INSERT INTO annee_scolaire (code, active) VALUES ('2026-2027', 1)"); } catch { /* */ }

@@ -1,4 +1,4 @@
-FROM node:20-bookworm-slim
+FROM node:26-bookworm-slim
 WORKDIR /app
 
 # poppler-utils fournit pdftotext : les dossiers pédagogiques publiés par la
@@ -28,11 +28,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpangocairo-1.0-0 libpango-1.0-0 libcairo2 libgtk-3-0 libx11-xcb1 \
     libxshmfence1 \
     poppler-utils tesseract-ocr tesseract-ocr-fra \
+    unzip \
     libreoffice-writer-nogui \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package.json ./
-RUN npm install --omit=dev --no-audit --no-fund
+# CHROME EST TÉLÉCHARGÉ EXPLICITEMENT, ET ESSAYÉ. Le postinstall de puppeteer peut
+# finir sans erreur et sans navigateur (constaté en 3.6.25x avec puppeteer 26 :
+# dossiers de cache vides, « Ce serveur ne sait pas produire de PDF » sur dev).
+# La cause : puppeteer 26 n'embarque plus d'extracteur ZIP et demande la commande
+# système « unzip » (installée plus haut), absente de l'image slim.
+# Le rendu d'une page de test fait échouer la construction plutôt que de livrer
+# une image sans PDF.
+RUN npm install --omit=dev --no-audit --no-fund \
+    && npx --no-install puppeteer browsers install chrome \
+    && node --input-type=module -e "import p from 'puppeteer'; const b = await p.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] }); const pg = await b.newPage(); await pg.setContent('<p>essai</p>'); const pdf = await pg.pdf(); await b.close(); console.log('Chrome OK, PDF de test : ' + pdf.length + ' octets');"
 COPY . .
 RUN mkdir -p /app/data
 

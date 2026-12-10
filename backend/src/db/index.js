@@ -27,7 +27,10 @@ try {
   db.function('lucie_geste', { deterministic: false }, () => gesteCourant());
   // « NOM Prénom » d'un compte, dans une requête : la règle de lib/nom.js, adresse comprise.
   db.function('lucie_nom_compte', { deterministic: true }, (nom, email) => nomEcranDuCompte(nom, email) || null);
-} catch {
+} catch (e) {
+  // Le repli ne doit jamais être silencieux : depuis Node 22.5, node:sqlite existe et le serveur démarrerait
+  // sur un autre moteur sans que personne le sache.
+  console.warn(`[db] better-sqlite3 indisponible (${e?.message || e}) : repli sur node:sqlite.`);
   const { DatabaseSync } = await import('node:sqlite');
   const inner = new DatabaseSync(DB_PATH);
   inner.exec('PRAGMA foreign_keys = ON');

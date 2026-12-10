@@ -26,6 +26,7 @@ import { galerie } from './galerieDocuments.js';
 import { composerSpecimen, SPECIMENS } from './specimens.js';
 import { piedGabaritPdf } from './document.js';
 import { piedDocument } from '../routes/parametres.js';
+import { apposerMentionIa, reserverMentionIa } from './mentionIa.js';
 
 const esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /* Les couleurs du kit (le cyan du logo ne sert plus qu'au L de la couverture). */
@@ -490,7 +491,7 @@ export async function rendreMiniGuidePdf(m, images = {}) {
   const morceaux = [
     { html: couverture(m), pageCss: true, delaiMs: 10 * 60 * 1000 },
     ...m.rubriques.map((r, i) => ({ html: joindre(chapitre(r, i, dims), images), ...corpsOpts })),
-    ...(m.aideMemoire === false ? [] : [{ html: aideMemoire(m), ...corpsOpts }]),
+    ...(m.aideMemoire === false ? [] : [{ html: reserverMentionIa(aideMemoire(m)), ...corpsOpts }]),
   ];
   const rendus = await rendrePdfs(morceaux, {}, 2);
   const doc = await PDFDocument.create();
@@ -507,7 +508,7 @@ export async function rendreMiniGuidePdf(m, images = {}) {
     pg.drawText(t, { x: width - mm(18) - police.widthOfTextAtSize(t, 6.5), y: mm(10.4), size: 6.5, font: police, color: hex('#3F4652') });
   });
   doc.setTitle(`Lucie — ${m.titre || "mode d'emploi"}`);
-  return Buffer.from(await doc.save());
+  return apposerMentionIa(await doc.save(), { basMm: 27, droiteMm: 18 });
 }
 
 async function composerGuidePdf(role, voir, images = {}) {
@@ -522,13 +523,13 @@ async function composerGuidePdf(role, voir, images = {}) {
     { html: couverture(m), pageCss: true, delaiMs: 10 * 60 * 1000 },
     { html: motDeLaDirection(), ...corpsOpts },
     ...m.rubriques.map((r, i) => ({ html: joindre(chapitre(r, i, dims), images), ...corpsOpts })),
-    { html: aideMemoire(m), ...corpsOpts },
+    { html: reserverMentionIa(aideMemoire(m)), ...corpsOpts },
   ];
   // Les annexes : pas pour la version enseignants.
   const avecAnnexes = !(m.publics && m.publics.length === 1 && m.publics[0] === 'ens');
   const annee = anneeDuJour();
   const spec = avecAnnexes ? await rendreSpecimens(annee) : { liste: [], pdfs: [] };
-  if (avecAnnexes) morceaux.push({ html: annexeCatalogue(), ...corpsOpts }, { html: annexeSpecimensIntro(spec.liste, annee), ...corpsOpts });
+  if (avecAnnexes) morceaux.push({ html: annexeCatalogue(), ...corpsOpts }, { html: reserverMentionIa(annexeSpecimensIntro(spec.liste, annee)), ...corpsOpts });
   const ANN = avecAnnexes ? [{ n: 'A', l: 'Annexe A — Les pièces que Lucie produit' }, { n: 'B', l: 'Annexe B — Spécimens' }] : [];
   // 2. Le sommaire se compte d'abord (pages provisoires), puis se refait avec les vraies pages.
   const brouillon = sommaire(m, m.rubriques.map(() => '00'), '00', ANN.map(x => ({ ...x, p: '00' })));
@@ -567,5 +568,6 @@ async function composerGuidePdf(role, voir, images = {}) {
     pg.drawText(t, { x: width - mm(18) - police.widthOfTextAtSize(t, taille), y: mm(10.4), size: taille, font: police, color: hex('#3F4652') });
   });
   doc.setTitle("Lucie — mode d'emploi");
-  return { pdf: Buffer.from(await doc.save()), nom: `Lucie_mode_emploi_${m.version}` };
+  const pdf = await apposerMentionIa(await doc.save(), { basMm: 27, droiteMm: 18, page: debutSpecimens - 1 });
+  return { pdf, nom: `Lucie_mode_emploi_${m.version}` };
 }

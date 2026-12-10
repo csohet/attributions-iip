@@ -21,6 +21,7 @@ import { FAMILLES, PIECES as PIECES_CODEES, codeListe } from '../lib/codesPieces
 import { RAPPORTS } from './rapports.js';
 import { piedDocument } from './parametres.js';
 import { protegerSignature } from '../lib/protectionSignature.js';
+import { apposerMentionIa, reserverMentionIa } from '../lib/mentionIa.js';
 import { logoCourant } from '../lib/identite.js';
 
 const r = express.Router();
@@ -288,7 +289,9 @@ r.post('/pdf', authRequired, async (req, res) => {
   if (!req.body?.html) return res.status(400).json({ error: 'document requis' });
   // LA SIGNATURE NE SORT JAMAIS NUE (lib/protectionSignature.js) : le PDF
   // porte le même fac-similé que le courriel.
-  const { htmlSigne: html } = await protegerSignature(req.body.html, { piece: nom || 'Document', destinataire: destinataire_nom || null });
+  const mentionIa = !!req.body?.mention_ia && !!pied;
+  const { htmlSigne: htmlProtege } = await protegerSignature(req.body.html, { piece: nom || 'Document', destinataire: destinataire_nom || null });
+  const html = mentionIa ? reserverMentionIa(htmlProtege) : htmlProtege;
 
   try {
     // LE PIED SUR CHAQUE FEUILLE. En HTML il ne peut être qu'à la fin du
@@ -319,6 +322,7 @@ r.post('/pdf', authRequired, async (req, res) => {
       for (const b of [couv, pdf]) { const d = await PDFDocument.load(b); (await doc.copyPages(d, d.getPageIndices())).forEach(pg => doc.addPage(pg)); }
       pdf = Buffer.from(await doc.save());
     }
+    if (mentionIa) pdf = await apposerMentionIa(pdf, { basMm: margeBasse, droiteMm: 15 });
     const fichier = String(nom || 'document').replace(/[^A-Za-z0-9_.-]/g, '_');
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${fichier}.pdf"`);

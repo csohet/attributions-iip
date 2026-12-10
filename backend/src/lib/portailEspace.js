@@ -6,6 +6,7 @@
  * sections, l'année active), les frais de `calculerFrais` (la note de frais), le QR de paiement de `qrSvg` sur la charge
  * EPC du virement — les mêmes chiffres que la fiche et la note de frais. Lucie dépose, le portail affiche.
  */
+import { montantExigible } from './etalement.js';
 import db from '../db/index.js';
 import { composerPAE, donneesCapitalisation } from '../routes/etudiants.js';
 import { sigleVA } from './valorisation.js';
@@ -126,9 +127,11 @@ export async function fraisPortail(e, annee) {
    « Mes frais » n'est pas ouvert à l'étudiant : c'est la raison du refus, il doit la lire. Rien à payer : null. */
 export async function detteEtudiant(e, annee) {
   let f; try { f = calculerFrais(e.id, annee); } catch { return null; }
-  if (!f || !(f.restant > 0.004)) return null;
+  // Un plan de paiement suivi : en ordre. Seules les échéances en retard ferment les documents.
+  const du = f ? montantExigible(f) : 0;
+  if (!(du > 0.004)) return null;
   const v = f.virement || {};
-  return { annee, montant: f.restant, iban: v.iban || null, beneficiaire: v.beneficiaire || null, communication: v.communication || null,
+  return { annee, montant: du, iban: v.iban || null, beneficiaire: v.beneficiaire || null, communication: v.communication || null,
     qr: v.epc ? await qrSvg(v.epc, 180) : null };
 }
 

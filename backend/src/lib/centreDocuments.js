@@ -129,7 +129,8 @@ export async function composerCentre(id, code, { apercu = false, donnees = null 
      l'écran du portail. L'aperçu de la direction voit la même chose que l'étudiant. */
   {
     let reste = 0;
-    try { reste = Number((await import('../routes/fraisScolarite.js')).calculerFrais(id, annee)?.restant) || 0; } catch { reste = 0; }
+    // Un plan de paiement suivi : en ordre ; seules les échéances en retard comptent.
+    try { reste = (await import('./etalement.js')).montantExigible((await import('../routes/fraisScolarite.js')).calculerFrais(id, annee)); } catch { reste = 0; }
     if (reste > 0.004) return { statut: 402, erreur: `Vous n’avez pas régularisé vos impayés : vous êtes redevable de ${reste.toFixed(2).replace('.', ',')} €. Vos documents s’ouvriront dès le paiement reçu.` };
   }
   if (!apercu && delivrees(id, code, annee) >= MAX) {
