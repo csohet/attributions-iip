@@ -59,10 +59,16 @@ t('le coussin des sept sections : 18.782 €', x.sections.filter(y => GUIDE[y.se
 t("la réserve d'investissement de l'Optométrie : 10.000 €", x.sections.find(y => y.section === 'Optométrie').reserve_invest === 10000);
 
 console.log('\nFonctionnement ou investissement (A.6) : le prix UNITAIRE HT contre le seuil');
-t('499,99 € HT → fonctionnement', nature(499.99, 500) === 'fonctionnement');
-t('500,00 € HT → investissement', nature(500, 500) === 'investissement');
-t('10 × 100 € HT (1.000 € au total) → fonctionnement : c’est le prix unitaire qui compte', nature(100, 500) === 'fonctionnement');
-t('le seuil se règle : 499,99 € avec un seuil à 400 € → investissement', nature(499.99, 400) === 'investissement');
+// Depuis 3.5.507 la catégorie décide : un groupe d'équipement est de l'investissement dès que l'unité atteint le seuil,
+// tout autre groupe du fonctionnement ; sans catégorie, fonctionnement sauf plusieurs unités qui atteignent chacune le seuil.
+const EQUIP = { groupe: 'Matériel informatique et audiovisuel' };
+t('499,99 € HT (équipement) → fonctionnement', nature(499.99, 500, EQUIP) === 'fonctionnement');
+t('500,00 € HT (équipement) → investissement', nature(500, 500, EQUIP) === 'investissement');
+t('10 × 100 € HT (1.000 € au total) → fonctionnement : c’est le prix unitaire qui compte', nature(100, 500, { ...EQUIP, quantite: 10 }) === 'fonctionnement');
+t('le seuil se règle : 499,99 € avec un seuil à 400 € → investissement', nature(499.99, 400, EQUIP) === 'investissement');
+t('600 € HT hors groupe d’équipement → fonctionnement', nature(600, 500, { groupe: 'Fournitures' }) === 'fonctionnement');
+t('sans catégorie : une unité à 600 € → fonctionnement', nature(600, 500) === 'fonctionnement');
+t('sans catégorie : deux unités à 600 € → investissement', nature(600, 500, { quantite: 2 }) === 'investissement');
 
 console.log('\nLe périmètre d’une coordination — par les routes');
 const express = (await import('express')).default;

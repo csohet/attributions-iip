@@ -1,5 +1,5 @@
 # LE PORTAIL DES ÉTUDIANTS — une image à part, qui ne contient que le dossier portail/ (aucune ligne de Lucie).
-FROM node:20-bookworm-slim
+FROM node:26-bookworm-slim
 WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev --no-audit --no-fund

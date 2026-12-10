@@ -7,7 +7,7 @@ const db = (await import('../src/db/index.js')).default;
 for (const s of ['CREATE TABLE IF NOT EXISTS etudiant (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT, id_ecampus TEXT, titre TEXT, adresse TEXT, cp TEXT, localite TEXT, email_ecole TEXT, section_rattachement TEXT)',
   'CREATE TABLE IF NOT EXISTS etudiant_inscription (etudiant_id INTEGER, annee_scolaire TEXT, ue_num INTEGER, num_organisation INTEGER, resultat TEXT)',
   'CREATE TABLE IF NOT EXISTS deliberation_resultat (etudiant_id INTEGER, ue_num INTEGER, annee_scolaire TEXT, session INTEGER, resultat TEXT, points REAL)',
-  'CREATE TABLE IF NOT EXISTS deliberation_seance (id INTEGER PRIMARY KEY, ue_num INTEGER, annee_scolaire TEXT, session INTEGER, num_organisation INTEGER, cloturee INTEGER, publie_le TEXT, president_nom TEXT)',
+  'CREATE TABLE IF NOT EXISTS deliberation_seance (id INTEGER PRIMARY KEY, ue_num INTEGER, annee_scolaire TEXT, session INTEGER, num_organisation INTEGER, cloturee INTEGER, publie_le TEXT, en_ligne_le TEXT, en_ligne_par TEXT, president_nom TEXT)',
   'CREATE TABLE IF NOT EXISTS ue (ue_num INTEGER, annee_scolaire TEXT, ue_nom TEXT, section TEXT, hors_cursus INTEGER)',
   'CREATE TABLE IF NOT EXISTS attribution (id INTEGER PRIMARY KEY, ue_num INTEGER, annee_scolaire TEXT, professeur_id INTEGER, type_cours TEXT, code_cours TEXT)',
   'CREATE TABLE IF NOT EXISTS professeur (id INTEGER PRIMARY KEY, nom TEXT, prenom TEXT)',
@@ -29,6 +29,8 @@ db.prepare("INSERT INTO etudiant_inscription VALUES (1, ?, 300, 1, 'refuse'), (1
 db.prepare("INSERT INTO deliberation_resultat VALUES (1, 300, ?, 1, 'ajourne', 8), (1, 300, ?, 2, 'refuse', 7), (1, 301, ?, 1, 'ajourne', 8), (1, 302, ?, 2, 'refuse', 6), (1, 303, ?, 2, 'refuse', 6)").run(A, A, A, A, A);
 db.prepare("INSERT INTO deliberation_seance (ue_num, annee_scolaire, session, num_organisation, cloturee, publie_le, president_nom) VALUES (300, ?, 2, 0, 1, ?, 'SOHET Charles'), (301, ?, 1, 0, 1, ?, null), (302, ?, 2, 0, 1, ?, null), (303, ?, 2, 1, 1, ?, null)")
   .run(A, moins(1) + ' 10:00:00', A, moins(1), A, moins(20), A, moins(1));
+// Seul ce qui est mis en ligne (bouton nuage, en_ligne_le) se conteste depuis l'espace étudiant.
+db.prepare('UPDATE deliberation_seance SET en_ligne_le = publie_le WHERE publie_le IS NOT NULL').run();
 const e = db.prepare('SELECT * FROM etudiant WHERE id = 1').get();
 const o = R.offreRecours(e, A);
 const de = n => o.refus.find(r => r.ue_num === n);
