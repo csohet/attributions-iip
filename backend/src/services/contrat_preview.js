@@ -309,7 +309,7 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
   }).join('');
   // La charge de chaque période : une ligne de l'année y compte pour son ETP, une ligne d'une seule période pour son ETP de période.
   const chargeDe = q => lignesCharge.filter(l => l.sem === 40 || l.sem === q).map(l => l.sem === 40 ? l.etpAn : l.etpPer);
-  const dire = parts => parts.length > 1 ? `${parts.map(f2).join(' + ')} = <b>${f2(parts.reduce((x, y) => x + y, 0))} ETP</b>` : `<b>${f2(parts[0] || 0)} ETP</b>`;
+  const dire = parts => !parts.length || parts.every(x => !(x > 0.0049)) ? 'aucune charge' : parts.length > 1 ? `${parts.map(f2).join(' + ')} = <b>${f2(parts.reduce((x, y) => x + y, 0))} ETP</b>` : `<b>${f2(parts[0] || 0)} ETP</b>`;
   const parPeriode = partielles.length
     ? `<p><b>Charge période par période :</b> septembre à décembre (16 semaines) ${dire(chargeDe(16))} · janvier à juin (24 semaines) ${dire(chargeDe(24))}.</p>` : '';
   const denoms = [...new Set(lignesCharge.map(l => l.denom))];
