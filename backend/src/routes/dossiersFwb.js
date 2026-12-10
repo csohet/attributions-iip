@@ -94,6 +94,7 @@ function parLeLien(req, res) {
 }
 const publique = fn => async (req, res) => { const id = parLeLien(req, res); if (id == null) return; try { await fn(id, lireProjet(id), req, res); } catch (e) { erreur(res, e); } };
 r.get('/public/:jeton', publique((id, p, req, res) => res.json(p)));
+r.get('/public/:jeton/accueil', publique((id, p, req, res) => res.json({ liste: listeMicro().filter(x => x.id === id), etapes: ETAPES_KIT() })));
 r.get('/public/:jeton/micro', publique((id, p, req, res) => res.json(lireMicro(id, p))));
 r.get('/public/:jeton/apprenants', publique((id, p, req, res) => res.json(etatDelivrance(id))));
 r.get('/public/:jeton/micro/cahier', publique(async (id, p, req, res) => res.json({ html: await documentCahier(id, p) })));

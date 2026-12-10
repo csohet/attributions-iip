@@ -57,16 +57,16 @@ async function appel(url, opts = {}) {
   return j;
 }
 const date = d => (d ? new Date(d.replace(' ', 'T') + (d.length <= 19 ? 'Z' : '')).toLocaleDateString('fr-BE') : '');
-const PHASE = n => (n <= 4 ? 1 : n <= 6 ? 2 : 3);
+export const PHASE = n => (n <= 4 ? 1 : n <= 6 ? 2 : 3);
 
-function Hero({ titre, sous, kicker = 'Réseau FeLSI · kit opérationnel' }) {
+export function Hero({ titre, sous, kicker = 'Réseau FeLSI · kit opérationnel' }) {
   return <div className="f-hero">
     <img src="/felsi/logo-blanc.png" alt="FeLSI" />
     <div className="relative"><div className="k">{kicker}</div><div className="t">{titre}</div><div className="trait" /><div className="s">{sous}</div></div>
   </div>;
 }
 
-function LeKit({ etapes }) {
+export function LeKit({ etapes }) {
   return <div className="space-y-5">
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {[['L’établissement certifie', 'L’établissement d’enseignement pour adultes est l’organisme certificateur. Le partenaire de formation co-organise : il n’est pas certificateur.'],
