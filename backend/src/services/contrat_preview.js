@@ -38,7 +38,7 @@ export function genererTemplate() {
   .bande .k { font-size: 6.8pt; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; color: #0E7EC8; margin-bottom: 1.5mm; }
   .bande .t { font-size: 17pt; font-weight: 700; color: #002855; line-height: 1.15; margin-bottom: 2mm; }
   .bande .s { font-size: 9pt; color: #5E6B7A; }
-  .bande .haut img { height: 13mm; width: auto; flex: none; }
+  .bande .haut img { height: 13mm; width: auto; flex: none; mix-blend-mode: multiply; }   /* un logo à fond blanc prend la couleur de la bande */
   .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; border-top: 0.6pt solid #C9D6E3; padding-top: 4mm; }
   .partie-label { font-size: 6.8pt; font-weight: 700; color: #0E7EC8; text-transform: uppercase; letter-spacing: .18em; margin-bottom: 1.2mm; }
   .partie-nom { font-weight: 700; font-size: 10pt; color: #002855; }
