@@ -202,7 +202,7 @@ export default function PreviewModal({ html, titre = 'Document', sousTitre, nomF
      le temps de la composition — et c'est ce PDF qu'on imprime. Une pièce sans
      pied (le diplôme, qui a sa propre page) reste en HTML ; un serveur sans
      moteur PDF aussi. */
-  const avecPied = /class="pied-lucie"/.test(html || '') && pdf?.pied !== false;
+  const avecPied = /class="[^"]*\bpied-lucie\b/.test(html || '') && pdf?.pied !== false;
   const orientationPdf = pdf?.orientation
     || (/size:\s*A4\s+landscape/.test(html || '') ? 'paysage' : 'portrait');
   const [feuille, setFeuille] = useState(null);       // URL du PDF composé
