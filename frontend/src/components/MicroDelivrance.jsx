@@ -9,7 +9,7 @@ import { IconPlus, IconTrash, IconPrinter, IconSend, IconCertificate, IconSearch
 import { appelMicro, estPublic, pdfMicro } from '../lib/microAppel.js';
 import { informer, demander } from '../lib/dialogue.jsx';
 import PreviewModal, { PagesPdf } from './PreviewModal.jsx';
-import { Fenetre, OutilFenetre } from './ui.jsx';
+import { Fenetre, OutilFenetre, Encadre } from './ui.jsx';
 import AttenteDocuments from './AttenteDocuments.jsx';
 
 /** L'aperçu d'une pièce : dans Lucie, l'aperçu habituel (PDF serveur) ; sur la page publique du modèle, la pièce elle-même, imprimable. */
@@ -112,6 +112,7 @@ export function Delivrance({ projet, acquis, lecture, modele = false }) {
   const { etat, faire } = useDelivrance(projet.id);
   const [apercu, setApercu] = useState(null);
   const [compose, setCompose] = useState(false);
+  const [nuage, setNuage] = useState(null);
   if (!etat) return <p className="text-sm text-slate-400">Chargement…</p>;
   const noter = (a, i) => {
     const v = a.evaluation[i];
@@ -178,10 +179,24 @@ export function Delivrance({ projet, acquis, lecture, modele = false }) {
         <tbody>{delivres.map(a => <tr key={a.id}><td><b>{nomDe(a)}</b>{a.essai ? <span className="f-pastille o ml-2">essai</span> : null}</td><td className="whitespace-nowrap">{a.attestation.numero}</td><td className="whitespace-nowrap text-xs">{a.attestation.reference}</td>
           <td>{fr(a.attestation.delivree_le)}</td><td className="text-xs">{a.attestation.envoyee_le ? `le ${fr(a.attestation.envoyee_le)} à ${a.attestation.envoyee_a}` : a.email ? 'pas encore' : 'pas d’adresse'}</td>
           <td className="whitespace-nowrap"><button className="f-btn" style={{ padding: '3px 9px' }} title="Imprimer son attestation" onClick={() => imprimer(`?apprenants=${a.id}`)}><IconPrinter size={14} /></button>{' '}
-            <button className="f-btn" style={{ padding: '3px 9px' }} title="Son diplôme numérique européen (Europass) : télécharger le fichier, à sceller dans l’outil de la Commission européenne" aria-label="Diplôme numérique européen" onClick={() => edc(a)}><NuageEurope /></button></td></tr>)}</tbody></table>}
+            <button className="f-btn" style={{ padding: '3px 9px' }} title="Son diplôme numérique européen (Europass) : télécharger le fichier, à sceller dans l’outil de la Commission européenne" aria-label="Diplôme numérique européen" onClick={() => setNuage(a)}><NuageEurope /></button></td></tr>)}</tbody></table>}
       {delivres.length > 0 && <p className="text-xs text-slate-500 mt-2"><span className="inline-flex align-middle mr-1"><NuageEurope /></span><b>Le diplôme numérique européen</b> : en plus du PDF, chaque apprenant peut recevoir son attestation en version numérique, dans son espace Europass (le « portefeuille » européen gratuit), d’où il la montre à un employeur ou sur LinkedIn ; n’importe qui peut en vérifier l’authenticité. Le nuage télécharge le fichier de l’apprenant ; on le dépose dans l’outil gratuit de la Commission européenne (« European Digital Credentials Issuer »), qui y appose le sceau de l’Institut et l’envoie à l’apprenant.</p>}
     </Bloc>
     <AttenteDocuments actif={compose} titre="Composition des attestations et des Suppléments Europass" />
+    {nuage && <Fenetre titre={`Le diplôme numérique européen — ${nomDe(nuage)}`} large="moyenne" onFermer={() => setNuage(null)}
+      pied={<><button className="bouton" onClick={() => setNuage(null)}>Fermer</button>
+        <button className="bouton bouton-fort" onClick={() => edc(nuage)}>Télécharger le fichier pour l’outil européen</button></>}>
+      <div className="space-y-3 text-sm leading-relaxed">
+        <p><b>Ce que c’est.</b> En plus du PDF, l’apprenant peut recevoir son attestation en version numérique, dans son espace Europass gratuit (le « portefeuille » européen). Il la montre ensuite à un employeur ou sur LinkedIn, et n’importe qui en vérifie l’authenticité en un clic.</p>
+        <p><b>Comment ça marche, en trois temps.</b></p>
+        <ol className="list-decimal pl-5 space-y-1">
+          <li>Lucie prépare le <b>fichier de l’apprenant</b> (le bouton ci-dessous). <b>Ce fichier ne s’ouvre pas</b> sur l’ordinateur : il n’est pas fait pour être lu par une personne, mais par l’outil européen.</li>
+          <li>L’école le dépose dans l’outil gratuit de la Commission européenne, <i>European Digital Credentials Issuer</i>, avec son compte et son <b>sceau électronique</b>.</li>
+          <li>L’outil y appose le sceau de l’Institut et l’envoie dans l’espace Europass de l’apprenant, qui reçoit un courriel.</li>
+        </ol>
+        <Encadre etat="surveiller"><b>Pas encore en service.</b> L’Institut n’a pas encore de compte dans l’outil européen ni de sceau électronique ; tant qu’ils n’existent pas, le fichier ne sert à rien. Le PDF et le QR, eux, fonctionnent dès aujourd’hui.</Encadre>
+      </div>
+    </Fenetre>}
     {apercu && <Fenetre titre={`Attestations et Suppléments Europass — ${projet.nom}`} large="grande" hauteurFixe onFermer={() => { URL.revokeObjectURL(apercu); setApercu(null); }}
       outils={<OutilFenetre Icone={IconPrinter} titre="Télécharger le PDF" href={apercu} download={`Microcertification — ${projet.nom}.pdf`} />}>
       <PagesPdf url={apercu} titre="Attestations et Suppléments Europass" /></Fenetre>}
