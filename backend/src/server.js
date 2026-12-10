@@ -3592,6 +3592,7 @@ try { (await import('./lib/gardeNotes.js')).poserGardeNotes(db); } catch (e) { c
 try { (await import('./lib/etudiantUnique.js')).poserNormalisationRN(db); } catch (e) { console.error('[migration] rn_norm :', e.message); }
 // Les intitulés d'UE abîmés par l'import du dossier pédagogique, rétablis une fois.
 try { reparerNomsAbimes(); } catch (e) { console.error('[ue] intitulés :', e.message); }
+try { (await import('./lib/organisationsManquantes.js')).reparerOrganisationsManquantes(); } catch (e) { console.error('[organisations] fiches :', e.message); }
 try { retirerSousPointsDoublons(); } catch (e) { console.error('[acquis] sous-points :', e.message); }
 /* Les deux refus restés sans inscription après le retrait de 297 et 298 du PAE de Noelle YOUGUET, réorientée en AeSI. Une fois, ces deux lignes seulement : ailleurs, le retrait forcé emporte désormais la décision. */
 try {

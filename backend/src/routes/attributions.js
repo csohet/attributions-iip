@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import { copierOrganisation } from '../lib/organisationsManquantes.js';
 import { Router } from 'express';
 import db from '../db/index.js';
 import { anneeDeTravail } from '../helpers/annee.js';
@@ -1668,6 +1669,8 @@ r.post('/reouvrir', authRequired, roleRequired('admin', 'editeur', 'coordination
     }
   });
   tx();
+  // La nouvelle organisation reçoit sa fiche (dates…), reprise de l'organisation d'origine.
+  try { copierOrganisation(Number(ue_num), section, annee, Number(srcOrg), nouvelleOrg); } catch (e) { console.error('[reouvrir] organisation :', e.message); }
 
   res.status(201).json({ ok: true, num_organisation: nouvelleOrg, created });
 });
