@@ -16,7 +16,7 @@
  * politesse : on ne montre pas ce qui sera refusé.
  */
 import { useState, useEffect } from 'react';
-import { authHeaders, getUser, isAuthenticated } from './api.js';
+import { authHeaders, getUser, isAuthenticated, estAccesCode } from './api.js';
 import { droitEffectif, usePlafonds } from './modules.js';
 
 let cache = null;
@@ -50,6 +50,7 @@ const NIVEAU_DIRECTION = ['admin', 'directeur', 'directeur_adjoint'];
  *  quelle. La coordination n'y passe jamais : le serveur lui répond
  *  « validation requise », et aucun de ces écrans ne dépose de demande. */
 export function passeRole(roles, user = getUser()) {
+  if (estAccesCode()) return false;   // la page /microcertification par le code : aucun rôle de Lucie
   const role = user?.role;
   if (!role) return false;
   if (roles.includes(role)) return true;

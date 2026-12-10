@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconPlus, IconTrash, IconPrinter, IconSend, IconCertificate, IconSearch } from '@tabler/icons-react';
 import { appelMicro, estPublic, pdfMicro } from '../lib/microAppel.js';
+import { estAccesCode } from '../lib/api.js';
 import { informer, demander } from '../lib/dialogue.jsx';
 import PreviewModal, { PagesPdf } from './PreviewModal.jsx';
 import { Fenetre, OutilFenetre, Encadre } from './ui.jsx';
@@ -70,12 +71,12 @@ export function Apprenants({ projet, lecture }) {
 
   return <div className="space-y-4">
     {!lecture && <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-      <Bloc titre="Un étudiant de Lucie" sous="Son identité est reprise de sa fiche">
+      {!estAccesCode() && <Bloc titre="Un étudiant de Lucie" sous="Son identité est reprise de sa fiche">
         <label className="f-champ"><span><IconSearch size={13} className="inline" /> Nom, prénom ou matricule</span><input value={q} onChange={e => setQ(e.target.value)} data-reponses="non" placeholder="au moins deux lettres" /></label>
         <div className="mt-2">{trouves.map(e => <div key={e.id} className="flex items-center gap-2 py-1.5 border-b border-slate-100 text-sm">
           <span className="flex-1">{String(e.nom || '').toUpperCase()} {e.prenom}</span>
           <button className="f-btn" style={{ padding: '4px 10px' }} onClick={() => ajouterLucie(e.id)}><IconPlus size={14} /> Ajouter</button></div>)}</div>
-      </Bloc>
+      </Bloc>}
       <Bloc titre="Une personne du partenaire" sous="Seulement ce que l’attestation imprime : nom, naissance, adresse pour l’envoi"
         actions={<button className="f-btn fort" disabled={!neuf.nom.trim()} onClick={ajouter}><IconPlus size={15} /> Ajouter</button>}>
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
@@ -173,7 +174,7 @@ export function Delivrance({ projet, acquis, lecture, modele = false }) {
       <div className="flex flex-wrap gap-2 mb-3">
         {!lecture && <button className="f-btn" onClick={() => imprimer('?specimen=1')}><IconPrinter size={15} /> Spécimen (sans valeur)</button>}
         <button className="f-btn" disabled={!delivres.length} onClick={() => imprimer()}><IconPrinter size={15} /> Imprimer les attestations ({delivres.length})</button>
-        {!lecture && !modele && <button className="f-btn" disabled={!delivres.length} onClick={envoyer}><IconSend size={15} /> Envoyer par courriel</button>}
+        {!lecture && !modele && !estAccesCode() && <button className="f-btn" disabled={!delivres.length} onClick={envoyer}><IconSend size={15} /> Envoyer par courriel</button>}
       </div>
       {delivres.length > 0 && <table className="f-table"><thead><tr><th>Apprenant</th><th>Numéro</th><th>Référence (QR)</th><th>Délivrée le</th><th>Envoyée</th><th /></tr></thead>
         <tbody>{delivres.map(a => <tr key={a.id}><td><b>{nomDe(a)}</b>{a.essai ? <span className="f-pastille o ml-2">essai</span> : null}</td><td className="whitespace-nowrap">{a.attestation.numero}</td><td className="whitespace-nowrap text-xs">{a.attestation.reference}</td>

@@ -91,13 +91,13 @@ export function LeKit({ etapes }) {
   </div>;
 }
 
-export default function Microcertifications() {
+export default function Microcertifications({ felsi = false } = {}) {
   const [face, setFace] = useState(() => new URLSearchParams(window.location.search).get('face') || 'mc');
   const [donnees, setDonnees] = useState(null);
   const [choisi, setChoisi] = useState(null);
   const [projet, setProjet] = useState(null);
   const [ouvert, setOuvert] = useState(null);
-  const direction = passeRole('admin');
+  const direction = passeRole('admin') || felsi;
   const lire = useCallback(() => appel('/api/dossiers-fwb/micro').then(setDonnees).catch(e => informer(`❌ ${e.message}`)), []);
   useEffect(() => { lire(); }, [lire]);
   useEffect(() => {
@@ -133,13 +133,14 @@ export default function Microcertifications() {
           <div className="s">{estModele ? 'Les neuf étapes du kit franchies, des apprenants fictifs évalués, leurs attestations et Suppléments Europass en spécimen' : `créée par ${projet.cree_par || '—'} le ${date(projet.cree_le)}`}</div></div>
         <div className="relative flex gap-2">
           <button className="f-btn" onClick={() => { setChoisi(null); lire(); }}><IconArrowLeft size={15} /> Mes microcertifications</button>
-          {direction && <button className="f-btn" onClick={renommer}>Renommer</button>}
+          {direction && !(felsi && estModele) && <button className="f-btn" onClick={renommer}>Renommer</button>}
           {direction && !estModele && <button className="f-btn" onClick={supprimer} aria-label="Supprimer"><IconTrash size={15} /></button>}
         </div>
       </div>
-      {estModele && direction && <LienFelsi projetId={projet.id} />}
-      {estModele && <div className="f-condition"><span><b>Le modèle se parcourt de bout en bout</b> : chaque étape montre ce qui a été écrit, coché et produit. La direction le corrige ici, comme toute microcertification ; la FeLSI le lit par son lien, en lecture. Les apprenants sont fictifs ; leurs attestations restent des spécimens, sans valeur et absentes du registre des pièces authentiques.</span></div>}
-      <Microcertification projet={projet} onProjet={setProjet} lecture={!direction} onOuvrir={setOuvert} MotsCles={MotsCles} />
+      {estModele && direction && !felsi && <LienFelsi projetId={projet.id} />}
+      {estModele && <div className="f-condition"><span><b>Le modèle se parcourt de bout en bout</b> : chaque étape montre ce qui a été écrit, coché et produit. {felsi ? 'Il se consulte en lecture ; « Nouvelle microcertification » permet d’en créer une à vous, pour essayer.' : 'La direction le corrige ici, comme toute microcertification ; la FeLSI le lit par la page /microcertification et son code, en lecture.'} Les apprenants sont fictifs ; leurs attestations restent des spécimens, sans valeur et absentes du registre des pièces authentiques.</span></div>}
+      {felsi && !estModele && <div className="f-condition"><span><b>Votre microcertification d’essai</b> : tout s’y enregistre comme dans un établissement ; ses attestations restent des spécimens, avec une signature et un cachet inventés, et rien n’est envoyé.</span></div>}
+      <Microcertification projet={projet} onProjet={setProjet} lecture={!direction || (felsi && estModele)} onOuvrir={setOuvert} MotsCles={MotsCles} />
       {fiche}
     </div>);
 

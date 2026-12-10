@@ -52,11 +52,17 @@ async function request(path, { method = 'GET', body, headers = {} } = {}) {
  * Lucie authentifie par jeton Bearer conservé dans le localStorage : un appel
  * fetch sans cet en-tête reçoit un 401 et non les données attendues.
  */
+/* LA FeLSI PAR LE CODE (page /microcertification) : sans session, le code d'accès accompagne chaque requête, jamais un jeton. */
+let codeAcces = null;
+export const poserCodeAcces = c => { codeAcces = c || null; };
+export const estAccesCode = () => !!codeAcces;
+
 export function authHeaders(extra = {}) {
-  const t = getToken();
+  const t = codeAcces ? null : getToken();
   return {
     'Content-Type': 'application/json',
     ...(t ? { Authorization: `Bearer ${t}` } : {}),
+    ...(codeAcces ? { 'X-Code-Acces': codeAcces } : {}),
     // L'année choisie accompagne CHAQUE requête : sans elle, le serveur
     // retombait sur annee_scolaire.active, et les deux divergeaient.
     'X-Annee': getAnnee(),

@@ -424,6 +424,7 @@ export async function delivrer(id, par, projet) {
   const { enregistrerPiece } = await import('./authentique.js');
   const base = String(d.europe?.code_mc || '').trim() || `MC/${(projet?.dossiers || []).filter(x => x.type === 'ue').map(x => String(x.code || '').replace(/\s+/g, '').slice(0, 6)).join('-') || id}-V1`;
   const prets = listeApprenants(id).filter(a => a.decision === 'reussi' && !a.attestation);
+  const felsi = p.cree_par === FELSI;   // une microcertification de la FeLSI ne délivre que des spécimens
   let rang = db.prepare(`SELECT COUNT(*) n FROM micro_attestation WHERE projet_id = ? AND reference NOT LIKE 'SPECIMEN%'`).get(id).n;
   const crypto = await import('crypto');
   const ins = db.prepare(`INSERT INTO micro_attestation (projet_id, apprenant_id, numero, reference, delivree_le, delivree_par) VALUES (?,?,?,?,?,?)`);
@@ -431,7 +432,7 @@ export async function delivrer(id, par, projet) {
   for (const a of prets) {
     rang += 1;
     // Un apprenant d'essai reçoit un SPÉCIMEN : numéro et référence d'essai, rien au registre des pièces authentiques.
-    if (a.essai) { ins.run(id, a.id, `${base}/ESSAI-${a.id}`, `SPECIMEN-ESSAI-${crypto.randomBytes(4).toString('hex').toUpperCase()}`, jour, par); rang -= 1; continue; }
+    if (a.essai || felsi) { ins.run(id, a.id, `${base}/ESSAI-${a.id}`, `SPECIMEN-ESSAI-${crypto.randomBytes(4).toString('hex').toUpperCase()}`, jour, par); rang -= 1; continue; }
     const reference = `MC-${jour.slice(0, 4)}-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
     ins.run(id, a.id, `${base}/${String(rang).padStart(4, '0')}`, reference, jour, par);
     enregistrerPiece({ reference, nature: 'Attestation de microcertification', objet: d.europe?.intitule || p.nom, personne: null, date: jour });
@@ -726,6 +727,7 @@ export function migrerLienMicro() {
     CREATE TABLE IF NOT EXISTS micro_lien_essai (lien_id INTEGER NOT NULL, ip TEXT, le TEXT DEFAULT (datetime('now')));`);
 }
 export function nouveauLienMicro(projetId, code, par) {
+  CODES_JUSTES.clear();
   if (!estModele(projetId)) throw Object.assign(new Error('Seul le modèle se partage par un lien.'), { status: 409 });
   if (normCodeLien(code).length < 6) throw Object.assign(new Error('Le code d’accès compte au moins six caractères.'), { status: 400 });
   const jeton = crypto.randomBytes(24).toString('base64url');
@@ -736,10 +738,24 @@ export function nouveauLienMicro(projetId, code, par) {
   return jeton;
 }
 export function revoquerLienMicro(projetId) {
+  CODES_JUSTES.clear();
   return db.prepare(`UPDATE micro_lien SET revoque_le = datetime('now') WHERE projet_id = ? AND revoque_le IS NULL`).run(projetId).changes;
 }
 export function lienActifMicro(projetId) {
   return db.prepare(`SELECT cree_le, cree_par, acces, dernier_acces FROM micro_lien WHERE projet_id = ? AND revoque_le IS NULL`).get(projetId) || null;
+}
+/* L'ACCÈS PAR CODE DE LA FeLSI : la page /microcertification et le code ouvrent Microcertifications (les trois onglets) ; on y
+   crée ses propres microcertifications, signées « FeLSI (accès par code) », à part de celles de l'IIP. Elles ne délivrent que des
+   spécimens (jamais au registre des pièces authentiques) et n'envoient rien. Un code juste est gardé 10 minutes en mémoire. */
+export const FELSI = 'FeLSI (accès par code)';
+export const estFelsi = id => db.prepare(`SELECT cree_par FROM fwb_projet WHERE id = ?`).get(id)?.cree_par === FELSI;
+const CODES_JUSTES = new Map();
+export function accesParCode(code, ip) {
+  const k = normCodeLien(code), t = CODES_JUSTES.get(k);
+  if (k && t && t > Date.now()) return { ok: true };
+  const v = projetDuLien('code', { code, ip });
+  if (v.id) { CODES_JUSTES.set(k, Date.now() + 10 * 60 * 1000); return { ok: true }; }
+  return v;
 }
 /** `{ id }` du projet ouvert par le lien, ou `{ refus: 'inconnu' | 'code' | 'code_faux' | 'trop' }`. */
 export function projetDuLien(jeton, { code = '', ip = '' } = {}) {

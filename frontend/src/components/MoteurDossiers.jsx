@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconSearch, IconRoute, IconBookmark, IconPrinter, IconFileSpreadsheet, IconTrash, IconFolder } from '@tabler/icons-react';
 import * as XLSX from 'xlsx';
-import { authHeaders } from '../lib/api.js';
+import { authHeaders, estAccesCode } from '../lib/api.js';
 import { passeRole } from '../lib/droits.js';
 import { demander, informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, TrTotal, PastilleEtat, Encadre, Fenetre, ListeEtats, LigneEtat } from './ui.jsx';
@@ -70,7 +70,7 @@ export function MoteurProjet({ onOuvrir, depart, onProjetGarde, MotsCles, cible,
   const [cherche, setCherche] = useState(false);
   const [coches, setCoches] = useState(new Set());
   const [garder, setGarder] = useState(null);
-  const direction = passeRole('admin');
+  const direction = passeRole('admin') || estAccesCode();
   const regler = (k, v) => setQ(x => ({ ...x, [k]: v }));
   useEffect(() => { if (depart) setQ(x => ({ ...x, description: depart.description || '', mots_cles: depart.mots_cles || '' })); }, [depart]);
   // Dans une microcertification, ce qu'on coche entre directement dans SON projet (cible) : pas de fenêtre pour choisir.
@@ -213,7 +213,7 @@ export function MesProjets({ onOuvrir, choisi, onChoisir, onRelancer }) {
   const [projets, setProjets] = useState(null);
   const [p, setP] = useState(null);
   const [apercu, setApercu] = useState(null);
-  const direction = passeRole('admin');
+  const direction = passeRole('admin') || estAccesCode();
   const lireListe = useCallback(() => appel('/api/dossiers-fwb/projets').then(l => setProjets(l.filter(x => x.nature !== 'micro'))).catch(e => informer(`❌ ${e.message}`)), []);
   useEffect(() => { lireListe(); }, [lireListe]);
   useEffect(() => {

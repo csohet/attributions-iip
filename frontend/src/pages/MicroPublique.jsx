@@ -3,7 +3,8 @@
  * LA PAGE PUBLIQUE DU MODÈLE DE MICROCERTIFICATION : `/microcertification/<jeton>`, pour le réseau FeLSI, sans compte Lucie.
  * Le jeton et le code font foi ; les écrans sont ceux du guide de Lucie, en lecture, et ne lisent que la porte publique.
  */
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { poserCodeAcces } from '../lib/api.js';
 import { useParams } from 'react-router-dom';
 import Microcertification from '../components/Microcertification.jsx';
 import { poserLienPublic } from '../lib/microAppel.js';
@@ -12,7 +13,45 @@ import { IconArrowLeft } from '@tabler/icons-react';
 import '../components/campus.css';
 import '../components/felsi.css';
 
+/* LA PAGE /microcertification : le code d'accès ouvre Microcertifications tel quel — les trois onglets, le modèle en lecture,
+   et ses propres microcertifications d'essai. */
+const MicrocertificationsPage = lazy(() => import('./Microcertifications.jsx'));
+function MicroParCode() {
+  const [code, setCode] = useState('');
+  const [ouvert, setOuvert] = useState(false);
+  const [message, setMessage] = useState(null);
+  const essayer = c => fetch('/api/dossiers-fwb/micro', { headers: { 'X-Code-Acces': c } }).then(async r => {
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { try { sessionStorage.removeItem('micro.code'); } catch { /* */ } setMessage(j.error || 'Ce code n’est pas le bon.'); return; }
+    try { sessionStorage.setItem('micro.code', c); } catch { /* */ }
+    poserCodeAcces(c); setOuvert(true);
+  }).catch(() => setMessage('Le serveur ne répond pas.'));
+  useEffect(() => { let c = ''; try { c = sessionStorage.getItem('micro.code') || ''; } catch { /* */ } if (c) essayer(c); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  return <div className="min-h-screen" style={{ background: '#F4F7FB' }}>
+    <div className="max-w-[1500px] mx-auto px-4 py-6 space-y-5">
+      {ouvert ? <Suspense fallback={<p className="text-sm text-slate-500">Chargement…</p>}><MicrocertificationsPage felsi /></Suspense>
+        : <div className="felsi space-y-5">
+          <Hero titre="Microcertifications" sous="Du besoin du terrain à l’attestation : la démarche, les documents et les repères pour créer une microcertification dans un établissement d’enseignement pour adultes." />
+          <form className="f-bloc max-w-md mx-auto" onSubmit={e => { e.preventDefault(); setMessage(null); essayer(code.trim()); }}>
+            <div className="f-tete"><div className="flex-1"><div className="tt">Code d’accès</div><div className="ss">Il vous a été communiqué par l’Institut Ilya Prigogine.</div></div></div>
+            <div className="f-corps space-y-3">
+              <label className="f-champ"><span>Code</span><input autoFocus autoComplete="off" value={code} onChange={e => setCode(e.target.value)} /></label>
+              {message && <p className="text-sm" style={{ color: '#9D4A38' }}>{message}</p>}
+              <button type="submit" className="f-btn fort" disabled={!code.trim()}>Entrer</button>
+            </div>
+          </form>
+        </div>}
+      <p className="text-xs text-slate-400 text-center pt-4">Lucie © Charles Sohet — tous droits réservés · version adaptée à l’Institut Ilya Prigogine</p>
+    </div>
+  </div>;
+}
+
 export default function MicroPublique() {
+  const { jeton: j0 } = useParams();
+  return j0 ? <MicroParLien /> : <MicroParCode />;
+}
+
+function MicroParLien() {
   const { jeton: j } = useParams();
   const jeton = j || 'code';   // /microcertification : le code seul ouvre le modèle
   const cle = `micro.code.${jeton}`;

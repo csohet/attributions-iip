@@ -12,16 +12,45 @@ import { chercherProjet, listeProjets, lireProjet, creerProjet, modifierProjet, 
 
 import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, documentCahier, listeMicro, ETAPES_KIT,
   listeApprenants, ajouterApprenant, apprenantsDeLucie, modifierApprenant, retirerApprenant, evaluer, manquesDelivrance, delivrer, documentDelivrance,
-  envoyerAttestations, TRANSVERSALES, estModele, nouveauLienMicro, revoquerLienMicro, lienActifMicro, projetDuLien, chercherEsco, enregistrerEsco, edcDeLAttestation, ajouterEssais, retirerEssais } from '../lib/microcertification.js';
+  envoyerAttestations, TRANSVERSALES, estModele, nouveauLienMicro, revoquerLienMicro, lienActifMicro, projetDuLien, accesParCode, FELSI, estFelsi, chercherEsco, enregistrerEsco, edcDeLAttestation, ajouterEssais, retirerEssais } from '../lib/microcertification.js';
+
+import db from '../db/index.js';
 
 const r = Router();
 const garde = [authRequired, roleRequired('admin')];
+/* LA FeLSI PAR LE CODE (page /microcertification) : sans session, l'en-tête X-Code-Acces ouvre Microcertifications. `portee(req)`
+   rend [statut, message] pour refuser. Avec une session, c'est la garde de la direction. */
+const ipCode = req => String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
+const gardeMC = portee => [(req, res, next) => {
+  if (req.headers.authorization || !req.get('X-Code-Acces')) return authRequired(req, res, () => roleRequired('admin')(req, res, next));
+  const v = accesParCode(req.get('X-Code-Acces'), ipCode(req));
+  if (!v.ok) return res.status(v.refus === 'trop' ? 429 : 401).json({ code_requis: true, error: v.refus === 'trop' ? 'Trop d’essais. Réessayez dans un quart d’heure.' : 'Ce code n’est pas le bon.' });
+  req.user = { nom_complet: FELSI }; req.felsi = true;
+  const refus = portee && portee(req);
+  if (refus) return res.status(refus[0]).json({ error: refus[1] });
+  res.setHeader('Cache-Control', 'private, no-store');
+  next();
+}];
+const surProjet = id => (estModele(id) ? 'modele' : estFelsi(id) ? 'felsi' : null);
+const porteeProjet = req => {
+  const q = surProjet(Number(req.params.id));
+  if (!q) return [404, 'Projet inconnu.'];
+  if (q === 'modele' && req.method !== 'GET') return [409, 'Le modèle se consulte ; créez votre propre microcertification pour essayer.'];
+  return null;
+};
+const porteeApprenant = req => {
+  const a = db.prepare(`SELECT projet_id FROM micro_apprenant WHERE id = ?`).get(Number(req.params.aid));
+  if (!a) return [404, 'Apprenant inconnu.'];
+  return porteeProjet({ method: req.method, params: { id: a.projet_id } });
+};
+const P = gardeMC(porteeProjet), A = gardeMC(porteeApprenant), LIRE = gardeMC(null);
+const FERME = gardeMC(() => [403, 'Réservé à l’Institut Ilya Prigogine.']);
 const erreur = (res, e) => res.status(e.status || 500).json({ error: e.message });
 
 /* LE MOTEUR POUR UN PROJET DE CERTIFICATION, ET LES PROJETS (le panier). Lire : comme la base ; écrire : la direction. */
 const qui = req => req.user?.nom_complet || req.user?.email || null;
 const nombreOuNul = v => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
-r.post('/moteur', ...garde, (req, res) => {
+r.post('/moteur', ...LIRE, (req, res) => {
   try {
     const b = req.body || {};
     res.json(chercherProjet({ description: String(b.description || '').slice(0, 5000), motsCles: String(b.mots_cles || '').slice(0, 500),
@@ -30,15 +59,15 @@ r.post('/moteur', ...garde, (req, res) => {
       plafond: nombreOuNul(b.plafond) }));
   } catch (e) { erreur(res, e); }
 });
-r.get('/projets', ...garde, (req, res) => { try { res.json(listeProjets()); } catch (e) { erreur(res, e); } });
-r.post('/projets', ...garde, (req, res) => {
+r.get('/projets', ...LIRE, (req, res) => { try { res.json(listeProjets().filter(x => !req.felsi || x.cree_par === FELSI)); } catch (e) { erreur(res, e); } });
+r.post('/projets', ...LIRE, (req, res) => {
   try {
-    const id = creerProjet(req.body || {}, qui(req));
+    const id = creerProjet({ ...(req.body || {}), ...(req.felsi ? { nature: 'micro' } : {}) }, qui(req));
     if (Array.isArray(req.body?.refs) && req.body.refs.length) garderDossiers(id, req.body.refs.slice(0, 200), qui(req));
     res.json(lireProjet(id));
   } catch (e) { erreur(res, e); }
 });
-r.get('/projets/:id/document', ...garde, async (req, res) => {
+r.get('/projets/:id/document', ...P, async (req, res) => {
   try { const html = await documentProjet(Number(req.params.id)); if (!html) return res.status(404).json({ error: 'Projet inconnu.' }); res.json({ html }); }
   catch (e) { erreur(res, e); }
 });
@@ -51,35 +80,36 @@ const micro = (req, res, fn) => {
     return fn(id, p);
   } catch (e) { erreur(res, e); }
 };
-r.get('/micro', ...garde, (req, res) => { try { res.json({ liste: listeMicro(), etapes: ETAPES_KIT() }); } catch (e) { erreur(res, e); } });
-r.get('/projets/:id/micro', ...garde, (req, res) => micro(req, res, (id, p) => res.json(lireMicro(id, p))));
-r.put('/projets/:id/micro', ...garde, (req, res) => micro(req, res, (id, p) => { enregistrerMicro(id, req.body || {}, qui(req)); res.json(lireMicro(id, p)); }));
-r.post('/projets/:id/micro/coche', ...garde, (req, res) => micro(req, res, (id, p) => { cocher(id, String(req.body?.cle || ''), !!req.body?.fait, qui(req)); res.json(lireMicro(id, p)); }));
-r.put('/projets/:id/nature', ...garde, pasLeModele, (req, res) => micro(req, res, (id) => { changerNature(id, String(req.body?.nature || ''), qui(req)); res.json(lireProjet(id)); }));
-r.get('/projets/:id/micro/acquis', ...garde, (req, res) => micro(req, res, (id, p) => res.json(acquisDesUE(p))));
-r.get('/projets/:id/micro/cahier', ...garde, (req, res) => micro(req, res, async (id, p) => res.json({ html: await documentCahier(id, p) })));
+r.get('/micro', ...LIRE, (req, res) => { try { res.json({ liste: listeMicro().filter(x => !req.felsi || x.modele || x.cree_par === FELSI), etapes: ETAPES_KIT() }); } catch (e) { erreur(res, e); } });
+r.get('/projets/:id/micro', ...P, (req, res) => micro(req, res, (id, p) => res.json(lireMicro(id, p))));
+r.put('/projets/:id/micro', ...P, (req, res) => micro(req, res, (id, p) => { enregistrerMicro(id, req.body || {}, qui(req)); res.json(lireMicro(id, p)); }));
+r.post('/projets/:id/micro/coche', ...P, (req, res) => micro(req, res, (id, p) => { cocher(id, String(req.body?.cle || ''), !!req.body?.fait, qui(req)); res.json(lireMicro(id, p)); }));
+r.put('/projets/:id/nature', ...P, pasLeModele, (req, res) => micro(req, res, (id) => { changerNature(id, String(req.body?.nature || ''), qui(req)); res.json(lireProjet(id)); }));
+r.get('/projets/:id/micro/acquis', ...P, (req, res) => micro(req, res, (id, p) => res.json(acquisDesUE(p))));
+r.get('/projets/:id/micro/cahier', ...P, (req, res) => micro(req, res, async (id, p) => res.json({ html: await documentCahier(id, p) })));
 /* LA DÉLIVRANCE : apprenants, grille du jury, attestations, Supplément Europass, envoi. */
 const etatDelivrance = id => ({ apprenants: listeApprenants(id), manques: manquesDelivrance(id), transversales: TRANSVERSALES });
-r.get('/projets/:id/apprenants', ...garde, (req, res) => micro(req, res, id => res.json(etatDelivrance(id))));
-r.post('/projets/:id/apprenants/essai', ...garde, (req, res) => micro(req, res, id => { ajouterEssais(id, req.user?.email || '', qui(req)); res.json(etatDelivrance(id)); }));
-r.delete('/projets/:id/apprenants/essai', ...garde, (req, res) => micro(req, res, id => { retirerEssais(id, qui(req)); res.json(etatDelivrance(id)); }));
-r.post('/projets/:id/apprenants', ...garde, (req, res) => micro(req, res, id => {
+r.get('/projets/:id/apprenants', ...P, (req, res) => micro(req, res, id => res.json(etatDelivrance(id))));
+r.post('/projets/:id/apprenants/essai', ...P, (req, res) => micro(req, res, id => { ajouterEssais(id, req.user?.email || '', qui(req)); res.json(etatDelivrance(id)); }));
+r.delete('/projets/:id/apprenants/essai', ...P, (req, res) => micro(req, res, id => { retirerEssais(id, qui(req)); res.json(etatDelivrance(id)); }));
+r.post('/projets/:id/apprenants', ...P, (req, res) => micro(req, res, id => {
+  if (req.felsi && Array.isArray(req.body?.etudiants)) return res.status(403).json({ error: 'Les étudiants de l’IIP ne sont pas accessibles.' });
   if (Array.isArray(req.body?.etudiants)) apprenantsDeLucie(id, req.body.etudiants.slice(0, 500)); else ajouterApprenant(id, req.body || {});
   res.json(etatDelivrance(id));
 }));
 const parApprenant = (req, res, fn) => { try { const pid = fn(Number(req.params.aid)); if (!pid) return res.status(404).json({ error: 'Apprenant inconnu.' }); res.json(etatDelivrance(pid)); } catch (e) { erreur(res, e); } };
-r.put('/apprenants/:aid', ...garde, (req, res) => parApprenant(req, res, aid => modifierApprenant(aid, req.body || {})));
-r.delete('/apprenants/:aid', ...garde, (req, res) => parApprenant(req, res, aid => retirerApprenant(aid)));
-r.put('/apprenants/:aid/eval/:rang', ...garde, (req, res) => parApprenant(req, res, aid =>
+r.put('/apprenants/:aid', ...A, (req, res) => parApprenant(req, res, aid => modifierApprenant(aid, req.body || {})));
+r.delete('/apprenants/:aid', ...A, (req, res) => parApprenant(req, res, aid => retirerApprenant(aid)));
+r.put('/apprenants/:aid/eval/:rang', ...A, (req, res) => parApprenant(req, res, aid =>
   evaluer(aid, Number(req.params.rang), req.body?.atteint === null ? null : !!req.body?.atteint, qui(req))));
-r.post('/projets/:id/delivrer', ...garde, (req, res) => micro(req, res, async (id, p) => { const n = await delivrer(id, qui(req), p); res.json({ delivrees: n, ...etatDelivrance(id) }); }));
-r.get('/projets/:id/attestations', ...garde, (req, res) => micro(req, res, async (id, p) => {
+r.post('/projets/:id/delivrer', ...P, (req, res) => micro(req, res, async (id, p) => { const n = await delivrer(id, qui(req), p); res.json({ delivrees: n, ...etatDelivrance(id) }); }));
+r.get('/projets/:id/attestations', ...P, (req, res) => micro(req, res, async (id, p) => {
   const ids = String(req.query.apprenants || '').split(',').map(Number).filter(Boolean);
   const liste = ids.length ? listeApprenants(id).filter(a => ids.includes(a.id) && a.attestation) : null;
   const pdf = await documentDelivrance(id, p, { apprenants: liste, supplement: req.query.supplement !== '0', specimen: req.query.specimen === '1' });
   res.setHeader('Content-Disposition', 'inline; filename="Microcertification.pdf"'); res.type('application/pdf').send(pdf);
 }));
-r.post('/projets/:id/envoyer', ...garde, (req, res) => micro(req, res, async (id, p) => res.json({ ...(await envoyerAttestations(id, p, qui(req))), ...etatDelivrance(id) })));
+r.post('/projets/:id/envoyer', ...gardeMC(req => (req.felsi ? [403, 'Une microcertification d’essai n’envoie rien.'] : null)), (req, res) => micro(req, res, async (id, p) => res.json({ ...(await envoyerAttestations(id, p, qui(req))), ...etatDelivrance(id) })));
 
 /* LE LIEN SECRET DU MODÈLE — la porte publique (sans compte), AVANT tout le reste : jeton + code, lecture seule. */
 const ipDe = req => String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim();
@@ -104,56 +134,56 @@ r.get('/public/:jeton/attestations', publique(async (id, p, req, res) => {
   const pdf = await documentDelivrance(id, p, { apprenants: liste });
   res.setHeader('Content-Disposition', 'inline; filename="Microcertification.pdf"'); res.type('application/pdf').send(pdf);
 }));
-r.get('/projets/:id/micro/esco', ...garde, (req, res) => micro(req, res, async () => res.json(await chercherEsco(req.query.q, req.query.type))));
-r.put('/projets/:id/micro/esco', ...garde, (req, res) => micro(req, res, (id, p) => { enregistrerEsco(id, req.body || {}, qui(req)); res.json(lireMicro(id, p)); }));
-r.get('/projets/:id/edc/:aid', ...garde, (req, res) => micro(req, res, async (id, p) => {
+r.get('/projets/:id/micro/esco', ...P, (req, res) => micro(req, res, async () => res.json(await chercherEsco(req.query.q, req.query.type))));
+r.put('/projets/:id/micro/esco', ...P, (req, res) => micro(req, res, (id, p) => { enregistrerEsco(id, req.body || {}, qui(req)); res.json(lireMicro(id, p)); }));
+r.get('/projets/:id/edc/:aid', ...P, (req, res) => micro(req, res, async (id, p) => {
   const edc = await edcDeLAttestation(id, req.params.aid, p);
   res.setHeader('Content-Disposition', `attachment; filename="EDC_${edc.credentialSubject.familyName.fr.replace(/[^\w-]+/g, '_')}.jsonld"`);
   res.type('application/ld+json').send(JSON.stringify(edc, null, 2));
 }));
 r.get('/public/:jeton/edc/:aid', publique(async (id, p, req, res) => res.type('application/ld+json').send(JSON.stringify(await edcDeLAttestation(id, req.params.aid, p), null, 2))));
-r.get('/projets/:id/lien', ...garde, (req, res) => res.json(lienActifMicro(Number(req.params.id))));
-r.post('/projets/:id/lien', ...garde, (req, res) => { try { res.json({ jeton: nouveauLienMicro(Number(req.params.id), String(req.body?.code || ''), qui(req)), ...lienActifMicro(Number(req.params.id)) }); } catch (e) { erreur(res, e); } });
-r.delete('/projets/:id/lien', ...garde, (req, res) => res.json({ revoques: revoquerLienMicro(Number(req.params.id)) }));
-r.get('/projets/:id', ...garde, (req, res) => {
+r.get('/projets/:id/lien', ...FERME, (req, res) => res.json(lienActifMicro(Number(req.params.id))));
+r.post('/projets/:id/lien', ...FERME, (req, res) => { try { res.json({ jeton: nouveauLienMicro(Number(req.params.id), String(req.body?.code || ''), qui(req)), ...lienActifMicro(Number(req.params.id)) }); } catch (e) { erreur(res, e); } });
+r.delete('/projets/:id/lien', ...FERME, (req, res) => res.json({ revoques: revoquerLienMicro(Number(req.params.id)) }));
+r.get('/projets/:id', ...P, (req, res) => {
   try { const p = lireProjet(Number(req.params.id)); if (!p) return res.status(404).json({ error: 'Projet inconnu.' }); res.json(p); }
   catch (e) { erreur(res, e); }
 });
-r.put('/projets/:id', ...garde, (req, res) => {
+r.put('/projets/:id', ...P, (req, res) => {
   try { if (!modifierProjet(Number(req.params.id), req.body || {})) return res.status(404).json({ error: 'Projet inconnu.' }); res.json(lireProjet(Number(req.params.id))); }
   catch (e) { erreur(res, e); }
 });
-r.delete('/projets/:id', ...garde, pasLeModele, (req, res) => {
+r.delete('/projets/:id', ...P, pasLeModele, (req, res) => {
   try { if (!supprimerProjet(Number(req.params.id))) return res.status(404).json({ error: 'Projet inconnu.' }); res.json({ ok: true }); }
   catch (e) { erreur(res, e); }
 });
-r.post('/projets/:id/dossiers', ...garde, (req, res) => {
+r.post('/projets/:id/dossiers', ...P, (req, res) => {
   try {
     const refs = Array.isArray(req.body?.refs) ? req.body.refs.slice(0, 200) : [];
     if (!garderDossiers(Number(req.params.id), refs, qui(req))) return res.status(404).json({ error: 'Projet inconnu.' });
     res.json(lireProjet(Number(req.params.id)));
   } catch (e) { erreur(res, e); }
 });
-r.put('/projets/:id/dossiers/:ref', ...garde, (req, res) => {
+r.put('/projets/:id/dossiers/:ref', ...P, (req, res) => {
   try { noterDossier(Number(req.params.id), req.params.ref, String(req.body?.note || '').slice(0, 2000)); res.json(lireProjet(Number(req.params.id))); }
   catch (e) { erreur(res, e); }
 });
-r.delete('/projets/:id/dossiers/:ref', ...garde, (req, res) => {
+r.delete('/projets/:id/dossiers/:ref', ...P, (req, res) => {
   try { retirerDossier(Number(req.params.id), req.params.ref); res.json(lireProjet(Number(req.params.id))); }
   catch (e) { erreur(res, e); }
 });
 
 // Nos dossiers en un fichier (texte des dossiers, sans donnée personnelle), pour en écrire les mots-clés hors de Lucie.
-r.get('/export-lucie', ...garde, (req, res) => {
+r.get('/export-lucie', ...FERME, (req, res) => {
   try {
     res.setHeader('Content-Disposition', `attachment; filename="dossiers-pedagogiques-iip-${new Date().toISOString().slice(0, 10)}.json"`);
     res.json(exporterNosDossiers());
   } catch (e) { erreur(res, e); }
 });
 
-r.get('/bilan', ...garde, (req, res) => { try { res.json(bilanDossiers()); } catch (e) { erreur(res, e); } });
+r.get('/bilan', ...LIRE, (req, res) => { try { res.json(bilanDossiers()); } catch (e) { erreur(res, e); } });
 
-r.get('/', ...garde, (req, res) => {
+r.get('/', ...LIRE, (req, res) => {
   try {
     const { q, type, archive, nos, plein, cle, page } = req.query;
     res.json(chercherDossiers({ q, type, archive, nos: nos === '1', plein: plein === '1', cle: String(cle || '').slice(0, 120), page: Math.max(0, Number(page) || 0) }));
@@ -161,7 +191,7 @@ r.get('/', ...garde, (req, res) => {
 });
 
 /* Relever maintenant : la liste entière, puis toutes les fiches à relire et leurs Word. Le relevé tourne en arrière-plan ; l'écran relit le bilan. */
-r.post('/relever', ...garde, (req, res) => {
+r.post('/relever', ...FERME, (req, res) => {
   if (releveEnCours()) return res.json({ ok: true, deja: true });
   releverDossiers({ par: req.user?.nom_complet || req.user?.email, liste: true, tout: true })
     .catch(e => console.error('[dossiers FWB] relevé demandé :', e.message));
@@ -169,13 +199,13 @@ r.post('/relever', ...garde, (req, res) => {
 });
 
 // Un dossier déjà dans Lucie (seconde source), lu en direct.
-r.get('/lucie/:ue/:annee', ...garde, (req, res) => {
+r.get('/lucie/:ue/:annee', ...LIRE, (req, res) => {
   const d = ficheLucie(Number(req.params.ue), req.params.annee);
   if (!d) return res.status(404).json({ error: 'Unité inconnue.' });
   res.json(d);
 });
 
-r.get('/:id/fichier', ...garde, (req, res) => {
+r.get('/:id/fichier', ...LIRE, (req, res) => {
   const f = fichierDossier(Number(req.params.id));
   if (!f) return res.status(404).json({ error: 'Le fichier de ce dossier n’a pas encore été relevé.' });
   const ext = f.nom.split('.').pop().toLowerCase();
@@ -185,7 +215,7 @@ r.get('/:id/fichier', ...garde, (req, res) => {
   res.send(f.contenu);
 });
 
-r.get('/:id', ...garde, async (req, res) => {
+r.get('/:id', ...LIRE, async (req, res) => {
   await relireSiBesoin(Number(req.params.id));
   const d = ficheDossier(Number(req.params.id));
   if (!d) return res.status(404).json({ error: 'Dossier inconnu.' });
