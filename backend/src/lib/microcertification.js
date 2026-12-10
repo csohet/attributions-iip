@@ -9,6 +9,7 @@
  */
 import crypto from 'crypto';
 import db from '../db/index.js';
+import { etatCircuit, controlerRegles, nouvelleVersionSiValidee, estValidee } from './microCircuit.js';
 
 export const ETAPES = [
   { n: 1, phase: 1, titre: 'Transmettre un besoin', qui: 'Le partenaire et/ou la direction',
@@ -126,7 +127,11 @@ export function lireMicro(id, projet) {
   });
   const courante = etapes.find(e => !e.complete)?.n || null;
   const journal = db.prepare(`SELECT geste, detail, par, le FROM micro_journal WHERE projet_id = ? ORDER BY id DESC LIMIT 40`).all(id);
-  return { nature: p.nature, modele: !!p.modele, donnees: d, coches, etapes, courante, charge: ch, europeens: elementsEuropeens(p, d, ch), journal, phases: PHASES };
+  const base = { nature: p.nature, modele: !!p.modele, donnees: d, coches, etapes, courante, charge: ch, europeens: elementsEuropeens(p, d, ch), journal, phases: PHASES };
+  // Le circuit de validation et le contrôle des règles (réglées par l'instance) : lus à chaque lecture, jamais écrits d'office.
+  base.circuit = etatCircuit(id, { modele: !!p.modele });
+  if (projet?.dossiers) base.controle = controlerRegles(projet, base);
+  return base;
 }
 
 const CHAMPS = {
@@ -151,6 +156,7 @@ export function enregistrerMicro(id, entree, par) {
   db.prepare(`UPDATE fwb_projet SET donnees = ?, maj_le = datetime('now') WHERE id = ?`).run(JSON.stringify(d), id);
   const blocs = Object.keys(entree || {}).filter(k => CHAMPS[k]).join(', ');
   if (blocs) db.prepare(`INSERT INTO micro_journal (projet_id, geste, detail, par) VALUES (?, 'saisie', ?, ?)`).run(id, blocs, par);
+  if (blocs) nouvelleVersionSiValidee(id, par, `Cahier des charges modifié (${blocs})`);
   return true;
 }
 
@@ -292,7 +298,7 @@ export function listeMicro() {
       const m = lireMicro(p.id, null);
       const d = lireDonnees(p);
       return { id: p.id, nom: p.nom, modele: !!p.modele, partenaire: d.volet_a?.partenaire || '', dossiers: p.dossiers, cree_par: p.cree_par, maj_le: p.maj_le,
-        courante: m.courante, franchies: m.etapes.filter(e => e.complete).map(e => e.n) };
+        courante: m.courante, franchies: m.etapes.filter(e => e.complete).map(e => e.n), circuit: m.circuit?.libelle, etat: m.circuit?.etat };
     });
 }
 export const ETAPES_KIT = () => ETAPES.map(({ n, phase, titre, qui, quoi, condition, optionnelle }) => ({ n, phase, titre, qui, quoi, condition, optionnelle: !!optionnelle }));
@@ -425,6 +431,9 @@ export async function delivrer(id, par, projet) {
   const base = String(d.europe?.code_mc || '').trim() || `MC/${(projet?.dossiers || []).filter(x => x.type === 'ue').map(x => String(x.code || '').replace(/\s+/g, '').slice(0, 6)).join('-') || id}-V1`;
   const prets = listeApprenants(id).filter(a => a.decision === 'reussi' && !a.attestation);
   const felsi = p.cree_par === FELSI;   // une microcertification de la FeLSI ne délivre que des spécimens
+  // Une attestation réelle ne sort que d'une microcertification VALIDÉE par l'instance (circuit). Les spécimens, toujours.
+  if (!felsi && prets.some(a => !a.essai) && !estValidee(id))
+    throw Object.assign(new Error('La microcertification n’est pas encore validée par l’instance : seuls les apprenants d’essai reçoivent une attestation (spécimen).'), { status: 409 });
   let rang = db.prepare(`SELECT COUNT(*) n FROM micro_attestation WHERE projet_id = ? AND reference NOT LIKE 'SPECIMEN%'`).get(id).n;
   const crypto = await import('crypto');
   const ins = db.prepare(`INSERT INTO micro_attestation (projet_id, apprenant_id, numero, reference, delivree_le, delivree_par) VALUES (?,?,?,?,?,?)`);

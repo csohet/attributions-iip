@@ -5,12 +5,14 @@
  * pédagogiques (et son moteur), le kit (le guide de la démarche). Design Campus aux bleus de la FeLSI.
  */
 import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
-import { IconPlus, IconArrowLeft, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconArrowLeft, IconTrash, IconAdjustmentsHorizontal } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { passeRole } from '../lib/droits.js';
 import { informer, demander, saisir } from '../lib/dialogue.jsx';
 import { FicheDossier, MotsCles } from '../components/DossiersFwb.jsx';
 import Microcertification from '../components/Microcertification.jsx';
+import { ReglagesInstance } from '../components/MicroCircuit.jsx';
+import Dispositif from '../components/MicroDispositif.jsx';
 
 /** LE LIEN POUR LA FeLSI : un lien secret et un code ouvrent le modèle en lecture, sans compte Lucie. Le lien ne se montre qu'à sa
  *  création (la base n'en garde que l'empreinte) ; un nouveau lien remplace l'ancien. */
@@ -98,6 +100,10 @@ export default function Microcertifications({ felsi = false } = {}) {
   const [projet, setProjet] = useState(null);
   const [ouvert, setOuvert] = useState(null);
   const direction = passeRole('admin') || felsi;
+  const instance = passeRole('admin') && !felsi;   // les réglages de l'instance : la direction de l'IIP, pas l'accès par code
+  const [reglages, setReglages] = useState(null);
+  const [voirReglages, setVoirReglages] = useState(false);
+  useEffect(() => { appel('/api/dossiers-fwb/micro/reglages').then(setReglages).catch(() => {}); }, [voirReglages]);
   const lire = useCallback(() => appel('/api/dossiers-fwb/micro').then(setDonnees).catch(e => informer(`❌ ${e.message}`)), []);
   useEffect(() => { lire(); }, [lire]);
   useEffect(() => {
@@ -140,7 +146,7 @@ export default function Microcertifications({ felsi = false } = {}) {
       {estModele && direction && !felsi && <LienFelsi projetId={projet.id} />}
       {estModele && <div className="f-condition"><span><b>Le modèle se parcourt de bout en bout</b> : chaque étape montre ce qui a été écrit, coché et produit. {felsi ? 'Il se consulte en lecture ; « Nouvelle microcertification » permet d’en créer une à vous, pour essayer.' : 'La direction le corrige ici, comme toute microcertification ; la FeLSI le lit par la page /microcertification et son code, en lecture.'} Les apprenants sont fictifs ; leurs attestations restent des spécimens, sans valeur et absentes du registre des pièces authentiques.</span></div>}
       {felsi && !estModele && <div className="f-condition"><span><b>Votre microcertification d’essai</b> : tout s’y enregistre comme dans un établissement ; ses attestations restent des spécimens, avec une signature et un cachet inventés, et rien n’est envoyé.</span></div>}
-      <Microcertification projet={projet} onProjet={setProjet} lecture={!direction || (felsi && estModele)} onOuvrir={setOuvert} MotsCles={MotsCles} />
+      <Microcertification reglages={reglages} projet={projet} onProjet={p => { setProjet(p); lire(); }} lecture={!direction || (felsi && estModele)} onOuvrir={setOuvert} MotsCles={MotsCles} />
       {fiche}
     </div>);
 
@@ -148,13 +154,14 @@ export default function Microcertifications({ felsi = false } = {}) {
     <div className="felsi">
       <Hero titre="Microcertifications" sous="Du besoin du terrain à l’attestation : la démarche, les documents et les repères pour créer une microcertification dans un établissement d’enseignement pour adultes." />
       <div className="f-onglets">
-        {[['mc', 'Mes microcertifications'], ['catalogue', 'Les dossiers pédagogiques'], ['kit', 'Le kit : la démarche']].map(([k, l]) => (
+        {[['mc', 'Mes microcertifications'], ['catalogue', 'Les dossiers pédagogiques'], ['kit', 'Le kit : la démarche'], ['dispositif', 'Le dispositif : trois blocs et les questions']].map(([k, l]) => (
           <button key={k} type="button" className={face === k ? 'on' : ''} onClick={() => setFace(k)}>{l}</button>))}
       </div>
 
       {face === 'mc' && <div className="space-y-4">
         <div className="flex items-center gap-3">
           <div className="flex-1 text-sm text-slate-600">Chaque microcertification se conduit pas à pas : le besoin du partenaire, la recherche des UE, la convention, la validation, jusqu’à l’attestation.</div>
+          <button className="f-btn" onClick={() => setVoirReglages(true)}><IconAdjustmentsHorizontal size={15} /> Réglages de l’instance</button>
           {direction && <button className="f-btn fort" onClick={nouvelle}><IconPlus size={15} /> Nouvelle microcertification</button>}
         </div>
         {!donnees ? <p className="text-sm text-slate-400">Chargement…</p>
@@ -164,13 +171,16 @@ export default function Microcertifications({ felsi = false } = {}) {
               <div className="f-kicker">{x.modele ? 'Le modèle · à voir de bout en bout' : x.courante ? `Étape ${x.courante} · phase ${PHASE(x.courante)}` : 'Toutes les étapes franchies'}</div>
               <div className="text-lg font-extrabold" style={{ color: 'var(--f-nuit)' }}>{x.nom}</div>
               <div className="text-sm text-slate-500">{x.modele ? 'De la demande du partenaire aux attestations et au Supplément Europass' : `${x.partenaire || 'partenaire à préciser'} · ${x.dossiers} UE · modifiée le ${date(x.maj_le)}`}</div>
+              {!x.modele && x.circuit && <div className="mt-1"><span className={`f-pastille ${x.etat === 'validee' ? 'v' : ['refusee', 'renvoyee'].includes(x.etat) ? 'o' : 'g'}`}>{x.circuit.toLowerCase()}</span></div>}
               <div className="f-barre">{Array.from({ length: 9 }, (_, i) => <i key={i} className={x.franchies.includes(i + 1) ? `p${PHASE(i + 1)}` : ''} />)}</div>
             </button>))}</div>}
       </div>}
 
       {face === 'catalogue' && <Suspense fallback={<p className="text-sm text-slate-400">Chargement…</p>}><DossiersFwb /></Suspense>}
       {face === 'kit' && donnees && <LeKit etapes={donnees.etapes} />}
+      {face === 'dispositif' && <Dispositif onFace={setFace} />}
       {fiche}
+      {voirReglages && <ReglagesInstance lecture={!instance} onFermer={() => setVoirReglages(false)} />}
     </div>
   );
 }

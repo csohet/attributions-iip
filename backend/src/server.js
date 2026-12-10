@@ -3033,6 +3033,10 @@ import { anneeActive as anneeActiveRappels } from './services/echeancier.js';
   setInterval(() => travail('tourConstats', tourConstats), 60 * 60 * 1000).unref?.();
   setTimeout(() => travail('tourDelib', tourDelib), 45_000).unref?.();
   setInterval(() => travail('tourDelib', tourDelib), 60 * 60 * 1000).unref?.();
+  // LA CONSERVATION DES DONNÉES DES APPRENANTS DE MICROCERTIFICATION (durée réglée par l'instance) : production seule, une fois par jour.
+  const tourMicroEffacement = async () => { try { if (process.env.NODE_ENV !== 'production') return; const { effacerDonneesEchues } = await import('./lib/microCircuit.js'); const n = effacerDonneesEchues(); if (n) console.log('[microcertification] données civiles effacées :', n); } catch (e) { console.error('[microcertification] effacement :', e.message); } };
+  setTimeout(() => travail('tourMicroEffacement', tourMicroEffacement), 120_000).unref?.();
+  setInterval(() => travail('tourMicroEffacement', tourMicroEffacement), 24 * 60 * 60 * 1000).unref?.();
   // LES RAPPELS DES EXAMENS : toutes les heures, la file seulement ; l'envoi suit les interrupteurs de Configuration.
   const tourExamens = async () => { try { const { genererRappelsExamens } = await import('./lib/rappelsExamens.js'); const r = genererRappelsExamens(anneeActiveRappels(db)); if (Object.values(r).some(Boolean)) console.log('[rappels examens]', r); } catch (e) { console.error('[rappels examens]', e.message); } };
   setTimeout(() => travail('tourExamens', tourExamens), 55_000).unref?.();
@@ -3384,7 +3388,7 @@ app.use('/api/sante', (await import('./routes/sante.js')).default);
 app.use('/api/etnic', (await import('./routes/etnic.js')).default);
 // LA BASE DES DOSSIERS PÉDAGOGIQUES DU SUPÉRIEUR, relevée sur le site du CPEONS (Configuration → Échanges).
 { const fwb = await import('./lib/dossiersFwb.js');
-  try { fwb.migrerDossiersFwb(); (await import('./lib/moteurDossiers.js')).migrerProjets(); { const mc = await import('./lib/microcertification.js'); mc.migrerMicro(); mc.migrerDelivrance(); mc.migrerLienMicro(); mc.migrerEsco(); await mc.poserModele().catch(e => console.error('[migration] modèle de microcertification :', e.message)); } } catch (e) { console.error('[migration] dossiers FWB :', e.message); }
+  try { fwb.migrerDossiersFwb(); (await import('./lib/moteurDossiers.js')).migrerProjets(); { const mc = await import('./lib/microcertification.js'); mc.migrerMicro(); mc.migrerDelivrance(); mc.migrerLienMicro(); mc.migrerEsco(); { const ci = await import('./lib/microCircuit.js'); ci.migrerCircuit(); ci.migrerRegistre(); } await mc.poserModele().catch(e => console.error('[migration] modèle de microcertification :', e.message)); } } catch (e) { console.error('[migration] dossiers FWB :', e.message); }
   fwb.planifierDossiersFwb(travail); }
 app.use('/api/dossiers-fwb', (await import('./routes/dossiersFwb.js')).default);
 // LES NOTIFICATIONS SUR LE TÉLÉPHONE : abonnements de Mon compte, et le passage toutes les 30 s (production seulement).

@@ -14,6 +14,7 @@ import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, docume
   listeApprenants, ajouterApprenant, apprenantsDeLucie, modifierApprenant, retirerApprenant, evaluer, manquesDelivrance, delivrer, documentDelivrance,
   envoyerAttestations, TRANSVERSALES, estModele, nouveauLienMicro, revoquerLienMicro, lienActifMicro, projetDuLien, accesParCode, FELSI, estFelsi, chercherEsco, enregistrerEsco, edcDeLAttestation, ajouterEssais, retirerEssais } from '../lib/microcertification.js';
 
+import { lireReglages, ecrireReglages, poserGeste, nouvelleVersionSiValidee, listeQuestions, ecrireQuestion, BLOCS } from '../lib/microCircuit.js';
 import db from '../db/index.js';
 
 const r = Router();
@@ -85,6 +86,17 @@ r.get('/projets/:id/micro', ...P, (req, res) => micro(req, res, (id, p) => res.j
 r.put('/projets/:id/micro', ...P, (req, res) => micro(req, res, (id, p) => { enregistrerMicro(id, req.body || {}, qui(req)); res.json(lireMicro(id, p)); }));
 r.post('/projets/:id/micro/coche', ...P, (req, res) => micro(req, res, (id, p) => { cocher(id, String(req.body?.cle || ''), !!req.body?.fait, qui(req)); res.json(lireMicro(id, p)); }));
 r.put('/projets/:id/nature', ...P, pasLeModele, (req, res) => micro(req, res, (id) => { changerNature(id, String(req.body?.nature || ''), qui(req)); res.json(lireProjet(id)); }));
+/* LE CIRCUIT DE VALIDATION (proposition → règles → avis → validation → publication) ET LES RÉGLAGES DE L'INSTANCE. */
+r.post('/projets/:id/circuit', ...P, (req, res) => micro(req, res, (id, p) => {
+  poserGeste(id, { geste: String(req.body?.geste || ''), sens: req.body?.sens, texte: req.body?.texte }, qui(req), { projet: p, m: lireMicro(id, p) });
+  res.json(lireMicro(id, p));
+}));
+r.get('/micro/reglages', ...LIRE, (req, res) => { try { res.json(lireReglages()); } catch (e) { erreur(res, e); } });
+/* LE REGISTRE DES QUESTIONS À ARBITRER : lu et tenu par la direction et par l'accès de la FeLSI (le groupe de travail). */
+r.get('/micro/questions', ...LIRE, (req, res) => { try { res.json({ questions: listeQuestions(), blocs: BLOCS }); } catch (e) { erreur(res, e); } });
+r.post('/micro/questions', ...LIRE, (req, res) => { try { res.json({ questions: ecrireQuestion(null, req.body || {}, qui(req)), blocs: BLOCS }); } catch (e) { erreur(res, e); } });
+r.put('/micro/questions/:qid', ...LIRE, (req, res) => { try { res.json({ questions: ecrireQuestion(Number(req.params.qid), req.body || {}, qui(req)), blocs: BLOCS }); } catch (e) { erreur(res, e); } });
+r.put('/micro/reglages', ...FERME, (req, res) => { try { res.json(ecrireReglages(req.body || {}, qui(req))); } catch (e) { erreur(res, e); } });
 r.get('/projets/:id/micro/acquis', ...P, (req, res) => micro(req, res, (id, p) => res.json(acquisDesUE(p))));
 r.get('/projets/:id/micro/cahier', ...P, (req, res) => micro(req, res, async (id, p) => res.json({ html: await documentCahier(id, p) })));
 /* LA DÉLIVRANCE : apprenants, grille du jury, attestations, Supplément Europass, envoi. */
@@ -161,6 +173,7 @@ r.post('/projets/:id/dossiers', ...P, (req, res) => {
   try {
     const refs = Array.isArray(req.body?.refs) ? req.body.refs.slice(0, 200) : [];
     if (!garderDossiers(Number(req.params.id), refs, qui(req))) return res.status(404).json({ error: 'Projet inconnu.' });
+    nouvelleVersionSiValidee(Number(req.params.id), qui(req), 'UE ajoutées');
     res.json(lireProjet(Number(req.params.id)));
   } catch (e) { erreur(res, e); }
 });
@@ -169,7 +182,7 @@ r.put('/projets/:id/dossiers/:ref', ...P, (req, res) => {
   catch (e) { erreur(res, e); }
 });
 r.delete('/projets/:id/dossiers/:ref', ...P, (req, res) => {
-  try { retirerDossier(Number(req.params.id), req.params.ref); res.json(lireProjet(Number(req.params.id))); }
+  try { retirerDossier(Number(req.params.id), req.params.ref); nouvelleVersionSiValidee(Number(req.params.id), qui(req), 'UE retirée'); res.json(lireProjet(Number(req.params.id))); }
   catch (e) { erreur(res, e); }
 });
 

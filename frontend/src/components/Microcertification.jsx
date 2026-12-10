@@ -12,6 +12,7 @@ import { informer, demander } from '../lib/dialogue.jsx';
 import { Fenetre, OutilFenetre } from './ui.jsx';
 import { MoteurProjet, Reseau } from './MoteurDossiers.jsx';
 import { Apprenants, Delivrance, ApercuPiece, Esco } from './MicroDelivrance.jsx';
+import { CircuitValidation } from './MicroCircuit.jsx';
 
 const appel = appelMicro;
 const date = d => (d ? new Date(d.replace(' ', 'T') + (d.length <= 19 ? 'Z' : '')).toLocaleDateString('fr-BE') : '');
@@ -29,7 +30,7 @@ function Bloc({ titre, sous, children, actions, angle }) {
     <div className="f-corps">{children}</div></div>;
 }
 
-export default function Microcertification({ projet, onProjet, lecture, onOuvrir, MotsCles }) {
+export default function Microcertification({ projet, onProjet, lecture, onOuvrir, MotsCles, reglages }) {
   const [m, setM] = useState(null);
   const [vue, setVue] = useState(null);
   const [apercu, setApercu] = useState(null);
@@ -206,6 +207,7 @@ export default function Microcertification({ projet, onProjet, lecture, onOuvrir
         </div>
 
         <div className="space-y-4">
+          <CircuitValidation base={base} m={m} setM={setM} lecture={L} reglages={reglages} />
           <Bloc titre="La charge de travail" sous="Annexe C du kit">
             <div className="grid grid-cols-2 gap-2 mb-3">
               <Champ libelle="Périodes" valeur={D.charge?.periodes ?? ''} lecture={L} placeholder={ch.periodes != null ? String(ch.periodes) : ''} onSauver={v => sauver('charge', 'periodes', v)} />
