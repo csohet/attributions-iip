@@ -47,7 +47,12 @@ function chargerDonneesContrat(prof_id, annee) {
             WHERE a2.code_cours = a.code_cours AND a2.section = a.section
             AND a2.annee_scolaire = a.annee_scolaire AND a2.en_conge = 1
             LIMIT 1) AS titulaire_en_conge,
-           COALESCE(a.statut_exception, p.statut) AS statut_ligne
+           COALESCE(a.statut_exception, p.statut) AS statut_ligne,
+           /* LA PÉRIODE DE LA LIGNE : celle de son organisation (Dates des UE). Une charge de janvier à juin se lit ainsi sur le contrat. */
+           (SELECT o.date_debut FROM organisation_ue o WHERE o.ue_num = a.ue_num AND o.section = a.section AND o.annee_scolaire = a.annee_scolaire
+              AND o.num_organisation = COALESCE(a.num_organisation, 1)) AS org_debut,
+           (SELECT o.date_fin FROM organisation_ue o WHERE o.ue_num = a.ue_num AND o.section = a.section AND o.annee_scolaire = a.annee_scolaire
+              AND o.num_organisation = COALESCE(a.num_organisation, 1)) AS org_fin
     FROM attribution a
     JOIN professeur p ON p.id = a.professeur_id
     LEFT JOIN ue u ON u.ue_num = a.ue_num AND u.annee_scolaire = a.annee_scolaire
