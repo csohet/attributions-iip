@@ -38,6 +38,9 @@ r.get('/amenagements', authRequired, (req, res) => {
   const annee = anneeDeTravail(req);
   const perim = getUserSections(req.user);
   const DEC = ['accepte', 'partiel', 'refuse', 'recours'];
+  /* CE QUI ATTEND LA PERSONNE CONNECTÉE, ET RIEN D'AUTRE. Instruire, établir le rapport, notifier, communiquer sont les gestes du
+     secrétariat et de la direction : la coordination n'est attendue que pour son avis, mesure par mesure, une fois le rapport validé. */
+  const pid = essai(() => db.prepare('SELECT professeur_id FROM utilisateur WHERE id = ?').get(req.user.id)?.professeur_id || null, null);
   const lignes = [];
   const dossiers = essai(() => db.prepare(`SELECT d.id, d.etudiant_id, d.statut, d.date_demande, d.notifie_le, d.communique_le, d.cde_date,
       d.valide_a_le, d.valide_b_le, e.nom, e.prenom FROM amenagement_dossier d JOIN etudiant e ON e.id = d.etudiant_id
@@ -54,7 +57,13 @@ r.get('/amenagements', authRequired, (req, res) => {
     const a_faire = !d.valide_a_le ? 'demande à instruire' : !d.valide_b_le ? 'rapport à établir' : !decide ? 'décision du Conseil à rendre'
       : !d.notifie_le ? 'décision à notifier' : ['accepte', 'partiel'].includes(d.statut) && !d.communique_le ? 'mesures à communiquer aux chargés de cours' : null;
     if (!a_faire && !accordees.length && !mesuresD.length) continue;
-    lignes.push({ id: d.id, etudiant_id: d.etudiant_id, nom: d.nom, prenom: d.prenom, section, date_demande: d.date_demande, a_faire,
+    let mon_avis = null;
+    if (role === 'coordination' && d.valide_b_le && !decide) {
+      const n = essai(() => db.prepare('SELECT COUNT(*) n FROM amenagement_mesure WHERE dossier_id = ?').get(d.id).n, 0);
+      const rendus = pid ? essai(() => db.prepare('SELECT COUNT(DISTINCT mesure_id) n FROM amenagement_avis WHERE dossier_id = ? AND professeur_id = ?').get(d.id, pid).n, 0) : 0;
+      mon_avis = n && rendus >= n ? 'rendu' : 'a_rendre';
+    }
+    lignes.push({ id: d.id, etudiant_id: d.etudiant_id, nom: d.nom, prenom: d.prenom, section, date_demande: d.date_demande, a_faire, mon_avis,
       decide, mesures: decide ? accordees : [],
       demandees: mesuresD.map(m => ({ libelle: m.libelle, precisions: m.precisions || null, accorde: decide ? Number(m.accorde) === 1 : null })),
       ues: essai(() => db.prepare('SELECT ue_num FROM amenagement_ue WHERE dossier_id = ? ORDER BY ue_num').all(d.id).map(x => x.ue_num), []) });

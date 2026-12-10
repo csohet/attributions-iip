@@ -394,19 +394,23 @@ function AmenagementsSections() {
     fetch('/api/a-signer/amenagements', { headers: authHeaders() }).then(r => (r.ok ? r.json() : null)).then(j => setL(j?.lignes || [])).catch(() => {});
   }, []);
   if (!l.length) return null;
+  /* SEUL CE QUI VOUS ATTEND SE SIGNALE : l'avis de la coordination à rendre. Les étapes du secrétariat et de la direction se lisent,
+     en gris, sans rallumer le bloc à chaque connexion. */
+  const aRendre = l.filter(x => x.mon_avis === 'a_rendre').length;
   const enCours = l.filter(x => x.a_faire).length;
+  const tries = [...l].sort((a, b) => (b.mon_avis === 'a_rendre') - (a.mon_avis === 'a_rendre'));
   return (
     <section className="carte overflow-hidden mb-5">
-      <EnteteCarte titre="Aménagements raisonnables" sous={`${l.length} étudiant${l.length > 1 ? 's' : ''} de vos sections${enCours ? ` · ${enCours} en cours` : ''}`}>
+      <EnteteCarte titre="Aménagements raisonnables" sous={`${l.length} étudiant${l.length > 1 ? 's' : ''} de vos sections${aRendre ? ` · ${aRendre} attend${aRendre > 1 ? 'ent' : ''} votre avis` : enCours ? ` · ${enCours} en cours au secrétariat` : ''}`}>
         <BulleAide titre="Aménagements raisonnables" droite>Les mesures seules, jamais la nature de la difficulté (secret professionnel).</BulleAide>
         {/* L'AVIS DE LA COORDINATION : rendu dans Mes cours, mesure par mesure, une fois le rapport (volet B) validé. */}
         <a className="bouton" href="/mes-cours#avis-ar">Rendre mon avis</a>
       </EnteteCarte>
       <ListeEtats className="!border-0 !rounded-none !py-0">
-        {l.map(x => (
-          <LigneEtat key={x.id} etat={x.a_faire ? 'surveiller' : 'reussi'} icone={IconWriting}
+        {tries.map(x => (
+          <LigneEtat key={x.id} etat={x.mon_avis === 'a_rendre' ? 'surveiller' : x.a_faire ? 'neutre' : 'reussi'} icone={IconWriting}
             titre={`${String(x.nom || '').toUpperCase()} ${x.prenom || ''}${x.section ? ` · ${x.section}` : ''}${x.ues?.length ? ` · UE ${x.ues.join(', ')}` : ''}`}
-            sous={`${x.a_faire || 'décidé'}${x.date_demande ? ` · demande du ${String(x.date_demande).slice(0, 10).split('-').reverse().join('/')}` : ''}`}
+            sous={`${x.mon_avis === 'a_rendre' ? 'votre avis à rendre' : x.mon_avis === 'rendu' ? 'votre avis est rendu · ' + x.a_faire : x.a_faire ? `en cours : ${x.a_faire}` : 'décidé'}${x.date_demande ? ` · demande du ${String(x.date_demande).slice(0, 10).split('-').reverse().join('/')}` : ''}`}
             onClick={() => setOuvert(o => (o === x.id ? null : x.id))} ouverte={ouvert === x.id}
             droite={<span className="text-second text-slate-500">{(x.demandees || []).length} demandé{(x.demandees || []).length > 1 ? 's' : ''}</span>}>
             {/* LES DEMANDES, PAS LES PIÈCES : ce que l'étudiant demande ; décidé, ce qui est accordé. */}
