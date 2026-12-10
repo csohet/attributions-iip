@@ -42,12 +42,12 @@ export function CircuitValidation({ base, m, setM, lecture, reglages }) {
         <div className="f-kicker">Le contrôle des règles</div>
         {k.regles.map(r => <div key={r.cle} className="flex gap-2" title={r.fondement}>
           <span style={{ color: r.ok ? 'var(--f-vert)' : r.mode === 'bloque' ? 'var(--c-refuse)' : 'var(--f-ocre)' }}>{r.ok ? '✓' : r.mode === 'bloque' ? '✕' : '!'}</span>
-          <span className="flex-1">{r.titre}{!r.ok && <span className="text-slate-500"> — {r.detail} {r.mode === 'bloque' ? '(bloque)' : '(signalé)'}</span>}</span></div>)}
+          <span className="flex-1">{r.titre}{!r.ok && <span className="text-slate-500"> — {r.detail} {r.mode === 'bloque' ? '(empêche la validation)' : '(avertissement)'}</span>}</span></div>)}
       </div>}
 
       {!lecture && !c.modele && <div className="flex flex-wrap gap-2">
         {['brouillon', 'renvoyee'].includes(c.etat) && <button className="f-btn fort" disabled={!!k?.bloquants.length}
-          title={k?.bloquants.length ? 'Une règle bloque encore' : ''} onClick={() => poser('soumettre')}>Proposer à la validation</button>}
+          title={k?.bloquants.length ? 'Une règle empêche encore la validation' : ''} onClick={() => poser('soumettre')}>Proposer à la validation</button>}
         {c.etat === 'soumise' && <>
           <button className="f-btn fort" onClick={() => avis('favorable')}>Avis favorable</button>
           <button className="f-btn" onClick={() => avis('reserve')}>Avis réservé</button>
@@ -84,12 +84,12 @@ export function ReglagesInstance({ onFermer, lecture }) {
       </div>
       <div>
         <div className="f-kicker mb-1">Les règles de configuration</div>
-        <table className="f-table"><thead><tr><th>Règle</th><th>Valeur</th><th>Effet</th></tr></thead><tbody>
+        <table className="f-table"><thead><tr><th>Règle</th><th>Valeur</th><th>Si la règle n’est pas respectée</th></tr></thead><tbody>
           {r.catalogue.map(x => { const v = r.regles[x.cle]; return <tr key={x.cle}>
             <td>{x.titre.replace('{valeur}', v.valeur ?? '')}<div className="text-xs text-slate-500">{x.fondement}</div></td>
             <td style={{ width: 90 }}>{x.a_valeur && <input type="number" min="1" disabled={lecture} className="w-20 border px-1" defaultValue={v.valeur}
               onBlur={e => Number(e.target.value) !== v.valeur && ecrire({ regles: { [x.cle]: { valeur: Number(e.target.value) } } })} />}</td>
-            <td style={{ width: 230 }}><div className="f-seg">{[['bloque', 'Bloque'], ['signale', 'Signale'], ['eteinte', 'Éteinte']].map(([m, l]) => (
+            <td style={{ width: 380 }}><div className="f-seg">{[['bloque', 'Empêche la validation'], ['signale', 'Avertit seulement'], ['eteinte', 'Pas vérifiée']].map(([m, l]) => (
               <button key={m} type="button" disabled={lecture} className={v.mode === m ? 'on' : ''} onClick={() => ecrire({ regles: { [x.cle]: { mode: m } } })}>{l}</button>))}</div></td>
           </tr>; })}
         </tbody></table>
