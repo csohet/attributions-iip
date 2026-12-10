@@ -13,6 +13,7 @@ import { FicheDossier, MotsCles } from '../components/DossiersFwb.jsx';
 import Microcertification from '../components/Microcertification.jsx';
 import { ReglagesInstance } from '../components/MicroCircuit.jsx';
 import Dispositif from '../components/MicroDispositif.jsx';
+import Convertisseur from '../components/MicroConvertisseur.jsx';
 
 /** LE LIEN POUR LA FeLSI : un lien secret et un code ouvrent le modèle en lecture, sans compte Lucie. Le lien ne se montre qu'à sa
  *  création (la base n'en garde que l'empreinte) ; un nouveau lien remplace l'ancien. */
@@ -154,7 +155,7 @@ export default function Microcertifications({ felsi = false } = {}) {
     <div className="felsi">
       <Hero titre="Microcertifications" sous="Du besoin du terrain à l’attestation : la démarche, les documents et les repères pour créer une microcertification dans un établissement d’enseignement pour adultes." />
       <div className="f-onglets">
-        {[['mc', 'Mes microcertifications'], ['catalogue', 'Les dossiers pédagogiques'], ['kit', 'Le kit : la démarche'], ['dispositif', 'Le dispositif : trois blocs et les questions']].map(([k, l]) => (
+        {[['mc', 'Mes microcertifications'], ['catalogue', 'Les dossiers pédagogiques'], ['kit', 'Le kit : la démarche'], ['offre', 'L’offre convertible'], ['dispositif', 'Le dispositif : trois blocs et les questions']].map(([k, l]) => (
           <button key={k} type="button" className={face === k ? 'on' : ''} onClick={() => setFace(k)}>{l}</button>))}
       </div>
 
@@ -179,6 +180,7 @@ export default function Microcertifications({ felsi = false } = {}) {
       {face === 'catalogue' && <Suspense fallback={<p className="text-sm text-slate-400">Chargement…</p>}><DossiersFwb /></Suspense>}
       {face === 'kit' && donnees && <LeKit etapes={donnees.etapes} />}
       {face === 'dispositif' && <Dispositif onFace={setFace} />}
+      {face === 'offre' && <Convertisseur onCreee={async id => { await lire(); setFace('mc'); setChoisi(id); }} />}
       {fiche}
       {voirReglages && <ReglagesInstance lecture={!instance} onFermer={() => setVoirReglages(false)} />}
     </div>

@@ -15,6 +15,7 @@ import { lireMicro, enregistrerMicro, cocher, changerNature, acquisDesUE, docume
   envoyerAttestations, TRANSVERSALES, estModele, nouveauLienMicro, revoquerLienMicro, lienActifMicro, projetDuLien, accesParCode, FELSI, estFelsi, chercherEsco, enregistrerEsco, edcDeLAttestation, ajouterEssais, retirerEssais } from '../lib/microcertification.js';
 
 import { lireReglages, ecrireReglages, poserGeste, nouvelleVersionSiValidee, listeQuestions, ecrireQuestion, BLOCS } from '../lib/microCircuit.js';
+import { convertisseur } from '../lib/convertisseurMicro.js';
 import db from '../db/index.js';
 
 const r = Router();
@@ -93,6 +94,8 @@ r.post('/projets/:id/circuit', ...P, (req, res) => micro(req, res, (id, p) => {
 }));
 r.get('/micro/reglages', ...LIRE, (req, res) => { try { res.json(lireReglages()); } catch (e) { erreur(res, e); } });
 /* LE REGISTRE DES QUESTIONS À ARBITRER : lu et tenu par la direction et par l'accès de la FeLSI (le groupe de travail). */
+/* LE CONVERTISSEUR DE L'OFFRE MODULAIRE : ce qui pourrait basculer en microcertification (chiffrage, rien n'est écrit). */
+r.get('/micro/convertisseur', ...LIRE, (req, res) => { try { res.json(convertisseur({ coef: req.query.coef, perimetre: req.query.perimetre })); } catch (e) { erreur(res, e); } });
 r.get('/micro/questions', ...LIRE, (req, res) => { try { res.json({ questions: listeQuestions(), blocs: BLOCS }); } catch (e) { erreur(res, e); } });
 r.post('/micro/questions', ...LIRE, (req, res) => { try { res.json({ questions: ecrireQuestion(null, req.body || {}, qui(req)), blocs: BLOCS }); } catch (e) { erreur(res, e); } });
 r.put('/micro/questions/:qid', ...LIRE, (req, res) => { try { res.json({ questions: ecrireQuestion(Number(req.params.qid), req.body || {}, qui(req)), blocs: BLOCS }); } catch (e) { erreur(res, e); } });

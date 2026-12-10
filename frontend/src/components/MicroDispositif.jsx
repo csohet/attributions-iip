@@ -21,7 +21,7 @@ const TROIS = [
     montre: ['Les neuf étapes du kit, du besoin du partenaire à l’évaluation, chacune avec sa condition de passage et qui l’a cochée.',
       'Le cahier des charges en trois volets et la charge de travail (périodes, heures, ECTS).',
       'Des règles de configuration réglables une à une (bloque, signale, éteinte) et un circuit de validation : proposition, avis, validation, publication.'],
-    decider: 'Le périmètre (nouvelles microcertifications ou conversion de l’offre), les règles qui bloquent, l’instance qui valide.' },
+    decider: 'Le périmètre (nouvelles microcertifications ou conversion de l’offre — l’onglet « L’offre convertible » le chiffre), les règles qui bloquent, l’instance qui valide.' },
   { n: 3, titre: 'L’émission et la vérification', face: 'mc', lien: 'Mes microcertifications → délivrance',
     montre: ['La grille du jury, acquis par acquis, et l’attestation signée, avec les éléments européens exigés.',
       'Le Supplément Europass et le fichier au format européen (EDC) de chaque attestation.',
