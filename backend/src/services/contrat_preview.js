@@ -54,6 +54,7 @@ export function genererTemplate() {
   .cours-sc { font-weight: bold; color: #1F3864; text-align: left; }
   .cours-sc .code { font-weight: normal; color: #555; font-family: monospace; font-size: 8.5pt; }
   .cours-nom { text-align: left; }
+  .cours-periode { white-space: nowrap; color: #444; }
   .cours-per { color: #666; font-style: italic; white-space: nowrap; text-align: right; }
   .cours-total { font-weight: bold; margin-top: 1.5mm; padding-top: 1.5mm; border-top: 0.5pt solid #ccc; font-size: 9.5pt; }
   .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-top: 8mm; padding-top: 4mm; border-top: 0.5pt solid #ccc; }
@@ -276,9 +277,11 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
   const coursListeHtml = attributions.map(a => {
     const per = (a.periodes_attribuees||0) + (a.autonomie_attribuee||0);
     const vacant = a.titulaire_en_conge ? ` <span style="font-size:8pt;color:#888;font-style:italic">(titulaire en congé : ${a.titulaire_en_conge.trim()})</span>` : '';
+    const court = d => { const x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return `${x.getDate()} ${MOIS_FR[x.getMonth()]} ${x.getFullYear()}`; };
+    const periode = a.org_debut && a.org_fin ? `<span class="cours-periode"> — du ${court(a.org_debut)} au ${court(a.org_fin)}</span>` : '';
     return `<div class="cours-ligne">
       <span class="cours-sc">${a.section||''} <span class="code">${a.code_cours||''}</span></span>
-      <span class="cours-nom">${a.cours_nom||a.ue_nom||''}${vacant}</span>
+      <span class="cours-nom">${a.cours_nom||a.ue_nom||''}${periode}${vacant}</span>
       <span class="cours-per">${per} période${per>1?'s':''}</span>
     </div>`;
   }).join('');
