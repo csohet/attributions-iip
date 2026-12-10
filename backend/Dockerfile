@@ -32,7 +32,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package.json ./
-RUN npm install --omit=dev --no-audit --no-fund
+# CHROME EST TÉLÉCHARGÉ EXPLICITEMENT, ET ESSAYÉ. Le postinstall de puppeteer peut
+# finir sans erreur et sans navigateur (constaté en 3.6.25x avec puppeteer 26 :
+# dossiers de cache vides, « Ce serveur ne sait pas produire de PDF » sur dev).
+# Le rendu d'une page de test fait échouer la construction plutôt que de livrer
+# une image sans PDF.
+RUN npm install --omit=dev --no-audit --no-fund \
+    && npx --no-install puppeteer browsers install chrome \
+    && node --input-type=module -e "import p from 'puppeteer'; const b = await p.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] }); const pg = await b.newPage(); await pg.setContent('<p>essai</p>'); const pdf = await pg.pdf(); await b.close(); console.log('Chrome OK, PDF de test : ' + pdf.length + ' octets');"
 COPY . .
 RUN mkdir -p /app/data
 
