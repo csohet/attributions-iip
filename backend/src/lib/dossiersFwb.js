@@ -408,6 +408,19 @@ export function exporterNosDossiers() {
   return { produit_le: maintenant(), unites, sections };
 }
 
+// Un dossier proche, d'où qu'il vienne : la base du CPEONS d'abord, sinon un dossier importé dans Lucie (sa dernière année).
+function procheDe(c) {
+  const f = db.prepare(`SELECT id, code, libelle FROM fwb_dossier WHERE code_norm = ? ORDER BY date_approbation DESC LIMIT 1`).get(c);
+  if (f) return f;
+  try {
+    const u = aDp() && db.prepare(`SELECT ue_num, annee_scolaire annee, ue_nom, ue_code_fwb FROM ue WHERE UPPER(REPLACE(ue_code_fwb, ' ', '')) = ?
+      AND TRIM(COALESCE(ue_dp, '')) <> '' ORDER BY annee_scolaire DESC LIMIT 1`).get(c);
+    if (u) return { id: `lucie:${u.ue_num}:${u.annee}`, code: u.ue_code_fwb, libelle: u.ue_nom };
+  } catch { /* colonne absente */ }
+  return null;
+}
+const fondDe = code => { const A = analyseDe(code); return A && { synthese: A.synthese, metiers: A.metiers, competences: A.competences, proches: (A.proches || []).map(procheDe).filter(Boolean) }; };
+
 export function ficheLucie(ueNum, annee) {
   const u = db.prepare(`SELECT ue_num, annee_scolaire annee, ue_nom, ue_code_fwb, section, ue_niveau, ue_per_etudiants, ects${aDp() ? ', ue_dp' : ''}
     FROM ue WHERE ue_num = ? AND annee_scolaire = ?`).get(ueNum, annee);
@@ -421,7 +434,7 @@ export function ficheLucie(ueNum, annee) {
     .all(baseCode(code));
   return { source: 'lucie', type: 'ue', code: u.ue_code_fwb, code_norm: code, libelle: u.ue_nom, niveau: u.ue_niveau, annee: u.annee,
     ue_num: u.ue_num, section: u.section, per_eleves: u.ue_per_etudiants, ects: u.ects, texte_lucie: u.ue_dp || null,
-    analyse: { cours, acquis }, versions, liens: [], chez_nous: [], detail_le: true };
+    analyse: { cours, acquis }, versions, liens: [], chez_nous: [], detail_le: true, mots_cles: motsClesDe(code), fond: fondDe(code) };
 }
 
 /* ── LECTURE ───────────────────────────────────────────────────────────── */
@@ -513,9 +526,7 @@ export function ficheDossier(id) {
     .all(d.code_base, d.id);
   const chezNous = nosCodes().filter(c => baseCode(c.code) === d.code_base);
   const { analyse_json, signature, ...reste } = d;
-  const A = analyseDe(d.code);
-  const fond = A && { synthese: A.synthese, metiers: A.metiers, competences: A.competences,
-    proches: A.proches.map(c => db.prepare(`SELECT id, code, libelle FROM fwb_dossier WHERE code_norm = ? ORDER BY date_approbation DESC LIMIT 1`).get(c)).filter(Boolean) };
+  const fond = fondDe(d.code);
   return { ...reste, analyse, liens, versions, chez_nous: chezNous, mots_cles: motsClesDe(d.code), fond, lien_site: `${SITE}/dossiers-pedagogiques/${d.type === 'section' ? 'section' : 'unite-enseignement'}/${d.source_id}` };
 }
 
