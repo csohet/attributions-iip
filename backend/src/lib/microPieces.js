@@ -172,3 +172,19 @@ export function htmlSupplement(c, a) {
   ${pied(etab, logo, att.numero, att.reference, qr)}
   </body></html>`;
 }
+
+/* POUR UN SPÉCIMEN (le modèle, un apprenant d'essai), NI LA VRAIE SIGNATURE NI LE VRAI CACHET : une signature et un cachet
+   inventés, et des noms d'exemple. Une pièce d'essai ne doit jamais pouvoir passer pour une vraie. */
+const svgUrl = svg => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+export const SIGNATURE_FICTIVE = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="90" viewBox="0 0 220 90">
+  <path d="M12 62 C 30 20, 44 18, 40 52 S 58 78, 70 40 S 92 14, 96 50 S 110 70, 124 38 C 132 22, 140 30, 136 50 C 133 64, 150 62, 162 44 S 186 30, 206 36"
+    fill="none" stroke="#1F3A8A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M60 72 C 100 66, 150 64, 196 58" fill="none" stroke="#1F3A8A" stroke-width="1.6" stroke-linecap="round"/></svg>`);
+export const CACHET_FICTIF = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs><path id="h" d="M 80 80 m -58 0 a 58 58 0 1 1 116 0"/><path id="b" d="M 80 80 m -50 0 a 50 50 0 1 0 100 0"/></defs>
+  <g fill="none" stroke="#7A3EA8" opacity=".85"><circle cx="80" cy="80" r="72" stroke-width="3"/><circle cx="80" cy="80" r="44" stroke-width="1.5"/></g>
+  <g fill="#7A3EA8" opacity=".85" font-family="Arial, sans-serif" font-weight="700">
+    <text font-size="12.5" letter-spacing="2"><textPath href="#h" startOffset="50%" text-anchor="middle">ÉTABLISSEMENT D’EXEMPLE</textPath></text>
+    <text font-size="11" letter-spacing="2"><textPath href="#b" startOffset="50%" text-anchor="middle">ESSAI · SANS VALEUR</textPath></text>
+    <text x="80" y="76" font-size="15" text-anchor="middle">SPÉCIMEN</text><text x="80" y="94" font-size="10" text-anchor="middle">CACHET FICTIF</text></g></svg>`);
+export const NOMS_FICTIFS = { directeur: 'Claude EXEMPLE', president: 'Dominique EXEMPLE' };

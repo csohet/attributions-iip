@@ -449,7 +449,7 @@ export async function documentDelivrance(id, projet, { apprenants = null, supple
   const { logoCourant, signatureCourante, cachetCourant } = await import('./identite.js');
   const { qrSvg, urlVerification } = await import('./authentique.js');
   const { anneeDeTravail } = await import('../helpers/annee.js');
-  const { htmlAttestation, htmlSupplement } = await import('./microPieces.js');
+  const { htmlAttestation, htmlSupplement, SIGNATURE_FICTIVE, CACHET_FICTIF, NOMS_FICTIFS } = await import('./microPieces.js');
   const { poserSpecimen } = await import('./filigraneDocument.js');
   const { rendrePdf } = await import('../services/pdf.js');
   const { PDFDocument } = await import('pdf-lib');
@@ -475,8 +475,11 @@ export async function documentDelivrance(id, projet, { apprenants = null, supple
     const spec = /^SPECIMEN/.test(a.attestation.reference);
     const qr = spec ? '' : qrSvg(urlVerification(a.attestation.reference));
     const marque = p.modele ? 'SPÉCIMEN — MODÈLE' : a.essai ? 'SPÉCIMEN — ESSAI' : spec ? 'SPÉCIMEN' : null;
-    travaux.push(htmlAttestation({ ...c, qr }, a));
-    if (supplement) travaux.push(htmlSupplement({ ...c, qr }, a));
+    // Une pièce d'essai porte une signature et un cachet inventés, et des noms d'exemple — jamais ceux de l'établissement.
+    const cc = marque ? { ...c, qr, signature: SIGNATURE_FICTIVE, cachet: CACHET_FICTIF, president: NOMS_FICTIFS.president,
+      etab: { ...c.etab, directeur: NOMS_FICTIFS.directeur } } : { ...c, qr };
+    travaux.push(htmlAttestation(cc, a));
+    if (supplement) travaux.push(htmlSupplement(cc, a));
     if (marque) for (let k = travaux.length - (supplement ? 2 : 1); k < travaux.length; k++) travaux[k] = poserSpecimen(travaux[k], marque);
   }
   const rendus = new Array(travaux.length);
