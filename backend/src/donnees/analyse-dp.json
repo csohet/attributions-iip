@@ -26,7 +26,9 @@
    }
   ],
   "proches": [
-   "224207U41D2"
+   "224207U41D2",
+   "231300U41D1",
+   "236111U41D2"
   ]
  },
  "981201S36D2": {
@@ -62,8 +64,8 @@
   "proches": [
    "981204U36D2",
    "981202U36D2",
-   "981201U36D2",
    "981203U36D2",
+   "981201U36D2",
    "981205U36D1"
   ]
  },
@@ -210,8 +212,8 @@
   "proches": [
    "753460S32D1",
    "753465U32D1",
-   "753467U32D1",
    "753400S32D2",
+   "753467U32D1",
    "753400U32D1"
   ]
  },
@@ -289,7 +291,8 @@
   ],
   "proches": [
    "753422U32D1",
-   "753465U32D1"
+   "753465U32D1",
+   "753467U32D1"
   ]
  },
  "753467U32D1": {
@@ -320,8 +323,8 @@
   "proches": [
    "753460S32D1",
    "753465U32D1",
-   "753420S32D3",
    "753400S32D2",
+   "753420S32D3",
    "753422U32D1"
   ]
  },
@@ -397,7 +400,10 @@
    }
   ],
   "proches": [
-   "914301U34D1"
+   "824606U34D2",
+   "914301U34D1",
+   "824611U34D2",
+   "824627U34D2"
   ]
  },
  "714600U32D2": {
@@ -502,8 +508,8 @@
    "711704S32D2",
    "711705U32D2",
    "711704U32D2",
-   "711701U32D2",
-   "712206U32D2"
+   "712206U32D2",
+   "711701U32D2"
   ]
  },
  "715702S32D2": {
@@ -573,7 +579,7 @@
    "715721U32D2",
    "715721U35D1",
    "715716U32D2",
-   "715718U32D2"
+   "823000S34D2"
   ]
  },
  "823000S34D2": {
@@ -603,10 +609,10 @@
   ],
   "proches": [
    "949000S34D2",
-   "823006U34D2",
    "823200S34D1",
-   "823005U34D1",
-   "823003U34D2"
+   "823006U34D2",
+   "715715S32D2",
+   "951020S36D1"
   ]
  },
  "823200S34D1": {
@@ -631,7 +637,7 @@
    "823200U34D1",
    "823202U34D1",
    "823203U34D1",
-   "986202U35D1"
+   "949000S34D2"
   ]
  },
  "949000S34D2": {
@@ -658,8 +664,8 @@
    "949007U34D2",
    "949002U34D2",
    "949000U34D2",
-   "949005U34D2",
-   "823000S34D2"
+   "823000S34D2",
+   "949005U34D2"
   ]
  },
  "951010S36D1": {
@@ -683,11 +689,11 @@
   ],
   "competences": [],
   "proches": [
-   "951016U36D1",
    "951020S36D1",
+   "951016U36D1",
    "951015U36D1",
    "951018U36D1",
-   "951010U36D1"
+   "951023U36D1"
   ]
  },
  "993000S35D1": {
@@ -718,8 +724,8 @@
   ],
   "proches": [
    "993007U35D1",
-   "993000U35D1",
    "993009U35D1",
+   "993000U35D1",
    "993002U35D1",
    "954300U35D1"
   ]
@@ -778,8 +784,8 @@
    "951010S36D1",
    "951020U36D1",
    "951010U36D1",
-   "951021U36D1",
-   "951023U36D1"
+   "951023U36D1",
+   "951021U36D1"
   ]
  },
  "721500S32D4": {
@@ -914,8 +920,8 @@
   ],
   "proches": [
    "716423U32D2",
-   "716426U32D2",
    "716427U32D2",
+   "716426U32D2",
    "716426U32D1",
    "716434U32D3"
   ]
@@ -974,7 +980,7 @@
    "200808U41D2",
    "236111U41D2",
    "200303U41D2",
-   "715504U42D2"
+   "200201U41D2"
   ]
  },
  "260009U41D2": {
@@ -1046,7 +1052,10 @@
    }
   ],
   "proches": [
-   "824621U34D1"
+   "824621U34D1",
+   "914315U34D3",
+   "914328U34D3",
+   "949000S34D2"
   ]
  },
  "756906U32D1": {
@@ -1105,7 +1114,10 @@
    }
   ],
   "proches": [
-   "914347U31D1"
+   "914322U34D3",
+   "914347U31D1",
+   "824709U34D1",
+   "820000U34D1"
   ]
  },
  "824621U34D1": {
@@ -1135,7 +1147,11 @@
    }
   ],
   "proches": [
-   "824600S34D1"
+   "914326U34D3",
+   "824600S34D1",
+   "914327U34D3",
+   "824638U34D2",
+   "325304U31D1"
   ]
  },
  "325300S31D3": {
@@ -1220,8 +1236,9 @@
   "proches": [
    "711000U32D1",
    "711230U32D3",
+   "983152U35D1",
    "711703U32D2",
-   "983152U35D1"
+   "711804U32D1"
   ]
  },
  "914301U34D1": {
@@ -1255,7 +1272,7 @@
   ],
   "proches": [
    "914301U34D2",
-   "914347U31D1"
+   "914301U21D1"
   ]
  },
  "914307U34D1": {
@@ -1289,6 +1306,8 @@
    }
   ],
   "proches": [
+   "914329U34D3",
+   "914303U34D3",
    "914347U31D1"
   ]
  },
@@ -1362,7 +1381,8 @@
   "competences": [],
   "proches": [
    "743150S32D1",
-   "980400S36D1"
+   "980400S36D1",
+   "743140S32D2"
   ]
  },
  "741200S32D2": {
@@ -1508,9 +1528,9 @@
   ],
   "competences": [],
   "proches": [
-   "714205U32D1",
    "721500S32D2",
    "721500S32D3",
+   "714205U32D1",
    "718400S32D2",
    "711101S32D4"
   ]
@@ -1584,8 +1604,8 @@
    "721500S32D2",
    "721500S32D4",
    "718400S32D2",
-   "721400S32D2",
-   "711101S32D4"
+   "711101S32D4",
+   "721400S32D2"
   ]
  },
  "753400S32D2": {
@@ -1620,7 +1640,7 @@
    "753460S32D1",
    "753467U32D1",
    "753420S32D3",
-   "753422U32D1"
+   "721500S32D3"
   ]
  },
  "987000S35D2": {
@@ -1869,8 +1889,8 @@
   "proches": [
    "743150S32D1",
    "721500S32D2",
-   "721500S32D3",
    "741200S32D2",
+   "721500S32D3",
    "711101S32D3"
   ]
  },
@@ -1937,9 +1957,9 @@
   "proches": [
    "615306U38D1",
    "718408U32D1",
+   "325304U31D1",
    "756703U31D1",
-   "716441U32D1",
-   "110102U33D1"
+   "716441U32D1"
   ]
  },
  "821504U34D1": {
@@ -1964,8 +1984,10 @@
   ],
   "proches": [
    "821516U34D1",
-   "823005U34D1",
-   "823001U34D2"
+   "821205U34D1",
+   "821204U34D1",
+   "824709U34D1",
+   "823808U34S2"
   ]
  },
  "821516U34D1": {
@@ -1991,7 +2013,10 @@
    }
   ],
   "proches": [
-   "821504U34D1"
+   "824709U34D1",
+   "821504U34D1",
+   "914324U34D3",
+   "824710U34D1"
   ]
  },
  "981018U36D3": {
@@ -2016,8 +2041,7 @@
   ],
   "proches": [
    "982306U36D1",
-   "981204U36D2",
-   "981201S36D2"
+   "981204U36D2"
   ]
  },
  "771110U35D3": {
@@ -2117,7 +2141,8 @@
    "718230U32D1",
    "714205U32D1",
    "715103U32D1",
-   "714600U32D2"
+   "714600U32D2",
+   "914305U21D1"
   ]
  },
  "031301U35D1": {
@@ -2206,7 +2231,8 @@
    }
   ],
   "proches": [
-   "050305U38D1"
+   "050305U38D1",
+   "615309U38D2"
   ]
  },
  "615309U38D2": {
@@ -2234,7 +2260,8 @@
   "competences": [],
   "proches": [
    "050305U38D1",
-   "615306U38D1"
+   "615306U38D1",
+   "615102U38D1"
   ]
  },
  "713510U32D1": {
@@ -2311,10 +2338,9 @@
   ],
   "proches": [
    "718408U32D1",
-   "615306U38D1",
-   "716441U32D1",
-   "714205U32D1",
-   "713510U32D1"
+   "325304U31D1",
+   "713510U32D1",
+   "615306U38D1"
   ]
  },
  "752500U32D1": {
@@ -2387,7 +2413,8 @@
    "713110U32D1",
    "713803U32D2",
    "718508U32D2",
-   "713302U32D2"
+   "713302U32D2",
+   "713705U32D1"
   ]
  },
  "983111S35D1": {
@@ -2451,10 +2478,10 @@
   ],
   "proches": [
    "954300U35D1",
+   "946200U34D1",
    "951020U36D1",
    "949000U34D2",
-   "993000U35D1",
-   "715702U32D2"
+   "914300U34D3"
   ]
  },
  "715809U32D1": {
@@ -2598,7 +2625,8 @@
    }
   ],
   "proches": [
-   "260009U41D2"
+   "260009U41D2",
+   "200808U41D2"
   ]
  },
  "322206U41D1": {
@@ -2626,7 +2654,9 @@
     "libelle": "travailler en équipe"
    }
   ],
-  "proches": []
+  "proches": [
+   "713110U32D1"
+  ]
  },
  "753400U32D1": {
   "synthese": "Réaliser un projet personnel d'application web multimédia, interactive et animée, à partir d'un sujet validé ou d'un projet né en stage. Concevoir des navigations claires, garantir la compatibilité avec les navigateurs et les médias, le référencement et l'ergonomie, dans le respect de la législation et des standards du web. Rédiger un rapport critique et le défendre oralement ; épreuve intégrée du BES de webdesigner.",
@@ -2694,8 +2724,8 @@
    "753467U32D1",
    "753465U32D1",
    "721512U32D1",
-   "753400U32D1",
-   "753400S32D2"
+   "753421U32D2",
+   "753400U32D1"
   ]
  },
  "823005U34D1": {
@@ -2749,8 +2779,8 @@
   "proches": [
    "949008U34D2",
    "949005U34D2",
-   "949002U34D2",
    "941203U35D2",
+   "949002U34D2",
    "941204U35D2"
   ]
  },
@@ -2859,26 +2889,34 @@
   ]
  },
  "946203U34D1": {
-  "synthese": "Rédiger des écrits professionnels en psychomotricité (observations, carnets de bord, rapports de synthèse) adaptés à leur destinataire et au respect de la personne. Bâtir une méthodologie de recherche appliquée : objectif, hypothèse, données à recueillir, instruments (anamnèse, tests, statistiques), conventions des écrits scientifiques. Analyser une situation de travail en équipe pluridisciplinaire et en réseau, et participer à la supervision collective ; niveau bachelier paramédical.",
+  "synthese": "L'étudiant rédige des écrits professionnels corrects (carnet de bord, observation, rapport de synthèse, note interne) en respectant la personne et le destinataire. Face à une problématique de psychomotricité, il construit une démarche de recherche : objectif, hypothèse, données à recueillir, outils comme anamnèses, tests et statistiques, conventions bibliographiques. Il analyse une situation de travail en équipe pluridisciplinaire à l'aide des outils de l'analyse organisationnelle et se situe comme acteur dans l'institution.",
   "mots_cles": [
-   "psychomotricité",
    "écrits professionnels",
+   "rapport de synthèse",
    "méthodologie de recherche",
-   "anamnèse",
-   "tests",
+   "hypothèse de travail",
+   "recueil de données",
+   "bibliographie",
    "équipe pluridisciplinaire",
+   "analyse organisationnelle",
    "travail en réseau",
-   "supervision",
-   "analyse organisationnelle"
+   "supervision"
   ],
   "metiers": [],
   "competences": [
    {
-    "uri": "http://data.europa.eu/esco/skill/eba85523-6ad2-4cd9-9b27-a0b6a39b8cfa",
-    "libelle": "travailler au sein d’équipes médicales pluridisciplinaires"
+    "uri": "http://data.europa.eu/esco/skill/0d282d6e-8cb9-4339-8e7d-cfafed96b5ed",
+    "libelle": "mener des recherches documentaires"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
    }
   ],
-  "proches": []
+  "proches": [
+   "824714U34D1",
+   "914331U34D3"
+  ]
  },
  "650314U38D1": {
   "synthese": "Réaliser des croquis et compositions à la main en exploitant crayon, encre, marqueurs ou peinture, et rendre volumes, ombres et lumière. Numériser une image, la retoucher avec un logiciel de traitement d'image et travailler en vectoriel (courbes de Bézier, dégradés, couleurs CMJN et Pantone). Produire un document graphique de qualité professionnelle en justifiant ses choix ; niveau supérieur des arts appliqués de type court.",
@@ -3045,9 +3083,9 @@
   "proches": [
    "718408U32D1",
    "913111U31D2",
+   "325304U31D1",
    "110102U33D1",
-   "615309U38D2",
-   "719301U32D1"
+   "615309U38D2"
   ]
  },
  "715904U32D1": {
@@ -3107,9 +3145,9 @@
   "proches": [
    "615306U38D1",
    "913111U31D2",
+   "325304U31D1",
    "714205U32D1",
-   "719301U32D1",
-   "715709U32D2"
+   "719301U32D1"
   ]
  },
  "754303U32D1": {
@@ -3254,9 +3292,7 @@
   "proches": [
    "715603U33D2",
    "110200U33D1",
-   "615306U38D1",
-   "913111U31D2",
-   "718408U32D1"
+   "615306U38D1"
   ]
  },
  "268007U31D1": {
@@ -3380,7 +3416,8 @@
    }
   ],
   "proches": [
-   "756025U31D1"
+   "756025U31D1",
+   "824701U34D1"
   ]
  },
  "955027U35D2": {
@@ -3494,8 +3531,8 @@
   ],
   "proches": [
    "712204U32D2",
-   "715710U32D2",
    "712206U32D2",
+   "715710U32D2",
    "711804U32D1",
    "711230U32D3"
   ]
@@ -3625,8 +3662,10 @@
   "metiers": [],
   "competences": [],
   "proches": [
+   "946202U35D1",
    "962201U35D2",
-   "951011U36D1"
+   "951011U36D1",
+   "941203U35D2"
   ]
  },
  "721400S32D2": {
@@ -3728,8 +3767,7 @@
    }
   ],
   "proches": [
-   "730144U32D3",
-   "914347U31D1"
+   "730144U32D3"
   ]
  },
  "012404U31D1": {
@@ -3778,9 +3816,10 @@
   ],
   "proches": [
    "824607U34D1",
+   "914322U34D3",
    "914307U34D1",
-   "730291U31D1",
-   "914301U34D1"
+   "914330U34D3",
+   "914329U34D3"
   ]
  },
  "716426U32D1": {
@@ -3808,7 +3847,7 @@
    "716423U32D2",
    "716440U32D1",
    "716418U32D1",
-   "716434U32D3"
+   "716427U32D2"
   ]
  },
  "200206U41D1": {
@@ -4038,8 +4077,8 @@
   ],
   "proches": [
    "981201U36D2",
-   "981203U36D2",
    "981201S36D2",
+   "981203U36D2",
    "981202U36D2",
    "981205U36D1"
   ]
@@ -4382,7 +4421,7 @@
    "713803U32D2",
    "713705U32D1",
    "156205U31D1",
-   "718508U32D2"
+   "322206U41D1"
   ]
  },
  "713302U32D2": {
@@ -4491,10 +4530,10 @@
   ],
   "proches": [
    "713307U32D1",
-   "713302U32D2",
    "713706U32D1",
+   "713302U32D2",
    "713303U32D2",
-   "713704U32D1"
+   "713002U32D2"
   ]
  },
  "713704U32D1": {
@@ -4569,7 +4608,7 @@
    "713110U32D1",
    "718508U32D2",
    "715646U32D1",
-   "715645U32D1"
+   "713706U32D1"
   ]
  },
  "754130U31D2": {
@@ -4686,7 +4725,13 @@
    }
   ],
   "competences": [],
-  "proches": []
+  "proches": [
+   "914319U34D3",
+   "914318U34D3",
+   "914320U34D3",
+   "914327U34D3",
+   "914330U34D3"
+  ]
  },
  "980040U36D1": {
   "synthese": "Présenter une vision de l'action pédagogique d'une direction d'école fondamentale, fondée sur une lecture systémique du système éducatif, les bases légales et la recherche. Le candidat directeur intègre les notions d'équité, d'efficacité et d'efficience, le continuum pédagogique, le soutien aux élèves à risque, l'enseignement inclusif, la transition numérique et l'éducation à la citoyenneté, en lien avec le Pacte pour un enseignement d'excellence. Formation initiale obligatoire des directions, évaluée en admis ou refusé.",
@@ -4718,8 +4763,8 @@
    "980041U36D1",
    "980042U36D1",
    "980047U36D1",
-   "715646U32D1",
-   "980049U36D1"
+   "980049U36D1",
+   "715646U32D1"
   ]
  },
  "980041U36D1": {
@@ -4753,7 +4798,7 @@
    "980042U36D1",
    "980047U36D1",
    "980049U36D1",
-   "715646U32D1"
+   "980050U36D1"
   ]
  },
  "980042U36D1": {
@@ -4806,7 +4851,7 @@
    "980048U36D1",
    "980041U36D1",
    "980042U36D1",
-   "980040U36D1"
+   "980050U36D1"
   ]
  },
  "980048U36D1": {
@@ -4925,11 +4970,11 @@
    }
   ],
   "proches": [
-   "713002U32D2",
    "711706U32D2",
-   "713303U32D2",
+   "713002U32D2",
    "711704S32D2",
-   "711705S32D2"
+   "713303U32D2",
+   "713106U32D2"
   ]
  },
  "711703U32D2": {
@@ -4969,8 +5014,8 @@
    "712206U32D2",
    "711706U32D2",
    "711704S32D2",
-   "713106U32D2",
-   "711505U32D1"
+   "711505U32D1",
+   "713106U32D2"
   ]
  },
  "711704U32D2": {
@@ -5068,8 +5113,8 @@
    "711701U32D2",
    "711703U32D2",
    "711704U32D2",
-   "711704S32D2",
-   "712206U32D2"
+   "712206U32D2",
+   "711704S32D2"
   ]
  },
  "712206U32D2": {
@@ -5113,9 +5158,9 @@
   ],
   "proches": [
    "712204U32D2",
-   "713106U32D2",
    "713050U32D2",
    "712401U32D2",
+   "713106U32D2",
    "712207U32D2"
   ]
  },
@@ -5158,7 +5203,7 @@
    "712401U32D2",
    "712002U32D2",
    "711705U32D2",
-   "712701U32D2"
+   "713050U32D2"
   ]
  },
  "712307U32D2": {
@@ -5264,8 +5309,8 @@
    "712206U32D2",
    "713050U32D2",
    "712207U32D2",
-   "712204U32D2",
-   "711705S32D2"
+   "711705S32D2",
+   "712204U32D2"
   ]
  },
  "713050U32D2": {
@@ -5326,8 +5371,8 @@
   "proches": [
    "712206U32D2",
    "713303U32D2",
-   "711706U32D2",
    "711701U32D2",
+   "711706U32D2",
    "713050U32D2"
   ]
  },
@@ -5354,8 +5399,8 @@
    "711704U32D2",
    "711705U32D2",
    "718222U32D1",
-   "771110U35D3",
-   "949000U34D2"
+   "949000U34D2",
+   "771110U35D3"
   ]
  },
  "715705U32D2": {
@@ -5402,7 +5447,8 @@
   "proches": [
    "715709U32D2",
    "715705U32D2",
-   "718230U32D1"
+   "718230U32D1",
+   "715702U32D2"
   ]
  },
  "715708U32D2": {
@@ -5430,8 +5476,9 @@
   ],
   "proches": [
    "715702U32D2",
+   "715705U32D2",
    "715709U32D2",
-   "715705U32D2"
+   "715722U32D2"
   ]
  },
  "715709U32D2": {
@@ -5456,8 +5503,8 @@
   "proches": [
    "715707U32D2",
    "715721U32D2",
-   "715721U35D1",
    "715705U32D2",
+   "715721U35D1",
    "715702U32D2"
   ]
  },
@@ -5494,8 +5541,8 @@
   "proches": [
    "711804U32D1",
    "711000U32D1",
-   "743147U32D1",
    "711230U32D3",
+   "743147U32D1",
    "715718U32D2"
   ]
  },
@@ -5593,9 +5640,9 @@
   "proches": [
    "715721U32D2",
    "715721U35D1",
-   "715716U32D2",
    "715710U32D2",
-   "715719U32D2"
+   "715716U32D2",
+   "823003U34D2"
   ]
  },
  "715719U32D2": {
@@ -5791,10 +5838,10 @@
   ],
   "proches": [
    "823007U34D2",
+   "715512U42D2",
    "823004U34D2",
-   "823003U34D2",
    "823001U34D2",
-   "715512U42D2"
+   "823003U34D2"
   ]
  },
  "823003U34D2": {
@@ -5854,8 +5901,8 @@
   ],
   "proches": [
    "823003U34D2",
-   "823001U34D2",
    "823006U34D2",
+   "823001U34D2",
    "823007U34D2",
    "823005U34D2"
   ]
@@ -5940,8 +5987,8 @@
   "proches": [
    "823003U34D2",
    "823005U34D2",
-   "823004U34D2",
    "823005U34D1",
+   "823004U34D2",
    "823002U34D2"
   ]
  },
@@ -5977,8 +6024,8 @@
    "949000U34D2",
    "715702U32D2",
    "993000U35D1",
-   "823200S34D1",
-   "951010U36D1"
+   "951010U36D1",
+   "823200S34D1"
   ]
  },
  "823201U34D1": {
@@ -6033,8 +6080,8 @@
    "823205U34D1",
    "823203U34D1",
    "823200S34D1",
-   "823200U34D1",
-   "986202U35D1"
+   "986202U35D1",
+   "823201U34D1"
   ]
  },
  "823203U34D1": {
@@ -6060,8 +6107,8 @@
    "823205U34D1",
    "823202U34D1",
    "823200S34D1",
-   "986209U35D1",
-   "986202U35D1"
+   "986202U35D1",
+   "986209U35D1"
   ]
  },
  "823205U34D1": {
@@ -6141,10 +6188,10 @@
   ],
   "proches": [
    "949008U34D2",
-   "949005U34D2",
    "941203U35D2",
+   "949005U34D2",
    "949002U34D2",
-   "955132U35D1"
+   "949008U34D1"
   ]
  },
  "941209U35D2": {
@@ -6178,9 +6225,9 @@
   "proches": [
    "941203U35D2",
    "949007U34D2",
-   "949000S34D2",
    "949008U34D1",
-   "949008U34D2"
+   "949008U34D2",
+   "949000S34D2"
   ]
  },
  "949000U34D2": {
@@ -6206,8 +6253,8 @@
   "proches": [
    "993000U35D1",
    "715702U32D2",
-   "954300U35D1",
    "951020U36D1",
+   "954300U35D1",
    "823200U34D1"
   ]
  },
@@ -6297,8 +6344,8 @@
   "proches": [
    "949008U34D2",
    "949008U34D1",
-   "949002U34D2",
    "941203U35D2",
+   "949002U34D2",
    "941204U35D2"
   ]
  },
@@ -6326,8 +6373,8 @@
    "949007U34D2",
    "949002U34D2",
    "949000U34D2",
-   "949000S34D2",
-   "949001U34D2"
+   "949001U34D2",
+   "949000S34D2"
   ]
  },
  "949007U34D2": {
@@ -6391,8 +6438,8 @@
   "proches": [
    "949008U34D1",
    "949005U34D2",
-   "949002U34D2",
    "941203U35D2",
+   "949002U34D2",
    "941204U35D2"
   ]
  },
@@ -6426,7 +6473,7 @@
    "993000U35D1",
    "951020S36D1",
    "823200U34D1",
-   "951018U36D1"
+   "949000U34D2"
   ]
  },
  "951011U36D1": {
@@ -6496,7 +6543,7 @@
    "951011U36D1",
    "951012U36D1",
    "951021U36D1",
-   "993005U35D1",
+   "951023U36D1",
    "949002U34D2"
   ]
  },
@@ -6560,8 +6607,8 @@
   "proches": [
    "951018U36D1",
    "951016U36D1",
-   "951017U36D1",
    "951010S36D1",
+   "951017U36D1",
    "951023U36D1"
   ]
  },
@@ -6596,10 +6643,10 @@
   ],
   "proches": [
    "951018U36D1",
-   "951010S36D1",
    "951015U36D1",
-   "951021U36D1",
-   "951023U36D1"
+   "951010S36D1",
+   "951023U36D1",
+   "951021U36D1"
   ]
  },
  "951017U36D1": {
@@ -6631,8 +6678,8 @@
    "951015U36D1",
    "951018U36D1",
    "951016U36D1",
-   "951010S36D1",
-   "951010U36D1"
+   "951014U36D1",
+   "951010S36D1"
   ]
  },
  "951018U36D1": {
@@ -6722,9 +6769,9 @@
   "proches": [
    "823200S34D1",
    "823203U34D1",
+   "823205U34D1",
    "823201U34D1",
-   "823202U34D1",
-   "823205U34D1"
+   "823202U34D1"
   ]
  },
  "993000U35D1": {
@@ -6778,7 +6825,7 @@
    "993002U35D1",
    "993005U35D1",
    "993004U35D1",
-   "715722U32D2"
+   "993006U35D1"
   ]
  },
  "993002U35D1": {
@@ -6831,9 +6878,10 @@
   "competences": [],
   "proches": [
    "993007U35D1",
+   "946202U35D1",
    "993004U35D1",
-   "993000U35D1",
-   "993006U35D1"
+   "993006U35D1",
+   "993000U35D1"
   ]
  },
  "993004U35D1": {
@@ -6862,11 +6910,11 @@
    }
   ],
   "proches": [
-   "993008U35D1",
    "993009U35D1",
+   "993008U35D1",
    "993001U35D1",
-   "993002U35D1",
-   "993005U35D1"
+   "993005U35D1",
+   "993002U35D1"
   ]
  },
  "993005U35D1": {
@@ -6893,7 +6941,7 @@
    "951013U36D1",
    "993002U35D1",
    "993000U35D1",
-   "954300U35D1"
+   "993006U35D1"
   ]
  },
  "993006U35D1": {
@@ -6947,9 +6995,9 @@
   "proches": [
    "993008U35D1",
    "993000S35D1",
-   "993009U35D1",
    "993005U35D1",
-   "993006U35D1"
+   "993006U35D1",
+   "993009U35D1"
   ]
  },
  "993008U35D1": {
@@ -7003,8 +7051,8 @@
    "993005U35D1",
    "951023U36D1",
    "951018U36D1",
-   "993006U35D1",
-   "993000U35D1"
+   "993002U35D1",
+   "993006U35D1"
   ]
  },
  "951020U36D1": {
@@ -7030,8 +7078,8 @@
    "951010U36D1",
    "993000U35D1",
    "949000U34D2",
-   "954300U35D1",
-   "951020S36D1"
+   "951020S36D1",
+   "954300U35D1"
   ]
  },
  "951021U36D1": {
@@ -7057,8 +7105,8 @@
    "951023U36D1",
    "951018U36D1",
    "951019U36D1",
-   "951015U36D1",
-   "951016U36D1"
+   "951016U36D1",
+   "951015U36D1"
   ]
  },
  "951022U36D1": {
@@ -7081,8 +7129,8 @@
   ],
   "competences": [],
   "proches": [
-   "993006U35D1",
    "951019U36D1",
+   "993006U35D1",
    "951023U36D1",
    "951018U36D1",
    "951017U36D1"
@@ -7177,7 +7225,8 @@
   "proches": [
    "754303U32D1",
    "721512U32D1",
-   "754130U31D2"
+   "754130U31D2",
+   "721508U32D2"
   ]
  },
  "711804U32D1": {
@@ -7214,8 +7263,8 @@
   "proches": [
    "711000U32D1",
    "715710U32D2",
-   "712204U32D2",
    "711230U32D3",
+   "712204U32D2",
    "743147U32D1"
   ]
  },
@@ -7251,8 +7300,8 @@
    }
   ],
   "proches": [
-   "716418U32D1",
    "712207U32D2",
+   "716418U32D1",
    "712204U32D2",
    "712401U32D2",
    "711230U32D3"
@@ -7279,7 +7328,7 @@
    "713302U32D1",
    "713307U32D1",
    "713705U32D1",
-   "716432U32D3"
+   "713703U32D1"
   ]
  },
  "713705U32D1": {
@@ -7299,7 +7348,7 @@
    "716432U32D3",
    "713706U32D1",
    "713302U32D2",
-   "713303U32D2",
+   "713002U32D2",
    "713110U32D1"
   ]
  },
@@ -7341,7 +7390,7 @@
    "712002U32D2",
    "716426U32D1",
    "716432U32D3",
-   "716434U32D3"
+   "716427U32D2"
   ]
  },
  "716423U32D2": {
@@ -7413,8 +7462,8 @@
   "proches": [
    "716426U32D2",
    "716423U32D2",
-   "713008U32D3",
    "716440U32D1",
+   "713008U32D3",
    "716432U32D3"
   ]
  },
@@ -7473,8 +7522,8 @@
    "716441U32D1",
    "716426U32D1",
    "716440U32D1",
-   "718230U32D1",
-   "716418U32D1"
+   "716427U32D2",
+   "718230U32D1"
   ]
  },
  "716441U32D1": {
@@ -7503,9 +7552,9 @@
   "proches": [
    "716418U32D1",
    "716434U32D3",
+   "914310U21D1",
    "753467U32D1",
-   "913111U31D2",
-   "719301U32D1"
+   "913111U31D2"
   ]
  },
  "718230U32D1": {
@@ -7682,7 +7731,8 @@
   "competences": [],
   "proches": [
    "721509U32D1",
-   "721507U32D2"
+   "721507U32D2",
+   "711250U32D1"
   ]
  },
  "721509U32D1": {
@@ -7890,9 +7940,9 @@
   ],
   "proches": [
    "200303U41D2",
-   "236111U41D2",
-   "200202U41D2",
    "298201U41D2",
+   "200202U41D2",
+   "236111U41D2",
    "715504U42D2"
   ]
  },
@@ -7922,8 +7972,8 @@
   "competences": [],
   "proches": [
    "200201U41D2",
-   "715504U42D2",
    "200710U41D2",
+   "715504U42D2",
    "298201U41D2",
    "231300U41D1"
   ]
@@ -7952,8 +8002,8 @@
    "200206U41D1",
    "200710U41D2",
    "200303U41D2",
-   "200808U41D2",
-   "200201U41D2"
+   "200201U41D2",
+   "200808U41D2"
   ]
  },
  "200303U41D2": {
@@ -8018,9 +8068,9 @@
   "proches": [
    "200206U41D2",
    "200201U41D2",
-   "236111U41D2",
+   "200202U41D2",
    "200206U41D1",
-   "200202U41D2"
+   "236111U41D2"
   ]
  },
  "200808U41D2": {
@@ -8087,11 +8137,11 @@
   ],
   "competences": [],
   "proches": [
+   "200201U41D2",
    "298201U41D2",
    "715504U42D2",
-   "200201U41D2",
    "200614U41D2",
-   "236111U41D2"
+   "715512U42D2"
   ]
  },
  "236108U41D2": {
@@ -8118,9 +8168,9 @@
   "proches": [
    "236108U41D1",
    "236111U41D2",
-   "200303U41D2",
    "224207U41D2",
-   "200808U41D2"
+   "200808U41D2",
+   "200303U41D2"
   ]
  },
  "236111U41D2": {
@@ -8142,8 +8192,8 @@
   "proches": [
    "200201U41D2",
    "715504U42D2",
-   "200710U41D2",
    "298201U41D2",
+   "200710U41D2",
    "231300U41D1"
   ]
  },
@@ -8226,6 +8276,2481 @@
    "231300U41D1",
    "823002U34D2",
    "298201U41D2"
+  ]
+ },
+ "946201U34D1": {
+  "synthese": "L'étudiant définit et illustre les concepts de base de la psychomotricité, connaît ses courants fondateurs et ses champs d'application : éducation-prévention, soin et thérapie. Par des activités corporelles, il explore sa dynamique tonique, son expressivité et la relation psycho-corporelle à l'autre, puis décrit ce qu'il ressent à partir de faits précis. Il confronte ses motivations aux exigences du métier de psychomotricien pour poser les bases de son projet de formation. Niveau d'entrée du bachelier.",
+  "mots_cles": [
+   "psychomotricité",
+   "histoire de la psychomotricité",
+   "dynamique tonique",
+   "expressivité corporelle",
+   "relation psycho-corporelle",
+   "éducation-prévention",
+   "soin psychomoteur",
+   "thérapie psychomotrice",
+   "profil psychomoteur",
+   "projet de formation"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "946206U34D1",
+   "946211U34D1",
+   "946204U34D1",
+   "946207U34D1",
+   "946212U34D1"
+  ]
+ },
+ "946202U35D1": {
+  "synthese": "Au terme de l'UE, l'étudiant utilise les concepts de base de la psychologie générale, sociale et du développement ainsi que de la pédagogie pour lire une situation professionnelle du champ psychosocial. Il repère les phénomènes de groupe, les représentations sociales, les stéréotypes et les étapes du développement humain de la naissance à la mort. Il applique les principes de la relation d'aide et de la communication interpersonnelle. Socle théorique du bachelier en psychomotricité.",
+  "mots_cles": [
+   "psychologie générale",
+   "psychologie sociale",
+   "psychologie du développement",
+   "pédagogie",
+   "relation d'aide",
+   "communication interpersonnelle",
+   "dynamique de groupe",
+   "représentations sociales",
+   "travail psychosocial"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "983003U36D1",
+   "946207U34D1",
+   "993003U35D1",
+   "941204U35D2"
+  ]
+ },
+ "820000U34D1": {
+  "synthese": "L'étudiant maîtrise les bases de la biologie cellulaire, de l'histologie, de l'anatomie et de la physiologie des grands systèmes du corps humain, neuro-anatomie comprise. Il connaît les notions de santé publique, de promotion de la santé, d'ergonomie et l'organisation des soins de santé en Belgique, et sait limiter la propagation d'une infection en milieu professionnel. Il applique les gestes de premiers secours (observer, protéger, alerter, secourir, bilan vital). Niveau d'introduction d'un bachelier paramédical.",
+  "mots_cles": [
+   "biologie cellulaire",
+   "histologie",
+   "anatomie",
+   "physiologie",
+   "neuro-anatomie",
+   "santé publique",
+   "promotion de la santé",
+   "ergonomie",
+   "prévention des infections",
+   "premiers secours",
+   "bilan vital"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/f7464f30-662b-4177-85a0-3df9693e9e58",
+    "libelle": "premiers secours"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/2806260f-6399-4add-8f11-070141423f9d",
+    "libelle": "terminologie médicale"
+   }
+  ],
+  "proches": [
+   "824709U34D1",
+   "824607U34D1"
+  ]
+ },
+ "820001U34D1": {
+  "synthese": "L'étudiant identifie et décrit les principales pathologies des systèmes neurologique, ostéo-articulaire, pulmonaire et cardiaque, en tenant compte de l'âge du patient, ainsi que celles rencontrées en psychomotricité. Il établit les liens entre pathologies et handicaps moteurs, mentaux et sensoriels. Il applique les notions de physique (force, levier, résistance) et de biomécanique à l'analyse du mouvement humain. Suite du socle biomédical du bachelier en psychomotricité.",
+  "mots_cles": [
+   "pathologie générale",
+   "pathologie spéciale",
+   "handicap moteur",
+   "handicap mental",
+   "handicap sensoriel",
+   "biomécanique",
+   "analyse du mouvement",
+   "neurologie",
+   "pathologies ostéo-articulaires"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "946207U34D1"
+  ]
+ },
+ "946206U34D1": {
+  "synthese": "En éducation-prévention psychomotrice, l'étudiant observe la dynamique psychomotrice d'une personne, en jeu spontané comme par des tests standardisés, et établit un bilan psychomoteur. Il conçoit une intervention adaptée au niveau de développement du public et analyse les facettes du rôle du psychomotricien : dialogue tonico-émotionnel, partenaire symbolique, expérimentation sensori-motrice. Il porte un regard critique sur les outils d'observation et sur sa propre pratique. Premier niveau de didactique du bachelier.",
+  "mots_cles": [
+   "éducation-prévention psychomotrice",
+   "bilan psychomoteur",
+   "tests psychomoteurs",
+   "observation",
+   "jeu spontané",
+   "intervention psychomotrice",
+   "dialogue tonico-émotionnel",
+   "développement psychomoteur",
+   "didactique"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "946211U34D1",
+   "946212U34D1",
+   "946201U34D1",
+   "946204U34D1",
+   "946210U34D1"
+  ]
+ },
+ "946211U34D1": {
+  "synthese": "L'étudiant élabore et justifie une intervention en soin psychomoteur et en thérapie psychomotrice pour un public donné, en construisant un protocole et un processus clinique. Il recueille les données du patient, analyse la demande, mène des entretiens cliniques et traduit le tout en indications. Il évalue sa pratique, réajuste objectifs et méthode, et communique sur son intervention de manière adaptée. Second niveau de didactique, orienté vers la thérapie.",
+  "mots_cles": [
+   "thérapie psychomotrice",
+   "soin psychomoteur",
+   "protocole d'intervention",
+   "analyse de la demande",
+   "entretien clinique",
+   "processus thérapeutique",
+   "technicité du psychomotricien",
+   "évaluation de la pratique"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/fd02e17b-05ea-4449-963d-95273199159d",
+    "libelle": "élaborer un plan de traitement"
+   }
+  ],
+  "proches": [
+   "946206U34D1",
+   "946212U34D1",
+   "946201U34D1",
+   "946210U34D1",
+   "946204U34D1"
+  ]
+ },
+ "946207U34D1": {
+  "synthese": "L'étudiant explique les concepts fondamentaux de la psychomotricité : fonction tonique, geste, schéma corporel et image du corps, organisation spatiale et temporelle. Il décrit le développement psychomoteur, affectif et cognitif de la vie in utero à la vieillesse, les fondements neurologiques du mouvement et de l'émotion, et les notions de base de la psychologie clinique et de la santé mentale. Il relie ces concepts à ceux de la sociologie et de la philosophie pour fonder son intervention, de l'éducation-prévention à la thérapie.",
+  "mots_cles": [
+   "fonction tonique",
+   "schéma corporel",
+   "image du corps",
+   "organisation spatio-temporelle",
+   "développement psychomoteur",
+   "neuro-psychomotricité",
+   "psychologie clinique",
+   "santé mentale",
+   "sociologie",
+   "philosophie"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "946201U34D1",
+   "946204U34D1",
+   "946211U34D1",
+   "946212U34D1",
+   "820001U34D1"
+  ]
+ },
+ "946204U34D1": {
+  "synthese": "Par des jeux psychocorporels et des situations d'expression spontanée, l'étudiant développe sa disponibilité corporelle et sa réceptivité tonique. Il agit comme initiateur et récepteur de relation par le dialogue tonico-émotionnel, perçoit et ajuste ses mécanismes toniques à ceux de l'autre. Il décrit son vécu corporel et la dimension symbolique de sa relation à l'espace, au temps et à l'objet, et s'initie à des outils d'observation du mouvement (Laban, Le Boulch). Il en dégage son propre profil psychomoteur.",
+  "mots_cles": [
+   "activités psychocorporelles",
+   "dialogue tonico-émotionnel",
+   "réceptivité tonique",
+   "approche psychosomatique",
+   "expressivité corporelle",
+   "vécu corporel",
+   "Laban",
+   "Le Boulch",
+   "profil psychomoteur"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "946210U34D1",
+   "946206U34D1",
+   "946201U34D1",
+   "946211U34D1",
+   "946207U34D1"
+  ]
+ },
+ "946209U34D1": {
+  "synthese": "L'étudiant situe la thérapie psychomotrice et ses indications parmi les approches thérapeutiques. Il décrit les troubles psychiques (névroses, psychoses, autisme, dépendances, maltraitance) et les troubles psychomoteurs (retards de développement, troubles d'apprentissage, TDA/H, troubles de la régulation tonique), avec leurs fondements neurologiques. À partir de cas, il élabore une intervention thérapeutique qui tient compte de la psychopathologie et des médications éventuelles, et mène une réflexion éthique et déontologique en lien avec la législation de la profession.",
+  "mots_cles": [
+   "psychopathologie",
+   "troubles psychomoteurs",
+   "TDA/H",
+   "autisme",
+   "troubles d'apprentissage",
+   "thérapie psychomotrice",
+   "santé mentale",
+   "déontologie",
+   "éthique",
+   "législation professionnelle"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "946211U34D1",
+   "946201U34D1",
+   "946207U34D1",
+   "946212U34D1",
+   "946206U34D1"
+  ]
+ },
+ "946210U34D1": {
+  "synthese": "L'étudiant se met en jeu corporellement dans une intervention psychomotrice, comme référent d'identification et partenaire symbolique, et analyse la charge affective et symbolique de son vécu en relation. Il élargit sa palette de techniques de médiation corporelle et sait proposer et justifier celles qui conviennent à des publics et des pathologies particuliers, y compris en thérapie. Il identifie ses ressources et ses fragilités dans l'application de la technicité psychomotrice. Niveau approfondi du bachelier.",
+  "mots_cles": [
+   "médiation corporelle",
+   "techniques psychomotrices",
+   "partenaire symbolique",
+   "implication corporelle",
+   "accordage tonico-émotionnel",
+   "analyse du vécu corporel",
+   "thérapie psychomotrice",
+   "auto-évaluation"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "946204U34D1",
+   "946211U34D1",
+   "946212U34D1",
+   "946206U34D1",
+   "946201U34D1"
+  ]
+ },
+ "325304U31D1": {
+  "synthese": "Premier contact encadré avec le monde du travail, dans une entreprise ou un organisme. L'étudiant se conforme aux exigences du travailleur (horaires, consignes, confidentialité), décrit la structure qui l'accueille, s'intègre à une équipe et adapte ses méthodes de travail. Il rédige un rapport qui décrit les tâches réalisées, leur contexte institutionnel et une réflexion critique, et interroge son projet professionnel. Stage court, commun à plusieurs bacheliers, sans métier particulier.",
+  "mots_cles": [
+   "stage d'insertion professionnelle",
+   "rapport de stage",
+   "découverte de l'entreprise",
+   "intégration en équipe",
+   "confidentialité",
+   "projet professionnel"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "824638U34D2",
+   "824716U34D1",
+   "718408U32D1",
+   "913111U31D2",
+   "615306U38D1"
+  ]
+ },
+ "946205U34D1": {
+  "synthese": "En stage d'observation, l'étudiant découvre les terrains et les publics du psychomotricien. Il présente le service, son public et la place qu'y occupe l'intervention psychomotrice, puis rapporte par écrit et oralement des observations détaillées fondées sur des indices corporels : relation, tonus, mouvement, expressivité. Il questionne les situations observées et identifie les acquis de son expérience, dans le respect de la déontologie. Premier stage du bachelier en psychomotricité.",
+  "mots_cles": [
+   "stage d'intégration",
+   "observation psychomotrice",
+   "indices corporels",
+   "rapport d'observation",
+   "publics cibles",
+   "terrains d'intervention",
+   "déontologie",
+   "psychomotricité"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "946208U34D1",
+   "946201U34D1",
+   "946212U34D1",
+   "946206U34D1",
+   "946211U34D1"
+  ]
+ },
+ "946208U34D1": {
+  "synthese": "En co-intervention avec un psychomotricien, l'étudiant prend en charge des séquences d'intervention psychomotrice et conçoit un projet adapté au public. Il situe sa fonction dans l'organisation (organigramme, mandat, partenaires), participe aux réunions et à la circulation de l'information dans l'équipe pluridisciplinaire. Il analyse sa relation au bénéficiaire, à son entourage et à l'équipe, et évalue ses acquis pour construire son identité professionnelle. Stage intermédiaire du bachelier.",
+  "mots_cles": [
+   "stage d'intervention",
+   "co-intervention",
+   "projet d'intervention psychomotrice",
+   "équipe pluridisciplinaire",
+   "contexte institutionnel",
+   "processus relationnel",
+   "analyse de pratique",
+   "identité professionnelle"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "946205U34D1",
+   "946212U34D1",
+   "946211U34D1",
+   "946206U34D1",
+   "993005U35D1"
+  ]
+ },
+ "946212U34D1": {
+  "synthese": "En activité professionnelle encadrée, l'étudiant exerce le métier de psychomotricien. Il conçoit, réalise et évalue des interventions psychomotrices qui tiennent compte du public, des techniques, du cadre relationnel, spatial et temporel, et du réseau d'intervenants. Il émet des hypothèses et des pistes d'intervention, les justifie et interroge sa pratique en supervision. Stage final, au niveau du bachelier professionnel.",
+  "mots_cles": [
+   "activités professionnelles de formation",
+   "intervention psychomotrice",
+   "évaluation de l'intervention",
+   "supervision",
+   "réseau d'intervenants",
+   "technicité psychomotrice",
+   "éducation-prévention",
+   "thérapie psychomotrice"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "946211U34D1",
+   "946208U34D1",
+   "946206U34D1",
+   "946210U34D1",
+   "946201U34D1"
+  ]
+ },
+ "946200U34D1": {
+  "synthese": "L'étudiant rédige et défend un travail de fin d'études sur une problématique liée à une ou plusieurs situations d'intervention psychomotrice. Il mène une recherche documentaire, met en œuvre une méthode adaptée et propose des pistes d'intervention justifiées par la théorie. Il y intègre les dimensions du métier — diagnostic, éducation-prévention, thérapie, déontologie, pluridisciplinarité — avec une réflexion critique et éthique, puis présente et défend son travail devant un jury. Aboutissement du bachelier en psychomotricité.",
+  "mots_cles": [
+   "épreuve intégrée",
+   "travail de fin d'études",
+   "recherche documentaire",
+   "problématique",
+   "méthode de recherche",
+   "pistes d'intervention",
+   "réflexion éthique",
+   "défense orale",
+   "psychomotricité"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/0d282d6e-8cb9-4339-8e7d-cfafed96b5ed",
+    "libelle": "mener des recherches documentaires"
+   }
+  ],
+  "proches": [
+   "983111U35D1",
+   "914300U34D3",
+   "824700U34D1",
+   "951020U36D1",
+   "951010U36D1"
+  ]
+ },
+ "914301U21D1": {
+  "synthese": "L'étudiant découvre le métier d'opticien à partir de situations professionnelles et de rencontres avec des praticiens. Il identifie les qualités de communication attendues avec les clients, les fournisseurs et les autres professionnels de la vision, la planification des tâches et des rendez-vous, et le cadre légal et déontologique de la profession (secret professionnel, droits du patient, hygiène, sécurité). Il exprime sa motivation, ses atouts et ses limites face à ces exigences. Niveau secondaire supérieur, en début de formation.",
+  "mots_cles": [
+   "métier d'opticien",
+   "communication avec le client",
+   "écoute active",
+   "planification du travail",
+   "déontologie",
+   "secret professionnel",
+   "droits du patient",
+   "hygiène et sécurité",
+   "projet professionnel"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/0da516ee-e70e-4384-be13-f5ff80be8127",
+    "libelle": "communiquer avec des clients"
+   }
+  ],
+  "proches": [
+   "914306U21D1",
+   "914305U21D1",
+   "914300U22D1",
+   "914310U21D1",
+   "824638U34D2"
+  ]
+ },
+ "914302U21D1": {
+  "synthese": "À partir d'une prescription, l'opticien en formation interprète une correction unifocale, choisit verres et monture et justifie sa méthode. Il prend les mesures de montage avec précision, remplit la fiche technique, réalise l'équipement complet en verres unifocaux sphérocylindriques et en contrôle la conformité aux normes. Il connaît les montures, les verres minéraux et organiques, les règles d'hygiène, d'ergonomie et de sécurité, et entretient son poste de travail. Niveau secondaire supérieur.",
+  "mots_cles": [
+   "technologie optique",
+   "verres unifocaux",
+   "verres sphérocylindriques",
+   "montures",
+   "prise de mesures",
+   "montage de verres",
+   "contrôle de conformité",
+   "fiche technique",
+   "sécurité à l'atelier"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/8f394713-08f9-4c2d-bb91-f5cbed29ba62",
+    "libelle": "interpréter des prescriptions"
+   }
+  ],
+  "proches": [
+   "914307U21D1",
+   "914310U21D1",
+   "914311U21D1",
+   "914319U34D3",
+   "914318U34D3"
+  ]
+ },
+ "914305U21D1": {
+  "synthese": "L'opticien en formation mène une vente de montures, de verres, de lentilles de contact ou d'aides visuelles : accueil, recherche des besoins par questionnement et reformulation, argumentation, réponse aux objections, ventes additionnelles et conclusion. Il établit et présente un devis avec des alternatives, en précisant conditions de vente, délais et paiement. Il connaît le processus d'achat, de la commande au calcul du prix de vente, et propose des actions commerciales cohérentes avec le point de vente. Niveau secondaire supérieur.",
+  "mots_cles": [
+   "techniques de vente",
+   "devis",
+   "lunettes",
+   "lentilles de contact",
+   "aides visuelles",
+   "prix de vente",
+   "achat de marchandises",
+   "gestion des stocks",
+   "action commerciale"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/1532fc46-f911-4b74-93f6-c0334966fd6b",
+    "libelle": "vendre des produits optiques"
+   }
+  ],
+  "proches": [
+   "914306U21D1",
+   "914301U21D1",
+   "914311U21D1",
+   "714619U32D1",
+   "914310U21D1"
+  ]
+ },
+ "914306U21D1": {
+  "synthese": "L'opticien en formation connaît l'aménagement d'un magasin d'optique (vente, atelier, optométrie, contactologie, stockage) en respectant hygiène, sécurité et confidentialité. Il repère les règles de déontologie et la législation applicables, situe son rôle par rapport aux autres intervenants de la santé visuelle, et tient à jour le dossier du client. Il informe le client des conditions légales de vente et de la prise en charge par la sécurité sociale et les assurances complémentaires. Niveau secondaire supérieur.",
+  "mots_cles": [
+   "gestion d'un magasin d'optique",
+   "législation",
+   "déontologie",
+   "dossier client",
+   "secret professionnel",
+   "sécurité sociale",
+   "assurance complémentaire",
+   "aménagement de l'espace de vente",
+   "documents administratifs"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/c753a3b5-d5cc-406d-adfe-3372bb267f4b",
+    "libelle": "tenir des dossiers de clients"
+   }
+  ],
+  "proches": [
+   "914301U21D1",
+   "914305U21D1",
+   "914310U21D1"
+  ]
+ },
+ "914307U21D1": {
+  "synthese": "Sur prescription, l'opticien en formation interprète une correction multifocale et réalise un équipement complet avec tout type de verres — bifocaux, trifocaux, progressifs, dégressifs — et des montages techniques. Il argumente ses choix selon les matériaux, les attentes du client et l'évolution des technologies, prend les mesures, contrôle la conformité et ajuste l'équipement au client. Il diagnostique une monture détériorée et la répare ou la remplace en justifiant ses choix. Niveau secondaire supérieur, approfondissement.",
+  "mots_cles": [
+   "verres progressifs",
+   "verres multifocaux",
+   "verres bifocaux",
+   "verres dégressifs",
+   "montages techniques",
+   "réparation de montures",
+   "ajustage",
+   "prise de mesures",
+   "contrôle de conformité"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/8f394713-08f9-4c2d-bb91-f5cbed29ba62",
+    "libelle": "interpréter des prescriptions"
+   }
+  ],
+  "proches": [
+   "914302U21D1",
+   "914311U21D1",
+   "914310U21D1",
+   "914329U34D3",
+   "914318U34D3"
+  ]
+ },
+ "914310U21D1": {
+  "synthese": "L'étudiant exerce le métier d'opticien en magasin ou en atelier, en conditions réelles, aux côtés de professionnels et sous la guidance d'un tuteur. Il participe aux travaux courants (accueil du client, prise de mesures, montage et contrôle d'équipements) en respectant l'hygiène, la sécurité et le règlement de l'entreprise. Il tient un carnet de stage, rédige un rapport décrivant l'entreprise, ses activités et les compétences acquises, puis le présente. Le niveau attendu est celui d'un opticien débutant de l'enseignement secondaire supérieur, de plus en plus autonome.",
+  "mots_cles": [
+   "opticien",
+   "stage en entreprise",
+   "magasin d'optique",
+   "équipement visuel",
+   "montage de lunettes",
+   "relation client",
+   "carnet de stage",
+   "rapport de stage",
+   "tuteur en entreprise",
+   "intégration professionnelle"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/918f5211-b99f-4b29-9a34-6e475583ef55",
+    "libelle": "rédiger des rapports sur le travail"
+   }
+  ],
+  "proches": [
+   "914302U21D1",
+   "914307U21D1",
+   "914311U21D1",
+   "914306U21D1",
+   "716441U32D1"
+  ]
+ },
+ "914311U21D1": {
+  "synthese": "Face à une prescription et à un cas particulier (usage de l'équipement, atteinte visuelle, biométrie du porteur), l'opticien mène une étude technique complète. Il calcule un effet prismatique, analyse les besoins du client et argumente le choix de la monture, des verres, des lunettes solaires correctrices et des traitements, prix compris. Il décrit les spécificités et la difficulté du montage, connaît les propriétés et normes de fabrication des différents verres, et conseille sur les yeux artificiels. Niveau : opticien en fin de formation, secondaire supérieur.",
+  "mots_cles": [
+   "opticien",
+   "technologie optique",
+   "effet prismatique",
+   "verres correcteurs",
+   "montures",
+   "lunettes solaires correctrices",
+   "traitements des verres",
+   "étude technique",
+   "yeux artificiels",
+   "confort visuel",
+   "prescription optique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/8f394713-08f9-4c2d-bb91-f5cbed29ba62",
+    "libelle": "interpréter des prescriptions"
+   }
+  ],
+  "proches": [
+   "914307U21D1",
+   "914302U21D1",
+   "914310U21D1",
+   "914329U34D3",
+   "914305U21D1"
+  ]
+ },
+ "914300U22D1": {
+  "synthese": "Épreuve finale de la section Opticien : l'étudiant présente une réalisation personnelle tirée d'une mise en situation professionnelle à la fois technique et commerciale. Il y mobilise ses connaissances pour accomplir tout ou partie des tâches de l'opticien, justifie ses démarches scientifiques et techniques et illustre la délivrance d'un équipement visuel conforme à la législation. Il évalue ses choix d'organisation, propose des remédiations et défend son travail par écrit et oralement.",
+  "mots_cles": [
+   "opticien",
+   "épreuve intégrée",
+   "délivrance d'équipement visuel",
+   "législation optique",
+   "démarche technique",
+   "dossier écrit",
+   "présentation orale",
+   "organisation du travail",
+   "profil professionnel"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/01755f08-4df4-4cf0-8d22-08f94cad68b5",
+    "libelle": "organiser le travail"
+   }
+  ],
+  "proches": [
+   "914301U21D1",
+   "914300U34D3",
+   "983111U35D1",
+   "954300U35D1",
+   "914310U21D1"
+  ]
+ },
+ "824126U21V2": {
+  "synthese": "Face à un accident ou à un malaise, quel que soit l'âge de la victime, la personne fait un bilan global de la situation, applique la chaîne de survie et alerte les secours spécialisés quand c'est nécessaire. Elle réalise le bilan vital, maintient les fonctions vitales, pratique la réanimation cardio-pulmonaire avec un défibrillateur externe automatisé et donne les premiers soins de base. Cette UE ouvre la formation d'ambulancier de transport non urgent de patients et en pose le cadre légal ; niveau secondaire supérieur.",
+  "mots_cles": [
+   "premiers secours",
+   "secourisme",
+   "réanimation cardio-pulmonaire",
+   "RCP",
+   "défibrillateur externe automatisé",
+   "DEA",
+   "bilan vital",
+   "chaîne de survie",
+   "malaise",
+   "ambulancier de transport non urgent"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/f7464f30-662b-4177-85a0-3df9693e9e58",
+    "libelle": "premiers secours"
+   }
+  ],
+  "proches": [
+   "824129U21V2",
+   "824131U21V2",
+   "824709U34D1",
+   "824127U21V2",
+   "824635U34D2"
+  ]
+ },
+ "824127U21V2": {
+  "synthese": "La personne connaît l'usage, la vérification et le contenu d'une ambulance, les règles de sécurité routière et du véhicule prioritaire, ainsi que les informations à échanger avec la centrale d'appel par radio. Elle décrit les troubles neurologiques, respiratoires, circulatoires et locomoteurs et leurs mécanismes anatomophysiologiques élémentaires, pour transporter le patient en sécurité. Elle reconnaît quand administrer de l'oxygène médical et applique l'hygiène et la prévention des infections. Bases théoriques de l'ambulancier de transport non urgent de patients, niveau secondaire supérieur.",
+  "mots_cles": [
+   "ambulance",
+   "transport non urgent de patients",
+   "centrale d'appel",
+   "communication radio",
+   "véhicule prioritaire",
+   "anatomie",
+   "physiopathologie",
+   "oxygène médical",
+   "prévention des infections",
+   "hygiène"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/6d13053b-ee35-492c-8976-8178420df398",
+    "libelle": "contrôle des infections"
+   }
+  ],
+  "proches": [
+   "824129U21V2",
+   "824130U21V2",
+   "824128U21V2",
+   "824126U21V2",
+   "824131U21V2"
+  ]
+ },
+ "824128U21V2": {
+  "synthese": "Dans le transport ambulancier, la personne décode les messages professionnels oraux et écrits (radio, rapports, échanges avec patients, collègues et équipe pluridisciplinaire), en restitue l'essentiel et en dégage l'implicite. Elle distingue faits, sentiments et opinions, pratique l'écoute active et l'empathie, et adapte sa communication verbale et non verbale au patient. Elle résume par écrit les informations utiles à la prise en charge et au transfert. Niveau secondaire supérieur.",
+  "mots_cles": [
+   "communication professionnelle",
+   "communication verbale et non verbale",
+   "écoute active",
+   "empathie",
+   "reformulation",
+   "messages radio",
+   "rapport écrit",
+   "relation au patient",
+   "transport ambulancier"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/918f5211-b99f-4b29-9a34-6e475583ef55",
+    "libelle": "rédiger des rapports sur le travail"
+   }
+  ],
+  "proches": [
+   "824712U34D1",
+   "824127U21V2",
+   "821202U34D1",
+   "824126U21V2",
+   "914301U21D1"
+  ]
+ },
+ "824129U21V2": {
+  "synthese": "Cœur du métier d'ambulancier de transport non urgent : faire le bilan du patient, le lever, le soulever, le positionner, le déplacer et l'immobiliser selon son état, avec les accessoires disponibles et dans les règles d'ergonomie et de manutention. Pendant le transport, il surveille le patient, poursuit l'oxygénothérapie, repère une dégradation, appelle les renforts et maintient les fonctions vitales. Il respecte la déontologie, l'hygiène et la prévention des infections, et transmet les informations sur le patient et la mission. Pratique en situations simulées, dans les limites légales de la fonction.",
+  "mots_cles": [
+   "ambulancier de transport non urgent",
+   "manutention de patients",
+   "immobilisation",
+   "ergonomie",
+   "surveillance du patient",
+   "oxygénothérapie",
+   "fonctions vitales",
+   "déontologie",
+   "transmission d'informations",
+   "prévention des infections"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/949c119b-3433-439f-8ca9-1a9ce04b696d",
+    "libelle": "transférer des patients"
+   }
+  ],
+  "proches": [
+   "824130U21V2",
+   "824131U21V2",
+   "824127U21V2",
+   "824132U21V1",
+   "824126U21V2"
+  ]
+ },
+ "824130U21V2": {
+  "synthese": "Sur le terrain, au moins quinze prises en charge de patients : l'étudiant applique les gestes de l'ambulancier de transport non urgent (conditionnement du véhicule, surveillance, suivi administratif, transport) dans le respect de la déontologie, de l'hygiène et de la sécurité. Il travaille en équipe d'ambulanciers et avec des équipes multidisciplinaires, et communique avec le patient et son entourage. Il consigne chaque intervention dans un rapport écrit et questionne ses gestes, sa collaboration et sa relation au patient, conformément à l'arrêté royal de 2019 sur la profession.",
+  "mots_cles": [
+   "ambulancier de transport non urgent",
+   "stage",
+   "prise en charge de patients",
+   "transport de patients",
+   "travail en équipe",
+   "équipe multidisciplinaire",
+   "rapport d'interventions",
+   "réflexivité",
+   "arrêté royal 2019"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/918f5211-b99f-4b29-9a34-6e475583ef55",
+    "libelle": "rédiger des rapports sur le travail"
+   }
+  ],
+  "proches": [
+   "824129U21V2",
+   "824131U21V2",
+   "824132U21V1",
+   "824127U21V2",
+   "824125U22V2"
+  ]
+ },
+ "824125U22V2": {
+  "synthese": "À partir d'une situation interpellante vécue en stage, l'étudiant analyse la prise en charge et le transport non urgent d'un patient sous ses dimensions techniques, relationnelles, sécuritaires, ergonomiques, administratives et déontologiques. Il mène une réflexion critique pour améliorer la qualité de la prise en charge, la relie aux acquis de la section et l'expose dans un travail écrit défendu oralement. Il y exprime sa vision du métier d'ambulancier et ses besoins de formation continue.",
+  "mots_cles": [
+   "épreuve intégrée",
+   "ambulancier de transport non urgent",
+   "analyse réflexive",
+   "situation professionnelle",
+   "déontologie",
+   "qualité de la prise en charge",
+   "travail écrit",
+   "défense orale",
+   "identité professionnelle"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "824131U21V2",
+   "824130U21V2",
+   "824129U21V2",
+   "824132U21V1",
+   "954300U35D1"
+  ]
+ },
+ "824132U21V1": {
+  "synthese": "Destinée aux titulaires d'un agrément provisoire d'ambulancier de transport non urgent, cette formation complémentaire de 40 heures permet d'obtenir l'agrément définitif prévu par l'arrêté royal du 14 mai 2019. Sur cas simulés, le participant actualise RCP et DEA, évalue le risque d'un transfert, lève, positionne et immobilise le patient, surveille son état et son appareillage (sondes, stomies, perfusions, monitoring), aspire la bouche et le pharynx et poursuit l'oxygénothérapie. Il analyse aussi une situation vécue pour améliorer sa pratique.",
+  "mots_cles": [
+   "agrément définitif",
+   "ambulancier de transport non urgent",
+   "prestations techniques",
+   "manutention de patients",
+   "immobilisation",
+   "surveillance de l'appareillage",
+   "aspiration",
+   "oxygénothérapie",
+   "RCP",
+   "DEA",
+   "arrêté royal 2019"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/949c119b-3433-439f-8ca9-1a9ce04b696d",
+    "libelle": "transférer des patients"
+   }
+  ],
+  "proches": [
+   "824129U21V2",
+   "824130U21V2",
+   "824131U21V2",
+   "824125U22V2",
+   "824126U21V2"
+  ]
+ },
+ "824701U34D1": {
+  "synthese": "Socle scientifique du technologue en imagerie médicale : l'étudiant décrit la cellule animale, sa structure, son cycle et sa reproduction, ainsi que les constituants de la matière vivante, la génétique et la microbiologie (bactéries, virus, parasites, champignons). Il maîtrise les bases de chimie générale et organique (liaisons, équilibres, acides-bases, stœchiométrie). Il s'en sert pour lire la notice d'un produit de contraste, expliquer son osmolarité et analyser une gazométrie veineuse et artérielle. Niveau bachelier, premier bloc.",
+  "mots_cles": [
+   "biologie cellulaire",
+   "chimie",
+   "microbiologie",
+   "génétique",
+   "équilibre acido-basique",
+   "produits de contraste",
+   "osmolarité",
+   "gazométrie",
+   "constantes biologiques",
+   "imagerie médicale"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/6ccce6e5-d18b-412f-a28e-828ac6dd839b",
+    "libelle": "produits de contraste"
+   }
+  ],
+  "proches": [
+   "824702U34D1",
+   "913132U31D1",
+   "821203U34D1"
+  ]
+ },
+ "824702U34D1": {
+  "synthese": "Le futur technologue choisit, dans des cas concrets, les produits adaptés aux examens et traitements en imagerie médicale, en connaissant leurs voies d'administration, leur absorption et leur biodistribution. Il repère les contre-indications et interactions entre médicaments du patient et produits de contraste, et explique les radiotraceurs de médecine nucléaire et leur demi-vie. Il contribue à la gestion des stocks et au circuit sécurisé des médicaments radiopharmaceutiques. Niveau bachelier.",
+  "mots_cles": [
+   "pharmacologie",
+   "produits de contraste",
+   "radiopharmacologie",
+   "radiotraceurs",
+   "médicaments radiopharmaceutiques",
+   "contre-indications",
+   "interactions médicamenteuses",
+   "gestion des stocks",
+   "médecine nucléaire",
+   "imagerie médicale"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/514210f5-9471-48ee-bb62-0160001522c5",
+    "libelle": "administrer des produits de contraste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/702dc749-67fb-44c4-8662-bb755eaa47c4",
+    "libelle": "contre-indications"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/ce0d6a42-59c1-433e-ab62-adfc969c46bb",
+    "libelle": "assurer la sécurité des patients"
+   }
+  ],
+  "proches": [
+   "824701U34D1",
+   "824718U34D1",
+   "824705U34D1",
+   "824706U34D1",
+   "914324U34D3"
+  ]
+ },
+ "824703U34D1": {
+  "synthese": "L'étudiant applique les lois fondamentales de la physique (mécanique, électricité, thermique, ondes) et le calcul en unités du système international à l'imagerie médicale. Il explique la production des rayons X par un tube, la formation des rayonnements ionisants et non ionisants et des ondes mécaniques, et leurs interactions avec la matière vivante. Il décrit la technologie des appareils de radiologie, de résonance magnétique, d'échographie et leurs détecteurs. Niveau bachelier en imagerie médicale.",
+  "mots_cles": [
+   "physique",
+   "rayons X",
+   "tube à rayons X",
+   "rayonnements ionisants",
+   "résonance magnétique",
+   "échographie",
+   "ondes mécaniques",
+   "détecteurs",
+   "unités SI",
+   "biophysique",
+   "imagerie médicale"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "824705U34D1",
+   "824707U34D1",
+   "824718U34D1"
+  ]
+ },
+ "824704U34D1": {
+  "synthese": "Le futur technologue explique comment une image médicale numérique est constituée, traitée, visualisée en nuances de gris (fenêtre, centre), stockée et archivée. Il connaît le système d'information hospitalier, les rôles du RIS et du PACS, le format DICOM et ses échanges (send, query/retrieve), ainsi que le post-traitement : filtration, soustraction, reconstructions 2D et 3D, MIP. Il calcule le poids d'une image, optimise sa qualité (résolution, rapport signal/bruit) et défend la sécurité des données médicales et l'e-santé. Niveau bachelier.",
+  "mots_cles": [
+   "image numérique",
+   "PACS",
+   "RIS",
+   "DICOM",
+   "post-traitement",
+   "reconstruction 3D",
+   "archivage",
+   "rapport signal/bruit",
+   "sécurité des données médicales",
+   "e-santé",
+   "système d'information hospitalier"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "824705U34D1"
+  ]
+ },
+ "824705U34D1": {
+  "synthese": "L'étudiant prépare l'examen demandé par le prescripteur : il recueille les informations utiles, prépare et positionne le patient selon les incidences requises, dans les règles d'ergonomie et de manutention. Il connaît les critères de réussite des clichés et la formation de l'image en radiologie conventionnelle, tomodensitométrie, mammographie, IRM, médecine nucléaire et ostéodensitométrie. Il explique aussi la préparation et la surveillance du patient lors d'actes invasifs (biopsie, stéréotaxie). Bases du métier de technologue en imagerie médicale, niveau bachelier.",
+  "mots_cles": [
+   "positionnement du patient",
+   "incidences radiologiques",
+   "radiologie conventionnelle",
+   "tomodensitométrie",
+   "mammographie",
+   "IRM",
+   "ostéodensitométrie",
+   "médecine nucléaire",
+   "acquisition d'images",
+   "préparation du patient"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/544ba15f-0719-45cf-bcf2-6453052e2647",
+    "libelle": "préparer des patients à des examens"
+   }
+  ],
+  "proches": [
+   "824717U34D1",
+   "824718U34D1",
+   "824703U34D1",
+   "824704U34D1",
+   "824706U34D1"
+  ]
+ },
+ "824706U34D1": {
+  "synthese": "Le futur technologue décrit les appareils et les interventions courantes de radiologie interventionnelle (coronarographie, neuro-embolisation, rythmologie) et des techniques hybrides comme l'endoscopie ou l'échographie. Il explique la préparation d'une table stérile, l'administration des produits sur ordre médical, le matériel implantable, les complications et la radioprotection du patient et du personnel, ainsi que l'assistance au médecin en échographie cardiaque et Doppler. En médecine nucléaire, il suit le radioélément de la source à sa fixation et décrit les examens et procédures. Niveau bachelier spécialisé.",
+  "mots_cles": [
+   "radiologie interventionnelle",
+   "coronarographie",
+   "neuro-embolisation",
+   "techniques hybrides",
+   "échographie cardiaque",
+   "Doppler",
+   "médecine nucléaire",
+   "radiopharmaceutiques",
+   "table stérile",
+   "matériel implantable"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/263a0c64-ca94-4639-8c0f-465e153cd4fd",
+    "libelle": "médecine nucléaire"
+   }
+  ],
+  "proches": [
+   "824718U34D1",
+   "824705U34D1",
+   "824717U34D1",
+   "824702U34D1",
+   "824707U34D1"
+  ]
+ },
+ "824707U34D1": {
+  "synthese": "L'étudiant connaît les bases physiques et les règles de la radioprotection en milieu médical et la législation belge qui l'encadre. Il estime les doses reçues par le patient et le technologue, applique les techniques d'optimisation des doses, notamment pour les mineurs, les femmes enceintes et les examens à forte dose (scanner, interventionnel, radiothérapie). Il sait réagir à une contamination, gérer les déchets radioactifs, suivre l'assurance qualité des équipements et informer le patient sur les risques des rayonnements ionisants. Niveau bachelier.",
+  "mots_cles": [
+   "radioprotection",
+   "dosimétrie",
+   "rayonnements ionisants",
+   "optimisation des doses",
+   "contamination",
+   "déchets radioactifs",
+   "assurance qualité",
+   "législation belge",
+   "femmes enceintes",
+   "information du patient"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "824715U34D1",
+   "824708U34D1",
+   "824703U34D1",
+   "824705U34D1",
+   "824718U34D1"
+  ]
+ },
+ "824708U34D1": {
+  "synthese": "Dans une équipe de radiothérapie, aux côtés du radiothérapeute et du physicien, le technologue prépare et simule le traitement : acquisition des images de planification, repérage de la zone à traiter, positionnement du patient et vérification de la dosimétrie. Il distingue radiothérapie externe, interne, systémique, curiethérapie et hadronthérapie et maîtrise les paramètres techniques (dose, champ, volume cible). Il accompagne le patient pendant tout le traitement par une communication adaptée et empathique. Niveau bachelier.",
+  "mots_cles": [
+   "radiothérapie",
+   "simulation de traitement",
+   "planification",
+   "dosimétrie",
+   "curiethérapie",
+   "hadronthérapie",
+   "positionnement du patient",
+   "volume cible",
+   "accompagnement du patient",
+   "équipe interdisciplinaire"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "824707U34D1",
+   "824718U34D1"
+  ]
+ },
+ "824709U34D1": {
+  "synthese": "L'étudiant décrit l'anatomie et la physiologie des systèmes du corps humain, la physiopathologie, les symptômes courants et les défenses de l'organisme contre les infections, pour comprendre les pathologies vues en imagerie médicale. Il pratique les soins de base : pansements, soins de plaies simples et complexes, hygiène hospitalière et prévention des infections. Il assure les premiers secours, réanimation cardio-pulmonaire et défibrillateur compris. Fondement biomédical du technologue en imagerie médicale, niveau bachelier.",
+  "mots_cles": [
+   "anatomie",
+   "physiologie",
+   "physiopathologie",
+   "immunologie",
+   "soins de plaies",
+   "pansements",
+   "hygiène hospitalière",
+   "prévention des infections",
+   "premiers secours",
+   "RCP",
+   "DEA"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/6d13053b-ee35-492c-8976-8178420df398",
+    "libelle": "contrôle des infections"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/f7464f30-662b-4177-85a0-3df9693e9e58",
+    "libelle": "premiers secours"
+   }
+  ],
+  "proches": [
+   "824710U34D1",
+   "821516U34D1",
+   "824126U21V2",
+   "824129U21V2",
+   "820000U34D1"
+  ]
+ },
+ "824710U34D1": {
+  "synthese": "À partir d'images des différentes modalités (radio-anatomie), l'étudiant reconnaît les organes, vérifie que l'image couvre la zone requise, repère les variantes de la normale et les principales lésions, et déclenche l'alerte devant une situation critique. En laboratoire, il simule les soins avancés liés aux examens : perfusion périphérique et centrale, injections, prélèvement sanguin et gazométrie, sondes naso-gastrique et vésicale. Il surveille le patient sur moniteur et interprète ses paramètres vitaux. Niveau bachelier en imagerie médicale.",
+  "mots_cles": [
+   "radio-anatomie",
+   "pathologies en imagerie",
+   "lésions",
+   "perfusion",
+   "injections",
+   "prélèvement sanguin",
+   "sonde vésicale",
+   "sonde naso-gastrique",
+   "monitoring",
+   "paramètres vitaux"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "824709U34D1",
+   "824711U34D1",
+   "824718U34D1",
+   "824126U21V2",
+   "824129U21V2"
+  ]
+ },
+ "824711U34D1": {
+  "synthese": "L'étudiant explique les principes des anesthésies générales et locorégionales, leurs appareils, leurs agents et leurs risques pour la sécurité du patient en imagerie. En pédiatrie, il adapte les examens à l'enfant : positionnement et contention, réduction de dose, collecte de données et communication adaptée. Il décrit aussi la prise en charge de patients particuliers — polytraumatisés, en oncologie, gériatrie, psychiatrie, soins intensifs ou urgences. Niveau bachelier spécialisé en imagerie médicale.",
+  "mots_cles": [
+   "anesthésie",
+   "radio-pédiatrie",
+   "réduction de dose",
+   "contention",
+   "polytraumatisme",
+   "oncologie",
+   "gériatrie",
+   "soins intensifs",
+   "urgences",
+   "sécurité du patient"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/ce0d6a42-59c1-433e-ab62-adfc969c46bb",
+    "libelle": "assurer la sécurité des patients"
+   }
+  ],
+  "proches": [
+   "824710U34D1",
+   "824718U34D1"
+  ]
+ },
+ "824712U34D1": {
+  "synthese": "Situe la profession de technologue en imagerie médicale dans son cadre légal, déontologique et éthique, et dans l'organisation des soins de santé en Belgique. L'étudiant connaît la hiérarchie des normes, les principes du droit du travail et du droit social, ainsi que la responsabilité civile, pénale et morale. Il maîtrise les notions de secret professionnel et de secret partagé. Il adapte sa communication verbale et non verbale à la prise en charge d'un patient.",
+  "mots_cles": [
+   "déontologie",
+   "éthique professionnelle",
+   "droit du travail",
+   "responsabilité civile et pénale",
+   "secret professionnel",
+   "organisation des soins de santé en Belgique",
+   "droit social",
+   "sécurité sociale",
+   "communication verbale et non verbale",
+   "santé en ligne",
+   "imagerie médicale"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/e6bf6e73-230a-434c-97b2-a0c042a8b7ac",
+    "libelle": "appliquer les principes de durabilité dans les soins de santé"
+   }
+  ],
+  "proches": [
+   "824633U34D2",
+   "824128U21V2",
+   "824627U34D2",
+   "824700U34D1",
+   "824716U34D1"
+  ]
+ },
+ "824714U34D1": {
+  "synthese": "Construit une démarche de recherche appliquée à une question d'imagerie médicale : recherche documentaire en français et en anglais, objectifs, hypothèses, recueil et traitement des données. L'étudiant lit des articles scientifiques en anglais et rédige un abstract. Il calcule et interprète des statistiques descriptives et choisit des tests statistiques adaptés. Il connaît les principes de la recherche clinique et de l'evidence-based practice, et respecte les conventions des écrits scientifiques.",
+  "mots_cles": [
+   "méthodologie de la recherche",
+   "recherche documentaire",
+   "anglais scientifique",
+   "abstract",
+   "statistique descriptive",
+   "tests statistiques",
+   "recherche clinique",
+   "evidence-based practice",
+   "hypothèse de travail",
+   "imagerie médicale",
+   "référencement bibliographique"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/935f7adb-b7fb-474f-a509-cddee89889d1",
+    "libelle": "lire des articles"
+   }
+  ],
+  "proches": [
+   "914331U34D3",
+   "946203U34D1",
+   "914304U34D3",
+   "823004U34D2"
+  ]
+ },
+ "824715U34D1": {
+  "synthese": "Applique et justifie les procédures de contrôle de qualité dans un service d'imagerie médicale. L'étudiant explique l'influence des paramètres d'exposition (kV, mAs, distance, collimation, CTDI, DLP) sur la qualité d'image et sur la dose de rayonnements ionisants. Il utilise les outils de mesure comme le DAP-mètre, lit un rapport de contrôle de qualité et connaît la législation (RGPRI, B-Quaadril) et les programmes d'agrément. Il situe le rôle du répondant qualité dans l'institution de soins.",
+  "mots_cles": [
+   "contrôle de qualité",
+   "radioprotection",
+   "dose d'exposition",
+   "rayonnements ionisants",
+   "CTDI",
+   "DLP",
+   "DAP-mètre",
+   "RGPRI",
+   "B-Quaadril",
+   "audit qualité",
+   "qualité d'image",
+   "imagerie médicale"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "824707U34D1"
+  ]
+ },
+ "824716U34D1": {
+  "synthese": "Premier contact encadré avec le terrain de l'imagerie médicale, où l'étudiant découvre les tâches du métier et les actes confiés sous la supervision d'un maître de stage. Il décrit le contexte institutionnel et relationnel du lieu de stage et se situe comme acteur de santé publique. Par une analyse réflexive partagée en groupe et consignée dans un portfolio, il confronte ses motivations, ses atouts et ses limites aux exigences de la profession. Il en tire un rapport synthétique et un projet professionnel cohérent.",
+  "mots_cles": [
+   "stage d'insertion",
+   "pratique réflexive",
+   "portfolio",
+   "projet professionnel",
+   "identité professionnelle",
+   "milieu hospitalier",
+   "santé publique",
+   "secret professionnel",
+   "imagerie médicale"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "824638U34D2",
+   "824717U34D1",
+   "325304U31D1",
+   "824700U34D1",
+   "824712U34D1"
+  ]
+ },
+ "824717U34D1": {
+  "synthese": "En stage encadré dans les services de radiologie, mammographie, ostéodensitométrie et tomodensitométrie, l'étudiant conçoit, réalise et évalue les examens d'imagerie. Il prend en charge le patient de l'accueil à la prise d'images : collecte des données, positionnement, contrôle de la qualité des images. Il réalise les actes paramédicaux confiés (soin de plaie, ponction, injection) dans le respect de l'hygiène, de la sécurité et de la législation. Il travaille en équipe pluridisciplinaire et rédige un rapport de stage critique avec un cas clinique.",
+  "mots_cles": [
+   "radiologie",
+   "mammographie",
+   "ostéodensitométrie",
+   "tomodensitométrie",
+   "positionnement du patient",
+   "acquisition d'images",
+   "contrôle de la qualité des images",
+   "actes paramédicaux",
+   "injection",
+   "hygiène et asepsie",
+   "rapport de stage",
+   "équipe pluridisciplinaire"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "824718U34D1",
+   "824716U34D1",
+   "824705U34D1",
+   "824638U34D2",
+   "824700U34D1"
+  ]
+ },
+ "824718U34D1": {
+  "synthese": "En stage dans les services de résonance magnétique, radiothérapie, radiologie interventionnelle et médecine nucléaire in vivo, l'étudiant passe de l'observation guidée à l'autonomie. Il assiste le maître de stage dans l'interview de sécurité IRM, le positionnement, l'acquisition et le traitement des images, l'assurance qualité et l'entretien du matériel. Il prépare et administre produits de contraste et radiopharmaceutiques et assiste aux techniques interventionnelles et à la brachythérapie. Il présente oralement, à partir de son portfolio, des cas cliniques suivis et une réflexion critique sur ses interventions.",
+  "mots_cles": [
+   "résonance magnétique",
+   "radiothérapie",
+   "radiologie interventionnelle",
+   "médecine nucléaire",
+   "produits de contraste",
+   "radiopharmaceutiques",
+   "brachythérapie",
+   "acquisition et traitement d'images",
+   "assurance qualité",
+   "sécurité IRM",
+   "cas clinique",
+   "portfolio"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/514210f5-9471-48ee-bb62-0160001522c5",
+    "libelle": "administrer des produits de contraste"
+   }
+  ],
+  "proches": [
+   "824717U34D1",
+   "824705U34D1",
+   "824706U34D1",
+   "824710U34D1",
+   "824702U34D1"
+  ]
+ },
+ "824606U34D2": {
+  "synthese": "Fournit les bases de psychologie utiles à la prise en charge des patients en optométrie et en orthoptie. L'étudiant explique les fonctions cérébrales (mémoire, attention, fonctions exécutives, fonctions visuo-perceptives et visuo-spatiales), leurs atteintes chez l'enfant et l'adulte, et la plasticité cérébrale appliquée à la rééducation visuelle. Il décrit les étapes du développement humain tout au long de la vie et les périodes critiques. Il relie l'état psychologique du patient à sa santé, à travers les déterminants psychosociaux et les comportements de santé.",
+  "mots_cles": [
+   "neuropsychologie",
+   "plasticité cérébrale",
+   "rééducation visuelle",
+   "fonctions visuo-perceptives",
+   "fonctions exécutives",
+   "psychologie du développement",
+   "psychologie de la santé",
+   "modèle biopsychosocial",
+   "comportements de santé",
+   "optométrie",
+   "orthoptie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "824611U34D2",
+   "914301U34D2",
+   "824627U34D2"
+  ]
+ },
+ "824611U34D2": {
+  "synthese": "Prépare l'étudiant en optométrie ou en orthoptie à communiquer avec le patient et son entourage selon le modèle biopsychosocial. Il structure un message clair, adapte son langage verbal et non verbal à la maladie ou au handicap et collabore en équipe. Il mobilise des notions de psychologie générale (émotions, perception, motivation) auprès d'enfants, d'adultes, de personnes âgées ou handicapées. Il pose les gestes de premiers secours et alerte les services d'urgence.",
+  "mots_cles": [
+   "communication avec le patient",
+   "modèle biopsychosocial",
+   "psychologie générale",
+   "pédagogie",
+   "handicap",
+   "premiers secours",
+   "appel aux services d'urgence",
+   "plaies et brûlures",
+   "travail en équipe",
+   "optométrie",
+   "orthoptie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/f7464f30-662b-4177-85a0-3df9693e9e58",
+    "libelle": "premiers secours"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   }
+  ],
+  "proches": [
+   "824606U34D2",
+   "824627U34D2",
+   "914301U34D2",
+   "824638U34D2",
+   "824126U21V2"
+  ]
+ },
+ "824627U34D2": {
+  "synthese": "Situe la profession d'optométriste ou d'orthoptiste au regard de la déontologie, de l'éthique et de la loi, en Belgique et en Europe. L'étudiant identifie les limites des actes professionnels et les organes de contrôle de la profession, et applique les règles du secret professionnel et du secret partagé. Il analyse l'effet de l'évolution des soins de santé (maîtrise des coûts, indicateurs de qualité, données de santé) sur la relation soignant-patient. Il fonde sa communication sur le modèle humaniste.",
+  "mots_cles": [
+   "déontologie",
+   "éthique",
+   "secret professionnel",
+   "responsabilité professionnelle",
+   "actes professionnels",
+   "relation soignant-patient",
+   "modèle humaniste",
+   "données de santé",
+   "optométrie",
+   "orthoptie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/e6bf6e73-230a-434c-97b2-a0c042a8b7ac",
+    "libelle": "appliquer les principes de durabilité dans les soins de santé"
+   }
+  ],
+  "proches": [
+   "824633U34D2",
+   "824611U34D2",
+   "824712U34D1",
+   "824638U34D2",
+   "824635U34D2"
+  ]
+ },
+ "824633U34D2": {
+  "synthese": "Situe la pratique de l'optométrie et de l'orthoptie dans l'organisation des soins de santé en Belgique et dans son cadre légal. L'étudiant connaît la gestion d'un dossier patient informatisé, la prescription électronique et l'architecture de l'e-santé. Il maîtrise les bases du droit belge, du droit du travail, du droit social et de la responsabilité civile et pénale, ainsi que les mécanismes de la sécurité sociale. Il analyse les forces et faiblesses d'un cadre professionnel pour améliorer la qualité de l'offre de soins.",
+  "mots_cles": [
+   "e-santé",
+   "dossier patient informatisé",
+   "prescription électronique",
+   "gestion de cabinet",
+   "gestion de la qualité",
+   "organisation des soins de santé en Belgique",
+   "sécurité sociale",
+   "droit du travail",
+   "responsabilité civile et pénale",
+   "soins oculaires"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "824712U34D1",
+   "824627U34D2",
+   "949005U34D2",
+   "823005U34D1",
+   "823005U34D2"
+  ]
+ },
+ "824635U34D2": {
+  "synthese": "Développe une communication avec le patient partenaire, en tenant compte des rapports hiérarchiques, des relations asymétriques et des dynamiques de pouvoir entre soignants, patients et professionnels. L'étudiant propose une communication construite qui répond aux besoins du patient dans une collaboration interdisciplinaire. Il approche un patient inconscient, reconnaît l'état de mort apparente et réalise une réanimation cardio-pulmonaire avec ou sans défibrillateur externe automatique (BLS-DEA).",
+  "mots_cles": [
+   "patient partenaire",
+   "communication soignant-patient",
+   "collaboration interdisciplinaire",
+   "relation asymétrique",
+   "Basic Life Support",
+   "réanimation cardio-pulmonaire",
+   "défibrillateur externe automatique",
+   "patient inconscient"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "824131U21V2",
+   "824126U21V2",
+   "824627U34D2"
+  ]
+ },
+ "914303U34D3": {
+  "synthese": "Résout des problèmes d'optique sur des systèmes simples et complexes en appliquant les lois et formules pertinentes et en contrôlant les résultats. L'étudiant décrit la lumière comme onde (longueur d'onde, fréquence, polarisation, grandeurs photométriques) et applique les lois de Snell-Descartes et le principe de Fermat. En optique géométrique, il construit les images des miroirs, dioptres, prismes de lunetterie et lentilles, et connaît leurs aberrations. Il explique l'œil schématique et les amétropies, bases de l'optométrie.",
+  "mots_cles": [
+   "optique géométrique",
+   "physique optique",
+   "lois de Snell-Descartes",
+   "lentilles",
+   "prismes de lunetterie",
+   "dioptres et miroirs",
+   "polarisation",
+   "photométrie",
+   "œil schématique",
+   "amétropies"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914329U34D3",
+   "914307U34D1"
+  ]
+ },
+ "914304U34D3": {
+  "synthese": "Mène en équipe un projet scientifique en soins oculaires, du plan d'action au dossier collectif. L'étudiant cherche et évalue des sources documentaires, lit des articles en anglais à l'aide d'outils numériques et en fait une synthèse en français. Il conçoit un design de recherche, respecte les normes de référencement et les règles contre le plagiat. Il s'auto-évalue en fin de projet sur sa collaboration et ses apprentissages.",
+  "mots_cles": [
+   "projet collaboratif",
+   "recherche bibliographique",
+   "anglais scientifique",
+   "synthèse de textes scientifiques",
+   "design de recherche",
+   "plagiat",
+   "référencement bibliographique",
+   "gestion de projet",
+   "soins oculaires"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/935f7adb-b7fb-474f-a509-cddee89889d1",
+    "libelle": "lire des articles"
+   }
+  ],
+  "proches": [
+   "914331U34D3",
+   "824714U34D1"
+  ]
+ },
+ "914312U34D3": {
+  "synthese": "Prépare au travail en service d'ophtalmologie et au bloc de chirurgie ophtalmique. L'étudiant réalise des examens d'assistance, prépare et instrumente le matériel stérile, interprète les résultats pour formuler un pré-diagnostic. Il applique les règles d'hygiène, d'asepsie, de désinfection et de stérilisation, gère les déchets de soins et connaît la conduite à tenir en cas d'accident exposant au sang. Il connaît les collyres et les classes de médicaments ophtalmiques (indications, effets secondaires, toxicité) et les administre.",
+  "mots_cles": [
+   "ophtalmologie",
+   "examens d'assistance",
+   "instrumentation chirurgicale",
+   "chirurgie ophtalmique",
+   "travail stérile",
+   "asepsie",
+   "stérilisation et désinfection",
+   "collyres",
+   "pharmacologie oculaire",
+   "déchets de soins",
+   "accident exposant au sang"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/066ea964-3f3b-42f2-b6a6-38d0726dbcc1",
+    "libelle": "instruments chirurgicaux"
+   }
+  ],
+  "proches": [
+   "914326U34D3",
+   "914324U34D3",
+   "914325U34D3",
+   "914328U34D3"
+  ]
+ },
+ "914316U34D3": {
+  "synthese": "Prend en charge une personne malvoyante : relier les troubles du système visuel à l'état de basse vision, évaluer ses capacités visuelles par un bilan spécifique et choisir la compensation adaptée. L'étudiant sélectionne et justifie les aides visuelles, adapte l'éclairage et le poste de travail, et explique leur bon usage au patient. Il définit le handicap visuel et ses conséquences fonctionnelles et oriente vers les aides sociales et les services d'intégration.",
+  "mots_cles": [
+   "basse vision",
+   "malvoyance",
+   "handicap visuel",
+   "bilan visuel",
+   "aides visuelles",
+   "éclairage",
+   "adaptation du poste de travail",
+   "réadaptation visuelle",
+   "aides sociales"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914318U34D3",
+   "914319U34D3",
+   "914330U34D3",
+   "914328U34D3",
+   "914327U34D3"
+  ]
+ },
+ "914317U34D3": {
+  "synthese": "Initie au fonctionnement de la vision binoculaire et du système visuel sensori-moteur. L'étudiant explique l'accommodation, la convergence, la fusion, la stéréoscopie et le rôle des muscles oculomoteurs. Il réalise les étapes de l'examen de la vision binoculaire et de la motilité oculaire et en interprète les résultats pour un pré-diagnostic. Il identifie un strabisme concomitant et aborde l'amblyopie et le nystagmus.",
+  "mots_cles": [
+   "vision binoculaire",
+   "motilité oculaire",
+   "muscles oculomoteurs",
+   "strabisme",
+   "amblyopie",
+   "nystagmus",
+   "accommodation et convergence",
+   "stéréoscopie",
+   "examen orthoptique",
+   "pré-diagnostic"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914314U34D3",
+   "914330U34D3",
+   "914318U34D3",
+   "914315U34D3"
+  ]
+ },
+ "914318U34D3": {
+  "synthese": "Conduit un examen réfractif de base, monoculaire, bioculaire et binoculaire, et interprète les résultats pour choisir la correction adaptée. L'étudiant explique les amétropies, les acuités visuelles, l'accommodation et la convergence. En contactologie, il classe les lentilles et les produits d'entretien, applique les règles d'hygiène et de microbiologie, et enseigne la manipulation au porteur. Il choisit le type de verres (unifocal, progressif) selon les besoins visuels, prend les mesures et les transcrit au dossier patient.",
+  "mots_cles": [
+   "réfraction",
+   "acuité visuelle",
+   "amétropies",
+   "lentilles de contact",
+   "contactologie",
+   "entretien des lentilles",
+   "microbiologie",
+   "hygiène",
+   "verres progressifs",
+   "technologie optique",
+   "dossier patient"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914319U34D3",
+   "914330U34D3",
+   "914318U34D2",
+   "914316U34D3",
+   "914327U34D3"
+  ]
+ },
+ "914322U34D3": {
+  "synthese": "Apporte les bases d'anatomie, de physiologie générale et de neurologie nécessaires à l'optométrie et à l'orthoptie. L'étudiant décrit la cellule, la transmission génétique, les tissus, les systèmes immunitaire, musculaire, circulatoire, endocrinien et squelettique, ainsi que le système vestibulo-oculaire. Il décrit la structure et le fonctionnement du système nerveux et ses dysfonctionnements les plus courants. Il relie ces savoirs au fonctionnement du système visuel.",
+  "mots_cles": [
+   "anatomie",
+   "physiologie",
+   "neurologie",
+   "système nerveux",
+   "immunologie",
+   "système endocrinien",
+   "système vestibulo-oculaire",
+   "génétique",
+   "histologie",
+   "système visuel"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/9ec4252d-cbe8-4134-88fa-549dee1883f3",
+    "libelle": "anatomie humaine"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/51e53aff-6f8a-42ca-9cb9-47335130f4d7",
+    "libelle": "physiologie humaine"
+   }
+  ],
+  "proches": [
+   "824607U34D1",
+   "914347U31D1",
+   "824709U34D1",
+   "914323U34D3",
+   "914324U34D3"
+  ]
+ },
+ "914323U34D3": {
+  "synthese": "Fournit les connaissances d'anatomie et de neurophysiologie de l'œil et du système visuel nécessaires à l'optométrie et à l'orthoptie. L'étudiant décrit l'embryologie de l'œil, le globe oculaire, ses annexes, les nerfs crâniens concernés et les voies optiques jusqu'au cortex visuel. Il explique la physiologie des constituants de l'œil (larmes, cornée, humeur aqueuse, tension oculaire, cristallin), la transduction rétinienne, la vision des couleurs et l'adaptation à la lumière. Il retrace la transmission et l'intégration cérébrale du message visuel.",
+  "mots_cles": [
+   "anatomie oculaire",
+   "physiologie de l'œil",
+   "neurophysiologie visuelle",
+   "rétine",
+   "photorécepteurs",
+   "voies optiques",
+   "cortex visuel",
+   "vision des couleurs",
+   "tension oculaire",
+   "annexes de l'œil"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914325U34D3",
+   "914322U34D3",
+   "914347U31D1"
+  ]
+ },
+ "914324U34D3": {
+  "synthese": "Relie les pathologies générales courantes à leurs complications ophtalmologiques. L'étudiant décrit causes, symptômes, évolution et prise en charge des maladies systémiques (auto-immunes, endocriniennes, infectieuses), des agents infectieux et des tumeurs, ainsi que les approches diagnostiques. En pharmacologie, il explique les phases galénique, pharmacocinétique et pharmacodynamique d'un médicament. Pour des médicaments ophtalmiques, il explique indications, modes d'action et effets secondaires sur la vision.",
+  "mots_cles": [
+   "pathologie générale",
+   "maladies systémiques",
+   "complications ophtalmologiques",
+   "agents infectieux",
+   "oncologie",
+   "pharmacologie",
+   "pharmacocinétique",
+   "pharmacodynamie",
+   "médicaments ophtalmiques",
+   "approche diagnostique"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914312U34D3",
+   "821516U34D1",
+   "914326U34D3",
+   "914322U34D3",
+   "824702U34D1"
+  ]
+ },
+ "914325U34D3": {
+  "synthese": "Identifie les pathologies du segment antérieur et postérieur de l'œil et des voies optiques à partir de l'anamnèse, du biomicroscope, de l'ophtalmoscope et des examens d'imagerie. L'étudiant explique les tests diagnostiques, relie dysfonctionnements, causes, symptômes, évolution et traitements, et évalue le degré d'urgence. Il connaît les pathologies des paupières, des voies lacrymales, de la conjonctive et de la cornée, ainsi que la chirurgie des annexes et la chirurgie réfractive. Il justifie les traitements dans les limites déontologiques de sa profession et oriente vers le spécialiste.",
+  "mots_cles": [
+   "pathologies oculaires",
+   "segment antérieur",
+   "segment postérieur",
+   "voies optiques",
+   "biomicroscope",
+   "ophtalmoscope",
+   "chirurgie réfractive",
+   "cornée et conjonctive",
+   "voies lacrymales",
+   "degré d'urgence"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914323U34D3",
+   "914312U34D3",
+   "914324U34D3"
+  ]
+ },
+ "914331U34D3": {
+  "synthese": "Construire une démarche de recherche à partir d'une question tirée de la pratique en soins oculaires, selon l'approche de la pratique fondée sur les preuves (EBM-EBP). L'étudiant mène une recherche documentaire en français et en anglais, formule objectifs et hypothèses, choisit les données à recueillir et la façon de les recueillir. Il calcule et interprète des statistiques descriptives (tendance centrale, dispersion, corrélation) et des graphiques, et lit de façon critique les résultats d'une publication scientifique. C'est la préparation méthodologique de l'épreuve intégrée du bachelier en optométrie.",
+  "mots_cles": [
+   "Evidence-based practice",
+   "EBM",
+   "méthodologie de la recherche",
+   "recherche documentaire",
+   "statistique descriptive",
+   "corrélation",
+   "interprétation de données",
+   "lecture critique d'articles",
+   "références bibliographiques",
+   "épreuve intégrée",
+   "optométrie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "824714U34D1",
+   "914304U34D3",
+   "946203U34D1"
+  ]
+ },
+ "914329U34D3": {
+  "synthese": "Résoudre des problèmes complexes d'optique géométrique sur des systèmes optiques (prismes, dioptres, lentilles) et en contrôler les résultats. L'étudiant construit et calcule les caractéristiques des instruments de la profession — loupes, oculaires, lunettes de Galilée et de Kepler : champs, grossissement, puissance, pouvoir séparateur, clarté, profondeur de champ. En laboratoire de technologie optique, il lit une ordonnance, choisit un équipement adapté aux besoins visuels du patient (verres bifocaux, progressifs, dégressifs) et repère les signes d'intolérance. Niveau bachelier en optométrie.",
+  "mots_cles": [
+   "optique géométrique",
+   "optique instrumentale",
+   "loupe",
+   "lunette de Galilée",
+   "lunette de Kepler",
+   "grossissement",
+   "pouvoir séparateur",
+   "verres progressifs",
+   "verres bifocaux",
+   "ordonnance",
+   "équipement optique",
+   "optométrie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/8f394713-08f9-4c2d-bb91-f5cbed29ba62",
+    "libelle": "interpréter des prescriptions"
+   }
+  ],
+  "proches": [
+   "914307U21D1",
+   "914303U34D3",
+   "914307U34D1",
+   "914318U34D3",
+   "914311U21D1"
+  ]
+ },
+ "914330U34D3": {
+  "synthese": "Mener l'examen visuel complet d'un patient non strabique : anamnèse, tests préliminaires, examen de la réfraction et exploration fonctionnelle du système visuel. L'étudiant teste la relation accommodation-convergence, la vision binoculaire, l'anisométropie et l'aniséiconie, et examine le cas particulier du pseudophake. Il interprète les résultats par rapport aux normes, notamment selon la méthode analytique et l'OEP, pour poser un pré-diagnostic, rédiger un rapport et orienter vers un spécialiste si nécessaire. Niveau bachelier en optométrie, en laboratoire et en travaux pratiques.",
+  "mots_cles": [
+   "examen de la vue",
+   "anamnèse",
+   "réfraction",
+   "vision binoculaire",
+   "accommodation",
+   "convergence",
+   "anisométropie",
+   "aniséiconie",
+   "pseudophaque",
+   "OEP",
+   "pré-diagnostic",
+   "optométrie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914314U34D3",
+   "914318U34D3",
+   "914327U34D3",
+   "914315U34D3",
+   "914316U34D3"
+  ]
+ },
+ "914314U34D3": {
+  "synthese": "Explorer la fonction visuelle de patients strabiques ou non, pour tout type de trouble : réfractif, binoculaire, de rendement, comportemental ou développemental. L'étudiant met en œuvre et interprète les méthodes d'examen (presbytie, hétérophories et tropies, paralysies oculomotrices, rapports AC/A et CA/A), établit le bilan complet de la vision et un dossier patient. Il aborde l'examen de la vision de l'enfant et les étapes d'un programme de rééducation et de réadaptation visuelle, en vue d'une prise en charge interdisciplinaire. Niveau bachelier en optométrie.",
+  "mots_cles": [
+   "exploration visuelle",
+   "bilan visuel",
+   "strabisme",
+   "hétérophorie",
+   "paralysie oculomotrice",
+   "vision binoculaire",
+   "presbytie",
+   "rapport AC/A",
+   "vision de l'enfant",
+   "rééducation visuelle",
+   "dossier patient",
+   "optométrie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914330U34D3",
+   "914315U34D3",
+   "914327U34D3",
+   "914317U34D3",
+   "914328U34D3"
+  ]
+ },
+ "914315U34D3": {
+  "synthese": "Étudier complètement la vision d'un patient dans une situation complexe : anamnèse, repérage d'un état non physiologique, choix des tests, analyse des résultats, puis proposition et justification d'une prise en charge, d'un plan thérapeutique et d'un suivi. L'étudiant rédige des rapports pour d'autres professionnels, explique au patient ses troubles et le conseille, et inscrit son action dans une collaboration interdisciplinaire et interprofessionnelle, dans les limites de sa profession. Il décrit aussi les examens électrophysiologiques, les principales atteintes neuro-ophtalmologiques et les troubles neuro-visuels et oculo-vestibulaires. Niveau bachelier en optométrie, fin de cursus.",
+  "mots_cles": [
+   "prise en charge optométrique",
+   "plan thérapeutique",
+   "suivi du patient",
+   "rapport professionnel",
+   "électrophysiologie",
+   "neuro-ophtalmologie",
+   "troubles neuro-visuels",
+   "troubles oculo-vestibulaires",
+   "collaboration interprofessionnelle",
+   "éducation à la santé",
+   "optométrie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/fd02e17b-05ea-4449-963d-95273199159d",
+    "libelle": "élaborer un plan de traitement"
+   }
+  ],
+  "proches": [
+   "914314U34D3",
+   "914327U34D3",
+   "914330U34D3",
+   "914328U34D3",
+   "914316U34D3"
+  ]
+ },
+ "914319U34D3": {
+  "synthese": "Adapter des lentilles de contact souples sur une amétropie sphérique : mesures et observations préalables, vérification des paramètres, choix, essai et suivi des lentilles, validation et conseils au porteur. L'étudiant applique les normes d'hygiène et de sécurité propres à la contactologie, choisit l'entretien selon le matériau et le porteur, et justifie sa méthode. Il constitue un dossier d'adaptation complet, utilisable par un autre professionnel. Niveau bachelier en optométrie.",
+  "mots_cles": [
+   "contactologie",
+   "lentilles de contact souples",
+   "adaptation de lentilles",
+   "amétropie sphérique",
+   "entretien des lentilles",
+   "hygiène",
+   "biomicroscopie",
+   "dossier d'adaptation",
+   "conseil au porteur",
+   "optométrie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/6e0e068b-cd5c-4400-8899-54056087fa14",
+    "libelle": "opticien/opticienne"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914318U34D2",
+   "914320U34D3",
+   "914318U34D3",
+   "914327U34D3",
+   "914316U34D3"
+  ]
+ },
+ "914320U34D3": {
+  "synthese": "Conduire des adaptations complexes en lentilles de contact, pour tout type de porteur, en tenant compte de ses attentes, de ses besoins et des contraintes visuelles, physiologiques et environnementales, ainsi que des lentilles disponibles sur le marché. L'étudiant réalise l'adaptation, justifie ses choix par les cadres théoriques et rédige un rapport destiné à d'autres professionnels. Il chiffre aussi le coût des lentilles, de leur entretien et de l'adaptation, en tenant compte des assurances et de la sécurité sociale. Niveau bachelier en optométrie, approfondissement de la contactologie.",
+  "mots_cles": [
+   "contactologie",
+   "adaptation complexe",
+   "lentilles rigides",
+   "lentilles toriques",
+   "lentilles multifocales",
+   "porteur",
+   "rapport d'adaptation",
+   "coût de l'équipement",
+   "sécurité sociale",
+   "optométrie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914319U34D3",
+   "914327U34D3",
+   "914318U34D2",
+   "914318U34D3",
+   "914330U34D3"
+  ]
+ },
+ "824638U34D2": {
+  "synthese": "Découvrir le milieu professionnel de l'orthoptie et de l'optométrie lors d'un premier stage d'insertion, en service hospitalier ou en cabinet. L'étudiant s'intègre à une équipe, respecte les règles du travailleur (horaires, confidentialité, consignes), participe à la vie du service : hygiène hospitalière, asepsie, lecture des prescriptions, accueil et positionnement du patient. À partir de son portfolio, il rédige un rapport qui décrit l'institution, les tâches observées et les actes confiés, et confronte son projet professionnel à la réalité du métier.",
+  "mots_cles": [
+   "stage d'insertion",
+   "orthoptie",
+   "optométrie",
+   "portfolio",
+   "projet professionnel",
+   "accueil du patient",
+   "hygiène hospitalière",
+   "asepsie",
+   "secret professionnel",
+   "pratique réflexive",
+   "rapport de stage"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0",
+    "libelle": "travailler en équipe"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/8d202e22-85e9-47b1-a1e0-3296d17244cd",
+    "libelle": "respecter la confidentialité"
+   }
+  ],
+  "proches": [
+   "824716U34D1",
+   "325304U31D1",
+   "824717U34D1",
+   "914327U34D3",
+   "824627U34D2"
+  ]
+ },
+ "914326U34D3": {
+  "synthese": "Assister l'ophtalmologue en stage : examens préliminaires, techniques d'exploration fonctionnelle et structurelle de l'œil, dépistage visuel des enfants, administration de collyres, actes lors de la chirurgie ophtalmologique. L'étudiant passe de l'observation guidée à la mise en œuvre progressive, accueille le patient, respecte l'hygiène et l'asepsie, et gère le circuit des déchets et le recyclage des matériaux. Il rend compte de son stage dans un rapport technique avec un cas clinique et une réflexion critique sur ses interventions. Destiné aux futurs orthoptistes et optométristes.",
+  "mots_cles": [
+   "instrumentation ophtalmologique",
+   "assistance en ophtalmologie",
+   "chirurgie ophtalmologique",
+   "exploration fonctionnelle de l'œil",
+   "dépistage visuel des enfants",
+   "collyres",
+   "asepsie",
+   "gestion des déchets",
+   "développement durable",
+   "cas clinique",
+   "portfolio"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/771244bf-b204-4e7f-8b25-ee523ae7b791",
+    "libelle": "orthoptiste"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914312U34D3",
+   "824621U34D1",
+   "914327U34D3",
+   "914328U34D3",
+   "824638U34D2"
+  ]
+ },
+ "914327U34D3": {
+  "synthese": "Pratiquer en stage, sous la supervision d'un maître de stage, l'examen optométrique et l'adaptation de lentilles de contact souples. L'étudiant accueille le patient, réalise les tests propres à la contactologie et à l'exploration visuelle, participe à l'évaluation des résultats et à la mise en place de la prise en charge, en gagnant progressivement en autonomie. Il tient son portfolio et rédige un rapport technique avec un cas clinique et une analyse critique de ses interventions. Niveau bachelier en optométrie.",
+  "mots_cles": [
+   "stage d'intégration",
+   "contactologie",
+   "lentilles de contact souples",
+   "examen optométrique",
+   "exploration visuelle",
+   "accueil du patient",
+   "cas clinique",
+   "portfolio",
+   "pratique réflexive",
+   "optométrie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914319U34D3",
+   "914328U34D3",
+   "914320U34D3",
+   "914314U34D3",
+   "914326U34D3"
+  ]
+ },
+ "914328U34D3": {
+  "synthese": "Exercer en situation encadrée l'ensemble des activités de l'optométriste : examen optométrique complet, contactologie, basse vision, ophtalmologie gériatrique et dépistage visuel des enfants de plus de 12 ans. L'étudiant mesure et analyse la fonction visuelle avec les instruments spécifiques, réalise des examens complémentaires sur prescription, établit un rapport et propose une prise en charge adaptée, en orientant vers un spécialiste en cas de doute. Il conseille et éduque le patient et son entourage sur l'usage de son équipement et collabore avec d'autres disciplines. C'est le stage clinique final du bachelier en optométrie.",
+  "mots_cles": [
+   "enseignement clinique",
+   "examen optométrique complet",
+   "basse vision",
+   "ophtalmologie gériatrique",
+   "dépistage visuel",
+   "examens complémentaires",
+   "aides visuelles",
+   "éducation du patient",
+   "travail en équipe pluridisciplinaire",
+   "optométrie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "914327U34D3",
+   "914326U34D3",
+   "914330U34D3",
+   "914316U34D3",
+   "914315U34D3"
+  ]
+ },
+ "914300U34D3": {
+  "synthese": "Rédiger et défendre oralement un travail de recherche sur une situation du champ de l'optométriste, dont le sujet est validé par le chargé de cours. L'étudiant mène une recherche sur la problématique, propose et justifie des pistes d'intervention à partir de ses acquis théoriques et méthodologiques, et montre une approche intégrée du métier : identité professionnelle, déontologie et cadre légal, gestion des ressources, conception de projets, communication interdisciplinaire. Il présente son travail de façon structurée et répond aux questions du jury. C'est l'épreuve intégrée qui clôt le bachelier en optométrie.",
+  "mots_cles": [
+   "épreuve intégrée",
+   "travail de fin d'études",
+   "recherche appliquée",
+   "démarche scientifique",
+   "déontologie",
+   "éthique",
+   "communication professionnelle",
+   "présentation orale",
+   "optométrie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/bffbe18a-cb8b-4f90-bd87-7505cd3b16f5",
+    "libelle": "optométriste"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d0f2f8a7-d935-4a6d-8e54-dcc3e5e2cbeb",
+    "libelle": "présenter des rapports"
+   }
+  ],
+  "proches": [
+   "824700U34D1",
+   "718222U32D1",
+   "771110U35D3",
+   "946200U34D1",
+   "715702U32D2"
+  ]
+ },
+ "823808U34S2": {
+  "synthese": "Prendre en charge, comme infirmier relais ou référent, un patient porteur d'une ou plusieurs plaies, à partir d'études de cas. L'infirmier reconnaît les facteurs de risque d'altération de la peau, choisit la méthode de soin selon le type et l'évolution de la plaie en s'appuyant sur des données actualisées (evidence based), réalise les soins dans les règles d'hygiène et d'asepsie et gère la douleur. Il propose un plan de soins efficient en collaboration interdisciplinaire, dans le respect du cadre légal, et éduque le patient et son entourage, notamment sur la nutrition et la prévention. Formation continuée de niveau supérieur pour infirmiers.",
+  "mots_cles": [
+   "soins de plaies",
+   "cicatrisation",
+   "infirmier référent",
+   "plan de soins",
+   "evidence based nursing",
+   "prévention des escarres",
+   "gestion de la douleur",
+   "nutrition",
+   "éducation du patient",
+   "asepsie",
+   "collaboration interdisciplinaire"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/1c6736c2-77de-419c-9b84-8932e15abc21",
+    "libelle": "soigner une plaie"
+   }
+  ],
+  "proches": [
+   "821504U34D1"
+  ]
+ },
+ "821201U34D1": {
+  "synthese": "Dispenser des soins de base à un bénéficiaire adulte, dans des situations peu complexes et dans les limites du rôle d'assistant en soins infirmiers (AeSI). L'étudiant applique les règles d'hygiène et de sécurité (hygiène des mains, équipements de protection, prévention des infections associées aux soins), utilise le dossier infirmier et le plan de soins de référence, et établit un programme de soins selon les priorités. Il prend des paramètres et les compare aux normes, calcule des doses et des concentrations, et situe les structures anatomiques des grands systèmes du corps. Niveau d'entrée de la formation d'AeSI.",
+  "mots_cles": [
+   "soins de base",
+   "AeSI",
+   "hygiène hospitalière",
+   "infections associées aux soins",
+   "équipements de protection individuelle",
+   "dossier infirmier",
+   "plan de soins",
+   "prise de paramètres",
+   "calcul de doses",
+   "anatomie",
+   "asepsie"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/87d0795a-d41f-47ee-979f-0ab7d73836e7",
+    "libelle": "aide-soignant/aide-soignante"
+   }
+  ],
+  "competences": [],
+  "proches": [
+   "821206U34D1",
+   "821202U34D1",
+   "821203U34D1",
+   "821205U34D1",
+   "821204U34D1"
+  ]
+ },
+ "821202U34D1": {
+  "synthese": "Établir une relation soignant-soigné respectueuse, dans des situations fictives de soins infirmiers généraux. L'étudiant distingue communication verbale, non verbale et para-verbale, pratique l'écoute active et l'empathie, et adopte une posture professionnelle (respect, confidentialité) avec le bénéficiaire, ses proches et les autres soignants. Il repère l'effet des émotions, des besoins, du stress et de la motivation sur la relation et choisit l'attitude adaptée. Niveau d'entrée de la formation d'assistant en soins infirmiers.",
+  "mots_cles": [
+   "relation soignant-soigné",
+   "communication professionnelle",
+   "communication non verbale",
+   "écoute active",
+   "empathie",
+   "psychologie appliquée",
+   "stress",
+   "émotions",
+   "confidentialité",
+   "AeSI"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/77b636e8-fab3-41a8-8022-1e0a354059dc",
+    "libelle": "faire preuve d’empathie"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/a17286c5-238d-4f0b-bc24-29e9121345de",
+    "libelle": "écouter activement"
+   },
+   {
+    "uri": "http://data.europa.eu/esco/skill/8d202e22-85e9-47b1-a1e0-3296d17244cd",
+    "libelle": "respecter la confidentialité"
+   }
+  ],
+  "proches": [
+   "821206U34D1",
+   "821201U34D1",
+   "821203U34D1",
+   "821204U34D1",
+   "821205U34D1"
+  ]
+ },
+ "821203U34D1": {
+  "synthese": "Acquérir les bases scientifiques des soins infirmiers : éléments de biochimie (atomes, solutions, pH, électrolytes, macromolécules), biologie de la cellule et notions de génétique. L'étudiant décrit le fonctionnement normal des systèmes musculosquelettique, tégumentaire, cardiovasculaire, respiratoire, digestif et urinaire et les mécanismes de l'homéostasie. Il explique les concepts de base de la pharmacologie et le devenir d'un médicament dans l'organisme, calcule des doses et des concentrations, et connaît les principes d'une alimentation équilibrée. Niveau d'entrée de la formation d'assistant en soins infirmiers.",
+  "mots_cles": [
+   "biochimie",
+   "biologie cellulaire",
+   "génétique",
+   "anatomo-physiologie",
+   "homéostasie",
+   "pharmacologie",
+   "calcul de doses",
+   "concentrations",
+   "nutrition",
+   "AeSI"
+  ],
+  "metiers": [],
+  "competences": [],
+  "proches": [
+   "821201U34D1",
+   "821206U34D1",
+   "821202U34D1",
+   "821204U34D1",
+   "821205U34D1"
+  ]
+ },
+ "821204U34D1": {
+  "synthese": "Adapter les soins infirmiers aux personnes âgées et aux personnes atteintes de maladie chronique qui dépendent d'autrui pour les activités de la vie quotidienne. L'étudiant collecte et classe les données utiles au plan de soins, repère les besoins spécifiques liés au vieillissement ou à la maladie chronique et adopte une posture qui préserve dignité, autonomie et qualité de vie. Il mobilise le bénéficiaire selon les principes de manutention et applique les techniques de premiers secours, dont la réanimation cardio-pulmonaire, selon les normes en vigueur. Formation d'assistant en soins infirmiers.",
+  "mots_cles": [
+   "gériatrie",
+   "personnes âgées",
+   "maladie chronique",
+   "activités de la vie quotidienne",
+   "autonomie",
+   "dignité",
+   "plan de soins",
+   "manutention",
+   "premiers secours",
+   "réanimation cardio-pulmonaire",
+   "AeSI"
+  ],
+  "metiers": [
+   {
+    "uri": "http://data.europa.eu/esco/occupation/87d0795a-d41f-47ee-979f-0ab7d73836e7",
+    "libelle": "aide-soignant/aide-soignante"
+   }
+  ],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/f7464f30-662b-4177-85a0-3df9693e9e58",
+    "libelle": "premiers secours"
+   }
+  ],
+  "proches": [
+   "821205U34D1",
+   "821201U34D1",
+   "821203U34D1",
+   "821202U34D1",
+   "821504U34D1"
+  ]
+ },
+ "821205U34D1": {
+  "synthese": "Dispenser en situation réelle, en milieu hospitalier ou extrahospitalier, les soins de base à des personnes âgées ou atteintes de maladie chronique, selon le plan de soins et dans le respect de l'hygiène, de l'asepsie, du confort et de la sécurité. L'étudiant observe le bénéficiaire et son environnement, recueille les informations du dossier et de l'équipe, programme ses interventions et applique les techniques de manutention et d'ergonomie. Il transmet et consigne ses observations et présente une situation clinique structurée selon la démarche en soins infirmiers. Premier stage de la formation d'assistant en soins infirmiers.",
+  "mots_cles": [
+   "enseignement clinique",
+   "démarche en soins infirmiers",
+   "soins de base",
+   "personnes âgées",
+   "maladie chronique",
+   "manutention",
+   "ergonomie",
+   "transmissions",
+   "dossier patient",
+   "secret professionnel",
+   "AeSI"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/a33b13de-9108-43f7-a0a2-0542528849ca",
+    "libelle": "observer les patients"
+   }
+  ],
+  "proches": [
+   "821204U34D1",
+   "821201U34D1",
+   "821504U34D1",
+   "821206U34D1",
+   "821202U34D1"
+  ]
+ },
+ "821206U34D1": {
+  "synthese": "Situer le métier d'assistant en soins infirmiers (AeSI) dans son cadre légal, déontologique et dans l'organisation des soins de santé en Belgique : droits du patient, secret et responsabilités professionnels. L'étudiant confronte ses représentations du métier au terrain, repère ses atouts et ses difficultés et dresse un premier bilan de son projet professionnel. Il réalise une observation structurée d'un bénéficiaire et de son environnement avec un outil de référence, s'initie aux outils numériques de la profession et présente une méthode de travail qui soutient son apprentissage.",
+  "mots_cles": [
+   "projet professionnel",
+   "AeSI",
+   "cadre légal",
+   "déontologie",
+   "droits du patient",
+   "secret professionnel",
+   "organisation des soins de santé",
+   "observation clinique",
+   "outils numériques",
+   "pratique réflexive"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/a33b13de-9108-43f7-a0a2-0542528849ca",
+    "libelle": "observer les patients"
+   }
+  ],
+  "proches": [
+   "821202U34D1",
+   "821201U34D1",
+   "821203U34D1",
+   "821205U34D1",
+   "821204U34D1"
+  ]
+ },
+ "824131U21V2": {
+  "synthese": "Actualiser la pratique du transport non urgent de patients, à partir de mises en situation, d'études de cas et d'exercices techniques. Le participant s'entraîne aux gestes de premiers secours et de réanimation cardio-pulmonaire, défibrillation semi-automatique comprise. Il revoit les aspects techniques, relationnels, déontologiques et administratifs de la prise en charge et analyse en équipe les difficultés du terrain pour améliorer sa pratique. Le dossier, sans intitulé ni acquis d'apprentissage, reste sommaire.",
+  "mots_cles": [
+   "transport non urgent de patients",
+   "premiers secours",
+   "réanimation cardio-pulmonaire",
+   "défibrillateur",
+   "DEA",
+   "formation continue",
+   "pratique réflexive"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/f7464f30-662b-4177-85a0-3df9693e9e58",
+    "libelle": "premiers secours"
+   }
+  ],
+  "proches": [
+   "824129U21V2",
+   "824130U21V2",
+   "824126U21V2",
+   "824132U21V1",
+   "824125U22V2"
+  ]
+ },
+ "824700U34D1": {
+  "synthese": "Rédiger et défendre un travail de recherche sur une situation du champ du technologue en imagerie médicale, dont le sujet est validé par le chargé de cours. L'étudiant effectue une recherche documentaire, propose et justifie des pistes d'intervention à partir de ses acquis, et montre une approche intégrée du métier : identité professionnelle, déontologie et cadre légal, gestion des ressources, conception de projets, communication professionnelle. Il présente son travail de façon structurée et répond aux questions avec précision. C'est l'épreuve intégrée qui clôt le bachelier technologue en imagerie médicale.",
+  "mots_cles": [
+   "épreuve intégrée",
+   "imagerie médicale",
+   "technologue en imagerie médicale",
+   "travail de fin d'études",
+   "recherche documentaire",
+   "déontologie",
+   "éthique",
+   "présentation orale",
+   "esprit critique"
+  ],
+  "metiers": [],
+  "competences": [
+   {
+    "uri": "http://data.europa.eu/esco/skill/d0f2f8a7-d935-4a6d-8e54-dcc3e5e2cbeb",
+    "libelle": "présenter des rapports"
+   }
+  ],
+  "proches": [
+   "914300U34D3",
+   "946200U34D1",
+   "951020U36D1",
+   "824717U34D1",
+   "983111U35D1"
   ]
  }
 }

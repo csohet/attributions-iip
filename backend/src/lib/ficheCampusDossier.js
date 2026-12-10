@@ -45,6 +45,9 @@ const STYLES = `
 .fc-texte{white-space:pre-wrap;font-size:9pt}
 `;
 
+// Le dossier est-il commun à tous les réseaux, ou propre à l'un d'eux ? Le texte le dit en tête (« document de référence inter-réseaux »).
+const porteeReseau = d => (/inter[\s-]*r[ée]seaux/i.test(String(d.texte || '').slice(0, 3000)) ? 'Dossier inter-réseaux' : `Dossier réseau « ${d.reseau || 'CPEONS'} »`);
+
 export function htmlFicheCampus(id) {
   const d = ficheDossier(Number(id));
   if (!d) return null;
@@ -53,10 +56,11 @@ export function htmlFicheCampus(id) {
   const pastilles = (liste, classe = '') => (liste?.length ? `<div class="fc-pastilles">${liste.map(x => `<span class="${classe}">${esc(x)}</span>`).join('')}</div>` : '');
   const logos = [logoCourant(), imageEA].filter(Boolean).map(src => `<img src="${src}" alt="">`).join('');
   const entete = `<div class="cp-entete"><div style="flex:1"><div class="k">Dossier pédagogique · ${d.type === 'section' ? 'section' : 'unité d’enseignement'} · fiche d’analyse</div>
-<div class="t">${esc(d.libelle)}</div><div class="s">${esc(d.code)} · ${esc(d.reseau || 'CPEONS')} · Institut Ilya Prigogine — Enseignement pour adultes</div></div>
+<div class="t">${esc(d.libelle)}</div><div class="s">${esc(d.code)}</div></div>
 <div class="logos">${logos}</div></div>`;
   const identite = `<table class="fc-id">
 <tr><td>Code</td><td>${esc(d.code)}</td></tr>
+<tr><td>Dossier</td><td>${esc(porteeReseau(d))}</td></tr>
 <tr><td>Niveau</td><td>${esc(d.niveau || '—')}</td></tr>
 <tr><td>Périodes</td><td>${nombre(d.per_eleves)} périodes élèves · ${nombre(d.per_prof)} périodes professeur</td></tr>
 <tr><td>Approbation</td><td>approuvé le ${date(d.date_approbation)}${d.date_cloture ? ` · clôturé le ${date(d.date_cloture)}` : ''}${d.archive_source ? ' · marqué « archivé » par la source' : ''}</td></tr>

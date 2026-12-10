@@ -1791,6 +1791,10 @@ input.champ-discret[type=number]::-webkit-inner-spin-button { -webkit-appearance
 /* les fenêtres (fiche de l'étudiant…) se rendent HORS de #root : la règle des angles droits vise tout le corps. */
 :root[data-theme="campus"] body *:not(.rounded-full):not(.pastille-etat):not(input[type="checkbox"]):not(input[type="radio"]) { border-radius: 0 !important; }
 :root[data-theme="campus"] body .carte { position: relative; border-color: transparent; box-shadow: none; background: var(--c-fond_carte, #fff); 
+/* Une carte posée en fixe, en absolu ou en collant (menus, bulles) garde sa position : sans cela, le menu + des Attributions tombait sous la page. */
+:root[data-theme="campus"] body .carte.fixed { position: fixed; }
+:root[data-theme="campus"] body .carte.absolute { position: absolute; }
+:root[data-theme="campus"] body .carte.sticky { position: sticky; }
   background-clip: padding-box !important; } /* le bord transparent ne montre plus de blanc autour de l'angle */
 :root[data-theme="campus"] body .carte:not(.campus .carte)::before { content: ""; position: absolute; left: 0; top: 0; width: min(160px, 40%); height: 2px; background: var(--c-accent); pointer-events: none; }
 :root[data-theme="campus"] body .carte:not(.campus .carte)::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: min(60px, 60%); background: var(--c-accent); pointer-events: none; }
