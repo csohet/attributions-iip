@@ -205,7 +205,7 @@ export function genererTemplateExpert() {
   </div></td></tr></tbody>
   <tfoot><tr><td>
   <div class="page">
-  <div class="footer-iip">
+  <div class="footer-iip pied-lucie">
     <img class="logo" src="{{logo_iip}}" alt="Institut Ilya Prigogine">
     <div class="txt">{{pied_page}}</div>
   </div>
