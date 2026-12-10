@@ -22,12 +22,13 @@ const date = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '
 const nombre = n => (n == null || n === '' ? '—' : String(n));
 
 const STYLES = `
+.cp-entete{background:#fff;border-top:.6pt solid #D9E3EC;border-bottom:.6pt solid #D9E3EC;border-right:.6pt solid #D9E3EC}
 .cp-entete .logos{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3mm;padding-top:1mm}
-.cp-entete .logos img{display:block;height:11mm;width:auto}
+.cp-entete .logos img{display:block;height:11mm;width:auto;max-width:38mm;object-fit:contain}
 .fc-id{width:100%;border-collapse:collapse;margin:0 0 5mm;font-size:8.8pt}
 .fc-id td{padding:1.6mm 2.5mm;border-bottom:.6pt solid #E4EFF8;vertical-align:top}
 .cp-corps .fc-id tr:first-child td{background:none;font-size:8.8pt;letter-spacing:0;text-transform:none;color:#1E2D3D;border-bottom:.6pt solid #E4EFF8}
-.cp-corps .fc-id td:first-child,.fc-id td:first-child{width:42mm;color:#5B7FA6;font-size:7.4pt;letter-spacing:.08em;text-transform:uppercase}
+.cp-corps .fc-id tr td:first-child,.fc-id td:first-child{width:42mm;color:#5B7FA6;font-size:7.4pt;letter-spacing:.08em;text-transform:uppercase}
 .fc-bref{position:relative;background:#EEF4FA;padding:5mm 5.5mm 4mm;margin:0 0 5mm;break-inside:avoid}
 .fc-bref::before{content:"";position:absolute;left:0;top:0;width:26mm;height:10mm;border-top:1.4pt solid #3AA3E6;border-left:1.4pt solid #3AA3E6}
 .fc-bref .k{font-size:6.8pt;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#0E7EC8;margin-bottom:1.5mm}
@@ -40,6 +41,7 @@ const STYLES = `
 .fc-pastilles span.esco{border-color:#0E7EC8}
 .fc-liste{margin:0;padding-left:4mm;font-size:8.8pt}.fc-liste li{margin-bottom:.8mm}
 .fc-note{font-size:7.4pt;color:#5E6B7A;margin:1mm 0 6mm}
+.cp-corps .fc-dossier h4{color:#1E2D3D;font-weight:600;font-size:9pt;margin:1mm 0;letter-spacing:0}
 .fc-texte{white-space:pre-wrap;font-size:9pt}
 `;
 
@@ -69,7 +71,7 @@ ${ligne('Dossiers proches', (F.proches || []).length ? `<ul class="fc-liste">${F
 ${ligne('Unités de la section', d.type === 'section' && (d.liens || []).length ? `<ul class="fc-liste">${d.liens.map(x => `<li>${esc(x.code)} — ${esc(x.libelle || '')}</li>`).join('')}</ul>` : '')}
 </div>
 ${F.synthese || (F.metiers || []).length ? '<p class="fc-note">Synthèse, mots-clés et correspondances ESCO : analyse de l’Institut Ilya Prigogine à partir du texte public du dossier ; les métiers et compétences sont ceux de la classification européenne ESCO, sous leur intitulé officiel. Le dossier approuvé fait seul foi.</p>' : ''}`;
-  const texte = d.html ? `<h1>Le dossier</h1>${d.html}`
+  const texte = d.html ? `<h1>Le dossier</h1><div class="fc-dossier">${d.html}</div>`
     : d.texte ? `<h1>Le dossier</h1><div class="fc-texte">${esc(d.texte)}</div>`
     : '<p class="fc-note">Le texte du dossier n’a pas encore été relevé sur le site du CPEONS.</p>';
   const corps = `<div class="cp">${entete}<div class="cp-corps">${identite}${bref}${analyse}${texte}</div></div>`;
