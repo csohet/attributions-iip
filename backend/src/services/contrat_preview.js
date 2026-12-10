@@ -26,46 +26,49 @@ export function genererTemplate() {
 <title>Contrat de travail</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font-family: Arial, sans-serif; font-size: 9pt; color: #1a1a2e; background: white; }
+  body { font-family: Inter, Arial, sans-serif; font-size: 9pt; color: #1E2D3D; background: white; }
   .page-table { width: 100%; border-collapse: collapse; }
   .page-table > tfoot { display: table-footer-group; }
   .page-table > tbody { display: table-row-group; }
   .page { max-width: 178mm; margin: 0 auto; padding: 0; }
-  .header { border-bottom: 2.5pt solid #1F3864; margin-bottom: 6mm; padding-bottom: 4mm; display: flex; justify-content: space-between; align-items: flex-end; }
-  .header-left .etab-nom { font-size: 11pt; font-weight: bold; color: #1F3864; }
-  .header-left .etab-sub { font-size: 8pt; color: #555; margin-top: 1mm; }
-  .header-right { text-align: right; font-size: 8pt; color: #555; }
-  .header-right .annee { font-weight: bold; color: #1F3864; }
-  .titre-principal { text-align: center; margin-bottom: 5mm; }
-  .titre-principal h1 { font-size: 12pt; font-weight: bold; color: #1F3864; text-transform: uppercase; letter-spacing: 0.5pt; }
-  .titre-principal .sous-titre { font-size: 9pt; font-style: italic; color: #555; margin-top: 1.5mm; }
-  .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-bottom: 4mm; }
-  .partie-box { border: 0.5pt solid #ccc; border-radius: 2pt; padding: 3mm 4mm; background: #f8f9fa; }
-  .partie-box .partie-label { font-size: 7.5pt; font-weight: bold; color: #888; text-transform: uppercase; letter-spacing: 0.5pt; margin-bottom: 1.5mm; }
-  .partie-box .partie-nom { font-weight: bold; font-size: 10pt; color: #1F3864; }
-  .partie-box .partie-detail { font-size: 8pt; color: #444; margin-top: 0.5mm; line-height: 1.4; }
-  .article { margin-bottom: 4mm; }
-  .article-titre { font-weight: bold; font-size: 9.5pt; color: #1F3864; margin-bottom: 1.5mm; border-left: 3pt solid #C9A84C; padding-left: 3mm; }
-  .article-corps { padding-left: 6mm; }
+  /* L'EN-TÊTE CAMPUS : bloc pâle, filet marine à gauche et en angle en haut, surtitre bleu, grand titre marine ; à droite le logo et l'établissement. */
+  .cp-entete { position: relative; display: flex; gap: 8mm; align-items: flex-start; background: #EEF4FA; border-left: 1.2pt solid #002855; padding: 7mm 7mm 6mm 8mm; margin: 0 0 6mm; }
+  .cp-entete::before { content: ""; position: absolute; left: -1.2pt; top: 0; width: 30mm; border-top: 1.2pt solid #002855; }
+  .cp-entete .k { font-size: 6.8pt; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; color: #0E7EC8; margin-bottom: 1.5mm; }
+  .cp-entete .t { font-size: 18pt; font-weight: 700; color: #002855; line-height: 1.15; margin-bottom: 2.5mm; }
+  .cp-entete .s { font-size: 9.5pt; color: #5E6B7A; }
+  .cp-entete .lieu { flex: none; text-align: right; font-size: 6.6pt; color: #5E6B7A; line-height: 1.45; }
+  .cp-entete .lieu img { height: 12mm; width: auto; display: block; margin: 0 0 2mm auto; }
+  .cp-entete .lieu b { display: block; color: #002855; font-size: 8pt; }
+  .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-bottom: 5mm; }
+  .partie-box { position: relative; padding: 3.5mm 4mm; background: #F5FAFE; border-left: 0.8pt solid #002855; }
+  .partie-box::before { content: ""; position: absolute; left: -0.8pt; top: 0; width: 14mm; border-top: 0.8pt solid #002855; }
+  .partie-box .partie-label { font-size: 6.8pt; font-weight: 700; color: #0E7EC8; text-transform: uppercase; letter-spacing: .18em; margin-bottom: 1.5mm; }
+  .partie-box .partie-nom { font-weight: 700; font-size: 10pt; color: #002855; }
+  .partie-box .partie-detail { font-size: 8pt; color: #3F4652; margin-top: 0.5mm; line-height: 1.45; }
+  .article { margin-bottom: 4mm; break-inside: avoid; }
+  .article-titre { font-weight: 700; font-size: 10pt; color: #002855; margin-bottom: 1.8mm; padding-bottom: 1.2mm; border-bottom: 0.6pt solid #D9E3EC; }
+  .article-corps { padding-left: 0; text-align: justify; }
   .article-corps p { margin-bottom: 1.5mm; line-height: 1.45; }
   ul.refs { padding-left: 5mm; margin: 1mm 0; }
   ul.refs li { margin-bottom: 1mm; line-height: 1.4; }
   .cours-ligne { display: grid; grid-template-columns: 44mm 1fr auto; column-gap: 3mm; align-items: start; margin-bottom: 1mm; font-size: 9pt; text-align: left; }
-  .cours-sc { font-weight: bold; color: #1F3864; text-align: left; }
+  .cours-sc { font-weight: bold; color: #002855; text-align: left; }
   .cours-sc .code { font-weight: normal; color: #555; font-family: monospace; font-size: 8.5pt; }
   .cours-nom { text-align: left; }
-  .cours-periode { white-space: nowrap; color: #444; }
+  .cours-periode { display: block; color: #3F4652; font-size: 8.5pt; }
   .cours-per { color: #666; font-style: italic; white-space: nowrap; text-align: right; }
-  .cours-total { font-weight: bold; margin-top: 1.5mm; padding-top: 1.5mm; border-top: 0.5pt solid #ccc; font-size: 9.5pt; }
-  .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-top: 8mm; padding-top: 4mm; border-top: 0.5pt solid #ccc; }
+  .cours-total { font-weight: bold; margin-top: 1.5mm; padding-top: 1.5mm; border-top: 1pt solid #002855; font-size: 9.5pt; color: #002855; }
+  .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-top: 8mm; padding-top: 4mm; border-top: 0.6pt solid #D9E3EC; break-inside: avoid; }
   .sig-bloc .sig-titre { font-weight: bold; font-size: 9pt; margin-bottom: 3mm; }
   .sig-bloc .sig-zone { height: 18mm; display: flex; align-items: flex-end; }
   .sig-bloc .sig-mention { font-style: italic; font-size: 8pt; color: #666; }
   .sig-bloc .sig-img img { max-height: 18mm; max-width: 55mm; }
   .sig-bloc .sig-nom { font-size: 9pt; border-top: 0.5pt solid #888; padding-top: 1mm; margin-top: 1mm; }
   .mention-date { font-size: 9pt; margin: 3mm 0; }
-  .annexes-titre { font-weight: bold; font-size: 10pt; color: #1F3864; margin-bottom: 3mm; }
+  .annexes-titre { font-weight: 700; font-size: 10pt; color: #002855; margin-bottom: 3mm; padding-bottom: 1.2mm; border-bottom: 0.6pt solid #D9E3EC; }
   ol.annexes { padding-left: 5mm; margin: 1mm 0; }
+  ol.annexes li::marker, ul.refs li::marker { color: #3AA3E6; }
   ol.annexes li { margin-bottom: 1.5mm; line-height: 1.4; font-size: 8.5pt; }
   .footer-iip { margin-top: 8mm; flex-shrink: 0; }
   .footer-iip .logo { height: 10mm; width: auto; opacity: 0.9; display: block; margin-bottom: 2.5mm; }
@@ -80,21 +83,13 @@ export function genererTemplate() {
 </style>
 </head><body><table class="page-table"><tbody><tr><td><div class="page">
 
-  <div class="header">
-    <div class="header-left">
-      <div class="etab-nom">{{nom_etab}}</div>
-      <div class="etab-sub">{{adresse_etab}}</div>
-      <div class="etab-sub">FELSI · Enseignement pour adultes</div>
+  <div class="cp-entete">
+    <div style="flex:1">
+      <div class="k">Contrat de travail · Enseignement pour adultes</div>
+      <div class="t">Contrat de travail à durée déterminée</div>
+      <div class="s">Personnel enseignant · Année académique {{annee}} · établi le {{date_contrat}}</div>
     </div>
-    <div class="header-right">
-      <div class="annee">Année académique {{annee}}</div>
-      <div>Établi le {{date_contrat}}</div>
-    </div>
-  </div>
-
-  <div class="titre-principal">
-    <h1>Contrat de travail à durée déterminée</h1>
-    <div class="sous-titre">Dans l'Enseignement pour adultes (personnel enseignant)</div>
+    <div class="lieu"><img src="{{logo_iip}}" alt=""><b>{{nom_etab}}</b>{{adresse_etab}}<br>FeLSI · Enseignement pour adultes</div>
   </div>
 
   <div class="parties">
@@ -295,7 +290,7 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
     const etpPeriode = sem && sem < 40 ? Math.round(per / denom * 40 / sem * 100) / 100 : null;
     if (etpPeriode != null) partielles.push(1);
     const periode = a.org_debut && a.org_fin ? `<span class="cours-periode"> — du ${court(a.org_debut)} au ${court(a.org_fin)}${etpPeriode != null
-      ? `, ${sem} semaines sur 40 : ${etpPeriode.toFixed(2).replace('.', ',')} ETP sur cette période` : ''}</span>` : '';
+      ? `, soit ${sem} semaines selon la législation EA (${sem === 24 ? '60' : '40'} % de 40) ou ${etpPeriode.toFixed(2).replace('.', ',')} ETP (${denom === 1000 ? 'PP/1000e' : 'CC/800e'})` : ''}</span>` : '';
     return `<div class="cours-ligne">
       <span class="cours-sc">${a.section||''} <span class="code">${a.code_cours||''}</span></span>
       <span class="cours-nom">${a.cours_nom||a.ue_nom||''}${periode}${vacant}</span>
