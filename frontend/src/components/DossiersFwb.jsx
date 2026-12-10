@@ -293,7 +293,7 @@ export function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
 
         {d.liens?.length > 0 && <div>
           <h3 className="intertitre">{d.type === 'section' ? `Ses unités d’enseignement (${d.liens.length})` : 'Les sections qui la portent'}</h3>
-          <Tableau dense><TableauEntete><tr><Th>Code</Th><Th>Intitulé</Th></tr></TableauEntete>
+          <Tableau dense><TableauEntete><Th>Code</Th><Th>Intitulé</Th></TableauEntete>
             <tbody>{d.liens.map(l => (
               <Tr key={l.code} className={l.id ? 'cursor-pointer' : ''} onClick={() => l.id && onOuvrir(l.id)}>
                 <Td className="whitespace-nowrap">{l.code}</Td><Td>{l.libelle || <span className="text-slate-400">pas dans la base</span>}</Td>
@@ -303,7 +303,7 @@ export function FicheDossier({ id, onOuvrir, onFermer, onImporter, onCle }) {
 
         {cours.length > 0 && <div>
           <h3 className="intertitre">Les cours du dossier</h3>
-          <Tableau dense><TableauEntete><tr><Th>Cours</Th><Th>Classement</Th><Th>Code U</Th><Th align="droite">Périodes</Th></tr></TableauEntete>
+          <Tableau dense><TableauEntete><Th>Cours</Th><Th>Classement</Th><Th>Code U</Th><Th align="droite">Périodes</Th></TableauEntete>
             <tbody>{cours.map((c, i) => (
               <Tr key={i}><Td>{c.nom}</Td><Td>{c.classement}</Td><Td>{c.codeU}</Td><Td align="droite">{nombre(c.periodes)}</Td></Tr>))}</tbody>
           </Tableau>
@@ -448,7 +448,7 @@ export default function DossiersFwb() {
         <EnteteCarte titre="Nos codes face au catalogue"
           sous={`${bilan.nos.filter(c => c.trouve).length} sur ${bilan.nos.length} dans la base tels quels, ${bilan.nos.filter(c => c.lucie?.a_dp).length} avec leur dossier importé dans Lucie`} />
         <Tableau dense className="!border-0 !rounded-none">
-          <TableauEntete><tr><Th>Code</Th><Th>Chez nous</Th><Th>Dans la base</Th><Th>Approuvé le</Th><Th>Autres versions</Th><Th>Dans Lucie</Th></tr></TableauEntete>
+          <TableauEntete><Th>Code</Th><Th>Chez nous</Th><Th>Dans la base</Th><Th>Approuvé le</Th><Th>Autres versions</Th><Th>Dans Lucie</Th></TableauEntete>
           <tbody>{[...bilan.nos].sort((a, b) => ((!!a.trouve || !!a.lucie?.a_dp) - (!!b.trouve || !!b.lucie?.a_dp)) || a.code.localeCompare(b.code)).map(c => (
             <Tr key={`${c.type}${c.code}${c.ue_num || ''}`} className={c.trouve ? 'cursor-pointer' : ''} onClick={() => c.trouve && setOuvert(c.trouve.id)}>
               <Td className="whitespace-nowrap">{c.code}</Td>
@@ -491,7 +491,7 @@ export default function DossiersFwb() {
           {liste.lucie?.length > 0 && (filtre.q || filtre.nos) && <div>
             <h3 className="intertitre">Dans Lucie ({liste.lucie.length})</h3>
             <Tableau dense>
-              <TableauEntete><tr><Th>Code</Th><Th>Intitulé</Th><Th>Section</Th><Th>Dernière année</Th><Th>Dossier</Th></tr></TableauEntete>
+              <TableauEntete><Th>Code</Th><Th>Intitulé</Th><Th>Section</Th><Th>Dernière année</Th><Th>Dossier</Th></TableauEntete>
               <tbody>{liste.lucie.slice(0, 30).map(l => (
                 <Tr key={l.id} className={l.type === 'ue' ? 'cursor-pointer' : ''} onClick={() => l.type === 'ue' && setOuvert(l.id)}>
                   <Td className="whitespace-nowrap">{l.code}</Td>
@@ -505,7 +505,7 @@ export default function DossiersFwb() {
             <h3 className="intertitre mt-4">Dans la base des dossiers ({nombre(liste.total)})</h3>
           </div>}
           <Tableau dense>
-            <TableauEntete><tr><Th>Code</Th><Th>Réseau</Th><Th>Intitulé</Th><Th>Approuvé le</Th><Th align="droite">Pér. élèves</Th><Th align="droite">Pér. prof.</Th><Th>Word</Th><Th /></tr></TableauEntete>
+            <TableauEntete><Th>Code</Th><Th>Réseau</Th><Th>Intitulé</Th><Th>Approuvé le</Th><Th align="droite">Pér. élèves</Th><Th align="droite">Pér. prof.</Th><Th>Word</Th><Th /></TableauEntete>
             <tbody>{liste.lignes.map(l => (
               <Tr key={l.id} className="cursor-pointer" onClick={() => setOuvert(l.id)}>
                 <Td className="whitespace-nowrap">{l.code}</Td>

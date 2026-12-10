@@ -260,7 +260,7 @@ export function MesProjets({ onOuvrir, choisi, onChoisir, onRelancer }) {
               onBlur={e => e.target.value !== (p.description || '') && maj(`/api/dossiers-fwb/projets/${p.id}`, { method: 'PUT', body: JSON.stringify({ description: e.target.value }) })} />
           </label>
           <Tableau dense>
-            <TableauEntete><tr><Th>Code</Th><Th>Réseau</Th><Th>Intitulé</Th><Th align="droite">Périodes</Th><Th align="droite">ECTS</Th><Th>Note</Th><Th /></tr></TableauEntete>
+            <TableauEntete><Th>Code</Th><Th>Réseau</Th><Th>Intitulé</Th><Th align="droite">Périodes</Th><Th align="droite">ECTS</Th><Th>Note</Th><Th /></TableauEntete>
             <tbody>
               <TrTotal><Td colSpan={3}>Total des unités ({p.totaux.unites})</Td><Td align="droite">{nombre(p.totaux.periodes)}</Td><Td align="droite">{nombre(p.totaux.ects)}</Td><Td /><Td /></TrTotal>
               {p.dossiers.map(d => (
