@@ -633,17 +633,27 @@ function parseDPTexte(brut) {
  * « sans crédits » veut dire. Souvent scanné : l'OCR perd les puces des acquis, on les retrouve
  * au sens — un acquis commence par « de » ou « d' », un sous-point par « o ». */
 function parseDP8bis(brut) {
-  const lignesBrutes = String(brut).replace(/\r/g, '').replace(/\f/g, '\n').split('\n');
+  // Le bandeau et le pied qui se répètent à chaque page (« UE Formation initiale … », « Page 3 sur 10 ») ne sont pas du texte.
+  const brutes0 = String(brut).replace(/\r/g, '').replace(/\f/g, '\n').split('\n');
+  const freq = new Map();
+  for (const l of brutes0) { const k = l.trim().replace(/[^a-zà-ÿ]/gi, '').toLowerCase().slice(0, 40); if (k.length > 15) freq.set(k, (freq.get(k) || 0) + 1); }
+  const lignesBrutes = brutes0.filter(l => {
+    const t = l.trim();
+    if (/^Page\s+\S+\s+sur\s+\d+/i.test(t)) return false;
+    const k = t.replace(/[^a-zà-ÿ]/gi, '').toLowerCase().slice(0, 40);
+    return !(k.length > 15 && freq.get(k) >= 3 && /^UE\b/i.test(t));
+  });
   const texte = lignesBrutes.join('\n');
   const lignes = lignesBrutes.map(l => l.trim());
 
-  const codeMatch = texte.match(/CODE DE L.U\.?\s*E\.?\s*(?:\(\d\))?\s*:\s*(\d{6}\s*U\s*\d+\s*[A-Z]\s*\d+)/i)
-    || texte.match(/\b(\d{6}\s*U\s*\d+\s*[A-Z]\s*\d+)\b/);
+  // Le code s'écrit parfois espacé : « 71 56 60 U32 F2 ».
+  const codeMatch = texte.match(/CODE DE L.U\.?\s*E\.?\s*(?:\(\d\))?\s*:\s*((?:\d\s*){6}U\s*\d+\s*[A-Z]\s*\d+)/i)
+    || texte.match(/\b((?:\d\s?){6}\s*U\s*\d+\s*[A-Z]\s*\d+)\b/);
   const domaineMatch = texte.match(/CODE DU DOMAINE DE FORMATION\s*(?:\(\d\))?\s*:\s*(\d+)/i);
 
   // L'intitulé : la ligne (ou les deux) sous « UNITE D'ENSEIGNEMENT », jusqu'au code.
   let ueNom = '';
-  const iUE = lignes.findIndex(l => /^UNIT[EÉ] D.ENSEIGNEMENT\s*$/i.test(l));
+  const iUE = lignes.findIndex(l => /^UNIT[EÉ] D.ENSEIGNEMENT\s*:?\s*$/i.test(l));
   if (iUE >= 0) {
     const morceaux = [];
     for (let j = iUE + 1; j < Math.min(iUE + 5, lignes.length); j++) {
@@ -664,8 +674,8 @@ function parseDP8bis(brut) {
       cours.push({ nom: m[1].replace(/\s+/g, ' ').trim(), classement: m[2].replace(/[.\s]/g, '').toUpperCase(), codeU: m[3].toUpperCase(), periodes: parseInt(m[4], 10) });
     }
   }
-  const autMatch = texte.match(/Part d.autonomie\s+(?:[A-Z]\s+)?(\d+)/i);
-  const totMatch = texte.match(/Total des p[ée]riodes\s+(\d+)/i);
+  const autMatch = texte.match(/Part d.autonomie[ \t]+(?:[A-Z][ \t]+)?(\d+)/i);
+  const totMatch = texte.match(/Total des p[ée]riodes\s+(\d+)/i) || texte.match(/Total des\s+(\d+)\s*\n?\s*p[ée]riodes/i);
 
   // Les annexes, découpées sur « ANNEXE n », sans les mentions de formulaire.
   const annexes = {};
@@ -681,7 +691,7 @@ function parseDP8bis(brut) {
 
   // Les acquis (annexe 3), jusqu'au degré de maîtrise.
   const a3 = corps('3');
-  const coupe = a3.search(/pour (la d[ée]termination du|d[ée]terminer le) degr[ée] de ma[îi]trise/i);
+  const coupe = a3.search(/pour (la d[ée]termination du|d[ée]terminer le) degr[ée] de ma[îi]trise|^\s*il sera tenu compte des crit[èeé]res/im);
   const blocAcquis = coupe >= 0 ? a3.slice(0, coupe) : a3;
   const detMaitrise = coupe >= 0 ? a3.slice(coupe).trim() : '';
   const acquis = [];
@@ -700,6 +710,20 @@ function parseDP8bis(brut) {
     const der = acquis[acquis.length - 1];
     der.description += sous ? ` ${l.replace(/^o\s+/, '— ')}` : ` ${l}`;
   }
+  // Des acquis rédigés en paragraphes, sans puce « de… » (formations de directeurs, d'éducateurs-économes) : chaque paragraphe
+  // qui suit la phrase d'introduction (« …l'apprenant sera capable : ») en est un.
+  if (!acquis.length) {
+    const paras = paragraphes8bis(blocAcquis).split('\n').map(x => x.trim()).filter(x => x.length > 3 && !/^[.…]+$/.test(x));
+    const debut = paras.findIndex(x => /capable\s*:?\s*$/i.test(x));
+    const corpsA = debut >= 0 ? paras.slice(debut + 1) : paras;
+    const intro = debut >= 0 ? paras.slice(0, debut + 1).join(' ') : null;
+    let der = null;
+    for (const x of corpsA) {
+      if (/^–/.test(x) && der) { der.description += ` ${x}`; continue; }
+      der = { description: x, chapeau: acquis.length ? null : intro };
+      acquis.push(der);
+    }
+  }
   acquis.forEach((a, i) => { a.num = i + 1; a.description = a.description.replace(/\s+/g, ' ').replace(/[;.]\s*$/, '').trim(); });
 
   return {
@@ -709,7 +733,7 @@ function parseDP8bis(brut) {
       ue_niveau: /sup[ée]rieur de type (court|long)/i.test(texte) ? 'SUP' : /secondaire/i.test(texte) ? 'DS' : '',
       ects: null,
       ue_aut: autMatch ? parseInt(autMatch[1], 10) : null,
-      ue_per_etudiants: totMatch ? parseInt(totMatch[1], 10) : null,
+      ue_per_etudiants: totMatch ? parseInt(totMatch[1], 10) : (cours.length ? cours.reduce((t, c) => t + c.periodes, 0) + (autMatch ? parseInt(autMatch[1], 10) : 0) : null),
       code_domaine: domaineMatch ? domaineMatch[1] : '',
       ue_det: [
         ['Finalités', corps('1')],
@@ -728,7 +752,7 @@ function parseDP8bis(brut) {
  * « Y” », « o »… : toutes deviennent « – ». Une ligne finie (« . », « : », « ; ») suivie d'une
  * majuscule ou d'une puce ouvre une nouvelle ligne ; le reste se recolle à la précédente. */
 function paragraphes8bis(bloc) {
-  const PUCE = /^(?:[+•*✓➢>\-–][\s_]*|[vVYŸ]["”’]?[\s_]+|o\s+)(?=\S)/;
+  const PUCE = /^(?:[+•*✓➢>\-–][\s_]*|[vVYŸ]["”’]?[\s_]+|o\s+|e\s+(?=[a-zà-ÿ]))(?=\S)/;
   const out = [];
   for (const brute of String(bloc || '').split('\n')) {
     let l = brute.trim().replace(/\s*\|\s*$/, '');
@@ -740,7 +764,7 @@ function paragraphes8bis(bloc) {
     // élément de liste (« de… », « d'… », « le niveau… ») en ouvre un nouveau.
     const element = (/[;:]\s*$/.test(prec || '') && /^(de |d['’]|le |la |les |l['’])/i.test(l))
       || /^le niveau d/i.test(l);                         // les critères du degré de maîtrise
-    if (!prec || puce || element || (/[.:;]\s*$/.test(prec) && /^[A-ZÀ-Ý«(]/.test(l))) out.push(puce || !element ? l : `– ${l}`);
+    if (!prec || puce || element || (/[.:;…]\s*$/.test(prec) && /^[A-ZÀ-Ý«(]/.test(l))) out.push(puce || !element ? l : `– ${l}`);
     else out[out.length - 1] = `${prec} ${l}`;
   }
   return out.map(l => l.replace(/\s+/g, ' ').trim()).join('\n');
@@ -752,6 +776,29 @@ export function estIntertitreDP(t) {
   const x = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   return /^\d+(\s*[.)]|\.\d)/.test(x)
     || /^(\d+\s*[.)]?\s*)?(capacites?\s+prealables?|finalites?|acquis\s+d.apprentissage|programme|horaire|constitution\s+des\s+groupes|charges?\s+de\s+cours|degre\s+de\s+maitrise|titres?\s+(pouvant|requis)|chargee?s?\s+de\s+cours)/i.test(x);
+}
+/* Un .docx en texte simple : un paragraphe par ligne (« – » devant un élément de liste), une ligne par rangée de tableau,
+   ses cases séparées par trois espaces — la forme que la lecture du « Document 8 bis » attend de l'horaire minimum. */
+function docxEnTexte(xml) {
+  const dec = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+  const para = p => {
+    const t = dec((p.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>|<w:tab\/>|<w:br\/>/g) || [])
+      .map(x => (x === '<w:tab/>' ? '\t' : x === '<w:br/>' ? '\n' : x.replace(/<[^>]+>/g, ''))).join(''));
+    return /<w:numPr>/.test(p) && t.trim() ? `– ${t.trim()}` : t;
+  };
+  const corps = xml.replace(/^[\s\S]*?<w:body>/, '');
+  const out = [];
+  const re = /<w:tbl>[\s\S]*?<\/w:tbl>|<w:p[\s>][\s\S]*?<\/w:p>/g;
+  let m;
+  while ((m = re.exec(corps))) {
+    if (m[0].startsWith('<w:tbl>')) {
+      for (const tr of m[0].match(/<w:tr[\s>][\s\S]*?<\/w:tr>/g) || []) {
+        const cases = (tr.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || []).map(tc => (tc.match(/<w:p[\s>][\s\S]*?<\/w:p>/g) || []).map(para).join(' ').replace(/\s+/g, ' ').trim());
+        out.push(cases.filter(Boolean).join('   '));
+      }
+    } else out.push(para(m[0]));
+  }
+  return out.join('\n');
 }
 export async function parseDossierPedagogique(buffer) {
   // Un ancien.doc (en-tête D0 CF 11 E0) : converti en.docx par LibreOffice, puis lu comme un.docx.
@@ -767,6 +814,8 @@ export async function parseDossierPedagogique(buffer) {
   if (!xmlFile) throw new Error('document.xml introuvable dans le .docx');
   const xmlStr = await xmlFile.async('string');
   const numXml = zip.file('word/numbering.xml') ? await zip.file('word/numbering.xml').async('string') : null;
+  // L'ancien modèle « Document 8 bis » (annexes 1 à 7, horaire en tableau) en Word : lu comme son scan, ligne par ligne.
+  if (/Document\s*8\s*bis/i.test(xmlStr.replace(/<[^>]+>/g, ''))) return parseDPTexte(docxEnTexte(xmlStr));
   return parseDP(xmlStr, numXml);
 }
 

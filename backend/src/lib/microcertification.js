@@ -469,7 +469,10 @@ export async function documentDelivrance(id, projet, { apprenants = null, supple
   const codeDe = u => u.code || (/^lucie:(\d+)/.exec(u.ref || '')?.[1] ? `UE ${/^lucie:(\d+)/.exec(u.ref)[1]}` : '');
   const codes = ues.map(codeDe).filter(Boolean).join(', ') || '……';
   const aa = acquisDe(d), ch = charge(d, projet?.totaux?.periodes || periodesDuProjet(id));
-  const c = { etab, logo: logoCourant(), signature: signatureCourante(), cachet: cachetCourant(), annee, codes, domaine: A.domaine_formation || '……',
+  // La base de démonstration (la dev) remplace le logo de l'établissement par celui de l'Enseignement pour adultes, déjà
+  // imprimé à droite : on ne le montre pas deux fois.
+  const demo = (() => { try { return !!db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'base_demonstration' AND valeur = '1'").get(); } catch { return false; } })();
+  const c = { etab, logo: demo ? null : logoCourant(), signature: signatureCourante(), cachet: cachetCourant(), annee, codes, domaine: A.domaine_formation || '……',
     intitule: E.intitule || p.nom, superieur: ch.superieur, president: C.president || '', d, ch,
     ues: ues.length ? [{ code: ues.map(codeDe).filter(Boolean).join(', '), libelle: ues.map(u => u.libelle).join(' · '), acquis: aa }] : [] };
   let liste = apprenants || listeApprenants(id).filter(a => a.attestation || specimen);
