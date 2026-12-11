@@ -640,13 +640,13 @@ function GrilleCriteres({ d, c, lecture, ueNum, onGrille, onMode }) {
                     premier && (
                       <tr key={`aa${i}`} className="tab-repere">
                         <td colSpan={lecture ? 2 : 3} className="px-2 py-1.5">
-                          {contexte[l.aa_code] && <span className="block text-xs italic text-slate-500 mb-0.5 whitespace-pre-line">{contexte[l.aa_code]}</span>}
                           {lecture || l.aa_code
                             ? <><b className="text-iip-blue mr-1.5">{l.aa_code || '—'}</b><TexteAcquis texte={descr[l.aa_code]} /></>
                             : <select className="controle h-auto py-1 text-second" value="" onChange={e => maj(i, 'aa_code', e.target.value)}>
                                 <option value="">— choisir l'acquis —</option>
                                 {acquis.map(a => <option key={a.aa_code} value={a.aa_code}>{a.aa_code} — {(a.description || '').slice(0, 80)}</option>)}
                               </select>}
+                          {contexte[l.aa_code] && <span className="block text-xs italic text-slate-500 mt-1.5 pt-1.5 border-t border-slate-200 whitespace-pre-line">{contexte[l.aa_code]}</span>}
 
                         </td>
                       </tr>),

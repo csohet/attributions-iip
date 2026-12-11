@@ -1176,13 +1176,15 @@ function grillesCriteres(auto, c, unique) {
   const tableau = lignes => {
     const ls = (lignes || []).filter(l => l && (l.aa_code || l.point));
     if (!ls.length) return '<p class="vide">à compléter</p>';
-    /* UNE COLONNE : l'acquis en bande (son chapeau en italique au-dessus, ses sous-points en puces), ses critères dessous. */
+    /* UNE COLONNE : l'acquis en bande (ses sous-points en puces), puis le chapeau — « Pour atteindre le seuil de réussite, l'étudiant sera
+       capable… » — qui ouvre ses critères, en italique, et les critères dessous. */
     let html = '<table class="doc crit"><tr><th>Critères<div class="def">l’AA contextualisée par le point du programme : l’étudiant est capable concrètement de…</div></th></tr>';
     for (let i = 0; i < ls.length; i++) {
       const l = ls[i];
       if (i === 0 || ls[i - 1].aa_code !== l.aa_code) {
         const a = aaDe[l.aa_code] || {};
-        html += `<tr class="crit-aa"><td>${a.contexte ? `<div class="crit-ch">${cellule(a.contexte)}</div>` : ''}<b>${esc(l.aa_code || '')}</b>${a.description ? ` ${aaEnListe(a.description)}` : ''}</td></tr>`;
+        html += `<tr class="crit-aa"><td><b>${esc(l.aa_code || '')}</b>${a.description ? ` ${aaEnListe(a.description)}` : ''}</td></tr>`
+          + (a.contexte ? `<tr><td class="crit-ch">${cellule(a.contexte)}</td></tr>` : '');
       }
       if (String(l.point || '').trim()) html += `<tr><td>${cellule(l.point)}</td></tr>`;
     }
