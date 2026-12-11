@@ -17,6 +17,7 @@ import { authRequired, getUserSections } from '../middleware/auth.js';
 import { estEpreuveIntegree } from './acquis.js';
 import { acquisDuCours } from './mesCours.js';
 import { migrerCarnet } from '../lib/carnet.js';
+import { MODELES, migrerGrilles } from '../lib/grillesStage.js';
 
 const r = Router();
 const DIRECTION = ['admin', 'directeur', 'directeur_adjoint'];
@@ -39,6 +40,7 @@ export function migrerFiches(dbx = db) {
     CREATE TABLE IF NOT EXISTS fiche_critere (fiche_id INTEGER NOT NULL, aa_code TEXT NOT NULL, poids REAL NOT NULL DEFAULT 1,
       consigne TEXT, ordre INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (fiche_id, aa_code));
   `);
+  migrerGrilles(dbx);
 }
 
 const qui = req => req.user?.email || req.user?.nom || null;
@@ -82,6 +84,7 @@ r.get('/', authRequired, (req, res) => {
   const sections = [...new Set(ues.map(u => u.section).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
   res.json({
     annee, domaine, rempli_par: REMPLI_PAR[domaine],
+    grilles: domaine === 'stage' ? Object.entries(MODELES).map(([cle, m]) => ({ cle, titre: m.titre, type: m.type })) : [],
     ues: ues.map(u => ({ ue_num: u.ue_num, section: u.section, ue_nom: nomUE(u.ue_num).ue_nom || '',
       cours: db.prepare(`SELECT cours_code, cours_nom FROM cours WHERE ue_num = ? AND annee_scolaire = ? ORDER BY cours_code`).all(u.ue_num, annee)
         .map(c => ({ ...c, acquis: acquisDuCours(c.cours_code, u.ue_num, annee) })) })),
@@ -122,11 +125,13 @@ function lireFiche(b, annee, domaine) {
   const codes = new Set(acquisDuCours(cours, ue, annee).map(a => a.aa_code));
   const criteres = (Array.isArray(b?.criteres) ? b.criteres : []).map((c, i) => ({ aa_code: String(c?.aa_code || ''),
     poids: Number(String(c?.poids ?? 1).replace(',', '.')), consigne: String(c?.consigne || '').trim().slice(0, 500) || null, ordre: i }));
-  if (!criteres.length) return { erreur: 'Une fiche évalue au moins un acquis.' };
+  const grille = b?.grille && MODELES[b.grille] ? String(b.grille) : null;
+  if (b?.grille && !grille) return { erreur: 'Grille inconnue.' };
+  if (!criteres.length && !grille) return { erreur: 'Une fiche évalue au moins un acquis.' };
   const etr = criteres.filter(c => !codes.has(c.aa_code));
   if (etr.length) return { erreur: `Acquis inconnu(s) pour le cours ${cours} : ${etr.map(c => c.aa_code).join(', ')}.` };
   if (criteres.some(c => !(c.poids > 0 && c.poids <= 100))) return { erreur: 'Le poids d’un acquis est un nombre positif.' };
-  return { ue, section: u.section, cours, intitule, rempli_par: b.rempli_par, moment: String(b?.moment || '').trim().slice(0, 120) || null, sur, poids, criteres };
+  return { ue, section: u.section, cours, intitule, rempli_par: b.rempli_par, moment: String(b?.moment || '').trim().slice(0, 120) || null, sur: grille ? 20 : sur, poids, criteres, grille };
 }
 
 /** La fiche et son évaluation du carnet, écrites ensemble. */
@@ -134,13 +139,13 @@ function ecrireCarnet(f, annee, nom, ancienne = null) {
   const lien = db.prepare('INSERT INTO carnet_evaluation_aa (evaluation_id, aa_code, poids) VALUES (?,?,?)');
   let evId = ancienne?.evaluation_id && db.prepare('SELECT id FROM carnet_evaluation WHERE id = ?').get(ancienne.evaluation_id)?.id;
   if (evId) {
-    db.prepare(`UPDATE carnet_evaluation SET cours_code = ?, ue_num = ?, intitule = ?, sur = ?, poids = ?, par_acquis = 1, modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`)
-      .run(f.cours, f.ue, f.intitule, f.sur, f.poids, nom, evId);
+    db.prepare(`UPDATE carnet_evaluation SET cours_code = ?, ue_num = ?, intitule = ?, sur = ?, poids = ?, par_acquis = ?, modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`)
+      .run(f.cours, f.ue, f.intitule, f.sur, f.poids, f.grille ? 0 : 1, nom, evId);
     db.prepare('DELETE FROM carnet_evaluation_aa WHERE evaluation_id = ?').run(evId);
   } else {
     const ordre = (db.prepare('SELECT MAX(ordre) m FROM carnet_evaluation WHERE annee_scolaire = ? AND cours_code = ?').get(annee, f.cours)?.m ?? 0) + 1;
     evId = db.prepare(`INSERT INTO carnet_evaluation (annee_scolaire, cours_code, ue_num, intitule, sur, poids, session, ordre, cree_par, par_acquis)
-      VALUES (?,?,?,?,?,?,1,?,?,1)`).run(annee, f.cours, f.ue, f.intitule, f.sur, f.poids, ordre, nom).lastInsertRowid;
+      VALUES (?,?,?,?,?,?,1,?,?,?)`).run(annee, f.cours, f.ue, f.intitule, f.sur, f.poids, ordre, nom, f.grille ? 0 : 1).lastInsertRowid;
   }
   for (const c of f.criteres) lien.run(evId, c.aa_code, c.poids);
   return evId;
@@ -154,8 +159,8 @@ r.post('/fiche', authRequired, (req, res) => {
   const id = db.transaction(() => {
     const evId = ecrireCarnet(f, annee, qui(req));
     const ordre = (db.prepare('SELECT MAX(ordre) m FROM fiche_modele WHERE annee_scolaire = ? AND domaine = ? AND ue_num = ?').get(annee, domaine, f.ue)?.m ?? 0) + 1;
-    const nid = db.prepare(`INSERT INTO fiche_modele (annee_scolaire, domaine, ue_num, cours_code, intitule, rempli_par, moment, sur, poids, ordre, evaluation_id, cree_par)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(annee, domaine, f.ue, f.cours, f.intitule, f.rempli_par, f.moment, f.sur, f.poids, ordre, evId, qui(req)).lastInsertRowid;
+    const nid = db.prepare(`INSERT INTO fiche_modele (annee_scolaire, domaine, ue_num, cours_code, intitule, rempli_par, moment, sur, poids, ordre, evaluation_id, cree_par, grille)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(annee, domaine, f.ue, f.cours, f.intitule, f.rempli_par, f.moment, f.sur, f.poids, ordre, evId, qui(req), f.grille).lastInsertRowid;
     const ic = db.prepare('INSERT INTO fiche_critere (fiche_id, aa_code, poids, consigne, ordre) VALUES (?,?,?,?,?)');
     for (const c of f.criteres) ic.run(nid, c.aa_code, c.poids, c.consigne, c.ordre);
     return nid;
@@ -183,8 +188,8 @@ r.put('/fiche/:id', authRequired, (req, res) => {
   }
   db.transaction(() => {
     const evId = ecrireCarnet(f, a.annee_scolaire, qui(req), a);
-    db.prepare(`UPDATE fiche_modele SET cours_code = ?, intitule = ?, rempli_par = ?, moment = ?, sur = ?, poids = ?, evaluation_id = ?,
-      modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`).run(f.cours, f.intitule, f.rempli_par, f.moment, f.sur, f.poids, evId, qui(req), a.id);
+    db.prepare(`UPDATE fiche_modele SET cours_code = ?, intitule = ?, rempli_par = ?, moment = ?, sur = ?, poids = ?, evaluation_id = ?, grille = ?,
+      modifie_par = ?, modifie_le = datetime('now') WHERE id = ?`).run(f.cours, f.intitule, f.rempli_par, f.moment, f.sur, f.poids, evId, f.grille, qui(req), a.id);
     db.prepare('DELETE FROM fiche_critere WHERE fiche_id = ?').run(a.id);
     const ic = db.prepare('INSERT INTO fiche_critere (fiche_id, aa_code, poids, consigne, ordre) VALUES (?,?,?,?,?)');
     for (const c of f.criteres) ic.run(a.id, c.aa_code, c.poids, c.consigne, c.ordre);

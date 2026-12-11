@@ -1,5 +1,6 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useEffect, useState } from 'react';
+import GrilleStage from '../components/GrilleStage.jsx';
 import { useParams } from 'react-router-dom';
 
 /**
@@ -61,7 +62,32 @@ export default function EvaluationStage() {
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
         {erreur && <div className="carte px-4 py-4 text-sm">{erreur}</div>}
         {!erreur && !d && <div className="text-second text-slate-500">Chargement…</div>}
-        {d && (
+        {d && d.fiche.grille && (
+          <div className="space-y-4">
+            <div>
+              <h1 className="titre-ecran">{d.fiche.intitule}</h1>
+              <p className="text-second text-slate-500">Stage de <b className="text-iip-texte">{d.etudiant}</b>{d.lieu ? ` — ${d.lieu}` : ''}{d.debut ? `, du ${fr(d.debut)} au ${fr(d.fin)}` : ''}.
+                {d.unite ? ` Unité : ${d.unite}.` : ''}{d.superviseur ? ` Professeur de stage : ${d.superviseur}.` : ''}</p>
+            </div>
+            <div className="carte px-4 py-3 space-y-3">
+              <label className="block text-sm">
+                <span className="text-slate-500">Votre nom</span>
+                <input className="controle w-full mt-1" value={nom} onChange={e => setNom(e.target.value)} required maxLength={120} autoComplete="name" />
+              </label>
+              <p className="text-second text-slate-500">Pour chaque capacité, cochez un niveau : M maîtrise · A acquis · I insuffisant · NA non acquis · NO non observé. La note suggérée se calcule au fur et à mesure ; vous fixez votre note.</p>
+              <GrilleStage key={d.fiche.grille.reponse?.saisi_le || 'vide'} grille={d.fiche.grille} envoyer={async body => {
+                if (!nom.trim()) throw new Error('Indiquez votre nom.');
+                const r = await fetch(`/api/evaluation-stage/${encodeURIComponent(jeton)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom, ...body }) });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(j.error || 'Enregistrement refusé.');
+                setMessage({ ok: true, texte: 'Merci : votre évaluation est enregistrée. Vous pouvez revenir la corriger par le même lien.' });
+                charger();
+              }} />
+            </div>
+            {message && <p className="text-second" style={{ color: message.ok ? 'var(--c-reussi)' : 'var(--c-refuse)' }}>{message.texte}</p>}
+            <p className="text-mention text-slate-400">{d.rempli_le ? `Déjà enregistrée le ${fr(d.rempli_le)}. ` : ''}Lien personnel, valable jusqu’au {fr(d.expire_le)}. L’évaluation est transmise au professeur de stage.</p>
+          </div>)}
+        {d && !d.fiche.grille && (
           <form onSubmit={envoyer} className="space-y-4">
             <div>
               <h1 className="titre-ecran">{d.fiche.intitule}</h1>

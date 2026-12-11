@@ -4,6 +4,7 @@ import { IconSchool, IconFileDownload, IconCheck, IconClock } from '@tabler/icon
 import { ListeEtats, LigneEtat, PastilleEtat, Encadre, EnteteCarte } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import { informer } from '../lib/dialogue.jsx';
+import GrilleStage from './GrilleStage.jsx';
 
 /* MES TFE. Une ligne par TFE (liseré : ocre s'il reste une fiche à remplir, vert si tout est rempli) ; déplié : la question de
    recherche, le jury, la défense, les remises du calendrier de la section, les fichiers déposés par l'étudiant, puis les fiches.
@@ -27,7 +28,29 @@ export function Fiche({ url, fiche, onFait, children }) {
       onFait();
     } catch (e) { setErreur(e.message); } finally { setEnvoi(false); }
   };
-  const remplie = fiche.criteres.length > 0 && fiche.criteres.every(c => c.note);
+  const remplie = fiche.grille ? fiche.grille.reponse?.attribuee != null : (fiche.criteres.length > 0 && fiche.criteres.every(c => c.note));
+  if (fiche.grille) {
+    const envoyer = async body => {
+      const r = await fetch(url, { method: 'PUT', headers: authHeaders(), body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Enregistrement refusé.');
+      onFait();
+    };
+    return (
+      <div className="carte overflow-hidden">
+        <EnteteCarte titre={fiche.intitule}>
+          <span className="flex items-center gap-2">
+            {fiche.moment && <span className="text-second text-slate-500">{fiche.moment}</span>}
+            <PastilleEtat etat={remplie ? 'reussi' : fiche.a_moi ? 'surveiller' : 'neutre'}>{remplie ? 'remplie' : fiche.a_moi ? 'à remplir' : 'pas la mienne'}</PastilleEtat>
+          </span>
+        </EnteteCarte>
+        <div className="px-4 py-3 space-y-3">
+          <div className="text-second text-slate-500">Remplie par : {fiche.rempli_par_libelle} · {fiche.grille.modele.titre} · cours {fiche.cours_code}</div>
+          {children}
+          <GrilleStage key={fiche.grille.reponse?.saisi_le || 'vide'} grille={fiche.grille} lecture={!fiche.a_moi} envoyer={envoyer} />
+        </div>
+      </div>);
+  }
   return (
     <div className="carte overflow-hidden">
       <EnteteCarte titre={fiche.intitule}>
