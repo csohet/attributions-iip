@@ -1303,19 +1303,38 @@ export function pieceDUE(ueNum, annee) {
         <td>${esc((x.acquis || []).join(', '))}</td></tr>`).join('')
     : '<tr><td colspan="5" class="vide">aucun cours rattaché</td></tr>';
 
-  const ligneAA = a => `
-    <li><b>${esc(a.aa_code)}</b> — ${esc(a.description || 'libellé à encoder dans le référentiel')}</li>`;
+  /* LES SOUS-POINTS D'UN ACQUIS EN LISTE À PUCES : ils vivent dans sa description, une ligne « – … » chacun (à défaut de
+     retours à la ligne, coupés aux « – »). Un sous-point qui finit par « : » ouvre un second niveau. */
+  const ligneAA = a => {
+    const d = String(a.description || 'libellé à encoder dans le référentiel');
+    let l = d.split(/\n+/).map(x => x.trim()).filter(Boolean);
+    if (l.length === 1 && /:\s*–\s/.test(d)) l = d.split(/\s+–\s+/).map(x => x.trim()).filter(Boolean);
+    const tete = l.shift().replace(/^[–—-]\s*/, '');
+    if (!l.length) return `<li><b>${esc(a.aa_code)}</b> — ${esc(tete)}</li>`;
+    let html = '', sous = false;
+    for (const x0 of l) {
+      const x = x0.replace(/^[–—-]\s*/, '');
+      html += `<li>${esc(x)}`;
+      if (/:$/.test(x)) { html += '<ul class="serre">'; sous = true; continue; }
+      html += '</li>';
+    }
+    if (sous) html += '</ul></li>';
+    return `<li><b>${esc(a.aa_code)}</b> — ${esc(tete)}<ul class="serre sous-aa">${html}</ul></li>`;
+  };
   // LES CHAPEAUX DU DOSSIER, quand il y en a : chacun ouvre sa liste.
   // TROIS NIVEAUX, COMME LE DOSSIER : la phrase de l'unité une fois, puis
   // chaque groupe sous son chapeau (routes/aa.js, introductionAcquis).
+  // Un chapeau qui redit la phrase de l'unité (« Pour atteindre le seuil de réussite… ») ne la répète pas.
+  const debutIntro = String(auto.introduction_acquis || '').toLowerCase().replace(/[’']/g, "'").slice(0, 35);
+  const chapeauSansIntro = ch => String(ch || '').split(/\n/).filter(x => !(debutIntro && x.toLowerCase().replace(/[’']/g, "'").trim().startsWith(debutIntro))).join('\n').trim();
   const groupesAA = [];
   for (const a of auto.acquis) {
     if (a.chapeau || !groupesAA.length) groupesAA.push({ chapeau: a.chapeau || null, aa: [] });
     groupesAA[groupesAA.length - 1].aa.push(a);
   }
   const blocAA = auto.acquis.length
-    ? `<p>${esc(auto.introduction_acquis)}</p>` + groupesAA.map(g => `${g.chapeau
-        ? `<p class="chapeau">${esc(g.chapeau).replace(/\n/g, '<br>')}</p>` : ''}
+    ? `<p>${esc(auto.introduction_acquis)}</p>` + groupesAA.map(g => `${chapeauSansIntro(g.chapeau)
+        ? `<p class="chapeau">${esc(chapeauSansIntro(g.chapeau)).replace(/\n/g, '<br>')}</p>` : ''}
       <ul class="serre">${g.aa.map(ligneAA).join('')}</ul>`).join('')
     : `<p>${esc(auto.introduction_acquis)}</p><ul class="serre">
       <li class="vide">aucun acquis encodé pour cette unité</li></ul>`;
@@ -1439,6 +1458,8 @@ const STYLE_DUE = `<style>
   .serre { margin:0; padding-left:5mm; }
   .chapeau { font-style: italic; margin: 1.5mm 0 0.8mm; }
   .serre li { margin-bottom:0.8mm; }
+  .sous-aa { margin-top: 0.8mm; list-style: '– '; }
+  .sous-aa .serre { list-style: '· '; }
   .puce { display:inline-block; border:0.25mm solid #C9A227; border-radius:2mm;
           padding:0.5mm 2mm; margin:0.5mm 0.5mm 0 0; font-size:8pt; }
   .vide { color:#9aa3b2; font-style:italic; }
