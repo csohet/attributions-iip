@@ -945,6 +945,15 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
   const [portee, setPortee] = useState({
     niveau: 'etablissement', ue_num: '', ue_nums: [], code_cours: '', tc: '' });
   const [ouvreUes, setOuvreUes] = useState(false);
+  /* LA LISTE DES UNITÉS SE REFERME d'un clic ailleurs ou d'Échap : ouverte, elle restait posée sur l'aperçu. */
+  const refUes = useRef(null);
+  useEffect(() => {
+    if (!ouvreUes) return undefined;
+    const dehors = e => { if (refUes.current && !refUes.current.contains(e.target)) setOuvreUes(false); };
+    const touche = e => { if (e.key === 'Escape') setOuvreUes(false); };
+    document.addEventListener('mousedown', dehors); document.addEventListener('keydown', touche);
+    return () => { document.removeEventListener('mousedown', dehors); document.removeEventListener('keydown', touche); };
+  }, [ouvreUes]);
   /* L'EFFECTIF SE COMPTE, OU SE POSE. Lucie connaît les inscrits et c'est le
      défaut ; mais une pièce de COPIL se prépare souvent AVANT les
      inscriptions — on projette la rentrée, on simule l'ouverture d'une
@@ -1298,7 +1307,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
                   déroulante ne sait dire qu'une chose à la fois ; on sortait
                   donc une pièce par unité et on additionnait à la main. */}
               {portee.niveau === 'ue' && (
-                <div className="relative">
+                <div className="relative" ref={refUes}>
                   <button onClick={() => setOuvreUes(o => !o)}
                     className="px-2 py-1 text-second border border-slate-300 rounded
                                bg-white max-w-[18rem] truncate text-left">
@@ -1307,7 +1316,7 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
                       : `${portee.ue_nums.length} unités`}
                   </button>
                   {ouvreUes && (
-                    <div className="absolute z-30 mt-1 w-[24rem] max-h-72 overflow-auto
+                    <div className="absolute z-50 mt-1 w-[30rem] max-w-[80vw] max-h-80 overflow-auto
                                     bg-white border border-slate-300 rounded-carte shadow-flottant p-2">
                       <div className="flex gap-2 pb-2 mb-1 border-b border-slate-200">
                         <button className="text-xs text-iip-blue underline"
