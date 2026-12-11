@@ -4,7 +4,7 @@ import { FriseEtapes } from '../components/graphiques.jsx';
 import { demander, informer } from '../lib/dialogue.jsx';
 import { useEnregistrementAuto, heureCourte } from '../lib/enregistrementAuto.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { OuvrirEditions, Tableau, TableauEntete, Th, Td, Tr, TableauVide, PastilleEtat, ListeEtats, LigneEtat, Encadre, MenuPoints, useEditionsEcran } from '../components/ui.jsx';
+import { Fenetre, OuvrirEditions, Tableau, TableauEntete, Th, Td, Tr, TableauVide, PastilleEtat, ListeEtats, LigneEtat, Encadre, MenuPoints, useEditionsEcran } from '../components/ui.jsx';
 import {
   IconPrinter, IconDeviceFloppy, IconLock, IconLockOpen, IconArrowLeft,
   IconAlertTriangle, IconCheck, IconCircleCheck, IconPencil, IconEye, IconFileText, IconBulb,
@@ -701,6 +701,7 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
   const cRef = useRef(null);
   const [d, setD] = useState(null);
   const [c, setC] = useState({});
+  const [importWord, setImportWord] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [message, setMessage] = useState(null);
   const [sale, setSale] = useState(false);
@@ -848,6 +849,38 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
     setSale(true);
   }
 
+  /* COMPLÉTER DEPUIS LA DUE WORD DE LA SECTION : Lucie lit le Word et propose champ par champ ; on reprend ce qu'on coche
+     (d'office ce qui est vide ici), puis l'enregistrement habituel. */
+  async function lireWord(f) {
+    if (!f) return;
+    setImportWord({ enCours: true });
+    const b64 = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = ko; r.readAsDataURL(f); });
+    try {
+      const r = await fetch(`/api/due/${ueNum}/importer-word`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ fichier: b64 }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { setImportWord({ erreur: j.error || 'Le Word ne se lit pas.' }); return; }
+      setImportWord({ ...j, nom: f.name, choix: Object.fromEntries(j.champs.map(ch => [ch.cle, !ch.existe])) });
+    } catch { setImportWord({ erreur: 'Le Word ne se lit pas.' }); }
+  }
+  function reprendreWord() {
+    const { valeurs, choix } = importWord;
+    setC(x => {
+      const n = { ...x };
+      for (const [cle, oui] of Object.entries(choix)) {
+        if (!oui) continue;
+        const v = valeurs[cle];
+        if (cle === 'methodes') { n.methodes = v; if (valeurs.methode_autre) n.methode_autre = valeurs.methode_autre; }
+        else if (['supports', 'evaluation', 'programme_blocs'].includes(cle)) {
+          n[cle] = { ...(x[cle] || {}), ...v };
+          if (cle === 'programme_blocs') { delete n.points; delete n.programme; }
+        } else n[cle] = v;
+      }
+      return n;
+    });
+    setSale(true);
+    setImportWord(null);
+  }
+
   if (erreur && !d) return <div className="p-6 text-sm text-red-700">{erreur}</div>;
   if (!d) return <div className="p-6 text-sm text-slate-400">Chargement…</div>;
   const u = d.ue;
@@ -919,7 +952,37 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
             { label: 'Valider', onClick: basculerValidation, disabled: enCours, cache: !peutValider || forte === 'valider' },
             { label: 'Rouvrir la DUE validée', onClick: basculerValidation, disabled: enCours, cache: !(d.droits.valider && d.statut === 'validee') },
             { label: 'Mettre à jour depuis le dossier pédagogique', onClick: majDepuisDP, cache: !(!lectureT && d.dp && vue !== 'apercu') },
+            { label: 'Compléter depuis une DUE Word de la section…', onClick: () => setImportWord({}), cache: !(!lecture && d.statut !== 'validee') },
           ]} />
+          {importWord && (
+            <Fenetre titre="Compléter la DUE depuis un Word" large="grande" onFermer={() => setImportWord(null)}
+              pied={<>
+                <span className="text-second text-slate-500 min-w-0">{importWord.champs ? 'Rien ne s’écrit avant « Reprendre » ; ensuite, l’enregistrement habituel.' : ''}</span>
+                {importWord.champs && <button className="bouton bouton-fort" disabled={!Object.values(importWord.choix).some(Boolean)} onClick={reprendreWord}>Reprendre les champs cochés</button>}
+              </>}>
+              {!importWord.champs && (
+                <div className="space-y-3">
+                  <p className="text-sm m-0">Déposez la DUE Word de la section (modèle « Description des unités d’enseignement »). Lucie lit ce qu’elle contient et vous propose, champ par champ, de compléter celle-ci. Les acquis restent ceux du dossier pédagogique.</p>
+                  <input type="file" accept=".docx" disabled={importWord.enCours} onChange={e => lireWord(e.target.files?.[0])} />
+                  {importWord.enCours && <p className="text-sm text-slate-500 m-0">Lecture du document…</p>}
+                  {importWord.erreur && <Encadre etat="corriger">{importWord.erreur}</Encadre>}
+                </div>)}
+              {importWord.champs && (
+                <div className="space-y-3">
+                  <p className="text-sm m-0"><b>{importWord.nom}</b> — cochez ce que vous reprenez. Ce qui est déjà rempli dans Lucie n’est pas coché d’office : le reprendre le remplace.</p>
+                  <ListeEtats>
+                    {importWord.champs.map(ch => (
+                      <LigneEtat key={ch.cle} etat={ch.existe ? 'surveiller' : 'disponible'}
+                        titre={<label className="flex items-center gap-2 cursor-pointer">
+                          <input type="checkbox" checked={!!importWord.choix[ch.cle]}
+                            onChange={e => setImportWord(w => ({ ...w, choix: { ...w.choix, [ch.cle]: e.target.checked } }))} />
+                          {ch.libelle}</label>}
+                        sous={`${ch.resume}${ch.existe ? ' — remplace ce qui est déjà écrit' : ''}`} />))}
+                  </ListeEtats>
+                  {!!importWord.nonRattaches?.length && <Encadre etat="surveiller">Non rattaché à un cours de l’unité : {importWord.nonRattaches.join(' · ')}</Encadre>}
+                  {!!importWord.ignores?.length && <p className="text-second text-slate-500 m-0">Non repris : {importWord.ignores.join(' ; ')}.</p>}
+                </div>)}
+            </Fenetre>)}
         </div>
       </div>
 

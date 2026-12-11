@@ -69,8 +69,7 @@ function construireData(ea12Row, donnees) {
   // Déterminer TC/TL : tout TC sauf si la section du prof est de niveau Master -> TL.
   // (règle IIP validée : tout le supérieur est TC, Master = TL)
   /* CE QUE LUCIE SAIT DE CHAQUE LIGNE (circ. 9760) : nommée ou non (nominations encodées : même UE, même cours ou toute
-     l'UE), la période réelle de ses organisations (Dates des UE), et donc la situation administrative — D nommé, sinon S
-     au-delà de 15 semaines, I en deçà — et la période d'occupation, qui ne se donne qu'aux temporaires. Le titre : R, D si
+     l'UE), la période réelle de ses organisations (Dates des UE), et donc la situation administrative et la période d'occupation, qui ne se donne qu'aux temporaires. Le titre : R, D si
      la dérogation est cochée, BAESI pour une UE de l'AeSI quand la fiche n'a pas de titre (circ. 9706). */
   let noms = [];
   try { noms = db.prepare('SELECT ue_num, cours_code FROM nomination_definitive WHERE professeur_id = ? AND actif = 1').all(ea12Row.professeur_id); } catch { noms = []; }
@@ -86,6 +85,10 @@ function construireData(ea12Row, donnees) {
     }
     return { d, f };
   };
+  /* V : temporaire dans un emploi vacant, le cas ordinaire ; S (plus de 15 semaines) ou I (moins) seulement pour un emploi
+     non vacant, c'est-à-dire un remplacement (justification « Remplacement » cochée). La colonne DI reste vide : elle ne
+     se remplit que pour une disponibilité, un remplacement ou un congé (circ. 9760, p. 212). */
+  const remplacement = (donnees.justifs || (donnees.justif ? [donnees.justif] : [])).some(j => /remplacement/i.test(String(j)) && !/fin de/i.test(String(j)));
   const jjmmaa = iso => (iso ? `${iso.slice(8, 10)}${iso.slice(5, 7)}${iso.slice(2, 4)}` : '');
   const sansTitre = !String(prof.titre1 || '').trim() && !titresFiche(prof.id).length;
   const attributions = lignes
@@ -109,7 +112,7 @@ function construireData(ea12Row, donnees) {
       tctl: 'TC',
       nb_periodes: l.periodes ? String(Math.round(l.periodes)) : '',
       titre: donnees.derogation_titre ? 'D' : (l.section === 'AeSI' && sansTitre ? 'BAESI' : 'R'),
-      sit_adm: nom ? 'D' : (semaines == null ? '' : semaines > 15 ? 'S' : 'I'),
+      sit_adm: nom ? 'D' : !remplacement ? 'V' : (semaines == null ? '' : semaines > 15 ? 'S' : 'I'),
       di: '', oe: '',
     }; });
   /* Une saisie enregistrée garde ses cases vides : on les complète de ce que Lucie sait (même UE, même cours). */

@@ -40,6 +40,7 @@ import { texteVersHtml, rubriquesDuDossier, texteDesRubriques, rubriquesDuTexte 
 import { deposerDemande } from './demandes.js';
 import { appliquerNomCours } from '../lib/nomsCours.js';
 import { synchroniserGrille, bilanGrille } from '../lib/grilleDuCroisement.js';
+import { lireDUEWord } from '../lib/importDUE.js';
 
 const r = Router();
 
@@ -781,6 +782,28 @@ r.put('/:ueNum', authRequired, (req, res) => {
   `).run(ueNum, annee, JSON.stringify(contenu), actuel.statut, req.user.nom || req.user.email);
 
   res.json({ ok: true, ...lireDUE(ueNum, annee) });
+});
+
+/* LIRE UNE DUE WORD DE LA SECTION (modèle IIP/HELB) : ne fait que PROPOSER, champ par champ ; l'écran reprend ce qu'on coche
+   et enregistre par la porte habituelle (PUT /:ueNum), qui garde les droits et la DUE validée. */
+r.post('/:ueNum/importer-word', authRequired, async (req, res) => {
+  const annee = anneeDeTravail(req);
+  const ueNum = Number(req.params.ueNum);
+  const droits = droitsSurLUE(req.user, ueNum, annee);
+  if (!droits.ecrire) return res.status(403).json({ error: "Vous n'écrivez pas la DUE de cette unité." });
+  const b64 = String(req.body?.fichier || '').replace(/^data:[^,]*,/, '');
+  if (!b64) return res.status(400).json({ error: 'fichier requis (Word .docx)' });
+  const auto = partieAutomatique(ueNum, annee);
+  if (!auto) return res.status(404).json({ error: `UE ${ueNum} absente de l'année ${annee}` });
+  try {
+    const r2 = await lireDUEWord(Buffer.from(b64, 'base64'), { cours: auto.cours, enseignants: auto.enseignants });
+    const actuel = lireDUE(ueNum, annee).contenu || {};
+    const plein = v => v != null && v !== '' && !(typeof v === 'object' && !Object.keys(v).length);
+    for (const ch of r2.champs) ch.existe = plein(actuel[ch.cle]);
+    res.json(r2);
+  } catch (e) {
+    res.status(400).json({ error: e.message || 'Le Word ne se lit pas.' });
+  }
 });
 
 r.put('/:ueNum/mode-evaluation', authRequired, (req, res) => {

@@ -3170,6 +3170,7 @@ app.use('/api/pilotage/sources', express.json({ limit: '40mb' }));   // sources 
 app.use('/api/photos', express.json({ limit: '8mb' }));   // la photo d'identité en data URL
 app.use('/api/reunions/importer', express.json({ limit: '30mb' }));   // compte rendu à importer   // horaire d'examens à comparer
 app.use('/api/nominations/import', express.json({ limit: '20mb' }));   // Word des définitifs
+app.use('/api/due/', (req, res, next) => (/\/importer-word$/.test(req.path) ? express.json({ limit: '25mb' })(req, res, next) : next()));   // DUE Word de la section
 app.use('/api/communication', express.json({ limit: '30mb' }));
 app.use('/api/simulateur-salles/import', express.json({ limit: '30mb' }));   // export Hyperplanning et inscrits HELB
 app.use(/^\/api\/simulateur-salles\/\d+\/(helb|stages|examens|examens\/fichier)$/, express.json({ limit: '30mb' }));   // le fichier de la HELB ajouté à une simulation
