@@ -417,6 +417,9 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
    */
   const [survol, setSurvol] = useState(null);
   const [idees, setIdees] = useState(false);
+  const numeros = useMemo(() => new Map(), []);
+  const sansNumero = l => String(l ?? '').replace(/^\d+(\.\d+)*\.?\s+/, '');
+  const numerote = (cle, l) => (numeros.get(cle) ? `${numeros.get(cle)}. ${sansNumero(l)}` : l);
   /* TOUT TIROIR SE REFERME D'UN CLIC SUR SON ENTRÉE — geste universel. Écrit ICI, une fois, pour tous les rails (axes, Gestion, Configuration…) : une entrée qui montre son
      tiroir le replie ; un second clic le rouvre. Le tiroir replié revient de lui-même quand on change d'entrée. */
   const [replies, setReplies] = useState(() => new Set());
@@ -684,6 +687,17 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
           liste qui se comprime et défile. */}
       <div className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden rail-defile px-2
         ${epingle ? 'mt-1.5' : ''}`}>
+        {(() => {
+          /* TOUS LES RAILS SONT NUMÉROTÉS : chaque entrée 1, 2, 3…, ses rubriques 2.1, 2.2… — « Organisation 4.3 » se trouve.
+             Le numéro se calcule ici, une fois pour tous les axes ; un libellé déjà numéroté à la main perd son numéro. */
+          numeros.clear(); let n = 0;
+          for (const sec of sections) for (const it of sec.items || []) {
+            if (String(it.key).startsWith('__')) continue;
+            n += 1; numeros.set(it.key, String(n));
+            (it.sous || []).filter(x => !String(x.key).startsWith('__')).forEach((x, m) => { if (!numeros.has(x.key)) numeros.set(x.key, `${n}.${m + 1}`); });
+          }
+          return null;
+        })()}
         {sections.map((sec, si) => (
           <div key={si} className={sec.filet ? 'mb-3' : 'mb-3'}>
             {/* UN FILET ENTRE LES GROUPES, ET AUCUN À LA FIN.
@@ -750,7 +764,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                   disabled={it.bloque || undefined}
                   /* « BIENTÔT » : une fonction pas encore en service se
                      voit grisée, badge « soon » ; bloquée, elle ne s'ouvre pas du tout. */
-                  onMouseEnter={e => !epingle && surviser(e, it.bientot ? `${it.label} — bientôt${it.bloque ? ' (pas encore en service)' : ' (version temporaire)'}` : it.label)}
+                  onMouseEnter={e => !epingle && surviser(e, it.bientot ? `${numerote(it.key, it.label)} — bientôt${it.bloque ? ' (pas encore en service)' : ' (version temporaire)'}` : numerote(it.key, it.label))}
                   onMouseLeave={() => setSurvol(null)}
                   /* UNE CASE CARRÉE, ET TOUTES DE LA MÊME TAILLE.
                      Les entrées étaient des boutons pleine largeur alignés en
@@ -823,8 +837,11 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                       quarante pixels, et débordait du rail. */}
                   <span className={`text-left leading-tight min-w-0 flex-1
                     break-words ${reveal} ${it.bientot ? 'opacity-50' : ''}`}>
-                    {it.label}
+                    {numerote(it.key, it.label)}
                   </span>
+                  {!epingle && numeros.get(it.key) && (
+                    <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 text-[9px] leading-none font-semibold tabular-nums pointer-events-none"
+                      style={{ color: 'var(--menu-texte-doux)' }}>{numeros.get(it.key)}</span>)}
                 </button>
 
                 {/* LE RAIL S'OUVRE EN SON MILIEU.
@@ -850,7 +867,7 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                         const Sc = sv.icon;
                         return (
                           <button key={sv.key} onClick={sv.onClick} aria-label={sv.label}
-                            onMouseEnter={e => !epingle && surviser(e, sv.label)}
+                            onMouseEnter={e => !epingle && surviser(e, numerote(sv.key, sv.label))}
                             onMouseLeave={() => setSurvol(null)}
                             className={`relative flex text-sm mb-0.5
                               transition-colors duration-150 ease-ios
@@ -887,7 +904,10 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                               </span>
                             )}
                             <span className={`text-left leading-tight min-w-0 flex-1
-                              break-words ${reveal}`}>{sv.label}</span>
+                              break-words ${reveal}`}>{numerote(sv.key, sv.label)}</span>
+                            {!epingle && numeros.get(sv.key) && (
+                              <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 text-[8px] leading-none font-semibold tabular-nums pointer-events-none"
+                                style={{ color: 'var(--menu-texte-doux)' }}>{numeros.get(sv.key)}</span>)}
                           </button>
                         );
                       })}
