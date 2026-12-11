@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconChevronLeft, IconChevronRight, IconPlus, IconX } from '@tabler/icons-react';
 import { Fenetre, Encadre, PastilleEtat } from './ui.jsx';
-import { demander } from '../lib/dialogue.jsx';
+import { choisir, demander } from '../lib/dialogue.jsx';
 
 /* LA SEMAINE DE L'ÉQUIPE, EN VERTICAL. Sept jours de 7 h à 20 h ; chaque jour se partage
    entre les personnes affichées, chacune dans sa couleur. Une journée s'allonge ou se raccourcit en tirant le haut ou le bas de son
@@ -29,7 +29,8 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
   const [enCours, setEnCours] = useState(false);
   const [compenser, setCompenser] = useState(false);   // 3.5.311 : par défaut, la différence va au solde
   const annees = useRef({});                         // uid → semaines de l'année (cache)
-  const tire = useRef(null);                         // { uid, i, bord, y0, m0 }
+  const tire = useRef(null);
+  const donneesRef = useRef({});                         // { uid, i, bord, y0, m0 }
   const couleur = uid => COULEURS[Math.max(0, ids.indexOf(uid)) % COULEURS.length];
   const nom = uid => equipe.find(p => p.id === uid)?.nom || `#${uid}`;
 
@@ -45,6 +46,7 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
     return () => { vivant = false; };
   }, [lundi, ids.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  donneesRef.current = donnees;
   const modifiees = Object.entries(donnees).filter(([, d]) => JSON.stringify(d.jours) !== d.depart).map(([u]) => Number(u));
 
   // La simulation suit chaque geste, une demi-seconde après le dernier, pour chaque personne modifiée.
@@ -65,6 +67,28 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
     const bouger = e => {
       const t = tire.current; if (!t) return;
       const m = Math.round((t.m0 + ((e.clientY - t.y0) / PX) * 60) / 15) * 15;
+      if (t.bord === 'corps') {
+        /* GLISSER LA JOURNÉE ENTIÈRE : plus tôt ou plus tard (au quart d'heure), ou vers un autre jour (la colonne sous le doigt). */
+        const col = document.elementsFromPoint(e.clientX, e.clientY).map(el => el.closest?.('[data-jour]')).find(Boolean);
+        const cible = col ? Number(col.dataset.jour) : t.i;
+        const de = t.i;
+        const libre = cible !== de && !(donneesRef.current[t.uid]?.jours || [])[cible];
+        if (libre) t.i = cible;
+        const vers = t.i;
+        setDonnees(d => {
+          const p = d[t.uid]; if (!p) return d;
+          const j0 = t.jour; const dur = min(j0.fin) - min(j0.debut);
+          const deb = Math.max(H0 * 60, Math.min(H1 * 60 - dur, Math.round((min(j0.debut) + ((e.clientY - t.y0) / PX) * 60) / 15) * 15));
+          const dec = deb - min(j0.debut);
+          const nj = { ...j0, debut: hh(deb), fin: hh(deb + dur) };
+          if (j0.pause_debut) { nj.pause_debut = hh(min(j0.pause_debut) + dec); nj.pause_fin = hh(min(j0.pause_fin) + dec); }
+          const jours = [...p.jours];
+          if (vers !== de) jours[de] = null;
+          jours[vers] = nj;
+          return { ...d, [t.uid]: { ...p, jours, sim: null } };
+        });
+        return;
+      }
       setDonnees(d => {
         const p = d[t.uid]; if (!p) return d;
         const jours = p.jours.map((j, i) => {
@@ -75,13 +99,36 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
         return { ...d, [t.uid]: { ...p, jours, sim: null } };
       });
     };
-    const lacher = () => { tire.current = null; };
+    /* RÉDUITE À 6 H OU MOINS, UNE JOURNÉE PERD SA PAUSE, ET LUCIE DEMANDE : en veut-on une, et de combien ? */
+    const lacher = async () => {
+      const t = tire.current; tire.current = null;
+      if (!t || t.bord === 'corps') return;
+      const j = donneesRef.current[t.uid]?.jours?.[t.i];
+      if (!j || !j.pause_debut || min(j.fin) - min(j.debut) > 6 * 60) return;
+      const sans = { ...j }; delete sans.pause_debut; delete sans.pause_fin;
+      setDonnees(d => ({ ...d, [t.uid]: { ...d[t.uid], sim: null, jours: d[t.uid].jours.map((x, k) => (k === t.i ? sans : x)) } }));
+      const r = await choisir({ message: `Journée de ${j.debut} à ${j.fin} : 6 h ou moins, la pause est retirée. Souhaitez-vous une pause ? Si oui, combien ?`,
+        choix: [{ valeur: 0, libelle: 'Pas de pause' }, { valeur: 15, libelle: '15 minutes' }, { valeur: 30, libelle: '30 minutes' }, { valeur: 45, libelle: '45 minutes' }, { valeur: 60, libelle: '1 heure' }] });
+      if (!r) return;
+      // La pause au milieu de la journée, au quart d'heure.
+      const a = min(j.debut), b = min(j.fin);
+      const deb = Math.max(a + 15, Math.round(((a + b - r) / 2) / 15) * 15);
+      if (deb + r >= b) return;
+      setDonnees(d => ({ ...d, [t.uid]: { ...d[t.uid], sim: null, jours: d[t.uid].jours.map((x, k) => (k === t.i && x ? { ...x, pause_debut: hh(deb), pause_fin: hh(deb + r) } : x)) } }));
+    };
     window.addEventListener('pointermove', bouger); window.addEventListener('pointerup', lacher);
     return () => { window.removeEventListener('pointermove', bouger); window.removeEventListener('pointerup', lacher); };
   }, []);
 
   const changerJour = (uid, i, f) => setDonnees(d => ({ ...d, [uid]: { ...d[uid], sim: null, jours: d[uid].jours.map((j, k) => (k === i ? f(j) : j)) } }));
-  const saisir = (uid, i, bord) => e => { e.preventDefault(); e.stopPropagation(); tire.current = { uid, i, bord, y0: e.clientY, m0: min(donnees[uid].jours[i][bord]) }; };
+  const saisir = (uid, i, bord) => e => {
+    if (e.target.closest?.('button')) return;
+    e.preventDefault(); e.stopPropagation();
+    const j = donnees[uid].jours[i];
+    tire.current = { uid, i, bord, y0: e.clientY, m0: bord === 'corps' ? min(j.debut) : min(j[bord]), jour: { ...j } };
+  };
+  // UNE JOURNÉE CHANGÉE SE VOIT : jaune tant qu'elle n'est pas enregistrée.
+  const changee = (uid, i) => { const d = donnees[uid]; if (!d) return false; try { return JSON.stringify(d.jours[i] || null) !== JSON.stringify(JSON.parse(d.depart)[i] || null); } catch { return false; } };
   const pause = j => { if (!j) return j; if (j.pause_debut) { const r = { ...j }; delete r.pause_debut; delete r.pause_fin; return r; } return { ...j, pause_debut: '12:00', pause_fin: '12:30' }; };
 
   const aller = async sens => {
@@ -122,7 +169,7 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
       pied={<div className="flex items-center gap-2 w-full">
         {/* POURQUOI LE BOUTON EST GRIS SE DIT À CÔTÉ DE LUI. */}
         <span className="text-second flex-1 min-w-0" style={{ color: raisonPied?.etat === 'corriger' ? 'var(--c-refuse)' : undefined }}>
-          {raisonPied ? raisonPied.texte : 'Tirez le haut ou le bas d’une journée pour la changer, au quart d’heure. Rien n’est enregistré avant « Enregistrer ».'}</span>
+          {raisonPied ? raisonPied.texte : 'Glissez une journée pour la déplacer (autre heure, autre jour) ; tirez son haut ou son bas pour la réduire ou l’allonger, au quart d’heure. Une journée changée passe en jaune ; rien n’est enregistré avant « Enregistrer ».'}</span>
         <button type="button" className="bouton" onClick={onFermer}>Fermer</button>
         <button type="button" className="bouton bouton-fort" disabled={bloque} onClick={enregistrer}>Enregistrer{modifiees.length > 1 ? ` (${modifiees.length})` : ''}</button></div>}>
       {/* Les personnes affichées, chacune sa couleur ; « + » en ajoute une à côté. */}
@@ -144,7 +191,7 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
           {Array.from({ length: H1 - H0 + 1 }, (_, h) => <div key={h} className="absolute right-2 text-mention text-slate-400 tabular-nums" style={{ top: 24 + h * PX - 7 }}>{H0 + h} h</div>)}
         </div>
         {JOURS.map((jn, i) => (
-          <div key={i} className="flex-1 min-w-0 border-l" style={{ borderColor: 'rgb(var(--gris-200))' }}>
+          <div key={i} data-jour={i} className="flex-1 min-w-0 border-l" style={{ borderColor: 'rgb(var(--gris-200))' }}>
             <div className="h-6 text-center text-second font-semibold text-slate-600">{jn} <span className="font-normal text-slate-400">{jourFr(lundi, i)}</span></div>
             <div className="relative flex" style={{ height: (H1 - H0) * PX }}>
               {Array.from({ length: H1 - H0 }, (_, h) => <div key={h} className="absolute inset-x-0 border-t pointer-events-none" style={{ top: h * PX, borderColor: 'rgb(var(--gris-100))' }} />)}
@@ -153,16 +200,18 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
                 return (
                   <div key={uid} className="relative flex-1 min-w-0">
                     {j ? (
-                      <div className="absolute inset-x-0.5 rounded-md text-white text-mention overflow-hidden"
-                        style={{ top: y(min(j.debut)), height: y(min(j.fin)) - y(min(j.debut)), background: couleur(uid) }} title={`${nom(uid)} : ${j.debut}–${j.fin}`}>
-                        <div className="absolute inset-x-0 top-0 h-2 cursor-ns-resize" style={{ background: 'rgba(255,255,255,.4)' }} onPointerDown={saisir(uid, i, 'debut')} title="Tirer pour changer le début" />
+                      <div className={`absolute inset-x-0.5 rounded-md text-mention overflow-hidden cursor-grab active:cursor-grabbing touch-none ${changee(uid, i) ? 'text-iip-texte' : 'text-white'}`}
+                        onPointerDown={saisir(uid, i, 'corps')}
+                        style={{ top: y(min(j.debut)), height: y(min(j.fin)) - y(min(j.debut)), background: changee(uid, i) ? '#F2C230' : couleur(uid) }}
+                        title={`${nom(uid)} : ${j.debut}–${j.fin} — glisser pour déplacer, tirer le haut ou le bas pour réduire ou allonger`}>
+                        <div className="absolute inset-x-0 top-0 h-3 cursor-ns-resize" style={{ background: 'rgba(255,255,255,.4)' }} onPointerDown={saisir(uid, i, 'debut')} title="Tirer pour changer le début" />
                         {j.pause_debut && <div className="absolute inset-x-0 pointer-events-none" style={{ top: y(min(j.pause_debut)) - y(min(j.debut)), height: y(min(j.pause_fin)) - y(min(j.pause_debut)), background: 'rgba(255,255,255,.3)' }} />}
                         <div className="px-1 pt-2.5 leading-tight">
                           {ids.length > 1 && <div className="font-semibold truncate">{prenomCourt(nom(uid))}</div>}
                           <div className="tabular-nums">{j.debut}–{j.fin}</div>
                           <div className="opacity-85">{hm(duree(j))}</div>
                         </div>
-                        <div className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize" style={{ background: 'rgba(255,255,255,.4)' }} onPointerDown={saisir(uid, i, 'fin')} title="Tirer pour changer la fin" />
+                        <div className="absolute inset-x-0 bottom-0 h-3 cursor-ns-resize" style={{ background: 'rgba(255,255,255,.4)' }} onPointerDown={saisir(uid, i, 'fin')} title="Tirer pour changer la fin" />
                         <div className="absolute right-0.5 bottom-2.5 flex gap-0.5">
                           <button type="button" className="text-[10px] px-1 rounded bg-white/25 hover:bg-white/45" onClick={() => changerJour(uid, i, pause)} title={j.pause_debut ? 'Retirer la pause' : 'Ajouter une pause de 30 min à 12 h'}>{j.pause_debut ? '−p' : '+p'}</button>
                           <button type="button" className="px-0.5 rounded bg-white/25 hover:bg-white/45" onClick={() => changerJour(uid, i, () => null)} aria-label="Retirer cette journée" title="Retirer cette journée"><IconX size={11} /></button>
