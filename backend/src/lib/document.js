@@ -299,6 +299,19 @@ export function stylesEntete() {
   html table.doc th { background: #EAF1F8; color: #0E2A4F; border-bottom: 0.3mm solid #0E2A4F; letter-spacing: .5pt; }
   html table.doc tbody tr:nth-child(even) td { background: #FAFCFE; }
   html table.signatures td { border: 0; border-top: 0.3mm solid #0E2A4F; }
+  /* LA MISE EN PAGE CAMPUS (décembre 2026) : le titre de la pièce dans un bloc gris clair, ouvert par une ÉQUERRE à la couleur de
+     ce que dit la pièce — vert réussite, orange ajournement, rouge refus, violet faveur, bleu nuit sinon (tonDocument) ; les
+     encadrés (unité, personne, résultat) dans le même gris, à équerre bleue. Coins droits, ni bordure ni ombre. */
+  html .doc-cadre { position: relative; background: #F4F6F9; border-left: 0; border-radius: 0; padding: 5mm 6mm 4.5mm; }
+  html .doc-cadre::before { content: ""; position: absolute; left: 0; top: 0; width: 60mm; max-width: 60%; border-top: 1.6pt solid var(--doc-ton, #16406A); }
+  html .doc-cadre::after { content: ""; position: absolute; left: 0; top: 0; height: 12mm; border-left: 1.6pt solid var(--doc-ton, #16406A); }
+  html .doc-ligne .doc-cadre { border-left: 0; padding: 3.5mm 5mm 3mm; }
+  html .doc-cadre-t { color: #16406A; }
+  html .carac, html .info, html .resultat, html .etudiant { position: relative; background: #F4F6F9; border: 0; border-radius: 0; box-shadow: none; }
+  html .carac::before, html .info::before, html .resultat::before, html .etudiant::before { content: ""; position: absolute; left: 0; top: 0; width: 30mm; max-width: 40%; border-top: 1.2pt solid #0A8FBF; }
+  html .carac::after, html .info::after, html .resultat::after, html .etudiant::after { content: ""; position: absolute; left: 0; top: 0; height: 7mm; border-left: 1.2pt solid #0A8FBF; }
+  html .info.orange { background: #F4F6F9; }
+  html .info.orange::before, html .info.orange::after { border-color: #E39A3F; }
   /* Conservé pour les pièces à forme imposée qui ferment encore d'un filet. */
   .doc-filet-or { height: 0.6mm; background: #C9A84C; margin-top: 2.5mm; }`;
 }
@@ -436,6 +449,18 @@ export function ponctuerListes(html) {
   });
 }
 
+/* DEUX TAILLES DE TEXTE, ET PAS UNE DE PLUS, dans toute pièce : 10 pt pour le texte (paragraphes, listes, tableaux, en-têtes de
+   colonne compris), 11 pt pour les intertitres. Posé en dernier dans chaque enveloppe, en !important, pour l'emporter aussi sur un
+   texte collé depuis Word ou l'éditeur. Gardent leur taille : l'en-tête de la pièce, ses titres (classe « …titre… » ou « …-t »),
+   le pied, la ligne d'authenticité, le code de la pièce, les dessins (SVG), les exposants. */
+export function stylesTailles() {
+  const hors = ':not(svg *):not(.doc-entete, .doc-entete *):not(.authenticite, .authenticite *):not(.pied-lucie, .pied-lucie *)'
+    + ':not(.code-piece):not([class*="titre"]):not([class$="-t"]):not([class*="-t "])';
+  return `
+  body :where(p, li, td, th, div, span, dd, dt, label, small, em, strong, b, i, u, a, blockquote, ul, ol, caption, font)${hors} { font-size: 10pt !important; }
+  body :where(h2, h3, h4, h5, h6)${hors} { font-size: 11pt !important; }`;
+}
+
 export function envelopperDocument({ html, titre, orientation = 'portrait',
                                      /* LE LOGO EST LE DÉFAUT, PAS UNE OPTION.
                                         Il fallait le passer à la main : cinq
@@ -553,6 +578,7 @@ export function envelopperDocument({ html, titre, orientation = 'portrait',
   }
 
 ${styles}
+${entete === false ? '' : stylesTailles()}
 </style></head><body>${codeHtml}
 <table class="feuille">
 ${/* LA LIGNE D'IDENTITÉ RÉPÉTÉE EST SUPPRIMÉE, ET CE N'EST PAS UN OUBLI.

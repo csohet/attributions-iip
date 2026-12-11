@@ -1495,34 +1495,45 @@ const STYLE_DUE = `<style>
      plus de bandeaux pleins ni de cadres autour des blocs, tableaux légers. */
   /* LE TEXTE JUSTIFIÉ, avec coupure des mots : paragraphes, listes, cellules des critères. */
   .attestation p, .attestation li, .attestation .riche, .attestation table.doc.crit td { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+  /* DEUX TAILLES DE TEXTE, ET PAS UNE DE PLUS : 10 pt pour tout le texte, 11 pt pour les titres de bloc (le titre de l'UE
+     à part). Un texte collé depuis Word ou l'éditeur garde sinon ses propres tailles. */
+  .attestation .riche, .attestation .riche *, .attestation .bloc-c, .attestation .bloc-c *:not(.bloc-t):not(.titre-ue) { font-size: 10pt !important; }
+  .attestation .riche h1, .attestation .riche h2, .attestation .riche h3, .attestation .riche h4 { font-size: 11pt !important; }
   .tete-due { margin: 0 0 4mm; }
-  .tete-due .nature { font-size: 7.5pt; letter-spacing: .08em; text-transform: uppercase; color: #7a8699; }
+  .tete-due .nature { font-size: 10pt; letter-spacing: .08em; text-transform: uppercase; color: #7a8699; }
   .titre-ue { font-size: 16pt; font-weight: 700; color:#16406A; margin: 1.5mm 0 1.5mm; line-height: 1.2; }
   .titre-ue .num { color: #19537E; margin-right: 1.5mm; }
   .reperes { font-size: 10pt; color: #334155; display: flex; flex-wrap: wrap; align-items: center; gap: 1.5mm; }
-  .reperes .pt { color: #C9A84C; }
-  .etat { margin-left: auto; display:inline-block; padding:0.6mm 2.5mm; border-radius:3mm; font-size:7.5pt; font-weight: 600; }
+  .reperes .pt { color: #0A8FBF; }
+  .etat { margin-left: auto; display:inline-block; padding:0.6mm 2.5mm; border-radius:3mm; font-size:10pt; font-weight: 600; }
   .etat.ok { background:#3E7D5E; color:#fff; }
   .etat.brouillon { background:#B45309; color:#fff; }
-  .ident { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm 6mm; margin: 0 0 5mm; }
-  .id-l { font-size: 8pt; text-transform: uppercase; letter-spacing: .05em; color: #7a8699; }
-  .id-v { font-size: 10pt; color: #16406A; font-weight: 600; }
+  /* LA MISE EN PAGE CAMPUS : l'identification de l'unité dans un bloc gris clair à équerre marine, comme la bande du
+     contrat de travail ; les titres de bloc soulignés d'un filet gris qu'ouvre un trait bleu. */
+  .ident { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm 6mm; margin: 0 0 6mm;
+           background: #F4F6F9; padding: 5.5mm 6mm 5mm; break-inside: avoid; }
+  .ident::before { content: ""; position: absolute; left: 0; top: 0; width: 60mm; border-top: 1.6pt solid #16406A; }
+  .ident::after { content: ""; position: absolute; left: 0; top: 0; height: 14mm; border-left: 1.6pt solid #16406A; }
+  .id-l { font-size: 10pt; color: #64748B; }
+  .id-v { font-size: 10pt; color: #16406A; font-weight: 700; }
   .bloc { margin: 0 0 5mm; break-inside: avoid; }
-  .bloc-t { color:#16406A; font-size:11pt; font-weight:700; padding: 0 0 1.2mm; margin-bottom: 2mm;
-            border-bottom: 0.3mm solid #C9A84C; }
+  .bloc-t { position: relative; color:#16406A; font-size:11pt; font-weight:700; padding: 0 0 1.2mm; margin-bottom: 2mm;
+            border-bottom: 0.3mm solid #E2E8F0; }
+  .bloc-t::after { content: ""; position: absolute; left: 0; bottom: -0.3mm; width: 18mm; border-bottom: 0.6mm solid #0A8FBF; }
+  .attestation li::marker { color: #0A8FBF; }
   .bloc-c { font-size:10pt; line-height: 1.45; color: #1f2937; }
   .bloc-c p { margin: 0 0 1.5mm; }
   .attestation table.doc { border-collapse: collapse; width: 100%; font-size: 10pt; }
   .attestation table.doc td { font-size: 10pt; }
-  .attestation table.doc th { background: #EEF2F7; color: #16406A; font-weight: 600; text-transform: none; font-size: 10pt;
+  .attestation table.doc th { background: #F4F6F9; color: #16406A; font-weight: 600; text-transform: none; font-size: 10pt;
             border: 0; border-bottom: 0.3mm solid #C9D3E1; padding: 1.5mm 2mm; text-align: left; }
   .attestation table.doc td { border: 0; border-bottom: 0.2mm solid #E4E8EF; padding: 1.5mm 2mm; background: #fff; }
   .serre { margin:0; padding-left:5mm; }
   .chapeau { font-style: italic; margin: 1.5mm 0 0.8mm; }
   .serre li { margin-bottom:0.8mm; }
-  .attestation table.doc.crit tr.crit-aa td { background: #EEF2F7; break-after: avoid; }
+  .attestation table.doc.crit tr.crit-aa td { background: #F4F6F9; break-after: avoid; }
   .crit .crit-ch { font-style: italic; color: #475569; margin-bottom: 1mm; }
-  .num-pt { display: inline-block; min-width: 4.2mm; margin-right: 1.5mm; padding: 0 0.8mm; border-radius: 1mm; background: #EEF2F7; color: #16406A; font-weight: 700; font-size: 8pt; text-align: center; }
+  .num-pt { display: inline-block; min-width: 4.2mm; margin-right: 1.5mm; padding: 0 0.8mm; border-radius: 1mm; background: #EEF2F7; color: #16406A; font-weight: 700; font-size: 10pt; text-align: center; }
   /* UN POINT NUMÉROTÉ : le numéro remplace la puce, sur la ligne du texte. */
   li:has(> .num-pt) { list-style: none; position: relative; padding-left: 7mm; margin-left: -4mm; }
   li > .num-pt { position: absolute; left: 0; top: 0.3mm; margin: 0; }
@@ -1534,17 +1545,17 @@ const STYLE_DUE = `<style>
   .sous-aa { margin-top: 0.8mm; list-style: '– '; }
   .sous-aa .serre { list-style: '· '; }
   .puce { display:inline-block; border:0.25mm solid #C9A227; border-radius:2mm;
-          padding:0.5mm 2mm; margin:0.5mm 0.5mm 0 0; font-size:8pt; }
+          padding:0.5mm 2mm; margin:0.5mm 0.5mm 0 0; font-size:10pt; }
   .vide { color:#9aa3b2; font-style:italic; }
   .fin { font-size:10pt; color:#4b5563; margin-top:1.5mm; }
   tr.sess td { background:#f1f4f9; font-weight:700; font-size:10pt; }
   .crit-t { font-weight:700; color:#1B2B4B; font-size:10pt; margin: 2.5mm 0 1mm; }
   table.doc.crit td, table.doc.crit th { vertical-align: top; font-size: 10pt; }
   table.doc.crit tr { break-inside: avoid; }
-  table.doc.crit th .def { font-weight: 400; font-style: italic; font-size: 7pt; color: #4b5563; margin-top: 0.5mm; }
+  table.doc.crit th .def { font-weight: 400; font-style: italic; font-size: 10pt; color: #4b5563; margin-top: 0.5mm; }
   .riche p { margin: 0 0 1.5mm; } .riche ul, .riche ol { margin: 0 0 1.5mm; padding-left: 5mm; list-style: disc; } .riche ul ul { margin: 0.5mm 0; list-style: circle; } .riche ul ul ul { list-style: square; }
   .riche blockquote { border: 0.25mm solid #C9D3E1; border-radius: 1.5mm; padding: 1.5mm 2.5mm; margin: 1.5mm 0; }
-  .riche hr { border: 0; border-top: 0.3mm solid #C9A84C; margin: 2mm 0; }
+  .riche hr { border: 0; border-top: 0.3mm solid #E2E8F0; margin: 2mm 0; }
   /* PAS DE TABLEAU DANS UN TABLEAU : un bloc qui porte un
      tableau perd son propre cadre ; le tableau s'aligne sous le titre. */
 
@@ -1552,7 +1563,7 @@ const STYLE_DUE = `<style>
   .eval-l { display: block; padding: 1.2mm 0; border-bottom: 0.2mm solid #eef1f5; break-inside: avoid; }
   .eval-c { display: block; font-size: 10pt; margin-bottom: 0.8mm; }
   .eval-cases { display: flex; flex-wrap: wrap; gap: 1mm 4mm; padding-top: 0.6mm; }
-  .case { font-size: 7.5pt; color: #94a3b8; white-space: nowrap; display: inline-flex; align-items: center; gap: 1.2mm; }
+  .case { font-size: 10pt; color: #94a3b8; white-space: nowrap; display: inline-flex; align-items: center; gap: 1.2mm; }
   .case.on { color: #1B2B4B; font-weight: 700; }
   /* LA CASE SE DESSINE, ELLE NE S'ÉCRIT PAS : deux glyphes (☐, ■) n'ont jamais la même taille ; un carré de 2,6 mm, vide ou plein. */
   .boite { display: inline-block; width: 3.4mm; height: 3.4mm; border: 0.25mm solid currentColor; box-sizing: border-box; flex: none; }
