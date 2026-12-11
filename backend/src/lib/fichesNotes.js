@@ -9,9 +9,10 @@ import db from '../db/index.js';
 import { acquisDuCours } from '../routes/mesCours.js';
 import { lireValeur, notesParAcquis, noteDEnsemble } from './carnet.js';
 import { migrerFiches, REMPLI_PAR } from '../routes/fichesEvaluation.js';
+import { MODELES, reponsesDe } from './grillesStage.js';
 
 /** Les fiches d'une UE (domaine tfe | stage) pour un étudiant ; `aMoi(fiche)` dit si le lecteur la remplit. */
-export function fichesPour(domaine, annee, ueNum, etudiantId, aMoi = () => false) {
+export function fichesPour(domaine, annee, ueNum, etudiantId, aMoi = () => false, stageId = null) {
   migrerFiches();
   const fiches = db.prepare(`SELECT * FROM fiche_modele WHERE annee_scolaire = ? AND domaine = ? AND ue_num = ? ORDER BY ordre, id`)
     .all(annee, domaine, ueNum);
@@ -27,6 +28,8 @@ export function fichesPour(domaine, annee, ueNum, etudiantId, aMoi = () => false
     return {
       id: f.id, intitule: f.intitule, moment: f.moment, sur: f.sur, cours_code: f.cours_code,
       rempli_par: f.rempli_par, rempli_par_libelle: REMPLI_PAR[domaine]?.[f.rempli_par] || f.rempli_par,
+      grille: f.grille && MODELES[f.grille] ? { cle: f.grille, modele: MODELES[f.grille],
+        reponse: (reponsesDe(f.id, etudiantId, stageId ?? 0).find(x => x.evaluateur === f.rempli_par) || null) } : null,
       a_moi: !!aMoi(f), criteres,
       ensemble: f.evaluation_id ? ensemble.get(f.evaluation_id, etudiantId) || null : null,
     };

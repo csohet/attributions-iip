@@ -19,6 +19,7 @@ import db from '../db/index.js';
 import { authRequired } from '../middleware/auth.js';
 import { anneeDeTravail } from '../helpers/annee.js';
 import { fichesPour, ecrireFiche } from '../lib/fichesNotes.js';
+import { ecrireGrille, noteDuStage } from '../lib/grillesStage.js';
 import { REMPLI_PAR } from './fichesEvaluation.js';
 import { envoyerEmail, templateNotif } from '../services/mailer.js';
 
@@ -76,7 +77,8 @@ r.get('/', authRequired, (req, res) => {
       heures_prevues: s.heures_prevues, heures_effectuees: s.heures_effectuees,
       heures: { confirmees: !!s.heures_confirmees, par: s.heures_par || null, le: s.heures_le || null, peut: !!(s.date_debut && s.date_debut <= auj) },
       visites: { prevues: v?.prevues || 0, faites: v?.faites || 0, prochaine: v?.prochaine || null },
-      fiches: s.ue_num ? fichesPour('stage', s.annee_scolaire, s.ue_num, s.etudiant_id, remplit).map(f => ({
+      note_stage: noteDuStage(s.id),
+      fiches: s.ue_num ? fichesPour('stage', s.annee_scolaire, s.ue_num, s.etudiant_id, remplit, s.id).map(f => ({
         ...f, lien: f.rempli_par === 'maitre_stage' ? liens.find(l => l.fiche_id === f.id) || null : undefined,
       })) : [],
     };
@@ -98,7 +100,9 @@ r.put('/:stageId/fiche/:ficheId', authRequired, (req, res) => {
   const f = ficheDuStage(s, req.params.ficheId);
   if (!f) return res.status(404).json({ error: 'Fiche introuvable pour ce stage.' });
   if (!remplit(f)) return res.status(403).json({ error: `Cette fiche se remplit par : ${REMPLI_PAR.stage[f.rempli_par] || f.rempli_par}.` });
-  const x = ecrireFiche(f, s.etudiant_id, req.body?.notes, qui(req));
+  if (req.user?.apercuProfId) return res.status(403).json({ error: 'Aperçu : lecture seule.' });
+  const x = f.grille ? ecrireGrille(f, s.etudiant_id, s.id, f.rempli_par, req.body, `${req.user?.nom || qui(req) || ''} (superviseur)`.trim())
+    : ecrireFiche(f, s.etudiant_id, req.body?.notes, qui(req));
   if (!x.ok) return res.status(x.status).json({ error: x.error, erreurs: x.erreurs });
   res.json(x);
 });
@@ -173,11 +177,11 @@ publique.get('/:jeton', (req, res) => {
   const lieu = s.lieu_id ? db.prepare('SELECT nom, service FROM stage_lieu WHERE id = ?').get(s.lieu_id) : null;
   const ue = db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? ORDER BY annee_scolaire DESC LIMIT 1').get(s.ue_num)?.ue_nom || '';
   const prof = db.prepare("SELECT TRIM(COALESCE(prenom, '') || ' ' || UPPER(nom)) n FROM professeur WHERE id = ?").get(s.professeur_id)?.n || null;
-  const fiche = fichesPour('stage', s.annee_scolaire, s.ue_num, s.etudiant_id, () => true).find(z => z.id === f.id);
+  const fiche = fichesPour('stage', s.annee_scolaire, s.ue_num, s.etudiant_id, () => true, s.id).find(z => z.id === f.id);
   res.json({
     etudiant: `${String(etu.nom || '').toUpperCase()} ${etu.prenom || ''}`.trim(), lieu: lieu ? [lieu.nom, lieu.service].filter(Boolean).join(' — ') : null,
     unite: ue, debut: s.date_debut, fin: s.date_fin, superviseur: prof, maitre: s.maitre_stage || null, expire_le: l.expire_le, rempli_le: l.rempli_le,
-    fiche: { intitule: fiche.intitule, moment: fiche.moment, sur: fiche.sur, criteres: fiche.criteres.map(c => ({ aa_code: c.aa_code, description: c.description, consigne: c.consigne, note: c.note ? { points: c.note.points, mention: c.note.mention } : null })) },
+    fiche: { intitule: fiche.intitule, moment: fiche.moment, sur: fiche.sur, grille: fiche.grille, criteres: fiche.criteres.map(c => ({ aa_code: c.aa_code, description: c.description, consigne: c.consigne, note: c.note ? { points: c.note.points, mention: c.note.mention } : null })) },
   });
 });
 
@@ -186,7 +190,8 @@ publique.put('/:jeton', (req, res) => {
   if (!x) return res.status(404).json({ error: PERIME });
   const { l, s, f } = x;
   const nom = String(req.body?.nom || l.nom || s.maitre_stage || 'Maître de stage').trim().slice(0, 120);
-  const r2 = ecrireFiche(f, s.etudiant_id, req.body?.notes, `${nom} (maître de stage, par lien)`);
+  const r2 = f.grille ? ecrireGrille(f, s.etudiant_id, s.id, f.rempli_par, req.body, `${nom} (maître de stage, par lien)`)
+    : ecrireFiche(f, s.etudiant_id, req.body?.notes, `${nom} (maître de stage, par lien)`);
   if (!r2.ok) return res.status(r2.status).json({ error: r2.error, erreurs: r2.erreurs });
   db.prepare("UPDATE stage_lien_maitre SET rempli_le = datetime('now'), nom = ? WHERE id = ?").run(nom, l.id);
   try {

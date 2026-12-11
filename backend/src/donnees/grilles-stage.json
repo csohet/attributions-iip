@@ -1,0 +1,354 @@
+{
+ "tim_capacites": {
+  "titre": "Grille des capacités — stage (TIM)",
+  "type": "capacites",
+  "sur": 20,
+  "niveaux": [
+   {
+    "code": "M",
+    "libelle": "Maîtrise",
+    "points": 20
+   },
+   {
+    "code": "A",
+    "libelle": "Acquis",
+    "points": 14
+   },
+   {
+    "code": "I",
+    "libelle": "Insuffisant",
+    "points": 8
+   },
+   {
+    "code": "NA",
+    "libelle": "Non acquis",
+    "points": 0
+   },
+   {
+    "code": "NO",
+    "libelle": "Non observé",
+    "points": null
+   }
+  ],
+  "competences": [
+   {
+    "titre": "S’impliquer dans sa formation et dans la construction de son identité professionnelle",
+    "coeur": false,
+    "capacites": [
+     {
+      "texte": "Participer activement à l’actualisation de ses connaissances et de ses acquis professionnels",
+      "indicateur": "",
+      "essentielle": false
+     },
+     {
+      "texte": "Evaluer sa pratique professionnelle et ses apprentissages",
+      "indicateur": "Évalue ses acquis et ses apprentissages, identifie ses forces, ses faiblesses et ses difficultés, prend du recul face à ses observations, souligne adéquatement ses indicateurs (en fin de stage), commente de manière pertinente grâce à des indicateurs dans chaque rubrique « commentaires », Réflexivité dans sa pratique. Évalue spontanément ses acquis et difficultés, complète régulièrement ses documents d’autoévaluation et les soumet à un membre de l’équipe, met en évidence ses ressources, communique un questionnement personnel, sollicite une remédiation pour pallier à ses difficultés, tient compte de manière constructive des remarques de l’équipe, auto-évaluation complétée régulièrement avec cohérence, a complété le document pratique réflexive de manière pertinente, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Développer ses aptitudes d’analyse, de curiosité intellectuelle et de responsabilité",
+      "indicateur": "Se montre curieux face à de nouvelles situations, pose des questions, connaît ses limites (actes autorisés en fonction de l’évolution dans le cursus, respecte les actes autorisés (cf. liste d’actes), demande un accompagnement si nécessaire, …), comprend les informations qui lui sont données et demande des explications si nécessaire, démontre un intérêt pour le travail, Se pose des questions par rapport à une pathologie rencontrée, fait des liens entre les cours et les cas vus en stage, structure sa synthèse de manière personnelle, commente les différences entre ce qu’il a appris au cours et ce qu’il peut lire dans les articles, donne un avis argumenté, appuie sa prise de position sur des arguments issus de publications scientifiques ou professionnelles, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Construire son projet professionnel",
+      "indicateur": "Recherche les opportunités d’apprentissage, relève ses points forts et faibles, tire des conclusions en termes d’action pour le futur, est attentif à ce qui lui est présenté, formule ses objectifs de stage (SMART) et les présente à son référent, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Adopter un comportement responsable et citoyen",
+      "indicateur": "Respecte les règles de civilité : porte son badge d’identification, a une hygiène de vie correcte, utilise un langage correct, ne coupe pas la parole, démontre de la considération pour autrui, vouvoie le patient, signale sa fonction d’étudiant (à la demande du patient), n’intervient pas dans des conversations privées, pas de jugement de valeur sur les usages du service, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Exercer son raisonnement scientifique",
+      "indicateur": "Fait des liens pertinents entre les éléments, fait des liens avec les cours, présence d’initiatives en matière de recherches scientifiques sur des termes incompris, rédige un lexique, consulte des revues ou ouvrages présents dans le service pour améliorer ses connaissances, s’enquiert de la signification d’abréviations qu’il ne maîtrise pas, fait des liens pertinents entre les éléments collectés, Choisit des documents scientifiques ou professionnels, applique les règles en matière de citation (normes APA), les références se retrouvent dans la bibliographie finale, les références sont suffisamment récentes, fait des liens entre les cours et les cas vus en stage, se différencie des techniques vues au cours, …",
+      "essentielle": false
+     }
+    ]
+   },
+   {
+    "titre": "Prendre en compte les dimensions déontologiques, éthiques, légales et réglementaires",
+    "coeur": false,
+    "capacites": [
+     {
+      "texte": "Respecter la déontologie propre à la profession",
+      "indicateur": "Respecte l’intimité, la vie privée, la confidentialité des données, pas de nom de personne, d’institution, le secret professionnel, le devoir de réserve, la discrétion professionnelle, respecte son statut d’étudiant, loyauté, signale ses erreurs, respecte les consignes des professionnels, capable d’analyser une situation de stage au regard des composantes déontologiques, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Pratiquer à l’intérieur du cadre éthique",
+      "indicateur": "Prend de la distance par rapport aux préjugés, aux stéréotypes et aux jugements de valeur envers certaines catégories de patients, respecte le patient et les droits du patient, sa culture et ses valeurs, capable d’analyser une situation de stage au regard des composantes éthiques…",
+      "essentielle": false
+     },
+     {
+      "texte": "Respecter la législation et les réglementations",
+      "indicateur": "Respecte les directives scolaires, politesse, ponctualité, tenue correcte, porte son dosimètre dans les zones concernées, savoir-vivre, respect du règlement en cas d’absence, se conforme aux règles, aux consignes, aux délais, remplit son document d’évaluation et le présente spontanément à l’équipe, capable d’analyser une situation au regard des composantes légales, documents remis à la date demandée, relevé d’heures totalement complété et sans ratures, ordre des documents respectés, présence de la page de garde complétée, présentation soignée (respect des consignes de présentation cours de méthodologie de la recherche BLOC 1), présentation du rapport propre, scientifique (pas de couleurs excessives, caractères classiques, ...), orthographe et syntaxe correctes, vocabulaire scientifique précis (pas de jargon technique), lexique, pagination, … Erreur grave: Non-respect de la confidentialité des données - Plagiat",
+      "essentielle": true
+     }
+    ]
+   },
+   {
+    "titre": "Gérer (ou participer à la gestion) les ressources humaines matérielles et administratives",
+    "coeur": false,
+    "capacites": [
+     {
+      "texte": "Programmer avec ses partenaires, un plan d’actions afin d’atteindre les objectifs définis",
+      "indicateur": "Recherche des situations d’apprentissage correspondant à la situation emblématique, se montre proactif dans cette recherche, propose à son référent un plan d’action pour y parvenir, accueille les patients en respectant l’ordre des rendez-vous, signale les urgences, intercale un patient si le timing le permet le choix du cas présenté dans le rapport correspond à la situation emblématique, a rappelé la venue du superviseur …",
+      "essentielle": false
+     },
+     {
+      "texte": "Collaborer avec les différents intervenants de l’équipe pluridisciplinaire",
+      "indicateur": "Identifie les différents membres de l’équipe pluridisciplinaire (TIM, radiologue, infirmières, secrétaires, …) ainsi que le rôle assuré par chacun, identifie les personnes de référence de l’équipe, répond aux sollicitations dans la mesure de ses capacités, propose son aide, respecte le rythme des collaborateurs, garde une distance professionnelle, se mêle à la vie de l’équipe tout en gardant sa place, se préoccupe de l’organisation du service, reste actif, interroge l’équipe à bon escient, … Proactivité. Propose spontanément de l’aide quand l’équipe est en difficulté, cherche à faire quelque chose d’utile, témoigne de son désir d’aider, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Participer à la démarche qualité",
+      "indicateur": "Se renseigne sur les pratiques liées au contrôle de qualité du service, s’assure du réassort du matériel, vérifie l’intégrité du matériel, vérifie les dates de péremption, sait lancer une calibration et un préchauffage du tube, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Respecter les normes, les procédures et les codes de bonne pratique",
+      "indicateur": "Connaît les normes d’utilisation du matériel, remet le matériel en ordre, remet le matériel en état pour une utilisation future, manipule avec précaution le matériel afin de ne pas l’endommager, …",
+      "essentielle": false
+     }
+    ]
+   },
+   {
+    "titre": "Concevoir les modalités de réalisation des examens et/ou traitements sur base de la prescription médicale",
+    "coeur": false,
+    "capacites": [
+     {
+      "texte": "Collecter l’ensemble des données liées au patient, à sa ou ses pathologies et à l’examen prescrit",
+      "indicateur": "Collecte des informations exactes, vérifie l’identité du patient, localise la douleur, la plainte, s’assure de la latéralité, pose des questions quant à la date du traumatisme, les antécédents, les allergies éventuelles, consulte la demande d’examen, comprend le vocabulaire et les abréviations de la demande d’examen, recherche les C/I, toutes les données sont investiguées (poids, taille, âge, renseignements spécifiques, …), complète les informations manquantes, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Etablir la liste des interventions spécifiques en utilisant les normes et les protocoles",
+      "indicateur": "Établi son intervention conformément aux règles générales de base, encode le bon patient, vérifie le bon fonctionnement de l’appareillage, vérifie l’intégrité du matériel, prévoit du matériel pour le confort et la sécurité du patient, réfléchit au canevas d’examen en lien avec la pathologie, prévoit le matériel de radioprotection, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Evaluer la pertinence de son analyse, et proposer d’éventuels réajustements",
+      "indicateur": "Complète les informations manquantes, fait des liens entre plaintes - demande - pathologie recherchée - techniques spécifiques, vérifie la cohérence entre demande et pathologie, capable d’exprimer et d’argumenter avec pertinence sa position, son avis, vérifie la cohérence entre les 2, établit des liens entre les données (fonction cardiaque, médicaments à stopper…),",
+      "essentielle": false
+     }
+    ]
+   },
+   {
+    "titre": "Assurer une communication professionnelle",
+    "coeur": false,
+    "capacites": [
+     {
+      "texte": "Transmettre oralement et/ou par écrit les données pertinentes",
+      "indicateur": "Transmet les infos utiles pour le bon déroulement de l’examen, rapidité de la transmission des infos urgentes, complète les données du dossier informatisé, réalise une anamnèse complète, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Utiliser les outils de communication existants",
+      "indicateur": "Manipule avec aisance le matériel informatique dans la transmission de ses images, connaît et utilise le Picture Archiving and Communication System, contacte la personne de référence en cas de problème, connaît le téléphone de l ‘ARCA, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Collaborer avec l’équipe pluridisciplinaire",
+      "indicateur": "Respecte les directives reçues, utilise un langage professionnel, rapporte les informations pertinentes, écoute sans interrompre, se mêle à la vie de l’équipe tout en gardant sa place d’étudiant, évite de travailler sans supervision, reste actif, interroge l’équipe à bon escient, gère un ordre médical oral, propose spontanément de l’aide quand équipe est en difficulté, cherche à faire quelque chose d’utile, témoigne de son désir d’aider…",
+      "essentielle": false
+     },
+     {
+      "texte": "Développer des modes de communication adaptés au contexte rencontré",
+      "indicateur": "Se présente, signale sa fonction d’étudiant, porte son badge d’identification, utilise un langage correct, ne coupe pas la parole, n’intervient pas dans des conversations privées, démontre de la considération pour le patient et son entourage, met le patient en confiance, est chaleureux et aimable, frappe à la porte, refuse une relation de copinage, vouvoie le patient, est capable de recadrer un patient qui a un comportement inadéquat, utilise un vocabulaire précis et adapté au patient, le discours est structuré et cohérent,… Erreur grave : agressivité, ...",
+      "essentielle": true
+     }
+    ]
+   },
+   {
+    "titre": "Effectuer les divers examens et participer aux traitement repris dans la liste d'actes autorisés",
+    "coeur": true,
+    "capacites": [
+     {
+      "texte": "Préparer le patient en vue de l’examen ou du traitement",
+      "indicateur": "Est attentif au niveau du déshabillage en lien avec la demande, cible les artéfacts en fonction de la zone à examiner, procure une blouse si nécessaire, repère les signes de douleur, de fatigue, respecte la douleur, adopte une position ergonomique pour le patient et pour lui-même, utilise les techniques de manutention, vérifie l’état d’hygiène du patient, annonce et explique systématiquement tous les actes et le déroulement de ceux-ci, le contenu du message est correct et délivré au moment opportun, précise la durée de l’examen, ne laisse pas de questions sans réponse, utilise un vocabulaire précis et adapté au patient, le discours est structuré et cohérent, (Part des conceptions et de la réalité du patient pour expliquer les examens, vérifie la bonne préparation du patient, tient compte des circonstances, … Erreur grave : se trompe de patient et/ou d’examen et/ou de latéralité",
+      "essentielle": true
+     },
+     {
+      "texte": "Adapter sa prise en charge à l’état du patient et à sa capacité de collaborer",
+      "indicateur": "Se soucie de l’état de bien-être physique et psychique du patient, sollicite l’aide d’un collègue pour déplacer ou manipuler un patient, respecte l’autonomie du patient, garde son calme, réagit judicieusement si le patient manifeste des pleurs, des cris, de la panique, s’abstient de juger, tient compte des demandes et des plaintes du patient, est capable de recadrer un patient qui a un comportement inadéquat, porte des gants à bon escient, adapte son matériel en fonction de l’état d’hygiène observé en cabine, respecte la procédure en cas de patient en isolement, accompagne le patient durant l’examen si besoin, informe si nécessaire la famille, adapte les consignes spécifiquement au patient et à l’examen, … Évaluation de la compréhension du patient. Vérifie le degré de compréhension du patient, s’inquiète de savoir s’il a compris les conseils, évalue, vérifie, valide les connaissances du patient sur son motif d’examen, met à la disposition des brochures, dépliants, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Préparer, réaliser et surveiller l’administration de substances médicamenteuses à but diagnostique et/ou thérapeutique",
+      "indicateur": "Vérifie le nom, le dosage et la voie d’administration pour les médicaments/contraste à administrer par voie orale ou voie veineuse, connaît le principe actif du médicament administré chez le patient, en connaît ses contre-indications ainsi que les effets secondaires ou indésirables, préparation du matériel nécessaire, respect et maîtrise des techniques d’injection, vérifie s’il n’y a pas d’extravasation, utilisation de l’injecteur, élimination adéquate du matériel, … Erreur grave : erreur de préparation et/ou d’administration de radiopharmaceutiques/produits de contraste/médicaments. Erreur d’hygiène et/ou d’asepsie",
+      "essentielle": true
+     },
+     {
+      "texte": "Contrôler, préparer et utiliser les appareils requis",
+      "indicateur": "Vérifie le bon fonctionnement de l’appareillage, vérifie l’intégrité du matériel, vérifie les paramètres techniques, prépare le matériel pour le confort et la sécurité du patient, prépare le matériel de radioprotection , prépare la table, maîtrise la procédure de la prestation à réaliser, effectue la prestation avec précision et dans son intégralité, sélectionne le programme à appliquer dans sa check-list, tient compte des appareillages du patient, précise la position, connaît les commandes et paramètres d’acquisition, est capable d’organiser les actions à mener dans la prise en charge du programme et de justifier l’ordre et les priorités, le centrage laser est rigoureux, surveillance des appareillages (gating, etc.), programme et réalise les spires ( à blanc, artériel, veineux, tardif, angio), fait passer aux toilettes avant l’examen si nécessaire, respect de l’ordre des spires en lien avec le déroulement de l’examen, ), maîtrise les commandes, des paramètres d’acquisitions, positionnement correct des spires sur base de repères anatomiques, respect du temps du métabolisme, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Assurer le suivi de l’examen : surveillance et conseils",
+      "indicateur": "Vérifie si les informations sont transmises au radiologue, attend l’autorisation pour libérer le patient, suit les consignes pour le suivi de l’examen (si patient interne ou externe), vérifie si le patient a intégré les consignes de suivi de l’examen afin de les mettre en pratique, donne des conseils personnalisés, est prudent et réservé dans les infos relatives aux résultats, donne des conseils d’hydratation, vérifie les traitements en cours (débit de perfusion, pousse seringue) , tarifie l’examen, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Assister le médecin lors de techniques invasives, d’examens ou de traitements particuliers",
+      "indicateur": "Participe au positionnement du patient lors d’examens très spécifiques, propose son aide au radiologue et/ou technologue, réagit en cas de malaise d’un patient, aide à la gestion des patients agités, participe sur demande au positionnement et à la contention de patients pédiatriques, réagit adéquatement en cas de manifestations allergiques, d’hypotension, de malaise vagal, de douleur, de claustrophobie, réagit adéquatement en cas de dysfonctionnement d’appareillage d’imagerie, mais aussi médicaux (pompe à perfusion), …",
+      "essentielle": false
+     }
+    ]
+   },
+   {
+    "titre": "Assurer une qualité d'image interprétable par le médecin",
+    "coeur": false,
+    "capacites": [
+     {
+      "texte": "Participer au contrôle de qualité de la chaîne d’acquisition d’images",
+      "indicateur": "Vérifie les critères de réussite (limites d’acquisition, artéfacts, annotations, …), connaît les procédures de mise sous/hors tension de l’appareillage, assure la sécurité des équipements, connaît les procédures de calibration/préchauffage, sait remédier aux artéfacts, est capable d’expliquer la procédure du contrôle de qualité et le but de cette manœuvre, …",
+      "essentielle": false
+     },
+     {
+      "texte": "Traiter les images obtenues",
+      "indicateur": "Réalise le post-processing, maîtrise les outils informatiques, adapte le fenêtrage, vérifie les critères de réussite : bon plan de coupe pour les reconstructions, contraste, zoom, positionnement sur base de l’anatomie, indexations des clichés ou annotations, explicite et justifie les traitements d’images qu’il devra réaliser, créativité, ajuste en fonction des désidératas, ….",
+      "essentielle": false
+     }
+    ]
+   },
+   {
+    "titre": "Veiller à la sécurité",
+    "coeur": true,
+    "capacites": [
+     {
+      "texte": "Apprécier les risques spécifiques",
+      "indicateur": "Est capable de citer les règles de sécurité et de radioprotection vues au cours, les comprend et les justifie, est rigoureux sur les limites d’acquisition, se renseigne sur le matériel de radioprotection mis à sa disposition, connaît la procédure à suivre pour prendre en charge des patients infectés, connaît la procédure d’élimination des déchets infectés ou coupants, …",
+      "essentielle": true
+     },
+     {
+      "texte": "Appliquer les mesures de sécurité et de radioprotection",
+      "indicateur": "Utilise le matériel de radioprotection, applique les règles de distance de sécurité, calcul de doses pharmaceutiques selon la prescription médicale( produit de contraste iodé), respecte la prescription médicale, gestes sont réalisés avec dextérité, règles de traçabilité sont respectées, respecte l’asepsie lorsqu’il manipule du matériel stérile, prévient les accidents, porte des gants lorsque cela est requis, désinfecte les surfaces, élimine le matériel de manière ad hoc, vérifie le nom, respecte les précautions pour les mobilisations, respecte les règles d’hygiène générale, d’hygiène des mains, prévention des accidents, des chutes, vérifie le risque de grossesse, limite le nombre de personnes en salle, ferme les portes, …",
+      "essentielle": true
+     },
+     {
+      "texte": "Informer les patients et les différents partenaires sur les risques et les effets des rayons ionisants",
+      "indicateur": "Sur base de ses connaissances théoriques en rapport avec le cours de radioprotection et contrôle de qualité : donne les informations nécessaires au patient et/ou entourage sur les effets des rayonnements ionisants, …",
+      "essentielle": false
+     }
+    ]
+   }
+  ]
+ },
+ "tim_jury": {
+  "titre": "Grille du jury — parcours de stage (TIM)",
+  "type": "domaines",
+  "sur": 20,
+  "niveaux": [
+   {
+    "code": "complete",
+    "libelle": "Présence complète",
+    "part": 1
+   },
+   {
+    "code": "partielle",
+    "libelle": "Présence partielle",
+    "part": 0.8
+   },
+   {
+    "code": "faible",
+    "libelle": "Présence faible",
+    "part": 0.5
+   },
+   {
+    "code": "absente",
+    "libelle": "Absence du critère",
+    "part": 0
+   },
+   {
+    "code": "na",
+    "libelle": "Non applicable",
+    "part": null
+   }
+  ],
+  "domaines": [
+   {
+    "titre": "Maîtrise des connaissances",
+    "poids": 15,
+    "criteres": [
+     "Description des fondamentaux",
+     "Exactitude",
+     "Vocabulaire spécifique",
+     "Complétude",
+     "Pertinence"
+    ],
+    "items": [
+     "Retranscription et compréhension de la prescription médicale",
+     "Collecte des données sucsinte en rapport avec l'examen réalisé",
+     "Descrition patient et préparation (physique et psychologique du patient",
+     "Description de la réalisation de l'examen"
+    ]
+   },
+   {
+    "titre": "Capacité d'analyse et de réflexion",
+    "poids": 40,
+    "criteres": [
+     "Capacité à établir des liens",
+     "Justification et argumentation",
+     "Esprit critique",
+     "Pertinence"
+    ],
+    "items": [
+     "L'examen réalisé correspond-il à ce qui a t'a été enseigné ? Expliquez les différences, explicitez votre réflexion par rapport à la pertinence de celles-ci",
+     "La rapioprotection est-elle optimale ? Oui, non, pourquoi ?",
+     "Quelles ont été mes diffiucultés pour réaliser/comprendre l'examen ?",
+     "Capacité à répondre aux questions du Jury ?"
+    ]
+   },
+   {
+    "titre": "Développement professionnel et implication",
+    "poids": 40,
+    "criteres": [
+     "Capacité à établir des liens",
+     "Justification et argumentation",
+     "Esprit critique",
+     "Pertinence"
+    ],
+    "items": [
+     "Inscription et motivations",
+     "Mon parcours au sein de la HELB/IIP Ilya Prigogine",
+     "Bilan: aujourdhui - Quels sont tes atouts/points forts ?",
+     "Bilan: aujourdhui -Quels sont tes points à améliorer et quelles sont les statégies pour les combler ?"
+    ]
+   },
+   {
+    "titre": "Respect des consignes et qualité de l’expression écrite (PPT)",
+    "poids": 5,
+    "criteres": [
+     "Appréciation"
+    ],
+    "items": [
+     "Clarté et lisibilité du PPT : Orthographe, grammaire et syntaxe correctes",
+     "Pertinence : rédaction est précise, fluide et adaptée au contexte académique",
+     "Respect du format demandé : concision, structure du texte, références académiques.",
+     "Toutes les parties sont présentes : Parcours dans la section (inscription, motivation, descriptif du parcours et interractions, bilan aujourd'hui) Présentation des cas cliniques IRM, CT, MN)"
+    ]
+   }
+  ],
+  "descriptifs": [
+   "Maîtrise des connaissances",
+   "Description des concepts fondamentaux : Capacité à expliquer et utiliser les notions clés.",
+   "Exactitude : les définitions, les explications et les calculs sont corrects, ne comportent pas d’erreur",
+   "Utilisation correcte du vocabulaire spécifique : Emploi approprié des termes techniques et académiques.",
+   "Complétude : Tous les aspects essentiels du sujet sont présents dans la réponse.",
+   "Pertinence : Toutes les informations données sont en lien direct avec la question posée et sont proposées avec un niveau de précision suffisant",
+   "Capacité d’analyse et de réflexion",
+   "Capacité à établir des liens : Mise en relation des concepts et application dans des contextes variés.",
+   "Justification et argumentation : Défense d’une idée avec des preuves et des raisonnements logiques.",
+   "Esprit critique : Capacité à évaluer des sources, discuter des limites d’un modèle.",
+   "Pertinence : Les arguments sont justifiés en lien avec le sujet de l’analyse ou de la réflexion et ils sont appuyés sur des sources fiables",
+   "Qualité de l’expression écrite et respect des consignes",
+   "Clarté et lisibilité : Orthographe, grammaire et syntaxe correctes.",
+   "Respect du format demandé : Nombre de mots, structure du texte, références académiques.",
+   "Respect des délais et des consignes : Remise dans les temps, conformité aux attentes du sujet.",
+   "Complétude : Toutes les consignes sont respectées (ex. longueur, références)",
+   "Pertinence : La rédaction est précise, fluide et adaptée au contexte académique"
+  ]
+ }
+}

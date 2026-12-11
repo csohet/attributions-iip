@@ -74,7 +74,7 @@ export default function FichesEvaluation({ annee, domaine }) {
             })}
           </div>);
       })}
-      {edite && <EditerFiche annee={annee} domaine={domaine} {...edite} rempliPar={d.rempli_par} onFermer={ok => { setEdite(null); if (ok) charger(); }} />}
+      {edite && <EditerFiche annee={annee} domaine={domaine} {...edite} rempliPar={d.rempli_par} grilles={d.grilles || []} onFermer={ok => { setEdite(null); if (ok) charger(); }} />}
     </div>
   );
 }
@@ -107,17 +107,17 @@ function Responsables({ s, domaine, comptes, recharger }) {
   );
 }
 
-function EditerFiche({ annee, domaine, ue, fiche, modele, rempliPar, onFermer }) {
+function EditerFiche({ annee, domaine, ue, fiche, modele, rempliPar, grilles = [], onFermer }) {
   const coursDefaut = fiche?.cours_code || ue.cours.find(c => c.acquis.length)?.cours_code || ue.cours[0]?.cours_code || '';
   const [f, setF] = useState(() => ({ intitule: fiche?.intitule || modele?.intitule || '', rempli_par: fiche?.rempli_par || modele?.rempli_par || '',
-    moment: fiche?.moment || modele?.moment || '', sur: fiche?.sur ?? 20, poids: fiche?.poids ?? 1, cours_code: coursDefaut }));
+    moment: fiche?.moment || modele?.moment || '', sur: fiche?.sur ?? 20, poids: fiche?.poids ?? 1, cours_code: coursDefaut, grille: fiche?.grille || '' }));
   const [crit, setCrit] = useState(() => new Map((fiche?.criteres || []).map(c => [c.aa_code, { poids: c.poids, consigne: c.consigne || '' }])));
   const [envoi, setEnvoi] = useState(false);
   const acquis = ue.cours.find(c => c.cours_code === f.cours_code)?.acquis || [];
   const maj = (k, v) => setF(x => ({ ...x, [k]: v }));
   const cocher = (aa, oui) => setCrit(m => { const n = new Map(m); if (oui) n.set(aa, { poids: 1, consigne: '' }); else n.delete(aa); return n; });
   const majCrit = (aa, k, v) => setCrit(m => { const n = new Map(m); n.set(aa, { ...n.get(aa), [k]: v }); return n; });
-  const pret = f.intitule.trim() && f.rempli_par && f.cours_code && crit.size;
+  const pret = f.intitule.trim() && f.rempli_par && f.cours_code && (crit.size || f.grille);
   const enregistrer = async () => {
     setEnvoi(true);
     const criteres = acquis.filter(a => crit.has(a.aa_code)).map(a => ({ aa_code: a.aa_code, ...crit.get(a.aa_code) }));
@@ -130,7 +130,7 @@ function EditerFiche({ annee, domaine, ue, fiche, modele, rempliPar, onFermer })
   return (
     <Fenetre icone={IconClipboardList} titre={fiche ? `Fiche « ${fiche.intitule} »` : 'Nouvelle fiche'} sous={`UE ${ue.ue_num} — ${ue.ue_nom}`} large="grande" onFermer={() => onFermer(false)}
       pied={<>
-        <span className="text-second text-slate-500 min-w-0">{pret ? '' : 'Nommez la fiche, dites qui la remplit et cochez au moins un acquis.'}</span>
+        <span className="text-second text-slate-500 min-w-0">{pret ? '' : 'Nommez la fiche, dites qui la remplit et cochez au moins un acquis (ou choisissez une grille).'}</span>
         <button className="bouton bouton-fort" disabled={!pret || envoi} onClick={enregistrer}>Enregistrer</button>
       </>}>
       <div className="space-y-4 text-sm">
@@ -150,6 +150,14 @@ function EditerFiche({ annee, domaine, ue, fiche, modele, rempliPar, onFermer })
             <label className="space-y-1 col-span-2"><span className="block text-slate-600">Poids dans le carnet</span>
               <input className="controle w-full" inputMode="decimal" value={f.poids} onChange={e => maj('poids', e.target.value)} /></label>
           </div>
+          {!!grilles.length && (
+            <label className="space-y-1 sm:col-span-2"><span className="block text-slate-600">Grille à niveaux (facultative)</span>
+              <select className="controle w-full" value={f.grille} disabled={!!fiche?.notees} onChange={e => maj('grille', e.target.value)}>
+                <option value="">— Aucune : une note par acquis —</option>
+                {grilles.map(g => <option key={g.cle} value={g.cle}>{g.titre}</option>)}
+              </select>
+              {f.grille && <span className="block text-second text-slate-500">L’évaluateur coche un niveau par ligne ; Lucie calcule la note suggérée, il fixe sa note sur 20. Les acquis cochés ci-dessous (facultatifs) reçoivent cette note dans le carnet.</span>}
+            </label>)}
           <label className="space-y-1 sm:col-span-2"><span className="block text-slate-600">Cours qui porte la note</span>
             <select className="controle w-full" value={f.cours_code} disabled={!!fiche?.notees} onChange={e => { maj('cours_code', e.target.value); setCrit(new Map()); }}>
               {ue.cours.map(c => <option key={c.cours_code} value={c.cours_code}>{c.cours_code} — {c.cours_nom}{c.acquis.length ? '' : ' (aucun acquis lié)'}</option>)}

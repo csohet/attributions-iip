@@ -11,7 +11,7 @@ import { informer, saisir } from '../lib/dialogue.jsx';
    place OU lui envoie un lien (sans compte, 60 jours). La note va dans le carnet du cours. Lu dans Lucie comme dans l'espace
    enseignant (par le relais). */
 const fr = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
-const remplie = f => f.criteres.length > 0 && f.criteres.every(c => c.note);
+const remplie = f => (f.grille ? f.grille.reponse?.attribuee != null : f.criteres.length > 0 && f.criteres.every(c => c.note));
 
 function LienMaitre({ stage, fiche, onFait }) {
   const [envoi, setEnvoi] = useState(false);
@@ -104,6 +104,9 @@ export default function MesStages() {
                       {s.lieu.adresse && <div className="text-second text-slate-500">{s.lieu.adresse}</div>}
                       <div><span className="text-slate-500">Période :</span> {s.debut ? `du ${fr(s.debut)} au ${fr(s.fin)}` : 'à fixer'}{s.heures_prevues ? ` · ${s.heures_prevues} h prévues` : ''}</div>
                       <Heures stage={s} onFait={charger} />
+                      {s.note_stage && <div className="flex items-center gap-2"><span className="text-slate-500">Note du stage :</span> <b>{String(s.note_stage.note).replace('.', ',')} / 20</b>
+                        <PastilleEtat etat={s.note_stage.valide ? 'reussi' : 'corriger'}>{s.note_stage.valide ? 'validé' : s.note_stage.mention === 'EG' ? 'non validé — erreur grave' : 'non validé'}</PastilleEtat>
+                        <span className="text-second text-slate-500">{s.note_stage.par.length > 1 ? 'moyenne maître de stage et superviseur' : 'une seule grille'}</span></div>}
                       {s.etudiant.email && <div><span className="text-slate-500">Étudiant :</span> <span className="select-all">{s.etudiant.email}</span></div>}
                     </div>
                     <div className="space-y-1">
