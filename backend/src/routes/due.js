@@ -1555,7 +1555,7 @@ const STYLE_DUE = `<style>
   .case { font-size: 7.5pt; color: #94a3b8; white-space: nowrap; display: inline-flex; align-items: center; gap: 1.2mm; }
   .case.on { color: #1B2B4B; font-weight: 700; }
   /* LA CASE SE DESSINE, ELLE NE S'ÉCRIT PAS : deux glyphes (☐, ■) n'ont jamais la même taille ; un carré de 2,6 mm, vide ou plein. */
-  .boite { display: inline-block; width: 2.6mm; height: 2.6mm; border: 0.25mm solid currentColor; box-sizing: border-box; flex: none; }
+  .boite { display: inline-block; width: 3.4mm; height: 3.4mm; border: 0.25mm solid currentColor; box-sizing: border-box; flex: none; }
   .case.on .boite { background: #1B2B4B; border-color: #1B2B4B; }
   .intro-prog { font-style: italic; color: #4b5563; margin: 0 0 1mm; }
   .sous-t { font-weight: 700; color:#1B2B4B; font-size: 10pt; margin: 2.5mm 0 1mm; }
