@@ -1208,13 +1208,7 @@ function grillesCriteres(auto, c, unique, prog = { nums: new Map(), total: 0 }) 
     /* UNE COLONNE : l'acquis en bande (ses sous-points en puces), puis le chapeau — « Pour atteindre le seuil de réussite, l'étudiant sera
        capable… » — qui ouvre ses critères, en italique, et les critères dessous. */
     let html = '<table class="doc crit"><tr><th>Critères<div class="def">l’AA contextualisée par le point du programme : l’étudiant est capable concrètement de…</div></th></tr>';
-    /* UN CRITÈRE QUI EST LE POINT DU PROGRAMME TEL QUEL NE SE RECOPIE PAS : on renvoie à son numéro (« points 1 à 7 », « tous les
-       points du programme »). Un critère reformulé s'écrit en entier, avec le numéro du point dont il vient. */
-    const plage = ns => {
-      const v = [...new Set(ns)].sort((a, b) => a - b); const r = [];
-      for (let k = 0; k < v.length; k++) { let j = k; while (j + 1 < v.length && v[j + 1] === v[j] + 1) j++; r.push(j > k + 1 ? `${v[k]} à ${v[j]}` : j === k + 1 ? `${v[k]}, ${v[j]}` : `${v[k]}`); k = j; }
-      return r.join(', ');
-    };
+    /* UN CRITÈRE QUI EST LE POINT DU PROGRAMME TEL QUEL NE SE RECOPIE PAS : on renvoie à son numéro (ses numéros en pastilles). Un critère reformulé s'écrit en entier, avec le numéro du point dont il vient. */
     for (let i = 0; i < ls.length;) {
       const aa = ls[i].aa_code; const groupe = [];
       while (i < ls.length && ls[i].aa_code === aa) groupe.push(ls[i++]);
@@ -1231,7 +1225,8 @@ function grillesCriteres(auto, c, unique, prog = { nums: new Map(), total: 0 }) 
       }
       if (renvois.length) {
         const tous = prog.total && new Set(renvois).size === prog.total;
-        html += `<tr><td class="crit-renvoi">${tous ? `Tous les points du programme (1 à ${prog.total})` : `Point${new Set(renvois).size > 1 ? 's' : ''} du programme ${plage(renvois)}`}</td></tr>`;
+        const pastilles = [...new Set(renvois)].sort((x, y) => x - y).map(k => `<span class="num-pt">${k}</span>`).join('');
+        html += `<tr><td class="crit-renvoi"><span class="fleche">→</span> Évalué au travers des points du programme ${pastilles}${tous ? ' <span class="tous">(tous)</span>' : ''}</td></tr>`;
       }
       for (const { l, n } of ecrits) html += `<tr><td>${n ? `<span class="num-pt">${n}</span>` : ''}${cellule(l.point)}</td></tr>`;
     }
@@ -1529,6 +1524,9 @@ const STYLE_DUE = `<style>
   .crit .crit-ch { font-style: italic; color: #475569; margin-bottom: 1mm; }
   .num-pt { display: inline-block; min-width: 4.2mm; margin-right: 1.5mm; padding: 0 0.8mm; border-radius: 1mm; background: #EEF2F7; color: #16406A; font-weight: 700; font-size: 8pt; text-align: center; }
   .crit-renvoi { font-weight: 600; color: #16406A; }
+  .crit-renvoi .fleche { color: #05B7E6; font-weight: 700; margin-right: 1mm; }
+  .crit-renvoi .num-pt { margin: 0 0.8mm 0 0; }
+  .crit-renvoi .tous { font-weight: 400; color: #64748B; }
   .sous-aa { margin-top: 0.8mm; list-style: '– '; }
   .sous-aa .serre { list-style: '· '; }
   .puce { display:inline-block; border:0.25mm solid #C9A227; border-radius:2mm;
