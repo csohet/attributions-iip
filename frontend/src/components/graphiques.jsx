@@ -152,7 +152,7 @@ export function TrainEtapes({ etapes = [], choisie = null, onChoisir = null, cla
   const iCourant = etapes.findIndex(e => (choisie != null ? choisie === cleDe(e) : e.etat === 'courant'));
   const prochaine = onChoisir && suivant && iCourant >= 0 ? etapes.slice(iCourant + 1).find(e => !e.desactive) : null;
   return (
-    <span className="inline-flex items-center gap-3 flex-nowrap max-w-full">
+    <span className="inline-flex items-center gap-3 flex-nowrap max-w-full min-w-0">
     <span className={`train-etapes ${className}`} role="list">
       {etapes.map((e, i) => {
         const k = e.cle || e.libelle;
