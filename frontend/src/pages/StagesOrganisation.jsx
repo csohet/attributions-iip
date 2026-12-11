@@ -41,9 +41,10 @@ const ETAPES = [
   [3, 'Les pièces', 'Avant le premier jour (RDE art. 51 et 55) : autorisation, convention signée, visite médicale du CESI (fiche → Santé), casier de moins de six mois, vaccination.'],
   [4, 'Les conventions', 'Une seule source : le registre des conventions. On y dépose la convention d’un stage, la direction la signe d’un clic, et la date « convention signée » du stage s’en déduit.'],
   [5, 'Le suivi', 'L’état se déduit des pièces et des dates : à préparer, prêt, en cours, terminé. Seuls « rompu » et « annulé » se posent à la main, dans la fiche. Les visites et les trajets du superviseur se lisent ici.'],
-  [6, 'Évaluation et heures', 'Les heures effectuées face au minimum de la section et l’attestation de stages (R-06) de chaque étudiant ; puis les fiches d’évaluation (superviseur, maître de stage par lien) qui versent leurs notes dans le carnet.'],
+  [6, 'Les heures', 'Les heures effectuées face au minimum de la section et l’attestation de stages (R-06) de chaque étudiant.'],
+  [7, 'Fiches d’évaluation', 'Les fiches de chaque UE de stage — notes par acquis ou grilles à niveaux (capacités, jury) — remplies par le superviseur et par le maître de stage (lien) ; leurs notes vont dans le carnet du cours.'],
 ];
-const ANCIENNES = { ensemble: 5, pieces: 3, lot: 2, propositions: 2, trajets: 5, fiches: 6 };
+const ANCIENNES = { ensemble: 5, pieces: 3, lot: 2, propositions: 2, trajets: 5, fiches: 7 };
 
 export default function StagesOrganisation({ annee }) {
   const [etape, setEtape] = useState(() => {
@@ -122,6 +123,7 @@ export default function StagesOrganisation({ annee }) {
           {etape === 4 && <EtapeConventions stages={stages} lieux={lieux} recharger={charger} />}
           {etape === 5 && <EtapeSuivi stages={stages} annee={annee} />}
           {etape === 6 && <EtapeHeures stages={stages} annee={annee} />}
+          {etape === 7 && <div className="p-4"><FichesEvaluation annee={annee} domaine="stage" /></div>}
         </div>}
         {/* un seul « Étape suivante », en bas ; revenir en arrière se fait par la frise. */}
         {/* « Étape suivante » est au bout du train, en haut. */}
@@ -296,7 +298,6 @@ async function attestationStages(etudId) {
 /* 6. ÉVALUATION ET HEURES — par étudiant : les heures de ses stages de l'année, son cumul (toutes années) face au minimum de
    sa section ; puis les fiches d'évaluation des UE de stage. */
 function EtapeHeures({ stages, annee }) {
-  const [vue, setVue] = useState('heures');
   const parEtud = new Map();
   for (const s of stages) {
     if (['annule', 'rompu'].includes(s.etat)) continue;
@@ -307,10 +308,7 @@ function EtapeHeures({ stages, annee }) {
   }
   const liste = [...parEtud.values()].sort((a, b) => a.nom.localeCompare(b.nom));
   return (<>
-    <div className="px-4 pt-3 flex gap-1 border-b" style={{ borderColor: 'var(--menu-bord)' }}>
-      {[['heures', 'Les heures'], ['fiches', 'Les fiches d’évaluation']].map(([k, l]) => <button key={k} onClick={() => setVue(k)} className={`onglet-page ${vue === k ? 'onglet-page-actif' : ''}`}>{l}</button>)}
-    </div>
-    {vue === 'fiches' ? <div className="p-4"><FichesEvaluation annee={annee} domaine="stage" /></div> : !liste.length ? <p className="px-4 py-3 text-sm text-slate-500 m-0">Aucun stage.</p> : (
+    {!liste.length ? <p className="px-4 py-3 text-sm text-slate-500 m-0">Aucun stage.</p> : (
       <Tableau dense>
         <TableauEntete><Th>Étudiant</Th><Th>Section</Th><Th align="droite">Stages</Th><Th align="droite">Heures effectuées / prévues ({annee})</Th><Th align="droite">Cumul / minimum</Th><Th>À noter</Th><Th /></TableauEntete>
         <tbody>{liste.map(e => {
