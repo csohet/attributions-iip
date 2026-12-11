@@ -170,7 +170,7 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
     .map(s => [s, ues.filter(u => u.section === s)]);
 
   return (
-    <Fenetre icone={IconFileText} titre="Import des dossiers pédagogiques FWB" large="moyenne" onFermer={onClose}
+    <Fenetre icone={IconFileText} titre="Import des dossiers pédagogiques FWB" large="pleine" onFermer={onClose}
       pied={<>
         <span />
         {!resultats && (
