@@ -411,6 +411,31 @@ export async function remplirModeleOfficiel(d) {
     x = ecrireCellule(x, 17, 2, 2, cles.map(k => String(tot[k])).join('\n'));
   }
 
+  // Attributions du Doc12 précédent : sa date et son total par classification et TC/TL.
+  if (d.precedent) {
+    x = remplacer(x, cellule(x, 17, 0, 1), DATE, d.precedent.date || d.dernier_doc12);
+    const tp = {};
+    for (const a of d.precedent.attributions || []) {
+      const cle = `${a.cla || '—'}|${a.tctl || '—'}`;
+      tp[cle] = (tp[cle] || 0) + (Number(a.nb_periodes) || 0);
+    }
+    const kp = Object.keys(tp);
+    if (kp.length) {
+      x = ecrireCellule(x, 17, 2, 3, kp.map(k => k.split('|')[0]).join('\n'));
+      x = ecrireCellule(x, 17, 2, 4, kp.map(k => k.split('|')[1]).join('\n'));
+      x = ecrireCellule(x, 17, 2, 5, kp.map(k => String(tp[k])).join('\n'));
+    }
+  }
+
+  // Les signatures (optionnelles) : les noms du membre et du directeur, sans date ni signature.
+  x = remplacer(x, cellule(x, 19, 2, 1), /NOM\s*:\s*([….]+)/, d.prof_nom ? ` ${String(d.prof_nom).toUpperCase()} ` : null);
+  x = remplacer(x, cellule(x, 19, 2, 1), /Prénom\s*:\s*([….]+)/, d.prof_prenom ? ` ${d.prof_prenom} ` : null);
+  if (d.directeur) {
+    x = remplacer(x, cellule(x, 19, 2, 2), /NOM\s*:\s*([….]+)/, ` ${d.directeur.nom} `);
+    x = remplacer(x, cellule(x, 19, 2, 2), /Prénom\s*:\s*([….]+)/, ` ${d.directeur.prenom} `);
+    x = remplacer(x, cellule(x, 19, 2, 2), /Qualité\s*:\s*([….]+)/, ` ${d.directeur.qualite} `);
+  }
+
   // Origine de l'événement : les MDP remplacés
   (d.oe_slots || []).slice(0, 4).forEach((o, i) => {
     if (!o) return;

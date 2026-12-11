@@ -27,6 +27,21 @@ function dateFr(iso) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso);
 }
 
+/** Les diplômes de la fiche (liste des titres), dans leur ordre. */
+function titresFiche(profId) {
+  try { return db.prepare('SELECT intitule FROM titre_capacite WHERE professeur_id = ? AND COALESCE(TRIM(intitule), \'\') <> \'\' ORDER BY ordre, id').all(profId).map(t => t.intitule.trim()); }
+  catch { return []; }
+}
+/** Le directeur de l'année (fonctions du personnel), pour le bloc du Pouvoir organisateur. */
+function signataireEA12(annee) {
+  try {
+    const d = db.prepare(`SELECT p.prenom, p.nom FROM personnel_mission m JOIN professeur p ON p.id = m.professeur_id
+      WHERE m.annee_scolaire = ? AND m.fonction LIKE 'Directeur%' AND m.fonction NOT LIKE '%adjoint%' LIMIT 1`).get(annee);
+    if (d) return { nom: String(d.nom || '').toUpperCase(), prenom: String(d.prenom || '').trim().split(/\s+/)[0], qualite: 'Directeur' };
+  } catch { /* */ }
+  return null;
+}
+
 // Construit l'objet `data` attendu par le générateur à partir de la base.
 export function construireDataEA12(ea12Row, donnees) { return construireData(ea12Row, donnees); }
 function construireData(ea12Row, donnees) {
@@ -36,6 +51,8 @@ function construireData(ea12Row, donnees) {
   // Attributions du prof pour l'année, agrégées par (codification, cours, type)
   const lignes = db.prepare(`
     SELECT codification_unite, nom_cours, type_cours, niveau, MIN(section) AS section,
+           MIN(ue_num) AS ue_num, MIN(code_cours) AS code_cours,
+           GROUP_CONCAT(DISTINCT section || '#' || COALESCE(num_organisation, 1)) AS orgs,
            CASE WHEN UPPER(COALESCE(cours_ept_ad, '')) = 'EPT' THEN 1 ELSE 0 END AS ept,
            SUM(COALESCE(total_attribue_professeur, periodes_attribuees, 0)) AS periodes
     FROM v_attribution_complete v
@@ -51,9 +68,33 @@ function construireData(ea12Row, donnees) {
 
   // Déterminer TC/TL : tout TC sauf si la section du prof est de niveau Master -> TL.
   // (règle IIP validée : tout le supérieur est TC, Master = TL)
+  /* CE QUE LUCIE SAIT DE CHAQUE LIGNE (circ. 9760) : nommée ou non (nominations encodées : même UE, même cours ou toute
+     l'UE), la période réelle de ses organisations (Dates des UE), et donc la situation administrative — D nommé, sinon S
+     au-delà de 15 semaines, I en deçà — et la période d'occupation, qui ne se donne qu'aux temporaires. Le titre : R, D si
+     la dérogation est cochée, BAESI pour une UE de l'AeSI quand la fiche n'a pas de titre (circ. 9706). */
+  let noms = [];
+  try { noms = db.prepare('SELECT ue_num, cours_code FROM nomination_definitive WHERE professeur_id = ? AND actif = 1').all(ea12Row.professeur_id); } catch { noms = []; }
+  const nommee = l => noms.some(n => Number(n.ue_num) === Number(l.ue_num) && (!n.cours_code || n.cours_code === l.code_cours));
+  const dates = l => {
+    let d = null, f = null;
+    for (const o of String(l.orgs || '').split(',').filter(Boolean)) {
+      const i = o.lastIndexOf('#');
+      const r = db.prepare('SELECT date_debut, date_fin FROM organisation_ue WHERE ue_num = ? AND section = ? AND annee_scolaire = ? AND num_organisation = ?')
+        .get(l.ue_num, o.slice(0, i), ea12Row.annee_scolaire, Number(o.slice(i + 1)) || 1);
+      if (r?.date_debut && (!d || r.date_debut < d)) d = String(r.date_debut).slice(0, 10);
+      if (r?.date_fin && (!f || r.date_fin > f)) f = String(r.date_fin).slice(0, 10);
+    }
+    return { d, f };
+  };
+  const jjmmaa = iso => (iso ? `${iso.slice(8, 10)}${iso.slice(5, 7)}${iso.slice(2, 4)}` : '');
+  const sansTitre = !String(prof.titre1 || '').trim() && !titresFiche(prof.id).length;
   const attributions = lignes
     .filter(l => l.periodes && l.periodes > 0)
-    .map(l => ({
+    .map(l => {
+      const nom = nommee(l);
+      const { d, f } = dates(l);
+      const semaines = d && f ? Math.round((new Date(f) - new Date(d)) / 864e5 / 7) : null;
+      return {
       ue: l.codification_unite || '',
       /* SOURCE DE FINANCEMENT (circ. 9760, p.204 et 211-212) : D par défaut
          (dotation) ; pour les UE du brevet d'assistant en soins infirmiers,
@@ -64,11 +105,30 @@ function construireData(ea12Row, donnees) {
          le dit (`cours_ept_ad = 'EPT'`, colonne EPT/AD des attributions). */
       denomination: l.ept ? `EPT ${l.nom_cours || ''}`.trim() : (l.nom_cours || ''),
       cla: l.type_cours || '',
-      periode_occ: '',
-      tctl: 'TC',                        // TODO Master->TL quand niveau dispo
+      periode_occ: !nom && d && f ? `${jjmmaa(d)}-${jjmmaa(f)}` : '',
+      tctl: 'TC',
       nb_periodes: l.periodes ? String(Math.round(l.periodes)) : '',
-      titre: '', sit_adm: '', di: '', oe: '',
-    }));
+      titre: donnees.derogation_titre ? 'D' : (l.section === 'AeSI' && sansTitre ? 'BAESI' : 'R'),
+      sit_adm: nom ? 'D' : (semaines == null ? '' : semaines > 15 ? 'S' : 'I'),
+      di: '', oe: '',
+    }; });
+  /* Une saisie enregistrée garde ses cases vides : on les complète de ce que Lucie sait (même UE, même cours). */
+  const lignesFinales = (donnees.attributions_override || attributions).map(a => {
+    if (a === attributions.find(b => b === a)) return a;
+    const p = attributions.find(b => b.ue === a.ue && b.denomination === a.denomination);
+    if (!p) return a;
+    const o = { ...a };
+    for (const k of ['periode_occ', 'titre', 'sit_adm', 'cla', 'f', 'tctl', 'nb_periodes']) if (!String(o[k] ?? '').trim() && p[k]) o[k] = p[k];
+    return o;
+  });
+  const prec = (() => {
+    try {
+      return db.prepare(`SELECT * FROM ea12 WHERE professeur_id = ? AND id <> ? AND (annee_scolaire < ? OR (annee_scolaire = ? AND num_doc < ?))
+        ORDER BY annee_scolaire DESC, num_doc DESC LIMIT 1`).get(ea12Row.professeur_id, ea12Row.id || 0, ea12Row.annee_scolaire, ea12Row.annee_scolaire, ea12Row.num_doc || 0);
+    } catch { return null; }
+  })();
+  const titres = titresFiche(prof.id);
+  const statutNomination = { definitif: 'D', stagiaire: 'St', temporaire_prioritaire: 'TPr', temporaire: 'T' }[String(prof.statut_nomination || '').toLowerCase()];
 
   return {
     annee: ea12Row.annee_scolaire,
@@ -92,10 +152,11 @@ function construireData(ea12Row, donnees) {
        Anne Claire » s'écrit « Marie » ; un prénom composé à trait d'union
        (« Jean-Éric ») reste entier. */
     prof_prenom: String(prof.prenom || '').trim().split(/\s+/)[0] || '',
-    titre1: donnees.titre1_override ?? prof.titre1 ?? '',
-    titre2: donnees.titre2_override ?? prof.titre2 ?? '',
+    titre1: donnees.titre1_override || prof.titre1 || titres[0] || '',
+    titre2: donnees.titre2_override || prof.titre2 || (prof.titre1 ? titres[0] : titres[1]) || '',
     derogation_titre: !!donnees.derogation_titre,
-    statut: donnees.statut_override || prof.statut_ea12 || donnees.statut || '',
+    statut: donnees.statut_override || prof.statut_ea12 || donnees.statut
+      || (noms.length && lignesFinales.every(a => a.sit_adm === 'D') ? 'D' : statutNomination) || 'T',
     pas_cumul: donnees.pas_cumul || false,
     prest_sec: donnees.prest_sec || false,
     prest_sup: donnees.prest_sup ?? true,
@@ -115,7 +176,13 @@ function construireData(ea12Row, donnees) {
     date_debut_absence: dateFr(donnees.date_debut_absence) || '',
     date_fin_absence: dateFr(donnees.date_fin_absence) || '',
     observations: donnees.observations || '',
-    attributions: donnees.attributions_override || attributions,
+    attributions: lignesFinales,
+    /* Le Doc12 précédent : sa date et ses attributions, par classification. */
+    precedent: prec && !(ea12Row.parent) ? (() => {
+      const pd = construireData({ ...prec, parent: true }, JSON.parse(prec.donnees_json || '{}'));
+      return { date: pd.dernier_doc12_propre || dateFr(String(prec.transmis_le || prec.modifie_le || '').slice(0, 10)), attributions: pd.attributions };
+    })() : null,
+    directeur: signataireEA12(ea12Row.annee_scolaire),
     oe_slots: donnees.oe_slots || [],
   };
 }
