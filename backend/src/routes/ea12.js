@@ -168,7 +168,8 @@ function construireData(ea12Row, donnees) {
     cumul_a2: donnees.cumul_a2 || false,
     transmission_tardive: donnees.transmission_tardive || false,
     jours: donnees.jours || etab.jours_fonctionnement || null,
-    date_evenement: dateFr(donnees.date_evenement) || '',
+    // À défaut d'une date saisie : le début de la première organisation enseignée (la prise de fonction de l'année).
+    date_evenement: dateFr(donnees.date_evenement) || dateFr(lignes.filter(l => l.periodes > 0).map(l => dates(l).d).filter(Boolean).sort()[0]) || '',
     semaines: donnees.semaines || '',
     type_evenement: donnees.type_evenement || '',
     type_evenement_autres: donnees.type_evenement_autres || '',

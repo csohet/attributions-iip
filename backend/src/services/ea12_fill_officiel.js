@@ -229,7 +229,44 @@ function avecProp(par, balise) {
   }
   return ouv + `<w:pPr><w:${balise}/></w:pPr>` + reste;
 }
+function avecPPr(par, contenu) {
+  const ouv = /^<w:p(?:\s[^>]*)?>/.exec(par)?.[0];
+  if (!ouv) return par;
+  const reste = par.slice(ouv.length);
+  return reste.startsWith('<w:pPr>') ? ouv + '<w:pPr>' + contenu + reste.slice('<w:pPr>'.length) : ouv + `<w:pPr>${contenu}</w:pPr>` + reste;
+}
 function mettreEnPage(x, nAttrs) {
+  /* 0. LA PAGE 1 TIENT EN UNE PAGE : remplis, les tableaux s'allongent et l'encadré « Situation ancienne-nouvelle » passait seul en
+     page 2 (LibreOffice compte un peu plus haut que Word). Les paragraphes vides posés entre les tableaux de la page 1 — de
+     simples intervalles — sont ramenés à 3 points. */
+  {
+    const iSaut = x.indexOf('<w:br w:type="page"/>');
+    if (iSaut > 0) {
+      let prof = 0; let out = ''; let k = 0;
+      const re = /<w:tbl>|<\/w:tbl>|<w:p(?:\s[^>]*)?>(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g; let m;
+      const tete = x.slice(0, iSaut);
+      // L'en-tête (logos, année, n° de document) a ses cadres : on commence au premier tableau qui suit le titre « EA12 ».
+      const depuis = Math.max(0, tete.indexOf('Identification de l'));
+      re.lastIndex = tete.lastIndexOf('<w:tbl>', depuis) > 0 ? tete.lastIndexOf('<w:tbl>', depuis) : 0;
+      while ((m = re.exec(tete))) {
+        if (m[0] === '<w:tbl>') { prof++; continue; }
+        if (m[0] === '</w:tbl>') { prof--; continue; }
+        if (prof !== 0 || /<w:t[\s>]|<w:br|<w:drawing|<w:pict|<w:object|<w:framePr|<w:fldChar|<w:sym|<w:tab\/>/.test(m[0])) continue;
+        const sp = '<w:spacing w:before="0" w:after="0" w:line="60" w:lineRule="exact"/>';
+        const p2 = /<w:spacing [^>]*\/>/.test(m[0]) ? m[0].replace(/<w:spacing [^>]*\/>/, sp) : avecPPr(m[0], sp);
+        out += tete.slice(k, m.index) + p2; k = m.index + m[0].length;
+      }
+      x = out + tete.slice(k) + x.slice(iSaut);
+      // L'encadré « Situation ancienne-nouvelle » : une ligne vide pour écrire, pas deux.
+      const iS = x.indexOf('Situation ancienne');
+      const fS = iS > 0 ? x.indexOf('</w:tbl>', iS) : -1;
+      if (fS > 0) {
+        let vides = 0;
+        const zone = x.slice(iS, fS).replace(/<w:p(?:\s[^>]*)?>(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g, par => (/<w:t[\s>]/.test(par) || ++vides < 2 ? par : ''));
+        x = x.slice(0, iS) + zone + x.slice(fS);
+      }
+    }
+  }
   // 1. Le saut de page devient « saut de page avant ».
   const iBr = x.indexOf('<w:br w:type="page"/>');
   if (iBr > 0) {
@@ -344,7 +381,7 @@ export async function remplirModeleOfficiel(d) {
   if (CASES.jours[Number(d.jours)] != null) x = cocher(x, CASES.jours[Number(d.jours)]);
 
   // Événement
-  x = remplacer(x, C(8, 1, 0), DATE, d.date_evenement);
+  x = remplacer(x, C(8, 1, 0), DATE, d.date_evenement, { run: { sz: 22 } });
   x = ecrireSemaines();
   function ecrireSemaines() {
     if (!d.semaines) return x;
