@@ -41,32 +41,35 @@ export function genererTemplateExpert() {
 <title>Contrat d'emploi d'un expert</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font-family: Arial, sans-serif; font-size: 9pt; color: #1a1a2e; background: white; }
+  body { font-family: Inter, Arial, sans-serif; font-size: 9pt; color: #1E2D3D; background: white; }
   .page-table { width: 100%; border-collapse: collapse; }
   .page-table > tfoot { display: table-footer-group; }
   .page-table > tbody { display: table-row-group; }
   .page { max-width: 178mm; margin: 0 auto; padding: 0; }
-  .header { border-bottom: 2.5pt solid #1F3864; margin-bottom: 6mm; padding-bottom: 4mm; display: flex; justify-content: space-between; align-items: flex-end; }
-  .header-left .etab-nom { font-size: 11pt; font-weight: bold; color: #1F3864; }
-  .header-left .etab-sub { font-size: 8pt; color: #555; margin-top: 1mm; }
-  .header-right { text-align: right; font-size: 8pt; color: #555; }
-  .header-right .annee { font-weight: bold; color: #1F3864; }
-  .titre-principal { text-align: center; margin-bottom: 5mm; }
-  .titre-principal h1 { font-size: 12pt; font-weight: bold; color: #1F3864; text-transform: uppercase; letter-spacing: 0.5pt; }
-  .titre-principal .sous-titre { font-size: 9pt; font-style: italic; color: #555; margin-top: 1.5mm; }
-  .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-bottom: 4mm; }
-  .partie-box { border: 0.5pt solid #ccc; border-radius: 2pt; padding: 3mm 4mm; background: #f8f9fa; }
-  .partie-box .partie-label { font-size: 7.5pt; font-weight: bold; color: #888; text-transform: uppercase; letter-spacing: 0.5pt; margin-bottom: 1.5mm; }
-  .partie-box .partie-nom { font-weight: bold; font-size: 10pt; color: #1F3864; }
-  .partie-box .partie-detail { font-size: 8pt; color: #444; margin-top: 0.5mm; line-height: 1.4; }
-  .article { margin-bottom: 4mm; }
-  .article-titre { font-weight: bold; font-size: 9.5pt; color: #1F3864; margin-bottom: 1.5mm; border-left: 3pt solid #C9A84C; padding-left: 3mm; }
-  .article-corps { padding-left: 6mm; }
-  .article-corps p { margin-bottom: 1.5mm; line-height: 1.45; }
-  .cours-ligne { display: grid; grid-template-columns: 1fr auto; column-gap: 3mm; align-items: start; margin-bottom: 1.5mm; font-size: 9pt; }
-  .cours-ue { font-weight: bold; color: #1F3864; }
-  .cours-per { color: #444; line-height: 1.4; }
-  .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-top: 8mm; padding-top: 4mm; border-top: 0.5pt solid #ccc; }
+  /* UNE SEULE BANDE CAMPUS : bloc pâle, filet marine à gauche et en angle en haut ; elle porte le titre et les deux parties. */
+  .bande { position: relative; background: #EEF4FA; border-left: 1.2pt solid #002855; padding: 6mm 7mm 5mm 8mm; margin: 0 0 5mm; }
+  .bande::before { content: ""; position: absolute; left: -1.2pt; top: 0; width: 30mm; border-top: 1.2pt solid #002855; }
+  .bande .haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; margin-bottom: 5mm; }
+  .bande .k { font-size: 6.8pt; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; color: #0E7EC8; margin-bottom: 1.5mm; }
+  .bande .t { font-size: 17pt; font-weight: 700; color: #002855; line-height: 1.15; margin-bottom: 2mm; }
+  .bande .s { font-size: 9pt; color: #5E6B7A; }
+  .bande .haut img { height: 13mm; width: auto; flex: none; mix-blend-mode: multiply; }
+  .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; border-top: 0.6pt solid #C9D6E3; padding-top: 4mm; }
+  .partie-label { font-size: 6.8pt; font-weight: 700; color: #0E7EC8; text-transform: uppercase; letter-spacing: .18em; margin-bottom: 1.2mm; }
+  .partie-nom { font-weight: 700; font-size: 10pt; color: #002855; }
+  .partie-detail { font-size: 8pt; color: #3F4652; margin-top: 0.5mm; line-height: 1.5; }
+  .article { margin-bottom: 4mm; break-inside: avoid; }
+  .article-titre { font-weight: 700; font-size: 10pt; color: #002855; margin-bottom: 1.8mm; padding-bottom: 1.2mm; border-bottom: 0.6pt solid #D9E3EC; }
+  .article-corps { text-align: justify; }
+  .article-corps p { margin-bottom: 1.5mm; line-height: 1.5; }
+  table.charge { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 8.4pt; }
+  table.charge th { text-align: left; font-size: 6.8pt; letter-spacing: .08em; text-transform: uppercase; color: #5B7FA6; padding: 1.5mm 2mm; border-bottom: 1.2pt solid #002855; }
+  table.charge td { padding: 1.6mm 2mm; border-bottom: 0.6pt solid #E4EFF8; vertical-align: top; text-align: left; }
+  table.charge td.n, table.charge th.n { text-align: right; white-space: nowrap; }
+  table.charge tr.tot td { font-weight: 700; color: #002855; border-top: 1pt solid #002855; border-bottom: 0; }
+  table.charge tr { break-inside: avoid; }
+  .calc { font-size: 7.8pt; color: #5E6B7A; line-height: 1.5; }
+  .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-top: 8mm; padding-top: 4mm; border-top: 0.6pt solid #D9E3EC; break-inside: avoid; }
   .sig-bloc .sig-titre { font-weight: bold; font-size: 9pt; margin-bottom: 3mm; }
   .sig-bloc .sig-zone { height: 18mm; display: flex; align-items: flex-end; }
   .sig-bloc .sig-mention { font-style: italic; font-size: 8pt; color: #666; }
@@ -84,40 +87,33 @@ export function genererTemplateExpert() {
 </style>
 </head><body><table class="page-table"><tbody><tr><td><div class="page">
 
-  <div class="header">
-    <div class="header-left">
-      <div class="etab-nom">{{nom_etab}}</div>
-      <div class="etab-sub">{{adresse_etab}}</div>
-      <div class="etab-sub">Enseignement pour adultes · {{libelle_niveau}}</div>
-    </div>
-    <div class="header-right">
-      <div class="annee">Année académique {{annee}}</div>
-      <div>Établi le {{date_contrat}}</div>
-    </div>
-  </div>
-
-  <div class="titre-principal">
-    <h1>Contrat d'emploi d'un expert</h1>
-    <div class="sous-titre">engagé par l'enseignement pour adultes subventionné par le Ministère de la Fédération Wallonie-Bruxelles, pour un travail défini</div>
-  </div>
-
-  <div class="parties">
-    <div class="partie-box">
-      <div class="partie-label">Le Pouvoir organisateur</div>
-      <div class="partie-nom">{{po_nom}}</div>
-      <div class="partie-detail">
-        N° d'entreprise {{num_entreprise}}<br>
-        Siège social : Bâtiment HA du Campus de la Plaine, boulevard du Triomphe, accès 2 – CP 220/01, 1050 Bruxelles<br>
-        Représenté par <b>{{representant}}</b>, ayant reçu délégation de signature du Conseil d'administration,
-        ci-après dénommé « le Pouvoir organisateur »
+  <div class="bande">
+    <div class="haut">
+      <div>
+        <div class="k">Contrat d'expert · {{libelle_niveau}}</div>
+        <div class="t">Contrat d'emploi d'un expert</div>
+        <div class="s">engagé par l'enseignement pour adultes subventionné par la Fédération Wallonie-Bruxelles, pour un travail défini · Année académique {{annee}} · établi le {{date_contrat}}</div>
       </div>
+      <img src="{{logo_iip}}" alt="">
     </div>
-    <div class="partie-box">
-      <div class="partie-label">L'expert</div>
-      <div class="partie-nom">{{civilite}} {{nom_prof}}</div>
-      <div class="partie-detail">
-        Domicilié·e : {{adresse_prof}}<br>
-        {{telephone}}
+    <div class="parties">
+      <div>
+        <div class="partie-label">Le Pouvoir organisateur</div>
+        <div class="partie-nom">{{po_nom}}</div>
+        <div class="partie-detail">
+          N° d'entreprise {{num_entreprise}}<br>
+          Siège social : Bâtiment HA du Campus de la Plaine, boulevard du Triomphe, accès 2 – CP 220/01, 1050 Bruxelles<br>
+          Représenté par <b>{{representant}}</b>, ayant reçu délégation de signature du Conseil d'administration,
+          ci-après dénommé « le Pouvoir organisateur »
+        </div>
+      </div>
+      <div>
+        <div class="partie-label">L'expert</div>
+        <div class="partie-nom">{{civilite}} {{nom_prof}}</div>
+        <div class="partie-detail">
+          Domicilié·e : {{adresse_prof}}<br>
+          {{telephone}}
+        </div>
       </div>
     </div>
   </div>
@@ -133,7 +129,7 @@ export function genererTemplateExpert() {
     <div class="article-titre">Article 2</div>
     <div class="article-corps">
       <p>Il/elle prestera dans l'(les) unité(s) d'enseignement :</p>
-      <div style="margin: 2mm 0 2mm 4mm;">{{prestations}}</div>
+      {{prestations}}
       <p>suivant l'(les) horaire(s) établi(s) par la Direction de l'établissement.</p>
     </div>
   </div>
@@ -236,10 +232,25 @@ export function genererContratExpert({ etab, prof, lignes, annee, date_contrat, 
     if (l.debut && (!g.debut || l.debut < g.debut)) g.debut = l.debut;
     if (l.fin && (!g.fin || l.fin > g.fin)) g.fin = l.fin;
   }
-  const prestations = Object.values(parUE).map(g => `<div class="cours-ligne">
-      <div><div class="cours-ue">n° adm. : ${esc(g.ue_num)} — ${esc(g.section || '')} : ${esc(g.ue_nom || '')}</div>
-      <div class="cours-per">${g.periodes} périodes ${[...g.types].join(' et ')}${g.debut || g.fin ? ` entre le ${dateLongue(g.debut)} et le ${dateLongue(g.fin)}` : ''}</div></div>
-    </div>`).join('') || '<p><i>Aucune prestation d’expert attribuée pour cette année.</i></p>';
+  const court = d => { const x = new Date(String(d).slice(0, 10) + 'T12:00:00'); return Number.isNaN(x.getTime()) ? '' : `${x.getDate() === 1 ? '1er' : x.getDate()} ${MOIS[x.getMonth()]} ${x.getFullYear()}`; };
+  const semRef = (d, f) => {
+    if (!d || !f) return 40;
+    const a1 = Number(String(annee || '').slice(0, 4)) || Number(String(d).slice(0, 4));
+    const D = String(d).slice(0, 10), F = String(f).slice(0, 10);
+    if (D >= `${a1}-08-01` && F <= `${a1}-12-31`) return 16;
+    if (D >= `${a1 + 1}-01-01` && F <= `${a1 + 1}-08-31`) return 24;
+    return 40;
+  };
+  const tauxDe = cla => { const ty = typeExpert(cla); try { return tauxExpertBase(niveau, ty === 'pp' ? 'PP' : ty === 'spec' ? 'CS' : 'CT'); } catch { return taux ?? TAUX_DEFAUT[niveau] ?? 0; } };
+  const fr2p = x => Number(x).toFixed(2).replace('.', ',');
+  const groupesUE = Object.values(parUE);
+  const prestations = groupesUE.length ? `<table class="charge"><tr><th>Unité d'enseignement</th><th>Période</th><th class="n">Périodes</th><th class="n">Taux de base</th></tr>
+    ${groupesUE.map(g => { const sem = semRef(g.debut, g.fin); return `<tr><td><b>n° adm. ${esc(g.ue_num)} — ${esc(g.section || '')}</b><br>${esc(g.ue_nom || '')}</td>
+      <td>${g.debut && g.fin ? `du ${court(g.debut)} au ${court(g.fin)}` : `année ${esc(annee || '')}`}<br><span class="calc">${sem < 40 ? `${sem} semaines sur 40 (${sem === 24 ? 60 : 40} %) selon la législation EA` : '40 semaines'}</span></td>
+      <td class="n">${g.periodes}<br><span class="calc">${[...g.types].join(' et ')}</span></td>
+      <td class="n">${[...new Set(lignes.filter(l => `${l.section}|${l.ue_num}` === `${g.section}|${g.ue_num}`).map(l => fr2p(tauxDe(l.cla))))].join(' / ')} €/période</td></tr>`; }).join('')}
+    <tr class="tot"><td colspan="2">Total pour l'année académique ${esc(annee || '')}</td><td class="n">${total}</td><td></td></tr></table>`
+    : '<p><i>Aucune prestation d’expert attribuée pour cette année.</i></p>';
   /* LE TAUX DÉPEND DU TYPE DE COURS (A.E. 26-01-1993, art. 8). Un seul taux par niveau faisait payer la pratique
      professionnelle au prix des cours généraux. Les périodes se groupent par
      type ; chaque groupe a son taux de base. */
