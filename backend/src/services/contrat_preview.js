@@ -116,7 +116,7 @@ export function genererTemplate() {
           Nationalité : {{nationalite}}<br>
           {{niss}}<br>
           {{matricule}}<br>
-          Domicilié·e : {{adresse_prof}}
+          Domicilié{{e}} : {{adresse_prof}}
         </div>
       </div>
     </div>
@@ -210,12 +210,12 @@ export function genererTemplate() {
   <div class="mention-date">Ainsi établi en double exemplaire, à Bruxelles, le {{date_contrat}}. Chaque partie reconnaissant avoir reçu le sien.</div>
   <div class="signatures">
     <div class="sig-bloc">
-      <div class="sig-titre">Le travailleur·se,</div>
+      <div class="sig-titre">{{le_travailleur}},</div>
       <div class="sig-zone"><span class="sig-mention">précédé de la mention « lu et approuvé »</span></div>
       <div class="sig-nom">{{nom_prof}}</div>
     </div>
     <div class="sig-bloc">
-      <div class="sig-titre">Le représentant·e du Pouvoir organisateur,</div>
+      <div class="sig-titre">Le représentant du Pouvoir organisateur,</div>
       <div class="sig-zone sig-img">{{signature_representant}}</div>
       <div class="sig-nom">{{representant}}</div>
     </div>
@@ -323,7 +323,12 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
     ? `Ces emplois constituent un <strong>temps plein</strong> pour l'année académique <strong>${annee||''}</strong>.`
     : `Ces emplois constituent des <strong>prestations incomplètes</strong>.`;
 
+  /* L'ACCORD SE FAIT SUR LE SEXE DE LA FICHE : la travailleuse, née, domiciliée ; l'écriture inclusive ne reste que si la fiche ne le dit pas. */
+  const accord = /^f/i.test(prof.sexe || '') ? { e: 'e', le_travailleur: 'La travailleuse' }
+    : /^(m|h)/i.test(prof.sexe || '') ? { e: '', le_travailleur: 'Le travailleur' } : { e: '·e', le_travailleur: 'Le travailleur·se' };
   const vars = {
+    '{{e}}':              accord.e,
+    '{{le_travailleur}}': accord.le_travailleur,
     '{{nom_prof}}':       nomProf,
     '{{prenom_prof}}':    prof.prenom || '',
     '{{nom_etab}}':       etab.etab_nom || 'Institut Ilya Prigogine',
@@ -339,7 +344,7 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
     '{{nationalite}}':    prof.nationalite || '—',
     '{{niss}}':           prof.niss ? `NISS : ${prof.niss}` : '',
     '{{date_naissance}}': prof.date_naissance
-      ? `Né·e le ${dateLongue(prof.date_naissance)}${[prof.lieu_naissance_ville, prof.lieu_naissance_pays].filter(Boolean).length ? ' à ' + [prof.lieu_naissance_ville, prof.lieu_naissance_pays].filter(Boolean).join(', ') : ''}`
+      ? `Né${accord.e} le ${dateLongue(prof.date_naissance)}${[prof.lieu_naissance_ville, prof.lieu_naissance_pays].filter(Boolean).length ? ' à ' + [prof.lieu_naissance_ville, prof.lieu_naissance_pays].filter(Boolean).join(', ') : ''}`
       : '',
     '{{matricule}}':      prof.matricule ? `Matricule : ${prof.matricule}` : '',
     '{{cours_liste}}':    coursListeHtml,

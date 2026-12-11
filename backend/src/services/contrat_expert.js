@@ -111,7 +111,7 @@ export function genererTemplateExpert() {
         <div class="partie-label">L'expert</div>
         <div class="partie-nom">{{civilite}} {{nom_prof}}</div>
         <div class="partie-detail">
-          Domicilié·e : {{adresse_prof}}<br>
+          Domicilié{{e}} : {{adresse_prof}}<br>
           {{telephone}}
         </div>
       </div>
@@ -128,7 +128,7 @@ export function genererTemplateExpert() {
   <div class="article">
     <div class="article-titre">Article 2</div>
     <div class="article-corps">
-      <p>Il/elle prestera dans l'(les) unité(s) d'enseignement :</p>
+      <p>{{Il}} prestera dans l'(les) unité(s) d'enseignement :</p>
       {{prestations}}
       <p>suivant l'(les) horaire(s) établi(s) par la Direction de l'établissement.</p>
     </div>
@@ -137,7 +137,7 @@ export function genererTemplateExpert() {
   <div class="article">
     <div class="article-titre">Article 3</div>
     <div class="article-corps">
-      <p>Il/elle s'engage à se conformer à l'horaire fixé et à respecter le programme de l'unité d'enseignement. En cas de maladie ou d'incapacité de travail, il/elle est tenu·e de faire parvenir au chef d'établissement un certificat médical établi par le médecin de son choix. S'il échet, et selon ses possibilités, il/elle convient avec le chef d'établissement d'un horaire de récupération admis.</p>
+      <p>{{Il}} s'engage à se conformer à l'horaire fixé et à respecter le programme de l'unité d'enseignement. En cas de maladie ou d'incapacité de travail, {{il}} est tenu{{e}} de faire parvenir au chef d'établissement un certificat médical établi par le médecin de son choix. S'il échet, et selon ses possibilités, {{il}} convient avec le chef d'établissement d'un horaire de récupération admis.</p>
     </div>
   </div>
 
@@ -266,7 +266,11 @@ export function genererContratExpert({ etab, prof, lignes, annee, date_contrat, 
     ? groupes.map(g => `<b>${g.n} périodes</b> de ${LIB_TYPE_EXPERT[g.ty]} à raison de <b>${fr2(g.t)} €/période</b>`).join(' et ')
     : `<b>${total} périodes</b> à raison de <b>${fr2(groupes[0]?.t ?? taux ?? TAUX_DEFAUT[niveau] ?? 0)} €/période</b>`;
   const t = Number(groupes[0]?.t ?? taux ?? TAUX_DEFAUT[niveau] ?? 0);
+  const fem = /^f/i.test(prof.sexe || ''), masc = /^(m|h)/i.test(prof.sexe || '');
   const vars = {
+    '{{e}}': fem ? 'e' : masc ? '' : '·e',
+    '{{Il}}': fem ? 'Elle' : masc ? 'Il' : 'Il/elle',
+    '{{il}}': fem ? 'elle' : masc ? 'il' : 'il/elle',
     '{{nom_etab}}': esc(etab.etab_nom || 'Institut Ilya Prigogine'),
     '{{adresse_etab}}': esc(etab.adresse || 'Campus Erasme, Bât. P, route de Lennik 808, 1070 Anderlecht'),
     '{{po_nom}}': esc(etab.po_nom || 'ASBL Ilya Prigogine'),
