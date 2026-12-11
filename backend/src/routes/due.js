@@ -1337,8 +1337,8 @@ export function pieceDUE(ueNum, annee) {
     <div class="sous-t">${sess === 's1' ? 'Première session' : 'Seconde session'}</div>
     ${auto.cours.map(x => {
     const e = c.evaluation?.[x.cours_code]?.[sess] || {};
-    return `<div class="eval-l"><span class="eval-c"><b>${esc(x.cours_code)}</b> — ${esc(x.cours_nom)}</span>${EPREUVES
-      .map(([k, l]) => `<span class="case${e[k] ? ' on' : ''}">${e[k] ? '■' : '☐'} ${esc(l)}</span>`).join('')}</div>`;
+    return `<div class="eval-l"><span class="eval-c"><b>${esc(x.cours_code)}</b> — ${esc(x.cours_nom)}</span><span class="eval-cases">${EPREUVES
+      .map(([k, l]) => `<span class="case${e[k] ? ' on' : ''}"><i class="boite"></i>${esc(l)}</span>`).join('')}</span></div>`;
   }).join('')}`).join('');
 
   const corps = `
@@ -1455,10 +1455,14 @@ const STYLE_DUE = `<style>
      tableau perd son propre cadre ; le tableau s'aligne sous le titre. */
 
   .riche table { border-collapse: collapse; width: 100%; } .riche td, .riche th { border: 0.25mm solid #d8dde6; padding: 1mm 1.5mm; }
-  .eval-l { display: grid; grid-template-columns: 50mm repeat(6, auto); align-items: baseline; column-gap: 2.5mm; padding: 1mm 0; border-bottom: 0.2mm solid #eef1f5; break-inside: avoid; }
+  .eval-l { display: grid; grid-template-columns: 50mm 1fr; align-items: start; column-gap: 4mm; padding: 1mm 0; border-bottom: 0.2mm solid #eef1f5; break-inside: avoid; }
   .eval-c { font-size: 10pt; }
-  .case { font-size: 7.5pt; color: #94a3b8; white-space: nowrap; }
+  .eval-cases { display: flex; flex-wrap: wrap; gap: 1mm 4mm; padding-top: 0.6mm; }
+  .case { font-size: 7.5pt; color: #94a3b8; white-space: nowrap; display: inline-flex; align-items: center; gap: 1.2mm; }
   .case.on { color: #1B2B4B; font-weight: 700; }
+  /* LA CASE SE DESSINE, ELLE NE S'ÉCRIT PAS : deux glyphes (☐, ■) n'ont jamais la même taille ; un carré de 2,6 mm, vide ou plein. */
+  .boite { display: inline-block; width: 2.6mm; height: 2.6mm; border: 0.25mm solid currentColor; box-sizing: border-box; flex: none; }
+  .case.on .boite { background: #1B2B4B; border-color: #1B2B4B; }
   .intro-prog { font-style: italic; color: #4b5563; margin: 0 0 1mm; }
   .sous-t { font-weight: 700; color:#1B2B4B; font-size: 10pt; margin: 2.5mm 0 1mm; }
   .schema-due { margin: 2mm 0 0; } .schema-due svg { max-width: 90mm; height: auto; }
