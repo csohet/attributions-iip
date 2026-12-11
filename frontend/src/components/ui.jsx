@@ -371,6 +371,11 @@ function RailTelephone({ sections, actions, titre, surAccueil }) {
   );
 }
 
+/* Le numéro d'une entrée du rail replié : une petite pastille accrochée au coin de son icône. */
+const NumeroRail = ({ n }) => (n ? (
+  <span aria-hidden="true" className="absolute -right-2.5 -bottom-1.5 px-[3px] rounded-full border text-[8px] leading-[10px] font-semibold tabular-nums pointer-events-none"
+    style={{ background: 'var(--menu-fond)', borderColor: 'var(--menu-filet)', color: 'var(--menu-texte)' }}>{n}</span>) : null);
+
 export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccueil,
                               sections = [], actions = [], volet = null,
                               surNoeudVolet = null, impression = 'etudiants',
@@ -815,10 +820,13 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                     /* L'ACCENT VA À LA RUBRIQUE ACTIVE, ET À ELLE SEULE.
                        Le donner aussi à celle qui « porte » le tiroir peignait
                        une icône au hasard — la dernière de l'axe. */
+                    <span className="relative flex-shrink-0 inline-flex">
                     <Ic size={19} stroke={1.8} className={`flex-shrink-0 ${it.bientot ? 'opacity-40' : ''}`}
                       style={it.sous?.length > 0 ? { color: 'var(--ic, var(--menu-icone))' }
                         : it.actif ? { color: 'var(--menu-accent)' }
                         : { color: it.couleur || 'var(--menu-icone)' }} />
+                    {!epingle && <NumeroRail n={numeros.get(it.key)} />}
+                    </span>
                   ) : (
                     /* FILET DE SÉCURITÉ : une entrée sans icône donnerait, rail
                        replié, une ligne vide — invisible et impossible à viser,
@@ -839,9 +847,6 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                     break-words ${reveal} ${it.bientot ? 'opacity-50' : ''}`}>
                     {numerote(it.key, it.label)}
                   </span>
-                  {!epingle && numeros.get(it.key) && (
-                    <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 text-[9px] leading-none font-semibold tabular-nums pointer-events-none"
-                      style={{ color: 'var(--menu-texte-doux)' }}>{numeros.get(it.key)}</span>)}
                 </button>
 
                 {/* LE RAIL S'OUVRE EN SON MILIEU.
@@ -894,8 +899,11 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                                  Lucie — une dépense, réservée à ce qui doit
                                  être vu. Le bleu du sous-menu ne vit plus que
                                  dans ses deux filets. */
+                              <span className="relative flex-shrink-0 inline-flex">
                               <Sc size={18} stroke={1.8} className="flex-shrink-0 transition-colors duration-150"
                                 style={{ color: `var(--ic, ${sv.couleur || 'var(--menu-icone)'})` }} />
+                              {!epingle && <NumeroRail n={numeros.get(sv.key)} />}
+                              </span>
                             ) : (
                               <span className="flex-shrink-0 w-[18px] flex justify-center"
                                 aria-hidden="true">
@@ -905,9 +913,6 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                             )}
                             <span className={`text-left leading-tight min-w-0 flex-1
                               break-words ${reveal}`}>{numerote(sv.key, sv.label)}</span>
-                            {!epingle && numeros.get(sv.key) && (
-                              <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 text-[8px] leading-none font-semibold tabular-nums pointer-events-none"
-                                style={{ color: 'var(--menu-texte-doux)' }}>{numeros.get(sv.key)}</span>)}
                           </button>
                         );
                       })}
