@@ -572,7 +572,6 @@ function GrilleCriteres({ d, c, lecture, ueNum, onGrille, onMode }) {
   const grille = c.grille_criteres || {};
   const acquis = d.acquis || [];
   const descr = Object.fromEntries(acquis.map(a => [a.aa_code, a.description || '']));
-  const contexte = Object.fromEntries(acquis.map(a => [a.aa_code, a.contexte || '']));
   const tables = unique
     ? [{ cle: '__ue__', titre: 'Épreuve de l’unité — évaluation globale', aa: acquis.map(a => a.aa_code) }]
     : (d.cours || []).map(co => ({ cle: co.cours_code, titre: `${co.cours_code} — ${co.cours_nom || ''}`,
@@ -646,7 +645,6 @@ function GrilleCriteres({ d, c, lecture, ueNum, onGrille, onMode }) {
                                 <option value="">— choisir l'acquis —</option>
                                 {acquis.map(a => <option key={a.aa_code} value={a.aa_code}>{a.aa_code} — {(a.description || '').slice(0, 80)}</option>)}
                               </select>}
-                          {contexte[l.aa_code] && <span className="block text-xs italic text-slate-500 mt-1.5 pt-1.5 border-t border-slate-200 whitespace-pre-line">{contexte[l.aa_code]}</span>}
 
                         </td>
                       </tr>),

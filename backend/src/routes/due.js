@@ -1183,8 +1183,8 @@ function grillesCriteres(auto, c, unique) {
       const l = ls[i];
       if (i === 0 || ls[i - 1].aa_code !== l.aa_code) {
         const a = aaDe[l.aa_code] || {};
-        html += `<tr class="crit-aa"><td><b>${esc(l.aa_code || '')}</b>${a.description ? ` ${aaEnListe(a.description)}` : ''}</td></tr>`
-          + (a.contexte ? `<tr><td class="crit-ch">${cellule(a.contexte)}</td></tr>` : '');
+        // Le chapeau (« Pour atteindre le seuil… ») introduit l'ACQUIS : il est imprimé avec les acquis, pas répété ici.
+        html += `<tr class="crit-aa"><td><b>${esc(l.aa_code || '')}</b>${a.description ? ` ${aaEnListe(a.description)}` : ''}</td></tr>`;
       }
       if (String(l.point || '').trim()) html += `<tr><td>${cellule(l.point)}</td></tr>`;
     }
@@ -1450,6 +1450,8 @@ const STYLE_DUE = `<style>
   /* UNE MISE EN PAGE D'AUJOURD'HUI : la
      hiérarchie par la graisse et par l'air — titres marine soulignés d'un filet or,
      plus de bandeaux pleins ni de cadres autour des blocs, tableaux légers. */
+  /* LE TEXTE JUSTIFIÉ, avec coupure des mots : paragraphes, listes, cellules des critères. */
+  .attestation p, .attestation li, .attestation .riche, .attestation table.doc.crit td { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
   .tete-due { margin: 0 0 4mm; }
   .tete-due .nature { font-size: 7.5pt; letter-spacing: .08em; text-transform: uppercase; color: #7a8699; }
   .titre-ue { font-size: 16pt; font-weight: 700; color:#16406A; margin: 1.5mm 0 1.5mm; line-height: 1.2; }
