@@ -290,6 +290,20 @@ export async function remplirModeleOfficiel(d) {
     const ch = String(d.doc_num).split('');
     ch.forEach((c, i) => { x = ecrireCellule(x, 0, 2, 1 + i, c); });
   }
+  /* LES CASES DU N° DE DOCUMENT AU DESSIN DE CELLES DE L'ANNÉE : hauteur fixe, chiffre centré et en gras (le modèle les laissait
+     plus hautes, le chiffre collé en haut à gauche). */
+  {
+    const i = x.indexOf('Document n'); const r0 = i < 0 ? -1 : x.lastIndexOf('<w:tr ', i); const r1 = i < 0 ? -1 : x.indexOf('</w:tr>', i);
+    if (r0 >= 0 && r1 > r0) {
+      let row = x.slice(r0, r1);
+      row = row.replace(/<w:trHeight[^>]*\/>/, '<w:trHeight w:hRule="exact" w:val="380"/>');
+      row = row.replace(/(<w:tc>(?:(?!<\/w:tc>)[\s\S])*?<w:top w:val="single"(?:(?!<\/w:tc>)[\s\S])*?<\/w:tc>)/g, tc => tc
+        .replace(/<w:shd ([^>]*)\/><\/w:tcPr>/, '<w:shd $1/><w:vAlign w:val="center"/></w:tcPr>')
+        .replace(/<w:spacing w:after="0" w:line="240" w:lineRule="auto"\/>/g, '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/>')
+        .replace(/<w:rFonts ([^>]*)\/><w:sz /g, '<w:rFonts $1/><w:b/><w:sz '));
+      x = x.slice(0, r0) + row + x.slice(r1);
+    }
+  }
   x = remplacer(x, { s: 0, e: C(1, 0, 0)?.s || x.length }, /Dernier Doc12[^_]*(_\s*_\s*\/\s*_\s*_\s*\/\s*20\s*_\s*_)/, d.dernier_doc12);
 
   // Établissement
