@@ -1523,6 +1523,10 @@ const STYLE_DUE = `<style>
   .attestation table.doc.crit tr.crit-aa td { background: #EEF2F7; break-after: avoid; }
   .crit .crit-ch { font-style: italic; color: #475569; margin-bottom: 1mm; }
   .num-pt { display: inline-block; min-width: 4.2mm; margin-right: 1.5mm; padding: 0 0.8mm; border-radius: 1mm; background: #EEF2F7; color: #16406A; font-weight: 700; font-size: 8pt; text-align: center; }
+  /* UN POINT NUMÉROTÉ : le numéro remplace la puce, sur la ligne du texte. */
+  li:has(> .num-pt) { list-style: none; position: relative; padding-left: 7mm; margin-left: -4mm; }
+  li > .num-pt { position: absolute; left: 0; top: 0.3mm; margin: 0; }
+  li:has(> .num-pt) > p:first-of-type { margin-top: 0; }
   .crit-renvoi { font-weight: 600; color: #16406A; }
   .crit-renvoi .fleche { color: #05B7E6; font-weight: 700; margin-right: 1mm; }
   .crit-renvoi .num-pt { margin: 0 0.8mm 0 0; }
