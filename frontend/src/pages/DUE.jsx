@@ -148,7 +148,9 @@ function Champ({ label, valeur, onChange, lecture, placeholder }) {
  * reste ouvert, et l'écran dit lequel des deux est affiché.
  */
 function Responsable({ c, d, lecture, onChange }) {
-  const liste = d.enseignants || [];
+  const titulaires = d.enseignants || [];
+  const coord = d.coordinations || [];
+  const liste = [...titulaires, ...coord];
   const choisi = c.responsable ?? d.responsable_propose ?? '';
   const parDefaut = c.responsable == null && d.responsable_propose != null;
   const nom = id => {
@@ -187,16 +189,26 @@ function Responsable({ c, d, lecture, onChange }) {
       </span>
       <select value={String(choisi)} onChange={e => onChange(e.target.value)}
         className="controle w-full">
-        {liste.map(e => (
-          <option key={e.id} value={String(e.id)}>
-            {(e.nom || '').toUpperCase()} {e.prenom}{e.periodes ? ` — ${e.periodes} p.` : ''}
-          </option>
-        ))}
+        <optgroup label="Titulaires de l'unité">
+          {titulaires.map(e => (
+            <option key={e.id} value={String(e.id)}>
+              {(e.nom || '').toUpperCase()} {e.prenom}{e.periodes ? ` — ${e.periodes} p.` : ''}
+            </option>
+          ))}
+        </optgroup>
+        {!!coord.length && (
+          <optgroup label="Coordination de la section">
+            {coord.map(e => (
+              <option key={e.id} value={String(e.id)}>
+                {(e.nom || '').toUpperCase()} {e.prenom}{e.fonction ? ` — ${e.fonction}` : ''}
+              </option>
+            ))}
+          </optgroup>)}
       </select>
       <span className="block text-xs text-slate-400 mt-0.5">
         {parDefaut
           ? 'Proposé : le titulaire qui porte le plus de périodes dans l’unité.'
-          : 'Choisi manuellement parmi les titulaires de l’unité.'}
+          : coord.some(e => String(e.id) === String(choisi)) ? 'Choisi dans la coordination de la section.' : 'Choisi manuellement parmi les titulaires de l’unité.'}
       </span>
     </label>
   );
