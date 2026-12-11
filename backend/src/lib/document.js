@@ -436,6 +436,18 @@ export function ponctuerListes(html) {
   });
 }
 
+/* DEUX TAILLES DE TEXTE, ET PAS UNE DE PLUS, dans toute pièce : 10 pt pour le texte (paragraphes, listes, tableaux, en-têtes de
+   colonne compris), 11 pt pour les intertitres. Posé en dernier dans chaque enveloppe, en !important, pour l'emporter aussi sur un
+   texte collé depuis Word ou l'éditeur. Gardent leur taille : l'en-tête de la pièce, ses titres (classe « …titre… » ou « …-t »),
+   le pied, la ligne d'authenticité, le code de la pièce, les dessins (SVG), les exposants. */
+export function stylesTailles() {
+  const hors = ':not(svg *):not(.doc-entete, .doc-entete *):not(.authenticite, .authenticite *):not(.pied-lucie, .pied-lucie *)'
+    + ':not(.code-piece):not([class*="titre"]):not([class$="-t"]):not([class*="-t "])';
+  return `
+  body :where(p, li, td, th, div, span, dd, dt, label, small, em, strong, b, i, u, a, blockquote, ul, ol, caption, font)${hors} { font-size: 10pt !important; }
+  body :where(h2, h3, h4, h5, h6)${hors} { font-size: 11pt !important; }`;
+}
+
 export function envelopperDocument({ html, titre, orientation = 'portrait',
                                      /* LE LOGO EST LE DÉFAUT, PAS UNE OPTION.
                                         Il fallait le passer à la main : cinq
@@ -553,6 +565,7 @@ export function envelopperDocument({ html, titre, orientation = 'portrait',
   }
 
 ${styles}
+${entete === false ? '' : stylesTailles()}
 </style></head><body>${codeHtml}
 <table class="feuille">
 ${/* LA LIGNE D'IDENTITÉ RÉPÉTÉE EST SUPPRIMÉE, ET CE N'EST PAS UN OUBLI.

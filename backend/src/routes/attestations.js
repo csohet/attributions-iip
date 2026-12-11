@@ -19,7 +19,7 @@ import { filigraner } from '../lib/filigraneDocument.js';
 import { Router } from 'express';
 import { manquesDossier, uniteValorisable, vaRetenue, vaPourcent } from '../lib/valorisation.js';
 import { piedBalisage, ponctuerListes, piedStyles, reglesDePage, stylesEntete, enteteDocument,
-  BANDE_PIED_MM, MARGE_SOUS_PIED_MM, piedGabaritPdf } from '../lib/document.js';
+  BANDE_PIED_MM, MARGE_SOUS_PIED_MM, piedGabaritPdf, stylesTailles } from '../lib/document.js';
 import { sectionDuDossier } from '../lib/sectionDossier.js';
 import { protegerSignature } from '../lib/protectionSignature.js';
 import db from '../db/index.js';
@@ -644,6 +644,7 @@ ${STYLE_MODELE}
            min-height: 297mm; display: flex; flex-direction: column; }
     body > .pied-lucie { margin-top: auto; }
   }
+${stylesTailles()}
 </style></head><body>
 ${ponctuerListes(corps)}
 ${marqueCode(codeDuTitre(titre))}
