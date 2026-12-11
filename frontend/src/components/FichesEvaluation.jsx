@@ -17,7 +17,7 @@ const MODELES = {
   stage: [{ intitule: 'Fiche du lieu de stage', rempli_par: 'maitre_stage', moment: 'En fin de stage' }, { intitule: 'Fiche du superviseur', rempli_par: 'superviseur', moment: 'Après la dernière visite' }],
 };
 
-export default function FichesEvaluation({ annee, domaine }) {
+export default function FichesEvaluation({ annee, domaine, section: filtre = '' }) {
   const [d, setD] = useState(null);
   const [edite, setEdite] = useState(null);
   const charger = () => appel(`/api/fiches-evaluation?annee=${encodeURIComponent(annee)}&domaine=${domaine}`).then(setD).catch(e => setD({ erreur: e.message }));
@@ -26,7 +26,7 @@ export default function FichesEvaluation({ annee, domaine }) {
   if (d.erreur) return <div className="text-sm text-red-700">{d.erreur}</div>;
   const mot = domaine === 'tfe' ? 'épreuve intégrée' : 'UE de stage';
   if (!d.ues.length) return <div className="carte p-4 text-sm text-slate-600">Aucune {mot} en {annee} dont vous réglez les fiches. La direction, la coordination de la section et les responsables désignés les règlent.</div>;
-  const sections = [...new Set(d.ues.map(u => u.section))];
+  const sections = [...new Set(d.ues.map(u => u.section))].filter(x => !filtre || String(x).toLowerCase() === String(filtre).toLowerCase());
   const retirer = async f => {
     if (!(await demander(`Supprimer la fiche « ${f.intitule} » de l’UE ${f.ue_num} ? Son évaluation quitte aussi le carnet.`))) return;
     try { await appel(`/api/fiches-evaluation/fiche/${f.id}`, { method: 'DELETE' }); charger(); } catch (e) { informer(`❌ ${e.message}`); }

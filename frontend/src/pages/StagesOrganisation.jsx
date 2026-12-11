@@ -123,7 +123,7 @@ export default function StagesOrganisation({ annee }) {
           {etape === 4 && <EtapeConventions stages={stages} lieux={lieux} recharger={charger} />}
           {etape === 5 && <EtapeSuivi stages={stages} annee={annee} />}
           {etape === 6 && <EtapeHeures stages={stages} annee={annee} />}
-          {etape === 7 && <div className="p-4"><FichesEvaluation annee={annee} domaine="stage" /></div>}
+          {etape === 7 && <div className="p-4"><FichesEvaluation annee={annee} domaine="stage" section={section} /></div>}
         </div>}
         {/* un seul « Étape suivante », en bas ; revenir en arrière se fait par la frise. */}
         {/* « Étape suivante » est au bout du train, en haut. */}
