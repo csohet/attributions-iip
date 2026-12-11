@@ -246,7 +246,7 @@ export function genererContratExpert({ etab, prof, lignes, annee, date_contrat, 
   const groupesUE = Object.values(parUE);
   const prestations = groupesUE.length ? `<table class="charge"><tr><th>Unité d'enseignement</th><th>Période</th><th class="n">Périodes</th><th class="n">Taux de base</th></tr>
     ${groupesUE.map(g => { const sem = semRef(g.debut, g.fin); return `<tr><td><b>n° adm. ${esc(g.ue_num)} — ${esc(g.section || '')}</b><br>${esc(g.ue_nom || '')}</td>
-      <td>${g.debut && g.fin ? `du ${court(g.debut)} au ${court(g.fin)}` : `année ${esc(annee || '')}`}<br><span class="calc">${sem < 40 ? `${sem} semaines sur 40 (${sem === 24 ? 60 : 40} %) selon la législation EA` : '40 semaines'}</span></td>
+      <td>${g.debut && g.fin ? `du ${court(g.debut)} au ${court(g.fin)}` : `année ${esc(annee || '')}`}<br><span class="calc">${sem < 40 ? `${sem} semaines sur 40` : ''}</span></td>
       <td class="n">${g.periodes}<br><span class="calc">${[...g.types].join(' et ')}</span></td>
       <td class="n">${[...new Set(lignes.filter(l => `${l.section}|${l.ue_num}` === `${g.section}|${g.ue_num}`).map(l => fr2p(tauxDe(l.cla))))].join(' / ')} €/période</td></tr>`; }).join('')}
     <tr class="tot"><td colspan="2">Total pour l'année académique ${esc(annee || '')}</td><td class="n">${total}</td><td></td></tr></table>`
