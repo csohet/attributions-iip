@@ -235,6 +235,66 @@ function avecPPr(par, contenu) {
   const reste = par.slice(ouv.length);
   return reste.startsWith('<w:pPr>') ? ouv + '<w:pPr>' + contenu + reste.slice('<w:pPr>'.length) : ouv + `<w:pPr>${contenu}</w:pPr>` + reste;
 }
+
+/* LES CADRES ALIGNÉS : le modèle de la Fédération donne à ses tableaux des largeurs, des retraits et des rangées centrées
+   différents ; tous les tableaux pleine largeur prennent les mêmes bords (largeur, retrait, colonnes mises à l'échelle :
+   grille et cellules de premier niveau), et le bandeau « EA12 » aussi. Mesuré sur le rendu de LibreOffice. */
+const LARGEUR = 10918;
+const RETRAIT = -50;
+const DECALAGE = 96;
+function alignerCadres(x) {
+  // Le bandeau « EA12 – … » (un paragraphe encadré) prend les mêmes bords que les tableaux.
+  x = x.replace(/(<w:pBdr>(?:(?!<\/w:p>)[\s\S])*?w:fill="2E74B5"(?:(?!<\/w:p>)[\s\S])*?)<w:ind w:left="142" w:right="-141"\/>/, '$1<w:ind w:left="133" w:right="-155"/>');
+  const re = /<w:tbl>|<\/w:tbl>/g; const piles = []; const tops = []; let m;
+  while ((m = re.exec(x))) {
+    if (m[0] === '<w:tbl>') piles.push(m.index);
+    else { const d = piles.pop(); if (!piles.length) tops.push([d, m.index + m[0].length]); }
+  }
+  for (const [a, b] of tops.reverse()) {
+    let t = x.slice(a, b);
+    const grille = /<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/.exec(t);
+    if (!grille) continue;
+    const somme = [...grille[1].matchAll(/<w:gridCol w:w="(\d+)"/g)].reduce((s, g) => s + Number(g[1]), 0);
+    if (somme < 10800 || somme > 11400) continue;
+    /* Le tableau de l'établissement porte ses bordures sur les cellules (aucune bordure de tableau) : LibreOffice et Word le
+       dessinent alors ~1,7 mm plus à droite que les autres. Les autres sont donc posés au même bord que lui et que le bandeau. */
+    const ref = t.includes('Identification de l’établissement');
+    const L = ref ? LARGEUR : LARGEUR - DECALAGE; const I = ref ? RETRAIT : RETRAIT + DECALAGE;
+    // Une rangée centrée (trPr/jc) ignore le retrait du tableau : elle reprend le bord commun.
+    t = t.replace(/<w:trPr>((?:(?!<\/w:trPr>)[\s\S])*?)<w:jc w:val="center"\/>/g, '<w:trPr>$1');
+    const f = L / somme;
+    const sc = v => Math.round(Number(v) * f);
+    // tblPr : largeur commune, pas de retrait ni de centrage.
+    t = t.replace(/<w:tblPr>([\s\S]*?)<\/w:tblPr>/, (tp, c) => `<w:tblPr>${c.replace(/<w:tblInd [^>]*\/>/g, '').replace(/<w:jc [^>]*\/>/g, '')
+      .replace(/<w:tblW [^>]*\/>/, `<w:tblW w:w="${L}" w:type="dxa"/><w:tblInd w:w="${I}" w:type="dxa"/>`)}</w:tblPr>`);
+    if (f !== 1) {
+      t = t.replace(grille[0], grille[0].replace(/<w:gridCol w:w="(\d+)"/g, (g, v) => `<w:gridCol w:w="${sc(v)}"`));
+      // Les cellules de premier niveau seulement (une table imbriquée garde ses mesures).
+      let prof = 0; let out = ''; let k = 0;
+      const r2 = /<w:tbl>|<\/w:tbl>|<w:tcW w:w="(\d+)" w:type="dxa"\/>|<w:wAfter w:w="(\d+)" w:type="dxa"\/>|<w:wBefore w:w="(\d+)" w:type="dxa"\/>/g; let n;
+      while ((n = r2.exec(t))) {
+        if (n[0] === '<w:tbl>') { prof++; continue; }
+        if (n[0] === '</w:tbl>') { prof--; continue; }
+        if (prof !== 1) continue;
+        const v = n[1] || n[2] || n[3];
+        out += t.slice(k, n.index) + n[0].replace(/w:w="\d+"/, `w:w="${sc(v)}"`); k = n.index + n[0].length;
+      }
+      t = out + t.slice(k);
+    }
+    x = x.slice(0, a) + t + x.slice(b);
+  }
+  return x;
+}
+
+/* UNE SEULE POLICE : le modèle mêle Times et Calibri d'une ligne à l'autre ; tout passe en Calibri (Carlito sur le serveur,
+   mêmes largeurs). Les cases noircies gardent la leur (posée ensuite par noircirWord). */
+function unePolice(x) {
+  const P = '<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/>';
+  return x.replace(/<w:rFonts\b[^>]*\/>/g, P)
+    .replace(/<w:rPr>(?!<w:rFonts|<w:rStyle)/g, `<w:rPr>${P}`)
+    .replace(/<w:rPr>(<w:rStyle [^>]*\/>)(?!<w:rFonts)/g, `<w:rPr>$1${P}`);
+}
+
 function mettreEnPage(x, nAttrs) {
   /* 0. LA PAGE 1 TIENT EN UNE PAGE : remplis, les tableaux s'allongent et l'encadré « Situation ancienne-nouvelle » passait seul en
      page 2 (LibreOffice compte un peu plus haut que Word). Les paragraphes vides posés entre les tableaux de la page 1 — de
@@ -507,7 +567,12 @@ export async function remplirModeleOfficiel(d) {
   });
 
   x = mettreEnPage(x, attrs.length);
+  x = alignerCadres(x);
+  x = unePolice(x);
   zip.file('word/document.xml', noircirWord(x));
+  // La police par défaut du modèle (styles) passe aussi en Calibri : un texte sans police propre n'y échappe pas.
+  const st = await zip.file('word/styles.xml')?.async('string');
+  if (st) zip.file('word/styles.xml', unePolice(st));
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
