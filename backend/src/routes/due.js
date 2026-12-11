@@ -1248,7 +1248,7 @@ function programmeHtml(c, texte, auto) {
   return `${texte && estHtml(texte) ? riche(texte) : ''}${introProg ?? intro}${corps}`;
 }
 
-export function documentDUE(ueNum, annee) {
+export function pieceDUE(ueNum, annee) {
   const auto = partieAutomatique(ueNum, annee);
   if (!auto) return null;
   const { contenu, statut, valide_le } = lireDUE(ueNum, annee);
@@ -1391,9 +1391,18 @@ export function documentDUE(ueNum, annee) {
   // après celle de l'enveloppe, donc ses règles l'emportent toujours.
   /* L'ENVELOPPE COMMUNE : en-tête de la Fédération, identité de
      l'établissement, cadre de titre, pied sur chaque feuille — lib/document.js. */
+  return { corps, u };
+}
+
+export const STYLES_DUE = () => STYLE_DUE.replace(/<\/?style>/g, '');
+
+export function documentDUE(ueNum, annee) {
+  const p = pieceDUE(ueNum, annee);
+  if (!p) return null;
+  const { corps, u } = p;
   return envelopperDocument({
     html: corps, titre: `DUE ${ueNum} — ${annee}`,
-    styles: STYLE_DUE.replace(/<\/?style>/g, ''),
+    styles: STYLES_DUE(),
     entete: { titre: "Description d'unité d'enseignement", sous: `UE ${u.ue_num} — ${u.ue_nom}`, ligne: `${u.section || ''} · ${annee}` },
   });
 }

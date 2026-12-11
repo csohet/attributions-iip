@@ -46,6 +46,7 @@ import { getParamNum } from './parametres.js';
 import { TITRES_ACCES, DIPLOMES_MAX, SITUATIONS_PRO } from '../lib/profilEtudiant.js';
 import { couleurs } from '../lib/couleurs.js';
 import { controlePrerequisPae, corpsControlePae, prenomSeul, STYLES_CONTROLE_PAE } from '../lib/controlePae.js';
+import { pieceDUE, STYLES_DUE } from './due.js';
 import { ROLES_GRILLE, grillePermise, grilleUE, grilleCours, pieceGrille, excelGrille } from '../lib/grillePresence.js';
 
 const r = Router();
@@ -2920,6 +2921,31 @@ export const RAPPORTS = [
       return { corps: pieceConception(fiches, p.annee, sec, fiches.map((d, i) => (i ? '<div class="saut"></div>' : '') + ficheConceptionHtml(d) + organisationsHtml(p.annee, sec, d.ue_num)).join('')),
         titre: un ? `Conception de l’UE ${fiches[0].ue_num}` : `Conception des UE — ${sec}`, orientation: 'paysage', styles: STYLES_CONCEPTION_CAMPUS, entete: false,
         nom: `Conception_${un ? `UE${fiches[0].ue_num}` : sec}_${p.annee}` };
+    },
+  },
+  {
+    /* LES DUE DE PLUSIEURS UNITÉS, EN UNE PIÈCE : la même DUE que l'écran de l'unité, une par page. */
+    id: 'due-ue', domaine: 'organisation', params: ['annee', 'section', 'portee'],
+    libelle: 'DUE — description d’unité d’enseignement',
+    aide: "La DUE d'une ou de plusieurs unités de la section, telle qu'elle sort de l'écran de l'unité (validée ou en préparation), une unité par page.",
+    portees: ['ue'],
+    colonnes: COLS([['ue_num', 'UE', 8], ['nom', 'Unité', 60]]),
+    lignes: (p) => {
+      const sec = p.portee?.section || p.section;
+      return sec ? unitesVisees(p).map(n => ({ ue_num: n, nom: db.prepare('SELECT ue_nom FROM ue WHERE ue_num = ? AND annee_scolaire = ? LIMIT 1').get(n, p.annee)?.ue_nom || '' })) : [];
+    },
+    document: (p) => {
+      const sec = p.portee?.section || p.section;
+      if (!sec) return { corps: '<p>Choisissez une section, puis ses unités.</p>', titre: 'DUE' };
+      const pieces = unitesVisees(p).map(n => pieceDUE(n, p.annee)).filter(Boolean);
+      if (!pieces.length) return { corps: '<p>Choisissez une ou plusieurs unités de la section.</p>', titre: 'DUE' };
+      const un = pieces.length === 1;
+      const escD = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const corps = pieces.map((x, i) => (i ? '<div class="saut"></div>' : '')
+        + (un ? '' : `<div class="titre-ue"><span class="num">UE ${x.u.ue_num}</span>${escD(x.u.ue_nom)}</div>`) + x.corps).join('');
+      return { corps, titre: un ? `DUE ${pieces[0].u.ue_num}` : `DUE — ${sec}`, orientation: 'portrait', styles: STYLES_DUE(),
+        entete: { titre: "Description d'unité d'enseignement", sous: un ? `UE ${pieces[0].u.ue_num} — ${pieces[0].u.ue_nom}` : `${pieces.length} unités`, ligne: `${sec} · ${p.annee}` },
+        nom: `DUE_${un ? `UE${pieces[0].u.ue_num}` : sec}_${p.annee}` };
     },
   },
   {
