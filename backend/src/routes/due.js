@@ -1493,8 +1493,8 @@ const STYLE_DUE = `<style>
      tableau perd son propre cadre ; le tableau s'aligne sous le titre. */
 
   .riche table { border-collapse: collapse; width: 100%; } .riche td, .riche th { border: 0.25mm solid #d8dde6; padding: 1mm 1.5mm; }
-  .eval-l { display: grid; grid-template-columns: 50mm 1fr; align-items: start; column-gap: 4mm; padding: 1mm 0; border-bottom: 0.2mm solid #eef1f5; break-inside: avoid; }
-  .eval-c { font-size: 10pt; }
+  .eval-l { display: block; padding: 1.2mm 0; border-bottom: 0.2mm solid #eef1f5; break-inside: avoid; }
+  .eval-c { display: block; font-size: 10pt; margin-bottom: 0.8mm; }
   .eval-cases { display: flex; flex-wrap: wrap; gap: 1mm 4mm; padding-top: 0.6mm; }
   .case { font-size: 7.5pt; color: #94a3b8; white-space: nowrap; display: inline-flex; align-items: center; gap: 1.2mm; }
   .case.on { color: #1B2B4B; font-weight: 700; }
