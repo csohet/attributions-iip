@@ -1165,7 +1165,36 @@ function aaEnListe(texte) {
   return `${esc(tete)}<ul class="serre sous-aa">${html}</ul>`;
 }
 
-function grillesCriteres(auto, c, unique) {
+/* LES POINTS DU PROGRAMME SONT NUMÉROTÉS (1, 2, 3…), dans l'ordre du programme imprimé, sous-points compris ; les critères y renvoient. */
+const textePlat = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+const cleePoint = t => textePlat(t).toLowerCase().replace(/[\s;.,:]+$/, '');
+function numeroterProgramme(html) {
+  // Les points de premier niveau seulement : un sous-point (« d'assister… : observations…, positionnement… ») fait partie de son point.
+  const h = String(html || ''); const nums = new Map(); let n = 0;
+  const re = /<(\/?)(ul|ol|li)\b[^>]*>/gi;
+  const ouverts = []; const insert = []; let m;
+  let prof = 0;
+  while ((m = re.exec(h))) {
+    const fin = m[1] === '/'; const tag = m[2].toLowerCase();
+    if (tag === 'ul' || tag === 'ol') { prof += fin ? -1 : 1; continue; }
+    if (!fin) { if (prof === 1) ouverts.push({ debut: m.index + m[0].length }); else ouverts.push(null); }
+    else {
+      const o = ouverts.pop();
+      if (!o) continue;
+      const t = textePlat(h.slice(o.debut, m.index));
+      if (!t) continue;
+      n += 1; const k = cleePoint(t);
+      if (!nums.has(k)) nums.set(k, n);
+      insert.push([o.debut, n]);
+    }
+  }
+  let out = h;
+  for (const [pos, k] of insert.sort((a, b) => b[0] - a[0])) out = `${out.slice(0, pos)}<span class="num-pt">${k}</span>${out.slice(pos)}`;
+  return { html: out, nums, total: n };
+}
+
+function grillesCriteres(auto, c, unique, prog = { nums: new Map(), total: 0 }) {
   const g = c.grille_criteres || {};
   const aaDe = Object.fromEntries((auto.acquis || []).map(a => [a.aa_code, a]));
   // **gras** dans une case : le seul balisage admis, comme sur le modèle de la direction.
@@ -1179,14 +1208,32 @@ function grillesCriteres(auto, c, unique) {
     /* UNE COLONNE : l'acquis en bande (ses sous-points en puces), puis le chapeau — « Pour atteindre le seuil de réussite, l'étudiant sera
        capable… » — qui ouvre ses critères, en italique, et les critères dessous. */
     let html = '<table class="doc crit"><tr><th>Critères<div class="def">l’AA contextualisée par le point du programme : l’étudiant est capable concrètement de…</div></th></tr>';
-    for (let i = 0; i < ls.length; i++) {
-      const l = ls[i];
-      if (i === 0 || ls[i - 1].aa_code !== l.aa_code) {
-        const a = aaDe[l.aa_code] || {};
-        // Le chapeau (« Pour atteindre le seuil… ») introduit l'ACQUIS : il est imprimé avec les acquis, pas répété ici.
-        html += `<tr class="crit-aa"><td><b>${esc(l.aa_code || '')}</b>${a.description ? ` ${aaEnListe(a.description)}` : ''}</td></tr>`;
+    /* UN CRITÈRE QUI EST LE POINT DU PROGRAMME TEL QUEL NE SE RECOPIE PAS : on renvoie à son numéro (« points 1 à 7 », « tous les
+       points du programme »). Un critère reformulé s'écrit en entier, avec le numéro du point dont il vient. */
+    const plage = ns => {
+      const v = [...new Set(ns)].sort((a, b) => a - b); const r = [];
+      for (let k = 0; k < v.length; k++) { let j = k; while (j + 1 < v.length && v[j + 1] === v[j] + 1) j++; r.push(j > k + 1 ? `${v[k]} à ${v[j]}` : j === k + 1 ? `${v[k]}, ${v[j]}` : `${v[k]}`); k = j; }
+      return r.join(', ');
+    };
+    for (let i = 0; i < ls.length;) {
+      const aa = ls[i].aa_code; const groupe = [];
+      while (i < ls.length && ls[i].aa_code === aa) groupe.push(ls[i++]);
+      const a = aaDe[aa] || {};
+      // Le chapeau (« Pour atteindre le seuil… ») introduit l'ACQUIS : il est imprimé avec les acquis, pas répété ici.
+      html += `<tr class="crit-aa"><td><b>${esc(aa || '')}</b>${a.description ? ` ${aaEnListe(a.description)}` : ''}</td></tr>`;
+      const renvois = []; const ecrits = [];
+      for (const l of groupe) {
+        if (!String(l.point || '').trim()) continue;
+        const nSrc = l.src_point ? prog.nums.get(cleePoint(l.src_point)) : null;
+        const nPt = prog.nums.get(cleePoint(l.point));
+        if (nPt) renvois.push(nPt);
+        else ecrits.push({ l, n: nSrc });
       }
-      if (String(l.point || '').trim()) html += `<tr><td>${cellule(l.point)}</td></tr>`;
+      if (renvois.length) {
+        const tous = prog.total && new Set(renvois).size === prog.total;
+        html += `<tr><td class="crit-renvoi">${tous ? `Tous les points du programme (1 à ${prog.total})` : `Point${new Set(renvois).size > 1 ? 's' : ''} du programme ${plage(renvois)}`}</td></tr>`;
+      }
+      for (const { l, n } of ecrits) html += `<tr><td>${n ? `<span class="num-pt">${n}</span>` : ''}${cellule(l.point)}</td></tr>`;
     }
     return html + '</table>';
   };
@@ -1285,6 +1332,7 @@ export function pieceDUE(ueNum, annee) {
     degre_maitrise: c.degre_maitrise || dp.degre_maitrise,
     criteres:       c.criteres,
   };
+  const prog = numeroterProgramme(programmeHtml(c, rediges.programme, auto));
 
   const idResp = c.responsable ?? auto.responsable_propose;
   const resp = [...auto.enseignants, ...(auto.coordinations || [])].find(e => String(e.id) === String(idResp));
@@ -1405,7 +1453,7 @@ export function pieceDUE(ueNum, annee) {
       <tr><th>Code</th><th>Intitulé</th><th class="n">Périodes</th><th class="n">Heures</th>
           <th>Acquis évalués</th></tr>${listeCours}</table>`)}
 
-    ${bloc('Programme', programmeHtml(c, rediges.programme, auto))}
+    ${bloc('Programme', prog.html)}
 
     ${bloc("Méthodes d'apprentissage", (methodes || '<p class="vide">à compléter</p>')
       + (rediges.criteres ? `<div class="sous-t">Contrat pédagogique</div>${riche(rediges.criteres)}` : ''))}
@@ -1417,7 +1465,7 @@ export function pieceDUE(ueNum, annee) {
     ${bloc("Modalités d'évaluation", `${evaluation}
       <div class="fin">${c.note_ue ? riche(c.note_ue) : esc(getParam('due_note_evaluation', NOTE_UE_DEFAUT))}</div>`)}
 
-    ${croisementFait(c) ? bloc("Critères d'évaluation", grillesCriteres(auto, c, evaluationUnique(ueNum, annee)) || '<p class="vide">à compléter</p>') : ''}
+    ${croisementFait(c) ? bloc("Critères d'évaluation", grillesCriteres(auto, c, evaluationUnique(ueNum, annee), prog) || '<p class="vide">à compléter</p>') : ''}
 
     ${bloc('Degré de maîtrise', riche(rediges.degre_maitrise))}
   </div>`;
@@ -1479,6 +1527,8 @@ const STYLE_DUE = `<style>
   .serre li { margin-bottom:0.8mm; }
   .attestation table.doc.crit tr.crit-aa td { background: #EEF2F7; break-after: avoid; }
   .crit .crit-ch { font-style: italic; color: #475569; margin-bottom: 1mm; }
+  .num-pt { display: inline-block; min-width: 4.2mm; margin-right: 1.5mm; padding: 0 0.8mm; border-radius: 1mm; background: #EEF2F7; color: #16406A; font-weight: 700; font-size: 8pt; text-align: center; }
+  .crit-renvoi { font-weight: 600; color: #16406A; }
   .sous-aa { margin-top: 0.8mm; list-style: '– '; }
   .sous-aa .serre { list-style: '· '; }
   .puce { display:inline-block; border:0.25mm solid #C9A227; border-radius:2mm;
