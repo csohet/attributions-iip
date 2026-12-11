@@ -23,10 +23,12 @@ export function noircirWord(xml) {
          plein « ■ » n'en fait qu'environ les deux tiers. On l'agrandit d'autant et on l'abaisse sur la ligne. */
       let rPr = (/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(tout.slice(0, tout.indexOf('<w:fldChar'))) || [''])[0];
       const sz = Number((/<w:sz w:val="(\d+)"/.exec(rPr) || [])[1]) || 20;
-      const grand = Math.round(sz * 1.45);
-      const sans = rPr ? rPr.replace(/<w:sz w:val="\d+"\/>|<w:szCs w:val="\d+"\/>|<w:position w:val="-?\d+"\/>/g, '') : '<w:rPr></w:rPr>';
+      const grand = Math.round(sz * 1.5);
+      let sans = rPr ? rPr.replace(/<w:sz w:val="\d+"\/>|<w:szCs w:val="\d+"\/>|<w:position w:val="-?\d+"\/>|<w:rFonts\b[^>]*\/>/g, '') : '<w:rPr></w:rPr>';
+      // UNE SEULE POLICE POUR LE CARRÉ : sa taille ne dépend plus de la police du texte voisin (Times, Calibri…).
+      sans = sans.replace('<w:rPr>', `<w:rPr><w:rFonts w:ascii="DejaVu Sans" w:hAnsi="DejaVu Sans" w:cs="DejaVu Sans"/>`);
       // L'ordre des propriétés est celui du schéma de Word : position et taille avant le surlignage, le soulignement, la langue…
-      const ajout = `<w:position w:val="-${Math.round(sz * 0.12)}"/><w:sz w:val="${grand}"/><w:szCs w:val="${grand}"/>`;
+      const ajout = `<w:position w:val="-${Math.round(sz * 0.04)}"/><w:sz w:val="${grand}"/><w:szCs w:val="${grand}"/>`;
       const apres = /<w:(?:highlight|u|effect|bdr|shd|fitText|vertAlign|rtl|cs|em|lang|eastAsianLayout|specVanish|oMath)\b/.exec(sans);
       rPr = apres ? sans.slice(0, apres.index) + ajout + sans.slice(apres.index) : sans.replace('</w:rPr>', `${ajout}</w:rPr>`);
       return `<w:r>${rPr}<w:t>${CASE_NOIRE}</w:t></w:r>`;

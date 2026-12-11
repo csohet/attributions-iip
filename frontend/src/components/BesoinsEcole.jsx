@@ -1,6 +1,6 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { useEffect, useState } from 'react';
-import { EnteteCarte, Encadre, ListeEtats, LigneEtat, PastilleEtat } from './ui.jsx';
+import { EnteteCarte, Encadre, Fenetre, ListeEtats, LigneEtat, PastilleEtat } from './ui.jsx';
 import { informer } from '../lib/dialogue.jsx';
 
 /* LES BESOINS DE L'ÉCOLE. Le graphique : la charge de chaque semaine (cours, examens, inscriptions, grands
@@ -86,13 +86,17 @@ export default function BesoinsEcole({ api, onChange }) {
                 titre={<span className="capitalize">{longJ(j.date)}</span>}
                 sous={`${j.epreuves.slice(0, 4).join(' · ')}${j.epreuves.length > 4 ? ` · +${j.epreuves.length - 4}` : ''} — ${j.presents.length ? j.presents.map(p => `${p.nom} ${p.debut}–${p.fin}`).join(', ') : 'personne de l’équipe'}`}
                 meta={j.couvert ? <PastilleEtat etat="reussi">couvert</PastilleEtat> : <PastilleEtat etat="corriger">{j.trous.map(t => `${t.de}–${t.a}`).join(', ')} sans personne</PastilleEtat>}
-                droite={!j.couvert && <button type="button" className="bouton bouton-fort" disabled={enCours} onClick={() => proposer(j.date)}>Proposer un relais</button>} />))}
+                droite={!j.couvert && <button type="button" className="bouton bouton-fort" disabled={enCours} onClick={() => proposer(j.date)}>{enCours ? 'Calcul…' : 'Proposer un relais'}</button>} />))}
           </ListeEtats>
         ) : <p className="text-sm text-slate-500 m-0 px-4 py-3">Aucun jour d’examen à venir dans le calendrier des sessions.</p>}
 
         {relais && (
-          <div className="px-4 py-3 border-t space-y-2" style={{ borderColor: 'var(--c-filet, rgb(var(--gris-200)))' }}>
-            <div className="text-sm font-semibold">Relais proposé pour le {longJ(relais.date)} — rien n’est encore enregistré</div>
+          <Fenetre titre={`Relais proposé pour le ${longJ(relais.date)}`} sous="Rien n’est encore enregistré." onFermer={() => setRelais(null)}
+            pied={<>
+              <button type="button" className="bouton" onClick={() => setRelais(null)}>Annuler</button>
+              <button type="button" className="bouton bouton-fort" disabled={bloque || enCours || !!relais.p.impossible} onClick={appliquer}>Appliquer le relais</button>
+            </>}>
+          <div className="space-y-2">
             {relais.p.impossible ? <Encadre etat="corriger" titre="Pas de relais possible">{relais.p.impossible}</Encadre> : relais.p.semaines.map((s, k) => {
               const c = relais.p.changes[k]; const sim = relais.sims[k] || {};
               return (
@@ -106,11 +110,8 @@ export default function BesoinsEcole({ api, onChange }) {
             })}
             {!relais.p.couvert && !relais.p.impossible && <p className="m-0 text-second" style={{ color: 'var(--c-refuse)' }}>Même ainsi, il reste : {relais.p.reste.map(t => `${t.de}–${t.a}`).join(', ')}.</p>}
             <p className="m-0 text-mention text-slate-500">Pour retoucher, ouvrez la semaine de la personne dans « L’équipe » (toucher une case).</p>
-            <div className="flex gap-2">
-              <button type="button" className="bouton bouton-fort" disabled={bloque || enCours || !!relais.p.impossible} onClick={appliquer}>Appliquer le relais</button>
-              <button type="button" className="bouton" onClick={() => setRelais(null)}>Annuler</button>
-            </div>
-          </div>)}
+          </div>
+          </Fenetre>)}
       </section>
     </div>
   );
