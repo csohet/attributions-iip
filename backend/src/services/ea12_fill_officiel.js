@@ -441,13 +441,18 @@ export async function remplirModeleOfficiel(d) {
     }
   }
 
-  // Les signatures (optionnelles) : les noms du membre et du directeur, sans date ni signature.
+  // Les signatures (optionnelles) : les noms du membre et du directeur, la date du jour pour le Pouvoir organisateur.
   x = remplacer(x, cellule(x, 19, 2, 1), /NOM\s*:\s*([….]+)/, d.prof_nom ? ` ${String(d.prof_nom).toUpperCase()} ` : null);
   x = remplacer(x, cellule(x, 19, 2, 1), /Prénom\s*:\s*([….]+)/, d.prof_prenom ? ` ${d.prof_prenom} ` : null);
   if (d.directeur) {
     x = remplacer(x, cellule(x, 19, 2, 2), /NOM\s*:\s*([….]+)/, ` ${d.directeur.nom} `);
     x = remplacer(x, cellule(x, 19, 2, 2), /Prénom\s*:\s*([….]+)/, ` ${d.directeur.prenom} `);
     x = remplacer(x, cellule(x, 19, 2, 2), /Qualité\s*:\s*([….]+)/, ` ${d.directeur.qualite} `);
+  }
+  // La date du Pouvoir organisateur : le jour où la pièce est produite (heure de Bruxelles).
+  {
+    const auj = new Intl.DateTimeFormat('fr-BE', { timeZone: 'Europe/Brussels', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+    x = remplacer(x, cellule(x, 19, 2, 2), DATE, auj);
   }
 
   // Origine de l'événement : les MDP remplacés
