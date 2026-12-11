@@ -1422,15 +1422,8 @@ export function pieceDUE(ueNum, annee) {
 
   const corps = `
   <div class="attestation">
-    <div class="tete-due">
-      <!-- La ligne « section · bloc · ECTS · périodes » répétait la grille juste en
-           dessous : seul l'état de la pièce reste. -->
-      <div class="reperes">
-        <span class="etat ${statut === 'validee' ? 'ok' : 'brouillon'}">${statut === 'validee'
-    ? 'Validée' : 'En préparation — non validée'}</span></div>
-    </div>
-
-    <div class="ident">${ident}</div>
+    <div class="ident"><span class="etat ${statut === 'validee' ? 'ok' : 'brouillon'}">${statut === 'validee'
+    ? 'Validée' : 'En préparation — non validée'}</span>${ident}</div>
 
     ${bloc("Titulaires des activités d'apprentissage", `<ul class="serre">${titulaires}</ul>`)}
 
@@ -1505,15 +1498,20 @@ const STYLE_DUE = `<style>
   .titre-ue .num { color: #19537E; margin-right: 1.5mm; }
   .reperes { font-size: 10pt; color: #334155; display: flex; flex-wrap: wrap; align-items: center; gap: 1.5mm; }
   .reperes .pt { color: #0A8FBF; }
-  .etat { margin-left: auto; display:inline-block; padding:0.6mm 2.5mm; border-radius:3mm; font-size:10pt; font-weight: 600; }
-  .etat.ok { background:#3E7D5E; color:#fff; }
-  .etat.brouillon { background:#B45309; color:#fff; }
+  /* L'ÉTAT, une mention discrète en haut à droite du bloc d'identification : un point de couleur et des mots gris. */
+  .etat { position: absolute; top: 3mm; right: 6mm; font-size: 10pt; color: #64748B; font-style: italic; }
+  .etat::before { content: ""; display: inline-block; width: 2.2mm; height: 2.2mm; border-radius: 50%; margin-right: 1.5mm; vertical-align: 0.2mm; }
+  .etat.ok::before { background: #3E7D5E; }
+  .etat.brouillon::before { background: #E39A3F; }
   /* LA MISE EN PAGE CAMPUS : l'identification de l'unité dans un bloc gris clair à équerre marine, comme la bande du
      contrat de travail ; les titres de bloc soulignés d'un filet gris qu'ouvre un trait bleu. */
   .ident { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm 6mm; margin: 0 0 6mm;
            background: #F4F6F9; padding: 5.5mm 6mm 5mm; break-inside: avoid; }
-  .ident::before { content: ""; position: absolute; left: 0; top: 0; width: 60mm; border-top: 1.6pt solid #16406A; }
-  .ident::after { content: ""; position: absolute; left: 0; top: 0; height: 14mm; border-left: 1.6pt solid #16406A; }
+  /* UNE SEULE CASE : le bloc du titre (en-tête commun) et l'identification se suivent sans blanc, dans le même gris ; l'équerre
+     reste celle du titre. */
+  html .doc-entete { margin-bottom: 0 !important; }
+  html .doc-entete .doc-cadre { padding-bottom: 3mm; }
+  .ident { padding-top: 7mm; }
   .id-l { font-size: 10pt; color: #64748B; }
   .id-v { font-size: 10pt; color: #16406A; font-weight: 700; }
   .bloc { margin: 0 0 5mm; break-inside: avoid; }
