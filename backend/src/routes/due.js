@@ -441,6 +441,19 @@ function partieAutomatique(ueNum, annee) {
     ORDER BY periodes DESC, nb_cours DESC, p.nom
   `).all(ueNum, annee);
 
+  /* LA COORDINATION PEUT RÉPONDRE DE L'UNITÉ (une coordination de stage, par exemple) : les personnes qui ont une fonction de
+     coordination dans la section de l'unité cette année, en plus de ses titulaires. */
+  let coordinations = [];
+  try {
+    coordinations = db.prepare(`
+      SELECT p.id, p.nom, p.prenom, GROUP_CONCAT(DISTINCT m.fonction) AS fonction
+      FROM personnel_mission m JOIN professeur p ON p.id = m.professeur_id
+      WHERE m.annee_scolaire = ? AND m.fonction LIKE 'Coord%'
+        AND (m.section_code = ? OR m.section_code IN (SELECT section_code FROM ue_section WHERE ue_num = ? AND annee_scolaire = m.annee_scolaire))
+      GROUP BY p.id ORDER BY p.nom, p.prenom`).all(annee, ue.section, ueNum)
+      .filter(x => !enseignants.some(e => e.id === x.id));
+  } catch { coordinations = []; }
+
   /* DANS L'ORDRE DES NUMÉROS : 333.2 avant 333.10, AA333.2
      avant AA333.10 — le tri alphabétique les mélangeait. */
   const naturel = (a, b) => String(a).localeCompare(String(b), 'fr', { numeric: true });
@@ -471,6 +484,7 @@ function partieAutomatique(ueNum, annee) {
     acquis,
     introduction_acquis,
     enseignants,
+    coordinations,
     etablissement: identiteEtablissement(),
   };
 }
@@ -796,7 +810,7 @@ r.post('/:ueNum/importer-word', authRequired, async (req, res) => {
   const auto = partieAutomatique(ueNum, annee);
   if (!auto) return res.status(404).json({ error: `UE ${ueNum} absente de l'année ${annee}` });
   try {
-    const r2 = await lireDUEWord(Buffer.from(b64, 'base64'), { cours: auto.cours, enseignants: auto.enseignants });
+    const r2 = await lireDUEWord(Buffer.from(b64, 'base64'), { cours: auto.cours, enseignants: [...auto.enseignants, ...(auto.coordinations || [])] });
     const actuel = lireDUE(ueNum, annee).contenu || {};
     const plein = v => v != null && v !== '' && !(typeof v === 'object' && !Object.keys(v).length);
     for (const ch of r2.champs) ch.existe = plein(actuel[ch.cle]);
@@ -1256,7 +1270,7 @@ export function documentDUE(ueNum, annee) {
   };
 
   const idResp = c.responsable ?? auto.responsable_propose;
-  const resp = auto.enseignants.find(e => String(e.id) === String(idResp));
+  const resp = [...auto.enseignants, ...(auto.coordinations || [])].find(e => String(e.id) === String(idResp));
   const nomResp = resp ? `${resp.prenom} ${resp.nom}`
     : (typeof c.responsable === 'string' && !/^\d+$/.test(c.responsable) ? c.responsable : null);
 
