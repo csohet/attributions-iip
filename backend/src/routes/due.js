@@ -1226,7 +1226,7 @@ function grillesCriteres(auto, c, unique, prog = { nums: new Map(), total: 0 }) 
       if (renvois.length) {
         const tous = prog.total && new Set(renvois).size === prog.total;
         const pastilles = [...new Set(renvois)].sort((x, y) => x - y).map(k => `<span class="num-pt">${k}</span>`).join('');
-        html += `<tr><td class="crit-renvoi"><span class="fleche">→</span> Évalué au travers des points du programme ${pastilles}${tous ? ' <span class="tous">(tous)</span>' : ''}</td></tr>`;
+        html += `<tr><td class="crit-renvoi"><span class="fleche">→</span> Observé dans les situations du programme ${pastilles}${tous ? ' <span class="tous">(tous)</span>' : ''}</td></tr>`;
       }
       for (const { l, n } of ecrits) html += `<tr><td>${n ? `<span class="num-pt">${n}</span>` : ''}${cellule(l.point)}</td></tr>`;
     }
