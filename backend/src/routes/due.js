@@ -1176,17 +1176,15 @@ function grillesCriteres(auto, c, unique) {
   const tableau = lignes => {
     const ls = (lignes || []).filter(l => l && (l.aa_code || l.point));
     if (!ls.length) return '<p class="vide">à compléter</p>';
-    let html = '<table class="doc crit"><tr><th style="width:15%">Contexte (chapeau)</th><th style="width:35%">Acquis d’apprentissage</th>'
-      + '<th>Critère<div class="def">l’AA contextualisée par le point du programme : l’étudiant est capable concrètement de…</div></th>'
-      + '</tr>';   // les indicateurs ne figurent pas dans la DUE : les critères seuls   // signe de non-réussite et exemples : donnés en classe, hors DUE
+    /* UNE COLONNE : l'acquis en bande (son chapeau en italique au-dessus, ses sous-points en puces), ses critères dessous. */
+    let html = '<table class="doc crit"><tr><th>Critères<div class="def">l’AA contextualisée par le point du programme : l’étudiant est capable concrètement de…</div></th></tr>';
     for (let i = 0; i < ls.length; i++) {
       const l = ls[i];
-      let span = 1;
-      if (i === 0 || ls[i - 1].aa_code !== l.aa_code) { while (i + span < ls.length && ls[i + span].aa_code === l.aa_code) span++; }
-      else span = 0;
-      const a = aaDe[l.aa_code] || {};
-      html += '<tr>' + (span ? `<td rowspan="${span}">${cellule(a.contexte || '')}</td><td rowspan="${span}"><b>${esc(l.aa_code || '')}</b>${a.description ? `<br>${aaEnListe(a.description)}` : ''}</td>` : '')
-        + `<td>${cellule(l.point)}</td></tr>`;
+      if (i === 0 || ls[i - 1].aa_code !== l.aa_code) {
+        const a = aaDe[l.aa_code] || {};
+        html += `<tr class="crit-aa"><td>${a.contexte ? `<div class="crit-ch">${cellule(a.contexte)}</div>` : ''}<b>${esc(l.aa_code || '')}</b>${a.description ? ` ${aaEnListe(a.description)}` : ''}</td></tr>`;
+      }
+      if (String(l.point || '').trim()) html += `<tr><td>${cellule(l.point)}</td></tr>`;
     }
     return html + '</table>';
   };
@@ -1475,6 +1473,8 @@ const STYLE_DUE = `<style>
   .serre { margin:0; padding-left:5mm; }
   .chapeau { font-style: italic; margin: 1.5mm 0 0.8mm; }
   .serre li { margin-bottom:0.8mm; }
+  .attestation table.doc.crit tr.crit-aa td { background: #EEF2F7; break-after: avoid; }
+  .crit .crit-ch { font-style: italic; color: #475569; margin-bottom: 1mm; }
   .sous-aa { margin-top: 0.8mm; list-style: '– '; }
   .sous-aa .serre { list-style: '· '; }
   .puce { display:inline-block; border:0.25mm solid #C9A227; border-radius:2mm;
