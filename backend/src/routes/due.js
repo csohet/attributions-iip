@@ -1147,6 +1147,24 @@ const riche = t => (estHtml(t) ? `<div class="riche">${assainirDUE(t)}</div>` : 
  * évaluée d'une seule épreuve, un par activité sinon. La case de l'acquis
  * couvre les lignes de ses points.
  */
+/* L'énoncé d'un acquis, ses sous-points en liste (la règle de ligneAA). */
+function aaEnListe(texte) {
+  const d = String(texte || '');
+  let l = d.split(/\n+/).map(x => x.trim()).filter(Boolean);
+  if (l.length === 1 && /:\s*–\s/.test(d)) l = d.split(/\s+–\s+/).map(x => x.trim()).filter(Boolean);
+  if (l.length < 2) return esc(d);
+  const tete = l.shift().replace(/^[–—-]\s*/, '');
+  let html = '', sous = false;
+  for (const x0 of l) {
+    const x = x0.replace(/^[–—-]\s*/, '');
+    html += `<li>${esc(x)}`;
+    if (/:$/.test(x) && !sous) { html += '<ul class="serre">'; sous = true; continue; }
+    html += '</li>';
+  }
+  if (sous) html += '</ul></li>';
+  return `${esc(tete)}<ul class="serre sous-aa">${html}</ul>`;
+}
+
 function grillesCriteres(auto, c, unique) {
   const g = c.grille_criteres || {};
   const aaDe = Object.fromEntries((auto.acquis || []).map(a => [a.aa_code, a]));
@@ -1156,20 +1174,19 @@ function grillesCriteres(auto, c, unique) {
      contextualisée par le point du programme) · Indicateurs (l'échelle, seuil 50 %,
      composée des degrés de maîtrise du DP) · Signe de non-réussite · Exemples. */
   const tableau = lignes => {
-    const ls = (lignes || []).filter(l => l && (l.aa_code || l.point || l.indicateur));
+    const ls = (lignes || []).filter(l => l && (l.aa_code || l.point));
     if (!ls.length) return '<p class="vide">à compléter</p>';
-    let html = '<table class="doc crit"><tr><th style="width:15%">Contexte (chapeau)</th><th style="width:17%">Acquis d’apprentissage</th>'
+    let html = '<table class="doc crit"><tr><th style="width:15%">Contexte (chapeau)</th><th style="width:35%">Acquis d’apprentissage</th>'
       + '<th>Critère<div class="def">l’AA contextualisée par le point du programme : l’étudiant est capable concrètement de…</div></th>'
-      + '<th>Indicateurs<div class="def">l’échelle : quand j’observe que c’est réussi (seuil = 50 %) — composé des degrés de maîtrise du DP</div></th>'
-      + '</tr>';   // signe de non-réussite et exemples : donnés en classe, hors DUE
+      + '</tr>';   // les indicateurs ne figurent pas dans la DUE : les critères seuls   // signe de non-réussite et exemples : donnés en classe, hors DUE
     for (let i = 0; i < ls.length; i++) {
       const l = ls[i];
       let span = 1;
       if (i === 0 || ls[i - 1].aa_code !== l.aa_code) { while (i + span < ls.length && ls[i + span].aa_code === l.aa_code) span++; }
       else span = 0;
       const a = aaDe[l.aa_code] || {};
-      html += '<tr>' + (span ? `<td rowspan="${span}">${cellule(a.contexte || '')}</td><td rowspan="${span}"><b>${esc(l.aa_code || '')}</b>${a.description ? `<br>${esc(a.description)}` : ''}</td>` : '')
-        + ['point', 'indicateur'].map(k => `<td>${cellule(l[k])}</td>`).join('') + '</tr>';
+      html += '<tr>' + (span ? `<td rowspan="${span}">${cellule(a.contexte || '')}</td><td rowspan="${span}"><b>${esc(l.aa_code || '')}</b>${a.description ? `<br>${aaEnListe(a.description)}` : ''}</td>` : '')
+        + `<td>${cellule(l.point)}</td></tr>`;
     }
     return html + '</table>';
   };

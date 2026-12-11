@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import TexteAcquis from '../components/TexteAcquis.jsx';
 import { memeCours } from '../lib/texteDossier.js';
 import { FriseEtapes } from '../components/graphiques.jsx';
 import { demander, informer } from '../lib/dialogue.jsx';
@@ -501,7 +502,6 @@ function Liste({ onOuvrir }) {
    Signe de non-réussite · Exemples. « point » garde sa clé : les lignes déjà saisies restent. */
 const COLONNES_CRIT = [
   ['point', 'Critère', 'l’AA contextualisée par le point du programme : l’étudiant est capable concrètement de…'],
-  ['indicateur', 'Indicateurs', 'l’échelle : quand j’observe que c’est réussi (seuil = 50 %) — composé des degrés de maîtrise du DP'],
   // Signe de non-réussite et exemples de question : le chargé de cours les donne en
   // classe — ils ne figurent pas dans la DUE.
 ];
@@ -603,7 +603,6 @@ function GrilleCriteres({ d, c, lecture, ueNum, onGrille, onMode }) {
       {d.bilan_criteres?.reprises > 0 && (
         <p className="text-second text-slate-600 m-0">
           <b>{d.bilan_criteres.reprises}</b> critère{d.bilan_criteres.reprises > 1 ? 's' : ''} repris du croisement (étape 1)
-          {d.bilan_criteres.a_rediger ? <> · <b>{d.bilan_criteres.a_rediger}</b> indicateur{d.bilan_criteres.a_rediger > 1 ? 's' : ''} à rédiger</> : ' · tous ont leur indicateur'}
           {d.bilan_criteres.plus_croisees ? <> · <span style={{ color: 'var(--c-attente)' }}>{d.bilan_criteres.plus_croisees} ligne{d.bilan_criteres.plus_croisees > 1 ? 's' : ''} dont la croix a été retirée</span></> : ''}.
           {' '}Un croisement changé à l’étape 1 se reporte ici ; le critère se reformule librement.
         </p>)}
@@ -627,7 +626,7 @@ function GrilleCriteres({ d, c, lecture, ueNum, onGrille, onMode }) {
             <div className="text-sm font-semibold text-iip-blue mt-4 mb-1">{t.titre}</div>
             <Tableau dense>
               <TableauEntete>
-                {COLONNES_CRIT.map(([k, l, def]) => <Th key={k} className={`align-top ${k === 'point' ? 'w-1/2' : ''}`}>{l}
+                {COLONNES_CRIT.map(([k, l, def]) => <Th key={k} className="align-top">{l}
                   {def && <div className="font-normal italic normal-case text-mention text-slate-500 leading-snug">{def}</div>}</Th>)}
                 {!lecture && <Th className="w-10" />}
               </TableauEntete>
@@ -642,7 +641,7 @@ function GrilleCriteres({ d, c, lecture, ueNum, onGrille, onMode }) {
                       <tr key={`aa${i}`} className="tab-repere">
                         <td colSpan={lecture ? 2 : 3} className="px-2 py-1.5">
                           {lecture || l.aa_code
-                            ? <><b className="text-iip-blue mr-1.5">{l.aa_code || '—'}</b>{descr[l.aa_code]}</>
+                            ? <><b className="text-iip-blue mr-1.5">{l.aa_code || '—'}</b><TexteAcquis texte={descr[l.aa_code]} /></>
                             : <select className="controle h-auto py-1 text-second" value="" onChange={e => maj(i, 'aa_code', e.target.value)}>
                                 <option value="">— choisir l'acquis —</option>
                                 {acquis.map(a => <option key={a.aa_code} value={a.aa_code}>{a.aa_code} — {(a.description || '').slice(0, 80)}</option>)}
@@ -1099,8 +1098,8 @@ export function Fiche({ ueNum, onRetour, integree = false }) {
               <div key={a.aa_code}>
                 {a.chapeau && <p className="italic text-slate-600 mt-1.5 whitespace-pre-line">{a.chapeau}</p>}
                 <p className="pl-4">
-                  <b className="text-iip-blue">{a.aa_code}</b> — {a.description
-                    || <i className="text-amber-700">libellé absent du référentiel</i>}
+                  <b className="text-iip-blue">{a.aa_code}</b> — {a.description ? <TexteAcquis texte={a.description} />
+                    : <i className="text-amber-700">libellé absent du référentiel</i>}
                 </p>
               </div>
             ))}
