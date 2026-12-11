@@ -1272,6 +1272,15 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
               <option key={a} value={a}>{a}</option>)}
           </select>)}
 
+          {/* L'ORDRE DU TRAVAIL : la section, puis le tronc commun s'il y en a un, puis les unités. */}
+          {choisi?.params?.includes('section') && (
+            <select value={section}
+              onChange={e => { setSection(e.target.value); setApercu(null); }}
+              className="px-2 py-1 text-second border border-slate-300 rounded">
+              <option value="">Toutes les sections</option>
+              {sections.map(s2 => <option key={s2} value={s2}>{s2}</option>)}
+            </select>
+          )}
           {/* UNE SEULE PORTÉE (la fiche de conception : des unités) : pas de menu de niveau, mais la section et les unités se choisissent. */}
           {(choisi?.portees?.length > 1 || (choisi?.portees?.length === 1 && choisi.portees[0] !== 'etablissement')) && (
             <>
@@ -1384,14 +1393,6 @@ function OngletRapports({ domaine, sansListe = false, rapportId = null, zones = 
                 </select>
               )}
             </>
-          )}
-          {choisi?.params?.includes('section') && (
-            <select value={section}
-              onChange={e => { setSection(e.target.value); setApercu(null); }}
-              className="px-2 py-1 text-second border border-slate-300 rounded">
-              <option value="">Toutes les sections</option>
-              {sections.map(s2 => <option key={s2} value={s2}>{s2}</option>)}
-            </select>
           )}
           {choisi?.params?.includes('etudiants') && (
             <label className="flex items-center gap-1.5 text-second text-slate-500">
