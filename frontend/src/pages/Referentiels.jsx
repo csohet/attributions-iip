@@ -175,9 +175,9 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
         <span />
         {!resultats && (
           <button onClick={analyser} disabled={loading || !fichiers.length}
-            className={liste ? 'bouton' : 'bouton bouton-fort'}>
-            <IconFileText size={16} />
-            {loading && encours ? `Analyse de ${encours}…` : 'Analyser les documents'}
+            className={`${liste ? 'bouton' : 'bouton bouton-fort'} max-w-full min-w-0`} title={loading && encours ? encours : undefined}>
+            <IconFileText size={16} className="shrink-0" />
+            <span className="truncate">{loading && encours ? `Analyse de ${encours}…` : 'Analyser les documents'}</span>
           </button>
         )}
         {liste && !resultats && (
