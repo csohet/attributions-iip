@@ -301,19 +301,19 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
   const coursListeHtml = lignesCharge.map(({ a, per, denom, sem, etpAn, etpPer }) => {
     const vacant = a.titulaire_en_conge ? `<br><span class="calc">titulaire en congé : ${a.titulaire_en_conge.trim()}</span>` : '';
     const periode = a.org_debut && a.org_fin ? `du ${court(a.org_debut)} au ${court(a.org_fin)}` : `année ${annee || ''}`;
-    const semaines = sem < 40 ? `${sem} semaines sur 40 (${sem === 24 ? 60 : 40} %) selon la législation EA` : '40 semaines';
+    const semaines = sem < 40 ? `${sem} semaines sur 40` : '';
     return `<tr><td><b>${a.section||''} ${a.code_cours||''}</b><br>${a.cours_nom||a.ue_nom||''}${vacant}</td>
-      <td>${periode}<br><span class="calc">${semaines}</span></td>
+      <td>${periode}${semaines ? `<br><span class="calc">${semaines}</span>` : ''}</td>
       <td class="n">${per}</td>
-      <td class="n">${per}/${denom === 1000 ? '1000' : '800'} = ${f2(etpAn)} ETP${sem < 40 ? `<br><span class="calc">sur la période : ${f2(etpAn)} × 40 ÷ ${sem} = <b>${f2(etpPer)} ETP</b> (${denom === 1000 ? 'PP/1000e' : 'CC/800e'})</span>` : ''}</td></tr>`;
+      <td class="n">${sem < 40 ? `<b>${f2(etpPer)} ETP</b> sur la période<br><span class="calc">${per}/${denom === 1000 ? '1000' : '800'} × 40 ÷ ${sem}</span>` : `<b>${f2(etpAn)} ETP</b><br><span class="calc">${per}/${denom === 1000 ? '1000' : '800'}</span>`}</td></tr>`;
   }).join('');
   // La charge de chaque période : une ligne de l'année y compte pour son ETP, une ligne d'une seule période pour son ETP de période.
   const chargeDe = q => lignesCharge.filter(l => l.sem === 40 || l.sem === q).map(l => l.sem === 40 ? l.etpAn : l.etpPer);
   const dire = parts => !parts.length || parts.every(x => !(x > 0.0049)) ? 'aucune charge' : parts.length > 1 ? `${parts.map(f2).join(' + ')} = <b>${f2(parts.reduce((x, y) => x + y, 0))} ETP</b>` : `<b>${f2(parts[0] || 0)} ETP</b>`;
-  const parPeriode = partielles.length
-    ? `<p><b>Charge période par période :</b> septembre à décembre (16 semaines) ${dire(chargeDe(16))} · janvier à juin (24 semaines) ${dire(chargeDe(24))}.</p>` : '';
+  const parPeriode = partielles.length && lignesCharge.length > 1 && new Set(lignesCharge.map(l => l.sem)).size > 1
+    ? `<p><b>Charge par période :</b> septembre à décembre ${dire(chargeDe(16))} · janvier à juin ${dire(chargeDe(24))}.</p>` : '';
   const denoms = [...new Set(lignesCharge.map(l => l.denom))];
-  const calcul = `<p class="calc">Calcul : ${denoms.includes(800) ? 'une période de cours vaut 1/800e d’une charge complète' : ''}${denoms.length > 1 ? ', ' : ''}${denoms.includes(1000) ? 'une période de pratique professionnelle 1/1000e' : ''} (circulaire de rentrée 2026-2027, Enseignement pour adultes, p. 128).${partielles.length ? ' L’année de référence compte 40 semaines (document 12, p. 180) : septembre à décembre = 16 semaines (40 %), janvier à juin = 24 semaines (60 %) ; la charge d’une période = la charge annuelle × 40 ÷ ses semaines.' : ''}</p>`;
+  const calcul = `<p class="calc">Calcul : ${denoms.includes(800) ? 'une période de cours = 1/800e' : ''}${denoms.length > 1 ? ', ' : ''}${denoms.includes(1000) ? 'une période de pratique professionnelle = 1/1000e' : ''} d’une charge complète (circulaire de rentrée 2026-2027, p. 128)${partielles.length ? ' ; année de référence de 40 semaines selon la législation EA (document 12, p. 180) : septembre à décembre 16 semaines, janvier à juin 24' : ''}.</p>`;
 
   // Pied de page identique à celui de l'attestation (logo + filet doré + coordonnées)
   const piedPage = piedDocument();
@@ -321,7 +321,7 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
 
   const phraseETP0 = estETP
     ? `Ces emplois constituent un <strong>temps plein</strong> pour l'année académique <strong>${annee||''}</strong>.`
-    : `Ces emplois constituent des <strong>prestations incomplètes (${String(etp).replace('.', ',')} ETP)</strong> pour l'année académique <strong>${annee||''}</strong>.`;
+    : `Ces emplois constituent des <strong>prestations incomplètes</strong>.`;
 
   const vars = {
     '{{nom_prof}}':       nomProf,
@@ -350,7 +350,7 @@ export function genererApercu({ etab, prof, attributions, annee, date_contrat, r
     '{{etp}}':            String(etp),
     '{{phrase_etp}}':     phraseETP0,
     '{{tableau_charge}}': `<table class="charge"><tr><th>Cours</th><th>Période</th><th class="n">Périodes</th><th class="n">Charge</th></tr>${coursListeHtml}
-      <tr class="tot"><td colspan="2">Total pour l'année académique ${annee || ''}</td><td class="n">${total}</td><td class="n">${f2(totalCT / 800 + totalPP / 1000)} ETP</td></tr></table>
+      <tr class="tot"><td colspan="2">Total pour l'année académique ${annee || ''}</td><td class="n">${total}</td><td class="n">${f2(totalCT / 800 + totalPP / 1000)} ETP sur l'année</td></tr></table>
       ${parPeriode}<p>${phraseETP0}</p>${calcul}`,
     '{{texte_art1}}':     estRemplacement
       ? "Le membre du personnel est engagé dans un emploi / des emplois <strong>non vacant(s)</strong> au sens de l'article 3 §1er bis et §1er ter du Décret du 1er février 1993, en remplacement d'un titulaire en congé, comportant :"
