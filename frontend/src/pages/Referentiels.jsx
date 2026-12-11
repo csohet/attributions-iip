@@ -170,14 +170,14 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
     .map(s => [s, ues.filter(u => u.section === s)]);
 
   return (
-    <Fenetre icone={IconFileText} titre="Import des dossiers pédagogiques FWB" large="moyenne" onFermer={onClose}
+    <Fenetre icone={IconFileText} titre="Import des dossiers pédagogiques FWB" large="pleine" onFermer={onClose}
       pied={<>
         <span />
         {!resultats && (
           <button onClick={analyser} disabled={loading || !fichiers.length}
-            className={liste ? 'bouton' : 'bouton bouton-fort'}>
-            <IconFileText size={16} />
-            {loading && encours ? `Analyse de ${encours}…` : 'Analyser les documents'}
+            className={`${liste ? 'bouton' : 'bouton bouton-fort'} max-w-full min-w-0`} title={loading && encours ? encours : undefined}>
+            <IconFileText size={16} className="shrink-0" />
+            <span className="truncate">{loading && encours ? `Analyse de ${encours}…` : 'Analyser les documents'}</span>
           </button>
         )}
         {liste && !resultats && (
@@ -226,7 +226,7 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
                 Section cible <span className="text-gray-400 font-normal normal-case">(pour les UE qui n'existent pas encore)</span>
               </div>
               <select value={section} onChange={e => setSection(e.target.value)}
-                className="controle w-full">
+                className={`controle w-full ${!section && aCreer.length ? 'ring-2 ring-amber-500' : ''}`}>
                 <option value="">— Rechercher par code FWB uniquement —</option>
                 {sections.map(s => <option key={s.code} value={s.code}>{s.code} — {s.libelle}</option>)}
               </select>
@@ -307,7 +307,7 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
                               value={cibles[x.fichier]
                                 ?? (x.data.action === 'updated' ? String(x.data.ue_num) : '')}
                               onChange={e => changerCible(x.fichier, e.target.value, x.data.parsed?.cours)}
-                              className="controle flex-1 text-xs">
+                              className="controle flex-1 min-w-0 w-0 text-xs">
                               {x.data.action === 'created' && (
                                 <option value="">Créer une nouvelle UE</option>
                               )}
@@ -407,8 +407,8 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
                 <div className="p-3 border-t border-gray-100 space-y-2">
                   <div className="bloc-etat p-2 text-xs flex items-start gap-1.5" data-etat="surveiller">
                     <IconAlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
-                    {aCreer.length} unité(s) sont inconnues et seraient créées : choisissez une
-                    section cible, ou rattachez chaque dossier à une unité existante.
+                    {aCreer.length} unité(s) n'existent pas encore dans Lucie : choisissez plus haut la « Section cible » où les créer
+                    (le cadre orange), ou rattachez chaque dossier à une unité existante dans sa liste.
                   </div>
                 </div>
               )}

@@ -19,7 +19,16 @@ export function noircirWord(xml) {
         || (!/<w:checked\s+w:val="(?:0|false)"/.test(corps) && /<w:default w:val="(?:1|true)"\s*\/>/.test(corps));
       if (!coche) return tout;
       // La première exécution porte la mise en forme de la case (police, taille) : on la garde.
-      const rPr = (/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(tout.slice(0, tout.indexOf('<w:fldChar'))) || [''])[0];
+      /* LA CASE COCHÉE A LA TAILLE DE LA CASE VIDE : Word dessine une case de formulaire à la hauteur du texte, le carré
+         plein « ■ » n'en fait qu'environ les deux tiers. On l'agrandit d'autant et on l'abaisse sur la ligne. */
+      let rPr = (/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(tout.slice(0, tout.indexOf('<w:fldChar'))) || [''])[0];
+      const sz = Number((/<w:sz w:val="(\d+)"/.exec(rPr) || [])[1]) || 20;
+      const grand = Math.round(sz * 1.45);
+      const sans = rPr ? rPr.replace(/<w:sz w:val="\d+"\/>|<w:szCs w:val="\d+"\/>|<w:position w:val="-?\d+"\/>/g, '') : '<w:rPr></w:rPr>';
+      // L'ordre des propriétés est celui du schéma de Word : position et taille avant le surlignage, le soulignement, la langue…
+      const ajout = `<w:position w:val="-${Math.round(sz * 0.12)}"/><w:sz w:val="${grand}"/><w:szCs w:val="${grand}"/>`;
+      const apres = /<w:(?:highlight|u|effect|bdr|shd|fitText|vertAlign|rtl|cs|em|lang|eastAsianLayout|specVanish|oMath)\b/.exec(sans);
+      rPr = apres ? sans.slice(0, apres.index) + ajout + sans.slice(apres.index) : sans.replace('</w:rPr>', `${ajout}</w:rPr>`);
       return `<w:r>${rPr}<w:t>${CASE_NOIRE}</w:t></w:r>`;
     });
 }
