@@ -29,6 +29,7 @@ export function migrerDotationHod() {
       util_sep_dec=excluded.util_sep_dec, solde=excluded.solde, releve_le=excluded.releve_le
     WHERE excluded.releve_le >= COALESCE(dotation_hod.releve_le, '')`);
   for (const r of RELEVE) ins.run(...r);
+  nommerPotsHod();
   /* LES ANNÉES D'AVANT LUCIE COLLENT À HOD. Une année sans attributions dans Lucie garde un usage historique : il prend la somme
      exacte des deux moitiés de HOD, et la dotation utilisable ses décimales. */
   db.prepare(`UPDATE dotation_civile SET
@@ -36,6 +37,19 @@ export function migrerDotationHod() {
       dotation_utilisable = (SELECT h.utilisable FROM dotation_hod h WHERE h.annee_civile = dotation_civile.annee_civile)
     WHERE usage_historique_organique IS NOT NULL
       AND annee_civile IN (SELECT annee_civile FROM dotation_hod)`).run();
+}
+
+/* LES POTS DE LUCIE PORTENT LES NOMS DES POTS IE DE HOD (écran 59A, 2026 et 2027) : G BES, I publics infra-scolarisés, K cabinet.
+   L'inclusion n'a pas de pot à la Fédération : son pot vaut 0, tout ce qui y est attribué retombe sur l'organique. Une fois. */
+export function nommerPotsHod() {
+  if (db.prepare("SELECT 1 FROM lucie_config WHERE cle = 'pots_hod_2026'").get()) return;
+  const nommer = db.prepare('UPDATE enveloppe_externe SET label = ? WHERE code = ? AND annee_civile >= 2026');
+  nommer.run('G — BES (AeSI)', 'AESI');
+  nommer.run('I — Formation des publics infra-scolarisés', 'QUAL');
+  nommer.run('K — Octroi périodes cabinet, projets transversaux', 'CF');
+  db.prepare(`UPDATE enveloppe_externe SET label = 'Inclusion — pas de pot à la Fédération (imputé à l''organique)', periodes_b = 0, illimite = 0
+    WHERE code = 'INCL' AND annee_civile >= 2026`).run();
+  db.prepare("INSERT OR IGNORE INTO lucie_config (cle, valeur) VALUES ('pots_hod_2026', date('now'))").run();
 }
 
 export function lireDotationHod() {
