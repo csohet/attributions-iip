@@ -13,6 +13,32 @@ const r = Router();
 const DIRECTION = ['admin', 'directeur', 'directeur_adjoint'];
 const essai = (f, d) => { try { return f(); } catch { return d; } };
 
+/** Ce qui attend dans les dossiers de l'année : la même lecture pour l'écran et pour le rapport de la semaine. */
+export function attenteDossiers(annee) {
+  const secUE = "(SELECT u.section FROM ue u WHERE u.ue_num = v.ue_num LIMIT 1)";
+  const va = essai(() => db.prepare(`SELECT COALESCE(${secUE}, 'Admission') section,
+      SUM(decision_le IS NOT NULL AND valide_le IS NULL) a_valider, SUM(valide_le IS NOT NULL AND notifie_le IS NULL) a_notifier,
+      SUM(notifie_le IS NOT NULL AND eprom_le IS NULL) a_eprom, SUM(decision_le IS NULL) en_instruction
+    FROM etudiant_valorisation v WHERE annee_scolaire = ? AND archive_le IS NULL GROUP BY section ORDER BY a_valider DESC`).all(annee), []);
+  const presences = essai(() => db.prepare(`SELECT h.professeur_id, COALESCE(TRIM(p.nom || ' ' || p.prenom), h.professeur_texte, '(aucun enseignant nommé)') enseignant,
+      h.section, COUNT(*) n, MIN(h.date) premiere FROM horaire_seance h LEFT JOIN professeur p ON p.id = h.professeur_id
+    WHERE h.annee_scolaire = ? AND h.date < date('now') AND COALESCE(h.annule, 0) = 0 AND NOT EXISTS (SELECT 1 FROM presence x WHERE x.seance_id = h.id)
+    GROUP BY enseignant, h.section ORDER BY n DESC`).all(annee), []);
+  const pae = essai(() => db.prepare(`SELECT COALESCE(e.section_rattachement, '(section non posée)') section, COUNT(*) n FROM etudiant e
+    WHERE e.id IN (SELECT DISTINCT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ?)
+      AND e.id NOT IN (SELECT etudiant_id FROM pae_revue WHERE annee_scolaire = ? AND revu_le IS NOT NULL) GROUP BY section ORDER BY n DESC`).all(annee, annee), []);
+  const seances = essai(() => db.prepare(`SELECT s.ue_num, s.num_organisation org, s.session, s.date_seance, (SELECT u.section FROM ue u WHERE u.ue_num = s.ue_num LIMIT 1) section
+    FROM deliberation_seance s WHERE s.annee_scolaire = ? AND s.date_seance < date('now') AND COALESCE(s.cloturee, 0) = 0 ORDER BY s.date_seance`).all(annee), []);
+  const echeances = essai(() => db.prepare(`SELECT COALESCE(lucie_nom_compte(u.nom_complet, u.email), e.responsable_role, '(personne)') responsable, e.responsable_user_id uid,
+      ty.libelle, COUNT(*) n, MIN(e.date_due) premiere FROM echeance e JOIN echeance_type ty ON ty.id = e.type_id LEFT JOIN utilisateur u ON u.id = e.responsable_user_id
+    WHERE e.annee_scolaire = ? AND e.statut = 'en_retard' GROUP BY responsable, ty.libelle ORDER BY n DESC`).all(annee), []);
+  const taches = essai(() => db.prepare(`SELECT COALESCE(lucie_nom_compte(u.nom_complet, u.email), t.responsable_role, '(personne)') responsable, COUNT(*) ouvertes,
+      SUM(t.echeance < date('now')) en_retard FROM tache t LEFT JOIN utilisateur u ON u.id = t.responsable_user_id
+    WHERE t.statut NOT IN ('fait', 'abandonne') GROUP BY responsable ORDER BY en_retard DESC, ouvertes DESC`).all(), []);
+
+  return { va, presences, pae, seances, echeances, taches };
+}
+
 r.get('/', authRequired, (req, res) => {
   if (!DIRECTION.includes(req.user.role)) return res.status(403).json({ error: 'Réservé à la direction.' });
   const annee = String(req.query.annee || anneeDeTravail(req));
@@ -38,27 +64,7 @@ r.get('/', authRequired, (req, res) => {
   for (const x of essai(() => db.prepare("SELECT fait_par p, COUNT(*) n FROM echeance WHERE statut = 'fait' AND fait_le >= ? AND COALESCE(fait_par, '') <> 'Lucie (constaté)' GROUP BY fait_par").all(depuis), [])) ajouter(x.p, 'echeances', x.n);
   const activite = [...act.values()].map(a => ({ ...a, total: a.fiche + a.pae + a.resultat + a.note + a.revues + a.va + a.taches + a.echeances })).sort((x, y) => y.total - x.total);
 
-  // ── Ce qui attend ──
-  const secUE = "(SELECT u.section FROM ue u WHERE u.ue_num = v.ue_num LIMIT 1)";
-  const va = essai(() => db.prepare(`SELECT COALESCE(${secUE}, 'Admission') section,
-      SUM(decision_le IS NOT NULL AND valide_le IS NULL) a_valider, SUM(valide_le IS NOT NULL AND notifie_le IS NULL) a_notifier,
-      SUM(notifie_le IS NOT NULL AND eprom_le IS NULL) a_eprom, SUM(decision_le IS NULL) en_instruction
-    FROM etudiant_valorisation v WHERE annee_scolaire = ? AND archive_le IS NULL GROUP BY section ORDER BY a_valider DESC`).all(annee), []);
-  const presences = essai(() => db.prepare(`SELECT h.professeur_id, COALESCE(TRIM(p.nom || ' ' || p.prenom), h.professeur_texte, '(aucun enseignant nommé)') enseignant,
-      h.section, COUNT(*) n, MIN(h.date) premiere FROM horaire_seance h LEFT JOIN professeur p ON p.id = h.professeur_id
-    WHERE h.annee_scolaire = ? AND h.date < date('now') AND COALESCE(h.annule, 0) = 0 AND NOT EXISTS (SELECT 1 FROM presence x WHERE x.seance_id = h.id)
-    GROUP BY enseignant, h.section ORDER BY n DESC`).all(annee), []);
-  const pae = essai(() => db.prepare(`SELECT COALESCE(e.section_rattachement, '(section non posée)') section, COUNT(*) n FROM etudiant e
-    WHERE e.id IN (SELECT DISTINCT etudiant_id FROM etudiant_inscription WHERE annee_scolaire = ?)
-      AND e.id NOT IN (SELECT etudiant_id FROM pae_revue WHERE annee_scolaire = ? AND revu_le IS NOT NULL) GROUP BY section ORDER BY n DESC`).all(annee, annee), []);
-  const seances = essai(() => db.prepare(`SELECT s.ue_num, s.num_organisation org, s.session, s.date_seance, (SELECT u.section FROM ue u WHERE u.ue_num = s.ue_num LIMIT 1) section
-    FROM deliberation_seance s WHERE s.annee_scolaire = ? AND s.date_seance < date('now') AND COALESCE(s.cloturee, 0) = 0 ORDER BY s.date_seance`).all(annee), []);
-  const echeances = essai(() => db.prepare(`SELECT COALESCE(lucie_nom_compte(u.nom_complet, u.email), e.responsable_role, '(personne)') responsable, e.responsable_user_id uid,
-      ty.libelle, COUNT(*) n, MIN(e.date_due) premiere FROM echeance e JOIN echeance_type ty ON ty.id = e.type_id LEFT JOIN utilisateur u ON u.id = e.responsable_user_id
-    WHERE e.annee_scolaire = ? AND e.statut = 'en_retard' GROUP BY responsable, ty.libelle ORDER BY n DESC`).all(annee), []);
-  const taches = essai(() => db.prepare(`SELECT COALESCE(lucie_nom_compte(u.nom_complet, u.email), t.responsable_role, '(personne)') responsable, COUNT(*) ouvertes,
-      SUM(t.echeance < date('now')) en_retard FROM tache t LEFT JOIN utilisateur u ON u.id = t.responsable_user_id
-    WHERE t.statut NOT IN ('fait', 'abandonne') GROUP BY responsable ORDER BY en_retard DESC, ouvertes DESC`).all(), []);
+  const { va, presences, pae, seances, echeances, taches } = attenteDossiers(annee);
 
   // ── Le périmètre : qui coordonne quelle section ; les sections que personne ne coordonne ──
   const coord = essai(() => db.prepare(`SELECT s.section_code section, lucie_nom_compte(u.nom_complet, u.email) nom, u.last_login_at derniere FROM utilisateur_section s
@@ -67,6 +73,26 @@ r.get('/', authRequired, (req, res) => {
   const sections = essai(() => db.prepare('SELECT code FROM section ORDER BY code').all().map(x => x.code), []);
   const sansCoordination = sections.filter(s => actives.has(s) && !coord.some(c => c.section === s));
   res.json({ annee, jours, depuis, activite, attente: { va, presences, pae, seances, echeances, taches }, coordinations: coord, sans_coordination: sansCoordination });
+});
+
+/* LE RAPPORT DE LA SEMAINE (lib/rapportHebdo.js) : le PDF à lire, et un essai envoyé à qui le demande. */
+r.get('/rapport', authRequired, async (req, res) => {
+  if (!DIRECTION.includes(req.user.role)) return res.status(403).json({ error: 'Réservé à la direction.' });
+  try {
+    const { donneesRapport, pdfRapport } = await import('../lib/rapportHebdo.js');
+    const pdf = await pdfRapport(donneesRapport());
+    res.set('Content-Type', 'application/pdf').set('Content-Disposition', 'inline; filename="Qui_fait_quoi_semaine.pdf"').send(Buffer.from(pdf));
+  } catch (e) { res.status(503).json({ error: `Le rapport n'a pas pu être composé : ${e.message}` }); }
+});
+r.post('/rapport/essai', authRequired, async (req, res) => {
+  if (!DIRECTION.includes(req.user.role)) return res.status(403).json({ error: 'Réservé à la direction.' });
+  try {
+    const { envoyerRapport, destinataires } = await import('../lib/rapportHebdo.js');
+    const moi = db.prepare('SELECT email FROM utilisateur WHERE id = ?').get(req.user.id)?.email;
+    if (!moi) return res.status(400).json({ error: 'Votre compte n\'a pas d\'adresse.' });
+    const r2 = await envoyerRapport({ a: [moi] });
+    res.json({ ok: !!r2.ok, erreur: r2.erreur || null, a: moi, destinataires: destinataires().length });
+  } catch (e) { res.status(503).json({ error: e.message }); }
 });
 
 export default r;

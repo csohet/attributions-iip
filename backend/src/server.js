@@ -3005,6 +3005,8 @@ try { migrerRecap(db); planifierRecap(); } catch (e) { console.error('[recap] pl
 // (ce n'est pas un courriel), une fois par jour.
 import { planifierRecapSecretariat } from './lib/recapSecretariat.js';
 try { planifierRecapSecretariat(); } catch (e) { console.error('[récap secrétariat] planification :', e.message); }
+import { planifierRapportHebdo } from './lib/rapportHebdo.js';
+try { planifierRapportHebdo(); } catch (e) { console.error('[rapport de la semaine] planification :', e.message); }
 import { planifierRappels } from './lib/rappels.js';
 try { planifierRappels(); } catch (e) { console.error('[rappels] planification :', e.message); }
 // LES RAPPELS DE LA DÉLIBÉRATION se calculent partout, toutes les heures (dev comprise) : ils ne font que
