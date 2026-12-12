@@ -35,6 +35,7 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
   const [section, setSection]   = useState('');
   const [loading, setLoading]   = useState(false);
   const [encours, setEncours]   = useState('');      // nom du dossier en traitement
+  const [phase, setPhase]       = useState('');      // 'analyse' | 'import'
   const [analyses, setAnalyses] = useState(null);    // [{ fichier, ok, data|erreur }]
   const [resultats, setResultats] = useState(null);  // idem, après écriture
   const [error, setError]       = useState('');
@@ -138,7 +139,7 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
   // Les dossiers défilent un par un : le serveur lance un pdftotext par fichier,
   // et seize en parallèle ne lui rendraient pas service.
   async function parcourir(apercu, poser) {
-    setError(''); setLoading(true); poser(null);
+    setError(''); setLoading(true); poser(null); setPhase(apercu ? 'analyse' : 'import');
     const out = [];
     try {
       for (const f of fichiers) {
@@ -147,7 +148,7 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
         catch (e) { out.push({ fichier: f.name, ok: false, erreur: e.message }); }
         poser([...out]);
       }
-    } finally { setEncours(''); setLoading(false); }
+    } finally { setEncours(''); setLoading(false); setPhase(''); }
     return out;
   }
 
@@ -185,7 +186,7 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
             disabled={loading || bloquant || !liste.some(x => x.ok)}
             className="bouton bouton-fort">
             <IconCheck size={16} />
-            {loading && encours ? `Import de ${encours}…`
+            {loading && encours && phase === 'import' ? `Import de ${encours}…`
               : `Confirmer l'import de ${liste.filter(x => x.ok).length} dossier(s)`}
           </button>
         )}
@@ -240,11 +241,19 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
 
           </>)}
 
+          {/* UN PDF SCANNÉ SE LIT PAGE PAR PAGE (lecture optique) : une à quelques minutes. Sans le dire, l'écran semblait bloqué. */}
+          {loading && encours && (
+            <div data-etat="neutre" className="bloc-etat p-3 text-sm text-slate-800">
+              {phase === 'import' ? 'Import' : 'Lecture'} de « {encours} » en cours.
+              {/\.pdf$/i.test(encours) && ' Si ce PDF est un scan, Lucie le lit page par page : comptez une à trois minutes, sans fermer la fenêtre.'}
+            </div>
+          )}
+
           {liste && (
             <div className="carte overflow-hidden">
               <EnteteCarte titre={resultats ? 'Import effectué' : "Résultat de l'analyse"}>
                 <span className="text-second text-gray-500">
-                  {liste.filter(x => x.ok).length}/{liste.length} lus
+                  {liste.filter(x => x.ok).length}/{fichiers.length || liste.length} lus
                 </span>
               </EnteteCarte>
               <div className="divide-y divide-gray-100 max-h-72 overflow-auto">
@@ -1340,13 +1349,15 @@ export default function Referentiels({ embedded = false }) {
                         <span className="font-bold text-iip-blue text-sm">{sg.section}</span>
                         {sg.section_niveau && <PastilleEtat etat="neutre" className="ml-2">{sg.section_niveau}</PastilleEtat>}
                       </td>
-                      <td colSpan="6" className="px-2 py-2 text-right text-sm text-gray-500">
-                        <button onClick={(e) => { e.stopPropagation(); setGrilleSection(sg.section); }}
-                          title={`Répartir l'autonomie de ${sg.section}`}
-                          className="bouton mr-3">
-                          <IconScale size={14} /> Autonomie
-                        </button>
-                        {sg.ues.length} UE · {totalCours} cours
+                      <td colSpan="5" className="px-2 py-2 text-sm text-gray-500">
+                        <div className="flex items-center justify-end gap-3 whitespace-nowrap">
+                          <button onClick={(e) => { e.stopPropagation(); setGrilleSection(sg.section); }}
+                            title={`Répartir l'autonomie de ${sg.section}`}
+                            className="bouton">
+                            <IconScale size={14} /> Autonomie
+                          </button>
+                          <span className="w-[8.5rem] text-right tabular-nums">{sg.ues.length} UE · {totalCours} cours</span>
+                        </div>
                       </td>
                       <td className="px-2 py-2 text-right relative">
                         <button onClick={() => setCatalogueSection(catalogueSection === sg.section ? null : sg.section)}

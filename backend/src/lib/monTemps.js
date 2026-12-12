@@ -217,9 +217,16 @@ export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, use
   // le vendredi récupéré) n'est pas une journée allongée.
   const deplaces = new Set(propres.map((j, i) => ((!j) !== (!s.jours?.[i]) ? i : null)).filter(x => x != null));
   const JOURS_NOM = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  /* CE QUI N'A PAS CHANGÉ A DÉJÀ ÉTÉ ACCEPTÉ. Une journée laissée telle quelle (par exemple les journées de 10 h d'une semaine type
+     accordée par dérogation) ne se rejuge pas ; une semaine raccourcie ne dépasse rien, et la règle du règlement de travail (horaire
+     variable) ne vise que le dépassement : l'écart va au solde de l'année. */
+  const inchangee = i => JSON.stringify(propres[i] || null) === JSON.stringify(s.jours?.[i] ? { debut: s.jours[i].debut, fin: s.jours[i].fin,
+    ...(s.jours[i].pause_debut && s.jours[i].pause_fin ? { pause_debut: s.jours[i].pause_debut, pause_fin: s.jours[i].pause_fin } : {}) } : null);
   const controles = controleSemaine(propres, { formule, fraction: Number(p.fraction) || 1, modele: s.jours, rtVariable: R.rt_variable })
     .filter(c => !/doit compter exactement/.test(c))
-    .filter(c => !(/au plus 2 h de plus que l’horaire prévu/.test(c) && [...deplaces].some(i => c.startsWith(`${JOURS_NOM[i]} :`))));
+    .filter(c => !(/au plus 2 h de plus que l’horaire prévu/.test(c) && [...deplaces].some(i => c.startsWith(`${JOURS_NOM[i]} :`))))
+    .filter(c => !JOURS_NOM.some((n, i) => c.startsWith(`${n} :`) && inchangee(i)))
+    .filter(c => !(/règlement de travail/.test(c) && apresT <= avantT));
   for (const c of compensees) for (const e of c.controles || []) erreurs.push(`Semaine du ${c.lundi.split('-').reverse().join('/')} : ${e}`);
   const bilan = { lundi, avant: avantT, apres: apresT, jours: propres, compensees, du, apres_annee: apresAnnee, au_solde: apresAnnee - du, controles, erreurs };
   if (!ecrire) return { simulation: true, ...bilan };
