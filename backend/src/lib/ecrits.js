@@ -91,10 +91,11 @@ export function contenuInitial(modele) {
 }
 
 const STYLES_ECRIT = `
-.cp-entete .lieu img{display:block;height:15mm;width:auto;margin:0 0 2mm auto}
+.cp-entete .lieu img{display:block;height:15mm;width:auto;margin:0 0 2mm auto;mix-blend-mode:multiply}
 .ec-fiche{width:100%;border-collapse:collapse;margin:0 0 6mm;font-size:9pt}
 .ec-fiche td{padding:1.6mm 2.5mm;border-bottom:.6pt solid #E4EFF8;vertical-align:top}
-.ec-fiche td.c{width:30mm;color:#5B7FA6;font-size:7.2pt;letter-spacing:.1em;text-transform:uppercase}
+.cp-corps table.ec-fiche tr:first-child td{background:none;color:inherit;font-size:9pt;letter-spacing:0;text-transform:none;border-bottom:.6pt solid #E4EFF8}
+.cp-corps table.ec-fiche tr td.c,.ec-fiche td.c{width:30mm;color:#5B7FA6;font-size:7.2pt;letter-spacing:.1em;text-transform:uppercase}
 .ec-dest{margin:0 0 7mm 95mm;font-size:9.8pt;line-height:1.45}
 .ec-date{text-align:right;margin:0 0 5mm}
 .ec-objet{margin:0 0 5mm;font-weight:700;color:#002855}
@@ -113,7 +114,8 @@ export function composerEcrit(e, user) {
   const titre = e.titre || c.objet || m.libelle;
   const kicker = e.modele === 'circulaire' && c.numero ? `Circulaire n° ${c.numero}` : m.libelle;
   const sous = ['Institut Ilya Prigogine', c.reference ? `réf. ${c.reference}` : null, c.date ? dateLongue(c.date) : null].filter(Boolean).join(' · ');
-  const adresse = String(id.adresse || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+  /* Le bandeau dit l'établissement et son adresse, sans le nom du campus. */
+  const adresse = String(id.adresse || '').split(/[,\n]/).map(x => x.trim()).filter(x => x && !/^campus\b/i.test(x));
   const logo = logoCourant();
   const entete = `<div class="cp-entete"><div style="flex:1"><div class="k">${esc(kicker)}</div><div class="t">${esc(titre)}</div><div class="s">${esc(sous)}</div></div>
 <div class="lieu">${logo ? `<img src="${logo}" alt="">` : ''}<b>${esc(id.nom || 'Institut Ilya Prigogine')}</b>${adresse.map(esc).join('<br>')}</div></div>`;
@@ -184,7 +186,7 @@ export async function ecritEnWord(e, user) {
   const logo = image(logoCourant(), 56);
   blocs.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [...(logo ? [logo] : [])] }));
   blocs.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: id.nom || 'Institut Ilya Prigogine', bold: true, color: MARINE, size: 16 }),
-    ...String(id.adresse || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean).map(x => new TextRun({ text: x, break: 1, size: 14, color: '5E6B7A' }))] }));
+    ...String(id.adresse || '').split(/[,\n]/).map(x => x.trim()).filter(x => x && !/^campus\b/i.test(x)).map(x => new TextRun({ text: x, break: 1, size: 14, color: '5E6B7A' }))] }));
   const kicker = e.modele === 'circulaire' && c.numero ? `Circulaire n° ${c.numero}` : m.libelle;
   blocs.push(new Paragraph({ spacing: { before: 240 }, shading: { type: ShadingType.CLEAR, fill: 'EEF4FA' }, border: { left: { style: BorderStyle.SINGLE, size: 12, color: MARINE } },
     children: [new TextRun({ text: kicker.toUpperCase(), bold: true, color: BLEU, size: 14 })] }));
