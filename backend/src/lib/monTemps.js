@@ -209,7 +209,7 @@ export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, use
     apresAnnee = plan.apres - (plan.changees.find(c => c.lundi === lundi)?.apres || 0) + apresT;
     // CE QUI NE TROUVE PAS DE PLACE VA AU SOLDE (4 jours de 9 h, plus aucune marge dans ses
     // journées) : l'année affiche l'écart, à replacer plus tard ; l'enregistrement n'est pas bloqué.
-    erreurs = [...plan.erreurs.filter(e => !/compterait|restent à placer|sont en trop/.test(e))];
+    erreurs = [...plan.erreurs.filter(e => !/compterait|restent à placer|sont en trop|au plus près/.test(e))];
   }
   // La semaine retouchée suit les règles de l'horaire annualisé dès que son total change (8 h ou 9 h par jour, 45 h au plus, 2 h d'écart).
   const formule = apresT !== avantT ? 'annualise' : p.formule;
@@ -238,14 +238,19 @@ export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, use
       erreurs.push(`Semaine du ${c.lundi.split('-').reverse().join('/')} : ${e}`);
     }
   }
-  const bilan = { lundi, avant: avantT, apres: apresT, jours: propres, compensees, du, apres_annee: apresAnnee, au_solde: apresAnnee - du, controles, erreurs };
+  /* L'ANNÉE, SEMAINE PAR SEMAINE, AVANT ET APRÈS : de quoi dessiner ce que le changement fait aux heures de la personne. */
+  const apresDe = new Map([[lundi, apresT], ...compensees.map(c => [c.lundi, c.apres])]);
+  const semaines_annee = sem.map(x => ({ lundi: x.lundi, statut: x.statut, avant: x.minutes, apres: apresDe.has(x.lundi) ? apresDe.get(x.lundi) : x.minutes }));
+  const bilan = { lundi, avant: avantT, apres: apresT, jours: propres, compensees, du, apres_annee: apresAnnee, au_solde: apresAnnee - du, controles, erreurs, semaines_annee };
   if (!ecrire) return { simulation: true, ...bilan };
-  if (controles.length || erreurs.length) throw Object.assign(err('La semaine ne tient pas encore : rien n’est enregistré.'), { bilan });
+  /* LA DIRECTION DÉCIDE (Charles, 12 décembre 2026 : « pourquoi ne permets-tu pas de valider ? ») : ce que Lucie relève (art. 20bis,
+     journées longues) se signale et part avec la trace de la modulation ; cela n'empêche plus d'enregistrer. */
   // La trace : une modulation, acceptée aussitôt par la direction (le registre des demandes garde qui, quand, quoi).
   const changements = [{ lundi, jours: propres, avant: avantT, apres: apresT, statut: 'travail', statut_avant: 'travail' },
     ...compensees.map(c => ({ lundi: c.lundi, jours: c.jours, avant: c.avant, apres: c.apres, statut: 'travail', statut_avant: 'travail' }))];
   const avant = Object.fromEntries(sem.filter(x => changements.some(c => c.lundi === x.lundi)).map(x => [x.lundi, { statut: x.statut, jours: x.jours }]));
-  const resume = `Semaine du ${lundi.split('-').reverse().join('/')} retouchée : ${hm(apresT)} au lieu de ${hm(avantT)}${compensees.length ? `, compensé sur ${compensees.length} semaine(s)` : apresT !== avantT ? `, ${apresT < avantT ? `${hm(avantT - apresT)} en moins` : `${hm(apresT - avantT)} en plus`} au solde` : ''}`;
+  const signale = [...controles, ...erreurs];
+  const resume = `Semaine du ${lundi.split('-').reverse().join('/')} retouchée : ${hm(apresT)} au lieu de ${hm(avantT)}${compensees.length ? `, compensé sur ${compensees.length} semaine(s)` : apresT !== avantT ? `, ${apresT < avantT ? `${hm(avantT - apresT)} en moins` : `${hm(apresT - avantT)} en plus`} au solde` : ''}${signale.length ? ` — accepté malgré : ${signale.join(' ; ')}` : ''}`;
   const id = Number(db.prepare(`INSERT INTO tt_modulation (utilisateur_id, annee, statut, resume, changements_json, avant_json, propose_par, propose_par_id, simple)
     VALUES (?,?,?,?,?,?,?,?,1)`).run(uid, annee, 'proposee', resume, JSON.stringify(changements), JSON.stringify(avant), nomUser, user?.id ?? null).lastInsertRowid);
   return valider(id, 'direction', user, nomUser);
