@@ -4,9 +4,10 @@ import { EnteteCarte, ListeEtats, LigneEtat, Encadre, PastilleEtat } from './ui.
 import { informer, saisir } from '../lib/dialogue.jsx';
 import SemaineTemps from './SemaineTemps.jsx';
 import { nomDuCompte } from '../lib/nom.js';
+import FicheBienEtre from './FicheBienEtre.jsx';
 
 /* L'ÉQUIPE — L'ÉCRAN DE LA DIRECTION. En tête, ce qui attend la direction (demandes, relevés à approuver,
-   années à préparer) ; puis l'équipe semaine par semaine, où l'on coche des personnes et glisse sur des semaines pour leur donner
+   années à préparer) ; puis l'équipe et l'année de chacun sur une même grille, où l'on coche des personnes et glisse sur des semaines pour leur donner
    plus ou moins d'heures — Lucie propose la compensation (POST /plan, lib/monTemps.js `planHeures`), la direction corrige, puis
    enregistre. La direction ou la direction adjointe approuve seule. */
 const hm = m => { if (m == null) return ''; const s = m < 0 ? '−' : ''; m = Math.abs(Math.round(m)); return `${s}${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`; };
@@ -14,6 +15,7 @@ const court = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-BE', { day:
 const moisFr = m => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('fr-BE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const moisPrecedent = () => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
 const HEBDO = 36 * 60;
+const VIOLET = 'var(--c-faveur, #6B46C1)';
 const FOND = {
   travail: 'color-mix(in srgb, var(--c-principal) 20%, white)', forte: 'color-mix(in srgb, var(--c-attente) 60%, white)',
   legere: 'color-mix(in srgb, var(--c-disponible) 35%, white)', conge: 'color-mix(in srgb, var(--c-reussi) 40%, white)', vide: 'rgb(var(--gris-300))',
@@ -35,6 +37,7 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
   const glisse = useRef(false);
   const depart = useRef(null);                  // { k, i } : la case où le geste a commencé ; un clic sans glisser ouvre la semaine
   const [semaine, setSemaine] = useState(null); // { k, i } : la fenêtre de la semaine
+  const [detail, setDetail] = useState(null);   // l'identifiant de la personne dont le détail est ouvert
   const eqRef = useRef(null);
   const mois = moisPrecedent();
 
@@ -146,48 +149,59 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
       }} />
 
       <section className="carte overflow-hidden">
-        <EnteteCarte titre="L’équipe, semaine par semaine" sous="Touchez une case pour ouvrir la semaine de la personne. Cochez une ou plusieurs personnes et glissez sur des semaines pour leur donner plus ou moins d’heures." />
-        <div className="overflow-x-auto select-none" onPointerLeave={() => { /* on garde la zone */ }}>
-          <table className="border-separate" style={{ borderSpacing: 2 }}>
-            <thead><tr>
-              <th className="w-6" /><th className="text-left text-mention text-slate-500 font-semibold px-2 sticky left-0" style={{ background: 'var(--c-fond_carte, white)' }} />
-              {/* Une date toutes les quatre semaines, posée au-dessus SANS élargir sa colonne : toutes les semaines ont la même largeur. */}
-              {eq.semaines.map((l, i) => <th key={l} className="relative w-5 h-5 p-0">{i % 4 === 0 && <span className="absolute left-0 bottom-0 text-mention text-slate-400 font-normal whitespace-nowrap">{court(l)}</span>}</th>)}
-              <th className="text-mention text-slate-500 font-semibold px-3 text-right">Année</th>
-            </tr></thead>
-            <tbody>
-              {eq.personnes.map((p, k) => {
-                const modele = Math.round(HEBDO * (p.fraction || 1));
-                return (
-                  <tr key={p.id}>
-                    <td><input type="checkbox" checked={choisis.has(p.id)} onChange={() => cocher(p.id)} aria-label={`Choisir ${p.nom}`} /></td>
-                    <td className="text-sm whitespace-nowrap pr-3 sticky left-0" style={{ background: 'var(--c-fond_carte, white)' }}>{p.nom}</td>
-                    {p.semaines.map((s, i) => {
-                      const prevu = apercu.get(`${p.id}|${s.lundi}`) ?? s.prevu;
-                      const fond = s.statut === 'travail' ? (prevu > modele ? FOND.forte : prevu < modele ? FOND.legere : FOND.travail) : s.statut ? FOND.conge : FOND.vide;
-                      const change = apercu.has(`${p.id}|${s.lundi}`);
-                      return (
-                        <td key={s.lundi} title={`Semaine du ${court(s.lundi)} — ${s.statut === 'travail' ? hm(prevu) : s.statut ? 'congé' : '—'}`}
-                          onPointerDown={e => { e.preventDefault(); commencer(k, i); }} onPointerEnter={() => etendre(i)}
-                          className="cursor-crosshair">
-                          <div className="w-5 h-6 rounded" style={{ background: fond,
-                            boxShadow: dansZone(k, i) ? '0 0 0 2px var(--c-attente)' : change ? '0 0 0 2px var(--c-principal)' : undefined }} />
-                        </td>);
-                    })}
-                    <td className="text-second tabular-nums text-right px-3 whitespace-nowrap">{p.genere ? `${hm(p.prevu)} / ${hm(p.du)}` : '—'}</td>
-                  </tr>);
-              })}
-              <tr>
-                <td /><td className="text-mention text-slate-500 pr-3 sticky left-0" style={{ background: 'var(--c-fond_carte, white)' }}>présents</td>
-                {eq.presents.map((n, i) => <td key={i} className="text-center text-mention tabular-nums" style={{ color: n && n < (eq.presents_min || 1) ? 'var(--c-refuse)' : 'rgb(var(--gris-500))' }}>{n || ''}</td>)}
-                <td />
-              </tr>
-            </tbody>
-          </table>
+        <EnteteCarte titre="L’équipe et l’année de chacun" sous="Une case = une semaine : touchez-la pour ouvrir la semaine de la personne ; glissez sur des semaines pour donner plus ou moins d’heures. Le nom ouvre le détail de la personne." />
+        <div className="px-4 py-3 select-none">
+          {/* LES 52 SEMAINES TIENNENT EN LARGEUR : chaque case prend sa part de la ligne, quelle que soit la largeur de l'écran. */}
+          <div className="grid items-center gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: '1.1rem minmax(8rem, 11rem) minmax(0, 1fr) auto' }}>
+            <span /><span />
+            <div className="flex gap-[2px] h-4">
+              {eq.semaines.map((l, i) => <span key={l} className="flex-1 min-w-0 relative">{i % 4 === 0 && <span className="absolute left-0 bottom-0 text-mention text-slate-400 whitespace-nowrap">{court(l)}</span>}</span>)}
+            </div>
+            <span className="text-mention text-slate-500 font-semibold text-right">À récupérer · année</span>
+            {eq.personnes.map((p, k) => {
+              const modele = Math.round(HEBDO * (p.fraction || 1));
+              const recup = p.recup;
+              return [
+                <input key={`c${p.id}`} type="checkbox" checked={choisis.has(p.id)} onChange={() => cocher(p.id)} aria-label={`Choisir ${p.nom}`} />,
+                <button key={`n${p.id}`} type="button" onClick={() => setDetail(d => (d === p.id ? null : p.id))} disabled={!p.genere}
+                  className="text-left text-sm truncate hover:text-iip-blue" title={p.genere ? 'Le détail de la personne' : 'Année non préparée'}>
+                  {p.nom}{p.fraction && Number(p.fraction) !== 1 ? <span className="text-slate-400 text-second"> · {Math.round(Number(p.fraction) * 100)} %</span> : null}
+                </button>,
+                <div key={`f${p.id}`} className="flex gap-[2px] h-5">
+                  {p.semaines.map((s, i) => {
+                    const vaut = apercu.get(`${p.id}|${s.lundi}`) ?? s.reel ?? s.prevu;
+                    const fond = s.statut === 'travail' ? (vaut > modele ? FOND.forte : vaut < modele ? FOND.legere : FOND.travail) : s.statut ? FOND.conge : FOND.vide;
+                    const change = apercu.has(`${p.id}|${s.lundi}`);
+                    return (
+                      <span key={s.lundi} title={`Semaine du ${court(s.lundi)} — ${s.statut === 'travail' ? hm(vaut) : s.statut ? 'congé' : '—'}${s.reel != null && s.prevu != null && s.reel !== s.prevu ? ` (prévu ${hm(s.prevu)})` : ''}`}
+                        onPointerDown={e => { e.preventDefault(); commencer(k, i); }} onPointerEnter={() => etendre(i)}
+                        className="flex-1 min-w-0 rounded-[3px] cursor-crosshair" style={{ background: fond,
+                          boxShadow: dansZone(k, i) ? '0 0 0 2px var(--c-attente)' : change ? '0 0 0 2px var(--c-principal)' : undefined }} />);
+                  })}
+                </div>,
+                <span key={`r${p.id}`} className="text-second tabular-nums text-right whitespace-nowrap">
+                  {recup?.a_recuperer > 0 && <b style={{ color: VIOLET }}>+ {hm(recup.a_recuperer)} · {String(recup.jours).replace('.', ',')} j</b>}
+                  {recup?.a_recuperer > 0 && p.genere ? <span className="text-slate-400"> · </span> : null}
+                  <span className="text-slate-500">{p.genere ? `${hm(p.reel ?? p.prevu)} / ${hm(p.du)}` : 'non préparée'}</span>
+                </span>,
+                detail === p.id && p.genere ? (
+                  <div key={`d${p.id}`} className="col-span-4 my-1">
+                    <FicheBienEtre nom={p.nom} fraction={p.fraction} recup={p.recup} detailSeul
+                      semaines={p.semaines.map(x => ({ lundi: x.lundi, statut: x.statut, apres: x.reel ?? x.prevu }))} />
+                  </div>) : null,
+              ];
+            })}
+            <span /><span className="text-mention text-slate-500">présents</span>
+            <div className="flex gap-[2px]">
+              {eq.presents.map((n, i) => <span key={i} className="flex-1 min-w-0 text-center text-mention tabular-nums" style={{ color: n && n < (eq.presents_min || 1) ? 'var(--c-refuse)' : 'rgb(var(--gris-500))' }}>{n || ''}</span>)}
+            </div>
+            <span />
+          </div>
         </div>
-        <div className="flex flex-wrap gap-4 px-4 py-2 text-mention text-slate-500">
-          {[['travail', 'semaine normale'], ['forte', 'plus d’heures'], ['legere', 'moins d’heures'], ['conge', 'congé'], ['vide', 'école fermée / non préparé']].map(([k, l]) => (
+        <div className="flex flex-wrap gap-4 px-4 pb-2 text-mention text-slate-500">
+          {[['travail', 'horaire classique'], ['forte', 'plus d’heures'], ['legere', 'moins d’heures'], ['conge', 'congé'], ['vide', 'école fermée / non préparé']].map(([k, l]) => (
             <span key={k}><i className="inline-block w-3.5 h-3 rounded-sm align-[-1px] mr-1" style={{ background: FOND[k] }} />{l}</span>))}
+          <span><i className="inline-block w-3.5 h-3 rounded-sm align-[-1px] mr-1" style={{ background: VIOLET }} />à récupérer (avant la semaine 1 suivante)</span>
         </div>
 
         {menu && bornes && (
