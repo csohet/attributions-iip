@@ -9,7 +9,7 @@
  * `retoucherSemaine` (lib/monTemps.js), semaine par semaine.
  */
 import db from '../db/index.js';
-import { anneeDe, semainesDeLAnnee, plusJours, dureeJour } from './tempsTravail.js';
+import { anneeDe, semainesDeLAnnee, plusJours, dureeJour, recuperation } from './tempsTravail.js';
 import { chaleur } from './ligneTemps.js';
 import { tousLesPassages } from './passages.js';
 import { retoucherSemaine } from './monTemps.js';
@@ -231,7 +231,7 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
       for (const x of semaines) { serie = x.statut === 'travail' ? serie + 1 : 0; plusLongue = Math.max(plusLongue, serie); }
       const c = compteurs.get(g.id) || { relais: 0, soirs: 0, samedis: 0 };
       for (const x of semaines) x.recup = !!recups.get(g.id)?.has(x.lundi);
-      return { uid: g.id, nom: g.nom || g.email, fraction: Number(g.fraction) || 1, semaines, change: semaines.some(s => s.avant !== s.apres), ...c, serie_sans_conge: plusLongue,
+      return { uid: g.id, nom: g.nom || g.email, fraction: Number(g.fraction) || 1, semaines, recup: essai(() => recuperation(g.id, annee), null), change: semaines.some(s => s.avant !== s.apres), ...c, serie_sans_conge: plusLongue,
         semaines_touchees: semaines.filter(s => s.avant !== s.apres).length,
         total_avant: semaines.reduce((t, s) => t + s.avant, 0), total_apres: semaines.reduce((t, s) => t + s.apres, 0) };
     });

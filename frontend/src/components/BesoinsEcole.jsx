@@ -250,9 +250,9 @@ function AnneeEquipe({ P }) {
   return (
     <div className="space-y-1">
       <div className="intertitre">L’année du plan {P.strategie}, personne par personne</div>
-      <div className="carte overflow-hidden">
+      <div className="space-y-3">
         {P.personnes.map(p => (
-          <FicheBienEtre key={p.uid} nom={p.nom} fraction={p.fraction} soirs={p.soirs}
+          <FicheBienEtre key={p.uid} nom={p.nom} fraction={p.fraction} soirs={p.soirs} recup={p.recup}
             semaines={p.semaines.map(x => ({ lundi: x.lundi, statut: x.statut, apres: x.apres, avant: x.avant, recup: x.recup }))} />))}
       </div>
     </div>
