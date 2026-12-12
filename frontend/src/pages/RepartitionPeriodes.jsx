@@ -33,6 +33,9 @@ export default function RepartitionPeriodes({ annee: anneeImposee = null } = {})
   const [enCours, setEnCours] = useState(false);
   const [civile, setCivile] = useState(null);
   const [deployees, setDeployees] = useState({});   // sections dépliées
+  // LES UE FERMÉES PAR DÉFAUT : une ligne par organisation, ses cours sous un clic (sinon le tableau est illisible).
+  const [uesOuvertes, setUesOuvertes] = useState({});
+  const [filtreEPT, setFiltreEPT] = useState('');   // '' toutes · 'ept' EPT seulement · 'sans' sans EPT
   const [ajuste, setAjuste] = useState(null);       // UE et organisation ouvertes dans « Ajuster au détail »
 
   useEffect(() => {
@@ -183,6 +186,15 @@ export default function RepartitionPeriodes({ annee: anneeImposee = null } = {})
           <option value="">Toutes les sections</option>
           {sections.map(s => <option key={s.code} value={s.code}>{s.libelle || s.code}</option>)}
         </select>
+        <select value={filtreEPT} onChange={e => setFiltreEPT(e.target.value)} className="controle">
+          <option value="">Toutes les organisations</option>
+          <option value="ept">EPT seulement</option>
+          <option value="sans">Sans les organisations d'EPT</option>
+        </select>
+        <button type="button" className="bouton" onClick={() => {
+          const toutes = Object.fromEntries((data?.ues || []).map(u => [`${u.ue_num}|${u.num_organisation}`, true]));
+          setUesOuvertes(o => (Object.keys(o).some(k => o[k]) ? {} : toutes));
+        }}>{Object.values(uesOuvertes).some(Boolean) ? 'Tout replier' : 'Tout déplier'}</button>
       </div>
 
       {/* Ce que la Fédération intègrera en avril */}
@@ -313,7 +325,9 @@ export default function RepartitionPeriodes({ annee: anneeImposee = null } = {})
             <tbody>
               {(data.sections || []).map(s => {
                 const ouverte = deployees[s.section] !== false;
-                const uesSection = data.ues.filter(u => (u.section || '(sans section)') === s.section);
+                const uesSection = data.ues.filter(u => (u.section || '(sans section)') === s.section)
+                  .filter(u => (filtreEPT === 'ept' ? u.ept : filtreEPT === 'sans' ? !u.ept : true));
+                if (filtreEPT && !uesSection.length) return null;
                 return (
                   <Fragment key={s.section}>
                     <tr className="tab-repere">
@@ -344,6 +358,8 @@ export default function RepartitionPeriodes({ annee: anneeImposee = null } = {})
                     {ouverte && uesSection.map(u => (
                       <UeBloc key={`${u.ue_num}-${u.num_organisation}`} u={u}
                         val={val} editer={editer} modifs={modifs} cle={cle}
+                        ouverte={!!uesOuvertes[`${u.ue_num}|${u.num_organisation}`]}
+                        onBasculer={() => setUesOuvertes(o => ({ ...o, [`${u.ue_num}|${u.num_organisation}`]: !o[`${u.ue_num}|${u.num_organisation}`] }))}
                         onAppliquerDates={() => appliquerDates(u)}
                         onAjuster={() => ouvrirAjuster(u)} />
                     ))}
@@ -375,7 +391,7 @@ export default function RepartitionPeriodes({ annee: anneeImposee = null } = {})
   );
 }
 
-function UeBloc({ u, val, editer, cle, modifs, onAppliquerDates, onAjuster }) {
+function UeBloc({ u, val, editer, cle, modifs, onAppliquerDates, onAjuster, ouverte, onBasculer }) {
   const fr = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—';
   const champ = (l, nom, teinte, montrerGroupes) => {
     const modifie = modifs[cle(u, l)]?.[nom] !== undefined;
@@ -416,7 +432,11 @@ function UeBloc({ u, val, editer, cle, modifs, onAppliquerDates, onAjuster }) {
     <>
       <tr className="ligne-maison">
         <td className="px-3 py-1.5 text-second font-semibold text-iip-blue">
-          UE {u.ue_num}{u.num_organisation > 1 ? ` · org. ${u.num_organisation}` : ''} — {u.ue_nom}
+          <button type="button" onClick={onBasculer} className="text-left" title={ouverte ? 'Replier les cours' : 'Voir les cours'}>
+            <span className="text-slate-400 w-3 inline-block">{ouverte ? '−' : '+'}</span>
+            UE {u.ue_num}{u.num_organisation > 1 ? ` · org. ${u.num_organisation}` : ''} — {u.ue_nom}
+          </button>
+          {u.ept && <PastilleEtat etat="neutre" className="ml-2" title="Organisation ouverte pour de l'EPT seulement : ses cours ne doivent aucune période.">EPT</PastilleEtat>}
           <span className="ml-2 text-xs font-normal text-slate-500">
             {fr(u.date_debut)} → {fr(u.date_fin)}
           </span>
@@ -475,7 +495,7 @@ function UeBloc({ u, val, editer, cle, modifs, onAppliquerDates, onAjuster }) {
         <td className="px-2 py-1.5 text-center text-second font-semibold">{u.totaux.reel_c2}</td>
       </tr>
 
-      {u.lignes.map(l => (
+      {ouverte && u.lignes.map(l => (
         <tr key={`${l.cours_code || l.nature}`} className="ligne-maison">
           <td className="px-3 py-1 pl-6 text-second text-slate-700">
             {l.nature === 'autonomie' ? (
