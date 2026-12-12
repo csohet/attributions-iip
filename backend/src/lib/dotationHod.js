@@ -1,10 +1,6 @@
 // Les écrans « Dotation et usage des périodes par année civile » (HOD, menu 55D), recopiés ligne par ligne.
 import db from '../db/index.js';
 
-/* La première année scolaire dont les attributions sont tenues dans Lucie. Une moitié d'année civile qui tombe dans une
-   année scolaire antérieure prend le chiffre de HOD ; Lucie ne l'a jamais encodée entièrement. */
-export const PREMIERE_ANNEE_LUCIE = '2026-2027';
-
 // [civile, initiale, prêtées, dépassement, gelées, corrections, utilisable, janv.-juin, sept.-déc., solde, relevé le]
 const RELEVE = [
   [2019, 13255, 166, 0,   150, 0,      12939.0,  7147.50, 5898.00, -107, '2026-12-12'],
@@ -33,6 +29,13 @@ export function migrerDotationHod() {
       util_sep_dec=excluded.util_sep_dec, solde=excluded.solde, releve_le=excluded.releve_le
     WHERE excluded.releve_le >= COALESCE(dotation_hod.releve_le, '')`);
   for (const r of RELEVE) ins.run(...r);
+  /* LES ANNÉES D'AVANT LUCIE COLLENT À HOD. Une année sans attributions dans Lucie garde un usage historique : il prend la somme
+     exacte des deux moitiés de HOD, et la dotation utilisable ses décimales. */
+  db.prepare(`UPDATE dotation_civile SET
+      usage_historique_organique = (SELECT ROUND(h.util_jan_juin + h.util_sep_dec, 2) FROM dotation_hod h WHERE h.annee_civile = dotation_civile.annee_civile),
+      dotation_utilisable = (SELECT h.utilisable FROM dotation_hod h WHERE h.annee_civile = dotation_civile.annee_civile)
+    WHERE usage_historique_organique IS NOT NULL
+      AND annee_civile IN (SELECT annee_civile FROM dotation_hod)`).run();
 }
 
 export function lireDotationHod() {
@@ -40,6 +43,3 @@ export function lireDotationHod() {
   try { for (const r of db.prepare('SELECT * FROM dotation_hod').all()) m[r.annee_civile] = r; } catch { /* */ }
   return m;
 }
-
-// Une année scolaire « 2024-2025 » est-elle antérieure à la gestion dans Lucie ?
-export const avantLucie = scolaire => String(scolaire) < PREMIERE_ANNEE_LUCIE;
