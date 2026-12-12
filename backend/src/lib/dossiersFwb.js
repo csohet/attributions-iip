@@ -26,6 +26,7 @@ import JSZip from 'jszip';
 import { parseDossierPedagogique, pdfEnTexte } from '../parseDossierPedagogique.js';
 import { estDocAncien, docEnDocx } from '../services/docx-to-pdf.js';
 import { analyserFichier } from './texteCorpus.js';
+import { statutsOpenUe, dernierReleveOpenUe, releveOpenUeEnCours } from './openUe.js';
 import { motsClesDe, codesDuMotCle, nombreMotsCles, analyseDe, nombreAnalyses } from './motsClesDossiers.js';
 
 const SITE = 'https://www.cpeons.be';
@@ -450,13 +451,14 @@ export function bilanDossiers() {
     (index.get(d.code_base) || index.set(d.code_base, []).get(d.code_base)).push(d);
   }
   const lucie = new Map(dossiersLucie().map(d => [d.code, d]));
+  const openue = statutsOpenUe();
   const nos = nosCodes().map(c => {
     const memeBase = index.get(baseCode(c.code)) || [];
     const exact = memeBase.find(d => d.code_norm === c.code) || null;
     return { ...c, trouve: exact, autres_versions: memeBase.filter(d => d !== exact).map(d => ({ id: d.id, code: d.code, date_approbation: d.date_approbation })),
-      lucie: lucie.get(c.code) || null };
+      lucie: lucie.get(c.code) || null, openue: openue.get(`${c.type}|${c.code}`) || null };
   });
-  return { ...n, releves, en_cours: !!enCours, nos, mots_cles: nombreMotsCles(), analyses: nombreAnalyses() };
+  return { ...n, releves, en_cours: !!enCours, nos, openue_le: dernierReleveOpenUe(), openue_en_cours: releveOpenUeEnCours(), mots_cles: nombreMotsCles(), analyses: nombreAnalyses() };
 }
 
 function chercherLucie({ q, type, nos, plein }) {

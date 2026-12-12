@@ -206,6 +206,15 @@ r.get('/', ...LIRE, (req, res) => {
   } catch (e) { erreur(res, e); }
 });
 
+/* OpenUe : nos codes vérifiés sur open-ue.be (route publique), en arrière-plan. */
+r.post('/openue/relever', ...FERME, async (req, res) => {
+  const { releverOpenUe, releveOpenUeEnCours } = await import('../lib/openUe.js');
+  const { nosCodes } = await import('../lib/dossiersFwb.js');
+  if (releveOpenUeEnCours()) return res.json({ ok: true, deja: true });
+  releverOpenUe(nosCodes()).catch(e => console.error('[OpenUe] relevé demandé :', e.message));
+  res.json({ ok: true });
+});
+
 /* Relever maintenant : la liste entière, puis toutes les fiches à relire et leurs Word. Le relevé tourne en arrière-plan ; l'écran relit le bilan. */
 r.post('/relever', ...FERME, (req, res) => {
   if (releveEnCours()) return res.json({ ok: true, deja: true });

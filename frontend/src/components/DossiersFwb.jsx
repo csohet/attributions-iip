@@ -131,6 +131,20 @@ function partiesDuHtml(html) {
   return { entete: entete.join(''), parties: parties.map(p => ({ titre: p.titre, html: p.corps.join('') })) };
 }
 
+/* L'état d'un de nos codes dans OpenUe : présent, une autre version y est la dernière, ou absent ; la fiche s'ouvre à part. */
+function OpenUeCase({ o, code }) {
+  if (!o) return <span className="text-slate-400">non vérifié</span>;
+  const lien = o.lien ? (t => <a href={o.lien} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}>{t}</a>) : (t => t);
+  if (o.existe && (!o.derniere || o.derniere === code)) return lien(<PastilleEtat etat="reussi">trouvé</PastilleEtat>);
+  if (o.derniere) {
+    const v = c => Number(/(\d+)$/.exec(c)?.[1] || 0);
+    const plusRecente = v(o.derniere) > v(code);
+    return lien(<span title={plusRecente ? 'OpenUe connaît une version plus récente que la nôtre' : 'OpenUe n’a qu’une version plus ancienne que la nôtre'}>
+      <PastilleEtat etat={plusRecente ? 'surveiller' : 'indisponible'}>{plusRecente ? `plus récente : ${o.derniere}` : `${o.derniere} seulement`}</PastilleEtat></span>);
+  }
+  return <PastilleEtat etat="indisponible">absent</PastilleEtat>;
+}
+
 const ANGLES = ['--cp-orange', '--cp-vert', '--cp-bleu', '--cp-violet', '--cp-ciel', '--cp-rouge'];
 function PartieHtml({ titre, html, rang = 0 }) {
   const vide = !String(html).replace(/<[^>]+>/g, '').trim();
@@ -374,6 +388,10 @@ export default function DossiersFwb() {
     try { await appel('/api/dossiers-fwb/relever', { method: 'POST' }); await lireBilan(); informer('Le relevé est lancé : la liste prend quelques minutes, puis toutes les fiches et leurs Word, une par seconde.'); }
     catch (e) { informer(`❌ ${e.message}`); }
   };
+  const verifierOpenUe = async () => {
+    try { await appel('/api/dossiers-fwb/openue/relever', { method: 'POST' }); await lireBilan(); informer('La vérification sur OpenUe est lancée : environ une seconde et demie par code. Relisez l’écran dans quelques minutes.'); }
+    catch (e) { informer(`❌ ${e.message}`); }
+  };
   const exporterNos = async () => {
     try {
       const r = await fetch('/api/dossiers-fwb/export-lucie', { headers: authHeaders() });
@@ -455,9 +473,12 @@ export default function DossiersFwb() {
 
       {bilan?.nos?.length > 0 && <div className="carte">
         <EnteteCarte titre="Nos codes face au catalogue"
-          sous={`${bilan.nos.filter(c => c.trouve).length} sur ${bilan.nos.length} dans la base tels quels, ${bilan.nos.filter(c => c.lucie?.a_dp).length} avec leur dossier importé dans Lucie`} />
+          sous={`${bilan.nos.filter(c => c.trouve).length} sur ${bilan.nos.length} dans la base tels quels, ${bilan.nos.filter(c => c.lucie?.a_dp).length} avec leur dossier importé dans Lucie, ${bilan.nos.filter(c => c.openue?.existe).length} dans OpenUe${bilan.openue_le ? ` (vérifié le ${date(bilan.openue_le.slice(0, 10))})` : ''}`}>
+          {direction && <button className="bouton" onClick={verifierOpenUe} disabled={bilan.openue_en_cours}>
+            <IconRefresh size={15} /> {bilan.openue_en_cours ? 'Vérification en cours…' : 'Vérifier sur OpenUe'}</button>}
+        </EnteteCarte>
         <Tableau dense className="!border-0 !rounded-none">
-          <TableauEntete><Th>Code</Th><Th>Chez nous</Th><Th>Dans la base</Th><Th>Approuvé le</Th><Th>Autres versions</Th><Th>Dans Lucie</Th></TableauEntete>
+          <TableauEntete><Th>Code</Th><Th>Chez nous</Th><Th>Dans la base</Th><Th>Approuvé le</Th><Th>Autres versions</Th><Th>Dans Lucie</Th><Th>OpenUe</Th></TableauEntete>
           <tbody>{[...bilan.nos].sort((a, b) => ((!!a.trouve || !!a.lucie?.a_dp) - (!!b.trouve || !!b.lucie?.a_dp)) || a.code.localeCompare(b.code)).map(c => (
             <Tr key={`${c.type}${c.code}${c.ue_num || ''}`} className={c.trouve ? 'cursor-pointer' : ''} onClick={() => c.trouve && setOuvert(c.trouve.id)}>
               <Td className="whitespace-nowrap">{c.code}</Td>
@@ -471,6 +492,7 @@ export default function DossiersFwb() {
               <Td>{c.lucie?.a_dp
                 ? <button onClick={e => { e.stopPropagation(); setOuvert(c.lucie.id); }}><PastilleEtat etat="reussi">dossier importé</PastilleEtat></button>
                 : <span className="text-slate-400">{c.type === 'section' ? 'code seul' : 'sans dossier'}</span>}</Td>
+              <Td className="whitespace-nowrap"><OpenUeCase o={c.openue} code={c.code} /></Td>
             </Tr>))}</tbody>
         </Tableau>
       </div>}
