@@ -734,7 +734,9 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
                  dont le clic ne faisait plus que replier les outils d'Accueil. Une entrée qui n'est pas ouverte, et dont aucun
                  enfant ne l'est, garde son geste (ouvrir son écran, ou son groupe). */
               const aTiroir = it0.sous?.length > 0 && (it0.actif || (it0.sous || []).some(x => x.actif));
-              const it = aTiroir && replies.has(it0.key)
+              /* REPLIÉ DE BASE (Charles, 12 décembre 2026 : « les menus du rail toujours repliés de base ») : le tiroir de l'entrée
+                 où l'on est ne s'ouvre que d'un clic sur elle ; un second clic le referme. */
+              const it = aTiroir && !replies.has(it0.key)
                 ? { ...it0, sous: undefined, onClick: () => basculerTiroir(it0.key) }
                 : aTiroir ? { ...it0, onClick: () => basculerTiroir(it0.key) } : it0;
               const Ic = it.icon;
