@@ -355,16 +355,25 @@ export function calculerRepartition({ annee, section = null, perim = null, ueNum
       });
     };
 
+    /* UNE ORGANISATION OUVERTE POUR DE L'EPT SEULEMENT (toutes ses lignes, hors congé, en code 91 à 99 ou marquées EPT — la règle
+       d'attributions.js) : ses cours ne doivent aucune période. Seul ce qui est réellement attribué se déclare. */
+    const lsOrg = db.prepare(`SELECT coordination_encadrement ce, cours_ept_ad ept FROM attribution
+      WHERE ue_num = ? AND section = ? AND annee_scolaire = ? AND COALESCE(en_conge, 0) = 0
+        AND COALESCE(NULLIF(num_organisation, 0), 1) = ?`).all(o.ue_num, o.section, annee, o.num_organisation || 1);
+    const estEPT = l => ['91','92','93','94','95','96','97','98','99'].includes(String(l.ce || '')) || String(l.ept || '').toUpperCase() === 'EPT';
+    const orgEPT = lsOrg.length > 0 && lsOrg.every(estEPT);
+
     for (const c of coursDe(o.ue_num, o.section)) {
       const a = attribDe[`${o.ue_num}|${o.num_organisation || 1}|${c.cours_code}`] || {};
-      ajouter(c.cours_code, c.cours_nom, 'cours', c.cours_per, a.periodes, c.type_cours);
+      if (orgEPT && !Number(a.periodes || 0)) continue;
+      ajouter(c.cours_code, c.cours_nom, 'cours', orgEPT ? 0 : c.cours_per, a.periodes, c.type_cours);
     }
 
     // L'autonomie, hors des cas généraux, sur sa propre ligne
     const t = totalAttribueUe[`${o.ue_num}|${o.num_organisation || 1}`] || {};
     const autonomieAttribuee = Number(t.autonomie || 0);
-    if (o.ue_autonomie || autonomieAttribuee) {
-      ajouter(null, 'Autonomie', 'autonomie', o.ue_autonomie, autonomieAttribuee, null);
+    if ((o.ue_autonomie && !orgEPT) || autonomieAttribuee) {
+      ajouter(null, 'Autonomie', 'autonomie', orgEPT ? 0 : o.ue_autonomie, autonomieAttribuee, null);
     }
 
     // Ce qui reste attribué sans avoir trouvé d'activité : plutôt que de le
@@ -374,7 +383,7 @@ export function calculerRepartition({ annee, section = null, perim = null, ueNum
       .reduce((s, l) => s + Number(l.reel_total || 0), 0);
     const orphelines = arrondi(Number(t.periodes || 0) - repriseCours);
     if (orphelines > 0.05) {
-      ajouter('—', 'Périodes sans activité identifiée', 'cours', 0, orphelines, null);
+      ajouter('—', orgEPT ? 'Encadrement (EPT)' : 'Périodes sans activité identifiée', 'cours', 0, orphelines, null);
     }
 
     const somme = (champ) => arrondi(lignes.reduce((s, l) => s + Number(l[champ] || 0), 0));
