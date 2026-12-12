@@ -4,7 +4,9 @@
  * la tâche part par la porte habituelle (ConfierTache). Serveur : routes/quiFaitQuoi.js. Une trace absente n'est pas un
  * travail absent : l'écran le dit. */
 import { useEffect, useState } from 'react';
-import { IconSend } from '@tabler/icons-react';
+import { IconSend, IconFileTypePdf, IconMail } from '@tabler/icons-react';
+import { ouvrirOngletAttente } from '../lib/ongletAttente.js';
+import { informer } from '../lib/dialogue.jsx';
 import { EnteteCarte, Tableau, TableauEntete, Th, Td, Tr, PastilleEtat } from './ui.jsx';
 import { authHeaders } from '../lib/api.js';
 import ConfierTache from './ConfierTache.jsx';
@@ -29,13 +31,33 @@ export default function QuiFaitQuoi({ annee }) {
     <button type="button" className="bouton px-2 py-0.5 text-second inline-flex items-center gap-1" onClick={() => setConfier({ titre, detail })}><IconSend size={13} /> Confier</button>);
   const coordDe = s => d.coordinations.filter(c => c.section === s).map(c => c.nom).join(', ');
   const totalPres = a.presences.reduce((t, x) => t + x.n, 0);
+  // LE RAPPORT DE LA SEMAINE : il part seul le dimanche soir à la direction adjointe ; ici, on le lit ou on se l'envoie pour essai.
+  const voirRapport = async () => {
+    const w = ouvrirOngletAttente();
+    try {
+      const r = await fetch('/api/qui-fait-quoi/rapport', { headers: authHeaders() });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
+      const url = URL.createObjectURL(await r.blob());
+      if (w) w.location = url; else window.location.href = url;
+    } catch (e) { if (w) w.close(); informer(`⚠ ${e.message}`); }
+  };
+  const essaiRapport = async () => {
+    const r = await fetch('/api/qui-fait-quoi/rapport/essai', { method: 'POST', headers: authHeaders() });
+    const j = await r.json().catch(() => ({}));
+    informer(r.ok && j.ok ? `✓ Le rapport de la semaine est parti vers ${j.a}.` : `⚠ ${j.error || j.erreur || `Erreur ${r.status}`}`);
+  };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-nowrap items-center gap-2">
         <span className="text-second text-slate-600">Ce qui a été fait ces</span>
         <div className="segments">{[7, 30, 90].map(j => <button key={j} type="button" onClick={() => setJours(j)} className={jours === j ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}>{j} jours</button>)}</div>
-        <span className="text-mention text-slate-500">Une trace absente n’est pas un travail absent : ce qui se fait hors de Lucie ne se voit pas ici.</span>
+        <span className="text-mention text-slate-500 min-w-0 truncate" title="Une trace absente n’est pas un travail absent : ce qui se fait hors de Lucie ne se voit pas ici.">Une trace absente n’est pas un travail absent.</span>
+        <span className="ml-auto flex-none flex items-center gap-2">
+          <button type="button" className="bouton controle inline-flex items-center gap-1" onClick={voirRapport}
+            title="Le rapport « Qui doit faire quoi » de la semaine, envoyé chaque dimanche soir à la direction adjointe"><IconFileTypePdf size={15} /> Rapport de la semaine</button>
+          <button type="button" className="bouton controle inline-flex items-center gap-1" onClick={essaiRapport} title="Me l’envoyer par courriel, pour essai"><IconMail size={15} /> Me l’envoyer</button>
+        </span>
       </div>
 
       <div className="carte overflow-hidden">
