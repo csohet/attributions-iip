@@ -17,6 +17,22 @@ export default function BesoinsEcole({ api, onChange }) {
   const [erreur, setErreur] = useState(null);
   const [relais, setRelais] = useState(null);       // { date, proposition, sims }
   const [enCours, setEnCours] = useState(false);
+  const [annee, setAnnee] = useState(null);          // la simulation de tous les relais de l'année
+  const [exclus, setExclus] = useState([]);
+  const toutesLesAnnees = async (ex = exclus) => {
+    setEnCours(true);
+    try { setAnnee(await api('/relais-annee', { method: 'POST', body: JSON.stringify({ exclus: ex }) })); }
+    catch (e) { informer({ message: e.message }); } finally { setEnCours(false); }
+  };
+  const appliquerAnnee = async () => {
+    setEnCours(true);
+    try {
+      const r = await api('/relais-annee', { method: 'POST', body: JSON.stringify({ exclus, ecrire: true }) });
+      setAnnee(null); setExclus([]); await charger(); onChange?.();
+      informer({ message: `${r.resume.couverts + r.resume.partiels} relais enregistrés.${r.resume.impossibles ? ` ${r.resume.impossibles} jour(s) sans relais possible.` : ''}` });
+    } catch (e) { informer({ message: e.message }); } finally { setEnCours(false); }
+  };
+  const basculer = date => { const ex = exclus.includes(date) ? exclus.filter(x => x !== date) : [...exclus, date]; setExclus(ex); toutesLesAnnees(ex); };
   const charger = () => api('/besoins').then(j => { setD(j); setErreur(null); }).catch(e => setErreur(e.message));
   useEffect(() => { charger(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -80,7 +96,9 @@ export default function BesoinsEcole({ api, onChange }) {
 
       <section className="carte overflow-hidden">
         <EnteteCarte titre="Les jours d’examen"
-          sous={`Quelqu’un du secrétariat de ${d.ouverture} à ${d.fermeture}, même un samedi, en relais. ${d.a_couvrir ? `${d.a_couvrir} jour(s) à couvrir.` : 'Tout est couvert.'}`} />
+          sous={`Quelqu’un du secrétariat de ${d.ouverture} à ${d.fermeture}, même un samedi, en relais. ${d.a_couvrir ? `${d.a_couvrir} jour(s) à couvrir.` : 'Tout est couvert.'}`}>
+          {d.a_couvrir > 0 && <button type="button" className="bouton bouton-fort" disabled={enCours} onClick={() => { setExclus([]); toutesLesAnnees([]); }}>{enCours && !relais ? 'Calcul…' : `Couvrir les ${d.a_couvrir} jours d’un coup`}</button>}
+        </EnteteCarte>
         {avenir.length ? (
           <ListeEtats className="!border-0 !rounded-none">
             {avenir.map(j => (
@@ -91,6 +109,50 @@ export default function BesoinsEcole({ api, onChange }) {
                 droite={!j.couvert && <button type="button" className="bouton bouton-fort" disabled={enCours} onClick={() => proposer(j.date)}>{enCours ? 'Calcul…' : 'Proposer un relais'}</button>} />))}
           </ListeEtats>
         ) : <p className="text-sm text-slate-500 m-0 px-4 py-3">Aucun jour d’examen à venir dans le calendrier des sessions.</p>}
+
+        {annee && (
+          <Fenetre large="pleine" titre="Tous les relais de l’année" sous="Simulation : rien n’est encore enregistré. Décochez un jour pour l’écarter." onFermer={() => { setAnnee(null); setExclus([]); }}
+            pied={<>
+              <span className="text-second text-slate-600 min-w-0">{annee.resume.couverts} couverts · {annee.resume.partiels} en partie · {annee.resume.impossibles} impossibles · {annee.resume.ecartes} écartés{annee.resume.signales ? ` · ${annee.resume.signales} avec un point signalé` : ''}</span>
+              <button type="button" className="bouton" onClick={() => { setAnnee(null); setExclus([]); }}>Annuler</button>
+              <button type="button" className="bouton bouton-fort" disabled={enCours || !(annee.resume.couverts + annee.resume.partiels)} onClick={appliquerAnnee}>
+                {enCours ? 'Calcul…' : `Appliquer les ${annee.resume.couverts + annee.resume.partiels} relais`}</button>
+            </>}>
+            <div className="space-y-4">
+              <table className="w-full text-second">
+                <thead><tr className="tab-entete"><th className="w-8"></th><th className="text-left px-2 py-1.5">Jour</th><th className="text-left px-2 py-1.5">Relais proposé</th><th className="text-left px-2 py-1.5">À savoir</th></tr></thead>
+                <tbody>
+                  {annee.jours.map(j => (
+                    <tr key={j.date} className="ligne-maison align-top">
+                      <td className="px-2 py-1.5"><input type="checkbox" checked={!j.ecarte} disabled={enCours || (!!j.impossible && !j.ecarte)} onChange={() => basculer(j.date)} aria-label={`Inclure le ${longJ(j.date)}`} /></td>
+                      <td className="px-2 py-1.5 whitespace-nowrap capitalize">{longJ(j.date)}<div className="text-mention text-slate-500 normal-case">{j.trous.map(t => `${t.de}–${t.a}`).join(', ')} à couvrir</div></td>
+                      <td className="px-2 py-1.5">
+                        {j.ecarte ? <span className="text-slate-400">écarté</span>
+                          : j.impossible ? <span style={{ color: 'var(--c-refuse)' }}>{j.impossible}</span>
+                          : j.personnes.map(p => (
+                            <div key={p.uid}><b>{p.nom}</b> : {p.avant} → <b>{p.apres}</b>
+                              {p.recupere && <span className="text-slate-500"> (récupère le {p.recupere})</span>}
+                              {p.au_solde ? <span className="text-slate-500"> · {p.au_solde < 0 ? `${hm(-p.au_solde)} à replacer` : `${hm(p.au_solde)} en plus sur l’année`}</span> : null}
+                              {p.compensees.length > 0 && <span className="text-slate-500"> · compensé : {p.compensees.map(court).join(', ')}</span>}
+                            </div>))}
+                        {j.personnes && !j.couvert && <div style={{ color: 'var(--c-refuse)' }}>Il resterait : {j.reste.map(t => `${t.de}–${t.a}`).join(', ')}</div>}
+                      </td>
+                      <td className="px-2 py-1.5" style={{ color: 'var(--c-attente)' }}>{(j.signale || []).map((x, n) => <div key={n}>{x}</div>)}</td>
+                    </tr>))}
+                </tbody>
+              </table>
+              {annee.personnes.length > 0 && (
+                <div className="space-y-3">
+                  <div className="intertitre">L’année de chaque personne, semaine par semaine</div>
+                  {annee.personnes.map(p => (
+                    <div key={p.uid}>
+                      <div className="text-second mb-1"><b>{p.nom}</b> · {hm(p.total_avant)} → {hm(p.total_apres)} sur l’année</div>
+                      <BarresAnnee semaines={p.semaines} />
+                    </div>))}
+                </div>)}
+            </div>
+          </Fenetre>
+        )}
 
         {relais && (
           <Fenetre titre={`Relais proposé pour le ${longJ(relais.date)}`} sous="Rien n’est encore enregistré." onFermer={() => setRelais(null)}

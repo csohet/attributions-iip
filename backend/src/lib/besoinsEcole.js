@@ -12,6 +12,7 @@ import db from '../db/index.js';
 import { anneeDe, semainesDeLAnnee, plusJours, dureeJour } from './tempsTravail.js';
 import { chaleur } from './ligneTemps.js';
 import { tousLesPassages } from './passages.js';
+import { retoucherSemaine } from './monTemps.js';
 
 export const OUVERTURE_EXAMEN = '07:00';
 export const FERMETURE_EXAMEN = '21:30';
@@ -140,4 +141,57 @@ export function relais(annee, date) {
   });
   return { date, changes, semaines, couvert: !reste.length, reste: reste.map(([x, y]) => ({ de: hh(x), a: hh(y) })),
     impossible: !changes.length ? 'Personne de l’équipe ne travaille cette semaine-là : un relais n’est pas possible.' : null };
+}
+
+/* TOUS LES RELAIS DE L'ANNÉE D'UN COUP (Charles, 12 décembre 2026 : « si je dois le faire un à un, cela prend des heures »). Les jours
+   d'examen à venir qui ne sont pas couverts, dans l'ordre : pour chacun, le relais proposé (relais) puis sa mise en œuvre semaine par
+   semaine (retoucherSemaine, compensation comprise), chaque jour sur l'état laissé par les précédents. Tout se joue dans une
+   transaction : en simulation, elle est défaite à la fin ; avec `ecrire`, elle reste. Ce que Lucie relève se signale, n'arrête rien ;
+   un jour écarté (`exclus`) n'est pas touché. Rend la liste des jours et, par personne, l'année semaine par semaine, avant et après. */
+const ANNULER = Symbol('simulation');
+export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, nomUser = '' } = {}) {
+  const ecartes = new Set(exclus || []);
+  const gens = db.prepare(`SELECT p.utilisateur_id id, u.nom_complet nom, u.email FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
+    WHERE p.actif = 1 ORDER BY u.nom_complet`).all();
+  const avant = new Map(gens.map(g => [g.id, anneeDe(g.id, annee).map(s => ({ lundi: s.lundi, statut: s.statut, minutes: s.minutes }))]));
+  const aFaire = besoins(annee).jours_examen.filter(j => !j.couvert && !j.passe);
+  let sortie = null;
+  const tout = db.transaction(() => {
+    const jours = [];
+    for (const j of aFaire) {
+      if (ecartes.has(j.date)) { jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, ecarte: true }); continue; }
+      const p = relais(annee, j.date);
+      if (p.impossible || !p.semaines.length) { jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, impossible: p.impossible || 'Aucun relais possible.' }); continue; }
+      const parPersonne = [];
+      const signale = [];
+      try {
+        db.transaction(() => {
+          p.semaines.forEach((s, k) => {
+            const sim = retoucherSemaine(s.uid, annee, s.lundi, s.jours, { compenser: true });
+            for (const e of [...(sim.controles || []), ...(sim.erreurs || [])]) signale.push(`${s.nom} : ${e}`);
+            retoucherSemaine(s.uid, annee, s.lundi, s.jours, { ecrire: true, compenser: true, user, nomUser });
+            const c = p.changes[k] || {};
+            parPersonne.push({ uid: s.uid, nom: s.nom, avant: c.avant ? `${c.avant.debut}–${c.avant.fin}` : 'ne travaillait pas',
+              apres: `${c.apres?.debut}–${c.apres?.fin}`, au_solde: sim.au_solde, compensees: (sim.compensees || []).map(x => x.lundi), recupere: s.recupere });
+          });
+        })();
+        jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, personnes: parPersonne, signale, couvert: p.couvert, reste: p.reste });
+      } catch (e) {
+        jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, impossible: e.message });
+      }
+    }
+    const personnes = gens.map(g => {
+      const ap = new Map(anneeDe(g.id, annee).map(s => [s.lundi, s.minutes]));
+      const semaines = avant.get(g.id).map(s => ({ lundi: s.lundi, statut: s.statut, avant: s.minutes, apres: ap.get(s.lundi) ?? s.minutes }));
+      return { uid: g.id, nom: g.nom || g.email, semaines, change: semaines.some(s => s.avant !== s.apres),
+        total_avant: semaines.reduce((t, s) => t + s.avant, 0), total_apres: semaines.reduce((t, s) => t + s.apres, 0) };
+    }).filter(p => p.change);
+    sortie = { jours, personnes, ecrit: ecrire,
+      resume: { a_couvrir: aFaire.length, couverts: jours.filter(x => x.personnes && x.couvert).length,
+        partiels: jours.filter(x => x.personnes && !x.couvert).length, impossibles: jours.filter(x => x.impossible).length,
+        ecartes: jours.filter(x => x.ecarte).length, signales: jours.filter(x => (x.signale || []).length).length } };
+    if (!ecrire) throw ANNULER;
+  });
+  try { tout(); } catch (e) { if (e !== ANNULER) throw e; }
+  return sortie;
 }
