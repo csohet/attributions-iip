@@ -536,6 +536,9 @@ r.get('/feed', authRequired, (req, res) => {
         auteur: n.cree_par,
         date: n.cree_le,
         lue,
+        /* LA PASTILLE NE COMPTE QUE CE QUI M'EST ADRESSÉ (3.6.323, Charles) : à mon nom, ou à mon rôle pour un geste de ce rôle
+           (certificat, photo, PAE contesté…). Un rappel d'échéance ne compte que s'il nomme son responsable. */
+        compte: n.cible_user_id === u.id || (!!n.cible_role && n.cible_role === u.role && n.type !== 'echeance_rappel'),
         lien: n.lien || (n.type === 'echeance_rappel' ? '/echeancier' : /candidat|recrut/.test(n.type || '') ? '/recrutement'
           : n.type === 'reponse_etudiant' ? '/etudiants?outil=messages-etudiants' : GENRES_ETUDIANTS.has(n.type) ? '/etudiants' : null),
         corps: n.corps,
@@ -670,13 +673,15 @@ r.get('/feed', authRequired, (req, res) => {
   // Trier par date décroissante
   items.sort((a, b) => new Date(b.date) - new Date(a.date));
   // Les cartes discrètes (les vœux reçus) ne comptent pas dans la pastille : on n'est pas dérangé.
-  const nbFil = items.filter(i => !i.lue && !i.discret).length;
+  // Le reste (attributions, rappels sans responsable, nouveautés, anniversaires) reste dans le fil, hors pastille.
+  const nbFil = items.filter(i => !i.lue && !i.discret && i.compte).length;
+  const nbFilHorsPastille = items.filter(i => !i.lue && !i.discret && !i.compte).length;
   // Les messages non lus comptent dans la pastille, même hors du fil.
   let nbMessages = 0;
   if (req.query.messages !== '1') { try { nbMessages = messagesRecus(u).filter(m => (m.accuse_demande ? !m.accuse_le : !m.lu_le)).length; } catch { /* sans messages */ } }
   // Le détail part avec le total :
   // la pastille dit au survol ce qu'elle compte.
-  res.json({ items, nbNonLus: nbFil + nbMessages, nbFil, nbMessages });
+  res.json({ items, nbNonLus: nbFil + nbMessages, nbFil, nbMessages, nbFilHorsPastille });
 });
 
 // Marquer un item du feed comme lu

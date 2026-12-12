@@ -372,7 +372,7 @@ function ProtectedLayout({ children }) {
       if (!tok) return;
       fetch(`/api/historique/feed?jours=30`, { headers: { Authorization: `Bearer ${tok}` } })
         .then(r => r.ok ? r.json() : { nbNonLus: 0 })
-        .then(d => { setNbNotifs(d.nbNonLus || 0); setDetailNotifs({ fil: d.nbFil || 0, messages: d.nbMessages || 0 }); })
+        .then(d => { setNbNotifs(d.nbNonLus || 0); setDetailNotifs({ fil: d.nbFil || 0, messages: d.nbMessages || 0, hors: d.nbFilHorsPastille || 0 }); })
         .catch(() => {});
     };
     chargerNotifs();
@@ -704,7 +704,8 @@ function ProtectedLayout({ children }) {
                   {to === '/accueil' && nbNotifs > 0 && (
                     <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-iip-turquoise rounded-full text-mention text-white flex items-center justify-center font-bold"
                       title={[detailNotifs.messages ? `${detailNotifs.messages} message${detailNotifs.messages > 1 ? 's' : ''} à lire, en tête du tableau de bord` : '',
-                        detailNotifs.fil ? `${detailNotifs.fil} notification${detailNotifs.fil > 1 ? 's' : ''} non lue${detailNotifs.fil > 1 ? 's' : ''} dans le fil d'activité (« Tout marquer comme lu » pour les effacer)` : ''].filter(Boolean).join(' · ')}>
+                        detailNotifs.fil ? `${detailNotifs.fil} notification${detailNotifs.fil > 1 ? 's' : ''} non lue${detailNotifs.fil > 1 ? 's' : ''} qui vous ${detailNotifs.fil > 1 ? 'sont adressées' : 'est adressée'}, dans le fil d'activité` : '',
+                        detailNotifs.hors ? `${detailNotifs.hors} autre${detailNotifs.hors > 1 ? 's' : ''} (attributions, rappels sans responsable…) dans le fil, hors pastille` : ''].filter(Boolean).join(' · ')}>
                       {nbNotifs > 9 ? '9+' : nbNotifs}
                     </span>
                   )}
