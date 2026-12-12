@@ -154,15 +154,15 @@ export const FAMILLES = [
     propose: { SUP: 'SC', DS: 'SS', DI: 'SI' } },
 
   { cle: 'statut_enseignant', titre: 'Statut de l’enseignant', service: 'eProm — Document 3 (teStatut)', champ: 'teStatut',
-    aide: 'L’ETNIC ne publie pas cette liste (« hors contrat ») : D est le seul code vu dans ses exemples. Un code tapé est accepté ; à confirmer avec l’ETNIC.',
-    libre: true,
+    aide: 'Liste du manuel du service Document 3 de l’ETNIC (valeurs au 1er mai 2023). Temporaire prioritaire et stagiaire n’ont pas de code propre : Lucie propose T.',
     valeurs: () => {
       const v = lire(`SELECT DISTINCT TRIM(statut_ea12) s FROM professeur WHERE COALESCE(TRIM(statut_ea12),'') <> '' ORDER BY 1`).map(r => r.s);
       const nom = { D: 'Définitif', T: 'Temporaire', TPr: 'Temporaire prioritaire', St: 'Stagiaire' };
       return [...new Set(['D', 'T', 'TPr', 'St', ...v])].map(s => [s, nom[s] || s]);
     },
-    codes: [['D', 'Définitif'], ['T', 'Temporaire (à confirmer)']],
-    propose: { D: 'D' } },
+    codes: [['D', 'Définitif'], ['A', 'Définitif accessoire'], ['T', 'Temporaire'], ['E', 'Expert'],
+      ['X', 'Expertise pédagogique et technique'], ['C', 'ACS'], ['P', 'ACS discriminations positives']],
+    propose: { D: 'D', T: 'T', TPr: 'T', St: 'T' } },
 
   { cle: 'pays', titre: 'Pays → code INS', service: 'SEPS — étudiants (codePays)', champ: 'codePays',
     aide: 'Le pays de naissance et de l’adresse se donnent par le code INS du pays (5 chiffres). La nationalité, elle, part en code ISO, que Lucie connaît déjà. Lucie propose le code de la nomenclature des pays de Statbel (GEOBEL) ; un pays qu’elle ne contient pas (Kosovo, Soudan du Sud) reste à traduire.',
