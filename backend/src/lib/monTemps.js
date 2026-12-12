@@ -227,7 +227,17 @@ export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, use
     .filter(c => !(/au plus 2 h de plus que l’horaire prévu/.test(c) && [...deplaces].some(i => c.startsWith(`${JOURS_NOM[i]} :`))))
     .filter(c => !JOURS_NOM.some((n, i) => c.startsWith(`${n} :`) && inchangee(i)))
     .filter(c => !(/règlement de travail/.test(c) && apresT <= avantT));
-  for (const c of compensees) for (const e of c.controles || []) erreurs.push(`Semaine du ${c.lundi.split('-').reverse().join('/')} : ${e}`);
+  /* Une semaine compensée ne se rejuge que sur ce que la compensation a changé : une journée qu'elle n'allonge pas (les journées de
+     10 h d'une semaine type accordée par dérogation) était déjà acceptée. */
+  const dureeJ = j => (j && j.debut && j.fin ? totalJ([j]) : 0);
+  for (const c of compensees) {
+    const orig = sem.find(x => x.lundi === c.lundi)?.jours || [];
+    for (const e of c.controles || []) {
+      const i = JOURS_NOM.findIndex(n => e.startsWith(`${n} :`));
+      if (i >= 0 && dureeJ(c.jours?.[i]) <= dureeJ(orig[i])) continue;
+      erreurs.push(`Semaine du ${c.lundi.split('-').reverse().join('/')} : ${e}`);
+    }
+  }
   const bilan = { lundi, avant: avantT, apres: apresT, jours: propres, compensees, du, apres_annee: apresAnnee, au_solde: apresAnnee - du, controles, erreurs };
   if (!ecrire) return { simulation: true, ...bilan };
   if (controles.length || erreurs.length) throw Object.assign(err('La semaine ne tient pas encore : rien n’est enregistré.'), { bilan });
