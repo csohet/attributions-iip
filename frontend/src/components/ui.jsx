@@ -439,6 +439,17 @@ export function RailDessine({ icon: HeaderIcon, titre, sousTitre, extra, surAccu
     const p = e.currentTarget.closest('aside').getBoundingClientRect();
     setSurvol({ label, y: r.top - p.top + r.height / 2 });
   };
+  /* LA BULLE NE RESTE JAMAIS EN PLAN : un clic qui change l'entrée sous la souris ne déclenche pas « mouseleave » ; on l'efface
+     donc à tout clic, à tout défilement, quand la souris quitte la fenêtre, et d'office après trois secondes. */
+  useEffect(() => {
+    if (!survol) return undefined;
+    const effacer = () => setSurvol(null);
+    const t = setTimeout(effacer, 3000);
+    window.addEventListener('pointerdown', effacer, true);
+    window.addEventListener('scroll', effacer, true);
+    document.addEventListener('mouseleave', effacer);
+    return () => { clearTimeout(t); window.removeEventListener('pointerdown', effacer, true); window.removeEventListener('scroll', effacer, true); document.removeEventListener('mouseleave', effacer); };
+  }, [survol]);
 
   // LA GOUTTIÈRE EST POSÉE PAR LE RAIL, ET PAR LUI SEUL. Les écrans la
   // consomment par la classe « gouttiere-rail » : c'est ainsi que le contenu

@@ -45,7 +45,7 @@ r.get('/personnes', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
   const an = annee(req);
   const personnes = db.prepare(`SELECT p.*, u.nom_complet, u.email, u.role FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
-    ORDER BY u.nom_complet`).all().map(p => {
+    ORDER BY nom`).all().map(p => {
     const sem = anneeDe(p.utilisateur_id, an);
     return { ...p, nom: nomEcranDuCompte(p.nom_complet, p.email), genere: sem.length > 0,
       total: sem.reduce((s, x) => s + x.minutes, 0), cible: Math.round(REGLES.hebdo * p.fraction) * (52 - REGLES.congesAnnuels) };
@@ -166,7 +166,7 @@ r.get('/suivi', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
   const an = annee(req), mois = String(req.query.mois || new Date().toISOString().slice(0, 7));
   const gens = db.prepare(`SELECT p.utilisateur_id AS id, p.fraction, p.formule, u.nom_complet, u.email FROM tt_personne p
-    JOIN utilisateur u ON u.id = p.utilisateur_id WHERE p.actif = 1 ORDER BY u.nom_complet`).all();
+    JOIN utilisateur u ON u.id = p.utilisateur_id WHERE p.actif = 1 ORDER BY nom`).all();
   res.json(gens.map(g => {
     const rel = releve(g.id, an, mois), fc = ficheConges(g.id, an), sem = anneeDe(g.id, an);
     return { id: g.id, nom: nomEcranDuCompte(g.nom_complet, g.email), formule: g.formule, fraction: g.fraction, genere: sem.length > 0,

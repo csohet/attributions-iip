@@ -570,8 +570,8 @@ export function signer(uid, objet, periode, etape, user, nomUser, annee) {
 /** Le planning de l'équipe pour un mois : qui est prévu, qui est absent, et les jours qui ne tiennent pas. */
 export function planningEquipe(annee, mois) {
   const R = reglage(annee);
-  const gens = db.prepare(`SELECT p.utilisateur_id AS id, u.nom_complet AS nom, u.email FROM tt_personne p
-    JOIN utilisateur u ON u.id = p.utilisateur_id WHERE p.actif = 1 ORDER BY u.nom_complet`).all();
+  const gens = db.prepare(`SELECT p.utilisateur_id AS id, lucie_nom_compte(u.nom_complet, u.email) AS nom, u.email FROM tt_personne p
+    JOIN utilisateur u ON u.id = p.utilisateur_id WHERE p.actif = 1 ORDER BY nom`).all();
   const feries = feriesDe(annee);
   const [y, m] = mois.split('-').map(Number);
   const n = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -598,8 +598,8 @@ export { JOURS };
  * les totaux de l'année face au dû. `heures` faux : les statuts seuls (ce que voit une personne désignée des autres). */
 export function anneeEquipe(annee, { heures = true } = {}) {
   const semaines = semainesDeLAnnee(annee);
-  const gens = db.prepare(`SELECT p.utilisateur_id AS id, p.fraction, p.formule, u.nom_complet AS nom, u.email FROM tt_personne p
-    JOIN utilisateur u ON u.id = p.utilisateur_id WHERE p.actif = 1 ORDER BY u.nom_complet`).all();
+  const gens = db.prepare(`SELECT p.utilisateur_id AS id, p.fraction, p.formule, lucie_nom_compte(u.nom_complet, u.email) AS nom, u.email FROM tt_personne p
+    JOIN utilisateur u ON u.id = p.utilisateur_id WHERE p.actif = 1 ORDER BY nom`).all();
   const fin = plusJours(semaines[51], 6);
   const personnes = gens.map(g => {
     const sem = new Map(anneeDe(g.id, annee).map(s => [s.lundi, s]));
@@ -678,8 +678,8 @@ export function recuperation(uid, annee) {
 /** Une semaine de l'équipe, jour par jour : l'horaire prévu, le réel encodé, le total de chacun. */
 export function semaineEquipe(annee, lundi, { heures = true } = {}) {
   lundi = lundiDe(lundi);
-  const gens = db.prepare(`SELECT p.utilisateur_id AS id, u.nom_complet AS nom, u.email FROM tt_personne p
-    JOIN utilisateur u ON u.id = p.utilisateur_id WHERE p.actif = 1 ORDER BY u.nom_complet`).all();
+  const gens = db.prepare(`SELECT p.utilisateur_id AS id, lucie_nom_compte(u.nom_complet, u.email) AS nom, u.email FROM tt_personne p
+    JOIN utilisateur u ON u.id = p.utilisateur_id WHERE p.actif = 1 ORDER BY nom`).all();
   const feries = feriesDe(annee);
   const jours = Array.from({ length: 7 }, (_, i) => plusJours(lundi, i));
   return {

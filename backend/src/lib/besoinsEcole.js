@@ -39,8 +39,8 @@ export function joursExamen(annee) {
 
 /** Qui est là, et quand, un jour donné : les journées prévues de l'équipe, coupées par leurs pauses. */
 function presences(annee, date) {
-  const gens = db.prepare(`SELECT p.utilisateur_id id, u.nom_complet nom, u.email, u.role FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
-    WHERE p.actif = 1 ORDER BY u.nom_complet`).all();
+  const gens = db.prepare(`SELECT p.utilisateur_id id, lucie_nom_compte(u.nom_complet, u.email) AS nom, u.email, u.role FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
+    WHERE p.actif = 1 ORDER BY nom`).all();
   const l = lundiDe(date), i = indexJour(date);
   return gens.map(g => {
     const s = anneeDe(g.id, annee).find(x => x.lundi === l);
@@ -181,8 +181,8 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
     compteurs.set(id, c);
   };
   const ecartes = new Set(exclus || []);
-  const gens = db.prepare(`SELECT p.utilisateur_id id, p.fraction, u.nom_complet nom, u.email FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
-    WHERE p.actif = 1 ORDER BY u.nom_complet`).all();
+  const gens = db.prepare(`SELECT p.utilisateur_id id, p.fraction, lucie_nom_compte(u.nom_complet, u.email) AS nom, u.email FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
+    WHERE p.actif = 1 ORDER BY nom`).all();
   const recups = new Map();   // uid → lundis où la personne récupère un jour
   const avant = new Map(gens.map(g => [g.id, anneeDe(g.id, annee).map(s => ({ lundi: s.lundi, statut: s.statut, minutes: s.minutes }))]));
   const aFaire = besoins(annee).jours_examen.filter(j => !j.couvert && !j.passe);
