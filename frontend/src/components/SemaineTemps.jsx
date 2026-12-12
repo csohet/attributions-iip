@@ -130,7 +130,24 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
   };
   // UNE JOURNÉE CHANGÉE SE VOIT : jaune tant qu'elle n'est pas enregistrée.
   const changee = (uid, i) => { const d = donnees[uid]; if (!d) return false; try { return JSON.stringify(d.jours[i] || null) !== JSON.stringify(JSON.parse(d.depart)[i] || null); } catch { return false; } };
-  const pause = j => { if (!j) return j; if (j.pause_debut) { const r = { ...j }; delete r.pause_debut; delete r.pause_fin; return r; } return { ...j, pause_debut: '12:00', pause_fin: '12:30' }; };
+  /* LA DURÉE DE LA PAUSE SE CHOISIT : aucune, 15, 30, 45 min ou 1 h. Elle garde son début s'il existe (sinon 12 h, ou le milieu
+     de la journée s'il tombe hors de la journée), dans la journée. */
+  const dureePause = j => (j?.pause_debut && j?.pause_fin ? min(j.pause_fin) - min(j.pause_debut) : 0);
+  const choisirPause = async (uid, i) => {
+    const j = donnees[uid]?.jours?.[i]; if (!j) return;
+    const r = await choisir({ message: `Pause du ${['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][i]} (${j.debut}–${j.fin}) : combien ?`,
+      choix: [{ valeur: 'aucune', libelle: 'Pas de pause' }, { valeur: 15, libelle: '15 minutes' }, { valeur: 30, libelle: '30 minutes' }, { valeur: 45, libelle: '45 minutes' }, { valeur: 60, libelle: '1 heure' }] });
+    if (r == null || r === false) return;
+    changerJour(uid, i, x => {
+      const sans = { ...x }; delete sans.pause_debut; delete sans.pause_fin;
+      if (r === 'aucune') return sans;
+      const a = min(x.debut), b = min(x.fin);
+      let deb = x.pause_debut ? min(x.pause_debut) : 12 * 60;
+      if (deb <= a || deb + r >= b) deb = Math.round(((a + b - r) / 2) / 15) * 15;
+      if (deb <= a || deb + r >= b) return sans;
+      return { ...sans, pause_debut: hh(deb), pause_fin: hh(deb + r) };
+    });
+  };
 
   const aller = async sens => {
     if (modifiees.length && !(await demander('Des changements ne sont pas enregistrés. Changer de semaine quand même ?'))) return;
@@ -215,7 +232,7 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
                         </div>
                         <div className="absolute inset-x-0 bottom-0 h-3 cursor-ns-resize" style={{ background: 'rgba(255,255,255,.4)' }} onPointerDown={saisir(uid, i, 'fin')} title="Tirer pour changer la fin" />
                         <div className="absolute right-0.5 bottom-2.5 flex gap-0.5">
-                          <button type="button" className="text-[10px] px-1 rounded bg-white/25 hover:bg-white/45" onClick={() => changerJour(uid, i, pause)} title={j.pause_debut ? 'Retirer la pause' : 'Ajouter une pause de 30 min à 12 h'}>{j.pause_debut ? '−p' : '+p'}</button>
+                          <button type="button" className="text-[10px] px-1 rounded bg-white/25 hover:bg-white/45" onClick={() => choisirPause(uid, i)} title="Choisir la durée de la pause (aucune, 15, 30, 45 min, 1 h)">{dureePause(j) ? `p ${dureePause(j)}′` : '+p'}</button>
                           <button type="button" className="px-0.5 rounded bg-white/25 hover:bg-white/45" onClick={() => changerJour(uid, i, () => null)} aria-label="Retirer cette journée" title="Retirer cette journée"><IconX size={11} /></button>
                         </div>
                       </div>
