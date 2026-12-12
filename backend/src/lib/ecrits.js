@@ -97,7 +97,12 @@ const STYLES_ECRIT = `
 .cp-corps table.ec-fiche tr:first-child td{background:none;color:inherit;font-size:9pt;letter-spacing:0;text-transform:none;border-bottom:.6pt solid #E4EFF8}
 .cp-corps table.ec-fiche tr td.c,.ec-fiche td.c{width:30mm;color:#5B7FA6;font-size:7.2pt;letter-spacing:.1em;text-transform:uppercase}
 .ec-dest{margin:0 0 7mm 95mm;font-size:9.8pt;line-height:1.45}
-.ec-date{text-align:right;margin:0 0 5mm}
+.ec-bande{display:flex;align-items:center;gap:4mm;margin:0 0 10mm;break-inside:avoid}
+.ec-bande img{height:12mm;width:auto;display:block}
+.ec-bande b{display:block;color:#002855;font-size:9.5pt}
+.ec-bande span{color:#5E6B7A;font-size:8pt}
+.ec-date{text-align:right;margin:0 0 4mm}
+.ec-ref{margin:0 0 1mm;color:#5E6B7A}
 .ec-objet{margin:0 0 5mm;font-weight:700;color:#002855}
 .ec-signe{margin-top:9mm;break-inside:avoid;display:flex;justify-content:flex-end;gap:6mm;align-items:flex-end}
 .ec-signe .bloc{text-align:center;min-width:55mm}
@@ -117,25 +122,30 @@ export function composerEcrit(e, user) {
   /* Le bandeau dit l'établissement et son adresse, sans le nom du campus. */
   const adresse = String(id.adresse || '').split(/[,\n]/).map(x => x.trim()).filter(x => x && !/^campus\b/i.test(x));
   const logo = logoCourant();
-  const entete = `<div class="cp-entete"><div style="flex:1"><div class="k">${esc(kicker)}</div><div class="t">${esc(titre)}</div><div class="s">${esc(sous)}</div></div>
-<div class="lieu">${logo ? `<img src="${logo}" alt="">` : ''}<b>${esc(id.nom || 'Institut Ilya Prigogine')}</b>${adresse.map(esc).join('<br>')}</div></div>`;
+  const nomEtab = esc(id.nom || 'Institut Ilya Prigogine');
+  /* UN COURRIER N'A PAS DE GRAND TITRE : un bandeau bas (logo, établissement, adresse sur une ligne), puis la lettre — le
+     destinataire, le lieu et la date, la référence et l'objet, chacun une fois. Sans cadre ni fond : le logo et l'adresse, alignés sur le texte. Les autres modèles gardent le grand bandeau. */
+  const entete = e.modele === 'courrier'
+    ? `<div class="ec-bande">${logo ? `<img src="${logo}" alt="">` : ''}<div><b>${nomEtab}</b><span>${adresse.map(esc).join(' · ')}</span></div></div>`
+    : `<div class="cp-entete"><div style="flex:1"><div class="k">${esc(kicker)}</div><div class="t">${esc(titre)}</div><div class="s">${esc(sous)}</div></div>
+<div class="lieu">${logo ? `<img src="${logo}" alt="">` : ''}<b>${nomEtab}</b>${adresse.map(esc).join('<br>')}</div></div>`;
   const fiche = l => `<table class="ec-fiche">${l.filter(x => x[1]).map(([k, v]) => `<tr><td class="c">${esc(k)}</td><td>${lignes(v)}</td></tr>`).join('')}</table>`;
 
   let avant = '', apres = '';
   if (e.modele === 'courrier') {
     avant = `${c.destinataire ? `<div class="ec-dest">${lignes(c.destinataire)}</div>` : ''}
 <div class="ec-date">${esc(c.lieu || '')}${c.lieu && c.date ? ', le ' : ''}${esc(dateLongue(c.date))}</div>
-${c.objet ? `<div class="ec-objet">Objet : ${esc(c.objet)}</div>` : ''}${c.appel ? `<p>${esc(c.appel)}</p>` : ''}`;
+${c.reference ? `<div class="ec-ref">Réf. : ${esc(c.reference)}</div>` : ''}${c.objet ? `<div class="ec-objet">Objet : ${esc(c.objet)}</div>` : ''}${c.appel ? `<p>${esc(c.appel)}</p>` : ''}`;
     const sig = c.signature && estDirection(user) ? signatureCourante() : null;
     const cachet = c.cachet && estDirection(user) ? cachetCourant() : null;
     apres = `${c.salutation ? `<p>${esc(c.salutation)}</p>` : ''}<div class="ec-signe">${cachet ? `<img class="cachet" src="${cachet}" alt="">` : ''}
 <div class="bloc">${sig ? `<img class="sig" src="${sig}" alt="">` : '<div style="height:16mm"></div>'}<b>${esc(c.signataire || '')}</b>${c.qualite ? `<br>${esc(c.qualite)}` : ''}</div></div>`;
   } else if (e.modele === 'note') {
-    avant = fiche([['Destinataire', c.destinataire], ['De', c.de], ['Date', dateLongue(c.date)], ['Référence', c.reference], ['Objet', c.objet]]);
+    avant = fiche([['Destinataire', c.destinataire], ['De', c.de]]);   // objet, référence et date sont dans le bandeau
   } else if (e.modele === 'circulaire') {
-    avant = fiche([['Public', c.public], ['Date', dateLongue(c.date)], ['Référence', c.reference]]);
+    avant = fiche([['Public', c.public]]);
   } else {
-    avant = fiche([['Public', c.public], ['Date', dateLongue(c.date)], ['Référence', c.reference]]);
+    avant = fiche([['Public', c.public]]);
   }
   const ia = c.mention_ia ? `<div class="ec-ia">${esc(MENTION_IA)}</div>` : '';
   const html = `<div class="cp">${entete}<div class="cp-corps">${avant}${e.contenu || ''}${apres}${ia}</div></div>`;
