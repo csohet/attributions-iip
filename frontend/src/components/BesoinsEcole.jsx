@@ -60,7 +60,7 @@ export default function BesoinsEcole({ api, onChange }) {
   const H = 120;
   const avenir = d.jours_examen.filter(j => !j.passe);
   // Ce que Lucie relève se signale ; la direction décide d'appliquer (rien ne bloque, la trace le garde).
-  const bloque = !relais;
+  const bloque = !relais || relais.sims.some(x => (x.bloquants || []).length);
 
   return (
     <div className="space-y-4">

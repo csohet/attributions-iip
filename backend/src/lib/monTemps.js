@@ -241,8 +241,12 @@ export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, use
   /* L'ANNÉE, SEMAINE PAR SEMAINE, AVANT ET APRÈS : de quoi dessiner ce que le changement fait aux heures de la personne. */
   const apresDe = new Map([[lundi, apresT], ...compensees.map(c => [c.lundi, c.apres])]);
   const semaines_annee = sem.map(x => ({ lundi: x.lundi, statut: x.statut, avant: x.minutes, apres: apresDe.has(x.lundi) ? apresDe.get(x.lundi) : x.minutes }));
-  const bilan = { lundi, avant: avantT, apres: apresT, jours: propres, compensees, du, apres_annee: apresAnnee, au_solde: apresAnnee - du, controles, erreurs, semaines_annee };
+  /* LES 11 HEURES DE REPOS NE SE NÉGOCIENT PAS (Charles, 12 décembre 2026 : « la règle des 11 h, on ne peut pas ne pas l'appliquer ») :
+     elle seule bloque l'enregistrement ; le reste se signale. */
+  const bloquants = [...controles, ...erreurs].filter(c => /11 h de repos/.test(c));
+  const bilan = { lundi, avant: avantT, apres: apresT, jours: propres, compensees, du, apres_annee: apresAnnee, au_solde: apresAnnee - du, controles, erreurs, bloquants, semaines_annee };
   if (!ecrire) return { simulation: true, ...bilan };
+  if (bloquants.length) throw Object.assign(err(`Moins de 11 h de repos entre deux journées : ${bloquants.join(' ; ')}`), { bilan });
   /* LA DIRECTION DÉCIDE (Charles, 12 décembre 2026 : « pourquoi ne permets-tu pas de valider ? ») : ce que Lucie relève (art. 20bis,
      journées longues) se signale et part avec la trace de la modulation ; cela n'empêche plus d'enregistrer. */
   // La trace : une modulation, acceptée aussitôt par la direction (le registre des demandes garde qui, quand, quoi).

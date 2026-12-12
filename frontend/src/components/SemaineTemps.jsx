@@ -164,12 +164,13 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
     } catch (e) { setErreur(e.message); } finally { setEnCours(false); }
   };
   // Ce que Lucie relève se signale (en orange) ; la direction enregistre quand même, la trace le garde.
-  const bloque = !modifiees.length || enCours || modifiees.some(u => !donnees[u]?.sim);
+  const bloque = !modifiees.length || enCours || modifiees.some(u => !donnees[u]?.sim || (donnees[u].sim.bloquants || []).length);
   const raisonPied = (() => {
     if (!modifiees.length) return null;
     for (const u of modifiees) {
       const s = donnees[u]?.sim;
       if (!s) return { etat: 'neutre', texte: 'Lucie vérifie…' };
+      if ((s.bloquants || []).length) return { etat: 'corriger', texte: `${modifiees.length > 1 ? `${nom(u)} : ` : ''}${s.bloquants[0]} — les 11 h de repos ne se négocient pas : déplacez une journée.` };
       const r = [...(s.controles || []), ...(s.erreurs || [])];
       if (r.length) return { etat: 'surveiller', texte: `À savoir : ${modifiees.length > 1 ? `${nom(u)} : ` : ''}${r[0]}${r.length > 1 ? ` (et ${r.length - 1} autre(s), détail sous la grille)` : ''} — « Enregistrer » applique quand même.` };
     }
@@ -187,7 +188,7 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
       </>}
       pied={<div className="flex items-center gap-2 w-full">
         {/* POURQUOI LE BOUTON EST GRIS SE DIT À CÔTÉ DE LUI. */}
-        <span className="text-second flex-1 min-w-0" style={{ color: raisonPied?.etat === 'surveiller' ? 'var(--c-attente)' : undefined }}>
+        <span className="text-second flex-1 min-w-0" style={{ color: raisonPied?.etat === 'corriger' ? 'var(--c-refuse)' : raisonPied?.etat === 'surveiller' ? 'var(--c-attente)' : undefined }}>
           {raisonPied ? raisonPied.texte : 'Glissez une journée pour la déplacer (autre heure, autre jour) ; tirez son haut ou son bas pour la réduire ou l’allonger, au quart d’heure. Une journée changée passe en jaune ; rien n’est enregistré avant « Enregistrer ».'}</span>
         <button type="button" className="bouton" onClick={onFermer}>Fermer</button>
         <button type="button" className="bouton bouton-fort" disabled={bloque} onClick={enregistrer}>Enregistrer{modifiees.length > 1 ? ` (${modifiees.length})` : ''}</button></div>}>

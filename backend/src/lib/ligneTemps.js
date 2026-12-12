@@ -532,7 +532,8 @@ export function valider(id, etape, user, nomUser) {
   const m = db.prepare('SELECT * FROM tt_modulation WHERE id = ?').get(id);
   if (!m) throw err('Modulation introuvable.', 404);
   if (!['proposee', 'controlee'].includes(m.statut)) throw err('Cette modulation est déjà traitée.');
-  if (m.utilisateur_id === user.id) throw err('On ne valide pas sa propre modulation.', 403);
+  // La direction (directeur) n'a personne au-dessus d'elle : sa propre semaine retouchée, un relais qui l'inclut, elle les valide.
+  if (m.utilisateur_id === user.id && !['directeur', 'admin'].includes(user.role)) throw err('On ne valide pas sa propre modulation.', 403);
   if (etape === 'adjoint') {
     if (!['directeur_adjoint', 'admin', 'directeur'].includes(user.role)) throw err('Réservé à la direction adjointe.', 403);
     if (m.adjoint_le) throw err('Déjà contrôlée.');
