@@ -205,7 +205,8 @@ export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, use
      posé, et l'écart se lit sur l'année ; on ne compense ailleurs que si on le demande (`compenser`). */
   if (apresT !== avantT && compenser) {
     const plan = assistant(uid, annee, { cibles: { [lundi]: apresT } });
-    compensees = plan.changees.filter(c => c.report).map(c => ({ lundi: c.lundi, avant: c.avant, apres: c.apres, jours: c.jours, controles: c.controles }));
+    compensees = plan.changees.filter(c => c.report).map(c => ({ lundi: c.lundi, avant: c.avant, apres: c.apres, jours: c.jours, controles: c.controles,
+      jours_avant: sem.find(x => x.lundi === c.lundi)?.jours || [] }));
     apresAnnee = plan.apres - (plan.changees.find(c => c.lundi === lundi)?.apres || 0) + apresT;
     // CE QUI NE TROUVE PAS DE PLACE VA AU SOLDE (4 jours de 9 h, plus aucune marge dans ses
     // journées) : l'année affiche l'écart, à replacer plus tard ; l'enregistrement n'est pas bloqué.
@@ -244,7 +245,7 @@ export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, use
   /* LES 11 HEURES DE REPOS NE SE NÉGOCIENT PAS (Charles, 12 décembre 2026 : « la règle des 11 h, on ne peut pas ne pas l'appliquer ») :
      elle seule bloque l'enregistrement ; le reste se signale. */
   const bloquants = [...controles, ...erreurs].filter(c => /11 h de repos/.test(c));
-  const bilan = { lundi, avant: avantT, apres: apresT, jours: propres, compensees, du, apres_annee: apresAnnee, au_solde: apresAnnee - du, controles, erreurs, bloquants, semaines_annee };
+  const bilan = { lundi, avant: avantT, apres: apresT, jours: propres, jours_avant: s.jours || [], compensees, du, apres_annee: apresAnnee, au_solde: apresAnnee - du, controles, erreurs, bloquants, semaines_annee };
   if (!ecrire) return { simulation: true, ...bilan };
   if (bloquants.length) throw Object.assign(err(`Moins de 11 h de repos entre deux journées : ${bloquants.join(' ; ')}`), { bilan });
   /* LA DIRECTION DÉCIDE (Charles, 12 décembre 2026 : « pourquoi ne permets-tu pas de valider ? ») : ce que Lucie relève (art. 20bis,

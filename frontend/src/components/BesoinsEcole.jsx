@@ -1,5 +1,6 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import BarresAnnee from './BarresAnnee.jsx';
+import SemaineAvantApres from './SemaineAvantApres.jsx';
 import { useEffect, useState } from 'react';
 import { EnteteCarte, Encadre, Fenetre, ListeEtats, LigneEtat, PastilleEtat } from './ui.jsx';
 import { informer } from '../lib/dialogue.jsx';
@@ -142,6 +143,9 @@ export default function BesoinsEcole({ api, onChange }) {
                               {p.recupere && <span className="text-slate-500"> (récupère le {p.recupere})</span>}
                               {p.au_solde ? <span className="text-slate-500"> · {p.au_solde < 0 ? `${hm(-p.au_solde)} à replacer` : `${hm(p.au_solde)} en plus sur l’année`}</span> : null}
                               {p.compensees.length > 0 && <span className="text-slate-500"> · compensé : {p.compensees.map(court).join(', ')}</span>}
+                              <details className="mt-0.5"><summary className="cursor-pointer text-mention text-iip-blue">Voir le changement</summary>
+                                {(p.semaines || []).map(w => <SemaineAvantApres key={w.lundi} lundi={w.lundi} avant={w.avant} apres={w.apres} />)}
+                              </details>
                             </div>))}
                         {j.personnes && !j.couvert && <div style={{ color: 'var(--c-refuse)' }}>Il resterait : {j.reste.map(t => `${t.de}–${t.a}`).join(', ')}</div>}
                       </td>
@@ -178,6 +182,8 @@ export default function BesoinsEcole({ api, onChange }) {
                   {sim.au_solde ? <> · <PastilleEtat etat="surveiller">{sim.au_solde < 0 ? `${hm(-sim.au_solde)} à replacer plus tard` : `${hm(sim.au_solde)} en plus sur l’année`}</PastilleEtat></> : null}
                   {(sim.compensees || []).length > 0 && <span className="text-slate-500"> · compensé la semaine du {sim.compensees.map(x => court(x.lundi)).join(', ')}</span>}
                   {[...(sim.controles || []), ...(sim.erreurs || [])].length > 0 && <><div className="text-second mt-1" style={{ color: 'var(--c-attente)' }}>Lucie signale (le relais s'applique quand même, la trace le garde) :</div><ul className="m-0 pl-4" style={{ color: 'var(--c-attente)' }}>{[...(sim.controles || []), ...(sim.erreurs || [])].map((x, n) => <li key={n}>{x}</li>)}</ul></>}
+                  {sim.jours && <SemaineAvantApres lundi={s.lundi} avant={sim.jours_avant} apres={sim.jours} titre={`Semaine du relais`} />}
+                  {(sim.compensees || []).map(w => <SemaineAvantApres key={w.lundi} lundi={w.lundi} avant={w.jours_avant} apres={w.jours} titre={`Compensation`} />)}
                   {(sim.semaines_annee || []).length > 0 && <div className="mt-2"><BarresAnnee semaines={sim.semaines_annee} /></div>}
                 </div>);
             })}

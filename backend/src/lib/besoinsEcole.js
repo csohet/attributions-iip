@@ -201,7 +201,8 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
             for (const e of [...(sim.controles || []), ...(sim.erreurs || [])]) signale.push(`${s.nom} : ${e}`);
             retoucherSemaine(s.uid, annee, s.lundi, s.jours, { ecrire: true, compenser: true, user, nomUser });
             const c = p.changes[k] || {};
-            parPersonne.push({ uid: s.uid, nom: s.nom, avant: c.avant ? `${c.avant.debut}–${c.avant.fin}` : 'ne travaillait pas',
+            parPersonne.push({ uid: s.uid, nom: s.nom, semaines: [{ lundi: s.lundi, avant: sim.jours_avant, apres: sim.jours }, ...(sim.compensees || []).map(x => ({ lundi: x.lundi, avant: x.jours_avant, apres: x.jours }))],
+              avant: c.avant ? `${c.avant.debut}–${c.avant.fin}` : 'ne travaillait pas',
               apres: `${c.apres?.debut}–${c.apres?.fin}`, au_solde: sim.au_solde, compensees: (sim.compensees || []).map(x => x.lundi), recupere: s.recupere });
           });
         })();

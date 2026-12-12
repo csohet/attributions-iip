@@ -1,5 +1,6 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import BarresAnnee from './BarresAnnee.jsx';
+import SemaineAvantApres from './SemaineAvantApres.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { IconChevronLeft, IconChevronRight, IconPlus, IconX } from '@tabler/icons-react';
 import { Fenetre, Encadre, PastilleEtat } from './ui.jsx';
@@ -265,6 +266,7 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
                     : <PastilleEtat etat="surveiller">{s.au_solde < 0 ? `${hm(-s.au_solde)} en moins sur l’année` : `${hm(s.au_solde)} en plus sur l’année`} (au solde)</PastilleEtat>)}
                   {[...(s.controles || []), ...(s.erreurs || [])].length > 0 && (
                     <ul className="m-0 mt-1 pl-4" style={{ color: 'var(--c-attente)' }}>{[...(s.controles || []), ...(s.erreurs || [])].map((x, n) => <li key={n}>{x}</li>)}</ul>)}
+                  {(s.compensees || []).map(w => <SemaineAvantApres key={w.lundi} lundi={w.lundi} avant={w.jours_avant} apres={w.jours} titre="Compensation" />)}
                   {(s.semaines_annee || []).length > 0 && <div className="mt-2"><BarresAnnee semaines={s.semaines_annee} /></div>}
                 </>}
               </div>);
