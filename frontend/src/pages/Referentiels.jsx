@@ -1349,13 +1349,15 @@ export default function Referentiels({ embedded = false }) {
                         <span className="font-bold text-iip-blue text-sm">{sg.section}</span>
                         {sg.section_niveau && <PastilleEtat etat="neutre" className="ml-2">{sg.section_niveau}</PastilleEtat>}
                       </td>
-                      <td colSpan="6" className="px-2 py-2 text-right text-sm text-gray-500">
-                        <button onClick={(e) => { e.stopPropagation(); setGrilleSection(sg.section); }}
-                          title={`Répartir l'autonomie de ${sg.section}`}
-                          className="bouton mr-3">
-                          <IconScale size={14} /> Autonomie
-                        </button>
-                        {sg.ues.length} UE · {totalCours} cours
+                      <td colSpan="5" className="px-2 py-2 text-sm text-gray-500">
+                        <div className="flex items-center justify-end gap-3 whitespace-nowrap">
+                          <button onClick={(e) => { e.stopPropagation(); setGrilleSection(sg.section); }}
+                            title={`Répartir l'autonomie de ${sg.section}`}
+                            className="bouton">
+                            <IconScale size={14} /> Autonomie
+                          </button>
+                          <span className="w-[8.5rem] text-right tabular-nums">{sg.ues.length} UE · {totalCours} cours</span>
+                        </div>
                       </td>
                       <td className="px-2 py-2 text-right relative">
                         <button onClick={() => setCatalogueSection(catalogueSection === sg.section ? null : sg.section)}
