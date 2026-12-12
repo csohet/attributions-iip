@@ -400,6 +400,7 @@ export function calculerRepartition({ annee, section = null, perim = null, ueNum
       total_pilotage: arrondi(Number(t.total_pilotage || 0)),
       quadrimestre: t.quadri || o.ue_quad || null,
       periodes_helb: helbDe[`${o.ue_num}|${o.num_organisation || 1}`] || 0,
+      ept: orgEPT,
       lignes,
       totaux: {
         prevu_total: somme('prevu_total'), reel_total: somme('reel_total'),
