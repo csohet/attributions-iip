@@ -21,6 +21,8 @@ const FOND = {
   legere: 'color-mix(in srgb, var(--c-disponible) 35%, white)', conge: 'color-mix(in srgb, var(--c-reussi) 40%, white)', vide: 'rgb(var(--gris-300))',
 };
 
+const joursEnMots = j => { const n = Number(j) || 0; const e = Math.floor(n), d = n - e >= 0.5;
+  if (!e) return d ? 'une demi-journée' : '0 jour'; return `${e} jour${e > 1 ? 's' : ''}${d ? ' et demi' : ''}`; };
 export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
   const [eq, setEq] = useState(null);
   const [mods, setMods] = useState([]);
@@ -152,12 +154,13 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
         <EnteteCarte titre="L’équipe et l’année de chacun" sous="Une case = une semaine : touchez-la pour ouvrir la semaine de la personne ; glissez sur des semaines pour donner plus ou moins d’heures. Le nom ouvre le détail de la personne." />
         <div className="px-4 py-3 select-none">
           {/* LES 52 SEMAINES TIENNENT EN LARGEUR : chaque case prend sa part de la ligne, quelle que soit la largeur de l'écran. */}
-          <div className="grid items-center gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: '1.1rem minmax(8rem, 11rem) minmax(0, 1fr) auto' }}>
+          <div className="grid items-center gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: '1.1rem minmax(8rem, 11rem) minmax(0, 1fr) auto auto' }}>
             <span /><span />
             <div className="flex gap-[2px] h-4">
               {eq.semaines.map((l, i) => <span key={l} className="flex-1 min-w-0 relative">{i % 4 === 0 && <span className="absolute left-0 bottom-0 text-mention text-slate-400 whitespace-nowrap">{court(l)}</span>}</span>)}
             </div>
-            <span className="text-mention text-slate-500 font-semibold text-right">À récupérer · année</span>
+            <span className="text-mention text-slate-500 font-semibold text-right leading-tight">À récupérer<br />avant la semaine 1</span>
+            <span className="text-mention text-slate-500 font-semibold text-right leading-tight">L’année<br />faite / due</span>
             {eq.personnes.map((p, k) => {
               const modele = Math.round(HEBDO * (p.fraction || 1));
               const recup = p.recup;
@@ -179,13 +182,21 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
                           boxShadow: dansZone(k, i) ? '0 0 0 2px var(--c-attente)' : change ? '0 0 0 2px var(--c-principal)' : undefined }} />);
                   })}
                 </div>,
-                <span key={`r${p.id}`} className="text-second tabular-nums text-right whitespace-nowrap">
-                  {recup?.a_recuperer > 0 && <b style={{ color: VIOLET }}>+ {hm(recup.a_recuperer)} · {String(recup.jours).replace('.', ',')} j</b>}
-                  {recup?.a_recuperer > 0 && p.genere ? <span className="text-slate-400"> · </span> : null}
-                  <span className="text-slate-500">{p.genere ? `${hm(p.reel ?? p.prevu)} / ${hm(p.du)}` : 'non préparée'}</span>
+                <span key={`r${p.id}`} className="text-second tabular-nums text-right whitespace-nowrap leading-tight">
+                  {!p.genere ? '' : recup?.a_recuperer > 0
+                    ? <><b style={{ color: VIOLET }}>{hm(recup.a_recuperer)}</b><br /><span className="text-mention text-slate-500">soit {joursEnMots(recup.jours)}</span></>
+                    : <span className="text-slate-400">rien</span>}
+                </span>,
+                <span key={`a${p.id}`} className="text-second tabular-nums text-right whitespace-nowrap leading-tight">
+                  {!p.genere ? <span className="text-slate-500">année non préparée</span> : (() => {
+                    const fait = p.reel ?? p.prevu, ec = fait - p.du;
+                    return <><span>{hm(fait)} <span className="text-slate-500">sur {hm(p.du)}</span></span><br />
+                      <span className="text-mention" style={{ color: ec < -60 ? 'var(--c-attente)' : 'rgb(var(--gris-500))' }}>
+                        {Math.abs(ec) < 60 ? 'juste' : ec < 0 ? `${hm(-ec)} à replacer` : `${hm(ec)} en plus`}</span></>;
+                  })()}
                 </span>,
                 detail === p.id && p.genere ? (
-                  <div key={`d${p.id}`} className="col-span-4 my-1">
+                  <div key={`d${p.id}`} className="col-span-5 my-1">
                     <FicheBienEtre nom={p.nom} fraction={p.fraction} recup={p.recup} detailSeul
                       semaines={p.semaines.map(x => ({ lundi: x.lundi, statut: x.statut, apres: x.reel ?? x.prevu }))} />
                   </div>) : null,
@@ -195,7 +206,7 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
             <div className="flex gap-[2px]">
               {eq.presents.map((n, i) => <span key={i} className="flex-1 min-w-0 text-center text-mention tabular-nums" style={{ color: n && n < (eq.presents_min || 1) ? 'var(--c-refuse)' : 'rgb(var(--gris-500))' }}>{n || ''}</span>)}
             </div>
-            <span />
+            <span /><span />
           </div>
         </div>
         <div className="flex flex-wrap gap-4 px-4 pb-2 text-mention text-slate-500">
