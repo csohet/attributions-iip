@@ -15,6 +15,7 @@ import { PageHeader, RailLateral, Fenetre, OutilFenetre, EnteteCarte, useImports
 import Aide from './Aide.jsx';
 import EditeurTexte from '../components/EditeurTexte.jsx';
 import RegistreConventions, { LIRE_CONVENTIONS } from '../components/RegistreConventions.jsx';
+import MesEcrits, { ROLES_ECRITS } from '../components/MesEcrits.jsx';
 
 /**
  * DOCUMENTATION — le corpus, et la prise de connaissance qui l'oppose.
@@ -103,8 +104,11 @@ export default function Documentation() {
   const publie = PEUT_PUBLIER.includes(u?.role);
   const [params, setParams] = useSearchParams();
   const voitConventions = LIRE_CONVENTIONS.includes(u?.role);
+  const ecrit = ROLES_ECRITS.includes(u?.role);
   const [vue, setVue] = useState(() => (params.get('vue') === 'conventions' && voitConventions ? 'conventions'
-    : params.get('vue') === 'aide' ? 'aide' : 'textes'));     // textes | aide | conventions
+    : params.get('vue') === 'ecrits' && ecrit ? 'ecrits'
+    : params.get('vue') === 'aide' ? 'aide' : 'textes'));     // textes | aide | conventions | ecrits
+  const [nouvelEcrit, setNouvelEcrit] = useState(0);
   const [actionConv, setActionConv] = useState(null);       // nouvelle | deposer | modeles
   const [docs, setDocs] = useState(null);
   const [natures, setNatures] = useState([]);
@@ -178,8 +182,14 @@ export default function Documentation() {
               actif: vue === 'aide', onClick: () => setVue('aide') },
             ...(voitConventions ? [{ key: 'conventions', label: 'Conventions', icon: IconWritingSign,
               actif: vue === 'conventions', onClick: () => setVue('conventions') }] : []),
+            ...(ecrit ? [{ key: 'ecrits', label: 'Mes écrits', icon: IconFileText,
+              actif: vue === 'ecrits', onClick: () => setVue('ecrits') }] : []),
           ]},
-          ...(vue === 'conventions' ? [{ label: 'Conventions', items: [
+          ...(vue === 'ecrits' ? [{ label: 'Mes écrits', items: [
+            { key: 'ecrit-nouveau', label: 'Nouvel écrit', icon: IconPlus,
+              couleur: 'var(--menu-accent)', onClick: () => setNouvelEcrit(n => n + 1) },
+          ]}] :
+          vue === 'conventions' ? [{ label: 'Conventions', items: [
             { key: 'conv-nouvelle', label: 'Nouvelle convention', icon: IconPlus,
               couleur: 'var(--menu-accent)', onClick: () => setActionConv('nouvelle') },
             ...(depotAuRail ? [] : [{ key: 'conv-deposer', label: 'Déposer un document du partenaire', icon: IconUpload,
@@ -198,7 +208,7 @@ export default function Documentation() {
       />
 
       <div className="gouttiere-rail p-4 md:p-8 space-y-4">
-        {vue === 'conventions' ? (
+        {vue === 'ecrits' ? <MesEcrits nouveau={nouvelEcrit} /> : vue === 'conventions' ? (
           <RegistreConventions action={actionConv} onActionFin={() => setActionConv(null)} />
         ) : vue === 'aide' ? <Aide integre /> : (
           <>

@@ -3540,6 +3540,8 @@ app.use('/api/prestations-experts', (await import('./routes/prestationsExperts.j
 // LES VOYAGES D'ÉTUDES — les routes posent leurs rôles.
 app.use('/api/voyages', (await import('./routes/voyages.js')).default);
 app.use('/api/communication', (await import('./routes/communication.js')).default);
+// MES ÉCRITS (Documentation) — courriers, notes, circulaires, procédures ; la route pose ses rôles.
+app.use('/api/ecrits', (await import('./routes/ecrits.js')).default);
 app.use('/api/mes-frais', (await import('./routes/mesFrais.js')).default);   // confidentiel, à son titulaire
 app.use('/api/equipe', (await import('./routes/equipe.js')).default);
 app.use('/api/temps-travail', (await import('./routes/tempsTravail.js')).default);

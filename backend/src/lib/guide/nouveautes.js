@@ -599,6 +599,18 @@ export const ajouts = {
   ],
   documentation: [
     {
+      titre: "Mes écrits : rédiger un courrier, une note, une circulaire ou une procédure",
+      pour: 'sec coo dir',
+      ou: "Documentation → Mes écrits → [[Nouvel écrit|IconPlus|fort]].",
+      texte: "On choisit le modèle — Courrier, Note, Circulaire ou Procédure —, puis on écrit : à gauche l'objet, le destinataire, la date et la référence (proposées), au centre le texte, à droite la feuille telle qu'elle sortira, à la mise en page de l'Institut (bandeau, logo, pied officiel). Tout s'enregistre en écrivant. Les sorties sont dans la barre bleue : aperçu, PDF, Word, envoi par courriel, et pour la direction, publication dans la Documentation (note, circulaire, procédure).",
+      savoir: [
+        "Les fautes sont soulignées en rouge par le correcteur du navigateur, en français. La vérification de la grammaire viendra ensuite, installée sur le serveur de l'école : aucun texte ne part vers un service extérieur.",
+        "Chacun voit ses écrits ; la direction voit tous ceux de l'école. Ce qui est sorti (PDF, Word, envoi, publication) se garde tel qu'il est parti ; « Retirer » ne l'efface pas.",
+        "La signature et le cachet de la direction ne se posent que par la direction.",
+        "« Dupliquer » repart d'un écrit existant avec une nouvelle référence et la date du jour.",
+      ],
+    },
+    {
       titre: "Le mode d'emploi en PDF : quatre versions, et ses annexes",
       ou: "Documentation → Mode d'emploi → les boutons PDF, à droite de la recherche.",
       texte: "Le PDF reprend tout le guide en ligne, dans la mise en page de l'Institut : couverture, mot de la direction, sommaire, un chapitre par partie, aide-mémoire. La direction en a quatre versions : [[Complet (direction) (PDF)|IconFileTypePdf]] — tout Lucie, Configuration comprise —, Secrétariat, Coordination et Enseignants ; chacun d'autre reçoit la sienne. Les versions direction, secrétariat et coordination se terminent par deux annexes : A, le catalogue de toutes les pièces que Lucie produit (plus de cent vingt, par domaine) ; B, leurs spécimens — la pièce elle-même, composée par Lucie sur un dossier inventé.",
