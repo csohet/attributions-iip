@@ -28,8 +28,8 @@ export function analyser(semaines, fraction = 1) {
     changees: semaines.filter(x => x.avant != null && x.avant !== x.apres).length };
 }
 
-export default function FicheBienEtre({ nom, fraction = 1, semaines, soirs = null, sous = null, recup = null }) {
-  const [ouvert, setOuvert] = useState(false);
+export default function FicheBienEtre({ nom, fraction = 1, semaines, soirs = null, sous = null, recup = null, detailSeul = false }) {
+  const [ouvert, setOuvert] = useState(detailSeul);
   const a = analyser(semaines, fraction);
   const att = 'var(--c-attente)', ok = 'var(--c-reussi)', violet = 'var(--c-faveur, #6B46C1)';
   const dateFr = x => String(x).split('-').reverse().join('/');
@@ -48,22 +48,22 @@ export default function FicheBienEtre({ nom, fraction = 1, semaines, soirs = nul
   const Gros = ({ v, l, c }) => (
     <div><div className="text-[24px] leading-tight font-semibold tabular-nums" style={{ color: c }}>{v}</div><div className="text-second text-slate-500">{l}</div></div>);
   return (
-    <div className="carte overflow-hidden">
+    <div className={detailSeul ? 'border-y border-slate-100 bg-white' : 'carte overflow-hidden'}>
       <div className="px-5 pt-4 pb-3">
         <div className="flex items-center gap-2 mb-3">
           <span className="w-2.5 h-2.5 rounded-full flex-none" style={{ background: alerte ? att : ok }} />
           <span className="font-semibold text-slate-800">{nom}</span>{sous && <span className="text-slate-500 text-second">· {sous}</span>}
         </div>
-        <div className="flex flex-wrap gap-x-10 gap-y-3">
+        {!detailSeul && <div className="flex flex-wrap gap-x-10 gap-y-3">
           <Gros v={hm(recup?.du ?? a.ref * semaines.filter(x => x.statut === 'travail').length)} l="horaire classique prévu" />
           {recup && <Gros v={`${recup.a_recuperer > 0 ? '+ ' : ''}${hm(recup.a_recuperer)}`} l="à récupérer" c={recup.a_recuperer > 0 ? violet : undefined} />}
           {recup && <Gros v={`${String(recup.jours).replace('.', ',')} jour${recup.jours > 1 ? 's' : ''}`} l={`à prendre avant le ${dateFr(recup.avant)} (semaine 1 suivante)`} />}
           <Gros v={`${a.longue?.n || 0} sem.`} l="plus longue période sans congé" c={(a.longue?.n || 0) > 10 ? att : undefined} />
           {soirs != null && <Gros v={soirs} l="soirées jusqu’à 21 h 30" />}
-        </div>
+        </div>}
         {phrases.length > 0 && (
           <ul className="m-0 mt-3 pl-4 list-disc text-second space-y-0.5">{phrases.map(([c, t], k) => <li key={k} style={{ color: c }}>{t}</li>)}</ul>)}
-        <div className="mt-4">
+        {!detailSeul && <div className="mt-4">
           <div className="flex gap-[3px] items-stretch">
             {semaines.map(x => (
               <span key={x.lundi} className="flex-1 h-6 rounded-[3px]" style={{ background: fond(x), outline: x.avant != null && x.avant !== x.apres ? '1.5px solid rgb(var(--gris-700))' : 'none', outlineOffset: -1 }}
@@ -78,7 +78,7 @@ export default function FicheBienEtre({ nom, fraction = 1, semaines, soirs = nul
               <span key={l}><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1 align-[-1px]" style={{ background: c }} />{l}</span>))}
             <button type="button" onClick={() => setOuvert(o => !o)} className="ml-auto text-iip-blue hover:underline">{ouvert ? 'Masquer le détail' : 'Le détail, semaine par semaine ›'}</button>
           </div>
-        </div>
+        </div>}
       </div>
       {ouvert && (
         <div className="px-5 pb-5 pt-1 space-y-4 border-t border-slate-100">
