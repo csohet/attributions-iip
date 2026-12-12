@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import BarresAnnee from './BarresAnnee.jsx';
 import { useEffect, useState } from 'react';
 import { EnteteCarte, Encadre, Fenetre, ListeEtats, LigneEtat, PastilleEtat } from './ui.jsx';
 import { informer } from '../lib/dialogue.jsx';
@@ -42,7 +43,8 @@ export default function BesoinsEcole({ api, onChange }) {
   const maxP = Math.max(1, ...d.semaines.map(s => s.presents));
   const H = 120;
   const avenir = d.jours_examen.filter(j => !j.passe);
-  const bloque = !relais || relais.sims.some(s => (s.controles || []).length || (s.erreurs || []).length);
+  // Ce que Lucie relève se signale ; la direction décide d'appliquer (rien ne bloque, la trace le garde).
+  const bloque = !relais;
 
   return (
     <div className="space-y-4">
@@ -105,7 +107,8 @@ export default function BesoinsEcole({ api, onChange }) {
                   {s.recupere && <> · récupère le {s.recupere} de la même semaine</>}
                   {sim.au_solde ? <> · <PastilleEtat etat="surveiller">{sim.au_solde < 0 ? `${hm(-sim.au_solde)} à replacer plus tard` : `${hm(sim.au_solde)} en plus sur l’année`}</PastilleEtat></> : null}
                   {(sim.compensees || []).length > 0 && <span className="text-slate-500"> · compensé la semaine du {sim.compensees.map(x => court(x.lundi)).join(', ')}</span>}
-                  {[...(sim.controles || []), ...(sim.erreurs || [])].length > 0 && <ul className="m-0 pl-4" style={{ color: 'var(--c-refuse)' }}>{[...(sim.controles || []), ...(sim.erreurs || [])].map((x, n) => <li key={n}>{x}</li>)}</ul>}
+                  {[...(sim.controles || []), ...(sim.erreurs || [])].length > 0 && <><div className="text-second mt-1" style={{ color: 'var(--c-attente)' }}>Lucie signale (le relais s'applique quand même, la trace le garde) :</div><ul className="m-0 pl-4" style={{ color: 'var(--c-attente)' }}>{[...(sim.controles || []), ...(sim.erreurs || [])].map((x, n) => <li key={n}>{x}</li>)}</ul></>}
+                  {(sim.semaines_annee || []).length > 0 && <div className="mt-2"><BarresAnnee semaines={sim.semaines_annee} /></div>}
                 </div>);
             })}
             {!relais.p.couvert && !relais.p.impossible && <p className="m-0 text-second" style={{ color: 'var(--c-refuse)' }}>Même ainsi, il reste : {relais.p.reste.map(t => `${t.de}–${t.a}`).join(', ')}.</p>}

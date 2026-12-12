@@ -1,4 +1,5 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+import BarresAnnee from './BarresAnnee.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { IconChevronLeft, IconChevronRight, IconPlus, IconX } from '@tabler/icons-react';
 import { Fenetre, Encadre, PastilleEtat } from './ui.jsx';
@@ -145,14 +146,15 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
       setIds(x => [...x]);                          // relit la semaine
     } catch (e) { setErreur(e.message); } finally { setEnCours(false); }
   };
-  const bloque = !modifiees.length || enCours || modifiees.some(u => { const s = donnees[u]?.sim; return !s || (s.controles || []).length || (s.erreurs || []).length; });
+  // Ce que Lucie relève se signale (en orange) ; la direction enregistre quand même, la trace le garde.
+  const bloque = !modifiees.length || enCours || modifiees.some(u => !donnees[u]?.sim);
   const raisonPied = (() => {
     if (!modifiees.length) return null;
     for (const u of modifiees) {
       const s = donnees[u]?.sim;
       if (!s) return { etat: 'neutre', texte: 'Lucie vérifie…' };
       const r = [...(s.controles || []), ...(s.erreurs || [])];
-      if (r.length) return { etat: 'corriger', texte: `${modifiees.length > 1 ? `${nom(u)} : ` : ''}${r[0]}${r.length > 1 ? ` (et ${r.length - 1} autre(s), détail sous la grille)` : ''}` };
+      if (r.length) return { etat: 'surveiller', texte: `À savoir : ${modifiees.length > 1 ? `${nom(u)} : ` : ''}${r[0]}${r.length > 1 ? ` (et ${r.length - 1} autre(s), détail sous la grille)` : ''} — « Enregistrer » applique quand même.` };
     }
     return { etat: 'reussi', texte: 'Tout tient : « Enregistrer » applique.' };
   })();
@@ -168,7 +170,7 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
       </>}
       pied={<div className="flex items-center gap-2 w-full">
         {/* POURQUOI LE BOUTON EST GRIS SE DIT À CÔTÉ DE LUI. */}
-        <span className="text-second flex-1 min-w-0" style={{ color: raisonPied?.etat === 'corriger' ? 'var(--c-refuse)' : undefined }}>
+        <span className="text-second flex-1 min-w-0" style={{ color: raisonPied?.etat === 'surveiller' ? 'var(--c-attente)' : undefined }}>
           {raisonPied ? raisonPied.texte : 'Glissez une journée pour la déplacer (autre heure, autre jour) ; tirez son haut ou son bas pour la réduire ou l’allonger, au quart d’heure. Une journée changée passe en jaune ; rien n’est enregistré avant « Enregistrer ».'}</span>
         <button type="button" className="bouton" onClick={onFermer}>Fermer</button>
         <button type="button" className="bouton bouton-fort" disabled={bloque} onClick={enregistrer}>Enregistrer{modifiees.length > 1 ? ` (${modifiees.length})` : ''}</button></div>}>
@@ -244,7 +246,8 @@ export default function SemaineTemps({ api, equipe, personneInitiale, lundiIniti
                     ? <PastilleEtat etat="reussi">année : {hm(s.apres_annee)} ✓</PastilleEtat>
                     : <PastilleEtat etat="surveiller">{s.au_solde < 0 ? `${hm(-s.au_solde)} en moins sur l’année` : `${hm(s.au_solde)} en plus sur l’année`} (au solde)</PastilleEtat>)}
                   {[...(s.controles || []), ...(s.erreurs || [])].length > 0 && (
-                    <ul className="m-0 mt-1 pl-4" style={{ color: 'var(--c-refuse)' }}>{[...(s.controles || []), ...(s.erreurs || [])].map((x, n) => <li key={n}>{x}</li>)}</ul>)}
+                    <ul className="m-0 mt-1 pl-4" style={{ color: 'var(--c-attente)' }}>{[...(s.controles || []), ...(s.erreurs || [])].map((x, n) => <li key={n}>{x}</li>)}</ul>)}
+                  {(s.semaines_annee || []).length > 0 && <div className="mt-2"><BarresAnnee semaines={s.semaines_annee} /></div>}
                 </>}
               </div>);
           })}
