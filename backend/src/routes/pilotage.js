@@ -13,7 +13,7 @@ import { donneesIipHelb, viderMemoCout, coutMemo, COMPARAISON_HE, PARAM_HELB, CO
 import { reussiteParSection } from './statsDeliberation.js';
 import { lireSource, enregistrerSource, listerSources, retirerSource, sourcesEnVigueur, dernierRealise, realiseComplet, syntheseAsbl, NATURES } from '../lib/sourcesReference.js';
 import db from '../db/index.js';
-import { lireDotationHod, avantLucie } from '../lib/dotationHod.js';
+import { lireDotationHod } from '../lib/dotationHod.js';
 import { sectionsCodiplomation } from '../lib/grillePresence.js';
 import { authRequired, roleRequired, getUserSections} from '../middleware/auth.js';
 
@@ -751,7 +751,7 @@ export function syntheseCivile() {
   const years = db.prepare('SELECT * FROM dotation_civile ORDER BY annee_civile').all();
   if (!years.length) return [];
 
-  // Lucie calcule toutes les années, même celles dont le chiffre retenu vient de HOD : le comparatif les montre côte à côte.
+  // Lucie calcule toutes les années : le comparatif avec HOD montre aussi ce qu'elle a des années d'avant.
   const toCompute = years.map(y => y.annee_civile);
   const usageDB = computeUsageDB(toCompute);
   const hodTout = lireDotationHod();
@@ -789,30 +789,20 @@ export function syntheseCivile() {
       };
     });
 
-    /* UNE MOITIÉ D'ANNÉE CIVILE D'AVANT LUCIE PREND LE CHIFFRE DE HOD. Janvier-juin appartient à l'année scolaire qui finit,
-       septembre-décembre à celle qui commence ; avant PREMIERE_ANNEE_LUCIE, les attributions ne sont pas toutes dans Lucie. */
+    /* LE CALCUL DE LUCIE, ET HOD À CÔTÉ. Lucie compte ses attributions (organique + dépassement des pots extérieurs) et retire ses
+       retraits prévus : FELSI (1 %, banque de périodes) et GIPS (40). HOD (`dotation_hod`) n'entre pas dans le calcul : il se lit en
+       comparaison. Les années sans attributions dans Lucie gardent l'usage historique, recopié de HOD. */
     const hod = hodTout[y] || null;
-    const { q2: scolQ2, q1: scolQ1 } = anneesCivile(y);
     const calc = usagePotDetail(usageDB, y, 'organique');
-    const janHod = hod && avantLucie(scolQ2) && hod.util_jan_juin != null;
-    const sepHod = hod && avantLucie(scolQ1) && hod.util_sep_dec != null;
-    const jan = janHod ? hod.util_jan_juin : calc.jan_juin;
-    const sep = sepHod ? hod.util_sep_dec : calc.sep_dec;
-    const toutHod = janHod && sepHod;
-    // Organique = usage direct sur UEs organiques + dépassements DOT des enveloppes (HOD les tient à part, dans ses pots IE)
-    const orgUsageDirect = (janHod || sepHod) ? Math.round((jan + sep) * 100) / 100
-      : yr.usage_historique_organique != null
+    const orgUsageDirect = yr.usage_historique_organique != null
       ? yr.usage_historique_organique
       : usagePot(usageDB, y, 'organique');
-    const dotTotal = toutHod ? 0 : envYear.reduce((s, e) => s + (e.dot || 0), 0);
+    const dotTotal = envYear.reduce((s, e) => s + (e.dot || 0), 0);
     const orgUsage = Math.round((orgUsageDirect + dotTotal) * 100) / 100;
-    /* LE SOLDE RÉEL PART DE LA DOTATION UTILISABLE quand les retenues de la Fédération sont connues (prêtées, dépassement,
-       gelées, corrections) ; sinon, l'estimation FELSI (1 %) + GIPS (40). */
-    const utilisable = hod?.utilisable ?? yr.dotation_utilisable ?? null;
-    const retenuesConnues = utilisable != null && utilisable < yr.dotation_organique;
-    const retenues = retenuesConnues ? Math.round((yr.dotation_organique - utilisable) * 100) / 100
-      : Math.round((yr.dotation_organique || 0) * 0.01) + 40;
+    const felsi = Math.round((yr.dotation_organique || 0) * 0.01);
+    const retenues = felsi + 40;
     const soldeReel = Math.round(((yr.dotation_organique || 0) - retenues - orgUsage) * 100) / 100;
+    const utilisable = hod?.utilisable ?? yr.dotation_utilisable ?? null;
 
     return {
       annee_civile: y,
@@ -822,9 +812,8 @@ export function syntheseCivile() {
       dot_total: Math.round(dotTotal * 100) / 100,
       solde_organique: Math.round((yr.dotation_organique - orgUsage) * 100) / 100,
       pct_organique: yr.dotation_organique ? Math.round((orgUsage / yr.dotation_organique) * 1000) / 10 : null,
-      source: toutHod ? 'hod' : (janHod || sepHod) ? 'mixte' : yr.usage_historique_organique != null ? 'historique' : 'calcule',
-      retenues, retenues_source: retenuesConnues ? 'hod' : 'forfait', solde_reel: soldeReel,
-      jan_juin_source: janHod ? 'hod' : 'lucie', sep_dec_source: sepHod ? 'hod' : 'lucie',
+      source: yr.usage_historique_organique != null ? 'historique' : 'calcule',
+      felsi, gips: 40, retenues, solde_reel: soldeReel,
       // Ce que Lucie compte elle-même, et ce que HOD affiche : le comparatif.
       lucie_jan_juin: calc.jan_juin, lucie_sep_dec: calc.sep_dec,
       hod: hod ? { initiale: hod.initiale, pretees: hod.pretees, depassement: hod.depassement, gelees: hod.gelees,
@@ -839,7 +828,7 @@ export function syntheseCivile() {
       // précisément l'information qu'on cherche.
       // Les deux moitiés de l'année civile, et ce qu'elles laissent.
       ...(() => {
-        const det = { ...usagePotDetail(usageDB, y, 'organique'), jan_juin: jan, sep_dec: sep };
+        const det = calc;
         const base = utilisable ?? yr.dotation_organique;
         return {
           usage_jan_juin: det.jan_juin,
