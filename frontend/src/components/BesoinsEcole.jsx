@@ -127,6 +127,7 @@ export default function BesoinsEcole({ api, onChange }) {
             </>}>
             <div className="space-y-4">
               <Comparaison plans={plans} choix={choix} setChoix={setChoix} />
+              <AnneeEquipe P={annee} />
               <div className="intertitre">Le détail du plan {choix}</div>
               <table className="w-full text-second">
                 <thead><tr className="tab-entete"><th className="w-8"></th><th className="text-left px-2 py-1.5">Jour</th><th className="text-left px-2 py-1.5">Relais proposé</th><th className="text-left px-2 py-1.5">À savoir</th></tr></thead>
@@ -153,10 +154,10 @@ export default function BesoinsEcole({ api, onChange }) {
                     </tr>))}
                 </tbody>
               </table>
-              {annee.personnes.length > 0 && (
+              {annee.personnes.some(p => p.change) && (
                 <div className="space-y-3">
                   <div className="intertitre">L’année de chaque personne, semaine par semaine</div>
-                  {annee.personnes.map(p => (
+                  {annee.personnes.filter(p => p.change).map(p => (
                     <div key={p.uid}>
                       <div className="text-second mb-1"><b>{p.nom}</b> · {hm(p.total_avant)} → {hm(p.total_apres)} sur l’année</div>
                       <BarresAnnee semaines={p.semaines} />
@@ -231,6 +232,72 @@ function Comparaison({ plans, choix, setChoix }) {
               <td className="px-2 py-1 text-right tabular-nums border-l border-slate-200">{b.relais}</td><td className="px-2 py-1 text-right tabular-nums">{b.soirs}</td><td className="px-2 py-1 text-right tabular-nums">{b.samedis}</td></tr>); })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/* L'ANNÉE DU PLAN, AVANT D'APPLIQUER (Charles, 12 décembre 2026 : « une ligne par membre du personnel, les semaines plus chargées et
+   moins chargées, et les récupérations en violet »). Une ligne par personne, un bâton par semaine à la hauteur de ses heures après le
+   plan : congé vert pâle, chargée (plus de 2 h au-dessus de la référence) orange, allégée (plus de 2 h en dessous) bleu, ordinaire
+   gris bleu, semaine où l'on récupère un jour violet ; une semaine que le plan change est cerclée. À droite, les comptes. */
+function AnneeEquipe({ P }) {
+  const W = 9, G = 2, H = 26;
+  const gens = P.personnes;
+  if (!gens.length) return null;
+  const nSem = gens[0].semaines.length;
+  const max = Math.max(1, ...gens.flatMap(p => p.semaines.map(x => x.apres || 0)));
+  const coul = (x, ref) => (x.statut !== 'travail' && !x.apres ? 'color-mix(in srgb, var(--c-reussi) 25%, white)'
+    : x.recup ? 'var(--c-faveur, #6B46C1)'
+    : x.apres > ref + 120 ? 'var(--c-attente)' : x.apres < ref - 120 ? 'var(--c-disponible)' : 'color-mix(in srgb, var(--c-principal, #16406A) 50%, white)');
+  return (
+    <div className="space-y-1">
+      <div className="intertitre">L’année du plan {P.strategie}, personne par personne</div>
+      <div className="flex flex-wrap gap-4 text-mention text-slate-500">
+        <span><i className="inline-block w-3 h-3 align-[-1px] mr-1" style={{ background: 'color-mix(in srgb, var(--c-reussi) 25%, white)' }} />congé</span>
+        <span><i className="inline-block w-3 h-3 align-[-1px] mr-1" style={{ background: 'var(--c-attente)' }} />chargée (+2 h)</span>
+        <span><i className="inline-block w-3 h-3 align-[-1px] mr-1" style={{ background: 'var(--c-disponible)' }} />allégée (−2 h)</span>
+        <span><i className="inline-block w-3 h-3 align-[-1px] mr-1" style={{ background: 'var(--c-faveur, #6B46C1)' }} />récupération</span>
+        <span><i className="inline-block w-3 h-3 align-[-1px] mr-1" style={{ border: '1.5px solid rgb(var(--gris-800))' }} />changée par le plan</span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="text-second" style={{ borderCollapse: 'collapse' }}>
+          <thead><tr>
+            <th className="text-left px-2 py-1 font-semibold">Personne</th><th></th>
+            <th className="text-right px-2 py-1 font-semibold">Chargées</th><th className="text-right px-2 py-1 font-semibold">Allégées</th>
+            <th className="text-right px-2 py-1 font-semibold">Récup.</th><th className="text-right px-2 py-1 font-semibold">Soirées</th><th className="text-right px-2 py-1 font-semibold">Sans congé</th>
+          </tr></thead>
+          <tbody>
+            {gens.map(p => {
+              const ref = Math.round(36 * 60 * (p.fraction || 1));
+              const t = p.semaines.filter(x => x.statut === 'travail');
+              const ch = t.filter(x => x.apres > ref + 120).length, al = t.filter(x => x.apres < ref - 120).length, rc = p.semaines.filter(x => x.recup).length;
+              return (
+                <tr key={p.uid} className="border-t border-slate-100">
+                  <td className="px-2 py-1 whitespace-nowrap">{p.nom}</td>
+                  <td className="px-1 py-1">
+                    <svg width={nSem * (W + G)} height={H} role="img" aria-label={`Année de ${p.nom}`}>
+                      {p.semaines.map((x, k) => {
+                        const h = Math.max(2, ((x.apres || 0) / max) * H); const change = x.apres !== x.avant;
+                        const conge = x.statut !== 'travail' && !x.apres;
+                        return (
+                          <g key={x.lundi}>
+                            <title>{`Semaine du ${court(x.lundi)} : ${conge ? 'congé' : hm(x.apres)}${change ? ` (avant ${hm(x.avant)})` : ''}${x.recup ? ' · récupération' : ''}`}</title>
+                            <rect x={k * (W + G)} y={conge ? 0 : H - h} width={W} height={conge ? H : h} rx={1.5}
+                              style={{ fill: coul(x, ref), stroke: change ? 'rgb(var(--gris-800))' : 'none', strokeWidth: change ? 1.3 : 0 }} />
+                          </g>);
+                      })}
+                    </svg>
+                  </td>
+                  <td className="px-2 py-1 text-right tabular-nums" style={{ color: ch > 4 ? 'var(--c-attente)' : undefined }}>{ch}</td>
+                  <td className="px-2 py-1 text-right tabular-nums">{al}</td>
+                  <td className="px-2 py-1 text-right tabular-nums">{rc}</td>
+                  <td className="px-2 py-1 text-right tabular-nums">{p.soirs || 0}</td>
+                  <td className="px-2 py-1 text-right tabular-nums" style={{ color: (p.serie_sans_conge || 0) > 10 ? 'var(--c-attente)' : undefined }}>{p.serie_sans_conge || 0} sem.</td>
+                </tr>);
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
