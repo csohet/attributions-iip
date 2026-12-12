@@ -51,6 +51,8 @@ export default function MonTemps({ api }) {
       <div className="flex flex-wrap gap-3">
         <div className="flex-1 min-w-[180px]"><TuileEtat etat="disponible" valeur={hm(d.semaine.prevu)} libelle={`prévues la semaine du ${court(d.semaine.lundi)}`} /></div>
         <div className="flex-1 min-w-[180px]"><TuileEtat etat={d.solde >= 0 ? 'reussi' : 'surveiller'} valeur={`${d.solde >= 0 ? '+ ' : ''}${hm(d.solde)}`} libelle="solde de l’année" precision={`${hm(d.prevu_annee)} prévues sur ${hm(d.du_annee)}`} /></div>
+        {d.recup && <div className="flex-1 min-w-[180px]"><TuileEtat etat="neutre" valeur={hm(d.recup.a_recuperer)} libelle="à récupérer"
+          precision={`${String(d.recup.jours).replace('.', ',')} jour(s), avant le ${d.recup.avant.split('-').reverse().join('/')} · dont 20 % du soir et du samedi : ${hm(d.recup.bonus_soir + d.recup.bonus_samedi)}`} /></div>}
         <div className="flex-1 min-w-[180px]"><TuileEtat etat="reussi" valeur={d.prochain_conge ? court(d.prochain_conge.du) : '—'} libelle="prochain congé" precision={d.prochain_conge?.libelle || ''} /></div>
         <div className="flex-1 min-w-[180px]"><TuileEtat etat={aSigner ? 'surveiller' : 'reussi'} valeur={aSigner ? moisFr(aSigner.mois) : 'à jour'} libelle={aSigner ? 'relevé à signer' : 'relevés signés'} /></div>
       </div>

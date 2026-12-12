@@ -191,8 +191,13 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
     const jours = [];
     for (const j of aFaire) {
       if (ecartes.has(j.date)) { jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, ecarte: true }); continue; }
-      const p = relais(annee, j.date, { strategie, compteurs });
-      if (p.impossible || !p.semaines.length) { jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, impossible: p.impossible || 'Aucun relais possible.' }); continue; }
+      /* B d'abord quand on le demande ; s'il ne trouve rien (ou que la semaine refuse : 11 h de repos), on retombe sur A pour ce
+         jour-là — le roulement ne doit jamais couvrir moins que le plan le plus simple. */
+      const essais = strategie === 'B' ? ['B', 'A'] : ['A'];
+      let fait = false, derniere = 'Aucun relais possible.';
+      for (const st of essais) {
+      const p = relais(annee, j.date, { strategie: st, compteurs });
+      if (p.impossible || !p.semaines.length) { derniere = p.impossible || derniere; continue; }
       const parPersonne = [];
       const signale = [];
       try {
@@ -211,10 +216,13 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
           compter(pp.uid, j.date, /21:30$/.test(pp.apres));
           if (pp.recupere) { const l = lundiDe(j.date); recups.set(pp.uid, new Set([...(recups.get(pp.uid) || []), l])); }
         }
-        jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, personnes: parPersonne, signale, couvert: p.couvert, reste: p.reste });
+        jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, personnes: parPersonne, signale, couvert: p.couvert, reste: p.reste, repli: st !== strategie });
+        fait = true; break;
       } catch (e) {
-        jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, impossible: e.message });
+        derniere = e.message;
       }
+      }
+      if (!fait) jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, impossible: derniere });
     }
     const personnes = gens.map(g => {
       const ap = new Map(anneeDe(g.id, annee).map(s => [s.lundi, s.minutes]));
@@ -230,7 +238,7 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
     sortie = { jours, personnes, ecrit: ecrire, strategie,
       resume: { a_couvrir: aFaire.length, couverts: jours.filter(x => x.personnes && x.couvert).length,
         partiels: jours.filter(x => x.personnes && !x.couvert).length, impossibles: jours.filter(x => x.impossible).length,
-        ecartes: jours.filter(x => x.ecarte).length, signales: jours.filter(x => (x.signale || []).length).length } };
+        ecartes: jours.filter(x => x.ecarte).length, replis: jours.filter(x => x.repli).length, signales: jours.filter(x => (x.signale || []).length).length } };
     if (!ecrire) throw ANNULER;
   });
   try { tout(); } catch (e) { if (e !== ANNULER) throw e; }

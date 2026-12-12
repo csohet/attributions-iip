@@ -619,12 +619,60 @@ export function anneeEquipe(annee, { heures = true } = {}) {
     const travail = lignes.filter(x => x.statut === 'travail').length;
     const du = Math.round(REGLES.hebdo * g.fraction) * (52 - REGLES.congesAnnuels);
     const out = { id: g.id, nom: g.nom, email: g.email, formule: g.formule, fraction: g.fraction, genere: sem.size > 0, semaines: lignes };
-    if (heures) Object.assign(out, { du, prevu: lignes.reduce((t, x) => t + x.prevu, 0), reel: lignes.reduce((t, x) => t + x.reel, 0) });
+    if (heures) Object.assign(out, { du, prevu: lignes.reduce((t, x) => t + x.prevu, 0), reel: lignes.reduce((t, x) => t + x.reel, 0), recup: sem.size ? recuperation(g.id, annee) : null });
     return out;
   });
   // Les présents par semaine (jours ouvrables où chacun est prévu) : le roulement de l'été se lit ici.
   const presents = semaines.map(l => personnes.filter(p => p.semaines.find(x => x.lundi === l)?.statut === 'travail').length);
   return { semaines, personnes, presents, presents_min: reglage(annee).presents_min };
+}
+
+/* L'HORAIRE CLASSIQUE ET CE QUI EST À RÉCUPÉRER (Charles, 12 décembre 2026 : « différencier l'horaire classique prévu de ce qui
+   est à récupérer » ; « les heures prestées après 20 h et le samedi comptent pour 120 % » ; « une semaine récupérée se prend AVANT la
+   semaine 1 : elle compense l'année académique qui se conclut »). L'horaire classique = les heures dues (1 404 h × fraction). Le
+   compteur reçoit : le dépassement de l'année au-delà de l'horaire classique, plus 20 % des heures prestées après 20 h et le samedi
+   (le samedi entier ; une heure n'est comptée qu'une fois). Les heures prises = l'horaire tel qu'il est (relais compris), corrigé
+   par le réel encodé. Il se prend en jours, avant la semaine 1 de l'année suivante. Les plafonds légaux restent sur les heures réelles. */
+export const BONUS_SOIR_SAMEDI = 0.2;
+export const HEURE_SOIR = '20:00';
+const apresHeure = (j, h) => {
+  if (!j) return 0;
+  const a = min(j.debut), b = min(j.fin), lim = min(h);
+  if (a == null || b == null) return 0;
+  const p1 = min(j.pause_debut), p2 = min(j.pause_fin);
+  const seg = p1 != null && p2 != null && p2 > p1 ? [[a, p1], [p2, b]] : [[a, b]];
+  return seg.reduce((t, [x, y]) => t + Math.max(0, y - Math.max(x, lim)), 0);
+};
+export function recuperation(uid, annee) {
+  const p = personne(uid);
+  if (!p) return null;
+  const semaines = semainesDeLAnnee(annee);
+  const sem = new Map(anneeDe(uid, annee).map(s => [s.lundi, s]));
+  const fin = plusJours(semaines[51], 6);
+  const ecarts = new Map(db.prepare('SELECT * FROM tt_ecart WHERE utilisateur_id = ? AND jour >= ? AND jour <= ?').all(uid, semaines[0], fin).map(e => [e.jour, e]));
+  let total = 0, soir = 0, samedi = 0, nSoirs = 0, nSamedis = 0;
+  for (const l of semaines) {
+    const s = sem.get(l);
+    for (let i = 0; i < 7; i++) {
+      const jour = plusJours(l, i), e = ecarts.get(jour);
+      const plan = s?.statut === 'travail' ? s.jours?.[i] : null;
+      const j = e?.type === 'reel' ? e : e?.type === 'absence' ? null : (plan && !plan.recup ? plan : null);
+      const d = e?.type === 'absence' && ABSENCES[e.motif]?.compte ? dureeJour(plan) : dureeJour(j);
+      total += d;
+      if (!j) continue;
+      if (i === 5) { const m = dureeJour(j); if (m) { samedi += m; nSamedis += 1; } }
+      else if (i < 5) { const m = apresHeure(j, HEURE_SOIR); if (m) { soir += m; nSoirs += 1; } }
+    }
+  }
+  const du = Math.round(REGLES.hebdo * (Number(p.fraction) || 1)) * (52 - REGLES.congesAnnuels);
+  const depassement = Math.max(0, total - du);
+  const bonusSoir = Math.round(soir * BONUS_SOIR_SAMEDI), bonusSamedi = Math.round(samedi * BONUS_SOIR_SAMEDI);
+  const aRecuperer = depassement + bonusSoir + bonusSamedi;
+  const jourType = Math.round(REGLES.hebdo * (Number(p.fraction) || 1) / 5);
+  const a1 = Number(String(annee).split('-')[0]);
+  return { du, total, depassement, manque: Math.max(0, du - total), soir, bonus_soir: bonusSoir, soirs: nSoirs, samedi, bonus_samedi: bonusSamedi,
+    samedis: nSamedis, a_recuperer: aRecuperer, jour_type: jourType, jours: Math.ceil((aRecuperer / jourType) * 2) / 2,
+    avant: debutDAnnee(a1 + 1) };
 }
 
 /** Une semaine de l'équipe, jour par jour : l'horaire prévu, le réel encodé, le total de chacun. */

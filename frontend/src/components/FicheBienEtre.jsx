@@ -28,7 +28,7 @@ export function analyser(semaines, fraction = 1) {
     changees: semaines.filter(x => x.avant != null && x.avant !== x.apres).length };
 }
 
-export default function FicheBienEtre({ nom, fraction = 1, semaines, soirs = null, sous = null }) {
+export default function FicheBienEtre({ nom, fraction = 1, semaines, soirs = null, sous = null, recup = null }) {
   const [ouvert, setOuvert] = useState(false);
   const a = analyser(semaines, fraction);
   const att = 'var(--c-attente)', ok = 'var(--c-reussi)';
@@ -39,7 +39,13 @@ export default function FicheBienEtre({ nom, fraction = 1, semaines, soirs = nul
       ? `${a.lourde.n} semaines à ${h1(a.lourde.moy)} en moyenne, de ${mois(a.lourde.debut)} à ${mois(a.lourde.fin)}`
       : `Charge régulière, au plus ${h1(a.lourde.moy)} en moyenne sur une période`]);
   }
-  if (Math.abs(a.ecart) >= 60) phrases.push([att, a.ecart > 0 ? `${hm(a.ecart)} de plus que la référence sur l’année` : `${hm(-a.ecart)} sous la référence sur l’année (à replacer)`]);
+  const violet = 'var(--c-faveur, #6B46C1)';
+  const dateFr = x => String(x).split('-').reverse().join('/');
+  if (recup) {
+    if (recup.a_recuperer > 0) phrases.push([violet, `${hm(recup.a_recuperer)} à récupérer (${String(recup.jours).replace('.', ',')} jour(s)), à prendre avant le ${dateFr(recup.avant)}`]);
+    else phrases.push([ok, 'Horaire classique tenu : rien à récupérer']);
+    if (recup.manque >= 60) phrases.push([att, `${hm(recup.manque)} sous l’horaire classique (à replacer)`]);
+  } else if (Math.abs(a.ecart) >= 60) phrases.push([att, a.ecart > 0 ? `${hm(a.ecart)} de plus que la référence sur l’année` : `${hm(-a.ecart)} sous la référence sur l’année (à replacer)`]);
   else phrases.push([ok, 'L’année tombe juste sur la référence']);
   if (a.longue) phrases.push([a.longue.n > 10 ? att : null, `Plus longue période sans congé : ${a.longue.n} semaines (${court(a.longue.debut)} → ${court(a.longue.fin)})`]);
   if (a.chargees) phrases.push([a.chargees > 4 ? att : null, `${a.chargees} semaine(s) chargée(s), plus de 2 h au-dessus de ${h1(a.ref)}`]);
@@ -59,6 +65,16 @@ export default function FicheBienEtre({ nom, fraction = 1, semaines, soirs = nul
       </button>
       {ouvert && (
         <div className="px-4 pb-4 pl-10 space-y-3">
+          {recup && recup.a_recuperer > 0 && (
+            <table className="text-second">
+              <thead><tr className="tab-entete"><th className="text-left px-2 py-1">D’où viennent les heures à récupérer</th><th className="text-right px-2 py-1">Heures</th><th className="text-right px-2 py-1">À récupérer</th></tr></thead>
+              <tbody>
+                <tr className="ligne-maison"><td className="px-2 py-1">Au-delà de l’horaire classique ({hm(recup.du)})</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.total)}</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.depassement)}</td></tr>
+                <tr className="ligne-maison"><td className="px-2 py-1">Après 20 h ({recup.soirs} soirée(s)) : + 20 %</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.soir)}</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.bonus_soir)}</td></tr>
+                <tr className="ligne-maison"><td className="px-2 py-1">Samedis ({recup.samedis}) : + 20 %</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.samedi)}</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.bonus_samedi)}</td></tr>
+                <tr className="ligne-maison font-semibold"><td className="px-2 py-1">Total, à prendre avant le {dateFr(recup.avant)}</td><td></td><td className="px-2 py-1 text-right tabular-nums" style={{ color: violet }}>{hm(recup.a_recuperer)}</td></tr>
+              </tbody>
+            </table>)}
           {a.periodes.map((p, k) => (
             <div key={k}>
               <div className="text-mention text-slate-500 mb-1">Période {k + 1} : {court(p.debut)} → {court(p.fin)} · {p.n} semaine(s) · {h1(p.moy)} en moyenne</div>

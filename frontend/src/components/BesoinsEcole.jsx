@@ -102,6 +102,8 @@ export default function BesoinsEcole({ api, onChange }) {
         </div>
       </section>
 
+      <TardsExamens d={d} />
+
       <section className="carte overflow-hidden">
         <EnteteCarte titre="Les jours d’examen"
           sous={`Quelqu’un du secrétariat de ${d.ouverture} à ${d.fermeture}, même un samedi, en relais. ${d.a_couvrir ? `${d.a_couvrir} jour(s) à couvrir.` : 'Tout est couvert.'}`}>
@@ -127,8 +129,7 @@ export default function BesoinsEcole({ api, onChange }) {
                 {enCours ? 'Calcul…' : `Appliquer le plan ${choix} (${annee.resume.couverts + annee.resume.partiels} relais)`}</button>
             </>}>
             <div className="space-y-4">
-              <Comparaison plans={plans} choix={choix} setChoix={setChoix} />
-              <AnneeEquipe P={annee} />
+              <Comparaison plans={plans} choix={choix} setChoix={setChoix} milieu={<AnneeEquipe P={annee} />} />
               <div className="intertitre">Le détail du plan {choix}</div>
               <table className="w-full text-second">
                 <thead><tr className="tab-entete"><th className="w-8"></th><th className="text-left px-2 py-1.5">Jour</th><th className="text-left px-2 py-1.5">Relais proposé</th><th className="text-left px-2 py-1.5">À savoir</th></tr></thead>
@@ -200,7 +201,7 @@ export default function BesoinsEcole({ api, onChange }) {
 
 /* LA COMPARAISON DES DEUX PLANS : A = ceux qui travaillent déjà ce jour-là (le moins de changements) ; B = le roulement équitable
    (soirées et relais répartis). Les chiffres de l'année, puis, par personne : relais, soirées, samedis, semaines touchées. */
-function Comparaison({ plans, choix, setChoix }) {
+function Comparaison({ plans, choix, setChoix, milieu = null }) {
   const { A, B } = plans;
   const L = (k, f) => <tr className="ligne-maison"><td className="px-2 py-1">{k}</td><td className={`px-2 py-1 text-right tabular-nums ${choix === 'A' ? 'font-semibold' : ''}`}>{f(A)}</td><td className={`px-2 py-1 text-right tabular-nums ${choix === 'B' ? 'font-semibold' : ''}`}>{f(B)}</td></tr>;
   const gens = [...new Map([...A.personnes, ...B.personnes].map(p => [p.uid, p.nom])).entries()];
@@ -213,6 +214,8 @@ function Comparaison({ plans, choix, setChoix }) {
         {[['A', 'A — le moins de changements'], ['B', 'B — le roulement équitable']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => setChoix(k)} className={`bouton ${choix === k ? 'bouton-fort' : ''}`}>{l}</button>))}
       </div>
+      {milieu}
+      <div className="intertitre">Les deux plans en chiffres</div>
       <table className="w-full text-second">
         <thead><tr className="tab-entete"><th className="text-left px-2 py-1.5"></th><th className="text-right px-2 py-1.5">Plan A</th><th className="text-right px-2 py-1.5">Plan B</th></tr></thead>
         <tbody>
@@ -220,6 +223,7 @@ function Comparaison({ plans, choix, setChoix }) {
           {L('Couverts en partie', P => P.resume.partiels)}
           {L('Sans relais possible', P => P.resume.impossibles)}
           {L('Avec un point signalé', P => P.resume.signales)}
+          {L('Jours où le roulement a dû reprendre le plan A', P => P.resume.replis || 0)}
           {L('Semaines retouchées (toute l’équipe)', P => P.personnes.reduce((t, p) => t + (p.semaines_touchees || 0), 0))}
           {L('Écart de soirées entre le plus et le moins chargé', P => ecart(P))}
         </tbody>
@@ -252,5 +256,55 @@ function AnneeEquipe({ P }) {
             semaines={p.semaines.map(x => ({ lundi: x.lundi, statut: x.statut, apres: x.apres, avant: x.avant, recup: x.recup }))} />))}
       </div>
     </div>
+  );
+}
+
+/* LES TARDS DES EXAMENS (Charles, 12 décembre 2026 : « je vais aussi faire des tards, plus juste pour l'équipe ; un module qui calcule
+   le nombre de tards nécessaires » ; tranché : pour les examens seulement, compter seulement). Un tard = être là jusqu'à la fermeture
+   (21 h 30) un jour d'examen. Lucie compte les jours d'examen à venir, ceux où quelqu'un est déjà prévu jusqu'à la fermeture, et ce qui
+   reste ; mois par mois et session par session ; et, pour repère, la part de chacun si on les répartit. Rien ne s'écrit. */
+function TardsExamens({ d }) {
+  const ferme = d.fermeture;
+  const jours = d.jours_examen.filter(j => !j.passe);
+  if (!jours.length) return null;
+  const couvertSoir = j => j.presents.some(p => String(p.fin) >= ferme);
+  const restent = jours.filter(j => !couvertSoir(j));
+  const NOMS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const parMois = new Map();
+  for (const j of jours) {
+    const k = j.date.slice(0, 7);
+    const m = parMois.get(k) || { k, jours: 0, tards: 0, samedis: 0, dates: [] };
+    m.jours += 1;
+    if (!couvertSoir(j)) { m.tards += 1; m.dates.push(j.date); }
+    if (new Date(`${j.date}T00:00:00Z`).getUTCDay() === 6) m.samedis += 1;
+    parMois.set(k, m);
+  }
+  const equipe = Math.max(1, ...d.semaines.map(s => s.presents));
+  const court = l => { const [, mo, jj] = l.split('-'); return `${Number(jj)}/${Number(mo)}`; };
+  const jourSem = l => ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][new Date(`${l}T00:00:00Z`).getUTCDay()];
+  return (
+    <section className="carte overflow-hidden">
+      <EnteteCarte titre="Les tards des examens"
+        sous={`Un tard = quelqu’un jusqu’à ${ferme} un jour d’examen. Compte seulement : la répartition reste à vous.`} />
+      <div className="px-4 py-3 flex flex-wrap gap-8">
+        <div><div className="text-2xl font-semibold tabular-nums">{jours.length}</div><div className="text-mention text-slate-500">jours d’examen à venir</div></div>
+        <div><div className="text-2xl font-semibold tabular-nums" style={{ color: 'var(--c-reussi)' }}>{jours.length - restent.length}</div><div className="text-mention text-slate-500">déjà tenus jusqu’à {ferme}</div></div>
+        <div><div className="text-2xl font-semibold tabular-nums" style={{ color: restent.length ? 'var(--c-attente)' : undefined }}>{restent.length}</div><div className="text-mention text-slate-500">tards à prévoir</div></div>
+        <div><div className="text-2xl font-semibold tabular-nums">{(restent.length / equipe).toFixed(1).replace('.', ',')}</div><div className="text-mention text-slate-500">par personne, si répartis entre {equipe}</div></div>
+      </div>
+      <table className="w-full text-second">
+        <thead><tr className="tab-entete"><th className="text-left px-4 py-1.5">Mois</th><th className="text-right px-2 py-1.5">Jours d’examen</th><th className="text-right px-2 py-1.5">dont samedis</th><th className="text-right px-2 py-1.5">Tards à prévoir</th><th className="text-left px-4 py-1.5">Les dates</th></tr></thead>
+        <tbody>
+          {[...parMois.values()].sort((a, b) => a.k.localeCompare(b.k)).map(m => (
+            <tr key={m.k} className="ligne-maison">
+              <td className="px-4 py-1.5 whitespace-nowrap">{NOMS[Number(m.k.slice(5, 7)) - 1]} {m.k.slice(0, 4)}</td>
+              <td className="px-2 py-1.5 text-right tabular-nums">{m.jours}</td>
+              <td className="px-2 py-1.5 text-right tabular-nums">{m.samedis || '—'}</td>
+              <td className="px-2 py-1.5 text-right tabular-nums font-semibold" style={{ color: m.tards ? 'var(--c-attente)' : undefined }}>{m.tards}</td>
+              <td className="px-4 py-1.5 text-slate-600">{m.dates.map(x => `${jourSem(x)} ${court(x)}`).join(' · ') || 'tous tenus'}</td>
+            </tr>))}
+        </tbody>
+      </table>
+    </section>
   );
 }

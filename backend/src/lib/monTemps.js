@@ -9,7 +9,7 @@
  * tension, les grands moments restent dans l'écran de la direction.
  */
 import db from '../db/index.js';
-import { anneeDe, releve, ficheConges, plusJours, semainesDeLAnnee, REGLES, hm, ABSENCES, dureeJour, controleSemaine, reglage, verrouille, modeleSemaine } from './tempsTravail.js';
+import { anneeDe, releve, ficheConges, plusJours, semainesDeLAnnee, REGLES, hm, ABSENCES, dureeJour, controleSemaine, reglage, verrouille, modeleSemaine, recuperation } from './tempsTravail.js';
 import { fermetures } from './agendaEcole.js';
 import { modulations, proposer, assistant, valider } from './ligneTemps.js';
 
@@ -88,7 +88,7 @@ export function monTemps(uid, annee, lundi = null) {
     genere: sem.length > 0,
     semaine: { lundi: l, jours, verrous, prevu: jours.reduce((s, j) => s + j.prevu, 0), reel: jours.reduce((s, j) => s + j.reel, 0) },
     solde: dernier ? dernier.solde : 0,
-    prevu_annee: sem.reduce((s, x) => s + x.minutes, 0), du_annee: du,
+    prevu_annee: sem.reduce((s, x) => s + x.minutes, 0), du_annee: du, recup: sem.length ? recuperation(uid, annee) : null,
     prochain_conge: prochain,
     releves: releves.reverse(),
     annee: annee52,
