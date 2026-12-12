@@ -39,7 +39,7 @@ export function joursExamen(annee) {
 
 /** Qui est là, et quand, un jour donné : les journées prévues de l'équipe, coupées par leurs pauses. */
 function presences(annee, date) {
-  const gens = db.prepare(`SELECT p.utilisateur_id id, u.nom_complet nom, u.email FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
+  const gens = db.prepare(`SELECT p.utilisateur_id id, u.nom_complet nom, u.email, u.role FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
     WHERE p.actif = 1 ORDER BY u.nom_complet`).all();
   const l = lundiDe(date), i = indexJour(date);
   return gens.map(g => {
@@ -50,7 +50,7 @@ function presences(annee, date) {
       if (j.pause_debut && j.pause_fin) { plages.push([min(j.debut), min(j.pause_debut)]); plages.push([min(j.pause_fin), min(j.fin)]); }
       else plages.push([min(j.debut), min(j.fin)]);
     }
-    return { id: g.id, nom: g.nom || g.email, statut: s?.statut || null, jour: j && !j.recup ? j : null, plages };
+    return { id: g.id, nom: g.nom || g.email, role: g.role, statut: s?.statut || null, jour: j && !j.recup ? j : null, plages };
   });
 }
 
@@ -91,7 +91,11 @@ export function besoins(annee) {
    DURÉE de sa journée (rien à compenser) ; leur pause se place dans le recouvrement. Personne ce jour-là (un samedi) : les deux
    personnes les moins chargées de la semaine viennent, l'une de 7 h 00 à 15 h 30, l'autre de 13 h 00 à 21 h 30, pauses dans le
    recouvrement — ces heures-là se compensent ailleurs (ou vont au solde). */
-export function relais(annee, date) {
+/* LA DIRECTION EN DERNIER RECOURS (Charles, 12 décembre 2026) : le directeur n'est proposé que quand personne d'autre ne peut. */
+const DERNIER_RECOURS = ['directeur', 'admin'];
+/* DEUX STRATÉGIES : A = ceux qui travaillent déjà ce jour-là (le moins de changements) ; B = le roulement équitable (la soirée à qui
+   en a fait le moins, puis le moins de relais) — `compteurs` porte ce qui a déjà été donné dans l'année simulée. */
+export function relais(annee, date, { strategie = 'A', compteurs = new Map() } = {}) {
   const pr = presences(annee, date);
   const i = indexJour(date), l = lundiDe(date);
   const a = min(OUVERTURE_EXAMEN), b = min(FERMETURE_EXAMEN);
@@ -103,9 +107,29 @@ export function relais(annee, date) {
   const semaineDe = id => anneeDe(id, annee).find(x => x.lundi === l);
   const chargeDe = id => (semaineDe(id)?.jours || []).reduce((t, j) => t + (j && !j.recup ? dureeJour(j) : 0), 0);
   // On prend d'abord ceux qui travaillent déjà ce jour-là (le plus tôt arrivé pour le matin), puis les moins chargés de la semaine.
+  const recours = p => (DERNIER_RECOURS.includes(p.role) ? 1 : 0);
+  const cpt = id => compteurs.get(id) || { relais: 0, soirs: 0, samedis: 0 };
   const candidats = pr.filter(p => p.statut === 'travail')
-    .sort((x, y) => (x.jour ? 0 : 1) - (y.jour ? 0 : 1) || (x.jour && y.jour ? min(x.jour.debut) - min(y.jour.debut) : chargeDe(x.id) - chargeDe(y.id)));
-  const [p1, p2] = candidats;
+    .sort(strategie === 'B'
+      ? (x, y) => recours(x) - recours(y) || cpt(x.id).relais - cpt(y.id).relais || chargeDe(x.id) - chargeDe(y.id)
+      : (x, y) => recours(x) - recours(y) || (x.jour ? 0 : 1) - (y.jour ? 0 : 1) || (x.jour && y.jour ? min(x.jour.debut) - min(y.jour.debut) : chargeDe(x.id) - chargeDe(y.id)));
+  /* LES 11 HEURES DE REPOS : on ne propose pas une journée qui les casserait avec la veille ou le lendemain de la même semaine. */
+  const repose = (p, j) => {
+    const sj = semaineDe(p.id)?.jours || [];
+    const veille = i > 0 ? sj[i - 1] : null, lendemain = i < 6 ? sj[i + 1] : null;
+    if (veille && !veille.recup && min(veille.fin) != null && 24 * 60 - min(veille.fin) + min(j.debut) < 11 * 60) return false;
+    if (lendemain && !lendemain.recup && min(lendemain.debut) != null && 24 * 60 - min(j.fin) + min(lendemain.debut) < 11 * 60) return false;
+    return true;
+  };
+  const pris = new Set();
+  const choisir = (j, ordre) => ordre.find(p => !pris.has(p.id) && repose(p, j));
+  // B : la soirée d'abord, à qui en a fait le moins ; A : le matin d'abord, au premier arrivé.
+  const ordreSoir = strategie === 'B'
+    ? [...candidats].sort((x, y) => recours(x) - recours(y) || cpt(x.id).soirs - cpt(y.id).soirs || cpt(x.id).relais - cpt(y.id).relais)
+    : candidats;
+  let p1, p2;
+  if (strategie === 'B') { p2 = choisir(soir, ordreSoir); if (p2) pris.add(p2.id); p1 = choisir(matin, candidats); }
+  else { p1 = choisir(matin, candidats); if (p1) pris.add(p1.id); p2 = choisir(soir, candidats); }
   for (const [p, j] of [[p1, matin], [p2, soir]]) {
     if (!p) continue;
     const c = { id: p.id, nom: p.nom, avant: p.jour, apres: j, recupere: null };
@@ -149,7 +173,13 @@ export function relais(annee, date) {
    transaction : en simulation, elle est défaite à la fin ; avec `ecrire`, elle reste. Ce que Lucie relève se signale, n'arrête rien ;
    un jour écarté (`exclus`) n'est pas touché. Rend la liste des jours et, par personne, l'année semaine par semaine, avant et après. */
 const ANNULER = Symbol('simulation');
-export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, nomUser = '' } = {}) {
+export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, nomUser = '', strategie = 'A' } = {}) {
+  const compteurs = new Map();
+  const compter = (id, date, soirée) => {
+    const c = compteurs.get(id) || { relais: 0, soirs: 0, samedis: 0 };
+    c.relais += 1; if (soirée) c.soirs += 1; if (indexJour(date) >= 5) c.samedis += 1;
+    compteurs.set(id, c);
+  };
   const ecartes = new Set(exclus || []);
   const gens = db.prepare(`SELECT p.utilisateur_id id, u.nom_complet nom, u.email FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
     WHERE p.actif = 1 ORDER BY u.nom_complet`).all();
@@ -160,7 +190,7 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
     const jours = [];
     for (const j of aFaire) {
       if (ecartes.has(j.date)) { jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, ecarte: true }); continue; }
-      const p = relais(annee, j.date);
+      const p = relais(annee, j.date, { strategie, compteurs });
       if (p.impossible || !p.semaines.length) { jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, impossible: p.impossible || 'Aucun relais possible.' }); continue; }
       const parPersonne = [];
       const signale = [];
@@ -171,10 +201,12 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
             for (const e of [...(sim.controles || []), ...(sim.erreurs || [])]) signale.push(`${s.nom} : ${e}`);
             retoucherSemaine(s.uid, annee, s.lundi, s.jours, { ecrire: true, compenser: true, user, nomUser });
             const c = p.changes[k] || {};
-            parPersonne.push({ uid: s.uid, nom: s.nom, avant: c.avant ? `${c.avant.debut}–${c.avant.fin}` : 'ne travaillait pas',
+            parPersonne.push({ uid: s.uid, nom: s.nom, semaines: [{ lundi: s.lundi, avant: sim.jours_avant, apres: sim.jours }, ...(sim.compensees || []).map(x => ({ lundi: x.lundi, avant: x.jours_avant, apres: x.jours }))],
+              avant: c.avant ? `${c.avant.debut}–${c.avant.fin}` : 'ne travaillait pas',
               apres: `${c.apres?.debut}–${c.apres?.fin}`, au_solde: sim.au_solde, compensees: (sim.compensees || []).map(x => x.lundi), recupere: s.recupere });
           });
         })();
+        for (const pp of parPersonne) compter(pp.uid, j.date, /21:30$/.test(pp.apres));
         jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, personnes: parPersonne, signale, couvert: p.couvert, reste: p.reste });
       } catch (e) {
         jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, impossible: e.message });
@@ -183,10 +215,14 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
     const personnes = gens.map(g => {
       const ap = new Map(anneeDe(g.id, annee).map(s => [s.lundi, s.minutes]));
       const semaines = avant.get(g.id).map(s => ({ lundi: s.lundi, statut: s.statut, avant: s.minutes, apres: ap.get(s.lundi) ?? s.minutes }));
-      return { uid: g.id, nom: g.nom || g.email, semaines, change: semaines.some(s => s.avant !== s.apres),
+      let serie = 0, plusLongue = 0;
+      for (const x of semaines) { serie = x.statut === 'travail' ? serie + 1 : 0; plusLongue = Math.max(plusLongue, serie); }
+      const c = compteurs.get(g.id) || { relais: 0, soirs: 0, samedis: 0 };
+      return { uid: g.id, nom: g.nom || g.email, semaines, change: semaines.some(s => s.avant !== s.apres), ...c, serie_sans_conge: plusLongue,
+        semaines_touchees: semaines.filter(s => s.avant !== s.apres).length,
         total_avant: semaines.reduce((t, s) => t + s.avant, 0), total_apres: semaines.reduce((t, s) => t + s.apres, 0) };
     }).filter(p => p.change);
-    sortie = { jours, personnes, ecrit: ecrire,
+    sortie = { jours, personnes, ecrit: ecrire, strategie,
       resume: { a_couvrir: aFaire.length, couverts: jours.filter(x => x.personnes && x.couvert).length,
         partiels: jours.filter(x => x.personnes && !x.couvert).length, impossibles: jours.filter(x => x.impossible).length,
         ecartes: jours.filter(x => x.ecarte).length, signales: jours.filter(x => (x.signale || []).length).length } };

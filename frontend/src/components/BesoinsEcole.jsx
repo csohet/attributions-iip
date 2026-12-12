@@ -1,5 +1,6 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import BarresAnnee from './BarresAnnee.jsx';
+import SemaineAvantApres from './SemaineAvantApres.jsx';
 import { useEffect, useState } from 'react';
 import { EnteteCarte, Encadre, Fenetre, ListeEtats, LigneEtat, PastilleEtat } from './ui.jsx';
 import { informer } from '../lib/dialogue.jsx';
@@ -17,17 +18,23 @@ export default function BesoinsEcole({ api, onChange }) {
   const [erreur, setErreur] = useState(null);
   const [relais, setRelais] = useState(null);       // { date, proposition, sims }
   const [enCours, setEnCours] = useState(false);
-  const [annee, setAnnee] = useState(null);          // la simulation de tous les relais de l'année
+  const [plans, setPlans] = useState(null);          // { A, B } : les deux plans de relais de l'année, simulés
+  const [choix, setChoix] = useState('A');
   const [exclus, setExclus] = useState([]);
+  const annee = plans?.[choix] || null;
   const toutesLesAnnees = async (ex = exclus) => {
     setEnCours(true);
-    try { setAnnee(await api('/relais-annee', { method: 'POST', body: JSON.stringify({ exclus: ex }) })); }
-    catch (e) { informer({ message: e.message }); } finally { setEnCours(false); }
+    try {
+      const A = await api('/relais-annee', { method: 'POST', body: JSON.stringify({ exclus: ex, strategie: 'A' }) });
+      const B = await api('/relais-annee', { method: 'POST', body: JSON.stringify({ exclus: ex, strategie: 'B' }) });
+      setPlans({ A, B });
+    } catch (e) { informer({ message: e.message }); } finally { setEnCours(false); }
   };
+  const setAnnee = v => { if (!v) setPlans(null); };
   const appliquerAnnee = async () => {
     setEnCours(true);
     try {
-      const r = await api('/relais-annee', { method: 'POST', body: JSON.stringify({ exclus, ecrire: true }) });
+      const r = await api('/relais-annee', { method: 'POST', body: JSON.stringify({ exclus, ecrire: true, strategie: choix }) });
       setAnnee(null); setExclus([]); await charger(); onChange?.();
       informer({ message: `${r.resume.couverts + r.resume.partiels} relais enregistrés.${r.resume.impossibles ? ` ${r.resume.impossibles} jour(s) sans relais possible.` : ''}` });
     } catch (e) { informer({ message: e.message }); } finally { setEnCours(false); }
@@ -60,7 +67,7 @@ export default function BesoinsEcole({ api, onChange }) {
   const H = 120;
   const avenir = d.jours_examen.filter(j => !j.passe);
   // Ce que Lucie relève se signale ; la direction décide d'appliquer (rien ne bloque, la trace le garde).
-  const bloque = !relais;
+  const bloque = !relais || relais.sims.some(x => (x.bloquants || []).length);
 
   return (
     <div className="space-y-4">
@@ -111,14 +118,16 @@ export default function BesoinsEcole({ api, onChange }) {
         ) : <p className="text-sm text-slate-500 m-0 px-4 py-3">Aucun jour d’examen à venir dans le calendrier des sessions.</p>}
 
         {annee && (
-          <Fenetre large="pleine" titre="Tous les relais de l’année" sous="Simulation : rien n’est encore enregistré. Décochez un jour pour l’écarter." onFermer={() => { setAnnee(null); setExclus([]); }}
+          <Fenetre large="pleine" titre="Tous les relais de l’année : plan A ou plan B" sous="Simulation : rien n’est encore enregistré. Comparez, choisissez, décochez un jour pour l’écarter." onFermer={() => { setAnnee(null); setExclus([]); }}
             pied={<>
               <span className="text-second text-slate-600 min-w-0">{annee.resume.couverts} couverts · {annee.resume.partiels} en partie · {annee.resume.impossibles} impossibles · {annee.resume.ecartes} écartés{annee.resume.signales ? ` · ${annee.resume.signales} avec un point signalé` : ''}</span>
               <button type="button" className="bouton" onClick={() => { setAnnee(null); setExclus([]); }}>Annuler</button>
               <button type="button" className="bouton bouton-fort" disabled={enCours || !(annee.resume.couverts + annee.resume.partiels)} onClick={appliquerAnnee}>
-                {enCours ? 'Calcul…' : `Appliquer les ${annee.resume.couverts + annee.resume.partiels} relais`}</button>
+                {enCours ? 'Calcul…' : `Appliquer le plan ${choix} (${annee.resume.couverts + annee.resume.partiels} relais)`}</button>
             </>}>
             <div className="space-y-4">
+              <Comparaison plans={plans} choix={choix} setChoix={setChoix} />
+              <div className="intertitre">Le détail du plan {choix}</div>
               <table className="w-full text-second">
                 <thead><tr className="tab-entete"><th className="w-8"></th><th className="text-left px-2 py-1.5">Jour</th><th className="text-left px-2 py-1.5">Relais proposé</th><th className="text-left px-2 py-1.5">À savoir</th></tr></thead>
                 <tbody>
@@ -134,6 +143,9 @@ export default function BesoinsEcole({ api, onChange }) {
                               {p.recupere && <span className="text-slate-500"> (récupère le {p.recupere})</span>}
                               {p.au_solde ? <span className="text-slate-500"> · {p.au_solde < 0 ? `${hm(-p.au_solde)} à replacer` : `${hm(p.au_solde)} en plus sur l’année`}</span> : null}
                               {p.compensees.length > 0 && <span className="text-slate-500"> · compensé : {p.compensees.map(court).join(', ')}</span>}
+                              <details className="mt-0.5"><summary className="cursor-pointer text-mention text-iip-blue">Voir le changement</summary>
+                                {(p.semaines || []).map(w => <SemaineAvantApres key={w.lundi} lundi={w.lundi} avant={w.avant} apres={w.apres} />)}
+                              </details>
                             </div>))}
                         {j.personnes && !j.couvert && <div style={{ color: 'var(--c-refuse)' }}>Il resterait : {j.reste.map(t => `${t.de}–${t.a}`).join(', ')}</div>}
                       </td>
@@ -170,6 +182,8 @@ export default function BesoinsEcole({ api, onChange }) {
                   {sim.au_solde ? <> · <PastilleEtat etat="surveiller">{sim.au_solde < 0 ? `${hm(-sim.au_solde)} à replacer plus tard` : `${hm(sim.au_solde)} en plus sur l’année`}</PastilleEtat></> : null}
                   {(sim.compensees || []).length > 0 && <span className="text-slate-500"> · compensé la semaine du {sim.compensees.map(x => court(x.lundi)).join(', ')}</span>}
                   {[...(sim.controles || []), ...(sim.erreurs || [])].length > 0 && <><div className="text-second mt-1" style={{ color: 'var(--c-attente)' }}>Lucie signale (le relais s'applique quand même, la trace le garde) :</div><ul className="m-0 pl-4" style={{ color: 'var(--c-attente)' }}>{[...(sim.controles || []), ...(sim.erreurs || [])].map((x, n) => <li key={n}>{x}</li>)}</ul></>}
+                  {sim.jours && <SemaineAvantApres lundi={s.lundi} avant={sim.jours_avant} apres={sim.jours} titre={`Semaine du relais`} />}
+                  {(sim.compensees || []).map(w => <SemaineAvantApres key={w.lundi} lundi={w.lundi} avant={w.jours_avant} apres={w.jours} titre={`Compensation`} />)}
                   {(sim.semaines_annee || []).length > 0 && <div className="mt-2"><BarresAnnee semaines={sim.semaines_annee} /></div>}
                 </div>);
             })}
@@ -178,6 +192,45 @@ export default function BesoinsEcole({ api, onChange }) {
           </div>
           </Fenetre>)}
       </section>
+    </div>
+  );
+}
+
+/* LA COMPARAISON DES DEUX PLANS : A = ceux qui travaillent déjà ce jour-là (le moins de changements) ; B = le roulement équitable
+   (soirées et relais répartis). Les chiffres de l'année, puis, par personne : relais, soirées, samedis, semaines touchées. */
+function Comparaison({ plans, choix, setChoix }) {
+  const { A, B } = plans;
+  const L = (k, f) => <tr className="ligne-maison"><td className="px-2 py-1">{k}</td><td className={`px-2 py-1 text-right tabular-nums ${choix === 'A' ? 'font-semibold' : ''}`}>{f(A)}</td><td className={`px-2 py-1 text-right tabular-nums ${choix === 'B' ? 'font-semibold' : ''}`}>{f(B)}</td></tr>;
+  const gens = [...new Map([...A.personnes, ...B.personnes].map(p => [p.uid, p.nom])).entries()];
+  const de = (P, uid) => P.personnes.find(p => p.uid === uid) || { relais: 0, soirs: 0, samedis: 0, semaines_touchees: 0 };
+  const ecart = P => { const v = P.personnes.map(p => p.soirs || 0); return v.length ? Math.max(...v) - Math.min(...v) : 0; };
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2 items-center">
+        <span className="text-second text-slate-600">Plan retenu :</span>
+        {[['A', 'A — le moins de changements'], ['B', 'B — le roulement équitable']].map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setChoix(k)} className={`bouton ${choix === k ? 'bouton-fort' : ''}`}>{l}</button>))}
+      </div>
+      <table className="w-full text-second">
+        <thead><tr className="tab-entete"><th className="text-left px-2 py-1.5"></th><th className="text-right px-2 py-1.5">Plan A</th><th className="text-right px-2 py-1.5">Plan B</th></tr></thead>
+        <tbody>
+          {L('Jours couverts', P => P.resume.couverts)}
+          {L('Couverts en partie', P => P.resume.partiels)}
+          {L('Sans relais possible', P => P.resume.impossibles)}
+          {L('Avec un point signalé', P => P.resume.signales)}
+          {L('Semaines retouchées (toute l’équipe)', P => P.personnes.reduce((t, p) => t + (p.semaines_touchees || 0), 0))}
+          {L('Écart de soirées entre le plus et le moins chargé', P => ecart(P))}
+        </tbody>
+      </table>
+      <table className="w-full text-second">
+        <thead><tr className="tab-entete"><th className="text-left px-2 py-1.5">Personne</th><th className="text-right px-2 py-1.5">Relais A</th><th className="text-right px-2 py-1.5">Soirées A</th><th className="text-right px-2 py-1.5">Samedis A</th><th className="text-right px-2 py-1.5 border-l border-slate-200">Relais B</th><th className="text-right px-2 py-1.5">Soirées B</th><th className="text-right px-2 py-1.5">Samedis B</th></tr></thead>
+        <tbody>
+          {gens.map(([uid, nom]) => { const a = de(A, uid), b = de(B, uid); return (
+            <tr key={uid} className="ligne-maison"><td className="px-2 py-1">{nom}</td>
+              <td className="px-2 py-1 text-right tabular-nums">{a.relais}</td><td className="px-2 py-1 text-right tabular-nums">{a.soirs}</td><td className="px-2 py-1 text-right tabular-nums">{a.samedis}</td>
+              <td className="px-2 py-1 text-right tabular-nums border-l border-slate-200">{b.relais}</td><td className="px-2 py-1 text-right tabular-nums">{b.soirs}</td><td className="px-2 py-1 text-right tabular-nums">{b.samedis}</td></tr>); })}
+        </tbody>
+      </table>
     </div>
   );
 }

@@ -15,7 +15,7 @@ import { authHeaders, getUser } from '../lib/api.js';
  */
 const EDITION = '2026-11';
 // Le guide d'une édition s'enrichit : la révision rallume « Nouveau » sans changer de fichier.
-const REVISION = `${EDITION}.4685`;
+const REVISION = `${EDITION}.4688`;
 const cleVu = () => `lucie.nouveautes.vu.${getUser()?.id || 'x'}`;
 
 const PUBLICS = [['tous', 'Tout'], ['ens', 'Enseignants'], ['sec', 'Secrétariat'], ['coo', 'Coordinations'], ['dir', 'Direction']];

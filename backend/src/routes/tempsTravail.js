@@ -220,7 +220,7 @@ r.get('/relais', authRequired, (req, res) => {
 // TOUS LES RELAIS DE L'ANNÉE : simulation (rien n'est écrit), puis `ecrire` ; `exclus` = les jours écartés.
 r.post('/relais-annee', authRequired, (req, res) => {
   if (!gere(req.user)) return res.status(403).json({ error: 'Réservé à la direction et à la direction adjointe.' });
-  try { res.json(relaisAnnee(annee(req), { ecrire: req.body?.ecrire === true, exclus: Array.isArray(req.body?.exclus) ? req.body.exclus : [], user: req.user, nomUser: nomDe(req.user) })); }
+  try { res.json(relaisAnnee(annee(req), { ecrire: req.body?.ecrire === true, exclus: Array.isArray(req.body?.exclus) ? req.body.exclus : [], strategie: req.body?.strategie === 'B' ? 'B' : 'A', user: req.user, nomUser: nomDe(req.user) })); }
   catch (e) { faute(res, e); }
 });
 // LA SEMAINE TYPE : lire, simuler, enregistrer (et appliquer aux semaines à venir).

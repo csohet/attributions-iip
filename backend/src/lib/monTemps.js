@@ -205,7 +205,8 @@ export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, use
      posé, et l'écart se lit sur l'année ; on ne compense ailleurs que si on le demande (`compenser`). */
   if (apresT !== avantT && compenser) {
     const plan = assistant(uid, annee, { cibles: { [lundi]: apresT } });
-    compensees = plan.changees.filter(c => c.report).map(c => ({ lundi: c.lundi, avant: c.avant, apres: c.apres, jours: c.jours, controles: c.controles }));
+    compensees = plan.changees.filter(c => c.report).map(c => ({ lundi: c.lundi, avant: c.avant, apres: c.apres, jours: c.jours, controles: c.controles,
+      jours_avant: sem.find(x => x.lundi === c.lundi)?.jours || [] }));
     apresAnnee = plan.apres - (plan.changees.find(c => c.lundi === lundi)?.apres || 0) + apresT;
     // CE QUI NE TROUVE PAS DE PLACE VA AU SOLDE (4 jours de 9 h, plus aucune marge dans ses
     // journées) : l'année affiche l'écart, à replacer plus tard ; l'enregistrement n'est pas bloqué.
@@ -241,8 +242,12 @@ export function retoucherSemaine(uid, annee, lundi, jours, { ecrire = false, use
   /* L'ANNÉE, SEMAINE PAR SEMAINE, AVANT ET APRÈS : de quoi dessiner ce que le changement fait aux heures de la personne. */
   const apresDe = new Map([[lundi, apresT], ...compensees.map(c => [c.lundi, c.apres])]);
   const semaines_annee = sem.map(x => ({ lundi: x.lundi, statut: x.statut, avant: x.minutes, apres: apresDe.has(x.lundi) ? apresDe.get(x.lundi) : x.minutes }));
-  const bilan = { lundi, avant: avantT, apres: apresT, jours: propres, compensees, du, apres_annee: apresAnnee, au_solde: apresAnnee - du, controles, erreurs, semaines_annee };
+  /* LES 11 HEURES DE REPOS NE SE NÉGOCIENT PAS (Charles, 12 décembre 2026 : « la règle des 11 h, on ne peut pas ne pas l'appliquer ») :
+     elle seule bloque l'enregistrement ; le reste se signale. */
+  const bloquants = [...controles, ...erreurs].filter(c => /11 h de repos/.test(c));
+  const bilan = { lundi, avant: avantT, apres: apresT, jours: propres, jours_avant: s.jours || [], compensees, du, apres_annee: apresAnnee, au_solde: apresAnnee - du, controles, erreurs, bloquants, semaines_annee };
   if (!ecrire) return { simulation: true, ...bilan };
+  if (bloquants.length) throw Object.assign(err(`Moins de 11 h de repos entre deux journées : ${bloquants.join(' ; ')}`), { bilan });
   /* LA DIRECTION DÉCIDE (Charles, 12 décembre 2026 : « pourquoi ne permets-tu pas de valider ? ») : ce que Lucie relève (art. 20bis,
      journées longues) se signale et part avec la trace de la modulation ; cela n'empêche plus d'enregistrer. */
   // La trace : une modulation, acceptée aussitôt par la direction (le registre des demandes garde qui, quand, quoi).
