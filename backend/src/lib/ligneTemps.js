@@ -579,8 +579,8 @@ export function ligne(annee, { voirHeures, moi, user = null }) {
   const semaines = semainesDeLAnnee(annee);
   const conges = semainesDeConge(annee);
   const feries = feriesDe(annee);
-  const gens = db.prepare(`SELECT p.utilisateur_id AS id, p.fraction, p.formule, u.nom_complet AS nom, u.email FROM tt_personne p
-    JOIN utilisateur u ON u.id = p.utilisateur_id WHERE p.actif = 1 ORDER BY u.nom_complet`).all();
+  const gens = db.prepare(`SELECT p.utilisateur_id AS id, p.fraction, p.formule, lucie_nom_compte(u.nom_complet, u.email) AS nom, u.email FROM tt_personne p
+    JOIN utilisateur u ON u.id = p.utilisateur_id WHERE p.actif = 1 ORDER BY nom`).all();
   const personnes = gens.map(g => {
     const heures = voirHeures || g.id === moi;
     const sem = new Map(anneeDe(g.id, annee).map(s => [s.lundi, s]));
