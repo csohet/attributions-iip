@@ -31,69 +31,89 @@ export function analyser(semaines, fraction = 1) {
 export default function FicheBienEtre({ nom, fraction = 1, semaines, soirs = null, sous = null, recup = null }) {
   const [ouvert, setOuvert] = useState(false);
   const a = analyser(semaines, fraction);
-  const att = 'var(--c-attente)', ok = 'var(--c-reussi)';
-  const phrases = [];
-  if (a.lourde) {
-    const charge = a.lourde.moy > a.ref + 90;
-    phrases.push([charge ? att : ok, charge
-      ? `${a.lourde.n} semaines à ${h1(a.lourde.moy)} en moyenne, de ${mois(a.lourde.debut)} à ${mois(a.lourde.fin)}`
-      : `Charge régulière, au plus ${h1(a.lourde.moy)} en moyenne sur une période`]);
-  }
-  const violet = 'var(--c-faveur, #6B46C1)';
+  const att = 'var(--c-attente)', ok = 'var(--c-reussi)', violet = 'var(--c-faveur, #6B46C1)';
   const dateFr = x => String(x).split('-').reverse().join('/');
-  if (recup) {
-    if (recup.a_recuperer > 0) phrases.push([violet, `${hm(recup.a_recuperer)} à récupérer (${String(recup.jours).replace('.', ',')} jour(s)), à prendre avant le ${dateFr(recup.avant)}`]);
-    else phrases.push([ok, 'Horaire classique tenu : rien à récupérer']);
-    if (recup.manque >= 60) phrases.push([att, `${hm(recup.manque)} sous l’horaire classique (à replacer)`]);
-  } else if (Math.abs(a.ecart) >= 60) phrases.push([att, a.ecart > 0 ? `${hm(a.ecart)} de plus que la référence sur l’année` : `${hm(-a.ecart)} sous la référence sur l’année (à replacer)`]);
-  else phrases.push([ok, 'L’année tombe juste sur la référence']);
-  if (a.longue) phrases.push([a.longue.n > 10 ? att : null, `Plus longue période sans congé : ${a.longue.n} semaines (${court(a.longue.debut)} → ${court(a.longue.fin)})`]);
-  if (a.chargees) phrases.push([a.chargees > 4 ? att : null, `${a.chargees} semaine(s) chargée(s), plus de 2 h au-dessus de ${h1(a.ref)}`]);
-  if (a.recups || soirs) phrases.push([null, [a.recups ? `${a.recups} récupération(s)` : null, soirs ? `${soirs} soirée(s) jusqu’à 21 h 30` : null, a.changees ? `${a.changees} semaine(s) changée(s) par le plan` : null].filter(Boolean).join(' · ')]);
-  const alerte = phrases.some(([c]) => c === att);
+  const phrases = [];
+  if (a.lourde && a.lourde.moy > a.ref + 90) phrases.push([att, `${a.lourde.n} semaines à ${h1(a.lourde.moy)} en moyenne, de ${mois(a.lourde.debut)} à ${mois(a.lourde.fin)}`]);
+  if (recup?.manque >= 60) phrases.push([att, `${hm(recup.manque)} sous l’horaire classique (à replacer)`]);
+  if (a.longue && a.longue.n > 10) phrases.push([att, `${a.longue.n} semaines d’affilée sans congé (${court(a.longue.debut)} → ${court(a.longue.fin)})`]);
+  if (a.chargees > 4) phrases.push([att, `${a.chargees} semaines chargées, plus de 2 h au-dessus de ${h1(a.ref)}`]);
+  const alerte = phrases.length > 0;
+  const fond = x => {
+    if (x.statut !== 'travail') return 'color-mix(in srgb, var(--c-reussi) 22%, white)';
+    if (x.recup) return violet;
+    const v = x.apres || 0;
+    return v > a.ref + 120 ? 'var(--c-attente)' : v < a.ref - 120 ? 'var(--c-disponible)' : 'color-mix(in srgb, var(--c-principal, #16406A) 45%, white)';
+  };
+  const Gros = ({ v, l, c }) => (
+    <div><div className="text-[24px] leading-tight font-semibold tabular-nums" style={{ color: c }}>{v}</div><div className="text-second text-slate-500">{l}</div></div>);
   return (
-    <div className="border-b border-slate-100 last:border-0">
-      <button type="button" onClick={() => setOuvert(o => !o)} className="w-full text-left px-4 py-3 flex gap-4 items-start hover:bg-slate-50">
-        <span className="mt-1.5 w-2 h-2 rounded-full flex-none" style={{ background: alerte ? att : ok }} />
-        <span className="flex-1 min-w-0">
-          <span className="block font-semibold text-slate-800">{nom}{sous && <span className="font-normal text-slate-500"> · {sous}</span>}</span>
-          <ul className="m-0 mt-1 pl-4 list-disc text-second space-y-0.5">
-            {phrases.map(([c, t], k) => <li key={k} style={{ color: c || undefined }}>{t}</li>)}
-          </ul>
-        </span>
-        <span className="text-mention text-slate-500 whitespace-nowrap mt-1">{ouvert ? 'Masquer' : 'Semaine par semaine ›'}</span>
-      </button>
+    <div className="carte overflow-hidden">
+      <div className="px-5 pt-4 pb-3">
+        <div className="flex items-center gap-2 mb-3">
+          <span className="w-2.5 h-2.5 rounded-full flex-none" style={{ background: alerte ? att : ok }} />
+          <span className="font-semibold text-slate-800">{nom}</span>{sous && <span className="text-slate-500 text-second">· {sous}</span>}
+        </div>
+        <div className="flex flex-wrap gap-x-10 gap-y-3">
+          <Gros v={hm(recup?.du ?? a.ref * semaines.filter(x => x.statut === 'travail').length)} l="horaire classique prévu" />
+          {recup && <Gros v={`${recup.a_recuperer > 0 ? '+ ' : ''}${hm(recup.a_recuperer)}`} l="à récupérer" c={recup.a_recuperer > 0 ? violet : undefined} />}
+          {recup && <Gros v={`${String(recup.jours).replace('.', ',')} jour${recup.jours > 1 ? 's' : ''}`} l={`à prendre avant le ${dateFr(recup.avant)} (semaine 1 suivante)`} />}
+          <Gros v={`${a.longue?.n || 0} sem.`} l="plus longue période sans congé" c={(a.longue?.n || 0) > 10 ? att : undefined} />
+          {soirs != null && <Gros v={soirs} l="soirées jusqu’à 21 h 30" />}
+        </div>
+        {phrases.length > 0 && (
+          <ul className="m-0 mt-3 pl-4 list-disc text-second space-y-0.5">{phrases.map(([c, t], k) => <li key={k} style={{ color: c }}>{t}</li>)}</ul>)}
+        <div className="mt-4">
+          <div className="flex gap-[3px] items-stretch">
+            {semaines.map(x => (
+              <span key={x.lundi} className="flex-1 h-6 rounded-[3px]" style={{ background: fond(x), outline: x.avant != null && x.avant !== x.apres ? '1.5px solid rgb(var(--gris-700))' : 'none', outlineOffset: -1 }}
+                title={`Semaine du ${court(x.lundi)} : ${x.statut !== 'travail' ? 'congé' : hm(x.apres)}${x.avant != null && x.avant !== x.apres ? ` (avant ${hm(x.avant)})` : ''}${x.recup ? ' · récupération' : ''}`} />))}
+            {recup?.a_recuperer > 0 && (
+              <span className="ml-1 px-2 h-6 rounded-[3px] text-white text-mention flex items-center whitespace-nowrap" style={{ background: violet }}
+                title="La récupération se prend avant la semaine 1 de l’année suivante">{String(recup.jours).replace('.', ',')} j à prendre</span>)}
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-mention text-slate-500">
+            {[['color-mix(in srgb, var(--c-principal, #16406A) 45%, white)', 'horaire classique'], ['color-mix(in srgb, var(--c-reussi) 22%, white)', 'congés de l’école'],
+              ['var(--c-attente)', 'semaine chargée'], ['var(--c-disponible)', 'allégée'], [violet, 'récupération']].map(([c, l]) => (
+              <span key={l}><i className="inline-block w-2.5 h-2.5 rounded-sm mr-1 align-[-1px]" style={{ background: c }} />{l}</span>))}
+            <button type="button" onClick={() => setOuvert(o => !o)} className="ml-auto text-iip-blue hover:underline">{ouvert ? 'Masquer le détail' : 'Le détail, semaine par semaine ›'}</button>
+          </div>
+        </div>
+      </div>
       {ouvert && (
-        <div className="px-4 pb-4 pl-10 space-y-3">
-          {recup && recup.a_recuperer > 0 && (
-            <table className="text-second">
-              <thead><tr className="tab-entete"><th className="text-left px-2 py-1">D’où viennent les heures à récupérer</th><th className="text-right px-2 py-1">Heures</th><th className="text-right px-2 py-1">À récupérer</th></tr></thead>
-              <tbody>
-                <tr className="ligne-maison"><td className="px-2 py-1">Au-delà de l’horaire classique ({hm(recup.du)})</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.total)}</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.depassement)}</td></tr>
-                <tr className="ligne-maison"><td className="px-2 py-1">Après 20 h ({recup.soirs} soirée(s)) : + 20 %</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.soir)}</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.bonus_soir)}</td></tr>
-                <tr className="ligne-maison"><td className="px-2 py-1">Samedis ({recup.samedis}) : + 20 %</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.samedi)}</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.bonus_samedi)}</td></tr>
-                <tr className="ligne-maison font-semibold"><td className="px-2 py-1">Total, à prendre avant le {dateFr(recup.avant)}</td><td></td><td className="px-2 py-1 text-right tabular-nums" style={{ color: violet }}>{hm(recup.a_recuperer)}</td></tr>
-              </tbody>
-            </table>)}
+        <div className="px-5 pb-5 pt-1 space-y-4 border-t border-slate-100">
+          {recup && (
+            <div>
+              <div className="intertitre mt-3">D’où viennent les heures à récupérer</div>
+              <table className="w-full text-second">
+                <thead><tr className="tab-entete"><th className="text-left px-2 py-1">Source</th><th className="text-right px-2 py-1">Heures réelles</th><th className="text-right px-2 py-1">Comptées</th><th className="text-right px-2 py-1">À récupérer</th></tr></thead>
+                <tbody>
+                  <tr className="ligne-maison"><td className="px-2 py-1">Heures en plus de l’horaire classique ({hm(recup.du)})</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.total)}</td><td className="px-2 py-1 text-right">× 1</td><td className="px-2 py-1 text-right tabular-nums" style={{ color: violet }}>{hm(recup.depassement)}</td></tr>
+                  <tr className="ligne-maison"><td className="px-2 py-1">Après 20 h ({recup.soirs} soirée{recup.soirs > 1 ? 's' : ''})</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.soir)}</td><td className="px-2 py-1 text-right">+ 20 %</td><td className="px-2 py-1 text-right tabular-nums" style={{ color: violet }}>{hm(recup.bonus_soir)}</td></tr>
+                  <tr className="ligne-maison"><td className="px-2 py-1">Samedis ({recup.samedis})</td><td className="px-2 py-1 text-right tabular-nums">{hm(recup.samedi)}</td><td className="px-2 py-1 text-right">+ 20 %</td><td className="px-2 py-1 text-right tabular-nums" style={{ color: violet }}>{hm(recup.bonus_samedi)}</td></tr>
+                  <tr className="ligne-maison font-semibold"><td className="px-2 py-1">Total</td><td></td><td></td><td className="px-2 py-1 text-right tabular-nums" style={{ color: violet }}>{hm(recup.a_recuperer)}</td></tr>
+                </tbody>
+              </table>
+              <p className="text-mention text-slate-500 mt-1">Les heures du soir et du samedi font partie de l’horaire ; seul leur supplément de 20 % va au compteur, sauf ce qui dépasse l’horaire classique, qui y va en entier. Une récupération prise avant la semaine 1 compense l’année qui se termine.</p>
+            </div>)}
+          <div className="intertitre">Semaine par semaine</div>
           {a.periodes.map((p, k) => (
             <div key={k}>
               <div className="text-mention text-slate-500 mb-1">Période {k + 1} : {court(p.debut)} → {court(p.fin)} · {p.n} semaine(s) · {h1(p.moy)} en moyenne</div>
               <div className="flex flex-wrap gap-1.5">
                 {semaines.filter(x => x.statut === 'travail' && x.lundi >= p.debut && x.lundi <= p.fin).map(x => {
                   const v = x.apres || 0; const chg = x.avant != null && x.avant !== x.apres;
-                  const fond = x.recup ? 'color-mix(in srgb, var(--c-faveur, #6B46C1) 18%, white)' : v > a.ref + 120 ? 'color-mix(in srgb, var(--c-attente) 22%, white)' : v < a.ref - 120 ? 'color-mix(in srgb, var(--c-disponible) 18%, white)' : 'rgb(var(--gris-50))';
+                  const f = x.recup ? 'color-mix(in srgb, var(--c-faveur, #6B46C1) 18%, white)' : v > a.ref + 120 ? 'color-mix(in srgb, var(--c-attente) 22%, white)' : v < a.ref - 120 ? 'color-mix(in srgb, var(--c-disponible) 18%, white)' : 'rgb(var(--gris-50))';
                   return (
-                    <div key={x.lundi} className="rounded-md px-2 py-1 text-mention text-center" style={{ background: fond, minWidth: '4.6rem', outline: chg ? '1.5px solid rgb(var(--gris-700))' : 'none' }}
-                      title={chg ? `Avant le plan : ${hm(x.avant)}` : undefined}>
+                    <div key={x.lundi} className="rounded-md px-2 py-1 text-mention text-center" style={{ background: f, minWidth: '4.6rem', outline: chg ? '1.5px solid rgb(var(--gris-700))' : 'none' }}>
                       <div className="text-slate-500">{court(x.lundi)}</div>
                       <div className="font-semibold text-slate-800 tabular-nums">{hm(v)}</div>
                       {chg && <div className="text-slate-500 tabular-nums">avant {hm(x.avant)}</div>}
-                      {x.recup && <div style={{ color: 'var(--c-faveur, #6B46C1)' }}>récup.</div>}
+                      {x.recup && <div style={{ color: violet }}>récup.</div>}
                     </div>);
                 })}
               </div>
             </div>))}
-          <div className="text-mention text-slate-500">{a.conges} semaine(s) de congé dans l’année. Orange : chargée · bleu : allégée · violet : récupération · cadre : changée par le plan.</div>
         </div>)}
     </div>
   );

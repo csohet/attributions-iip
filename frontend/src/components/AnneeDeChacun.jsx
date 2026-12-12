@@ -62,7 +62,7 @@ export default function AnneeDeChacun({ api }) {
     .sort((a, b) => b.r.plusLongue - a.r.plusLongue || a.p.nom.localeCompare(b.p.nom));
   return (
     <div className="space-y-4">
-      <div className="carte overflow-hidden">
+      <div className="space-y-3">
         {gens.map(({ p }) => (
           <FicheBienEtre key={p.id} nom={p.nom} fraction={p.fraction} recup={p.recup} sous={`${Math.round((Number(p.fraction) || 1) * 100)} %`}
             semaines={p.semaines.map(x => ({ lundi: x.lundi, statut: x.statut, apres: x.reel ?? x.prevu }))} />))}

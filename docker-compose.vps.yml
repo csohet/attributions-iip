@@ -66,6 +66,11 @@ services:
       ENSEIGNANTS_URL_PUBLIQUE: https://enseignants-dev.lucie-iip.be
       PORTAIL_JETON: ${PORTAIL_JETON_DEV:-}
       PRESENCE_QR_ESPACE_SECRET: ${PRESENCE_QR_ESPACE_SECRET_DEV:-}   # le QR signé par l'espace enseignant
+      # LES SERVICES WEB DE L'ETNIC (lecture des documents 2 et 3 d'eProm) : le compte « Artefact » donné par le support
+      # de l'ETNIC. Facultatif : vide, l'écran dit que l'accès n'est pas réglé. La dev lit l'environnement de test (TQ).
+      ETNIC_WS_ENV: tq
+      ETNIC_WS_LOGIN: ${ETNIC_WS_LOGIN_TQ:-}
+      ETNIC_WS_MOTDEPASSE: ${ETNIC_WS_MOTDEPASSE_TQ:-}
       # LA CLÉ QUI CHIFFRE LES SECRETS DU SECOND FACTEUR (32 octets, base64).
       # Sans elle, le backend REFUSE DE DÉMARRER — volontairement : il ne doit
       # pas accepter des enrôlements qu'il ne saurait pas relire.
@@ -129,6 +134,10 @@ services:
       ENSEIGNANTS_URL_PUBLIQUE: https://enseignants.lucie-iip.be
       PORTAIL_JETON: ${PORTAIL_JETON_PROD:-}
       PRESENCE_QR_ESPACE_SECRET: ${PRESENCE_QR_ESPACE_SECRET_PROD:-}   # le QR signé par l'espace enseignant
+      # LES SERVICES WEB DE L'ETNIC (voir la dev). tq tant que l'accès de production n'est pas donné, puis prod.
+      ETNIC_WS_ENV: ${ETNIC_WS_ENV_PROD:-tq}
+      ETNIC_WS_LOGIN: ${ETNIC_WS_LOGIN_PROD:-}
+      ETNIC_WS_MOTDEPASSE: ${ETNIC_WS_MOTDEPASSE_PROD:-}
       # LA CLÉ QUI CHIFFRE LES SECRETS DU SECOND FACTEUR (32 octets, base64).
       # Sans elle, le backend REFUSE DE DÉMARRER — volontairement : il ne doit
       # pas accepter des enrôlements qu'il ne saurait pas relire.

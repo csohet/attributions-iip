@@ -1,11 +1,11 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
- * Configuration → ETNIC. Deux faces : les TRADUCTIONS (une valeur de Lucie → un code de l'ETNIC) et les NUMÉROS
- * (l'identifiant que l'ETNIC donne à nos unités, organisations, cours, étudiants, enseignants). Rien ne part
- * encore vers l'ETNIC : ces tables préparent la passerelle. La direction écrit, les autres lisent.
+ * Configuration → ETNIC. Les TRADUCTIONS (une valeur de Lucie → un code de l'ETNIC), les NUMÉROS (l'identifiant que
+ * l'ETNIC donne à nos unités, organisations, cours, étudiants, enseignants), la comparaison à l'export d'eProm et les
+ * documents 2 et 3 lus par les services web de l'ETNIC. Rien ne part vers l'ETNIC. La direction écrit, les autres lisent.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { IconPlugConnected, IconLanguage, IconHash, IconSearch, IconCheck, IconFileSpreadsheet } from '@tabler/icons-react';
+import { IconPlugConnected, IconLanguage, IconHash, IconSearch, IconCheck, IconFileSpreadsheet, IconFileDescription, IconRefresh } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { passeRole } from '../lib/droits.js';
 import { informer } from '../lib/dialogue.jsx';
@@ -297,6 +297,145 @@ function DepuisEprom({ ecrit, onEcrit }) {
     </div>);
 }
 
+/* Les documents 2 et 3 d'eProm, lus par les services web de l'ETNIC et comparés à Lucie, organisation par
+   organisation. Lecture seule : rien ne s'écrit, ni dans Lucie ni dans eProm. */
+const MOTS_ECART = {
+  prevu: 'prévu différent', reel: 'réel différent', intitule: 'intitulé différent', absent_eprom: 'pas dans eProm',
+  absent_lucie: 'pas dans Lucie', periodes: 'périodes différentes', statut: 'statut différent', matricule_lucie: 'matricule absent de Lucie',
+};
+const chiffre = v => (v == null ? '—' : Number(v).toLocaleString('fr-BE'));
+
+function EtatDoc({ r }) {
+  if (!r) return <span className="text-slate-400">non lu</span>;
+  if (r.enCours) return <span className="text-slate-400">lecture…</span>;
+  if (r.erreur) return <PastilleEtat etat="corriger" title={r.erreur}>erreur</PastilleEtat>;
+  if (!r.trouve) return <PastilleEtat etat="surveiller" title={(r.messages || []).map(m => m.texte).join(' · ')}>introuvable</PastilleEtat>;
+  if (!r.nb_ecarts) return <PastilleEtat etat="reussi">concorde</PastilleEtat>;
+  return <PastilleEtat etat="surveiller">{r.nb_ecarts} écart{r.nb_ecarts > 1 ? 's' : ''}</PastilleEtat>;
+}
+
+function DetailDoc({ r }) {
+  if (!r?.trouve) return (r?.messages || []).length
+    ? <Encadre etat="surveiller">{r.messages.map((m, i) => <div key={i}>{m.code ? `${m.code} — ` : ''}{m.texte}</div>)}</Encadre> : null;
+  return (
+    <section className="carte overflow-hidden">
+      <EnteteCarte icone={IconFileDescription} titre={`UE ${r.ue} · organisation ${r.org}`}
+        sous={`${r.approuve ? 'Document 2 approuvé par l’administration' : 'Document 2 pas encore approuvé'}${r.maj_le ? ` · modifié dans eProm le ${jour(r.maj_le)}` : ''}`} />
+      <Tableau dense className="!border-0 !rounded-none">
+        <TableauEntete><Th>N°</Th><Th>Dans eProm</Th><Th>Dans Lucie</Th><Th className="text-right">Prévu eProm / Lucie</Th>
+          <Th className="text-right">Réel eProm / Lucie</Th><Th>État</Th></TableauEntete>
+        <tbody>{r.activites.map((a, i) => (
+          <FragmentActivite key={i} a={a} />))}</tbody>
+      </Tableau>
+    </section>);
+}
+
+function FragmentActivite({ a }) {
+  return (<>
+    <Tr>
+      <Td className="tabular-nums">{a.num ?? '—'}{a.categorie ? <div className="text-mention text-slate-400">{a.categorie}</div> : null}</Td>
+      <Td>{a.nom_eprom || '—'}</Td><Td>{a.nom_lucie || '—'}</Td>
+      <Td className="text-right tabular-nums">{chiffre(a.prevu_eprom)} / {chiffre(a.prevu_lucie)}</Td>
+      <Td className="text-right tabular-nums">{chiffre(a.reel_eprom)} / {chiffre(a.reel_lucie)}</Td>
+      <Td>{a.ecarts.length ? a.ecarts.map(k => <PastilleEtat key={k} etat="surveiller" className="mr-1">{MOTS_ECART[k] || k}</PastilleEtat>)
+        : <PastilleEtat etat="reussi">concorde</PastilleEtat>}</Td>
+    </Tr>
+    {a.enseignants.map((e, j) => (
+      <Tr key={`e${j}`}>
+        <Td />
+        <Td colSpan={2} className="pl-6 text-second">{e.nom}{e.matricule ? <span className="text-slate-400"> · {e.matricule}</span> : null}</Td>
+        <Td className="text-right text-second">statut {e.eprom?.statut || '—'} / {e.lucie?.statut || '—'}{e.eprom?.dispo ? ` · dispo ${e.eprom.dispo}` : ''}</Td>
+        <Td className="text-right tabular-nums text-second">{chiffre(e.eprom?.periodes)} / {chiffre(e.lucie?.periodes)}</Td>
+        <Td>{e.ecarts.map(k => <PastilleEtat key={k} etat={k === 'matricule_lucie' ? 'neutre' : 'surveiller'} className="mr-1">{MOTS_ECART[k] || k}</PastilleEtat>)}</Td>
+      </Tr>))}
+  </>);
+}
+
+function Documents23() {
+  const [d, setD] = useState(null);
+  const [erreur, setErreur] = useState(null);
+  const [res, setRes] = useState({});
+  const [ouvert, setOuvert] = useState(null);
+  const [section, setSection] = useState('');
+  const [q, setQ] = useState('');
+  const [tout, setTout] = useState(false);
+  const arret = useRef(false);
+  useEffect(() => { appel(`/api/etnic/documents?annee=${getAnnee()}`).then(setD).catch(e => setErreur(e.message)); }, []);
+  const cle = o => `${o.ue}#${o.org}`;
+  const lire = async o => {
+    setRes(x => ({ ...x, [cle(o)]: { enCours: true } }));
+    try {
+      const r = await appel(`/api/etnic/documents/${o.ue}/${o.org}?annee=${getAnnee()}`);
+      setRes(x => ({ ...x, [cle(o)]: r }));
+    } catch (e) { setRes(x => ({ ...x, [cle(o)]: { erreur: e.message } })); }
+  };
+  const sections = useMemo(() => [...new Set((d?.organisations || []).map(o => o.section).filter(Boolean))].sort(), [d]);
+  const liste = useMemo(() => (d?.organisations || []).filter(o => (!section || o.section === section)
+    && (!q || `${o.ue} ${o.nom || ''}`.toLowerCase().includes(q.toLowerCase()))), [d, section, q]);
+  const toutLire = async () => {
+    setTout(true); arret.current = false;
+    for (const o of liste) { if (arret.current) break; await lire(o); }
+    setTout(false);
+  };
+  if (erreur) return <Encadre etat="corriger">{erreur}</Encadre>;
+  if (!d) return <p className="text-sm text-slate-400">Chargement…</p>;
+  const a = d.acces;
+  const lus = liste.map(o => res[cle(o)]).filter(r => r && !r.enCours);
+  return (
+    <div className="space-y-4">
+      <section className="carte overflow-hidden">
+        <EnteteCarte icone={IconPlugConnected} titre="Les services web de l’ETNIC"
+          sous={a.configure ? `Accès réglé — environnement ${a.environnement === 'prod' ? 'de production' : 'de test (TQ)'}, établissement FASE ${a.fase}.`
+            : 'L’accès n’est pas encore réglé sur le serveur.'} />
+        <div className="px-4 py-3 text-second text-slate-600 space-y-2">
+          <p>Lucie lit dans eProm le document 2 (activités, périodes prévues et réelles, approbation) et le document 3 (enseignants,
+            statut, disponibilité, périodes) d’une organisation, et les compare aux attributions. Elle n’écrit rien dans eProm.</p>
+          {!a.configure && (
+            <ol className="list-decimal pl-5 space-y-1">
+              <li>Demander au support de l’ETNIC un compte « Artefact » pour le serveur de Lucie (login et mot de passe), avec les
+                profils techniques des services <b>EpromFormationDocument2</b> et <b>EpromFormationDocument3</b>, d’abord en test (TQ) puis en production.</li>
+              <li>Jérôme pose le login et le mot de passe sur le serveur (ETNIC_WS_LOGIN, ETNIC_WS_MOTDEPASSE) ; ils ne passent jamais par l’écran.</li>
+              <li>Cette page lit alors les documents.</li>
+            </ol>)}
+        </div>
+      </section>
+
+      <section className="carte overflow-hidden">
+        <EnteteCarte icone={IconFileDescription} titre={`Organisations de ${getAnnee()} (${liste.length})`}
+          sous={lus.length ? `${lus.length} lues · ${lus.filter(r => r.trouve && !r.nb_ecarts).length} concordent · ${lus.filter(r => r.nb_ecarts).length} avec des écarts · ${lus.filter(r => r.trouve === false || r.erreur).length} introuvables ou en erreur` : 'Rien n’a encore été lu.'}>
+          {a.configure && (tout
+            ? <button type="button" className="bouton" onClick={() => { arret.current = true; }}>Arrêter</button>
+            : <button type="button" className="bouton" disabled={!liste.length} onClick={toutLire}><IconRefresh size={15} /> Tout lire</button>)}
+        </EnteteCarte>
+        <div className="px-4 py-2 flex flex-nowrap gap-2 items-center border-b border-slate-100">
+          <div className="relative w-64">
+            <IconSearch size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input className="controle controle-icone w-full" placeholder="UE, intitulé" value={q} onChange={e => setQ(e.target.value)} />
+          </div>
+          <select className="controle" value={section} onChange={e => setSection(e.target.value)}>
+            <option value="">Toutes les sections</option>{sections.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+        <Tableau dense className="!border-0 !rounded-none">
+          <TableauEntete><Th>UE</Th><Th>Organisation</Th><Th>Section</Th><Th>Dates dans Lucie</Th><Th>eProm</Th><Th /></TableauEntete>
+          <tbody>{liste.map(o => {
+            const r = res[cle(o)];
+            return (
+              <Tr key={cle(o)}>
+                <Td><button type="button" className="text-left hover:underline" onClick={() => setOuvert(ouvert === cle(o) ? null : cle(o))}>
+                  <b className="tabular-nums">{o.ue}</b> {o.nom}</button></Td>
+                <Td className="tabular-nums">{o.org}</Td><Td>{o.section}</Td><Td>{periode(o.date_debut, o.date_fin)}</Td>
+                <Td><EtatDoc r={r} /></Td>
+                <Td className="text-right">{a.configure && !tout && (
+                  <button type="button" className="bouton" onClick={async () => { await lire(o); setOuvert(cle(o)); }}>Lire</button>)}</Td>
+              </Tr>);
+          })}</tbody>
+        </Tableau>
+      </section>
+      {ouvert && res[ouvert] && !res[ouvert].enCours && <DetailDoc r={res[ouvert]} />}
+    </div>);
+}
+
 export default function TablesEtnic() {
   const ecrit = passeRole(['admin']);
   const [face, setFace] = useState('traductions');
@@ -322,12 +461,13 @@ export default function TablesEtnic() {
           <span><b className="tabular-nums">{chiffres.num}</b> numéros sur <b className="tabular-nums">{chiffres.tot}</b> renseignés</span>
         </div>)}
       <div className="flex gap-5 border-b border-slate-200">
-        {[['traductions', 'Traductions de codes', IconLanguage], ['numeros', 'Numéros de l’ETNIC', IconHash], ['eprom', 'Comparer à eProm', IconFileSpreadsheet]].map(([k, l, Ic]) => (
+        {[['traductions', 'Traductions de codes', IconLanguage], ['numeros', 'Numéros de l’ETNIC', IconHash], ['eprom', 'Comparer à eProm', IconFileSpreadsheet], ['documents', 'Documents 2 et 3', IconFileDescription]].map(([k, l, Ic]) => (
           <button key={k} type="button" onClick={() => setFace(k)} className={`onglet-page flex items-center gap-1.5 ${face === k ? 'onglet-page-actif' : ''}`}>
             <Ic size={15} /> {l}</button>))}
       </div>
       {face === 'traductions' && <Traductions ecrit={ecrit} />}
       {face === 'numeros' && <Numeros ecrit={ecrit} />}
+      {face === 'documents' && <Documents23 />}
       {face === 'eprom' && <DepuisEprom ecrit={ecrit} onEcrit={() => appel(`/api/etnic/bilan?annee=${getAnnee()}`).then(setBilan).catch(() => {})} />}
     </div>);
 }
