@@ -1,6 +1,6 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import { Fragment, useEffect, useState } from 'react';
-import { IconAlertTriangle, IconDeviceFloppy, IconCalculator, IconCheck, IconX, IconAdjustmentsHorizontal } from '@tabler/icons-react';
+import { IconAlertTriangle, IconDeviceFloppy, IconCheck, IconX } from '@tabler/icons-react';
 import { authHeaders, getAnnee } from '../lib/api.js';
 import { EnteteCarte, PastilleEtat, Tableau } from '../components/ui.jsx';
 import AjusterRepartition from '../components/AjusterRepartition.jsx';
@@ -310,10 +310,7 @@ export default function RepartitionPeriodes({ annee: anneeImposee = null } = {})
         <Tableau>
             <thead>
               <tr className="tab-entete">
-                <th className="px-3 py-2 text-left min-w-[240px]">Activité d'enseignement</th>
-                <th className="px-2 py-2 text-center w-16">Année</th>
-                <th className="px-2 py-2 text-center w-20">Quadri.</th>
-                <th className="px-2 py-2 text-center w-32">Dates</th>
+                <th className="px-3 py-2 text-left">Unité · organisation</th>
                 <th className="px-2 py-2 text-right w-20">Dossier</th>
                 <th className="px-2 py-2 text-right w-20">Attribué</th>
                 <th className="px-2 py-2 text-center w-20 border-l border-slate-200">Prévu {a1}</th>
@@ -331,7 +328,7 @@ export default function RepartitionPeriodes({ annee: anneeImposee = null } = {})
                 return (
                   <Fragment key={s.section}>
                     <tr className="tab-repere">
-                      <td className="px-3 py-2" colSpan={4}>
+                      <td className="px-3 py-2">
                         <button onClick={() => setDeployees(d => ({ ...d, [s.section]: !ouverte }))}
                           className="flex items-center gap-1.5 text-sm font-semibold text-iip-blue">
                           <span className="text-slate-400 w-3 inline-block">{ouverte ? '−' : '+'}</span>
@@ -428,76 +425,39 @@ function UeBloc({ u, val, editer, cle, modifs, onAppliquerDates, onAjuster, ouve
     );
   };
 
+  const multiple = (() => {
+    const p = u.totaux.prevu_total, r = u.totaux.reel_total;
+    if (!(p > 0 && r > 0)) return null;
+    const q = r / p; const entier = Math.abs(q - Math.round(q)) < 0.01;
+    return { entier, txt: entier ? String(Math.round(q)) : (Math.round(q * 100) / 100).toString().replace('.', ',') };
+  })();
   return (
     <>
-      <tr className="ligne-maison">
-        <td className="px-3 py-1.5 text-second font-semibold text-iip-blue">
-          <button type="button" onClick={onBasculer} className="text-left" title={ouverte ? 'Replier les cours' : 'Voir les cours'}>
-            <span className="text-slate-400 w-3 inline-block">{ouverte ? '−' : '+'}</span>
-            UE {u.ue_num}{u.num_organisation > 1 ? ` · org. ${u.num_organisation}` : ''} — {u.ue_nom}
-          </button>
-          {u.ept && <PastilleEtat etat="neutre" className="ml-2" title="Organisation ouverte pour de l'EPT seulement : ses cours ne doivent aucune période.">EPT</PastilleEtat>}
-          <span className="ml-2 text-xs font-normal text-slate-500">
-            {fr(u.date_debut)} → {fr(u.date_fin)}
-          </span>
-          {u.pot && u.pot !== 'organique' && (
-            <PastilleEtat etat="neutre" className="ml-2"
-              title="Cette UE est financée par une enveloppe fermée, non par la dotation organique.">
-              {u.pot}
-            </PastilleEtat>
-          )}
-          {u.periodes_helb > 0 && (
-            <PastilleEtat etat="neutre" className="ml-2"
-              title="Ces périodes relèvent de la HELB : elles ne se décomptent pas de votre dotation et n'entrent pas dans la répartition.">
-              {u.periodes_helb} pér. HELB, hors dotation
-            </PastilleEtat>
-          )}
-          {u.part_dates != null && (
-            <button onClick={onAppliquerDates}
-              title="Répartir selon les dates réelles de l'organisation"
-              className="ml-2 inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border border-iip-turquoise text-iip-turquoise hover:bg-iip-turquoise/10">
-              <IconCalculator size={11} /> dates : {Math.round(u.part_dates * 100)} %
-            </button>
-          )}
-          {u.lignes.length > 0 && (
-            <button onClick={onAjuster}
-              title="Une jauge par cours pour déplacer le réel entre les deux années civiles, avec le repère de l'horaire"
-              className="ml-2 inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border border-iip-blue text-iip-blue hover:bg-iip-blue/10">
-              <IconAdjustmentsHorizontal size={11} /> Ajuster au détail
-            </button>
-          )}
+      <tr className="ligne-maison cursor-pointer" onClick={onBasculer}>
+        <td className="px-3 py-1.5 text-second max-w-0">
+          <div className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
+            <span className="text-slate-400 w-3 inline-block flex-none">{ouverte ? '−' : '+'}</span>
+            <span className="font-semibold text-iip-blue flex-none">UE {u.ue_num}{u.num_organisation > 1 ? ` · org. ${u.num_organisation}` : ''}</span>
+            <span className="truncate text-slate-700" title={u.ue_nom}>{u.ue_nom}</span>
+            {u.niveau && <PastilleEtat etat="neutre" className="flex-none">{u.niveau}</PastilleEtat>}
+            {u.quadri_simulation && <PastilleEtat etat="neutre" className="flex-none">{u.quadri_simulation}</PastilleEtat>}
+            {u.ept && <PastilleEtat etat="neutre" className="flex-none" title="Organisation ouverte pour de l'EPT seulement : ses cours ne doivent aucune période.">EPT</PastilleEtat>}
+            {u.pot && u.pot !== 'organique' && <PastilleEtat etat="neutre" className="flex-none" title="Financée par une enveloppe fermée, non par la dotation organique.">{u.pot}</PastilleEtat>}
+            {u.periodes_helb > 0 && <PastilleEtat etat="neutre" className="flex-none" title="Périodes de la HELB : hors dotation, hors répartition.">{u.periodes_helb} HELB</PastilleEtat>}
+            {multiple && !multiple.entier && <PastilleEtat etat="surveiller" className="flex-none" title="Le réel n'est pas un multiple entier du prévu">×{multiple.txt}</PastilleEtat>}
+          </div>
         </td>
-        <td className="px-2 py-1.5 text-center">
-          {u.niveau && (
-            <PastilleEtat etat="neutre">{u.niveau}</PastilleEtat>
-          )}
-        </td>
-        <td className="px-2 py-1.5 text-center text-xs text-slate-500">
-          {u.quadri_simulation || '—'}
-        </td>
-        <td></td>
-        <td className="px-2 py-1.5 text-right text-second text-slate-500">{u.totaux.prevu_total}</td>
-        <td className="px-2 py-1.5 text-right text-second text-slate-500">
-          {u.totaux.reel_total}
-          {u.totaux.prevu_total > 0 && u.totaux.reel_total > 0 && (() => {
-            const q = u.totaux.reel_total / u.totaux.prevu_total;
-            const entier = Math.abs(q - Math.round(q)) < 0.01;
-            return (
-              <span className={`ml-1 text-mention ${entier ? 'text-slate-400' : 'text-red-600 font-semibold'}`}>
-                (×{entier ? Math.round(q) : (Math.round(q * 100) / 100).toString().replace('.', ',')})
-              </span>
-            );
-          })()}
-        </td>
-        <td className="px-2 py-1.5 text-center text-second font-semibold border-l border-slate-200">{u.totaux.prevu_c1}</td>
-        <td className="px-2 py-1.5 text-center text-second font-semibold">{u.totaux.prevu_c2}</td>
-        <td className="px-2 py-1.5 text-center text-second font-semibold border-l border-slate-200">{u.totaux.reel_c1}</td>
-        <td className="px-2 py-1.5 text-center text-second font-semibold">{u.totaux.reel_c2}</td>
+        <td className="px-2 py-1.5 text-right text-second text-slate-500">{u.totaux.prevu_total || '—'}</td>
+        <td className="px-2 py-1.5 text-right text-second text-slate-600">{u.totaux.reel_total || '—'}</td>
+        <td className="px-2 py-1.5 text-right text-second font-semibold border-l border-slate-200">{u.totaux.prevu_c1}</td>
+        <td className="px-2 py-1.5 text-right text-second font-semibold">{u.totaux.prevu_c2}</td>
+        <td className="px-2 py-1.5 text-right text-second font-semibold border-l border-slate-200">{u.totaux.reel_c1}</td>
+        <td className="px-2 py-1.5 text-right text-second font-semibold">{u.totaux.reel_c2}</td>
       </tr>
 
       {ouverte && u.lignes.map(l => (
         <tr key={`${l.cours_code || l.nature}`} className="ligne-maison">
-          <td className="px-3 py-1 pl-6 text-second text-slate-700">
+          <td className="px-3 py-1 pl-8 text-second text-slate-700 truncate max-w-0">
             {l.nature === 'autonomie' ? (
               <span className="italic text-slate-600">Autonomie
                 <span className="ml-1.5 text-mention not-italic text-slate-400">hors cas généraux</span>
@@ -509,7 +469,6 @@ function UeBloc({ u, val, editer, cle, modifs, onAppliquerDates, onAjuster, ouve
               </>
             )}
           </td>
-          <td colSpan={3}></td>
           <td className="px-2 py-1 text-right text-second text-slate-500">{l.prevu_total || '—'}</td>
           <td className="px-2 py-1 text-right text-second text-slate-600">
             {l.reel_total || '—'}
@@ -534,6 +493,22 @@ function UeBloc({ u, val, editer, cle, modifs, onAppliquerDates, onAjuster, ouve
           {champ(l, 'reel_c2', 'bg-iip-blue/5', true)}
         </tr>
       ))}
+      {ouverte && (
+        <tr className="ligne-maison">
+          <td colSpan={7} className="px-3 py-1.5 pl-8 text-second">
+            <span className="text-slate-500 mr-3">{fr(u.date_debut)} → {fr(u.date_fin)}</span>
+            {u.part_dates != null && (
+              <button type="button" onClick={onAppliquerDates} className="text-iip-blue hover:underline mr-4"
+                title="Répartir selon les dates réelles de l'organisation">Dates : {Math.round(u.part_dates * 100)} %</button>
+            )}
+            {u.lignes.length > 0 && (
+              <button type="button" onClick={onAjuster} className="text-iip-blue hover:underline mr-4"
+                title="Une jauge par cours, avec le repère de l'horaire">Ajuster au détail</button>
+            )}
+            <a href="/organisation?onglet=attributions" className="text-iip-blue hover:underline">Ouvrir dans Attributions →</a>
+          </td>
+        </tr>
+      )}
     </>
   );
 }
