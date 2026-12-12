@@ -35,6 +35,7 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
   const [section, setSection]   = useState('');
   const [loading, setLoading]   = useState(false);
   const [encours, setEncours]   = useState('');      // nom du dossier en traitement
+  const [phase, setPhase]       = useState('');      // 'analyse' | 'import'
   const [analyses, setAnalyses] = useState(null);    // [{ fichier, ok, data|erreur }]
   const [resultats, setResultats] = useState(null);  // idem, après écriture
   const [error, setError]       = useState('');
@@ -138,7 +139,7 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
   // Les dossiers défilent un par un : le serveur lance un pdftotext par fichier,
   // et seize en parallèle ne lui rendraient pas service.
   async function parcourir(apercu, poser) {
-    setError(''); setLoading(true); poser(null);
+    setError(''); setLoading(true); poser(null); setPhase(apercu ? 'analyse' : 'import');
     const out = [];
     try {
       for (const f of fichiers) {
@@ -147,7 +148,7 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
         catch (e) { out.push({ fichier: f.name, ok: false, erreur: e.message }); }
         poser([...out]);
       }
-    } finally { setEncours(''); setLoading(false); }
+    } finally { setEncours(''); setLoading(false); setPhase(''); }
     return out;
   }
 
@@ -185,7 +186,7 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
             disabled={loading || bloquant || !liste.some(x => x.ok)}
             className="bouton bouton-fort">
             <IconCheck size={16} />
-            {loading && encours ? `Import de ${encours}…`
+            {loading && encours && phase === 'import' ? `Import de ${encours}…`
               : `Confirmer l'import de ${liste.filter(x => x.ok).length} dossier(s)`}
           </button>
         )}
@@ -240,11 +241,19 @@ export function DPImportModal({ annee, sections, onClose, onSaved, fichiersIniti
 
           </>)}
 
+          {/* UN PDF SCANNÉ SE LIT PAGE PAR PAGE (lecture optique) : une à quelques minutes. Sans le dire, l'écran semblait bloqué. */}
+          {loading && encours && (
+            <div data-etat="neutre" className="bloc-etat p-3 text-sm text-slate-800">
+              {phase === 'import' ? 'Import' : 'Lecture'} de « {encours} » en cours.
+              {/\.pdf$/i.test(encours) && ' Si ce PDF est un scan, Lucie le lit page par page : comptez une à trois minutes, sans fermer la fenêtre.'}
+            </div>
+          )}
+
           {liste && (
             <div className="carte overflow-hidden">
               <EnteteCarte titre={resultats ? 'Import effectué' : "Résultat de l'analyse"}>
                 <span className="text-second text-gray-500">
-                  {liste.filter(x => x.ok).length}/{liste.length} lus
+                  {liste.filter(x => x.ok).length}/{fichiers.length || liste.length} lus
                 </span>
               </EnteteCarte>
               <div className="divide-y divide-gray-100 max-h-72 overflow-auto">
