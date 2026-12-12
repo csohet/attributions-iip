@@ -3099,6 +3099,8 @@ try { (await import('./lib/absencesEnseignant.js')).migrerAbsences(db); } catch 
 try { db.exec('ALTER TABLE attribution ADD COLUMN fonds_propres INTEGER NOT NULL DEFAULT 0'); } catch { /* déjà là */ }
 // La coordination qui supervise un groupe du tronc commun : `lib/supervisionGroupes.js`.
 (await import('./lib/supervisionGroupes.js')).migrerSupervision();
+// Les écrans de la dotation civile de HOD, recopiés : `lib/dotationHod.js`.
+try { (await import('./lib/dotationHod.js')).migrerDotationHod(); } catch (e) { console.error('[migration] dotation HOD :', e.message); }
 try { migrerSectionDiplome(db); } catch (e) { console.error('[migration] données du titre :', e.message); }
 poserModelesDeSection();
 // Les notifications de VA déjà envoyées depuis Éditions : une fois, quand toutes les tables sont là.

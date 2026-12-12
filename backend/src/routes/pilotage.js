@@ -13,6 +13,7 @@ import { donneesIipHelb, viderMemoCout, coutMemo, COMPARAISON_HE, PARAM_HELB, CO
 import { reussiteParSection } from './statsDeliberation.js';
 import { lireSource, enregistrerSource, listerSources, retirerSource, sourcesEnVigueur, dernierRealise, realiseComplet, syntheseAsbl, NATURES } from '../lib/sourcesReference.js';
 import db from '../db/index.js';
+import { lireDotationHod, avantLucie } from '../lib/dotationHod.js';
 import { sectionsCodiplomation } from '../lib/grillePresence.js';
 import { authRequired, roleRequired, getUserSections} from '../middleware/auth.js';
 
@@ -750,8 +751,10 @@ export function syntheseCivile() {
   const years = db.prepare('SELECT * FROM dotation_civile ORDER BY annee_civile').all();
   if (!years.length) return [];
 
-  const toCompute = years.filter(y => y.usage_historique_organique == null).map(y => y.annee_civile);
-  const usageDB = toCompute.length ? computeUsageDB(toCompute) : {};
+  // Lucie calcule toutes les années, même celles dont le chiffre retenu vient de HOD : le comparatif les montre côte à côte.
+  const toCompute = years.map(y => y.annee_civile);
+  const usageDB = computeUsageDB(toCompute);
+  const hodTout = lireDotationHod();
   const enveloppes = db.prepare('SELECT * FROM enveloppe_externe ORDER BY code, annee_civile').all();
 
   // Pré-calculer l'usage pondéré des enveloppes par année civile
@@ -786,12 +789,30 @@ export function syntheseCivile() {
       };
     });
 
-    // Organique = usage direct sur UEs organiques + dépassements DOT des enveloppes
-    const orgUsageDirect = yr.usage_historique_organique != null
+    /* UNE MOITIÉ D'ANNÉE CIVILE D'AVANT LUCIE PREND LE CHIFFRE DE HOD. Janvier-juin appartient à l'année scolaire qui finit,
+       septembre-décembre à celle qui commence ; avant PREMIERE_ANNEE_LUCIE, les attributions ne sont pas toutes dans Lucie. */
+    const hod = hodTout[y] || null;
+    const { q2: scolQ2, q1: scolQ1 } = anneesCivile(y);
+    const calc = usagePotDetail(usageDB, y, 'organique');
+    const janHod = hod && avantLucie(scolQ2) && hod.util_jan_juin != null;
+    const sepHod = hod && avantLucie(scolQ1) && hod.util_sep_dec != null;
+    const jan = janHod ? hod.util_jan_juin : calc.jan_juin;
+    const sep = sepHod ? hod.util_sep_dec : calc.sep_dec;
+    const toutHod = janHod && sepHod;
+    // Organique = usage direct sur UEs organiques + dépassements DOT des enveloppes (HOD les tient à part, dans ses pots IE)
+    const orgUsageDirect = (janHod || sepHod) ? Math.round((jan + sep) * 100) / 100
+      : yr.usage_historique_organique != null
       ? yr.usage_historique_organique
       : usagePot(usageDB, y, 'organique');
-    const dotTotal = envYear.reduce((s, e) => s + (e.dot || 0), 0);
+    const dotTotal = toutHod ? 0 : envYear.reduce((s, e) => s + (e.dot || 0), 0);
     const orgUsage = Math.round((orgUsageDirect + dotTotal) * 100) / 100;
+    /* LE SOLDE RÉEL PART DE LA DOTATION UTILISABLE quand les retenues de la Fédération sont connues (prêtées, dépassement,
+       gelées, corrections) ; sinon, l'estimation FELSI (1 %) + GIPS (40). */
+    const utilisable = hod?.utilisable ?? yr.dotation_utilisable ?? null;
+    const retenuesConnues = utilisable != null && utilisable < yr.dotation_organique;
+    const retenues = retenuesConnues ? Math.round((yr.dotation_organique - utilisable) * 100) / 100
+      : Math.round((yr.dotation_organique || 0) * 0.01) + 40;
+    const soldeReel = Math.round(((yr.dotation_organique || 0) - retenues - orgUsage) * 100) / 100;
 
     return {
       annee_civile: y,
@@ -801,7 +822,14 @@ export function syntheseCivile() {
       dot_total: Math.round(dotTotal * 100) / 100,
       solde_organique: Math.round((yr.dotation_organique - orgUsage) * 100) / 100,
       pct_organique: yr.dotation_organique ? Math.round((orgUsage / yr.dotation_organique) * 1000) / 10 : null,
-      source: yr.usage_historique_organique != null ? 'historique' : 'calcule',
+      source: toutHod ? 'hod' : (janHod || sepHod) ? 'mixte' : yr.usage_historique_organique != null ? 'historique' : 'calcule',
+      retenues, retenues_source: retenuesConnues ? 'hod' : 'forfait', solde_reel: soldeReel,
+      jan_juin_source: janHod ? 'hod' : 'lucie', sep_dec_source: sepHod ? 'hod' : 'lucie',
+      // Ce que Lucie compte elle-même, et ce que HOD affiche : le comparatif.
+      lucie_jan_juin: calc.jan_juin, lucie_sep_dec: calc.sep_dec,
+      hod: hod ? { initiale: hod.initiale, pretees: hod.pretees, depassement: hod.depassement, gelees: hod.gelees,
+        corrections: hod.corrections, utilisable: hod.utilisable, jan_juin: hod.util_jan_juin, sep_dec: hod.util_sep_dec,
+        solde: hod.solde, releve_le: hod.releve_le } : null,
       // ── CE QUE LA DIRECTION CONSTATE, à côté de ce que Lucie calcule ────
       //
       // Le solde constaté ne corrige pas le calcul : il le CONFRONTE. L'écart
@@ -811,8 +839,8 @@ export function syntheseCivile() {
       // précisément l'information qu'on cherche.
       // Les deux moitiés de l'année civile, et ce qu'elles laissent.
       ...(() => {
-        const det = usagePotDetail(usageDB, y, 'organique');
-        const base = yr.dotation_utilisable ?? yr.dotation_organique;
+        const det = { ...usagePotDetail(usageDB, y, 'organique'), jan_juin: jan, sep_dec: sep };
+        const base = utilisable ?? yr.dotation_organique;
         return {
           usage_jan_juin: det.jan_juin,
           usage_sep_dec: det.sep_dec,
@@ -832,9 +860,9 @@ export function syntheseCivile() {
       // La consommation qu'implique le solde déclaré, pour la comparer à
       // celle que la base établit.
       usage_implique: yr.solde_constate == null ? null
-        : Math.round(((yr.dotation_utilisable ?? yr.dotation_organique) - yr.solde_constate) * 100) / 100,
+        : Math.round(((utilisable ?? yr.dotation_organique) - yr.solde_constate) * 100) / 100,
       ecart_encodage: yr.solde_constate == null ? null
-        : Math.round((((yr.dotation_utilisable ?? yr.dotation_organique) - yr.solde_constate)
+        : Math.round((((utilisable ?? yr.dotation_organique) - yr.solde_constate)
                       - orgUsage) * 100) / 100,
       notes: yr.notes,
       enveloppes: envYear,

@@ -250,12 +250,76 @@ function DotSectionSelect({ value, onChange }) {
 /* TOUTES LES ANNÉES CIVILES, CÔTE À CÔTE. Le calcul de la face Dotation, ligne par ligne : dotation, les deux moitiés de l'année civile (janvier-juin
    = Q2 de l'année scolaire d'avant, septembre-décembre = Q1 de la suivante), dépassements d'enveloppes, utilisées, FELSI (1 %,
    arrondi) + GIPS (40), solde réel, taux ; l'écart à l'année d'avant sur la dotation et sur les utilisées. */
+const PREMIERE_LUCIE = '2026-2027';
+
+/* LUCIE FACE À HOD. Pour chaque année civile relevée dans HOD (menu 55D) : les retenues de la Fédération, les deux moitiés de
+   l'année telles que HOD les compte et telles que Lucie les compte avec ses attributions, et les deux soldes. L'écart d'une
+   moitié = Lucie − HOD : négatif, des périodes que la Fédération compte et que Lucie n'a pas (ou pas encore) encodées. */
+function ComparatifHod({ lignes }) {
+  const rangs = lignes.filter(l => l.hod);
+  if (!rangs.length) return null;
+  const td = 'px-3 py-2 text-right tabular-nums whitespace-nowrap';
+  const ecartCase = (lucie, hod) => {
+    if (hod == null) return <td className={td}>—</td>;
+    const e = Math.round(((lucie || 0) - hod) * 100) / 100;
+    return <td className={td} style={{ color: Math.abs(e) >= 1 ? 'var(--c-attente)' : undefined }}>{Math.abs(e) < 1 ? '=' : `${sign(e)}${fmt(e)}`}</td>;
+  };
+  return (
+    <div className="carte overflow-hidden">
+      <EnteteCarte titre="Lucie face à HOD">
+        <BulleAide titre="Le comparatif" droite>Les chiffres HOD sont recopiés des écrans « Dotation et usage des périodes par année civile » (menu 55D). Les pots extérieurs (IE : BES, publics infra-scolarisés, cabinet…) sont tenus à part dans HOD et n’entrent pas ici.</BulleAide>
+      </EnteteCarte>
+      <div className="overflow-x-auto">
+        <Tableau className="!border-0 !rounded-none">
+          <TableauEntete>
+            <ThM>Année civile</ThM>
+            <ThM align="droite">Initiale</ThM>
+            <ThM align="droite">Prêtées</ThM>
+            <ThM align="droite">Dépass. N−1</ThM>
+            <ThM align="droite">Gelées</ThM>
+            <ThM align="droite">Corrections</ThM>
+            <ThM align="droite">Utilisable</ThM>
+            <ThM align="droite">Janv. – juin HOD</ThM>
+            <ThM align="droite">Lucie − HOD</ThM>
+            <ThM align="droite">Sept. – déc. HOD</ThM>
+            <ThM align="droite">Lucie − HOD</ThM>
+            <ThM align="droite">Solde HOD</ThM>
+            <ThM align="droite">Solde Lucie</ThM>
+          </TableauEntete>
+          <tbody>
+            {rangs.map(l => {
+              const h = l.hod;
+              const v = n => (n ? fmt(n) : <span className="text-gray-300">—</span>);
+              return (
+                <tr key={l.annee_civile} className="ligne-maison">
+                  <td className="px-3 py-2 font-semibold">{l.annee_civile}</td>
+                  <td className={td}>{fmt(h.initiale)}</td>
+                  <td className={td}>{v(h.pretees)}</td>
+                  <td className={td}>{v(h.depassement)}</td>
+                  <td className={td}>{v(h.gelees)}</td>
+                  <td className={td}>{v(h.corrections)}</td>
+                  <td className={`${td} font-semibold`}>{fmt(h.utilisable)}</td>
+                  <td className={td}>{fmt(h.jan_juin)}</td>
+                  {ecartCase(l.lucie_jan_juin, h.jan_juin)}
+                  <td className={td}>{fmt(h.sep_dec)}</td>
+                  {ecartCase(l.lucie_sep_dec, h.sep_dec)}
+                  <td className={`${td} font-semibold`}>{sign(h.solde)}{fmt(h.solde)}</td>
+                  <td className={`${td} font-semibold`}>{sign(l.solde_reel)}{fmt(l.solde_reel)}</td>
+                </tr>);
+            })}
+          </tbody>
+        </Tableau>
+      </div>
+      <p className="text-mention text-slate-500 px-4 py-2 m-0">« Lucie − HOD » : ce que Lucie compte avec ses attributions, moins ce que HOD affiche ; « = » à moins d’une période. Une moitié d’année tenue dans HOD alors que la Fédération ne l’a pas encore encodée (septembre – décembre 2026) vaut 0 dans HOD : le solde HOD est alors provisoire.</p>
+    </div>);
+}
+
 function DotationAnnees({ civil, selYear, onChoisir }) {
   const lignes = (civil || []).map((y, i, t) => {
     const felsi = Math.round((y.dotation_organique || 0) * 0.01);
     const avant = i > 0 ? t[i - 1] : null;
     const evol = (a, b) => (a != null && b ? Math.round((a - b) / b * 1000) / 10 : null);
-    return { ...y, felsi, solde_reel: (y.solde_organique ?? 0) - felsi - 40,
+    return { ...y, felsi, solde_reel: y.solde_reel ?? ((y.solde_organique ?? 0) - felsi - 40),
       d_dot: evol(y.dotation_organique, avant?.dotation_organique), d_usage: evol(y.usage_organique, avant?.usage_organique) };
   });
   if (!lignes.length) return <div className="text-gray-400 py-12 text-center">Aucune année civile encodée</div>;
@@ -278,7 +342,7 @@ function DotationAnnees({ civil, selYear, onChoisir }) {
               <ThM align="droite">Sept. – déc.</ThM>
               <ThM align="droite">Dépassements</ThM>
               <ThM align="droite">Utilisées</ThM>
-              <ThM align="droite">FELSI + GIPS</ThM>
+              <ThM align="droite">Retenues</ThM>
               <ThM align="droite">Solde réel</ThM>
               <ThM>Taux</ThM>
             </TableauEntete>
@@ -288,13 +352,13 @@ function DotationAnnees({ civil, selYear, onChoisir }) {
                 return (
                   <tr key={l.annee_civile} className={`ligne-maison cursor-pointer ${l.annee_civile === selYear ? 'ligne-active' : ''}`} onClick={() => onChoisir(l.annee_civile)}>
                     <td className="px-3 py-2 font-semibold whitespace-nowrap">{l.annee_civile}
-                      {l.source === 'historique' && <span className="ml-2 text-mention text-slate-500">historique</span>}</td>
+                      {l.source !== 'calcule' && <span className="ml-2 text-mention text-slate-500">{l.source === 'hod' ? 'HOD' : l.source === 'mixte' ? 'HOD + Lucie' : 'historique'}</span>}</td>
                     <td className={td}>{fmt(l.dotation_organique)}<div>{ecart(l.d_dot)}</div></td>
                     <td className={td}>{fmt(l.usage_jan_juin)}</td>
                     <td className={td}>{fmt(l.usage_sep_dec)}</td>
                     <td className={td}>{l.dot_total ? fmt(l.dot_total) : <span className="text-gray-300">—</span>}</td>
                     <td className={`${td} font-semibold`}>{fmt(l.usage_organique)}<div>{ecart(l.d_usage)}</div></td>
-                    <td className={`${td} text-slate-500`}>−{fmt(l.felsi + 40)}</td>
+                    <td className={`${td} text-slate-500`} title={l.retenues_source === 'hod' ? 'Retenues de la Fédération (HOD) : prêtées, dépassement, gelées, corrections' : 'Estimation : FELSI 1 % + GIPS 40'}>−{fmt(l.retenues ?? l.felsi + 40)}{l.retenues_source === 'forfait' && <span className="text-mention"> est.</span>}</td>
                     <td className={`${td} font-semibold`} style={{ color: l.solde_reel < 0 ? 'var(--c-refuse)' : undefined }}>{sign(l.solde_reel)}{fmt(l.solde_reel)}</td>
                     <td className="px-3 py-2 min-w-[160px]">
                       <div className="flex items-center gap-2">
@@ -309,8 +373,9 @@ function DotationAnnees({ civil, selYear, onChoisir }) {
             </tbody>
           </Tableau>
         </div>
-        <p className="text-mention text-slate-500 px-4 py-2 m-0">Janvier – juin = second quadrimestre de l’année scolaire qui finit ; septembre – décembre = premier quadrimestre de celle qui commence (engagé, encore mouvant pour l’année en cours). Solde réel = dotation − utilisées − FELSI (1 %) − GIPS (40). Sous chaque chiffre, l’écart à l’année d’avant.</p>
+        <p className="text-mention text-slate-500 px-4 py-2 m-0">Janvier – juin = second quadrimestre de l’année scolaire qui finit ; septembre – décembre = premier quadrimestre de celle qui commence (engagé, encore mouvant pour l’année en cours). Retenues = celles de la Fédération (dotation initiale − dotation utilisable, HOD) quand elles sont connues, sinon l’estimation FELSI (1 %) + GIPS (40), marquée « est. ». Solde réel = dotation − retenues − utilisées. Avant {PREMIERE_LUCIE}, les périodes utilisées sont celles de HOD. Sous chaque chiffre, l’écart à l’année d’avant.</p>
       </div>
+      <ComparatifHod lignes={lignes} />
       <div className="carte overflow-hidden">
         <EnteteCarte titre="Dotation et périodes utilisées" />
         <div className="p-4" style={{ height: 280 }}>
@@ -955,8 +1020,9 @@ export default function Pilotage({ vue = 'tout' }) {
     const d = selectedData;
     const felsi     = Math.round(d.dotation_organique * 0.01);
     const gips      = 40;
-    const charges   = felsi + gips;
-    const soldeReel = d.solde_organique - charges;
+    const parHod    = d.retenues_source === 'hod';
+    const charges   = d.retenues ?? (felsi + gips);
+    const soldeReel = d.solde_reel ?? (d.solde_organique - charges);
 
     return (
       <div className="space-y-5">
@@ -975,11 +1041,11 @@ export default function Pilotage({ vue = 'tout' }) {
               <ChiffreEtat forme="nombre" etat={d.dot_total > 0 ? 'surveiller' : 'neutre'} valeur={fmt(d.usage_organique)}
                 libelle={d.dot_total > 0 ? `utilisées · ${fmt(d.dot_total)} de dépassement` : 'utilisées'}
                 aide="Les périodes attribuées au contrat IIP, hors congé, pondérées par niveau (supérieur × 1,5 ; secondaire supérieur × 1,25), sur l’année civile, plus les dépassements des enveloppes extérieures." />
-              <ChiffreEtat forme="nombre" valeur={`−${fmt(charges)}`} libelle={`FELSI ${fmt(felsi)} + GIPS ${gips}`}
-                aide="FELSI = 1 % de la dotation organique, arrondi ; GIPS = 40 périodes. Retenues sur la dotation avant le solde réel." />
+              <ChiffreEtat forme="nombre" valeur={`−${fmt(charges)}`} libelle={parHod ? 'retenues de la Fédération (HOD)' : `FELSI ${fmt(felsi)} + GIPS ${gips} (estimation)`}
+                aide={parHod ? 'Dotation initiale − dotation utilisable de HOD : périodes prêtées, dépassement de l’année précédente, périodes gelées et corrections.' : 'Tant que la Fédération n’a pas posé ses retenues : FELSI = 1 % de la dotation organique, arrondi ; GIPS = 40 périodes.'} />
               <ChiffreEtat forme="nombre" etat={soldeReel < 0 ? 'corriger' : 'reussi'} valeur={`${sign(soldeReel)}${fmt(soldeReel)}`}
                 libelle={soldeReel < -200 ? 'solde réel · pénalité ×1,5' : 'solde réel'}
-                aide="Dotation organique − périodes utilisées − charges fixes (FELSI + GIPS). Au-delà de 200 périodes de dépassement, la pénalité de 1,5 s’applique." />
+                aide="Dotation organique − retenues − périodes utilisées. Au-delà de 200 périodes de dépassement, la pénalité de 1,5 s’applique." />
               <ChiffreEtat forme="nombre" etat={tonDotation(d.pct_organique).etat === 'reussi' ? 'neutre' : tonDotation(d.pct_organique).etat}
                 valeur={pct(d.pct_organique)} libelle="taux" aide="Périodes utilisées ÷ dotation organique." />
             </RangeeChiffres>
