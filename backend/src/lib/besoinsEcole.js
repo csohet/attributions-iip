@@ -181,8 +181,9 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
     compteurs.set(id, c);
   };
   const ecartes = new Set(exclus || []);
-  const gens = db.prepare(`SELECT p.utilisateur_id id, u.nom_complet nom, u.email FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
+  const gens = db.prepare(`SELECT p.utilisateur_id id, p.fraction, u.nom_complet nom, u.email FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
     WHERE p.actif = 1 ORDER BY u.nom_complet`).all();
+  const recups = new Map();   // uid → lundis où la personne récupère un jour
   const avant = new Map(gens.map(g => [g.id, anneeDe(g.id, annee).map(s => ({ lundi: s.lundi, statut: s.statut, minutes: s.minutes }))]));
   const aFaire = besoins(annee).jours_examen.filter(j => !j.couvert && !j.passe);
   let sortie = null;
@@ -206,7 +207,10 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
               apres: `${c.apres?.debut}–${c.apres?.fin}`, au_solde: sim.au_solde, compensees: (sim.compensees || []).map(x => x.lundi), recupere: s.recupere });
           });
         })();
-        for (const pp of parPersonne) compter(pp.uid, j.date, /21:30$/.test(pp.apres));
+        for (const pp of parPersonne) {
+          compter(pp.uid, j.date, /21:30$/.test(pp.apres));
+          if (pp.recupere) { const l = lundiDe(j.date); recups.set(pp.uid, new Set([...(recups.get(pp.uid) || []), l])); }
+        }
         jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, personnes: parPersonne, signale, couvert: p.couvert, reste: p.reste });
       } catch (e) {
         jours.push({ date: j.date, epreuves: j.epreuves, trous: j.trous, impossible: e.message });
@@ -218,10 +222,11 @@ export function relaisAnnee(annee, { ecrire = false, exclus = [], user = null, n
       let serie = 0, plusLongue = 0;
       for (const x of semaines) { serie = x.statut === 'travail' ? serie + 1 : 0; plusLongue = Math.max(plusLongue, serie); }
       const c = compteurs.get(g.id) || { relais: 0, soirs: 0, samedis: 0 };
-      return { uid: g.id, nom: g.nom || g.email, semaines, change: semaines.some(s => s.avant !== s.apres), ...c, serie_sans_conge: plusLongue,
+      for (const x of semaines) x.recup = !!recups.get(g.id)?.has(x.lundi);
+      return { uid: g.id, nom: g.nom || g.email, fraction: Number(g.fraction) || 1, semaines, change: semaines.some(s => s.avant !== s.apres), ...c, serie_sans_conge: plusLongue,
         semaines_touchees: semaines.filter(s => s.avant !== s.apres).length,
         total_avant: semaines.reduce((t, s) => t + s.avant, 0), total_apres: semaines.reduce((t, s) => t + s.apres, 0) };
-    }).filter(p => p.change);
+    });
     sortie = { jours, personnes, ecrit: ecrire, strategie,
       resume: { a_couvrir: aFaire.length, couverts: jours.filter(x => x.personnes && x.couvert).length,
         partiels: jours.filter(x => x.personnes && !x.couvert).length, impossibles: jours.filter(x => x.impossible).length,

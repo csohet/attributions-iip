@@ -4,7 +4,8 @@
    la plus longue série de semaines travaillées sans congé, les semaines chargées, la semaine la plus lourde, l'année face au dû.
    Lu de GET /api/temps-travail/equipe-annee (anneeEquipe, lib/tempsTravail.js). Rien ne s'écrit ici. */
 import { useEffect, useState } from 'react';
-import { Encadre, EnteteCarte, PastilleEtat } from './ui.jsx';
+import { Encadre } from './ui.jsx';
+import FicheBienEtre from './FicheBienEtre.jsx';
 
 const hm = m => { m = Math.round(m || 0); return `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`; };
 const court = l => { const [, mo, j] = String(l).split('-'); return `${Number(j)}/${Number(mo)}`; };
@@ -61,26 +62,11 @@ export default function AnneeDeChacun({ api }) {
     .sort((a, b) => b.r.plusLongue - a.r.plusLongue || a.p.nom.localeCompare(b.p.nom));
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-4 text-mention text-slate-500">
-        <span><i className="inline-block w-3.5 h-3 align-[-1px] mr-1" style={{ background: 'color-mix(in srgb, var(--c-reussi) 22%, white)' }} />congé</span>
-        <span><i className="inline-block w-3.5 h-3 rounded-sm align-[-1px] mr-1" style={{ background: 'color-mix(in srgb, var(--c-principal, #16406A) 55%, white)' }} />semaine ordinaire</span>
-        <span><i className="inline-block w-3.5 h-3 rounded-sm align-[-1px] mr-1" style={{ background: 'var(--c-attente)' }} />chargée (plus de 2 h au-dessus de la référence)</span>
-        <span><i className="inline-block w-3.5 h-3 rounded-sm align-[-1px] mr-1" style={{ background: 'var(--c-disponible)' }} />allégée</span>
-        <span>pointillé : heures de référence</span>
+      <div className="carte overflow-hidden">
+        {gens.map(({ p }) => (
+          <FicheBienEtre key={p.id} nom={p.nom} fraction={p.fraction} sous={`${Math.round((Number(p.fraction) || 1) * 100)} %`}
+            semaines={p.semaines.map(x => ({ lundi: x.lundi, statut: x.statut, apres: x.reel ?? x.prevu }))} />))}
       </div>
-      {gens.map(({ p, r }) => (
-        <section key={p.id} className="carte overflow-hidden">
-          <EnteteCarte titre={p.nom} sous={`${Math.round((Number(p.fraction) || 1) * 100)} % · référence ${hm(r.ref)} par semaine · année : ${hm(p.reel)} pour ${hm(p.du)} dues`} />
-          <div className="px-4 pt-3 pb-2 flex flex-wrap gap-2">
-            <PastilleEtat etat="reussi">{r.conges} semaines de congé</PastilleEtat>
-            <PastilleEtat etat={r.plusLongue > SERIE_ALERTE ? 'corriger' : r.plusLongue > SERIE_ATTENTION ? 'surveiller' : 'neutre'}>
-              {r.plusLongue} semaines d’affilée sans congé{r.debutLongue ? ` (dès le ${court(r.debutLongue)})` : ''}</PastilleEtat>
-            <PastilleEtat etat={r.chargees > 8 ? 'corriger' : r.chargees > 4 ? 'surveiller' : 'neutre'}>{r.chargees} semaine(s) chargée(s)</PastilleEtat>
-            {r.lourde && <PastilleEtat etat="neutre">la plus lourde : {hm(r.lourde.reel ?? r.lourde.prevu)} (sem. du {court(r.lourde.lundi)})</PastilleEtat>}
-            {p.reel !== p.du && <PastilleEtat etat="surveiller">{p.reel > p.du ? `${hm(p.reel - p.du)} de plus que dû` : `${hm(p.du - p.reel)} à replacer`}</PastilleEtat>}
-          </div>
-          <div className="px-4 pb-3"><Barres p={p} r={r} /></div>
-        </section>))}
       {!gens.length && <p className="text-sm text-slate-500">Aucune année préparée pour cette période.</p>}
     </div>
   );

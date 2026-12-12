@@ -1,6 +1,7 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 import BarresAnnee from './BarresAnnee.jsx';
 import SemaineAvantApres from './SemaineAvantApres.jsx';
+import FicheBienEtre from './FicheBienEtre.jsx';
 import { useEffect, useState } from 'react';
 import { EnteteCarte, Encadre, Fenetre, ListeEtats, LigneEtat, PastilleEtat } from './ui.jsx';
 import { informer } from '../lib/dialogue.jsx';
@@ -127,6 +128,7 @@ export default function BesoinsEcole({ api, onChange }) {
             </>}>
             <div className="space-y-4">
               <Comparaison plans={plans} choix={choix} setChoix={setChoix} />
+              <AnneeEquipe P={annee} />
               <div className="intertitre">Le détail du plan {choix}</div>
               <table className="w-full text-second">
                 <thead><tr className="tab-entete"><th className="w-8"></th><th className="text-left px-2 py-1.5">Jour</th><th className="text-left px-2 py-1.5">Relais proposé</th><th className="text-left px-2 py-1.5">À savoir</th></tr></thead>
@@ -153,10 +155,10 @@ export default function BesoinsEcole({ api, onChange }) {
                     </tr>))}
                 </tbody>
               </table>
-              {annee.personnes.length > 0 && (
+              {annee.personnes.some(p => p.change) && (
                 <div className="space-y-3">
                   <div className="intertitre">L’année de chaque personne, semaine par semaine</div>
-                  {annee.personnes.map(p => (
+                  {annee.personnes.filter(p => p.change).map(p => (
                     <div key={p.uid}>
                       <div className="text-second mb-1"><b>{p.nom}</b> · {hm(p.total_avant)} → {hm(p.total_apres)} sur l’année</div>
                       <BarresAnnee semaines={p.semaines} />
@@ -231,6 +233,24 @@ function Comparaison({ plans, choix, setChoix }) {
               <td className="px-2 py-1 text-right tabular-nums border-l border-slate-200">{b.relais}</td><td className="px-2 py-1 text-right tabular-nums">{b.soirs}</td><td className="px-2 py-1 text-right tabular-nums">{b.samedis}</td></tr>); })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/* L'ANNÉE DU PLAN, AVANT D'APPLIQUER (Charles, 12 décembre 2026 : « une ligne par membre du personnel, les semaines plus chargées et
+   moins chargées, et les récupérations en violet »). Une ligne par personne, un bâton par semaine à la hauteur de ses heures après le
+   plan : congé vert pâle, chargée (plus de 2 h au-dessus de la référence) orange, allégée (plus de 2 h en dessous) bleu, ordinaire
+   gris bleu, semaine où l'on récupère un jour violet ; une semaine que le plan change est cerclée. À droite, les comptes. */
+function AnneeEquipe({ P }) {
+  if (!P.personnes.length) return null;
+  return (
+    <div className="space-y-1">
+      <div className="intertitre">L’année du plan {P.strategie}, personne par personne</div>
+      <div className="carte overflow-hidden">
+        {P.personnes.map(p => (
+          <FicheBienEtre key={p.uid} nom={p.nom} fraction={p.fraction} soirs={p.soirs}
+            semaines={p.semaines.map(x => ({ lundi: x.lundi, statut: x.statut, apres: x.apres, avant: x.avant, recup: x.recup }))} />))}
+      </div>
     </div>
   );
 }
