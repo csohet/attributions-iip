@@ -127,8 +127,7 @@ export default function BesoinsEcole({ api, onChange }) {
                 {enCours ? 'Calcul…' : `Appliquer le plan ${choix} (${annee.resume.couverts + annee.resume.partiels} relais)`}</button>
             </>}>
             <div className="space-y-4">
-              <Comparaison plans={plans} choix={choix} setChoix={setChoix} />
-              <AnneeEquipe P={annee} />
+              <Comparaison plans={plans} choix={choix} setChoix={setChoix} milieu={<AnneeEquipe P={annee} />} />
               <div className="intertitre">Le détail du plan {choix}</div>
               <table className="w-full text-second">
                 <thead><tr className="tab-entete"><th className="w-8"></th><th className="text-left px-2 py-1.5">Jour</th><th className="text-left px-2 py-1.5">Relais proposé</th><th className="text-left px-2 py-1.5">À savoir</th></tr></thead>
@@ -200,7 +199,7 @@ export default function BesoinsEcole({ api, onChange }) {
 
 /* LA COMPARAISON DES DEUX PLANS : A = ceux qui travaillent déjà ce jour-là (le moins de changements) ; B = le roulement équitable
    (soirées et relais répartis). Les chiffres de l'année, puis, par personne : relais, soirées, samedis, semaines touchées. */
-function Comparaison({ plans, choix, setChoix }) {
+function Comparaison({ plans, choix, setChoix, milieu = null }) {
   const { A, B } = plans;
   const L = (k, f) => <tr className="ligne-maison"><td className="px-2 py-1">{k}</td><td className={`px-2 py-1 text-right tabular-nums ${choix === 'A' ? 'font-semibold' : ''}`}>{f(A)}</td><td className={`px-2 py-1 text-right tabular-nums ${choix === 'B' ? 'font-semibold' : ''}`}>{f(B)}</td></tr>;
   const gens = [...new Map([...A.personnes, ...B.personnes].map(p => [p.uid, p.nom])).entries()];
@@ -213,6 +212,8 @@ function Comparaison({ plans, choix, setChoix }) {
         {[['A', 'A — le moins de changements'], ['B', 'B — le roulement équitable']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => setChoix(k)} className={`bouton ${choix === k ? 'bouton-fort' : ''}`}>{l}</button>))}
       </div>
+      {milieu}
+      <div className="intertitre">Les deux plans en chiffres</div>
       <table className="w-full text-second">
         <thead><tr className="tab-entete"><th className="text-left px-2 py-1.5"></th><th className="text-right px-2 py-1.5">Plan A</th><th className="text-right px-2 py-1.5">Plan B</th></tr></thead>
         <tbody>
@@ -220,6 +221,7 @@ function Comparaison({ plans, choix, setChoix }) {
           {L('Couverts en partie', P => P.resume.partiels)}
           {L('Sans relais possible', P => P.resume.impossibles)}
           {L('Avec un point signalé', P => P.resume.signales)}
+          {L('Jours où le roulement a dû reprendre le plan A', P => P.resume.replis || 0)}
           {L('Semaines retouchées (toute l’équipe)', P => P.personnes.reduce((t, p) => t + (p.semaines_touchees || 0), 0))}
           {L('Écart de soirées entre le plus et le moins chargé', P => ecart(P))}
         </tbody>
