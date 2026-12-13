@@ -234,12 +234,12 @@ export default function Communication() {
           : <div className="carte overflow-hidden">
               {envois.map(m => (
                 <button key={m.id} type="button" onClick={() => ouvrir(m.id)}
-                  className="w-full text-left px-3 py-2 border-t border-slate-100 first:border-t-0 flex items-center gap-3 hover:bg-slate-50">
+                  className="relative w-full text-left pl-3 pr-4 py-2 border-t border-slate-100 first:border-t-0 flex items-center gap-3 hover:bg-slate-50">
                   <span className="min-w-0 flex-1">
                     <span className={`text-sm font-medium ${m.retire_le ? 'line-through text-slate-400' : ''}`}>{m.titre}</span>
                     <span className="block text-mention text-slate-500">{heure(m.envoye_le)} · {m.cree_par} · {m.resume_cible}{m.canal_email ? ' · copie courriel' : ''}{m.retire_le ? ` · retiré par ${m.retire_par}` : ''}</span>
                   </span>
-                  <span className="w-1.5 self-stretch rounded-full flex-none" style={{ background: IMPORTANCES_MESSAGE[m.importance || 'info']?.couleur }} title={IMPORTANCES_MESSAGE[m.importance || 'info']?.libelle} />
+                  <span aria-hidden="true" className="absolute right-0 top-0 bottom-0 w-[3px]" style={{ background: IMPORTANCES_MESSAGE[m.importance || 'info']?.couleur }} title={IMPORTANCES_MESSAGE[m.importance || 'info']?.libelle} />
                   <span className="text-second tabular-nums whitespace-nowrap flex items-center gap-1" style={{ color: m.lus === m.nb ? VERT : undefined }}>
                     <IconCheck size={14} style={{ color: VERT }} /> {m.lus}/{m.nb} lu{m.lus > 1 ? 's' : ''}
                     {m.accuse_demande ? <> · <IconChecks size={14} style={{ color: VERT }} /> {m.accuses} confirmé{m.accuses > 1 ? 's' : ''}</> : null}
