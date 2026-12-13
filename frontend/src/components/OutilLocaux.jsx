@@ -92,15 +92,18 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const chargerLocaux = () => appel('locaux').then(setLoc);
   useEffect(() => {
     setH(null); setErreur(null);
-    if (!simulationId && !jeton) return;   // aucune période encore : l'étape 1 seule
-    Promise.all([appel('horaire').then(setH), chargerLocaux(), appel('besoins').then(r => { setBes(new Map(r.besoins.map(b => [b.cle, b]))); setUes(r.ues || {}); setRs(r); })])
-      .catch(e => setErreur(e.message));
+    // PAS DE SIMULATION OBLIGATOIRE (Charles : « on n'est plus en mode simulation ») : les locaux, les plans, les sections et les besoins
+    // vivent sans elle ; seul ce qui lit l'horaire d'Hyperplanning (contrôler, placer, retoucher, valider) l'attend.
+    const lus = [chargerLocaux(), appel('besoins').then(r => { setBes(new Map(r.besoins.map(b => [b.cle, b]))); setUes(r.ues || {}); setRs(r); })];
+    if (simulationId || jeton) lus.push(appel('horaire').then(setH));
+    Promise.all(lus).catch(e => setErreur(e.message));
   }, [simulationId, jeton]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const effectifs = useMemo(() => effectifsParLigne(donnees), [donnees]);
   const formations = useMemo(() => formationsParLigne(donnees), [donnees]);
   const defauts = useMemo(() => (h && loc ? controler(h, loc.locaux, bes, effectifs, presents) : []), [h, loc, bes, effectifs, presents]);
-  const ecriture = !!h?.ecriture;
+  const avecHoraire = !!(simulationId || jeton);
+  const ecriture = h ? !!h.ecriture : !pub && !!loc;   // sans horaire, lire les locaux suppose déjà le droit de les gérer
   const valide = h?.etat?.etat === 'valide';
   const incomplets = (loc?.locaux || []).filter(x => x.dans_horaire && x.places == null).length;
   const seancesEnDefaut = new Set(defauts.filter(d => d.problemes.some(p => p.code !== 'inconnu')).map(d => d.l.k)).size;
@@ -114,7 +117,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
     { cle: 'placer', libelle: 'Placer', detail: 'La proposition : le strict nécessaire' },
     { cle: 'horaire', libelle: 'Retoucher', detail: 'Grille du campus, agenda d’une salle' },
     { cle: 'valider', libelle: 'Valider et sortir', compte: actifs || null, etatCompte: valide ? 'reussi' : 'neutre', detail: 'Le registre, la validation, le fichier pour Hyperplanning' },
-  ].map(e => ({ ...e, desactive: e.cle !== 'periode' && (!h || !loc) }));
+  ].map(e => ({ ...e, desactive: e.cle !== 'periode' && !loc }));
 
   const majHoraire = j => { if (j.horaire) setH(x => ({ ...j.horaire, ecriture: x?.ecriture ?? j.horaire.ecriture })); if (j.donnees) onDonnees?.(j.donnees); };
 
@@ -123,9 +126,11 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       <div className="overflow-x-auto pb-1"><TrainEtapes etapes={ETAPES} choisie={etape} onChoisir={setEtape} /></div>
       {erreur && etape !== 'periode' && <Encadre etat="corriger">{erreur}</Encadre>}
       {etape === 'periode' && etapePeriode}
-      {etape !== 'periode' && !h && !erreur && <p className="text-sm text-slate-500">Chargement de l’horaire…</p>}
-      {h && loc && etape === 'locaux' && <EtapeLocaux donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
-      {h && loc && etape === 'cours' && <EtapeCours h={h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
+      {etape !== 'periode' && !erreur && (avecHoraire ? !h : !loc) && <p className="text-sm text-slate-500">Chargement…</p>}
+      {!avecHoraire && loc && ['controler', 'placer', 'horaire', 'valider'].includes(etape) && <Encadre etat="neutre">
+        Cette étape lit l’horaire d’Hyperplanning (qui occupe quelle salle, quand). Il n’est pas encore déposé : déposez son export à l’étape « La période ». Les locaux, les plans, les sections et les besoins des cours se règlent sans lui.</Encadre>}
+      {loc && etape === 'locaux' && <EtapeLocaux donnees={donnees} loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
+      {loc && etape === 'cours' && <EtapeCours h={h || { lignes: [] }} sansHoraire={!h} ues={ues} rs={rs} setRs={setRs} formations={formations} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
       {h && loc && etape === 'controler' && <EtapeControler defauts={defauts} presents={presents} setPresents={setPresents} donnees={donnees} simulationId={simulationId} allerA={setEtape} />}
       {h && loc && etape === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
         poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); setEtape('valider'); } catch (e) { setErreur(e.message); } }} />}
@@ -195,7 +200,7 @@ function placeDuLocal(x) {
 
 function EtapeLocaux({ donnees, loc, ecriture, appel, recharger, setErreur }) {
   const [face, setFace] = useState('liste');   // la liste des locaux, ou les plans des bâtiments
-  const [filtre, setFiltre] = useState('horaire');
+  const [filtre, setFiltre] = useState(() => (loc.locaux.some(x => x.dans_horaire) ? 'horaire' : 'tous'));
   const [q, setQ] = useState('');
   const fichier = useRef(null);
   const [nouveau, setNouveau] = useState(false);
@@ -615,7 +620,7 @@ function EditeurRattachements({ cours, ues, rs, setRs, appel, setErreur, onFerme
     </div>);
 }
 
-function EtapeCours({ h, ues, rs, setRs, formations, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
+function EtapeCours({ h, sansHoraire = false, ues, rs, setRs, formations, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
   const [q, setQ] = useState('');
   const [filtre, setFiltre] = useState('tous');
   const fichier = useRef(null);
@@ -667,6 +672,7 @@ function EtapeCours({ h, ues, rs, setRs, formations, bes, setBes, effectifs, pre
   };
   return (
     <div className="space-y-3">
+      {sansHoraire && <Encadre etat="neutre">L’horaire d’Hyperplanning n’est pas encore déposé : les cours de l’horaire apparaîtront avec lui. Les sections, leurs rattachements et l’import des besoins fonctionnent déjà.</Encadre>}
       <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
         <div className="segments flex-none" role="group" aria-label="Quels cours">
           {[['tous', 'Tous'], ['besoin', 'Avec un besoin'], ['sans', 'Sans effectif']].map(([v, l]) => <button key={v} type="button" aria-pressed={filtre === v} onClick={() => setFiltre(v)}>{l}</button>)}
