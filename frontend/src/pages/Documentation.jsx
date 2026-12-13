@@ -184,7 +184,7 @@ export default function Documentation() {
               actif: vue === 'aide', onClick: () => setVue('aide') },
             ...(voitConventions ? [{ key: 'conventions', label: 'Conventions', icon: IconWritingSign,
               actif: vue === 'conventions', onClick: () => setVue('conventions') }] : []),
-            ...(ecrit ? [{ key: 'ecrits', label: 'Mes écrits → Communiquer', icon: IconFileText,
+            ...(ecrit ? [{ key: 'ecrits', label: 'Mes écrits → Communication', icon: IconFileText,
               actif: false, onClick: () => navigate('/communiquer?onglet=ecrits') }] : []),
           ]},
           ...(vue === 'ecrits' ? [{ label: 'Mes écrits', items: [

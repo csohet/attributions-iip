@@ -592,7 +592,7 @@ function ProtectedLayout({ children }) {
     // et les finances ne s'y montrent qu'à qui en a le droit.
     ['/gestion',       'Gestion',         ICONE_AXE.gestion,  ['pilotage', 'dotation']],
     // COMMUNIQUER : ce qui part de l'école (messages, écrits, envois). Ouvert par le rôle seulement.
-    ['/communiquer',   'Communiquer',     ICONE_AXE.communiquer, null, ROLES_COMMUNIQUER, true],
+    ['/communiquer',   'Communication',     ICONE_AXE.communiquer, null, ROLES_COMMUNIQUER, true],
   ];
 
   /* UN PROFESSEUR LIT LE NOM DE CHAQUE ENTRÉE. La barre ne nommait que l'axe ouvert ; « Ma fiche » n'était

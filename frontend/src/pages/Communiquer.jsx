@@ -111,7 +111,7 @@ export default function Communiquer() {
   const attente = <div className="p-6 text-sm text-slate-400">Chargement…</div>;
   return (
     <>
-      <Axe titre="Communiquer" icone={ICONE_AXE.communiquer} question="« Qu’est-ce qui part de l’école, et vers qui ? »"
+      <Axe titre="Communication" icone={ICONE_AXE.communiquer} question="« Qu’est-ce qui part de l’école, et vers qui ? »"
         ongletInitial={params.get('onglet') || undefined}
         ordreRail={[['ecrire', 'parti', 'ecrits'], ['personnel', 'carnet'], ['courriels']]}
         onglets={[
