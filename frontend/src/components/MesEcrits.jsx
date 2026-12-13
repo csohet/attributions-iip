@@ -744,7 +744,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
                 {/* LE QR DANS LA COLONNE DU LOGO (« Ilya Prigogine », du I au e), « Répondre » au filet fin. */}
                 <div className="flex items-start mb-8">
                   {qr && <div className="flex-none leading-tight" style={{ marginLeft: `${colonne.decalage}mm`, width: `${colonne.largeur}mm`, fontSize: '10.4px', fontWeight: 500, letterSpacing: '.02em', color: '#16406A' }}>
-                    <img src={qr} alt="QR de réponse" className="block" style={{ width: `${colonne.largeur}mm`, height: `${colonne.largeur}mm`, marginBottom: '1.2mm' }} />
+                    <img src={qr} alt="QR de réponse" className="block" style={{ width: `${Math.min(colonne.largeur, 20)}mm`, height: `${Math.min(colonne.largeur, 20)}mm`, marginBottom: '1.2mm' }} />
                     <span className="flex items-center gap-1.5 whitespace-nowrap">Répondre<span className="flex-1" style={{ minWidth: '2mm', borderTop: '0.8px solid #16406A' }} /></span></div>}
                   <div className={`ml-auto w-[48%] text-[13px] whitespace-pre-line ${zone}`} onClick={() => setReglages(true)}>{champs.destinataire || vide('Destinataire — cliquez pour le choisir')}</div>
                 </div>
