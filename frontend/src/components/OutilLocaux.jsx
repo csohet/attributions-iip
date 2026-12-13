@@ -390,6 +390,20 @@ function EditeurRattachements({ cours, ues, rs, setRs, appel, setErreur, onFerme
     if (sec === '+') { sec = await saisir('Le nom de la section (ex. Ergothérapie)'); if (!sec?.trim()) return; }
     rattacher([...choisies].map(k => formations.find(f => f.k === k)?.libelle).filter(Boolean), sec.trim());
   };
+  // Créer des sections dans un type : un nom, ou plusieurs séparés par « ; » (ex. les spécialisations de la HELB d'un coup).
+  // Avec des formations choisies : une seule section, qui les reçoit.
+  const creerSections = async type => {
+    const t = type === '—' ? '' : type;
+    if (choisies.size) {
+      const sec = (await saisir(`Le nom de la section qui reçoit les ${choisies.size} formation(s)${t ? ` (type « ${t} »)` : ''}`))?.trim(); if (!sec) return;
+      const libs = [...choisies].map(k => formations.find(f => f.k === k)?.libelle).filter(Boolean);
+      if (await geste({ quoi: 'rattacher', libelles: libs, section: sec }) && t) await geste({ quoi: 'sections', noms: [sec], type: t });
+      return;
+    }
+    const r = await saisir(`Le nom de la nouvelle section${t ? ` (type « ${t} »)` : ''} — plusieurs à la fois : séparez-les par « ; »`);
+    const noms = [...new Set(String(r || '').split(/[;\n]/).map(x => x.trim()).filter(Boolean))];
+    if (noms.length) geste({ quoi: 'sections', noms, type: t });
+  };
   const basculer = k => setChoisies(x => { const n = new Set(x); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const cocher = sec => setTuiles(x => { const n = new Set(x); if (n.has(sec)) n.delete(sec); else n.add(sec); return n; });
 
@@ -583,9 +597,10 @@ function EditeurRattachements({ cours, ues, rs, setRs, appel, setErreur, onFerme
               {t !== '—' && <MenuType t={t} geste={geste} />}
             </div>
             {secs.map(tuile)}
-            {t === '—' && <div data-lien-s="+" onPointerDown={e => appui({ t: 's', id: '+' }, e)} onClick={() => choisies.size && deposer('+')}
-              className="rounded-carte border border-dashed px-3 py-2 cursor-pointer select-none touch-none text-slate-500 flex items-center gap-1" style={bord(vise('s', '+'))}>
-              <IconPlus size={15} /> Nouvelle section</div>}
+            {/* NOUVELLES SECTIONS DANS CE TYPE : une ou plusieurs (séparées par « ; »), vides ou avec les formations choisies. */}
+            <div data-lien-s={t === '—' ? '+' : undefined} onPointerDown={e => t === '—' && appui({ t: 's', id: '+' }, e)} onClick={e => { e.stopPropagation(); creerSections(t); }}
+              className="rounded-carte border border-dashed px-3 py-2 cursor-pointer select-none touch-none text-slate-500 flex items-center gap-1" style={bord(t === '—' && vise('s', '+'))}>
+              <IconPlus size={15} /> {choisies.size ? `Nouvelle section avec ${choisies.size} formation${choisies.size > 1 ? 's' : ''}` : 'Nouvelle section'}</div>
           </section>))}
         <button type="button" className="w-36 shrink-0 rounded-carte border border-dashed px-3 py-6 text-slate-500 flex items-center justify-center gap-1 self-stretch" style={{ borderColor: 'rgb(var(--gris-200))' }}
           onClick={async () => { const t = await saisir('Le nom du type (ex. Bacheliers, BES, Bacheliers de spécialisation, Formations CREA)'); if (t?.trim()) geste({ quoi: 'type', ajouter: t.trim() }); }}>
