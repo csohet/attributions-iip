@@ -4,7 +4,7 @@
  * un dessin le change partout, et deux dessins pour un même territoire ne
  * peuvent plus exister.
  */
-import { IconHome, IconChalkboard, IconChalkboardTeacher, IconBooks, IconReportAnalytics,
+import { IconBuildingCommunity, IconHome, IconChalkboard, IconChalkboardTeacher, IconBooks, IconReportAnalytics,
   IconLibrary, IconSettings, IconCertificate, IconSignature } from '@tabler/icons-react';
 import { IconEtudiant } from '../components/IconesLucie.jsx';
 
@@ -18,5 +18,6 @@ export const ICONE_AXE = {
   documentation: IconLibrary,
   configuration: IconSettings,
   microcertifications: IconCertificate,
+  locauxCampus: IconBuildingCommunity,
   signer: IconSignature,
 };

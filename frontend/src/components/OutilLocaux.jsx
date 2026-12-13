@@ -1,0 +1,346 @@
+// Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
+/**
+ * L'OUTIL « LOCAUX DU CAMPUS » — l'usage normal, en étapes (le logigramme validé le 13 décembre 2026) :
+ *   1 La période (dans Lucie seulement) · 2 Les locaux · 3 Les cours (places et besoins pédagogiques) · 4 Contrôler · 5 Placer ·
+ *   6 Retoucher (grille, agenda) · 7 Valider et sortir.
+ * Deux portes, un seul outil : l'axe « Locaux du campus » de Lucie (`pages/LocauxCampus.jsx`, `simulationId`) et la page du lien
+ * (`pages/SallesPubliques.jsx`, `jeton` + `code`). Tout changement passe par le registre de l'horaire (`HoraireCampus`).
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { IconUpload } from '@tabler/icons-react';
+import { authHeaders } from '../lib/api.js';
+import { demander, saisir } from '../lib/dialogue.jsx';
+import { TrainEtapes } from './graphiques.jsx';
+import { EnteteCarte, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TableauVide } from './ui.jsx';
+import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
+import SimulateurSalles from './SimulateurSalles.jsx';
+import StatsSalles from './StatsSalles.jsx';
+import SessionJanvier from './SessionJanvier.jsx';
+import { ImpactQ1 } from './AttributionSalles.jsx';
+import { cleCours, effectifsParLigne, controler, proposer, NATURES } from '../lib/locauxCampus.js';
+
+const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const periode = ws => { const s = [...new Set(ws)].sort((a, b) => a - b), o = []; for (let i = 0; i < s.length; i++) { let k = i; while (k + 1 < s.length && s[k + 1] === s[k] + 1) k++; o.push(k > i ? `${s[i]}-${s[k]}` : `${s[i]}`); i = k; } return o.join(', '); };
+const enBase64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error('Fichier illisible.')); r.readAsDataURL(f); });
+
+export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonnees, etapePeriode = null, etape, setEtape }) {
+  const pub = !!jeton;
+  const B = '/api/simulateur-salles';
+  const url = q => (pub ? `${B}/public/${encodeURIComponent(jeton || '')}/${q}` : q.startsWith('horaire') ? `${B}/${simulationId}/${q}` : `${B}/campus/${q}${q === 'locaux' ? `?sim=${simulationId}` : ''}`);
+  const appel = async (q, { method = 'GET', body } = {}) => {
+    let auteur = ''; try { auteur = sessionStorage.getItem('salles.auteur') || ''; } catch { /* sans stockage */ }
+    if (pub && method !== 'GET' && !auteur) {
+      const n = await saisir({ message: 'Votre nom : il signe chaque changement que vous posez.', indice: 'Prénom Nom' });
+      if (!n?.trim()) throw new Error('Il faut votre nom pour modifier.');
+      auteur = n.trim(); try { sessionStorage.setItem('salles.auteur', auteur); } catch { /* sans stockage */ }
+    }
+    const r = await fetch(url(q), { method, body: body ? JSON.stringify(body) : undefined,
+      headers: { ...(pub ? { ...(code ? { 'X-Code-Acces': code } : {}), ...(auteur ? { 'X-Auteur': encodeURIComponent(auteur) } : {}) } : authHeaders()), ...(body ? { 'Content-Type': 'application/json' } : {}) } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`);
+    return j;
+  };
+
+  const [h, setH] = useState(null);
+  const [loc, setLoc] = useState(null);         // { types, locaux }
+  const [bes, setBes] = useState(new Map());
+  const [erreur, setErreur] = useState(null);
+  const [presents, setPresents] = useState(0.8);
+  const [faceH, setFaceH] = useState('grille');
+  const chargerLocaux = () => appel('locaux').then(setLoc);
+  useEffect(() => {
+    setH(null); setErreur(null);
+    if (!simulationId && !jeton) return;   // aucune période encore : l'étape 1 seule
+    Promise.all([appel('horaire').then(setH), chargerLocaux(), appel('besoins').then(r => setBes(new Map(r.besoins.map(b => [b.cle, b]))))])
+      .catch(e => setErreur(e.message));
+  }, [simulationId, jeton]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const effectifs = useMemo(() => effectifsParLigne(donnees), [donnees]);
+  const defauts = useMemo(() => (h && loc ? controler(h, loc.locaux, bes, effectifs, presents) : []), [h, loc, bes, effectifs, presents]);
+  const ecriture = !!h?.ecriture;
+  const valide = h?.etat?.etat === 'valide';
+  const incomplets = (loc?.locaux || []).filter(x => x.dans_horaire && (x.places == null || !x.type)).length;
+  const seancesEnDefaut = new Set(defauts.filter(d => d.problemes.some(p => p.code !== 'inconnu')).map(d => d.l.k)).size;
+  const actifs = (h?.changements || []).filter(c => !c.retire_le).length;
+
+  const ETAPES = [
+    ...(etapePeriode ? [{ cle: 'periode', libelle: 'La période' }] : []),
+    { cle: 'locaux', libelle: 'Les locaux', compte: incomplets || null, etatCompte: 'surveiller', detail: 'Places, type, équipements, PMR de chaque local du campus' },
+    { cle: 'cours', libelle: 'Les cours', compte: bes.size || null, detail: 'Places et besoins pédagogiques de chaque cours' },
+    { cle: 'controler', libelle: 'Contrôler', compte: seancesEnDefaut || null, etatCompte: 'corriger', detail: 'Ce qui ne va pas, séance par séance' },
+    { cle: 'placer', libelle: 'Placer', detail: 'La proposition : le strict nécessaire' },
+    { cle: 'horaire', libelle: 'Retoucher', detail: 'Grille du campus, agenda d’une salle' },
+    { cle: 'valider', libelle: 'Valider et sortir', compte: actifs || null, etatCompte: valide ? 'reussi' : 'neutre', detail: 'Le registre, la validation, le fichier pour Hyperplanning' },
+  ].map(e => ({ ...e, desactive: e.cle !== 'periode' && (!h || !loc) }));
+
+  const majHoraire = j => { if (j.horaire) setH(x => ({ ...j.horaire, ecriture: x?.ecriture ?? j.horaire.ecriture })); if (j.donnees) onDonnees?.(j.donnees); };
+
+  return (
+    <div className="space-y-4">
+      <div className="overflow-x-auto pb-1"><TrainEtapes etapes={ETAPES} choisie={etape} onChoisir={setEtape} /></div>
+      {erreur && etape !== 'periode' && <Encadre etat="corriger">{erreur}</Encadre>}
+      {etape === 'periode' && etapePeriode}
+      {etape !== 'periode' && !h && !erreur && <p className="text-sm text-slate-500">Chargement de l’horaire…</p>}
+      {h && loc && etape === 'locaux' && <EtapeLocaux loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
+      {h && loc && etape === 'cours' && <EtapeCours h={h} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
+      {h && loc && etape === 'controler' && <EtapeControler defauts={defauts} presents={presents} setPresents={setPresents} donnees={donnees} simulationId={simulationId} allerA={setEtape} />}
+      {h && loc && etape === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
+        poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); setEtape('valider'); } catch (e) { setErreur(e.message); } }} />}
+      {h && etape === 'horaire' && <HoraireCampus key={`h${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
+        horaire={h} onHoraire={setH} face={faceH} onFace={setFaceH} />}
+      {h && etape === 'valider' && <HoraireCampus key={`v${simulationId || jeton}`} simulationId={simulationId} jeton={jeton} code={code} donnees={donnees} onDonnees={onDonnees}
+        horaire={h} onHoraire={setH} face="changements" />}
+    </div>
+  );
+}
+
+/* ─── 2. Les locaux du campus ─── */
+function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
+  const [filtre, setFiltre] = useState('horaire');
+  const [q, setQ] = useState('');
+  const fichier = useRef(null);
+  const liste = loc.locaux.filter(x => (filtre === 'tous' || (filtre === 'horaire' ? x.dans_horaire : (x.places == null || !x.type)))
+    && (!q.trim() || `${x.nom} ${x.equipements}`.toLowerCase().includes(q.trim().toLowerCase())));
+  const importer = async f => {
+    if (!f) return; setErreur(null);
+    try {
+      const fichierB64 = await enBase64(f);
+      const s = await appel('locaux/import', { method: 'POST', body: { fichier: fichierB64, ecrire: false } });
+      if (!(await demander(`${s.lus} locaux lus (colonnes : ${s.colonnes.join(', ')}).${s.refuses.length ? ` Écartés : ${s.refuses.slice(0, 5).join(' ; ')}.` : ''} Les enregistrer ? Une colonne absente du fichier garde ce qui était là.`))) return;
+      await appel('locaux/import', { method: 'POST', body: { fichier: fichierB64 } });
+      await recharger();
+    } catch (e) { setErreur(e.message); }
+  };
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
+        <div className="segments flex-none" role="group" aria-label="Quels locaux">
+          {[['horaire', 'Dans l’horaire'], ['completer', 'À compléter'], ['tous', 'Tous']].map(([v, l]) => <button key={v} type="button" aria-pressed={filtre === v} onClick={() => setFiltre(v)}>{l}</button>)}
+        </div>
+        <input className="controle w-64" placeholder="Chercher un local, un équipement…" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un local" />
+        <span className="flex-1" />
+        {ecriture && <><input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />
+          <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des locaux</button></>}
+      </div>
+      <div className="carte">
+        <EnteteCarte titre={`Les locaux (${liste.length})`} sous="Une ligne par local, au nom qu’Hyperplanning lui donne. Les places font foi pour le contrôle et la proposition ; un local sans places ne reçoit personne. Chaque case s’enregistre en la quittant." />
+        <Tableau className="!border-0 !rounded-none" dense>
+          <TableauEntete><Th>Local</Th><Th>Bât.</Th><Th>Étage</Th><Th align="droite">Places</Th><Th>Type</Th><Th>Équipements</Th><Th>PMR</Th><Th>Actif</Th></TableauEntete>
+          <tbody>
+            {!liste.length && <TableauVide colonnes={8}>Aucun local ici.</TableauVide>}
+            {liste.slice(0, 300).map(x => <LigneLocal key={x.nom} x={x} types={loc.types} ecriture={ecriture} poser={async c => { try { await appel('locaux', { method: 'PUT', body: c }); await recharger(); } catch (e) { setErreur(e.message); } }} />)}
+          </tbody>
+        </Tableau>
+        {liste.length > 300 && <p className="px-4 py-2 text-second text-slate-500">Les 300 premiers : affinez la recherche.</p>}
+      </div>
+      <p className="text-mention text-slate-500">Importer : un classeur ou un CSV avec au moins une colonne « Nom » (ou Local, Salle) ; les autres sont reconnues à leur intitulé — Bâtiment, Étage, Places, Type, Équipements, PMR, Note.</p>
+    </div>
+  );
+}
+function LigneLocal({ x, types, ecriture, poser }) {
+  const [f, setF] = useState(x);
+  useEffect(() => setF(x), [x]);
+  const garder = (k, v) => { const n = { ...f, [k]: v }; setF(n); if (String(x[k] ?? '') !== String(v ?? '')) poser(n); };
+  const champ = (k, w, attrs = {}) => <input className="controle h-8 text-second" style={{ width: w }} disabled={!ecriture} value={f[k] ?? ''} onChange={e => setF({ ...f, [k]: e.target.value })} onBlur={e => garder(k, e.target.value)} aria-label={k} {...attrs} />;
+  const manque = f.places == null || f.places === '';
+  return (
+    <Tr>
+      <Td className="whitespace-nowrap font-semibold">{x.nom}{!x.fiche && <span className="ml-1 text-mention text-slate-400">(à confirmer)</span>}</Td>
+      <Td>{champ('batiment', 56)}</Td>
+      <Td>{champ('etage', 56)}</Td>
+      <Td align="droite"><input className="controle h-8 text-second text-right" style={{ width: 72, borderColor: manque && x.dans_horaire ? 'var(--c-attente)' : undefined }} disabled={!ecriture} inputMode="numeric"
+        value={f.places ?? ''} onChange={e => setF({ ...f, places: e.target.value })} onBlur={e => garder('places', e.target.value)} aria-label="places" /></Td>
+      <Td><select className="controle h-8 text-second" disabled={!ecriture} value={f.type || ''} onChange={e => garder('type', e.target.value)} aria-label="type">
+        <option value="">—</option>{types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Td>
+      <Td>{champ('equipements', 200, { placeholder: 'projecteur, PC…' })}</Td>
+      <Td><input type="checkbox" disabled={!ecriture} checked={!!f.pmr} onChange={e => garder('pmr', e.target.checked ? 1 : 0)} aria-label="PMR" /></Td>
+      <Td><input type="checkbox" disabled={!ecriture} checked={f.actif !== false} onChange={e => garder('actif', e.target.checked)} aria-label="actif" /></Td>
+    </Tr>);
+}
+
+/* ─── 3. Les cours : places et besoins pédagogiques ─── */
+function EtapeCours({ h, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
+  const [q, setQ] = useState('');
+  const [filtre, setFiltre] = useState('tous');
+  const fichier = useRef(null);
+  const cours = useMemo(() => {
+    const m = new Map();
+    for (const l of h.lignes) {
+      if (l.ri == null || l.p) continue;
+      const k = cleCours(l.mat, l.dip);
+      const c = m.get(k) || m.set(k, { cle: k, mat: l.mat, dip: l.dip, seances: 0, salles: new Set(), eff: null }).get(k);
+      c.seances++; l.sal.forEach(s => c.salles.add(s));
+      const e = effectifs.get(l.ri); if (e != null) c.eff = Math.max(c.eff || 0, e);
+    }
+    return [...m.values()].sort((a, b) => (a.dip || '').localeCompare(b.dip || '', 'fr') || a.mat.localeCompare(b.mat, 'fr'));
+  }, [h, effectifs]);
+  const t = q.trim().toLowerCase();
+  const liste = cours.filter(c => (!t || `${c.mat} ${c.dip}`.toLowerCase().includes(t))
+    && (filtre === 'tous' || (filtre === 'besoin' ? bes.has(c.cle) : c.eff == null && bes.get(c.cle)?.places == null)));
+  const poser = async c => {
+    try { await appel('besoins', { method: 'PUT', body: c }); setBes(m => new Map(m).set(cleCours(c.mat, c.dip), { ...c, cle: cleCours(c.mat, c.dip), places: c.places === '' ? null : c.places })); }
+    catch (e) { setErreur(e.message); }
+  };
+  const importer = async f => {
+    if (!f) return; setErreur(null);
+    try {
+      const fichierB64 = await enBase64(f);
+      const s = await appel('besoins/import', { method: 'POST', body: { fichier: fichierB64, ecrire: false } });
+      if (!(await demander(`${s.lus} cours lus (colonnes : ${s.colonnes.join(', ')}).${s.refuses.length ? ` Écartés : ${s.refuses.slice(0, 5).join(' ; ')}.` : ''} Les enregistrer ?`))) return;
+      await appel('besoins/import', { method: 'POST', body: { fichier: fichierB64 } });
+      const r = await appel('besoins'); setBes(new Map(r.besoins.map(b => [b.cle, b])));
+    } catch (e) { setErreur(e.message); }
+  };
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2 flex-nowrap overflow-x-auto">
+        <div className="segments flex-none" role="group" aria-label="Quels cours">
+          {[['tous', 'Tous'], ['besoin', 'Avec un besoin'], ['sans', 'Sans effectif']].map(([v, l]) => <button key={v} type="button" aria-pressed={filtre === v} onClick={() => setFiltre(v)}>{l}</button>)}
+        </div>
+        <input className="controle w-72" placeholder="Chercher un cours, une formation…" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un cours" />
+        <span className="flex-1" />
+        {ecriture && <><input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />
+          <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des besoins</button></>}
+      </div>
+      <div className="carte">
+        <EnteteCarte titre={`Les cours de l’horaire (${liste.length})`} sous={`Effectif calculé : inscrits de l’IIP (Lucie) et de la HELB (fichier). « Places » remplace le calcul (vide = ${Math.round(presents * 100)} % de l’effectif). Les besoins valent pour toutes les périodes ; chaque case s’enregistre en la quittant.`} />
+        <Tableau className="!border-0 !rounded-none" dense>
+          <TableauEntete><Th>Cours</Th><Th>Formation</Th><Th>Salle(s)</Th><Th align="droite">Effectif</Th><Th align="droite">Places</Th><Th>Type de local</Th><Th>Équipements</Th><Th>Même salle</Th><Th>Bât.</Th><Th>PMR</Th></TableauEntete>
+          <tbody>
+            {!liste.length && <TableauVide colonnes={10}>Aucun cours ici.</TableauVide>}
+            {liste.slice(0, 250).map(c => <LigneCours key={c.cle} c={c} b={bes.get(c.cle)} presents={presents} types={types} ecriture={ecriture} poser={poser} />)}
+          </tbody>
+        </Tableau>
+        {liste.length > 250 && <p className="px-4 py-2 text-second text-slate-500">Les 250 premiers : affinez la recherche.</p>}
+      </div>
+      <p className="text-mention text-slate-500">Importer : un classeur ou un CSV avec une colonne « Cours » (et Formation) ; puis, au choix, Places, Type, Équipements, Même salle, Bâtiment, PMR.</p>
+    </div>
+  );
+}
+function LigneCours({ c, b, presents, types, ecriture, poser }) {
+  const vide = { places: '', type: '', equipements: '', meme_salle: 0, batiment: '', pmr: 0 };
+  const [f, setF] = useState({ ...vide, ...(b || {}) });
+  useEffect(() => setF({ ...vide, ...(b || {}) }), [b]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const garder = (k, v) => { const n = { ...f, [k]: v }; setF(n); if (String((b || vide)[k] ?? '') !== String(v ?? '')) poser({ ...n, mat: c.mat, dip: c.dip }); };
+  return (
+    <Tr>
+      <Td className="max-w-[260px] truncate" title={c.mat}>{c.mat}</Td>
+      <Td className="whitespace-nowrap text-slate-500">{c.dip}</Td>
+      <Td className="text-slate-500 max-w-[160px] truncate" title={[...c.salles].join(', ')}>{[...c.salles].join(', ')}</Td>
+      <Td align="droite" className="tabular-nums">{c.eff ?? '—'}</Td>
+      <Td align="droite"><input className="controle h-8 text-second text-right" style={{ width: 64 }} disabled={!ecriture} inputMode="numeric" placeholder={c.eff != null ? String(Math.round(c.eff * presents)) : ''}
+        value={f.places ?? ''} onChange={e => setF({ ...f, places: e.target.value })} onBlur={e => garder('places', e.target.value)} aria-label="places" /></Td>
+      <Td><select className="controle h-8 text-second" disabled={!ecriture} value={f.type || ''} onChange={e => garder('type', e.target.value)} aria-label="type de local">
+        <option value="">indifférent</option>{types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Td>
+      <Td><input className="controle h-8 text-second" style={{ width: 150 }} disabled={!ecriture} value={f.equipements || ''} placeholder="aucun" onChange={e => setF({ ...f, equipements: e.target.value })} onBlur={e => garder('equipements', e.target.value)} aria-label="équipements" /></Td>
+      <Td><input type="checkbox" disabled={!ecriture} checked={!!f.meme_salle} onChange={e => garder('meme_salle', e.target.checked ? 1 : 0)} aria-label="même salle" /></Td>
+      <Td><input className="controle h-8 text-second" style={{ width: 48 }} disabled={!ecriture} value={f.batiment || ''} onChange={e => setF({ ...f, batiment: e.target.value })} onBlur={e => garder('batiment', e.target.value)} aria-label="bâtiment" /></Td>
+      <Td><input type="checkbox" disabled={!ecriture} checked={!!f.pmr} onChange={e => garder('pmr', e.target.checked ? 1 : 0)} aria-label="PMR" /></Td>
+    </Tr>);
+}
+
+/* ─── 4. Contrôler ─── */
+function EtapeControler({ defauts, presents, setPresents, donnees, simulationId, allerA }) {
+  const [vue, setVue] = useState('defauts');
+  const [inconnus, setInconnus] = useState(false);
+  const compte = code => new Set(defauts.filter(d => d.problemes.some(p => p.code === code)).map(d => d.l.k)).size;
+  const liste = defauts.filter(d => inconnus || d.problemes.some(p => p.code !== 'inconnu'))
+    .sort((a, b) => (b.problemes.some(p => NATURES[p.code].etat === 'corriger') - a.problemes.some(p => NATURES[p.code].etat === 'corriger')) || a.l.j - b.l.j || a.l.h1 - b.l.h1);
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3 flex-nowrap overflow-x-auto">
+        <div className="segments flex-none" role="group" aria-label="Vue">
+          {[['defauts', 'Ce qui ne va pas'], ['creneau', 'Un créneau'], ['stats', 'Les statistiques'], ['impact', 'Ce que cela aurait changé'], ...(donnees?.examens ? [['janvier', 'La session de janvier']] : [])].map(([v, l]) =>
+            <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)}>{l}</button>)}
+        </div>
+        <span className="flex-1" />
+        {vue === 'defauts' && <label className="text-second flex items-center gap-2 flex-none">Présents comptés
+          <input type="range" min="50" max="100" step="5" value={Math.round(presents * 100)} onChange={e => setPresents(Number(e.target.value) / 100)} aria-label="Présents comptés" />
+          <b className="tabular-nums w-10">{Math.round(presents * 100)} %</b></label>}
+      </div>
+      {vue === 'creneau' && <SimulateurSalles donnees={donnees} />}
+      {vue === 'stats' && <StatsSalles donnees={donnees} />}
+      {vue === 'impact' && <ImpactQ1 donnees={donnees} />}
+      {vue === 'janvier' && <SessionJanvier donnees={donnees} simulationId={simulationId} />}
+      {vue === 'defauts' && <>
+        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
+          {['places', 'conflit', 'type', 'equipement', 'pmr', 'batiment'].map(c => <TuileEtat key={c} taille="compacte" etat={compte(c) ? NATURES[c].etat : 'reussi'} valeur={compte(c)} libelle={NATURES[c].libelle} />)}
+        </div>
+        <div className="carte">
+          <EnteteCarte titre={`Les séances en défaut (${new Set(liste.map(d => d.l.k)).size})`} sous="Toutes les semaines de la période. « Placer » propose un local pour chacune ; « Retoucher » ouvre la grille pour le faire à la main.">
+            <label className="text-second flex items-center gap-1.5"><input type="checkbox" checked={inconnus} onChange={e => setInconnus(e.target.checked)} /> Locaux sans places connues</label>
+            <button type="button" className="bouton bouton-fort" onClick={() => allerA('placer')}>Placer →</button>
+          </EnteteCarte>
+          <Tableau className="!border-0 !rounded-none" dense>
+            <TableauEntete><Th>Quand</Th><Th>Cours · formation</Th><Th>Local</Th><Th>Semaines</Th><Th>Ce qui ne va pas</Th></TableauEntete>
+            <tbody>
+              {!liste.length && <TableauVide colonnes={5}>Rien à signaler.</TableauVide>}
+              {liste.slice(0, 400).map((d, i) => (
+                <Tr key={`${d.l.k}-${d.salle}-${i}`}>
+                  <Td className="whitespace-nowrap">{JOURS[d.l.j]} {hm(d.l.h1)}-{hm(d.l.h2)}</Td>
+                  <Td>{d.l.mat}<span className="text-slate-500"> · {d.l.dip}</span>{d.l.chg ? <span className="ml-1 text-mention" style={{ color: 'var(--c-disponible)' }}>modifié</span> : null}</Td>
+                  <Td className="whitespace-nowrap">{d.salle}{d.local?.places != null ? <span className="text-slate-500"> ({d.local.places})</span> : null}</Td>
+                  <Td className="whitespace-nowrap">S{periode(d.l.ws)}</Td>
+                  <Td><div className="flex flex-wrap gap-1">{d.problemes.map((p, j) => <PastilleEtat key={j} etat={NATURES[p.code].etat} title={p.texte}>{NATURES[p.code].libelle}</PastilleEtat>)}</div>
+                    <div className="text-mention text-slate-500">{d.problemes.map(p => p.texte).join(' ; ')}</div></Td>
+                </Tr>))}
+            </tbody>
+          </Tableau>
+          {liste.length > 400 && <p className="px-4 py-2 text-second text-slate-500">Les 400 premières.</p>}
+        </div>
+      </>}
+    </div>
+  );
+}
+
+/* ─── 5. Placer : la proposition, écrite au registre ─── */
+function EtapePlacer({ h, loc, bes, effectifs, presents, defauts, ecriture, valide, poser }) {
+  const { propositions, sansSolution } = useMemo(() => proposer(h, loc.locaux, bes, effectifs, presents, defauts), [h, loc, bes, effectifs, presents, defauts]);
+  const [coches, setCoches] = useState(() => new Set(propositions.map(p => p.l.k)));
+  useEffect(() => setCoches(new Set(propositions.map(p => p.l.k))), [propositions]);
+  const [occupe, setOccupe] = useState(false);
+  const choisies = propositions.filter(p => coches.has(p.l.k));
+  const appliquer = async () => {
+    if (!(await demander(`Poser ces ${choisies.length} changements au registre ? Chacun se retire ensuite un à un s’il le faut.`))) return;
+    setOccupe(true);
+    try { await poser(choisies.map(p => ({ nature: 'modifier', ri: p.l.ri, semaines: p.l.ws, salle: p.vers, motif: `Proposition : ${p.raison}` }))); }
+    finally { setOccupe(false); }
+  };
+  return (
+    <div className="space-y-3">
+      {valide && <Encadre etat="surveiller">L’horaire est validé : rouvrez-le (« Valider et sortir ») pour poser de nouveaux changements.</Encadre>}
+      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+        <TuileEtat etat={propositions.length ? 'disponible' : 'reussi'} valeur={propositions.length} libelle="séances à déplacer" precision="le strict nécessaire : les autres ne bougent pas" />
+        <TuileEtat etat={sansSolution.length ? 'corriger' : 'reussi'} valeur={sansSolution.length} libelle="sans local qui convienne" precision="à régler à la main : un horaire, un groupe, un local de plus" />
+      </div>
+      <div className="carte">
+        <EnteteCarte titre="La proposition" sous={`Les plus grands groupes d’abord, vers le plus petit local libre toutes leurs semaines, qui a les places (${Math.round(presents * 100)} % de présents ou les places posées), le type, les équipements, l’accès PMR et le bâtiment demandés.`}>
+          {ecriture && <button type="button" className="bouton bouton-fort" disabled={occupe || !choisies.length} onClick={appliquer}>{occupe ? 'Lucie recompose…' : `Poser les ${choisies.length} changements`}</button>}
+        </EnteteCarte>
+        <Tableau className="!border-0 !rounded-none" dense>
+          <TableauEntete><Th><input type="checkbox" aria-label="Tout cocher" checked={choisies.length === propositions.length && propositions.length > 0} onChange={e => setCoches(new Set(e.target.checked ? propositions.map(p => p.l.k) : []))} /></Th>
+            <Th>Quand</Th><Th>Cours · formation</Th><Th>Semaines</Th><Th>De</Th><Th>Vers</Th><Th>Pourquoi</Th></TableauEntete>
+          <tbody>
+            {!propositions.length && <TableauVide colonnes={7}>Rien à déplacer.</TableauVide>}
+            {propositions.map(p => (
+              <Tr key={p.l.k}>
+                <Td><input type="checkbox" checked={coches.has(p.l.k)} onChange={e => setCoches(s => { const n = new Set(s); if (e.target.checked) n.add(p.l.k); else n.delete(p.l.k); return n; })} aria-label="Retenir" /></Td>
+                <Td className="whitespace-nowrap">{JOURS[p.l.j]} {hm(p.l.h1)}-{hm(p.l.h2)}</Td>
+                <Td>{p.l.mat}<span className="text-slate-500"> · {p.l.dip}</span></Td>
+                <Td className="whitespace-nowrap">S{periode(p.l.ws)}</Td>
+                <Td className="whitespace-nowrap text-slate-500"><s>{p.de}</s></Td>
+                <Td className="whitespace-nowrap font-semibold">{p.vers} <span className="font-normal text-slate-500">({p.placesVers} pl.{p.places != null ? ` pour ${p.places}` : ''})</span></Td>
+                <Td className="text-slate-500">{p.raison}</Td>
+              </Tr>))}
+          </tbody>
+        </Tableau>
+      </div>
+      {sansSolution.length > 0 && <div className="carte">
+        <EnteteCarte titre={`Sans solution (${sansSolution.length})`} sous="Aucun local libre ne remplit toutes les conditions sur toutes les semaines : à régler dans « Retoucher » (un autre jour, une autre heure, une partie des semaines)." />
+        <div className="divide-y divide-slate-100 text-sm">
+          {sansSolution.map(s => <div key={s.l.k} className="px-4 py-2"><b>{JOURS[s.l.j]} {hm(s.l.h1)}</b> — {s.l.mat} · {s.l.dip} en {s.de} : {s.raison}</div>)}
+        </div>
+      </div>}
+    </div>
+  );
+}

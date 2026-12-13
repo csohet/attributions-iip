@@ -41,11 +41,15 @@ function conflitsDe(lignes, w) {
   return { salle, formation };
 }
 
-export default function HoraireCampus({ simulationId, jeton, code, donnees, onDonnees }) {
+export default function HoraireCampus({ simulationId, jeton, code, donnees, onDonnees, face: faceFixe = null, onFace = null, horaire = null, onHoraire = null }) {
   const publicLien = !simulationId;
-  const [h, setH] = useState(null);
+  // Dans l'outil « Locaux du campus », l'horaire est chargé par l'outil (`horaire`) et chaque geste le lui rend (`onHoraire`).
+  const [h, setH] = useState(horaire);
+  useEffect(() => { if (horaire) setH(horaire); }, [horaire]);
+  useEffect(() => { if (h && h !== horaire) onHoraire?.(h); }, [h]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [erreur, setErreur] = useState(null);
-  const [face, setFace] = useState('grille');
+  const [faceChoisie, setFace] = useState('grille');
+  const face = faceFixe || faceChoisie;
   const semaines = donnees?.semaines || [];
   const [w, setW] = useState(() => semaines[0]?.w ?? 1);
   const [edition, setEdition] = useState(null);   // { ligne, init } ou { ponctuelle: true, init }
@@ -60,7 +64,7 @@ export default function HoraireCampus({ simulationId, jeton, code, donnees, onDo
   const appel = (url, o = {}) => fetch(`${base}${url}`, { ...o, headers: entetes(o.body) })
     .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j; });
   const charger = () => appel('/horaire').then(setH).catch(e => setErreur(e.message));
-  useEffect(() => { charger(); }, [simulationId, jeton]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!horaire) charger(); }, [simulationId, jeton]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const ecriture = !!h?.ecriture && h?.etat?.etat !== 'valide';
   const geste = async (url, o) => {
@@ -115,10 +119,13 @@ export default function HoraireCampus({ simulationId, jeton, code, donnees, onDo
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3 flex-nowrap overflow-x-auto pb-1">
-        <div className="flex gap-4 flex-none" role="tablist" aria-label="Grille, agenda ou changements">
+        {!faceFixe && <div className="flex gap-4 flex-none" role="tablist" aria-label="Grille, agenda ou changements">
           {[['grille', 'La grille du campus'], ['agenda', 'L’agenda'], ['changements', `Les changements (${actifs.length})`]].map(([v, l]) => (
             <button key={v} type="button" role="tab" aria-selected={face === v} onClick={() => setFace(v)} className={face === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
-        </div>
+        </div>}
+        {faceFixe === 'grille' || faceFixe === 'agenda' ? <div className="segments flex-none" role="group" aria-label="Grille ou agenda">
+          {[['grille', 'La grille du campus'], ['agenda', 'L’agenda d’une salle']].map(([v, l]) => <button key={v} type="button" aria-pressed={face === v} onClick={() => onFace?.(v)}>{l}</button>)}
+        </div> : null}
         {face !== 'changements' && <div className="flex items-center gap-1 flex-none">
           <button type="button" className="bouton controle" aria-label="Semaine précédente" disabled={iw <= 0} onClick={() => setW(semaines[iw - 1].w)}><IconChevronLeft size={16} /></button>
           <select className="controle" aria-label="Semaine" value={w} onChange={e => setW(Number(e.target.value))}>

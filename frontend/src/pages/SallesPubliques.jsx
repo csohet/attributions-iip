@@ -16,6 +16,7 @@ import { PropositionHelb, ImpactQ1 } from '../components/AttributionSalles.jsx';
 import SessionJanvier from '../components/SessionJanvier.jsx';
 import StatsSalles from '../components/StatsSalles.jsx';
 import HoraireCampus from '../components/HoraireCampus.jsx';
+import OutilLocaux from '../components/OutilLocaux.jsx';
 import '../components/campus.css';
 
 const C = { marine: '#23406B', orange: '#EEA83B', ciel: '#4AA8DE', vert: '#6AA843', bleu: '#3C93CE', rouge: '#D2334A', violet: '#8E3A8F' };
@@ -54,6 +55,7 @@ export default function SallesPubliques() {
   const [codeOk, setCodeOk] = useState('');
   // LA PROPOSITION DE SALLES : quand l'IIP en a calculé une, elle s'ouvre d'abord ; le simulateur reste à côté.
   const [vue, setVue] = useState('proposition');
+  const [etape, setEtape] = useState('locaux');   // le lien de l'ASBL : l'outil en étapes
   const envoyer = async corps => {
     const r = await fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/commentaire`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...(codeOk ? { 'X-Code-Acces': codeOk } : {}) }, body: JSON.stringify(corps) });
@@ -70,7 +72,6 @@ export default function SallesPubliques() {
         if (!r.ok) throw new Error(j.error || 'Ce lien ne s’ouvre pas.');
         if (c) { try { sessionStorage.setItem(cle, c); } catch { /* sans stockage */ } }
         setDemandeCode(null); setCodeOk(c || ''); setD(j);
-        if (j.droit === 'ecriture') setVue('horaire');
       })
       .catch(e => setErreur(e.message));
   };
@@ -96,7 +97,14 @@ export default function SallesPubliques() {
             </div>
           </form>)}
         {!erreur && !d && !demandeCode && <div className="text-second text-slate-500">Chargement…</div>}
-        {d && (() => { const vueVue = vue === 'proposition' && !(d.attribution?.lignes?.length > 0) ? 'impact' : vue; return (<>
+        {d && d.droit === 'ecriture' && (<>
+          <div className="space-y-1">
+            <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>L’horaire des locaux du campus</h1>
+            <p className="text-sm text-slate-600 max-w-3xl">Suivez les étapes : les locaux, les cours et leurs besoins, le contrôle, la proposition, les retouches, puis la validation et le fichier des changements pour Hyperplanning. Rien n’est écrit dans Hyperplanning ; chaque changement porte votre nom.</p>
+          </div>
+          <OutilLocaux jeton={jeton} code={codeOk} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} etape={etape} setEtape={setEtape} />
+        </>)}
+        {d && d.droit !== 'ecriture' && (() => { const vueVue = vue === 'proposition' && !(d.attribution?.lignes?.length > 0) ? 'impact' : vue; return (<>
           <div className="space-y-1">
             <h1 className="text-[22px] font-bold" style={{ color: C.marine }}>Les salles du campus : qui occupe quoi, et comment mieux répartir</h1>
             <p className="text-sm text-slate-600 max-w-3xl">Choisissez un créneau : chaque salle de cours montre le cours qui l’occupe et son remplissage. Cliquez un cours, puis une

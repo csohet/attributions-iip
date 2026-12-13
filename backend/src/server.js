@@ -3178,6 +3178,7 @@ app.use('/api/due/', (req, res, next) => (/\/importer-word$/.test(req.path) ? ex
 app.use('/api/communication', express.json({ limit: '30mb' }));
 app.use('/api/ecrits/carnet/outlook', express.json({ limit: '15mb' }));   // l'export des contacts d'Outlook
 app.use('/api/simulateur-salles/import', express.json({ limit: '30mb' }));   // export Hyperplanning et inscrits HELB
+app.use(/^\/api\/simulateur-salles\/(campus|public\/[^/]+)\/(locaux|besoins)\/import$/, express.json({ limit: '30mb' }));   // les locaux et les besoins des cours
 app.use(/^\/api\/simulateur-salles\/\d+\/(helb|stages|examens|examens\/fichier)$/, express.json({ limit: '30mb' }));   // le fichier de la HELB ajouté à une simulation
 app.use('/api/dossier-etudiant', express.json({ limit: '30mb' }));   // décisions de la FWB en data URL
 app.use('/api/suggestions', express.json({ limit: '25mb' }));   // captures jointes aux idées : 3 × 5 Mo en base64
