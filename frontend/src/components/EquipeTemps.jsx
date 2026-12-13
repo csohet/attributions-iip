@@ -5,6 +5,7 @@ import { informer, saisir } from '../lib/dialogue.jsx';
 import SemaineTemps from './SemaineTemps.jsx';
 import { nomDuCompte } from '../lib/nom.js';
 import FicheBienEtre from './FicheBienEtre.jsx';
+import SemaineTypeTemps from './SemaineTypeTemps.jsx';
 
 /* L'ÉQUIPE — L'ÉCRAN DE LA DIRECTION. En tête, ce qui attend la direction (demandes, relevés à approuver,
    années à préparer) ; puis l'équipe et l'année de chacun sur une même grille, où l'on coche des personnes et glisse sur des semaines pour leur donner
@@ -23,6 +24,18 @@ const FOND = {
 
 const joursEnMots = j => { const n = Number(j) || 0; const e = Math.floor(n), d = n - e >= 0.5;
   if (!e) return d ? 'une demi-journée' : '0 jour'; return `${e} jour${e > 1 ? 's' : ''}${d ? ' et demi' : ''}`; };
+/* L'HORAIRE NORMAL EN UNE LIGNE : « lun.–ven. 8 h 30 – 16 h 12 », ou jour par jour quand ils diffèrent. */
+const JC = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+const hcourt = h => { const [a, b] = String(h || '').split(':'); return `${Number(a)} h${b && b !== '00' ? ` ${b}` : ''}`; };
+function resumeHoraire(jours) {
+  const js = (jours || []).map((j, i) => (j && j.debut ? { i, t: `${hcourt(j.debut)}–${hcourt(j.fin)}` } : null)).filter(Boolean);
+  if (!js.length) return 'horaire normal à régler';
+  if (js.every(x => x.t === js[0].t)) {
+    const suite = js.every((x, k) => k === 0 || x.i === js[k - 1].i + 1);
+    return `${suite && js.length > 1 ? `${JC[js[0].i]}–${JC[js[js.length - 1].i]}` : js.map(x => JC[x.i]).join(' ')} ${js[0].t}`;
+  }
+  return js.map(x => `${JC[x.i]} ${x.t}`).join(' · ');
+}
 export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
   const [eq, setEq] = useState(null);
   const [poser, setPoser] = useState(null);       // la simulation des jours de récupération
@@ -51,7 +64,8 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
   const glisse = useRef(false);
   const depart = useRef(null);                  // { k, i } : la case où le geste a commencé ; un clic sans glisser ouvre la semaine
   const [semaine, setSemaine] = useState(null); // { k, i } : la fenêtre de la semaine
-  const [detail, setDetail] = useState(null);   // l'identifiant de la personne dont le détail est ouvert
+  const [detail, setDetail] = useState(null);
+  const [horaireDe, setHoraireDe] = useState(null);   // la personne dont on règle l'horaire normal   // l'identifiant de la personne dont le détail est ouvert
   const eqRef = useRef(null);
   const mois = moisPrecedent();
 
@@ -168,7 +182,7 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
         </EnteteCarte>
         <div className="px-4 py-3 select-none">
           {/* LES 52 SEMAINES TIENNENT EN LARGEUR : chaque case prend sa part de la ligne, quelle que soit la largeur de l'écran. */}
-          <div className="grid items-center gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: '1.1rem minmax(8rem, 11rem) minmax(0, 1fr) auto' }}>
+          <div className="grid items-center gap-x-3 gap-y-1.5" style={{ gridTemplateColumns: '1.1rem minmax(9rem, 13rem) minmax(0, 1fr) auto' }}>
             <span /><span />
             <div className="flex gap-[2px] h-4">
               {eq.semaines.map((l, i) => <span key={l} className="flex-1 min-w-0 relative">{i % 4 === 0 && <span className="absolute left-0 bottom-0 text-mention text-slate-400 whitespace-nowrap">{court(l)}</span>}</span>)}
@@ -179,10 +193,16 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
               const recup = p.recup;
               return [
                 <input key={`c${p.id}`} type="checkbox" checked={choisis.has(p.id)} onChange={() => cocher(p.id)} aria-label={`Choisir ${p.nom}`} />,
-                <button key={`n${p.id}`} type="button" onClick={() => setDetail(d => (d === p.id ? null : p.id))} disabled={!p.genere}
-                  className="text-left text-sm truncate hover:text-iip-blue" title={p.genere ? 'Le détail de la personne' : 'Année non préparée'}>
-                  {p.nom}{p.fraction && Number(p.fraction) !== 1 ? <span className="text-slate-400 text-second"> · {Math.round(Number(p.fraction) * 100)} %</span> : null}
-                </button>,
+                <div key={`n${p.id}`} className="min-w-0 leading-tight">
+                  <button type="button" onClick={() => setDetail(d => (d === p.id ? null : p.id))} disabled={!p.genere}
+                    className="text-left text-sm truncate hover:text-iip-blue max-w-full" title={p.genere ? 'Le détail de la personne' : 'Année non préparée'}>
+                    {p.nom}{p.fraction && Number(p.fraction) !== 1 ? <span className="text-slate-400 text-second"> · {Math.round(Number(p.fraction) * 100)} %</span> : null}
+                  </button>
+                  <button type="button" onClick={() => setHoraireDe({ utilisateur_id: p.id, nom: p.nom, fraction: p.fraction, formule: p.formule })}
+                    className="block text-left text-mention text-iip-blue hover:underline truncate max-w-full" title="Régler l’horaire normal de la personne">
+                    {resumeHoraire(p.horaire)}{p.horaire_propre ? '' : ' (modèle)'} ✎
+                  </button>
+                </div>,
                 <div key={`f${p.id}`} className="flex gap-[2px] h-5">
                   {p.semaines.map((s, i) => {
                     const vaut = apercu.get(`${p.id}|${s.lundi}`) ?? s.reel ?? s.prevu;
@@ -224,6 +244,7 @@ export default function EquipeTemps({ api, onReleve, onPreparer, onBesoins }) {
           <span><i className="inline-block w-3.5 h-3 rounded-sm align-[-1px] mr-1" style={{ background: VIOLET }} />à récupérer (avant la semaine 1 suivante)</span>
         </div>
 
+        {horaireDe && <SemaineTypeTemps api={api} personne={horaireDe} onFermer={() => setHoraireDe(null)} onFait={() => { setHoraireDe(null); charger(); }} />}
         {poser && (
           <Fenetre large="grande" titre={poser.retirer ? 'Retirer les jours de récupération posés' : 'Poser les jours de récupération avant la semaine 1'}
             sous={`Simulation : rien n’est encore écrit. La semaine 1 de l’année suivante commence le ${poser.avant.split('-').reverse().join('/')} ; les jours se posent dans les dernières semaines de travail, en partant de la fin, jamais un jour d’examen ni un mois signé.`}
