@@ -13,6 +13,7 @@ import SimulateurSalles from './SimulateurSalles.jsx';
 import AttributionSalles, { ImpactQ1 } from './AttributionSalles.jsx';
 import SessionJanvier from './SessionJanvier.jsx';
 import StatsSalles from './StatsSalles.jsx';
+import HoraireCampus from './HoraireCampus.jsx';
 
 const api = (url, o = {}) => fetch(`/api/simulateur-salles${url}`, { ...o, headers: { ...authHeaders(), ...(o.body ? { 'Content-Type': 'application/json' } : {}) } })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Erreur ${r.status}`); return j; });
@@ -36,7 +37,7 @@ export default function SallesCampus() {
   const [fExport, setFExport] = useState(null), [fHelb, setFHelb] = useState(null);
   const [envoi, setEnvoi] = useState(false);
   const [ouverte, setOuverte] = useState(null);       // { id, nom, donnees }
-  const [vue, setVue] = useState('simuler');          // L'ATTRIBUTION DES LOCAUX : « simuler » ou « attribuer »
+  const [vue, setVue] = useState('horaire');          // l'horaire du campus d'abord ; puis simuler, attribuer…
   const [lien, setLien] = useState(null);             // { id, url } : ne s'affiche qu'à sa création
 
   const charger = () => api('').then(l => { setListe(l); return l; }).catch(e => setErreur(e.message));
@@ -79,16 +80,19 @@ export default function SallesCampus() {
     } catch (x) { setErreur(x.message); } finally { setEnvoi(false); }
   };
   const ouvrir = id => api(`/${id}`).then(d => setOuverte({ id, ...d })).catch(e => setErreur(e.message));
-  const creerLien = async s => {
-    if (s.lien && !(await demander(`Créer un nouveau lien pour « ${s.nom} » ? L’ancien cessera de fonctionner pour tous ceux qui l’ont reçu.`))) return;
-    // LE CODE D'ACCÈS : facultatif ; laissé vide, le lien seul suffit.
-    const code = await saisir({ message: 'Code d’accès à demander en plus du lien (au moins 4 caractères ; vide = pas de code). Par exemple une date que vos collègues connaissent.', indice: 'par exemple 01/09/1995' });
-    if (code === null) return;
-    api(`/${s.id}/lien`, { method: 'POST', body: JSON.stringify({ code }) }).then(r => { setLien({ id: s.id, url: r.url, code: r.code ? code : '' }); charger(); }).catch(e => setErreur(e.message));
+  // Deux liens : en lecture (la HELB, code facultatif) ; en écriture (l'ASBL, qui modifie l'horaire du campus : code obligatoire).
+  const creerLien = async (s, droit = 'lecture') => {
+    const ecr = droit === 'ecriture', actif = ecr ? s.lien_ecriture : s.lien;
+    if (actif && !(await demander(`Créer un nouveau lien ${ecr ? 'de l’ASBL' : 'de la HELB'} pour « ${s.nom} » ? L’ancien cessera de fonctionner pour tous ceux qui l’ont reçu.`))) return;
+    const code = await saisir({ message: ecr
+      ? 'Ce lien permet de MODIFIER l’horaire du campus. Code d’accès à demander en plus du lien (au moins 4 caractères, obligatoire).'
+      : 'Code d’accès à demander en plus du lien (au moins 4 caractères ; vide = pas de code). Par exemple une date que vos collègues connaissent.', indice: 'par exemple 01/09/1995' });
+    if (code === null || (ecr && !code.trim())) return;
+    api(`/${s.id}/lien`, { method: 'POST', body: JSON.stringify({ code, droit }) }).then(r => { setLien({ id: s.id, url: r.url, code: r.code ? code : '', droit }); charger(); }).catch(e => setErreur(e.message));
   };
-  const couperLien = async s => {
-    if (!(await demander(`Couper le lien de « ${s.nom} » ? Personne ne pourra plus ouvrir la simulation par ce lien.`))) return;
-    api(`/${s.id}/lien`, { method: 'DELETE' }).then(() => { setLien(null); charger(); }).catch(e => setErreur(e.message));
+  const couperLien = async (s, droit = 'lecture') => {
+    if (!(await demander(`Couper le lien ${droit === 'ecriture' ? 'de l’ASBL' : 'de la HELB'} de « ${s.nom} » ? Personne ne pourra plus l’ouvrir.`))) return;
+    api(`/${s.id}/lien?droit=${droit}`, { method: 'DELETE' }).then(() => { setLien(null); charger(); }).catch(e => setErreur(e.message));
   };
   const retirer = async s => {
     if (!(await demander(`Retirer la simulation « ${s.nom} » ? Son lien cessera aussi de fonctionner.`))) return;
@@ -157,7 +161,9 @@ export default function SallesCampus() {
                 <button type="button" className="bouton bouton-fort" onClick={() => ouvrir(s.id)}>Ouvrir</button>
                 <MenuPoints libelle="Plus" items={[
                   { label: s.lien ? 'Nouveau lien pour la HELB' : 'Créer un lien pour la HELB', onClick: () => creerLien(s) },
-                  { label: 'Couper le lien', cache: !s.lien, onClick: () => couperLien(s) },
+                  { label: 'Couper le lien de la HELB', cache: !s.lien, onClick: () => couperLien(s) },
+                  { label: s.lien_ecriture ? 'Nouveau lien de l’ASBL (modifier l’horaire)' : 'Créer le lien de l’ASBL (modifier l’horaire)', onClick: () => creerLien(s, 'ecriture') },
+                  { label: 'Couper le lien de l’ASBL', cache: !s.lien_ecriture, onClick: () => couperLien(s, 'ecriture') },
                   ...(!enRailImp ? [
                     { label: s.resume?.helb ? 'Remplacer le fichier de la HELB' : 'Déposer le fichier de la HELB', cache: !s.garde, disabled: envoi, onClick: () => ouvrir(s.id).then(() => setTimeout(() => refHelb.current?.click(), 50)) },
                     { label: s.stages_jours ? 'Remplacer le calendrier des stages' : 'Déposer le calendrier des stages', disabled: envoi, onClick: () => ouvrir(s.id).then(() => setTimeout(() => refStages.current?.click(), 50)) },
@@ -166,7 +172,8 @@ export default function SallesCampus() {
                   { label: 'Retirer la simulation', destructif: true, onClick: () => retirer(s) },
                 ]} />
                 {s.stages_jours ? <span className="text-second text-slate-500">Stages : {s.stages_jours} jours déposés</span> : null}
-                {s.lien && <span className="text-second text-slate-500">Lien actif{s.lien.code ? ', protégé par un code,' : ''} depuis le {fr(s.lien.cree_le)} · ouvert {s.lien.acces} fois{s.lien.dernier_acces ? `, la dernière le ${fr(s.lien.dernier_acces)}` : ''}</span>}
+                {s.lien_ecriture && <span className="text-second text-slate-500">Lien de l’ASBL (modifie l’horaire) actif depuis le {fr(s.lien_ecriture.cree_le)} · ouvert {s.lien_ecriture.acces} fois</span>}
+                {s.lien && <span className="text-second text-slate-500">Lien de la HELB actif{s.lien.code ? ', protégé par un code,' : ''} depuis le {fr(s.lien.cree_le)} · ouvert {s.lien.acces} fois{s.lien.dernier_acces ? `, la dernière le ${fr(s.lien.dernier_acces)}` : ''}</span>}
               </div>
               {lien?.id === s.id && (
                 <Encadre etat="disponible" titre="Le lien à envoyer">
@@ -175,7 +182,7 @@ export default function SallesCampus() {
                     <button type="button" className="bouton" onClick={() => copier(lien.url)}>Copier</button>
                   </div>
                   {lien.code && <p className="mt-1">Code d’accès : <b>{lien.code}</b> — à donner à part, par exemple de vive voix ou dans un autre message.</p>}
-                  <p className="mt-1">Il ne s’affiche qu’une fois. Quiconque a ce lien voit la simulation (cours, salles, effectifs ; aucune donnée personnelle). « Nouveau lien » ou « Couper le lien » l’arrête.</p>
+                  <p className="mt-1">Il ne s’affiche qu’une fois. {lien.droit === 'ecriture' ? 'Avec ce lien et son code, on MODIFIE l’horaire du campus ; chaque changement porte le nom donné à l’entrée.' : 'Quiconque a ce lien voit la simulation (cours, salles, effectifs ; aucune donnée personnelle).'} « Nouveau lien » ou « Couper le lien » l’arrête.</p>
                 </Encadre>)}
             </div>))}
       </div>
@@ -185,11 +192,12 @@ export default function SallesCampus() {
           <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
             <h2 className="titre-carte">{ouverte.nom}</h2>
             <div className="flex gap-4" role="tablist" aria-label="Simuler ou attribuer">
-              {[['simuler', 'Le simulateur'], ['impact', 'Ce que cela aurait changé'], ['attribuer', 'Attribuer les locaux'], ...(ouverte.donnees?.examens ? [['janvier', 'La session de janvier']] : []), ['stats', 'Les statistiques']].map(([v, l]) => (
+              {[['horaire', 'L’horaire du campus'], ['simuler', 'Le simulateur'], ['impact', 'Ce que cela aurait changé'], ['attribuer', 'Attribuer les locaux'], ...(ouverte.donnees?.examens ? [['janvier', 'La session de janvier']] : []), ['stats', 'Les statistiques']].map(([v, l]) => (
                 <button key={v} type="button" role="tab" aria-selected={vue === v} onClick={() => setVue(v)} className={vue === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
             </div>
           </div>
-          {vue === 'stats' ? <StatsSalles key={ouverte.id} donnees={ouverte.donnees} />
+          {vue === 'horaire' ? <HoraireCampus key={ouverte.id} simulationId={ouverte.id} donnees={ouverte.donnees} onDonnees={d => setOuverte(o => (o?.id === ouverte.id ? { ...o, donnees: d } : o))} />
+            : vue === 'stats' ? <StatsSalles key={ouverte.id} donnees={ouverte.donnees} />
             : vue === 'janvier' && ouverte.donnees?.examens ? <SessionJanvier key={ouverte.id} donnees={ouverte.donnees} simulationId={ouverte.id} />
             : vue === 'simuler' ? <SimulateurSalles key={ouverte.id} donnees={ouverte.donnees} /> : vue === 'impact' ? <ImpactQ1 key={ouverte.id} donnees={ouverte.donnees} /> : <AttributionSalles key={ouverte.id} simulation={ouverte} />}
         </div>)}

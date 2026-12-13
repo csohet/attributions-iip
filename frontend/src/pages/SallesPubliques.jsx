@@ -1,7 +1,8 @@
 // Lucie © 2026 Charles Sohet — tous droits réservés. Programme protégé par le droit d'auteur (Code de droit économique, livre XI). Voir COPYRIGHT.
 /**
  * LA PAGE PUBLIQUE DU SIMULATEUR DES SALLES : `/salles/<jeton>`, pour les collègues de la HELB, sans compte Lucie.
- * Le jeton fait foi ; la page ne lit que `GET /api/simulateur-salles/public/:jeton` (lecture seule). Rien ne s'écrit.
+ * Le jeton fait foi. Un lien en lecture (la HELB) lit et commente ; un lien en écriture (l'ASBL, avec code) modifie l'horaire du campus
+ * (`components/HoraireCampus.jsx`) — rien n'est jamais écrit dans Hyperplanning.
  *
  * UN DESSIN À ELLE, CELUI DU CAMPUS.
  * Ni l'IIP ni la HELB : les couleurs des deux logos réunies dans un filet — orange, bleu clair et marine de l'Institut ; vert, bleu,
@@ -14,6 +15,7 @@ import SimulateurSalles from '../components/SimulateurSalles.jsx';
 import { PropositionHelb, ImpactQ1 } from '../components/AttributionSalles.jsx';
 import SessionJanvier from '../components/SessionJanvier.jsx';
 import StatsSalles from '../components/StatsSalles.jsx';
+import HoraireCampus from '../components/HoraireCampus.jsx';
 import '../components/campus.css';
 
 const C = { marine: '#23406B', orange: '#EEA83B', ciel: '#4AA8DE', vert: '#6AA843', bleu: '#3C93CE', rouge: '#D2334A', violet: '#8E3A8F' };
@@ -68,6 +70,7 @@ export default function SallesPubliques() {
         if (!r.ok) throw new Error(j.error || 'Ce lien ne s’ouvre pas.');
         if (c) { try { sessionStorage.setItem(cle, c); } catch { /* sans stockage */ } }
         setDemandeCode(null); setCodeOk(c || ''); setD(j);
+        if (j.droit === 'ecriture') setVue('horaire');
       })
       .catch(e => setErreur(e.message));
   };
@@ -100,10 +103,11 @@ export default function SallesPubliques() {
               autre salle, pour l’y déplacer ou échanger les deux ; ou laissez proposer une meilleure répartition. C’est une simulation : rien n’est modifié dans Hyperplanning.</p>
           </div>
           <div className="flex gap-5" role="tablist" aria-label="Proposition, impact ou simulateur">
-            {[...(d.attribution?.lignes?.length > 0 ? [['proposition', 'La proposition de salles']] : []), ['impact', 'Ce que cela aurait changé'], ...(d.donnees?.examens ? [['janvier', 'La session de janvier']] : []), ['stats', 'Les statistiques'], ['simuler', 'Le simulateur']].map(([v, l]) => (
+            {[['horaire', 'L’horaire du campus'], ...(d.attribution?.lignes?.length > 0 ? [['proposition', 'La proposition de salles']] : []), ['impact', 'Ce que cela aurait changé'], ...(d.donnees?.examens ? [['janvier', 'La session de janvier']] : []), ['stats', 'Les statistiques'], ['simuler', 'Le simulateur']].map(([v, l]) => (
               <button key={v} type="button" role="tab" aria-selected={vueVue === v} onClick={() => setVue(v)} className={vueVue === v ? 'onglet-page onglet-page-actif' : 'onglet-page'}>{l}</button>))}
           </div>
-          {vueVue === 'proposition' ? <PropositionHelb attribution={d.attribution} donnees={d.donnees} envoyer={envoyer} />
+          {vueVue === 'horaire' ? <HoraireCampus jeton={jeton} code={codeOk} donnees={d.donnees} onDonnees={x => setD(y => ({ ...y, donnees: x }))} />
+            : vueVue === 'proposition' ? <PropositionHelb attribution={d.attribution} donnees={d.donnees} envoyer={envoyer} />
             : vueVue === 'impact' ? <ImpactQ1 donnees={d.donnees} />
             : vueVue === 'janvier' ? <SessionJanvier donnees={d.donnees} />
             : vueVue === 'stats' ? <StatsSalles donnees={d.donnees} />

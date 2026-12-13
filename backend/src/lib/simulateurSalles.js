@@ -16,6 +16,7 @@
  *  - Ce sont des inscrits ; l'écran les réduit par un taux de présents.
  */
 import { retouchesJanvier } from './retouchesJanvier.js';
+import { changementsActifs, appliquerChangements } from './horaireCampus.js';
 import ExcelJS from 'exceljs';
 import crypto from 'crypto';
 import db from '../db/index.js';
@@ -58,7 +59,7 @@ export async function simulationAJour(id) {
   const vieille = !s.compose_le || Date.now() - Date.parse(s.compose_le.replace(' ', 'T') + 'Z') > 86400e3;
   if (s.moteur === MOTEUR && !vieille) return s;
   try {
-    const { resume, donnees } = await composerSimulation({ exportBuf: s.fichier_export, helbBuf: s.fichier_helb || null, annee: s.annee_scolaire });
+    const { resume, donnees } = await composerSimulation({ exportBuf: s.fichier_export, helbBuf: s.fichier_helb || null, annee: s.annee_scolaire, changements: changementsActifs(id) });
     db.prepare("UPDATE salles_simulation SET resume = ?, donnees = ?, moteur = ?, compose_le = datetime('now') WHERE id = ?")
       .run(JSON.stringify(resume), JSON.stringify(donnees), MOTEUR, id);
     // La session de janvier suit les effectifs du jour.
@@ -96,20 +97,22 @@ const codeJuste = (code, stocke) => {
   const x = crypto.scryptSync(normCode(code), sel, 32);
   return x.length === Buffer.from(h, 'hex').length && crypto.timingSafeEqual(x, Buffer.from(h, 'hex'));
 };
-export function nouveauLienSalles(simId, qui, code = '') {
+/** Deux liens par simulation : « lecture » (la HELB) et « ecriture » (l'ASBL, toujours avec un code). Un nouveau coupe l'ancien du même droit. */
+export function nouveauLienSalles(simId, qui, code = '', droit = 'lecture') {
   const jeton = crypto.randomBytes(24).toString('base64url');
   db.transaction(() => {
-    db.prepare("UPDATE salles_lien SET revoque_le = datetime('now') WHERE simulation_id = ? AND revoque_le IS NULL").run(simId);
-    db.prepare('INSERT INTO salles_lien (simulation_id, empreinte, cree_par, code_empreinte) VALUES (?,?,?,?)')
-      .run(simId, empreinte(jeton), qui, normCode(code) ? empreinteCode(code) : null);
+    db.prepare("UPDATE salles_lien SET revoque_le = datetime('now') WHERE simulation_id = ? AND revoque_le IS NULL AND droit = ?").run(simId, droit);
+    db.prepare('INSERT INTO salles_lien (simulation_id, empreinte, cree_par, code_empreinte, droit) VALUES (?,?,?,?,?)')
+      .run(simId, empreinte(jeton), qui, normCode(code) ? empreinteCode(code) : null, droit);
   })();
   return jeton;
 }
-export function revoquerLienSalles(simId) {
-  return db.prepare("UPDATE salles_lien SET revoque_le = datetime('now') WHERE simulation_id = ? AND revoque_le IS NULL").run(simId).changes;
+/** Sans droit : coupe les deux liens (simulation retirée). */
+export function revoquerLienSalles(simId, droit = null) {
+  return db.prepare(`UPDATE salles_lien SET revoque_le = datetime('now') WHERE simulation_id = ? AND revoque_le IS NULL${droit ? ' AND droit = ?' : ''}`).run(...(droit ? [simId, droit] : [simId])).changes;
 }
-export function lienActifSalles(simId) {
-  const l = db.prepare('SELECT cree_le, cree_par, dernier_acces, acces, code_empreinte FROM salles_lien WHERE simulation_id = ? AND revoque_le IS NULL').get(simId);
+export function lienActifSalles(simId, droit = 'lecture') {
+  const l = db.prepare('SELECT cree_le, cree_par, dernier_acces, acces, code_empreinte FROM salles_lien WHERE simulation_id = ? AND revoque_le IS NULL AND droit = ?').get(simId, droit);
   if (!l) return null;
   const { code_empreinte, ...x } = l; return { ...x, code: !!code_empreinte };
 }
@@ -125,7 +128,7 @@ export function simulationDuJeton(jeton, { code = '', ip = '' } = {}) {
     if (!codeJuste(code, l.code_empreinte)) { db.prepare('INSERT INTO salles_essai (lien_id, ip) VALUES (?,?)').run(l.id, ip); return { refus: 'code_faux' }; }
   }
   db.prepare("UPDATE salles_lien SET dernier_acces = datetime('now'), acces = acces + 1 WHERE id = ?").run(l.id);
-  return { simulation: db.prepare('SELECT id FROM salles_simulation WHERE id = ?').get(l.simulation_id) || null };
+  return { simulation: db.prepare('SELECT id FROM salles_simulation WHERE id = ?').get(l.simulation_id) || null, droit: l.droit || 'lecture' };
 }
 
 /* ─── Lecture de l'export Hyperplanning ─── */
@@ -167,19 +170,20 @@ export async function lireExport(buf) {
 const JOURS = { lundi: 0, mardi: 1, mercredi: 2, jeudi: 3, vendredi: 4, samedi: 5, dimanche: 6 };
 const semainesDe = p => { const o = []; String(p).replace(/[[\]]/g, '').split(',').forEach(t => { if (!t.trim()) return; const m = t.split('..').map(Number); for (let w = m[0]; w <= (m[1] || m[0]); w++) if (Number.isFinite(w)) o.push(w); }); return o; };
 // L'auditoire Wybran de l'hôpital reste : il est au bâtiment Tc, sur le plan. Les autres lieux hors campus sortent.
-const physiques = s => s.split(',').map(x => x.trim()).filter(x => x && !x.startsWith('<') && (/Wybran/i.test(x) || !/ULB|Hôpital/i.test(x)));
+export const physiques = s => s.split(',').map(x => x.trim()).filter(x => x && !x.startsWith('<') && (/Wybran/i.test(x) || !/ULB|Hôpital/i.test(x)));
 export const salleDeCours = s => !/Hôpital/i.test(s) && /Auditoire|Classe|^R\d/.test(s);
 export const sansCours = m => /Matière à préciser|Réservation|^\.+$|Réunion/i.test(m);
 
 /** Les occurrences : une par salle, semaine, jour et horaire. Les cours qui changent de salle reçoivent une salle libre parmi celles citées. */
 export function occurrences(rows) {
-  const R = rows.map((r, ri) => ({ ...r, ri })).filter(r => r.jour in JOURS && r.h1 != null && r.h2 != null)
-    .map(r => ({ ...r, sal: physiques(r.sal), ws: semainesDe(r.per) })).filter(r => r.sal.length && r.ws.length);
+  // Les lignes de l'export, ou les morceaux d'`appliquerChangements` (qui gardent leur ligne d'origine et leurs semaines).
+  const R = rows.map((r, i) => ({ ...r, ri: 'ri' in r ? r.ri : i })).filter(r => r.jour in JOURS && r.h1 != null && r.h2 != null)
+    .map(r => ({ ...r, sal: physiques(r.sal), ws: r.ws || semainesDe(r.per) })).filter(r => r.sal.length && r.ws.length);
   const occ = [], idx = {};
   const add = o => { occ.push(o); (idx[o.s + '|' + o.w + '|' + o.j] ??= []).push(o); };
   const pris = (s, w, j, a, b) => (idx[s + '|' + w + '|' + j] || []).some(o => o.h1 < b && o.h2 > a);
   R.filter(r => r.sal.length === 1 || r.ws.length === 1).forEach(r => r.sal.forEach(s => r.ws.forEach(w =>
-    add({ s, w, j: JOURS[r.jour], h1: r.h1, h2: r.h2, mat: r.mat, dip: r.dip, nsal: r.sal.length, change: false, ri: r.ri }))));
+    add({ s, w, j: JOURS[r.jour], h1: r.h1, h2: r.h2, mat: r.mat, dip: r.dip, nsal: r.sal.length, change: false, ri: r.ri, ponctuelle: !!r.ponctuelle }))));
   R.filter(r => r.sal.length > 1 && r.ws.length > 1).sort((a, b) => a.sal.length - b.sal.length).forEach(r => {
     const j = JOURS[r.jour];
     r.ws.forEach((w, k) => {
@@ -203,7 +207,7 @@ export function occurrences(rows) {
 }
 
 /* ─── Les capacités et les effectifs de l'IIP (Lucie) ─── */
-function capacites() {
+export function capacites() {
   const loc = {};
   essai(() => db.prepare('SELECT nom, places FROM local WHERE places > 0').all(), []).forEach(l => { loc[l.nom] = l.places; });
   const noms = Object.keys(loc).sort((a, b) => b.length - a.length);
@@ -418,9 +422,10 @@ export function courbeAbandons(lundis) {
 // 19 h 45, et les cours du soir au bâtiment R après cette heure n'étaient pas comptés.
 const BLOCS = [[480, 600], [615, 735], [795, 915], [930, 1050], [1065, 1290]];
 
-export async function composerSimulation({ exportBuf, helbBuf, annee }) {
+export async function composerSimulation({ exportBuf, helbBuf, annee, changements = [] }) {
   const quoi = (q, f) => f().catch(e => { e.quoi = q; throw e; });
-  const rows = await quoi('L’export Hyperplanning', () => lireExport(exportBuf));
+  // L'horaire du campus : les changements posés dans Lucie s'appliquent sur l'export avant tout calcul.
+  const rows = appliquerChangements(await quoi('L’export Hyperplanning', () => lireExport(exportBuf)), changements);
   const { occ, semaines, lundis } = occurrences(rows);
   if (!occ.length) throw new Error('aucune réservation lisible dans l’export');
   const H = helbBuf ? await quoi('Le fichier des inscrits de la HELB', () => lireHelb(helbBuf)) : null;
@@ -443,7 +448,7 @@ export async function composerSimulation({ exportBuf, helbBuf, annee }) {
   let hTot = 0, hIIP = 0, hHelb = 0, hSans = 0;
   for (const o of occ) {
     const h = (o.h2 - o.h1) / 60; const enCours = salleDeCours(o.s); if (enCours) hTot += h;
-    const sans = sansCours(o.mat);
+    const sans = sansCours(o.mat) || !!o.ponctuelle;
     const hb = helb.get(o);
     const effI = !hb && IIP.test(o.dip) ? effectifIIP(o, E) : null;
     const eff = hb ? hb.eff : effI;
@@ -487,7 +492,7 @@ export async function campusDuJour(date) {
     if (!o) {
       const buf = essai(() => db.prepare('SELECT fichier_export FROM salles_simulation WHERE id = ?').get(sim.id)?.fichier_export, null);
       if (!buf) continue;
-      try { o = occurrences(await lireExport(buf)); } catch { continue; }
+      try { o = occurrences(appliquerChangements(await lireExport(buf), changementsActifs(sim.id))); } catch { continue; }
       memoCampus.set(cle, o);
     }
     const w = Object.keys(o.lundis).find(k => o.lundis[k] === l);
