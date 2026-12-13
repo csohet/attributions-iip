@@ -12,6 +12,7 @@ import { identiteEtablissement } from './config.js';
 import { piedBalisage } from '../lib/document.js';
 import { logoCourant } from '../lib/identite.js';
 import { stylesFeuille } from '../lib/ecrits.js';
+import { nomEcranDuCompte } from '../lib/nom.js';
 import { MODELES, migrerEcrits, peutEcrire, estDirection, champsInitiaux, contenuInitial, composerEcrit, noterSortie, ecritEnWord,
   estLeDirecteur, estSignataire, signataireDe, imageSignature, signatureEffective, empreinteEcrit, lienReponse, TYPES_COURRIER, blocageSortie } from '../lib/ecrits.js';
 
@@ -127,6 +128,46 @@ r.get('/publics', (req, res) => {
     l.push(`Les enseignants de la section ${nom}`, `Les étudiants de la section ${nom}`);
   }
   res.json(l);
+});
+
+/* LES PERSONNES D'UN PUBLIC, pour l'envoi : chacune avec son adresse, cochée ou décochée ensuite à l'écran. Le personnel par
+   son compte de Lucie ; les enseignants par leur fiche (attributions de l'année) ; les étudiants par leur adresse d'institut
+   (inscrits de l'année, section de rattachement). */
+r.get('/publics/membres', async (req, res) => {
+  const pub = String(req.query.public || '').trim();
+  const un = f => { try { return f(); } catch { return null; } };
+  const annee = un(() => db.prepare("SELECT valeur FROM lucie_config WHERE cle = 'annee_active'").get()?.valeur)
+    || un(() => db.prepare('SELECT code FROM annee_scolaire WHERE active = 1').get()?.code);
+  const comptes = roles => essayer(() => db.prepare(`SELECT id, nom_complet, email FROM utilisateur WHERE COALESCE(actif, 1) = 1
+      AND email IS NOT NULL AND email <> ''${roles ? ` AND role IN (${roles.map(() => '?').join(',')})` : " AND role <> 'professeur'"}`).all(...(roles || [])), [])
+    .map(u => ({ nom: nomEcranDuCompte(u.nom_complet, u.email), email: u.email }));
+  const section = nom => un(() => db.prepare('SELECT code FROM section WHERE libelle = ? OR code = ?').get(nom, nom)?.code);
+  const profs = code => essayer(() => db.prepare(`SELECT DISTINCT p.id, p.nom, p.prenom, p.adresse_mail email FROM attribution a JOIN professeur p ON p.id = a.professeur_id
+      WHERE a.annee_scolaire = ? AND COALESCE(a.en_conge, 0) = 0 ${code ? 'AND a.section = ?' : ''}`).all(...[annee, code].filter(x => x != null)), [])
+    .map(p => ({ nom: `${String(p.nom || '').toUpperCase()} ${p.prenom || ''}`.trim(), email: p.email || '', type: 'professeur', id: p.id }));
+  const etudiants = async code => {
+    let ids;
+    if (code) { const { etudiantsDeSection } = await import('../lib/invitationEspace.js'); ids = await etudiantsDeSection(code, annee); }
+    else ids = essayer(() => db.prepare(`SELECT DISTINCT i.etudiant_id id FROM etudiant_inscription i JOIN etudiant e ON e.id = i.etudiant_id
+        WHERE i.annee_scolaire = ? AND COALESCE(e.actif, 1) = 1`).all(annee).map(x => x.id), []);
+    const q = db.prepare('SELECT id, nom, prenom, email_ecole FROM etudiant WHERE id = ?');
+    return ids.map(id => un(() => q.get(id))).filter(Boolean)
+      .map(e => ({ nom: `${String(e.nom || '').toUpperCase()} ${e.prenom || ''}`.trim(), email: e.email_ecole || '', type: 'etudiant', id: e.id }));
+  };
+  let l = [];
+  if (pub === 'Tout le personnel') l = comptes(null);
+  else if (pub === 'Le secrétariat') l = comptes(['secretariat', 'editeur']);
+  else if (pub === 'Les coordinations') l = comptes(['coordination']);
+  else if (pub === 'La direction') l = comptes(['admin', 'directeur', 'directeur_adjoint']);
+  else if (pub === 'Les enseignants') l = profs(null);
+  else if (pub === 'Tous les étudiants') l = await etudiants(null);
+  else if (pub.startsWith('Les enseignants de la section ')) { const c = section(pub.slice(30)); l = c ? profs(c) : []; }
+  else if (pub.startsWith('Les étudiants de la section ')) { const c = section(pub.slice(28)); l = c ? await etudiants(c) : []; }
+  else return res.json({ public: false, membres: [] });
+  const vus = new Set();
+  l = l.filter(x => { const k = (x.email || `${x.type}:${x.id}`).toLowerCase(); if (vus.has(k)) return false; vus.add(k); return true; })
+    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  res.json({ public: true, membres: l });
 });
 
 /* LE CARNET COMMUN. Un contact est complet ou n'entre pas : prénom, nom, institution et adresse électronique. L'adresse
@@ -322,6 +363,13 @@ r.put('/:id', (req, res) => {
   if (req.body?.champs && typeof req.body.champs === 'object') {
     for (const [k, v] of Object.entries(req.body.champs)) {
       if (!/^[a-z_]{1,30}$/.test(k) || ['reference', 'numero', 'signataire', 'qualite'].includes(k)) continue;   // la référence et le signataire se donnent
+      /* LA LISTE DES DESTINATAIRES : des personnes (nom, adresse électronique, fiche), 2 000 au plus. */
+      if (k === 'destinataires') {
+        champs.destinataires = (Array.isArray(v) ? v : []).slice(0, 2000).map(p => ({
+          nom: String(p?.nom || '').slice(0, 200), email: String(p?.email || '').slice(0, 200),
+          ...(['professeur', 'etudiant'].includes(p?.type) && Number(p?.id) ? { type: p.type, id: Number(p.id) } : {}) })).filter(p => p.nom || p.email);
+        continue;
+      }
       champs[k] = typeof v === 'boolean' ? v : String(v ?? '').slice(0, 4000);
     }
   }

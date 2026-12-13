@@ -6,7 +6,7 @@
    du navigateur, en français (main.jsx) ; la grammaire viendra de LanguageTool installé sur le serveur. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { IconDatabase, IconLayoutGrid, IconChevronDown, IconAdjustmentsHorizontal, IconPencil, IconSignature, IconEye, IconFileTypePdf, IconFileTypeDocx, IconSend, IconBooks, IconTrash, IconCopy, IconPlus,
+import { IconDatabase, IconLayoutGrid, IconChevronDown, IconX, IconAdjustmentsHorizontal, IconPencil, IconSignature, IconEye, IconFileTypePdf, IconFileTypeDocx, IconSend, IconBooks, IconTrash, IconCopy, IconPlus,
   IconMail, IconNote, IconSpeakerphone, IconListNumbers } from '@tabler/icons-react';
 import { authHeaders, getUser, getAnnee } from '../lib/api.js';
 import { Fenetre, OutilFenetre, Tableau, Th, Td, Tr, PastilleEtat, PageHeader } from './ui.jsx';
@@ -255,9 +255,9 @@ export function ChoixDestinataire({ modele = 'courrier', valeur = '', onChoisir 
         </div></>}
       {onglet === 'publics' && (
         <div className="max-h-56 overflow-auto rounded-champ border border-slate-200">
-          {publics.map(p => ligne({ nom: p }, null, p))}
+          {publics.map(p => ligne({ nom: p, public: true }, <span className="text-mention text-slate-400 flex-none">ses personnes</span>, p))}
         </div>)}
-      {valeur && <p className="text-mention text-slate-500 m-0">Le choix remplace le texte du champ, qui reste modifiable.</p>}
+      <p className="text-mention text-slate-500 m-0">Chaque choix s’ajoute à la liste des destinataires ; un public y ajoute toutes ses personnes.</p>
     </div>
   );
 }
@@ -369,8 +369,53 @@ function ChoixTypeCourrier({ valeur, onChoisir }) {
     </div>);
 }
 
+/* LES DESTINATAIRES : une liste de personnes. Un public y verse toutes ses personnes ; une personne choisie s'y ajoute ; chacune
+   se retire. L'envoi part à chacune. Le champ de texte reste ce que porte la feuille (le nom et l'adresse, ou le public). */
+const clePersonne = p => (p.email || (p.type && p.id ? `${p.type}:${p.id}` : p.nom) || '').toLowerCase();
+function fusionner(liste, ajouts) {
+  const vus = new Set(liste.map(clePersonne)), out = [...liste];
+  for (const p of ajouts) { const k = clePersonne(p); if (k && !vus.has(k)) { vus.add(k); out.push(p); } }
+  return out;
+}
+function ListeDestinataires({ liste, onRetirer, onVider }) {
+  if (!liste.length) return <p className="text-mention text-slate-500 m-0">Aucun destinataire dans la liste : choisissez une personne ou un public ci-dessous.</p>;
+  const sans = liste.filter(p => !p.email).length;
+  return (
+    <div className="rounded-champ border border-slate-200">
+      <div className="flex items-center gap-2 px-2 py-1 border-b border-slate-100 text-second">
+        <span className="font-semibold text-iip-texte">{liste.length} destinataire{liste.length > 1 ? 's' : ''}</span>
+        {sans > 0 && <span className="text-amber-700">· {sans} sans adresse</span>}
+        <button type="button" className="ml-auto text-slate-500 hover:text-rose-700" onClick={onVider}>Tout retirer</button>
+      </div>
+      <div className="max-h-36 overflow-auto p-1.5 flex flex-wrap gap-1">
+        {liste.map((p, i) => (
+          <span key={clePersonne(p) || i} title={p.email || 'sans adresse électronique'}
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-second ${p.email ? 'border-slate-200 bg-slate-50 text-slate-700' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
+            {p.nom || p.email}
+            <button type="button" aria-label={`Retirer ${p.nom || p.email}`} className="text-slate-400 hover:text-rose-700" onClick={() => onRetirer(i)}><IconX size={12} /></button>
+          </span>))}
+      </div>
+    </div>);
+}
+
 function ReglagesEcrit({ modele, champs, modifier, direction, onFermer, premiere }) {
   const [cle, lib] = POUR_QUI[modele];
+  const liste = Array.isArray(champs.destinataires) ? champs.destinataires : [];
+  async function choisir(v, d) {
+    if (d?.public) {
+      const r = await json(`/api/ecrits/publics/membres?public=${encodeURIComponent(d.nom)}`).catch(() => null);
+      const membres = (r?.membres || []).map(m => ({ nom: m.nom, email: m.email || '', ...(m.type && m.id ? { type: m.type, id: m.id } : {}) }));
+      if (!membres.length) { informer(`⚠ Personne n’a été trouvé pour « ${d.nom} ».`); return; }
+      const texte = String(champs[cle] || '').trim();
+      modifier({ destinataires: fusionner(liste, membres), ...(!texte ? { [cle]: d.nom } : !texte.split('\n').includes(d.nom) && liste.length ? { [cle]: `${texte}\n${d.nom}` } : {}) });
+      return;
+    }
+    const p = { nom: String(d?.nom || v || '').split('\n')[0].trim(), email: d?.email || '', ...(d?.type && d?.id ? { type: d.type, id: d.id } : {}) };
+    const premier = !liste.length;
+    modifier({ destinataires: fusionner(liste, [p]),
+      ...(premier ? { [cle]: v, dest_email: d?.email || '', dest_type: d?.type || '', dest_id: d?.id ? String(d.id) : '',
+        ...(modele === 'courrier' && d ? formules(champs, d.civilite, d.nom_famille) : {}) } : {}) });
+  }
   return (
     <Fenetre titre={premiere ? `Nouveau ${LIB[modele].toLowerCase()} — pour qui, de qui, quoi` : 'Pour qui, de qui, quoi'} large="grande" onFermer={onFermer}
       pied={<div className="flex justify-end w-full"><button type="button" className="bouton bouton-fort" onClick={onFermer}>{premiere ? 'Écrire' : 'Revenir à la feuille'}</button></div>}>
@@ -380,8 +425,9 @@ function ReglagesEcrit({ modele, champs, modifier, direction, onFermer, premiere
           <div className="intertitre">{lib}</div>
           <textarea rows={modele === 'courrier' ? 4 : 2} className="controle w-full !h-auto py-1.5" value={champs[cle] || ''} onChange={e => modifier({ [cle]: e.target.value })} data-reponses="non"
             placeholder={modele === 'courrier' ? 'Nom, puis l’adresse sur les lignes suivantes' : ''} />
-          <ChoixDestinataire modele={modele} valeur={champs[cle]} onChoisir={(v, d) => modifier({ [cle]: v, dest_email: d?.email || '', dest_type: d?.type || '', dest_id: d?.id ? String(d.id) : '',
-            ...(modele === 'courrier' && d ? formules(champs, d.civilite, d.nom_famille) : {}) })} />
+          <ListeDestinataires liste={liste} onRetirer={i => modifier({ destinataires: liste.filter((_, k) => k !== i) })}
+            onVider={() => modifier({ destinataires: [] })} />
+          <ChoixDestinataire modele={modele} valeur={champs[cle]} onChoisir={choisir} />
         </div>
         <div className="space-y-2">
           <div className="intertitre">De qui, quoi</div>
@@ -740,7 +786,9 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
         onFermer={() => { setReglages(false); setPremiere(false); }} />}
       {envoi && (
         <EnvoiMailModal typeDoc="ecrit" sujet={envoi.titre} contenu={`${LIB[m]} — ${envoi.titre}`}
-          pieces={[{ html: envoi.html, nom_fichier: envoi.nom, destinataire: { ...envoi.dest, nom: envoi.dest?.nom || String(champs.public || '').split('\n')[0] || envoi.titre } }]}
+          pieces={Array.isArray(champs.destinataires) && champs.destinataires.length
+            ? champs.destinataires.map(p => ({ html: envoi.html, nom_fichier: envoi.nom, destinataire: { nom: p.nom, email: p.email, ...(p.type && p.id ? { type: p.type, id: p.id } : {}) } }))
+            : [{ html: envoi.html, nom_fichier: envoi.nom, destinataire: { ...envoi.dest, nom: envoi.dest?.nom || String(champs.public || '').split('\n')[0] || envoi.titre } }]}
           onEnvoye={() => { composer('envoi').catch(() => {}); }}
           onClose={() => setEnvoi(null)} />)}
     </Fenetre>
