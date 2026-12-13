@@ -265,7 +265,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
               <span className="text-second" style={{ color: 'var(--cp-gris)' }}>{vue === '3d' && vue3d !== 'batiment' ? 'Chaque bâtiment prend la couleur de son remplissage ; touchez-en un pour l’ouvrir en couches.' : 'Chaque salle se remplit comme une cuve : étudiants ÷ places.'}</span>
             </div>
             {vue === 'elevation' && <Elevation plan={plan} indexDe={indexDe} remplir={remplir} choisi={choisi} onChoisir={choisirDansVolume} />}
-            {vue === '3d' && vue3d === 'batiment' && <Vue3D plan={plan} decalage={IMPLANTATION.decalages?.[bat]} indexDe={indexDe} remplir={remplir} choisi={choisi} niv={niv} onChoisir={choisirDansVolume} />}
+            {vue === '3d' && vue3d === 'batiment' && <Vue3D plan={plan} decalage={IMPLANTATION.decalages?.[bat]} emprise={IMPLANTATION.emprises?.[bat]} indexDe={indexDe} remplir={remplir} choisi={choisi} niv={niv} onChoisir={choisirDansVolume} />}
             {vue === '3d' && vue3d === 'plan' && <PlanCampus plans={PLANS} implantation={IMPLANTATION} indexDe={indexDe} remplir={remplir} bat={bat} onChoisirBat={k => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); setVue3d('batiment'); }} />}
             {vue === '3d' && vue3d === 'campus' && <Campus3D plans={PLANS} implantation={IMPLANTATION} indexDe={indexDe} remplir={remplir} bat={bat} onChoisirBat={k => { setBat(k); const n = Object.keys(PLANS[k].etages)[0]; setNiv(Number(n ?? PLANS[k].niveaux[0])); setChoisi(null); setVue3d('batiment'); }} />}
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-mention" style={{ color: 'var(--cp-gris)' }}>

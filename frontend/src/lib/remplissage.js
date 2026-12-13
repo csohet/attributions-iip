@@ -7,7 +7,7 @@
 // (ça, c'est l'occupation : créneaux pris ÷ 25, déjà dans la fiche du local).
 //
 // Couleurs (décision de Charles) : ≥ 100 % vert (au-delà : vert et ⚠ surcharge) · 75–99 % jaune · 50–74 % orange · < 50 % rouge ;
-// un local libre est blanc, un local occupé dont l'effectif est inconnu est gris.
+// un local libre est blanc, un local occupé dont l'effectif est inconnu est bleu pâle.
 
 export const SEUILS_REMPLISSAGE = [0.5, 0.75, 1];
 
@@ -17,10 +17,10 @@ export const COULEURS_REMPLISSAGE = {
   moitie: '#EE8A2F',     // orange
   faible: '#D2334A',     // rouge du campus
   libre: '#FFFFFF',
-  inconnu: '#B9C1CC',
+  inconnu: '#9DBFE3',   // bleu pâle : occupé, mais le nombre d'étudiants n'est pas connu (Charles : « gris, je ne comprends pas »)
 };
 export const LIBELLES_REMPLISSAGE = {
-  plein: '100 % et plus', presque: '75 à 99 %', moitie: '50 à 74 %', faible: 'moins de 50 %', libre: 'libre', inconnu: 'effectif inconnu',
+  plein: '100 % et plus', presque: '75 à 99 %', moitie: '50 à 74 %', faible: 'moins de 50 %', libre: 'libre', inconnu: 'occupé, nombre d’étudiants inconnu',
 };
 
 /** Le niveau d'un taux : 'plein' | 'presque' | 'moitie' | 'faible' ; 'libre' si rien ; 'inconnu' si occupé sans effectif. */

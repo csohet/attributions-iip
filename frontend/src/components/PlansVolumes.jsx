@@ -60,7 +60,6 @@ export function Elevation({ plan, indexDe, remplir, choisi, onChoisir }) {
   const HT = lignes.length * (H + ESP) + 60;
   return (
     <svg viewBox={`0 0 ${L} ${HT}`} className="w-full h-auto block" role="img" aria-label={`${plan.nom} en élévation : le remplissage des salles, étage par étage`}>
-      <style>{'@keyframes vague{from{transform:translateX(0)}to{transform:translateX(-40px)}} .vague{animation:vague 3s linear infinite}'}</style>
       <path d={`M${G - 14} 34 L${L / 2} 6 L${L - 116} 34 Z`} style={{ fill: '#E6EBF2', stroke: TRAIT, strokeWidth: 1.5 }} />
       {lignes.map((li, r) => {
         const y = 34 + r * (H + ESP) + ESP / 2;
@@ -82,8 +81,6 @@ export function Elevation({ plan, indexDe, remplir, choisi, onChoisir }) {
                     <rect x={c.x + 3} y={y + 4} width={c.w - 6} height={H - 8} style={{ fill: '#fff', stroke: TRAIT, strokeWidth: 1.5 }} />
                     {h > 0.5 && <g clipPath={`url(#${id})`}>
                       <rect x={c.x} y={y + H - 4 - h + 3} width={c.w} height={h} style={{ fill: coul, opacity: 0.9 }} />
-                      <path className="vague" d={`M${c.x - 40} ${y + H - 4 - h + 3} ${Array.from({ length: Math.ceil(c.w / 20) + 4 }, (_, i) => `q10 ${i % 2 ? 5 : -5} 20 0`).join(' ')} V${y + H} H${c.x - 40} Z`} style={{ fill: coul, opacity: 0.9 }} />
-                      <path className="vague" d={`M${c.x - 40} ${y + H - 4 - h + 3} ${Array.from({ length: Math.ceil(c.w / 20) + 4 }, (_, i) => `q10 ${i % 2 ? 5 : -5} 20 0`).join(' ')}`} style={{ fill: 'none', stroke: nuance(coul.startsWith('#') ? coul : '#B9C1CC', 0.45), strokeWidth: 2 }} />
                     </g>}
                     {ici && <rect x={c.x + 5} y={y + 6} width={c.w - 10} height={H - 12} style={{ fill: 'none', stroke: 'var(--cp-orange)', strokeWidth: 3.5 }} />}
                     {c.w > 34 && <text x={c.x + c.w / 2} y={y + 20} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: c.w > 60 ? 13 : 10, fontWeight: 900 }}>{court}</text>}
@@ -106,12 +103,12 @@ const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
 const iso = (x, y, z) => [(x - y) * C30, (x + y) * S30 - z];
 const pts = a => a.map(p => p.join(',')).join(' ');
 
-export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage = null }) {
+export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage = null, emprise = null }) {
   const [ecartCible, setEcart] = useState(0);
-  useEffect(() => { const t = setTimeout(() => setEcart(28), 120); return () => clearTimeout(t); }, [plan]);   // à l'ouverture, les étages s'écartent comme des couches
+  useEffect(() => { const t = setTimeout(() => setEcart(34), 120); return () => clearTimeout(t); }, [plan]);   // à l'ouverture, les étages s'écartent comme des couches
   const ecart = useLisse({ e: ecartCible }, 900).e;
   const [seul, setSeul] = useState(false);
-  const S = 100, HS = 10;   // la plus grande face d'un étage mesure S ; une salle mesure HS de haut
+  const S = 100, HS = 16;   // la plus grande face d'un étage mesure S ; une salle mesure HS de haut
   const niveaux = plan.niveaux.filter(n => plan.etages[n] && (!seul || n === niv)).sort((a, b) => a - b);
   // Chaque étage dans un même repère : son contour ramené à S, coin contre coin.
   // Une seule échelle pour le bâtiment : un étage plus étroit (P3, P6…) le reste ; chaque étage est centré sur le plus grand.
@@ -128,8 +125,10 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
     const loc = e.locaux.map(l => ({ l, b: boite(l), cours: indexDe(l[0]) != null || COURS.includes(l[3]) }))
       .sort((a, b) => (a.b[0] + a.b[2] + a.b[1] + a.b[3]) - (b.b[0] + b.b[2] + b.b[1] + b.b[3]));
     const d0 = dd ? dd[0] * f : (W - cw * f) / 2, d1 = dd ? dd[1] * f : (P - ch * f) / 2;
-    return { n, z, dalle: [d0, d1, d0 + cw * f, d1 + ch * f], loc };
-  }); }, [plan, niveaux.join(','), ecart, indexDe, decalage]);   // eslint-disable-line react-hooks/exhaustive-deps
+    const ref = emprise?.[n] && plan.etages[emprise[n]] ? emprise[n] : null;   // toit plat : la dalle prend l'emprise de l'étage de référence
+    const dalle = ref ? (() => { const [, , rw, rh] = plan.etages[ref].contour, rd = decalage?.[ref] || [0, 0]; return [rd[0] * f, rd[1] * f, rd[0] * f + rw * f, rd[1] * f + rh * f]; })() : [d0, d1, d0 + cw * f, d1 + ch * f];
+    return { n, z, dalle, loc };
+  }); }, [plan, niveaux.join(','), ecart, indexDe, decalage, emprise]);   // eslint-disable-line react-hooks/exhaustive-deps
   const cibles = {}; const rs = {};
   etages.forEach(e => e.loc.forEach(o => { if (!o.cours) return; const k = `${e.n}|${o.l[0]}`; const r = remplir(o.l); rs[k] = r; cibles[k] = r.occupe ? (r.taux == null ? 1 : Math.min(r.taux, 1)) : 0; }));
   const eau = useLisse(cibles);
@@ -158,7 +157,11 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
       {!etages.length ? <p className="p-8 text-center" style={{ color: 'var(--cp-gris)' }}>Aucun étage de ce bâtiment n’est encore redessiné.</p> :
       <svg viewBox={vb.join(' ')} className="w-full h-auto max-h-[75vh] block mx-auto" role="img" aria-label={`${plan.nom} en 3D : les salles se remplissent comme de l'eau`}>
         {etages.map(e => <g key={e.n}>
-          {prisme(e.dalle, e.z - 2, e.z, '#C9D2DE', 1, TRAIT)}
+          {/* la dalle, en verre : on voit les étages du dessous à travers */}
+          {prisme(e.dalle, e.z - 1.2, e.z, '#C9D2DE', 0.35, TRAIT)}
+          {/* le plan de l'étage, au sol : tous les locaux, pour s'y retrouver */}
+          {e.loc.filter(o => !o.cours).map(o => { const [x0, y0, x1, y1] = o.b; return <polygon key={`p${o.l[0]}`} points={pts([iso(x0, y0, e.z), iso(x1, y0, e.z), iso(x1, y1, e.z), iso(x0, y1, e.z)])}
+            style={{ fill: '#EEF1F5', opacity: 0.85, stroke: '#9AA7B8', strokeWidth: 0.25 }}><title>{`${o.l[0]} · ${o.l[1]}`}</title></polygon>; })}
           {(() => { const [x, y] = iso(e.dalle[0], e.dalle[3], e.z - 1); return <g><rect x={x - 9} y={y - 4} width={7} height={7} style={{ fill: COUL_NIV[e.n] || '#6B7A90' }} />
             <text x={x - 5.5} y={y + 1.6} textAnchor="middle" style={{ fill: '#fff', fontSize: 5, fontWeight: 900 }}>{e.n}</text></g>; })()}
           {e.loc.map(o => {
@@ -181,7 +184,7 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
                 <polygon points={pts([iso(x0, y1, e.z), iso(x1, y1, e.z), iso(x1, y1, haut), iso(x0, y1, haut)])} style={{ fill: '#DCEBFA', opacity: 0.16, stroke: TRAIT, strokeWidth: 0.35 }} />
                 <polygon points={pts([iso(x1, y0, e.z), iso(x1, y1, e.z), iso(x1, y1, haut), iso(x1, y0, haut)])} style={{ fill: '#DCEBFA', opacity: 0.12, stroke: TRAIT, strokeWidth: 0.35 }} />
                 <polygon points={pts([iso(x0, y0, haut), iso(x1, y0, haut), iso(x1, y1, haut), iso(x0, y1, haut)])} style={{ fill: 'none', stroke: ici ? 'var(--cp-orange)' : TRAIT, strokeWidth: ici ? 1.4 : 0.4 }} />
-                {(x1 - x0) + (y1 - y0) > 22 && <text x={tx} y={ty + 1} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 3.6, fontWeight: 900, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 0.9 }}>
+                {(x1 - x0) + (y1 - y0) > 22 && <text x={tx} y={ty + 1} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 5.2, fontWeight: 900, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 1.2 }}>
                   {`${o.l[0].replace(/^[A-Za-z]+\.\d\./, '')} · ${r.occupe ? pctRemplissage(r) + (surcharge(r) ? ' ⚠' : '') : 'libre'}`}</text>}
               </g>);
           })}
@@ -217,6 +220,7 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
     const f = dec ? (ns ? e.du / maxL : e.dv / maxL) : ns ? Math.min(e.du / maxL, e.dv / maxH) : Math.min(e.dv / maxL, e.du / maxH);
     const boiteDe = (x, n) => {
       if (p.niveaux.length === 1 || !x?.contour) return [e.du, e.dv, 0, 0];
+      const ref = implantation.emprises?.[k]?.[n]; if (ref && p.etages[ref]) { x = p.etages[ref]; n = ref; }   // même emprise que l'étage de référence (toit plat)
       let a = x.contour[2] * f, b = x.contour[3] * f; const [da, db] = dec?.[n] ? dec[n].map(d => d * f) : [null, null];
       if (ns) { b = Math.min(b, e.dv); a = Math.min(a, e.du); return da == null ? [a, b, (e.du - a) / 2, (e.dv - b) / 2] : [a, b, Math.min(da, e.du - a), Math.min(db, e.dv - b)]; }
       a = Math.min(a, e.dv); b = Math.min(b, e.du); return da == null ? [b, a, (e.du - b) / 2, (e.dv - a) / 2] : [b, a, Math.min(db, e.du - b), Math.min(da, e.dv - a)];
