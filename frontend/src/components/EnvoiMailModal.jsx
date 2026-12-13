@@ -5,6 +5,7 @@ import { ouvrirApercu } from '../lib/apercu.js';
 import { authHeaders } from '../lib/api.js';
 import { useEnvoiMail } from '../lib/envoiMail.js';
 import { Fenetre } from './ui.jsx';
+import { nomDuCompte } from '../lib/nom.js';
 
 /**
  * Envoyer un ou plusieurs documents générés à leurs intéressés.
@@ -237,7 +238,7 @@ export default function EnvoiMailModal({ pieces, typeDoc, apercu = true, sujet: 
                                 onChange={e => maj(l.idx, { coche: e.target.checked })} />
                             </td>
                             <td className="px-2 py-1">
-                              <div className="font-medium text-slate-800">{l.nom}</div>
+                              <div className="font-medium text-slate-800">{nomDuCompte(l.nom, l.email)}</div>
                               {l.motif ? <div className="text-xs text-slate-400">{l.motif}</div>
                                 : l.nom_fichier && <div className="text-xs text-slate-400 truncate max-w-[260px]">{l.nom_fichier}</div>}
                             </td>
@@ -304,7 +305,7 @@ function Bilan({ resultat }) {
                     ? <IconAlertTriangle size={14} className="text-red-600" />
                     : <IconCheck size={14} className={x.statut === 'simule' ? 'text-amber-600' : 'text-emerald-600'} />}
                 </td>
-                <td className="px-2 py-1 font-medium text-slate-800">{x.nom}</td>
+                <td className="px-2 py-1 font-medium text-slate-800">{nomDuCompte(x.nom, x.email)}</td>
                 <td className="px-2 py-1 text-slate-500">{x.email}</td>
                 <td className="px-2 py-1 text-xs text-red-700">{x.erreur || ''}</td>
               </tr>
