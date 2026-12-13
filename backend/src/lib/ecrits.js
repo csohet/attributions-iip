@@ -128,16 +128,14 @@ export function composerEcrit(e, user) {
   const titre = e.titre || c.objet || m.libelle;
   const kicker = e.modele === 'circulaire' && c.numero ? `Circulaire n° ${c.numero}` : m.libelle;
   const sous = ['Institut Ilya Prigogine', c.reference ? `réf. ${c.reference}` : null, c.date ? dateLongue(c.date) : null].filter(Boolean).join(' · ');
-  /* Le bandeau dit l'établissement et son adresse, sans le nom du campus. */
-  const adresse = String(id.adresse || '').split(/[,\n]/).map(x => x.trim()).filter(x => x && !/^campus\b/i.test(x));
   const logo = logoCourant();
-  const nomEtab = esc(id.nom || 'Institut Ilya Prigogine');
-  /* UN COURRIER N'A PAS DE GRAND TITRE : un bandeau bas (logo, établissement, adresse sur une ligne), puis la lettre — le
-     destinataire, le lieu et la date, la référence et l'objet, chacun une fois. Sans cadre ni fond : le logo et l'adresse, alignés sur le texte. Les autres modèles gardent le grand bandeau. */
-  const entete = e.modele === 'courrier'
-    ? `<div class="ec-bande">${logo ? `<img src="${logo}" alt="">` : ''}<div><b>${nomEtab}</b><span>${adresse.map(esc).join(' · ')}</span></div></div>`
-    : `<div class="cp-entete"><div style="flex:1"><div class="k">${esc(kicker)}</div><div class="t">${esc(titre)}</div><div class="s">${esc(sous)}</div></div>
-<div class="lieu">${logo ? `<img src="${logo}" alt="">` : ''}<b>${nomEtab}</b>${adresse.map(esc).join('<br>')}</div></div>`;
+  /* EN TÊTE, COMME TOUTE PIÈCE DE L'INSTITUT : le logo seul à gauche, « Communauté française de Belgique — Enseignement pour
+     adultes » à droite (les classes de l'enveloppe commune). L'adresse de l'établissement est dans le pied de page. Un courrier
+     n'a pas de grand titre ; les autres modèles posent ensuite leur bandeau Campus (nature, titre, référence et date). */
+  const tete = `<div class="doc-tete">${logo ? `<img class="doc-tete-logo" src="${logo}" alt="${esc(id.nom || 'Institut Ilya Prigogine')}">` : '<span></span>'}
+<div class="doc-tete-cf">Communauté française de Belgique<br>Enseignement pour adultes</div></div>`;
+  const entete = e.modele === 'courrier' ? tete
+    : `${tete}<div class="cp-entete"><div style="flex:1"><div class="k">${esc(kicker)}</div><div class="t">${esc(titre)}</div><div class="s">${esc(sous)}</div></div></div>`;
   const fiche = l => `<table class="ec-fiche">${l.filter(x => x[1]).map(([k, v]) => `<tr><td class="c">${esc(k)}</td><td>${lignes(v)}</td></tr>`).join('')}</table>`;
 
   let avant = '', apres = '';
@@ -191,7 +189,7 @@ function dimensions(dataUrl) {
 
 export async function ecritEnWord(e, user) {
   const D = await import('docx');
-  const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, HeadingLevel, AlignmentType, WidthType, BorderStyle, ShadingType } = D;
+  const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, HeadingLevel, AlignmentType, WidthType, BorderStyle, ShadingType, Footer } = D;
   const c = JSON.parse(e.champs || '{}');
   const m = MODELES[e.modele] || MODELES.note;
   const titre = e.titre || c.objet || m.libelle;
@@ -203,15 +201,20 @@ export async function ecritEnWord(e, user) {
   };
   const blocs = [];
   const logo = image(logoCourant(), 56);
-  blocs.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [...(logo ? [logo] : [])] }));
-  blocs.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: id.nom || 'Institut Ilya Prigogine', bold: true, color: MARINE, size: 16 }),
-    ...String(id.adresse || '').split(/[,\n]/).map(x => x.trim()).filter(x => x && !/^campus\b/i.test(x)).map(x => new TextRun({ text: x, break: 1, size: 14, color: '5E6B7A' }))] }));
+  const sansBord = { top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }, bottom: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+    left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }, right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' } };
+  blocs.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: { ...sansBord, insideHorizontal: sansBord.top, insideVertical: sansBord.top }, rows: [new TableRow({ children: [
+    new TableCell({ borders: sansBord, children: [new Paragraph({ children: [...(logo ? [logo] : [])] })] }),
+    new TableCell({ borders: sansBord, verticalAlign: 'center', children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [
+      new TextRun({ text: 'COMMUNAUTÉ FRANÇAISE DE BELGIQUE', bold: true, color: '5B6B82', size: 13 }),
+      new TextRun({ text: 'ENSEIGNEMENT POUR ADULTES', bold: true, color: '5B6B82', size: 13, break: 1 })] })] })] })] }));
+  blocs.push(new Paragraph({ spacing: { after: 200 } }));
   const kicker = e.modele === 'circulaire' && c.numero ? `Circulaire n° ${c.numero}` : m.libelle;
-  blocs.push(new Paragraph({ spacing: { before: 240 }, shading: { type: ShadingType.CLEAR, fill: 'EEF4FA' }, border: { left: { style: BorderStyle.SINGLE, size: 12, color: MARINE } },
+  if (e.modele !== 'courrier') blocs.push(new Paragraph({ spacing: { before: 240 }, shading: { type: ShadingType.CLEAR, fill: 'EEF4FA' }, border: { left: { style: BorderStyle.SINGLE, size: 12, color: MARINE } },
     children: [new TextRun({ text: kicker.toUpperCase(), bold: true, color: BLEU, size: 14 })] }));
-  blocs.push(new Paragraph({ shading: { type: ShadingType.CLEAR, fill: 'EEF4FA' }, border: { left: { style: BorderStyle.SINGLE, size: 12, color: MARINE } },
+  if (e.modele !== 'courrier') blocs.push(new Paragraph({ shading: { type: ShadingType.CLEAR, fill: 'EEF4FA' }, border: { left: { style: BorderStyle.SINGLE, size: 12, color: MARINE } },
     children: [new TextRun({ text: titre, bold: true, color: MARINE, size: 36 })] }));
-  blocs.push(new Paragraph({ spacing: { after: 240 }, shading: { type: ShadingType.CLEAR, fill: 'EEF4FA' }, border: { left: { style: BorderStyle.SINGLE, size: 12, color: MARINE } },
+  if (e.modele !== 'courrier') blocs.push(new Paragraph({ spacing: { after: 240 }, shading: { type: ShadingType.CLEAR, fill: 'EEF4FA' }, border: { left: { style: BorderStyle.SINGLE, size: 12, color: MARINE } },
     children: [new TextRun({ text: ['Institut Ilya Prigogine', c.reference && `réf. ${c.reference}`, c.date && dateLongue(c.date)].filter(Boolean).join(' · '), color: '5E6B7A', size: 18 })] }));
 
   const texte = (t, o = {}) => String(t || '').split('\n').map((l, i) => new TextRun({ text: l, break: i ? 1 : 0, ...o }));
@@ -221,6 +224,7 @@ export async function ecritEnWord(e, user) {
   if (e.modele === 'courrier') {
     if (c.destinataire) blocs.push(new Paragraph({ indent: { left: 5300 }, spacing: { after: 240 }, children: texte(c.destinataire) }));
     blocs.push(new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { after: 200 }, children: [new TextRun(`${c.lieu || ''}${c.lieu && c.date ? ', le ' : ''}${dateLongue(c.date)}`)] }));
+    if (c.reference) blocs.push(new Paragraph({ children: [new TextRun({ text: `Réf. : ${c.reference}`, color: '5E6B7A' })] }));
     if (c.objet) blocs.push(new Paragraph({ spacing: { after: 200 }, children: [new TextRun({ text: `Objet : ${c.objet}`, bold: true, color: MARINE })] }));
     if (c.appel) blocs.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun(c.appel)] }));
   } else if (e.modele === 'note') {
@@ -289,7 +293,11 @@ export async function ecritEnWord(e, user) {
     creator: 'Lucie', title: titre,
     styles: { default: { document: { run: { font: 'Arial', size: 20, color: '1E2D3D' } } } },
     numbering: { config: [{ reference: 'num', levels: [{ level: 0, format: 'decimal', text: '%1.', alignment: AlignmentType.LEFT }] }] },
-    sections: [{ properties: { page: { margin: { top: 1020, right: 1020, bottom: 1020, left: 1020 } } }, children: blocs }],
+    sections: [{ properties: { page: { margin: { top: 1020, right: 1020, bottom: 1020, left: 1020 } } },
+      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [
+        new TextRun({ text: id.nom || 'Institut Ilya Prigogine', size: 14, color: '5E6B7A' }),
+        ...(id.adresse ? [new TextRun({ text: String(id.adresse).replace(/\n/g, ', '), size: 14, color: '5E6B7A', break: 1 })] : [])] })] }) },
+      children: blocs }],
   });
   return Packer.toBuffer(doc);
 }
