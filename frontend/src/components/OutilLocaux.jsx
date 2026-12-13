@@ -175,6 +175,23 @@ function FenetreLocal({ types, existants, poser, onFermer }) {
     </Fenetre>);
 }
 
+const ORDRE_BAT = ['P', 'R', 'Tc', 'HUB'];
+const NOM_BAT = { P: 'Bâtiment P', R: 'Bâtiment R', Tc: 'Wybran (Tc)', HUB: 'HUB' };
+const COUL_NIV = ['#6B7A90', '#E8A20C', '#05B7E6', '#19537E', '#3E7D5E', '#B45309', '#9D4A38', '#6B46C1', '#0E7490', '#7A5C2E'];
+const couleurNiveau = n => (n === '—' ? '#9AA5B5' : COUL_NIV[Number(n) % COUL_NIV.length]);
+/** Le bâtiment et le niveau d'un local : la fiche d'abord (bâtiment, étage), sinon son nom (« P2 210 », « P2.210 », « Tc. 103 », le Nile au P2,
+ *  l'auditoire Wybran de l'hôpital au Tc). */
+function placeDuLocal(x) {
+  const n = String(x.nom || '').trim();
+  let bat = String(x.batiment || '').trim(), niv = String(x.etage ?? '').trim();
+  const m = /^([PR])\s*(\d)[\s.]/i.exec(n) || /^([PR])(\d)$/i.exec(n);
+  const tc = /^Tc\.?\s*(\d)/i.exec(n);
+  if (!bat) bat = m ? m[1].toUpperCase() : tc || /wybran/i.test(n) ? 'Tc' : /^nile/i.test(n) ? 'P' : /^hub/i.test(n) ? 'HUB' : '';
+  if (!niv) niv = m ? m[2] : tc ? tc[1] : /^nile/i.test(n) ? '2' : /wybran/i.test(n) ? '1' : '';
+  if (/^tc$/i.test(bat)) bat = 'Tc';
+  return { bat: bat || 'Autres', niv: niv || '—' };
+}
+
 function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
   const [filtre, setFiltre] = useState('horaire');
   const [q, setQ] = useState('');
@@ -182,6 +199,22 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
   const [nouveau, setNouveau] = useState(false);
   const liste = loc.locaux.filter(x => (filtre === 'tous' || (filtre === 'horaire' ? x.dans_horaire : (x.dans_horaire && x.places == null)))
     && (!q.trim() || `${x.nom} ${x.equipements}`.toLowerCase().includes(q.trim().toLowerCase())));
+  // L'ARBRE (Charles : « comme dans Attributions ») : bâtiment → niveau (badge carré de couleur) → locaux. P2.210 = bâtiment P, niveau 2.
+  const [fermes, setFermes] = useState(() => new Set());
+  const plier = k => setFermes(f0 => { const n = new Set(f0); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const ferme = k => !q.trim() && fermes.has(k);
+  const arbre = useMemo(() => {
+    const g = new Map();
+    for (const x of liste) {
+      const { bat, niv } = placeDuLocal(x);
+      const b = g.get(bat) || g.set(bat, new Map()).get(bat);
+      (b.get(niv) || b.set(niv, []).get(niv)).push(x);
+    }
+    const rangB = b => { const i = ORDRE_BAT.indexOf(b); return i < 0 ? (b === 'Autres' ? 99 : 50) : i; };
+    return [...g.entries()].sort((a, b) => rangB(a[0]) - rangB(b[0]) || a[0].localeCompare(b[0], 'fr'))
+      .map(([b, m]) => [b, [...m.entries()].sort((x, y) => (x[0] === '—') - (y[0] === '—') || Number(x[0]) - Number(y[0]))
+        .map(([n, l]) => [n, l.sort((u, v) => u.nom.localeCompare(v.nom, 'fr', { numeric: true }))])]);
+  }, [liste]);
   const importer = async f => {
     if (!f) return; setErreur(null);
     try {
@@ -212,16 +245,43 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
           <TableauEntete><Th>Local</Th><Th>Bât.</Th><Th>Étage</Th><Th align="droite">Places</Th><Th>Type</Th><Th>Équipements</Th><Th>PMR</Th><Th>Actif</Th></TableauEntete>
           <tbody>
             {!liste.length && <TableauVide colonnes={8}>Aucun local ici.</TableauVide>}
-            {liste.slice(0, 300).map(x => <LigneLocal key={x.nom} x={x} types={loc.types} ecriture={ecriture} poser={async c => { try { await appel('locaux', { method: 'PUT', body: c }); await recharger(); } catch (e) { setErreur(e.message); } }} />)}
+            {arbre.map(([bat, niveaux]) => {
+              const nb = niveaux.reduce((t2, [, l]) => t2 + l.length, 0), pl = niveaux.reduce((t2, [, l]) => t2 + l.reduce((u, x) => u + (Number(x.places) || 0), 0), 0);
+              return [
+                <TrGroupe key={`b-${bat}`} className="cursor-pointer" onClick={() => plier(bat)}>
+                  <td colSpan={8} className="px-3 py-2">
+                    <span className="inline-flex items-center gap-2.5">
+                      {ferme(bat) ? <IconChevronRight size={15} /> : <IconChevronDown size={15} />}
+                      <span className="inline-grid place-items-center min-w-[34px] h-[34px] px-1.5 rounded-champ text-white font-extrabold" style={{ background: 'var(--c-principal)' }}>{bat}</span>
+                      <b>{NOM_BAT[bat] || (bat === 'Autres' ? 'À ranger (bâtiment inconnu)' : `Bâtiment ${bat}`)}</b>
+                      <span className="text-slate-500 font-normal">· {niveaux.length} niveau{niveaux.length > 1 ? 'x' : ''} · {nb} local{nb > 1 ? 'aux' : ''} · {pl} places</span></span></td>
+                </TrGroupe>,
+                ...(ferme(bat) ? [] : niveaux.flatMap(([niv, l]) => {
+                  const k = `${bat}|${niv}`;
+                  return [
+                    <tr key={`n-${k}`} className="cursor-pointer hover:bg-slate-50" onClick={() => plier(k)}>
+                      <td colSpan={8} className="py-1.5 pr-3 relative" style={{ paddingLeft: 52 }}>
+                        <span aria-hidden className="absolute" style={{ left: 28, top: 0, bottom: '50%', borderLeft: '2px solid rgb(var(--gris-200))', borderBottom: '2px solid rgb(var(--gris-200))', width: 16, borderBottomLeftRadius: 6 }} />
+                        <span className="inline-flex items-center gap-2">
+                          <span className="inline-grid place-items-center w-7 h-7 rounded text-white font-extrabold text-second" style={{ background: couleurNiveau(niv) }}>{niv === '—' ? '?' : niv}</span>
+                          <b>{niv === '—' ? 'Niveau inconnu' : niv === '0' ? 'Rez-de-chaussée' : `Niveau ${niv}`}</b>
+                          <span className="text-slate-500">· {l.length} local{l.length > 1 ? 'aux' : ''} · {l.reduce((u, x) => u + (Number(x.places) || 0), 0)} places{l.some(x => x.places == null && x.dans_horaire) ? ` · ${l.filter(x => x.places == null && x.dans_horaire).length} sans places` : ''}</span>
+                          {ferme(k) ? <IconChevronRight size={14} className="text-slate-400" /> : <IconChevronDown size={14} className="text-slate-400" />}</span></td>
+                    </tr>,
+                    ...(ferme(k) ? [] : l.map(x => <LigneLocal key={x.nom} x={x} arbre couleur={couleurNiveau(niv)} types={loc.types} ecriture={ecriture}
+                      poser={async c => { try { await appel('locaux', { method: 'PUT', body: c }); await recharger(); } catch (e) { setErreur(e.message); } }} />)),
+                  ];
+                })),
+              ];
+            })}
           </tbody>
         </Tableau>
-        {liste.length > 300 && <p className="px-4 py-2 text-second text-slate-500">Les 300 premiers : affinez la recherche.</p>}
       </div>
       <p className="text-mention text-slate-500">Importer : un classeur ou un CSV avec au moins une colonne « Nom » (ou Local, Salle) ; les autres sont reconnues à leur intitulé — Bâtiment, Étage, Places, Type, Équipements, PMR, Note.</p>
     </div>
   );
 }
-function LigneLocal({ x, types, ecriture, poser }) {
+function LigneLocal({ x, types, ecriture, poser, arbre = false, couleur }) {
   const [f, setF] = useState(x);
   useEffect(() => setF(x), [x]);
   const garder = (k, v) => { const n = { ...f, [k]: v }; setF(n); if (String(x[k] ?? '') !== String(v ?? '')) poser(n); };
@@ -229,7 +289,11 @@ function LigneLocal({ x, types, ecriture, poser }) {
   const manque = f.places == null || f.places === '';
   return (
     <Tr>
-      <Td className="whitespace-nowrap font-semibold">{x.nom}{!x.fiche && <span className="ml-1 text-mention text-slate-400" title={x.lucie ? `Repris de la fiche « ${x.lucie} » de Lucie` : 'Ni fiche ici ni dans Organisation → Locaux'}>{x.lucie ? '(Lucie)' : '(inconnu de Lucie)'}</span>}</Td>
+      <Td className="whitespace-nowrap font-semibold relative" style={arbre ? { paddingLeft: 88 } : undefined}>
+        {arbre && <span aria-hidden className="absolute flex items-center" style={{ left: 56, top: 0, bottom: 0 }}>
+          <span style={{ borderLeft: '2px dashed rgb(var(--gris-200))', alignSelf: 'stretch' }} />
+          <span style={{ width: 14, borderTop: `2px solid ${couleur}` }} /><span style={{ width: 0, height: 0, borderTop: '4px solid transparent', borderBottom: '4px solid transparent', borderLeft: `6px solid ${couleur}` }} /></span>}
+        {x.nom}{!x.fiche && <span className="ml-1 text-mention text-slate-400" title={x.lucie ? `Repris de la fiche « ${x.lucie} » de Lucie` : 'Ni fiche ici ni dans Organisation → Locaux'}>{x.lucie ? '(Lucie)' : '(inconnu de Lucie)'}</span>}</Td>
       <Td>{champ('batiment', 56)}</Td>
       <Td>{champ('etage', 56)}</Td>
       <Td align="droite"><input className="controle h-8 text-second text-right" style={{ width: 72, borderColor: manque && x.dans_horaire ? 'var(--c-attente)' : undefined }} disabled={!ecriture} inputMode="numeric"
@@ -249,7 +313,6 @@ function LigneLocal({ x, types, ecriture, poser }) {
 function EditeurRattachements({ cours, ues, ratt, setRatt, appel, setErreur, onFermer }) {
   const [choisies, setChoisies] = useState(() => new Set());
   const [voir, setVoir] = useState('a_ranger');
-  const [survol, setSurvol] = useState(null);
   const sans = s => s.replace(/ · (IIP|HELB)$/, '');
   const formations = useMemo(() => {
     const m = new Map();
@@ -282,24 +345,66 @@ function EditeurRattachements({ cours, ues, ratt, setRatt, appel, setErreur, onF
     catch (e) { setErreur(e.message); }
   };
   const deposer = async (section, e) => {
-    e?.preventDefault(); setSurvol(null);
-    const glisse = e?.dataTransfer?.getData('text/plain');
-    const l = glisse ? (choisies.has(glisse) ? [...choisies] : [glisse]) : [...choisies];
+    const l = [...choisies];
     let sec = section;
     if (sec === '+') { sec = await saisir('Le nom de la section (ex. Ergothérapie)'); if (!sec?.trim()) return; }
     rattacher(l.map(k => formations.find(f => f.k === k)?.libelle).filter(Boolean), sec.trim());
   };
   const basculer = k => setChoisies(x => { const n = new Set(x); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  // TIRER UN TRAIT À LA SOURIS (Charles : « de gauche à droite, de droite à gauche, ou même entre deux tuiles à droite ») : on appuie sur
+  // une formation ou une section, on tire, on lâche sur l'autre. Formation ↔ section : rattacher. Section → section : la première rejoint la
+  // seconde (toutes ses formations y passent). Un simple clic garde son effet (choisir, puis toucher la section).
+  const [trait, setTrait] = useState(null);
+  const sectionDeF = f => f.posee || f.auto;
+  const cible = (x, y) => { const el = document.elementFromPoint(x, y)?.closest('[data-lien-f],[data-lien-s]'); return el ? (el.dataset.lienF ? { t: 'f', id: el.dataset.lienF } : { t: 's', id: el.dataset.lienS }) : null; };
+  const lier = async (a, b) => {
+    if (!a || !b || (a.t === b.t && a.id === b.id)) return;
+    if (a.t === 'f' && b.t === 'f') { setErreur('Un trait relie une formation à une section, ou deux sections.'); return; }
+    if (a.t === 's' && b.t === 's') {
+      if (a.id === '+') return;
+      let dest = b.id;
+      if (dest === '+') { dest = await saisir(`Le nouveau nom de « ${a.id} »`); if (!dest?.trim()) return; }
+      const l = formations.filter(f => sectionDeF(f) === a.id).map(f => f.libelle);
+      if (!l.length) { setErreur(`« ${a.id} » n’a aucune formation de l’export à déplacer.`); return; }
+      if (!(await demander(`Mettre les ${l.length} formation(s) de « ${a.id} » (${l.join(', ')}) dans « ${dest.trim()} » ?`))) return;
+      return rattacher(l, dest.trim());
+    }
+    const f = a.t === 'f' ? a.id : b.id, sec = a.t === 's' ? a.id : b.id;
+    const l = choisies.has(f) ? [...choisies] : [f];
+    let s2 = sec;
+    if (s2 === '+') { s2 = await saisir('Le nom de la section (ex. Ergothérapie)'); if (!s2?.trim()) return; }
+    rattacher(l.map(k => formations.find(x => x.k === k)?.libelle).filter(Boolean), s2.trim());
+  };
+  const appui = (src, e) => {
+    if (e.button !== 0 || e.target.closest('[data-retirer]')) return;
+    const x0 = e.clientX, y0 = e.clientY; let tire = false;
+    const bouge = ev => {
+      if (!tire && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+      tire = true; ev.preventDefault();
+      setTrait({ x0, y0, x: ev.clientX, y: ev.clientY, sur: cible(ev.clientX, ev.clientY) });
+    };
+    const fin = ev => {
+      window.removeEventListener('pointermove', bouge); window.removeEventListener('pointerup', fin);
+      if (!tire) return;
+      setTrait(null);
+      const t = cible(ev.clientX, ev.clientY);
+      const arret = c => { c.stopPropagation(); c.preventDefault(); window.removeEventListener('click', arret, true); };
+      window.addEventListener('click', arret, true); setTimeout(() => window.removeEventListener('click', arret, true), 0);
+      lier(src, t);
+    };
+    window.addEventListener('pointermove', bouge); window.addEventListener('pointerup', fin);
+  };
+  const vise = (t, id) => trait?.sur && trait.sur.t === t && trait.sur.id === id;
   const zone = (sec, contenu) => (
-    <div key={sec} onDragOver={e => { e.preventDefault(); setSurvol(sec); }} onDragLeave={() => setSurvol(v => (v === sec ? null : v))} onDrop={e => deposer(sec, e)}
+    <div key={sec} data-lien-s={sec} onPointerDown={e => appui({ t: 's', id: sec }, e)}
       onClick={() => choisies.size && deposer(sec)} role="button" tabIndex={0}
-      className={`rounded-carte border px-3 py-2 min-h-[3rem] transition-colors ${choisies.size ? 'cursor-pointer' : ''}`}
-      style={{ borderColor: survol === sec ? 'var(--c-principal)' : 'rgb(var(--gris-200))', background: survol === sec ? 'color-mix(in srgb, var(--c-principal) 8%, white)' : 'white' }}>
+      className="rounded-carte border px-3 py-2 min-h-[3rem] transition-colors cursor-pointer select-none touch-none"
+      style={{ borderColor: vise('s', sec) ? 'var(--c-principal)' : 'rgb(var(--gris-200))', background: vise('s', sec) ? 'color-mix(in srgb, var(--c-principal) 8%, white)' : 'white' }}>
       {contenu}
     </div>);
   return (
     <div className="carte">
-      <EnteteCarte titre={<>Rattacher les formations de l’export à leur section <BulleAide titre="Comment faire">Glissez une formation (à gauche) sur sa section (à droite). Au doigt : touchez une ou plusieurs formations, puis la section. Ce rattachement remplace la lecture automatique des sigles, pour toutes les périodes ; × le retire.</BulleAide></>}
+      <EnteteCarte titre={<>Rattacher les formations de l’export à leur section <BulleAide titre="Comment faire">Tirez un trait à la souris : d’une formation vers sa section, ou d’une section vers une formation ; d’une section vers une autre pour les réunir (toutes ses formations passent dans la seconde). Ou touchez une ou plusieurs formations, puis la section. Ce rattachement remplace la lecture automatique des sigles, pour toutes les périodes ; × le retire.</BulleAide></>}
       ><button type="button" className="bouton" onClick={onFermer}>Fermer</button></EnteteCarte>
       <div className="grid grid-cols-[minmax(16rem,1fr)_2fr] gap-4 p-4">
         <div className="space-y-2">
@@ -308,10 +413,10 @@ function EditeurRattachements({ cours, ues, ratt, setRatt, appel, setErreur, onF
           </div>
           <div className="flex flex-wrap gap-1.5 max-h-[28rem] overflow-y-auto">
             {visibles.map(f => (
-              <button key={f.k} type="button" draggable onDragStart={e => e.dataTransfer.setData('text/plain', f.k)} onClick={() => basculer(f.k)}
+              <button key={f.k} type="button" data-lien-f={f.k} onPointerDown={e => appui({ t: 'f', id: f.k }, e)} onClick={() => basculer(f.k)}
                 aria-pressed={choisies.has(f.k)} title={f.posee ? `Rattachée à ${f.posee}` : `Lue automatiquement : ${f.auto}`}
-                className="px-2 py-1 rounded-champ border text-second cursor-grab"
-                style={{ borderColor: choisies.has(f.k) ? 'var(--c-principal)' : 'rgb(var(--gris-200))', background: choisies.has(f.k) ? 'color-mix(in srgb, var(--c-principal) 10%, white)' : 'white' }}>
+                className="px-2 py-1 rounded-champ border text-second cursor-crosshair select-none touch-none"
+                style={{ borderColor: choisies.has(f.k) || vise('f', f.k) ? 'var(--c-principal)' : 'rgb(var(--gris-200))', background: choisies.has(f.k) || vise('f', f.k) ? 'color-mix(in srgb, var(--c-principal) 10%, white)' : 'white' }}>
                 <b>{f.libelle}</b> <span className="text-slate-500">· {f.n} cours{f.posee ? '' : ` · ${f.auto}`}</span>
               </button>))}
             {!visibles.length && <p className="text-second text-slate-500">Rien à ranger : toutes les formations ont leur section.</p>}
@@ -324,11 +429,17 @@ function EditeurRattachements({ cours, ues, ratt, setRatt, appel, setErreur, onF
             <div className="flex flex-wrap gap-1 mt-1">
               {formations.filter(f => f.posee === sec).map(f => (
                 <span key={f.k} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-champ text-mention" style={{ background: 'color-mix(in srgb, var(--c-principal) 10%, white)' }}>
-                  {f.libelle}<button type="button" aria-label={`Retirer ${f.libelle}`} onClick={e => { e.stopPropagation(); rattacher([f.libelle], ''); }}>×</button></span>))}
+                  {f.libelle}<button type="button" data-retirer aria-label={`Retirer ${f.libelle}`} onClick={e => { e.stopPropagation(); rattacher([f.libelle], ''); }}>×</button></span>))}
             </div></>))}
           {zone('+', <div className="text-slate-500 flex items-center gap-1"><IconPlus size={15} /> Nouvelle section</div>)}
         </div>
       </div>
+      {trait && <svg className="fixed inset-0 w-screen h-screen pointer-events-none z-[60]" aria-hidden>
+        <defs><marker id="pointe-lien" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" style={{ fill: 'var(--c-principal)' }} /></marker></defs>
+        <circle cx={trait.x0} cy={trait.y0} r="5" style={{ fill: 'var(--c-principal)' }} />
+        <path d={`M${trait.x0},${trait.y0} C${(trait.x0 + trait.x) / 2},${trait.y0} ${(trait.x0 + trait.x) / 2},${trait.y} ${trait.x},${trait.y}`} fill="none"
+          style={{ stroke: 'var(--c-principal)' }} strokeWidth="2.5" strokeDasharray={trait.sur ? undefined : '6 5'} markerEnd="url(#pointe-lien)" />
+      </svg>}
     </div>);
 }
 
