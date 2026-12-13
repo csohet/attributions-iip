@@ -7,7 +7,7 @@
 // LE REMPLISSAGE (13/12/2026) : un troisième mode colore chaque salle selon étudiants ÷ places, l'eau monte dans la salle comme une
 // jauge (au créneau, sur la journée ou sur la semaine) ; deux vues de plus : le bâtiment en élévation, et en 3D (PlansVolumes.jsx).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PLANS, TYPES_LOCAL, COULEUR_TYPE, TYPE_FONCE, IMPLANTATION, codeLocal, codeDeLaSalle } from '../lib/plansCampus';
+import { releveDOrigine, PLANS, TYPES_LOCAL, COULEUR_TYPE, TYPE_FONCE, IMPLANTATION, codeLocal, codeDeLaSalle } from '../lib/plansCampus';
 import { remplissageCreneau, remplissageCumule, remplissageSemaine, couleurRemplissage, pctRemplissage, surcharge, COULEURS_REMPLISSAGE, LIBELLES_REMPLISSAGE } from '../lib/remplissage';
 import { Elevation, Vue3D, Campus3D, PlanCampus, useLisse } from './PlansVolumes.jsx';
 import './campus.css';
@@ -48,6 +48,7 @@ function maintenant(D, quand = new Date()) {
 const ORDRE_BATIMENTS = ['P', 'Nile', 'N', 'R', 'Tc'];
 function placeDe(nom, code = codeLocal(nom)) {
   const c = code;
+  if (c && c.startsWith('A')) return { bat: 'Nile', niv: 3, code: c };   // les locaux du Nile : « A 0.06 »
   if (c) { const m = /^(P|R|Tc|N)(\d)/.exec(c); return { bat: m[1], niv: Number(m[2]), code: c }; }
   if (/nile/i.test(nom)) return { bat: 'Nile', niv: 3, code: null };   // collé au P, on y entre par le niveau 3
   if (/wybran/i.test(nom)) return { bat: 'Tc', niv: 1, code: null };
@@ -55,7 +56,7 @@ function placeDe(nom, code = codeLocal(nom)) {
   return { bat: 'Autres', niv: 0, code: null };
 }
 
-export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = null, vue: vueImposee = null, onVue = null }) {
+export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = null, onRenommer = null, vue: vueImposee = null, onVue = null }) {
   const [vueLibre, setVueLibre] = useState('plat');
   const vue = vueImposee || vueLibre; const setVue = v => (onVue ? onVue(v) : setVueLibre(v));   // « À plat » : tout le campus, ce qui est libre ; « Les plans » : un étage dessiné
   const [platChoisi, setPlatChoisi] = useState(null);
@@ -253,7 +254,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
                   <span>{JOURS[j]}{lundi ? ` (semaine du ${new Date(lundi).toLocaleDateString('fr-BE')})` : ''}, {PLAGES[b]}</span></>}
             </div>
           </div>
-          {choix && <FicheLocal l={choix} i={indexDe(choix[0])} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage={mode === 'remplissage'} />}
+          {choix && <FicheLocal key={choix[0]} onRenommer={onRenommer} l={choix} i={indexDe(choix[0])} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage={mode === 'remplissage'} />}
         </div>))}
 
       {(vue === 'elevation' || vue === '3d') && (
@@ -278,7 +279,9 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
     </div>);
 }
 
-function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = false }) {
+function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = false, onRenommer = null }) {
+  const [edite, setEdite] = useState(null);
+  const orig = releveDOrigine(l);
   const places = (i != null ? D.salles[i][1] : null) ?? (l[8] || null);
   const rs = i != null ? remplissageSemaine(D, i, places, w) : null;
   const grille = JOURS.map((_, jj) => PLAGES.map((__, bb) => occupant(i, w, jj, bb)));
@@ -287,7 +290,23 @@ function FicheLocal({ l, i, D, w, j, b, occupant, lieu, onAgenda, remplissage = 
   const ici = occupant(i, w, j, b);
   return (
     <aside className="carte p-4 space-y-3 xl:sticky xl:top-3">
-      <div><div className="text-2xl font-black">{l[0]}</div><div style={{ color: 'var(--cp-gris)' }}>{l[1]}{lieu ? ` · ${lieu}` : ''}</div></div>
+      <div><div className="text-2xl font-black">{l[0]}</div><div style={{ color: 'var(--cp-gris)' }}>{l[1]}{lieu ? ` · ${lieu}` : ''}</div>
+        {onRenommer && !edite && <button type="button" className="bouton controle h-8 mt-2" onClick={() => setEdite({ nom: l[1] || '', type: l[3] || 'autre', places: l[8] || '' })}>Renommer, corriger</button>}
+        {edite && <form className="mt-2 space-y-2 p-2" style={{ background: 'var(--cp-pale)' }} onSubmit={async e => { e.preventDefault(); if (await onRenommer(l[0], edite)) setEdite(null); }}>
+          <label className="block text-mention">Nom du local<input className="controle w-full mt-0.5" autoFocus value={edite.nom} placeholder={orig.usage} onChange={e => setEdite(x => ({ ...x, nom: e.target.value }))} /></label>
+          <div className="flex gap-2">
+            <label className="block text-mention flex-1">Type<select className="controle w-full mt-0.5" value={edite.type} onChange={e => setEdite(x => ({ ...x, type: e.target.value }))}>
+              {Object.entries(TYPES_LOCAL).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+            <label className="block text-mention w-24">Places<input className="controle w-full mt-0.5" inputMode="numeric" value={edite.places} onChange={e => setEdite(x => ({ ...x, places: e.target.value.replace(/[^0-9]/g, '') }))} /></label>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <button type="submit" className="bouton-fort controle h-8">Enregistrer</button>
+            <button type="button" className="bouton controle h-8" onClick={() => setEdite(null)}>Annuler</button>
+            {(l[1] !== orig.usage || l[3] !== orig.type || l[8] !== orig.places) && <button type="button" className="bouton controle h-8" title={`Relevé des plans : ${orig.usage || '—'}`}
+              onClick={async () => { if (await onRenommer(l[0], { nom: '', type: '', places: '' })) setEdite(null); }}>Revenir au plan</button>}
+          </div>
+        </form>}
+      </div>
       <div className="grid grid-cols-3 gap-2">
         {[[l[2], 'm²'], [places ?? '—', 'places'], [i != null ? `${Math.round(100 * pris / 25)} %` : '—', 'occupé cette semaine']].map(([v, t]) =>
           <div key={t} className="pt-1" style={{ borderTop: '3px solid var(--cp-marine)' }}><b className="block text-2xl leading-tight">{v}</b><span className="text-mention" style={{ color: 'var(--cp-gris)' }}>{t}</span></div>)}

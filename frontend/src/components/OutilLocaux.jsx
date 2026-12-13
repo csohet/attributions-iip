@@ -19,7 +19,7 @@ import StatsSalles from './StatsSalles.jsx';
 import SessionJanvier from './SessionJanvier.jsx';
 import { ImpactQ1 } from './AttributionSalles.jsx';
 import PlansCampus from './PlansCampus.jsx';
-import { locauxDesPlans, propositionDuPlan } from '../lib/plansCampus.js';
+import { locauxDesPlans, propositionDuPlan, poserCorrections, codeLocal } from '../lib/plansCampus.js';
 import { formationsParLigne, cleCours, effectifsParLigne, controler, proposer, NATURES } from '../lib/locauxCampus.js';
 
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -92,7 +92,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const [faceH, setFaceH] = useState('grille');
   const [salleAgenda, setSalleAgenda] = useState(null);   // ouverte depuis un plan : l'agenda de cette salle
   const versAgenda = salle => { setSalleAgenda(salle); setFaceH('agenda'); setEtape('horaire'); };
-  const chargerLocaux = () => appel('locaux').then(setLoc);
+  const chargerLocaux = () => appel('locaux').then(x => { poserCorrections(x?.plan_locaux); setLoc(x); });
   useEffect(() => {
     setH(null); setErreur(null);
     // PAS DE SIMULATION OBLIGATOIRE (Charles : « on n'est plus en mode simulation ») : les locaux, les plans, les sections et les besoins
@@ -259,7 +259,8 @@ function EtapeLocaux({ versAgenda, donnees, loc, ecriture, appel, recharger, set
           poser={async c => { await appel('locaux', { method: 'PUT', body: c }); await recharger(); setFiltre('tous'); setQ(c.nom); setNouveau(false); }} />}
       </div>
       {face === 'rapprocher' && <RapprocherSalles loc={loc} ecriture={ecriture} appel={appel} recharger={recharger} setErreur={setErreur} />}
-      {['plat', 'plans', 'elevation', '3d'].includes(face) && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={versAgenda} vue={face} onVue={setFace} />}
+      {['plat', 'plans', 'elevation', '3d'].includes(face) && <PlansCampus D={donnees} locaux={loc.locaux} onAgenda={versAgenda} vue={face} onVue={setFace}
+        onRenommer={ecriture ? async (code, c) => { try { await appel('locaux/plan', { method: 'PUT', body: { code: codeLocal(code), ...c } }); await recharger(); return true; } catch (e) { setErreur(e.message); return false; } } : null} />}
       {face === 'liste' && <div className="carte">
         <EnteteCarte titre={<>{`Les locaux (${liste.length})`} <BulleAide titre="Comment lire">Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant.</BulleAide></>} />
         <Tableau className="!border-0 !rounded-none" dense>
@@ -859,7 +860,7 @@ function EtapePlacer({ h, loc, bes, effectifs, presents, defauts, ecriture, vali
    campus. Le lien vaut pour toutes les périodes ; sans lui, « À plat » et les plans ne disent pas la vérité. */
 const ETATS_RAPPROCHEMENT = { manque: ['Pas trouvée', 'var(--c-refuse)'], propose: ['Proposée', 'var(--c-attente)'], verifie: ['Vérifiée', 'var(--c-reussi)'] };
 function RapprocherSalles({ loc, ecriture, appel, recharger, setErreur }) {
-  const plans = useMemo(() => locauxDesPlans(), []);
+  const plans = useMemo(() => locauxDesPlans(), [loc.plan_locaux]);   // eslint-disable-line react-hooks/exhaustive-deps
   const parCode = useMemo(() => new Map(plans.map(p => [p.code, p])), [plans]);
   const [filtre, setFiltre] = useState('a_faire');
   const [enCours, setEnCours] = useState(false);

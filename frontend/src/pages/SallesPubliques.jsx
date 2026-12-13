@@ -18,6 +18,7 @@ import StatsSalles from '../components/StatsSalles.jsx';
 import HoraireCampus from '../components/HoraireCampus.jsx';
 import OutilLocaux from '../components/OutilLocaux.jsx';
 import PlansCampus from '../components/PlansCampus.jsx';
+import { poserCorrections } from '../lib/plansCampus.js';
 import '../components/campus.css';
 
 const C = { marine: '#23406B', orange: '#EEA83B', ciel: '#4AA8DE', vert: '#6AA843', bleu: '#3C93CE', rouge: '#D2334A', violet: '#8E3A8F' };
@@ -61,7 +62,7 @@ export default function SallesPubliques() {
   useEffect(() => {
     if (!d || d.droit === 'ecriture') return;
     fetch(`/api/simulateur-salles/public/${encodeURIComponent(jeton || '')}/locaux`, { headers: codeOk ? { 'X-Code-Acces': codeOk } : {} })
-      .then(r => (r.ok ? r.json() : null)).then(j => { if (j?.locaux) setFichesLocaux(j.locaux); }).catch(() => {});
+      .then(r => (r.ok ? r.json() : null)).then(j => { if (j?.locaux) { poserCorrections(j.plan_locaux); setFichesLocaux(j.locaux); } }).catch(() => {});
   }, [d?.droit, jeton, codeOk]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [etape, setEtape] = useState('locaux');   // le lien de l'ASBL : l'outil en étapes
   const envoyer = async corps => {
