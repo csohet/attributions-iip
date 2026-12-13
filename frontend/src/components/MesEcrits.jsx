@@ -6,7 +6,7 @@
    du navigateur, en français (main.jsx) ; la grammaire viendra de LanguageTool installé sur le serveur. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { IconDatabase, IconAdjustmentsHorizontal, IconPencil, IconSignature, IconEye, IconFileTypePdf, IconFileTypeDocx, IconSend, IconBooks, IconTrash, IconCopy, IconPlus,
+import { IconDatabase, IconLayoutGrid, IconChevronDown, IconAdjustmentsHorizontal, IconPencil, IconSignature, IconEye, IconFileTypePdf, IconFileTypeDocx, IconSend, IconBooks, IconTrash, IconCopy, IconPlus,
   IconMail, IconNote, IconSpeakerphone, IconListNumbers } from '@tabler/icons-react';
 import { authHeaders, getUser, getAnnee } from '../lib/api.js';
 import { Fenetre, OutilFenetre, Tableau, Th, Td, Tr, PastilleEtat, PageHeader } from './ui.jsx';
@@ -429,6 +429,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
   const editeur = useRef(null);
   const [ed, setEd] = useState(null);
   const [inserer, setInserer] = useState(false);
+  const [campus, setCampus] = useState(false);
   const [pages, setPages] = useState(1);
   const feuille = useRef(null);
   const etage = useRef(null);
@@ -640,13 +641,22 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
                   onClick={() => setMarqueurs(v => { localStorage.setItem('lucie.ecrits.marqueurs', v ? '0' : '1'); return !v; })}>¶</button>
               </div>
               <button type="button" onClick={() => setInserer(true)} className="flex-none bouton !h-8 inline-flex items-center gap-1 mr-1" title="Une pièce d’Éditions, une unité, une liste d’étudiants, des chiffres clés"><IconDatabase size={15} /> Données de Lucie</button>
-              <span className="text-second text-slate-500">Campus :</span>
-              {ELEMENTS.map(el => (
-                <button key={el.cle} type="button" draggable
-                  onDragStart={ev => { ev.dataTransfer.setData('text/html', el.html); ev.dataTransfer.setData('text/plain', el.libelle); ev.dataTransfer.effectAllowed = 'copy'; }}
-                  onClick={() => editeur.current?.chain().focus().insertContent(el.html).run()}
-                  className="flex-none rounded-champ border border-slate-200 bg-white px-2 h-8 text-second text-iip-blue font-semibold hover:border-iip-blue cursor-grab active:cursor-grabbing"
-                  title={`${el.quoi} — glisser dans le texte ou toucher pour l’insérer`}>{el.libelle}</button>))}
+              {/* LES ÉLÉMENTS CAMPUS DANS UN MENU : la barre tient sur une ligne même sur un écran ordinaire. Chaque élément se glisse
+                  dans le texte ou se pose au curseur d'un clic. */}
+              <div className="relative flex-none">
+                <button type="button" onClick={() => setCampus(v => !v)} className="bouton !h-8 inline-flex items-center gap-1" title="Encadré, chiffres clés, tableau, étapes, saut de page">
+                  <IconLayoutGrid size={15} /> Campus <IconChevronDown size={13} /></button>
+                {campus && <div className="absolute right-0 top-full mt-1 z-30 w-72 bg-white rounded-champ border border-slate-200 shadow-flottant p-1.5">
+                  {ELEMENTS.map(el => (
+                    <button key={el.cle} type="button" draggable
+                      onDragStart={ev => { ev.dataTransfer.setData('text/html', el.html); ev.dataTransfer.setData('text/plain', el.libelle); ev.dataTransfer.effectAllowed = 'copy'; }}
+                      onDragEnd={() => setCampus(false)}
+                      onClick={() => { editeur.current?.chain().focus().insertContent(el.html).run(); setCampus(false); }}
+                      className="w-full text-left px-2 py-1.5 rounded-champ hover:bg-slate-50 cursor-grab active:cursor-grabbing">
+                      <div className="text-sm text-iip-blue font-semibold">{el.libelle}</div><div className="text-mention text-slate-500">{el.quoi}</div></button>))}
+                  <div className="text-mention text-slate-400 px-2 pt-1">Glisser dans le texte, ou cliquer pour poser au curseur.</div>
+                </div>}
+              </div>
             </div>
           </div>
           <div ref={etage} className="flex-1 min-h-0 overflow-auto py-5" style={{ background: '#C3CCD8' }}>
