@@ -7,11 +7,11 @@
  * (`pages/SallesPubliques.jsx`, `jeton` + `code`). Tout changement passe par le registre de l'horaire (`HoraireCampus`).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { IconUpload } from '@tabler/icons-react';
+import { IconUpload, IconPlus, IconBuilding } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import { TrainEtapes } from './graphiques.jsx';
-import { EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide } from './ui.jsx';
+import { Fenetre, EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide } from './ui.jsx';
 import { IconChevronRight, IconChevronDown, IconLink } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
 import SimulateurSalles from './SimulateurSalles.jsx';
@@ -124,10 +124,49 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
 }
 
 /* ─── 2. Les locaux du campus ─── */
+/** UN LOCAL AJOUTÉ À LA MAIN : un local que ni Hyperplanning ni Lucie ne connaissent encore (une salle louée, un local rénové). Son nom
+ *  doit être celui qu'Hyperplanning lui donnera, pour qu'on le retrouve dans l'horaire. */
+function FenetreLocal({ types, existants, poser, onFermer }) {
+  const [f, setF] = useState({ nom: '', batiment: '', etage: '', places: '', type: '', equipements: '', pmr: 0, note: '' });
+  const [err, setErr] = useState(null);
+  const [envoi, setEnvoi] = useState(false);
+  const m = (k, v) => setF(x => ({ ...x, [k]: v }));
+  const nom = f.nom.trim();
+  const doublon = nom && existants.some(e => e.toLowerCase() === nom.toLowerCase());
+  const pret = nom && !doublon && f.places !== '' && Number(f.places) > 0;
+  const valider = async () => {
+    setErr(null); setEnvoi(true);
+    try { await poser({ ...f, nom, places: Number(f.places), actif: 1 }); } catch (e) { setErr(e.message); } finally { setEnvoi(false); }
+  };
+  const champ = 'controle w-full';
+  return (
+    <Fenetre icone={IconBuilding} titre="Ajouter un local" onFermer={onFermer}
+      pied={<div className="flex items-center gap-3 w-full">
+        <span className="min-w-0 text-second text-slate-500">{doublon ? 'Ce local existe déjà : corrigez-le dans la liste.' : !nom ? 'Le nom est demandé.' : !pret ? 'Le nombre de places est demandé.' : ''}</span>
+        <button type="button" className="bouton ml-auto" onClick={onFermer}>Annuler</button>
+        <button type="button" className="bouton bouton-fort" disabled={!pret || envoi} onClick={valider}>Ajouter</button></div>}>
+      <div className="grid grid-cols-2 gap-3 text-second">
+        <label className="col-span-2">Nom du local, tel qu’Hyperplanning l’écrit
+          <input className={champ} autoFocus value={f.nom} onChange={e => m('nom', e.target.value)} placeholder="ex. P2 212a Classe" /></label>
+        <label>Bâtiment<input className={champ} value={f.batiment} onChange={e => m('batiment', e.target.value)} placeholder="P, R, Tc…" /></label>
+        <label>Étage<input className={champ} value={f.etage} onChange={e => m('etage', e.target.value)} /></label>
+        <label>Places<input className={champ} inputMode="numeric" value={f.places} onChange={e => m('places', e.target.value.replace(/\D/g, ''))} /></label>
+        <label>Type de local
+          <select className={champ} value={f.type} onChange={e => m('type', e.target.value)}>
+            <option value="">—</option>{(types || []).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className="col-span-2">Équipements<input className={champ} value={f.equipements} onChange={e => m('equipements', e.target.value)} placeholder="projecteur, PC, lits…" /></label>
+        <label className="col-span-2 flex items-center gap-2"><input type="checkbox" checked={!!f.pmr} onChange={e => m('pmr', e.target.checked ? 1 : 0)} /> Accessible aux personnes à mobilité réduite</label>
+        <label className="col-span-2">Remarque<input className={champ} value={f.note} onChange={e => m('note', e.target.value)} /></label>
+      </div>
+      {err && <p className="mt-3 text-second" style={{ color: 'var(--c-refuse)' }}>{err}</p>}
+    </Fenetre>);
+}
+
 function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
   const [filtre, setFiltre] = useState('horaire');
   const [q, setQ] = useState('');
   const fichier = useRef(null);
+  const [nouveau, setNouveau] = useState(false);
   const liste = loc.locaux.filter(x => (filtre === 'tous' || (filtre === 'horaire' ? x.dans_horaire : (x.dans_horaire && x.places == null)))
     && (!q.trim() || `${x.nom} ${x.equipements}`.toLowerCase().includes(q.trim().toLowerCase())));
   const importer = async f => {
@@ -149,7 +188,10 @@ function EtapeLocaux({ loc, ecriture, appel, recharger, setErreur }) {
         <input className="controle w-64" placeholder="Chercher un local, un équipement…" value={q} onChange={e => setQ(e.target.value)} aria-label="Chercher un local" />
         <span className="flex-1" />
         {ecriture && <><input ref={fichier} type="file" accept=".xlsx,.csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} />
+          <button type="button" className="bouton controle flex-none" onClick={() => setNouveau(true)}><IconPlus size={15} /> Ajouter un local</button>
           <button type="button" className="bouton controle flex-none" onClick={() => fichier.current?.click()}><IconUpload size={15} /> Importer des locaux</button></>}
+        {nouveau && <FenetreLocal types={loc.types} existants={loc.locaux.map(x => x.nom)} onFermer={() => setNouveau(false)}
+          poser={async c => { await appel('locaux', { method: 'PUT', body: c }); await recharger(); setFiltre('tous'); setQ(c.nom); setNouveau(false); }} />}
       </div>
       <div className="carte">
         <EnteteCarte titre={<>{`Les locaux (${liste.length})`} <BulleAide titre="Comment lire">Une ligne par local, au nom qu’Hyperplanning lui donne, avec ce que Lucie sait déjà (Organisation → Locaux : places, type, équipements). Une case vide ici est vide dans Lucie aussi : la remplir une fois suffit. Un local sans places ne reçoit personne dans la proposition. Chaque case s’enregistre en la quittant.</BulleAide></>} />

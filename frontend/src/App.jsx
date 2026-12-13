@@ -3,7 +3,9 @@ import { lazy, Suspense } from 'react';
 // (CS)
 import { ROLES_COMMUNIQUER } from './lib/communiquer.js';
 import { ICONE_AXE } from './lib/iconesAxes.js';
-import OutilsBarre from './components/OutilsBarre.jsx';
+import OutilsBarre, { BoutonIdee } from './components/OutilsBarre.jsx';
+import Loupe from './components/Loupe.jsx';
+import LoupeProjection from './components/LoupeProjection.jsx';
 import PontEspaceEnseignant from './components/PontEspaceEnseignant.jsx';
 import { nomDuCompte } from './lib/nom.js';
 import { BoutonAnnulerReglage } from './lib/annulerReglage.jsx';
@@ -126,8 +128,13 @@ const shaOnly = BUILD_VER.includes('+')
 
 /* LE MENU DES OUTILS : une icône « ⋯ » ; le panneau garde ses outils montés tant qu'il est ouvert (leurs fenêtres s'ouvrent
    par-dessus) ; il se ferme d'un clic à côté, par Échap, ou d'un second clic sur l'icône. */
-function MenuOutils({ children }) {
+function MenuOutils({ children, qui }) {
   const [ouvert, setOuvert] = useState(false);
+  // À LA PREMIÈRE CONNEXION DE CHACUN, une bulle montre où sont passés les outils (loupe, zoom, idée, thème, compte…). Vue une fois par
+  // compte et par appareil ; elle se ferme d'elle-même dès qu'on ouvre le menu.
+  const cleAnnonce = qui ? `lucie.annonce.menuOutils.${qui}` : null;
+  const [annonce, setAnnonce] = useState(() => { try { return !!cleAnnonce && !localStorage.getItem(cleAnnonce); } catch { return false; } });
+  const finirAnnonce = () => { setAnnonce(false); try { if (cleAnnonce) localStorage.setItem(cleAnnonce, '1'); } catch { /* rien */ } };
   const ref = useRef(null);
   useEffect(() => {
     if (!ouvert) return undefined;
@@ -138,11 +145,21 @@ function MenuOutils({ children }) {
   }, [ouvert]);
   return (
     <span ref={ref} className="relative inline-flex">
-      <button type="button" onClick={() => setOuvert(o => !o)} aria-label="Outils" aria-expanded={ouvert} title="Outils"
+      <button type="button" onClick={() => { finirAnnonce(); setOuvert(o => !o); }} aria-label="Outils" aria-expanded={ouvert} title="Outils"
         className={`objet-barre objet-barre-icone ${ouvert ? 'ring-1 ring-[var(--c-principal)]' : ''}`}><IconDotsVertical size={16} /></button>
       {ouvert && (
         <div className="absolute right-0 top-full mt-1.5 z-50 w-72 bg-white border border-slate-200 rounded-carte shadow-flottant py-1.5">
           {children}
+        </div>)}
+      {annonce && !ouvert && (
+        <div role="dialog" aria-label="Les outils sont ici" className="absolute right-0 top-full mt-2 z-50 w-80 bg-white rounded-r-fenetre border-l-4 shadow-flottant px-4 py-3"
+          style={{ borderLeftColor: 'var(--c-principal)' }}>
+          <div className="font-semibold text-[rgb(var(--gris-900))] mb-1">Les outils sont ici, derrière ⋮</div>
+          <p className="text-second text-slate-600">La loupe et le zoom pour projeter, proposer une amélioration, annuler vos derniers gestes, le thème, votre compte et la déconnexion : tout est rangé dans ce petit menu, en haut à droite.</p>
+          <div className="flex justify-end gap-2 mt-3">
+            <button type="button" className="bouton" onClick={finirAnnonce}>J’ai compris</button>
+            <button type="button" className="bouton bouton-fort" onClick={() => { finirAnnonce(); setOuvert(true); }}>Ouvrir le menu</button>
+          </div>
         </div>)}
     </span>
   );
@@ -792,9 +809,11 @@ function ProtectedLayout({ children }) {
             {/* LES OUTILS DANS UN MENU (Charles : « on doit gagner de la place ») : annuler, taille de l'écran, une idée, mise en
                 page, thème, mon compte et la sortie. */}
             {!compacte && (
-              <MenuOutils>
+              <MenuOutils qui={u?.email || u?.id}>
                 <LigneOutil libelle="Annuler mes derniers gestes"><AnnulerGestes /></LigneOutil>
-                <LigneOutil libelle="Taille de l’écran · proposer une amélioration"><OutilsBarre /></LigneOutil>
+                <LigneOutil libelle="Loupe : grossir autour de la souris (Alt + Z)"><LoupeProjection /></LigneOutil>
+                <LigneOutil libelle="Zoom : taille de tout l’écran (Alt + « + » / « − »)"><Loupe /></LigneOutil>
+                <LigneOutil libelle="Proposer une amélioration"><BoutonIdee /></LigneOutil>
                 {u?.role === 'admin' && (
                   <LigneOutil libelle={mep.actif ? 'Terminer la mise en page' : 'Mise en page (ranger menus et blocs)'}>
                     <button onClick={basculerMiseEnPage} aria-label="Mise en page" aria-pressed={mep.actif} className="objet-barre objet-barre-icone"><IconLayoutDashboard size={16} /></button>
