@@ -48,9 +48,9 @@ export const PLANS = {
   Nile: { nom: 'Auditoire J. Nile', niveaux: [3], etages: { ...(ETAGES_RELEVES.Nile || {}) } },
 };
 
-/** Le code d'un local, quelle que soit son écriture : « R.3.110 », « R3.110 Classe », « r 3.110 » → « R3.110 ». */
+/** Le code d'un local, quelle que soit son écriture : « R.3.110 », « R3.110 Classe », « R3 110 Classe » (Hyperplanning) → « R3.110 ». */
 export function codeLocal(nom) {
-  const m = /^\s*(P|R|Tc|N)\s*\.?\s*(\d)\s*\.\s*(\d{1,3}[a-z]?)\b/i.exec(String(nom || ''));
+  const m = /^\s*(P|R|Tc|N)\s*\.?\s*(\d)\s*[.\s]\s*(\d{1,3}[a-z]?)\b/i.exec(String(nom || ''));   // « P2 210 » (Hyperplanning) comme « P.2.210 » (plans)
   if (!m) return null;
   const b = m[1].toLowerCase() === 'tc' ? 'Tc' : m[1].toUpperCase();
   return `${b}${m[2]}.${m[3].toLowerCase().replace(/^0+(?=\d)/, '')}`;
@@ -68,5 +68,14 @@ export function locauxDesPlans() {
 /** Le code du plan d'une salle d'Hyperplanning : le rapprochement posé à l'écran d'abord, sinon la lecture du nom ; null hors du campus. */
 export function codeDeLaSalle(nom, fiche) {
   if (fiche?.hors_campus) return null;
-  return fiche?.code_plan || codeLocal(nom);
+  return fiche?.code_plan || propositionDuPlan(nom);
+}
+/** CE QU'HYPERPLANNING NOMME AUTREMENT QUE LES PLANS, relevé le 13/12/2026 (numéros et places, en production) : les auditoires y sont
+   des « 3xx » (porte côté rue intérieure ?), les plans les numérotent « 2xx » ; R4 126 est la classe R.4.125/126. Ce sont des
+   PROPOSITIONS : elles colorent les plans, et « Rapprocher les salles » les fait valider ou corriger. */
+const CORRESPONDANCES = { 'P2.303': 'P2.201', 'P2.306': 'P2.206', 'P3.303': 'P3.201', 'P3.317': 'P3.217', 'P4.306': 'P4.206', 'P4.309': 'P4.209', 'R4.126': 'R4.125', 'P1.520': 'P1.520a', 'P5.206a': 'P5.206' };
+/** La proposition de Lucie pour une salle d'Hyperplanning : la lecture du nom, puis les correspondances connues. */
+export function propositionDuPlan(nom) {
+  const c = codeLocal(nom);
+  return c ? (CORRESPONDANCES[c] || c) : null;
 }

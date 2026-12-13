@@ -19,7 +19,7 @@ import StatsSalles from './StatsSalles.jsx';
 import SessionJanvier from './SessionJanvier.jsx';
 import { ImpactQ1 } from './AttributionSalles.jsx';
 import PlansCampus from './PlansCampus.jsx';
-import { locauxDesPlans, codeLocal } from '../lib/plansCampus.js';
+import { locauxDesPlans, propositionDuPlan } from '../lib/plansCampus.js';
 import { formationsParLigne, cleCours, effectifsParLigne, controler, proposer, NATURES } from '../lib/locauxCampus.js';
 
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -862,7 +862,7 @@ function RapprocherSalles({ loc, ecriture, appel, recharger, setErreur }) {
   const [filtre, setFiltre] = useState('a_faire');
   const [enCours, setEnCours] = useState(false);
   const lignes = useMemo(() => loc.locaux.filter(x => x.dans_horaire).map(x => {
-    const auto = codeLocal(x.nom), autoPlan = auto && parCode.has(auto) ? auto : null;
+    const auto = propositionDuPlan(x.nom), autoPlan = auto && parCode.has(auto) ? auto : null;
     const code = x.hors_campus ? null : (x.code_plan || autoPlan);
     const etat = x.rapproche_le ? 'verifie' : autoPlan ? 'propose' : 'manque';
     const p = code ? parCode.get(code) : null;
