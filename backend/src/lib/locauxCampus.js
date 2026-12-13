@@ -103,6 +103,13 @@ export function poserLocal(nom, c, par) {
 }
 
 /** Les besoins posés, par clé de cours. */
+/** Les UE de Lucie (la dernière année où chacune existe) : leur section et leur nom, pour ranger les cours de l'horaire. */
+export function uesDeLucie() {
+  const o = {};
+  for (const r of essai(() => db.prepare('SELECT ue_num, ue_nom, section, annee_scolaire FROM ue WHERE ue_num IS NOT NULL ORDER BY annee_scolaire').all(), []))
+    o[r.ue_num] = { s: r.section || '', n: r.ue_nom || '' };
+  return o;
+}
 export function besoinsPoses() {
   return new Map(essai(() => db.prepare('SELECT * FROM campus_besoin').all(), []).map(b => [b.cle, b]));
 }

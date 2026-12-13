@@ -11,6 +11,7 @@ import { IconUpload } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import { TrainEtapes } from './graphiques.jsx';
+import { etablissementDe } from '../lib/statsSalles.js';
 import { EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide } from './ui.jsx';
 import { IconChevronRight, IconChevronDown } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
@@ -24,6 +25,19 @@ const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60)
 const periode = ws => { const s = [...new Set(ws)].sort((a, b) => a - b), o = []; for (let i = 0; i < s.length; i++) { let k = i; while (k + 1 < s.length && s[k + 1] === s[k] + 1) k++; o.push(k > i ? `${s[i]}-${s[k]}` : `${s[i]}`); i = k; } return o.join(', '); };
 // Les lignes sans cours précis (« ..... », « Matière à préciser », réservations, réunions) n'ont pas de besoin à poser.
 const SANS_COURS = /Matière à préciser|Réservation|^\s*\.+\s*$|Réunion/i;
+/** Où ranger un cours : un numéro d'UE de Lucie en tête de l'intitulé donne sa section et son nom (IIP) ; sinon la formation
+ *  lisible de l'export (« Kinésithérapie bloc 2 » → Kinésithérapie, BA2 : HELB) ; sinon, sans formation lisible, par intitulé. */
+function rangement(c, ues) {
+  const num = /^\s*(\d{2,4})(?:[.\s,_-]|$)/.exec(c.mat)?.[1];
+  const u = num && ues[num];
+  if (u) return { sec: `${u.s || 'Section à préciser'} · IIP`, kue: `UE ${num} — ${u.n}` };
+  const f = String(c.dip || '').split(' + ')[0].trim();
+  if (/[a-zàâçéèêëîïôûù]{4,}/i.test(f) && !/^(gr|groupe|labo)\b/i.test(f)) {
+    const m = /^(.*?)[\s-]*\b(?:bloc|ba|b)\s*(\d)\b/i.exec(f);
+    return { sec: `${(m ? m[1] : f).trim()} · ${etablissementDe(f) === 'iip' ? 'IIP' : 'HELB'}`, kue: m ? `Bloc ${m[2]}` : 'Tous blocs' };
+  }
+  return { sec: 'Formation illisible dans l’export (à rapprocher)', kue: c.mat.split(/[\s(]/)[0] || '—' };
+}
 /** La section d'une formation : son nom sans le bloc (« TIM bloc 2 » → TIM, « AS HD B1 » → AS HD). */
 const sectionDe = dip => String(dip || 'Sans formation').replace(/[\s-]*\b(bloc|b|ba|bac)\s*\d+\b.*$/i, '').replace(/\s+\d+$/, '').trim() || 'Sans formation';
 const enBase64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error('Fichier illisible.')); r.readAsDataURL(f); });
@@ -49,6 +63,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   const [h, setH] = useState(null);
   const [loc, setLoc] = useState(null);         // { types, locaux }
   const [bes, setBes] = useState(new Map());
+  const [ues, setUes] = useState({});
   const [erreur, setErreur] = useState(null);
   const [presents, setPresents] = useState(0.8);
   const [faceH, setFaceH] = useState('grille');
@@ -56,7 +71,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   useEffect(() => {
     setH(null); setErreur(null);
     if (!simulationId && !jeton) return;   // aucune période encore : l'étape 1 seule
-    Promise.all([appel('horaire').then(setH), chargerLocaux(), appel('besoins').then(r => setBes(new Map(r.besoins.map(b => [b.cle, b]))))])
+    Promise.all([appel('horaire').then(setH), chargerLocaux(), appel('besoins').then(r => { setBes(new Map(r.besoins.map(b => [b.cle, b]))); setUes(r.ues || {}); })])
       .catch(e => setErreur(e.message));
   }, [simulationId, jeton]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -87,7 +102,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {etape === 'periode' && etapePeriode}
       {etape !== 'periode' && !h && !erreur && <p className="text-sm text-slate-500">Chargement de l’horaire…</p>}
       {h && loc && etape === 'locaux' && <EtapeLocaux loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
-      {h && loc && etape === 'cours' && <EtapeCours h={h} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
+      {h && loc && etape === 'cours' && <EtapeCours h={h} ues={ues} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
       {h && loc && etape === 'controler' && <EtapeControler defauts={defauts} presents={presents} setPresents={setPresents} donnees={donnees} simulationId={simulationId} allerA={setEtape} />}
       {h && loc && etape === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
         poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); setEtape('valider'); } catch (e) { setErreur(e.message); } }} />}
@@ -164,7 +179,7 @@ function LigneLocal({ x, types, ecriture, poser }) {
 }
 
 /* ─── 3. Les cours : places et besoins pédagogiques ─── */
-function EtapeCours({ h, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
+function EtapeCours({ h, ues, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
   const [q, setQ] = useState('');
   const [filtre, setFiltre] = useState('tous');
   const fichier = useRef(null);
@@ -188,12 +203,12 @@ function EtapeCours({ h, bes, setBes, effectifs, presents, ecriture, appel, setE
   const groupes = useMemo(() => {
     const g = new Map();
     for (const c of liste) {
-      const sec = sectionDe(c.dip), ue = /^(\d{2,4})[.\s]/.exec(c.mat)?.[1];
+      const { sec, kue } = rangement(c, ues);
       const sg = g.get(sec) || g.set(sec, new Map()).get(sec);
-      const kue = ue ? `UE ${ue}` : (c.dip || 'Sans formation');
       (sg.get(kue) || sg.set(kue, []).get(kue)).push(c);
     }
-    return [...g.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr'))
+    const rang = k => k.endsWith('IIP') ? 0 : k.endsWith('HELB') ? 1 : 2;
+    return [...g.entries()].sort((a, b) => rang(a[0]) - rang(b[0]) || a[0].localeCompare(b[0], 'fr'))
       .map(([sec, m]) => [sec, [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr', { numeric: true }))]);
   }, [liste]);
   const cherche = !!t;   // une recherche ouvre tout ce qu'elle trouve
@@ -229,14 +244,14 @@ function EtapeCours({ h, bes, setBes, effectifs, presents, ecriture, appel, setE
           <TableauEntete><Th>Cours</Th><Th>Formation</Th><Th>Salle(s)</Th><Th align="droite">Effectif</Th><Th align="droite">Places</Th><Th>Type de local</Th><Th>Équipements</Th><Th>Même salle</Th><Th>Bât.</Th><Th>PMR</Th></TableauEntete>
           <tbody>
             {!liste.length && <TableauVide colonnes={10}>Aucun cours ici.</TableauVide>}
-            {groupes.map(([sec, ues]) => {
-              const n = ues.reduce((t2, [, l]) => t2 + l.length, 0), nb = ues.reduce((t2, [, l]) => t2 + l.filter(c => bes.has(c.cle)).length, 0);
+            {groupes.map(([sec, ues2]) => {
+              const n = ues2.reduce((t2, [, l]) => t2 + l.length, 0), nb = ues2.reduce((t2, [, l]) => t2 + l.filter(c => bes.has(c.cle)).length, 0);
               return [
                 <TrGroupe key={`s-${sec}`} className="cursor-pointer" onClick={() => basculer(sec)}>
                   <td colSpan={10} className="px-3 py-2 font-semibold">{ouvert(sec) ? <IconChevronDown size={15} className="inline mr-1" /> : <IconChevronRight size={15} className="inline mr-1" />}{sec}
-                    <span className="font-normal text-slate-500"> · {ues.length} UE ou blocs · {n} cours{nb ? ` · ${nb} avec un besoin` : ''}</span></td>
+                    <span className="font-normal text-slate-500"> · {ues2.length} {ues2.every(([k]) => k.startsWith('UE')) ? 'UE' : ues2.every(([k]) => k.startsWith('Bloc')) ? 'blocs' : 'groupes'} · {n} cours{nb ? ` · ${nb} avec un besoin` : ''}</span></td>
                 </TrGroupe>,
-                ...(ouvert(sec) ? ues.flatMap(([ue, l]) => {
+                ...(ouvert(sec) ? ues2.flatMap(([ue, l]) => {
                   const k = `${sec}|${ue}`;
                   return [
                     <tr key={`u-${k}`} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" onClick={() => basculer(k)}>
