@@ -88,7 +88,9 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
   const [saisie, setSaisie] = useState(false);
   const [occupe, setOccupe] = useState(false);
   const [proposition, setProposition] = useState(null);   // { x, y, p, n } — l'aperçu avant d'appliquer
-  const [plusRangees, setPlusRangees] = useState(false);  // sections, stages, unités, sessions : repliées
+  const [plusRangees, setPlusRangees] = useState(true);   // tout ce qui est organisé : déplié d'office
+  const [modifier, setModifier] = useState(false);        // les pinceaux ne paraissent que sur « Modifier »
+  const [detail, setDetail] = useState(null);             // la semaine ouverte (lundi)
   const [gestes, setGestes] = useState([]);
   const lireGestes = () => appel('/api/agenda-ecole/gestes', annee).then(g => setGestes(Array.isArray(g) ? g : [])).catch(() => setGestes([]));
   useEffect(() => { if (ag?.peut?.etablissement) lireGestes(); }, [annee, ag?.peut?.etablissement]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -166,7 +168,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
       if (pinceau.rangee && pinceau.rangee !== rangee) return;
       poser(debut, l, g); return;
     }
-    if (!pinceau || PINCEAUX[pinceau.cle].rangee !== rangee || (rangee === 'section' && pinceau.section !== section)) { if (!pinceau) onSemaine?.(l); return; }
+    if (!pinceau || PINCEAUX[pinceau.cle].rangee !== rangee || (rangee === 'section' && pinceau.section !== section)) { if (!pinceau) { onSemaine?.(l); if (!simple) setDetail(d => (d === l ? null : l)); } return; }
     if (!debut) { setDebut(l); return; }
     poser(debut, l);
   };
@@ -177,7 +179,7 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
 
   const lundiSous = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-lundi]');
   const appui = e => {
-    if (pinceau || !peutPeindre || e.button > 0) return;
+    if (pinceau || !peutPeindre || !modifier || e.button > 0) return;
     const t = e.target.closest?.('[data-lundi]'); if (!t) return;
     glisse.current = { actif: true, a: t.dataset.lundi, x0: e.clientX, bouge: false, section: t.dataset.section || null, ignorer: false };
   };
@@ -210,11 +212,16 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
 
   return (
     <div className="space-y-1">
-      {(peutPeindre || barreDebut) && (
+      {peutPeindre && !simple && (
+        <div className="px-3 pt-2 flex items-center gap-3">
+          <span className="text-second text-slate-500 flex-1">Tout ce qui est organisé dans Lucie, semaine par semaine. Touchez une semaine pour en lire le détail.</span>
+          <button type="button" className={`bouton ${modifier ? 'bouton-fort' : ''}`} onClick={() => { setModifier(m => !m); setPinceau(null); setDebut(null); }}>{modifier ? 'Terminer' : 'Modifier'}</button>
+        </div>)}
+      {((peutPeindre && modifier) || barreDebut) && (
         <BarrePinceaux pinceau={pinceau} setPinceau={p => { setPinceau(p); setDebut(null); }} peutEtab={peutEtab} sections={ag.sections}
           peutSections={peutSections} types={ag.types_moment} debut={debut} occupe={occupe} onSaisie={() => setSaisie(true)}
           onOuvrirSections={() => { setOuvertes(true); setPlusRangees(true); }} dernier={gestes[0]} onDefaire={defaire}
-          peutPeindre={peutPeindre} barreDebut={barreDebut} plusItems={plusItems} />
+          peutPeindre={peutPeindre && modifier} barreDebut={barreDebut} plusItems={plusItems} />
       )}
       {proposition && (
         <div className="mx-3 mt-2 flex flex-wrap items-center gap-3 px-3 py-2 text-second" style={{ borderLeft: '4px solid var(--c-attente)', background: 'color-mix(in srgb, var(--c-attente) 8%, transparent)' }}>
@@ -231,25 +238,9 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
             {ag.semaines.map((l, i) => { const mm = mois.find(x => x.i === i); return <div key={l} className="text-mention text-slate-500 whitespace-nowrap overflow-visible">{mm ? MOIS[mm.m - 1] : ''}</div>; })}
             <div />
           </GrilleAnnee>
-          <RangeeMoments ag={ag} droite={droite} cible={cible('moments')} toucher={l => toucher('moments', l)} enCours={l => enCours('moments', l)} onRetirer={peutEtab ? retirerMoment : null} />
-          {!simple && <GrilleAnnee droite={droite}>
-            <div className="text-second text-slate-600 pr-2 self-center">Période</div>
-            {ag.semaines.map(l => { const c = ch.get(l); const f = c?.niveau !== 'normal' ? CHALEUR[c?.niveau] : null;
-              return <button key={l} data-lundi={l} type="button" onClick={() => toucher('chaleur', l)} title={`${fmt(l)} · ${c?.niveau === 'chaud' ? 'tension' : c?.niveau === 'creux' ? 'calme' : 'normale'}${c?.force ? ' (fixée)' : ''}${c?.raisons?.length ? ' — ' + c.raisons.join(', ') : ''}`}
-                className={`h-4 mx-px rounded-[3px] ${anneau('chaleur', l)} ${cible('chaleur') ? 'cursor-crosshair' : ''}`}
-                style={{ background: c?.conge ? HACHURE : f || 'var(--c-filet, #E2E8F0)', opacity: f ? 1 : 0.6, outline: c?.force ? '1px dashed var(--c-texte)' : 'none' }} />; })}
-            <div />
-          </GrilleAnnee>}
+          {!simple && <Groupe titre="L’école" />}
           <GrilleAnnee droite={droite}>
-            <div className="text-second text-slate-600 pr-2 self-center">Cours</div>
-            {ag.semaines.map((l, i) => { const c = ag.cours[i];
-              return <button key={l} data-lundi={l} type="button" onClick={() => toucher('cours', l)} title={c ? `${fmt(l)} · ${ag.types_cours[c.type] || c.type}${c.label ? ' — ' + c.label : ''}` : `${fmt(l)} · hors du calendrier des cours`}
-                className={`h-3 mx-px rounded-[2px] ${anneau('cours', l)} ${cible('cours') ? 'cursor-crosshair' : ''}`}
-                style={{ background: c ? COULEUR_COURS[c.type] || 'var(--c-filet, #E2E8F0)' : 'transparent', opacity: c ? (c.type === 'ev1' || c.type === 'ev2' ? 0.55 : 1) : 1, border: c ? 'none' : '1px dotted var(--c-filet, #E2E8F0)' }} />; })}
-            <div />
-          </GrilleAnnee>
-          <GrilleAnnee droite={droite}>
-            <div className="text-second text-slate-600 pr-2 self-center">École</div>
+            <Lib titre="L’école" sous="ouverte, congé, fermée" />
             {ag.semaines.map((l, i) => { const f = ag.fermetures[i]; const jf = ag.jours_fermes.filter(j => lundiDe(j.date) === l);
               return <button key={l} data-lundi={l} type="button" onClick={() => toucher('fermeture', l)}
                 title={`${fmt(l)} · ${f ? `${f.fermeture === 'totale' ? 'fermée' : 'en partie fermée'} — ${f.libelle || ''} (${f.par || ''})` : 'ouverte'}${jf.length ? ' · ' + jf.map(j => `${fmt(j.date)} ${j.libelle}`).join(', ') : ''}`}
@@ -259,37 +250,35 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
               </button>; })}
             <div />
           </GrilleAnnee>
-          {/* LES UNITÉS ET LES SESSIONS (l'agenda comme seule porte) : par semaine, les ouvertures et fermetures d'unités,
-              les épreuves et les délibérations ; un clic ouvre l'écran où elles se posent. */}
-          {!simple && plusRangees && ag.unites && (onDates || ag.unites.some(x => x.ouvertures.length || x.fermetures.length)) && (
-            <GrilleAnnee droite={droite}>
-              <a href="/organisation?onglet=planif-dates" className="text-second text-slate-600 pr-2 self-center hover:underline">Unités</a>
-              {ag.unites.map(x => { const n = x.ouvertures.length + x.fermetures.length;
-                return <a key={x.lundi} href="/organisation?onglet=planif-dates" onClick={onDates ? ev => { ev.preventDefault(); onDates(x.lundi); } : undefined} title={n ? `${fmt(x.lundi)} · ${x.ouvertures.length ? `ouvrent : ${x.ouvertures.join(', ')}` : ''}${x.ouvertures.length && x.fermetures.length ? ' · ' : ''}${x.fermetures.length ? `ferment : ${x.fermetures.join(', ')}` : ''}` : fmt(x.lundi)}
-                  className="text-mention text-center tabular-nums self-center rounded-[2px] mx-px" style={n ? { background: 'color-mix(in srgb, var(--c-principal) 14%, transparent)', color: 'var(--c-principal)' } : undefined}>{n || ''}</a>; })}
-              <div />
-            </GrilleAnnee>)}
-          {!simple && plusRangees && ag.sessions && (onDates || ag.sessions.some(x => x.epreuves.length || x.deliberations.length)) && (
-            <GrilleAnnee droite={droite}>
-              <a href="/organisation?onglet=planif-sessions" className="text-second text-slate-600 pr-2 self-center hover:underline">Sessions</a>
-              {ag.sessions.map(x => { const e = x.epreuves.length, d = x.deliberations.length;
-                return <a key={x.lundi} href="/organisation?onglet=planif-sessions" onClick={onDates ? ev => { ev.preventDefault(); onDates(x.lundi); } : undefined} title={e || d ? `${fmt(x.lundi)}${e ? ` · épreuves : ${x.epreuves.join(', ')}` : ''}${d ? ` · délibérations : ${x.deliberations.join(', ')}` : ''}` : fmt(x.lundi)}
-                  className="relative h-5 mx-px rounded-[3px] flex items-center justify-center text-[9px] tabular-nums text-white"
-                  style={{ background: d ? 'var(--c-principal)' : e ? 'var(--c-attente)' : 'transparent', border: !d && !e && onDates ? '1px dotted var(--c-filet, #E2E8F0)' : 'none' }}>{e + d || ''}</a>; })}
-              <div />
-            </GrilleAnnee>)}
-          {!simple && plusRangees && ag.sections.length > 0 && (
-            <GrilleAnnee droite={droite}>
-              <button type="button" className="text-second text-slate-600 pr-2 self-center text-left inline-flex items-center gap-0.5" onClick={() => setOuvertes(o => !o)}>
-                Sections {ouvertes ? <IconChevronUp size={12} /> : <IconChevronDown size={12} />}</button>
-              {ag.besoin.map(b => <div key={b.lundi} title={`${fmt(b.lundi)} · ${b.sections_actives} section(s) active(s), ${b.seances} séance(s)`}
-                className="text-mention text-center tabular-nums text-slate-500 self-center">{b.sections_actives || ''}</div>)}
-              <div />
-            </GrilleAnnee>)}
+          <GrilleAnnee droite={droite}>
+            <Lib titre="Les cours" sous="quadrimestres, évaluations" />
+            {ag.semaines.map((l, i) => { const c = ag.cours[i];
+              return <button key={l} data-lundi={l} type="button" onClick={() => toucher('cours', l)} title={c ? `${fmt(l)} · ${ag.types_cours[c.type] || c.type}${c.label ? ' — ' + c.label : ''}` : `${fmt(l)} · hors du calendrier des cours`}
+                className={`h-3 mx-px rounded-[2px] ${anneau('cours', l)} ${cible('cours') ? 'cursor-crosshair' : ''}`}
+                style={{ background: c ? COULEUR_COURS[c.type] || 'var(--c-filet, #E2E8F0)' : 'transparent', opacity: c ? (c.type === 'ev1' || c.type === 'ev2' ? 0.55 : 1) : 1, border: c ? 'none' : '1px dotted var(--c-filet, #E2E8F0)' }} />; })}
+            <div />
+          </GrilleAnnee>
+          {!simple && modifier && <GrilleAnnee droite={droite}>
+            <Lib titre="Période" sous="tension fixée à la main" />
+            {ag.semaines.map(l => { const c = ch.get(l); const f = c?.niveau !== 'normal' ? CHALEUR[c?.niveau] : null;
+              return <button key={l} data-lundi={l} type="button" onClick={() => toucher('chaleur', l)} title={`${fmt(l)} · ${c?.niveau === 'chaud' ? 'tension' : c?.niveau === 'creux' ? 'calme' : 'normale'}${c?.force ? ' (fixée)' : ''}${c?.raisons?.length ? ' — ' + c.raisons.join(', ') : ''}`}
+                className={`h-4 mx-px rounded-[3px] ${anneau('chaleur', l)} ${cible('chaleur') ? 'cursor-crosshair' : ''}`}
+                style={{ background: c?.conge ? HACHURE : f || 'var(--c-filet, #E2E8F0)', opacity: f ? 1 : 0.6, outline: c?.force ? '1px dashed var(--c-texte)' : 'none' }} />; })}
+            <div />
+          </GrilleAnnee>}
+          {!simple && <Groupe titre="Les grands moments" />}
+          <RangeeMoments ag={ag} droite={droite} cible={cible('moments')} toucher={l => toucher('moments', l)} enCours={l => enCours('moments', l)} onRetirer={peutEtab ? retirerMoment : null} />
+          {/* CE QUI EST ORGANISÉ : chaque rangée lit Lucie seule ; le nombre = combien cette semaine-là ; un clic ouvre la semaine. */}
+          {!simple && <Groupe titre="Ce qui est organisé" />}
+          {!simple && ag.sessions && <RangeeCompte titre="Examens" sous="épreuves, 1re et 2e session" droite={droite} semaines={ag.semaines} n={i => ag.sessions[i].epreuves.length} fond="var(--c-attente)" detail={detail} onClic={setDetail} />}
+          {!simple && ag.sessions && <RangeeCompte titre="Délibérations" sous="séances du Conseil" droite={droite} semaines={ag.semaines} n={i => ag.sessions[i].deliberations.length} fond="var(--c-principal)" detail={detail} onClic={setDetail} />}
+          {!simple && ag.unites && <RangeeCompte titre="Unités" sous="qui ouvrent ou ferment" droite={droite} semaines={ag.semaines} n={i => ag.unites[i].ouvertures.length + ag.unites[i].fermetures.length} fond="color-mix(in srgb, var(--c-principal) 18%, white)" texte="var(--c-principal)" detail={detail} onClic={setDetail} />}
+          {!simple && ag.reunions && <RangeeCompte titre="Réunions" sous="suivi d’équipe" droite={droite} semaines={ag.semaines} n={i => ag.reunions[i].length} fond="color-mix(in srgb, var(--c-disponible) 30%, white)" texte="rgb(var(--gris-800))" detail={detail} onClic={setDetail} />}
+          {!simple && ag.echeances && <RangeeCompte titre="Échéances" sous="de l’échéancier" droite={droite} semaines={ag.semaines} n={i => ag.echeances[i].length} fond="color-mix(in srgb, var(--c-attente) 22%, white)" texte="rgb(var(--gris-800))" detail={detail} onClic={setDetail} />}
           {!simple && plusRangees && (ag.stages || []).some(x => x.etudiants || x.periodes.length || x.prepares) && (() => { const max = Math.max(1, ...ag.stages.map(x => x.etudiants));
             return (
               <GrilleAnnee droite={droite}>
-                <div className="text-second text-slate-600 pr-2 self-center">Stages</div>
+                <Lib titre="Stages" sous="étudiants en stage" />
                 {ag.stages.map(x => (
                   <div key={x.lundi} title={`${fmt(x.lundi)} · ${x.etudiants} étudiant(s) en stage${x.sections.length ? ` (${x.sections.join(', ')})` : ''}${x.debuts ? ` · ${x.debuts} début(s)` : ''}${x.prepares ? ` · ${x.prepares} à préparer (conventions, pièces)` : ''}${x.periodes.length ? ` · périodes : ${x.periodes.join(', ')}` : ''}`}
                     className="relative h-5 mx-px rounded-[3px] flex items-end justify-center" style={{ background: x.prepares ? 'color-mix(in srgb, var(--c-attente) 18%, transparent)' : 'transparent' }}>
@@ -299,6 +288,43 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
                   </div>))}
                 <div />
               </GrilleAnnee>); })()}
+          {!simple && plusRangees && ag.sections.length > 0 && (
+            <GrilleAnnee droite={droite}>
+              <button type="button" className="pr-2 self-center text-left" onClick={() => setOuvertes(o => !o)}>
+                <span className="text-second text-slate-700 inline-flex items-center gap-0.5">Sections {ouvertes ? <IconChevronUp size={12} /> : <IconChevronDown size={12} />}</span><span className="block text-mention text-slate-400 leading-tight">qui ont cours</span></button>
+              {ag.besoin.map(b => <div key={b.lundi} title={`${fmt(b.lundi)} · ${b.sections_actives} section(s) active(s), ${b.seances} séance(s)`}
+                className="text-mention text-center tabular-nums text-slate-500 self-center">{b.sections_actives || ''}</div>)}
+              <div />
+            </GrilleAnnee>)}
+          {!simple && ag.equipe && <Groupe titre="L’équipe du secrétariat" />}
+          {!simple && ag.equipe && (
+            <GrilleAnnee droite={droite}>
+              <Lib titre="Présents" sous="et tension de la semaine" />
+              {ag.semaines.map((l, i) => { const e = ag.equipe[i]; if (!e || e.conge) return <div key={l} />;
+                const bas = e.presents < (ag.presents_min || 1), chaud = e.niveau === 'chaud';
+                return <button key={l} type="button" onClick={() => setDetail(d => (d === l ? null : l))} title={`${fmt(l)} · ${e.presents} présent(s)${chaud ? ' · semaine en tension' : e.niveau === 'creux' ? ' · semaine calme' : ''}${e.examens ? ` · ${e.examens} jour(s) d’examen` : ''}`}
+                  className={`h-5 mx-px rounded-[3px] text-[10px] tabular-nums font-medium ${detail === l ? 'ring-2 ring-[var(--c-principal)]' : ''}`}
+                  style={{ background: bas ? 'var(--c-refuse)' : chaud ? 'var(--c-attente)' : 'color-mix(in srgb, var(--c-filet, #E2E8F0) 70%, transparent)', color: bas || chaud ? '#fff' : 'rgb(var(--gris-700))' }}>{e.presents}</button>; })}
+              <div />
+            </GrilleAnnee>)}
+          {!simple && ag.tranches && [['matin', 'Matin', '7 h – 12 h'], ['aprem', 'Après-midi', '12 h – 17 h'], ['soir', 'Soir', '17 h – 21 h 30']].map(([k, t, h]) => {
+            const max = Math.max(1, ...ag.tranches.map(x => x[k].activite));
+            return (
+              <GrilleAnnee key={k} droite={droite}>
+                <Lib titre={`Besoins du ${t === 'Après-midi' ? 'l’après-midi' : t.toLowerCase()}`} sous={`${h} · activité, et jours sans personne`} />
+                {ag.tranches.map((x, i) => { const v = x[k], l = ag.semaines[i];
+                  if (!v.activite) return <div key={l} className="h-6 mx-px border-b" style={{ borderColor: 'var(--c-filet, #E2E8F0)' }} />;
+                  const c = v.decouverts ? 'var(--c-refuse)' : v.presents < v.jours ? 'var(--c-attente)' : 'color-mix(in srgb, var(--c-principal) 55%, white)';
+                  return <button key={l} type="button" onClick={() => setDetail(d => (d === l ? null : l))}
+                    title={`${fmt(l)} · ${t} : ${v.activite} activité(s) sur ${v.jours} jour(s) ; ${v.presents} présence(s) du secrétariat${v.decouverts ? ` · ${v.decouverts} jour(s) sans personne` : ''}`}
+                    className={`relative h-6 mx-px border-b ${detail === l ? 'ring-2 ring-[var(--c-principal)]' : ''}`} style={{ borderColor: 'var(--c-filet, #E2E8F0)' }}>
+                    <span className="absolute left-[15%] right-[15%] bottom-0 rounded-t-[2px]" style={{ height: `${Math.max(12, (v.activite / max) * 100)}%`, background: c }} />
+                    {v.decouverts > 0 && <span className="absolute -top-1 left-1/2 -translate-x-1/2 text-[9px] font-semibold" style={{ color: 'var(--c-refuse)' }}>{v.decouverts}</span>}
+                  </button>; })}
+                <div />
+              </GrilleAnnee>);
+          })}
+          {!simple && ag.tranches && <div className="text-mention text-slate-500 pl-1 pt-1">Hauteur = l’activité de l’école dans la tranche (séances, épreuves) ; bleu : le secrétariat est là ; orange : présent certains jours seulement ; rouge : des jours sans personne (leur nombre au-dessus).</div>}
           {!simple && plusRangees && ouvertes && ag.sections.map(s => (
             <GrilleAnnee key={s.section} droite={droite}>
               <div className="text-mention text-slate-600 pr-2 self-center truncate pl-2" title={s.section}>{s.section}</div>
@@ -309,13 +335,10 @@ export default function AgendaLigne({ annee, ag, recharger, apres = null, selSem
                   style={{ background: x.actif ? 'var(--c-principal)' : 'transparent', opacity: x.actif ? (x.deduit ? 0.75 : 0.4) : 1, outline: x.force ? '1px dashed var(--c-texte)' : 'none', border: x.actif ? 'none' : '1px solid var(--c-filet, #E2E8F0)' }} />))}
               <div />
             </GrilleAnnee>))}
-          {!simple && (
-            <button type="button" className="text-second text-slate-600 inline-flex items-center gap-1 pt-1 hover:text-iip-blue" onClick={() => setPlusRangees(v => !v)}>
-              {plusRangees ? <IconChevronUp size={13} /> : <IconChevronDown size={13} />}
-              {plusRangees ? 'Moins de rangées' : 'Plus de rangées : unités, sessions, sections, stages'}</button>)}
           {apres}
         </div>
       </div>
+      {detail && !simple && <DetailSemaine ag={ag} lundi={detail} onFermer={() => setDetail(null)} />}
       <Legende simple={simple} />
       {peutEtab && gestes.length > 0 && (
         <div className="px-4 py-2 border-t text-second flex flex-wrap gap-x-3 gap-y-1 items-center">
@@ -612,6 +635,75 @@ function MiniCalendrier({ mois, setMois, du, au, onJour, ag }) {
         })}
       </div>
       <p className="text-mention text-slate-500 m-0 mt-1">En rouge : fériés et jours fermés ; grisé : école fermée.</p>
+    </div>
+  );
+}
+
+/* LE NOM D'UNE RANGÉE : ce qu'elle montre, et dessous d'où Lucie le lit. */
+function Lib({ titre, sous }) {
+  return <div className="pr-2 self-center leading-tight"><span className="text-second text-slate-700">{titre}</span>{sous && <span className="block text-mention text-slate-400">{sous}</span>}</div>;
+}
+function Groupe({ titre }) {
+  return <div className="pt-2 pb-0.5 text-mention font-semibold uppercase tracking-wide text-slate-500">{titre}</div>;
+}
+/* UNE RANGÉE QUI COMPTE : combien cette semaine-là ; vide quand il n'y a rien. */
+function RangeeCompte({ titre, sous, droite, semaines, n, fond, texte = '#fff', detail, onClic }) {
+  const vals = semaines.map((_, i) => n(i));
+  if (!vals.some(Boolean)) return null;
+  return (
+    <GrilleAnnee droite={droite}>
+      <Lib titre={titre} sous={sous} />
+      {semaines.map((l, i) => (vals[i]
+        ? <button key={l} type="button" onClick={() => onClic(d => (d === l ? null : l))} title={`${fmt(l)} · ${vals[i]} ${titre.toLowerCase()}`}
+            className={`h-5 mx-px rounded-[3px] text-[10px] tabular-nums font-medium ${detail === l ? 'ring-2 ring-[var(--c-principal)]' : ''}`} style={{ background: fond, color: texte }}>{vals[i]}</button>
+        : <div key={l} />))}
+      <div />
+    </GrilleAnnee>
+  );
+}
+/* LA SEMAINE OUVERTE : tout ce qui y est organisé, lu dans Lucie. */
+function DetailSemaine({ ag, lundi, onFermer }) {
+  const i = ag.semaines.indexOf(lundi);
+  if (i < 0) return null;
+  const j = d => { const x = new Date(`${d}T00:00:00Z`); return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][x.getUTCDay()]} ${fmt(d)}`; };
+  const se = ag.sessions?.[i] || { items: [] }, un = ag.unites?.[i] || { items: [] };
+  const ex = se.items.filter(x => x.quoi === 'epreuve').sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure));
+  const de = se.items.filter(x => x.quoi === 'deliberation').sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure));
+  const ou = un.items.filter(x => x.quoi === 'ouvre'), fe = un.items.filter(x => x.quoi === 'ferme');
+  const re = ag.reunions?.[i] || [], ec = ag.echeances?.[i] || [], st = ag.stages?.[i], eq = ag.equipe?.[i];
+  const mo = (ag.moments || []).filter(m => m.du <= plus(lundi, 6) && (m.au || m.du) >= lundi);
+  const f = ag.fermetures?.[i];
+  const Bloc = ({ titre, children, vide }) => (vide ? null : <div className="min-w-0"><div className="text-second font-semibold text-slate-700 mb-1">{titre}</div><div className="text-second space-y-0.5">{children}</div></div>);
+  const rien = !ex.length && !de.length && !ou.length && !fe.length && !re.length && !ec.length && !mo.length && !st?.etudiants && !f;
+  return (
+    <div className="mx-3 my-2 carte overflow-hidden">
+      <div className="px-4 py-2 flex items-center gap-3 border-b border-slate-100">
+        <b className="text-sm flex-1">La semaine du {fmt(lundi)}{f ? ` — école ${f.fermeture === 'totale' ? 'fermée' : 'en partie fermée'}${f.libelle ? ` (${f.libelle})` : ''}` : ''}</b>
+        <button type="button" className="bouton" onClick={onFermer}>Fermer</button>
+      </div>
+      {rien ? <div className="px-4 py-3 text-second text-slate-500">Rien d’organisé dans Lucie cette semaine-là.</div> : (
+        <div className="px-4 py-3 grid gap-x-6 gap-y-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(15rem, 1fr))' }}>
+          <Bloc titre={`Examens (${ex.length})`} vide={!ex.length}>
+            {ex.slice(0, 12).map((x, k) => <div key={k}>{j(x.date)}{x.heure ? ` ${String(x.heure).slice(0, 5)}` : ''} — UE {x.ue_num}{x.cours_code ? ` · ${x.cours_code}` : ''}{x.session === 2 ? ' (2e session)' : ''}{x.local ? <span className="text-slate-500"> · {x.local}</span> : null}</div>)}
+            {ex.length > 12 && <div className="text-slate-500">… et {ex.length - 12} autres</div>}
+          </Bloc>
+          <Bloc titre={`Délibérations (${de.length})`} vide={!de.length}>
+            {de.map((x, k) => <div key={k}>{j(x.date)}{x.heure ? ` ${String(x.heure).slice(0, 5)}` : ''} — UE {x.ue_num} · S{x.session}{x.org ? ` · org. ${x.org}` : ''}{x.close ? <span className="text-slate-500"> · close</span> : null}</div>)}
+          </Bloc>
+          <Bloc titre="Unités" vide={!ou.length && !fe.length}>
+            {ou.length > 0 && <div>ouvrent : {ou.map(x => `UE ${x.ue_num}`).join(', ')}</div>}
+            {fe.length > 0 && <div>ferment : {fe.map(x => `UE ${x.ue_num}`).join(', ')}</div>}
+          </Bloc>
+          <Bloc titre={`Réunions (${re.length})`} vide={!re.length}>
+            {re.map(x => <div key={x.id}>{j(x.date)}{x.heure ? ` ${String(x.heure).slice(0, 5)}` : ''} — {x.titre}{x.section ? <span className="text-slate-500"> · {x.section}</span> : null}</div>)}
+          </Bloc>
+          <Bloc titre={`Échéances (${ec.length})`} vide={!ec.length}>
+            {ec.map(x => <div key={x.id}>{j(x.date)} — {x.libelle}{x.statut === 'fait' ? <span className="text-slate-500"> · fait</span> : null}</div>)}
+          </Bloc>
+          <Bloc titre="Grands moments" vide={!mo.length}>{mo.map((m, k) => <div key={k}>{m.titre}</div>)}</Bloc>
+          <Bloc titre="Stages" vide={!st?.etudiants}><div>{st?.etudiants} étudiant(s) en stage{st?.sections?.length ? ` (${st.sections.join(', ')})` : ''}{st?.debuts ? ` · ${st.debuts} début(s)` : ''}</div></Bloc>
+          <Bloc titre="L’équipe" vide={!eq || eq.conge}><div>{eq?.presents} présent(s){eq?.niveau === 'chaud' ? ' · semaine en tension' : eq?.niveau === 'creux' ? ' · semaine calme' : ''}</div></Bloc>
+        </div>)}
     </div>
   );
 }
