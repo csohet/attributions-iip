@@ -10,6 +10,8 @@ import { envelopperDocument } from './document.js';
 import { logoCourant, signatureCourante, cachetCourant } from './identite.js';
 import { identiteEtablissement } from '../routes/config.js';
 import { MENTION_IA } from './mentionIa.js';
+import { createHash } from 'node:crypto';
+import QRCode from 'qrcode';
 
 export const MODELES = {
   courrier: { libelle: 'Courrier', champs: ['destinataire', 'lieu', 'date', 'reference', 'objet', 'appel', 'salutation', 'signataire', 'qualite'] },
@@ -42,6 +44,10 @@ export function migrerEcrits(dbx = db) {
       par_id INTEGER,
       par_nom TEXT,
       le TEXT DEFAULT (datetime('now')))`);
+  /* LA VALIDATION DU DIRECTEUR : qui, quand, et l'empreinte du texte validé. Un mot changé après, et la validation tombe. */
+  for (const c of ['valide_par_id INTEGER', 'valide_par_nom TEXT', 'valide_le TEXT', 'valide_empreinte TEXT']) {
+    try { dbx.exec(`ALTER TABLE ecrit ADD COLUMN ${c}`); } catch { /* déjà là */ }
+  }
   /* La trace d'une sortie ne se modifie ni ne s'efface : c'est ce qui est parti. */
   dbx.exec(`CREATE TRIGGER IF NOT EXISTS ecrit_sortie_fige_maj BEFORE UPDATE ON ecrit_sortie
       BEGIN SELECT RAISE(ABORT, 'Une sortie d''écrit ne se modifie pas.'); END`);
@@ -49,11 +55,74 @@ export function migrerEcrits(dbx = db) {
       BEGIN SELECT RAISE(ABORT, 'Une sortie d''écrit ne s''efface pas.'); END`);
 }
 
-/* QUI RÉDIGE : le personnel administratif. La direction voit tous les écrits ; les autres, les leurs. */
-export const ROLES_ECRITS = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination', 'conseiller_qualite'];
+/* QUI RÉDIGE : le personnel administratif, et lui seul pour l'instant (pas les coordinations). La direction voit tous les
+   écrits ; les autres, les leurs. */
+export const ROLES_ECRITS = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'conseiller_qualite'];
 export const DIRECTION = ['admin', 'directeur', 'directeur_adjoint'];
 export const peutEcrire = u => ROLES_ECRITS.includes(u?.role);
 export const estDirection = u => DIRECTION.includes(u?.role);
+
+/* ── QUI SIGNE ───────────────────────────────────────────────────────────────────────────────────────────────────
+   « Le courrier ne porte jamais ma signature ou mon nom, sauf si je l'ai validé ou écrit moi. Sinon, c'est : le service
+   administratif. » Le directeur, c'est le compte de direction dont le nom est celui du directeur de l'établissement
+   (Configuration → Identité) — ni la direction adjointe, ni un compte admin à un autre nom. */
+export const SERVICE_ADMINISTRATIF = 'Le service administratif';
+const nomNormalise = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^a-z]+/).filter(Boolean).sort().join(' ');
+export function estLeDirecteur(user, dbx = db) {
+  if (!user?.id) return false;
+  const u = dbx.prepare('SELECT role, nom_complet FROM utilisateur WHERE id = ?').get(user.id);
+  if (!u || !['directeur', 'admin'].includes(u.role)) return false;
+  const dir = identiteEtablissement().directeur;
+  return !!dir && nomNormalise(u.nom_complet) === nomNormalise(dir);
+}
+/* L'empreinte du texte et des champs tels que le directeur les a validés. */
+export function empreinteEcrit(e) {
+  const champs = typeof e.champs === 'string' ? e.champs : JSON.stringify(e.champs || {});
+  return createHash('sha256').update(`${e.contenu || ''}\u0000${champs}`).digest('hex');
+}
+/** Qui signe cet écrit, décidé par Lucie et non par l'auteur. `e` : la ligne telle qu'enregistrée. */
+export function signatureEffective(e, dbx = db) {
+  const id = identiteEtablissement();
+  const ecritParLui = !!e.auteur_id && estLeDirecteur({ id: e.auteur_id }, dbx);
+  const valide = !!(e.valide_le && e.valide_empreinte && e.valide_empreinte === empreinteEcrit(e));
+  const courriel = u => (u ? dbx.prepare('SELECT email FROM utilisateur WHERE id = ?').get(u)?.email || null : null);
+  const etab = (() => { try { return dbx.prepare('SELECT email_contact FROM etablissement WHERE id = 1').get()?.email_contact || null; } catch { return null; } })();
+  if (ecritParLui || valide) {
+    return { direction: true, signataire: id.directeur || '', qualite: 'Directeur', ecrit_par_directeur: ecritParLui,
+      valide: valide ? { par: e.valide_par_nom, le: e.valide_le } : null, perimee: false,
+      repondre_a: courriel(ecritParLui ? e.auteur_id : e.valide_par_id) || etab };
+  }
+  return { direction: false, signataire: SERVICE_ADMINISTRATIF, qualite: '', ecrit_par_directeur: false, valide: null,
+    perimee: !!e.valide_le, repondre_a: etab || 'secretariat@institut-prigogine.be' };
+}
+/* Le « De » d'une note : le nom du directeur n'y figure que s'il l'a écrite ou validée. */
+function deEffectif(de, eff) {
+  if (eff.direction) return de;
+  const dir = nomNormalise(identiteEtablissement().directeur).split(' ');
+  const mots = new Set(nomNormalise(de).split(' '));
+  return dir.length && dir.every(m => mots.has(m)) ? SERVICE_ADMINISTRATIF : de;
+}
+
+/* ── LE QR DE RÉPONSE, EN HAUT DU COURRIER ───────────────────────────────────────────────────────────────────────
+   Scanné, il ouvre l'application de courriel : la bonne adresse, l'objet avec la référence, et dans le message qui a écrit,
+   quand et de quelle adresse. Le destinataire n'a rien à recopier. */
+export function lienReponse(e, eff) {
+  const c = typeof e.champs === 'string' ? JSON.parse(e.champs || '{}') : (e.champs || {});
+  /* Court, pour un QR petit (18 mm) et lisible sur papier : la référence en objet ; la date et qui a écrit dans le message.
+     L'adresse est déjà le destinataire du courriel. */
+  const jma = /^\d{4}-\d{2}-\d{2}$/.test(String(c.date || '')) ? c.date.split('-').reverse().join('/') : String(c.date || '');
+  const sujet = `Réf. ${c.reference || ''}`;
+  const corps = `Courrier du ${jma} — ${eff.signataire}${eff.qualite ? `, ${eff.qualite}` : ''}\n\n`;
+  return `mailto:${eff.repondre_a}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
+}
+export function qrSvg(texte) {
+  const q = QRCode.create(texte, { errorCorrectionLevel: 'L' });
+  const n = q.modules.size, d = q.modules.data, m = 2;
+  let path = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[y * n + x]) path += `M${x + m} ${y + m}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#16406A"/></svg>`;
+}
+const qrDataUrl = t => `data:image/svg+xml;base64,${Buffer.from(qrSvg(t)).toString('base64')}`;
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const lignes = s => String(s ?? '').split(/\n/).map(esc).join('<br>');
@@ -77,14 +146,15 @@ export function referenceProposee(modele = 'courrier', dbx = db) {
 /* CE QUE CHAQUE MODÈLE PROPOSE À LA CRÉATION. Le signataire d'un courrier : la personne connectée. */
 export function champsInitiaux(modele, user, dbx = db) {
   const id = identiteEtablissement();
-  const moi = dbx.prepare('SELECT nom_complet FROM utilisateur WHERE id = ?').get(user?.id)?.nom_complet || '';
-  const qualite = estDirection(user) ? (user.role === 'directeur_adjoint' ? 'Directrice adjointe' : 'Directeur')
-    : user?.role === 'coordination' ? 'Coordination' : user?.role === 'conseiller_qualite' ? 'Conseillère qualité' : 'Secrétariat';
+  /* Le signataire se donne : le directeur s'il écrit lui-même, sinon le service administratif (voir signatureEffective). */
+  const lui = estLeDirecteur(user, dbx);
+  const moi = lui ? (id.directeur || '') : SERVICE_ADMINISTRATIF;
+  const qualite = lui ? 'Directeur' : '';
   const reference = referenceProposee(modele, dbx);
   const base = { date: aujourdhui(), reference, objet: '' };
   if (modele === 'courrier') return { ...base, destinataire: '', lieu: id.ville || 'Bruxelles', appel: 'Madame, Monsieur,',
     salutation: 'Nous vous prions d’agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
-    signataire: moi, qualite, signature: estDirection(user), cachet: false, mention_ia: false };
+    signataire: moi, qualite, signature: lui, cachet: false, mention_ia: false };
   if (modele === 'note') return { ...base, destinataire: '', de: [moi, qualite.toLowerCase()].filter(Boolean).join(', '), mention_ia: false };
   if (modele === 'circulaire') return { ...base, numero: reference.split('/')[1], public: 'Tout le personnel', mention_ia: false };
   return { ...base, public: '', mention_ia: false };
@@ -124,11 +194,17 @@ const STYLES_ECRIT = `
 .cp-corps ol.ec-etapes>li::before{content:counter(etape);position:absolute;left:0;top:0;width:6.5mm;height:6.5mm;border-radius:50%;background:#002855;color:#fff;font-weight:700;font-size:8.5pt;display:flex;align-items:center;justify-content:center}
 .cp-corps ol.ec-etapes>li::marker{content:""}
 .ec-ia{margin-top:8mm;text-align:right;font-size:8pt;color:#8A94A3;break-inside:avoid}
+.ec-tete-dest{display:flex;align-items:flex-start;margin:0 0 7mm;break-inside:avoid}
+.ec-tete-dest .ec-dest{margin:0 0 0 auto;width:calc(100% - 95mm)}
+.ec-qr{flex:none;width:18mm;font-size:6.8pt;color:#16406A;font-weight:600;line-height:1.2;text-align:center}
+.ec-qr img{width:18mm;height:18mm;display:block;margin-bottom:.8mm}
 `;
 
 /** Le HTML de l'écrit, dans l'enveloppe commune. `user` décide de la signature : seule la direction appose la sienne. */
 export function composerEcrit(e, user) {
   const c = typeof e.champs === 'string' ? JSON.parse(e.champs || '{}') : (e.champs || {});
+  /* Qui signe se lit sur la ligne enregistrée (`e._eff`, posé par la route avant le calcul des blocs), jamais sur les champs. */
+  const eff = e._eff || signatureEffective(e);
   const m = MODELES[e.modele] || MODELES.note;
   const id = identiteEtablissement();
   const titre = e.titre || c.objet || m.libelle;
@@ -146,15 +222,18 @@ export function composerEcrit(e, user) {
 
   let avant = '', apres = '';
   if (e.modele === 'courrier') {
-    avant = `${c.destinataire ? `<div class="ec-dest">${lignes(c.destinataire)}</div>` : ''}
+    /* LE QR À GAUCHE, À LA HAUTEUR DU DESTINATAIRE : il prend la place vide de la colonne de gauche. */
+    const qr = `<div class="ec-qr"><img src="${qrDataUrl(lienReponse(e, eff))}" alt="QR de réponse">Répondre</div>`;
+    avant = `<div class="ec-tete-dest">${qr}${c.destinataire ? `<div class="ec-dest">${lignes(c.destinataire)}</div>` : ''}</div>`
+      + `
 <div class="ec-date">${esc(c.lieu || '')}${c.lieu && c.date ? ', le ' : ''}${esc(dateLongue(c.date))}</div>
 ${c.reference ? `<div class="ec-ref">Réf. : ${esc(c.reference)}</div>` : ''}${c.objet ? `<div class="ec-objet">Objet : ${esc(c.objet)}</div>` : ''}${c.appel ? `<p>${esc(c.appel)}</p>` : ''}`;
-    const sig = c.signature && estDirection(user) ? signatureCourante() : null;
-    const cachet = c.cachet && estDirection(user) ? cachetCourant() : null;
+    const sig = eff.direction && c.signature !== false ? signatureCourante() : null;
+    const cachet = eff.direction && c.cachet ? cachetCourant() : null;
     apres = `${c.salutation ? `<p>${esc(c.salutation)}</p>` : ''}<div class="ec-signe">${cachet ? `<img class="cachet" src="${cachet}" alt="">` : ''}
-<div class="bloc">${sig ? `<img class="sig" src="${sig}" alt="">` : '<div style="height:16mm"></div>'}<b>${esc(c.signataire || '')}</b>${c.qualite ? `<br>${esc(c.qualite)}` : ''}</div></div>`;
+<div class="bloc">${sig ? `<img class="sig" src="${sig}" alt="">` : '<div style="height:16mm"></div>'}<b>${esc(eff.signataire)}</b>${eff.qualite ? `<br>${esc(eff.qualite)}` : ''}</div></div>`;
   } else if (e.modele === 'note') {
-    avant = fiche([['Destinataire', c.destinataire], ['De', c.de]]);   // objet, référence et date sont dans le bandeau
+    avant = fiche([['Destinataire', c.destinataire], ['De', deEffectif(c.de, eff)]]);   // objet, référence et date sont dans le bandeau
   } else if (e.modele === 'circulaire') {
     avant = fiche([['Public', c.public]]);
   } else {
@@ -227,14 +306,21 @@ export async function ecritEnWord(e, user) {
   const fiche = l => new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: l.filter(x => x[1]).map(([k, v]) => new TableRow({ children: [
     new TableCell({ width: { size: 22, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: k.toUpperCase(), color: '5B7FA6', size: 14 })] })] }),
     new TableCell({ children: [new Paragraph({ children: texte(v, { size: 18 }) })] })] })) });
+  const effW = e._eff || signatureEffective(e);
   if (e.modele === 'courrier') {
+    /* Le même QR de réponse qu'au PDF, en haut. */
+    try {
+      const png = await QRCode.toBuffer(lienReponse(e, effW), { errorCorrectionLevel: 'L', margin: 2, width: 180, color: { dark: '#16406A' } });
+      const qr = image(`data:image/png;base64,${png.toString("base64")}`, 68);
+      if (qr) blocs.push(new Paragraph({ spacing: { after: 120 }, children: [qr, new TextRun({ text: 'Répondre', break: 1, color: '5E6B7A', size: 12 })] }));
+    } catch { /* sans QR, le courrier reste lisible */ }
     if (c.destinataire) blocs.push(new Paragraph({ indent: { left: 5300 }, spacing: { after: 240 }, children: texte(c.destinataire) }));
     blocs.push(new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { after: 200 }, children: [new TextRun(`${c.lieu || ''}${c.lieu && c.date ? ', le ' : ''}${dateLongue(c.date)}`)] }));
     if (c.reference) blocs.push(new Paragraph({ children: [new TextRun({ text: `Réf. : ${c.reference}`, color: '5E6B7A' })] }));
     if (c.objet) blocs.push(new Paragraph({ spacing: { after: 200 }, children: [new TextRun({ text: `Objet : ${c.objet}`, bold: true, color: MARINE })] }));
     if (c.appel) blocs.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun(c.appel)] }));
   } else if (e.modele === 'note') {
-    blocs.push(fiche([['Destinataire', c.destinataire], ['De', c.de], ['Date', dateLongue(c.date)], ['Référence', c.reference], ['Objet', c.objet]]));
+    blocs.push(fiche([['Destinataire', c.destinataire], ['De', deEffectif(c.de, effW)], ['Date', dateLongue(c.date)], ['Référence', c.reference], ['Objet', c.objet]]));
     blocs.push(new Paragraph(''));
   } else {
     blocs.push(fiche([['Public', c.public], ['Date', dateLongue(c.date)], ['Référence', c.reference]]));
@@ -289,10 +375,11 @@ export async function ecritEnWord(e, user) {
 
   if (e.modele === 'courrier') {
     if (c.salutation) blocs.push(new Paragraph({ spacing: { before: 120, after: 240 }, children: [new TextRun(c.salutation)] }));
-    const sig = c.signature && estDirection(user) ? image(signatureCourante(), 70) : null;
-    const cachet = c.cachet && estDirection(user) ? image(cachetCourant(), 90) : null;
+    const eff = effW;
+    const sig = eff.direction && c.signature !== false ? image(signatureCourante(), 70) : null;
+    const cachet = eff.direction && c.cachet ? image(cachetCourant(), 90) : null;
     blocs.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [...(cachet ? [cachet] : []), ...(sig ? [sig] : [])] }));
-    blocs.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: c.signataire || '', bold: true }), ...(c.qualite ? [new TextRun({ text: c.qualite, break: 1 })] : [])] }));
+    blocs.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: eff.signataire, bold: true }), ...(eff.qualite ? [new TextRun({ text: eff.qualite, break: 1 })] : [])] }));
   }
   if (c.mention_ia) blocs.push(new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { before: 400 }, children: [new TextRun({ text: MENTION_IA, size: 16, color: '8A94A3' })] }));
 

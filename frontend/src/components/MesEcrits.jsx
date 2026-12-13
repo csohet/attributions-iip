@@ -5,7 +5,8 @@
    par le serveur, au modèle Campus). Les sorties sont au bandeau : aperçu, PDF, Word, envoyer, publier. Le correcteur est celui
    du navigateur, en français (main.jsx) ; la grammaire viendra de LanguageTool installé sur le serveur. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconDatabase, IconAdjustmentsHorizontal, IconEye, IconFileTypePdf, IconFileTypeDocx, IconSend, IconBooks, IconTrash, IconCopy, IconPlus,
+import QRCode from 'qrcode';
+import { IconDatabase, IconAdjustmentsHorizontal, IconPencil, IconSignature, IconEye, IconFileTypePdf, IconFileTypeDocx, IconSend, IconBooks, IconTrash, IconCopy, IconPlus,
   IconMail, IconNote, IconSpeakerphone, IconListNumbers } from '@tabler/icons-react';
 import { authHeaders, getUser, getAnnee } from '../lib/api.js';
 import { Fenetre, OutilFenetre, Tableau, Th, Td, Tr, PastilleEtat, PageHeader } from './ui.jsx';
@@ -19,7 +20,8 @@ import { nomDuCompte } from '../lib/nom.js';
 import { useIdentite } from '../lib/identite.js';
 import { PaginationEcrit, paginer } from '../lib/paginationEcrit.js';
 
-export const ROLES_ECRITS = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'coordination', 'conseiller_qualite'];
+// Le personnel administratif seulement, pour l'instant : pas les coordinations.
+export const ROLES_ECRITS = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur', 'conseiller_qualite'];
 const PEUT_PUBLIER = ['admin', 'directeur', 'directeur_adjoint'];
 
 const MODELES = [
@@ -135,7 +137,7 @@ export default function MesEcrits({ nouveau = 0 }) {
 
 const CHAMPS = {
   courrier: [['objet', 'Objet'], ['lieu', 'Lieu'], ['date', 'Date', 'date'], ['reference', 'Référence', 'lecture'],
-    ['appel', 'Formule d’appel'], ['salutation', 'Formule de salutation', 3], ['signataire', 'Signataire'], ['qualite', 'Qualité']],
+    ['appel', 'Formule d’appel'], ['salutation', 'Formule de salutation', 3]],
   note: [['objet', 'Objet'], ['de', 'De'], ['date', 'Date', 'date'], ['reference', 'Référence', 'lecture']],
   circulaire: [['objet', 'Titre'], ['numero', 'Numéro', 'lecture'], ['date', 'Date', 'date'], ['reference', 'Référence', 'lecture']],
   procedure: [['objet', 'Titre'], ['date', 'Date', 'date'], ['reference', 'Référence', 'lecture']],
@@ -179,12 +181,18 @@ export function ChoixDestinataire({ modele = 'courrier', valeur = '', onChoisir 
     catch (e) { informer(`⚠ ${e.message}`); }
   }
   async function confirmerImport() {
-    try { const j = await json('/api/ecrits/carnet/outlook', { method: 'POST', body: JSON.stringify({ csv: imp.csv, ecrire: true }) }); setImp(null); lireCarnet(); informer(`✓ ${j.nouveaux} contact(s) ajouté(s) à votre carnet.`); }
+    try { const j = await json('/api/ecrits/carnet/outlook', { method: 'POST', body: JSON.stringify({ csv: imp.csv, ecrire: true }) }); setImp(null); lireCarnet(); informer(`✓ ${j.nouveaux} contact(s) ajouté(s) au carnet commun.`); }
     catch (e) { informer(`⚠ ${e.message}`); }
   }
+  /* UN CONTACT COMPLET OU RIEN : prénom, nom, institution et adresse électronique. Le carnet est commun à toute l'équipe. */
+  const complet = n => n && n.prenom?.trim() && n.nom_famille?.trim() && n.organisation?.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(n.email?.trim() || '');
   async function ajouter() {
-    try { await json('/api/ecrits/carnet', { method: 'POST', body: JSON.stringify(nouveau) }); poser({ nom: [nouveau.civilite ? `${nouveau.civilite} ${nouveau.nom}` : nouveau.nom, nouveau.organisation].filter(Boolean).join('\n'), adresse: nouveau.adresse, civilite: nouveau.civilite, nom_famille: nouveau.nom.trim().split(/\s+/).slice(-1)[0] }); setNouveau(null); lireCarnet(); }
-    catch (e) { informer(`⚠ ${e.message}`); }
+    try {
+      await json(nouveau.id ? `/api/ecrits/carnet/${nouveau.id}` : '/api/ecrits/carnet', { method: nouveau.id ? 'PUT' : 'POST', body: JSON.stringify(nouveau) });
+      const nom = `${nouveau.prenom.trim()} ${nouveau.nom_famille.trim()}`;
+      if (!nouveau.id) poser({ nom: [nouveau.civilite ? `${nouveau.civilite} ${nom}` : nom, nouveau.organisation].filter(Boolean).join('\n'), adresse: nouveau.adresse, email: nouveau.email.trim(), civilite: nouveau.civilite, nom_famille: nouveau.nom_famille.trim() });
+      setNouveau(null); lireCarnet();
+    } catch (e) { informer(`⚠ ${e.message}`); }
   }
   const ligne = (d, droite = null, k = undefined) => (
     <div key={k} className="flex items-start gap-2 px-2 py-1.5 border-b border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => poser(d)}>
@@ -195,24 +203,24 @@ export function ChoixDestinataire({ modele = 'courrier', valeur = '', onChoisir 
   return (
     <div className="space-y-2">
       <div className={`segments ${gestion ? '!hidden' : ''}`}>
-        {[['chercher', 'Dans Lucie'], ['carnet', `Mon carnet (${carnet.length})`], ['publics', 'Un public']].map(([k, l]) => (
+        {[['chercher', 'Dans Lucie'], ['carnet', `Carnet commun (${carnet.length})`], ['publics', 'Un public']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => setOnglet(k)} className={`px-3 py-1.5 text-sm ${onglet === k ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>))}
       </div>
       {onglet === 'chercher' && <>
-        <input className="controle w-full" value={q} onChange={e => setQ(e.target.value)} placeholder="Un nom : membre du personnel, étudiant, lieu de stage, contact de mon carnet…" data-reponses="non" autoFocus />
+        <input className="controle w-full" value={q} onChange={e => setQ(e.target.value)} placeholder="Un nom : membre du personnel, étudiant, lieu de stage, contact du carnet…" data-reponses="non" autoFocus />
         <div className="max-h-56 overflow-auto rounded-champ border border-slate-200">
           {res.map((d, k) => ligne(d, null, k))}
           {!res.length && <p className="text-second text-slate-500 m-0 p-2">{q.trim().length < 2 ? 'Tapez au moins deux lettres.' : 'Personne trouvé.'}</p>}
         </div></>}
       {onglet === 'carnet' && <>
         <div className="flex gap-2 flex-nowrap">
-          <button type="button" className="bouton" onClick={() => setNouveau({ civilite: '', nom: '', organisation: '', adresse: '', email: '' })}><IconPlus size={14} /> Ajouter un contact</button>
+          <button type="button" className="bouton" onClick={() => setNouveau({ civilite: '', prenom: '', nom_famille: '', organisation: '', adresse: '', email: '' })}><IconPlus size={14} /> Ajouter un contact</button>
           <label className="bouton cursor-pointer">Importer d’Outlook (CSV)<input type="file" accept=".csv,text/csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} /></label>
         </div>
         <p className="text-mention text-slate-500 m-0">Outlook sur le web (ou le nouvel Outlook) : Contacts → Gérer les contacts → Exporter les contacts → CSV. Outlook classique sous Windows : Fichier → Ouvrir et exporter → Importer/Exporter → Exporter vers un fichier → Valeurs séparées par des virgules → Contacts. Outlook sur Mac n'exporte pas en CSV : passer par Outlook sur le web.</p>
         {imp && (
           <div className="rounded-champ border border-slate-200 p-2 text-second">
-            <b>{imp.nouveaux}</b> contact(s) à ajouter{imp.doublons ? `, ${imp.doublons} déjà dans le carnet` : ''}.
+            <b>{imp.nouveaux}</b> contact(s) à ajouter{imp.doublons ? `, ${imp.doublons} déjà dans le carnet` : ''}{imp.incomplets ? `, ${imp.incomplets} écarté(s) car incomplet(s) (prénom, nom, institution ou adresse électronique manquants)` : ''}.
             {imp.apercu?.length > 0 && <span className="text-slate-500"> Par exemple : {imp.apercu.map(c => c.nom).join(', ')}.</span>}
             <div className="flex gap-2 mt-2"><button type="button" className="bouton bouton-fort" disabled={!imp.nouveaux} onClick={confirmerImport}>Ajouter au carnet</button>
               <button type="button" className="bouton" onClick={() => setImp(null)}>Annuler</button></div>
@@ -221,18 +229,27 @@ export function ChoixDestinataire({ modele = 'courrier', valeur = '', onChoisir 
           <div className="rounded-champ border border-slate-200 p-2 space-y-1.5">
             <div className="segments">{[['', 'Sans civilité'], ['Madame', 'Madame'], ['Monsieur', 'Monsieur']].map(([v, l]) => (
               <button key={l} type="button" onClick={() => setNouveau(n => ({ ...n, civilite: v }))} className={`px-3 py-1 text-sm ${nouveau.civilite === v ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>))}</div>
-            <input className="controle w-full" placeholder="Prénom et nom (Anne Dupont)" value={nouveau.nom} onChange={e => setNouveau(n => ({ ...n, nom: e.target.value }))} />
-            <input className="controle w-full" placeholder="Organisation, service" value={nouveau.organisation} onChange={e => setNouveau(n => ({ ...n, organisation: e.target.value }))} />
-            <textarea rows={3} className="controle w-full !h-auto py-1.5" placeholder="Adresse (rue, code postal, commune)" value={nouveau.adresse} onChange={e => setNouveau(n => ({ ...n, adresse: e.target.value }))} data-reponses="non" />
-            <input className="controle w-full" placeholder="Adresse électronique" value={nouveau.email} onChange={e => setNouveau(n => ({ ...n, email: e.target.value }))} />
-            <div className="flex gap-2"><button type="button" className="bouton bouton-fort" disabled={!nouveau.nom.trim()} onClick={ajouter}>Ajouter et choisir</button>
+            <div className="grid grid-cols-2 gap-1.5">
+              <input className="controle w-full" placeholder="Prénom *" value={nouveau.prenom} onChange={e => setNouveau(n => ({ ...n, prenom: e.target.value }))} />
+              <input className="controle w-full" placeholder="Nom *" value={nouveau.nom_famille} onChange={e => setNouveau(n => ({ ...n, nom_famille: e.target.value }))} />
+            </div>
+            <input className="controle w-full" placeholder="Institution, service *" value={nouveau.organisation} onChange={e => setNouveau(n => ({ ...n, organisation: e.target.value }))} />
+            <input className="controle w-full" type="email" placeholder="Adresse électronique *" value={nouveau.email} onChange={e => setNouveau(n => ({ ...n, email: e.target.value }))} />
+            <textarea rows={3} className="controle w-full !h-auto py-1.5" placeholder="Adresse postale (facultative : rue, code postal, commune)" value={nouveau.adresse || ''} onChange={e => setNouveau(n => ({ ...n, adresse: e.target.value }))} data-reponses="non" />
+            <p className="text-mention text-slate-500 m-0">* Obligatoire. Le contact rejoint le carnet commun de l’équipe administrative et des coordinations.</p>
+            <div className="flex gap-2"><button type="button" className="bouton bouton-fort" disabled={!complet(nouveau)} onClick={ajouter}>{nouveau.id ? 'Enregistrer' : gestion ? 'Ajouter au carnet' : 'Ajouter et choisir'}</button>
               <button type="button" className="bouton" onClick={() => setNouveau(null)}>Annuler</button></div>
           </div>)}
         <div className="max-h-56 overflow-auto rounded-champ border border-slate-200">
-          {carnet.map(c => ligne({ nom: [c.civilite ? `${c.civilite} ${c.nom}` : c.nom, c.organisation].filter(Boolean).join('\n'), adresse: c.adresse, civilite: c.civilite, nom_famille: c.nom_famille },
-            (<button type="button" className="text-slate-400 hover:text-rose-700 flex-none" title="Retirer du carnet"
-              onClick={async ev => { ev.stopPropagation(); await json(`/api/ecrits/carnet/${c.id}`, { method: 'DELETE' }).catch(() => {}); lireCarnet(); }}><IconTrash size={14} /></button>), c.id))}
-          {!carnet.length && <p className="text-second text-slate-500 m-0 p-2">Votre carnet est vide : ajoutez un contact, ou importez ceux d’Outlook.</p>}
+          {carnet.map(c => ligne({ nom: [c.civilite ? `${c.civilite} ${c.nom}` : c.nom, c.organisation].filter(Boolean).join('\n'), adresse: [c.email, c.adresse].filter(Boolean).join('\n'), email: c.email, civilite: c.civilite, nom_famille: c.nom_famille },
+            (<span className="flex items-center gap-1.5 flex-none">
+              {!c.complet && <span className="text-mention text-amber-700">à compléter</span>}
+              <button type="button" className="text-slate-400 hover:text-iip-blue" title="Compléter ou corriger"
+                onClick={ev => { ev.stopPropagation(); setNouveau({ id: c.id, civilite: c.civilite || '', prenom: c.prenom || '', nom_famille: c.nom_famille || '', organisation: c.organisation || '', adresse: c.adresse || '', email: c.email || '' }); }}><IconPencil size={14} /></button>
+              {c.retirable && <button type="button" className="text-slate-400 hover:text-rose-700" title="Retirer du carnet"
+                onClick={async ev => { ev.stopPropagation(); await json(`/api/ecrits/carnet/${c.id}`, { method: 'DELETE' }).catch(e => informer(`⚠ ${e.message}`)); lireCarnet(); }}><IconTrash size={14} /></button>}
+            </span>), c.id))}
+          {!carnet.length && <p className="text-second text-slate-500 m-0 p-2">Le carnet commun est vide : ajoutez un contact, ou importez ceux d’Outlook.</p>}
         </div></>}
       {onglet === 'publics' && (
         <div className="max-h-56 overflow-auto rounded-champ border border-slate-200">
@@ -357,8 +374,9 @@ function ReglagesEcrit({ modele, champs, modifier, direction, onFermer, premiere
                 : typeof t === 'number' ? <textarea rows={t} className="controle w-full !h-auto py-1.5" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} data-reponses={`ecrit.${k}`} />
                 : <input className="controle w-full" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} />}
             </label>))}
+          {modele === 'courrier' && <p className="text-mention text-slate-500 m-0">Signataire donné par Lucie : le directeur s’il a écrit ou validé le courrier, sinon « Le service administratif ».</p>}
           {modele === 'courrier' && direction && <>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.signature} onChange={ev => modifier({ signature: ev.target.checked })} /> Signature de la direction</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.signature} onChange={ev => modifier({ signature: ev.target.checked })} /> Ma signature manuscrite</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.cachet} onChange={ev => modifier({ cachet: ev.target.checked })} /> Cachet de l’établissement</label>
           </>}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.mention_ia} onChange={ev => modifier({ mention_ia: ev.target.checked })} /> Mention « préparé avec l’aide d’une IA »</label>
@@ -408,11 +426,29 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
     if (!sale.current) return;
     sale.current = false; setEtat('enregistrement…');
     try {
-      await json(`/api/ecrits/${id}`, { method: 'PUT', body: JSON.stringify({ titre: champs.objet || '', champs, contenu }) });
+      const r = await json(`/api/ecrits/${id}`, { method: 'PUT', body: JSON.stringify({ titre: champs.objet || '', champs, contenu }) });
+      if (r?.signature) setE(x => (x ? { ...x, signature: r.signature, lien_reponse: r.lien_reponse } : x));
       setEtat(`✓ Enregistré à ${heureCourte()}`); setErreur(null);
     } catch (err) { sale.current = true; setEtat(''); setErreur(err.message); }
   }, [id, champs, contenu]);
   useEnregistrementAuto(trace, { pret: !!e, enregistrer, delai: 1200 });
+  /* LE QR DE RÉPONSE (courrier) : la bonne adresse, la référence, qui a écrit et quand — calculés par Lucie. */
+  const [qr, setQr] = useState('');
+  useEffect(() => {
+    if (!e?.lien_reponse) { setQr(''); return; }
+    QRCode.toDataURL(e.lien_reponse, { errorCorrectionLevel: 'L', margin: 1, width: 200, color: { dark: '#16406A' } }).then(setQr).catch(() => setQr(''));
+  }, [e?.lien_reponse]);
+  /* LA VALIDATION DU DIRECTEUR : son nom et sa signature passent sur l'écrit tel qu'il est maintenant. */
+  async function valider(oui) {
+    await avant();
+    try {
+      const r = await json(`/api/ecrits/${id}/${oui ? 'valider' : 'devalider'}`, { method: 'POST', body: '{}' });
+      const x = await json(`/api/ecrits/${id}`);
+      setE(x); setChamps(x.champs || {});
+      informer(oui ? '✓ Validé : l’écrit porte votre nom et votre signature.' : 'Validation retirée : l’écrit est signé par le service administratif.');
+      return r;
+    } catch (err) { setErreur(err.message); return null; }
+  }
   /* LES PAGES : la feuille se coupe comme le PDF (lib/paginationEcrit.js) ; « Ajuster » suit la largeur de l'écran. */
   useEffect(() => {
     const f = feuille.current; if (!f) return undefined;
@@ -528,6 +564,17 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
       </>}
       pied={<div className="flex items-center gap-3 w-full min-w-0">
         <span className="text-second text-slate-500 min-w-0 flex-1">On écrit sur la feuille ; un clic sur le destinataire, la date ou l’objet rouvre « Pour qui, de qui, quoi ». Fautes soulignées en rouge par le correcteur du navigateur.</span>
+        {e?.signature && (m === 'courrier' || m === 'note') && (
+          <span className="text-second flex-none inline-flex items-center gap-1.5" style={{ color: e.signature.direction ? 'var(--c-reussi)' : e.signature.perimee ? 'var(--c-attente)' : undefined }}>
+            <IconSignature size={15} />
+            {e.signature.ecrit_par_directeur ? `Signé : ${e.signature.signataire}`
+              : e.signature.valide ? `Validé par ${e.signature.valide.par || 'le directeur'}`
+              : e.signature.perimee ? 'Validation tombée (texte modifié) : signé « Le service administratif »'
+              : 'Signé : « Le service administratif »'}
+            {e.peut_valider && !e.signature.ecrit_par_directeur && (e.signature.valide
+              ? <button type="button" className="bouton !h-7" onClick={() => valider(false)}>Retirer ma validation</button>
+              : <button type="button" className="bouton bouton-fort !h-7" onClick={() => valider(true)}>Valider à mon nom</button>)}
+          </span>)}
         {erreur && <span className="text-second" style={{ color: 'var(--c-refuse)' }}>{erreur}</span>}
         <span className="text-second flex-none" style={{ color: etat.startsWith('✓') ? 'var(--c-reussi)' : undefined }}>{etat}</span>
       </div>}>
@@ -579,7 +626,12 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
                 <div className="text-right text-[9px] font-bold uppercase leading-relaxed" style={{ letterSpacing: '1.6px', color: '#5B6B82' }}>Communauté française de Belgique<br />Enseignement pour adultes</div>
               </div>
               {m === 'courrier' ? <>
-                <div className={`ml-auto w-[48%] mb-8 text-[13px] whitespace-pre-line ${zone}`} onClick={() => setReglages(true)}>{champs.destinataire || vide('Destinataire — cliquez pour le choisir')}</div>
+                {/* LE QR À GAUCHE, À LA HAUTEUR DU DESTINATAIRE. */}
+                <div className="flex items-start mb-8">
+                  {qr && <div className="flex-none text-[9px] font-semibold leading-tight text-center" style={{ width: '18mm', color: '#16406A' }}>
+                    <img src={qr} alt="QR de réponse" className="block mb-0.5" style={{ width: '18mm', height: '18mm' }} />Répondre</div>}
+                  <div className={`ml-auto w-[48%] text-[13px] whitespace-pre-line ${zone}`} onClick={() => setReglages(true)}>{champs.destinataire || vide('Destinataire — cliquez pour le choisir')}</div>
+                </div>
                 <div className={`text-right text-[13px] mb-4 ${zone}`} onClick={() => setReglages(true)}>{champs.lieu}{champs.lieu && champs.date ? ', le ' : ''}{dateLongue(champs.date)}</div>
                 {champs.reference && <div className={`text-[13px] text-slate-500 ${zone}`} onClick={() => setReglages(true)}>Réf. : {champs.reference}</div>}
                 <div className={`text-[13px] font-bold mb-4 ${zone}`} style={{ color: '#002855' }} onClick={() => setReglages(true)}>Objet : {champs.objet || vide('à compléter')}</div>
@@ -599,10 +651,10 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
                 <textarea rows={2} className="w-full text-[13px] mt-2 bg-transparent outline-none border-0 p-0 resize-none" value={champs.salutation || ''} onChange={ev => modifier({ salutation: ev.target.value })}
                   placeholder="Formule de salutation" data-reponses="ecrit.salutation" />
                 <div className={`flex justify-end items-end gap-4 mt-6 ${zone}`} onClick={() => setReglages(true)}>
-                  {champs.cachet && direction && ident.cachet && <img src={ident.cachet} alt="" style={{ height: '26mm' }} />}
+                  {champs.cachet && e.signature?.direction && ident.cachet && <img src={ident.cachet} alt="" style={{ height: '26mm' }} />}
                   <div className="text-center text-[13px] min-w-[55mm]">
-                    {champs.signature && direction && ident.signature ? <img src={ident.signature} alt="" className="mx-auto" style={{ height: '20mm' }} /> : <div style={{ height: '16mm' }} />}
-                    <b>{champs.signataire}</b>{champs.qualite && <><br />{champs.qualite}</>}
+                    {champs.signature !== false && e.signature?.direction && ident.signature ? <img src={ident.signature} alt="" className="mx-auto" style={{ height: '20mm' }} /> : <div style={{ height: '16mm' }} />}
+                    <b>{e.signature?.signataire}</b>{e.signature?.qualite && <><br />{e.signature.qualite}</>}
                   </div>
                 </div>
               </>}
@@ -614,7 +666,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
         </div>
       )}
       {inserer && <InsererLucie onFermer={() => setInserer(false)} onInserer={b => { ed?.chain().focus().insertContent({ type: 'blocLucie', attrs: { bloc: JSON.stringify(b) } }).run(); setInserer(false); }} />}
-      {reglages && e && <ReglagesEcrit modele={m} champs={champs} modifier={modifier} direction={direction} premiere={premiere}
+      {reglages && e && <ReglagesEcrit modele={m} champs={champs} modifier={modifier} direction={!!e.peut_valider} premiere={premiere}
         onFermer={() => { setReglages(false); setPremiere(false); }} />}
       {envoi && (
         <EnvoiMailModal typeDoc="ecrit" sujet={envoi.titre} contenu={`${LIB[m]} — ${envoi.titre}`}
