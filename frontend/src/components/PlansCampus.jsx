@@ -111,7 +111,8 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
   };
   const choix = locaux.find(l => l[0] === choisi) || locaux.find(l => indexDe(l[0]) != null) || locaux[0];
   const occupantsIci = locaux.map(l => occupant(indexDe(l[0]), w, j, b));
-  const presents = occupantsIci.reduce((t, o) => t + (o?.[3] || 0), 0);
+  // Tous les groupes présents ensemble comptent (une salle partagée par deux groupes au même créneau).
+  const presents = locaux.reduce((t, l) => { const i = indexDe(l[0]); return i == null ? t : t + (D?.slots?.[`${w}-${j}-${b}`] || []).filter(x => x[0] === i).reduce((u, x) => u + (x[3] || 0), 0); }, 0);
   const salles = locaux.filter(l => indexDe(l[0]) != null || ['salle', 'aud', 'labo'].includes(l[3]));
   const libres = salles.filter(l => !occupant(indexDe(l[0]), w, j, b)).length;
   const lundi = D?.semaines?.find(s => s.w === w)?.lundi;
