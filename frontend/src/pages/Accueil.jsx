@@ -435,13 +435,19 @@ function ASignerDirection() {
     fetch('/api/a-signer', { headers: authHeaders() }).then(r => (r.ok ? r.json() : null)).then(setD).catch(() => {});
   }, []);
   useEffect(() => { charger(); }, [charger]);
-  if (!d?.direction || (!d.va.length && !d.ar && !d.due && !dues)) return null;
+  if (!d?.direction || (!d.va.length && !d.ar && !d.due && !d.courriers && !dues)) return null;
   return (
     <section className="carte overflow-hidden mb-5">
       <EnteteCarte titre="À valider par la direction">
-        <BulleAide titre="À valider par la direction" droite>Les valorisations décidées, les aménagements raisonnables à décider, les DUE soumises.</BulleAide>
+        <BulleAide titre="À valider par la direction" droite>Les courriers de direction préparés, les valorisations décidées, les aménagements raisonnables à décider, les DUE soumises.</BulleAide>
       </EnteteCarte>
       <ListeEtats className="!border-0 !rounded-none !py-0">
+        {d.courriers > 0 && (
+          <LigneEtat etat="surveiller" icone={IconSignature}
+            titre={`${d.courriers} courrier${d.courriers > 1 ? 's' : ''} de direction à valider`}
+            sous="convocations, réponses officielles, décisions… préparés par le service administratif : « Valider à mon nom »"
+            onClick={() => navigate('/communiquer?onglet=ecrits&filtre=a_valider')}
+            droite={<span className="text-second text-iip-blue font-semibold">Ouvrir</span>} />)}
         {d.va.map(v => (
           <LigneEtat key={v.annee} etat="surveiller" icone={IconSignature}
             titre={`${v.n} valorisation${v.n > 1 ? 's' : ''} décidée${v.n > 1 ? 's' : ''} à valider — ${v.annee}`}

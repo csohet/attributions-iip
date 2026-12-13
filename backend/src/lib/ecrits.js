@@ -76,6 +76,31 @@ export const estDirection = u => DIRECTION.includes(u?.role);
    l'établissement (Configuration → Identité) — et la direction adjointe (« Directeur adjoint »). Chacun signe ce qu'il a
    écrit ou validé, avec SA signature (Mon compte). Les autres écrits : « Le service administratif ». */
 export const SERVICE_ADMINISTRATIF = 'Le service administratif';
+
+/* LE TYPE DE COURRIER dit qui l'envoie. Un courrier « direction » engage la direction : il ne sort (PDF, Word, envoi,
+   publication) qu'écrit ou validé par le directeur ou la direction adjointe. Les autres sont la gestion courante du service
+   administratif — qui reste libre d'écrire à une administration ou de répondre à une demande courante. */
+export const TYPES_COURRIER = {
+  convocation:          { libelle: 'Convocation', emetteur: 'direction', aide: 'Audition, entretien, procédure disciplinaire.' },
+  reponse_officielle:   { libelle: 'Réponse officielle', emetteur: 'direction', aide: 'À une plainte, un recours, une demande formelle.' },
+  decision:             { libelle: 'Décision', emetteur: 'direction', aide: 'Octroi, refus, sanction, exclusion.' },
+  autorites_direction:  { libelle: 'Courrier aux autorités engageant la direction', emetteur: 'direction', aide: 'FWB, FeLSI, HELB, partenaires, CA — quand la direction s’engage.' },
+  information:          { libelle: 'Information', emetteur: 'service', aide: 'Communiquer une information pratique.' },
+  reponse_courante:     { libelle: 'Réponse courante', emetteur: 'service', aide: 'Renseignement, suite à une demande ordinaire.' },
+  demande_pieces:       { libelle: 'Demande de pièces ou relance', emetteur: 'service', aide: 'Documents manquants, rappel d’échéance.' },
+  accuse_reception:     { libelle: 'Accusé de réception', emetteur: 'service', aide: 'Confirmer qu’une demande ou un dossier est arrivé.' },
+  transmission:         { libelle: 'Transmission de documents', emetteur: 'service', aide: 'Attestation, copie, pièce demandée.' },
+  administration:       { libelle: 'Échange courant avec une administration', emetteur: 'service', aide: 'FWB, FeLSI, HELB… pour la gestion courante.' },
+};
+/** Ce qui empêche un écrit de sortir, ou null. */
+export function blocageSortie(e, eff) {
+  if (e.modele !== 'courrier') return null;
+  const c = typeof e.champs === 'string' ? JSON.parse(e.champs || '{}') : (e.champs || {});
+  const t = TYPES_COURRIER[c.type_courrier];
+  if (!t) return { code: 'type', message: 'Indiquez le type de courrier (« Pour qui, de qui, quoi ») : il dit si le courrier part du service administratif ou de la direction.' };
+  if (t.emetteur === 'direction' && !eff.direction) return { code: 'validation', message: `« ${t.libelle} » est un courrier de direction : il ne sort qu’après validation par le directeur ou la direction adjointe (« Valider à mon nom »).` };
+  return null;
+}
 const nomNormalise = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^a-z]+/).filter(Boolean).sort().join(' ');
 /** Le signataire que ce compte peut être, ou null. */
 export function signataireDe(user, dbx = db) {

@@ -10,6 +10,7 @@ import { PEUT_VALIDER } from '../lib/valorisation.js';
 import { getUserSections } from '../middleware/auth.js';
 import { sectionRattachement } from './etudiants.js';
 import { anneeDeTravail } from '../helpers/annee.js';
+import { estSignataire, signatureEffective, TYPES_COURRIER } from '../lib/ecrits.js';
 
 const r = Router();
 const essai = (f, d) => { try { return f(); } catch { return d; } };
@@ -26,7 +27,10 @@ r.get('/', authRequired, (req, res) => {
   // DUE : soumises par leur rédacteur, pas encore validées.
   const due = essai(() => db.prepare(`SELECT COUNT(*) n FROM due WHERE annee_scolaire = ? AND soumis_le IS NOT NULL AND statut <> 'validee'`)
     .get(anneeDeTravail(req)).n, 0);
-  res.json({ direction: true, va, ar, due });
+  /* COURRIERS DE DIRECTION préparés par le service administratif, qui attendent « Valider à mon nom ». */
+  const courriers = estSignataire(req.user) ? essai(() => db.prepare(`SELECT * FROM ecrit WHERE modele = 'courrier' AND retire_le IS NULL`).all()
+    .filter(e => { const c = JSON.parse(e.champs || '{}'); return TYPES_COURRIER[c.type_courrier]?.emetteur === 'direction' && !signatureEffective(e).direction; }).length, 0) : 0;
+  res.json({ direction: true, va, ar, due, courriers });
 });
 
 /* LES AMÉNAGEMENTS RAISONNABLES DE MES SECTIONS. Le module est sur octroi nominatif (secret professionnel) : la coordination n'y entrait pas, et rien ne

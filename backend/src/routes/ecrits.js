@@ -12,7 +12,7 @@ import { identiteEtablissement } from './config.js';
 import { piedBalisage } from '../lib/document.js';
 import { logoCourant } from '../lib/identite.js';
 import { MODELES, migrerEcrits, peutEcrire, estDirection, champsInitiaux, contenuInitial, composerEcrit, noterSortie, ecritEnWord,
-  estLeDirecteur, estSignataire, signataireDe, imageSignature, signatureEffective, empreinteEcrit, lienReponse } from '../lib/ecrits.js';
+  estLeDirecteur, estSignataire, signataireDe, imageSignature, signatureEffective, empreinteEcrit, lienReponse, TYPES_COURRIER, blocageSortie } from '../lib/ecrits.js';
 
 migrerEcrits(db);
 const r = Router();
@@ -34,6 +34,7 @@ function ecritDe(req) {
 const nomDe = u => db.prepare('SELECT nom_complet FROM utilisateur WHERE id = ?').get(u?.id)?.nom_complet || u?.email || null;
 
 r.get('/modeles', (req, res) => res.json(Object.entries(MODELES).map(([cle, m]) => ({ cle, libelle: m.libelle }))));
+r.get('/types-courrier', (req, res) => res.json(Object.entries(TYPES_COURRIER).map(([cle, t]) => ({ cle, ...t }))));
 
 /* ── LES DESTINATAIRES ────────────────────────────────────────────────────────────────────────────────────────────
    Quatre sources : les personnes de Lucie (personnel, étudiants, lieux de stage), le carnet d'adresses de chacun (à la main
@@ -236,14 +237,19 @@ r.get('/', (req, res) => {
   const tous = estDirection(req.user);
   const mot = String(req.query.q || '').trim().replace(/[%_]/g, '');
   const q = mot.length >= 2 ? `%${mot}%` : null;
-  const l = db.prepare(`SELECT e.id, e.modele, e.titre, e.champs, e.statut, e.corpus_cle, e.auteur_id, e.auteur_nom, e.cree_le, e.modifie_le,
+  const l = db.prepare(`SELECT e.id, e.modele, e.titre, e.champs, e.contenu, e.valide_par_id, e.valide_par_nom, e.valide_le, e.valide_empreinte,
+      e.statut, e.corpus_cle, e.auteur_id, e.auteur_nom, e.cree_le, e.modifie_le,
       (SELECT COUNT(*) FROM ecrit_sortie s WHERE s.ecrit_id = e.id) sorties,
       (SELECT MAX(le) FROM ecrit_sortie s WHERE s.ecrit_id = e.id) derniere_sortie
     FROM ecrit e WHERE e.retire_le IS NULL ${tous ? '' : 'AND e.auteur_id = ?'}
       ${q ? `AND (e.titre LIKE ? OR e.champs LIKE ? OR e.contenu LIKE ? OR e.auteur_nom LIKE ?)` : ''}
     ORDER BY e.modifie_le DESC LIMIT 2000`).all(...(tous ? [] : [req.user.id]), ...(q ? [q, q, q, q] : []));
-  res.json(l.map(x => { const c = JSON.parse(x.champs || '{}'); delete x.champs;
-    return { ...x, destinataire: c.destinataire || c.public || '', reference: c.reference || '', mien: x.auteur_id === req.user.id }; }));
+  res.json(l.map(x => { const c = JSON.parse(x.champs || '{}');
+    const t = TYPES_COURRIER[c.type_courrier];
+    const aValider = x.modele === 'courrier' && t?.emetteur === 'direction' && !signatureEffective(x).direction;
+    for (const k of ['champs', 'contenu', 'valide_empreinte']) delete x[k];
+    return { ...x, destinataire: c.destinataire || c.public || '', reference: c.reference || '', mien: x.auteur_id === req.user.id,
+      type_courrier: t?.libelle || null, emetteur: t?.emetteur || null, a_valider: aValider }; }));
 });
 
 r.post('/', (req, res) => {
@@ -300,7 +306,8 @@ r.get('/:id', (req, res) => {
   const id = identiteEtablissement();
   const eff = signatureEffective(e);
   res.json({ ...e, champs: JSON.parse(e.champs || '{}'), sorties, direction: estDirection(req.user),
-    signature: { ...eff, image: eff.direction ? imageSignature({ id: eff.signataire_id, directeur: eff.directeur }) : null }, peut_valider: estSignataire(req.user), lien_reponse: e.modele === 'courrier' ? lienReponse(e, eff) : null,
+    signature: { ...eff, image: eff.direction ? imageSignature({ id: eff.signataire_id, directeur: eff.directeur }) : null }, peut_valider: estSignataire(req.user),
+    blocage: blocageSortie(e, eff), lien_reponse: e.modele === 'courrier' ? lienReponse(e, eff) : null,
     pied: [id.nom || 'Institut Ilya Prigogine', String(id.adresse || '').replace(/\n/g, ', ')].filter(Boolean).join(' · '),
     pied_html: piedBalisage(logoCourant()) });
 });
@@ -325,7 +332,7 @@ r.put('/:id', (req, res) => {
     .run(titre, JSON.stringify(champs), contenu, e.id);
   const apres = db.prepare('SELECT * FROM ecrit WHERE id = ?').get(e.id);
   const eff = signatureEffective(apres);
-  res.json({ ok: true, modifie_le: apres.modifie_le, signature: { ...eff, image: eff.direction ? imageSignature({ id: eff.signataire_id, directeur: eff.directeur }) : null }, lien_reponse: apres.modele === 'courrier' ? lienReponse(apres, eff) : null });
+  res.json({ ok: true, modifie_le: apres.modifie_le, blocage: blocageSortie(apres, eff), signature: { ...eff, image: eff.direction ? imageSignature({ id: eff.signataire_id, directeur: eff.directeur }) : null }, lien_reponse: apres.modele === 'courrier' ? lienReponse(apres, eff) : null });
 });
 
 /* UN BLOC DE DONNÉES DE LUCIE, calculé pour l'écran (la feuille montre ce que la sortie portera). */
@@ -368,6 +375,11 @@ const avecDonnees = async (e, user) => ({ ...e, _eff: signatureEffective(e), con
 r.post('/:id/document', async (req, res) => {
   const e0 = ecritDe(req);
   if (!e0) return res.status(404).json({ error: 'Écrit introuvable.' });
+  /* UN COURRIER DE DIRECTION NE SORT PAS SANS ELLE : l'aperçu reste libre, la sortie (et sa préparation : `controle`) non. */
+  if (req.body?.sortie || req.body?.controle) {
+    const b = blocageSortie(e0, signatureEffective(e0));
+    if (b) return res.status(409).json({ error: b.message, blocage: b.code });
+  }
   const e = await avecDonnees(e0, req.user);
   const d = composerEcrit(e, req.user);
   if (req.body?.sortie) noterSortie(e, String(req.body.sortie), d.html, req.user);
@@ -377,6 +389,8 @@ r.post('/:id/document', async (req, res) => {
 r.get('/:id/word', async (req, res) => {
   const e0 = ecritDe(req);
   if (!e0) return res.status(404).json({ error: 'Écrit introuvable.' });
+  const b = blocageSortie(e0, signatureEffective(e0));
+  if (b) return res.status(409).json({ error: b.message, blocage: b.code });
   const e = await avecDonnees(e0, req.user);
   try {
     const buf = await ecritEnWord(e, req.user);
@@ -394,6 +408,8 @@ r.get('/:id/word', async (req, res) => {
 r.post('/:id/publie', (req, res) => {
   const e = ecritDe(req);
   if (!e) return res.status(404).json({ error: 'Écrit introuvable.' });
+  const bl = blocageSortie(e, signatureEffective(e));
+  if (bl) return res.status(409).json({ error: bl.message, blocage: bl.code });
   const cle = String(req.body?.cle || '').trim();
   if (!db.prepare('SELECT 1 FROM corpus_document WHERE cle = ?').get(cle)) return res.status(400).json({ error: 'Texte de la Documentation introuvable.' });
   db.prepare(`UPDATE ecrit SET statut = 'publie', corpus_cle = ? WHERE id = ?`).run(cle, e.id);
