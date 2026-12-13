@@ -11,7 +11,6 @@ import { IconUpload } from '@tabler/icons-react';
 import { authHeaders } from '../lib/api.js';
 import { demander, saisir } from '../lib/dialogue.jsx';
 import { TrainEtapes } from './graphiques.jsx';
-import { etablissementDe } from '../lib/statsSalles.js';
 import { EnteteCarte, BulleAide, Encadre, PastilleEtat, TuileEtat, Tableau, TableauEntete, Th, Td, Tr, TrGroupe, TableauVide } from './ui.jsx';
 import { IconChevronRight, IconChevronDown } from '@tabler/icons-react';
 import HoraireCampus, { JOURS } from './HoraireCampus.jsx';
@@ -19,24 +18,28 @@ import SimulateurSalles from './SimulateurSalles.jsx';
 import StatsSalles from './StatsSalles.jsx';
 import SessionJanvier from './SessionJanvier.jsx';
 import { ImpactQ1 } from './AttributionSalles.jsx';
-import { cleCours, effectifsParLigne, controler, proposer, NATURES } from '../lib/locauxCampus.js';
+import { formationsParLigne, cleCours, effectifsParLigne, controler, proposer, NATURES } from '../lib/locauxCampus.js';
 
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const periode = ws => { const s = [...new Set(ws)].sort((a, b) => a - b), o = []; for (let i = 0; i < s.length; i++) { let k = i; while (k + 1 < s.length && s[k + 1] === s[k] + 1) k++; o.push(k > i ? `${s[i]}-${s[k]}` : `${s[i]}`); i = k; } return o.join(', '); };
 // Les lignes sans cours précis (« ..... », « Matière à préciser », réservations, réunions) n'ont pas de besoin à poser.
 const SANS_COURS = /Matière à préciser|Réservation|^\s*\.+\s*$|Réunion/i;
-/** Où ranger un cours : un numéro d'UE de Lucie en tête de l'intitulé donne sa section et son nom (IIP) ; sinon la formation
- *  lisible de l'export (« Kinésithérapie bloc 2 » → Kinésithérapie, BA2 : HELB) ; sinon, sans formation lisible, par intitulé. */
+/** Où ranger un cours. La formation en clair que compose la simulation (« Soins infirmiers bloc 1 + Sage-femme bloc 1 ») donne la
+ *  section — un cours partagé va dans « En commun : … » — et le bloc ; un numéro d'UE de Lucie en tête de l'intitulé range le cours sous
+ *  son UE (et donne la section si la formation ne la dit pas). Ce qui ne se lit d'aucune façon est « à rapprocher ». */
 function rangement(c, ues) {
   const num = /^\s*(\d{2,4})(?:[.\s,_-]|$)/.exec(c.mat)?.[1];
   const u = num && ues[num];
-  if (u) return { sec: `${u.s || 'Section à préciser'} · IIP`, kue: `UE ${num} — ${u.n}` };
-  const f = String(c.dip || '').split(' + ')[0].trim();
-  if (/[a-zàâçéèêëîïôûù]{4,}/i.test(f) && !/^(gr|groupe|labo)\b/i.test(f)) {
-    const m = /^(.*?)[\s-]*\b(?:bloc|ba|b)\s*(\d)\b/i.exec(f);
-    return { sec: `${(m ? m[1] : f).trim()} · ${etablissementDe(f) === 'iip' ? 'IIP' : 'HELB'}`, kue: m ? `Bloc ${m[2]}` : 'Tous blocs' };
-  }
-  return { sec: 'Formation illisible dans l’export (à rapprocher)', kue: c.mat.split(/[\s(]/)[0] || '—' };
+  const parts = String(c.form && c.form !== '—' ? c.form : c.dip || '').split(/ \+ |,\s*(?=[A-Za-zÀ-ÿ])/).map(x => x.split(' · ')[0].replace(/\s*\(avec opticien\)/, '').trim()).filter(x => x && x !== '—');
+  const lues = parts.map(x => { const m = /^(.*?)\s+bloc\s*(\d)/i.exec(x); return { sec: (m ? m[1] : x).trim(), bloc: m ? +m[2] : null }; })
+    .filter(x => /[a-zàâçéèêëîïôûù]{3,}/i.test(x.sec) && !/^(gr|groupe|labo)\b/i.test(x.sec));
+  const secs = [...new Set(lues.map(x => x.sec))];
+  const etab = s => /^(TIM|Psychomotricit|Optom|Orthopt|Tronc commun|ATNUP|Opticien)/i.test(s) ? 'IIP' : 'HELB';
+  let sec = secs.length === 1 ? `${secs[0]} · ${etab(secs[0])}` : secs.length > 1 ? `En commun : ${secs.join(' + ')}` : null;
+  if (!sec && u) sec = `${u.s || 'Section à préciser'} · IIP`;
+  if (!sec) return { sec: 'À rapprocher (formation illisible dans l’export)', kue: c.mat.split(/[\s(]/)[0] || '—' };
+  const blocs = [...new Set(lues.map(x => x.bloc).filter(Boolean))].sort();
+  return { sec, kue: u ? `UE ${num} — ${u.n}` : blocs.length ? `Bloc ${blocs.join(' et ')}` : 'Sans bloc' };
 }
 /** La section d'une formation : son nom sans le bloc (« TIM bloc 2 » → TIM, « AS HD B1 » → AS HD). */
 const sectionDe = dip => String(dip || 'Sans formation').replace(/[\s-]*\b(bloc|b|ba|bac)\s*\d+\b.*$/i, '').replace(/\s+\d+$/, '').trim() || 'Sans formation';
@@ -76,6 +79,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
   }, [simulationId, jeton]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const effectifs = useMemo(() => effectifsParLigne(donnees), [donnees]);
+  const formations = useMemo(() => formationsParLigne(donnees), [donnees]);
   const defauts = useMemo(() => (h && loc ? controler(h, loc.locaux, bes, effectifs, presents) : []), [h, loc, bes, effectifs, presents]);
   const ecriture = !!h?.ecriture;
   const valide = h?.etat?.etat === 'valide';
@@ -102,7 +106,7 @@ export default function OutilLocaux({ simulationId, jeton, code, donnees, onDonn
       {etape === 'periode' && etapePeriode}
       {etape !== 'periode' && !h && !erreur && <p className="text-sm text-slate-500">Chargement de l’horaire…</p>}
       {h && loc && etape === 'locaux' && <EtapeLocaux loc={loc} ecriture={ecriture} appel={appel} recharger={chargerLocaux} setErreur={setErreur} />}
-      {h && loc && etape === 'cours' && <EtapeCours h={h} ues={ues} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
+      {h && loc && etape === 'cours' && <EtapeCours h={h} ues={ues} formations={formations} bes={bes} setBes={setBes} effectifs={effectifs} presents={presents} ecriture={ecriture} appel={appel} setErreur={setErreur} types={loc.types} />}
       {h && loc && etape === 'controler' && <EtapeControler defauts={defauts} presents={presents} setPresents={setPresents} donnees={donnees} simulationId={simulationId} allerA={setEtape} />}
       {h && loc && etape === 'placer' && <EtapePlacer h={h} loc={loc} bes={bes} effectifs={effectifs} presents={presents} defauts={defauts} ecriture={ecriture && !valide} valide={valide}
         poser={async l => { setErreur(null); try { majHoraire(await appel('horaire/changements', { method: 'POST', body: { changements: l } })); setEtape('valider'); } catch (e) { setErreur(e.message); } }} />}
@@ -179,7 +183,7 @@ function LigneLocal({ x, types, ecriture, poser }) {
 }
 
 /* ─── 3. Les cours : places et besoins pédagogiques ─── */
-function EtapeCours({ h, ues, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
+function EtapeCours({ h, ues, formations, bes, setBes, effectifs, presents, ecriture, appel, setErreur, types }) {
   const [q, setQ] = useState('');
   const [filtre, setFiltre] = useState('tous');
   const fichier = useRef(null);
@@ -188,7 +192,7 @@ function EtapeCours({ h, ues, bes, setBes, effectifs, presents, ecriture, appel,
     for (const l of h.lignes) {
       if (l.ri == null || l.p || SANS_COURS.test(l.mat)) continue;
       const k = cleCours(l.mat, l.dip);
-      const c = m.get(k) || m.set(k, { cle: k, mat: l.mat, dip: l.dip, seances: 0, salles: new Set(), eff: null }).get(k);
+      const c = m.get(k) || m.set(k, { cle: k, mat: l.mat, dip: l.dip, form: formations.get(l.ri) || '', seances: 0, salles: new Set(), eff: null }).get(k);
       c.seances++; l.sal.forEach(s => c.salles.add(s));
       const e = effectifs.get(l.ri); if (e != null) c.eff = Math.max(c.eff || 0, e);
     }
@@ -207,7 +211,7 @@ function EtapeCours({ h, ues, bes, setBes, effectifs, presents, ecriture, appel,
       const sg = g.get(sec) || g.set(sec, new Map()).get(sec);
       (sg.get(kue) || sg.set(kue, []).get(kue)).push(c);
     }
-    const rang = k => k.endsWith('IIP') ? 0 : k.endsWith('HELB') ? 1 : 2;
+    const rang = k => k.endsWith('IIP') ? 0 : k.endsWith('HELB') ? 1 : k.startsWith('En commun') ? 2 : 3;
     return [...g.entries()].sort((a, b) => rang(a[0]) - rang(b[0]) || a[0].localeCompare(b[0], 'fr'))
       .map(([sec, m]) => [sec, [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'fr', { numeric: true }))]);
   }, [liste]);
@@ -249,7 +253,7 @@ function EtapeCours({ h, ues, bes, setBes, effectifs, presents, ecriture, appel,
               return [
                 <TrGroupe key={`s-${sec}`} className="cursor-pointer" onClick={() => basculer(sec)}>
                   <td colSpan={10} className="px-3 py-2 font-semibold">{ouvert(sec) ? <IconChevronDown size={15} className="inline mr-1" /> : <IconChevronRight size={15} className="inline mr-1" />}{sec}
-                    <span className="font-normal text-slate-500"> · {ues2.length} {ues2.every(([k]) => k.startsWith('UE')) ? 'UE' : ues2.every(([k]) => k.startsWith('Bloc')) ? 'blocs' : 'groupes'} · {n} cours{nb ? ` · ${nb} avec un besoin` : ''}</span></td>
+                    <span className="font-normal text-slate-500"> · {ues2.length} {(n => ues2.length > 1 ? n : n.replace(/s$/, ''))(ues2.every(([k]) => k.startsWith('UE')) ? 'UE' : ues2.every(([k]) => k.startsWith('Bloc')) ? 'blocs' : 'groupes')} · {n} cours{nb ? ` · ${nb} avec un besoin` : ''}</span></td>
                 </TrGroupe>,
                 ...(ouvert(sec) ? ues2.flatMap(([ue, l]) => {
                   const k = `${sec}|${ue}`;
