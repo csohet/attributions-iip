@@ -38,6 +38,8 @@ export default function LocauxCampus() {
       <div className="flex items-center gap-3 flex-wrap">
         <h1 className="titre-ecran">Locaux du campus</h1>
         {ouverte && <span className="text-second text-slate-500">{ouverte.nom}</span>}
+        <button type="button" className="bouton controle ml-auto" onClick={() => { setEtape('periode'); setTimeout(() => document.getElementById('les-periodes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }}
+          title="Le lien secret à envoyer : lecture (HELB, un ami) ou écriture (ASBL), dans le menu « Plus » de la période">Donner un accès</button>
         <BulleAide titre="Locaux du campus">L’horaire des locaux de tout le campus (IIP, HELB, ASBL), à côté d’Hyperplanning qui reste la source. On suit les étapes : la période (l’export déposé), les locaux, les cours et leurs besoins, le contrôle, la proposition, les retouches, la validation et le fichier des changements pour Hyperplanning.{'\n\n'}L’ASBL travaille par son lien (Étape 1 → « Plus » → « Créer le lien de l’ASBL ») ; la HELB lit et commente par le sien.</BulleAide>
       </div>
       {erreur && <Encadre etat="corriger">{erreur}</Encadre>}
