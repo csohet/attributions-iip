@@ -311,6 +311,13 @@ function LigneLocal({ x, types, ecriture, poser, arbre = false, dernier = false 
 /** L'ÉDITEUR VISUEL DES RATTACHEMENTS (Charles, 13 décembre 2026 : « ERGO BA, ERGO B2, je dois les glisser dans Ergothérapie »). À
  *  gauche, chaque formation telle que l'export l'écrit ; à droite, les sections. On glisse une formation sur sa section (ou on la touche,
  *  puis on touche la section : au doigt, le glisser n'existe pas). Un rattachement l'emporte sur la lecture des sigles ; × le retire. */
+// Le petit menu d'un type (en tête de sa colonne) : renommer, retirer.
+function MenuType({ t, geste }) {
+  return (<>
+    <button type="button" className="text-mention text-slate-500 underline" onClick={async () => { const a = await saisir(`Nouveau nom du type « ${t} »`); if (a?.trim()) geste({ quoi: 'type', renommer: t, a: a.trim() }); }}>renommer</button>
+    <button type="button" className="text-mention text-slate-500 underline" onClick={async () => { if (await demander(`Retirer le type « ${t} » ? Ses sections passent « sans type ».`)) geste({ quoi: 'type', retirer: t }); }}>retirer</button></>);
+}
+
 function EditeurRattachements({ cours, ues, rs, setRs, appel, setErreur, onFermer }) {
   const ratt = rs.rattachements || {}, meta = rs.sections || {};
   const [choisies, setChoisies] = useState(() => new Set());
@@ -401,16 +408,17 @@ function EditeurRattachements({ cours, ues, rs, setRs, appel, setErreur, onFerme
     return el ? (el.dataset.lienF ? { t: 'f', id: el.dataset.lienF } : el.dataset.lienS ? { t: 's', id: el.dataset.lienS } : { t: 't', id: el.dataset.lienT }) : null; };
   const lier = async (a, b) => {
     if (!a || !b || (a.t === b.t && a.id === b.id)) return;
-    if (a.t === 's' && b.t === 't') return a.id === '+' ? null : regler(a.id, { type: b.id === '—' ? '' : b.id });
+    const groupe = id => (tuiles.has(id) ? [...tuiles].filter(x => sections.includes(x)) : [id]);
+    if (a.t === 's' && b.t === 't') return a.id === '+' ? null : geste({ quoi: 'sections', noms: groupe(a.id), type: b.id === '—' ? '' : b.id });
     if (a.t === 'f' && b.t === 'f') { setErreur('Un trait relie une formation à une section, ou deux sections.'); return; }
     if (a.t === 't' || b.t === 't') { setErreur('Un type reçoit une section, pas une formation.'); return; }
     if (a.t === 's' && b.t === 's') {
       if (a.id === '+') return;
       let dest = b.id;
       if (dest === '+') { dest = await saisir(`Le nouveau nom de « ${a.id} »`); if (!dest?.trim()) return; return renommer(a.id, dest.trim()); }
-      const l = deLaSection(a.id);
-      if (!(await demander(`Fusionner « ${a.id} »${l.length ? ` (${l.map(f => f.libelle).join(', ')})` : ''} dans « ${dest} » ?`))) return;
-      return fusionner([a.id], dest);
+      const src = groupe(a.id).filter(x => x !== dest);
+      if (!(await demander(`Fusionner ${src.map(x => `« ${x} »`).join(', ')} dans « ${dest} » ?`))) return;
+      return fusionner(src, dest);
     }
     const f = a.t === 'f' ? a.id : b.id, sec = a.t === 's' ? a.id : b.id;
     const l = choisies.has(f) ? [...choisies] : [f];
@@ -423,13 +431,16 @@ function EditeurRattachements({ cours, ues, rs, setRs, appel, setErreur, onFerme
     const x0 = e.clientX, y0 = e.clientY; let tire = false;
     const bouge = ev => {
       if (!tire && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+      // Pendant le trait, le texte ne se sélectionne pas (il se surlignait au passage).
+      if (!tire) { document.body.style.userSelect = 'none'; window.getSelection()?.removeAllRanges(); }
       tire = true; ev.preventDefault();
       setTrait({ x0, y0, x: ev.clientX, y: ev.clientY, sur: cible(ev.clientX, ev.clientY) });
     };
     const fin = ev => {
       window.removeEventListener('pointermove', bouge); window.removeEventListener('pointerup', fin);
+      document.body.style.userSelect = '';
       if (!tire) return;
-      setTrait(null);
+      setTrait(null); window.getSelection()?.removeAllRanges();
       const t = cible(ev.clientX, ev.clientY);
       const arret = c => { c.stopPropagation(); c.preventDefault(); window.removeEventListener('click', arret, true); };
       window.addEventListener('click', arret, true); setTimeout(() => window.removeEventListener('click', arret, true), 0);
@@ -492,7 +503,7 @@ function EditeurRattachements({ cours, ues, rs, setRs, appel, setErreur, onFerme
   return (
     <div className="carte">
       {listeNoms}
-      <EnteteCarte titre={<>Rattacher les formations de l’export à leur section <BulleAide titre="Comment faire">Tirez un trait à la souris : d’une formation vers sa section (ou l’inverse) ; d’une section vers une autre pour les fusionner ; d’une section vers le titre d’un type pour la classer. Double-clic sur un nom pour le renommer ; ⋯ pour renommer, fusionner, choisir l’établissement et le type. Cochez plusieurs sections pour les fusionner d’un coup. « Annuler » défait le dernier geste.</BulleAide></>}>
+      <EnteteCarte titre={<>Rattacher les formations de l’export à leur section <BulleAide titre="Comment faire">Cliquez plusieurs formations ou cochez plusieurs sections pour agir sur toutes d’un coup (une barre propose les actions ; un trait tiré de l’une vaut pour toutes). Tirez un trait à la souris : d’une formation vers sa section (ou l’inverse) ; d’une section vers une autre pour les fusionner ; d’une section vers le titre d’un type pour la classer. Double-clic sur un nom pour le renommer ; ⋯ pour renommer, fusionner, choisir l’établissement et le type. Cochez plusieurs sections pour les fusionner d’un coup. « Annuler » défait le dernier geste.</BulleAide></>}>
         <button type="button" className="bouton" disabled={!rs.annulables} title={rs.dernier ? `Annuler : ${rs.dernier}` : 'Rien à annuler'} onClick={() => geste({ quoi: 'annuler' })}>↶ Annuler{rs.annulables ? ` (${rs.annulables})` : ''}</button>
         <button type="button" className="bouton" onClick={onFermer}>Fermer</button>
       </EnteteCarte>
@@ -509,50 +520,68 @@ function EditeurRattachements({ cours, ues, rs, setRs, appel, setErreur, onFerme
               </div>))}
           </div>
         </div>)}
-      {cochees.length >= 2 && (
-        <div className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-carte border px-3 py-2" style={{ borderColor: 'var(--c-principal)' }}>
-          <b>{cochees.length} sections cochées</b> — les fusionner en
-          <input className="controle h-8 w-64" list="noms-sections" placeholder={cochees[0]} value={nomFusion} onChange={e => setNomFusion(e.target.value)} />
-          <button type="button" className="bouton bouton-fort" onClick={async () => { const d = (nomFusion || cochees[0]).trim(); if (await demander(`Fusionner ${cochees.map(x => `« ${x} »`).join(', ')} en « ${d} » ?`)) { await fusionner(cochees, d); setNomFusion(''); } }}>Fusionner</button>
-          <button type="button" className="bouton" onClick={() => setTuiles(new Set())}>Décocher</button>
+      {cochees.length >= 1 && (
+        // PLUSIEURS SECTIONS COCHÉES : les classer, fixer leur établissement, les fusionner — ou tirer un trait de l'une d'elles, il vaut pour toutes.
+        <div className="mx-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-carte border px-3 py-2" style={{ borderColor: 'var(--c-principal)' }}>
+          <b>{cochees.length} section{cochees.length > 1 ? 's' : ''} cochée{cochees.length > 1 ? 's' : ''}</b>
+          <label className="flex items-center gap-1.5">Classer dans
+            <select className="controle h-8" value="" onChange={async e => { let t = e.target.value; if (!t) return; if (t === '+') { t = await saisir('Le nom du type (ex. Bacheliers)'); if (!t?.trim()) return; } geste({ quoi: 'sections', noms: cochees, type: t === '—' ? '' : t.trim() }); }}>
+              <option value="">— un type —</option>{(rs.types || []).map(t => <option key={t} value={t}>{t}</option>)}<option value="—">Sans type</option><option value="+">+ Nouveau type…</option></select></label>
+          <span className="flex items-center gap-1.5">Établissement
+            <span className="segments" role="group">{['IIP', 'HELB', 'ASBL', ''].map(v => <button key={v || 'aucun'} type="button" onClick={() => geste({ quoi: 'sections', noms: cochees, etab: v })}>{v || 'Auto'}</button>)}</span></span>
+          {cochees.length >= 2 && <span className="flex items-center gap-1.5">Fusionner en
+            <input className="controle h-8 w-56" list="noms-sections" placeholder={cochees[0]} value={nomFusion} onChange={e => setNomFusion(e.target.value)} />
+            <button type="button" className="bouton" onClick={async () => { const d = (nomFusion || cochees[0]).trim(); if (await demander(`Fusionner ${cochees.map(x => `« ${x} »`).join(', ')} en « ${d} » ?`)) { await fusionner(cochees, d); setNomFusion(''); } }}>Fusionner</button></span>}
+          <button type="button" className="bouton ml-auto" onClick={() => setTuiles(new Set())}>Décocher</button>
         </div>)}
-      <div className="grid grid-cols-[minmax(16rem,1fr)_2fr] gap-4 p-4">
-        <div className="space-y-2">
-          <div className="segments" role="group" aria-label="Quelles formations">
+      {choisies.size >= 1 && (
+        // PLUSIEURS FORMATIONS CHOISIES : les rattacher à une section, ou leur rendre la lecture automatique.
+        <div className="mx-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-carte border px-3 py-2" style={{ borderColor: 'var(--c-principal)' }}>
+          <b>{choisies.size} formation{choisies.size > 1 ? 's' : ''} choisie{choisies.size > 1 ? 's' : ''}</b>
+          <label className="flex items-center gap-1.5">Rattacher à
+            <select className="controle h-8" value="" onChange={e => { const v = e.target.value; if (v) deposer(v); }}>
+              <option value="">— une section —</option>{sections.map(x => <option key={x} value={x}>{x}</option>)}<option value="+">+ Nouvelle section…</option></select></label>
+          <button type="button" className="bouton" onClick={() => rattacher([...choisies].map(k => formations.find(f => f.k === k)?.libelle).filter(Boolean), '')}>Rendre à la lecture automatique</button>
+          <button type="button" className="bouton ml-auto" onClick={() => setChoisies(new Set())}>Tout désélectionner</button>
+        </div>)}
+      {/* LES FORMATIONS : un bandeau en tête, qui ne montre que ce qui reste à ranger (ou, au choix, les rattachées, toutes). */}
+      <div className="mx-4 mt-3 rounded-carte border border-dashed px-3 py-2" style={{ borderColor: visibles.length && voir === 'a_ranger' ? 'var(--c-attente)' : 'rgb(var(--gris-200))' }}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <b>{voir === 'a_ranger' ? (visibles.length ? `${visibles.length} formation${visibles.length > 1 ? 's' : ''} à ranger` : 'Toutes les formations ont leur section') : `${visibles.length} formation${visibles.length > 1 ? 's' : ''}`}</b>
+          {visibles.length > 0 && <span className="text-second text-slate-500">touchez-les, puis une section (ou tirez un trait)</span>}
+          <div className="segments ml-auto" role="group" aria-label="Quelles formations">
             {[['a_ranger', 'À ranger'], ['posees', 'Rattachées'], ['toutes', 'Toutes']].map(([v, l]) => <button key={v} type="button" aria-pressed={voir === v} onClick={() => setVoir(v)}>{l}</button>)}
           </div>
-          <div className="flex flex-wrap gap-1.5 max-h-[34rem] overflow-y-auto">
-            {visibles.map(f => (
-              <button key={f.k} type="button" data-lien-f={f.k} onPointerDown={e => appui({ t: 'f', id: f.k }, e)} onClick={() => basculer(f.k)}
-                aria-pressed={choisies.has(f.k)} title={f.posee ? `Rattachée à ${f.posee}` : `Lue automatiquement : ${f.auto}`}
-                className="px-2 py-1 rounded-champ border text-second cursor-crosshair select-none touch-none" style={bord(choisies.has(f.k) || vise('f', f.k))}>
-                <b>{f.libelle}</b> <span className="text-slate-500">· {f.n} cours{f.posee ? '' : ` · ${f.auto}`}</span>
-              </button>))}
-            {!visibles.length && <p className="text-second text-slate-500">Rien à ranger : toutes les formations ont leur section.</p>}
-          </div>
-          {choisies.size > 0 && <p className="text-second text-slate-600">{choisies.size} choisie(s) : touchez la section qui les reçoit.</p>}
+          {visibles.length > 1 && <button type="button" className="text-second text-slate-500 underline" onClick={() => setChoisies(new Set(visibles.map(f => f.k)))}>Tout choisir</button>}
         </div>
-        <div className="space-y-3 max-h-[40rem] overflow-y-auto pr-1">
-          {parType.map(([t, secs]) => (secs.length || t !== '—') && (
-            <div key={t}>
-              <div data-lien-t={t} className="flex items-center gap-2 mb-1.5 px-2 py-1 rounded-champ" style={vise('t', t) ? bord(true) : undefined}>
-                <span className="intertitre !m-0">{t === '—' ? 'Sans type' : t}</span>
-                <span className="text-mention text-slate-500">{secs.length} section{secs.length > 1 ? 's' : ''}</span>
-                {t !== '—' && <>
-                  <button type="button" className="text-mention text-slate-500 underline" onClick={async () => { const a = await saisir(`Nouveau nom du type « ${t} »`); if (a?.trim()) geste({ quoi: 'type', renommer: t, a: a.trim() }); }}>renommer</button>
-                  <button type="button" className="text-mention text-slate-500 underline" onClick={async () => { if (await demander(`Retirer le type « ${t} » ? Ses sections passent « sans type ».`)) geste({ quoi: 'type', retirer: t }); }}>retirer</button></>}
-              </div>
-              <div className="grid grid-cols-2 xl:grid-cols-3 gap-2">{secs.map(tuile)}</div>
-            </div>))}
-          <div className="grid grid-cols-2 xl:grid-cols-3 gap-2">
-            <div data-lien-s="+" onPointerDown={e => appui({ t: 's', id: '+' }, e)} onClick={() => choisies.size && deposer('+')}
-              className="rounded-carte border px-3 py-2 min-h-[3rem] cursor-pointer select-none touch-none text-slate-500 flex items-center gap-1" style={bord(vise('s', '+'))}>
-              <IconPlus size={15} /> Nouvelle section</div>
-            <button type="button" className="rounded-carte border border-dashed px-3 py-2 min-h-[3rem] text-slate-500 flex items-center gap-1" style={{ borderColor: 'rgb(var(--gris-200))' }}
-              onClick={async () => { const t = await saisir('Le nom du type (ex. Bacheliers, BES, Bacheliers de spécialisation, Formations CREA)'); if (t?.trim()) geste({ quoi: 'type', ajouter: t.trim() }); }}>
-              <IconPlus size={15} /> Nouveau type</button>
-          </div>
-        </div>
+        {visibles.length > 0 && <div className="flex flex-wrap gap-1.5 mt-2 max-h-40 overflow-y-auto">
+          {visibles.map(f => (
+            <button key={f.k} type="button" data-lien-f={f.k} onPointerDown={e => appui({ t: 'f', id: f.k }, e)} onClick={() => basculer(f.k)}
+              aria-pressed={choisies.has(f.k)} title={f.posee ? `Rattachée à ${f.posee}` : `Lue automatiquement : ${f.auto}`}
+              className="px-2 py-1 rounded-champ border text-second cursor-crosshair select-none touch-none" style={bord(choisies.has(f.k) || vise('f', f.k))}>
+              <b>{f.libelle}</b> <span className="text-slate-500">· {f.n} cours{f.posee ? ` · ${f.posee}` : ` · ${f.auto}`}</span>
+            </button>))}
+        </div>}
+      </div>
+      {/* UNE COLONNE PAR TYPE, côte à côte : rien à remonter. Une colonne reçoit les sections cochées d'un clic, ou un trait. */}
+      <div className="flex gap-3 p-4 overflow-x-auto items-start">
+        {parType.map(([t, secs]) => (
+          <section key={t} data-lien-t={t} onClick={e => { if (cochees.length && !e.target.closest('[data-lien-s],button,input,select')) geste({ quoi: 'sections', noms: cochees, type: t === '—' ? '' : t }); }}
+            className={`flex-1 min-w-[15rem] rounded-carte p-2 space-y-2 min-h-[8rem] select-none ${cochees.length ? 'cursor-copy' : ''}`}
+            style={{ background: 'rgb(var(--gris-50))', outline: vise('t', t) || cochees.length ? '2px dashed var(--c-principal)' : undefined, outlineOffset: -2 }}>
+            <div className="flex items-center gap-2 px-1">
+              <span className="intertitre !m-0 flex-1 truncate" title={t === '—' ? 'Sans type' : t}>{t === '—' ? 'Sans type' : t}</span>
+              <span className="text-mention text-slate-500">{secs.length}</span>
+              {t !== '—' && <MenuType t={t} geste={geste} />}
+            </div>
+            {secs.map(tuile)}
+            {t === '—' && <div data-lien-s="+" onPointerDown={e => appui({ t: 's', id: '+' }, e)} onClick={() => choisies.size && deposer('+')}
+              className="rounded-carte border border-dashed px-3 py-2 cursor-pointer select-none touch-none text-slate-500 flex items-center gap-1" style={bord(vise('s', '+'))}>
+              <IconPlus size={15} /> Nouvelle section</div>}
+          </section>))}
+        <button type="button" className="w-36 shrink-0 rounded-carte border border-dashed px-3 py-6 text-slate-500 flex items-center justify-center gap-1 self-stretch" style={{ borderColor: 'rgb(var(--gris-200))' }}
+          onClick={async () => { const t = await saisir('Le nom du type (ex. Bacheliers, BES, Bacheliers de spécialisation, Formations CREA)'); if (t?.trim()) geste({ quoi: 'type', ajouter: t.trim() }); }}>
+          <IconPlus size={15} /> Nouveau type</button>
       </div>
       {trait && <svg className="fixed inset-0 w-screen h-screen pointer-events-none z-[60]" aria-hidden>
         <defs><marker id="pointe-lien" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" style={{ fill: 'var(--c-principal)' }} /></marker></defs>

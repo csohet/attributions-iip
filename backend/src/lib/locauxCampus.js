@@ -190,16 +190,21 @@ export function gesteRattachement(op, par) {
       poserSection(dest, meta);
       sources.forEach(n => poserSection(n, null));
       libelleGeste = quoi === 'renommer' ? `renommer « ${sources[0]} » en « ${dest} »` : `fusionner ${sources.map(x => `« ${x} »`).join(', ')} dans « ${dest} »`;
-    } else if (quoi === 'section') {
-      const n = nomSection(op.nom); if (!n) throw refus('Quelle section ?');
+    } else if (quoi === 'section' || quoi === 'sections') {
+      // Une section, ou plusieurs d'un coup (cochées à l'écran) : établissement et type ; un seul geste au journal.
+      const noms = (quoi === 'section' ? [op.nom] : [].concat(op.noms || [])).map(nomSection).filter(Boolean);
+      if (!noms.length) throw refus('Quelle section ?');
       if (op.etab && !ETABS.has(op.etab)) throw refus('Établissement inconnu.');
-      garderS(n);
-      const v = { ...(ligneSection(n) || {}) };
-      if ('etab' in op) v.etab = op.etab || null;
-      if ('type' in op) v.type = nomSection(op.type) || null;
-      if (v.type && !typesListe().includes(v.type)) { avant.types = typesListe(); db.prepare('INSERT OR IGNORE INTO campus_type (nom, ordre) VALUES (?, 999)').run(v.type); }
-      poserSection(n, v);
-      libelleGeste = `régler « ${n} »`;
+      const type = 'type' in op ? nomSection(op.type) || null : undefined;
+      if (type && !typesListe().includes(type)) { avant.types = typesListe(); db.prepare('INSERT OR IGNORE INTO campus_type (nom, ordre) VALUES (?, 999)').run(type); }
+      for (const n of noms) {
+        garderS(n);
+        const v = { ...(ligneSection(n) || {}) };
+        if ('etab' in op) v.etab = op.etab || null;
+        if (type !== undefined) v.type = type;
+        poserSection(n, v);
+      }
+      libelleGeste = noms.length > 1 ? `régler ${noms.length} sections` : `régler « ${noms[0]} »`;
     } else if (quoi === 'type') {
       avant.types = typesListe();
       const t = nomSection(op.ajouter || op.retirer || op.renommer); if (!t) throw refus('Quel type ?');
