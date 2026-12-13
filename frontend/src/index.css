@@ -2046,10 +2046,8 @@ tr.repere-employeur > td:first-child::after { content: ""; position: absolute; l
 .texte-corpus ol.ec-etapes > li { position: relative; padding-left: 34px; margin-bottom: 8px; counter-increment: etape; }
 .texte-corpus ol.ec-etapes > li::before { content: counter(etape); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%;
   background: var(--c-principal); color: #fff; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; }
-/* Mes écrits : l'éditeur posé sur la feuille, sans cadre ; sa barre d'outils reste en haut quand la feuille défile. */
+/* Mes écrits : l'éditeur posé sur la feuille, sans cadre (sa barre d'outils est en haut de la fenêtre). */
 .feuille-texte .cadre-editeur { border: 0; overflow: visible; background: transparent; }
-.feuille-texte .cadre-editeur > :first-child { position: sticky; top: -1.5rem; z-index: 5; background: rgb(255 255 255 / .96);
-  border-bottom: 1px dashed rgb(var(--gris-200)); }
 .feuille-texte .cadre-editeur > div:last-child { max-height: none; overflow: visible; }
 .feuille-texte .ProseMirror { min-height: 70mm; font-size: 13px; }
 /* Mes écrits : la barre de mise en forme, en haut de la fenêtre, sur une seule ligne. */
@@ -2087,3 +2085,5 @@ tr.repere-employeur > td:first-child::after { content: ""; position: absolute; l
 .pied-ecran .pied-txt { font-size: 6pt; color: #3F4652; line-height: 1.3; }
 .pied-ecran .pied-trace-case { font-size: 5.5pt; color: #3F4652; line-height: 1.3; text-align: right; padding-top: 0.3mm; }
 .pied-ecran .pied-num { position: absolute; right: 0; top: 8.4mm; font-size: 6pt; color: #3F4652; }
+
+.feuille-texte .saut-auto { margin: 0; padding: 0; pointer-events: none; }
