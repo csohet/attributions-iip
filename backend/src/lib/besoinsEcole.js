@@ -105,7 +105,7 @@ export function relais(annee, date, { strategie = 'A', compteurs = new Map() } =
   const matin = { debut: '07:00', fin: '15:30', pause_debut: '12:00', pause_fin: '12:30' };
   const soir = { debut: '12:00', fin: '21:30', pause_debut: '15:00', pause_fin: '15:30' };
   const semaineDe = id => anneeDe(id, annee).find(x => x.lundi === l);
-  const chargeDe = id => (semaineDe(id)?.jours || []).reduce((t, j) => t + (j && !j.recup ? dureeJour(j) : 0), 0);
+  const chargeDe = id => (semaineDe(id)?.jours || []).reduce((t, j) => t + (j && (!j.recup || j.recup_annee) ? dureeJour(j) : 0), 0);
   // On prend d'abord ceux qui travaillent déjà ce jour-là (le plus tôt arrivé pour le matin), puis les moins chargés de la semaine.
   const recours = p => (DERNIER_RECOURS.includes(p.role) ? 1 : 0);
   const cpt = id => compteurs.get(id) || { relais: 0, soirs: 0, samedis: 0 };

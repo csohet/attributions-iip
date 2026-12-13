@@ -198,14 +198,18 @@ export function semainesDeConge(annee) {
 }
 
 // ── Une journée ──
+/* UN JOUR DE RÉCUPÉRATION POSÉ AVANT LA SEMAINE 1 COMPTE COMME PRESTÉ : il paie des heures déjà faites. Journée entière :
+   { recup, recup_annee, minutes, avant } ; demi-journée : la journée raccourcie qui garde `recup_minutes`. */
 export function dureeJour(j) {
   if (!j) return 0;
+  if (j.recup_annee && j.recup && !j.debut) return Number(j.minutes) || 0;
   const a = min(j.debut), b = min(j.fin);
   if (a == null || b == null || b <= a) return 0;
   const p1 = min(j.pause_debut), p2 = min(j.pause_fin);
   const pause = p1 != null && p2 != null && p2 > p1 ? p2 - p1 : 0;
-  return b - a - pause;
+  return b - a - pause + (j.recup_annee ? Number(j.recup_minutes) || 0 : 0);
 }
+const creditRecup = j => (!j?.recup_annee ? 0 : j.recup ? Number(j.minutes) || 0 : Number(j.recup_minutes) || 0);
 function pauseDe(j) { const p1 = min(j?.pause_debut), p2 = min(j?.pause_fin); return p1 != null && p2 != null && p2 > p1 ? p2 - p1 : 0; }
 
 /** Contrôle d'une journée. `long` : 9 h permises (4 jours, ou horaire variable au règlement). */
@@ -614,7 +618,8 @@ export function anneeEquipe(annee, { heures = true } = {}) {
     const lignes = semaines.map(l => {
       const s = sem.get(l);
       const prevu = s?.minutes || 0, reel = prevu + (delta.get(l) || 0);
-      return heures ? { lundi: l, statut: s?.statut || null, prevu, reel } : { lundi: l, statut: s?.statut || null };
+      const recup = (s?.jours || []).some(j => j?.recup_annee);
+      return heures ? { lundi: l, statut: s?.statut || null, prevu, reel, recup } : { lundi: l, statut: s?.statut || null };
     });
     const travail = lignes.filter(x => x.statut === 'travail').length;
     const du = Math.round(REGLES.hebdo * g.fraction) * (52 - REGLES.congesAnnuels);
@@ -650,17 +655,20 @@ export function recuperation(uid, annee) {
   const sem = new Map(anneeDe(uid, annee).map(s => [s.lundi, s]));
   const fin = plusJours(semaines[51], 6);
   const ecarts = new Map(db.prepare('SELECT * FROM tt_ecart WHERE utilisateur_id = ? AND jour >= ? AND jour <= ?').all(uid, semaines[0], fin).map(e => [e.jour, e]));
-  let total = 0, soir = 0, samedi = 0, nSoirs = 0, nSamedis = 0;
+  let total = 0, soir = 0, samedi = 0, nSoirs = 0, nSamedis = 0, pris = 0;
+  const posees = [];
   for (const l of semaines) {
     const s = sem.get(l);
     for (let i = 0; i < 7; i++) {
       const jour = plusJours(l, i), e = ecarts.get(jour);
       const plan = s?.statut === 'travail' ? s.jours?.[i] : null;
+      if (plan?.recup_annee) { const c = creditRecup(plan); pris += c; if (plan.recup) { total += c; posees.push({ jour, minutes: c }); continue; } posees.push({ jour, minutes: c, demi: true }); }
       const j = e?.type === 'reel' ? e : e?.type === 'absence' ? null : (plan && !plan.recup ? plan : null);
       const d = e?.type === 'absence' && ABSENCES[e.motif]?.compte ? dureeJour(plan) : dureeJour(j);
       total += d;
       if (!j) continue;
-      if (i === 5) { const m = dureeJour(j); if (m) { samedi += m; nSamedis += 1; } }
+      const reelle = dureeJour(j) - creditRecup(j);
+      if (i === 5) { if (reelle) { samedi += reelle; nSamedis += 1; } }
       else if (i < 5) { const m = apresHeure(j, HEURE_SOIR); if (m) { soir += m; nSoirs += 1; } }
     }
   }
@@ -672,7 +680,68 @@ export function recuperation(uid, annee) {
   const a1 = Number(String(annee).split('-')[0]);
   return { du, total, depassement, manque: Math.max(0, du - total), soir, bonus_soir: bonusSoir, soirs: nSoirs, samedi, bonus_samedi: bonusSamedi,
     samedis: nSamedis, a_recuperer: aRecuperer, jour_type: jourType, jours: Math.ceil((aRecuperer / jourType) * 2) / 2,
-    avant: debutDAnnee(a1 + 1) };
+    avant: debutDAnnee(a1 + 1), pris, posees, reste: Math.max(0, aRecuperer - pris),
+    jours_reste: Math.ceil((Math.max(0, aRecuperer - pris) / jourType) * 2) / 2 };
+}
+
+/* POSER LES JOURS DE RÉCUPÉRATION AVANT LA SEMAINE 1 (Charles, 13 décembre 2026). Pour chacun, ce qui reste à récupérer se pose
+   dans les dernières semaines de travail de l'année, en partant de la fin (vendredi d'abord) : une journée entière tant qu'il
+   reste au moins la moitié d'une journée, puis une demi-journée (la fin avancée). Jamais un jour d'examen, un jour déjà posé, un
+   mois signé. `retirer` rend les journées d'origine. Simulation tant que `ecrire` n'est pas vrai. */
+export function poserRecuperations(annee, { ecrire = false, retirer = false, uids = null, par = '', examens = new Set() } = {}) {
+  const gens = db.prepare(`SELECT p.utilisateur_id id, lucie_nom_compte(u.nom_complet, u.email) nom FROM tt_personne p JOIN utilisateur u ON u.id = p.utilisateur_id
+    WHERE p.actif = 1 ORDER BY nom`).all().filter(g => !uids || uids.includes(g.id));
+  const semaines = semainesDeLAnnee(annee);
+  const up = db.prepare("UPDATE tt_semaine SET jours_json = ?, genere_par = ?, genere_le = datetime('now') WHERE utilisateur_id = ? AND lundi = ?");
+  const hh = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const sortie = [];
+  const tout = db.transaction(() => {
+    for (const g of gens) {
+      const sem = new Map(anneeDe(g.id, annee).map(s => [s.lundi, s]));
+      if (!sem.size) continue;
+      const changes = [];
+      if (retirer) {
+        for (const l of semaines) {
+          const s = sem.get(l); if (!s) continue;
+          let touche = false;
+          const jours = (s.jours || []).map((j, i) => { if (j?.recup_annee && !verrouille(g.id, plusJours(l, i))) { touche = true; changes.push({ jour: plusJours(l, i), retire: true }); return j.avant || null; } return j; });
+          if (touche && ecrire) up.run(JSON.stringify(jours), par, g.id, l);
+        }
+        sortie.push({ uid: g.id, nom: g.nom, changes });
+        continue;
+      }
+      const r = recuperation(g.id, annee);
+      let reste = r.reste;
+      // Comme le compteur : arrondi à la demi-journée supérieure (2 h 24 à récupérer = une demi-journée).
+      for (let k = semaines.length - 1; k >= 0 && reste > 0; k--) {
+        const l = semaines[k], s = sem.get(l);
+        if (s?.statut !== 'travail') continue;
+        const jours = [...(s.jours || [])];
+        let touche = false;
+        for (let i = 4; i >= 0 && reste > 0; i--) {
+          const j = jours[i], jour = plusJours(l, i);
+          if (!j || j.recup || j.recup_annee || examens.has(jour) || verrouille(g.id, jour)) continue;
+          const d = dureeJour(j);
+          if (!d) continue;
+          if (reste > d / 2) {
+            jours[i] = { recup: true, recup_annee: true, minutes: d, avant: j };
+            reste -= d; changes.push({ jour, minutes: d, entier: true });
+          } else {
+            // La demi-journée : on travaille la moitié de la journée, d'un tenant depuis le début (sans pause : moins de 6 h).
+            const court = { debut: j.debut, fin: hh(min(j.debut) + Math.round(d / 2)) };
+            const reelle = dureeJour(court);
+            jours[i] = { ...court, recup_annee: true, recup_minutes: d - reelle, avant: j };
+            reste -= d - reelle; changes.push({ jour, minutes: d - reelle, entier: false, de: j.debut, a: court.fin });
+          }
+          touche = true;
+        }
+        if (touche && ecrire) up.run(JSON.stringify(jours), par, g.id, l);
+      }
+      sortie.push({ uid: g.id, nom: g.nom, a_recuperer: r.a_recuperer, deja: r.pris, changes, reste_apres: Math.max(0, reste) });
+    }
+  });
+  tout();
+  return { annee, avant: debutDAnnee(Number(String(annee).split('-')[0]) + 1), personnes: sortie, ecrit: ecrire };
 }
 
 /** Une semaine de l'équipe, jour par jour : l'horaire prévu, le réel encodé, le total de chacun. */

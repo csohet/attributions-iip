@@ -300,7 +300,7 @@ export function forcerChaleur(annee, lundi, niveau, par) {
 // ── La modulation ──
 const personne = uid => db.prepare('SELECT * FROM tt_personne WHERE utilisateur_id = ?').get(uid);
 const estRecup = j => !!(j && j.recup);
-const duree = j => (estRecup(j) ? 0 : dureeJour(j));
+const duree = j => (estRecup(j) && !j.recup_annee ? 0 : dureeJour(j));
 const total = jours => (jours || []).reduce((s, j) => s + duree(j), 0);
 
 /** Contrôle d'une semaine modulée (règles de l'horaire annualisé, art. 20bis), les jours donnés en récupération à part. */
