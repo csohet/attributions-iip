@@ -5,11 +5,12 @@
    rappels automatiques. Chaque rubrique est l'écran qui existait déjà, rangé ici. */
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { IconPencil, IconInbox, IconFileText, IconAddressBook, IconMailCog, IconSpeakerphone, IconUsers, IconSchool } from '@tabler/icons-react';
+import { IconPencil, IconInbox, IconFileText, IconAddressBook, IconMailCog, IconUsers, IconSchool } from '@tabler/icons-react';
 import Axe from '../components/Axe.jsx';
 import { ICONE_AXE } from '../lib/iconesAxes.js';
 import { authHeaders, getUser } from '../lib/api.js';
 import { PastilleEtat, ListeEtats, LigneEtat } from '../components/ui.jsx';
+import { IconCommunication } from '../components/IconesLucie.jsx';
 import MesEcrits, { ChoixDestinataire } from '../components/MesEcrits.jsx';
 
 const Communication = lazy(() => import('./Communication.jsx'));
@@ -42,7 +43,7 @@ function LignesParti({ liste, max }) {
         const [lib, Icone] = SORTE[x.sorte] || ['', IconFileText];
         const lu = x.sorte !== 'ecrit' && x.n ? `${x.lus}/${x.n} lus` : null;
         return (
-          <LigneEtat key={`${x.sorte}${x.id}${k}`} etat={x.sorte === 'ecrit' ? 'surveiller' : x.sorte === 'etudiants' ? 'faveur' : 'disponible'}
+          <LigneEtat key={`${x.sorte}${x.id}${k}`} etat="neutre"
             titre={<span className="inline-flex items-center gap-1.5"><Icone size={14} className="text-slate-400" />{x.titre || '(sans objet)'}</span>}
             sous={[lib, x.reference, x.cible, x.auteur].filter(Boolean).join(' · ')}
             droite={<span className="text-second text-slate-500 whitespace-nowrap">
@@ -59,14 +60,14 @@ function Ecrire({ onEtudiants, onEcrit }) {
   const parti = useParti();
   const Tuile = ({ titre, quoi, Icone, onClick }) => (
     <button type="button" onClick={onClick}
-      className="text-left carte p-4 hover:border-iip-blue transition-colors" style={{ borderLeft: '4px solid var(--c-principal)' }}>
+      className="text-left carte p-4 hover:border-iip-blue transition-colors">
       <div className="flex items-center gap-2 text-iip-blue font-semibold"><Icone size={18} />{titre}</div>
       <div className="text-second text-slate-500 mt-1">{quoi}</div>
     </button>);
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="titre-ecran mb-1 flex items-center gap-2"><IconSpeakerphone size={20} /> Écrire — à qui ?</h2>
+        <h2 className="titre-ecran mb-1 flex items-center gap-2"><IconCommunication size={20} /> Écrire — à qui ?</h2>
         <p className="text-second text-slate-500 m-0">Ce qui part de l’école passe par ici ; tout reste dans Lucie et se retrouve dans « Ce qui est parti ».</p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
