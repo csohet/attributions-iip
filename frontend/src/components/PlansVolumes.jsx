@@ -99,11 +99,50 @@ export function Elevation({ plan, indexDe, remplir, choisi, onChoisir }) {
 }
 
 /* ───────────────────────── LA 3D ───────────────────────── */
-const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
-const iso = (x, y, z) => [(x - y) * C30, (x + y) * S30 - z];
+/* LA CAMÉRA (Charles : « tourner autour du modèle 3D et changer les angles ») : un angle autour du modèle (azimut) et une hauteur
+   de vue (élévation). La vue de départ est l'isométrie d'avant (45°, 35,26°). Chaque vue règle la caméra avant de dessiner. */
+const K3 = Math.SQRT2 * Math.cos(Math.PI / 6);
+const VUE_DEPART = { t: Math.PI / 4, p: Math.asin(1 / Math.sqrt(3)) };
+let cT = 1, sT = 0, sP = 0.5, cP = 0.8;
+function regler(cam) { cT = Math.cos(cam.t); sT = Math.sin(cam.t); sP = Math.sin(cam.p); cP = Math.cos(cam.p); }
+regler(VUE_DEPART);
+const iso = (x, y, z) => { const rx = x * cT - y * sT, ry = x * sT + y * cT; return [K3 * rx, K3 * (ry * sP - z * cP)]; };
+/** Plus c'est grand, plus c'est près de nous : on dessine du plus loin au plus près. */
+const profondeur = (x, y) => x * sT + y * cT;
+/** Les faces latérales d'une boîte, vues ou cachées selon l'angle : [[coin a], [coin b], ombre]. */
+function cotes(x0, y0, x1, y1, vus = true) {
+  const f = [[[x0, y1], [x1, y1], -0.15, cT], [[x1, y0], [x1, y1], -0.3, sT], [[x0, y0], [x1, y0], -0.15, -cT], [[x0, y0], [x0, y1], -0.3, -sT]];
+  return f.filter(c => (vus ? c[3] > 1e-6 : c[3] <= 1e-6));
+}
+/** Tourner autour : glisser (souris ou doigt), ou les boutons. */
+export function useOrbite() {
+  const [cam, setCam] = useState(VUE_DEPART);
+  const glisse = useRef(null);
+  const borne = p => Math.max(0.12, Math.min(1.45, p));
+  const surface = {
+    onPointerDown: ev => { glisse.current = { x: ev.clientX, y: ev.clientY, cam, bouge: false }; },
+    onPointerMove: ev => { const g = glisse.current; if (!g) return; const dx = ev.clientX - g.x, dy = ev.clientY - g.y;
+      if (!g.bouge && Math.abs(dx) + Math.abs(dy) < 4) return; if (!g.bouge) { g.bouge = true; ev.currentTarget.setPointerCapture?.(ev.pointerId); }
+      setCam({ t: g.cam.t - dx * 0.008, p: borne(g.cam.p + dy * 0.006) }); },
+    onPointerUp: ev => { const g = glisse.current; glisse.current = null; if (g?.bouge) { ev.currentTarget.releasePointerCapture?.(ev.pointerId); ev.currentTarget.dataset.glisse = '1'; } },
+    onClickCapture: ev => { if (ev.currentTarget.dataset.glisse === '1') { ev.stopPropagation(); ev.currentTarget.dataset.glisse = '0'; } },
+    style: { touchAction: 'none', cursor: 'grab' },
+  };
+  const boutons = (
+    <div className="inline-flex items-center gap-1" role="group" aria-label="Tourner le modèle">
+      <button type="button" className="bouton controle h-8 px-2" title="Tourner vers la gauche" onClick={() => setCam(c => ({ ...c, t: c.t + Math.PI / 6 }))}>⟲</button>
+      <button type="button" className="bouton controle h-8 px-2" title="Tourner vers la droite" onClick={() => setCam(c => ({ ...c, t: c.t - Math.PI / 6 }))}>⟳</button>
+      <button type="button" className="bouton controle h-8 px-2" title="Voir de plus haut" onClick={() => setCam(c => ({ ...c, p: borne(c.p + 0.17) }))}>▲</button>
+      <button type="button" className="bouton controle h-8 px-2" title="Voir de plus bas" onClick={() => setCam(c => ({ ...c, p: borne(c.p - 0.17) }))}>▼</button>
+      <button type="button" className="bouton controle h-8" onClick={() => setCam(VUE_DEPART)}>Vue de départ</button>
+      <span className="text-mention ml-1" style={{ color: 'var(--cp-gris)' }}>ou glissez sur le dessin</span>
+    </div>);
+  return { cam, surface, boutons };
+}
 const pts = a => a.map(p => p.join(',')).join(' ');
 
 export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage = null, emprise = null }) {
+  const orbite = useOrbite(); regler(orbite.cam);
   const [ecartCible, setEcart] = useState(0);
   useEffect(() => { const t = setTimeout(() => setEcart(34), 120); return () => clearTimeout(t); }, [plan]);   // à l'ouverture, les étages s'écartent comme des couches
   const ecart = useLisse({ e: ecartCible }, 900).e;
@@ -140,8 +179,7 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
   const prisme = (b, z0, z1, coul, opac = 1, trait = null) => {
     const [x0, y0, x1, y1] = b;
     return <>
-      <polygon points={pts([iso(x0, y1, z0), iso(x1, y1, z0), iso(x1, y1, z1), iso(x0, y1, z1)])} style={{ fill: nuance(coul, -0.18), opacity: opac, stroke: trait || 'none', strokeWidth: 0.25 }} />
-      <polygon points={pts([iso(x1, y0, z0), iso(x1, y1, z0), iso(x1, y1, z1), iso(x1, y0, z1)])} style={{ fill: nuance(coul, -0.32), opacity: opac, stroke: trait || 'none', strokeWidth: 0.25 }} />
+      {cotes(x0, y0, x1, y1).map(([[ax, ay], [bx, by], o], i) => <polygon key={i} points={pts([iso(ax, ay, z0), iso(bx, by, z0), iso(bx, by, z1), iso(ax, ay, z1)])} style={{ fill: nuance(coul, o - 0.03), opacity: opac, stroke: trait || 'none', strokeWidth: 0.25 }} />)}
       <polygon points={pts([iso(x0, y0, z1), iso(x1, y0, z1), iso(x1, y1, z1), iso(x0, y1, z1)])} style={{ fill: nuance(coul, 0.12), opacity: opac, stroke: trait || 'none', strokeWidth: 0.25 }} />
     </>;
   };
@@ -149,13 +187,14 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-2 text-second" style={{ color: 'var(--cp-gris)' }}>
+        {orbite.boutons}
         <label className="inline-flex items-center gap-2">Écarter les étages
           <input type="range" min="0" max="60" step="1" value={ecartCible} onChange={ev => setEcart(Number(ev.target.value))} aria-label="Écart entre les étages" /></label>
         <label className="inline-flex items-center gap-2"><input type="checkbox" checked={seul} onChange={ev => setSeul(ev.target.checked)} /> Seulement le niveau {niv}</label>
         {plan.niveaux.some(n => !plan.etages[n]) && <span>Les niveaux {plan.niveaux.filter(n => !plan.etages[n]).join(', ')} ne sont pas encore redessinés.</span>}
       </div>
       {!etages.length ? <p className="p-8 text-center" style={{ color: 'var(--cp-gris)' }}>Aucun étage de ce bâtiment n’est encore redessiné.</p> :
-      <svg viewBox={vb.join(' ')} className="w-full h-auto max-h-[75vh] block mx-auto" role="img" aria-label={`${plan.nom} en 3D : les salles se remplissent comme de l'eau`}>
+      <svg {...orbite.surface} viewBox={vb.join(' ')} className="w-full h-auto max-h-[75vh] block mx-auto select-none" role="img" aria-label={`${plan.nom} en 3D : les salles se remplissent comme de l'eau`}>
         {etages.map(e => <g key={e.n}>
           {/* la dalle, en verre : on voit les étages du dessous à travers */}
           {prisme(e.dalle, e.z - 1.2, e.z, '#C9D2DE', 0.35, TRAIT)}
@@ -164,7 +203,7 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
             style={{ fill: '#EEF1F5', opacity: 0.85, stroke: '#9AA7B8', strokeWidth: 0.25 }}><title>{`${o.l[0]} · ${o.l[1]}`}</title></polygon>; })}
           {(() => { const [x, y] = iso(e.dalle[0], e.dalle[3], e.z - 1); return <g><rect x={x - 9} y={y - 4} width={7} height={7} style={{ fill: COUL_NIV[e.n] || '#6B7A90' }} />
             <text x={x - 5.5} y={y + 1.6} textAnchor="middle" style={{ fill: '#fff', fontSize: 5, fontWeight: 900 }}>{e.n}</text></g>; })()}
-          {e.loc.map(o => {
+          {[...e.loc].sort((a, c) => profondeur((a.b[0] + a.b[2]) / 2, (a.b[1] + a.b[3]) / 2) - profondeur((c.b[0] + c.b[2]) / 2, (c.b[1] + c.b[3]) / 2)).map(o => {
             if (!o.cours) return null;   // vue simplifiée : la dalle, et les seules salles de cours
             const k = `${e.n}|${o.l[0]}`, r = rs[k], zw = e.z + HS * (eau[k] || 0), coul = couleurRemplissage(r), ici = choisi === o.l[0] && e.n === niv;
             const [x0, y0, x1, y1] = o.b; const haut = e.z + HS;
@@ -175,14 +214,12 @@ export function Vue3D({ plan, indexDe, remplir, choisi, niv, onChoisir, decalage
                 <title>{`${o.l[0]} · ${o.l[1]} — ${r.occupe ? `${r.etudiants} étudiants / ${r.places ?? '?'} places · ${pctRemplissage(r)}${surcharge(r) ? ' (surcharge)' : ''}` : 'libre'}`}</title>
                 {/* le fond de la cuve */}
                 <polygon points={pts([iso(x0, y0, e.z), iso(x1, y0, e.z), iso(x1, y1, e.z), iso(x0, y1, e.z)])} style={{ fill: '#F7F9FC', stroke: TRAIT, strokeWidth: 0.3 }} />
-                {/* les deux parois du fond */}
-                <polygon points={pts([iso(x0, y0, e.z), iso(x1, y0, e.z), iso(x1, y0, haut), iso(x0, y0, haut)])} style={{ fill: '#EEF2F7', opacity: 0.7, stroke: TRAIT, strokeWidth: 0.25 }} />
-                <polygon points={pts([iso(x0, y0, e.z), iso(x0, y1, e.z), iso(x0, y1, haut), iso(x0, y0, haut)])} style={{ fill: '#E6EBF2', opacity: 0.7, stroke: TRAIT, strokeWidth: 0.25 }} />
+                {/* les parois du fond (celles qu'on voit de l'intérieur, selon l'angle) */}
+                {cotes(x0, y0, x1, y1, false).map(([[ax, ay], [bx, by]], i) => <polygon key={`f${i}`} points={pts([iso(ax, ay, e.z), iso(bx, by, e.z), iso(bx, by, haut), iso(ax, ay, haut)])} style={{ fill: '#EAEFF5', opacity: 0.7, stroke: TRAIT, strokeWidth: 0.25 }} />)}
                 {/* l'eau */}
                 {zw > e.z + 0.05 && prisme(o.b, e.z, zw, niveauRemplissage(r) === 'libre' ? '#FFFFFF' : coul, 0.88)}
                 {/* le verre devant */}
-                <polygon points={pts([iso(x0, y1, e.z), iso(x1, y1, e.z), iso(x1, y1, haut), iso(x0, y1, haut)])} style={{ fill: '#DCEBFA', opacity: 0.16, stroke: TRAIT, strokeWidth: 0.35 }} />
-                <polygon points={pts([iso(x1, y0, e.z), iso(x1, y1, e.z), iso(x1, y1, haut), iso(x1, y0, haut)])} style={{ fill: '#DCEBFA', opacity: 0.12, stroke: TRAIT, strokeWidth: 0.35 }} />
+                {cotes(x0, y0, x1, y1).map(([[ax, ay], [bx, by]], i) => <polygon key={`v${i}`} points={pts([iso(ax, ay, e.z), iso(bx, by, e.z), iso(bx, by, haut), iso(ax, ay, haut)])} style={{ fill: '#DCEBFA', opacity: 0.14, stroke: TRAIT, strokeWidth: 0.35 }} />)}
                 <polygon points={pts([iso(x0, y0, haut), iso(x1, y0, haut), iso(x1, y1, haut), iso(x0, y1, haut)])} style={{ fill: 'none', stroke: ici ? 'var(--cp-orange)' : TRAIT, strokeWidth: ici ? 1.4 : 0.4 }} />
                 {(x1 - x0) + (y1 - y0) > 22 && <text x={tx} y={ty + 1} textAnchor="middle" style={{ fill: 'var(--cp-encre)', fontSize: 5.2, fontWeight: 900, paintOrder: 'stroke', stroke: '#fff', strokeWidth: 1.2 }}>
                   {`${o.l[0].replace(/^[A-Za-z]+\.\d\./, '')} · ${r.occupe ? pctRemplissage(r) + (surcharge(r) ? ' ⚠' : '') : 'libre'}`}</text>}
@@ -206,6 +243,7 @@ export function remplissageEtage(etage, indexDe, remplir) {
    Nile, carré au milieu de l'esplanade entre le P et le N (deux barres parallèles, nord-sud), est posé à la hauteur du niveau 3 (on y entre en sortant du niveau 3 du P).
    Chaque étage garde sa forme, centrée dans l'emprise du bâtiment. Les hauteurs sont un peu exagérées pour lire les étages. */
 export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisirBat }) {
+  const orbite = useOrbite(); regler(orbite.cam);
   const HS = 10, m = implantation.metresParPixel;
   const rects = Object.values(implantation.batiments).concat(Object.values(implantation.contexte || {}).map(c => c.rect));
   const ox = Math.min(...rects.map(r => r[0])), oy = Math.min(...rects.map(r => r[1]));
@@ -238,12 +276,12 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
   const xs = coins.map(p => p[0]), ys = coins.map(p => p[1]);
   const vb = [Math.min(...xs) - 30, Math.min(...ys) - 12, Math.max(...xs) - Math.min(...xs) + 60, Math.max(...ys) - Math.min(...ys) + 24];
   const face = (x0, y0, x1, y1, z0, z1, coul, opac, trait) => <>
-    <polygon points={pts([iso(x0, y1, z0), iso(x1, y1, z0), iso(x1, y1, z1), iso(x0, y1, z1)])} style={{ fill: nuance(coul, -0.15), opacity: opac, stroke: trait || 'none', strokeWidth: 0.6 }} />
-    <polygon points={pts([iso(x1, y0, z0), iso(x1, y1, z0), iso(x1, y1, z1), iso(x1, y0, z1)])} style={{ fill: nuance(coul, -0.3), opacity: opac, stroke: trait || 'none', strokeWidth: 0.6 }} />
+    {cotes(x0, y0, x1, y1).map(([[ax, ay], [bx, by], o], i) => <polygon key={i} points={pts([iso(ax, ay, z0), iso(bx, by, z0), iso(bx, by, z1), iso(ax, ay, z1)])} style={{ fill: nuance(coul, o), opacity: opac, stroke: trait || 'none', strokeWidth: 0.6 }} />)}
     <polygon points={pts([iso(x0, y0, z1), iso(x1, y0, z1), iso(x1, y1, z1), iso(x0, y1, z1)])} style={{ fill: nuance(coul, 0.12), opacity: opac, stroke: trait || 'none', strokeWidth: 0.6 }} /></>;
-  const dessin = [...tout].sort((a, c) => (a.u + a.du / 2 + a.v + a.dv / 2) - (c.u + c.du / 2 + c.v + c.dv / 2));   // du plus loin au plus près
-  return (
-    <svg viewBox={vb.join(' ')} className="w-full h-auto max-h-[75vh] block mx-auto" role="img" aria-label="Le campus en 3D, à l'implantation réelle : chaque bâtiment, étage par étage, rempli selon ses salles">
+  const dessin = [...tout].sort((a, c) => profondeur(a.u + a.du / 2, a.v + a.dv / 2) - profondeur(c.u + c.du / 2, c.v + c.dv / 2));   // du plus loin au plus près
+  return (<div>
+    <div className="mb-2">{orbite.boutons}</div>
+    <svg {...orbite.surface} viewBox={vb.join(' ')} className="w-full h-auto max-h-[75vh] block mx-auto select-none" role="img" aria-label="Le campus en 3D, à l'implantation réelle : chaque bâtiment, étage par étage, rempli selon ses salles">
       {dessin.map(b => {
         if (!b.p) { const [tx, ty] = iso(b.u + b.du / 2, b.v + b.dv / 2, b.haut + 6);
           return <g key={b.k} style={{ pointerEvents: 'none' }}>{face(b.u, b.v, b.u + b.du, b.v + b.dv, 0, b.haut, '#E4E7EC', 0.12, '#B4BECB')}
@@ -273,7 +311,7 @@ export function Campus3D({ plans, implantation, indexDe, remplir, bat, onChoisir
       })}
       {(() => { const [x, y] = iso(-6, (tout.reduce((a, b) => Math.max(a, b.v + b.dv), 0)) + 10, 0); return <g transform={`translate(${x} ${y})`}>
         <text x={0} y={0} textAnchor="middle" style={{ fill: 'var(--cp-gris)', fontSize: 10, fontWeight: 800 }}>↑ N</text></g>; })()}
-    </svg>);
+    </svg></div>);
 }
 
 /* ─────────────── LE PLAN DU CAMPUS, vu du ciel : on touche un bâtiment, il s'ouvre en couches ─────────────── */
