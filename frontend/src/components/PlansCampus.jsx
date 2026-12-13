@@ -192,7 +192,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
           Le plan de cet étage est reçu ; il sera redessiné comme R1 et R3.
         </div>
       ) : (
-        <div className={`grid gap-4 items-start ${allonge ? '' : 'xl:grid-cols-[minmax(0,1fr)_20rem]'}`}>
+        <div className={`grid gap-4 items-start ${allonge || !choix ? '' : 'xl:grid-cols-[minmax(0,1fr)_20rem]'}`}>
           <div className="carte p-3 min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-3 mb-1">
               <b className="text-lg">{plan.nom} · niveau {niv}</b>
@@ -258,7 +258,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
         </div>))}
 
       {(vue === 'elevation' || vue === '3d') && (
-        <div className="grid gap-4 items-start xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className={`grid gap-4 items-start ${!(vue === '3d' && vue3d !== 'batiment') && choisi && etage && locaux.find(l => l[0] === choisi) ? 'xl:grid-cols-[minmax(0,1fr)_20rem]' : ''}`}>
           <div className="carte p-3 min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-3 mb-2">
               <b className="text-lg">{vue === '3d' && vue3d === 'plan' ? 'Le plan du campus' : vue === '3d' && vue3d === 'campus' ? 'Le campus en volume' : `${plan.nom}${vue === 'elevation' ? ' en élévation' : ' en couches'}`}</b>
@@ -274,7 +274,7 @@ export default function PlansCampus({ D, locaux: locauxLucie = [], onAgenda = nu
             </div>
           </div>
           {!(vue === '3d' && vue3d !== 'batiment') && choisi && etage && locaux.find(l => l[0] === choisi) &&
-            <FicheLocal l={locaux.find(l => l[0] === choisi)} i={indexDe(choisi)} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage />}
+            <FicheLocal key={choisi} onRenommer={onRenommer} l={locaux.find(l => l[0] === choisi)} i={indexDe(choisi)} D={D} w={w} j={j} b={b} occupant={occupant} lieu={`${plan.nom}, niveau ${niv}`} onAgenda={onAgenda} remplissage />}
         </div>)}
     </div>);
 }
