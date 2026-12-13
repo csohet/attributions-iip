@@ -335,7 +335,8 @@ function ReglagesEcrit({ modele, champs, modifier, direction, onFermer, premiere
           <div className="intertitre">{lib}</div>
           <textarea rows={modele === 'courrier' ? 4 : 2} className="controle w-full !h-auto py-1.5" value={champs[cle] || ''} onChange={e => modifier({ [cle]: e.target.value })} data-reponses="non"
             placeholder={modele === 'courrier' ? 'Nom, puis l’adresse sur les lignes suivantes' : ''} />
-          <ChoixDestinataire modele={modele} valeur={champs[cle]} onChoisir={(v, d) => modifier({ [cle]: v, ...(modele === 'courrier' && d ? formules(champs, d.civilite, d.nom_famille) : {}) })} />
+          <ChoixDestinataire modele={modele} valeur={champs[cle]} onChoisir={(v, d) => modifier({ [cle]: v, dest_email: d?.email || '', dest_type: d?.type || '', dest_id: d?.id ? String(d.id) : '',
+            ...(modele === 'courrier' && d ? formules(champs, d.civilite, d.nom_famille) : {}) })} />
         </div>
         <div className="space-y-2">
           <div className="intertitre">De qui, quoi</div>
@@ -462,10 +463,22 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
     const d = await composer();
     ouvrirApercu({ html: d.html, titre: d.titre, nomFichier: d.nom, typeDoc: 'ecrit', envoiPossible: false });
   }
+  /* LE DESTINATAIRE CHOISI DANS LUCIE PART AVEC SON ADRESSE ; pour un écrit plus ancien, on la retrouve par son nom. */
+  async function adresseDuDestinataire() {
+    const nom = String(champs.destinataire || '').split('\n')[0].trim();
+    if (champs.dest_email) return { nom, email: champs.dest_email, ...(champs.dest_type && champs.dest_id ? { type: champs.dest_type, id: Number(champs.dest_id) } : {}) };
+    if (nom.length < 2) return { nom: nom || champs.objet || 'Destinataire' };
+    const sansCivilite = nom.replace(/^(madame|monsieur|mme|m\.)\s+/i, '');
+    const l = await json(`/api/ecrits/destinataires?q=${encodeURIComponent(sansCivilite)}`).catch(() => []);
+    const norm = t => String(t || '').split('\n')[0].replace(/^(madame|monsieur|mme|m\.)\s+/i, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const x = l.find(r => r.email && norm(r.nom) === norm(nom)) || (l.filter(r => r.email).length === 1 ? l.find(r => r.email) : null);
+    return x ? { nom, email: x.email, ...(x.type && x.id ? { type: x.type, id: x.id } : {}) } : { nom };
+  }
   async function envoyer() {
     await avant();
     const d = await composer();
-    setEnvoi({ html: d.html, nom: d.nom, titre: d.titre });
+    const dest = await adresseDuDestinataire();
+    setEnvoi({ html: d.html, nom: d.nom, titre: d.titre, dest });
   }
   async function publier() {
     await avant();
@@ -598,7 +611,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
         onFermer={() => { setReglages(false); setPremiere(false); }} />}
       {envoi && (
         <EnvoiMailModal typeDoc="ecrit" sujet={envoi.titre} contenu={`${LIB[m]} — ${envoi.titre}`}
-          pieces={[{ html: envoi.html, nom_fichier: envoi.nom, destinataire: { nom: String(champs.destinataire || champs.public || '').split('\n')[0] || envoi.titre } }]}
+          pieces={[{ html: envoi.html, nom_fichier: envoi.nom, destinataire: { ...envoi.dest, nom: envoi.dest?.nom || String(champs.public || '').split('\n')[0] || envoi.titre } }]}
           onEnvoye={() => { composer('envoi').catch(() => {}); }}
           onClose={() => setEnvoi(null)} />)}
     </Fenetre>

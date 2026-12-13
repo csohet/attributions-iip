@@ -62,12 +62,18 @@ r.get('/destinataires', (req, res) => {
   const out = [];
   essayer(() => db.prepare(`SELECT id, nom, prenom, sexe, adresse_mail, adresse_rue, code_postal, commune FROM professeur
       WHERE (nom || ' ' || COALESCE(prenom, '')) LIKE ? OR (COALESCE(prenom, '') || ' ' || nom) LIKE ? ORDER BY nom LIMIT 8`).all(like, like))
-    .forEach(p => out.push({ source: 'Personnel', nom: [p.prenom, String(p.nom || '').toUpperCase()].filter(Boolean).join(' '),
+    .forEach(p => out.push({ source: 'Personnel', type: 'professeur', id: p.id, nom: [p.prenom, String(p.nom || '').toUpperCase()].filter(Boolean).join(' '),
       adresse: adr ? lignesAdresse(p.adresse_rue, [p.code_postal, p.commune].filter(Boolean).join(' ')) : '', email: p.adresse_mail || '',
       civilite: civiliteDe(p.sexe), nom_famille: capitale(p.nom) }));
+  /* LES COMPTES DE LUCIE (secrétariat, direction… sans fiche de professeur) : le nom et l'adresse du compte. */
+  const dejaMail = new Set(out.map(x => String(x.email || '').toLowerCase()).filter(Boolean));
+  essayer(() => db.prepare(`SELECT id, nom_complet, email FROM utilisateur WHERE COALESCE(actif, 1) = 1 AND (nom_complet LIKE ? OR email LIKE ?)
+      ORDER BY nom_complet LIMIT 8`).all(like, like))
+    .filter(u => u.email && !dejaMail.has(String(u.email).toLowerCase()))
+    .forEach(u => out.push({ source: 'Compte Lucie', nom: u.nom_complet || u.email, adresse: '', email: u.email, civilite: '', nom_famille: '' }));
   essayer(() => db.prepare(`SELECT id, nom, prenom, sexe, email_ecole, adresse, cp, localite FROM etudiant
       WHERE COALESCE(actif, 1) = 1 AND ((nom || ' ' || COALESCE(prenom, '')) LIKE ? OR (COALESCE(prenom, '') || ' ' || nom) LIKE ?) ORDER BY nom LIMIT 8`).all(like, like))
-    .forEach(e => out.push({ source: 'Étudiant', nom: [e.prenom, String(e.nom || '').toUpperCase()].filter(Boolean).join(' '),
+    .forEach(e => out.push({ source: 'Étudiant', type: 'etudiant', id: e.id, nom: [e.prenom, String(e.nom || '').toUpperCase()].filter(Boolean).join(' '),
       adresse: adr ? lignesAdresse(e.adresse, [e.cp, e.localite].filter(Boolean).join(' ')) : '', email: e.email_ecole || '',
       civilite: civiliteDe(e.sexe), nom_famille: capitale(e.nom) }));
   essayer(() => db.prepare(`SELECT nom, service, adresse, cp, localite, contact_nom, contact_email FROM stage_lieu
