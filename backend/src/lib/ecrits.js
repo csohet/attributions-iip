@@ -108,6 +108,15 @@ const STYLES_ECRIT = `
 .ec-signe .bloc{text-align:center;min-width:55mm}
 .ec-signe img.sig{height:20mm;width:auto;display:block;margin:0 auto 1mm}
 .ec-signe img.cachet{height:26mm;width:auto}
+.cp-corps table.ec-chiffres{border-collapse:separate;border-spacing:3mm 0;margin:4mm -3mm;width:calc(100% + 6mm);break-inside:avoid}
+.cp-corps table.ec-chiffres td,.cp-corps table.ec-chiffres tr:first-child td{background:none;border:0;border-left:1.2pt solid #002855;padding:1mm 0 1mm 3mm;text-transform:none;letter-spacing:0;color:#1E2D3D;font-size:9pt;vertical-align:top}
+.cp-corps table.ec-chiffres td p{margin:0;text-align:left}
+.cp-corps table.ec-chiffres td p:first-child{font-size:18pt;font-weight:700;color:#002855;line-height:1.15}
+.cp-corps table.ec-chiffres td p+p{color:#5E6B7A;font-size:8.4pt}
+.cp-corps ol.ec-etapes{list-style:none;padding-left:0;counter-reset:etape}
+.cp-corps ol.ec-etapes>li{position:relative;padding-left:10mm;margin-bottom:3mm;counter-increment:etape;break-inside:avoid}
+.cp-corps ol.ec-etapes>li::before{content:counter(etape);position:absolute;left:0;top:0;width:6.5mm;height:6.5mm;border-radius:50%;background:#002855;color:#fff;font-weight:700;font-size:8.5pt;display:flex;align-items:center;justify-content:center}
+.cp-corps ol.ec-etapes>li::marker{content:""}
 .ec-ia{margin-top:8mm;text-align:right;font-size:8pt;color:#8A94A3;break-inside:avoid}
 `;
 

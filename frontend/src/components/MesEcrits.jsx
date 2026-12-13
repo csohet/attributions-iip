@@ -25,6 +25,19 @@ const MODELES = [
   { cle: 'circulaire', libelle: 'Circulaire', icone: IconSpeakerphone, quoi: 'Numéro, public visé, date ; le texte en sections. Peut se publier dans la Documentation.' },
   { cle: 'procedure', libelle: 'Procédure', icone: IconListNumbers, quoi: 'Objet, qui fait quoi, étapes, délais. Peut se publier dans la Documentation.' },
 ];
+/* LES ÉLÉMENTS CAMPUS : on les glisse dans le texte, ou un clic les pose au curseur. Le HTML est celui que l'éditeur et le
+   serveur connaissent (encadré = citation, classes de la liste fermée pour les chiffres et les étapes). */
+const ELEMENTS = [
+  { cle: 'encadre', libelle: 'Encadré', quoi: 'À retenir, attention',
+    html: '<blockquote><p><strong>À retenir</strong></p><p>Le texte de l’encadré.</p></blockquote><p></p>' },
+  { cle: 'chiffres', libelle: 'Chiffres clés', quoi: '2 à 4 chiffres en grand',
+    html: '<table class="ec-chiffres"><tbody><tr><td><p>1 404 h</p><p>heures dues</p></td><td><p>39</p><p>semaines de travail</p></td><td><p>13</p><p>semaines de congé</p></td></tr></tbody></table><p></p>' },
+  { cle: 'tableau', libelle: 'Tableau à bande', quoi: 'En-tête pâle, filet marine',
+    html: '<table><tbody><tr><th><p>Colonne 1</p></th><th><p>Colonne 2</p></th><th><p>Colonne 3</p></th></tr><tr><td><p></p></td><td><p></p></td><td><p></p></td></tr><tr><td><p></p></td><td><p></p></td><td><p></p></td></tr></tbody></table><p></p>' },
+  { cle: 'etapes', libelle: 'Étapes numérotées', quoi: 'Une procédure, qui fait quoi',
+    html: '<ol class="ec-etapes"><li><p><strong>Première étape</strong> — ce qu’on fait, qui le fait.</p></li><li><p><strong>Deuxième étape</strong> — …</p></li><li><p><strong>Troisième étape</strong> — …</p></li></ol><p></p>' },
+];
+
 const NATURE_DOC = { note: 'note', circulaire: 'circulaire', procedure: 'procedure' };
 const LIB = Object.fromEntries(MODELES.map(m => [m.cle, m.libelle]));
 const date = s => (s ? new Date(String(s).replace(' ', 'T') + 'Z').toLocaleDateString('fr-BE') : '');
@@ -129,6 +142,7 @@ function EditeurEcrit({ id, onFermer, onDupliquer }) {
   const [envoi, setEnvoi] = useState(null);
   const [erreur, setErreur] = useState(null);
   const sale = useRef(false);
+  const editeur = useRef(null);
 
   const composer = useCallback(async (sortie = null) => {
     const d = await json(`/api/ecrits/${id}/document`, { method: 'POST', body: JSON.stringify({ sortie }) });
@@ -235,6 +249,21 @@ function EditeurEcrit({ id, onFermer, onDupliquer }) {
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.signature} onChange={ev => modifier({ signature: ev.target.checked })} /> Signature de la direction</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.cachet} onChange={ev => modifier({ cachet: ev.target.checked })} /> Cachet de l’établissement</label>
             </>}
+            <div className="pt-2 border-t border-slate-200">
+              <div className="intertitre">Éléments Campus</div>
+              <p className="text-mention text-slate-500 m-0 mb-1.5">Glissez-les dans le texte, ou touchez-les pour les poser au curseur.</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {ELEMENTS.map(el => (
+                  <button key={el.cle} type="button" draggable
+                    onDragStart={ev => { ev.dataTransfer.setData('text/html', el.html); ev.dataTransfer.setData('text/plain', el.libelle); ev.dataTransfer.effectAllowed = 'copy'; }}
+                    onClick={() => editeur.current?.chain().focus().insertContent(el.html).run()}
+                    className="text-left rounded-champ border border-slate-200 bg-white px-2 py-1.5 hover:border-iip-blue cursor-grab active:cursor-grabbing"
+                    title={`${el.libelle} — glisser dans le texte ou toucher pour l’insérer`}>
+                    <div className="text-second font-semibold text-iip-blue">{el.libelle}</div>
+                    <div className="text-mention text-slate-500">{el.quoi}</div>
+                  </button>))}
+              </div>
+            </div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.mention_ia} onChange={ev => modifier({ mention_ia: ev.target.checked })} /> Mention « préparé avec l’aide d’une IA »</label>
             {e.sorties?.length > 0 && (
               <div className="pt-2 border-t border-slate-200">
@@ -244,7 +273,7 @@ function EditeurEcrit({ id, onFermer, onDupliquer }) {
               </div>)}
           </div>
           <div className="min-w-0 overflow-auto p-3">
-            <EditeurTexte valeur={contenu} importer={false} onChange={h => { setContenu(h); sale.current = true; setEtat('à enregistrer'); setTrace(t => t + 1); }} />
+            <EditeurTexte valeur={contenu} importer={false} onEditeur={ed => { editeur.current = ed; }} onChange={h => { setContenu(h); sale.current = true; setEtat('à enregistrer'); setTrace(t => t + 1); }} />
           </div>
           <div className="hidden xl:block border-l border-slate-200 bg-slate-100 overflow-hidden">
             <iframe title="La feuille" srcDoc={feuille} className="border-0 bg-white origin-top-left"

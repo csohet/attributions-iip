@@ -54,6 +54,8 @@ const PERMIS = {
       'width': [/^\d+(\.\d+)?(px|%)$/],
     },
   },
+  // Les éléments Campus de Mes écrits : une liste fermée de classes, rien d'autre.
+  allowedClasses: { table: ['ec-chiffres'], ol: ['ec-etapes'] },
   allowedSchemes: ['http', 'https', 'mailto'],
   transformTags: {
     // Un lien du corpus sort de Lucie : il s'ouvre ailleurs, sans donner la

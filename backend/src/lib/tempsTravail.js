@@ -602,7 +602,7 @@ export { JOURS };
  * les totaux de l'année face au dû. `heures` faux : les statuts seuls (ce que voit une personne désignée des autres). */
 export function anneeEquipe(annee, { heures = true } = {}) {
   const semaines = semainesDeLAnnee(annee);
-  const gens = db.prepare(`SELECT p.utilisateur_id AS id, p.fraction, p.formule, lucie_nom_compte(u.nom_complet, u.email) AS nom, u.email FROM tt_personne p
+  const gens = db.prepare(`SELECT p.utilisateur_id AS id, p.fraction, p.formule, p.semaine_type, lucie_nom_compte(u.nom_complet, u.email) AS nom, u.email FROM tt_personne p
     JOIN utilisateur u ON u.id = p.utilisateur_id WHERE p.actif = 1 ORDER BY nom`).all();
   const fin = plusJours(semaines[51], 6);
   const personnes = gens.map(g => {
@@ -623,7 +623,10 @@ export function anneeEquipe(annee, { heures = true } = {}) {
     });
     const travail = lignes.filter(x => x.statut === 'travail').length;
     const du = Math.round(REGLES.hebdo * g.fraction) * (52 - REGLES.congesAnnuels);
-    const out = { id: g.id, nom: g.nom, email: g.email, formule: g.formule, fraction: g.fraction, genere: sem.size > 0, semaines: lignes };
+    let type = null; try { type = JSON.parse(g.semaine_type || 'null'); } catch { type = null; }
+    const horaire = Array.isArray(type) && type.length === 7 ? type : modeleSemaine(g.formule, Number(g.fraction) || 1);
+    const out = { id: g.id, nom: g.nom, email: g.email, formule: g.formule, fraction: g.fraction, genere: sem.size > 0, semaines: lignes,
+      horaire, horaire_propre: Array.isArray(type) && type.length === 7 };
     if (heures) Object.assign(out, { du, prevu: lignes.reduce((t, x) => t + x.prevu, 0), reel: lignes.reduce((t, x) => t + x.reel, 0), recup: sem.size ? recuperation(g.id, annee) : null });
     return out;
   });
