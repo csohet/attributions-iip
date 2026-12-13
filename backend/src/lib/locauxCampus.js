@@ -27,6 +27,10 @@ export function migrerLocauxCampus() {
       cle TEXT PRIMARY KEY,
       mat TEXT, dip TEXT, places INTEGER, type TEXT, equipements TEXT, meme_salle INTEGER NOT NULL DEFAULT 0,
       batiment TEXT, pmr INTEGER NOT NULL DEFAULT 0, note TEXT, maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')));
+    -- LE RATTACHEMENT D'UNE FORMATION DE L'EXPORT À SA SECTION (« ERGO BA », « ERGO B2 » → Ergothérapie), posé à la main dans l'éditeur
+    -- visuel de l'étape « Les cours » ; il l'emporte sur la lecture automatique des sigles.
+    CREATE TABLE IF NOT EXISTS campus_formation (
+      libelle TEXT PRIMARY KEY, section TEXT NOT NULL, maj_par TEXT, maj_le TEXT DEFAULT (datetime('now')));
   `);
 }
 
@@ -100,6 +104,23 @@ export function poserLocal(nom, c, par) {
     pmr = excluded.pmr, note = excluded.note, actif = excluded.actif, maj_par = excluded.maj_par, maj_le = excluded.maj_le`)
     .run(nom, f.batiment, f.etage, f.places, f.type, f.equipements, f.pmr, f.note, f.actif, par);
   rafraichir();
+}
+
+const cleFormation = l => String(l || '').trim().toLowerCase().replace(/\s+/g, ' ');
+/** Les rattachements posés : { libellé normalisé : section }. */
+export function rattachements() {
+  const o = {};
+  for (const r of essai(() => db.prepare('SELECT libelle, section FROM campus_formation').all(), [])) o[r.libelle] = r.section;
+  return o;
+}
+/** Rattacher une formation de l'export à une section ; sans section, le rattachement est retiré (la lecture automatique revient). */
+export function poserRattachement(libelle, section, par) {
+  const l = cleFormation(libelle); if (!l) throw refus('Quelle formation ?');
+  const s = String(section || '').trim();
+  if (!s) { db.prepare('DELETE FROM campus_formation WHERE libelle = ?').run(l); return; }
+  if (s.length > 80) throw refus('Nom de section trop long.');
+  db.prepare(`INSERT INTO campus_formation (libelle, section, maj_par, maj_le) VALUES (?,?,?,datetime('now'))
+    ON CONFLICT(libelle) DO UPDATE SET section = excluded.section, maj_par = excluded.maj_par, maj_le = excluded.maj_le`).run(l, s, par);
 }
 
 /** Les besoins posés, par clé de cours. */
