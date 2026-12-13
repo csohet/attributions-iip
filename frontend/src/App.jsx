@@ -801,7 +801,7 @@ function ProtectedLayout({ children }) {
                   </LigneOutil>)}
                 <LigneOutil libelle="Thème"><ChoixTheme /></LigneOutil>
                 <hr className="my-1 border-slate-100" />
-                <LigneOutil libelle="Mon compte — vérification en deux temps">
+                <LigneOutil libelle="Mon compte — sécurité, notifications, signature">
                   <button onClick={() => setCompteOuvert(true)} aria-label="Mon compte" className="objet-barre objet-barre-icone"><IconShieldLock size={16} /></button>
                 </LigneOutil>
                 <LigneOutil libelle="Se déconnecter">
@@ -830,7 +830,7 @@ function ProtectedLayout({ children }) {
                   vaut pour la personne et non pour l'écran n'a rien à faire
                   dans un rail qui change à chaque clic. */}
               {compacte && (<>
-                <button onClick={() => setCompteOuvert(true)} title="Mon compte — vérification en deux temps" aria-label="Mon compte" className="objet-barre objet-barre-icone"><IconShieldLock size={16} /></button>
+                <button onClick={() => setCompteOuvert(true)} title="Mon compte — sécurité, notifications, signature" aria-label="Mon compte" className="objet-barre objet-barre-icone"><IconShieldLock size={16} /></button>
                 <button onClick={() => { oublierPlafonds(); api.logout(); navigate('/login'); }} title="Se déconnecter" aria-label="Se déconnecter" className="objet-barre objet-barre-icone"><IconLogout size={16} /></button>
               </>)}
             </span>

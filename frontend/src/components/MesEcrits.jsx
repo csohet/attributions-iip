@@ -374,7 +374,7 @@ function ReglagesEcrit({ modele, champs, modifier, direction, onFermer, premiere
                 : typeof t === 'number' ? <textarea rows={t} className="controle w-full !h-auto py-1.5" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} data-reponses={`ecrit.${k}`} />
                 : <input className="controle w-full" value={champs[k] || ''} onChange={ev => modifier({ [k]: ev.target.value })} />}
             </label>))}
-          {modele === 'courrier' && <p className="text-mention text-slate-500 m-0">Signataire donné par Lucie : le directeur s’il a écrit ou validé le courrier, sinon « Le service administratif ».</p>}
+          {modele === 'courrier' && <p className="text-mention text-slate-500 m-0">Signataire donné par Lucie : le directeur ou la direction adjointe s’il a écrit ou validé le courrier, sinon « Le service administratif ».</p>}
           {modele === 'courrier' && direction && <>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.signature} onChange={ev => modifier({ signature: ev.target.checked })} /> Ma signature manuscrite</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!champs.cachet} onChange={ev => modifier({ cachet: ev.target.checked })} /> Cachet de l’établissement</label>
@@ -432,6 +432,14 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
     } catch (err) { sale.current = true; setEtat(''); setErreur(err.message); }
   }, [id, champs, contenu]);
   useEnregistrementAuto(trace, { pret: !!e, enregistrer, delai: 1200 });
+  /* LA COLONNE DU LOGO (« Ilya Prigogine ») : 19 % à 100 % de sa largeur, logo de 15 mm de haut — comme le PDF. */
+  const [colonne, setColonne] = useState({ decalage: 5, largeur: 21.2 });
+  useEffect(() => {
+    if (!ident.logo) return;
+    const im = new Image();
+    im.onload = () => { const l = im.naturalHeight ? 15 * im.naturalWidth / im.naturalHeight : 26.2; setColonne({ decalage: Math.round(l * 1.9) / 10, largeur: Math.round(l * 8.1) / 10 }); };
+    im.src = ident.logo;
+  }, [ident.logo]);
   /* LE QR DE RÉPONSE (courrier) : la bonne adresse, la référence, qui a écrit et quand — calculés par Lucie. */
   const [qr, setQr] = useState('');
   useEffect(() => {
@@ -445,7 +453,7 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
       const r = await json(`/api/ecrits/${id}/${oui ? 'valider' : 'devalider'}`, { method: 'POST', body: '{}' });
       const x = await json(`/api/ecrits/${id}`);
       setE(x); setChamps(x.champs || {});
-      informer(oui ? '✓ Validé : l’écrit porte votre nom et votre signature.' : 'Validation retirée : l’écrit est signé par le service administratif.');
+      informer(oui ? `✓ Validé : l’écrit porte votre nom et votre signature${x.signature?.a_une_image ? '' : ' (déposez votre signature manuscrite dans Mon compte)'}.` : 'Validation retirée : l’écrit est signé par le service administratif.');
       return r;
     } catch (err) { setErreur(err.message); return null; }
   }
@@ -567,10 +575,11 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
         {e?.signature && (m === 'courrier' || m === 'note') && (
           <span className="text-second flex-none inline-flex items-center gap-1.5" style={{ color: e.signature.direction ? 'var(--c-reussi)' : e.signature.perimee ? 'var(--c-attente)' : undefined }}>
             <IconSignature size={15} />
-            {e.signature.ecrit_par_directeur ? `Signé : ${e.signature.signataire}`
-              : e.signature.valide ? `Validé par ${e.signature.valide.par || 'le directeur'}`
+            {e.signature.ecrit_par_directeur ? `Signé : ${e.signature.signataire}, ${e.signature.qualite}`
+              : e.signature.valide ? `Validé par ${e.signature.signataire}, ${e.signature.qualite}`
               : e.signature.perimee ? 'Validation tombée (texte modifié) : signé « Le service administratif »'
               : 'Signé : « Le service administratif »'}
+            {e.signature.direction && !e.signature.a_une_image && <span className="text-mention" style={{ color: 'var(--c-attente)' }}>· sans signature manuscrite (à déposer dans Mon compte)</span>}
             {e.peut_valider && !e.signature.ecrit_par_directeur && (e.signature.valide
               ? <button type="button" className="bouton !h-7" onClick={() => valider(false)}>Retirer ma validation</button>
               : <button type="button" className="bouton bouton-fort !h-7" onClick={() => valider(true)}>Valider à mon nom</button>)}
@@ -622,14 +631,20 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
                     <span className="text-[9px] uppercase tracking-widest text-slate-600">Saut de page · page {k + 2}</span></div>}
                 </div>))}
               <div className="flex items-center justify-between mb-8">
-                {ident.logo ? <img src={ident.logo} alt="" style={{ height: '15mm' }} /> : <span />}
+                {/* « LA DIRECTION » SOUS LE LOGO : un courrier écrit ou validé par la direction (Lucie en décide). */}
+                {m === 'courrier' && e.signature?.direction && ident.logo
+                  ? <div className="inline-block flex-none"><img src={ident.logo} alt="" className="block" style={{ height: '15mm', width: 'auto' }} />
+                    <div className="flex items-center gap-1.5 whitespace-nowrap" style={{ width: 0, minWidth: '81%', marginLeft: '19%', marginTop: '1.4mm', fontSize: '10.4px', fontWeight: 500, letterSpacing: '.02em', color: '#16406A' }}>
+                      La Direction<span className="flex-1" style={{ minWidth: '2mm', borderTop: '0.8px solid #16406A' }} /></div></div>
+                  : ident.logo ? <img src={ident.logo} alt="" style={{ height: '15mm' }} /> : <span />}
                 <div className="text-right text-[9px] font-bold uppercase leading-relaxed" style={{ letterSpacing: '1.6px', color: '#5B6B82' }}>Communauté française de Belgique<br />Enseignement pour adultes</div>
               </div>
               {m === 'courrier' ? <>
-                {/* LE QR À GAUCHE, À LA HAUTEUR DU DESTINATAIRE. */}
+                {/* LE QR DANS LA COLONNE DU LOGO (« Ilya Prigogine », du I au e), « Répondre » au filet fin. */}
                 <div className="flex items-start mb-8">
-                  {qr && <div className="flex-none text-[9px] font-semibold leading-tight text-center" style={{ width: '18mm', color: '#16406A' }}>
-                    <img src={qr} alt="QR de réponse" className="block mb-0.5" style={{ width: '18mm', height: '18mm' }} />Répondre</div>}
+                  {qr && <div className="flex-none leading-tight" style={{ marginLeft: `${colonne.decalage}mm`, width: `${colonne.largeur}mm`, fontSize: '10.4px', fontWeight: 500, letterSpacing: '.02em', color: '#16406A' }}>
+                    <img src={qr} alt="QR de réponse" className="block" style={{ width: `${colonne.largeur}mm`, height: `${colonne.largeur}mm`, marginBottom: '1.2mm' }} />
+                    <span className="flex items-center gap-1.5 whitespace-nowrap">Répondre<span className="flex-1" style={{ minWidth: '2mm', borderTop: '0.8px solid #16406A' }} /></span></div>}
                   <div className={`ml-auto w-[48%] text-[13px] whitespace-pre-line ${zone}`} onClick={() => setReglages(true)}>{champs.destinataire || vide('Destinataire — cliquez pour le choisir')}</div>
                 </div>
                 <div className={`text-right text-[13px] mb-4 ${zone}`} onClick={() => setReglages(true)}>{champs.lieu}{champs.lieu && champs.date ? ', le ' : ''}{dateLongue(champs.date)}</div>
@@ -651,9 +666,9 @@ function EditeurEcrit({ id, regler = false, onFermer, onDupliquer }) {
                 <textarea rows={2} className="w-full text-[13px] mt-2 bg-transparent outline-none border-0 p-0 resize-none" value={champs.salutation || ''} onChange={ev => modifier({ salutation: ev.target.value })}
                   placeholder="Formule de salutation" data-reponses="ecrit.salutation" />
                 <div className={`flex justify-end items-end gap-4 mt-6 ${zone}`} onClick={() => setReglages(true)}>
-                  {champs.cachet && e.signature?.direction && ident.cachet && <img src={ident.cachet} alt="" style={{ height: '26mm' }} />}
+                  {champs.cachet && e.signature?.directeur && ident.cachet && <img src={ident.cachet} alt="" style={{ height: '26mm' }} />}
                   <div className="text-center text-[13px] min-w-[55mm]">
-                    {champs.signature !== false && e.signature?.direction && ident.signature ? <img src={ident.signature} alt="" className="mx-auto" style={{ height: '20mm' }} /> : <div style={{ height: '16mm' }} />}
+                    {champs.signature !== false && e.signature?.direction && e.signature?.image ? <img src={e.signature.image} alt="" className="mx-auto" style={{ height: '20mm', mixBlendMode: 'multiply' }} /> : <div style={{ height: '16mm' }} />}
                     <b>{e.signature?.signataire}</b>{e.signature?.qualite && <><br />{e.signature.qualite}</>}
                   </div>
                 </div>

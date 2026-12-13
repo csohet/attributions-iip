@@ -12,7 +12,7 @@ import { identiteEtablissement } from './config.js';
 import { piedBalisage } from '../lib/document.js';
 import { logoCourant } from '../lib/identite.js';
 import { MODELES, migrerEcrits, peutEcrire, estDirection, champsInitiaux, contenuInitial, composerEcrit, noterSortie, ecritEnWord,
-  estLeDirecteur, signatureEffective, empreinteEcrit, lienReponse } from '../lib/ecrits.js';
+  estLeDirecteur, estSignataire, signataireDe, imageSignature, signatureEffective, empreinteEcrit, lienReponse } from '../lib/ecrits.js';
 
 migrerEcrits(db);
 const r = Router();
@@ -266,6 +266,33 @@ r.post('/', (req, res) => {
   res.status(201).json({ id: info.lastInsertRowid });
 });
 
+/* ── MA SIGNATURE (Mon compte) : importée (PNG, JPG) ou tracée à la main. Pour le directeur et la direction adjointe. ── */
+r.get('/ma-signature', (req, res) => {
+  const sig = signataireDe(req.user);
+  if (!sig) return res.json({ peut: false });
+  const row = db.prepare('SELECT image, source, qualite, modifie_le FROM utilisateur_signature WHERE utilisateur_id = ?').get(req.user.id) || {};
+  res.json({ peut: true, nom: sig.nom, qualite: sig.qualite, image: row.image || null, source: row.source || null, modifie_le: row.modifie_le || null,
+    defaut_etablissement: sig.directeur && !row.image });
+});
+r.put('/ma-signature', express_json_large, (req, res) => {
+  if (!signataireDe(req.user)) return res.status(403).json({ error: 'Seuls le directeur et la direction adjointe déposent une signature.' });
+  const image = String(req.body?.image || '');
+  const ex = db.prepare('SELECT image FROM utilisateur_signature WHERE utilisateur_id = ?').get(req.user.id);
+  const qualite = String(req.body?.qualite ?? '').trim().slice(0, 80) || null;
+  if (!image && !ex) return res.status(400).json({ error: 'Aucune signature : importez une image ou tracez-la.' });
+  if (image && !/^data:image\/(png|jpe?g);base64,[A-Za-z0-9+/=]+$/.test(image)) return res.status(400).json({ error: 'Image PNG ou JPG attendue.' });
+  if (image.length > 1_500_000) return res.status(400).json({ error: 'Image trop lourde (1 Mo au plus).' });
+  const source = ['import', 'manuscrit'].includes(req.body?.source) ? req.body.source : 'import';
+  if (ex) db.prepare(`UPDATE utilisateur_signature SET image = COALESCE(?, image), source = CASE WHEN ? IS NULL THEN source ELSE ? END, qualite = ?, modifie_le = datetime('now') WHERE utilisateur_id = ?`)
+    .run(image || null, image || null, source, qualite, req.user.id);
+  else db.prepare('INSERT INTO utilisateur_signature (utilisateur_id, image, source, qualite) VALUES (?,?,?,?)').run(req.user.id, image, source, qualite);
+  res.json({ ok: true });
+});
+r.delete('/ma-signature', (req, res) => {
+  db.prepare('DELETE FROM utilisateur_signature WHERE utilisateur_id = ?').run(req.user.id);
+  res.json({ ok: true });
+});
+
 r.get('/:id', (req, res) => {
   const e = ecritDe(req);
   if (!e) return res.status(404).json({ error: 'Écrit introuvable.' });
@@ -273,7 +300,7 @@ r.get('/:id', (req, res) => {
   const id = identiteEtablissement();
   const eff = signatureEffective(e);
   res.json({ ...e, champs: JSON.parse(e.champs || '{}'), sorties, direction: estDirection(req.user),
-    signature: eff, peut_valider: estLeDirecteur(req.user), lien_reponse: e.modele === 'courrier' ? lienReponse(e, eff) : null,
+    signature: { ...eff, image: eff.direction ? imageSignature({ id: eff.signataire_id, directeur: eff.directeur }) : null }, peut_valider: estSignataire(req.user), lien_reponse: e.modele === 'courrier' ? lienReponse(e, eff) : null,
     pied: [id.nom || 'Institut Ilya Prigogine', String(id.adresse || '').replace(/\n/g, ', ')].filter(Boolean).join(' · '),
     pied_html: piedBalisage(logoCourant()) });
 });
@@ -291,20 +318,21 @@ r.put('/:id', (req, res) => {
     }
   }
   /* Signature et cachet : seul le directeur les pose ou les retire. Pour les autres, ils restent ce qu'ils étaient. */
-  if (!estLeDirecteur(req.user)) { const avant = JSON.parse(e.champs || '{}'); champs.signature = !!avant.signature; champs.cachet = !!avant.cachet; }
+  if (!estSignataire(req.user)) { const avant = JSON.parse(e.champs || '{}'); champs.signature = !!avant.signature; champs.cachet = !!avant.cachet; }
+  else if (!estLeDirecteur(req.user)) { champs.cachet = !!JSON.parse(e.champs || '{}').cachet; }   // le cachet reste au directeur
   const contenu = req.body?.contenu !== undefined ? assainir(String(req.body.contenu)) : e.contenu;
   db.prepare(`UPDATE ecrit SET titre = ?, champs = ?, contenu = ?, modifie_le = datetime('now') WHERE id = ?`)
     .run(titre, JSON.stringify(champs), contenu, e.id);
   const apres = db.prepare('SELECT * FROM ecrit WHERE id = ?').get(e.id);
   const eff = signatureEffective(apres);
-  res.json({ ok: true, modifie_le: apres.modifie_le, signature: eff, lien_reponse: apres.modele === 'courrier' ? lienReponse(apres, eff) : null });
+  res.json({ ok: true, modifie_le: apres.modifie_le, signature: { ...eff, image: eff.direction ? imageSignature({ id: eff.signataire_id, directeur: eff.directeur }) : null }, lien_reponse: apres.modele === 'courrier' ? lienReponse(apres, eff) : null });
 });
 
 /* UN BLOC DE DONNÉES DE LUCIE, calculé pour l'écran (la feuille montre ce que la sortie portera). */
 /* LE DIRECTEUR VALIDE : son nom et sa signature passent sur l'écrit tel qu'il est maintenant. Un mot changé après, et
    l'écrit revient au service administratif jusqu'à une nouvelle validation. */
 r.post('/:id/valider', (req, res) => {
-  if (!estLeDirecteur(req.user)) return res.status(403).json({ error: 'Seul le directeur valide un écrit à son nom.' });
+  if (!estSignataire(req.user)) return res.status(403).json({ error: 'Seuls le directeur et la direction adjointe valident un écrit à leur nom.' });
   const e = ecritDe(req);
   if (!e) return res.status(404).json({ error: 'Écrit introuvable.' });
   const champs = JSON.parse(e.champs || '{}');
@@ -316,9 +344,11 @@ r.post('/:id/valider', (req, res) => {
   res.json({ ok: true, signature: signatureEffective(db.prepare('SELECT * FROM ecrit WHERE id = ?').get(e.id)) });
 });
 r.post('/:id/devalider', (req, res) => {
-  if (!estLeDirecteur(req.user)) return res.status(403).json({ error: 'Seul le directeur retire sa validation.' });
+  if (!estSignataire(req.user)) return res.status(403).json({ error: 'Seuls le directeur et la direction adjointe retirent une validation.' });
   const e = ecritDe(req);
   if (!e) return res.status(404).json({ error: 'Écrit introuvable.' });
+  /* On retire sa propre validation ; le directeur peut retirer celle de la direction adjointe. */
+  if (e.valide_par_id && e.valide_par_id !== req.user.id && !estLeDirecteur(req.user)) return res.status(403).json({ error: 'Cette validation n’est pas la vôtre.' });
   db.prepare('UPDATE ecrit SET valide_par_id = NULL, valide_par_nom = NULL, valide_le = NULL, valide_empreinte = NULL WHERE id = ?').run(e.id);
   res.json({ ok: true, signature: signatureEffective({ ...e, valide_le: null }) });
 });

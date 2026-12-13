@@ -2,7 +2,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // MonCompte.jsx — Ce que chacun règle sur son propre accès.
 //
-// Aujourd'hui : le second facteur, et lui seul. L'écran est nommé « Mon
+// Le second facteur, les notifications et, pour le directeur et la direction adjointe, la signature manuscrite. L'écran est nommé « Mon
 // compte » plutôt que « Second facteur » parce que le mot de passe et la
 // signature y viendront, et qu'une fenêtre qu'il faut renommer à chaque
 // ajout finit par s'appeler « Divers ».
@@ -15,6 +15,7 @@ import {
 import { Fenetre, GroupeFenetre, BoutonFenetre } from './ui.jsx';
 import { api, authHeaders } from '../lib/api.js';
 import NotifsTelephone from './NotifsTelephone.jsx';
+import MaSignature from './MaSignature.jsx';
 
 /**
  * Le QR, dessiné dans un <canvas> par la bibliothèque, à partir de la SEULE
@@ -240,7 +241,7 @@ export default function MonCompte({ onFermer }) {
 
   return (
     <Fenetre icone={actif ? IconShieldCheck : IconShieldLock}
-      titre="Mon compte" sous="Vérification en deux temps"
+      titre="Mon compte" sous="Sécurité, notifications, signature"
       large="moyenne" pied={pied} onFermer={onFermer}>
 
       {erreur && (
@@ -421,6 +422,8 @@ export default function MonCompte({ onFermer }) {
 
       {/* LES NOTIFICATIONS SUR LE TÉLÉPHONE */}
       {phase === 'repos' && <div className="mt-4"><NotifsTelephone base="/api/push" entetes={() => authHeaders()} /></div>}
+      {/* MA SIGNATURE : le directeur et la direction adjointe seulement (le serveur décide). */}
+      {phase === 'repos' && <div className="mt-4"><MaSignature /></div>}
     </Fenetre>
   );
 }
