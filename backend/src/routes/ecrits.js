@@ -40,6 +40,12 @@ db.exec(`CREATE TABLE IF NOT EXISTS ecrit_contact (
     email TEXT,
     source TEXT NOT NULL DEFAULT 'main',
     cree_le TEXT DEFAULT (datetime('now')))`);
+for (const c of ['civilite TEXT', 'nom_famille TEXT']) { try { db.exec(`ALTER TABLE ecrit_contact ADD COLUMN ${c}`); } catch { /* déjà là */ } }
+/* La civilité et le nom de famille servent la formule d'appel (« Chère Madame Dupont, ») et la salutation. */
+const civiliteDe = sexe => ({ F: 'Madame', M: 'Monsieur' })[String(sexe || '').trim().toUpperCase()] || '';
+const capitale = n => String(n || '').trim().toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const civiliteLue = t => (/^(mme|madame|mlle|mademoiselle|female|femme|f)\b\.?$/i.test(String(t || '').trim()) ? 'Madame'
+  : /^(m|mr|monsieur|male|homme)\b\.?$/i.test(String(t || '').trim()) ? 'Monsieur' : '');
 const VOIT_ADRESSES = ['admin', 'directeur', 'directeur_adjoint', 'secretariat', 'editeur'];
 const lignesAdresse = (...l) => l.map(x => String(x || '').trim()).filter(Boolean).join('\n');
 const essayer = f => { try { return f(); } catch { return []; } };
@@ -50,21 +56,24 @@ r.get('/destinataires', (req, res) => {
   const like = `%${q.replace(/[%_]/g, '')}%`;
   const adr = VOIT_ADRESSES.includes(req.user.role);
   const out = [];
-  essayer(() => db.prepare(`SELECT id, nom, prenom, adresse_mail, adresse_rue, code_postal, commune FROM professeur
+  essayer(() => db.prepare(`SELECT id, nom, prenom, sexe, adresse_mail, adresse_rue, code_postal, commune FROM professeur
       WHERE (nom || ' ' || COALESCE(prenom, '')) LIKE ? OR (COALESCE(prenom, '') || ' ' || nom) LIKE ? ORDER BY nom LIMIT 8`).all(like, like))
     .forEach(p => out.push({ source: 'Personnel', nom: [p.prenom, String(p.nom || '').toUpperCase()].filter(Boolean).join(' '),
-      adresse: adr ? lignesAdresse(p.adresse_rue, [p.code_postal, p.commune].filter(Boolean).join(' ')) : '', email: p.adresse_mail || '' }));
-  essayer(() => db.prepare(`SELECT id, nom, prenom, email_ecole, adresse, cp, localite FROM etudiant
+      adresse: adr ? lignesAdresse(p.adresse_rue, [p.code_postal, p.commune].filter(Boolean).join(' ')) : '', email: p.adresse_mail || '',
+      civilite: civiliteDe(p.sexe), nom_famille: capitale(p.nom) }));
+  essayer(() => db.prepare(`SELECT id, nom, prenom, sexe, email_ecole, adresse, cp, localite FROM etudiant
       WHERE COALESCE(actif, 1) = 1 AND ((nom || ' ' || COALESCE(prenom, '')) LIKE ? OR (COALESCE(prenom, '') || ' ' || nom) LIKE ?) ORDER BY nom LIMIT 8`).all(like, like))
     .forEach(e => out.push({ source: 'Étudiant', nom: [e.prenom, String(e.nom || '').toUpperCase()].filter(Boolean).join(' '),
-      adresse: adr ? lignesAdresse(e.adresse, [e.cp, e.localite].filter(Boolean).join(' ')) : '', email: e.email_ecole || '' }));
+      adresse: adr ? lignesAdresse(e.adresse, [e.cp, e.localite].filter(Boolean).join(' ')) : '', email: e.email_ecole || '',
+      civilite: civiliteDe(e.sexe), nom_famille: capitale(e.nom) }));
   essayer(() => db.prepare(`SELECT nom, service, adresse, cp, localite, contact_nom, contact_email FROM stage_lieu
       WHERE COALESCE(actif, 1) = 1 AND (nom LIKE ? OR COALESCE(contact_nom, '') LIKE ?) ORDER BY nom LIMIT 8`).all(like, like))
     .forEach(l => out.push({ source: 'Lieu de stage', nom: lignesAdresse(l.contact_nom, l.nom, l.service),
       adresse: lignesAdresse(l.adresse, [l.cp, l.localite].filter(Boolean).join(' ')), email: l.contact_email || '' }));
   essayer(() => db.prepare(`SELECT * FROM ecrit_contact WHERE proprietaire_id = ? AND (nom LIKE ? OR COALESCE(organisation, '') LIKE ? OR COALESCE(email, '') LIKE ?)
       ORDER BY nom LIMIT 12`).all(req.user.id, like, like, like))
-    .forEach(c => out.push({ source: 'Mon carnet', id: c.id, nom: lignesAdresse(c.nom, c.organisation), adresse: c.adresse || '', email: c.email || '' }));
+    .forEach(c => out.push({ source: 'Mon carnet', id: c.id, nom: lignesAdresse(c.civilite ? `${c.civilite} ${c.nom}` : c.nom, c.organisation), adresse: c.adresse || '', email: c.email || '',
+      civilite: c.civilite || '', nom_famille: c.nom_famille || '' }));
   res.json(out);
 });
 
@@ -77,13 +86,15 @@ r.get('/publics', (req, res) => {
   res.json(l);
 });
 
-r.get('/carnet', (req, res) => res.json(db.prepare('SELECT id, nom, organisation, adresse, email, source FROM ecrit_contact WHERE proprietaire_id = ? ORDER BY nom').all(req.user.id)));
+r.get('/carnet', (req, res) => res.json(db.prepare('SELECT id, nom, organisation, adresse, email, source, civilite, nom_famille FROM ecrit_contact WHERE proprietaire_id = ? ORDER BY nom').all(req.user.id)));
 r.post('/carnet', (req, res) => {
   const nom = String(req.body?.nom || '').trim().slice(0, 200);
   if (!nom) return res.status(400).json({ error: 'Le nom est obligatoire.' });
   const t = k => String(req.body?.[k] || '').trim().slice(0, 1000) || null;
-  const info = db.prepare('INSERT INTO ecrit_contact (proprietaire_id, nom, organisation, adresse, email, source) VALUES (?,?,?,?,?,?)')
-    .run(req.user.id, nom, t('organisation'), t('adresse'), t('email'), 'main');
+  const civ = ['Madame', 'Monsieur'].includes(req.body?.civilite) ? req.body.civilite : null;
+  const famille = t('nom_famille') || nom.split(/\s+/).slice(-1)[0];
+  const info = db.prepare('INSERT INTO ecrit_contact (proprietaire_id, nom, organisation, adresse, email, source, civilite, nom_famille) VALUES (?,?,?,?,?,?,?,?)')
+    .run(req.user.id, nom, t('organisation'), t('adresse'), t('email'), 'main', civ, famille);
   res.status(201).json({ id: info.lastInsertRowid });
 });
 r.delete('/carnet/:cid', (req, res) => {
@@ -114,6 +125,7 @@ const COLONNES = {
   societe: /^(company|société|societe|entreprise)$/i, email: /^(e-?mail( address)?|adresse de messagerie|adresse e-?mail|courrier électronique)$/i,
   rue: /^(business street|rue \(bureau\)|rue \(professionnelle\)|adresse \(bureau\))$/i, ville: /^(business city|ville \(bureau\)|ville \(professionnelle\))$/i,
   cp: /^(business postal code|code postal \(bureau\)|code postal \(professionnel\))$/i, pays: /^(business country\/region|pays\/région \(bureau\)|pays \(bureau\))$/i,
+  titre: /^(title|titre|civilité|civilite)$/i, sexe: /^(gender|sexe)$/i,
   rueP: /^(home street|rue \(domicile\))$/i, villeP: /^(home city|ville \(domicile\))$/i, cpP: /^(home postal code|code postal \(domicile\))$/i,
 };
 r.post('/carnet/outlook', express_json_large, (req, res) => {
@@ -134,11 +146,12 @@ r.post('/carnet/outlook', express_json_large, (req, res) => {
     existants.add(k);
     const rue = v(l, 'rue') || v(l, 'rueP'), cp = v(l, 'cp') || v(l, 'cpP'), ville = v(l, 'ville') || v(l, 'villeP');
     nouveaux.push({ nom: nom.slice(0, 200), organisation: v(l, 'societe') || null, email: email || null,
+      civilite: civiliteLue(v(l, 'titre')) || civiliteLue(v(l, 'sexe')) || null, nom_famille: v(l, 'nom') || nom.split(/\s+/).slice(-1)[0],
       adresse: lignesAdresse(rue, [cp, ville].filter(Boolean).join(' '), v(l, 'pays') && !/belgi/i.test(v(l, 'pays')) ? v(l, 'pays') : '') || null });
   }
   if (req.body?.ecrire) {
-    const ins = db.prepare('INSERT INTO ecrit_contact (proprietaire_id, nom, organisation, adresse, email, source) VALUES (?,?,?,?,?,?)');
-    db.transaction(() => { for (const c of nouveaux) ins.run(req.user.id, c.nom, c.organisation, c.adresse, c.email, 'outlook'); })();
+    const ins = db.prepare('INSERT INTO ecrit_contact (proprietaire_id, nom, organisation, adresse, email, source, civilite, nom_famille) VALUES (?,?,?,?,?,?,?,?)');
+    db.transaction(() => { for (const c of nouveaux) ins.run(req.user.id, c.nom, c.organisation, c.adresse, c.email, 'outlook', c.civilite, c.nom_famille); })();
   }
   res.json({ nouveaux: nouveaux.length, doublons, apercu: nouveaux.slice(0, 5), ecrit: !!req.body?.ecrire });
 });

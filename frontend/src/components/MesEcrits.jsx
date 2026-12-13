@@ -136,6 +136,17 @@ const CHAMPS = {
 const POUR_QUI = { courrier: ['destinataire', 'Destinataire et adresse'], note: ['destinataire', 'Destinataire'], circulaire: ['public', 'Public visé'], procedure: ['public', 'Pour qui'] };
 const dateLongue = iso => (/^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? new Date(`${iso}T12:00:00`).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' }) : String(iso || ''));
 
+/* LA FORMULE D'APPEL ET LA SALUTATION suivent la personne choisie : « Chère Madame Dupont, » et « … agréer, Madame, … ».
+   Sans civilité connue, on revient à « Madame, Monsieur, ». La salutation garde le texte de l'auteur : seule l'adresse change. */
+const ADRESSES = /(Madame, Monsieur|Monsieur, Madame|Madame|Monsieur|Mesdames, Messieurs)(?=,)/;
+function formules(champs, civilite, nomFamille) {
+  const qui = civilite || 'Madame, Monsieur';
+  const appel = civilite ? `${civilite === 'Madame' ? 'Chère' : 'Cher'} ${civilite}${nomFamille ? ` ${nomFamille}` : ''},` : 'Madame, Monsieur,';
+  const sal = champs.salutation || '';
+  return { appel, civilite: civilite || '', dest_nom: nomFamille || '',
+    salutation: ADRESSES.test(sal) ? sal.replace(ADRESSES, qui) : `Je vous prie d’agréer, ${qui}, l’expression de mes salutations distinguées.` };
+}
+
 /* ── POUR QUI : chercher dans Lucie, dans son carnet, ou choisir un public ─────────────────────────────────────── */
 function ChoixDestinataire({ modele, valeur, onChoisir }) {
   const [onglet, setOnglet] = useState(POUR_QUI[modele][0] === 'public' ? 'publics' : 'chercher');
@@ -152,7 +163,7 @@ function ChoixDestinataire({ modele, valeur, onChoisir }) {
     const t = setTimeout(() => json(`/api/ecrits/destinataires?q=${encodeURIComponent(q.trim())}`).then(setRes).catch(() => setRes([])), 250);
     return () => clearTimeout(t);
   }, [q]);
-  const poser = d => onChoisir([d.nom, d.adresse].filter(Boolean).join('\n'));
+  const poser = d => onChoisir([d.nom, d.adresse].filter(Boolean).join('\n'), d);
   async function importer(f) {
     if (!f) return;
     const csv = await f.text();
@@ -164,7 +175,7 @@ function ChoixDestinataire({ modele, valeur, onChoisir }) {
     catch (e) { informer(`⚠ ${e.message}`); }
   }
   async function ajouter() {
-    try { await json('/api/ecrits/carnet', { method: 'POST', body: JSON.stringify(nouveau) }); poser({ nom: [nouveau.nom, nouveau.organisation].filter(Boolean).join('\n'), adresse: nouveau.adresse }); setNouveau(null); lireCarnet(); }
+    try { await json('/api/ecrits/carnet', { method: 'POST', body: JSON.stringify(nouveau) }); poser({ nom: [nouveau.civilite ? `${nouveau.civilite} ${nouveau.nom}` : nouveau.nom, nouveau.organisation].filter(Boolean).join('\n'), adresse: nouveau.adresse, civilite: nouveau.civilite, nom_famille: nouveau.nom.trim().split(/\s+/).slice(-1)[0] }); setNouveau(null); lireCarnet(); }
     catch (e) { informer(`⚠ ${e.message}`); }
   }
   const ligne = (d, droite = null, k = undefined) => (
@@ -187,9 +198,10 @@ function ChoixDestinataire({ modele, valeur, onChoisir }) {
         </div></>}
       {onglet === 'carnet' && <>
         <div className="flex gap-2 flex-nowrap">
-          <button type="button" className="bouton" onClick={() => setNouveau({ nom: '', organisation: '', adresse: '', email: '' })}><IconPlus size={14} /> Ajouter un contact</button>
+          <button type="button" className="bouton" onClick={() => setNouveau({ civilite: '', nom: '', organisation: '', adresse: '', email: '' })}><IconPlus size={14} /> Ajouter un contact</button>
           <label className="bouton cursor-pointer">Importer d’Outlook (CSV)<input type="file" accept=".csv,text/csv" className="hidden" onChange={e => { importer(e.target.files?.[0]); e.target.value = ''; }} /></label>
         </div>
+        <p className="text-mention text-slate-500 m-0">Outlook sur le web (ou le nouvel Outlook) : Contacts → Gérer les contacts → Exporter les contacts → CSV. Outlook classique sous Windows : Fichier → Ouvrir et exporter → Importer/Exporter → Exporter vers un fichier → Valeurs séparées par des virgules → Contacts. Outlook sur Mac n'exporte pas en CSV : passer par Outlook sur le web.</p>
         {imp && (
           <div className="rounded-champ border border-slate-200 p-2 text-second">
             <b>{imp.nouveaux}</b> contact(s) à ajouter{imp.doublons ? `, ${imp.doublons} déjà dans le carnet` : ''}.
@@ -199,7 +211,9 @@ function ChoixDestinataire({ modele, valeur, onChoisir }) {
           </div>)}
         {nouveau && (
           <div className="rounded-champ border border-slate-200 p-2 space-y-1.5">
-            <input className="controle w-full" placeholder="Nom (Madame Anne Dupont)" value={nouveau.nom} onChange={e => setNouveau(n => ({ ...n, nom: e.target.value }))} />
+            <div className="segments">{[['', 'Sans civilité'], ['Madame', 'Madame'], ['Monsieur', 'Monsieur']].map(([v, l]) => (
+              <button key={l} type="button" onClick={() => setNouveau(n => ({ ...n, civilite: v }))} className={`px-3 py-1 text-sm ${nouveau.civilite === v ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>))}</div>
+            <input className="controle w-full" placeholder="Prénom et nom (Anne Dupont)" value={nouveau.nom} onChange={e => setNouveau(n => ({ ...n, nom: e.target.value }))} />
             <input className="controle w-full" placeholder="Organisation, service" value={nouveau.organisation} onChange={e => setNouveau(n => ({ ...n, organisation: e.target.value }))} />
             <textarea rows={3} className="controle w-full !h-auto py-1.5" placeholder="Adresse (rue, code postal, commune)" value={nouveau.adresse} onChange={e => setNouveau(n => ({ ...n, adresse: e.target.value }))} data-reponses="non" />
             <input className="controle w-full" placeholder="Adresse électronique" value={nouveau.email} onChange={e => setNouveau(n => ({ ...n, email: e.target.value }))} />
@@ -207,7 +221,7 @@ function ChoixDestinataire({ modele, valeur, onChoisir }) {
               <button type="button" className="bouton" onClick={() => setNouveau(null)}>Annuler</button></div>
           </div>)}
         <div className="max-h-56 overflow-auto rounded-champ border border-slate-200">
-          {carnet.map(c => ligne({ nom: [c.nom, c.organisation].filter(Boolean).join('\n'), adresse: c.adresse },
+          {carnet.map(c => ligne({ nom: [c.civilite ? `${c.civilite} ${c.nom}` : c.nom, c.organisation].filter(Boolean).join('\n'), adresse: c.adresse, civilite: c.civilite, nom_famille: c.nom_famille },
             (<button type="button" className="text-slate-400 hover:text-rose-700 flex-none" title="Retirer du carnet"
               onClick={async ev => { ev.stopPropagation(); await json(`/api/ecrits/carnet/${c.id}`, { method: 'DELETE' }).catch(() => {}); lireCarnet(); }}><IconTrash size={14} /></button>), c.id))}
           {!carnet.length && <p className="text-second text-slate-500 m-0 p-2">Votre carnet est vide : ajoutez un contact, ou importez ceux d’Outlook.</p>}
@@ -232,10 +246,17 @@ function ReglagesEcrit({ modele, champs, modifier, direction, onFermer, premiere
           <div className="intertitre">{lib}</div>
           <textarea rows={modele === 'courrier' ? 4 : 2} className="controle w-full !h-auto py-1.5" value={champs[cle] || ''} onChange={e => modifier({ [cle]: e.target.value })} data-reponses="non"
             placeholder={modele === 'courrier' ? 'Nom, puis l’adresse sur les lignes suivantes' : ''} />
-          <ChoixDestinataire modele={modele} valeur={champs[cle]} onChoisir={v => modifier({ [cle]: v })} />
+          <ChoixDestinataire modele={modele} valeur={champs[cle]} onChoisir={(v, d) => modifier({ [cle]: v, ...(modele === 'courrier' && d ? formules(champs, d.civilite, d.nom_famille) : {}) })} />
         </div>
         <div className="space-y-2">
           <div className="intertitre">De qui, quoi</div>
+          {modele === 'courrier' && (
+            <div>
+              <span className="text-second text-slate-500">S’adresser à</span>
+              <div className="segments">{[['Madame', 'Madame'], ['Monsieur', 'Monsieur'], ['', 'Madame, Monsieur']].map(([v, l]) => (
+                <button key={l} type="button" onClick={() => modifier(formules(champs, v, champs.dest_nom))}
+                  className={`px-3 py-1 text-sm ${(champs.civilite || '') === v ? 'bg-iip-blue text-white font-semibold' : 'text-slate-600'}`}>{l}</button>))}</div>
+            </div>)}
           {CHAMPS[modele].map(([k, l, t]) => (
             <label key={k} className="block">
               <span className="text-second text-slate-500">{l}</span>
